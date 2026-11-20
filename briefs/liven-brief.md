@@ -78,6 +78,12 @@ So two things are wanted: every place the tool is called Overture says Liven, in
 
 **[B13] The engine additions are proven on a copy of `chirp` kept here.** The earlier brief's acceptance test is `videos/vhome/chirp.toml` rewritten on groups, props, blink, type-on and anchors. That file is in `vids`. My call, the user's to overrule: the rewrite is made in this repo's `Examples/`, where an arc opened here can write it and the tests can read it, and it is checked against the 208 frames of the original; replacing the file in `vids` is a separate, small change there.
 
+**[B14] The app's inspector is Keynote's, as Phraso's is.** The user, 2026-11-20: "I want an app that includes a Keynote-style inspector, again, just like Phraso." The inspector of the earlier brief's [B08] is laid out on Keynote's own measurements, which Phraso already holds as `Pane` in `/u/src/phraso/Sources/PhrasoApp/StyleViews.swift` (a 270 px pane, 16 px margins, 24 px control rows 9 apart, 50 px value fields with the unit inside, 65 px for X, Y and Angle). Liven copies those numbers and Phraso's controls built on them. Phraso reads them out of Keynote's nibs with a Python tool; that tool is not brought here (no Python in this repo), and a measurement Phraso does not have is taken with Phraso's tool, there, and written down here.
+
+**[B15] The app is built the way Phraso is.** The user asked for the same build script and an Xcode project. When the app's first arc lands (the viewer), it brings: an app target in `Package.swift` (`LivenApp`, since a target `Liven` cannot sit beside `liven`, [F02]); `Scripts/bundle-app.sh`, after `/u/src/phraso/Scripts/bundle-app.sh` (a SwiftPM build wrapped as `Liven.app`, ad hoc signed, `--debug` and `--out`); `App/Info.plist` and `App/AppIcon.icns`; and `Liven.xcodeproj` sharing that plist and icon. None of it exists before there is an app target.
+
+**[B16] The order of [B12] stands.** A viewer before the file machinery was proposed on 2026-11-20 and declined by the user. Next is the file machinery.
+
 ---
 
 ## Open Questions {#open-questions}
