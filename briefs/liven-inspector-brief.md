@@ -75,13 +75,13 @@ And for this brief, what it is to cover: "the 270 pt pane, the selection's field
 
 **[B03] The inspector is one scrolling column of panes, chosen by what is selected.** No tab bar. **My call**: Keynote splits Format, Animate and Document across tabs; Liven has too few fields per thing to need that, and Phraso's single column is the thing the user pointed at. From the top:
 
-- *Nothing selected*: the document pane [B11].
-- *One shape*: a title (the kind, with its address and `like` in caption type), the kind's own fields [B06], Arrange [B07], Acts [B09], Note [B10].
+- *Nothing selected*: the document pane [B12].
+- *One shape*: a title (the kind, with its address and `like` in caption type), the kind's own fields [B06], Arrange [B07], Acts [B09], Note [B11].
 - *One group*: a title (the group's name), Arrange, Acts, Note.
 - *One prop's use*: a title (the prop's name), its params [B08], Arrange, Acts, Note.
-- *Several things*: a title ("3 shapes"), and the fields they share [B12].
+- *Several things*: a title ("3 shapes"), and the fields they share [B13].
 
-At the head of the column, above whichever of these shows, is the Insert pull-down [B13].
+At the head of the column, above whichever of these shows, is the Insert pull-down [B14].
 
 **[B04] The window's controller tells the inspector, and the inspector asks the document.** The controller hands the inspector the selection, the layout at the playhead and the document whenever any of the three changes: a reload, a click, a step of the playhead [F02]. The inspector rebuilds its panes when what is selected changes kind or count, and otherwise only refreshes its controls (`Refreshing`), so a field being typed in keeps its text unless its value changed from elsewhere. While the scene plays, the inspector does not follow the playhead; it refreshes when playback stops. **My call**: closures and no Combine, as the rest of the app is written [F02].
 
