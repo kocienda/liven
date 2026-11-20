@@ -26,6 +26,8 @@ public protocol Drawing {
 public extension Drawing {
     var fadeOut: (at: Double, dur: Double)? { nil }
     var frames: Int { Int((until * env.fps).rounded(.up)) + 1 }
+    /// The files it was drawn from: the scene, its style file, its props and pictures (`Env.sources`).
+    var sources: [URL] { env.sources }
     func writeFrame(at t: Double, to url: URL) throws { try writePNG(try image(at: t, panels: []), to: url) }
 
     /// What a caller needs to lay the frames over a movie, as one line of JSON.
@@ -59,6 +61,7 @@ public func loadDrawing(scene url: URL, style styleName: String? = nil, styles: 
         }
     }
     let env = Env(width: size[0], height: size[1], fps: try t.number("fps", or: 30), style: style, bindings: bound, folder: url.deletingLastPathComponent(), lenient: lenient, props: props)
+    env.sources = [url] + (style.file.map { [$0] } ?? [])
     switch try t.string("choreography") ?? "scene" {
     case "scene": return try Scene(t, env)
     case "pile": return try Pile(t, env)

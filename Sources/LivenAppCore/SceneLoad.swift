@@ -1,0 +1,91 @@
+// What the app knows without a window: how a scene file is opened. The app target is AppKit on top of this; the
+// tests import this library and need no window to run.
+
+import Foundation
+import LivenKit
+
+/// A scene opened: the file as it is written, beside the drawing made from it.
+public struct LoadedScene {
+    /// The file as written, for the later stages that edit it. A `.json` scene has none: `SceneFile` reads TOML.
+    public let file: SceneFile?
+    public let drawing: Drawing
+}
+
+/// A scene that did not open, with the engine's own words for why (`TOML, line N: …`, or the key it refused).
+public struct LoadFailure: Error, CustomStringConvertible {
+    public let description: String
+    public init(_ description: String) { self.description = description }
+}
+
+public enum SceneLoad {
+    /// The scene at `url`, read and drawn as `liven` would with the same arguments. A style or prop file opened as a
+    /// scene is refused here, by the engine, with the key it does not know.
+    public static func load(_ url: URL, styles: URL? = nil, props: URL? = nil, bindings: Bindings = Bindings(), lenient: Bool = false) -> Result<LoadedScene, LoadFailure> {
+        do {
+            let file = url.pathExtension.lowercased() == "json" ? nil : try SceneFile(contentsOf: url)
+            let drawing = try loadDrawing(scene: url, styles: styles, props: props, bindings: bindings, lenient: lenient)
+            return .success(LoadedScene(file: file, drawing: drawing))
+        } catch {
+            return .failure(LoadFailure("\(error)"))
+        }
+    }
+
+    /// The scene at `url` as the app opens it: leniently, as `liven check` does, so a cell the bindings do not name
+    /// draws as a stand-in rect; with the styles folder and the bindings file `with` names. A bindings file that does
+    /// not read refuses the open, in its own words.
+    public static func open(_ url: URL, with options: OpenOptions) -> Result<LoadedScene, LoadFailure> {
+        var bindings = Bindings()
+        if let file = options.bindings {
+            do { bindings = try Bindings(json: file) } catch { return .failure(LoadFailure("\(error)")) }
+        }
+        return load(url, styles: options.styles, bindings: bindings, lenient: true)
+    }
+}
+
+/// What a scene is opened with beside itself: the styles folder a style is looked up in (none gives the built-in
+/// look, and any other style is refused by name), and the `.bind.json` its cells and capture come from. Props are
+/// always `props/` beside the scene, the engine's default.
+public struct OpenOptions: Equatable {
+    public var styles: URL?
+    public var bindings: URL?
+
+    public init(styles: URL? = nil, bindings: URL? = nil) {
+        self.styles = styles
+        self.bindings = bindings
+    }
+
+    /// The files besides the scene's own that a change to should reload it.
+    public var watched: [URL] { bindings.map { [$0] } ?? [] }
+}
+
+/// The app's settings, in its defaults: one styles folder for every window, and a bindings file per scene path.
+public struct Settings {
+    static let stylesKey = "StylesFolder"
+    static let bindingsKey = "Bindings"
+
+    public let defaults: UserDefaults
+
+    public init(_ defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+    }
+
+    public var stylesFolder: URL? {
+        get { defaults.string(forKey: Self.stylesKey).map { URL(fileURLWithPath: $0, isDirectory: true) } }
+        nonmutating set { defaults.set(newValue?.path, forKey: Self.stylesKey) }
+    }
+
+    public func bindings(for scene: URL) -> URL? {
+        (defaults.dictionary(forKey: Self.bindingsKey)?[scene.standardizedFileURL.path] as? String).map { URL(fileURLWithPath: $0) }
+    }
+
+    public func setBindings(_ file: URL?, for scene: URL) {
+        var all = defaults.dictionary(forKey: Self.bindingsKey) ?? [:]
+        all[scene.standardizedFileURL.path] = file?.standardizedFileURL.path
+        defaults.set(all, forKey: Self.bindingsKey)
+    }
+
+    /// What the scene at `url` opens with now.
+    public func options(for url: URL) -> OpenOptions {
+        OpenOptions(styles: stylesFolder, bindings: bindings(for: url))
+    }
+}

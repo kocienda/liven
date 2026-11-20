@@ -154,6 +154,7 @@ struct Picture: Shape {
             throw LivenError("cannot read the picture \(url.path)")
         }
         image = img
+        env.sources.append(url)
     }
 
     var aspect: Double? { Double(image.height) / Double(image.width) }

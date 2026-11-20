@@ -46,6 +46,9 @@ public final class Env {
     /// True for `liven check`: a cell the bindings do not have is noted, not refused.
     public let lenient: Bool
     public var needs: Set<String> = []
+    /// The files the drawing was made from, in the order they were read: the scene file, the style file it resolved
+    /// (none for the built-in look), then each prop file and picture. A viewer watches these to redraw on a change.
+    public internal(set) var sources: [URL] = []
     var captures: [Int: CGImage] = [:]
 
     public init(width: Double, height: Double, fps: Double, style: Style, bindings: Bindings, folder: URL, lenient: Bool, props: URL? = nil) {

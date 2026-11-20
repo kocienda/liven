@@ -1,0 +1,41 @@
+# The app's icon, drawn by Liven itself: `Scripts/make-icon.sh` draws its frame 0 with `liven still` and packs it
+# as `App/AppIcon.icns`. The plate stands inside the 1024 canvas with the margin macOS icons keep, and the ground
+# is transparent so the corners are.
+
+size = [1024, 1024]
+fps = 30
+end = 0
+
+[style]
+name = "tug"
+ground = { pattern = "none" }
+
+[[shape]]
+kind = "rect"
+color = "blue"
+radius = 186
+size = [824, 824]
+at = [512, 512]
+
+[[shape]]
+kind = "rect"
+color = "amber"
+radius = 40
+size = [470, 150]
+at = [512, 360]
+tilt = -4
+
+[[shape]]
+kind = "rect"
+color = "green"
+radius = 40
+size = [470, 150]
+at = [512, 540]
+tilt = 3
+
+[[shape]]
+kind = "symbol"
+name = "play.fill"
+color = "white"
+size = [150, 150]
+at = [512, 720]

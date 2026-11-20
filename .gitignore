@@ -3,3 +3,10 @@
 *.mov
 *.png
 .DS_Store
+Liven.app/
+xcuserdata/
+# Inside an Xcode project only the project file is source; Xcode and its tools leave the rest (workspace state,
+# index stores) beside it.
+*.xcodeproj/*
+!*.xcodeproj/project.pbxproj
+DerivedData/

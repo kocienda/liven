@@ -1,0 +1,120 @@
+import LivenAppCore
+import XCTest
+
+/// Playback as numbers: the frame for a time, the clock's end with and without loop, stepping, the cache's bound and
+/// the skip rule.
+final class PlaybackTests: XCTestCase {
+    /// `Examples/chirp.toml`'s clock: 30 fps, 208 frames.
+    let chirp = Timeline(fps: 30, frames: 208)
+
+    func testTheFrameForATimeIsTheLastWhoseTimeHasCome() {
+        XCTAssertEqual(chirp.frame(at: 0), 0)
+        XCTAssertEqual(chirp.frame(at: 1.0 / 30 - 0.001), 0)
+        XCTAssertEqual(chirp.frame(at: 1.0 / 30), 1)
+        XCTAssertEqual(chirp.frame(at: 0.1), 3)
+        XCTAssertEqual(chirp.frame(at: 6.9), 207)
+        XCTAssertEqual(chirp.frame(at: 60), 207)
+        XCTAssertEqual(chirp.frame(at: -1), 0)
+        for f in [0, 1, 29, 100, 207] { XCTAssertEqual(chirp.frame(at: chirp.time(of: f)), f) }
+        XCTAssertEqual(Timeline(fps: 24, frames: 10).frame(at: 0.25), 6)
+    }
+
+    func testTheClockRunsFromWherePlayWasPressed() {
+        let clock = PlayClock(timeline: chirp, start: 100, loop: false)
+        XCTAssertEqual(clock.frame(elapsed: 0).frame, 100)
+        XCTAssertEqual(clock.frame(elapsed: 1).frame, 130)
+        XCTAssertEqual(clock.frame(elapsed: 0.5).frame, 115)
+    }
+
+    func testWithoutLoopTheClockStopsOnTheLastFrame() {
+        let clock = PlayClock(timeline: chirp, start: 200, loop: false)
+        XCTAssertEqual(clock.frame(elapsed: 7.0 / 30).frame, 207)
+        XCTAssertFalse(clock.frame(elapsed: 7.0 / 30).ended)
+        let past = clock.frame(elapsed: 8.0 / 30)
+        XCTAssertEqual(past.frame, 207)
+        XCTAssertTrue(past.ended)
+    }
+
+    func testWithLoopTheFrameAfterTheLastIsTheFirst() {
+        let clock = PlayClock(timeline: chirp, start: 200, loop: true)
+        XCTAssertEqual(clock.frame(elapsed: 8.0 / 30).frame, 0)
+        XCTAssertFalse(clock.frame(elapsed: 8.0 / 30).ended)
+        XCTAssertEqual(clock.frame(elapsed: 18.0 / 30).frame, 10)
+        XCTAssertEqual(clock.frame(elapsed: (8.0 + 208) / 30).frame, 0)
+    }
+
+    func testSteppingStopsAtBothEnds() {
+        XCTAssertEqual(chirp.step(0, by: -1), 0)
+        XCTAssertEqual(chirp.step(0, by: 1), 1)
+        XCTAssertEqual(chirp.step(207, by: 1), 207)
+        XCTAssertEqual(chirp.step(207, by: -1), 206)
+        XCTAssertEqual(Timeline(fps: 30, frames: 1).step(0, by: 1), 0)
+    }
+
+    func testADrawFinishingLateIsShownAndTheNextDrawIsForNow() {
+        var s = FrameScheduler()
+        XCTAssertEqual(s.want(3), 3)
+        // The clock moves on while frame 3 is drawn: nothing more starts, one draw in flight.
+        XCTAssertNil(s.want(4))
+        XCTAssertNil(s.want(5))
+        XCTAssertNil(s.want(6))
+        XCTAssertEqual(s.inFlight, 3)
+        // 3 lands late: shown, and the next draw is the frame for now, not 4.
+        XCTAssertTrue(s.finished(3))
+        XCTAssertEqual(s.start(fill: nil), 6)
+        XCTAssertTrue(s.finished(6))
+        XCTAssertNil(s.wanted)
+        XCTAssertNil(s.start(fill: nil))
+    }
+
+    func testAnExactFrameAskedForIsTheLastOneDrawn() {
+        // Scrubbing: the frame asked for last is drawn, whatever was in flight.
+        var s = FrameScheduler()
+        XCTAssertEqual(s.want(10), 10)
+        XCTAssertNil(s.want(40))
+        XCTAssertNil(s.want(25))
+        XCTAssertTrue(s.finished(10))
+        XCTAssertEqual(s.start(fill: 90), 25)
+        XCTAssertTrue(s.finished(25))
+        XCTAssertNil(s.wanted)
+    }
+
+    func testADrawIsNotShownOverAFrameTheScreenAlreadyHad() {
+        var s = FrameScheduler()
+        XCTAssertEqual(s.want(3), 3)
+        s.satisfied()  // the clock reached a cached frame
+        XCTAssertFalse(s.finished(3))
+        XCTAssertEqual(s.start(fill: 12), 12)  // a fill draw, asked by nobody
+        XCTAssertFalse(s.finished(12))
+    }
+
+    func testTheCacheKeepsTheFramesNearestAheadOfThePlayhead() {
+        var c = FrameCache<String>(limit: 30, frames: 10)
+        for f in [4, 5, 6] { XCTAssertTrue(c.insert("\(f)", bytes: 10, frame: f, playhead: 4)) }
+        XCTAssertEqual(c.bytes, 30)
+        // Full: a frame farther ahead than all of them is not kept; a nearer one puts out the farthest.
+        XCTAssertFalse(c.insert("7", bytes: 10, frame: 7, playhead: 4))
+        XCTAssertTrue(c.insert("3", bytes: 10, frame: 3, playhead: 2))
+        XCTAssertEqual(c.held, [3, 4, 5])
+        // Behind the playhead is farthest ahead, since a playing scene reaches it last.
+        XCTAssertTrue(c.insert("6", bytes: 10, frame: 6, playhead: 4))
+        XCTAssertEqual(c.held, [4, 5, 6])
+        XCTAssertEqual(c[5], "5")
+        XCTAssertNil(c[3])
+        XCTAssertLessThanOrEqual(c.bytes, c.limit)
+    }
+
+    func testFillingDrawsAheadOfThePlayheadUntilTheCacheCanDoNoBetter() {
+        var c = FrameCache<Int>(limit: 30, frames: 10)
+        XCTAssertEqual(c.nextToFill(playhead: 8, size: 10), 8)
+        c.insert(8, bytes: 10, frame: 8, playhead: 8)
+        XCTAssertEqual(c.nextToFill(playhead: 8, size: 10), 9)
+        c.insert(9, bytes: 10, frame: 9, playhead: 8)
+        XCTAssertEqual(c.nextToFill(playhead: 8, size: 10), 0)
+        c.insert(0, bytes: 10, frame: 0, playhead: 8)
+        XCTAssertNil(c.nextToFill(playhead: 8, size: 10))
+        // The playhead moves on: frame 1 is now nearer than 8, which is the farthest ahead.
+        XCTAssertEqual(c.nextToFill(playhead: 9, size: 10), 1)
+        XCTAssertNil(FrameCache<Int>(limit: 5, frames: 10).nextToFill(playhead: 0, size: 10))
+    }
+}

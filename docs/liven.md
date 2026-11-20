@@ -332,6 +332,46 @@ recording does not have.
 which is where `vid overture <slug>` finds them. A standalone scene has no
 bindings; it can write rects of its own under `[cells]`.
 
+## The app
+
+`Liven.app` is a viewer: it opens a scene and plays it, and never writes the
+file. Build it with `Scripts/bundle-app.sh` (`--debug` for a debug build,
+`--out <dir>` to put it elsewhere), which gives an ad hoc signed `Liven.app`
+at the package's root; `Liven.xcodeproj` builds the same app from the same
+sources, plist and icon. Its code is `Sources/LivenApp/` (AppKit, no SwiftUI)
+over `Sources/LivenAppCore/`, the logic that needs no window and is tested in
+`Tests/LivenAppTests/`.
+
+```bash
+Scripts/bundle-app.sh
+open -a ./Liven.app Examples/chirp.toml      # or open a .toml or .json scene from the Finder
+```
+
+- **Playing.** Space plays and pauses, ⌘L loops, ← and → step a frame, Home
+  and End go to the ends, and the scrubber goes anywhere. Playback follows the
+  clock: a frame that is not drawn in time is skipped rather than shown late,
+  and a cache of up to 1 GiB per window keeps the frames just ahead of the
+  playhead, so a scene too heavy to draw at its rate plays smoothly once it has
+  been drawn.
+- **Editing elsewhere.** The window watches the scene and every file it was
+  drawn from (its style, its props, its pictures, its bindings) and redraws
+  when one changes, at the time it was showing, playing if it was. A change
+  that does not read keeps the last picture under a red bar with the engine's
+  message and line; the bar goes when the file reads again.
+- **Styles, props and bindings.** File, "Choose Styles Folder…" sets the one
+  folder every window looks styles up in, as `--styles` does; with none set a
+  scene gets the built-in look, and a scene naming any other style says it
+  cannot find it. Props are `props/` beside the scene. A scene is opened
+  leniently, as `liven check` opens it, so a cell no bindings name is drawn as
+  a stand-in rect; File, "Choose Bindings…" gives the scene a `.bind.json`,
+  remembered for that file.
+- **Exporting.** File, "Export Movie…" (⌘E, ProRes 4444 with alpha), "Export
+  Frames…" (⇧⌘E, a folder of PNGs) and "Export Frame…" (⌥⌘E, the frame on
+  screen) write what `liven render --movie`, `liven render --frames` and
+  `liven still` write for the same scene, styles and bindings. The first two
+  run under a sheet with a bar and Cancel; a cancelled export leaves nothing
+  behind.
+
 ## Stills and posters
 
 ```bash

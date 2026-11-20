@@ -47,6 +47,7 @@ enum Props {
                 guard let text = try? String(contentsOf: url, encoding: .utf8) else {
                     throw LivenError("\(use.here("prop")): no prop `\(name)` (looked for \(url.path))")
                 }
+                env.sources.append(url)
                 let values: [String: Any]
                 do { values = try TOML.parse(text) } catch { throw LivenError("prop `\(name)` (\(url.path)): \(error)") }
                 for k in values.keys.sorted() where !["params", "template", "shape"].contains(k) {

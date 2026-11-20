@@ -41,6 +41,9 @@ public struct Style {
 
     public init() {}
 
+    /// The file this style was read from; none for the built-in look.
+    public internal(set) var file: URL?
+
     public init(_ t: Table) throws {
         try t.only(["name", "ground", "palette", "shadow", "motion", "type"])
         name = try t.string("name") ?? name
@@ -117,6 +120,8 @@ public struct Style {
         }
         var over = overrides
         over["name"] = nil
-        return try Style(Table(deepMerge(values, over), path: "style"))
+        var style = try Style(Table(deepMerge(values, over), path: "style"))
+        style.file = file.flatMap { FileManager.default.fileExists(atPath: $0.path) ? $0 : nil }
+        return style
     }
 }

@@ -1,19 +1,45 @@
 import AVFoundation
 import AppKit
 
+/// Called by a writer after each frame with the frames written so far and the total; answering `false` stops it.
+public typealias WriteProgress = (_ done: Int, _ total: Int) -> Bool
+
 /// Every frame of a drawing as `frame-0000.png` onward in `dir`, for a composer to lay over a movie.
-public func writeFrames(_ drawing: Drawing, to dir: URL) throws {
-    try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-    for f in 0..<drawing.frames {
+///
+/// `progress`, when given, is called once per frame, after the frame is written. When it answers `false` the writer
+/// stops, removes the frames it wrote (a file that was in `dir` before the call is left alone, and `dir` itself goes
+/// if this call made it), and throws `CancellationError`. With no `progress` it writes every frame.
+public func writeFrames(_ drawing: Drawing, to dir: URL, progress: WriteProgress? = nil) throws {
+    let fm = FileManager.default
+    let madeDir = !fm.fileExists(atPath: dir.path)
+    try fm.createDirectory(at: dir, withIntermediateDirectories: true)
+    let total = drawing.frames
+    var written: [URL] = []
+    for f in 0..<total {
+        let url = dir.appendingPathComponent(String(format: "frame-%04d.png", f))
+        let fresh = !fm.fileExists(atPath: url.path)
         try autoreleasepool {
-            try drawing.writeFrame(at: Double(f) / drawing.env.fps, to: dir.appendingPathComponent(String(format: "frame-%04d.png", f)))
+            try drawing.writeFrame(at: Double(f) / drawing.env.fps, to: url)
+        }
+        if fresh { written.append(url) }
+        if let progress, !progress(f + 1, total) {
+            if madeDir {
+                try? fm.removeItem(at: dir)
+            } else {
+                for url in written { try? fm.removeItem(at: url) }
+            }
+            throw CancellationError()
         }
     }
 }
 
 /// A drawing as one ProRes 4444 movie with alpha, for Final Cut. A fade the composer would have applied
 /// (`fadeOut`) is drawn into the frames here, so the movie stands on its own.
-public func writeMovie(_ drawing: Drawing, to url: URL) throws {
+///
+/// `progress`, when given, is called once per frame, after the frame is appended. When it answers `false` the
+/// writer is cancelled rather than finished, the movie file is removed, and `CancellationError` is thrown. With no
+/// `progress` it writes the whole movie.
+public func writeMovie(_ drawing: Drawing, to url: URL, progress: WriteProgress? = nil) throws {
     let env = drawing.env
     let width = Int(env.width), height = Int(env.height)
     try? FileManager.default.removeItem(at: url)
@@ -62,6 +88,11 @@ public func writeMovie(_ drawing: Drawing, to url: URL) throws {
             guard adaptor.append(buffer, withPresentationTime: CMTime(value: CMTimeValue(f * 100), timescale: scale)) else {
                 throw LivenError("cannot write frame \(f): \(writer.error?.localizedDescription ?? "unknown")")
             }
+        }
+        if let progress, !progress(f + 1, drawing.frames) {
+            writer.cancelWriting()
+            try? FileManager.default.removeItem(at: url)
+            throw CancellationError()
         }
     }
     input.markAsFinished()

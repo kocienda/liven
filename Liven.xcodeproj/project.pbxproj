@@ -1,0 +1,314 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		B1000001000000000000A001 /* LivenApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F001 /* LivenApp.swift */; };
+		B1000001000000000000A002 /* Document.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F002 /* Document.swift */; };
+		B1000001000000000000A003 /* DocumentWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F003 /* DocumentWindowController.swift */; };
+		B1000001000000000000A004 /* CanvasView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F004 /* CanvasView.swift */; };
+		B1000001000000000000A005 /* TransportView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F005 /* TransportView.swift */; };
+		B1000001000000000000A006 /* ErrorBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F006 /* ErrorBar.swift */; };
+		B1000001000000000000A007 /* ExportSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F007 /* ExportSheet.swift */; };
+		B1000001000000000000A010 /* AppIcon.icns in Resources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F010 /* AppIcon.icns */; };
+		B1000001000000000000A020 /* LivenKit in Frameworks */ = {isa = PBXBuildFile; productRef = B1000001000000000000D001 /* LivenKit */; };
+		B1000001000000000000A021 /* LivenAppCore in Frameworks */ = {isa = PBXBuildFile; productRef = B1000001000000000000D002 /* LivenAppCore */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		B1000001000000000000F001 /* LivenApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LivenApp.swift; sourceTree = "<group>"; };
+		B1000001000000000000F002 /* Document.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Document.swift; sourceTree = "<group>"; };
+		B1000001000000000000F003 /* DocumentWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DocumentWindowController.swift; sourceTree = "<group>"; };
+		B1000001000000000000F004 /* CanvasView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CanvasView.swift; sourceTree = "<group>"; };
+		B1000001000000000000F005 /* TransportView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransportView.swift; sourceTree = "<group>"; };
+		B1000001000000000000F006 /* ErrorBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ErrorBar.swift; sourceTree = "<group>"; };
+		B1000001000000000000F007 /* ExportSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExportSheet.swift; sourceTree = "<group>"; };
+		B1000001000000000000F010 /* AppIcon.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = AppIcon.icns; sourceTree = "<group>"; };
+		B1000001000000000000F011 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		B1000001000000000000F012 /* icon.toml */ = {isa = PBXFileReference; lastKnownFileType = text; path = icon.toml; sourceTree = "<group>"; };
+		B1000001000000000000F020 /* Liven.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Liven.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		B1000001000000000000F031 /* CLAUDE.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = CLAUDE.md; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		B1000001000000000000B002 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B1000001000000000000A020 /* LivenKit in Frameworks */,
+				B1000001000000000000A021 /* LivenAppCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		B1000001000000000000C001 = {
+			isa = PBXGroup;
+			children = (
+				B1000001000000000000F031 /* CLAUDE.md */,
+				B1000001000000000000C002 /* App */,
+				B1000001000000000000C003 /* LivenApp */,
+				B1000001000000000000C004 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		B1000001000000000000C002 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				B1000001000000000000F011 /* Info.plist */,
+				B1000001000000000000F010 /* AppIcon.icns */,
+				B1000001000000000000F012 /* icon.toml */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		B1000001000000000000C003 /* LivenApp */ = {
+			isa = PBXGroup;
+			children = (
+				B1000001000000000000F001 /* LivenApp.swift */,
+				B1000001000000000000F002 /* Document.swift */,
+				B1000001000000000000F003 /* DocumentWindowController.swift */,
+				B1000001000000000000F004 /* CanvasView.swift */,
+				B1000001000000000000F005 /* TransportView.swift */,
+				B1000001000000000000F006 /* ErrorBar.swift */,
+				B1000001000000000000F007 /* ExportSheet.swift */,
+			);
+			path = Sources/LivenApp;
+			sourceTree = "<group>";
+		};
+		B1000001000000000000C004 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				B1000001000000000000F020 /* Liven.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		B1000001000000000000E001 /* Liven */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B1000001000000000000E101 /* Build configuration list for PBXNativeTarget "Liven" */;
+			buildPhases = (
+				B1000001000000000000B001 /* Sources */,
+				B1000001000000000000B002 /* Frameworks */,
+				B1000001000000000000B003 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = Liven;
+			packageProductDependencies = (
+				B1000001000000000000D001 /* LivenKit */,
+				B1000001000000000000D002 /* LivenAppCore */,
+			);
+			productName = Liven;
+			productReference = B1000001000000000000F020 /* Liven.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		B1000001000000000000E000 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2630;
+				LastUpgradeCheck = 2630;
+				TargetAttributes = {
+					B1000001000000000000E001 = {
+						CreatedOnToolsVersion = 26.3;
+					};
+				};
+			};
+			buildConfigurationList = B1000001000000000000E100 /* Build configuration list for PBXProject "Liven" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = B1000001000000000000C001;
+			packageReferences = (
+				B1000001000000000000D000 /* XCLocalSwiftPackageReference "." */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = B1000001000000000000C004 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				B1000001000000000000E001 /* Liven */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		B1000001000000000000B003 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B1000001000000000000A010 /* AppIcon.icns in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		B1000001000000000000B001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B1000001000000000000A001 /* LivenApp.swift in Sources */,
+				B1000001000000000000A002 /* Document.swift in Sources */,
+				B1000001000000000000A003 /* DocumentWindowController.swift in Sources */,
+				B1000001000000000000A004 /* CanvasView.swift in Sources */,
+				B1000001000000000000A005 /* TransportView.swift in Sources */,
+				B1000001000000000000A006 /* ErrorBar.swift in Sources */,
+				B1000001000000000000A007 /* ExportSheet.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		B1000001000000000000E110 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		B1000001000000000000E111 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_NO_COMMON_BLOCKS = YES;
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+			};
+			name = Release;
+		};
+		B1000001000000000000E120 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_APP_SANDBOX = NO;
+				ENABLE_HARDENED_RUNTIME = NO;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.kocienda.liven;
+				PRODUCT_NAME = Liven;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		B1000001000000000000E121 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_APP_SANDBOX = NO;
+				ENABLE_HARDENED_RUNTIME = NO;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.kocienda.liven;
+				PRODUCT_NAME = Liven;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		B1000001000000000000E100 /* Build configuration list for PBXProject "Liven" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B1000001000000000000E110 /* Debug */,
+				B1000001000000000000E111 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		B1000001000000000000E101 /* Build configuration list for PBXNativeTarget "Liven" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B1000001000000000000E120 /* Debug */,
+				B1000001000000000000E121 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		B1000001000000000000D000 /* XCLocalSwiftPackageReference "." */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = .;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		B1000001000000000000D001 /* LivenKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = LivenKit;
+		};
+		B1000001000000000000D002 /* LivenAppCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = LivenAppCore;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = B1000001000000000000E000 /* Project object */;
+}

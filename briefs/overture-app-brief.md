@@ -103,7 +103,7 @@ So what is wanted is a standalone application for seeing, building, timing, styl
 
 - **Which other export formats.** "Other places" may mean the web or slides, where H.264 or HEVC movies and perhaps GIF matter. Settled by the user saying where the graphics are going.
 
-- **Whether `vhome` waits for the app.** The engine move, the engine additions and a viewer with audio would be enough to make its inserts quickly with a model writing the scenes; editing, settings and the library could follow after the video ships. This is a scheduling call that is the user's.
+- **Whether `vhome` waits for the app.** *Closed on 2026-11-20: it waits for the whole app ([Status](#status)).* The engine move, the engine additions and a viewer with audio would be enough to make its inserts quickly with a model writing the scenes; editing, settings and the library could follow after the video ships. This is a scheduling call that is the user's.
 
 - **Where the library lives.** Props and styles could sit in the app's Application Support folder, in a folder the user chooses, or in each project's repo (as `styles/overture/` does in `vids` now). [B11] makes documents portable either way; the question is where the shared originals are kept and whether they are under version control.
 
@@ -130,7 +130,7 @@ So what is wanted is a standalone application for seeing, building, timing, styl
 1. Move `OvertureKit` to its own repo with its own TOML reader; `vids` takes it as a dependency; the Shorts' frames compare equal [B03], [B04]. **Done** ([Status](#status)).
 2. Engine additions: groups, props, blink, type-on, anchors; `chirp.toml` rewritten on them [B07]. **Done** ([Status](#status)).
 3. The file machinery: a lossless reader and writer for scene files. **Done** ([Status](#status)).
-4. The app as a viewer: open, play with sound, scrub, reload on change, export [B08], [B12].
+4. The app as a viewer: open, play, scrub, reload on change, export [B08], [B12]. **Done** ([Status](#status)); without sound.
 5. Editing: canvas, timeline and inspector, written back to the file [B08].
 6. Document settings, the style editor and stills [B09], [B10].
 7. The library and batch export [B08], [B11], [B12].
@@ -165,4 +165,6 @@ Stage 1 wrote into a new repository and changed `vids`' package manifest, so it 
 
 **Stage 3 landed on 2026-11-20**, the file machinery. The user finished the open question's sentence when the arc was opened: a lossless reader and writer for scene files, so the app can edit one without losing comments, blank lines or ordering. `SceneFile` in `LivenKit` reads a scene, style or prop file, answers any value at an address (`shape[3].fly.land`), sets, removes and inserts values, appends, deletes and moves shapes, reads and sets a shape's note (the comments directly above it and its header's own), and saves only over the bytes it read or last wrote. An untouched file is written back byte for byte, and an edit changes only the characters it touches. The engine reads every file through it, so there is one grammar; the old reader is gone, and its values for the thirteen real files and its error messages are held as test fixtures. The Shorts' 1,149 frames are unmoved (`./check-frames`). `docs/liven.md`, "What an edit keeps", says what the app may change in a file. What the app does when the file changes on disk mid-gesture is stage 5's; the recommendation recorded for it, the user's to overrule, is that between gestures the app reloads, and a gesture that ends on a file that changed beneath it is applied to the new file if its address still resolves there and dropped with a notice if not.
 
-**Next is stage 4**, the app as a viewer. Whether `vhome` waits for the app is still the open scheduling question; the engine as it now stands may be enough to start making its inserts.
+**Stage 4 landed on 2026-11-20**, the app as a viewer. `Liven.app` (`Sources/LivenApp/`, built by `Scripts/bundle-app.sh` or `Liven.xcodeproj`) opens a scene file and plays, scrubs and steps it by the clock, with a frame cache so a heavy scene plays smoothly once drawn; it watches the scene and every file it was drawn from and redraws on a change, holding the last picture under a bar with the engine's message when the change does not read; it takes styles from one folder the user chooses and bindings chosen per scene; and it exports a movie, the frames or one frame, with progress and a Cancel that leaves nothing behind. Its exports equal what `liven` writes for the same scene. The writers gained a progress callback for it, and the Shorts' 1,149 frames are unmoved (`./check-frames`). Two decisions were made when the stage was opened (`.tug/arcs/liven-viewer/brief.md`): **sound is withdrawn**, from the viewer and from Liven as a whole, so the timeline's waveform and "live playback with sound" above are gone too, and a scene's times stay numbers and named beats; and **`vhome` waits for the whole app**, which closes the scheduling question below. `docs/liven.md`, "The app", is how it is used.
+
+**Next is stage 5**, editing.
