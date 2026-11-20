@@ -64,11 +64,13 @@ So three things are wanted: a prompt entry area in the app; two connections behi
 
 **[B12] The proof is recorded streams, then one live prompt through each connection.** The parsers (Claude Code's stream-json lines, the API's Server-Sent Events), the request body, the tool loop of [B08] and the four login states of [B04] are plain logic in `LivenAppCore`, tested against recorded output with no network. Then, in the built app, on a copy of `Examples/hello.toml`: one prompt through Claude Code that adds a shape, seen on the canvas and in the file's diff with its comments intact, and undone back to the original bytes. The same through the API needs the user's key in the Keychain; with none set, that run is not made and the report says so plainly.
 
+**[B13] The AI is sent a picture of the canvas.** The user, on 2026-11-20, answering this brief's one open question: "sure!" With each prompt goes one frame of the canvas at the playhead, drawn by the engine as `liven still` draws it, so the model can look at what it drew and "that looks crowded" means something. Through the API it is an image block in the user turn; through Claude Code it is a PNG written beside the scene's session (outside the scene's folder, so it is never mistaken for part of the scene) and named in the prompt for the model to read. It changes neither connection's shape [B02]; it is one more part of the context of [B09], and its cost in tokens is the reason it is a single frame at a modest size rather than several.
+
 ---
 
 ## Open Questions {#open-questions}
 
-- **Whether the AI should see the picture.** Both connections can take an image, so a frame of the canvas could go with the prompt and the model could look at what it drew. It would help with "that looks crowded" and costs tokens on every turn. It changes nothing in the two connections' shape and can be added after the first version shows how well text alone does.
+None. The one this brief was written with, whether the AI should see the picture, is settled as [B13].
 
 ---
 
@@ -87,4 +89,4 @@ So three things are wanted: a prompt entry area in the app; two connections behi
 
 ## Exit {#exit}
 
-**An arc**, in this repo alone, opened after the canvas arc of `briefs/liven-editing-brief.md` has landed, since it uses that arc's writable document, undo and selection [B09], [B10]. Its shape, as raw material: the Settings window with its General pane [B03]; the connection protocol and the Claude Code connection, with detection, login state and the stream-json reader [B02], [B04], [B05]; the bundle carrying the reference and the command [B06]; the prompt area wired to it, with progress, Stop and undo [B01], [B10], [B11]; then the API connection, with the Keychain, the request, the event-stream reader and the tool loop [B07], [B08]; then the context sent with a prompt [B09]; then the runs of [B12]. `docs/liven.md`'s section on the app gains the prompt and the AI settings, and `briefs/overture-app-brief.md`'s status records it.
+**An arc**, in this repo alone, opened after the canvas arc of `briefs/liven-editing-brief.md` has landed, since it uses that arc's writable document, undo and selection [B09], [B10]. Its shape, as raw material: the Settings window with its General pane [B03]; the connection protocol and the Claude Code connection, with detection, login state and the stream-json reader [B02], [B04], [B05]; the bundle carrying the reference and the command [B06]; the prompt area wired to it, with progress, Stop and undo [B01], [B10], [B11]; then the API connection, with the Keychain, the request, the event-stream reader and the tool loop [B07], [B08]; then the context sent with a prompt, the picture of the canvas among it [B09], [B13]; then the runs of [B12]. `docs/liven.md`'s section on the app gains the prompt and the AI settings, and `briefs/overture-app-brief.md`'s status records it.
