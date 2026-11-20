@@ -37,8 +37,9 @@ public extension Drawing {
     }
 }
 
-/// A scene file read into a drawing: its style resolved, its shapes built, its bindings checked.
-public func loadDrawing(scene url: URL, style styleName: String? = nil, styles: URL? = nil, bindings: Bindings = Bindings(), lenient: Bool = false) throws -> Drawing {
+/// A scene file read into a drawing: its style resolved, its shapes built, its bindings checked. `props` is the
+/// folder its props are in; with none, they are in `props/` beside the scene file.
+public func loadDrawing(scene url: URL, style styleName: String? = nil, styles: URL? = nil, props: URL? = nil, bindings: Bindings = Bindings(), lenient: Bool = false) throws -> Drawing {
     let text = try String(contentsOf: url, encoding: .utf8)
     let values: [String: Any]
     if url.pathExtension == "json" {
@@ -57,7 +58,7 @@ public func loadDrawing(scene url: URL, style styleName: String? = nil, styles: 
             bound.cells[k] = try cells.require(k, try cells.numbers(k, count: [4]))
         }
     }
-    let env = Env(width: size[0], height: size[1], fps: try t.number("fps", or: 30), style: style, bindings: bound, folder: url.deletingLastPathComponent(), lenient: lenient)
+    let env = Env(width: size[0], height: size[1], fps: try t.number("fps", or: 30), style: style, bindings: bound, folder: url.deletingLastPathComponent(), lenient: lenient, props: props)
     switch try t.string("choreography") ?? "scene" {
     case "scene": return try Scene(t, env)
     case "pile": return try Pile(t, env)

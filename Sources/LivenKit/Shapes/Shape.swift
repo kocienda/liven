@@ -15,6 +15,8 @@ public struct ShapeFrame {
     public var gone: Double
     /// Its width at rest, for a shape whose details scale with it.
     public var restW: Double
+    /// For a line of text that is typing on: how many of its characters to draw. Nil draws them all.
+    public var typed: Int?
 }
 
 /// One kind of thing a scene can put on screen. The vocabulary is the list in `ShapeKinds`; a new mark is a new
@@ -27,6 +29,11 @@ public protocol Shape {
     var aspect: Double? { get }
     /// For a tuck with `fit = "box"`: the shape's box as a share of the cell's larger side.
     var inkShare: Double { get }
+    /// The named parts another shape or a group can be placed `on`, as rects about the shape's origin when it is
+    /// `w` by `h`. Every shape also has `box`, its whole rect, which the scene adds.
+    func parts(w: Double, h: Double) -> [String: CGRect]
+    /// How many characters the shape's line of text has, for a shape that can `type`; nil for one that cannot.
+    var characters: Int? { get }
     func draw(_ ctx: CGContext, _ f: ShapeFrame, _ env: Env) throws
 }
 
@@ -34,6 +41,8 @@ public extension Shape {
     var composited: Bool { true }
     var aspect: Double? { nil }
     var inkShare: Double { 1 }
+    func parts(w: Double, h: Double) -> [String: CGRect] { [:] }
+    var characters: Int? { nil }
 }
 
 public struct ShapeKind {
@@ -79,5 +88,20 @@ func drawWord(_ ctx: CGContext, _ string: String, font: NSFont, color: NSColor, 
     ctx.scaleBy(x: 1, y: -1)
     ctx.textPosition = .zero
     CTLineDraw(line, ctx)
+    ctx.restoreGState()
+}
+
+/// The first `shown` characters of the line `drawWord` draws, each where it stands in the whole line: the line is
+/// measured whole and its start drawn from the whole line's left end, so a line that is typing on does not slide as
+/// it grows.
+func drawWordStart(_ ctx: CGContext, _ string: String, shown: Int, font: NSFont, color: NSColor, left: Double, right: Double, size: Double) {
+    let whole = CTLineCreateWithAttributedString(NSAttributedString(string: string, attributes: [.font: font, .foregroundColor: color]))
+    let tw = Double(CTLineGetTypographicBounds(whole, nil, nil, nil))
+    let start = CTLineCreateWithAttributedString(NSAttributedString(string: String(string.prefix(shown)), attributes: [.font: font, .foregroundColor: color]))
+    ctx.saveGState()
+    ctx.translateBy(x: (left + right - tw) / 2, y: Double(font.xHeight) / 2 + size * 0.02)
+    ctx.scaleBy(x: 1, y: -1)
+    ctx.textPosition = .zero
+    CTLineDraw(start, ctx)
     ctx.restoreGState()
 }

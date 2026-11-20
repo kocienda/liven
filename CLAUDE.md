@@ -4,10 +4,11 @@ Liven draws full-frame graphics, moving or still, from two text files: a scene (
 
 ## Layout
 
-- `Sources/LivenKit/` — the engine: `loadDrawing(scene:style:styles:bindings:lenient:)` gives a `Drawing`; `writeFrames` and `writeMovie` (`Output.swift`) are the outputs. Shapes are one type each under `Shapes/`, listed in `ShapeKinds.all`. `TOML.swift` is the package's own reader, internal on purpose.
+- `Sources/LivenKit/` — the engine: `loadDrawing(scene:style:styles:props:bindings:lenient:)` gives a `Drawing`; `writeFrames` and `writeMovie` (`Output.swift`) are the outputs. Shapes are one type each under `Shapes/`, listed in `ShapeKinds.all`. `TOML.swift` is the package's own reader, internal on purpose.
 - `Sources/liven/` — the command: `liven render|still|check|shapes`, with the arguments `vid scene` takes in `vids`.
-- `Tests/LivenKitTests/` — XCTest over the engine and the TOML reader: `swift test`.
-- `Examples/hello.toml` — a scene that needs nothing beside it; the tests read it.
+- `Tests/LivenKitTests/` — XCTest over the engine and the TOML reader: `swift test`. `Fixtures/chirp-flat.toml` is the original `chirp` of `vids`, the reference `Examples/chirp.toml` is compared with frame by frame; it is never edited.
+- `Examples/` — `hello.toml`, a scene that needs nothing beside it; `chirp.toml`, the worked example of groups, anchors, `blink`, `type` and props; and `props/`, the props it uses (`phone.toml`). The tests read all three.
+- `check-frames` — the frame gate: draws the posted Shorts' scenes from a `vids` checkout with this checkout's `liven` and compares every frame with the reference cache.
 - `docs/liven.md` — the reference for a scene and a style. Read it before writing either.
 - `briefs/` — the briefs the work is opened from. `briefs/overture-app-brief.md` is the plan for the whole app (engine additions, the AppKit app, stills, settings, the library), written before the rename, and says which stages have landed; `briefs/liven-brief.md` is the rename and what comes next, and governs where the two differ. Read both before opening an arc here.
 
@@ -19,4 +20,4 @@ Liven draws full-frame graphics, moving or still, from two text files: a scene (
 - **No Python** anywhere in this repo. Tooling is Swift.
 - **Nothing fetched to build.** The engine depends on Apple's frameworks alone.
 - **Commits are the user's.** Never commit or push from a session here; make the change, leave it in the working tree, and say which files changed.
-- **The posted Shorts' frames do not move.** A change to the engine or to a shape that is not meant to alter a posted Short must leave every frame of their scenes byte for byte the same: render the scenes before and after to two folders and `cmp` every frame. `docs/liven.md`, "Checking a change to the library", has the recipe.
+- **The posted Shorts' frames do not move.** A change to the engine or to a shape that is not meant to alter a posted Short must leave every frame of their scenes byte for byte the same: render the scenes before and after to two folders and `cmp` every frame. `./check-frames` does it in about a minute and must print `1149 frames, 0 differ`; `docs/liven.md`, "Checking a change to the library", has the recipe behind it.

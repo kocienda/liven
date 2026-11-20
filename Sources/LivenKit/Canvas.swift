@@ -41,14 +41,16 @@ public final class Env {
     public var bindings: Bindings
     /// Where the scene file is: a `picture` shape's path is relative to it.
     public let folder: URL
+    /// Where props are, when the caller says; else `props/` beside the scene file.
+    public let props: URL?
     /// True for `liven check`: a cell the bindings do not have is noted, not refused.
     public let lenient: Bool
     public var needs: Set<String> = []
     var captures: [Int: CGImage] = [:]
 
-    public init(width: Double, height: Double, fps: Double, style: Style, bindings: Bindings, folder: URL, lenient: Bool) {
+    public init(width: Double, height: Double, fps: Double, style: Style, bindings: Bindings, folder: URL, lenient: Bool, props: URL? = nil) {
         self.width = width; self.height = height; self.fps = fps
-        self.style = style; self.bindings = bindings; self.folder = folder; self.lenient = lenient
+        self.style = style; self.bindings = bindings; self.folder = folder; self.lenient = lenient; self.props = props
     }
 
     /// A rect a scene named: four numbers written out, or a name the bindings resolve.

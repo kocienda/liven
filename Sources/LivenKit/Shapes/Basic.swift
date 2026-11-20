@@ -15,6 +15,12 @@ struct Window: Shape {
         ink = try env.style.color(try t.string("ink") ?? "ink")
     }
 
+    /// The window below its title bar.
+    func parts(w: Double, h: Double) -> [String: CGRect] {
+        let bar = min(h * 0.12, 66)
+        return ["body": CGRect(x: -w / 2, y: -h / 2 + bar, width: w, height: h - bar)]
+    }
+
     func draw(_ ctx: CGContext, _ f: ShapeFrame, _ env: Env) throws {
         let bar = min(f.h * 0.12, 66)
         Window.paint(ctx, w: f.w, h: f.h, radius: radius, bar: bar, fill: fill, shadow: false)
@@ -126,8 +132,14 @@ struct Word: Shape {
         color = NSColor(cgColor: try env.style.color(try t.string("color") ?? "white")) ?? .white
     }
 
+    var characters: Int? { text.count }
+
     func draw(_ ctx: CGContext, _ f: ShapeFrame, _ env: Env) throws {
-        drawWord(ctx, text, font: env.style.type(f.h), color: color, left: 0, right: 0, size: f.h)
+        if let typed = f.typed {
+            drawWordStart(ctx, text, shown: typed, font: env.style.type(f.h), color: color, left: 0, right: 0, size: f.h)
+        } else {
+            drawWord(ctx, text, font: env.style.type(f.h), color: color, left: 0, right: 0, size: f.h)
+        }
     }
 }
 

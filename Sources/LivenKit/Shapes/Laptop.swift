@@ -3,7 +3,8 @@ import AppKit
 /// An open laptop seen from in front and a little above: the lid facing the viewer, and under it the keyboard deck
 /// as a trapezoid that widens toward the front edge. `tip` is the share of the box's height the deck takes, so a
 /// larger one tips the laptop further toward the viewer. The lid is `Laptop.lid` of the box wide and its screen is
-/// inset `Laptop.bezel` of the box's width, which is how a scene places a window on the screen.
+/// inset `Laptop.bezel` of the box's width; the screen is the part `screen`, which is how a scene places a window
+/// on it.
 struct Laptop: Shape {
     static let lid = 0.8
     static let bezel = 0.03
@@ -19,22 +20,37 @@ struct Laptop: Shape {
         guard tip >= 0, tip <= 0.6 else { throw LivenError("a laptop's `tip` is from 0 to 0.6") }
     }
 
+    /// The lid's lines for a laptop `w` by `h` about the origin: its top, the hinge, half its width, the bezel.
+    /// `draw` and `parts` both read them here, so the screen a scene anchors on is the screen that is drawn.
+    private func lidLines(w: Double, h: Double) -> (top: Double, hinge: Double, lidHalf: Double, b: Double) {
+        let top = -h / 2, bottom = h / 2
+        let hinge = bottom - h * tip
+        let lidHalf = w * Laptop.lid / 2
+        let b = w * Laptop.bezel
+        return (top, hinge, lidHalf, b)
+    }
+
+    private func screenRect(w: Double, h: Double) -> CGRect {
+        let (top, hinge, lidHalf, b) = lidLines(w: w, h: h)
+        return CGRect(x: -lidHalf + b, y: top + b, width: 2 * (lidHalf - b), height: hinge - top - 2 * b)
+    }
+
+    func parts(w: Double, h: Double) -> [String: CGRect] { ["screen": screenRect(w: w, h: h)] }
+
     func draw(_ ctx: CGContext, _ f: ShapeFrame, _ env: Env) throws {
         let w = f.w, h = f.h
-        let top = -h / 2, bottom = h / 2
+        let (top, hinge, lidHalf, _) = lidLines(w: w, h: h)
+        let bottom = h / 2
         let lip = w * 0.02
-        let hinge = bottom - h * tip
         let front = bottom - lip
-        let lidHalf = w * Laptop.lid / 2
         let r = w * 0.03
-        let b = w * Laptop.bezel
 
         // The lid, run on under the deck so its lower corners are covered.
         ctx.setFillColor(body)
         ctx.addPath(CGPath(roundedRect: CGRect(x: -lidHalf, y: top, width: 2 * lidHalf, height: hinge - top + r), cornerWidth: r, cornerHeight: r, transform: nil))
         ctx.fillPath()
         ctx.setFillColor(screen)
-        ctx.addPath(CGPath(roundedRect: CGRect(x: -lidHalf + b, y: top + b, width: 2 * (lidHalf - b), height: hinge - top - 2 * b), cornerWidth: r * 0.3, cornerHeight: r * 0.3, transform: nil))
+        ctx.addPath(CGPath(roundedRect: screenRect(w: w, h: h), cornerWidth: r * 0.3, cornerHeight: r * 0.3, transform: nil))
         ctx.fillPath()
         guard tip > 0 else { return }
 

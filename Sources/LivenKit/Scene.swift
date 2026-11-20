@@ -10,6 +10,18 @@ import AppKit
 ///
 /// Times are seconds, or the name of a beat from `[beats]`, or a beat and an offset ("snap+0.3"). Every curve and
 /// default duration comes from the style, so two scenes move alike without either saying so.
+///
+/// A `[group.<name>]` is a body: a pose and the same acts, with nothing drawn for it. A shape that says
+/// `in = "<name>"` is placed in the group's space and goes where the group goes. A group is a transform on its
+/// children's poses and never a layer, so a rigid group draws what the same shapes placed one by one draw.
+///
+/// A shape may carry an `id`, and a shape or a group that is in no group may then say `on = "<id>.<part>"`: its
+/// origin is the centre of that part of the named shape as it stands at rest, and its `at` is an offset from
+/// there. `fit` on such a group sets its scale from the part's width. An anchor is resolved once, when the scene
+/// is read; what must follow a thing as it moves belongs in a group with it.
+///
+/// `blink` on a shape or a group is a gate over every other act: dark is not drawn at all. `type` on a `text` shape
+/// brings its characters in one at a time, each where it stands in the whole line.
 public final class Scene: Drawing {
     struct Fly { var land: Double, flight: Double, fromX: Double, fromY: Double, spin: Double, scale: Double, fade: Double }
     struct Appear { var at: Double, dur: Double, scale: Double }
@@ -23,9 +35,15 @@ public final class Scene: Drawing {
     }
     struct Tuck { var at: Double, stagger: Double, dur: Double, cell: [Double], fit: String, light: Bool }
     struct Exit { var at: Double, dur: Double, by: [Double], fade: Bool }
+    /// Dark for `off`, lit for `on`, `count` times from `at`; then lit for good, or with `stay` false gone for good.
+    struct Blink { var at: Double, on: Double, off: Double, count: Int, stay: Bool }
+    /// A line of text arriving a character at a time from `at`, `cps` characters a second.
+    struct TypeOn { var at: Double, cps: Double }
     struct Actor {
         var name: String
-        var shape: Shape
+        /// Nil for a group, which draws nothing.
+        var shape: Shape?
+        /// For a group, `w` and `h` are both its scale, so `pose` carries a group's scale as a width.
         var x: Double, y: Double, w: Double, h: Double, tilt: Double
         var index: Double
         var shadow: Bool
@@ -33,12 +51,20 @@ public final class Scene: Drawing {
         var moves: [Move]
         var tuck: Tuck?
         var exit: Exit?
+        /// The group this one is in: an index into `groups`.
+        var parent: Int?
+        var blink: Blink?
+        var type: TypeOn?
+        /// For a group a prop's use made: the prop's name.
+        var prop: String?
     }
     struct Pose { var x: Double, y: Double, w: Double, h: Double, tilt: Double, alpha = 1.0, morph = 0.0 }
 
     public let env: Env
     public let until: Double
     let actors: [Actor]
+    /// The groups, in name order; each may itself be in another.
+    let groups: [Actor]
     let beats: [String: Double]
     /// When the ground starts to clear; nil for a ground that stays.
     let clearAt: Double?
@@ -46,11 +72,12 @@ public final class Scene: Drawing {
     let allIn: Double?
 
     static let glow = 0.3
-    static let shapeKeys = ["kind", "like", "at", "corner", "size", "tilt", "index", "shadow", "fly", "appear", "move", "tuck", "exit"]
+    static let shapeKeys = ["kind", "like", "id", "at", "corner", "size", "tilt", "index", "shadow", "in", "on", "fly", "appear", "move", "tuck", "exit", "blink", "type"]
+    static let groupKeys = ["at", "tilt", "scale", "in", "on", "fit", "fly", "appear", "move", "exit", "blink"]
 
     public init(_ t: Table, _ env: Env) throws {
         self.env = env
-        try t.only(["size", "fps", "style", "beats", "template", "shape", "cells", "clear", "end", "choreography"])
+        try t.only(["size", "fps", "style", "beats", "template", "group", "shape", "cells", "clear", "end", "choreography"])
         var beats: [String: Double] = [:]
         if let b = try t.table("beats") {
             for k in b.values.keys { beats[k] = try b.require(k, try b.number(k)) }
@@ -66,7 +93,11 @@ public final class Scene: Drawing {
                 guard let o = Double(s[cut...].replacingOccurrences(of: " ", with: "")) else { throw LivenError("\(table.here(key)): `\(s)` is not a beat and an offset") }
                 offset = o
             }
-            guard let at = beats[name] else {
+            // Where no beat has the name, digits written out are seconds (a prop's time param leaves `"0+0.15"`).
+            // Only digits: `Double` would also read `inf`, `nan` and `0x10`, which are misspelt beats, not times.
+            let digits = name.hasPrefix("-") ? name.dropFirst() : Substring(name)
+            let seconds = !digits.isEmpty && digits.allSatisfy({ $0 == "." || ($0.isASCII && $0.isNumber) }) ? Double(name) : nil
+            guard let at = beats[name] ?? seconds else {
                 throw LivenError("\(table.here(key)) names the beat `\(name)`, which `[beats]` does not have (it has: \(beats.keys.sorted().joined(separator: ", ")))")
             }
             return offset == 0 ? at : at + offset
@@ -75,16 +106,160 @@ public final class Scene: Drawing {
 
         let templates = try t.table("template")
         let motion = env.style.motion
-        var actors: [Actor] = []
-        for (n, raw) in try t.tables("shape").enumerated() {
+
+        // The acts a shape and a group share, read by one piece of code each.
+        func readEnter(_ s: Table, x: Double, y: Double) throws -> Enter {
+            if let f = try s.table("fly") {
+                try f.only(["land", "from", "from_at", "flight", "spin", "scale", "fade"])
+                var fx = x, fy = y
+                if let abs = try f.numbers("from_at", count: [2]) { fx = abs[0]; fy = abs[1] }
+                else if let off = try f.numbers("from", count: [2]) { fx = x + off[0]; fy = y + off[1] }
+                else { throw LivenError("\(f.path) needs `from` (an offset from rest) or `from_at` (a place in the frame)") }
+                return .fly(Fly(
+                    land: try f.require("land", try time(f, "land")), flight: try f.number("flight", or: motion.flight), fromX: fx, fromY: fy,
+                    spin: try f.number("spin", or: motion.spin), scale: try f.number("scale", or: 1), fade: try f.number("fade", or: 0)))
+            } else if let a = try s.table("appear") {
+                try a.only(["at", "dur", "scale"])
+                return .appear(Appear(at: try a.require("at", try time(a, "at")), dur: try a.number("dur", or: motion.move), scale: try a.number("scale", or: 0.72)))
+            }
+            return .still
+        }
+        /// `aspect` is the shape's, for a `size` of one number; a group has no size, shape or place in a stagger.
+        func readMoves(_ s: Table, aspect: Double?, group: Bool) throws -> [Move] {
+            var moves: [Move] = []
+            for m in try s.tables("move") {
+                try m.only(group ? ["at", "dur", "to", "scale", "tilt", "fade", "gone", "arc"] : ["at", "stagger", "dur", "to", "size", "scale", "tilt", "morph", "fade", "gone", "arc"])
+                var size = try m.numbers("size", count: [1, 2])
+                if let one = size, one.count == 1 { size = [one[0], one[0] * (aspect ?? 1)] }
+                moves.append(Move(
+                    at: try m.require("at", try time(m, "at")), stagger: try m.number("stagger", or: 0), dur: try m.number("dur", or: motion.move),
+                    to: try m.numbers("to", count: [2]), size: size, scale: try m.number("scale"),
+                    tilt: try m.number("tilt", or: 0), morph: try m.bool("morph"), fade: try m.number("fade"), gone: try m.bool("gone"), arc: try m.number("arc", or: 0)))
+            }
+            return moves
+        }
+        func readExit(_ s: Table) throws -> Exit? {
+            guard let e = try s.table("exit") else { return nil }
+            try e.only(["at", "dur", "by", "fade"])
+            return Exit(at: try e.require("at", try time(e, "at")), dur: try e.number("dur", or: motion.flight), by: try e.numbers("by", count: [2]) ?? [0, 0], fade: try e.bool("fade", or: true))
+        }
+        func readBlink(_ s: Table) throws -> Blink? {
+            guard let b = try s.table("blink") else { return nil }
+            try b.only(["at", "on", "off", "count", "stay"])
+            let on = try b.number("on", or: 0.5), off = try b.number("off", or: 0.4), count = try b.number("count", or: 3)
+            guard on > 0 else { throw LivenError("\(b.here("on")) is more than 0: the seconds it is lit in each blink") }
+            guard off > 0 else { throw LivenError("\(b.here("off")) is more than 0: the seconds it is dark in each blink") }
+            guard count >= 1, count == count.rounded(), count <= 10_000 else { throw LivenError("\(b.here("count")) is a whole number, at least 1: how many times it goes dark") }
+            return Blink(at: try b.require("at", try time(b, "at")), on: on, off: off, count: Int(count), stay: try b.bool("stay", or: true))
+        }
+        func readType(_ s: Table, characters: Int?) throws -> TypeOn? {
+            guard let y = try s.table("type") else { return nil }
+            guard let n = characters else { throw LivenError("\(s.here("type")): only a `text` shape can `type`") }
+            try y.only(["at", "cps", "dur"])
+            if y.has("cps"), y.has("dur") { throw LivenError("\(y.path) takes one of `cps`, `dur`, not both") }
+            let at = try y.require("at", try time(y, "at"))
+            if let dur = try y.number("dur") {
+                guard dur > 0 else { throw LivenError("\(y.here("dur")) is more than 0: the seconds the whole line takes") }
+                return TypeOn(at: at, cps: Double(n) / dur)
+            }
+            let cps = try y.number("cps", or: 20)
+            guard cps > 0 else { throw LivenError("\(y.here("cps")) is more than 0: characters a second") }
+            return TypeOn(at: at, cps: cps)
+        }
+
+        // Reading takes two passes, because an anchor may name a shape further down the file: first where each
+        // group and shape stands at rest, then the anchors, and only then the acts, which start from settled places.
+        struct On { var id: String, part: String, key: String }
+        struct Rest {
+            var table: Table
+            /// How an error names it: `group.phone`, `shape[3]`.
+            var label: String
+            /// The shape's kind; empty for a group.
+            var kind: String
+            var shape: Shape?
+            var x: Double, y: Double, w: Double, h: Double, tilt: Double
+            var parent: Int?
+            var on: On?
+            var fit: Double?
+        }
+        /// `on = "<id>"` or `"<id>.<part>"`: an id has no dot, so the last dot starts the part, and no dot is the box.
+        func readOn(_ s: Table) throws -> On? {
+            guard let v = try s.string("on") else { return nil }
+            if s.has("in") { throw LivenError("\(s.here("on")) beside `in`: `on` places what is in no group; inside a group, `at` is in the group's space") }
+            if s.has("corner") { throw LivenError("\(s.here("on")) beside `corner`: with `on`, `at` is an offset from the part's centre") }
+            guard let dot = v.lastIndex(of: ".") else { return On(id: v, part: "box", key: s.here("on")) }
+            return On(id: String(v[..<dot]), part: String(v[v.index(after: dot)...]), key: s.here("on"))
+        }
+
+        // A prop's use becomes a group and the prop's shapes, where the use stood.
+        let expanded = try Props.expand(try t.tables("shape"), env: env)
+
+        // The groups, in name order (those written under `[group]` and those the props' uses made), and then
+        // which is in which.
+        var groupRest: [Rest] = []
+        var groupNames: [String] = []
+        var groupProps: [String?] = []
+        do {
+            var tables = expanded.groups
+            if let table = try t.table("group") {
+                for name in table.values.keys {
+                    let g = try table.require(name, try table.table(name))
+                    if name.contains(".") { throw LivenError("`group.\"\(name)\"`: a group's name cannot have a dot, which `on` reads as the start of a part") }
+                    try g.only(Scene.groupKeys)
+                    if let use = tables[name] { throw LivenError("\(use.here("id")): `\(name)` is already a group's name or another shape's `id`") }
+                    tables[name] = g
+                }
+            }
+            for name in tables.keys.sorted() {
+                let g = tables[name]!
+                let on = try readOn(g)
+                let fit = try g.number("fit")
+                if let fit {
+                    if on == nil { throw LivenError("\(g.here("fit")) needs `on`: it is the width the group's children were written for, of the part the group is placed on") }
+                    if g.has("scale") { throw LivenError("\(g.here("fit")) beside `scale`: `fit` sets the group's scale") }
+                    if fit <= 0 { throw LivenError("\(g.here("fit")) must be more than 0") }
+                }
+                let at = on == nil ? try g.require("at", try g.numbers("at", count: [2])) : try g.numbers("at", count: [2]) ?? [0, 0]
+                let scale = try g.number("scale", or: 1)
+                groupRest.append(Rest(table: g, label: expanded.props[name] == nil ? "group.\(name)" : g.path, kind: "", shape: nil, x: at[0], y: at[1], w: scale, h: scale, tilt: try g.number("tilt", or: 0), parent: nil, on: on, fit: fit))
+                groupNames.append(name)
+                groupProps.append(expanded.props[name])
+            }
+        }
+        func group(_ table: Table) throws -> Int? {
+            guard let name = try table.string("in") else { return nil }
+            guard let i = groupNames.firstIndex(of: name) else {
+                throw LivenError("\(table.here("in")) names the group `\(name)`, which `[group]` does not have (it has: \(groupNames.joined(separator: ", ")))")
+            }
+            return i
+        }
+        for i in groupRest.indices { groupRest[i].parent = try group(groupRest[i].table) }
+        for i in groupRest.indices {
+            var chain = [i]
+            while let up = groupRest[chain.last!].parent {
+                chain.append(up)
+                if up == i { throw LivenError("`group.\(groupNames[i])` is inside itself (\(chain.map { groupNames[$0] }.joined(separator: " → ")))") }
+                if chain.count > groupRest.count { break }      // a circle further up, reported under its own name
+            }
+        }
+
+        // The shapes at rest. A group's name and a shape's `id` are one set of names.
+        var shapeRest: [Rest] = []
+        var ids: [String: Int] = [:]
+        var names = Set(groupNames)
+        for (n, raw) in expanded.shapes.enumerated() {
             var s = raw
             if let like = try raw.string("like") {
                 guard let base = try templates?.table(like) else { throw LivenError("\(raw.here("like")) names the template `\(like)`, which `[template]` does not have") }
                 s = Table(deepMerge(base.values, raw.values), path: raw.path)
             }
             let kind = try ShapeKinds.kind(try s.require("kind", try s.string("kind")))
+            if s.has("fit") { throw LivenError("\(s.here("fit")): only a group can `fit`; a shape has its `size`") }
             try s.only(Scene.shapeKeys + kind.keys)
             let shape = try kind.make(s, env)
+            let on = try readOn(s)
+            let parent = try group(s)
+            if parent != nil, s.has("tuck") { throw LivenError("\(s.here("tuck")): a shape in a group cannot `tuck`: a tuck goes to a rect of the frame") }
 
             // The resting pose.
             var w: Double, h: Double
@@ -98,37 +273,112 @@ public final class Scene: Drawing {
             var x: Double, y: Double
             if let c = try s.numbers("corner", count: [2]) {
                 x = c[0] + w / 2; y = c[1] + h / 2
+            } else if on != nil {
+                let c = try s.numbers("at", count: [2]) ?? [0, 0]
+                x = c[0]; y = c[1]
             } else {
                 let c = try s.require("at", try s.numbers("at", count: [2]))
                 x = c[0]; y = c[1]
             }
-            let tilt = try s.number("tilt", or: 0)
-
-            var enter = Enter.still
-            if let f = try s.table("fly") {
-                try f.only(["land", "from", "from_at", "flight", "spin", "scale", "fade"])
-                var fx = x, fy = y
-                if let abs = try f.numbers("from_at", count: [2]) { fx = abs[0]; fy = abs[1] }
-                else if let off = try f.numbers("from", count: [2]) { fx = x + off[0]; fy = y + off[1] }
-                else { throw LivenError("\(f.path) needs `from` (an offset from rest) or `from_at` (a place in the frame)") }
-                enter = .fly(Fly(
-                    land: try f.require("land", try time(f, "land")), flight: try f.number("flight", or: motion.flight), fromX: fx, fromY: fy,
-                    spin: try f.number("spin", or: motion.spin), scale: try f.number("scale", or: 1), fade: try f.number("fade", or: 0)))
-            } else if let a = try s.table("appear") {
-                try a.only(["at", "dur", "scale"])
-                enter = .appear(Appear(at: try a.require("at", try time(a, "at")), dur: try a.number("dur", or: motion.move), scale: try a.number("scale", or: 0.72)))
+            if let id = try s.string("id") {
+                if id.contains(".") { throw LivenError("\(s.here("id")) cannot have a dot, which `on` reads as the start of a part") }
+                if names.contains(id) { throw LivenError("\(s.here("id")): `\(id)` is already a group's name or another shape's `id`") }
+                names.insert(id)
+                ids[id] = n
             }
+            shapeRest.append(Rest(table: s, label: "shape[\(n)]", kind: kind.name, shape: shape, x: x, y: y, w: w, h: h, tilt: try s.number("tilt", or: 0), parent: parent, on: on, fit: nil))
+        }
 
-            var moves: [Move] = []
-            for m in try s.tables("move") {
-                try m.only(["at", "stagger", "dur", "to", "size", "scale", "tilt", "morph", "fade", "gone", "arc"])
-                var size = try m.numbers("size", count: [1, 2])
-                if let one = size, one.count == 1 { size = [one[0], one[0] * (shape.aspect ?? 1)] }
-                moves.append(Move(
-                    at: try m.require("at", try time(m, "at")), stagger: try m.number("stagger", or: 0), dur: try m.number("dur", or: motion.move),
-                    to: try m.numbers("to", count: [2]), size: size, scale: try m.number("scale"),
-                    tilt: try m.number("tilt", or: 0), morph: try m.bool("morph"), fade: try m.number("fade"), gone: try m.bool("gone"), arc: try m.number("arc", or: 0)))
+        // The anchors: each resolved once, at rest, on first need, so a target may come later in the file and may
+        // itself be placed on another. `busy` is what is being placed now, which is how a circle is seen.
+        var settled: Set<String> = [], busy: Set<String> = []
+        func turned(_ x: Double, _ y: Double, by tilt: Double) -> (Double, Double) {
+            let r = tilt * .pi / 180
+            return (x * cos(r) - y * sin(r), x * sin(r) + y * cos(r))
+        }
+        /// The centre of a part of a shape as the shape stands at rest, in the frame, and the part's width there.
+        func anchor(_ on: On) throws -> (x: Double, y: Double, width: Double) {
+            guard let n = ids[on.id] else {
+                throw LivenError("\(on.key) names `\(on.id)`, which no shape's `id` is (there are: \(ids.keys.sorted().joined(separator: ", ")))")
             }
+            try settleShape(n)
+            let target = shapeRest[n]
+            var parts = target.shape?.parts(w: target.w, h: target.h) ?? [:]
+            parts["box"] = CGRect(x: -target.w / 2, y: -target.h / 2, width: target.w, height: target.h)
+            guard let part = parts[on.part] else {
+                throw LivenError("\(on.key): a `\(target.kind)` has no part `\(on.part)` (it has: \(parts.keys.sorted().joined(separator: ", ")))")
+            }
+            var x = Double(part.midX), y = Double(part.midY), width = Double(part.width)
+            if target.tilt != 0 { (x, y) = turned(x, y, by: target.tilt) }
+            x = target.x + x
+            y = target.y + y
+            // Up through the groups the target is in, as each stands at rest: the mapping a child's pose takes.
+            var up = target.parent
+            while let i = up {
+                try settleGroup(i)
+                let g = groupRest[i]
+                if g.tilt == 0 && g.w == 1 {
+                    x = g.x + x
+                    y = g.y + y
+                } else if g.tilt == 0 {
+                    x = g.x + g.w * x
+                    y = g.y + g.w * y
+                } else {
+                    (x, y) = turned(x, y, by: g.tilt)
+                    x = g.x + g.w * x
+                    y = g.y + g.w * y
+                }
+                width *= g.w
+                up = g.parent
+            }
+            return (x, y, width)
+        }
+        func settleGroup(_ i: Int) throws {
+            let key = "group \(i)"
+            if settled.contains(key) { return }
+            if let on = groupRest[i].on {
+                if busy.contains(key) { throw LivenError("`\(groupRest[i].label)` is placed on `\(on.id)`, which is inside it") }
+                busy.insert(key)
+                let a = try anchor(on)
+                groupRest[i].x = a.x + groupRest[i].x
+                groupRest[i].y = a.y + groupRest[i].y
+                if let fit = groupRest[i].fit {
+                    groupRest[i].w = a.width / fit
+                    groupRest[i].h = a.width / fit
+                }
+                busy.remove(key)
+            }
+            settled.insert(key)
+        }
+        func settleShape(_ n: Int) throws {
+            let key = "shape \(n)"
+            if settled.contains(key) { return }
+            if let on = shapeRest[n].on {
+                if busy.contains(key) { throw LivenError("\(on.key): `\(on.id)` is itself placed on this shape") }
+                busy.insert(key)
+                let a = try anchor(on)
+                shapeRest[n].x = a.x + shapeRest[n].x
+                shapeRest[n].y = a.y + shapeRest[n].y
+                busy.remove(key)
+            }
+            settled.insert(key)
+        }
+        for i in groupRest.indices { try settleGroup(i) }
+        for n in shapeRest.indices { try settleShape(n) }
+
+        // The acts, from where each now stands.
+        var groups: [Actor] = []
+        for (i, r) in groupRest.enumerated() {
+            groups.append(Actor(
+                name: groupNames[i], shape: nil, x: r.x, y: r.y, w: r.w, h: r.h, tilt: r.tilt, index: 0, shadow: false,
+                enter: try readEnter(r.table, x: r.x, y: r.y), moves: try readMoves(r.table, aspect: nil, group: true), tuck: nil, exit: try readExit(r.table), parent: r.parent, blink: try readBlink(r.table), prop: groupProps[i]))
+        }
+        var actors: [Actor] = []
+        for (n, r) in shapeRest.enumerated() {
+            let s = r.table
+            guard let shape = r.shape else { continue }
+            let enter = try readEnter(s, x: r.x, y: r.y)
+            let moves = try readMoves(s, aspect: shape.aspect, group: false)
 
             var tuck: Tuck?
             if let k = try s.table("tuck") {
@@ -141,19 +391,16 @@ public final class Scene: Drawing {
                     cell: try env.rect(k.values["cell"], in: \.cells, what: "\(k.path): `cell`"), fit: fit, light: try k.bool("light"))
             }
 
-            var exit: Exit?
-            if let e = try s.table("exit") {
-                try e.only(["at", "dur", "by", "fade"])
-                exit = Exit(at: try e.require("at", try time(e, "at")), dur: try e.number("dur", or: motion.flight), by: try e.numbers("by", count: [2]) ?? [0, 0], fade: try e.bool("fade", or: true))
-            }
+            let exit = try readExit(s)
 
             actors.append(Actor(
-                name: "\(kind.name) \(n + 1)", shape: shape, x: x, y: y, w: w, h: h, tilt: tilt,
+                name: "\(r.kind) \(n + 1)", shape: shape, x: r.x, y: r.y, w: r.w, h: r.h, tilt: r.tilt,
                 index: try s.number("index", or: Double(n)), shadow: try s.bool("shadow", or: true),
-                enter: enter, moves: moves, tuck: tuck, exit: exit))
+                enter: enter, moves: moves, tuck: tuck, exit: exit, parent: r.parent, blink: try readBlink(s), type: try readType(s, characters: shape.characters)))
         }
         guard !actors.isEmpty else { throw LivenError("the scene has no `[[shape]]`") }
         self.actors = actors
+        self.groups = groups
 
         let lit = actors.compactMap { a in a.tuck.flatMap { $0.light ? $0.at + a.index * $0.stagger + $0.dur : nil } }
         allIn = lit.max().map { $0 + 0.02 }
@@ -163,9 +410,9 @@ public final class Scene: Drawing {
         } else {
             var last = 0.0
             for a in actors {
-                let gone = Scene.gone(a)
+                let gone = Scene.gone(a, groups: groups)
                 guard gone.isFinite else {
-                    throw LivenError("\(a.name) never leaves (no tuck, no exit, no move with `gone`), so the scene has no end: give `end` at the top of the file")
+                    throw LivenError("\(a.name) never leaves (no tuck, no exit, no move with `gone`, no blink with `stay = false`), so the scene has no end: give `end` at the top of the file")
                 }
                 last = max(last, gone)
             }
@@ -175,13 +422,55 @@ public final class Scene: Drawing {
         }
     }
 
-    /// When an actor leaves the frame for good.
-    static func gone(_ a: Actor) -> Double {
+    /// When an actor leaves the frame for good: the earliest leaving of its own and of every group it is in. It is
+    /// static, and handed the groups, because `init` asks it for the scene's end before the scene is whole.
+    static func gone(_ a: Actor, groups: [Actor]) -> Double {
+        var g = leaves(a)
+        var up = a.parent
+        while let i = up {
+            g = min(g, leaves(groups[i]))
+            up = groups[i].parent
+        }
+        return g
+    }
+
+    /// When an actor's own acts take it out of the frame.
+    private static func leaves(_ a: Actor) -> Double {
         var g = Double.infinity
         for m in a.moves where m.gone { g = min(g, m.at + a.index * m.stagger + m.dur) }
         if let k = a.tuck { g = min(g, k.at + a.index * k.stagger + k.dur) }
         if let e = a.exit { g = min(g, e.at + e.dur) }
+        if let b = a.blink, !b.stay { g = min(g, b.at + Double(b.count - 1) * (b.on + b.off)) }
         return g
+    }
+
+    /// True while a blink of the actor's own, or of a group it is in, has it dark: not drawn at all.
+    func dark(_ a: Actor, _ t: Double) -> Bool {
+        if let b = a.blink, Scene.dark(b, t) { return true }
+        var up = a.parent
+        while let i = up {
+            if let b = groups[i].blink, Scene.dark(b, t) { return true }
+            up = groups[i].parent
+        }
+        return false
+    }
+
+    /// Cycle `i` is dark from `at + i·(on + off)` for `off` seconds; with `stay` false the last one never ends.
+    static func dark(_ b: Blink, _ t: Double) -> Bool {
+        for i in 0..<b.count {
+            let start = b.at + Double(i) * (b.on + b.off)
+            if t < start { return false }
+            if t < start + b.off || (!b.stay && i == b.count - 1) { return true }
+        }
+        return false
+    }
+
+    /// How many of a typing line's characters are there at `t`: none before `at`, one at `at`, then `cps` a second
+    /// up to them all. Nil for an actor that does not type.
+    func typed(_ a: Actor, _ t: Double) -> Int? {
+        guard let y = a.type, let n = a.shape?.characters else { return nil }
+        if t < y.at { return 0 }
+        return Int(min(Double(n), floor((t - y.at) * y.cps) + 1))
     }
 
     /// Where an actor is at `t`, and how long it has been at rest; nil while it is not in the frame.
@@ -265,7 +554,7 @@ public final class Scene: Drawing {
                 p.y = lerp(rest.y, cell[1] + cell[3] / 2, u)
                 switch k.fit {
                 case "box":
-                    p.w = lerp(rest.w, max(cell[2], cell[3]) * a.shape.inkShare, u)
+                    p.w = lerp(rest.w, max(cell[2], cell[3]) * (a.shape?.inkShare ?? 1), u)
                     p.h = p.w
                 case "width":
                     p.w = lerp(rest.w, cell[2], u)
@@ -294,6 +583,49 @@ public final class Scene: Drawing {
         return (p, since)
     }
 
+    /// Where an actor is in the frame at `t`: its pose in its group's space, mapped through the group's pose in the
+    /// frame, and so on up. Nil while it, or any group it is in, is not in the frame; and it has no time at rest
+    /// while a group it is in is still in flight.
+    ///
+    /// An untilted group adds without rotating and an unscaled one without multiplying, which keeps the arithmetic
+    /// of the same shapes placed one by one.
+    func framePose(_ a: Actor, _ t: Double) -> (Pose, Double?)? {
+        guard let (l, since) = pose(a, t) else { return nil }
+        guard let i = a.parent else { return (l, since) }
+        guard let (g, groupSince) = framePose(groups[i], t) else { return nil }
+        var p = l
+        let s = g.w
+        if g.tilt == 0 && s == 1 {
+            p.x = g.x + l.x
+            p.y = g.y + l.y
+        } else if g.tilt == 0 {
+            p.x = g.x + s * l.x
+            p.y = g.y + s * l.y
+        } else {
+            let r = g.tilt * .pi / 180
+            p.x = g.x + s * (l.x * cos(r) - l.y * sin(r))
+            p.y = g.y + s * (l.x * sin(r) + l.y * cos(r))
+        }
+        if s != 1 {
+            p.w = l.w * s
+            p.h = l.h * s
+        }
+        p.tilt = l.tilt + g.tilt
+        p.alpha = l.alpha * g.alpha
+        return (p, groupSince == nil ? nil : since)
+    }
+
+    /// The scale an actor's groups give it at rest.
+    func restScale(_ a: Actor) -> Double {
+        var s = 1.0
+        var up = a.parent
+        while let i = up {
+            s *= groups[i].w
+            up = groups[i].parent
+        }
+        return s
+    }
+
     func groundAlpha(_ t: Double) -> Double {
         guard let clearAt else { return 1 }
         return 1 - clamp((t - clearAt) / env.style.motion.clear)
@@ -320,12 +652,16 @@ public final class Scene: Drawing {
                     ctx.restoreGState()
                 }
             }
-            guard let (p, since) = pose(a, t) else { continue }
+            guard let shape = a.shape, let (p, since) = a.parent == nil ? pose(a, t) : framePose(a, t) else { continue }
+            if a.blink != nil || a.parent != nil, dark(a, t) { continue }
+            // A typing line: nothing of it before its first character, and once whole it is an untyped line.
+            let shown = typed(a, t)
+            if shown == 0 { continue }
             var land = 0.0
             if case .fly(let e) = a.enter { land = e.land } else if case .appear(let e) = a.enter { land = e.at }
-            let frame = ShapeFrame(w: p.w, h: p.h, alpha: p.alpha, morph: p.morph, sinceLand: since, t: t, land: land, gone: Scene.gone(a), restW: a.w)
+            let frame = ShapeFrame(w: p.w, h: p.h, alpha: p.alpha, morph: p.morph, sinceLand: since, t: t, land: land, gone: Scene.gone(a, groups: groups), restW: a.parent == nil ? a.w : a.w * restScale(a), typed: shown.flatMap { $0 < (shape.characters ?? 0) ? $0 : nil })
             ctx.saveGState()
-            if a.shape.composited {
+            if shape.composited {
                 if a.shadow {
                     ctx.setShadow(offset: CGSize(width: 0, height: shadow.dy * shadowScale), blur: shadow.blur * shadowScale, color: CGColor(srgbRed: 0, green: 0, blue: 0, alpha: shadow.alpha * ground))
                 }
@@ -335,14 +671,14 @@ public final class Scene: Drawing {
                     ctx.saveGState()
                     ctx.setAlpha(p.alpha)
                     ctx.beginTransparencyLayer(auxiliaryInfo: nil)
-                    try a.shape.draw(ctx, frame, env)
+                    try shape.draw(ctx, frame, env)
                     ctx.endTransparencyLayer()
                     ctx.restoreGState()
                 }
             } else {
                 ctx.translateBy(x: p.x, y: p.y)
                 ctx.rotate(by: p.tilt * .pi / 180)
-                try a.shape.draw(ctx, frame, env)
+                try shape.draw(ctx, frame, env)
             }
             ctx.restoreGState()
         }
@@ -373,7 +709,7 @@ public final class Scene: Drawing {
         func s(_ x: Double) -> String { String(format: "%.2f", x) }
         var out = ["style \(env.style.name), \(Int(env.width)) × \(Int(env.height)) at \(Int(env.fps)) fps, \(frames) frames, to \(s(until)) s"]
         if !beats.isEmpty { out.append("beats: " + beats.sorted { $0.value < $1.value }.map { "\($0.key) \(s($0.value))" }.joined(separator: ", ")) }
-        for a in actors {
+        func acts(_ a: Actor) -> String {
             var acts: [String] = []
             switch a.enter {
             case .still: acts.append("there from 0")
@@ -383,8 +719,15 @@ public final class Scene: Drawing {
             for m in a.moves { acts.append("moves \(s(m.at + a.index * m.stagger))" + (m.gone ? " and goes" : "")) }
             if let k = a.tuck { acts.append("tucks \(s(k.at + a.index * k.stagger))") }
             if let e = a.exit { acts.append("exits \(s(e.at))") }
-            out.append("  \(a.name): " + acts.joined(separator: ", "))
+            if let b = a.blink { acts.append("blinks \(s(b.at))") }
+            if let y = a.type { acts.append("types \(s(y.at))") }
+            return acts.joined(separator: ", ")
         }
+        for g in groups {
+            let notes = [g.prop.map { "prop \($0)" }, g.parent.map { "in \(groups[$0].name)" }].compactMap { $0 }
+            out.append("  group \(g.name)\(notes.isEmpty ? "" : " (\(notes.joined(separator: ", ")))"): \(acts(g))")
+        }
+        for a in actors { out.append("  \(a.name)\(a.parent.map { " (in \(groups[$0].name))" } ?? ""): \(acts(a))") }
         return out
     }
 }

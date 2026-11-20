@@ -1,0 +1,164 @@
+# chirp — an original iPhone is plugged into a MacBook and its clownfish screen lights up; then a terminal opens
+# on the MacBook and telnets into the phone. A full-frame insert for a long video: nothing is tucked.
+#
+# This is the `chirp` of vids' vhome restated on groups, props, anchors, blink and type-on. The original placed
+# 25 shapes by hand arithmetic (it is kept, unedited, as Tests/LivenKitTests/Fixtures/chirp-flat.toml); here the
+# cable is one group, the phone is a prop (props/phone.toml), the terminal is a group placed on the MacBook's
+# screen, its lines type on, and its cursor is one rect that blinks. It draws the original's picture: a test
+# holds the two equal everywhere but inside the terminal's page while the lines type and the cursor blinks.
+#
+# The MacBook stands from frame 0 and the phone is already in flight toward it. The phone lands at 0.5 s, the
+# cable rises into its dock connector at `plug`, and at `chirp` the screen lights. At `telnet` the terminal
+# opens, and its three lines are typed one after another: the command, the connection, the phone's root prompt.
+# The cursor then blinks three times and stands lit to `end`.
+#
+#     liven check  Examples/chirp.toml
+#     liven still  Examples/chirp.toml --out /tmp/chirp.png --at 2.5
+#     liven render Examples/chirp.toml --movie /tmp/chirp.mov
+
+size = [1920, 1080]
+end = 6.9
+
+[style]
+name = "tug"
+
+[style.ground]
+pattern = "plain"          # "none" leaves the frames transparent, to lay the drawing over the camera
+
+[style.type]
+font = "Menlo-Bold"        # the terminal's lines
+
+[beats]
+plug = 1.2
+chirp = 1.5
+telnet = 2.1
+
+# ---- the cable: one rigid piece, risen from below the frame. Its origin is the dock connector's centre. ----
+
+[group.cable]
+at = [1400, 862]
+fly = { land = "plug", from = [0, 420], flight = 0.5 }
+
+[template.cable]
+in = "cable"
+kind = "rect"
+color = "white"
+radius = 8
+shadow = false
+
+[[shape]]                  # the USB plug in the MacBook's right side (its inner end is behind the deck)
+like = "cable"
+at = [-432, -122]
+size = [56, 30]
+radius = 5
+
+[[shape]]                  # out from the plug
+like = "cable"
+at = [-370, -122]
+size = [76, 16]
+
+[[shape]]                  # down to the desk
+like = "cable"
+at = [-340, -11]
+size = [16, 238]
+
+[[shape]]                  # along the desk
+like = "cable"
+at = [-170, 100]
+size = [356, 16]
+
+[[shape]]                  # up to the phone
+like = "cable"
+at = [0, 63]
+size = [16, 90]
+
+[[shape]]                  # the dock connector
+like = "cable"
+at = [0, 0]
+size = [130, 46]
+radius = 10
+
+# ---- the MacBook, there from frame 0. A larger `tip` shows more of the keyboard deck and shortens the screen. ----
+
+[[shape]]
+id = "mac"
+kind = "laptop"
+color = "gray"
+screen = "blue-dark"
+tip = 0.26
+at = [560, 520]
+size = [860, 600]
+
+# ---- the terminal, about the centre of the MacBook's screen wherever the MacBook stands ----
+
+[group.terminal]
+on = "mac.screen"
+
+[[shape]]                  # the window: its title bar is what shows of this one
+in = "terminal"
+kind = "window"
+color = "gray"
+radius = 14
+shadow = false
+at = [0, 0]
+size = [540, 310]
+appear = { at = "telnet", dur = 0.35 }
+
+[[shape]]                  # the terminal's dark page
+in = "terminal"
+kind = "rect"
+color = "ink"
+radius = 8
+shadow = false
+at = [0, 16]
+size = [528, 266]
+appear = { at = "telnet", dur = 0.35 }
+
+[template.line]
+in = "terminal"
+kind = "text"
+shadow = false
+
+[[shape]]
+like = "line"
+text = "$ telnet iphone"
+color = "white"
+at = [-127, -80]
+size = [240, 26]
+type = { at = "telnet+0.5", cps = 30 }
+
+[[shape]]
+like = "line"
+text = "Connected."
+color = "gray"
+at = [-166, -38]
+size = [160, 26]
+type = { at = "telnet+1.1", cps = 30 }
+
+[[shape]]
+like = "line"
+text = "iphone:~ root#"
+color = "green"
+at = [-135, 4]
+size = [220, 26]
+type = { at = "telnet+1.6", cps = 30 }
+
+[[shape]]                  # the cursor: there with the prompt, then dark three times and lit for good
+in = "terminal"
+kind = "rect"
+color = "green"
+radius = 2
+shadow = false
+at = [-2, 1]
+size = [15, 30]
+appear = { at = "telnet+1.6", dur = 0.2, scale = 1.0 }
+blink = { at = "telnet+2.14", off = 0.38, on = 0.52, count = 3 }
+
+# ---- the phone: flown in from the right as one piece; its screen lights at `chirp` ----
+
+[[shape]]
+prop = "phone"
+id = "phone"
+at = [1400, 500]
+with = { lit = "chirp" }
+fly = { land = 0.5, from = [1000, 0], flight = 0.5 }

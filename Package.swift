@@ -15,6 +15,6 @@ let package = Package(
     targets: [
         .target(name: "LivenKit"),
         .executableTarget(name: "liven", dependencies: ["LivenKit"]),
-        .testTarget(name: "LivenKitTests", dependencies: ["LivenKit"]),
+        .testTarget(name: "LivenKitTests", dependencies: ["LivenKit"], exclude: ["Fixtures"]),
     ]
 )

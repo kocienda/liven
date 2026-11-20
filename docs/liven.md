@@ -13,6 +13,7 @@ overture"; this page is how one is written and drawn.
 swift run liven check Examples/hello.toml
 swift run liven still Examples/hello.toml --out /tmp/hello.png --at 2.6
 swift run liven render Examples/hello.toml --movie /tmp/hello.mov
+swift run liven check Examples/chirp.toml            # the worked example of groups, props, anchors, blink and type
 ```
 
 In `vids`:
@@ -92,6 +93,8 @@ tuck = { cell = "atoms.session" }
 ```
 
 A time is seconds, a beat's name, or a beat and an offset (`"snap+0.3"`).
+A number written in digits may stand where the beat does (`"2+0.3"`),
+which is what a prop's time param leaves behind.
 
 ### The acts, in order
 
@@ -102,14 +105,180 @@ A time is seconds, a beat's name, or a beat and an offset (`"snap+0.3"`).
 | `move` | `at`, `stagger`, `dur`, `to`, `size` or `scale`, `tilt`, `morph`, `fade`, `gone`, `arc` | A trip to another pose, ease in and out. `morph` turns a page into a row. `fade` is where in the trip it starts to fade out; `gone` removes it at the end. `arc` makes it a throw: steady across and lifted that many px at its middle, a ball's bounce. A move may start before 0 s, so its shape is in flight on frame 0. One table or a list. |
 | `tuck` | `cell`, `at` (default `snap`), `stagger`, `dur`, `fit`, `light` | The match cut: onto a rect of the real picture, fading onto it over the last third. `fit` is `rect` (take the cell's width and height), `width` (take its width, keep the shape), or `box` (a mark onto a dot). `light` rings the cell as the shape arrives. |
 | `exit` | `at`, `dur`, `by`, `fade` | For a scene with no picture under it: off by `by`, fading unless `fade = false`. |
+| `blink` | `at`, `off` (0.4), `on` (0.5), `count` (3), `stay` (true) | From `at`: dark for `off` seconds, lit for `on`, `count` times over, then lit for good. With `stay = false` it never relights after the last dark begins, and has left the scene. On a shape or a group. |
+| `type` | `at`, and `cps` (20) or `dur` | On a `text` shape only: its characters arrive one at a time from `at`, `cps` a second, or the whole line over `dur` seconds. |
 
 A shape with neither `fly` nor `appear` is there from frame 0. `stagger` is
 multiplied by the shape's place in the file (or its `index`), so six shapes
 with `stagger = 0.05` leave one after another. `shadow = false` drops the
 style's shadow under one shape.
 
-The scene ends when its last shape has gone. A scene whose shapes never
+A blink snaps and does not fade: while it is dark the shape is not drawn at
+all, whatever its other acts say, and a group that blinks takes every shape
+in it dark with it. A cursor is a `rect` with a `blink`.
+
+A typed line's characters stand where they stand in the whole line, so the
+line grows rightward from its left end and nothing slides. The first
+character is there at `at`, and before `at` nothing of the line is drawn;
+spaces count as characters. `type` goes with `fly` or `appear` on the same
+shape. Once the last character is in, the line is the line it would be
+without `type`.
+
+```toml
+[[shape]]
+kind = "text"
+text = "$ telnet iphone"
+at = [560, 400]
+size = [400, 28]
+type = { at = 2.6, cps = 30 }              # or dur = 0.5
+
+[[shape]]
+kind = "rect"
+at = [760, 400]
+size = [14, 28]
+blink = { at = 4.24, on = 0.52, off = 0.38, count = 3 }
+```
+
+The scene ends when its last shape has gone (a `tuck`, an `exit`, a `move`
+with `gone`, or a `blink` with `stay = false`). A scene whose shapes never
 leave says `end`.
+
+### Groups
+
+A group is a body: a place, a tilt and a scale of its own, moved by the same
+acts, with nothing drawn for it. Shapes join it by name, and from then on
+their coordinates are the group's.
+
+```toml
+[group.phone]              # nothing is drawn for a group
+at = [1400, 500]           # its origin, in the frame
+tilt = 0                   # optional
+scale = 1                  # optional: its scale at rest
+fly = { land = 0.5, from = [1000, 0], flight = 0.5 }
+
+[[shape]]
+in = "phone"               # `at`, `corner`, `fly.from`, `move.to` and `exit.by` are now in the phone's space
+kind = "rect"
+at = [0, 0]                # on the group's origin
+size = [340, 680]
+```
+
+A group takes `at`, `tilt`, `scale`, `in` (or `on` and `fit`, below), and the acts `fly`, `appear`,
+`move`, `exit` and `blink`. In a group's `fly`, `appear` and `move`, `scale` is the
+group's own, so its children grow about its origin; its `move` takes no
+`size`, `morph` or `stagger`. A child keeps its own acts, which run in the
+group's space: a screen that lights up after its phone has landed is a child
+with an `appear`.
+
+Shapes stay one `[[shape]]` list and are drawn in file order, whichever
+group each is in; a group is named by its children and does not hold them.
+A group may be `in` another, and then scales multiply and tilts add down
+the chain.
+
+A group is a transform, never a layer: a rigid group draws exactly what the
+same shapes placed one by one draw. So a group that fades (an `appear`, a
+`move` with `fade`, an `exit`) fades each child by the same amount, and
+where two children overlap the lower one shows through during the fade. The
+style's shadow is cast under each child, as for any shape, and does not grow
+with the group.
+
+A child is gone when its group is, so a scene whose group exits needs no
+`end`. A shape in a group cannot `tuck`: a tuck goes to a rect of the frame,
+and a child's space is its group's.
+
+### Anchors
+
+A shape may carry a name, `id = "mac"`, and a shape or a group that is in no
+group may then be placed by a named part of it instead of by numbers:
+
+```toml
+[[shape]]
+id = "mac"                 # a name an `on` can use
+kind = "laptop"
+at = [560, 520]
+size = [860, 600]
+
+[group.terminal]
+on = "mac.screen"          # its origin is the centre of the laptop's screen
+fit = 636                  # optional: its scale is the screen's width over 636
+at = [0, 16]               # optional, with `on`: an offset from that centre
+
+[[shape]]
+kind = "rect"
+on = "mac"                 # no part named: the whole box
+size = [15, 30]
+```
+
+`on` is `"<id>"` or `"<id>.<part>"`. Every shape has the part `box`, its
+whole rect, which is what a bare id means; a `laptop` also has `screen` and
+a `window` has `body`, the window below its title bar. With `on`, `at` is an
+offset from the part's centre and may be left out; `corner` is not allowed
+beside it.
+
+`fit = n`, on a group, sets the group's scale to the part's width divided by
+`n`: children written for a part `n` px wide then follow the target when it
+is resized in the file. It takes the place of `scale`.
+
+An anchor is resolved once, when the scene is read, with the target standing
+at rest (through the resting place, scale and tilt of any group the target is
+in; acts are ignored). The target may come later in the file. Nothing follows
+a target as it moves: things that move together belong in one group. A
+group's name and a shape's `id` are one set of names, and none has a dot.
+
+### Props
+
+A prop is a saved group: a file of shapes written once, in a space of their
+own, and used by name. `props/phone.toml`:
+
+```toml
+[params]                      # the names a use may set, and their defaults
+lit = 0
+water = "blue"
+
+[template.part]               # optional: templates for this file's shapes
+shadow = false
+
+[[shape]]
+like = "part"
+kind = "rect"
+color = "$water"
+at = [0, -32]                 # in the prop's own space
+size = [276, 414]
+appear = { at = "$lit", dur = 0.3, scale = 1.0 }
+```
+
+A scene uses it with a `[[shape]]` entry that names it:
+
+```toml
+[[shape]]
+prop = "phone"
+id = "phone"                  # optional: the group's name, for `in` and for check
+at = [1400, 500]
+with = { lit = "chirp", water = "orange" }
+fly = { land = 0.5, from = [1000, 0], flight = 0.5 }
+```
+
+The entry becomes a group and the prop's shapes as its children, where the
+entry stands, so the prop keeps its place in the draw order. Beside `prop`,
+`id` and `with`, the use takes what a group takes (`at`, `tilt`, `scale`,
+`in`, `on`, `fit`, `fly`, `appear`, `move`, `exit`, `blink`). The group is
+named by `id`, or `<prop>#1`, `<prop>#2`, … for the uses of a prop that give
+none; `liven check` lists it as `group phone (prop phone)`.
+
+`with` sets params; a name the prop does not declare is refused. Inside the
+prop's templates and shapes, a string that is exactly `"$name"` becomes the
+param's value with its type (a number, a colour's name, a beat's name), and
+`$name` among other text is replaced by the value written out, so
+`"$lit+0.15"` is that beat or that second plus 0.15. A `$` no name follows is
+a `$`, so a terminal line `"$ ls"` is itself.
+
+Times inside a prop are the scene's: seconds, or the scene's beats, usually
+handed in as a param. A prop's shape cannot carry `id`, `in`, `on`, `prop`
+or `tuck`, which belong to the scene that uses it, and a prop file holds
+only `params`, `template` and `shape`.
+
+Props are looked for in `props/` beside the scene file, or in the folder
+given as `--props <dir>` (`props:` to `loadDrawing`).
 
 ### The shapes
 
@@ -122,8 +291,8 @@ leave says `end`.
 | `mark` | `state` (working, awaiting, done, background, idle, error) | Tug's session dot, pulsing as the real one does |
 | `wave` | `color` (white) | Tug's thinking wave: three bars on the real wave's 0.96 s loop; `size` is its width |
 | `crop` | `crop` (a rect or a name), `span`, `radius`, `grow_up` | a live piece of the capture, playing `span` while it stands |
-| `window` | `color`, `radius`, `numeral`, `ink` | a window silhouette; `numeral` is a numeral or a short glyph drawn on it in `ink` (a colour role, the style's ink by default) |
-| `laptop` | `color`, `screen`, `tip` | an open laptop from in front and a little above; `tip` (0.24) is the share of its height the keyboard deck takes, so a larger one tips it further toward the viewer. The lid is 0.8 of the box wide and the screen is inset 0.03 of the box's width |
+| `window` | `color`, `radius`, `numeral`, `ink` | a window silhouette; `numeral` is a numeral or a short glyph drawn on it in `ink` (a colour role, the style's ink by default). Part: `body`, below the title bar |
+| `laptop` | `color`, `screen`, `tip` | an open laptop from in front and a little above; `tip` (0.24) is the share of its height the keyboard deck takes, so a larger one tips it further toward the viewer. The lid is 0.8 of the box wide and the screen is inset 0.03 of the box's width. Part: `screen` |
 | `rect`, `disc` | `color`, `radius` | a round rect, an ellipse |
 | `symbol` | `name`, `color`, `weight` | an SF Symbol in one colour |
 | `text` | `text`, `color` | a word or numeral in the style's face, as tall as the box |
@@ -178,7 +347,32 @@ the frame's centre line, with its height `from` set at the still's height
 
 ```bash
 swift test                     # in this repo: the engine and the TOML reader
+./check-frames                 # in this repo: the posted Shorts' frames, about a minute
 ```
+
+`./check-frames` is the one command for the frame comparison from this repo.
+It builds this checkout's `liven` in release, draws the seven reference scenes
+below from a `vids` checkout (`VIDS_REPO`, default `/u/vids`, read only) with
+its `styles/overture`, and compares every PNG with `before/` in the reference
+cache (`LIVEN_BASELINE`, default `~/Library/Caches/vids/overture-baseline`),
+using the cache's `inputs/` for bindings. It prints `1149 frames, 0 differ`
+and exits 0 on a pass; a difference or a missing frame exits 1, lists each
+`DIFF`, and leaves what it drew in the temporary folder it names. Run it once
+per change to the engine, after the last edit. The recipe through `vids`
+further down remains the way to check `vids`' own build of the package.
+
+`swift test` also holds `Examples/chirp.toml` to the scene it restates. The
+original `chirp`, 25 shapes placed by hand, is kept unedited as
+`Tests/LivenKitTests/Fixtures/chirp-flat.toml`; the example is the same
+picture written on a group, a prop, an anchor, `blink` and `type`. The test
+draws both at all 208 frames and compares the bitmaps: frames 0 to 77 and
+frame 207 must be the same byte for byte, and on the frames between, every
+differing pixel must lie inside the terminal's page (x 296 to 824, y 325 to
+591). That rect is allowed because the difference there is the point: a line
+that types on is not a line that fades in whole, and a cursor that snaps is
+not four rects fading. Everything else in the frame is a rigid restatement
+and may not move a pixel, so a failure outside the page is a defect in how
+the engine maps a group, an anchor or a prop, and is fixed there.
 
 The five Shorts' scenes were checked against the scripts they replaced
 (2026-11-19): 1,069 frames, every file byte for byte the same. A change to

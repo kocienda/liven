@@ -1,0 +1,89 @@
+# phone — an original iPhone, about the centre of its body: 340 × 680. Its screen lights at `lit`: the water
+# first, then a fish with two stripes.
+#
+#     [[shape]]
+#     prop = "phone"
+#     at = [1400, 500]
+#     with = { lit = "chirp" }
+
+[params]
+lit = 0                    # when the screen lights: seconds, or a beat of the scene that uses it
+water = "blue"
+fish = "orange"
+
+[template.part]
+shadow = false
+
+[[shape]]                  # the chrome ring, which casts the phone's shadow
+kind = "rect"
+color = "gray"
+radius = 58
+at = [0, 0]
+size = [340, 680]
+
+[[shape]]                  # the black face
+like = "part"
+kind = "rect"
+color = "ink"
+radius = 48
+at = [0, 0]
+size = [316, 656]
+
+[[shape]]                  # the earpiece
+like = "part"
+kind = "rect"
+color = "gray"
+radius = 5
+at = [0, -288]
+size = [70, 10]
+
+[[shape]]                  # the home button
+like = "part"
+kind = "disc"
+color = "gray"
+at = [0, 262]
+size = 60
+
+[[shape]]
+like = "part"
+kind = "disc"
+color = "ink"
+at = [0, 262]
+size = 48
+
+# ---- the screen lights: water, then the fish ----
+
+[[shape]]
+like = "part"
+kind = "rect"
+color = "$water"
+radius = 4
+at = [0, -32]
+size = [276, 414]
+appear = { at = "$lit", dur = 0.3, scale = 1.0 }
+
+[[shape]]
+like = "part"
+kind = "symbol"
+name = "fish.fill"
+color = "$fish"
+at = [0, -32]
+size = [220, 150]
+appear = { at = "$lit+0.15", dur = 0.4 }
+
+[template.stripe]
+kind = "rect"
+color = "white"
+radius = 6
+shadow = false
+appear = { at = "$lit+0.3", dur = 0.3 }
+
+[[shape]]
+like = "stripe"
+at = [-28, -32]
+size = [14, 66]
+
+[[shape]]
+like = "stripe"
+at = [8, -32]
+size = [14, 76]

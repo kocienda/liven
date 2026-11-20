@@ -9,6 +9,7 @@
 //     --style <name|path>    draw in this style, whatever the scene names
 //     --styles <dir>         where `<name>.toml` styles are (else `styles/overture` under the current directory,
 //                            if there is one; with none, only the built-in `tug` look)
+//     --props <dir>          where `<name>.toml` props are (else `props/` beside the scene file)
 //     --bind <file.json>     the rects of the real picture: {"cells": {name: [x, y, w, h]}, "crops": {…},
 //                            "source": "dir/frame-%04d.png", "point": pixels-per-point}
 //
@@ -28,9 +29,9 @@ func fail(_ message: String, code: Int32 = 1) -> Never {
 }
 
 let usage = """
-usage: liven render <scene> (--frames <dir> | --movie <file.mov>) [--style <s>] [--styles <dir>] [--bind <json>]
+usage: liven render <scene> (--frames <dir> | --movie <file.mov>) [--style <s>] [--styles <dir>] [--props <dir>] [--bind <json>]
        liven still <scene> --out <png> [--at <t>] [--panel <t>,<scale>,<from>,<to>]… [--style …] [--bind …]
-       liven check <scene> [--style <s>] [--styles <dir>] [--bind <json>]
+       liven check <scene> [--style <s>] [--styles <dir>] [--props <dir>] [--bind <json>]
        liven shapes
 """
 
@@ -48,7 +49,7 @@ if command == "shapes" {
 
 var options: [String: [String]] = [:]
 var positional: [String] = []
-let valued = ["--frames", "--movie", "--out", "--at", "--panel", "--style", "--styles", "--bind"]
+let valued = ["--frames", "--movie", "--out", "--at", "--panel", "--style", "--styles", "--props", "--bind"]
 var i = 0
 while i < args.count {
     let a = args[i]
@@ -75,7 +76,7 @@ let styles: URL? = {
 do {
     var bindings = Bindings()
     if let bind = options["--bind"]?.last { bindings = try Bindings(json: URL(fileURLWithPath: bind)) }
-    let drawing = try loadDrawing(scene: sceneURL, style: options["--style"]?.last, styles: styles, bindings: bindings, lenient: command == "check")
+    let drawing = try loadDrawing(scene: sceneURL, style: options["--style"]?.last, styles: styles, props: options["--props"]?.last.map { URL(fileURLWithPath: $0) }, bindings: bindings, lenient: command == "check")
     switch command {
     case "check":
         for line in drawing.summary { complain(line) }

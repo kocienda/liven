@@ -128,7 +128,7 @@ So what is wanted is a standalone application for seeing, building, timing, styl
 **An arc.** The work has a natural order, each stage useful before the next:
 
 1. Move `OvertureKit` to its own repo with its own TOML reader; `vids` takes it as a dependency; the Shorts' frames compare equal [B03], [B04]. **Done** ([Status](#status)).
-2. Engine additions: groups, props, blink, type-on, anchors; `chirp.toml` rewritten on them [B07].
+2. Engine additions: groups, props, blink, type-on, anchors; `chirp.toml` rewritten on them [B07]. **Done** ([Status](#status)).
 3. The file machinery, once its open question is answered.
 4. The app as a viewer: open, play with sound, scrub, reload on change, export [B08], [B12].
 5. Editing: canvas, timeline and inspector, written back to the file [B08].
@@ -161,4 +161,6 @@ Stage 1 wrote into a new repository and changed `vids`' package manifest, so it 
 - **`vids`** has no `Sources/OvertureKit/` and builds against this package. Its `Package.swift` looks the product up under the name SwiftPM gives this repo's folder, so `OVERTURE_REPO` may point at a worktree of this repo with any folder name.
 - **The frames:** the six Shorts' overtures (`short-atoms`, `short-git`, `short-language`, `short-layout`, `short-status`, `short-shell`) and `vhome`'s `chirp`, 1,149 frames, compared equal before and after the move, and this repo's own `overture render` drew `short-git` and `chirp` the same. The inputs and `render.sh` are in `~/Library/Caches/vids/overture-baseline/`, and `docs/overture.md`, "Checking a change to the library", has the recipe; it is the gate [B04] sets on every stage after this one.
 
-**Next is stage 2**, the engine additions [B07], opened as an arc from this repo. Whether `vhome` waits for the app is still the open scheduling question; stage 2 alone may be enough to start making its inserts.
+**Stage 2 landed on 2026-11-20**, under the tool's new name, Liven (`briefs/liven-brief.md`). A scene can say a group (`[group.<name>]` and `in`), an anchor (`id`, `on`, `fit`), `blink`, `type` and a prop (a file of shapes with `[params]`, used with `prop` and `with`); `docs/liven.md` is the reference for each. `Examples/chirp.toml` with `Examples/props/phone.toml` is `chirp` restated on them, 164 and 89 lines against the original's 245, and a test holds it to the original's frames outside the terminal's page. The Shorts' 1,149 frames are unmoved (`./check-frames`). Not done, and `vids`' to do: replacing `videos/vhome/chirp.toml` there with the rewrite, and a `--props` option on `vid scene` (a scene in `vids` finds props in `props/` beside it without one).
+
+**Next is stage 3**, the file machinery, whose open question (how the app edits a scene file without destroying it) is to be answered before it is begun. Whether `vhome` waits for the app is still the open scheduling question; the engine as it now stands may be enough to start making its inserts.
