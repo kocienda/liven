@@ -423,6 +423,47 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .toml or .json scene fr
   `liven still` write for the same scene, styles and bindings. The first two
   run under a sheet with a bar and Cancel; a cancelled export leaves nothing
   behind.
+- **The prompt.** Under the transport is a field: say what to change ("add a
+  small green circle near the bottom", "make this one blue") and press Send,
+  or Return (Shift-Return makes a new line). The AI changes the scene file
+  itself, and the canvas redraws as it does. With the prompt go the
+  playhead's time, the addresses of what is selected, and one picture of the
+  canvas at the playhead, so "this one" and "that looks crowded" mean
+  something. The triangle beside the status line
+  opens the exchange: what was asked, each step the AI took ("Reading
+  hello.toml", "Checking the scene") and what it said it did. Send turns into
+  Stop while it works; Stop ends the request and leaves whatever was already
+  written. A prompt is one undo step: Edit, "Undo Prompt" gives back the
+  file's bytes as they were before it was sent. A document keeps one
+  conversation while it is open, so a prompt can follow on from the last; it
+  is not kept between launches. A request that fails says why in the
+  connection's own words, with a button to the AI settings.
+- **Settings.** Liven, "Settings…" (⌘,) has two panes. General holds the
+  styles folder. AI chooses how the prompt reaches the AI, one of two:
+  - *Claude Code*, the `claude` command signed in on this Mac, found on the
+    `PATH`, at `~/.local/bin/claude`, or at a path the pane names. The pane
+    shows whether it is signed in, with Sign In and a link to get it, a model
+    (Claude Code's default, Opus, Sonnet or Haiku) and Test. It runs in the
+    scene's folder with edits accepted and anything else that would ask
+    denied: it may read and edit files and run the `liven` the app carries to
+    check the scene, nothing more. The app's environment's API keys and
+    tokens are not passed to it, so it uses its own sign-in.
+  - *Anthropic API*, with a key kept in the Keychain and nowhere else (the
+    pane shows only whether one is set, with Save Key and Remove Key), a
+    model from those the key may use (Claude Opus 5.5 unless another is
+    chosen) and Test. The AI changes the scene through two tools, one that
+    replaces a single exact stretch of the text and one that writes it whole;
+    a change that does not read is not saved, and the AI is told the
+    engine's error to fix it. A prompt stops after 16 rounds. A request the
+    model declines says so, and on models that take it the API answers
+    declined requests from its recommended fallback model in the same call.
+
+  On first use the app chooses Claude Code if it is installed and signed in,
+  else the API if a key is set; with neither, the prompt area says "Set up an
+  AI connection to use the prompt" beside a button to the AI pane. The app
+  carries this reference (`liven.md`) and the `liven` command in its
+  resources, and both connections are told to read the one and check with
+  the other.
 
 ## Stills and posters
 

@@ -1,0 +1,487 @@
+// The Anthropic API connection: plain HTTPS to `/v1/messages`, streamed as Server-Sent Events, with the key from the
+// keychain. The model changes the scene through two tools the app carries out: `replace_in_scene`, one exact stretch
+// of the file's text for another, and `write_scene`, the whole file. Each change is applied to the text, read back
+// with the engine, and answered with the checker's summary or the engine's error with its line, so the model mends its
+// own mistakes; a change that reads is saved at once through `SceneFile`'s guarded save, so the picture follows the
+// work and a file somebody else changed meanwhile is never written over.
+//
+// The request body, the event-stream reader and the tool loop are plain logic, run here over any `MessageStream`;
+// the app's is `URLSession`, and the tests' is recorded streams, with no network.
+
+import Foundation
+import LivenKit
+
+public enum AnthropicAPI {
+    public static let endpoint = URL(string: "https://api.anthropic.com/v1/messages")!
+    public static let modelsEndpoint = URL(string: "https://api.anthropic.com/v1/models?limit=100")!
+    public static let version = "2026-10-21"
+    public static let defaultModel = "claude-opus-5-5"
+    public static let effort = "high"
+    public static let maxTokens = 64000
+    /// The server-side fallback on a refusal, which re-runs the request on the model Anthropic recommends for the
+    /// category it was declined under, inside the same call.
+    public static let fallbackBeta = "server-side-fallback-2026-07-01"
+    /// The models that take `fallbacks: "default"`; any other is sent without it.
+    public static let fallbackModels: Set<String> = ["claude-opus-5-5", "claude-opus-5", "claude-sonnet-5-5", "claude-fable-5-2", "claude-fable-5-1", "claude-mythos-5-2", "claude-mythos-5-1"]
+    /// How many requests one prompt may make before it stops and says so.
+    public static let rounds = 16
+
+    public static func takesFallbacks(_ model: String) -> Bool { fallbackModels.contains(model) }
+
+    /// The headers of a request with `key`.
+    public static func headers(key: String, model: String?) -> [String: String] {
+        var headers = ["x-api-key": key, "anthropic-version": version, "content-type": "application/json"]
+        if let model, takesFallbacks(model) { headers["anthropic-beta"] = fallbackBeta }
+        return headers
+    }
+
+    /// The two tools, streamed as the model writes them; their input is checked here before it is used.
+    public static let tools: [[String: Any]] = [
+        [
+            "name": "replace_in_scene",
+            "description": "Replace one exact stretch of the scene file's text with new text. `old` must appear in the file exactly once, character for character, including indentation; include enough of the surrounding lines to make it unique. The app applies the change, reads the scene with the Liven engine and answers with the checker's summary, or with the engine's error and its line, in which case nothing was saved.",
+            "input_schema": [
+                "type": "object",
+                "properties": [
+                    "old": ["type": "string", "description": "The text to replace, exactly as it appears in the file."],
+                    "new": ["type": "string", "description": "The text to put in its place."],
+                ],
+                "required": ["old", "new"],
+                "additionalProperties": false,
+            ] as [String: Any],
+            "eager_input_streaming": true,
+        ],
+        [
+            "name": "write_scene",
+            "description": "Write the whole scene file, in place of what it holds. Use it for a new scene or a change to most of the file; for a change to part of it, use replace_in_scene. The app reads the scene with the Liven engine and answers with the checker's summary, or with the engine's error and its line, in which case nothing was saved.",
+            "input_schema": [
+                "type": "object",
+                "properties": ["text": ["type": "string", "description": "The whole file."]],
+                "required": ["text"],
+                "additionalProperties": false,
+            ] as [String: Any],
+            "eager_input_streaming": true,
+        ],
+    ]
+
+    /// What the model is told, the reference first: both are the same on every request, so they are cached.
+    public static func system(reference: String?) -> [[String: Any]] {
+        var blocks: [[String: Any]] = []
+        if let reference { blocks.append(["type": "text", "text": "The reference for Liven's scene and style files:\n\n" + reference]) }
+        blocks.append(["type": "text", "text": """
+            You are working inside Liven, a macOS app that draws full-frame graphics, moving or still, from a scene file written in TOML. The user is looking at the scene in the app, which redraws it each time the file is saved.
+
+            Each message from the user gives the scene file's path and its text as it stands, then what they want. Change the scene to do it, only with the two tools: replace_in_scene for part of the file, write_scene for the whole of it. The scene may be empty, and then you write it. Keep the file's comments, and keep it a scene the engine reads.
+
+            After each change the app reads the scene with the engine and answers with the checker's summary, or with the engine's error and its line; a change that does not read is not saved, so mend it and try again.
+
+            When the scene does what was asked, finish with one or two sentences saying what you changed.
+            """])
+        blocks[blocks.count - 1]["cache_control"] = ["type": "ephemeral"]
+        return blocks
+    }
+
+    /// The body of one request.
+    public static func body(model: String, system: [[String: Any]], messages: [[String: Any]], stream: Bool = true, tools: [[String: Any]]? = AnthropicAPI.tools, maxTokens: Int = AnthropicAPI.maxTokens) -> [String: Any] {
+        var body: [String: Any] = [
+            "model": model,
+            "max_tokens": maxTokens,
+            "stream": stream,
+            "system": system,
+            "messages": messages,
+            "output_config": ["effort": effort],
+        ]
+        if let tools { body["tools"] = tools }
+        if takesFallbacks(model) { body["fallbacks"] = "default" }
+        return body
+    }
+
+    /// The user's turn: the frame at the playhead when there is one, then where the scene is, its text as it stands,
+    /// what the user is looking at, and what they asked.
+    public static func userTurn(prompt: String, scene: URL, text: String, context: PromptContext = PromptContext()) -> [String: Any] {
+        let shown = text.isEmpty ? "(The file is empty.)" : "```toml\n\(text)\(text.hasSuffix("\n") ? "" : "\n")```"
+        var content: [[String: Any]] = []
+        if let frame = context.frame {
+            content.append(["type": "image", "source": ["type": "base64", "media_type": "image/png", "data": frame.base64EncodedString()]])
+        }
+        let asked = context.text(before: prompt, picture: context.frame == nil ? nil : .attached)
+        content.append(["type": "text", "text": "The scene file is `\(scene.path)`. It holds:\n\n\(shown)\n\n\(asked)"])
+        return ["role": "user", "content": content]
+    }
+
+    /// An error body's message, in the API's words; nil when the body is not one.
+    public static func errorMessage(_ data: Data) -> String? {
+        guard let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let error = object["error"] as? [String: Any], let message = error["message"] as? String else { return nil }
+        return message
+    }
+
+    /// The models a key may use, from `/v1/models`: their ids and names, newest first as the API lists them.
+    public static func models(_ data: Data) -> [(id: String, name: String)] {
+        guard let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any], let list = object["data"] as? [[String: Any]] else { return [] }
+        return list.compactMap { model in
+            guard let id = model["id"] as? String else { return nil }
+            return (id, model["display_name"] as? String ?? id)
+        }
+    }
+}
+
+// MARK: - The stream
+
+/// One response, put together from its events. Every block is kept as the API sent it, thinking with its signature
+/// included, since the next request must send the turn back unchanged.
+public struct MessageReader {
+    public private(set) var blocks: [[String: Any]] = []
+    public private(set) var stopReason: String?
+    public private(set) var stopCategory: String?
+    /// The stream's own error event, in the API's words.
+    public private(set) var error: String?
+    /// The tool input as it streams, by block index.
+    private var partial: [Int: String] = [:]
+    private var indices: [Int: Int] = [:]
+    /// What has been said so far across the whole prompt, for `saying`.
+    public var said: [String] = []
+
+    public init(said: [String] = []) { self.said = said }
+
+    /// Reads one line of the event stream; a `data:` line is an event, and what it means for the prompt area comes back.
+    public mutating func read(_ line: String) -> [ConnectionProgress] {
+        guard line.hasPrefix("data:") else { return [] }
+        let json = line.dropFirst(5).trimmingCharacters(in: .whitespaces)
+        guard let data = json.data(using: .utf8), let event = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return [] }
+        switch event["type"] as? String {
+        case "content_block_start":
+            guard let index = event["index"] as? Int, var block = event["content_block"] as? [String: Any] else { return [] }
+            if block["type"] as? String == "tool_use" { block["input"] = [String: Any]() }
+            indices[index] = blocks.count
+            blocks.append(block)
+            switch block["type"] as? String {
+            case "thinking", "redacted_thinking": return [.thinking]
+            case "text":
+                said.append(block["text"] as? String ?? "")
+                return []
+            default: return []
+            }
+        case "content_block_delta":
+            guard let index = event["index"] as? Int, let at = indices[index], let delta = event["delta"] as? [String: Any] else { return [] }
+            switch delta["type"] as? String {
+            case "text_delta":
+                let text = delta["text"] as? String ?? ""
+                blocks[at]["text"] = (blocks[at]["text"] as? String ?? "") + text
+                if said.isEmpty { said.append("") }
+                said[said.count - 1] += text
+                return [.saying(saidSoFar)]
+            case "thinking_delta":
+                blocks[at]["thinking"] = (blocks[at]["thinking"] as? String ?? "") + (delta["thinking"] as? String ?? "")
+                return []
+            case "signature_delta":
+                blocks[at]["signature"] = (blocks[at]["signature"] as? String ?? "") + (delta["signature"] as? String ?? "")
+                return []
+            case "input_json_delta":
+                partial[index, default: ""] += delta["partial_json"] as? String ?? ""
+                return []
+            default:
+                return []
+            }
+        case "content_block_stop":
+            guard let index = event["index"] as? Int, let at = indices[index], blocks[at]["type"] as? String == "tool_use" else { return [] }
+            let text = partial[index] ?? ""
+            if let input = (text.isEmpty ? Data("{}".utf8) : text.data(using: .utf8)).flatMap({ try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }) {
+                blocks[at]["input"] = input
+            } else {
+                blocks[at]["input"] = [String: Any]()
+                blocks[at]["invalid"] = true
+            }
+            return [.working(Self.describe(blocks[at]["name"] as? String ?? ""))]
+        case "message_delta":
+            if let delta = event["delta"] as? [String: Any] {
+                if let reason = delta["stop_reason"] as? String { stopReason = reason }
+                if let details = delta["stop_details"] as? [String: Any] { stopCategory = details["category"] as? String }
+            }
+            return []
+        case "error":
+            error = (event["error"] as? [String: Any])?["message"] as? String ?? "The API stopped the stream."
+            return []
+        default:
+            return []
+        }
+    }
+
+    public var saidSoFar: String { said.filter { !$0.isEmpty }.joined(separator: "\n\n") }
+
+    /// The calls the model made, in order, each with its input or, where the input did not read, none.
+    public var calls: [(id: String, name: String, input: [String: Any]?)] {
+        blocks.compactMap { block in
+            guard block["type"] as? String == "tool_use", let id = block["id"] as? String else { return nil }
+            return (id, block["name"] as? String ?? "", block["invalid"] as? Bool == true ? nil : block["input"] as? [String: Any])
+        }
+    }
+
+    /// The assistant turn to send back. After a fallback in the middle of the turn, the thinking and the tool calls
+    /// before its last switch point are left out, as the API asks; everything else goes back as it came.
+    public var turn: [String: Any] {
+        var content = blocks.map { block -> [String: Any] in
+            var block = block
+            block["invalid"] = nil
+            return block
+        }
+        if let last = content.lastIndex(where: { $0["type"] as? String == "fallback" }) {
+            content = content.enumerated().filter { index, block in
+                index >= last || !["thinking", "redacted_thinking", "tool_use"].contains(block["type"] as? String ?? "")
+            }.map(\.element)
+        }
+        return ["role": "assistant", "content": content]
+    }
+
+    static func describe(_ tool: String) -> String {
+        switch tool {
+        case "replace_in_scene": return "Changing the scene"
+        case "write_scene": return "Writing the scene"
+        default: return "Using \(tool)"
+        }
+    }
+}
+
+// MARK: - The tools
+
+/// The scene as the tool loop holds it, and what each tool does to it.
+public struct SceneTools {
+    public private(set) var file: SceneFile
+    let options: OpenOptions
+
+    public init(file: SceneFile, options: OpenOptions) {
+        self.file = file
+        self.options = options
+    }
+
+    /// One call carried out: the answer for the model, and whether it is an error. A change that reads is saved.
+    public mutating func run(_ name: String, _ input: [String: Any]?) -> (answer: String, isError: Bool) {
+        guard let input else { return ("INVALID_JSON: the tool's input did not read as JSON; send the call again.", true) }
+        let text: String
+        switch name {
+        case "replace_in_scene":
+            guard let old = input["old"] as? String, let new = input["new"] as? String else { return ("replace_in_scene takes `old` and `new`, both strings.", true) }
+            guard !old.isEmpty else { return ("`old` is empty; use write_scene to write the whole file.", true) }
+            let found = file.text.components(separatedBy: old).count - 1
+            guard found == 1 else {
+                return (found == 0 ? "`old` is not in the file; nothing was changed. Copy it exactly from the file as it stands." : "`old` is in the file \(found) times; nothing was changed. Include more of the lines around it.", true)
+            }
+            text = file.text.replacingOccurrences(of: old, with: new)
+        case "write_scene":
+            guard let whole = input["text"] as? String else { return ("write_scene takes `text`, a string.", true) }
+            text = whole
+        default:
+            return ("There is no tool `\(name)`.", true)
+        }
+        var next = file
+        do { try next.setText(text) } catch { return ("Not saved: \(error)", true) }
+        let summary: [String]
+        switch SceneLoad.draw(next, with: options) {
+        case .success(let loaded): summary = loaded.drawing.summary + [loaded.drawing.report]
+        case .failure(let refused): return ("Not saved: the engine refuses it: \(refused.description)", true)
+        }
+        do {
+            try next.save()
+        } catch let changed as SceneFile.ChangedOnDisk {
+            if let fresh = try? SceneFile(contentsOf: changed.url) { file = fresh }
+            return ("Not saved: the scene file was changed by somebody else while you worked. It now holds:\n\n\(file.text)", true)
+        } catch {
+            return ("Not saved: \(error)", true)
+        }
+        file = next
+        return ("Saved. The checker reads it as:\n" + summary.joined(separator: "\n"), false)
+    }
+}
+
+// MARK: - The loop
+
+/// Where the requests go: each body sent comes back as the lines of its event stream. The app's is `URLSession`.
+public protocol MessageStream {
+    func lines(_ body: [String: Any]) async throws -> AsyncThrowingStream<String, Error>
+}
+
+/// One prompt through the API: requests, each answered by carrying out the model's calls, until it stops calling
+/// tools, declines, or uses up its rounds.
+public struct ToolLoop {
+    public var history: [[String: Any]]
+    public let model: String
+    public let system: [[String: Any]]
+
+    public init(history: [[String: Any]] = [], model: String, system: [[String: Any]]) {
+        self.history = history
+        self.model = model
+        self.system = system
+    }
+
+    /// Runs the prompt and returns the closing message; a failure throws. `history` keeps the conversation, the
+    /// prompt's turns appended, for the document's next prompt.
+    public mutating func run(_ prompt: String, scene: URL, context: PromptContext = PromptContext(), tools: inout SceneTools, over stream: MessageStream, progress: (ConnectionProgress) -> Void) async throws -> String {
+        let start = history.count
+        history.append(AnthropicAPI.userTurn(prompt: prompt, scene: scene, text: tools.file.text, context: context))
+        var said: [String] = []
+        for _ in 0..<AnthropicAPI.rounds {
+            var reader = MessageReader(said: said)
+            let body = AnthropicAPI.body(model: model, system: system, messages: history)
+            for try await line in try await stream.lines(body) {
+                for step in reader.read(line) { progress(step) }
+            }
+            try Task.checkCancellation()
+            said = reader.said
+            if let error = reader.error {
+                history.removeSubrange(start...)
+                throw ConnectionFailure(error)
+            }
+            history.append(reader.turn)
+            switch reader.stopReason {
+            case "refusal":
+                // The declined turn stays out of the conversation, so the next prompt starts clean.
+                history.removeSubrange(start...)
+                return "The AI declined this request" + (reader.stopCategory.map { " (\($0))" } ?? "") + "."
+            case "tool_use":
+                var results: [[String: Any]] = []
+                for call in reader.calls {
+                    let (answer, isError) = tools.run(call.name, call.input)
+                    var result: [String: Any] = ["type": "tool_result", "tool_use_id": call.id, "content": answer]
+                    if isError { result["is_error"] = true }
+                    results.append(result)
+                }
+                history.append(["role": "user", "content": results])
+            case "max_tokens":
+                // A turn cut off may end in a call it never finished; it is answered, not carried out, so the
+                // conversation stays one the API takes on the document's next prompt.
+                answerUncarried(reader)
+                return Self.closing(reader, or: "The AI's answer ran past its length and was cut off; the scene holds its last change that read.")
+            default:
+                answerUncarried(reader)
+                return Self.closing(reader, or: "Done.")
+            }
+        }
+        return "Stopped after \(AnthropicAPI.rounds) rounds of changes; the scene holds the last change that read."
+    }
+
+    /// Answers each call of a turn the loop ends on without carrying it out, since every call in the conversation
+    /// must be answered in the turn after it.
+    private mutating func answerUncarried(_ reader: MessageReader) {
+        let calls = reader.calls
+        guard !calls.isEmpty else { return }
+        history.append(["role": "user", "content": calls.map { call -> [String: Any] in
+            ["type": "tool_result", "tool_use_id": call.id, "content": "Not carried out: the turn ended before this call ran; nothing was changed.", "is_error": true]
+        }])
+    }
+
+    /// What the model said in its last turn, or `fallback` when it said nothing.
+    static func closing(_ reader: MessageReader, or fallback: String) -> String {
+        let text = reader.blocks.filter { $0["type"] as? String == "text" }.compactMap { $0["text"] as? String }.joined(separator: "\n\n").trimmingCharacters(in: .whitespacesAndNewlines)
+        return text.isEmpty ? fallback : text
+    }
+}
+
+// MARK: - The connection
+
+/// `URLSession` as the stream: one POST per body, its lines as they arrive; an error status throws the API's message.
+public struct URLSessionStream: MessageStream {
+    let key: String
+    let session: URLSession
+
+    public init(key: String, session: URLSession = .shared) {
+        self.key = key
+        self.session = session
+    }
+
+    public func lines(_ body: [String: Any]) async throws -> AsyncThrowingStream<String, Error> {
+        var request = URLRequest(url: AnthropicAPI.endpoint)
+        request.httpMethod = "POST"
+        for (field, value) in AnthropicAPI.headers(key: key, model: body["model"] as? String) { request.setValue(value, forHTTPHeaderField: field) }
+        request.httpBody = try JSONSerialization.data(withJSONObject: body)
+        let (bytes, response): (URLSession.AsyncBytes, URLResponse)
+        do { (bytes, response) = try await session.bytes(for: request) } catch {
+            if Task.isCancelled { throw CancellationError() }
+            throw ConnectionFailure("The API could not be reached: \(error.localizedDescription)")
+        }
+        if let status = (response as? HTTPURLResponse)?.statusCode, status != 200 {
+            var data = Data()
+            for try await byte in bytes { data.append(byte) }
+            throw ConnectionFailure(Self.failure(status: status, data))
+        }
+        return AsyncThrowingStream { continuation in
+            let task = Task {
+                do {
+                    for try await line in bytes.lines { continuation.yield(line) }
+                    continuation.finish()
+                } catch {
+                    continuation.finish(throwing: Task.isCancelled ? CancellationError() : error)
+                }
+            }
+            continuation.onTermination = { _ in task.cancel() }
+        }
+    }
+
+    static func failure(status: Int, _ data: Data) -> String {
+        let message = AnthropicAPI.errorMessage(data) ?? HTTPURLResponse.localizedString(forStatusCode: status)
+        switch status {
+        case 401: return "The API key was refused: \(message)"
+        case 429: return "The API is limiting requests from this key: \(message)"
+        default: return "The API answered \(status): \(message)"
+        }
+    }
+}
+
+/// The API as a connection. A document keeps one, and with it the conversation, so its prompts follow on.
+@MainActor
+public final class AnthropicAPIConnection: Connection {
+    public let kind = AIConnectionKind.anthropicAPI
+    private let settings: Settings
+    private let reference: URL?
+    private var history: [[String: Any]] = []
+
+    public init(settings: Settings = Settings(), reference: URL? = Carried.reference()) {
+        self.settings = settings
+        self.reference = reference
+    }
+
+    static let noKey = ConnectionFailure("No Anthropic API key is set. Add one in Settings ▸ AI.")
+
+    public func send(_ request: PromptRequest, progress: @escaping @Sendable (ConnectionProgress) -> Void) async throws -> String {
+        guard let key = AnthropicKey.read() else { throw Self.noKey }
+        let file: SceneFile
+        do { file = try SceneFile(contentsOf: request.scene) } catch { throw ConnectionFailure("The scene does not read, so the AI cannot change it: \(error)") }
+        var tools = SceneTools(file: file, options: settings.options(for: request.scene))
+        let text = reference.flatMap { try? String(contentsOf: $0, encoding: .utf8) }
+        var loop = ToolLoop(history: history, model: settings.apiModel, system: AnthropicAPI.system(reference: text))
+        let message = try await loop.run(request.prompt, scene: request.scene, context: request.context, tools: &tools, over: URLSessionStream(key: key), progress: progress)
+        history = loop.history
+        return message
+    }
+
+    /// The Test button: one small request with no tools, answered with what came back.
+    public static func test(_ settings: Settings = Settings()) async throws -> String {
+        guard let key = AnthropicKey.read() else { throw noKey }
+        let model = settings.apiModel
+        let body = AnthropicAPI.body(model: model, system: [["type": "text", "text": "Answer in one word."]], messages: [["role": "user", "content": "Reply with the single word: ready"]], tools: nil, maxTokens: 2000)
+        var reader = MessageReader()
+        for try await line in try await URLSessionStream(key: key).lines(body) { _ = reader.read(line) }
+        if let error = reader.error { throw ConnectionFailure(error) }
+        if reader.stopReason == "refusal" { return "\(model) declined the test request." }
+        return "\(model) answered “\(reader.saidSoFar.trimmingCharacters(in: .whitespacesAndNewlines))”"
+    }
+
+    /// The models the kept key may use, for the pane's popup.
+    public static func models() async throws -> [(id: String, name: String)] {
+        guard let key = AnthropicKey.read() else { throw noKey }
+        var request = URLRequest(url: AnthropicAPI.modelsEndpoint)
+        for (field, value) in AnthropicAPI.headers(key: key, model: nil) where field != "content-type" { request.setValue(value, forHTTPHeaderField: field) }
+        let (data, response) = try await URLSession.shared.data(for: request)
+        if let status = (response as? HTTPURLResponse)?.statusCode, status != 200 { throw ConnectionFailure(URLSessionStream.failure(status: status, data)) }
+        return AnthropicAPI.models(data)
+    }
+}
+
+extension Settings {
+    static let apiModelKey = "AnthropicModel"
+
+    /// The model the API connection asks for; Claude Opus 5.5 unless another is chosen.
+    public var apiModel: String {
+        get { defaults.string(forKey: Self.apiModelKey).flatMap { $0.isEmpty ? nil : $0 } ?? AnthropicAPI.defaultModel }
+        nonmutating set { defaults.set(newValue == AnthropicAPI.defaultModel ? nil : newValue, forKey: Self.apiModelKey) }
+    }
+}

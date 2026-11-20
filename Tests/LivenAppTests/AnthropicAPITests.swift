@@ -1,0 +1,229 @@
+import LivenAppCore
+import LivenKit
+import XCTest
+
+/// The API connection's plain logic, with no network: the request body, the event-stream reader, and the tool loop,
+/// run over event streams in the API's documented shape (`Fixtures/api/`) against a real scene file on disk.
+final class AnthropicAPITests: XCTestCase {
+    let fixtures = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("Fixtures/api")
+    let original = "size = [200, 100]\nend = 1\n\n# the block, which stays put\n[[shape]]\nkind = \"rect\"\ncolor = \"blue\"\nat = [100, 50]\nsize = [40, 40]\n"
+    var scene: URL!
+
+    override func setUpWithError() throws {
+        scene = FileManager.default.temporaryDirectory.appendingPathComponent("liven-api-\(UUID().uuidString).toml")
+        try Data(original.utf8).write(to: scene)
+    }
+
+    override func tearDownWithError() throws {
+        try? FileManager.default.removeItem(at: scene)
+    }
+
+    func stream(_ name: String) throws -> [String] {
+        try String(contentsOf: fixtures.appendingPathComponent(name + ".sse"), encoding: .utf8).components(separatedBy: "\n")
+    }
+
+    /// Answers each request with the next stream, and keeps the bodies it was sent.
+    final class Recorded: MessageStream {
+        var streams: [[String]]
+        var bodies: [[String: Any]] = []
+        init(_ streams: [[String]]) { self.streams = streams }
+        func lines(_ body: [String: Any]) async throws -> AsyncThrowingStream<String, Error> {
+            bodies.append(body)
+            let next = streams.isEmpty ? [] : streams.removeFirst()
+            return AsyncThrowingStream { continuation in
+                for line in next { continuation.yield(line) }
+                continuation.finish()
+            }
+        }
+    }
+
+    func tools() throws -> SceneTools {
+        SceneTools(file: try SceneFile(contentsOf: scene), options: OpenOptions())
+    }
+
+    func testTheRequestAsksForHighEffortWithFallbacksAndCachesTheReference() throws {
+        let system = AnthropicAPI.system(reference: "# Liven")
+        let body = AnthropicAPI.body(model: "claude-opus-5-5", system: system, messages: [])
+        XCTAssertEqual(body["model"] as? String, "claude-opus-5-5")
+        XCTAssertEqual(body["stream"] as? Bool, true)
+        XCTAssertEqual((body["output_config"] as? [String: Any])?["effort"] as? String, "high")
+        XCTAssertEqual(body["fallbacks"] as? String, "default")
+        XCTAssertNil(body["thinking"])
+        let tools = try XCTUnwrap(body["tools"] as? [[String: Any]])
+        XCTAssertEqual(tools.map { $0["name"] as? String }, ["replace_in_scene", "write_scene"])
+        XCTAssertTrue(tools.allSatisfy { $0["eager_input_streaming"] as? Bool == true })
+        // The reference comes first and the breakpoint is on the last system block, so both are cached.
+        XCTAssertEqual(system.count, 2)
+        XCTAssertTrue((system[0]["text"] as? String)?.hasSuffix("# Liven") == true)
+        XCTAssertNil(system[0]["cache_control"])
+        XCTAssertEqual((system[1]["cache_control"] as? [String: String])?["type"], "ephemeral")
+        XCTAssertNoThrow(try JSONSerialization.data(withJSONObject: body))
+
+        let headers = AnthropicAPI.headers(key: "k", model: "claude-opus-5-5")
+        XCTAssertEqual(headers["x-api-key"], "k")
+        XCTAssertEqual(headers["anthropic-version"], "2026-10-21")
+        XCTAssertEqual(headers["anthropic-beta"], "server-side-fallback-2026-07-01")
+        // A model without server-side fallbacks is asked without them.
+        XCTAssertNil(AnthropicAPI.headers(key: "k", model: "claude-haiku-5-5")["anthropic-beta"])
+        XCTAssertNil(AnthropicAPI.body(model: "claude-haiku-5-5", system: system, messages: [])["fallbacks"])
+    }
+
+    func testTheReaderKeepsEveryBlockAsSentAndReadsTheToolCall() throws {
+        var reader = MessageReader()
+        let progress = try stream("change").flatMap { reader.read($0) }
+        XCTAssertEqual(progress, [.thinking, .saying("I'll make "), .saying("I'll make the block bigger."), .working("Changing the scene")])
+        XCTAssertEqual(reader.stopReason, "tool_use")
+        XCTAssertEqual(reader.calls.count, 1)
+        XCTAssertEqual(reader.calls.first?.name, "replace_in_scene")
+        XCTAssertEqual(reader.calls.first?.input?["old"] as? String, "size = [40, 40]")
+        let content = try XCTUnwrap(reader.turn["content"] as? [[String: Any]])
+        XCTAssertEqual(content.map { $0["type"] as? String }, ["thinking", "text", "tool_use"])
+        XCTAssertEqual(content[0]["signature"] as? String, "EqQBCkgIARABGAIi")
+        XCTAssertEqual(content[2]["input"] as? [String: String], ["old": "size = [40, 40]", "new": "size = [60, 60]"])
+    }
+
+    func testAPromptChangesTheSceneThroughAToolAndSaysWhatItDid() async throws {
+        var tools = try tools()
+        let recorded = Recorded([try stream("change"), try stream("done")])
+        var loop = ToolLoop(model: "claude-opus-5-5", system: AnthropicAPI.system(reference: nil))
+        let message = try await loop.run("make the block bigger", scene: scene, tools: &tools, over: recorded) { _ in }
+        XCTAssertEqual(message, "The block is now 60 pixels square.")
+        // Saved at once, only the line the change names moved, the comment kept.
+        XCTAssertEqual(try String(contentsOf: scene, encoding: .utf8), original.replacingOccurrences(of: "size = [40, 40]", with: "size = [60, 60]"))
+
+        XCTAssertEqual(recorded.bodies.count, 2)
+        let first = try XCTUnwrap(recorded.bodies[0]["messages"] as? [[String: Any]])
+        let asked = try XCTUnwrap((first[0]["content"] as? [[String: Any]])?.first?["text"] as? String)
+        XCTAssertTrue(asked.contains("`\(scene.path)`"))
+        XCTAssertTrue(asked.contains("# the block, which stays put"))
+        XCTAssertTrue(asked.hasSuffix("make the block bigger"))
+        // The second request sends the turn back as it came, thinking and all, and the tool's answer after it.
+        let second = try XCTUnwrap(recorded.bodies[1]["messages"] as? [[String: Any]])
+        XCTAssertEqual(second.map { $0["role"] as? String }, ["user", "assistant", "user"])
+        XCTAssertEqual(((second[1]["content"] as? [[String: Any]])?.first)?["signature"] as? String, "EqQBCkgIARABGAIi")
+        let result = try XCTUnwrap((second[2]["content"] as? [[String: Any]])?.first)
+        XCTAssertEqual(result["tool_use_id"] as? String, "toolu_01")
+        XCTAssertNil(result["is_error"])
+        XCTAssertTrue((result["content"] as? String)?.hasPrefix("Saved. The checker reads it as:") == true)
+        // The conversation is kept for the document's next prompt.
+        XCTAssertEqual(loop.history.count, 4)
+    }
+
+    func testAChangeThatDoesNotFitOrDoesNotReadIsAnsweredAndNotSaved() throws {
+        var tools = try tools()
+        let missing = tools.run("replace_in_scene", ["old": "size = [41, 41]", "new": "x"])
+        XCTAssertTrue(missing.isError)
+        XCTAssertTrue(missing.answer.contains("not in the file"))
+        let twice = tools.run("replace_in_scene", ["old": "size = [", "new": "size = ["])
+        XCTAssertTrue(twice.isError)
+        XCTAssertTrue(twice.answer.contains("2 times"))
+        let broken = tools.run("replace_in_scene", ["old": "end = 1", "new": "end = "])
+        XCTAssertTrue(broken.isError)
+        XCTAssertTrue(broken.answer.contains("TOML, line 2"), broken.answer)
+        let refused = tools.run("write_scene", ["text": "size = [200, 100]\nend = 1\nwobble = 3\n"])
+        XCTAssertTrue(refused.isError)
+        XCTAssertTrue(refused.answer.contains("engine refuses"), refused.answer)
+        XCTAssertTrue(tools.run("replace_in_scene", nil).answer.hasPrefix("INVALID_JSON"))
+        XCTAssertEqual(try String(contentsOf: scene, encoding: .utf8), original)
+        XCTAssertEqual(tools.file.text, original)
+    }
+
+    func testAChangeIsNotSavedOverAFileSomebodyElseChanged() throws {
+        var tools = try tools()
+        let theirs = original.replacingOccurrences(of: "end = 1", with: "end = 2")
+        try Data(theirs.utf8).write(to: scene)
+        let answer = tools.run("write_scene", ["text": original.replacingOccurrences(of: "blue", with: "red")])
+        XCTAssertTrue(answer.isError)
+        XCTAssertTrue(answer.answer.contains("changed by somebody else"))
+        XCTAssertEqual(try String(contentsOf: scene, encoding: .utf8), theirs)
+        // The model is shown the file as it now is, and works on that.
+        XCTAssertEqual(tools.file.text, theirs)
+    }
+
+    func testARefusalIsTheAIDecliningAndLeavesTheConversationAsItWas() async throws {
+        var tools = try tools()
+        var loop = ToolLoop(model: "claude-opus-5-5", system: AnthropicAPI.system(reference: nil))
+        let message = try await loop.run("something", scene: scene, tools: &tools, over: Recorded([try stream("refusal")])) { _ in }
+        XCTAssertEqual(message, "The AI declined this request (cyber).")
+        XCTAssertTrue(loop.history.isEmpty)
+    }
+
+    func testTheLoopStopsAfterItsRoundsAndSaysSo() async throws {
+        var tools = try tools()
+        let calling = try stream("change")
+        var loop = ToolLoop(model: "claude-opus-5-5", system: AnthropicAPI.system(reference: nil))
+        let recorded = Recorded(Array(repeating: calling, count: AnthropicAPI.rounds + 1))
+        let message = try await loop.run("again and again", scene: scene, tools: &tools, over: recorded) { _ in }
+        XCTAssertEqual(recorded.bodies.count, AnthropicAPI.rounds)
+        XCTAssertTrue(message.hasPrefix("Stopped after \(AnthropicAPI.rounds) rounds"))
+    }
+
+    func testATurnCutOffInACallLeavesTheCallAnsweredForTheNextPrompt() async throws {
+        var tools = try tools()
+        var loop = ToolLoop(model: "claude-opus-5-5", system: AnthropicAPI.system(reference: nil))
+        let cut = [
+            #"data: {"type":"message_start","message":{"id":"msg_04","type":"message","role":"assistant","model":"claude-opus-5-5","content":[],"stop_reason":null,"usage":{"input_tokens":9000,"output_tokens":1}}}"#,
+            #"data: {"type":"content_block_start","index":0,"content_block":{"type":"tool_use","id":"toolu_09","name":"write_scene","input":{}}}"#,
+            #"data: {"type":"content_block_delta","index":0,"delta":{"type":"input_json_delta","partial_json":"{\"text\": \"size = [2"}}"#,
+            #"data: {"type":"message_delta","delta":{"stop_reason":"max_tokens","stop_sequence":null},"usage":{"output_tokens":64000}}"#,
+        ]
+        let message = try await loop.run("a big scene", scene: scene, tools: &tools, over: Recorded([cut])) { _ in }
+        XCTAssertTrue(message.contains("cut off"), message)
+        XCTAssertEqual(try String(contentsOf: scene, encoding: .utf8), original)
+        // The unfinished call is answered in the turn after it, so the next prompt's request is one the API takes.
+        XCTAssertEqual(loop.history.map { $0["role"] as? String }, ["user", "assistant", "user"])
+        let result = try XCTUnwrap((loop.history[2]["content"] as? [[String: Any]])?.first)
+        XCTAssertEqual(result["tool_use_id"] as? String, "toolu_09")
+        XCTAssertEqual(result["is_error"] as? Bool, true)
+    }
+
+    func testAnErrorInTheStreamIsAFailureInTheAPIsWords() async throws {
+        var tools = try tools()
+        var loop = ToolLoop(model: "claude-opus-5-5", system: AnthropicAPI.system(reference: nil))
+        let overloaded = [#"event: error"#, #"data: {"type":"error","error":{"type":"overloaded_error","message":"Overloaded"}}"#]
+        do {
+            _ = try await loop.run("x", scene: scene, tools: &tools, over: Recorded([overloaded])) { _ in }
+            XCTFail("an error event finished")
+        } catch let failure as ConnectionFailure {
+            XCTAssertEqual(failure.description, "Overloaded")
+        }
+        XCTAssertTrue(loop.history.isEmpty)
+    }
+
+    func testAfterAFallbackTheThinkingAndCallsBeforeItAreLeftOutOfTheTurn() {
+        var reader = MessageReader()
+        let lines = [
+            #"data: {"type":"content_block_start","index":0,"content_block":{"type":"thinking","thinking":"","signature":"a"}}"#,
+            #"data: {"type":"content_block_stop","index":0}"#,
+            #"data: {"type":"content_block_start","index":1,"content_block":{"type":"text","text":"Partly"}}"#,
+            #"data: {"type":"content_block_stop","index":1}"#,
+            #"data: {"type":"content_block_start","index":2,"content_block":{"type":"fallback","from":{"model":"claude-opus-5-5"},"to":{"model":"claude-opus-5"}}}"#,
+            #"data: {"type":"content_block_stop","index":2}"#,
+            #"data: {"type":"content_block_start","index":3,"content_block":{"type":"thinking","thinking":"","signature":"b"}}"#,
+            #"data: {"type":"content_block_stop","index":3}"#,
+        ]
+        for line in lines { _ = reader.read(line) }
+        let content = reader.turn["content"] as? [[String: Any]] ?? []
+        XCTAssertEqual(content.map { $0["type"] as? String }, ["text", "fallback", "thinking"])
+        XCTAssertEqual(content.last?["signature"] as? String, "b")
+    }
+
+    func testTheModelListAndErrorBodiesRead() {
+        let list = Data(#"{"data":[{"type":"model","id":"claude-opus-5-5","display_name":"Claude Opus 5.5"},{"type":"model","id":"claude-sonnet-5-5","display_name":"Claude Sonnet 5.5"}],"has_more":false}"#.utf8)
+        XCTAssertEqual(AnthropicAPI.models(list).map(\.id), ["claude-opus-5-5", "claude-sonnet-5-5"])
+        XCTAssertEqual(AnthropicAPI.models(list).first?.name, "Claude Opus 5.5")
+        XCTAssertEqual(AnthropicAPI.errorMessage(Data(#"{"type":"error","error":{"type":"authentication_error","message":"invalid x-api-key"}}"#.utf8)), "invalid x-api-key")
+        XCTAssertNil(AnthropicAPI.errorMessage(Data("<html>".utf8)))
+    }
+
+    func testTheModelSettingDefaultsToOpus() {
+        let suite = "liven-api-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        XCTAssertEqual(Settings(defaults).apiModel, "claude-opus-5-5")
+        Settings(defaults).apiModel = "claude-sonnet-5-5"
+        XCTAssertEqual(Settings(defaults).apiModel, "claude-sonnet-5-5")
+        Settings(defaults).apiModel = "claude-opus-5-5"
+        XCTAssertNil(defaults.string(forKey: "AnthropicModel"))
+    }
+}

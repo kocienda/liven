@@ -89,4 +89,16 @@ final class OpenOptionsTests: XCTestCase {
         again.stylesFolder = nil
         XCTAssertEqual(Settings(defaults).options(for: a), OpenOptions())
     }
+
+    func testTheConnectionIsUnchosenUntilSetAndKeepsWhatWasChosen() {
+        XCTAssertNil(Settings(defaults).connection)
+        for kind in AIConnectionKind.allCases {
+            Settings(defaults).connection = kind
+            XCTAssertEqual(Settings(defaults).connection, kind)
+        }
+        Settings(defaults).connection = nil
+        XCTAssertNil(Settings(defaults).connection)
+        defaults.set("bedrock", forKey: "AIConnection")
+        XCTAssertNil(Settings(defaults).connection)
+    }
 }

@@ -1,0 +1,139 @@
+import LivenAppCore
+import XCTest
+
+/// The Claude Code connection's plain logic: finding `claude`, the environment and arguments it runs with, its login
+/// state, and its stream-json read back into progress and a closing message. The stream and the login state are
+/// recorded from Claude Code 2.1.325; nothing here runs `claude`.
+final class ClaudeCodeTests: XCTestCase {
+    let fixtures = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("Fixtures/claude")
+    let home = URL(fileURLWithPath: "/Users/someone", isDirectory: true)
+
+    func testClaudeIsTheNamedOneThenTheFirstOnThePathThenTheInstallersPlace() {
+        let installed: Set<String> = ["/opt/tools/claude", "/usr/local/bin/claude", "/Users/someone/.local/bin/claude"]
+        let runs = { (path: String) in installed.contains(path) }
+        XCTAssertEqual(ClaudeCode.find(named: "/opt/tools/claude", path: "/usr/local/bin", home: home, isExecutable: runs)?.path, "/opt/tools/claude")
+        XCTAssertEqual(ClaudeCode.find(named: nil, path: "/usr/bin:/usr/local/bin", home: home, isExecutable: runs)?.path, "/usr/local/bin/claude")
+        // An app opened from the Finder has the short system PATH, which has no claude on it.
+        XCTAssertEqual(ClaudeCode.find(named: nil, path: "/usr/bin:/bin", home: home, isExecutable: runs)?.path, "/Users/someone/.local/bin/claude")
+        // A named path that does not run is passed over, not used.
+        XCTAssertEqual(ClaudeCode.find(named: "/nowhere/claude", path: "/usr/local/bin", home: home, isExecutable: runs)?.path, "/usr/local/bin/claude")
+        XCTAssertNil(ClaudeCode.find(named: nil, path: "/usr/bin", home: home, isExecutable: { _ in false }))
+    }
+
+    func testTheAnthropicAuthVariablesAreTakenOutOfItsEnvironment() {
+        let environment = ["PATH": "/usr/bin", "HOME": "/Users/someone", "ANTHROPIC_API_KEY": "k", "ANTHROPIC_AUTH_TOKEN": "t", "CLAUDE_CODE_OAUTH_TOKEN": "o"]
+        XCTAssertEqual(ClaudeCode.environment(environment), ["PATH": "/usr/bin", "HOME": "/Users/someone"])
+    }
+
+    func testThePromptsArgumentsStartTheSessionThenResumeIt() throws {
+        let session = try XCTUnwrap(UUID(uuidString: "8F6DDE47-20E5-4BB6-BC62-05D36B72ADE4"))
+        let first = ClaudeCode.arguments(session: session, resuming: false, systemPrompt: "S", model: nil, checker: nil)
+        XCTAssertEqual(first, [
+            "-p", "--output-format", "stream-json", "--verbose", "--include-partial-messages",
+            "--permission-mode", "acceptEdits", "--permission-prompts", "none", "--strict-mcp-config",
+            "--tools", "Read,Edit,Write", "--allowedTools", "Read,Edit,Write",
+            "--append-system-prompt", "S", "--session-id", "8f6dde47-20e5-4bb6-bc62-05d36b72ade4",
+        ])
+        let later = ClaudeCode.arguments(session: session, resuming: true, systemPrompt: "S", model: "opus", checker: URL(fileURLWithPath: "/Applications/Liven.app/Contents/Resources/liven"))
+        XCTAssertEqual(Array(later.suffix(4)), ["--resume", "8f6dde47-20e5-4bb6-bc62-05d36b72ade4", "--model", "opus"])
+        XCTAssertEqual(later[later.firstIndex(of: "--tools")! + 1], "Read,Edit,Write,Bash")
+        XCTAssertEqual(later[later.firstIndex(of: "--allowedTools")! + 1], "Read,Edit,Write,Bash(/Applications/Liven.app/Contents/Resources/liven check *)")
+    }
+
+    func testTheSystemPromptNamesTheSceneAndWhatTheAppCarries() {
+        let scene = URL(fileURLWithPath: "/tmp/s/hello.toml")
+        let bare = ClaudeCode.systemPrompt(scene: scene, reference: nil, checker: nil)
+        XCTAssertTrue(bare.contains("`/tmp/s/hello.toml`"))
+        XCTAssertFalse(bare.contains("check"))
+        let full = ClaudeCode.systemPrompt(scene: scene, reference: URL(fileURLWithPath: "/R/liven.md"), checker: URL(fileURLWithPath: "/R/liven"))
+        XCTAssertTrue(full.contains("`/R/liven.md`"))
+        XCTAssertTrue(full.contains("`/R/liven check /tmp/s/hello.toml`"))
+    }
+
+    func testTheLoginStateReadsTheFourAnswers() throws {
+        let signedIn = ClaudeCodeState(status: try Data(contentsOf: fixtures.appendingPathComponent("auth-status-signed-in.json")))
+        XCTAssertEqual(signedIn, .signedIn(email: "someone@example.com", plan: "max"))
+        XCTAssertEqual(signedIn.line, "Signed in as someone@example.com · Max")
+        XCTAssertTrue(signedIn.isReady)
+        XCTAssertEqual(ClaudeCodeState(status: Data(#"{"loggedIn": false}"#.utf8)), .signedOut)
+        XCTAssertEqual(ClaudeCodeState(status: Data("not json at all".utf8)), .signedOut)
+        XCTAssertEqual(ClaudeCodeState(status: Data(#"{"loggedIn": true}"#.utf8)).line, "Signed in")
+        XCTAssertEqual([ClaudeCodeState.notInstalled, .signedOut, .noAnswer].map(\.line), ["Not installed", "Signed out", "No answer"])
+        XCTAssertFalse(ClaudeCodeState.noAnswer.isReady)
+    }
+
+    func testARecordedEditReadsAsItsStepsTheReplyAndItsClosingMessage() throws {
+        let text = try String(contentsOf: fixtures.appendingPathComponent("edit-stream.jsonl"), encoding: .utf8)
+        var reader = ClaudeStreamReader()
+        let events = text.split(separator: "\n").flatMap { reader.read(String($0)) }
+        let closing = "I changed `end` in `/private/tmp/liven-rec/hello.toml` from 4.2 to 3."
+        XCTAssertEqual(events.first, .started(session: "8f6dde47-20e5-4bb6-bc62-05d36b72ade4", model: "claude-haiku-5-5"))
+        XCTAssertEqual(events.last, .finished(closing))
+        let steps = events.compactMap { event -> String? in
+            if case .progress(.working(let step)) = event { return step }
+            return nil
+        }
+        XCTAssertEqual(steps, ["Reading hello.toml", "Editing hello.toml"])
+        XCTAssertTrue(events.contains(.progress(.thinking)))
+        let said = events.compactMap { event -> String? in
+            if case .progress(.saying(let text)) = event { return text }
+            return nil
+        }
+        // The reply arrives a piece at a time, each one the whole reply so far, and is not repeated by the whole
+        // message that follows the pieces.
+        XCTAssertGreaterThan(said.count, 1)
+        XCTAssertEqual(said.last, closing)
+        XCTAssertTrue(zip(said, said.dropFirst()).allSatisfy { $1.hasPrefix($0) })
+    }
+
+    func testAFailedResultIsAFailureInClaudeCodesWords() {
+        var reader = ClaudeStreamReader()
+        XCTAssertEqual(reader.read(#"{"type":"result","subtype":"success","is_error":true,"result":"Not logged in · Please run /login"}"#), [.failed("Not logged in · Please run /login")])
+        XCTAssertEqual(reader.read(#"{"type":"result","subtype":"error_max_turns","is_error":true}"#), [.failed("Claude Code stopped after its limit of turns.")])
+        XCTAssertEqual(reader.read("not a line of json"), [])
+    }
+
+    func testWholeMessagesAreTheReplyWhenNoPiecesArrive() {
+        var reader = ClaudeStreamReader()
+        XCTAssertEqual(reader.read(#"{"type":"assistant","message":{"content":[{"type":"text","text":"Made it blue."}]}}"#), [.progress(.saying("Made it blue."))])
+        XCTAssertEqual(reader.read(#"{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Bash","input":{"command":"/R/liven check /tmp/s.toml"}}]}}"#), [.progress(.working("Checking the scene"))])
+        XCTAssertEqual(reader.read(#"{"type":"result","subtype":"success","is_error":false,"result":""}"#), [.finished("Made it blue.")])
+    }
+
+    func testTheAppFindsTheReferenceAndTheCheckerItCarries() throws {
+        let app = FileManager.default.temporaryDirectory.appendingPathComponent("liven-carried-\(UUID().uuidString)/Liven.app")
+        let resources = app.appendingPathComponent("Contents/Resources")
+        try FileManager.default.createDirectory(at: resources, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: app.deletingLastPathComponent()) }
+        let empty = try XCTUnwrap(Bundle(url: app))
+        XCTAssertNil(Carried.reference(in: empty))
+        XCTAssertNil(Carried.checker(in: empty))
+        try Data("# Liven\n".utf8).write(to: resources.appendingPathComponent("liven.md"))
+        let checker = resources.appendingPathComponent("liven")
+        try Data("#!/bin/sh\n".utf8).write(to: checker)
+        // A checker that does not run is not offered to the AI.
+        let unrunnable = try XCTUnwrap(Bundle(url: app))
+        XCTAssertNil(Carried.checker(in: unrunnable))
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: checker.path)
+        let carrying = try XCTUnwrap(Bundle(url: app))
+        XCTAssertEqual(Carried.reference(in: carrying)?.lastPathComponent, "liven.md")
+        XCTAssertEqual(Carried.checker(in: carrying)?.standardizedFileURL, checker.standardizedFileURL)
+    }
+
+    func testTheClaudeCodeSettingsKeepThePathAndModel() {
+        let suite = "liven-claude-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let settings = Settings(defaults)
+        XCTAssertNil(settings.claudePath)
+        XCTAssertNil(settings.claudeModel)
+        settings.claudePath = "/opt/tools/claude"
+        settings.claudeModel = "sonnet"
+        XCTAssertEqual(Settings(defaults).claudePath, "/opt/tools/claude")
+        XCTAssertEqual(Settings(defaults).claudeModel, "sonnet")
+        settings.claudePath = ""
+        settings.claudeModel = nil
+        XCTAssertNil(Settings(defaults).claudePath)
+        XCTAssertNil(Settings(defaults).claudeModel)
+    }
+}

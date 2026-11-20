@@ -22,6 +22,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.mainMenu = MainMenu.make()
     }
 
+    /// The frames sent to Claude Code with prompts go with the app.
+    func applicationWillTerminate(_ note: Notification) {
+        ClaudeCode.discardAllPictures()
+    }
+
     /// Launched with no file to open: it asks for a scene to open (File ▸ New is beside it, under its own panel).
     func applicationShouldOpenUntitledFile(_ sender: NSApplication) -> Bool { true }
 
@@ -70,6 +75,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard panel.runModal() == .OK, let url = panel.url else { return }
         Settings().stylesFolder = url
         reopenAll()
+    }
+
+    /// Liven ▸ Settings…: the one settings window, General and AI.
+    @objc func showSettings(_ sender: Any?) {
+        SettingsWindowController.shared.show()
     }
 
     /// Back to the built-in look: no styles folder.
@@ -124,6 +134,8 @@ enum MainMenu {
     @MainActor private static func appMenu() -> NSMenu {
         let m = NSMenu(title: "Liven")
         m.addItem(item("About Liven", #selector(NSApplication.orderFrontStandardAboutPanel(_:))))
+        m.addItem(.separator())
+        m.addItem(item("Settings…", #selector(AppDelegate.showSettings(_:)), ","))
         m.addItem(.separator())
         let services = NSMenu(title: "Services")
         m.addItem(submenu(services))

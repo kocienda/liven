@@ -9,6 +9,9 @@
 //
 // An export draws on the same queue as the window, so the drawing is only ever drawn by one thread at a time; the
 // window waits its turn behind it, and plays nothing while the export's sheet is up.
+//
+// Under the transport is the prompt area, where a sentence goes to the AI connection and the AI writes the scene; the
+// window redraws each change it makes as the watch sees it.
 
 import AppKit
 import LivenAppCore
@@ -28,6 +31,10 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     private let transport = TransportView()
     private let message = NSTextField(wrappingLabelWithString: "")
     private let errorBar = ErrorBar()
+    private let prompt = PromptView()
+    /// Whether a connection is ready for the prompt; nil while that is being found out.
+    private var connectionReady: Bool?
+    private var defaultsObserver: NSObjectProtocol?
 
     private var timeline = Timeline(fps: 30, frames: 1)
     private var cache = FrameCache<CGImage>(limit: cacheLimit, frames: 1)
@@ -77,7 +84,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     init(document doc: Document) {
         self.doc = doc
         var size = Self.contentSize(for: doc.scene?.drawing)
-        size.height += TransportView.height
+        size.height += TransportView.height + PromptView.restingHeight
         let w = NSWindow(contentRect: NSRect(origin: .zero, size: size),
                          styleMask: [.titled, .closable, .miniaturizable, .resizable],
                          backing: .buffered, defer: true)
@@ -87,7 +94,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         w.delegate = self
 
         let content = NSView()
-        for v in [canvas, transport, message, errorBar] as [NSView] {
+        for v in [canvas, transport, prompt, message, errorBar] as [NSView] {
             v.translatesAutoresizingMaskIntoConstraints = false
             content.addSubview(v)
         }
@@ -102,7 +109,10 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             canvas.bottomAnchor.constraint(equalTo: transport.topAnchor),
             transport.leadingAnchor.constraint(equalTo: content.leadingAnchor),
             transport.trailingAnchor.constraint(equalTo: content.trailingAnchor),
-            transport.bottomAnchor.constraint(equalTo: content.bottomAnchor),
+            transport.bottomAnchor.constraint(equalTo: prompt.topAnchor),
+            prompt.leadingAnchor.constraint(equalTo: content.leadingAnchor),
+            prompt.trailingAnchor.constraint(equalTo: content.trailingAnchor),
+            prompt.bottomAnchor.constraint(equalTo: content.bottomAnchor),
             transport.heightAnchor.constraint(equalToConstant: TransportView.height),
             message.centerXAnchor.constraint(equalTo: canvas.centerXAnchor),
             message.centerYAnchor.constraint(equalTo: canvas.centerYAnchor),
@@ -127,7 +137,14 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         canvas.onEscape = { [weak self] in self?.escape() }
         canvas.onArrow = { [weak self] dx, dy, shift in self?.nudge(dx, dy, shift: shift) ?? false }
         canvas.onDelete = { [weak self] in self?.deleteSelection(nil) }
+        prompt.onSend = { [weak self] text in self?.sendPrompt(text) }
+        prompt.onStop = { [weak self] in self?.doc.stopPrompt() }
+        prompt.onOpenSettings = { SettingsWindowController.shared.show(pane: .ai) }
+        defaultsObserver = NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.connectionSettingsChanged() }
+        }
         install(frame: 0, playing: false)
+        findConnection()
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
@@ -633,12 +650,60 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         alert.beginSheetModal(for: window)
     }
 
+    // MARK: the prompt
+
+    /// On first use, the connection is chosen for the user: Claude Code if it is signed in, else the API if a key is
+    /// set. With neither, the prompt area says to set one up.
+    private func findConnection() {
+        if Settings().connection != nil {
+            connectionReady = true
+            showPrompt()
+            return
+        }
+        connectionReady = nil
+        showPrompt()
+        Task { [weak self] in
+            let claude = await ClaudeCodeConnection.state()
+            let choice = ConnectionChoice.choose(saved: Settings().connection, claudeReady: claude.isReady, apiKeySet: AnthropicKey.isSet)
+            if let choice, Settings().connection == nil { Settings().connection = choice }
+            self?.connectionReady = choice != nil
+            self?.showPrompt()
+        }
+    }
+
+    /// A connection chosen in the AI pane makes the prompt ready.
+    private func connectionSettingsChanged() {
+        let ready = Settings().connection != nil
+        guard connectionReady != nil, ready != connectionReady else { return }
+        connectionReady = ready
+        showPrompt()
+    }
+
+    private func showPrompt() {
+        prompt.show(doc.exchange, running: doc.isPrompting, ready: connectionReady)
+    }
+
+    private func sendPrompt(_ text: String) {
+        prompt.unfold()
+        doc.send(text, context: promptContext()) { [weak self] in self?.showPrompt() }
+    }
+
+    /// What the canvas shows now: the playhead, the selection, and the frame there, drawn as `liven still` draws it
+    /// (the frame the cache holds is that image).
+    private func promptContext() -> PromptContext {
+        guard let drawing else { return PromptContext(selection: selection.addresses.map(\.description)) }
+        let t = timeline.time(of: playhead)
+        let image = cache[playhead] ?? (try? drawing.image(at: t, panels: []))
+        return PromptContext(time: t, selection: selection.addresses.map(\.description), frame: image.flatMap { PromptFrame.png($0) })
+    }
+
     // MARK: the window
 
     /// The document's own undo steps, one per saved change, for the Edit menu.
     func windowWillReturnUndoManager(_ window: NSWindow) -> UndoManager? { doc.undoer }
 
     func windowWillClose(_ notification: Notification) {
+        if let defaultsObserver { NotificationCenter.default.removeObserver(defaultsObserver) }
         pause()
         generation += 1
         cache.removeAll()

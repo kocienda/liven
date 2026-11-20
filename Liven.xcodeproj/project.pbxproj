@@ -15,7 +15,10 @@
 		B1000001000000000000A006 /* ErrorBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F006 /* ErrorBar.swift */; };
 		B1000001000000000000A007 /* ExportSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F007 /* ExportSheet.swift */; };
 		B1000001000000000000A008 /* SizePicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F008 /* SizePicker.swift */; };
+		B1000001000000000000A009 /* SettingsWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F009 /* SettingsWindow.swift */; };
+		B1000001000000000000A00A /* PromptView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F00A /* PromptView.swift */; };
 		B1000001000000000000A010 /* AppIcon.icns in Resources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F010 /* AppIcon.icns */; };
+		B1000001000000000000A011 /* liven.md in Resources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F013 /* liven.md */; };
 		B1000001000000000000A020 /* LivenKit in Frameworks */ = {isa = PBXBuildFile; productRef = B1000001000000000000D001 /* LivenKit */; };
 		B1000001000000000000A021 /* LivenAppCore in Frameworks */ = {isa = PBXBuildFile; productRef = B1000001000000000000D002 /* LivenAppCore */; };
 /* End PBXBuildFile section */
@@ -29,9 +32,12 @@
 		B1000001000000000000F006 /* ErrorBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ErrorBar.swift; sourceTree = "<group>"; };
 		B1000001000000000000F007 /* ExportSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExportSheet.swift; sourceTree = "<group>"; };
 		B1000001000000000000F008 /* SizePicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SizePicker.swift; sourceTree = "<group>"; };
+		B1000001000000000000F009 /* SettingsWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsWindow.swift; sourceTree = "<group>"; };
+		B1000001000000000000F00A /* PromptView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PromptView.swift; sourceTree = "<group>"; };
 		B1000001000000000000F010 /* AppIcon.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = AppIcon.icns; sourceTree = "<group>"; };
 		B1000001000000000000F011 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		B1000001000000000000F012 /* icon.toml */ = {isa = PBXFileReference; lastKnownFileType = text; path = icon.toml; sourceTree = "<group>"; };
+		B1000001000000000000F013 /* liven.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; name = liven.md; path = docs/liven.md; sourceTree = SOURCE_ROOT; };
 		B1000001000000000000F020 /* Liven.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Liven.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		B1000001000000000000F031 /* CLAUDE.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = CLAUDE.md; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -65,6 +71,7 @@
 				B1000001000000000000F011 /* Info.plist */,
 				B1000001000000000000F010 /* AppIcon.icns */,
 				B1000001000000000000F012 /* icon.toml */,
+				B1000001000000000000F013 /* liven.md */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -80,6 +87,8 @@
 				B1000001000000000000F006 /* ErrorBar.swift */,
 				B1000001000000000000F007 /* ExportSheet.swift */,
 				B1000001000000000000F008 /* SizePicker.swift */,
+				B1000001000000000000F009 /* SettingsWindow.swift */,
+				B1000001000000000000F00A /* PromptView.swift */,
 			);
 			path = Sources/LivenApp;
 			sourceTree = "<group>";
@@ -102,6 +111,7 @@
 				B1000001000000000000B001 /* Sources */,
 				B1000001000000000000B002 /* Frameworks */,
 				B1000001000000000000B003 /* Resources */,
+				B1000001000000000000B004 /* Bundle the liven command */,
 			);
 			buildRules = (
 			);
@@ -158,10 +168,30 @@
 			buildActionMask = 2147483647;
 			files = (
 				B1000001000000000000A010 /* AppIcon.icns in Resources */,
+				B1000001000000000000A011 /* liven.md in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		B1000001000000000000B004 /* Bundle the liven command */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+			);
+			name = "Bundle the liven command";
+			outputPaths = (
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/liven",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "# The app carries the liven command, which the AI runs to check a scene. SwiftPM builds it, out of Xcode's\n# environment so the package build is the one the command line makes.\nset -e\ncase \"$CONFIGURATION\" in Release) config=release ;; *) config=debug ;; esac\nbuild() { env -i HOME=\"$HOME\" PATH=\"/usr/bin:/bin:/usr/sbin:/sbin\" DEVELOPER_DIR=\"$DEVELOPER_DIR\" xcrun swift build --package-path \"$SRCROOT\" -c \"$config\" \"$@\"; }\nbuild --product liven\ncp \"$(build --show-bin-path)/liven\" \"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/liven\"\n";
+		};
+/* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		B1000001000000000000B001 /* Sources */ = {
@@ -176,6 +206,8 @@
 				B1000001000000000000A006 /* ErrorBar.swift in Sources */,
 				B1000001000000000000A007 /* ExportSheet.swift in Sources */,
 				B1000001000000000000A008 /* SizePicker.swift in Sources */,
+				B1000001000000000000A009 /* SettingsWindow.swift in Sources */,
+				B1000001000000000000A00A /* PromptView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

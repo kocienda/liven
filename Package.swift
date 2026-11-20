@@ -23,6 +23,6 @@ let package = Package(
         .target(name: "LivenAppCore", dependencies: ["LivenKit"]),
         .executableTarget(name: "LivenApp", dependencies: ["LivenKit", "LivenAppCore"]),
         .testTarget(name: "LivenKitTests", dependencies: ["LivenKit"], exclude: ["Fixtures"]),
-        .testTarget(name: "LivenAppTests", dependencies: ["LivenAppCore", "LivenKit"]),
+        .testTarget(name: "LivenAppTests", dependencies: ["LivenAppCore", "LivenKit"], exclude: ["Fixtures"]),
     ]
 )

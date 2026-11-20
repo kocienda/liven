@@ -6,6 +6,10 @@
 // Every change goes through `perform`: the edits, one guarded save, and one step in the document's own undo manager
 // (`Editing`). The app's own save coming back through the watch changes nothing; a scene file changed by anybody else
 // is read again and clears the undo steps, which describe a file that no longer exists.
+//
+// A prompt is the other way the file changes: the AI writes it while the request runs, the watch shows each change,
+// and the whole prompt is one undo step back to the text from before the send. Its writes are the prompt's own, so
+// they clear nothing while it runs.
 
 import AppKit
 import LivenAppCore
@@ -33,6 +37,20 @@ final class Document: NSDocument {
     /// The files besides the scene file as they were when last read: what tells another file's change from the
     /// app's own save of the scene.
     private var others: ChangeDetector.Reading = [:]
+    /// The exchange of this document's prompts, which lives as long as the document is open.
+    private(set) var exchange = Exchange()
+    /// The request under way, which Stop cancels.
+    private var prompting: Task<Void, Never>?
+    /// The document's Claude Code connection, kept so that its prompts are one conversation.
+    private var claudeCode: ClaudeCodeConnection {
+        if let made = claudeCodeMade { return made }
+        let made = ClaudeCodeConnection()
+        claudeCodeMade = made
+        return made
+    }
+    private var claudeCodeMade: ClaudeCodeConnection?
+    /// The document's API connection, kept so that its prompts are one conversation.
+    private lazy var api = AnthropicAPIConnection()
 
     /// An edit is saved by `SceneFile` the moment it is made, so there is nothing for AppKit to autosave.
     override class var autosavesInPlace: Bool { false }
@@ -93,7 +111,8 @@ final class Document: NSDocument {
         case .others:
             reload()
         case .outside:
-            undoer.removeAllActions()
+            // The AI writing the file while a prompt runs is the prompt's own change, undone as one step at its end.
+            if prompting == nil { undoer.removeAllActions() }
             notice = nil
             reload()
         }
@@ -182,6 +201,75 @@ final class Document: NSDocument {
         }
     }
 
+    // MARK: prompting
+
+    /// The connection a prompt goes through now; none when none is chosen.
+    private var connection: Connection? {
+        switch Settings().connection {
+        case .claudeCode: return claudeCode
+        case .anthropicAPI: return api
+        case nil: return nil
+        }
+    }
+
+    /// Sends the prompt about this scene, with what the user is looking at, through the chosen connection. The
+    /// exchange takes what comes back as it arrives; `update` is told each time it changes. However it ends, the file
+    /// it left is read and the prompt is one undo step.
+    func send(_ prompt: String, context: PromptContext, update: @escaping () -> Void) {
+        guard prompting == nil, let url = fileURL else { return }
+        exchange.begin(prompt)
+        update()
+        let before = PromptUndo(before: (try? String(contentsOf: url, encoding: .utf8)) ?? "")
+        guard let connection else {
+            exchange.end(.failed("No AI connection is chosen."))
+            update()
+            return
+        }
+        prompting = Task { [weak self] in
+            let outcome: Exchange.Outcome
+            do {
+                let message = try await connection.send(PromptRequest(prompt: prompt, scene: url, context: context)) { step in
+                    DispatchQueue.main.async {
+                        self?.exchange.apply(step)
+                        update()
+                    }
+                }
+                outcome = .finished(message)
+            } catch is CancellationError {
+                outcome = .stopped
+            } catch {
+                outcome = .failed("\(error)")
+            }
+            // After any progress already queued, so the closing message is the last word.
+            DispatchQueue.main.async {
+                guard let self else { return }
+                self.prompting = nil
+                self.exchange.end(outcome)
+                self.promptEnded(before, at: url)
+                update()
+            }
+        }
+    }
+
+    /// Stop: the request ends; whatever it already wrote stays, and undo takes it out.
+    func stopPrompt() {
+        prompting?.cancel()
+    }
+
+    var isPrompting: Bool { prompting != nil }
+
+    /// The file as the prompt left it, read and taken as the scene, with one undo step back to `before`.
+    private func promptEnded(_ before: PromptUndo, at url: URL) {
+        load(url)
+        if failure == nil, let after = scene?.file?.text, let step = before.step(after: after) {
+            notice = nil
+            record(step)
+        } else if failure != nil, (try? String(contentsOf: url, encoding: .utf8)) != before.before {
+            notice = "The scene the AI left does not read; fix it or send another prompt."
+        }
+        changed()
+    }
+
     /// Gives the scene a `.bind.json`, its cells' rects and its capture, remembered for this file's path.
     @objc func chooseBindings(_ sender: Any?) {
         guard let url = fileURL else { return }
@@ -240,6 +328,8 @@ final class Document: NSDocument {
     }
 
     override func close() {
+        prompting?.cancel()
+        claudeCodeMade?.discardPictures()
         watcher?.stop()
         watcher = nil
         undoer.removeAllActions()
