@@ -1,0 +1,164 @@
+<!-- brief-skeleton v1 -->
+
+# Overture as a standalone Mac app
+
+*The tool was renamed Liven on 2026-11-20, after this was written: read Liven for Overture and `/u/src/liven` for `/u/src/overture` throughout. `briefs/liven-brief.md` records the rename and carries the work on, and governs where the two differ.*
+
+**Purpose:** Overture draws motion graphics from a scene file, but making one is slow: every coordinate is worked out by hand, nothing can be dragged, nothing is timed to sound, and a look or a prop cannot be reused. The user wants many more graphics, for the `vhome` video and for use elsewhere, and wants a real app to make them in.
+
+*Written in the `vids` repo before the engine moved. Paths in the Evidence section (`Sources/OvertureKit/`, `videos/…`, `styles/overture/`) are `vids` paths as they stood at `d0c797a`; the engine's files are now under this repo's `Sources/OvertureKit/`, and the scenes and styles are still in `vids`. Stage 1 has landed: see [Status](#status).*
+
+---
+
+## Purpose {#purpose}
+
+The user, on 2026-11-20, after the `chirp` insert for `vhome` was made by hand-written scene file:
+
+> I'm thinking of using overture to generate and insert *many* more motion graphics for many more places to turn my recorded audio into more voice-over time. I know that we just did work on overture in a recent commit where we shied away from making it a standalone app, with a custom user interface that will make it easier to see, build, make presets, etc. I think that maybe we should.
+
+And on the first sketch, which proposed a second executable inside `vids`:
+
+> this doesn't really sound like a standalone app. I think I want that. Some of these graphics will be used in other places.
+
+> I want the whole app. In fact, I want: a feature where I can generate *single-frame stills* in addition to motion graphics; control over dimensions, backgrounds, graphical styles, etc.
+
+So what is wanted is a standalone application for seeing, building, timing, styling and exporting Overture graphics, still and moving, whose output is not tied to the `vids` repo.
+
+---
+
+## Evidence {#evidence}
+
+**[F01] The script wants far more graphics than it has cues for.** `videos/vhome/script/vhome.md` has 6 `insert` cues. Reading it for passages that carry a picture gives at least a dozen more: dev-fused versus prod-fused phones, the house full of furniture, the hotel room, the furniture being swapped (Obj-C for Swift), the list of features built at the telnet prompt, the tub of prototypes and the crusher, the Ai Pin's laser, the boxes that never arrived, the 2018 note typed out. The count of 15 to 20 scenes for the one video is an estimate from that reading, not a list the user has approved. **(cue count verified; scene count is an estimate)**
+
+**[F02] One 7-second scene took 25 shapes and 245 lines, all placed by arithmetic.** `videos/vhome/chirp.toml` (commit `df182f3`, edited since) draws a MacBook, a cable, a phone and a terminal. Every `at` and `size` was computed by hand, checked by drawing a still with `vid scene still` and reading the PNG, and corrected. Four rounds of user feedback each needed an edit, a still, and a full re-render. **(verified)**
+
+**[F03] A scene has no groups.** The phone is five shapes that each repeat the same `fly`, through a `[template.phone]`; a template shares keys, it does not make a rigid body. The terminal's window, page, three lines and cursor are placed in frame coordinates inside the laptop's screen rect, which the scene file's header comment records by hand ("its screen is x 242 to 878, y 246 to 638"). Moving or resizing the laptop leaves all of them wrong. **(verified, `videos/vhome/chirp.toml`; `Sources/OvertureKit/Scene.swift` reads `[[shape]]` and `[template.*]` only)**
+
+**[F04] A scene has no repeat and no type-on.** The acts are `fly`, `appear`, `move`, `tuck`, `exit` (`docs/overture.md`, "The acts, in order"). The blinking cursor was made from four rects in one place, each appearing and then removed by a 0.04 s `move` with `gone = true`. Terminal lines appear whole; none can arrive a character at a time. **(verified)**
+
+**[F05] Nothing in Overture knows about sound.** A scene's times are numbers and named `[beats]`. There is no audio in the engine or the command, so a beat is matched to a narrated word only later, in Final Cut. **(verified, `Sources/OvertureKit/`)**
+
+**[F06] The loop is edit, render every frame, open the movie elsewhere.** `vid scene render … --movie` wrote 208 frames for `chirp`; there is no preview that plays a scene, and nothing redraws when the file changes. **(verified)**
+
+**[F07] The engine is already a library with a narrow surface.** `Sources/OvertureKit/` is about 1,700 lines: `loadDrawing(scene:style:styles:bindings:lenient:)` returns a `Drawing`, which gives `image(at:panels:)`, `until`, `frames`, `summary`; `writeFrames` and `writeMovie` are the outputs (`Drawing.swift`, `Output.swift`). A style is `Style` (`ground`, `palette`, `shadow`, `motion`, `font`), loaded from `styles/overture/<name>.toml` and overridden key by key under a scene's `[style]`. A scene sets `size` and `fps`. **(verified)**
+
+**[F08] Its ties to `vids` are few.** `OvertureKit` imports `VidsKit` in two files, `Style.swift` and `Drawing.swift`, and the only symbol it takes is `TOML.parse`. Three places in `vids` use `OvertureKit`: `Sources/ComposeKit/Short.swift` (a Short's overture, with bindings from the recording), `Sources/vid/SceneCommand.swift` and `Sources/vid/Vid.swift`. **(verified by grep)**
+
+**[F09] Part of the shape vocabulary is Tug's.** `ShapeKinds.all` in `Sources/OvertureKit/Shapes/Shape.swift` lists eleven kinds. `mark` is Tug's session dot, `pill` takes the glyphs `session` and `commit`, and `crop` cuts a live piece of a Tug capture through `Bindings`. The other eight (`page`, `window`, `laptop`, `rect`, `disc`, `symbol`, `text`, `picture`) are general. A new kind is one type and one line in that list, as `laptop` was (`Shapes/Laptop.swift`). **(verified)**
+
+**[F10] The posted Shorts are a fixed reference.** `docs/overture.md`, "Checking a change to the library": the five Shorts' scenes were checked against the scripts they replaced on 2026-11-19, 1,069 frames, byte for byte the same. Scenes live at `videos/<slug>/overture.toml` for `short-atoms`, `short-git`, `short-language`, `short-layout`, `short-status`; `short-layout` uses the `pile` choreography rather than shapes and acts. **(verified from the doc and the tree; the frame comparison was not re-run for this brief)**
+
+**[F11] Scene files carry their intent in comments.** Every scene opens with a prose header saying what the graphic is and why it is paced as it is, and shapes carry trailing comments (`# the chrome ring`). `TOML.parse` returns values only, so anything that reads and rewrites a scene through it loses all of that. **(verified, `videos/short-status/overture.toml`, `videos/vhome/chirp.toml`)**
+
+**[F12] Stills exist only as a command-line extraction.** `vid scene still <scene> --out <png> --at <t>` draws one moment, and `--panel t,scale,from,to` composes several moments on one ground for a poster. A scene with `pattern = "none"` in its ground draws with transparency. There is no notion of a document that is a still, nor of named moments. **(verified, `docs/overture.md`, "Stills and posters")**
+
+**[F13] Captions took the same road earlier.** The word-highlighted captions work moved out of `vids` into its own repo at `/u/src/phraso`, a Swift package with a command and an app, and a brief for porting that app to AppKit is in `/Users/kocienda/briefs/phraso-appkit-port-brief.md`. I have not read Phraso's code for this brief; it is a precedent for the move, not a verified template for the layout. **(repo and brief exist: verified; their contents: not read)**
+
+---
+
+## Decisions {#decisions}
+
+**[B01] Overture becomes a standalone Mac app in its own repository.** The user's call, made against a proposal to keep it as a second executable in `vids`: "Some of these graphics will be used in other places." The repo holds the engine (`OvertureKit`, moved out of `vids`), the app, and a command-line tool for scripted renders. The location `/u/src/overture` is my suggestion, beside Phraso [F13], and is the user's to change.
+
+**[B02] The interface is AppKit, with no SwiftUI anywhere.** The user: "AppKit. Definitely." This matches the rule already in `CLAUDE.md` for the engine's drawing (2026-11-19). The canvas and the timeline are custom-drawn views in either framework, so nothing is lost.
+
+**[B03] `vids` consumes `OvertureKit` as a package dependency after the move.** `vid short`, `vid scene` and `vid overture` keep working [F08]. `OvertureKit` takes its own TOML reader with it, since `TOML.parse` is the one thing it borrows [F08]. This adds a second dependency to a package whose `CLAUDE.md` says "the one fetched dependency is swift-argument-parser"; that sentence is corrected in the same change.
+
+**[B04] The posted Shorts' frames do not move.** The byte-for-byte comparison of [F10] gates the engine's move and every engine change after it that is not meant to alter a posted Short. Render before and after to two folders and `cmp`.
+
+**[B05] The Tug shapes stay in Overture, as a pack.** `mark`, `pill`'s glyphs and `crop` [F09] remain kinds the app can draw, so it can open the Shorts' scenes. The argument: the app is the user's, Tug is the user's, and a scene the app cannot open is worse than a few product-specific shapes in the list. Revisit if Overture is ever distributed to others.
+
+**[B06] A scene remains a text file that a person, the app and a model can all write.** The app is a second way into the same files, not a replacement format. `chirp` was made from one sentence of the user's by writing a file [F02], and the app must not remove that path.
+
+**[B07] The engine grows first, because the app can only edit what a scene can say.** Four additions, each answering a measured gap:
+- **Groups**: a body with its own pose and acts, whose children are placed in its space [F03].
+- **Props**: a saved group with parameters, used by name, kept in a library. This is the "preset" the user asked for.
+- **Repeat and type-on**: a blink act, and text arriving a character at a time [F04].
+- **Anchors**: a shape placed by a named part of another ("the laptop's screen") instead of numbers [F03].
+
+`videos/vhome/chirp.toml` rewritten on these is the acceptance test; I expect it to shrink by more than half, which is a prediction, not a measurement.
+
+**[B08] The whole app is in scope, not only a viewer.** The user: "I want the whole app." One window per document, with four parts:
+- **Canvas**: the frame at the playhead; select, drag, size and tilt handles, snapping to shapes and anchors.
+- **Timeline**: a row per shape or group, a bar per act, draggable beats, the narration's waveform, live playback with sound [F05], [F06].
+- **Inspector**: the selection's fields; with nothing selected, the document's settings.
+- **Library**: props, styles and scene templates; drag one in, save the selection as a prop.
+
+**[B09] Stills are first-class.** The user asked for single-frame stills beside motion. A document with no acts is a still and shows no timeline; any moment of a motion scene can be marked as a named frame; either exports as PNG at 1×, 2× or a set size, with its background or with transparency. This builds on what `vid scene still` already draws [F12].
+
+**[B10] Dimensions, background and style are document settings the user controls in the app.** The user asked for "control over dimensions, backgrounds, graphical styles, etc."
+- **Dimensions**: presets (1920 × 1080, 1080 × 1920, 4K, square) or any custom size, and the frame rate. A scene already carries `size` and `fps` [F07].
+- **Background**: the style's ground, a solid, a gradient, a pattern, a picture, or transparent.
+- **Style**: choose one and the scene redraws in it; edit palette, shadow, motion timings and type face; save the result as a new style. The `Style` type already separates these [F07].
+
+**[B11] A document carries what it needs to draw.** Size, frame rate, background and style are in the file; a prop or style it uses is named from the library or embedded. The argument is [B01]: a graphic used elsewhere must not depend on a folder in `vids`.
+
+**[B12] Export is PNG for stills and ProRes 4444 with alpha for motion, with a batch export for a folder of scenes.** Those are the two formats the engine writes today [F07], and batch export is what [F01] needs. Other formats are an open question below.
+
+---
+
+## Open Questions {#open-questions}
+
+- **How the app edits a scene file without destroying it.** The user called this "machinery that we need to work out", and their sentence on it was cut off ("We need"), so what follows is my proposal, not a decision. Proposed: a lossless reader and writer that keeps every comment, blank line and ordering, changes only the value an edit touches, and appends a new shape in a standard layout, with "open and save an untouched file gives back the same bytes" as its test [F11]; a comment above a shape belongs to that shape and is shown as its note; every gesture saves, and the app reloads when the file changes on disk, so the app and a model can alternate on one file. What would settle it: the user finishing the sentence, and a decision on what happens when the file changes on disk mid-gesture.
+
+- **Which other export formats.** "Other places" may mean the web or slides, where H.264 or HEVC movies and perhaps GIF matter. Settled by the user saying where the graphics are going.
+
+- **Whether `vhome` waits for the app.** The engine move, the engine additions and a viewer with audio would be enough to make its inserts quickly with a model writing the scenes; editing, settings and the library could follow after the video ships. This is a scheduling call that is the user's.
+
+- **Where the library lives.** Props and styles could sit in the app's Application Support folder, in a folder the user chooses, or in each project's repo (as `styles/overture/` does in `vids` now). [B11] makes documents portable either way; the question is where the shared originals are kept and whether they are under version control.
+
+- **What `pile` becomes.** `short-layout`'s overture is a choreography in code, not shapes and acts [F10]. The app can play it, but whether it can edit it, or shows it read-only, is undecided.
+
+---
+
+## Non-goals {#non-goals}
+
+- **A second executable inside `vids`.** Proposed in the first sketch and rejected by the user as not a standalone app [B01].
+- **SwiftUI, in any part.** Rejected outright [B02].
+- **A viewer only.** Proposed as a possible stopping point and rejected: the user wants direct manipulation, settings, stills and the library [B08].
+- **An app-owned binary or opaque document format.** Rejected by [B06]: the file stays text that can be written without the app.
+- **Retrofitting the posted Shorts.** Their scenes must still open and draw identically [B04], but they are not rewritten onto groups or props unless the user names one.
+- **Replacing Motion or the Final Cut templates.** `Sources/MotionKit/` and `templates/` in `vids` are a separate system and are not touched.
+- **Captions.** They live in Phraso [F13].
+
+---
+
+## Exit {#exit}
+
+**An arc.** The work has a natural order, each stage useful before the next:
+
+1. Move `OvertureKit` to its own repo with its own TOML reader; `vids` takes it as a dependency; the Shorts' frames compare equal [B03], [B04]. **Done** ([Status](#status)).
+2. Engine additions: groups, props, blink, type-on, anchors; `chirp.toml` rewritten on them [B07].
+3. The file machinery, once its open question is answered.
+4. The app as a viewer: open, play with sound, scrub, reload on change, export [B08], [B12].
+5. Editing: canvas, timeline and inspector, written back to the file [B08].
+6. Document settings, the style editor and stills [B09], [B10].
+7. The library and batch export [B08], [B11], [B12].
+
+Stage 1 wrote into a new repository and changed `vids`' package manifest, so it spanned two checkouts; stages 2 onward are in this repo alone. The first open question should be answered before stage 3 is begun.
+
+---
+
+## Settled at the arc's door (2026-11-20) {#door}
+
+**[B13] The first arc was stage 1 only.** The user's choice when the arc was opened: the move of `OvertureKit` to its own repository, `vids` consuming it, and the Shorts' frames comparing equal [B03], [B04]. Stages 2 to 7 live wholly in the new repo and are arcs opened from here. Nothing in [B07] to [B12] was built in it, and no open question above needed an answer for it.
+
+**[B14] The new repo is `/u/src/overture`, and `vids` takes it as a local path dependency.** It has no remote, so a URL dependency is not available. `vids`' `Package.swift` reads the path from `OVERTURE_REPO`, else `/u/src/overture`, the way the Tug checkout is found by `TUG_REPO`; the path is absolute because an arc's worktree does not sit beside `src/`. The `./vid` launcher's newer-than check also looks at this repo's `Package.swift` and `Sources/`, so an engine edit rebuilds `vid`.
+
+**[B15] The new repo was initialised and left uncommitted.** `git init` and the files, no commit, no remote, no push: commits are the user's, there as here.
+
+**[B16] `TOML.swift` is copied, not moved.** `VidsKit`'s reader stays, because `PipelineKit` and `CaptionsKit` use it; `OvertureKit` has its own copy inside its module, internal, and the TOML tests came with it. `OvertureKit` imports nothing from `vids`.
+
+**[B17] The scene command went with the engine and `vid scene` stays.** This repo has its own command (`overture render|still|check|shapes`, the same arguments `vid scene` takes) so it can be used without `vids`; `vid scene`, `vid overture` and `vid short` keep working over the package [B03]. `docs/overture.md` moved here with the engine, and `vids`' `CLAUDE.md` points at it. `styles/overture/` and every scene file stay in `vids`: where the shared library lives is an open question above.
+
+---
+
+## Status {#status}
+
+**Stage 1 landed on 2026-11-20**, joined onto `vids`' `main` as `fad989c`. What it left:
+
+- **This repo** holds the engine (`Sources/OvertureKit/`, identical to `vids`' copy at `d0c797a` but for the two `import VidsKit` lines), its own TOML reader, the `overture` command, `Tests/OvertureKitTests/` (10 tests), `Examples/hello.toml`, `docs/overture.md` and `CLAUDE.md`.
+- **`vids`** has no `Sources/OvertureKit/` and builds against this package. Its `Package.swift` looks the product up under the name SwiftPM gives this repo's folder, so `OVERTURE_REPO` may point at a worktree of this repo with any folder name.
+- **The frames:** the six Shorts' overtures (`short-atoms`, `short-git`, `short-language`, `short-layout`, `short-status`, `short-shell`) and `vhome`'s `chirp`, 1,149 frames, compared equal before and after the move, and this repo's own `overture render` drew `short-git` and `chirp` the same. The inputs and `render.sh` are in `~/Library/Caches/vids/overture-baseline/`, and `docs/overture.md`, "Checking a change to the library", has the recipe; it is the gate [B04] sets on every stage after this one.
+
+**Next is stage 2**, the engine additions [B07], opened as an arc from this repo. Whether `vhome` waits for the app is still the open scheduling question; stage 2 alone may be enough to start making its inserts.

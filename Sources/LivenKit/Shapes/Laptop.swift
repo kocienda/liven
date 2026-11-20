@@ -1,0 +1,67 @@
+import AppKit
+
+/// An open laptop seen from in front and a little above: the lid facing the viewer, and under it the keyboard deck
+/// as a trapezoid that widens toward the front edge. `tip` is the share of the box's height the deck takes, so a
+/// larger one tips the laptop further toward the viewer. The lid is `Laptop.lid` of the box wide and its screen is
+/// inset `Laptop.bezel` of the box's width, which is how a scene places a window on the screen.
+struct Laptop: Shape {
+    static let lid = 0.8
+    static let bezel = 0.03
+
+    let body: CGColor
+    let screen: CGColor
+    let tip: Double
+
+    init(_ t: Table, _ env: Env) throws {
+        body = try env.style.color(try t.string("color") ?? "gray")
+        screen = try env.style.color(try t.string("screen") ?? "ink")
+        tip = try t.number("tip", or: 0.24)
+        guard tip >= 0, tip <= 0.6 else { throw LivenError("a laptop's `tip` is from 0 to 0.6") }
+    }
+
+    func draw(_ ctx: CGContext, _ f: ShapeFrame, _ env: Env) throws {
+        let w = f.w, h = f.h
+        let top = -h / 2, bottom = h / 2
+        let lip = w * 0.02
+        let hinge = bottom - h * tip
+        let front = bottom - lip
+        let lidHalf = w * Laptop.lid / 2
+        let r = w * 0.03
+        let b = w * Laptop.bezel
+
+        // The lid, run on under the deck so its lower corners are covered.
+        ctx.setFillColor(body)
+        ctx.addPath(CGPath(roundedRect: CGRect(x: -lidHalf, y: top, width: 2 * lidHalf, height: hinge - top + r), cornerWidth: r, cornerHeight: r, transform: nil))
+        ctx.fillPath()
+        ctx.setFillColor(screen)
+        ctx.addPath(CGPath(roundedRect: CGRect(x: -lidHalf + b, y: top + b, width: 2 * (lidHalf - b), height: hinge - top - 2 * b), cornerWidth: r * 0.3, cornerHeight: r * 0.3, transform: nil))
+        ctx.fillPath()
+        guard tip > 0 else { return }
+
+        // A piece of the deck: `u` is across it (−1 to 1), `v` from the hinge (0) to the front edge (1).
+        func half(_ v: Double) -> Double { lidHalf + (w / 2 - lidHalf) * v }
+        func y(_ v: Double) -> Double { hinge + (front - hinge) * v }
+        func piece(_ u: Double, _ v0: Double, _ v1: Double, _ color: CGColor) {
+            ctx.move(to: CGPoint(x: -u * half(v0), y: y(v0)))
+            ctx.addLine(to: CGPoint(x: u * half(v0), y: y(v0)))
+            ctx.addLine(to: CGPoint(x: u * half(v1), y: y(v1)))
+            ctx.addLine(to: CGPoint(x: -u * half(v1), y: y(v1)))
+            ctx.closePath()
+            ctx.setFillColor(color)
+            ctx.fillPath()
+        }
+        piece(1, 0, 1, body)
+        piece(1, 0, 1, CGColor(gray: 0, alpha: 0.10))       // the deck is another plane than the lid
+        piece(0.88, 0.10, 0.58, CGColor(gray: 0, alpha: 0.45))   // the keyboard
+        piece(0.22, 0.68, 0.92, CGColor(gray: 0, alpha: 0.20))   // the trackpad
+
+        // The front edge.
+        let edge = CGPath(roundedRect: CGRect(x: -w / 2, y: front - lip * 0.2, width: w, height: lip * 1.2), cornerWidth: lip * 0.6, cornerHeight: lip * 0.6, transform: nil)
+        ctx.setFillColor(body)
+        ctx.addPath(edge)
+        ctx.fillPath()
+        ctx.setFillColor(CGColor(gray: 0, alpha: 0.28))
+        ctx.addPath(edge)
+        ctx.fillPath()
+    }
+}

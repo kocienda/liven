@@ -1,0 +1,62 @@
+# hello — a standalone scene: no picture under it, so nothing tucks. Three blocks fly in and stack, a numeral
+# counts them, a check mark answers, and everything leaves. It uses only the plain shapes (rect, text, symbol),
+# so it draws anywhere, and the package's tests read it.
+#
+#     liven render Examples/hello.toml --movie /tmp/hello.mov
+#     liven still  Examples/hello.toml --out /tmp/hello.png --at 2.6 --style paper
+
+size = [1080, 1920]
+fps = 30
+end = 4.2
+
+[beats]
+count = 1.4
+answer = 2.1
+out = 3.5
+
+[template.block]
+kind = "rect"
+radius = 44
+size = [760, 250]
+exit = { at = "out", by = [0, -1600], dur = 0.5 }
+
+[[shape]]
+like = "block"
+color = "blue"
+at = [540, 520]
+tilt = -3
+fly = { land = 0.3, from = [-1000, -80] }
+
+[[shape]]
+like = "block"
+color = "amber"
+at = [540, 820]
+tilt = 2
+fly = { land = 0.6, from = [1000, 0] }
+
+[[shape]]
+like = "block"
+color = "green"
+at = [540, 1120]
+tilt = -1.5
+fly = { land = 0.9, from = [-1000, 80] }
+
+# The numeral stands on the middle block; the check mark takes its place.
+[[shape]]
+kind = "text"
+text = "3"
+color = "ink"
+shadow = false
+at = [540, 820]
+size = [200, 200]
+appear = { at = "count" }
+move = { at = "answer", fade = 0, gone = true }
+
+[[shape]]
+kind = "symbol"
+name = "checkmark.circle.fill"
+color = "white"
+at = [540, 820]
+size = [210, 210]
+appear = { at = "answer" }
+exit = { at = "out", by = [0, -1600], dur = 0.5 }

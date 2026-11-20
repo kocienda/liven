@@ -1,0 +1,83 @@
+import AppKit
+
+/// What a shape is asked to draw at one moment. The space is already moved to the shape's centre and turned to its
+/// tilt, so a shape draws itself about the origin, `w` wide and `h` tall.
+public struct ShapeFrame {
+    public var w: Double, h: Double
+    public var alpha: Double
+    /// 0 to 1: how far the shape is through a move that asked for `morph` (a page becoming a row).
+    public var morph: Double
+    /// Seconds since the shape came to rest; nil while it is still flying in.
+    public var sinceLand: Double?
+    public var t: Double
+    public var land: Double
+    /// When the shape leaves the frame for good; infinity for one that stays.
+    public var gone: Double
+    /// Its width at rest, for a shape whose details scale with it.
+    public var restW: Double
+}
+
+/// One kind of thing a scene can put on screen. The vocabulary is the list in `ShapeKinds`; a new mark is a new
+/// type here, written once and then free to every scene.
+public protocol Shape {
+    /// True (the usual case) when the engine casts the style's shadow, applies the alpha and flattens the shape in
+    /// one layer. A shape that returns false does all three itself.
+    var composited: Bool { get }
+    /// Height over width when the content fixes it (a crop, a picture); the scene then gives a width only.
+    var aspect: Double? { get }
+    /// For a tuck with `fit = "box"`: the shape's box as a share of the cell's larger side.
+    var inkShare: Double { get }
+    func draw(_ ctx: CGContext, _ f: ShapeFrame, _ env: Env) throws
+}
+
+public extension Shape {
+    var composited: Bool { true }
+    var aspect: Double? { nil }
+    var inkShare: Double { 1 }
+}
+
+public struct ShapeKind {
+    public let name: String
+    public let summary: String
+    /// The keys of a `[[shape]]` table that belong to this kind (beside the ones every shape takes).
+    public let keys: [String]
+    let make: (Table, Env) throws -> Shape
+}
+
+public enum ShapeKinds {
+    public static let all: [ShapeKind] = [
+        ShapeKind(name: "pill", summary: "a capsule with an optional glyph (session, commit) and a word", keys: ["color", "glyph", "word"]) { try Pill($0, $1) },
+        ShapeKind(name: "page", summary: "a page with a folded corner; with `morph` in a move it becomes a row", keys: ["color"]) { try Page($0, $1) },
+        ShapeKind(name: "mark", summary: "Tug's session dot in one state: working, awaiting, done, background, idle, error", keys: ["state"]) { try Mark($0, $1) },
+        ShapeKind(name: "wave", summary: "Tug's thinking wave: three bars on the real wave's loop, the size its width", keys: ["color"]) { try Wave($0, $1) },
+        ShapeKind(name: "crop", summary: "a live piece of the capture: `crop` (a rect or a name), `span`, `radius`, `grow_up`", keys: ["crop", "span", "radius", "grow_up"]) { try Crop($0, $1) },
+        ShapeKind(name: "window", summary: "a window silhouette: a title bar and three dots, and a `numeral` if given (in `ink`)", keys: ["color", "radius", "numeral", "ink"]) { try Window($0, $1) },
+        ShapeKind(name: "laptop", summary: "an open laptop seen from in front and a little above: `tip` is the share of its height the keyboard deck takes", keys: ["color", "screen", "tip"]) { try Laptop($0, $1) },
+        ShapeKind(name: "rect", summary: "a round rect", keys: ["color", "radius"]) { try Block($0, $1, disc: false) },
+        ShapeKind(name: "disc", summary: "a filled ellipse", keys: ["color"]) { try Block($0, $1, disc: true) },
+        ShapeKind(name: "symbol", summary: "an SF Symbol by `name`, in one colour, fitted to the box", keys: ["color", "name", "weight"]) { try Symbol($0, $1) },
+        ShapeKind(name: "text", summary: "a word or a numeral in the style's face, as tall as the box", keys: ["color", "text"]) { try Word($0, $1) },
+        ShapeKind(name: "picture", summary: "a PNG by `path`, relative to the scene file", keys: ["path"]) { try Picture($0, $1) },
+    ]
+
+    public static func kind(_ name: String) throws -> ShapeKind {
+        guard let k = all.first(where: { $0.name == name }) else {
+            throw LivenError("no shape kind `\(name)` (there are: \(all.map(\.name).joined(separator: ", ")))")
+        }
+        return k
+    }
+}
+
+/// A line of text centred between `left` and `right` of a top-down space, the middle of its x-height on y = 0,
+/// drawn upright.
+func drawWord(_ ctx: CGContext, _ string: String, font: NSFont, color: NSColor, left: Double, right: Double, size: Double) {
+    let word = NSAttributedString(string: string, attributes: [.font: font, .foregroundColor: color])
+    let line = CTLineCreateWithAttributedString(word)
+    let tw = Double(CTLineGetTypographicBounds(line, nil, nil, nil))
+    ctx.saveGState()
+    ctx.translateBy(x: (left + right - tw) / 2, y: Double(font.xHeight) / 2 + size * 0.02)
+    ctx.scaleBy(x: 1, y: -1)
+    ctx.textPosition = .zero
+    CTLineDraw(line, ctx)
+    ctx.restoreGState()
+}

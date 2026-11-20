@@ -1,0 +1,122 @@
+import AppKit
+
+/// The look every scene is drawn in: the ground, the palette, the shadow, the timing and the type. A style is a TOML
+/// file (`styles/overture/<name>.toml` in vids); a scene names one and may override any key of it under `[style]`.
+/// The values written here are the ones a style file leaves out.
+public struct Style {
+    public struct Ground {
+        public var color = "#16181c"
+        public var line = "#32353a"
+        /// "grid", "dots", "plain", or "none" for no ground at all (the frames stay transparent).
+        public var pattern = "grid"
+        public var pitch = 48.0
+        public var lineAlpha = 0.6
+        public var lineWidth = 1.0
+        /// A second colour: the ground runs from `color` at the top to this at the bottom.
+        public var to: String?
+    }
+    public struct Shadow {
+        public var dy = -10.0
+        public var blur = 30.0
+        public var alpha = 0.55
+    }
+    public struct Motion {
+        public var flight = 0.4     // a shape's flight in, ending at its `land`
+        public var tuck = 0.5       // a shape's trip onto its cell
+        public var clear = 0.4      // the ground's fade, from the clear
+        public var move = 0.3       // a move between two poses
+        public var spin = 3.0       // a shape takes off at this many times its resting tilt
+    }
+
+    public var name = "tug"
+    public var ground = Ground()
+    public var palette: [String: String] = [
+        "blue": "#3b82f6", "blue-dark": "#1d4fb8", "amber": "#f59e0b", "amber-dark": "#b56a06", "green": "#22b45a",
+        "red": "#ff5f57", "gray": "#c9cdd3", "white": "#f4f5f7", "ink": "#0e0f12",
+        "orange": "#ff6b2c", "yellow": "#ffc93c", "teal": "#19d3a2", "violet": "#a66bff", "pink": "#ff4f8b",
+    ]
+    public var shadow = Shadow()
+    public var motion = Motion()
+    public var font = "IBMPlexSans-Bold"
+
+    public init() {}
+
+    public init(_ t: Table) throws {
+        try t.only(["name", "ground", "palette", "shadow", "motion", "type"])
+        name = try t.string("name") ?? name
+        if let g = try t.table("ground") {
+            try g.only(["color", "line", "pattern", "pitch", "line_alpha", "line_width", "to"])
+            ground.color = try g.string("color") ?? ground.color
+            ground.line = try g.string("line") ?? ground.line
+            ground.pattern = try g.string("pattern") ?? ground.pattern
+            guard ["grid", "dots", "plain", "none"].contains(ground.pattern) else {
+                throw LivenError("`ground.pattern` is one of grid, dots, plain, none")
+            }
+            ground.pitch = try g.number("pitch", or: ground.pitch)
+            ground.lineAlpha = try g.number("line_alpha", or: ground.lineAlpha)
+            ground.lineWidth = try g.number("line_width", or: ground.lineWidth)
+            ground.to = try g.string("to")
+        }
+        if let p = try t.table("palette") {
+            for k in p.values.keys { palette[k] = try p.require(k, try p.string(k)) }
+        }
+        if let s = try t.table("shadow") {
+            try s.only(["dy", "blur", "alpha"])
+            shadow.dy = try s.number("dy", or: shadow.dy)
+            shadow.blur = try s.number("blur", or: shadow.blur)
+            shadow.alpha = try s.number("alpha", or: shadow.alpha)
+        }
+        if let m = try t.table("motion") {
+            try m.only(["flight", "tuck", "clear", "move", "spin"])
+            motion.flight = try m.number("flight", or: motion.flight)
+            motion.tuck = try m.number("tuck", or: motion.tuck)
+            motion.clear = try m.number("clear", or: motion.clear)
+            motion.move = try m.number("move", or: motion.move)
+            motion.spin = try m.number("spin", or: motion.spin)
+        }
+        if let ty = try t.table("type") {
+            try ty.only(["font"])
+            font = try ty.string("font") ?? font
+        }
+    }
+
+    /// The colour a scene asked for: a palette role, or "#rrggbb" written out.
+    public func hex(_ role: String) throws -> String {
+        if role.hasPrefix("#") { return role }
+        guard let h = palette[role] else {
+            throw LivenError("no colour `\(role)` in the palette of style `\(name)` (it has: \(palette.keys.sorted().joined(separator: ", ")))")
+        }
+        return h
+    }
+
+    public func color(_ role: String, _ alpha: CGFloat = 1) throws -> CGColor { rgb(try hex(role), alpha) }
+
+    /// The darker tone that goes with a role: `<role>-dark` from the palette, or the role at 70%.
+    public func dark(_ role: String) throws -> String {
+        if let h = palette["\(role)-dark"] { return h }
+        let v = UInt32(try hex(role).dropFirst(), radix: 16) ?? 0
+        let c = [(v >> 16) & 255, (v >> 8) & 255, v & 255].map { Int(Double($0) * 0.7) }
+        return String(format: "#%02x%02x%02x", c[0], c[1], c[2])
+    }
+
+    public func type(_ size: Double) -> NSFont {
+        NSFont(name: font, size: size) ?? NSFont.boldSystemFont(ofSize: size)
+    }
+
+    /// The style a scene is drawn in: the file `<name>.toml` in `dir` (or `name` as a path), under the scene's own
+    /// `[style]` overrides. With no file to read, the name `tug` is the values written in this type.
+    public static func load(name: String, dir: URL?, overrides: [String: Any]) throws -> Style {
+        var file: URL?
+        if name.hasSuffix(".toml") { file = URL(fileURLWithPath: name) }
+        else if let dir { file = dir.appendingPathComponent("\(name).toml") }
+        var values: [String: Any] = ["name": name]
+        if let file, FileManager.default.fileExists(atPath: file.path) {
+            values = deepMerge(values, try TOML.parse(try String(contentsOf: file, encoding: .utf8)))
+        } else if name != "tug" {
+            throw LivenError("no style `\(name)`" + (file.map { " (looked for \($0.path))" } ?? " (no styles folder given)"))
+        }
+        var over = overrides
+        over["name"] = nil
+        return try Style(Table(deepMerge(values, over), path: "style"))
+    }
+}
