@@ -14,6 +14,7 @@
 		B1000001000000000000A005 /* TransportView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F005 /* TransportView.swift */; };
 		B1000001000000000000A006 /* ErrorBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F006 /* ErrorBar.swift */; };
 		B1000001000000000000A007 /* ExportSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F007 /* ExportSheet.swift */; };
+		B1000001000000000000A008 /* SizePicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F008 /* SizePicker.swift */; };
 		B1000001000000000000A010 /* AppIcon.icns in Resources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F010 /* AppIcon.icns */; };
 		B1000001000000000000A020 /* LivenKit in Frameworks */ = {isa = PBXBuildFile; productRef = B1000001000000000000D001 /* LivenKit */; };
 		B1000001000000000000A021 /* LivenAppCore in Frameworks */ = {isa = PBXBuildFile; productRef = B1000001000000000000D002 /* LivenAppCore */; };
@@ -27,6 +28,7 @@
 		B1000001000000000000F005 /* TransportView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransportView.swift; sourceTree = "<group>"; };
 		B1000001000000000000F006 /* ErrorBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ErrorBar.swift; sourceTree = "<group>"; };
 		B1000001000000000000F007 /* ExportSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExportSheet.swift; sourceTree = "<group>"; };
+		B1000001000000000000F008 /* SizePicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SizePicker.swift; sourceTree = "<group>"; };
 		B1000001000000000000F010 /* AppIcon.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = AppIcon.icns; sourceTree = "<group>"; };
 		B1000001000000000000F011 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		B1000001000000000000F012 /* icon.toml */ = {isa = PBXFileReference; lastKnownFileType = text; path = icon.toml; sourceTree = "<group>"; };
@@ -77,6 +79,7 @@
 				B1000001000000000000F005 /* TransportView.swift */,
 				B1000001000000000000F006 /* ErrorBar.swift */,
 				B1000001000000000000F007 /* ExportSheet.swift */,
+				B1000001000000000000F008 /* SizePicker.swift */,
 			);
 			path = Sources/LivenApp;
 			sourceTree = "<group>";
@@ -172,6 +175,7 @@
 				B1000001000000000000A005 /* TransportView.swift in Sources */,
 				B1000001000000000000A006 /* ErrorBar.swift in Sources */,
 				B1000001000000000000A007 /* ExportSheet.swift in Sources */,
+				B1000001000000000000A008 /* SizePicker.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

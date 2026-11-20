@@ -43,6 +43,12 @@ public extension Drawing {
 /// folder its props are in; with none, they are in `props/` beside the scene file.
 public func loadDrawing(scene url: URL, style styleName: String? = nil, styles: URL? = nil, props: URL? = nil, bindings: Bindings = Bindings(), lenient: Bool = false) throws -> Drawing {
     let text = try String(contentsOf: url, encoding: .utf8)
+    return try loadDrawing(text: text, at: url, style: styleName, styles: styles, props: props, bindings: bindings, lenient: lenient)
+}
+
+/// A scene's text read into a drawing as if it were the file at `url`: its props, pictures and `.json`-ness are
+/// found from there. An editor draws an edit this way before it is saved.
+public func loadDrawing(text: String, at url: URL, style styleName: String? = nil, styles: URL? = nil, props: URL? = nil, bindings: Bindings = Bindings(), lenient: Bool = false) throws -> Drawing {
     let values: [String: Any]
     if url.pathExtension == "json" {
         guard let d = try JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any] else { throw LivenError("\(url.path) is not a JSON object") }

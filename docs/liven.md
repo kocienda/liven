@@ -92,6 +92,10 @@ move = { at = "sessions", to = [540, 600], scale = 1.35, fade = 0.45, gone = tru
 tuck = { cell = "atoms.session" }
 ```
 
+A scene with no `[[shape]]` is its ground alone, one frame long unless it
+gives `end`: the app's File ▸ New writes one, `size` and `fps` and nothing
+else.
+
 A time is seconds, a beat's name, or a beat and an offset (`"snap+0.3"`).
 A number written in digits may stand where the beat does (`"2+0.3"`),
 which is what a prop's time param leaves behind.
@@ -334,9 +338,11 @@ bindings; it can write rects of its own under `[cells]`.
 
 ## The app
 
-`Liven.app` is a viewer: it opens a scene and plays it, and never writes the
-file. Build it with `Scripts/bundle-app.sh` (`--debug` for a debug build,
-`--out <dir>` to put it elsewhere), which gives an ad hoc signed `Liven.app`
+`Liven.app` opens a scene, plays it, and edits it on a canvas, writing each
+change straight back to the file it opened by the rules of "What an edit
+keeps" below. Build it with `Scripts/bundle-app.sh` (`--debug` for a
+debug build, `--out <dir>` to put it elsewhere), which gives an ad hoc
+signed `Liven.app`
 at the package's root; `Liven.xcodeproj` builds the same app from the same
 sources, plist and icon. Its code is `Sources/LivenApp/` (AppKit, no SwiftUI)
 over `Sources/LivenAppCore/`, the logic that needs no window and is tested in
@@ -346,6 +352,52 @@ over `Sources/LivenAppCore/`, the logic that needs no window and is tested in
 Scripts/bundle-app.sh
 open -a ./Liven.app Examples/chirp.toml      # or open a .toml or .json scene from the Finder
 ```
+
+- **A new scene.** File, "New…" (⌘N) asks for a size and a place to
+  save: the standard video sizes (4K UHD, HD, 720p, their vertical forms and
+  square), each with its half width beside it, so two half-width scenes stand
+  side by side in the full one, or a custom width and height. It writes a file
+  holding `size` and `fps = 30` and opens it on an empty canvas. Format,
+  "Canvas Size…" sets `size` on an open scene; the shapes stay where they are
+  written.
+- **Selecting.** A click selects the topmost thing under it, and for a shape
+  in a group the outermost group; a double-click goes one level in, Shift-click
+  adds to the selection, a drag on empty canvas selects by rectangle, and
+  Escape steps out a level, then clears. A prop's use is one thing and cannot
+  be entered. The selection is drawn as outlines, and kept across a reload
+  wherever its addresses still mean something.
+- **Moving, sizing and tilting.** Drag a selection to move it; with one thing
+  selected, eight handles size it (Shift keeps the aspect at a corner) and the
+  knob above it tilts it, in whole degrees, or steps of 15 with Shift. A
+  gesture writes the key that holds what was dragged, in that key's own terms:
+  `at` or `corner` for a shape at rest, `size` in the form it has, `tilt`; the
+  `move` it stands at the end of at the playhead, if it does; a group's own
+  `at`, `scale` or `fit`; a child in its group's space, and a thing placed
+  `on` a part as its offset. A key that came from a template is written on the
+  shape. A thing in motion at the playhead can be selected and not dragged, and
+  the bar says so.
+- **Snapping and nudging.** A drag snaps to the frame's edges and centre lines
+  and to the edges and centres of everything else drawn, never to its own
+  group or its own parts, and draws a guide on each line it meets; Command
+  suspends it. A drag starts once the pointer has moved three points, so a
+  click moves nothing. With a selection the arrow keys nudge it a pixel, ten
+  with Shift; with none they step frames.
+- **Delete, Duplicate and Arrange.** Delete removes the selected shapes with
+  their notes. Edit, "Duplicate" (⌘D) copies them as written, comments
+  included, to the end of the file, where they draw over everything, less
+  their `id`. Arrange, "Bring to Front" (⇧⌘F), "Bring Forward" (⌥⇧⌘F), "Send
+  Backward" (⌥⇧⌘B) and "Send to Back" (⇧⌘B) move them in the file, whose
+  order is the draw order, leaving every table and section comment where it
+  was. The three take shapes and a prop's use, not a group, whose shapes are
+  spread through the file.
+- **Saving and undo.** Every gesture ends in one edit and one save: there is
+  no Save command and nothing unsaved, so the file an editor or a model reads
+  is what the canvas shows. A file changed on disk under a gesture is never
+  overwritten: the app reads it again and applies the gesture there if what it
+  names is still there, and otherwise drops it and says so in the bar. ⌘Z
+  undoes one gesture at a time, by text, giving the file's bytes back; an
+  edit made anywhere else clears the undo steps, which describe a file that no
+  longer exists.
 
 - **Playing.** Space plays and pauses, ⌘L loops, ← and → step a frame, Home
   and End go to the ends, and the scrubber goes anywhere. Playback follows the

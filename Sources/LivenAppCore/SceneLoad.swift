@@ -9,6 +9,11 @@ public struct LoadedScene {
     /// The file as written, for the later stages that edit it. A `.json` scene has none: `SceneFile` reads TOML.
     public let file: SceneFile?
     public let drawing: Drawing
+
+    public init(file: SceneFile?, drawing: Drawing) {
+        self.file = file
+        self.drawing = drawing
+    }
 }
 
 /// A scene that did not open, with the engine's own words for why (`TOML, line N: …`, or the key it refused).
@@ -34,11 +39,25 @@ public enum SceneLoad {
     /// draws as a stand-in rect; with the styles folder and the bindings file `with` names. A bindings file that does
     /// not read refuses the open, in its own words.
     public static func open(_ url: URL, with options: OpenOptions) -> Result<LoadedScene, LoadFailure> {
-        var bindings = Bindings()
-        if let file = options.bindings {
-            do { bindings = try Bindings(json: file) } catch { return .failure(LoadFailure("\(error)")) }
+        do { return load(url, styles: options.styles, bindings: try bindings(options), lenient: true) }
+        catch { return .failure(LoadFailure("\(error)")) }
+    }
+
+    /// A scene file in hand, edited and perhaps not yet saved, drawn as `open` would draw it from its own place.
+    public static func draw(_ file: SceneFile, with options: OpenOptions) -> Result<LoadedScene, LoadFailure> {
+        guard let url = file.url else { return .failure(LoadFailure("the scene has no file to be drawn from")) }
+        do {
+            let drawing = try loadDrawing(text: file.text, at: url, styles: options.styles, bindings: try bindings(options), lenient: true)
+            return .success(LoadedScene(file: file, drawing: drawing))
+        } catch {
+            return .failure(LoadFailure("\(error)"))
         }
-        return load(url, styles: options.styles, bindings: bindings, lenient: true)
+    }
+
+    /// The bindings `options` names, read; none when it names none.
+    static func bindings(_ options: OpenOptions) throws -> Bindings {
+        guard let file = options.bindings else { return Bindings() }
+        return try Bindings(json: file)
     }
 }
 

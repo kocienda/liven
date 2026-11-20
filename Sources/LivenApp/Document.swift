@@ -1,7 +1,11 @@
-// The document: one scene file, read and never written. It holds the file as written (`SceneFile`) beside the
-// drawing made from it, so a later stage edits the thing that is already open; and it watches the files the drawing
-// was made from, reading them again when one changes. A read that fails keeps the last good drawing, and says why.
-// It opens with the app's styles folder and the bindings file chosen for its path, both kept in the defaults.
+// The document: one scene file. It holds the file as written (`SceneFile`) beside the drawing made from it, and
+// changes the file through it, so an edit touches only what it names; and it watches the files the drawing was made
+// from, reading them again when one changes. A read that fails keeps the last good drawing, and says why. It opens
+// with the app's styles folder and the bindings file chosen for its path, both kept in the defaults.
+//
+// Every change goes through `perform`: the edits, one guarded save, and one step in the document's own undo manager
+// (`Editing`). The app's own save coming back through the watch changes nothing; a scene file changed by anybody else
+// is read again and clears the undo steps, which describe a file that no longer exists.
 
 import AppKit
 import LivenAppCore
@@ -21,9 +25,23 @@ final class Document: NSDocument {
     private var watcher: PathWatcher?
     /// What the scene was last opened with.
     private(set) var options = OpenOptions()
+    /// Why the last change was not saved, for the window's bar; nil once a change saves or the file is read again.
+    private(set) var notice: String?
+    /// One step per saved change. It is the document's own, not NSDocument's, so a change never marks the document
+    /// edited: there is nothing unsaved to mark. The window hands it to the Edit menu.
+    let undoer = UndoManager()
+    /// The files besides the scene file as they were when last read: what tells another file's change from the
+    /// app's own save of the scene.
+    private var others: ChangeDetector.Reading = [:]
 
-    /// A viewer writes nothing, so it has nothing to autosave.
+    /// An edit is saved by `SceneFile` the moment it is made, so there is nothing for AppKit to autosave.
     override class var autosavesInPlace: Bool { false }
+
+    override init() {
+        super.init()
+        hasUndoManager = false
+        undoer.groupsByEvent = false
+    }
 
     /// Reading never fails the open: a file the engine refuses opens a window that says why, and stays open.
     override func read(from url: URL, ofType typeName: String) throws {
@@ -34,12 +52,18 @@ final class Document: NSDocument {
         options = Settings().options(for: url)
         switch SceneLoad.open(url, with: options) {
         case .success(let loaded):
-            scene = loaded
-            failure = nil
-            version += 1
+            adopt(loaded)
         case .failure(let refused):
             failure = refused.description
         }
+    }
+
+    /// A scene that read, from disk or from a save: shown, and taken as what the watch starts from.
+    private func adopt(_ loaded: LoadedScene) {
+        scene = loaded
+        failure = nil
+        version += 1
+        others = ChangeDetector.read(watchedOthers)
     }
 
     /// The files to watch now: the scene and what its last good drawing was made from.
@@ -48,19 +72,113 @@ final class Document: NSDocument {
         return Reload.watched(scene: url, sources: scene?.drawing.sources, also: options.watched)
     }
 
-    override func makeWindowControllers() {
-        addWindowController(DocumentWindowController(document: self))
-        watcher = PathWatcher(watched) { [weak self] in self?.reload() }
+    private var watchedOthers: [URL] {
+        watched.filter { $0.standardizedFileURL != fileURL?.standardizedFileURL }
     }
 
-    /// One of the watched files changed, or what the scene opens with did: read the scene again, watch what it is now
-    /// made from, and tell the window.
+    override func makeWindowControllers() {
+        addWindowController(DocumentWindowController(document: self))
+        watcher = PathWatcher(watched) { [weak self] in self?.filesChanged() }
+    }
+
+    /// One of the watched files changed. The app's own save changes nothing; a style, prop or picture draws the
+    /// scene again; the scene file changed by anybody else is read again and voids the undo steps.
+    private func filesChanged() {
+        guard let url = fileURL else { return }
+        let disk = try? String(contentsOf: url, encoding: .utf8)
+        let seen = Editing.seen(sceneOnDisk: disk, held: failure == nil ? scene?.file : nil, othersChanged: ChangeDetector.read(watchedOthers) != others)
+        switch seen {
+        case .nothing:
+            watcher?.watch(watched)
+        case .others:
+            reload()
+        case .outside:
+            undoer.removeAllActions()
+            notice = nil
+            reload()
+        }
+    }
+
+    /// What the scene opens with changed, or one of its files did: read the scene again, watch what it is now made
+    /// from, and tell the window.
     func reload() {
         guard let url = fileURL else { return }
         load(url)
+        changed()
+    }
+
+    private func changed() {
         watcher?.watch(watched)
         for case let controller as DocumentWindowController in windowControllers {
             controller.documentReloaded()
+        }
+    }
+
+    // MARK: changing the file
+
+    /// The edits made and saved at once, as one undo step. A change that does not draw is not saved; one the file
+    /// refuses because it changed on disk is made again there if it still fits, and otherwise dropped, with a notice.
+    func perform(_ edit: Edit) {
+        guard failure == nil, let held = scene?.file else { return }
+        var drawn: LoadedScene?
+        let result = Editing.perform(edit, on: held) { drawn = try SceneLoad.draw($0, with: self.options).get() }
+        finish(result, drawn: drawn)
+    }
+
+    /// The edits made on a copy and drawn, unsaved: what a drag shows while it is under way. Nil when they do not draw.
+    func preview(_ edit: Edit) -> LoadedScene? {
+        guard failure == nil, let held = scene?.file, let file = try? Editing.preview(edit, on: held) else { return nil }
+        return try? SceneLoad.draw(file, with: options).get()
+    }
+
+    private func undo(_ step: UndoStep) {
+        guard let held = scene?.file else { return }
+        var drawn: LoadedScene?
+        finish(Editing.undo(step, on: held) { drawn = try SceneLoad.draw($0, with: self.options).get() }, drawn: drawn)
+    }
+
+    private func finish(_ result: EditResult, drawn: LoadedScene?) {
+        switch result {
+        case .saved(let file, let step):
+            notice = nil
+            if let drawn { adopt(LoadedScene(file: file, drawing: drawn.drawing)) }
+            record(step)
+        case .reapplied(let file, let step):
+            notice = nil
+            clearUndo()
+            if let drawn { adopt(LoadedScene(file: file, drawing: drawn.drawing)) }
+            record(step)
+        case .dropped(_, let why):
+            clearUndo()
+            notice = why
+            if let url = fileURL { load(url) }
+        case .unchanged:
+            return
+        case .refused(let why):
+            notice = why
+        }
+        changed()
+    }
+
+    /// One step on the undo stack, or on the redo stack while an undo is under way, as NSUndoManager does; the undo
+    /// that is running has its group open already.
+    private func record(_ step: UndoStep) {
+        if undoer.isUndoing || undoer.isRedoing {
+            undoer.registerUndo(withTarget: self) { $0.undo(step) }
+            return
+        }
+        undoer.beginUndoGrouping()
+        undoer.registerUndo(withTarget: self) { $0.undo(step) }
+        undoer.setActionName(step.name)
+        undoer.endUndoGrouping()
+    }
+
+    /// Every step dropped, after the undo or redo that may be running now has finished.
+    private func clearUndo() {
+        if undoer.isUndoing || undoer.isRedoing {
+            DispatchQueue.main.async { [undoer] in undoer.removeAllActions() }
+        } else {
+            undoer.removeAllActions()
         }
     }
 
@@ -87,19 +205,49 @@ final class Document: NSDocument {
         reload()
     }
 
+    /// Format ▸ Canvas Size: a size from the table, or a custom one, set as the scene's `size`. The shapes stay
+    /// where they are written: their places are frame pixels.
+    @objc func chooseCanvasSize(_ sender: Any?) {
+        guard let drawing = scene?.drawing, let window = windowControllers.first?.window else { return }
+        let picker = SizePicker(width: Int(drawing.env.width), height: Int(drawing.env.height))
+        let alert = NSAlert()
+        alert.messageText = "Canvas Size"
+        alert.informativeText = "The frame changes; the shapes stay where the scene places them."
+        alert.addButton(withTitle: "Set Size")
+        alert.addButton(withTitle: "Cancel")
+        alert.accessoryView = picker
+        alert.beginSheetModal(for: window) { [weak self] response in
+            guard response == .alertFirstButtonReturn else { return }
+            if let refusal = picker.refusal {
+                let why = NSAlert()
+                why.messageText = refusal
+                why.beginSheetModal(for: window)
+                return
+            }
+            self?.setCanvasSize(width: picker.width, height: picker.height)
+        }
+    }
+
+    private func setCanvasSize(width: Int, height: Int) {
+        perform(Edit("Canvas Size") { try SceneText.setSize(&$0, width: width, height: height) })
+    }
+
     override func validateMenuItem(_ item: NSMenuItem) -> Bool {
         if item.action == #selector(removeBindings(_:)) { return options.bindings != nil }
+        // A `.json` scene has no `SceneFile` to write through, and a file that does not read has nothing to change.
+        if item.action == #selector(chooseCanvasSize(_:)) { return scene?.file != nil && failure == nil }
         return super.validateMenuItem(item)
     }
 
     override func close() {
         watcher?.stop()
         watcher = nil
+        undoer.removeAllActions()
         super.close()
     }
 
-    /// Nothing is ever saved.
+    /// AppKit never saves the document: every change is written through `SceneFile`.
     override func data(ofType typeName: String) throws -> Data {
-        throw LivenError("Liven does not save scenes")
+        throw LivenError("Liven writes a scene through its edits, not through Save")
     }
 }

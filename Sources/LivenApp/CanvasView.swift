@@ -1,16 +1,45 @@
 // The canvas: one frame of the scene, fitted to the view at the scene's aspect, over a checkerboard where the frame
-// is transparent, since frames carry alpha.
+// is transparent, since frames carry alpha. Over the frame it draws the selection's outlines and the rectangle being
+// dragged out, and the handles of a thing that can be sized and turned, and it hands the mouse and Escape to the
+// window, in the scene's own pixels (from the top left).
 
 import AppKit
+import LivenAppCore
+import LivenKit
 
 final class CanvasView: NSView {
     /// The frame shown.
     var image: CGImage? { didSet { needsDisplay = true } }
     /// The scene's size in pixels, which sets the aspect the frame is fitted at.
     var sceneSize = CGSize(width: 1920, height: 1080) { didSet { needsDisplay = true } }
+    /// What is selected, as it stands in the frame shown.
+    var outlines: [SceneLayout.Outline] = [] { didSet { needsDisplay = true } }
+    /// The rectangle being dragged out on empty canvas, in scene pixels.
+    var marquee: CGRect? { didSet { needsDisplay = true } }
+    /// The outline whose handles are drawn: a lone selected thing that stands still.
+    var handles: SceneLayout.Outline? { didSet { needsDisplay = true } }
+    /// The lines a drag has snapped to, drawn across the frame.
+    var guides: [Snapping.Guide] = [] { didSet { needsDisplay = true } }
+
+    /// A press at a point of the scene: how many clicks it is, and whether Shift is down; and a drag, with the keys
+    /// held (Shift keeps the aspect or steps the turn, Command stops snapping).
+    var onDown: ((CGPoint, Int, Bool) -> Void)?
+    var onDrag: ((CGPoint, NSEvent.ModifierFlags) -> Void)?
+    var onUp: ((CGPoint) -> Void)?
+    var onEscape: (() -> Void)?
+    /// An arrow key, as a step of one pixel in the scene (y down) and whether Shift is held; false when it nudged
+    /// nothing, for the key to go on up the chain.
+    var onArrow: ((Int, Int, Bool) -> Bool)?
+    /// The Delete or Forward Delete key.
+    var onDelete: (() -> Void)?
 
     /// The side of one square of the checkerboard, in points.
     static let check: CGFloat = 8
+    /// The side of a sizing handle, and how far the tilt handle stands above the top edge, in points.
+    static let handleSide: CGFloat = 7
+    static let tiltLift: CGFloat = 22
+    /// How near a line a dragged edge or centre comes before it snaps onto it, in points.
+    static let snapReach: CGFloat = 5
 
     override var isOpaque: Bool { true }
 
@@ -49,5 +78,120 @@ final class CanvasView: NSView {
             ctx.draw(image, in: r)
         }
         ctx.restoreGState()
+        drawSelection(ctx)
+    }
+
+    // MARK: the selection
+
+    /// The scale from scene pixels to points in the view.
+    private var scale: CGFloat { sceneSize.width > 0 && frameRect.width > 0 ? frameRect.width / sceneSize.width : 1 }
+
+    /// How many scene pixels one point of the view is: what a handle's reach and lift are measured in.
+    var pixelsPerPoint: Double { Double(1 / scale) }
+
+    /// A point of the scene, from its top left, where it is in the view (whose origin is at the bottom left).
+    func viewPoint(_ x: Double, _ y: Double) -> CGPoint {
+        let r = frameRect
+        return CGPoint(x: r.minX + CGFloat(x) * scale, y: r.maxY - CGFloat(y) * scale)
+    }
+
+    /// A point of the view, in the scene's pixels from its top left.
+    func scenePoint(_ p: CGPoint) -> CGPoint {
+        let r = frameRect, s = scale
+        return CGPoint(x: (p.x - r.minX) / s, y: (r.maxY - p.y) / s)
+    }
+
+    private func drawSelection(_ ctx: CGContext) {
+        guard !outlines.isEmpty || marquee != nil || handles != nil || !guides.isEmpty else { return }
+        ctx.saveGState()
+        if !guides.isEmpty {
+            let r = frameRect
+            ctx.setLineWidth(1)
+            ctx.setStrokeColor(NSColor.systemYellow.cgColor)
+            for g in guides {
+                let p = viewPoint(g.at, g.at)
+                switch g.axis {
+                case .x:
+                    ctx.move(to: CGPoint(x: p.x.rounded() + 0.5, y: r.minY))
+                    ctx.addLine(to: CGPoint(x: p.x.rounded() + 0.5, y: r.maxY))
+                case .y:
+                    ctx.move(to: CGPoint(x: r.minX, y: p.y.rounded() + 0.5))
+                    ctx.addLine(to: CGPoint(x: r.maxX, y: p.y.rounded() + 0.5))
+                }
+            }
+            ctx.strokePath()
+        }
+        ctx.setLineWidth(1.5)
+        ctx.setStrokeColor(NSColor.controlAccentColor.cgColor)
+        for o in outlines {
+            let corners = o.corners.map { viewPoint($0.x, $0.y) }
+            ctx.addLines(between: corners)
+            ctx.closePath()
+        }
+        if !outlines.isEmpty { ctx.strokePath() }
+        if let m = marquee {
+            let a = viewPoint(Double(m.minX), Double(m.minY)), b = viewPoint(Double(m.maxX), Double(m.maxY))
+            let box = CGRect(x: min(a.x, b.x), y: min(a.y, b.y), width: abs(b.x - a.x), height: abs(b.y - a.y))
+            ctx.setFillColor(NSColor.controlAccentColor.withAlphaComponent(0.12).cgColor)
+            ctx.fill(box)
+            ctx.setLineWidth(1)
+            ctx.setLineDash(phase: 0, lengths: [4, 3])
+            ctx.stroke(box.insetBy(dx: 0.5, dy: 0.5))
+        }
+        if let o = handles { drawHandles(o, ctx) }
+        ctx.restoreGState()
+    }
+
+    /// White squares at the corners and the middles of the edges, and a round knob on a stalk off the top edge.
+    private func drawHandles(_ o: SceneLayout.Outline, _ ctx: CGContext) {
+        let lift = Double(Self.tiltLift) * pixelsPerPoint
+        let top = Handle.top.point(on: o, lift: lift), knob = Handle.tilt.point(on: o, lift: lift)
+        ctx.setLineDash(phase: 0, lengths: [])
+        ctx.setLineWidth(1)
+        ctx.setStrokeColor(NSColor.controlAccentColor.cgColor)
+        ctx.move(to: viewPoint(top.x, top.y))
+        ctx.addLine(to: viewPoint(knob.x, knob.y))
+        ctx.strokePath()
+        ctx.setFillColor(NSColor.white.cgColor)
+        let side = Self.handleSide
+        for h in Handle.allCases {
+            let p = h.point(on: o, lift: lift), v = viewPoint(p.x, p.y)
+            let box = CGRect(x: (v.x - side / 2).rounded() + 0.5, y: (v.y - side / 2).rounded() + 0.5, width: side, height: side)
+            if h == .tilt { ctx.addEllipse(in: box.insetBy(dx: -1, dy: -1)) } else { ctx.addRect(box) }
+            ctx.drawPath(using: .fillStroke)
+        }
+    }
+
+    // MARK: the mouse and the keys
+
+    override var acceptsFirstResponder: Bool { true }
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
+    override func mouseDown(with event: NSEvent) {
+        window?.makeFirstResponder(self)
+        onDown?(scenePoint(convert(event.locationInWindow, from: nil)), event.clickCount, event.modifierFlags.contains(.shift))
+    }
+
+    override func mouseDragged(with event: NSEvent) {
+        onDrag?(scenePoint(convert(event.locationInWindow, from: nil)), event.modifierFlags)
+    }
+
+    override func mouseUp(with event: NSEvent) {
+        onUp?(scenePoint(convert(event.locationInWindow, from: nil)))
+    }
+
+    /// Escape steps out of the selection, the arrows nudge it and Delete removes it; every other key goes on up the
+    /// chain, as an arrow does with nothing selected.
+    override func keyDown(with event: NSEvent) {
+        let shift = event.modifierFlags.contains(.shift)
+        switch event.keyCode {
+        case 53 where onEscape != nil: onEscape?()
+        case 51, 117: onDelete?()
+        case 123 where onArrow?(-1, 0, shift) == true: break
+        case 124 where onArrow?(1, 0, shift) == true: break
+        case 125 where onArrow?(0, 1, shift) == true: break
+        case 126 where onArrow?(0, -1, shift) == true: break
+        default: super.keyDown(with: event)
+        }
     }
 }

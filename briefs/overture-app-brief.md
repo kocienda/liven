@@ -6,7 +6,7 @@
 
 **Purpose:** Overture draws motion graphics from a scene file, but making one is slow: every coordinate is worked out by hand, nothing can be dragged, nothing is timed to sound, and a look or a prop cannot be reused. The user wants many more graphics, for the `vhome` video and for use elsewhere, and wants a real app to make them in.
 
-*Written in the `vids` repo before the engine moved. Paths in the Evidence section (`Sources/OvertureKit/`, `videos/…`, `styles/overture/`) are `vids` paths as they stood at `d0c797a`; the engine's files are now under this repo's `Sources/OvertureKit/`, and the scenes and styles are still in `vids`. Stages 1 to 3 have landed: see [Status](#status).*
+*Written in the `vids` repo before the engine moved. Paths in the Evidence section (`Sources/OvertureKit/`, `videos/…`, `styles/overture/`) are `vids` paths as they stood at `d0c797a`; the engine's files are now under this repo's `Sources/OvertureKit/`, and the scenes and styles are still in `vids`. Stages 1 to 4 have landed, and the canvas of stage 5: see [Status](#status).*
 
 ---
 
@@ -131,7 +131,7 @@ So what is wanted is a standalone application for seeing, building, timing, styl
 2. Engine additions: groups, props, blink, type-on, anchors; `chirp.toml` rewritten on them [B07]. **Done** ([Status](#status)).
 3. The file machinery: a lossless reader and writer for scene files. **Done** ([Status](#status)).
 4. The app as a viewer: open, play, scrub, reload on change, export [B08], [B12]. **Done** ([Status](#status)); without sound.
-5. Editing: canvas, timeline and inspector, written back to the file [B08].
+5. Editing: canvas, timeline and inspector, written back to the file [B08]. The canvas is done ([Status](#status)); the inspector and the timeline are next.
 6. Document settings, the style editor and stills [B09], [B10].
 7. The library and batch export [B08], [B11], [B12].
 
@@ -167,4 +167,6 @@ Stage 1 wrote into a new repository and changed `vids`' package manifest, so it 
 
 **Stage 4 landed on 2026-11-20**, the app as a viewer. `Liven.app` (`Sources/LivenApp/`, built by `Scripts/bundle-app.sh` or `Liven.xcodeproj`) opens a scene file and plays, scrubs and steps it by the clock, with a frame cache so a heavy scene plays smoothly once drawn; it watches the scene and every file it was drawn from and redraws on a change, holding the last picture under a bar with the engine's message when the change does not read; it takes styles from one folder the user chooses and bindings chosen per scene; and it exports a movie, the frames or one frame, with progress and a Cancel that leaves nothing behind. Its exports equal what `liven` writes for the same scene. The writers gained a progress callback for it, and the Shorts' 1,149 frames are unmoved (`./check-frames`). Two decisions were made when the stage was opened (`.tug/arcs/liven-viewer/brief.md`): **sound is withdrawn**, from the viewer and from Liven as a whole, so the timeline's waveform and "live playback with sound" above are gone too, and a scene's times stay numbers and named beats; and **`vhome` waits for the whole app**, which closes the scheduling question below. `docs/liven.md`, "The app", is how it is used.
 
-**Next is stage 5**, editing.
+**Stage 5's first arc, the canvas, landed on 2026-11-20** (`briefs/liven-editing-brief.md`, which splits editing into three arcs: the canvas, then the inspector, then the timeline). `Liven.app` now edits the file it opens. File ▸ New makes a scene at a size from a table of the standard video sizes and their half widths, and Format ▸ Canvas Size changes it. On the canvas a click selects as Keynote does (the outermost group, a double-click to go in, a prop's use as one thing), and a selection is moved, sized with eight handles and tilted with a knob, snapping to the frame and to other things with guides; the arrows nudge it, and Delete, Duplicate and Arrange take shapes. Each gesture writes the one key that holds what was dragged, in its own terms (`at`, `corner`, `size`, `tilt`, a `move`'s `to`, a group's `scale` or `fit`, an offset `on` a part), and is one edit saved at once through `SceneFile`, so the file is always what the canvas shows and a drag changes one value with every comment in place. A file changed on disk under a gesture is not overwritten: the gesture is applied to the new file if its addresses still resolve and dropped with a notice if not. Undo goes back a gesture at a time to the file's bytes. The engine gained `SceneLayout`, where each shape and group stands at a time, by address, and the Shorts' 1,149 frames are unmoved (`./check-frames`). `docs/liven.md`, "The app", is how it is used.
+
+**Next is the inspector**, the second of stage 5's three arcs, on a short brief of its own that cites the editing brief; the timeline follows it.

@@ -222,6 +222,24 @@ final class SceneFileEditTests: XCTestCase {
         XCTAssertEqual(g.text, c)
     }
 
+    func testDuplicateAppendsTheEntryAsWrittenNoteAndAll() throws {
+        let text = try original(hello)
+        var f = try SceneFile(text: text)
+        try f.duplicate("shape[3]")
+        XCTAssertEqual(f.text, text + "\n" + numeral)
+        XCTAssertEqual(f.note(at: "shape[5]"), f.note(at: "shape[3]"))
+        // An entry with a trailing-comment note, copied to the end of a file with sections and props.
+        let c = try original(chirp)
+        var g = try SceneFile(text: c)
+        try g.duplicate("shape[1]")
+        let plug = "[[shape]]                  # out from the plug\nlike = \"cable\"\nat = [-370, -122]\nsize = [76, 16]\n"
+        XCTAssertEqual(g.text, c + "\n" + plug)
+        XCTAssertEqual((g.value(at: "shape") as? [Any])?.count, 15)
+        // Deleting the copy gives the file back.
+        try g.delete(at: "shape[14]")
+        XCTAssertEqual(g.text, c)
+    }
+
     // MARK: notes
 
     func testANoteIsTheCommentAboveAndTheHeadersOwn() throws {

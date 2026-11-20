@@ -385,6 +385,14 @@ extension SceneFile {
         return (at..<at, line + "\n\n")
     }
 
+    /// The whole text replaced by `text`, which must read; the file it was read from is kept, so a `save()` is still
+    /// guarded by the bytes read or last written there. This is how an undo puts back a text it took away.
+    public mutating func setText(_ text: String) throws {
+        if text == self.text { return }
+        do { document = try TOML.read(text) }
+        catch { throw LivenError("the text would leave a file that does not read (\(error))") }
+    }
+
     /// Removes the key or the element at `address`: a key line with its trailing comment; an element of a one-line
     /// array or an entry of an inline table with its separating comma; an element on its own line with its line.
     /// An entry of an array of tables is deleted with its note, as `delete(at:)` does.
@@ -503,6 +511,23 @@ extension SceneFile {
             edits.append((at..<at, lead + chunk))
         }
         try apply(edits, address)
+    }
+
+    /// Appends a copy of the entry of an array of tables at `address`, note and all, as the array's last entry, so
+    /// that it draws over everything: the text of the copy is the entry's own, character for character.
+    public mutating func duplicate(_ address: Address) throws {
+        let (_, i, a) = try entry(address)
+        let source = a.items[i].header!
+        let body = noteStart(document.statements[source].lineStart)..<extent(source).upperBound
+        var chunk = String(chars[body])
+        if !chunk.hasSuffix("\n") { chunk += "\n" }
+        let at = extent(a.items[a.items.count - 1].header!).upperBound
+        // An extent ends before its last line's break when that break ends the file: the copy goes before it.
+        if at > 0, !Self.isLineEnd(chars[at - 1]) {
+            try apply([(at..<at, "\n\n" + chunk.dropLast())], address)
+        } else {
+            try apply([(at..<at, "\n" + chunk)], address)
+        }
     }
 
     func entry(_ address: Address) throws -> (Found, Int, TOML.TableArray) {

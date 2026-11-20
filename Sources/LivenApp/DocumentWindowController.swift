@@ -47,6 +47,29 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     private let drawQueue = DispatchQueue(label: "com.kocienda.liven.draw", qos: .userInitiated)
     /// The sheet of the export under way, if one is.
     private var exporting: ExportSheet?
+    /// What is selected on the canvas, by address; resolved again against every new drawing.
+    private var selection = Selection()
+    /// The drag under way, from the press that started it.
+    private var drag: Drag?
+    /// Why the drag under way writes nothing (a thing in motion), shown in the bar until the next press.
+    private var hint: String?
+
+    private enum Drag {
+        /// A rectangle dragged out on empty canvas, from a point in scene pixels; with Shift it adds.
+        case marquee(from: CGPoint, adds: Bool)
+        /// The selection moved, from the point pressed.
+        case move(from: CGPoint, layout: SceneLayout)
+        /// A handle of the lone selected thing, on its outline as the press found it.
+        case handle(Handle, outline: SceneLayout.Outline, layout: SceneLayout, keepsAspect: Bool)
+    }
+    /// The edit the drag under way makes, drawn and not saved; saved when the mouse comes up.
+    private var pending: Edit?
+    /// Where the press was, in scene pixels, and whether the mouse has since gone far enough from it to be a drag:
+    /// a click that wobbles a pixel moves nothing, and so snaps nothing.
+    private var pressedAt = CGPoint.zero
+    private var dragging = false
+    /// How far the mouse goes from a press before it is a drag, in points.
+    static let dragSlop = 3.0
 
     private var drawing: Drawing? { doc.scene?.drawing }
     private var playing: Bool { clock != nil }
@@ -89,6 +112,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             errorBar.topAnchor.constraint(equalTo: canvas.topAnchor),
         ])
         w.contentView = content
+        w.initialFirstResponder = canvas
         w.center()
 
         transport.onPlay = { [weak self] in self?.togglePlayback(nil) }
@@ -97,6 +121,12 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             self?.pause()
             self?.go(to: f)
         }
+        canvas.onDown = { [weak self] p, clicks, shift in self?.pressed(at: p, clicks: clicks, shift: shift) }
+        canvas.onDrag = { [weak self] p, keys in self?.dragged(to: p, keys: keys) }
+        canvas.onUp = { [weak self] p in self?.released(at: p) }
+        canvas.onEscape = { [weak self] in self?.escape() }
+        canvas.onArrow = { [weak self] dx, dy, shift in self?.nudge(dx, dy, shift: shift) ?? false }
+        canvas.onDelete = { [weak self] in self?.deleteSelection(nil) }
         install(frame: 0, playing: false)
     }
 
@@ -136,6 +166,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             cache = FrameCache(limit: Self.cacheLimit, frames: timeline.frames)
             canvas.sceneSize = CGSize(width: drawing.env.width, height: drawing.env.height)
             message.isHidden = true
+            if let layout { selection.resolve(in: layout) } else { selection = Selection() }
             go(to: f)
             if play { self.play() }
         } else {
@@ -154,7 +185,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             errorBar.message = nil
             say(doc.failure ?? "The scene did not open.")
         } else {
-            errorBar.message = doc.failure
+            errorBar.message = doc.failure ?? hint ?? doc.notice
         }
     }
 
@@ -168,6 +199,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     private func go(to f: Int) {
         playhead = timeline.clamp(f)
         updateTransport()
+        showSelection()
         if let image = cache[playhead] {
             canvas.image = image
             scheduler.satisfied()
@@ -216,6 +248,219 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         transport.update(frame: playhead, timeline: timeline, playing: playing, looping: loop, enabled: drawing != nil)
     }
 
+    // MARK: selecting
+
+    /// Where everything stands in the frame on screen; nil for a choreography that is code, which selects nothing.
+    private var layout: SceneLayout? {
+        (drawing as? Scene)?.layout(at: timeline.time(of: playhead))
+    }
+
+    private func showSelection() {
+        guard let layout else {
+            canvas.outlines = []
+            canvas.handles = nil
+            return
+        }
+        show(selection, in: layout)
+    }
+
+    /// The selection's outlines in `layout`, and the handles of a lone thing that stands still there.
+    private func show(_ selection: Selection, in layout: SceneLayout) {
+        let indices = selection.indices(in: layout)
+        canvas.outlines = indices.compactMap { layout.items[$0].outline }
+        if indices.count == 1, Placing.refusal(selection.addresses[0], in: layout) == nil {
+            canvas.handles = layout.items[indices[0]].outline
+        } else {
+            canvas.handles = nil
+        }
+    }
+
+    /// How near a handle a press must be, and how far the tilt handle stands off the top edge, in scene pixels.
+    private var handleReach: Double { Double(CanvasView.handleSide) * canvas.pixelsPerPoint }
+    private var handleLift: Double { Double(CanvasView.tiltLift) * canvas.pixelsPerPoint }
+
+    /// A press: on a handle, it sizes or turns; a double-click goes into a group; a click selects what is under it
+    /// and starts moving the selection; on empty canvas it starts a rectangle.
+    private func pressed(at p: CGPoint, clicks: Int, shift: Bool) {
+        guard let layout, let file = doc.scene?.file else { return }
+        pause()
+        hint = nil
+        pending = nil
+        pressedAt = p
+        dragging = false
+        showFailure()
+        let x = Double(p.x), y = Double(p.y)
+        if clicks < 2, let o = canvas.handles,
+           let h = Handle.hit(x: x, y: y, on: o, radius: handleReach, lift: handleLift) {
+            drag = .handle(h, outline: o, layout: layout, keepsAspect: Placing.keepsAspect(selection.addresses[0], in: layout, file: file))
+            return
+        }
+        if clicks >= 2 {
+            selection.doubleClick(x: x, y: y, in: layout)
+        } else if let (target, _) = Selection.target(x: x, y: y, scope: selection.scope, in: layout) {
+            // A press on what is already selected keeps the selection, so all of it can be dragged.
+            let selected = layout.items[target].address.map { selection.addresses.contains($0) } ?? false
+            if shift || !selected { selection.click(x: x, y: y, shift: shift, in: layout) }
+            if !shift { drag = .move(from: p, layout: layout) }
+        } else {
+            if !shift { selection.click(x: x, y: y, shift: false, in: layout) }
+            drag = .marquee(from: p, adds: shift)
+        }
+        showSelection()
+    }
+
+    private func dragged(to p: CGPoint, keys: NSEvent.ModifierFlags) {
+        guard let drag else { return }
+        if !dragging {
+            guard hypot(Double(p.x - pressedAt.x), Double(p.y - pressedAt.y)) >= Self.dragSlop * canvas.pixelsPerPoint else { return }
+            dragging = true
+        }
+        var x = Double(p.x), y = Double(p.y)
+        let shift = keys.contains(.shift), snaps = !keys.contains(.command)
+        let reach = Double(CanvasView.snapReach) * canvas.pixelsPerPoint
+        let gesture: Gesture, layout: SceneLayout
+        var guides: [Snapping.Guide] = []
+        switch drag {
+        case .marquee(let from, _):
+            canvas.marquee = CGRect(x: min(from.x, p.x), y: min(from.y, p.y), width: abs(p.x - from.x), height: abs(p.y - from.y))
+            return
+        case .move(let from, let l):
+            var dx = x - Double(from.x), dy = y - Double(from.y)
+            let moving = selection.indices(in: l)
+            let boxes = moving.compactMap { l.items[$0].outline.map(Selection.bounds) }
+            if snaps, let first = boxes.first {
+                let s = Snapping.move(boxes.dropFirst().reduce(first) { $0.union($1) }, dx: dx, dy: dy,
+                                      to: Snapping.lines(in: l, except: moving), reach: reach)
+                (dx, dy, guides) = (s.dx, s.dy, s.guides)
+            }
+            gesture = .move(dx: dx.rounded(), dy: dy.rounded())
+            layout = l
+        case .handle(.tilt, let o, let l, _):
+            gesture = .turn(by: Handle.turn(o, to: x, y, steps: shift))
+            layout = l
+        case .handle(let h, let o, let l, let keeps):
+            // A handle snaps where the outline stands upright, so its edges are the lines it meets.
+            if snaps, o.tilt == 0 {
+                let s = Snapping.point(x: x, y: y, to: Snapping.lines(in: l, except: selection.indices(in: l)), reach: reach)
+                (x, y, guides) = (s.x, s.y, s.guides)
+            }
+            gesture = .size(h.resize(o, to: x, y, keepAspect: keeps || (shift && h.isCorner)))
+            layout = l
+        }
+        canvas.guides = guides
+        preview(gesture, from: layout)
+    }
+
+    /// The gesture's edit drawn at the playhead without saving, or the reason it writes nothing in the bar.
+    private func preview(_ gesture: Gesture, from layout: SceneLayout) {
+        guard let file = doc.scene?.file else { return }
+        switch Placing.edit(gesture, of: selection.addresses, in: layout, file: file) {
+        case .failure(let refusal):
+            pending = nil
+            if hint != refusal.message {
+                hint = refusal.message
+                showFailure()
+            }
+        case .success(let edit):
+            pending = edit
+            guard let drawn = doc.preview(edit) else { return }
+            let t = timeline.time(of: playhead)
+            if let image = try? drawn.drawing.image(at: t, panels: []) { canvas.image = image }
+            if let moved = (drawn.drawing as? Scene)?.layout(at: t) { show(selection, in: moved) }
+        }
+    }
+
+    private func released(at p: CGPoint) {
+        defer {
+            drag = nil
+            pending = nil
+            canvas.marquee = nil
+            canvas.guides = []
+        }
+        if case .marquee(_, let adds) = drag {
+            guard let rect = canvas.marquee, rect.width > 0 || rect.height > 0, let layout else { return }
+            selection.select(in: rect, shift: adds, in: layout)
+            showSelection()
+            return
+        }
+        guard let edit = pending else { return }
+        let before = doc.version
+        doc.perform(edit)
+        // A change that was not saved leaves the drawing as it was: put its frame back over the preview.
+        if doc.version == before {
+            canvas.image = cache[playhead] ?? canvas.image
+            showSelection()
+            if cache[playhead] == nil { go(to: playhead) }
+        }
+    }
+
+    private func escape() {
+        guard let layout else { return }
+        selection.escape(in: layout)
+        showSelection()
+    }
+
+    // MARK: nudging, and the commands that take whole shapes
+
+    /// An arrow key with something selected: the selection moved one pixel, ten with Shift, saved at once. False with
+    /// nothing selected, when the arrows are the transport's.
+    private func nudge(_ dx: Int, _ dy: Int, shift: Bool) -> Bool {
+        guard !selection.isEmpty, let layout, let file = doc.scene?.file else { return false }
+        pause()
+        let step = shift ? 10.0 : 1.0
+        switch Placing.edit(.move(dx: Double(dx) * step, dy: Double(dy) * step), of: selection.addresses, in: layout, file: file) {
+        case .failure(let refusal): tell(refusal.message)
+        case .success(let edit):
+            tell(nil)
+            doc.perform(edit)
+        }
+        return true
+    }
+
+    /// A reason in the bar for what the canvas would not do, or none.
+    private func tell(_ text: String?) {
+        hint = text
+        showFailure()
+    }
+
+    @objc func deleteSelection(_ sender: Any?) {
+        run(Arranging.delete(selection.addresses).map { ($0, []) })
+    }
+
+    @objc func duplicateSelection(_ sender: Any?) {
+        guard let file = doc.scene?.file else { return }
+        run(Arranging.duplicate(selection.addresses, in: file))
+    }
+
+    @objc func bringToFront(_ sender: Any?) { arrange(.bringToFront) }
+    @objc func bringForward(_ sender: Any?) { arrange(.bringForward) }
+    @objc func sendBackward(_ sender: Any?) { arrange(.sendBackward) }
+    @objc func sendToBack(_ sender: Any?) { arrange(.sendToBack) }
+
+    private func arrange(_ order: Arranging.Order) {
+        guard let file = doc.scene?.file else { return }
+        run(Arranging.arrange(order, selection.addresses, in: file))
+    }
+
+    /// A command's edit saved, and the selection on the entries where the command put them.
+    private func run(_ result: Result<(Edit, [SceneFile.Address]), Placing.Refusal>) {
+        guard !selection.isEmpty else { return }
+        pause()
+        switch result {
+        case .failure(let refusal):
+            tell(refusal.message)
+        case .success(let (edit, next)):
+            tell(nil)
+            let before = doc.version, scope = selection.scope
+            doc.perform(edit)
+            if doc.version != before {
+                selection = Selection(next, scope: scope)
+                if let layout { selection.resolve(in: layout) }
+                showSelection()
+            }
+        }
+    }
+
     // MARK: playing
 
     private func play() {
@@ -260,8 +505,17 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         updateTransport()
     }
 
-    @objc func stepBackward(_ sender: Any?) { pause(); go(to: timeline.step(playhead, by: -1)) }
-    @objc func stepForward(_ sender: Any?) { pause(); go(to: timeline.step(playhead, by: 1)) }
+    @objc func stepBackward(_ sender: Any?) {
+        if nudge(-1, 0, shift: false) { return }
+        pause()
+        go(to: timeline.step(playhead, by: -1))
+    }
+
+    @objc func stepForward(_ sender: Any?) {
+        if nudge(1, 0, shift: false) { return }
+        pause()
+        go(to: timeline.step(playhead, by: 1))
+    }
     @objc func goToStart(_ sender: Any?) { pause(); go(to: 0) }
     @objc func goToEnd(_ sender: Any?) { pause(); go(to: timeline.last) }
 
@@ -272,6 +526,9 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             item.title = playing ? "Pause" : "Play"
         case #selector(toggleLoop(_:)):
             item.state = loop ? .on : .off
+        case #selector(deleteSelection(_:)), #selector(duplicateSelection(_:)),
+             #selector(bringToFront(_:)), #selector(bringForward(_:)), #selector(sendBackward(_:)), #selector(sendToBack(_:)):
+            return doc.failure == nil && doc.scene?.file != nil && Arranging.entries(selection.addresses) != nil
         default:
             break
         }
@@ -377,6 +634,9 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     }
 
     // MARK: the window
+
+    /// The document's own undo steps, one per saved change, for the Edit menu.
+    func windowWillReturnUndoManager(_ window: NSWindow) -> UndoManager? { doc.undoer }
 
     func windowWillClose(_ notification: Notification) {
         pause()

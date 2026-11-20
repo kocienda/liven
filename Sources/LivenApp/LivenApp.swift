@@ -1,8 +1,11 @@
-// Liven: the app. A document is one scene file, opened in a window that shows its picture. It reads the file and
-// never writes it. AppKit only: the menu bar is built in code, and there is no SwiftUI anywhere.
+// Liven: the app. A document is one scene file, opened in a window that shows its picture; File ▸ New makes one at a
+// size chosen from the standard video sizes. AppKit only: the menu bar is built in code, and there is no SwiftUI
+// anywhere.
 
 import AppKit
 import LivenAppCore
+import LivenKit
+import UniformTypeIdentifiers
 
 @main @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
@@ -19,7 +22,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.mainMenu = MainMenu.make()
     }
 
-    /// Launched with no file to open: a viewer has nothing to make new, so it asks for a scene to open.
+    /// Launched with no file to open: it asks for a scene to open (File ▸ New is beside it, under its own panel).
     func applicationShouldOpenUntitledFile(_ sender: NSApplication) -> Bool { true }
 
     func applicationOpenUntitledFile(_ sender: NSApplication) -> Bool {
@@ -28,6 +31,32 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool { !hasVisibleWindows }
+
+    /// File ▸ New: a scene file at a size from the table, saved where the panel says before it opens, since the app
+    /// edits files and an untitled document has none. It holds its size and rate and nothing else.
+    @objc func newScene(_ sender: Any?) {
+        let panel = NSSavePanel()
+        panel.title = "New Scene"
+        panel.prompt = "Create"
+        panel.nameFieldStringValue = "Untitled.toml"
+        panel.allowedContentTypes = [UTType(filenameExtension: "toml") ?? .plainText]
+        let picker = SizePicker(width: CanvasSizes.standard.width, height: CanvasSizes.standard.height)
+        panel.accessoryView = picker
+        // The panel keeps its delegate weakly.
+        let check = SizeCheck(picker)
+        panel.delegate = check
+        let response = withExtendedLifetime(check) { panel.runModal() }
+        guard response == .OK, let url = panel.url else { return }
+        do {
+            try SceneText.new(width: picker.width, height: picker.height).write(to: url, atomically: true, encoding: .utf8)
+        } catch {
+            NSAlert(error: error).runModal()
+            return
+        }
+        NSDocumentController.shared.openDocument(withContentsOf: url, display: true) { _, _, error in
+            if let error { NSAlert(error: error).runModal() }
+        }
+    }
 
     /// The one folder every window's styles are looked up in, chosen with an open panel. Choosing it opens every
     /// scene again with it.
@@ -68,6 +97,8 @@ enum MainMenu {
         bar.addItem(submenu(fileMenu()))
         bar.addItem(submenu(editMenu()))
         bar.addItem(submenu(viewMenu()))
+        bar.addItem(submenu(formatMenu()))
+        bar.addItem(submenu(arrangeMenu()))
         bar.addItem(submenu(playbackMenu()))
         let window = windowMenu()
         bar.addItem(submenu(window))
@@ -108,6 +139,7 @@ enum MainMenu {
 
     private static func fileMenu() -> NSMenu {
         let m = NSMenu(title: "File")
+        m.addItem(item("New…", #selector(AppDelegate.newScene(_:)), "n"))
         m.addItem(item("Open…", #selector(NSDocumentController.openDocument(_:)), "o"))
         // Open Recent is not built here: AppKit puts its own in after Open… for a document-based app.
         m.addItem(.separator())
@@ -127,8 +159,15 @@ enum MainMenu {
 
     private static func editMenu() -> NSMenu {
         let m = NSMenu(title: "Edit")
+        m.addItem(item("Undo", Selector(("undo:")), "z"))
+        m.addItem(item("Redo", Selector(("redo:")), "z", [.command, .shift]))
+        m.addItem(.separator())
         m.addItem(item("Copy", #selector(NSText.copy(_:)), "c"))
         m.addItem(item("Select All", #selector(NSText.selectAll(_:)), "a"))
+        m.addItem(.separator())
+        // Delete is the Delete key, which the canvas hands to the same action.
+        m.addItem(item("Delete", #selector(DocumentWindowController.deleteSelection(_:))))
+        m.addItem(item("Duplicate", #selector(DocumentWindowController.duplicateSelection(_:)), "d"))
         return m
     }
 
@@ -137,8 +176,26 @@ enum MainMenu {
         NSMenu(title: "View")
     }
 
+    /// The canvas: its size, from the same table as File ▸ New. The front document answers it.
+    private static func formatMenu() -> NSMenu {
+        let m = NSMenu(title: "Format")
+        m.addItem(item("Canvas Size…", #selector(Document.chooseCanvasSize(_:))))
+        return m
+    }
+
+    /// The draw order, which is the order of the `[[shape]]` entries in the file, on Keynote's keys.
+    private static func arrangeMenu() -> NSMenu {
+        let m = NSMenu(title: "Arrange")
+        m.addItem(item("Bring to Front", #selector(DocumentWindowController.bringToFront(_:)), "f", [.command, .shift]))
+        m.addItem(item("Bring Forward", #selector(DocumentWindowController.bringForward(_:)), "f", [.command, .shift, .option]))
+        m.addItem(item("Send Backward", #selector(DocumentWindowController.sendBackward(_:)), "b", [.command, .shift, .option]))
+        m.addItem(item("Send to Back", #selector(DocumentWindowController.sendToBack(_:)), "b", [.command, .shift]))
+        return m
+    }
+
     /// The transport, on the keys every player has: Space plays and pauses, the arrows step one frame, Home and End
-    /// go to the first and last. The front window's controller answers them.
+    /// go to the first and last. The front window's controller answers them; with something selected on the canvas,
+    /// the arrows nudge it instead.
     private static func playbackMenu() -> NSMenu {
         let m = NSMenu(title: "Playback")
         m.addItem(item("Play", #selector(DocumentWindowController.togglePlayback(_:)), " ", []))
@@ -167,5 +224,15 @@ enum MainMenu {
 
     private static func helpMenu() -> NSMenu {
         NSMenu(title: "Help")
+    }
+}
+
+/// Keeps the new scene's panel open while its size is not one a canvas can be, saying why.
+final class SizeCheck: NSObject, NSOpenSavePanelDelegate {
+    let picker: SizePicker
+    init(_ picker: SizePicker) { self.picker = picker }
+
+    func panel(_ sender: Any, validate url: URL) throws {
+        if let refusal = picker.refusal { throw LivenError(refusal) }
     }
 }

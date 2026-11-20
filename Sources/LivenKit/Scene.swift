@@ -32,6 +32,8 @@ public final class Scene: Drawing {
         var tilt: Double, morph: Bool, fade: Double?, gone: Bool
         /// A thrown trip: steady across, and lifted this many px at its middle on a parabola (a ball's bounce).
         var arc: Double
+        /// Where the file writes it (`shape[3].move[1]`); nil for a move a prop file holds.
+        var address: SceneFile.Address? = nil
     }
     struct Tuck { var at: Double, stagger: Double, dur: Double, cell: [Double], fit: String, light: Bool }
     struct Exit { var at: Double, dur: Double, by: [Double], fade: Bool }
@@ -57,6 +59,11 @@ public final class Scene: Drawing {
         var type: TypeOn?
         /// For a group a prop's use made: the prop's name.
         var prop: String?
+        /// The entry of the scene file it was built from: `shape[7]`, `group.cable`, or `shape[12]` for the group a
+        /// prop's use made. Nil for a shape a prop file holds, which the scene file does not write.
+        var address: SceneFile.Address? = nil
+        /// A shape's kind, by name; empty for a group.
+        var kind = ""
     }
     struct Pose { var x: Double, y: Double, w: Double, h: Double, tilt: Double, alpha = 1.0, morph = 0.0 }
 
@@ -125,16 +132,18 @@ public final class Scene: Drawing {
             return .still
         }
         /// `aspect` is the shape's, for a `size` of one number; a group has no size, shape or place in a stagger.
-        func readMoves(_ s: Table, aspect: Double?, group: Bool) throws -> [Move] {
+        /// `base` is the address of what the moves are on; nil for a shape a prop file holds.
+        func readMoves(_ s: Table, aspect: Double?, group: Bool, base: SceneFile.Address?) throws -> [Move] {
             var moves: [Move] = []
-            for m in try s.tables("move") {
+            for (k, m) in try s.tables("move").enumerated() {
                 try m.only(group ? ["at", "dur", "to", "scale", "tilt", "fade", "gone", "arc"] : ["at", "stagger", "dur", "to", "size", "scale", "tilt", "morph", "fade", "gone", "arc"])
                 var size = try m.numbers("size", count: [1, 2])
                 if let one = size, one.count == 1 { size = [one[0], one[0] * (aspect ?? 1)] }
                 moves.append(Move(
                     at: try m.require("at", try time(m, "at")), stagger: try m.number("stagger", or: 0), dur: try m.number("dur", or: motion.move),
                     to: try m.numbers("to", count: [2]), size: size, scale: try m.number("scale"),
-                    tilt: try m.number("tilt", or: 0), morph: try m.bool("morph"), fade: try m.number("fade"), gone: try m.bool("gone"), arc: try m.number("arc", or: 0)))
+                    tilt: try m.number("tilt", or: 0), morph: try m.bool("morph"), fade: try m.number("fade"), gone: try m.bool("gone"), arc: try m.number("arc", or: 0),
+                    address: base.map { SceneFile.Address($0.steps + [.key("move")] + (m.path.hasSuffix("]") ? [.index(k)] : [])) }))
             }
             return moves
         }
@@ -181,6 +190,7 @@ public final class Scene: Drawing {
             var parent: Int?
             var on: On?
             var fit: Double?
+            var address: SceneFile.Address?
         }
         /// `on = "<id>"` or `"<id>.<part>"`: an id has no dot, so the last dot starts the part, and no dot is the box.
         func readOn(_ s: Table) throws -> On? {
@@ -221,7 +231,8 @@ public final class Scene: Drawing {
                 }
                 let at = on == nil ? try g.require("at", try g.numbers("at", count: [2])) : try g.numbers("at", count: [2]) ?? [0, 0]
                 let scale = try g.number("scale", or: 1)
-                groupRest.append(Rest(table: g, label: expanded.props[name] == nil ? "group.\(name)" : g.path, kind: "", shape: nil, x: at[0], y: at[1], w: scale, h: scale, tilt: try g.number("tilt", or: 0), parent: nil, on: on, fit: fit))
+                let address = expanded.props[name] == nil ? SceneFile.Address([.key("group"), .key(name)]) : try SceneFile.Address(parsing: g.path)
+                groupRest.append(Rest(table: g, label: expanded.props[name] == nil ? "group.\(name)" : g.path, kind: "", shape: nil, x: at[0], y: at[1], w: scale, h: scale, tilt: try g.number("tilt", or: 0), parent: nil, on: on, fit: fit, address: address))
                 groupNames.append(name)
                 groupProps.append(expanded.props[name])
             }
@@ -286,7 +297,9 @@ public final class Scene: Drawing {
                 names.insert(id)
                 ids[id] = n
             }
-            shapeRest.append(Rest(table: s, label: "shape[\(n)]", kind: kind.name, shape: shape, x: x, y: y, w: w, h: h, tilt: try s.number("tilt", or: 0), parent: parent, on: on, fit: nil))
+            // A prop's shapes are the children of its use's group: the scene file writes the use, not them.
+            let address = parent.flatMap { groupProps[$0] } != nil ? nil : try SceneFile.Address(parsing: raw.path)
+            shapeRest.append(Rest(table: s, label: "shape[\(n)]", kind: kind.name, shape: shape, x: x, y: y, w: w, h: h, tilt: try s.number("tilt", or: 0), parent: parent, on: on, fit: nil, address: address))
         }
 
         // The anchors: each resolved once, at rest, on first need, so a target may come later in the file and may
@@ -371,14 +384,14 @@ public final class Scene: Drawing {
         for (i, r) in groupRest.enumerated() {
             groups.append(Actor(
                 name: groupNames[i], shape: nil, x: r.x, y: r.y, w: r.w, h: r.h, tilt: r.tilt, index: 0, shadow: false,
-                enter: try readEnter(r.table, x: r.x, y: r.y), moves: try readMoves(r.table, aspect: nil, group: true), tuck: nil, exit: try readExit(r.table), parent: r.parent, blink: try readBlink(r.table), prop: groupProps[i]))
+                enter: try readEnter(r.table, x: r.x, y: r.y), moves: try readMoves(r.table, aspect: nil, group: true, base: r.address), tuck: nil, exit: try readExit(r.table), parent: r.parent, blink: try readBlink(r.table), prop: groupProps[i], address: r.address))
         }
         var actors: [Actor] = []
         for (n, r) in shapeRest.enumerated() {
             let s = r.table
             guard let shape = r.shape else { continue }
             let enter = try readEnter(s, x: r.x, y: r.y)
-            let moves = try readMoves(s, aspect: shape.aspect, group: false)
+            let moves = try readMoves(s, aspect: shape.aspect, group: false, base: r.address)
 
             var tuck: Tuck?
             if let k = try s.table("tuck") {
@@ -396,9 +409,9 @@ public final class Scene: Drawing {
             actors.append(Actor(
                 name: "\(r.kind) \(n + 1)", shape: shape, x: r.x, y: r.y, w: r.w, h: r.h, tilt: r.tilt,
                 index: try s.number("index", or: Double(n)), shadow: try s.bool("shadow", or: true),
-                enter: enter, moves: moves, tuck: tuck, exit: exit, parent: r.parent, blink: try readBlink(s), type: try readType(s, characters: shape.characters)))
+                enter: enter, moves: moves, tuck: tuck, exit: exit, parent: r.parent, blink: try readBlink(s), type: try readType(s, characters: shape.characters), address: r.address, kind: r.kind))
         }
-        guard !actors.isEmpty else { throw LivenError("the scene has no `[[shape]]`") }
+        // A scene with no shapes yet is its ground alone, which is where a new one in the app starts.
         self.actors = actors
         self.groups = groups
 

@@ -30,7 +30,7 @@
 			<key>CFBundleTypeName</key>
 			<string>Liven Scene</string>
 			<key>CFBundleTypeRole</key>
-			<string>Viewer</string>
+			<string>Editor</string>
 			<key>NSDocumentClass</key>
 			<string>LivenDocument</string>
 			<key>LSHandlerRank</key>
