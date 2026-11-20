@@ -8,32 +8,119 @@ struct TOMLError: Error, CustomStringConvertible {
 
 /// The part of TOML a scene or a style is written in: tables, arrays of tables, dotted keys, basic and literal
 /// strings, integers, floats, booleans, arrays (over several lines if need be) and inline tables. No dates and no
-/// multi-line strings. The package's own reader, for a scene and a style; it is internal, so a program that has a
-/// TOML reader of its own can import this package beside it.
+/// multi-line strings. The package's own reader, for a scene, a style and a prop; it is internal, so a program that has
+/// a TOML reader of its own can import this package beside it, and the public face of it is `SceneFile`.
+///
+/// It reads a file without losing anything: the characters it was read from, every statement with the span it was
+/// written in, and the tables its values make with each value's place in the text. The text is kept whole, so the
+/// file written back from it is the file read, byte for byte; comments, blank lines and spacing are whatever lies
+/// between the spans.
 enum TOML {
+    /// The values of a file, as the engine reads them.
     static func parse(_ text: String) throws -> [String: Any] {
-        var p = Parser(Array(text))
+        try SceneFile(text: text).values
+    }
+
+    /// A value as it is written: what it is, its span in the file's characters, and the line it starts on.
+    struct Value {
+        indirect enum Kind {
+            case string(String)
+            case integer(Int)
+            case float(Double)
+            case bool(Bool)
+            case array([Value])
+            case table([Entry])
+        }
+        let kind: Kind
+        let span: Range<Int>
+        let line: Int
+        /// The value as `TOML.parse` gives it.
+        let plain: Any
+    }
+
+    /// One `key = value` of an inline table.
+    struct Entry {
+        let keys: [String]
+        let keySpan: Range<Int>
+        let value: Value
+    }
+
+    /// One line of the document that is not blank and not a comment: a table header or a key and its value (which may
+    /// run over several lines).
+    struct Statement {
+        enum Kind {
+            case header(array: Bool, keys: [String])
+            case pair(keys: [String], keySpan: Range<Int>, value: Value)
+        }
+        let kind: Kind
+        /// The line it starts on.
+        let line: Int
+        /// The first character of that line.
+        let lineStart: Int
+        /// From the `[` or the key to the `]` or the end of the value.
+        let span: Range<Int>
+        /// The trailing `# …`, without the line end.
+        let comment: Range<Int>?
+        /// Past the line end, or the end of the file.
+        let lineEnd: Int
+    }
+
+    /// A table the document makes: by a header, by a dotted key, or the root.
+    final class Table {
+        var order: [String] = []
+        var slots: [String: Slot] = [:]
+        /// The statement whose header opened it, if a header did.
+        var header: Int?
+
+        func put(_ key: String, _ slot: Slot) {
+            if slots[key] == nil { order.append(key) }
+            slots[key] = slot
+        }
+
+        var plain: [String: Any] { slots.mapValues(\.plain) }
+    }
+
+    /// The entries of an array of tables, in file order.
+    final class TableArray {
+        var items: [Table] = []
+    }
+
+    /// What a key of a table holds.
+    enum Slot {
+        case table(Table)
+        case tables(TableArray)
+        /// A value, and the statement that set it.
+        case value(Value, statement: Int)
+
+        var plain: Any {
+            switch self {
+            case .table(let t): return t.plain
+            case .tables(let a): return a.items.map { $0.plain as Any }
+            case .value(let v, _): return v.plain
+            }
+        }
+    }
+
+    /// A parsed file.
+    struct Document {
+        let chars: [Character]
+        let statements: [Statement]
+        let root: Table
+
+        var text: String { String(chars) }
+        var values: [String: Any] { root.plain }
+    }
+
+    static func read(_ text: String) throws -> Document {
+        var p = Reader(Array(text))
         return try p.document()
     }
 
-    private final class Node {
-        var values: [String: Any] = [:]
-    }
-    private final class List {
-        var items: [Node] = []
-    }
-
-    private static func plain(_ any: Any) -> Any {
-        if let n = any as? Node { return n.values.mapValues(plain) }
-        if let l = any as? List { return l.items.map { plain($0) } }
-        if let a = any as? [Any] { return a.map(plain) }
-        return any
-    }
-
-    private struct Parser {
+    private struct Reader {
         let s: [Character]
         var i = 0
         var line = 1
+        var statements: [Statement] = []
 
         init(_ s: [Character]) { self.s = s }
 
@@ -41,6 +128,8 @@ enum TOML {
         var peek: Character? { eof ? nil : s[i] }
 
         func fail(_ what: String) -> TOMLError { TOMLError("TOML, line \(line): \(what)") }
+
+        func isLineEnd(_ c: Character) -> Bool { c == "\n" || c == "\r\n" }
 
         mutating func space() {
             while let c = peek, c == " " || c == "\t" { i += 1 }
@@ -50,17 +139,24 @@ enum TOML {
         mutating func blank() {
             while let c = peek {
                 if c == " " || c == "\t" || c == "\r" { i += 1 }
-                else if c == "\n" || c == "\r\n" { i += 1; line += 1 }
-                else if c == "#" { while let d = peek, d != "\n", d != "\r\n" { i += 1 } }
+                else if isLineEnd(c) { i += 1; line += 1 }
+                else if c == "#" { while let d = peek, !isLineEnd(d) { i += 1 } }
                 else { break }
             }
         }
 
-        mutating func endOfLine() throws {
+        /// The rest of a statement's line: a trailing comment, if there is one, and where the line ends.
+        mutating func lineTail() throws -> (comment: Range<Int>?, lineEnd: Int) {
             space()
-            if peek == "#" { while let d = peek, d != "\n", d != "\r\n" { i += 1 } }
-            if eof { return }
+            var comment: Range<Int>?
+            if peek == "#" {
+                let start = i
+                while let d = peek, !isLineEnd(d) { i += 1 }
+                comment = start..<i
+            }
+            if eof { return (comment, i) }
             guard peek == "\n" || peek == "\r\n" || peek == "\r" else { throw fail("unexpected `\(s[i])` after a value") }
+            return (comment, i + 1)
         }
 
         mutating func expect(_ c: Character) throws {
@@ -68,12 +164,23 @@ enum TOML {
             i += 1
         }
 
-        mutating func document() throws -> [String: Any] {
-            let root = Node()
+        func startOfLine(_ at: Int) -> Int {
+            var j = at
+            while j > 0, !isLineEnd(s[j - 1]) { j -= 1 }
+            return j
+        }
+
+        mutating func document() throws -> Document {
+            let root = Table()
             var current = root
             while true {
                 blank()
                 if eof { break }
+                let start = i
+                let startLine = line
+                let kind: Statement.Kind
+                var opened: Table?
+                var valueKey: (table: Table, key: String, value: Value)?
                 if peek == "[" {
                     i += 1
                     let array = peek == "["
@@ -87,18 +194,23 @@ enum TOML {
                     for k in keys.dropLast() { t = try descend(t, k) }
                     let last = keys[keys.count - 1]
                     if array {
-                        let list: List
-                        if let have = t.values[last] as? List { list = have }
-                        else if t.values[last] == nil { list = List(); t.values[last] = list }
+                        let list: TableArray
+                        if case .tables(let have)? = t.slots[last] { list = have }
+                        else if t.slots[last] == nil { list = TableArray(); t.put(last, .tables(list)) }
                         else { throw fail("`\(last)` is not an array of tables") }
-                        let n = Node()
+                        let n = Table()
                         list.items.append(n)
                         current = n
+                        opened = n
                     } else {
                         current = try descend(t, last)
+                        if current.header == nil { opened = current }
                     }
+                    kind = .header(array: array, keys: keys)
                 } else {
+                    let keyStart = i
                     let keys = try keyPath()
+                    let keyEnd = i
                     space()
                     try expect("=")
                     space()
@@ -106,21 +218,35 @@ enum TOML {
                     var t = current
                     for k in keys.dropLast() { t = try descend(t, k) }
                     let last = keys[keys.count - 1]
-                    guard t.values[last] == nil else { throw fail("`\(last)` is set twice") }
-                    t.values[last] = v
+                    guard t.slots[last] == nil else { throw fail("`\(last)` is set twice") }
+                    valueKey = (t, last, v)
+                    kind = .pair(keys: keys, keySpan: keyStart..<keyEnd, value: v)
                 }
-                try endOfLine()
+                let end = i
+                let tail = try lineTail()
+                let index = statements.count
+                opened?.header = index
+                if let (t, k, v) = valueKey { t.put(k, .value(v, statement: index)) }
+                statements.append(Statement(kind: kind, line: startLine, lineStart: startOfLine(start), span: start..<end,
+                                            comment: tail.comment, lineEnd: tail.lineEnd))
             }
-            return root.values.mapValues(TOML.plain)
+            return Document(chars: s, statements: statements, root: root)
         }
 
-        func descend(_ t: Node, _ k: String) throws -> Node {
-            if let n = t.values[k] as? Node { return n }
-            if let l = t.values[k] as? List, let n = l.items.last { return n }
-            guard t.values[k] == nil else { throw fail("`\(k)` is not a table") }
-            let n = Node()
-            t.values[k] = n
-            return n
+        /// The table under `k`: made if there is none, the last entry of an array of tables, and refused over a value
+        /// (an inline table is a value: it is written whole where it stands, and a header or a dotted key does not
+        /// add to it).
+        func descend(_ t: Table, _ k: String) throws -> Table {
+            switch t.slots[k] {
+            case .table(let n)?: return n
+            case .tables(let l)?: if let n = l.items.last { return n }
+            case nil:
+                let n = Table()
+                t.put(k, .table(n))
+                return n
+            case .value?: break
+            }
+            throw fail("`\(k)` is not a table")
         }
 
         mutating func keyPath() throws -> [String] {
@@ -182,16 +308,36 @@ enum TOML {
             throw fail("a string is not closed")
         }
 
-        mutating func value() throws -> Any {
+        /// Sets `v` at the dotted `keys` of an inline table's values, as `TOML.parse` does: a later key wins, and a
+        /// dotted key descends only into a table.
+        func place(_ v: Any, _ keys: ArraySlice<String>, in d: inout [String: Any]) throws {
+            let k = keys[keys.startIndex]
+            if keys.count == 1 { d[k] = v; return }
+            var inner: [String: Any]
+            switch d[k] {
+            case nil: inner = [:]
+            case let have as [String: Any]: inner = have
+            default: throw fail("`\(k)` is not a table")
+            }
+            try place(v, keys.dropFirst(), in: &inner)
+            d[k] = inner
+        }
+
+        mutating func value() throws -> Value {
             guard let c = peek else { throw fail("expected a value") }
-            if c == "\"" { return try basicString() }
-            if c == "'" { return try literalString() }
+            let start = i
+            let startLine = line
+            func made(_ kind: Value.Kind, _ plain: Any) -> Value {
+                Value(kind: kind, span: start..<i, line: startLine, plain: plain)
+            }
+            if c == "\"" { let v = try basicString(); return made(.string(v), v) }
+            if c == "'" { let v = try literalString(); return made(.string(v), v) }
             if c == "[" {
                 i += 1
-                var items: [Any] = []
+                var items: [Value] = []
                 while true {
                     blank()
-                    if peek == "]" { i += 1; return items }
+                    if peek == "]" { i += 1; return made(.array(items), items.map(\.plain)) }
                     items.append(try value())
                     blank()
                     if peek == "," { i += 1 } else if peek != "]" { throw fail("expected `,` or `]` in an array") }
@@ -199,30 +345,32 @@ enum TOML {
             }
             if c == "{" {
                 i += 1
-                let n = Node()
+                var entries: [Entry] = []
+                var plain: [String: Any] = [:]
                 space()
-                if peek == "}" { i += 1; return n }
+                if peek == "}" { i += 1; return made(.table(entries), plain) }
                 while true {
                     space()
+                    let keyStart = i
                     let keys = try keyPath()
+                    let keyEnd = i
                     space()
                     try expect("=")
                     space()
                     let v = try value()
-                    var t = n
-                    for k in keys.dropLast() { t = try descend(t, k) }
-                    t.values[keys[keys.count - 1]] = v
+                    try place(v.plain, keys[...], in: &plain)
+                    entries.append(Entry(keys: keys, keySpan: keyStart..<keyEnd, value: v))
                     space()
-                    if peek == "," { i += 1 } else if peek == "}" { i += 1; return n } else { throw fail("expected `,` or `}` in an inline table") }
+                    if peek == "," { i += 1 } else if peek == "}" { i += 1; return made(.table(entries), plain) } else { throw fail("expected `,` or `}` in an inline table") }
                 }
             }
             var word = ""
             while let d = peek, d.isLetter || d.isNumber || d == "+" || d == "-" || d == "." || d == "_" { word.append(d); i += 1 }
-            if word == "true" { return true }
-            if word == "false" { return false }
+            if word == "true" { return made(.bool(true), true) }
+            if word == "false" { return made(.bool(false), false) }
             let digits = word.replacingOccurrences(of: "_", with: "")
-            if let n = Int(digits) { return n }
-            if let x = Double(digits), digits.first.map({ $0.isNumber || $0 == "-" || $0 == "+" || $0 == "." }) == true { return x }
+            if let n = Int(digits) { return made(.integer(n), n) }
+            if let x = Double(digits), digits.first.map({ $0.isNumber || $0 == "-" || $0 == "+" || $0 == "." }) == true { return made(.float(x), x) }
             throw fail("`\(word)` is not a value (strings are quoted)")
         }
     }

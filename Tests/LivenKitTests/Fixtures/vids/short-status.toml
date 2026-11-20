@@ -1,0 +1,55 @@
+# The overture of short-status: "Every AI session card in Tug shows a status bar."
+#
+# "The deal and the tuck": the row's three popups (TIME, ARC, CONTEXT), cut live from the capture, are dealt big
+# over the whole frame as a fanned hand, one every 0.45 s; each is still live (its figures go on moving, since
+# every frame of a card is cut from a later frame of the capture). They are all down by 1.1 s and stand to the
+# snap; then the ground clears and each shrinks into its own cell of the status row (as the camera's `whole` view
+# shows it), which lights as it arrives. The cells' lights go out together by 3.16 s, before the camera's push at
+# 3.2 s (the lights are drawn in the still frame, so the camera must not have moved). So the video opens on its
+# best pictures, and the row is introduced as the place they all come from.
+#
+# Paced to be read, not to dazzle: three cards, small tilts, no flashing. No words are drawn: what glyphs there
+# are belong to the app.
+#
+# `crop` names a popup's rect (`notes.placards` in shot.json) and `span` the seconds of the capture it is open
+# for; `corner` and `size` are a card's top left and width in the frame at rest; `cell` names its cell of the row
+# (`notes.cells`).
+
+[beats]
+snap = 2.05
+
+[template.popup]
+kind = "crop"
+radius = 16
+size = 960
+fly = { flight = 0.42, spin = 3.5, scale = 1.12, fade = 0.12 }
+tuck = { dur = 0.55, stagger = 0.12, light = true }
+
+[[shape]]
+like = "popup"
+crop = "placards.time"
+# The TIME popup is measured at rest and stands 49 points taller in the turn (the row in flight and "current turn").
+grow_up = 49
+span = [9.7, 12.05]
+corner = [60, 90]
+tilt = -2.0
+fly = { land = 0.20, from = [-420, -300] }
+tuck = { cell = "cells.time" }
+
+[[shape]]
+like = "popup"
+crop = "placards.arc"
+span = [18.8, 20.15]
+corner = [60, 480]
+tilt = 1.5
+fly = { land = 0.65, from = [800, -200] }
+tuck = { cell = "cells.arc" }
+
+[[shape]]
+like = "popup"
+crop = "placards.context"
+span = [15.2, 17.0]
+corner = [60, 830]
+tilt = -1.0
+fly = { land = 1.10, from = [-300, 900] }
+tuck = { cell = "cells.context" }

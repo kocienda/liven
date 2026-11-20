@@ -1,0 +1,90 @@
+# The overture of short-atoms: "In AI coding, two things are super common: sessions and commits."
+#
+# Six flat pills arrive one every 0.42 s, the first already in flight on frame 0: three blue, each with the
+# session's ring-and-dot, and three green, each with the commit's node on its line. Each kind closes into one large
+# pill on its word ("sessions", "commits"); the two stand still and whole, then the ground clears and each shrinks
+# onto the real pill it stands for (`notes.atoms` in shot.json, as the camera's `worker` view shows them) and fades
+# onto it, 0.5 s after the snap.
+#
+# Each pill says what it is: the user asked for the words (2026-11-16), so this overture is the exception to
+# "no words".
+
+[beats]
+sessions = 3.42
+commits = 4.32
+snap = 5.2
+
+# The small pills fly in from their own side, rest, then close on their kind's large pill and give way to it.
+[template.session]
+kind = "pill"
+color = "blue"
+glyph = "session"
+word = "session"
+size = [440, 116]
+move = { at = "sessions", to = [540, 600], scale = 1.35, fade = 0.45, gone = true }
+
+[template.commit]
+kind = "pill"
+color = "green"
+glyph = "commit"
+word = "commit"
+size = [440, 116]
+move = { at = "commits", to = [540, 900], scale = 1.35, fade = 0.45, gone = true }
+
+# Centres, down the frame's upper two thirds; the lower third is the captions'.
+[[shape]]
+like = "session"
+at = [330, 300]
+tilt = -4
+fly = { land = 0.18, from = [-760, -60] }
+
+[[shape]]
+like = "commit"
+at = [750, 480]
+tilt = 3
+fly = { land = 0.6, from = [760, -60] }
+
+[[shape]]
+like = "session"
+at = [310, 700]
+tilt = 2
+fly = { land = 1.02, from = [-760, -60] }
+
+[[shape]]
+like = "commit"
+at = [740, 890]
+tilt = -3
+fly = { land = 1.44, from = [760, -60] }
+
+[[shape]]
+like = "session"
+at = [380, 1100]
+tilt = -2
+fly = { land = 1.86, from = [-760, -60] }
+
+[[shape]]
+like = "commit"
+at = [720, 1280]
+tilt = 4
+fly = { land = 2.28, from = [760, -60] }
+
+# The two large pills: up as their three close, standing, then down onto the real pill and out.
+[[shape]]
+kind = "pill"
+color = "blue"
+glyph = "session"
+word = "session"
+at = [540, 600]
+size = [840, 216]
+appear = { at = "sessions" }
+tuck = { cell = "atoms.session" }
+
+[[shape]]
+kind = "pill"
+color = "green"
+glyph = "commit"
+word = "commit"
+at = [540, 900]
+size = [840, 216]
+appear = { at = "commits" }
+tuck = { cell = "atoms.commit" }

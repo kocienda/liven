@@ -6,7 +6,7 @@
 
 **Purpose:** Overture draws motion graphics from a scene file, but making one is slow: every coordinate is worked out by hand, nothing can be dragged, nothing is timed to sound, and a look or a prop cannot be reused. The user wants many more graphics, for the `vhome` video and for use elsewhere, and wants a real app to make them in.
 
-*Written in the `vids` repo before the engine moved. Paths in the Evidence section (`Sources/OvertureKit/`, `videos/…`, `styles/overture/`) are `vids` paths as they stood at `d0c797a`; the engine's files are now under this repo's `Sources/OvertureKit/`, and the scenes and styles are still in `vids`. Stage 1 has landed: see [Status](#status).*
+*Written in the `vids` repo before the engine moved. Paths in the Evidence section (`Sources/OvertureKit/`, `videos/…`, `styles/overture/`) are `vids` paths as they stood at `d0c797a`; the engine's files are now under this repo's `Sources/OvertureKit/`, and the scenes and styles are still in `vids`. Stages 1 to 3 have landed: see [Status](#status).*
 
 ---
 
@@ -99,7 +99,7 @@ So what is wanted is a standalone application for seeing, building, timing, styl
 
 ## Open Questions {#open-questions}
 
-- **How the app edits a scene file without destroying it.** The user called this "machinery that we need to work out", and their sentence on it was cut off ("We need"), so what follows is my proposal, not a decision. Proposed: a lossless reader and writer that keeps every comment, blank line and ordering, changes only the value an edit touches, and appends a new shape in a standard layout, with "open and save an untouched file gives back the same bytes" as its test [F11]; a comment above a shape belongs to that shape and is shown as its note; every gesture saves, and the app reloads when the file changes on disk, so the app and a model can alternate on one file. What would settle it: the user finishing the sentence, and a decision on what happens when the file changes on disk mid-gesture.
+- **How the app edits a scene file without destroying it.** *Answered on 2026-11-20 and built as stage 3 ([Status](#status)); what follows is the question as it stood.* The user called this "machinery that we need to work out", and their sentence on it was cut off ("We need"), so what follows is my proposal, not a decision. Proposed: a lossless reader and writer that keeps every comment, blank line and ordering, changes only the value an edit touches, and appends a new shape in a standard layout, with "open and save an untouched file gives back the same bytes" as its test [F11]; a comment above a shape belongs to that shape and is shown as its note; every gesture saves, and the app reloads when the file changes on disk, so the app and a model can alternate on one file. What would settle it: the user finishing the sentence, and a decision on what happens when the file changes on disk mid-gesture.
 
 - **Which other export formats.** "Other places" may mean the web or slides, where H.264 or HEVC movies and perhaps GIF matter. Settled by the user saying where the graphics are going.
 
@@ -129,7 +129,7 @@ So what is wanted is a standalone application for seeing, building, timing, styl
 
 1. Move `OvertureKit` to its own repo with its own TOML reader; `vids` takes it as a dependency; the Shorts' frames compare equal [B03], [B04]. **Done** ([Status](#status)).
 2. Engine additions: groups, props, blink, type-on, anchors; `chirp.toml` rewritten on them [B07]. **Done** ([Status](#status)).
-3. The file machinery, once its open question is answered.
+3. The file machinery: a lossless reader and writer for scene files. **Done** ([Status](#status)).
 4. The app as a viewer: open, play with sound, scrub, reload on change, export [B08], [B12].
 5. Editing: canvas, timeline and inspector, written back to the file [B08].
 6. Document settings, the style editor and stills [B09], [B10].
@@ -163,4 +163,6 @@ Stage 1 wrote into a new repository and changed `vids`' package manifest, so it 
 
 **Stage 2 landed on 2026-11-20**, under the tool's new name, Liven (`briefs/liven-brief.md`). A scene can say a group (`[group.<name>]` and `in`), an anchor (`id`, `on`, `fit`), `blink`, `type` and a prop (a file of shapes with `[params]`, used with `prop` and `with`); `docs/liven.md` is the reference for each. `Examples/chirp.toml` with `Examples/props/phone.toml` is `chirp` restated on them, 164 and 89 lines against the original's 245, and a test holds it to the original's frames outside the terminal's page. The Shorts' 1,149 frames are unmoved (`./check-frames`). Not done, and `vids`' to do: replacing `videos/vhome/chirp.toml` there with the rewrite, and a `--props` option on `vid scene` (a scene in `vids` finds props in `props/` beside it without one).
 
-**Next is stage 3**, the file machinery, whose open question (how the app edits a scene file without destroying it) is to be answered before it is begun. Whether `vhome` waits for the app is still the open scheduling question; the engine as it now stands may be enough to start making its inserts.
+**Stage 3 landed on 2026-11-20**, the file machinery. The user finished the open question's sentence when the arc was opened: a lossless reader and writer for scene files, so the app can edit one without losing comments, blank lines or ordering. `SceneFile` in `LivenKit` reads a scene, style or prop file, answers any value at an address (`shape[3].fly.land`), sets, removes and inserts values, appends, deletes and moves shapes, reads and sets a shape's note (the comments directly above it and its header's own), and saves only over the bytes it read or last wrote. An untouched file is written back byte for byte, and an edit changes only the characters it touches. The engine reads every file through it, so there is one grammar; the old reader is gone, and its values for the thirteen real files and its error messages are held as test fixtures. The Shorts' 1,149 frames are unmoved (`./check-frames`). `docs/liven.md`, "What an edit keeps", says what the app may change in a file. What the app does when the file changes on disk mid-gesture is stage 5's; the recommendation recorded for it, the user's to overrule, is that between gestures the app reloads, and a gesture that ends on a file that changed beneath it is applied to the new file if its address still resolves there and dropped with a notice if not.
+
+**Next is stage 4**, the app as a viewer. Whether `vhome` waits for the app is still the open scheduling question; the engine as it now stands may be enough to start making its inserts.

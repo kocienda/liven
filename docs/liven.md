@@ -343,6 +343,45 @@ A `--panel` is `t,scale,from,to`: the scene as it stands at `t`, scaled about
 the frame's centre line, with its height `from` set at the still's height
 `to`. Two panels make a before-and-after poster on one ground.
 
+## What an edit keeps
+
+A scene, a style and a prop are written by people and models as well as by
+the app, so the app treats the file as the document. `SceneFile` in
+`LivenKit` reads one and changes it one value at a time, and an edit
+rewrites only the characters of what it touches:
+
+- **Comments, blank lines, key order, spacing and spelling stay.** A file
+  read and written untouched is the same bytes. A number keeps its spelling
+  (`1_000`, `0.50`) until it is changed, and a value set to what it already
+  is changes nothing.
+- **An address names any value**, to the leaf: `beats.plug`,
+  `style.ground.pattern`, `shape[3].fly.land`, `shape[0].move[1].dur`. A
+  shape has no name in the file, so it is `shape[n]`, its place in the file,
+  which is also its place in the draw order.
+- **A changed value** is written plainly: a whole number as an integer
+  (`862`), any other in the shortest form that reads back the same, a string
+  in double quotes, an array as `[a, b]`, a table as `{ k = v, k = v }`. Its
+  neighbours in an array or an inline table keep their bytes, and a comment
+  at the end of its line keeps its column while the line still fits before it.
+- **A new key** goes after its table's last key line, or before the `}` of an
+  inline table; **a new element** matches its array, on the one line or on a
+  line of its own with its neighbours' indent and trailing comma; **a new
+  shape** goes after the last one, after a blank line, with its keys in the
+  order the app gives.
+- **A shape's note** is the comment lines directly above its `[[shape]]`, with
+  no blank line between, and the comment at the end of the header line. It
+  moves and is deleted with the shape. A comment set apart by a blank line,
+  such as a section rule (`# ---- the cable … ----`) or the file's prose
+  header, belongs to no shape and stays where it is, so moving a shape (how
+  the draw order changes) never carries a heading with it.
+- **A save writes only over what was read.** If the file on disk is not the
+  bytes the app read or last saved, because an editor or a model changed it,
+  the save is refused and says what is there now; nothing is overwritten.
+
+Nothing is reformatted that an edit did not touch, and the file's meaning
+(templates, `like`, groups, props) is the engine's: setting a key on a shape
+that inherits it from a template writes the key on the shape.
+
 ## Checking a change to the library
 
 ```bash

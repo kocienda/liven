@@ -4,9 +4,9 @@ Liven draws full-frame graphics, moving or still, from two text files: a scene (
 
 ## Layout
 
-- `Sources/LivenKit/` — the engine: `loadDrawing(scene:style:styles:props:bindings:lenient:)` gives a `Drawing`; `writeFrames` and `writeMovie` (`Output.swift`) are the outputs. Shapes are one type each under `Shapes/`, listed in `ShapeKinds.all`. `TOML.swift` is the package's own reader, internal on purpose.
+- `Sources/LivenKit/` — the engine: `loadDrawing(scene:style:styles:props:bindings:lenient:)` gives a `Drawing`; `writeFrames` and `writeMovie` (`Output.swift`) are the outputs. Shapes are one type each under `Shapes/`, listed in `ShapeKinds.all`. `TOML.swift` is the package's own reader, internal on purpose, and lossless: `SceneFile.swift` is its public face, which reads a scene, style or prop file, changes values, shapes and notes by address, and saves without touching what an edit did not name.
 - `Sources/liven/` — the command: `liven render|still|check|shapes`, with the arguments `vid scene` takes in `vids`.
-- `Tests/LivenKitTests/` — XCTest over the engine and the TOML reader: `swift test`. `Fixtures/chirp-flat.toml` is the original `chirp` of `vids`, the reference `Examples/chirp.toml` is compared with frame by frame; it is never edited.
+- `Tests/LivenKitTests/` — XCTest over the engine and the TOML reader: `swift test`. `Fixtures/chirp-flat.toml` is the original `chirp` of `vids`, the reference `Examples/chirp.toml` is compared with frame by frame; it is never edited. `Fixtures/vids/` holds the posted Shorts' overtures, `vhome`'s `chirp` and the two overture styles, copied unedited for `SceneFile`'s round trips, and `Fixtures/values/` the values the reader before it read from every file of that corpus; neither is ever edited.
 - `Examples/` — `hello.toml`, a scene that needs nothing beside it; `chirp.toml`, the worked example of groups, anchors, `blink`, `type` and props; and `props/`, the props it uses (`phone.toml`). The tests read all three.
 - `check-frames` — the frame gate: draws the posted Shorts' scenes from a `vids` checkout with this checkout's `liven` and compares every frame with the reference cache.
 - `docs/liven.md` — the reference for a scene and a style. Read it before writing either.

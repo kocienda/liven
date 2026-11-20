@@ -1,0 +1,85 @@
+# The overture of short-language: "Tug has its own graphical language that tells you what the app is doing."
+#
+# The session dot's six states as big flat marks, one every quarter second, the first already in flight on frame
+# 0, into two rows of three: a blue disc (working), an amber disc (awaiting), a green disc in its ring (done), a
+# blue diamond (running in the background), a gray dot in its ring (idle) and a red disc in its ring (error).
+# Under them, seventh and last, the thinking wave: three white bars on the real wave's loop. The user asked for it
+# (2026-11-20): the language is more than the dots.
+# They stand to the snap; then the ground clears and each shrinks onto the real thing it stands for (`notes.dots`
+# in shot.json, the Workspaces card's six in order, and `notes.wave`, the working card's wave, as the camera's
+# `all` view shows them) and fades onto it, 0.5 s later. No words.
+#
+# The marks keep clear of each other. A live mark's pulse reaches 0.69 of `size` from its centre (0.65 for the
+# box's edge, and half the pulse's stroke), so two live marks side by side need 1.38 of `size` between centres:
+# 309 px at 224. The centres are 350 apart across and 360 down, which leaves 40 px between two pulses at their
+# widest. The first layout (268 at 330 apart) had the blue and amber pulses run into each other, and the user
+# rejected it (2026-11-20).
+#
+# How a mark is drawn, and what the user rejected twice, is in Sources/LivenKit/Shapes/Mark.swift in the liven repo.
+
+[beats]
+snap = 3.6
+
+# This Short's own tones: the awaiting dot's yellow and the done dot's green as the app shows them, and a shadow a
+# shade lighter under marks that pulse.
+[style.palette]
+amber = "#f5b400"
+green = "#2fbf5b"
+
+[style.shadow]
+alpha = 0.5
+
+# Centres, two rows of three and the wave under them, in the frame's upper two thirds; the lower third is the captions'.
+[template.mark]
+kind = "mark"
+size = 224
+
+[[shape]]
+like = "mark"
+state = "working"
+at = [190, 400]
+fly = { land = 0.25, from = [-700, -80], scale = 0.6 }
+tuck = { cell = "dots.0", fit = "box" }
+
+[[shape]]
+like = "mark"
+state = "awaiting"
+at = [540, 400]
+fly = { land = 0.5, from = [0, -760], scale = 0.6 }
+tuck = { cell = "dots.1", fit = "box" }
+
+[[shape]]
+like = "mark"
+state = "done"
+at = [890, 400]
+fly = { land = 0.75, from = [700, -80], scale = 0.6 }
+tuck = { cell = "dots.2", fit = "box" }
+
+[[shape]]
+like = "mark"
+state = "background"
+at = [190, 760]
+fly = { land = 1.0, from = [-700, 80], scale = 0.6 }
+tuck = { cell = "dots.3", fit = "box" }
+
+[[shape]]
+like = "mark"
+state = "idle"
+at = [540, 760]
+fly = { land = 1.25, from = [0, 900], scale = 0.6 }
+tuck = { cell = "dots.4", fit = "box" }
+
+[[shape]]
+like = "mark"
+state = "error"
+at = [890, 760]
+fly = { land = 1.5, from = [700, 80], scale = 0.6 }
+tuck = { cell = "dots.5", fit = "box" }
+
+# The wave: 300 px tall, so 207 across.
+[[shape]]
+kind = "wave"
+at = [540, 1110]
+size = 207
+fly = { land = 1.75, from = [0, 700], scale = 0.6 }
+tuck = { cell = "wave" }

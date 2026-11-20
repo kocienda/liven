@@ -1,0 +1,76 @@
+# The overture of short-shell: "AI coding can be like a game of ping-pong…"
+#
+# Three flat window tiles, one per app: blue (the AI app), amber (the editor) and a slate one carrying `>_` (the
+# terminal). A white ball is in flight on frame 0 and bounces once on each, and each tile dips as it is hit. At
+# `part` the ball is on its way out of the frame and the tiles widen into three rows of one stack, in a
+# transcript's order. They stand to the snap; then the ground clears and each row shrinks onto the real row it
+# stands for (`notes.rows` in shot.json: the prompt, the reply, the shell block, as the camera's `whole` view
+# shows them) and fades onto it. No words.
+#
+# It is over at 3.15 s. The first cut ran the ping-pong for 5.3 s, two rounds of the tiles, and the whole thing to
+# 7.9 s; the user rejected it (2026-11-20): an overture of five seconds and more is too long.
+
+[beats]
+part = 1.5
+snap = 2.75
+
+# The terminal's tile: dark, but a shade the dark ground does not swallow.
+[style.palette]
+slate = "#465066"
+
+# The tiles in the frame's upper two thirds; the lower third is the captions'.
+[template.tile]
+kind = "window"
+size = [440, 340]
+
+# A hit: the tile gives 18 px and comes back.
+[[shape]]
+like = "tile"
+color = "blue"
+at = [290, 440]
+fly = { land = 0.2, from = [-700, -60], scale = 0.7 }
+move = [
+  { at = 0.4, dur = 0.08, to = [290, 458] },
+  { at = 0.48, dur = 0.17, to = [290, 440] },
+  { at = "part", stagger = 0.05, dur = 0.5, to = [540, 400], size = [860, 190] },
+]
+tuck = { cell = "rows.0", dur = 0.4 }
+
+[[shape]]
+like = "tile"
+color = "amber"
+at = [790, 440]
+fly = { land = 0.4, from = [700, -60], scale = 0.7 }
+move = [
+  { at = 0.85, dur = 0.08, to = [790, 458] },
+  { at = 0.93, dur = 0.17, to = [790, 440] },
+  { at = "part", stagger = 0.05, dur = 0.5, to = [540, 640], size = [860, 190] },
+]
+tuck = { cell = "rows.1", dur = 0.4 }
+
+[[shape]]
+like = "tile"
+color = "slate"
+numeral = ">_"
+ink = "white"
+at = [540, 920]
+fly = { land = 0.6, from = [0, 800], scale = 0.7 }
+move = [
+  { at = 1.3, dur = 0.08, to = [540, 938] },
+  { at = 1.38, dur = 0.17, to = [540, 920] },
+  { at = "part", stagger = 0.05, dur = 0.5, to = [540, 880], size = [860, 190] },
+]
+tuck = { cell = "rows.2", dur = 0.4 }
+
+# The ball: thrown from the left before frame 0, once on each tile, and out of the frame as the tiles part.
+[[shape]]
+kind = "disc"
+color = "white"
+size = 96
+at = [-80, 520]
+move = [
+  { at = -0.1, dur = 0.5, to = [290, 350], arc = 150 },
+  { at = 0.4, dur = 0.45, to = [790, 350], arc = 170 },
+  { at = 0.85, dur = 0.45, to = [540, 830], arc = 150 },
+  { at = 1.3, dur = 0.45, to = [1240, 1300], arc = 220, gone = true },
+]

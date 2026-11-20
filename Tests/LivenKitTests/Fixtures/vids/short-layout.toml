@@ -1,0 +1,21 @@
+# The overture of short-layout: "Before Tug, my AI workspace was hard to organize. Now every card lives in a
+# numbered slot…"
+#
+# Window silhouettes pile up over the whole frame, and at the snap (on "Now") four of them move into the deck's
+# slots (`slots` in shot.json) and are numbered. `lands` is when each of the six windows comes to rest, on the
+# hook's stressed words (the first is in flight on frame 0). The numbers are all standing by the snap + 0.7 s and
+# stand through "numbered slot"; the graphics hold to `until` and the composer fades them off the real deck over
+# `fade`.
+#
+# The pile is its own choreography (Sources/LivenKit/Pile.swift in the liven repo), not shapes and acts: each
+# landing nudges the windows under it, and the losers are thrown clear.
+
+choreography = "pile"
+lands = [0.35, 1.0, 1.6, 2.1, 2.75, 3.25]
+snap = 3.96
+until = 6.4
+fade = 0.35
+
+# The pile's blue, a shade lighter than the style's.
+[style.palette]
+blue = "#3d8bff"

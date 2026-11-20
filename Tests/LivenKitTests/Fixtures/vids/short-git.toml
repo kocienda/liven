@@ -1,0 +1,77 @@
+# The overture of short-git: "Two AI sessions in one git checkout produce a tangled pile of changes. Tug knows
+# which session changed which file."
+#
+# Six flat pages, blue and amber alternating, each with a folded corner and no text, land on one mixed pile, the
+# last on "pile". At `part` (on "Tug knows") the pile sorts itself: each page widens into a row, the three blue
+# rows rising into one stack and the three amber ones dropping into another. The two stacks stand through "which
+# session changed which file" to the snap; then the ground clears and each row shrinks onto the real file row it
+# stands for (`notes.rows` in shot.json, as the camera's `both` view shows them) and fades onto it, 0.5 s later.
+#
+# A poster of it, the pile above and the sorted rows below (each panel is t, scale, the scene's height that goes
+# to the still's height):
+#
+#     overture still videos/short-git/overture.toml --out poster.png --panel 4.5,0.62,729,520 --panel 7,0.62,726,1250
+
+[beats]
+part = 5.46
+snap = 7.75
+
+# A page on the pile, and its trip to its row: the k-th page of each colour takes the k-th row of its stack. The
+# stacks are three rows each in the frame's upper two thirds; the lower third is the captions'.
+[template.page]
+kind = "page"
+size = [360, 460]
+
+[[shape]]
+like = "page"
+color = "blue"
+at = [430, 560]
+tilt = -9
+fly = { land = 0.25, from_at = [-360, 200] }
+move = { at = "part", stagger = 0.05, dur = 0.55, to = [540, 266], size = [820, 132], morph = true }
+tuck = { cell = "rows.top.0" }
+
+[[shape]]
+like = "page"
+color = "amber"
+at = [650, 610]
+tilt = 7
+fly = { land = 0.95, from_at = [1440, 260] }
+move = { at = "part", stagger = 0.05, dur = 0.55, to = [540, 866], size = [820, 132], morph = true }
+tuck = { cell = "rows.bottom.0" }
+
+[[shape]]
+like = "page"
+color = "blue"
+at = [520, 760]
+tilt = 5
+fly = { land = 1.65, from_at = [-360, 900] }
+move = { at = "part", stagger = 0.05, dur = 0.55, to = [540, 426], size = [820, 132], morph = true }
+tuck = { cell = "rows.top.1" }
+
+[[shape]]
+like = "page"
+color = "amber"
+at = [400, 880]
+tilt = -6
+fly = { land = 2.35, from_at = [1440, 1150] }
+move = { at = "part", stagger = 0.05, dur = 0.55, to = [540, 1026], size = [820, 132], morph = true }
+tuck = { cell = "rows.bottom.1" }
+
+[[shape]]
+like = "page"
+color = "blue"
+at = [670, 900]
+tilt = -3
+fly = { land = 3.05, from_at = [-360, 1300] }
+move = { at = "part", stagger = 0.05, dur = 0.55, to = [540, 586], size = [820, 132], morph = true }
+tuck = { cell = "rows.top.2" }
+
+[[shape]]
+like = "page"
+color = "amber"
+at = [540, 660]
+tilt = 11
+fly = { land = 3.78, from_at = [1440, -200] }
+move = { at = "part", stagger = 0.05, dur = 0.55, to = [540, 1186], size = [820, 132], morph = true }
+tuck = { cell = "rows.bottom.2" }
