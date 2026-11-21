@@ -44,8 +44,13 @@ public struct TimelineScale: Equatable {
     /// The ruler's ticks: a `minor` step whose ticks are at least `minorGap` points apart, and a `major` one, a whole
     /// number of minors, whose labels are at least `labelGap` apart.
     public func ticks(minorGap: Double = 8, labelGap: Double = 56) -> (minor: Double, major: Double) {
-        let minor = Self.steps.first { $0 * pointsPerSecond >= minorGap } ?? Self.steps.last!
-        let major = Self.steps.first { $0 >= minor && $0 * pointsPerSecond >= labelGap && Self.multiple($0, of: minor) } ?? max(minor, Self.steps.last!)
+        ticks(from: Self.steps, minorGap: minorGap, labelGap: labelGap)
+    }
+
+    /// The ticks from `steps`, smallest first, in seconds.
+    func ticks(from steps: [Double], minorGap: Double, labelGap: Double) -> (minor: Double, major: Double) {
+        let minor = steps.first { $0 * pointsPerSecond >= minorGap } ?? steps.last!
+        let major = steps.first { $0 >= minor && $0 * pointsPerSecond >= labelGap && Self.multiple($0, of: minor) } ?? max(minor, steps.last!)
         return (minor, major)
     }
 
@@ -62,15 +67,101 @@ public struct TimelineScale: Equatable {
     }
 }
 
+/// What the ruler and the strip's readout count in, chosen under View ▸ Ruler Units for every window. Only what is
+/// shown changes: a time typed anywhere is still read as the scene writes it.
+public enum RulerUnits: String, CaseIterable {
+    /// Seconds, as the scene writes them: `3 s`, `1.5`.
+    case seconds
+    /// Frames, numbered from 0 as the app numbers them, ticks on whole frames.
+    case frames
+    /// `HH:MM:SS:FF` at the scene's rate, a second being that many frames.
+    case timecode
+
+    /// The name in the menu.
+    public var title: String {
+        switch self {
+        case .seconds: return "Seconds"
+        case .frames: return "Frames"
+        case .timecode: return "Timecode"
+        }
+    }
+
+    /// The least room between two labels, which a timecode's length needs more of.
+    var labelGap: Double { self == .timecode ? 84 : 56 }
+
+    /// The frames a timecode's second holds: the scene's rate, whole.
+    static func rate(_ fps: Double) -> Int { max(Int(fps.rounded()), 1) }
+
+    /// The steps between ticks the ruler chooses from at `fps`, in seconds: whole frames for frames, and for timecode
+    /// the frames that divide its second evenly, then whole seconds of it.
+    func steps(fps: Double) -> [Double] {
+        let fps = fps > 0 ? fps : 30
+        switch self {
+        case .seconds:
+            return TimelineScale.steps
+        case .frames:
+            return [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000].map { $0 / fps }
+        case .timecode:
+            let rate = Self.rate(fps)
+            let within = [1, 2, 3, 4, 5, 6, 8, 10, 12, 15].filter { $0 < rate && rate % $0 == 0 }
+            let seconds = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600].map { $0 * rate }
+            return (within + seconds).map { Double($0) / fps }
+        }
+    }
+
+    /// A tick's label at `time`, for ticks `step` apart at `fps`.
+    public func label(_ time: Double, step: Double, fps: Double) -> String {
+        switch self {
+        case .seconds: return TimelineScale.label(time, step: step)
+        case .frames: return "\(Self.frame(time, fps: fps))"
+        case .timecode: return Self.timecode(frame: Self.frame(time, fps: fps), fps: fps)
+        }
+    }
+
+    /// The frame a time is, to the nearest.
+    static func frame(_ time: Double, fps: Double) -> Int { Int((time * (fps > 0 ? fps : 30)).rounded()) }
+
+    /// Frame `f` as `HH:MM:SS:FF`, a second being the scene's rate in frames.
+    public static func timecode(frame f: Int, fps: Double) -> String {
+        let rate = Self.rate(fps), f = max(f, 0)
+        let s = f / rate
+        return String(format: "%02d:%02d:%02d:%02d", s / 3600, s / 60 % 60, s % 60, f % rate)
+    }
+
+    /// The strip's readout at frame `f`: `1.23 s   frame 37 / 207` in seconds, `frame 37 / 207` in frames, and
+    /// `00:00:01:07   frame 37 / 207` in timecode, the last frame's number after the slash.
+    public func readout(frame f: Int, timeline: Timeline) -> String {
+        switch self {
+        case .seconds: return String(format: "%.2f s   frame %d / %d", timeline.time(of: f), f, timeline.last)
+        case .frames: return "frame \(f) / \(timeline.last)"
+        case .timecode: return "\(Self.timecode(frame: timeline.clamp(f), fps: timeline.fps))   frame \(f) / \(timeline.last)"
+        }
+    }
+}
+
+extension TimelineScale {
+    /// The ruler's ticks in `units` at `fps`: as `ticks(minorGap:labelGap:)`, from the steps those units count in, so
+    /// frames tick on whole frames and timecode on frames that divide its second.
+    public func ticks(in units: RulerUnits, fps: Double, minorGap: Double = 8) -> (minor: Double, major: Double) {
+        ticks(from: units.steps(fps: fps), minorGap: minorGap, labelGap: units.labelGap)
+    }
+}
+
 /// The timeline's heights, and the one the window keeps in the defaults.
 public enum TimelineHeights {
     /// Play, the readout, loop and zoom.
     public static let strip = 28.0
-    /// The beats and the end in a band of their own over the seconds, so a marker's name never covers a second's;
-    /// then the seconds, their ticks and the playhead's head.
-    public static let ruler = beatBand + 24.0
-    /// The ruler's band for the markers' names.
+    /// The time on top: the seconds, their ticks and the playhead's head; then the beats, the stills and the end in
+    /// a band of their own under it, nearer the rows they time, so a marker's name never covers a second's.
+    public static let ruler = timeBand + beatBand
+    /// The ruler's top band, for the time.
+    public static let timeBand = 24.0
+    /// The ruler's band for the markers' names, under the time.
     public static let beatBand = 16.0
+    /// Where the time band stands, in points from the ruler's top.
+    public static let timeBandTop = 0.0
+    /// Where the markers' band stands, in points from the ruler's top: straight under the time.
+    public static let beatBandTop = timeBandTop + timeBand
     /// One shape or group.
     public static let row = 22.0
     /// The rows a timeline starts with.
@@ -90,10 +181,12 @@ public enum TimelineHeights {
     }
 }
 
-/// The timeline's settings, in the app's defaults, for every window: its height and whether it is folded.
+/// The timeline's settings, in the app's defaults, for every window: its height, whether it is folded and what its
+/// ruler counts in.
 extension Settings {
     static let timelineHeightKey = "TimelineHeight"
     static let timelineFoldedKey = "TimelineFolded"
+    static let rulerUnitsKey = "RulerUnits"
 
     /// The timeline's height as last dragged, never less than folded; the starting height until it is dragged.
     public var timelineHeight: Double {
@@ -108,5 +201,11 @@ extension Settings {
     public var timelineFolded: Bool {
         get { defaults.bool(forKey: Self.timelineFoldedKey) }
         nonmutating set { defaults.set(newValue, forKey: Self.timelineFoldedKey) }
+    }
+
+    /// What the ruler and the readout count in, chosen under View ▸ Ruler Units: seconds until it is chosen.
+    public var rulerUnits: RulerUnits {
+        get { defaults.string(forKey: Self.rulerUnitsKey).flatMap(RulerUnits.init(rawValue:)) ?? .seconds }
+        nonmutating set { defaults.set(newValue.rawValue, forKey: Self.rulerUnitsKey) }
     }
 }

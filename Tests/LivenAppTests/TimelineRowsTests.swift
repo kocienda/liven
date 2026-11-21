@@ -1,4 +1,4 @@
-import LivenAppCore
+@testable import LivenAppCore
 import LivenKit
 import XCTest
 
@@ -108,6 +108,72 @@ final class TimelineRowsTests: XCTestCase {
         XCTAssertEqual(TimelineRows.visible(rows, closed: ["group.outer"]).map(\.caption), ["shape[0]", "group.outer", "shape[3]", "group.empty"])
         XCTAssertEqual(TimelineRows.visible(rows, closed: ["group.inner"]).map(\.caption), ["shape[0]", "group.outer", "group.inner", "shape[2]", "shape[3]", "group.empty"])
         XCTAssertEqual(TimelineRows.visible(rows, closed: []).count, rows.count)
+    }
+
+    func testEachActsKeyframesAreItsPosesTimes() throws {
+        let rows = try rows("""
+        end = 6
+
+        [[shape]]
+        kind = "rect"
+        at = [0, 0]
+        size = [10, 10]
+        fly = { land = 1, from = [100, 0], flight = 0.5 }
+        move = [{ at = 2, dur = 0.5, to = [5, 5] }, { at = 3, dur = 0.25, to = [9, 9] }]
+        exit = { at = 4, dur = 0.5 }
+
+        [[shape]]
+        kind = "text"
+        text = "hello"
+        at = [0, 0]
+        size = [100, 20]
+        appear = { at = 1, dur = 0.5 }
+        type = { at = 1, dur = 0.5 }
+
+        [[shape]]
+        kind = "rect"
+        at = [0, 0]
+        size = [10, 10]
+        blink = { at = 1, off = 0.25, on = 0.5, count = 2 }
+
+        [[shape]]
+        kind = "rect"
+        at = [0, 0]
+        size = [10, 10]
+        blink = { at = 1, off = 0.25, on = 0.5, count = 2, stay = false }
+        """)
+        func dots(_ bar: TimelineBar) -> [String] {
+            bar.dots.map { dot in
+                switch dot.pose {
+                case .start: return "start \(dot.time)"
+                case .end: return "end \(dot.time)"
+                case .change(let n): return "\(n) \(dot.time)"
+                }
+            }
+        }
+        // A fly from take-off to `land`; each step of a move and an exit from start to end.
+        XCTAssertEqual(rows[0].bars.map(dots), [["start 0.5", "end 1.0"], ["start 2.0", "end 2.5"], ["start 3.0", "end 3.25"], ["start 4.0", "end 4.5"]])
+        // An appear over 1.2 of its `dur`, and a type from `at` to its last character: four gaps of five, 0.4 of 0.5.
+        XCTAssertEqual(rows[1].bars.map(dots), [["start 1.0", "end 1.6"]])
+        XCTAssertEqual(rows[1].gates.map(dots), [["start 1.0", "end 1.4"]])
+        // A blink at each change of dark and lit; one that never relights has no last change.
+        XCTAssertEqual(rows[2].gates.map(dots), [["0 1.0", "1 1.25", "2 1.75", "3 2.0"]])
+        XCTAssertEqual(rows[3].gates.map(dots), [["0 1.0", "1 1.25", "2 1.75"]])
+    }
+
+    func testADotThatWouldCrowdItsNeighbourIsNotShown() {
+        let blink = TimelineBar(act: "blink", move: nil, entry: nil, label: "blink", kind: .gating, start: 1, end: 2, dark: [
+            SceneSchedule.Span(start: 1, end: 1.25), SceneSchedule.Span(start: 1.75, end: 2),
+        ])
+        func times(_ pps: Double) -> [Double] { TimelineDot.shown(blink, pointsPerSecond: pps, gap: 10).map(\.time) }
+        // Wide, every change; at 30 points a second the quarter-second darks crowd, and each keeps its later end.
+        XCTAssertEqual(times(100), [1, 1.25, 1.75, 2])
+        XCTAssertEqual(times(30), [1.25, 2])
+        // A bar shorter than the gap shows none, so it is dragged by its body alone.
+        XCTAssertEqual(times(8), [])
+        let move = TimelineBar(act: "move", move: 0, entry: nil, label: "move", kind: .moving, start: 1, end: 1.1, dark: [])
+        XCTAssertEqual(TimelineDot.shown(move, pointsPerSecond: 200, gap: 10).map(\.pose), [.start, .end])
+        XCTAssertEqual(TimelineDot.shown(move, pointsPerSecond: 50, gap: 10).map(\.pose), [])
     }
 
     func testChirpsRowsReadAsItsFile() throws {

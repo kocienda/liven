@@ -68,6 +68,9 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     private var timeline = Timeline(fps: 30, frames: 1)
     private var cache = FrameCache<CGImage>(limit: cacheLimit, frames: 1)
     private var scheduler = FrameScheduler()
+    /// View ▸ Onion Skin, for this window; and the frames it has drawn without the ground, for the playhead's ghosts.
+    private var onionSkin = false
+    private var onion: [Int: CGImage] = [:]
     /// The frame the screen is on, or is on its way to.
     private var playhead = 0
     private var loop = false
@@ -199,7 +202,16 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             self?.go(to: f)
         }
         timelineView.onHeight = { [weak self] h, ended in self?.dragTimeline(to: h, ended: ended) }
-        timelineView.onRow = { [weak self] row, shift in self?.picked { s, p in TimelinePicking.row(row, shift: shift, selection: &s, part: &p) } }
+        timelineView.onRow = { [weak self] row, shift in
+            guard let self else { return }
+            if let refusal = TimelinePicking.locked(row) {
+                self.tell(refusal.message)
+                return
+            }
+            self.picked { s, p in TimelinePicking.row(row, shift: shift, selection: &s, part: &p) }
+        }
+        timelineView.onFlag = { [weak self] row, key in self?.flag(key, of: row) }
+        timelineView.onReorder = { [weak self] row, place in self?.reorder(row, to: place) }
         timelineView.onBar = { [weak self] bar, row, handle, t in self?.pressedBar(bar, on: row, handle: handle, at: t) }
         timelineView.onBarDrag = { [weak self] t, keys, ended in self?.draggedBar(to: t, snaps: !keys.contains(.command), ended: ended) }
         timelineView.onMarker = { [weak self] marker in self?.pressedMarker(marker) }
@@ -297,6 +309,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         generation += 1
         scheduler.reset()
         drawFailed = false
+        onion.removeAll()
+        canvas.onion = nil
         shown = doc.version
         timelineView.sceneRows = (drawing as? Scene).map { TimelineRows.make($0.schedule, file: doc.scene?.file) } ?? []
         timelineView.beats = (drawing as? Scene)?.schedule.beats ?? []
@@ -376,6 +390,9 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         playhead = timeline.clamp(f)
         updateTransport()
         showSelection()
+        let keep = Set(onionFrames)
+        onion = onion.filter { keep.contains($0.key) }
+        showOnion()
         if let image = cache[playhead] {
             canvas.image = image
             scheduler.satisfied()
@@ -388,21 +405,59 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// Starts the next draw, if none is in flight: the frame the screen wants, else the next one ahead to keep.
     private func pump() {
         let fill = drawFailed ? nil : cache.nextToFill(playhead: playhead, size: frameBytes)
-        if let next = scheduler.start(fill: fill) { draw(next) }
+        let ghosts = drawFailed ? [] : onionFrames.filter { onion[$0] == nil }
+        if let next = scheduler.start(ghosts: ghosts, playing: playing, fill: fill) { draw(next, ghost: scheduler.ghost) }
     }
 
-    private func draw(_ f: Int) {
+    /// The frames onion skin draws without the ground at the playhead: none while it is off, while playing, or for a
+    /// still.
+    private var onionFrames: [Int] {
+        guard onionSkin, !playing, drawing != nil, !isStill else { return [] }
+        let settings = Settings()
+        return OnionSkin.frames(at: playhead, in: timeline, count: settings.onionCount, step: settings.onionStep)
+    }
+
+    /// The playhead's ghosts on the canvas, once the frame without its ground is drawn to stand over them.
+    private func showOnion() {
+        guard let top = onion[playhead], !onionFrames.isEmpty else {
+            canvas.onion = nil
+            return
+        }
+        let settings = Settings()
+        let (before, after) = OnionSkin.ghosts(at: playhead, in: timeline, count: settings.onionCount, step: settings.onionStep)
+        canvas.onion = (top, before.compactMap { onion[$0] }, after.compactMap { onion[$0] }, settings.onionCount)
+    }
+
+    /// View ▸ Onion Skin: the ghosts around the playhead while paused, in this window.
+    @objc func toggleOnionSkin(_ sender: Any?) {
+        onionSkin.toggle()
+        if !onionSkin { onion.removeAll() }
+        showOnion()
+        pump()
+    }
+
+    private func draw(_ f: Int, ghost: Bool = false) {
         guard let drawing else { return }
         let t = timeline.time(of: f), gen = generation
         drawQueue.async { [weak self] in
-            let result = Result { try autoreleasepool { try drawing.image(at: t, panels: []) } }
-            DispatchQueue.main.async { [weak self] in self?.drew(f, result, generation: gen) }
+            let result = Result { try autoreleasepool { try ghost ? drawing.image(at: t, scale: 1, ground: false) : drawing.image(at: t, panels: []) } }
+            DispatchQueue.main.async { [weak self] in self?.drew(f, result, ghost: ghost, generation: gen) }
         }
     }
 
-    private func drew(_ f: Int, _ result: Result<CGImage, Error>, generation gen: Int) {
+    private func drew(_ f: Int, _ result: Result<CGImage, Error>, ghost: Bool = false, generation gen: Int) {
         guard gen == generation else { return }
         let show = scheduler.finished(f)
+        if ghost {
+            switch result {
+            case .success(let image) where onionFrames.contains(f):
+                onion[f] = image
+                showOnion()
+            case .success: break
+            case .failure: drawFailed = true
+            }
+            return pump()
+        }
         switch result {
         case .success(let image):
             cache.insert(image, bytes: image.bytesPerRow * image.height, frame: f, playhead: playhead)
@@ -545,7 +600,10 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             pending = edit
             guard let drawn = doc.preview(edit) else { return }
             let t = timeline.time(of: playhead)
-            if let image = try? drawn.drawing.image(at: t, panels: []) { canvas.image = image }
+            if let image = try? drawn.drawing.image(at: t, panels: []) {
+                canvas.image = image
+                canvas.onion = nil
+            }
             if let moved = (drawn.drawing as? Scene)?.layout(at: t) { show(selection, in: moved) }
         }
     }
@@ -569,6 +627,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         // A change that was not saved leaves the drawing as it was: put its frame back over the preview.
         if doc.version == before {
             canvas.image = cache[playhead] ?? canvas.image
+            showOnion()
             showSelection()
             if cache[playhead] == nil { go(to: playhead) }
         }
@@ -594,10 +653,18 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     }
 
     /// A press on a bar: its thing and that act selected, the act's row opened in the inspector's Acts pane, and the
-    /// bar held for a drag of its body or its end.
+    /// bar held for a drag of its body or of a keyframe dot; a press on a dot puts the playhead on it.
     private func pressedBar(_ bar: TimelineBar, on row: TimelineRow, handle: TimelineDragging.Handle, at t: Double) {
+        if let refusal = TimelinePicking.locked(row) {
+            barDrag = nil
+            return tell(refusal.message)
+        }
         picked { s, p in TimelinePicking.bar(bar, on: row, selection: &s, part: &p) }
         pending = nil
+        if case .dot(let dot) = handle {
+            pause()
+            go(to: timeline.frame(at: dot.time))
+        }
         let targets = TimelineSnapping.targets(rows: timelineView.sceneRows, beats: timelineView.beats, playhead: timeline.time(of: playhead),
                                                end: drawing?.until ?? 0, except: part)
         // A timeline kept from a drawing whose file does not read now, or a `.json` scene's, is not dragged.
@@ -618,14 +685,15 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         guard let file = doc.scene?.file else { return }
         let within = snaps ? TimelineSnapping.reach / timelineView.scale.pointsPerSecond : 0
         let result: Result<Edit, Placing.Refusal>
-        if held.handle == .body {
+        switch held.handle {
+        case .body:
             let s = TimelineSnapping.move(start: held.bar.start, end: held.bar.end, by: t - held.from, to: held.targets, within: within)
             timelineView.guide = s.guide
             result = TimelineDragging.move(held.part, bar: held.bar, by: s.delta, in: file)
-        } else {
-            let s = TimelineSnapping.time(TimelineDragging.handleTime(of: held.bar) + t - held.from, to: held.targets, within: within)
+        case .dot(let dot):
+            let s = TimelineSnapping.time(dot.time + t - held.from, to: held.targets, within: within)
             timelineView.guide = s.guide
-            result = TimelineDragging.size(held.part, bar: held.bar, to: s.time, in: file)
+            result = TimelineDragging.drag(held.part, bar: held.bar, dot: dot, to: s.time, in: file)
         }
         showDragged(result)
     }
@@ -655,7 +723,10 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             pending = edit
             guard let drawn = doc.preview(edit), let scene = drawn.drawing as? Scene else { return }
             let time = timeline.time(of: playhead)
-            if let image = try? drawn.drawing.image(at: time, panels: []) { canvas.image = image }
+            if let image = try? drawn.drawing.image(at: time, panels: []) {
+                canvas.image = image
+                canvas.onion = nil
+            }
             show(selection, in: scene.layout(at: time))
             timelineView.sceneRows = TimelineRows.make(scene.schedule, file: drawn.file)
             timelineView.beats = scene.schedule.beats
@@ -708,6 +779,102 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         case .beat(let name): showDragged(.success(TimelineBeats.move(name, to: s.time)))
         case .still(let name): showDragged(Stills.move(name, by: s.time - held.from, in: file))
         case .end: showDragged(TimelineBeats.moveEnd(by: s.time - held.from, from: held.from, in: file))
+        }
+    }
+
+    /// A row's eye or lock pressed: Hide or Show, Lock or Unlock, saved at once as one edit; the reason in the bar for a
+    /// thing hidden or locked by its group.
+    private func flag(_ key: Hiding.Key, of row: TimelineRow) {
+        guard let file = doc.scene?.file, doc.failure == nil else { return }
+        switch Hiding.toggle(key, of: row.address, in: file) {
+        case .failure(let refusal): tell(refusal.message)
+        case .success(let edit): perform(edit)
+        }
+    }
+
+    /// A row dropped among its siblings: its entries moved in the file, one undo step, and it alone selected where
+    /// it went.
+    private func reorder(_ row: TimelineRow, to place: TimelineReordering.Place) {
+        guard let file = doc.scene?.file, doc.failure == nil else { return }
+        pause()
+        switch TimelineReordering.move(row, to: place, rows: timelineView.sceneRows, in: file) {
+        case .failure(let refusal):
+            tell(refusal.message)
+        case .success(let (edit, moved)):
+            tell(nil)
+            let before = doc.version
+            doc.perform(edit)
+            if doc.version != before {
+                selection = Selection([moved], scope: row.parent)
+                part = nil
+                if let layout { selection.resolve(in: layout) }
+                showSelection()
+            }
+        }
+    }
+
+    // MARK: cut, copy and paste of a bar
+
+    /// The bar of the act selected on the timeline, on its row.
+    private var selectedBar: (bar: TimelineBar, row: TimelineRow)? {
+        guard let part, case .act = part else { return nil }
+        for row in timelineView.sceneRows {
+            if let bar = (row.bars + row.gates).first(where: { part.names($0, on: row) }) { return (bar, row) }
+        }
+        return nil
+    }
+
+    /// The row a paste writes on: the one thing selected.
+    private var pasteRow: TimelineRow? {
+        guard selection.addresses.count == 1 else { return nil }
+        return timelineView.sceneRows.first { $0.address == selection.addresses[0] }
+    }
+
+    /// Edit ▸ Copy with an act selected: its table as TOML text, and under the private type its address and file.
+    @objc func copy(_ sender: Any?) {
+        guard let file = doc.scene?.file, let part, let (bar, _) = selectedBar else { return }
+        switch TimelineClipping.copy(part, bar: bar, in: file) {
+        case .failure(let refusal): tell(refusal.message)
+        case .success(let clip):
+            tell(nil)
+            let pasteboard = NSPasteboard.general
+            pasteboard.clearContents()
+            pasteboard.setString(clip.text + "\n", forType: .string)
+            if case .act(let thing, _, _) = part, let address = part.actsRow(in: file)?.address ?? Optional(thing),
+               let data = try? JSONEncoder().encode(TimelineClipping.Source(clip, address: address, file: doc.fileURL)) {
+                pasteboard.setData(data, forType: NSPasteboard.PasteboardType(TimelineClipping.pasteboardType))
+            }
+        }
+    }
+
+    /// Edit ▸ Cut: Copy, and the act deleted as Delete deletes it.
+    @objc func cut(_ sender: Any?) {
+        guard selectedBar != nil else { return }
+        copy(sender)
+        deleteSelection(sender)
+    }
+
+    /// Edit ▸ Paste with one thing selected: the act on the pasteboard written on its row at the playhead, one undo
+    /// step, with a line in the bar for the act it replaced or the reason it writes nothing.
+    @objc func paste(_ sender: Any?) {
+        guard let file = doc.scene?.file, doc.failure == nil, let row = pasteRow, let scene = drawing as? Scene else { return }
+        pause()
+        let pasteboard = NSPasteboard.general
+        let source = pasteboard.data(forType: NSPasteboard.PasteboardType(TimelineClipping.pasteboardType))
+            .flatMap { try? JSONDecoder().decode(TimelineClipping.Source.self, from: $0) }
+        let text = pasteboard.string(forType: .string) ?? source?.text ?? ""
+        // The private type's lead holds while the text is what it copied.
+        let lead = source.flatMap { $0.text.trimmingCharacters(in: .whitespacesAndNewlines) == text.trimmingCharacters(in: .whitespacesAndNewlines) ? $0.lead : nil }
+        let made = TimelineClipping.clip(text: text, lead: lead).flatMap { clip in
+            TimelineClipping.paste(clip, on: row, at: timeline.time(of: playhead), beats: scene.schedule.beats, fps: scene.env.fps, in: file)
+        }
+        switch made {
+        case .failure(let refusal): tell(refusal.message)
+        case .success(let pasted):
+            tell(nil)
+            let before = doc.version
+            doc.perform(pasted.edit)
+            if doc.version != before, let note = pasted.note { tell(note) }
         }
     }
 
@@ -776,6 +943,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// The canvas and the timeline as the drawing has them, over a preview that was not saved.
     private func restoreTimeline() {
         canvas.image = cache[playhead] ?? canvas.image
+        showOnion()
         timelineView.sceneRows = (drawing as? Scene).map { TimelineRows.make($0.schedule, file: doc.scene?.file) } ?? []
         timelineView.beats = (drawing as? Scene)?.schedule.beats ?? []
         timelineView.stills = (drawing as? Scene)?.schedule.stills ?? []
@@ -833,6 +1001,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             }
             return
         }
+        if let file = doc.scene?.file, let refusal = Hiding.refusal(changing: selection.addresses, in: file) { return tell(refusal.message) }
         run(Arranging.delete(selection.addresses).map { ($0, []) })
     }
 
@@ -848,6 +1017,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
 
     private func arrange(_ order: Arranging.Order) {
         guard let file = doc.scene?.file else { return }
+        if let refusal = Hiding.refusal(changing: selection.addresses, in: file) { return tell(refusal.message) }
         run(Arranging.arrange(order, selection.addresses, in: file))
     }
 
@@ -1074,6 +1244,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         let timer = Timer(timeInterval: Self.tick, repeats: true) { [weak self] _ in self?.advance() }
         RunLoop.main.add(timer, forMode: .common)
         self.timer = timer
+        canvas.onion = nil
         updateTransport()
     }
 
@@ -1084,7 +1255,14 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         clock = nil
         updateTransport()
         // The inspector held still while the scene played: it catches up with where the playhead stopped.
-        if wasPlaying { tellInspector(layout) }
+        if wasPlaying {
+            tellInspector(layout)
+            // Onion skin's ghosts are drawn while the scene stands still.
+            if onionSkin {
+                showOnion()
+                pump()
+            }
+        }
     }
 
     /// One look at the clock while playing.
@@ -1139,6 +1317,14 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             // A still's window has no timeline to hide.
             return !isStill
         }
+        if item.action == #selector(toggleOnionSkin(_:)) {
+            item.state = onionSkin ? .on : .off
+            return drawing != nil && !isStill
+        }
+        if item.action == #selector(chooseRulerUnits(_:)) {
+            item.state = item.representedObject as? String == timelineView.units.rawValue ? .on : .off
+            return !isStill
+        }
         if exporting != nil { return false }
         switch item.action {
         case #selector(togglePlayback(_:)):
@@ -1176,6 +1362,12 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             return takesDrops && !selection.isEmpty
         case #selector(saveAsTemplate(_:)):
             return doc.fileURL != nil && doc.failure == nil && !doc.isProp
+        case #selector(copy(_:)), #selector(cut(_:)):
+            return doc.failure == nil && doc.scene?.file != nil && selectedBar != nil
+        case #selector(paste(_:)):
+            let types = NSPasteboard.general.types ?? []
+            return doc.failure == nil && doc.scene?.file != nil && pasteRow != nil
+                && (types.contains(.string) || types.contains(NSPasteboard.PasteboardType(TimelineClipping.pasteboardType)))
         case #selector(deleteSelection(_:)), #selector(duplicateSelection(_:)),
              #selector(bringToFront(_:)), #selector(bringForward(_:)), #selector(sendBackward(_:)), #selector(sendToBack(_:)):
             if item.action == #selector(deleteSelection(_:)), part != nil { return doc.failure == nil && doc.scene?.file != nil }
@@ -1294,6 +1486,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         guard let drawing, let window, exporting == nil else { return }
         pause()
         let sheet = ExportSheet(heading: heading, counting: noun)
+        sheet.note = Hiding.exportNote(hidden: [(drawing as? Scene)?.schedule.hiddenCount ?? 0])
         exporting = sheet
         window.beginSheet(sheet)
         let flag = sheet.flag
@@ -1406,6 +1599,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         // A change that was not saved leaves the drawing as it was: its frame goes back over any preview.
         if doc.version == before {
             canvas.image = cache[playhead] ?? canvas.image
+            showOnion()
             if cache[playhead] == nil { go(to: playhead) } else { showSelection() }
         }
     }
@@ -1415,7 +1609,10 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         pause()
         guard let drawn = doc.preview(edit) else { return }
         let t = timeline.time(of: playhead)
-        if let image = try? drawn.drawing.image(at: t, panels: []) { canvas.image = image }
+        if let image = try? drawn.drawing.image(at: t, panels: []) {
+            canvas.image = image
+            canvas.onion = nil
+        }
         if let moved = (drawn.drawing as? Scene)?.layout(at: t) { show(selection, in: moved) }
     }
 
@@ -1474,6 +1671,15 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     private func showTimeline(_ settings: Settings) {
         timelineView.folded = settings.timelineFolded
         timelineHeight.constant = Self.timelineHeight(settings)
+        timelineView.units = settings.rulerUnits
+    }
+
+    /// View ▸ Ruler Units: what every window's ruler and readout count in, kept for the next launch.
+    @objc func chooseRulerUnits(_ sender: Any?) {
+        guard let raw = (sender as? NSMenuItem)?.representedObject as? String, let units = RulerUnits(rawValue: raw) else { return }
+        let settings = Settings()
+        settings.rulerUnits = units
+        showTimeline(settings)
     }
 
     /// The boundary with the canvas dragged to make the timeline `height` tall, the canvas keeping its least; kept for

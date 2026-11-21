@@ -16,9 +16,16 @@ final class StopFlag: @unchecked Sendable {
 final class ExportSheet: NSWindow {
     private let heading = NSTextField(labelWithString: "")
     private let detail = NSTextField(labelWithString: "")
+    private let noteLabel = NSTextField(labelWithString: "")
     private let bar = NSProgressIndicator()
     private let cancel = NSButton(title: "Cancel", target: nil, action: nil)
     let flag = StopFlag()
+
+    /// A line under the count: how many hidden things the export leaves out, or none.
+    var note: String? {
+        get { noteLabel.stringValue.isEmpty ? nil : noteLabel.stringValue }
+        set { noteLabel.stringValue = newValue ?? "" }
+    }
 
     /// What is counted under the bar: frames, or stills.
     private let noun: String
@@ -31,6 +38,8 @@ final class ExportSheet: NSWindow {
         heading.lineBreakMode = .byTruncatingMiddle
         detail.textColor = .secondaryLabelColor
         detail.font = .monospacedDigitSystemFont(ofSize: NSFont.smallSystemFontSize, weight: .regular)
+        noteLabel.textColor = .secondaryLabelColor
+        noteLabel.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
         bar.style = .bar
         bar.isIndeterminate = false
         bar.minValue = 0
@@ -40,7 +49,7 @@ final class ExportSheet: NSWindow {
         cancel.keyEquivalent = "\u{1b}"
 
         let content = NSView()
-        for v in [heading, detail, bar, cancel] as [NSView] {
+        for v in [heading, detail, noteLabel, bar, cancel] as [NSView] {
             v.translatesAutoresizingMaskIntoConstraints = false
             content.addSubview(v)
         }
@@ -53,6 +62,8 @@ final class ExportSheet: NSWindow {
             bar.trailingAnchor.constraint(equalTo: heading.trailingAnchor),
             detail.topAnchor.constraint(equalTo: bar.bottomAnchor, constant: 6),
             detail.leadingAnchor.constraint(equalTo: heading.leadingAnchor),
+            noteLabel.topAnchor.constraint(equalTo: detail.bottomAnchor, constant: 2),
+            noteLabel.leadingAnchor.constraint(equalTo: heading.leadingAnchor),
             cancel.trailingAnchor.constraint(equalTo: heading.trailingAnchor),
             cancel.bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: -16),
         ])

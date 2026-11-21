@@ -65,6 +65,10 @@ public final class Scene: Drawing {
         var address: SceneFile.Address? = nil
         /// A shape's kind, by name; empty for a group.
         var kind = ""
+        /// `hide = true`: nothing of it is drawn, nor of anything in it; it keeps its place and its times.
+        var hide = false
+        /// `lock = true`: the app does not pick or drag it. It draws as if the key were not there.
+        var lock = false
     }
     struct Pose { var x: Double, y: Double, w: Double, h: Double, tilt: Double, alpha = 1.0, morph = 0.0 }
 
@@ -89,8 +93,10 @@ public final class Scene: Drawing {
     public private(set) lazy var schedule: SceneSchedule = makeSchedule()
 
     static let glow = 0.3
-    static let shapeKeys = ["kind", "like", "id", "at", "corner", "size", "tilt", "index", "shadow", "in", "on", "fly", "appear", "move", "tuck", "exit", "blink", "type"]
-    static let groupKeys = ["at", "tilt", "scale", "in", "on", "fit", "fly", "appear", "move", "exit", "blink"]
+    /// The keys every shape takes, beside its kind's own.
+    public static let shapeKeys = ["kind", "like", "id", "at", "corner", "size", "tilt", "index", "shadow", "in", "on", "fly", "appear", "move", "tuck", "exit", "blink", "type", "hide", "lock"]
+    /// The keys a group takes, and with `prop`, `id` and `with` a prop's use.
+    public static let groupKeys = ["at", "tilt", "scale", "in", "on", "fit", "fly", "appear", "move", "exit", "blink", "hide", "lock"]
 
     public init(_ t: Table, _ env: Env) throws {
         self.env = env
@@ -417,7 +423,8 @@ public final class Scene: Drawing {
         for (i, r) in groupRest.enumerated() {
             groups.append(Actor(
                 name: groupNames[i], shape: nil, x: r.x, y: r.y, w: r.w, h: r.h, tilt: r.tilt, index: 0, shadow: false,
-                enter: try readEnter(r.table, x: r.x, y: r.y), moves: try readMoves(r.table, aspect: nil, group: true, base: r.address), tuck: nil, exit: try readExit(r.table), parent: r.parent, blink: try readBlink(r.table), prop: groupProps[i], address: r.address))
+                enter: try readEnter(r.table, x: r.x, y: r.y), moves: try readMoves(r.table, aspect: nil, group: true, base: r.address), tuck: nil, exit: try readExit(r.table), parent: r.parent, blink: try readBlink(r.table), prop: groupProps[i], address: r.address,
+                hide: try r.table.bool("hide"), lock: try r.table.bool("lock")))
         }
         var actors: [Actor] = []
         for (n, r) in shapeRest.enumerated() {
@@ -442,7 +449,8 @@ public final class Scene: Drawing {
             actors.append(Actor(
                 name: "\(r.kind) \(n + 1)", shape: shape, x: r.x, y: r.y, w: r.w, h: r.h, tilt: r.tilt,
                 index: try s.number("index", or: Double(n)), shadow: try s.bool("shadow", or: true),
-                enter: enter, moves: moves, tuck: tuck, exit: exit, parent: r.parent, blink: try readBlink(s), type: try readType(s, characters: shape.characters), address: r.address, kind: r.kind))
+                enter: enter, moves: moves, tuck: tuck, exit: exit, parent: r.parent, blink: try readBlink(s), type: try readType(s, characters: shape.characters), address: r.address, kind: r.kind,
+                hide: try s.bool("hide"), lock: try s.bool("lock")))
         }
         // A scene with no shapes yet is its ground alone, which is where a new one in the app starts.
         self.actors = actors
@@ -684,6 +692,23 @@ public final class Scene: Drawing {
         return s
     }
 
+    /// Whether an actor says `hide = true`, or a group it is in does at any depth.
+    func hidden(_ a: Actor) -> Bool { a.hide || above(a).contains { groups[$0].hide } }
+
+    /// Whether an actor says `lock = true`, or a group it is in does at any depth.
+    func locked(_ a: Actor) -> Bool { a.lock || above(a).contains { groups[$0].lock } }
+
+    /// The groups an actor is in, nearest first. A prop drawn alone is the file on show, so the use that places it,
+    /// hidden or locked in the scene or not, is not among them.
+    private func above(_ a: Actor) -> [Int] {
+        var out: [Int] = [], up = a.parent
+        while let i = up, out.count <= groups.count {
+            if env.alone == nil || groups[i].prop == nil { out.append(i) }
+            up = groups[i].parent
+        }
+        return out
+    }
+
     func groundAlpha(_ t: Double) -> Double {
         guard let clearAt else { return 1 }
         return 1 - clamp((t - clearAt) / env.style.motion.clear)
@@ -696,6 +721,8 @@ public final class Scene: Drawing {
     func paint(_ ctx: CGContext, _ t: Double, ground: Double, shadowScale: Double, scale: Double = 1) throws {
         let shadow = env.style.shadow
         for a in actors {
+            // A hidden thing, or one in a hidden group, draws nothing: not its shape, not its cell's light.
+            if hidden(a) { continue }
             if let k = a.tuck, k.light, let allIn {
                 // The cell's light: up as its shape arrives, held, then down with every other cell's on one clock.
                 // The frame it is drawn in is fixed, so the camera under it must be still until it is out.
@@ -790,10 +817,13 @@ public final class Scene: Drawing {
             return acts.joined(separator: ", ")
         }
         for g in groups {
-            let notes = [g.prop.map { "prop \($0)" }, g.parent.map { "in \(groups[$0].name)" }].compactMap { $0 }
+            let notes = [g.prop.map { "prop \($0)" }, g.parent.map { "in \(groups[$0].name)" }, g.hide ? "hide" : nil, g.lock ? "lock" : nil].compactMap { $0 }
             out.append("  group \(g.name)\(notes.isEmpty ? "" : " (\(notes.joined(separator: ", ")))"): \(acts(g))")
         }
-        for a in actors { out.append("  \(a.name)\(a.parent.map { " (in \(groups[$0].name))" } ?? ""): \(acts(a))") }
+        for a in actors {
+            let notes = [a.parent.map { "in \(groups[$0].name)" }, a.hide ? "hide" : nil, a.lock ? "lock" : nil].compactMap { $0 }
+            out.append("  \(a.name)\(notes.isEmpty ? "" : " (\(notes.joined(separator: ", ")))"): \(acts(a))")
+        }
         return out
     }
 }

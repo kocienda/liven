@@ -229,6 +229,7 @@ extension AppDelegate {
                     Asking.say("The folder was not exported.", "\(error is LivenError ? "\(error)" : error.localizedDescription)")
                 case .success(let export):
                     if flag.stopped { return ended() }
+                    sheet.note = Hiding.exportNote(hidden: export.jobs.map(\.hidden))
                     if let question = BatchExport.question(export) {
                         let alert = NSAlert()
                         alert.messageText = question.message

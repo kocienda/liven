@@ -29,6 +29,10 @@ final class TimelineView: NSView {
     var onHeight: (CGFloat, Bool) -> Void = { _, _ in }
     /// A click on a row's name, with Shift or not.
     var onRow: (TimelineRow, Bool) -> Void = { _, _ in }
+    /// A row's eye or lock pressed.
+    var onFlag: (TimelineRow, Hiding.Key) -> Void = { _, _ in }
+    /// A row dragged among its siblings and dropped.
+    var onReorder: (TimelineRow, TimelineReordering.Place) -> Void = { _, _ in }
     /// A press on a bar of a row: on its body or its end's handle, at a time.
     var onBar: (TimelineBar, TimelineRow, TimelineDragging.Handle, Double) -> Void = { _, _, _, _ in }
     /// The bar pressed dragged, once it has gone 3 points, to a time with the keys held, and whether the mouse has
@@ -91,6 +95,16 @@ final class TimelineView: NSView {
         }
     }
     private let noteLabel = NSTextField(labelWithString: "")
+
+    /// What the ruler and the readout count in, as View ▸ Ruler Units last said for every window.
+    var units = RulerUnits.seconds {
+        didSet {
+            guard units != oldValue else { return }
+            ruler.units = units
+            readout.stringValue = units.readout(frame: playheadFrame, timeline: timeline)
+            needsLayout = true
+        }
+    }
 
     /// Whether only the strip and the ruler show.
     var folded = false {
@@ -177,6 +191,8 @@ final class TimelineView: NSView {
         }
         names.onToggle = { [weak self] address in self?.toggle(address) }
         names.onRow = { [weak self] row, shift in self?.onRow(row, shift) }
+        names.onFlag = { [weak self] row, key in self?.onFlag(row, key) }
+        names.onReorder = { [weak self] row, place in self?.onReorder(row, place) }
         names.onEmpty = { [weak self] in self?.onEmpty() }
         lanes.onBar = { [weak self] bar, row, handle, t in
             self?.freezeScale()
@@ -207,7 +223,7 @@ final class TimelineView: NSView {
         play.image = NSImage(systemSymbolName: playing ? "pause.fill" : "play.fill", accessibilityDescription: playing ? "Pause" : "Play")
         play.toolTip = playing ? "Pause" : "Play"
         loop.state = looping ? .on : .off
-        readout.stringValue = Self.readout(frame: f, timeline: timeline)
+        readout.stringValue = units.readout(frame: f, timeline: timeline)
         for c in [play, loop, zoom] as [NSControl] { c.isEnabled = enabled }
         ruler.enabled = enabled
         let rescale = timeline != self.timeline || length != self.length
@@ -334,11 +350,6 @@ final class TimelineView: NSView {
         needsLayout = true
     }
 
-    /// The time and the frame: `1.23 s   frame 37 / 207`, the last frame's number after the slash.
-    static func readout(frame f: Int, timeline: Timeline) -> String {
-        String(format: "%.2f s   frame %d / %d", timeline.time(of: f), f, timeline.last)
-    }
-
     // MARK: the scale
 
     /// The lanes' visible size: what the rows' frame leaves beside a vertical scroller, where the rows are taller than
@@ -399,6 +410,7 @@ final class TimelineView: NSView {
         lanes.length = length
         self.ruler.scale = s
         self.ruler.length = length
+        self.ruler.fps = timeline.fps
         self.ruler.left = Self.namesWidth
         showPlayhead()
     }
@@ -464,8 +476,9 @@ extension TimelineView: NSTextFieldDelegate {
     }
 }
 
-/// The ruler: seconds with ticks across the lanes, greyed past the scene's end, the beats' markers, the stills' and
-/// the end's where the file says it, and the playhead's head. A still's marker is drawn apart from a beat's: an
+/// The ruler, in two bands `TimelineHeights` places: on top the time, in seconds, frames or timecode, with ticks
+/// across the lanes and the playhead's head; under it, nearer the rows, the beats' markers, the stills' and the end's
+/// where the file says it. Both are greyed past the scene's end. A still's marker is drawn apart from a beat's: an
 /// outlined tag in orange under a small diamond, where a beat's is a filled tag in teal. A marker drags; a
 /// double-click on a beat's or a still's names it anew, and one on empty ruler adds a beat there.
 final class TimelineRulerView: NSView {
@@ -494,6 +507,10 @@ final class TimelineRulerView: NSView {
 
     var scale: TimelineScale? { didSet { needsDisplay = true } }
     var length = 0.0 { didSet { needsDisplay = true } }
+    /// The scene's rate, which frames and timecode count by.
+    var fps = 30.0 { didSet { if fps != oldValue { needsDisplay = true } } }
+    /// What the time band counts in.
+    var units = RulerUnits.seconds { didSet { if units != oldValue { needsDisplay = true } } }
     var playhead = 0.0 { didSet { if playhead != oldValue { needsDisplay = true } } }
     var offset = 0.0 { didSet { if offset != oldValue { needsDisplay = true } } }
     /// Where the lanes begin, past the names' column.
@@ -515,8 +532,8 @@ final class TimelineRulerView: NSView {
     static let beatTint = NSColor.systemTeal
     static let stillTint = NSColor.systemOrange
 
-    /// Each marker: its line's x and its name's tag beside it, at the ruler's top; the beats, the stills, then the
-    /// end. A still's tag leaves room for its diamond.
+    /// Each marker: its line's x and its name's tag beside it, in the markers' band under the time; the beats, the
+    /// stills, then the end. A still's tag leaves room for its diamond.
     func markers() -> [(marker: Marker, name: String, x: CGFloat, tag: NSRect)] {
         guard scale != nil else { return [] }
         func marker(_ m: Marker, _ name: String, _ t: Double) -> (marker: Marker, name: String, x: CGFloat, tag: NSRect) {
@@ -524,7 +541,7 @@ final class TimelineRulerView: NSView {
             let w = NSAttributedString(string: name, attributes: [.font: Self.beatFont]).size().width
             var still = false
             if case .still = m { still = true }
-            return (m, name, x, NSRect(x: x, y: 2, width: w.rounded(.up) + (still ? 16 : 8), height: 13))
+            return (m, name, x, NSRect(x: x, y: CGFloat(TimelineHeights.beatBandTop) + 2, width: w.rounded(.up) + (still ? 16 : 8), height: 13))
         }
         return beats.map { marker(.beat($0.name), $0.name, $0.time) } + stills.map { marker(.still($0.name), $0.name, $0.time) }
             + (endMarker ? [marker(.end, "end", length)] : [])
@@ -551,8 +568,12 @@ final class TimelineRulerView: NSView {
         NSColor.quaternaryLabelColor.withAlphaComponent(0.25).setFill()
         NSRect(x: end, y: 0, width: max(bounds.width - end, 0), height: bounds.height).fill()
 
-        let band = CGFloat(TimelineHeights.beatBand)
-        let (minor, major) = scale.ticks()
+        // The time band on top: its ticks stand on the band's foot, its labels over them; the markers' band under it.
+        let timeTop = CGFloat(TimelineHeights.timeBandTop)
+        let timeFoot = timeTop + CGFloat(TimelineHeights.timeBand)
+        NSColor.separatorColor.withAlphaComponent(0.5).setFill()
+        NSRect(x: left, y: timeFoot - 1, width: bounds.width - left, height: 1).fill()
+        let (minor, major) = scale.ticks(in: units, fps: fps)
         let first = max(0, ((offset - 1) / scale.pointsPerSecond / minor).rounded(.down))
         let last = ((offset + Double(bounds.width)) / scale.pointsPerSecond / minor).rounded(.up)
         let font = NSFont.monospacedDigitSystemFont(ofSize: NSFont.smallSystemFontSize - 1, weight: .regular)
@@ -564,15 +585,22 @@ final class TimelineRulerView: NSView {
             let isMajor = abs(t / major - (t / major).rounded()) < 1e-6
             NSColor.tertiaryLabelColor.setFill()
             let h: CGFloat = isMajor ? 8 : 4
-            NSRect(x: px - 0.5, y: bounds.height - 1 - h, width: 1, height: h).fill()
+            NSRect(x: px - 0.5, y: timeFoot - 1 - h, width: 1, height: h).fill()
             if isMajor {
-                NSAttributedString(string: TimelineScale.label(t, step: major), attributes: attrs).draw(at: NSPoint(x: px + 3, y: band + 3))
+                NSAttributedString(string: units.label(t, step: major, fps: fps), attributes: attrs).draw(at: NSPoint(x: px + 3, y: timeTop + 3))
             }
             i += 1
         }
 
-        // The markers, in the band over the seconds: the name in a tag, filled where the beat is selected, the end's
-        // in grey; and the marker's line, down its band and through the ticks, leaving the seconds' names clear.
+        // The playhead's line, from its head on the time band down through the markers' band to the rows, under the
+        // markers' tags so a name is never struck through.
+        let p = x(of: playhead).rounded()
+        NSColor.controlAccentColor.setFill()
+        NSRect(x: p - 0.5, y: timeFoot - 4, width: 1, height: bounds.height - (timeFoot - 4)).fill()
+
+        // The markers, in the band under the time: the name in a tag, filled where the beat is selected, the end's
+        // in grey; and the marker's line, up through the ticks and down its band to the rows, leaving the seconds'
+        // names clear.
         NSGraphicsContext.current?.cgContext.setAlpha(greyed ? 0.4 : 1)
         for m in markers() {
             var still = false
@@ -580,8 +608,7 @@ final class TimelineRulerView: NSView {
             let selected = selectedBeat.map { m.marker == .beat($0) } ?? false || selectedStill.map { m.marker == .still($0) } ?? false
             let tint = selected ? NSColor.controlAccentColor : m.marker == .end ? NSColor.secondaryLabelColor : still ? Self.stillTint : Self.beatTint
             tint.setFill()
-            NSRect(x: m.x - 0.5, y: 2, width: 1, height: band - 2).fill()
-            NSRect(x: m.x - 0.5, y: bounds.height - 9, width: 1, height: 8).fill()
+            NSRect(x: m.x - 0.5, y: timeFoot - 9, width: 1, height: bounds.height - (timeFoot - 9)).fill()
             let color = selected ? NSColor.white : NSColor.labelColor
             if still {
                 // A still: the window's own ground under an outline, and a diamond before the name.
@@ -607,16 +634,14 @@ final class TimelineRulerView: NSView {
         }
 
         NSGraphicsContext.current?.cgContext.setAlpha(1)
-        // The playhead's head, a small pennant over its line.
-        let p = x(of: playhead).rounded()
+        // The playhead's head, a small pennant on the time band's foot, over its line.
         NSColor.controlAccentColor.setFill()
         let head = NSBezierPath()
-        head.move(to: NSPoint(x: p - 5, y: bounds.height - 10))
-        head.line(to: NSPoint(x: p + 5, y: bounds.height - 10))
-        head.line(to: NSPoint(x: p, y: bounds.height - 4))
+        head.move(to: NSPoint(x: p - 5, y: timeFoot - 10))
+        head.line(to: NSPoint(x: p + 5, y: timeFoot - 10))
+        head.line(to: NSPoint(x: p, y: timeFoot - 4))
         head.close()
         head.fill()
-        NSRect(x: p - 0.5, y: bounds.height - 4, width: 1, height: 4).fill()
         NSGraphicsContext.restoreGraphicsState()
     }
 
@@ -669,6 +694,10 @@ final class TimelineNamesView: NSView {
     var onToggle: (SceneFile.Address) -> Void = { _ in }
     /// A row's name pressed, with Shift or not.
     var onRow: (TimelineRow, Bool) -> Void = { _, _ in }
+    /// A row's eye (`.hide`) or lock (`.lock`) pressed.
+    var onFlag: (TimelineRow, Hiding.Key) -> Void = { _, _ in }
+    /// A row dragged and dropped among its siblings.
+    var onReorder: (TimelineRow, TimelineReordering.Place) -> Void = { _, _ in }
     /// A press below the rows.
     var onEmpty: () -> Void = {}
     /// The things selected, whose rows are highlighted.
@@ -676,6 +705,12 @@ final class TimelineNamesView: NSView {
 
     static let indent: CGFloat = 12
     static let triangle: CGFloat = 12
+    /// The side of the eye's and the lock's cells, at the column's right, the lock outermost.
+    static let flag: CGFloat = 16
+
+    /// The row pressed, where, and once it has gone 3 points up or down, the gap it would be dropped in.
+    private var held: (row: TimelineRow, from: CGFloat, dragging: Bool)?
+    private var drop: (gap: Int, place: TimelineReordering.Place)? { didSet { needsDisplay = true } }
     /// The cell a group's triangle is drawn with: AppKit's disclosure button, as `NSOutlineView` shows it.
     private let disclosure: NSButtonCell = {
         let cell = NSButtonCell()
@@ -690,6 +725,23 @@ final class TimelineNamesView: NSView {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
     private func left(_ row: TimelineRow) -> CGFloat { 6 + CGFloat(row.depth) * Self.indent }
+
+    /// Where a row's eye or lock is drawn and pressed, the row at `y`.
+    private func flagRect(_ key: Hiding.Key, y: CGFloat) -> NSRect {
+        let h = CGFloat(TimelineHeights.row), right = bounds.width - 4 - (key == .lock ? 0 : Self.flag)
+        return NSRect(x: right - Self.flag, y: y + (h - Self.flag) / 2, width: Self.flag, height: Self.flag)
+    }
+
+    /// The eye open or shut, the lock open or closed: the open ones faint, so a row that is neither reads as plain.
+    private func drawFlag(_ key: Hiding.Key, on: Bool, y: CGFloat, emphasized: Bool) {
+        let symbol = key == .hide ? (on ? "eye.slash" : "eye") : (on ? "lock.fill" : "lock.open")
+        let color: NSColor = emphasized ? .alternateSelectedControlTextColor : on ? .labelColor : .tertiaryLabelColor
+        let config = NSImage.SymbolConfiguration(pointSize: 10, weight: .regular).applying(NSImage.SymbolConfiguration(paletteColors: [color]))
+        guard let image = NSImage(systemSymbolName: symbol, accessibilityDescription: key == .hide ? "Hide" : "Lock")?.withSymbolConfiguration(config) else { return }
+        let cell = flagRect(key, y: y), size = image.size
+        let r = NSRect(x: cell.midX - size.width / 2, y: cell.midY - size.height / 2, width: size.width, height: size.height)
+        image.draw(in: r, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
+    }
 
     override func draw(_ dirtyRect: NSRect) {
         NSColor.windowBackgroundColor.setFill()
@@ -706,7 +758,7 @@ final class TimelineNamesView: NSView {
                 NSRect(x: 0, y: y, width: bounds.width - 1, height: h - 1).fill()
             }
             var name = name
-            name[.foregroundColor] = isSelected && key ? NSColor.alternateSelectedControlTextColor : NSColor.labelColor
+            name[.foregroundColor] = isSelected && key ? NSColor.alternateSelectedControlTextColor : row.hidden ? NSColor.tertiaryLabelColor : NSColor.labelColor
             var caption = caption
             if isSelected && key { caption[.foregroundColor] = NSColor.alternateSelectedControlTextColor.withAlphaComponent(0.7) }
             var x = left(row)
@@ -719,26 +771,59 @@ final class TimelineNamesView: NSView {
             x += Self.triangle
             let cap = NSAttributedString(string: row.caption, attributes: caption)
             let capWidth = cap.size().width
-            let room = bounds.width - 8 - x
+            let flags = bounds.width - 4 - 2 * Self.flag
+            drawFlag(.hide, on: row.hidden, y: y, emphasized: isSelected && key)
+            drawFlag(.lock, on: row.locked, y: y, emphasized: isSelected && key)
+            let room = flags - 4 - x
             let fitsCaption = room - capWidth - 6 > 40
             let shown = NSAttributedString(string: row.name, attributes: name)
             let nameRect = NSRect(x: x, y: y + (h - shown.size().height) / 2, width: max(fitsCaption ? room - capWidth - 6 : room, 0), height: shown.size().height)
             shown.draw(with: nameRect, options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine])
             if fitsCaption {
-                cap.draw(at: NSPoint(x: bounds.width - 8 - capWidth, y: y + (h - cap.size().height) / 2))
+                cap.draw(at: NSPoint(x: flags - 4 - capWidth, y: y + (h - cap.size().height) / 2))
             }
+        }
+        // Where a dragged row would land: a line at the gap, indented to the row's depth.
+        if let drop, let row = held?.row {
+            NSColor.controlAccentColor.setFill()
+            let y = CGFloat(drop.gap) * h - offset
+            NSRect(x: left(row), y: y - 1, width: bounds.width - 6 - left(row), height: 2).fill()
         }
         NSColor.separatorColor.setFill()
         NSRect(x: bounds.width - 1, y: 0, width: 1, height: bounds.height).fill()
     }
 
+    override func mouseDragged(with event: NSEvent) {
+        guard var held else { return }
+        let p = convert(event.locationInWindow, from: nil)
+        if !held.dragging {
+            guard abs(p.y - held.from) >= 3 else { return }
+            held.dragging = true
+            self.held = held
+        }
+        let gap = Int(((p.y + offset) / CGFloat(TimelineHeights.row)).rounded())
+        drop = TimelineReordering.place(of: held.row, at: min(max(gap, 0), rows.count), in: rows).map { (min(max(gap, 0), rows.count), $0) }
+    }
+
+    override func mouseUp(with event: NSEvent) {
+        let dropped = drop, row = held?.row
+        held = nil
+        drop = nil
+        if let dropped, let row { onReorder(row, dropped.place) }
+    }
+
     override func mouseDown(with event: NSEvent) {
+        held = nil
+        drop = nil
         let p = convert(event.locationInWindow, from: nil)
         let i = Int((p.y + offset) / CGFloat(TimelineHeights.row))
         guard p.y + offset >= 0, rows.indices.contains(i) else { return onEmpty() }
         let x = left(rows[i])
         if rows[i].opens, p.x >= x - 2 && p.x <= x + Self.triangle + 2 { return onToggle(rows[i].address) }
+        let y = CGFloat(i) * CGFloat(TimelineHeights.row) - offset
+        for key in [Hiding.Key.hide, .lock] where flagRect(key, y: y).insetBy(dx: -1, dy: -2).contains(p) { return onFlag(rows[i], key) }
         onRow(rows[i], event.modifierFlags.contains(.shift))
+        held = (rows[i], p.y, false)
     }
 }
 
@@ -772,7 +857,7 @@ final class TimelineLanesView: NSView {
     var selected: Set<SceneFile.Address> = [] { didSet { if selected != oldValue { needsDisplay = true } } }
     /// The act selected, whose bar is outlined.
     var part: TimelinePart? { didSet { if part != oldValue { needsDisplay = true } } }
-    /// A press on a bar, on its body or its end's handle, at a time; and one on empty rows.
+    /// A press on a bar, on its body or one of its keyframe dots, at a time; and one on empty rows.
     var onBar: (TimelineBar, TimelineRow, TimelineDragging.Handle, Double) -> Void = { _, _, _, _ in }
     var onEmpty: () -> Void = {}
     /// The bar pressed dragged to a time once the mouse has gone `slop` points, with the keys held, and whether it
@@ -782,8 +867,12 @@ final class TimelineLanesView: NSView {
     var guide: Double? { didSet { if guide != oldValue { needsDisplay = true } } }
     /// How far the mouse goes from a press before it is a drag, in points: a click that wobbles writes nothing.
     static let slop: CGFloat = 3
-    /// How near a bar's end a press takes its handle, in points.
-    static let handleReach: CGFloat = 4
+    /// How near a keyframe dot a press takes it, in points.
+    static let dotReach: CGFloat = 4
+    /// A dot's width on the main lane and on the gating strip, and the least room between two dots drawn: one that
+    /// would crowd its neighbour is not drawn, and a bar too short for two is drawn with none.
+    static let dotSide: (lane: CGFloat, gate: CGFloat) = (6, 5)
+    static let dotGap: CGFloat = 10
     /// Where the bar under way was pressed, and whether the mouse has gone far enough from there to be a drag.
     private var pressed: NSPoint?
     private var dragging = false
@@ -825,6 +914,8 @@ final class TimelineLanesView: NSView {
         if first <= last {
             for i in first...last {
                 let row = rows[i], y = CGFloat(i) * h
+                // A hidden row keeps its bars, faint.
+                let fade: CGFloat = row.hidden ? 0.35 : 1
                 if selected.contains(row.address) {
                     NSColor.controlAccentColor.withAlphaComponent(0.12).setFill()
                     NSRect(x: dirtyRect.minX, y: y, width: dirtyRect.width, height: h - 1).fill()
@@ -841,17 +932,18 @@ final class TimelineLanesView: NSView {
                     guard let s = span(bar.start, bar.end) else { continue }
                     let r = NSRect(x: s.x, y: y + Self.lane.top, width: s.width, height: Self.lane.height)
                     guard r.intersects(dirtyRect) else { continue }
-                    Self.tint(bar.kind).withAlphaComponent(0.85).setFill()
+                    Self.tint(bar.kind).withAlphaComponent(0.85 * fade).setFill()
                     NSBezierPath(roundedRect: r, xRadius: 3, yRadius: 3).fill()
                     if bar.template != nil { Self.hatch(r) }
                     let label = NSAttributedString(string: bar.label, attributes: [.font: font, .foregroundColor: NSColor.white])
                     let size = label.size()
                     if size.width + 8 <= r.width { label.draw(at: NSPoint(x: r.minX + 4, y: r.midY - size.height / 2)) }
+                    drawDots(of: bar, in: r, side: Self.dotSide.lane)
                     if part?.names(bar, on: row) == true { Self.outline(r) }
                 }
                 // What gates it: a blink's dark spells, a line's typing.
                 for gate in row.gates {
-                    Self.tint(gate.kind).setFill()
+                    Self.tint(gate.kind).withAlphaComponent(fade).setFill()
                     let spans = gate.dark.isEmpty ? [SceneSchedule.Span(start: gate.start, end: gate.end)] : gate.dark
                     for spell in spans {
                         guard let s = span(spell.start, spell.end) else { continue }
@@ -859,12 +951,15 @@ final class TimelineLanesView: NSView {
                         r.fill()
                         if gate.template != nil {
                             Self.hatch(r)
-                            Self.tint(gate.kind).setFill()
+                            Self.tint(gate.kind).withAlphaComponent(fade).setFill()
                         }
                     }
                     if part?.names(gate, on: row) == true, let s = span(gate.start, gate.end) {
                         Self.outline(NSRect(x: s.x, y: y + Self.gate.top, width: s.width, height: Self.gate.height))
                         Self.tint(gate.kind).setFill()
+                    }
+                    if let s = span(gate.start, gate.end) {
+                        drawDots(of: gate, in: NSRect(x: s.x, y: y + Self.gate.top, width: s.width, height: Self.gate.height), side: Self.dotSide.gate)
                     }
                 }
             }
@@ -900,6 +995,27 @@ final class TimelineLanesView: NSView {
         NSGraphicsContext.restoreGraphicsState()
     }
 
+    /// The dots of a bar that shows them: a bar the file writes, at this zoom.
+    func dots(of bar: TimelineBar) -> [TimelineDot] {
+        guard let scale, bar.template == nil else { return [] }
+        return TimelineDot.shown(bar, pointsPerSecond: scale.pointsPerSecond, gap: Double(Self.dotGap))
+    }
+
+    /// A bar's keyframes, as small round dots on its middle line, light on its tint and ringed by it.
+    private func drawDots(of bar: TimelineBar, in r: NSRect, side: CGFloat) {
+        guard let scale else { return }
+        for dot in dots(of: bar) {
+            let x = CGFloat(scale.x(of: dot.time)).rounded()
+            let d = NSRect(x: x - side / 2, y: r.midY - side / 2, width: side, height: side)
+            NSColor.white.setFill()
+            NSBezierPath(ovalIn: d).fill()
+            Self.tint(bar.kind).setStroke()
+            let ring = NSBezierPath(ovalIn: d.insetBy(dx: 0.5, dy: 0.5))
+            ring.lineWidth = 1
+            ring.stroke()
+        }
+    }
+
     /// The selected act's outline about its bar.
     static func outline(_ r: NSRect) {
         NSColor.labelColor.setStroke()
@@ -930,7 +1046,7 @@ final class TimelineLanesView: NSView {
         dragging = false
         guard let scale, let (bar, row) = bar(at: p) else { return onEmpty() }
         pressed = p
-        onBar(bar, row, handle(of: bar, in: row, at: p) ? .end : .body, scale.time(at: Double(p.x)))
+        onBar(bar, row, dot(of: bar, at: p).map { .dot($0) } ?? .body, scale.time(at: Double(p.x)))
     }
 
     override func mouseDragged(with event: NSEvent) {
@@ -951,33 +1067,29 @@ final class TimelineLanesView: NSView {
         dragging = false
     }
 
-    /// Where a bar stands in the lanes, in its row.
-    private func rect(of bar: TimelineBar, in row: Int) -> NSRect? {
-        guard let s = span(bar.start, bar.end) else { return nil }
-        let y = CGFloat(row) * CGFloat(TimelineHeights.row)
-        let lane = bar.kind == .gating ? Self.gate : Self.lane
-        return NSRect(x: s.x, y: y + lane.top, width: s.width, height: lane.height)
-    }
-
-    /// The span about a bar's handle, at its end (a fly's start): none for a blink, or a bar too narrow to tell its
-    /// handle from its body.
-    private func handleRect(of bar: TimelineBar, in row: Int) -> NSRect? {
-        guard TimelineDragging.hasEnd(bar.act), bar.template == nil, let r = rect(of: bar, in: row), r.width >= 3 * Self.handleReach else { return nil }
-        let x = bar.act == "fly" ? r.minX : r.maxX
+    /// The span about a keyframe dot, across its row, where a press takes the dot.
+    private func dotRect(_ dot: TimelineDot, in row: Int) -> NSRect? {
+        guard let scale else { return nil }
+        let x = CGFloat(scale.x(of: dot.time)).rounded()
         let h = CGFloat(TimelineHeights.row)
-        return NSRect(x: x - Self.handleReach, y: CGFloat(row) * h, width: 2 * Self.handleReach, height: h)
+        return NSRect(x: x - Self.dotReach, y: CGFloat(row) * h, width: 2 * Self.dotReach, height: h)
     }
 
-    private func handle(of bar: TimelineBar, in row: TimelineRow, at p: NSPoint) -> Bool {
-        guard let i = rows.firstIndex(of: row), let r = handleRect(of: bar, in: i) else { return false }
-        return r.contains(p)
+    /// The dot of the bar pressed under a point, the nearest where two reach it; nil on the bar's body.
+    private func dot(of bar: TimelineBar, at p: NSPoint) -> TimelineDot? {
+        guard let scale else { return nil }
+        let i = Int(p.y / CGFloat(TimelineHeights.row))
+        return dots(of: bar).filter { dotRect($0, in: i)?.contains(p) == true }
+            .min { abs(scale.x(of: $0.time) - Double(p.x)) < abs(scale.x(of: $1.time) - Double(p.x)) }
     }
 
     override func resetCursorRects() {
         let visible = self.visibleRect
         for (i, row) in rows.enumerated() {
             for bar in row.bars + row.gates {
-                if let r = handleRect(of: bar, in: i)?.intersection(visible), !r.isEmpty { addCursorRect(r, cursor: .resizeLeftRight) }
+                for dot in dots(of: bar) {
+                    if let r = dotRect(dot, in: i)?.intersection(visible), !r.isEmpty { addCursorRect(r, cursor: .resizeLeftRight) }
+                }
             }
         }
     }

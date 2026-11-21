@@ -18,6 +18,9 @@ final class CanvasView: NSView {
     var marquee: CGRect? { didSet { needsDisplay = true } }
     /// The outline whose handles are drawn: a lone selected thing that stands still.
     var handles: SceneLayout.Outline? { didSet { needsDisplay = true } }
+    /// Onion skin: the frame shown drawn without its ground, `top`, over its ghosts, nearest first on each side, also
+    /// without the ground; all of it over the frame, so the ghosts are behind its things and in front of its ground.
+    var onion: (top: CGImage, before: [CGImage], after: [CGImage], count: Int)? { didSet { needsDisplay = true } }
     /// The lines a drag has snapped to, drawn across the frame.
     var guides: [Snapping.Guide] = [] { didSet { needsDisplay = true } }
 
@@ -76,9 +79,32 @@ final class CanvasView: NSView {
         if let image {
             ctx.interpolationQuality = .high
             ctx.draw(image, in: r)
+            if let onion { drawOnion(onion, in: r, ctx) }
         }
         ctx.restoreGState()
         drawSelection(ctx)
+    }
+
+    // MARK: onion skin
+
+    /// The ghosts before the frame, tinted red, and after it, tinted blue, the farthest first and faintest, under the
+    /// frame's own things.
+    private func drawOnion(_ onion: (top: CGImage, before: [CGImage], after: [CGImage], count: Int), in r: CGRect, _ ctx: CGContext) {
+        let sides: [([CGImage], NSColor)] = [(onion.before, .systemRed), (onion.after, .systemBlue)]
+        for distance in stride(from: max(onion.before.count, onion.after.count), through: 1, by: -1) {
+            for (ghosts, tint) in sides where distance <= ghosts.count {
+                ctx.saveGState()
+                ctx.setAlpha(CGFloat(OnionSkin.alpha(distance, of: onion.count)))
+                ctx.beginTransparencyLayer(in: r, auxiliaryInfo: nil)
+                ctx.draw(ghosts[distance - 1], in: r)
+                ctx.setBlendMode(.sourceAtop)
+                ctx.setFillColor(tint.withAlphaComponent(0.55).cgColor)
+                ctx.fill(r)
+                ctx.endTransparencyLayer()
+                ctx.restoreGState()
+            }
+        }
+        ctx.draw(onion.top, in: r)
     }
 
     // MARK: the selection

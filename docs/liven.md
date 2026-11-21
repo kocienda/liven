@@ -168,6 +168,15 @@ A time is seconds, a beat's name, or a beat and an offset (`"snap+0.3"`).
 A number written in digits may stand where the beat does (`"2+0.3"`),
 which is what a prop's time param leaves behind.
 
+A shape, a group or a prop's use may say `hide = true`: nothing of it is
+drawn, nor of anything in a hidden group however deep, nor of a hidden
+use's prop, in the app, in `liven render` and `liven still`, and in every
+export. It keeps its place in the draw order and its times in the schedule,
+so the timeline still shows it. `lock = true` changes no pixel: the app
+will not select, drag or paste on a locked thing, nor on anything in a
+locked group, until it is unlocked. Each is `true` or `false`, and a
+template may say either for the shapes that take it.
+
 ### The acts, in order
 
 | Act | Keys | What it does |
@@ -235,7 +244,7 @@ at = [0, 0]                # on the group's origin
 size = [340, 680]
 ```
 
-A group takes `at`, `tilt`, `scale`, `in` (or `on` and `fit`, below), and the acts `fly`, `appear`,
+A group takes `at`, `tilt`, `scale`, `in` (or `on` and `fit`, below), `hide` and `lock`, and the acts `fly`, `appear`,
 `move`, `exit` and `blink`. In a group's `fly`, `appear` and `move`, `scale` is the
 group's own, so its children grow about its origin; its `move` takes no
 `size`, `morph` or `stagger`. A child keeps its own acts, which run in the
@@ -333,7 +342,7 @@ fly = { land = 0.5, from = [1000, 0], flight = 0.5 }
 The entry becomes a group and the prop's shapes as its children, where the
 entry stands, so the prop keeps its place in the draw order. Beside `prop`,
 `id` and `with`, the use takes what a group takes (`at`, `tilt`, `scale`,
-`in`, `on`, `fit`, `fly`, `appear`, `move`, `exit`, `blink`). The group is
+`in`, `on`, `fit`, `hide`, `lock`, `fly`, `appear`, `move`, `exit`, `blink`). The group is
 named by `id`, or `<prop>#1`, `<prop>#2`, … for the uses of a prop that give
 none; `liven check` lists it as `group phone (prop phone)`.
 
@@ -569,8 +578,13 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .toml or .json scene fr
 - **The timeline.** Under the canvas, left of the inspector, the timeline
   says when everything happens, from the engine's own schedule of the scene.
   Its top strip holds play and pause, the time, the loop toggle and a zoom
-  slider; under it the ruler shows the seconds, with a band above them for
-  the beats and the end; under that is a row for each thing the file writes.
+  slider; under it the ruler: the time on top, its ticks and labels heading
+  the timeline, and under them a band for the beats, the stills and the end,
+  nearest the rows they time; under that is a row for each thing the file
+  writes. View, "Ruler Units" counts the ruler and the strip's time in
+  Seconds, Frames (numbered from 0, as the app numbers them) or
+  Timecode (`HH:MM:SS:FF` at the scene's rate), one choice for every window,
+  kept; a time typed anywhere is still read as the scene writes it.
   A press on the ruler puts the playhead there and a drag scrubs. The
   boundary above the timeline drags, and its height is kept for every
   window; View, "Hide Timeline" (⌥⌘T) folds it to the strip and the ruler,
@@ -581,20 +595,45 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .toml or .json scene fr
     where its first child does, with a disclosure triangle over its
     children, indented; a prop's use is one row. A row is named by its `id`,
     else its kind and, for a `text` or `pill`, its words, with its address
-    beside. Its lane holds a bar for each `fly`, `appear`, `move`, `tuck` and
-    `exit`, a thin strip under it holds `blink` and `type`, and a faint band
-    behind both shows when the thing is there.
+    beside, and at its right an eye and a lock. Its lane holds a bar for each
+    `fly`, `appear`, `move`, `tuck` and `exit`, a thin strip under it holds
+    `blink` and `type`, and a faint band behind both shows when the thing is
+    there. Each bar carries its act's keyframes as dots: a fly's take-off and
+    landing, an appear's, tuck's, exit's and type's start and end, each step
+    of a move's, and each change of a blink between dark and lit. Dots that
+    would stand closer than a bar's ends at the zoom are not drawn.
+  - *Hide and lock:* a click on a row's eye writes `hide = true` on that
+    thing, and another removes it; its lock writes and removes `lock = true`
+    the same way, each one undo step. A hidden row keeps its bars, greyed and
+    faded, and its thing is in no picture. A locked thing draws and plays, but
+    a click on it on the canvas passes through to what is under it, its row
+    and its bars refuse a click, a drag and a paste with a line saying so,
+    Delete and Arrange refuse it where it was selected before it was locked,
+    and its inspector fields are greyed. A thing in a hidden or locked group is
+    hidden or locked with it. The export
+    sheet, and Export Folder's, says how many hidden things are left out.
   - *Selecting:* a click on a row's name selects that thing as a click on
     the canvas would, Shift adding to it; a click on a bar selects its thing
     and that act, which opens in the inspector's Acts pane. What is selected
     on the canvas has its row highlighted and scrolled into view.
+  - *Draw order:* a row's name dragged up or down among its siblings moves
+    its `[[shape]]` entry there, and a group's row moves every entry of the
+    group together, one undo step, a line between rows showing where it
+    will land; the first row is drawn first, under the rest. A drag stays
+    among the rows of its own group: a thing goes into or out of a group by
+    its `in`, and Arrange's four orders still move things too.
   - *Dragging a bar* moves the act in time in the terms its time is written
     in: a number stays a number, and a time written from a beat keeps its
     beat and changes its offset (`"telnet+1.6"` to `"telnet+1.75"`); a
     `tuck` with no `at` gains `at = "snap+…"`. Dragging a bar's end writes
-    what sets its length: a fly's `flight` (its start is its handle), an
-    appear's, move's, tuck's or exit's `dur`, a type's `dur` or `cps`; a
-    blink has no handle. A drag snaps within 6 points to the playhead, the
+    what sets its length: a fly's `flight`, an appear's, move's, tuck's or
+    exit's `dur`, a type's `dur` or `cps`. A click on a dot puts the playhead
+    on it and selects the act; a drag writes that dot's time and keeps the
+    act's others: an end writes the length, a start moves the act's time and
+    writes its length anew so the end stays, a fly's landing moves with its
+    `flight` so the take-off stays, and a blink's first change writes `at`,
+    the end of each dark spell `off` and the start of each later one `on`.
+    A drag snaps within 6 points to the playhead, the
     beats, the end, 0 and the other bars' ends, with a guide, and ⌘ suspends
     it; otherwise times are hundredths of a second. The canvas shows the
     change while the mouse is down, and it is saved when the mouse comes up.
@@ -610,6 +649,19 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .toml or .json scene fr
     it, never the shape, and ← and → move it by a hundredth of a second, a
     tenth with Shift. A beat something still names is refused,
     and the bar says why in the engine's words.
+  - *Cut, copy and paste:* with an act selected, Edit, "Copy" puts its
+    table on the pasteboard as one line of TOML,
+    `move = { at = 2, to = [400, 300] }`, which an editor takes as it is;
+    "Cut" is Copy and Delete. "Paste" writes it on the selected row with its
+    start at the playhead, written as the beat the playhead stands on, else in
+    seconds, and its other keys as copied; a fly lands its flight after the
+    playhead. A `move` joins the row's moves in time order; any other act the
+    row has already is replaced, as a `fly` and an `appear` replace each
+    other, and the bar says which went. A `type` on a thing that is not a
+    `text`, an act a group does not take, a `tuck` on a shape in a group and a
+    `move` on a thing whose moves are its template's are refused, saying why.
+    Text from an editor pastes the same way when it is one act's table, as
+    `move = { … }`, `[move]` and its keys, or a list of one move.
   - *What it does not change:* an act a thing takes wholly from its
     template is hatched and changed in the template, in the text; a pile
     scene has no rows, and a `.json` scene shows its rows and is changed in
@@ -628,6 +680,14 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .toml or .json scene fr
     "Hide Timeline", Play and the two Add … at Playhead commands are
     disabled, and the prompt stays. The timeline returns with the edit that
     gives the scene an act, wherever that edit came from.
+  - *Onion skin:* View, "Onion Skin" (⌥⌘O) turns it on for the window: while
+    the scene is paused the frames around the playhead are drawn as ghosts
+    behind the frame's things and in front of its ground, those before it
+    tinted red and those after blue, the nearest strongest. A hidden thing is
+    not ghosted. Two are drawn each side, a frame apart, until the defaults
+    `OnionSkinCount` (1 to 5) and `OnionSkinStep` (frames) say otherwise.
+    The frame asked for is always drawn before its ghosts, so scrubbing never
+    waits on them, and none is drawn while playing. A still has no onion skin.
 - **Saving and undo.** Every gesture ends in one edit and one save: there is
   no Save command and nothing unsaved, so the file an editor or a model reads
   is what the canvas shows. A file changed on disk under a gesture is never

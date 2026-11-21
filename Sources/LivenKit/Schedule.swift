@@ -15,6 +15,13 @@ public struct SceneSchedule {
     public let stills: [Still]
     public let items: [Item]
 
+    /// How many things a picture of the scene leaves out: each hidden thing that is not in a hidden group, which
+    /// leaves it out with the group.
+    public var hiddenCount: Int {
+        let hidden = Set(items.filter(\.hidden).map(\.address))
+        return items.filter { $0.hidden && !($0.parent.map(hidden.contains) ?? false) }.count
+    }
+
     public struct Beat: Equatable {
         public let name: String
         public let time: Double
@@ -73,6 +80,10 @@ public struct SceneSchedule {
         /// Its acts, in the engine's order: how it arrives, its moves in the file's order, its tuck, its exit, its
         /// blink, its typing.
         public let acts: [Act]
+        /// Whether nothing of it is drawn: it says `hide = true`, or a group it is in does. It keeps its times.
+        public let hidden: Bool
+        /// Whether the app leaves it alone: it says `lock = true`, or a group it is in does.
+        public let locked: Bool
     }
 
     /// The item the scene file writes at `address`.
@@ -99,7 +110,8 @@ extension Scene {
             arrives = max(arrives, Scene.arrives(groups[i]))
             up = groups[i].parent
         }
-        return SceneSchedule.Item(kind: kind, address: address, parent: a.parent.flatMap { groups[$0].address }, arrives: arrives, leaves: Scene.gone(a, groups: groups), acts: acts(a))
+        return SceneSchedule.Item(kind: kind, address: address, parent: a.parent.flatMap { groups[$0].address }, arrives: arrives, leaves: Scene.gone(a, groups: groups), acts: acts(a),
+                                   hidden: hidden(a), locked: locked(a))
     }
 
     /// When an actor's own arrival first has it in the frame: a flight's take-off, the point an appearance is first

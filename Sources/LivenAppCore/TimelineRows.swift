@@ -23,6 +23,10 @@ public struct TimelineRow: Equatable {
     public let bars: [TimelineBar]
     /// What gates it, on the strip under the main lane: a blink's dark spells, a line's typing.
     public let gates: [TimelineBar]
+    /// Whether it is hidden, by its own `hide` or a group's it is in: its row is greyed and nothing of it is drawn.
+    public var hidden = false
+    /// Whether it is locked, by its own `lock` or a group's: it cannot be selected or dragged.
+    public var locked = false
 }
 
 /// One act on a row, from its start to its end.
@@ -56,6 +60,56 @@ public struct TimelineBar: Equatable {
     /// not drag, since a template is changed in the text. Nil for an act the thing writes, a key of it from a
     /// template or not.
     public var template: String? = nil
+}
+
+/// One of a bar's keyframes: a time its act holds a pose at, and which of the act's times it is, which is what a drag
+/// of it writes. Acts are the scene's vocabulary, so these are their poses' times and nothing more.
+public struct TimelineDot: Equatable {
+    public enum Pose: Equatable {
+        /// Where the act begins: a fly's take-off, every other act's start.
+        case start
+        /// Where it ends: a fly's `land`, every other act's end.
+        case end
+        /// For a blink, its `n`th change between lit and dark, from 0: it goes dark at an even one, lit at an odd.
+        case change(Int)
+    }
+
+    public let pose: Pose
+    public let time: Double
+
+    public init(_ pose: Pose, at time: Double) {
+        self.pose = pose
+        self.time = time
+    }
+
+    /// The dots of `bar` drawn at `pointsPerSecond`, each at least `gap` points from the next, earliest first: none on
+    /// a bar too short to hold one, and where two crowd, the later is kept over the earlier, so a bar's end, which
+    /// sets its length, is the last to go.
+    public static func shown(_ bar: TimelineBar, pointsPerSecond: Double, gap: Double) -> [TimelineDot] {
+        let dots = bar.dots
+        guard let first = dots.first, let last = dots.last, (last.time - first.time) * pointsPerSecond >= gap else { return [] }
+        var kept: [TimelineDot] = []
+        for dot in dots.reversed() {
+            if let next = kept.last, (next.time - dot.time) * pointsPerSecond < gap { continue }
+            kept.append(dot)
+        }
+        return kept.reversed()
+    }
+}
+
+extension TimelineBar {
+    /// The act's keyframes, earliest first: a fly's take-off and `land`; the start and end of an `appear`, a step of a
+    /// `move`, a `tuck`, an `exit` and a `type`; a blink's every change of dark and lit, the last dark of one that never
+    /// relights having no end.
+    public var dots: [TimelineDot] {
+        guard act == "blink" else { return [TimelineDot(.start, at: start), TimelineDot(.end, at: end)] }
+        var dots: [TimelineDot] = []
+        for spell in dark {
+            dots.append(TimelineDot(.change(dots.count), at: spell.start))
+            if spell.end.isFinite { dots.append(TimelineDot(.change(dots.count), at: spell.end)) }
+        }
+        return dots
+    }
 }
 
 /// The timeline's rows: one per shape and group the scene file writes, in the file's order, groups holding their
@@ -134,7 +188,7 @@ public enum TimelineRows {
             if bar.kind == .gating { gates.append(bar) } else { bars.append(bar) }
         }
         return TimelineRow(address: item.address, depth: depth, name: name(item, file: file), opens: opens, parent: item.parent,
-                           arrives: item.arrives, leaves: item.leaves, bars: bars, gates: gates)
+                           arrives: item.arrives, leaves: item.leaves, bars: bars, gates: gates, hidden: item.hidden, locked: item.locked)
     }
 
     static func kind(of act: String) -> TimelineBar.Kind {

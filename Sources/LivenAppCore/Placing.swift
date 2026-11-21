@@ -137,6 +137,7 @@ public enum Placing {
     /// is, can be selected and not dragged: what holds its place is changing.
     public static func refusal(_ address: SceneFile.Address, in layout: SceneLayout) -> Refusal? {
         guard let i = layout.index(of: address) else { return Refusal(message: "`\(address)` is not in the scene") }
+        if layout.items[i].locked { return Refusal(message: "`\(address)` is locked: unlock it on the timeline to change it") }
         if !layout.isStill(i) {
             return Refusal(message: "`\(address)` is in motion at this time: it can be dragged where it stands still")
         }

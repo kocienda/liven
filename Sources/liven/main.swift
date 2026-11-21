@@ -72,6 +72,8 @@ if command == "shapes" {
         print("\(k.name.padding(toLength: 8, withPad: " ", startingAt: 0)) \(k.summary)")
         print("         keys: \(k.keys.joined(separator: ", "))")
     }
+    print("every shape also takes: \(Scene.shapeKeys.joined(separator: ", "))")
+    print("a group takes: \(Scene.groupKeys.joined(separator: ", ")); a prop's use takes them too, with prop, id and with")
     exit(0)
 }
 

@@ -116,12 +116,15 @@ public struct FrameCache<Image> {
 /// Which frame to draw next, with at most one draw in flight. The screen asks for frames (`want`), and draws for
 /// frames nobody asked for fill the cache between them. A draw that finishes after the screen has asked for a later
 /// frame is still shown, and the next draw is for the frame asked for last, so a scene too heavy to draw at its rate
-/// skips frames rather than playing slow.
+/// skips frames rather than playing slow. While paused, onion skin's ghosts come after the frame asked for and before
+/// the cache's fill; none is drawn while playing.
 public struct FrameScheduler: Equatable {
     /// The frame being drawn.
     public private(set) var inFlight: Int?
     /// The frame the screen asked for and is not yet showing.
     public private(set) var wanted: Int?
+    /// Whether the draw in flight is a ghost, drawn without the ground for onion skin.
+    public private(set) var ghost = false
     /// Whether the draw in flight was asked for by the screen, rather than drawn ahead to fill the cache.
     private var asked = false
 
@@ -142,15 +145,29 @@ public struct FrameScheduler: Equatable {
 
     /// The draw to start, if none is in flight: the frame the screen wants, else `fill`.
     public mutating func start(fill: Int?) -> Int? {
+        start(ghosts: [], playing: false, fill: fill)
+    }
+
+    /// The draw to start, if none is in flight: the frame the screen wants, else the first of `ghosts` when not
+    /// `playing`, else `fill`.
+    public mutating func start(ghosts: [Int], playing: Bool, fill: Int?) -> Int? {
         guard inFlight == nil else { return nil }
         if let w = wanted {
             inFlight = w
             asked = true
+            ghost = false
             return w
+        }
+        if !playing, let g = ghosts.first {
+            inFlight = g
+            asked = false
+            ghost = true
+            return g
         }
         if let fill {
             inFlight = fill
             asked = false
+            ghost = false
             return fill
         }
         return nil
@@ -162,6 +179,7 @@ public struct FrameScheduler: Equatable {
         inFlight = nil
         let show = asked && wanted != nil
         asked = false
+        ghost = false
         if wanted == f { wanted = nil }
         return show
     }

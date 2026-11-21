@@ -49,16 +49,28 @@ public enum TimelinePart: Equatable {
 /// The timeline's clicks, as each changes the selection and the selected part.
 public enum TimelinePicking {
     /// A click on a row's name: its thing chosen as on the canvas, at the level of the group it is in. The part is
-    /// dropped.
-    public static func row(_ row: TimelineRow, shift: Bool, selection: inout Selection, part: inout TimelinePart?) {
+    /// dropped. A locked row is not chosen, and says why; nothing changes.
+    @discardableResult
+    public static func row(_ row: TimelineRow, shift: Bool, selection: inout Selection, part: inout TimelinePart?) -> Placing.Refusal? {
+        if let refusal = locked(row) { return refusal }
         selection.choose(row.address, at: row.parent, shift: shift)
         part = nil
+        return nil
     }
 
-    /// A click on a bar: its thing alone selected, at the level of its group, and that act.
-    public static func bar(_ bar: TimelineBar, on row: TimelineRow, selection: inout Selection, part: inout TimelinePart?) {
+    /// A click on a bar: its thing alone selected, at the level of its group, and that act. A locked row's bar is
+    /// not, and says why; nothing changes.
+    @discardableResult
+    public static func bar(_ bar: TimelineBar, on row: TimelineRow, selection: inout Selection, part: inout TimelinePart?) -> Placing.Refusal? {
+        if let refusal = locked(row) { return refusal }
         selection = Selection([row.address], scope: row.parent)
         part = .of(bar, on: row)
+        return nil
+    }
+
+    /// Why a row cannot be picked: it is locked.
+    public static func locked(_ row: TimelineRow) -> Placing.Refusal? {
+        row.locked ? Placing.Refusal(message: "`\(row.address)` is locked: unlock it with its lock to select it") : nil
     }
 
     /// A click on a beat's marker: the beat, the things selected as they were.

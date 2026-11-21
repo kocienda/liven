@@ -183,7 +183,9 @@ enum MainMenu {
         m.addItem(item("Undo", Selector(("undo:")), "z"))
         m.addItem(item("Redo", Selector(("redo:")), "z", [.command, .shift]))
         m.addItem(.separator())
+        m.addItem(item("Cut", #selector(NSText.cut(_:)), "x"))
         m.addItem(item("Copy", #selector(NSText.copy(_:)), "c"))
+        m.addItem(item("Paste", #selector(NSText.paste(_:)), "v"))
         m.addItem(item("Select All", #selector(NSText.selectAll(_:)), "a"))
         m.addItem(.separator())
         // Delete is the Delete key, which the canvas hands to the same action.
@@ -220,12 +222,20 @@ enum MainMenu {
     }
 
     /// The library panel and the inspector, each shown or hidden in every window, the inspector on Keynote's key,
-    /// and the timeline folded or not. AppKit adds Enter Full Screen after them.
+    /// the timeline folded or not, and what its ruler counts in. AppKit adds Enter Full Screen after them.
     private static func viewMenu() -> NSMenu {
         let m = NSMenu(title: "View")
         m.addItem(item("Show Library", #selector(DocumentWindowController.toggleLibrary(_:)), "l", [.command, .option]))
         m.addItem(item("Hide Inspector", #selector(DocumentWindowController.toggleInspector(_:)), "i", [.command, .option]))
         m.addItem(item("Hide Timeline", #selector(DocumentWindowController.toggleTimeline(_:)), "t", [.command, .option]))
+        let units = NSMenu(title: "Ruler Units")
+        for u in RulerUnits.allCases {
+            let i = item(u.title, #selector(DocumentWindowController.chooseRulerUnits(_:)))
+            i.representedObject = u.rawValue
+            units.addItem(i)
+        }
+        m.addItem(submenu(units))
+        m.addItem(item("Onion Skin", #selector(DocumentWindowController.toggleOnionSkin(_:)), "o", [.command, .option]))
         return m
     }
 

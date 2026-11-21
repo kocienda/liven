@@ -1,10 +1,13 @@
 // What a drag on a bar writes. A drag on a bar's body moves the act in time, in the terms its time is written in: a
 // number stays a number; a beat, or a beat and an offset, keeps the beat and changes the offset; a `tuck` with no `at`
-// is timed to `snap` and gains `at = "snap+…"`. A drag never ties a bar to a beat or unties it. A drag on a bar's end
-// writes the key that sets its length: a fly's `flight` from its start, an appear's `dur` as the span over 1.2, a
-// move's, tuck's or exit's `dur`, a type's `dur` or `cps`, whichever the file has; a blink has no end to drag. Every
-// value is written to two places, a length never under 0.01, in the act's own table, under the inspector's names for
-// the same keys ("Move At", "Fly Flight").
+// is timed to `snap` and gains `at = "snap+…"`. A drag never ties a bar to a beat or unties it. A drag on one of a
+// bar's keyframe dots writes that time and leaves the act's other times where they were. Its end writes the key that
+// sets its length: a fly's `flight` from its take-off, an appear's `dur` as the span over 1.2, a move's, tuck's or
+// exit's `dur`, a type's `dur` or `cps`, whichever the file has. Its start moves the act's time as a body drag does and
+// writes that length anew, so the end stays; a fly's `land` moves and its `flight` keeps the take-off. A blink's first
+// change is its `at`, the end of each dark its `off` and the start of each later dark its `on`, each the one value that
+// puts that change there. Every value is written to two places, a length never under 0.01, in the act's own table,
+// under the inspector's names for the same keys ("Move At", "Fly Flight").
 
 import Foundation
 import LivenKit
@@ -57,15 +60,9 @@ public enum TimelineDragging {
     public enum Handle: Equatable {
         /// The whole bar, along the time.
         case body
-        /// The end that sets its length: a fly's start, every other act's end.
-        case end
+        /// One of its keyframes, which writes that time.
+        case dot(TimelineDot)
     }
-
-    /// Whether an act has an end to drag: all but a blink, whose length is its `on`, `off` and `count`.
-    public static func hasEnd(_ act: String) -> Bool { act != "blink" }
-
-    /// The time where the bar's end handle stands: a fly's start, every other act's end.
-    public static func handleTime(of bar: TimelineBar) -> Double { bar.act == "fly" ? bar.start : bar.end }
 
     /// The act a part names, in the file, as the inspector's Acts pane has it; or why it does not drag.
     static func row(_ part: TimelinePart, in file: SceneFile) -> Result<(Acting.Row, SceneFile.Address), Placing.Refusal> {
@@ -74,6 +71,9 @@ public enum TimelineDragging {
         }
         if let template = row.template {
             return .failure(Placing.Refusal(message: "The `\(row.act)` is from template `\(template)`: change it there, in the text"))
+        }
+        if Hiding.locked(thing, in: file) {
+            return .failure(Placing.Refusal(message: "`\(thing)` is locked: unlock it on the timeline to change it"))
         }
         return .success((row, thing))
     }
@@ -104,59 +104,116 @@ public enum TimelineDragging {
             let least = -(row.act == "fly" ? bar.end : bar.start)
             let d = max(delta, least)
             return .success(Edit("\(Acting.title(row.act)) \(label(key, of: row.act))", needs: [thing]) { file in
-                let at = row.address + key
-                // A tuck with no `at` is timed to `snap`.
-                let unsaid: Any? = row.act == "tuck" ? "snap" : nil
-                let said = given(key, of: row, thing: thing, in: file) ?? unsaid
-                guard let time = TimelineTime(said) else {
-                    throw Placing.Refusal(message: "The `\(row.act)`'s `\(key)` is not a time to move")
-                }
-                try file.set(time.moved(by: d).written, at: at)
+                try moveTime(of: row, thing: thing, by: d, in: &file)
             })
         }
     }
 
-    /// A drag of the bar's end handle to `time`: the key that sets the act's length, named as the inspector names it
-    /// ("Move Duration", "Fly Flight").
-    public static func size(_ part: TimelinePart, bar: TimelineBar, to time: Double, in file: SceneFile) -> Result<Edit, Placing.Refusal> {
+    /// The act's time key moved by `delta` seconds in the terms it is written in.
+    private static func moveTime(of row: Acting.Row, thing: SceneFile.Address, by delta: Double, in file: inout SceneFile) throws {
+        let key = Acting.timeKey(row.act)
+        // A tuck with no `at` is timed to `snap`.
+        let unsaid: Any? = row.act == "tuck" ? "snap" : nil
+        let said = given(key, of: row, thing: thing, in: file) ?? unsaid
+        guard let time = TimelineTime(said) else {
+            throw Placing.Refusal(message: "The `\(row.act)`'s `\(key)` is not a time to move")
+        }
+        try file.set(time.moved(by: delta).written, at: row.address + key)
+    }
+
+    /// The key that makes the act's bar `span` seconds long, and what it is given: a fly's `flight`, an appear's `dur`
+    /// as the span over 1.2, a move's, tuck's or exit's `dur`, a type's `dur` or `cps`, whichever the file has.
+    private static func length(of row: Acting.Row, thing: SceneFile.Address, bar: TimelineBar, span: Double,
+                               in file: SceneFile) -> Result<(key: String, value: (SceneFile) throws -> Any), Placing.Refusal> {
+        func written(_ x: Double) -> Any { Placing.hundredths(max(x, 0.01)) }
+        switch row.act {
+        case "fly": return .success(("flight", { _ in written(span) }))
+        case "appear": return .success(("dur", { _ in written(span / 1.2) }))
+        case "move", "tuck", "exit": return .success(("dur", { _ in written(span) }))
+        case "type":
+            let was = bar.end - bar.start, wanted = max(span, 0.01)
+            guard was > 0 else { return .failure(Placing.Refusal(message: "A line of one character has no length to drag")) }
+            let key = given("dur", of: row, thing: thing, in: file) != nil ? "dur" : "cps"
+            return .success((key, { file in
+                if key == "dur" {
+                    guard let dur = number(given("dur", of: row, thing: thing, in: file)) else {
+                        throw Placing.Refusal(message: "The `type`'s `dur` is not a number")
+                    }
+                    return written(dur * wanted / was)
+                }
+                let cps = number(given("cps", of: row, thing: thing, in: file)) ?? 20
+                return Placing.hundredths(cps * was / wanted)
+            }))
+        default:
+            return .failure(Placing.Refusal(message: "A blink's length is its On, Off and Count, in the inspector"))
+        }
+    }
+
+    /// A drag of one of the bar's keyframe dots to `time`: that time written, the act's others kept, named as the
+    /// inspector names the key that moves ("Move Duration", "Fly Flight", "Move At", "Blink Off").
+    public static func drag(_ part: TimelinePart, bar: TimelineBar, dot: TimelineDot, to time: Double, in file: SceneFile) -> Result<Edit, Placing.Refusal> {
         switch row(part, in: file) {
         case .failure(let refusal): return .failure(refusal)
         case .success(let (row, thing)):
-            func length(_ x: Double) -> Any { Placing.hundredths(max(x, 0.01)) }
-            let key: String, value: (SceneFile) throws -> Any
-            switch row.act {
-            case "fly":
-                key = "flight"
-                value = { _ in length(bar.end - time) }
-            case "appear":
-                key = "dur"
-                value = { _ in length((time - bar.start) / 1.2) }
-            case "move", "tuck", "exit":
-                key = "dur"
-                value = { _ in length(time - bar.start) }
-            case "type":
-                let span = bar.end - bar.start, wanted = max(time - bar.start, 0.01)
-                guard span > 0 else {
-                    return .failure(Placing.Refusal(message: "A line of one character has no length to drag"))
+            func named(_ key: String) -> String { "\(Acting.title(row.act)) \(label(key, of: row.act))" }
+            if row.act == "blink" {
+                guard case .change(let n) = dot.pose else {
+                    return .failure(Placing.Refusal(message: "A blink's dots are its changes of dark and lit"))
                 }
-                key = given("dur", of: row, thing: thing, in: file) != nil ? "dur" : "cps"
-                value = { file in
-                    if key == "dur" {
-                        guard let dur = number(given("dur", of: row, thing: thing, in: file)) else {
-                            throw Placing.Refusal(message: "The `type`'s `dur` is not a number")
-                        }
-                        return length(dur * wanted / span)
-                    }
-                    let cps = number(given("cps", of: row, thing: thing, in: file)) ?? 20
-                    return Placing.hundredths(cps * span / wanted)
-                }
-            default:
-                return .failure(Placing.Refusal(message: "A blink's length is its On, Off and Count, in the inspector"))
+                return blink(row, thing: thing, bar: bar, change: n, to: time, named: named)
             }
-            return .success(Edit("\(Acting.title(row.act)) \(label(key, of: row.act))", needs: [thing]) { file in
-                try file.set(try value(file), at: row.address + key)
-            })
+            let span: Double, delta: Double?
+            switch (dot.pose, row.act == "fly") {
+            case (.start, true):
+                // A fly's take-off: its `flight`, from `land`.
+                (span, delta) = (bar.end - min(time, bar.end - 0.01), nil)
+            case (.end, false):
+                (span, delta) = (max(time, bar.start + 0.01) - bar.start, nil)
+            case (.end, true):
+                // A fly's `land` moves and its `flight` keeps the take-off where it was.
+                let t = max(time, bar.start + 0.01)
+                (span, delta) = (t - bar.start, t - bar.end)
+            case (.start, false):
+                // The act's time moves and its length is written anew, so its end stays; never before 0.
+                let t = min(max(time, 0), bar.end - 0.01)
+                (span, delta) = (bar.end - t, t - bar.start)
+            case (.change, _):
+                return .failure(Placing.Refusal(message: "Only a blink's dots are its changes"))
+            }
+            switch length(of: row, thing: thing, bar: bar, span: span, in: file) {
+            case .failure(let refusal): return .failure(refusal)
+            case .success(let (key, value)):
+                let name = named(delta == nil ? key : Acting.timeKey(row.act))
+                return .success(Edit(name, needs: [thing]) { file in
+                    if let delta { try moveTime(of: row, thing: thing, by: delta, in: &file) }
+                    try file.set(try value(file), at: row.address + key)
+                })
+            }
         }
+    }
+
+    /// A blink's change `n` dragged to `time`: the first is its `at`; the end of dark `i` is `at + i × (off + on) +
+    /// off`, so writes `off`; the start of dark `i` after the first is `at + i × (off + on)`, so writes `on`. Its
+    /// `off` and `on` are read from its dark spells, which is what the engine made of them.
+    private static func blink(_ row: Acting.Row, thing: SceneFile.Address, bar: TimelineBar, change n: Int, to time: Double,
+                              named: (String) -> String) -> Result<Edit, Placing.Refusal> {
+        let spells = bar.dark
+        guard !spells.isEmpty, n / 2 < spells.count else {
+            return .failure(Placing.Refusal(message: "The blink has no such change"))
+        }
+        let at = spells[0].start, i = n / 2
+        if n == 0 {
+            let d = max(time, 0) - at
+            return .success(Edit(named("at"), needs: [thing]) { file in try moveTime(of: row, thing: thing, by: d, in: &file) })
+        }
+        let off = spells[0].end - spells[0].start
+        if n % 2 == 1 {
+            let on = spells.count > 1 ? spells[1].start - spells[0].end : 0
+            let value = Placing.hundredths(max((time - at - Double(i) * on) / Double(i + 1), 0.01))
+            return .success(Edit(named("off"), needs: [thing]) { file in try file.set(value, at: row.address + "off") })
+        }
+        let value = Placing.hundredths(max((time - at) / Double(i) - off, 0.01))
+        return .success(Edit(named("on"), needs: [thing]) { file in try file.set(value, at: row.address + "on") })
     }
 }
 

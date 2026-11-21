@@ -61,6 +61,9 @@ public struct FolderExport {
         public let outputs: [URL]
         let drawing: Drawing
         let stills: [SceneSchedule.Still]
+
+        /// How many hidden things its pictures leave out.
+        public var hidden: Int { (drawing as? Scene)?.schedule.hiddenCount ?? 0 }
     }
 
     /// What a run wrote.

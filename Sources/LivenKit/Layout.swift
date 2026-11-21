@@ -84,14 +84,18 @@ public struct SceneLayout {
         /// Where it stands in the frame, through its groups. A group's is the box about what of it is drawn, in the
         /// group's own turn. Nil while it is not in the frame, or for a group nothing of which is drawn.
         public let outline: Outline?
-        /// Whether it is drawn and not wholly clear at this time: in the frame, not dark in a blink, with a typed
-        /// character showing. A group is drawn when anything in it is.
+        /// Whether it is drawn and not wholly clear at this time: in the frame, not hidden, not dark in a blink, with
+        /// a typed character showing. A group is drawn when anything in it is.
         public let drawn: Bool
         /// What holds its place by its own acts; nil while one of them has it in motion. Whether a group it is in is
         /// in motion is that group's `holders`, and `isStill` asks both.
         public let holders: Holders?
         /// For a group, where its origin stands in the frame; nil for a shape, or while it is not in the frame.
         public let origin: Origin?
+        /// Whether it says `hide = true`, or a group it is in does: it keeps its place, and is not drawn.
+        public var hidden = false
+        /// Whether it says `lock = true`, or a group it is in does: the app does not pick or drag it.
+        public var locked = false
     }
 
     /// The item the scene file writes at `address`.
@@ -127,11 +131,11 @@ extension Scene {
                 var drawn = false
                 if let (p, _) = framePose(a, t) {
                     outline = SceneLayout.Outline(x: p.x, y: p.y, w: p.w, h: p.h, tilt: p.tilt)
-                    drawn = p.alpha > 0 && !dark(a, t) && typed(a, t) != 0
+                    drawn = !hidden(a) && p.alpha > 0 && !dark(a, t) && typed(a, t) != 0
                 }
                 items.append(SceneLayout.Item(
                     kind: .shape(a.kind), address: a.address, parent: nil, use: nil,
-                    outline: outline, drawn: drawn, holders: holders(a, t), origin: nil))
+                    outline: outline, drawn: drawn, holders: holders(a, t), origin: nil, hidden: hidden(a), locked: locked(a)))
             }
             let g = groups[use]
             return SceneLayout(width: env.width, height: env.height, time: t, items: items, origin: SceneLayout.Origin(x: g.x, y: g.y, scale: g.w, tilt: g.tilt))
@@ -144,12 +148,12 @@ extension Scene {
             var drawn = false
             if let (p, _) = framePose(a, t) {
                 outline = SceneLayout.Outline(x: p.x, y: p.y, w: p.w, h: p.h, tilt: p.tilt)
-                drawn = p.alpha > 0 && !dark(a, t) && typed(a, t) != 0
+                drawn = !hidden(a) && p.alpha > 0 && !dark(a, t) && typed(a, t) != 0
             }
             let use = a.parent.flatMap { groups[$0].prop == nil ? nil : $0 }
             shapeItems.append(SceneLayout.Item(
                 kind: .shape(a.kind), address: a.address, parent: a.parent, use: use,
-                outline: outline, drawn: drawn, holders: holders(a, t), origin: nil))
+                outline: outline, drawn: drawn, holders: holders(a, t), origin: nil, hidden: hidden(a), locked: locked(a)))
         }
 
         for (i, g) in groups.enumerated() {
@@ -179,7 +183,8 @@ extension Scene {
                 }
             }
             let kind: SceneLayout.Item.Kind = g.prop.map { .prop(group: g.name, prop: $0) } ?? .group(g.name)
-            items.append(SceneLayout.Item(kind: kind, address: g.address, parent: g.parent, use: nil, outline: outline, drawn: drawn, holders: holders(g, t), origin: origin))
+            items.append(SceneLayout.Item(kind: kind, address: g.address, parent: g.parent, use: nil, outline: outline, drawn: drawn, holders: holders(g, t), origin: origin,
+                                          hidden: hidden(g), locked: locked(g)))
         }
         items += shapeItems
         return SceneLayout(width: env.width, height: env.height, time: t, items: items, origin: .frame)

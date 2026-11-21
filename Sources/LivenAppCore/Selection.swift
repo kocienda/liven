@@ -2,7 +2,9 @@
 // group the outermost group; a double-click goes one level in; Shift-click adds and takes away; a drag on empty canvas
 // takes what the rectangle touches; Escape steps out a level and then clears. A prop's use is one thing and cannot be
 // entered, since its shapes are the prop file's. The selection is a set of addresses in the scene file, so it outlives
-// a reload, and is resolved again against each new layout.
+// a reload, and is resolved again against each new layout. A hidden thing is not drawn and so not chosen; a locked one
+// is not chosen either, a click going through it to what is under it, though a thing selected before it was locked
+// stays selected, and `Placing` refuses to move it.
 
 import CoreGraphics
 import LivenKit
@@ -79,7 +81,7 @@ public struct Selection: Equatable {
     /// With Shift they are added to what is selected.
     public mutating func select(in rect: CGRect, shift: Bool, in layout: SceneLayout) {
         let touched = Self.candidates(scope: scope, in: layout).filter { i in
-            guard layout.items[i].drawn, let o = layout.items[i].outline else { return false }
+            guard layout.items[i].drawn, !layout.items[i].locked, let o = layout.items[i].outline else { return false }
             return Self.bounds(o).intersects(rect)
         }.compactMap { layout.items[$0].address }
         if shift {
@@ -103,7 +105,7 @@ public struct Selection: Equatable {
     public static func topmost(x: Double, y: Double, in layout: SceneLayout) -> Int? {
         layout.items.indices.reversed().first { i in
             let item = layout.items[i]
-            guard case .shape = item.kind, item.drawn, let o = item.outline else { return false }
+            guard case .shape = item.kind, item.drawn, !item.locked, let o = item.outline else { return false }
             return o.contains(x: x, y: y)
         }
     }

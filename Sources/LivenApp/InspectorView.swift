@@ -49,8 +49,8 @@ final class InspectorView: NSView {
         case style(why: String?, rows: [String])
         /// Nothing selected in a prop's window: its params, with why they write nothing and the names it is built for.
         case params(why: String?, names: [String])
-        /// What is selected, by kind.
-        case things([SceneLayout.Item.Kind?])
+        /// What is selected, by kind, and whether any of it is locked, which greys every field.
+        case things([SceneLayout.Item.Kind?], locked: Bool)
     }
 
     override init(frame: NSRect) {
@@ -134,7 +134,8 @@ final class InspectorView: NSView {
                 now = .document(why: why, stills: DocumentPane.stills(document).map(\.name))
             }
         } else {
-            now = .things(selection.map(kind))
+            let locked = layout.map { l in selection.contains { l.index(of: $0).map { l.items[$0].locked } ?? false } } ?? false
+            now = .things(selection.map(kind), locked: locked)
         }
         if now == showing {
             refreshAll(in: panes)
@@ -169,7 +170,18 @@ final class InspectorView: NSView {
                  + [DocumentPane.stillsPane(document) { [weak self] in self?.onGoTo($0) }].compactMap { $0 })
         case .style(let why, _):
             show([tabRow] + StylePane.panes(document, why: why, edit: { [weak self] in self?.edit($0) }, track: { [weak self] in self?.track($0) }))
-        case .things(let kinds):
+        case .things(let kinds, let locked):
+            guard locked else { return showThings(kinds) }
+            // A locked thing shows what it holds, greyed, and says why.
+            showThings(kinds)
+            for v in panes.arrangedSubviews.dropFirst() { dim(v) }
+            panes.insertArrangedSubview(PaneStack(nil, [paneNote("Locked: unlock it with its lock on the timeline to change it.")]), at: 1)
+        }
+    }
+
+    /// The panes of what is selected, by kind.
+    private func showThings(_ kinds: [SceneLayout.Item.Kind?]) {
+        do {
             let title = LiveLabel(font: Pane.title) { [weak self] in self?.title ?? "" }
             let place = LiveLabel(font: Pane.caption, color: .secondaryLabelColor) { [weak self] in
                 self?.context.selection.map(\.description).joined(separator: ", ") ?? ""
