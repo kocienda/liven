@@ -64,6 +64,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// The prompts sent while a request ran, which go one by one as each request ends.
     private var queue = PromptQueue()
     private var defaultsObserver: NSObjectProtocol?
+    /// The toolbar's delegate, which the toolbar does not keep.
+    private var toolbarItems: DocumentToolbar?
 
     private var timeline = Timeline(fps: 30, frames: 1)
     private var cache = FrameCache<CGImage>(limit: cacheLimit, frames: 1)
@@ -71,6 +73,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// View ▸ Onion Skin, for this window; and the frames it has drawn without the ground, for the playhead's ghosts.
     private var onionSkin = false
     private var onion: [Int: CGImage] = [:]
+    /// The onion skin's count and step the ghosts were drawn for, so a change in Settings draws them again.
+    private var onionDrawnFor = (count: Settings().onionCount, step: Settings().onionStep)
     /// The frame the screen is on, or is on its way to.
     private var playhead = 0
     private var loop = false
@@ -140,6 +144,11 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         w.tabbingMode = .disallowed
         super.init(window: w)
         w.delegate = self
+        let items = DocumentToolbar(validate: { [weak self] in self?.validateMenuItem($0) ?? false },
+                                    segments: { [weak self] in self?.inspector.segments ?? InspectorSegments() })
+        toolbarItems = items
+        w.toolbar = items.make()
+        w.toolbarStyle = .unified
 
         let content = DropView()
         content.onOver = { [weak self] in self?.takesDrops ?? false }
@@ -243,6 +252,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             (NSApp.delegate as? AppDelegate)?.openProp(prop, in: PropDocument.Setting(scene: scene))
         }
         inspector.onPreview = { [weak self] edit in self?.preview(edit) }
+        inspector.onSegment = { [weak self] in self?.window?.toolbar?.validateVisibleItems() }
         inspector.onGoTo = { [weak self] time in
             guard let self else { return }
             self.pause()
@@ -268,6 +278,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
                 self?.showLibrary(Settings().libraryShown)
                 self?.libraryPanel.settingsChanged()
                 self?.showTimeline(Settings())
+                self?.onionSettingsChanged()
             }
         }
         install(frame: 0, playing: false)
@@ -428,6 +439,18 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         canvas.onion = (top, before.compactMap { onion[$0] }, after.compactMap { onion[$0] }, settings.onionCount)
     }
 
+    /// Settings ▸ Timeline changed the onion skin's count or step: the ghosts for the new ones.
+    private func onionSettingsChanged() {
+        let settings = Settings()
+        let now = (count: settings.onionCount, step: settings.onionStep)
+        guard now != onionDrawnFor else { return }
+        onionDrawnFor = now
+        let keep = Set(onionFrames)
+        onion = onion.filter { keep.contains($0.key) }
+        showOnion()
+        pump()
+    }
+
     /// View ▸ Onion Skin: the ghosts around the playhead while paused, in this window.
     @objc func toggleOnionSkin(_ sender: Any?) {
         onionSkin.toggle()
@@ -477,6 +500,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
 
     private func updateTransport() {
         timelineView.update(frame: playhead, timeline: timeline, length: drawing?.until ?? 0, playing: playing, looping: loop, enabled: drawing != nil)
+        // Play's item in the toolbar says Pause while playing, and playing can end with no event to validate it.
+        window?.toolbar?.validateVisibleItems()
     }
 
     // MARK: selecting
@@ -666,7 +691,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             go(to: timeline.frame(at: dot.time))
         }
         let targets = TimelineSnapping.targets(rows: timelineView.sceneRows, beats: timelineView.beats, playhead: timeline.time(of: playhead),
-                                               end: drawing?.until ?? 0, except: part)
+                                               end: drawing?.until ?? 0, except: part, kinds: Settings().snapping)
         // A timeline kept from a drawing whose file does not read now, or a `.json` scene's, is not dragged.
         barDrag = doc.failure == nil && doc.scene?.file != nil ? part.map { ($0, bar, handle, t, targets) } : nil
         if let file = doc.scene?.file, let act = part?.actsRow(in: file) { inspector.showAct(act.id) }
@@ -757,7 +782,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         case .end: from = scene.until
         }
         let targets = TimelineSnapping.targets(rows: timelineView.sceneRows, beats: beats.filter { marker != .beat($0.name) },
-                                               playhead: timeline.time(of: playhead), end: marker == .end ? 0 : scene.until, except: nil)
+                                               playhead: timeline.time(of: playhead), end: marker == .end ? 0 : scene.until, except: nil,
+                                               kinds: Settings().snapping)
         markerDrag = (marker, from, targets)
     }
 
@@ -1043,10 +1069,11 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
 
     // MARK: inserting
 
-    /// Insert ▸ a kind, from the menu bar or the inspector's pull-down: a new shape at the frame's centre, last in
+    /// Insert ▸ a kind, from the menu bar or the toolbar: a new shape at the frame's centre, last in
     /// the file so it draws over everything, and selected. A picture is chosen first; cancelling inserts nothing.
     @objc func insertShape(_ sender: Any?) {
-        guard let kind = (sender as? NSMenuItem)?.representedObject as? String, let drawing else { return }
+        let kind = (sender as? NSMenuItem)?.representedObject as? String ?? (sender as? DocumentToolbar.Button)?.kind
+        guard let kind, let drawing else { return }
         if let why = Inserting.refusal(kind, bindings: drawing.env.bindings) { return tell(why) }
         switch kind {
         case "picture":
@@ -1614,6 +1641,15 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             canvas.onion = nil
         }
         if let moved = (drawn.drawing as? Scene)?.layout(at: t) { show(selection, in: moved) }
+    }
+
+    /// The toolbar's segments, Format, Acts and Document: the inspector shows the one chosen, and shows itself first
+    /// where it was hidden, since choosing what it shows is asking to see it.
+    @objc func chooseInspectorSegment(_ sender: Any?) {
+        guard let control = sender as? NSSegmentedControl, let segment = InspectorSegment(rawValue: control.selectedSegment) else { return }
+        if inspector.isHidden { toggleInspector(nil) }
+        inspector.choose(segment)
+        window?.toolbar?.validateVisibleItems()
     }
 
     /// View ▸ Hide Inspector and Show Inspector: for every window, and kept for the next launch. The other windows

@@ -36,18 +36,18 @@ public enum TimeText {
 }
 
 public enum DocumentFields {
-    /// The rates the Frame Rate field takes.
-    public static let rates = 1...120
-
     /// Canvas: `size` set to these pixels, added where the file relied on the default. The shapes are not moved.
     public static func canvas(width: Int, height: Int) -> Edit {
         Edit("Canvas Size") { try SceneText.setSize(&$0, width: width, height: height) }
     }
 
-    /// Frame Rate: `fps`, held to `rates`.
-    public static func frameRate(_ fps: Int) -> Edit {
-        let fps = min(max(fps, rates.lowerBound), rates.upperBound)
-        return Edit("Frame Rate") { try $0.set(fps, at: "fps") }
+    /// Frame Rate: `fps` set to a rate of the pop-up, as `FrameRate.written` writes it. The file's own rate is
+    /// already what the file says, so choosing it writes nothing.
+    public static func frameRate(_ rate: FrameRate) -> Edit {
+        Edit("Frame Rate") { file in
+            guard !rate.isFiles else { return }
+            try file.set(rate.written, at: "fps")
+        }
     }
 
     /// End: `end` set to what was typed, a number or a beat; emptied, the key is removed, which the engine refuses

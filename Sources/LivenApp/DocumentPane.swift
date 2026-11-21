@@ -1,4 +1,5 @@
-// The inspector's Document pane, shown while nothing is selected: the canvas size, the frame rate, the scene's end
+// The inspector's Document pane, shown while nothing is selected: the canvas size, the frame rate (a pop-up of the
+// standard rates, `FrameRates`), the scene's end
 // and its length, and the style it is drawn in, a pop-up of the styles folder's styles that chooses one. Each
 // control is one edit (`DocumentFields`, `Styling.choose`), saved at once. For a scene the app cannot write the
 // controls are greyed under a line saying why. Under it the scene's stills are listed by name and time, where a
@@ -36,9 +37,7 @@ import LivenKit
         let dimensions = Beside([Captioned("Width", width: Pane.wideField, width), Captioned("Height", width: Pane.wideField, height)],
                                 gap: 12, height: Pane.control + 16)
 
-        let rate = ValueField(in: CGFloat(DocumentFields.rates.lowerBound)...CGFloat(DocumentFields.rates.upperBound),
-                              width: Pane.wideField, suffix: "fps", get: { CGFloat(drawing()?.env.fps ?? 30) },
-                              set: { edit(DocumentFields.frameRate(Int($0))) })
+        let rate = FrameRatePopUp(fps: { drawing()?.env.fps ?? 30 }, set: { edit(DocumentFields.frameRate($0)) })
 
         let end = TextEntry(width: Pane.wideField + Pane.stepperGap + 15, get: { [weak doc] in
             doc?.scene?.file.map(DocumentFields.end(in:)) ?? ""
@@ -96,6 +95,44 @@ import LivenKit
             return Between(button, time, height: 18)
         }
         return PaneStack("Stills", gap: 4, rows)
+    }
+}
+
+/// The Frame Rate row's pop-up: the standard rates, and the file's own after them when it is none of them, rebuilt
+/// when the file's rate changes. Choosing what is shown writes nothing.
+final class FrameRatePopUp: NSPopUpButton, Refreshing {
+    private let fps: () -> Double
+    private let set: (FrameRate) -> Void
+    private var items: [FrameRate] = []
+
+    init(fps: @escaping () -> Double, set: @escaping (FrameRate) -> Void) {
+        self.fps = fps
+        self.set = set
+        super.init(frame: .zero, pullsDown: false)
+        controlSize = .small
+        font = .systemFont(ofSize: NSFont.systemFontSize(for: .small))
+        target = self
+        action = #selector(chose(_:))
+        sized(self, 150, nil)
+        refresh()
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    @objc private func chose(_ sender: Any?) {
+        let i = indexOfSelectedItem
+        guard items.indices.contains(i), i != FrameRates.chosen(for: fps(), in: items) else { return }
+        set(items[i])
+    }
+
+    func refresh() {
+        let now = FrameRates.items(for: fps())
+        if now != items {
+            items = now
+            removeAllItems()
+            addItems(withTitles: now.map(\.title))
+        }
+        selectItem(at: FrameRates.chosen(for: fps(), in: items))
     }
 }
 

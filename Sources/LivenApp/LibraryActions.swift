@@ -29,13 +29,20 @@ final class DropView: NSView {
 }
 
 /// Insert ▸ Prop's submenu, filled each time it opens: the front scene's own props, then the library's that the
-/// scene has none of by that name. Choosing one adds a use of it at the centre of the frame.
+/// scene has none of by that name. Choosing one adds a use of it at the centre of the frame. The toolbar's Prop
+/// pull-down lists the same items, for its own window's scene.
 final class PropMenu: NSObject, NSMenuDelegate {
     static let shared = PropMenu()
 
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
-        let own = NSDocumentController.shared.currentDocument?.fileURL.map { Library.props(of: $0) } ?? []
+        Self.items(for: NSDocumentController.shared.currentDocument?.fileURL).forEach(menu.addItem)
+    }
+
+    /// The items for a scene: its own props, a separator, the library's it has none of by name; or "No Props".
+    static func items(for scene: URL?) -> [NSMenuItem] {
+        let menu = NSMenu()
+        let own = scene.map { Library.props(of: $0) } ?? []
         let library = (Settings().library?.props ?? []).filter { prop in !own.contains { $0.name == prop.name } }
         for (i, props) in [own, library].enumerated() where !props.isEmpty {
             if i == 1, !own.isEmpty { menu.addItem(.separator()) }
@@ -51,6 +58,9 @@ final class PropMenu: NSObject, NSMenuDelegate {
             none.isEnabled = false
             menu.addItem(none)
         }
+        let items = menu.items
+        menu.removeAllItems()
+        return items
     }
 }
 

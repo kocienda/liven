@@ -1,3 +1,4 @@
+import AppKit
 import CoreGraphics
 import ImageIO
 import LivenAppCore
@@ -158,5 +159,22 @@ final class InsertingTests: XCTestCase {
         XCTAssertNil(Inserting.refusal("rect", bindings: Bindings()))
         XCTAssertEqual(Inserting.firstCrop(bindings), "bar")
         XCTAssertEqual(Inserting.title("rect"), "Rect")
+    }
+
+    /// The toolbar offers every kind once: Text, Symbol and Picture as buttons, the rest in Shape's pull-down, each
+    /// with a symbol of its own that the system has.
+    func testTheToolbarOffersEveryKindOnceEachWithASymbolOfItsOwn() {
+        let all = ShapeKinds.all.map(\.name)
+        XCTAssertEqual(Inserting.ownButtons, ["text", "symbol", "picture"])
+        XCTAssertTrue(Inserting.ownButtons.allSatisfy(all.contains))
+        XCTAssertEqual(Set(Inserting.shapeKinds + Inserting.ownButtons), Set(all))
+        XCTAssertEqual(Inserting.shapeKinds.count + Inserting.ownButtons.count, all.count)
+        XCTAssertEqual(Inserting.shapeKinds.first, "pill")
+        let symbols = all.map(Inserting.symbol)
+        XCTAssertFalse(symbols.contains("square"), "a kind has no symbol of its own")
+        XCTAssertEqual(Set(symbols).count, all.count)
+        for (kind, name) in zip(all, symbols) {
+            XCTAssertNotNil(NSImage(systemSymbolName: name, accessibilityDescription: nil), "\(kind)'s symbol \(name)")
+        }
     }
 }

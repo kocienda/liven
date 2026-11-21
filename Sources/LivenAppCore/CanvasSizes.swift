@@ -1,6 +1,7 @@
 // The canvas sizes the app offers: the standard video sizes, and beside each its half width, so two scenes of the
 // half size stand side by side in the full one with nothing to trim. And the text the two commands that choose a
-// size write: File ▸ New's scene, and Format ▸ Canvas Size's change to an open one.
+// size write: File ▸ New's scene, at the size and rate Settings chooses for new scenes, and Format ▸ Canvas Size's
+// change to an open one.
 
 import Foundation
 import LivenKit
@@ -45,14 +46,48 @@ public enum CanvasSizes {
 }
 
 public enum SceneText {
-    /// File ▸ New's scene: its size and rate and nothing else, which the engine draws as its ground alone.
-    public static func new(width: Int, height: Int) -> String {
-        "size = [\(width), \(height)]\nfps = 30\n"
+    /// File ▸ New's scene: its size and rate and nothing else, which the engine draws as its ground alone. The rate
+    /// is 30 unless another is given.
+    public static func new(width: Int, height: Int, rate: FrameRate = FrameRates.thirty) -> String {
+        "size = [\(width), \(height)]\nfps = \(TimeText.seconds(rate.fps))\n"
+    }
+
+    /// File ▸ New's scene at `width` by `height`, at the rate new scenes are made at.
+    public static func new(width: Int, height: Int, settings: Settings) -> String {
+        new(width: width, height: height, rate: settings.newSceneRate)
     }
 
     /// Format ▸ Canvas Size: `size` set to the new pixels, or added where the file relied on the default. The
     /// shapes are not moved: their places are frame pixels, which a new frame does not change.
     public static func setSize(_ file: inout SceneFile, width: Int, height: Int) throws {
         try file.set([width, height], at: "size")
+    }
+}
+
+public extension Settings {
+    private static var newWidthKey: String { "NewSceneWidth" }
+    private static var newHeightKey: String { "NewSceneHeight" }
+    private static var newRateKey: String { "NewSceneRate" }
+
+    /// The size File ▸ New starts on, one of the table's; vertical HD until it is set, and where what was set is no
+    /// size of the table.
+    var newSceneSize: CanvasSize {
+        get {
+            let w = defaults.object(forKey: Self.newWidthKey) as? Int, h = defaults.object(forKey: Self.newHeightKey) as? Int
+            return w.flatMap { w in h.flatMap { CanvasSizes.named(width: w, height: $0) } } ?? CanvasSizes.standard
+        }
+        nonmutating set {
+            defaults.set(newValue.width, forKey: Self.newWidthKey)
+            defaults.set(newValue.height, forKey: Self.newHeightKey)
+        }
+    }
+
+    /// The rate File ▸ New writes, one of the standard rates; 30 until it is set, and where what was set is none.
+    var newSceneRate: FrameRate {
+        get {
+            (defaults.object(forKey: Self.newRateKey) as? Double).flatMap { FrameRates.index(of: $0, in: FrameRates.standard) }
+                .map { FrameRates.standard[$0] } ?? FrameRates.thirty
+        }
+        nonmutating set { defaults.set(newValue.fps, forKey: Self.newRateKey) }
     }
 }

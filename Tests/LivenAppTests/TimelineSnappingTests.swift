@@ -27,6 +27,41 @@ final class TimelineSnappingTests: XCTestCase {
         XCTAssertTrue(others.allSatisfy(\.isFinite), "a blink's last spell that never ends gives no end")
     }
 
+    func testEachKindOfTargetTurnsOffOnItsOwnAndTheBoundsAlwaysSnap() throws {
+        let (rows, beats, until) = try chirp()
+        let has = { (targets: [Double], t: Double) in targets.contains { abs($0 - t) < 1e-9 } }
+        let all = TimelineSnapping.targets(rows: rows, beats: beats, playhead: 3.33, end: until, except: nil, kinds: .all)
+        XCTAssertEqual(all, TimelineSnapping.targets(rows: rows, beats: beats, playhead: 3.33, end: until, except: nil))
+
+        let noBeats = TimelineSnapping.targets(rows: rows, beats: beats, playhead: 3.33, end: until, except: nil, kinds: .init(beats: false))
+        let noActs = TimelineSnapping.targets(rows: rows, beats: beats, playhead: 3.33, end: until, except: nil, kinds: .init(acts: false))
+        let noPlayhead = TimelineSnapping.targets(rows: rows, beats: beats, playhead: 3.33, end: until, except: nil, kinds: .init(playhead: false))
+        // 3.33 is the playhead alone and 0.7 the cable's fly alone. A beat that is also some bar's end stays with the
+        // beats off, so what goes is the times only a beat gives.
+        XCTAssertFalse(has(noPlayhead, 3.33))
+        XCTAssertTrue(has(noBeats, 3.33) && has(noActs, 3.33))
+        XCTAssertFalse(has(noActs, 0.7))
+        XCTAssertTrue(has(noBeats, 0.7) && has(noPlayhead, 0.7))
+        let onlyBeats = Set(beats.map(\.time)).subtracting(noBeats)
+        XCTAssertFalse(onlyBeats.isEmpty, "some beat is no bar's end")
+        XCTAssertTrue(onlyBeats.allSatisfy { has(all, $0) && has(noActs, $0) })
+
+        // With nothing on, only the scene's bounds are left.
+        let none = TimelineSnapping.targets(rows: rows, beats: beats, playhead: 3.33, end: until, except: nil,
+                                            kinds: .init(beats: false, acts: false, playhead: false))
+        XCTAssertEqual(none, [0, until])
+    }
+
+    func testSnappingIsOnForEveryKindUntilSettingsTurnsOneOff() throws {
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: "snapping-\(UUID().uuidString)"))
+        let settings = Settings(defaults)
+        XCTAssertEqual(settings.snapping, .all)
+        settings.snapping = .init(beats: true, acts: false, playhead: true)
+        XCTAssertEqual(Settings(defaults).snapping, .init(acts: false))
+        settings.snapping = .init(beats: false, acts: true, playhead: false)
+        XCTAssertEqual(Settings(defaults).snapping, .init(beats: false, playhead: false))
+    }
+
     func testATimeSnapsWithinReachAndIsOtherwiseHundredths() {
         let targets = [0, 1.2, 1.5, 2.1]
         let reach = 6.0 / 128 // six points at 128 points a second

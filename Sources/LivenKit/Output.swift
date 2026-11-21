@@ -89,6 +89,43 @@ public enum MovieFormat: String, CaseIterable, Sendable {
     static let quality = 0.85
 }
 
+/// The clock a movie's frames are stamped on. NTSC's three fractional rates, 24000/1001, 30000/1001 and
+/// 60000/1001, are written on their own rational timebase, so a movie at 29.97 runs at exactly 30000/1001 frames a
+/// second; any rate within 0.01 of one of them is taken to mean it. Every other rate is written on a scale of a
+/// hundred ticks a frame, as movies always were here, so a movie at 30 fps is stamped exactly as before.
+public struct MovieTimebase: Equatable, Sendable {
+    /// Ticks in a second.
+    public let scale: CMTimeScale
+    /// Ticks in a frame.
+    public let ticksPerFrame: CMTimeValue
+
+    public init(scale: CMTimeScale, ticksPerFrame: CMTimeValue) {
+        self.scale = scale
+        self.ticksPerFrame = ticksPerFrame
+    }
+
+    /// The timebase a movie at `fps` frames a second is written on.
+    public init(fps: Double) {
+        for whole in [24000, 30000, 60000] where abs(fps - Double(whole) / 1001) < 0.01 {
+            scale = CMTimeScale(whole)
+            ticksPerFrame = 1001
+            return
+        }
+        scale = CMTimeScale(fps * 100)
+        ticksPerFrame = 100
+    }
+
+    /// When frame `f` is shown.
+    public func time(ofFrame f: Int) -> CMTime {
+        CMTime(value: CMTimeValue(f) * ticksPerFrame, timescale: scale)
+    }
+
+    /// The timescale the movie and its track are told to keep, where the writer's own would round the stamps: a
+    /// fractional rate's, since the writer's default of 600 ticks a second holds no multiple of 1001. Every other
+    /// rate leaves the writer to its default, as it always has.
+    public var fileTimescale: CMTimeScale? { ticksPerFrame == 1001 ? scale : nil }
+}
+
 /// A drawing as one movie: ProRes 4444 with alpha for Final Cut unless `format` says otherwise. A fade the
 /// composer would have applied (`fadeOut`) is drawn into the frames here, so the movie stands on its own.
 ///
@@ -118,6 +155,11 @@ public func writeMovie(_ drawing: Drawing, to url: URL, format: MovieFormat = .p
         ],
     ]) { _, new in new })
     input.expectsMediaDataInRealTime = false
+    let timebase = MovieTimebase(fps: env.fps)
+    if let kept = timebase.fileTimescale {
+        writer.movieTimeScale = kept
+        input.mediaTimeScale = kept
+    }
     let adaptor = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: input, sourcePixelBufferAttributes: [
         kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA,
         kCVPixelBufferWidthKey as String: width,
@@ -127,7 +169,6 @@ public func writeMovie(_ drawing: Drawing, to url: URL, format: MovieFormat = .p
     guard writer.startWriting() else { throw LivenError("cannot write \(url.path): \(writer.error?.localizedDescription ?? "unknown")") }
     writer.startSession(atSourceTime: .zero)
     let space = CGColorSpace(name: CGColorSpace.sRGB)!
-    let scale = CMTimeScale(env.fps * 100)
     let under = format.hasAlpha ? nil : rgb(env.style.ground.color)
     for f in 0..<drawing.frames {
         try autoreleasepool {
@@ -153,7 +194,7 @@ public func writeMovie(_ drawing: Drawing, to url: URL, format: MovieFormat = .p
             if let fade = drawing.fadeOut { ctx.setAlpha(1 - clamp((t - fade.at) / fade.dur)) }
             ctx.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
             while !input.isReadyForMoreMediaData { Thread.sleep(forTimeInterval: 0.005) }
-            guard adaptor.append(buffer, withPresentationTime: CMTime(value: CMTimeValue(f * 100), timescale: scale)) else {
+            guard adaptor.append(buffer, withPresentationTime: timebase.time(ofFrame: f)) else {
                 throw LivenError("cannot write frame \(f): \(writer.error?.localizedDescription ?? "unknown")")
             }
         }
@@ -164,7 +205,7 @@ public func writeMovie(_ drawing: Drawing, to url: URL, format: MovieFormat = .p
         }
     }
     input.markAsFinished()
-    writer.endSession(atSourceTime: CMTime(value: CMTimeValue(drawing.frames * 100), timescale: scale))
+    writer.endSession(atSourceTime: timebase.time(ofFrame: drawing.frames))
     let done = DispatchSemaphore(value: 0)
     writer.finishWriting { done.signal() }
     done.wait()

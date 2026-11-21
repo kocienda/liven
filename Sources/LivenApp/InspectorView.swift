@@ -4,8 +4,10 @@
 // The window's controller tells it what is selected, where everything stands at the playhead, and the document,
 // whenever any of the three changes. It builds its panes again only when what is selected changes kind or count;
 // otherwise its controls read what they show again, so a field being typed in keeps its text unless its value
-// changed from elsewhere. With nothing selected it shows the document under two tabs, Document and Style, as
-// Keynote's document inspector has: the scene's size, rate, end and style, and the look it is drawn in.
+// changed from elsewhere. Which pane shows is the toolbar's segment (`InspectorSegments`), as Keynote's Format,
+// Animate and Document: Format, what is selected but its acts; Acts, its acts; and Document, the document under two
+// tabs, Document and Style, as Keynote's document inspector has: the scene's size, rate, end and style, and the look
+// it is drawn in. With nothing selected only Document is offered.
 
 import AppKit
 import LivenAppCore
@@ -20,8 +22,6 @@ final class InspectorView: NSView {
     private let scroll = NSScrollView()
     private let column = FlippedView()
     private let panes = NSStackView()
-    /// The Insert pull-down, at the head of the column above whichever panes show.
-    private let insert = InsertHead()
 
     /// A change a control makes, for the window to save.
     var onEdit: (Edit) -> Void = { _ in }
@@ -29,6 +29,13 @@ final class InspectorView: NSView {
     var onPreview: (Edit) -> Void = { _ in }
     /// A time to put the playhead on: a still clicked in the Document tab's list.
     var onGoTo: (Double) -> Void = { _ in }
+    /// The segment shown, or the segments offered, changed: for the toolbar to show it.
+    var onSegment: () -> Void = {}
+
+    /// Which segment shows, moved by the selection and chosen in the toolbar.
+    private(set) var segments = InspectorSegments()
+    /// The selection as last told, to tell a change of it from a step of the playhead.
+    private var told: [SceneFile.Address]?
 
     /// What the panes read: the selection, the layout and the document as last told.
     private let context = Inspecting()
@@ -49,8 +56,10 @@ final class InspectorView: NSView {
         case style(why: String?, rows: [String])
         /// Nothing selected in a prop's window: its params, with why they write nothing and the names it is built for.
         case params(why: String?, names: [String])
-        /// What is selected, by kind, and whether any of it is locked, which greys every field.
+        /// Format: what is selected, by kind, and whether any of it is locked, which greys every field.
         case things([SceneLayout.Item.Kind?], locked: Bool)
+        /// Acts: the acts of what is selected, by kind, and whether any of it is locked.
+        case acts([SceneLayout.Item.Kind?], locked: Bool)
     }
 
     override init(frame: NSRect) {
@@ -103,14 +112,15 @@ final class InspectorView: NSView {
         }
     }
 
-    /// Shows these panes, top down under the Insert pull-down, with a rule between each two.
+    /// Shows these panes, top down, with a rule between each two.
     private func show(_ views: [NSView]) {
         panes.arrangedSubviews.forEach { $0.removeFromSuperview() }
-        panes.addArrangedSubview(insert)
-        for v in views {
-            let rule = NSBox()
-            rule.boxType = .separator
-            panes.addArrangedSubview(sized(rule, Pane.content, 1))
+        for (i, v) in views.enumerated() {
+            if i > 0 {
+                let rule = NSBox()
+                rule.boxType = .separator
+                panes.addArrangedSubview(sized(rule, Pane.content, 1))
+            }
             panes.addArrangedSubview(v)
         }
     }
@@ -120,8 +130,15 @@ final class InspectorView: NSView {
         context.selection = selection
         context.layout = layout
         context.document = document
+        if selection != told {
+            told = selection
+            let was = segments
+            segments.selected(!selection.isEmpty)
+            if segments != was { onSegment() }
+        }
         let now: Showing
-        if selection.isEmpty {
+        switch segments.shown {
+        case .document:
             let why = DocumentFields.unwritable(file: document.scene?.file, drawing: document.scene?.drawing, failure: document.failure)
             if document.isProp {
                 now = .params(why: why, names: PropParamsPane.names(document))
@@ -133,9 +150,9 @@ final class InspectorView: NSView {
             } else {
                 now = .document(why: why, stills: DocumentPane.stills(document).map(\.name))
             }
-        } else {
+        case .format, .acts:
             let locked = layout.map { l in selection.contains { l.index(of: $0).map { l.items[$0].locked } ?? false } } ?? false
-            now = .things(selection.map(kind), locked: locked)
+            now = segments.shown == .acts ? .acts(selection.map(kind), locked: locked) : .things(selection.map(kind), locked: locked)
         }
         if now == showing {
             refreshAll(in: panes)
@@ -146,8 +163,19 @@ final class InspectorView: NSView {
         }
     }
 
-    /// Opens the Acts pane's row of the act `id` names (`Acting.Row.id`), where the pane shows.
+    /// A segment chosen in the toolbar: its pane built, as a change of selection builds it.
+    func choose(_ segment: InspectorSegment) {
+        let was = segments
+        segments.choose(segment)
+        guard segments != was, let document = context.document else { return }
+        onSegment()
+        tell(selection: context.selection, layout: context.layout, document: document)
+    }
+
+    /// Shows the Acts segment, as a press on an act's bar asks, and opens the row of the act `id` names
+    /// (`Acting.Row.id`).
     func showAct(_ id: String) {
+        choose(.acts)
         func find(_ v: NSView) -> ActsList? { (v as? ActsList) ?? v.subviews.lazy.compactMap(find).first }
         find(panes)?.show(id)
     }
@@ -170,36 +198,50 @@ final class InspectorView: NSView {
                  + [DocumentPane.stillsPane(document) { [weak self] in self?.onGoTo($0) }].compactMap { $0 })
         case .style(let why, _):
             show([tabRow] + StylePane.panes(document, why: why, edit: { [weak self] in self?.edit($0) }, track: { [weak self] in self?.track($0) }))
-        case .things(let kinds, let locked):
-            guard locked else { return showThings(kinds) }
+        case .things(let kinds, let locked), .acts(let kinds, let locked):
+            let show = { if case .acts = showing { self.showActs(kinds) } else { self.showThings(kinds) } }
+            guard locked else { return show() }
             // A locked thing shows what it holds, greyed, and says why.
-            showThings(kinds)
-            for v in panes.arrangedSubviews.dropFirst() { dim(v) }
-            panes.insertArrangedSubview(PaneStack(nil, [paneNote("Locked: unlock it with its lock on the timeline to change it.")]), at: 1)
+            show()
+            for v in panes.arrangedSubviews { dim(v) }
+            panes.insertArrangedSubview(PaneStack(nil, [paneNote("Locked: unlock it with its lock on the timeline to change it.")]), at: 0)
         }
     }
 
-    /// The panes of what is selected, by kind.
+    /// The head of a selection's panes: what is selected in a word or two, and where it is in the file.
+    private func selectionHead() -> NSView {
+        let title = LiveLabel(font: Pane.title) { [weak self] in self?.title ?? "" }
+        let place = LiveLabel(font: Pane.caption, color: .secondaryLabelColor) { [weak self] in
+            self?.context.selection.map(\.description).joined(separator: ", ") ?? ""
+        }
+        for label in [title, place] { sized(label, Pane.content, nil) }
+        return PaneStack(nil, gap: 2, [title, place])
+    }
+
+    /// The Acts segment: what is selected, and the acts of one thing; several things have no one list of acts.
+    private func showActs(_ kinds: [SceneLayout.Item.Kind?]) {
+        guard kinds.count == 1, kinds[0] != nil else {
+            return show([selectionHead(), PaneStack(nil, [paneNote("Select one thing to see its acts.")])])
+        }
+        show([selectionHead(), ActsPane.make(context)])
+    }
+
+    /// The Format segment: the panes of what is selected, by kind, all but its acts.
     private func showThings(_ kinds: [SceneLayout.Item.Kind?]) {
         do {
-            let title = LiveLabel(font: Pane.title) { [weak self] in self?.title ?? "" }
-            let place = LiveLabel(font: Pane.caption, color: .secondaryLabelColor) { [weak self] in
-                self?.context.selection.map(\.description).joined(separator: ", ") ?? ""
-            }
-            for label in [title, place] { sized(label, Pane.content, nil) }
-            let head = PaneStack(nil, gap: 2, [title, place])
+            let head = selectionHead()
             // Several things: a count, and what they share.
             guard kinds.count == 1 else { return show([head] + SeveralPane.panes(context)) }
-            let rest = [ActsPane.make(context), NotePane.make(context)]
+            let rest = [NotePane.make(context)]
             switch kinds[0] {
             case .shape(let kind)?:
-                // One shape: its title, its kind's own fields, where it stands, its acts, and its note.
+                // One shape: its title, its kind's own fields, where it stands, and its note.
                 show([ShapePane.title(context)] + [ShapePane.fields(of: kind, context)].compactMap { $0 } + ArrangePane.panes(context, shape: true) + rest)
             case .group?:
-                // One group: its name, where it stands, its acts, and its note.
+                // One group: its name, where it stands, and its note.
                 show([head] + ArrangePane.panes(context, shape: false) + rest)
             case .prop(_, let prop)?:
-                // One prop's use: the prop's name, its params, where it stands, its acts, and its note.
+                // One prop's use: the prop's name, its params, where it stands, and its note.
                 let open = LiveButton("Edit Prop", small: false, enabled: { true }) {
                     NSApp.sendAction(#selector(DocumentWindowController.editProp(_:)), to: nil, from: nil)
                 }
@@ -255,30 +297,4 @@ final class InspectorView: NSView {
     @objc private func settle() {
         if let edit = tracked { self.edit(edit) }
     }
-}
-
-/// The head of the inspector: a pull-down with Insert's items, the ones the menu bar's Insert menu has. They act
-/// through the responder chain, so the window's controller answers them and says which are offered.
-final class InsertHead: NSView {
-    override init(frame: NSRect) {
-        super.init(frame: frame)
-        let pull = NSPopUpButton(frame: .zero, pullsDown: true)
-        pull.controlSize = .small
-        pull.font = .systemFont(ofSize: NSFont.systemFontSize(for: .small))
-        // A pull-down shows its first item as its title.
-        pull.addItem(withTitle: "Insert")
-        MainMenu.insertItems().forEach { pull.menu?.addItem($0) }
-        pull.setAccessibilityLabel("Insert")
-        pull.translatesAutoresizingMaskIntoConstraints = false
-        addSubview(pull)
-        NSLayoutConstraint.activate([
-            pull.leadingAnchor.constraint(equalTo: leadingAnchor),
-            pull.widthAnchor.constraint(equalToConstant: 96),
-            pull.topAnchor.constraint(equalTo: topAnchor, constant: Pane.titleTop - 2),
-            pull.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -(Pane.bottom - 3)),
-        ])
-        sized(self, Pane.content, nil)
-    }
-
-    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 }

@@ -114,11 +114,11 @@ final class OutputTests: XCTestCase {
     // MARK: The formats
 
     /// A small scene that moves, with shapes over part of the frame, on a ground of the given pattern.
-    func small(size: [Int] = [320, 240], pattern: String = "none") throws -> Drawing {
+    func small(size: [Int] = [320, 240], pattern: String = "none", fps: String = "30") throws -> Drawing {
         let url = scratch.appendingPathComponent("small-\(UUID().uuidString).toml")
         let text = """
         size = [\(size[0]), \(size[1])]
-        fps = 30
+        fps = \(fps)
         end = 0.5
 
         [style.ground]
@@ -301,5 +301,50 @@ final class OutputTests: XCTestCase {
             XCTAssertEqual(seen, [1, 2, 3, 4], "\(format)")
             XCTAssertFalse(FileManager.default.fileExists(atPath: url.path), "\(format)")
         }
+    }
+
+    // MARK: The clock
+
+    func testTheFractionalRatesTakeTheirRationalTimebaseAndEveryOtherRateAHundredTicksAFrame() {
+        let fractional: [(Double, CMTimeScale)] = [(23.976, 24000), (29.97, 30000), (59.94, 60000), (24000.0 / 1001, 24000), (29.975, 30000)]
+        for (fps, scale) in fractional {
+            XCTAssertEqual(MovieTimebase(fps: fps), MovieTimebase(scale: scale, ticksPerFrame: 1001), "\(fps)")
+        }
+        for fps in [24.0, 25, 30, 50, 60, 12, 23.9, 29.95] {
+            XCTAssertEqual(MovieTimebase(fps: fps), MovieTimebase(scale: CMTimeScale(fps * 100), ticksPerFrame: 100), "\(fps)")
+        }
+        // At 30 fps frame 7 is where it always was.
+        XCTAssertEqual(MovieTimebase(fps: 30).time(ofFrame: 7), CMTime(value: 700, timescale: 3000))
+        XCTAssertEqual(MovieTimebase(fps: 29.97).time(ofFrame: 7), CMTime(value: 7007, timescale: 30000))
+        // Only a fractional rate tells the writer its timescale; every other movie is written on the writer's own.
+        XCTAssertEqual(MovieTimebase(fps: 59.94).fileTimescale, 60000)
+        XCTAssertNil(MovieTimebase(fps: 30).fileTimescale)
+    }
+
+    func testAMovieAtAFractionalRateRunsAtThatRateExactly() async throws {
+        for (fps, scale) in [("23.976", Int32(24000)), ("29.97", 30000), ("59.94", 60000)] { for format in [MovieFormat.prores, .h264] {
+            let d = try small(fps: fps)
+            let url = scratch.appendingPathComponent("rate-\(fps).\(format.fileExtension)")
+            try writeMovie(d, to: url, format: format)
+            let asset = AVURLAsset(url: url)
+            let duration = try await asset.load(.duration)
+            XCTAssertEqual(CMTimeCompare(duration, CMTime(value: CMTimeValue(d.frames * 1001), timescale: scale)), 0, "\(fps) \(format): \(duration)")
+            let tracks = try await asset.loadTracks(withMediaType: .video)
+            let track = try XCTUnwrap(tracks.first)
+            let reader = try AVAssetReader(asset: asset)
+            // Decoded, so the frames come in the order they are shown and on the movie's own timeline, which an
+            // H.264's reordered samples, read raw, are not.
+            let output = AVAssetReaderTrackOutput(track: track, outputSettings: [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA])
+            reader.add(output)
+            XCTAssertTrue(reader.startReading())
+            var times: [CMTime] = []
+            while let sample = output.copyNextSampleBuffer() {
+                if CMSampleBufferGetNumSamples(sample) > 0 { times.append(CMSampleBufferGetPresentationTimeStamp(sample)) }
+            }
+            XCTAssertEqual(times.count, d.frames, "\(fps) \(format)")
+            for (f, time) in times.enumerated() {
+                XCTAssertEqual(CMTimeCompare(time, CMTime(value: CMTimeValue(f * 1001), timescale: scale)), 0, "\(fps) \(format) frame \(f): \(time)")
+            }
+        } }
     }
 }

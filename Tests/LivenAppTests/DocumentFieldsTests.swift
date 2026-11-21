@@ -17,7 +17,7 @@ final class DocumentFieldsTests: XCTestCase {
 
     func testEachFieldIsNamedForUndo() {
         XCTAssertEqual(DocumentFields.canvas(width: 1, height: 1).name, "Canvas Size")
-        XCTAssertEqual(DocumentFields.frameRate(30).name, "Frame Rate")
+        XCTAssertEqual(DocumentFields.frameRate(FrameRates.standard[4]).name, "Frame Rate")
         XCTAssertEqual(DocumentFields.end("4").name, "End")
     }
 
@@ -30,14 +30,45 @@ final class DocumentFieldsTests: XCTestCase {
         XCTAssertEqual(try made(DocumentFields.canvas(width: 540, height: 1080), on: "fps = 30\n"), "fps = 30\nsize = [540, 1080]\n")
     }
 
-    func testFrameRateWritesOnlyFpsWithinItsRange() throws {
+    /// The rate item titled `title`, of the standard ones.
+    private func rate(_ title: String) throws -> FrameRate {
+        try XCTUnwrap(FrameRates.standard.first { $0.title == title })
+    }
+
+    func testTheFrameRatesAreTheStandardOnesSlowestFirst() {
+        XCTAssertEqual(FrameRates.standard.map(\.title), ["23.976 fps", "24 fps", "25 fps", "29.97 fps", "30 fps", "50 fps", "59.94 fps", "60 fps"])
+        XCTAssertFalse(FrameRates.standard.contains { $0.isFiles })
+    }
+
+    func testAStandardRateShowsAsItselfAmongTheStandardOnes() {
+        for (fps, title) in [(30.0, "30 fps"), (24, "24 fps"), (29.97, "29.97 fps"), (23.976, "23.976 fps"), (59.94, "59.94 fps")] {
+            let items = FrameRates.items(for: fps)
+            XCTAssertEqual(items, FrameRates.standard, "\(fps)")
+            XCTAssertEqual(items[FrameRates.chosen(for: fps, in: items)].title, title)
+        }
+    }
+
+    func testAFilesOddRateIsOneMoreItemAtTheEndMarkedAsTheFiles() {
+        for (fps, title) in [(12.5, "12.5 fps (this file's)"), (120, "120 fps (this file's)"), (29.9, "29.9 fps (this file's)")] {
+            let items = FrameRates.items(for: fps)
+            XCTAssertEqual(Array(items.dropLast()), FrameRates.standard)
+            XCTAssertEqual(items.last, FrameRate(title: title, fps: fps, isFiles: true))
+            XCTAssertEqual(FrameRates.chosen(for: fps, in: items), items.count - 1)
+        }
+    }
+
+    func testChoosingARateWritesOnlyFpsAsAWholeNumberOrNTSCsDecimal() throws {
         let original = try hello()
-        XCTAssertEqual(try made(DocumentFields.frameRate(60), on: original),
+        XCTAssertEqual(try made(DocumentFields.frameRate(try rate("60 fps")), on: original),
                        original.replacingOccurrences(of: "size = [1080, 1920]\nfps = 30", with: "size = [1080, 1920]\nfps = 60"))
-        XCTAssertEqual(try made(DocumentFields.frameRate(30), on: original), original)
-        XCTAssertEqual(try made(DocumentFields.frameRate(500), on: "size = [960, 1080]\nfps = 30\n"), "size = [960, 1080]\nfps = 120\n")
-        XCTAssertEqual(try made(DocumentFields.frameRate(0), on: "size = [960, 1080]\nfps = 30\n"), "size = [960, 1080]\nfps = 1\n")
-        XCTAssertEqual(try made(DocumentFields.frameRate(24), on: "size = [960, 1080]\n"), "size = [960, 1080]\nfps = 24\n")
+        XCTAssertEqual(try made(DocumentFields.frameRate(try rate("30 fps")), on: original), original)
+        for (title, written) in [("23.976 fps", "23.976"), ("29.97 fps", "29.97"), ("59.94 fps", "59.94"), ("25 fps", "25")] {
+            XCTAssertEqual(try made(DocumentFields.frameRate(try rate(title)), on: "size = [960, 1080]\nfps = 30\n"), "size = [960, 1080]\nfps = \(written)\n")
+        }
+        XCTAssertEqual(try made(DocumentFields.frameRate(try rate("24 fps")), on: "size = [960, 1080]\n"), "size = [960, 1080]\nfps = 24\n")
+        // The file's own rate is what the file already says: choosing it writes nothing.
+        let odd = "size = [960, 1080]\nfps = 12.5\n"
+        XCTAssertEqual(try made(DocumentFields.frameRate(try XCTUnwrap(FrameRates.items(for: 12.5).last)), on: odd), odd)
     }
 
     func testEndWritesANumberOrABeatAndEmptiedRemovesTheKey() throws {

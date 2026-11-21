@@ -37,15 +37,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool { !hasVisibleWindows }
 
-    /// File ▸ New: a scene file at a size from the table, saved where the panel says before it opens, since the app
-    /// edits files and an untitled document has none. It holds its size and rate and nothing else.
+    /// File ▸ New: a scene file at a size from the table, starting on the size Settings gives new scenes and at its
+    /// rate, saved where the panel says before it opens, since the app edits files and an untitled document has none.
+    /// It holds its size and rate and nothing else.
     @objc func newScene(_ sender: Any?) {
         let panel = NSSavePanel()
         panel.title = "New Scene"
         panel.prompt = "Create"
         panel.nameFieldStringValue = "Untitled.toml"
         panel.allowedContentTypes = [UTType(filenameExtension: "toml") ?? .plainText]
-        let picker = SizePicker(width: CanvasSizes.standard.width, height: CanvasSizes.standard.height)
+        let settings = Settings()
+        let picker = SizePicker(width: settings.newSceneSize.width, height: settings.newSceneSize.height)
         panel.accessoryView = picker
         // The panel keeps its delegate weakly.
         let check = SizeCheck(picker)
@@ -53,7 +55,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let response = withExtendedLifetime(check) { panel.runModal() }
         guard response == .OK, let url = panel.url else { return }
         do {
-            try SceneText.new(width: picker.width, height: picker.height).write(to: url, atomically: true, encoding: .utf8)
+            try SceneText.new(width: picker.width, height: picker.height, settings: settings).write(to: url, atomically: true, encoding: .utf8)
         } catch {
             NSAlert(error: error).runModal()
             return
@@ -196,8 +198,8 @@ enum MainMenu {
         return m
     }
 
-    /// A new shape of each kind the engine has, in the engine's order. The inspector's Insert pull-down has the same
-    /// items, and the front window's controller answers both.
+    /// A new shape of each kind the engine has, in the engine's order. The window's toolbar offers the same kinds
+    /// (`DocumentToolbar`), and the front window's controller answers both.
     private static func insertMenu() -> NSMenu {
         let m = NSMenu(title: "Insert")
         insertItems().forEach(m.addItem)
@@ -222,7 +224,8 @@ enum MainMenu {
     }
 
     /// The library panel and the inspector, each shown or hidden in every window, the inspector on Keynote's key,
-    /// the timeline folded or not, and what its ruler counts in. AppKit adds Enter Full Screen after them.
+    /// the timeline folded or not, and what its ruler counts in; then the window's toolbar, shown or hidden and
+    /// customized, which the window itself answers. AppKit adds Enter Full Screen after them.
     private static func viewMenu() -> NSMenu {
         let m = NSMenu(title: "View")
         m.addItem(item("Show Library", #selector(DocumentWindowController.toggleLibrary(_:)), "l", [.command, .option]))
@@ -236,6 +239,9 @@ enum MainMenu {
         }
         m.addItem(submenu(units))
         m.addItem(item("Onion Skin", #selector(DocumentWindowController.toggleOnionSkin(_:)), "o", [.command, .option]))
+        m.addItem(.separator())
+        m.addItem(item("Show Toolbar", #selector(NSWindow.toggleToolbarShown(_:))))
+        m.addItem(item("Customize Toolbar…", #selector(NSWindow.runToolbarCustomizationPalette(_:))))
         return m
     }
 

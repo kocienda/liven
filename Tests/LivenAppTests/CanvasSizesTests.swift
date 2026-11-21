@@ -49,6 +49,28 @@ final class CanvasSizesTests: XCTestCase {
         XCTAssertEqual(image.height, 1080)
     }
 
+    func testNewScenesStartOnVerticalHDAt30UntilSettingsSaysOtherwise() throws {
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: "new-scene-\(UUID().uuidString)"))
+        let settings = Settings(defaults)
+        XCTAssertEqual(settings.newSceneSize, CanvasSizes.standard)
+        XCTAssertEqual(settings.newSceneRate, FrameRates.thirty)
+        XCTAssertEqual(SceneText.new(width: 1080, height: 1920, settings: settings), "size = [1080, 1920]\nfps = 30\n")
+
+        // A size and rate chosen are what New starts on and writes; NTSC's rate as its decimal.
+        settings.newSceneSize = try XCTUnwrap(CanvasSizes.named(width: 1920, height: 1080))
+        settings.newSceneRate = try XCTUnwrap(FrameRates.standard.first { $0.title == "29.97 fps" })
+        XCTAssertEqual(Settings(defaults).newSceneSize.label, "HD · 1920 × 1080")
+        XCTAssertEqual(SceneText.new(width: 1920, height: 1080, settings: Settings(defaults)), "size = [1920, 1080]\nfps = 29.97\n")
+        settings.newSceneRate = try XCTUnwrap(FrameRates.standard.first { $0.title == "24 fps" })
+        XCTAssertEqual(SceneText.new(width: 960, height: 1080, settings: settings), "size = [960, 1080]\nfps = 24\n")
+
+        // What the defaults hold that is no size of the table or no standard rate reads as the default.
+        defaults.set(1000, forKey: "NewSceneWidth")
+        defaults.set(17.0, forKey: "NewSceneRate")
+        XCTAssertEqual(settings.newSceneSize, CanvasSizes.standard)
+        XCTAssertEqual(settings.newSceneRate, FrameRates.thirty)
+    }
+
     func testCanvasSizeChangesOnlyTheSizeOfAScene() throws {
         let original = try String(contentsOf: package.appendingPathComponent("Examples/chirp.toml"), encoding: .utf8)
         var file = try SceneFile(text: original)

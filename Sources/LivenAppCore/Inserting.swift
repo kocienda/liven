@@ -53,6 +53,34 @@ public enum Inserting {
     /// The kind as a menu and an edit name it: "Rect".
     public static func title(_ kind: String) -> String { kind.prefix(1).uppercased() + kind.dropFirst() }
 
+    /// The kinds the window's toolbar gives a button of their own, in its order, as Keynote's toolbar has Text and
+    /// Media beside its Shape pull-down.
+    public static let ownButtons = ["text", "symbol", "picture"]
+
+    /// The kinds the toolbar's Shape pull-down lists: every other kind of `ShapeKinds.all`, in the engine's order,
+    /// so a kind added to the engine is offered without another edit.
+    public static var shapeKinds: [String] { ShapeKinds.all.map(\.name).filter { !ownButtons.contains($0) } }
+
+    /// The SF Symbol a kind is shown with, in the toolbar and its pull-down; a kind with none of its own yet has a
+    /// plain square.
+    public static func symbol(_ kind: String) -> String {
+        switch kind {
+        case "pill": return "capsule"
+        case "page": return "doc"
+        case "mark": return "smallcircle.filled.circle"
+        case "wave": return "waveform"
+        case "crop": return "crop"
+        case "window": return "macwindow"
+        case "laptop": return "laptopcomputer"
+        case "rect": return "rectangle"
+        case "disc": return "circle"
+        case "symbol": return "star"
+        case "text": return "textformat"
+        case "picture": return "photo"
+        default: return "square"
+        }
+    }
+
     /// The keys a new shape of `kind` starts with on a frame of this size, in the order they are written; nil for a
     /// kind the table does not know, a `crop` given no crop, or a `picture` given no path.
     public static func keys(of kind: String, width: Double, height: Double, given: Given = Given()) -> [(String, Any)]? {

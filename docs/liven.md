@@ -34,6 +34,8 @@ ProRes takes any. Neither has a setting for its quality, and neither is
 promised to be the same bytes twice, since the Mac's own encoder writes them.
 The file is written where `--movie` says, whatever its extension.
 
+A movie runs at the scene's `fps`. The fractional rates are timed exactly: a rate within 0.01 of 24000/1001, 30000/1001 or 60000/1001 (written `23.976`, `29.97`, `59.94`) is written on that rational timebase, so a movie at 23.976 of `n` frames lasts `n × 1001/24000` seconds and each frame stands at its own exact time. Every other rate is timed in hundredths of a frame, as it always was. Frames are numbered the same either way, so no frame's picture changes with its movie's timing.
+
 `liven export` writes every scene of a folder in one go:
 
 ```bash
@@ -464,9 +466,18 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .toml or .json scene fr
   save: the standard video sizes (4K UHD, HD, 720p, their vertical forms and
   square), each with its half width beside it, so two half-width scenes stand
   side by side in the full one, or a custom width and height. It writes a file
-  holding `size` and `fps = 30` and opens it on an empty canvas. Format,
-  "Canvas Size…" sets `size` on an open scene; the shapes stay where they are
-  written.
+  holding `size` and `fps` and opens it on an empty canvas; the size it starts
+  on and the rate it writes are Settings' New scenes, Vertical HD at 30 fps
+  until they are changed. Format, "Canvas Size…" sets `size` on an open scene;
+  the shapes stay where they are written.
+- **The toolbar.** Along the window's title bar, as Keynote's: at the left
+  the Library toggle and Play (Pause while playing); in the middle Insert's
+  items, Shape (a pull-down of the kinds with their symbols), Text, Symbol,
+  Picture and Prop (a pull-down of the props to use); at the right the
+  inspector's Format, Acts and Document, and the Inspector toggle. Each item
+  does what its menu item does and is offered when that is, so the two never
+  disagree. View, "Customize Toolbar…" rearranges it, and the arrangement is
+  kept for every window.
 - **Selecting.** A click selects the topmost thing under it, and for a shape
   in a group the outermost group; a double-click goes one level in, Shift-click
   adds to the selection, a drag on empty canvas selects by rectangle, and
@@ -497,8 +508,8 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .toml or .json scene fr
   order is the draw order, leaving every table and section comment where it
   was. The three take shapes and a prop's use, not a group, whose shapes are
   spread through the file.
-- **Insert.** The Insert menu, and the pull-down of the same name at the head
-  of the inspector, add a shape of any kind: Pill, Page, Mark, Wave, Crop,
+- **Insert.** The Insert menu, and the toolbar's Shape, Text, Symbol, Picture
+  and Prop, add a shape of any kind: Pill, Page, Mark, Wave, Crop,
   Window, Laptop, Rect, Disc, Symbol, Text, Picture. The new shape is the last
   `[[shape]]` in the file, so it draws over everything, stands at the frame's
   centre at a size that suits the frame, and is selected. It is written with
@@ -511,12 +522,21 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .toml or .json scene fr
   for a still. The first act added to a still (Add Act) writes `end` in the
   same edit where the file has none, since from then the scene moves and its
   shapes never leave.
-- **The inspector.** A column 270 points wide down the window's right side
-  shows what is selected, and every control in it is one edit, saved and
-  undone as a gesture on the canvas is. View, "Hide Inspector" (⌥⌘I) puts it
-  away for every window. It holds still while the scene plays.
-  - *Nothing selected:* two tabs, Document and Style. Document has the
-    canvas size from the table or typed, the frame rate, `end` with the
+- **The inspector.** A column 270 points wide down the window's right side,
+  and every control in it is one edit, saved and undone as a gesture on the
+  canvas is. View, "Hide Inspector" (⌥⌘I) puts it away for every window. It
+  holds still while the scene plays. What it shows is chosen in the toolbar,
+  as Keynote's Format, Animate and Document: *Format*, what is selected, its
+  fields, place and note; *Acts*, its acts; and *Document*, the scene. With
+  nothing selected only Document is offered. Selecting something shows
+  Format, or Acts when Acts was the one last chosen with something selected,
+  and selecting nothing goes back to Document. A click on an act's bar in the
+  timeline shows Acts; choosing one while the inspector is hidden shows it.
+  - *Document:* two tabs, Document and Style. Document has the
+    canvas size from the table or typed, the frame rate as a pop-up of the
+    standard rates (23.976, 24, 25, 29.97, 30, 50, 59.94 and 60 fps, a
+    file's other rate shown as one more item marked as the file's, so opening
+    a file never changes it), `end` with the
     scene's length under it, the style as a pop-up of the styles folder's
     styles (`tug · built-in` where the folder has no `tug.toml`), which
     writes `style.name`, with "Choose Library Folder…" as its last item, and
@@ -553,7 +573,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .toml or .json scene fr
     Position, Size and Rotate, which write what a drag would: the key that
     holds the number at the playhead, in its own terms. They are greyed while
     the thing is in motion.
-  - *Acts:* a row for each act the thing has, in the engine's order, with its
+  - *Acts:* the thing's name and address, then a row for each act it has, in the engine's order, with its
     time. The triangle opens a row to the act's keys, an unsaid key showing
     its default; the minus removes the act. "Add Act" lists the acts the
     thing may still take and adds one at the playhead. A second `move` turns
@@ -563,13 +583,13 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .toml or .json scene fr
   - *Note:* the comment lines above the thing's table, as text. Leaving the
     field, Tab or ⌘Return saves it; emptied, the comment goes.
   - *A group:* its name, then Position with Scale (or Fit, where it has
-    `fit`), its acts and its note.
+    `fit`), and its note; its acts are under Acts.
   - *A prop's use:* the prop's name and a field for each param its file
     declares, the prop's default greyed in it; what is typed is written in
     `with` as a number when it reads as one and as a string otherwise. Then
-    Position, acts and note, as for a group.
+    Position and note, as for a group.
   - *Several things:* how many, the fields they all have, and the Position,
-    Size and Rotate numbers they all hold. A field whose values differ says
+    Size and Rotate numbers they all hold; Acts asks for one thing. A field whose values differ says
     "Multiple", and a value set is set on every one, as one edit. While any
     of them is in motion the numbers are greyed under a line saying so.
 
@@ -614,7 +634,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .toml or .json scene fr
     sheet, and Export Folder's, says how many hidden things are left out.
   - *Selecting:* a click on a row's name selects that thing as a click on
     the canvas would, Shift adding to it; a click on a bar selects its thing
-    and that act, which opens in the inspector's Acts pane. What is selected
+    and that act, which opens in the inspector's Acts. What is selected
     on the canvas has its row highlighted and scrolled into view.
   - *Draw order:* a row's name dragged up or down among its siblings moves
     its `[[shape]]` entry there, and a group's row moves every entry of the
@@ -635,7 +655,9 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .toml or .json scene fr
     the end of each dark spell `off` and the start of each later one `on`.
     A drag snaps within 6 points to the playhead, the
     beats, the end, 0 and the other bars' ends, with a guide, and ⌘ suspends
-    it; otherwise times are hundredths of a second. The canvas shows the
+    it; Settings' Timeline pane turns off the beats, the bars' ends or the
+    playhead each on its own, and 0 and the end always snap. Otherwise times
+    are hundredths of a second. The canvas shows the
     change while the mouse is down, and it is saved when the mouse comes up.
   - *Beats and the end:* each beat is a marker in the ruler's band. Dragging
     one writes `beats.<name>` and everything timed to it follows; a
@@ -684,8 +706,8 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .toml or .json scene fr
     the scene is paused the frames around the playhead are drawn as ghosts
     behind the frame's things and in front of its ground, those before it
     tinted red and those after blue, the nearest strongest. A hidden thing is
-    not ghosted. Two are drawn each side, a frame apart, until the defaults
-    `OnionSkinCount` (1 to 5) and `OnionSkinStep` (frames) say otherwise.
+    not ghosted. Two are drawn each side, a frame apart, until Settings'
+    Timeline pane says otherwise.
     The frame asked for is always drawn before its ghosts, so scrubbing never
     waits on them, and none is drawn while playing. A still has no onion skin.
 - **Saving and undo.** Every gesture ends in one edit and one save: there is
@@ -891,20 +913,38 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .toml or .json scene fr
   conversation while it is open, so a prompt can follow on from the last; it
   is not kept between launches. A request that fails says why in the
   connection's own words, with a button to the AI settings.
-- **Settings.** Liven, "Settings…" (⌘,) has two panes. General holds the
-  library folder. AI chooses how the prompt reaches the AI, one of two:
+- **Settings.** Liven, "Settings…" (⌘,) has four panes, chosen in its
+  toolbar: each a form of labels on the left and controls on the right, the
+  window as tall as the pane, with a line of help under a control only where
+  its label does not say enough. The panel toggles (inspector, library,
+  timeline) are the window's and stay in View.
+  - *General:* the library folder, as a pop-up showing the folder with
+    Choose…, Reveal in Finder and No Library; and New scenes, the canvas
+    size and frame rate File, "New…" starts on.
+  - *Timeline:* the ruler's units, the onion skin's frames each side and the
+    frames between them, and what a drag snaps to: beats, acts' starts and
+    ends, the playhead. Open windows follow at once.
+  - *Export:* the format Export Movie starts on, and what Export Folder
+    writes: movies, frames or stills.
+  - *AI:* "Connect through" chooses how the prompt reaches the AI, one of
+    two; a status row under it says, with a coloured dot, whether that
+    connection is ready ("Signed in · Max", "Not signed in", "No key"), the
+    account in its tooltip, with the button that fixes it beside; and Test
+    Connection sends a short request, showing a spinner and then a
+    checkmark with how long the reply took, or the error in one line.
   - *Claude Code*, the `claude` command signed in on this Mac, found on the
-    `PATH`, at `~/.local/bin/claude`, or at a path the pane names. The pane
-    shows whether it is signed in, with Sign In and a link to get it, a model
-    (Claude Code's default, Opus, Sonnet or Haiku) and Test. It runs in the
+    `PATH`, at `~/.local/bin/claude`, or at a path chosen in the pane, which
+    shows where it was found, with Choose…, Reveal in Finder and Look on the
+    PATH; Sign In and a link to get it where needed; and a model (Claude
+    Code's default, Opus, Sonnet or Haiku). It runs in the
     scene's folder with edits accepted and anything else that would ask
     denied: it may read and edit files and run the `liven` the app carries to
     check the scene, nothing more. The app's environment's API keys and
     tokens are not passed to it, so it uses its own sign-in.
   - *Anthropic API*, with a key kept in the Keychain and nowhere else (the
-    pane shows only whether one is set, with Save Key and Remove Key), a
+    pane shows only whether one is set, with Save and Remove Key), and a
     model from those the key may use (Claude Opus 5.5 unless another is
-    chosen) and Test. The AI changes the scene through two tools, one that
+    chosen). The AI changes the scene through two tools, one that
     replaces a single exact stretch of the text and one that writes it whole;
     a change that does not read is not saved, and the AI is told the
     engine's error to fix it. A prompt stops after 16 rounds. A request the
