@@ -339,7 +339,7 @@ bindings; it can write rects of its own under `[cells]`.
 
 ## The app
 
-`Liven.app` opens a scene, plays it, and edits it on a canvas and in an inspector, writing each
+`Liven.app` opens a scene, plays it, and edits it on a canvas, in an inspector and on a timeline, writing each
 change straight back to the file it opened by the rules of "What an edit
 keeps" below. Build it with `Scripts/bundle-app.sh` (`--debug` for a
 debug build, `--out <dir>` to put it elsewhere), which gives an ad hoc
@@ -439,6 +439,55 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .toml or .json scene fr
 
   Typing in a field is typing: Space and the arrows go to the text, and the
   scene does not start playing.
+- **The timeline.** Under the canvas, left of the inspector, the timeline
+  says when everything happens, from the engine's own schedule of the scene.
+  Its top strip holds play and pause, the time, the loop toggle and a zoom
+  slider; under it the ruler shows the seconds, with a band above them for
+  the beats and the end; under that is a row for each thing the file writes.
+  A press on the ruler puts the playhead there and a drag scrubs. The
+  boundary above the timeline drags, and its height is kept for every
+  window; View, "Hide Timeline" (⌥⌘T) folds it to the strip and the ruler,
+  which still play and scrub. The scale shows the whole scene and half a
+  second past its end; the slider, or a pinch, zooms in to a frame every 8
+  points.
+  - *Rows:* in file order, the first shape at the top; a group's row stands
+    where its first child does, with a disclosure triangle over its
+    children, indented; a prop's use is one row. A row is named by its `id`,
+    else its kind and, for a `text` or `pill`, its words, with its address
+    beside. Its lane holds a bar for each `fly`, `appear`, `move`, `tuck` and
+    `exit`, a thin strip under it holds `blink` and `type`, and a faint band
+    behind both shows when the thing is there.
+  - *Selecting:* a click on a row's name selects that thing as a click on
+    the canvas would, Shift adding to it; a click on a bar selects its thing
+    and that act, which opens in the inspector's Acts pane. What is selected
+    on the canvas has its row highlighted and scrolled into view.
+  - *Dragging a bar* moves the act in time in the terms its time is written
+    in: a number stays a number, and a time written from a beat keeps its
+    beat and changes its offset (`"telnet+1.6"` to `"telnet+1.75"`); a
+    `tuck` with no `at` gains `at = "snap+…"`. Dragging a bar's end writes
+    what sets its length: a fly's `flight` (its start is its handle), an
+    appear's, move's, tuck's or exit's `dur`, a type's `dur` or `cps`; a
+    blink has no handle. A drag snaps within 6 points to the playhead, the
+    beats, the end, 0 and the other bars' ends, with a guide, and ⌘ suspends
+    it; otherwise times are hundredths of a second. The canvas shows the
+    change while the mouse is down, and it is saved when the mouse comes up.
+  - *Beats and the end:* each beat is a marker in the ruler's band. Dragging
+    one writes `beats.<name>` and everything timed to it follows; a
+    double-click on empty ruler, or Timeline, "Add Beat at Playhead", adds
+    `beat` (then `beat2` …) and opens its name for typing, and a double-click
+    on a beat's name renames it, with every time in the file that names it.
+    A name is letters, digits and `_`. Where the file says `end` its marker
+    drags as a time does; where it does not, the length is the shapes' and
+    is written first in the inspector.
+  - *Delete and the arrows:* with an act or a beat selected, Delete removes
+    it, never the shape, and ← and → move it by a hundredth of a second, a
+    tenth with Shift. A beat something still names is refused,
+    and the bar says why in the engine's words.
+  - *What it does not change:* an act a thing takes wholly from its
+    template is hatched and changed in the template, in the text; a pile
+    scene has no rows, and a `.json` scene shows its rows and is changed in
+    its text, each with a line saying so; a file that does not read keeps
+    its last timeline, greyed, until it reads again.
 - **Saving and undo.** Every gesture ends in one edit and one save: there is
   no Save command and nothing unsaved, so the file an editor or a model reads
   is what the canvas shows. A file changed on disk under a gesture is never
@@ -449,7 +498,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .toml or .json scene fr
   longer exists.
 
 - **Playing.** Space plays and pauses, ⌘L loops, ← and → step a frame, Home
-  and End go to the ends, and the scrubber goes anywhere. Playback follows the
+  and End go to the ends, and the ruler goes anywhere. Playback follows the
   clock: a frame that is not drawn in time is skipped rather than shown late,
   and a cache of up to 1 GiB per window keeps the frames just ahead of the
   playhead, so a scene too heavy to draw at its rate plays smoothly once it has
@@ -569,6 +618,12 @@ rewrites only the characters of what it touches:
 - **A save writes only over what was read.** If the file on disk is not the
   bytes the app read or last saved, because an editor or a model changed it,
   the save is refused and says what is there now; nothing is overwritten.
+
+- **A renamed key** changes its own characters and nothing else of its line,
+  so a beat renamed keeps its place in `[beats]`, its value and its comment;
+  the app renames every time in the file that names it in the same edit. A
+  key set in a table the file does not have (Add Beat in a scene with no
+  `[beats]`) starts the table, above the first table there is.
 
 Nothing is reformatted that an edit did not touch, and the file's meaning
 (templates, `like`, groups, props) is the engine's: setting a key on a shape

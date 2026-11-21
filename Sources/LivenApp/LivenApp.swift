@@ -112,6 +112,7 @@ enum MainMenu {
         bar.addItem(submenu(formatMenu()))
         bar.addItem(submenu(arrangeMenu()))
         bar.addItem(submenu(playbackMenu()))
+        bar.addItem(submenu(timelineMenu()))
         let window = windowMenu()
         bar.addItem(submenu(window))
         NSApp.windowsMenu = window
@@ -204,10 +205,12 @@ enum MainMenu {
         }
     }
 
-    /// The inspector, shown or hidden in every window, on Keynote's key. AppKit adds Enter Full Screen after it.
+    /// The inspector, shown or hidden in every window, on Keynote's key, and the timeline folded or not. AppKit adds
+    /// Enter Full Screen after them.
     private static func viewMenu() -> NSMenu {
         let m = NSMenu(title: "View")
         m.addItem(item("Hide Inspector", #selector(DocumentWindowController.toggleInspector(_:)), "i", [.command, .option]))
+        m.addItem(item("Hide Timeline", #selector(DocumentWindowController.toggleTimeline(_:)), "t", [.command, .option]))
         return m
     }
 
@@ -241,6 +244,13 @@ enum MainMenu {
         m.addItem(.separator())
         m.addItem(item("Go to Start", #selector(DocumentWindowController.goToStart(_:)), key(NSHomeFunctionKey), []))
         m.addItem(item("Go to End", #selector(DocumentWindowController.goToEnd(_:)), key(NSEndFunctionKey), []))
+        return m
+    }
+
+    /// The beats, which the ruler shows: one added where the playhead stands, its name opened for typing.
+    private static func timelineMenu() -> NSMenu {
+        let m = NSMenu(title: "Timeline")
+        m.addItem(item("Add Beat at Playhead", #selector(DocumentWindowController.addBeatAtPlayhead(_:))))
         return m
     }
 

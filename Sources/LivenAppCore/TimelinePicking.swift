@@ -1,0 +1,70 @@
+// What a click on the timeline selects. The things it selects are the canvas's own `Selection`: a row's name selects
+// its thing as a click on the canvas does, at the level of the group the row is in, Shift adding within that level.
+// Beside the things the timeline selects a part, one act of a thing or one beat, which the window holds next to the
+// selection: a click on a bar selects its thing and that act; a click on a beat's marker selects the beat and leaves
+// the things as they were. Any other click, on the canvas, on a row's name or on empty timeline, drops the part, and
+// a click on empty rows clears the selection as empty canvas does. While a part is selected, Delete and the arrows
+// act on it and not on the thing.
+
+import LivenKit
+
+/// A part of the scene the timeline selects beside the things: one act of a thing, or a beat.
+public enum TimelinePart: Equatable {
+    /// An act of the thing at `thing`: its key, and for a move written in a list, its entry there.
+    case act(thing: SceneFile.Address, act: String, entry: Int?)
+    /// A beat of the `[beats]` table, by name.
+    case beat(String)
+
+    /// The part a bar on a row is.
+    public static func of(_ bar: TimelineBar, on row: TimelineRow) -> TimelinePart {
+        .act(thing: row.address, act: bar.act, entry: bar.entry)
+    }
+
+    /// Whether this part is the bar on the row.
+    public func names(_ bar: TimelineBar, on row: TimelineRow) -> Bool { self == .of(bar, on: row) }
+
+    /// The part against a new drawing: a beat while the table still has it; an act while its thing is the one
+    /// selected and still has the act. Nil, dropped, otherwise.
+    public func resolved(rows: [TimelineRow], beats: [SceneSchedule.Beat], selection: Selection) -> TimelinePart? {
+        switch self {
+        case .beat(let name):
+            return beats.contains { $0.name == name } ? self : nil
+        case .act(let thing, _, _):
+            guard selection.addresses == [thing], let row = rows.first(where: { $0.address == thing }) else { return nil }
+            return (row.bars + row.gates).contains { names($0, on: row) } ? self : nil
+        }
+    }
+
+    /// The act's row in the inspector's Acts pane, which a click on its bar opens.
+    public func actsRow(in file: SceneFile) -> Acting.Row? {
+        guard case .act(let thing, let act, let entry) = self else { return nil }
+        return Acting.rows(of: thing, in: file).first { $0.act == act && $0.index == entry }
+    }
+}
+
+/// The timeline's clicks, as each changes the selection and the selected part.
+public enum TimelinePicking {
+    /// A click on a row's name: its thing chosen as on the canvas, at the level of the group it is in. The part is
+    /// dropped.
+    public static func row(_ row: TimelineRow, shift: Bool, selection: inout Selection, part: inout TimelinePart?) {
+        selection.choose(row.address, at: row.parent, shift: shift)
+        part = nil
+    }
+
+    /// A click on a bar: its thing alone selected, at the level of its group, and that act.
+    public static func bar(_ bar: TimelineBar, on row: TimelineRow, selection: inout Selection, part: inout TimelinePart?) {
+        selection = Selection([row.address], scope: row.parent)
+        part = .of(bar, on: row)
+    }
+
+    /// A click on a beat's marker: the beat, the things selected as they were.
+    public static func beat(_ name: String, part: inout TimelinePart?) {
+        part = .beat(name)
+    }
+
+    /// A click on empty rows: nothing selected, as on empty canvas, and no part.
+    public static func empty(selection: inout Selection, part: inout TimelinePart?) {
+        selection = Selection()
+        part = nil
+    }
+}

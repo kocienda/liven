@@ -32,6 +32,13 @@ public struct Selection: Equatable {
             if !shift { self = Selection() }
             return
         }
+        choose(address, at: level, shift: shift)
+    }
+
+    /// A thing chosen by its address at `level`, the group it is in, as a click on the canvas or on a row of the
+    /// timeline chooses it: without Shift it alone is selected; with Shift it is added, or taken away if it was
+    /// selected, and a thing at another level than the selection's starts the selection again.
+    public mutating func choose(_ address: SceneFile.Address, at level: SceneFile.Address?, shift: Bool) {
         if shift {
             if level != scope { addresses = [] }
             if let i = addresses.firstIndex(of: address) { addresses.remove(at: i) } else { addresses.append(address) }

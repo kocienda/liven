@@ -151,6 +151,19 @@ final class ActsList: NSStackView, Refreshing {
         if sender.state == .on { open.insert(id) } else { open.remove(id) }
         refresh()
     }
+
+    /// Opens the row of the act `id` names, as a click on its bar in the timeline does, and scrolls it into view.
+    func show(_ id: String) {
+        guard rows.contains(where: { $0.id == id }) else { return }
+        if !open.contains(id) {
+            settle()
+            open.insert(id)
+            refresh()
+        }
+        window?.layoutIfNeeded()
+        func holds(_ v: NSView) -> Bool { v.identifier?.rawValue == id || v.subviews.contains(where: holds) }
+        if let row = arrangedSubviews.first(where: holds) { row.scrollToVisible(row.bounds) }
+    }
 }
 
 /// The pull-down under the rows: the acts the thing may take and does not have, each added at the playhead.

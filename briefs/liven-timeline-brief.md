@@ -65,7 +65,7 @@ The user, 2026-11-20, for this brief: "a row per shape or group, a bar per act (
 **[B02] The timeline takes the transport's place, as a strip, a ruler and rows.** Top to bottom, between the canvas and the prompt, left of the inspector [F01]:
 
 - *The strip*, 28 pt: play and pause, the readout, the loop toggle, as the transport has them, and a zoom slider at the right. The `NSSlider` scrubber goes.
-- *The ruler*, 24 pt: seconds with ticks, the beats as markers with their names [B08], the end [B09], and the playhead's head. A press on the ruler that is not on a marker puts the playhead there, and a drag scrubs, pausing first, as the slider did.
+- *The ruler*, 40 pt: a 16 pt band on top for the beats' markers with their names [B08] and the end's [B09], and under it 24 pt of seconds with ticks and the playhead's head. A marker's name never covers a second's (revised in the walk at the user's word: tags drawn over the seconds smashed into them). A press on the ruler that is not on a marker puts the playhead there, and a drag scrubs, pausing first, as the slider did.
 - *The rows*, 22 pt each, in a vertical scroller: a 160 pt column of names at the left that does not scroll sideways, and the lanes to its right on the ruler's scale.
 
 The playhead is one line from the ruler down through every row, and it moves while the scene plays. The boundary between the canvas and the timeline drags, the canvas keeping its 80 pt; the height is kept in the defaults, for all windows, and starts at the strip, the ruler and six rows. A new window is taller by the difference from the old 40 pt. View ▸ Hide Timeline (⌥⌘T [F10]) folds it to the strip and the ruler, which still scrub and still show the beats, so playback never loses its controls. **My call**: all the measurements (Phraso and Keynote have no timeline to copy them from), the fold that keeps the ruler, and the key.
@@ -121,7 +121,7 @@ Lengths are written to two places and never less than 0.01. A key the file did n
 Nothing here blocks the arc. These are the calls made above without the user, each standing unless they overrule it:
 
 - **[B01]** The times come from a new read-only schedule in the engine, not from the app reading the file.
-- **[B02]** The strip, ruler and rows at 28, 24 and 22 pt with a 160 pt name column; a dragged boundary under the canvas; View ▸ Hide Timeline on ⌥⌘T folding to the strip and the ruler.
+- **[B02]** The strip, ruler and rows at 28, 40 (a 16 pt band for the markers over 24 of seconds) and 22 pt with a 160 pt name column; a dragged boundary under the canvas; View ▸ Hide Timeline on ⌥⌘T folding to the strip and the ruler.
 - **[B03]** The scale fits the scene plus half a second, zooms with a slider and a pinch, and is frozen during a drag.
 - **[B04]** Rows in file order with the first shape at the top; groups hold their children; a row is named by `id`, else kind.
 - **[B05]** One lane for the acts that move a thing and a thin strip for `blink` and `type`, over a band showing when the thing is there; overlapping bars are not stacked.

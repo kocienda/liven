@@ -1,4 +1,4 @@
-// A document's window: the canvas showing the scene over the transport that plays it, or, for a file the engine
+// A document's window: the canvas showing the scene over the timeline that plays it, or, for a file the engine
 // refused, its words for why. When a file the scene is drawn from changes, the window takes the new drawing at the
 // time it was showing, playing if it was; when the change does not read, the last picture stays under a bar saying why.
 //
@@ -10,11 +10,14 @@
 // An export draws on the same queue as the window, so the drawing is only ever drawn by one thread at a time; the
 // window waits its turn behind it, and plays nothing while the export's sheet is up.
 //
-// Under the transport is the prompt area, where a sentence goes to the AI connection and the AI writes the scene; the
+// Under the timeline is the prompt area, where a sentence goes to the AI connection and the AI writes the scene; the
 // window redraws each change it makes as the watch sees it.
 //
-// Along the window's right edge, the full height, is the inspector; the canvas, the transport and the prompt keep
+// Along the window's right edge, the full height, is the inspector; the canvas, the timeline and the prompt keep
 // everything to its left. View ▸ Hide Inspector takes it away in every window and gives the canvas the width.
+//
+// The boundary between the canvas and the timeline drags, the canvas keeping `leastCanvas`; the height is kept for
+// every window. View ▸ Hide Timeline folds it, in every window, to its strip and ruler, which still play and scrub.
 
 import AppKit
 import LivenAppCore
@@ -32,13 +35,15 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
 
     private let doc: Document
     private let canvas = CanvasView()
-    private let transport = TransportView()
+    private let timelineView = TimelineView()
     private let message = NSTextField(wrappingLabelWithString: "")
     private let errorBar = ErrorBar()
     private let prompt = PromptView()
     private let inspector = InspectorView()
     /// The inspector's width: `InspectorView.width` while it shows, none while it is hidden.
     private var inspectorWidth: NSLayoutConstraint!
+    /// The timeline's height: as dragged while it shows its rows, the strip and the ruler while it is folded.
+    private var timelineHeight: NSLayoutConstraint!
     /// The least a window's content can be beside the inspector.
     static let leastContent = NSSize(width: 480, height: 300)
     /// The least height the canvas keeps however tall the prompt's editor grows.
@@ -69,6 +74,16 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     private var exporting: ExportSheet?
     /// What is selected on the canvas, by address; resolved again against every new drawing.
     private var selection = Selection()
+    /// The act or beat the timeline selected beside the things, if one is (`TimelinePicking`): dropped by any other
+    /// click, and resolved again against every new drawing.
+    private var part: TimelinePart?
+    /// The bar a press on the timeline holds: the act, the bar as it was pressed, which of it was taken, the time
+    /// under the press, and the times it snaps to (`TimelineSnapping`). A drag of it previews `pending`, saved when
+    /// the mouse comes up.
+    private var barDrag: (part: TimelinePart, bar: TimelineBar, handle: TimelineDragging.Handle, from: Double, targets: [Double])?
+    /// The ruler's marker a press holds: a beat or the end, its time when pressed, and the times it snaps to. A drag
+    /// of it previews `pending` as a bar's does.
+    private var markerDrag: (marker: TimelineRulerView.Marker, from: Double, targets: [Double])?
     /// The drag under way, from the press that started it.
     private var drag: Drag?
     /// Why the drag under way writes nothing (a thing in motion), shown in the bar until the next press.
@@ -97,7 +112,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     init(document doc: Document) {
         self.doc = doc
         var size = Self.contentSize(for: doc.scene?.drawing)
-        size.height += TransportView.height + PromptView.restingHeight
+        size.height += Self.timelineHeight(Settings()) + PromptView.restingHeight
         // A tall scene's canvas is narrower than the least a window can be: the window opens at that least.
         size.width = max(size.width, Self.leastContent.width)
         let shown = Settings().inspectorShown
@@ -111,7 +126,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         w.delegate = self
 
         let content = NSView()
-        for v in [canvas, transport, prompt, message, errorBar, inspector] as [NSView] {
+        for v in [canvas, timelineView, prompt, message, errorBar, inspector] as [NSView] {
             v.translatesAutoresizingMaskIntoConstraints = false
             content.addSubview(v)
         }
@@ -120,6 +135,9 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         message.font = .monospacedSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)
         message.textColor = .secondaryLabelColor
         inspectorWidth = inspector.widthAnchor.constraint(equalToConstant: InspectorView.width)
+        // Below the window's own size: a window too short for it gives the timeline less, never the canvas.
+        timelineHeight = timelineView.heightAnchor.constraint(equalToConstant: Self.timelineHeight(Settings()))
+        timelineHeight.priority = NSLayoutConstraint.Priority(490)
         NSLayoutConstraint.activate([
             inspector.topAnchor.constraint(equalTo: content.topAnchor),
             inspector.bottomAnchor.constraint(equalTo: content.bottomAnchor),
@@ -128,15 +146,16 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             canvas.leadingAnchor.constraint(equalTo: content.leadingAnchor),
             canvas.trailingAnchor.constraint(equalTo: inspector.leadingAnchor),
             canvas.topAnchor.constraint(equalTo: content.topAnchor),
-            canvas.bottomAnchor.constraint(equalTo: transport.topAnchor),
+            canvas.bottomAnchor.constraint(equalTo: timelineView.topAnchor),
             canvas.heightAnchor.constraint(greaterThanOrEqualToConstant: Self.leastCanvas),
-            transport.leadingAnchor.constraint(equalTo: content.leadingAnchor),
-            transport.trailingAnchor.constraint(equalTo: inspector.leadingAnchor),
-            transport.bottomAnchor.constraint(equalTo: prompt.topAnchor),
+            timelineView.leadingAnchor.constraint(equalTo: content.leadingAnchor),
+            timelineView.trailingAnchor.constraint(equalTo: inspector.leadingAnchor),
+            timelineView.bottomAnchor.constraint(equalTo: prompt.topAnchor),
             prompt.leadingAnchor.constraint(equalTo: content.leadingAnchor),
             prompt.trailingAnchor.constraint(equalTo: inspector.leadingAnchor),
             prompt.bottomAnchor.constraint(equalTo: content.bottomAnchor),
-            transport.heightAnchor.constraint(equalToConstant: TransportView.height),
+            timelineView.heightAnchor.constraint(greaterThanOrEqualToConstant: CGFloat(TimelineHeights.folded)),
+            timelineHeight,
             message.centerXAnchor.constraint(equalTo: canvas.centerXAnchor),
             message.centerYAnchor.constraint(equalTo: canvas.centerYAnchor),
             message.widthAnchor.constraint(lessThanOrEqualTo: canvas.widthAnchor, constant: -48),
@@ -147,14 +166,26 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         w.contentView = content
         w.initialFirstResponder = canvas
         showInspector(shown)
+        showTimeline(Settings())
         w.center()
 
-        transport.onPlay = { [weak self] in self?.togglePlayback(nil) }
-        transport.onLoop = { [weak self] in self?.toggleLoop(nil) }
-        transport.onScrub = { [weak self] f in
+        timelineView.onPlay = { [weak self] in self?.togglePlayback(nil) }
+        timelineView.onLoop = { [weak self] in self?.toggleLoop(nil) }
+        timelineView.onScrub = { [weak self] f in
             self?.pause()
             self?.go(to: f)
         }
+        timelineView.onHeight = { [weak self] h, ended in self?.dragTimeline(to: h, ended: ended) }
+        timelineView.onRow = { [weak self] row, shift in self?.picked { s, p in TimelinePicking.row(row, shift: shift, selection: &s, part: &p) } }
+        timelineView.onBar = { [weak self] bar, row, handle, t in self?.pressedBar(bar, on: row, handle: handle, at: t) }
+        timelineView.onBarDrag = { [weak self] t, keys, ended in self?.draggedBar(to: t, snaps: !keys.contains(.command), ended: ended) }
+        timelineView.onMarker = { [weak self] marker in self?.pressedMarker(marker) }
+        timelineView.onMarkerDrag = { [weak self] marker, delta, keys, ended in
+            self?.draggedMarker(by: delta, snaps: !keys.contains(.command), ended: ended)
+        }
+        timelineView.onAddBeat = { [weak self] t in self?.addBeat(at: t) }
+        timelineView.onRenamed = { [weak self] old, new in self?.renameBeat(old, to: new) }
+        timelineView.onEmpty = { [weak self] in self?.picked { s, p in TimelinePicking.empty(selection: &s, part: &p) } }
         canvas.onDown = { [weak self] p, clicks, shift in self?.pressed(at: p, clicks: clicks, shift: shift) }
         canvas.onDrag = { [weak self] p, keys in self?.dragged(to: p, keys: keys) }
         canvas.onUp = { [weak self] p in self?.released(at: p) }
@@ -180,6 +211,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             MainActor.assumeIsolated {
                 self?.connectionSettingsChanged()
                 self?.showInspector(Settings().inspectorShown)
+                self?.showTimeline(Settings())
             }
         }
         install(frame: 0, playing: false)
@@ -208,6 +240,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         } else {
             showFailure()
             tellInspector(layout)
+            // A file that does not read keeps the last drawing's timeline, greyed, under the bar.
+            timelineView.greyed = doc.failure != nil
         }
     }
 
@@ -218,12 +252,18 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         scheduler.reset()
         drawFailed = false
         shown = doc.version
+        timelineView.sceneRows = (drawing as? Scene).map { TimelineRows.make($0.schedule, file: doc.scene?.file) } ?? []
+        timelineView.beats = (drawing as? Scene)?.schedule.beats ?? []
+        timelineView.endMarker = doc.scene?.file.map { TimelineBeats.endDrags(in: $0) } ?? false
+        timelineView.note = drawing.flatMap { TimelineParts.note(isScene: $0 is Scene, writable: doc.scene?.file != nil) }
+        timelineView.greyed = doc.failure != nil
         if let drawing {
             timeline = Timeline(fps: drawing.env.fps, frames: drawing.frames)
             cache = FrameCache(limit: Self.cacheLimit, frames: timeline.frames)
             canvas.sceneSize = CGSize(width: drawing.env.width, height: drawing.env.height)
             message.isHidden = true
             if let layout { selection.resolve(in: layout) } else { selection = Selection() }
+            part = part?.resolved(rows: timelineView.sceneRows, beats: timelineView.beats, selection: selection)
             go(to: f)
             if play { self.play() }
         } else {
@@ -231,8 +271,10 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             cache = FrameCache(limit: Self.cacheLimit, frames: 1)
             canvas.image = nil
             canvas.sceneSize = .zero
+            part = nil
             updateTransport()
             tellInspector(nil)
+            timelineView.show(selected: [], part: nil)
         }
         showFailure()
     }
@@ -303,7 +345,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     }
 
     private func updateTransport() {
-        transport.update(frame: playhead, timeline: timeline, playing: playing, looping: loop, enabled: drawing != nil)
+        timelineView.update(frame: playhead, timeline: timeline, length: drawing?.until ?? 0, playing: playing, looping: loop, enabled: drawing != nil)
     }
 
     // MARK: selecting
@@ -316,6 +358,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     private func showSelection() {
         let layout = self.layout
         tellInspector(layout)
+        timelineView.show(selected: selection.addresses, part: part)
         guard let layout else {
             canvas.outlines = []
             canvas.handles = nil
@@ -346,6 +389,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         pause()
         hint = nil
         pending = nil
+        part = nil
         pressedAt = p
         dragging = false
         showFailure()
@@ -456,8 +500,174 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
 
     private func escape() {
         guard let layout else { return }
+        part = nil
         selection.escape(in: layout)
         showSelection()
+    }
+
+    /// A click on the timeline, as `TimelinePicking` changes the selection and the part, shown on the canvas, in the
+    /// inspector and on the timeline. The canvas keeps the keyboard.
+    private func picked(_ change: (inout Selection, inout TimelinePart?) -> Void) {
+        guard drawing != nil else { return }
+        pause()
+        tell(nil)
+        change(&selection, &part)
+        if let layout { selection.resolve(in: layout) }
+        showSelection()
+        window?.makeFirstResponder(canvas)
+    }
+
+    /// A press on a bar: its thing and that act selected, the act's row opened in the inspector's Acts pane, and the
+    /// bar held for a drag of its body or its end.
+    private func pressedBar(_ bar: TimelineBar, on row: TimelineRow, handle: TimelineDragging.Handle, at t: Double) {
+        picked { s, p in TimelinePicking.bar(bar, on: row, selection: &s, part: &p) }
+        pending = nil
+        let targets = TimelineSnapping.targets(rows: timelineView.sceneRows, beats: timelineView.beats, playhead: timeline.time(of: playhead),
+                                               end: drawing?.until ?? 0, except: part)
+        // A timeline kept from a drawing whose file does not read now, or a `.json` scene's, is not dragged.
+        barDrag = doc.failure == nil && doc.scene?.file != nil ? part.map { ($0, bar, handle, t, targets) } : nil
+        if let file = doc.scene?.file, let act = part?.actsRow(in: file) { inspector.showAct(act.id) }
+    }
+
+    /// The bar held dragged to a time, snapped to the scene's own times unless ⌘ is held: the edit it makes drawn at
+    /// the playhead and on the timeline, unsaved, or the reason it writes nothing in the bar; saved as one edit when
+    /// the mouse comes up.
+    private func draggedBar(to t: Double, snaps: Bool, ended: Bool) {
+        guard let held = barDrag else { return }
+        if ended {
+            barDrag = nil
+            savePending()
+            return
+        }
+        guard let file = doc.scene?.file else { return }
+        let within = snaps ? TimelineSnapping.reach / timelineView.scale.pointsPerSecond : 0
+        let result: Result<Edit, Placing.Refusal>
+        if held.handle == .body {
+            let s = TimelineSnapping.move(start: held.bar.start, end: held.bar.end, by: t - held.from, to: held.targets, within: within)
+            timelineView.guide = s.guide
+            result = TimelineDragging.move(held.part, bar: held.bar, by: s.delta, in: file)
+        } else {
+            let s = TimelineSnapping.time(TimelineDragging.handleTime(of: held.bar) + t - held.from, to: held.targets, within: within)
+            timelineView.guide = s.guide
+            result = TimelineDragging.size(held.part, bar: held.bar, to: s.time, in: file)
+        }
+        showDragged(result)
+    }
+
+    /// The edit a drag on the timeline makes, saved as the mouse comes up.
+    private func savePending() {
+        let edit = pending
+        pending = nil
+        guard let edit else { return }
+        let before = doc.version
+        doc.perform(edit)
+        // A change that was not saved leaves the drawing as it was: put its frame and its rows back.
+        if doc.version == before { restoreTimeline() }
+    }
+
+    /// What a drag on the timeline would write, drawn at the playhead and on the timeline, unsaved; or the reason it
+    /// writes nothing, in the bar.
+    private func showDragged(_ result: Result<Edit, Placing.Refusal>) {
+        switch result {
+        case .failure(let refusal):
+            pending = nil
+            if hint != refusal.message {
+                tell(refusal.message)
+                restoreTimeline()
+            }
+        case .success(let edit):
+            pending = edit
+            guard let drawn = doc.preview(edit), let scene = drawn.drawing as? Scene else { return }
+            let time = timeline.time(of: playhead)
+            if let image = try? drawn.drawing.image(at: time, panels: []) { canvas.image = image }
+            show(selection, in: scene.layout(at: time))
+            timelineView.sceneRows = TimelineRows.make(scene.schedule, file: drawn.file)
+            timelineView.beats = scene.schedule.beats
+            if case .end? = markerDrag?.marker { timelineView.previewLength(scene.until) }
+        }
+    }
+
+    /// A press on a marker of the ruler: a beat selected, and the marker held for a drag that snaps to the scene's other
+    /// times.
+    private func pressedMarker(_ marker: TimelineRulerView.Marker) {
+        guard let scene = drawing as? Scene else { return }
+        switch marker {
+        case .beat(let name): picked { _, p in TimelinePicking.beat(name, part: &p) }
+        case .end:
+            pause()
+            tell(nil)
+        }
+        pending = nil
+        let beats = timelineView.beats
+        let from: Double
+        switch marker {
+        case .beat(let name): from = beats.first { $0.name == name }?.time ?? 0
+        case .end: from = scene.until
+        }
+        let targets = TimelineSnapping.targets(rows: timelineView.sceneRows, beats: beats.filter { marker != .beat($0.name) },
+                                               playhead: timeline.time(of: playhead), end: marker == .end ? 0 : scene.until, except: nil)
+        markerDrag = (marker, from, targets)
+    }
+
+    /// The marker held dragged by `delta` seconds, snapped unless ⌘ is held: Move Beat, or the end in the terms it is
+    /// written in, previewed and saved as the mouse comes up.
+    private func draggedMarker(by delta: Double, snaps: Bool, ended: Bool) {
+        guard let held = markerDrag else { return }
+        if ended {
+            timelineView.previewLength(nil)
+            savePending()
+            markerDrag = nil
+            return
+        }
+        guard let file = doc.scene?.file else { return }
+        let within = snaps ? TimelineSnapping.reach / timelineView.scale.pointsPerSecond : 0
+        let s = TimelineSnapping.time(held.from + delta, to: held.targets, within: within)
+        timelineView.guide = s.guide
+        switch held.marker {
+        case .beat(let name): showDragged(.success(TimelineBeats.move(name, to: s.time)))
+        case .end: showDragged(TimelineBeats.moveEnd(by: s.time - held.from, from: held.from, in: file))
+        }
+    }
+
+    /// Timeline ▸ Add Beat at Playhead.
+    @objc func addBeatAtPlayhead(_ sender: Any?) { addBeat(at: timeline.time(of: playhead)) }
+
+    /// A beat added at `t`, named `beat` (or `beat2`, …), selected, and its name opened for typing.
+    private func addBeat(at t: Double) {
+        guard drawing is Scene, let file = doc.scene?.file else { return }
+        pause()
+        tell(nil)
+        let name = TimelineBeats.freshName(in: file)
+        let before = doc.version
+        doc.perform(TimelineBeats.add(name, at: t))
+        guard doc.version != before else { return }
+        part = .beat(name)
+        showSelection()
+        DispatchQueue.main.async { [weak self] in self?.timelineView.editName(ofBeat: name) }
+    }
+
+    /// A beat's name typed in its marker: Rename Beat, every time that names it following; or why not, in the bar.
+    private func renameBeat(_ old: String, to name: String?) {
+        window?.makeFirstResponder(canvas)
+        guard let name, name != old, let file = doc.scene?.file else { return }
+        switch TimelineBeats.rename(old, to: name, in: file) {
+        case .failure(let refusal): tell(refusal.message)
+        case .success(let edit):
+            perform(edit)
+            if doc.scene?.file?.value(at: SceneFile.Address([.key("beats"), .key(name)])) != nil {
+                part = .beat(name)
+                showSelection()
+            }
+        }
+    }
+
+    /// The canvas and the timeline as the drawing has them, over a preview that was not saved.
+    private func restoreTimeline() {
+        canvas.image = cache[playhead] ?? canvas.image
+        timelineView.sceneRows = (drawing as? Scene).map { TimelineRows.make($0.schedule, file: doc.scene?.file) } ?? []
+        timelineView.beats = (drawing as? Scene)?.schedule.beats ?? []
+        showSelection()
+        if cache[playhead] == nil { go(to: playhead) }
     }
 
     // MARK: nudging, and the commands that take whole shapes
@@ -465,6 +675,16 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// An arrow key with something selected: the selection moved one pixel, ten with Shift, saved at once. False with
     /// nothing selected, when the arrows are the transport's.
     private func nudge(_ dx: Int, _ dy: Int, shift: Bool) -> Bool {
+        // With an act or a beat selected on the timeline, ← and → move it in time, saved at once.
+        if let part, dx != 0, dy == 0 {
+            guard let file = doc.scene?.file, doc.failure == nil else { return true }
+            pause()
+            switch TimelineParts.nudge(part, by: Double(dx) * TimelineParts.step(shift: shift), rows: timelineView.sceneRows, in: file) {
+            case .failure(let refusal): tell(refusal.message)
+            case .success(let edit): perform(edit)
+            }
+            return true
+        }
         guard !selection.isEmpty, let layout, let file = doc.scene?.file else { return false }
         pause()
         let step = shift ? 10.0 : 1.0
@@ -484,6 +704,22 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     }
 
     @objc func deleteSelection(_ sender: Any?) {
+        // With an act or a beat selected on the timeline, Delete takes that and never the shape.
+        if let part, let file = doc.scene?.file {
+            pause()
+            switch TimelineParts.remove(part, in: file) {
+            case .failure(let refusal): tell(refusal.message)
+            case .success(let edit):
+                tell(nil)
+                let before = doc.version
+                doc.perform(edit)
+                if doc.version != before {
+                    self.part = nil
+                    showSelection()
+                }
+            }
+            return
+        }
         run(Arranging.delete(selection.addresses).map { ($0, []) })
     }
 
@@ -515,6 +751,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             doc.perform(edit)
             if doc.version != before {
                 selection = Selection(next, scope: scope)
+                part = nil
                 if let layout { selection.resolve(in: layout) }
                 showSelection()
             }
@@ -558,6 +795,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         guard doc.version != before else { return }
         // The new shape is selected at the top level, whatever group was entered.
         selection = Selection([address])
+        part = nil
         if let layout { selection.resolve(in: layout) }
         showSelection()
     }
@@ -628,6 +866,10 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             item.title = inspector.isHidden ? "Show Inspector" : "Hide Inspector"
             return true
         }
+        if item.action == #selector(toggleTimeline(_:)) {
+            item.title = timelineView.folded ? "Show Timeline" : "Hide Timeline"
+            return true
+        }
         if exporting != nil { return false }
         switch item.action {
         case #selector(togglePlayback(_:)):
@@ -638,6 +880,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             // While text is being typed, in the prompt or in a field of the inspector, the arrows, Home and End are
             // the text's: they move the insertion point, and neither step the playhead nor nudge the selection.
             if window?.firstResponder is NSText { return false }
+        case #selector(addBeatAtPlayhead(_:)):
+            return doc.failure == nil && doc.scene?.file != nil && drawing is Scene
         case #selector(insertShape(_:)):
             guard doc.failure == nil, doc.scene?.file != nil, let drawing, drawing is Scene else { return false }
             let kind = item.representedObject as? String ?? ""
@@ -646,6 +890,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             return why == nil
         case #selector(deleteSelection(_:)), #selector(duplicateSelection(_:)),
              #selector(bringToFront(_:)), #selector(bringForward(_:)), #selector(sendBackward(_:)), #selector(sendToBack(_:)):
+            if item.action == #selector(deleteSelection(_:)), part != nil { return doc.failure == nil && doc.scene?.file != nil }
             return doc.failure == nil && doc.scene?.file != nil && Arranging.entries(selection.addresses) != nil
         default:
             break
@@ -858,6 +1103,35 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         inspector.isHidden = !shown
         inspectorWidth.constant = shown ? InspectorView.width : 0
         window?.contentMinSize = NSSize(width: Self.leastContent.width + inspectorWidth.constant, height: Self.leastContent.height)
+    }
+
+    /// The timeline's height for these settings: the strip and the ruler while folded, else as last dragged.
+    static func timelineHeight(_ settings: Settings) -> CGFloat {
+        CGFloat(settings.timelineFolded ? TimelineHeights.folded : settings.timelineHeight)
+    }
+
+    /// View ▸ Hide Timeline and Show Timeline: for every window, and kept for the next launch. The window keeps its
+    /// size, so the canvas takes or gives the height.
+    @objc func toggleTimeline(_ sender: Any?) {
+        let settings = Settings()
+        settings.timelineFolded = !timelineView.folded
+        showTimeline(settings)
+    }
+
+    /// The timeline folded or not, at the height the settings keep.
+    private func showTimeline(_ settings: Settings) {
+        timelineView.folded = settings.timelineFolded
+        timelineHeight.constant = Self.timelineHeight(settings)
+    }
+
+    /// The boundary with the canvas dragged to make the timeline `height` tall, the canvas keeping its least; kept for
+    /// every window when the mouse comes up.
+    private func dragTimeline(to height: CGFloat, ended: Bool) {
+        guard !timelineView.folded else { return }
+        let available = Double(canvas.frame.height + timelineView.frame.height)
+        let h = TimelineHeights.clamp(Double(height), available: available, leastCanvas: Double(Self.leastCanvas))
+        timelineHeight.constant = CGFloat(h)
+        if ended { Settings().timelineHeight = h }
     }
 
     // MARK: the window

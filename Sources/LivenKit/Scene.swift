@@ -77,6 +77,8 @@ public final class Scene: Drawing {
     let clearAt: Double?
     /// When the last lit cell's shape is in, plus a breath: the cells' lights go out together from here.
     let allIn: Double?
+    /// When every shape and group the scene file writes arrives, acts and leaves: made once, from these actors.
+    public private(set) lazy var schedule: SceneSchedule = makeSchedule()
 
     static let glow = 0.3
     static let shapeKeys = ["kind", "like", "id", "at", "corner", "size", "tilt", "index", "shadow", "in", "on", "fly", "appear", "move", "tuck", "exit", "blink", "type"]

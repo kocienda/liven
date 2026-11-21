@@ -325,7 +325,9 @@ extension SceneFile {
     /// Sets the value at `address`. Only that value's characters change; inside an inline table or an array its
     /// neighbours keep theirs, and a value set to what it already is changes nothing. A key the table does not have
     /// is added: to a table as a new line after its last key line (before the blank lines and comments that end it),
-    /// to an inline table as `, key = value` before the `}`.
+    /// to an inline table as `, key = value` before the `}`. A key of a top-level table the file does not have
+    /// (`beats.plug` in a file with no `[beats]`) starts that table, under a header of its own above the file's first
+    /// table and its note, with a blank line after it; or at the end, for a file that has no table.
     public mutating func set(_ value: Any, at address: Address) throws {
         let written = try Self.write(value)
         if let found = find(address) {
@@ -336,7 +338,13 @@ extension SceneFile {
         }
         guard case .key(let key)? = address.steps.last else { throw refuse(address, "there is no element there (insert one)") }
         let parentAddress = Address(Array(address.steps.dropLast()))
-        guard let parent = find(parentAddress) else { throw refuse(address, "the file has no `\(parentAddress)` to set it in") }
+        guard let parent = find(parentAddress) else {
+            guard parentAddress.steps.count == 1, case .key(let table) = parentAddress.steps[0] else {
+                throw refuse(address, "the file has no `\(parentAddress)` to set it in")
+            }
+            try apply([newTable("[\(Self.writeKey(table))]\n\(Self.writeKey(key)) = \(written)\n")], address)
+            return
+        }
         switch parent.place {
         case .value(let v):
             guard case .table(let entries) = v.kind, !parent.dotted else { throw refuse(address, "`\(parentAddress)` is not a table") }
@@ -383,6 +391,50 @@ extension SceneFile {
         guard let first = s.first else { return lineInsertion(line + "\n", at: chars.count) }
         let at = noteStart(first.lineStart)
         return (at..<at, line + "\n\n")
+    }
+
+    /// A new table's lines, header and keys: above the file's first table and its note, with a blank line after
+    /// them; or, in a file with no table, at its end after a blank line.
+    func newTable(_ lines: String) -> (Range<Int>, String) {
+        let s = document.statements
+        if let first = s.first(where: { if case .header = $0.kind { return true } else { return false } }) {
+            let at = noteStart(first.lineStart)
+            return (at..<at, lines + "\n")
+        }
+        let at = chars.count
+        if at == 0 { return (at..<at, lines) }
+        if !Self.isLineEnd(chars[at - 1]) { return (at..<at, "\n\n" + lines.dropLast()) }
+        return (at..<at, (isBlankLine(lineStart(at - 1)) ? "" : "\n") + lines)
+    }
+
+    /// Renames the key at `address` in place: only the key's characters change, so its line keeps its place in the
+    /// table, its value and its trailing comment. The key of a key line or of an inline table's entry is renamed; a
+    /// dotted key, a table under a header and an element are refused, as is a name the table already has.
+    public mutating func rename(at address: Address, to name: String) throws {
+        guard let found = find(address) else { throw refuse(address, "the file has nothing there") }
+        guard case .key(let old)? = address.steps.last else { throw refuse(address, "is an element; it has no key to rename") }
+        if name == old { return }
+        let sibling = Address(Array(address.steps.dropLast()) + [.key(name)])
+        if find(sibling) != nil { throw refuse(address, "there is a `\(sibling)` already") }
+        let span: Range<Int>
+        switch found.owner {
+        case .statement(let i):
+            guard case .pair(let keys, let keySpan, _) = document.statements[i].kind, keys.count == 1, !found.dotted else {
+                throw refuse(address, "is written as part of a dotted key; rename it in the text")
+            }
+            span = keySpan
+        case .field(let table, let j):
+            guard !found.dotted, case .table(let entries) = table.kind, entries[j].keys.count == 1 else {
+                throw refuse(address, "is written as part of a dotted key; rename it in the text")
+            }
+            span = entries[j].keySpan
+        default:
+            throw refuse(address, "is a table; rename it in the text")
+        }
+        // A key's span runs on over the space before its `=`.
+        var end = span.upperBound
+        while end > span.lowerBound, Self.isSpace(chars[end - 1]) { end -= 1 }
+        try apply([(span.lowerBound..<end, Self.writeKey(name))], address)
     }
 
     /// The whole text replaced by `text`, which must read; the file it was read from is kept, so a `save()` is still

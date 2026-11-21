@@ -1,0 +1,168 @@
+import Foundation
+import LivenKit
+
+/// One row of the timeline: a shape or a group the scene file writes, with what its lanes draw.
+public struct TimelineRow: Equatable {
+    /// Where the scene file writes it.
+    public let address: SceneFile.Address
+    /// How many groups it is in: what it is indented by.
+    public let depth: Int
+    /// What the names' column says: the `id`, else the kind with a `text`'s or a `pill`'s words; a group's name; a
+    /// prop's use, the prop's name.
+    public let name: String
+    /// The address, in caption type beside the name.
+    public var caption: String { address.description }
+    /// Whether it is a `[group.<name>]` with something in it, which opens and closes. A prop's use does not open: its
+    /// shapes are the prop file's.
+    public let opens: Bool
+    /// The group it is in.
+    public let parent: SceneFile.Address?
+    /// When it is first in the frame and when it leaves for good (infinite for a thing that never does).
+    public let arrives: Double, leaves: Double
+    /// The acts that move it, on the main lane, in the engine's order: a later one draws over an earlier.
+    public let bars: [TimelineBar]
+    /// What gates it, on the strip under the main lane: a blink's dark spells, a line's typing.
+    public let gates: [TimelineBar]
+}
+
+/// One act on a row, from its start to its end.
+public struct TimelineBar: Equatable {
+    /// What an act does, which is what its bar is tinted by.
+    public enum Kind: Equatable {
+        /// `fly`, `appear`.
+        case arriving
+        /// `move`.
+        case moving
+        /// `tuck`, `exit`.
+        case leaving
+        /// `blink`, `type`.
+        case gating
+    }
+
+    /// The act's key: `fly`, `move`, `blink` and so on.
+    public let act: String
+    /// For a move, its place among the thing's moves.
+    public let move: Int?
+    /// For a move written in a list, its entry in the file's list (`move[1]` is 1); nil for an act written as one
+    /// table. It is what the inspector's Acts pane tells the act's row by.
+    public let entry: Int?
+    /// What the bar says where it fits: the act's name, `move 2` where there are several.
+    public let label: String
+    public let kind: Kind
+    public let start: Double, end: Double
+    /// For a blink, the stretches it is dark, which is what its strip draws; the last is infinite with `stay = false`.
+    public let dark: [SceneSchedule.Span]
+    /// The template that gives the act wholly, the thing writing none of it: such a bar is drawn hatched and does
+    /// not drag, since a template is changed in the text. Nil for an act the thing writes, a key of it from a
+    /// template or not.
+    public var template: String? = nil
+}
+
+/// The timeline's rows: one per shape and group the scene file writes, in the file's order, groups holding their
+/// children.
+public enum TimelineRows {
+    /// The rows of a schedule, top to bottom. A thing in no group stands in the order of the file's shapes, which is
+    /// the draw order, back to front; a group stands where its first shape at any depth stands, its children under it
+    /// in the same order, and a group with nothing in it comes last among its siblings. `file` names the rows; without
+    /// one (a `.json` scene) a shape is named by its kind.
+    public static func make(_ schedule: SceneSchedule, file: SceneFile?) -> [TimelineRow] {
+        var children: [SceneFile.Address?: [SceneSchedule.Item]] = [:]
+        for item in schedule.items { children[item.parent, default: []].append(item) }
+
+        // Where each thing stands in the file's order: a shape's index, a group's first shape's at any depth.
+        var placeOf: [SceneFile.Address: Double] = [:]
+        func place(_ item: SceneSchedule.Item) -> Double {
+            if let p = placeOf[item.address] { return p }
+            var p: Double
+            if case .group = item.kind {
+                p = (children[item.address] ?? []).map(place).min() ?? .infinity
+            } else {
+                p = Double(shapeIndex(item.address) ?? Int.max)
+            }
+            placeOf[item.address] = p
+            return p
+        }
+        func ordered(_ items: [SceneSchedule.Item]) -> [SceneSchedule.Item] {
+            items.sorted { (place($0), $0.address.description) < (place($1), $1.address.description) }
+        }
+
+        var rows: [TimelineRow] = []
+        func add(_ item: SceneSchedule.Item, depth: Int) {
+            let inside = children[item.address] ?? []
+            var opens = false
+            if case .group = item.kind { opens = !inside.isEmpty }
+            rows.append(row(item, depth: depth, opens: opens, file: file))
+            for child in ordered(inside) { add(child, depth: depth + 1) }
+        }
+        for item in ordered(children[nil] ?? []) { add(item, depth: 0) }
+        return rows
+    }
+
+    /// The rows that show with the groups in `closed` closed: none of what is in a closed group, at any depth.
+    public static func visible(_ rows: [TimelineRow], closed: Set<SceneFile.Address>) -> [TimelineRow] {
+        guard !closed.isEmpty else { return rows }
+        var out: [TimelineRow] = []
+        var hiddenBelow: Int?
+        for r in rows {
+            if let d = hiddenBelow {
+                if r.depth > d { continue }
+                hiddenBelow = nil
+            }
+            out.append(r)
+            if r.opens, closed.contains(r.address) { hiddenBelow = r.depth }
+        }
+        return out
+    }
+
+    /// A shape's place among the file's shapes: `shape[7]` is 7, a lone `[shape]` is 0.
+    static func shapeIndex(_ address: SceneFile.Address) -> Int? {
+        guard address.steps.first == .key("shape") else { return nil }
+        if address.steps.count > 1, case .index(let n) = address.steps[1] { return n }
+        return 0
+    }
+
+    static func row(_ item: SceneSchedule.Item, depth: Int, opens: Bool, file: SceneFile?) -> TimelineRow {
+        let moves = item.acts.filter { $0.name == "move" }.count
+        var bars: [TimelineBar] = [], gates: [TimelineBar] = []
+        for act in item.acts {
+            let label = act.name == "move" && moves > 1 ? "move \((act.move ?? 0) + 1)" : act.name
+            var entry: Int?
+            if let last = act.address?.steps.last, case .index(let i) = last { entry = i }
+            let template = file.flatMap { Acting.source(act.name, of: item.address, in: $0)?.1 }
+            let bar = TimelineBar(act: act.name, move: act.move, entry: entry, label: label, kind: kind(of: act.name),
+                                  start: act.start, end: act.end, dark: act.dark, template: template)
+            if bar.kind == .gating { gates.append(bar) } else { bars.append(bar) }
+        }
+        return TimelineRow(address: item.address, depth: depth, name: name(item, file: file), opens: opens, parent: item.parent,
+                           arrives: item.arrives, leaves: item.leaves, bars: bars, gates: gates)
+    }
+
+    static func kind(of act: String) -> TimelineBar.Kind {
+        switch act {
+        case "fly", "appear": return .arriving
+        case "move": return .moving
+        case "tuck", "exit": return .leaving
+        default: return .gating
+        }
+    }
+
+    /// A row's name: a shape's `id` where it has one, else its kind, followed for a `text` or a `pill` by its words;
+    /// a group's name; a prop's use, the prop's name. A key the shape's template gives counts as the shape's.
+    public static func name(_ item: SceneSchedule.Item, file: SceneFile?) -> String {
+        switch item.kind {
+        case .group(let name): return name
+        case .prop(_, let prop): return prop
+        case .shape(let kind):
+            func key(_ k: String) -> String? {
+                guard let file else { return nil }
+                if let own = file.value(at: SceneFile.Address(item.address.steps + [.key(k)])) as? String { return own }
+                guard let like = file.value(at: SceneFile.Address(item.address.steps + [.key("like")])) as? String else { return nil }
+                return file.value(at: SceneFile.Address([.key("template"), .key(like), .key(k)])) as? String
+            }
+            if let id = key("id"), !id.isEmpty { return id }
+            let words = kind == "text" ? key("text") : kind == "pill" ? key("word") : nil
+            guard let words, !words.isEmpty else { return kind }
+            return "\(kind) \u{201C}\(words)\u{201D}"
+        }
+    }
+}

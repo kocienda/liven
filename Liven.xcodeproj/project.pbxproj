@@ -11,7 +11,7 @@
 		B1000001000000000000A002 /* Document.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F002 /* Document.swift */; };
 		B1000001000000000000A003 /* DocumentWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F003 /* DocumentWindowController.swift */; };
 		B1000001000000000000A004 /* CanvasView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F004 /* CanvasView.swift */; };
-		B1000001000000000000A005 /* TransportView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F005 /* TransportView.swift */; };
+		B1000001000000000000A005 /* TimelineView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F005 /* TimelineView.swift */; };
 		B1000001000000000000A006 /* ErrorBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F006 /* ErrorBar.swift */; };
 		B1000001000000000000A007 /* ExportSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F007 /* ExportSheet.swift */; };
 		B1000001000000000000A008 /* SizePicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F008 /* SizePicker.swift */; };
@@ -36,7 +36,7 @@
 		B1000001000000000000F002 /* Document.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Document.swift; sourceTree = "<group>"; };
 		B1000001000000000000F003 /* DocumentWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DocumentWindowController.swift; sourceTree = "<group>"; };
 		B1000001000000000000F004 /* CanvasView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CanvasView.swift; sourceTree = "<group>"; };
-		B1000001000000000000F005 /* TransportView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransportView.swift; sourceTree = "<group>"; };
+		B1000001000000000000F005 /* TimelineView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelineView.swift; sourceTree = "<group>"; };
 		B1000001000000000000F006 /* ErrorBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ErrorBar.swift; sourceTree = "<group>"; };
 		B1000001000000000000F007 /* ExportSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExportSheet.swift; sourceTree = "<group>"; };
 		B1000001000000000000F008 /* SizePicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SizePicker.swift; sourceTree = "<group>"; };
@@ -99,7 +99,7 @@
 				B1000001000000000000F002 /* Document.swift */,
 				B1000001000000000000F003 /* DocumentWindowController.swift */,
 				B1000001000000000000F004 /* CanvasView.swift */,
-				B1000001000000000000F005 /* TransportView.swift */,
+				B1000001000000000000F005 /* TimelineView.swift */,
 				B1000001000000000000F006 /* ErrorBar.swift */,
 				B1000001000000000000F007 /* ExportSheet.swift */,
 				B1000001000000000000F008 /* SizePicker.swift */,
@@ -226,7 +226,7 @@
 				B1000001000000000000A002 /* Document.swift in Sources */,
 				B1000001000000000000A003 /* DocumentWindowController.swift in Sources */,
 				B1000001000000000000A004 /* CanvasView.swift in Sources */,
-				B1000001000000000000A005 /* TransportView.swift in Sources */,
+				B1000001000000000000A005 /* TimelineView.swift in Sources */,
 				B1000001000000000000A006 /* ErrorBar.swift in Sources */,
 				B1000001000000000000A007 /* ExportSheet.swift in Sources */,
 				B1000001000000000000A008 /* SizePicker.swift in Sources */,

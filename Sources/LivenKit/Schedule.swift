@@ -1,0 +1,133 @@
+import Foundation
+
+/// When everything of a scene happens, by its address in the scene file: what an editor draws a timeline from. It
+/// is read from the same actors the frames are painted from, once per scene, and changes nothing in the drawing.
+///
+/// `items` holds what the scene file writes: the groups first, in the order the scene keeps them (by name), and
+/// then the shapes in draw order, as `SceneLayout` has them. A shape a prop file holds is not written by the scene
+/// file and has no item; its prop's use does.
+public struct SceneSchedule {
+    /// The scene's length: `end` where the file says it, otherwise when the last thing has gone.
+    public let length: Double
+    /// The `[beats]`, earliest first.
+    public let beats: [Beat]
+    public let items: [Item]
+
+    public struct Beat: Equatable {
+        public let name: String
+        public let time: Double
+    }
+
+    /// A stretch of time from `start` to `end`.
+    public struct Span: Equatable {
+        public let start: Double, end: Double
+
+        public init(start: Double, end: Double) {
+            self.start = start
+            self.end = end
+        }
+    }
+
+    public struct Act: Equatable {
+        /// The act's key in the file: `fly`, `appear`, `move`, `tuck`, `exit`, `blink` or `type`.
+        public let name: String
+        /// For a move, its place among the thing's moves; nil for every other act.
+        public let move: Int?
+        /// For a move, where the file writes it (`shape[3].move[1]`); nil otherwise.
+        public let address: SceneFile.Address?
+        /// When it begins and ends, as the drawing has them: a fly from its take-off to `land`; an appear from `at`
+        /// to when it has grown to its size; a move, tuck or exit from its start, staggered by index, for its
+        /// duration; a blink from `at` to the end of its last dark, or with `stay = false` to when the last dark
+        /// begins and the thing is gone; a type from `at` until its last character is there.
+        public let start: Double, end: Double
+        /// For a blink, each stretch it is dark, in order. With `stay = false` the last one never ends: its `end` is
+        /// infinite. Empty for every other act.
+        public let dark: [Span]
+    }
+
+    public struct Item {
+        /// What it is, as `SceneLayout` names it.
+        public let kind: SceneLayout.Item.Kind
+        /// Where the scene file writes it: `shape[7]`, `group.cable`, `shape[12]` for a prop's use.
+        public let address: SceneFile.Address
+        /// The group it is in, by its address.
+        public let parent: SceneFile.Address?
+        /// When it is first in the frame: its own arrival, or a group's it is in, whichever is later.
+        public let arrives: Double
+        /// When it leaves the frame for good: the earliest leaving of its own and of every group it is in;
+        /// infinite for a thing that never leaves, in a scene whose `end` is written.
+        public let leaves: Double
+        /// Its acts, in the engine's order: how it arrives, its moves in the file's order, its tuck, its exit, its
+        /// blink, its typing.
+        public let acts: [Act]
+    }
+
+    /// The item the scene file writes at `address`.
+    public func item(at address: SceneFile.Address) -> Item? { items.first { $0.address == address } }
+}
+
+extension Scene {
+    /// When every shape and group the scene file writes arrives, acts and leaves; `schedule` holds it, made on
+    /// first asking.
+    func makeSchedule() -> SceneSchedule {
+        var items: [SceneSchedule.Item] = []
+        for g in groups { if let item = scheduled(g, kind: g.prop.map { .prop(group: g.name, prop: $0) } ?? .group(g.name)) { items.append(item) } }
+        for a in actors { if let item = scheduled(a, kind: .shape(a.kind)) { items.append(item) } }
+        let beats = self.beats.map { SceneSchedule.Beat(name: $0.key, time: $0.value) }.sorted { ($0.time, $0.name) < ($1.time, $1.name) }
+        return SceneSchedule(length: until, beats: beats, items: items)
+    }
+
+    private func scheduled(_ a: Actor, kind: SceneLayout.Item.Kind) -> SceneSchedule.Item? {
+        guard let address = a.address else { return nil }
+        var arrives = Scene.arrives(a)
+        var up = a.parent
+        while let i = up {
+            arrives = max(arrives, Scene.arrives(groups[i]))
+            up = groups[i].parent
+        }
+        return SceneSchedule.Item(kind: kind, address: address, parent: a.parent.flatMap { groups[$0].address }, arrives: arrives, leaves: Scene.gone(a, groups: groups), acts: acts(a))
+    }
+
+    /// When an actor's own arrival first has it in the frame: a flight's take-off, the point an appearance is first
+    /// drawn, or 0.
+    private static func arrives(_ a: Actor) -> Double {
+        switch a.enter {
+        case .still: return 0
+        case .fly(let e): return e.land - e.flight
+        case .appear(let e): return e.at + e.dur * 0.3
+        }
+    }
+
+    /// An actor's acts with their times, as `pose`, `holders`, `dark` and `typed` read them.
+    private func acts(_ a: Actor) -> [SceneSchedule.Act] {
+        typealias Act = SceneSchedule.Act
+        var acts: [Act] = []
+        switch a.enter {
+        case .still: break
+        case .fly(let e): acts.append(Act(name: "fly", move: nil, address: nil, start: e.land - e.flight, end: e.land, dark: []))
+        case .appear(let e): acts.append(Act(name: "appear", move: nil, address: nil, start: e.at, end: e.at + e.dur * 1.2, dark: []))
+        }
+        for (k, m) in a.moves.enumerated() {
+            let start = m.at + a.index * m.stagger
+            acts.append(Act(name: "move", move: k, address: m.address, start: start, end: start + m.dur, dark: []))
+        }
+        if let k = a.tuck {
+            let start = k.at + a.index * k.stagger
+            acts.append(Act(name: "tuck", move: nil, address: nil, start: start, end: start + k.dur, dark: []))
+        }
+        if let e = a.exit { acts.append(Act(name: "exit", move: nil, address: nil, start: e.at, end: e.at + e.dur, dark: [])) }
+        if let b = a.blink {
+            let period = b.on + b.off
+            let dark = (0..<b.count).map { i -> SceneSchedule.Span in
+                let start = b.at + Double(i) * period
+                return SceneSchedule.Span(start: start, end: !b.stay && i == b.count - 1 ? .infinity : start + b.off)
+            }
+            let last = b.at + Double(b.count - 1) * period
+            acts.append(Act(name: "blink", move: nil, address: nil, start: b.at, end: b.stay ? last + b.off : last, dark: dark))
+        }
+        if let y = a.type, let n = a.shape?.characters {
+            acts.append(Act(name: "type", move: nil, address: nil, start: y.at, end: y.at + Double(max(n - 1, 0)) / y.cps, dark: []))
+        }
+        return acts
+    }
+}

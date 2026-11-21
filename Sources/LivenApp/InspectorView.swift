@@ -123,6 +123,12 @@ final class InspectorView: NSView {
         }
     }
 
+    /// Opens the Acts pane's row of the act `id` names (`Acting.Row.id`), where the pane shows.
+    func showAct(_ id: String) {
+        func find(_ v: NSView) -> ActsList? { (v as? ActsList) ?? v.subviews.lazy.compactMap(find).first }
+        find(panes)?.show(id)
+    }
+
     private func kind(_ address: SceneFile.Address) -> SceneLayout.Item.Kind? {
         context.layout.flatMap { l in l.index(of: address).map { l.items[$0].kind } }
     }

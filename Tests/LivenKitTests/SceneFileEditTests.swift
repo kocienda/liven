@@ -98,6 +98,74 @@ final class SceneFileEditTests: XCTestCase {
         XCTAssertEqual(e.text, "x = { k = 1 }\ny = [2]")
     }
 
+    func testSettingAKeyOfATableTheFileLacksStartsTheTable() throws {
+        // Above the first table and its note, with a blank line after it.
+        try edit("Tests/LivenKitTests/Fixtures/vids/short-layout.toml", "fade = 0.35\n\n# The pile's blue",
+                 "fade = 0.35\n\n[beats]\nbeat = 1.5\n\n# The pile's blue") { try $0.set(1.5, at: "beats.beat") }
+        // At the end of a file with no table, after a blank line.
+        var f = try SceneFile(text: "end = 4\n")
+        try f.set(1, at: "beats.beat")
+        XCTAssertEqual(f.text, "end = 4\n\n[beats]\nbeat = 1\n")
+        XCTAssertEqual(f.value(at: "beats.beat") as? Int, 1)
+        var g = try SceneFile(text: "end = 4")
+        try g.set(1, at: "beats.beat")
+        XCTAssertEqual(g.text, "end = 4\n\n[beats]\nbeat = 1")
+        var h = try SceneFile(text: "")
+        try h.set(1, at: "beats.beat")
+        XCTAssertEqual(h.text, "[beats]\nbeat = 1\n")
+    }
+
+    // MARK: rename
+
+    func testRenameChangesTheKeyAndNothingElseOfItsLine() throws {
+        let f = try edit(chirp, "\nchirp = 1.5\n", "\nlights = 1.5\n") { try $0.rename(at: "beats.chirp", to: "lights") }
+        XCTAssertEqual(f.value(at: "beats.lights") as? Double, 1.5)
+        XCTAssertNil(f.value(at: "beats.chirp"))
+        // A trailing comment stays where it was.
+        try edit(chirp, "font = \"Menlo-Bold\"        # the terminal's lines", "face = \"Menlo-Bold\"        # the terminal's lines") {
+            try $0.rename(at: "style.type.font", to: "face")
+        }
+        // An inline table's key, and a name that is not bare.
+        try edit(chirp, "fly = { land = \"plug\", from = [0, 420], flight = 0.5 }",
+                        "fly = { land = \"plug\", origin = [0, 420], flight = 0.5 }") { try $0.rename(at: "group.cable.fly.from", to: "origin") }
+        try edit(chirp, "\nplug = 1.2\n", "\n\"plug in\" = 1.2\n") { try $0.rename(at: "beats.plug", to: "plug in") }
+    }
+
+    func testRenameRefusesWhatItCannotRenameInPlace() throws {
+        var f = try SceneFile(text: "a.b = 1\nc = 2\nd = [1]\n\n[t]\nx = 1\n")
+        let before = f.text
+        func message(_ body: () throws -> Void) -> String {
+            do { try body(); return "" } catch { return "\(error)" }
+        }
+        XCTAssertTrue(message { try f.rename(at: "a.b", to: "e") }.contains("dotted"))
+        XCTAssertTrue(message { try f.rename(at: "c", to: "d") }.contains("`d` already"))
+        XCTAssertTrue(message { try f.rename(at: "t", to: "u") }.contains("is a table"))
+        XCTAssertTrue(message { try f.rename(at: "d[0]", to: "u") }.contains("element"))
+        XCTAssertTrue(message { try f.rename(at: "nope", to: "u") }.contains("`nope`"))
+        try f.rename(at: "c", to: "c")
+        XCTAssertEqual(f.text, before)
+    }
+
+    func testRenamingEveryBeatOfTheCorpusAndBackIsTheFile() throws {
+        let folder = package.appendingPathComponent("Tests/LivenKitTests/Fixtures/vids")
+        var renamed = 0
+        for url in try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil) where url.pathExtension == "toml" {
+            let text = try String(contentsOf: url, encoding: .utf8)
+            let file = try SceneFile(text: text)
+            for name in ((file.value(at: "beats") as? [String: Any]) ?? [:]).keys.sorted() {
+                let at = SceneFile.Address([.key("beats"), .key(name)])
+                var f = file
+                try f.rename(at: at, to: name + "_x")
+                XCTAssertEqual(f.text.count, text.count + 2, "\(url.lastPathComponent) \(name)")
+                XCTAssertTrue(SceneFile.same(f.value(at: SceneFile.Address([.key("beats"), .key(name + "_x")]))!, file.value(at: at)!))
+                try f.rename(at: SceneFile.Address([.key("beats"), .key(name + "_x")]), to: name)
+                XCTAssertEqual(f.text, text, "\(url.lastPathComponent) \(name)")
+                renamed += 1
+            }
+        }
+        XCTAssertGreaterThan(renamed, 6)
+    }
+
     // MARK: remove
 
     func testRemoveTakesAKeyLineWithItsComment() throws {
@@ -388,7 +456,7 @@ final class SceneFileEditTests: XCTestCase {
             do { try body(); return "" } catch { return "\(error)" }
         }
         XCTAssertTrue(message { try f.set(1, at: "beats") }.contains("`beats`"))
-        XCTAssertTrue(message { try f.set(1, at: "nope.deeper") }.contains("`nope.deeper`"))
+        XCTAssertTrue(message { try f.set(1, at: "nope.deeper.still") }.contains("`nope.deeper.still`"))
         XCTAssertTrue(message { try f.set(1, at: "shape.x") }.contains("`shape.x`"))
         XCTAssertTrue(message { try f.remove(at: "beats.nope") }.contains("`beats.nope`"))
         XCTAssertTrue(message { try f.insert(1, at: 5, in: "size") }.contains("`size`"))
