@@ -103,13 +103,35 @@ public struct Style {
     }
 
     public func type(_ size: Double) -> NSFont {
-        NSFont(name: font, size: size) ?? NSFont.boldSystemFont(ofSize: size)
+        if font == Style.systemFont { return NSFont.boldSystemFont(ofSize: size) }
+        return NSFont(name: font, size: size) ?? NSFont.boldSystemFont(ofSize: size)
     }
 
+    /// The face a style names to be set in the system's own bold.
+    public static let systemFont = "system"
+
+    /// The looks built into the package, which a scene names with no file: `tug`, the values written in this type,
+    /// and `liven`, Liven's own.
+    public static let builtIn = ["liven", "tug"]
+
+    /// `liven`, Liven's own look, as the keys a style file would write over this type's values: a neutral dark
+    /// ground with a dot grid, the palette's roles in the system's own colours (the same role names as `tug`, so
+    /// every shape and every file draws in it), a softer shadow, and the system font.
+    static let liven: [String: Any] = [
+        "ground": ["color": "#1c1c1e", "line": "#3a3a3c", "pattern": "dots", "pitch": 40.0, "line_alpha": 0.7, "line_width": 1.5],
+        "palette": [
+            "blue": "#0a84ff", "blue-dark": "#0060c7", "amber": "#ffb340", "amber-dark": "#b87800", "green": "#30d158",
+            "red": "#ff453a", "gray": "#aeaeb2", "white": "#f5f5f7", "ink": "#1c1c1e",
+            "orange": "#ff9f0a", "yellow": "#ffd60a", "teal": "#40c8e0", "violet": "#bf5af2", "pink": "#ff375f",
+        ],
+        "shadow": ["dy": -8.0, "blur": 24.0, "alpha": 0.4],
+        "type": ["font": systemFont],
+    ]
+
     /// The style a scene is drawn in: the file `<name>.toml` in `dir` (or `name` as a path), under the scene's own
-    /// `[style]` overrides. With no file to read, the name `tug` is the values written in this type. A path that is
-    /// not absolute is read from `folder` (a scene's own, for a path the scene writes), or with none from the
-    /// working directory.
+    /// `[style]` overrides. With no file to read, the name `tug` is the values written in this type and the name
+    /// `liven` is Liven's own look. A path that is not absolute is read from `folder` (a scene's own, for a path the
+    /// scene writes), or with none from the working directory.
     public static func load(name: String, dir: URL?, overrides: [String: Any], folder: URL? = nil) throws -> Style {
         var file: URL?
         if name.hasSuffix(".toml") { file = folder.map { URL(fileURLWithPath: name, relativeTo: $0).standardizedFileURL } ?? URL(fileURLWithPath: name) }
@@ -117,6 +139,8 @@ public struct Style {
         var values: [String: Any] = ["name": name]
         if let file, FileManager.default.fileExists(atPath: file.path) {
             values = deepMerge(values, try TOML.parse(try String(contentsOf: file, encoding: .utf8)))
+        } else if name == "liven" {
+            values = deepMerge(values, liven)
         } else if name != "tug" {
             throw LivenError("no style `\(name)`" + (file.map { " (looked for \($0.path))" } ?? " (no styles folder given)"))
         }

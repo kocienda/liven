@@ -28,6 +28,23 @@ final class DropView: NSView {
     }
 }
 
+/// A menu of shape kinds, Insert's and the toolbar's Shape pull-down, shown as it opens with only the kinds the app
+/// offers: a kind a preset brings is hidden while that preset is not installed, so installing or removing one in
+/// Settings changes what the next opening shows.
+final class KindsMenu: NSObject, NSMenuDelegate {
+    static let shared = KindsMenu()
+
+    /// The presets the app ships, read once.
+    static let shipped = Preset.shipped()
+
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        let offering = Settings().offering(Self.shipped)
+        for item in menu.items {
+            if let kind = item.representedObject as? String { item.isHidden = !offering.offers(kind) }
+        }
+    }
+}
+
 /// Insert ▸ Prop's submenu, filled each time it opens: the front scene's own props, then the library's that the
 /// scene has none of by that name. Choosing one adds a use of it at the centre of the frame. The toolbar's Prop
 /// pull-down lists the same items, for its own window's scene.

@@ -106,6 +106,7 @@ import LivenKit
                 i.image = NSImage(systemSymbolName: Inserting.symbol(kind), accessibilityDescription: nil)
                 menu.addItem(i)
             }
+            menu.delegate = KindsMenu.shared
             made = PullDown(id, menu: menu) { [validate] in
                 // Enabled while any of its kinds is: their items are validated one by one as the menu opens.
                 menu.items.contains { validate(Self.probe($0.action, $0.representedObject)) }

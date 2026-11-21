@@ -153,6 +153,47 @@ final class LivenKitTests: XCTestCase {
         XCTAssertTrue(message { _ = try d.env.style.hex("mauve") }.contains("no colour `mauve`"))
     }
 
+    func testTheLivenLookIsBuiltInWithEveryRoleOfTugsPalette() throws {
+        let liven = try Style.load(name: "liven", dir: nil, overrides: [:])
+        let tug = try Style.load(name: "tug", dir: nil, overrides: [:])
+        XCTAssertEqual(liven.name, "liven")
+        XCTAssertNil(liven.file)
+        XCTAssertEqual(Set(liven.palette.keys), Set(tug.palette.keys))
+        for role in tug.palette.keys { XCTAssertNotEqual(try liven.hex(role), try tug.hex(role), role) }
+        XCTAssertEqual(liven.ground.pattern, "dots")
+        XCTAssertEqual(liven.font, Style.systemFont)
+        XCTAssertEqual(liven.type(20).fontName, NSFont.boldSystemFont(ofSize: 20).fontName)
+        // `tug` is still this type's own values, and a name that is neither is still refused.
+        XCTAssertEqual(tug.font, Style().font)
+        XCTAssertEqual(tug.palette, Style().palette)
+        XCTAssertTrue(message { _ = try Style.load(name: "lively", dir: nil, overrides: [:]) }.contains("no style `lively`"))
+
+        // A scene that names it draws in it, under its own overrides; every shape kind draws in it.
+        var shapes = ""
+        for (i, kind) in ShapeKinds.all.map(\.name).enumerated() where !["crop", "picture"].contains(kind) {
+            shapes += "[[shape]]\nkind = \"\(kind)\"\nat = [\(i * 60 - 300), 0]\nsize = 50\n"
+            if kind == "symbol" { shapes += "name = \"star\"\n" }
+            if kind == "text" { shapes += "text = \"A\"\n" }
+            if kind == "mark" { shapes += "state = \"working\"\n" }
+        }
+        let d = try drawing("size = [800, 200]\nend = 1\n\n[style]\nname = \"liven\"\n[style.palette]\nblue = \"#123456\"\n\n" + shapes)
+        XCTAssertEqual(d.env.style.name, "liven")
+        XCTAssertEqual(try d.env.style.hex("blue"), "#123456")
+        XCTAssertEqual(try d.env.style.hex("green"), try liven.hex("green"))
+        XCTAssertEqual(d.env.style.ground.color, liven.ground.color)
+        XCTAssertNoThrow(try d.image(at: 0, panels: []))
+    }
+
+    func testAFileNamedLivenIsTheOneRead() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("liven-styles-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        try "[ground]\ncolor = \"#ff0000\"\n".write(to: dir.appendingPathComponent("liven.toml"), atomically: true, encoding: .utf8)
+        let style = try Style.load(name: "liven", dir: dir, overrides: [:])
+        XCTAssertEqual(style.ground.color, "#ff0000")
+        XCTAssertNotNil(style.file)
+    }
+
     func testAMistakeInASceneIsNamed() {
         let shape = "[[shape]]\nkind = \"rect\"\nat = [0, 0]\nsize = [10, 10]\n"
         XCTAssertTrue(message { _ = try self.drawing("end = 1\n" + shape + "colour = \"blue\"\n") }.contains("`shape[0].colour` is not a key here"))

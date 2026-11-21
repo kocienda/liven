@@ -124,9 +124,8 @@ final class TimelinePartsTests: XCTestCase {
         XCTAssertNil(tuck.template)
     }
 
-    func testAPileAndAJsonSceneSayWhyTheyHaveNothingToChange() {
-        XCTAssertEqual(TimelineParts.note(isScene: false, writable: false), "A pile has no rows: its windows land at `lands`, in the text")
-        XCTAssertEqual(TimelineParts.note(isScene: true, writable: false), "A .json scene is read, not written: change it in its text")
-        XCTAssertNil(TimelineParts.note(isScene: true, writable: true))
+    func testAJsonSceneSaysWhyItHasNothingToChange() {
+        XCTAssertEqual(TimelineParts.note(writable: false), "A .json scene is read, not written: change it in its text")
+        XCTAssertNil(TimelineParts.note(writable: true))
     }
 }

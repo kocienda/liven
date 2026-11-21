@@ -215,14 +215,20 @@ class SettingsPane: NSViewController {
     }
 }
 
-/// General: the library folder, as File ▸ Choose Library Folder… sets it, and the size and rate File ▸ New starts on.
-/// The library's menu sends the File menu's own actions, so choosing here reopens every scene just as the menu does.
+/// General: the library folder, as File ▸ Choose Library Folder… sets it, the size, rate and look File ▸ New writes, and
+/// the presets the app ships, each installed into the library or removed from it. The library's menu sends the File
+/// menu's own actions, so choosing here reopens every scene just as the menu does.
 final class GeneralPane: SettingsPane, NSPathControlDelegate {
     private let library = NSPathControl()
     private let older = SettingsPane.note("")
     private var olderRow: NSGridRow?
     private var size: NSPopUpButton!
     private var rate: NSPopUpButton!
+    private var look: NSPopUpButton!
+    private var looks: [StyleChoice] = []
+    private let presets = Preset.shipped()
+    private var presetButtons: [NSButton] = []
+    private var presetLines: [NSTextField] = []
 
     override func build() {
         library.pathStyle = .popUp
@@ -238,7 +244,30 @@ final class GeneralPane: SettingsPane, NSPathControlDelegate {
         rate = Self.popUp(FrameRates.standard.map(\.title), target: self, action: #selector(rateChosen))
         row("New scenes", size)
         row(nil, rate)
-        help("File ▸ New starts on this size and writes this frame rate.")
+        look = Self.popUp([], target: self, action: #selector(lookChosen))
+        row(nil, look)
+        help("File ▸ New starts on this size and writes this frame rate and look.")
+        gap()
+        if presets.isEmpty { row("Presets", Self.note(SettingsText.noPresets)) }
+        for (i, preset) in presets.enumerated() {
+            let name = NSTextField(labelWithString: preset.name)
+            name.font = .boldSystemFont(ofSize: NSFont.systemFontSize)
+            let button = NSButton(title: SettingsText.presetAction(installed: false), target: self, action: #selector(presetPressed(_:)))
+            button.tag = i
+            button.controlSize = .small
+            let line = Self.note("")
+            let head = NSStackView(views: [name, button])
+            head.spacing = 8
+            head.alignment = .firstBaseline
+            let stack = NSStackView(views: [head, line])
+            stack.orientation = .vertical
+            stack.alignment = .leading
+            stack.spacing = 2
+            row(i == 0 ? "Presets" : nil, stack)
+            presetButtons.append(button)
+            presetLines.append(line)
+        }
+        help(SettingsText.presetsHelp)
     }
 
     override func refresh() {
@@ -253,6 +282,19 @@ final class GeneralPane: SettingsPane, NSPathControlDelegate {
         }
         size.selectItem(at: CanvasSizes.all.firstIndex(of: settings.newSceneSize) ?? 0)
         rate.selectItem(at: FrameRates.standard.firstIndex(of: settings.newSceneRate) ?? 0)
+        // The looks: the engine's own and the library's styles, and the one chosen where it is neither any more.
+        looks = Styling.choices(in: settings.stylesFolder)
+        if !looks.contains(where: { $0.name == settings.newSceneStyle }) {
+            looks.append(StyleChoice(name: settings.newSceneStyle, title: settings.newSceneStyle, file: nil))
+        }
+        look.removeAllItems()
+        look.addItems(withTitles: looks.map(\.title))
+        look.selectItem(at: looks.firstIndex { $0.name == settings.newSceneStyle } ?? 0)
+        for (i, preset) in presets.enumerated() {
+            let installed = settings.isInstalled(preset)
+            presetButtons[i].title = SettingsText.presetAction(installed: installed)
+            presetLines[i].stringValue = SettingsText.presetLine(preset, installed: installed)
+        }
     }
 
     func pathControl(_ pathControl: NSPathControl, willPopUp menu: NSMenu) {
@@ -279,6 +321,57 @@ final class GeneralPane: SettingsPane, NSPathControlDelegate {
 
     @objc private func rateChosen() {
         Settings().newSceneRate = FrameRates.standard[rate.indexOfSelectedItem]
+    }
+
+    @objc private func lookChosen() {
+        Settings().newSceneStyle = looks[look.indexOfSelectedItem].name
+    }
+
+    /// Install or Remove, for the preset whose button it is. Install asks for a library where none is chosen, and
+    /// names the files it would replace that differ before replacing them; Remove names the files it kept.
+    @objc private func presetPressed(_ sender: NSButton) {
+        let settings = Settings()
+        let preset = presets[sender.tag]
+        do {
+            if settings.isInstalled(preset) {
+                guard let library = settings.library else {
+                    settings.installedPresets = settings.installedPresets.filter { $0 != preset.id }
+                    return
+                }
+                let removal = preset.removal(from: library)
+                try settings.remove(removal)
+                if let words = SettingsText.removed(preset, left: removal.left, in: library) { tell(words) }
+                return
+            }
+            if settings.library == nil {
+                guard ask(SettingsText.needsLibrary(preset), confirm: "Choose…") else { return }
+                NSApp.sendAction(#selector(AppDelegate.chooseLibraryFolder(_:)), to: nil, from: self)
+            }
+            guard let library = settings.library else { return }
+            let install = preset.install(into: library)
+            if !install.differing.isEmpty {
+                guard ask(SettingsText.replacing(preset, install.differing, in: library), confirm: "Replace") else { return }
+            }
+            try settings.install(install)
+        } catch {
+            NSAlert(error: error).runModal()
+        }
+    }
+
+    private func ask(_ words: SettingsText.Alert, confirm: String) -> Bool {
+        let alert = NSAlert()
+        alert.messageText = words.message
+        alert.informativeText = words.info
+        alert.addButton(withTitle: confirm)
+        alert.addButton(withTitle: "Cancel")
+        return alert.runModal() == .alertFirstButtonReturn
+    }
+
+    private func tell(_ words: SettingsText.Alert) {
+        let alert = NSAlert()
+        alert.messageText = words.message
+        alert.informativeText = words.info
+        alert.runModal()
     }
 }
 

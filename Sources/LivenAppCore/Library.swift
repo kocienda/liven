@@ -57,7 +57,7 @@ public struct Library: Equatable {
     public var props: [Item] { Library.props(in: folder(.props)) }
 
     /// The library's styles, as the Style pop-up lists them: every `<name>.toml` of `styles/` that reads as a style,
-    /// and the built-in look where no file is named `tug`.
+    /// and each look built into the engine where no file has its name.
     public var styles: [StyleChoice] { Styling.choices(in: folder(.styles)) }
 
     /// The library's templates: every `.liven`, `.toml` and `.json` of `templates/` that reads as a scene, by name.

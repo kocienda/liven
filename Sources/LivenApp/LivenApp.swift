@@ -213,10 +213,12 @@ enum MainMenu {
     }
 
     /// A new shape of each kind the engine has, in the engine's order. The window's toolbar offers the same kinds
-    /// (`DocumentToolbar`), and the front window's controller answers both.
+    /// (`DocumentToolbar`), and the front window's controller answers both. A kind a preset brings shows only while
+    /// the preset is installed (`KindsMenu`).
     private static func insertMenu() -> NSMenu {
         let m = NSMenu(title: "Insert")
         insertItems().forEach(m.addItem)
+        m.delegate = KindsMenu.shared
         return m
     }
 

@@ -49,26 +49,33 @@ final class CanvasSizesTests: XCTestCase {
         XCTAssertEqual(image.height, 1080)
     }
 
-    func testNewScenesStartOnVerticalHDAt30UntilSettingsSaysOtherwise() throws {
+    func testNewScenesStartOnVerticalHDAt30InLivenUntilSettingsSaysOtherwise() throws {
         let defaults = try XCTUnwrap(UserDefaults(suiteName: "new-scene-\(UUID().uuidString)"))
         let settings = Settings(defaults)
         XCTAssertEqual(settings.newSceneSize, CanvasSizes.standard)
         XCTAssertEqual(settings.newSceneRate, FrameRates.thirty)
-        XCTAssertEqual(SceneText.new(width: 1080, height: 1920, settings: settings), "size = [1080, 1920]\nfps = 30\n")
+        XCTAssertEqual(settings.newSceneStyle, "liven")
+        XCTAssertEqual(SceneText.new(width: 1080, height: 1920, settings: settings), "size = [1080, 1920]\nfps = 30\n\n[style]\nname = \"liven\"\n")
 
         // A size and rate chosen are what New starts on and writes; NTSC's rate as its decimal.
         settings.newSceneSize = try XCTUnwrap(CanvasSizes.named(width: 1920, height: 1080))
         settings.newSceneRate = try XCTUnwrap(FrameRates.standard.first { $0.title == "29.97 fps" })
         XCTAssertEqual(Settings(defaults).newSceneSize.label, "HD · 1920 × 1080")
-        XCTAssertEqual(SceneText.new(width: 1920, height: 1080, settings: Settings(defaults)), "size = [1920, 1080]\nfps = 29.97\n")
+        XCTAssertEqual(SceneText.new(width: 1920, height: 1080, settings: Settings(defaults)), "size = [1920, 1080]\nfps = 29.97\n\n[style]\nname = \"liven\"\n")
         settings.newSceneRate = try XCTUnwrap(FrameRates.standard.first { $0.title == "24 fps" })
-        XCTAssertEqual(SceneText.new(width: 960, height: 1080, settings: settings), "size = [960, 1080]\nfps = 24\n")
+        settings.newSceneStyle = "paper"
+        XCTAssertEqual(SceneText.new(width: 960, height: 1080, settings: settings), "size = [960, 1080]\nfps = 24\n\n[style]\nname = \"paper\"\n")
+        // A look's name is written as a TOML string, quotes and all.
+        XCTAssertEqual(SceneText.new(width: 10, height: 10, style: "a \"b\""), "size = [10, 10]\nfps = 30\n\n[style]\nname = \"a \\\"b\\\"\"\n")
+        XCTAssertEqual(try SceneFile(text: SceneText.new(width: 10, height: 10, style: "a \"b\"")).value(at: "style.name") as? String, "a \"b\"")
 
         // What the defaults hold that is no size of the table or no standard rate reads as the default.
         defaults.set(1000, forKey: "NewSceneWidth")
         defaults.set(17.0, forKey: "NewSceneRate")
+        defaults.set("", forKey: "NewSceneStyle")
         XCTAssertEqual(settings.newSceneSize, CanvasSizes.standard)
         XCTAssertEqual(settings.newSceneRate, FrameRates.thirty)
+        XCTAssertEqual(settings.newSceneStyle, "liven")
     }
 
     func testCanvasSizeChangesOnlyTheSizeOfAScene() throws {

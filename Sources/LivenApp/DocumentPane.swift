@@ -3,7 +3,8 @@
 // and its length, and the style it is drawn in, a pop-up of the styles folder's styles that chooses one. Each
 // control is one edit (`DocumentFields`, `Styling.choose`), saved at once. For a scene the app cannot write the
 // controls are greyed under a line saying why. Under it the scene's stills are listed by name and time, where a
-// click puts the playhead on one.
+// click puts the playhead on one; for a pile, which has no `end` and keeps no stills, its five cells instead, each
+// with where it comes from.
 
 import AppKit
 import LivenAppCore
@@ -53,15 +54,36 @@ import LivenKit
             doc?.scene?.file.map(Styling.current(in:)) ?? drawing()?.env.style.name ?? "tug"
         }, set: { edit(Styling.choose($0)) })
 
-        var rows: [NSView] = [paneLabel("Canvas"), canvas, dimensions, LabelRow("Frame Rate", rate), endRow, length, LabelRow("Style", style)]
+        // A pile's length is its `until` and fade, which the timeline's markers drag; it writes no `end`.
+        let isPile = drawing()?.pileSchedule != nil
+        let canvasLabel = paneLabel("Canvas")
+        var rows: [NSView] = [canvasLabel, canvas, dimensions, LabelRow("Frame Rate", rate)] + (isPile ? [] : [endRow]) + [length, LabelRow("Style", style)]
         if let why {
             rows.forEach(dim)
             rows.insert(paneNote(why), at: 0)
         }
         let pane = PaneStack("Document", rows)
-        pane.setCustomSpacing(4, after: rows[rows.count - 7])
-        pane.setCustomSpacing(4, after: endRow)
+        pane.setCustomSpacing(4, after: canvasLabel)
+        if !isPile { pane.setCustomSpacing(4, after: endRow) }
         return pane
+    }
+
+    /// The Cells pane of a pile: the four slots and the tray it needs, each with where it comes from (the bindings
+    /// beside the scene, or the scene's own `[cells]`), and what a missing one means. Nil for a scene of shapes.
+    static func cellsPane(_ doc: Document) -> NSView? {
+        guard doc.scene?.drawing.pileSchedule != nil else { return nil }
+        let beside = doc.fileURL.map(SceneBindings.file(for:))
+        let bindings = beside.flatMap { FileManager.default.fileExists(atPath: $0.path) ? try? Bindings(json: $0) : nil } ?? Bindings()
+        let cells = PileTimeline.cells(in: doc.scene?.file, bindings: bindings)
+        let rows: [NSView] = cells.map { cell in
+            let name = NSTextField(labelWithString: cell.name)
+            name.font = .monospacedSystemFont(ofSize: NSFont.smallSystemFontSize, weight: .regular)
+            let given = NSTextField(labelWithString: cell.given.text)
+            given.font = Pane.caption
+            given.textColor = cell.given == .none ? .systemRed : .secondaryLabelColor
+            return Between(name, given, height: 18)
+        }
+        return PaneStack("Cells", gap: 4, rows + [paneNote(PileTimeline.cellsNote(cells))])
     }
 
     /// The scene's stills, earliest first; none for a pile or a scene that did not open.

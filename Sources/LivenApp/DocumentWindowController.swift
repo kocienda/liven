@@ -217,6 +217,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
                 self.tell(refusal.message)
                 return
             }
+            // A pile's window is no thing on the canvas: its name selects its bar.
+            if self.pile != nil, let bar = row.bars.first { return self.picked { _, p in p = .of(bar, on: row) } }
             self.picked { s, p in TimelinePicking.row(row, shift: shift, selection: &s, part: &p) }
         }
         timelineView.onFlag = { [weak self] row, key in self?.flag(key, of: row) }
@@ -323,11 +325,9 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         onion.removeAll()
         canvas.onion = nil
         shown = doc.version
-        timelineView.sceneRows = (drawing as? Scene).map { TimelineRows.make($0.schedule, file: doc.scene?.file) } ?? []
-        timelineView.beats = (drawing as? Scene)?.schedule.beats ?? []
-        timelineView.stills = (drawing as? Scene)?.schedule.stills ?? []
+        showTimelineParts(of: drawing, file: doc.scene?.file)
         timelineView.endMarker = doc.isProp ? false : doc.scene?.file.map { TimelineBeats.endDrags(in: $0) } ?? false
-        timelineView.note = drawing.flatMap { TimelineParts.note(isScene: $0 is Scene, writable: doc.scene?.file != nil) }
+        timelineView.note = drawing.flatMap { _ in TimelineParts.note(writable: doc.scene?.file != nil) }
         timelineView.greyed = doc.failure != nil
         showStillness()
         tellLibrary()
@@ -337,7 +337,11 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             canvas.sceneSize = CGSize(width: drawing.env.width, height: drawing.env.height)
             message.isHidden = true
             if let layout { selection.resolve(in: layout) } else { selection = Selection() }
-            part = isStill ? nil : part?.resolved(rows: timelineView.sceneRows, beats: timelineView.beats, stills: timelineView.stills, selection: selection)
+            if let pile {
+                part = PileTimeline.resolved(part, schedule: pile)
+            } else {
+                part = isStill ? nil : part?.resolved(rows: timelineView.sceneRows, beats: timelineView.beats, stills: timelineView.stills, selection: selection)
+            }
             go(to: f)
             if play { self.play() }
         } else {
@@ -352,6 +356,27 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         }
         showFailure()
     }
+
+    /// The timeline's rows, markers and stills for a drawing: a scene's things, beats and stills from its schedule; a
+    /// pile's windows and its `snap`, `until` and fade's end from its times (`PileTimeline`).
+    private func showTimelineParts(of drawing: Drawing?, file: SceneFile?) {
+        if let scene = drawing as? Scene {
+            timelineView.sceneRows = TimelineRows.make(scene.schedule, file: file)
+            timelineView.beats = scene.schedule.beats
+            timelineView.stills = scene.schedule.stills
+        } else if let pile = drawing?.pileSchedule {
+            timelineView.sceneRows = PileTimeline.rows(pile)
+            timelineView.beats = PileTimeline.markers(pile)
+            timelineView.stills = []
+        } else {
+            timelineView.sceneRows = []
+            timelineView.beats = []
+            timelineView.stills = []
+        }
+    }
+
+    /// The times of the pile on screen; nil for a scene of shapes and acts.
+    private var pile: PileSchedule? { drawing?.pileSchedule }
 
     /// Whether the scene on screen is a still: nothing in it has an act.
     private var isStill: Bool { drawing?.isStill ?? false }
@@ -684,7 +709,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             barDrag = nil
             return tell(refusal.message)
         }
-        picked { s, p in TimelinePicking.bar(bar, on: row, selection: &s, part: &p) }
+        // A pile's window is no thing on the canvas: its bar is selected alone, the selection left as it was.
+        if pile != nil { picked { _, p in p = .of(bar, on: row) } } else { picked { s, p in TimelinePicking.bar(bar, on: row, selection: &s, part: &p) } }
         pending = nil
         if case .dot(let dot) = handle {
             pause()
@@ -714,11 +740,11 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         case .body:
             let s = TimelineSnapping.move(start: held.bar.start, end: held.bar.end, by: t - held.from, to: held.targets, within: within)
             timelineView.guide = s.guide
-            result = TimelineDragging.move(held.part, bar: held.bar, by: s.delta, in: file)
+            result = pile.map { PileTimeline.move(held.part, by: s.delta, schedule: $0) } ?? TimelineDragging.move(held.part, bar: held.bar, by: s.delta, in: file)
         case .dot(let dot):
             let s = TimelineSnapping.time(dot.time + t - held.from, to: held.targets, within: within)
             timelineView.guide = s.guide
-            result = TimelineDragging.drag(held.part, bar: held.bar, dot: dot, to: s.time, in: file)
+            result = pile.map { PileTimeline.drag(held.part, dot: dot, to: s.time, schedule: $0) } ?? TimelineDragging.drag(held.part, bar: held.bar, dot: dot, to: s.time, in: file)
         }
         showDragged(result)
     }
@@ -746,24 +772,24 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             }
         case .success(let edit):
             pending = edit
-            guard let drawn = doc.preview(edit), let scene = drawn.drawing as? Scene else { return }
+            guard let drawn = doc.preview(edit) else { return }
             let time = timeline.time(of: playhead)
             if let image = try? drawn.drawing.image(at: time, panels: []) {
                 canvas.image = image
                 canvas.onion = nil
             }
-            show(selection, in: scene.layout(at: time))
-            timelineView.sceneRows = TimelineRows.make(scene.schedule, file: drawn.file)
-            timelineView.beats = scene.schedule.beats
-            timelineView.stills = scene.schedule.stills
-            if case .end? = markerDrag?.marker { timelineView.previewLength(scene.until) }
+            if let scene = drawn.drawing as? Scene { show(selection, in: scene.layout(at: time)) }
+            showTimelineParts(of: drawn.drawing, file: drawn.file)
+            if case .end? = markerDrag?.marker { timelineView.previewLength(drawn.drawing.until) }
+            // A pile's `until` and fade, moved, move its length.
+            if pile != nil, case .beat? = markerDrag?.marker { timelineView.previewLength(drawn.drawing.until) }
         }
     }
 
     /// A press on a marker of the ruler: a beat selected, or a still selected and the playhead put on it, and the
     /// marker held for a drag that snaps to the scene's other times.
     private func pressedMarker(_ marker: TimelineRulerView.Marker) {
-        guard let scene = drawing as? Scene else { return }
+        guard let drawing, drawing is Scene || pile != nil else { return }
         switch marker {
         case .beat(let name): picked { _, p in TimelinePicking.beat(name, part: &p) }
         case .still(let name):
@@ -779,10 +805,10 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         switch marker {
         case .beat(let name): from = beats.first { $0.name == name }?.time ?? 0
         case .still(let name): from = timelineView.stills.first { $0.name == name }?.time ?? 0
-        case .end: from = scene.until
+        case .end: from = drawing.until
         }
         let targets = TimelineSnapping.targets(rows: timelineView.sceneRows, beats: beats.filter { marker != .beat($0.name) },
-                                               playhead: timeline.time(of: playhead), end: marker == .end ? 0 : scene.until, except: nil,
+                                               playhead: timeline.time(of: playhead), end: marker == .end ? 0 : drawing.until, except: nil,
                                                kinds: Settings().snapping)
         markerDrag = (marker, from, targets)
     }
@@ -802,7 +828,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         let s = TimelineSnapping.time(held.from + delta, to: held.targets, within: within)
         timelineView.guide = s.guide
         switch held.marker {
-        case .beat(let name): showDragged(.success(TimelineBeats.move(name, to: s.time)))
+        case .beat(let name):
+            if let pile { showDragged(PileTimeline.moveMarker(name, to: s.time, schedule: pile)) } else { showDragged(.success(TimelineBeats.move(name, to: s.time))) }
         case .still(let name): showDragged(Stills.move(name, by: s.time - held.from, in: file))
         case .end: showDragged(TimelineBeats.moveEnd(by: s.time - held.from, from: held.from, in: file))
         }
@@ -811,7 +838,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// A row's eye or lock pressed: Hide or Show, Lock or Unlock, saved at once as one edit; the reason in the bar for a
     /// thing hidden or locked by its group.
     private func flag(_ key: Hiding.Key, of row: TimelineRow) {
-        guard let file = doc.scene?.file, doc.failure == nil else { return }
+        guard let file = doc.scene?.file, doc.failure == nil, drawing is Scene else { return }
         switch Hiding.toggle(key, of: row.address, in: file) {
         case .failure(let refusal): tell(refusal.message)
         case .success(let edit): perform(edit)
@@ -821,7 +848,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// A row dropped among its siblings: its entries moved in the file, one undo step, and it alone selected where
     /// it went.
     private func reorder(_ row: TimelineRow, to place: TimelineReordering.Place) {
-        guard let file = doc.scene?.file, doc.failure == nil else { return }
+        guard let file = doc.scene?.file, doc.failure == nil, drawing is Scene else { return }
         pause()
         switch TimelineReordering.move(row, to: place, rows: timelineView.sceneRows, in: file) {
         case .failure(let refusal):
@@ -858,7 +885,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
 
     /// Edit ▸ Copy with an act selected: its table as TOML text, and under the private type its address and file.
     @objc func copy(_ sender: Any?) {
-        guard let file = doc.scene?.file, let part, let (bar, _) = selectedBar else { return }
+        guard let file = doc.scene?.file, drawing is Scene, let part, let (bar, _) = selectedBar else { return }
         switch TimelineClipping.copy(part, bar: bar, in: file) {
         case .failure(let refusal): tell(refusal.message)
         case .success(let clip):
@@ -875,7 +902,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
 
     /// Edit ▸ Cut: Copy, and the act deleted as Delete deletes it.
     @objc func cut(_ sender: Any?) {
-        guard selectedBar != nil else { return }
+        guard drawing is Scene, selectedBar != nil else { return }
         copy(sender)
         deleteSelection(sender)
     }
@@ -955,6 +982,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     private func renameBeat(_ old: String, to name: String?) {
         window?.makeFirstResponder(canvas)
         guard let name, name != old, let file = doc.scene?.file else { return }
+        if pile != nil { return tell("A pile's markers are its snap, until and fade, and keep their names") }
         switch TimelineBeats.rename(old, to: name, in: file) {
         case .failure(let refusal): tell(refusal.message)
         case .success(let edit):
@@ -970,9 +998,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     private func restoreTimeline() {
         canvas.image = cache[playhead] ?? canvas.image
         showOnion()
-        timelineView.sceneRows = (drawing as? Scene).map { TimelineRows.make($0.schedule, file: doc.scene?.file) } ?? []
-        timelineView.beats = (drawing as? Scene)?.schedule.beats ?? []
-        timelineView.stills = (drawing as? Scene)?.schedule.stills ?? []
+        showTimelineParts(of: drawing, file: doc.scene?.file)
+        timelineView.previewLength(nil)
         showSelection()
         if cache[playhead] == nil { go(to: playhead) }
     }
@@ -986,7 +1013,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         if let part, dx != 0, dy == 0 {
             guard let file = doc.scene?.file, doc.failure == nil else { return true }
             pause()
-            switch TimelineParts.nudge(part, by: Double(dx) * TimelineParts.step(shift: shift), rows: timelineView.sceneRows, in: file) {
+            let delta = Double(dx) * TimelineParts.step(shift: shift)
+            switch pile.map({ PileTimeline.nudge(part, by: delta, schedule: $0) }) ?? TimelineParts.nudge(part, by: delta, rows: timelineView.sceneRows, in: file) {
             case .failure(let refusal): tell(refusal.message)
             case .success(let edit): perform(edit)
             }
@@ -1014,7 +1042,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         // With an act or a beat selected on the timeline, Delete takes that and never the shape.
         if let part, let file = doc.scene?.file {
             pause()
-            switch TimelineParts.remove(part, in: file) {
+            switch pile != nil ? .failure(PileTimeline.unremovable) : TimelineParts.remove(part, in: file) {
             case .failure(let refusal): tell(refusal.message)
             case .success(let edit):
                 tell(nil)

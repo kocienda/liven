@@ -93,6 +93,14 @@ from, and why `--style paper` redraws any scene in another look.
 second one. Every key is optional: one left out takes the value built into
 the package, which is the `tug` look.
 
+Two looks are built in. `tug` is the Shorts' look and the one a scene that
+names no style gets, so their frames stay as posted. `liven` is the app's
+own: a near-black ground of dots at a pitch of 40, a palette of the system's
+colours, a softer shadow, and the system's bold face (`font = "system"`,
+which any style may write). A scene gets it by naming it,
+`[style] name = "liven"`, and a `liven.toml` in the styles folder is read in
+its place.
+
 ```toml
 [ground]   color, line, pattern (grid | dots | plain | none), pitch, line_alpha, line_width, to (a second colour: a gradient)
 [palette]  <role> = "#rrggbb"; "<role>-dark" is the tone a page's folded corner takes
@@ -418,7 +426,15 @@ One overture is too particular for shapes and acts: the window pile of
 losers are thrown clear. It is its own type (`Pile.swift`), and its scene
 file says `choreography = "pile"` with `lands`, `snap`, `until`, `fade`. It
 takes its colours and its canvas from the style like any other. Reach for a
-new choreography only when the acts above cannot say it.
+new choreography only when the acts above cannot say it. Its times are edited
+on the app's timeline ("The app"); what it does with them stays in code.
+
+The nudge is the one thing in it that acts and beats cannot say: a window
+answers another window's arrival, by where the two stand, after the fact,
+rather than at a time the file writes. It is kept here as the first case for
+Bingo, the scripting language named after Director's Lingo, for behaviour of
+that kind: one shape answering another's arrival by their positions. Nothing
+of that language is designed yet; this is the case it will be tried against.
 
 ## Bindings
 
@@ -476,7 +492,10 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   side by side in the full one, or a custom width and height. It writes a `.liven` file
   holding `size` and `fps` and opens it on an empty canvas; the size it starts
   on and the rate it writes are Settings' New scenes, Vertical HD at 30 fps
-  until they are changed. Format, "Canvas Size…" sets `size` on an open scene;
+  until they are changed. It writes `[style] name` too, the look Settings'
+  New scenes names, `liven` until that is changed; a template that names no
+  style is copied with `tug` written, so it keeps the look it was made in.
+  Format, "Canvas Size…" sets `size` on an open scene;
   the shapes stay where they are written.
 - **The toolbar.** Along the window's title bar, as Keynote's: at the left
   the Library toggle and Play (Pause while playing); in the middle Insert's
@@ -518,7 +537,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   spread through the file.
 - **Insert.** The Insert menu, and the toolbar's Shape, Text, Symbol, Picture
   and Prop, add a shape of any kind: Pill, Page, Mark, Wave, Crop,
-  Window, Laptop, Rect, Disc, Symbol, Text, Picture. The new shape is the last
+  Window, Laptop, Rect, Disc, Symbol, Text, Picture, with Pill, Mark and Wave offered only while the Tug preset is installed (Presets, below). The new shape is the last
   `[[shape]]` in the file, so it draws over everything, stands at the frame's
   centre at a size that suits the frame, and is selected. It is written with
   its kind, the keys there are to change (a colour even where it is the
@@ -546,7 +565,8 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     file's other rate shown as one more item marked as the file's, so opening
     a file never changes it), `end` with the
     scene's length under it, the style as a pop-up of the styles folder's
-    styles (`tug · built-in` where the folder has no `tug.toml`), which
+    styles (`liven · built-in` and `tug · built-in` first, each where the
+    folder has no file of its name), which
     writes `style.name`, with "Choose Library Folder…" as its last item, and
     the scene's stills by name and time, where a click goes to one.
   - *The Style tab* edits the look for this scene alone: every control
@@ -693,10 +713,25 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     Text from an editor pastes the same way when it is one act's table, as
     `move = { … }`, `[move]` and its keys, or a list of one move.
   - *What it does not change:* an act a thing takes wholly from its
-    template is hatched and changed in the template, in the text; a pile
-    scene has no rows, and a `.json` scene shows its rows and is changed in
+    template is hatched and changed in the template, in the text; a `.json`
+    scene shows its rows and is changed in
     its text, each with a line saying so; a file that does not read keeps
     its last timeline, greyed, until it reads again.
+  - *A pile:* a scene with `choreography = "pile"` has a row for each of its
+    windows, "window 1" to "window 6", captioned `lands[i]`, with one bar
+    from its take-off, a flight of 0.42 s before it lands, to its land, and
+    the window there until the fade ends; its `snap`, `until` and the fade's
+    end are markers in the ruler's band. Dragging a window's bar, or either
+    of its dots, writes that window's entry of `lands`, the take-off moving
+    with it; dragging `snap` or `until` writes it, and dragging the fade's end
+    writes `fade`, its length past `until`. Each is one undo step, snaps as a
+    bar does, and draws as it goes. A window takes off no earlier than 0,
+    `until` comes no earlier than `snap`, and the fade is not under 0. A click
+    on a window's row or bar selects it alone, the arrows move it or a
+    marker, and Delete and a rename are refused: a pile's times are its whole
+    file. The Document pane has no End for a pile, and a Cells section names
+    its four `slots` and its `tray` and whether each comes from the bindings,
+    from the scene's own `[cells]`, or is not given and drawn as a stand-in.
   - *Stills:* each of the scene's `[stills]` is a marker in the ruler's
     band, an outlined tag with a diamond, apart from a beat's filled one.
     Timeline, "Add Still at Playhead" writes `still` (then `still2` …) at the
@@ -741,12 +776,25 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
 - **The library.** File, "Choose Library Folder…" sets the one library
   folder for every window, as `--library` does: a folder holding `styles/`,
   `props/` and `templates/`. Its `styles/` is the styles folder, where every
-  window looks a style's name up; with no library a scene gets the built-in
+  window looks a style's name up; with no library a scene gets a built-in
   look, and a scene naming any other style says it cannot find it. The open
   panel can make a new folder, and the app makes nothing in a library until
   something is saved into it. "Use No Library" goes back to the built-in
   look. A styles folder chosen before there was a Library setting keeps
   working until a library is chosen.
+- **Presets.** A preset is a folder of library files the app carries,
+  installed into the library and removed from it whole. The one it carries
+  is Tug: the Shorts' `tug` and `paper` styles, with the kinds `pill`, `mark`
+  and `wave` and the `pile` choreography, which are Tug's. Settings ▸
+  General's Presets row installs or removes it; with no library it asks for
+  one first. Install copies the preset's files into the library, asking
+  before it replaces a file of the same name that differs; Remove takes the
+  files that are still as installed and names any it kept because they were
+  changed. While Tug is not installed, Insert and the toolbar's Shape do not
+  offer its kinds, but a scene that already has one draws it, its fields are
+  all there, and the inspector's title names its preset ("Pill · Tug"). The
+  engine and the command draw every kind and the `pile` choreography
+  whichever presets are installed.
 - **The library panel.** View, "Show Library" (⌥⌘L) shows a panel down the
   window's left side, for every window; it starts hidden. It lists Props,
   Styles and Templates, each item a picture drawn by the engine over its
@@ -959,7 +1007,8 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   timeline) are the window's and stay in View.
   - *General:* the library folder, as a pop-up showing the folder with
     Choose…, Reveal in Finder and No Library; and New scenes, the canvas
-    size and frame rate File, "New…" starts on.
+    size, frame rate and look File, "New…" starts on; and Presets, each
+    with Install or Remove.
   - *Timeline:* the ruler's units, the onion skin's frames each side and the
     frames between them, and what a drag snaps to: beats, acts' starts and
     ends, the playhead. Open windows follow at once.

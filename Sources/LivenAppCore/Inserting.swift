@@ -58,7 +58,8 @@ public enum Inserting {
     public static let ownButtons = ["text", "symbol", "picture"]
 
     /// The kinds the toolbar's Shape pull-down lists: every other kind of `ShapeKinds.all`, in the engine's order,
-    /// so a kind added to the engine is offered without another edit.
+    /// so a kind added to the engine is offered without another edit. What is shown of them follows the installed
+    /// presets (`Offering`).
     public static var shapeKinds: [String] { ShapeKinds.all.map(\.name).filter { !ownButtons.contains($0) } }
 
     /// The SF Symbol a kind is shown with, in the toolbar and its pull-down; a kind with none of its own yet has a

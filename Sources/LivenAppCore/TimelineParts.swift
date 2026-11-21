@@ -11,10 +11,9 @@ public enum TimelineParts {
     /// How far an arrow moves the part: a hundredth of a second, a tenth with Shift.
     public static func step(shift: Bool) -> Double { shift ? 0.1 : 0.01 }
 
-    /// What the scene's line says where the timeline has no rows, or cannot change the file, or nil: a pile's
-    /// windows are not shapes and acts, and a `.json` scene is read and never written.
-    public static func note(isScene: Bool, writable: Bool) -> String? {
-        if !isScene { return "A pile has no rows: its windows land at `lands`, in the text" }
+    /// What the scene's line says where the timeline cannot change the file, or nil: a `.json` scene is read and
+    /// never written. A pile's windows and times are rows and markers, as a scene's things and beats are.
+    public static func note(writable: Bool) -> String? {
         if !writable { return "A .json scene is read, not written: change it in its text" }
         return nil
     }

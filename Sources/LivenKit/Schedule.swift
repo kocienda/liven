@@ -25,6 +25,11 @@ public struct SceneSchedule {
     public struct Beat: Equatable {
         public let name: String
         public let time: Double
+
+        public init(name: String, time: Double) {
+            self.name = name
+            self.time = time
+        }
     }
 
     public struct Still: Equatable {
@@ -88,6 +93,46 @@ public struct SceneSchedule {
 
     /// The item the scene file writes at `address`.
     public func item(at address: SceneFile.Address) -> Item? { items.first { $0.address == address } }
+}
+
+/// When everything of a pile happens: what an editor draws its timeline from. Its scene file says nothing but these
+/// times and its cells, so this is the whole of what it can change there. It is read from the `Pile` the frames are
+/// painted from and changes nothing in the drawing.
+public struct PileSchedule: Equatable {
+    /// One of the six windows, in pile order.
+    public struct Window: Equatable {
+        /// Its place in `lands`, from 0.
+        public let index: Int
+        /// When it takes off from beyond the frame: `land` less the pile's constant flight.
+        public let takeOff: Double
+        /// When it comes to rest: its entry of `lands`.
+        public let land: Double
+    }
+
+    /// How long every window's flight in takes: a constant of the choreography, not written in the file.
+    public let flight: Double
+    public let windows: [Window]
+    /// When the pile snaps into the slots.
+    public let snap: Double
+    /// When the graphics stop holding and the fade begins.
+    public let until: Double
+    /// How long the fade runs, as the file says or its default.
+    public let fade: Double
+    /// When the fade ends, which is the drawing's length.
+    public var fadeEnd: Double { until + fade }
+
+    /// The cells a pile needs, by name: the four slots, left to right, and the tray.
+    public static let cells = ["slots.0", "slots.1", "slots.2", "slots.3", "tray"]
+}
+
+public extension Drawing {
+    /// The times of a pile, where this drawing is one; nil for a scene of shapes and acts.
+    var pileSchedule: PileSchedule? {
+        guard let pile = self as? Pile else { return nil }
+        return PileSchedule(flight: pile.flight,
+                            windows: pile.wins.enumerated().map { PileSchedule.Window(index: $0.offset, takeOff: $0.element.land - pile.flight, land: $0.element.land) },
+                            snap: pile.snap, until: pile.hold, fade: pile.fade)
+    }
 }
 
 extension Scene {

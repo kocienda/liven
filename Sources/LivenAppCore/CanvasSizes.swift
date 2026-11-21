@@ -46,15 +46,17 @@ public enum CanvasSizes {
 }
 
 public enum SceneText {
-    /// File ▸ New's scene: its size and rate and nothing else, which the engine draws as its ground alone. The rate
-    /// is 30 unless another is given.
-    public static func new(width: Int, height: Int, rate: FrameRate = FrameRates.thirty) -> String {
-        "size = [\(width), \(height)]\nfps = \(TimeText.seconds(rate.fps))\n"
+    /// File ▸ New's scene: its size and rate, and its look where one is given, which the engine draws as its ground
+    /// alone. The rate is 30 unless another is given.
+    public static func new(width: Int, height: Int, rate: FrameRate = FrameRates.thirty, style: String? = nil) -> String {
+        let quoted = style.map { "\"" + $0.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"") + "\"" }
+        return "size = [\(width), \(height)]\nfps = \(TimeText.seconds(rate.fps))\n" + (quoted.map { "\n[style]\nname = \($0)\n" } ?? "")
     }
 
-    /// File ▸ New's scene at `width` by `height`, at the rate new scenes are made at.
+    /// File ▸ New's scene at `width` by `height`, at the rate new scenes are made at and in their look, named
+    /// outright so a new scene never leans on the fallback for a file that names none.
     public static func new(width: Int, height: Int, settings: Settings) -> String {
-        new(width: width, height: height, rate: settings.newSceneRate)
+        new(width: width, height: height, rate: settings.newSceneRate, style: settings.newSceneStyle)
     }
 
     /// Format ▸ Canvas Size: `size` set to the new pixels, or added where the file relied on the default. The
@@ -68,6 +70,7 @@ public extension Settings {
     private static var newWidthKey: String { "NewSceneWidth" }
     private static var newHeightKey: String { "NewSceneHeight" }
     private static var newRateKey: String { "NewSceneRate" }
+    private static var newStyleKey: String { "NewSceneStyle" }
 
     /// The size File ▸ New starts on, one of the table's; vertical HD until it is set, and where what was set is no
     /// size of the table.
@@ -89,5 +92,11 @@ public extension Settings {
                 .map { FrameRates.standard[$0] } ?? FrameRates.thirty
         }
         nonmutating set { defaults.set(newValue.fps, forKey: Self.newRateKey) }
+    }
+
+    /// The look File ▸ New writes: `liven`, Liven's own, until another is chosen.
+    var newSceneStyle: String {
+        get { defaults.string(forKey: Self.newStyleKey).flatMap { $0.isEmpty ? nil : $0 } ?? "liven" }
+        nonmutating set { defaults.set(newValue, forKey: Self.newStyleKey) }
     }
 }

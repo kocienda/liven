@@ -66,7 +66,7 @@ So what is wanted is a standalone application for seeing, building, timing, styl
 
 **[B04] The posted Shorts' frames do not move.** The byte-for-byte comparison of [F10] gates the engine's move and every engine change after it that is not meant to alter a posted Short. Render before and after to two folders and `cmp`.
 
-**[B05] The Tug shapes stay in Overture, as a pack.** `mark`, `pill`'s glyphs and `crop` [F09] remain kinds the app can draw, so it can open the Shorts' scenes. The argument: the app is the user's, Tug is the user's, and a scene the app cannot open is worse than a few product-specific shapes in the list. Revisit if Overture is ever distributed to others.
+**[B05] The Tug shapes stay in Overture, as a pack.** `mark`, `pill`'s glyphs and `crop` [F09] remain kinds the app can draw, so it can open the Shorts' scenes. The argument: the app is the user's, Tug is the user's, and a scene the app cannot open is worse than a few product-specific shapes in the list. Revisit if Overture is ever distributed to others. *Revisited on 2026-11-21: the Tug shapes, the `tug` look's styles and `pile` become the Tug preset, which the app installs into the library on request and offers `pill`, `mark` and `wave` only while it is installed; the engine still draws every kind, so the Shorts' scenes open as before (`briefs/liven-tug-preset-brief.md`, [B01]–[B04]).*
 
 **[B06] A scene remains a text file that a person, the app and a model can all write.** The app is a second way into the same files, not a replacement format. `chirp` was made from one sentence of the user's by writing a file [F02], and the app must not remove that path.
 
@@ -107,7 +107,7 @@ So what is wanted is a standalone application for seeing, building, timing, styl
 
 - **Where the library lives.** *Answered on 2026-11-21: a folder the user chooses (`briefs/liven-library-brief.md`, [B01]); what follows is the question as it stood.* Props and styles could sit in the app's Application Support folder, in a folder the user chooses, or in each project's repo (as `styles/overture/` does in `vids` now). [B11] makes documents portable either way; the question is where the shared originals are kept and whether they are under version control.
 
-- **What `pile` becomes.** `short-layout`'s overture is a choreography in code, not shapes and acts [F10]. The app can play it, but whether it can edit it, or shows it read-only, is undecided.
+- **What `pile` becomes.** *Answered on 2026-11-21: it stays a choreography in code, its times edited on the timeline, a row per window and its `snap`, `until` and fade as markers, and it comes with the Tug preset (`briefs/liven-tug-preset-brief.md`, [B06], [B07]); what follows is the question as it stood.* `short-layout`'s overture is a choreography in code, not shapes and acts [F10]. The app can play it, but whether it can edit it, or shows it read-only, is undecided.
 
 ---
 

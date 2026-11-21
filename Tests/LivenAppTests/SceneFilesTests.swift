@@ -100,10 +100,14 @@ final class SceneFilesTests: XCTestCase {
         // A `.toml` template from before still lists beside it.
         try FileManager.default.copyItem(at: hello, to: library.folder(.templates).appendingPathComponent("Older.toml"))
         XCTAssertEqual(library.templates.map(\.file.lastPathComponent).sorted(), ["Hello.liven", "Older.toml"])
-        // A scene made from a template is TOML text either way, and draws as the template does.
+        // A scene made from a template is TOML text either way, and draws as the template does: one that names no
+        // look names `tug`, the look it was drawn in, so the scene does not lean on the fallback.
         let made = scratch.appendingPathComponent("other/new.liven")
         try library.newScene(from: library.folder(.templates).appendingPathComponent("Older.toml"), at: made).perform()
-        XCTAssertEqual(try read(made), try read(hello))
+        var named = try SceneFile(contentsOf: hello)
+        XCTAssertNil(named.value(at: "style.name"))
+        try named.set("tug", at: "style.name")
+        XCTAssertEqual(try read(made), named.text)
         XCTAssertNoThrow(try loadDrawing(scene: made, lenient: false))
         // A `.liven` dropped on a scene is a scene, not a prop or a style.
         guard case .refused(let why) = Dropping.read(made, library: library) else { return XCTFail("a scene was dropped in") }

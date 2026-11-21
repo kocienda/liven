@@ -127,7 +127,8 @@ public enum Styling {
     // MARK: Choosing a style
 
     /// The styles the pop-up offers: every `<name>.toml` of the styles folder that reads as a style, by name, and
-    /// `tug · built-in` first where the folder has no `tug.toml` or there is no folder.
+    /// first the looks built into the engine, `liven · built-in` and `tug · built-in`, each where the folder has no
+    /// file of its name or there is no folder.
     public static func choices(in folder: URL?) -> [StyleChoice] {
         var found: [StyleChoice] = []
         if let folder, let names = try? FileManager.default.contentsOfDirectory(atPath: folder.path) {
@@ -137,9 +138,8 @@ public enum Styling {
                 found.append(StyleChoice(name: name, title: name, file: folder.appendingPathComponent(file)))
             }
         }
-        if !found.contains(where: { $0.name == "tug" }) {
-            found.insert(StyleChoice(name: "tug", title: "tug · built-in", file: nil), at: 0)
-        }
+        let builtIn = Style.builtIn.filter { name in !found.contains { $0.name == name } }
+        found.insert(contentsOf: builtIn.map { StyleChoice(name: $0, title: "\($0) · built-in", file: nil) }, at: 0)
         return found
     }
 

@@ -78,12 +78,12 @@ public enum DocumentFields {
     }
 
     /// Why the pane's controls write nothing for this scene, or nil when they do: a scene with no `SceneFile` (a
-    /// `.json` one), a choreography that is code, or a file that does not read as it stands.
+    /// `.json` one), or a file that does not read as it stands. A pile's size, rate and style are written as a
+    /// scene's are; its times are the timeline's.
     public static func unwritable(file: SceneFile?, drawing: Drawing?, failure: String?) -> String? {
         if drawing == nil { return "The scene did not open, so there is nothing to change." }
         if failure != nil { return "The file does not read as it stands. Fix it in the text to change it here." }
         if file == nil { return "A .json scene is shown and not changed here." }
-        if !(drawing is Scene) { return "This choreography is written in code, and is not changed here." }
         return nil
     }
 }

@@ -1,0 +1,37 @@
+# paper — a light look: warm paper with a dot grid, deeper inks, a soft shadow. The second style, written to show
+# that a scene changes its whole look by naming another file:
+#
+#     ./vid overture <slug> --style paper
+#
+# On a Short the ground clears onto Tug's dark deck, so the clear reads as a crossfade here, not as a seamless
+# match; paper is for standalone pieces and long videos. A key left out takes the value built into the package
+# (the `tug` look).
+
+[ground]
+color = "#f4f1ea"
+line = "#b9b09c"
+pattern = "dots"
+pitch = 40
+line_alpha = 0.9
+line_width = 1.2
+
+[palette]
+blue = "#2456c9"
+blue-dark = "#17357e"
+amber = "#d97a06"
+amber-dark = "#8f5004"
+green = "#1f8f4e"
+red = "#d43d35"
+gray = "#7b8088"
+white = "#fffdf8"
+ink = "#1b1c1f"
+orange = "#e2541a"
+yellow = "#e0a800"
+teal = "#0f9f7c"
+violet = "#7a45d6"
+pink = "#d93672"
+
+[shadow]
+dy = -8
+blur = 24
+alpha = 0.22

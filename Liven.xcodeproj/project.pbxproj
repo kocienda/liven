@@ -28,6 +28,7 @@
 		B1000001000000000000A033 /* StylePane.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F033 /* StylePane.swift */; };
 		B1000001000000000000A010 /* AppIcon.icns in Resources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F010 /* AppIcon.icns */; };
 		B1000001000000000000A011 /* liven.md in Resources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F013 /* liven.md */; };
+		B1000001000000000000A012 /* Presets in Resources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F014 /* Presets */; };
 		B1000001000000000000A040 /* LibraryPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F040 /* LibraryPanel.swift */; };
 		B1000001000000000000A041 /* LibraryActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F041 /* LibraryActions.swift */; };
 		B1000001000000000000A042 /* PropPanes.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F042 /* PropPanes.swift */; };
@@ -60,6 +61,7 @@
 		B1000001000000000000F011 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		B1000001000000000000F012 /* icon.toml */ = {isa = PBXFileReference; lastKnownFileType = text; path = icon.toml; sourceTree = "<group>"; };
 		B1000001000000000000F013 /* liven.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; name = liven.md; path = docs/liven.md; sourceTree = SOURCE_ROOT; };
+		B1000001000000000000F014 /* Presets */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Presets; sourceTree = "<group>"; };
 		B1000001000000000000F040 /* LibraryPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryPanel.swift; sourceTree = "<group>"; };
 		B1000001000000000000F041 /* LibraryActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryActions.swift; sourceTree = "<group>"; };
 		B1000001000000000000F042 /* PropPanes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PropPanes.swift; sourceTree = "<group>"; };
@@ -98,6 +100,7 @@
 				B1000001000000000000F010 /* AppIcon.icns */,
 				B1000001000000000000F012 /* icon.toml */,
 				B1000001000000000000F013 /* liven.md */,
+				B1000001000000000000F014 /* Presets */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -208,6 +211,7 @@
 			files = (
 				B1000001000000000000A010 /* AppIcon.icns in Resources */,
 				B1000001000000000000A011 /* liven.md in Resources */,
+				B1000001000000000000A012 /* Presets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

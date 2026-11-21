@@ -1,5 +1,6 @@
 // The words the Settings window shows that need no window to work out: the AI connection's status row, its colour and
-// the account behind it; what Test Connection found; and the titles of the pop-ups whose items are counts.
+// the account behind it; what Test Connection found; the titles of the pop-ups whose items are counts; and the
+// Presets row, its buttons and what Install and Remove say before and after.
 
 import Foundation
 
@@ -69,4 +70,60 @@ public enum SettingsText {
         let steps = Array(1...10)
         return steps.contains(step) || step < 1 ? steps : steps + [step]
     }
+
+    /// An alert's two lines: what happened or is about to, and the detail under it.
+    public struct Alert: Equatable, Sendable {
+        public let message: String
+        public let info: String
+
+        public init(message: String, info: String) {
+            self.message = message
+            self.info = info
+        }
+    }
+
+    /// The Presets row's button for a preset: Install, or Remove once it is installed.
+    public static func presetAction(installed: Bool) -> String { installed ? "Remove" : "Install" }
+
+    /// The line under a preset's name: what it brings, and that it is installed where it is.
+    public static func presetLine(_ preset: Preset, installed: Bool) -> String {
+        guard installed else { return preset.about }
+        return preset.about.isEmpty ? "Installed." : "Installed. " + preset.about
+    }
+
+    /// The Presets row where the build ships none.
+    public static let noPresets = "This build of Liven ships no presets."
+
+    /// The help under the Presets row.
+    public static let presetsHelp = "A preset copies its styles, props and templates into the library, and the app offers its shapes while it is installed. Scenes that use them draw either way."
+
+    /// A file of the library as an alert names it: its path under the library folder.
+    public static func relative(_ file: URL, in library: Library) -> String {
+        let root = library.folder.standardizedFileURL.path
+        let path = file.standardizedFileURL.path
+        return path.hasPrefix(root + "/") ? String(path.dropFirst(root.count + 1)) : path
+    }
+
+    /// Install with no library chosen: the question before the folder is asked for.
+    public static func needsLibrary(_ preset: Preset) -> Alert {
+        Alert(message: "Installing \(preset.name) needs a library",
+              info: "A preset’s styles, props and templates are copied into the library folder. Choose the folder to install \(preset.name) into.")
+    }
+
+    /// Install over files that differ: what it would replace, asked before it does.
+    public static func replacing(_ preset: Preset, _ files: [URL], in library: Library) -> Alert {
+        Alert(message: "Installing \(preset.name) replaces \(count(files.count)) in the library",
+              info: (files.count == 1 ? "This file differs from \(preset.name)’s and will be replaced:" : "These files differ from \(preset.name)’s and will be replaced:")
+                + "\n" + files.map { relative($0, in: library) }.joined(separator: "\n"))
+    }
+
+    /// Remove, where it left files the user changed: which, and why. Nil where it left none, so there is nothing to say.
+    public static func removed(_ preset: Preset, left: [URL], in library: Library) -> Alert? {
+        guard !left.isEmpty else { return nil }
+        return Alert(message: "\(preset.name) is removed, and \(count(left.count)) \(left.count == 1 ? "is" : "are") kept",
+                     info: (left.count == 1 ? "It was changed after \(preset.name) installed it, so it stays in the library:" : "They were changed after \(preset.name) installed them, so they stay in the library:")
+                        + "\n" + left.map { relative($0, in: library) }.joined(separator: "\n"))
+    }
+
+    private static func count(_ n: Int) -> String { "\(n) file\(n == 1 ? "" : "s")" }
 }

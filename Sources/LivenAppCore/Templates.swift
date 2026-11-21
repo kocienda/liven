@@ -49,7 +49,9 @@ public struct TemplateCopy {
     /// The copy of the scene at `source` to `scene`, its props from one folder to another. `style` says what the
     /// copy's `style.name` is to be, given the style the source names and the file that is; it answers the name to
     /// write (nil to leave it) and a file to copy, or throws nothing and lists why it cannot in `left`.
+    /// `unnamed` is the style a TOML copy names where the source names none, so it does not lean on the fallback.
     init(of source: URL, to scene: URL, propsFrom: URL, propsTo: URL,
+         unnamed: String? = nil,
          style: (_ named: String, _ file: URL?) -> (name: String?, copy: PropCopy.File?, left: String?)) throws {
         if let why = FolderExport.notAScene(source) { throw LivenError("\(source.lastPathComponent) is no scene: \(why)") }
         let toml = SceneFiles.isTOML(source)
@@ -115,6 +117,9 @@ public struct TemplateCopy {
                 files.append(copy)
             }
             if let why = moved.left { left.append(why) }
+        } else if let unnamed, var file {
+            try file.set(unnamed, at: "style.name")
+            text = file.text
         }
 
         var differing = PropCopy.differing(files)
@@ -161,10 +166,12 @@ public extension TemplateCopy {
 public extension Library {
     /// New from Template: the template copied to `scene`, with the props it uses and their pictures in `props/`
     /// beside it. A style the template names by a path that is not whole is named from the new place: by its bare
-    /// name where it is in the library's `styles/`, and otherwise by a path from the new scene's folder.
+    /// name where it is in the library's `styles/`, and otherwise by a path from the new scene's folder. A template
+    /// that names no style is drawn in `tug`, the fallback, and its scene names `tug` so it looks as the template
+    /// did and does not lean on the fallback.
     func newScene(from template: URL, at scene: URL) throws -> TemplateCopy {
         let styles = folder(.styles)
-        return try TemplateCopy(of: template, to: scene, propsFrom: folder(.props), propsTo: Library.propsFolder(of: scene)) { named, file in
+        return try TemplateCopy(of: template, to: scene, propsFrom: folder(.props), propsTo: Library.propsFolder(of: scene), unnamed: "tug") { named, file in
             guard let file, !named.hasPrefix("/") else { return (nil, nil, nil) }
             return (Styling.reference(to: file, from: scene, styles: styles), nil, nil)
         }

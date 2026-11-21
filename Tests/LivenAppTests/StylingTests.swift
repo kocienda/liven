@@ -50,8 +50,9 @@ final class StylingTests: XCTestCase {
     // MARK: Choosing
 
     func testTheStylesAFolderOffers() throws {
-        XCTAssertEqual(Styling.choices(in: nil), [StyleChoice(name: "tug", title: "tug · built-in", file: nil)])
-        XCTAssertEqual(Styling.choices(in: scratch.appendingPathComponent("none")).map(\.title), ["tug · built-in"])
+        XCTAssertEqual(Styling.choices(in: nil), [StyleChoice(name: "liven", title: "liven · built-in", file: nil),
+                                                  StyleChoice(name: "tug", title: "tug · built-in", file: nil)])
+        XCTAssertEqual(Styling.choices(in: scratch.appendingPathComponent("none")).map(\.title), ["liven · built-in", "tug · built-in"])
 
         let styles = scratch.appendingPathComponent("styles")
         let paperFile = try write(try original(paper), "styles/paper.toml")
@@ -60,14 +61,14 @@ final class StylingTests: XCTestCase {
         try write("[shadow\n", "styles/broken.toml")
         try write("notes", "styles/readme.txt")
         let offered = Styling.choices(in: styles)
-        XCTAssertEqual(offered.map(\.title), ["tug · built-in", "Flat", "paper"])
-        XCTAssertEqual(offered.map(\.name), ["tug", "Flat", "paper"])
+        XCTAssertEqual(offered.map(\.title), ["liven · built-in", "tug · built-in", "Flat", "paper"])
+        XCTAssertEqual(offered.map(\.name), ["liven", "tug", "Flat", "paper"])
         XCTAssertEqual(offered.last?.file?.path, paperFile.path)
         XCTAssertNil(offered.first?.file)
 
-        // With a `tug.toml` the folder's own is the one offered, and nothing is called built-in.
+        // With a `tug.toml` the folder's own is the one offered, and only `liven` is called built-in.
         try write("[shadow]\nblur = 31\n", "styles/tug.toml")
-        XCTAssertEqual(Styling.choices(in: styles).map(\.title), ["Flat", "paper", "tug"])
+        XCTAssertEqual(Styling.choices(in: styles).map(\.title), ["liven · built-in", "Flat", "paper", "tug"])
     }
 
     func testChoosingWritesTheNameAndNothingElse() throws {
