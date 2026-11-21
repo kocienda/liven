@@ -18,6 +18,8 @@
 //
 // The boundary between the canvas and the timeline drags, the canvas keeping `leastCanvas`; the height is kept for
 // every window. View ▸ Hide Timeline folds it, in every window, to its strip and ruler, which still play and scrub.
+// While the scene is a still, one in which nothing has an act, the timeline is out of the window and the canvas has
+// its room: there is nothing to play or scrub. It is back in the redraw that follows the edit giving the scene an act.
 
 import AppKit
 import LivenAppCore
@@ -44,6 +46,9 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     private var inspectorWidth: NSLayoutConstraint!
     /// The timeline's height: as dragged while it shows its rows, the strip and the ruler while it is folded.
     private var timelineHeight: NSLayoutConstraint!
+    /// The least the timeline is while it shows, and no height at all while the scene is a still.
+    private var timelineLeast: NSLayoutConstraint!
+    private var timelineGone: NSLayoutConstraint!
     /// The least a window's content can be beside the inspector.
     static let leastContent = NSSize(width: 480, height: 300)
     /// The least height the canvas keeps however tall the prompt's editor grows.
@@ -138,6 +143,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         // Below the window's own size: a window too short for it gives the timeline less, never the canvas.
         timelineHeight = timelineView.heightAnchor.constraint(equalToConstant: Self.timelineHeight(Settings()))
         timelineHeight.priority = NSLayoutConstraint.Priority(490)
+        timelineLeast = timelineView.heightAnchor.constraint(greaterThanOrEqualToConstant: CGFloat(TimelineHeights.folded))
+        timelineGone = timelineView.heightAnchor.constraint(equalToConstant: 0)
         NSLayoutConstraint.activate([
             inspector.topAnchor.constraint(equalTo: content.topAnchor),
             inspector.bottomAnchor.constraint(equalTo: content.bottomAnchor),
@@ -154,7 +161,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             prompt.leadingAnchor.constraint(equalTo: content.leadingAnchor),
             prompt.trailingAnchor.constraint(equalTo: inspector.leadingAnchor),
             prompt.bottomAnchor.constraint(equalTo: content.bottomAnchor),
-            timelineView.heightAnchor.constraint(greaterThanOrEqualToConstant: CGFloat(TimelineHeights.folded)),
+            timelineLeast,
             timelineHeight,
             message.centerXAnchor.constraint(equalTo: canvas.centerXAnchor),
             message.centerYAnchor.constraint(equalTo: canvas.centerYAnchor),
@@ -184,7 +191,13 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             self?.draggedMarker(by: delta, snaps: !keys.contains(.command), ended: ended)
         }
         timelineView.onAddBeat = { [weak self] t in self?.addBeat(at: t) }
-        timelineView.onRenamed = { [weak self] old, new in self?.renameBeat(old, to: new) }
+        timelineView.onRenamed = { [weak self] marker, new in
+            switch marker {
+            case .beat(let old): self?.renameBeat(old, to: new)
+            case .still(let old): self?.renameStill(old, to: new)
+            case .end: break
+            }
+        }
         timelineView.onEmpty = { [weak self] in self?.picked { s, p in TimelinePicking.empty(selection: &s, part: &p) } }
         canvas.onDown = { [weak self] p, clicks, shift in self?.pressed(at: p, clicks: clicks, shift: shift) }
         canvas.onDrag = { [weak self] p, keys in self?.dragged(to: p, keys: keys) }
@@ -194,6 +207,11 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         canvas.onDelete = { [weak self] in self?.deleteSelection(nil) }
         inspector.onEdit = { [weak self] edit in self?.perform(edit) }
         inspector.onPreview = { [weak self] edit in self?.preview(edit) }
+        inspector.onGoTo = { [weak self] time in
+            guard let self else { return }
+            self.pause()
+            self.go(to: self.timeline.frame(at: time))
+        }
         prompt.onSend = { [weak self] text in self?.sendPrompt(text) }
         prompt.onStop = { [weak self] in self?.stopPrompt() }
         prompt.onOpenSettings = { SettingsWindowController.shared.show(pane: .ai) }
@@ -254,16 +272,18 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         shown = doc.version
         timelineView.sceneRows = (drawing as? Scene).map { TimelineRows.make($0.schedule, file: doc.scene?.file) } ?? []
         timelineView.beats = (drawing as? Scene)?.schedule.beats ?? []
+        timelineView.stills = (drawing as? Scene)?.schedule.stills ?? []
         timelineView.endMarker = doc.scene?.file.map { TimelineBeats.endDrags(in: $0) } ?? false
         timelineView.note = drawing.flatMap { TimelineParts.note(isScene: $0 is Scene, writable: doc.scene?.file != nil) }
         timelineView.greyed = doc.failure != nil
+        showStillness()
         if let drawing {
             timeline = Timeline(fps: drawing.env.fps, frames: drawing.frames)
             cache = FrameCache(limit: Self.cacheLimit, frames: timeline.frames)
             canvas.sceneSize = CGSize(width: drawing.env.width, height: drawing.env.height)
             message.isHidden = true
             if let layout { selection.resolve(in: layout) } else { selection = Selection() }
-            part = part?.resolved(rows: timelineView.sceneRows, beats: timelineView.beats, selection: selection)
+            part = isStill ? nil : part?.resolved(rows: timelineView.sceneRows, beats: timelineView.beats, stills: timelineView.stills, selection: selection)
             go(to: f)
             if play { self.play() }
         } else {
@@ -277,6 +297,26 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             timelineView.show(selected: [], part: nil)
         }
         showFailure()
+    }
+
+    /// Whether the scene on screen is a still: nothing in it has an act.
+    private var isStill: Bool { drawing?.isStill ?? false }
+
+    /// A still's window has no timeline: the view is out of the layout and the canvas has its room. A scene that
+    /// moves has it back, at the height the settings keep.
+    private func showStillness() {
+        let still = isStill
+        guard still != timelineView.isHidden else { return }
+        if still {
+            timelineLeast.isActive = false
+            timelineHeight.isActive = false
+            timelineGone.isActive = true
+        } else {
+            timelineGone.isActive = false
+            timelineLeast.isActive = true
+            timelineHeight.isActive = true
+        }
+        timelineView.isHidden = still
     }
 
     /// The file as it stands does not read: over a picture, the bar says why; with no picture, the window does.
@@ -583,16 +623,20 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             show(selection, in: scene.layout(at: time))
             timelineView.sceneRows = TimelineRows.make(scene.schedule, file: drawn.file)
             timelineView.beats = scene.schedule.beats
+            timelineView.stills = scene.schedule.stills
             if case .end? = markerDrag?.marker { timelineView.previewLength(scene.until) }
         }
     }
 
-    /// A press on a marker of the ruler: a beat selected, and the marker held for a drag that snaps to the scene's other
-    /// times.
+    /// A press on a marker of the ruler: a beat selected, or a still selected and the playhead put on it, and the
+    /// marker held for a drag that snaps to the scene's other times.
     private func pressedMarker(_ marker: TimelineRulerView.Marker) {
         guard let scene = drawing as? Scene else { return }
         switch marker {
         case .beat(let name): picked { _, p in TimelinePicking.beat(name, part: &p) }
+        case .still(let name):
+            picked { _, p in TimelinePicking.still(name, part: &p) }
+            if let still = timelineView.stills.first(where: { $0.name == name }) { go(to: timeline.frame(at: still.time)) }
         case .end:
             pause()
             tell(nil)
@@ -602,6 +646,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         let from: Double
         switch marker {
         case .beat(let name): from = beats.first { $0.name == name }?.time ?? 0
+        case .still(let name): from = timelineView.stills.first { $0.name == name }?.time ?? 0
         case .end: from = scene.until
         }
         let targets = TimelineSnapping.targets(rows: timelineView.sceneRows, beats: beats.filter { marker != .beat($0.name) },
@@ -625,6 +670,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         timelineView.guide = s.guide
         switch held.marker {
         case .beat(let name): showDragged(.success(TimelineBeats.move(name, to: s.time)))
+        case .still(let name): showDragged(Stills.move(name, by: s.time - held.from, in: file))
         case .end: showDragged(TimelineBeats.moveEnd(by: s.time - held.from, from: held.from, in: file))
         }
     }
@@ -643,7 +689,37 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         guard doc.version != before else { return }
         part = .beat(name)
         showSelection()
-        DispatchQueue.main.async { [weak self] in self?.timelineView.editName(ofBeat: name) }
+        DispatchQueue.main.async { [weak self] in self?.timelineView.editName(of: .beat(name)) }
+    }
+
+    /// Timeline ▸ Add Still at Playhead: a still at the playhead's time, named `still` (or `still2`, …), selected,
+    /// and its name opened for typing.
+    @objc func addStillAtPlayhead(_ sender: Any?) {
+        guard drawing is Scene, !isStill, let file = doc.scene?.file else { return }
+        pause()
+        tell(nil)
+        let name = Stills.freshName(in: file)
+        let before = doc.version
+        doc.perform(Stills.add(name, at: timeline.time(of: playhead)))
+        guard doc.version != before else { return }
+        part = .still(name)
+        showSelection()
+        DispatchQueue.main.async { [weak self] in self?.timelineView.editName(of: .still(name)) }
+    }
+
+    /// A still's name typed in its marker: Rename Still; or why not, in the bar.
+    private func renameStill(_ old: String, to name: String?) {
+        window?.makeFirstResponder(canvas)
+        guard let name, name != old, let file = doc.scene?.file else { return }
+        switch Stills.rename(old, to: name, in: file) {
+        case .failure(let refusal): tell(refusal.message)
+        case .success(let edit):
+            perform(edit)
+            if let now = doc.scene?.file, Stills.names(in: now).contains(name) {
+                part = .still(name)
+                showSelection()
+            }
+        }
     }
 
     /// A beat's name typed in its marker: Rename Beat, every time that names it following; or why not, in the bar.
@@ -666,6 +742,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         canvas.image = cache[playhead] ?? canvas.image
         timelineView.sceneRows = (drawing as? Scene).map { TimelineRows.make($0.schedule, file: doc.scene?.file) } ?? []
         timelineView.beats = (drawing as? Scene)?.schedule.beats ?? []
+        timelineView.stills = (drawing as? Scene)?.schedule.stills ?? []
         showSelection()
         if cache[playhead] == nil { go(to: playhead) }
     }
@@ -787,7 +864,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     private func insert(_ kind: String, _ given: Inserting.Given) {
         guard let file = doc.scene?.file, let drawing,
               let (edit, address) = Inserting.edit(kind, in: file, width: drawing.env.width, height: drawing.env.height,
-                                                   until: drawing.until, frames: drawing.frames, given: given) else { return }
+                                                   until: drawing.until, frames: drawing.frames, still: drawing.isStill, given: given) else { return }
         pause()
         tell(nil)
         let before = doc.version
@@ -803,7 +880,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     // MARK: playing
 
     private func play() {
-        guard drawing != nil, !playing, exporting == nil else { return }
+        // A still has nothing to play.
+        guard drawing != nil, !isStill, !playing, exporting == nil else { return }
         if !loop && playhead == timeline.last { go(to: 0) }
         clock = PlayClock(timeline: timeline, start: playhead, loop: loop)
         clockStart = CACurrentMediaTime()
@@ -868,20 +946,28 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         }
         if item.action == #selector(toggleTimeline(_:)) {
             item.title = timelineView.folded ? "Show Timeline" : "Hide Timeline"
-            return true
+            // A still's window has no timeline to hide.
+            return !isStill
         }
         if exporting != nil { return false }
         switch item.action {
         case #selector(togglePlayback(_:)):
             item.title = playing ? "Pause" : "Play"
+            if isStill { return false }
         case #selector(toggleLoop(_:)):
             item.state = loop ? .on : .off
         case #selector(stepBackward(_:)), #selector(stepForward(_:)), #selector(goToStart(_:)), #selector(goToEnd(_:)):
             // While text is being typed, in the prompt or in a field of the inspector, the arrows, Home and End are
             // the text's: they move the insertion point, and neither step the playhead nor nudge the selection.
             if window?.firstResponder is NSText { return false }
-        case #selector(addBeatAtPlayhead(_:)):
-            return doc.failure == nil && doc.scene?.file != nil && drawing is Scene
+        case #selector(addBeatAtPlayhead(_:)), #selector(addStillAtPlayhead(_:)):
+            // Both are markers of the ruler, which a still's window does not have.
+            return doc.failure == nil && doc.scene?.file != nil && drawing is Scene && !isStill
+        case #selector(exportMovie(_:)), #selector(exportFrames(_:)):
+            // One frame makes no movie and no folder of frames; Export Frame is its export.
+            return drawing.map(Exporting.moves) ?? false
+        case #selector(exportStills(_:)):
+            return drawing.map { !Exporting.stills(of: $0).isEmpty } ?? false
         case #selector(insertShape(_:)):
             guard doc.failure == nil, doc.scene?.file != nil, let drawing, drawing is Scene else { return false }
             let kind = item.representedObject as? String ?? ""
@@ -940,18 +1026,30 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         }
     }
 
-    /// The frame on screen as one PNG with alpha.
+    /// The Size and Background of a frame's export, as the last export left them.
+    private func exportOptions(for drawing: Drawing) -> ExportOptionsView {
+        ExportOptionsView(Settings().exportOptions, width: drawing.env.width, height: drawing.env.height, hasGround: Exporting.hasGround(drawing.env.style))
+    }
+
+    /// The frame on screen as one PNG, at the size and with or without the ground its panel says. On a frame one of
+    /// the scene's stills names, it is that still, at its own time and offered under its name.
     @objc func exportFrame(_ sender: Any?) {
         guard let drawing, let window else { return }
         pause()
-        let t = timeline.time(of: playhead)
+        let stills = Exporting.stills(of: drawing)
+        let t = Stills.still(onFrame: playhead, of: stills, fps: drawing.env.fps)?.time ?? timeline.time(of: playhead)
         let panel = savePanel()
+        let choices = exportOptions(for: drawing)
+        panel.accessoryView = choices
+        panel.delegate = choices
         panel.allowedContentTypes = [.png]
-        panel.nameFieldStringValue = "\(sceneName) \(playhead).png"
+        panel.nameFieldStringValue = Exporting.name(scene: sceneName, frame: playhead, stills: stills, fps: drawing.env.fps)
         panel.beginSheetModal(for: window) { [weak self] response in
             guard response == .OK, let url = panel.url else { return }
+            let options = choices.options
+            Settings().exportOptions = options
             self?.drawQueue.async {
-                let result = Result { try autoreleasepool { try drawing.writeFrame(at: t, to: url) } }
+                let result = Result { try autoreleasepool { try Exporting.write(drawing, at: t, options: options, to: url) } }
                 DispatchQueue.main.async { [weak self] in
                     if case .failure(let error) = result { self?.alert("The frame was not exported.", error) }
                 }
@@ -959,11 +1057,37 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         }
     }
 
+    /// Every still of the scene as a PNG under its name, into a folder, with the options Export Frame has.
+    @objc func exportStills(_ sender: Any?) {
+        guard let drawing, let window else { return }
+        pause()
+        let panel = NSOpenPanel()
+        panel.directoryURL = doc.fileURL?.deletingLastPathComponent()
+        panel.canChooseFiles = false
+        panel.canChooseDirectories = true
+        panel.canCreateDirectories = true
+        panel.prompt = "Export"
+        panel.message = "The stills are written into this folder, one PNG each, named for the scene and the still."
+        let choices = exportOptions(for: drawing)
+        panel.accessoryView = choices
+        panel.isAccessoryViewDisclosed = true
+        panel.delegate = choices
+        let scene = sceneName
+        panel.beginSheetModal(for: window) { [weak self] response in
+            guard response == .OK, let url = panel.url else { return }
+            let options = choices.options
+            Settings().exportOptions = options
+            self?.export(to: url, heading: "Exporting the stills to \(url.lastPathComponent)", counting: "still") { drawing, url, progress in
+                try Exporting.writeStills(drawing, scene: scene, options: options, to: url, progress: progress)
+            }
+        }
+    }
+
     /// Runs `write` on the draw queue under a sheet with a bar and Cancel, for the drawing on screen now.
-    private func export(to url: URL, heading: String, _ write: @escaping (Drawing, URL, @escaping WriteProgress) throws -> Void) {
+    private func export(to url: URL, heading: String, counting noun: String = "frame", _ write: @escaping (Drawing, URL, @escaping WriteProgress) throws -> Void) {
         guard let drawing, let window, exporting == nil else { return }
         pause()
-        let sheet = ExportSheet(heading: heading)
+        let sheet = ExportSheet(heading: heading, counting: noun)
         exporting = sheet
         window.beginSheet(sheet)
         let flag = sheet.flag

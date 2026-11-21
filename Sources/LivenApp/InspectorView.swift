@@ -4,7 +4,8 @@
 // The window's controller tells it what is selected, where everything stands at the playhead, and the document,
 // whenever any of the three changes. It builds its panes again only when what is selected changes kind or count;
 // otherwise its controls read what they show again, so a field being typed in keeps its text unless its value
-// changed from elsewhere. With nothing selected it shows the document.
+// changed from elsewhere. With nothing selected it shows the document under two tabs, Document and Style, as
+// Keynote's document inspector has: the scene's size, rate, end and style, and the look it is drawn in.
 
 import AppKit
 import LivenAppCore
@@ -26,6 +27,8 @@ final class InspectorView: NSView {
     var onEdit: (Edit) -> Void = { _ in }
     /// A change a control is in the middle of (a slider dragged, a stepper held), for the window to draw unsaved.
     var onPreview: (Edit) -> Void = { _ in }
+    /// A time to put the playhead on: a still clicked in the Document tab's list.
+    var onGoTo: (Double) -> Void = { _ in }
 
     /// What the panes read: the selection, the layout and the document as last told.
     private let context = Inspecting()
@@ -33,10 +36,17 @@ final class InspectorView: NSView {
     private var tracked: Edit?
     /// What the panes were built for.
     private var showing: Showing?
+    /// Which tab shows while nothing is selected: 0 the document, 1 its style.
+    private var tab = 0
+    /// The Style tab's rows as last read, and the version of the document they were read at: the style behind them
+    /// is read from its file, which is not done again until the document changes.
+    private var styleRows: (document: ObjectIdentifier, version: Int, rows: [String])?
 
     private enum Showing: Equatable {
-        /// Nothing selected: the document, with why its controls write nothing.
-        case document(why: String?)
+        /// Nothing selected: the document's tab, with why its controls write nothing and the stills it lists.
+        case document(why: String?, stills: [String])
+        /// Nothing selected: the Style tab, with why its controls write nothing and the palette's rows it is built for.
+        case style(why: String?, rows: [String])
         /// What is selected, by kind.
         case things([SceneLayout.Item.Kind?])
     }
@@ -110,7 +120,15 @@ final class InspectorView: NSView {
         context.document = document
         let now: Showing
         if selection.isEmpty {
-            now = .document(why: DocumentFields.unwritable(file: document.scene?.file, drawing: document.scene?.drawing, failure: document.failure))
+            let why = DocumentFields.unwritable(file: document.scene?.file, drawing: document.scene?.drawing, failure: document.failure)
+            if tab == 1 {
+                if styleRows?.document != ObjectIdentifier(document) || styleRows?.version != document.version {
+                    styleRows = (ObjectIdentifier(document), document.version, StylePane.signature(document))
+                }
+                now = .style(why: why, rows: styleRows?.rows ?? [])
+            } else {
+                now = .document(why: why, stills: DocumentPane.stills(document).map(\.name))
+            }
         } else {
             now = .things(selection.map(kind))
         }
@@ -135,9 +153,16 @@ final class InspectorView: NSView {
 
     private func build(_ showing: Showing) {
         guard let document = context.document else { return show([]) }
+        let tabs = Segments(["Document", "Style"], get: { [weak self] in self?.tab ?? 0 }, set: { [weak self] in self?.choose(tab: $0) })
+        tabs.controlSize = .small
+        tabs.font = .systemFont(ofSize: NSFont.systemFontSize(for: .small))
+        let tabRow = PaneStack(nil, [sized(tabs, Pane.content, nil)])
         switch showing {
-        case .document(let why):
-            show([DocumentPane.make(document, why: why) { [weak self] in self?.edit($0) }])
+        case .document(let why, _):
+            show([tabRow, DocumentPane.make(document, why: why) { [weak self] in self?.edit($0) }]
+                 + [DocumentPane.stillsPane(document) { [weak self] in self?.onGoTo($0) }].compactMap { $0 })
+        case .style(let why, _):
+            show([tabRow] + StylePane.panes(document, why: why, edit: { [weak self] in self?.edit($0) }, track: { [weak self] in self?.track($0) }))
         case .things(let kinds):
             let title = LiveLabel(font: Pane.title) { [weak self] in self?.title ?? "" }
             let place = LiveLabel(font: Pane.caption, color: .secondaryLabelColor) { [weak self] in
@@ -162,6 +187,13 @@ final class InspectorView: NSView {
                 show([head])
             }
         }
+    }
+
+    /// A tab chosen: the panes are built for it, as a change of selection builds them.
+    private func choose(tab: Int) {
+        guard tab != self.tab, let document = context.document else { return }
+        self.tab = tab
+        tell(selection: context.selection, layout: context.layout, document: document)
     }
 
     /// What is selected, in a word or two: the kind of a lone shape, a group's or a prop's name, or a count.

@@ -14,6 +14,8 @@ public enum TimelinePart: Equatable {
     case act(thing: SceneFile.Address, act: String, entry: Int?)
     /// A beat of the `[beats]` table, by name.
     case beat(String)
+    /// A still of the `[stills]` table, by name.
+    case still(String)
 
     /// The part a bar on a row is.
     public static func of(_ bar: TimelineBar, on row: TimelineRow) -> TimelinePart {
@@ -23,12 +25,14 @@ public enum TimelinePart: Equatable {
     /// Whether this part is the bar on the row.
     public func names(_ bar: TimelineBar, on row: TimelineRow) -> Bool { self == .of(bar, on: row) }
 
-    /// The part against a new drawing: a beat while the table still has it; an act while its thing is the one
-    /// selected and still has the act. Nil, dropped, otherwise.
-    public func resolved(rows: [TimelineRow], beats: [SceneSchedule.Beat], selection: Selection) -> TimelinePart? {
+    /// The part against a new drawing: a beat or a still while its table still has it; an act while its thing is
+    /// the one selected and still has the act. Nil, dropped, otherwise.
+    public func resolved(rows: [TimelineRow], beats: [SceneSchedule.Beat], stills: [SceneSchedule.Still] = [], selection: Selection) -> TimelinePart? {
         switch self {
         case .beat(let name):
             return beats.contains { $0.name == name } ? self : nil
+        case .still(let name):
+            return stills.contains { $0.name == name } ? self : nil
         case .act(let thing, _, _):
             guard selection.addresses == [thing], let row = rows.first(where: { $0.address == thing }) else { return nil }
             return (row.bars + row.gates).contains { names($0, on: row) } ? self : nil
@@ -60,6 +64,11 @@ public enum TimelinePicking {
     /// A click on a beat's marker: the beat, the things selected as they were.
     public static func beat(_ name: String, part: inout TimelinePart?) {
         part = .beat(name)
+    }
+
+    /// A click on a still's marker: the still, the things selected as they were.
+    public static func still(_ name: String, part: inout TimelinePart?) {
+        part = .still(name)
     }
 
     /// A click on empty rows: nothing selected, as on empty canvas, and no part.

@@ -21,6 +21,7 @@ struct Crop: Shape {
 
     var composited: Bool { false }
     var aspect: Double? { crop[3] / crop[2] }
+    var moves: Bool { true }
 
     func draw(_ ctx: CGContext, _ f: ShapeFrame, _ env: Env) throws {
         let w = f.w, h = f.h
@@ -37,7 +38,8 @@ struct Crop: Shape {
         ctx.setAlpha(f.alpha)
         // A shadow under the card, drawn by a filled shape the picture then covers.
         ctx.saveGState()
-        ctx.setShadow(offset: CGSize(width: 0, height: -14 * w / f.restW), blur: 44 * w / f.restW, color: CGColor(srgbRed: 0, green: 0, blue: 0, alpha: 0.6))
+        let cast = w / f.restW * f.scale
+        ctx.setShadow(offset: CGSize(width: 0, height: -14 * cast), blur: 44 * cast, color: CGColor(srgbRed: 0, green: 0, blue: 0, alpha: 0.6))
         ctx.setFillColor(rgb(env.style.ground.color))
         ctx.addPath(path)
         ctx.fillPath()

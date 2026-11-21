@@ -618,14 +618,14 @@ final class ColorWell: NSColorWell, Refreshing {
     private let get: () -> NSColor
     private let set: (NSColor) -> Void
 
-    init(get: @escaping () -> NSColor, set: @escaping (NSColor) -> Void) {
+    init(width: CGFloat = Pane.well.width, style: NSColorWell.Style = .expanded, get: @escaping () -> NSColor, set: @escaping (NSColor) -> Void) {
         self.get = get
         self.set = set
-        super.init(frame: NSRect(origin: .zero, size: Pane.well))
-        colorWellStyle = .expanded
+        super.init(frame: NSRect(origin: .zero, size: CGSize(width: width, height: Pane.well.height)))
+        colorWellStyle = style
         target = self
         action = #selector(changed(_:))
-        sized(self, Pane.well.width, Pane.well.height)
+        sized(self, width, Pane.well.height)
         refresh()
     }
 

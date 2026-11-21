@@ -1,8 +1,8 @@
-// What Delete and the arrows do while the timeline has an act or a beat selected beside the things: Delete removes
-// that act ("Remove Move", as the inspector's Acts pane does) or that beat ("Remove Beat"), never the shape; ← and →
-// move it by 0.01 s, 0.1 s with Shift, as a drag would, saved at once. A template's act is refused in the inspector's
-// words, and a beat something still names is refused by the engine, in its words, when the change is drawn. With
-// no act or beat selected, both keys are the canvas's.
+// What Delete and the arrows do while the timeline has an act, a beat or a still selected beside the things: Delete
+// removes that act ("Remove Move", as the inspector's Acts pane does), that beat ("Remove Beat") or that still
+// ("Remove Still"), never the shape; ← and → move it by 0.01 s, 0.1 s with Shift, as a drag would, saved at once. A
+// template's act is refused in the inspector's words, and a beat something still names is refused by the engine, in
+// its words, when the change is drawn. With no part selected, both keys are the canvas's.
 
 import Foundation
 import LivenKit
@@ -26,6 +26,8 @@ public enum TimelineParts {
             let at = TimelineBeats.address(name)
             guard file.value(at: at) != nil else { return .failure(Placing.Refusal(message: "The file has no beat `\(name)`")) }
             return .success(Edit("Remove Beat", needs: [at]) { try $0.remove(at: at) })
+        case .still(let name):
+            return Stills.remove(name, in: file)
         case .act(let thing, _, _):
             switch TimelineDragging.row(part, in: file) {
             case .failure(let refusal): return .failure(refusal)
@@ -43,6 +45,8 @@ public enum TimelineParts {
                 return .failure(Placing.Refusal(message: "The file has no beat `\(name)`"))
             }
             return .success(TimelineBeats.move(name, to: time + delta))
+        case .still(let name):
+            return Stills.move(name, by: delta, in: file)
         case .act:
             for row in rows {
                 if let bar = (row.bars + row.gates).first(where: { part.names($0, on: row) }) {

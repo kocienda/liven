@@ -75,6 +75,13 @@ public final class Scene: Drawing {
     let beats: [String: Double]
     /// When the ground starts to clear; nil for a ground that stays.
     let clearAt: Double?
+    /// The `[stills]`: moments of the scene kept by name. A still draws nothing and changes no frame.
+    let stills: [String: Double]
+    /// True for a scene in which nothing moves: no shape or group it draws, a prop's included, flies, appears,
+    /// moves, tucks, exits, blinks or types, none is a shape that moves while it stands (`Shape.moves`), and the
+    /// ground does not clear. `end` does not enter into it: a still with `end = 4` holds for four seconds as a
+    /// movie, and one with no `end` is one frame.
+    public let isStill: Bool
     /// When the last lit cell's shape is in, plus a breath: the cells' lights go out together from here.
     let allIn: Double?
     /// When every shape and group the scene file writes arrives, acts and leaves: made once, from these actors.
@@ -86,7 +93,7 @@ public final class Scene: Drawing {
 
     public init(_ t: Table, _ env: Env) throws {
         self.env = env
-        try t.only(["size", "fps", "style", "beats", "template", "group", "shape", "cells", "clear", "end", "choreography"])
+        try t.only(["size", "fps", "style", "beats", "stills", "template", "group", "shape", "cells", "clear", "end", "choreography"])
         var beats: [String: Double] = [:]
         if let b = try t.table("beats") {
             for k in b.values.keys { beats[k] = try b.require(k, try b.number(k)) }
@@ -112,6 +119,16 @@ public final class Scene: Drawing {
             return offset == 0 ? at : at + offset
         }
         clearAt = try time(t, "clear") ?? beats["snap"]
+        var stills: [String: Double] = [:]
+        if let s = try t.table("stills") {
+            for k in s.values.keys {
+                guard !k.isEmpty, k.allSatisfy({ $0 == "_" || ($0.isASCII && ($0.isLetter || $0.isNumber)) }) else {
+                    throw LivenError("\(s.here(k)): a still's name is letters, digits and `_`")
+                }
+                stills[k] = try s.require(k, try time(s, k))
+            }
+        }
+        self.stills = stills
 
         let templates = try t.table("template")
         let motion = env.style.motion
@@ -420,8 +437,13 @@ public final class Scene: Drawing {
         let lit = actors.compactMap { a in a.tuck.flatMap { $0.light ? $0.at + a.index * $0.stagger + $0.dur : nil } }
         allIn = lit.max().map { $0 + 0.02 }
 
+        let still = clearAt == nil && !actors.contains(where: Scene.moves) && !groups.contains(where: Scene.moves)
+        isStill = still
         if let end = try time(t, "end") {
             until = end
+        } else if still {
+            // Nothing moves, so nothing has to leave: the scene is the one frame it always is.
+            until = 0
         } else {
             var last = 0.0
             for a in actors {
@@ -435,6 +457,13 @@ public final class Scene: Drawing {
             if let clearAt { last = max(last, clearAt + motion.clear) }
             until = last
         }
+    }
+
+    /// True for an actor with any act of its own, an arrival, a move, a tuck, an exit, a blink or a typing, and for
+    /// one whose shape moves while it stands.
+    private static func moves(_ a: Actor) -> Bool {
+        if case .still = a.enter {} else { return true }
+        return !a.moves.isEmpty || a.tuck != nil || a.exit != nil || a.blink != nil || a.type != nil || a.shape?.moves == true
     }
 
     /// When an actor leaves the frame for good: the earliest leaving of its own and of every group it is in. It is
@@ -647,8 +676,10 @@ public final class Scene: Drawing {
     }
 
     /// The shapes as they stand at `t`, over whatever is already in `ctx`. `ground` is how much of the ground is
-    /// still there (the shadows go with it); `shadowScale` is for a still that draws the scene smaller.
-    func paint(_ ctx: CGContext, _ t: Double, ground: Double, shadowScale: Double) throws {
+    /// still there (the shadows go with it); `shadowScale` is for a still that draws the scene smaller. `scale` is
+    /// how many times its size the whole frame is drawn: `ctx` is already scaled by it, and since a shadow's
+    /// offset and blur are not, every shadow is multiplied by it here.
+    func paint(_ ctx: CGContext, _ t: Double, ground: Double, shadowScale: Double, scale: Double = 1) throws {
         let shadow = env.style.shadow
         for a in actors {
             if let k = a.tuck, k.light, let allIn {
@@ -659,7 +690,7 @@ public final class Scene: Drawing {
                 if lit > 0 {
                     let r = CGRect(x: k.cell[0] - 6, y: k.cell[1] - 6, width: k.cell[2] + 12, height: k.cell[3] + 12)
                     ctx.saveGState()
-                    ctx.setShadow(offset: .zero, blur: 18, color: CGColor(srgbRed: 1, green: 1, blue: 1, alpha: 0.9 * lit))
+                    ctx.setShadow(offset: .zero, blur: 18 * scale, color: CGColor(srgbRed: 1, green: 1, blue: 1, alpha: 0.9 * lit))
                     ctx.setStrokeColor(CGColor(srgbRed: 1, green: 1, blue: 1, alpha: lit))
                     ctx.setLineWidth(3)
                     ctx.addPath(CGPath(roundedRect: r, cornerWidth: 12, cornerHeight: 12, transform: nil))
@@ -674,11 +705,11 @@ public final class Scene: Drawing {
             if shown == 0 { continue }
             var land = 0.0
             if case .fly(let e) = a.enter { land = e.land } else if case .appear(let e) = a.enter { land = e.at }
-            let frame = ShapeFrame(w: p.w, h: p.h, alpha: p.alpha, morph: p.morph, sinceLand: since, t: t, land: land, gone: Scene.gone(a, groups: groups), restW: a.parent == nil ? a.w : a.w * restScale(a), typed: shown.flatMap { $0 < (shape.characters ?? 0) ? $0 : nil })
+            let frame = ShapeFrame(w: p.w, h: p.h, alpha: p.alpha, morph: p.morph, sinceLand: since, t: t, land: land, gone: Scene.gone(a, groups: groups), restW: a.parent == nil ? a.w : a.w * restScale(a), typed: shown.flatMap { $0 < (shape.characters ?? 0) ? $0 : nil }, scale: scale)
             ctx.saveGState()
             if shape.composited {
                 if a.shadow {
-                    ctx.setShadow(offset: CGSize(width: 0, height: shadow.dy * shadowScale), blur: shadow.blur * shadowScale, color: CGColor(srgbRed: 0, green: 0, blue: 0, alpha: shadow.alpha * ground))
+                    ctx.setShadow(offset: CGSize(width: 0, height: shadow.dy * shadowScale * scale), blur: shadow.blur * shadowScale * scale, color: CGColor(srgbRed: 0, green: 0, blue: 0, alpha: shadow.alpha * ground))
                 }
                 ctx.translateBy(x: p.x, y: p.y)
                 if p.tilt != 0 { ctx.rotate(by: p.tilt * .pi / 180) }
@@ -700,22 +731,28 @@ public final class Scene: Drawing {
     }
 
     public func image(at t: Double, panels: [Panel]) throws -> CGImage {
+        if panels.isEmpty { return try image(at: t, scale: 1, ground: true) }
         let ctx = try makeCanvas(env.width, env.height)
-        if panels.isEmpty {
-            let ground = groundAlpha(t)
-            drawGround(ctx, env, ground)
-            try paint(ctx, t, ground: ground, shadowScale: 1)
-        } else {
-            drawGround(ctx, env, 1)
-            for panel in panels {
-                ctx.saveGState()
-                ctx.translateBy(x: env.width / 2, y: panel.to)
-                ctx.scaleBy(x: panel.scale, y: panel.scale)
-                ctx.translateBy(x: -env.width / 2, y: -panel.from)
-                try paint(ctx, panel.t, ground: 1, shadowScale: panel.scale)
-                ctx.restoreGState()
-            }
+        drawGround(ctx, env, 1)
+        for panel in panels {
+            ctx.saveGState()
+            ctx.translateBy(x: env.width / 2, y: panel.to)
+            ctx.scaleBy(x: panel.scale, y: panel.scale)
+            ctx.translateBy(x: -env.width / 2, y: -panel.from)
+            try paint(ctx, panel.t, ground: 1, shadowScale: panel.scale)
+            ctx.restoreGState()
         }
+        guard let image = ctx.makeImage() else { throw LivenError("could not make the frame at t = \(t)") }
+        return image
+    }
+
+    /// The frame at `t`, `scale` times its size. The ground a moment has is the ground as it stands then, partly
+    /// clear if it is clearing; with `ground` false none is drawn, and the shapes keep the shadows they have.
+    public func image(at t: Double, scale: Double, ground: Bool) throws -> CGImage {
+        let ctx = try scale == 1 ? makeCanvas(env.width, env.height) : makeCanvas(env.width, env.height, pixels: pixels(scale: scale))
+        let there = groundAlpha(t)
+        if ground { drawGround(ctx, env, there) }
+        try paint(ctx, t, ground: there, shadowScale: 1, scale: scale)
         guard let image = ctx.makeImage() else { throw LivenError("could not make the frame at t = \(t)") }
         return image
     }

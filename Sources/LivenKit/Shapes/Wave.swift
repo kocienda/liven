@@ -34,6 +34,7 @@ struct Wave: Shape {
     }
 
     var aspect: Double? { 1 / Wave.across }
+    var moves: Bool { true }
 
     /// Bar `i`'s height at phase `p` of the period, as a share of the box's.
     static func scale(_ i: Int, _ p: Double) -> Double {

@@ -206,7 +206,7 @@ final class AddAct: NSPopUpButton, Refreshing {
 
     @objc private func add(_ sender: NSMenuItem) {
         guard let ctx, let one = ctx.one, let act = sender.representedObject as? String else { return }
-        let edit = Acting.add(act, to: one, at: ctx.layout?.time ?? 0, cells: cells)
+        let edit = Acting.add(act, to: one, at: ctx.layout?.time ?? 0, cells: cells, end: Acting.end(for: ctx.document?.scene?.drawing))
         if let list { list.opening { ctx.edit(edit) } } else { ctx.edit(edit) }
     }
 }

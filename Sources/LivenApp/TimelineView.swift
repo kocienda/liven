@@ -8,9 +8,10 @@
 // second past its end (`TimelineScale`), and holds still while a drag on the timeline is under way. Along its top
 // edge is the boundary with the canvas, which drags.
 //
-// What is selected is the window's (`TimelinePicking`): a click on a row's name, on a bar, on a beat's marker or on
-// empty rows is told to the controller, which says back what is selected. A selected thing's row is highlighted and
-// scrolled into view, its groups opened; a selected act's bar is outlined, and a selected beat's marker filled.
+// What is selected is the window's (`TimelinePicking`): a click on a row's name, on a bar, on a beat's or a still's
+// marker or on empty rows is told to the controller, which says back what is selected. A selected thing's row is
+// highlighted and scrolled into view, its groups opened; a selected act's bar is outlined, and a selected beat's or
+// still's marker filled.
 
 import AppKit
 import LivenAppCore
@@ -40,8 +41,9 @@ final class TimelineView: NSView {
     var onMarkerDrag: (TimelineRulerView.Marker, Double, NSEvent.ModifierFlags, Bool) -> Void = { _, _, _, _ in }
     /// A double-click on empty ruler, at a time: a beat to add.
     var onAddBeat: (Double) -> Void = { _ in }
-    /// A beat's name typed in its marker: the old name and the new, or nil where the typing was cancelled.
-    var onRenamed: (String, String?) -> Void = { _, _ in }
+    /// A beat's or a still's name typed in its marker: the marker as it was named and the new name, or nil where
+    /// the typing was cancelled.
+    var onRenamed: (TimelineRulerView.Marker, String?) -> Void = { _, _ in }
     /// A click on empty rows.
     var onEmpty: () -> Void = {}
 
@@ -69,9 +71,9 @@ final class TimelineView: NSView {
     private var closed: Set<SceneFile.Address> = []
     /// What is selected, as the controller last said.
     private var selected: [SceneFile.Address] = []
-    /// The field a beat's name is typed in, over its marker, and the beat's name before.
+    /// The field a beat's or a still's name is typed in, over its marker, and the marker as it was named before.
     private var nameField: NSTextField?
-    private var renaming: String?
+    private var renaming: TimelineRulerView.Marker?
     /// One line in the strip saying why the timeline changes nothing: a pile, a `.json` scene. Nil for none.
     var note: String? {
         didSet {
@@ -167,7 +169,8 @@ final class TimelineView: NSView {
         ruler.onDoubleClick = { [weak self] marker, x in
             guard let self else { return }
             switch marker {
-            case .beat(let name)?: self.editName(ofBeat: name)
+            case .beat(let name)?: self.editName(of: .beat(name))
+            case .still(let name)?: self.editName(of: .still(name))
             case .end?: return
             case nil: self.onAddBeat(max(self.scale.time(at: Double(x - Self.namesWidth) + self.offset), 0))
             }
@@ -237,6 +240,12 @@ final class TimelineView: NSView {
         set { lanes.guide = newValue }
     }
 
+    /// The scene's stills, earliest first, as markers on the ruler, drawn apart from the beats'.
+    var stills: [SceneSchedule.Still] {
+        get { ruler.stills }
+        set { ruler.stills = newValue }
+    }
+
     /// Whether the end is a marker that drags, which it is where the file says `end`.
     var endMarker: Bool {
         get { ruler.endMarker }
@@ -249,20 +258,20 @@ final class TimelineView: NSView {
         lanes.length = preview ?? length
     }
 
-    /// Opens a beat's name for typing, in a field over its marker, the name selected. Return or a click away renames
-    /// it to what was typed; Escape leaves it.
-    func editName(ofBeat name: String) {
+    /// Opens a beat's or a still's name for typing, in a field over its marker, the name selected. Return or a click
+    /// away renames it to what was typed; Escape leaves it.
+    func editName(of marker: TimelineRulerView.Marker) {
         finishNaming(commit: false)
         layoutSubtreeIfNeeded()
-        guard let m = ruler.markers().first(where: { $0.marker == .beat(name) }) else { return }
-        let field = NSTextField(string: name)
+        guard marker != .end, let m = ruler.markers().first(where: { $0.marker == marker }) else { return }
+        let field = NSTextField(string: m.name)
         field.font = TimelineRulerView.beatFont
         field.controlSize = .small
         field.frame = NSRect(x: m.tag.minX, y: m.tag.minY - 1, width: max(m.tag.width + 24, 90), height: m.tag.height + 4)
         field.delegate = self
         ruler.addSubview(field)
         nameField = field
-        renaming = name
+        renaming = marker
         window?.makeFirstResponder(field)
         field.currentEditor()?.selectAll(nil)
     }
@@ -286,6 +295,7 @@ final class TimelineView: NSView {
         lanes.selected = set
         lanes.part = part
         if case .beat(let name) = part { ruler.selectedBeat = name } else { ruler.selectedBeat = nil }
+        if case .still(let name) = part { ruler.selectedStill = name } else { ruler.selectedStill = nil }
         if changed, let first = selected.first { reveal(first) }
     }
 
@@ -454,14 +464,16 @@ extension TimelineView: NSTextFieldDelegate {
     }
 }
 
-/// The ruler: seconds with ticks across the lanes, greyed past the scene's end, the beats' markers and the end's where
-/// the file says it, and the playhead's head. A marker drags; a double-click on a beat's names it anew, and one on
-/// empty ruler adds a beat there.
+/// The ruler: seconds with ticks across the lanes, greyed past the scene's end, the beats' markers, the stills' and
+/// the end's where the file says it, and the playhead's head. A still's marker is drawn apart from a beat's: an
+/// outlined tag in orange under a small diamond, where a beat's is a filled tag in teal. A marker drags; a
+/// double-click on a beat's or a still's names it anew, and one on empty ruler adds a beat there.
 final class TimelineRulerView: NSView {
     enum Phase { case down, drag, up }
-    /// A marker on the ruler: a beat, by name, or the end.
+    /// A marker on the ruler: a beat or a still, by name, or the end.
     enum Marker: Equatable {
         case beat(String)
+        case still(String)
         case end
     }
     var onPress: (CGFloat, Phase) -> Void = { _, _ in }
@@ -490,6 +502,10 @@ final class TimelineRulerView: NSView {
     var beats: [SceneSchedule.Beat] = [] { didSet { needsDisplay = true } }
     /// The beat selected, whose marker is filled.
     var selectedBeat: String? { didSet { if selectedBeat != oldValue { needsDisplay = true } } }
+    /// The scene's stills, earliest first.
+    var stills: [SceneSchedule.Still] = [] { didSet { if stills != oldValue { needsDisplay = true } } }
+    /// The still selected, whose marker is filled.
+    var selectedStill: String? { didSet { if selectedStill != oldValue { needsDisplay = true } } }
     /// Whether the end is a marker, which it is where the file says `end`; else the edge is drawn plain.
     var endMarker = false { didSet { if endMarker != oldValue { needsDisplay = true } } }
     /// The markers of a drawing kept while the file does not read: drawn faint, and a press on one scrubs.
@@ -497,16 +513,21 @@ final class TimelineRulerView: NSView {
 
     static let beatFont = NSFont.systemFont(ofSize: NSFont.smallSystemFontSize - 2, weight: .medium)
     static let beatTint = NSColor.systemTeal
+    static let stillTint = NSColor.systemOrange
 
-    /// Each marker: its line's x and its name's tag beside it, at the ruler's top; the beats, then the end.
+    /// Each marker: its line's x and its name's tag beside it, at the ruler's top; the beats, the stills, then the
+    /// end. A still's tag leaves room for its diamond.
     func markers() -> [(marker: Marker, name: String, x: CGFloat, tag: NSRect)] {
         guard scale != nil else { return [] }
         func marker(_ m: Marker, _ name: String, _ t: Double) -> (marker: Marker, name: String, x: CGFloat, tag: NSRect) {
             let x = self.x(of: t).rounded() + 0.5
             let w = NSAttributedString(string: name, attributes: [.font: Self.beatFont]).size().width
-            return (m, name, x, NSRect(x: x, y: 2, width: w.rounded(.up) + 8, height: 13))
+            var still = false
+            if case .still = m { still = true }
+            return (m, name, x, NSRect(x: x, y: 2, width: w.rounded(.up) + (still ? 16 : 8), height: 13))
         }
-        return beats.map { marker(.beat($0.name), $0.name, $0.time) } + (endMarker ? [marker(.end, "end", length)] : [])
+        return beats.map { marker(.beat($0.name), $0.name, $0.time) } + stills.map { marker(.still($0.name), $0.name, $0.time) }
+            + (endMarker ? [marker(.end, "end", length)] : [])
     }
 
     override var isFlipped: Bool { true }
@@ -554,16 +575,35 @@ final class TimelineRulerView: NSView {
         // in grey; and the marker's line, down its band and through the ticks, leaving the seconds' names clear.
         NSGraphicsContext.current?.cgContext.setAlpha(greyed ? 0.4 : 1)
         for m in markers() {
-            let selected = m.marker == .beat(selectedBeat ?? "")
-            let tint = selected ? NSColor.controlAccentColor : m.marker == .end ? NSColor.secondaryLabelColor : Self.beatTint
+            var still = false
+            if case .still = m.marker { still = true }
+            let selected = selectedBeat.map { m.marker == .beat($0) } ?? false || selectedStill.map { m.marker == .still($0) } ?? false
+            let tint = selected ? NSColor.controlAccentColor : m.marker == .end ? NSColor.secondaryLabelColor : still ? Self.stillTint : Self.beatTint
             tint.setFill()
             NSRect(x: m.x - 0.5, y: 2, width: 1, height: band - 2).fill()
             NSRect(x: m.x - 0.5, y: bounds.height - 9, width: 1, height: 8).fill()
-            (selected ? tint : tint.withAlphaComponent(0.22)).setFill()
-            NSBezierPath(roundedRect: m.tag, xRadius: 3, yRadius: 3).fill()
             let color = selected ? NSColor.white : NSColor.labelColor
+            if still {
+                // A still: the window's own ground under an outline, and a diamond before the name.
+                (selected ? tint : NSColor.windowBackgroundColor).setFill()
+                NSBezierPath(roundedRect: m.tag, xRadius: 3, yRadius: 3).fill()
+                tint.setStroke()
+                NSBezierPath(roundedRect: m.tag.insetBy(dx: 0.5, dy: 0.5), xRadius: 3, yRadius: 3).stroke()
+                (selected ? NSColor.white : tint).setFill()
+                let c = NSPoint(x: m.tag.minX + 7, y: m.tag.midY)
+                let diamond = NSBezierPath()
+                diamond.move(to: NSPoint(x: c.x, y: c.y - 3.5))
+                diamond.line(to: NSPoint(x: c.x + 3.5, y: c.y))
+                diamond.line(to: NSPoint(x: c.x, y: c.y + 3.5))
+                diamond.line(to: NSPoint(x: c.x - 3.5, y: c.y))
+                diamond.close()
+                diamond.fill()
+            } else {
+                (selected ? tint : tint.withAlphaComponent(0.22)).setFill()
+                NSBezierPath(roundedRect: m.tag, xRadius: 3, yRadius: 3).fill()
+            }
             let label = NSAttributedString(string: m.name, attributes: [.font: Self.beatFont, .foregroundColor: color])
-            label.draw(at: NSPoint(x: m.tag.minX + 4, y: m.tag.midY - label.size().height / 2))
+            label.draw(at: NSPoint(x: m.tag.minX + (still ? 12 : 4), y: m.tag.midY - label.size().height / 2))
         }
 
         NSGraphicsContext.current?.cgContext.setAlpha(1)

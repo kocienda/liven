@@ -11,11 +11,24 @@ public struct SceneSchedule {
     public let length: Double
     /// The `[beats]`, earliest first.
     public let beats: [Beat]
+    /// The `[stills]`, the moments kept by name, earliest first.
+    public let stills: [Still]
     public let items: [Item]
 
     public struct Beat: Equatable {
         public let name: String
         public let time: Double
+    }
+
+    public struct Still: Equatable {
+        public let name: String
+        /// The second it names, with its beat and offset resolved.
+        public let time: Double
+
+        public init(name: String, time: Double) {
+            self.name = name
+            self.time = time
+        }
     }
 
     /// A stretch of time from `start` to `end`.
@@ -55,7 +68,7 @@ public struct SceneSchedule {
         /// When it is first in the frame: its own arrival, or a group's it is in, whichever is later.
         public let arrives: Double
         /// When it leaves the frame for good: the earliest leaving of its own and of every group it is in;
-        /// infinite for a thing that never leaves, in a scene whose `end` is written.
+        /// infinite for a thing that never leaves, in a scene whose `end` is written or in a still.
         public let leaves: Double
         /// Its acts, in the engine's order: how it arrives, its moves in the file's order, its tuck, its exit, its
         /// blink, its typing.
@@ -74,7 +87,8 @@ extension Scene {
         for g in groups { if let item = scheduled(g, kind: g.prop.map { .prop(group: g.name, prop: $0) } ?? .group(g.name)) { items.append(item) } }
         for a in actors { if let item = scheduled(a, kind: .shape(a.kind)) { items.append(item) } }
         let beats = self.beats.map { SceneSchedule.Beat(name: $0.key, time: $0.value) }.sorted { ($0.time, $0.name) < ($1.time, $1.name) }
-        return SceneSchedule(length: until, beats: beats, items: items)
+        let stills = self.stills.map { SceneSchedule.Still(name: $0.key, time: $0.value) }.sorted { ($0.time, $0.name) < ($1.time, $1.name) }
+        return SceneSchedule(length: until, beats: beats, stills: stills, items: items)
     }
 
     private func scheduled(_ a: Actor, kind: SceneLayout.Item.Kind) -> SceneSchedule.Item? {

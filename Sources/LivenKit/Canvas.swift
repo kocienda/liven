@@ -86,14 +86,21 @@ public final class Env {
     }
 }
 
-/// A frame to draw in: sRGB with alpha, top left origin, the scene's pixels.
-public func makeCanvas(_ width: Double, _ height: Double) throws -> CGContext {
+/// A frame to draw in: sRGB with alpha, top left origin, the scene's pixels. With `pixels`, the same frame on that
+/// many pixels: the space is still `width` by `height`, scaled to fill them.
+public func makeCanvas(_ width: Double, _ height: Double, pixels: (width: Int, height: Int)? = nil) throws -> CGContext {
     let space = CGColorSpace(name: CGColorSpace.sRGB)!
-    guard let ctx = CGContext(data: nil, width: Int(width), height: Int(height), bitsPerComponent: 8, bytesPerRow: 0, space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else {
-        throw LivenError("could not make a \(Int(width)) × \(Int(height)) canvas")
+    let px = pixels ?? (Int(width), Int(height))
+    guard let ctx = CGContext(data: nil, width: px.width, height: px.height, bitsPerComponent: 8, bytesPerRow: 0, space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else {
+        throw LivenError("could not make a \(px.width) × \(px.height) canvas")
     }
-    ctx.translateBy(x: 0, y: height)
-    ctx.scaleBy(x: 1, y: -1)
+    if pixels == nil {
+        ctx.translateBy(x: 0, y: height)
+        ctx.scaleBy(x: 1, y: -1)
+    } else {
+        ctx.translateBy(x: 0, y: Double(px.height))
+        ctx.scaleBy(x: Double(px.width) / width, y: -Double(px.height) / height)
+    }
     ctx.interpolationQuality = .high
     return ctx
 }

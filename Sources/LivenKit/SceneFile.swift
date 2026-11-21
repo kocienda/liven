@@ -448,6 +448,7 @@ extension SceneFile {
     /// Removes the key or the element at `address`: a key line with its trailing comment; an element of a one-line
     /// array or an entry of an inline table with its separating comma; an element on its own line with its line.
     /// An entry of an array of tables is deleted with its note, as `delete(at:)` does.
+    /// A table under a header of its own is removed only once it has no keys left: its header goes, with its note.
     public mutating func remove(at address: Address) throws {
         guard let found = find(address) else { throw refuse(address, "the file has nothing there") }
         switch found.owner {
@@ -467,7 +468,12 @@ extension SceneFile {
         case .field(let table, let i):
             guard !found.dotted, case .table(let entries) = table.kind else { throw refuse(address, "is inside a dotted key; set it, or remove the whole key") }
             try apply([separated(i, of: entries.map { $0.keySpan.lowerBound..<$0.value.span.upperBound }, in: table, empty: "{}")], address)
-        case .root, .slot:
+        case .slot:
+            guard case .table(let table) = found.place, let header = table.header, table.slots.isEmpty else {
+                throw refuse(address, "is a table; remove its keys, or delete an entry of an array of tables")
+            }
+            try apply([(cut(header), "")], address)
+        case .root:
             throw refuse(address, "is a table; remove its keys, or delete an entry of an array of tables")
         }
     }

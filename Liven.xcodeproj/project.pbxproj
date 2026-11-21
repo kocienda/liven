@@ -25,6 +25,7 @@
 		B1000001000000000000A030 /* NotePane.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F030 /* NotePane.swift */; };
 		B1000001000000000000A031 /* ActsPane.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F031 /* ActsPane.swift */; };
 		B1000001000000000000A032 /* SharedPanes.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F032 /* SharedPanes.swift */; };
+		B1000001000000000000A033 /* StylePane.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F033 /* StylePane.swift */; };
 		B1000001000000000000A010 /* AppIcon.icns in Resources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F010 /* AppIcon.icns */; };
 		B1000001000000000000A011 /* liven.md in Resources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F013 /* liven.md */; };
 		B1000001000000000000A020 /* LivenKit in Frameworks */ = {isa = PBXBuildFile; productRef = B1000001000000000000D001 /* LivenKit */; };
@@ -50,6 +51,7 @@
 		B1000001000000000000F030 /* NotePane.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotePane.swift; sourceTree = "<group>"; };
 		B1000001000000000000F031 /* ActsPane.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActsPane.swift; sourceTree = "<group>"; };
 		B1000001000000000000F032 /* SharedPanes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedPanes.swift; sourceTree = "<group>"; };
+		B1000001000000000000F033 /* StylePane.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StylePane.swift; sourceTree = "<group>"; };
 		B1000001000000000000F010 /* AppIcon.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = AppIcon.icns; sourceTree = "<group>"; };
 		B1000001000000000000F011 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		B1000001000000000000F012 /* icon.toml */ = {isa = PBXFileReference; lastKnownFileType = text; path = icon.toml; sourceTree = "<group>"; };
@@ -113,6 +115,7 @@
 				B1000001000000000000F030 /* NotePane.swift */,
 				B1000001000000000000F031 /* ActsPane.swift */,
 				B1000001000000000000F032 /* SharedPanes.swift */,
+				B1000001000000000000F033 /* StylePane.swift */,
 			);
 			path = Sources/LivenApp;
 			sourceTree = "<group>";
@@ -240,6 +243,7 @@
 				B1000001000000000000A030 /* NotePane.swift in Sources */,
 				B1000001000000000000A031 /* ActsPane.swift in Sources */,
 				B1000001000000000000A032 /* SharedPanes.swift in Sources */,
+				B1000001000000000000A033 /* StylePane.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

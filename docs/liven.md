@@ -63,6 +63,12 @@ Shorts carry one, kept so their frames stay exactly as posted:
 `short-language` (its own amber and green, a lighter shadow) and
 `short-layout` (a lighter blue).
 
+`[style] name` is a style's bare name, looked up in the styles folder, or a
+path ending `.toml`, which names the file itself: a relative path is read
+from the scene's folder, so a scene and a style saved beside it travel
+together. `--style <path>` on the command line stays relative to where the
+command is run.
+
 ## A scene
 
 ```toml
@@ -76,6 +82,9 @@ name = "tug"               # the default; `[style.palette]` and the rest overrid
 [beats]                    # named times. `snap` is special: the ground clears from it, and a tuck starts at it
 sessions = 3.42
 snap = 5.2
+
+[stills]                   # named moments, each a time; they draw nothing
+poster = "snap+0.3"
 
 [template.small]           # shared keys; a shape takes them with `like = "small"`, table merged into table
 kind = "pill"
@@ -95,6 +104,21 @@ tuck = { cell = "atoms.session" }
 A scene with no `[[shape]]` is its ground alone, one frame long unless it
 gives `end`: the app's File ▸ New writes one, `size` and `fps` and nothing
 else.
+
+A scene in which nothing has an act (no `fly`, `appear`, `move`, `tuck`,
+`exit`, `blink` or `type`, a prop's shapes included, and no ground that
+clears) is a still: one frame, and it needs no `end`. Given `end`, it holds
+that long as a movie. The first act a scene gains makes it a scene that
+moves, which needs `end` where nothing tucks or exits. So does a shape that
+moves while it stands, with no act written: a `wave`, a `crop`, and a `mark`
+whose state is working, awaiting or background. A scene holding one is not
+a still.
+
+`[stills]` names moments of the scene, a name and a time each, the time
+written as any time is, so a still marked on a beat follows the beat. A name
+is letters, digits and `_`. A still changes no frame: it is what
+`liven still --still <name>` draws and what the app's Export Stills writes.
+A pile takes no `[stills]`.
 
 A time is seconds, a beat's name, or a beat and an offset (`"snap+0.3"`).
 A number written in digits may stand where the beat does (`"2+0.3"`),
@@ -399,15 +423,38 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .toml or .json scene fr
   its kind, the keys there are to change (a colour even where it is the
   default), `at` and `size`. "Picture…" asks for an image and writes its path
   from the scene's folder; Crop is offered only when the scene has bindings
-  with a crop to show. A scene with no `end` gains one in the same edit, its
-  present length or 4 seconds, since a shape with no act never leaves.
+  with a crop to show. Insert writes no `end`: a scene of shapes with no acts
+  is a still. A wave, a crop and a mark in a live state move while they
+  stand, so inserting one writes `end` where the file has none, 4 seconds
+  for a still. The first act added to a still (Add Act) writes `end` in the
+  same edit where the file has none, since from then the scene moves and its
+  shapes never leave.
 - **The inspector.** A column 270 points wide down the window's right side
   shows what is selected, and every control in it is one edit, saved and
   undone as a gesture on the canvas is. View, "Hide Inspector" (⌥⌘I) puts it
   away for every window. It holds still while the scene plays.
-  - *Nothing selected:* the document. Canvas size from the table or typed,
-    the frame rate, `end` with the scene's length under it, and the style's
-    name.
+  - *Nothing selected:* two tabs, Document and Style. Document has the
+    canvas size from the table or typed, the frame rate, `end` with the
+    scene's length under it, the style as a pop-up of the styles folder's
+    styles (`tug · built-in` where the folder has no `tug.toml`), which
+    writes `style.name`, with "Choose Styles Folder…" as its last item, and
+    the scene's stills by name and time, where a click goes to one.
+  - *The Style tab* edits the look for this scene alone: every control
+    writes one key of the scene's own `[style]` overrides (`style.palette.blue`,
+    `style.shadow.blur`), never the style file, so no other scene changes.
+    It holds the style's name; Ground (colour, a second colour for a
+    gradient, pattern, pitch, and the line's colour, alpha and width);
+    Palette (a row per role with a colour well and its hex, the `-dark` tone
+    beside its role, and Add Role; a role is removed only where the scene's
+    override added it); Shadow; Motion; and Type, a family and a typeface,
+    with a warning for a font the Mac does not have. A value the scene
+    overrides is marked, a section's Reset removes that table's overrides,
+    and Revert to Style removes them all. "Save as New Style…" writes the
+    look as it stands as a new style file with every key of all five tables,
+    then, as one edit, names it in the scene and removes the overrides, so
+    the scene draws the same frames from the new file. Saved in the styles
+    folder it is named by its bare name, anywhere else by its path from the
+    scene. Undo restores the scene and leaves the new file.
   - *One shape:* its kind and address, then the kind's own fields, each key
     as the control that suits it: a pop-up of the style's colours with their
     swatches and "Custom…" for any other, a pop-up of a key's choices, a
@@ -488,6 +535,19 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .toml or .json scene fr
     scene has no rows, and a `.json` scene shows its rows and is changed in
     its text, each with a line saying so; a file that does not read keeps
     its last timeline, greyed, until it reads again.
+  - *Stills:* each of the scene's `[stills]` is a marker in the ruler's
+    band, an outlined tag with a diamond, apart from a beat's filled one.
+    Timeline, "Add Still at Playhead" writes `still` (then `still2` …) at the
+    playhead's time and opens its name for typing. A click puts the playhead
+    on it, a drag writes its time in the terms it is written in, a
+    double-click on its name renames it, and Delete and the arrows act on it
+    as on a beat.
+  - *A still's window* has no timeline: while nothing in the scene has an
+    act or moves as it stands the timeline is out of the window and the
+    canvas takes its room,
+    "Hide Timeline", Play and the two Add … at Playhead commands are
+    disabled, and the prompt stays. The timeline returns with the edit that
+    gives the scene an act, wherever that edit came from.
 - **Saving and undo.** Every gesture ends in one edit and one save: there is
   no Save command and nothing unsaved, so the file an editor or a model reads
   is what the canvas shows. A file changed on disk under a gesture is never
@@ -518,9 +578,19 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .toml or .json scene fr
 - **Exporting.** File, "Export Movie…" (⌘E, ProRes 4444 with alpha), "Export
   Frames…" (⇧⌘E, a folder of PNGs) and "Export Frame…" (⌥⌘E, the frame on
   screen) write what `liven render --movie`, `liven render --frames` and
-  `liven still` write for the same scene, styles and bindings. The first two
-  run under a sheet with a bar and Cancel; a cancelled export leaves nothing
-  behind.
+  `liven still` write for the same scene, styles and bindings. Export
+  Frame's panel has Size (1×, 2×, or Custom: a width or a height in pixels,
+  the other following so the frame keeps its shape, up to 16,384 a side)
+  and Background, which unchecked leaves the ground out and the picture
+  transparent where nothing stands; it is greyed where the style's pattern
+  is `none`. The choices are kept for the next export. On a frame one of the
+  scene's stills names, the panel offers `<scene> <name>.png` and writes the
+  still at its own time. "Export Stills…" asks for a folder and writes every
+  still as `<scene> <name>.png` with the same options; each is the file
+  `liven still --still <name>` writes with the matching size and
+  `--no-ground`. A scene of one frame has no movie and no folder of frames,
+  so those two are disabled for it. Movie, Frames and Stills run under a
+  sheet with a bar and Cancel; a cancelled export leaves nothing behind.
 - **The prompt.** Under the transport is the prompt entry, which works as
   Tug's does: an editor three lines tall that grows upward with what is
   typed, to twenty lines, and then scrolls. Say what to change ("add a small
@@ -578,7 +648,16 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .toml or .json scene fr
 ```bash
 ./vid scene still <scene> --out a.png --at 4.5
 ./vid scene still <scene> --out poster.png --panel 4.5,0.62,729,520 --panel 7,0.7,726,1250
+liven still <scene> --out a.png --still poster --scale 2 --no-ground
 ```
+
+A still of one moment is at `--at <t>` in seconds or `--still <name>`, a name
+of the scene's `[stills]`. Its size is the frame's, or one of `--scale <n>`,
+`--width <px>` and `--height <px>`: the frame keeps its shape, up to 16,384
+pixels a side. Shapes are drawn at the scale, not enlarged, and shadows
+scale with them, so a 2× still is the 1× still with twice the pixels.
+`--no-ground` leaves the ground out. These are `liven`'s; `vid scene` in
+`vids` takes `--at` and `--panel`.
 
 A `--panel` is `t,scale,from,to`: the scene as it stands at `t`, scaled about
 the frame's centre line, with its height `from` set at the still's height

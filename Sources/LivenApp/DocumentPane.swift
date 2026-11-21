@@ -1,6 +1,8 @@
 // The inspector's Document pane, shown while nothing is selected: the canvas size, the frame rate, the scene's end
-// and its length, and the style it is drawn in. Each control is one edit (`DocumentFields`), saved at once. For a
-// scene the app cannot write the controls are greyed under a line saying why.
+// and its length, and the style it is drawn in, a pop-up of the styles folder's styles that chooses one. Each
+// control is one edit (`DocumentFields`, `Styling.choose`), saved at once. For a scene the app cannot write the
+// controls are greyed under a line saying why. Under it the scene's stills are listed by name and time, where a
+// click puts the playhead on one.
 
 import AppKit
 import LivenAppCore
@@ -48,9 +50,9 @@ import LivenKit
         }
         sized(length, Pane.content, 14)
 
-        let style = LiveLabel(color: .secondaryLabelColor) { drawing().map { DocumentFields.style($0.env.style) } ?? "" }
-        style.alignment = .right
-        style.widthAnchor.constraint(lessThanOrEqualToConstant: 180).isActive = true
+        let style = StylePopUp(current: { [weak doc] in
+            doc?.scene?.file.map(Styling.current(in:)) ?? drawing()?.env.style.name ?? "tug"
+        }, set: { edit(Styling.choose($0)) })
 
         var rows: [NSView] = [paneLabel("Canvas"), canvas, dimensions, LabelRow("Frame Rate", rate), endRow, length, LabelRow("Style", style)]
         if let why {
@@ -61,5 +63,102 @@ import LivenKit
         pane.setCustomSpacing(4, after: rows[rows.count - 7])
         pane.setCustomSpacing(4, after: endRow)
         return pane
+    }
+
+    /// The scene's stills, earliest first; none for a pile or a scene that did not open.
+    static func stills(_ doc: Document) -> [SceneSchedule.Still] {
+        (doc.scene?.drawing as? Scene)?.schedule.stills ?? []
+    }
+
+    /// The Stills pane: a row a still, its name and its time as the file writes it; a click goes to it. Nil where
+    /// the scene keeps none.
+    static func stillsPane(_ doc: Document, goTo: @escaping (Double) -> Void) -> NSView? {
+        let stills = stills(doc)
+        guard !stills.isEmpty else { return nil }
+        let rows: [NSView] = stills.map { still in
+            let name = still.name
+            let time = LiveLabel(font: Pane.caption, color: .secondaryLabelColor) { [weak doc] in
+                let written = doc?.scene?.file.map { Stills.text(of: name, in: $0) } ?? ""
+                let now = doc.map { DocumentPane.stills($0).first { $0.name == name }?.time ?? still.time } ?? still.time
+                let seconds = TimeText.seconds(now) + " s"
+                return written.isEmpty || written == TimeText.seconds(now) ? seconds : "\(written) · \(seconds)"
+            }
+            let button = LiveButton(name, small: true, enabled: { true }) { [weak doc] in
+                goTo(doc.map { DocumentPane.stills($0).first { $0.name == name }?.time ?? still.time } ?? still.time)
+            }
+            button.isBordered = false
+            button.contentTintColor = .labelColor
+            button.alignment = .left
+            button.image = NSImage(systemSymbolName: "diamond.fill", accessibilityDescription: nil)
+            button.imagePosition = .imageLeading
+            button.imageScaling = .scaleProportionallyDown
+            button.toolTip = "Go to \(name)"
+            return Between(button, time, height: 18)
+        }
+        return PaneStack("Stills", gap: 4, rows)
+    }
+}
+
+/// The Style row's pop-up: every style of the styles folder by name, `tug · built-in` where the folder has no `tug`,
+/// and "Choose Styles Folder…" last. Choosing a style writes the scene's `style.name`. A style the scene names that
+/// the folder does not have, one named by its path say, is an item of its own. The folder is read when the pop-up is
+/// built, when it opens, and when the scene names a style the list does not have.
+final class StylePopUp: NSPopUpButton, Refreshing, NSMenuDelegate {
+    private let current: () -> String
+    private let set: (String) -> Void
+    private var names: [String] = []
+
+    init(current: @escaping () -> String, set: @escaping (String) -> Void) {
+        self.current = current
+        self.set = set
+        super.init(frame: .zero, pullsDown: false)
+        controlSize = .small
+        font = .systemFont(ofSize: NSFont.systemFontSize(for: .small))
+        target = self
+        action = #selector(chose(_:))
+        menu?.delegate = self
+        sized(self, 170, nil)
+        fill()
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    private func fill() {
+        let now = current()
+        var choices = Styling.choices(in: Settings().stylesFolder)
+        if !choices.contains(where: { $0.name == now }) {
+            choices.insert(StyleChoice(name: now, title: now, file: nil), at: 0)
+        }
+        names = choices.map(\.name)
+        removeAllItems()
+        for (i, choice) in choices.enumerated() {
+            let item = NSMenuItem(title: choice.title, action: nil, keyEquivalent: "")
+            item.tag = i
+            menu?.addItem(item)
+        }
+        menu?.addItem(.separator())
+        let folder = NSMenuItem(title: "Choose Styles Folder…", action: nil, keyEquivalent: "")
+        folder.tag = -1
+        menu?.addItem(folder)
+        selectItem(withTag: names.firstIndex(of: now) ?? 0)
+    }
+
+    func menuNeedsUpdate(_ menu: NSMenu) { fill() }
+
+    @objc private func chose(_ sender: Any?) {
+        let tag = selectedTag()
+        guard names.indices.contains(tag) else {
+            // The folder is chosen as File ▸ Choose Styles Folder… chooses it, and the scene opens again with it.
+            selectItem(withTag: names.firstIndex(of: current()) ?? 0)
+            NSApp.sendAction(#selector(AppDelegate.chooseStylesFolder(_:)), to: nil, from: self)
+            fill()
+            return
+        }
+        if names[tag] != current() { set(names[tag]) }
+    }
+
+    func refresh() {
+        let now = current()
+        if let i = names.firstIndex(of: now) { selectItem(withTag: i) } else { fill() }
     }
 }

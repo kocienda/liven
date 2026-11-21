@@ -1,9 +1,12 @@
 // Insert: a new shape of any kind, appended as the last `[[shape]]` so it draws over everything, standing at the
 // frame's centre. Its keys are written in the order `kind`, the kind's own, `at`, `size`; a colour is written even
 // where it is the default, so the new table shows what there is to change. Sizes are the ones that suit a frame whose
-// shorter side is 1080, scaled by the shorter side over 1080 on any other and written whole. A shape with no act
-// never leaves, and a scene with such a shape and no `end` does not read, so the same edit writes `end` where the
-// file has none: the scene's present length, or 4 seconds for a scene with nothing in it yet.
+// shorter side is 1080, scaled by the shorter side over 1080 on any other and written whole. A scene in which
+// nothing moves is a still, one frame that needs no `end`, and an insert that leaves it one writes none into it. In
+// a scene that moves, a shape with no act never leaves, and such a scene with no `end` does not read, so there the
+// same edit writes `end` where the file has none: the scene's present length. A shape that moves while it stands (a
+// live mark, a wave, a crop) makes a still a scene that moves, so its insert writes `end` too, 4 seconds for one
+// frame. The edit that gives a still its first act writes `end` the same way (`Acting.add`).
 
 import Foundation
 import LivenKit
@@ -81,8 +84,8 @@ public enum Inserting {
         return keys
     }
 
-    /// The `end` an insert writes where the file says none: the scene's length where it is more than one frame, and
-    /// 4 seconds otherwise.
+    /// The `end` written where the file says none: the scene's length where it is more than one frame, and 4 seconds
+    /// otherwise.
     public static func end(until: Double, frames: Int) -> Any {
         guard frames > 1, until > 0 else { return 4 }
         let t = (until * 1000).rounded() / 1000
@@ -103,14 +106,16 @@ public enum Inserting {
     public static func firstCrop(_ bindings: Bindings) -> String? { bindings.crops.keys.sorted().first }
 
     /// The edit that inserts a shape of `kind`, named "Insert Rect", and where the new shape will be written; nil
-    /// where `keys` gives none. `until` and `frames` are the scene's length as it is drawn now.
+    /// where `keys` gives none. `until` and `frames` are the scene's length as it is drawn now, and `still` whether
+    /// it is a still, which is given no `end` unless the new shape moves while it stands.
     public static func edit(_ kind: String, in file: SceneFile, width: Double, height: Double, until: Double, frames: Int,
-                            given: Given = Given()) -> (Edit, SceneFile.Address)? {
+                            still: Bool, given: Given = Given()) -> (Edit, SceneFile.Address)? {
         guard let keys = keys(of: kind, width: width, height: height, given: given) else { return nil }
         let count = (file.value(at: "shape") as? [Any])?.count ?? 0
         let end = self.end(until: until, frames: frames)
+        let stays = still && !ShapeKinds.moves(kind, Dictionary(keys, uniquingKeysWith: { $1 }))
         let edit = Edit("Insert \(title(kind))") { file in
-            if file.value(at: "end") == nil { try file.set(end, at: "end") }
+            if !stays, file.value(at: "end") == nil { try file.set(end, at: "end") }
             try file.append(keys, to: "shape")
         }
         return (edit, SceneFile.Address([.key("shape"), .index(count)]))

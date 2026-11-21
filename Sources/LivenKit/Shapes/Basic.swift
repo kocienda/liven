@@ -35,13 +35,14 @@ struct Window: Shape {
         }
     }
 
-    /// The window about the origin, clipped to its outline on return (the caller restores the state).
-    static func paint(_ ctx: CGContext, w: Double, h: Double, radius: Double, bar: Double, fill: CGColor, shadow: Bool) {
+    /// The window about the origin, clipped to its outline on return (the caller restores the state). `scale` is
+    /// how many times its size the frame is drawn, which the shadow is multiplied by.
+    static func paint(_ ctx: CGContext, w: Double, h: Double, radius: Double, bar: Double, fill: CGColor, shadow: Bool, scale: Double = 1) {
         let rect = CGRect(x: -w / 2, y: -h / 2, width: w, height: h)
         let path = CGPath(roundedRect: rect, cornerWidth: min(radius, w / 2), cornerHeight: min(radius, h / 2), transform: nil)
         ctx.saveGState()
         // A soft shadow so one flat reads apart from the flat under it.
-        if shadow { ctx.setShadow(offset: CGSize(width: 0, height: 14), blur: 36, color: CGColor(gray: 0, alpha: 0.5)) }
+        if shadow { ctx.setShadow(offset: CGSize(width: 0, height: 14 * scale), blur: 36 * scale, color: CGColor(gray: 0, alpha: 0.5)) }
         ctx.addPath(path)
         ctx.setFillColor(fill)
         ctx.fillPath()

@@ -15,20 +15,42 @@ public protocol Drawing {
     var env: Env { get }
     /// The second the last frame is drawn for.
     var until: Double { get }
+    /// True for a drawing in which nothing ever moves: a scene with no acts and no shape that moves while it
+    /// stands. A choreography is never one.
+    var isStill: Bool { get }
     /// A fade of the whole drawing off the picture under it, which the composer applies: when, and for how long.
     var fadeOut: (at: Double, dur: Double)? { get }
     /// Lines for `liven check`: what is in the scene and when.
     var summary: [String] { get }
     func image(at t: Double, panels: [Panel]) throws -> CGImage
+    /// The frame at `t` drawn `scale` times its size, as vectors, with every shadow multiplied to match, so a 2×
+    /// image is the 1× image with twice the pixels a side. With `ground` false the ground is left out and the
+    /// frame is transparent wherever nothing stands. At scale 1 with the ground it is `image(at:panels:)` with no
+    /// panels.
+    func image(at t: Double, scale: Double, ground: Bool) throws -> CGImage
     func writeFrame(at t: Double, to url: URL) throws
 }
 
 public extension Drawing {
     var fadeOut: (at: Double, dur: Double)? { nil }
+    var isStill: Bool { false }
     var frames: Int { Int((until * env.fps).rounded(.up)) + 1 }
     /// The files it was drawn from: the scene, its style file, its props and pictures (`Env.sources`).
     var sources: [URL] { env.sources }
     func writeFrame(at t: Double, to url: URL) throws { try writePNG(try image(at: t, panels: []), to: url) }
+
+    /// The pixels of an image drawn at `scale`: the frame's size times it, to the nearest pixel.
+    func pixels(scale: Double) throws -> (width: Int, height: Int) {
+        guard scale.isFinite, scale > 0 else { throw LivenError("a still's scale is a number above 0, not \(scale)") }
+        return (max(1, Int((env.width * scale).rounded())), max(1, Int((env.height * scale).rounded())))
+    }
+
+    /// One frame as a PNG at a scale, with or without the ground. At scale 1 with the ground it is the file
+    /// `writeFrame(at:to:)` writes, byte for byte.
+    func writeFrame(at t: Double, scale: Double, ground: Bool, to url: URL) throws {
+        if scale == 1 && ground { return try writeFrame(at: t, to: url) }
+        try writePNG(try image(at: t, scale: scale, ground: ground), to: url)
+    }
 
     /// What a caller needs to lay the frames over a movie, as one line of JSON.
     var report: String {
@@ -58,7 +80,10 @@ public func loadDrawing(text: String, at url: URL, style styleName: String? = ni
     }
     let t = Table(values, path: "")
     let look = try t.table("style")
-    let style = try Style.load(name: try styleName ?? look?.string("name") ?? "tug", dir: styles, overrides: look?.values ?? [:])
+    // A path the scene writes is read from the scene's folder; one the caller gives, from where the caller is.
+    let style = try Style.load(
+        name: try styleName ?? look?.string("name") ?? "tug", dir: styles, overrides: look?.values ?? [:],
+        folder: styleName == nil ? url.deletingLastPathComponent() : nil)
     let size = try t.numbers("size", count: [2]) ?? [1080, 1920]
     var bound = bindings
     if let cells = try t.table("cells") {

@@ -6,7 +6,7 @@
 
 **Purpose:** Overture draws motion graphics from a scene file, but making one is slow: every coordinate is worked out by hand, nothing can be dragged, nothing is timed to sound, and a look or a prop cannot be reused. The user wants many more graphics, for the `vhome` video and for use elsewhere, and wants a real app to make them in.
 
-*Written in the `vids` repo before the engine moved. Paths in the Evidence section (`Sources/OvertureKit/`, `videos/…`, `styles/overture/`) are `vids` paths as they stood at `d0c797a`; the engine's files are now under this repo's `Sources/OvertureKit/`, and the scenes and styles are still in `vids`. Stages 1 to 5 have landed, and the prompt: see [Status](#status).*
+*Written in the `vids` repo before the engine moved. Paths in the Evidence section (`Sources/OvertureKit/`, `videos/…`, `styles/overture/`) are `vids` paths as they stood at `d0c797a`; the engine's files are now under this repo's `Sources/OvertureKit/`, and the scenes and styles are still in `vids`. Stages 1 to 6 have landed, and the prompt: see [Status](#status).*
 
 ---
 
@@ -132,7 +132,7 @@ So what is wanted is a standalone application for seeing, building, timing, styl
 3. The file machinery: a lossless reader and writer for scene files. **Done** ([Status](#status)).
 4. The app as a viewer: open, play, scrub, reload on change, export [B08], [B12]. **Done** ([Status](#status)); without sound.
 5. Editing: canvas, timeline and inspector, written back to the file [B08]. **Done** ([Status](#status)).
-6. Document settings, the style editor and stills [B09], [B10].
+6. Document settings, the style editor and stills [B09], [B10]. **Done** ([Status](#status)).
 7. The library and batch export [B08], [B11], [B12].
 
 Stage 1 wrote into a new repository and changed `vids`' package manifest, so it spanned two checkouts; stages 2 onward are in this repo alone. The first open question should be answered before stage 3 is begun.
@@ -175,4 +175,6 @@ Stage 1 wrote into a new repository and changed `vids`' package manifest, so it 
 
 **Stage 5's third arc, the timeline, landed on 2026-11-20** (`briefs/liven-timeline-brief.md`), and with it stage 5. The transport's place under the canvas is now a timeline: a strip with play, the time, loop and zoom; a ruler of seconds with the beats and the end as markers; and a row for each shape, group and prop's use the file writes, in file order with groups opening over their children, each with a bar for each act and a strip for `blink` and `type`. Its height drags and View ▸ Hide Timeline (⌥⌘T) folds it to the strip and ruler. Selection is shared with the canvas, and a clicked bar opens its act in the inspector. Dragging a bar moves its act in the terms its time is written in, a beat's offset staying an offset; dragging its end writes the key that sets its length; both snap to the scene's other times. A beat's marker drags, a double-click adds or renames one, and a rename takes every time naming it along; the end drags where the file says `end`. Delete and the arrows act on a selected act or beat and never on its shape; a template's act is hatched and refused. Each is one edit through the path the canvas uses, so it changes one value with every comment in place and undoes to the file's bytes. The engine gained `SceneSchedule`, the read-only schedule the timeline is drawn from, and `SceneFile` gained `rename` and starts a table a key is set in; the Shorts' 1,149 frames are unmoved (`./check-frames`). `docs/liven.md`, "The app", is how it is used.
 
-**Next is stage 6**, document settings, the style editor and stills [B09], [B10], on a brief of its own.
+**Stage 6 landed on 2026-11-20**, styles and stills (`briefs/liven-styles-stills-brief.md`). The Document pane's Style row is a pop-up of the styles folder's styles, and with nothing selected the inspector has a second tab, Style, that edits the ground, palette, shadow, motion and type by writing the scene's own `[style]` overrides, never the style file, with Revert to Style and Save as New Style…, which writes the look as a new style file and points the scene at it with the same frames; a style saved outside the styles folder is named by a path the engine reads from the scene's folder. A scene in which nothing has an act is a still: it needs no `end`, and its window has no timeline until an edit gives it an act. A scene names moments in `[stills]`, which the timeline shows as markers made and changed as beats are and the Document tab lists. Export Frame… gained a size (1×, 2×, or a set width or height) and the choice of the ground, File ▸ Export Stills… writes every still into a folder, and `liven still` gained `--still`, `--scale`, `--width`, `--height` and `--no-ground`, so the command writes the file the app does, which a test holds byte for byte. Each change is one edit through the path the canvas uses. The Shorts' 1,149 frames are unmoved (`./check-frames`). `docs/liven.md` says each thing in "A style", "A scene", "The app" and "Stills and posters".
+
+**Next is stage 7**, the library and batch export [B08], [B11], [B12], on a brief of its own.

@@ -174,17 +174,27 @@ public enum Acting {
     }
 
     /// The edit that adds an act at a time, named "Add Move". A first act is written as an inline table on the thing;
-    /// a second move makes the lone one the first of a list and goes after the last.
-    public static func add(_ act: String, to thing: SceneFile.Address, at time: Double, cells: [String]) -> Edit {
+    /// a second move makes the lone one the first of a list and goes after the last. `end` is given where the scene
+    /// is a still (`end(for:)`): with an act its shapes must leave or the scene must end, so the same edit writes it
+    /// where the file has none.
+    public static func add(_ act: String, to thing: SceneFile.Address, at time: Double, cells: [String], end: Any? = nil) -> Edit {
         Edit("Add \(title(act))", needs: [thing]) { file in
             guard addable(to: thing, in: file, cells: cells).contains(act), let keys = starting(act, at: time, cells: cells) else {
                 throw Placing.Refusal(message: "`\(thing)` cannot take a `\(act)` now")
             }
+            if let end, file.value(at: "end") == nil { try file.set(end, at: "end") }
             let at = thing + act
             guard file.value(at: at) != nil else { return try file.set(keys, at: at) }
             try file.wrap(at: at)
             try file.insert(keys, at: (file.value(at: at) as? [Any])?.count ?? 0, in: at)
         }
+    }
+
+    /// The `end` an Add Act writes into this drawing's file where it has none: the still's length, or 4 seconds for
+    /// one frame. Nil for a scene that moves already, whose length is its own.
+    public static func end(for drawing: Drawing?) -> Any? {
+        guard let drawing, drawing.isStill else { return nil }
+        return Inserting.end(until: drawing.until, frames: drawing.frames)
     }
 
     /// The edit that takes an act away, named "Remove Move": its key, or its place in a list of several.

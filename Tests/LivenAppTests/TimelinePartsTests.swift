@@ -33,6 +33,31 @@ final class TimelinePartsTests: XCTestCase {
         XCTAssertNoThrow(try loadDrawing(text: f.text, at: chirpURL))
     }
 
+    func testDeleteAndTheArrowsActOnASelectedStill() throws {
+        let (_, file, rows) = try chirp()
+        var marked = file
+        try Stills.add("poster", at: 2).make(&marked)
+        let nudge = try TimelineParts.nudge(.still("poster"), by: TimelineParts.step(shift: true), rows: rows, in: marked).get()
+        XCTAssertEqual(nudge.name, "Move Still")
+        var moved = marked
+        try nudge.make(&moved)
+        XCTAssertEqual(moved.value(at: "stills.poster") as? Double, 2.1)
+        let remove = try TimelineParts.remove(.still("poster"), in: moved).get()
+        XCTAssertEqual(remove.name, "Remove Still")
+        try remove.make(&moved)
+        XCTAssertNil(moved.value(at: "stills.poster"))
+        XCTAssertNoThrow(try loadDrawing(text: moved.text, at: chirpURL))
+        XCTAssertThrowsError(try TimelineParts.remove(.still("poster"), in: file).get())
+        XCTAssertThrowsError(try TimelineParts.nudge(.still("poster"), by: 0.01, rows: rows, in: file).get())
+        // The part is kept while the scene keeps the still, and dropped with it.
+        let stills = [SceneSchedule.Still(name: "poster", time: 2)]
+        XCTAssertEqual(TimelinePart.still("poster").resolved(rows: rows, beats: [], stills: stills, selection: Selection()), .still("poster"))
+        XCTAssertNil(TimelinePart.still("poster").resolved(rows: rows, beats: [], stills: [], selection: Selection()))
+        var part: TimelinePart? = .beat("land")
+        TimelinePicking.still("poster", part: &part)
+        XCTAssertEqual(part, .still("poster"))
+    }
+
     func testDeleteRemovesABeatAndTheEngineRefusesOneStillNamed() throws {
         let (_, file, _) = try chirp()
         var withSpare = file

@@ -51,7 +51,9 @@ struct Mark: Shape {
         pulse = s == .background ? try env.style.hex("white") : ink
     }
 
-    var live: Bool { state == .working || state == .awaiting || state == .background }
+    static func live(_ state: State) -> Bool { state == .working || state == .awaiting || state == .background }
+    var live: Bool { Mark.live(state) }
+    var moves: Bool { live }
 
     /// A live glyph's box is the real dot's own box; a settled mark's ring is about three quarters of one.
     var inkShare: Double { live ? 1 / Mark.liveBox : 1.3 }

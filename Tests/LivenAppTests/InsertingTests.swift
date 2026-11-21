@@ -41,10 +41,11 @@ final class InsertingTests: XCTestCase {
         }
     }
 
-    /// The text an insert of `kind` leaves on `text`, with the scene's length as it is drawn before.
-    func inserted(_ kind: String, on text: String, width: Double, height: Double, until: Double = 0, frames: Int = 1) throws -> (String, SceneFile.Address) {
+    /// The text an insert of `kind` leaves on `text`, with the scene's length as it is drawn before and whether it
+    /// is a still.
+    func inserted(_ kind: String, on text: String, width: Double, height: Double, until: Double = 0, frames: Int = 1, still: Bool = true) throws -> (String, SceneFile.Address) {
         var file = try SceneFile(text: text)
-        let (edit, address) = try XCTUnwrap(Inserting.edit(kind, in: file, width: width, height: height, until: until, frames: frames, given: given(kind)))
+        let (edit, address) = try XCTUnwrap(Inserting.edit(kind, in: file, width: width, height: height, until: until, frames: frames, still: still, given: given(kind)))
         XCTAssertEqual(edit.name, "Insert " + Inserting.title(kind))
         try edit.make(&file)
         return (file.text, address)
@@ -69,8 +70,17 @@ final class InsertingTests: XCTestCase {
                 XCTAssertEqual(Array(keys.suffix(2)), ["at", "size"])
                 XCTAssertTrue(keys.dropFirst().dropLast(2).allSatisfy(kind.keys.contains), "\(kind.name): \(keys)")
                 XCTAssertEqual(file.value(at: "shape[0].at") as? [Int], [width / 2, 540])
-                XCTAssertEqual(file.value(at: "end") as? Int, 4)
-                XCTAssertEqual(scene.drawing.until, 4)
+                if ["mark", "wave", "crop"].contains(kind.name) {
+                    // A live mark, a wave and a crop move while they stand: the scene plays, and is given its `end`.
+                    XCTAssertEqual(file.value(at: "end") as? Int, 4, kind.name)
+                    XCTAssertFalse(scene.drawing.isStill, kind.name)
+                    XCTAssertEqual(scene.drawing.until, 4, kind.name)
+                } else {
+                    // The new scene is a still, one frame, and is given no `end`.
+                    XCTAssertNil(file.value(at: "end"), kind.name)
+                    XCTAssertTrue(scene.drawing.isStill, kind.name)
+                    XCTAssertEqual(scene.drawing.frames, 1, kind.name)
+                }
                 // A crop reads its capture when a frame is drawn, and the fixture has none.
                 if kind.name != "crop" { XCTAssertNoThrow(try scene.drawing.image(at: 0, panels: []), kind.name) }
             }
@@ -79,9 +89,9 @@ final class InsertingTests: XCTestCase {
 
     func testTheKeysAreWrittenInOrderAndSizesScaleWithTheShorterSide() throws {
         let (rect, _) = try inserted("rect", on: SceneText.new(width: 960, height: 1080), width: 960, height: 1080)
-        XCTAssertEqual(rect, "size = [960, 1080]\nfps = 30\nend = 4\n\n[[shape]]\nkind = \"rect\"\ncolor = \"blue\"\nat = [480, 540]\nsize = [356, 213]\n")
+        XCTAssertEqual(rect, "size = [960, 1080]\nfps = 30\n\n[[shape]]\nkind = \"rect\"\ncolor = \"blue\"\nat = [480, 540]\nsize = [356, 213]\n")
         let (pill, _) = try inserted("pill", on: SceneText.new(width: 1920, height: 1080), width: 1920, height: 1080)
-        XCTAssertEqual(pill, "size = [1920, 1080]\nfps = 30\nend = 4\n\n[[shape]]\nkind = \"pill\"\ncolor = \"blue\"\nword = \"Label\"\nat = [960, 540]\nsize = [440, 116]\n")
+        XCTAssertEqual(pill, "size = [1920, 1080]\nfps = 30\n\n[[shape]]\nkind = \"pill\"\ncolor = \"blue\"\nword = \"Label\"\nat = [960, 540]\nsize = [440, 116]\n")
         let (mark, _) = try inserted("mark", on: SceneText.new(width: 2160, height: 3840), width: 2160, height: 3840)
         XCTAssertTrue(mark.hasSuffix("[[shape]]\nkind = \"mark\"\nstate = \"working\"\nat = [1080, 1920]\nsize = 320\n"), mark)
         let (crop, _) = try inserted("crop", on: SceneText.new(width: 1080, height: 1080), width: 1080, height: 1080)
@@ -100,21 +110,40 @@ final class InsertingTests: XCTestCase {
     func testAnInsertGoesAfterTheLastShapeAndLeavesAnEndTheFileSays() throws {
         let url = package.appendingPathComponent("Examples/hello.toml")
         let original = try String(contentsOf: url, encoding: .utf8)
-        let (text, address) = try inserted("disc", on: original, width: 1080, height: 1920, until: 4.2, frames: 127)
+        let (text, address) = try inserted("disc", on: original, width: 1080, height: 1920, until: 4.2, frames: 127, still: false)
         XCTAssertEqual(address, "shape[5]")
         XCTAssertEqual(text, original + "\n[[shape]]\nkind = \"disc\"\ncolor = \"blue\"\nat = [540, 960]\nsize = [300, 300]\n")
         XCTAssertNoThrow(try loadDrawing(text: text, at: url))
 
-        // A file that says no `end` and has a length keeps that length: every shape of this one leaves by 4 s.
+        // A scene that moves, says no `end` and has a length is given that length as its `end`, since the new shape
+        // never leaves: every shape of this one leaves by 4 s.
         let endless = original.replacingOccurrences(of: "\nend = 4.2\n", with: "\n")
         let length = try loadDrawing(text: endless, at: url)
-        let (kept, _) = try inserted("disc", on: endless, width: 1080, height: 1920, until: length.until, frames: length.frames)
+        XCTAssertFalse(length.isStill)
+        let (kept, _) = try inserted("disc", on: endless, width: 1080, height: 1920, until: length.until, frames: length.frames, still: false)
+        XCTAssertNotNil(try SceneFile(text: kept).value(at: "end"))
         let after = try loadDrawing(text: kept, at: url)
         XCTAssertEqual(after.until, length.until)
         XCTAssertEqual(after.frames, length.frames)
         XCTAssertEqual(Inserting.end(until: 4.2, frames: 127) as? Double, 4.2)
         XCTAssertEqual(Inserting.end(until: 3, frames: 91) as? Int, 3)
         XCTAssertEqual(Inserting.end(until: 0, frames: 1) as? Int, 4)
+    }
+
+    func testAnInsertIntoAStillWritesNoEndAndLeavesOneTheFileSays() throws {
+        let new = SceneText.new(width: 1080, height: 1080)
+        let (one, _) = try inserted("rect", on: new, width: 1080, height: 1080)
+        let (two, address) = try inserted("disc", on: one, width: 1080, height: 1080)
+        XCTAssertEqual(address, "shape[1]")
+        XCTAssertNil(try SceneFile(text: two).value(at: "end"))
+        let drawing = try loadDrawing(text: two, at: folder.appendingPathComponent("still.toml"))
+        XCTAssertTrue(drawing.isStill)
+        XCTAssertEqual(drawing.frames, 1)
+        // A still that holds for a time keeps the `end` it says.
+        let held = "end = 3\n" + new
+        let (kept, _) = try inserted("rect", on: held, width: 1080, height: 1080, until: 3, frames: 91)
+        XCTAssertTrue(kept.hasPrefix(held))
+        XCTAssertEqual(try loadDrawing(text: kept, at: folder.appendingPathComponent("held.toml")).until, 3)
     }
 
     func testACropIsOfferedOnlyWithACaptureAndANamedCrop() {

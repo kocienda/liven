@@ -157,7 +157,8 @@ final class LivenKitTests: XCTestCase {
         let shape = "[[shape]]\nkind = \"rect\"\nat = [0, 0]\nsize = [10, 10]\n"
         XCTAssertTrue(message { _ = try self.drawing("end = 1\n" + shape + "colour = \"blue\"\n") }.contains("`shape[0].colour` is not a key here"))
         XCTAssertTrue(message { _ = try self.drawing("end = 1\n[[shape]]\nkind = \"blob\"\n") }.contains("no shape kind `blob`"))
-        XCTAssertTrue(message { _ = try self.drawing(shape) }.contains("never leaves"))
+        // A shape with no act at all is a still, one frame, and needs no `end`; one that arrives and never leaves does.
+        XCTAssertTrue(message { _ = try self.drawing(shape + "fly = { land = 1, from = [-100, 0] }\n") }.contains("never leaves"))
         XCTAssertTrue(message { _ = try self.drawing("end = 1\n" + shape + "exit = { at = \"later\" }\n") }.contains("names the beat `later`"))
         XCTAssertTrue(message { _ = try self.drawing("[beats]\nsnap = 1\n" + shape + "tuck = { cell = \"a.b\" }\n") }.contains("names `a.b`, which the bindings do not have"))
     }

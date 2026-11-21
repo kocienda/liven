@@ -17,6 +17,9 @@ public struct ShapeFrame {
     public var restW: Double
     /// For a line of text that is typing on: how many of its characters to draw. Nil draws them all.
     public var typed: Int?
+    /// How many times its size the frame is being drawn. The space is already scaled, which a shadow does not
+    /// follow: a shape that casts its own multiplies the shadow's offset and blur by this.
+    public var scale = 1.0
 }
 
 /// One kind of thing a scene can put on screen. The vocabulary is the list in `ShapeKinds`; a new mark is a new
@@ -34,6 +37,9 @@ public protocol Shape {
     func parts(w: Double, h: Double) -> [String: CGRect]
     /// How many characters the shape's line of text has, for a shape that can `type`; nil for one that cannot.
     var characters: Int? { get }
+    /// True for a shape that draws differently as time passes while it stands, with no act of its own: a live
+    /// mark's pulse, a wave's loop, a crop playing its capture. A scene that holds one is not a still.
+    var moves: Bool { get }
     func draw(_ ctx: CGContext, _ f: ShapeFrame, _ env: Env) throws
 }
 
@@ -43,6 +49,7 @@ public extension Shape {
     var inkShare: Double { 1 }
     func parts(w: Double, h: Double) -> [String: CGRect] { [:] }
     var characters: Int? { nil }
+    var moves: Bool { false }
 }
 
 public struct ShapeKind {
@@ -74,6 +81,16 @@ public enum ShapeKinds {
             throw LivenError("no shape kind `\(name)` (there are: \(all.map(\.name).joined(separator: ", ")))")
         }
         return k
+    }
+
+    /// Whether a shape of `kind` written with these keys moves while it stands (`Shape.moves`), for a caller that
+    /// is about to write one and has no shape yet.
+    public static func moves(_ kind: String, _ values: [String: Any]) -> Bool {
+        switch kind {
+        case "wave", "crop": return true
+        case "mark": return (values["state"] as? String).flatMap(Mark.State.init(rawValue:)).map(Mark.live) ?? false
+        default: return false
+        }
     }
 }
 

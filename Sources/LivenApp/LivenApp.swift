@@ -167,6 +167,7 @@ enum MainMenu {
         m.addItem(item("Export Movie…", #selector(DocumentWindowController.exportMovie(_:)), "e"))
         m.addItem(item("Export Frames…", #selector(DocumentWindowController.exportFrames(_:)), "e", [.command, .shift]))
         m.addItem(item("Export Frame…", #selector(DocumentWindowController.exportFrame(_:)), "e", [.command, .option]))
+        m.addItem(item("Export Stills…", #selector(DocumentWindowController.exportStills(_:))))
         m.addItem(.separator())
         m.addItem(item("Close", #selector(NSWindow.performClose(_:)), "w"))
         return m
@@ -247,10 +248,12 @@ enum MainMenu {
         return m
     }
 
-    /// The beats, which the ruler shows: one added where the playhead stands, its name opened for typing.
+    /// The beats and the stills, which the ruler shows: one added where the playhead stands, its name opened for
+    /// typing.
     private static func timelineMenu() -> NSMenu {
         let m = NSMenu(title: "Timeline")
         m.addItem(item("Add Beat at Playhead", #selector(DocumentWindowController.addBeatAtPlayhead(_:))))
+        m.addItem(item("Add Still at Playhead", #selector(DocumentWindowController.addStillAtPlayhead(_:))))
         return m
     }
 

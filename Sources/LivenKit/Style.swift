@@ -107,10 +107,12 @@ public struct Style {
     }
 
     /// The style a scene is drawn in: the file `<name>.toml` in `dir` (or `name` as a path), under the scene's own
-    /// `[style]` overrides. With no file to read, the name `tug` is the values written in this type.
-    public static func load(name: String, dir: URL?, overrides: [String: Any]) throws -> Style {
+    /// `[style]` overrides. With no file to read, the name `tug` is the values written in this type. A path that is
+    /// not absolute is read from `folder` (a scene's own, for a path the scene writes), or with none from the
+    /// working directory.
+    public static func load(name: String, dir: URL?, overrides: [String: Any], folder: URL? = nil) throws -> Style {
         var file: URL?
-        if name.hasSuffix(".toml") { file = URL(fileURLWithPath: name) }
+        if name.hasSuffix(".toml") { file = folder.map { URL(fileURLWithPath: name, relativeTo: $0).standardizedFileURL } ?? URL(fileURLWithPath: name) }
         else if let dir { file = dir.appendingPathComponent("\(name).toml") }
         var values: [String: Any] = ["name": name]
         if let file, FileManager.default.fileExists(atPath: file.path) {

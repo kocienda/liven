@@ -10,6 +10,32 @@ final class ActingTests: XCTestCase {
         try String(contentsOf: package.appendingPathComponent("Examples/\(name).toml"), encoding: .utf8)
     }
 
+    func testTheActThatMakesAStillMoveWritesEndWhereTheFileHasNone() throws {
+        let url = package.appendingPathComponent("Examples/still.toml")
+        let still = "size = [1080, 1080]\nfps = 30\n\n[[shape]]\nkind = \"rect\"\ncolor = \"blue\"\nat = [540, 540]\nsize = [400, 240]\n"
+        let drawing = try loadDrawing(text: still, at: url)
+        XCTAssertTrue(drawing.isStill)
+        let end = try XCTUnwrap(Acting.end(for: drawing))
+        XCTAssertEqual(end as? Int, 4)
+        // Without it the scene would not read: a shape that arrives and never leaves, and no `end`.
+        XCTAssertThrowsError(try loadDrawing(text: try made(Acting.add("fly", to: "shape[0]", at: 0, cells: []), on: still), at: url))
+        let moving = try made(Acting.add("fly", to: "shape[0]", at: 0, cells: [], end: end), on: still)
+        XCTAssertEqual(moving, "size = [1080, 1080]\nfps = 30\nend = 4\n\n[[shape]]\nkind = \"rect\"\ncolor = \"blue\"\nat = [540, 540]\nsize = [400, 240]\nfly = { land = 0, from = [-400, 0] }\n")
+        let after = try loadDrawing(text: moving, at: url)
+        XCTAssertFalse(after.isStill)
+        XCTAssertEqual(after.until, 4)
+        // A scene that moves already is given nothing, and a still that says `end` keeps what it says.
+        XCTAssertNil(Acting.end(for: after))
+        XCTAssertNil(Acting.end(for: nil))
+        let held = "end = 2.5\n" + still
+        let heldDrawing = try loadDrawing(text: held, at: url)
+        XCTAssertEqual(Acting.end(for: heldDrawing) as? Double, 2.5)
+        let heldMoving = try made(Acting.add("exit", to: "shape[0]", at: 1, cells: [], end: Acting.end(for: heldDrawing)), on: held)
+        XCTAssertEqual(heldMoving, held + "exit = { at = 1 }\n")
+        // An act that cannot be added writes no `end` either.
+        XCTAssertThrowsError(try made(Acting.add("tuck", to: "shape[0]", at: 1, cells: [], end: end), on: still))
+    }
+
     private func made(_ edit: Edit, on text: String) throws -> String {
         try Editing.preview(edit, on: try SceneFile(text: text)).text
     }

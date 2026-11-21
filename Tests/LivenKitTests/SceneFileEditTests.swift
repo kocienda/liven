@@ -172,6 +172,22 @@ final class SceneFileEditTests: XCTestCase {
         try edit(chirp, "font = \"Menlo-Bold\"        # the terminal's lines\n", "") { try $0.remove(at: "style.type.font") }
     }
 
+    func testRemoveTakesATableUnderAHeaderOnlyOnceItIsEmpty() throws {
+        var f = try SceneFile(text: "size = [9, 9]\n\n[style]\nname = \"tug\"\n\n# The terminal's face.\n[style.type]\nfont = \"Menlo-Bold\"\n\n[beats]\nplug = 1\n")
+        XCTAssertThrowsError(try f.remove(at: "style.type")) { XCTAssertTrue("\($0)".contains("`style.type`: is a table; remove its keys")) }
+        XCTAssertThrowsError(try f.remove(at: "style"))
+        try f.remove(at: "style.type.font")
+        try f.remove(at: "style.type")
+        XCTAssertEqual(f.text, "size = [9, 9]\n\n[style]\nname = \"tug\"\n\n[beats]\nplug = 1\n")
+        // A table that still holds a table under a header of its own is not empty.
+        var g = try SceneFile(text: "[style]\n\n[style.type]\nfont = \"Menlo-Bold\"\n")
+        XCTAssertThrowsError(try g.remove(at: "style"))
+        try g.remove(at: "style.type.font")
+        try g.remove(at: "style.type")
+        try g.remove(at: "style")
+        XCTAssertEqual(g.text, "")
+    }
+
     func testRemoveTakesAnElementWithItsComma() throws {
         try edit(chirp, "from = [0, 420]", "from = [420]") { try $0.remove(at: "group.cable.fly.from[0]") }
         try edit(chirp, "from = [0, 420]", "from = [0]") { try $0.remove(at: "group.cable.fly.from[1]") }
