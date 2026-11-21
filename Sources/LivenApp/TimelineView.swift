@@ -48,6 +48,10 @@ final class TimelineView: NSView {
     /// A beat's or a still's name typed in its marker: the marker as it was named and the new name, or nil where
     /// the typing was cancelled.
     var onRenamed: (TimelineRulerView.Marker, String?) -> Void = { _, _ in }
+    /// A double-click on a row's name: the thing to name anew, which the window answers with `editName(ofRow:as:)`.
+    var onRenameRow: (SceneFile.Address) -> Void = { _ in }
+    /// A thing's name typed in its row: the thing and the new name, or nil where the typing was cancelled.
+    var onRowRenamed: (SceneFile.Address, String?) -> Void = { _, _ in }
     /// A click on empty rows.
     var onEmpty: () -> Void = {}
 
@@ -78,6 +82,8 @@ final class TimelineView: NSView {
     /// The field a beat's or a still's name is typed in, over its marker, and the marker as it was named before.
     private var nameField: NSTextField?
     private var renaming: TimelineRulerView.Marker?
+    /// The thing whose row's name is being typed in `nameField`, when it is a row's rather than a marker's.
+    private var renamingRow: SceneFile.Address?
     /// One line in the strip saying why the timeline changes nothing: a pile, a `.json` scene. Nil for none.
     var note: String? {
         didSet {
@@ -193,6 +199,7 @@ final class TimelineView: NSView {
         names.onRow = { [weak self] row, shift in self?.onRow(row, shift) }
         names.onFlag = { [weak self] row, key in self?.onFlag(row, key) }
         names.onReorder = { [weak self] row, place in self?.onReorder(row, place) }
+        names.onRename = { [weak self] row in self?.onRenameRow(row.address) }
         names.onEmpty = { [weak self] in self?.onEmpty() }
         lanes.onBar = { [weak self] bar, row, handle, t in
             self?.freezeScale()
@@ -293,12 +300,38 @@ final class TimelineView: NSView {
     }
 
     private func finishNaming(commit: Bool) {
-        guard let field = nameField, let old = renaming else { return }
+        guard let field = nameField else { return }
+        let typed = field.stringValue.trimmingCharacters(in: .whitespaces)
+        if let row = renamingRow {
+            nameField = nil
+            renamingRow = nil
+            field.removeFromSuperview()
+            return onRowRenamed(row, commit ? typed : nil)
+        }
+        guard let old = renaming else { return }
         nameField = nil
         renaming = nil
-        let typed = field.stringValue.trimmingCharacters(in: .whitespaces)
         field.removeFromSuperview()
         onRenamed(old, commit ? typed : nil)
+    }
+
+    /// Opens a thing's name for typing, in a field over its row's name, the name it has (`name`, empty for a shape
+    /// with none) selected. Return or a click away renames it to what was typed; Escape leaves it.
+    func editName(ofRow address: SceneFile.Address, as name: String) {
+        finishNaming(commit: false)
+        layoutSubtreeIfNeeded()
+        guard let r = names.nameRect(of: address) else { return }
+        let field = NSTextField(string: name)
+        field.placeholderString = "Unnamed"
+        field.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+        field.controlSize = .small
+        field.frame = NSRect(x: r.minX - 3, y: r.midY - 10, width: max(r.width + 6, 90), height: 20)
+        field.delegate = self
+        names.addSubview(field)
+        nameField = field
+        renamingRow = address
+        window?.makeFirstResponder(field)
+        field.currentEditor()?.selectAll(nil)
     }
 
     /// What is selected: the things, and the act or beat beside them. A thing newly selected has its row shown, its
@@ -698,6 +731,8 @@ final class TimelineNamesView: NSView {
     var onFlag: (TimelineRow, Hiding.Key) -> Void = { _, _ in }
     /// A row dragged and dropped among its siblings.
     var onReorder: (TimelineRow, TimelineReordering.Place) -> Void = { _, _ in }
+    /// A double-click on a row's name: the thing to name anew.
+    var onRename: (TimelineRow) -> Void = { _ in }
     /// A press below the rows.
     var onEmpty: () -> Void = {}
     /// The things selected, whose rows are highlighted.
@@ -822,8 +857,19 @@ final class TimelineNamesView: NSView {
         if rows[i].opens, p.x >= x - 2 && p.x <= x + Self.triangle + 2 { return onToggle(rows[i].address) }
         let y = CGFloat(i) * CGFloat(TimelineHeights.row) - offset
         for key in [Hiding.Key.hide, .lock] where flagRect(key, y: y).insetBy(dx: -1, dy: -2).contains(p) { return onFlag(rows[i], key) }
+        // The first click selects the row; the second names it anew.
+        if event.clickCount == 2 { return onRename(rows[i]) }
         onRow(rows[i], event.modifierFlags.contains(.shift))
         held = (rows[i], p.y, false)
+    }
+
+    /// Where a thing's row draws its name, from the triangle's end to the eye; nil for a row not shown.
+    func nameRect(of address: SceneFile.Address) -> NSRect? {
+        guard let i = rows.firstIndex(where: { $0.address == address }) else { return nil }
+        let h = CGFloat(TimelineHeights.row), y = CGFloat(i) * h - offset
+        guard y + h >= 0, y <= bounds.height else { return nil }
+        let x = left(rows[i]) + Self.triangle
+        return NSRect(x: x, y: y, width: max(bounds.width - 8 - 2 * Self.flag - x, 0), height: h)
     }
 }
 

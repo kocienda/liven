@@ -316,6 +316,20 @@ in; acts are ignored). The target may come later in the file. Nothing follows
 a target as it moves: things that move together belong in one group. A
 group's name and a shape's `id` are one set of names, and none has a dot.
 
+### Names
+
+A thing's name is what the timeline shows it by and what `in` and `on` use, so it should say what the thing is in the scene: `ivory-die`, `crimson-die`, `total`, lowercase words joined by hyphens, never a letter or a number alone. A shape's name is its `id`, a group's is the key of its `[group.<name>]` table, and a prop's use is named by its `id`, else `<prop>#<n>`. There is one name per thing and no separate display name: the file refers to things by it.
+
+`liven check` ends with a note when names say nothing: a shape or a prop's use the scene writes that has acts and no `id`, and any `id` or group name of one or two characters. The note fails nothing and the scene draws as it is; give each thing it lists an `id` that says what it is. A still shape with no `id` is not noted, and a prop's own shapes are the prop file's.
+
+```
+note: names that say nothing; give each thing an `id` that says what it is, such as `ivory-die` (the scene draws as it is):
+  `ab` (group.ab) is too short to say what it is
+  shape[1], a disc with acts, has no `id`
+```
+
+In the app anything in a scene is renamed in place, and the rename carries through the file (see "The inspector" and "The timeline" under "The app").
+
 ### Props
 
 A prop is a saved group: a file of shapes written once, in a space of their
@@ -592,6 +606,17 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     cannot say a ground has no second colour, so a scene embedded this way
     and drawn with a styles folder whose `tug.toml` gives `ground.to` takes
     that one key from it.
+  - *Name:* with one shape, group or prop's use selected, the pane opens with
+    its name, "Unnamed" for a shape with none. A name typed there and
+    entered renames it through the whole file as one edit: its `id` (or a
+    new one), every `in` and every `on = "<name>.<part>"` that names it, and
+    for a group its table's key and every header and dotted key under it,
+    with nothing else in the file moved. Naming a prop's use that had no
+    `id` renumbers the unnamed uses of the same prop after it (`phone#2`
+    becomes `phone#1`), and what named them by number goes with them. An
+    empty name, one with a dot and one already taken are refused in the bar,
+    saying why, and the field goes back to the name it had. A renamed
+    group stays selected under its new name. One undo puts every byte back.
   - *One shape:* its kind and address, then the kind's own fields, each key
     as the control that suits it: a pop-up of the style's colours with their
     swatches and "Custom…" for any other, a pop-up of a key's choices, a
@@ -648,7 +673,10 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     `blink` and `type`, and a faint band behind both shows when the thing is
     there. Each bar carries its act's keyframes as dots: a fly's take-off and
     landing, an appear's, tuck's, exit's and type's start and end, each step
-    of a move's, and each change of a blink between dark and lit. Dots that
+    of a move's, and each change of a blink between dark and lit. A
+    double-click on a row's name opens it for typing; Return renames the
+    thing as the inspector's Name does, and Escape or a click elsewhere
+    leaves it. Dots that
     would stand closer than a bar's ends at the zoom are not drawn.
   - *Hide and lock:* a click on a row's eye writes `hide = true` on that
     thing, and another removes it; its lock writes and removes `lock = true`
@@ -912,7 +940,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     on a place or a size a param holds is refused in the bar, naming the
     param.
   - *What is not offered.* A prop's shape may say less than a scene's, so
-    Add Act has no `tuck`, Insert has no Prop, there is no ID and no group,
+    Add Act has no `tuck`, Insert has no Prop, there is no Name and no group (a double-click on a row's name says in the bar that a prop's shapes take no names, and that a use is named in the scene that uses it),
     and neither Insert nor Add Act writes an `end`; beats, stills, the
     canvas size, bindings, templates and dropped props and styles are the
     scene's and are not offered either.
@@ -1027,13 +1055,20 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     Code's default, Opus, Sonnet or Haiku). It runs in the
     scene's folder with edits accepted and anything else that would ask
     denied: it may read and edit files and run the `liven` the app carries to
-    check the scene, nothing more. The app's environment's API keys and
+    check the scene and to draw stills of it, nothing more. Its stills go in
+    the session's own pictures folder (`<tmp>/Liven/<session>/`, removed
+    when the app quits), never beside the scene, and it is told to draw and
+    read one before finishing whenever its change is something to be seen,
+    a pose, a direction or a colour. The app's environment's API keys and
     tokens are not passed to it, so it uses its own sign-in.
   - *Anthropic API*, with a key kept in the Keychain and nowhere else (the
     pane shows only whether one is set, with Save and Remove Key), and a
     model from those the key may use (Claude Opus 5.5 unless another is
     chosen). The AI changes the scene through two tools, one that
-    replaces a single exact stretch of the text and one that writes it whole;
+    replaces a single exact stretch of the text and one that writes it whole,
+    and looks at it through a third, `draw_frame`, which takes a time in
+    seconds or a beat's name and answers with the frame the engine draws
+    from the scene as it stands, as an image;
     a change that does not read is not saved, and the AI is told the
     engine's error to fix it. A prompt stops after 16 rounds. A request the
     model declines says so, and on models that take it the API answers
@@ -1044,7 +1079,8 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   AI connection to use the prompt" beside a button to the AI pane. The app
   carries this reference (`liven.md`) and the `liven` command in its
   resources, and both connections are told to read the one and check with
-  the other.
+  the other, and to give every shape and group they make an `id` that says
+  what it is (see "Names").
 
 ## Stills and posters
 

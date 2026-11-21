@@ -1,0 +1,214 @@
+import LivenAppCore
+import LivenKit
+import XCTest
+
+/// Renaming a shape, a group or a prop's use: the name and every `in` and `on` that names it, as one saved edit
+/// that one undo takes back to the original bytes, over a real scene file with the example phone prop beside it.
+final class RenamingTests: XCTestCase {
+    let package = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+    var folder: URL!
+    var scene: URL!
+
+    let original = """
+        size = [800, 600]
+        end = 2
+
+        # the dice, which roll in together
+        [group.d]
+        at = [400, 300]
+        appear = { at = 0.5 }
+
+        [group.d.move]
+        at = 1
+        to = [420, 300]
+
+        [group.pair]
+        at = [0, 0]
+        in = "d"
+
+        [[shape]]                  # the first die
+        kind = "rect"
+        id = "a"
+        color = "blue"
+        at = [0, 0]
+        size = [40, 40]
+        in = "d"
+
+        [[shape]]
+        kind = "disc"
+        color = "red"
+        size = 10
+        on = "a.box"
+        appear = { at = 1 }
+
+        [[shape]]
+        kind = "rect"
+        color = "green"
+        size = [20, 20]
+        at = [10, 10]
+        in = "pair"
+
+        [[shape]]
+        prop = "phone"
+        at = [200, 300]
+        scale = 0.2
+
+        [[shape]]
+        prop = "phone"
+        at = [600, 300]
+        scale = 0.2
+
+        [[shape]]
+        kind = "rect"
+        color = "ink"
+        size = [10, 10]
+        at = [0, 0]
+        in = "phone#2"
+
+        """
+
+    override func setUpWithError() throws {
+        folder = FileManager.default.temporaryDirectory.appendingPathComponent("liven-rename-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder.appendingPathComponent("props"), withIntermediateDirectories: true)
+        try FileManager.default.copyItem(at: package.appendingPathComponent("Examples/props/phone.toml"), to: folder.appendingPathComponent("props/phone.toml"))
+        scene = folder.appendingPathComponent("dice.toml")
+        try Data(original.utf8).write(to: scene)
+    }
+
+    override func tearDownWithError() throws {
+        try? FileManager.default.removeItem(at: folder)
+    }
+
+    func held() throws -> SceneFile { try SceneFile(contentsOf: scene) }
+    /// A rename that was not saved, which fails the test that asked for it, saying what came of it instead.
+    struct NotSaved: Error { let result: String }
+    func draws(_ file: SceneFile) throws { _ = try SceneLoad.draw(file, with: OpenOptions()).get() }
+
+    /// The rename saved, after checking the scene still draws; the file it leaves and its undo step.
+    func renamed(_ address: SceneFile.Address, to name: String, in file: SceneFile? = nil) throws -> (SceneFile, UndoStep) {
+        let file = try file ?? held()
+        let edit = try Renaming.rename(address, to: name, in: file)
+        let result = Editing.perform(edit, on: file, check: draws)
+        guard case .saved(let saved, let step) = result else { throw NotSaved(result: "\(result)") }
+        XCTAssertEqual(step.name, "Rename")
+        return (saved, step)
+    }
+
+    func testTheScenesNamesAreReadAsTheTimelineShowsThem() throws {
+        let file = try held()
+        XCTAssertEqual(Renaming.name(of: "group.d", in: file), "d")
+        XCTAssertEqual(Renaming.name(of: "shape[0]", in: file), "a")
+        XCTAssertNil(Renaming.name(of: "shape[1]", in: file))
+        XCTAssertEqual(Renaming.name(of: "shape[3]", in: file), "phone#1")
+        XCTAssertEqual(Renaming.name(of: "shape[4]", in: file), "phone#2")
+        XCTAssertNil(Renaming.name(of: "shape[9]", in: file))
+        XCTAssertEqual(Renaming.names(in: file), ["d", "pair", "a", "phone#1", "phone#2"])
+        try draws(file)
+    }
+
+    /// A shape's `id` and every `on` that places a thing on one of its parts.
+    func testAShapeIsRenamedWithTheOnThatNamesItsPart() throws {
+        let (file, step) = try renamed("shape[0]", to: "ivory-die")
+        XCTAssertEqual(file.value(at: "shape[0].id") as? String, "ivory-die")
+        XCTAssertEqual(file.value(at: "shape[1].on") as? String, "ivory-die.box")
+        XCTAssertEqual(try String(contentsOf: scene, encoding: .utf8), original
+            .replacingOccurrences(of: "id = \"a\"", with: "id = \"ivory-die\"")
+            .replacingOccurrences(of: "on = \"a.box\"", with: "on = \"ivory-die.box\""))
+        guard case .saved(_, _) = Editing.undo(step, on: file, check: draws) else { return XCTFail("not undone") }
+        XCTAssertEqual(try String(contentsOf: scene, encoding: .utf8), original)
+    }
+
+    /// A shape with no `id` is given one, and nothing else moves.
+    func testAnUnnamedShapeIsGivenAnId() throws {
+        let (file, _) = try renamed("shape[1]", to: "pip")
+        XCTAssertEqual(file.value(at: "shape[1].id") as? String, "pip")
+        XCTAssertEqual(Renaming.name(of: "shape[1]", in: file), "pip")
+        XCTAssertEqual(file.text.components(separatedBy: "\n").count, original.components(separatedBy: "\n").count + 1)
+    }
+
+    /// A group's table key, every header and dotted key under it, and every `in` of a child, group or shape.
+    func testAGroupIsRenamedWithItsTablesAndItsChildren() throws {
+        let (file, step) = try renamed("group.d", to: "dice")
+        let text = try String(contentsOf: scene, encoding: .utf8)
+        XCTAssertTrue(text.contains("[group.dice]\nat = [400, 300]"))
+        XCTAssertTrue(text.contains("[group.dice.move]\nat = 1"))
+        XCTAssertFalse(text.contains("group.d]") || text.contains("group.d."))
+        XCTAssertEqual(file.value(at: "group.pair.in") as? String, "dice")
+        XCTAssertEqual(file.value(at: "shape[0].in") as? String, "dice")
+        XCTAssertEqual((file.value(at: "group.dice.move") as? [String: Any])?["at"] as? Int, 1)
+        // The comment above it and the rest of the file are as they were.
+        XCTAssertTrue(text.contains("# the dice, which roll in together\n[group.dice]"))
+        XCTAssertEqual(text, original
+            .replacingOccurrences(of: "[group.d]", with: "[group.dice]")
+            .replacingOccurrences(of: "[group.d.move]", with: "[group.dice.move]")
+            .replacingOccurrences(of: "in = \"d\"", with: "in = \"dice\""))
+        guard case .saved(_, _) = Editing.undo(step, on: file, check: draws) else { return XCTFail("not undone") }
+        XCTAssertEqual(try String(contentsOf: scene, encoding: .utf8), original)
+    }
+
+    /// A group written as dotted keys under `[group]` is renamed in each of them.
+    func testAGroupWrittenAsDottedKeysIsRenamed() throws {
+        let dotted = "size = [200, 200]\nend = 1\n\n[group]\nd.at = [100, 100]\nd.appear = { at = 0.5 }\n\n[[shape]]\nkind = \"rect\"\nid = \"die\"\ncolor = \"blue\"\nat = [0, 0]\nsize = [20, 20]\nin = \"d\"\n"
+        try Data(dotted.utf8).write(to: scene)
+        _ = try renamed("group.d", to: "dice")
+        XCTAssertEqual(try String(contentsOf: scene, encoding: .utf8), dotted
+            .replacingOccurrences(of: "\nd.", with: "\ndice.")
+            .replacingOccurrences(of: "in = \"d\"", with: "in = \"dice\""))
+    }
+
+    /// A group written as one inline table under `[group]` has its one key renamed in place.
+    func testAGroupWrittenInlineIsRenamed() throws {
+        let inline = "size = [200, 200]\nend = 1\n\n[group]\nd = { at = [100, 100], appear = { at = 0.5 } }   # the dice\n\n[[shape]]\nkind = \"rect\"\nid = \"die\"\ncolor = \"blue\"\nat = [0, 0]\nsize = [20, 20]\nin = \"d\"\n"
+        try Data(inline.utf8).write(to: scene)
+        _ = try renamed("group.d", to: "dice")
+        XCTAssertEqual(try String(contentsOf: scene, encoding: .utf8), inline
+            .replacingOccurrences(of: "\nd = {", with: "\ndice = {")
+            .replacingOccurrences(of: "in = \"d\"", with: "in = \"dice\""))
+    }
+
+    /// A prop's use with no `id` is given one, and what named it, or a later use of the same prop, by number is
+    /// carried: the second phone becomes the first once the first has a name of its own.
+    func testAPropsUseIsRenamedAndTheLaterUsesNumbersAreCarried() throws {
+        let (file, step) = try renamed("shape[3]", to: "left-phone")
+        XCTAssertEqual(file.value(at: "shape[3].id") as? String, "left-phone")
+        XCTAssertEqual(Renaming.name(of: "shape[4]", in: file), "phone#1")
+        XCTAssertEqual(file.value(at: "shape[5].in") as? String, "phone#1")
+
+        let (again, second) = try renamed("shape[4]", to: "right-phone", in: file)
+        XCTAssertEqual(again.value(at: "shape[5].in") as? String, "right-phone")
+        // Each rename is one step; undone latest first, they give the original bytes back.
+        guard case .saved(let once, _) = Editing.undo(second, on: again, check: draws) else { return XCTFail("not undone") }
+        guard case .saved = Editing.undo(step, on: once, check: draws) else { return XCTFail("not undone") }
+        XCTAssertEqual(try String(contentsOf: scene, encoding: .utf8), original)
+    }
+
+    /// As a command, a group's rename puts the selection on its new address, and a shape's leaves it where it is.
+    func testTheCommandSaysWhereTheThingIsOnceRenamed() throws {
+        let file = try held()
+        guard case .success(let (_, group)) = Renaming.command("group.d", to: " dice ", in: file) else { return XCTFail("refused") }
+        XCTAssertEqual(group, ["group.dice"])
+        guard case .success(let (_, shape)) = Renaming.command("shape[0]", to: "ivory-die", in: file) else { return XCTFail("refused") }
+        XCTAssertEqual(shape, ["shape[0]"])
+        guard case .failure(let refusal) = Renaming.command("shape[0]", to: "a.b", in: file) else { return XCTFail("not refused") }
+        XCTAssertEqual(refusal.message, "A name cannot have a dot, which `on` reads as the start of a part.")
+    }
+
+    func testANameThatCannotBeOneIsRefusedSayingWhy() throws {
+        let file = try held()
+        func refusal(_ address: SceneFile.Address, _ name: String) -> String? {
+            do { _ = try Renaming.rename(address, to: name, in: file); return nil }
+            catch let refused as Placing.Refusal { return refused.message }
+            catch { return "\(error)" }
+        }
+        XCTAssertEqual(refusal("shape[0]", "   "), "A name cannot be empty.")
+        XCTAssertEqual(refusal("shape[0]", "ivory.die"), "A name cannot have a dot, which `on` reads as the start of a part.")
+        XCTAssertEqual(refusal("shape[0]", "pair"), "`pair` is already the name of another thing in the scene.")
+        XCTAssertEqual(refusal("group.d", "a"), "`a` is already the name of another thing in the scene.")
+        XCTAssertEqual(refusal("shape[1]", "phone#2"), "`phone#2` is already the name of another thing in the scene.")
+        XCTAssertEqual(refusal("shape[9]", "x"), "There is nothing there to rename.")
+        XCTAssertEqual(refusal("beats.snap", "x"), "There is nothing there to rename.")
+        // The name it has already is no change, and saves nothing.
+        guard case .unchanged = Editing.perform(try Renaming.rename("shape[0]", to: " a ", in: file), on: file, check: draws) else { return XCTFail("not unchanged") }
+        XCTAssertEqual(try String(contentsOf: scene, encoding: .utf8), original)
+    }
+}

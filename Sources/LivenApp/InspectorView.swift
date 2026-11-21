@@ -27,6 +27,8 @@ final class InspectorView: NSView {
     var onEdit: (Edit) -> Void = { _ in }
     /// A change a control is in the middle of (a slider dragged, a stepper held), for the window to draw unsaved.
     var onPreview: (Edit) -> Void = { _ in }
+    /// A thing renamed in the Name pane to what was typed, for the window to rename through the file or refuse.
+    var onRename: (SceneFile.Address, String) -> Void = { _, _ in }
     /// A time to put the playhead on: a still clicked in the Document tab's list.
     var onGoTo: (Double) -> Void = { _ in }
     /// The segment shown, or the segments offered, changed: for the toolbar to show it.
@@ -67,6 +69,12 @@ final class InspectorView: NSView {
         wantsLayer = true
         context.edit = { [weak self] in self?.edit($0) }
         context.track = { [weak self] in self?.track($0) }
+        context.rename = { [weak self] address, typed in
+            guard let self else { return }
+            self.onRename(address, typed)
+            // A refused name goes back to the one the file has.
+            refreshAll(in: self.panes)
+        }
         let line = NSBox()
         line.boxType = .separator
 
@@ -233,19 +241,20 @@ final class InspectorView: NSView {
             // Several things: a count, and what they share.
             guard kinds.count == 1 else { return show([head] + SeveralPane.panes(context)) }
             let rest = [NotePane.make(context)]
+            let name = [NamePane.make(context)].compactMap { $0 }
             switch kinds[0] {
             case .shape(let kind)?:
-                // One shape: its title, its kind's own fields, where it stands, and its note.
-                show([ShapePane.title(context)] + [ShapePane.fields(of: kind, context)].compactMap { $0 } + ArrangePane.panes(context, shape: true) + rest)
+                // One shape: its title, its name, its kind's own fields, where it stands, and its note.
+                show([ShapePane.title(context)] + name + [ShapePane.fields(of: kind, context)].compactMap { $0 } + ArrangePane.panes(context, shape: true) + rest)
             case .group?:
                 // One group: its name, where it stands, and its note.
-                show([head] + ArrangePane.panes(context, shape: false) + rest)
+                show([head] + name + ArrangePane.panes(context, shape: false) + rest)
             case .prop(_, let prop)?:
-                // One prop's use: the prop's name, its params, where it stands, and its note.
+                // One prop's use: the prop's name, its own name, its params, where it stands, and its note.
                 let open = LiveButton("Edit Prop", small: false, enabled: { true }) {
                     NSApp.sendAction(#selector(DocumentWindowController.editProp(_:)), to: nil, from: nil)
                 }
-                show([head, PaneStack(nil, [sized(open, Pane.content, nil)])] + [ParamsPane.make(prop: prop, context)].compactMap { $0 }
+                show([head] + name + [PaneStack(nil, [sized(open, Pane.content, nil)])] + [ParamsPane.make(prop: prop, context)].compactMap { $0 }
                      + ArrangePane.panes(context, shape: false) + rest)
             case nil:
                 show([head])

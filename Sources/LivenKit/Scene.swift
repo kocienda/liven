@@ -82,6 +82,9 @@ public final class Scene: Drawing {
     let clearAt: Double?
     /// The `[stills]`: moments of the scene kept by name. A still draws nothing and changes no frame.
     let stills: [String: Double]
+    /// The names `liven check` notes as saying nothing: a shape the scene file writes that has an act but no `id`,
+    /// and an `id` or group name of one or two characters. A note, never a refusal: the scene draws as it is.
+    let namingNotes: [String]
     /// True for a scene in which nothing moves: no shape or group it draws, a prop's included, flies, appears,
     /// moves, tucks, exits, blinks or types, none is a shape that moves while it stands (`Shape.moves`), and the
     /// ground does not clear. `end` does not enter into it: a still with `end = 4` holds for four seconds as a
@@ -420,11 +423,22 @@ public final class Scene: Drawing {
 
         // The acts, from where each now stands.
         var groups: [Actor] = []
+        var namingNotes: [String] = []
+        /// A name of one or two characters, which nobody reading the timeline can follow.
+        func short(_ name: String) -> Bool { name.count <= 2 }
         for (i, r) in groupRest.enumerated() {
             groups.append(Actor(
                 name: groupNames[i], shape: nil, x: r.x, y: r.y, w: r.w, h: r.h, tilt: r.tilt, index: 0, shadow: false,
                 enter: try readEnter(r.table, x: r.x, y: r.y), moves: try readMoves(r.table, aspect: nil, group: true, base: r.address), tuck: nil, exit: try readExit(r.table), parent: r.parent, blink: try readBlink(r.table), prop: groupProps[i], address: r.address,
                 hide: try r.table.bool("hide"), lock: try r.table.bool("lock")))
+            // A prop's use with no `id` is named for its prop and its count, `phone#1`; drawn alone it is written nowhere.
+            guard r.address != nil else { continue }
+            let name = groupNames[i]
+            if let prop = groupProps[i], name.hasPrefix(prop + "#"), name.dropFirst(prop.count + 1).allSatisfy(\.isNumber) {
+                if Scene.acts(groups[i]) { namingNotes.append("\(r.label), a use of the prop `\(prop)` with acts, has no `id`") }
+            } else if short(name) {
+                namingNotes.append("`\(name)` (\(r.label)) is too short to say what it is")
+            }
         }
         var actors: [Actor] = []
         for (n, r) in shapeRest.enumerated() {
@@ -451,10 +465,19 @@ public final class Scene: Drawing {
                 index: try s.number("index", or: Double(n)), shadow: try s.bool("shadow", or: true),
                 enter: enter, moves: moves, tuck: tuck, exit: exit, parent: r.parent, blink: try readBlink(s), type: try readType(s, characters: shape.characters), address: r.address, kind: r.kind,
                 hide: try s.bool("hide"), lock: try s.bool("lock")))
+            // A prop's shapes are the prop file's to name, and take no `id` in the scene.
+            if r.address != nil, r.parent.flatMap({ groupProps[$0] }) == nil {
+                if let id = try s.string("id") {
+                    if short(id) { namingNotes.append("`\(id)` (\(r.label)) is too short to say what it is") }
+                } else if Scene.acts(actors[actors.count - 1]) {
+                    namingNotes.append("\(r.label), a \(r.kind) with acts, has no `id`")
+                }
+            }
         }
         // A scene with no shapes yet is its ground alone, which is where a new one in the app starts.
         self.actors = actors
         self.groups = groups
+        self.namingNotes = namingNotes
 
         let lit = actors.compactMap { a in a.tuck.flatMap { $0.light ? $0.at + a.index * $0.stagger + $0.dur : nil } }
         allIn = lit.max().map { $0 + 0.02 }
@@ -484,8 +507,13 @@ public final class Scene: Drawing {
     /// True for an actor with any act of its own, an arrival, a move, a tuck, an exit, a blink or a typing, and for
     /// one whose shape moves while it stands.
     private static func moves(_ a: Actor) -> Bool {
+        acts(a) || a.shape?.moves == true
+    }
+
+    /// True for an actor with any act of its own: an arrival, a move, a tuck, an exit, a blink or a typing.
+    private static func acts(_ a: Actor) -> Bool {
         if case .still = a.enter {} else { return true }
-        return !a.moves.isEmpty || a.tuck != nil || a.exit != nil || a.blink != nil || a.type != nil || a.shape?.moves == true
+        return !a.moves.isEmpty || a.tuck != nil || a.exit != nil || a.blink != nil || a.type != nil
     }
 
     /// When an actor leaves the frame for good: the earliest leaving of its own and of every group it is in. It is
@@ -823,6 +851,10 @@ public final class Scene: Drawing {
         for a in actors {
             let notes = [a.parent.map { "in \(groups[$0].name)" }, a.hide ? "hide" : nil, a.lock ? "lock" : nil].compactMap { $0 }
             out.append("  \(a.name)\(notes.isEmpty ? "" : " (\(notes.joined(separator: ", ")))"): \(acts(a))")
+        }
+        if !namingNotes.isEmpty {
+            out.append("note: names that say nothing; give each thing an `id` that says what it is, such as `ivory-die` (the scene draws as it is):")
+            out += namingNotes.map { "  " + $0 }
         }
         return out
     }

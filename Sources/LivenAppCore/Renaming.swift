@@ -1,0 +1,137 @@
+// Renaming a shape, a group or a prop's use: its name, and every place in the scene file that names it, as one edit.
+//
+// A thing's name is its `id` (a group's is the key of its `[group.<name>]` table), and the file refers to it by that
+// name in three ways: a shape's or group's `in`, which names the group it is in; an `on = "<name>.<part>"`, which
+// places a thing on a part of a shape; and, for a group, the table's own key and every dotted key under it. A rename
+// that missed one would leave a scene the engine refuses, so all of them move together, through `SceneFile`, which
+// changes only the characters it names. A shape with no `id` is given one; a prop's use with none, which the engine
+// names `<prop>#<n>`, is given one too, and whatever named it by that name is carried with it.
+
+import Foundation
+import LivenKit
+
+public enum Renaming {
+    /// The thing's name as the timeline shows it: its `id`, a group's key, or for a prop's use with no `id` the name
+    /// the engine gives it, `<prop>#<n>`. Nil for a shape with no `id`, and for an address that is no thing.
+    public static func name(of address: SceneFile.Address, in file: SceneFile) -> String? {
+        let steps = address.steps
+        if steps.count == 2, case .key("group") = steps[0], case .key(let name) = steps[1] {
+            return file.value(at: address) == nil ? nil : name
+        }
+        guard steps.count == 2, case .key("shape") = steps[0], case .index(let i) = steps[1] else { return nil }
+        let shapes = file.values["shape"] as? [[String: Any]] ?? []
+        guard shapes.indices.contains(i) else { return nil }
+        if let id = shapes[i]["id"] as? String { return id }
+        guard let prop = shapes[i]["prop"] as? String else { return nil }
+        let count = shapes[...i].filter { $0["prop"] as? String == prop && $0["id"] == nil }.count
+        return "\(prop)#\(count)"
+    }
+
+    /// Every name the scene's things answer to: the groups' keys, the shapes' `id`s and the names of prop uses with
+    /// none. A new name must be none of them.
+    public static func names(in file: SceneFile) -> Set<String> {
+        var names = Set((file.values["group"] as? [String: Any] ?? [:]).keys)
+        let shapes = file.values["shape"] as? [[String: Any]] ?? []
+        for i in shapes.indices {
+            if let name = name(of: SceneFile.Address([.key("shape"), .index(i)]), in: file) { names.insert(name) }
+        }
+        return names
+    }
+
+    /// The name `typed` as it would be written, or why it cannot be one: empty, with a dot, or already taken.
+    public static func check(_ typed: String, for address: SceneFile.Address, in file: SceneFile) throws -> String {
+        let new = typed.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !new.isEmpty else { throw Placing.Refusal(message: "A name cannot be empty.") }
+        guard !new.contains(".") else { throw Placing.Refusal(message: "A name cannot have a dot, which `on` reads as the start of a part.") }
+        let old = name(of: address, in: file)
+        if new != old, names(in: file).contains(new) {
+            throw Placing.Refusal(message: "`\(new)` is already the name of another thing in the scene.")
+        }
+        return new
+    }
+
+    /// The edit that renames the thing at `address` (`shape[3]` or `group.cable`) to `typed`, with every `in` and
+    /// `on` that names it: refused, saying why, for a name that cannot be one, and for an address that is no thing.
+    public static func rename(_ address: SceneFile.Address, to typed: String, in file: SceneFile) throws -> Edit {
+        guard isThing(address, in: file) else { throw Placing.Refusal(message: "There is nothing there to rename.") }
+        let new = try check(typed, for: address, in: file)
+        return Edit("Rename", needs: [address]) { file in
+            guard isThing(address, in: file) else { throw Placing.Refusal(message: "There is nothing there to rename.") }
+            let new = try check(new, for: address, in: file)
+            let old = name(of: address, in: file)
+            if old == new { return }
+
+            // The references first, by the old name, while the thing still answers to it.
+            if let old { try carry(old, to: new, in: &file) }
+            // A prop's use with no `id` is counted among its prop's: once it has one, each unnamed use after it
+            // answers to the number before its own, and what named them by number moves down with them.
+            let shapes = file.values["shape"] as? [[String: Any]] ?? []
+            if case .index(let i) = address.steps[1], shapes[i]["id"] == nil, let prop = shapes[i]["prop"] as? String {
+                let later = shapes.indices.filter { $0 > i && shapes[$0]["prop"] as? String == prop && shapes[$0]["id"] == nil }
+                let first = shapes[...i].filter { $0["prop"] as? String == prop && $0["id"] == nil }.count
+                for (k, _) in later.enumerated() {
+                    try carry("\(prop)#\(first + k + 1)", to: "\(prop)#\(first + k)", in: &file)
+                }
+            }
+            if case .key("group") = address.steps[0] {
+                try file.renameEverywhere(at: address, to: new)
+            } else {
+                try file.set(new, at: SceneFile.Address(address.steps + [.key("id")]))
+            }
+        }
+    }
+
+    /// A rename as a command takes it: the edit and where the thing is once it is made (a group's address is its
+    /// name, so it moves with it; a shape's does not), or why there is none.
+    public static func command(_ address: SceneFile.Address, to typed: String, in file: SceneFile) -> Result<(Edit, [SceneFile.Address]), Placing.Refusal> {
+        do {
+            let edit = try rename(address, to: typed, in: file)
+            let new = try check(typed, for: address, in: file)
+            if case .key("group") = address.steps[0] { return .success((edit, [SceneFile.Address([.key("group"), .key(new)])])) }
+            return .success((edit, [address]))
+        } catch let refusal as Placing.Refusal {
+            return .failure(refusal)
+        } catch {
+            return .failure(Placing.Refusal(message: "\(error)"))
+        }
+    }
+
+    /// True for a shape of the scene file or a group of its `[group]`.
+    static func isThing(_ address: SceneFile.Address, in file: SceneFile) -> Bool {
+        let steps = address.steps
+        guard steps.count == 2 else { return false }
+        switch (steps[0], steps[1]) {
+        case (.key("group"), .key):
+            return file.value(at: address) is [String: Any]
+        case (.key("shape"), .index(let i)):
+            return (file.values["shape"] as? [[String: Any]] ?? []).indices.contains(i)
+        default:
+            return false
+        }
+    }
+
+    /// Every `in = "<old>"` and `on = "<old>"` or `"<old>.<part>"` of the shapes, the groups and the templates,
+    /// written with the new name.
+    static func carry(_ old: String, to new: String, in file: inout SceneFile) throws {
+        var owners: [SceneFile.Address] = []
+        let shapes = file.values["shape"] as? [[String: Any]] ?? []
+        owners += shapes.indices.map { SceneFile.Address([.key("shape"), .index($0)]) }
+        for root in ["group", "template"] {
+            let tables = file.values[root] as? [String: Any] ?? [:]
+            owners += tables.keys.sorted().map { SceneFile.Address([.key(root), .key($0)]) }
+        }
+        for owner in owners {
+            guard let table = file.value(at: owner) as? [String: Any] else { continue }
+            if table["in"] as? String == old {
+                try file.set(new, at: SceneFile.Address(owner.steps + [.key("in")]))
+            }
+            if let on = table["on"] as? String {
+                if on == old {
+                    try file.set(new, at: SceneFile.Address(owner.steps + [.key("on")]))
+                } else if on.hasPrefix(old + "."), !old.contains(".") {
+                    try file.set(new + on.dropFirst(old.count), at: SceneFile.Address(owner.steps + [.key("on")]))
+                }
+            }
+        }
+    }
+}

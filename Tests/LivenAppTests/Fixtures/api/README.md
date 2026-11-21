@@ -4,4 +4,5 @@ They are written by hand from the documented event shape (`message_start`, `cont
 
 - `change.sse` — thinking with its signature, a sentence, and a `replace_in_scene` call whose input arrives in two pieces; it stops for the tool.
 - `done.sse` — the closing sentence; it stops at the end of the turn.
+- `draw.sse` — a sentence and a `draw_frame` call at 0.5 seconds; it stops for the tool.
 - `refusal.sse` — declined before any output, with its category.

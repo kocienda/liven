@@ -18,6 +18,8 @@ import UniformTypeIdentifiers
     var edit: (Edit) -> Void = { _ in }
     /// A change shown now and saved once the mouse comes up: a slider's, a held stepper's.
     var track: (Edit) -> Void = { _ in }
+    /// A thing renamed to what was typed, through the whole file; a refusal is said in the window's bar.
+    var rename: (SceneFile.Address, String) -> Void = { _, _ in }
 
     var file: SceneFile? { document?.scene?.file }
     var env: Env? { document?.scene?.drawing.env }

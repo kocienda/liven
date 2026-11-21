@@ -237,6 +237,11 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             case .end: break
             }
         }
+        timelineView.onRenameRow = { [weak self] address in self?.startRenaming(address) }
+        timelineView.onRowRenamed = { [weak self] address, name in
+            self?.window?.makeFirstResponder(self?.canvas)
+            if let name { self?.rename(address, to: name) }
+        }
         timelineView.onEmpty = { [weak self] in self?.picked { s, p in TimelinePicking.empty(selection: &s, part: &p) } }
         canvas.onDown = { [weak self] p, clicks, shift in self?.pressed(at: p, clicks: clicks, shift: shift) }
         canvas.onDrag = { [weak self] p, keys in self?.dragged(to: p, keys: keys) }
@@ -245,6 +250,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         canvas.onArrow = { [weak self] dx, dy, shift in self?.nudge(dx, dy, shift: shift) ?? false }
         canvas.onDelete = { [weak self] in self?.deleteSelection(nil) }
         inspector.onEdit = { [weak self] edit in self?.perform(edit) }
+        inspector.onRename = { [weak self] address, name in self?.rename(address, to: name) }
         libraryPanel.onNotice = { [weak self] text in self?.tell(text) }
         libraryPanel.onInsert = { [weak self] prop in self?.insertProp(prop, at: nil) }
         libraryPanel.onTemplate = { template in (NSApp.delegate as? AppDelegate)?.newScene(fromTemplate: template) }
@@ -976,6 +982,24 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
                 showSelection()
             }
         }
+    }
+
+    /// A double-click on a thing's row: its name opened for typing over the row, or why it has none, in the bar.
+    private func startRenaming(_ address: SceneFile.Address) {
+        guard let file = doc.scene?.file else { return }
+        if pile != nil { return tell("A pile's windows are its own and take no names") }
+        if doc.isProp { return tell("A prop's shapes take no names: name the prop's use in the scene that uses it") }
+        timelineView.editName(ofRow: address, as: Renaming.name(of: address, in: file) ?? "")
+    }
+
+    /// A thing's name typed, in its row or the inspector's Name field: Rename, every `in` and `on` that names it
+    /// following, as one undo step, the selection on it where it now is; or why not, in the bar.
+    private func rename(_ address: SceneFile.Address, to name: String) {
+        guard let file = doc.scene?.file else { return }
+        // The name it has, or none left empty, is no change.
+        if (Renaming.name(of: address, in: file) ?? "") == name.trimmingCharacters(in: .whitespacesAndNewlines) { return }
+        if selection.addresses != [address] { selection = Selection([address], scope: selection.scope) }
+        run(Renaming.command(address, to: name, in: file))
     }
 
     /// A beat's name typed in its marker: Rename Beat, every time that names it following; or why not, in the bar.

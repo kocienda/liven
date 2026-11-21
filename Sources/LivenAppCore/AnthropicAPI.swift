@@ -3,7 +3,8 @@
 // of the file's text for another, and `write_scene`, the whole file. Each change is applied to the text, read back
 // with the engine, and answered with the checker's summary or the engine's error with its line, so the model mends its
 // own mistakes; a change that reads is saved at once through `SceneFile`'s guarded save, so the picture follows the
-// work and a file somebody else changed meanwhile is never written over.
+// work and a file somebody else changed meanwhile is never written over. A third tool, `draw_frame`, changes nothing:
+// it draws a moment of the scene as it stands and answers with the picture, so the model can look at its own work.
 //
 // The request body, the event-stream reader and the tool loop are plain logic, run here over any `MessageStream`;
 // the app's is `URLSession`, and the tests' is recorded streams, with no network.
@@ -35,7 +36,7 @@ public enum AnthropicAPI {
         return headers
     }
 
-    /// The two tools, streamed as the model writes them; their input is checked here before it is used.
+    /// The three tools, streamed as the model writes them; their input is checked here before it is used.
     public static let tools: [[String: Any]] = [
         [
             "name": "replace_in_scene",
@@ -62,6 +63,19 @@ public enum AnthropicAPI {
             ] as [String: Any],
             "eager_input_streaming": true,
         ],
+        [
+            "name": "draw_frame",
+            "description": "Draw one moment of the scene as it stands, its last change that read, and see it as an image. Changes nothing. Use it to look at your work whenever a change is something to be seen, such as a pose, a direction or a colour.",
+            "input_schema": [
+                "type": "object",
+                "properties": [
+                    "at": ["type": ["number", "string"], "description": "The moment: a time in seconds, or the name of one of the scene's [beats]."],
+                ],
+                "required": ["at"],
+                "additionalProperties": false,
+            ] as [String: Any],
+            "eager_input_streaming": true,
+        ],
     ]
 
     /// What the model is told, the reference first: both are the same on every request, so they are cached.
@@ -71,9 +85,13 @@ public enum AnthropicAPI {
         blocks.append(["type": "text", "text": """
             You are working inside Liven, a macOS app that draws full-frame graphics, moving or still, from a scene file written in TOML. The user is looking at the scene in the app, which redraws it each time the file is saved.
 
-            Each message from the user gives the scene file's path and its text as it stands, then what they want. Change the scene to do it, only with the two tools: replace_in_scene for part of the file, write_scene for the whole of it. The scene may be empty, and then you write it. Keep the file's comments, and keep it a scene the engine reads.
+            Each message from the user gives the scene file's path and its text as it stands, then what they want. Change the scene to do it, only with the two tools that change it: replace_in_scene for part of the file, write_scene for the whole of it. The scene may be empty, and then you write it. Keep the file's comments, and keep it a scene the engine reads.
+
+            \(ClaudeCode.naming)
 
             After each change the app reads the scene with the engine and answers with the checker's summary, or with the engine's error and its line; a change that does not read is not saved, so mend it and try again.
+
+            To see a moment of the scene, call draw_frame with a time in seconds or a beat's name, and look at the image it answers with. Whenever your change is something to be seen, such as a pose, a direction or a colour, draw a frame of it and look before you finish.
 
             When the scene does what was asked, finish with one or two sentences saying what you changed.
             """])
@@ -237,6 +255,7 @@ public struct MessageReader {
         switch tool {
         case "replace_in_scene": return "Changing the scene"
         case "write_scene": return "Writing the scene"
+        case "draw_frame": return "Drawing a frame"
         default: return "Using \(tool)"
         }
     }
@@ -254,9 +273,55 @@ public struct SceneTools {
         self.options = options
     }
 
-    /// One call carried out: the answer for the model, and whether it is an error. A change that reads is saved.
-    public mutating func run(_ name: String, _ input: [String: Any]?) -> (answer: String, isError: Bool) {
-        guard let input else { return ("INVALID_JSON: the tool's input did not read as JSON; send the call again.", true) }
+    /// One call carried out: the answer for the model, whether it is an error, and for `draw_frame` the frame it
+    /// drew as a PNG. A change that reads is saved.
+    public mutating func run(_ name: String, _ input: [String: Any]?) -> (answer: String, isError: Bool, picture: Data?) {
+        guard let input else { return ("INVALID_JSON: the tool's input did not read as JSON; send the call again.", true, nil) }
+        if name == "draw_frame" { return drawFrame(input) }
+        let (answer, isError) = change(name, input)
+        return (answer, isError, nil)
+    }
+
+    /// A frame of the scene as the loop holds it, at a time in seconds or a beat's name, as a modest PNG.
+    func drawFrame(_ input: [String: Any]) -> (answer: String, isError: Bool, picture: Data?) {
+        let drawing: Drawing
+        switch SceneLoad.draw(file, with: options) {
+        case .success(let loaded): drawing = loaded.drawing
+        case .failure(let refused): return ("Not drawn: the engine refuses the scene: \(refused.description)", true, nil)
+        }
+        let beats = (drawing as? Scene)?.schedule.beats ?? []
+        let t: Double
+        let moment: String
+        if let number = input["at"] as? NSNumber, CFGetTypeID(number) != CFBooleanGetTypeID() {
+            t = number.doubleValue
+            moment = "\(PromptContext.seconds(t)) s"
+        } else if let name = input["at"] as? String {
+            // Only digits and a point read as seconds: `Double` would also read `inf` and `nan`, which are not times.
+            let trimmed = name.trimmingCharacters(in: .whitespaces)
+            if let seconds = Double(trimmed), trimmed.allSatisfy({ $0.isASCII && ($0.isNumber || $0 == ".") }) {
+                t = seconds
+                moment = "\(PromptContext.seconds(t)) s"
+            } else if let beat = beats.first(where: { $0.name == name }) {
+                t = beat.time
+                moment = "the beat `\(name)`, \(PromptContext.seconds(t)) s"
+            } else {
+                let names = beats.map { "`\($0.name)`" }.joined(separator: ", ")
+                return ("There is no beat `\(name)`; " + (names.isEmpty ? "the scene has no [beats]. Give a time in seconds." : "its beats are \(names)."), true, nil)
+            }
+        } else {
+            return ("draw_frame takes `at`, a time in seconds or the name of a beat.", true, nil)
+        }
+        guard t.isFinite, t >= 0, t <= drawing.until else {
+            return ("\(PromptContext.seconds(t)) s is outside the scene, which runs from 0 to \(PromptContext.seconds(drawing.until)) s.", true, nil)
+        }
+        guard let image = try? drawing.image(at: t, panels: []), let png = PromptFrame.png(image) else {
+            return ("Not drawn: the frame at \(PromptContext.seconds(t)) s could not be drawn.", true, nil)
+        }
+        return ("The frame at \(moment):", false, png)
+    }
+
+    /// A call that changes the scene, carried out.
+    mutating func change(_ name: String, _ input: [String: Any]) -> (answer: String, isError: Bool) {
         let text: String
         switch name {
         case "replace_in_scene":
@@ -340,8 +405,14 @@ public struct ToolLoop {
             case "tool_use":
                 var results: [[String: Any]] = []
                 for call in reader.calls {
-                    let (answer, isError) = tools.run(call.name, call.input)
+                    let (answer, isError, picture) = tools.run(call.name, call.input)
                     var result: [String: Any] = ["type": "tool_result", "tool_use_id": call.id, "content": answer]
+                    if let picture {
+                        result["content"] = [
+                            ["type": "text", "text": answer],
+                            ["type": "image", "source": ["type": "base64", "media_type": "image/png", "data": picture.base64EncodedString()]],
+                        ] as [[String: Any]]
+                    }
                     if isError { result["is_error"] = true }
                     results.append(result)
                 }

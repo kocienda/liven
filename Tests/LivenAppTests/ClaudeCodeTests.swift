@@ -37,7 +37,7 @@ final class ClaudeCodeTests: XCTestCase {
         let later = ClaudeCode.arguments(session: session, resuming: true, systemPrompt: "S", model: "opus", checker: URL(fileURLWithPath: "/Applications/Liven.app/Contents/Resources/liven"))
         XCTAssertEqual(Array(later.suffix(4)), ["--resume", "8f6dde47-20e5-4bb6-bc62-05d36b72ade4", "--model", "opus"])
         XCTAssertEqual(later[later.firstIndex(of: "--tools")! + 1], "Read,Edit,Write,Bash")
-        XCTAssertEqual(later[later.firstIndex(of: "--allowedTools")! + 1], "Read,Edit,Write,Bash(/Applications/Liven.app/Contents/Resources/liven check *)")
+        XCTAssertEqual(later[later.firstIndex(of: "--allowedTools")! + 1], "Read,Edit,Write,Bash(/Applications/Liven.app/Contents/Resources/liven check *),Bash(/Applications/Liven.app/Contents/Resources/liven still *)")
     }
 
     func testTheSystemPromptNamesTheSceneAndWhatTheAppCarries() {
@@ -48,6 +48,31 @@ final class ClaudeCodeTests: XCTestCase {
         let full = ClaudeCode.systemPrompt(scene: scene, reference: URL(fileURLWithPath: "/R/liven.md"), checker: URL(fileURLWithPath: "/R/liven"))
         XCTAssertTrue(full.contains("`/R/liven.md`"))
         XCTAssertTrue(full.contains("`/R/liven check /tmp/s/hello.toml`"))
+        XCTAssertFalse(full.contains("liven still"))
+    }
+
+    /// With the checker and the session's pictures folder, the AI is told to draw a still there and look at it before
+    /// it finishes a change that is something to be seen.
+    func testTheSystemPromptSaysToDrawAStillIntoThePicturesFolderAndReadIt() {
+        let scene = URL(fileURLWithPath: "/tmp/s/hello.toml")
+        let pictures = URL(fileURLWithPath: "/private/var/tmp/Liven/8f6dde47")
+        let prompt = ClaudeCode.systemPrompt(scene: scene, reference: nil, checker: URL(fileURLWithPath: "/R/liven"), pictures: pictures)
+        XCTAssertTrue(prompt.contains("`/R/liven still /tmp/s/hello.toml --at <seconds> --out /private/var/tmp/Liven/8f6dde47/<name>.png`"))
+        XCTAssertTrue(prompt.contains("read the PNG"))
+        XCTAssertTrue(prompt.contains("never beside the scene"))
+        XCTAssertTrue(prompt.contains("draw a still of it and read it before you finish"))
+        XCTAssertFalse(ClaudeCode.systemPrompt(scene: scene, reference: nil, checker: nil, pictures: pictures).contains("--out"))
+    }
+
+    /// Every prompt, with or without what the app carries, tells the AI to give what it makes a name that says what it is.
+    func testTheSystemPromptSaysToNameWhatItMakes() {
+        let scene = URL(fileURLWithPath: "/tmp/s/hello.toml")
+        for prompt in [ClaudeCode.systemPrompt(scene: scene, reference: nil, checker: nil),
+                       ClaudeCode.systemPrompt(scene: scene, reference: URL(fileURLWithPath: "/R/liven.md"), checker: URL(fileURLWithPath: "/R/liven"), pictures: URL(fileURLWithPath: "/p"))] {
+            XCTAssertTrue(prompt.contains(ClaudeCode.naming))
+        }
+        XCTAssertTrue(ClaudeCode.naming.contains("`ivory-die`"))
+        XCTAssertTrue(ClaudeCode.naming.contains("never a letter or a number alone"))
     }
 
     func testTheLoginStateReadsTheFourAnswers() throws {

@@ -2,15 +2,15 @@
 // Fit) and Rotate (the dial and Angle). Each shows what the file says in the key that holds the thing at the playhead
 // (`Measuring`), with a caption naming that key where it is not the resting one, and a typed number is set whole in
 // it. While the thing or a group it is in is in motion the three are greyed under one line saying so, as the canvas
-// refuses the drag. Under them, for a shape: its ID, its Shadow, and the group it is In and the part it is On as
-// plain text, which are shown and not changed here.
+// refuses the drag. Under them, for a shape: its Shadow, and the group it is In and the part it is On as plain text,
+// which are shown and not changed here. A thing's name is the Name pane's (`NamePane`), which heads its panes.
 
 import AppKit
 import LivenAppCore
 import LivenKit
 
 @MainActor enum ArrangePane {
-    /// The panes for the lone thing selected; `shape` adds the ID, Shadow, In and On of a shape.
+    /// The panes for the lone thing selected; `shape` adds the Shadow, In and On of a shape.
     static func panes(_ ctx: Inspecting, shape: Bool) -> [NSView] {
         let head = ArrangeHead(wrappingLabelWithString: "")
         head.font = Pane.caption
@@ -100,8 +100,6 @@ import LivenKit
         let rotate = PaneStack("Rotate", [turn, angleKey])
         guard shape else { return [position, size, rotate] }
 
-        let id = TextEntry(width: ShapePane.control, get: { [weak ctx] in FieldValue.text(ctx?.written("id")) },
-                           set: { [weak ctx] in ctx?.set("id", named: "ID", FieldValue.word($0)) })
         let shadow = Check("Shadow", get: { [weak ctx] in
             guard let ctx, let one = ctx.one, let file = ctx.file else { return true }
             return Measuring.shadow(of: one, in: file)
@@ -115,9 +113,27 @@ import LivenKit
                 return which(Measuring.placed(one, in: file))
             }
         }
-        // A prop's shape says no `id` and stands in no group, so neither is shown in a prop's window.
+        // A prop's shape stands in no group, so neither In nor On is shown in a prop's window.
         if ctx.document?.isProp == true { return [position, size, rotate, PaneStack(nil, [shadow])] }
-        return [position, size, rotate, PaneStack(nil, [LabelRow("ID", id), shadow, placed("In") { $0.in }, placed("On") { $0.on }])]
+        return [position, size, rotate, PaneStack(nil, [shadow, placed("In") { $0.in }, placed("On") { $0.on }])]
+    }
+}
+
+/// The Name pane, which heads the panes of a lone shape, group or prop's use: its name, typed in place. A name typed
+/// renames it through the whole file, every `in` and `on` that names it with it (`Renaming`), as one undo step; one
+/// that cannot be a name is refused with the reason in the window's bar, and the field goes back. A shape with no
+/// name shows none, and is given one by typing it. A prop's own shapes take no name, so a prop's window has no pane.
+@MainActor enum NamePane {
+    static func make(_ ctx: Inspecting) -> NSView? {
+        guard ctx.document?.isProp != true else { return nil }
+        let field = TextEntry(width: ShapePane.control, get: { [weak ctx] in
+            guard let ctx, let one = ctx.one, let file = ctx.file else { return "" }
+            return Renaming.name(of: one, in: file) ?? ""
+        }, placeholder: { "Unnamed" }, set: { [weak ctx] typed in
+            guard let ctx, let one = ctx.one else { return }
+            ctx.rename(one, typed)
+        })
+        return PaneStack(nil, [LabelRow("Name", field)])
     }
 }
 

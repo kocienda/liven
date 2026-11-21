@@ -437,6 +437,57 @@ extension SceneFile {
         try apply([(span.lowerBound..<end, Self.writeKey(name))], address)
     }
 
+    /// Renames the key at `address` wherever the file writes it: its own key line or inline table entry, as
+    /// `rename(at:to:)` does, or else every table header and dotted key whose path runs through it, so a table
+    /// written as `[group.cable]`, `[group.cable.move]` and `group.cable.at = …` is renamed in all three. Only the
+    /// keys' characters change. Refused for an address with an element in it, for a name the table already has,
+    /// and for a key written inside an inline table in a way none of these reach.
+    public mutating func renameEverywhere(at address: Address, to name: String) throws {
+        var path: [String] = []
+        for step in address.steps {
+            guard case .key(let k) = step else { throw refuse(address, "runs through an element; rename it in the text") }
+            path.append(k)
+        }
+        guard let old = path.last, value(at: address) != nil else { throw refuse(address, "the file has nothing there") }
+        if name == old { return }
+        let sibling = Address(Array(address.steps.dropLast()) + [.key(name)])
+        if value(at: sibling) != nil { throw refuse(address, "there is a `\(sibling)` already") }
+        if (try? rename(at: address, to: name)) != nil { return }
+
+        let depth = path.count
+        var edits: [(Range<Int>, String)] = []
+        var table: [String] = []
+        for s in document.statements {
+            switch s.kind {
+            case .header(let array, let keys):
+                table = keys
+                guard keys.count >= depth, Array(keys.prefix(depth)) == path else { continue }
+                var renamed = keys
+                renamed[depth - 1] = name
+                let written = renamed.map(Self.writeKey).joined(separator: ".")
+                edits.append((s.span, array ? "[[\(written)]]" : "[\(written)]"))
+            case .pair(let keys, let keySpan, _):
+                let full = table + keys
+                guard table.count < depth, full.count >= depth, Array(full.prefix(depth)) == path else { continue }
+                var renamed = keys
+                renamed[depth - 1 - table.count] = name
+                // A key's span runs on over the space before its `=`.
+                var end = keySpan.upperBound
+                while end > keySpan.lowerBound, Self.isSpace(chars[end - 1]) { end -= 1 }
+                edits.append((keySpan.lowerBound..<end, renamed.map(Self.writeKey).joined(separator: ".")))
+            }
+        }
+        let before = self
+        do {
+            guard !edits.isEmpty else { throw refuse(address, "is written inside an inline table; rename it in the text") }
+            try apply(edits, address)
+            guard value(at: address) == nil, value(at: sibling) != nil else { throw refuse(address, "is written in a way a rename cannot reach; rename it in the text") }
+        } catch {
+            self = before
+            throw error
+        }
+    }
+
     /// The whole text replaced by `text`, which must read; the file it was read from is kept, so a `save()` is still
     /// guarded by the bytes read or last written there. This is how an undo puts back a text it took away.
     public mutating func setText(_ text: String) throws {

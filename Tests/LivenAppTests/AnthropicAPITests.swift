@@ -1,3 +1,4 @@
+import AppKit
 import LivenAppCore
 import LivenKit
 import XCTest
@@ -50,13 +51,18 @@ final class AnthropicAPITests: XCTestCase {
         XCTAssertEqual(body["fallbacks"] as? String, "default")
         XCTAssertNil(body["thinking"])
         let tools = try XCTUnwrap(body["tools"] as? [[String: Any]])
-        XCTAssertEqual(tools.map { $0["name"] as? String }, ["replace_in_scene", "write_scene"])
+        XCTAssertEqual(tools.map { $0["name"] as? String }, ["replace_in_scene", "write_scene", "draw_frame"])
         XCTAssertTrue(tools.allSatisfy { $0["eager_input_streaming"] as? Bool == true })
         // The reference comes first and the breakpoint is on the last system block, so both are cached.
         XCTAssertEqual(system.count, 2)
         XCTAssertTrue((system[0]["text"] as? String)?.hasSuffix("# Liven") == true)
         XCTAssertNil(system[0]["cache_control"])
         XCTAssertEqual((system[1]["cache_control"] as? [String: String])?["type"], "ephemeral")
+        // The model is told to name what it makes, and to draw a frame and look at it.
+        let told = try XCTUnwrap(system[1]["text"] as? String)
+        XCTAssertTrue(told.contains(ClaudeCode.naming))
+        XCTAssertTrue(told.contains("call draw_frame"))
+        XCTAssertTrue(told.contains("draw a frame of it and look before you finish"))
         XCTAssertNoThrow(try JSONSerialization.data(withJSONObject: body))
 
         let headers = AnthropicAPI.headers(key: "k", model: "claude-opus-5-5")
@@ -126,6 +132,74 @@ final class AnthropicAPITests: XCTestCase {
         XCTAssertTrue(tools.run("replace_in_scene", nil).answer.hasPrefix("INVALID_JSON"))
         XCTAssertEqual(try String(contentsOf: scene, encoding: .utf8), original)
         XCTAssertEqual(tools.file.text, original)
+    }
+
+    /// A frame is drawn from the scene as the loop holds it, at a time in seconds or a beat's name, and changes nothing.
+    func testDrawFrameDrawsByTimeAndByBeat() throws {
+        var tools = try tools()
+        let beaten = original.replacingOccurrences(of: "end = 1\n", with: "end = 1\n\n[beats]\nsettle = 0.75\n")
+        XCTAssertFalse(tools.run("write_scene", ["text": beaten]).isError)
+        let saved = try String(contentsOf: scene, encoding: .utf8)
+
+        let byTime = tools.run("draw_frame", ["at": 0.5])
+        XCTAssertFalse(byTime.isError, byTime.answer)
+        XCTAssertEqual(byTime.answer, "The frame at 0.5 s:")
+        let png = try XCTUnwrap(byTime.picture)
+        XCTAssertEqual(Array(png.prefix(4)), [0x89, 0x50, 0x4E, 0x47])
+        let image = try XCTUnwrap(NSBitmapImageRep(data: png))
+        XCTAssertEqual(image.pixelsWide * 100, image.pixelsHigh * 200)
+
+        let asText = tools.run("draw_frame", ["at": "0.25"])
+        XCTAssertFalse(asText.isError, asText.answer)
+        XCTAssertEqual(asText.answer, "The frame at 0.25 s:")
+
+        let byBeat = tools.run("draw_frame", ["at": "settle"])
+        XCTAssertFalse(byBeat.isError, byBeat.answer)
+        XCTAssertEqual(byBeat.answer, "The frame at the beat `settle`, 0.75 s:")
+        XCTAssertNotNil(byBeat.picture)
+
+        // Drawing changes nothing.
+        XCTAssertEqual(try String(contentsOf: scene, encoding: .utf8), saved)
+        XCTAssertEqual(tools.file.text, saved)
+    }
+
+    /// What `draw_frame` cannot draw is answered, with no picture.
+    func testDrawFrameRefusesAnUnknownBeatAndAMomentOutsideTheScene() throws {
+        var tools = try tools()
+        let unknown = tools.run("draw_frame", ["at": "landing"])
+        XCTAssertTrue(unknown.isError)
+        XCTAssertNil(unknown.picture)
+        XCTAssertEqual(unknown.answer, "There is no beat `landing`; the scene has no [beats]. Give a time in seconds.")
+        XCTAssertTrue(tools.run("draw_frame", ["at": "nan"]).answer.hasPrefix("There is no beat `nan`"))
+        let late = tools.run("draw_frame", ["at": 3])
+        XCTAssertTrue(late.isError)
+        XCTAssertEqual(late.answer, "3 s is outside the scene, which runs from 0 to 1 s.")
+        XCTAssertTrue(tools.run("draw_frame", ["at": -1]).isError)
+        let missing = tools.run("draw_frame", [:])
+        XCTAssertTrue(missing.isError)
+        XCTAssertEqual(missing.answer, "draw_frame takes `at`, a time in seconds or the name of a beat.")
+        XCTAssertTrue(tools.run("draw_frame", ["at": true]).isError)
+        XCTAssertTrue(tools.run("draw_frame", ["at": ["x"]]).isError)
+    }
+
+    /// The loop answers a `draw_frame` call with the frame as an image block beside the answer's text.
+    func testTheLoopAnswersDrawFrameWithAnImage() async throws {
+        var tools = try tools()
+        let recorded = Recorded([try stream("draw"), try stream("done")])
+        var loop = ToolLoop(model: "claude-opus-5-5", system: AnthropicAPI.system(reference: nil))
+        _ = try await loop.run("how does it look", scene: scene, tools: &tools, over: recorded) { _ in }
+        let second = try XCTUnwrap(recorded.bodies[1]["messages"] as? [[String: Any]])
+        let result = try XCTUnwrap((second[2]["content"] as? [[String: Any]])?.first)
+        XCTAssertEqual(result["tool_use_id"] as? String, "toolu_03")
+        XCTAssertNil(result["is_error"])
+        let content = try XCTUnwrap(result["content"] as? [[String: Any]])
+        XCTAssertEqual(content.map { $0["type"] as? String }, ["text", "image"])
+        XCTAssertEqual(content[0]["text"] as? String, "The frame at 0.5 s:")
+        let source = try XCTUnwrap(content[1]["source"] as? [String: String])
+        XCTAssertEqual(source["media_type"], "image/png")
+        XCTAssertNotNil(Data(base64Encoded: source["data"] ?? ""))
+        XCTAssertEqual(try String(contentsOf: scene, encoding: .utf8), original)
+        XCTAssertNoThrow(try JSONSerialization.data(withJSONObject: recorded.bodies[1]))
     }
 
     func testAChangeIsNotSavedOverAFileSomebodyElseChanged() throws {

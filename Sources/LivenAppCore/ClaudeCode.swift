@@ -39,10 +39,11 @@ public enum ClaudeCode {
 
     /// The arguments of one prompt: print mode with stream-json progress, edits accepted without asking, anything
     /// else that would ask denied, and the tools limited to reading and editing files and, when the checker is given,
-    /// running it. The first prompt of a document starts its session; every later one resumes it, so a document is
-    /// one conversation. The prompt itself goes on standard input.
-    /// `pictures` is the folder the frames sent with its prompts are written to, outside the scene's folder; reading
-    /// in it is allowed by name.
+    /// running it to check the scene and to draw a still of it. The first prompt of a document starts its session;
+    /// every later one resumes it, so a document is one conversation. The prompt itself goes on standard input.
+    /// `pictures` is the session's folder for frames, the ones sent with its prompts and the stills it draws, outside
+    /// the scene's folder; reading in it is allowed by name. `still` is allowed with any arguments, as `check` is:
+    /// an allow rule cannot hold `--out` to a folder, the command writes only a PNG, and the instructions name where.
     public static func arguments(session: UUID, resuming: Bool, systemPrompt: String, model: String?, checker: URL?, pictures: URL? = nil) -> [String] {
         var tools = ["Read", "Edit", "Write"]
         var allowed = tools
@@ -50,6 +51,7 @@ public enum ClaudeCode {
         if let checker {
             tools.append("Bash")
             allowed.append("Bash(\(checker.path) check *)")
+            allowed.append("Bash(\(checker.path) still *)")
         }
         var arguments = [
             "-p",
@@ -65,18 +67,26 @@ public enum ClaudeCode {
         return arguments
     }
 
-    /// What Claude Code is told beside its own system prompt: what Liven is, which file is the scene, and, once the app
-    /// carries them, where the reference and the checker are.
-    public static func systemPrompt(scene: URL, reference: URL?, checker: URL?) -> String {
+    /// What Claude Code is told beside its own system prompt: what Liven is, which file is the scene, how to name what
+    /// it makes, and, once the app carries them, where the reference and the checker are and how to draw a still into
+    /// the session's pictures folder and look at it.
+    public static func systemPrompt(scene: URL, reference: URL?, checker: URL?, pictures: URL? = nil) -> String {
         var lines = [
             "You are working inside Liven, a macOS app that draws full-frame graphics, moving or still, from a scene file written in TOML.",
             "The user is looking at the scene `\(scene.path)` in the app, which redraws it each time the file changes. Change that file to do what the user asks; it may be empty, and then you write the scene. Keep its comments, keep it a scene the engine reads, and do not edit other files unless the user asks.",
+            naming,
         ]
         if let reference { lines.append("The reference for a scene and a style is `\(reference.path)`. Read it before you write or change the scene.") }
         if let checker { lines.append("Before you finish, run `\(checker.path) check \(scene.path)` and fix whatever it reports.") }
+        if let checker, let pictures {
+            lines.append("To see a moment of the scene, draw it with `\(checker.path) still \(scene.path) --at <seconds> --out \(pictures.path)/<name>.png` and read the PNG. Draw stills only into `\(pictures.path)`, never beside the scene. Whenever your change is something to be seen, such as a pose, a direction or a colour, draw a still of it and read it before you finish.")
+        }
         lines.append("Finish with one or two sentences saying what you changed.")
         return lines.joined(separator: "\n\n")
     }
+
+    /// How the AI is told to name what it makes, the same through either connection.
+    public static let naming = "Give every shape and group you make an `id` that says what the thing is in the scene, such as `ivory-die`, `crimson-die` or `total`: lowercase words joined by hyphens, never a letter or a number alone. A thing you find unnamed or badly named in a scene you are editing may be left as it is unless the user asks."
 
     /// The folder a session's frames are written to: in the temporary folder, under the session's id, so it is never
     /// beside the scene and never mistaken for part of it.
@@ -303,10 +313,12 @@ public final class ClaudeCodeConnection: Connection {
     public func send(_ request: PromptRequest, progress: @escaping @Sendable (ConnectionProgress) -> Void) async throws -> String {
         guard let claude = ClaudeCode.find(settings) else { throw ClaudeCodeConnection.notInstalled }
         let picture = request.context.frame.flatMap(write)
+        // The folder is there before the session runs, so a still it draws has somewhere to land.
+        try? FileManager.default.createDirectory(at: pictures, withIntermediateDirectories: true)
         let arguments = ClaudeCode.arguments(
             session: session, resuming: begun,
-            systemPrompt: ClaudeCode.systemPrompt(scene: request.scene, reference: reference, checker: checker),
-            model: settings.claudeModel, checker: checker, pictures: picture == nil ? nil : pictures)
+            systemPrompt: ClaudeCode.systemPrompt(scene: request.scene, reference: reference, checker: checker, pictures: pictures),
+            model: settings.claudeModel, checker: checker, pictures: pictures)
         let prompt = request.context.text(before: request.prompt, picture: picture.map { .file($0) })
         var reader = ClaudeStreamReader()
         var ending: ClaudeStreamEvent?
