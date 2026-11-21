@@ -1,6 +1,7 @@
 # The app's icon, drawn by Liven itself: `Scripts/make-icon.sh` draws its frame 0 with `liven still` and packs it
 # as `App/AppIcon.icns`. The plate stands inside the 1024 canvas with the margin macOS icons keep, and the ground
-# is transparent so the corners are.
+# is transparent so the corners are. The mark is one shape caught in flight with where it has been behind it, an
+# animator's onion skin.
 
 size = [1024, 1024]
 fps = 30
@@ -10,32 +11,58 @@ end = 0
 name = "tug"
 ground = { pattern = "none" }
 
+[style.palette]
+plate = "#15172e"
+t1 = "#3a2f7a"
+t2 = "#7a3fc0"
+t3 = "#e0409a"
+t4 = "#ff6b2c"
+t5 = "#ffc93c"
+
 [[shape]]
 kind = "rect"
-color = "blue"
+color = "plate"
 radius = 186
 size = [824, 824]
 at = [512, 512]
 
 [[shape]]
 kind = "rect"
-color = "amber"
-radius = 40
-size = [470, 150]
-at = [512, 360]
-tilt = -4
+color = "t1"
+radius = 34
+size = [130, 130]
+at = [262, 730]
+tilt = -44
 
 [[shape]]
 kind = "rect"
-color = "green"
-radius = 40
-size = [470, 150]
-at = [512, 540]
-tilt = 3
+color = "t2"
+radius = 44
+size = [170, 170]
+at = [340, 640]
+tilt = -32
 
 [[shape]]
-kind = "symbol"
-name = "play.fill"
-color = "white"
-size = [150, 150]
-at = [512, 720]
+kind = "rect"
+color = "t3"
+radius = 56
+size = [220, 220]
+at = [436, 556]
+tilt = -20
+
+[[shape]]
+kind = "rect"
+color = "t4"
+radius = 70
+size = [280, 280]
+at = [548, 484]
+tilt = -8
+
+[[shape]]
+kind = "rect"
+color = "t5"
+radius = 88
+size = [350, 350]
+at = [668, 424]
+tilt = 6
+
