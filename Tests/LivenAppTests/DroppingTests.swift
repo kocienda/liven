@@ -322,7 +322,8 @@ final class DroppingTests: XCTestCase {
         let before = try loadDrawing(scene: scene, lenient: false)
 
         let copy = try library.saveTemplate(of: scene, named: "Card", styles: nil)
-        let template = library.folder(.templates).appendingPathComponent("Card.toml")
+        // A template is saved as `.liven`, the scene's own extension, though the scene it was saved from is a `.toml`.
+        let template = library.folder(.templates).appendingPathComponent("Card.liven")
         XCTAssertEqual(copy.scene, template)
         XCTAssertEqual(copy.files.map(\.to), [library.folder(.props).appendingPathComponent("dot.toml"), library.folder(.styles).appendingPathComponent("paper.toml")])
         XCTAssertEqual(copy.differing, [])
@@ -372,5 +373,38 @@ final class DroppingTests: XCTestCase {
         let copy = try library.newScene(from: saved.scene, at: made)
         try copy.perform()
         XCTAssertEqual(try read(made.deletingLastPathComponent().appendingPathComponent("art/logo.png")), "logo")
+    }
+
+    func testATemplatesBindingsGoWithItEachWayAndTheSceneMadeDrawsItsRealRects() throws {
+        try write("size = [200, 100]\nend = 1\n\n[[shape]]\nkind = \"rect\"\ncolor = \"blue\"\nat = [0, 0]\nsize = [10, 10]\ntuck = { cell = \"row.a\", at = 0.5 }\n", to: scene)
+        let cells = #"{"cells": {"row.a": [10, 20, 30, 40]}}"#
+        try write(cells, to: scratch.appendingPathComponent("project/scene.bind.json"))
+
+        // Save as Template: the bindings go beside the template, under the template's name.
+        let saved = try library.saveTemplate(of: scene, named: "Row", styles: nil)
+        let kept = library.folder(.templates).appendingPathComponent("Row.bind.json")
+        XCTAssertEqual(saved.files.map(\.to), [kept])
+        try saved.perform()
+        XCTAssertEqual(try read(kept), cells)
+        // The bindings file is not listed as a template of its own.
+        XCTAssertEqual(library.templates.map(\.name), ["Row"])
+
+        // New from Template: beside the new scene under its name, and the scene draws strictly with them.
+        let made = scratch.appendingPathComponent("other/new.toml")
+        let copy = try library.newScene(from: saved.scene, at: made)
+        let beside = scratch.appendingPathComponent("other/new.bind.json")
+        XCTAssertEqual(copy.files.map(\.to), [beside])
+        XCTAssertEqual(copy.differing, [])
+        try copy.perform()
+        XCTAssertEqual(try read(beside), cells)
+        XCTAssertEqual(try loadDrawing(scene: made, bindings: FolderExport.bindingsBeside(made), lenient: false).env.bindings.cells["row.a"], [10, 20, 30, 40])
+        let opened = try SceneLoad.open(made, with: OpenOptions(bindings: SceneBindings.file(for: made))).get().drawing
+        XCTAssertEqual(opened.env.bindings.cells["row.a"], [10, 20, 30, 40])
+
+        // Bindings there already that differ are among what the copy would replace; the same ones are not.
+        try write(#"{"cells": {"row.a": [1, 2, 3, 4]}}"#, to: beside)
+        XCTAssertEqual(try library.newScene(from: saved.scene, at: made).differing, [beside])
+        try write(cells, to: beside)
+        XCTAssertEqual(try library.newScene(from: saved.scene, at: made).differing, [])
     }
 }

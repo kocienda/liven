@@ -145,8 +145,8 @@ extension AppDelegate {
         let panel = NSSavePanel()
         panel.title = "New from Template"
         panel.prompt = "Create"
-        panel.nameFieldStringValue = "Untitled.toml"
-        panel.allowedContentTypes = [UTType(filenameExtension: "toml") ?? .plainText, .json]
+        panel.nameFieldStringValue = "Untitled.\(SceneFiles.own)"
+        panel.allowedContentTypes = [.livenScene, .json]
         let pick = NSPopUpButton(frame: .zero, pullsDown: false)
         pick.addItems(withTitles: templates.map { $0.file.lastPathComponent })
         if let chosen, let i = templates.firstIndex(where: { $0.file.standardizedFileURL == chosen.standardizedFileURL }) { pick.selectItem(at: i) }
@@ -156,8 +156,8 @@ extension AppDelegate {
         panel.accessoryView = row
         guard panel.runModal() == .OK, let named = panel.url else { return }
         let template = templates[max(pick.indexOfSelectedItem, 0)].file
-        // A scene keeps its template's kind of file, `.toml` or `.json`, whatever the name was typed with.
-        let url = named.deletingPathExtension().appendingPathExtension(template.pathExtension)
+        // A scene is a `.liven` whatever the name was typed with, or a `.json` from a `.json` template, whose text it keeps.
+        let url = named.deletingPathExtension().appendingPathExtension(SceneFiles.copyExtension(of: template))
         do {
             let copy = try library.newScene(from: template, at: url)
             // The save panel has already asked about the scene file it named.

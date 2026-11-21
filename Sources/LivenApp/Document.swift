@@ -14,6 +14,7 @@
 import AppKit
 import LivenAppCore
 import LivenKit
+import UniformTypeIdentifiers
 
 /// The document class `App/Info.plist` names, under a name both builds give it: the package's module is LivenApp
 /// and the Xcode project's is Liven.
@@ -128,6 +129,7 @@ final class Document: NSDocument {
     override func makeWindowControllers() {
         addWindowController(DocumentWindowController(document: self))
         watcher = PathWatcher(watched) { [weak self] in self?.filesChanged() }
+        DispatchQueue.main.async { [weak self] in self?.offerRememberedBindings() }
     }
 
     /// One of the watched files changed. The app's own save changes nothing; a style, prop or picture draws the
@@ -223,6 +225,121 @@ final class Document: NSDocument {
         undoer.endUndoGrouping()
     }
 
+    // MARK: a change across files
+
+    /// Rename… on a param of this prop: the new name asked for, then the files it reaches listed, and on Rename the
+    /// prop and every use that sets the param rewritten, as one undo step here.
+    func renameParam(_ old: String) {
+        guard isProp, failure == nil, let url = fileURL else { return }
+        let window = windowControllers.first?.window
+        let field = NSTextField(string: old)
+        field.frame = NSRect(x: 0, y: 0, width: 220, height: 24)
+        let ask = NSAlert()
+        ask.messageText = "Rename the param `\(old)`"
+        ask.informativeText = "Its new name: a letter or `_`, then letters, digits and `_`."
+        ask.addButton(withTitle: "Continue")
+        ask.addButton(withTitle: "Cancel")
+        ask.accessoryView = field
+        ask.window.initialFirstResponder = field
+        let named = { [weak self] (response: NSApplication.ModalResponse) in
+            guard response == .alertFirstButtonReturn, let self else { return }
+            let rename: ParamRename
+            do { rename = try PropDocument.rename(old, to: field.stringValue, in: url, library: Settings().libraryFolder.map(Library.init)) }
+            catch {
+                self.notice = "\(error)"
+                self.changed()
+                return
+            }
+            let sure = NSAlert()
+            sure.messageText = rename.question.message
+            sure.informativeText = rename.question.detail
+            sure.addButton(withTitle: "Rename")
+            sure.addButton(withTitle: "Cancel")
+            let done = { [weak self] (response: NSApplication.ModalResponse) in
+                guard response == .alertFirstButtonReturn, let self else { return }
+                if self.apply(rename.changes, as: rename.name) { self.recordAcross(rename.name, rename.changes) }
+            }
+            // The first sheet is still closing as this runs: the second goes up after it.
+            DispatchQueue.main.async {
+                if let window { sure.beginSheetModal(for: window, completionHandler: done) } else { done(sure.runModal()) }
+            }
+        }
+        if let window { ask.beginSheetModal(for: window, completionHandler: named) } else { named(ask.runModal()) }
+    }
+
+    /// The open document of a file, where one is open.
+    private static func open(_ url: URL) -> Document? {
+        NSDocumentController.shared.documents.lazy.compactMap { $0 as? Document }.first { $0.fileURL?.standardizedFileURL == url.standardizedFileURL }
+    }
+
+    /// Changes to several files made together: every one checked first against what it was made from, an open
+    /// document's against the text it holds and a closed file's against the disk, and none written unless all hold.
+    /// An open document takes its change through its own edit path, as a step of its own undo, so its stack still
+    /// describes its file; this document takes its own with no step, since the whole is one step here. Answers
+    /// whether they were made, putting why not under the canvas.
+    private func apply(_ changes: [FileChange], as name: String) -> Bool {
+        do {
+            for change in changes {
+                if let doc = Document.open(change.file) {
+                    guard doc.failure == nil, doc.scene?.file?.text == change.before else {
+                        throw LivenError("\(change.file.lastPathComponent) changed since it was read; nothing was changed")
+                    }
+                } else {
+                    try change.check()
+                }
+            }
+            var touched: [Document] = []
+            for change in changes {
+                if let doc = Document.open(change.file) {
+                    try doc.take(change, as: name, recording: doc !== self)
+                    touched.append(doc)
+                } else {
+                    try change.write()
+                }
+            }
+            // Each drawn again now that every file says the new name: a scene and its prop agree only once both do.
+            touched.forEach { $0.reload() }
+            notice = nil
+            changed()
+            return true
+        } catch {
+            notice = "\(name): \(error)"
+            changed()
+            return false
+        }
+    }
+
+    /// One file's part of a change across files, saved through this document's edit path without drawing it first,
+    /// since the other files it agrees with may not be written yet.
+    private func take(_ change: FileChange, as name: String, recording: Bool) throws {
+        guard let held = scene?.file, let drawing = scene?.drawing else { throw LivenError("\(change.file.lastPathComponent) does not read") }
+        switch Editing.perform(Edit(name) { try $0.setText(change.after) }, on: held, reapply: false) {
+        case .saved(let file, let step):
+            scene = LoadedScene(file: file, drawing: drawing)
+            if recording { record(step) }
+        case .unchanged:
+            return
+        case .reapplied, .dropped, .refused:
+            throw LivenError("\(change.file.lastPathComponent) changed since it was read")
+        }
+    }
+
+    /// A change across files on this document's undo stack, as one step: undoing it writes every file back by the
+    /// same checks, and is void, with a notice, where any of them changed since.
+    private func recordAcross(_ name: String, _ changes: [FileChange]) {
+        let register = { [undoer] in
+            undoer.registerUndo(withTarget: self) { doc in
+                let back = changes.map(\.reversed)
+                if doc.apply(back, as: name) { doc.recordAcross(name, back) } else { doc.clearUndo() }
+            }
+        }
+        if undoer.isUndoing || undoer.isRedoing { return register() }
+        undoer.beginUndoGrouping()
+        register()
+        undoer.setActionName(name)
+        undoer.endUndoGrouping()
+    }
+
     /// Every step dropped, after the undo or redo that may be running now has finished.
     private func clearUndo() {
         if undoer.isUndoing || undoer.isRedoing {
@@ -302,27 +419,109 @@ final class Document: NSDocument {
         changed()
     }
 
-    /// Gives the scene a `.bind.json`, its cells' rects and its capture, remembered for this file's path.
+    /// Gives the scene its cells' rects and its capture: the chosen `.bind.json` is copied beside the scene as
+    /// `<scene>.bind.json`, where every drawing of it reads them, asking first over bindings there that differ.
     @objc func chooseBindings(_ sender: Any?) {
         guard let url = fileURL else { return }
         let panel = NSOpenPanel()
         panel.message = "Choose the bindings (.bind.json) this scene's cells and capture come from."
         panel.prompt = "Choose"
         panel.allowedContentTypes = [.json]
-        panel.directoryURL = options.bindings?.deletingLastPathComponent() ?? url.deletingLastPathComponent()
+        panel.directoryURL = url.deletingLastPathComponent()
+        let window = windowControllers.first?.window
         let finish = { [weak self] (response: NSApplication.ModalResponse) in
             guard response == .OK, let file = panel.url else { return }
-            Settings().setBindings(file, for: url)
-            self?.reload()
+            switch SceneBindings.choosing(file, for: url) {
+            case .same:
+                return
+            case .place:
+                self?.placeBindings(file, for: url)
+            case .replace:
+                let beside = SceneBindings.file(for: url).lastPathComponent
+                self?.confirm("Replace “\(beside)”?", "The scene has bindings beside it already, and they differ from “\(file.lastPathComponent)”.",
+                              button: "Replace", in: window) { self?.placeBindings(file, for: url) }
+            }
         }
-        if let window = windowControllers.first?.window { panel.beginSheetModal(for: window, completionHandler: finish) } else { finish(panel.runModal()) }
+        if let window { panel.beginSheetModal(for: window, completionHandler: finish) } else { finish(panel.runModal()) }
     }
 
-    /// Opens the scene with no bindings, its cells drawn as stand-in rects.
+    /// Deletes the scene's `<scene>.bind.json`, after asking, so its cells draw as stand-in rects.
     @objc func removeBindings(_ sender: Any?) {
         guard let url = fileURL else { return }
-        Settings().setBindings(nil, for: url)
+        let beside = SceneBindings.file(for: url).lastPathComponent
+        confirm("Delete “\(beside)”?", "The scene's cells and capture come from this file beside it. Without it they draw as stand-in rects, and an export that needs them fails.",
+                button: "Delete", in: windowControllers.first?.window) { [weak self] in
+            do { try SceneBindings.remove(for: url) } catch { self?.presentError(error) }
+            self?.reload()
+        }
+    }
+
+    /// A scene's bindings put in place beside it, and the scene drawn with them.
+    private func placeBindings(_ file: URL, for url: URL) {
+        do { try SceneBindings.place(file, for: url) } catch { presentError(error) }
         reload()
+    }
+
+    /// An older Liven remembered this scene's bindings in its defaults; offered once to copy them beside the scene,
+    /// where they are found now. The memory is gone whatever is answered.
+    private func offerRememberedBindings() {
+        guard prop == nil, let url = fileURL, let old = Settings().takeRememberedBindings(for: url) else { return }
+        let beside = SceneBindings.file(for: url).lastPathComponent
+        confirm("Copy this scene's bindings beside it?",
+                "This scene was opened with “\(old.lastPathComponent)” before. A scene's bindings are now the file “\(beside)” beside it, which Export Folder… and liven export read too. This is asked only once.",
+                button: "Copy", cancel: "Don't Copy", in: windowControllers.first?.window) { [weak self] in self?.placeBindings(old, for: url) }
+    }
+
+    /// A question with one button that does `then`, as a sheet on `window` where there is one.
+    private func confirm(_ message: String, _ detail: String, button: String, cancel: String = "Cancel", in window: NSWindow?, then: @escaping () -> Void) {
+        let alert = NSAlert()
+        alert.messageText = message
+        alert.informativeText = detail
+        alert.addButton(withTitle: button)
+        alert.addButton(withTitle: cancel)
+        let done = { (response: NSApplication.ModalResponse) in if response == .alertFirstButtonReturn { then() } }
+        if let window { alert.beginSheetModal(for: window, completionHandler: done) } else { done(alert.runModal()) }
+    }
+
+    /// File ▸ Save As…: the scene copied to a name and place the panel says, `.liven` unless `.toml` is typed (a
+    /// `.json` scene stays `.json`), with its props, pictures and bindings beside the copy, which then opens in this
+    /// window's place. The scene file it was is left as it is: a `.toml` is never renamed behind the user's back.
+    @objc func saveSceneAs(_ sender: Any?) {
+        guard let url = fileURL, !isProp, failure == nil else { return }
+        let offered = TemplateCopy.saveAsExtensions(of: url)
+        let panel = NSSavePanel()
+        panel.title = "Save As"
+        panel.nameFieldStringValue = url.deletingPathExtension().lastPathComponent + "." + offered[0]
+        panel.directoryURL = url.deletingLastPathComponent()
+        panel.allowedContentTypes = offered.map(UTType.scene)
+        let finish = { [weak self] (response: NSApplication.ModalResponse) in
+            guard response == .OK, let self, let named = panel.url else { return }
+            let to = TemplateCopy.saveAsTarget(named, from: url)
+            guard to.standardizedFileURL != url.standardizedFileURL else { return }
+            do {
+                let copy = try TemplateCopy.saveAs(url, to: to, styles: self.options.styles)
+                // The save panel has already asked about the scene file it named.
+                let differing = copy.differing.filter { $0.standardizedFileURL != named.standardizedFileURL }
+                guard Asking.replace("Replace what is beside the new scene?", differing) else { return }
+                try copy.perform()
+                if !copy.left.isEmpty {
+                    Asking.say("The scene was saved without some of what it uses.", copy.left.joined(separator: "\n"))
+                }
+            } catch {
+                self.presentError(error)
+                return
+            }
+            NSDocumentController.shared.openDocument(withContentsOf: to, display: true) { [weak self] opened, _, error in
+                if let error { NSAlert(error: error).runModal() }
+                if opened != nil, opened !== self { self?.close() }
+            }
+        }
+        // The sheet is closing as `finish` runs, and its questions are alerts of their own.
+        if let window = windowControllers.first?.window {
+            panel.beginSheetModal(for: window) { response in DispatchQueue.main.async { finish(response) } }
+        } else {
+            finish(panel.runModal())
+        }
     }
 
     /// Format ▸ Canvas Size: a size from the table, or a custom one, set as the scene's `size`. The shapes stay
@@ -354,8 +553,9 @@ final class Document: NSDocument {
 
     override func validateMenuItem(_ item: NSMenuItem) -> Bool {
         // A prop has no bindings and no size of its own: both are the scene's it is drawn in.
-        if isProp, item.action == #selector(chooseBindings(_:)) || item.action == #selector(removeBindings(_:)) || item.action == #selector(chooseCanvasSize(_:)) { return false }
-        if item.action == #selector(removeBindings(_:)) { return options.bindings != nil }
+        if isProp, item.action == #selector(chooseBindings(_:)) || item.action == #selector(removeBindings(_:)) || item.action == #selector(chooseCanvasSize(_:)) || item.action == #selector(saveSceneAs(_:)) { return false }
+        if item.action == #selector(saveSceneAs(_:)) { return failure == nil }
+        if item.action == #selector(removeBindings(_:)) { return fileURL.map(SceneBindings.present(for:)) ?? false }
         // A `.json` scene has no `SceneFile` to write through, and a file that does not read has nothing to change.
         if item.action == #selector(chooseCanvasSize(_:)) { return scene?.file != nil && failure == nil }
         return super.validateMenuItem(item)

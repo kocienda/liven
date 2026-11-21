@@ -54,16 +54,17 @@ public enum SceneLoad {
         }
     }
 
-    /// The bindings `options` names, read; none when it names none.
+    /// The bindings `options` names, read; none when it names none or there is no file there yet.
     static func bindings(_ options: OpenOptions) throws -> Bindings {
-        guard let file = options.bindings else { return Bindings() }
+        guard let file = options.bindings, FileManager.default.fileExists(atPath: file.path) else { return Bindings() }
         return try Bindings(json: file)
     }
 }
 
 /// What a scene is opened with beside itself: the styles folder a style is looked up in (none gives the built-in
-/// look, and any other style is refused by name), and the `.bind.json` its cells and capture come from. Props are
-/// always `props/` beside the scene, the engine's default: a prop taken from the library is copied there.
+/// look, and any other style is refused by name), and the `.bind.json` its cells and capture come from, which need
+/// not be there yet. Props are always `props/` beside the scene, the engine's default: a prop taken from the library
+/// is copied there.
 public struct OpenOptions: Equatable {
     public var styles: URL?
     public var bindings: URL?
@@ -73,12 +74,13 @@ public struct OpenOptions: Equatable {
         self.bindings = bindings
     }
 
-    /// The files besides the scene's own that a change to should reload it.
+    /// The files besides the scene's own that a change to should reload it, the bindings among them whether or not
+    /// they are there, so their appearing and their going away are both seen.
     public var watched: [URL] { bindings.map { [$0] } ?? [] }
 }
 
 /// The app's settings, in its defaults: one library folder for every window, whose `styles/` is where styles are
-/// looked up (`Library.swift`), and a bindings file per scene path.
+/// looked up (`Library.swift`). A scene's bindings are not among them: they are `<scene>.bind.json` beside it.
 public struct Settings {
     static let stylesKey = "StylesFolder"
     static let bindingsKey = "Bindings"
@@ -107,18 +109,63 @@ public struct Settings {
         nonmutating set { defaults.set(!newValue, forKey: Self.inspectorKey) }
     }
 
-    public func bindings(for scene: URL) -> URL? {
-        (defaults.dictionary(forKey: Self.bindingsKey)?[scene.standardizedFileURL.path] as? String).map { URL(fileURLWithPath: $0) }
+    /// The bindings file an older Liven remembered for `scene` in its defaults, to be offered once for copying beside
+    /// the scene: there is such a file and nothing is beside the scene yet. The entry is dropped as it is taken,
+    /// whatever is answered, and dropped too where there is nothing to offer.
+    public func takeRememberedBindings(for scene: URL) -> URL? {
+        guard var all = defaults.dictionary(forKey: Self.bindingsKey) else { return nil }
+        let key = scene.standardizedFileURL.path
+        guard let path = all.removeValue(forKey: key) as? String else { return nil }
+        if all.isEmpty { defaults.removeObject(forKey: Self.bindingsKey) } else { defaults.set(all, forKey: Self.bindingsKey) }
+        let file = URL(fileURLWithPath: path)
+        guard FileManager.default.fileExists(atPath: file.path), !SceneBindings.present(for: scene) else { return nil }
+        return file
     }
 
-    public func setBindings(_ file: URL?, for scene: URL) {
-        var all = defaults.dictionary(forKey: Self.bindingsKey) ?? [:]
-        all[scene.standardizedFileURL.path] = file?.standardizedFileURL.path
-        defaults.set(all, forKey: Self.bindingsKey)
-    }
-
-    /// What the scene at `url` opens with now.
+    /// What the scene at `url` opens with now: the styles every window looks up, and the bindings beside it.
     public func options(for url: URL) -> OpenOptions {
-        OpenOptions(styles: stylesFolder, bindings: bindings(for: url))
+        OpenOptions(styles: stylesFolder, bindings: SceneBindings.file(for: url))
+    }
+}
+
+/// A scene's bindings, which are the file `<scene>.bind.json` beside it wherever the scene is drawn: in a window, by
+/// Export Folder… and by `liven export`, all by `FolderExport`'s one rule. Choose Bindings… copies a file chosen
+/// elsewhere into that place, and Remove Bindings deletes it.
+public enum SceneBindings {
+    /// Where `scene`'s bindings are, whether or not there is a file there.
+    public static func file(for scene: URL) -> URL { FolderExport.bindingsFile(for: scene) }
+
+    /// Whether `scene` has bindings beside it.
+    public static func present(for scene: URL) -> Bool { FileManager.default.fileExists(atPath: file(for: scene).path) }
+
+    /// What choosing `chosen` for `scene` would do.
+    public enum Choosing: Equatable {
+        /// Nothing: it is the file beside the scene, or one the same as it.
+        case same
+        /// Copy it into place, where nothing is.
+        case place
+        /// Copy it over the bindings beside the scene, which differ: asked first.
+        case replace
+    }
+
+    public static func choosing(_ chosen: URL, for scene: URL) -> Choosing {
+        let beside = file(for: scene)
+        if chosen.standardizedFileURL == beside.standardizedFileURL { return .same }
+        guard let there = FileManager.default.contents(atPath: beside.path) else { return .place }
+        return FileManager.default.contents(atPath: chosen.path) == there ? .same : .replace
+    }
+
+    /// Copies `chosen` beside `scene` as its bindings, over any there. Nothing is copied when it is that file.
+    public static func place(_ chosen: URL, for scene: URL) throws {
+        let beside = file(for: scene)
+        guard chosen.standardizedFileURL != beside.standardizedFileURL else { return }
+        let bytes = try Data(contentsOf: chosen)
+        try bytes.write(to: beside, options: .atomic)
+    }
+
+    /// Deletes the bindings beside `scene`, where there are any.
+    public static func remove(for scene: URL) throws {
+        guard present(for: scene) else { return }
+        try FileManager.default.removeItem(at: file(for: scene))
     }
 }

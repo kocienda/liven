@@ -21,6 +21,9 @@ public enum Dropping {
     /// tables is a style; a file of bare `[[shape]]` entries is a prop; and any other scene is refused.
     public static func read(_ file: URL, library: Library?) -> Dropped {
         let name = file.lastPathComponent
+        if file.pathExtension.lowercased() == SceneFiles.own {
+            return .refused("\(name) is a scene, and a scene is not added to another: File ▸ New from Template… starts one from a template.")
+        }
         guard file.pathExtension == "toml" else { return .refused("\(name) is not a prop or a style: each is a `.toml` file.") }
         if let library, file.standardizedFileURL.deletingLastPathComponent().path == library.folder(.templates).standardizedFileURL.path {
             return .refused("A template starts a new scene and is not added to one: File ▸ New from Template….")

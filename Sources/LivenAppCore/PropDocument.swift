@@ -6,8 +6,10 @@
 //   `props`, or one with `[params]`. A file of bare `[[shape]]` entries opened from the Finder is a scene, which it
 //   also is.
 // - **Params:** each name with its default. One is added with a default, its default is changed, and it is removed
-//   only once no `$name` uses it. Renaming is done in the text, since the uses that hand a param in are in scenes
-//   this file does not know of.
+//   only once no `$name` uses it. Rename… rewrites the prop and every use that sets the param, as one change across
+//   files (`ParamRename`): `$old` becomes `$new` wherever the prop uses it, and the `with` key is renamed in each
+//   use in the scenes of the prop's folder and, for the library's prop, its templates. Scenes elsewhere hold their
+//   own copy of the prop and are not changed.
 // - **A value written with a `$`** is the param's, not a plain value: a field shows the param's name, can be bound
 //   to a param or released to the param's default, and a drag on it is refused, saying which param holds it.
 // - **What a prop's shape may not say is not offered:** no `tuck` in Add Act, no Prop in Insert, and neither
@@ -260,7 +262,7 @@ public enum PropDocument {
         let name = prop.deletingPathExtension().lastPathComponent
         let own = prop.deletingLastPathComponent()
         let folder = own.lastPathComponent == "props" ? own.deletingLastPathComponent() : own
-        return Library.files(in: folder, extensions: ["toml", "json"]).filter { file in
+        return Library.files(in: folder, extensions: Set(SceneFiles.extensions)).filter { file in
             guard file.standardizedFileURL != prop.standardizedFileURL, FolderExport.notAScene(file) == nil else { return false }
             let values: [String: Any]?
             if file.pathExtension == "json" {

@@ -1,7 +1,7 @@
 // Export Folder…: every scene of a folder written in one go, and the movie format Export Movie… and the batch
 // share. The walk is the engine's `FolderExport`, which `liven export` calls too; what is here is how the app makes
-// one (with the library's styles and the bindings it remembers for each scene), the choices it offers and keeps, the
-// one question it asks before replacing files, and what its sheet says as the run goes.
+// one (with the library's styles, and each scene's bindings beside it as the command finds them), the choices it
+// offers and keeps, the one question it asks before replacing files, and what its sheet says as the run goes.
 
 import Foundation
 import LivenKit
@@ -57,12 +57,10 @@ public enum BatchExport {
     }
 
     /// The walk over `folder` as the app makes it: each scene drawn strictly, with the styles every window looks
-    /// up and the bindings file remembered for that scene. Nothing is written until it is run.
+    /// up and the `<scene>.bind.json` beside it, the engine's own rule, so the app and `liven export` read the same
+    /// bindings by construction. Nothing is written until it is run.
     public static func walk(_ folder: URL, out: URL, kind: Kind, options: Exporting.Options, settings: Settings) throws -> FolderExport {
-        let reading = FolderExport.Reading(styles: settings.stylesFolder, bindings: { scene in
-            try settings.bindings(for: scene).map { try Bindings(json: $0) } ?? Bindings()
-        })
-        return try FolderExport(folder: folder, out: out, what: what(kind, options), reading: reading)
+        try FolderExport(folder: folder, out: out, what: what(kind, options), reading: FolderExport.Reading(styles: settings.stylesFolder))
     }
 
     /// The one question asked before a run replaces what is there, or nil with nothing to replace.

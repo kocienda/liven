@@ -75,19 +75,17 @@ final class OpenOptionsTests: XCTestCase {
         XCTAssertTrue(missing.description.hasPrefix("no style `chalk` (looked for"), missing.description)
     }
 
-    func testTheSettingsKeepOneStylesFolderAndBindingsPerScene() {
+    func testTheSettingsKeepOneStylesFolderAndOpenEachSceneWithTheBindingsBesideIt() {
         let settings = Settings(defaults)
         let a = URL(fileURLWithPath: "/tmp/a/scene.toml"), b = URL(fileURLWithPath: "/tmp/b/scene.toml")
-        XCTAssertEqual(settings.options(for: a), OpenOptions())
+        XCTAssertEqual(settings.options(for: a), OpenOptions(bindings: URL(fileURLWithPath: "/tmp/a/scene.bind.json")))
         settings.stylesFolder = URL(fileURLWithPath: "/tmp/styles", isDirectory: true)
-        settings.setBindings(URL(fileURLWithPath: "/tmp/a/scene.bind.json"), for: a)
         // Read back through a second value over the same defaults, as the next launch would.
         let again = Settings(defaults)
         XCTAssertEqual(again.options(for: a), OpenOptions(styles: URL(fileURLWithPath: "/tmp/styles", isDirectory: true), bindings: URL(fileURLWithPath: "/tmp/a/scene.bind.json")))
-        XCTAssertNil(again.options(for: b).bindings)
-        again.setBindings(nil, for: a)
+        XCTAssertEqual(again.options(for: b).bindings, URL(fileURLWithPath: "/tmp/b/scene.bind.json"))
         again.stylesFolder = nil
-        XCTAssertEqual(Settings(defaults).options(for: a), OpenOptions())
+        XCTAssertNil(Settings(defaults).options(for: a).styles)
     }
 
     func testTheConnectionIsUnchosenUntilSetAndKeepsWhatWasChosen() {

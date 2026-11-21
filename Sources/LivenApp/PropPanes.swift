@@ -1,6 +1,6 @@
 // What the inspector shows in a prop's window and not in a scene's (`PropDocument`). With nothing selected, Params:
-// each name the prop declares with its default, Remove beside it, and Add under them. Renaming is done in the
-// file's text, since the uses that hand a param in are in scenes this window does not see. With a shape selected, a
+// each name the prop declares with its default, Rename… and Remove beside it, and Add under them. Rename… rewrites
+// the prop and every use of it that sets the param, in the scenes of its folder (`ParamRename`). With a shape selected, a
 // field whose value is written with a `$` shows that value under a menu of the params, to bind it to another or to
 // release it to a plain value; and under the fields one pull-down binds any of them to a param.
 
@@ -18,14 +18,17 @@ import LivenKit
         let writable = why == nil
         let rows = (ctx.file.map { Params.declared(in: $0) } ?? []).map { param -> NSView in
             let name = param.name
-            let entry = TextEntry(width: 104, get: { [weak ctx] in
+            let entry = TextEntry(width: 80, get: { [weak ctx] in
                 ctx?.file.flatMap { file in Params.declared(in: file).first { $0.name == name }?.fallback } ?? ""
             }, set: { [weak ctx] in ctx?.edit(PropDocument.setDefault(name, to: $0)) })
             entry.setAccessibilityLabel("\(name)'s default")
+            let rename = LiveButton("…", small: true, enabled: { writable }) { [weak ctx] in ctx?.document?.renameParam(name) }
+            rename.toolTip = "Rename the param `\(name)` in the prop and in every scene of its folder that sets it"
+            rename.setAccessibilityLabel("Rename \(name)")
             let remove = LiveButton("−", small: true, enabled: { writable }) { [weak ctx] in ctx?.edit(PropDocument.removeParam(name)) }
             remove.toolTip = "Remove the param `\(name)`, once no value uses it"
             remove.setAccessibilityLabel("Remove \(name)")
-            let pair = NSStackView(views: [entry, sized(remove, 34, nil)])
+            let pair = NSStackView(views: [entry, sized(rename, 24, nil), sized(remove, 28, nil)])
             pair.spacing = 6
             return LabelRow(name, sized(pair, 144, Pane.control))
         }
@@ -57,7 +60,7 @@ import LivenKit
         let adding = Beside([newName, newDefault, add], gap: 6, height: Pane.control)
         let none = rows.isEmpty ? [paneNote("This prop has no params. A param is a value a use hands in: a shape's field takes it once it is bound to it.")] : []
         var panes: [NSView] = [PaneStack("Params", rows + none + [adding]),
-                               PaneStack(nil, [paneNote("A param is renamed in the file's text: the uses that hand it in are in the scenes, which this window does not see.")])]
+                               PaneStack(nil, [paneNote("Rename… changes a param here and in every scene of this prop's folder that hands it in. Scenes elsewhere have their own copy of the prop.")])]
         if let why { panes.insert(PaneStack(nil, [paneNote(why)]), at: 0) }
         if !writable { panes.forEach(dim) }
         return panes

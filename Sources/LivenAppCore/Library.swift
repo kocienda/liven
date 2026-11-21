@@ -60,9 +60,9 @@ public struct Library: Equatable {
     /// and the built-in look where no file is named `tug`.
     public var styles: [StyleChoice] { Styling.choices(in: folder(.styles)) }
 
-    /// The library's templates: every `.toml` and `.json` of `templates/` that reads as a scene, by name.
+    /// The library's templates: every `.liven`, `.toml` and `.json` of `templates/` that reads as a scene, by name.
     public var templates: [Item] {
-        Library.files(in: folder(.templates), extensions: ["toml", "json"]).compactMap { file in
+        Library.files(in: folder(.templates), extensions: Set(SceneFiles.extensions)).compactMap { file in
             FolderExport.notAScene(file) == nil ? Item(name: file.deletingPathExtension().lastPathComponent, file: file) : nil
         }
     }

@@ -44,8 +44,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let panel = NSSavePanel()
         panel.title = "New Scene"
         panel.prompt = "Create"
-        panel.nameFieldStringValue = "Untitled.toml"
-        panel.allowedContentTypes = [UTType(filenameExtension: "toml") ?? .plainText]
+        panel.nameFieldStringValue = "Untitled.\(SceneFiles.own)"
+        panel.allowedContentTypes = [.livenScene]
         let settings = Settings()
         let picker = SizePicker(width: settings.newSceneSize.width, height: settings.newSceneSize.height)
         panel.accessoryView = picker
@@ -99,6 +99,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc func validateMenuItem(_ item: NSMenuItem) -> Bool {
         if item.action == #selector(clearLibrary(_:)) { return Settings().stylesFolder != nil }
         return true
+    }
+}
+
+extension UTType {
+    /// A scene's own type, `.liven`, which the app exports (`App/Info.plist`); from the extension where the app runs
+    /// unbundled and the type is not declared.
+    static var livenScene: UTType {
+        UTType("com.kocienda.liven-scene") ?? UTType(filenameExtension: SceneFiles.own) ?? .plainText
+    }
+
+    /// The type of a file with `ext`, for a save panel.
+    static func scene(_ ext: String) -> UTType {
+        ext == SceneFiles.own ? .livenScene : UTType(filenameExtension: ext) ?? .plainText
     }
 }
 
@@ -161,6 +174,7 @@ enum MainMenu {
         m.addItem(item("New…", #selector(AppDelegate.newScene(_:)), "n"))
         m.addItem(item("New from Template…", #selector(AppDelegate.newFromTemplate(_:)), "n", [.command, .shift]))
         m.addItem(item("Open…", #selector(NSDocumentController.openDocument(_:)), "o"))
+        m.addItem(item("Save As…", #selector(Document.saveSceneAs(_:)), "s", [.command, .shift]))
         // Open Recent is not built here: AppKit puts its own in after Open… for a document-based app.
         m.addItem(.separator())
         m.addItem(item("Choose Library Folder…", #selector(AppDelegate.chooseLibraryFolder(_:))))

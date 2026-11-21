@@ -30,7 +30,7 @@
 // An H.264 movie has no alpha: it is drawn on the style's ground colour wherever the frame would be transparent,
 // and a frame with an odd side is refused.
 //
-// `export` writes, for every `.toml` and `.json` directly in the folder that reads as a scene, `<scene>.mov` or
+// `export` writes, for every `.liven`, `.toml` and `.json` directly in the folder that reads as a scene, `<scene>.mov` or
 // `<scene>.mp4` (`--movie`), a folder `<scene>/` of frames (`--frames`), or `<scene> <still>.png` for each of its
 // stills (`--stills`, with a still's size and ground options) into `--out`, replacing what is there under those
 // names. A scene of one frame asked for a movie or frames is written as `<scene>.png`. Folders within the folder

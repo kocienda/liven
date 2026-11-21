@@ -133,7 +133,7 @@ public struct FolderExport {
             .map { folder.appendingPathComponent($0) }
             .filter { file in
                 var isFolder: ObjCBool = false
-                return ["toml", "json"].contains(file.pathExtension) && fm.fileExists(atPath: file.path, isDirectory: &isFolder) && !isFolder.boolValue
+                return SceneFiles.extensions.contains(file.pathExtension.lowercased()) && fm.fileExists(atPath: file.path, isDirectory: &isFolder) && !isFolder.boolValue
             }
         for file in files {
             if let why = FolderExport.notAScene(file) {
@@ -252,7 +252,13 @@ public struct FolderExport {
 
     /// The bindings in `<scene>.bind.json` beside a scene, where there is such a file; otherwise none.
     public static func bindingsBeside(_ scene: URL) throws -> Bindings {
-        let file = scene.deletingPathExtension().appendingPathExtension("bind.json")
+        let file = bindingsFile(for: scene)
         return FileManager.default.fileExists(atPath: file.path) ? try Bindings(json: file) : Bindings()
+    }
+
+    /// Where a scene's bindings are: `<scene>.bind.json` beside it, whether or not there is a file there yet. The
+    /// one rule the command and the app both find a scene's bindings by.
+    public static func bindingsFile(for scene: URL) -> URL {
+        scene.deletingPathExtension().appendingPathExtension("bind.json")
     }
 }

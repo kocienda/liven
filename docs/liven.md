@@ -44,7 +44,7 @@ swift run liven export Examples --out /tmp/out --frames                # a folde
 swift run liven export Examples --out /tmp/out --stills --scale 2      # <scene> <still>.png for each still
 ```
 
-It takes every `.toml` and `.json` directly in the folder that reads as a
+It takes every `.liven`, `.toml` and `.json` directly in the folder that reads as a
 scene, by name, and does not enter folders within it, so `props/` is passed
 over. A file that is no scene (a style, a prop with `[params]`, a
 `.bind.json`, a file that does not parse) is listed as skipped, as is a
@@ -440,6 +440,14 @@ recording does not have.
 which is where `vid overture <slug>` finds them. A standalone scene has no
 bindings; it can write rects of its own under `[cells]`.
 
+Outside `vids`, a scene's bindings are the file `<scene>.bind.json` beside it, wherever the scene is drawn: `chirp.toml`'s and `chirp.liven`'s are both `chirp.bind.json`. `liven export`, the app's Export Folder… and the app's window all read that one file (`FolderExport.bindingsFile`), so they agree by construction, and a folder of scenes carries its bindings with it. `liven render --bind` and `liven still --bind` name another file, as an explicit override.
+
+## A scene's file
+
+A scene's own extension is `.liven`. Its text is TOML, exactly as a `.toml` scene's is: the extension gives the Finder a type it opens in Liven and tells apart from any other TOML file, and leaves room to change later without changing what a scene is called. A `.toml` scene reads, edits and exports as it always has and is never renamed behind anyone's back, and a `.json` scene is the engine's other reader. Only scenes take the extension: styles and props stay `.toml`, since each is found by its bare name in `styles/` and `props/`, and bindings stay `<scene>.bind.json`. Templates are scenes, so one saved now is a `.liven`, and a `.toml` template still lists. Every place that picks scenes by extension (`SceneFiles` in the engine) takes all three.
+
+TOML stays the syntax on its merits. Notes are comments, and JSON has none, so a note written by hand would need a field and lose its place; `[[shape]]` reads as a list of things and diffs line by line; people and models write it well; and `SceneFile`'s lossless editing, every posted Short and `vids` stand on it. JSON5 and JSONC have no reader in Apple's frameworks and would be a second parser of the package's own for less, and YAML's meaningful indentation and implicit types are a hazard in a file a model writes.
+
 ## The app
 
 `Liven.app` opens a scene, plays it, and edits it on a canvas, in an inspector and on a timeline, writing each
@@ -459,13 +467,13 @@ or as stills.
 
 ```bash
 Scripts/bundle-app.sh
-open -a ./Liven.app Examples/chirp.toml      # or open a .toml or .json scene from the Finder
+open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json scene from the Finder
 ```
 
 - **A new scene.** File, "New…" (⌘N) asks for a size and a place to
   save: the standard video sizes (4K UHD, HD, 720p, their vertical forms and
   square), each with its half width beside it, so two half-width scenes stand
-  side by side in the full one, or a custom width and height. It writes a file
+  side by side in the full one, or a custom width and height. It writes a `.liven` file
   holding `size` and `fps` and opens it on an empty canvas; the size it starts
   on and the rate it writes are Settings' New scenes, Vertical HD at 30 fps
   until they are changed. Format, "Canvas Size…" sets `size` on an open scene;
@@ -791,6 +799,12 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .toml or .json scene fr
   not dropped into an open scene, which would be a merge of two scenes: the
   bar says so and points at New from Template…. Any other scene dropped on
   a window is refused the same way.
+  A template carries its bindings both ways: Save as Template copies
+  `<scene>.bind.json` to `templates/<name>.bind.json`, and New from Template
+  copies the template's to the new scene's name, so a template whose cells
+  are bound makes a scene that draws its real rects. A template is saved as
+  a `.liven` (a `.json` one stays `.json`), and a scene made from one is a
+  `.liven`.
 - **Save Selection as Prop.** Arrange, "Save Selection as Prop…" asks for a
   name, writes what is selected as `props/<name>.toml` beside the scene,
   and, as one edit, takes the selection out and leaves one use of the prop
@@ -825,9 +839,23 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .toml or .json scene fr
   - *Params.* With nothing selected the inspector shows Params: each name
     with its default to type over, a button to remove it, and Add with a
     name and a default (0 where none is typed). A removal is refused in the
-    bar while a `$name` still uses the param. A param is renamed in the
-    file's text, since the uses that hand it in are in scenes the window
-    does not see.
+    bar while a `$name` still uses the param. A param is renamed with the
+    "…" button beside it, across the prop and the files that
+    hand it in. It asks for the new name, then shows a sheet listing what it
+    will change ("Rename `color` to `tint` in card.toml and 2 scenes that set
+    it?"), and on Rename writes, as one change: the prop's `[params]` key, every
+    `$color` in the prop's templates and shapes that the engine reads as that
+    param (`$colorful` is another param and is left), and the `with.color` of
+    every use of the prop in the scenes of the folder whose `props/` holds it,
+    and, for the library's prop, in the library's `templates/`. A scene in
+    another folder holds its own copy of the prop and is not changed; the
+    sheet says so. Every file's new text is made and checked before any is
+    written, so a name already taken, a file that would not read after it, a
+    `with` written as a dotted key or a `.json` scene that sets the param
+    stops the whole rename with nothing changed. Open scenes take the change
+    through their own edit path; closed ones are rewritten keeping every
+    other byte. One Undo in the prop's window puts every file back, and is
+    refused, changing nothing, where any of them has changed since.
   - *A value a param holds.* A field whose value is written with a `$`
     shows it as written (`$lit`, `$lit+0.15`) under a menu of the params,
     to bind it to another, and "Release to Plain Value", which writes the
@@ -844,8 +872,19 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .toml or .json scene fr
     scenes beside `props/`) use it.
 - **Props and bindings.** Props are `props/` beside the scene. A scene is opened
   leniently, as `liven check` opens it, so a cell no bindings name is drawn as
-  a stand-in rect; File, "Choose Bindings…" gives the scene a `.bind.json`,
-  remembered for that file.
+  a stand-in rect. Its bindings are `<scene>.bind.json` beside it, which the
+  window watches, so a file that appears, changes or goes away redraws the
+  scene. File, "Choose Bindings…" copies the chosen file into that place,
+  asking first where bindings are there and differ; "Remove Bindings" deletes
+  it, after asking, and is offered only when there is one. A scene an older
+  Liven remembered a bindings file for in its settings, with none beside it,
+  is offered once to copy that file into place, and the memory is dropped
+  whatever is answered.
+- **Save As.** File, "Save As…" (⇧⌘S) copies the scene to a new name and
+  place, as a `.liven` unless a `.toml` is typed, with the props, pictures
+  and bindings it draws from, and opens the copy in the window's place. The
+  file it came from is left as it was. A `.toml` scene opened and edited
+  stays a `.toml`.
 - **Exporting.** File, "Export Movie…" (⌘E), "Export Frames…" (⇧⌘E, a
   folder of PNGs) and "Export Frame…" (⌥⌘E, the frame on screen) write
   what `liven render --movie`, `liven render --frames` and `liven still`
@@ -874,12 +913,12 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .toml or .json scene fr
   three formats, Frames, or Stills with Export Frame's Size and Background.
   With no one frame to measure, Size is said in words, and a Custom size
   with no side typed is each scene's own. What was chosen is kept for the
-  next time. The scenes are the `.toml` and `.json` files directly in the
+  next time. The scenes are the `.liven`, `.toml` and `.json` files directly in the
   folder that read as scenes, and the files are named as the command names
   them: `<scene>.mov` or `<scene>.mp4`, a folder `<scene>/` of frames,
   `<scene> <still>.png`, and `<scene>.png` for a scene of one frame. Each
   scene is drawn strictly, as `liven render` draws it, with the library's
-  styles and the bindings file remembered for it, so a scene that needs a
+  styles and the `<scene>.bind.json` beside it, so a scene that needs a
   cell no bindings give fails instead of exporting a stand-in. Where names
   it would write are taken, it asks once, saying how many files and folders
   it would replace. It runs in a window of its own that shows the scene

@@ -19,7 +19,7 @@ final class BatchExportTests: XCTestCase {
         try write("size = [64, 48]\nfps = 10\nend = 0.5\nstyle = { name = \"look\" }\n\n[stills]\nmid = 0.2\nlast = 0.5\n\n[[shape]]\nkind = \"rect\"\ncolor = \"blue\"\nat = [32, 24]\nsize = [20, 20]\nfly = { land = 0.3, from = [-40, 0] }\n", scenes.appendingPathComponent("alpha.toml"))
         // A scene of one frame.
         try write("size = [64, 48]\n\n[[shape]]\nkind = \"disc\"\ncolor = \"green\"\nat = [32, 24]\nsize = 20\n", scenes.appendingPathComponent("beta.toml"))
-        // A scene that draws strictly only with its bindings, which are not beside it.
+        // A scene that draws strictly only with its bindings, which are not beside it here.
         try write("size = [64, 48]\nfps = 10\nend = 0.4\n\n[stills]\nheld = 0.3\n\n[[shape]]\nkind = \"rect\"\ncolor = \"blue\"\nat = [32, 24]\nsize = [20, 20]\ntuck = { cell = \"slot\", at = 0.2 }\n", scenes.appendingPathComponent("needs.toml"))
         // A scene that fails either way, and a file that is no scene.
         try write("size = [64, 48]\nfps = 10\n\n[[shape]]\nprop = \"nothing\"\nat = [32, 24]\n", scenes.appendingPathComponent("stuck.toml"))
@@ -126,10 +126,11 @@ final class BatchExportTests: XCTestCase {
     }
 
     /// The app's batch and `liven export` over the same folder write the same files and say the same of them: the
-    /// app with the library's styles and the bindings it remembers for a scene, the command told both.
+    /// app with the library's styles, the command told it, and both reading the `.bind.json` beside a scene, which
+    /// neither is told.
     func testTheAppsFolderExportIsTheCommands() throws {
-        settings.setBindings(cells, for: scenes.appendingPathComponent("needs.toml"))
-        let told = ["--library", library.path, "--bind", cells.path]
+        try FileManager.default.copyItem(at: cells, to: scenes.appendingPathComponent("needs.bind.json"))
+        let told = ["--library", library.path]
         let cases: [(BatchExport.Kind, Exporting.Options, [String], Bool)] = [
             (.frames, .init(), ["--frames"], true),
             (.stills, .init(), ["--stills"], true),

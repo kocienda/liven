@@ -4,10 +4,18 @@
 // folder and the styles it names.
 //
 // - New from Template copies the template to where the user chose, the props it uses and their pictures into
-//   `props/` beside it, and the pictures the template itself names to the same place beside the new scene.
+//   `props/` beside it, the pictures the template itself names to the same place beside the new scene, and the
+//   template's bindings, `templates/<name>.bind.json`, beside the new scene under its name.
 // - Save as Template copies the open scene into `templates/` under a name, its props into the library's `props/`,
-//   its own pictures beside the template, and a style it names by a path, or one in a styles folder that is not the
-//   library's, into `styles/`, where the template names it by its bare name.
+//   its own pictures and its bindings (`<scene>.bind.json`) beside the template under the template's name, and a
+//   style it names by a path, or one in a styles folder that is not the library's, into `styles/`, where the
+//   template names it by its bare name.
+//
+// A template whose cells are bound so makes a scene that draws its real rects, not the lenient stand-ins.
+//
+// Save As… is the same copy from a scene to another place it names: the props it uses and their pictures into
+// `props/` beside the copy, its own pictures and bindings beside it, and a style named by a path named from the new
+// place, so the copy draws as the scene did. A `.toml` scene saved as `.liven` is the same text under the new name.
 //
 // Either says first which files it would replace that differ, and which things it could not carry.
 
@@ -21,7 +29,7 @@ public struct TemplateCopy {
     public let source: URL
     /// The text written as `scene`, where it is not `source`'s as it stands: the style is named another way.
     public let text: String?
-    /// Every other file of the copy: the props, their pictures, the scene's own pictures, a style.
+    /// Every other file of the copy: the props, their pictures, the scene's own pictures, its bindings, a style.
     public let files: [PropCopy.File]
     /// The files it would replace whose bytes differ from what would be written, `scene` among them where it is
     /// there and differs. A caller whose save panel already asked about `scene` leaves that one out.
@@ -44,7 +52,7 @@ public struct TemplateCopy {
     init(of source: URL, to scene: URL, propsFrom: URL, propsTo: URL,
          style: (_ named: String, _ file: URL?) -> (name: String?, copy: PropCopy.File?, left: String?)) throws {
         if let why = FolderExport.notAScene(source) { throw LivenError("\(source.lastPathComponent) is no scene: \(why)") }
-        let toml = source.pathExtension == "toml"
+        let toml = SceneFiles.isTOML(source)
         let values: [String: Any]
         var file: SceneFile?
         if toml {
@@ -84,6 +92,12 @@ public struct TemplateCopy {
         files += carried.files
         left += carried.left
 
+        // The bindings beside the scene, under the copy's name beside it.
+        let bindings = FolderExport.bindingsFile(for: source)
+        if FileManager.default.fileExists(atPath: bindings.path) {
+            files.append(PropCopy.File(from: bindings, to: FolderExport.bindingsFile(for: scene)))
+        }
+
         // The style, where the copy has to name it another way or take its file along.
         var text: String?
         if let named = (values["style"] as? [String: Any])?["name"] as? String {
@@ -118,6 +132,32 @@ public struct TemplateCopy {
     }
 }
 
+public extension TemplateCopy {
+    /// Save As…: the scene at `source` copied to `scene`, with what it draws from carried beside the copy. A style
+    /// named by a path that is not whole is named from the new place: by its bare name where it is in `styles`, the
+    /// folder the scene is drawn with, and otherwise by a path from the copy's folder.
+    static func saveAs(_ source: URL, to scene: URL, styles: URL?) throws -> TemplateCopy {
+        try TemplateCopy(of: source, to: scene, propsFrom: Library.propsFolder(of: source), propsTo: Library.propsFolder(of: scene)) { named, file in
+            guard let file, !named.hasPrefix("/") else { return (nil, nil, nil) }
+            return (Styling.reference(to: file, from: scene, styles: styles), nil, nil)
+        }
+    }
+
+    /// The extensions Save As… offers, the first its default: a `.json` scene is saved as `.json`, since its text
+    /// is JSON; any other as `.liven` or `.toml`.
+    static func saveAsExtensions(of source: URL) -> [String] {
+        source.pathExtension.lowercased() == "json" ? ["json"] : SceneFiles.tomlText
+    }
+
+    /// Where Save As… writes for the name typed: as typed where its extension is one offered, and otherwise with the
+    /// first of them.
+    static func saveAsTarget(_ typed: URL, from source: URL) -> URL {
+        let allowed = saveAsExtensions(of: source)
+        if allowed.contains(typed.pathExtension.lowercased()) { return typed }
+        return typed.deletingPathExtension().appendingPathExtension(allowed[0])
+    }
+}
+
 public extension Library {
     /// New from Template: the template copied to `scene`, with the props it uses and their pictures in `props/`
     /// beside it. A style the template names by a path that is not whole is named from the new place: by its bare
@@ -130,12 +170,12 @@ public extension Library {
         }
     }
 
-    /// Where a template named `name` is saved from a scene: `templates/<name>` with the scene's extension. It
-    /// throws for a name that is empty or has a slash in it.
+    /// Where a template named `name` is saved from a scene: `templates/<name>.liven`, or `.json` for a `.json`
+    /// scene, whose text is copied as written. It throws for a name that is empty or has a slash in it.
     func template(named name: String, of scene: URL) throws -> URL {
         let name = name.trimmingCharacters(in: .whitespaces)
         guard !name.isEmpty, !name.contains("/"), !name.hasPrefix(".") else { throw LivenError("A template's name is a file's name: some letters, and no slash.") }
-        return folder(.templates).appendingPathComponent(name).appendingPathExtension(scene.pathExtension.isEmpty ? "toml" : scene.pathExtension)
+        return folder(.templates).appendingPathComponent(name).appendingPathExtension(SceneFiles.copyExtension(of: scene))
     }
 
     /// Save as Template: the scene copied into `templates/` under `name`, its props into the library's `props/`,
