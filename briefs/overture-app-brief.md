@@ -6,7 +6,7 @@
 
 **Purpose:** Overture draws motion graphics from a scene file, but making one is slow: every coordinate is worked out by hand, nothing can be dragged, nothing is timed to sound, and a look or a prop cannot be reused. The user wants many more graphics, for the `vhome` video and for use elsewhere, and wants a real app to make them in.
 
-*Written in the `vids` repo before the engine moved. Paths in the Evidence section (`Sources/OvertureKit/`, `videos/…`, `styles/overture/`) are `vids` paths as they stood at `d0c797a`; the engine's files are now under this repo's `Sources/OvertureKit/`, and the scenes and styles are still in `vids`. Stages 1 to 4 have landed, the canvas of stage 5, and the prompt: see [Status](#status).*
+*Written in the `vids` repo before the engine moved. Paths in the Evidence section (`Sources/OvertureKit/`, `videos/…`, `styles/overture/`) are `vids` paths as they stood at `d0c797a`; the engine's files are now under this repo's `Sources/OvertureKit/`, and the scenes and styles are still in `vids`. Stages 1 to 4 have landed, the canvas and the inspector of stage 5, and the prompt: see [Status](#status).*
 
 ---
 
@@ -131,7 +131,7 @@ So what is wanted is a standalone application for seeing, building, timing, styl
 2. Engine additions: groups, props, blink, type-on, anchors; `chirp.toml` rewritten on them [B07]. **Done** ([Status](#status)).
 3. The file machinery: a lossless reader and writer for scene files. **Done** ([Status](#status)).
 4. The app as a viewer: open, play, scrub, reload on change, export [B08], [B12]. **Done** ([Status](#status)); without sound.
-5. Editing: canvas, timeline and inspector, written back to the file [B08]. The canvas is done ([Status](#status)); the inspector and the timeline are next.
+5. Editing: canvas, timeline and inspector, written back to the file [B08]. The canvas and the inspector are done ([Status](#status)); the timeline is next.
 6. Document settings, the style editor and stills [B09], [B10].
 7. The library and batch export [B08], [B11], [B12].
 
@@ -171,4 +171,6 @@ Stage 1 wrote into a new repository and changed `vids`' package manifest, so it 
 
 **The prompt landed on 2026-11-20**, an arc of its own between stage 5's canvas and its inspector (`.tug/arcs/liven-prompt/brief.md`). Each document window has a prompt under its transport: a sentence sent to an AI that changes the scene file itself, with the playhead's time, the selected addresses and one picture of the canvas at the playhead going with it, progress shown as it arrives, Stop, and the whole prompt one undo step back to the file's bytes. Two connections reach the AI, chosen in a new Settings window (⌘,, General and AI panes): Claude Code, the `claude` command signed in on the Mac, run in the scene's folder able only to read and edit files and run the `liven` the app now carries; and the Anthropic API, with its key in the Keychain alone, a streamed request, two scene tools whose changes are checked by the engine before they are saved, and a limit of 16 rounds. The app's bundle carries `docs/liven.md` and `liven` for both. Proven live through Claude Code on a copy of `Examples/hello.toml`: a prompt added a shape, seen on the canvas, appended with every comment in place, and undone to the original bytes. No API key was set, so no live request was made through the API; its tests run on streams written by hand in the documented shape. `docs/liven.md`, "The app", is how it is used.
 
-**Next is the inspector**, the second of stage 5's three arcs, on a short brief of its own that cites the editing brief; the timeline follows it.
+**Stage 5's second arc, the inspector, landed on 2026-11-20** (`briefs/liven-inspector-brief.md`). Each document window has an inspector 270 points wide down its right side, hidden and shown with View ▸ Hide Inspector (⌥⌘I). With nothing selected it shows the document: canvas size, frame rate, `end` and the style. With one shape it shows the kind's own fields from one table checked against the engine's list of kinds, a colour as a pop-up of the style's roles, then Position, Size and Rotate, which write the key a drag would, then the thing's acts as rows that open to their keys, with Add Act, and its note, the comment above its table. A group shows its name, Arrange, acts and note; a prop's use shows the params its prop declares; several things show the fields and numbers they share, "Multiple" where they differ, set on every one as one edit. The Insert menu, and a pull-down at the inspector's head, add a shape of any kind at the frame's centre, writing `end` where the scene has none. Every field is one edit through the path a gesture uses, so it changes one value with every comment in place and undoes to the file's bytes. `SceneFile` gained `wrap`, which makes a lone inline table a list so a second `move` can be added, and the Shorts' 1,149 frames are unmoved (`./check-frames`). `docs/liven.md`, "The app", is how it is used.
+
+**Next is the timeline**, the last of stage 5's three arcs, on a brief of its own.

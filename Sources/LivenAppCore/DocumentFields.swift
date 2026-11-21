@@ -1,0 +1,89 @@
+// What the inspector's Document pane shows and writes: the canvas size, the frame rate and the scene's end, each one
+// edit named for Undo, and the words for the scene's length and for a scene the app cannot write.
+
+import Foundation
+import LivenKit
+
+/// A time as a field holds it: seconds, a beat's name, or a beat and an offset (`"snap+0.3"`), as the file says it.
+public enum TimeText {
+    /// What a field's text writes: a number when the text is one, and otherwise the text, which the engine reads as a
+    /// beat. Only digits are a number: `Double` would also read `inf` and `0x10`, which are misspelt beats.
+    public static func value(_ text: String) -> Any {
+        let s = text.trimmingCharacters(in: .whitespaces)
+        let digits = s.hasPrefix("-") ? s.dropFirst() : Substring(s)
+        let plain = !digits.isEmpty && digits.allSatisfy { $0 == "." || ($0.isASCII && $0.isNumber) }
+        if plain, let n = Double(s) { return n }
+        return s
+    }
+
+    /// A value of the file as a field shows it: `4.2`, `4`, `snap+0.3`; nothing for a value that is no time.
+    public static func text(_ value: Any?) -> String {
+        switch value {
+        case let s as String: return s
+        case let n as Int where type(of: value!) == Int.self: return String(n)
+        case let x as Double: return seconds(x)
+        default: return ""
+        }
+    }
+
+    /// Seconds to at most three places, with no zeros trailing: `4`, `4.2`, `0.133`.
+    public static func seconds(_ t: Double) -> String {
+        var s = String(format: "%.3f", t)
+        while s.hasSuffix("0") { s.removeLast() }
+        if s.hasSuffix(".") { s.removeLast() }
+        return s == "-0" ? "0" : s
+    }
+}
+
+public enum DocumentFields {
+    /// The rates the Frame Rate field takes.
+    public static let rates = 1...120
+
+    /// Canvas: `size` set to these pixels, added where the file relied on the default. The shapes are not moved.
+    public static func canvas(width: Int, height: Int) -> Edit {
+        Edit("Canvas Size") { try SceneText.setSize(&$0, width: width, height: height) }
+    }
+
+    /// Frame Rate: `fps`, held to `rates`.
+    public static func frameRate(_ fps: Int) -> Edit {
+        let fps = min(max(fps, rates.lowerBound), rates.upperBound)
+        return Edit("Frame Rate") { try $0.set(fps, at: "fps") }
+    }
+
+    /// End: `end` set to what was typed, a number or a beat; emptied, the key is removed, which the engine refuses
+    /// where a shape never leaves.
+    public static func end(_ text: String) -> Edit {
+        Edit("End") { file in
+            if text.trimmingCharacters(in: .whitespaces).isEmpty {
+                if file.value(at: "end") != nil { try file.remove(at: "end") }
+            } else {
+                try file.set(TimeText.value(text), at: "end")
+            }
+        }
+    }
+
+    /// `end` as the file says it, or nothing where it leaves the end to the shapes.
+    public static func end(in file: SceneFile) -> String {
+        TimeText.text(file.value(at: "end"))
+    }
+
+    /// How long the scene runs: "4.2 s · 127 frames".
+    public static func length(until: Double, frames: Int) -> String {
+        "\(TimeText.seconds(until)) s · \(frames) frame\(frames == 1 ? "" : "s")"
+    }
+
+    /// The style the scene is drawn in: "tug · built-in", "paper · paper.toml".
+    public static func style(_ style: Style) -> String {
+        "\(style.name) · \(style.file?.lastPathComponent ?? "built-in")"
+    }
+
+    /// Why the pane's controls write nothing for this scene, or nil when they do: a scene with no `SceneFile` (a
+    /// `.json` one), a choreography that is code, or a file that does not read as it stands.
+    public static func unwritable(file: SceneFile?, drawing: Drawing?, failure: String?) -> String? {
+        if drawing == nil { return "The scene did not open, so there is nothing to change." }
+        if failure != nil { return "The file does not read as it stands. Fix it in the text to change it here." }
+        if file == nil { return "A .json scene is shown and not changed here." }
+        if !(drawing is Scene) { return "This choreography is written in code, and is not changed here." }
+        return nil
+    }
+}

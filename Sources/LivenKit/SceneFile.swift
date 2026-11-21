@@ -462,6 +462,22 @@ extension SceneFile {
         }
     }
 
+    /// Makes the lone inline table at `address` the first of a list: `move = { … }` becomes `move = [{ … }]`, the
+    /// table's own characters untouched and a trailing comment on its line kept, so that `insert` can put a second
+    /// after it. A value that is a list already is left as it is. A table written under a header of its own, or as
+    /// dotted keys, has no one value to wrap and is refused.
+    public mutating func wrap(at address: Address) throws {
+        guard let found = find(address) else { throw refuse(address, "the file has nothing there") }
+        guard case .value(let v) = found.place, !found.synthetic, !found.dotted else {
+            throw refuse(address, "is not written as `{ … }`, so it cannot be made a list; add a second in the text")
+        }
+        switch v.kind {
+        case .array: return
+        case .table: try apply([replacing(v.span, with: "[" + String(chars[v.span]) + "]")], address)
+        default: throw refuse(address, "is not a table")
+        }
+    }
+
     /// Appends an entry to the array of tables at `address` (a new `[[shape]]`), with its keys in the order given,
     /// after the array's last entry and a blank line; an array the file does not have yet starts at its end.
     public mutating func append(_ pairs: [(String, Any)], to address: Address) throws {

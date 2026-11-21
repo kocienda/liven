@@ -302,6 +302,83 @@ final class SceneFileEditTests: XCTestCase {
         XCTAssertThrowsError(try g.save()) { XCTAssertNil(($0 as? SceneFile.ChangedOnDisk)?.text) }
     }
 
+    // MARK: wrap
+
+    func testWrapMakesALoneTableTheFirstOfAList() throws {
+        var f = try edit(hello, "move = { at = \"answer\", fade = 0, gone = true }",
+                                "move = [{ at = \"answer\", fade = 0, gone = true }]") { try $0.wrap(at: "shape[3].move") }
+        XCTAssertEqual(f.value(at: "shape[3].move[0].at") as? String, "answer")
+        XCTAssertEqual((f.value(at: "shape[3].move") as? [Any])?.count, 1)
+
+        // A second goes in after it, and a list is left as it is.
+        let wrapped = f.text
+        try f.wrap(at: "shape[3].move")
+        XCTAssertEqual(f.text, wrapped)
+        try f.insert([("at", 2.5 as Any), ("to", [540, 900] as Any)], at: 1, in: "shape[3].move")
+        XCTAssertEqual(f.text, written(try original(hello), "move = { at = \"answer\", fade = 0, gone = true }",
+                                       "move = [{ at = \"answer\", fade = 0, gone = true }, { at = 2.5, to = [540, 900] }]"))
+
+        // The table's characters are the file's, odd spacing and all, in a table inside a table too.
+        var g = try SceneFile(text: "a = {x=1,  y = [ 2,3 ]}\n[t]\nb = { c = {  d = 1 } }\n")
+        try g.wrap(at: "a")
+        try g.wrap(at: "t.b.c")
+        XCTAssertEqual(g.text, "a = [{x=1,  y = [ 2,3 ]}]\n[t]\nb = { c = [{  d = 1 }] }\n")
+        XCTAssertEqual(g.value(at: "t.b.c[0].d") as? Int, 1)
+    }
+
+    func testWrapKeepsATrailingCommentOnTheLine() throws {
+        // The comment keeps its column while the line still fits before it, and otherwise follows by one space.
+        var f = try SceneFile(text: "move = { at = 1 }     # the first\nend = 4\n")
+        try f.wrap(at: "move")
+        XCTAssertEqual(f.text, "move = [{ at = 1 }]   # the first\nend = 4\n")
+        var g = try SceneFile(text: "move = { at = 1 } # the first\n")
+        try g.wrap(at: "move")
+        XCTAssertEqual(g.text, "move = [{ at = 1 }] # the first\n")
+    }
+
+    func testWrapRefusesATableWithNoOneValue() throws {
+        func message(_ text: String, _ address: SceneFile.Address) throws -> String {
+            var f = try SceneFile(text: text)
+            do { try f.wrap(at: address) } catch {
+                XCTAssertEqual(f.text, text)
+                return "\(error)"
+            }
+            return ""
+        }
+        // Under a header of its own, as dotted keys, inside a dotted key, and where there is no table.
+        let headed = try message("[[shape]]\nkind = \"rect\"\n\n[shape.move]\nat = 1\n", "shape[0].move")
+        XCTAssertTrue(headed.contains("`shape[0].move`") && headed.contains("in the text"), headed)
+        XCTAssertTrue(try message("move.at = 1\nmove.to = [1, 2]\n", "move").contains("in the text"))
+        XCTAssertTrue(try message("a = { move.at = 1 }\n", "a.move").contains("in the text"))
+        XCTAssertTrue(try message("end = 4\n", "end").contains("not a table"))
+        XCTAssertTrue(try message("end = 4\n", "move").contains("`move`"))
+    }
+
+    func testWrapOfEveryLoneMoveInTheCorpusChangesTwoCharacters() throws {
+        let folder = package.appendingPathComponent("Tests/LivenKitTests/Fixtures/vids")
+        var wrapped = 0
+        for url in try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil) where url.pathExtension == "toml" {
+            let text = try String(contentsOf: url, encoding: .utf8)
+            let file = try SceneFile(text: text)
+            XCTAssertEqual(file.text, text, url.lastPathComponent)
+            // The moves of its shapes and of its templates.
+            let shapes = ((file.value(at: "shape") as? [Any]) ?? []).indices.map { SceneFile.Address([.key("shape"), .index($0), .key("move")]) }
+            let templates = ((file.value(at: "template") as? [String: Any]) ?? [:]).keys.sorted().map { SceneFile.Address([.key("template"), .key($0), .key("move")]) }
+            for at in shapes + templates {
+                guard let move = file.value(at: at) as? [String: Any] else { continue }
+                var f = file
+                try f.wrap(at: at)
+                XCTAssertEqual(f.text.count, text.count + 2, "\(url.lastPathComponent) \(at)")
+                XCTAssertEqual(f.text.filter { $0 != "[" && $0 != "]" }, text.filter { $0 != "[" && $0 != "]" })
+                let list = try XCTUnwrap(f.value(at: at) as? [[String: Any]])
+                XCTAssertEqual(list.count, 1)
+                XCTAssertTrue(SceneFile.same(list[0], move))
+                wrapped += 1
+            }
+        }
+        XCTAssertEqual(wrapped, 11)
+    }
+
     // MARK: refusals
 
     func testAnEditThatCannotBeMadeNamesItsAddress() throws {

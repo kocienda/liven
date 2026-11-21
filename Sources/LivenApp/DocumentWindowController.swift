@@ -12,11 +12,15 @@
 //
 // Under the transport is the prompt area, where a sentence goes to the AI connection and the AI writes the scene; the
 // window redraws each change it makes as the watch sees it.
+//
+// Along the window's right edge, the full height, is the inspector; the canvas, the transport and the prompt keep
+// everything to its left. View ▸ Hide Inspector takes it away in every window and gives the canvas the width.
 
 import AppKit
 import LivenAppCore
 import LivenKit
 import QuartzCore
+import UniformTypeIdentifiers
 
 final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMenuItemValidation {
     /// The most of the screen a new window's canvas takes, before it is fitted to the scene's aspect.
@@ -32,8 +36,17 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     private let message = NSTextField(wrappingLabelWithString: "")
     private let errorBar = ErrorBar()
     private let prompt = PromptView()
+    private let inspector = InspectorView()
+    /// The inspector's width: `InspectorView.width` while it shows, none while it is hidden.
+    private var inspectorWidth: NSLayoutConstraint!
+    /// The least a window's content can be beside the inspector.
+    static let leastContent = NSSize(width: 480, height: 300)
+    /// The least height the canvas keeps however tall the prompt's editor grows.
+    static let leastCanvas: CGFloat = 80
     /// Whether a connection is ready for the prompt; nil while that is being found out.
     private var connectionReady: Bool?
+    /// The prompts sent while a request ran, which go one by one as each request ends.
+    private var queue = PromptQueue()
     private var defaultsObserver: NSObjectProtocol?
 
     private var timeline = Timeline(fps: 30, frames: 1)
@@ -85,16 +98,20 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         self.doc = doc
         var size = Self.contentSize(for: doc.scene?.drawing)
         size.height += TransportView.height + PromptView.restingHeight
+        // A tall scene's canvas is narrower than the least a window can be: the window opens at that least.
+        size.width = max(size.width, Self.leastContent.width)
+        let shown = Settings().inspectorShown
+        if shown { size.width += InspectorView.width }
         let w = NSWindow(contentRect: NSRect(origin: .zero, size: size),
                          styleMask: [.titled, .closable, .miniaturizable, .resizable],
                          backing: .buffered, defer: true)
-        w.contentMinSize = NSSize(width: 480, height: 240)
+        w.contentMinSize = Self.leastContent
         w.tabbingMode = .disallowed
         super.init(window: w)
         w.delegate = self
 
         let content = NSView()
-        for v in [canvas, transport, prompt, message, errorBar] as [NSView] {
+        for v in [canvas, transport, prompt, message, errorBar, inspector] as [NSView] {
             v.translatesAutoresizingMaskIntoConstraints = false
             content.addSubview(v)
         }
@@ -102,16 +119,22 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         message.alignment = .center
         message.font = .monospacedSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)
         message.textColor = .secondaryLabelColor
+        inspectorWidth = inspector.widthAnchor.constraint(equalToConstant: InspectorView.width)
         NSLayoutConstraint.activate([
+            inspector.topAnchor.constraint(equalTo: content.topAnchor),
+            inspector.bottomAnchor.constraint(equalTo: content.bottomAnchor),
+            inspector.trailingAnchor.constraint(equalTo: content.trailingAnchor),
+            inspectorWidth,
             canvas.leadingAnchor.constraint(equalTo: content.leadingAnchor),
-            canvas.trailingAnchor.constraint(equalTo: content.trailingAnchor),
+            canvas.trailingAnchor.constraint(equalTo: inspector.leadingAnchor),
             canvas.topAnchor.constraint(equalTo: content.topAnchor),
             canvas.bottomAnchor.constraint(equalTo: transport.topAnchor),
+            canvas.heightAnchor.constraint(greaterThanOrEqualToConstant: Self.leastCanvas),
             transport.leadingAnchor.constraint(equalTo: content.leadingAnchor),
-            transport.trailingAnchor.constraint(equalTo: content.trailingAnchor),
+            transport.trailingAnchor.constraint(equalTo: inspector.leadingAnchor),
             transport.bottomAnchor.constraint(equalTo: prompt.topAnchor),
             prompt.leadingAnchor.constraint(equalTo: content.leadingAnchor),
-            prompt.trailingAnchor.constraint(equalTo: content.trailingAnchor),
+            prompt.trailingAnchor.constraint(equalTo: inspector.leadingAnchor),
             prompt.bottomAnchor.constraint(equalTo: content.bottomAnchor),
             transport.heightAnchor.constraint(equalToConstant: TransportView.height),
             message.centerXAnchor.constraint(equalTo: canvas.centerXAnchor),
@@ -123,6 +146,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         ])
         w.contentView = content
         w.initialFirstResponder = canvas
+        showInspector(shown)
         w.center()
 
         transport.onPlay = { [weak self] in self?.togglePlayback(nil) }
@@ -137,11 +161,26 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         canvas.onEscape = { [weak self] in self?.escape() }
         canvas.onArrow = { [weak self] dx, dy, shift in self?.nudge(dx, dy, shift: shift) ?? false }
         canvas.onDelete = { [weak self] in self?.deleteSelection(nil) }
+        inspector.onEdit = { [weak self] edit in self?.perform(edit) }
+        inspector.onPreview = { [weak self] edit in self?.preview(edit) }
         prompt.onSend = { [weak self] text in self?.sendPrompt(text) }
-        prompt.onStop = { [weak self] in self?.doc.stopPrompt() }
+        prompt.onStop = { [weak self] in self?.stopPrompt() }
         prompt.onOpenSettings = { SettingsWindowController.shared.show(pane: .ai) }
+        if let url = doc.fileURL {
+            prompt.history = Settings().promptHistory(for: url)
+            prompt.draft = Settings().promptDraft(for: url)
+        }
+        prompt.onDraft = { [weak self] text in
+            if let url = self?.doc.fileURL { Settings().setPromptDraft(text, for: url) }
+        }
+        prompt.onHistory = { [weak self] history in
+            if let url = self?.doc.fileURL { Settings().setPromptHistory(history, for: url) }
+        }
         defaultsObserver = NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.connectionSettingsChanged() }
+            MainActor.assumeIsolated {
+                self?.connectionSettingsChanged()
+                self?.showInspector(Settings().inspectorShown)
+            }
         }
         install(frame: 0, playing: false)
         findConnection()
@@ -168,6 +207,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             install(frame: f, playing: wasPlaying)
         } else {
             showFailure()
+            tellInspector(layout)
         }
     }
 
@@ -192,6 +232,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             canvas.image = nil
             canvas.sceneSize = .zero
             updateTransport()
+            tellInspector(nil)
         }
         showFailure()
     }
@@ -273,6 +314,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     }
 
     private func showSelection() {
+        let layout = self.layout
+        tellInspector(layout)
         guard let layout else {
             canvas.outlines = []
             canvas.handles = nil
@@ -478,6 +521,47 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         }
     }
 
+    // MARK: inserting
+
+    /// Insert ▸ a kind, from the menu bar or the inspector's pull-down: a new shape at the frame's centre, last in
+    /// the file so it draws over everything, and selected. A picture is chosen first; cancelling inserts nothing.
+    @objc func insertShape(_ sender: Any?) {
+        guard let kind = (sender as? NSMenuItem)?.representedObject as? String, let drawing else { return }
+        if let why = Inserting.refusal(kind, bindings: drawing.env.bindings) { return tell(why) }
+        switch kind {
+        case "picture":
+            guard let scene = doc.fileURL, let window else { return }
+            let panel = NSOpenPanel()
+            panel.allowedContentTypes = [.png]
+            panel.directoryURL = scene.deletingLastPathComponent()
+            panel.prompt = "Insert"
+            panel.beginSheetModal(for: window) { [weak self] response in
+                guard response == .OK, let file = panel.url else { return }
+                let pixels = NSImageRep(contentsOf: file).map { Double($0.pixelsWide) }
+                self?.insert(kind, Inserting.Given(path: FieldValue.path(to: file, fromSceneAt: scene), pixels: pixels))
+            }
+        case "crop":
+            insert(kind, Inserting.Given(crop: Inserting.firstCrop(drawing.env.bindings)))
+        default:
+            insert(kind, Inserting.Given())
+        }
+    }
+
+    private func insert(_ kind: String, _ given: Inserting.Given) {
+        guard let file = doc.scene?.file, let drawing,
+              let (edit, address) = Inserting.edit(kind, in: file, width: drawing.env.width, height: drawing.env.height,
+                                                   until: drawing.until, frames: drawing.frames, given: given) else { return }
+        pause()
+        tell(nil)
+        let before = doc.version
+        doc.perform(edit)
+        guard doc.version != before else { return }
+        // The new shape is selected at the top level, whatever group was entered.
+        selection = Selection([address])
+        if let layout { selection.resolve(in: layout) }
+        showSelection()
+    }
+
     // MARK: playing
 
     private func play() {
@@ -492,10 +576,13 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     }
 
     private func pause() {
+        let wasPlaying = playing
         timer?.invalidate()
         timer = nil
         clock = nil
         updateTransport()
+        // The inspector held still while the scene played: it catches up with where the playhead stopped.
+        if wasPlaying { tellInspector(layout) }
     }
 
     /// One look at the clock while playing.
@@ -537,12 +624,26 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     @objc func goToEnd(_ sender: Any?) { pause(); go(to: timeline.last) }
 
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
+        if item.action == #selector(toggleInspector(_:)) {
+            item.title = inspector.isHidden ? "Show Inspector" : "Hide Inspector"
+            return true
+        }
         if exporting != nil { return false }
         switch item.action {
         case #selector(togglePlayback(_:)):
             item.title = playing ? "Pause" : "Play"
         case #selector(toggleLoop(_:)):
             item.state = loop ? .on : .off
+        case #selector(stepBackward(_:)), #selector(stepForward(_:)), #selector(goToStart(_:)), #selector(goToEnd(_:)):
+            // While text is being typed, in the prompt or in a field of the inspector, the arrows, Home and End are
+            // the text's: they move the insertion point, and neither step the playhead nor nudge the selection.
+            if window?.firstResponder is NSText { return false }
+        case #selector(insertShape(_:)):
+            guard doc.failure == nil, doc.scene?.file != nil, let drawing, drawing is Scene else { return false }
+            let kind = item.representedObject as? String ?? ""
+            let why = Inserting.refusal(kind, bindings: drawing.env.bindings)
+            item.toolTip = why ?? ShapeKinds.all.first { $0.name == kind }?.summary
+            return why == nil
         case #selector(deleteSelection(_:)), #selector(duplicateSelection(_:)),
              #selector(bringToFront(_:)), #selector(bringForward(_:)), #selector(sendBackward(_:)), #selector(sendToBack(_:)):
             return doc.failure == nil && doc.scene?.file != nil && Arranging.entries(selection.addresses) != nil
@@ -680,12 +781,26 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     }
 
     private func showPrompt() {
-        prompt.show(doc.exchange, running: doc.isPrompting, ready: connectionReady)
+        prompt.show(doc.exchange, running: doc.isPrompting, ready: connectionReady, queued: queue.count)
+        // The request ended: the next prompt that waited on it goes.
+        if !doc.isPrompting, connectionReady == true, let next = queue.next() { sendPrompt(next) }
     }
 
+    /// A prompt sent while a request runs waits its turn behind it.
     private func sendPrompt(_ text: String) {
+        if doc.isPrompting {
+            queue.add(text)
+            showPrompt()
+            return
+        }
         prompt.unfold()
         doc.send(text, context: promptContext()) { [weak self] in self?.showPrompt() }
+    }
+
+    /// Stop ends the request, and the prompts that waited on it go back into the editor instead of being sent.
+    private func stopPrompt() {
+        if queue.count > 0 { prompt.draft = queue.returned(over: prompt.draft) }
+        doc.stopPrompt()
     }
 
     /// What the canvas shows now: the playhead, the selection, and the frame there, drawn as `liven still` draws it
@@ -695,6 +810,54 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         let t = timeline.time(of: playhead)
         let image = cache[playhead] ?? (try? drawing.image(at: t, panels: []))
         return PromptContext(time: t, selection: selection.addresses.map(\.description), frame: image.flatMap { PromptFrame.png($0) })
+    }
+
+    // MARK: the inspector
+
+    /// The inspector is told what is selected, where everything stands at the playhead, and the document: on a
+    /// reload, a click and a step of the playhead. While the scene plays it is not told, and holds still.
+    private func tellInspector(_ layout: SceneLayout?) {
+        guard !playing else { return }
+        inspector.tell(selection: selection.addresses, layout: layout, document: doc)
+    }
+
+    /// A change made in the inspector: saved at once as one edit, as a gesture on the canvas is. One the engine
+    /// refuses leaves its reason in the bar.
+    private func perform(_ edit: Edit) {
+        pause()
+        tell(nil)
+        let before = doc.version
+        doc.perform(edit)
+        // A change that was not saved leaves the drawing as it was: its frame goes back over any preview.
+        if doc.version == before {
+            canvas.image = cache[playhead] ?? canvas.image
+            if cache[playhead] == nil { go(to: playhead) } else { showSelection() }
+        }
+    }
+
+    /// A change the inspector is in the middle of, drawn at the playhead and not saved.
+    private func preview(_ edit: Edit) {
+        pause()
+        guard let drawn = doc.preview(edit) else { return }
+        let t = timeline.time(of: playhead)
+        if let image = try? drawn.drawing.image(at: t, panels: []) { canvas.image = image }
+        if let moved = (drawn.drawing as? Scene)?.layout(at: t) { show(selection, in: moved) }
+    }
+
+    /// View ▸ Hide Inspector and Show Inspector: for every window, and kept for the next launch. The other windows
+    /// hear of it from the defaults.
+    @objc func toggleInspector(_ sender: Any?) {
+        let shown = inspector.isHidden
+        Settings().inspectorShown = shown
+        showInspector(shown)
+    }
+
+    /// The inspector shown or hidden. The window keeps its size, so the canvas takes or gives the width; only the
+    /// least width a window can be moves with it.
+    private func showInspector(_ shown: Bool) {
+        inspector.isHidden = !shown
+        inspectorWidth.constant = shown ? InspectorView.width : 0
+        window?.contentMinSize = NSSize(width: Self.leastContent.width + inspectorWidth.constant, height: Self.leastContent.height)
     }
 
     // MARK: the window

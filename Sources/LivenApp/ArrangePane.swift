@@ -1,0 +1,262 @@
+// The inspector's Arrange panes, on Keynote's layout: Position (X and Y), Size (Width and Height, or a Scale or a
+// Fit) and Rotate (the dial and Angle). Each shows what the file says in the key that holds the thing at the playhead
+// (`Measuring`), with a caption naming that key where it is not the resting one, and a typed number is set whole in
+// it. While the thing or a group it is in is in motion the three are greyed under one line saying so, as the canvas
+// refuses the drag. Under them, for a shape: its ID, its Shadow, and the group it is In and the part it is On as
+// plain text, which are shown and not changed here.
+
+import AppKit
+import LivenAppCore
+import LivenKit
+
+@MainActor enum ArrangePane {
+    /// The panes for the lone thing selected; `shape` adds the ID, Shadow, In and On of a shape.
+    static func panes(_ ctx: Inspecting, shape: Bool) -> [NSView] {
+        let head = ArrangeHead(wrappingLabelWithString: "")
+        head.font = Pane.caption
+        head.textColor = .secondaryLabelColor
+        head.isSelectable = false
+        head.preferredMaxLayoutWidth = Pane.content
+        sized(head, Pane.content, nil)
+        head.context = ctx
+
+        let far = -100000.0...100000.0
+        func number(_ measure: Measuring.Measure, in range: ClosedRange<Double> = far, step: CGFloat = 1, fraction: Int = 0, suffix: String = "",
+                    _ value: @escaping (Measuring.Reading) -> Double) -> ValueField {
+            ValueField(in: CGFloat(range.lowerBound)...CGFloat(range.upperBound), step: step, fraction: fraction, width: Pane.wideField, suffix: suffix,
+                       get: { [weak head] in CGFloat(head.map { value($0.now) } ?? 0) },
+                       set: { [weak ctx] in ctx?.measure(measure, Double($0)) })
+        }
+        func caption() -> NSTextField {
+            let l = paneLabel("", font: Pane.caption, color: .secondaryLabelColor)
+            l.isHidden = true
+            return sized(l, Pane.content, 14)
+        }
+        func row(_ fields: [(String, NSView)]) -> Beside {
+            Beside(fields.map { Captioned($0.0, width: Pane.wideField, $0.1) }, gap: 12, height: Pane.control + 16)
+        }
+
+        let x = number(.x) { $0.x }, y = number(.y) { $0.y }
+        let placeKey = caption()
+
+        let width = number(.width, in: 1...100000) { r in
+            switch r.size {
+            case .pair(let w, _), .one(let w, _): return w
+            default: return 0
+            }
+        }
+        let height = number(.height, in: 1...100000) { r in
+            switch r.size {
+            case .pair(_, let h), .one(_, let h): return h
+            default: return 0
+            }
+        }
+        let scale = number(.scale, in: 0.01...100, step: 0.05, fraction: 2) { r in
+            if case .scale(let k) = r.size { return k }
+            return 1
+        }
+        let fit = number(.fit, in: 1...100000) { r in
+            if case .fit(let f) = r.size { return f }
+            return 1
+        }
+        let sides = row([("Width", width), ("Height", height)])
+        let scaled = row([("Scale", scale)])
+        let fitted = row([("Fit", fit)])
+        let sizeKey = caption()
+
+        let dial = AngleDial(get: { [weak head] in CGFloat(head?.now.angle ?? 0) }, set: { [weak ctx] in ctx?.measure(.angle, Double($0)) })
+        let angle = number(.angle, in: -360...360, suffix: "°") { $0.angle }
+        let turn = Beside([dial, Captioned("Angle", width: Pane.wideField, angle)], gap: 12, height: Pane.control + 16)
+        let angleKey = caption()
+
+        // The head is the first view of the first pane, so it reads the thing before any field shows its number.
+        head.apply = { reading, writes in
+            @MainActor func enable(_ field: ValueField, _ on: Bool) { if field.isEnabled != on { field.isEnabled = on } }
+            @MainActor func say(_ label: NSTextField, _ key: String?) {
+                label.stringValue = key ?? ""
+                label.isHidden = key == nil
+            }
+            var one = false, form = 0
+            switch reading.size {
+            case .pair: break
+            case .one: one = true
+            case .scale: form = 1
+            case .fit: form = 2
+            }
+            sides.isHidden = form != 0
+            scaled.isHidden = form != 1
+            fitted.isHidden = form != 2
+            for field in [x, y, width, scale, fit, angle] { enable(field, writes) }
+            // A size of one number has a height the shape gives: it is shown and not typed.
+            enable(height, writes && !one)
+            if dial.isEnabled != writes { dial.isEnabled = writes }
+            say(placeKey, reading.placeKey)
+            say(sizeKey, reading.sizeKey)
+            say(angleKey, reading.angleKey)
+        }
+
+        let position = PaneStack("Position", [head, row([("X", x), ("Y", y)]), placeKey])
+        let size = PaneStack("Size", [sides, scaled, fitted, sizeKey])
+        let rotate = PaneStack("Rotate", [turn, angleKey])
+        guard shape else { return [position, size, rotate] }
+
+        let id = TextEntry(width: ShapePane.control, get: { [weak ctx] in FieldValue.text(ctx?.written("id")) },
+                           set: { [weak ctx] in ctx?.set("id", named: "ID", FieldValue.word($0)) })
+        let shadow = Check("Shadow", get: { [weak ctx] in
+            guard let ctx, let one = ctx.one, let file = ctx.file else { return true }
+            return Measuring.shadow(of: one, in: file)
+        }, set: { [weak ctx] on in
+            guard let ctx, let one = ctx.one else { return }
+            ctx.edit(Measuring.setShadow(on, of: one))
+        })
+        func placed(_ label: String, _ which: @escaping ((in: String?, on: String?)) -> String?) -> PlainRow {
+            PlainRow(label) { [weak ctx] in
+                guard let ctx, let one = ctx.one, let file = ctx.file else { return nil }
+                return which(Measuring.placed(one, in: file))
+            }
+        }
+        return [position, size, rotate, PaneStack(nil, [LabelRow("ID", id), shadow, placed("In") { $0.in }, placed("On") { $0.on }])]
+    }
+}
+
+/// The line over the Arrange panes that says why they write nothing, hidden while they do. It reads the thing's place,
+/// size and tilt once for every field of the three panes, and keeps the last it read, so a thing in motion shows where
+/// it last stood.
+final class ArrangeHead: NSTextField, Refreshing {
+    weak var context: Inspecting?
+    private(set) var now = Measuring.Reading(x: 0, y: 0, size: .pair(width: 0, height: 0), angle: 0)
+    /// Shows a reading's form and captions, and whether the fields write.
+    var apply: @MainActor (Measuring.Reading, Bool) -> Void = { _, _ in }
+
+    func refresh() {
+        guard let ctx = context, let one = ctx.one, let layout = ctx.layout else { return }
+        let why = Measuring.held(one, in: layout)
+        if let file = ctx.file, let reading = Measuring.reading(of: one, in: layout, file: file) { now = reading }
+        stringValue = why ?? ""
+        isHidden = why == nil
+        apply(now, why == nil && ctx.file != nil)
+    }
+}
+
+/// A checkbox with its name beside it, on a control row.
+final class Check: NSButton, Refreshing {
+    private let get: () -> Bool
+    private let set: (Bool) -> Void
+
+    init(_ title: String, get: @escaping () -> Bool, set: @escaping (Bool) -> Void) {
+        self.get = get
+        self.set = set
+        super.init(frame: .zero)
+        setButtonType(.switch)
+        self.title = title
+        font = Pane.label
+        target = self
+        action = #selector(toggled(_:))
+        sized(self, nil, Pane.control)
+        refresh()
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    @objc private func toggled(_ sender: Any?) { set(state == .on) }
+
+    func refresh() { state = get() ? .on : .off }
+}
+
+/// A name and a word of plain text against the right margin; the row is gone while there is no word to show.
+final class PlainRow: NSView, Refreshing {
+    private let get: () -> String?
+    private let value = paneLabel("", color: .secondaryLabelColor)
+
+    init(_ label: String, get: @escaping () -> String?) {
+        self.get = get
+        super.init(frame: .zero)
+        let name = paneLabel(label)
+        value.lineBreakMode = .byTruncatingMiddle
+        value.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        for v in [name, value] {
+            v.translatesAutoresizingMaskIntoConstraints = false
+            addSubview(v)
+            v.centerYAnchor.constraint(equalTo: centerYAnchor).isActive = true
+        }
+        NSLayoutConstraint.activate([
+            name.leadingAnchor.constraint(equalTo: leadingAnchor),
+            value.trailingAnchor.constraint(equalTo: trailingAnchor),
+            value.leadingAnchor.constraint(greaterThanOrEqualTo: name.trailingAnchor, constant: 8),
+        ])
+        sized(self, Pane.content, Pane.control)
+        refresh()
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    func refresh() {
+        let word = get()
+        value.stringValue = word ?? ""
+        value.toolTip = word
+        isHidden = word == nil
+    }
+}
+
+/// Keynote's rotation knob: drag the handle round; the angle is where it points. The handle points up at 0 and turns
+/// clockwise, as a scene's `tilt` does and as the canvas's own tilt handle stands. A drag is followed in a loop of its
+/// own, so every angle on the way is shown and the last one saved.
+final class AngleDial: FlippedView, Refreshing, Enabling {
+    private let get: () -> CGFloat
+    private let set: (CGFloat) -> Void
+    private let d: CGFloat = 24
+
+    init(get: @escaping () -> CGFloat, set: @escaping (CGFloat) -> Void) {
+        self.get = get
+        self.set = set
+        super.init(frame: NSRect(x: 0, y: 0, width: 24, height: 24))
+        toolTip = "Drag to rotate"
+        setAccessibilityRole(.slider)
+        setAccessibilityLabel("Angle")
+        sized(self, d, d)
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    var isEnabled = true { didSet { needsDisplay = true } }
+
+    func refresh() { needsDisplay = true }
+
+    override func draw(_ dirtyRect: NSRect) {
+        let dim: CGFloat = isEnabled ? 1 : 0.4
+        let circle = NSBezierPath(ovalIn: bounds.insetBy(dx: 0.5, dy: 0.5))
+        NSColor.labelColor.withAlphaComponent(0.08 * dim).setFill()
+        circle.fill()
+        NSColor.labelColor.withAlphaComponent(0.25 * dim).setStroke()
+        circle.lineWidth = 1
+        circle.stroke()
+        // The view is flipped, so a positive turn here is clockwise on screen.
+        let t = NSAffineTransform()
+        t.translateX(by: d / 2, yBy: d / 2)
+        t.rotate(byDegrees: get())
+        t.concat()
+        let w: CGFloat = 2.5, h = d * 0.4
+        NSColor.labelColor.withAlphaComponent(0.7 * dim).setFill()
+        NSBezierPath(roundedRect: NSRect(x: -w / 2, y: -d * 0.22 - h / 2, width: w, height: h), xRadius: w / 2, yRadius: w / 2).fill()
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        guard isEnabled, let window else { return }
+        var next: NSEvent? = event
+        while let e = next, e.type != .leftMouseUp {
+            turn(e)
+            next = window.nextEvent(matching: [.leftMouseDragged, .leftMouseUp], until: .distantFuture, inMode: .eventTracking, dequeue: true)
+        }
+    }
+
+    private func turn(_ event: NSEvent) {
+        let p = convert(event.locationInWindow, from: nil)
+        let v = CGPoint(x: p.x - d / 2, y: p.y - d / 2)
+        guard hypot(v.x, v.y) > 2 else { return }
+        // The whole degree that turns the handle to point at the pointer; with Shift, a step of 15.
+        let a = atan2(v.x, -v.y) * 180 / .pi
+        let to = event.modifierFlags.contains(.shift) ? (a / 15).rounded() * 15 : a.rounded()
+        if to != get().rounded() { set(to) }
+        needsDisplay = true
+    }
+}

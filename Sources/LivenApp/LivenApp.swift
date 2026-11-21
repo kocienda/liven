@@ -98,14 +98,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 }
 
-/// The menu bar: the application menu, File, Edit, View, Playback, Window and Help. Every item acts through the
-/// responder chain, so the front document answers File's and the front window's controller answers Playback's.
+/// The menu bar: the application menu, File, Edit, Insert, View, Format, Arrange, Playback, Window and Help. Every
+/// item acts through the responder chain, so the front document answers File's and the front window's controller
+/// answers Playback's.
 enum MainMenu {
     @MainActor static func make() -> NSMenu {
         let bar = NSMenu()
         bar.addItem(submenu(appMenu()))
         bar.addItem(submenu(fileMenu()))
         bar.addItem(submenu(editMenu()))
+        bar.addItem(submenu(insertMenu()))
         bar.addItem(submenu(viewMenu()))
         bar.addItem(submenu(formatMenu()))
         bar.addItem(submenu(arrangeMenu()))
@@ -183,9 +185,30 @@ enum MainMenu {
         return m
     }
 
-    /// AppKit adds Enter Full Screen here.
+    /// A new shape of each kind the engine has, in the engine's order. The inspector's Insert pull-down has the same
+    /// items, and the front window's controller answers both.
+    private static func insertMenu() -> NSMenu {
+        let m = NSMenu(title: "Insert")
+        insertItems().forEach(m.addItem)
+        return m
+    }
+
+    /// One item per kind of `ShapeKinds.all`, with the kind's summary as its tooltip, so a kind added to the engine
+    /// is offered without another edit here.
+    static func insertItems() -> [NSMenuItem] {
+        ShapeKinds.all.map { kind in
+            let i = item(Inserting.title(kind.name) + (kind.name == "picture" ? "…" : ""), #selector(DocumentWindowController.insertShape(_:)))
+            i.representedObject = kind.name
+            i.toolTip = kind.summary
+            return i
+        }
+    }
+
+    /// The inspector, shown or hidden in every window, on Keynote's key. AppKit adds Enter Full Screen after it.
     private static func viewMenu() -> NSMenu {
-        NSMenu(title: "View")
+        let m = NSMenu(title: "View")
+        m.addItem(item("Hide Inspector", #selector(DocumentWindowController.toggleInspector(_:)), "i", [.command, .option]))
+        return m
     }
 
     /// The canvas: its size, from the same table as File ▸ New. The front document answers it.

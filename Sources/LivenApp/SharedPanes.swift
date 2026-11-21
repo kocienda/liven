@@ -1,0 +1,190 @@
+// The inspector's panes for a prop's use and for several things selected at once.
+//
+// A prop's use shows the params its prop declares (`Params`): a text field for each name in the prop file's
+// `[params]`, the prop's default as its placeholder, the use's `with` value in it.
+//
+// Several things show the fields they share (`Sharing`): a field every one of them has, and the numbers of Arrange
+// they all hold in the same kind of key. Where their values differ a field is empty over "Multiple"; a value set is
+// set on every one as one edit. While any of them is in motion, or stands at the end of a move, Arrange is greyed
+// under one line saying so.
+
+import AppKit
+import LivenAppCore
+import LivenKit
+
+@MainActor enum ParamsPane {
+    /// The pane of a prop's params; nil for a prop that declares none.
+    static func make(prop: String, _ ctx: Inspecting) -> NSView? {
+        guard let scene = ctx.document?.fileURL else { return nil }
+        let at = Params.file(of: prop, sceneAt: scene, props: ctx.env?.props)
+        guard let file = try? SceneFile(contentsOf: at) else {
+            return PaneStack("Params", [paneNote("`\(at.lastPathComponent)` does not read, so its params are not shown.")])
+        }
+        let rows = Params.declared(in: file).map { param -> NSView in
+            let entry = TextEntry(width: ShapePane.control, get: { [weak ctx] in
+                guard let ctx, let one = ctx.one, let file = ctx.file else { return "" }
+                return Params.text(param.name, of: one, in: file)
+            }, placeholder: { param.fallback }, set: { [weak ctx] typed in
+                guard let ctx, let one = ctx.one else { return }
+                ctx.edit(Params.set(param.name, to: typed, of: one))
+            })
+            entry.setAccessibilityLabel(param.name)
+            return LabelRow(param.name, entry)
+        }
+        return rows.isEmpty ? nil : PaneStack("Params", rows)
+    }
+}
+
+@MainActor enum SeveralPane {
+    static let multiple = "Multiple"
+
+    /// The panes for several things: the fields they share, where they share any, and Arrange.
+    static func panes(_ ctx: Inspecting) -> [NSView] {
+        let fields = ctx.file.map { Sharing.fields(of: ctx.selection, in: $0) } ?? []
+        let rows = fields.flatMap { row($0, ctx) }
+        return (rows.isEmpty ? [] : [PaneStack(nil, rows)]) + [arrange(ctx)]
+    }
+
+    private static func written(_ field: ShapeField, _ ctx: Inspecting?) -> (value: Any?, multiple: Bool) {
+        guard let ctx, let file = ctx.file else { return (nil, false) }
+        return Sharing.written(field.key, of: ctx.selection, in: file)
+    }
+
+    private static func set(_ field: ShapeField, _ value: Any?, _ ctx: Inspecting?) {
+        guard let ctx else { return }
+        ctx.edit(Sharing.set(field, to: value, of: ctx.selection))
+    }
+
+    private static func row(_ field: ShapeField, _ ctx: Inspecting) -> [NSView] {
+        func entry(_ show: @escaping (Any?) -> String, _ read: @escaping (String) -> Any??) -> NSView {
+            let entry = TextEntry(width: ShapePane.control, get: { [weak ctx] in show(written(field, ctx).value) },
+                                  placeholder: { [weak ctx] in written(field, ctx).multiple ? multiple : field.fallback ?? "" },
+                                  set: { [weak ctx] typed in
+                // What does not read as the field's kind of value is not written; the field goes back.
+                guard let value = read(typed.trimmingCharacters(in: .whitespaces)) else { ctx?.edit(Edit(field.label) { _ in }); return }
+                if value == nil, field.required { ctx?.edit(Edit(field.label) { _ in }); return }
+                set(field, value, ctx)
+            })
+            entry.setAccessibilityLabel(field.label)
+            return LabelRow(field.label, entry)
+        }
+        func number(_ range: ClosedRange<Double>, _ places: Int) -> NSView {
+            entry({ FieldValue.number($0).map { FieldValue.number($0, places: places) } ?? "" }) { typed in
+                if typed.isEmpty { return .some(nil) }
+                guard let x = Double(typed), x.isFinite else { return nil }
+                return .some(FieldValue.held(x, in: range, places: places))
+            }
+        }
+        switch field.control {
+        case .color:
+            let pop = ColorChoice(width: ShapePane.control, style: { [weak ctx] in ctx?.env?.style }, get: { [weak ctx] in
+                let now = written(field, ctx)
+                return now.multiple ? "" : (now.value as? String) ?? field.fallback ?? ""
+            }, set: { [weak ctx] in set(field, $0, ctx) })
+            pop.isDefault = { [weak ctx] in
+                let now = written(field, ctx)
+                return !now.multiple && now.value == nil
+            }
+            pop.refresh()
+            return [LabelRow(field.label, pop)]
+
+        case .choice(let words, let none):
+            // The first choice stands for values that differ, and choosing it changes nothing.
+            let titles: [String?] = [multiple, nil] + (none ? ["None"] : []) + words.map(ColorText.title)
+            let first = none ? 2 : 1
+            let pop = Choices(titles, width: ShapePane.control, get: { [weak ctx] in
+                let now = written(field, ctx)
+                if now.multiple { return 0 }
+                let word = (now.value as? String) ?? field.fallback
+                return (word.flatMap { words.firstIndex(of: $0) }).map { $0 + first } ?? (none ? 1 : 0)
+            }, set: { [weak ctx] i in
+                guard i > 0 else { ctx?.edit(Edit(field.label) { _ in }); return }
+                set(field, none && i == 1 ? nil : words[i - first], ctx)
+            })
+            return [LabelRow(field.label, pop)]
+
+        case .word, .path:
+            return [entry({ FieldValue.text($0) }) { .some(FieldValue.word($0)) }]
+
+        case .crop:
+            return [entry({ FieldValue.cropText($0) }) { .some(FieldValue.crop($0)) }]
+
+        case .number(let range, _, let places), .slider(let range, _, let places):
+            return [number(range, places)]
+
+        case .span:
+            return [entry({ v in FieldValue.span(v).map { $0.map { FieldValue.number($0, places: 2) }.joined(separator: ", ") } ?? "" }) { typed in
+                if typed.isEmpty { return .some(nil) }
+                let parts = typed.split(whereSeparator: { $0 == "," || $0 == " " }).map { Double($0) }
+                guard parts.count == 2, let span = parts as? [Double] else { return nil }
+                return .some(span)
+            }]
+        }
+    }
+
+    /// Position, Size and Rotate for several: each number they all hold, empty over "Multiple" where it differs.
+    private static func arrange(_ ctx: Inspecting) -> NSView {
+        let head = SeveralHead(wrappingLabelWithString: "")
+        head.font = Pane.caption
+        head.textColor = .secondaryLabelColor
+        head.isSelectable = false
+        head.preferredMaxLayoutWidth = Pane.content
+        sized(head, Pane.content, nil)
+        head.context = ctx
+
+        func field(_ label: String, _ measure: Measuring.Measure, _ value: @escaping (Sharing.Measures) -> Sharing.Shared) -> (TextEntry, Captioned) {
+            let entry = TextEntry(width: Pane.wideField, get: { [weak head] in
+                if let head, case .same(let v) = value(head.now) { return FieldValue.number(v, places: 2) }
+                return ""
+            }, placeholder: { [weak head] in head.map { value($0.now) } == .multiple ? multiple : "" }, set: { [weak ctx] typed in
+                guard let ctx, let layout = ctx.layout else { return }
+                guard let x = Double(typed.trimmingCharacters(in: .whitespaces)), x.isFinite else { ctx.edit(Edit(measure.name) { _ in }); return }
+                ctx.edit(Sharing.set(measure, to: x, of: ctx.selection, in: layout))
+            })
+            entry.alignment = .right
+            entry.setAccessibilityLabel(label)
+            return (entry, Captioned(label, width: Pane.wideField, entry))
+        }
+        func row(_ fields: [Captioned]) -> Beside { Beside(fields, gap: 12, height: Pane.control + 16) }
+        let x = field("X", .x) { $0.x }, y = field("Y", .y) { $0.y }
+        let width = field("Width", .width) { $0.width }, height = field("Height", .height) { $0.height }
+        let angle = field("Angle", .angle) { $0.angle }
+        let place = row([x.1, y.1]), size = row([width.1, height.1]), turn = row([angle.1])
+        let sizeTitle = sized(paneLabel("Size", font: Pane.title), nil, 16)
+        let placeTitle = sized(paneLabel("Position", font: Pane.title), nil, 16)
+
+        head.apply = { m, writes in
+            for (entry, _) in [x, y, width, height, angle] where entry.isEnabled != writes { entry.isEnabled = writes }
+            // A number not every one of them holds is not shown; while they write nothing the fields stay, greyed.
+            x.1.isHidden = writes && m.x == .none
+            y.1.isHidden = writes && m.y == .none
+            place.isHidden = x.1.isHidden && y.1.isHidden
+            placeTitle.isHidden = place.isHidden
+            width.1.isHidden = writes && m.width == .none
+            height.1.isHidden = writes && m.height == .none
+            size.isHidden = width.1.isHidden && height.1.isHidden
+            sizeTitle.isHidden = size.isHidden
+        }
+        let stack = PaneStack(nil, [head, placeTitle, place, sizeTitle, size, sized(paneLabel("Rotate", font: Pane.title), nil, 16), turn])
+        // Each of the three starts as a pane does, a little under the one before.
+        for row in [place, size] { stack.setCustomSpacing(Pane.bottom + Pane.rowGap, after: row) }
+        return stack
+    }
+}
+
+/// The line over several things' Arrange that says why it writes nothing, hidden while it does. It reads what they
+/// share once for every field, and keeps the last it read.
+final class SeveralHead: NSTextField, Refreshing {
+    weak var context: Inspecting?
+    private(set) var now = Sharing.Measures()
+    var apply: @MainActor (Sharing.Measures, Bool) -> Void = { _, _ in }
+
+    func refresh() {
+        guard let ctx = context, let layout = ctx.layout, let file = ctx.file else { return }
+        let read = Sharing.measures(of: ctx.selection, in: layout, file: file)
+        if let read { now = read }
+        stringValue = read == nil ? "One of them is in motion at this time, or stands at the end of a move. Move the playhead to where they all stand at rest." : ""
+        isHidden = read != nil
+        apply(now, read != nil)
+    }
+}

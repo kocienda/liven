@@ -1,0 +1,345 @@
+// The inspector's panes for one shape: a title saying its kind, where the file writes it and the template it is
+// like, and the kind's own fields from `ShapeFields`. A field shows what the file says, the shape's or its template's;
+// a key neither says is shown at the engine's default, greyed, and is written only when it is changed. Every change is
+// written on the shape, as one edit.
+
+import AppKit
+import LivenAppCore
+import LivenKit
+import UniformTypeIdentifiers
+
+/// What the inspector's panes read and how they write: the selection, the layout and the document as the window last
+/// told them, and the two ways a control changes the file.
+@MainActor final class Inspecting {
+    weak var document: Document?
+    var selection: [SceneFile.Address] = []
+    var layout: SceneLayout?
+    /// A change saved at once.
+    var edit: (Edit) -> Void = { _ in }
+    /// A change shown now and saved once the mouse comes up: a slider's, a held stepper's.
+    var track: (Edit) -> Void = { _ in }
+
+    var file: SceneFile? { document?.scene?.file }
+    var env: Env? { document?.scene?.drawing.env }
+    /// The lone thing selected.
+    var one: SceneFile.Address? { selection.count == 1 ? selection[0] : nil }
+
+    /// What `key` is for the lone thing selected: the file's value, its own or its template's.
+    func written(_ key: String) -> Any? {
+        guard let one, let file else { return nil }
+        return FieldValue.written(key, of: one, in: file)
+    }
+
+    func set(_ field: ShapeField, _ value: Any?, tracked: Bool = false) {
+        guard let one else { return }
+        let edit = FieldValue.set(field.key, named: field.label, to: value, of: one)
+        tracked ? track(edit) : self.edit(edit)
+    }
+
+    /// A key of the lone thing selected that is no field of its kind (its `id`), set or taken away.
+    func set(_ key: String, named label: String, _ value: Any?) {
+        guard let one else { return }
+        edit(FieldValue.set(key, named: label, to: value, of: one))
+    }
+
+    /// One number of the Arrange panes, set in the key that holds it at the playhead.
+    func measure(_ measure: Measuring.Measure, _ value: Double) {
+        guard let one, let layout else { return }
+        track(Measuring.set(measure, to: value, of: one, in: layout))
+    }
+}
+
+@MainActor enum ShapePane {
+    /// The width of a control beside its label.
+    static let control: CGFloat = 150
+
+    /// The title: the kind, and in small type where the file writes the shape and the template it is like.
+    static func title(_ ctx: Inspecting) -> NSView {
+        let kind = LiveLabel(font: Pane.title) { [weak ctx] in
+            guard let ctx, let one = ctx.one, let file = ctx.file, let kind = FieldValue.kind(of: one, in: file) else { return "" }
+            return ColorText.title(kind)
+        }
+        let place = LiveLabel(font: Pane.caption, color: .secondaryLabelColor) { [weak ctx] in
+            guard let ctx, let one = ctx.one else { return "" }
+            let like = ctx.file.flatMap { FieldValue.template(of: one, in: $0) }
+            return one.description + (like.map { " · like \($0)" } ?? "")
+        }
+        for label in [kind, place] { sized(label, Pane.content, nil) }
+        return PaneStack(nil, gap: 2, [kind, place])
+    }
+
+    /// The pane of a kind's own fields; nil for a kind with none.
+    static func fields(of kind: String, _ ctx: Inspecting) -> NSView? {
+        let rows = ShapeFields.of(kind).flatMap { row($0, ctx) }
+        return rows.isEmpty ? nil : PaneStack(nil, rows)
+    }
+
+    private static func row(_ field: ShapeField, _ ctx: Inspecting) -> [NSView] {
+        let said = { [weak ctx] in ctx?.written(field.key) != nil }
+        switch field.control {
+        case .color:
+            let pop = ColorChoice(width: control, style: { [weak ctx] in ctx?.env?.style }, get: { [weak ctx] in
+                (ctx?.written(field.key) as? String) ?? field.fallback ?? ""
+            }, set: { [weak ctx] in ctx?.set(field, $0) })
+            pop.isDefault = { !said() }
+            pop.refresh()
+            return [LabelRow(field.label, pop)]
+
+        case .choice(let words, let none):
+            let titles = (none ? ["None"] : []) + words.map(ColorText.title)
+            let pop = Choices(titles, width: control, get: { [weak ctx] in
+                let word = (ctx?.written(field.key) as? String) ?? field.fallback
+                return (word.flatMap { words.firstIndex(of: $0) }).map { $0 + (none ? 1 : 0) } ?? (none ? 0 : -1)
+            }, set: { [weak ctx] i in
+                ctx?.set(field, none && i == 0 ? nil : words[i - (none ? 1 : 0)])
+            })
+            pop.isDefault = { !said() && field.fallback != nil }
+            pop.refresh()
+            return [LabelRow(field.label, pop)]
+
+        case .word:
+            let entry = TextEntry(width: control, get: { [weak ctx] in FieldValue.text(ctx?.written(field.key)) },
+                                  placeholder: { field.fallback ?? "" }, set: { [weak ctx] in ctx?.set(field, FieldValue.word($0)) })
+            return [LabelRow(field.label, entry)]
+
+        case .number(let range, let step, let places):
+            return [LabelRow(field.label, number(field, range, step: step, places: places, ctx))]
+
+        case .slider(let range, let step, let places):
+            let value = number(field, range, step: step, places: places, ctx)
+            return [SliderRow(field.label, field: value, in: CGFloat(range.lowerBound)...CGFloat(range.upperBound), get: { [weak ctx] in
+                CGFloat(FieldValue.number(ctx?.written(field.key)) ?? field.fallback.flatMap(Double.init) ?? range.lowerBound)
+            }, set: { [weak ctx] in
+                ctx?.set(field, FieldValue.held(Double($0), in: range, places: places), tracked: true)
+            })]
+
+        case .crop:
+            let entry = ComboEntry(width: control, items: { [weak ctx] in (ctx?.env?.bindings.crops.keys.sorted()) ?? [] },
+                                   get: { [weak ctx] in FieldValue.cropText(ctx?.written(field.key)) },
+                                   set: { [weak ctx] in ctx?.set(field, FieldValue.crop($0)) })
+            entry.placeholderString = "a name, or x, y, w, h"
+            return [LabelRow(field.label, entry)]
+
+        case .span:
+            let seconds = 0.0...100000.0
+            func end(_ i: Int) -> ValueField {
+                ValueField(in: CGFloat(seconds.lowerBound)...CGFloat(seconds.upperBound), step: 0.1, fraction: 2, width: Pane.wideField, suffix: "s", get: { [weak ctx] in
+                    CGFloat(FieldValue.span(ctx?.written(field.key))?[i] ?? 0)
+                }, set: { [weak ctx] v in
+                    var span = FieldValue.span(ctx?.written(field.key)) ?? [0, 1]
+                    span[i] = FieldValue.held(Double(v), in: seconds, places: 2)
+                    ctx?.set(field, span, tracked: true)
+                })
+            }
+            return [paneLabel(field.label),
+                    Beside([Captioned("From", width: Pane.wideField, end(0)), Captioned("To", width: Pane.wideField, end(1))], gap: 12, height: Pane.control + 16)]
+
+        case .path:
+            let entry = TextEntry(width: control, get: { [weak ctx] in FieldValue.text(ctx?.written(field.key)) },
+                                  set: { [weak ctx] in ctx?.set(field, FieldValue.word($0)) })
+            let choose = PaneButton("Choose…") { [weak ctx] in
+                guard let ctx, let scene = ctx.document?.fileURL, let window = ctx.document?.windowControllers.first?.window else { return }
+                let panel = NSOpenPanel()
+                panel.allowedContentTypes = [.image]
+                panel.directoryURL = scene.deletingLastPathComponent()
+                panel.prompt = "Choose"
+                panel.beginSheetModal(for: window) { [weak ctx] response in
+                    guard response == .OK, let file = panel.url else { return }
+                    ctx?.set(field, FieldValue.path(to: file, fromSceneAt: scene))
+                }
+            }
+            return [LabelRow(field.label, entry), LabelRow("", choose)]
+        }
+    }
+
+    /// A number's field: the file's value, or the default greyed where the file says none; emptied, the key goes.
+    private static func number(_ field: ShapeField, _ range: ClosedRange<Double>, step: Double, places: Int, _ ctx: Inspecting) -> ValueField {
+        let value = ValueField(in: CGFloat(range.lowerBound)...CGFloat(range.upperBound), step: CGFloat(step), fraction: places, get: { [weak ctx] in
+            CGFloat(FieldValue.number(ctx?.written(field.key)) ?? field.fallback.flatMap(Double.init) ?? range.lowerBound)
+        }, set: { [weak ctx] in
+            ctx?.set(field, FieldValue.held(Double($0), in: range, places: places), tracked: true)
+        })
+        value.isDefault = { [weak ctx] in ctx?.written(field.key) == nil }
+        if !field.required { value.cleared = { [weak ctx] in ctx?.set(field, nil) } }
+        value.refresh()
+        return value
+    }
+}
+
+/// A push button on a control row.
+final class PaneButton: NSButton {
+    private let pressed: () -> Void
+
+    init(_ title: String, pressed: @escaping () -> Void) {
+        self.pressed = pressed
+        super.init(frame: .zero)
+        self.title = title
+        bezelStyle = .rounded
+        controlSize = .small
+        font = .systemFont(ofSize: NSFont.systemFontSize(for: .small))
+        target = self
+        action = #selector(press(_:))
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    @objc private func press(_ sender: Any?) { pressed() }
+}
+
+/// A colour, chosen by role: a pop-up of the style's palette roles, each with a swatch of its colour in the style the
+/// scene is drawn in, in name order; and under a rule, Custom…, which opens the colour panel and writes `#rrggbb`. A
+/// value that is already hex shows as Custom with its swatch. There is no alpha: the engine reads none.
+final class ColorChoice: NSPopUpButton, Refreshing {
+    private let style: () -> Style?
+    private let get: () -> String
+    private let set: (String) -> Void
+    /// Whether the colour shown is one the file does not say, the engine's default: it is shown faded.
+    var isDefault: () -> Bool = { false }
+    /// What the menu was last built from: the roles with their colours, and the value where it is no role.
+    private var built: [String] = []
+    /// The pop-up the colour panel writes through now.
+    private static weak var picking: ColorChoice?
+
+    init(width: CGFloat, style: @escaping () -> Style?, get: @escaping () -> String, set: @escaping (String) -> Void) {
+        self.style = style
+        self.get = get
+        self.set = set
+        super.init(frame: .zero, pullsDown: false)
+        controlSize = .small
+        font = .systemFont(ofSize: NSFont.systemFontSize(for: .small))
+        target = self
+        action = #selector(chose(_:))
+        sized(self, width, nil)
+        refresh()
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    func refresh() {
+        let now = get()
+        let palette = style()?.palette ?? [:]
+        let roles = style().map(ColorText.roles) ?? []
+        let key = roles.map { "\($0)=\(palette[$0] ?? "")" } + (roles.contains(now) ? [] : [now])
+        if key != built {
+            built = key
+            removeAllItems()
+            // No colour to show: the things selected have different ones.
+            if now.isEmpty {
+                add(SeveralPane.multiple, value: "", hex: nil)
+                menu?.addItem(.separator())
+            }
+            for role in roles { add(ColorText.title(role), value: role, hex: palette[role]) }
+            if !roles.contains(now), !now.isEmpty {
+                menu?.addItem(.separator())
+                add(ColorText.isHex(now) ? "Custom" : now, value: now, hex: ColorText.isHex(now) ? now : nil)
+            }
+            menu?.addItem(.separator())
+            add("Custom…", value: nil, hex: nil)
+        }
+        if let i = itemArray.firstIndex(where: { ($0.representedObject as? String) == now }) { selectItem(at: i) }
+        alphaValue = isDefault() ? 0.55 : 1
+    }
+
+    private func add(_ title: String, value: String?, hex: String?) {
+        let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+        item.representedObject = value
+        if let hex { item.image = Self.swatch(hex) }
+        menu?.addItem(item)
+    }
+
+    /// A small round rect of the colour, with a hairline so white and ink both show on the menu.
+    private static func swatch(_ hex: String) -> NSImage {
+        NSImage(size: NSSize(width: 14, height: 12), flipped: false) { rect in
+            let path = NSBezierPath(roundedRect: rect.insetBy(dx: 0.5, dy: 0.5), xRadius: 2.5, yRadius: 2.5)
+            (NSColor(cgColor: rgb(hex)) ?? .clear).setFill()
+            path.fill()
+            NSColor.labelColor.withAlphaComponent(0.3).setStroke()
+            path.lineWidth = 1
+            path.stroke()
+            return true
+        }
+    }
+
+    @objc private func chose(_ sender: Any?) {
+        let now = get()
+        guard let role = selectedItem?.representedObject as? String else {
+            // Custom…: the pop-up goes back to what the file says, and the colour panel writes from here on.
+            refresh()
+            let panel = NSColorPanel.shared
+            panel.showsAlpha = false
+            panel.isContinuous = false
+            if let hex = try? style()?.hex(now), let color = NSColor(cgColor: rgb(hex)) { panel.color = color }
+            Self.picking = self
+            panel.setTarget(self)
+            panel.setAction(#selector(picked(_:)))
+            panel.orderFront(nil)
+            return
+        }
+        if role != now { set(role) }
+    }
+
+    @objc private func picked(_ sender: Any?) {
+        guard let c = NSColorPanel.shared.color.usingColorSpace(.sRGB) else { return }
+        set(ColorText.hex(red: Double(c.redComponent), green: Double(c.greenComponent), blue: Double(c.blueComponent)))
+    }
+
+    /// A pop-up taken off the window no longer hears the colour panel.
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        if window == nil, Self.picking === self {
+            NSColorPanel.shared.setTarget(nil)
+            NSColorPanel.shared.setAction(nil)
+        }
+    }
+}
+
+/// A field with a list of names to choose from: what is typed or chosen is written on Return, Tab, leaving, or a
+/// choice from the list, and only when it is not what the field last showed.
+final class ComboEntry: NSComboBox, Refreshing {
+    private let items: () -> [String]
+    private let get: () -> String
+    private let set: (String) -> Void
+    private var shown: String?
+    private var listed: [String] = []
+
+    init(width: CGFloat, items: @escaping () -> [String], get: @escaping () -> String, set: @escaping (String) -> Void) {
+        self.items = items
+        self.get = get
+        self.set = set
+        super.init(frame: .zero)
+        font = .systemFont(ofSize: 12)
+        completes = true
+        cell?.sendsActionOnEndEditing = true
+        target = self
+        action = #selector(commit(_:))
+        sized(self, width, nil)
+        refresh()
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    @objc private func commit(_ sender: Any?) {
+        let typed = stringValue
+        guard typed != shown else { return }
+        shown = typed
+        set(typed)
+    }
+
+    func refresh() {
+        let names = items()
+        if names != listed {
+            listed = names
+            removeAllItems()
+            addItems(withObjectValues: names)
+        }
+        let v = get()
+        guard v != shown else { return }
+        shown = v
+        if let editor = currentEditor() {
+            editor.string = v
+            editor.selectAll(nil)
+        } else {
+            stringValue = v
+        }
+    }
+}

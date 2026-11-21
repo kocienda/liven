@@ -1,0 +1,118 @@
+// Insert: a new shape of any kind, appended as the last `[[shape]]` so it draws over everything, standing at the
+// frame's centre. Its keys are written in the order `kind`, the kind's own, `at`, `size`; a colour is written even
+// where it is the default, so the new table shows what there is to change. Sizes are the ones that suit a frame whose
+// shorter side is 1080, scaled by the shorter side over 1080 on any other and written whole. A shape with no act
+// never leaves, and a scene with such a shape and no `end` does not read, so the same edit writes `end` where the
+// file has none: the scene's present length, or 4 seconds for a scene with nothing in it yet.
+
+import Foundation
+import LivenKit
+
+public enum Inserting {
+    /// A kind's starting size on a frame whose shorter side is 1080: one number or two.
+    enum Start {
+        case one(Double)
+        case pair(Double, Double)
+    }
+
+    /// Each kind's own starting keys and its size. A `crop`'s crop and a `picture`'s path and size are given when
+    /// the shape is made, since they come from the bindings and from the file chosen.
+    static let table: [String: (keys: [(String, Any)], size: Start)] = [
+        "pill": ([("color", "blue"), ("word", "Label")], .pair(440, 116)),
+        "page": ([("color", "blue")], .pair(300, 380)),
+        "mark": ([("state", "working")], .one(160)),
+        "wave": ([("color", "white")], .one(200)),
+        "crop": ([("span", [0, 1])], .one(600)),
+        "window": ([("color", "blue")], .pair(640, 420)),
+        "laptop": ([], .pair(860, 600)),
+        "rect": ([("color", "blue")], .pair(400, 240)),
+        "disc": ([("color", "blue")], .pair(300, 300)),
+        "symbol": ([("name", "star.fill"), ("color", "white")], .pair(240, 240)),
+        "text": ([("text", "Text"), ("color", "white")], .pair(400, 120)),
+        "picture": ([], .one(0)),
+    ]
+
+    /// What a kind needs from outside the table.
+    public struct Given: Equatable {
+        /// For a `crop`: the bindings' crop it shows.
+        public var crop: String?
+        /// For a `picture`: the path as the scene writes it, and the picture's width in pixels.
+        public var path: String?
+        public var pixels: Double?
+
+        public init(crop: String? = nil, path: String? = nil, pixels: Double? = nil) {
+            self.crop = crop
+            self.path = path
+            self.pixels = pixels
+        }
+    }
+
+    /// The kind as a menu and an edit name it: "Rect".
+    public static func title(_ kind: String) -> String { kind.prefix(1).uppercased() + kind.dropFirst() }
+
+    /// The keys a new shape of `kind` starts with on a frame of this size, in the order they are written; nil for a
+    /// kind the table does not know, a `crop` given no crop, or a `picture` given no path.
+    public static func keys(of kind: String, width: Double, height: Double, given: Given = Given()) -> [(String, Any)]? {
+        guard let start = table[kind] else { return nil }
+        let k = min(width, height) / 1080
+        func whole(_ x: Double) -> Int { max(1, Int((x * k).rounded())) }
+        var keys: [(String, Any)] = [("kind", kind)]
+        var size: Any
+        switch start.size {
+        case .one(let w): size = whole(w)
+        case .pair(let w, let h): size = [whole(w), whole(h)]
+        }
+        switch kind {
+        case "crop":
+            guard let crop = given.crop else { return nil }
+            keys.append(("crop", crop))
+        case "picture":
+            guard let path = given.path else { return nil }
+            keys.append(("path", path))
+            // The picture at its own pixels, or six tenths of the frame's width where it is wider than that.
+            let most = 0.6 * width
+            size = max(1, Int(min(given.pixels ?? most, most).rounded()))
+        default:
+            break
+        }
+        keys += start.keys
+        keys.append(("at", [Int((width / 2).rounded()), Int((height / 2).rounded())]))
+        keys.append(("size", size))
+        return keys
+    }
+
+    /// The `end` an insert writes where the file says none: the scene's length where it is more than one frame, and
+    /// 4 seconds otherwise.
+    public static func end(until: Double, frames: Int) -> Any {
+        guard frames > 1, until > 0 else { return 4 }
+        let t = (until * 1000).rounded() / 1000
+        return t == t.rounded() ? Int(t) as Any : t as Any
+    }
+
+    /// Why a kind cannot be inserted with these bindings; nil when it can. A `crop` shows a piece of a capture, so it
+    /// needs bindings with a capture and a crop to name.
+    public static func refusal(_ kind: String, bindings: Bindings) -> String? {
+        guard kind == "crop" else { return nil }
+        if bindings.source == nil || bindings.crops.isEmpty {
+            return "A crop shows a piece of a capture. Choose bindings with a capture and a named crop (File ▸ Bindings)."
+        }
+        return nil
+    }
+
+    /// What a `crop` starts on: the bindings' first crop by name.
+    public static func firstCrop(_ bindings: Bindings) -> String? { bindings.crops.keys.sorted().first }
+
+    /// The edit that inserts a shape of `kind`, named "Insert Rect", and where the new shape will be written; nil
+    /// where `keys` gives none. `until` and `frames` are the scene's length as it is drawn now.
+    public static func edit(_ kind: String, in file: SceneFile, width: Double, height: Double, until: Double, frames: Int,
+                            given: Given = Given()) -> (Edit, SceneFile.Address)? {
+        guard let keys = keys(of: kind, width: width, height: height, given: given) else { return nil }
+        let count = (file.value(at: "shape") as? [Any])?.count ?? 0
+        let end = self.end(until: until, frames: frames)
+        let edit = Edit("Insert \(title(kind))") { file in
+            if file.value(at: "end") == nil { try file.set(end, at: "end") }
+            try file.append(keys, to: "shape")
+        }
+        return (edit, SceneFile.Address([.key("shape"), .index(count)]))
+    }
+}

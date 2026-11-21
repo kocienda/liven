@@ -1,0 +1,166 @@
+// What the inspector shows for a prop's use, and for several things selected at once.
+//
+// A prop's use shows the params its prop declares: the names in the prop file's `[params]`, each with the prop's
+// default, and the use's `with` value where it gives one. A prop does not say what type a param is, so what is typed
+// is written as a number when it reads as one and otherwise as a string.
+//
+// Several things show the fields they share: a field every one of them has, by key and control, and the numbers of
+// Arrange that every one holds in the same kind of key. A value set is set on every one, as one edit.
+
+import Foundation
+import LivenKit
+
+public enum Params {
+    /// One name a prop declares, with its default as a field's placeholder shows it.
+    public struct Param: Equatable {
+        public let name: String
+        public let fallback: String
+    }
+
+    /// The prop a use is of; nil for a thing that is no prop's use.
+    public static func prop(of use: SceneFile.Address, in file: SceneFile) -> String? {
+        file.value(at: use + "prop") as? String
+    }
+
+    /// Where a prop's file is: in the props folder the caller gave, else `props/` beside the scene.
+    public static func file(of prop: String, sceneAt scene: URL, props: URL? = nil) -> URL {
+        (props ?? scene.deletingLastPathComponent().appendingPathComponent("props")).appendingPathComponent(prop + ".toml")
+    }
+
+    /// The params a prop file declares, by name.
+    public static func declared(in prop: SceneFile) -> [Param] {
+        let params = (prop.value(at: "params") as? [String: Any]) ?? [:]
+        return params.keys.sorted().map { Param(name: $0, fallback: text(params[$0])) }
+    }
+
+    static func text(_ value: Any?) -> String {
+        if let on = value as? Bool, value.map({ type(of: $0) == Bool.self }) == true { return on ? "true" : "false" }
+        return FieldValue.text(value)
+    }
+
+    /// What a use gives a param, as its field shows it; empty where it gives none and the prop's default holds.
+    public static func text(_ name: String, of use: SceneFile.Address, in file: SceneFile) -> String {
+        text(file.value(at: use + "with" + name))
+    }
+
+    /// What typed text writes: a number when it reads as one, otherwise the text; nothing when it is empty.
+    public static func value(_ typed: String) -> Any? {
+        let s = typed.trimmingCharacters(in: .whitespaces)
+        if s.isEmpty { return nil }
+        let digits = s.hasPrefix("-") ? s.dropFirst() : Substring(s)
+        guard !digits.isEmpty, digits.allSatisfy({ $0 == "." || ($0.isASCII && $0.isNumber) }), let x = Double(s) else { return s }
+        return x == x.rounded() && abs(x) < 1e15 ? Int(x) as Any : x as Any
+    }
+
+    /// One param set from what was typed, as one edit named for the param: written in the use's `with`, which is
+    /// added where the use has none; emptied, the param goes, and a `with` left empty goes with it.
+    public static func set(_ name: String, to typed: String, of use: SceneFile.Address) -> Edit {
+        Edit(name.prefix(1).uppercased() + name.dropFirst(), needs: [use]) { file in
+            let with = use + "with"
+            if let value = value(typed) {
+                if file.value(at: with) == nil { try file.set([(name, value)], at: with) }
+                else { try file.set(value, at: with + name) }
+            } else if file.value(at: with + name) != nil {
+                try file.remove(at: with + name)
+                if (file.value(at: with) as? [String: Any])?.isEmpty == true { try file.remove(at: with) }
+            }
+        }
+    }
+}
+
+public enum Sharing {
+    /// The fields every one of the things has, by key and control, in the first one's order; none where any of them
+    /// is not a shape.
+    public static func fields(of things: [SceneFile.Address], in file: SceneFile) -> [ShapeField] {
+        let each = things.map { thing -> [ShapeField] in
+            guard Params.prop(of: thing, in: file) == nil, let kind = FieldValue.kind(of: thing, in: file) else { return [] }
+            return ShapeFields.of(kind)
+        }
+        guard let first = each.first else { return [] }
+        return first.filter { field in
+            each.dropFirst().allSatisfy { $0.contains { $0.key == field.key && $0.control == field.control } }
+        }
+    }
+
+    /// What a key is across the things: the value they all have (nil where none says it), or `multiple` where they
+    /// differ.
+    public static func written(_ key: String, of things: [SceneFile.Address], in file: SceneFile) -> (value: Any?, multiple: Bool) {
+        let values = things.map { FieldValue.written(key, of: $0, in: file) }
+        guard let first = values.first else { return (nil, false) }
+        let same = values.dropFirst().allSatisfy { v in
+            switch (first, v) {
+            case (nil, nil): return true
+            case let (a?, b?): return "\(a)" == "\(b)" && type(of: a) == type(of: b)
+            default: return false
+            }
+        }
+        return same ? (first, false) : (nil, true)
+    }
+
+    /// One field set on every thing, as one edit named by the field's label; nil removes the key from each that has it.
+    public static func set(_ field: ShapeField, to value: Any?, of things: [SceneFile.Address]) -> Edit {
+        Edit(field.label, needs: things) { file in
+            for thing in things { try FieldValue.set(field.key, named: field.label, to: value, of: thing).make(&file) }
+        }
+    }
+
+    /// One number of Arrange across the things.
+    public enum Shared: Equatable {
+        /// Not every one of them holds it, or not in the same kind of key: it is not shown.
+        case none
+        /// They hold different numbers.
+        case multiple
+        case same(Double)
+    }
+
+    public struct Measures: Equatable {
+        public var x = Shared.none, y = Shared.none, width = Shared.none, height = Shared.none, angle = Shared.none
+
+        public init() {}
+    }
+
+    /// The numbers of Arrange the things share; nil while any of them is in motion or stands at the end of a move,
+    /// when Arrange writes nothing for several at once.
+    public static func measures(of things: [SceneFile.Address], in layout: SceneLayout, file: SceneFile) -> Measures? {
+        var readings: [Measuring.Reading] = []
+        for thing in things {
+            guard let i = layout.index(of: thing), layout.isStill(i), let holders = layout.items[i].holders,
+                  holders.place == .rest, holders.size == .rest, holders.tilt == .rest,
+                  let r = Measuring.reading(of: thing, in: layout, file: file) else { return nil }
+            readings.append(r)
+        }
+        guard let first = readings.first else { return nil }
+        func shared(_ value: (Measuring.Reading) -> Double?) -> Shared {
+            let values = readings.map(value)
+            guard let a = values[0], !values.contains(where: { $0 == nil }) else { return .none }
+            return values.allSatisfy { $0 == a } ? .same(a) : .multiple
+        }
+        var m = Measures()
+        if readings.allSatisfy({ $0.placeKey == first.placeKey }) {
+            m.x = shared { $0.x }
+            m.y = shared { $0.y }
+        }
+        m.width = shared { r in
+            switch r.size {
+            case .pair(let w, _), .one(let w, _): return w
+            default: return nil
+            }
+        }
+        m.height = shared { r in
+            if case .pair(_, let h) = r.size { return h }
+            return nil
+        }
+        m.angle = shared { $0.angle }
+        return m
+    }
+
+    /// One number of Arrange set on every thing, as one edit named as the gesture is.
+    public static func set(_ measure: Measuring.Measure, to value: Double, of things: [SceneFile.Address], in layout: SceneLayout) -> Edit {
+        Edit(measure.name, needs: things) { file in
+            guard measures(of: things, in: layout, file: file) != nil else {
+                throw Placing.Refusal(message: "One of them is in motion at this time, or stands at the end of a move. Move the playhead to where they all stand at rest.")
+            }
+            for thing in things { try Measuring.set(measure, to: value, of: thing, in: layout).make(&file) }
+        }
+    }
+}

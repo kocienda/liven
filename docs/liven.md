@@ -297,7 +297,8 @@ given as `--props <dir>` (`props:` to `loadDrawing`).
 | `crop` | `crop` (a rect or a name), `span`, `radius`, `grow_up` | a live piece of the capture, playing `span` while it stands |
 | `window` | `color`, `radius`, `numeral`, `ink` | a window silhouette; `numeral` is a numeral or a short glyph drawn on it in `ink` (a colour role, the style's ink by default). Part: `body`, below the title bar |
 | `laptop` | `color`, `screen`, `tip` | an open laptop from in front and a little above; `tip` (0.24) is the share of its height the keyboard deck takes, so a larger one tips it further toward the viewer. The lid is 0.8 of the box wide and the screen is inset 0.03 of the box's width. Part: `screen` |
-| `rect`, `disc` | `color`, `radius` | a round rect, an ellipse |
+| `rect` | `color`, `radius` | a round rect |
+| `disc` | `color` | an ellipse |
 | `symbol` | `name`, `color`, `weight` | an SF Symbol in one colour |
 | `text` | `text`, `color` | a word or numeral in the style's face, as tall as the box |
 | `picture` | `path` | a PNG beside the scene file |
@@ -338,7 +339,7 @@ bindings; it can write rects of its own under `[cells]`.
 
 ## The app
 
-`Liven.app` opens a scene, plays it, and edits it on a canvas, writing each
+`Liven.app` opens a scene, plays it, and edits it on a canvas and in an inspector, writing each
 change straight back to the file it opened by the rules of "What an edit
 keeps" below. Build it with `Scripts/bundle-app.sh` (`--debug` for a
 debug build, `--out <dir>` to put it elsewhere), which gives an ad hoc
@@ -390,6 +391,54 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .toml or .json scene fr
   order is the draw order, leaving every table and section comment where it
   was. The three take shapes and a prop's use, not a group, whose shapes are
   spread through the file.
+- **Insert.** The Insert menu, and the pull-down of the same name at the head
+  of the inspector, add a shape of any kind: Pill, Page, Mark, Wave, Crop,
+  Window, Laptop, Rect, Disc, Symbol, Text, Picture. The new shape is the last
+  `[[shape]]` in the file, so it draws over everything, stands at the frame's
+  centre at a size that suits the frame, and is selected. It is written with
+  its kind, the keys there are to change (a colour even where it is the
+  default), `at` and `size`. "Picture…" asks for an image and writes its path
+  from the scene's folder; Crop is offered only when the scene has bindings
+  with a crop to show. A scene with no `end` gains one in the same edit, its
+  present length or 4 seconds, since a shape with no act never leaves.
+- **The inspector.** A column 270 points wide down the window's right side
+  shows what is selected, and every control in it is one edit, saved and
+  undone as a gesture on the canvas is. View, "Hide Inspector" (⌥⌘I) puts it
+  away for every window. It holds still while the scene plays.
+  - *Nothing selected:* the document. Canvas size from the table or typed,
+    the frame rate, `end` with the scene's length under it, and the style's
+    name.
+  - *One shape:* its kind and address, then the kind's own fields, each key
+    as the control that suits it: a pop-up of the style's colours with their
+    swatches and "Custom…" for any other, a pop-up of a key's choices, a
+    number with a stepper, a text field. A key the file does not say shows
+    the engine's default. A value the engine refuses is not saved, and the
+    bar says why. Then
+    Position, Size and Rotate, which write what a drag would: the key that
+    holds the number at the playhead, in its own terms. They are greyed while
+    the thing is in motion.
+  - *Acts:* a row for each act the thing has, in the engine's order, with its
+    time. The triangle opens a row to the act's keys, an unsaid key showing
+    its default; the minus removes the act. "Add Act" lists the acts the
+    thing may still take and adds one at the playhead. A second `move` turns
+    the first into a list. An act the thing's template gives is shown greyed
+    under "from template" and is changed in the template; a shape whose
+    template gives its moves is given another in the text.
+  - *Note:* the comment lines above the thing's table, as text. Leaving the
+    field, Tab or ⌘Return saves it; emptied, the comment goes.
+  - *A group:* its name, then Position with Scale (or Fit, where it has
+    `fit`), its acts and its note.
+  - *A prop's use:* the prop's name and a field for each param its file
+    declares, the prop's default greyed in it; what is typed is written in
+    `with` as a number when it reads as one and as a string otherwise. Then
+    Position, acts and note, as for a group.
+  - *Several things:* how many, the fields they all have, and the Position,
+    Size and Rotate numbers they all hold. A field whose values differ says
+    "Multiple", and a value set is set on every one, as one edit. While any
+    of them is in motion the numbers are greyed under a line saying so.
+
+  Typing in a field is typing: Space and the arrows go to the text, and the
+  scene does not start playing.
 - **Saving and undo.** Every gesture ends in one edit and one save: there is
   no Save command and nothing unsaved, so the file an editor or a model reads
   is what the canvas shows. A file changed on disk under a gesture is never
@@ -423,17 +472,27 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .toml or .json scene fr
   `liven still` write for the same scene, styles and bindings. The first two
   run under a sheet with a bar and Cancel; a cancelled export leaves nothing
   behind.
-- **The prompt.** Under the transport is a field: say what to change ("add a
-  small green circle near the bottom", "make this one blue") and press Send,
-  or Return (Shift-Return makes a new line). The AI changes the scene file
+- **The prompt.** Under the transport is the prompt entry, which works as
+  Tug's does: an editor three lines tall that grows upward with what is
+  typed, to twenty lines, and then scrolls. Say what to change ("add a small
+  green circle near the bottom", "make this one blue") and press the round
+  arrow button, or Shift-Return or ⌘Return; Return makes a new line. ⌘↑ at
+  the start of the text and ⌘↓ at its end, or ⌥↑ and ⌥↓ anywhere, walk the
+  prompts sent before for this scene, and what was typed on the way is kept.
+  What is typed and not sent is kept for the scene too, between launches. The
+  AI changes the scene file
   itself, and the canvas redraws as it does. With the prompt go the
   playhead's time, the addresses of what is selected, and one picture of the
   canvas at the playhead, so "this one" and "that looks crowded" mean
   something. The triangle beside the status line
   opens the exchange: what was asked, each step the AI took ("Reading
-  hello.toml", "Checking the scene") and what it said it did. Send turns into
-  Stop while it works; Stop ends the request and leaves whatever was already
-  written. A prompt is one undo step: Edit, "Undo Prompt" gives back the
+  hello.toml", "Checking the scene") and what it said it did. The arrow turns
+  into a red square while it works; the square, Escape or ⌘. ends the request
+  and leaves whatever was already written. A prompt sent while one is at work
+  (Shift-Return, or the plus beside the square) waits and goes when that one
+  ends; stopping puts the prompts that waited back in the editor. The name
+  under the editor is the connection in use, and opens the AI settings.
+  A prompt is one undo step: Edit, "Undo Prompt" gives back the
   file's bytes as they were before it was sent. A document keeps one
   conversation while it is open, so a prompt can follow on from the last; it
   is not kept between launches. A request that fails says why in the

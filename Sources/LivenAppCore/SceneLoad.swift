@@ -81,6 +81,7 @@ public struct OpenOptions: Equatable {
 public struct Settings {
     static let stylesKey = "StylesFolder"
     static let bindingsKey = "Bindings"
+    static let inspectorKey = "InspectorHidden"
 
     public let defaults: UserDefaults
 
@@ -91,6 +92,12 @@ public struct Settings {
     public var stylesFolder: URL? {
         get { defaults.string(forKey: Self.stylesKey).map { URL(fileURLWithPath: $0, isDirectory: true) } }
         nonmutating set { defaults.set(newValue?.path, forKey: Self.stylesKey) }
+    }
+
+    /// Whether windows show the inspector: shown until View ▸ Hide Inspector says otherwise, for every window.
+    public var inspectorShown: Bool {
+        get { !defaults.bool(forKey: Self.inspectorKey) }
+        nonmutating set { defaults.set(!newValue, forKey: Self.inspectorKey) }
     }
 
     public func bindings(for scene: URL) -> URL? {

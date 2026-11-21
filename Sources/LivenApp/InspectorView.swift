@@ -1,0 +1,224 @@
+// The inspector: the pane along a window's right edge, on Keynote's measurements (`Pane`). It is one column of panes
+// with rules between them, in a scroll view, behind a 1 pt separator on its leading edge.
+//
+// The window's controller tells it what is selected, where everything stands at the playhead, and the document,
+// whenever any of the three changes. It builds its panes again only when what is selected changes kind or count;
+// otherwise its controls read what they show again, so a field being typed in keeps its text unless its value
+// changed from elsewhere. With nothing selected it shows the document.
+
+import AppKit
+import LivenAppCore
+import LivenKit
+
+final class InspectorView: NSView {
+    /// The separator's width.
+    static let separator: CGFloat = 1
+    /// What the inspector takes of a window: the separator, a pane, and a scroller where scrollers always show.
+    @MainActor static var width: CGFloat { separator + Pane.width + Pane.scroller }
+
+    private let scroll = NSScrollView()
+    private let column = FlippedView()
+    private let panes = NSStackView()
+    /// The Insert pull-down, at the head of the column above whichever panes show.
+    private let insert = InsertHead()
+
+    /// A change a control makes, for the window to save.
+    var onEdit: (Edit) -> Void = { _ in }
+    /// A change a control is in the middle of (a slider dragged, a stepper held), for the window to draw unsaved.
+    var onPreview: (Edit) -> Void = { _ in }
+
+    /// What the panes read: the selection, the layout and the document as last told.
+    private let context = Inspecting()
+    /// The change being previewed, saved when the mouse comes up.
+    private var tracked: Edit?
+    /// What the panes were built for.
+    private var showing: Showing?
+
+    private enum Showing: Equatable {
+        /// Nothing selected: the document, with why its controls write nothing.
+        case document(why: String?)
+        /// What is selected, by kind.
+        case things([SceneLayout.Item.Kind?])
+    }
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        wantsLayer = true
+        context.edit = { [weak self] in self?.edit($0) }
+        context.track = { [weak self] in self?.track($0) }
+        let line = NSBox()
+        line.boxType = .separator
+
+        panes.orientation = .vertical
+        panes.alignment = .leading
+        panes.spacing = 0
+        panes.edgeInsets = NSEdgeInsets(top: 0, left: Pane.margin, bottom: 0, right: Pane.margin)
+        column.addSubview(panes)
+
+        scroll.documentView = column
+        scroll.drawsBackground = false
+        scroll.hasVerticalScroller = true
+        scroll.autohidesScrollers = true
+        for v in [line, scroll, column, panes] as [NSView] { v.translatesAutoresizingMaskIntoConstraints = false }
+        addSubview(line)
+        addSubview(scroll)
+        NSLayoutConstraint.activate([
+            line.leadingAnchor.constraint(equalTo: leadingAnchor),
+            line.topAnchor.constraint(equalTo: topAnchor),
+            line.bottomAnchor.constraint(equalTo: bottomAnchor),
+            line.widthAnchor.constraint(equalToConstant: Self.separator),
+            scroll.topAnchor.constraint(equalTo: topAnchor),
+            scroll.leadingAnchor.constraint(equalTo: line.trailingAnchor),
+            scroll.trailingAnchor.constraint(equalTo: trailingAnchor),
+            scroll.bottomAnchor.constraint(equalTo: bottomAnchor),
+            column.topAnchor.constraint(equalTo: scroll.contentView.topAnchor),
+            column.leadingAnchor.constraint(equalTo: scroll.contentView.leadingAnchor),
+            column.widthAnchor.constraint(equalToConstant: Pane.width),
+            panes.topAnchor.constraint(equalTo: column.topAnchor),
+            panes.leadingAnchor.constraint(equalTo: column.leadingAnchor),
+            panes.trailingAnchor.constraint(equalTo: column.trailingAnchor),
+            panes.bottomAnchor.constraint(equalTo: column.bottomAnchor),
+        ])
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    override var wantsUpdateLayer: Bool { true }
+
+    override func updateLayer() {
+        effectiveAppearance.performAsCurrentDrawingAppearance {
+            layer?.backgroundColor = Pane.background.cgColor
+        }
+    }
+
+    /// Shows these panes, top down under the Insert pull-down, with a rule between each two.
+    private func show(_ views: [NSView]) {
+        panes.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        panes.addArrangedSubview(insert)
+        for v in views {
+            let rule = NSBox()
+            rule.boxType = .separator
+            panes.addArrangedSubview(sized(rule, Pane.content, 1))
+            panes.addArrangedSubview(v)
+        }
+    }
+
+    /// The selection, the layout at the playhead and the document, as they are now.
+    func tell(selection: [SceneFile.Address], layout: SceneLayout?, document: Document) {
+        context.selection = selection
+        context.layout = layout
+        context.document = document
+        let now: Showing
+        if selection.isEmpty {
+            now = .document(why: DocumentFields.unwritable(file: document.scene?.file, drawing: document.scene?.drawing, failure: document.failure))
+        } else {
+            now = .things(selection.map(kind))
+        }
+        if now == showing {
+            refreshAll(in: panes)
+        } else {
+            showing = now
+            build(now)
+            refreshAll(in: panes)
+        }
+    }
+
+    private func kind(_ address: SceneFile.Address) -> SceneLayout.Item.Kind? {
+        context.layout.flatMap { l in l.index(of: address).map { l.items[$0].kind } }
+    }
+
+    private func build(_ showing: Showing) {
+        guard let document = context.document else { return show([]) }
+        switch showing {
+        case .document(let why):
+            show([DocumentPane.make(document, why: why) { [weak self] in self?.edit($0) }])
+        case .things(let kinds):
+            let title = LiveLabel(font: Pane.title) { [weak self] in self?.title ?? "" }
+            let place = LiveLabel(font: Pane.caption, color: .secondaryLabelColor) { [weak self] in
+                self?.context.selection.map(\.description).joined(separator: ", ") ?? ""
+            }
+            for label in [title, place] { sized(label, Pane.content, nil) }
+            let head = PaneStack(nil, gap: 2, [title, place])
+            // Several things: a count, and what they share.
+            guard kinds.count == 1 else { return show([head] + SeveralPane.panes(context)) }
+            let rest = [ActsPane.make(context), NotePane.make(context)]
+            switch kinds[0] {
+            case .shape(let kind)?:
+                // One shape: its title, its kind's own fields, where it stands, its acts, and its note.
+                show([ShapePane.title(context)] + [ShapePane.fields(of: kind, context)].compactMap { $0 } + ArrangePane.panes(context, shape: true) + rest)
+            case .group?:
+                // One group: its name, where it stands, its acts, and its note.
+                show([head] + ArrangePane.panes(context, shape: false) + rest)
+            case .prop(_, let prop)?:
+                // One prop's use: the prop's name, its params, where it stands, its acts, and its note.
+                show([head] + [ParamsPane.make(prop: prop, context)].compactMap { $0 } + ArrangePane.panes(context, shape: false) + rest)
+            case nil:
+                show([head])
+            }
+        }
+    }
+
+    /// What is selected, in a word or two: the kind of a lone shape, a group's or a prop's name, or a count.
+    private var title: String {
+        let selection = context.selection
+        let kinds = selection.map(kind)
+        if kinds.count == 1 {
+            switch kinds[0] {
+            case .shape(let k)?: return k.prefix(1).uppercased() + k.dropFirst()
+            case .group(let name)?: return name
+            case .prop(_, let prop)?: return prop
+            case nil: return selection[0].description
+            }
+        }
+        let shapes = kinds.allSatisfy { if case .shape? = $0 { return true } else { return false } }
+        let groups = kinds.allSatisfy { if case .group? = $0 { return true } else { return false } }
+        return "\(kinds.count) \(shapes ? "shapes" : groups ? "groups" : "things")"
+    }
+
+    /// A control's change, saved by the window; then every control shows what the file says, so one whose change
+    /// was refused or changed nothing goes back.
+    private func edit(_ edit: Edit) {
+        tracked = nil
+        onEdit(edit)
+        refreshAll(in: panes)
+    }
+
+    /// A change shown now and saved once: a slider and a held stepper track the mouse in a loop of their own, and
+    /// what is asked for here with no delay runs only when that loop ends, so the last change is the one saved.
+    private func track(_ edit: Edit) {
+        tracked = edit
+        onPreview(edit)
+        NSObject.cancelPreviousPerformRequests(withTarget: self, selector: #selector(settle), object: nil)
+        perform(#selector(settle), with: nil, afterDelay: 0)
+    }
+
+    @objc private func settle() {
+        if let edit = tracked { self.edit(edit) }
+    }
+}
+
+/// The head of the inspector: a pull-down with Insert's items, the ones the menu bar's Insert menu has. They act
+/// through the responder chain, so the window's controller answers them and says which are offered.
+final class InsertHead: NSView {
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        let pull = NSPopUpButton(frame: .zero, pullsDown: true)
+        pull.controlSize = .small
+        pull.font = .systemFont(ofSize: NSFont.systemFontSize(for: .small))
+        // A pull-down shows its first item as its title.
+        pull.addItem(withTitle: "Insert")
+        MainMenu.insertItems().forEach { pull.menu?.addItem($0) }
+        pull.setAccessibilityLabel("Insert")
+        pull.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(pull)
+        NSLayoutConstraint.activate([
+            pull.leadingAnchor.constraint(equalTo: leadingAnchor),
+            pull.widthAnchor.constraint(equalToConstant: 96),
+            pull.topAnchor.constraint(equalTo: topAnchor, constant: Pane.titleTop - 2),
+            pull.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -(Pane.bottom - 3)),
+        ])
+        sized(self, Pane.content, nil)
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+}

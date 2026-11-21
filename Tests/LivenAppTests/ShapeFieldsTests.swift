@@ -1,0 +1,147 @@
+import LivenAppCore
+import LivenKit
+import XCTest
+
+/// The inspector's table of each kind's fields, and what a field reads and writes, against real scene text.
+final class ShapeFieldsTests: XCTestCase {
+    let package = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+
+    private func hello() throws -> String {
+        try String(contentsOf: package.appendingPathComponent("Examples/hello.toml"), encoding: .utf8)
+    }
+
+    private func made(_ edit: Edit, on text: String) throws -> String {
+        try Editing.preview(edit, on: try SceneFile(text: text)).text
+    }
+
+    func testTheTableNamesEveryKeyOfEveryKindAndNoOther() {
+        XCTAssertEqual(Set(ShapeFields.table.keys), Set(ShapeKinds.all.map(\.name)))
+        for kind in ShapeKinds.all {
+            let keys = ShapeFields.of(kind.name).map(\.key)
+            XCTAssertEqual(keys.sorted(), kind.keys.sorted(), kind.name)
+            XCTAssertEqual(keys.count, Set(keys).count, "\(kind.name) names a key twice")
+        }
+        XCTAssertTrue(ShapeFields.of("hexagon").isEmpty)
+    }
+
+    /// Each default is written here a second time, after the shape's `init`: a shape drawn with the key left out and
+    /// with the key set to the table's default is the same picture. A `crop` needs a capture and a `picture` has no
+    /// optional key, so neither is drawn.
+    func testEveryDefaultIsTheOneTheEngineDrawsWith() throws {
+        let needs = ["mark": "state = \"working\"\n", "symbol": "name = \"star.fill\"\n", "text": "text = \"A\"\n"]
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("liven-fields-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        func frame(_ text: String) throws -> Data {
+            let url = folder.appendingPathComponent("scene.toml")
+            try text.write(to: url, atomically: true, encoding: .utf8)
+            let image = try SceneLoad.load(url).get().drawing.image(at: 0.5, panels: [])
+            return try XCTUnwrap(image.dataProvider?.data as Data?)
+        }
+        var drawn = 0
+        for kind in ShapeKinds.all where kind.name != "crop" && kind.name != "picture" {
+            let size = kind.name == "wave" ? "200" : "[240, 200]"
+            func scene(_ extra: String) -> String {
+                "size = [400, 400]\nend = 1\n\n[[shape]]\nkind = \"\(kind.name)\"\n\(needs[kind.name] ?? "")\(extra)at = [200, 200]\nsize = \(size)\n"
+            }
+            let plain = try frame(scene(""))
+            for field in ShapeFields.of(kind.name) {
+                guard let fallback = field.fallback else {
+                    XCTAssertTrue(field.required || field.control == .word || field.control == .choice(["session", "commit"], none: true), "\(kind.name).\(field.key) has no default")
+                    continue
+                }
+                let value: String
+                switch field.control {
+                case .number, .slider: value = fallback
+                default: value = "\"\(fallback)\""
+                }
+                XCTAssertEqual(try frame(scene("\(field.key) = \(value)\n")), plain, "\(kind.name).\(field.key) = \(value)")
+                drawn += 1
+            }
+        }
+        XCTAssertEqual(drawn, 15)
+        // And the crop's two, which are not drawn, are the ones its `init` gives.
+        XCTAssertEqual(ShapeFields.of("crop").compactMap(\.fallback), ["16", "0"])
+    }
+
+    func testAFieldReadsTheShapeAndThenItsTemplate() throws {
+        let file = try SceneFile(text: try hello())
+        // The first block is `like = "block"`: its colour is its own, its kind and radius the template's.
+        XCTAssertEqual(FieldValue.kind(of: "shape[0]", in: file), "rect")
+        XCTAssertEqual(FieldValue.template(of: "shape[0]", in: file), "block")
+        XCTAssertEqual(FieldValue.written("color", of: "shape[0]", in: file) as? String, "blue")
+        XCTAssertEqual(FieldValue.number(FieldValue.written("radius", of: "shape[0]", in: file)), 44)
+        // The numeral says its kind itself, has no template, and leaves nothing to one.
+        XCTAssertEqual(FieldValue.kind(of: "shape[3]", in: file), "text")
+        XCTAssertNil(FieldValue.template(of: "shape[3]", in: file))
+        XCTAssertEqual(FieldValue.text(FieldValue.written("text", of: "shape[3]", in: file)), "3")
+        XCTAssertNil(FieldValue.written("weight", of: "shape[4]", in: file))
+    }
+
+    func testAFieldWritesOneValueOnTheShape() throws {
+        let original = try hello()
+        // A colour the shape says: only that value changes.
+        let amber = FieldValue.set("color", named: "Color", to: "teal", of: "shape[1]")
+        XCTAssertEqual(amber.name, "Color")
+        XCTAssertEqual(amber.needs, ["shape[1]"])
+        XCTAssertEqual(try made(amber, on: original), original.replacingOccurrences(of: "color = \"amber\"", with: "color = \"teal\""))
+        // A hex colour is written as a string.
+        XCTAssertEqual(try made(FieldValue.set("color", named: "Color", to: ColorText.hex(red: 1, green: 0.5, blue: 0), of: "shape[1]"), on: original),
+                       original.replacingOccurrences(of: "color = \"amber\"", with: "color = \"#ff8000\""))
+        // A value the template gives is written on the shape, and the template keeps its own.
+        let radius = try made(FieldValue.set("radius", named: "Radius", to: 12.0, of: "shape[0]"), on: original)
+        XCTAssertEqual(radius, original.replacingOccurrences(of: "fly = { land = 0.3, from = [-1000, -80] }\n", with: "fly = { land = 0.3, from = [-1000, -80] }\nradius = 12\n"))
+        XCTAssertTrue(radius.contains("[template.block]\nkind = \"rect\"\nradius = 44\n"))
+        // An optional key the file does not say is added when it is set, and taken away again when emptied.
+        let weight = try made(FieldValue.set("weight", named: "Weight", to: "heavy", of: "shape[4]"), on: original)
+        XCTAssertEqual(weight, original.replacingOccurrences(of: "exit = { at = \"out\", by = [0, -1600], dur = 0.5 }\n", with: "exit = { at = \"out\", by = [0, -1600], dur = 0.5 }\nweight = \"heavy\"\n")
+                        .replacingOccurrences(of: "[template.block]\nkind = \"rect\"\nradius = 44\nsize = [760, 250]\nexit = { at = \"out\", by = [0, -1600], dur = 0.5 }\nweight = \"heavy\"\n", with: "[template.block]\nkind = \"rect\"\nradius = 44\nsize = [760, 250]\nexit = { at = \"out\", by = [0, -1600], dur = 0.5 }\n"))
+        XCTAssertEqual(try made(FieldValue.set("weight", named: "Weight", to: nil, of: "shape[4]"), on: weight), original)
+        // Emptying a key the shape does not have, though its template does, changes nothing.
+        XCTAssertEqual(try made(FieldValue.set("radius", named: "Radius", to: nil, of: "shape[0]"), on: original), original)
+        // A word is a string even when it is digits.
+        XCTAssertEqual(try made(FieldValue.set("text", named: "Text", to: FieldValue.word("12"), of: "shape[3]"), on: original),
+                       original.replacingOccurrences(of: "text = \"3\"", with: "text = \"12\""))
+        XCTAssertNil(FieldValue.word(""))
+    }
+
+    func testNumbersCropsSpansAndPathsAreReadAndWrittenAsTheFileHasThem() {
+        XCTAssertEqual(FieldValue.number(24), 24)
+        XCTAssertEqual(FieldValue.number(0.24), 0.24)
+        XCTAssertNil(FieldValue.number(true))
+        XCTAssertNil(FieldValue.number(nil))
+        XCTAssertEqual(FieldValue.number(0.24, places: 2), "0.24")
+        XCTAssertEqual(FieldValue.number(30, places: 0), "30")
+        XCTAssertEqual(FieldValue.number(100, places: 2), "100")
+        XCTAssertEqual(FieldValue.held(0.7, in: 0...0.6, places: 2), 0.6)
+        XCTAssertEqual(FieldValue.held(0.123, in: 0...0.6, places: 2), 0.12)
+
+        XCTAssertEqual(FieldValue.cropText("popup"), "popup")
+        XCTAssertEqual(FieldValue.cropText([10, 20.5, 300, 400]), "10, 20.5, 300, 400")
+        XCTAssertEqual(FieldValue.crop("popup") as? String, "popup")
+        XCTAssertEqual(FieldValue.crop("10, 20.5 300,400") as? [Double], [10, 20.5, 300, 400])
+        XCTAssertEqual(FieldValue.crop("10, 20") as? String, "10, 20")
+        XCTAssertNil(FieldValue.crop("  "))
+
+        XCTAssertEqual(FieldValue.span([0, 1.5]), [0, 1.5])
+        XCTAssertNil(FieldValue.span([0]))
+        XCTAssertNil(FieldValue.span("all"))
+
+        let scene = URL(fileURLWithPath: "/tmp/scenes/a.toml")
+        XCTAssertEqual(FieldValue.path(to: URL(fileURLWithPath: "/tmp/scenes/art/logo.png"), fromSceneAt: scene), "art/logo.png")
+        XCTAssertEqual(FieldValue.path(to: URL(fileURLWithPath: "/tmp/scenes/logo.png"), fromSceneAt: scene), "logo.png")
+        XCTAssertEqual(FieldValue.path(to: URL(fileURLWithPath: "/tmp/scenes-old/logo.png"), fromSceneAt: scene), "/tmp/scenes-old/logo.png")
+        XCTAssertEqual(FieldValue.path(to: URL(fileURLWithPath: "/tmp/logo.png"), fromSceneAt: scene), "/tmp/logo.png")
+    }
+
+    func testAColourIsARoleInNameOrderOrSixHexDigits() throws {
+        let style = try SceneLoad.load(package.appendingPathComponent("Examples/hello.toml")).get().drawing.env.style
+        XCTAssertEqual(ColorText.roles(in: style), ["amber", "blue", "gray", "green", "ink", "orange", "pink", "red", "teal", "violet", "white", "yellow"])
+        XCTAssertEqual(ColorText.hex(red: 0, green: 0, blue: 0), "#000000")
+        XCTAssertEqual(ColorText.hex(red: 1, green: 1, blue: 1), "#ffffff")
+        XCTAssertEqual(ColorText.hex(red: 0.2, green: 1.4, blue: -1), "#33ff00")
+        XCTAssertTrue(ColorText.isHex("#3b82f6"))
+        XCTAssertFalse(ColorText.isHex("blue"))
+        XCTAssertEqual(ColorText.title("blue"), "Blue")
+    }
+}

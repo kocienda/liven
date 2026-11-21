@@ -218,7 +218,6 @@ final class Document: NSDocument {
     func send(_ prompt: String, context: PromptContext, update: @escaping () -> Void) {
         guard prompting == nil, let url = fileURL else { return }
         exchange.begin(prompt)
-        update()
         let before = PromptUndo(before: (try? String(contentsOf: url, encoding: .utf8)) ?? "")
         guard let connection else {
             exchange.end(.failed("No AI connection is chosen."))
@@ -249,6 +248,8 @@ final class Document: NSDocument {
                 update()
             }
         }
+        // Told only now, with the request standing, so whoever hears it sees a request under way.
+        update()
     }
 
     /// Stop: the request ends; whatever it already wrote stays, and undo takes it out.

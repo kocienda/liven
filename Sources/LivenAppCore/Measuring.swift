@@ -1,0 +1,198 @@
+// What the inspector's Arrange panes show and write. Where `Placing` writes a drag as a change in the frame, a typed
+// number is set whole in the key that holds the thing now, in that key's own terms: X and Y are `at`, or `corner`, or
+// the `to` of the move the thing stands at the end of; a child's are in its group's space, and a thing `on` a part
+// has its offset from the part. Size is `size` in the form the file has (one number or two), a group's `scale` or
+// `fit`, or the move's `size` or `scale`. Angle is `tilt`, the thing's or the move's. Which key holds what is the
+// layout's `holders` at the playhead. A value a template gives is read from the template and written on the shape.
+
+import Foundation
+import LivenKit
+
+public enum Measuring {
+    /// A thing's size, as the key that holds it says it.
+    public enum Size: Equatable {
+        /// A width and a height.
+        case pair(width: Double, height: Double)
+        /// One number, the width; the height follows from the shape and is shown, not typed.
+        case one(width: Double, height: Double)
+        /// A scale: a group's, or a move's.
+        case scale(Double)
+        /// The width a group's children were written for, of the part the group is placed on.
+        case fit(Double)
+    }
+
+    /// What the three panes show for one thing.
+    public struct Reading: Equatable {
+        public var x: Double, y: Double
+        public var size: Size
+        public var angle: Double
+        /// The key each is held by where it is not the resting one ("corner", "move 2 · to"); nil for `at`, `size`,
+        /// `scale`, `fit` and `tilt`.
+        public var placeKey: String?, sizeKey: String?, angleKey: String?
+
+        public init(x: Double, y: Double, size: Size, angle: Double, placeKey: String? = nil, sizeKey: String? = nil, angleKey: String? = nil) {
+            self.x = x; self.y = y; self.size = size; self.angle = angle
+            self.placeKey = placeKey; self.sizeKey = sizeKey; self.angleKey = angleKey
+        }
+    }
+
+    /// One number of the panes.
+    public enum Measure: Equatable {
+        case x, y, width, height, scale, fit, angle
+
+        /// The edit's name, which is the gesture's on the canvas.
+        public var name: String {
+            switch self {
+            case .x, .y: return "Move"
+            case .width, .height, .scale, .fit: return "Resize"
+            case .angle: return "Rotate"
+            }
+        }
+    }
+
+    /// Why the panes write nothing now, as one line; nil when they do.
+    public static func held(_ address: SceneFile.Address, in layout: SceneLayout) -> String? {
+        guard let i = layout.index(of: address) else { return "It is not in the scene." }
+        if layout.items[i].holders == nil { return "In motion at this time. Move the playhead to where it stands still." }
+        if !layout.isStill(i) { return "Its group is in motion at this time. Move the playhead to where it stands still." }
+        return nil
+    }
+
+    /// What the file says of the thing's place, size and tilt in the keys that hold them at the layout's time; nil
+    /// while it is in motion or not in the scene.
+    public static func reading(of address: SceneFile.Address, in layout: SceneLayout, file: SceneFile) -> Reading? {
+        guard let i = layout.index(of: address), layout.isStill(i), let holders = layout.items[i].holders else { return nil }
+        let item = layout.items[i]
+        let group = item.origin != nil || isGroup(item)
+        func pair(_ a: SceneFile.Address) -> [Double] { Placing.numbers(Placing.current(a, file)) ?? [0, 0] }
+        func number(_ a: SceneFile.Address, or d: Double) -> Double { Placing.number(Placing.current(a, file)) ?? d }
+
+        var r = Reading(x: 0, y: 0, size: .scale(1), angle: 0)
+        switch holders.place {
+        case .rest:
+            if !group, let c = Placing.numbers(Placing.current(address + "corner", file)) {
+                (r.x, r.y, r.placeKey) = (c[0], c[1], "corner")
+            } else {
+                let at = pair(address + "at")
+                (r.x, r.y) = (at[0], at[1])
+            }
+        case .move(let k, let m):
+            let to = m.map { pair($0 + "to") } ?? [0, 0]
+            (r.x, r.y, r.placeKey) = (to[0], to[1], label(k, address, file) + " · to")
+        }
+
+        // A size of one number has the height the shape gives it, which the outline has, through its groups.
+        func one(_ w: Double) -> Size {
+            let aspect = item.outline.map { $0.w > 0 ? $0.h / $0.w : 1 } ?? 1
+            return .one(width: w, height: (w * aspect * 100).rounded() / 100)
+        }
+        switch holders.size {
+        case .rest:
+            if group {
+                if let fit = Placing.number(Placing.current(address + "fit", file)) {
+                    r.size = .fit(fit)
+                } else {
+                    r.size = .scale(number(address + "scale", or: 1))
+                }
+            } else if let w = Placing.number(Placing.current(address + "size", file)) {
+                r.size = one(w)
+            } else {
+                let size = pair(address + "size")
+                r.size = .pair(width: size[0], height: size[1])
+            }
+        case .move(let k, let m):
+            let name = label(k, address, file)
+            if !group, let m, let size = Placing.current(m + "size", file) as? [Any], let w = size.first.flatMap(Placing.number) {
+                r.size = size.count == 1 ? one(w) : .pair(width: w, height: size.count > 1 ? Placing.number(size[1]) ?? w : w)
+                r.sizeKey = name + " · size"
+            } else {
+                r.size = .scale(m.map { number($0 + "scale", or: 1) } ?? 1)
+                r.sizeKey = name + " · scale"
+            }
+        }
+
+        switch holders.tilt {
+        case .rest:
+            r.angle = number(address + "tilt", or: 0)
+        case .move(let k, let m):
+            r.angle = m.map { number($0 + "tilt", or: 0) } ?? 0
+            r.angleKey = label(k, address, file) + " · tilt"
+        }
+        return r
+    }
+
+    /// One number typed: set whole in the key that holds it at the layout's time, the other number of a pair kept as
+    /// the file has it. A place, a size and an angle are written whole, a scale to hundredths. The edit is refused
+    /// while the thing is in motion, and for a move its template gives.
+    public static func set(_ measure: Measure, to value: Double, of address: SceneFile.Address, in layout: SceneLayout) -> Edit {
+        Edit(measure.name, needs: [address]) { file in
+            if let why = held(address, in: layout) { throw Placing.Refusal(message: why) }
+            guard let i = layout.index(of: address), let holders = layout.items[i].holders,
+                  let now = reading(of: address, in: layout, file: file) else { return }
+            let group = layout.items[i].origin != nil || isGroup(layout.items[i])
+            func key(_ holder: SceneLayout.Holder, rest: String, move: String) throws -> SceneFile.Address {
+                switch holder {
+                case .rest: return address + rest
+                case .move(_, let m): return try Placing.own(m, of: address, file) + move
+                }
+            }
+            switch measure {
+            case .x, .y:
+                let at = try key(holders.place, rest: now.placeKey == "corner" ? "corner" : "at", move: "to")
+                try file.set([Placing.whole(measure == .x ? value : now.x), Placing.whole(measure == .y ? value : now.y)], at: at)
+            case .width, .height:
+                let at = try key(holders.size, rest: "size", move: "size")
+                let rest = holders.size == .rest
+                switch now.size {
+                case .pair(let w, let h):
+                    try file.set([Placing.whole(measure == .width ? value : w), Placing.whole(measure == .height ? value : h)], at: at)
+                case .one:
+                    // The height is the shape's to say; a width is written in the form the file has.
+                    guard measure == .width else { return }
+                    try file.set(rest ? Placing.whole(value) as Any : [Placing.whole(value)] as Any, at: at)
+                case .scale, .fit:
+                    return
+                }
+            case .scale:
+                guard case .scale = now.size else { return }
+                try file.set(Placing.hundredths(value), at: try key(holders.size, rest: "scale", move: "scale"))
+            case .fit:
+                guard group, case .fit = now.size else { return }
+                try file.set(Placing.whole(value), at: address + "fit")
+            case .angle:
+                try file.set(Placing.whole(value), at: try key(holders.tilt, rest: "tilt", move: "tilt"))
+            }
+        }
+    }
+
+    /// Whether a shape draws its shadow: on unless the file, or its template, says otherwise.
+    public static func shadow(of shape: SceneFile.Address, in file: SceneFile) -> Bool {
+        (Placing.current(shape + "shadow", file) as? Bool) ?? true
+    }
+
+    /// The shadow switched: `shadow = false` written on the shape, and taken away again where that leaves it on;
+    /// where a template turns it off, on is written.
+    public static func setShadow(_ on: Bool, of shape: SceneFile.Address) -> Edit {
+        Edit("Shadow", needs: [shape]) { file in
+            let at = shape + "shadow"
+            if file.value(at: at) != nil { try file.remove(at: at) }
+            if shadow(of: shape, in: file) != on { try file.set(on, at: at) }
+        }
+    }
+
+    /// The group a thing is `in` and the part it is placed `on`, as the file says them, its own or its template's.
+    public static func placed(_ address: SceneFile.Address, in file: SceneFile) -> (in: String?, on: String?) {
+        (Placing.current(address + "in", file) as? String, Placing.current(address + "on", file) as? String)
+    }
+
+    static func isGroup(_ item: SceneLayout.Item) -> Bool {
+        if case .shape = item.kind { return false }
+        return true
+    }
+
+    /// A move as a caption names it: "move" where the thing has one, "move 2" where it has several.
+    static func label(_ index: Int, _ address: SceneFile.Address, _ file: SceneFile) -> String {
+        let several = (Placing.current(address + "move", file) as? [Any]).map { $0.count > 1 } ?? false
+        return several ? "move \(index + 1)" : "move"
+    }
+}
