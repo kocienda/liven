@@ -269,6 +269,24 @@ public enum Styling {
         Edit("Revert to Style") { try eraseAll(in: &$0) }
     }
 
+    /// Embed Style: every key of the look the scene is drawn in written as the scene's own `[style]` overrides,
+    /// and `style.name` removed, as one edit, so the scene draws the same with no style file to read. A key the
+    /// scene already overrides keeps its place. The one thing an override cannot say is that the ground has no
+    /// second colour, so a scene embedded this way and then drawn with a styles folder whose `tug.toml` gives
+    /// `ground.to` takes that one key from it.
+    public static func embed(_ style: Style) -> Edit {
+        Edit("Embed Style") { file in
+            for field in fields {
+                if let v = value(field, in: style) { try write(v, field.section, field.key, in: &file) }
+            }
+            for row in palette(of: style) {
+                try write(row.hex, .palette, row.role, in: &file)
+                if let dark = row.dark { try write(dark, .palette, "\(row.role)-dark", in: &file) }
+            }
+            if file.value(at: "style.name") != nil { try file.remove(at: "style.name") }
+        }
+    }
+
     // MARK: Colours and roles
 
     /// Six hex digits as the engine reads them, `#rrggbb` in lower case, from what was typed with or without the `#`.

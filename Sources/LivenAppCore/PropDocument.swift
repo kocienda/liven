@@ -1,0 +1,284 @@
+// A prop file as a document. It is drawn standing alone (`loadDrawing(prop:)`), in the scene it was opened from or
+// with nothing round it, and edited through `SceneFile` and the one edit path as a scene is: its shapes have their
+// own addresses there, and a place is measured from the layout's `origin`. What is the prop's own is here:
+//
+// - **Which file is a prop:** one opened as a prop (Edit Prop, or from the library panel), one in a folder named
+//   `props`, or one with `[params]`. A file of bare `[[shape]]` entries opened from the Finder is a scene, which it
+//   also is.
+// - **Params:** each name with its default. One is added with a default, its default is changed, and it is removed
+//   only once no `$name` uses it. Renaming is done in the text, since the uses that hand a param in are in scenes
+//   this file does not know of.
+// - **A value written with a `$`** is the param's, not a plain value: a field shows the param's name, can be bound
+//   to a param or released to the param's default, and a drag on it is refused, saying which param holds it.
+// - **What a prop's shape may not say is not offered:** no `tuck` in Add Act, no Prop in Insert, and neither
+//   writes an `end`, which is the scene's.
+// - **Who uses it:** the scenes of the prop's folder that have a use of it.
+
+import Foundation
+import LivenKit
+
+public enum PropDocument {
+    /// Whether the file at `url` is opened as a prop. `asProp` is true when it was opened by Edit Prop or from the
+    /// library panel.
+    public static func isProp(_ url: URL, asProp: Bool = false) -> Bool {
+        guard url.pathExtension.lowercased() == "toml" else { return false }
+        if asProp || url.deletingLastPathComponent().lastPathComponent == "props" { return true }
+        return (try? SceneFile(contentsOf: url))?.value(at: "params") != nil
+    }
+
+    /// What stands round a prop while it is drawn: the scene it was opened from and which use of it there, or
+    /// nothing, and where styles are looked up.
+    public struct Setting: Equatable {
+        public var scene: URL?
+        public var use: SceneFile.Address?
+        public var styles: URL?
+
+        public init(scene: URL? = nil, use: SceneFile.Address? = nil, styles: URL? = nil) {
+            self.scene = scene
+            self.use = use
+            self.styles = styles
+        }
+
+        /// The files besides the prop's own that a change to should draw it again.
+        public var watched: [URL] { scene.map { [$0] } ?? [] }
+    }
+
+    /// The prop at `url` read and drawn.
+    public static func open(_ url: URL, in setting: Setting) -> Result<LoadedScene, LoadFailure> {
+        do { return draw(try SceneFile(contentsOf: url), in: setting) }
+        catch { return .failure(LoadFailure("\(error)")) }
+    }
+
+    /// A prop file in hand, edited and perhaps not yet saved, drawn from its own place. Where the scene it was
+    /// opened from no longer has the use it was opened by, it is drawn with that scene's first use of it; where
+    /// the scene no longer reads, with nothing round it.
+    public static func draw(_ file: SceneFile, in setting: Setting) -> Result<LoadedScene, LoadFailure> {
+        guard let url = file.url else { return .failure(LoadFailure("the prop has no file to be drawn from")) }
+        func drawn(scene: URL?, use: SceneFile.Address?) throws -> LoadedScene {
+            LoadedScene(file: file, drawing: try loadDrawing(prop: url, text: file.text, scene: scene, use: use, styles: setting.styles))
+        }
+        do {
+            if let scene = setting.scene {
+                if setting.use != nil, let loaded = try? drawn(scene: scene, use: setting.use) { return .success(loaded) }
+                if FolderExport.notAScene(scene) == nil { return .success(try drawn(scene: scene, use: nil)) }
+            }
+            return .success(try drawn(scene: nil, use: nil))
+        } catch {
+            return .failure(LoadFailure("\(error)"))
+        }
+    }
+
+    /// The line under the canvas for the beats a drawing's times name and nothing supplies; nil where there are none.
+    public static func missingBeats(_ drawing: Drawing) -> String? {
+        let missing = (drawing as? Scene)?.env.missingBeats.sorted() ?? []
+        if missing.isEmpty { return nil }
+        let names = missing.map { "`\($0)`" }.joined(separator: ", ")
+        return missing.count == 1 ? "No beat named \(names) here: a time that names it reads as 0." : "No beats named \(names) here: a time that names one reads as 0."
+    }
+
+    // MARK: Params
+
+    /// A param's name as typed, or nil where it is none: a letter or `_`, then letters, digits and `_`.
+    public static func paramName(_ typed: String) -> String? {
+        let s = typed.trimmingCharacters(in: .whitespaces)
+        guard let first = s.first, first == "_" || (first.isASCII && first.isLetter),
+              s.allSatisfy({ $0 == "_" || ($0.isASCII && ($0.isLetter || $0.isNumber)) }) else { return nil }
+        return s
+    }
+
+    /// The names a prop file declares.
+    static func names(in file: SceneFile) -> [String] {
+        ((file.value(at: "params") as? [String: Any]) ?? [:]).keys.sorted()
+    }
+
+    /// The params a string names, as the engine reads it: after a `$`, the longest declared name the run of name
+    /// characters starts with.
+    static func params(in s: String, declared: [String]) -> [String] {
+        func starts(_ c: Character) -> Bool { c == "_" || (c.isASCII && c.isLetter) }
+        func runs(_ c: Character) -> Bool { starts(c) || (c.isASCII && c.isNumber) }
+        var out: [String] = []
+        var i = s.startIndex
+        while i < s.endIndex {
+            let next = s.index(after: i)
+            guard s[i] == "$", next < s.endIndex, starts(s[next]) else {
+                i = next
+                continue
+            }
+            var end = next
+            while end < s.endIndex, runs(s[end]) { end = s.index(after: end) }
+            let run = String(s[next..<end])
+            if let name = declared.filter({ run.hasPrefix($0) }).max(by: { $0.count < $1.count }) {
+                out.append(name)
+                i = s.index(next, offsetBy: name.count)
+            } else {
+                // No param of that name: the engine refuses it, and here it is said as written.
+                out.append(run)
+                i = end
+            }
+        }
+        return out
+    }
+
+    static func params(in value: Any?, declared: [String]) -> [String] {
+        if let s = value as? String { return params(in: s, declared: declared) }
+        if let a = value as? [Any] { return a.flatMap { params(in: $0, declared: declared) } }
+        if let d = value as? [String: Any] { return d.keys.sorted().flatMap { params(in: d[$0], declared: declared) } }
+        return []
+    }
+
+    /// Where a prop file's templates and shapes use the param `name`: each place as the file addresses it
+    /// (`shape[5].appear.at`).
+    public static func uses(of name: String, in file: SceneFile) -> [String] {
+        let declared = names(in: file)
+        var out: [String] = []
+        func walk(_ value: Any?, _ place: String) {
+            if let d = value as? [String: Any] {
+                for k in d.keys.sorted() { walk(d[k], place.isEmpty ? k : "\(place).\(k)") }
+            } else if let a = value as? [Any] {
+                for (i, v) in a.enumerated() { walk(v, "\(place)[\(i)]") }
+            } else if let s = value as? String, params(in: s, declared: declared).contains(name) {
+                out.append(place)
+            }
+        }
+        walk(file.value(at: "template"), "template")
+        walk(file.value(at: "shape"), "shape")
+        return out
+    }
+
+    /// Add: a param with its default, a number where what is typed reads as one, text otherwise, and 0 where
+    /// nothing is typed. Refused for a name that is none, or one the prop already has.
+    public static func addParam(_ typed: String, default value: String) -> Edit {
+        Edit("Add Param") { file in
+            guard let name = paramName(typed) else { throw Placing.Refusal(message: "A param's name is a letter or `_`, then letters, digits and `_`.") }
+            if names(in: file).contains(name) { throw Placing.Refusal(message: "The prop already has a param `\(name)`.") }
+            try file.set(Params.value(value) ?? 0, at: SceneFile.Address([.key("params"), .key(name)]))
+        }
+    }
+
+    /// A param's default changed; an empty field changes nothing, since a param has a default.
+    public static func setDefault(_ name: String, to typed: String) -> Edit {
+        Edit(name.prefix(1).uppercased() + name.dropFirst()) { file in
+            guard names(in: file).contains(name), let value = Params.value(typed) else { return }
+            try file.set(value, at: SceneFile.Address([.key("params"), .key(name)]))
+        }
+    }
+
+    /// Remove: refused while a `$name` still uses the param, saying where; the `[params]` table goes with its last.
+    public static func removeParam(_ name: String) -> Edit {
+        Edit("Remove Param") { file in
+            guard names(in: file).contains(name) else { return }
+            let used = uses(of: name, in: file)
+            if let first = used.first {
+                let more = used.count > 1 ? " and \(used.count - 1) more" : ""
+                throw Placing.Refusal(message: "`$\(name)` is still used by `\(first)`\(more). Release those values first.")
+            }
+            try file.remove(at: SceneFile.Address([.key("params"), .key(name)]))
+            if names(in: file).isEmpty, file.value(at: "params") != nil { try file.remove(at: "params") }
+        }
+    }
+
+    // MARK: A value written with a `$`
+
+    /// The param that holds a key of a thing, its own or its template's: the first its value names. Nil for a
+    /// plain value.
+    public static func param(holding key: String, of thing: SceneFile.Address, in file: SceneFile) -> String? {
+        params(in: FieldValue.written(key, of: thing, in: file), declared: names(in: file)).first
+    }
+
+    /// A field bound to a param: the key written as `"$name"` on the thing. Refused for a name the prop does not
+    /// declare.
+    public static func bind(_ key: String, named label: String, to name: String, of thing: SceneFile.Address) -> Edit {
+        Edit(label, needs: [thing]) { file in
+            guard names(in: file).contains(name) else { throw Placing.Refusal(message: "The prop has no param `\(name)`. Add it first.") }
+            try file.set("$" + name, at: thing + key)
+        }
+    }
+
+    /// A field released: the key written as the plain value it has with the params' defaults, on the thing.
+    public static func release(_ key: String, named label: String, of thing: SceneFile.Address) -> Edit {
+        Edit(label, needs: [thing]) { file in
+            let defaults = (file.value(at: "params") as? [String: Any]) ?? [:]
+            guard let written = FieldValue.written(key, of: thing, in: file) else { return }
+            try file.set(plain(written, defaults), at: thing + key)
+        }
+    }
+
+    /// A value with each `$name` answered by its default, as the engine does it: a string that is one `$name`
+    /// becomes the default itself, with its type, and one among other text is written out.
+    static func plain(_ value: Any, _ defaults: [String: Any]) -> Any {
+        if let a = value as? [Any] { return a.map { plain($0, defaults) } }
+        if let d = value as? [String: Any] { return d.mapValues { plain($0, defaults) } }
+        guard let s = value as? String, s.contains("$") else { return value }
+        let declared = Array(defaults.keys)
+        let named = params(in: s, declared: declared)
+        if named.count == 1, s == "$" + named[0], let whole = defaults[named[0]] { return whole }
+        var out = s
+        for name in Set(named).sorted(by: { $0.count > $1.count }) {
+            guard let v = defaults[name] else { continue }
+            out = out.replacingOccurrences(of: "$" + name, with: Params.text(v))
+        }
+        return out
+    }
+
+    // MARK: What is offered
+
+    /// The acts a prop's shape may be given and does not have: a shape's, without `tuck`, which goes to a cell of
+    /// a scene's picture.
+    public static func addable(to shape: SceneFile.Address, in file: SceneFile) -> [String] {
+        Acting.addable(to: shape, in: file, cells: [])
+    }
+
+    /// Add Act in a prop: the act at a time, and no `end`, which is the scene's to say.
+    public static func add(_ act: String, to shape: SceneFile.Address, at time: Double) -> Edit {
+        Acting.add(act, to: shape, at: time, cells: [], end: nil)
+    }
+
+    /// Insert offers every kind of shape in a prop, and no Prop: a prop file holds no other.
+    public static let insertsProps = false
+
+    /// Insert in a prop: a new shape of `kind`, appended last, standing at the frame's centre as the prop is drawn
+    /// now, which it writes in the prop's space; no `end`. Nil where `Inserting.keys` gives none.
+    public static func insert(_ kind: String, in file: SceneFile, layout: SceneLayout, given: Inserting.Given = Inserting.Given()) -> (Edit, SceneFile.Address)? {
+        guard var keys = Inserting.keys(of: kind, width: layout.width, height: layout.height, given: given) else { return nil }
+        let o = layout.origin
+        let v = Handle.turned(layout.width / 2 - o.x, layout.height / 2 - o.y, by: -o.tilt)
+        let scale = o.scale == 0 ? 1 : o.scale
+        if let i = keys.firstIndex(where: { $0.0 == "at" }) {
+            keys[i] = ("at", [Placing.whole(v.x / scale), Placing.whole(v.y / scale)])
+        }
+        let count = (file.value(at: "shape") as? [Any])?.count ?? 0
+        let made = keys
+        let edit = Edit("Insert \(Inserting.title(kind))") { try $0.append(made, to: "shape") }
+        return (edit, SceneFile.Address([.key("shape"), .index(count)]))
+    }
+
+    // MARK: Who uses it
+
+    /// The scenes of a prop's folder that use it: for a prop in a folder named `props`, the scenes beside that
+    /// folder, which is where the engine finds it; for any other, the scenes beside the prop itself.
+    public static func scenes(using prop: URL) -> [URL] {
+        let name = prop.deletingPathExtension().lastPathComponent
+        let own = prop.deletingLastPathComponent()
+        let folder = own.lastPathComponent == "props" ? own.deletingLastPathComponent() : own
+        return Library.files(in: folder, extensions: ["toml", "json"]).filter { file in
+            guard file.standardizedFileURL != prop.standardizedFileURL, FolderExport.notAScene(file) == nil else { return false }
+            let values: [String: Any]?
+            if file.pathExtension == "json" {
+                values = (try? JSONSerialization.jsonObject(with: Data(contentsOf: file))) as? [String: Any]
+            } else {
+                values = (try? SceneFile(contentsOf: file))?.values
+            }
+            return ((values?["shape"] as? [[String: Any]]) ?? []).contains { $0["prop"] as? String == name }
+        }
+    }
+
+    /// The window's subtitle: that it is a prop, and how many scenes of its folder use it.
+    public static func subtitle(for prop: URL) -> String {
+        let count = scenes(using: prop).count
+        switch count {
+        case 0: return "Prop · no scene of its folder uses it"
+        case 1: return "Prop · used by 1 scene of its folder"
+        default: return "Prop · used by \(count) scenes of its folder"
+        }
+    }
+}

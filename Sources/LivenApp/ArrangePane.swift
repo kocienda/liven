@@ -115,6 +115,8 @@ import LivenKit
                 return which(Measuring.placed(one, in: file))
             }
         }
+        // A prop's shape says no `id` and stands in no group, so neither is shown in a prop's window.
+        if ctx.document?.isProp == true { return [position, size, rotate, PaneStack(nil, [shadow])] }
         return [position, size, rotate, PaneStack(nil, [LabelRow("ID", id), shadow, placed("In") { $0.in }, placed("On") { $0.on }])]
     }
 }

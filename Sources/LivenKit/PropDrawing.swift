@@ -1,0 +1,113 @@
+import Foundation
+
+/// A prop file drawn standing alone: one use of it, so an editor can show a prop and change it as it changes a scene.
+///
+/// The drawing is a `Scene` made the way a scene holding the one use is made, so it draws what that scene draws.
+/// What differs is whose file it is: every shape has its address in the prop file (`shape[0]` onward, as
+/// `SceneFile` reads that file), in `layout(at:)` and in `schedule`; the use itself, which no file writes, is not
+/// listed; and the layout's `origin` says where the prop's origin stands in the frame, since a prop's shapes are
+/// written in the prop's own space.
+///
+/// What stands round the prop is one of two things:
+///
+/// - **A scene it is used in** (`scene`): that scene's style, size, frame rate and beats, the `with` of one of its
+///   uses of the prop (`use`, an address such as `shape[12]`; with none, its first use of this prop), and its
+///   `end`. The use is placed at the centre of the frame, with none of the use's own acts.
+/// - **Nothing** (`scene` nil): the params' defaults, in the built-in look or the style named, on a frame fitted
+///   to the prop's shapes as they stand at rest with room for a shadow round them.
+///
+/// Either way a prop's times are the scene's, so one may name a beat nothing here supplies. Such a time reads as 0
+/// seconds, where a scene would refuse it, and the beat is listed in `env.missingBeats`. Where no `end` is given
+/// the drawing lasts until its last act is over and half a second more; a prop in which nothing moves is one frame.
+///
+/// `text`, when given, is drawn in the place of the file's contents, as `loadDrawing(text:at:)` draws a scene's
+/// text: an editor draws an edit this way before it is saved. The prop's name is the file's, so its pictures are
+/// still found beside `url`.
+public func loadDrawing(prop url: URL, text: String? = nil, scene: URL? = nil, use: SceneFile.Address? = nil, style styleName: String? = nil, styles: URL? = nil) throws -> Scene {
+    let name = url.deletingPathExtension().lastPathComponent
+    let text = try text ?? String(contentsOf: url, encoding: .utf8)
+
+    var style: Style
+    var size: [Double]?
+    var fps = 30.0
+    var beats: [String: Any] = [:]
+    var with: [String: Any] = [:]
+    var end: Double?
+    var sources = [url]
+    if let scene {
+        let host = try Table(sceneValues(try String(contentsOf: scene, encoding: .utf8), at: scene), path: "")
+        style = try sceneStyle(host, at: scene, style: styleName, styles: styles)
+        size = try host.numbers("size", count: [2]) ?? [1080, 1920]
+        fps = try host.number("fps", or: 30)
+        beats = try host.table("beats")?.values ?? [:]
+        end = Table.double(host.values["end"])
+        let entries = try host.tables("shape")
+        let entry: Table?
+        if let use {
+            guard use.steps.count == 2, case .key("shape") = use.steps[0], case .index(let n) = use.steps[1], entries.indices.contains(n), try entries[n].string("prop") == name else {
+                throw LivenError("`\(use)` of \(scene.lastPathComponent) is not a use of the prop `\(name)`")
+            }
+            entry = entries[n]
+        } else {
+            entry = try entries.first { try $0.string("prop") == name }
+        }
+        with = try entry?.table("with")?.values ?? [:]
+        sources.append(scene)
+    } else {
+        style = try Style.load(name: styleName ?? "tug", dir: styles, overrides: [:])
+    }
+    if let file = style.file { sources.append(file) }
+
+    func build(size: [Double], at: [Double], end: Double?) throws -> Scene {
+        var placed: [String: Any] = ["prop": name, "at": at]
+        if !with.isEmpty { placed["with"] = with }
+        var values: [String: Any] = ["size": size, "fps": fps, "shape": [placed]]
+        if !beats.isEmpty { values["beats"] = beats }
+        if let end { values["end"] = end }
+        let env = Env(width: size[0], height: size[1], fps: fps, style: style, bindings: Bindings(), folder: url.deletingLastPathComponent(), lenient: true, props: url.deletingLastPathComponent())
+        env.alone = (name, text)
+        env.sources = sources
+        return try Scene(Table(values, path: ""), env)
+    }
+
+    // Once to see what the prop holds: where its shapes rest, and when its last act is over. A written `end` keeps
+    // a prop whose shapes never leave from being refused for it, and 0 is as good as any here.
+    let probe = try build(size: size ?? [2, 2], at: size.map { [$0[0] / 2, $0[1] / 2] } ?? [0, 0], end: end ?? 0)
+    if end == nil, !probe.isStill {
+        let over = probe.schedule.items.flatMap(\.acts).map(\.end).filter(\.isFinite).max() ?? 0
+        end = over + 0.5
+    }
+    if let size { return try build(size: size, at: [size[0] / 2, size[1] / 2], end: end) }
+
+    // The frame fitted to the shapes at rest, in the prop's space, with the use placed so that box is centred.
+    var lo = (x: Double.infinity, y: Double.infinity), hi = (x: -Double.infinity, y: -Double.infinity)
+    for a in probe.actors {
+        for c in SceneLayout.Outline(x: a.x, y: a.y, w: a.w, h: a.h, tilt: a.tilt).corners {
+            lo = (min(lo.x, c.x), min(lo.y, c.y))
+            hi = (max(hi.x, c.x), max(hi.y, c.y))
+        }
+    }
+    if probe.actors.isEmpty { lo = (-200, -200); hi = (200, 200) }
+    let margin = max(40, 0.1 * max(hi.x - lo.x, hi.y - lo.y))
+    // Even sides, so the frame can be written in every movie format.
+    func side(_ length: Double) -> Double { 2 * ((length + 2 * margin) / 2).rounded(.up) }
+    let fitted = [side(hi.x - lo.x), side(hi.y - lo.y)]
+    return try build(size: fitted, at: [fitted[0] / 2 - (lo.x + hi.x) / 2, fitted[1] / 2 - (lo.y + hi.y) / 2], end: end)
+}
+
+/// A scene file's text as values: TOML, or JSON for a file named `.json`.
+func sceneValues(_ text: String, at url: URL) throws -> [String: Any] {
+    guard url.pathExtension == "json" else { return try TOML.parse(text) }
+    guard let d = try JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any] else { throw LivenError("\(url.path) is not a JSON object") }
+    return d
+}
+
+/// The style a scene is drawn in: the one the caller names, else the scene's `style.name`, else `tug`, under the
+/// scene's own `[style]` overrides. A path the scene writes is read from the scene's folder; one the caller gives,
+/// from where the caller is.
+func sceneStyle(_ t: Table, at url: URL, style styleName: String?, styles: URL?) throws -> Style {
+    let look = try t.table("style")
+    return try Style.load(
+        name: try styleName ?? look?.string("name") ?? "tug", dir: styles, overrides: look?.values ?? [:],
+        folder: styleName == nil ? url.deletingLastPathComponent() : nil)
+}

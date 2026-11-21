@@ -135,13 +135,18 @@ import UniformTypeIdentifiers
         let revert = LiveButton("Revert to Style", small: false, enabled: {
             writable && (file().map { Styling.hasOverrides(in: $0) } ?? false)
         }) { edit(Styling.revert()) }
+        // Every key of the look as drawn written into the scene, and the style's name taken out, so the scene
+        // draws the same with no styles folder.
+        let embed = LiveButton("Embed Style", small: false, enabled: { writable && style() != nil }) {
+            if let look = style() { edit(Styling.embed(look)) }
+        }
         let save = LiveButton("Save as New Style…", small: false, enabled: { writable }) {}
         save.act = { [weak doc, weak save] in
             guard let doc, let window = save?.window else { return }
             saveAsNewStyle(doc, in: window, edit: edit)
         }
-        for button in [revert, save] { sized(button, Pane.content, nil) }
-        panes.append(PaneStack(nil, [revert, save]))
+        for button in [revert, embed, save] { sized(button, Pane.content, nil) }
+        panes.append(PaneStack(nil, [revert, embed, save]))
 
         if !writable { panes.dropFirst().forEach(dim) }
         return panes

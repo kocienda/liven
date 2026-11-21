@@ -100,7 +100,7 @@ import LivenKit
 }
 
 /// The Style row's pop-up: every style of the styles folder by name, `tug · built-in` where the folder has no `tug`,
-/// and "Choose Styles Folder…" last. Choosing a style writes the scene's `style.name`. A style the scene names that
+/// and "Choose Library Folder…" last. Choosing a style writes the scene's `style.name`. A style the scene names that
 /// the folder does not have, one named by its path say, is an item of its own. The folder is read when the pop-up is
 /// built, when it opens, and when the scene names a style the list does not have.
 final class StylePopUp: NSPopUpButton, Refreshing, NSMenuDelegate {
@@ -137,7 +137,7 @@ final class StylePopUp: NSPopUpButton, Refreshing, NSMenuDelegate {
             menu?.addItem(item)
         }
         menu?.addItem(.separator())
-        let folder = NSMenuItem(title: "Choose Styles Folder…", action: nil, keyEquivalent: "")
+        let folder = NSMenuItem(title: "Choose Library Folder…", action: nil, keyEquivalent: "")
         folder.tag = -1
         menu?.addItem(folder)
         selectItem(withTag: names.firstIndex(of: now) ?? 0)
@@ -148,9 +148,9 @@ final class StylePopUp: NSPopUpButton, Refreshing, NSMenuDelegate {
     @objc private func chose(_ sender: Any?) {
         let tag = selectedTag()
         guard names.indices.contains(tag) else {
-            // The folder is chosen as File ▸ Choose Styles Folder… chooses it, and the scene opens again with it.
+            // The library is chosen as File ▸ Choose Library Folder… chooses it, and the scene opens again with it.
             selectItem(withTag: names.firstIndex(of: current()) ?? 0)
-            NSApp.sendAction(#selector(AppDelegate.chooseStylesFolder(_:)), to: nil, from: self)
+            NSApp.sendAction(#selector(AppDelegate.chooseLibraryFolder(_:)), to: nil, from: self)
             fill()
             return
         }

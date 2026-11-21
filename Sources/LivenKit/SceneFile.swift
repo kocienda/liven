@@ -604,6 +604,27 @@ extension SceneFile {
         }
     }
 
+    /// The text of the table at `address` as written, with its note: an entry of an array of tables (`shape[3]`)
+    /// or a table under a header of its own (`template.line`), from the first comment line directly above its
+    /// header to the end of its last key line, the tables under it included, and ending in a line break. Nil for
+    /// anything else. It is what `duplicate` copies, for a caller that writes the entry into another file.
+    public func written(at address: Address) -> String? {
+        guard let found = find(address) else { return nil }
+        let header: Int
+        switch (found.owner, found.place) {
+        case (.entry(let a, let i), _):
+            guard let h = a.items[i].header else { return nil }
+            header = h
+        case (_, .table(let t)):
+            guard let h = t.header else { return nil }
+            header = h
+        default:
+            return nil
+        }
+        let text = String(chars[noteStart(document.statements[header].lineStart)..<extent(header).upperBound])
+        return text.hasSuffix("\n") ? text : text + "\n"
+    }
+
     func entry(_ address: Address) throws -> (Found, Int, TOML.TableArray) {
         guard let found = find(address), case .entry(let a, let i) = found.owner, a.items[i].header != nil else {
             throw refuse(address, "is not an entry of an array of tables")

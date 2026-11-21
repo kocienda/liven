@@ -47,6 +47,8 @@ final class InspectorView: NSView {
         case document(why: String?, stills: [String])
         /// Nothing selected: the Style tab, with why its controls write nothing and the palette's rows it is built for.
         case style(why: String?, rows: [String])
+        /// Nothing selected in a prop's window: its params, with why they write nothing and the names it is built for.
+        case params(why: String?, names: [String])
         /// What is selected, by kind.
         case things([SceneLayout.Item.Kind?])
     }
@@ -121,7 +123,9 @@ final class InspectorView: NSView {
         let now: Showing
         if selection.isEmpty {
             let why = DocumentFields.unwritable(file: document.scene?.file, drawing: document.scene?.drawing, failure: document.failure)
-            if tab == 1 {
+            if document.isProp {
+                now = .params(why: why, names: PropParamsPane.names(document))
+            } else if tab == 1 {
                 if styleRows?.document != ObjectIdentifier(document) || styleRows?.version != document.version {
                     styleRows = (ObjectIdentifier(document), document.version, StylePane.signature(document))
                 }
@@ -158,6 +162,8 @@ final class InspectorView: NSView {
         tabs.font = .systemFont(ofSize: NSFont.systemFontSize(for: .small))
         let tabRow = PaneStack(nil, [sized(tabs, Pane.content, nil)])
         switch showing {
+        case .params(let why, _):
+            show(PropParamsPane.panes(context, why: why))
         case .document(let why, _):
             show([tabRow, DocumentPane.make(document, why: why) { [weak self] in self?.edit($0) }]
                  + [DocumentPane.stillsPane(document) { [weak self] in self?.onGoTo($0) }].compactMap { $0 })
@@ -182,7 +188,11 @@ final class InspectorView: NSView {
                 show([head] + ArrangePane.panes(context, shape: false) + rest)
             case .prop(_, let prop)?:
                 // One prop's use: the prop's name, its params, where it stands, its acts, and its note.
-                show([head] + [ParamsPane.make(prop: prop, context)].compactMap { $0 } + ArrangePane.panes(context, shape: false) + rest)
+                let open = LiveButton("Edit Prop", small: false, enabled: { true }) {
+                    NSApp.sendAction(#selector(DocumentWindowController.editProp(_:)), to: nil, from: nil)
+                }
+                show([head, PaneStack(nil, [sized(open, Pane.content, nil)])] + [ParamsPane.make(prop: prop, context)].compactMap { $0 }
+                     + ArrangePane.panes(context, shape: false) + rest)
             case nil:
                 show([head])
             }

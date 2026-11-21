@@ -306,6 +306,38 @@ final class SceneFileEditTests: XCTestCase {
         XCTAssertEqual(g.text, c)
     }
 
+    func testWrittenGivesATablesTextAsWrittenWithItsNote() throws {
+        let file = try SceneFile(text: """
+        size = [10, 10]
+
+        # a card
+        # of two lines
+        [template.card]
+        kind = "rect"      # the kind
+
+        [[shape]]          # first
+        like = "card"
+        at = [1, 2]
+
+        [shape.fly]
+        land = 1
+
+        # set apart
+
+        # the last
+        [[shape]]
+        like = "card"
+        at = [3, 4]
+        """)
+        XCTAssertEqual(file.written(at: "template.card"), "# a card\n# of two lines\n[template.card]\nkind = \"rect\"      # the kind\n")
+        XCTAssertEqual(file.written(at: "shape[0]"), "[[shape]]          # first\nlike = \"card\"\nat = [1, 2]\n\n[shape.fly]\nland = 1\n")
+        // The file's last line has no break of its own; the text given always ends in one.
+        XCTAssertEqual(file.written(at: "shape[1]"), "# the last\n[[shape]]\nlike = \"card\"\nat = [3, 4]\n")
+        XCTAssertNil(file.written(at: "size"))
+        XCTAssertNil(file.written(at: "shape"))
+        XCTAssertNil(file.written(at: "shape[2]"))
+    }
+
     func testDuplicateAppendsTheEntryAsWrittenNoteAndAll() throws {
         let text = try original(hello)
         var f = try SceneFile(text: text)

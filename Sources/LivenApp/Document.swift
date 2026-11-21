@@ -29,6 +29,15 @@ final class Document: NSDocument {
     private var watcher: PathWatcher?
     /// What the scene was last opened with.
     private(set) var options = OpenOptions()
+    /// Set for a prop file, which is drawn standing alone and edited as a scene is (`PropDocument`): the scene it
+    /// was opened from and which use of it there, or nothing round it. Nil for a scene.
+    private(set) var prop: PropDocument.Setting?
+    var isProp: Bool { prop != nil }
+    /// Whether the file has been taken for a prop or a scene, which is decided once, as it first opens.
+    private var kindDecided = false
+    /// What the props about to be opened by Edit Prop or from the library panel are to be drawn in, by path: each
+    /// is taken by its document as it first reads.
+    static var opening: [String: PropDocument.Setting] = [:]
     /// Why the last change was not saved, for the window's bar; nil once a change saves or the file is read again.
     private(set) var notice: String?
     /// One step per saved change. It is the document's own, not NSDocument's, so a change never marks the document
@@ -68,12 +77,34 @@ final class Document: NSDocument {
 
     private func load(_ url: URL) {
         options = Settings().options(for: url)
-        switch SceneLoad.open(url, with: options) {
+        if !kindDecided {
+            kindDecided = true
+            if let asked = Document.opening.removeValue(forKey: url.standardizedFileURL.path) {
+                prop = asked
+            } else if PropDocument.isProp(url) {
+                prop = PropDocument.Setting()
+            }
+        }
+        prop?.styles = options.styles
+        switch prop.map({ PropDocument.open(url, in: $0) }) ?? SceneLoad.open(url, with: options) {
         case .success(let loaded):
             adopt(loaded)
         case .failure(let refused):
             failure = refused.description
         }
+    }
+
+    /// The file in hand drawn, as a prop or as a scene.
+    private func draw(_ file: SceneFile) throws -> LoadedScene {
+        if let prop { return try PropDocument.draw(file, in: prop).get() }
+        return try SceneLoad.draw(file, with: options).get()
+    }
+
+    /// Edit Prop on a file that is already open: it is drawn in the scene it is now opened from.
+    func show(in setting: PropDocument.Setting) {
+        kindDecided = true
+        prop = setting
+        reload()
     }
 
     /// A scene that read, from disk or from a save: shown, and taken as what the watch starts from.
@@ -87,7 +118,7 @@ final class Document: NSDocument {
     /// The files to watch now: the scene and what its last good drawing was made from.
     private var watched: [URL] {
         guard let url = fileURL else { return [] }
-        return Reload.watched(scene: url, sources: scene?.drawing.sources, also: options.watched)
+        return Reload.watched(scene: url, sources: scene?.drawing.sources, also: options.watched + (prop?.watched ?? []))
     }
 
     private var watchedOthers: [URL] {
@@ -140,20 +171,20 @@ final class Document: NSDocument {
     func perform(_ edit: Edit) {
         guard failure == nil, let held = scene?.file else { return }
         var drawn: LoadedScene?
-        let result = Editing.perform(edit, on: held) { drawn = try SceneLoad.draw($0, with: self.options).get() }
+        let result = Editing.perform(edit, on: held) { drawn = try self.draw($0) }
         finish(result, drawn: drawn)
     }
 
     /// The edits made on a copy and drawn, unsaved: what a drag shows while it is under way. Nil when they do not draw.
     func preview(_ edit: Edit) -> LoadedScene? {
         guard failure == nil, let held = scene?.file, let file = try? Editing.preview(edit, on: held) else { return nil }
-        return try? SceneLoad.draw(file, with: options).get()
+        return try? draw(file)
     }
 
     private func undo(_ step: UndoStep) {
         guard let held = scene?.file else { return }
         var drawn: LoadedScene?
-        finish(Editing.undo(step, on: held) { drawn = try SceneLoad.draw($0, with: self.options).get() }, drawn: drawn)
+        finish(Editing.undo(step, on: held) { drawn = try self.draw($0) }, drawn: drawn)
     }
 
     private func finish(_ result: EditResult, drawn: LoadedScene?) {
@@ -322,6 +353,8 @@ final class Document: NSDocument {
     }
 
     override func validateMenuItem(_ item: NSMenuItem) -> Bool {
+        // A prop has no bindings and no size of its own: both are the scene's it is drawn in.
+        if isProp, item.action == #selector(chooseBindings(_:)) || item.action == #selector(removeBindings(_:)) || item.action == #selector(chooseCanvasSize(_:)) { return false }
         if item.action == #selector(removeBindings(_:)) { return options.bindings != nil }
         // A `.json` scene has no `SceneFile` to write through, and a file that does not read has nothing to change.
         if item.action == #selector(chooseCanvasSize(_:)) { return scene?.file != nil && failure == nil }

@@ -144,7 +144,8 @@ struct Word: Shape {
     }
 }
 
-/// A PNG beside the scene file (or anywhere, by an absolute path).
+/// A PNG beside the scene file (or anywhere, by an absolute path). One a prop file names is beside the prop:
+/// `Props.expand` writes its path out in full before the shape is made.
 struct Picture: Shape {
     let image: CGImage
 

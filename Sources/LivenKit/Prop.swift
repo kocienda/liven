@@ -1,5 +1,56 @@
 import Foundation
 
+/// A prop file read for what a library needs to know of it without drawing it: that it is one, the params it
+/// declares, and the pictures it names, which are copied with it.
+public struct PropFile {
+    /// The prop's name: the file's, without `.toml`.
+    public let name: String
+    /// The params it declares, by name.
+    public let params: [String]
+    /// The files its `picture` shapes name, as written: relative to the prop's folder, or absolute. A path that
+    /// uses a param is given with the param's default.
+    public let pictures: [String]
+
+    /// Reads `url` as a prop, and throws where it is none: a file that does not parse, a name with a dot or a
+    /// slash, or a key a prop file does not hold.
+    public init(contentsOf url: URL) throws {
+        let name = url.deletingPathExtension().lastPathComponent
+        guard url.pathExtension == "toml", !name.isEmpty, !name.contains(".") else {
+            throw LivenError("\(url.lastPathComponent) is not a prop: a prop is `<name>.toml`, its name with no dot")
+        }
+        let text: String
+        do { text = try String(contentsOf: url, encoding: .utf8) } catch { throw LivenError("prop `\(name)` (\(url.path)): \(error)") }
+        try self.init(name: name, text: text, at: url.path)
+    }
+
+    /// Reads `text` as the prop named `name`, before any file holds it, and throws where it is none.
+    public init(name: String, text: String) throws {
+        try self.init(name: name, text: text, at: "\(name).toml")
+    }
+
+    init(name: String, text: String, at path: String) throws {
+        let values: [String: Any]
+        do { values = try TOML.parse(text) } catch { throw LivenError("prop `\(name)` (\(path)): \(error)") }
+        for k in values.keys.sorted() where !["params", "template", "shape"].contains(k) {
+            throw LivenError("prop `\(name)`: `\(k)` is not a key here (known: params, shape, template)")
+        }
+        let file = Table(values, path: "prop \(name):")
+        let params = try file.table("params")?.values ?? [:]
+        let templates = try file.table("template")
+        var pictures: [String] = []
+        for raw in try file.tables("shape") {
+            var shape = raw.values
+            if let like = try raw.string("like"), let base = try templates?.table(like) { shape = deepMerge(base.values, shape) }
+            guard shape["kind"] as? String == "picture", let written = shape["path"] as? String else { continue }
+            let path = (try? Props.substitute(written, params) { LivenError("no param `\($0)`") }) as? String ?? written
+            if !pictures.contains(path) { pictures.append(path) }
+        }
+        self.name = name
+        self.params = params.keys.sorted()
+        self.pictures = pictures
+    }
+}
+
 /// A prop is a saved group: a file `<name>.toml` holding `[params]` (names and their defaults), optional
 /// `[template.*]` tables, and `[[shape]]` entries written in the prop's own space. A scene uses one with a
 /// `[[shape]]` entry that says `prop = "<name>"`; before the scene is read, that entry is replaced, where it
@@ -9,6 +60,9 @@ import Foundation
 /// `with = { name = value }` on the use overrides params. In the prop's templates and shapes a string that is
 /// exactly `$name` becomes that param's value, with its type; `$name` among other text is replaced by the value
 /// written out (`"$lit+0.15"`). A `$` not followed by a name is a `$`.
+///
+/// A `picture` in a prop names its file from the prop's folder, not the scene's, so a prop and its pictures are
+/// copied together and draw the same in every scene.
 enum Props {
     /// What a use may say: the prop, a name for its group, its params, and a group's keys.
     static let useKeys = ["prop", "id", "with"] + Scene.groupKeys
@@ -22,12 +76,15 @@ enum Props {
         var groups: [String: Table] = [:]
         /// Which prop each of those groups came from.
         var props: [String: String] = [:]
+        /// Beside each of `shapes`, its place among its prop file's `[[shape]]` entries; nil for the scene's own.
+        var indices: [Int?] = []
     }
 
     static func expand(_ shapes: [Table], env: Env) throws -> Expanded {
         var out = Expanded()
         guard shapes.contains(where: { $0.has("prop") }) else {
             out.shapes = shapes
+            out.indices = shapes.map { _ in nil }
             return out
         }
         let folder = env.props ?? env.folder.appendingPathComponent("props")
@@ -36,6 +93,7 @@ enum Props {
         for use in shapes {
             guard let name = try use.string("prop") else {
                 out.shapes.append(use)
+                out.indices.append(nil)
                 continue
             }
             try use.only(useKeys)
@@ -44,10 +102,16 @@ enum Props {
             }
             if files[name] == nil {
                 let url = folder.appendingPathComponent("\(name).toml")
-                guard let text = try? String(contentsOf: url, encoding: .utf8) else {
-                    throw LivenError("\(use.here("prop")): no prop `\(name)` (looked for \(url.path))")
+                let text: String
+                if let alone = env.alone, alone.name == name {
+                    text = alone.text
+                } else {
+                    guard let read = try? String(contentsOf: url, encoding: .utf8) else {
+                        throw LivenError("\(use.here("prop")): no prop `\(name)` (looked for \(url.path))")
+                    }
+                    text = read
+                    env.sources.append(url)
                 }
-                env.sources.append(url)
                 let values: [String: Any]
                 do { values = try TOML.parse(text) } catch { throw LivenError("prop `\(name)` (\(url.path)): \(error)") }
                 for k in values.keys.sorted() where !["params", "template", "shape"].contains(k) {
@@ -107,8 +171,13 @@ enum Props {
                     throw LivenError("`\(place).\(k)` is not a key here: a prop's shape cannot have `id`, `in`, `on`, `prop` or `tuck`, which belong to the scene that uses it")
                 }
                 guard var shape = try filled(values, at: place) as? [String: Any] else { continue }
+                // A picture a prop names is beside the prop, wherever the scene that uses it is.
+                if shape["kind"] as? String == "picture", let path = shape["path"] as? String, !path.hasPrefix("/") {
+                    shape["path"] = folder.appendingPathComponent(path).path
+                }
                 shape["in"] = group
                 out.shapes.append(Table(shape, path: place))
+                out.indices.append(i)
             }
         }
         return out

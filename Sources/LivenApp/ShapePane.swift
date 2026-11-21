@@ -70,8 +70,15 @@ import UniformTypeIdentifiers
 
     /// The pane of a kind's own fields; nil for a kind with none.
     static func fields(of kind: String, _ ctx: Inspecting) -> NSView? {
-        let rows = ShapeFields.of(kind).flatMap { row($0, ctx) }
-        return rows.isEmpty ? nil : PaneStack(nil, rows)
+        let fields = ShapeFields.of(kind)
+        guard ctx.document?.isProp == true else {
+            let rows = fields.flatMap { row($0, ctx) }
+            return rows.isEmpty ? nil : PaneStack(nil, rows)
+        }
+        // In a prop's window a field a param holds shows the value as written, under a menu of the params; and
+        // one pull-down under the fields binds any of them.
+        let rows: [NSView] = fields.map { HeldRow($0, row($0, ctx), ctx) }
+        return rows.isEmpty ? nil : PaneStack(nil, rows + [LabelRow("Param", ParamPull(binding: fields, ctx))])
     }
 
     private static func row(_ field: ShapeField, _ ctx: Inspecting) -> [NSView] {

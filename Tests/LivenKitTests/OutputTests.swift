@@ -110,4 +110,196 @@ final class OutputTests: XCTestCase {
         XCTAssertEqual(seen, Array(1...8))
         XCTAssertFalse(FileManager.default.fileExists(atPath: url.path))
     }
+
+    // MARK: The formats
+
+    /// A small scene that moves, with shapes over part of the frame, on a ground of the given pattern.
+    func small(size: [Int] = [320, 240], pattern: String = "none") throws -> Drawing {
+        let url = scratch.appendingPathComponent("small-\(UUID().uuidString).toml")
+        let text = """
+        size = [\(size[0]), \(size[1])]
+        fps = 30
+        end = 0.5
+
+        [style.ground]
+        pattern = "\(pattern)"
+
+        [[shape]]
+        kind = "rect"
+        color = "blue"
+        radius = 12
+        at = [\(size[0] / 2), \(size[1] / 2)]
+        size = [\(size[0] / 2), \(size[1] / 2)]
+        fly = { land = 0.2, from = [-60, 0] }
+
+        [[shape]]
+        kind = "text"
+        text = "Hi"
+        color = "white"
+        at = [\(size[0] / 2), \(size[1] / 2)]
+        size = [\(size[0] / 3), \(size[1] / 3)]
+        """
+        try Data(text.utf8).write(to: url)
+        return try loadDrawing(scene: url)
+    }
+
+    /// Every frame of a movie, decoded to BGRA bytes a row at a time with no padding.
+    func decoded(_ url: URL) async throws -> [[UInt8]] {
+        let asset = AVURLAsset(url: url)
+        let tracks = try await asset.loadTracks(withMediaType: .video)
+        let track = try XCTUnwrap(tracks.first)
+        let reader = try AVAssetReader(asset: asset)
+        let output = AVAssetReaderTrackOutput(track: track, outputSettings: [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA])
+        reader.add(output)
+        XCTAssertTrue(reader.startReading())
+        var frames: [[UInt8]] = []
+        while let sample = output.copyNextSampleBuffer() {
+            guard let buffer = CMSampleBufferGetImageBuffer(sample) else { continue }
+            CVPixelBufferLockBaseAddress(buffer, .readOnly)
+            defer { CVPixelBufferUnlockBaseAddress(buffer, .readOnly) }
+            let w = CVPixelBufferGetWidth(buffer), h = CVPixelBufferGetHeight(buffer), stride = CVPixelBufferGetBytesPerRow(buffer)
+            let base = try XCTUnwrap(CVPixelBufferGetBaseAddress(buffer)).assumingMemoryBound(to: UInt8.self)
+            var bytes = [UInt8](repeating: 0, count: w * h * 4)
+            for y in 0..<h { for x in 0..<(w * 4) { bytes[y * w * 4 + x] = base[y * stride + x] } }
+            frames.append(bytes)
+        }
+        XCTAssertEqual(reader.status, .completed)
+        return frames
+    }
+
+    /// The frame at `f` as the engine draws it, in premultiplied BGRA bytes, over `under` where one is given.
+    func drawn(_ d: Drawing, _ f: Int, under: CGColor? = nil) throws -> [UInt8] {
+        let w = Int(d.env.width), h = Int(d.env.height)
+        var bytes = [UInt8](repeating: 0, count: w * h * 4)
+        let image = try d.image(at: Double(f) / d.env.fps, panels: [])
+        try bytes.withUnsafeMutableBytes { raw in
+            let ctx = try XCTUnwrap(CGContext(
+                data: raw.baseAddress, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
+                space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue))
+            if let under {
+                ctx.setFillColor(under)
+                ctx.fill(CGRect(x: 0, y: 0, width: w, height: h))
+            }
+            if let fade = d.fadeOut { ctx.setAlpha(1 - clamp((Double(f) / d.env.fps - fade.at) / fade.dur)) }
+            ctx.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
+        }
+        return bytes
+    }
+
+    /// How far two frames are apart: the mean difference of a channel, of 255, over the colour channels and over alpha.
+    func distance(_ a: [UInt8], _ b: [UInt8]) -> (colour: Double, alpha: Double) {
+        var colour = 0, alpha = 0
+        for i in stride(from: 0, to: min(a.count, b.count), by: 4) {
+            for c in 0..<3 { colour += abs(Int(a[i + c]) - Int(b[i + c])) }
+            alpha += abs(Int(a[i + 3]) - Int(b[i + 3]))
+        }
+        let pixels = Double(a.count / 4)
+        return (Double(colour) / (pixels * 3), Double(alpha) / pixels)
+    }
+
+    /// The four letters of the codec a movie's video is in.
+    func codec(_ url: URL) async throws -> String {
+        let tracks = try await AVURLAsset(url: url).loadTracks(withMediaType: .video)
+        let descriptions = try await XCTUnwrap(tracks.first).load(.formatDescriptions)
+        let description = try XCTUnwrap(descriptions.first)
+        let code = CMFormatDescriptionGetMediaSubType(description)
+        return String(decoding: (0..<4).map { UInt8((code >> (24 - 8 * UInt32($0))) & 0xff) }, as: UTF8.self)
+    }
+
+    /// The alpha of the pixel at `x`, `y` of a decoded frame `width` wide.
+    func alpha(_ frame: [UInt8], _ x: Int, _ y: Int, width: Int) -> UInt8 { frame[(y * width + x) * 4 + 3] }
+
+    func testProResIsWhatAMovieIsWhenNoFormatIsSaid() async throws {
+        let d = try small()
+        let url = scratch.appendingPathComponent("plain.mov")
+        try writeMovie(d, to: url)
+        let said = scratch.appendingPathComponent("said.mov")
+        try writeMovie(d, to: said, format: .prores)
+        for movie in [url, said] {
+            let name = try await codec(movie)
+            XCTAssertEqual(name, "ap4h", "ProRes 4444")
+            let frames = try await decoded(movie)
+            XCTAssertEqual(frames.count, d.frames)
+            for f in [0, 3, d.frames - 1] {
+                // Transparent where nothing stands, and the drawn frame elsewhere.
+                let far = distance(frames[f], try drawn(d, f))
+                XCTAssertLessThan(far.colour, 1, "frame \(f)")
+                XCTAssertEqual(far.alpha, 0, "frame \(f)")
+                XCTAssertEqual(alpha(frames[f], 0, 0, width: 320), 0)
+                XCTAssertEqual(alpha(frames[f], 160, 80, width: 320), 255)
+            }
+        }
+    }
+
+    func testH264IsAnMP4OfTheFramesOnTheGroundColour() async throws {
+        let d = try small()
+        XCTAssertEqual(MovieFormat.h264.fileExtension, "mp4")
+        XCTAssertFalse(MovieFormat.h264.hasAlpha)
+        let url = scratch.appendingPathComponent("small.mp4")
+        try writeMovie(d, to: url, format: .h264)
+        let name = try await codec(url)
+        XCTAssertEqual(name, "avc1")
+        let frames = try await decoded(url)
+        XCTAssertEqual(frames.count, d.frames)
+        let ground = rgb(d.env.style.ground.color)
+        for f in [0, 3, d.frames - 1] {
+            // The ground is of pattern `none`, so the frame is transparent round the shapes: there the movie is
+            // the ground's colour, and the whole is the drawn frame laid over it, within what the encoder loses.
+            let far = distance(frames[f], try drawn(d, f, under: ground))
+            XCTAssertLessThan(far.colour, 3, "frame \(f)")
+            XCTAssertEqual(far.alpha, 0, "frame \(f)")
+            XCTAssertGreaterThan(distance(frames[f], try drawn(d, f)).colour, 10, "frame \(f) is not on black")
+        }
+        let corner = Array(frames[0][0..<3]).map(Double.init)
+        let want = (ground.components ?? []).prefix(3).reversed().map { Double($0) * 255 }
+        for (got, wanted) in zip(corner, want) { XCTAssertEqual(got, wanted, accuracy: 4) }
+    }
+
+    func testHEVCIsAMovOfTheFramesWithTheirAlpha() async throws {
+        let d = try small()
+        XCTAssertEqual(MovieFormat.hevc.fileExtension, "mov")
+        XCTAssertTrue(MovieFormat.hevc.hasAlpha)
+        let url = scratch.appendingPathComponent("small.mov")
+        try writeMovie(d, to: url, format: .hevc)
+        let name = try await codec(url)
+        XCTAssertEqual(name, "hvc1")
+        let frames = try await decoded(url)
+        XCTAssertEqual(frames.count, d.frames)
+        for f in [0, 3, d.frames - 1] {
+            let far = distance(frames[f], try drawn(d, f))
+            XCTAssertLessThan(far.colour, 3, "frame \(f)")
+            XCTAssertLessThan(far.alpha, 1, "frame \(f)")
+            XCTAssertEqual(alpha(frames[f], 0, 0, width: 320), 0, "clear where nothing stands")
+            XCTAssertEqual(alpha(frames[f], 160, 80, width: 320), 255, "solid on the rect")
+        }
+    }
+
+    func testAFrameWithAnOddSideIsRefusedByH264AndHEVCAndWrittenByProRes() async throws {
+        let d = try small(size: [321, 241])
+        for format in [MovieFormat.h264, .hevc] {
+            let url = scratch.appendingPathComponent("odd.\(format.fileExtension)")
+            XCTAssertThrowsError(try writeMovie(d, to: url, format: format)) {
+                XCTAssertTrue("\($0)".contains("even sides") && "\($0)".contains("321 × 241"), "\($0)")
+            }
+            XCTAssertFalse(FileManager.default.fileExists(atPath: url.path))
+        }
+        let url = scratch.appendingPathComponent("odd.mov")
+        try writeMovie(d, to: url)
+        let frames = try await decoded(url)
+        XCTAssertEqual(frames.first?.count, 321 * 241 * 4)
+    }
+
+    func testEachFormatReportsItsFramesAndStoppedLeavesNoFile() throws {
+        let d = try small()
+        for format in MovieFormat.allCases {
+            let url = scratch.appendingPathComponent("stopped.\(format.fileExtension)")
+            var seen: [Int] = []
+            XCTAssertThrowsError(try writeMovie(d, to: url, format: format) { done, _ in seen.append(done); return done < 4 }) {
+                XCTAssertTrue($0 is CancellationError, "\($0)")
+            }
+            XCTAssertEqual(seen, [1, 2, 3, 4], "\(format)")
+            XCTAssertFalse(FileManager.default.fileExists(atPath: url.path), "\(format)")
+        }
+    }
 }

@@ -1,7 +1,7 @@
 # Liven
 
 Full-frame graphics drawn frame by frame from two files: a **scene** (what is on
-screen and when) and a **style** (what it looks like). The library is
+screen and when) and a **style** (what it looks like). The engine is
 `Sources/LivenKit/` in this package (Swift; AppKit and Core Graphics, no
 SwiftUI, nothing fetched to build), and `liven` is its command. In `vids`,
 which takes this package as a dependency, `vid scene` is the same command with
@@ -14,7 +14,51 @@ swift run liven check Examples/hello.toml
 swift run liven still Examples/hello.toml --out /tmp/hello.png --at 2.6
 swift run liven render Examples/hello.toml --movie /tmp/hello.mov
 swift run liven check Examples/chirp.toml            # the worked example of groups, props, anchors, blink and type
+swift run liven render Examples/hello.toml --movie /tmp/hello.mp4 --codec h264
 ```
+
+A movie is ProRes 4444 with alpha, for Final Cut, unless `--codec` says
+otherwise: `prores`, `h264` or `hevc`.
+
+| `--codec` | File | Alpha | For |
+|---|---|---|---|
+| `prores` | `.mov` | yes | Final Cut. What `--movie` writes when nothing is said. |
+| `h264` | `.mp4` | no | Anywhere a movie plays. |
+| `hevc` | `.mov` | yes | The small transparent movie Keynote and Safari play. |
+
+H.264 has no alpha, so its frames are drawn on the style's ground colour
+(`ground.color`) wherever they would be transparent: round the shapes under a
+ground of pattern `none`, and behind a ground that clears, which ends on that
+colour. H.264 and HEVC need a frame with even sides and refuse one without;
+ProRes takes any. Neither has a setting for its quality, and neither is
+promised to be the same bytes twice, since the Mac's own encoder writes them.
+The file is written where `--movie` says, whatever its extension.
+
+`liven export` writes every scene of a folder in one go:
+
+```bash
+swift run liven export Examples --out /tmp/out --movie --codec h264    # <scene>.mp4 for each
+swift run liven export Examples --out /tmp/out --frames                # a folder <scene>/ of frames for each
+swift run liven export Examples --out /tmp/out --stills --scale 2      # <scene> <still>.png for each still
+```
+
+It takes every `.toml` and `.json` directly in the folder that reads as a
+scene, by name, and does not enter folders within it, so `props/` is passed
+over. A file that is no scene (a style, a prop with `[params]`, a
+`.bind.json`, a file that does not parse) is listed as skipped, as is a
+scene with no stills when stills are asked for. A scene of one frame asked
+for a movie or for frames is written as `<scene>.png`. `--stills` takes a
+still's `--scale`, `--width` or `--height` and `--no-ground`. Each scene is
+drawn as `render` draws it, not leniently, with `<scene>.bind.json` beside
+it as its bindings where there is one, or `--bind` for them all. A scene
+that fails is said in the engine's words and the rest go on. What is
+already in `--out` under those names is replaced, a `<scene>/` folder
+emptied first. It prints a line for each file written, skipped and failed,
+then the count, and exits 1 if any failed. The walk is `FolderExport` in
+the engine, which the app's Export Folder… calls too.
+
+`--library <dir>` names a library folder wherever `--styles` is taken, and
+stands for `--styles <dir>/styles`; where both are given `--styles` wins.
 
 In `vids`:
 
@@ -308,6 +352,30 @@ only `params`, `template` and `shape`.
 Props are looked for in `props/` beside the scene file, or in the folder
 given as `--props <dir>` (`props:` to `loadDrawing`).
 
+A `picture` in a prop names its file from the prop's own folder, not the
+scene's: `path = "art/badge.png"` in `props/badge.toml` is
+`props/art/badge.png`. So a prop and its pictures are copied together and
+draw the same in every scene that uses them. An absolute path is itself.
+
+A prop can be drawn standing alone, which is how an editor shows one:
+`loadDrawing(prop:)` gives the scene that holds one use of it, with every
+shape at its address in the prop file (`shape[0]` onward) in the layout and
+the schedule, and the layout's `origin` saying where the prop's origin
+stands in the frame. Given a scene that uses the prop, it is drawn in that
+scene's style, size and beats with that use's `with`, at the centre of the
+frame, for the scene's `end`. Given none, it is drawn with its params'
+defaults in the built-in look, on a frame fitted to its shapes at rest. A
+time that names a beat nothing supplies reads as 0 there, where a scene
+would refuse it, and the drawing's `env.missingBeats` lists it.
+
+In the app a prop is made, kept and edited without writing its file by
+hand: "Save Selection as Prop…" writes one from shapes of a scene, the
+library folder's `props/` keeps the ones worth using again, a prop dragged
+into a scene is copied to `props/` beside it and used there, and a prop
+opens in a window of its own, where its shapes and its params are edited as
+a scene's are. "The app" below says each. A file is taken for a prop there
+when it has `[params]` or stands in a folder named `props`.
+
 ### The shapes
 
 `./vid scene shapes` prints this list from the code.
@@ -325,7 +393,7 @@ given as `--props <dir>` (`props:` to `loadDrawing`).
 | `disc` | `color` | an ellipse |
 | `symbol` | `name`, `color`, `weight` | an SF Symbol in one colour |
 | `text` | `text`, `color` | a word or numeral in the style's face, as tall as the box |
-| `picture` | `path` | a PNG beside the scene file |
+| `picture` | `path` | a PNG beside the scene file, or beside the prop file for one a prop names |
 
 A mark the list lacks is a new type in
 `Sources/LivenKit/Shapes/` and one line in `ShapeKinds`,
@@ -372,6 +440,11 @@ at the package's root; `Liven.xcodeproj` builds the same app from the same
 sources, plist and icon. Its code is `Sources/LivenApp/` (AppKit, no SwiftUI)
 over `Sources/LivenAppCore/`, the logic that needs no window and is tested in
 `Tests/LivenAppTests/`.
+
+Beside the scenes it keeps a library, one folder of styles, props and
+templates shown in a panel down the window's left side, and it exports a
+scene, or every scene of a folder, as a movie in three formats, as frames
+or as stills.
 
 ```bash
 Scripts/bundle-app.sh
@@ -437,7 +510,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .toml or .json scene fr
     canvas size from the table or typed, the frame rate, `end` with the
     scene's length under it, the style as a pop-up of the styles folder's
     styles (`tug · built-in` where the folder has no `tug.toml`), which
-    writes `style.name`, with "Choose Styles Folder…" as its last item, and
+    writes `style.name`, with "Choose Library Folder…" as its last item, and
     the scene's stills by name and time, where a click goes to one.
   - *The Style tab* edits the look for this scene alone: every control
     writes one key of the scene's own `[style]` overrides (`style.palette.blue`,
@@ -455,6 +528,13 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .toml or .json scene fr
     the scene draws the same frames from the new file. Saved in the styles
     folder it is named by its bare name, anywhere else by its path from the
     scene. Undo restores the scene and leaves the new file.
+    "Embed Style" is the other way to make a scene stand alone: it writes
+    every key of the look as it is drawn, the whole palette with it, into
+    the scene's own `[style]`, and removes `style.name`, as one edit, so the
+    scene draws the same frames with no styles folder at all. An override
+    cannot say a ground has no second colour, so a scene embedded this way
+    and drawn with a styles folder whose `tug.toml` gives `ground.to` takes
+    that one key from it.
   - *One shape:* its kind and address, then the kind's own fields, each key
     as the control that suits it: a pop-up of the style's colours with their
     swatches and "Custom…" for any other, a pop-up of a key's choices, a
@@ -568,17 +648,132 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .toml or .json scene fr
   when one changes, at the time it was showing, playing if it was. A change
   that does not read keeps the last picture under a red bar with the engine's
   message and line; the bar goes when the file reads again.
-- **Styles, props and bindings.** File, "Choose Styles Folder…" sets the one
-  folder every window looks styles up in, as `--styles` does; with none set a
-  scene gets the built-in look, and a scene naming any other style says it
-  cannot find it. Props are `props/` beside the scene. A scene is opened
+- **The library.** File, "Choose Library Folder…" sets the one library
+  folder for every window, as `--library` does: a folder holding `styles/`,
+  `props/` and `templates/`. Its `styles/` is the styles folder, where every
+  window looks a style's name up; with no library a scene gets the built-in
+  look, and a scene naming any other style says it cannot find it. The open
+  panel can make a new folder, and the app makes nothing in a library until
+  something is saved into it. "Use No Library" goes back to the built-in
+  look. A styles folder chosen before there was a Library setting keeps
+  working until a library is chosen.
+- **The library panel.** View, "Show Library" (⌥⌘L) shows a panel down the
+  window's left side, for every window; it starts hidden. It lists Props,
+  Styles and Templates, each item a picture drawn by the engine over its
+  name: a prop with its params' defaults in the style the scene names (the
+  built-in look where the prop does not draw in that one), a style as its
+  ground with a dot of each palette colour, a template as its still named
+  `poster` or else its last frame, drawn with the library's props. Props
+  has two parts: "This Scene", the `props/` beside the open scene, and
+  "Library". The panel keeps nothing of its own: it shows what the folders
+  hold and reads them again when a file is added, removed or changed. With
+  no library chosen it lists the scene's own props and says so beside a
+  "Choose…" button.
+- **A scene's props and the library's.** A scene's copy of a prop and the
+  library's original change only when asked. On a prop of "This Scene",
+  Control-click for "Add to Library", which copies the prop into the
+  library's `props/`, and "Update from Library", offered where the library
+  has a prop of that name that differs, which copies the library's over the
+  scene's. Each carries the pictures the prop names, to the same place
+  beside it, and each asks before replacing a file that differs, listing
+  the files. A picture named by a whole path, or one outside the prop's
+  folder, stays where it is, and the bar says so.
+- **Using a prop.** Drag a prop from the panel, or a prop's `.toml` from the
+  Finder, onto the canvas: it writes one use, a `[[shape]]` entry with
+  `prop` and `at`, where it is dropped, last in the file so it draws over
+  everything, and selects it. Dropped anywhere else in the window it goes
+  to the centre of the frame, which is also where a double-click on a prop
+  of "Library", "Insert in Scene" from a prop's menu, and Insert, "Prop"
+  put one. A prop is content, so the scene gets its own copy first,
+  `props/<name>.toml` beside it with the pictures the prop names, and draws
+  with `liven` anywhere; a later change to the library's original does not
+  move it. Where the scene already has a prop of that name, that is the one
+  used, and the bar says so when the two differ. It is one edit: `end` is
+  written by Insert's rule, with the prop's own length where its acts set
+  a still moving and run longer than 4 seconds. Undo takes the use out and
+  leaves the copy.
+- **Using a style.** Drag a style from the panel, or a style's `.toml` from
+  the Finder, onto the window: it writes `style.name`, the edit the Style
+  pop-up makes, and leaves the scene's own `[style]` overrides. A style in
+  the styles folder is named by its bare name, any other by its path.
+- **Templates.** A template is an ordinary scene in the library's
+  `templates/`. File, "New from Template…" (⇧⌘N), and a double-click on one
+  in the panel, ask which template and where to save, copy it there with
+  the props it uses and their pictures in `props/` beside it and the
+  pictures the template itself names, and open it. File, "Save as
+  Template…" copies the open scene into `templates/` under a name, its
+  props into the library's `props/`, and a style the library does not hold
+  into its `styles/`, asking before replacing anything that differs. A
+  template in the library draws from the library alone, and a scene made
+  from one draws from its own folder and the styles it names. A template is
+  not dropped into an open scene, which would be a merge of two scenes: the
+  bar says so and points at New from Template…. Any other scene dropped on
+  a window is refused the same way.
+- **Save Selection as Prop.** Arrange, "Save Selection as Prop…" asks for a
+  name, writes what is selected as `props/<name>.toml` beside the scene,
+  and, as one edit, takes the selection out and leaves one use of the prop
+  where it stood, so the scene draws the same frames. It takes loose shapes
+  or one group; places are rewritten about the prop's origin, each beat a
+  time names becomes a param the use hands in, and the templates the shapes
+  take are copied. It refuses, in the bar, what a prop cannot hold: a group
+  with anything else, a shape of a group without its group, a prop's use, a
+  `tuck`, an `id` something outside the selection uses. "Add to Library"
+  in its panel copies the new prop to the library too. A prop of that name
+  already there is asked about first. Undo restores the scene and leaves
+  the prop file.
+- **A prop's window.** A prop is edited in a window of its own, since a
+  change to it reaches every scene that uses the file. Edit, "Edit Prop"
+  with a use selected, the "Edit Prop" button of a use's inspector, "Edit
+  Prop" in a prop's menu in the panel, and a double-click on a prop of
+  "This Scene" open the prop file as a document; so does opening from the
+  Finder a `.toml` in a folder named `props` or one with `[params]` (a file
+  of bare `[[shape]]` entries opened from the Finder is a scene, which it
+  also is). The canvas, the inspector and the timeline are the scene's,
+  pointed at the prop file: its shapes are `shape[0]` onward, a place is
+  written in the prop's own space, and every gesture is one edit saved at
+  once and undone as in a scene. Each window showing a scene that uses the
+  prop redraws as the file changes.
+  - *What stands round it.* Opened from a use, the prop is drawn in that
+    scene's style, size and beats with that use's `with`, at the centre of
+    the frame with none of the use's own acts; opened from "This Scene",
+    with the scene's first use of it. Opened from "Library" or the Finder
+    it stands alone: its params' defaults, the built-in look, a frame
+    fitted to its shapes. A time naming a beat nothing there supplies reads
+    as 0, and the bar says which beats.
+  - *Params.* With nothing selected the inspector shows Params: each name
+    with its default to type over, a button to remove it, and Add with a
+    name and a default (0 where none is typed). A removal is refused in the
+    bar while a `$name` still uses the param. A param is renamed in the
+    file's text, since the uses that hand it in are in scenes the window
+    does not see.
+  - *A value a param holds.* A field whose value is written with a `$`
+    shows it as written (`$lit`, `$lit+0.15`) under a menu of the params,
+    to bind it to another, and "Release to Plain Value", which writes the
+    value with each param's default in its place. "Param", under a shape's
+    fields, binds any field to a param. A drag, a nudge or a typed number
+    on a place or a size a param holds is refused in the bar, naming the
+    param.
+  - *What is not offered.* A prop's shape may say less than a scene's, so
+    Add Act has no `tuck`, Insert has no Prop, there is no ID and no group,
+    and neither Insert nor Add Act writes an `end`; beats, stills, the
+    canvas size, bindings, templates and dropped props and styles are the
+    scene's and are not offered either.
+  - *Its subtitle* says it is a prop and how many scenes of its folder (the
+    scenes beside `props/`) use it.
+- **Props and bindings.** Props are `props/` beside the scene. A scene is opened
   leniently, as `liven check` opens it, so a cell no bindings name is drawn as
   a stand-in rect; File, "Choose Bindings…" gives the scene a `.bind.json`,
   remembered for that file.
-- **Exporting.** File, "Export Movie…" (⌘E, ProRes 4444 with alpha), "Export
-  Frames…" (⇧⌘E, a folder of PNGs) and "Export Frame…" (⌥⌘E, the frame on
-  screen) write what `liven render --movie`, `liven render --frames` and
-  `liven still` write for the same scene, styles and bindings. Export
+- **Exporting.** File, "Export Movie…" (⌘E), "Export Frames…" (⇧⌘E, a
+  folder of PNGs) and "Export Frame…" (⌥⌘E, the frame on screen) write
+  what `liven render --movie`, `liven render --frames` and `liven still`
+  write for the same scene, styles and bindings. Export Movie's panel has
+  Format: ProRes 4444 with alpha (a `.mov`, the format until another is
+  chosen), H.264 (an `.mp4`, drawn on the style's ground colour) and HEVC
+  with alpha (a `.mov`), which are `--codec prores`, `h264` and `hevc`; the
+  name takes the format's extension, the format is kept for the next
+  export, and a frame with an odd side is refused by the last two with the
+  reason. Export
   Frame's panel has Size (1×, 2×, or Custom: a width or a height in pixels,
   the other following so the frame keeps its shape, up to 16,384 a side)
   and Background, which unchecked leaves the ground out and the picture
@@ -591,6 +786,26 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .toml or .json scene fr
   `--no-ground`. A scene of one frame has no movie and no folder of frames,
   so those two are disabled for it. Movie, Frames and Stills run under a
   sheet with a bar and Cancel; a cancelled export leaves nothing behind.
+- **Export Folder.** File, "Export Folder…" writes every scene of a folder
+  in one go, as `liven export` does. It asks for the folder of scenes, then
+  for the folder to write into, with Write under it: a movie in each of the
+  three formats, Frames, or Stills with Export Frame's Size and Background.
+  With no one frame to measure, Size is said in words, and a Custom size
+  with no side typed is each scene's own. What was chosen is kept for the
+  next time. The scenes are the `.toml` and `.json` files directly in the
+  folder that read as scenes, and the files are named as the command names
+  them: `<scene>.mov` or `<scene>.mp4`, a folder `<scene>/` of frames,
+  `<scene> <still>.png`, and `<scene>.png` for a scene of one frame. Each
+  scene is drawn strictly, as `liven render` draws it, with the library's
+  styles and the bindings file remembered for it, so a scene that needs a
+  cell no bindings give fails instead of exporting a stand-in. Where names
+  it would write are taken, it asks once, saying how many files and folders
+  it would replace. It runs in a window of its own that shows the scene
+  under way, its place among the scenes, and its frames, so the scenes'
+  windows stay usable. A scene that fails is noted and the rest go on;
+  Cancel removes the file under way and keeps the scenes already finished.
+  It ends in a list: each file written, each file passed over with why,
+  each scene that failed in the engine's words, with Show in Finder.
 - **The prompt.** Under the transport is the prompt entry, which works as
   Tug's does: an editor three lines tall that grows upward with what is
   typed, to twenty lines, and then scrolls. Say what to change ("add a small
@@ -617,7 +832,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .toml or .json scene fr
   is not kept between launches. A request that fails says why in the
   connection's own words, with a button to the AI settings.
 - **Settings.** Liven, "Settings…" (⌘,) has two panes. General holds the
-  styles folder. AI chooses how the prompt reaches the AI, one of two:
+  library folder. AI chooses how the prompt reaches the AI, one of two:
   - *Claude Code*, the `claude` command signed in on this Mac, found on the
     `PATH`, at `~/.local/bin/claude`, or at a path the pane names. The pane
     shows whether it is signed in, with Sign In and a link to get it, a model
@@ -708,7 +923,7 @@ Nothing is reformatted that an edit did not touch, and the file's meaning
 (templates, `like`, groups, props) is the engine's: setting a key on a shape
 that inherits it from a template writes the key on the shape.
 
-## Checking a change to the library
+## Checking a change to the engine
 
 ```bash
 swift test                     # in this repo: the engine and the TOML reader

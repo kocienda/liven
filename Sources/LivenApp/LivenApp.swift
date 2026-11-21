@@ -63,17 +63,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    /// The one folder every window's styles are looked up in, chosen with an open panel. Choosing it opens every
-    /// scene again with it.
-    @objc func chooseStylesFolder(_ sender: Any?) {
+    /// The library folder, one for every window: its `styles/` is where styles are looked up, and the library
+    /// panel lists its props, styles and templates. The open panel can make a new folder; nothing is made in it
+    /// until something is saved there. Choosing it opens every scene again with its styles.
+    @objc func chooseLibraryFolder(_ sender: Any?) {
         let panel = NSOpenPanel()
-        panel.message = "Choose the folder of styles a scene's `[style] name` is looked up in."
+        panel.message = "Choose the library folder: its `styles`, `props` and `templates` are what every scene can use."
         panel.prompt = "Choose"
         panel.canChooseFiles = false
         panel.canChooseDirectories = true
-        panel.directoryURL = Settings().stylesFolder
+        panel.canCreateDirectories = true
+        panel.directoryURL = Settings().libraryFolder
         guard panel.runModal() == .OK, let url = panel.url else { return }
-        Settings().stylesFolder = url
+        Settings().libraryFolder = url
         reopenAll()
     }
 
@@ -82,9 +84,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         SettingsWindowController.shared.show()
     }
 
-    /// Back to the built-in look: no styles folder.
-    @objc func clearStylesFolder(_ sender: Any?) {
-        Settings().stylesFolder = nil
+    /// Back to the built-in look: no library, and no styles folder from before there was one.
+    @objc func clearLibrary(_ sender: Any?) {
+        Settings().clearLibrary()
         reopenAll()
     }
 
@@ -93,7 +95,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc func validateMenuItem(_ item: NSMenuItem) -> Bool {
-        if item.action == #selector(clearStylesFolder(_:)) { return Settings().stylesFolder != nil }
+        if item.action == #selector(clearLibrary(_:)) { return Settings().stylesFolder != nil }
         return true
     }
 }
@@ -155,11 +157,13 @@ enum MainMenu {
     private static func fileMenu() -> NSMenu {
         let m = NSMenu(title: "File")
         m.addItem(item("New…", #selector(AppDelegate.newScene(_:)), "n"))
+        m.addItem(item("New from Template…", #selector(AppDelegate.newFromTemplate(_:)), "n", [.command, .shift]))
         m.addItem(item("Open…", #selector(NSDocumentController.openDocument(_:)), "o"))
         // Open Recent is not built here: AppKit puts its own in after Open… for a document-based app.
         m.addItem(.separator())
-        m.addItem(item("Choose Styles Folder…", #selector(AppDelegate.chooseStylesFolder(_:))))
-        m.addItem(item("Use Built-in Style Only", #selector(AppDelegate.clearStylesFolder(_:))))
+        m.addItem(item("Choose Library Folder…", #selector(AppDelegate.chooseLibraryFolder(_:))))
+        m.addItem(item("Use No Library", #selector(AppDelegate.clearLibrary(_:))))
+        m.addItem(item("Save as Template…", #selector(DocumentWindowController.saveAsTemplate(_:))))
         m.addItem(.separator())
         m.addItem(item("Choose Bindings…", #selector(Document.chooseBindings(_:))))
         m.addItem(item("Remove Bindings", #selector(Document.removeBindings(_:))))
@@ -168,6 +172,7 @@ enum MainMenu {
         m.addItem(item("Export Frames…", #selector(DocumentWindowController.exportFrames(_:)), "e", [.command, .shift]))
         m.addItem(item("Export Frame…", #selector(DocumentWindowController.exportFrame(_:)), "e", [.command, .option]))
         m.addItem(item("Export Stills…", #selector(DocumentWindowController.exportStills(_:))))
+        m.addItem(item("Export Folder…", #selector(AppDelegate.exportFolder(_:))))
         m.addItem(.separator())
         m.addItem(item("Close", #selector(NSWindow.performClose(_:)), "w"))
         return m
@@ -184,6 +189,8 @@ enum MainMenu {
         // Delete is the Delete key, which the canvas hands to the same action.
         m.addItem(item("Delete", #selector(DocumentWindowController.deleteSelection(_:))))
         m.addItem(item("Duplicate", #selector(DocumentWindowController.duplicateSelection(_:)), "d"))
+        m.addItem(.separator())
+        m.addItem(item("Edit Prop", #selector(DocumentWindowController.editProp(_:))))
         return m
     }
 
@@ -196,20 +203,27 @@ enum MainMenu {
     }
 
     /// One item per kind of `ShapeKinds.all`, with the kind's summary as its tooltip, so a kind added to the engine
-    /// is offered without another edit here.
+    /// is offered without another edit here; and after them Prop, whose submenu lists the props to use.
     static func insertItems() -> [NSMenuItem] {
-        ShapeKinds.all.map { kind in
+        let kinds = ShapeKinds.all.map { kind in
             let i = item(Inserting.title(kind.name) + (kind.name == "picture" ? "…" : ""), #selector(DocumentWindowController.insertShape(_:)))
             i.representedObject = kind.name
             i.toolTip = kind.summary
             return i
         }
+        let props = NSMenu(title: "Prop")
+        props.delegate = PropMenu.shared
+        // The front window answers for the item, and hides it in a prop's window: a prop file holds no other.
+        let prop = submenu(props)
+        prop.action = #selector(DocumentWindowController.propsMenu(_:))
+        return kinds + [.separator(), prop]
     }
 
-    /// The inspector, shown or hidden in every window, on Keynote's key, and the timeline folded or not. AppKit adds
-    /// Enter Full Screen after them.
+    /// The library panel and the inspector, each shown or hidden in every window, the inspector on Keynote's key,
+    /// and the timeline folded or not. AppKit adds Enter Full Screen after them.
     private static func viewMenu() -> NSMenu {
         let m = NSMenu(title: "View")
+        m.addItem(item("Show Library", #selector(DocumentWindowController.toggleLibrary(_:)), "l", [.command, .option]))
         m.addItem(item("Hide Inspector", #selector(DocumentWindowController.toggleInspector(_:)), "i", [.command, .option]))
         m.addItem(item("Hide Timeline", #selector(DocumentWindowController.toggleTimeline(_:)), "t", [.command, .option]))
         return m
@@ -229,6 +243,8 @@ enum MainMenu {
         m.addItem(item("Bring Forward", #selector(DocumentWindowController.bringForward(_:)), "f", [.command, .shift, .option]))
         m.addItem(item("Send Backward", #selector(DocumentWindowController.sendBackward(_:)), "b", [.command, .shift, .option]))
         m.addItem(item("Send to Back", #selector(DocumentWindowController.sendToBack(_:)), "b", [.command, .shift]))
+        m.addItem(.separator())
+        m.addItem(item("Save Selection as Prop…", #selector(DocumentWindowController.saveSelectionAsProp(_:))))
         return m
     }
 

@@ -1,5 +1,6 @@
 import AVFoundation
 import AppKit
+import VideoToolbox
 
 /// Called by a writer after each frame with the frames written so far and the total; answering `false` stops it.
 public typealias WriteProgress = (_ done: Int, _ total: Int) -> Bool
@@ -33,19 +34,81 @@ public func writeFrames(_ drawing: Drawing, to dir: URL, progress: WriteProgress
     }
 }
 
-/// A drawing as one ProRes 4444 movie with alpha, for Final Cut. A fade the composer would have applied
-/// (`fadeOut`) is drawn into the frames here, so the movie stands on its own.
+/// What a movie is written as.
+public enum MovieFormat: String, CaseIterable, Sendable {
+    /// ProRes 4444 with alpha in a `.mov`, for Final Cut. What `writeMovie` writes when it is not told.
+    case prores
+    /// H.264 in an `.mp4`, which plays everywhere and has no alpha.
+    case h264
+    /// HEVC with alpha in a `.mov`, the small transparent movie Keynote and Safari play.
+    case hevc
+
+    /// The file's extension, with no dot.
+    public var fileExtension: String { self == .h264 ? "mp4" : "mov" }
+
+    /// Whether a frame keeps its transparency.
+    public var hasAlpha: Bool { self != .h264 }
+
+    /// The format's name as a person reads it in a menu.
+    public var title: String {
+        switch self {
+        case .prores: return "ProRes 4444 with alpha"
+        case .h264: return "H.264"
+        case .hevc: return "HEVC with alpha"
+        }
+    }
+
+    var fileType: AVFileType { self == .h264 ? .mp4 : .mov }
+
+    /// The writer's codec and what it is told beside the size and the colour tags. Neither new format has a control
+    /// for its quality: these are the one quality each is written at.
+    var codec: [String: Any] {
+        switch self {
+        case .prores:
+            return [AVVideoCodecKey: AVVideoCodecType.proRes4444]
+        case .h264:
+            return [
+                AVVideoCodecKey: AVVideoCodecType.h264,
+                AVVideoCompressionPropertiesKey: [
+                    AVVideoProfileLevelKey: AVVideoProfileLevelH264HighAutoLevel,
+                    AVVideoQualityKey: MovieFormat.quality,
+                ] as [String: Any],
+            ]
+        case .hevc:
+            return [
+                AVVideoCodecKey: AVVideoCodecType.hevcWithAlpha,
+                AVVideoCompressionPropertiesKey: [
+                    AVVideoQualityKey: MovieFormat.quality,
+                    kVTCompressionPropertyKey_TargetQualityForAlpha as String: MovieFormat.quality,
+                ] as [String: Any],
+            ]
+        }
+    }
+
+    /// The quality H.264 and HEVC are written at, from 0 to 1.
+    static let quality = 0.85
+}
+
+/// A drawing as one movie: ProRes 4444 with alpha for Final Cut unless `format` says otherwise. A fade the
+/// composer would have applied (`fadeOut`) is drawn into the frames here, so the movie stands on its own.
+///
+/// H.264 has no alpha, so its frames are drawn on the style's ground colour wherever they would be transparent:
+/// under a ground of pattern `none`, and behind a `fadeOut`, which ends on that colour. H.264 and HEVC both take
+/// pixels two at a time, and HEVC writes a frame with an odd side one pixel short without saying so, so either
+/// refuses such a frame. Both are encoded by whatever the Mac has, and are not promised to be the same bytes twice.
 ///
 /// `progress`, when given, is called once per frame, after the frame is appended. When it answers `false` the
 /// writer is cancelled rather than finished, the movie file is removed, and `CancellationError` is thrown. With no
 /// `progress` it writes the whole movie.
-public func writeMovie(_ drawing: Drawing, to url: URL, progress: WriteProgress? = nil) throws {
+public func writeMovie(_ drawing: Drawing, to url: URL, format: MovieFormat = .prores, progress: WriteProgress? = nil) throws {
     let env = drawing.env
     let width = Int(env.width), height = Int(env.height)
+    if format != .prores, width % 2 != 0 || height % 2 != 0 {
+        throw LivenError("\(format == .h264 ? "an H.264" : "an HEVC") movie needs a frame with even sides, and this one is \(width) × \(height): change the scene's `size`, or write ProRes")
+    }
     try? FileManager.default.removeItem(at: url)
-    let writer = try AVAssetWriter(outputURL: url, fileType: .mov)
-    let input = AVAssetWriterInput(mediaType: .video, outputSettings: [
-        AVVideoCodecKey: AVVideoCodecType.proRes4444,
+    let writer = try AVAssetWriter(outputURL: url, fileType: format.fileType)
+    let input = AVAssetWriterInput(mediaType: .video, outputSettings: format.codec.merging([
         AVVideoWidthKey: width,
         AVVideoHeightKey: height,
         AVVideoColorPropertiesKey: [
@@ -53,7 +116,7 @@ public func writeMovie(_ drawing: Drawing, to url: URL, progress: WriteProgress?
             AVVideoTransferFunctionKey: AVVideoTransferFunction_ITU_R_709_2,
             AVVideoYCbCrMatrixKey: AVVideoYCbCrMatrix_ITU_R_709_2,
         ],
-    ])
+    ]) { _, new in new })
     input.expectsMediaDataInRealTime = false
     let adaptor = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: input, sourcePixelBufferAttributes: [
         kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA,
@@ -65,6 +128,7 @@ public func writeMovie(_ drawing: Drawing, to url: URL, progress: WriteProgress?
     writer.startSession(atSourceTime: .zero)
     let space = CGColorSpace(name: CGColorSpace.sRGB)!
     let scale = CMTimeScale(env.fps * 100)
+    let under = format.hasAlpha ? nil : rgb(env.style.ground.color)
     for f in 0..<drawing.frames {
         try autoreleasepool {
             let t = Double(f) / env.fps
@@ -82,6 +146,10 @@ public func writeMovie(_ drawing: Drawing, to url: URL, progress: WriteProgress?
                 throw LivenError("no context for frame \(f)")
             }
             ctx.clear(CGRect(x: 0, y: 0, width: width, height: height))
+            if let under {
+                ctx.setFillColor(under)
+                ctx.fill(CGRect(x: 0, y: 0, width: width, height: height))
+            }
             if let fade = drawing.fadeOut { ctx.setAlpha(1 - clamp((t - fade.at) / fade.dur)) }
             ctx.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
             while !input.isReadyForMoreMediaData { Thread.sleep(forTimeInterval: 0.005) }

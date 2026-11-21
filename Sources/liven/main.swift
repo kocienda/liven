@@ -1,16 +1,23 @@
-// liven — draw a scene file as frames, a movie, or a still.
+// liven — draw a scene file as frames, a movie, or a still, or every scene of a folder.
 //
 //     liven render <scene> --frames <dir>     one PNG with alpha per frame, for a composer
-//     liven render <scene> --movie <file>     one ProRes 4444 movie with alpha, for Final Cut
+//     liven render <scene> --movie <file> [--codec prores|h264|hevc]
+//                                             one movie: ProRes 4444 with alpha for Final Cut unless --codec says
+//                                             H.264 (an .mp4, no alpha) or HEVC with alpha (a .mov)
 //     liven still  <scene> --out <png> [--at <t> | --still <name>] [--scale <n> | --width <px> | --height <px>]
 //                          [--no-ground]      one frame as a PNG
 //     liven still  <scene> --out <png> --panel <t>,<scale>,<from>,<to>…     a poster of several moments
 //     liven check  <scene>                    read it, say what is in it and what it needs
+//     liven export <folder> --out <dir> (--movie [--codec …] | --frames | --stills [--scale … | --width … |
+//                          --height …] [--no-ground])
+//                                             every scene of a folder: a movie, the frames, or the stills of each
 //     liven shapes                            the vocabulary
 //
 //     --style <name|path>    draw in this style, whatever the scene names
 //     --styles <dir>         where `<name>.toml` styles are (else `styles/overture` under the current directory,
 //                            if there is one; with none, only the built-in `tug` look)
+//     --library <dir>        a library folder: its styles are `<dir>/styles`, as `--styles <dir>/styles` says;
+//                            `--styles` wins where both are given
 //     --props <dir>          where `<name>.toml` props are (else `props/` beside the scene file)
 //     --bind <file.json>     the rects of the real picture: {"cells": {name: [x, y, w, h]}, "crops": {…},
 //                            "source": "dir/frame-%04d.png", "point": pixels-per-point}
@@ -19,6 +26,17 @@
 // or the frame's times `--scale`, or `--width` or `--height` in pixels with the other side following, to 16,384 a
 // side; shapes and shadows are drawn at that size, not enlarged. `--no-ground` leaves the ground out, so the
 // frame is transparent wherever nothing stands.
+//
+// An H.264 movie has no alpha: it is drawn on the style's ground colour wherever the frame would be transparent,
+// and a frame with an odd side is refused.
+//
+// `export` writes, for every `.toml` and `.json` directly in the folder that reads as a scene, `<scene>.mov` or
+// `<scene>.mp4` (`--movie`), a folder `<scene>/` of frames (`--frames`), or `<scene> <still>.png` for each of its
+// stills (`--stills`, with a still's size and ground options) into `--out`, replacing what is there under those
+// names. A scene of one frame asked for a movie or frames is written as `<scene>.png`. Folders within the folder
+// are not entered. Each scene is drawn as `render` draws it, with `<scene>.bind.json` beside it as its bindings
+// where there is one, or `--bind` for them all. A scene that fails is said and the rest go on; it prints a line
+// for each file written, passed over and failed, and exits 1 if any failed.
 //
 // `render` and `check` end with one line of JSON on stdout: size, fps, frames, until, a `fade` the composer is
 // to apply, and the cells the scene `needs`. The arguments are the ones `vid scene` takes in vids.
@@ -36,11 +54,13 @@ func fail(_ message: String, code: Int32 = 1) -> Never {
 }
 
 let usage = """
-usage: liven render <scene> (--frames <dir> | --movie <file.mov>) [--style <s>] [--styles <dir>] [--props <dir>] [--bind <json>]
+usage: liven render <scene> (--frames <dir> | --movie <file> [--codec prores|h264|hevc]) [--style <s>] [--styles <dir>] [--props <dir>] [--bind <json>]
        liven still <scene> --out <png> [--at <t> | --still <name>] [--scale <n> | --width <px> | --height <px>] [--no-ground] [--style …] [--bind …]
        liven still <scene> --out <png> --panel <t>,<scale>,<from>,<to>… [--style …] [--bind …]
        liven check <scene> [--style <s>] [--styles <dir>] [--props <dir>] [--bind <json>]
+       liven export <folder> --out <dir> (--movie [--codec prores|h264|hevc] | --frames | --stills [--scale <n> | --width <px> | --height <px>] [--no-ground]) [--style <s>] [--styles <dir>] [--props <dir>] [--bind <json>]
        liven shapes
+       --library <dir> stands for --styles <dir>/styles wherever --styles is taken
 """
 
 var args = Array(CommandLine.arguments.dropFirst())
@@ -57,8 +77,10 @@ if command == "shapes" {
 
 var options: [String: [String]] = [:]
 var positional: [String] = []
-let valued = ["--frames", "--movie", "--out", "--at", "--still", "--scale", "--width", "--height", "--panel", "--style", "--styles", "--props", "--bind"]
-let flags = ["--no-ground"]
+// `export` says what to write with a flag; `render` says where to write it.
+let kinds = ["--frames", "--movie"]
+let valued = (command == "export" ? [] : kinds) + ["--codec", "--out", "--at", "--still", "--scale", "--width", "--height", "--panel", "--style", "--styles", "--library", "--props", "--bind"]
+let flags = ["--no-ground"] + (command == "export" ? kinds + ["--stills"] : [])
 var i = 0
 while i < args.count {
     let a = args[i]
@@ -76,30 +98,75 @@ while i < args.count {
         i += 1
     }
 }
-guard ["render", "still", "check"].contains(command), positional.count == 1 else { fail(usage, code: 2) }
-let sceneURL = URL(fileURLWithPath: positional[0])
+guard ["render", "still", "check", "export"].contains(command), positional.count == 1 else { fail(usage, code: 2) }
 let styles: URL? = {
     if let given = options["--styles"]?.last { return URL(fileURLWithPath: given) }
+    if let library = options["--library"]?.last { return URL(fileURLWithPath: library).appendingPathComponent("styles") }
     let here = URL(fileURLWithPath: FileManager.default.currentDirectoryPath).appendingPathComponent("styles/overture")
     var isDir: ObjCBool = false
     return FileManager.default.fileExists(atPath: here.path, isDirectory: &isDir) && isDir.boolValue ? here : nil
 }()
+let props = options["--props"]?.last.map { URL(fileURLWithPath: $0) }
+
+/// A still's size from `--scale`, `--width` or `--height`: the frame's own with none of them.
+func stillSize() -> StillSize {
+    let sizes = ["--scale", "--width", "--height"].filter { options[$0] != nil }
+    guard sizes.count <= 1 else { fail("a still's size is one of --scale, --width and --height: the frame keeps its shape", code: 2) }
+    guard let option = sizes.first, let text = options[option]?.last else { return .scale(1) }
+    if option == "--scale" {
+        guard let n = Double(text) else { fail("--scale is a number, not `\(text)`", code: 2) }
+        return .scale(n)
+    }
+    guard let px = Int(text) else { fail("\(option) is a whole number of pixels, not `\(text)`", code: 2) }
+    return option == "--width" ? .width(px) : .height(px)
+}
+
+/// The format `--codec` names: ProRes with none.
+func movieFormat() -> MovieFormat {
+    let name = options["--codec"]?.last ?? MovieFormat.prores.rawValue
+    guard let format = MovieFormat(rawValue: name) else { fail("--codec is one of prores, h264 and hevc, not `\(name)`", code: 2) }
+    return format
+}
+
+if command == "export" {
+    guard let out = options["--out"]?.last else { fail("export needs --out <dir>", code: 2) }
+    let asked = ["--movie", "--frames", "--stills"].filter { options[$0] != nil }
+    guard asked.count == 1 else { fail("export writes one of --movie, --frames and --stills for each scene", code: 2) }
+    if asked[0] != "--stills", let one = ["--scale", "--width", "--height", "--no-ground"].first(where: { options[$0] != nil }) {
+        fail("\(one) is for --stills: a movie and its frames are the scene's own size, on its ground", code: 2)
+    }
+    if asked[0] != "--movie", options["--codec"] != nil { fail("--codec is for --movie", code: 2) }
+    let what: FolderExport.What = asked[0] == "--movie" ? .movie(movieFormat()) : asked[0] == "--frames" ? .frames : .stills(size: stillSize(), ground: options["--no-ground"] == nil)
+    do {
+        let all = try options["--bind"]?.last.map { try Bindings(json: URL(fileURLWithPath: $0)) }
+        let reading = FolderExport.Reading(style: options["--style"]?.last, styles: styles, props: props, bindings: all.map { all in { _ in all } })
+        let export = try FolderExport(folder: URL(fileURLWithPath: positional[0]), out: URL(fileURLWithPath: out), what: what, reading: reading)
+        let result = export.run()
+        for line in result.lines { print(line) }
+        exit(result.failed.isEmpty ? 0 : 1)
+    } catch {
+        fail("\(error)")
+    }
+}
+let sceneURL = URL(fileURLWithPath: positional[0])
 
 do {
     var bindings = Bindings()
     if let bind = options["--bind"]?.last { bindings = try Bindings(json: URL(fileURLWithPath: bind)) }
-    let drawing = try loadDrawing(scene: sceneURL, style: options["--style"]?.last, styles: styles, props: options["--props"]?.last.map { URL(fileURLWithPath: $0) }, bindings: bindings, lenient: command == "check")
+    let drawing = try loadDrawing(scene: sceneURL, style: options["--style"]?.last, styles: styles, props: props, bindings: bindings, lenient: command == "check")
     switch command {
     case "check":
         for line in drawing.summary { complain(line) }
         print(drawing.report)
     case "render":
         if let dir = options["--frames"]?.last {
+            // As `export` says it: frames are PNGs, and a format named for them would be ignored without a word.
+            if options["--codec"] != nil { fail("--codec is for --movie", code: 2) }
             try writeFrames(drawing, to: URL(fileURLWithPath: dir))
         } else if let movie = options["--movie"]?.last {
-            try writeMovie(drawing, to: URL(fileURLWithPath: movie))
+            try writeMovie(drawing, to: URL(fileURLWithPath: movie), format: movieFormat())
         } else {
-            fail("render needs --frames <dir> or --movie <file.mov>", code: 2)
+            fail("render needs --frames <dir> or --movie <file>", code: 2)
         }
         print(drawing.report)
     default:
@@ -117,19 +184,8 @@ do {
             try writePNG(try drawing.image(at: 0, panels: panels), to: URL(fileURLWithPath: out))
         } else {
             guard options["--at"] == nil || options["--still"] == nil else { fail("a still is --at <t> or --still <name>, not both", code: 2) }
-            guard sizes.count <= 1 else { fail("a still's size is one of --scale, --width and --height: the frame keeps its shape", code: 2) }
             let t = try options["--still"]?.last.map { try drawing.time(ofStill: $0) } ?? Double(options["--at"]?.last ?? "0") ?? 0
-            var size = StillSize.scale(1)
-            if let option = sizes.first, let text = options[option]?.last {
-                if option == "--scale" {
-                    guard let n = Double(text) else { fail("--scale is a number, not `\(text)`", code: 2) }
-                    size = .scale(n)
-                } else {
-                    guard let px = Int(text) else { fail("\(option) is a whole number of pixels, not `\(text)`", code: 2) }
-                    size = option == "--width" ? .width(px) : .height(px)
-                }
-            }
-            try drawing.writeFrame(at: t, scale: try drawing.scale(for: size), ground: ground, to: URL(fileURLWithPath: out))
+            try drawing.writeFrame(at: t, scale: try drawing.scale(for: stillSize()), ground: ground, to: URL(fileURLWithPath: out))
         }
         print(out)
     }

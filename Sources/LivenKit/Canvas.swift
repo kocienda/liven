@@ -49,6 +49,12 @@ public final class Env {
     /// The files the drawing was made from, in the order they were read: the scene file, the style file it resolved
     /// (none for the built-in look), then each prop file and picture. A viewer watches these to redraw on a change.
     public internal(set) var sources: [URL] = []
+    /// Set for a prop drawn alone (`loadDrawing(prop:)`): the prop's name, and its text, which is read in the
+    /// place of the file of that name. Its shapes then take the prop file's own addresses, and a time that names
+    /// a beat nothing supplies reads as 0 and is noted in `missingBeats`.
+    var alone: (name: String, text: String)?
+    /// For a prop drawn alone, the beats its times name that nothing supplied, each read as 0.
+    public internal(set) var missingBeats: Set<String> = []
     var captures: [Int: CGImage] = [:]
 
     public init(width: Double, height: Double, fps: Double, style: Style, bindings: Bindings, folder: URL, lenient: Bool, props: URL? = nil) {

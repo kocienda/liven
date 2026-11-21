@@ -106,7 +106,8 @@ public enum TimelineDragging {
             return .success(Edit("\(Acting.title(row.act)) \(label(key, of: row.act))", needs: [thing]) { file in
                 let at = row.address + key
                 // A tuck with no `at` is timed to `snap`.
-                let said = given(key, of: row, thing: thing, in: file) ?? (row.act == "tuck" ? "snap" : nil)
+                let unsaid: Any? = row.act == "tuck" ? "snap" : nil
+                let said = given(key, of: row, thing: thing, in: file) ?? unsaid
                 guard let time = TimelineTime(said) else {
                     throw Placing.Refusal(message: "The `\(row.act)`'s `\(key)` is not a time to move")
                 }

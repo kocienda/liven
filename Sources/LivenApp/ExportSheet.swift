@@ -1,5 +1,6 @@
 // The sheet an export runs under: what is being written, a bar that fills as the frames are, and Cancel. Cancel
 // asks the writer to stop at its next frame; the writer removes what it wrote, and the sheet goes when it has.
+// Export Folder… shows the same sheet as a window of its own, its heading the scene under way.
 
 import AppKit
 import LivenAppCore
@@ -59,6 +60,12 @@ final class ExportSheet: NSWindow {
         progress(done: 0, total: 0)
     }
 
+    /// The same, under a heading that changes: the scene of a folder that is under way.
+    func progress(done: Int, total: Int, heading text: String) {
+        if heading.stringValue != text { heading.stringValue = text }
+        progress(done: done, total: total)
+    }
+
     /// `done` frames of `total` written.
     func progress(done: Int, total: Int) {
         bar.doubleValue = total > 0 ? Double(done) / Double(total) : 0
@@ -74,11 +81,13 @@ final class ExportSheet: NSWindow {
 
 /// The Size and Background an exported frame is written with, under a save panel: 1×, 2×, or Custom with one side
 /// typed in pixels and the other following, the pixels that makes said beside it, and whether the ground is drawn,
-/// greyed where the style draws none. The panel is not accepted while the size is one that cannot be written.
+/// greyed where the style draws none. The panel is not accepted while the size is one that cannot be written. Made
+/// with no frame, for a folder of scenes that need not be one size, it says the size in words and leaves each
+/// scene's own limit to the export.
 final class ExportOptionsView: NSView, NSTextFieldDelegate, NSOpenSavePanelDelegate {
     private(set) var options: Exporting.Options
-    private let width: Double
-    private let height: Double
+    private let width: Double?
+    private let height: Double?
     private let size = NSPopUpButton(frame: .zero, pullsDown: false)
     private let side = NSPopUpButton(frame: .zero, pullsDown: false)
     private let pixels = NSTextField(string: "")
@@ -87,7 +96,7 @@ final class ExportOptionsView: NSView, NSTextFieldDelegate, NSOpenSavePanelDeleg
     private let ground = NSButton(checkboxWithTitle: "Background", target: nil, action: nil)
 
     /// For a frame of `width` by `height`, starting from `options`; `hasGround` is whether the style draws one.
-    init(_ options: Exporting.Options, width: Double, height: Double, hasGround: Bool) {
+    init(_ options: Exporting.Options, width: Double?, height: Double?, hasGround: Bool) {
         self.options = options
         self.width = width
         self.height = height
@@ -139,7 +148,7 @@ final class ExportOptionsView: NSView, NSTextFieldDelegate, NSOpenSavePanelDeleg
         do {
             let text = pixels.stringValue.trimmingCharacters(in: .whitespaces)
             if options.size == .custom, !text.isEmpty { _ = try Exporting.pixels(typed: text) }
-            _ = try Exporting.pixels(options, width: width, height: height)
+            if let width, let height { _ = try Exporting.pixels(options, width: width, height: height) }
             return nil
         } catch {
             return "\(error)"
@@ -155,9 +164,13 @@ final class ExportOptionsView: NSView, NSTextFieldDelegate, NSOpenSavePanelDeleg
         if ground.isEnabled { options.ground = ground.state == .on }
         let custom = options.size == .custom
         for view in [side, pixels, px] as [NSView] { view.isHidden = !custom }
-        pixels.placeholderString = String(Int((options.side == .width ? width : height).rounded()))
+        pixels.placeholderString = (options.side == .width ? width : height).map { String(Int($0.rounded())) } ?? "its own"
         let problem = problem
-        result.stringValue = problem ?? Exporting.label(options, width: width, height: height) + " pixels"
+        if let width, let height {
+            result.stringValue = problem ?? Exporting.label(options, width: width, height: height) + " pixels"
+        } else {
+            result.stringValue = problem ?? BatchExport.label(options)
+        }
         result.textColor = problem == nil ? .secondaryLabelColor : .systemRed
     }
 

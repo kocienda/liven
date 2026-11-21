@@ -1,0 +1,253 @@
+// The library: one folder the user chooses, holding `styles/`, `props/` and `templates/`, and what the app does
+// with it that needs no window. What each section lists is what the folders hold; nothing is made until something
+// is saved into it. A style is named from the library, so one change restyles every scene. A prop is content: a
+// scene that takes one gets its own copy in `props/` beside it, with the pictures the prop names, so the scene
+// draws anywhere and a later change to the library's original does not move it. The two copies change only when
+// asked: Add to Library copies a scene's prop out, Update from Library copies the library's in, and either says
+// first which files it would replace that differ.
+
+import Foundation
+import LivenKit
+
+/// The library folder and its three sections.
+public struct Library: Equatable {
+    public let folder: URL
+
+    public init(_ folder: URL) {
+        self.folder = folder
+    }
+
+    public enum Section: String, CaseIterable {
+        case props, styles, templates
+
+        /// The section's name as the panel heads it.
+        public var title: String {
+            switch self {
+            case .props: return "Props"
+            case .styles: return "Styles"
+            case .templates: return "Templates"
+            }
+        }
+    }
+
+    /// A file a section lists, by the name it is used under.
+    public struct Item: Equatable {
+        public let name: String
+        public let file: URL
+
+        public init(name: String, file: URL) {
+            self.name = name
+            self.file = file
+        }
+    }
+
+    /// A section's folder, which is there only once something has been saved into it.
+    public func folder(_ section: Section) -> URL {
+        folder.appendingPathComponent(section.rawValue, isDirectory: true)
+    }
+
+    /// A section's folder, made where it is not there: for saving into it.
+    public func make(_ section: Section) throws -> URL {
+        let url = folder(section)
+        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        return url
+    }
+
+    /// The library's props: every `<name>.toml` of `props/` that reads as a prop, by name.
+    public var props: [Item] { Library.props(in: folder(.props)) }
+
+    /// The library's styles, as the Style pop-up lists them: every `<name>.toml` of `styles/` that reads as a style,
+    /// and the built-in look where no file is named `tug`.
+    public var styles: [StyleChoice] { Styling.choices(in: folder(.styles)) }
+
+    /// The library's templates: every `.toml` and `.json` of `templates/` that reads as a scene, by name.
+    public var templates: [Item] {
+        Library.files(in: folder(.templates), extensions: ["toml", "json"]).compactMap { file in
+            FolderExport.notAScene(file) == nil ? Item(name: file.deletingPathExtension().lastPathComponent, file: file) : nil
+        }
+    }
+
+    /// The folders a panel watches for this library and a scene: the three sections, there or not, and the scene's
+    /// own `props/`.
+    public func watched(scene: URL?) -> [URL] {
+        Section.allCases.map(folder) + (scene.map { [Library.propsFolder(of: $0)] } ?? [])
+    }
+
+    /// `props/` beside a scene, where the engine looks for the props it uses.
+    public static func propsFolder(of scene: URL) -> URL {
+        scene.deletingLastPathComponent().appendingPathComponent("props", isDirectory: true)
+    }
+
+    /// A scene's own props, the panel's "This Scene": every prop of `props/` beside it, by name.
+    public static func props(of scene: URL) -> [Item] { props(in: propsFolder(of: scene)) }
+
+    /// The props of a folder; none for a folder that is not there.
+    public static func props(in folder: URL) -> [Item] {
+        files(in: folder, extensions: ["toml"]).compactMap { file in
+            (try? PropFile(contentsOf: file)).map { Item(name: $0.name, file: file) }
+        }
+    }
+
+    /// The files directly in a folder with one of the extensions, by name, each under the folder as the caller
+    /// spelt it; none for a folder that is not there.
+    static func files(in folder: URL, extensions: Set<String>) -> [URL] {
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
+        return names
+            .sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+            .map { folder.appendingPathComponent($0) }
+            .filter { file in
+                var isFolder: ObjCBool = false
+                return extensions.contains(file.pathExtension) && FileManager.default.fileExists(atPath: file.path, isDirectory: &isFolder) && !isFolder.boolValue
+            }
+    }
+}
+
+/// A prop copied from one `props` folder to another, with the pictures it names, each to the same place beside it.
+/// Making one reads and writes nothing but what it needs to say what it would do; `perform` does it.
+public struct PropCopy: Equatable {
+    /// One file of the copy.
+    public struct File: Equatable {
+        public let from: URL
+        public let to: URL
+    }
+
+    public let name: String
+    /// The prop file first, then each picture it names that is there to copy.
+    public let files: [File]
+    /// The files it would replace whose bytes differ from what would be written: what a caller asks about first.
+    public let differing: [URL]
+    /// The pictures the prop names that are not carried, each with why: an absolute path, which is the same file
+    /// wherever the prop is; a path that leaves the prop's folder; a file that is not there.
+    public let left: [String]
+
+    /// Where the prop file is written.
+    public var destination: URL { files[0].to }
+
+    /// True when every file is already there with the same bytes, so there is nothing to do.
+    public var isCurrent: Bool {
+        files.allSatisfy { FileManager.default.contentsEqual(atPath: $0.from.path, andPath: $0.to.path) }
+    }
+
+    /// The copy of the prop at `prop` into `folder`. It throws where `prop` does not read as one.
+    public init(of prop: URL, into folder: URL) throws {
+        let read = try PropFile(contentsOf: prop)
+        let carried = PropCopy.carry(read.pictures, from: prop.deletingLastPathComponent(), to: folder, whose: "the prop's")
+        let files = [File(from: prop, to: folder.appendingPathComponent(prop.lastPathComponent))] + carried.files
+        self.name = read.name
+        self.files = files
+        self.left = carried.left
+        self.differing = PropCopy.differing(files)
+    }
+
+    /// The pictures at `paths`, as a file writes them, carried from one folder to the same place under another:
+    /// the copies to make, and the ones left with why.
+    static func carry(_ paths: [String], from: URL, to: URL, whose: String) -> (files: [File], left: [String]) {
+        var files: [File] = [], left: [String] = []
+        for path in paths {
+            if path.hasPrefix("/") {
+                left.append("\(path) is named whole, and is the same file from anywhere")
+            } else if path.split(separator: "/").contains("..") {
+                left.append("\(path) is outside \(whose) folder")
+            } else if !FileManager.default.fileExists(atPath: from.appendingPathComponent(path).path) {
+                left.append("\(path) is not there")
+            } else {
+                files.append(File(from: from.appendingPathComponent(path), to: to.appendingPathComponent(path)))
+            }
+        }
+        return (files, left)
+    }
+
+    /// The files a copy would replace whose bytes differ from what would be written.
+    static func differing(_ files: [File]) -> [URL] {
+        files.filter { FileManager.default.fileExists(atPath: $0.to.path) && !FileManager.default.contentsEqual(atPath: $0.from.path, andPath: $0.to.path) }.map(\.to)
+    }
+
+    /// Copies each file, replacing what is there, and makes the folders it needs.
+    static func write(_ files: [File]) throws {
+        let fm = FileManager.default
+        for file in files {
+            if fm.contentsEqual(atPath: file.from.path, andPath: file.to.path) { continue }
+            try fm.createDirectory(at: file.to.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try Data(contentsOf: file.from).write(to: file.to, options: .atomic)
+        }
+    }
+
+    /// Copies every file, replacing what is there, and makes the folders it needs.
+    public func perform() throws { try PropCopy.write(files) }
+}
+
+public extension Library {
+    /// How a scene comes by a prop it is about to use.
+    enum Taking: Equatable {
+        /// The scene's folder already has a prop of that name: it is the one used, and `notice` says so.
+        case own(prop: URL, notice: String)
+        /// The prop is to be copied beside the scene. Its prop file replaces nothing; a picture it carries may.
+        case copy(PropCopy)
+
+        /// The prop's name, which the use writes.
+        public var name: String {
+            switch self {
+            case .own(let prop, _): return prop.deletingPathExtension().lastPathComponent
+            case .copy(let copy): return copy.name
+            }
+        }
+    }
+
+    /// What using the prop at `prop` in `scene` takes: nothing where it is already the scene's own file, the
+    /// scene's own where it has one of that name, and otherwise a copy into `props/` beside the scene.
+    static func take(_ prop: URL, into scene: URL) throws -> Taking {
+        let read = try PropFile(contentsOf: prop)
+        let own = propsFolder(of: scene).appendingPathComponent(prop.lastPathComponent)
+        if own.standardizedFileURL == prop.standardizedFileURL { return .own(prop: own, notice: "") }
+        if FileManager.default.fileExists(atPath: own.path) {
+            let same = FileManager.default.contentsEqual(atPath: prop.path, andPath: own.path)
+            return .own(prop: own, notice: same ? "" : "The scene has its own `\(read.name)`, which is the one used. Update from Library replaces it.")
+        }
+        return .copy(try PropCopy(of: prop, into: propsFolder(of: scene)))
+    }
+
+    /// Add to Library: the scene's prop at `prop` copied into the library's `props/`.
+    func add(_ prop: URL) throws -> PropCopy {
+        try PropCopy(of: prop, into: folder(.props))
+    }
+
+    /// The library's prop named `name`, where it has one.
+    func prop(named name: String) -> URL? {
+        let file = folder(.props).appendingPathComponent("\(name).toml")
+        return FileManager.default.fileExists(atPath: file.path) ? file : nil
+    }
+
+    /// Update from Library: the library's prop of the same name as the scene's at `prop`, copied over it. Nil
+    /// where the library has none of that name, or where the two are already the same, so there is nothing to offer.
+    func update(_ prop: URL) throws -> PropCopy? {
+        guard let original = self.prop(named: prop.deletingPathExtension().lastPathComponent) else { return nil }
+        let copy = try PropCopy(of: original, into: prop.deletingLastPathComponent())
+        return copy.isCurrent ? nil : copy
+    }
+}
+
+public extension Settings {
+    private static var libraryKey: String { "LibraryFolder" }
+
+    /// The library folder, one for every window; none until one is chosen.
+    var libraryFolder: URL? {
+        get { defaults.string(forKey: Self.libraryKey).map { URL(fileURLWithPath: $0, isDirectory: true) } }
+        nonmutating set { defaults.set(newValue?.path, forKey: Self.libraryKey) }
+    }
+
+    /// The library, where one is chosen.
+    var library: Library? { libraryFolder.map(Library.init) }
+
+    /// Whether windows show the library panel: hidden until View ▸ Show Library says otherwise, for every window.
+    var libraryShown: Bool {
+        get { defaults.bool(forKey: "LibraryShown") }
+        nonmutating set { defaults.set(newValue, forKey: "LibraryShown") }
+    }
+
+    /// Use No Library: no library folder, and no styles folder from before there was one either, so every scene
+    /// is back to the built-in look.
+    func clearLibrary() {
+        libraryFolder = nil
+        stylesFolder = nil
+    }
+}

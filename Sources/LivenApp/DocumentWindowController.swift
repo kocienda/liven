@@ -42,6 +42,12 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     private let errorBar = ErrorBar()
     private let prompt = PromptView()
     private let inspector = InspectorView()
+    /// The library panel, down the left side.
+    private let libraryPanel = LibraryPanel()
+    /// The panel's width: `LibraryPanel.width` while it shows, none while it is hidden.
+    private var libraryWidth: NSLayoutConstraint!
+    /// Whether the panel shows; nil until the window has first said.
+    private var libraryShown: Bool?
     /// The inspector's width: `InspectorView.width` while it shows, none while it is hidden.
     private var inspectorWidth: NSLayoutConstraint!
     /// The timeline's height: as dragged while it shows its rows, the strip and the ruler while it is folded.
@@ -122,6 +128,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         size.width = max(size.width, Self.leastContent.width)
         let shown = Settings().inspectorShown
         if shown { size.width += InspectorView.width }
+        let libraryShown = Settings().libraryShown
+        if libraryShown { size.width += LibraryPanel.width }
         let w = NSWindow(contentRect: NSRect(origin: .zero, size: size),
                          styleMask: [.titled, .closable, .miniaturizable, .resizable],
                          backing: .buffered, defer: true)
@@ -130,8 +138,10 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         super.init(window: w)
         w.delegate = self
 
-        let content = NSView()
-        for v in [canvas, timelineView, prompt, message, errorBar, inspector] as [NSView] {
+        let content = DropView()
+        content.onOver = { [weak self] in self?.takesDrops ?? false }
+        content.onDrop = { [weak self] pasteboard, point in self?.dropped(pasteboard, at: point) ?? false }
+        for v in [canvas, timelineView, prompt, message, errorBar, inspector, libraryPanel] as [NSView] {
             v.translatesAutoresizingMaskIntoConstraints = false
             content.addSubview(v)
         }
@@ -140,6 +150,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         message.font = .monospacedSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)
         message.textColor = .secondaryLabelColor
         inspectorWidth = inspector.widthAnchor.constraint(equalToConstant: InspectorView.width)
+        libraryWidth = libraryPanel.widthAnchor.constraint(equalToConstant: LibraryPanel.width)
         // Below the window's own size: a window too short for it gives the timeline less, never the canvas.
         timelineHeight = timelineView.heightAnchor.constraint(equalToConstant: Self.timelineHeight(Settings()))
         timelineHeight.priority = NSLayoutConstraint.Priority(490)
@@ -150,15 +161,19 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             inspector.bottomAnchor.constraint(equalTo: content.bottomAnchor),
             inspector.trailingAnchor.constraint(equalTo: content.trailingAnchor),
             inspectorWidth,
-            canvas.leadingAnchor.constraint(equalTo: content.leadingAnchor),
+            libraryPanel.topAnchor.constraint(equalTo: content.topAnchor),
+            libraryPanel.bottomAnchor.constraint(equalTo: content.bottomAnchor),
+            libraryPanel.leadingAnchor.constraint(equalTo: content.leadingAnchor),
+            libraryWidth,
+            canvas.leadingAnchor.constraint(equalTo: libraryPanel.trailingAnchor),
             canvas.trailingAnchor.constraint(equalTo: inspector.leadingAnchor),
             canvas.topAnchor.constraint(equalTo: content.topAnchor),
             canvas.bottomAnchor.constraint(equalTo: timelineView.topAnchor),
             canvas.heightAnchor.constraint(greaterThanOrEqualToConstant: Self.leastCanvas),
-            timelineView.leadingAnchor.constraint(equalTo: content.leadingAnchor),
+            timelineView.leadingAnchor.constraint(equalTo: libraryPanel.trailingAnchor),
             timelineView.trailingAnchor.constraint(equalTo: inspector.leadingAnchor),
             timelineView.bottomAnchor.constraint(equalTo: prompt.topAnchor),
-            prompt.leadingAnchor.constraint(equalTo: content.leadingAnchor),
+            prompt.leadingAnchor.constraint(equalTo: libraryPanel.trailingAnchor),
             prompt.trailingAnchor.constraint(equalTo: inspector.leadingAnchor),
             prompt.bottomAnchor.constraint(equalTo: content.bottomAnchor),
             timelineLeast,
@@ -173,6 +188,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         w.contentView = content
         w.initialFirstResponder = canvas
         showInspector(shown)
+        showLibrary(libraryShown)
         showTimeline(Settings())
         w.center()
 
@@ -206,6 +222,14 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         canvas.onArrow = { [weak self] dx, dy, shift in self?.nudge(dx, dy, shift: shift) ?? false }
         canvas.onDelete = { [weak self] in self?.deleteSelection(nil) }
         inspector.onEdit = { [weak self] edit in self?.perform(edit) }
+        libraryPanel.onNotice = { [weak self] text in self?.tell(text) }
+        libraryPanel.onInsert = { [weak self] prop in self?.insertProp(prop, at: nil) }
+        libraryPanel.onTemplate = { template in (NSApp.delegate as? AppDelegate)?.newScene(fromTemplate: template) }
+        libraryPanel.onEdit = { [weak self] prop, own in
+            // The scene's own prop is drawn in this scene, with its first use of it; the library's stands alone.
+            let scene = own ? self?.doc.fileURL : nil
+            (NSApp.delegate as? AppDelegate)?.openProp(prop, in: PropDocument.Setting(scene: scene))
+        }
         inspector.onPreview = { [weak self] edit in self?.preview(edit) }
         inspector.onGoTo = { [weak self] time in
             guard let self else { return }
@@ -229,11 +253,14 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             MainActor.assumeIsolated {
                 self?.connectionSettingsChanged()
                 self?.showInspector(Settings().inspectorShown)
+                self?.showLibrary(Settings().libraryShown)
+                self?.libraryPanel.settingsChanged()
                 self?.showTimeline(Settings())
             }
         }
         install(frame: 0, playing: false)
         findConnection()
+        showSubtitle()
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
@@ -258,6 +285,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         } else {
             showFailure()
             tellInspector(layout)
+            tellLibrary()
             // A file that does not read keeps the last drawing's timeline, greyed, under the bar.
             timelineView.greyed = doc.failure != nil
         }
@@ -273,10 +301,11 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         timelineView.sceneRows = (drawing as? Scene).map { TimelineRows.make($0.schedule, file: doc.scene?.file) } ?? []
         timelineView.beats = (drawing as? Scene)?.schedule.beats ?? []
         timelineView.stills = (drawing as? Scene)?.schedule.stills ?? []
-        timelineView.endMarker = doc.scene?.file.map { TimelineBeats.endDrags(in: $0) } ?? false
+        timelineView.endMarker = doc.isProp ? false : doc.scene?.file.map { TimelineBeats.endDrags(in: $0) } ?? false
         timelineView.note = drawing.flatMap { TimelineParts.note(isScene: $0 is Scene, writable: doc.scene?.file != nil) }
         timelineView.greyed = doc.failure != nil
         showStillness()
+        tellLibrary()
         if let drawing {
             timeline = Timeline(fps: drawing.env.fps, frames: drawing.frames)
             cache = FrameCache(limit: Self.cacheLimit, frames: timeline.frames)
@@ -302,6 +331,12 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// Whether the scene on screen is a still: nothing in it has an act.
     private var isStill: Bool { drawing?.isStill ?? false }
 
+    /// The library panel is told whose `props/` are "This Scene" and which style its props are pictured in.
+    private func tellLibrary() {
+        // A prop's window has no scene of its own: the panel lists the library alone.
+        libraryPanel.show(scene: doc.isProp ? nil : doc.fileURL, style: doc.isProp ? nil : doc.scene?.file.map { Styling.current(in: $0) })
+    }
+
     /// A still's window has no timeline: the view is out of the layout and the canvas has its room. A scene that
     /// moves has it back, at the height the settings keep.
     private func showStillness() {
@@ -325,7 +360,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             errorBar.message = nil
             say(doc.failure ?? "The scene did not open.")
         } else {
-            errorBar.message = doc.failure ?? hint ?? doc.notice
+            // A prop drawn where nothing supplies a beat it names says so: the time reads as 0.
+            errorBar.message = doc.failure ?? hint ?? doc.notice ?? (doc.isProp ? drawing.flatMap { PropDocument.missingBeats($0) } : nil)
         }
     }
 
@@ -680,7 +716,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
 
     /// A beat added at `t`, named `beat` (or `beat2`, …), selected, and its name opened for typing.
     private func addBeat(at t: Double) {
-        guard drawing is Scene, let file = doc.scene?.file else { return }
+        guard drawing is Scene, !doc.isProp, let file = doc.scene?.file else { return }
         pause()
         tell(nil)
         let name = TimelineBeats.freshName(in: file)
@@ -862,19 +898,169 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     }
 
     private func insert(_ kind: String, _ given: Inserting.Given) {
-        guard let file = doc.scene?.file, let drawing,
-              let (edit, address) = Inserting.edit(kind, in: file, width: drawing.env.width, height: drawing.env.height,
-                                                   until: drawing.until, frames: drawing.frames, still: drawing.isStill, given: given) else { return }
+        guard let file = doc.scene?.file, let drawing else { return }
+        // In a prop the shape is written in the prop's own space, and with no `end`, which is the scene's.
+        let made = doc.isProp ? layout.flatMap { PropDocument.insert(kind, in: file, layout: $0, given: given) }
+            : Inserting.edit(kind, in: file, width: drawing.env.width, height: drawing.env.height,
+                             until: drawing.until, frames: drawing.frames, still: drawing.isStill, given: given)
+        if let (edit, address) = made { performSelecting(edit, address) }
+    }
+
+    /// Makes an edit that adds a thing at `address`, and selects it. False where the edit was not saved.
+    @discardableResult private func performSelecting(_ edit: Edit, _ address: SceneFile.Address) -> Bool {
         pause()
         tell(nil)
         let before = doc.version
         doc.perform(edit)
-        guard doc.version != before else { return }
+        guard doc.version != before else { return false }
         // The new shape is selected at the top level, whatever group was entered.
         selection = Selection([address])
         part = nil
         if let layout { selection.resolve(in: layout) }
         showSelection()
+        return true
+    }
+
+    // MARK: the library
+
+    /// Whether the scene can take a prop or a style now: it reads, it is a file of shapes, and nothing is exporting.
+    private var takesDrops: Bool {
+        doc.failure == nil && doc.scene?.file != nil && drawing is Scene && exporting == nil && !doc.isProp
+    }
+
+    /// A drop on the window: a style of the panel that has no file, by its name, or a file from the panel or the
+    /// Finder, which is a prop, a style, or something a scene does not take.
+    private func dropped(_ pasteboard: NSPasteboard, at point: NSPoint) -> Bool {
+        guard takesDrops else { return false }
+        window?.makeKeyAndOrderFront(nil)
+        if let name = pasteboard.string(forType: LibraryItemView.styleName) {
+            pause()
+            tell(nil)
+            perform(Styling.choose(name))
+            return true
+        }
+        guard let file = (pasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL])?.first else { return false }
+        // A prop goes where it is dropped on the frame, and to the frame's centre from anywhere else in the window.
+        let p = canvas.convert(point, from: nil)
+        take(file, at: canvas.frameRect.contains(p) ? canvas.scenePoint(p) : nil)
+        return true
+    }
+
+    /// A file dropped: a prop is used, a style is named, and anything else is refused in the bar with its line.
+    private func take(_ file: URL, at point: CGPoint?) {
+        switch Dropping.read(file, library: Settings().library) {
+        case .prop(let prop):
+            insertProp(prop, at: point)
+        case .style(let style):
+            guard let scene = doc.fileURL else { return }
+            pause()
+            tell(nil)
+            perform(Dropping.style(style, in: scene, styles: Settings().stylesFolder))
+        case .refused(let why):
+            tell(why)
+        }
+    }
+
+    /// Insert ▸ Prop: a use of the prop the item names, at the centre of the frame.
+    @objc func insertProp(_ sender: Any?) {
+        if let prop = (sender as? NSMenuItem)?.representedObject as? URL { insertProp(prop, at: nil) }
+    }
+
+    /// Insert ▸ Prop itself, which only opens its submenu: an action so that this window can hide it.
+    @objc func propsMenu(_ sender: Any?) {}
+
+    /// The prop file a lone selected use is of, and the use: what Edit Prop opens.
+    private var propOfSelection: (file: URL, use: SceneFile.Address)? {
+        guard !doc.isProp, selection.addresses.count == 1, let scene = doc.fileURL, let file = doc.scene?.file,
+              let name = Params.prop(of: selection.addresses[0], in: file) else { return nil }
+        return (Params.file(of: name, sceneAt: scene, props: drawing?.env.props), selection.addresses[0])
+    }
+
+    /// Edit ▸ Edit Prop, and the button of a use's inspector: the prop of the selected use opened in a window of
+    /// its own, drawn in this scene with that use's `with`.
+    @objc func editProp(_ sender: Any?) {
+        guard let scene = doc.fileURL, let prop = propOfSelection else { return }
+        (NSApp.delegate as? AppDelegate)?.openProp(prop.file, in: PropDocument.Setting(scene: scene, use: prop.use))
+    }
+
+    /// A prop's window says in its subtitle that it is one, and how many scenes of its folder use it.
+    private func showSubtitle() {
+        window?.subtitle = doc.isProp ? (doc.fileURL.map { PropDocument.subtitle(for: $0) } ?? "Prop") : ""
+    }
+
+    func windowDidBecomeMain(_ notification: Notification) { showSubtitle() }
+
+    /// One use of the prop at `prop`, at a point of the frame or its centre, selected. The scene's own copy is
+    /// made first where it has none; where it has one of that name, that is the one used, and the bar says so.
+    private func insertProp(_ prop: URL, at point: CGPoint?) {
+        guard takesDrops, let scene = doc.fileURL, let file = doc.scene?.file, let drawing else { return }
+        do {
+            var notice: String?
+            let own: URL
+            let taking = try Library.take(prop, into: scene)
+            switch taking {
+            case .own(let url, let said):
+                own = url
+                notice = said.isEmpty ? nil : said
+            case .copy(let copy):
+                guard Asking.replace("Copy `\(copy.name)` beside this scene?", copy.differing) else { return }
+                try copy.perform()
+                own = copy.destination
+                if !copy.left.isEmpty { notice = "`\(copy.name)` was copied without: " + copy.left.joined(separator: "; ") + "." }
+            }
+            let motion = try Dropping.motion(of: own, in: scene, styles: Settings().stylesFolder)
+            let at = point.map { (x: Double($0.x), y: Double($0.y)) } ?? (x: drawing.env.width / 2, y: drawing.env.height / 2)
+            let (edit, address) = Dropping.use(of: taking.name, at: at, in: file, until: drawing.until, frames: drawing.frames,
+                                               still: drawing.isStill, motion: motion)
+            if performSelecting(edit, address), let notice { tell(notice) }
+        } catch {
+            tell("\(error)")
+        }
+    }
+
+    /// File ▸ Save as Template…: the scene copied into the library's `templates/` under a name, with its props
+    /// and its style, asking before replacing what the library has that differs.
+    @objc func saveAsTemplate(_ sender: Any?) {
+        guard let scene = doc.fileURL else { return }
+        guard let library = Settings().library else {
+            return Asking.say("No library folder is chosen.", "A template is saved into a library's `templates` folder. File ▸ Choose Library Folder… chooses the library.")
+        }
+        guard let typed = Asking.name("Save as Template", detail: "The scene is copied into the library's templates, its props into the library's props, and its style into the library's styles.",
+                                      start: scene.deletingPathExtension().lastPathComponent, button: "Save") else { return }
+        do {
+            let copy = try library.saveTemplate(of: scene, named: typed.name, styles: Settings().stylesFolder)
+            guard Asking.replace("Replace what the library has?", copy.differing) else { return }
+            try copy.perform()
+            tell("Saved the template `\(copy.scene.deletingPathExtension().lastPathComponent)`" + (copy.left.isEmpty ? "." : ", without: " + copy.left.joined(separator: "; ") + "."))
+        } catch {
+            tell("\(error)")
+        }
+    }
+
+    /// Arrange ▸ Save Selection as Prop…: what is selected written as a prop beside the scene under a name, and
+    /// one use of it left where the selection stood, as one edit. With Add to Library the prop is copied there too.
+    @objc func saveSelectionAsProp(_ sender: Any?) {
+        guard let file = doc.scene?.file, let scene = drawing as? Scene, !selection.isEmpty else { return }
+        do {
+            // A selection that cannot be a prop is refused before a name is asked for.
+            _ = try PropSaving(named: "prop", of: selection.addresses, in: file, drawn: scene)
+            let library = Settings().library
+            guard let typed = Asking.name("Save Selection as Prop", detail: "The selection becomes a prop in `props` beside the scene, and one use of it takes its place.",
+                                          start: "", button: "Save", option: ("Add to Library", library != nil)) else { return }
+            let saving = try PropSaving(named: typed.name, of: selection.addresses, in: file, drawn: scene)
+            if saving.replaces, !Asking.replace("Replace the prop `\(saving.name)`?", [saving.file]) { return }
+            try saving.write()
+            guard performSelecting(saving.edit, saving.use) else { return }
+            var notes = [saving.notice].compactMap { $0 }
+            if !saving.left.isEmpty { notes.append("Saved without: " + saving.left.joined(separator: "; ") + ".") }
+            if typed.option, let library {
+                let copy = try library.add(saving.file)
+                if !copy.isCurrent, Asking.replace("Replace `\(saving.name)` in the library?", copy.differing) { try copy.perform() }
+            }
+            if !notes.isEmpty { tell(notes.joined(separator: " ")) }
+        } catch {
+            tell("\(error)")
+        }
     }
 
     // MARK: playing
@@ -940,6 +1126,10 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     @objc func goToEnd(_ sender: Any?) { pause(); go(to: timeline.last) }
 
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
+        if item.action == #selector(toggleLibrary(_:)) {
+            item.title = libraryPanel.isHidden ? "Show Library" : "Hide Library"
+            return true
+        }
         if item.action == #selector(toggleInspector(_:)) {
             item.title = inspector.isHidden ? "Show Inspector" : "Hide Inspector"
             return true
@@ -962,7 +1152,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             if window?.firstResponder is NSText { return false }
         case #selector(addBeatAtPlayhead(_:)), #selector(addStillAtPlayhead(_:)):
             // Both are markers of the ruler, which a still's window does not have.
-            return doc.failure == nil && doc.scene?.file != nil && drawing is Scene && !isStill
+            // A prop file holds no beats and no stills: they are the scene's.
+            return doc.failure == nil && doc.scene?.file != nil && drawing is Scene && !isStill && !doc.isProp
         case #selector(exportMovie(_:)), #selector(exportFrames(_:)):
             // One frame makes no movie and no folder of frames; Export Frame is its export.
             return drawing.map(Exporting.moves) ?? false
@@ -974,6 +1165,17 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             let why = Inserting.refusal(kind, bindings: drawing.env.bindings)
             item.toolTip = why ?? ShapeKinds.all.first { $0.name == kind }?.summary
             return why == nil
+        case #selector(insertProp(_:) as (Any?) -> Void):
+            return takesDrops
+        case #selector(propsMenu(_:)):
+            item.isHidden = doc.isProp
+            return takesDrops
+        case #selector(editProp(_:)):
+            return propOfSelection != nil
+        case #selector(saveSelectionAsProp(_:)):
+            return takesDrops && !selection.isEmpty
+        case #selector(saveAsTemplate(_:)):
+            return doc.fileURL != nil && doc.failure == nil && !doc.isProp
         case #selector(deleteSelection(_:)), #selector(duplicateSelection(_:)),
              #selector(bringToFront(_:)), #selector(bringForward(_:)), #selector(sendBackward(_:)), #selector(sendToBack(_:)):
             if item.action == #selector(deleteSelection(_:)), part != nil { return doc.failure == nil && doc.scene?.file != nil }
@@ -996,17 +1198,21 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// The scene's name, for the names an export is offered under.
     private var sceneName: String { doc.fileURL?.deletingPathExtension().lastPathComponent ?? "Scene" }
 
-    /// The whole scene as a ProRes 4444 movie with alpha.
+    /// The whole scene as a movie, in the format its panel says: ProRes 4444 with alpha until another is chosen,
+    /// and after that the one the last export used.
     @objc func exportMovie(_ sender: Any?) {
         guard drawing != nil, let window else { return }
         pause()
         let panel = savePanel()
-        panel.allowedContentTypes = [.quickTimeMovie]
-        panel.nameFieldStringValue = "\(sceneName).mov"
+        let choice = MovieFormatView(Settings().movieFormat, for: panel)
+        panel.accessoryView = choice
+        panel.nameFieldStringValue = "\(sceneName).\(choice.format.fileExtension)"
         panel.beginSheetModal(for: window) { [weak self] response in
             guard response == .OK, let url = panel.url else { return }
+            let format = choice.format
+            Settings().movieFormat = format
             self?.export(to: url, heading: "Exporting \(url.lastPathComponent)") { drawing, url, progress in
-                try writeMovie(drawing, to: url, progress: progress)
+                try writeMovie(drawing, to: url, format: format, progress: progress)
             }
         }
     }
@@ -1226,7 +1432,29 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     private func showInspector(_ shown: Bool) {
         inspector.isHidden = !shown
         inspectorWidth.constant = shown ? InspectorView.width : 0
-        window?.contentMinSize = NSSize(width: Self.leastContent.width + inspectorWidth.constant, height: Self.leastContent.height)
+        fitLeastSize()
+    }
+
+    /// View ▸ Show Library and Hide Library: for every window, and kept for the next launch, as the inspector's is.
+    @objc func toggleLibrary(_ sender: Any?) {
+        let shown = libraryPanel.isHidden
+        Settings().libraryShown = shown
+        showLibrary(shown)
+    }
+
+    /// The library panel shown or hidden, the canvas taking or giving the width as it does for the inspector.
+    private func showLibrary(_ shown: Bool) {
+        guard libraryShown != shown else { return }
+        libraryShown = shown
+        libraryPanel.isHidden = !shown
+        libraryWidth.constant = shown ? LibraryPanel.width : 0
+        libraryPanel.shown(shown)
+        fitLeastSize()
+    }
+
+    /// The least a window can be: the least content, beside whichever of the two panels show.
+    private func fitLeastSize() {
+        window?.contentMinSize = NSSize(width: Self.leastContent.width + inspectorWidth.constant + libraryWidth.constant, height: Self.leastContent.height)
     }
 
     /// The timeline's height for these settings: the strip and the ruler while folded, else as last dragged.

@@ -1,0 +1,285 @@
+import LivenAppCore
+import LivenKit
+import XCTest
+
+/// The library folder: the setting, what each section lists, a scene opened with the library's styles, and a prop
+/// copied between the library and a scene with the pictures it names.
+final class LibraryTests: XCTestCase {
+    let package = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+    var scratch: URL!
+    var defaults: UserDefaults!
+    var suite: String!
+
+    var library: Library { Library(scratch.appendingPathComponent("library", isDirectory: true)) }
+    var scene: URL { scratch.appendingPathComponent("project/scene.toml") }
+    var phone: URL { package.appendingPathComponent("Examples/props/phone.toml") }
+
+    let badge = """
+    [params]
+    art = "art/badge.png"
+
+    [[shape]]
+    kind = "picture"
+    path = "$art"
+    at = [0, 0]
+    size = 80
+
+    [[shape]]
+    kind = "picture"
+    path = "art/ring.png"
+    at = [0, 0]
+    size = 90
+    """
+
+    override func setUpWithError() throws {
+        scratch = FileManager.default.temporaryDirectory.appendingPathComponent("liven-library-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
+        suite = "liven-library-\(UUID().uuidString)"
+        defaults = UserDefaults(suiteName: suite)
+        try write("size = [200, 200]\n", to: scene)
+    }
+
+    func testThePanelIsHiddenAtFirstAndUseNoLibraryClearsTheOlderStylesFolderToo() {
+        let settings = Settings(defaults)
+        XCTAssertFalse(settings.libraryShown)
+        settings.libraryShown = true
+        XCTAssertTrue(settings.libraryShown)
+        settings.stylesFolder = scratch.appendingPathComponent("old-styles", isDirectory: true)
+        settings.libraryFolder = library.folder
+        XCTAssertEqual(settings.stylesFolder, library.folder(.styles))
+        settings.clearLibrary()
+        XCTAssertNil(settings.libraryFolder)
+        XCTAssertNil(settings.stylesFolder)
+    }
+
+    override func tearDownWithError() throws {
+        try? FileManager.default.removeItem(at: scratch)
+        defaults.removePersistentDomain(forName: suite)
+    }
+
+    func write(_ text: String, to url: URL) throws {
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data(text.utf8).write(to: url)
+    }
+
+    func read(_ url: URL) throws -> String { try String(contentsOf: url, encoding: .utf8) }
+
+    func exists(_ url: URL) -> Bool { FileManager.default.fileExists(atPath: url.path) }
+
+    /// The library's `badge` prop with its two pictures beside it.
+    func makeBadge(in folder: URL) throws -> URL {
+        let prop = folder.appendingPathComponent("badge.toml")
+        try write(badge, to: prop)
+        try write("badge picture", to: folder.appendingPathComponent("art/badge.png"))
+        try write("ring picture", to: folder.appendingPathComponent("art/ring.png"))
+        return prop
+    }
+
+    // MARK: The setting
+
+    func testStylesAreTheLibrarysOnceOneIsChosenAndTheOlderFolderUntilThen() {
+        let settings = Settings(defaults)
+        XCTAssertNil(settings.libraryFolder)
+        XCTAssertNil(settings.library)
+        XCTAssertNil(settings.stylesFolder)
+
+        // A styles folder chosen before there was a library keeps working.
+        let older = URL(fileURLWithPath: "/tmp/older-styles", isDirectory: true)
+        settings.stylesFolder = older
+        XCTAssertEqual(Settings(defaults).stylesFolder, older)
+        XCTAssertEqual(Settings(defaults).options(for: scene).styles, older)
+
+        settings.libraryFolder = library.folder
+        XCTAssertEqual(Settings(defaults).library, library)
+        XCTAssertEqual(Settings(defaults).stylesFolder, library.folder(.styles))
+        XCTAssertEqual(Settings(defaults).options(for: scene).styles, library.folder(.styles))
+
+        // With the library let go, the older folder is what is left.
+        settings.libraryFolder = nil
+        XCTAssertEqual(Settings(defaults).stylesFolder, older)
+    }
+
+    func testASceneOpensWithTheLibrarysStyles() throws {
+        let settings = Settings(defaults)
+        settings.libraryFolder = library.folder
+        try write("size = [200, 200]\n\n[style]\nname = \"chalk\"\n", to: scene)
+        // Nothing is in the library yet, so the style is not found, by name.
+        guard case .failure(let missing) = SceneLoad.open(scene, with: settings.options(for: scene)) else { return XCTFail("chalk opened") }
+        XCTAssertTrue(missing.description.contains("no style `chalk`"), missing.description)
+        try write("[ground]\ncolor = \"#102030\"\npattern = \"plain\"\n", to: library.folder(.styles).appendingPathComponent("chalk.toml"))
+        let opened = try SceneLoad.open(scene, with: settings.options(for: scene)).get()
+        XCTAssertEqual(opened.drawing.env.style.ground.color, "#102030")
+    }
+
+    // MARK: The sections
+
+    func testAnEmptyLibraryListsNothingAndMakesNothing() throws {
+        XCTAssertEqual(library.props, [])
+        XCTAssertEqual(library.templates, [])
+        XCTAssertEqual(library.styles, [StyleChoice(name: "tug", title: "tug · built-in", file: nil)])
+        XCTAssertEqual(Library.props(of: scene), [])
+        XCTAssertFalse(exists(library.folder))
+        XCTAssertEqual(library.watched(scene: scene).map(\.lastPathComponent), ["props", "styles", "templates", "props"])
+        XCTAssertEqual(library.watched(scene: scene).last, Library.propsFolder(of: scene))
+        XCTAssertEqual(library.watched(scene: nil).count, 3)
+
+        // A section's folder is made when something is to be saved into it, and only that one.
+        XCTAssertEqual(try library.make(.templates), library.folder(.templates))
+        XCTAssertTrue(exists(library.folder(.templates)))
+        XCTAssertFalse(exists(library.folder(.props)))
+    }
+
+    func testEachSectionListsWhatReadsAsItsKindByName() throws {
+        let props = library.folder(.props), styles = library.folder(.styles), templates = library.folder(.templates)
+        try FileManager.default.createDirectory(at: props, withIntermediateDirectories: true)
+        try FileManager.default.copyItem(at: phone, to: props.appendingPathComponent("phone.toml"))
+        _ = try makeBadge(in: props)
+        // Not props: a scene, a file that does not parse, a name with a dot, a file of another kind.
+        try write("size = [10, 10]\n", to: props.appendingPathComponent("scene.toml"))
+        try write("= =\n", to: props.appendingPathComponent("torn.toml"))
+        try write("[[shape]]\nkind = \"disc\"\ncolor = \"blue\"\nat = [0, 0]\nsize = 4\n", to: props.appendingPathComponent("a.b.toml"))
+        try write("words", to: props.appendingPathComponent("notes.txt"))
+        XCTAssertEqual(library.props, [Library.Item(name: "badge", file: props.appendingPathComponent("badge.toml")), Library.Item(name: "phone", file: props.appendingPathComponent("phone.toml"))])
+
+        try write("[ground]\npattern = \"plain\"\n", to: styles.appendingPathComponent("chalk.toml"))
+        try write("[ground]\npattern = \"wavy\"\n", to: styles.appendingPathComponent("broken.toml"))
+        XCTAssertEqual(library.styles.map(\.title), ["tug · built-in", "chalk"])
+
+        try FileManager.default.createDirectory(at: templates, withIntermediateDirectories: true)
+        try FileManager.default.copyItem(at: package.appendingPathComponent("Examples/hello.toml"), to: templates.appendingPathComponent("hello.toml"))
+        try write(#"{"size": [10, 10]}"#, to: templates.appendingPathComponent("card.json"))
+        try write("name = \"look\"\n", to: templates.appendingPathComponent("look.toml"))
+        try write("size = [10, 10]\n", to: templates.appendingPathComponent("props/inner.toml"))
+        XCTAssertEqual(library.templates.map(\.name), ["card", "hello"])
+
+        // The scene's own props are listed apart.
+        try FileManager.default.createDirectory(at: Library.propsFolder(of: scene), withIntermediateDirectories: true)
+        try FileManager.default.copyItem(at: phone, to: Library.propsFolder(of: scene).appendingPathComponent("phone.toml"))
+        XCTAssertEqual(Library.props(of: scene).map(\.name), ["phone"])
+        XCTAssertEqual(Library.props(of: scene).first?.file, Library.propsFolder(of: scene).appendingPathComponent("phone.toml"))
+    }
+
+    // MARK: A prop's copies
+
+    func testTakingALibraryPropCopiesItBesideTheSceneWithItsPictures() throws {
+        let original = try makeBadge(in: library.folder(.props))
+        let own = Library.propsFolder(of: scene)
+        guard case .copy(let copy) = try Library.take(original, into: scene) else { return XCTFail("not a copy") }
+        XCTAssertEqual(copy.name, "badge")
+        XCTAssertEqual(copy.destination, own.appendingPathComponent("badge.toml"))
+        // The prop file, then the pictures it names: one through a param's default, one written out.
+        XCTAssertEqual(copy.files.map(\.to), [own.appendingPathComponent("badge.toml"), own.appendingPathComponent("art/badge.png"), own.appendingPathComponent("art/ring.png")])
+        XCTAssertEqual(copy.differing, [])
+        XCTAssertEqual(copy.left, [])
+        XCTAssertFalse(copy.isCurrent)
+        // Saying what it would do wrote nothing.
+        XCTAssertFalse(exists(own))
+
+        try copy.perform()
+        XCTAssertEqual(try read(own.appendingPathComponent("badge.toml")), badge)
+        XCTAssertEqual(try read(own.appendingPathComponent("art/badge.png")), "badge picture")
+        XCTAssertEqual(try read(own.appendingPathComponent("art/ring.png")), "ring picture")
+        XCTAssertTrue(try PropCopy(of: original, into: own).isCurrent)
+    }
+
+    func testASceneThatHasAPropOfTheNameUsesItsOwn() throws {
+        let original = try makeBadge(in: library.folder(.props))
+        let own = Library.propsFolder(of: scene).appendingPathComponent("badge.toml")
+        try write(badge + "\n# changed here\n", to: own)
+        XCTAssertEqual(try Library.take(original, into: scene), .own(prop: own, notice: "The scene has its own `badge`, which is the one used. Update from Library replaces it."))
+        XCTAssertEqual(try Library.take(original, into: scene).name, "badge")
+        XCTAssertTrue(try read(own).hasSuffix("# changed here\n"), "nothing was replaced")
+
+        // The same bytes, or the scene's own file itself, is used with nothing to say.
+        try write(badge, to: own)
+        XCTAssertEqual(try Library.take(original, into: scene), .own(prop: own, notice: ""))
+        XCTAssertEqual(try Library.take(own, into: scene), .own(prop: own, notice: ""))
+    }
+
+    func testACopyThatWouldReplaceADifferentFileSaysWhich() throws {
+        let original = try makeBadge(in: library.folder(.props))
+        let own = Library.propsFolder(of: scene)
+        // The scene has no `badge`, but a picture of its own stands where the prop's would go.
+        try write("the scene's own picture", to: own.appendingPathComponent("art/ring.png"))
+        try write("badge picture", to: own.appendingPathComponent("art/badge.png"))
+        guard case .copy(let copy) = try Library.take(original, into: scene) else { return XCTFail("not a copy") }
+        XCTAssertEqual(copy.differing, [own.appendingPathComponent("art/ring.png")])
+        // The caller asked and was told yes.
+        try copy.perform()
+        XCTAssertEqual(try read(own.appendingPathComponent("art/ring.png")), "ring picture")
+    }
+
+    func testAddToLibraryAndUpdateFromLibraryCopyEachWayWhenAsked() throws {
+        let own = try makeBadge(in: Library.propsFolder(of: scene))
+        XCTAssertNil(library.prop(named: "badge"))
+        XCTAssertNil(try library.update(own), "nothing to update from")
+
+        // Add to Library makes `props/` and carries the pictures.
+        let add = try library.add(own)
+        XCTAssertEqual(add.differing, [])
+        try add.perform()
+        let original = try XCTUnwrap(library.prop(named: "badge"))
+        XCTAssertEqual(original, library.folder(.props).appendingPathComponent("badge.toml"))
+        XCTAssertEqual(try read(library.folder(.props).appendingPathComponent("art/ring.png")), "ring picture")
+        XCTAssertNil(try library.update(own), "the two are the same")
+        XCTAssertFalse(exists(library.folder(.styles)))
+
+        // The scene's copy changes: nothing moves by itself, and adding again says it would replace the original.
+        try write(badge + "\n# the scene's change\n", to: own)
+        XCTAssertEqual(try read(original), badge)
+        XCTAssertEqual(try library.add(own).differing, [original])
+
+        // Update from Library is offered, says what it replaces, and copies the other way.
+        let update = try XCTUnwrap(try library.update(own))
+        XCTAssertEqual(update.differing, [own])
+        try update.perform()
+        XCTAssertEqual(try read(own), badge)
+        XCTAssertNil(try library.update(own))
+
+        // A picture changed in the library alone is a difference too.
+        try write("a new ring", to: library.folder(.props).appendingPathComponent("art/ring.png"))
+        XCTAssertEqual(try XCTUnwrap(try library.update(own)).differing, [Library.propsFolder(of: scene).appendingPathComponent("art/ring.png")])
+    }
+
+    func testPicturesThatAreNotBesideThePropAreLeftAndSaid() throws {
+        let prop = library.folder(.props).appendingPathComponent("odd.toml")
+        try write("""
+        [[shape]]
+        kind = "picture"
+        path = "/tmp/whole.png"
+        at = [0, 0]
+        size = 10
+
+        [[shape]]
+        kind = "picture"
+        path = "../outside.png"
+        at = [0, 0]
+        size = 10
+
+        [[shape]]
+        kind = "picture"
+        path = "missing.png"
+        at = [0, 0]
+        size = 10
+        """, to: prop)
+        let copy = try PropCopy(of: prop, into: Library.propsFolder(of: scene))
+        XCTAssertEqual(copy.files.count, 1)
+        XCTAssertEqual(copy.left, ["/tmp/whole.png is named whole, and is the same file from anywhere", "../outside.png is outside the prop's folder", "missing.png is not there"])
+    }
+
+    func testAPropTakenFromTheLibraryDrawsInTheSceneWithNoPropsFolderGiven() throws {
+        let props = library.folder(.props)
+        try FileManager.default.createDirectory(at: props, withIntermediateDirectories: true)
+        try FileManager.default.copyItem(at: phone, to: props.appendingPathComponent("phone.toml"))
+        try write("size = [600, 900]\nend = 2\n\n[[shape]]\nprop = \"phone\"\nat = [300, 450]\n", to: scene)
+        guard case .failure = SceneLoad.open(scene, with: OpenOptions()) else { return XCTFail("drew with no prop beside it") }
+        guard case .copy(let copy) = try Library.take(props.appendingPathComponent("phone.toml"), into: scene) else { return XCTFail("not a copy") }
+        try copy.perform()
+        XCTAssertNoThrow(try SceneLoad.open(scene, with: OpenOptions()).get())
+
+        // What is no prop is refused in the engine's words.
+        XCTAssertThrowsError(try Library.take(scene, into: scene)) {
+            XCTAssertTrue("\($0)".contains("`end` is not a key here"), "\($0)")
+        }
+    }
+}

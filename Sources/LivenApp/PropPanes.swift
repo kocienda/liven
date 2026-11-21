@@ -1,0 +1,205 @@
+// What the inspector shows in a prop's window and not in a scene's (`PropDocument`). With nothing selected, Params:
+// each name the prop declares with its default, Remove beside it, and Add under them. Renaming is done in the
+// file's text, since the uses that hand a param in are in scenes this window does not see. With a shape selected, a
+// field whose value is written with a `$` shows that value under a menu of the params, to bind it to another or to
+// release it to a plain value; and under the fields one pull-down binds any of them to a param.
+
+import AppKit
+import LivenAppCore
+import LivenKit
+
+@MainActor enum PropParamsPane {
+    /// The names the pane is built for: it is built again when they change.
+    static func names(_ document: Document) -> [String] {
+        document.scene?.file.map { Params.declared(in: $0).map(\.name) } ?? []
+    }
+
+    static func panes(_ ctx: Inspecting, why: String?) -> [NSView] {
+        let writable = why == nil
+        let rows = (ctx.file.map { Params.declared(in: $0) } ?? []).map { param -> NSView in
+            let name = param.name
+            let entry = TextEntry(width: 104, get: { [weak ctx] in
+                ctx?.file.flatMap { file in Params.declared(in: file).first { $0.name == name }?.fallback } ?? ""
+            }, set: { [weak ctx] in ctx?.edit(PropDocument.setDefault(name, to: $0)) })
+            entry.setAccessibilityLabel("\(name)'s default")
+            let remove = LiveButton("−", small: true, enabled: { writable }) { [weak ctx] in ctx?.edit(PropDocument.removeParam(name)) }
+            remove.toolTip = "Remove the param `\(name)`, once no value uses it"
+            remove.setAccessibilityLabel("Remove \(name)")
+            let pair = NSStackView(views: [entry, sized(remove, 34, nil)])
+            pair.spacing = 6
+            return LabelRow(name, sized(pair, 144, Pane.control))
+        }
+
+        func field(_ placeholder: String, _ width: CGFloat) -> NSTextField {
+            let f = NSTextField()
+            f.bezelStyle = .roundedBezel
+            f.font = .systemFont(ofSize: 12)
+            f.placeholderString = placeholder
+            f.setAccessibilityLabel("New param's \(placeholder)")
+            return sized(f, width, Pane.control)
+        }
+        let newName = field("name", 84), newDefault = field("default", 84)
+        let add = LiveButton("Add", small: true, enabled: { writable }) { [weak ctx, weak newName, weak newDefault] in
+            guard let ctx, let newName, let newDefault else { return }
+            guard PropDocument.paramName(newName.stringValue) != nil else {
+                NSSound.beep()
+                return
+            }
+            let edit = PropDocument.addParam(newName.stringValue, default: newDefault.stringValue)
+            newName.stringValue = ""
+            newDefault.stringValue = ""
+            ctx.edit(edit)
+        }
+        for f in [newName, newDefault] {
+            f.target = add
+            f.action = #selector(NSButton.performClick(_:))
+        }
+        let adding = Beside([newName, newDefault, add], gap: 6, height: Pane.control)
+        let none = rows.isEmpty ? [paneNote("This prop has no params. A param is a value a use hands in: a shape's field takes it once it is bound to it.")] : []
+        var panes: [NSView] = [PaneStack("Params", rows + none + [adding]),
+                               PaneStack(nil, [paneNote("A param is renamed in the file's text: the uses that hand it in are in the scenes, which this window does not see.")])]
+        if let why { panes.insert(PaneStack(nil, [paneNote(why)]), at: 0) }
+        if !writable { panes.forEach(dim) }
+        return panes
+    }
+}
+
+/// A field's rows in a prop's window: the field's own control while its value is plain, and while a param holds
+/// it, the value as written under a menu of the params and Release.
+final class HeldRow: NSStackView, Refreshing {
+    private let field: ShapeField
+    private weak var ctx: Inspecting?
+    private let plain: [NSView]
+    private let held: NSView
+
+    init(_ field: ShapeField, _ plain: [NSView], _ ctx: Inspecting) {
+        self.field = field
+        self.ctx = ctx
+        self.plain = plain
+        held = LabelRow(field.label, ParamPull(holding: field, ctx))
+        super.init(frame: .zero)
+        orientation = .vertical
+        alignment = .leading
+        spacing = Pane.rowGap
+        (plain + [held]).forEach(addArrangedSubview)
+        refresh()
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    func refresh() {
+        var isHeld = false
+        if let ctx, let one = ctx.one, let file = ctx.file { isHeld = PropDocument.param(holding: field.key, of: one, in: file) != nil }
+        plain.forEach { if $0.isHidden != isHeld { $0.isHidden = isHeld } }
+        if held.isHidden == isHeld { held.isHidden = !isHeld }
+    }
+}
+
+/// A pull-down of the prop's params. Made for one field a param holds, its title is the value as written and its
+/// menu binds the field to a param or releases it; made for a kind's fields, it is titled "Bind Field" and its menu
+/// has each field with the params under it.
+final class ParamPull: NSPopUpButton, Refreshing, NSMenuDelegate {
+    private let fields: [ShapeField]
+    private let holding: Bool
+    private weak var ctx: Inspecting?
+
+    init(holding field: ShapeField, _ ctx: Inspecting) {
+        fields = [field]
+        holding = true
+        self.ctx = ctx
+        super.init(frame: .zero, pullsDown: true)
+        make()
+    }
+
+    init(binding fields: [ShapeField], _ ctx: Inspecting) {
+        self.fields = fields
+        holding = false
+        self.ctx = ctx
+        super.init(frame: .zero, pullsDown: true)
+        make()
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    private func make() {
+        controlSize = .small
+        font = .systemFont(ofSize: NSFont.systemFontSize(for: .small))
+        menu?.delegate = self
+        menu?.autoenablesItems = false
+        sized(self, ShapePane.control, nil)
+        fill()
+    }
+
+    private var names: [String] { ctx?.file.map { Params.declared(in: $0).map(\.name) } ?? [] }
+
+    private func written(_ field: ShapeField) -> Any? {
+        guard let ctx, let one = ctx.one, let file = ctx.file else { return nil }
+        return FieldValue.written(field.key, of: one, in: file)
+    }
+
+    private func param(_ field: ShapeField) -> String? {
+        guard let ctx, let one = ctx.one, let file = ctx.file else { return nil }
+        return PropDocument.param(holding: field.key, of: one, in: file)
+    }
+
+    private var heading: String { holding ? FieldValue.text(written(fields[0])) : "Bind Field" }
+
+    /// The params as items that bind `field`, the one that holds it checked, then Release where one does.
+    private func items(for field: ShapeField) -> [NSMenuItem] {
+        let now = param(field)
+        var items = names.map { name -> NSMenuItem in
+            let item = NSMenuItem(title: "$\(name)", action: #selector(bind(_:)), keyEquivalent: "")
+            item.target = self
+            item.representedObject = [field.key, field.label, name]
+            item.state = name == now ? .on : .off
+            return item
+        }
+        if items.isEmpty {
+            let none = NSMenuItem(title: "No Params", action: nil, keyEquivalent: "")
+            none.isEnabled = false
+            items.append(none)
+        }
+        if now != nil {
+            let release = NSMenuItem(title: "Release to Plain Value", action: #selector(release(_:)), keyEquivalent: "")
+            release.target = self
+            release.representedObject = [field.key, field.label]
+            items += [.separator(), release]
+        }
+        return items
+    }
+
+    private func fill() {
+        removeAllItems()
+        // A pull-down shows its first item as its title.
+        addItem(withTitle: heading)
+        if holding {
+            items(for: fields[0]).forEach { menu?.addItem($0) }
+        } else {
+            for field in fields {
+                let item = NSMenuItem(title: field.label, action: nil, keyEquivalent: "")
+                let sub = NSMenu(title: field.label)
+                sub.autoenablesItems = false
+                items(for: field).forEach(sub.addItem)
+                item.submenu = sub
+                menu?.addItem(item)
+            }
+        }
+    }
+
+    func menuNeedsUpdate(_ menu: NSMenu) { fill() }
+
+    func refresh() {
+        if let first = itemArray.first, first.title != heading { first.title = heading }
+        setTitle(heading)
+    }
+
+    @objc private func bind(_ sender: NSMenuItem) {
+        guard let ctx, let one = ctx.one, let said = sender.representedObject as? [String], said.count == 3 else { return }
+        ctx.edit(PropDocument.bind(said[0], named: said[1], to: said[2], of: one))
+    }
+
+    @objc private func release(_ sender: NSMenuItem) {
+        guard let ctx, let one = ctx.one, let said = sender.representedObject as? [String], said.count == 2 else { return }
+        ctx.edit(PropDocument.release(said[0], named: said[1], of: one))
+    }
+}

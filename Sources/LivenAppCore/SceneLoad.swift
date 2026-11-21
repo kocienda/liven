@@ -63,7 +63,7 @@ public enum SceneLoad {
 
 /// What a scene is opened with beside itself: the styles folder a style is looked up in (none gives the built-in
 /// look, and any other style is refused by name), and the `.bind.json` its cells and capture come from. Props are
-/// always `props/` beside the scene, the engine's default.
+/// always `props/` beside the scene, the engine's default: a prop taken from the library is copied there.
 public struct OpenOptions: Equatable {
     public var styles: URL?
     public var bindings: URL?
@@ -77,7 +77,8 @@ public struct OpenOptions: Equatable {
     public var watched: [URL] { bindings.map { [$0] } ?? [] }
 }
 
-/// The app's settings, in its defaults: one styles folder for every window, and a bindings file per scene path.
+/// The app's settings, in its defaults: one library folder for every window, whose `styles/` is where styles are
+/// looked up (`Library.swift`), and a bindings file per scene path.
 public struct Settings {
     static let stylesKey = "StylesFolder"
     static let bindingsKey = "Bindings"
@@ -89,8 +90,14 @@ public struct Settings {
         self.defaults = defaults
     }
 
+    /// Where every window looks styles up: `styles/` of the library folder where one is chosen. With no library,
+    /// it is the styles folder that was chosen before there was one, which keeps working until a library is. Setting
+    /// it sets that older folder, and changes nothing while a library is chosen.
     public var stylesFolder: URL? {
-        get { defaults.string(forKey: Self.stylesKey).map { URL(fileURLWithPath: $0, isDirectory: true) } }
+        get {
+            if let library { return library.folder(.styles) }
+            return defaults.string(forKey: Self.stylesKey).map { URL(fileURLWithPath: $0, isDirectory: true) }
+        }
         nonmutating set { defaults.set(newValue?.path, forKey: Self.stylesKey) }
     }
 

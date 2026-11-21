@@ -94,34 +94,39 @@ class SettingsPane: NSViewController {
     }
 }
 
-/// The styles folder a scene's `[style] name` is looked up in, as File ▸ Choose Styles Folder… sets it. The buttons
-/// send the menu's own actions, so choosing here reopens every scene just as the menu does.
+/// The library folder, as File ▸ Choose Library Folder… sets it: where a scene's `[style] name` is looked up, in
+/// its `styles`, and what the library panel lists. The buttons send the menu's own actions, so choosing here
+/// reopens every scene just as the menu does.
 final class GeneralPane: SettingsPane {
     private let folder = NSPathControl()
-    private let builtIn = NSTextField(labelWithString: "Built-in style only")
-    private let clear = NSButton(title: "Use Built-in Style Only", target: nil, action: #selector(AppDelegate.clearStylesFolder(_:)))
+    private let none = NSTextField(labelWithString: "None")
+    private let clear = NSButton(title: "Use No Library", target: nil, action: #selector(AppDelegate.clearLibrary(_:)))
 
     override func loadView() {
         folder.pathStyle = .standard
         folder.isEditable = false
         folder.setContentHuggingPriority(.defaultLow, for: .horizontal)
-        let value = NSStackView(views: [folder, builtIn])
-        let choose = NSButton(title: "Choose…", target: nil, action: #selector(AppDelegate.chooseStylesFolder(_:)))
+        none.lineBreakMode = .byTruncatingMiddle
+        let value = NSStackView(views: [folder, none])
+        let choose = NSButton(title: "Choose…", target: nil, action: #selector(AppDelegate.chooseLibraryFolder(_:)))
         let buttons = NSStackView(views: [choose, clear])
         view = Self.pane([
-            NSTextField(labelWithString: "Styles folder:"),
+            NSTextField(labelWithString: "Library folder:"),
             value,
             buttons,
-            Self.note("A scene whose `[style] name` is not built in is drawn with the style of that name from this folder."),
+            Self.note("The library holds `styles`, `props` and `templates` for every scene. A scene whose `[style] name` is not built in is drawn with the style of that name from its `styles`."),
         ])
     }
 
     override func refresh() {
-        let url = Settings().stylesFolder
+        let settings = Settings()
+        let url = settings.libraryFolder
         folder.url = url
         folder.isHidden = url == nil
-        builtIn.isHidden = url != nil
-        clear.isEnabled = url != nil
+        none.isHidden = url != nil
+        // A styles folder chosen before there was a library keeps working until one is chosen.
+        none.stringValue = settings.stylesFolder.map { "None. Styles are read from \($0.path)." } ?? "None"
+        clear.isEnabled = settings.stylesFolder != nil
     }
 }
 

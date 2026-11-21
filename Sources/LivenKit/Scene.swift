@@ -60,7 +60,8 @@ public final class Scene: Drawing {
         /// For a group a prop's use made: the prop's name.
         var prop: String?
         /// The entry of the scene file it was built from: `shape[7]`, `group.cable`, or `shape[12]` for the group a
-        /// prop's use made. Nil for a shape a prop file holds, which the scene file does not write.
+        /// prop's use made. Nil for a shape a prop file holds, which the scene file does not write. For a prop drawn
+        /// alone it is the other way about: each shape has its address in the prop file, and the use has none.
         var address: SceneFile.Address? = nil
         /// A shape's kind, by name; empty for a group.
         var kind = ""
@@ -113,7 +114,13 @@ public final class Scene: Drawing {
             // Only digits: `Double` would also read `inf`, `nan` and `0x10`, which are misspelt beats, not times.
             let digits = name.hasPrefix("-") ? name.dropFirst() : Substring(name)
             let seconds = !digits.isEmpty && digits.allSatisfy({ $0 == "." || ($0.isASCII && $0.isNumber) }) ? Double(name) : nil
-            guard let at = beats[name] ?? seconds else {
+            var found = beats[name] ?? seconds
+            if found == nil, env.alone != nil {
+                // A prop drawn alone has only the beats it was handed: one it was not reads as 0, and is said.
+                env.missingBeats.insert(name)
+                found = 0
+            }
+            guard let at = found else {
                 throw LivenError("\(table.here(key)) names the beat `\(name)`, which `[beats]` does not have (it has: \(beats.keys.sorted().joined(separator: ", ")))")
             }
             return offset == 0 ? at : at + offset
@@ -250,7 +257,8 @@ public final class Scene: Drawing {
                 }
                 let at = on == nil ? try g.require("at", try g.numbers("at", count: [2])) : try g.numbers("at", count: [2]) ?? [0, 0]
                 let scale = try g.number("scale", or: 1)
-                let address = expanded.props[name] == nil ? SceneFile.Address([.key("group"), .key(name)]) : try SceneFile.Address(parsing: g.path)
+                // A prop drawn alone is the file on show: the use that places it is written nowhere.
+                let address = expanded.props[name] == nil ? SceneFile.Address([.key("group"), .key(name)]) : env.alone != nil ? nil : try SceneFile.Address(parsing: g.path)
                 groupRest.append(Rest(table: g, label: expanded.props[name] == nil ? "group.\(name)" : g.path, kind: "", shape: nil, x: at[0], y: at[1], w: scale, h: scale, tilt: try g.number("tilt", or: 0), parent: nil, on: on, fit: fit, address: address))
                 groupNames.append(name)
                 groupProps.append(expanded.props[name])
@@ -316,8 +324,14 @@ public final class Scene: Drawing {
                 names.insert(id)
                 ids[id] = n
             }
-            // A prop's shapes are the children of its use's group: the scene file writes the use, not them.
-            let address = parent.flatMap { groupProps[$0] } != nil ? nil : try SceneFile.Address(parsing: raw.path)
+            // A prop's shapes are the children of its use's group: the scene file writes the use, not them. Drawn
+            // alone, the prop file is the file, and each has its own entry's address there.
+            let address: SceneFile.Address?
+            if parent.flatMap({ groupProps[$0] }) == nil {
+                address = try SceneFile.Address(parsing: raw.path)
+            } else {
+                address = env.alone == nil ? nil : expanded.indices[n].map { SceneFile.Address([.key("shape"), .index($0)]) }
+            }
             shapeRest.append(Rest(table: s, label: "shape[\(n)]", kind: kind.name, shape: shape, x: x, y: y, w: w, h: h, tilt: try s.number("tilt", or: 0), parent: parent, on: on, fit: nil, address: address))
         }
 

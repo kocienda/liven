@@ -121,6 +121,7 @@ public enum Placing {
                 guard let i = layout.index(of: a) else { throw Refusal(message: "`\(a)` is not in the scene") }
                 writes += try self.writes(gesture, i, layout, file)
             }
+            for (address, _) in writes { try free(address, file) }
         } catch let r as Refusal {
             return .failure(r)
         } catch {
@@ -165,13 +166,14 @@ public enum Placing {
         guard let address = item.address else { throw Refusal(message: "a prop's own shapes are written in the prop's file") }
         if let r = refusal(address, in: layout) { throw r }
         let outline = item.outline!, holders = item.holders!
-        // The space its keys are written in: its group's, or the frame's.
+        // The space its keys are written in: its group's, or the one a thing in no group is measured from, which
+        // is the frame's for a scene and the prop's own for a prop drawn alone.
         let space: SceneLayout.Origin
         if let p = item.parent {
             guard let o = layout.items[p].origin else { throw Refusal(message: "`\(address)`'s group is not in the frame at this time") }
             space = o
         } else {
-            space = .frame
+            space = layout.origin
         }
         func local(_ dx: Double, _ dy: Double) -> (x: Double, y: Double) {
             let v = Handle.turned(dx, dy, by: -space.tilt)
@@ -276,6 +278,27 @@ public enum Placing {
     /// A pair of numbers moved by `dx`, `dy`, written whole.
     static func pair(_ address: SceneFile.Address, _ was: [Double], _ dx: Double, _ dy: Double) -> (SceneFile.Address, Any) {
         (address, [whole(was[0] + dx), whole(was[1] + dy)])
+    }
+
+    /// The param a value names, where it is written with a `$` as a prop's are: the name after the first `$` that
+    /// a letter or `_` follows. Nil for a plain value.
+    static func param(in any: Any?) -> String? {
+        if let a = any as? [Any] { return a.lazy.compactMap { param(in: $0) }.first }
+        guard let s = any as? String else { return nil }
+        var i = s.startIndex
+        while let at = s[i...].firstIndex(of: "$") {
+            let name = s[s.index(after: at)...].prefix { $0 == "_" || ($0.isASCII && ($0.isLetter || $0.isNumber)) }
+            if let first = name.first, !first.isNumber { return String(name) }
+            i = s.index(after: at)
+        }
+        return nil
+    }
+
+    /// Refuses a write to a key a param holds, saying which: the value is the param's, for every use to give, and
+    /// a drag or a typed number would put a plain one in its place.
+    static func free(_ address: SceneFile.Address, _ file: SceneFile) throws {
+        guard let name = param(in: current(address, file)) else { return }
+        throw Refusal(message: "`\(address)` is held by the param `$\(name)`: change the param, or release the field to a plain value.")
     }
 
     // MARK: reading

@@ -71,19 +71,8 @@ public func loadDrawing(scene url: URL, style styleName: String? = nil, styles: 
 /// A scene's text read into a drawing as if it were the file at `url`: its props, pictures and `.json`-ness are
 /// found from there. An editor draws an edit this way before it is saved.
 public func loadDrawing(text: String, at url: URL, style styleName: String? = nil, styles: URL? = nil, props: URL? = nil, bindings: Bindings = Bindings(), lenient: Bool = false) throws -> Drawing {
-    let values: [String: Any]
-    if url.pathExtension == "json" {
-        guard let d = try JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any] else { throw LivenError("\(url.path) is not a JSON object") }
-        values = d
-    } else {
-        values = try TOML.parse(text)
-    }
-    let t = Table(values, path: "")
-    let look = try t.table("style")
-    // A path the scene writes is read from the scene's folder; one the caller gives, from where the caller is.
-    let style = try Style.load(
-        name: try styleName ?? look?.string("name") ?? "tug", dir: styles, overrides: look?.values ?? [:],
-        folder: styleName == nil ? url.deletingLastPathComponent() : nil)
+    let t = Table(try sceneValues(text, at: url), path: "")
+    let style = try sceneStyle(t, at: url, style: styleName, styles: styles)
     let size = try t.numbers("size", count: [2]) ?? [1080, 1920]
     var bound = bindings
     if let cells = try t.table("cells") {

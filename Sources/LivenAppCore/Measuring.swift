@@ -139,9 +139,11 @@ public enum Measuring {
             switch measure {
             case .x, .y:
                 let at = try key(holders.place, rest: now.placeKey == "corner" ? "corner" : "at", move: "to")
+                try Placing.free(at, file)
                 try file.set([Placing.whole(measure == .x ? value : now.x), Placing.whole(measure == .y ? value : now.y)], at: at)
             case .width, .height:
                 let at = try key(holders.size, rest: "size", move: "size")
+                try Placing.free(at, file)
                 let rest = holders.size == .rest
                 switch now.size {
                 case .pair(let w, let h):
@@ -155,12 +157,16 @@ public enum Measuring {
                 }
             case .scale:
                 guard case .scale = now.size else { return }
-                try file.set(Placing.hundredths(value), at: try key(holders.size, rest: "scale", move: "scale"))
+                let at = try key(holders.size, rest: "scale", move: "scale")
+                try Placing.free(at, file)
+                try file.set(Placing.hundredths(value), at: at)
             case .fit:
                 guard group, case .fit = now.size else { return }
                 try file.set(Placing.whole(value), at: address + "fit")
             case .angle:
-                try file.set(Placing.whole(value), at: try key(holders.tilt, rest: "tilt", move: "tilt"))
+                let at = try key(holders.tilt, rest: "tilt", move: "tilt")
+                try Placing.free(at, file)
+                try file.set(Placing.whole(value), at: at)
             }
         }
     }

@@ -189,7 +189,10 @@ final class AddAct: NSPopUpButton, Refreshing {
 
     func refresh() {
         var acts: [String] = []
-        if let ctx, let one = ctx.one, let file = ctx.file { acts = Acting.addable(to: one, in: file, cells: cells) }
+        // A prop's shape is offered no `tuck`, which goes to a cell of a scene's picture.
+        if let ctx, let one = ctx.one, let file = ctx.file {
+            acts = ctx.document?.isProp == true ? PropDocument.addable(to: one, in: file) : Acting.addable(to: one, in: file, cells: cells)
+        }
         isEnabled = !acts.isEmpty
         guard acts != listed else { return }
         listed = acts
@@ -206,7 +209,10 @@ final class AddAct: NSPopUpButton, Refreshing {
 
     @objc private func add(_ sender: NSMenuItem) {
         guard let ctx, let one = ctx.one, let act = sender.representedObject as? String else { return }
-        let edit = Acting.add(act, to: one, at: ctx.layout?.time ?? 0, cells: cells, end: Acting.end(for: ctx.document?.scene?.drawing))
+        // In a prop the act writes no `end`, which is the scene's to say.
+        let time = ctx.layout?.time ?? 0
+        let edit = ctx.document?.isProp == true ? PropDocument.add(act, to: one, at: time)
+            : Acting.add(act, to: one, at: time, cells: cells, end: Acting.end(for: ctx.document?.scene?.drawing))
         if let list { list.opening { ctx.edit(edit) } } else { ctx.edit(edit) }
     }
 }

@@ -9,6 +9,9 @@ public struct SceneLayout {
     public let width: Double, height: Double
     public let time: Double
     public let items: [Item]
+    /// Where the `at` of a thing in no group is measured from. The frame's own corner for a scene; for a prop drawn
+    /// alone, where the prop's origin stands in the frame, since its shapes are written in the prop's space.
+    public let origin: Origin
 
     /// A rect turned about its centre, in frame pixels from the top left: `tilt` is degrees, clockwise on screen.
     public struct Outline: Equatable {
@@ -106,9 +109,33 @@ public struct SceneLayout {
 }
 
 extension Scene {
+    /// Where the shape the file writes at `address` stands at rest, before any act moves it: its centre, size and
+    /// tilt as its own keys give them, with an `on` resolved, in the space it is written in, which is the frame's
+    /// for a shape in no group. Nil for anything that is no shape of the file.
+    public func rest(at address: SceneFile.Address) -> SceneLayout.Outline? {
+        actors.first { $0.address == address }.map { SceneLayout.Outline(x: $0.x, y: $0.y, w: $0.w, h: $0.h, tilt: $0.tilt) }
+    }
+
     /// Where every shape and group stands at `t`.
     public func layout(at t: Double) -> SceneLayout {
         var items: [SceneLayout.Item] = []
+
+        // A prop drawn alone: its shapes are the file's, in no group a file writes, measured from the prop's origin.
+        if env.alone != nil, let use = groups.firstIndex(where: { $0.prop != nil }) {
+            for a in actors {
+                var outline: SceneLayout.Outline?
+                var drawn = false
+                if let (p, _) = framePose(a, t) {
+                    outline = SceneLayout.Outline(x: p.x, y: p.y, w: p.w, h: p.h, tilt: p.tilt)
+                    drawn = p.alpha > 0 && !dark(a, t) && typed(a, t) != 0
+                }
+                items.append(SceneLayout.Item(
+                    kind: .shape(a.kind), address: a.address, parent: nil, use: nil,
+                    outline: outline, drawn: drawn, holders: holders(a, t), origin: nil))
+            }
+            let g = groups[use]
+            return SceneLayout(width: env.width, height: env.height, time: t, items: items, origin: SceneLayout.Origin(x: g.x, y: g.y, scale: g.w, tilt: g.tilt))
+        }
 
         // The shapes first, since a group's outline is made from what of it is drawn.
         var shapeItems: [SceneLayout.Item] = []
@@ -155,7 +182,7 @@ extension Scene {
             items.append(SceneLayout.Item(kind: kind, address: g.address, parent: g.parent, use: nil, outline: outline, drawn: drawn, holders: holders(g, t), origin: origin))
         }
         items += shapeItems
-        return SceneLayout(width: env.width, height: env.height, time: t, items: items)
+        return SceneLayout(width: env.width, height: env.height, time: t, items: items, origin: .frame)
     }
 
     /// Whether an actor is in the group `g`, at any depth.
