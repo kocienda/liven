@@ -220,7 +220,6 @@ final class BlocksTests: XCTestCase {
         XCTAssertNil(view.clockText)
         XCTAssertEqual(view.resultText, "failed")
         XCTAssertEqual(view.bandText, "error: no such scene")
-        XCTAssertEqual(view.copied, "liven check s.liven\n\nerror: no such scene\nmore")
 
         view.toggle()
         XCTAssertTrue(view.isOpen)

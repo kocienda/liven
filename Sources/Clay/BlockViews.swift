@@ -75,11 +75,6 @@ final class ClayDotView: NSView {
 
 // MARK: - The header's parts and the fold
 
-/// A header's Copy: Tug's copy icon alone.
-func clayCopyButton(_ tokens: ClayTokens, copy: @escaping () -> String) -> NSButton {
-    ClayCopyButton(.blockHeader, tokens: tokens, copy: copy)
-}
-
 /// A header's chevron: right while folded, down while open.
 func clayChevron(_ tokens: ClayTokens, target: AnyObject, action: Selector) -> NSButton {
     let button = NSButton()
@@ -224,7 +219,7 @@ private let clayBodyInset: CGFloat = 15
 // MARK: - A tool call
 
 /// A tool call as Tug draws it: the dot, the name and target, a clock while it runs and a result word once it has
-/// ended, Copy, and a chevron that opens the body. Folded at first; a failed call shows its error's first line in
+/// ended, and a chevron that opens the body. Folded at first; a failed call shows its error's first line in
 /// a band under the header while folded.
 final class ClayToolBlockView: NSView {
     private let tokens: ClayTokens
@@ -257,9 +252,10 @@ final class ClayToolBlockView: NSView {
         result.font = .systemFont(ofSize: tokens.stampSize)
         result.textColor = tokens.muted
         for label in [clock, result] { label.setContentCompressionResistancePriority(.required, for: .horizontal) }
+        // A header carries no Copy: its words are selected and copied as any text is.
+        for label in [title, result, band] { label.isSelectable = true }
         chevron = clayChevron(tokens, target: self, action: #selector(toggle))
-        let copy = clayCopyButton(tokens) { [weak self] in self?.copied ?? "" }
-        let header = clayHeaderRow([dot, title, clock, result, claySpacer(), copy, chevron])
+        let header = clayHeaderRow([dot, title, clock, result, claySpacer(), chevron])
         header.setCustomSpacing(8, after: dot)
 
         band.font = .systemFont(ofSize: tokens.stampSize)
@@ -292,7 +288,6 @@ final class ClayToolBlockView: NSView {
     var bandText: String? { band.isHidden ? nil : band.stringValue }
     var isOpen: Bool { fold.open }
     var hasChevron: Bool { !chevron.isHidden }
-    var copied: String { ClayToolText.copy(call) }
 
     // MARK: Showing a call
 
@@ -378,7 +373,7 @@ final class ClayToolBlockView: NSView {
 
 // MARK: - Thinking
 
-/// The model's thinking as a folded note: the dot, the label, a one-line preview while folded, Copy and a chevron;
+/// The model's thinking as a folded note: the dot, the label, a one-line preview while folded, and a chevron;
 /// its body is the thinking as markdown. Open while the turn runs and folded when it ends, unless the user has
 /// chosen; a note with no words is its header alone.
 final class ClayThinkingBlockView: NSView {
@@ -386,7 +381,6 @@ final class ClayThinkingBlockView: NSView {
     let dot: ClayDotView
     private let label = NSTextField(labelWithString: ClayThinkingText.label)
     private let preview = NSTextField(labelWithString: "")
-    private var copyButton: NSButton!
     private var chevron: NSButton!
     let clip = ClayFoldClip()
     private let words: ClayMarkdownView
@@ -408,8 +402,7 @@ final class ClayThinkingBlockView: NSView {
         preview.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         preview.setContentHuggingPriority(.defaultLow, for: .horizontal)
         chevron = clayChevron(tokens, target: self, action: #selector(toggle))
-        copyButton = clayCopyButton(tokens) { [weak self] in self?.text ?? "" }
-        let header = clayHeaderRow([dot, label, preview, claySpacer(), copyButton, chevron])
+        let header = clayHeaderRow([dot, label, preview, claySpacer(), chevron])
         header.setCustomSpacing(8, after: dot)
         let stack = clayStack(self, [header, clip])
         NSLayoutConstraint.activate([
@@ -442,7 +435,6 @@ final class ClayThinkingBlockView: NSView {
     private func update() {
         let opens = ClayThinkingText.opens(text)
         chevron.isHidden = !opens
-        copyButton.isHidden = !opens
         let line = ClayThinkingText.preview(text)
         if preview.stringValue != line { preview.stringValue = line }
         preview.isHidden = isOpen || line.isEmpty

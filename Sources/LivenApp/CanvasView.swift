@@ -62,9 +62,11 @@ final class CanvasView: NSView {
         guard !r.isEmpty else { return }
         ctx.saveGState()
         ctx.clip(to: r)
-        ctx.setFillColor(CGColor(gray: 0.86, alpha: 1))
+        // The checks behind a clear frame: light greys, or dark ones in the dark appearance.
+        let dark = effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+        ctx.setFillColor(CGColor(gray: dark ? 0.30 : 0.86, alpha: 1))
         ctx.fill(r)
-        ctx.setFillColor(CGColor(gray: 0.72, alpha: 1))
+        ctx.setFillColor(CGColor(gray: dark ? 0.22 : 0.72, alpha: 1))
         let s = Self.check
         var y = r.minY, row = 0
         while y < r.maxY {

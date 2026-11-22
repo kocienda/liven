@@ -1,3 +1,4 @@
+import AppKit
 import Clay
 import XCTest
 
@@ -69,21 +70,59 @@ final class FormatsTests: XCTestCase {
         XCTAssertEqual(stamp(at(2026, 11, 22, 9, 0)), "Nov 22, 9:00 AM")
     }
 
+    func testTheWaveIsWhiteInTheDarkAndTheAccentInTheLight() throws {
+        func resolved(_ name: NSAppearance.Name) throws -> NSColor? {
+            var colour: NSColor?
+            try XCTUnwrap(NSAppearance(named: name)).performAsCurrentDrawingAppearance {
+                colour = ClayTokens.standard.wave.usingColorSpace(.sRGB)
+            }
+            return colour
+        }
+        XCTAssertEqual(try resolved(.darkAqua), NSColor.white.usingColorSpace(.sRGB))
+        var accent: NSColor?
+        try XCTUnwrap(NSAppearance(named: .aqua)).performAsCurrentDrawingAppearance {
+            accent = NSColor.controlAccentColor.usingColorSpace(.sRGB)
+        }
+        XCTAssertEqual(try resolved(.aqua), accent)
+    }
+
     func testTheTokensValueCarriesTugsMeasures() {
         let tokens = ClayTokens.standard
-        XCTAssertEqual(tokens.body.pointSize, 14)
+        // The transcript and the prompt entry are both set at 12, two under Tug's 14, the entry in the mono face.
+        XCTAssertEqual(tokens.body.pointSize, 12)
+        XCTAssertEqual(tokens.entry.pointSize, 12)
+        XCTAssertTrue(tokens.entry.isFixedPitch)
         XCTAssertEqual(tokens.lineHeight, 1.5)
-        // Tug's sizes: the name 0.95 of the body, the stamp and the end line 12, the row's icon 1.2 of the body.
-        XCTAssertEqual(tokens.name.pointSize, 13.3, accuracy: 0.001)
-        XCTAssertEqual(tokens.stamp.pointSize, 12)
-        XCTAssertEqual(tokens.endLineSize, 12)
-        XCTAssertEqual(tokens.rowIconSize, 16.8, accuracy: 0.001)
-        XCTAssertEqual(tokens.cellLabel.pointSize, 9)
-        XCTAssertEqual(tokens.cellValue.pointSize, 12)
-        XCTAssertEqual(tokens.heading(1).pointSize, 17.5, accuracy: 0.001)
-        XCTAssertEqual(tokens.heading(3).pointSize, 14.7, accuracy: 0.001)
+        // The name 0.95 of the body and the row's icon 1.2 of it, as Tug's are; the stamp a point under the body and
+        // the end line two under it.
+        XCTAssertEqual(tokens.name.pointSize, 11.4, accuracy: 0.001)
+        XCTAssertEqual(tokens.stamp.pointSize, 11)
+        XCTAssertEqual(tokens.endLineSize, 10)
+        XCTAssertEqual(tokens.endLineGap, 9)
+        XCTAssertEqual(tokens.rowIconSize, 14.4, accuracy: 0.001)
+        // The status bar's cells are a point under Tug's 9 and 12.
+        XCTAssertEqual(tokens.cellLabel.pointSize, 8)
+        XCTAssertEqual(tokens.cellValue.pointSize, 11)
+        XCTAssertEqual(tokens.heading(1).pointSize, 15, accuracy: 0.001)
+        XCTAssertEqual(tokens.heading(3).pointSize, 12.6, accuracy: 0.001)
         XCTAssertEqual(tokens.heading(6).pointSize, tokens.heading(3).pointSize)
-        XCTAssertEqual(tokens.gutter, 36)
+        // The icon stands flush left in a narrow gutter, near the transcript's edge.
+        XCTAssertEqual(tokens.gutter, 20)
+        XCTAssertEqual(tokens.listInset, 8)
         XCTAssertEqual(tokens.followSlack, 60)
+        // Another body size takes the name, the stamp, the row's icon and the end line with it, and leaves the entry
+        // alone.
+        let larger = tokens.withBody(16)
+        XCTAssertEqual(larger.body.pointSize, 16)
+        XCTAssertEqual(larger.name.pointSize, 15.2, accuracy: 0.001)
+        XCTAssertEqual(larger.rowIconSize, 19.2, accuracy: 0.001)
+        XCTAssertEqual(larger.stampSize, 15)
+        XCTAssertEqual(larger.endLineSize, 14)
+        XCTAssertEqual(larger.endLineGap, 12)
+        XCTAssertEqual(larger.copyIconSize, 15)
+        XCTAssertEqual(larger.entry.pointSize, 12)
+        var proportional = tokens
+        proportional.entryMono = false
+        XCTAssertFalse(proportional.entry.isFixedPitch)
     }
 }

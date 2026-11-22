@@ -53,7 +53,7 @@ final class ClayWaveView: NSView {
     }
 
     override func draw(_ dirtyRect: NSRect) {
-        let colour = state == .aborted ? tokens.danger : tokens.accent
+        let colour = state == .aborted ? tokens.danger : tokens.wave
         colour.setFill()
         let bar = size * ClayWave.barWidth
         let pitch = bar * (1 + ClayWave.gap)
@@ -68,12 +68,13 @@ final class ClayWaveView: NSView {
 }
 
 /// A reply's foot, Tug's `✓ OK • 8.4s • 18.7K tokens • ⧉ COPY`: the badge, the duration and the count, and the one
-/// Copy that carries its word.
+/// Copy that carries its word, each an item of its own with a dot between and room on both sides of it.
 final class ClayEndLineView: NSStackView {
     private let tokens: ClayTokens
     private let mark = NSImageView()
     private let badge = NSTextField(labelWithString: "")
-    private let figures = NSTextField(labelWithString: "")
+    private let duration = NSTextField(labelWithString: "")
+    private let count = NSTextField(labelWithString: "")
     private(set) var copyButton: ClayCopyButton!
     private var copied = ""
 
@@ -81,22 +82,38 @@ final class ClayEndLineView: NSStackView {
         self.tokens = tokens
         super.init(frame: .zero)
         orientation = .horizontal
-        spacing = 6
+        spacing = tokens.endLineGap
         translatesAutoresizingMaskIntoConstraints = false
         badge.font = .systemFont(ofSize: tokens.endLineSize, weight: .semibold)
-        figures.font = .monospacedDigitSystemFont(ofSize: tokens.endLineSize, weight: .regular)
-        figures.textColor = tokens.muted
         mark.image = ClayIcon.check.image(size: tokens.copyIconSize)
         copyButton = ClayCopyButton(.turnEnd, tokens: tokens) { [weak self] in self?.copied ?? "" }
-        for view in [mark, badge, figures, copyButton] as [NSView] { addArrangedSubview(view) }
-        setCustomSpacing(3, after: mark)
+        for view in [mark, badge, dot(), duration, dot(), count, dot(), copyButton] as [NSView] { addArrangedSubview(view) }
+        for figure in [duration, count] {
+            figure.font = .monospacedDigitSystemFont(ofSize: tokens.endLineSize, weight: .regular)
+            figure.textColor = tokens.muted
+            figure.isSelectable = true
+        }
+        setCustomSpacing(4, after: mark)
+        // The button brings its own room for its rollover's ground.
+        setCustomSpacing(tokens.endLineGap - 4, after: arrangedSubviews[arrangedSubviews.count - 2])
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
+    /// The dot between two items.
+    private func dot() -> NSTextField {
+        let dot = NSTextField(labelWithString: ClayEndLine.separator)
+        dot.font = .systemFont(ofSize: tokens.endLineSize)
+        dot.textColor = tokens.faint
+        return dot
+    }
+
     /// The words shown, without Copy, for tests and for reading.
-    var shown: String { figures.stringValue.isEmpty ? badge.stringValue : "\(badge.stringValue) \(figures.stringValue)" }
+    var shown: String {
+        let s = ClayEndLine.separator
+        return "\(badge.stringValue) \(s) \(duration.stringValue) \(s) \(count.stringValue) \(s)"
+    }
 
     func show(_ line: ClayEndLine, copy: String) {
         badge.stringValue = line.badge.rawValue
@@ -104,8 +121,8 @@ final class ClayEndLineView: NSStackView {
         badge.textColor = colour
         mark.contentTintColor = colour
         mark.isHidden = line.badge != .ok
-        let s = ClayEndLine.separator
-        figures.stringValue = "\(s) \(line.duration) \(s) \(line.tokens) tokens \(s)"
+        duration.stringValue = line.duration
+        count.stringValue = "\(line.tokens) tokens"
         copied = copy
     }
 }

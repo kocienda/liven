@@ -20,6 +20,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationWillFinishLaunching(_ note: Notification) {
         NSApp.mainMenu = MainMenu.make()
+        showAppearance()
+        appearanceObserver = NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil,
+                                                                    queue: .main) { [weak self] _ in self?.showAppearance() }
+    }
+
+    private var appearanceObserver: NSObjectProtocol?
+
+    /// The appearance Settings ▸ General chose: the system's, or light or dark whatever the system is set to.
+    private func showAppearance() {
+        let wanted: NSAppearance?
+        switch Settings().appearance {
+        case .system: wanted = nil
+        case .light: wanted = NSAppearance(named: .aqua)
+        case .dark: wanted = NSAppearance(named: .darkAqua)
+        }
+        if NSApp.appearance?.name != wanted?.name { NSApp.appearance = wanted }
     }
 
     /// Each open scene's transcript is kept, its pictures copied in; then the frames sent with prompts go with the app.

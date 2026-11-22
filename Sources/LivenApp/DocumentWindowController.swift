@@ -29,8 +29,6 @@ import QuartzCore
 import UniformTypeIdentifiers
 
 final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMenuItemValidation {
-    /// The most of the screen a new window's canvas takes, before it is fitted to the scene's aspect.
-    static let largest = NSSize(width: 1100, height: 760)
     /// The most bytes of drawn frames one window keeps: about 120 frames of 1920 × 1080, four seconds at 30 fps.
     static let cacheLimit = 1 << 30
     /// How often a playing window looks at its clock: faster than any scene's rate, so no frame is late by a tick.
@@ -48,6 +46,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     private var libraryPanel: LibraryPanel { sidebar.library }
     /// The sidebar's width: as dragged while it shows, none while it is hidden.
     private var sidebarWidth: NSLayoutConstraint!
+    /// The width the sidebar shows at in this window: its share of the window it opened in, until its edge is dragged.
+    private var sidebarKept: CGFloat = SidebarWidth.standard
     /// The inspector's width: `InspectorView.width` while it shows, none while it is hidden.
     private var inspectorWidth: NSLayoutConstraint!
     /// The timeline's height: as dragged while it shows its rows, the strip and the ruler while it is folded.
@@ -129,22 +129,20 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
 
     init(document doc: Document) {
         self.doc = doc
-        var size = Self.contentSize(for: doc.scene?.drawing)
-        size.height += Self.timelineHeight(Settings())
-        // A tall scene's canvas is narrower than the least a window can be: the window opens at that least.
-        size.width = max(size.width, Self.leastContent.width)
-        let shown = Settings().inspectorShown
-        if shown { size.width += InspectorView.width }
-        if Settings().sidebarShown { size.width += Settings().sidebarWidth }
-        let w = NSWindow(contentRect: NSRect(origin: .zero, size: size),
+        // Every window, new or read from disk, opens at the same layout, whatever the scene's aspect.
+        let screen = NSScreen.main?.visibleFrame.size ?? NSSize(width: 1440, height: 900)
+        let opening = WindowLayout.opening(screen: screen, sidebarShown: Settings().sidebarShown,
+                                           inspectorShown: Settings().inspectorShown, inspector: InspectorView.width,
+                                           least: Self.leastContent)
+        sidebarKept = opening.sidebar
+        let w = NSWindow(contentRect: NSRect(origin: .zero, size: opening.content),
                          styleMask: [.titled, .closable, .miniaturizable, .resizable],
                          backing: .buffered, defer: true)
         w.contentMinSize = Self.leastContent
         w.tabbingMode = .disallowed
         super.init(window: w)
         w.delegate = self
-        let items = DocumentToolbar(validate: { [weak self] in self?.validateMenuItem($0) ?? false },
-                                    segments: { [weak self] in self?.inspector.segments ?? InspectorSegments() })
+        let items = DocumentToolbar(validate: { [weak self] in self?.validateMenuItem($0) ?? false })
         toolbarItems = items
         w.toolbar = items.make()
         w.toolbarStyle = .unified
@@ -161,7 +159,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         message.font = .monospacedSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)
         message.textColor = .secondaryLabelColor
         inspectorWidth = inspector.widthAnchor.constraint(equalToConstant: InspectorView.width)
-        sidebarWidth = sidebar.widthAnchor.constraint(equalToConstant: Settings().sidebarWidth)
+        sidebarWidth = sidebar.widthAnchor.constraint(equalToConstant: sidebarKept)
         // Below the window's own size: a window too short for it gives the timeline less, never the canvas.
         timelineHeight = timelineView.heightAnchor.constraint(equalToConstant: Self.timelineHeight(Settings()))
         timelineHeight.priority = NSLayoutConstraint.Priority(490)
@@ -195,7 +193,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         ])
         w.contentView = content
         w.initialFirstResponder = canvas
-        showInspector(shown)
+        showInspector(Settings().inspectorShown)
         showSidebar(Settings())
         showTimeline(Settings())
         w.center()
@@ -283,6 +281,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
                 self?.showInspector(Settings().inspectorShown)
                 self?.showSidebar(Settings())
                 self?.libraryPanel.settingsChanged()
+                self?.prompt.settingsChanged()
                 self?.showTimeline(Settings())
                 self?.onionSettingsChanged()
             }
@@ -293,14 +292,6 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
-
-    /// A window for a scene opens at the scene's aspect, as large as fits `largest`; one with nothing to show opens
-    /// at a size that holds a message.
-    static func contentSize(for drawing: Drawing?) -> NSSize {
-        guard let env = drawing?.env, env.width > 0, env.height > 0 else { return NSSize(width: 640, height: 400) }
-        let scale = min(largest.width / env.width, largest.height / env.height, 1)
-        return NSSize(width: (env.width * scale).rounded(), height: (env.height * scale).rounded())
-    }
 
     // MARK: the drawing
 
@@ -1700,15 +1691,6 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         if let moved = (drawn.drawing as? Scene)?.layout(at: t) { show(selection, in: moved) }
     }
 
-    /// The toolbar's segments, Format, Acts and Document: the inspector shows the one chosen, and shows itself first
-    /// where it was hidden, since choosing what it shows is asking to see it.
-    @objc func chooseInspectorSegment(_ sender: Any?) {
-        guard let control = sender as? NSSegmentedControl, let segment = InspectorSegment(rawValue: control.selectedSegment) else { return }
-        if inspector.isHidden { toggleInspector(nil) }
-        inspector.choose(segment)
-        window?.toolbar?.validateVisibleItems()
-    }
-
     /// View ▸ Hide Inspector and Show Inspector: for every window, and kept for the next launch. The other windows
     /// hear of it from the defaults.
     @objc func toggleInspector(_ sender: Any?) {
@@ -1733,7 +1715,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         showSidebar(settings)
     }
 
-    /// View ▸ Assistant and Library, and the toolbar's tabs: the sidebar shows the tab chosen, and shows itself first
+    /// View ▸ Assistant and Library: the sidebar shows the tab chosen, and shows itself first
     /// where it was hidden, since choosing a tab is asking to see it.
     @objc func chooseSidebarTab(_ sender: Any?) {
         let raw = (sender as? NSMenuItem)?.representedObject as? Int ?? (sender as? NSSegmentedControl)?.selectedSegment
@@ -1772,19 +1754,19 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         let shown = settings.sidebarShown
         if sidebar.tab != settings.sidebarTab { sidebar.show(tab: settings.sidebarTab) }
         if sidebar.isHidden == shown { sidebar.shown(shown) }
-        sidebarWidth.constant = shown ? settings.sidebarWidth : 0
+        sidebarWidth.constant = shown ? sidebarKept : 0
         if shown, settings.sidebarTab == .library { tellLibrary() }
         fitLeastSize()
         window?.toolbar?.validateVisibleItems()
     }
 
-    /// The sidebar's edge dragged to `width`, within its limits and leaving the canvas its least; kept for every
-    /// window when the mouse comes up.
+    /// The sidebar's edge dragged to `width`, within its limits and leaving the canvas its least; kept for this
+    /// window when the mouse comes up. A new window opens at its share again.
     private func dragSidebar(to width: CGFloat, ended: Bool) {
         let room = (window?.contentView?.bounds.width ?? width) - inspectorWidth.constant - Self.leastContent.width
         let w = min(SidebarWidth.clamp(width), max(SidebarWidth.least, room))
         sidebarWidth.constant = w
-        if ended { Settings().sidebarWidth = w } else { fitLeastSize() }
+        if ended { sidebarKept = w } else { fitLeastSize() }
     }
 
     /// The least a window can be: the least content, beside whichever of the two panels show.

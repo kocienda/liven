@@ -8,24 +8,28 @@ public struct ClayTokens {
     // MARK: Type
 
     /// The body's size, and its line height as a multiple of it.
-    public var bodySize: CGFloat = 14
+    public var bodySize: CGFloat = 12
     public var lineHeight: CGFloat = 1.5
     /// Headings h1, h2 and h3, as multiples of the body's size.
     public var headingScales: [CGFloat] = [1.25, 1.15, 1.05]
     /// The name on a row ("You", "Opus 5.5"), semibold: Tug's 0.95 of the body.
-    public var nameSize: CGFloat = 13.3
-    /// The time beside a name.
-    public var stampSize: CGFloat = 12
-    /// A row's attribution icon, 1.2 of the body, and a Copy's icon.
-    public var rowIconSize: CGFloat = 16.8
-    public var copyIconSize: CGFloat = 13
-    /// The line a turn ends on.
-    public var endLineSize: CGFloat = 12
+    public var nameSize: CGFloat = 11.4
+    /// The time beside a name, a point under the body.
+    public var stampSize: CGFloat = 11
+    /// A row's attribution icon, 1.2 of the body, and a Copy's icon, a point under the body.
+    public var rowIconSize: CGFloat = 14.4
+    public var copyIconSize: CGFloat = 11
+    /// The line a turn ends on, two points under the body, and the space between its items, 0.75 of the body.
+    public var endLineSize: CGFloat = 10
+    public var endLineGap: CGFloat = 9
+    /// The prompt entry's size, and whether it is set in the mono face.
+    public var entrySize: CGFloat = 12
+    public var entryMono = true
     /// A status bar cell's label, uppercase in the mono face and tracked 0.18 of its size, and its value under it,
     /// bold.
-    public var cellLabelSize: CGFloat = 9
+    public var cellLabelSize: CGFloat = 8
     public var cellLabelTracking: CGFloat = 0.18
-    public var cellValueSize: CGFloat = 12
+    public var cellValueSize: CGFloat = 11
     /// Each cell's width in the value face's zeros, so a value that changes never moves its neighbour: Tug's 18ch,
     /// 15ch and 14ch.
     public var cellWidths: (state: CGFloat, time: CGFloat, context: CGFloat) = (18, 15, 14)
@@ -37,9 +41,11 @@ public struct ClayTokens {
 
     // MARK: Space
 
-    /// The column a row's icon stands in, and the gap between it and the body.
-    public var gutter: CGFloat = 36
-    public var gutterGap: CGFloat = 4
+    /// The column a row's icon stands in, flush left in it, and the gap between it and the body.
+    public var gutter: CGFloat = 20
+    public var gutterGap: CGFloat = 6
+    /// The room between the transcript's edge and its rows.
+    public var listInset: CGFloat = 8
     /// The space between rows.
     public var rowGap: CGFloat = 16
     /// The rule down a quote's left, and the gap between it and the quote's words.
@@ -63,6 +69,10 @@ public struct ClayTokens {
     public var faint: NSColor = .tertiaryLabelColor
     public var rule: NSColor = .separatorColor
     public var accent: NSColor = .controlAccentColor
+    /// The wave under a reply in flight: the accent in the light appearance, white in the dark.
+    public var wave: NSColor = NSColor(name: nil) { appearance in
+        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? .white : .controlAccentColor
+    }
     /// Headings in the entry, and what Tug calls a keyword.
     public var keyword: NSColor = .systemPurple
     /// Code, inline and fenced.
@@ -85,10 +95,28 @@ public struct ClayTokens {
     /// Clay's own look.
     public static let standard = ClayTokens()
 
+    /// These tokens with the body at another size, and what is measured from it with it: a row's name, time and icon,
+    /// and the line a turn ends on, its gaps and its icons.
+    public func withBody(_ size: CGFloat) -> ClayTokens {
+        var tokens = self
+        tokens.bodySize = size
+        tokens.nameSize = size * 0.95
+        tokens.rowIconSize = size * 1.2
+        tokens.stampSize = size - 1
+        tokens.copyIconSize = size - 1
+        tokens.endLineSize = size - 2
+        tokens.endLineGap = (size * 0.75).rounded()
+        return tokens
+    }
+
     // MARK: Faces
 
     public var body: NSFont { .systemFont(ofSize: bodySize) }
     public var bodyMono: NSFont { .monospacedSystemFont(ofSize: bodySize * 0.93, weight: .regular) }
+    /// What is typed in the prompt entry.
+    public var entry: NSFont {
+        entryMono ? .monospacedSystemFont(ofSize: entrySize, weight: .regular) : .systemFont(ofSize: entrySize)
+    }
     public var name: NSFont { .systemFont(ofSize: nameSize, weight: .semibold) }
     public var stamp: NSFont { .systemFont(ofSize: stampSize) }
     public var cellLabel: NSFont { .monospacedSystemFont(ofSize: cellLabelSize, weight: .medium) }

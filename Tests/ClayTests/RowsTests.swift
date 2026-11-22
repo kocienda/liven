@@ -49,10 +49,9 @@ final class RowsTests: XCTestCase {
     }
 
     func testEachPlaceCarriesItsCopy() {
-        // Tug's copy icon alone on a row, a block's header and a code fence; the icon and the word only where a turn
-        // ends.
-        XCTAssertEqual(ClayCopyForm.at(.row), .icon)
-        XCTAssertEqual(ClayCopyForm.at(.blockHeader), .icon)
+        // A Copy stands in two places only: a row and a block's header carry none (the user's call, 2026-11-21,
+        // reversing Tug's Copy on each: their words are selected and copied as any text is).
+        XCTAssertEqual(ClayCopyForm.Place.allCases, [.codeFence, .turnEnd])
         XCTAssertEqual(ClayCopyForm.at(.codeFence), .icon)
         XCTAssertEqual(ClayCopyForm.at(.turnEnd), .iconAndWord)
         XCTAssertEqual(ClayCopyForm.icon.word, "")
@@ -96,10 +95,10 @@ final class RowsTests: XCTestCase {
         XCTAssertEqual(view.rows.count, 1)
         let reply = view.rows[0].reply
         XCTAssertEqual(view.rows[0].user.nameText, "You")
-        // Tug's copy on a row is its icon alone; the user's row has no end line, only a reply's does.
+        // A row carries no Copy of its own; the user's row has no end line, only a reply's does.
         XCTAssertNil(view.rows[0].user.endLine)
-        XCTAssertEqual(view.rows[0].user.copyButton.form, .icon)
-        XCTAssertEqual(reply.copyButton.form, .icon)
+        XCTAssertFalse(view.rows[0].user.subviews.contains { $0 is ClayCopyButton })
+        XCTAssertFalse(reply.subviews.contains { $0 is ClayCopyButton })
         XCTAssertEqual(reply.nameText, "Claude Code")
         XCTAssertNotNil(reply.wave)
         XCTAssertNil(reply.endLine)

@@ -4,7 +4,17 @@
 import AppKit
 
 public final class ClayTranscriptView: NSView {
-    public let tokens: ClayTokens
+    /// Its type and colour. Given new ones, every row is drawn again from the transcript last shown.
+    public var tokens: ClayTokens {
+        didSet {
+            follow.slack = Double(tokens.followSlack)
+            stack.spacing = tokens.rowGap
+            stack.edgeInsets.left = tokens.listInset
+            rows.forEach { $0.user.removeFromSuperview(); $0.reply.removeFromSuperview() }
+            rows = []
+            if let shown { show(shown) }
+        }
+    }
     /// The name a reply goes by when its connection names no model.
     public var connectionName = "AI"
 
@@ -14,6 +24,7 @@ public final class ClayTranscriptView: NSView {
     private(set) var rows: [(turn: UUID, user: ClayRowView, reply: ClayRowView)] = []
     private(set) var follow: ClayFollow
     private var lastDistance: Double = 0
+    private var shown: Transcript?
 
     public init(tokens: ClayTokens = .standard) {
         self.tokens = tokens
@@ -30,7 +41,7 @@ public final class ClayTranscriptView: NSView {
         stack.orientation = .vertical
         stack.alignment = .leading
         stack.spacing = tokens.rowGap
-        stack.edgeInsets = NSEdgeInsets(top: 12, left: 12, bottom: 12, right: 12)
+        stack.edgeInsets = NSEdgeInsets(top: 12, left: tokens.listInset, bottom: 12, right: 12)
         stack.translatesAutoresizingMaskIntoConstraints = false
         list.addSubview(stack)
         scrollView.documentView = list
@@ -62,6 +73,7 @@ public final class ClayTranscriptView: NSView {
 
     /// Shows the transcript as it now stands. Rows already drawn are kept and brought up to date.
     public func show(_ transcript: Transcript) {
+        shown = transcript
         let ids = transcript.turns.map(\.id)
         if !ids.starts(with: rows.map(\.turn)) {
             rows.forEach { $0.user.removeFromSuperview(); $0.reply.removeFromSuperview() }
@@ -73,7 +85,7 @@ public final class ClayTranscriptView: NSView {
                 let reply = ClayRowView(role: .reply, tokens: tokens)
                 for row in [user, reply] {
                     stack.addArrangedSubview(row)
-                    row.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -24).isActive = true
+                    row.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -(tokens.listInset + 12)).isActive = true
                 }
                 rows.append((turn.id, user, reply))
             }
@@ -125,7 +137,8 @@ final class FlippedView: NSView {
     override var isFlipped: Bool { true }
 }
 
-/// One row: Tug's icon in the gutter with the row's Copy under it, a name and a time, then the body.
+/// One row: Tug's icon in the gutter, a name and a time, then the body. A row carries no Copy of its own: its words
+/// are selected and copied as any text is, and a reply's whole turn by the Copy on the line it ends on.
 final class ClayRowView: NSView {
     enum Role { case user, reply }
 
@@ -139,8 +152,6 @@ final class ClayRowView: NSView {
     private(set) var prompt: ClayMarkdownView?
     private(set) var wave: ClayWaveView?
     private(set) var endLine: ClayEndLineView?
-    private(set) var copyButton: ClayCopyButton!
-    private var copied = ""
     private var failure: NSTextField?
 
     init(role: Role, tokens: ClayTokens) {
@@ -151,7 +162,7 @@ final class ClayRowView: NSView {
         icon.image = (role == .user ? ClayIcon.user : ClayIcon.bot).image(size: tokens.rowIconSize)
         icon.setAccessibilityLabel(role == .user ? "You" : "Assistant")
         icon.contentTintColor = role == .user ? tokens.youIcon : tokens.replyIcon
-        copyButton = ClayCopyButton(.row, tokens: tokens) { [weak self] in self?.copied ?? "" }
+        icon.imageAlignment = .alignLeft
         name.font = tokens.name
         name.textColor = tokens.text
         stamp.font = tokens.stamp
@@ -159,7 +170,7 @@ final class ClayRowView: NSView {
         body.orientation = .vertical
         body.alignment = .leading
         body.spacing = tokens.blockGap
-        for view in [icon, copyButton, name, stamp, body] as [NSView] {
+        for view in [icon, name, stamp, body] as [NSView] {
             view.translatesAutoresizingMaskIntoConstraints = false
             addSubview(view)
         }
@@ -169,8 +180,6 @@ final class ClayRowView: NSView {
             icon.leadingAnchor.constraint(equalTo: leadingAnchor),
             icon.widthAnchor.constraint(equalToConstant: tokens.gutter),
             icon.centerYAnchor.constraint(equalTo: name.centerYAnchor),
-            copyButton.centerXAnchor.constraint(equalTo: icon.centerXAnchor),
-            copyButton.topAnchor.constraint(equalTo: body.topAnchor, constant: 2),
             name.leadingAnchor.constraint(equalTo: leadingAnchor, constant: column),
             name.topAnchor.constraint(equalTo: topAnchor),
             stamp.leadingAnchor.constraint(equalTo: name.trailingAnchor, constant: 8),
@@ -199,7 +208,6 @@ final class ClayRowView: NSView {
     private func updateUser(_ turn: Turn) {
         name.stringValue = ClayRowText.you
         stamp.stringValue = ClayFormat.stamp(turn.sent)
-        copied = ClayRowText.copy(turn, user: true)
         guard prompt == nil else { return }
         let view = ClayMarkdownView(tokens: tokens)
         view.setText(turn.prompt)
@@ -211,7 +219,6 @@ final class ClayRowView: NSView {
     private func updateReply(_ turn: Turn, connection: String) {
         name.stringValue = ClayRowText.name(turn, connection: connection)
         stamp.stringValue = turn.end.map { ClayFormat.stamp($0) } ?? ""
-        copied = ClayRowText.copy(turn, user: false)
         // The blocks only ever grow at the end; anything else is drawn again from the start.
         if !turn.blocks.map(\.id).starts(with: parts.map(\.block)) {
             parts.forEach { $0.view.removeFromSuperview() }
@@ -232,6 +239,7 @@ final class ClayRowView: NSView {
                 let label = NSTextField(wrappingLabelWithString: words)
                 label.font = tokens.body
                 label.textColor = tokens.danger
+                label.isSelectable = true
                 label.translatesAutoresizingMaskIntoConstraints = false
                 append(label)
                 failure = label

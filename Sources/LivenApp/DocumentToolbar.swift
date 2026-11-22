@@ -1,10 +1,9 @@
-// The document window's toolbar, on Keynote's pattern: from the left the Sidebar toggle, the sidebar's tabs,
-// Assistant and Library, Play, and Insert's items (Shape, a pull-down of the kinds with their symbols; Text, Symbol
-// and Picture; Prop, a pull-down of the props to use), then flexible space, and at the right the inspector's segments,
-// Format, Acts and Document, and the Inspector toggle. Every item sends the menu bar's own action through the
-// responder chain and is validated by the menu bar's own rule (`validate`, which is the window's `validateMenuItem`),
-// so the toolbar and the menus never disagree; the segments show the inspector's `InspectorSegments`, and the
-// sidebar's tabs the tab the menu's items mark. It is customizable and its arrangement kept.
+// The document window's toolbar, on Keynote's pattern: from the left the Sidebar toggle, Play, and Insert's items
+// (Shape, a pull-down of the kinds with their symbols; Text, Symbol and Picture; Prop, a pull-down of the props to
+// use), then flexible space, and at the right the Inspector toggle. Every item sends the menu bar's own action through
+// the responder chain and is validated by the menu bar's own rule (`validate`, which is the window's
+// `validateMenuItem`), so the toolbar and the menus never disagree. It holds no tab selector: the sidebar's tabs and
+// the inspector's segments stand at the head of their own rails. It is customizable and its arrangement kept.
 
 import AppKit
 import LivenAppCore
@@ -14,12 +13,9 @@ import LivenKit
     /// The menu bar's rule for an item: given a menu item with the toolbar item's action and represented object,
     /// whether it is enabled; it may retitle the item, as Play's becomes Pause.
     let validate: (NSMenuItem) -> Bool
-    /// The inspector's segments as they stand: which shows and which are offered.
-    let segments: () -> InspectorSegments
 
-    init(validate: @escaping (NSMenuItem) -> Bool, segments: @escaping () -> InspectorSegments) {
+    init(validate: @escaping (NSMenuItem) -> Bool) {
         self.validate = validate
-        self.segments = segments
     }
 
     /// A toolbar for one window. Every window's shares one identifier, so one arrangement serves them all.
@@ -35,21 +31,19 @@ import LivenKit
     }
 
     private enum Item: String, CaseIterable {
-        case sidebar, sidebarTabs, play, shape, text, symbol, picture, prop, segments, inspector
+        case sidebar, play, shape, text, symbol, picture, prop, inspector
 
         var id: NSToolbarItem.Identifier { NSToolbarItem.Identifier("liven." + rawValue) }
 
         var label: String {
             switch self {
             case .sidebar: return "Sidebar"
-            case .sidebarTabs: return "Sidebar Tab"
             case .play: return "Play"
             case .shape: return "Shape"
             case .text: return "Text"
             case .symbol: return "Symbol"
             case .picture: return "Picture"
             case .prop: return "Prop"
-            case .segments: return "Inspector Pane"
             case .inspector: return "Inspector"
             }
         }
@@ -57,14 +51,12 @@ import LivenKit
         var help: String {
             switch self {
             case .sidebar: return "Show or hide the sidebar"
-            case .sidebarTabs: return "Choose the assistant or the library"
             case .play: return "Play or pause"
             case .shape: return "Insert a shape"
             case .text: return "Insert text"
             case .symbol: return "Insert an SF Symbol"
             case .picture: return "Insert a picture"
             case .prop: return "Insert a use of a prop"
-            case .segments: return "Choose what the inspector shows"
             case .inspector: return "Show or hide the inspector"
             }
         }
@@ -72,12 +64,10 @@ import LivenKit
         var symbol: String {
             switch self {
             case .sidebar: return "sidebar.left"
-            case .sidebarTabs: return "bubble.left.and.text.bubble.right"
             case .play: return "play.fill"
             case .shape: return "square.on.circle"
             case .text, .symbol, .picture: return Inserting.symbol(rawValue)
             case .prop: return "shippingbox"
-            case .segments: return "slider.horizontal.3"
             case .inspector: return "sidebar.right"
             }
         }
@@ -85,8 +75,8 @@ import LivenKit
 
     func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
         // Three groups, as Keynote's: the window's own at the left, Insert's in the middle, the inspector's at the right.
-        [Item.sidebar.id, Item.sidebarTabs.id, Item.play.id, .flexibleSpace, Item.shape.id, Item.text.id, Item.symbol.id, Item.picture.id, Item.prop.id,
-         .flexibleSpace, Item.segments.id, Item.inspector.id]
+        [Item.sidebar.id, Item.play.id, .flexibleSpace, Item.shape.id, Item.text.id, Item.symbol.id, Item.picture.id, Item.prop.id,
+         .flexibleSpace, Item.inspector.id]
     }
 
     func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
@@ -98,7 +88,6 @@ import LivenKit
         let made: NSToolbarItem
         switch item {
         case .sidebar: made = Button(id, action: #selector(DocumentWindowController.toggleSidebar(_:)), validate: validate)
-        case .sidebarTabs: made = SidebarTabs(id, label: item.label, validate: validate)
         case .play: made = Button(id, action: #selector(DocumentWindowController.togglePlayback(_:)), validate: validate, retitles: true)
         case .inspector: made = Button(id, action: #selector(DocumentWindowController.toggleInspector(_:)), validate: validate)
         case .text, .symbol, .picture:
@@ -120,8 +109,6 @@ import LivenKit
             made = PropPullDown(id, symbol: item.symbol, label: item.label) { [validate] in
                 validate(Self.probe(#selector(DocumentWindowController.insertProp(_:) as (DocumentWindowController) -> (Any?) -> Void), nil))
             }
-        case .segments:
-            made = Segments(id, label: item.label, state: segments)
         }
         made.label = item.label
         made.paletteLabel = item.label
@@ -178,57 +165,6 @@ import LivenKit
         }
 
         override func validate() { isEnabled = offered() }
-    }
-
-    /// The inspector's segments: Format, Acts and Document, as Keynote's Format, Animate and Document. Choosing one
-    /// sends `chooseInspectorSegment` with the segment as the control's selected segment; each validation shows the
-    /// one that shows and greys the ones not offered.
-    final class Segments: NSToolbarItem {
-        private let control: NSSegmentedControl
-        private let state: () -> InspectorSegments
-
-        init(_ id: NSToolbarItem.Identifier, label: String, state: @escaping () -> InspectorSegments) {
-            self.state = state
-            control = NSSegmentedControl(labels: InspectorSegment.allCases.map(\.title), trackingMode: .selectOne,
-                                         target: nil, action: #selector(DocumentWindowController.chooseInspectorSegment(_:)))
-            super.init(itemIdentifier: id)
-            control.setAccessibilityLabel(label)
-            for s in InspectorSegment.allCases { control.setWidth(78, forSegment: s.rawValue) }
-            view = control
-            autovalidates = true
-        }
-
-        override func validate() {
-            let now = state()
-            for s in InspectorSegment.allCases { control.setEnabled(now.offers(s), forSegment: s.rawValue) }
-            control.selectedSegment = now.shown.rawValue
-        }
-    }
-
-    /// The sidebar's tabs, Assistant and Library: choosing one sends `chooseSidebarTab` with the tab as the control's
-    /// selected segment; each validation selects the tab the View menu marks, and none while the sidebar is hidden.
-    final class SidebarTabs: NSToolbarItem {
-        private let control: NSSegmentedControl
-        private let check: (NSMenuItem) -> Bool
-
-        init(_ id: NSToolbarItem.Identifier, label: String, validate: @escaping (NSMenuItem) -> Bool) {
-            check = validate
-            control = NSSegmentedControl(labels: SidebarTab.allCases.map(\.title), trackingMode: .selectOne,
-                                         target: nil, action: #selector(DocumentWindowController.chooseSidebarTab(_:)))
-            super.init(itemIdentifier: id)
-            control.setAccessibilityLabel(label)
-            for t in SidebarTab.allCases { control.setWidth(78, forSegment: t.rawValue) }
-            view = control
-            autovalidates = true
-        }
-
-        override func validate() {
-            control.selectedSegment = -1
-            for t in SidebarTab.allCases {
-                let probe = DocumentToolbar.probe(#selector(DocumentWindowController.chooseSidebarTab(_:)), t.rawValue)
-                if check(probe), probe.state == .on { control.selectedSegment = t.rawValue }
-            }
-        }
     }
 
     /// The Prop pull-down: a pull-down button of its own, whose menu is filled as it opens with the props of its

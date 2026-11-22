@@ -1,4 +1,4 @@
-// Liven ▸ Settings…: one window of four panes, General, Timeline, Export and AI, chosen from its toolbar. Each pane is a
+// Liven ▸ Settings…: one window of five panes, General, Timeline, Export, Assistant and AI, chosen from its toolbar. Each pane is a
 // form on a grid, labels right-aligned in the first column and controls sharing one leading edge in the second, and
 // the window, a fixed width, takes each pane's own height when it is chosen. Every control writes to `Settings` at
 // once, and each pane redraws from `Settings` whenever the defaults change, so the menus and the window never
@@ -16,13 +16,14 @@ final class SettingsWindowController: NSWindowController, NSToolbarDelegate {
     static let width: CGFloat = 540
 
     enum Pane: Int, CaseIterable {
-        case general, timeline, export, ai
+        case general, timeline, export, assistant, ai
 
         var title: String {
             switch self {
             case .general: return "General"
             case .timeline: return "Timeline"
             case .export: return "Export"
+            case .assistant: return "Assistant"
             case .ai: return "AI"
             }
         }
@@ -32,6 +33,7 @@ final class SettingsWindowController: NSWindowController, NSToolbarDelegate {
             case .general: return "gearshape"
             case .timeline: return "timeline.selection"
             case .export: return "square.and.arrow.up"
+            case .assistant: return "text.bubble"
             case .ai: return "sparkles"
             }
         }
@@ -79,6 +81,7 @@ final class SettingsWindowController: NSWindowController, NSToolbarDelegate {
             case .general: made = GeneralPane()
             case .timeline: made = TimelinePane()
             case .export: made = ExportPane()
+            case .assistant: made = AssistantPane()
             case .ai: made = AIPane()
             }
             made.fit = { [weak self, weak made] in
@@ -225,12 +228,17 @@ final class GeneralPane: SettingsPane, NSPathControlDelegate {
     private var size: NSPopUpButton!
     private var rate: NSPopUpButton!
     private var look: NSPopUpButton!
+    private var appearance: NSPopUpButton!
     private var looks: [StyleChoice] = []
     private let presets = Preset.shipped()
     private var presetButtons: [NSButton] = []
     private var presetLines: [NSTextField] = []
 
     override func build() {
+        appearance = Self.popUp(AppAppearance.allCases.map(\.title), target: self, action: #selector(appearanceChosen))
+        row("Appearance", appearance)
+        help("System follows the Mac’s own setting; Light and Dark hold Liven to one look whatever the Mac is set to.")
+        gap()
         library.pathStyle = .popUp
         library.isEditable = false
         library.delegate = self
@@ -273,6 +281,7 @@ final class GeneralPane: SettingsPane, NSPathControlDelegate {
     override func refresh() {
         let settings = Settings()
         library.url = settings.libraryFolder
+        appearance.selectItem(at: AppAppearance.allCases.firstIndex(of: settings.appearance) ?? 0)
         // A styles folder chosen before there was a library keeps working until one is chosen.
         let styles = settings.libraryFolder == nil ? settings.stylesFolder : nil
         older.stringValue = styles.map { "Styles are read from \($0.path)." } ?? ""
@@ -321,6 +330,10 @@ final class GeneralPane: SettingsPane, NSPathControlDelegate {
 
     @objc private func rateChosen() {
         Settings().newSceneRate = FrameRates.standard[rate.indexOfSelectedItem]
+    }
+
+    @objc private func appearanceChosen() {
+        Settings().appearance = AppAppearance.allCases[appearance.indexOfSelectedItem]
     }
 
     @objc private func lookChosen() {
@@ -470,5 +483,38 @@ final class ExportPane: SettingsPane {
         case 2: settings.batchKind = .stills
         default: settings.batchKind = .movie(settings.movieFormat)
         }
+    }
+}
+
+/// The assistant's text: how big the transcript and the prompt are set, and the face the prompt is typed in.
+final class AssistantPane: SettingsPane {
+    private var transcript: NSPopUpButton!
+    private var prompt: NSPopUpButton!
+    private var face: NSPopUpButton!
+    private let sizes = Array(AssistantText.sizes)
+
+    override func build() {
+        let titles = sizes.map { "\($0) pt" }
+        transcript = Self.popUp(titles, target: self, action: #selector(chosen))
+        prompt = Self.popUp(titles, target: self, action: #selector(chosen))
+        face = Self.popUp(PromptFace.allCases.map(\.title), target: self, action: #selector(chosen))
+        row("Transcript text size", transcript)
+        gap()
+        row("Prompt text size", prompt)
+        row("Prompt font", face)
+        help("The prompt is where you type; the transcript is what you and the AI have said.")
+    }
+
+    override func refresh() {
+        let text = Settings().assistantText
+        transcript.selectItem(at: sizes.firstIndex(of: text.transcriptSize) ?? 0)
+        prompt.selectItem(at: sizes.firstIndex(of: text.promptSize) ?? 0)
+        face.selectItem(at: PromptFace.allCases.firstIndex(of: text.promptFace) ?? 0)
+    }
+
+    @objc private func chosen() {
+        Settings().assistantText = AssistantText(transcriptSize: sizes[transcript.indexOfSelectedItem],
+                                                 promptSize: sizes[prompt.indexOfSelectedItem],
+                                                 promptFace: PromptFace.allCases[face.indexOfSelectedItem])
     }
 }

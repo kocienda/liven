@@ -516,10 +516,11 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   the Library toggle and Play (Pause while playing); in the middle Insert's
   items, Shape (a pull-down of the kinds with their symbols), Text, Symbol,
   Picture and Prop (a pull-down of the props to use); at the right the
-  inspector's Format, Acts and Document, and the Inspector toggle. Each item
-  does what its menu item does and is offered when that is, so the two never
-  disagree. View, "Customize Toolbar…" rearranges it, and the arrangement is
-  kept for every window.
+  Inspector toggle. It holds no tab selector: the sidebar's tabs and the
+  inspector's Format, Acts and Document stand at the head of their own
+  rails. Each item does what its menu item does and is offered when that
+  is, so the two never disagree. View, "Customize Toolbar…" rearranges it,
+  and the arrangement is kept for every window.
 - **Selecting.** A click selects the topmost thing under it, and for a shape
   in a group the outermost group; a double-click goes one level in, Shift-click
   adds to the selection, a drag on empty canvas selects by rectangle, and
@@ -567,13 +568,13 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
 - **The inspector.** A column 270 points wide down the window's right side,
   and every control in it is one edit, saved and undone as a gesture on the
   canvas is. View, "Hide Inspector" (⌥⌘I) puts it away for every window. It
-  holds still while the scene plays. What it shows is chosen in the toolbar,
+  holds still while the scene plays. What it shows is chosen at its head,
   as Keynote's Format, Animate and Document: *Format*, what is selected, its
   fields, place and note; *Acts*, its acts; and *Document*, the scene. With
   nothing selected only Document is offered. Selecting something shows
   Format, or Acts when Acts was the one last chosen with something selected,
   and selecting nothing goes back to Document. A click on an act's bar in the
-  timeline shows Acts; choosing one while the inspector is hidden shows it.
+  timeline shows Acts.
   - *Document:* two tabs, Document and Style. Document has the
     canvas size from the table or typed, the frame rate as a pop-up of the
     standard rates (23.976, 24, 25, 29.97, 30, 50, 59.94 and 60 fps, a
@@ -824,10 +825,16 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   all there, and the inspector's title names its preset ("Pill · Tug"). The
   engine and the command draw every kind and the `pile` choreography
   whichever presets are installed.
-- **The sidebar.** Down the window's left, the full height, about 360
-  points wide, with Assistant and Library at its head and in the toolbar.
+- **The window.** Every window, a new scene's or one opened from disk,
+  opens at the same layout whatever the scene's aspect: about 1500 points
+  wide (less on a smaller screen) and most of the screen's height, the
+  sidebar, the canvas and the inspector standing about 6 : 11 : 4 across
+  it. A panel that is hidden leaves its share out of the window.
+- **The sidebar.** Down the window's left, the full height, its share of
+  the window wide, with Assistant and Library at its head.
   Drag its right edge to make it wider or narrower, from 260 to 640 points;
-  every window keeps the width. View, "Hide Sidebar" (⌃⌘S), or the
+  the window keeps the width, and the next window opens at its share
+  again. View, "Hide Sidebar" (⌃⌘S), or the
   toolbar's sidebar button, hides and shows it in every window; View,
   "Assistant" (⌥⌘K) and "Library" (⌥⌘L) choose a tab, showing the sidebar
   where it was hidden. The canvas, the timeline under it and the inspector
@@ -1017,7 +1024,12 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   as Tug's does: three lines tall at rest, it grows with what is typed to
   half the sidebar's height and then scrolls, and it styles its markdown as
   it is typed (headings, emphasis, code, links, quotes, lists) without
-  hiding a character of it. Say what to change ("add a small
+  hiding a character of it. Return on a list item starts the next one at
+  the same indent, with the same bullet or the next number (a task starts
+  unticked); Return on an item with nothing in it ends the list; Tab and
+  Shift-Tab nest an item under the one above and bring it back out; Return
+  in a quote carries its `>`. Inside a code fence the keys are plain.
+  Say what to change ("add a small
   green circle near the bottom", "make this one blue") and press the round
   arrow button, or Shift-Return or ⌘Return; Return makes a new line. ⌘↑ at
   the start of the text and ⌘↓ at its end, or ⌥↑ and ⌥↓ anywhere, walk the
@@ -1027,16 +1039,19 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   itself, and the canvas redraws as it does. With the prompt go the
   playhead's time, the addresses of what is selected, and one picture of the
   canvas at the playhead, so "this one" and "that looks crowded" mean
-  something. The transcript is drawn as Tug's, at Tug's sizes: each prompt
-  is a row, an orange outlined person beside "You" and its time, and each
-  reply under it a lavender robot beside the model's name, with the row's
-  Copy, an icon, under its icon on the left. A reply is what it said drawn
+  something. The transcript is drawn as Tug's, at 12 points unless
+  Settings says otherwise, its names, times and the line a turn ends on
+  sized from that:
+  each prompt is a row, an orange outlined person beside "You" and its
+  time, and each reply under it a lavender robot beside the model's name.
+  Its words can be selected, so Edit, "Copy" copies them; a row and a step
+  carry no Copy button of their own. A reply is what it said drawn
   as markdown, with code fences under a header carrying the language and a
   copy icon, and a wave while it works. Each step the AI took is a block
   that folds, as Tug's do: a header with a dot (pulsing while it runs,
   green when done, red when it failed), the step in Liven's words ("Edit
   scene", "Check", "Draw frame at 3 s", "Read liven.md"), a clock while it
-  runs and then its result ("+2 −1", "passed", "2 problems"), a copy icon, and a
+  runs and then its result ("+2 −1", "passed", "2 problems"), and a
   chevron. Folded at first, it opens to what the step did: an edit or a
   file written is the scene's lines before and after, removed in red and
   added in green, with three lines either side and the rest left out; a
@@ -1047,8 +1062,11 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   note headed Thinking with its first line beside it, open while the turn
   runs and folded once it ends. When a turn ends the wave gives
   way to one line, `✓ OK • 8.4s • 18.7K tokens • ⧉ COPY`, with Interrupted or
-  Error in place of OK, the one Copy that carries its word; each Copy puts
-  its own words on the pasteboard. The transcript keeps its last line in view until it is
+  Error in place of OK, and the turn's one Copy, which carries its word and
+  puts the reply on the pasteboard; it and a code fence's copy icon darken
+  under the pointer. The prompt entry is set in the mono face, a little
+  larger than the transcript; Settings, "Assistant" sets both sizes and
+  the entry's face. The transcript keeps its last line in view until it is
   scrolled up, and follows again when it is scrolled back down or a prompt
   is sent. The status bar's three cells, Tug's, each a small spaced label in
   a ticked bracket over its value, say what the turn is doing (Idle,
@@ -1079,12 +1097,14 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   View, "Clear Transcript…", also on the transcript's own menu, asks and
   then empties it and forgets the conversation. A request that fails says why in the
   connection's own words, with a button to the AI settings under the entry.
-- **Settings.** Liven, "Settings…" (⌘,) has four panes, chosen in its
+- **Settings.** Liven, "Settings…" (⌘,) has five panes, chosen in its
   toolbar: each a form of labels on the left and controls on the right, the
   window as tall as the pane, with a line of help under a control only where
   its label does not say enough. The panel toggles (sidebar, inspector,
   timeline) are the window's and stay in View.
-  - *General:* the library folder, as a pop-up showing the folder with
+  - *General:* the Appearance, System, Light or Dark (Light and Dark hold the app to
+    that look whatever the Mac is set to); the library folder, as a pop-up
+    showing the folder with
     Choose…, Reveal in Finder and No Library; and New scenes, the canvas
     size, frame rate and look File, "New…" starts on; and Presets, each
     with Install or Remove.
@@ -1093,6 +1113,9 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     ends, the playhead. Open windows follow at once.
   - *Export:* the format Export Movie starts on, and what Export Folder
     writes: movies, frames or stills.
+  - *Assistant:* the transcript's text size, the prompt entry's text size,
+    and the prompt's font, Monospaced or Proportional. Open windows follow
+    at once.
   - *AI:* "Connect through" chooses how the prompt reaches the AI, one of
     two; a status row under it says, with a coloured dot, whether that
     connection is ready ("Signed in · Max", "Not signed in", "No key"), the

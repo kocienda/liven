@@ -10,7 +10,8 @@ public enum ClayEntryStyler {
         let whole = NSRange(location: 0, length: storage.length)
         storage.beginEditing()
         storage.setAttributes([.font: font, .foregroundColor: tokens.text], range: whole)
-        let mono = NSFont.monospacedSystemFont(ofSize: font.pointSize * 0.93, weight: .regular)
+        // Code is set a little under a proportional base, and at the base's own size where the base is mono already.
+        let mono = font.isFixedPitch ? font : NSFont.monospacedSystemFont(ofSize: font.pointSize * 0.93, weight: .regular)
         func clip(_ range: NSRange) -> NSRange? {
             let r = NSIntersectionRange(range, whole)
             return r.length > 0 ? r : nil
@@ -76,7 +77,7 @@ open class ClayEntryTextView: NSTextView {
     /// Styles the text now, as each change does.
     public func restyle() {
         guard let storage = textStorage, !hasMarkedText() else { return }
-        let base = font ?? tokens.body
+        let base = font ?? tokens.entry
         let selection = selectedRanges
         ClayEntryStyler.apply(ClayEntryGrammar.style(storage.string), to: storage, font: base, tokens: tokens)
         selectedRanges = selection
@@ -90,6 +91,40 @@ open class ClayEntryTextView: NSTextView {
 
     open override var string: String {
         didSet { restyle() }
+    }
+
+    /// Return on a list item starts the next, or ends the list on an empty one; in a quote it carries the `>`.
+    open override func insertNewline(_ sender: Any?) {
+        if !apply(edit { ClayEntryEditing.returned(in: string, caret: $0) }) { super.insertNewline(sender) }
+    }
+
+    /// Tab on a list item nests it one level in; elsewhere it is the text view's own.
+    open override func insertTab(_ sender: Any?) {
+        if !apply(edit { ClayEntryEditing.tabbed(in: string, caret: $0, out: false) }) { super.insertTab(sender) }
+    }
+
+    /// Shift-Tab on a list item brings it one level out.
+    open override func insertBacktab(_ sender: Any?) {
+        if !apply(edit { ClayEntryEditing.tabbed(in: string, caret: $0, out: true) }) { super.insertBacktab(sender) }
+    }
+
+    /// The edit for a caret with nothing selected; a selection is the text view's to handle.
+    private func edit(_ make: (Int) -> ClayEntryEditing.Edit?) -> ClayEntryEditing.Edit? {
+        let range = selectedRange()
+        guard range.length == 0, !hasMarkedText() else { return nil }
+        return make(range.location)
+    }
+
+    /// Makes the change as typing would, so it is one undo step and the text is styled again.
+    private func apply(_ edit: ClayEntryEditing.Edit?) -> Bool {
+        guard let edit else { return false }
+        if shouldChangeText(in: edit.range, replacementString: edit.replacement) {
+            replaceCharacters(in: edit.range, with: edit.replacement)
+            didChangeText()
+        }
+        setSelectedRange(NSRange(location: edit.caret, length: 0))
+        scrollRangeToVisible(selectedRange())
+        return true
     }
 
     open override func draw(_ dirtyRect: NSRect) {
@@ -128,10 +163,12 @@ public final class ClayEntryView: NSView {
         super.init(frame: .zero)
         translatesAutoresizingMaskIntoConstraints = false
         textView.tokens = tokens
-        if textView.font == nil { textView.font = tokens.body }
+        // A text view comes with a face of its own, so the entry's is given outright.
+        textView.font = tokens.entry
         textView.isRichText = false
         textView.drawsBackground = false
         textView.isVerticallyResizable = true
+        textView.maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)
         textView.autoresizingMask = .width
         textView.textContainer?.widthTracksTextView = true
         textView.textContainerInset = NSSize(width: 7, height: padding)
@@ -169,6 +206,14 @@ public final class ClayEntryView: NSView {
 
     @objc private func textChanged() { fit() }
 
+    /// Gives the entry new type and colour: its face and size change, and what is typed is styled again.
+    public func use(_ tokens: ClayTokens) {
+        textView.tokens = tokens
+        textView.font = tokens.entry
+        textView.restyle()
+        fit()
+    }
+
     /// Fits the entry to its text.
     public func fit() {
         guard let height, let manager = textView.layoutManager, let container = textView.textContainer else { return }
@@ -176,6 +221,22 @@ public final class ClayEntryView: NSView {
         let content = manager.usedRect(for: container).height + 2 * padding
         let limit = hostHeight > 0 ? (hostHeight * limitShare).rounded(.down) : restingHeight
         height.constant = ClayEntrySizing.height(content: content, rest: restingHeight, limit: limit).height
+        fillEntry()
         textView.needsDisplay = true
+    }
+
+    public override func layout() {
+        super.layout()
+        fillEntry()
+    }
+
+    /// The text view fills the entry however little is typed, so its placeholder shows and a click anywhere in the
+    /// entry lands in it.
+    private func fillEntry() {
+        let room = scrollView.contentSize
+        textView.minSize = NSSize(width: 0, height: room.height)
+        if textView.frame.height < room.height || textView.frame.width != room.width {
+            textView.setFrameSize(NSSize(width: room.width, height: max(textView.frame.height, room.height)))
+        }
     }
 }

@@ -4,7 +4,7 @@
 // The window's controller tells it what is selected, where everything stands at the playhead, and the document,
 // whenever any of the three changes. It builds its panes again only when what is selected changes kind or count;
 // otherwise its controls read what they show again, so a field being typed in keeps its text unless its value
-// changed from elsewhere. Which pane shows is the toolbar's segment (`InspectorSegments`), as Keynote's Format,
+// changed from elsewhere. Which pane shows is chosen at the inspector's own head (`InspectorSegments`), as Keynote's Format,
 // Animate and Document: Format, what is selected but its acts; Acts, its acts; and Document, the document under two
 // tabs, Document and Style, as Keynote's document inspector has: the scene's size, rate, end and style, and the look
 // it is drawn in. With nothing selected only Document is offered.
@@ -22,6 +22,9 @@ final class InspectorView: NSView {
     private let scroll = NSScrollView()
     private let column = FlippedView()
     private let panes = NSStackView()
+    /// The selector at the inspector's head, Format, Acts and Document, as the sidebar's head has its tabs.
+    private let head = NSSegmentedControl(labels: InspectorSegment.allCases.map(\.title), trackingMode: .selectOne,
+                                          target: nil, action: nil)
 
     /// A change a control makes, for the window to save.
     var onEdit: (Edit) -> Void = { _ in }
@@ -31,10 +34,10 @@ final class InspectorView: NSView {
     var onRename: (SceneFile.Address, String) -> Void = { _, _ in }
     /// A time to put the playhead on: a still clicked in the Document tab's list.
     var onGoTo: (Double) -> Void = { _ in }
-    /// The segment shown, or the segments offered, changed: for the toolbar to show it.
+    /// The segment shown, or the segments offered, changed.
     var onSegment: () -> Void = {}
 
-    /// Which segment shows, moved by the selection and chosen in the toolbar.
+    /// Which segment shows, moved by the selection and chosen at the inspector's head.
     private(set) var segments = InspectorSegments()
     /// The selection as last told, to tell a change of it from a step of the playhead.
     private var told: [SceneFile.Address]?
@@ -77,6 +80,13 @@ final class InspectorView: NSView {
         }
         let line = NSBox()
         line.boxType = .separator
+        let headRule = NSBox()
+        headRule.boxType = .separator
+        head.target = self
+        head.action = #selector(choseSegment)
+        head.segmentDistribution = .fillEqually
+        head.setAccessibilityLabel("Inspector")
+        showHead()
 
         panes.orientation = .vertical
         panes.alignment = .leading
@@ -88,15 +98,25 @@ final class InspectorView: NSView {
         scroll.drawsBackground = false
         scroll.hasVerticalScroller = true
         scroll.autohidesScrollers = true
-        for v in [line, scroll, column, panes] as [NSView] { v.translatesAutoresizingMaskIntoConstraints = false }
+        for v in [line, head, headRule, scroll, column, panes] as [NSView] { v.translatesAutoresizingMaskIntoConstraints = false }
         addSubview(line)
+        addSubview(head)
+        addSubview(headRule)
         addSubview(scroll)
         NSLayoutConstraint.activate([
             line.leadingAnchor.constraint(equalTo: leadingAnchor),
             line.topAnchor.constraint(equalTo: topAnchor),
             line.bottomAnchor.constraint(equalTo: bottomAnchor),
             line.widthAnchor.constraint(equalToConstant: Self.separator),
-            scroll.topAnchor.constraint(equalTo: topAnchor),
+            // The head stands as the sidebar's does: 8 pt over and under it, 12 pt at its sides, a rule beneath.
+            head.topAnchor.constraint(equalTo: topAnchor, constant: 8),
+            head.leadingAnchor.constraint(equalTo: line.trailingAnchor, constant: 12),
+            head.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -12),
+            headRule.topAnchor.constraint(equalTo: head.bottomAnchor, constant: 8),
+            headRule.leadingAnchor.constraint(equalTo: line.trailingAnchor),
+            headRule.trailingAnchor.constraint(equalTo: trailingAnchor),
+            headRule.heightAnchor.constraint(equalToConstant: 1),
+            scroll.topAnchor.constraint(equalTo: headRule.bottomAnchor),
             scroll.leadingAnchor.constraint(equalTo: line.trailingAnchor),
             scroll.trailingAnchor.constraint(equalTo: trailingAnchor),
             scroll.bottomAnchor.constraint(equalTo: bottomAnchor),
@@ -142,7 +162,10 @@ final class InspectorView: NSView {
             told = selection
             let was = segments
             segments.selected(!selection.isEmpty)
-            if segments != was { onSegment() }
+            if segments != was {
+                showHead()
+                onSegment()
+            }
         }
         let now: Showing
         switch segments.shown {
@@ -171,13 +194,25 @@ final class InspectorView: NSView {
         }
     }
 
-    /// A segment chosen in the toolbar: its pane built, as a change of selection builds it.
+    /// A segment chosen at the head: its pane built, as a change of selection builds it.
     func choose(_ segment: InspectorSegment) {
         let was = segments
         segments.choose(segment)
+        showHead()
         guard segments != was, let document = context.document else { return }
         onSegment()
         tell(selection: context.selection, layout: context.layout, document: document)
+    }
+
+    /// The head shows the segment that shows and greys the ones not offered.
+    private func showHead() {
+        for s in InspectorSegment.allCases { head.setEnabled(segments.offers(s), forSegment: s.rawValue) }
+        head.selectedSegment = segments.shown.rawValue
+    }
+
+    @objc private func choseSegment() {
+        guard let segment = InspectorSegment(rawValue: head.selectedSegment) else { return }
+        choose(segment)
     }
 
     /// Shows the Acts segment, as a press on an act's bar asks, and opens the row of the act `id` names

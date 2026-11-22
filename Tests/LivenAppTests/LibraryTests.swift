@@ -43,15 +43,13 @@ final class LibraryTests: XCTestCase {
         let settings = Settings(defaults)
         XCTAssertTrue(settings.sidebarShown)
         XCTAssertEqual(settings.sidebarTab, .assistant)
-        XCTAssertEqual(settings.sidebarWidth, SidebarWidth.standard)
         settings.sidebarShown = false
         settings.sidebarTab = .library
-        settings.sidebarWidth = 9_000
         XCTAssertFalse(settings.sidebarShown)
         XCTAssertEqual(settings.sidebarTab, .library)
-        XCTAssertEqual(settings.sidebarWidth, SidebarWidth.most)
-        settings.sidebarWidth = 10
-        XCTAssertEqual(settings.sidebarWidth, SidebarWidth.least)
+        // A dragged width stays within the sidebar's limits; the window keeps it, and a new one opens at its share.
+        XCTAssertEqual(SidebarWidth.clamp(9_000), SidebarWidth.most)
+        XCTAssertEqual(SidebarWidth.clamp(10), SidebarWidth.least)
         settings.stylesFolder = scratch.appendingPathComponent("old-styles", isDirectory: true)
         settings.libraryFolder = library.folder
         XCTAssertEqual(settings.stylesFolder, library.folder(.styles))

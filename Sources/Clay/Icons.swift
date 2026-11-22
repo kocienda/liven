@@ -70,14 +70,15 @@ public enum ClayIcon: String, CaseIterable, Sendable {
     }
 }
 
-/// How a Copy is drawn where it stands: Tug's icon alone on a row, a block's header and a code fence, and the icon with
-/// the word only on the line that ends a turn.
+/// How a Copy is drawn where it stands: the icon alone on a code fence, and the icon with the word on the line that
+/// ends a turn. Those are the only two places one stands: a row and a block's header carry none, since their words
+/// can be selected and copied as any text is.
 public enum ClayCopyForm: Equatable, Sendable {
     case icon
     case iconAndWord
 
     /// The places a Copy stands.
-    public enum Place: CaseIterable, Sendable { case row, blockHeader, codeFence, turnEnd }
+    public enum Place: CaseIterable, Sendable { case codeFence, turnEnd }
 
     public static func at(_ place: Place) -> ClayCopyForm {
         place == .turnEnd ? .iconAndWord : .icon
@@ -87,11 +88,19 @@ public enum ClayCopyForm: Equatable, Sendable {
     public var word: String { self == .iconAndWord ? "COPY" : "" }
 }
 
-/// A Copy button in Tug's form for its place: the copy icon, then the check for a moment once pressed.
+/// A Copy button in Tug's form for its place: the copy icon, then the check for a moment once pressed. Under the
+/// pointer it darkens on a soft ground, so it reads as something to press.
 final class ClayCopyButton: NSButton {
     let form: ClayCopyForm
     private let tokens: ClayTokens
     private let payload: () -> String
+    private var shownIcon = ClayIcon.copy
+    private(set) var hovered = false {
+        didSet {
+            guard hovered != oldValue else { return }
+            show(shownIcon)
+        }
+    }
 
     init(_ place: ClayCopyForm.Place, tokens: ClayTokens, copy: @escaping () -> String) {
         form = ClayCopyForm.at(place)
@@ -106,19 +115,43 @@ final class ClayCopyButton: NSButton {
         target = self
         action = #selector(press)
         translatesAutoresizingMaskIntoConstraints = false
+        wantsLayer = true
+        layer?.cornerRadius = 4
         show(.copy)
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
+    /// Room round the icon and the word for the ground the pointer brings.
+    override var intrinsicContentSize: NSSize {
+        let size = super.intrinsicContentSize
+        return NSSize(width: size.width + 8, height: size.height + 4)
+    }
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        trackingAreas.forEach(removeTrackingArea)
+        addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .activeInKeyWindow, .inVisibleRect],
+                                       owner: self))
+    }
+
+    override func mouseEntered(with event: NSEvent) { hovered = true }
+    override func mouseExited(with event: NSEvent) { hovered = false }
+
     private func show(_ icon: ClayIcon) {
+        shownIcon = icon
+        let colour = hovered ? tokens.text : tokens.muted
+        contentTintColor = colour
+        effectiveAppearance.performAsCurrentDrawingAppearance {
+            layer?.backgroundColor = (hovered ? tokens.codeBackground : NSColor.clear).cgColor
+        }
         image = icon.image(size: tokens.copyIconSize)
         if form == .iconAndWord {
             imagePosition = .imageLeading
             attributedTitle = NSAttributedString(string: form.word, attributes: [
                 .font: NSFont.systemFont(ofSize: tokens.endLineSize - 1, weight: .medium),
-                .foregroundColor: tokens.muted,
+                .foregroundColor: colour,
                 .kern: 0.6,
             ])
         } else {

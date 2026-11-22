@@ -3,7 +3,7 @@
 // block stands open or folded.
 import Foundation
 
-/// The words of a tool call's block, Tug's header: `[dot] Name target… result | Copy ⌄`.
+/// The words of a tool call's block, Tug's header without its Copy: `[dot] Name target… result | ⌄`.
 public enum ClayToolText {
     /// The call's name, in the host's words when it gave some.
     public static func title(_ call: ToolCall) -> String {
@@ -40,7 +40,7 @@ public enum ClayToolText {
             .first { !$0.isEmpty }
     }
 
-    /// What Copy puts on the pasteboard: the call's input, then its result, as text.
+    /// The call as text: its input, then its result. What a call with no body of its own opens to.
     public static func copy(_ call: ToolCall) -> String {
         [call.input, call.result ?? ""].filter { !$0.isEmpty }.joined(separator: "\n\n")
     }

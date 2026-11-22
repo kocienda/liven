@@ -1,6 +1,8 @@
 // The sidebar down a document window's left, the full height: the assistant, which is the transcript, the status bar
-// and the prompt entry, and the library, its second tab. Whether it shows, which tab, and how wide it was dragged are
-// kept for every window and the next launch.
+// and the prompt entry, and the library, its second tab. Whether it shows and which tab are kept for every window and
+// the next launch, and so are the assistant's text sizes and the face the prompt is typed in, which Settings ▸
+// Assistant sets. How wide it was dragged is kept by its own window alone.
+import Clay
 import Foundation
 
 /// The sidebar's two tabs, in the order its segmented control shows them.
@@ -15,7 +17,8 @@ public enum SidebarTab: Int, CaseIterable {
     }
 }
 
-/// How wide the sidebar stands: about 360 pt, and dragged by its edge within limits.
+/// How wide the sidebar stands: its share of the window it opens in (`WindowLayout`), and dragged by its edge within
+/// limits.
 public enum SidebarWidth {
     public static let standard: CGFloat = 360
     public static let least: CGFloat = 260
@@ -39,13 +42,67 @@ public extension Settings {
         get { SidebarTab(rawValue: defaults.integer(forKey: "SidebarTab")) ?? .assistant }
         nonmutating set { defaults.set(newValue.rawValue, forKey: "SidebarTab") }
     }
+}
 
-    /// The sidebar's width as last dragged, within its limits.
-    var sidebarWidth: CGFloat {
-        get {
-            let kept = defaults.double(forKey: "SidebarWidth")
-            return kept > 0 ? SidebarWidth.clamp(CGFloat(kept)) : SidebarWidth.standard
+/// The face the prompt entry is typed in.
+public enum PromptFace: String, CaseIterable, Sendable {
+    case monospaced, proportional
+
+    public var title: String {
+        switch self {
+        case .monospaced: return "Monospaced"
+        case .proportional: return "Proportional"
         }
-        nonmutating set { defaults.set(Double(SidebarWidth.clamp(newValue)), forKey: "SidebarWidth") }
+    }
+}
+
+/// The assistant's text as Settings keeps it: the transcript's size, the prompt entry's size and its face.
+public struct AssistantText: Equatable, Sendable {
+    /// The sizes offered, in points, and the two the app starts on.
+    public static let sizes = 10...20
+    public static let standardTranscript = 12
+    public static let standardPrompt = 12
+
+    public var transcriptSize: Int
+    public var promptSize: Int
+    public var promptFace: PromptFace
+
+    public init(transcriptSize: Int = AssistantText.standardTranscript, promptSize: Int = AssistantText.standardPrompt,
+                promptFace: PromptFace = .monospaced) {
+        self.transcriptSize = Self.clamp(transcriptSize)
+        self.promptSize = Self.clamp(promptSize)
+        self.promptFace = promptFace
+    }
+
+    /// A size held within the ones offered.
+    public static func clamp(_ size: Int) -> Int {
+        min(max(size, sizes.lowerBound), sizes.upperBound)
+    }
+
+    /// Clay's tokens at these sizes: the transcript's body, with what is measured from it, and the entry's size and
+    /// face.
+    public var tokens: ClayTokens {
+        var tokens = ClayTokens.standard.withBody(CGFloat(transcriptSize))
+        tokens.entrySize = CGFloat(promptSize)
+        tokens.entryMono = promptFace == .monospaced
+        return tokens
+    }
+}
+
+public extension Settings {
+    /// The assistant's text sizes and the prompt's face: the standard ones until Settings ▸ Assistant says otherwise.
+    var assistantText: AssistantText {
+        get {
+            let transcript = defaults.integer(forKey: "TranscriptTextSize")
+            let prompt = defaults.integer(forKey: "PromptTextSize")
+            return AssistantText(transcriptSize: transcript > 0 ? transcript : AssistantText.standardTranscript,
+                                 promptSize: prompt > 0 ? prompt : AssistantText.standardPrompt,
+                                 promptFace: defaults.string(forKey: "PromptFace").flatMap(PromptFace.init(rawValue:)) ?? .monospaced)
+        }
+        nonmutating set {
+            defaults.set(newValue.transcriptSize, forKey: "TranscriptTextSize")
+            defaults.set(newValue.promptSize, forKey: "PromptTextSize")
+            defaults.set(newValue.promptFace.rawValue, forKey: "PromptFace")
+        }
     }
 }

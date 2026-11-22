@@ -129,10 +129,12 @@ final class AssistantView: NSView, NSTextViewDelegate {
 
     static let toolbarHeight: CGFloat = 44
 
-    let transcriptView = ClayTranscriptView()
+    /// The text sizes and the prompt's face the views were last given, from Settings.
+    private var text = Settings().assistantText
+    private(set) lazy var transcriptView = ClayTranscriptView(tokens: text.tokens)
     let statusBar = ClayStatusBarView()
     private let input = PromptTextView()
-    private lazy var entry = ClayEntryView(textView: input)
+    private lazy var entry = ClayEntryView(textView: input, tokens: text.tokens)
     private let sendButton = SubmitButton()
     private let queueButton = SubmitButton()
     private let queued = NSTextField(labelWithString: "")
@@ -278,6 +280,16 @@ final class AssistantView: NSView, NSTextViewDelegate {
 
     /// A prompt went: the transcript follows its bottom again.
     func sent() { transcriptView.sent() }
+
+    /// Settings changed: the transcript and the entry take the text sizes and the face now set, where they differ.
+    func settingsChanged() {
+        let now = Settings().assistantText
+        guard now != text else { return }
+        let was = text
+        text = now
+        if now.transcriptSize != was.transcriptSize { transcriptView.tokens = now.tokens }
+        entry.use(now.tokens)
+    }
 
     @objc private func sendOrStop() {
         if running { onStop?() } else { send() }
