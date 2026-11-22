@@ -684,8 +684,12 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   kept; a time typed anywhere is still read as the scene writes it.
   A press on the ruler puts the playhead there and a drag scrubs. The
   boundary above the timeline drags, and its height is kept for every
-  window. A window opens with the timeline collapsed to the strip and the
-  ruler, which still play and scrub, the rows being mostly the assistant's to
+  window. A window opens with the timeline collapsed to the strip and, under
+  it, the ruler as a track of its own: a rounded well the width of the
+  timeline with the whole scene in it, its time, beats, stills and end, the
+  time played washed in the accent up to the playhead. It plays, scrubs and
+  moves a marker as the ruler does, and there is no zoom while it is
+  collapsed. The rows are mostly the assistant's to
   write; the strip's disclosure button or View, "Expand Timeline" (⌥⌘T)
   shows the rows in that window, and "Collapse Timeline" folds them again.
   Settings' Timeline pane, "Expand the timeline in new windows", opens every

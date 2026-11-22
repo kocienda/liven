@@ -230,7 +230,7 @@ final class TimelineView: NSView {
             case .beat(let name)?: self.editName(of: .beat(name))
             case .still(let name)?: self.editName(of: .still(name))
             case .end?: return
-            case nil: self.onAddBeat(max(self.scale.time(at: Double(x - Self.namesWidth) + self.offset), 0))
+            case nil: self.onAddBeat(max(self.scale.time(at: Double(x - self.rulerLeft) + self.rulerOffset), 0))
             }
         }
         names.onToggle = { [weak self] address in self?.toggle(address) }
@@ -436,10 +436,24 @@ final class TimelineView: NSView {
 
     private var lanesWidth: Double { max(Double(visibleLanes.width), 1) }
 
-    /// The scale on screen: the one a drag froze, else the one that fits the scene at the zoom asked for.
+    /// The scale on screen: the one a drag froze, else the one that fits the scene, at the zoom asked for while the
+    /// rows show and across the whole track while they are folded away.
     var scale: TimelineScale {
-        frozen ?? TimelineScale.fitted(width: lanesWidth, length: length, fps: timeline.fps, zoom: zoom.doubleValue)
+        if let frozen { return frozen }
+        guard folded else { return lanesScale }
+        let width = max(Double(bounds.width) - 2 * TimelineHeights.foldedInset, 1)
+        return TimelineScale.fitted(width: width, length: length, fps: timeline.fps)
     }
+
+    /// The rows' scale, kept at its zoom while they are folded away.
+    private var lanesScale: TimelineScale {
+        TimelineScale.fitted(width: lanesWidth, length: length, fps: timeline.fps, zoom: zoom.doubleValue)
+    }
+
+    /// Where the ruler's time begins: past the names' column, or at the folded track's edge.
+    private var rulerLeft: CGFloat { folded ? CGFloat(TimelineHeights.foldedInset) : Self.namesWidth }
+    /// The ruler's sideways scroll: the rows', and none while they are folded away, the track showing the whole scene.
+    private var rulerOffset: Double { folded ? 0 : offset }
 
     /// Holds the scale still for a drag, whatever the scene's length becomes in the drag's preview.
     func freezeScale() { frozen = scale }
@@ -466,8 +480,10 @@ final class TimelineView: NSView {
         readout.frame.size.width = max(readout.frame.width, endReadout.fittingSize.width)
         disclosure.frame = NSRect(x: 6, y: (strip - 24) / 2, width: 24, height: 24)
         readout.frame.origin = NSPoint(x: disclosure.frame.maxX + 4, y: (strip - readout.frame.height) / 2)
+        // Folded, the track shows the whole scene, so there is nothing to zoom and the loop toggle ends the strip.
+        zoom.isHidden = folded
         zoom.frame = NSRect(x: w - 12 - 120, y: (strip - 18) / 2, width: 120, height: 18)
-        loop.frame = NSRect(x: zoom.frame.minX - 12 - 28, y: (strip - 24) / 2, width: 28, height: 24)
+        loop.frame = NSRect(x: (folded ? w - 8 : zoom.frame.minX - 12) - 28, y: (strip - 24) / 2, width: 28, height: 24)
         endReadout.sizeToFit()
         endReadout.frame.origin = NSPoint(x: loop.frame.minX - 8 - endReadout.frame.width, y: (strip - endReadout.frame.height) / 2)
         // The five buttons are centred on the strip, as a player's are, and kept clear of the readout at the left.
@@ -484,33 +500,36 @@ final class TimelineView: NSView {
         let noteRight = (endReadout.isHidden ? loop.frame.minX : endReadout.frame.minX) - 16
         let noteWidth = min(noteLabel.frame.width, max(noteRight - noteLeft, 0))
         noteLabel.frame = NSRect(x: noteRight - noteWidth, y: (strip - noteLabel.frame.height) / 2, width: noteWidth, height: noteLabel.frame.height)
-        self.ruler.frame = NSRect(x: 0, y: strip, width: w, height: ruler)
+        self.ruler.frame = NSRect(x: 0, y: strip, width: w, height: folded ? max(bounds.height - strip, 0) : ruler)
         let top = strip + ruler
         names.frame = NSRect(x: 0, y: top, width: Self.namesWidth, height: max(bounds.height - top, 0))
         rows.frame = NSRect(x: Self.namesWidth, y: top, width: max(w - Self.namesWidth, 0), height: max(bounds.height - top, 0))
         boundary.frame = NSRect(x: 0, y: 0, width: w, height: 4)
         let s = scale
+        let rowsScale = folded ? lanesScale : s
         let visible = visibleLanes
         // Floored, so a scale that fits by arithmetic never asks for a scroller by a rounding.
-        lanes.frame = NSRect(x: 0, y: 0, width: max(CGFloat(s.contentWidth).rounded(.down), visible.width), height: max(lanes.contentHeight, visible.height))
-        lanes.scale = s
+        lanes.frame = NSRect(x: 0, y: 0, width: max(CGFloat(rowsScale.contentWidth).rounded(.down), visible.width), height: max(lanes.contentHeight, visible.height))
+        lanes.scale = rowsScale
         lanes.length = length
         self.ruler.scale = s
         self.ruler.length = length
         self.ruler.fps = timeline.fps
-        self.ruler.left = Self.namesWidth
+        self.ruler.left = rulerLeft
+        self.ruler.right = folded ? CGFloat(TimelineHeights.foldedInset) : 0
+        self.ruler.track = folded
         showPlayhead()
     }
 
     private func showPlayhead() {
         let t = timeline.time(of: playheadFrame)
         ruler.playhead = t
-        ruler.offset = offset
+        ruler.offset = rulerOffset
         lanes.playhead = t
     }
 
     @objc private func scrolled(_ note: Notification) {
-        ruler.offset = offset
+        ruler.offset = rulerOffset
         names.offset = verticalOffset
     }
 
@@ -518,7 +537,7 @@ final class TimelineView: NSView {
 
     /// A pinch on the ruler or the rows widens or narrows the scale.
     override func magnify(with event: NSEvent) {
-        guard zoom.isEnabled else { return }
+        guard zoom.isEnabled, !folded else { return }
         zoom.doubleValue = min(max(zoom.doubleValue + Double(event.magnification), 0), 1)
         let p = rows.contentView.convert(event.locationInWindow, from: nil)
         zoom(keeping: Double(p.x) - offset)
@@ -545,7 +564,7 @@ final class TimelineView: NSView {
             return
         case .drag: break
         }
-        let t = scale.time(at: Double(x - Self.namesWidth) + offset)
+        let t = scale.time(at: Double(x - rulerLeft) + rulerOffset)
         onScrub(timeline.clamp(Int((t * timeline.fps).rounded())))
     }
 
@@ -615,6 +634,11 @@ final class TimelineRulerView: NSView {
     var offset = 0.0 { didSet { if offset != oldValue { needsDisplay = true } } }
     /// Where the lanes begin, past the names' column.
     var left: CGFloat = 0 { didSet { needsDisplay = true } }
+    /// What the ruler leaves at its right edge: none over the rows, the folded track's inset.
+    var right: CGFloat = 0 { didSet { if right != oldValue { needsDisplay = true } } }
+    /// Whether the ruler is the folded timeline's track: a rounded well standing alone, the whole scene in it, the
+    /// time played washed in the accent, and its lines ending with it rather than running on to rows that are away.
+    var track = false { didSet { if track != oldValue { needsDisplay = true } } }
     var enabled = false { didSet { needsDisplay = true } }
     var beats: [SceneSchedule.Beat] = [] { didSet { needsDisplay = true } }
     /// The beat selected, whose marker is filled.
@@ -656,23 +680,38 @@ final class TimelineRulerView: NSView {
     override func draw(_ dirtyRect: NSRect) {
         NSColor.windowBackgroundColor.setFill()
         bounds.fill()
-        NSColor.separatorColor.setFill()
-        NSRect(x: 0, y: bounds.height - 1, width: bounds.width, height: 1).fill()
-        NSRect(x: 0, y: 0, width: bounds.width, height: 1).fill()
+        // Where the time is drawn: over the lanes, or in the folded track.
+        let field = NSRect(x: left, y: 0, width: max(bounds.width - left - right, 0), height: track ? CGFloat(TimelineHeights.foldedTrack) : bounds.height)
+        let well = NSBezierPath(roundedRect: field.insetBy(dx: 0.5, dy: 0.5), xRadius: 6, yRadius: 6)
+        if track {
+            NSColor.labelColor.withAlphaComponent(0.05).setFill()
+            well.fill()
+            NSColor.separatorColor.setStroke()
+            well.stroke()
+        } else {
+            NSColor.separatorColor.setFill()
+            NSRect(x: 0, y: bounds.height - 1, width: bounds.width, height: 1).fill()
+            NSRect(x: 0, y: 0, width: bounds.width, height: 1).fill()
+        }
         guard let scale, enabled else { return }
 
         NSGraphicsContext.saveGraphicsState()
-        NSRect(x: left, y: 0, width: bounds.width - left, height: bounds.height).clip()
+        if track { NSBezierPath(roundedRect: field.insetBy(dx: 1, dy: 1), xRadius: 5, yRadius: 5).addClip() } else { field.clip() }
         // Past the end: somewhere to drag to, greyed.
         let end = x(of: length)
         NSColor.quaternaryLabelColor.withAlphaComponent(0.25).setFill()
-        NSRect(x: end, y: 0, width: max(bounds.width - end, 0), height: bounds.height).fill()
+        NSRect(x: end, y: 0, width: max(field.maxX - end, 0), height: field.height).fill()
+        // In the track, the time played: a wash of the accent up to the playhead, as a player's scrubber fills.
+        if track {
+            NSColor.controlAccentColor.withAlphaComponent(0.12).setFill()
+            NSRect(x: field.minX, y: 0, width: max(x(of: playhead).rounded() - field.minX, 0), height: field.height).fill()
+        }
 
         // The time band on top: its ticks stand on the band's foot, its labels over them; the markers' band under it.
         let timeTop = CGFloat(TimelineHeights.timeBandTop)
         let timeFoot = timeTop + CGFloat(TimelineHeights.timeBand)
         NSColor.separatorColor.withAlphaComponent(0.5).setFill()
-        NSRect(x: left, y: timeFoot - 1, width: bounds.width - left, height: 1).fill()
+        NSRect(x: left, y: timeFoot - 1, width: field.width, height: 1).fill()
         let (minor, major) = scale.ticks(in: units, fps: fps)
         let first = max(0, ((offset - 1) / scale.pointsPerSecond / minor).rounded(.down))
         let last = ((offset + Double(bounds.width)) / scale.pointsPerSecond / minor).rounded(.up)
@@ -696,7 +735,7 @@ final class TimelineRulerView: NSView {
         // markers' tags so a name is never struck through.
         let p = x(of: playhead).rounded()
         NSColor.controlAccentColor.setFill()
-        NSRect(x: p - 0.5, y: timeFoot - 4, width: 1, height: bounds.height - (timeFoot - 4)).fill()
+        NSRect(x: p - 0.5, y: timeFoot - 4, width: 1, height: field.height - (timeFoot - 4)).fill()
 
         // The markers, in the band under the time: the name in a tag, filled where the beat is selected, the end's
         // in grey; and the marker's line, up through the ticks and down its band to the rows, leaving the seconds'
@@ -708,7 +747,7 @@ final class TimelineRulerView: NSView {
             let selected = selectedBeat.map { m.marker == .beat($0) } ?? false || selectedStill.map { m.marker == .still($0) } ?? false
             let tint = selected ? NSColor.controlAccentColor : m.marker == .end ? NSColor.secondaryLabelColor : still ? Self.stillTint : Self.beatTint
             tint.setFill()
-            NSRect(x: m.x - 0.5, y: timeFoot - 9, width: 1, height: bounds.height - (timeFoot - 9)).fill()
+            NSRect(x: m.x - 0.5, y: timeFoot - 9, width: 1, height: field.height - (timeFoot - 9)).fill()
             let color = selected ? NSColor.white : NSColor.labelColor
             if still {
                 // A still: the window's own ground under an outline, and a diamond before the name.
@@ -734,7 +773,9 @@ final class TimelineRulerView: NSView {
         }
 
         NSGraphicsContext.current?.cgContext.setAlpha(1)
-        // The playhead's head, a small pennant on the time band's foot, over its line.
+        // The playhead's head, a small pennant on the time band's foot, over its line. The track lets it overhang
+        // its edge, so the head is whole at the scene's start and its end.
+        if track { NSGraphicsContext.restoreGraphicsState() }
         NSColor.controlAccentColor.setFill()
         let head = NSBezierPath()
         head.move(to: NSPoint(x: p - 5, y: timeFoot - 10))
@@ -742,7 +783,7 @@ final class TimelineRulerView: NSView {
         head.line(to: NSPoint(x: p, y: timeFoot - 4))
         head.close()
         head.fill()
-        NSGraphicsContext.restoreGraphicsState()
+        if !track { NSGraphicsContext.restoreGraphicsState() }
     }
 
     override func mouseDown(with event: NSEvent) { press(event, .down) }
@@ -754,7 +795,7 @@ final class TimelineRulerView: NSView {
         let p = convert(event.locationInWindow, from: nil)
         if phase == .down {
             pressing = .none
-            if p.x < left { return }
+            if p.x < left || p.x > bounds.width - right { return }
             // A marker is pressed on its tag, the end over a beat and a later beat over an earlier; anywhere else the
             // ruler scrubs. A double-click is the second press's alone, and scrubs nothing.
             let hit = greyed ? nil : markers().last(where: { $0.tag.insetBy(dx: -2, dy: -2).contains(p) })
@@ -771,7 +812,7 @@ final class TimelineRulerView: NSView {
         }
         switch pressing {
         case .none: return
-        case .scrub: onPress(max(p.x, left), phase)
+        case .scrub: onPress(min(max(p.x, left), bounds.width - right), phase)
         case .marker(let m, let x, var travelled):
             if phase == .drag && !travelled && abs(p.x - x) < 3 { return }
             if phase == .drag { travelled = true }

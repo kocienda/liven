@@ -172,10 +172,14 @@ public enum TimelineHeights {
     /// The transport's height the timeline took the place of: a new window is taller by the difference.
     public static let transport = 40.0
 
-    /// The strip and the ruler: what is left when the timeline is folded, which still plays and scrubs.
-    public static var folded: Double { strip + ruler }
+    /// The folded timeline's track stands in from the timeline's sides and its foot by this much.
+    public static let foldedInset = 12.0
+    /// The folded track: the ruler's two bands and a little under the markers, so a tag stands clear of its edge.
+    public static var foldedTrack: Double { ruler + 3 }
+    /// The strip and the track with its foot: what is left when the timeline is folded, which still plays and scrubs.
+    public static var folded: Double { strip + foldedTrack + foldedInset }
     /// The strip, the ruler and the starting rows.
-    public static var starting: Double { folded + row * Double(startingRows) }
+    public static var starting: Double { strip + ruler + row * Double(startingRows) }
 
     /// A dragged height kept between the folded one and what leaves the canvas `leastCanvas` of `available`, the
     /// height the canvas and the timeline share.
