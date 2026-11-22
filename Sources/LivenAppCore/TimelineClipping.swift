@@ -84,15 +84,15 @@ public enum TimelineClipping {
     // MARK: reading text
 
     /// The clip a text pastes: one act, written as a key and its table (`move = { … }`, or `[move]` and its keys), or
-    /// a list of one move. `lead` is the private type's; without it a fly's lead is its `flight`, where it says one.
+    /// a list of one move or accent. `lead` is the private type's; without it a fly's lead is its `flight`, where it says one.
     public static func clip(text: String, lead: Double? = nil) -> Result<Clip, Placing.Refusal> {
         let refused = refusal("The pasteboard holds no act: paste one act's table, such as `move = { at = 1, to = [400, 300] }`")
         guard let file = try? SceneFile(text: text) else { return .failure(refused) }
         let values = file.values
         guard values.count == 1, let (act, value) = values.first, Acting.names.contains(act) else { return .failure(refused) }
         var table = value as? [String: Any]
-        if table == nil, act == "move", let list = value as? [Any] {
-            guard list.count == 1 else { return .failure(refusal("The pasteboard holds \(list.count) moves: paste one act at a time")) }
+        if table == nil, act == "move" || act == "accent", let list = value as? [Any] {
+            guard list.count == 1 else { return .failure(refusal("The pasteboard holds \(list.count) \(act)s: paste one act at a time")) }
             table = list[0] as? [String: Any]
         }
         guard let table, !table.isEmpty else { return .failure(refused) }
@@ -138,10 +138,10 @@ public enum TimelineClipping {
         if act == "tuck", Placing.current(thing + "in", file) != nil {
             return .failure(refusal("A `tuck` is for a shape in no group, and `\(thing)` is in one"))
         }
-        if act == "move", Acting.source("move", of: thing, in: file)?.1 != nil {
-            return .failure(refusal("`\(thing)`'s moves come from its template: change them there, in the text"))
+        if act == "move" || act == "accent", Acting.source(act, of: thing, in: file)?.1 != nil {
+            return .failure(refusal("`\(thing)`'s \(act)s come from its template: change them there, in the text"))
         }
-        if group { for k in ["stagger", "size", "morph"] { table[k] = nil } }
+        if group { for k in act == "accent" ? ["stagger"] : ["stagger", "size", "morph"] { table[k] = nil } }
 
         // The start at the playhead, on the beat it stands on.
         let start = max(time, 0)
@@ -151,12 +151,12 @@ public enum TimelineClipping {
         let pairs = self.pairs(act, table)
         let name = "Paste \(Acting.title(act))"
 
-        if act == "move" {
-            // Among the row's moves by when each starts.
-            let moves = row.bars.filter { $0.act == "move" }
+        if act == "move" || act == "accent" {
+            // Among the row's moves, or accents, by when each starts.
+            let moves = row.bars.filter { $0.act == act }
             let index = moves.filter { $0.start <= start }.count
             let edit = Edit(name, needs: [thing]) { file in
-                let address = thing + "move"
+                let address = thing + act
                 guard let existing = file.value(at: address) else { return try file.set(pairs, at: address) }
                 if !(existing is [Any]) { try file.wrap(at: address) }
                 let count = (file.value(at: address) as? [Any])?.count ?? 0

@@ -2,7 +2,9 @@
 // engine gives a key the file does not say, are one table here, written after `Scene.init`, which reads them. An act
 // is a row: its name and its time as written. A new act is written with the keys it needs to read and nothing else,
 // at the playhead to two places, as an inline table on the thing; a second move wraps the lone one as the first of a
-// list and goes after it. An act the thing's template gives is shown and not changed.
+// list and goes after it. An act the thing's template gives is shown and not changed. A named move's use (`enter`,
+// `leave`, an entry of `accent`) is a row too, among the acts it stands for, whose fields are the move, its time,
+// length and curve and its params; a use written as the move's name alone becomes a table when a field is set.
 
 import Foundation
 import LivenKit
@@ -23,6 +25,10 @@ public enum Acting {
         case cell
         /// A word.
         case word
+        /// A curve: a name, four numbers of a bezier, or `spring` and its bounce.
+        case ease
+        /// One of a list of words: a pop-up of them.
+        case choice([String])
     }
 
     /// A style's duration an act falls back on.
@@ -49,9 +55,9 @@ public enum Acting {
     }
 
     /// The acts in the order the engine plays them.
-    public static let names = ["fly", "appear", "move", "tuck", "exit", "blink", "type"]
+    public static let names = ["fly", "appear", "move", "accent", "tuck", "exit", "blink", "type"]
     /// The acts a group takes.
-    public static let groupNames = ["fly", "appear", "move", "exit", "blink"]
+    public static let groupNames = ["fly", "appear", "move", "accent", "exit", "blink"]
 
     /// An act's keys in the order the inspector shows them; a group's move takes no `stagger`, `size` or `morph`.
     public static func keys(of act: String, group: Bool = false) -> [Key] {
@@ -59,19 +65,25 @@ public enum Acting {
         case "fly":
             return [Key("land", "Land", .time, required: true), Key("from", "From", .pair), Key("from_at", "From At", .pair),
                     Key("flight", "Flight", .number, motion: .flight), Key("spin", "Spin", .number, motion: .spin),
-                    Key("scale", "Scale", .number, fallback: "1"), Key("fade", "Fade", .number, fallback: "0")]
+                    Key("scale", "Scale", .number, fallback: "1"), Key("fade", "Fade", .number, fallback: "0"), Key("ease", "Ease", .ease, fallback: "out-cubic")]
         case "appear":
-            return [Key("at", "At", .time, required: true), Key("dur", "Duration", .number, motion: .move), Key("scale", "Scale", .number, fallback: "0.72")]
+            return [Key("at", "At", .time, required: true), Key("dur", "Duration", .number, motion: .move), Key("scale", "Scale", .number, fallback: "0.72"), Key("spin", "Spin", .number, fallback: "0"), Key("ease", "Ease", .ease, fallback: "out-cubic")]
         case "move":
             let all = [Key("at", "At", .time, required: true), Key("stagger", "Stagger", .number, fallback: "0"), Key("dur", "Duration", .number, motion: .move),
                        Key("to", "To", .pair), Key("size", "Size", .size), Key("scale", "Scale", .number), Key("tilt", "Tilt", .number, fallback: "0"),
-                       Key("morph", "Morph", .flag(false)), Key("fade", "Fade", .number), Key("gone", "Gone", .flag(false)), Key("arc", "Arc", .number, fallback: "0")]
+                       Key("morph", "Morph", .flag(false)), Key("fade", "Fade", .number), Key("gone", "Gone", .flag(false)), Key("arc", "Arc", .number, fallback: "0"), Key("ease", "Ease", .ease, fallback: "in-out-cubic")]
             return group ? all.filter { !["stagger", "size", "morph"].contains($0.name) } : all
+        case "accent":
+            let all = [Key("at", "At", .time, required: true), Key("stagger", "Stagger", .number, fallback: "0"), Key("dur", "Duration", .number, motion: .move),
+                       Key("scale", "Scale", .number, fallback: "1"), Key("by", "By", .pair, fallback: "0, 0"), Key("tilt", "Tilt", .number, fallback: "0"),
+                       Key("fade", "Fade", .number, fallback: "0"), Key("wave", "Wave", .word, fallback: "bump or swing"), Key("count", "Count", .number, fallback: "1"),
+                       Key("decay", "Decay", .flag(false))]
+            return group ? all.filter { $0.name != "stagger" } : all
         case "tuck":
             return [Key("cell", "Cell", .cell, required: true), Key("at", "At", .time, fallback: "snap"), Key("stagger", "Stagger", .number, fallback: "0"),
-                    Key("dur", "Duration", .number, motion: .tuck), Key("fit", "Fit", .word, fallback: "rect, width or box"), Key("light", "Light", .flag(false))]
+                    Key("dur", "Duration", .number, motion: .tuck), Key("fit", "Fit", .word, fallback: "rect, width or box"), Key("light", "Light", .flag(false)), Key("ease", "Ease", .ease, fallback: "in-out-cubic")]
         case "exit":
-            return [Key("at", "At", .time, required: true), Key("dur", "Duration", .number, motion: .flight), Key("by", "By", .pair, fallback: "0, 0"), Key("fade", "Fade", .flag(true))]
+            return [Key("at", "At", .time, required: true), Key("dur", "Duration", .number, motion: .flight), Key("by", "By", .pair, fallback: "0, 0"), Key("fade", "Fade", .flag(true)), Key("scale", "Scale", .number, fallback: "1"), Key("spin", "Spin", .number, fallback: "0"), Key("ease", "Ease", .ease, fallback: "in-cubic")]
         case "blink":
             return [Key("at", "At", .time, required: true), Key("on", "On", .number, fallback: "0.5"), Key("off", "Off", .number, fallback: "0.4"),
                     Key("count", "Count", .number, fallback: "3"), Key("stay", "Stay", .flag(true))]
@@ -91,17 +103,19 @@ public enum Acting {
     /// One act of a thing.
     public struct Row: Equatable {
         public let act: String
-        /// Which of several moves, in file order; nil for an act written as one table.
+        /// Which of several moves or accents, in file order; nil for an act written as one table.
         public let index: Int?
-        /// How many moves the thing has, where the act is one of a list.
+        /// How many moves or accents the thing has, where the act is one of a list.
         public let count: Int
         /// Where the act's table is read: on the thing, or on its template.
         public let address: SceneFile.Address
         /// The template that gives it, where the thing itself does not write it.
         public let template: String?
+        /// The named move a use is of (`enter = "pop"`); nil for an act the file writes out.
+        public var move: String? = nil
 
-        /// "move", or "move 2" where the thing has several.
-        public var name: String { index.map { count > 1 ? "\(act) \($0 + 1)" : act } ?? act }
+        /// "move", or "move 2" where the thing has several; a named move's use is its move's name.
+        public var name: String { move ?? index.map { count > 1 ? "\(act) \($0 + 1)" : act } ?? act }
         /// What tells this row from the thing's others.
         public var id: String { act + (index.map { "#\($0)" } ?? "") }
     }
@@ -120,20 +134,85 @@ public enum Acting {
         return file.value(at: given) != nil ? (given, like) : nil
     }
 
-    /// The acts a thing has, in the engine's order, several moves in file order.
+    /// The keys rows are listed by: the acts in the engine's order, `enter` with the arrivals and `leave` with the
+    /// exits. `accent` holds raw accents and named ones alike.
+    static func order(group: Bool) -> [String] {
+        (group ? groupNames : names).flatMap { act -> [String] in
+            act == "appear" ? ["appear", "enter"] : act == "exit" ? ["exit", "leave"] : [act]
+        }
+    }
+
+    /// The move a use names: `"pop"`, or `{ move = "pop", … }`; nil for a raw act.
+    static func moveName(_ value: Any?) -> String? {
+        (value as? String) ?? (value as? [String: Any])?["move"] as? String
+    }
+
+    /// The acts a thing has, in the engine's order, several moves or accents in file order, a named move's use among
+    /// the acts it becomes.
     public static func rows(of thing: SceneFile.Address, in file: SceneFile) -> [Row] {
         var rows: [Row] = []
-        for act in isGroup(thing, in: file) ? groupNames : names {
+        for act in order(group: isGroup(thing, in: file)) {
             guard let (at, template) = source(act, of: thing, in: file) else { continue }
-            if let list = file.value(at: at) as? [Any] {
+            let value = file.value(at: at)
+            if act == "enter" || act == "leave" {
+                if let move = moveName(value) { rows.append(Row(act: act, index: nil, count: 1, address: at, template: template, move: move)) }
+                continue
+            }
+            func named(_ v: Any?) -> String? { act == "accent" ? moveName(v) : nil }
+            if let list = value as? [Any] {
                 for i in list.indices {
-                    rows.append(Row(act: act, index: i, count: list.count, address: SceneFile.Address(at.steps + [.index(i)]), template: template))
+                    rows.append(Row(act: act, index: i, count: list.count, address: SceneFile.Address(at.steps + [.index(i)]), template: template, move: named(list[i])))
                 }
             } else {
-                rows.append(Row(act: act, index: nil, count: 1, address: at, template: template))
+                rows.append(Row(act: act, index: nil, count: 1, address: at, template: template, move: named(value)))
             }
         }
         return rows
+    }
+
+    /// A named move's use's keys in the order the inspector shows them: the move, a pop-up of the moves of its role;
+    /// its time, length and curve, each falling back on the move's own; and one field per param, a choice a pop-up
+    /// of its options, each falling back on the move's default.
+    public static func keys(forMove move: Move, catalog: MotionCatalog) -> [Key] {
+        let peers = catalog.moves.compactMap(\.move).filter { $0.role == move.role }.map(\.name)
+        var keys = [Key("move", "Move", .choice(peers), required: true),
+                    Key("at", "At", .time, fallback: move.role == .leave ? "snap" : "0"),
+                    Key("dur", "Duration", .number, fallback: FieldValue.number(move.dur, places: 3)),
+                    Key("ease", "Ease", .ease, fallback: move.curveName)]
+        for name in move.params.keys.sorted() {
+            let given = move.params[name]
+            let fallback = given.map { FieldValue.text($0) }
+            if let options = move.choices[name] {
+                keys.append(Key(name, title(name), .choice(options.keys.sorted()), fallback: fallback))
+            } else {
+                keys.append(Key(name, title(name), given is String ? .word : .number, fallback: fallback))
+            }
+        }
+        return keys
+    }
+
+    /// A use written as the move's name alone (`enter = "pop"`) written as a table (`{ move = "pop" }`), so a key
+    /// can be set in it.
+    static func tabled(_ row: Row, in file: inout SceneFile) throws {
+        guard let move = row.move, file.value(at: row.address) is String else { return }
+        try file.set([("move", move)] as [(String, Any)], at: row.address)
+    }
+
+    /// The edit that makes a named move's use another move, named "Enter Move": its time, length and curve kept, and
+    /// the params the new move does not take dropped. A use written as a name stays a name.
+    public static func setMove(to name: String, in row: Row, of thing: SceneFile.Address, catalog: MotionCatalog) -> Edit {
+        Edit("\(title(row.act)) Move", needs: [thing]) { file in
+            try own(row)
+            guard let old = row.move else { throw Placing.Refusal(message: "The `\(row.act)` is no named move") }
+            guard let new = try catalog.move(named: name) else { throw Placing.Refusal(message: "There is no move `\(name)`") }
+            if let was = try catalog.move(named: old), was.role != new.role {
+                throw Placing.Refusal(message: "`\(name)` is a move to \(new.role.rawValue), and this one is to \(was.role.rawValue)")
+            }
+            guard let table = file.value(at: row.address) as? [String: Any] else { return try file.set(name, at: row.address) }
+            let kept = Set(["move", "at", "dur", "ease"]).union(new.params.keys)
+            for key in table.keys.sorted() where !kept.contains(key) { try file.remove(at: row.address + key) }
+            try file.set(name, at: row.address + "move")
+        }
     }
 
     /// A row's head: the act and its time as written ("fly · 0.18", "move 2 · sessions").
@@ -142,17 +221,21 @@ public enum Acting {
         return time.isEmpty ? row.name : row.name + " · " + time
     }
 
-    /// The acts a thing may take and does not have: a move, unless its template gives its moves, since one written on
+    /// The acts a thing may take and does not have: a move or an accent, unless its template gives them, since one written on
     /// the shape would be read into the template's and not after it; `fly` and `appear` only when it has neither,
     /// since the engine reads one and ignores the other; `tuck` only for a shape in no group, and only when the scene
-    /// has cells; `type` only for a `text`.
+    /// has cells; `type` only for a `text`. Of named moves: `enter` with no `fly`, `appear` or `enter`, `leave` with no
+    /// `exit` or `leave`, and an accent's moves wherever a raw accent may go.
     public static func addable(to thing: SceneFile.Address, in file: SceneFile, cells: [String]) -> [String] {
         let group = isGroup(thing, in: file)
         func has(_ act: String) -> Bool { source(act, of: thing, in: file) != nil }
-        return (group ? groupNames : names).filter { act in
+        return order(group: group).filter { act in
             switch act {
-            case "move": return source(act, of: thing, in: file)?.1 == nil
-            case "fly", "appear": return !has("fly") && !has("appear")
+            case "move", "accent": return source(act, of: thing, in: file)?.1 == nil
+            case "fly", "appear": return !has("fly") && !has("appear") && Placing.current(thing + "enter", file) == nil
+            case "enter": return !has("fly") && !has("appear") && !has("enter")
+            case "exit": return !has(act) && Placing.current(thing + "leave", file) == nil
+            case "leave": return !has("exit") && !has("leave")
             case "tuck": return !has(act) && !cells.isEmpty && Placing.current(thing + "in", file) == nil
             case "type": return !has(act) && FieldValue.kind(of: thing, in: file) == "text"
             default: return !has(act)
@@ -168,13 +251,14 @@ public enum Acting {
         case "tuck":
             guard let cell = cells.sorted().first else { return nil }
             return [("cell", cell), ("at", t)]
+        case "accent": return [("at", t), ("scale", 1.1)]
         case "appear", "move", "exit", "blink", "type": return [("at", t)]
         default: return nil
         }
     }
 
     /// The edit that adds an act at a time, named "Add Move". A first act is written as an inline table on the thing;
-    /// a second move makes the lone one the first of a list and goes after the last. `end` is given where the scene
+    /// a second move or accent makes the lone one the first of a list and goes after the last. `end` is given where the scene
     /// is a still (`end(for:)`): with an act its shapes must leave or the scene must end, so the same edit writes it
     /// where the file has none.
     public static func add(_ act: String, to thing: SceneFile.Address, at time: Double, cells: [String], end: Any? = nil) -> Edit {
@@ -183,10 +267,28 @@ public enum Acting {
                 throw Placing.Refusal(message: "`\(thing)` cannot take a `\(act)` now")
             }
             if let end, file.value(at: "end") == nil { try file.set(end, at: "end") }
-            let at = thing + act
-            guard file.value(at: at) != nil else { return try file.set(keys, at: at) }
-            try file.wrap(at: at)
-            try file.insert(keys, at: (file.value(at: at) as? [Any])?.count ?? 0, in: at)
+            try written(keys, as: act, on: thing, in: &file)
+        }
+    }
+
+    /// A new act's keys written on the thing: an inline table, or after the last of a list where it has one already.
+    private static func written(_ keys: [(String, Any)], as act: String, on thing: SceneFile.Address, in file: inout SceneFile) throws {
+        let at = thing + act
+        guard file.value(at: at) != nil else { return try file.set(keys, at: at) }
+        try file.wrap(at: at)
+        try file.insert(keys, at: (file.value(at: at) as? [Any])?.count ?? 0, in: at)
+    }
+
+    /// The edit that adds a named move's use at a time, named "Add Pop": `enter = { move = "pop", at = 1.23 }`, an
+    /// accent's after the thing's others as `add` writes one.
+    public static func addMove(_ name: String, role: Move.Role, to thing: SceneFile.Address, at time: Double, cells: [String] = [], end: Any? = nil) -> Edit {
+        Edit("Add \(title(name))", needs: [thing]) { file in
+            let key = role.rawValue
+            guard addable(to: thing, in: file, cells: cells).contains(key) else {
+                throw Placing.Refusal(message: "`\(thing)` cannot take a move to \(key) now")
+            }
+            if let end, file.value(at: "end") == nil { try file.set(end, at: "end") }
+            try written([("move", name), ("at", Placing.hundredths(max(time, 0)))], as: key, on: thing, in: &file)
         }
     }
 
@@ -214,7 +316,11 @@ public enum Acting {
 
     /// What a key's field shows: the text the file's value reads as, and empty where the file does not say it.
     public static func text(_ key: Key, of row: Row, in file: SceneFile) -> String {
+        if key.name == "move", let move = row.move { return move }
         guard let value = file.value(at: row.address + key.name) else { return "" }
+        if let spring = (value as? [String: Any])?["spring"] as? [String: Any] {
+            return ["spring", spring["bounce"].map { FieldValue.text($0) }].compactMap { $0 }.joined(separator: " ")
+        }
         if let list = value as? [Any] { return list.map { FieldValue.text($0) }.joined(separator: ", ") }
         return FieldValue.text(value)
     }
@@ -258,6 +364,9 @@ public enum Acting {
         switch key.holds {
         case .time, .word:
             return key.holds == .time ? (number(Substring(s)) ?? s) : s
+        case .choice(let options):
+            guard options.contains(s) else { throw refuse("one of " + options.joined(separator: ", ")) }
+            return s
         case .number:
             guard let x = number(Substring(s)) else { throw refuse("a number") }
             return x
@@ -272,6 +381,22 @@ public enum Acting {
         case .flag:
             guard let on = ["true": true, "false": false][s] else { throw refuse("true or false") }
             return on
+        case .ease:
+            // `spring 0.3` is the spring of that bounce; four numbers are a bezier; anything else is a curve's name.
+            let words = s.split(separator: " ")
+            var written: Any = s
+            if words.first == "spring", words.count == 2 {
+                guard let b = number(words[1]) else { throw refuse("a curve: spring and a bounce from 0 to 0.9") }
+                written = ["spring": ["bounce": b]]
+            } else if let four = numbers(), four.count == 4 {
+                written = four
+            }
+            do {
+                _ = try Curve.read(written, at: key.name)
+            } catch {
+                throw Placing.Refusal(message: "\(error)")
+            }
+            return written
         }
     }
 
@@ -281,7 +406,9 @@ public enum Acting {
         Edit("\(title(row.act)) \(key.label)", needs: [thing]) { file in
             try own(row)
             let at = row.address + key.name
-            if let value = try value(typed, for: key) {
+            let value = try value(typed, for: key)
+            if value != nil || file.value(at: at) != nil { try tabled(row, in: &file) }
+            if let value {
                 try file.set(value, at: at)
             } else if !key.required, file.value(at: at) != nil {
                 try file.remove(at: at)
@@ -294,6 +421,7 @@ public enum Acting {
         Edit("\(title(row.act)) \(key.label)", needs: [thing]) { file in
             try own(row)
             let at = row.address + key.name
+            try tabled(row, in: &file)
             if case .flag(let d) = key.holds, d == on {
                 if file.value(at: at) != nil { try file.remove(at: at) }
             } else {

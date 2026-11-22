@@ -2,7 +2,9 @@
 // triangle, the act's name with its time as written, and a button that removes it; opened, it shows the act's keys as
 // fields, a key the file does not say showing the engine's default as its placeholder. An act the thing's template
 // gives is greyed under "from template", and is not changed here. Under the rows, Add Act lists what the thing may
-// still take, and adds it at the playhead. Which rows are open is kept while the selection stands.
+// still take, and adds it at the playhead, with the catalog's moves in three submenus, Enter, Leave and Emphasis, a
+// library's move copied beside the scene first. A named move's use is a row of its own, its fields the move, its
+// time, length and curve and the move's params. Which rows are open is kept while the selection stands.
 
 import AppKit
 import LivenAppCore
@@ -49,7 +51,7 @@ final class ActsList: NSStackView, Refreshing {
             built = nil
         }
         let rows = self.rows
-        let now = rows.map { "\($0.id) \($0.count) \($0.template ?? "") \(open.contains($0.id))" }
+        let now = rows.map { "\($0.id) \($0.count) \($0.template ?? "") \($0.move ?? "") \(open.contains($0.id))" }
         guard now != built else { return }
         built = now
         arrangedSubviews.forEach { $0.removeFromSuperview() }
@@ -120,7 +122,13 @@ final class ActsList: NSStackView, Refreshing {
         }
         if isOpen {
             let group = ctx.file.map { Acting.isGroup(thing, in: $0) } ?? false
-            let fields = Acting.keys(of: row.act, group: group).map { field($0, row, thing, ctx) }
+            let keys: [Acting.Key]
+            if let name = row.move, let catalog = ctx.env?.catalog {
+                keys = ((try? catalog.move(named: name)) ?? nil).map { Acting.keys(forMove: $0, catalog: catalog) } ?? []
+            } else {
+                keys = Acting.keys(of: row.act, group: group)
+            }
+            let fields = keys.map { field($0, row, thing, ctx) }
             if given { fields.forEach(dim) }
             views += fields
         }
@@ -136,6 +144,24 @@ final class ActsList: NSStackView, Refreshing {
             return Check(key.label, get: { [weak ctx] in
                 ctx?.file.map { Acting.flag(key, of: row, in: $0) } ?? false
             }, set: { [weak ctx] in ctx?.edit(Acting.set(key, on: $0, in: row, of: thing)) })
+        }
+        if case .choice(let options) = key.holds {
+            // The move, or a param's option: what the file says, else the default, shown faded.
+            let shown = { [weak ctx] () -> String in
+                let said = ctx?.file.map { Acting.text(key, of: row, in: $0) } ?? ""
+                return said.isEmpty ? key.fallback ?? "" : said
+            }
+            let pop = Choices(options, width: 130, get: { options.firstIndex(of: shown()) ?? -1 }, set: { [weak ctx] i in
+                guard let ctx else { return }
+                if key.name == "move", let catalog = ctx.env?.catalog {
+                    ctx.edit(Acting.setMove(to: options[i], in: row, of: thing, catalog: catalog))
+                } else {
+                    ctx.edit(Acting.set(key, to: options[i], in: row, of: thing))
+                }
+            })
+            pop.isDefault = { [weak ctx] in ctx?.file.map { Acting.text(key, of: row, in: $0).isEmpty } ?? false }
+            pop.setAccessibilityLabel("\(row.name) \(key.label)")
+            return LabelRow(key.label, pop)
         }
         let entry = TextEntry(width: 130, get: { [weak ctx] in
             ctx?.file.map { Acting.text(key, of: row, in: $0) } ?? ""
@@ -166,7 +192,8 @@ final class ActsList: NSStackView, Refreshing {
     }
 }
 
-/// The pull-down under the rows: the acts the thing may take and does not have, each added at the playhead.
+/// The pull-down under the rows: the acts the thing may take and does not have, each added at the playhead, and the
+/// catalog's moves of each role it may take, in a submenu each, a move's summary its item's tooltip.
 final class AddAct: NSPopUpButton, Refreshing {
     private weak var ctx: Inspecting?
     private weak var list: ActsList?
@@ -187,22 +214,45 @@ final class AddAct: NSPopUpButton, Refreshing {
 
     private var cells: [String] { ctx?.env?.bindings.cells.keys.sorted() ?? [] }
 
+    /// The submenus of moves, by the key that uses them, with their titles.
+    private static let roles: [(key: String, title: String)] = [("enter", "Enter"), ("leave", "Leave"), ("accent", "Emphasis")]
+
     func refresh() {
         var acts: [String] = []
+        var moves: [Move] = []
         // A prop's shape is offered no `tuck`, which goes to a cell of a scene's picture.
         if let ctx, let one = ctx.one, let file = ctx.file {
-            acts = ctx.document?.isProp == true ? PropDocument.addable(to: one, in: file) : Acting.addable(to: one, in: file, cells: cells)
+            let prop = ctx.document?.isProp == true
+            acts = prop ? PropDocument.addable(to: one, in: file) : Acting.addable(to: one, in: file, cells: cells)
+            // A prop's moves are written in its text.
+            if !prop { moves = ctx.env?.catalog.moves.compactMap(\.move) ?? [] }
         }
         isEnabled = !acts.isEmpty
-        guard acts != listed else { return }
-        listed = acts
+        let roles = AddAct.roles.filter { role in acts.contains(role.key) && moves.contains { $0.role.rawValue == role.key } }
+        let now = acts + roles.map(\.key) + moves.map { "\($0.role.rawValue):\($0.name)" }
+        guard now != listed else { return }
+        listed = now
         removeAllItems()
         // A pull-down shows its first item as its title.
         addItem(withTitle: "Add Act")
-        for act in acts {
+        for act in acts where act != "enter" && act != "leave" {
             let item = NSMenuItem(title: Acting.title(act), action: #selector(add(_:)), keyEquivalent: "")
             item.target = self
             item.representedObject = act
+            menu?.addItem(item)
+        }
+        if !roles.isEmpty { menu?.addItem(.separator()) }
+        for role in roles {
+            let sub = NSMenu(title: role.title)
+            for move in moves where move.role.rawValue == role.key {
+                let item = NSMenuItem(title: move.name, action: #selector(addMove(_:)), keyEquivalent: "")
+                item.target = self
+                item.representedObject = move.name
+                item.toolTip = move.summary
+                sub.addItem(item)
+            }
+            let item = NSMenuItem(title: role.title, action: nil, keyEquivalent: "")
+            item.submenu = sub
             menu?.addItem(item)
         }
     }
@@ -214,5 +264,23 @@ final class AddAct: NSPopUpButton, Refreshing {
         let edit = ctx.document?.isProp == true ? PropDocument.add(act, to: one, at: time)
             : Acting.add(act, to: one, at: time, cells: cells, end: Acting.end(for: ctx.document?.scene?.drawing))
         if let list { list.opening { ctx.edit(edit) } } else { ctx.edit(edit) }
+    }
+
+    /// A move added at the playhead; a library's, copied beside the scene first, as one undo step with the edit.
+    @objc private func addMove(_ sender: NSMenuItem) {
+        guard let ctx, let one = ctx.one, let name = sender.representedObject as? String, let catalog = ctx.env?.catalog else { return }
+        let move: Move
+        do {
+            guard let found = try catalog.move(named: name) else { return }
+            move = found
+        } catch {
+            // The move's file does not read: the edit is refused with why, in the window's bar.
+            return ctx.edit(Edit("Add \(Acting.title(name))") { _ in throw error })
+        }
+        let edit = Acting.addMove(name, role: move.role, to: one, at: ctx.layout?.time ?? 0, cells: cells,
+                                  end: Acting.end(for: ctx.document?.scene?.drawing))
+        let copy = ctx.document?.fileURL.flatMap { MoveCopy.taking(move, into: $0) }
+        let make = { if let copy { ctx.editCopying(edit, copy) } else { ctx.edit(edit) } }
+        if let list { list.opening(make) } else { make() }
     }
 }

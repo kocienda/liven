@@ -15,11 +15,14 @@ public struct PromptContext: Equatable, Sendable {
     public var selection: [String]
     /// The frame at the playhead, a PNG at a modest size (`PromptFrame`); none when it could not be drawn.
     public var frame: Data?
+    /// What each `!name` the prompt mentions means, a paragraph each (`MotionMentions`).
+    public var motions: [String]
 
-    public init(time: Double? = nil, selection: [String] = [], frame: Data? = nil) {
+    public init(time: Double? = nil, selection: [String] = [], frame: Data? = nil, motions: [String] = []) {
         self.time = time
         self.selection = selection
         self.frame = frame
+        self.motions = motions
     }
 
     /// How a frame reaches the model: in the request beside the text, or as a file it is told to read.
@@ -49,9 +52,11 @@ public struct PromptContext: Equatable, Sendable {
         return lines
     }
 
-    /// The prompt as the model gets it: the context, a blank line, then what the user typed.
+    /// The prompt as the model gets it: the context, a blank line, then what the user typed, and after it what each
+    /// motion it names means.
     public func text(before prompt: String, picture: Picture? = nil) -> String {
-        (lines(picture: picture) + [prompt]).joined(separator: "\n\n")
+        let motion = motions.isEmpty ? [] : ["Motion named in this prompt:\n\n" + motions.joined(separator: "\n\n")]
+        return (lines(picture: picture) + [prompt] + motion).joined(separator: "\n\n")
     }
 
     /// A time in seconds as a person writes it: `0`, `2.5`, `1.25`.

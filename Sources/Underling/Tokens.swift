@@ -84,6 +84,9 @@ public struct UnderlingTokens {
     public var codeBackground: NSColor = .quaternaryLabelColor
     /// Markup in the entry: a `#`, a `*`, a backtick, a `>`, which stays on screen in this tone.
     public var marker: NSColor = .tertiaryLabelColor
+    /// A name completion knows, drawn as a chip: its words, and the rounded fill behind them.
+    public var atom: NSColor = .controlAccentColor
+    public var atomBackground: NSColor = NSColor.controlAccentColor.withAlphaComponent(0.15)
     public var good: NSColor = .systemGreen
     public var caution: NSColor = .systemOrange
     public var danger: NSColor = .systemRed

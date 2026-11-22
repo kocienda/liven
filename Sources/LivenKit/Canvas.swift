@@ -43,6 +43,13 @@ public final class Env {
     public let folder: URL
     /// Where props are, when the caller says; else `props/` beside the scene file.
     public let props: URL?
+    /// The library's moves folder, when the caller says: moves are looked for in `moves/` beside the scene first,
+    /// then here, then among the built-ins.
+    public let moves: URL?
+    /// The folder whose `moves/` is beside the scene: the scene's own, and for a prop drawn alone, the scene it is in.
+    var movesBeside: URL?
+    /// The moves this scene may name, each folder's read as it is first asked for.
+    public private(set) lazy var catalog = MotionCatalog(folders: [(movesBeside ?? folder).appendingPathComponent("moves", isDirectory: true)] + (moves.map { [$0] } ?? []))
     /// True for `liven check`: a cell the bindings do not have is noted, not refused.
     public let lenient: Bool
     public var needs: Set<String> = []
@@ -57,9 +64,9 @@ public final class Env {
     public internal(set) var missingBeats: Set<String> = []
     var captures: [Int: CGImage] = [:]
 
-    public init(width: Double, height: Double, fps: Double, style: Style, bindings: Bindings, folder: URL, lenient: Bool, props: URL? = nil) {
+    public init(width: Double, height: Double, fps: Double, style: Style, bindings: Bindings, folder: URL, lenient: Bool, props: URL? = nil, moves: URL? = nil) {
         self.width = width; self.height = height; self.fps = fps
-        self.style = style; self.bindings = bindings; self.folder = folder; self.lenient = lenient; self.props = props
+        self.style = style; self.bindings = bindings; self.folder = folder; self.lenient = lenient; self.props = props; self.moves = moves
     }
 
     /// A rect a scene named: four numbers written out, or a name the bindings resolve.

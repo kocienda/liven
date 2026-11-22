@@ -63,9 +63,9 @@ public struct PropSaving {
         return name
     }
 
-    static let groupKeys = ["at", "tilt", "scale", "in", "on", "fit", "fly", "appear", "move", "exit", "blink"]
+    static let groupKeys = ["at", "tilt", "scale", "in", "on", "fit", "fly", "appear", "enter", "move", "accent", "exit", "leave", "blink"]
     /// Each act and the key of it that is a time.
-    static let times = [("fly", "land"), ("appear", "at"), ("move", "at"), ("exit", "at"), ("blink", "at"), ("type", "at")]
+    static let times = [("fly", "land"), ("appear", "at"), ("move", "at"), ("accent", "at"), ("exit", "at"), ("enter", "at"), ("leave", "at"), ("blink", "at"), ("type", "at")]
 
     /// The prop named `name` made of `selection` (addresses such as `shape[3]`, or one `group.<name>`) in `file`,
     /// which `scene` is the drawing of. It writes nothing, and throws a `Refusal` for what cannot be saved.
@@ -172,8 +172,9 @@ public struct PropSaving {
             for (act, key) in PropSaving.times {
                 if let one = table[act] as? [String: Any], let v = one[key] {
                     out.append(([.key(act), .key(key)], v))
-                } else if let many = table[act] as? [[String: Any]] {
-                    for (k, one) in many.enumerated() { if let v = one[key] { out.append(([.key(act), .index(k), .key(key)], v)) } }
+                } else if let many = table[act] as? [Any] {
+                    // A list may mix tables with named moves' names, which have no time to walk.
+                    for (k, one) in many.enumerated() { if let v = (one as? [String: Any])?[key] { out.append(([.key(act), .index(k), .key(key)], v)) } }
                 }
             }
             return out

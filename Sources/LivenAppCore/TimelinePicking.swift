@@ -17,9 +17,11 @@ public enum TimelinePart: Equatable {
     /// A still of the `[stills]` table, by name.
     case still(String)
 
-    /// The part a bar on a row is.
+    /// The part a bar on a row is: for a named move's bar, the use (`enter`, `accent` at its entry), not the act it
+    /// became.
     public static func of(_ bar: TimelineBar, on row: TimelineRow) -> TimelinePart {
-        .act(thing: row.address, act: bar.act, entry: bar.entry)
+        if let named = bar.named { return .act(thing: row.address, act: named.key, entry: named.index) }
+        return .act(thing: row.address, act: bar.act, entry: bar.entry)
     }
 
     /// Whether this part is the bar on the row.

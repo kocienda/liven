@@ -1,0 +1,161 @@
+// Completion in the prompt entry: a trigger character, then a name, offered from a list as it is typed. A host gives the
+// entry a provider, which says what the trigger is, what can be named, which names it knows and what each looks like
+// moving; this file is the logic that needs no window: the token at the caret, the ranking of names against it, the
+// edit that accepts one, the chips a known name is drawn as, and the highlighted row of the list.
+import CoreGraphics
+import Foundation
+
+/// One name the list offers.
+public struct UnderlingCompletionItem: Equatable {
+    /// What is inserted after the trigger: `pop`.
+    public let name: String
+    /// The one line beside it.
+    public let detail: String
+    /// The heading it is listed under: `Enter`, `Curves`.
+    public let section: String
+
+    public init(name: String, detail: String, section: String) {
+        self.name = name
+        self.detail = detail
+        self.section = section
+    }
+}
+
+/// What a host completes: its trigger, its names, and a picture of each.
+public protocol UnderlingCompletionProvider: AnyObject {
+    /// The character a name follows: `!`.
+    var trigger: Character { get }
+    /// The sections in the order the list shows them.
+    var sections: [String] { get }
+    /// Every item, in section order.
+    func items() -> [UnderlingCompletionItem]
+    /// Whether a name is one the provider knows, so that it is drawn as a chip.
+    func knows(_ name: String) -> Bool
+    /// Frames of a looping preview, `side` points square at `scale`; called off the main thread; empty for none.
+    func previewFrames(for item: UnderlingCompletionItem, side: CGFloat, scale: CGFloat) -> [CGImage]
+}
+
+public enum UnderlingCompletion {
+    /// Whether a character can stand in a name: a lowercase letter, a digit or a hyphen.
+    static func isNameCharacter(_ c: unichar) -> Bool {
+        (c >= 0x61 && c <= 0x7A) || (c >= 0x30 && c <= 0x39) || c == 0x2D
+    }
+
+    /// Whether a trigger may stand after this character: at the text's start, after whitespace or after `(`.
+    static func opens(_ string: NSString, before location: Int) -> Bool {
+        guard location > 0 else { return true }
+        let c = string.character(at: location - 1)
+        if c == 0x28 { return true }
+        guard let scalar = Unicode.Scalar(c) else { return false }
+        return CharacterSet.whitespacesAndNewlines.contains(scalar)
+    }
+
+    /// The token being completed at a collapsed caret: the trigger at the start of the text or after whitespace or
+    /// `(`, then name characters `[a-z0-9-]` up to the caret. Nil otherwise. The range runs from the trigger through
+    /// the name characters that follow the caret as well, so accepting replaces the whole word; the query is what
+    /// stands before the caret.
+    public static func query(in text: String, caret: Int, trigger: Character) -> (range: NSRange, query: String)? {
+        let string = text as NSString
+        guard caret >= 0, caret <= string.length, let mark = String(trigger).utf16.first,
+              String(trigger).utf16.count == 1 else { return nil }
+        var start = caret
+        while start > 0, isNameCharacter(string.character(at: start - 1)) { start -= 1 }
+        guard start > 0, string.character(at: start - 1) == mark, opens(string, before: start - 1) else { return nil }
+        var end = caret
+        while end < string.length, isNameCharacter(string.character(at: end)) { end += 1 }
+        let range = NSRange(location: start - 1, length: end - start + 1)
+        return (range, string.substring(with: NSRange(location: start, length: caret - start)))
+    }
+
+    /// The token at a selection, which must be collapsed: nil for a selection that covers text.
+    public static func query(in text: String, selection: NSRange, trigger: Character) -> (range: NSRange, query: String)? {
+        guard selection.length == 0 else { return nil }
+        return query(in: text, caret: selection.location, trigger: trigger)
+    }
+
+    /// Items for a query: names with the query as a prefix first, then containing it, then with its letters in order;
+    /// each group keeps section order; an empty query gives everything.
+    public static func rank(_ items: [UnderlingCompletionItem], query: String) -> [UnderlingCompletionItem] {
+        let query = query.lowercased()
+        guard !query.isEmpty else { return items }
+        var prefixed: [UnderlingCompletionItem] = [], containing: [UnderlingCompletionItem] = []
+        var ordered: [UnderlingCompletionItem] = []
+        for item in items {
+            let name = item.name.lowercased()
+            if name.hasPrefix(query) {
+                prefixed.append(item)
+            } else if name.contains(query) {
+                containing.append(item)
+            } else if inOrder(query, in: name) {
+                ordered.append(item)
+            }
+        }
+        return prefixed + containing + ordered
+    }
+
+    /// Whether every character of `query` stands in `name`, in the same order.
+    static func inOrder(_ query: String, in name: String) -> Bool {
+        var rest = name[...]
+        for c in query {
+            guard let at = rest.firstIndex(of: c) else { return false }
+            rest = rest[rest.index(after: at)...]
+        }
+        return true
+    }
+
+    /// The edit that accepts an item: the token replaced by trigger + name + one space (no space added when a space
+    /// already follows), caret after it.
+    public static func accept(_ item: UnderlingCompletionItem, replacing range: NSRange, in text: String,
+                              trigger: Character) -> UnderlingEntryEditing.Edit {
+        let string = text as NSString
+        let end = NSMaxRange(range)
+        let spaced = end < string.length && string.character(at: end) == 0x20
+        let replacement = String(trigger) + item.name + (spaced ? "" : " ")
+        return UnderlingEntryEditing.Edit(range: range, replacement: replacement,
+                                          caret: range.location + (replacement as NSString).length + (spaced ? 1 : 0))
+    }
+
+    /// Chip ranges: every trigger + known name standing as a token (start or after whitespace or `(`, ending at
+    /// whitespace, punctuation or the end).
+    public static func chips(in text: String, trigger: Character, knows: (String) -> Bool) -> [NSRange] {
+        let string = text as NSString
+        guard let mark = String(trigger).utf16.first, String(trigger).utf16.count == 1 else { return [] }
+        let closers = CharacterSet.whitespacesAndNewlines.union(.punctuationCharacters).union(.symbols)
+        var chips: [NSRange] = []
+        var at = 0
+        while at < string.length {
+            guard string.character(at: at) == mark, opens(string, before: at) else { at += 1; continue }
+            var end = at + 1
+            while end < string.length, isNameCharacter(string.character(at: end)) { end += 1 }
+            let ends = end == string.length || Unicode.Scalar(string.character(at: end)).map { closers.contains($0) } == true
+            if end > at + 1, ends, knows(string.substring(with: NSRange(location: at + 1, length: end - at - 1))) {
+                chips.append(NSRange(location: at, length: end - at))
+            }
+            at = max(end, at + 1)
+        }
+        return chips
+    }
+}
+
+/// The list as it stands: the items it offers and the one highlighted.
+public struct UnderlingCompletionState: Equatable {
+    public var items: [UnderlingCompletionItem]
+    /// Wraps at both ends.
+    public var highlighted: Int
+
+    public init(items: [UnderlingCompletionItem], highlighted: Int = 0) {
+        self.items = items
+        self.highlighted = highlighted
+    }
+
+    /// Moves the highlight `step` rows down (up when negative), wrapping past either end.
+    public mutating func move(by step: Int) {
+        guard !items.isEmpty else { return }
+        highlighted = ((highlighted + step) % items.count + items.count) % items.count
+    }
+
+    /// The highlighted item, when there is one.
+    public var current: UnderlingCompletionItem? {
+        items.indices.contains(highlighted) ? items[highlighted] : nil
+    }
+}

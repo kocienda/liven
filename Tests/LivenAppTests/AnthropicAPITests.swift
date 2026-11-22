@@ -64,13 +64,18 @@ final class AnthropicAPITests: XCTestCase {
         let tools = try XCTUnwrap(body["tools"] as? [[String: Any]])
         XCTAssertEqual(tools.map { $0["name"] as? String }, ["replace_in_scene", "write_scene", "draw_frame"])
         XCTAssertTrue(tools.allSatisfy { $0["eager_input_streaming"] as? Bool == true })
-        // The reference comes first and the breakpoint is on the last system block, so both are cached.
-        XCTAssertEqual(system.count, 2)
+        // The reference comes first, then the curves and moves, and the breakpoint is on the last system block, so
+        // all are cached.
+        XCTAssertEqual(system.count, 3)
         XCTAssertTrue((system[0]["text"] as? String)?.hasSuffix("# Liven") == true)
         XCTAssertNil(system[0]["cache_control"])
-        XCTAssertEqual((system[1]["cache_control"] as? [String: String])?["type"], "ephemeral")
+        let motion = try XCTUnwrap(system[1]["text"] as? String)
+        XCTAssertTrue(motion.contains("spring-snappy"))
+        XCTAssertTrue(motion.contains("  pulse"))
+        XCTAssertNil(system[1]["cache_control"])
+        XCTAssertEqual((system[2]["cache_control"] as? [String: String])?["type"], "ephemeral")
         // The model is told to name what it makes, and to draw a frame and look at it.
-        let told = try XCTUnwrap(system[1]["text"] as? String)
+        let told = try XCTUnwrap(system[2]["text"] as? String)
         XCTAssertTrue(told.contains(ClaudeCode.naming))
         XCTAssertTrue(told.contains("call draw_frame"))
         XCTAssertTrue(told.contains("draw a frame of it and look before you finish"))
@@ -187,6 +192,15 @@ final class AnthropicAPITests: XCTestCase {
         XCTAssertFalse(byBeat.isError, byBeat.answer)
         XCTAssertEqual(byBeat.answer, "The frame at the beat `settle`, 0.75 s:")
         XCTAssertNotNil(byBeat.picture)
+
+        // With `through`, a strip of the stretch: a wide frame is 360 × 180 a cell, three to a row.
+        let strip = tools.run("draw_frame", ["at": 0.25, "through": "settle"])
+        XCTAssertFalse(strip.isError, strip.answer)
+        XCTAssertEqual(strip.answer, "Frames from 0.25 s to the beat `settle`, 0.75 s:")
+        let sheet = try XCTUnwrap(NSBitmapImageRep(data: try XCTUnwrap(strip.picture)))
+        XCTAssertEqual([sheet.pixelsWide, sheet.pixelsHigh], [3 * 360 + 4 * 8, 3 * (180 + 24) + 4 * 8])
+        XCTAssertTrue(tools.run("draw_frame", ["at": 0.5, "through": 0.25]).isError)
+        XCTAssertTrue(tools.run("draw_frame", ["at": 0, "through": 1, "count": 25]).isError)
 
         // Drawing changes nothing.
         XCTAssertEqual(try String(contentsOf: scene, encoding: .utf8), saved)

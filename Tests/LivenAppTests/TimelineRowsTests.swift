@@ -103,6 +103,32 @@ final class TimelineRowsTests: XCTestCase {
         XCTAssertEqual(phone.bars[0].kind, .arriving)
     }
 
+    func testAccentsAreMovingBarsNumberedByTheirEntry() throws {
+        let text = "size = [400, 400]\nend = 3\n\n[[shape]]\nkind = \"rect\"\nat = [200, 200]\nsize = [100, 60]\naccent = [{ at = 1, scale = 1.2 }, { at = 2, by = [10, 0] }]\n"
+        let row = try XCTUnwrap(try rows(text).first)
+        XCTAssertEqual(row.bars.map(\.label), ["accent 1", "accent 2"])
+        XCTAssertEqual(row.bars.map(\.kind), [.moving, .moving])
+        XCTAssertEqual(row.bars.map(\.entry), [0, 1])
+        let lone = try XCTUnwrap(try rows(text.replacingOccurrences(of: ", { at = 2, by = [10, 0] }", with: "")).first)
+        XCTAssertEqual(lone.bars.map(\.label), ["accent"])
+    }
+
+    func testANamedMovesBarIsLabelledWithTheMoveAndStandsForItsUse() throws {
+        let text = "size = [400, 400]\nend = 3\n\n[[shape]]\nkind = \"rect\"\nat = [200, 200]\nsize = [100, 60]\nenter = \"pop\"\naccent = [\"shake\", { at = 2, tilt = 5 }, { move = \"shake\", at = 2.5 }]\n"
+        let row = try XCTUnwrap(try rows(text).first)
+        XCTAssertEqual(row.bars.map(\.label), ["pop", "shake 1", "accent 2", "shake 3"])
+        XCTAssertEqual(row.bars.map(\.act), ["appear", "accent", "accent", "accent"])
+        XCTAssertEqual(row.bars.map { TimelinePart.of($0, on: row) }, [
+            .act(thing: "shape[0]", act: "enter", entry: nil), .act(thing: "shape[0]", act: "accent", entry: 0),
+            .act(thing: "shape[0]", act: "accent", entry: 1), .act(thing: "shape[0]", act: "accent", entry: 2)])
+        XCTAssertNil(row.bars[0].template)
+        // A use the shape's template writes is the template's, and its bar is hatched and does not drag.
+        let given = "size = [400, 400]\nend = 3\n\n[template.card]\nenter = \"pop\"\n\n[[shape]]\nkind = \"rect\"\nlike = \"card\"\nat = [200, 200]\nsize = [100, 60]\n"
+        let from = try XCTUnwrap(try rows(given).first)
+        XCTAssertEqual(from.bars.map(\.label), ["pop"])
+        XCTAssertEqual(from.bars.first?.template, "card")
+    }
+
     func testAClosedGroupHidesWhatIsInItAtAnyDepth() throws {
         let rows = try rows(nested)
         XCTAssertEqual(TimelineRows.visible(rows, closed: ["group.outer"]).map(\.caption), ["shape[0]", "group.outer", "shape[3]", "group.empty"])

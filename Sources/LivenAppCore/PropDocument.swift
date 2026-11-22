@@ -227,7 +227,8 @@ public enum PropDocument {
     /// The acts a prop's shape may be given and does not have: a shape's, without `tuck`, which goes to a cell of
     /// a scene's picture.
     public static func addable(to shape: SceneFile.Address, in file: SceneFile) -> [String] {
-        Acting.addable(to: shape, in: file, cells: [])
+        // A prop's uses of named moves are written in its text: a move from a library would not travel with it.
+        Acting.addable(to: shape, in: file, cells: []).filter { $0 != "enter" && $0 != "leave" }
     }
 
     /// Add Act in a prop: the act at a time, and no `end`, which is the scene's to say.

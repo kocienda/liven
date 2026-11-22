@@ -23,7 +23,7 @@ import Foundation
 /// `text`, when given, is drawn in the place of the file's contents, as `loadDrawing(text:at:)` draws a scene's
 /// text: an editor draws an edit this way before it is saved. The prop's name is the file's, so its pictures are
 /// still found beside `url`.
-public func loadDrawing(prop url: URL, text: String? = nil, scene: URL? = nil, use: SceneFile.Address? = nil, style styleName: String? = nil, styles: URL? = nil) throws -> Scene {
+public func loadDrawing(prop url: URL, text: String? = nil, scene: URL? = nil, use: SceneFile.Address? = nil, style styleName: String? = nil, styles: URL? = nil, moves: URL? = nil) throws -> Scene {
     let name = url.deletingPathExtension().lastPathComponent
     let text = try text ?? String(contentsOf: url, encoding: .utf8)
 
@@ -64,8 +64,9 @@ public func loadDrawing(prop url: URL, text: String? = nil, scene: URL? = nil, u
         var values: [String: Any] = ["size": size, "fps": fps, "shape": [placed]]
         if !beats.isEmpty { values["beats"] = beats }
         if let end { values["end"] = end }
-        let env = Env(width: size[0], height: size[1], fps: fps, style: style, bindings: Bindings(), folder: url.deletingLastPathComponent(), lenient: true, props: url.deletingLastPathComponent())
+        let env = Env(width: size[0], height: size[1], fps: fps, style: style, bindings: Bindings(), folder: url.deletingLastPathComponent(), lenient: true, props: url.deletingLastPathComponent(), moves: moves)
         env.alone = (name, text)
+        env.movesBeside = scene?.deletingLastPathComponent()
         env.sources = sources
         return try Scene(Table(values, path: ""), env)
     }

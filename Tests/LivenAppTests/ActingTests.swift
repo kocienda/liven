@@ -49,11 +49,12 @@ final class ActingTests: XCTestCase {
     func testEveryActsKeysAreTheOnesTheEngineReads() throws {
         // `Scene.init`'s `only` lists, act by act.
         let engine: [String: [String]] = [
-            "fly": ["land", "from", "from_at", "flight", "spin", "scale", "fade"],
-            "appear": ["at", "dur", "scale"],
-            "move": ["at", "stagger", "dur", "to", "size", "scale", "tilt", "morph", "fade", "gone", "arc"],
-            "tuck": ["cell", "at", "stagger", "dur", "fit", "light"],
-            "exit": ["at", "dur", "by", "fade"],
+            "fly": ["land", "from", "from_at", "flight", "spin", "scale", "fade", "ease"],
+            "appear": ["at", "dur", "scale", "spin", "ease"],
+            "move": ["at", "stagger", "dur", "to", "size", "scale", "tilt", "morph", "fade", "gone", "arc", "ease"],
+            "accent": ["at", "stagger", "dur", "scale", "by", "tilt", "fade", "wave", "count", "decay"],
+            "tuck": ["cell", "at", "stagger", "dur", "fit", "light", "ease"],
+            "exit": ["at", "dur", "by", "fade", "ease", "scale", "spin"],
             "blink": ["at", "on", "off", "count", "stay"],
             "type": ["at", "cps", "dur"],
         ]
@@ -62,7 +63,8 @@ final class ActingTests: XCTestCase {
             XCTAssertEqual(Acting.keys(of: act).map(\.name).sorted(), engine[act]!.sorted(), act)
             XCTAssertEqual(Acting.keys(of: act).first?.required, true, act)
         }
-        XCTAssertEqual(Acting.keys(of: "move", group: true).map(\.name), ["at", "dur", "to", "scale", "tilt", "fade", "gone", "arc"])
+        XCTAssertEqual(Acting.keys(of: "move", group: true).map(\.name), ["at", "dur", "to", "scale", "tilt", "fade", "gone", "arc", "ease"])
+        XCTAssertEqual(Acting.keys(of: "accent", group: true).map(\.name), ["at", "dur", "scale", "by", "tilt", "fade", "wave", "count", "decay"])
         // A duration the file leaves out is the style's.
         var style = Style()
         style.motion.move = 0.25
@@ -70,6 +72,24 @@ final class ActingTests: XCTestCase {
         XCTAssertEqual(Acting.placeholder(dur, style: style), "0.25")
         XCTAssertEqual(Acting.placeholder(dur, style: nil), "0.3")
         XCTAssertEqual(Acting.placeholder(try XCTUnwrap(Acting.keys(of: "blink").first { $0.name == "count" }), style: style), "3")
+    }
+
+    func testAnEaseFieldReadsACurveInEachForm() throws {
+        let exit = try XCTUnwrap(Acting.keys(of: "exit").first { $0.name == "ease" })
+        XCTAssertEqual(exit.fallback, "in-cubic")
+        XCTAssertEqual(Acting.keys(of: "fly").first { $0.name == "ease" }?.fallback, "out-cubic")
+        XCTAssertEqual(Acting.keys(of: "move").first { $0.name == "ease" }?.fallback, "in-out-cubic")
+        XCTAssertEqual(try Acting.value("spring", for: exit) as? String, "spring")
+        let bezier = try XCTUnwrap(try Acting.value("0.3, 0, 0.2, 1", for: exit) as? [Any])
+        XCTAssertEqual(bezier.compactMap { ($0 as? NSNumber)?.doubleValue }, [0.3, 0, 0.2, 1])
+        let spring = try XCTUnwrap(try Acting.value("spring 0.3", for: exit) as? [String: [String: Any]])
+        XCTAssertEqual((spring["spring"]?["bounce"] as? NSNumber)?.doubleValue, 0.3)
+        XCTAssertThrowsError(try Acting.value("wobble", for: exit)) { XCTAssertTrue($0 is Placing.Refusal) }
+        XCTAssertThrowsError(try Acting.value("spring 2", for: exit)) { XCTAssertTrue($0 is Placing.Refusal) }
+        // What the field shows for each, as the file writes it.
+        let file = try SceneFile(text: "[[shape]]\nkind = \"rect\"\nexit = { at = 1, ease = { spring = { bounce = 0.3 } } }\n")
+        let row = try XCTUnwrap(Acting.rows(of: "shape[0]", in: file).first)
+        XCTAssertEqual(Acting.text(exit, of: row, in: file), "spring 0.3")
     }
 
     func testAThingsActsAreRowsInTheEnginesOrder() throws {
@@ -98,13 +118,13 @@ final class ActingTests: XCTestCase {
     func testWhatAThingMayStillTake() throws {
         let hello = try SceneFile(text: try example("hello"))
         // A text with an appear and a move: no fly beside the appear, and a tuck only where there are cells.
-        XCTAssertEqual(Acting.addable(to: "shape[3]", in: hello, cells: []), ["move", "exit", "blink", "type"])
-        XCTAssertEqual(Acting.addable(to: "shape[3]", in: hello, cells: ["a"]), ["move", "tuck", "exit", "blink", "type"])
+        XCTAssertEqual(Acting.addable(to: "shape[3]", in: hello, cells: []), ["move", "accent", "exit", "leave", "blink", "type"])
+        XCTAssertEqual(Acting.addable(to: "shape[3]", in: hello, cells: ["a"]), ["move", "accent", "tuck", "exit", "leave", "blink", "type"])
         // A rect whose template gives the exit: nothing types but a text.
-        XCTAssertEqual(Acting.addable(to: "shape[0]", in: hello, cells: ["a"]), ["move", "tuck", "blink"])
+        XCTAssertEqual(Acting.addable(to: "shape[0]", in: hello, cells: ["a"]), ["move", "accent", "tuck", "blink"])
         let chirp = try SceneFile(text: try example("chirp"))
-        XCTAssertEqual(Acting.addable(to: "group.cable", in: chirp, cells: ["a"]), ["move", "exit", "blink"])
-        XCTAssertEqual(Acting.addable(to: "group.terminal", in: chirp, cells: ["a"]), ["fly", "appear", "move", "exit", "blink"])
+        XCTAssertEqual(Acting.addable(to: "group.cable", in: chirp, cells: ["a"]), ["move", "accent", "exit", "leave", "blink"])
+        XCTAssertEqual(Acting.addable(to: "group.terminal", in: chirp, cells: ["a"]), ["fly", "appear", "enter", "move", "accent", "exit", "leave", "blink"])
         // A shape in a group does not tuck; `shape[7]` is the window in the terminal.
         XCTAssertEqual(FieldValue.written("in", of: "shape[7]", in: chirp) as? String, "terminal")
         XCTAssertFalse(Acting.addable(to: "shape[7]", in: chirp, cells: ["a"]).contains("tuck"))
@@ -121,6 +141,7 @@ final class ActingTests: XCTestCase {
             "fly": "fly = { land = 1.23, from = [-400, 0] }",
             "appear": "appear = { at = 1.23 }",
             "move": "move = { at = 1.23 }",
+            "accent": "accent = { at = 1.23, scale = 1.1 }",
             "tuck": "tuck = { cell = \"bar\", at = 1.23 }",
             "exit": "exit = { at = 1.23 }",
             "blink": "blink = { at = 1.23 }",
@@ -181,6 +202,91 @@ final class ActingTests: XCTestCase {
         XCTAssertThrowsError(try made(Acting.add("move", to: "shape[0]", at: 2, cells: []), on: headed)) {
             XCTAssertTrue("\($0)".contains("in the text"), "\($0)")
         }
+    }
+
+    func testANamedMovesUseIsARowAmongTheActsItBecomes() throws {
+        let file = try SceneFile(text: "size = [400, 400]\n\n[[shape]]\nkind = \"rect\"\nat = [200, 200]\nsize = [100, 60]\naccent = [\"pulse\", { at = 2, tilt = 5 }]\n")
+        let rows = Acting.rows(of: "shape[0]", in: file)
+        XCTAssertEqual(rows.map(\.act), ["accent", "accent"])
+        XCTAssertEqual(rows.map(\.move), ["pulse", nil])
+        XCTAssertEqual(rows.map(\.name), ["pulse", "accent 2"])
+        XCTAssertEqual(rows[1].index, 1)
+        XCTAssertEqual(rows[1].address.description, "shape[0].accent[1]")
+        // `enter` with the arrivals, the accent among the accents, `leave` with the exits.
+        let uses = try SceneFile(text: "[[shape]]\nkind = \"rect\"\nleave = \"fade-out\"\naccent = \"pulse\"\nmove = { at = 1 }\nenter = { move = \"pop\", at = 0.5 }\n")
+        let named = Acting.rows(of: "shape[0]", in: uses)
+        XCTAssertEqual(named.map(\.act), ["enter", "move", "accent", "leave"])
+        XCTAssertEqual(named.map { Acting.head($0, in: uses) }, ["pop · 0.5", "move · 1", "pulse", "fade-out"])
+        XCTAssertEqual(named.map(\.address.description), ["shape[0].enter", "shape[0].move", "shape[0].accent", "shape[0].leave"])
+    }
+
+    func testAMoveIsAddedAsAUseAtThePlayhead() throws {
+        let scene = "size = [400, 400]\nend = 4\n\n[[shape]]\nkind = \"rect\"\nat = [200, 200]\nsize = [100, 60]\n"
+        XCTAssertEqual(try made(Acting.addMove("pop", role: .enter, to: "shape[0]", at: 1.234), on: scene), scene + "enter = { move = \"pop\", at = 1.23 }\n")
+        let edit = Acting.addMove("pop", role: .enter, to: "shape[0]", at: 0)
+        XCTAssertEqual(edit.name, "Add Pop")
+        // A thing that flies already arrives one way.
+        let flying = scene + "fly = { land = 1, from = [-400, 0] }\n"
+        XCTAssertFalse(Acting.addable(to: "shape[0]", in: try SceneFile(text: flying), cells: []).contains("enter"))
+        XCTAssertThrowsError(try made(Acting.addMove("pop", role: .enter, to: "shape[0]", at: 0), on: flying))
+        // Accents go after the thing's others; a leave beside no exit.
+        let pulsed = try made(Acting.addMove("pulse", role: .accent, to: "shape[0]", at: 1), on: flying)
+        let shaken = try made(Acting.addMove("shake", role: .accent, to: "shape[0]", at: 2), on: pulsed)
+        XCTAssertTrue(shaken.contains("accent = [{ move = \"pulse\", at = 1 }, { move = \"shake\", at = 2 }]"), shaken)
+        XCTAssertTrue(try made(Acting.addMove("fade-out", role: .leave, to: "shape[0]", at: 3), on: shaken).hasSuffix("leave = { move = \"fade-out\", at = 3 }\n"))
+        let url = package.appendingPathComponent("Examples/moves-test.toml")
+        XCTAssertNoThrow(try loadDrawing(text: shaken, at: url))
+    }
+
+    func testAMovesFieldsAreItsTimesItsCurveAndItsParams() throws {
+        let catalog = MotionCatalog(folders: [])
+        let moveIn = try XCTUnwrap(try catalog.move(named: "move-in"))
+        let keys = Acting.keys(forMove: moveIn, catalog: catalog)
+        XCTAssertEqual(keys.map(\.name), ["move", "at", "dur", "ease", "side"])
+        XCTAssertEqual(keys[0].holds, .choice(["fade-in", "move-in", "pop", "scale-up", "drop", "rise", "spin-in"]))
+        XCTAssertEqual(keys.map(\.fallback), [nil, "0", "0.6", "out-cubic", "left"])
+        XCTAssertEqual(keys[4].holds, .choice(["bottom", "left", "right", "top"]))
+        let fade = try XCTUnwrap(try catalog.move(named: "fade-out"))
+        XCTAssertEqual(Acting.keys(forMove: fade, catalog: catalog)[1].fallback, "snap")
+        let pop = try XCTUnwrap(try catalog.move(named: "pop"))
+        XCTAssertEqual(Acting.keys(forMove: pop, catalog: catalog).last?.holds, .number)
+
+        // A use written as a name becomes a table when a key is set.
+        let scene = "size = [400, 400]\nend = 4\n\n[[shape]]\nkind = \"rect\"\nat = [200, 200]\nsize = [100, 60]\nenter = \"move-in\"\n"
+        let file = try SceneFile(text: scene)
+        let row = try XCTUnwrap(Acting.rows(of: "shape[0]", in: file).first)
+        XCTAssertEqual(row.move, "move-in")
+        XCTAssertEqual(Acting.text(keys[0], of: row, in: file), "move-in")
+        let side = try made(Acting.set(keys[4], to: "top", in: row, of: "shape[0]"), on: scene)
+        XCTAssertEqual(side, written(scene, "enter = \"move-in\"", "enter = { move = \"move-in\", side = \"top\" }"))
+        XCTAssertThrowsError(try made(Acting.set(keys[4], to: "middle", in: row, of: "shape[0]"), on: scene))
+        let edit = Acting.set(keys[4], to: "top", in: row, of: "shape[0]")
+        XCTAssertEqual(edit.name, "Enter Side")
+
+        // Another move keeps the time and the length and drops the params it does not take.
+        let timed = written(side, "side = \"top\"", "at = 1, dur = 0.8, side = \"top\"")
+        let tabled = try XCTUnwrap(Acting.rows(of: "shape[0]", in: try SceneFile(text: timed)).first)
+        let popped = try made(Acting.setMove(to: "pop", in: tabled, of: "shape[0]", catalog: catalog), on: timed)
+        XCTAssertEqual(popped, written(scene, "enter = \"move-in\"", "enter = { move = \"pop\", at = 1, dur = 0.8 }"))
+        XCTAssertEqual(try made(Acting.setMove(to: "pop", in: row, of: "shape[0]", catalog: catalog), on: scene), written(scene, "\"move-in\"", "\"pop\""))
+        // A move of another role is refused.
+        XCTAssertThrowsError(try made(Acting.setMove(to: "fade-out", in: row, of: "shape[0]", catalog: catalog), on: scene))
+        // Taking the use away takes the key.
+        XCTAssertEqual(try made(Acting.remove(row, of: "shape[0]"), on: scene), written(scene, "enter = \"move-in\"\n", ""))
+    }
+
+    func testAccentsAreAddedAnyNumberOfTimesAndListedInTheEnginesOrder() throws {
+        let hello = try example("hello")
+        let url = package.appendingPathComponent("Examples/hello.toml")
+        XCTAssertTrue(Acting.addable(to: "shape[3]", in: try SceneFile(text: hello), cells: []).contains("accent"))
+        let one = try made(Acting.add("accent", to: "shape[3]", at: 1.5, cells: []), on: hello)
+        let two = try made(Acting.add("accent", to: "shape[3]", at: 2.5, cells: []), on: one)
+        XCTAssertTrue(two.contains("accent = [{ at = 1.5, scale = 1.1 }, { at = 2.5, scale = 1.1 }]"), two)
+        XCTAssertNoThrow(try loadDrawing(text: two, at: url))
+        let file = try SceneFile(text: two)
+        XCTAssertTrue(Acting.addable(to: "shape[3]", in: file, cells: []).contains("accent"))
+        // After the moves and before the exit, as the engine plays them.
+        XCTAssertEqual(Acting.rows(of: "shape[3]", in: file).map(\.name), ["appear", "move", "accent 1", "accent 2"])
     }
 
     func testAKeyIsWrittenAsItsFieldReadsIt() throws {

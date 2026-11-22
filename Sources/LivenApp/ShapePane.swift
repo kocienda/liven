@@ -16,6 +16,8 @@ import UniformTypeIdentifiers
     var layout: SceneLayout?
     /// A change saved at once.
     var edit: (Edit) -> Void = { _ in }
+    /// A change that uses a library's move, saved with the move's copy beside the scene.
+    var editCopying: (Edit, MoveCopy) -> Void = { _, _ in }
     /// A change shown now and saved once the mouse comes up: a slider's, a held stepper's.
     var track: (Edit) -> Void = { _ in }
     /// A thing renamed to what was typed, through the whole file; a refusal is said in the window's bar.

@@ -45,6 +45,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// The sidebar down the left side, its assistant and its library.
     private let sidebar = SidebarView()
     private var prompt: AssistantView { sidebar.assistant }
+    /// What `!` completes in the prompt, kept here: the entry holds it weakly.
+    private var motionCompletion: MotionCompletion?
     private var libraryPanel: LibraryPanel { sidebar.library }
     /// The sidebar's width: as dragged while it shows, none while it is hidden.
     private var sidebarWidth: NSLayoutConstraint!
@@ -278,6 +280,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         canvas.onArrow = { [weak self] dx, dy, shift in self?.nudge(dx, dy, shift: shift) ?? false }
         canvas.onDelete = { [weak self] in self?.deleteSelection(nil) }
         inspector.onEdit = { [weak self] edit in self?.perform(edit) }
+        inspector.onEditCopying = { [weak self] edit, copy in self?.perform(edit, copying: copy) }
         inspector.onRename = { [weak self] address, name in self?.rename(address, to: name) }
         libraryPanel.onNotice = { [weak self] text in self?.tell(text) }
         libraryPanel.onInsert = { [weak self] prop in self?.insertProp(prop, at: nil) }
@@ -317,6 +320,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
                 self?.showSidebar(Settings())
                 self?.libraryPanel.settingsChanged()
                 self?.prompt.settingsChanged()
+                self?.showMotionCompletion()
                 self?.showChip()
                 self?.showTimeline(Settings())
                 self?.onionSettingsChanged()
@@ -362,6 +366,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         timelineView.greyed = doc.failure != nil
         showStillness()
         tellLibrary()
+        showMotionCompletion()
         if let drawing {
             timeline = Timeline(fps: drawing.env.fps, frames: drawing.frames)
             cache = FrameCache(limit: Self.cacheLimit, frames: timeline.frames)
@@ -775,7 +780,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         case .dot(let dot):
             let s = TimelineSnapping.time(dot.time + t - held.from, to: held.targets, within: within)
             timelineView.guide = s.guide
-            result = pile.map { PileTimeline.drag(held.part, dot: dot, to: s.time, schedule: $0) } ?? TimelineDragging.drag(held.part, bar: held.bar, dot: dot, to: s.time, in: file)
+            result = pile.map { PileTimeline.drag(held.part, dot: dot, to: s.time, schedule: $0) } ?? TimelineDragging.drag(held.part, bar: held.bar, dot: dot, to: s.time, in: file, catalog: drawing?.env.catalog)
         }
         showDragged(result)
     }
@@ -1698,7 +1703,24 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             return
         }
         prompt.sent()
-        doc.send(text, context: promptContext()) { [weak self] in self?.showPrompt() }
+        var context = promptContext()
+        if let completion = motionCompletion {
+            let frame = drawing.map { (w: $0.env.width, h: $0.env.height) }
+            context.motions = MotionMentions.definitions(in: text, catalog: completion.catalog, frame: frame)
+        }
+        doc.send(text, context: context) { [weak self] in self?.showPrompt() }
+    }
+
+    /// The prompt's `!` completion over the scene's moves as it draws now (its own `moves/`, the library's and the
+    /// built-ins) and the curves; made again as the scene or the library changes.
+    private func showMotionCompletion() {
+        let library = Settings().library?.folder(.moves)
+        let scene = doc.isProp ? nil : doc.fileURL
+        let catalog = drawing?.env.catalog
+            ?? MotionCatalog(folders: (scene.map { [Library.movesFolder(of: $0)] } ?? []) + (library.map { [$0] } ?? []))
+        let completion = MotionCompletion(catalog: catalog, scene: scene, moves: library)
+        motionCompletion = completion
+        prompt.completion = completion
     }
 
     /// Stop ends the request, and the prompts that waited on it go back into the editor instead of being sent.
@@ -1727,11 +1749,11 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
 
     /// A change made in the inspector: saved at once as one edit, as a gesture on the canvas is. One the engine
     /// refuses leaves its reason in the bar.
-    private func perform(_ edit: Edit) {
+    private func perform(_ edit: Edit, copying copy: MoveCopy? = nil) {
         pause()
         tell(nil)
         let before = doc.version
-        doc.perform(edit)
+        if let copy { doc.perform(edit, copying: copy) } else { doc.perform(edit) }
         // A change that was not saved leaves the drawing as it was: its frame goes back over any preview.
         if doc.version == before {
             canvas.image = cache[playhead] ?? canvas.image

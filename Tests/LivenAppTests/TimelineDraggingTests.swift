@@ -37,6 +37,47 @@ final class TimelineDraggingTests: XCTestCase {
         return (edit.name, changed)
     }
 
+    func testANamedMovesBarWritesItsUsesTimeAndLength() throws {
+        let head = "size = [400, 400]\nend = 3\n\n[beats]\nsnap = 2\n\n[[shape]]\nkind = \"rect\"\nat = [200, 200]\nsize = [100, 60]\n"
+        let popped = head + "enter = \"pop\"\naccent = [{ at = 2, tilt = 5 }, { move = \"shake\", at = 2.5 }]\n"
+        let file = try SceneFile(text: popped)
+        let pop = TimelinePart.act(thing: "shape[0]", act: "enter", entry: nil)
+        // `pop` is an appear of 1.2 × its 0.45 s: a bar of 0.54 s from 0.
+        let body = try apply(TimelineDragging.move(pop, bar: bar("appear", 0, 0.54), by: 0.5, in: file), to: popped)
+        XCTAssertEqual(body.name, "Enter At")
+        XCTAssertEqual(body.changed, ["enter = \"pop\"", "enter = { move = \"pop\", at = 0.5 }"])
+        // Its end from a span of 0.54 s to 1.08 s doubles the move's 0.45 s.
+        let longer = try apply(end(pop, bar("appear", 0, 0.54), to: 1.08, in: file), to: popped)
+        XCTAssertEqual(longer.name, "Enter Duration")
+        XCTAssertEqual(longer.changed, ["enter = \"pop\"", "enter = { move = \"pop\", dur = 0.9 }"])
+        // Its start moves its `at` and keeps its end.
+        let start = try apply(TimelineDragging.drag(pop, bar: bar("appear", 0, 0.54), dot: TimelineDot(.start, at: 0), to: 0.18, in: file), to: popped)
+        XCTAssertEqual(start.changed, ["enter = \"pop\"", "enter = { move = \"pop\", at = 0.18, dur = 0.3 }"])
+        // A keyframe of a named bar is not dragged.
+        guard case .failure(let dot) = TimelineDragging.drag(pop, bar: bar("appear", 0, 0.54), dot: TimelineDot(.change(1), at: 0.2), to: 0.3, in: file) else {
+            return XCTFail("a named bar's keyframe dragged")
+        }
+        XCTAssertEqual(dot.message, "This act is the move `pop`: drag its bar, or change it in the inspector")
+        // A named accent in a list is its entry; a raw one beside it is still its own.
+        let shake = try apply(TimelineDragging.move(.act(thing: "shape[0]", act: "accent", entry: 1), bar: bar("accent", 2.5, 2.9), by: 0.1, in: file), to: popped)
+        XCTAssertEqual(shake.changed.last, "accent = [{ at = 2, tilt = 5 }, { move = \"shake\", at = 2.6 }]")
+        XCTAssertNoThrow(try TimelineDragging.move(.act(thing: "shape[0]", act: "accent", entry: 0), bar: bar("accent", 2, 2.3), by: 0.1, in: file).get())
+
+        // A leave with no `at` is timed from `snap`, and keeps it.
+        let faded = head + "fly = { land = 1, from = [-400, 0] }\nleave = \"fade-out\"\n"
+        let leave = try apply(TimelineDragging.move(.act(thing: "shape[0]", act: "leave", entry: nil), bar: bar("exit", 2, 2.4), by: 0.2,
+                                                    in: try SceneFile(text: faded)), to: faded)
+        XCTAssertEqual(leave.changed, ["leave = \"fade-out\"", "leave = { move = \"fade-out\", at = \"snap+0.2\" }"])
+
+        // A fly from a move is timed by its take-off, its use's `at`, so its land follows.
+        let moved = head + "enter = { move = \"move-in\", at = 0.2 }\n"
+        let fly = try apply(TimelineDragging.move(pop, bar: bar("fly", 0.2, 0.8), by: 0.3, in: try SceneFile(text: moved)), to: moved)
+        XCTAssertEqual(fly.changed.last, "enter = { move = \"move-in\", at = 0.5 }")
+        // No earlier than 0.
+        let early = try apply(TimelineDragging.move(pop, bar: bar("fly", 0.2, 0.8), by: -1, in: try SceneFile(text: moved)), to: moved)
+        XCTAssertEqual(early.changed.last, "enter = { move = \"move-in\", at = 0 }")
+    }
+
     // MARK: a time's text
 
     func testATimeIsReadAsTheEngineReadsItAndWrittenTheOtherWayRound() {

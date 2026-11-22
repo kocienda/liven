@@ -72,7 +72,7 @@ final class SharingTests: XCTestCase {
         XCTAssertTrue(Acting.isGroup("shape[13]", in: file))
         XCTAssertFalse(Acting.isGroup("shape[6]", in: file))
         XCTAssertEqual(Acting.rows(of: "shape[13]", in: file).map { Acting.head($0, in: file) }, ["fly · 0.5"])
-        XCTAssertEqual(Acting.addable(to: "shape[13]", in: file, cells: ["a"]), ["move", "exit", "blink"])
+        XCTAssertEqual(Acting.addable(to: "shape[13]", in: file, cells: ["a"]), ["move", "accent", "exit", "leave", "blink"])
         let exit = try made(Acting.add("exit", to: "shape[13]", at: 6, cells: []), on: original)
         XCTAssertEqual(diff(original, exit).added, ["exit = { at = 6 }"])
         XCTAssertNoThrow(try loadDrawing(text: exit, at: url))

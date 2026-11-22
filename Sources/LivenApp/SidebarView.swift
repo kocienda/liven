@@ -129,6 +129,11 @@ final class AssistantView: NSView, NSTextViewDelegate {
     var onHistory: ((PromptHistory) -> Void)?
     /// The prompts sent before, which the arrows walk.
     var history = PromptHistory()
+    /// What `!` completes in the prompt: the scene's moves and the curves. The window holds it; the entry's
+    /// reference is weak.
+    weak var completion: UnderlingCompletionProvider? {
+        didSet { input.completion = completion }
+    }
 
     static let toolbarHeight: CGFloat = 44
 
@@ -366,6 +371,8 @@ final class PromptTextView: UnderlingEntryTextView {
         let keys = event.modifierFlags
         // While an input method composes, every key is its own.
         if hasMarkedText() { return super.keyDown(with: event) }
+        // While the completion list is open, its keys are its own.
+        if completionHandles(event) { return }
         if Self.isReturn(event), PromptKeys.enter(shift: keys.contains(.shift), command: keys.contains(.command),
                                                   option: keys.contains(.option), control: keys.contains(.control)) == .submit {
             onSubmit?()

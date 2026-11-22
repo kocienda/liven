@@ -212,6 +212,22 @@ final class Document: NSDocument {
         finish(result, drawn: drawn)
     }
 
+    /// An edit that uses a library's move, made with the move's copy beside the scene as one undo step: the copy is
+    /// made first, so the edit draws, and taken away again where the edit is not saved.
+    func perform(_ edit: Edit, copying copy: MoveCopy) {
+        do {
+            try copy.perform()
+        } catch {
+            notice = "\(edit.name): \(error)"
+            return changed()
+        }
+        alongside = copy
+        defer { alongside = nil }
+        let before = version
+        perform(edit)
+        if version == before { copy.undo() }
+    }
+
     /// The edits made on a copy and drawn, unsaved: what a drag shows while it is under way. Nil when they do not draw.
     func preview(_ edit: Edit) -> LoadedScene? {
         guard failure == nil, let held = scene?.file, let file = try? Editing.preview(edit, on: held) else { return nil }
@@ -255,9 +271,22 @@ final class Document: NSDocument {
             return
         }
         undoer.beginUndoGrouping()
+        if let copy = alongside { recordCopy(copy, made: true) }
         undoer.registerUndo(withTarget: self) { $0.undo(step) }
         undoer.setActionName(step.name)
         undoer.endUndoGrouping()
+    }
+
+    /// The move copied beside the scene by the edit being saved, which joins its undo step.
+    private var alongside: MoveCopy?
+
+    /// A move's copy on the undo stack, in the group of the edit that used it: undone after the edit's text, and
+    /// made again before it.
+    private func recordCopy(_ copy: MoveCopy, made: Bool) {
+        undoer.registerUndo(withTarget: self) { doc in
+            if made { copy.undo() } else { try? copy.perform() }
+            doc.recordCopy(copy, made: !made)
+        }
     }
 
     // MARK: a change across files

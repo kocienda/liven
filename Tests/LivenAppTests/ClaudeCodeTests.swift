@@ -48,7 +48,7 @@ final class ClaudeCodeTests: XCTestCase {
         XCTAssertEqual(Array(later.suffix(6)), ["--resume", "8f6dde47-20e5-4bb6-bc62-05d36b72ade4", "--model", "opus", "--permission-mode", "manual"])
         XCTAssertEqual(later[later.firstIndex(of: "--tools")! + 1], "Read,Edit,Write,Bash")
         let liven = "/Applications/Liven.app/Contents/Resources/liven"
-        XCTAssertEqual(later[later.firstIndex(of: "--allowedTools")! + 1], "Read,Edit,Write,Bash(\(liven) check *),Bash(\(liven) still *),Bash(\(liven) shapes),Bash(\(liven) style),Bash(\(liven) style *)")
+        XCTAssertEqual(later[later.firstIndex(of: "--allowedTools")! + 1], "Read,Edit,Write,Bash(\(liven) check *),Bash(\(liven) still *),Bash(\(liven) shapes),Bash(\(liven) moves),Bash(\(liven) moves *),Bash(\(liven) curves),Bash(\(liven) style),Bash(\(liven) style *)")
         // Another scene's session, copied by Save As…, is forked into this one's rather than resumed in place.
         let other = try XCTUnwrap(UUID(uuidString: "00000000-0000-4000-8000-000000000000"))
         let forked = ClaudeCode.arguments(session: session, resuming: false, forking: other, systemPrompt: "S", checker: nil)
@@ -99,6 +99,21 @@ final class ClaudeCodeTests: XCTestCase {
         XCTAssertTrue(library.contains("`/R/liven check /tmp/s/hello.toml --styles /Lib/styles`"))
         XCTAssertTrue(library.contains("`/R/liven style /tmp/s/hello.toml --styles /Lib/styles`"))
         XCTAssertTrue(library.contains("--out /p/<name>.png --styles /Lib/styles`"))
+    }
+
+    /// The AI is told what lists the curves and the moves, and to look at every motion it writes as a strip; with the
+    /// library's moves folder, every command names it.
+    func testTheSystemPromptSaysWhereTheCurvesAndMovesAreAndToDrawAStripOfMotion() {
+        let scene = URL(fileURLWithPath: "/tmp/s/hello.toml")
+        let prompt = ClaudeCode.systemPrompt(scene: scene, reference: nil, checker: URL(fileURLWithPath: "/R/liven"), pictures: URL(fileURLWithPath: "/p"))
+        XCTAssertTrue(prompt.contains("`/R/liven curves` lists the curves"))
+        XCTAssertTrue(prompt.contains("`/R/liven moves /tmp/s/hello.toml` lists the named moves"))
+        XCTAssertTrue(prompt.contains("`/R/liven still /tmp/s/hello.toml --strip <from>,<to>,8 --out /p/<name>.png`"))
+        XCTAssertTrue(prompt.contains("whenever your change is motion, draw a strip of it"))
+        let library = ClaudeCode.systemPrompt(scene: scene, reference: nil, checker: URL(fileURLWithPath: "/R/liven"), pictures: URL(fileURLWithPath: "/p"),
+                                              styles: URL(fileURLWithPath: "/Lib/styles"), moves: URL(fileURLWithPath: "/Lib/moves"))
+        XCTAssertTrue(library.contains("`/R/liven moves /tmp/s/hello.toml --styles /Lib/styles --moves /Lib/moves`"))
+        XCTAssertTrue(library.contains("`/R/liven check /tmp/s/hello.toml --styles /Lib/styles --moves /Lib/moves`"))
     }
 
     /// With the checker and the session's pictures folder, the AI is told to draw a still there and look at it before

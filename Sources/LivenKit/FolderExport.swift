@@ -37,13 +37,16 @@ public struct FolderExport {
         public var styles: URL?
         /// Where props are; with none, `props/` beside the scenes.
         public var props: URL?
+        /// A library's moves, looked in after `moves/` beside each scene.
+        public var moves: URL?
         /// The bindings of a scene. With none given, the file `<scene>.bind.json` beside it where there is one.
         public var bindings: (URL) throws -> Bindings
 
-        public init(style: String? = nil, styles: URL? = nil, props: URL? = nil, bindings: ((URL) throws -> Bindings)? = nil) {
+        public init(style: String? = nil, styles: URL? = nil, props: URL? = nil, moves: URL? = nil, bindings: ((URL) throws -> Bindings)? = nil) {
             self.style = style
             self.styles = styles
             self.props = props
+            self.moves = moves
             self.bindings = bindings ?? FolderExport.bindingsBeside
         }
     }
@@ -142,7 +145,7 @@ public struct FolderExport {
             }
             let name = file.deletingPathExtension().lastPathComponent
             do {
-                let drawing = try loadDrawing(scene: file, style: reading.style, styles: reading.styles, props: reading.props, bindings: try reading.bindings(file), lenient: false)
+                let drawing = try loadDrawing(scene: file, style: reading.style, styles: reading.styles, props: reading.props, moves: reading.moves, bindings: try reading.bindings(file), lenient: false)
                 var outputs: [URL] = []
                 var stills: [SceneSchedule.Still] = []
                 switch what {

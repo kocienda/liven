@@ -73,6 +73,18 @@ open class UnderlingEntryTextView: NSTextView {
     public var placeholder = "" {
         didSet { needsDisplay = true }
     }
+    /// What a trigger character completes; nil for no completion.
+    public weak var completion: UnderlingCompletionProvider? {
+        didSet { restyle() }
+    }
+    private lazy var completionPanel = UnderlingCompletionPanel()
+    private var completionState: UnderlingCompletionState?
+    private var completionRange: NSRange?
+    /// The trigger whose list Escape closed: it stays closed until the caret leaves that token.
+    private var dismissedAt: Int?
+    /// The chips as the last restyle found them.
+    private(set) var chipRanges: [NSRange] = []
+    private var restyling = false
 
     /// Styles the text now, as each change does.
     public func restyle() {
@@ -80,18 +92,135 @@ open class UnderlingEntryTextView: NSTextView {
         let base = font ?? tokens.entry
         let selection = selectedRanges
         UnderlingEntryStyler.apply(UnderlingEntryGrammar.style(storage.string), to: storage, font: base, tokens: tokens)
+        // Chips after the grammar, so its colours do not cover them.
+        if let completion {
+            chipRanges = UnderlingCompletion.chips(in: storage.string, trigger: completion.trigger, knows: completion.knows)
+            for range in chipRanges {
+                storage.addAttributes([.foregroundColor: tokens.atom, .underlingChip: true], range: range)
+            }
+        } else {
+            chipRanges = []
+        }
+        restyling = true
         selectedRanges = selection
+        restyling = false
         typingAttributes = [.font: base, .foregroundColor: tokens.text]
+        needsDisplay = true
     }
 
     open override func didChangeText() {
         super.didChangeText()
         restyle()
+        updateCompletion()
     }
 
     open override var string: String {
         didSet { restyle() }
     }
+
+    open override func setSelectedRanges(_ ranges: [NSValue], affinity: NSSelectionAffinity, stillSelecting: Bool) {
+        super.setSelectedRanges(ranges, affinity: affinity, stillSelecting: stillSelecting)
+        if !restyling { updateCompletion() }
+    }
+
+    open override func keyDown(with event: NSEvent) {
+        if completionHandles(event) { return }
+        super.keyDown(with: event)
+    }
+
+    open override func resignFirstResponder() -> Bool {
+        let resigned = super.resignFirstResponder()
+        if resigned { closeCompletion() }
+        return resigned
+    }
+
+    /// Delete just after a chip removes the whole chip, as one undo step.
+    open override func deleteBackward(_ sender: Any?) {
+        let caret = selectedRange()
+        if caret.length == 0, !hasMarkedText(), let chip = chipRanges.first(where: { NSMaxRange($0) == caret.location }) {
+            _ = apply(UnderlingEntryEditing.Edit(range: chip, replacement: "", caret: chip.location))
+            return
+        }
+        super.deleteBackward(sender)
+    }
+
+    // MARK: Completion
+
+    /// The keys the list takes while it is open: Up and Down move the highlight, Return and Tab accept, Escape closes
+    /// it. Any other key, or any key while it is closed, is the text view's.
+    public func completionHandles(_ event: NSEvent) -> Bool {
+        guard completionState != nil, completionPanel.isVisible else { return false }
+        switch event.keyCode {
+        case 125: moveCompletion(by: 1)
+        case 126: moveCompletion(by: -1)
+        case 36, 76, 48: acceptCompletion(completionState?.highlighted ?? 0)
+        case 53:
+            dismissedAt = completionRange?.location
+            closeCompletion()
+        default: return false
+        }
+        return true
+    }
+
+    /// Opens, updates or closes the list for the token at the caret.
+    private func updateCompletion() {
+        guard let completion, let window, !hasMarkedText(),
+              let found = UnderlingCompletion.query(in: string, selection: selectedRange(), trigger: completion.trigger) else {
+            dismissedAt = nil
+            closeCompletion()
+            return
+        }
+        if let dismissedAt {
+            if dismissedAt == found.range.location { return }
+            self.dismissedAt = nil
+        }
+        let ranked = UnderlingCompletion.rank(completion.items(), query: found.query)
+        guard !ranked.isEmpty else {
+            closeCompletion()
+            return
+        }
+        var state = UnderlingCompletionState(items: ranked)
+        // The highlight stays on its item while the list it stands in is the same.
+        if let old = completionState, old.items == ranked { state.highlighted = old.highlighted }
+        completionState = state
+        completionRange = found.range
+        showCompletion(in: window)
+    }
+
+    private func showCompletion(in window: NSWindow) {
+        guard let completion, let state = completionState, let range = completionRange else { return }
+        let list = completionPanel.list
+        list.tokens = tokens
+        list.font = font ?? tokens.entry
+        list.provider = completion
+        list.onAccept = { [weak self] index in self?.acceptCompletion(index) }
+        let line = firstRect(forCharacterRange: range, actualRange: nil)
+        completionPanel.show(state, under: line, in: window, x: line.minX - 10 - UnderlingCompletionListView.preview - 10)
+    }
+
+    private func moveCompletion(by step: Int) {
+        guard var state = completionState, let window else { return }
+        state.move(by: step)
+        completionState = state
+        showCompletion(in: window)
+    }
+
+    private func acceptCompletion(_ index: Int) {
+        guard let completion, let state = completionState, state.items.indices.contains(index),
+              let range = completionRange else { return }
+        let edit = UnderlingCompletion.accept(state.items[index], replacing: range, in: string, trigger: completion.trigger)
+        closeCompletion()
+        _ = apply(edit)
+    }
+
+    private func closeCompletion() {
+        completionState = nil
+        completionRange = nil
+        if completionPanel.isVisible || completionPanel.parent != nil { completionPanel.close(from: window) }
+    }
+
+    /// Whether the list is showing, for tests and hosts.
+    public var isCompleting: Bool { completionState != nil && completionPanel.isVisible }
 
     /// Return on a list item starts the next, or ends the list on an empty one; in a quote it carries the `>`.
     open override func insertNewline(_ sender: Any?) {
@@ -128,12 +257,35 @@ open class UnderlingEntryTextView: NSTextView {
     }
 
     open override func draw(_ dirtyRect: NSRect) {
+        drawChips()
         super.draw(dirtyRect)
         guard string.isEmpty, !hasMarkedText(), let font else { return }
         let origin = NSPoint(x: textContainerInset.width + (textContainer?.lineFragmentPadding ?? 0),
                              y: textContainerInset.height)
         placeholder.draw(at: origin, withAttributes: [.font: font, .foregroundColor: NSColor.placeholderTextColor])
     }
+}
+
+extension UnderlingEntryTextView {
+    /// A rounded fill behind each chip's glyphs, drawn before the text so it shows under them.
+    private func drawChips() {
+        guard !chipRanges.isEmpty, let manager = layoutManager, let container = textContainer else { return }
+        let origin = textContainerOrigin
+        tokens.atomBackground.setFill()
+        for range in chipRanges where NSMaxRange(range) <= (string as NSString).length {
+            let glyphs = manager.glyphRange(forCharacterRange: range, actualCharacterRange: nil)
+            manager.enumerateEnclosingRects(forGlyphRange: glyphs, withinSelectedGlyphRange: NSRange(location: NSNotFound, length: 0),
+                                            in: container) { rect, _ in
+                let box = rect.offsetBy(dx: origin.x, dy: origin.y).insetBy(dx: -1, dy: 0)
+                NSBezierPath(roundedRect: box, xRadius: 4, yRadius: 4).fill()
+            }
+        }
+    }
+}
+
+extension NSAttributedString.Key {
+    /// Marks a run of the entry's text that is a chip: a trigger and a name its completion knows.
+    public static let underlingChip = NSAttributedString.Key("UnderlingChip")
 }
 
 /// How tall the entry stands: as tall as its text, from its rows at rest up to its limit, then it scrolls.

@@ -62,7 +62,8 @@ public enum ClaudeCode {
     /// mode `ai` chooses (`AISettings.arguments`, effort only where `catalog` says the model takes it), anything that
     /// would ask put to Liven as a `can_use_tool` request on the control channel, never denied unasked, and the tools
     /// limited to reading and editing files and, when the checker is given,
-    /// running its read-only verbs: `check` and `still` with any arguments, `shapes`, and `style` with or without
+    /// running its read-only verbs: `check` and `still` with any arguments, `shapes`, `moves` with or without arguments,
+    /// `curves`, and `style` with or without
     /// one. Each rule matches a command run alone, which is why the instructions say to run `liven` that way. The
     /// first prompt of a document starts its session; every later one resumes it, so a document is one conversation.
     /// The prompt itself goes on standard input, framed (`message`).
@@ -84,6 +85,9 @@ public enum ClaudeCode {
             allowed.append("Bash(\(checker.path) check *)")
             allowed.append("Bash(\(checker.path) still *)")
             allowed.append("Bash(\(checker.path) shapes)")
+            allowed.append("Bash(\(checker.path) moves)")
+            allowed.append("Bash(\(checker.path) moves *)")
+            allowed.append("Bash(\(checker.path) curves)")
             allowed.append("Bash(\(checker.path) style)")
             allowed.append("Bash(\(checker.path) style *)")
         }
@@ -129,12 +133,13 @@ public enum ClaudeCode {
     /// What Claude Code is told beside its own system prompt: what Liven is, which file is the scene, how to name what
     /// it makes, and, once the app carries them, where the reference and the checker are and how to draw a still into
     /// the session's pictures folder and look at it. `styles` is the folder the app looks styles up in, which the
-    /// checker's commands are told to name so they find the styles the app does.
+    /// checker's commands are told to name so they find the styles the app does, and `moves` the library's moves
+    /// folder, named the same way so they find the moves the app does.
     /// `former` is the scene files the conversation was about before Save As… moved it to `scene`, which it is told
     /// it has left.
-    public static func systemPrompt(scene: URL, reference: URL?, checker: URL?, pictures: URL? = nil, styles: URL? = nil,
+    public static func systemPrompt(scene: URL, reference: URL?, checker: URL?, pictures: URL? = nil, styles: URL? = nil, moves: URL? = nil,
                                     former: [URL] = []) -> String {
-        let lookup = styles.map { " --styles \($0.path)" } ?? ""
+        let lookup = (styles.map { " --styles \($0.path)" } ?? "") + (moves.map { " --moves \($0.path)" } ?? "")
         var lines = [
             "You are working inside Liven, a macOS app that draws full-frame graphics, moving or still, from a scene file written in TOML.",
             "The user is looking at the scene `\(scene.path)` in the app, which redraws it each time the file changes. Change that file to do what the user asks; it may be empty, and then you write the scene. Keep its comments, keep it a scene the engine reads, and do not edit other files unless the user asks.",
@@ -150,7 +155,7 @@ public enum ClaudeCode {
             lines.append("Before you finish, run `\(checker.path) check \(scene.path)\(lookup)` and fix whatever it reports.")
         }
         if let checker, let pictures {
-            lines.append("To see a moment of the scene, draw it with `\(checker.path) still \(scene.path) --at <seconds> --out \(pictures.path)/<name>.png\(lookup)` and read the PNG. Draw stills only into `\(pictures.path)`, never beside the scene. Whenever your change is something to be seen, such as a pose, a direction or a colour, draw a still of it and read it before you finish.")
+            lines.append("To see a moment of the scene, draw it with `\(checker.path) still \(scene.path) --at <seconds> --out \(pictures.path)/<name>.png\(lookup)` and read the PNG. Draw stills only into `\(pictures.path)`, never beside the scene. Whenever your change is something to be seen, such as a pose, a direction or a colour, draw a still of it and read it before you finish. To see motion, `\(checker.path) still \(scene.path) --strip <from>,<to>,8 --out \(pictures.path)/<name>.png\(lookup)` draws eight moments of a stretch of time in one picture, each over its time; whenever your change is motion, draw a strip of it and read it before you finish.")
         }
         lines.append("Finish with one or two sentences saying what you changed.")
         return lines.joined(separator: "\n\n")
@@ -162,7 +167,7 @@ public enum ClaudeCode {
     /// How the AI is told to run `liven`: alone, by its full path, since a command chained after a `cd` or piped
     /// into another never matches the rule that allows it and is refused; and what `shapes` and `style` are for.
     static func commands(checker: URL, scene: URL, lookup: String) -> String {
-        "Run `\(checker.path)` by its full path, one command per call: never after `cd`, never piped into another command and never chained with `;`, `&&` or `|`, because a chained command is refused even when each part of it is allowed. `\(checker.path) shapes` lists the kinds of shape a scene can draw and the keys each takes. `\(checker.path) style \(scene.path)\(lookup)` prints the values of the style the scene is drawn in, its palette's colours among them, and `\(checker.path) style <name>\(lookup)` prints a style by name, such as `tug` or `liven`. Read the reference and these commands' output for what a scene or a style can say, never the engine's source."
+        "Run `\(checker.path)` by its full path, one command per call: never after `cd`, never piped into another command and never chained with `;`, `&&` or `|`, because a chained command is refused even when each part of it is allowed. `\(checker.path) shapes` lists the kinds of shape a scene can draw and the keys each takes. `\(checker.path) curves` lists the curves an act's `ease` can name, and `\(checker.path) moves \(scene.path)\(lookup)` lists the named moves a shape or group can `enter`, `leave` or `accent` with, each with its duration and character. `\(checker.path) style \(scene.path)\(lookup)` prints the values of the style the scene is drawn in, its palette's colours among them, and `\(checker.path) style <name>\(lookup)` prints a style by name, such as `tug` or `liven`. Read the reference and these commands' output for what a scene or a style can say, never the engine's source."
     }
 
     // MARK: The control channel's frames
@@ -587,7 +592,7 @@ public final class ClaudeCodeConnection: Connection {
         let arguments = ClaudeCode.arguments(
             session: session, resuming: begun, forking: begun ? nil : forking,
             systemPrompt: ClaudeCode.systemPrompt(scene: request.scene, reference: reference, checker: checker, pictures: pictures,
-                                                  styles: settings.stylesFolder, former: formerScenes),
+                                                  styles: settings.stylesFolder, moves: settings.library?.folder(.moves), former: formerScenes),
             ai: scene.effective(settings.aiDefaults), catalog: settings.claudeModels, allowed: scene.allowed,
             checker: checker, pictures: pictures, room: request.scene.deletingLastPathComponent(), former: formerScenes)
         let prompt = request.context.text(before: request.prompt, picture: picture.map { .file($0) })

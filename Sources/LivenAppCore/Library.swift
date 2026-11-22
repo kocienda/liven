@@ -18,7 +18,7 @@ public struct Library: Equatable {
     }
 
     public enum Section: String, CaseIterable {
-        case props, styles, templates
+        case props, styles, templates, moves
 
         /// The section's name as the panel heads it.
         public var title: String {
@@ -26,6 +26,7 @@ public struct Library: Equatable {
             case .props: return "Props"
             case .styles: return "Styles"
             case .templates: return "Templates"
+            case .moves: return "Moves"
             }
         }
     }
@@ -70,12 +71,17 @@ public struct Library: Equatable {
     /// The folders a panel watches for this library and a scene: the three sections, there or not, and the scene's
     /// own `props/`.
     public func watched(scene: URL?) -> [URL] {
-        Section.allCases.map(folder) + (scene.map { [Library.propsFolder(of: $0)] } ?? [])
+        Section.allCases.map(folder) + (scene.map { [Library.propsFolder(of: $0), Library.movesFolder(of: $0)] } ?? [])
     }
 
     /// `props/` beside a scene, where the engine looks for the props it uses.
     public static func propsFolder(of scene: URL) -> URL {
         scene.deletingLastPathComponent().appendingPathComponent("props", isDirectory: true)
+    }
+
+    /// `moves/` beside a scene, where the engine looks first for the moves it names.
+    public static func movesFolder(of scene: URL) -> URL {
+        scene.deletingLastPathComponent().appendingPathComponent("moves", isDirectory: true)
     }
 
     /// A scene's own props, the panel's "This Scene": every prop of `props/` beside it, by name.
@@ -174,6 +180,36 @@ public struct PropCopy: Equatable {
 
     /// Copies every file, replacing what is there, and makes the folders it needs.
     public func perform() throws { try PropCopy.write(files) }
+}
+
+/// A library's move a scene is about to use, copied into `moves/` beside the scene, so the scene draws the same
+/// wherever it goes, as a prop is copied into `props/`. Undone with the edit that uses it: the copy taken away again
+/// while it still holds what was copied.
+public struct MoveCopy: Equatable {
+    public let from: URL
+    public let to: URL
+
+    /// The copy the use of `move` in `scene` needs: nil for a built-in, and for a move the scene's own `moves/` gives,
+    /// which is the one the engine finds first.
+    public static func taking(_ move: Move, into scene: URL) -> MoveCopy? {
+        guard let source = move.source else { return nil }
+        let folder = Library.movesFolder(of: scene)
+        if source.deletingLastPathComponent().standardizedFileURL == folder.standardizedFileURL { return nil }
+        return MoveCopy(from: source, to: folder.appendingPathComponent(source.lastPathComponent))
+    }
+
+    /// The file copied, with the folder made where it is not there; nothing where it is there already.
+    public func perform() throws {
+        guard !FileManager.default.fileExists(atPath: to.path) else { return }
+        try FileManager.default.createDirectory(at: to.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try FileManager.default.copyItem(at: from, to: to)
+    }
+
+    /// The copy taken away, where it still holds what was copied.
+    public func undo() {
+        guard FileManager.default.contentsEqual(atPath: from.path, andPath: to.path) else { return }
+        try? FileManager.default.removeItem(at: to)
+    }
 }
 
 public extension Library {

@@ -69,6 +69,17 @@ final class PresetsTests: XCTestCase {
                        [built.motion.flight, built.motion.tuck, built.motion.clear, built.motion.move, built.motion.spin])
     }
 
+    func testAPresetsMovesAreInstalledWithIt() throws {
+        XCTAssertTrue(Library.Section.allCases.contains(.moves))
+        let folder = scratch.appendingPathComponent("presets/motion", isDirectory: true)
+        try write("name = \"Motion\"\n", to: folder.appendingPathComponent("preset.toml"))
+        try write("role = \"accent\"\nsummary = \"Nods.\"\ndur = 0.4\n\n[acts]\naccent = { at = \"$at\", dur = \"$dur\", tilt = 6 }\n", to: folder.appendingPathComponent("moves/nod.toml"))
+        let preset = try Preset(folder: folder)
+        XCTAssertEqual(preset.files, ["moves/nod.toml"])
+        try Settings(defaults).install(preset.install(into: library))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: library.folder(.moves).appendingPathComponent("nod.toml").path))
+    }
+
     func testAManifestThatDoesNotReadIsNoPreset() throws {
         let folder = scratch.appendingPathComponent("presets", isDirectory: true)
         try write("name = \"Good\"\nkinds = [\"rect\"]\n", to: folder.appendingPathComponent("good/preset.toml"))

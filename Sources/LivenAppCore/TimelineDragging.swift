@@ -7,7 +7,10 @@
 // writes that length anew, so the end stays; a fly's `land` moves and its `flight` keeps the take-off. A blink's first
 // change is its `at`, the end of each dark its `off` and the start of each later dark its `on`, each the one value that
 // puts that change there. Every value is written to two places, a length never under 0.01, in the act's own table,
-// under the inspector's names for the same keys ("Move At", "Fly Flight").
+// under the inspector's names for the same keys ("Move At", "Fly Flight"). A named move's bar is its use's: its body
+// and its start write the use's `at` (a use with none is timed as the engine reads it, from 0, or from `snap` for a
+// `leave`), and its end the use's `dur`, as its own or the move's scaled by the bar's new span over its old, so the
+// timeline need not know how the move turns its `dur` into a bar. A use written as a name becomes a table first.
 
 import Foundation
 import LivenKit
@@ -90,7 +93,7 @@ public enum TimelineDragging {
     }
 
     private static func label(_ key: String, of act: String) -> String {
-        Acting.keys(of: act).first { $0.name == key }?.label ?? Acting.title(key)
+        Acting.keys(of: act).first { $0.name == key }?.label ?? (key == "dur" ? "Duration" : Acting.title(key))
     }
 
     /// A drag of the bar's body by `delta` seconds: the act's time key moved in the terms it is written in, named as
@@ -101,7 +104,7 @@ public enum TimelineDragging {
         case .success(let (row, thing)):
             let key = Acting.timeKey(row.act)
             // Where the act's time stands: a fly's `land` is its end; every other act's `at` is at or before its start.
-            let least = -(row.act == "fly" ? bar.end : bar.start)
+            let least = -(row.act == "fly" && row.move == nil ? bar.end : bar.start)
             let d = max(delta, least)
             return .success(Edit("\(Acting.title(row.act)) \(label(key, of: row.act))", needs: [thing]) { file in
                 try moveTime(of: row, thing: thing, by: d, in: &file)
@@ -112,24 +115,36 @@ public enum TimelineDragging {
     /// The act's time key moved by `delta` seconds in the terms it is written in.
     private static func moveTime(of row: Acting.Row, thing: SceneFile.Address, by delta: Double, in file: inout SceneFile) throws {
         let key = Acting.timeKey(row.act)
-        // A tuck with no `at` is timed to `snap`.
-        let unsaid: Any? = row.act == "tuck" ? "snap" : nil
+        // A tuck with no `at` is timed to `snap`, as is a `leave`; an `enter` or an accent's move with none, from 0.
+        let unsaid: Any? = row.act == "tuck" || row.act == "leave" ? "snap" : row.move != nil ? 0 : nil
         let said = given(key, of: row, thing: thing, in: file) ?? unsaid
         guard let time = TimelineTime(said) else {
             throw Placing.Refusal(message: "The `\(row.act)`'s `\(key)` is not a time to move")
         }
+        try Acting.tabled(row, in: &file)
         try file.set(time.moved(by: delta).written, at: row.address + key)
     }
 
     /// The key that makes the act's bar `span` seconds long, and what it is given: a fly's `flight`, an appear's `dur`
     /// as the span over 1.2, a move's, tuck's or exit's `dur`, a type's `dur` or `cps`, whichever the file has.
     private static func length(of row: Acting.Row, thing: SceneFile.Address, bar: TimelineBar, span: Double,
-                               in file: SceneFile) -> Result<(key: String, value: (SceneFile) throws -> Any), Placing.Refusal> {
+                               in file: SceneFile, catalog: MotionCatalog) -> Result<(key: String, value: (SceneFile) throws -> Any), Placing.Refusal> {
         func written(_ x: Double) -> Any { Placing.hundredths(max(x, 0.01)) }
+        if let name = row.move {
+            // The use's `dur`, its own or its move's, scaled as the bar is.
+            let was = bar.end - bar.start
+            guard was > 0 else { return .failure(Placing.Refusal(message: "The move `\(name)` has no length to drag")) }
+            return .success(("dur", { file in
+                guard let dur = try number(given("dur", of: row, thing: thing, in: file)) ?? catalog.move(named: name)?.dur else {
+                    throw Placing.Refusal(message: "There is no move `\(name)`")
+                }
+                return written(dur * max(span, 0.01) / was)
+            }))
+        }
         switch row.act {
         case "fly": return .success(("flight", { _ in written(span) }))
         case "appear": return .success(("dur", { _ in written(span / 1.2) }))
-        case "move", "tuck", "exit": return .success(("dur", { _ in written(span) }))
+        case "move", "accent", "tuck", "exit": return .success(("dur", { _ in written(span) }))
         case "type":
             let was = bar.end - bar.start, wanted = max(span, 0.01)
             guard was > 0 else { return .failure(Placing.Refusal(message: "A line of one character has no length to drag")) }
@@ -150,12 +165,21 @@ public enum TimelineDragging {
     }
 
     /// A drag of one of the bar's keyframe dots to `time`: that time written, the act's others kept, named as the
-    /// inspector names the key that moves ("Move Duration", "Fly Flight", "Move At", "Blink Off").
-    public static func drag(_ part: TimelinePart, bar: TimelineBar, dot: TimelineDot, to time: Double, in file: SceneFile) -> Result<Edit, Placing.Refusal> {
+    /// inspector names the key that moves ("Move Duration", "Fly Flight", "Move At", "Blink Off"). `catalog` gives a
+    /// named move's own `dur` where its use says none; the built-ins where none is given.
+    public static func drag(_ part: TimelinePart, bar: TimelineBar, dot: TimelineDot, to time: Double, in file: SceneFile,
+                            catalog: MotionCatalog? = nil) -> Result<Edit, Placing.Refusal> {
         switch row(part, in: file) {
         case .failure(let refusal): return .failure(refusal)
         case .success(let (row, thing)):
             func named(_ key: String) -> String { "\(Acting.title(row.act)) \(label(key, of: row.act))" }
+            if let move = row.move {
+                switch dot.pose {
+                case .start, .end: break
+                case .change:
+                    return .failure(Placing.Refusal(message: "This act is the move `\(move)`: drag its bar, or change it in the inspector"))
+                }
+            }
             if row.act == "blink" {
                 guard case .change(let n) = dot.pose else {
                     return .failure(Placing.Refusal(message: "A blink's dots are its changes of dark and lit"))
@@ -163,7 +187,7 @@ public enum TimelineDragging {
                 return blink(row, thing: thing, bar: bar, change: n, to: time, named: named)
             }
             let span: Double, delta: Double?
-            switch (dot.pose, row.act == "fly") {
+            switch (dot.pose, row.act == "fly" && row.move == nil) {
             case (.start, true):
                 // A fly's take-off: its `flight`, from `land`.
                 (span, delta) = (bar.end - min(time, bar.end - 0.01), nil)
@@ -180,12 +204,13 @@ public enum TimelineDragging {
             case (.change, _):
                 return .failure(Placing.Refusal(message: "Only a blink's dots are its changes"))
             }
-            switch length(of: row, thing: thing, bar: bar, span: span, in: file) {
+            switch length(of: row, thing: thing, bar: bar, span: span, in: file, catalog: catalog ?? MotionCatalog(folders: [])) {
             case .failure(let refusal): return .failure(refusal)
             case .success(let (key, value)):
                 let name = named(delta == nil ? key : Acting.timeKey(row.act))
                 return .success(Edit(name, needs: [thing]) { file in
                     if let delta { try moveTime(of: row, thing: thing, by: delta, in: &file) }
+                    try Acting.tabled(row, in: &file)
                     try file.set(try value(file), at: row.address + key)
                 })
             }

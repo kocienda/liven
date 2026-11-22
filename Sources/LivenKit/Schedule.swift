@@ -54,20 +54,42 @@ public struct SceneSchedule {
     }
 
     public struct Act: Equatable {
-        /// The act's key in the file: `fly`, `appear`, `move`, `tuck`, `exit`, `blink` or `type`.
+        /// The act's key in the file: `fly`, `appear`, `move`, `accent`, `tuck`, `exit`, `blink` or `type`.
         public let name: String
-        /// For a move, its place among the thing's moves; nil for every other act.
+        /// For a move or an accent, its place among the thing's moves or accents; nil for every other act.
         public let move: Int?
-        /// For a move, where the file writes it (`shape[3].move[1]`); nil otherwise.
+        /// For a move or an accent, where the file writes it (`shape[3].move[1]`); nil otherwise.
         public let address: SceneFile.Address?
         /// When it begins and ends, as the drawing has them: a fly from its take-off to `land`; an appear from `at`
-        /// to when it has grown to its size; a move, tuck or exit from its start, staggered by index, for its
+        /// to when it has grown to its size; a move, accent, tuck or exit from its start, staggered by index, for its
         /// duration; a blink from `at` to the end of its last dark, or with `stay = false` to when the last dark
         /// begins and the thing is gone; a type from `at` until its last character is there.
         public let start: Double, end: Double
         /// For a blink, each stretch it is dark, in order. With `stay = false` the last one never ends: its `end` is
         /// infinite. Empty for every other act.
         public let dark: [Span]
+        /// The named move the act is from (`enter = "pop"` makes an `appear` whose `named.move` is `pop`); nil for
+        /// an act the file writes out.
+        public var named: Named? = nil
+    }
+
+    /// A named move's use, as an act from it remembers it: the key it is under, its entry in an `accent` list, the
+    /// move's name, and where the scene file writes the use.
+    public struct Named: Equatable {
+        /// `enter`, `leave` or `accent`.
+        public let key: String
+        /// Its place in the file's `accent` list; nil for a use written alone.
+        public let index: Int?
+        public let move: String
+        /// `shape[3].enter`, `shape[3].accent[1]`; nil for a use a prop file writes.
+        public let address: SceneFile.Address?
+
+        public init(key: String, index: Int?, move: String, address: SceneFile.Address?) {
+            self.key = key
+            self.index = index
+            self.move = move
+            self.address = address
+        }
     }
 
     public struct Item {
@@ -173,20 +195,27 @@ extension Scene {
     private func acts(_ a: Actor) -> [SceneSchedule.Act] {
         typealias Act = SceneSchedule.Act
         var acts: [Act] = []
+        func named(_ use: MoveUse?) -> SceneSchedule.Named? {
+            use.map { SceneSchedule.Named(key: $0.key, index: $0.index, move: $0.name, address: $0.address) }
+        }
         switch a.enter {
         case .still: break
-        case .fly(let e): acts.append(Act(name: "fly", move: nil, address: nil, start: e.land - e.flight, end: e.land, dark: []))
-        case .appear(let e): acts.append(Act(name: "appear", move: nil, address: nil, start: e.at, end: e.at + e.dur * 1.2, dark: []))
+        case .fly(let e): acts.append(Act(name: "fly", move: nil, address: nil, start: e.land - e.flight, end: e.land, dark: [], named: named(e.named)))
+        case .appear(let e): acts.append(Act(name: "appear", move: nil, address: nil, start: e.at, end: e.at + e.dur * 1.2, dark: [], named: named(e.named)))
         }
         for (k, m) in a.moves.enumerated() {
             let start = m.at + a.index * m.stagger
             acts.append(Act(name: "move", move: k, address: m.address, start: start, end: start + m.dur, dark: []))
         }
+        for (k, c) in a.accents.enumerated() {
+            let start = c.at + a.index * c.stagger
+            acts.append(Act(name: "accent", move: k, address: c.address, start: start, end: start + c.dur, dark: [], named: named(c.named)))
+        }
         if let k = a.tuck {
             let start = k.at + a.index * k.stagger
             acts.append(Act(name: "tuck", move: nil, address: nil, start: start, end: start + k.dur, dark: []))
         }
-        if let e = a.exit { acts.append(Act(name: "exit", move: nil, address: nil, start: e.at, end: e.at + e.dur, dark: [])) }
+        if let e = a.exit { acts.append(Act(name: "exit", move: nil, address: nil, start: e.at, end: e.at + e.dur, dark: [], named: named(e.named))) }
         if let b = a.blink {
             let period = b.on + b.off
             let dark = (0..<b.count).map { i -> SceneSchedule.Span in

@@ -28,6 +28,8 @@ final class InspectorView: NSView {
 
     /// A change a control makes, for the window to save.
     var onEdit: (Edit) -> Void = { _ in }
+    /// A change that uses a library's move, saved with the move's copy beside the scene as one undo step.
+    var onEditCopying: (Edit, MoveCopy) -> Void = { _, _ in }
     /// A change a control is in the middle of (a slider dragged, a stepper held), for the window to draw unsaved.
     var onPreview: (Edit) -> Void = { _ in }
     /// A thing renamed in the Name pane to what was typed, for the window to rename through the file or refuse.
@@ -72,6 +74,11 @@ final class InspectorView: NSView {
         wantsLayer = true
         context.edit = { [weak self] in self?.edit($0) }
         context.track = { [weak self] in self?.track($0) }
+        context.editCopying = { [weak self] edit, copy in
+            guard let self else { return }
+            self.onEditCopying(edit, copy)
+            refreshAll(in: self.panes)
+        }
         context.rename = { [weak self] address, typed in
             guard let self else { return }
             self.onRename(address, typed)

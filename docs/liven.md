@@ -61,6 +61,21 @@ the engine, which the app's Export Folder… calls too.
 
 `--library <dir>` names a library folder wherever `--styles` is taken, and
 stands for `--styles <dir>/styles`; where both are given `--styles` wins.
+It also stands for `--moves <dir>/moves`, the library's moves, where
+`--moves` is not given.
+
+`liven curves` lists the curves an act's `ease` can name, each with a line
+of its character, and `liven moves [<scene>]` lists the named moves a shape
+or group can `enter`, `leave` or `accent` with: under each of the three, the
+move, its duration, its character and its params. With a scene its own
+`moves/` comes first, and `--moves <dir>` or `--library <dir>` adds a
+library's; a move from a folder names the folder, and a file there that
+does not read is one line with its error. Neither draws anything.
+
+```bash
+swift run liven curves
+swift run liven moves Examples/chirp.toml --library <dir>
+```
 
 In `vids`:
 
@@ -178,7 +193,7 @@ A scene with no `[[shape]]` is its ground alone, one frame long unless it
 gives `end`: the app's File ▸ New writes one, `size` and `fps` and nothing
 else.
 
-A scene in which nothing has an act (no `fly`, `appear`, `move`, `tuck`,
+A scene in which nothing has an act (no `fly`, `appear`, `move`, `accent`, `tuck`,
 `exit`, `blink` or `type`, a prop's shapes included, and no ground that
 clears) is a still: one frame, and it needs no `end`. Given `end`, it holds
 that long as a movie. The first act a scene gains makes it a scene that
@@ -210,11 +225,12 @@ template may say either for the shapes that take it.
 
 | Act | Keys | What it does |
 |---|---|---|
-| `fly` | `land`, `from` (offset from rest) or `from_at` (a place), `flight`, `spin`, `scale`, `fade` | Flown in on an ease-out, at rest at `land`. `scale` is its size at take-off; `fade` seconds of fading in. |
-| `appear` | `at`, `dur`, `scale` | Grown from `scale` (0.72) and faded in where it stands, over the back two thirds of `dur`. For the thing three others close into. |
-| `move` | `at`, `stagger`, `dur`, `to`, `size` or `scale`, `tilt`, `morph`, `fade`, `gone`, `arc` | A trip to another pose, ease in and out. `morph` turns a page into a row. `fade` is where in the trip it starts to fade out; `gone` removes it at the end. `arc` makes it a throw: steady across and lifted that many px at its middle, a ball's bounce. A move may start before 0 s, so its shape is in flight on frame 0. One table or a list. |
-| `tuck` | `cell`, `at` (default `snap`), `stagger`, `dur`, `fit`, `light` | The match cut: onto a rect of the real picture, fading onto it over the last third. `fit` is `rect` (take the cell's width and height), `width` (take its width, keep the shape), or `box` (a mark onto a dot). `light` rings the cell as the shape arrives. |
-| `exit` | `at`, `dur`, `by`, `fade` | For a scene with no picture under it: off by `by`, fading unless `fade = false`. |
+| `fly` | `land`, `from` (offset from rest) or `from_at` (a place), `flight`, `spin`, `scale`, `fade`, `ease` | Flown in on an ease-out, at rest at `land`. `scale` is its size at take-off; `fade` seconds of fading in. |
+| `appear` | `at`, `dur`, `scale`, `spin`, `ease` | Grown from `scale` (0.72) and faded in where it stands, over the back two thirds of `dur`. For the thing three others close into. `spin` is the degrees it is turned from as it starts to grow, turning to its resting tilt. |
+| `move` | `at`, `stagger`, `dur`, `to`, `size` or `scale`, `tilt`, `morph`, `fade`, `gone`, `arc`, `ease` | A trip to another pose, ease in and out. `morph` turns a page into a row. `fade` is where in the trip it starts to fade out; `gone` removes it at the end. `arc` makes it a throw: steady across and lifted that many px at its middle, a ball's bounce. A move may start before 0 s, so its shape is in flight on frame 0. One table or a list. |
+| `tuck` | `cell`, `at` (default `snap`), `stagger`, `dur`, `fit`, `light`, `ease` | The match cut: onto a rect of the real picture, fading onto it over the last third. `fit` is `rect` (take the cell's width and height), `width` (take its width, keep the shape), or `box` (a mark onto a dot). `light` rings the cell as the shape arrives. |
+| `accent` | `at`, `stagger`, `dur`, `scale`, `by`, `tilt`, `fade`, `wave` (`bump`), `count` (1), `decay` | A flourish in place, over whatever the other acts give it, and nothing outside its own `dur`. One table or a list. |
+| `exit` | `at`, `dur`, `by`, `fade`, `scale`, `spin`, `ease` | For a scene with no picture under it: off by `by`, fading unless `fade = false`. `scale` is its size at the end as a multiple of its size as it starts to leave; `spin` the degrees it turns as it goes. |
 | `blink` | `at`, `off` (0.4), `on` (0.5), `count` (3), `stay` (true) | From `at`: dark for `off` seconds, lit for `on`, `count` times over, then lit for good. With `stay = false` it never relights after the last dark begins, and has left the scene. On a shape or a group. |
 | `type` | `at`, and `cps` (20) or `dur` | On a `text` shape only: its characters arrive one at a time from `at`, `cps` a second, or the whole line over `dur` seconds. |
 
@@ -222,6 +238,47 @@ A shape with neither `fly` nor `appear` is there from frame 0. `stagger` is
 multiplied by the shape's place in the file (or its `index`), so six shapes
 with `stagger = 0.05` leave one after another. `shadow = false` drops the
 style's shadow under one shape.
+
+#### Curves
+
+`ease` names the curve a `fly`, `appear`, `move`, `tuck` or `exit` travels
+on. With none, each moves as it always has: `fly` and `appear` on
+`out-cubic`, `move` and `tuck` on `in-out-cubic`, `exit` on `in-cubic`. The
+names are `linear`; `in-quad`, `out-quad`, `in-out-quad`; `in-cubic`,
+`out-cubic`, `in-out-cubic`; `in-quart`, `out-quart`, `in-out-quart`;
+`in-expo`, `out-expo`, `in-out-expo`; `back` (overshoots and settles);
+`bounce` (lands and bounces); `elastic` (rings past rest); and `spring`,
+`spring-soft` and `spring-snappy`, which swing past rest by a quarter, a
+tenth and four tenths of the travel. Two forms are written by hand:
+`ease = [x1, y1, x2, y2]` is a cubic bezier as CSS writes one, with `x1` and
+`x2` from 0 to 1, and `ease = { spring = { bounce = 0.3 } }` is a spring of
+that bounce, from 0 to 0.9. A spring overshoots and settles inside the act's
+own time, so the act still ends where the timeline shows it ending.
+
+On `appear`, `ease` shapes the growing, and the fading in stays steady. On a
+`move`, it is the trip's one curve: it shapes the size, scale, tilt and
+morph, and on a throw (`arc`) the travel across as well, which is otherwise
+steady.
+
+#### Accents
+
+An `accent` is a flourish in place: a pulse, a shake, a wiggle, a hop or a
+flash. It takes any of four properties, each its peak: `scale` (its size as
+a multiple), `by` (an offset, `[x, y]`), `tilt` (degrees) and `fade` (how far
+it dims, 0 to 1), and changes at least one of them. Its `wave` says how the
+peak is reached: `bump` goes out and back, `count` times; `swing` goes out to
+one side and then the other, `count` times; `decay = true` lets either die
+away as it goes. It runs for `dur` (the style's move) from `at`, staggered by
+index on a shape, and is nothing at its start and its end, so it changes no
+other act and not when the thing leaves. `fly.spin` multiplies the resting
+tilt; an accent's `tilt`, like `appear.spin` and `exit.spin`, is in degrees.
+
+```toml
+accent = [
+  { at = 1.2, scale = 1.12 },                                              # a pulse
+  { at = 2.0, by = [16, 0], wave = "swing", count = 4, decay = true },    # a shake
+]
+```
 
 A blink snaps and does not fade: while it is dark the shape is not drawn at
 all, whatever its other acts say, and a group that blinks takes every shape
@@ -253,6 +310,108 @@ The scene ends when its last shape has gone (a `tuck`, an `exit`, a `move`
 with `gone`, or a `blink` with `stay = false`). A scene whose shapes never
 leave says `end`.
 
+#### Moves
+
+A move is a named way to arrive, leave or call attention, written once and
+used by name. A shape or a group takes one under three keys: `enter` (in
+place of `fly` or `appear`), `leave` (in place of `exit`) and `accent`
+(beside or among the accents written out). A use is the move's name, or a
+table with `move` and any of `at`, `dur`, `ease` and the move's params:
+
+```toml
+enter = "pop"                                          # at 0, in its own time
+leave = { move = "move-out", side = "left" }            # at `snap`, where there is no `at`
+accent = ["pulse", { move = "shake", at = 2.4, amount = 24 }, { at = 3, tilt = 6 }]
+```
+
+`enter` and `accent` start at 0 where no `at` is given, and `leave` at the
+beat `snap` (refused where there is none). A move becomes the act it writes,
+so `liven check` and the timeline show that act, a `fly`, an `appear`, an
+`exit` or an `accent`, and the timeline labels its bar with the move's name.
+`enter` beside `fly` or `appear`, or `leave` beside `exit`, is refused.
+
+| Move | Role | dur | Params | What it is |
+|---|---|---|---|---|
+| `fade-in` | enter | 0.4 | | Fades in where it stands: the quietest arrival, for text and supporting things. |
+| `move-in` | enter | 0.6 | `side` (`left`, `right`, `top`, `bottom`) | Slides in from beyond an edge and settles: a thing arriving from elsewhere. |
+| `pop` | enter | 0.45 | `from` (0.5) | Grows from half its size past full and settles: a cheerful arrival for something worth noticing. |
+| `scale-up` | enter | 0.5 | `from` (0.2) | Grows smoothly from small to full: a calm reveal from the centre of a thing. |
+| `drop` | enter | 0.7 | `height` (400) | Falls in from above and bounces to rest: playful, with weight. |
+| `rise` | enter | 0.6 | `distance` (120) | Drifts up a little as it fades in: a gentle entrance for captions and lists. |
+| `spin-in` | enter | 0.6 | `turn` (-180), `from` (0.3) | Turns into place as it grows: energetic, for a badge or an icon. |
+| `fade-out` | leave | 0.4 | | Fades away where it stands: the quietest exit. |
+| `move-out` | leave | 0.5 | `side` (`right`) | Accelerates off past an edge: leaving for somewhere else. |
+| `scale-down` | leave | 0.4 | `to` (0.2) | Shrinks toward its centre and fades: a tidy exit, the reverse of scale-up. |
+| `pop-out` | leave | 0.35 | `to` (1.25) | Swells a little and vanishes: a burst, for something done or dismissed. |
+| `fall` | leave | 0.7 | `turn` (25) | Drops off the bottom with a slight turn: something let go of. |
+| `pulse` | accent | 0.5 | `amount` (1.12) | Swells once and comes back: draws the eye without moving it. |
+| `shake` | accent | 0.5 | `amount` (16), `count` (4) | Shakes side to side and stills: no, wrong, or locked. |
+| `wiggle` | accent | 0.6 | `amount` (8), `count` (3) | Rocks about its centre: playful attention, a nudge. |
+| `bounce` | accent | 0.8 | `height` (40), `count` (2) | Hops in place and settles: excitement, or "over here". |
+| `flash` | accent | 0.6 | `count` (2) | Dims away and back: a soft blink to call attention. |
+
+A move is a file, `<name>.toml`, and these seventeen are built in. Moves are
+looked for in `moves/` beside the scene file first, then in the library's
+`moves/` (the app's library, or `--moves <dir>` or `--library <dir>` on the
+command), then among the built-ins; the first with the name wins, so a
+`moves/pop.toml` beside a scene changes `pop` for that scene alone. A
+folder's file is read when a scene first names it, so one that does not
+read fails only the scenes that use it, with its path.
+
+```toml
+# moves/move-in.toml
+role = "enter"                     # enter, leave or accent: the key it is used under
+summary = "Slides in from beyond an edge and settles: a thing arriving from elsewhere."
+dur = 0.6                          # its seconds, where a use gives none
+ease = "out-cubic"                 # its curve, where a use gives none
+
+[params]                           # what a use may set, with the defaults
+side = "left"
+
+[choices.side.left]                # a param naming an option: the option's keys become params
+dx = -1
+dy = 0
+[choices.side.right]
+dx = 1
+dy = 0
+[choices.side.top]
+dx = 0
+dy = -1
+[choices.side.bottom]
+dx = 0
+dy = 1
+
+[acts]                             # enter: one of fly, appear; leave: exit; accent: accent (one or a list)
+fly = { land = "$end", flight = "$dur", from = ["= $dx * $frame_w", "= $dy * $frame_h"], ease = "$ease" }
+```
+
+In `[acts]`, `$name` is answered as a prop's params are: from the params,
+the chosen option's keys, and six names every use has, `$at` (the use's
+time in seconds), `$dur`, `$end` (`$at + $dur`), `$ease`, `$frame_w` and
+`$frame_h`; a param may not take one of those names. Then a string that
+begins with `=` is worked out as arithmetic: numbers, `+ - * /`, a leading
+minus and parentheses. `ease` defaults to the curve of the act the move
+becomes, and an accent move has none.
+
+#### Choosing motion
+
+Arrivals ease out, departures ease in, and a trip from one place to another
+eases in and out: that is what the acts do with no `ease`, and it is right
+most of the time. Reach for `back` or a spring for a thing with weight or
+cheer (a badge, an icon, a card dropped into place), never for text that must
+be read at once; `bounce` and `elastic` are louder still. `linear` is for
+motion that does not start or stop, such as a scroll or a drift.
+
+Small things move quickly: 0.2 to 0.3 s for a mark or a button, 0.4 to 0.6 s
+for a card or a panel, 0.6 to 0.9 s for a move across the whole frame. A row
+of like things arrives one after another, 0.04 to 0.08 s apart (`stagger`),
+rather than all at once. Call attention to one thing at a time: two accents
+at once pull the eye two ways.
+
+Look at every motion you write: `liven still <scene> --strip <from>,<to>
+--out <png>` draws a stretch of it as one picture (see "Stills and
+posters").
+
 ### Groups
 
 A group is a body: a place, a tilt and a scale of its own, moved by the same
@@ -274,7 +433,7 @@ size = [340, 680]
 ```
 
 A group takes `at`, `tilt`, `scale`, `in` (or `on` and `fit`, below), `hide` and `lock`, and the acts `fly`, `appear`,
-`move`, `exit` and `blink`. In a group's `fly`, `appear` and `move`, `scale` is the
+`move`, `accent`, `exit` and `blink`. In a group's `fly`, `appear` and `move`, `scale` is the
 group's own, so its children grow about its origin; its `move` takes no
 `size`, `morph` or `stagger`. A child keeps its own acts, which run in the
 group's space: a screen that lights up after its phone has landed is a child
@@ -385,7 +544,7 @@ fly = { land = 0.5, from = [1000, 0], flight = 0.5 }
 The entry becomes a group and the prop's shapes as its children, where the
 entry stands, so the prop keeps its place in the draw order. Beside `prop`,
 `id` and `with`, the use takes what a group takes (`at`, `tilt`, `scale`,
-`in`, `on`, `fit`, `hide`, `lock`, `fly`, `appear`, `move`, `exit`, `blink`). The group is
+`in`, `on`, `fit`, `hide`, `lock`, `fly`, `appear`, `move`, `accent`, `exit`, `blink`). The group is
 named by `id`, or `<prop>#1`, `<prop>#2`, … for the uses of a prop that give
 none; `liven check` lists it as `group phone (prop phone)`.
 
@@ -653,7 +812,22 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     thing may still take and adds one at the playhead. A second `move` turns
     the first into a list. An act the thing's template gives is shown greyed
     under "from template" and is changed in the template; a shape whose
-    template gives its moves is given another in the text.
+    template gives its moves is given another in the text. A named move's
+    use is a row too, headed by the move's name, among the acts it becomes:
+    `enter` with the arrivals, each accent in its place in the list, `leave`
+    with the exits. Its fields are Move, a pop-up of the moves of its role;
+    At, Duration and Ease, each showing the move's own where the use says
+    none; and one field for each of the move's params, a choice a pop-up of
+    its options. Setting one writes a use given as a name alone as a table,
+    `enter = { move = "move-in", side = "top" }`; choosing another Move keeps
+    `at`, `dur` and `ease` and drops the params the new move does not take.
+    Add Act's Enter, Leave and Emphasis submenus list the moves of each role,
+    a move's summary its tooltip, and add a use at the playhead,
+    `enter = { move = "pop", at = 1.2 }` (Enter only where the thing has no
+    `fly`, `appear` or `enter`, Leave only where it has no `exit` or `leave`;
+    an accent always). A move from the library is copied into `moves/`
+    beside the scene first, so the scene keeps it wherever it goes, and Undo
+    takes the copy away with the use.
   - *Note:* the comment lines above the thing's table, as text. Leaving the
     field, Tab or ⌘Return saves it; emptied, the comment goes.
   - *A group:* its name, then Position with Scale (or Fit, where it has
@@ -701,7 +875,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     children, indented; a prop's use is one row. A row is named by its `id`,
     else its kind and, for a `text` or `pill`, its words, with its address
     beside, and at its right an eye and a lock. Its lane holds a bar for each
-    `fly`, `appear`, `move`, `tuck` and `exit`, a thin strip under it holds
+    `fly`, `appear`, `move`, `accent`, `tuck` and `exit`, a thin strip under it holds
     `blink` and `type`, and a faint band behind both shows when the thing is
     there. Each bar carries its act's keyframes as dots: a fly's take-off and
     landing, an appear's, tuck's, exit's and type's start and end, each step
@@ -741,6 +915,11 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     writes its length anew so the end stays, a fly's landing moves with its
     `flight` so the take-off stays, and a blink's first change writes `at`,
     the end of each dark spell `off` and the start of each later one `on`.
+    A named move's bar writes its use: its body and its start the use's `at`
+    (a use with none is timed from 0, or from `snap` for a `leave`, and gains
+    one), a fly from a move by its take-off; its end the use's `dur`, its own
+    or the move's, scaled by the bar's new length over its old, so a `pop`
+    whose bar is 0.54 s dragged to 1.08 s writes `dur = 0.9`.
     A drag snaps within 6 points to the playhead, the
     beats, the end, 0 and the other bars' ends, with a guide, and ⌘ suspends
     it; Settings' Timeline pane turns off the beats, the bars' ends or the
@@ -1072,7 +1251,20 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   itself, and the canvas redraws as it does. With the prompt go the
   playhead's time, the addresses of what is selected, and one picture of the
   canvas at the playhead, so "this one" and "that looks crowded" mean
-  something. The transcript is drawn as Tug's, at 12 points unless
+  something. Typing `!` at the start of a word opens a list of the motion
+  the scene may name, under Enter, Leave, Emphasis and Curves: the named
+  moves (the scene's own `moves/`, the library's and the built-ins) and the
+  curves, each with its time or character and a small looping picture of
+  it, drawn by the engine. What follows the `!` narrows the list: names
+  that start with it first, then names that hold it, then names with its
+  letters in order. ↑ and ↓ move through it, Return or Tab puts the name in,
+  a click does the same, and Escape closes it and leaves the text. A name
+  the scene knows is drawn as a chip in the accent colour, and Delete just
+  after it takes the whole name out. A sent prompt carries, after what was
+  typed, what each `!name` in it means: the move with its role, time and
+  curve, how a scene writes it and the act it draws as, or the curve and
+  where `ease` takes it; a name that is both, such as `bounce`, says both.
+  The transcript is drawn as Tug's, at 12 points unless
   Settings says otherwise, its names, times and the line a turn ends on
   sized from that:
   each prompt is a row, an orange outlined person beside "You" and its
@@ -1200,10 +1392,13 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     A call you denied reads `denied by you`. Without asking it may read
     and edit files in the scene's folder and run the `liven` the app
     carries to check the scene, draw stills of it, list the shapes
-    (`liven shapes`) and print a style's values (`liven style`). It is told to run
+    (`liven shapes`), the curves (`liven curves`) and the named moves
+    (`liven moves`), and print a style's values (`liven style`); it is told to
+    draw a strip (`--strip`) of every motion it writes and look at it. It is told to run
     each `liven` command alone, by its full path, since a command chained
     after a `cd` or piped into another is refused even when its parts are
-    allowed, and to name the app's styles folder with `--styles`. A call
+    allowed, and to name the app's styles folder with `--styles` and its
+    moves folder with `--moves`. A call
     that is refused shows in the reply as one line in the caution colour,
     `not allowed`, with the command and Claude Code's reason folded under
     it. Its stills go in
@@ -1254,6 +1449,18 @@ scale with them, so a 2× still is the 1× still with twice the pixels.
 A `--panel` is `t,scale,from,to`: the scene as it stands at `t`, scaled about
 the frame's centre line, with its height `from` set at the still's height
 `to`. Two panels make a before-and-after poster on one ground.
+
+A `--strip` is `from,to[,count]`: motion as one picture. It draws `count`
+moments (8 unless given, 2 to 24) evenly from `from` to `to`, both ends
+included, each a time in seconds or a name of the scene's `[stills]`. Each
+frame is 360 px on its longer side, over its time, in rows of up to six
+for a tall or square frame and three for a wide one, with 8 px gutters on a
+mid-grey sheet. It takes none of `--at`, `--still`, `--panel`, the size
+options or `--no-ground`.
+
+```bash
+liven still Examples/chirp.toml --strip 0,2,8 --out /tmp/strip.png
+```
 
 ## What an edit keeps
 

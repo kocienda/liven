@@ -16,6 +16,14 @@ final class PromptContextTests: XCTestCase {
         XCTAssertEqual(PromptContext(time: nil).lines(), ["Nothing is selected on the canvas."])
     }
 
+    func testTheMotionsNamedFollowThePrompt() {
+        let plain = PromptContext(time: 1)
+        XCTAssertEqual(plain.text(before: "make it !pop"), plain.lines().joined(separator: "\n\n") + "\n\nmake it !pop")
+        let named = PromptContext(time: 1, motions: ["one", "two"])
+        XCTAssertTrue(named.text(before: "make it !pop").hasSuffix("make it !pop\n\nMotion named in this prompt:\n\none\n\ntwo"))
+        XCTAssertNotEqual(plain, named)
+    }
+
     func testTheContextSaysWhereThePictureIs() {
         let context = PromptContext(time: 1)
         XCTAssertEqual(context.lines(picture: .attached).last, "The image is the canvas at the playhead, drawn as the scene stands now.")

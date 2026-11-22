@@ -99,6 +99,7 @@ final class LibraryTests: XCTestCase {
         XCTAssertEqual(Settings(defaults).library, library)
         XCTAssertEqual(Settings(defaults).stylesFolder, library.folder(.styles))
         XCTAssertEqual(Settings(defaults).options(for: scene).styles, library.folder(.styles))
+        XCTAssertEqual(Settings(defaults).options(for: scene).moves, library.folder(.moves))
 
         // With the library let go, the older folder is what is left.
         settings.libraryFolder = nil
@@ -126,9 +127,9 @@ final class LibraryTests: XCTestCase {
                                         StyleChoice(name: "tug", title: "tug · built-in", file: nil)])
         XCTAssertEqual(Library.props(of: scene), [])
         XCTAssertFalse(exists(library.folder))
-        XCTAssertEqual(library.watched(scene: scene).map(\.lastPathComponent), ["props", "styles", "templates", "props"])
-        XCTAssertEqual(library.watched(scene: scene).last, Library.propsFolder(of: scene))
-        XCTAssertEqual(library.watched(scene: nil).count, 3)
+        XCTAssertEqual(library.watched(scene: scene).map(\.lastPathComponent), ["props", "styles", "templates", "moves", "props", "moves"])
+        XCTAssertEqual(library.watched(scene: scene).suffix(2), [Library.propsFolder(of: scene), Library.movesFolder(of: scene)])
+        XCTAssertEqual(library.watched(scene: nil).count, 4)
 
         // A section's folder is made when something is to be saved into it, and only that one.
         XCTAssertEqual(try library.make(.templates), library.folder(.templates))
@@ -187,6 +188,29 @@ final class LibraryTests: XCTestCase {
         XCTAssertEqual(try read(own.appendingPathComponent("art/badge.png")), "badge picture")
         XCTAssertEqual(try read(own.appendingPathComponent("art/ring.png")), "ring picture")
         XCTAssertTrue(try PropCopy(of: original, into: own).isCurrent)
+    }
+
+    func testALibrarysMoveIsCopiedBesideTheSceneAndTakenAwayByUndo() throws {
+        let text = "role = \"accent\"\nsummary = \"Nods once.\"\ndur = 0.3\n\n[acts]\naccent = { at = \"$at\", dur = \"$dur\", tilt = 6 }\n"
+        let file = library.folder(.moves).appendingPathComponent("nod.toml")
+        try write(text, to: file)
+        let catalog = MotionCatalog(folders: [Library.movesFolder(of: scene), library.folder(.moves)])
+        let nod = try XCTUnwrap(try catalog.move(named: "nod"))
+        let copy = try XCTUnwrap(MoveCopy.taking(nod, into: scene))
+        XCTAssertEqual(copy.to, Library.movesFolder(of: scene).appendingPathComponent("nod.toml"))
+        try copy.perform()
+        XCTAssertEqual(try read(copy.to), text)
+        // The scene's own is the one found now, and needs no copy; a built-in never does.
+        let own = try XCTUnwrap(try MotionCatalog(folders: [Library.movesFolder(of: scene), library.folder(.moves)]).move(named: "nod"))
+        XCTAssertNil(MoveCopy.taking(own, into: scene))
+        XCTAssertNil(MoveCopy.taking(try XCTUnwrap(try catalog.move(named: "pop")), into: scene))
+        copy.undo()
+        XCTAssertFalse(exists(copy.to))
+        // A copy changed since is the user's, and is kept.
+        try copy.perform()
+        try write("role = \"accent\"\n", to: copy.to)
+        copy.undo()
+        XCTAssertTrue(exists(copy.to))
     }
 
     func testASceneThatHasAPropOfTheNameUsesItsOwn() throws {

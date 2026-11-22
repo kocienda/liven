@@ -45,12 +45,12 @@ public struct TimelineBar: Equatable {
 
     /// The act's key: `fly`, `move`, `blink` and so on.
     public let act: String
-    /// For a move, its place among the thing's moves.
+    /// For a move or an accent, its place among the thing's moves or accents.
     public let move: Int?
-    /// For a move written in a list, its entry in the file's list (`move[1]` is 1); nil for an act written as one
+    /// For a move or accent written in a list, its entry in the file's list (`move[1]` is 1); nil for an act written as one
     /// table. It is what the inspector's Acts pane tells the act's row by.
     public let entry: Int?
-    /// What the bar says where it fits: the act's name, `move 2` where there are several.
+    /// What the bar says where it fits: the act's name, `move 2` or `accent 2` where there are several.
     public let label: String
     public let kind: Kind
     public let start: Double, end: Double
@@ -60,6 +60,9 @@ public struct TimelineBar: Equatable {
     /// not drag, since a template is changed in the text. Nil for an act the thing writes, a key of it from a
     /// template or not.
     public var template: String? = nil
+    /// The named move the act is from: such a bar is labelled with the move's name, and stands for the use, so its
+    /// part is the use's key (`enter`), not the act it became (`appear`).
+    public var named: SceneSchedule.Named? = nil
 }
 
 /// One of a bar's keyframes: a time its act holds a pose at, and which of the act's times it is, which is what a drag
@@ -176,15 +179,19 @@ public enum TimelineRows {
     }
 
     static func row(_ item: SceneSchedule.Item, depth: Int, opens: Bool, file: SceneFile?) -> TimelineRow {
-        let moves = item.acts.filter { $0.name == "move" }.count
         var bars: [TimelineBar] = [], gates: [TimelineBar] = []
         for act in item.acts {
-            let label = act.name == "move" && moves > 1 ? "move \((act.move ?? 0) + 1)" : act.name
             var entry: Int?
             if let last = act.address?.steps.last, case .index(let i) = last { entry = i }
-            let template = file.flatMap { Acting.source(act.name, of: item.address, in: $0)?.1 }
+            if let named = act.named { entry = named.index }
+            // Numbered by the entry the file writes, as the Acts pane's row is, where the thing has several.
+            let several = ["move", "accent"].contains(act.name) && item.acts.filter { $0.name == act.name }.count > 1
+            let word = act.named?.move ?? act.name
+            let label = several ? "\(word) \((entry ?? act.move ?? 0) + 1)" : word
+            // A named move's bar is its use's, so the template that gives it is the one that writes the use.
+            let template = file.flatMap { Acting.source(act.named?.key ?? act.name, of: item.address, in: $0)?.1 }
             let bar = TimelineBar(act: act.name, move: act.move, entry: entry, label: label, kind: kind(of: act.name),
-                                  start: act.start, end: act.end, dark: act.dark, template: template)
+                                  start: act.start, end: act.end, dark: act.dark, template: template, named: act.named)
             if bar.kind == .gating { gates.append(bar) } else { bars.append(bar) }
         }
         return TimelineRow(address: item.address, depth: depth, name: name(item, file: file), opens: opens, parent: item.parent,
@@ -194,7 +201,7 @@ public enum TimelineRows {
     static func kind(of act: String) -> TimelineBar.Kind {
         switch act {
         case "fly", "appear": return .arriving
-        case "move": return .moving
+        case "move", "accent": return .moving
         case "tuck", "exit": return .leaving
         default: return .gating
         }
