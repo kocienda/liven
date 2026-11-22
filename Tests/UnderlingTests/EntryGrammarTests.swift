@@ -1,12 +1,12 @@
 import AppKit
-@testable import Clay
+@testable import Underling
 import XCTest
 
 final class EntryGrammarTests: XCTestCase {
     /// The spans of `text`, each written as its kind and the characters it covers.
     private func spans(_ text: String) -> [String] {
         let string = text as NSString
-        return ClayEntryGrammar.style(text).spans.map { "\($0.kind):\(string.substring(with: $0.range))" }
+        return UnderlingEntryGrammar.style(text).spans.map { "\($0.kind):\(string.substring(with: $0.range))" }
     }
 
     func testAHeadingIsBoldWithItsMarksKept() {
@@ -19,7 +19,7 @@ final class EntryGrammarTests: XCTestCase {
         XCTAssertEqual(spans("Title\n==="), ["heading:Title", "marker:==="])
         XCTAssertEqual(spans("Title\n--"), ["heading:Title", "marker:--"])
         XCTAssertEqual(spans("Title\n-"), ["marker:-"])
-        XCTAssertEqual(ClayEntryGrammar.style("Title\n-").indents.count, 1)
+        XCTAssertEqual(UnderlingEntryGrammar.style("Title\n-").indents.count, 1)
     }
 
     func testEmphasisStrongAndStrikethroughFollowDelimiterRuns() {
@@ -71,7 +71,7 @@ final class EntryGrammarTests: XCTestCase {
 
     func testAListItemHangsUnderItsWords() {
         let text = "- first\n  12. second\n> - quoted"
-        let style = ClayEntryGrammar.style(text)
+        let style = UnderlingEntryGrammar.style(text)
         let string = text as NSString
         XCTAssertEqual(style.indents.map { string.substring(with: $0.prefix) }, ["- ", "  12. ", "> - "])
         XCTAssertEqual(spans(text), ["marker:-", "marker:12.", "marker:>", "quote:- quoted", "marker:-"])
@@ -83,7 +83,7 @@ final class EntryGrammarTests: XCTestCase {
 
     func testRangesCountAsNSStringCounts() {
         let text = "🎬 **go**"
-        let style = ClayEntryGrammar.style(text)
+        let style = UnderlingEntryGrammar.style(text)
         XCTAssertEqual(style.spans.first?.range, NSRange(location: 3, length: 6))
         XCTAssertEqual(style.kinds(at: 5), [.strong])
     }
@@ -91,8 +91,8 @@ final class EntryGrammarTests: XCTestCase {
     func testTheStylerKeepsEveryCharacterAndPaintsTheMarks() {
         let text = "## Big `code` and *it*"
         let storage = NSTextStorage(string: text)
-        let tokens = ClayTokens.standard
-        ClayEntryStyler.apply(ClayEntryGrammar.style(text), to: storage, font: tokens.body, tokens: tokens)
+        let tokens = UnderlingTokens.standard
+        UnderlingEntryStyler.apply(UnderlingEntryGrammar.style(text), to: storage, font: tokens.body, tokens: tokens)
         XCTAssertEqual(storage.string, text)
         let string = text as NSString
         func colour(_ at: Int) -> NSColor? { storage.attribute(.foregroundColor, at: at, effectiveRange: nil) as? NSColor }
@@ -110,20 +110,20 @@ final class EntryGrammarTests: XCTestCase {
     func testAListLineHangsByItsPrefixsWidth() throws {
         let text = "- an item that wraps"
         let storage = NSTextStorage(string: text)
-        let font = ClayTokens.standard.body
-        ClayEntryStyler.apply(ClayEntryGrammar.style(text), to: storage, font: font)
+        let font = UnderlingTokens.standard.body
+        UnderlingEntryStyler.apply(UnderlingEntryGrammar.style(text), to: storage, font: font)
         let paragraph = try XCTUnwrap(storage.attribute(.paragraphStyle, at: 5, effectiveRange: nil) as? NSParagraphStyle)
         XCTAssertEqual(paragraph.headIndent, ("- " as NSString).size(withAttributes: [.font: font]).width, accuracy: 0.01)
     }
 
     func testTheEntryGrowsToItsLimitThenScrolls() {
-        XCTAssertEqual(ClayEntrySizing.height(content: 20, rest: 60, limit: 300).height, 60)
-        XCTAssertEqual(ClayEntrySizing.height(content: 200, rest: 60, limit: 300).height, 200)
-        XCTAssertEqual(ClayEntrySizing.height(content: 500, rest: 60, limit: 300).height, 300)
-        XCTAssertTrue(ClayEntrySizing.height(content: 500, rest: 60, limit: 300).scrolls)
-        XCTAssertEqual(ClayEntrySizing.height(content: 500, rest: 60, limit: 10).height, 60)
+        XCTAssertEqual(UnderlingEntrySizing.height(content: 20, rest: 60, limit: 300).height, 60)
+        XCTAssertEqual(UnderlingEntrySizing.height(content: 200, rest: 60, limit: 300).height, 200)
+        XCTAssertEqual(UnderlingEntrySizing.height(content: 500, rest: 60, limit: 300).height, 300)
+        XCTAssertTrue(UnderlingEntrySizing.height(content: 500, rest: 60, limit: 300).scrolls)
+        XCTAssertEqual(UnderlingEntrySizing.height(content: 500, rest: 60, limit: 10).height, 60)
 
-        let entry = ClayEntryView()
+        let entry = UnderlingEntryView()
         entry.frame = NSRect(x: 0, y: 0, width: 300, height: 100)
         entry.textView.frame = NSRect(x: 0, y: 0, width: 300, height: 100)
         entry.hostHeight = 600
@@ -140,7 +140,7 @@ final class EntryGrammarTests: XCTestCase {
     }
 
     func testTheEntryStylesWhatIsSetAndShowsItsPlaceholder() {
-        let entry = ClayEntryView()
+        let entry = UnderlingEntryView()
         entry.textView.placeholder = "Say what to liven."
         entry.textView.string = "**bold**"
         let font = entry.textView.textStorage?.attribute(.font, at: 3, effectiveRange: nil) as? NSFont

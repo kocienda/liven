@@ -1,52 +1,52 @@
 import AppKit
-import Clay
+import Underling
 import XCTest
 
 final class FormatsTests: XCTestCase {
     func testDurationsAreTugs() {
-        XCTAssertEqual(ClayFormat.duration(0), "0ms")
-        XCTAssertEqual(ClayFormat.duration(0.85), "850ms")
-        XCTAssertEqual(ClayFormat.duration(4.27), "4.2s")
-        XCTAssertEqual(ClayFormat.duration(9.99), "9.9s")
-        XCTAssertEqual(ClayFormat.duration(42.6), "42s")
-        XCTAssertEqual(ClayFormat.duration(187), "3m 07s")
-        XCTAssertEqual(ClayFormat.duration(3_840), "1h 04m")
-        XCTAssertEqual(ClayFormat.duration(-1), "0s")
-        XCTAssertEqual(ClayFormat.duration(.nan), "0s")
+        XCTAssertEqual(UnderlingFormat.duration(0), "0ms")
+        XCTAssertEqual(UnderlingFormat.duration(0.85), "850ms")
+        XCTAssertEqual(UnderlingFormat.duration(4.27), "4.2s")
+        XCTAssertEqual(UnderlingFormat.duration(9.99), "9.9s")
+        XCTAssertEqual(UnderlingFormat.duration(42.6), "42s")
+        XCTAssertEqual(UnderlingFormat.duration(187), "3m 07s")
+        XCTAssertEqual(UnderlingFormat.duration(3_840), "1h 04m")
+        XCTAssertEqual(UnderlingFormat.duration(-1), "0s")
+        XCTAssertEqual(UnderlingFormat.duration(.nan), "0s")
     }
 
     func testTheClockShowsMinutesAndSecondsAndHoursOnlyPastAnHour() {
-        XCTAssertEqual(ClayFormat.clock(7.9), "0m 07s")
-        XCTAssertEqual(ClayFormat.clock(187), "3m 07s")
-        XCTAssertEqual(ClayFormat.clock(3_727), "1h 02m 07s")
-        XCTAssertEqual(ClayFormat.clock(-3), "0m 00s")
+        XCTAssertEqual(UnderlingFormat.clock(7.9), "0m 07s")
+        XCTAssertEqual(UnderlingFormat.clock(187), "3m 07s")
+        XCTAssertEqual(UnderlingFormat.clock(3_727), "1h 02m 07s")
+        XCTAssertEqual(UnderlingFormat.clock(-3), "0m 00s")
     }
 
     func testTokenCountsAreTugs() {
-        XCTAssertEqual(ClayFormat.tokens(950), "950")
-        XCTAssertEqual(ClayFormat.tokens(12_345), "12.3K")
-        XCTAssertEqual(ClayFormat.tokens(1_250_000), "1.25M")
-        XCTAssertEqual(ClayFormat.tokens(2_100_000_000), "2.10G")
-        XCTAssertEqual(ClayFormat.tokens(-208_300), "\u{2212}208.3K")
+        XCTAssertEqual(UnderlingFormat.tokens(950), "950")
+        XCTAssertEqual(UnderlingFormat.tokens(12_345), "12.3K")
+        XCTAssertEqual(UnderlingFormat.tokens(1_250_000), "1.25M")
+        XCTAssertEqual(UnderlingFormat.tokens(2_100_000_000), "2.10G")
+        XCTAssertEqual(UnderlingFormat.tokens(-208_300), "\u{2212}208.3K")
     }
 
     func testAWindowDropsItsTrailingZero() {
-        XCTAssertEqual(ClayFormat.tokenCap(200_000), "200K")
-        XCTAssertEqual(ClayFormat.tokenCap(1_000_000), "1M")
-        XCTAssertEqual(ClayFormat.tokenCap(1_500_000), "1.5M")
-        XCTAssertEqual(ClayFormat.tokenCap(128_000), "128K")
-        XCTAssertEqual(ClayFormat.tokenCap(500), "500")
+        XCTAssertEqual(UnderlingFormat.tokenCap(200_000), "200K")
+        XCTAssertEqual(UnderlingFormat.tokenCap(1_000_000), "1M")
+        XCTAssertEqual(UnderlingFormat.tokenCap(1_500_000), "1.5M")
+        XCTAssertEqual(UnderlingFormat.tokenCap(128_000), "128K")
+        XCTAssertEqual(UnderlingFormat.tokenCap(500), "500")
     }
 
     func testAModelIdIsShortenedAsTugShortensIt() {
-        XCTAssertEqual(ClayFormat.modelName("claude-opus-5-5"), "Opus 5.5")
-        XCTAssertEqual(ClayFormat.modelName("claude-sonnet-4-6"), "Sonnet 4.6")
-        XCTAssertEqual(ClayFormat.modelName("claude-haiku-4-5-20251001"), "Haiku 4.5")
-        XCTAssertEqual(ClayFormat.modelName("claude-opus-4-8[1m]"), "Opus 4.8 \u{00B7} 1M")
-        XCTAssertEqual(ClayFormat.modelName("claude-fable-5"), "Fable 5")
-        XCTAssertEqual(ClayFormat.modelName("claude-opus"), "Opus")
-        XCTAssertEqual(ClayFormat.modelName("claude-3-5-sonnet-20241022"), "claude-3-5-sonnet-20241022")
-        XCTAssertEqual(ClayFormat.modelName("gpt-5"), "gpt-5")
+        XCTAssertEqual(UnderlingFormat.modelName("claude-opus-5-5"), "Opus 5.5")
+        XCTAssertEqual(UnderlingFormat.modelName("claude-sonnet-4-6"), "Sonnet 4.6")
+        XCTAssertEqual(UnderlingFormat.modelName("claude-haiku-4-5-20251001"), "Haiku 4.5")
+        XCTAssertEqual(UnderlingFormat.modelName("claude-opus-4-8[1m]"), "Opus 4.8 \u{00B7} 1M")
+        XCTAssertEqual(UnderlingFormat.modelName("claude-fable-5"), "Fable 5")
+        XCTAssertEqual(UnderlingFormat.modelName("claude-opus"), "Opus")
+        XCTAssertEqual(UnderlingFormat.modelName("claude-3-5-sonnet-20241022"), "claude-3-5-sonnet-20241022")
+        XCTAssertEqual(UnderlingFormat.modelName("gpt-5"), "gpt-5")
     }
 
     func testAStampNamesItsDayAsAPersonWould() throws {
@@ -59,7 +59,7 @@ final class FormatsTests: XCTestCase {
         let now = at(2026, 11, 21, 0, 5)
         func stamp(_ date: Date) -> String {
             // The clock's space before AM or PM is a narrow no-break space in newer ICU; read it as a space.
-            ClayFormat.stamp(date, now: now, calendar: calendar, locale: locale)
+            UnderlingFormat.stamp(date, now: now, calendar: calendar, locale: locale)
                 .replacingOccurrences(of: "\u{202F}", with: " ")
         }
         XCTAssertEqual(stamp(at(2026, 11, 21, 0, 1)), "12:01 AM")
@@ -74,7 +74,7 @@ final class FormatsTests: XCTestCase {
         func resolved(_ name: NSAppearance.Name) throws -> NSColor? {
             var colour: NSColor?
             try XCTUnwrap(NSAppearance(named: name)).performAsCurrentDrawingAppearance {
-                colour = ClayTokens.standard.wave.usingColorSpace(.sRGB)
+                colour = UnderlingTokens.standard.wave.usingColorSpace(.sRGB)
             }
             return colour
         }
@@ -87,7 +87,7 @@ final class FormatsTests: XCTestCase {
     }
 
     func testTheTokensValueCarriesTugsMeasures() {
-        let tokens = ClayTokens.standard
+        let tokens = UnderlingTokens.standard
         // The transcript and the prompt entry are both set at 12, two under Tug's 14, the entry in the mono face.
         XCTAssertEqual(tokens.body.pointSize, 12)
         XCTAssertEqual(tokens.entry.pointSize, 12)

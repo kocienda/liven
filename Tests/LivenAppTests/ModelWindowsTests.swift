@@ -1,4 +1,4 @@
-import Clay
+import Underling
 import LivenAppCore
 import XCTest
 
@@ -23,7 +23,7 @@ final class ModelWindowsTests: XCTestCase {
         transcript.begin("p")
         transcript.apply(.model("claude-haiku-4-5-20251001"))
         transcript.apply(.usage(Usage(input: 160_000)))
-        let status = ClayStatus(transcript, window: ModelWindows.window(for:))
+        let status = UnderlingStatus(transcript, window: ModelWindows.window(for:))
         XCTAssertEqual(status.context, "160.0K / 200K")
         XCTAssertEqual(status.level, .caution)
     }

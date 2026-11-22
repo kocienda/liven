@@ -3,9 +3,9 @@
 // the end-state line once it has ended. The list keeps its bottom in view until the user scrolls away from it.
 import AppKit
 
-public final class ClayTranscriptView: NSView {
+public final class UnderlingTranscriptView: NSView {
     /// Its type and colour. Given new ones, every row is drawn again from the transcript last shown.
-    public var tokens: ClayTokens {
+    public var tokens: UnderlingTokens {
         didSet {
             follow.slack = Double(tokens.followSlack)
             stack.spacing = tokens.rowGap
@@ -23,14 +23,14 @@ public final class ClayTranscriptView: NSView {
     private let scrollView = NSScrollView()
     private let list = FlippedView()
     private let stack = NSStackView()
-    private(set) var rows: [(turn: UUID, user: ClayRowView, reply: ClayRowView)] = []
-    private(set) var follow: ClayFollow
+    private(set) var rows: [(turn: UUID, user: UnderlingRowView, reply: UnderlingRowView)] = []
+    private(set) var follow: UnderlingFollow
     private var lastDistance: Double = 0
     private var shown: Transcript?
 
-    public init(tokens: ClayTokens = .standard) {
+    public init(tokens: UnderlingTokens = .standard) {
         self.tokens = tokens
-        follow = ClayFollow(slack: Double(tokens.followSlack))
+        follow = UnderlingFollow(slack: Double(tokens.followSlack))
         super.init(frame: .zero)
         translatesAutoresizingMaskIntoConstraints = false
 
@@ -83,8 +83,8 @@ public final class ClayTranscriptView: NSView {
         }
         for (index, turn) in transcript.turns.enumerated() {
             if index == rows.count {
-                let user = ClayRowView(role: .user, tokens: tokens)
-                let reply = ClayRowView(role: .reply, tokens: tokens)
+                let user = UnderlingRowView(role: .user, tokens: tokens)
+                let reply = UnderlingRowView(role: .reply, tokens: tokens)
                 reply.onChoose = { [weak self] tool, choice in self?.onChoose?(tool, choice) }
                 for row in [user, reply] {
                     stack.addArrangedSubview(row)
@@ -142,29 +142,29 @@ final class FlippedView: NSView {
 
 /// One row: Tug's icon in the gutter, a name and a time, then the body. A row carries no Copy of its own: its words
 /// are selected and copied as any text is, and a reply's whole turn by the Copy on the line it ends on.
-final class ClayRowView: NSView {
+final class UnderlingRowView: NSView {
     enum Role { case user, reply }
 
     let role: Role
-    private let tokens: ClayTokens
+    private let tokens: UnderlingTokens
     private let icon = NSImageView()
     private let name = NSTextField(labelWithString: "")
     private let stamp = NSTextField(labelWithString: "")
     private let body = NSStackView()
     private(set) var parts: [(block: UUID, view: NSView)] = []
-    private(set) var prompt: ClayMarkdownView?
-    private(set) var wave: ClayWaveView?
-    private(set) var endLine: ClayEndLineView?
+    private(set) var prompt: UnderlingMarkdownView?
+    private(set) var wave: UnderlingWaveView?
+    private(set) var endLine: UnderlingEndLineView?
     private var failure: NSTextField?
     /// The user answered a tool call's ask.
     var onChoose: ((_ tool: String, _ choice: String) -> Void)?
 
-    init(role: Role, tokens: ClayTokens) {
+    init(role: Role, tokens: UnderlingTokens) {
         self.role = role
         self.tokens = tokens
         super.init(frame: .zero)
         translatesAutoresizingMaskIntoConstraints = false
-        icon.image = (role == .user ? ClayIcon.user : ClayIcon.bot).image(size: tokens.rowIconSize)
+        icon.image = (role == .user ? UnderlingIcon.user : UnderlingIcon.bot).image(size: tokens.rowIconSize)
         icon.setAccessibilityLabel(role == .user ? "You" : "Assistant")
         icon.contentTintColor = role == .user ? tokens.youIcon : tokens.replyIcon
         icon.imageAlignment = .alignLeft
@@ -211,10 +211,10 @@ final class ClayRowView: NSView {
     }
 
     private func updateUser(_ turn: Turn) {
-        name.stringValue = ClayRowText.you
-        stamp.stringValue = ClayFormat.stamp(turn.sent)
+        name.stringValue = UnderlingRowText.you
+        stamp.stringValue = UnderlingFormat.stamp(turn.sent)
         guard prompt == nil else { return }
-        let view = ClayMarkdownView(tokens: tokens)
+        let view = UnderlingMarkdownView(tokens: tokens)
         view.setText(turn.prompt)
         view.flush()
         append(view)
@@ -222,8 +222,8 @@ final class ClayRowView: NSView {
     }
 
     private func updateReply(_ turn: Turn, connection: String) {
-        name.stringValue = ClayRowText.name(turn, connection: connection)
-        stamp.stringValue = turn.end.map { ClayFormat.stamp($0) } ?? ""
+        name.stringValue = UnderlingRowText.name(turn, connection: connection)
+        stamp.stringValue = turn.end.map { UnderlingFormat.stamp($0) } ?? ""
         // The blocks only ever grow at the end; anything else is drawn again from the start.
         if !turn.blocks.map(\.id).starts(with: parts.map(\.block)) {
             parts.forEach { $0.view.removeFromSuperview() }
@@ -251,17 +251,17 @@ final class ClayRowView: NSView {
             }
         }
 
-        if let line = ClayEndLine(turn) {
+        if let line = UnderlingEndLine(turn) {
             wave?.removeFromSuperview()
             wave = nil
             if endLine == nil {
-                let view = ClayEndLineView(tokens: tokens)
+                let view = UnderlingEndLineView(tokens: tokens)
                 append(view, fill: false)
                 endLine = view
             }
-            endLine?.show(line, copy: ClayRowText.copy(turn, user: false))
+            endLine?.show(line, copy: UnderlingRowText.copy(turn, user: false))
         } else if wave == nil {
-            let view = ClayWaveView(tokens: tokens)
+            let view = UnderlingWaveView(tokens: tokens)
             append(view, fill: false)
             wave = view
         }
@@ -276,10 +276,10 @@ final class ClayRowView: NSView {
 
     private func makePart(_ block: Block) -> NSView {
         switch block.kind {
-        case .text: return ClayMarkdownView(tokens: tokens)
-        case .thinking: return ClayThinkingBlockView(tokens: tokens)
+        case .text: return UnderlingMarkdownView(tokens: tokens)
+        case .thinking: return UnderlingThinkingBlockView(tokens: tokens)
         case .tool:
-            let view = ClayToolBlockView(tokens: tokens)
+            let view = UnderlingToolBlockView(tokens: tokens)
             view.onChoose = { [weak self] tool, choice in self?.onChoose?(tool, choice) }
             return view
         }
@@ -288,11 +288,11 @@ final class ClayRowView: NSView {
     private func updatePart(_ view: NSView, _ block: Block, running: Bool, turnRunning: Bool) {
         switch block.kind {
         case .text(let text):
-            (view as? ClayMarkdownView)?.setText(text)
+            (view as? UnderlingMarkdownView)?.setText(text)
         case .thinking(let text):
-            (view as? ClayThinkingBlockView)?.show(text, streaming: running, turnRunning: turnRunning)
+            (view as? UnderlingThinkingBlockView)?.show(text, streaming: running, turnRunning: turnRunning)
         case .tool(let call):
-            (view as? ClayToolBlockView)?.show(call)
+            (view as? UnderlingToolBlockView)?.show(call)
         }
     }
 

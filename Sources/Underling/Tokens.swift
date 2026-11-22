@@ -1,10 +1,10 @@
-// Clay's type and colour, in one value a host may replace.
+// Underling's type and colour, in one value a host may replace.
 //
 // System faces, the system's monospaced face for code, and semantic colours, at Tug's sizes and spacing with its
-// pixels taken as points. A host that wants another look makes its own `ClayTokens` and hands it to Clay's views.
+// pixels taken as points. A host that wants another look makes its own `UnderlingTokens` and hands it to Underling's views.
 import AppKit
 
-public struct ClayTokens {
+public struct UnderlingTokens {
     // MARK: Type
 
     /// The body's size, and its line height as a multiple of it.
@@ -87,17 +87,17 @@ public struct ClayTokens {
     public var danger: NSColor = .systemRed
     /// The user's icon, Tug's orange, and the reply's, its lavender: Tug's `tone-icon` accent and active, dark and
     /// light.
-    public var youIcon: NSColor = ClayTokens.appearance(dark: (1.000, 0.607, 0.312), light: (1.000, 0.475, 0.000))
-    public var replyIcon: NSColor = ClayTokens.appearance(dark: (0.652, 0.638, 0.968), light: (0.318, 0.342, 0.639))
+    public var youIcon: NSColor = UnderlingTokens.appearance(dark: (1.000, 0.607, 0.312), light: (1.000, 0.475, 0.000))
+    public var replyIcon: NSColor = UnderlingTokens.appearance(dark: (0.652, 0.638, 0.968), light: (0.318, 0.342, 0.639))
 
     public init() {}
 
-    /// Clay's own look.
-    public static let standard = ClayTokens()
+    /// Underling's own look.
+    public static let standard = UnderlingTokens()
 
     /// These tokens with the body at another size, and what is measured from it with it: a row's name, time and icon,
     /// and the line a turn ends on, its gaps and its icons.
-    public func withBody(_ size: CGFloat) -> ClayTokens {
+    public func withBody(_ size: CGFloat) -> UnderlingTokens {
         var tokens = self
         tokens.bodySize = size
         tokens.nameSize = size * 0.95

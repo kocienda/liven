@@ -1,4 +1,4 @@
-// A reply's markdown as blocks: Foundation's parser, read into the blocks Clay draws, with what changed between two
+// A reply's markdown as blocks: Foundation's parser, read into the blocks Underling draws, with what changed between two
 // readings of a growing text.
 //
 // The parser is `AttributedString(markdown:)`, which marks block structure with presentation intents. It is fed the
@@ -69,7 +69,7 @@ public struct MarkdownTable: Equatable {
     public var columns: Int { ([alignments.count, header.count] + rows.map(\.count)).max() ?? 0 }
 }
 
-public enum ClayMarkdown {
+public enum UnderlingMarkdown {
     private static let options = AttributedString.MarkdownParsingOptions(
         allowsExtendedAttributes: false, interpretedSyntax: .full, failurePolicy: .returnPartiallyParsedIfPossible)
 

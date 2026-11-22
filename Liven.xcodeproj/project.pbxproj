@@ -37,7 +37,7 @@
 		B1000001000000000000A045 /* SettingsAIPane.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F045 /* SettingsAIPane.swift */; };
 		B1000001000000000000A020 /* LivenKit in Frameworks */ = {isa = PBXBuildFile; productRef = B1000001000000000000D001 /* LivenKit */; };
 		B1000001000000000000A021 /* LivenAppCore in Frameworks */ = {isa = PBXBuildFile; productRef = B1000001000000000000D002 /* LivenAppCore */; };
-		B1000001000000000000A022 /* Clay in Frameworks */ = {isa = PBXBuildFile; productRef = B1000001000000000000D003 /* Clay */; };
+		B1000001000000000000A022 /* Underling in Frameworks */ = {isa = PBXBuildFile; productRef = B1000001000000000000D003 /* Underling */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -82,7 +82,7 @@
 			files = (
 				B1000001000000000000A020 /* LivenKit in Frameworks */,
 				B1000001000000000000A021 /* LivenAppCore in Frameworks */,
-				B1000001000000000000A022 /* Clay in Frameworks */,
+				B1000001000000000000A022 /* Underling in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -171,7 +171,7 @@
 			packageProductDependencies = (
 				B1000001000000000000D001 /* LivenKit */,
 				B1000001000000000000D002 /* LivenAppCore */,
-				B1000001000000000000D003 /* Clay */,
+				B1000001000000000000D003 /* Underling */,
 			);
 			productName = Liven;
 			productReference = B1000001000000000000F020 /* Liven.app */;
@@ -411,9 +411,9 @@
 			isa = XCSwiftPackageProductDependency;
 			productName = LivenAppCore;
 		};
-		B1000001000000000000D003 /* Clay */ = {
+		B1000001000000000000D003 /* Underling */ = {
 			isa = XCSwiftPackageProductDependency;
-			productName = Clay;
+			productName = Underling;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

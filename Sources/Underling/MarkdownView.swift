@@ -2,8 +2,8 @@
 // where a block's content changed.
 import AppKit
 
-public final class ClayMarkdownView: NSView {
-    public var tokens: ClayTokens {
+public final class UnderlingMarkdownView: NSView {
+    public var tokens: UnderlingTokens {
         didSet { rebuildAll() }
     }
 
@@ -17,7 +17,7 @@ public final class ClayMarkdownView: NSView {
     private var gate = FrameGate()
     private var scheduled = false
 
-    public init(tokens: ClayTokens = .standard) {
+    public init(tokens: UnderlingTokens = .standard) {
         self.tokens = tokens
         super.init(frame: .zero)
         translatesAutoresizingMaskIntoConstraints = false
@@ -54,8 +54,8 @@ public final class ClayMarkdownView: NSView {
     public func flush() {
         scheduled = false
         gate.ran(at: Date())
-        let new = ClayMarkdown.blocks(text)
-        for index in ClayMarkdown.changed(from: blocks, to: new) {
+        let new = UnderlingMarkdown.blocks(text)
+        for index in UnderlingMarkdown.changed(from: blocks, to: new) {
             let view = makeView(new[index])
             if index < blockViews.count {
                 let old = blockViews[index]
@@ -85,24 +85,24 @@ public final class ClayMarkdownView: NSView {
     private func makeView(_ block: MarkdownBlock) -> NSView {
         switch block.kind {
         case .paragraph, .heading, .list:
-            return ClayLabel(ClayMarkdownStyle.attributed(block, tokens: tokens))
+            return UnderlingLabel(UnderlingMarkdownStyle.attributed(block, tokens: tokens))
         case .quote:
-            return QuoteView(ClayMarkdownStyle.attributed(block, tokens: tokens), tokens: tokens)
+            return QuoteView(UnderlingMarkdownStyle.attributed(block, tokens: tokens), tokens: tokens)
         case .rule:
             let rule = NSBox()
             rule.boxType = .separator
             rule.translatesAutoresizingMaskIntoConstraints = false
             return rule
         case .table:
-            return TableBlockView(ClayMarkdown.table(block), tokens: tokens)
+            return TableBlockView(UnderlingMarkdown.table(block), tokens: tokens)
         case .code(let language):
-            return CodeBlockView(ClayMarkdown.code(block), language: language, tokens: tokens)
+            return CodeBlockView(UnderlingMarkdown.code(block), language: language, tokens: tokens)
         }
     }
 }
 
 /// Words that wrap to their width and can be selected, with links that open.
-final class ClayLabel: NSTextField {
+final class UnderlingLabel: NSTextField {
     init(_ text: NSAttributedString) {
         super.init(frame: .zero)
         isEditable = false
@@ -135,13 +135,13 @@ final class ClayLabel: NSTextField {
 
 /// A quote: its words, muted, beside a rule down its left.
 final class QuoteView: NSView {
-    private let tokens: ClayTokens
+    private let tokens: UnderlingTokens
 
-    init(_ text: NSAttributedString, tokens: ClayTokens) {
+    init(_ text: NSAttributedString, tokens: UnderlingTokens) {
         self.tokens = tokens
         super.init(frame: .zero)
         translatesAutoresizingMaskIntoConstraints = false
-        let label = ClayLabel(text)
+        let label = UnderlingLabel(text)
         addSubview(label)
         NSLayoutConstraint.activate([
             label.leadingAnchor.constraint(equalTo: leadingAnchor, constant: tokens.quoteRule + tokens.quoteInset),
@@ -163,14 +163,14 @@ final class QuoteView: NSView {
 /// A code fence: a header with its language and Tug's copy icon, over its text in the mono face, in a box.
 final class CodeBlockView: NSView {
     let code: String
-    private let tokens: ClayTokens
+    private let tokens: UnderlingTokens
     private var copyButton: NSButton!
 
-    init(_ code: String, language: String?, tokens: ClayTokens) {
+    init(_ code: String, language: String?, tokens: UnderlingTokens) {
         self.code = code
         self.tokens = tokens
         super.init(frame: .zero)
-        copyButton = ClayCopyButton(.codeFence, tokens: tokens) { [weak self] in self?.code ?? "" }
+        copyButton = UnderlingCopyButton(.codeFence, tokens: tokens) { [weak self] in self?.code ?? "" }
         translatesAutoresizingMaskIntoConstraints = false
         wantsLayer = true
 
@@ -178,7 +178,7 @@ final class CodeBlockView: NSView {
         name.font = tokens.cellLabel
         name.textColor = tokens.muted
         name.translatesAutoresizingMaskIntoConstraints = false
-        let body = ClayLabel(ClayMarkdownStyle.code(code, tokens: tokens))
+        let body = UnderlingLabel(UnderlingMarkdownStyle.code(code, tokens: tokens))
         body.isSelectable = true
         for view in [name, copyButton, body] as [NSView] { addSubview(view) }
         let pad: CGFloat = 10
@@ -210,7 +210,7 @@ final class CodeBlockView: NSView {
 
 /// A table: its header bold, its columns aligned as the markdown says, a rule under the header.
 final class TableBlockView: NSView {
-    init(_ table: MarkdownTable, tokens: ClayTokens) {
+    init(_ table: MarkdownTable, tokens: UnderlingTokens) {
         super.init(frame: .zero)
         translatesAutoresizingMaskIntoConstraints = false
         let columns = table.columns
@@ -218,7 +218,7 @@ final class TableBlockView: NSView {
             (0..<columns).map { column in
                 let content = column < row.count ? row[column] : AttributedString()
                 let font = bold ? NSFont.systemFont(ofSize: tokens.bodySize, weight: .semibold) : tokens.body
-                let label = ClayLabel(ClayMarkdownStyle.inline(content, font: font, colour: tokens.text, tokens: tokens))
+                let label = UnderlingLabel(UnderlingMarkdownStyle.inline(content, font: font, colour: tokens.text, tokens: tokens))
                 let alignment = column < table.alignments.count ? table.alignments[column] : .leading
                 label.alignment = alignment == .center ? .center : alignment == .trailing ? .right : .left
                 label.setContentCompressionResistancePriority(.defaultHigh, for: .horizontal)

@@ -1,30 +1,30 @@
 // The status bar: Tug's Z2 with three cells, centred in the bar. Each cell is its label in small spaced capitals set
 // in a bracket, a rule running out either side with a tick down at each end, over its value, bold and centred.
 // CONTEXT's window is muted after its slash, and STATE's word stands between two ring-and-dot indicators. Each cell's
-// width is fixed in zeros (`ClayStatusCell`), so a value that changes never nudges its neighbour. While a turn runs the
+// width is fixed in zeros (`UnderlingStatusCell`), so a value that changes never nudges its neighbour. While a turn runs the
 // bar reads the transcript again each second, so TIME moves.
 import AppKit
 
-public final class ClayStatusBarView: NSView {
-    public let tokens: ClayTokens
+public final class UnderlingStatusBarView: NSView {
+    public let tokens: UnderlingTokens
     /// A model's window, for a connection that does not report one.
     public var windowSize: (String) -> Int? = { _ in nil }
 
-    private(set) var status: ClayStatus
+    private(set) var status: UnderlingStatus
     private var transcript = Transcript()
-    private(set) var cells: [ClayStatusCell: Cell] = [:]
+    private(set) var cells: [UnderlingStatusCell: Cell] = [:]
     private let leading = IndicatorView()
     private let trailing = IndicatorView()
     private var timer: Timer?
 
-    public init(tokens: ClayTokens = .standard) {
+    public init(tokens: UnderlingTokens = .standard) {
         self.tokens = tokens
-        status = ClayStatus(Transcript())
+        status = UnderlingStatus(Transcript())
         super.init(frame: .zero)
         translatesAutoresizingMaskIntoConstraints = false
         let zero = tokens.cellZero
         var views: [NSView] = []
-        for kind in ClayStatusCell.allCases {
+        for kind in UnderlingStatusCell.allCases {
             let cell = Cell(kind, width: kind.width(tokens.cellWidths, zero: zero), tokens: tokens)
             cells[kind] = cell
             views.append(cell)
@@ -58,7 +58,7 @@ public final class ClayStatusBarView: NSView {
     /// Shows the cells for the transcript as it now stands.
     public func show(_ transcript: Transcript, now: Date = Date()) {
         self.transcript = transcript
-        status = ClayStatus(transcript, now: now, window: windowSize)
+        status = UnderlingStatus(transcript, now: now, window: windowSize)
         apply()
         updateTimer()
     }
@@ -68,13 +68,13 @@ public final class ClayStatusBarView: NSView {
     }
 
     /// Each cell's width as drawn.
-    var cellWidths: [ClayStatusCell: CGFloat] {
+    var cellWidths: [UnderlingStatusCell: CGFloat] {
         cells.mapValues { $0.fittingSize.width }
     }
 
     public override func layout() {
         super.layout()
-        let shown = ClayStatusCell.shown(in: bounds.width - 16, widths: tokens.cellWidths, zero: tokens.cellZero,
+        let shown = UnderlingStatusCell.shown(in: bounds.width - 16, widths: tokens.cellWidths, zero: tokens.cellZero,
                                          gap: tokens.cellGap)
         for (kind, cell) in cells { cell.isHidden = !shown.contains(kind) }
     }
@@ -82,7 +82,7 @@ public final class ClayStatusBarView: NSView {
     private func apply() {
         cells[.state]?.value.stringValue = status.state.word
         cells[.time]?.value.stringValue = status.time
-        let parts = ClayStatus.contextParts(status.context)
+        let parts = UnderlingStatus.contextParts(status.context)
         let figure: NSColor
         switch status.level {
         case .normal: figure = tokens.text
@@ -130,12 +130,12 @@ public final class ClayStatusBarView: NSView {
 
     /// One cell: the bracketed label over its value, both a fixed width.
     final class Cell: NSView {
-        let kind: ClayStatusCell
+        let kind: UnderlingStatusCell
         let value = NSTextField(labelWithString: "")
         private let bracket: BracketView
         private let line = NSStackView()
 
-        init(_ kind: ClayStatusCell, width: CGFloat, tokens: ClayTokens) {
+        init(_ kind: UnderlingStatusCell, width: CGFloat, tokens: UnderlingTokens) {
             self.kind = kind
             bracket = BracketView(label: kind.rawValue, tokens: tokens)
             super.init(frame: .zero)
@@ -179,10 +179,10 @@ public final class ClayStatusBarView: NSView {
 
     /// The label in its bracket: a rule from each edge to the label, a tick down at each end.
     final class BracketView: NSView {
-        private let tokens: ClayTokens
+        private let tokens: UnderlingTokens
         private let words: NSAttributedString
 
-        init(label: String, tokens: ClayTokens) {
+        init(label: String, tokens: UnderlingTokens) {
             self.tokens = tokens
             words = NSAttributedString(string: label, attributes: [
                 .font: tokens.cellLabel,

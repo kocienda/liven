@@ -1,9 +1,9 @@
 // The sidebar down a document window's left, the full height, with a segmented control at its head choosing between
-// its two tabs: the assistant, which is Clay's transcript, its status bar and its prompt entry, top to bottom; and the
+// its two tabs: the assistant, which is Underling's transcript, its status bar and its prompt entry, top to bottom; and the
 // library. Its trailing edge drags to make it wider or narrower within `SidebarWidth`'s limits, and the window keeps
 // what it was dragged to for every window.
 //
-// The assistant's entry is Clay's, styled as typed and growing to half the sidebar's height before it scrolls, with
+// The assistant's entry is Underling's, styled as typed and growing to half the sidebar's height before it scrolls, with
 // Liven's keys: Return makes a new line and Shift-Return (or ⌘Return) sends; Escape or ⌘. stops a request. A prompt
 // sent while a request runs waits its turn, and a plus beside the square sends it so. ⌘↑ at the start of the text and
 // ⌘↓ at its end, or ⌥↑ and ⌥↓ anywhere, walk the prompts sent before (`PromptHistory`). Under the entry is its toolbar,
@@ -12,7 +12,7 @@
 // runs. With no connection ready, the entry gives way to one line and a button to the AI settings.
 
 import AppKit
-import Clay
+import Underling
 import LivenAppCore
 
 final class SidebarView: NSView {
@@ -134,10 +134,10 @@ final class AssistantView: NSView, NSTextViewDelegate {
 
     /// The text sizes and the prompt's face the views were last given, from Settings.
     private var text = Settings().assistantText
-    private(set) lazy var transcriptView = ClayTranscriptView(tokens: text.tokens)
-    let statusBar = ClayStatusBarView()
+    private(set) lazy var transcriptView = UnderlingTranscriptView(tokens: text.tokens)
+    let statusBar = UnderlingStatusBarView()
     private let input = PromptTextView()
-    private lazy var entry = ClayEntryView(textView: input, tokens: text.tokens)
+    private lazy var entry = UnderlingEntryView(textView: input, tokens: text.tokens)
     private let sendButton = SubmitButton()
     private let queueButton = SubmitButton()
     private let queued = NSTextField(labelWithString: "")
@@ -352,10 +352,10 @@ private extension NSLayoutConstraint {
     }
 }
 
-/// The prompt's editor: Clay's entry, which styles its markdown as typed and shows a placeholder while empty, with
+/// The prompt's editor: Underling's entry, which styles its markdown as typed and shows a placeholder while empty, with
 /// Liven's keys: it sends on Shift-Return or ⌘Return, and hands the arrows that walk the history to its owner
 /// (`PromptKeys`).
-final class PromptTextView: ClayEntryTextView {
+final class PromptTextView: UnderlingEntryTextView {
     var onSubmit: (() -> Void)?
     /// A step through the history, back or forward; false when there was none to take.
     var onWalk: ((Bool) -> Bool)?

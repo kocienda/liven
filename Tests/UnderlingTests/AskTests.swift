@@ -1,5 +1,5 @@
 import AppKit
-@testable import Clay
+@testable import Underling
 import XCTest
 
 /// A tool call the host asks the user about before it runs: the turn waits, its wave stops, and the call's row shows
@@ -23,11 +23,11 @@ final class AskTests: XCTestCase {
     func testATurnWaitsWhileACallIsAskedAboutAndNotOnceItIsAnswered() {
         var transcript = asking()
         XCTAssertTrue(transcript.turns[0].isAsking)
-        XCTAssertEqual(ClayState(transcript.turns[0]), .waiting, "STATE reads Waiting, though a tool is the last block")
-        XCTAssertEqual(ClayState(transcript.turns[0]).word, "Waiting")
+        XCTAssertEqual(UnderlingState(transcript.turns[0]), .waiting, "STATE reads Waiting, though a tool is the last block")
+        XCTAssertEqual(UnderlingState(transcript.turns[0]).word, "Waiting")
         transcript.apply(.toolAsked(id: "t1", nil))
         XCTAssertFalse(transcript.turns[0].isAsking)
-        XCTAssertEqual(ClayState(transcript.turns[0]), .working)
+        XCTAssertEqual(UnderlingState(transcript.turns[0]), .working)
     }
 
     func testATurnThatEndsAsksNoLonger() {
@@ -48,13 +48,13 @@ final class AskTests: XCTestCase {
     }
 
     func testTheRowShowsTheCallInFullWithItsAnswersAndTheWaveStops() throws {
-        let view = ClayTranscriptView()
+        let view = UnderlingTranscriptView()
         var chosen: [String] = []
         view.onChoose = { tool, choice in chosen.append("\(tool) \(choice)") }
         var transcript = asking()
         view.show(transcript)
         let reply = view.rows[0].reply
-        let tool = try XCTUnwrap(reply.parts[0].view as? ClayToolBlockView)
+        let tool = try XCTUnwrap(reply.parts[0].view as? UnderlingToolBlockView)
         XCTAssertTrue(tool.isAsking)
         XCTAssertEqual(tool.askView.detailText, "grep -rn title /tmp/scene")
         XCTAssertEqual(tool.askView.choiceTitles, ["Allow", "Deny", "Always Allow for This Scene"])

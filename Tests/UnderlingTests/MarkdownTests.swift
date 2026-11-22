@@ -1,9 +1,9 @@
 import AppKit
-@testable import Clay
+@testable import Underling
 import XCTest
 
 final class MarkdownTests: XCTestCase {
-    /// A reply of the kind Liven's AI writes, with every block Clay draws.
+    /// A reply of the kind Liven's AI writes, with every block Underling draws.
     private let reply = """
     ## What changed
 
@@ -35,31 +35,31 @@ final class MarkdownTests: XCTestCase {
     """
 
     func testAReplySplitsIntoItsBlocks() {
-        let blocks = ClayMarkdown.blocks(reply)
+        let blocks = UnderlingMarkdown.blocks(reply)
         XCTAssertEqual(blocks.map(\.kind), [
             .heading(2), .paragraph, .list(ordered: false), .list(ordered: true), .quote, .table,
             .code(language: "toml"), .rule, .paragraph,
         ])
         XCTAssertEqual(blocks[0].plain, "What changed")
-        XCTAssertEqual(ClayMarkdown.code(blocks[6]), "[[shape]]\nkind = \"text\"\nsize = 72")
+        XCTAssertEqual(UnderlingMarkdown.code(blocks[6]), "[[shape]]\nkind = \"text\"\nsize = 72")
         XCTAssertEqual(blocks[8].plain, "That is all.")
     }
 
     func testAListsLinesCarryTheirMarkersAndDepths() {
-        let blocks = ClayMarkdown.blocks(reply)
-        let bullets = ClayMarkdown.lines(blocks[2])
+        let blocks = UnderlingMarkdown.blocks(reply)
+        let bullets = UnderlingMarkdown.lines(blocks[2])
         XCTAssertEqual(bullets.map(\.marker), ["\u{2022}", "\u{2022}", "\u{25E6}"])
         XCTAssertEqual(bullets.map(\.depth), [1, 1, 2])
         XCTAssertEqual(bullets.map { String($0.content.characters) },
                        ["The title is now 72 pt.", "The subtitle sits 40 pt under it.", "nested item"])
-        XCTAssertEqual(ClayMarkdown.lines(blocks[3]).map(\.marker), ["1.", "2."])
-        let quote = ClayMarkdown.lines(blocks[4])
+        XCTAssertEqual(UnderlingMarkdown.lines(blocks[3]).map(\.marker), ["1.", "2."])
+        let quote = UnderlingMarkdown.lines(blocks[4])
         XCTAssertTrue(quote.allSatisfy(\.quoted))
-        XCTAssertEqual(ClayMarkdown.lines(blocks[0]).first?.heading, 2)
+        XCTAssertEqual(UnderlingMarkdown.lines(blocks[0]).first?.heading, 2)
     }
 
     func testATablesCellsAndAlignmentsAreRead() {
-        let table = ClayMarkdown.table(ClayMarkdown.blocks(reply)[5])
+        let table = UnderlingMarkdown.table(UnderlingMarkdown.blocks(reply)[5])
         XCTAssertEqual(table.alignments, [.leading, .trailing, .center])
         XCTAssertEqual(table.header.map { String($0.characters) }, ["Shape", "Size", "Note"])
         XCTAssertEqual(table.rows.map { $0.map { String($0.characters) } },
@@ -68,8 +68,8 @@ final class MarkdownTests: XCTestCase {
     }
 
     func testInlineMarksBecomeFacesColoursAndLinks() {
-        let tokens = ClayTokens.standard
-        let text = ClayMarkdownStyle.attributed(ClayMarkdown.blocks(reply)[1], tokens: tokens)
+        let tokens = UnderlingTokens.standard
+        let text = UnderlingMarkdownStyle.attributed(UnderlingMarkdown.blocks(reply)[1], tokens: tokens)
         let string = text.string as NSString
         XCTAssertFalse(text.string.contains("**"))
         let bold = text.attribute(.font, at: string.range(of: "title").location, effectiveRange: nil) as? NSFont
@@ -84,10 +84,10 @@ final class MarkdownTests: XCTestCase {
     /// in the whole reply. The one before the last may still take in the line being written after it, as a table
     /// takes its next row.
     func testAReplyCutAnywhereKeepsItsClosedBlocks() {
-        let whole = ClayMarkdown.blocks(reply)
+        let whole = UnderlingMarkdown.blocks(reply)
         let characters = Array(reply)
         for cut in 1...characters.count {
-            let blocks = ClayMarkdown.blocks(String(characters[0..<cut]))
+            let blocks = UnderlingMarkdown.blocks(String(characters[0..<cut]))
             for index in blocks.indices.dropLast(2) {
                 XCTAssertEqual(blocks[index], whole[index], "cut at \(cut), block \(index)")
             }
@@ -96,33 +96,33 @@ final class MarkdownTests: XCTestCase {
 
     func testATableTakesBackARowBegunAfterIt() {
         let row = reply.range(of: "| subtitle")!.lowerBound
-        let begun = ClayMarkdown.blocks(String(reply[...row]))
+        let begun = UnderlingMarkdown.blocks(String(reply[...row]))
         XCTAssertEqual(begun.suffix(2).map(\.kind), [.table, .paragraph])
-        XCTAssertEqual(ClayMarkdown.table(begun[begun.count - 2]).rows.count, 1)
-        let more = ClayMarkdown.blocks(String(reply[..<reply.index(row, offsetBy: 4)]))
+        XCTAssertEqual(UnderlingMarkdown.table(begun[begun.count - 2]).rows.count, 1)
+        let more = UnderlingMarkdown.blocks(String(reply[..<reply.index(row, offsetBy: 4)]))
         XCTAssertEqual(more.last?.kind, .table)
-        XCTAssertEqual(ClayMarkdown.table(more[more.count - 1]).rows.count, 2)
+        XCTAssertEqual(UnderlingMarkdown.table(more[more.count - 1]).rows.count, 2)
     }
 
     func testCutsMidTableAndMidFenceReadAsTheyShould() {
         func last(_ marker: String) -> MarkdownBlock? {
             let end = reply.range(of: marker)!.upperBound
-            return ClayMarkdown.blocks(String(reply[..<end])).last
+            return UnderlingMarkdown.blocks(String(reply[..<end])).last
         }
         XCTAssertEqual(last("| Shape | Size")?.kind, .paragraph)
         XCTAssertEqual(last("| title | 7")?.kind, .table)
         let fence = last("kind = \"te")
         XCTAssertEqual(fence?.kind, .code(language: "toml"))
-        XCTAssertEqual(fence.map(ClayMarkdown.code), "[[shape]]\nkind = \"te")
+        XCTAssertEqual(fence.map(UnderlingMarkdown.code), "[[shape]]\nkind = \"te")
     }
 
     func testOnlyTheBlocksThatMovedAreBuiltAgain() {
-        let before = ClayMarkdown.blocks("# Title\n\nOne paragraph.\n\nAnd a sec")
-        let after = ClayMarkdown.blocks("# Title\n\nOne paragraph.\n\nAnd a second.\n\n- an item")
-        XCTAssertEqual(ClayMarkdown.changed(from: before, to: after), [2, 3])
-        XCTAssertEqual(ClayMarkdown.changed(from: after, to: after), [])
-        XCTAssertEqual(ClayMarkdown.changed(from: [], to: before), [0, 1, 2])
-        XCTAssertEqual(ClayMarkdown.changed(from: after, to: before), [2])
+        let before = UnderlingMarkdown.blocks("# Title\n\nOne paragraph.\n\nAnd a sec")
+        let after = UnderlingMarkdown.blocks("# Title\n\nOne paragraph.\n\nAnd a second.\n\n- an item")
+        XCTAssertEqual(UnderlingMarkdown.changed(from: before, to: after), [2, 3])
+        XCTAssertEqual(UnderlingMarkdown.changed(from: after, to: after), [])
+        XCTAssertEqual(UnderlingMarkdown.changed(from: [], to: before), [0, 1, 2])
+        XCTAssertEqual(UnderlingMarkdown.changed(from: after, to: before), [2])
     }
 
     func testTheGateLetsARebuildRunAtMostOnceAFrame() {
@@ -135,7 +135,7 @@ final class MarkdownTests: XCTestCase {
     }
 
     func testTheViewKeepsTheViewsOfBlocksThatDidNotChange() {
-        let view = ClayMarkdownView()
+        let view = UnderlingMarkdownView()
         view.setText("# Title\n\nOne paragraph.\n\nAnd a sec")
         view.flush()
         XCTAssertEqual(view.blockViews.count, 3)
@@ -153,7 +153,7 @@ final class MarkdownTests: XCTestCase {
     }
 
     func testEveryBlockOfAReplyGetsItsView() {
-        let view = ClayMarkdownView()
+        let view = UnderlingMarkdownView()
         view.setText(reply)
         view.flush()
         XCTAssertEqual(view.blockViews.count, 9)

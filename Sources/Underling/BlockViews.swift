@@ -4,14 +4,14 @@ import AppKit
 import QuartzCore
 
 /// The dot a block's header leads with: the only colour on the header and its only signal of state.
-final class ClayDotView: NSView {
+final class UnderlingDotView: NSView {
     enum State: Equatable { case running, done, failed, caution, none }
 
-    private let tokens: ClayTokens
+    private let tokens: UnderlingTokens
     private let side: CGFloat = 7
     private(set) var state: State = .none
 
-    init(tokens: ClayTokens) {
+    init(tokens: UnderlingTokens) {
         self.tokens = tokens
         super.init(frame: .zero)
         translatesAutoresizingMaskIntoConstraints = false
@@ -77,7 +77,7 @@ final class ClayDotView: NSView {
 // MARK: - The header's parts and the fold
 
 /// A header's chevron: right while folded, down while open.
-func clayChevron(_ tokens: ClayTokens, target: AnyObject, action: Selector) -> NSButton {
+func underlingChevron(_ tokens: UnderlingTokens, target: AnyObject, action: Selector) -> NSButton {
     let button = NSButton()
     button.isBordered = false
     button.imagePosition = .imageOnly
@@ -88,21 +88,21 @@ func clayChevron(_ tokens: ClayTokens, target: AnyObject, action: Selector) -> N
     return button
 }
 
-func claySetChevron(_ button: NSButton, open: Bool, tokens: ClayTokens) {
+func underlingSetChevron(_ button: NSButton, open: Bool, tokens: UnderlingTokens) {
     let symbol = open ? "chevron.down" : "chevron.right"
     button.image = NSImage(systemSymbolName: symbol, accessibilityDescription: open ? "Fold" : "Open")?
         .withSymbolConfiguration(.init(pointSize: tokens.stampSize, weight: .semibold))
 }
 
 /// Puts the text on the general pasteboard.
-func clayCopy(_ text: String) {
+func underlingCopy(_ text: String) {
     let board = NSPasteboard.general
     board.clearContents()
     board.setString(text, forType: .string)
 }
 
 /// The body under a header, which opens and folds with its height animated. Hidden while folded.
-final class ClayFoldClip: NSView {
+final class UnderlingFoldClip: NSView {
     private var height: NSLayoutConstraint!
     private(set) var body: NSView?
     private(set) var open = false
@@ -183,7 +183,7 @@ final class ClayFoldClip: NSView {
 }
 
 /// Lays out a header over an optional band over a fold clip, filling the view.
-private func clayStack(_ owner: NSView, _ views: [NSView]) -> NSStackView {
+private func underlingStack(_ owner: NSView, _ views: [NSView]) -> NSStackView {
     let stack = NSStackView(views: views)
     stack.orientation = .vertical
     stack.alignment = .leading
@@ -199,7 +199,7 @@ private func clayStack(_ owner: NSView, _ views: [NSView]) -> NSStackView {
     return stack
 }
 
-private func clayHeaderRow(_ views: [NSView]) -> NSStackView {
+private func underlingHeaderRow(_ views: [NSView]) -> NSStackView {
     let row = NSStackView(views: views)
     row.orientation = .horizontal
     row.alignment = .centerY
@@ -207,7 +207,7 @@ private func clayHeaderRow(_ views: [NSView]) -> NSStackView {
     return row
 }
 
-private func claySpacer() -> NSView {
+private func underlingSpacer() -> NSView {
     let spacer = NSView()
     spacer.setContentHuggingPriority(.init(1), for: .horizontal)
     spacer.setContentCompressionResistancePriority(.init(1), for: .horizontal)
@@ -215,36 +215,36 @@ private func claySpacer() -> NSView {
 }
 
 /// The leading inset of a body and a band: past the dot, under the header's words.
-private let clayBodyInset: CGFloat = 15
+private let underlingBodyInset: CGFloat = 15
 
 // MARK: - A tool call
 
 /// A tool call as Tug draws it: the dot, the name and target, a clock while it runs and a result word once it has
 /// ended, and a chevron that opens the body. Folded at first; a failed call shows its error's first line in
 /// a band under the header while folded.
-final class ClayToolBlockView: NSView {
-    private let tokens: ClayTokens
-    let dot: ClayDotView
+final class UnderlingToolBlockView: NSView {
+    private let tokens: UnderlingTokens
+    let dot: UnderlingDotView
     private let title = NSTextField(labelWithString: "")
     private let clock = NSTextField(labelWithString: "")
     private let result = NSTextField(labelWithString: "")
     private var chevron: NSButton!
     private let band = NSTextField(labelWithString: "")
-    let clip = ClayFoldClip()
+    let clip = UnderlingFoldClip()
     private var shownBody: ToolBody?
-    private(set) var fold = ClayFold.tool
+    private(set) var fold = UnderlingFold.tool
     private var call = ToolCall(id: "", name: "")
     private var started: Date?
     private var timer: Timer?
     /// What the user is asked about the call, under its header while it waits on them.
-    let askView: ClayAskView
+    let askView: UnderlingAskView
     /// The user answered the call's ask: its id, and the choice's.
     var onChoose: ((_ tool: String, _ choice: String) -> Void)?
 
-    init(tokens: ClayTokens) {
+    init(tokens: UnderlingTokens) {
         self.tokens = tokens
-        dot = ClayDotView(tokens: tokens)
-        askView = ClayAskView(tokens: tokens)
+        dot = UnderlingDotView(tokens: tokens)
+        askView = UnderlingAskView(tokens: tokens)
         super.init(frame: .zero)
         translatesAutoresizingMaskIntoConstraints = false
 
@@ -260,8 +260,8 @@ final class ClayToolBlockView: NSView {
         for label in [clock, result] { label.setContentCompressionResistancePriority(.required, for: .horizontal) }
         // A header carries no Copy: its words are selected and copied as any text is.
         for label in [title, result, band] { label.isSelectable = true }
-        chevron = clayChevron(tokens, target: self, action: #selector(toggle))
-        let header = clayHeaderRow([dot, title, clock, result, claySpacer(), chevron])
+        chevron = underlingChevron(tokens, target: self, action: #selector(toggle))
+        let header = underlingHeaderRow([dot, title, clock, result, underlingSpacer(), chevron])
         header.setCustomSpacing(8, after: dot)
 
         band.font = .systemFont(ofSize: tokens.stampSize)
@@ -271,20 +271,20 @@ final class ClayToolBlockView: NSView {
         band.isHidden = true
 
         askView.isHidden = true
-        let stack = clayStack(self, [header, band, askView, clip])
+        let stack = underlingStack(self, [header, band, askView, clip])
         askView.onChoose = { [weak self] choice in
             guard let self else { return }
             self.onChoose?(self.call.id, choice)
         }
         NSLayoutConstraint.activate([
             header.widthAnchor.constraint(equalTo: stack.widthAnchor),
-            askView.leadingAnchor.constraint(equalTo: stack.leadingAnchor, constant: clayBodyInset),
+            askView.leadingAnchor.constraint(equalTo: stack.leadingAnchor, constant: underlingBodyInset),
             askView.trailingAnchor.constraint(equalTo: stack.trailingAnchor),
-            band.leadingAnchor.constraint(equalTo: stack.leadingAnchor, constant: clayBodyInset),
+            band.leadingAnchor.constraint(equalTo: stack.leadingAnchor, constant: underlingBodyInset),
             band.trailingAnchor.constraint(lessThanOrEqualTo: stack.trailingAnchor),
             clip.widthAnchor.constraint(equalTo: stack.widthAnchor),
         ])
-        claySetChevron(chevron, open: false, tokens: tokens)
+        underlingSetChevron(chevron, open: false, tokens: tokens)
     }
 
     @available(*, unavailable)
@@ -308,14 +308,14 @@ final class ClayToolBlockView: NSView {
 
     func show(_ call: ToolCall, now: Date = Date()) {
         self.call = call
-        let words = ClayToolText.header(call)
+        let words = UnderlingToolText.header(call)
         if title.stringValue != words { title.stringValue = words }
         title.toolTip = words
         switch call.state {
         case _ where call.ask != nil: dot.show(.caution)
         case .running: dot.show(.running)
         case .done, .failed:
-            if ClayToolText.cautioned(call) { dot.show(.caution) } else { dot.show(call.state == .failed ? .failed : .done) }
+            if UnderlingToolText.cautioned(call) { dot.show(.caution) } else { dot.show(call.state == .failed ? .failed : .done) }
         }
         if let ask = call.ask {
             // Waiting on the user: no clock runs, and the header ends on what it waits for.
@@ -330,23 +330,23 @@ final class ClayToolBlockView: NSView {
             tick(now)
         } else {
             clock.isHidden = true
-            let word = ClayToolText.result(call) ?? ""
+            let word = UnderlingToolText.result(call) ?? ""
             result.stringValue = word
             result.isHidden = word.isEmpty
-            result.textColor = ClayToolText.cautioned(call) ? tokens.caution : call.state == .failed ? tokens.danger : tokens.muted
+            result.textColor = UnderlingToolText.cautioned(call) ? tokens.caution : call.state == .failed ? tokens.danger : tokens.muted
         }
         updateTimer()
         askView.show(call.ask)
-        band.stringValue = ClayToolText.errorLine(call) ?? ""
+        band.stringValue = UnderlingToolText.errorLine(call) ?? ""
         updateBand()
-        chevron.isHidden = !ClayToolText.opens(call)
+        chevron.isHidden = !UnderlingToolText.opens(call)
         // A body is made when it is first opened, and made again when the call's body changes after that.
-        if clip.body != nil, ClayToolText.body(call) != shownBody { buildBody() }
+        if clip.body != nil, UnderlingToolText.body(call) != shownBody { buildBody() }
     }
 
     private func tick(_ now: Date = Date()) {
         guard let started else { return }
-        clock.stringValue = ClayToolText.clock(since: started, now: now)
+        clock.stringValue = UnderlingToolText.clock(since: started, now: now)
     }
 
     override func viewDidMoveToWindow() {
@@ -367,29 +367,29 @@ final class ClayToolBlockView: NSView {
     }
 
     private func updateBand() {
-        band.isHidden = !fold.showsBand(ClayToolText.errorLine(call))
+        band.isHidden = !fold.showsBand(UnderlingToolText.errorLine(call))
     }
 
     private func buildBody() {
-        let body = ClayToolText.body(call)
+        let body = UnderlingToolText.body(call)
         shownBody = body
         let view: NSView
         switch body {
         case .none: view = NSView()
-        case .text(let text): view = ClayTextBodyView(text, tokens: tokens)
-        case .diff(let old, let new): view = ClayDiffBodyView(old: old, new: new, tokens: tokens)
-        case .image(let path): view = ClayImageBodyView(path: path, tokens: tokens)
+        case .text(let text): view = UnderlingTextBodyView(text, tokens: tokens)
+        case .diff(let old, let new): view = UnderlingDiffBodyView(old: old, new: new, tokens: tokens)
+        case .image(let path): view = UnderlingImageBodyView(path: path, tokens: tokens)
         }
-        clip.setBody(view, inset: clayBodyInset)
+        clip.setBody(view, inset: underlingBodyInset)
     }
 
     /// The chevron: opens the body, or folds it, its height animated.
     @objc func toggle() {
-        guard ClayToolText.opens(call) else { return }
+        guard UnderlingToolText.opens(call) else { return }
         fold.toggle()
-        claySetChevron(chevron, open: fold.open, tokens: tokens)
+        underlingSetChevron(chevron, open: fold.open, tokens: tokens)
         updateBand()
-        if fold.open, clip.body == nil || shownBody != ClayToolText.body(call) { buildBody() }
+        if fold.open, clip.body == nil || shownBody != UnderlingToolText.body(call) { buildBody() }
         clip.setOpen(fold.open)
     }
 }
@@ -399,14 +399,14 @@ final class ClayToolBlockView: NSView {
 /// What a host asks about a tool call before it runs: the call in full, then a button for each answer. It takes the
 /// keyboard when it appears, so Return gives the default answer and Escape the cancel one while it has it; a click on
 /// it takes the keyboard back.
-final class ClayAskView: NSView {
-    private let tokens: ClayTokens
+final class UnderlingAskView: NSView {
+    private let tokens: UnderlingTokens
     private let detail = NSTextField(wrappingLabelWithString: "")
     private let buttons = NSStackView()
     private(set) var ask: ToolAsk?
     var onChoose: ((String) -> Void)?
 
-    init(tokens: ClayTokens) {
+    init(tokens: UnderlingTokens) {
         self.tokens = tokens
         super.init(frame: .zero)
         translatesAutoresizingMaskIntoConstraints = false
@@ -539,21 +539,21 @@ final class ClayAskView: NSView {
 /// The model's thinking as a folded note: the dot, the label, a one-line preview while folded, and a chevron;
 /// its body is the thinking as markdown. Open while the turn runs and folded when it ends, unless the user has
 /// chosen; a note with no words is its header alone.
-final class ClayThinkingBlockView: NSView {
-    private let tokens: ClayTokens
-    let dot: ClayDotView
-    private let label = NSTextField(labelWithString: ClayThinkingText.label)
+final class UnderlingThinkingBlockView: NSView {
+    private let tokens: UnderlingTokens
+    let dot: UnderlingDotView
+    private let label = NSTextField(labelWithString: UnderlingThinkingText.label)
     private let preview = NSTextField(labelWithString: "")
     private var chevron: NSButton!
-    let clip = ClayFoldClip()
-    private let words: ClayMarkdownView
-    private(set) var fold = ClayFold.thinking(running: true)
+    let clip = UnderlingFoldClip()
+    private let words: UnderlingMarkdownView
+    private(set) var fold = UnderlingFold.thinking(running: true)
     private var text = ""
 
-    init(tokens: ClayTokens) {
+    init(tokens: UnderlingTokens) {
         self.tokens = tokens
-        dot = ClayDotView(tokens: tokens)
-        words = ClayMarkdownView(tokens: tokens)
+        dot = UnderlingDotView(tokens: tokens)
+        words = UnderlingMarkdownView(tokens: tokens)
         super.init(frame: .zero)
         translatesAutoresizingMaskIntoConstraints = false
         label.font = .systemFont(ofSize: tokens.bodySize - 1, weight: .medium)
@@ -564,22 +564,22 @@ final class ClayThinkingBlockView: NSView {
         preview.lineBreakMode = .byTruncatingTail
         preview.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         preview.setContentHuggingPriority(.defaultLow, for: .horizontal)
-        chevron = clayChevron(tokens, target: self, action: #selector(toggle))
-        let header = clayHeaderRow([dot, label, preview, claySpacer(), chevron])
+        chevron = underlingChevron(tokens, target: self, action: #selector(toggle))
+        let header = underlingHeaderRow([dot, label, preview, underlingSpacer(), chevron])
         header.setCustomSpacing(8, after: dot)
-        let stack = clayStack(self, [header, clip])
+        let stack = underlingStack(self, [header, clip])
         NSLayoutConstraint.activate([
             header.widthAnchor.constraint(equalTo: stack.widthAnchor),
             clip.widthAnchor.constraint(equalTo: stack.widthAnchor),
         ])
-        clip.setBody(words, inset: clayBodyInset)
+        clip.setBody(words, inset: underlingBodyInset)
         update()
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
-    var isOpen: Bool { fold.open && ClayThinkingText.opens(text) }
+    var isOpen: Bool { fold.open && UnderlingThinkingText.opens(text) }
     var hasChevron: Bool { !chevron.isHidden }
     /// The preview line, when it shows: only while folded.
     var previewText: String? { preview.isHidden ? nil : preview.stringValue }
@@ -596,17 +596,17 @@ final class ClayThinkingBlockView: NSView {
     }
 
     private func update() {
-        let opens = ClayThinkingText.opens(text)
+        let opens = UnderlingThinkingText.opens(text)
         chevron.isHidden = !opens
-        let line = ClayThinkingText.preview(text)
+        let line = UnderlingThinkingText.preview(text)
         if preview.stringValue != line { preview.stringValue = line }
         preview.isHidden = isOpen || line.isEmpty
-        claySetChevron(chevron, open: isOpen, tokens: tokens)
+        underlingSetChevron(chevron, open: isOpen, tokens: tokens)
         clip.setOpen(isOpen)
     }
 
     @objc func toggle() {
-        guard ClayThinkingText.opens(text) else { return }
+        guard UnderlingThinkingText.opens(text) else { return }
         fold.toggle()
         update()
     }
@@ -615,12 +615,12 @@ final class ClayThinkingBlockView: NSView {
 // MARK: - Bodies
 
 /// A body that scrolls within a capped height: as tall as its content up to the cap, and no taller.
-class ClayCappedBodyView: NSView {
-    let tokens: ClayTokens
+class UnderlingCappedBodyView: NSView {
+    let tokens: UnderlingTokens
     let scroll = NSScrollView()
     private var height: NSLayoutConstraint!
 
-    init(document: NSView, tokens: ClayTokens) {
+    init(document: NSView, tokens: UnderlingTokens) {
         self.tokens = tokens
         super.init(frame: .zero)
         translatesAutoresizingMaskIntoConstraints = false
@@ -672,10 +672,10 @@ class ClayCappedBodyView: NSView {
 }
 
 /// A command and its output: monospaced, selectable, scrolling past the cap.
-final class ClayTextBodyView: ClayCappedBodyView {
+final class UnderlingTextBodyView: UnderlingCappedBodyView {
     let textView: NSTextView
 
-    init(_ text: String, tokens: ClayTokens) {
+    init(_ text: String, tokens: UnderlingTokens) {
         textView = NSTextView(frame: NSRect(x: 0, y: 0, width: 300, height: 20))
         textView.isEditable = false
         textView.isSelectable = true
@@ -702,13 +702,13 @@ final class ClayTextBodyView: ClayCappedBodyView {
 
 /// The lines removed and added between two texts, each marked and tinted, with the unchanged lines between changes
 /// folded to a count.
-final class ClayDiffBodyView: ClayCappedBodyView {
-    let lines: [ClayDiffLine]
-    private let sheet: ClayDiffSheet
+final class UnderlingDiffBodyView: UnderlingCappedBodyView {
+    let lines: [UnderlingDiffLine]
+    private let sheet: UnderlingDiffSheet
 
-    init(old: String, new: String, tokens: ClayTokens) {
-        lines = ClayDiff.hunks(old: old, new: new)
-        sheet = ClayDiffSheet(lines: lines, tokens: tokens)
+    init(old: String, new: String, tokens: UnderlingTokens) {
+        lines = UnderlingDiff.hunks(old: old, new: new)
+        sheet = UnderlingDiffSheet(lines: lines, tokens: tokens)
         super.init(document: sheet, tokens: tokens)
     }
 
@@ -718,14 +718,14 @@ final class ClayDiffBodyView: ClayCappedBodyView {
 }
 
 /// The drawn lines of a diff: one row each, a mark in the margin and a tint across the row.
-final class ClayDiffSheet: NSView {
-    private let lines: [ClayDiffLine]
-    private let tokens: ClayTokens
+final class UnderlingDiffSheet: NSView {
+    private let lines: [UnderlingDiffLine]
+    private let tokens: UnderlingTokens
     private let font: NSFont
     private let row: CGFloat
     private let pad: CGFloat = 6
 
-    init(lines: [ClayDiffLine], tokens: ClayTokens) {
+    init(lines: [UnderlingDiffLine], tokens: UnderlingTokens) {
         self.lines = lines
         self.tokens = tokens
         font = tokens.bodyMono
@@ -782,12 +782,12 @@ final class ClayDiffSheet: NSView {
 }
 
 /// A picture fitted to the body's width, never past its own size, opening at full size in a window on a click.
-final class ClayImageBodyView: NSView {
+final class UnderlingImageBodyView: NSView {
     let path: String
     let image: NSImage?
-    private let tokens: ClayTokens
+    private let tokens: UnderlingTokens
 
-    init(path: String, tokens: ClayTokens) {
+    init(path: String, tokens: UnderlingTokens) {
         self.path = path
         self.tokens = tokens
         image = NSImage(contentsOfFile: path)
@@ -835,22 +835,22 @@ final class ClayImageBodyView: NSView {
 
     @objc func openFullSize() {
         guard let image else { return }
-        ClayPictureWindow.show(image, title: (path as NSString).lastPathComponent)
+        UnderlingPictureWindow.show(image, title: (path as NSString).lastPathComponent)
     }
 }
 
 /// The window a picture opens in at full size, scaled down only to fit the screen.
 /// It keeps itself until it is closed.
 @MainActor
-final class ClayPictureWindow: NSObject, NSWindowDelegate {
-    private static var open: [ClayPictureWindow] = []
+final class UnderlingPictureWindow: NSObject, NSWindowDelegate {
+    private static var open: [UnderlingPictureWindow] = []
     private let window: NSWindow
 
     static func show(_ image: NSImage, title: String) {
         let screen = NSScreen.main?.visibleFrame.size ?? NSSize(width: 1440, height: 900)
         let scale = min(1, screen.width * 0.9 / image.size.width, screen.height * 0.9 / image.size.height)
         let size = NSSize(width: (image.size.width * scale).rounded(), height: (image.size.height * scale).rounded())
-        let shown = ClayPictureWindow(size: size)
+        let shown = UnderlingPictureWindow(size: size)
         shown.window.title = title
         let view = NSImageView(image: image)
         view.imageScaling = .scaleProportionallyUpOrDown

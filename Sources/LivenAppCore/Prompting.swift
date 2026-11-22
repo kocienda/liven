@@ -1,5 +1,5 @@
 // The prompt area's logic that needs no window: which connection a prompt goes through, and the one undo step a
-// prompt makes. The turns themselves are Clay's transcript, and the status bar under it says what a turn is doing.
+// prompt makes. The turns themselves are Underling's transcript, and the status bar under it says what a turn is doing.
 
 import Foundation
 

@@ -2,7 +2,7 @@
 // and the prompt entry, and the library, its second tab. Whether it shows and which tab are kept for every window and
 // the next launch, and so are the assistant's text sizes and the face the prompt is typed in, which Settings ▸
 // Assistant sets. How wide it was dragged is kept by its own window alone.
-import Clay
+import Underling
 import Foundation
 
 /// The sidebar's two tabs, in the order its segmented control shows them.
@@ -79,10 +79,10 @@ public struct AssistantText: Equatable, Sendable {
         min(max(size, sizes.lowerBound), sizes.upperBound)
     }
 
-    /// Clay's tokens at these sizes: the transcript's body, with what is measured from it, and the entry's size and
+    /// Underling's tokens at these sizes: the transcript's body, with what is measured from it, and the entry's size and
     /// face.
-    public var tokens: ClayTokens {
-        var tokens = ClayTokens.standard.withBody(CGFloat(transcriptSize))
+    public var tokens: UnderlingTokens {
+        var tokens = UnderlingTokens.standard.withBody(CGFloat(transcriptSize))
         tokens.entrySize = CGFloat(promptSize)
         tokens.entryMono = promptFace == .monospaced
         return tokens

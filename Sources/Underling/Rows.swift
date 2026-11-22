@@ -2,9 +2,9 @@
 // header, a row's name, and the rule that keeps the list at its bottom.
 import Foundation
 
-/// Tug's thinking wave: three bars that pass a swell from left to right on a 960 ms loop. Clay keeps its own copy
+/// Tug's thinking wave: three bars that pass a swell from left to right on a 960 ms loop. Underling keeps its own copy
 /// of the stylesheet's keyframes, since it imports nothing of the host's; Liven's tests hold it equal to the engine's.
-public enum ClayWave {
+public enum UnderlingWave {
     public static let period: TimeInterval = 0.96
     /// A bar's width, as a share of the wave's height, and the gap between bars, as a share of a bar.
     public static let barWidth = 0.15
@@ -56,7 +56,7 @@ public enum ClayWave {
 }
 
 /// The line a turn ends on: `OK • 42s • 12.3K tokens`, then Copy.
-public struct ClayEndLine: Equatable, Sendable {
+public struct UnderlingEndLine: Equatable, Sendable {
     public enum Badge: String, Equatable, Sendable {
         case ok = "OK"
         case interrupted = "Interrupted"
@@ -75,31 +75,31 @@ public struct ClayEndLine: Equatable, Sendable {
         case .stopped: badge = .interrupted
         case .failed: badge = .error
         }
-        duration = turn.end == nil ? ClayFormat.unknown : ClayFormat.duration(turn.duration())
-        tokens = turn.tokens.map(ClayFormat.tokens) ?? ClayFormat.unknown
+        duration = turn.end == nil ? UnderlingFormat.unknown : UnderlingFormat.duration(turn.duration())
+        tokens = turn.tokens.map(UnderlingFormat.tokens) ?? UnderlingFormat.unknown
     }
 
     /// The line's words, without its Copy.
     public var text: String {
-        "\(badge.rawValue) \(ClayEndLine.separator) \(duration) \(ClayEndLine.separator) \(tokens) tokens"
+        "\(badge.rawValue) \(UnderlingEndLine.separator) \(duration) \(UnderlingEndLine.separator) \(tokens) tokens"
     }
 
     public static let separator = "\u{2022}"
 }
 
 /// The words on a row's head and on the one-line rows of a reply.
-public enum ClayRowText {
+public enum UnderlingRowText {
     /// The user's row's name.
     public static let you = "You"
 
     /// The reply's name: the model's, shortened, as the connection reports it; else the connection's own name.
     public static func name(_ turn: Turn, connection: String) -> String {
-        turn.model.map(ClayFormat.modelName) ?? connection
+        turn.model.map(UnderlingFormat.modelName) ?? connection
     }
 
     /// A tool call's header: its name and what it acts on ("Edit scene.liven").
     public static func tool(_ call: ToolCall) -> String {
-        ClayToolText.header(call)
+        UnderlingToolText.header(call)
     }
 
     /// What a row's Copy puts on the pasteboard: the user's prompt as typed, or the reply's words as markdown.
@@ -110,7 +110,7 @@ public enum ClayRowText {
 
 /// Whether the transcript keeps its last line in view. It follows at rest; a scroll up by the user leaves it; a
 /// scroll back to within `slack` of the bottom, or a prompt sent, takes it up again.
-public struct ClayFollow: Equatable, Sendable {
+public struct UnderlingFollow: Equatable, Sendable {
     public var slack: Double
     public private(set) var following = true
 

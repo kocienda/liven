@@ -1,9 +1,9 @@
-import Clay
+import Underling
 import XCTest
 
 final class EntryEditingTests: XCTestCase {
     /// The text after an edit is made, with a `|` where the caret then stands.
-    private func after(_ text: String, _ edit: ClayEntryEditing.Edit?) -> String? {
+    private func after(_ text: String, _ edit: UnderlingEntryEditing.Edit?) -> String? {
         guard let edit else { return nil }
         let changed = (text as NSString).replacingCharacters(in: edit.range, with: edit.replacement) as NSString
         return changed.replacingCharacters(in: NSRange(location: edit.caret, length: 0), with: "|")
@@ -12,13 +12,13 @@ final class EntryEditingTests: XCTestCase {
     private func returned(_ text: String) -> String? {
         let caret = (text as NSString).range(of: "|").location
         let plain = (text as NSString).replacingCharacters(in: NSRange(location: caret, length: 1), with: "")
-        return after(plain, ClayEntryEditing.returned(in: plain, caret: caret))
+        return after(plain, UnderlingEntryEditing.returned(in: plain, caret: caret))
     }
 
     private func tabbed(_ text: String, out: Bool = false) -> String? {
         let caret = (text as NSString).range(of: "|").location
         let plain = (text as NSString).replacingCharacters(in: NSRange(location: caret, length: 1), with: "")
-        return after(plain, ClayEntryEditing.tabbed(in: plain, caret: caret, out: out))
+        return after(plain, UnderlingEntryEditing.tabbed(in: plain, caret: caret, out: out))
     }
 
     func testReturnOnAnItemStartsTheNextAtTheSameIndent() {

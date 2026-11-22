@@ -1,5 +1,5 @@
 import AppKit
-@testable import Clay
+@testable import Underling
 import XCTest
 
 final class BlocksTests: XCTestCase {
@@ -7,49 +7,49 @@ final class BlocksTests: XCTestCase {
 
     func testTheHeaderNamesTheCallInTheHostsWordsWhenItGivesThem() {
         var call = ToolCall(id: "t", name: "Edit", target: "scene.liven")
-        XCTAssertEqual(ClayToolText.header(call), "Edit scene.liven")
+        XCTAssertEqual(UnderlingToolText.header(call), "Edit scene.liven")
         call.presentation = ToolPresentation(title: "Edit scene")
-        XCTAssertEqual(ClayToolText.header(call), "Edit scene scene.liven")
+        XCTAssertEqual(UnderlingToolText.header(call), "Edit scene scene.liven")
         call.presentation = ToolPresentation(title: "Draw frame at 3 s", target: "")
-        XCTAssertEqual(ClayToolText.header(call), "Draw frame at 3 s")
-        XCTAssertEqual(ClayRowText.tool(call), "Draw frame at 3 s")
+        XCTAssertEqual(UnderlingToolText.header(call), "Draw frame at 3 s")
+        XCTAssertEqual(UnderlingRowText.tool(call), "Draw frame at 3 s")
     }
 
     func testTheResultWordIsTheHostsElseFailedElseTheLinesItGaveBack() {
         var call = ToolCall(id: "t", name: "Bash")
-        XCTAssertNil(ClayToolText.result(call), "a running call shows its clock, not a result")
+        XCTAssertNil(UnderlingToolText.result(call), "a running call shows its clock, not a result")
         call.state = .done
-        XCTAssertEqual(ClayToolText.result(call), "done")
+        XCTAssertEqual(UnderlingToolText.result(call), "done")
         call.result = "one\n"
-        XCTAssertEqual(ClayToolText.result(call), "1 line")
+        XCTAssertEqual(UnderlingToolText.result(call), "1 line")
         call.result = "one\ntwo\n\nthree\n  \n"
-        XCTAssertEqual(ClayToolText.result(call), "4 lines")
+        XCTAssertEqual(UnderlingToolText.result(call), "4 lines")
         call.state = .failed
-        XCTAssertEqual(ClayToolText.result(call), "failed")
+        XCTAssertEqual(UnderlingToolText.result(call), "failed")
         call.presentation = ToolPresentation(result: "3 problems")
-        XCTAssertEqual(ClayToolText.result(call), "3 problems")
+        XCTAssertEqual(UnderlingToolText.result(call), "3 problems")
         call.state = .running
-        XCTAssertNil(ClayToolText.result(call))
+        XCTAssertNil(UnderlingToolText.result(call))
     }
 
     func testTheBandShowsAFailedCallsFirstLineWithWordsOnIt() {
         var call = ToolCall(id: "t", name: "Bash", result: "\n   \n  error: no such scene  \nat line 4", state: .failed)
-        XCTAssertEqual(ClayToolText.errorLine(call), "error: no such scene")
+        XCTAssertEqual(UnderlingToolText.errorLine(call), "error: no such scene")
         call.state = .done
-        XCTAssertNil(ClayToolText.errorLine(call))
-        XCTAssertNil(ClayToolText.errorLine(ToolCall(id: "t", name: "Bash", state: .failed)))
-        XCTAssertNil(ClayToolText.errorLine(ToolCall(id: "t", name: "Bash", result: " \n", state: .failed)))
+        XCTAssertNil(UnderlingToolText.errorLine(call))
+        XCTAssertNil(UnderlingToolText.errorLine(ToolCall(id: "t", name: "Bash", state: .failed)))
+        XCTAssertNil(UnderlingToolText.errorLine(ToolCall(id: "t", name: "Bash", result: " \n", state: .failed)))
     }
 
     /// A call the host gives the caution tone has no error band, whatever its state: it was refused, not broken.
     func testACautionedCallHasNoBand() throws {
         var call = ToolCall(id: "t", name: "Bash", result: "Permission for this tool use was denied.", state: .failed,
                             presentation: ToolPresentation(result: "not allowed", tone: .caution))
-        XCTAssertTrue(ClayToolText.cautioned(call))
-        XCTAssertNil(ClayToolText.errorLine(call))
-        XCTAssertEqual(ClayToolText.result(call), "not allowed")
+        XCTAssertTrue(UnderlingToolText.cautioned(call))
+        XCTAssertNil(UnderlingToolText.errorLine(call))
+        XCTAssertEqual(UnderlingToolText.result(call), "not allowed")
         call.presentation?.tone = nil
-        XCTAssertEqual(ClayToolText.errorLine(call), "Permission for this tool use was denied.")
+        XCTAssertEqual(UnderlingToolText.errorLine(call), "Permission for this tool use was denied.")
         // The tone survives a round trip, and a presentation saved before tones existed reads back with none.
         call.presentation?.tone = .caution
         XCTAssertEqual(try JSONDecoder().decode(ToolCall.self, from: JSONEncoder().encode(call)), call)
@@ -59,19 +59,19 @@ final class BlocksTests: XCTestCase {
 
     func testCopyTakesTheInputAndTheResultAndABodyFallsBackToThem() {
         var call = ToolCall(id: "t", name: "Bash", input: #"{"command":"liven check"}"#)
-        XCTAssertEqual(ClayToolText.copy(call), #"{"command":"liven check"}"#)
-        XCTAssertEqual(ClayToolText.body(call), .text(#"{"command":"liven check"}"#))
+        XCTAssertEqual(UnderlingToolText.copy(call), #"{"command":"liven check"}"#)
+        XCTAssertEqual(UnderlingToolText.body(call), .text(#"{"command":"liven check"}"#))
         call.result = "passed"
-        XCTAssertEqual(ClayToolText.copy(call), "{\"command\":\"liven check\"}\n\npassed")
-        XCTAssertTrue(ClayToolText.opens(call))
+        XCTAssertEqual(UnderlingToolText.copy(call), "{\"command\":\"liven check\"}\n\npassed")
+        XCTAssertTrue(UnderlingToolText.opens(call))
         call.presentation = ToolPresentation(body: ToolBody.none)
-        XCTAssertFalse(ClayToolText.opens(call))
-        XCTAssertFalse(ClayToolText.opens(ToolCall(id: "t", name: "Read")))
-        XCTAssertEqual(ClayToolText.clock(since: start, now: start.addingTimeInterval(4.27)), "4.2s")
+        XCTAssertFalse(UnderlingToolText.opens(call))
+        XCTAssertFalse(UnderlingToolText.opens(ToolCall(id: "t", name: "Read")))
+        XCTAssertEqual(UnderlingToolText.clock(since: start, now: start.addingTimeInterval(4.27)), "4.2s")
     }
 
     func testABlockFoldsAndOpensAndTheUsersChoiceStands() {
-        var fold = ClayFold.tool
+        var fold = UnderlingFold.tool
         XCTAssertFalse(fold.open)
         XCTAssertTrue(fold.showsBand("error"))
         XCTAssertFalse(fold.showsBand(nil))
@@ -107,44 +107,44 @@ final class BlocksTests: XCTestCase {
     func testADiffMarksTheLinesRemovedAndAddedAndKeepsTheRest() {
         let old = "a\nb\nc\nd\n"
         let new = "a\nB\nc\nd\ne\n"
-        XCTAssertEqual(ClayDiff.lines(old: old, new: new), [
-            ClayDiffLine(.same, "a"), ClayDiffLine(.removed, "b"), ClayDiffLine(.added, "B"),
-            ClayDiffLine(.same, "c"), ClayDiffLine(.same, "d"), ClayDiffLine(.added, "e"),
+        XCTAssertEqual(UnderlingDiff.lines(old: old, new: new), [
+            UnderlingDiffLine(.same, "a"), UnderlingDiffLine(.removed, "b"), UnderlingDiffLine(.added, "B"),
+            UnderlingDiffLine(.same, "c"), UnderlingDiffLine(.same, "d"), UnderlingDiffLine(.added, "e"),
         ])
-        XCTAssertEqual(ClayDiff.lines(old: "", new: "x\ny"), [ClayDiffLine(.added, "x"), ClayDiffLine(.added, "y")])
-        XCTAssertEqual(ClayDiff.lines(old: "x", new: ""), [ClayDiffLine(.removed, "x")])
+        XCTAssertEqual(UnderlingDiff.lines(old: "", new: "x\ny"), [UnderlingDiffLine(.added, "x"), UnderlingDiffLine(.added, "y")])
+        XCTAssertEqual(UnderlingDiff.lines(old: "x", new: ""), [UnderlingDiffLine(.removed, "x")])
         // A line moved down is one removed and one added, the shared run kept.
-        XCTAssertEqual(ClayDiff.lines(old: "p\nq\nr", new: "q\nr\np"), [
-            ClayDiffLine(.removed, "p"), ClayDiffLine(.same, "q"), ClayDiffLine(.same, "r"), ClayDiffLine(.added, "p"),
+        XCTAssertEqual(UnderlingDiff.lines(old: "p\nq\nr", new: "q\nr\np"), [
+            UnderlingDiffLine(.removed, "p"), UnderlingDiffLine(.same, "q"), UnderlingDiffLine(.same, "r"), UnderlingDiffLine(.added, "p"),
         ])
     }
 
     func testAHunkKeepsThreeLinesEitherSideAndCountsTheRestAsAGap() {
         let old = (1...20).map { "line \($0)" }.joined(separator: "\n")
         let new = old.replacingOccurrences(of: "line 10\n", with: "line ten\n")
-        let hunks = ClayDiff.hunks(old: old, new: new)
-        XCTAssertEqual(hunks.first, ClayDiffLine(.gap, "", skipped: 6))
+        let hunks = UnderlingDiff.hunks(old: old, new: new)
+        XCTAssertEqual(hunks.first, UnderlingDiffLine(.gap, "", skipped: 6))
         XCTAssertEqual(hunks.dropFirst().prefix(3).map(\.text), ["line 7", "line 8", "line 9"])
-        XCTAssertEqual(Array(hunks[4...5]), [ClayDiffLine(.removed, "line 10"), ClayDiffLine(.added, "line ten")])
-        XCTAssertEqual(hunks.last, ClayDiffLine(.gap, "", skipped: 7))
+        XCTAssertEqual(Array(hunks[4...5]), [UnderlingDiffLine(.removed, "line 10"), UnderlingDiffLine(.added, "line ten")])
+        XCTAssertEqual(hunks.last, UnderlingDiffLine(.gap, "", skipped: 7))
         XCTAssertEqual(hunks.count, 1 + 3 + 2 + 3 + 1)
-        XCTAssertTrue(ClayDiff.counts(hunks) == (1, 1))
-        XCTAssertEqual(ClayDiff.hunks(old: old, new: old), [], "no change is no lines")
+        XCTAssertTrue(UnderlingDiff.counts(hunks) == (1, 1))
+        XCTAssertEqual(UnderlingDiff.hunks(old: old, new: old), [], "no change is no lines")
         // Two changes close together share one run of context.
         let near = new.replacingOccurrences(of: "line 13\n", with: "line thirteen\n")
-        XCTAssertFalse(ClayDiff.hunks(old: old, new: near).dropFirst().dropLast().contains { $0.kind == .gap })
+        XCTAssertFalse(UnderlingDiff.hunks(old: old, new: near).dropFirst().dropLast().contains { $0.kind == .gap })
     }
 
     func testThinkingsPreviewIsItsFirstLineWithWords() {
-        XCTAssertEqual(ClayThinkingText.preview("\n\n## **Looking**  at   the `title`\nthen more"), "Looking at the title")
-        XCTAssertEqual(ClayThinkingText.preview("- a list item"), "a list item")
-        XCTAssertEqual(ClayThinkingText.preview("  \n "), "")
-        XCTAssertFalse(ClayThinkingText.opens(""))
-        XCTAssertTrue(ClayThinkingText.opens("hm"))
+        XCTAssertEqual(UnderlingThinkingText.preview("\n\n## **Looking**  at   the `title`\nthen more"), "Looking at the title")
+        XCTAssertEqual(UnderlingThinkingText.preview("- a list item"), "a list item")
+        XCTAssertEqual(UnderlingThinkingText.preview("  \n "), "")
+        XCTAssertFalse(UnderlingThinkingText.opens(""))
+        XCTAssertTrue(UnderlingThinkingText.opens("hm"))
     }
 
     func testThinkingIsOpenWhileItsTurnRunsAndFoldedOnceItEnds() {
-        let view = ClayThinkingBlockView(tokens: .standard)
+        let view = UnderlingThinkingBlockView(tokens: .standard)
         view.show("Looking at the title.\nIt is 48 pt.", streaming: true, turnRunning: true)
         XCTAssertTrue(view.isOpen)
         XCTAssertEqual(view.dot.state, .running)
@@ -160,14 +160,14 @@ final class BlocksTests: XCTestCase {
         XCTAssertTrue(view.isOpen)
 
         // The user's fold stands against the turn's.
-        let folded = ClayThinkingBlockView(tokens: .standard)
+        let folded = UnderlingThinkingBlockView(tokens: .standard)
         folded.show("hm", streaming: true, turnRunning: true)
         folded.toggle()
         folded.show("hm, yes", streaming: true, turnRunning: true)
         XCTAssertFalse(folded.isOpen)
 
         // A model that thought without saying what is a header alone.
-        let bare = ClayThinkingBlockView(tokens: .standard)
+        let bare = UnderlingThinkingBlockView(tokens: .standard)
         bare.show("", streaming: true, turnRunning: true)
         XCTAssertFalse(bare.isOpen)
         XCTAssertFalse(bare.hasChevron)
@@ -178,15 +178,15 @@ final class BlocksTests: XCTestCase {
 
     func testEachBodyKindOpensToItsView() throws {
         func opened(_ body: ToolBody) throws -> NSView {
-            let view = ClayToolBlockView(tokens: .standard)
+            let view = UnderlingToolBlockView(tokens: .standard)
             view.show(ToolCall(id: "t", name: "Edit", state: .done, presentation: ToolPresentation(body: body)))
             view.toggle()
             return try XCTUnwrap(view.clip.body)
         }
-        let text = try XCTUnwrap(try opened(.text("liven check\npassed")) as? ClayTextBodyView)
+        let text = try XCTUnwrap(try opened(.text("liven check\npassed")) as? UnderlingTextBodyView)
         XCTAssertEqual(text.text, "liven check\npassed")
-        let diff = try XCTUnwrap(try opened(.diff(old: "size = 40\n", new: "size = 60\n")) as? ClayDiffBodyView)
-        XCTAssertEqual(diff.lines, [ClayDiffLine(.removed, "size = 40"), ClayDiffLine(.added, "size = 60")])
+        let diff = try XCTUnwrap(try opened(.diff(old: "size = 40\n", new: "size = 60\n")) as? UnderlingDiffBodyView)
+        XCTAssertEqual(diff.lines, [UnderlingDiffLine(.removed, "size = 40"), UnderlingDiffLine(.added, "size = 60")])
 
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -196,17 +196,17 @@ final class BlocksTests: XCTestCase {
                                                     samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
                                                     colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0))
         try XCTUnwrap(bitmap.representation(using: .png, properties: [:])).write(to: file)
-        let image = try XCTUnwrap(try opened(.image(path: file.path)) as? ClayImageBodyView)
+        let image = try XCTUnwrap(try opened(.image(path: file.path)) as? UnderlingImageBodyView)
         XCTAssertEqual(image.image?.size, NSSize(width: 8, height: 4))
-        let gone = try XCTUnwrap(try opened(.image(path: folder.appendingPathComponent("gone.png").path)) as? ClayImageBodyView)
+        let gone = try XCTUnwrap(try opened(.image(path: folder.appendingPathComponent("gone.png").path)) as? UnderlingImageBodyView)
         XCTAssertNil(gone.image)
     }
 
     func testATextBodyIsAsTallAsItsTextUpToTheCap() {
-        var tokens = ClayTokens.standard
+        var tokens = UnderlingTokens.standard
         tokens.bodyCap = 120
-        let short = ClayTextBodyView("one line", tokens: tokens)
-        let long = ClayTextBodyView((1...200).map { "line \($0)" }.joined(separator: "\n"), tokens: tokens)
+        let short = UnderlingTextBodyView("one line", tokens: tokens)
+        let long = UnderlingTextBodyView((1...200).map { "line \($0)" }.joined(separator: "\n"), tokens: tokens)
         for view in [short, long] {
             view.frame = NSRect(x: 0, y: 0, width: 400, height: 20)
             view.layout()
@@ -217,7 +217,7 @@ final class BlocksTests: XCTestCase {
     }
 
     func testTheBlockShowsItsClockThenItsResultAndFoldsItsBody() {
-        let view = ClayToolBlockView(tokens: .standard)
+        let view = UnderlingToolBlockView(tokens: .standard)
         var call = ToolCall(id: "t", name: "Bash", target: "liven check", input: "liven check s.liven")
         view.show(call, now: start)
         XCTAssertEqual(view.headerText, "Bash liven check")
@@ -244,7 +244,7 @@ final class BlocksTests: XCTestCase {
         XCTAssertFalse(view.isOpen)
         XCTAssertEqual(view.bandText, "error: no such scene")
 
-        let read = ClayToolBlockView(tokens: .standard)
+        let read = UnderlingToolBlockView(tokens: .standard)
         read.show(ToolCall(id: "r", name: "Read", target: "s.liven", state: .done,
                            presentation: ToolPresentation(body: ToolBody.none)))
         XCTAssertFalse(read.hasChevron)

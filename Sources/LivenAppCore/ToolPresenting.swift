@@ -1,10 +1,10 @@
-// How Liven shows the AI's tool calls as Clay's blocks: each call named in Liven's words ("Edit scene", "Check",
+// How Liven shows the AI's tool calls as Underling's blocks: each call named in Liven's words ("Edit scene", "Check",
 // "Draw frame at 3 s"), with its result word and the body it opens to. An edit is a diff of the file before and after
 // it; a whole file written is a diff against what was there, or its text when it is new; a read is its header alone,
 // or the picture when what it read was one; a check is its output, its word "passed" or its count of problems; and a
 // still or a frame drawn is its picture. The same through either connection, which report the calls as they are.
 
-import Clay
+import Underling
 import Foundation
 
 public enum ToolPresenting {
@@ -51,7 +51,7 @@ public enum ToolPresenting {
         }
     }
 
-    /// A call as Liven shows it; nil for a tool Liven has no words for, which Clay shows by its own name. A call the
+    /// A call as Liven shows it; nil for a tool Liven has no words for, which Underling shows by its own name. A call the
     /// permissions refused is shown whatever its tool, as one line in the caution tone.
     public static func present(_ call: Call, place: Place) -> ToolPresentation? {
         if call.failed, let refusal = Refusal(call.result) { return refused(call, refusal, place: place) }
@@ -159,7 +159,7 @@ public enum ToolPresenting {
         if call.name == "Bash", let command = call.input["command"] as? String {
             shown.body = .text(command + "\n\n" + reason)
         } else {
-            // Clay's own body for the call: its input, then the refusal.
+            // Underling's own body for the call: its input, then the refusal.
             shown.body = nil
         }
         return shown
@@ -176,7 +176,7 @@ public enum ToolPresenting {
 
     /// The result of a change: the lines it added and removed ("+3 −1"), or "no change".
     static func changes(old: String, new: String) -> String {
-        let (removed, added) = ClayDiff.counts(ClayDiff.lines(old: old, new: new))
+        let (removed, added) = UnderlingDiff.counts(UnderlingDiff.lines(old: old, new: new))
         if removed == 0, added == 0 { return "no change" }
         return "+\(added) \u{2212}\(removed)"
     }

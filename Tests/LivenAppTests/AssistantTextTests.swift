@@ -1,4 +1,4 @@
-import Clay
+import Underling
 import LivenAppCore
 import XCTest
 
@@ -19,7 +19,7 @@ final class AssistantTextTests: XCTestCase {
         XCTAssertEqual(Settings(defaults).assistantText, AssistantText(transcriptSize: 20, promptSize: 10, promptFace: .monospaced))
     }
 
-    func testItsTokensCarryTheSizesAndTheFaceToClay() {
+    func testItsTokensCarryTheSizesAndTheFaceToUnderling() {
         let tokens = AssistantText(transcriptSize: 12, promptSize: 16, promptFace: .proportional).tokens
         XCTAssertEqual(tokens.body.pointSize, 12)
         XCTAssertEqual(tokens.name.pointSize, 11.4, accuracy: 0.001)

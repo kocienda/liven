@@ -1038,9 +1038,9 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   It ends in a list: each file written, each file passed over with why,
   each scene that failed in the engine's words, with Show in Finder.
 - **The assistant.** The sidebar's Assistant tab is the transcript, a
-  status bar and the prompt entry, top to bottom, drawn by Clay
-  (`Sources/Clay/`), a port of Tug's transcript in AppKit. The entry works
-  as Tug's does: three lines tall at rest, it grows with what is typed to
+  status bar and the prompt entry, top to bottom, drawn by Underling
+  (`Sources/Underling/`), a port of Tug's transcript in AppKit. The entry
+  works as Tug's does: three lines tall at rest, it grows with what is typed to
   half the sidebar's height and then scrolls, and it styles its markdown as
   it is typed (headings, emphasis, code, links, quotes, lists) without
   hiding a character of it. Return on a list item starts the next one at

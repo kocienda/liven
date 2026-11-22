@@ -1,9 +1,9 @@
-import Clay
+import Underling
 import LivenAppCore
 import XCTest
 
 /// The Claude Code connection's plain logic: finding `claude`, the environment and arguments it runs with, its login
-/// state, and its stream-json read back into a turn of Clay blocks with its tokens, and a closing message. The stream
+/// state, and its stream-json read back into a turn of Underling blocks with its tokens, and a closing message. The stream
 /// and the login state are recorded from Claude Code 2.1.325; nothing here runs `claude`.
 final class ClaudeCodeTests: XCTestCase {
     let fixtures = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("Fixtures/claude")

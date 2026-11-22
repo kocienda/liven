@@ -1,4 +1,4 @@
-import Clay
+import Underling
 import XCTest
 
 final class TranscriptTests: XCTestCase {
@@ -97,24 +97,24 @@ final class TranscriptTests: XCTestCase {
 
     func testTheStateWordFollowsTheTurn() {
         let sent = self.sent
-        XCTAssertEqual(ClayState(nil), .idle)
+        XCTAssertEqual(UnderlingState(nil), .idle)
         var turn = Turn(prompt: "p", sent: sent)
-        XCTAssertEqual(ClayState(turn), .waiting)
+        XCTAssertEqual(UnderlingState(turn), .waiting)
         turn.appendThinking("hm")
-        XCTAssertEqual(ClayState(turn), .waiting)
+        XCTAssertEqual(UnderlingState(turn), .waiting)
         turn.appendText("Hello")
-        XCTAssertEqual(ClayState(turn), .streaming)
+        XCTAssertEqual(UnderlingState(turn), .streaming)
         turn.startTool(ToolCall(id: "t", name: "Edit"))
-        XCTAssertEqual(ClayState(turn), .working)
+        XCTAssertEqual(UnderlingState(turn), .working)
         turn.finishTool(id: "t", result: nil)
-        XCTAssertEqual(ClayState(turn), .waiting)
+        XCTAssertEqual(UnderlingState(turn), .waiting)
         turn.finish(.finished, at: sent)
-        XCTAssertEqual(ClayState(turn), .done)
+        XCTAssertEqual(UnderlingState(turn), .done)
         let turns = sample().turns
-        XCTAssertEqual(ClayState(turns[1]), .stopped)
-        XCTAssertEqual(ClayState(turns[2]), .error)
-        XCTAssertEqual(ClayState.allCases.map(\.word),
+        XCTAssertEqual(UnderlingState(turns[1]), .stopped)
+        XCTAssertEqual(UnderlingState(turns[2]), .error)
+        XCTAssertEqual(UnderlingState.allCases.map(\.word),
                        ["Idle", "Sending", "Waiting", "Streaming", "Working", "Done", "Error", "Stopped"])
-        XCTAssertEqual(ClayState.allCases.filter(\.isActive), [.sending, .waiting, .streaming, .working])
+        XCTAssertEqual(UnderlingState.allCases.filter(\.isActive), [.sending, .waiting, .streaming, .working])
     }
 }

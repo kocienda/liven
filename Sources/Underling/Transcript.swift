@@ -1,6 +1,6 @@
-// Clay's transcript: what was asked and what came back, as turns of blocks with their times and tokens.
+// Underling's transcript: what was asked and what came back, as turns of blocks with their times and tokens.
 //
-// Clay is the native prompt and transcript, rebuilt from Tug's behaviours in AppKit. It depends on nothing but
+// Underling is the native prompt and transcript, rebuilt from Tug's behaviours in AppKit. It depends on nothing but
 // Foundation and AppKit, so a host app meets it here, with its own connection reporting into this model.
 import Foundation
 
@@ -293,14 +293,14 @@ public struct ToolCall: Codable, Equatable, Identifiable, Sendable {
     }
 }
 
-/// What a host attaches to a tool call to say how it is shown. Clay draws the header and the fold; the host says
+/// What a host attaches to a tool call to say how it is shown. Underling draws the header and the fold; the host says
 /// what the call is called, what its result word is, and which body it opens to.
 public struct ToolPresentation: Codable, Equatable, Sendable {
     /// The call's name in the host's words ("Edit scene"); nil keeps the tool's own.
     public var title: String?
     /// What it acts on; nil keeps the call's own target.
     public var target: String?
-    /// The short word the header shows once the call has ended ("passed", "3 problems"); nil lets Clay choose.
+    /// The short word the header shows once the call has ended ("passed", "3 problems"); nil lets Underling choose.
     public var result: String?
     /// What the call opens to; nil shows its input and result as text.
     public var body: ToolBody?

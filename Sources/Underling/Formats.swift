@@ -1,11 +1,11 @@
-// The words and figures Clay writes: durations, token counts, stamps, the state word and a model's name.
+// The words and figures Underling writes: durations, token counts, stamps, the state word and a model's name.
 //
 // Each is Tug's format, carried across by what it shows: `850ms`, `4.2s`, `42s`, `3m 07s` for a turn's length,
 // `950`, `12.3K`, `1.25M` for its tokens, `200K` for a window, `3m 07s` in the status bar's TIME cell, and a stamp
 // that names its day the way a person would say it.
 import Foundation
 
-public enum ClayFormat {
+public enum UnderlingFormat {
     /// A turn's length: `850ms`, `4.2s`, `42s`, `3m 07s`, `1h 04m`.
     public static func duration(_ seconds: TimeInterval) -> String {
         guard seconds.isFinite, seconds >= 0 else { return "0s" }
@@ -107,7 +107,7 @@ public enum ClayFormat {
 }
 
 /// What the conversation is doing, as the status bar's STATE cell says it.
-public enum ClayState: String, Codable, CaseIterable, Sendable {
+public enum UnderlingState: String, Codable, CaseIterable, Sendable {
     /// Nothing running and nothing yet done.
     case idle
     /// The prompt is on its way.

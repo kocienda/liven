@@ -1,8 +1,8 @@
 // Tug's icons, drawn as Tug draws them: Lucide's outlines on a 24-point grid, stroked 2 wide with round ends, as
-// template images a view tints. Clay carries the four it needs rather than a library.
+// template images a view tints. Underling carries the four it needs rather than a library.
 import AppKit
 
-public enum ClayIcon: String, CaseIterable, Sendable {
+public enum UnderlingIcon: String, CaseIterable, Sendable {
     /// The user's row: Lucide `user`.
     case user
     /// The reply's row: Lucide `bot`.
@@ -73,14 +73,14 @@ public enum ClayIcon: String, CaseIterable, Sendable {
 /// How a Copy is drawn where it stands: the icon alone on a code fence, and the icon with the word on the line that
 /// ends a turn. Those are the only two places one stands: a row and a block's header carry none, since their words
 /// can be selected and copied as any text is.
-public enum ClayCopyForm: Equatable, Sendable {
+public enum UnderlingCopyForm: Equatable, Sendable {
     case icon
     case iconAndWord
 
     /// The places a Copy stands.
     public enum Place: CaseIterable, Sendable { case codeFence, turnEnd }
 
-    public static func at(_ place: Place) -> ClayCopyForm {
+    public static func at(_ place: Place) -> UnderlingCopyForm {
         place == .turnEnd ? .iconAndWord : .icon
     }
 
@@ -90,11 +90,11 @@ public enum ClayCopyForm: Equatable, Sendable {
 
 /// A Copy button in Tug's form for its place: the copy icon, then the check for a moment once pressed. Under the
 /// pointer it darkens on a soft ground, so it reads as something to press.
-final class ClayCopyButton: NSButton {
-    let form: ClayCopyForm
-    private let tokens: ClayTokens
+final class UnderlingCopyButton: NSButton {
+    let form: UnderlingCopyForm
+    private let tokens: UnderlingTokens
     private let payload: () -> String
-    private var shownIcon = ClayIcon.copy
+    private var shownIcon = UnderlingIcon.copy
     private(set) var hovered = false {
         didSet {
             guard hovered != oldValue else { return }
@@ -102,8 +102,8 @@ final class ClayCopyButton: NSButton {
         }
     }
 
-    init(_ place: ClayCopyForm.Place, tokens: ClayTokens, copy: @escaping () -> String) {
-        form = ClayCopyForm.at(place)
+    init(_ place: UnderlingCopyForm.Place, tokens: UnderlingTokens, copy: @escaping () -> String) {
+        form = UnderlingCopyForm.at(place)
         self.tokens = tokens
         payload = copy
         super.init(frame: .zero)
@@ -139,7 +139,7 @@ final class ClayCopyButton: NSButton {
     override func mouseEntered(with event: NSEvent) { hovered = true }
     override func mouseExited(with event: NSEvent) { hovered = false }
 
-    private func show(_ icon: ClayIcon) {
+    private func show(_ icon: UnderlingIcon) {
         shownIcon = icon
         let colour = hovered ? tokens.text : tokens.muted
         contentTintColor = colour
@@ -161,7 +161,7 @@ final class ClayCopyButton: NSButton {
     }
 
     @objc private func press() {
-        clayCopy(payload())
+        underlingCopy(payload())
         show(.check)
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { [weak self] in self?.show(.copy) }
     }

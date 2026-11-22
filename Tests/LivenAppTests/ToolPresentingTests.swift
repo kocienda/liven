@@ -1,10 +1,10 @@
 import AppKit
-import Clay
+import Underling
 @testable import LivenAppCore
 import LivenKit
 import XCTest
 
-/// How Liven names the AI's tool calls and which of Clay's bodies each opens to.
+/// How Liven names the AI's tool calls and which of Underling's bodies each opens to.
 @MainActor
 final class ToolPresentingTests: XCTestCase {
     let scene = URL(fileURLWithPath: "/work/Scenes/hello.liven")
@@ -111,7 +111,7 @@ final class ToolPresentingTests: XCTestCase {
         XCTAssertEqual(denied?.title, "Edit scene")
         XCTAssertEqual(denied?.result, "denied by you")
         XCTAssertEqual(denied?.tone, .caution)
-        XCTAssertNil(denied?.body, "a refused tool that is not a command opens to Clay's own input and result")
+        XCTAssertNil(denied?.body, "a refused tool that is not a command opens to Underling's own input and result")
 
         let other = present("WebFetch", ["url": "https://example.com"], result: "Claude requested permissions to use WebFetch, but you haven't granted it yet.", failed: true)
         XCTAssertEqual(other?.result, "not allowed")
@@ -123,7 +123,7 @@ final class ToolPresentingTests: XCTestCase {
         XCTAssertNil(present("Bash", ["command": "ls"], result: "requires approval", failed: false)?.tone, "only a failed call is refused")
     }
 
-    func testAnyOtherCommandIsRunAndAnyOtherToolIsClays() {
+    func testAnyOtherCommandIsRunAndAnyOtherToolIsUnderlings() {
         let run = present("Bash", ["command": "ls -la"], result: "total 0")
         XCTAssertEqual(run?.title, "Run")
         XCTAssertEqual(run?.target, "ls -la")
@@ -139,7 +139,7 @@ final class ToolPresentingTests: XCTestCase {
         take(.toolStarted(id: "t1", name: "Edit"))
         take(.toolInput(id: "t1", input: #"{"file_path":"\#(scene.path)","old_string":"40","new_string":"60"}"#, target: "hello.liven"))
         guard case .tool(let running) = turn.blocks.last?.kind else { return XCTFail("no call") }
-        XCTAssertEqual(ClayToolText.header(running), "Edit scene")
+        XCTAssertEqual(UnderlingToolText.header(running), "Edit scene")
         XCTAssertNil(running.presentation?.body, "while it runs it opens to its input")
         files[scene.path] = "a\nsize = 60\n"
         take(.toolFinished(id: "t1", result: "The file has been updated.", failed: false))
@@ -155,7 +155,7 @@ final class ToolPresentingTests: XCTestCase {
             .diff(old: "a\nsize = 40\n", new: "a\nsize = 60\n"),
             .diff(old: "a\nsize = 60\n", new: "a\nsize = 60\nend = 2\n"),
         ])
-        XCTAssertEqual(calls.map { ClayToolText.result($0) }, ["+1 \u{2212}1", "+1 \u{2212}0"])
+        XCTAssertEqual(calls.map { UnderlingToolText.result($0) }, ["+1 \u{2212}1", "+1 \u{2212}0"])
     }
 }
 
@@ -185,7 +185,7 @@ final class ToolPresentingAPITests: XCTestCase {
         let calls = turn.blocks.compactMap { block -> ToolCall? in
             if case .tool(let call) = block.kind { return call } else { return nil }
         }
-        XCTAssertEqual(calls.map(ClayToolText.header), ["Edit scene", "Draw frame at 0.5 s"])
+        XCTAssertEqual(calls.map(UnderlingToolText.header), ["Edit scene", "Draw frame at 0.5 s"])
         guard case .diff(let old, let new)? = calls.first?.presentation?.body else { return XCTFail("no diff") }
         XCTAssertEqual(old, text)
         XCTAssertEqual(new, try String(contentsOf: scene, encoding: .utf8))

@@ -1,62 +1,62 @@
 import AppKit
-@testable import Clay
+@testable import Underling
 import XCTest
 
 final class RowsTests: XCTestCase {
     private let sent = Date(timeIntervalSinceReferenceDate: 800_000_000)
 
     func testTheWaveRunsTugsLoopAndStandsInItsPoses() {
-        XCTAssertEqual(ClayWave.scale(0, state: .running, elapsed: 0), 0.5)
-        XCTAssertEqual(ClayWave.scale(1, state: .running, elapsed: 0), 1)
+        XCTAssertEqual(UnderlingWave.scale(0, state: .running, elapsed: 0), 0.5)
+        XCTAssertEqual(UnderlingWave.scale(1, state: .running, elapsed: 0), 1)
         // The outer bars peak a little before and after the middle one dips.
-        XCTAssertEqual(ClayWave.scale(0, state: .running, elapsed: 0.3877 * 0.96), 1, accuracy: 1e-9)
-        XCTAssertEqual(ClayWave.scale(1, state: .running, elapsed: 0.50 * 0.96), 0.5, accuracy: 1e-9)
-        XCTAssertEqual(ClayWave.scale(2, state: .running, elapsed: 0.6123 * 0.96), 1, accuracy: 1e-9)
+        XCTAssertEqual(UnderlingWave.scale(0, state: .running, elapsed: 0.3877 * 0.96), 1, accuracy: 1e-9)
+        XCTAssertEqual(UnderlingWave.scale(1, state: .running, elapsed: 0.50 * 0.96), 0.5, accuracy: 1e-9)
+        XCTAssertEqual(UnderlingWave.scale(2, state: .running, elapsed: 0.6123 * 0.96), 1, accuracy: 1e-9)
         // Halfway between two keyframes is halfway between their heights, and the loop comes round.
-        XCTAssertEqual(ClayWave.scale(1, phase: 0.325), (1 + 0.8912) / 2, accuracy: 1e-9)
-        XCTAssertEqual(ClayWave.scale(0, state: .running, elapsed: 0.96 + 0.3877 * 0.96), 1, accuracy: 1e-9)
-        for state in [ClayWave.State.stopped, .aborted] {
-            XCTAssertEqual((0..<3).map { ClayWave.scale($0, state: state) }, [0.5, 1, 0.5])
+        XCTAssertEqual(UnderlingWave.scale(1, phase: 0.325), (1 + 0.8912) / 2, accuracy: 1e-9)
+        XCTAssertEqual(UnderlingWave.scale(0, state: .running, elapsed: 0.96 + 0.3877 * 0.96), 1, accuracy: 1e-9)
+        for state in [UnderlingWave.State.stopped, .aborted] {
+            XCTAssertEqual((0..<3).map { UnderlingWave.scale($0, state: state) }, [0.5, 1, 0.5])
         }
-        XCTAssertEqual((0..<3).map { ClayWave.scale($0, state: .completed) }, [1, 1, 1])
+        XCTAssertEqual((0..<3).map { UnderlingWave.scale($0, state: .completed) }, [1, 1, 1])
     }
 
     func testATurnEndsOnItsLine() {
         var turn = Turn(prompt: "p", sent: sent)
-        XCTAssertNil(ClayEndLine(turn))
+        XCTAssertNil(UnderlingEndLine(turn))
         turn.apply(.usage(Usage(input: 12_000, output: 345)))
         turn.finish(.finished, at: sent.addingTimeInterval(42.6))
-        XCTAssertEqual(ClayEndLine(turn)?.text, "OK \u{2022} 42s \u{2022} 12.3K tokens")
+        XCTAssertEqual(UnderlingEndLine(turn)?.text, "OK \u{2022} 42s \u{2022} 12.3K tokens")
         var stopped = Turn(prompt: "p", sent: sent)
         stopped.finish(.stopped, at: sent.addingTimeInterval(0.85))
-        XCTAssertEqual(ClayEndLine(stopped)?.text, "Interrupted \u{2022} 850ms \u{2022} \u{2013} tokens")
+        XCTAssertEqual(UnderlingEndLine(stopped)?.text, "Interrupted \u{2022} 850ms \u{2022} \u{2013} tokens")
         var failed = Turn(prompt: "p", sent: sent)
         failed.finish(.failed("gone"), at: sent.addingTimeInterval(187))
-        XCTAssertEqual(ClayEndLine(failed)?.badge, .error)
-        XCTAssertEqual(ClayEndLine(failed)?.duration, "3m 07s")
+        XCTAssertEqual(UnderlingEndLine(failed)?.badge, .error)
+        XCTAssertEqual(UnderlingEndLine(failed)?.duration, "3m 07s")
     }
 
     func testARowNamesItsSpeakerAndItsTools() {
         var turn = Turn(prompt: "Make it **blue**", sent: sent)
-        XCTAssertEqual(ClayRowText.name(turn, connection: "Claude Code"), "Claude Code")
+        XCTAssertEqual(UnderlingRowText.name(turn, connection: "Claude Code"), "Claude Code")
         turn.model = "claude-opus-5-5"
-        XCTAssertEqual(ClayRowText.name(turn, connection: "Claude Code"), "Opus 5.5")
-        XCTAssertEqual(ClayRowText.tool(ToolCall(id: "t", name: "Edit", target: "scene.liven")), "Edit scene.liven")
-        XCTAssertEqual(ClayRowText.tool(ToolCall(id: "t", name: "TodoWrite")), "TodoWrite")
+        XCTAssertEqual(UnderlingRowText.name(turn, connection: "Claude Code"), "Opus 5.5")
+        XCTAssertEqual(UnderlingRowText.tool(ToolCall(id: "t", name: "Edit", target: "scene.liven")), "Edit scene.liven")
+        XCTAssertEqual(UnderlingRowText.tool(ToolCall(id: "t", name: "TodoWrite")), "TodoWrite")
         turn.appendText("Done.")
-        XCTAssertEqual(ClayRowText.copy(turn, user: true), "Make it **blue**")
-        XCTAssertEqual(ClayRowText.copy(turn, user: false), "Done.")
+        XCTAssertEqual(UnderlingRowText.copy(turn, user: true), "Make it **blue**")
+        XCTAssertEqual(UnderlingRowText.copy(turn, user: false), "Done.")
     }
 
     func testEachPlaceCarriesItsCopy() {
         // A Copy stands in two places only: a row and a block's header carry none (the user's call, 2026-11-21,
         // reversing Tug's Copy on each: their words are selected and copied as any text is).
-        XCTAssertEqual(ClayCopyForm.Place.allCases, [.codeFence, .turnEnd])
-        XCTAssertEqual(ClayCopyForm.at(.codeFence), .icon)
-        XCTAssertEqual(ClayCopyForm.at(.turnEnd), .iconAndWord)
-        XCTAssertEqual(ClayCopyForm.icon.word, "")
-        XCTAssertEqual(ClayCopyForm.iconAndWord.word, "COPY")
-        for icon in ClayIcon.allCases {
+        XCTAssertEqual(UnderlingCopyForm.Place.allCases, [.codeFence, .turnEnd])
+        XCTAssertEqual(UnderlingCopyForm.at(.codeFence), .icon)
+        XCTAssertEqual(UnderlingCopyForm.at(.turnEnd), .iconAndWord)
+        XCTAssertEqual(UnderlingCopyForm.icon.word, "")
+        XCTAssertEqual(UnderlingCopyForm.iconAndWord.word, "COPY")
+        for icon in UnderlingIcon.allCases {
             let image = icon.image(size: 13)
             XCTAssertTrue(image.isTemplate, "\(icon) is tinted by its view")
             XCTAssertEqual(image.size, NSSize(width: 13, height: 13))
@@ -65,7 +65,7 @@ final class RowsTests: XCTestCase {
     }
 
     func testTheListFollowsItsBottomUntilTheUserScrollsAway() {
-        var follow = ClayFollow(slack: 60)
+        var follow = UnderlingFollow(slack: 60)
         XCTAssertTrue(follow.following)
         // Any scroll up leaves the bottom, even one that stays near it.
         follow.userScrolled(from: 0, to: 20)
@@ -87,7 +87,7 @@ final class RowsTests: XCTestCase {
     }
 
     func testTheListKeepsItsRowsAndDrawsAReplyAsItArrives() throws {
-        let view = ClayTranscriptView()
+        let view = UnderlingTranscriptView()
         view.connectionName = "Claude Code"
         var transcript = Transcript()
         transcript.begin("Make the **title** bigger", at: sent)
@@ -97,8 +97,8 @@ final class RowsTests: XCTestCase {
         XCTAssertEqual(view.rows[0].user.nameText, "You")
         // A row carries no Copy of its own; the user's row has no end line, only a reply's does.
         XCTAssertNil(view.rows[0].user.endLine)
-        XCTAssertFalse(view.rows[0].user.subviews.contains { $0 is ClayCopyButton })
-        XCTAssertFalse(reply.subviews.contains { $0 is ClayCopyButton })
+        XCTAssertFalse(view.rows[0].user.subviews.contains { $0 is UnderlingCopyButton })
+        XCTAssertFalse(reply.subviews.contains { $0 is UnderlingCopyButton })
         XCTAssertEqual(reply.nameText, "Claude Code")
         XCTAssertNotNil(reply.wave)
         XCTAssertNil(reply.endLine)
@@ -111,14 +111,14 @@ final class RowsTests: XCTestCase {
         XCTAssertTrue(view.rows[0].reply === reply)
         XCTAssertEqual(reply.nameText, "Opus 5.5")
         XCTAssertEqual(reply.parts.count, 3)
-        let thinking = try XCTUnwrap(reply.parts[0].view as? ClayThinkingBlockView)
-        let tool = try XCTUnwrap(reply.parts[1].view as? ClayToolBlockView)
+        let thinking = try XCTUnwrap(reply.parts[0].view as? UnderlingThinkingBlockView)
+        let tool = try XCTUnwrap(reply.parts[1].view as? UnderlingToolBlockView)
         XCTAssertEqual(thinking.bodyText, "hm")
         XCTAssertTrue(thinking.isOpen, "thinking stands open while its turn runs")
         XCTAssertEqual(tool.headerText, "Edit scene.liven")
         XCTAssertEqual(tool.dot.state, .running)
         XCTAssertFalse(tool.isOpen)
-        let words = try XCTUnwrap(reply.parts[2].view as? ClayMarkdownView)
+        let words = try XCTUnwrap(reply.parts[2].view as? UnderlingMarkdownView)
 
         transcript.apply(.toolFinished(id: "t1", result: "saved", failed: false))
         transcript.apply(.text("72 pt."))

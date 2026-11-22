@@ -4,7 +4,7 @@
 import Foundation
 
 /// The words of a tool call's block, Tug's header without its Copy: `[dot] Name target… result | ⌄`.
-public enum ClayToolText {
+public enum UnderlingToolText {
     /// The call's name, in the host's words when it gave some.
     public static func title(_ call: ToolCall) -> String {
         call.presentation?.title ?? call.name
@@ -65,7 +65,7 @@ public enum ClayToolText {
 
     /// How long the call has run, as the header's clock shows it.
     public static func clock(since start: Date, now: Date = Date()) -> String {
-        ClayFormat.duration(max(0, now.timeIntervalSince(start)))
+        UnderlingFormat.duration(max(0, now.timeIntervalSince(start)))
     }
 
     private static func lineCount(_ text: String) -> Int {
@@ -77,7 +77,7 @@ public enum ClayToolText {
 
 /// Whether a block stands open. A block starts as its kind says; the user's chevron opens and folds it, and once
 /// the user has chosen, what the transcript does no longer moves it.
-public struct ClayFold: Equatable, Sendable {
+public struct UnderlingFold: Equatable, Sendable {
     public private(set) var open: Bool
     /// Whether the user has opened or folded it by hand.
     public private(set) var chosen = false
@@ -87,11 +87,11 @@ public struct ClayFold: Equatable, Sendable {
     }
 
     /// A tool call: folded until the user opens it.
-    public static let tool = ClayFold(open: false)
+    public static let tool = UnderlingFold(open: false)
 
     /// Thinking: open while the turn runs, folded once it has ended.
-    public static func thinking(running: Bool) -> ClayFold {
-        ClayFold(open: running)
+    public static func thinking(running: Bool) -> UnderlingFold {
+        UnderlingFold(open: running)
     }
 
     /// The chevron, pressed.
@@ -112,7 +112,7 @@ public struct ClayFold: Equatable, Sendable {
 }
 
 /// The words of a thinking note: its label, and the line it shows while folded.
-public enum ClayThinkingText {
+public enum UnderlingThinkingText {
     public static let label = "Thinking"
 
     /// The first line of the thinking with words on it, its markdown markers dropped and its spaces run together.
@@ -136,7 +136,7 @@ public enum ClayThinkingText {
 }
 
 /// One line of a diff body.
-public struct ClayDiffLine: Equatable, Sendable {
+public struct UnderlingDiffLine: Equatable, Sendable {
     public enum Kind: Equatable, Sendable {
         /// In both texts.
         case same
@@ -160,22 +160,22 @@ public struct ClayDiffLine: Equatable, Sendable {
 }
 
 /// The lines removed and added between two texts, by the longest run of lines they share.
-public enum ClayDiff {
+public enum UnderlingDiff {
     /// Past this many cells of comparison the texts are shown as all removed, then all added.
     static let budget = 4_000_000
 
     /// Every line of both texts, each marked as kept, removed or added; removals come before the additions they
     /// stand beside.
-    public static func lines(old: String, new: String) -> [ClayDiffLine] {
+    public static func lines(old: String, new: String) -> [UnderlingDiffLine] {
         let a = split(old), b = split(new)
         var head = 0
         while head < a.count, head < b.count, a[head] == b[head] { head += 1 }
         var tail = 0
         while tail < a.count - head, tail < b.count - head, a[a.count - 1 - tail] == b[b.count - 1 - tail] { tail += 1 }
         let x = Array(a[head..<(a.count - tail)]), y = Array(b[head..<(b.count - tail)])
-        var middle: [ClayDiffLine] = []
+        var middle: [UnderlingDiffLine] = []
         if x.count * y.count > budget {
-            middle = x.map { ClayDiffLine(.removed, $0) } + y.map { ClayDiffLine(.added, $0) }
+            middle = x.map { UnderlingDiffLine(.removed, $0) } + y.map { UnderlingDiffLine(.added, $0) }
         } else {
             // The length of the longest shared run from each pair of places onward.
             let n = x.count, m = y.count
@@ -188,25 +188,25 @@ public enum ClayDiff {
             var i = 0, j = 0
             while i < n || j < m {
                 if i < n, j < m, x[i] == y[j] {
-                    middle.append(ClayDiffLine(.same, x[i]))
+                    middle.append(UnderlingDiffLine(.same, x[i]))
                     i += 1
                     j += 1
                 } else if i < n, j == m || table[i + 1][j] >= table[i][j + 1] {
-                    middle.append(ClayDiffLine(.removed, x[i]))
+                    middle.append(UnderlingDiffLine(.removed, x[i]))
                     i += 1
                 } else {
-                    middle.append(ClayDiffLine(.added, y[j]))
+                    middle.append(UnderlingDiffLine(.added, y[j]))
                     j += 1
                 }
             }
         }
-        return a[..<head].map { ClayDiffLine(.same, $0) } + middle
-            + a[(a.count - tail)...].map { ClayDiffLine(.same, $0) }
+        return a[..<head].map { UnderlingDiffLine(.same, $0) } + middle
+            + a[(a.count - tail)...].map { UnderlingDiffLine(.same, $0) }
     }
 
     /// The changed lines with `context` unchanged lines either side of each change; the unchanged lines between
     /// are one gap that says how many it leaves out. Two texts with no change are no lines.
-    public static func hunks(old: String, new: String, context: Int = 3) -> [ClayDiffLine] {
+    public static func hunks(old: String, new: String, context: Int = 3) -> [UnderlingDiffLine] {
         let all = lines(old: old, new: new)
         let changed = all.indices.filter { all[$0].kind != .same }
         guard !changed.isEmpty else { return [] }
@@ -214,23 +214,23 @@ public enum ClayDiff {
         for index in changed {
             for near in max(0, index - context)...min(all.count - 1, index + context) { keep[near] = true }
         }
-        var out: [ClayDiffLine] = []
+        var out: [UnderlingDiffLine] = []
         var skipped = 0
         for (index, line) in all.enumerated() {
             if keep[index] {
-                if skipped > 0 { out.append(ClayDiffLine(.gap, "", skipped: skipped)) }
+                if skipped > 0 { out.append(UnderlingDiffLine(.gap, "", skipped: skipped)) }
                 skipped = 0
                 out.append(line)
             } else {
                 skipped += 1
             }
         }
-        if skipped > 0 { out.append(ClayDiffLine(.gap, "", skipped: skipped)) }
+        if skipped > 0 { out.append(UnderlingDiffLine(.gap, "", skipped: skipped)) }
         return out
     }
 
     /// How many lines a diff removes and adds.
-    public static func counts(_ lines: [ClayDiffLine]) -> (removed: Int, added: Int) {
+    public static func counts(_ lines: [UnderlingDiffLine]) -> (removed: Int, added: Int) {
         (lines.filter { $0.kind == .removed }.count, lines.filter { $0.kind == .added }.count)
     }
 

@@ -1,10 +1,10 @@
 // How the app reaches the AI that writes a scene from a sentence: through Claude Code, signed in on this machine, or
 // through the Anthropic API with a key. Both are one protocol, a connection, so the prompt area knows nothing about
-// which is in use: it hands over a prompt and a scene file, and hears back the reply as Clay's turn events (its text,
+// which is in use: it hands over a prompt and a scene file, and hears back the reply as Underling's turn events (its text,
 // its thinking, its tool calls with their inputs and results, the model and each request's tokens), then that it
 // finished, or a failure.
 
-import Clay
+import Underling
 import Foundation
 
 /// The two ways the prompt reaches an AI. A third is not designed for.

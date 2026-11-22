@@ -4,7 +4,7 @@
 // its `>`. Inside a code fence, and anywhere else, the keys are the text view's own.
 import Foundation
 
-public enum ClayEntryEditing {
+public enum UnderlingEntryEditing {
     /// One change to the text: the range replaced, what replaces it, and where the caret stands after.
     public struct Edit: Equatable, Sendable {
         public var range: NSRange

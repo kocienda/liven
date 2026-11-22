@@ -2,8 +2,8 @@
 import AppKit
 
 /// Tug's three-bar wave, its loop run by a timer while it is in a window and running.
-final class ClayWaveView: NSView {
-    var state: ClayWave.State = .running {
+final class UnderlingWaveView: NSView {
+    var state: UnderlingWave.State = .running {
         didSet {
             guard state != oldValue else { return }
             updateTimer()
@@ -11,12 +11,12 @@ final class ClayWaveView: NSView {
         }
     }
 
-    private let tokens: ClayTokens
+    private let tokens: UnderlingTokens
     private let size: CGFloat
     private var timer: Timer?
     private var started = Date()
 
-    init(tokens: ClayTokens, size: CGFloat = 16) {
+    init(tokens: UnderlingTokens, size: CGFloat = 16) {
         self.tokens = tokens
         self.size = size
         super.init(frame: .zero)
@@ -29,7 +29,7 @@ final class ClayWaveView: NSView {
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
     override var intrinsicContentSize: NSSize {
-        NSSize(width: (size * ClayWave.across).rounded(.up), height: size)
+        NSSize(width: (size * UnderlingWave.across).rounded(.up), height: size)
     }
 
     var isAnimating: Bool { timer != nil }
@@ -55,12 +55,12 @@ final class ClayWaveView: NSView {
     override func draw(_ dirtyRect: NSRect) {
         let colour = state == .aborted ? tokens.danger : tokens.wave
         colour.setFill()
-        let bar = size * ClayWave.barWidth
-        let pitch = bar * (1 + ClayWave.gap)
+        let bar = size * UnderlingWave.barWidth
+        let pitch = bar * (1 + UnderlingWave.gap)
         let elapsed = Date().timeIntervalSince(started)
         let radius = min(size / 16, bar / 2)
         for index in 0..<3 {
-            let height = size * ClayWave.scale(index, state: state, elapsed: elapsed)
+            let height = size * UnderlingWave.scale(index, state: state, elapsed: elapsed)
             let rect = NSRect(x: CGFloat(index) * pitch, y: (bounds.height - height) / 2, width: bar, height: height)
             NSBezierPath(roundedRect: rect, xRadius: radius, yRadius: radius).fill()
         }
@@ -69,24 +69,24 @@ final class ClayWaveView: NSView {
 
 /// A reply's foot, Tug's `✓ OK • 8.4s • 18.7K tokens • ⧉ COPY`: the badge, the duration and the count, and the one
 /// Copy that carries its word, each an item of its own with a dot between and room on both sides of it.
-final class ClayEndLineView: NSStackView {
-    private let tokens: ClayTokens
+final class UnderlingEndLineView: NSStackView {
+    private let tokens: UnderlingTokens
     private let mark = NSImageView()
     private let badge = NSTextField(labelWithString: "")
     private let duration = NSTextField(labelWithString: "")
     private let count = NSTextField(labelWithString: "")
-    private(set) var copyButton: ClayCopyButton!
+    private(set) var copyButton: UnderlingCopyButton!
     private var copied = ""
 
-    init(tokens: ClayTokens) {
+    init(tokens: UnderlingTokens) {
         self.tokens = tokens
         super.init(frame: .zero)
         orientation = .horizontal
         spacing = tokens.endLineGap
         translatesAutoresizingMaskIntoConstraints = false
         badge.font = .systemFont(ofSize: tokens.endLineSize, weight: .semibold)
-        mark.image = ClayIcon.check.image(size: tokens.copyIconSize)
-        copyButton = ClayCopyButton(.turnEnd, tokens: tokens) { [weak self] in self?.copied ?? "" }
+        mark.image = UnderlingIcon.check.image(size: tokens.copyIconSize)
+        copyButton = UnderlingCopyButton(.turnEnd, tokens: tokens) { [weak self] in self?.copied ?? "" }
         for view in [mark, badge, dot(), duration, dot(), count, dot(), copyButton] as [NSView] { addArrangedSubview(view) }
         for figure in [duration, count] {
             figure.font = .monospacedDigitSystemFont(ofSize: tokens.endLineSize, weight: .regular)
@@ -103,7 +103,7 @@ final class ClayEndLineView: NSStackView {
 
     /// The dot between two items.
     private func dot() -> NSTextField {
-        let dot = NSTextField(labelWithString: ClayEndLine.separator)
+        let dot = NSTextField(labelWithString: UnderlingEndLine.separator)
         dot.font = .systemFont(ofSize: tokens.endLineSize)
         dot.textColor = tokens.faint
         return dot
@@ -111,11 +111,11 @@ final class ClayEndLineView: NSStackView {
 
     /// The words shown, without Copy, for tests and for reading.
     var shown: String {
-        let s = ClayEndLine.separator
+        let s = UnderlingEndLine.separator
         return "\(badge.stringValue) \(s) \(duration.stringValue) \(s) \(count.stringValue) \(s)"
     }
 
-    func show(_ line: ClayEndLine, copy: String) {
+    func show(_ line: UnderlingEndLine, copy: String) {
         badge.stringValue = line.badge.rawValue
         let colour = line.badge == .ok ? tokens.good : line.badge == .interrupted ? tokens.caution : tokens.danger
         badge.textColor = colour

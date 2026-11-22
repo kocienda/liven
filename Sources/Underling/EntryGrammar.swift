@@ -11,7 +11,7 @@
 import Foundation
 
 /// One run of the entry's text and what it is.
-public struct ClayEntrySpan: Equatable, Sendable {
+public struct UnderlingEntrySpan: Equatable, Sendable {
     public enum Kind: Equatable, Sendable {
         case heading, emphasis, strong, code, link, url, quote, strikethrough
         /// Markup: a `#`, a `*`, a backtick, a `>`, a fence, a list's bullet.
@@ -32,25 +32,25 @@ public struct ClayEntrySpan: Equatable, Sendable {
 }
 
 /// A list line's hanging indent: the line, and the width its wrapped lines stand in from, as the run of its prefix.
-public struct ClayEntryIndent: Equatable, Sendable {
+public struct UnderlingEntryIndent: Equatable, Sendable {
     public var line: NSRange
     /// The marker and the spaces after it, from the line's start: wrapped lines align under what follows.
     public var prefix: NSRange
 }
 
-public struct ClayEntryStyle: Equatable, Sendable {
-    public var spans: [ClayEntrySpan] = []
-    public var indents: [ClayEntryIndent] = []
+public struct UnderlingEntryStyle: Equatable, Sendable {
+    public var spans: [UnderlingEntrySpan] = []
+    public var indents: [UnderlingEntryIndent] = []
 
     /// The kinds over the character at `location`, in the order they were found.
-    public func kinds(at location: Int) -> [ClayEntrySpan.Kind] {
+    public func kinds(at location: Int) -> [UnderlingEntrySpan.Kind] {
         spans.filter { NSLocationInRange(location, $0.range) }.map(\.kind)
     }
 }
 
-public enum ClayEntryGrammar {
+public enum UnderlingEntryGrammar {
     /// The styling of `text`, its ranges in UTF-16 units as `NSString` counts them.
-    public static func style(_ text: String) -> ClayEntryStyle {
+    public static func style(_ text: String) -> UnderlingEntryStyle {
         var reader = Reader(text)
         reader.read()
         return reader.style
@@ -64,7 +64,7 @@ public enum ClayEntryGrammar {
 
     private struct Reader {
         let lines: [Line]
-        var style = ClayEntryStyle()
+        var style = UnderlingEntryStyle()
 
         init(_ text: String) {
             let units = Array(text.utf16)
@@ -78,9 +78,9 @@ public enum ClayEntryGrammar {
             self.lines = lines
         }
 
-        mutating func add(_ kind: ClayEntrySpan.Kind, _ location: Int, _ length: Int) {
+        mutating func add(_ kind: UnderlingEntrySpan.Kind, _ location: Int, _ length: Int) {
             guard length > 0 else { return }
-            style.spans.append(ClayEntrySpan(kind, NSRange(location: location, length: length)))
+            style.spans.append(UnderlingEntrySpan(kind, NSRange(location: location, length: length)))
         }
 
         mutating func read() {
@@ -152,7 +152,7 @@ public enum ClayEntryGrammar {
                     while content < c.count, isSpace(c[content]) { content += 1 }
                     // A bare marker with nothing after it hangs one space past itself, as Tug's does.
                     let prefix = content == at + marker ? content + 1 : content
-                    style.indents.append(ClayEntryIndent(line: NSRange(location: line.start, length: c.count),
+                    style.indents.append(UnderlingEntryIndent(line: NSRange(location: line.start, length: c.count),
                                                          prefix: NSRange(location: line.start, length: min(prefix, c.count + 1))))
                     at = content
                     listed = true
@@ -267,7 +267,7 @@ public enum ClayEntryGrammar {
                         use = opener.count >= 2 && closer.count >= 2 ? 2 : 1
                     }
                     let openAt = opener.position + opener.count - use
-                    let kind: ClayEntrySpan.Kind = closer.char == tilde ? .strikethrough : use == 2 ? .strong : .emphasis
+                    let kind: UnderlingEntrySpan.Kind = closer.char == tilde ? .strikethrough : use == 2 ? .strong : .emphasis
                     add(kind, line.start + openAt, closer.position + use - openAt)
                     add(.marker, line.start + openAt, use)
                     add(.marker, line.start + closer.position, use)
