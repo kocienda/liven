@@ -1,6 +1,7 @@
 // swift-tools-version:5.9
 // Liven: motion graphics and stills drawn frame by frame from a scene file and a style file.
-//   Underling    the native prompt and transcript, Tug's behaviours rebuilt in AppKit; it imports nothing of Liven's
+//   Underling    a foundational framework for making apps: AI interactions, UI components and more, in AppKit; it
+//                imports nothing of Liven's
 //   LivenKit     the engine: scenes, shapes, acts, styles, PNG frames and ProRes 4444 movies with alpha (AppKit and
 //                Core Graphics only, nothing fetched to build)
 //   liven        the command on top of it: render, still, check, shapes

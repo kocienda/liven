@@ -1,7 +1,8 @@
 // Underling's transcript: what was asked and what came back, as turns of blocks with their times and tokens.
 //
-// Underling is the native prompt and transcript, rebuilt from Tug's behaviours in AppKit. It depends on nothing but
-// Foundation and AppKit, so a host app meets it here, with its own connection reporting into this model.
+// Underling is a foundational framework for making apps, with support for AI interactions, UI components and more. It
+// depends on nothing but Foundation and AppKit. Its transcript is Tug's, rebuilt in AppKit, and a host app meets it here,
+// with its own connection reporting into this model.
 import Foundation
 
 /// A conversation: its turns, oldest first.
