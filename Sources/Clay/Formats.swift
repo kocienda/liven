@@ -147,13 +147,15 @@ public enum ClayState: String, Codable, CaseIterable, Sendable {
         }
     }
 
-    /// The state a turn's record shows: what its last block is doing while it runs, how it ended after.
+    /// The state a turn's record shows: what its last block is doing while it runs, how it ended after. A turn whose
+    /// tool call waits on the user's answer is waiting, whatever came after it.
     public init(_ turn: Turn?) {
         guard let turn else { self = .idle; return }
         switch turn.outcome {
         case .finished: self = .done
         case .failed: self = .error
         case .stopped: self = .stopped
+        case nil where turn.isAsking: self = .waiting
         case nil:
             switch turn.blocks.last?.kind {
             case nil, .thinking: self = .waiting

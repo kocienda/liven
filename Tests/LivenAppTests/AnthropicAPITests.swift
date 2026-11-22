@@ -322,8 +322,10 @@ final class AnthropicAPITests: XCTestCase {
 
     func testTheModelListAndErrorBodiesRead() {
         let list = Data(#"{"data":[{"type":"model","id":"claude-opus-5-5","display_name":"Claude Opus 5.5"},{"type":"model","id":"claude-sonnet-5-5","display_name":"Claude Sonnet 5.5"}],"has_more":false}"#.utf8)
-        XCTAssertEqual(AnthropicAPI.models(list).map(\.id), ["claude-opus-5-5", "claude-sonnet-5-5"])
-        XCTAssertEqual(AnthropicAPI.models(list).first?.name, "Claude Opus 5.5")
+        XCTAssertEqual(AnthropicAPI.models(list).map(\.value), ["claude-opus-5-5", "claude-sonnet-5-5"])
+        XCTAssertEqual(AnthropicAPI.models(list).first?.displayName, "Claude Opus 5.5")
+        XCTAssertEqual(AnthropicAPI.models(list).first?.title, "Claude Opus 5.5")
+        XCTAssertEqual(AnthropicAPI.models(list).first?.effortLevels, [], "a model the list says nothing of effort for takes none")
         XCTAssertEqual(AnthropicAPI.errorMessage(Data(#"{"type":"error","error":{"type":"authentication_error","message":"invalid x-api-key"}}"#.utf8)), "invalid x-api-key")
         XCTAssertNil(AnthropicAPI.errorMessage(Data("<html>".utf8)))
     }

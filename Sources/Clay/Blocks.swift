@@ -33,8 +33,9 @@ public enum ClayToolText {
     }
 
     /// The band under a failed call's header: the first line of its error with words on it; nil for any other call.
+    /// A call in the caution tone has none: it was refused, and its header's word says so.
     public static func errorLine(_ call: ToolCall) -> String? {
-        guard call.state == .failed, let result = call.result else { return nil }
+        guard call.state == .failed, !cautioned(call), let result = call.result else { return nil }
         return result.split(whereSeparator: \.isNewline)
             .map { $0.trimmingCharacters(in: .whitespaces) }
             .first { !$0.isEmpty }
@@ -50,6 +51,11 @@ public enum ClayToolText {
         if let body = call.presentation?.body { return body }
         let text = copy(call)
         return text.isEmpty ? .none : .text(text)
+    }
+
+    /// Whether the host gave the call the caution tone, which its dot and result word take in place of the state's.
+    public static func cautioned(_ call: ToolCall) -> Bool {
+        call.presentation?.tone == .caution
     }
 
     /// Whether the call has a body to open, and so a chevron.

@@ -17,6 +17,8 @@ public final class ClayTranscriptView: NSView {
     }
     /// The name a reply goes by when its connection names no model.
     public var connectionName = "AI"
+    /// The user answered a tool call's ask: the call's id, and the id of the choice they made.
+    public var onChoose: ((_ tool: String, _ choice: String) -> Void)?
 
     private let scrollView = NSScrollView()
     private let list = FlippedView()
@@ -83,6 +85,7 @@ public final class ClayTranscriptView: NSView {
             if index == rows.count {
                 let user = ClayRowView(role: .user, tokens: tokens)
                 let reply = ClayRowView(role: .reply, tokens: tokens)
+                reply.onChoose = { [weak self] tool, choice in self?.onChoose?(tool, choice) }
                 for row in [user, reply] {
                     stack.addArrangedSubview(row)
                     row.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -(tokens.listInset + 12)).isActive = true
@@ -153,6 +156,8 @@ final class ClayRowView: NSView {
     private(set) var wave: ClayWaveView?
     private(set) var endLine: ClayEndLineView?
     private var failure: NSTextField?
+    /// The user answered a tool call's ask.
+    var onChoose: ((_ tool: String, _ choice: String) -> Void)?
 
     init(role: Role, tokens: ClayTokens) {
         self.role = role
@@ -260,6 +265,8 @@ final class ClayRowView: NSView {
             append(view, fill: false)
             wave = view
         }
+        // The wave stops while the reply waits on the user's answer, since nothing is being made.
+        wave?.state = turn.isAsking ? .stopped : .running
         // The wave and the line stay at the foot, under every block.
         for foot in [failure, wave, endLine].compactMap({ $0 }) where body.arrangedSubviews.last !== foot {
             body.removeArrangedSubview(foot)
@@ -271,7 +278,10 @@ final class ClayRowView: NSView {
         switch block.kind {
         case .text: return ClayMarkdownView(tokens: tokens)
         case .thinking: return ClayThinkingBlockView(tokens: tokens)
-        case .tool: return ClayToolBlockView(tokens: tokens)
+        case .tool:
+            let view = ClayToolBlockView(tokens: tokens)
+            view.onChoose = { [weak self] tool, choice in self?.onChoose?(tool, choice) }
+            return view
         }
     }
 

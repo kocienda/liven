@@ -61,6 +61,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     static let leastCanvas: CGFloat = 80
     /// Whether a connection is ready for the prompt; nil while that is being found out.
     private var connectionReady: Bool?
+    /// The panel's sheet while it is up, kept so that it lives until it ends.
+    private var aiSheet: AIConfigSheet?
     /// The prompts sent while a request ran, which go one by one as each request ends.
     private var queue = PromptQueue()
     private var defaultsObserver: NSObjectProtocol?
@@ -265,6 +267,9 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         prompt.onSend = { [weak self] text in self?.sendPrompt(text) }
         prompt.onStop = { [weak self] in self?.stopPrompt() }
         prompt.onOpenSettings = { SettingsWindowController.shared.show(pane: .ai) }
+        prompt.onConfigure = { [weak self] in self?.configureAI() }
+        // An answer to a request to run a call, given on its row in the reply.
+        prompt.transcriptView.onChoose = { [weak self] tool, choice in self?.doc.choose(choice, for: tool) }
         if let url = doc.fileURL {
             prompt.history = Settings().promptHistory(for: url)
             prompt.draft = Settings().promptDraft(for: url)
@@ -282,6 +287,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
                 self?.showSidebar(Settings())
                 self?.libraryPanel.settingsChanged()
                 self?.prompt.settingsChanged()
+                self?.showChip()
                 self?.showTimeline(Settings())
                 self?.onionSettingsChanged()
             }
@@ -1625,8 +1631,33 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
 
     private func showPrompt() {
         prompt.show(doc.transcript, running: doc.isPrompting, ready: connectionReady, queued: queue.count)
+        showChip()
         // The request ended: the next prompt that waited on it goes.
         if !doc.isPrompting, connectionReady == true, let next = queue.next() { sendPrompt(next) }
+    }
+
+    /// The entry's chip: the connection in use over the model, effort and mode the scene's next prompt runs with.
+    private func showChip() {
+        let settings = Settings()
+        guard let kind = settings.connection else { return prompt.showChip(header: "", summary: "") }
+        let ai = doc.aiSettings(for: kind)
+        let summary = kind == .claudeCode ? ai.summary(in: settings.claudeModels) : ai.summary(in: settings.apiModels, mode: false)
+        prompt.showChip(header: AIPanelText.chipHeader(kind), summary: summary)
+    }
+
+    /// The chip was pressed: the panel in a sheet, for this scene's conversation; OK keeps what it says.
+    private func configureAI() {
+        let settings = Settings()
+        guard let window, window.attachedSheet == nil, let kind = settings.connection else { return }
+        let catalog = kind == .claudeCode ? settings.claudeModels : settings.apiModels
+        let sheet = AIConfigSheet(value: doc.aiSettings(for: kind), catalog: catalog, kind: kind)
+        aiSheet = sheet
+        sheet.begin(on: window) { [weak self] chosen in
+            guard let self else { return }
+            self.aiSheet = nil
+            if let chosen { self.doc.setAISettings(chosen, for: kind) }
+            self.showChip()
+        }
     }
 
     /// A prompt sent while a request runs waits its turn behind it.

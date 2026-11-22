@@ -121,11 +121,14 @@ final class ResumingTests: XCTestCase {
     }
 
     func testAPromptOnALostSessionBeginsANewOneAndSaysSo() async throws {
-        // A stand-in for `claude`: it has no session to resume, and begins the one it is given.
+        // A stand-in for `claude` on the control channel: it reads its two frames, the `initialize` request and the
+        // prompt, answers the first, has no session to resume, and begins the one it is given. Its standard input stays
+        // open until it has answered, as the real one's does.
         let claude = temporary.appendingPathComponent("claude")
         let script = """
         #!/bin/sh
-        cat >/dev/null
+        read -r initialize; read -r prompt
+        echo '{"type":"control_response","response":{"subtype":"success","request_id":"liven-initialize","response":{"models":[]}}}'
         resume=""; session=""
         while [ $# -gt 0 ]; do
           case "$1" in --resume) resume="$2";; --session-id) session="$2";; esac

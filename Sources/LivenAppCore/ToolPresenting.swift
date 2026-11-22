@@ -51,8 +51,10 @@ public enum ToolPresenting {
         }
     }
 
-    /// A call as Liven shows it; nil for a tool Liven has no words for, which Clay shows by its own name.
+    /// A call as Liven shows it; nil for a tool Liven has no words for, which Clay shows by its own name. A call the
+    /// permissions refused is shown whatever its tool, as one line in the caution tone.
     public static func present(_ call: Call, place: Place) -> ToolPresentation? {
+        if call.failed, let refusal = Refusal(call.result) { return refused(call, refusal, place: place) }
         let input = call.input
         switch call.name {
         case "Edit", "MultiEdit", "replace_in_scene":
@@ -119,6 +121,48 @@ public enum ToolPresenting {
         default:
             return nil
         }
+    }
+
+    /// Why a call was not run, when it was refused rather than failing: the permissions did not allow it, or the user
+    /// answered no.
+    public enum Refusal: Equatable {
+        case notAllowed
+        case deniedByYou
+
+        /// The words Liven answers a request with when the user denies it, which Claude Code hands back as the call's
+        /// result, and by which the call is known afterwards as denied by the user.
+        public static let deniedMessage = "The user denied this in Liven."
+
+        /// The refusal a call's result says, in Claude Code's words or Liven's; nil for any other failure.
+        public init?(_ result: String?) {
+            guard let result else { return nil }
+            if result.contains(Self.deniedMessage) { self = .deniedByYou; return }
+            let said = ["Permission for this", "requires approval", "haven't granted it yet"]
+            guard said.contains(where: result.contains) else { return nil }
+            self = .notAllowed
+        }
+
+        /// The header's word.
+        public var word: String { self == .deniedByYou ? "denied by you" : "not allowed" }
+    }
+
+    /// A refused call: named as Liven names its tool, with the refusal's word, the caution tone, and a body that holds
+    /// what it would have done and the refusal's text, folded until it is opened.
+    static func refused(_ call: Call, _ refusal: Refusal, place: Place) -> ToolPresentation {
+        var asked = call
+        asked.failed = false
+        asked.result = nil
+        var shown = present(asked, place: place) ?? ToolPresentation()
+        shown.result = refusal.word
+        shown.tone = .caution
+        let reason = call.result ?? ""
+        if call.name == "Bash", let command = call.input["command"] as? String {
+            shown.body = .text(command + "\n\n" + reason)
+        } else {
+            // Clay's own body for the call: its input, then the refusal.
+            shown.body = nil
+        }
+        return shown
     }
 
     /// A call that changes a file, named for it: "Edit scene" for the scene itself, else the tool and the file's name.

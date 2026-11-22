@@ -1,0 +1,77 @@
+import Foundation
+
+/// A style as `liven style` prints it: every value it draws with, the ones its file leaves out included, written as
+/// the style file that would say them all. And the style an argument names: a built-in or a library style by name,
+/// a style file, or the style a scene is drawn in, its `[style]` overrides applied.
+public extension Style {
+    /// The keys a style file may write at its top level, and so the keys that tell a style file from a scene.
+    static let fileKeys: Set<String> = ["name", "ground", "palette", "shadow", "motion", "type"]
+
+    /// The style `argument` names. With none, the style `style` names, else `tug`. A file that holds only a style's
+    /// keys is that style; any other file is a scene, and the style is the one it is drawn in, or `style` in its place
+    /// as `--style` would draw it. Anything else is a style's name, a built-in or a `<name>.toml` in `styles`.
+    static func resolve(_ argument: String?, style: String? = nil, styles: URL?) throws -> Style {
+        guard let argument else { return try load(name: style ?? "tug", dir: styles, overrides: [:]) }
+        let url = URL(fileURLWithPath: argument)
+        var folder: ObjCBool = false
+        guard FileManager.default.fileExists(atPath: url.path, isDirectory: &folder), !folder.boolValue else {
+            if style != nil { throw LivenError("--style is for a scene: `\(argument)` names a style already") }
+            return try load(name: argument, dir: styles, overrides: [:])
+        }
+        let values = try sceneValues(try String(contentsOf: url, encoding: .utf8), at: url)
+        if Set(values.keys).isSubset(of: fileKeys) {
+            if style != nil { throw LivenError("--style is for a scene: `\(argument)` is a style file") }
+            var named = values
+            named["name"] = named["name"] ?? url.deletingPathExtension().lastPathComponent
+            var read = try Style(Table(named, path: "style"))
+            read.file = url
+            return read
+        }
+        return try sceneStyle(Table(values, path: ""), at: url, style: style, styles: styles)
+    }
+
+    /// The style as TOML: its name, then its ground, palette, shadow, motion and type, each value written out.
+    var toml: String {
+        var lines = ["name = \(Self.quoted(name))", "", "[ground]"]
+        lines.append("color = \(Self.quoted(ground.color))")
+        lines.append("line = \(Self.quoted(ground.line))")
+        lines.append("pattern = \(Self.quoted(ground.pattern))")
+        lines.append("pitch = \(ground.pitch)")
+        lines.append("line_alpha = \(ground.lineAlpha)")
+        lines.append("line_width = \(ground.lineWidth)")
+        if let to = ground.to { lines.append("to = \(Self.quoted(to))") }
+        lines += ["", "[palette]"]
+        for role in palette.keys.sorted() { lines.append("\(Self.key(role)) = \(Self.quoted(palette[role]!))") }
+        lines += ["", "[shadow]", "dy = \(shadow.dy)", "blur = \(shadow.blur)", "alpha = \(shadow.alpha)"]
+        lines += ["", "[motion]", "flight = \(motion.flight)", "tuck = \(motion.tuck)", "clear = \(motion.clear)",
+                  "move = \(motion.move)", "spin = \(motion.spin)"]
+        lines += ["", "[type]", "font = \(Self.quoted(font))"]
+        return lines.joined(separator: "\n") + "\n"
+    }
+
+    /// A TOML basic string.
+    private static func quoted(_ text: String) -> String {
+        var out = "\""
+        for scalar in text.unicodeScalars {
+            switch scalar {
+            case "\"": out += "\\\""
+            case "\\": out += "\\\\"
+            case "\n": out += "\\n"
+            case "\t": out += "\\t"
+            case "\r": out += "\\r"
+            default:
+                if scalar.value < 0x20 || scalar.value == 0x7f { out += String(format: "\\u%04X", scalar.value) }
+                else { out.unicodeScalars.append(scalar) }
+            }
+        }
+        return out + "\""
+    }
+
+    /// A key, bare where TOML allows it and quoted where it does not.
+    private static func key(_ text: String) -> String {
+        let bare = !text.isEmpty && text.unicodeScalars.allSatisfy {
+            ("a"..."z").contains($0) || ("A"..."Z").contains($0) || ("0"..."9").contains($0) || $0 == "-" || $0 == "_"
+        }
+        return bare ? text : quoted(text)
+    }
+}

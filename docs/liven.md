@@ -67,6 +67,7 @@ In `vids`:
 ```bash
 ./vid scene check videos/short-atoms/overture.toml   # read it, say what is in it and what it needs
 ./vid scene shapes                                   # the vocabulary
+./vid scene style paper                              # a style's values as TOML
 ./vid scene still <scene> --out /tmp/a.png --at 2.5 [--style paper] [--bind <json>]
 ./vid overture <slug> [--style paper] [--still 2.5] [--open]   # art/<slug>.overture.mov, ProRes 4444 with alpha
 ./vid short <slug>                                   # a Short: draws the scene over the head of the movie
@@ -122,6 +123,24 @@ path ending `.toml`, which names the file itself: a relative path is read
 from the scene's folder, so a scene and a style saved beside it travel
 together. `--style <path>` on the command line stays relative to where the
 command is run.
+
+`liven style` prints a style's every value as TOML, the ones its file leaves
+out included, in the shape of a style file that would say them all. It
+writes nothing, and it is how to learn a style's palette without reading the
+engine:
+
+```bash
+swift run liven style                          # the built-in `tug`
+swift run liven style liven                    # a built-in, or a style of the library by name
+swift run liven style paper --library <dir>    # `<dir>/styles/paper.toml`; `--styles <dir>` names the folder itself
+swift run liven style styles/paper.toml        # a style file
+swift run liven style Examples/chirp.toml      # the style a scene is drawn in, its `[style]` overrides applied
+swift run liven style Examples/chirp.toml --style liven   # the scene's overrides over another style
+```
+
+A file of only a style's keys (`name`, `ground`, `palette`, `shadow`,
+`motion`, `type`) is a style; any other file is a scene. `--style` is for a
+scene: given with a style's name or file, it is refused.
 
 ## A scene
 
@@ -1078,8 +1097,11 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   into a red square while it works; the square, Escape or ⌘. ends the request
   and leaves whatever was already written. A prompt sent while one is at work
   (Shift-Return, or the plus beside the square) waits and goes when that one
-  ends; stopping puts the prompts that waited back in the editor. The name
-  under the entry is the connection in use, and opens the AI settings.
+  ends; stopping puts the prompts that waited back in the editor. The chip
+  under the entry names the connection in use over the model, effort and
+  mode this scene's conversation runs with ("CLAUDE CODE" over "Opus 5.5 ·
+  High · Auto"); pressing it opens the panel that sets them in a sheet,
+  for this scene alone, taken by its next prompt.
   A prompt is one undo step: Edit, "Undo Prompt" gives back the
   file's bytes as they were before it was sent. A scene keeps one
   conversation, so a prompt can follow on from the last, and it is kept
@@ -1125,20 +1147,57 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   - *Claude Code*, the `claude` command signed in on this Mac, found on the
     `PATH`, at `~/.local/bin/claude`, or at a path chosen in the pane, which
     shows where it was found, with Choose…, Reveal in Finder and Look on the
-    PATH; Sign In and a link to get it where needed; and a model (Claude
-    Code's default, Opus, Sonnet or Haiku). It runs in the
-    scene's folder with edits accepted and anything else that would ask
-    denied: it may read and edit files and run the `liven` the app carries to
-    check the scene and to draw stills of it, nothing more. Its stills go in
+    PATH; Sign In and a link to get it where needed; and the defaults for
+    new conversations, in a panel of three controls: the model, from the
+    list Claude Code itself reports when it is reached (the pane asks it
+    each time it shows, with no prompt sent and nothing billed), kept for
+    next time, each its name over its description, the older versions
+    behind Show Older Models; before it has ever been reached the list is
+    Claude Code's default alone. The effort, on a slider ticked at the
+    levels the model takes, High unless another is chosen, moved down when
+    a model is chosen that does not take it, and hidden for a model that
+    takes none. And the mode, five choices each beside what it does:
+    Default (asks before edits and commands),
+    Accept Edits, Plan, Auto (the model approves or denies each call) or
+    Bypass (runs everything, with a warning), Auto unless another is
+    chosen. The panel sums them up over itself, "Opus 5.5 · High · Auto".
+    A scene's conversation keeps the settings it began with, whatever the
+    defaults become after; those and the choices made from the entry's chip
+    are kept with its transcript, go with it through Save As… and are gone
+    after Clear Transcript, when its next conversation takes the defaults
+    again. It runs in the
+    scene's folder, spoken to over Claude Code's control
+    channel (`--input-format stream-json --permission-prompt-tool stdio`),
+    so a call the mode cannot decide is put to you rather than denied
+    unasked. It shows in the reply where the call would be, in the
+    caution colour, `needs your approval`, with the command or path in
+    full and three buttons: Allow, Deny, and Always Allow for This Scene,
+    which keeps that exact command (and the one file outside the scene's
+    folder it reaches, where that is why it asked) with the scene's
+    settings, so its next prompts run it without asking. STATE reads
+    Waiting and the wave stops while it waits; the row takes the keyboard,
+    so Return allows and Escape denies, and stopping the turn denies it.
+    A call you denied reads `denied by you`. Without asking it may read
+    and edit files in the scene's folder and run the `liven` the app
+    carries to check the scene, draw stills of it, list the shapes
+    (`liven shapes`) and print a style's values (`liven style`). It is told to run
+    each `liven` command alone, by its full path, since a command chained
+    after a `cd` or piped into another is refused even when its parts are
+    allowed, and to name the app's styles folder with `--styles`. A call
+    that is refused shows in the reply as one line in the caution colour,
+    `not allowed`, with the command and Claude Code's reason folded under
+    it. Its stills go in
     the session's own pictures folder (`<tmp>/Liven/<session>/`, removed
     when the app quits), never beside the scene, and it is told to draw and
     read one before finishing whenever its change is something to be seen,
     a pose, a direction or a colour. The app's environment's API keys and
     tokens are not passed to it, so it uses its own sign-in.
   - *Anthropic API*, with a key kept in the Keychain and nowhere else (the
-    pane shows only whether one is set, with Save and Remove Key), and a
-    model from those the key may use (Claude Opus 5.5 unless another is
-    chosen). The AI changes the scene through two tools, one that
+    pane shows only whether one is set, with Save and Remove Key), and the
+    same panel with its model and effort alone: a model from those the key
+    may use (Claude Opus 5.5 unless another is chosen), and the effort the
+    API's list says it takes (High unless another is chosen); a scene's own
+    are set from the chip, as for Claude Code. The AI changes the scene through two tools, one that
     replaces a single exact stretch of the text and one that writes it whole,
     and looks at it through a third, `draw_frame`, which takes a time in
     seconds or a beat's name and answers with the frame the engine draws

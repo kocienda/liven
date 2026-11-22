@@ -1,8 +1,10 @@
 // The Claude Code connection: the `claude` command on this machine, signed in as the user, run once per prompt in the
 // scene's folder. It edits the scene file itself and the app's watcher redraws each change as it lands; what it says
-// as it goes arrives as stream-json lines, read here into progress, a closing message or a failure. Finding `claude`,
-// the environment it runs in, its arguments, its login state and its stream are plain logic, tested over recorded
-// output; running it is a `Process`.
+// as it goes arrives as stream-json lines, read here into progress, a closing message or a failure. Liven speaks to it
+// over Claude Code's control channel, as Tug does: standard input carries framed messages, the `initialize` request,
+// then the prompt as a user message, then Liven's answer to each `can_use_tool` request, and closes once the result
+// has come, which ends the run. Finding `claude`, the environment it runs in, its arguments, its login state, its
+// stream and the control channel's frames are plain logic, tested over recorded output; running it is a `Process`.
 
 import Clay
 import Foundation
@@ -38,16 +40,23 @@ public enum ClaudeCode {
         environment.filter { !authVariables.contains($0.key) }
     }
 
-    /// The arguments of one prompt: print mode with stream-json progress, edits accepted without asking, anything
-    /// else that would ask denied, and the tools limited to reading and editing files and, when the checker is given,
-    /// running it to check the scene and to draw a still of it. The first prompt of a document starts its session;
-    /// every later one resumes it, so a document is one conversation. The prompt itself goes on standard input.
+    /// The arguments of one prompt: print mode with stream-json progress in and out, the model, effort and permission
+    /// mode `ai` chooses (`AISettings.arguments`, effort only where `catalog` says the model takes it), anything that
+    /// would ask put to Liven as a `can_use_tool` request on the control channel, never denied unasked, and the tools
+    /// limited to reading and editing files and, when the checker is given,
+    /// running its read-only verbs: `check` and `still` with any arguments, `shapes`, and `style` with or without
+    /// one. Each rule matches a command run alone, which is why the instructions say to run `liven` that way. The
+    /// first prompt of a document starts its session; every later one resumes it, so a document is one conversation.
+    /// The prompt itself goes on standard input, framed (`message`).
     /// `pictures` is the session's folder for frames, the ones sent with its prompts and the stills it draws, outside
     /// the scene's folder; reading in it is allowed by name. `still` is allowed with any arguments, as `check` is:
     /// an allow rule cannot hold `--out` to a folder, the command writes only a PNG, and the instructions name where.
     /// `forking` names a session kept for another scene: the run begins `session` as a fork of it, so the two scenes'
     /// conversations share what came before and nothing after.
-    public static func arguments(session: UUID, resuming: Bool, forking: UUID? = nil, systemPrompt: String, model: String?, checker: URL?, pictures: URL? = nil) -> [String] {
+    /// `allowed` is the scene's own rules, which Always Allow for This Scene has added, passed after Liven's.
+    public static func arguments(session: UUID, resuming: Bool, forking: UUID? = nil, systemPrompt: String,
+                                 ai: AISettings = .standard, catalog: [ModelChoice] = [], allowed scene: [String] = [],
+                                 checker: URL?, pictures: URL? = nil) -> [String] {
         var tools = ["Read", "Edit", "Write"]
         var allowed = tools
         if let pictures { allowed.append("Read(/\(pictures.path)/**)") }
@@ -55,11 +64,15 @@ public enum ClaudeCode {
             tools.append("Bash")
             allowed.append("Bash(\(checker.path) check *)")
             allowed.append("Bash(\(checker.path) still *)")
+            allowed.append("Bash(\(checker.path) shapes)")
+            allowed.append("Bash(\(checker.path) style)")
+            allowed.append("Bash(\(checker.path) style *)")
         }
+        for rule in scene where !allowed.contains(rule) { allowed.append(rule) }
         var arguments = [
             "-p",
-            "--output-format", "stream-json", "--verbose", "--include-partial-messages",
-            "--permission-mode", "acceptEdits", "--permission-prompts", "none",
+            "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--include-partial-messages",
+            "--permission-prompt-tool", "stdio",
             "--strict-mcp-config",
             "--tools", tools.joined(separator: ","),
             "--allowedTools", allowed.joined(separator: ","),
@@ -72,23 +85,27 @@ public enum ClaudeCode {
         } else {
             arguments += ["--session-id", session.uuidString.lowercased()]
         }
-        if let model { arguments += ["--model", model] }
-        return arguments
+        return arguments + ai.arguments(in: catalog)
     }
 
     /// What Claude Code is told beside its own system prompt: what Liven is, which file is the scene, how to name what
     /// it makes, and, once the app carries them, where the reference and the checker are and how to draw a still into
-    /// the session's pictures folder and look at it.
-    public static func systemPrompt(scene: URL, reference: URL?, checker: URL?, pictures: URL? = nil) -> String {
+    /// the session's pictures folder and look at it. `styles` is the folder the app looks styles up in, which the
+    /// checker's commands are told to name so they find the styles the app does.
+    public static func systemPrompt(scene: URL, reference: URL?, checker: URL?, pictures: URL? = nil, styles: URL? = nil) -> String {
+        let lookup = styles.map { " --styles \($0.path)" } ?? ""
         var lines = [
             "You are working inside Liven, a macOS app that draws full-frame graphics, moving or still, from a scene file written in TOML.",
             "The user is looking at the scene `\(scene.path)` in the app, which redraws it each time the file changes. Change that file to do what the user asks; it may be empty, and then you write the scene. Keep its comments, keep it a scene the engine reads, and do not edit other files unless the user asks.",
             naming,
         ]
         if let reference { lines.append("The reference for a scene and a style is `\(reference.path)`. Read it before you write or change the scene.") }
-        if let checker { lines.append("Before you finish, run `\(checker.path) check \(scene.path)` and fix whatever it reports.") }
+        if let checker {
+            lines.append(commands(checker: checker, scene: scene, lookup: lookup))
+            lines.append("Before you finish, run `\(checker.path) check \(scene.path)\(lookup)` and fix whatever it reports.")
+        }
         if let checker, let pictures {
-            lines.append("To see a moment of the scene, draw it with `\(checker.path) still \(scene.path) --at <seconds> --out \(pictures.path)/<name>.png` and read the PNG. Draw stills only into `\(pictures.path)`, never beside the scene. Whenever your change is something to be seen, such as a pose, a direction or a colour, draw a still of it and read it before you finish.")
+            lines.append("To see a moment of the scene, draw it with `\(checker.path) still \(scene.path) --at <seconds> --out \(pictures.path)/<name>.png\(lookup)` and read the PNG. Draw stills only into `\(pictures.path)`, never beside the scene. Whenever your change is something to be seen, such as a pose, a direction or a colour, draw a still of it and read it before you finish.")
         }
         lines.append("Finish with one or two sentences saying what you changed.")
         return lines.joined(separator: "\n\n")
@@ -96,6 +113,48 @@ public enum ClaudeCode {
 
     /// How the AI is told to name what it makes, the same through either connection.
     public static let naming = "Give every shape and group you make an `id` that says what the thing is in the scene, such as `ivory-die`, `crimson-die` or `total`: lowercase words joined by hyphens, never a letter or a number alone. A thing you find unnamed or badly named in a scene you are editing may be left as it is unless the user asks."
+
+    /// How the AI is told to run `liven`: alone, by its full path, since a command chained after a `cd` or piped
+    /// into another never matches the rule that allows it and is refused; and what `shapes` and `style` are for.
+    static func commands(checker: URL, scene: URL, lookup: String) -> String {
+        "Run `\(checker.path)` by its full path, one command per call: never after `cd`, never piped into another command and never chained with `;`, `&&` or `|`, because a chained command is refused even when each part of it is allowed. `\(checker.path) shapes` lists the kinds of shape a scene can draw and the keys each takes. `\(checker.path) style \(scene.path)\(lookup)` prints the values of the style the scene is drawn in, its palette's colours among them, and `\(checker.path) style <name>\(lookup)` prints a style by name, such as `tug` or `liven`. Read the reference and these commands' output for what a scene or a style can say, never the engine's source."
+    }
+
+    // MARK: The control channel's frames
+
+    /// The id Liven's `initialize` request goes by, so its response is known when it comes.
+    public static let initializeID = "liven-initialize"
+
+    /// The `initialize` request, sent first: Claude Code answers it before the turn with what it offers, its models
+    /// among them.
+    public static func initialize() -> String {
+        json(["type": "control_request", "request_id": initializeID, "request": ["subtype": "initialize"]])
+    }
+
+    /// A prompt as the user message the control channel takes.
+    public static func message(_ text: String) -> String {
+        json(["type": "user", "session_id": "", "parent_tool_use_id": NSNull(),
+              "message": ["role": "user", "content": [["type": "text", "text": text]]]])
+    }
+
+    /// The answer to a `can_use_tool` request: allowed with the input it asked to run, or denied with the words
+    /// Claude Code hands back to the model as the call's result.
+    public static func answer(_ request: PermissionRequest, _ answer: PermissionAnswer) -> String {
+        let response: [String: Any]
+        switch answer {
+        case .allow: response = ["behavior": "allow", "updatedInput": request.inputObject]
+        case .deny(let message): response = ["behavior": "deny", "message": message]
+        }
+        return json(["type": "control_response",
+                     "response": ["subtype": "success", "request_id": request.id, "response": response]])
+    }
+
+    /// What a request is answered with when nothing in the app can ask the user about it: denied, in words that
+    /// say it needed approval, as Claude Code's own refusal does.
+    public static let unasked = "This requires approval, and Liven had nobody to ask."
+
+    /// What a request still waiting is answered with when the turn is stopped.
+    public static let stopped = ToolPresenting.Refusal.deniedMessage + " The turn was stopped."
 
     /// The folder a session's frames are written to: in the temporary folder, under the session's id, so it is never
     /// beside the scene and never mistaken for part of it.
@@ -184,6 +243,12 @@ public enum ClaudeStreamEvent: Equatable {
     case finished(String)
     /// The request ended in failure, in Claude Code's words.
     case failed(String)
+    /// Claude Code answered the `initialize` request, with what it offers as JSON text.
+    case initialized(String)
+    /// Claude Code asks whether a tool call may run.
+    case asked(PermissionRequest)
+    /// Claude Code no longer waits for the answer to the request with this id.
+    case withdrawn(String)
 }
 
 /// Reads Claude Code's stream-json output one line at a time, into the reply's events: text and thinking as they
@@ -224,6 +289,15 @@ public struct ClaudeStreamReader {
                 lastWasText = false
                 return .turn(.toolFinished(id: id, result: Self.text(of: item["content"]), failed: item["is_error"] as? Bool == true))
             }
+        case "control_request":
+            guard let request = PermissionRequest(object) else { return [] }
+            return [.asked(request)]
+        case "control_cancel_request":
+            return (object["request_id"] as? String).map { [.withdrawn($0)] } ?? []
+        case "control_response":
+            let response = object["response"] as? [String: Any] ?? [:]
+            guard response["request_id"] as? String == ClaudeCode.initializeID else { return [] }
+            return [.initialized(ClaudeCode.json(response["response"] as? [String: Any] ?? [:]))]
         case "result":
             var events: [ClaudeStreamEvent] = []
             if !counted, let usage = object["usage"] as? [String: Any] { events.append(.turn(.usage(Self.usage(usage)))) }
@@ -377,6 +451,12 @@ public final class ClaudeCodeConnection: Connection {
     private var forking: UUID?
     /// The frames written so far, so each prompt's has its own name.
     private var frames = 0
+    /// The scene's own model, effort, mode and allow rules, kept with its transcript; its next prompt runs with them,
+    /// and with the defaults in Settings ▸ AI where it has no settings of its own.
+    public var scene = SceneAI()
+    /// Who answers Claude Code's requests to run a tool call; with none, each is denied as needing approval nobody
+    /// could give, which the reply shows as not allowed.
+    public var approve: (@MainActor (PermissionRequest) async -> PermissionAnswer)?
     private var pictures: URL { ClaudeCode.pictures(session: folder) }
     public var picturesFolder: URL { pictures }
 
@@ -459,19 +539,30 @@ public final class ClaudeCodeConnection: Connection {
     private func run(_ claude: URL, _ request: PromptRequest, picture: URL?, report: @escaping @Sendable (TurnEvent) -> Void) async throws {
         let arguments = ClaudeCode.arguments(
             session: session, resuming: begun, forking: begun ? nil : forking,
-            systemPrompt: ClaudeCode.systemPrompt(scene: request.scene, reference: reference, checker: checker, pictures: pictures),
-            model: settings.claudeModel, checker: checker, pictures: pictures)
+            systemPrompt: ClaudeCode.systemPrompt(scene: request.scene, reference: reference, checker: checker, pictures: pictures,
+                                                  styles: settings.stylesFolder),
+            ai: scene.effective(settings.aiDefaults), catalog: settings.claudeModels, allowed: scene.allowed,
+            checker: checker, pictures: pictures)
         let prompt = request.context.text(before: request.prompt, picture: picture.map { .file($0) })
         var reader = ClaudeStreamReader()
         var ending: ClaudeStreamEvent?
-        let run = try LineProcess(claude, arguments, directory: request.scene.deletingLastPathComponent(), input: prompt)
+        let run = try ControlChannel(claude, arguments, directory: request.scene.deletingLastPathComponent(),
+                                     first: [ClaudeCode.initialize(), ClaudeCode.message(prompt)])
         try await withTaskCancellationHandler {
             for try await line in run.lines {
                 for event in reader.read(line) {
                     switch event {
                     case .started(let id, _): if id == session.uuidString.lowercased() { begun = true; forking = nil }
                     case .turn(let part): report(part)
-                    case .finished, .failed: ending = event
+                    case .finished, .failed:
+                        ending = event
+                        run.finish()
+                    case .asked(let asked):
+                        run.ask(asked)
+                        let answer = await approve?(asked) ?? .deny(ClaudeCode.unasked)
+                        run.answer(asked, answer)
+                    case .withdrawn(let id): run.withdraw(id)
+                    case .initialized(let response): settings.remember(initialize: response)
                     }
                 }
             }
@@ -490,9 +581,13 @@ public final class ClaudeCodeConnection: Connection {
     /// The Test button: one small request with no tools and no session kept, answered with what came back.
     public func test() async throws -> String {
         guard let claude = ClaudeCode.find(settings) else { throw ClaudeCodeConnection.notInstalled }
-        var arguments = ["-p", "--output-format", "stream-json", "--verbose", "--tools", "", "--strict-mcp-config", "--no-session-persistence"]
-        if let model = settings.claudeModel { arguments += ["--model", model] }
-        let run = try LineProcess(claude, arguments, directory: FileManager.default.temporaryDirectory, input: "Reply with the single word: ready")
+        var arguments = ["-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--tools", "",
+                         "--strict-mcp-config", "--no-session-persistence"]
+        let ai = settings.aiDefaults, catalog = settings.claudeModels
+        if ai.model != "default" { arguments += ["--model", ai.model] }
+        if let effort = ai.effort(in: catalog) { arguments += ["--effort", effort.rawValue] }
+        let run = try ControlChannel(claude, arguments, directory: FileManager.default.temporaryDirectory,
+                                     first: [ClaudeCode.initialize(), ClaudeCode.message("Reply with the single word: ready")])
         var reader = ClaudeStreamReader()
         var model: String?
         var ending: ClaudeStreamEvent?
@@ -501,8 +596,14 @@ public final class ClaudeCodeConnection: Connection {
                 for event in reader.read(line) {
                     switch event {
                     case .started(_, let name): model = name
-                    case .finished, .failed: ending = event
-                    case .turn: break
+                    case .finished, .failed:
+                        ending = event
+                        run.finish()
+                    case .asked(let asked):
+                        run.ask(asked)
+                        run.answer(asked, .deny(ClaudeCode.unasked))
+                    case .initialized(let response): settings.remember(initialize: response)
+                    case .turn, .withdrawn: break
                     }
                 }
             }
@@ -524,6 +625,41 @@ public final class ClaudeCodeConnection: Connection {
         return ClaudeCodeState(status: output)
     }
 
+    /// The models Claude Code offers now, asked for by the `initialize` handshake alone: no prompt is sent, so no
+    /// turn runs and nothing is billed, and `claude` ends once its standard input closes. What it reports is kept in
+    /// the defaults; nil when it reports nothing within `timeout` seconds.
+    @discardableResult
+    public static func catalog(_ settings: Settings = Settings(), timeout: Double = 15) async -> [ModelChoice]? {
+        guard let claude = ClaudeCode.find(settings),
+              let run = try? ControlChannel(claude, ["-p", "--input-format", "stream-json", "--output-format", "stream-json",
+                                                     "--verbose", "--tools", "", "--strict-mcp-config", "--no-session-persistence"],
+                                            directory: FileManager.default.temporaryDirectory, first: [ClaudeCode.initialize()])
+        else { return nil }
+        let clock = Task.detached {
+            try await Task.sleep(nanoseconds: UInt64(timeout * 1_000_000_000))
+            run.stop()
+        }
+        defer { clock.cancel() }
+        var reader = ClaudeStreamReader()
+        var models: [ModelChoice]?
+        do {
+            reading: for try await line in run.lines {
+                for case .initialized(let response) in reader.read(line) {
+                    let reported = ModelCatalog.models(initialize: response)
+                    if !reported.isEmpty {
+                        settings.claudeModels = reported
+                        models = reported
+                    }
+                    run.finish()
+                    break reading
+                }
+            }
+        } catch {}
+        run.finish()
+        _ = await Task.detached { run.wait() }.value
+        return models
+    }
+
     /// Sign In: `claude auth login`, which opens the browser and returns when the user is done, then the state again.
     public static func signIn(_ settings: Settings = Settings()) async -> ClaudeCodeState {
         guard let claude = ClaudeCode.find(settings) else { return .notInstalled }
@@ -534,21 +670,28 @@ public final class ClaudeCodeConnection: Connection {
     static let notInstalled = ConnectionFailure("Claude Code is not installed. Get it at claude.com/claude-code, or name where it is in Settings ▸ AI.")
 }
 
-/// `claude` running: its standard output as lines, its standard error kept for when it ends without a result.
+/// `claude` running: its standard input held open for what is sent to it until it is closed, its standard output as
+/// lines, and its standard error kept for when it ends without a result. A write to a `claude` that has already ended
+/// is dropped, not a signal that ends the app.
 final class LineProcess: @unchecked Sendable {
     private let process = Process()
     private let output = Pipe()
     private let errors = Pipe()
+    private let input = Pipe()
     private let lock = NSLock()
     private var errorText = Data()
+    /// Guards standard input apart from standard error, so a write that waits on a full pipe holds up nothing else.
+    private let inputLock = NSLock()
+    private var inputOpen = true
 
-    init(_ executable: URL, _ arguments: [String], directory: URL, input: String) throws {
+    init(_ executable: URL, _ arguments: [String], directory: URL) throws {
+        // A pipe whose reader has gone would otherwise end the app with SIGPIPE; ignored, a write fails instead.
+        signal(SIGPIPE, SIG_IGN)
         process.executableURL = executable
         process.arguments = arguments
         process.currentDirectoryURL = directory
         process.environment = ClaudeCode.environment(ProcessInfo.processInfo.environment)
-        let stdin = Pipe()
-        process.standardInput = stdin
+        process.standardInput = input
         process.standardOutput = output
         process.standardError = errors
         errors.fileHandleForReading.readabilityHandler = { [weak self] handle in
@@ -559,11 +702,26 @@ final class LineProcess: @unchecked Sendable {
             self.lock.unlock()
         }
         do { try process.run() } catch { throw ConnectionFailure("Claude Code did not start: \(error.localizedDescription)") }
-        stdin.fileHandleForWriting.write(Data(input.utf8))
-        try? stdin.fileHandleForWriting.close()
     }
 
     var lines: AsyncLineSequence<FileHandle.AsyncBytes> { output.fileHandleForReading.bytes.lines }
+
+    /// Writes one line to standard input, unless it has been closed.
+    func send(_ line: String) {
+        inputLock.lock()
+        defer { inputLock.unlock() }
+        guard inputOpen else { return }
+        try? input.fileHandleForWriting.write(contentsOf: Data((line + "\n").utf8))
+    }
+
+    /// Closes standard input, once.
+    func closeInput() {
+        inputLock.lock()
+        defer { inputLock.unlock() }
+        guard inputOpen else { return }
+        inputOpen = false
+        try? input.fileHandleForWriting.close()
+    }
 
     func stop() {
         if process.isRunning { process.terminate() }

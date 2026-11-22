@@ -1,0 +1,105 @@
+import Foundation
+import XCTest
+@testable import LivenKit
+
+/// What `liven style` prints: a style's every value as the TOML file that would say them, for a built-in, a library
+/// style, a style file, or the style a scene is drawn in.
+final class StyleTextTests: XCTestCase {
+    var scratch: URL!
+
+    override func setUpWithError() throws {
+        scratch = FileManager.default.temporaryDirectory.appendingPathComponent("liven-style-\(UUID().uuidString)").resolvingSymlinksInPath()
+        try FileManager.default.createDirectory(at: scratch.appendingPathComponent("styles"), withIntermediateDirectories: true)
+    }
+
+    override func tearDownWithError() throws {
+        try? FileManager.default.removeItem(at: scratch)
+    }
+
+    func write(_ text: String, _ name: String) throws -> URL {
+        let url = scratch.appendingPathComponent(name)
+        try text.write(to: url, atomically: true, encoding: .utf8)
+        return url
+    }
+
+    func message(_ body: () throws -> Void) -> String {
+        do { try body(); return "" } catch { return "\(error)" }
+    }
+
+    /// The text reads back as the same style, value for value, and writes every key a style file can take.
+    func testTheTextIsAStyleFileThatReadsBackAsTheSameStyle() throws {
+        for name in Style.builtIn {
+            let style = try Style.load(name: name, dir: nil, overrides: [:])
+            let text = style.toml
+            let back = try Style(Table(try TOML.parse(text), path: "style"))
+            XCTAssertEqual(back.name, name)
+            XCTAssertEqual(back.palette, style.palette, name)
+            XCTAssertEqual(back.ground.color, style.ground.color)
+            XCTAssertEqual(back.ground.pattern, style.ground.pattern)
+            XCTAssertEqual(back.ground.pitch, style.ground.pitch)
+            XCTAssertEqual(back.ground.lineAlpha, style.ground.lineAlpha)
+            XCTAssertEqual(back.shadow.blur, style.shadow.blur)
+            XCTAssertEqual(back.motion.spin, style.motion.spin)
+            XCTAssertEqual(back.font, style.font)
+            for header in ["[ground]", "[palette]", "[shadow]", "[motion]", "[type]"] { XCTAssertTrue(text.contains(header + "\n"), header) }
+        }
+        let tug = try Style.load(name: "tug", dir: nil, overrides: [:]).toml
+        XCTAssertTrue(tug.hasPrefix("name = \"tug\"\n\n[ground]\ncolor = \"#16181c\"\n"))
+        XCTAssertTrue(tug.contains("\nblue = \"#3b82f6\"\nblue-dark = \"#1d4fb8\"\n"))
+        XCTAssertTrue(tug.contains("\n[shadow]\ndy = -10.0\nblur = 30.0\nalpha = 0.55\n"))
+        XCTAssertTrue(tug.hasSuffix("[type]\nfont = \"IBMPlexSans-Bold\"\n"))
+        XCTAssertFalse(tug.contains("to = "), "a ground with one colour writes no `to`")
+    }
+
+    func testAStyleIsNamedByAFileByALibraryNameOrByTheSceneDrawnInIt() throws {
+        let styles = scratch.appendingPathComponent("styles")
+        _ = try write("name = \"paper\"\n[ground]\ncolor = \"#f4efe6\"\nto = \"#e8e0d0\"\n[palette]\n\"odd key\" = \"#010203\"\n", "styles/paper.toml")
+        // With no argument, the built-in `tug`; with a name, a built-in or a library style.
+        XCTAssertEqual(try Style.resolve(nil, styles: nil).name, "tug")
+        XCTAssertEqual(try Style.resolve("liven", styles: nil).ground.pattern, "dots")
+        let paper = try Style.resolve("paper", styles: styles)
+        XCTAssertEqual(paper.ground.color, "#f4efe6")
+        XCTAssertTrue(paper.toml.contains("\nto = \"#e8e0d0\"\n"))
+        XCTAssertTrue(paper.toml.contains("\n\"odd key\" = \"#010203\"\n"))
+        XCTAssertTrue(message { _ = try Style.resolve("paper", styles: nil) }.contains("no style `paper`"))
+
+        // A file of only a style's keys is that style.
+        let file = try Style.resolve(scratch.appendingPathComponent("styles/paper.toml").path, styles: nil)
+        XCTAssertEqual(file.ground.to, "#e8e0d0")
+        XCTAssertEqual(file.file?.lastPathComponent, "paper.toml")
+
+        // A scene is the style it is drawn in, under its own overrides; `--style` draws it in another.
+        let scene = try write("size = [100, 100]\n[style]\nname = \"paper\"\nshadow.blur = 7\n", "scene.liven")
+        let drawn = try Style.resolve(scene.path, styles: styles)
+        XCTAssertEqual(drawn.name, "paper")
+        XCTAssertEqual(drawn.shadow.blur, 7)
+        XCTAssertEqual(drawn.ground.color, "#f4efe6")
+        XCTAssertEqual(try Style.resolve(scene.path, style: "liven", styles: styles).ground.pattern, "dots")
+        XCTAssertTrue(message { _ = try Style.resolve("paper", style: "liven", styles: styles) }.contains("--style is for a scene"))
+    }
+
+    /// The command prints the text and nothing else, and draws nothing.
+    func testTheCommandPrintsTheStyle() throws {
+        let tool = Bundle(for: StyleTextTests.self).bundleURL.deletingLastPathComponent().appendingPathComponent("liven")
+        try XCTSkipUnless(FileManager.default.isExecutableFile(atPath: tool.path), "no liven command is built beside the tests")
+        func run(_ arguments: [String]) throws -> (out: String, status: Int32) {
+            let process = Process()
+            process.executableURL = tool
+            process.arguments = arguments
+            process.currentDirectoryURL = scratch
+            let pipe = Pipe()
+            process.standardOutput = pipe
+            process.standardError = Pipe()
+            try process.run()
+            let data = pipe.fileHandleForReading.readDataToEndOfFile()
+            process.waitUntilExit()
+            return (String(decoding: data, as: UTF8.self), process.terminationStatus)
+        }
+        let tug = try run(["style"])
+        XCTAssertEqual(tug.status, 0)
+        XCTAssertEqual(tug.out, try Style.load(name: "tug", dir: nil, overrides: [:]).toml)
+        XCTAssertEqual(try run(["style", "liven"]).out, try Style.load(name: "liven", dir: nil, overrides: [:]).toml)
+        XCTAssertEqual(try run(["style", "liven", "--out", "/tmp/x.png"]).status, 2)
+        XCTAssertEqual(try run(["style", "nothing-by-this-name"]).status, 1)
+    }
+}

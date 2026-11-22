@@ -22,7 +22,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.mainMenu = MainMenu.make()
         showAppearance()
         appearanceObserver = NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil,
-                                                                    queue: .main) { [weak self] _ in self?.showAppearance() }
+                                                                    queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.showAppearance() }
+        }
     }
 
     private var appearanceObserver: NSObjectProtocol?

@@ -7,7 +7,8 @@
 // Liven's keys: Return makes a new line and Shift-Return (or ⌘Return) sends; Escape or ⌘. stops a request. A prompt
 // sent while a request runs waits its turn, and a plus beside the square sends it so. ⌘↑ at the start of the text and
 // ⌘↓ at its end, or ⌥↑ and ⌥↓ anywhere, walk the prompts sent before (`PromptHistory`). Under the entry is its toolbar,
-// with the connection in use at its centre and the send button at its trailing end, a square to stop while a request
+// with a chip at its centre, the connection in use in capitals over its model, effort and mode, which opens the panel
+// that sets them for the scene, and the send button at its trailing end, a square to stop while a request
 // runs. With no connection ready, the entry gives way to one line and a button to the AI settings.
 
 import AppKit
@@ -121,6 +122,8 @@ final class AssistantView: NSView, NSTextViewDelegate {
     var onSend: ((String) -> Void)?
     var onStop: (() -> Void)?
     var onOpenSettings: (() -> Void)?
+    /// The chip was pressed: the scene's AI settings, in a sheet.
+    var onConfigure: (() -> Void)?
     /// What is typed changed, or the prompts sent before did: the window keeps both for the scene.
     var onDraft: ((String) -> Void)?
     var onHistory: ((PromptHistory) -> Void)?
@@ -138,7 +141,7 @@ final class AssistantView: NSView, NSTextViewDelegate {
     private let sendButton = SubmitButton()
     private let queueButton = SubmitButton()
     private let queued = NSTextField(labelWithString: "")
-    private let connection = NSButton(title: "", target: nil, action: nil)
+    private let connection = AIChip()
     private let settingsButton = NSButton(title: "AI Settings…", target: nil, action: nil)
     private let setUp = NSTextField(wrappingLabelWithString: "Set up an AI connection to use the prompt.")
     private let setUpButton = NSButton(title: "Open AI Settings…", target: nil, action: nil)
@@ -165,13 +168,8 @@ final class AssistantView: NSView, NSTextViewDelegate {
         queueButton.isHidden = true
         queued.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
         queued.textColor = .secondaryLabelColor
-        connection.isBordered = false
-        connection.controlSize = .small
-        connection.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
-        connection.contentTintColor = .secondaryLabelColor
-        connection.toolTip = "How the prompt reaches the AI. Click to change it."
-        connection.target = self
-        connection.action = #selector(openSettings)
+        connection.toolTip = "The model, effort and mode this scene’s conversation runs with. Click to change them."
+        connection.onPress = { [weak self] in self?.onConfigure?() }
         connection.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         for button in [settingsButton, setUpButton] {
             button.target = self
@@ -266,7 +264,6 @@ final class AssistantView: NSView, NSTextViewDelegate {
         entry.isHidden = unready
         sendButton.isHidden = unready
         connection.isHidden = unready
-        connection.title = name
         setUp.isHidden = !unready
         setUpButton.isHidden = !unready
         input.isEditable = !unready
@@ -280,6 +277,11 @@ final class AssistantView: NSView, NSTextViewDelegate {
 
     /// A prompt went: the transcript follows its bottom again.
     func sent() { transcriptView.sent() }
+
+    /// The chip's two lines: the connection in capitals, and its model, effort and mode as the scene runs them.
+    func showChip(header: String, summary: String) {
+        connection.show(header: header, summary: summary)
+    }
 
     /// Settings changed: the transcript and the entry take the text sizes and the face now set, where they differ.
     func settingsChanged() {
@@ -420,5 +422,76 @@ final class SubmitButton: NSButton {
             .withSymbolConfiguration(config) else { return }
         let size = glyph.size
         glyph.draw(in: NSRect(x: bounds.midX - size.width / 2, y: bounds.midY - size.height / 2, width: size.width, height: size.height))
+    }
+}
+
+/// The two-line chip under the entry: the connection in small capitals over the summary of its settings, its
+/// background showing under the pointer and while pressed.
+final class AIChip: NSView {
+    var onPress: (() -> Void)?
+    private let header = NSTextField(labelWithString: "")
+    private let summary = NSTextField(labelWithString: "")
+    private var hovering = false { didSet { needsDisplay = true } }
+    private var pressing = false { didSet { needsDisplay = true } }
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        header.font = .systemFont(ofSize: 9, weight: .semibold)
+        header.textColor = .tertiaryLabelColor
+        header.alignment = .center
+        summary.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+        summary.textColor = .secondaryLabelColor
+        summary.alignment = .center
+        summary.lineBreakMode = .byTruncatingTail
+        summary.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        let stack = NSStackView(views: [header, summary])
+        stack.orientation = .vertical
+        stack.spacing = 0
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(stack)
+        NSLayoutConstraint.activate([
+            stack.topAnchor.constraint(equalTo: topAnchor, constant: 3),
+            stack.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -3),
+            stack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 8),
+            stack.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -8),
+        ])
+        // One button to accessibility, its words its label.
+        for label in [header, summary] { label.setAccessibilityElement(false) }
+        setAccessibilityElement(true)
+        setAccessibilityRole(.button)
+        addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .activeInKeyWindow, .inVisibleRect], owner: self))
+    }
+
+    required init?(coder: NSCoder) { fatalError("made in code") }
+
+    func show(header text: String, summary words: String) {
+        header.stringValue = text
+        summary.stringValue = words
+        setAccessibilityLabel("\(text): \(words)")
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        guard hovering || pressing else { return }
+        NSColor.labelColor.withAlphaComponent(pressing ? 0.12 : 0.06).setFill()
+        NSBezierPath(roundedRect: bounds, xRadius: 6, yRadius: 6).fill()
+    }
+
+    /// The chip takes every press in its bounds, its words included.
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        frame.contains(point) ? self : nil
+    }
+
+    override func mouseEntered(with event: NSEvent) { hovering = true }
+    override func mouseExited(with event: NSEvent) { hovering = false }
+    override func mouseDown(with event: NSEvent) { pressing = true }
+
+    override func mouseUp(with event: NSEvent) {
+        pressing = false
+        if bounds.contains(convert(event.locationInWindow, from: nil)) { onPress?() }
+    }
+
+    override func accessibilityPerformPress() -> Bool {
+        onPress?()
+        return true
     }
 }

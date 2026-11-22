@@ -70,7 +70,7 @@ final class PromptContextTests: XCTestCase {
         let session = try XCTUnwrap(UUID(uuidString: "8F6DDE47-20E5-4BB6-BC62-05D36B72ADE4"))
         let pictures = ClaudeCode.pictures(session: session, in: URL(fileURLWithPath: "/private/var/tmp"))
         XCTAssertEqual(pictures.path, "/private/var/tmp/Liven/8f6dde47-20e5-4bb6-bc62-05d36b72ade4")
-        let arguments = ClaudeCode.arguments(session: session, resuming: false, systemPrompt: "S", model: nil, checker: nil, pictures: pictures)
+        let arguments = ClaudeCode.arguments(session: session, resuming: false, systemPrompt: "S", checker: nil, pictures: pictures)
         XCTAssertEqual(arguments[arguments.firstIndex(of: "--allowedTools")! + 1],
                        "Read,Edit,Write,Read(//private/var/tmp/Liven/8f6dde47-20e5-4bb6-bc62-05d36b72ade4/**)")
         XCTAssertEqual(arguments[arguments.firstIndex(of: "--tools")! + 1], "Read,Edit,Write")

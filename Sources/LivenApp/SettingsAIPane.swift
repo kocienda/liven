@@ -1,15 +1,13 @@
 // Settings ▸ AI: which connection the prompt reaches the AI through, and under it that connection's rows on the same
 // grid. A status row, a coloured dot and a short state, with the account in its tooltip; for Claude Code where its
-// `claude` was found and the model; for the Anthropic API the key, kept in the Keychain, and the model; and Test
+// `claude` was found and the panel of its model, effort and mode, the defaults for new conversations; for the Anthropic
+// API the key, kept in the Keychain, and the panel of its model and effort; and Test
 // Connection, which sends one small request and says how long the reply took, or what went wrong, in one line.
 
 import AppKit
 import LivenAppCore
 
 final class AIPane: SettingsPane, NSPathControlDelegate {
-    /// The models Claude Code is offered: its own default, then the aliases it takes for the latest of each.
-    static let claudeModels: [(title: String, alias: String?)] = [("Claude Code’s default", nil), ("Opus", "opus"), ("Sonnet", "sonnet"), ("Haiku", "haiku")]
-
     private var choices: [AIConnectionKind: NSButton] = [:]
     private var unchosenRow: NSGridRow?
     private var claudeRows: [NSGridRow] = []
@@ -25,10 +23,11 @@ final class AIPane: SettingsPane, NSPathControlDelegate {
     private var statusRow: NSView!
 
     private let claude = NSPathControl()
-    private var claudeModel: NSPopUpButton!
+    private lazy var claudePanel = AIConfigPanel(value: Settings().aiDefaults, catalog: Settings().claudeModels, caption: AIPanelText.defaults)
     private let key = NSSecureTextField()
     private let saveKey = NSButton(title: "Save", target: nil, action: nil)
-    private let apiModel = NSPopUpButton(frame: .zero, pullsDown: false)
+    private lazy var apiPanel = AIConfigPanel(value: Settings().apiDefaults, catalog: Settings().apiModels, caption: AIPanelText.defaults,
+                                              showsMode: false, unknownTakesEffort: true)
 
     private let test = NSButton(title: "Test Connection", target: nil, action: nil)
     private let spinner = NSProgressIndicator()
@@ -73,17 +72,16 @@ final class AIPane: SettingsPane, NSPathControlDelegate {
         claude.placeholderString = "Not found"
         claude.widthAnchor.constraint(lessThanOrEqualToConstant: Self.controls).isActive = true
         claudeRows.append(row("Claude Code", claude))
-        claudeModel = Self.popUp(Self.claudeModels.map(\.title), target: self, action: #selector(claudeModelChosen))
-        claudeRows.append(row("Model", claudeModel))
-        claudeRows.append(help("Claude Code uses your own sign-in and plan. It edits the scene file in its folder and may run Liven’s checker, and is allowed nothing else."))
+        claudePanel.onChange = { Settings().aiDefaults = $0 }
+        claudeRows.append(row("Defaults", claudePanel))
+        claudeRows.append(help("Claude Code uses your own sign-in and plan. It edits the scene file in its folder and runs Liven’s own commands without asking; anything else is for the mode to allow, or to put to you."))
 
         key.placeholderString = "sk-ant-…"
         key.widthAnchor.constraint(equalToConstant: 240).isActive = true
         apiRows.append(row("API key", NSStackView(views: [key, saveKey])))
         apiRows.append(help("Stored in your Keychain. The API bills each request to the key, apart from any Claude plan."))
-        apiModel.target = self
-        apiModel.action = #selector(apiModelChosen)
-        apiRows.append(row("Model", apiModel))
+        apiPanel.onChange = { Settings().apiDefaults = $0 }
+        apiRows.append(row("Defaults", apiPanel))
 
         spinner.style = .spinning
         spinner.controlSize = .small
@@ -97,7 +95,6 @@ final class AIPane: SettingsPane, NSPathControlDelegate {
         testing.spacing = 6
         sharedRows.append(row(nil, testing))
         grid.row(at: grid.numberOfRows - 1).topPadding = 6
-        showModels([(AnthropicAPI.defaultModel, "Claude Opus 5.5")])
     }
 
     override func viewDidAppear() {
@@ -109,7 +106,8 @@ final class AIPane: SettingsPane, NSPathControlDelegate {
         let chosen = Settings().connection
         for (kind, button) in choices { button.state = kind == chosen ? .on : .off }
         claude.url = ClaudeCode.find(Settings())
-        claudeModel.selectItem(at: Self.claudeModels.firstIndex { $0.alias == Settings().claudeModel } ?? 0)
+        claudePanel.show(Settings().aiDefaults, catalog: Settings().claudeModels)
+        apiPanel.show(Settings().apiDefaults, catalog: Settings().apiModels)
         guard shownKind != .some(chosen) else {
             showStatus()
             return
@@ -167,6 +165,10 @@ final class AIPane: SettingsPane, NSPathControlDelegate {
             guard !Task.isCancelled else { return }
             self?.claudeState = found
             self?.showStatus()
+            // The handshake alone, no prompt: the models Claude Code offers now land in the defaults, and the panel
+            // follows them.
+            guard found.isReady else { return }
+            await ClaudeCodeConnection.catalog()
         }
     }
 
@@ -184,10 +186,6 @@ final class AIPane: SettingsPane, NSPathControlDelegate {
 
     @objc private func getClicked() {
         NSWorkspace.shared.open(ClaudeCode.homepage)
-    }
-
-    @objc private func claudeModelChosen() {
-        Settings().claudeModel = Self.claudeModels[claudeModel.indexOfSelectedItem].alias
     }
 
     /// The path's menu: Choose… a `claude`, Reveal it in the Finder, and Look on the PATH again once one is named.
@@ -231,27 +229,8 @@ final class AIPane: SettingsPane, NSPathControlDelegate {
     private func refreshAPI() {
         showStatus()
         guard AnthropicKey.isSet else { return }
-        Task { [weak self] in
-            guard let models = try? await AnthropicAPIConnection.models(), !models.isEmpty else { return }
-            self?.showModels(models)
-        }
-    }
-
-    /// The pop-up filled with `models`, the chosen one kept in it even when the list does not name it.
-    private func showModels(_ models: [(id: String, name: String)]) {
-        var list = models
-        let chosen = Settings().apiModel
-        if !list.contains(where: { $0.id == chosen }) { list.insert((chosen, chosen), at: 0) }
-        apiModel.removeAllItems()
-        for entry in list {
-            apiModel.addItem(withTitle: entry.name == entry.id ? entry.id : "\(entry.name) (\(entry.id))")
-            apiModel.lastItem?.representedObject = entry.id
-        }
-        apiModel.selectItem(at: list.firstIndex { $0.id == chosen } ?? 0)
-    }
-
-    @objc private func apiModelChosen() {
-        if let id = apiModel.selectedItem?.representedObject as? String { Settings().apiModel = id }
+        // What the API lists lands in the defaults, and the panel follows them.
+        Task { _ = try? await AnthropicAPIConnection.models() }
     }
 
     @objc private func saveKeyClicked() {

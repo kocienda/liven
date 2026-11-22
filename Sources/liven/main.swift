@@ -12,6 +12,8 @@
 //                          --height …] [--no-ground])
 //                                             every scene of a folder: a movie, the frames, or the stills of each
 //     liven shapes                            the vocabulary
+//     liven style [<name> | <file>]           a style's values as TOML: a built-in or library style by name, a style
+//                                             file, or the style a scene file is drawn in; with none, `tug`
 //
 //     --style <name|path>    draw in this style, whatever the scene names
 //     --styles <dir>         where `<name>.toml` styles are (else `styles/overture` under the current directory,
@@ -60,6 +62,7 @@ usage: liven render <scene> (--frames <dir> | --movie <file> [--codec prores|h26
        liven check <scene> [--style <s>] [--styles <dir>] [--props <dir>] [--bind <json>]
        liven export <folder> --out <dir> (--movie [--codec prores|h264|hevc] | --frames | --stills [--scale <n> | --width <px> | --height <px>] [--no-ground]) [--style <s>] [--styles <dir>] [--props <dir>] [--bind <json>]
        liven shapes
+       liven style [<name> | <style file> | <scene>] [--style <s>] [--styles <dir>]
        --library <dir> stands for --styles <dir>/styles wherever --styles is taken
 """
 
@@ -100,7 +103,9 @@ while i < args.count {
         i += 1
     }
 }
-guard ["render", "still", "check", "export"].contains(command), positional.count == 1 else { fail(usage, code: 2) }
+guard ["render", "still", "check", "export", "style"].contains(command), positional.count == 1 || (command == "style" && positional.isEmpty) else {
+    fail(usage, code: 2)
+}
 let styles: URL? = {
     if let given = options["--styles"]?.last { return URL(fileURLWithPath: given) }
     if let library = options["--library"]?.last { return URL(fileURLWithPath: library).appendingPathComponent("styles") }
@@ -109,6 +114,18 @@ let styles: URL? = {
     return FileManager.default.fileExists(atPath: here.path, isDirectory: &isDir) && isDir.boolValue ? here : nil
 }()
 let props = options["--props"]?.last.map { URL(fileURLWithPath: $0) }
+
+// `style` prints a style's values and writes nothing.
+if command == "style" {
+    let other = ["--frames", "--movie", "--codec", "--out", "--at", "--still", "--scale", "--width", "--height", "--panel", "--props", "--bind", "--no-ground"]
+    if let one = other.first(where: { options[$0] != nil }) { fail("\(one) is not for style: it prints a style and draws nothing", code: 2) }
+    do {
+        print(try Style.resolve(positional.first, style: options["--style"]?.last, styles: styles).toml, terminator: "")
+        exit(0)
+    } catch {
+        fail("\(error)")
+    }
+}
 
 /// A still's size from `--scale`, `--width` or `--height`: the frame's own with none of them.
 func stillSize() -> StillSize {

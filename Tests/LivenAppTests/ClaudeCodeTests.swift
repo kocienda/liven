@@ -28,21 +28,24 @@ final class ClaudeCodeTests: XCTestCase {
 
     func testThePromptsArgumentsStartTheSessionThenResumeIt() throws {
         let session = try XCTUnwrap(UUID(uuidString: "8F6DDE47-20E5-4BB6-BC62-05D36B72ADE4"))
-        let first = ClaudeCode.arguments(session: session, resuming: false, systemPrompt: "S", model: nil, checker: nil)
+        let first = ClaudeCode.arguments(session: session, resuming: false, systemPrompt: "S", checker: nil)
         XCTAssertEqual(first, [
-            "-p", "--output-format", "stream-json", "--verbose", "--include-partial-messages",
-            "--permission-mode", "acceptEdits", "--permission-prompts", "none", "--strict-mcp-config",
+            "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--include-partial-messages",
+            "--permission-prompt-tool", "stdio", "--strict-mcp-config",
             "--tools", "Read,Edit,Write", "--allowedTools", "Read,Edit,Write",
             "--append-system-prompt", "S", "--session-id", "8f6dde47-20e5-4bb6-bc62-05d36b72ade4",
+            "--permission-mode", "auto",
         ])
-        let later = ClaudeCode.arguments(session: session, resuming: true, systemPrompt: "S", model: "opus", checker: URL(fileURLWithPath: "/Applications/Liven.app/Contents/Resources/liven"))
-        XCTAssertEqual(Array(later.suffix(4)), ["--resume", "8f6dde47-20e5-4bb6-bc62-05d36b72ade4", "--model", "opus"])
+        let later = ClaudeCode.arguments(session: session, resuming: true, systemPrompt: "S", ai: AISettings(model: "opus", mode: .manual),
+                                         checker: URL(fileURLWithPath: "/Applications/Liven.app/Contents/Resources/liven"))
+        XCTAssertEqual(Array(later.suffix(6)), ["--resume", "8f6dde47-20e5-4bb6-bc62-05d36b72ade4", "--model", "opus", "--permission-mode", "manual"])
         XCTAssertEqual(later[later.firstIndex(of: "--tools")! + 1], "Read,Edit,Write,Bash")
-        XCTAssertEqual(later[later.firstIndex(of: "--allowedTools")! + 1], "Read,Edit,Write,Bash(/Applications/Liven.app/Contents/Resources/liven check *),Bash(/Applications/Liven.app/Contents/Resources/liven still *)")
+        let liven = "/Applications/Liven.app/Contents/Resources/liven"
+        XCTAssertEqual(later[later.firstIndex(of: "--allowedTools")! + 1], "Read,Edit,Write,Bash(\(liven) check *),Bash(\(liven) still *),Bash(\(liven) shapes),Bash(\(liven) style),Bash(\(liven) style *)")
         // Another scene's session, copied by Save As…, is forked into this one's rather than resumed in place.
         let other = try XCTUnwrap(UUID(uuidString: "00000000-0000-4000-8000-000000000000"))
-        let forked = ClaudeCode.arguments(session: session, resuming: false, forking: other, systemPrompt: "S", model: nil, checker: nil)
-        XCTAssertEqual(Array(forked.suffix(5)), ["--resume", "00000000-0000-4000-8000-000000000000", "--fork-session",
+        let forked = ClaudeCode.arguments(session: session, resuming: false, forking: other, systemPrompt: "S", checker: nil)
+        XCTAssertEqual(Array(forked.suffix(7).prefix(5)), ["--resume", "00000000-0000-4000-8000-000000000000", "--fork-session",
                                                  "--session-id", "8f6dde47-20e5-4bb6-bc62-05d36b72ade4"])
     }
 
@@ -55,6 +58,27 @@ final class ClaudeCodeTests: XCTestCase {
         XCTAssertTrue(full.contains("`/R/liven.md`"))
         XCTAssertTrue(full.contains("`/R/liven check /tmp/s/hello.toml`"))
         XCTAssertFalse(full.contains("liven still"))
+    }
+
+    /// With the checker, the AI is told to run it alone and by its full path, since a chained command is refused, and
+    /// what `shapes` and `style` are for; with the app's styles folder, each command names it.
+    func testTheSystemPromptSaysToRunLivenAloneAndWhatShapesAndStyleAreFor() {
+        let scene = URL(fileURLWithPath: "/tmp/s/hello.toml")
+        let checker = URL(fileURLWithPath: "/R/liven")
+        let prompt = ClaudeCode.systemPrompt(scene: scene, reference: nil, checker: checker, pictures: URL(fileURLWithPath: "/p"))
+        XCTAssertTrue(prompt.contains("one command per call: never after `cd`, never piped"))
+        XCTAssertTrue(prompt.contains("`/R/liven shapes` lists the kinds of shape"))
+        XCTAssertTrue(prompt.contains("`/R/liven style /tmp/s/hello.toml` prints the values of the style the scene is drawn in"))
+        XCTAssertTrue(prompt.contains("`/R/liven style <name>` prints a style by name"))
+        XCTAssertTrue(prompt.contains("never the engine's source"))
+        XCTAssertFalse(prompt.contains("--styles"))
+        XCTAssertFalse(ClaudeCode.systemPrompt(scene: scene, reference: nil, checker: nil).contains("one command per call"))
+
+        let library = ClaudeCode.systemPrompt(scene: scene, reference: nil, checker: checker, pictures: URL(fileURLWithPath: "/p"),
+                                              styles: URL(fileURLWithPath: "/Lib/styles"))
+        XCTAssertTrue(library.contains("`/R/liven check /tmp/s/hello.toml --styles /Lib/styles`"))
+        XCTAssertTrue(library.contains("`/R/liven style /tmp/s/hello.toml --styles /Lib/styles`"))
+        XCTAssertTrue(library.contains("--out /p/<name>.png --styles /Lib/styles`"))
     }
 
     /// With the checker and the session's pictures folder, the AI is told to draw a still there and look at it before
@@ -193,20 +217,15 @@ final class ClaudeCodeTests: XCTestCase {
         XCTAssertEqual(Carried.checker(in: carrying)?.standardizedFileURL, checker.standardizedFileURL)
     }
 
-    func testTheClaudeCodeSettingsKeepThePathAndModel() {
+    func testTheClaudeCodeSettingsKeepThePath() {
         let suite = "liven-claude-\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suite)!
         defer { defaults.removePersistentDomain(forName: suite) }
         let settings = Settings(defaults)
         XCTAssertNil(settings.claudePath)
-        XCTAssertNil(settings.claudeModel)
         settings.claudePath = "/opt/tools/claude"
-        settings.claudeModel = "sonnet"
         XCTAssertEqual(Settings(defaults).claudePath, "/opt/tools/claude")
-        XCTAssertEqual(Settings(defaults).claudeModel, "sonnet")
         settings.claudePath = ""
-        settings.claudeModel = nil
         XCTAssertNil(Settings(defaults).claudePath)
-        XCTAssertNil(Settings(defaults).claudeModel)
     }
 }

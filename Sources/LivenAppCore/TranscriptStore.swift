@@ -3,8 +3,9 @@
 // transcript as JSON, the pictures its image blocks show (copied in, since what drew them keeps them in a temporary
 // folder removed at quit), and a small file naming the scene's path for a person looking in the folder.
 // Beside the transcript is the conversation each connection needs to go on with it: the Claude Code session's id and
-// the API's message history. A scene saved under another name starts with a copy of its folder; Clear Transcript
-// removes it.
+// the API's message history, and the scene's own AI settings and allow rules (`SceneAI`). A scene saved under another
+// name starts with a copy of its folder, settings and all; Clear Transcript removes it, and the scene goes back to
+// the defaults.
 
 import Clay
 import CryptoKit
@@ -27,6 +28,7 @@ public struct TranscriptStore {
 
     static let transcriptName = "transcript.json"
     static let conversationName = "conversation.json"
+    static let aiName = "ai.json"
     static let sceneName = "scene.txt"
     static let picturesName = "pictures"
 
@@ -134,6 +136,28 @@ public struct TranscriptStore {
         try JSONSerialization.data(withJSONObject: object, options: [.sortedKeys]).write(to: file, options: .atomic)
     }
 
+    /// The scene's own AI settings and allow rules; none when nothing is kept or what is kept does not read.
+    public func loadSceneAI(for scene: URL) -> SceneAI {
+        guard let data = try? Data(contentsOf: folder(for: scene).appendingPathComponent(Self.aiName)),
+              let kept = try? JSONDecoder().decode(SceneAI.self, from: data) else { return SceneAI() }
+        return kept
+    }
+
+    /// Writes the scene's AI settings beside its transcript; with none of its own, removes what was kept.
+    public func saveSceneAI(_ ai: SceneAI, for scene: URL) throws {
+        let file = folder(for: scene).appendingPathComponent(Self.aiName)
+        guard !ai.isEmpty else {
+            try? FileManager.default.removeItem(at: file)
+            return
+        }
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        try FileManager.default.createDirectory(at: folder(for: scene), withIntermediateDirectories: true)
+        try encoder.encode(ai).write(to: file, options: .atomic)
+        try Data((scene.standardizedFileURL.path + "\n").utf8)
+            .write(to: folder(for: scene).appendingPathComponent(Self.sceneName), options: .atomic)
+    }
+
     /// Save As…: the scene's folder copied to the new scene's, its pictures with it and the copy's blocks showing
     /// them there. The copy's Claude Code session is marked to be forked, so the new scene's next prompt begins a
     /// conversation of its own from it rather than going on in the old scene's. A folder the new scene had is
@@ -163,7 +187,7 @@ public struct TranscriptStore {
         }
     }
 
-    /// Clear Transcript: the scene's folder removed, transcript, pictures and conversation.
+    /// Clear Transcript: the scene's folder removed, transcript, pictures, conversation and AI settings.
     public func clear(for scene: URL) {
         try? FileManager.default.removeItem(at: folder(for: scene))
     }

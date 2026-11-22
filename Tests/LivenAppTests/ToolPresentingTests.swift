@@ -90,6 +90,39 @@ final class ToolPresentingTests: XCTestCase {
         XCTAssertEqual(present("draw_frame", ["at": "settle"])?.title, "Draw frame at settle")
     }
 
+    /// A call the permissions refused is one line in the caution tone, "not allowed", or "denied by you" when the
+    /// user said no in Liven, with the command and the refusal folded under it; any other failure is still a failure.
+    func testARefusedCallIsOneCautionedLineWithItsRefusalFoldedUnderIt() {
+        let command = "cd /work; \(checker.path) shapes | head -40"
+        let refusal = "This Bash command contains multiple operations. The following part requires approval: cd /work"
+        let refused = present("Bash", ["command": command], result: refusal, failed: true)
+        XCTAssertEqual(refused?.title, "Run")
+        XCTAssertEqual(refused?.target, command)
+        XCTAssertEqual(refused?.result, "not allowed")
+        XCTAssertEqual(refused?.tone, .caution)
+        XCTAssertEqual(refused?.body, .text(command + "\n\n" + refusal))
+
+        let shapes = "\(checker.path) check \(scene.path)"
+        let checked = present("Bash", ["command": shapes], result: "Permission for this tool use was denied.", failed: true)
+        XCTAssertEqual(checked?.title, "Check")
+        XCTAssertEqual(checked?.result, "not allowed")
+
+        let denied = present("Edit", ["file_path": scene.path], result: ToolPresenting.Refusal.deniedMessage, failed: true)
+        XCTAssertEqual(denied?.title, "Edit scene")
+        XCTAssertEqual(denied?.result, "denied by you")
+        XCTAssertEqual(denied?.tone, .caution)
+        XCTAssertNil(denied?.body, "a refused tool that is not a command opens to Clay's own input and result")
+
+        let other = present("WebFetch", ["url": "https://example.com"], result: "Claude requested permissions to use WebFetch, but you haven't granted it yet.", failed: true)
+        XCTAssertEqual(other?.result, "not allowed")
+        XCTAssertNil(other?.title)
+
+        let failed = present("Bash", ["command": "ls /nowhere"], result: "Exit code 1\nls: /nowhere: No such file", failed: true)
+        XCTAssertNil(failed?.tone)
+        XCTAssertNil(ToolPresenting.Refusal("Exit code 1"))
+        XCTAssertNil(present("Bash", ["command": "ls"], result: "requires approval", failed: false)?.tone, "only a failed call is refused")
+    }
+
     func testAnyOtherCommandIsRunAndAnyOtherToolIsClays() {
         let run = present("Bash", ["command": "ls -la"], result: "total 0")
         XCTAssertEqual(run?.title, "Run")

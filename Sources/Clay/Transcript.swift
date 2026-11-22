@@ -78,6 +78,13 @@ public struct Turn: Codable, Equatable, Identifiable, Sendable {
 
     public var isRunning: Bool { outcome == nil }
 
+    /// Whether a tool call of the turn running waits on the user's answer.
+    public var isAsking: Bool {
+        isRunning && blocks.contains { block in
+            if case .tool(let call) = block.kind { return call.ask != nil } else { return false }
+        }
+    }
+
     /// How long the turn ran, or has run so far at `now`.
     public func duration(at now: Date = Date()) -> TimeInterval {
         max(0, (end ?? now).timeIntervalSince(start))
@@ -158,6 +165,8 @@ public struct Turn: Codable, Equatable, Identifiable, Sendable {
             finishTool(id: id, result: result, failed: failed)
         case .toolPresented(let id, let presentation):
             updateTool(id: id) { $0.presentation = presentation }
+        case .toolAsked(let id, let ask):
+            updateTool(id: id) { $0.ask = ask }
         case .usage(let usage):
             tokens = (tokens ?? 0) + usage.total
             context = usage.total
@@ -166,14 +175,16 @@ public struct Turn: Codable, Equatable, Identifiable, Sendable {
         }
     }
 
-    /// Ends the turn. A tool call still running ends with it, failed unless the turn finished.
+    /// Ends the turn. A tool call still running ends with it, failed unless the turn finished, and nothing is asked any
+    /// longer.
     public mutating func finish(_ outcome: Outcome, at end: Date, tokens: Int? = nil) {
         self.outcome = outcome
         self.end = end
         if let tokens { self.tokens = tokens }
         for index in blocks.indices {
-            if case .tool(var call) = blocks[index].kind, call.state == .running {
-                call.state = outcome == .finished ? .done : .failed
+            if case .tool(var call) = blocks[index].kind, call.state == .running || call.ask != nil {
+                if call.state == .running { call.state = outcome == .finished ? .done : .failed }
+                call.ask = nil
                 blocks[index].kind = .tool(call)
             }
         }
@@ -192,6 +203,8 @@ public enum TurnEvent: Equatable, Sendable {
     case toolFinished(id: String, result: String?, failed: Bool)
     /// How the host wants a tool call shown: its name in the host's words, its result word, its body.
     case toolPresented(id: String, ToolPresentation)
+    /// The host asks the user whether the call may run, or no longer asks (nil).
+    case toolAsked(id: String, ToolAsk?)
     /// What one request of the turn took in and gave out.
     case usage(Usage)
     /// The size of the model's window.
@@ -260,9 +273,11 @@ public struct ToolCall: Codable, Equatable, Identifiable, Sendable {
     public var state: State
     /// How the host shows the call; nil shows it by its own name, with its input and result as text.
     public var presentation: ToolPresentation?
+    /// What the user is asked about the call while it waits on their answer; nil when nothing is asked.
+    public var ask: ToolAsk?
 
     public init(id: String, name: String, target: String = "", input: String = "", result: String? = nil,
-                state: State = .running, presentation: ToolPresentation? = nil) {
+                state: State = .running, presentation: ToolPresentation? = nil, ask: ToolAsk? = nil) {
         self.id = id
         self.name = name
         self.target = target
@@ -270,6 +285,7 @@ public struct ToolCall: Codable, Equatable, Identifiable, Sendable {
         self.result = result
         self.state = state
         self.presentation = presentation
+        self.ask = ask
     }
 
     public enum State: String, Codable, Equatable, Sendable {
@@ -288,13 +304,59 @@ public struct ToolPresentation: Codable, Equatable, Sendable {
     public var result: String?
     /// What the call opens to; nil shows its input and result as text.
     public var body: ToolBody?
+    /// The tone its dot and result word take in place of the state's; nil keeps the state's. A call refused by a
+    /// permission is `caution`: a decision made about it, not an error in the tool.
+    public var tone: ToolTone?
 
-    public init(title: String? = nil, target: String? = nil, result: String? = nil, body: ToolBody? = nil) {
+    public init(title: String? = nil, target: String? = nil, result: String? = nil, body: ToolBody? = nil, tone: ToolTone? = nil) {
         self.title = title
         self.target = target
         self.result = result
         self.body = body
+        self.tone = tone
     }
+}
+
+/// What a host asks the user about a tool call before it runs: what the call would do, in full, and the answers the
+/// user may give, each a button under it. The default answer is the one Return gives, the cancel answer Escape's.
+public struct ToolAsk: Codable, Equatable, Sendable {
+    /// The words the call's header ends on while it waits ("needs your approval").
+    public var word: String
+    /// What the call would do, in full: the command, or the path.
+    public var detail: String
+    public var choices: [ToolChoice]
+
+    public init(word: String, detail: String, choices: [ToolChoice]) {
+        self.word = word
+        self.detail = detail
+        self.choices = choices
+    }
+
+    /// The answer Return gives.
+    public var defaultChoice: ToolChoice? { choices.first { $0.role == .default } }
+    /// The answer Escape gives.
+    public var cancelChoice: ToolChoice? { choices.first { $0.role == .cancel } }
+}
+
+/// One answer to an ask: what the host knows it by, its button's title, and whether a key gives it.
+public struct ToolChoice: Codable, Equatable, Sendable {
+    public enum Role: String, Codable, Equatable, Sendable { case `default`, cancel, other }
+
+    public var id: String
+    public var title: String
+    public var role: Role
+
+    public init(id: String, title: String, role: Role = .other) {
+        self.id = id
+        self.title = title
+        self.role = role
+    }
+}
+
+/// A tone a host may give a tool call in place of its state's.
+public enum ToolTone: String, Codable, Equatable, Sendable {
+    /// Allowed to stand, but not done: a call the permissions refused.
+    case caution
 }
 
 /// What a tool call opens to.

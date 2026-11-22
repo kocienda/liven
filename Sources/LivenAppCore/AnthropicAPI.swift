@@ -107,15 +107,16 @@ public enum AnthropicAPI {
     }
 
     /// The body of one request.
-    public static func body(model: String, system: [[String: Any]], messages: [[String: Any]], stream: Bool = true, tools: [[String: Any]]? = AnthropicAPI.tools, maxTokens: Int = AnthropicAPI.maxTokens) -> [String: Any] {
+    /// `effort` is sent as `output_config.effort`; none sends no `output_config`, for a model that takes no effort.
+    public static func body(model: String, system: [[String: Any]], messages: [[String: Any]], stream: Bool = true, tools: [[String: Any]]? = AnthropicAPI.tools, maxTokens: Int = AnthropicAPI.maxTokens, effort: String? = AnthropicAPI.effort) -> [String: Any] {
         var body: [String: Any] = [
             "model": model,
             "max_tokens": maxTokens,
             "stream": stream,
             "system": system,
             "messages": messages,
-            "output_config": ["effort": effort],
         ]
+        if let effort { body["output_config"] = ["effort": effort] }
         if let tools { body["tools"] = tools }
         if takesFallbacks(model) { body["fallbacks"] = "default" }
         return body
@@ -141,12 +142,17 @@ public enum AnthropicAPI {
         return message
     }
 
-    /// The models a key may use, from `/v1/models`: their ids and names, newest first as the API lists them.
-    public static func models(_ data: Data) -> [(id: String, name: String)] {
+    /// The models a key may use, from `/v1/models`, newest first as the API lists them, with the effort levels each takes, read from its `capabilities.effort`: a level is
+    /// taken when the leaf under its name says `supported`, and none when effort itself is not supported. A model the
+    /// list says nothing about effort for takes none.
+    public static func models(_ data: Data) -> [ModelChoice] {
         guard let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any], let list = object["data"] as? [[String: Any]] else { return [] }
         return list.compactMap { model in
             guard let id = model["id"] as? String else { return nil }
-            return (id, model["display_name"] as? String ?? id)
+            let effort = (model["capabilities"] as? [String: Any])?["effort"] as? [String: Any]
+            func supported(_ node: Any?) -> Bool { (node as? [String: Any])?["supported"] as? Bool == true }
+            let levels = supported(effort) ? Effort.allCases.filter { supported(effort?[$0.rawValue]) } : []
+            return ModelChoice(value: id, displayName: model["display_name"] as? String ?? id, effortLevels: levels)
         }
     }
 }
@@ -414,11 +420,13 @@ public protocol MessageStream {
 public struct ToolLoop {
     public var history: [[String: Any]]
     public let model: String
+    public let effort: String?
     public let system: [[String: Any]]
 
-    public init(history: [[String: Any]] = [], model: String, system: [[String: Any]]) {
+    public init(history: [[String: Any]] = [], model: String, effort: String? = AnthropicAPI.effort, system: [[String: Any]]) {
         self.history = history
         self.model = model
+        self.effort = effort
         self.system = system
     }
 
@@ -435,7 +443,7 @@ public struct ToolLoop {
         }
         for _ in 0..<AnthropicAPI.rounds {
             var reader = MessageReader(scene: scene.lastPathComponent)
-            let body = AnthropicAPI.body(model: model, system: system, messages: history)
+            let body = AnthropicAPI.body(model: model, system: system, messages: history, effort: effort)
             for try await line in try await stream.lines(body) {
                 for event in reader.read(line) { report(event) }
             }
@@ -558,6 +566,8 @@ public final class AnthropicAPIConnection: Connection {
     private let reference: URL?
     /// The conversation so far, as the API is sent it; kept with the transcript, so it goes on after the app quits.
     public var history: [[String: Any]] = []
+    /// The scene's own model and effort, kept with its transcript; nil follows the defaults in Settings ▸ AI.
+    public var scene: AISettings?
 
     public init(settings: Settings = Settings(), reference: URL? = Carried.reference()) {
         self.settings = settings
@@ -583,7 +593,9 @@ public final class AnthropicAPIConnection: Connection {
         do { file = try SceneFile(contentsOf: request.scene) } catch { throw ConnectionFailure("The scene does not read, so the AI cannot change it: \(error)") }
         var tools = SceneTools(file: file, options: settings.options(for: request.scene))
         let text = reference.flatMap { try? String(contentsOf: $0, encoding: .utf8) }
-        var loop = ToolLoop(history: history, model: settings.apiModel, system: AnthropicAPI.system(reference: text))
+        let ai = scene ?? settings.apiDefaults
+        var loop = ToolLoop(history: history, model: ai.model, effort: ai.requestEffort(in: settings.apiModels)?.rawValue,
+                            system: AnthropicAPI.system(reference: text))
         try await loop.run(request.prompt, scene: request.scene, context: request.context, tools: &tools, over: URLSessionStream(key: key), pictures: picturesFolder, report: report)
         history = loop.history
     }
@@ -591,8 +603,9 @@ public final class AnthropicAPIConnection: Connection {
     /// The Test button: one small request with no tools, answered with what came back.
     public static func test(_ settings: Settings = Settings()) async throws -> String {
         guard let key = AnthropicKey.read() else { throw noKey }
-        let model = settings.apiModel
-        let body = AnthropicAPI.body(model: model, system: [["type": "text", "text": "Answer in one word."]], messages: [["role": "user", "content": "Reply with the single word: ready"]], tools: nil, maxTokens: 2000)
+        let ai = settings.apiDefaults, model = ai.model
+        let body = AnthropicAPI.body(model: model, system: [["type": "text", "text": "Answer in one word."]], messages: [["role": "user", "content": "Reply with the single word: ready"]], tools: nil, maxTokens: 2000,
+                                     effort: ai.requestEffort(in: settings.apiModels)?.rawValue)
         var reader = MessageReader()
         for try await line in try await URLSessionStream(key: key).lines(body) { _ = reader.read(line) }
         if let error = reader.error { throw ConnectionFailure(error) }
@@ -600,14 +613,16 @@ public final class AnthropicAPIConnection: Connection {
         return "\(model) answered “\(reader.text.trimmingCharacters(in: .whitespacesAndNewlines))”"
     }
 
-    /// The models the kept key may use, for the pane's popup.
-    public static func models() async throws -> [(id: String, name: String)] {
+    /// The models the kept key may use, for the pane's list, kept in the defaults for the next.
+    public static func models(_ settings: Settings = Settings()) async throws -> [ModelChoice] {
         guard let key = AnthropicKey.read() else { throw noKey }
         var request = URLRequest(url: AnthropicAPI.modelsEndpoint)
         for (field, value) in AnthropicAPI.headers(key: key, model: nil) where field != "content-type" { request.setValue(value, forHTTPHeaderField: field) }
         let (data, response) = try await URLSession.shared.data(for: request)
         if let status = (response as? HTTPURLResponse)?.statusCode, status != 200 { throw ConnectionFailure(URLSessionStream.failure(status: status, data)) }
-        return AnthropicAPI.models(data)
+        let models = AnthropicAPI.models(data)
+        if !models.isEmpty { settings.apiModels = models }
+        return models
     }
 }
 

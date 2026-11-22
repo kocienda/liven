@@ -56,7 +56,6 @@ public protocol Connection: AnyObject {
 extension Settings {
     static let connectionKey = "AIConnection"
     static let claudePathKey = "ClaudeCodePath"
-    static let claudeModelKey = "ClaudeCodeModel"
 
     /// The connection the prompt uses; none until one is chosen, in the AI pane or by the app on first use. A value
     /// the defaults hold that names no connection reads as none.
@@ -69,11 +68,5 @@ extension Settings {
     public var claudePath: String? {
         get { defaults.string(forKey: Self.claudePathKey).flatMap { $0.isEmpty ? nil : $0 } }
         nonmutating set { defaults.set(newValue.flatMap { $0.isEmpty ? nil : $0 }, forKey: Self.claudePathKey) }
-    }
-
-    /// The model Claude Code is asked for with `--model`; none is Claude Code's own default.
-    public var claudeModel: String? {
-        get { defaults.string(forKey: Self.claudeModelKey).flatMap { $0.isEmpty ? nil : $0 } }
-        nonmutating set { defaults.set(newValue.flatMap { $0.isEmpty ? nil : $0 }, forKey: Self.claudeModelKey) }
     }
 }

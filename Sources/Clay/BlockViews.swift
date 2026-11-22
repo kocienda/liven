@@ -5,7 +5,7 @@ import QuartzCore
 
 /// The dot a block's header leads with: the only colour on the header and its only signal of state.
 final class ClayDotView: NSView {
-    enum State: Equatable { case running, done, failed, none }
+    enum State: Equatable { case running, done, failed, caution, none }
 
     private let tokens: ClayTokens
     private let side: CGFloat = 7
@@ -42,6 +42,7 @@ final class ClayDotView: NSView {
         case .running: colour = tokens.accent
         case .done: colour = tokens.good
         case .failed: colour = tokens.danger
+        case .caution: colour = tokens.caution
         case .none: colour = tokens.faint
         }
         effectiveAppearance.performAsCurrentDrawingAppearance {
@@ -235,10 +236,15 @@ final class ClayToolBlockView: NSView {
     private var call = ToolCall(id: "", name: "")
     private var started: Date?
     private var timer: Timer?
+    /// What the user is asked about the call, under its header while it waits on them.
+    let askView: ClayAskView
+    /// The user answered the call's ask: its id, and the choice's.
+    var onChoose: ((_ tool: String, _ choice: String) -> Void)?
 
     init(tokens: ClayTokens) {
         self.tokens = tokens
         dot = ClayDotView(tokens: tokens)
+        askView = ClayAskView(tokens: tokens)
         super.init(frame: .zero)
         translatesAutoresizingMaskIntoConstraints = false
 
@@ -264,9 +270,16 @@ final class ClayToolBlockView: NSView {
         band.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         band.isHidden = true
 
-        let stack = clayStack(self, [header, band, clip])
+        askView.isHidden = true
+        let stack = clayStack(self, [header, band, askView, clip])
+        askView.onChoose = { [weak self] choice in
+            guard let self else { return }
+            self.onChoose?(self.call.id, choice)
+        }
         NSLayoutConstraint.activate([
             header.widthAnchor.constraint(equalTo: stack.widthAnchor),
+            askView.leadingAnchor.constraint(equalTo: stack.leadingAnchor, constant: clayBodyInset),
+            askView.trailingAnchor.constraint(equalTo: stack.trailingAnchor),
             band.leadingAnchor.constraint(equalTo: stack.leadingAnchor, constant: clayBodyInset),
             band.trailingAnchor.constraint(lessThanOrEqualTo: stack.trailingAnchor),
             clip.widthAnchor.constraint(equalTo: stack.widthAnchor),
@@ -288,6 +301,8 @@ final class ClayToolBlockView: NSView {
     var bandText: String? { band.isHidden ? nil : band.stringValue }
     var isOpen: Bool { fold.open }
     var hasChevron: Bool { !chevron.isHidden }
+    /// Whether the call's ask shows.
+    var isAsking: Bool { !askView.isHidden }
 
     // MARK: Showing a call
 
@@ -297,11 +312,18 @@ final class ClayToolBlockView: NSView {
         if title.stringValue != words { title.stringValue = words }
         title.toolTip = words
         switch call.state {
+        case _ where call.ask != nil: dot.show(.caution)
         case .running: dot.show(.running)
-        case .done: dot.show(.done)
-        case .failed: dot.show(.failed)
+        case .done, .failed:
+            if ClayToolText.cautioned(call) { dot.show(.caution) } else { dot.show(call.state == .failed ? .failed : .done) }
         }
-        if call.state == .running {
+        if let ask = call.ask {
+            // Waiting on the user: no clock runs, and the header ends on what it waits for.
+            clock.isHidden = true
+            result.stringValue = ask.word
+            result.isHidden = ask.word.isEmpty
+            result.textColor = tokens.caution
+        } else if call.state == .running {
             if started == nil { started = now }
             clock.isHidden = false
             result.isHidden = true
@@ -311,9 +333,10 @@ final class ClayToolBlockView: NSView {
             let word = ClayToolText.result(call) ?? ""
             result.stringValue = word
             result.isHidden = word.isEmpty
-            result.textColor = call.state == .failed ? tokens.danger : tokens.muted
+            result.textColor = ClayToolText.cautioned(call) ? tokens.caution : call.state == .failed ? tokens.danger : tokens.muted
         }
         updateTimer()
+        askView.show(call.ask)
         band.stringValue = ClayToolText.errorLine(call) ?? ""
         updateBand()
         chevron.isHidden = !ClayToolText.opens(call)
@@ -332,7 +355,7 @@ final class ClayToolBlockView: NSView {
     }
 
     private func updateTimer() {
-        let run = call.state == .running && window != nil
+        let run = call.state == .running && call.ask == nil && window != nil
         if run, timer == nil {
             let timer = Timer(timeInterval: 0.1, repeats: true) { [weak self] _ in self?.tick() }
             RunLoop.main.add(timer, forMode: .common)
@@ -368,6 +391,146 @@ final class ClayToolBlockView: NSView {
         updateBand()
         if fold.open, clip.body == nil || shownBody != ClayToolText.body(call) { buildBody() }
         clip.setOpen(fold.open)
+    }
+}
+
+// MARK: - An ask
+
+/// What a host asks about a tool call before it runs: the call in full, then a button for each answer. It takes the
+/// keyboard when it appears, so Return gives the default answer and Escape the cancel one while it has it; a click on
+/// it takes the keyboard back.
+final class ClayAskView: NSView {
+    private let tokens: ClayTokens
+    private let detail = NSTextField(wrappingLabelWithString: "")
+    private let buttons = NSStackView()
+    private(set) var ask: ToolAsk?
+    var onChoose: ((String) -> Void)?
+
+    init(tokens: ClayTokens) {
+        self.tokens = tokens
+        super.init(frame: .zero)
+        translatesAutoresizingMaskIntoConstraints = false
+        wantsLayer = true
+        layer?.cornerRadius = tokens.codeRadius
+        layer?.borderWidth = 1
+        focusRingType = .exterior
+        detail.font = tokens.bodyMono
+        detail.textColor = tokens.text
+        detail.isSelectable = true
+        detail.translatesAutoresizingMaskIntoConstraints = false
+        detail.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        buttons.orientation = .horizontal
+        buttons.spacing = 8
+        buttons.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(detail)
+        addSubview(buttons)
+        NSLayoutConstraint.activate([
+            detail.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 8),
+            detail.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -8),
+            detail.topAnchor.constraint(equalTo: topAnchor, constant: 7),
+            buttons.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 8),
+            buttons.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor, constant: -8),
+            buttons.topAnchor.constraint(equalTo: detail.bottomAnchor, constant: 8),
+            buttons.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -8),
+        ])
+        setAccessibilityElement(true)
+        setAccessibilityRole(.group)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    override var wantsUpdateLayer: Bool { true }
+
+    override func updateLayer() {
+        effectiveAppearance.performAsCurrentDrawingAppearance {
+            layer?.backgroundColor = tokens.caution.withAlphaComponent(0.08).cgColor
+            layer?.borderColor = tokens.caution.withAlphaComponent(0.45).cgColor
+        }
+    }
+
+    /// The text of what is asked about, for tests and for reading.
+    var detailText: String { detail.stringValue }
+    /// The buttons' titles, in order.
+    var choiceTitles: [String] { buttons.arrangedSubviews.compactMap { ($0 as? NSButton)?.title } }
+
+    /// Shows the ask, or hides the view when there is none. A new ask takes the keyboard.
+    func show(_ ask: ToolAsk?) {
+        guard ask != self.ask else { return }
+        let fresh = ask != nil && self.ask == nil
+        self.ask = ask
+        isHidden = ask == nil
+        guard let ask else {
+            if window?.firstResponder === self { window?.makeFirstResponder(nil) }
+            return
+        }
+        detail.stringValue = ask.detail
+        setAccessibilityLabel(ask.word + ": " + ask.detail)
+        buttons.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        for (index, choice) in ask.choices.enumerated() {
+            let button = NSButton(title: choice.title, target: self, action: #selector(press(_:)))
+            button.bezelStyle = .push
+            button.controlSize = .small
+            button.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+            button.tag = index
+            // The default answer is drawn as the default, though Return reaches it only while this view has the keyboard.
+            if choice.role == .default { button.bezelColor = .controlAccentColor }
+            buttons.addArrangedSubview(button)
+        }
+        if fresh { takeKeyboard() }
+    }
+
+    private func takeKeyboard() {
+        if window != nil {
+            window?.makeFirstResponder(self)
+        } else {
+            DispatchQueue.main.async { [weak self] in self?.window?.makeFirstResponder(self) }
+        }
+    }
+
+    override var acceptsFirstResponder: Bool { ask != nil }
+    override var canBecomeKeyView: Bool { ask != nil }
+
+    override func becomeFirstResponder() -> Bool {
+        needsDisplay = true
+        return true
+    }
+
+    override func resignFirstResponder() -> Bool {
+        needsDisplay = true
+        return true
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        window?.makeFirstResponder(self)
+    }
+
+    override var focusRingMaskBounds: NSRect { bounds }
+
+    override func drawFocusRingMask() {
+        NSBezierPath(roundedRect: bounds, xRadius: tokens.codeRadius, yRadius: tokens.codeRadius).fill()
+    }
+
+    override func keyDown(with event: NSEvent) {
+        switch event.keyCode {
+        case 36, 76: if let choice = ask?.defaultChoice { choose(choice.id) } else { super.keyDown(with: event) }
+        case 53: cancelOperation(nil)
+        default: super.keyDown(with: event)
+        }
+    }
+
+    override func cancelOperation(_ sender: Any?) {
+        if let choice = ask?.cancelChoice { choose(choice.id) }
+    }
+
+    @objc private func press(_ sender: NSButton) {
+        guard let ask, ask.choices.indices.contains(sender.tag) else { return }
+        choose(ask.choices[sender.tag].id)
+    }
+
+    /// Gives an answer, as a button or a key does.
+    func choose(_ id: String) {
+        onChoose?(id)
     }
 }
 

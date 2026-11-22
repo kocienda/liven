@@ -54,13 +54,24 @@ final class Document: NSDocument {
     private let transcripts = TranscriptStore()
     /// The conversation kept with the transcript, which each connection takes up when it is first made.
     private var kept = Conversation()
+    /// The scene's own AI settings and allow rules, kept with the transcript; the Claude Code connection runs with them.
+    private var sceneAI = SceneAI()
     /// The request under way, which Stop cancels.
     private var prompting: Task<Void, Never>?
+    /// What the request under way tells the window when the transcript changes.
+    private var promptUpdate: (() -> Void)?
+    /// Claude Code's requests to run a call that wait on the user's answer, by the tool call each is about.
+    private var asking: [String: (request: PermissionRequest, answered: CheckedContinuation<PermissionAnswer, Never>)] = [:]
     /// The document's Claude Code connection, kept so that its prompts are one conversation.
     private var claudeCode: ClaudeCodeConnection {
         if let made = claudeCodeMade { return made }
         let made = ClaudeCodeConnection()
         if let session = kept.claudeSession { made.resume(session, fork: kept.claudeForks) }
+        made.scene = sceneAI
+        made.approve = { [weak self] request in
+            guard let self else { return .deny(ClaudeCode.unasked) }
+            return await self.ask(request)
+        }
         claudeCodeMade = made
         return made
     }
@@ -70,6 +81,7 @@ final class Document: NSDocument {
         if let made = apiMade { return made }
         let made = AnthropicAPIConnection()
         made.history = kept.apiHistory
+        made.scene = sceneAI.api
         apiMade = made
         return made
     }
@@ -90,6 +102,7 @@ final class Document: NSDocument {
         if transcript.turns.isEmpty {
             transcript = transcripts.load(for: url)
             kept = transcripts.loadConversation(for: url)
+            sceneAI = transcripts.loadSceneAI(for: url)
         }
     }
 
@@ -383,11 +396,18 @@ final class Document: NSDocument {
     func send(_ prompt: String, context: PromptContext, update: @escaping () -> Void) {
         guard prompting == nil, let url = fileURL else { return }
         transcript.begin(prompt)
+        promptUpdate = update
         let before = PromptUndo(before: (try? String(contentsOf: url, encoding: .utf8)) ?? "")
         guard let connection else {
             transcript.finish(.failed("No AI connection is chosen."))
             update()
             return
+        }
+        // The conversation keeps the settings it begins with, whatever the defaults become.
+        if sceneAI.begin(connection.kind, defaults: aiSettings(for: connection.kind)) {
+            claudeCodeMade?.scene = sceneAI
+            apiMade?.scene = sceneAI.api
+            try? transcripts.saveSceneAI(sceneAI, for: url)
         }
         // Each tool call is named and given its body in Liven's words as it is reported.
         let presenter = ToolPresenter(place: ToolPresenter.Place(scene: url, checker: Carried.checker(),
@@ -411,6 +431,8 @@ final class Document: NSDocument {
             DispatchQueue.main.async {
                 guard let self else { return }
                 self.prompting = nil
+                self.promptUpdate = nil
+                self.denyAsking(ClaudeCode.stopped)
                 self.transcript.finish(outcome)
                 self.promptEnded(before, at: url)
                 self.keepTranscript()
@@ -423,10 +445,56 @@ final class Document: NSDocument {
 
     /// Stop: the request ends; whatever it already wrote stays, and undo takes it out.
     func stopPrompt() {
+        denyAsking(ClaudeCode.stopped)
         prompting?.cancel()
     }
 
     var isPrompting: Bool { prompting != nil }
+
+    /// Puts Claude Code's request to run a call to the user, as an ask on the call in the reply, and waits for the
+    /// answer: the turn's STATE reads Waiting meanwhile. A request with no turn to show it in is denied unasked.
+    private func ask(_ request: PermissionRequest) async -> PermissionAnswer {
+        guard let turn = transcript.running else { return .deny(ClaudeCode.unasked) }
+        let tool = request.toolUseID ?? request.id
+        let known = turn.blocks.contains { block in
+            if case .tool(let call) = block.kind { return call.id == tool } else { return false }
+        }
+        if !known {
+            transcript.apply(.toolStarted(id: tool, name: request.tool))
+            transcript.apply(.toolInput(id: tool, input: request.input, target: PermissionAsking.detail(request)))
+        }
+        transcript.apply(.toolAsked(id: tool, PermissionAsking.ask(request)))
+        promptUpdate?()
+        return await withCheckedContinuation { continuation in
+            asking[tool]?.answered.resume(returning: .deny(ClaudeCode.unasked))
+            asking[tool] = (request, continuation)
+        }
+    }
+
+    /// The user's answer to the ask on a tool call: the request is answered, and Always Allow for This Scene keeps
+    /// the call's exact rules with the scene's settings, so the scene's next prompts run it without asking.
+    func choose(_ choice: String, for tool: String) {
+        guard let waiting = asking.removeValue(forKey: tool) else { return }
+        let (answer, rules) = PermissionAsking.answer(waiting.request, choice: choice)
+        if !rules.isEmpty {
+            rules.forEach { sceneAI.allow($0) }
+            claudeCodeMade?.scene = sceneAI
+            if let url = fileURL { try? transcripts.saveSceneAI(sceneAI, for: url) }
+        }
+        transcript.apply(.toolAsked(id: tool, nil))
+        promptUpdate?()
+        waiting.answered.resume(returning: answer)
+    }
+
+    /// Every request still waiting is denied with `message`, and asked no longer.
+    private func denyAsking(_ message: String) {
+        let waiting = asking
+        asking = [:]
+        for (tool, each) in waiting {
+            transcript.apply(.toolAsked(id: tool, nil))
+            each.answered.resume(returning: .deny(message))
+        }
+    }
 
     /// Writes the transcript for the scene, its pictures copied in, and the conversation beside it; the transcript
     /// shown is what was written once no turn runs, so its pictures are the kept copies.
@@ -444,14 +512,37 @@ final class Document: NSDocument {
                      apiHistory: apiMade?.history ?? kept.apiHistory)
     }
 
-    /// Clear Transcript: the transcript emptied, the conversation forgotten, so the next prompt begins a new one, and
-    /// the scene's folder of them removed.
+    /// The model, effort and mode the scene's next prompt through `kind` runs with: its own, else the defaults.
+    func aiSettings(for kind: AIConnectionKind) -> AISettings {
+        switch kind {
+        case .claudeCode: sceneAI.effective(Settings().aiDefaults)
+        case .anthropicAPI: sceneAI.api ?? Settings().apiDefaults
+        }
+    }
+
+    /// The scene's own settings for `kind`, chosen from the entry's chip: kept with its transcript, and taken by the
+    /// next prompt, never by one already running.
+    func setAISettings(_ settings: AISettings, for kind: AIConnectionKind) {
+        switch kind {
+        case .claudeCode: sceneAI.settings = settings
+        case .anthropicAPI: sceneAI.api = settings
+        }
+        claudeCodeMade?.scene = sceneAI
+        apiMade?.scene = sceneAI.api
+        if let url = fileURL { try? transcripts.saveSceneAI(sceneAI, for: url) }
+    }
+
+    /// Clear Transcript: the transcript emptied, the conversation forgotten, so the next prompt begins a new one, the
+    /// scene back on the AI defaults, and the scene's folder of them removed.
     func clearTranscript() {
         guard prompting == nil, let url = fileURL else { return }
         transcript = Transcript()
         kept = Conversation()
+        sceneAI = SceneAI()
         claudeCodeMade?.forget()
+        claudeCodeMade?.scene = sceneAI
         apiMade?.history = []
+        apiMade?.scene = nil
         transcripts.clear(for: url)
     }
 
@@ -613,6 +704,7 @@ final class Document: NSDocument {
     }
 
     override func close() {
+        denyAsking(ClaudeCode.stopped)
         prompting?.cancel()
         keepTranscript()
         claudeCodeMade?.discardPictures()

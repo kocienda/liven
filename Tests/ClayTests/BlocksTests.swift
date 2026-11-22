@@ -41,6 +41,22 @@ final class BlocksTests: XCTestCase {
         XCTAssertNil(ClayToolText.errorLine(ToolCall(id: "t", name: "Bash", result: " \n", state: .failed)))
     }
 
+    /// A call the host gives the caution tone has no error band, whatever its state: it was refused, not broken.
+    func testACautionedCallHasNoBand() throws {
+        var call = ToolCall(id: "t", name: "Bash", result: "Permission for this tool use was denied.", state: .failed,
+                            presentation: ToolPresentation(result: "not allowed", tone: .caution))
+        XCTAssertTrue(ClayToolText.cautioned(call))
+        XCTAssertNil(ClayToolText.errorLine(call))
+        XCTAssertEqual(ClayToolText.result(call), "not allowed")
+        call.presentation?.tone = nil
+        XCTAssertEqual(ClayToolText.errorLine(call), "Permission for this tool use was denied.")
+        // The tone survives a round trip, and a presentation saved before tones existed reads back with none.
+        call.presentation?.tone = .caution
+        XCTAssertEqual(try JSONDecoder().decode(ToolCall.self, from: JSONEncoder().encode(call)), call)
+        let old = #"{"id":"t","name":"Bash","target":"","input":"","state":"failed","presentation":{"result":"failed"}}"#
+        XCTAssertNil(try JSONDecoder().decode(ToolCall.self, from: Data(old.utf8)).presentation?.tone)
+    }
+
     func testCopyTakesTheInputAndTheResultAndABodyFallsBackToThem() {
         var call = ToolCall(id: "t", name: "Bash", input: #"{"command":"liven check"}"#)
         XCTAssertEqual(ClayToolText.copy(call), #"{"command":"liven check"}"#)
