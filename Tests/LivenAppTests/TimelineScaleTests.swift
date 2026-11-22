@@ -161,11 +161,11 @@ final class TimelineScaleTests: XCTestCase {
         defer { defaults.removePersistentDomain(forName: suite) }
         let settings = Settings(defaults)
         XCTAssertEqual(settings.timelineHeight, TimelineHeights.starting)
-        XCTAssertFalse(settings.timelineFolded)
+        XCTAssertFalse(settings.timelineExpanded)
         settings.timelineHeight = 250
-        settings.timelineFolded = true
+        settings.timelineExpanded = true
         XCTAssertEqual(Settings(defaults).timelineHeight, 250)
-        XCTAssertTrue(Settings(defaults).timelineFolded)
+        XCTAssertTrue(Settings(defaults).timelineExpanded)
         settings.timelineHeight = 10
         XCTAssertEqual(Settings(defaults).timelineHeight, TimelineHeights.folded)
     }

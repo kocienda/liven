@@ -671,8 +671,9 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   scene does not start playing.
 - **The timeline.** Under the canvas, left of the inspector, the timeline
   says when everything happens, from the engine's own schedule of the scene.
-  Its top strip is the transport, as a player's is: the time at the left, the
-  end's at the right, and centred between them Go to Start, Back One Frame,
+  Its top strip is the transport, as a player's is: a disclosure button and the
+  time at the left, the end's at the right, and centred between them Go to
+  Start, Back One Frame,
   Play or Pause, Forward One Frame and Go to End, then the loop toggle and a
   zoom slider; under it the ruler: the time on top, its ticks and labels heading
   the timeline, and under them a band for the beats, the stills and the end,
@@ -683,8 +684,12 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   kept; a time typed anywhere is still read as the scene writes it.
   A press on the ruler puts the playhead there and a drag scrubs. The
   boundary above the timeline drags, and its height is kept for every
-  window; View, "Hide Timeline" (⌥⌘T) folds it to the strip and the ruler,
-  which still play and scrub. The scale shows the whole scene and half a
+  window. A window opens with the timeline collapsed to the strip and the
+  ruler, which still play and scrub, the rows being mostly the assistant's to
+  write; the strip's disclosure button or View, "Expand Timeline" (⌥⌘T)
+  shows the rows in that window, and "Collapse Timeline" folds them again.
+  Settings' Timeline pane, "Expand the timeline in new windows", opens every
+  new window expanded. The scale shows the whole scene and half a
   second past its end; the slider, or a pinch, zooms in to a frame every 8
   points.
   - *Rows:* in file order, the first shape at the top; a group's row stands
@@ -793,7 +798,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   - *A still's window* has no timeline: while nothing in the scene has an
     act or moves as it stands the timeline is out of the window and the
     canvas takes its room,
-    "Hide Timeline", Play and the two Add … at Playhead commands are
+    "Expand Timeline", Play and the two Add … at Playhead commands are
     disabled, and the prompt stays. The timeline returns with the edit that
     gives the scene an act, wherever that edit came from.
   - *Onion skin:* View, "Onion Skin" (⌥⌘O) turns it on for the window: while

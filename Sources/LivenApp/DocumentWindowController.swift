@@ -18,7 +18,9 @@
 // between the two. View ▸ Hide Inspector takes it away in every window and gives the canvas the width.
 //
 // The boundary between the canvas and the timeline drags, the canvas keeping `leastCanvas`; the height is kept for
-// every window. View ▸ Hide Timeline folds it, in every window, to its strip and ruler, which still play and scrub.
+// every window. The timeline opens collapsed, to its strip and ruler, which still play and scrub, unless Settings ▸
+// Timeline says new windows open it expanded; the strip's disclosure button and View ▸ Expand Timeline show its rows
+// in this window alone.
 // While the scene is a still, one in which nothing has an act, the timeline is out of the window and the canvas has
 // its room: there is nothing to play or scrub. It is back in the redraw that follows the edit giving the scene an act.
 
@@ -166,7 +168,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         inspectorWidth = inspector.widthAnchor.constraint(equalToConstant: InspectorView.width)
         sidebarWidth = sidebar.widthAnchor.constraint(equalToConstant: sidebarKept)
         // Below the window's own size: a window too short for it gives the timeline less, never the canvas.
-        timelineHeight = timelineView.heightAnchor.constraint(equalToConstant: Self.timelineHeight(Settings()))
+        timelineView.folded = !Settings().timelineExpanded
+        timelineHeight = timelineView.heightAnchor.constraint(equalToConstant: timelineShownHeight(Settings()))
         timelineHeight.priority = NSLayoutConstraint.Priority(490)
         timelineLeast = timelineView.heightAnchor.constraint(greaterThanOrEqualToConstant: CGFloat(TimelineHeights.folded))
         timelineGone = timelineView.heightAnchor.constraint(equalToConstant: 0)
@@ -204,6 +207,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         w.center()
 
         timelineView.onPlay = { [weak self] in self?.togglePlayback(nil) }
+        timelineView.onFold = { [weak self] in self?.toggleTimeline(nil) }
         // The buttons either side of Play move the playhead always: unlike the arrow keys, they never nudge the
         // selection.
         timelineView.onTransport = { [weak self] button in
@@ -1418,8 +1422,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             return true
         }
         if item.action == #selector(toggleTimeline(_:)) {
-            item.title = timelineView.folded ? "Show Timeline" : "Hide Timeline"
-            // A still's window has no timeline to hide.
+            item.title = timelineView.folded ? "Expand Timeline" : "Collapse Timeline"
+            // A still's window has no timeline to expand.
             return !isStill
         }
         if item.action == #selector(toggleOnionSkin(_:)) {
@@ -1839,23 +1843,22 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         window?.contentMinSize = NSSize(width: Self.leastContent.width + inspectorWidth.constant + sidebarWidth.constant, height: Self.leastContent.height)
     }
 
-    /// The timeline's height for these settings: the strip and the ruler while folded, else as last dragged.
-    static func timelineHeight(_ settings: Settings) -> CGFloat {
-        CGFloat(settings.timelineFolded ? TimelineHeights.folded : settings.timelineHeight)
+    /// The timeline's height in this window: the strip and the ruler while folded, else as last dragged.
+    private func timelineShownHeight(_ settings: Settings) -> CGFloat {
+        CGFloat(timelineView.folded ? TimelineHeights.folded : settings.timelineHeight)
     }
 
-    /// View ▸ Hide Timeline and Show Timeline: for every window, and kept for the next launch. The window keeps its
-    /// size, so the canvas takes or gives the height.
+    /// View ▸ Expand Timeline and Collapse Timeline, and the strip's disclosure button: this window's alone, its
+    /// rows shown or folded away. The window keeps its size, so the canvas takes or gives the height.
     @objc func toggleTimeline(_ sender: Any?) {
-        let settings = Settings()
-        settings.timelineFolded = !timelineView.folded
-        showTimeline(settings)
+        guard !isStill else { return }
+        timelineView.folded.toggle()
+        showTimeline(Settings())
     }
 
-    /// The timeline folded or not, at the height the settings keep.
+    /// The timeline at the height the settings keep, folded or not as this window has it.
     private func showTimeline(_ settings: Settings) {
-        timelineView.folded = settings.timelineFolded
-        timelineHeight.constant = Self.timelineHeight(settings)
+        timelineHeight.constant = timelineShownHeight(settings)
         timelineView.units = settings.rulerUnits
     }
 

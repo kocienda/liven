@@ -184,11 +184,11 @@ public enum TimelineHeights {
     }
 }
 
-/// The timeline's settings, in the app's defaults, for every window: its height, whether it is folded and what its
-/// ruler counts in.
+/// The timeline's settings, in the app's defaults, for every window: its height, whether a new window shows its rows
+/// and what its ruler counts in.
 extension Settings {
     static let timelineHeightKey = "TimelineHeight"
-    static let timelineFoldedKey = "TimelineFolded"
+    static let timelineExpandedKey = "TimelineExpanded"
     static let rulerUnitsKey = "RulerUnits"
 
     /// The timeline's height as last dragged, never less than folded; the starting height until it is dragged.
@@ -200,10 +200,12 @@ extension Settings {
         nonmutating set { defaults.set(newValue, forKey: Self.timelineHeightKey) }
     }
 
-    /// Whether View ▸ Hide Timeline has folded it to the strip and the ruler.
-    public var timelineFolded: Bool {
-        get { defaults.bool(forKey: Self.timelineFoldedKey) }
-        nonmutating set { defaults.set(newValue, forKey: Self.timelineFoldedKey) }
+    /// Whether a window opens with its timeline expanded, its rows showing, as Settings ▸ Timeline chooses: folded to
+    /// the strip and the ruler until it is chosen, the rows being mostly the assistant's to write. Each window then
+    /// expands and collapses on its own.
+    public var timelineExpanded: Bool {
+        get { defaults.bool(forKey: Self.timelineExpandedKey) }
+        nonmutating set { defaults.set(newValue, forKey: Self.timelineExpandedKey) }
     }
 
     /// What the ruler and the readout count in, chosen under View ▸ Ruler Units: seconds until it is chosen.

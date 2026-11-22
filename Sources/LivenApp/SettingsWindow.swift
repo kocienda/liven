@@ -388,8 +388,10 @@ final class GeneralPane: SettingsPane, NSPathControlDelegate {
     }
 }
 
-/// Timeline: what the ruler counts in and the onion skin's ghosts, both also under View, and what a drag snaps to.
+/// Timeline: whether a new window shows its rows, what the ruler counts in and the onion skin's ghosts, both also
+/// under View, and what a drag snaps to.
 final class TimelinePane: SettingsPane {
+    private var expanded: NSButton!
     private var units: NSPopUpButton!
     private var count: NSPopUpButton!
     private var step: NSPopUpButton!
@@ -399,6 +401,10 @@ final class TimelinePane: SettingsPane {
     private var playhead: NSButton!
 
     override func build() {
+        expanded = Self.checkbox("Expand the timeline in new windows", target: self, action: #selector(expandedChosen))
+        row("New windows", expanded)
+        help("Collapsed, the timeline shows its transport and ruler; its disclosure button or View ▸ Expand Timeline shows the rows.")
+        gap()
         units = Self.popUp(RulerUnits.allCases.map(\.title), target: self, action: #selector(unitsChosen))
         row("Ruler units", units)
         gap()
@@ -419,6 +425,7 @@ final class TimelinePane: SettingsPane {
 
     override func refresh() {
         let settings = Settings()
+        expanded.state = settings.timelineExpanded ? .on : .off
         units.selectItem(at: RulerUnits.allCases.firstIndex(of: settings.rulerUnits) ?? 0)
         count.selectItem(at: settings.onionCount - OnionSkin.counts.lowerBound)
         let now = SettingsText.onionSteps(including: settings.onionStep)
@@ -434,6 +441,7 @@ final class TimelinePane: SettingsPane {
         playhead.state = snapping.playhead ? .on : .off
     }
 
+    @objc private func expandedChosen() { Settings().timelineExpanded = expanded.state == .on }
     @objc private func unitsChosen() { Settings().rulerUnits = RulerUnits.allCases[units.indexOfSelectedItem] }
     @objc private func countChosen() { Settings().onionCount = OnionSkin.counts.lowerBound + count.indexOfSelectedItem }
     @objc private func stepChosen() { Settings().onionStep = steps[step.indexOfSelectedItem] }

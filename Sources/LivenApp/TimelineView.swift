@@ -1,5 +1,6 @@
 // The timeline under the canvas, in the transport's place: top to bottom, a strip that is a player's transport, the
-// time and frame number at its left, the end's at its right, between them Go to Start, Back One Frame, Play or Pause,
+// disclosure button that expands and collapses the rows and the time and frame number at its left, the end's at its
+// right, between them Go to Start, Back One Frame, Play or Pause,
 // Forward One Frame and Go to End, and the loop toggle and a zoom slider at the far right; a ruler of seconds with
 // the playhead's head, where a press puts the
 // playhead and a drag scrubs; and the rows, a column of names at the left and the lanes to its right on the ruler's
@@ -24,6 +25,8 @@ final class TimelineView: NSView {
     static let namesWidth: CGFloat = 160
 
     var onPlay: () -> Void = {}
+    /// The disclosure button pressed: the rows to expand or collapse.
+    var onFold: () -> Void = {}
     /// One of the transport's buttons either side of Play.
     var onTransport: (TransportButton) -> Void = { _ in }
     enum TransportButton { case start, back, forward, end }
@@ -62,6 +65,7 @@ final class TimelineView: NSView {
 
     private let strip = NSView()
     private let play = NSButton()
+    private let disclosure = NSButton()
     private let toStart = NSButton(), back = NSButton(), forward = NSButton(), toEnd = NSButton()
     private let readout = NSTextField(labelWithString: "")
     private let endReadout = NSTextField(labelWithString: "")
@@ -120,12 +124,13 @@ final class TimelineView: NSView {
         }
     }
 
-    /// Whether only the strip and the ruler show.
+    /// Whether only the strip and the ruler show, the rows folded away until the disclosure button expands them.
     var folded = false {
         didSet {
             rows.isHidden = folded
             names.isHidden = folded
             boundary.enabled = !folded
+            showDisclosure()
             window?.invalidateCursorRects(for: boundary)
             needsLayout = true
         }
@@ -154,6 +159,16 @@ final class TimelineView: NSView {
             button.refusesFirstResponder = true
         }
         play.contentTintColor = .labelColor
+
+        disclosure.bezelStyle = .texturedRounded
+        disclosure.isBordered = false
+        disclosure.imagePosition = .imageOnly
+        disclosure.symbolConfiguration = .init(pointSize: 11, weight: .semibold)
+        disclosure.contentTintColor = .secondaryLabelColor
+        disclosure.target = self
+        disclosure.action = #selector(pressDisclosure)
+        disclosure.refusesFirstResponder = true
+        showDisclosure()
 
         for label in [readout, endReadout] {
             label.font = .monospacedDigitSystemFont(ofSize: NSFont.smallSystemFontSize, weight: .regular)
@@ -184,7 +199,7 @@ final class TimelineView: NSView {
         noteLabel.textColor = .secondaryLabelColor
         noteLabel.lineBreakMode = .byTruncatingTail
         noteLabel.isHidden = true
-        for v in [toStart, back, play, forward, toEnd, readout, endReadout, loop, zoom, noteLabel] as [NSView] { strip.addSubview(v) }
+        for v in [disclosure, toStart, back, play, forward, toEnd, readout, endReadout, loop, zoom, noteLabel] as [NSView] { strip.addSubview(v) }
 
         rows.documentView = lanes
         rows.hasHorizontalScroller = true
@@ -449,7 +464,8 @@ final class TimelineView: NSView {
         // digit as the scene plays is never cut.
         readout.sizeToFit()
         readout.frame.size.width = max(readout.frame.width, endReadout.fittingSize.width)
-        readout.frame.origin = NSPoint(x: 12, y: (strip - readout.frame.height) / 2)
+        disclosure.frame = NSRect(x: 6, y: (strip - 24) / 2, width: 24, height: 24)
+        readout.frame.origin = NSPoint(x: disclosure.frame.maxX + 4, y: (strip - readout.frame.height) / 2)
         zoom.frame = NSRect(x: w - 12 - 120, y: (strip - 18) / 2, width: 120, height: 18)
         loop.frame = NSRect(x: zoom.frame.minX - 12 - 28, y: (strip - 24) / 2, width: 28, height: 24)
         endReadout.sizeToFit()
@@ -534,6 +550,15 @@ final class TimelineView: NSView {
     }
 
     @objc private func pressPlay(_ sender: Any?) { onPlay() }
+    @objc private func pressDisclosure(_ sender: Any?) { onFold() }
+
+    /// The disclosure button as the rows stand: right while they are folded away, down while they show, as a
+    /// disclosure triangle's.
+    private func showDisclosure() {
+        let tip = folded ? "Expand Timeline" : "Collapse Timeline"
+        disclosure.image = NSImage(systemSymbolName: folded ? "chevron.right" : "chevron.down", accessibilityDescription: tip)
+        disclosure.toolTip = tip
+    }
     @objc private func pressStart(_ sender: Any?) { onTransport(.start) }
     @objc private func pressBack(_ sender: Any?) { onTransport(.back) }
     @objc private func pressForward(_ sender: Any?) { onTransport(.forward) }
