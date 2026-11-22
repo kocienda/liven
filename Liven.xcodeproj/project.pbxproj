@@ -17,6 +17,7 @@
 		B1000001000000000000A008 /* SizePicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F008 /* SizePicker.swift */; };
 		B1000001000000000000A009 /* SettingsWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F009 /* SettingsWindow.swift */; };
 		B1000001000000000000A04B /* SidebarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F04B /* SidebarView.swift */; };
+		B1000001000000000000A04C /* AIConfigPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F04C /* AIConfigPanel.swift */; };
 		B1000001000000000000A00B /* PaneViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F00B /* PaneViews.swift */; };
 		B1000001000000000000A00C /* InspectorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F00C /* InspectorView.swift */; };
 		B1000001000000000000A00D /* DocumentPane.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F00D /* DocumentPane.swift */; };
@@ -51,6 +52,7 @@
 		B1000001000000000000F008 /* SizePicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SizePicker.swift; sourceTree = "<group>"; };
 		B1000001000000000000F009 /* SettingsWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsWindow.swift; sourceTree = "<group>"; };
 		B1000001000000000000F04B /* SidebarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SidebarView.swift; sourceTree = "<group>"; };
+		B1000001000000000000F04C /* AIConfigPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIConfigPanel.swift; sourceTree = "<group>"; };
 		B1000001000000000000F00B /* PaneViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaneViews.swift; sourceTree = "<group>"; };
 		B1000001000000000000F00C /* InspectorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InspectorView.swift; sourceTree = "<group>"; };
 		B1000001000000000000F00D /* DocumentPane.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DocumentPane.swift; sourceTree = "<group>"; };
@@ -124,6 +126,7 @@
 				B1000001000000000000F008 /* SizePicker.swift */,
 				B1000001000000000000F009 /* SettingsWindow.swift */,
 				B1000001000000000000F04B /* SidebarView.swift */,
+				B1000001000000000000F04C /* AIConfigPanel.swift */,
 				B1000001000000000000F00B /* PaneViews.swift */,
 				B1000001000000000000F00C /* InspectorView.swift */,
 				B1000001000000000000F040 /* LibraryPanel.swift */,
@@ -260,6 +263,7 @@
 				B1000001000000000000A008 /* SizePicker.swift in Sources */,
 				B1000001000000000000A009 /* SettingsWindow.swift in Sources */,
 				B1000001000000000000A04B /* SidebarView.swift in Sources */,
+				B1000001000000000000A04C /* AIConfigPanel.swift in Sources */,
 				B1000001000000000000A00B /* PaneViews.swift in Sources */,
 				B1000001000000000000A00C /* InspectorView.swift in Sources */,
 				B1000001000000000000A040 /* LibraryPanel.swift in Sources */,
