@@ -376,7 +376,7 @@ final class UnderlingToolBlockView: NSView {
         let view: NSView
         switch body {
         case .none: view = NSView()
-        case .text(let text): view = UnderlingTextBodyView(text, tokens: tokens)
+        case .text(let text): view = UnderlingTextBodyView(text, tokens: tokens, terminal: call.name == "Bash")
         case .diff(let old, let new): view = UnderlingDiffBodyView(old: old, new: new, tokens: tokens)
         case .image(let path): view = UnderlingImageBodyView(path: path, tokens: tokens)
         }
@@ -543,6 +543,11 @@ final class UnderlingThinkingBlockView: NSView {
     private let tokens: UnderlingTokens
     let dot: UnderlingDotView
     private let label = NSTextField(labelWithString: UnderlingThinkingText.label)
+    /// How long it has thought, in whole seconds: counting while its words arrive, standing at the total once they stop.
+    private let clock = NSTextField(labelWithString: "")
+    private var started: Date?
+    private var stopped: Date?
+    private var timer: Timer?
     private let preview = NSTextField(labelWithString: "")
     private var chevron: NSButton!
     let clip = UnderlingFoldClip()
@@ -553,19 +558,26 @@ final class UnderlingThinkingBlockView: NSView {
     init(tokens: UnderlingTokens) {
         self.tokens = tokens
         dot = UnderlingDotView(tokens: tokens)
-        words = UnderlingMarkdownView(tokens: tokens)
+        // Thinking is set in italics, apart from the reply's own words.
+        var thought = tokens
+        thought.italicBody = true
+        words = UnderlingMarkdownView(tokens: thought)
         super.init(frame: .zero)
         translatesAutoresizingMaskIntoConstraints = false
         label.font = .systemFont(ofSize: tokens.bodySize - 1, weight: .medium)
         label.textColor = tokens.muted
         label.setContentCompressionResistancePriority(.required, for: .horizontal)
-        preview.font = .systemFont(ofSize: tokens.bodySize - 1)
+        clock.font = .monospacedDigitSystemFont(ofSize: tokens.stampSize, weight: .regular)
+        clock.textColor = tokens.muted
+        clock.setContentCompressionResistancePriority(.required, for: .horizontal)
+        clock.isHidden = true
+        preview.font = NSFontManager.shared.convert(.systemFont(ofSize: tokens.bodySize - 1), toHaveTrait: .italicFontMask)
         preview.textColor = tokens.faint
         preview.lineBreakMode = .byTruncatingTail
         preview.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         preview.setContentHuggingPriority(.defaultLow, for: .horizontal)
         chevron = underlingChevron(tokens, target: self, action: #selector(toggle))
-        let header = underlingHeaderRow([dot, label, preview, underlingSpacer(), chevron])
+        let header = underlingHeaderRow([dot, label, clock, preview, underlingSpacer(), chevron])
         header.setCustomSpacing(8, after: dot)
         let stack = underlingStack(self, [header, clip])
         NSLayoutConstraint.activate([
@@ -584,6 +596,8 @@ final class UnderlingThinkingBlockView: NSView {
     /// The preview line, when it shows: only while folded.
     var previewText: String? { preview.isHidden ? nil : preview.stringValue }
     var bodyText: String { words.text }
+    /// The clock, when it shows.
+    var clockText: String? { clock.isHidden ? nil : clock.stringValue }
 
     /// Shows the thinking so far: `streaming` while its words are still arriving, and open while its turn runs.
     func show(_ text: String, streaming: Bool, turnRunning: Bool) {
@@ -591,8 +605,38 @@ final class UnderlingThinkingBlockView: NSView {
         if words.text != text { words.setText(text) }
         if !streaming { words.flush() }
         dot.show(streaming ? .running : .none)
+        if streaming, started == nil { started = Date() }
+        if !streaming, started != nil, stopped == nil { stopped = Date() }
+        updateClock()
         fold.settle(open: turnRunning)
         update()
+    }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        updateClock()
+    }
+
+    /// The clock runs while the words do and the view is in a window; a note read back from a kept transcript has no
+    /// start to count from, and shows none.
+    private func updateClock() {
+        if let started {
+            clock.isHidden = false
+            clock.stringValue = UnderlingFormat.seconds((stopped ?? Date()).timeIntervalSince(started))
+        }
+        let run = started != nil && stopped == nil && window != nil
+        if run, timer == nil {
+            let timer = Timer(timeInterval: 0.25, repeats: true) { [weak self] _ in
+                guard let self, let started = self.started else { return }
+                let shown = UnderlingFormat.seconds(Date().timeIntervalSince(started))
+                if self.clock.stringValue != shown { self.clock.stringValue = shown }
+            }
+            RunLoop.main.add(timer, forMode: .common)
+            self.timer = timer
+        } else if !run {
+            timer?.invalidate()
+            timer = nil
+        }
     }
 
     private func update() {
@@ -618,6 +662,8 @@ final class UnderlingThinkingBlockView: NSView {
 class UnderlingCappedBodyView: NSView {
     let tokens: UnderlingTokens
     let scroll = NSScrollView()
+    /// The ground in place of the code's, when the body has one of its own.
+    var ground: NSColor? { didSet { needsDisplay = true } }
     private var height: NSLayoutConstraint!
 
     init(document: NSView, tokens: UnderlingTokens) {
@@ -650,7 +696,7 @@ class UnderlingCappedBodyView: NSView {
 
     override func updateLayer() {
         effectiveAppearance.performAsCurrentDrawingAppearance {
-            layer?.backgroundColor = tokens.codeBackground.withAlphaComponent(0.35).cgColor
+            layer?.backgroundColor = (ground ?? tokens.codeBackground.withAlphaComponent(0.35)).cgColor
         }
     }
 
@@ -671,22 +717,28 @@ class UnderlingCappedBodyView: NSView {
     }
 }
 
-/// A command and its output: monospaced, selectable, scrolling past the cap.
+/// A command and its output: monospaced, selectable, scrolling past the cap. A shell command's is drawn as an old
+/// terminal draws it, green on black.
 final class UnderlingTextBodyView: UnderlingCappedBodyView {
     let textView: NSTextView
 
-    init(_ text: String, tokens: UnderlingTokens) {
+    init(_ text: String, tokens: UnderlingTokens, terminal: Bool = false) {
         textView = NSTextView(frame: NSRect(x: 0, y: 0, width: 300, height: 20))
         textView.isEditable = false
         textView.isSelectable = true
         textView.drawsBackground = false
         textView.font = tokens.bodyMono
-        textView.textColor = tokens.text
+        textView.textColor = terminal ? tokens.terminalText : tokens.text
         textView.textContainerInset = NSSize(width: 6, height: 6)
         textView.textContainer?.widthTracksTextView = true
         textView.isVerticallyResizable = true
         textView.string = text
         super.init(document: textView, tokens: tokens)
+        if terminal {
+            ground = tokens.terminalBackground
+            scroll.scrollerKnobStyle = .light
+            textView.selectedTextAttributes = [.backgroundColor: tokens.terminalText, .foregroundColor: tokens.terminalBackground]
+        }
     }
 
     var text: String { textView.string }

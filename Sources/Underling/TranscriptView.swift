@@ -140,8 +140,8 @@ final class FlippedView: NSView {
     override var isFlipped: Bool { true }
 }
 
-/// One row: Tug's icon in the gutter, a name and a time, then the body. A row carries no Copy of its own: its words
-/// are selected and copied as any text is, and a reply's whole turn by the Copy on the line it ends on.
+/// One row: Tug's icon in the gutter, a name and a time, then the body. A prompt ends on a foot with its own Copy, so
+/// it is copied apart from the reply; a reply's whole turn is copied by the Copy on the line it ends on.
 final class UnderlingRowView: NSView {
     enum Role { case user, reply }
 
@@ -155,6 +155,7 @@ final class UnderlingRowView: NSView {
     private(set) var prompt: UnderlingMarkdownView?
     private(set) var wave: UnderlingWaveView?
     private(set) var endLine: UnderlingEndLineView?
+    private(set) var promptFoot: UnderlingPromptFootView?
     private var failure: NSTextField?
     /// The user answered a tool call's ask.
     var onChoose: ((_ tool: String, _ choice: String) -> Void)?
@@ -219,6 +220,10 @@ final class UnderlingRowView: NSView {
         view.flush()
         append(view)
         prompt = view
+        let foot = UnderlingPromptFootView(tokens: tokens)
+        foot.show(copy: UnderlingRowText.copy(turn, user: true))
+        append(foot, fill: false)
+        promptFoot = foot
     }
 
     private func updateReply(_ turn: Turn, connection: String) {

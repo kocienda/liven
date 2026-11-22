@@ -101,13 +101,15 @@ final class TranscriptTests: XCTestCase {
         var turn = Turn(prompt: "p", sent: sent)
         XCTAssertEqual(UnderlingState(turn), .waiting)
         turn.appendThinking("hm")
-        XCTAssertEqual(UnderlingState(turn), .waiting)
+        // Thinking is work, and so is the time between one tool call and the next (the user's call, 2026-11-22,
+        // reversing Waiting for both): only a turn with nothing back yet, or one asking the user, waits.
+        XCTAssertEqual(UnderlingState(turn), .working)
         turn.appendText("Hello")
         XCTAssertEqual(UnderlingState(turn), .streaming)
         turn.startTool(ToolCall(id: "t", name: "Edit"))
         XCTAssertEqual(UnderlingState(turn), .working)
         turn.finishTool(id: "t", result: nil)
-        XCTAssertEqual(UnderlingState(turn), .waiting)
+        XCTAssertEqual(UnderlingState(turn), .working)
         turn.finish(.finished, at: sent)
         XCTAssertEqual(UnderlingState(turn), .done)
         let turns = sample().turns

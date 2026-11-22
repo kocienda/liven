@@ -49,11 +49,14 @@ final class RowsTests: XCTestCase {
     }
 
     func testEachPlaceCarriesItsCopy() {
-        // A Copy stands in two places only: a row and a block's header carry none (the user's call, 2026-11-21,
-        // reversing Tug's Copy on each: their words are selected and copied as any text is).
-        XCTAssertEqual(UnderlingCopyForm.Place.allCases, [.codeFence, .turnEnd])
+        // A Copy stands in three places: a reply's row and a block's header carry none (the user's call, 2026-11-21,
+        // reversing Tug's Copy on each: their words are selected and copied as any text is). A prompt has one on its
+        // foot (the user's call, 2026-11-22, reversing the 11-21 call for the prompt alone: it is copied apart from
+        // the reply).
+        XCTAssertEqual(UnderlingCopyForm.Place.allCases, [.codeFence, .turnEnd, .prompt])
         XCTAssertEqual(UnderlingCopyForm.at(.codeFence), .icon)
         XCTAssertEqual(UnderlingCopyForm.at(.turnEnd), .iconAndWord)
+        XCTAssertEqual(UnderlingCopyForm.at(.prompt), .iconAndWord)
         XCTAssertEqual(UnderlingCopyForm.icon.word, "")
         XCTAssertEqual(UnderlingCopyForm.iconAndWord.word, "COPY")
         for icon in UnderlingIcon.allCases {
@@ -95,9 +98,11 @@ final class RowsTests: XCTestCase {
         XCTAssertEqual(view.rows.count, 1)
         let reply = view.rows[0].reply
         XCTAssertEqual(view.rows[0].user.nameText, "You")
-        // A row carries no Copy of its own; the user's row has no end line, only a reply's does.
+        // The user's row has no end line, only a reply's does; it ends on a foot whose Copy carries the prompt.
         XCTAssertNil(view.rows[0].user.endLine)
-        XCTAssertFalse(view.rows[0].user.subviews.contains { $0 is UnderlingCopyButton })
+        let foot = try XCTUnwrap(view.rows[0].user.promptFoot)
+        XCTAssertEqual(foot.copyButton.form, .iconAndWord)
+        XCTAssertEqual(foot.copyButton.attributedTitle.string, "COPY")
         XCTAssertFalse(reply.subviews.contains { $0 is UnderlingCopyButton })
         XCTAssertEqual(reply.nameText, "Claude Code")
         XCTAssertNotNil(reply.wave)

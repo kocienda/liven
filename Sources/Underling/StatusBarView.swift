@@ -100,7 +100,7 @@ public final class UnderlingStatusBarView: NSView {
         case .sending, .waiting, .streaming, .working: colour = tokens.accent
         case .done: colour = tokens.good
         case .error: colour = tokens.danger
-        case .stopped: colour = tokens.caution
+        case .stopped: colour = tokens.danger
         }
         for indicator in [leading, trailing] {
             indicator.colour = colour
@@ -208,12 +208,22 @@ public final class UnderlingStatusBarView: NSView {
             let mid = (ceil(size.height) / 2).rounded() + 0.5
             let left = ((bounds.width - width) / 2).rounded()
             words.draw(at: NSPoint(x: left, y: 0))
-            tokens.rule.withAlphaComponent(0.55).setFill()
             let pad: CGFloat = 4
-            NSRect(x: 0, y: mid - 0.5, width: max(0, left - pad), height: 1).fill()
-            NSRect(x: left + width + pad, y: mid - 0.5, width: max(0, bounds.width - left - width - pad), height: 1).fill()
-            NSRect(x: 0, y: mid - 0.5, width: 1, height: tokens.cellTick).fill()
-            NSRect(x: bounds.width - 1, y: mid - 0.5, width: 1, height: tokens.cellTick).fill()
+            // Each side is one L, stroked as one path: the tick and the rule meet in a square corner, painted once,
+            // with nothing above the rule. Two filled rects overlapped at the corner and doubled its tone.
+            tokens.rule.withAlphaComponent(0.55).setStroke()
+            let foot = mid - 0.5 + tokens.cellTick
+            for (edge, end) in [(CGFloat(0.5), max(0.5, left - pad)),
+                                (bounds.width - 0.5, min(bounds.width - 0.5, left + width + pad))] {
+                let path = NSBezierPath()
+                path.lineWidth = 1
+                path.lineCapStyle = .butt
+                path.lineJoinStyle = .miter
+                path.move(to: NSPoint(x: edge, y: foot))
+                path.line(to: NSPoint(x: edge, y: mid))
+                path.line(to: NSPoint(x: end, y: mid))
+                path.stroke()
+            }
         }
     }
 

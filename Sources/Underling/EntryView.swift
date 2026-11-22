@@ -149,7 +149,7 @@ public final class UnderlingEntryView: NSView {
     public let textView: UnderlingEntryTextView
     public let scrollView = NSScrollView()
     /// The rows it stands at when empty or short.
-    public var restingLines = 3 { didSet { fit() } }
+    public var restingLines = 5 { didSet { fit() } }
     /// The share of `hostHeight` it grows to before it scrolls.
     public var limitShare: CGFloat = 0.5 { didSet { fit() } }
     /// The height it is a share of: the sidebar's. Zero leaves it at its rows at rest.
@@ -165,6 +165,8 @@ public final class UnderlingEntryView: NSView {
         textView.tokens = tokens
         // A text view comes with a face of its own, so the entry's is given outright.
         textView.font = tokens.entry
+        // The caret in the text's colour, not the accent.
+        textView.insertionPointColor = tokens.text
         textView.isRichText = false
         textView.drawsBackground = false
         textView.isVerticallyResizable = true
@@ -175,6 +177,8 @@ public final class UnderlingEntryView: NSView {
         scrollView.documentView = textView
         scrollView.hasVerticalScroller = true
         scrollView.autohidesScrollers = true
+        // Overlay scrollers take no width, so a scroller coming or going never rewraps the text and changes its height.
+        scrollView.scrollerStyle = .overlay
         scrollView.borderType = .noBorder
         scrollView.drawsBackground = false
         scrollView.translatesAutoresizingMaskIntoConstraints = false
@@ -210,6 +214,7 @@ public final class UnderlingEntryView: NSView {
     public func use(_ tokens: UnderlingTokens) {
         textView.tokens = tokens
         textView.font = tokens.entry
+        textView.insertionPointColor = tokens.text
         textView.restyle()
         fit()
     }
@@ -218,17 +223,44 @@ public final class UnderlingEntryView: NSView {
     public func fit() {
         guard let height, let manager = textView.layoutManager, let container = textView.textContainer else { return }
         manager.ensureLayout(for: container)
-        let content = manager.usedRect(for: container).height + 2 * padding
+        let content = ceil(manager.usedRect(for: container).height) + 2 * padding
         let limit = hostHeight > 0 ? (hostHeight * limitShare).rounded(.down) : restingHeight
-        height.constant = UnderlingEntrySizing.height(content: content, rest: restingHeight, limit: limit).height
+        let sized = UnderlingEntrySizing.height(content: content, rest: restingHeight, limit: limit)
+        scrolls = sized.scrolls
+        if height.constant != sized.height {
+            height.constant = sized.height
+            needsLayout = true
+        }
         fillEntry()
+        pin()
         textView.needsDisplay = true
     }
 
     public override func layout() {
         super.layout()
+        scrollView.scrollerStyle = .overlay
         fillEntry()
+        pin()
     }
+
+    /// Whether the text is taller than the entry may grow, and so scrolls.
+    private(set) var scrolls = false
+
+    /// Where the text stands in the entry. While all of it fits it stands at the top: the text view scrolls the caret
+    /// into view inside the shorter entry it had a moment before it grew, and that scroll is undone, or each keystroke
+    /// would jump the text. Once it scrolls, the caret is kept in view.
+    private func pin() {
+        let clip = scrollView.contentView
+        if scrolls {
+            textView.scrollRangeToVisible(textView.selectedRange())
+        } else if clip.bounds.origin.y != 0 {
+            clip.scroll(to: .zero)
+            scrollView.reflectScrolledClipView(clip)
+        }
+    }
+
+    /// How far the text is scrolled, for tests.
+    var scrolledBy: CGFloat { scrollView.contentView.bounds.origin.y }
 
     /// The text view fills the entry however little is typed, so its placeholder shows and a click anywhere in the
     /// entry lands in it.

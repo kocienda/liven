@@ -8,10 +8,11 @@ final class WindowLayoutTests: XCTestCase {
     func testAWindowOpensAtSixElevenFourOnABigScreen() {
         let opening = WindowLayout.opening(screen: CGSize(width: 2000, height: 1200), sidebarShown: true,
                                            inspectorShown: true, inspector: 286, least: least)
-        // 1500 across at most: the sidebar 6/21 of it, the canvas 11/21, the inspector as wide as its panes.
-        XCTAssertEqual(opening.sidebar, 429)
-        XCTAssertEqual(opening.content.width, 429 + 786 + 286)
-        XCTAssertEqual(opening.content.height, 1020)
+        // 1300 across at most and 55% of the screen down (the user's call, 2026-11-22: 1500 and 85% opened too big):
+        // the sidebar 6/21 of it, the canvas 11/21, the inspector as wide as its panes.
+        XCTAssertEqual(opening.sidebar, 371)
+        XCTAssertEqual(opening.content.width, 371 + 681 + 286)
+        XCTAssertEqual(opening.content.height, 660)
     }
 
     func testASmallerScreenGivesASmallerWindowInTheSameShares() {
@@ -20,13 +21,23 @@ final class WindowLayoutTests: XCTestCase {
         // 92% of 1400 is 1288 across: the sidebar 368, the canvas 675.
         XCTAssertEqual(opening.sidebar, 368)
         XCTAssertEqual(opening.content.width, 368 + 675 + 286)
-        XCTAssertEqual(opening.content.height, 731)
+        XCTAssertEqual(opening.content.height, 473)
     }
 
     func testAHiddenPanelTakesItsShareOutOfTheWindow() {
         let opening = WindowLayout.opening(screen: CGSize(width: 2000, height: 1200), sidebarShown: false,
                                            inspectorShown: false, inspector: 286, least: least)
-        XCTAssertEqual(opening.content.width, 786)
+        XCTAssertEqual(opening.content.width, 681)
+    }
+
+    func testAWindowOpensAtTheSizeTheLastWasLeftAtWithinTheScreen() {
+        let screen = CGSize(width: 2000, height: 1200)
+        let kept = WindowLayout.opening(screen: screen, sidebarShown: true, inspectorShown: true, inspector: 286,
+                                        least: least, kept: CGSize(width: 1100, height: 900))
+        XCTAssertEqual(kept.content, CGSize(width: 1100, height: 900))
+        let huge = WindowLayout.opening(screen: screen, sidebarShown: true, inspectorShown: true, inspector: 286,
+                                        least: least, kept: CGSize(width: 5000, height: 100))
+        XCTAssertEqual(huge.content, CGSize(width: 2000, height: least.height))
     }
 
     func testATinyScreenStillGivesTheLeastAndTheSidebarItsLimit() {

@@ -1,5 +1,7 @@
-// The timeline under the canvas, in the transport's place: top to bottom, a strip with play and pause, the time and
-// frame number, the loop toggle and a zoom slider; a ruler of seconds with the playhead's head, where a press puts the
+// The timeline under the canvas, in the transport's place: top to bottom, a strip that is a player's transport, the
+// time and frame number at its left, the end's at its right, between them Go to Start, Back One Frame, Play or Pause,
+// Forward One Frame and Go to End, and the loop toggle and a zoom slider at the far right; a ruler of seconds with
+// the playhead's head, where a press puts the
 // playhead and a drag scrubs; and the rows, a column of names at the left and the lanes to its right on the ruler's
 // scale, scrolling sideways when zoomed. The playhead is one line from the ruler down through the rows.
 //
@@ -22,6 +24,9 @@ final class TimelineView: NSView {
     static let namesWidth: CGFloat = 160
 
     var onPlay: () -> Void = {}
+    /// One of the transport's buttons either side of Play.
+    var onTransport: (TransportButton) -> Void = { _ in }
+    enum TransportButton { case start, back, forward, end }
     var onLoop: () -> Void = {}
     /// A press or a drag on the ruler, at a frame.
     var onScrub: (Int) -> Void = { _ in }
@@ -57,7 +62,9 @@ final class TimelineView: NSView {
 
     private let strip = NSView()
     private let play = NSButton()
+    private let toStart = NSButton(), back = NSButton(), forward = NSButton(), toEnd = NSButton()
     private let readout = NSTextField(labelWithString: "")
+    private let endReadout = NSTextField(labelWithString: "")
     private let loop = NSButton()
     private let zoom = NSSlider()
     private let ruler = TimelineRulerView()
@@ -108,6 +115,7 @@ final class TimelineView: NSView {
             guard units != oldValue else { return }
             ruler.units = units
             readout.stringValue = units.readout(frame: playheadFrame, timeline: timeline)
+            endReadout.stringValue = units.end(timeline: timeline)
             needsLayout = true
         }
     }
@@ -127,15 +135,30 @@ final class TimelineView: NSView {
 
     override init(frame: NSRect) {
         super.init(frame: frame)
-        play.bezelStyle = .texturedRounded
-        play.isBordered = false
-        play.imagePosition = .imageOnly
-        play.target = self
-        play.action = #selector(pressPlay)
-        play.refusesFirstResponder = true
+        for (button, symbol, tip, action) in [
+            (toStart, "backward.end.fill", "Go to Start", #selector(pressStart)),
+            (back, "backward.frame.fill", "Back One Frame", #selector(pressBack)),
+            (play, "play.fill", "Play", #selector(pressPlay)),
+            (forward, "forward.frame.fill", "Forward One Frame", #selector(pressForward)),
+            (toEnd, "forward.end.fill", "Go to End", #selector(pressEnd)),
+        ] as [(NSButton, String, String, Selector)] {
+            button.bezelStyle = .texturedRounded
+            button.isBordered = false
+            button.imagePosition = .imageOnly
+            button.image = NSImage(systemSymbolName: symbol, accessibilityDescription: tip)
+            button.symbolConfiguration = .init(pointSize: button === play ? 17 : 13, weight: .regular)
+            button.contentTintColor = .secondaryLabelColor
+            button.toolTip = tip
+            button.target = self
+            button.action = action
+            button.refusesFirstResponder = true
+        }
+        play.contentTintColor = .labelColor
 
-        readout.font = .monospacedDigitSystemFont(ofSize: NSFont.smallSystemFontSize, weight: .regular)
-        readout.textColor = .secondaryLabelColor
+        for label in [readout, endReadout] {
+            label.font = .monospacedDigitSystemFont(ofSize: NSFont.smallSystemFontSize, weight: .regular)
+            label.textColor = .secondaryLabelColor
+        }
 
         loop.setButtonType(.pushOnPushOff)
         loop.bezelStyle = .texturedRounded
@@ -161,7 +184,7 @@ final class TimelineView: NSView {
         noteLabel.textColor = .secondaryLabelColor
         noteLabel.lineBreakMode = .byTruncatingTail
         noteLabel.isHidden = true
-        for v in [play, readout, loop, zoom, noteLabel] as [NSView] { strip.addSubview(v) }
+        for v in [toStart, back, play, forward, toEnd, readout, endReadout, loop, zoom, noteLabel] as [NSView] { strip.addSubview(v) }
 
         rows.documentView = lanes
         rows.hasHorizontalScroller = true
@@ -231,7 +254,9 @@ final class TimelineView: NSView {
         play.toolTip = playing ? "Pause" : "Play"
         loop.state = looping ? .on : .off
         readout.stringValue = units.readout(frame: f, timeline: timeline)
-        for c in [play, loop, zoom] as [NSControl] { c.isEnabled = enabled }
+        endReadout.stringValue = units.end(timeline: timeline)
+        endReadout.isHidden = !enabled
+        for c in [toStart, back, play, forward, toEnd, loop, zoom] as [NSControl] { c.isEnabled = enabled }
         ruler.enabled = enabled
         let rescale = timeline != self.timeline || length != self.length
         self.timeline = timeline
@@ -420,16 +445,29 @@ final class TimelineView: NSView {
         let w = bounds.width
         let strip = CGFloat(TimelineHeights.strip), ruler = CGFloat(TimelineHeights.ruler)
         self.strip.frame = NSRect(x: 0, y: 0, width: w, height: strip)
-        play.frame = NSRect(x: 10, y: (strip - 24) / 2, width: 28, height: 24)
-        loop.frame = NSRect(x: 0, y: 0, width: 28, height: 24)
+        // As wide as the end's text, the widest the time can be in digits of one width, so a frame number gaining a
+        // digit as the scene plays is never cut.
         readout.sizeToFit()
-        readout.frame.origin = NSPoint(x: play.frame.maxX + 6, y: (strip - readout.frame.height) / 2)
-        loop.frame.origin = NSPoint(x: readout.frame.maxX + 6, y: (strip - 24) / 2)
+        readout.frame.size.width = max(readout.frame.width, endReadout.fittingSize.width)
+        readout.frame.origin = NSPoint(x: 12, y: (strip - readout.frame.height) / 2)
         zoom.frame = NSRect(x: w - 12 - 120, y: (strip - 18) / 2, width: 120, height: 18)
+        loop.frame = NSRect(x: zoom.frame.minX - 12 - 28, y: (strip - 24) / 2, width: 28, height: 24)
+        endReadout.sizeToFit()
+        endReadout.frame.origin = NSPoint(x: loop.frame.minX - 8 - endReadout.frame.width, y: (strip - endReadout.frame.height) / 2)
+        // The five buttons are centred on the strip, as a player's are, and kept clear of the readout at the left.
+        let buttons = [toStart, back, play, forward, toEnd]
+        let widths: [CGFloat] = buttons.map { $0 === play ? 36 : 30 }
+        let total = widths.reduce(0, +)
+        var x = max((w - total) / 2, readout.frame.maxX + 12).rounded()
+        for (button, width) in zip(buttons, widths) {
+            button.frame = NSRect(x: x, y: (strip - 28) / 2, width: width, height: 28)
+            x += width
+        }
         noteLabel.sizeToFit()
-        let noteLeft = loop.frame.maxX + 16
-        let noteWidth = min(noteLabel.frame.width, max(zoom.frame.minX - 16 - noteLeft, 0))
-        noteLabel.frame = NSRect(x: zoom.frame.minX - 16 - noteWidth, y: (strip - noteLabel.frame.height) / 2, width: noteWidth, height: noteLabel.frame.height)
+        let noteLeft = toEnd.frame.maxX + 16
+        let noteRight = (endReadout.isHidden ? loop.frame.minX : endReadout.frame.minX) - 16
+        let noteWidth = min(noteLabel.frame.width, max(noteRight - noteLeft, 0))
+        noteLabel.frame = NSRect(x: noteRight - noteWidth, y: (strip - noteLabel.frame.height) / 2, width: noteWidth, height: noteLabel.frame.height)
         self.ruler.frame = NSRect(x: 0, y: strip, width: w, height: ruler)
         let top = strip + ruler
         names.frame = NSRect(x: 0, y: top, width: Self.namesWidth, height: max(bounds.height - top, 0))
@@ -496,6 +534,10 @@ final class TimelineView: NSView {
     }
 
     @objc private func pressPlay(_ sender: Any?) { onPlay() }
+    @objc private func pressStart(_ sender: Any?) { onTransport(.start) }
+    @objc private func pressBack(_ sender: Any?) { onTransport(.back) }
+    @objc private func pressForward(_ sender: Any?) { onTransport(.forward) }
+    @objc private func pressEnd(_ sender: Any?) { onTransport(.end) }
     @objc private func pressLoop(_ sender: Any?) { onLoop() }
 }
 

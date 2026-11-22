@@ -139,6 +139,37 @@ final class EntryGrammarTests: XCTestCase {
         XCTAssertEqual(entry.currentHeight, resting)
     }
 
+    /// Typing line by line, the entry only grows, never jumps back, and keeps its text at the top while it all fits;
+    /// its scroller takes no width, so it never rewraps the text as it comes and goes.
+    func testTheEntryGrowsSteadilyAsLinesAreTyped() {
+        let entry = UnderlingEntryView()
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 300, height: 700), styleMask: [.titled],
+                              backing: .buffered, defer: false)
+        let host = NSView()
+        window.contentView = host
+        host.addSubview(entry)
+        NSLayoutConstraint.activate([
+            entry.leadingAnchor.constraint(equalTo: host.leadingAnchor),
+            entry.trailingAnchor.constraint(equalTo: host.trailingAnchor),
+            entry.bottomAnchor.constraint(equalTo: host.bottomAnchor),
+        ])
+        entry.hostHeight = 600
+        host.layoutSubtreeIfNeeded()
+        window.makeFirstResponder(entry.textView)
+        var last = entry.currentHeight
+        for line in 1...40 {
+            // Typed, as a person types: each keystroke changes the text, and the text view shows the caret.
+            if line > 1 { entry.textView.insertNewline(nil) }
+            for character in "line \(line)" { entry.textView.insertText(String(character), replacementRange: entry.textView.selectedRange()) }
+            host.layoutSubtreeIfNeeded()
+            XCTAssertGreaterThanOrEqual(entry.currentHeight, last, "line \(line)")
+            if entry.currentHeight < 300 { XCTAssertEqual(entry.scrolledBy, 0, "line \(line)") }
+            last = entry.currentHeight
+        }
+        XCTAssertEqual(entry.currentHeight, 300)
+        XCTAssertEqual(entry.scrollView.scrollerStyle, .overlay)
+    }
+
     func testTheEntryStylesWhatIsSetAndShowsItsPlaceholder() {
         let entry = UnderlingEntryView()
         entry.textView.placeholder = "Say what to liven."

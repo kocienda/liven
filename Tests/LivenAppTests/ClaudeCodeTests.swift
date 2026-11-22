@@ -28,10 +28,17 @@ final class ClaudeCodeTests: XCTestCase {
 
     func testThePromptsArgumentsStartTheSessionThenResumeIt() throws {
         let session = try XCTUnwrap(UUID(uuidString: "8F6DDE47-20E5-4BB6-BC62-05D36B72ADE4"))
-        let first = ClaudeCode.arguments(session: session, resuming: false, systemPrompt: "S", checker: nil)
+        let first = ClaudeCode.arguments(session: session, resuming: false, systemPrompt: "S", checker: nil,
+                                         room: URL(fileURLWithPath: "/Users/someone/Desktop"))
         XCTAssertEqual(first, [
             "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--include-partial-messages",
             "--permission-prompt-tool", "stdio", "--strict-mcp-config",
+            // The thinking streamed as it goes, so a long think shows what it is doing.
+            "--thinking-display", "summarized",
+            // A run starts blank: no settings files, so no CLAUDE.md, hooks or rules of the user's or a project's, and
+            // no memory; the scene's folder is added beside Liven's own working folder.
+            "--setting-sources", "", "--settings", "{\"autoMemoryEnabled\":false}",
+            "--add-dir", "/Users/someone/Desktop",
             "--tools", "Read,Edit,Write", "--allowedTools", "Read,Edit,Write",
             "--append-system-prompt", "S", "--session-id", "8f6dde47-20e5-4bb6-bc62-05d36b72ade4",
             "--permission-mode", "auto",

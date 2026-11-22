@@ -16,7 +16,7 @@ final class UnderlingWaveView: NSView {
     private var timer: Timer?
     private var started = Date()
 
-    init(tokens: UnderlingTokens, size: CGFloat = 16) {
+    init(tokens: UnderlingTokens, size: CGFloat = 12) {
         self.tokens = tokens
         self.size = size
         super.init(frame: .zero)
@@ -117,12 +117,35 @@ final class UnderlingEndLineView: NSStackView {
 
     func show(_ line: UnderlingEndLine, copy: String) {
         badge.stringValue = line.badge.rawValue
-        let colour = line.badge == .ok ? tokens.good : line.badge == .interrupted ? tokens.caution : tokens.danger
+        let colour = line.badge == .ok ? tokens.good : line.badge == .interrupted ? tokens.interrupted : tokens.danger
         badge.textColor = colour
         mark.contentTintColor = colour
         mark.isHidden = line.badge != .ok
         duration.stringValue = line.duration
         count.stringValue = "\(line.tokens) tokens"
+        copied = copy
+    }
+}
+
+/// A prompt's foot: the one Copy that carries its word, so the prompt is copied apart from the reply under it.
+final class UnderlingPromptFootView: NSStackView {
+    private(set) var copyButton: UnderlingCopyButton!
+    private var copied = ""
+
+    init(tokens: UnderlingTokens) {
+        super.init(frame: .zero)
+        orientation = .horizontal
+        translatesAutoresizingMaskIntoConstraints = false
+        copyButton = UnderlingCopyButton(.prompt, tokens: tokens) { [weak self] in self?.copied ?? "" }
+        addArrangedSubview(copyButton)
+        // The button brings its own room for its rollover's ground; pull it back to the body's edge.
+        edgeInsets = NSEdgeInsets(top: 0, left: -4, bottom: 0, right: 0)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    func show(copy: String) {
         copied = copy
     }
 }

@@ -100,9 +100,9 @@ final class FormatsTests: XCTestCase {
         XCTAssertEqual(tokens.endLineSize, 10)
         XCTAssertEqual(tokens.endLineGap, 9)
         XCTAssertEqual(tokens.rowIconSize, 14.4, accuracy: 0.001)
-        // The status bar's cells are a point under Tug's 9 and 12.
-        XCTAssertEqual(tokens.cellLabel.pointSize, 8)
-        XCTAssertEqual(tokens.cellValue.pointSize, 11)
+        // The status bar's cells are two points under Tug's 9 and 12.
+        XCTAssertEqual(tokens.cellLabel.pointSize, 7)
+        XCTAssertEqual(tokens.cellValue.pointSize, 10)
         XCTAssertEqual(tokens.heading(1).pointSize, 15, accuracy: 0.001)
         XCTAssertEqual(tokens.heading(3).pointSize, 12.6, accuracy: 0.001)
         XCTAssertEqual(tokens.heading(6).pointSize, tokens.heading(3).pointSize)

@@ -83,6 +83,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     private var clock: PlayClock?
     private var clockStart: CFTimeInterval = 0
     private var timer: Timer?
+    /// Space, caught before the window has it: plays and pauses wherever the keyboard is, but in text.
+    private var spaceMonitor: Any?
     /// Bumped whenever the drawing goes, so a draw still in flight for it lands nowhere.
     private var generation = 0
     /// A drawing that failed to draw a frame is drawn no further ahead.
@@ -131,11 +133,12 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
 
     init(document doc: Document) {
         self.doc = doc
-        // Every window, new or read from disk, opens at the same layout, whatever the scene's aspect.
+        // Every window, new or read from disk, opens at the size the last was left at, else the same layout,
+        // whatever the scene's aspect.
         let screen = NSScreen.main?.visibleFrame.size ?? NSSize(width: 1440, height: 900)
         let opening = WindowLayout.opening(screen: screen, sidebarShown: Settings().sidebarShown,
                                            inspectorShown: Settings().inspectorShown, inspector: InspectorView.width,
-                                           least: Self.leastContent)
+                                           least: Self.leastContent, kept: Settings().windowSize)
         sidebarKept = opening.sidebar
         let w = NSWindow(contentRect: NSRect(origin: .zero, size: opening.content),
                          styleMask: [.titled, .closable, .miniaturizable, .resizable],
@@ -201,6 +204,29 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         w.center()
 
         timelineView.onPlay = { [weak self] in self?.togglePlayback(nil) }
+        // The buttons either side of Play move the playhead always: unlike the arrow keys, they never nudge the
+        // selection.
+        timelineView.onTransport = { [weak self] button in
+            guard let self else { return }
+            switch button {
+            case .start: self.goToStart(nil)
+            case .end: self.goToEnd(nil)
+            case .back, .forward:
+                self.pause()
+                self.go(to: self.timeline.step(self.playhead, by: button == .back ? -1 : 1))
+            }
+        }
+        // Space plays and pauses, as in every player. The Playback menu names it, but a plain key in a menu is
+        // not dependably reached, so the window's own Space is caught here first. In text, the prompt or a field,
+        // it is a space.
+        spaceMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            guard let self, event.window === self.window, event.keyCode == 49,
+                  event.modifierFlags.intersection([.command, .option, .control, .shift]).isEmpty,
+                  !(self.window?.firstResponder is NSText), self.window?.attachedSheet == nil,
+                  self.exporting == nil, !self.isStill, self.drawing != nil else { return event }
+            self.togglePlayback(nil)
+            return nil
+        }
         timelineView.onLoop = { [weak self] in self?.toggleLoop(nil) }
         timelineView.onScrub = { [weak self] f in
             self?.pause()
@@ -1779,6 +1805,14 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         if tab == .assistant { window?.makeFirstResponder(prompt.field) }
     }
 
+    /// A window opened on a blank scene, nothing drawn and nothing said yet, starts with the keyboard in the prompt,
+    /// where such a scene begins, when the assistant shows.
+    func focusPromptIfBlank() {
+        guard (layout?.items.isEmpty ?? true), doc.transcript.turns.isEmpty, !sidebar.isHidden,
+              Settings().sidebarTab == .assistant else { return }
+        window?.makeFirstResponder(prompt.field)
+    }
+
     /// The sidebar as the settings keep it: shown or hidden, its tab and its width. The window keeps its size, so the
     /// canvas takes or gives the width, as it does for the inspector.
     private func showSidebar(_ settings: Settings) {
@@ -1848,8 +1882,19 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// The document's own undo steps, one per saved change, for the Edit menu.
     func windowWillReturnUndoManager(_ window: NSWindow) -> UndoManager? { doc.undoer }
 
+    /// A resize the user made is kept, and the next window opens at it.
+    func windowDidEndLiveResize(_ notification: Notification) { keepWindowSize() }
+
+    private func keepWindowSize() {
+        guard let window else { return }
+        Settings().windowSize = window.contentRect(forFrameRect: window.frame).size
+    }
+
     func windowWillClose(_ notification: Notification) {
+        keepWindowSize()
         if let defaultsObserver { NotificationCenter.default.removeObserver(defaultsObserver) }
+        if let spaceMonitor { NSEvent.removeMonitor(spaceMonitor) }
+        spaceMonitor = nil
         pause()
         generation += 1
         cache.removeAll()

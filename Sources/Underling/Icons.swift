@@ -71,17 +71,17 @@ public enum UnderlingIcon: String, CaseIterable, Sendable {
 }
 
 /// How a Copy is drawn where it stands: the icon alone on a code fence, and the icon with the word on the line that
-/// ends a turn. Those are the only two places one stands: a row and a block's header carry none, since their words
-/// can be selected and copied as any text is.
+/// ends a turn and on the foot of a prompt. A reply's row and a block's header carry none, since their words can be
+/// selected and copied as any text is.
 public enum UnderlingCopyForm: Equatable, Sendable {
     case icon
     case iconAndWord
 
     /// The places a Copy stands.
-    public enum Place: CaseIterable, Sendable { case codeFence, turnEnd }
+    public enum Place: CaseIterable, Sendable { case codeFence, turnEnd, prompt }
 
     public static func at(_ place: Place) -> UnderlingCopyForm {
-        place == .turnEnd ? .iconAndWord : .icon
+        place == .codeFence ? .icon : .iconAndWord
     }
 
     /// The word beside the icon, in Tug's small capitals; empty for the icon alone.

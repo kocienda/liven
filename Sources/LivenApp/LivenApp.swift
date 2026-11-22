@@ -7,6 +7,61 @@ import LivenAppCore
 import LivenKit
 import UniformTypeIdentifiers
 
+/// The document controller: AppKit's, with a New Document… button on every Open panel, the one the app shows when it
+/// opens with nothing to open as well as File ▸ Open…'s. The button closes the panel and makes a new scene as File ▸
+/// New does.
+final class LivenDocumentController: NSDocumentController {
+    override func runModalOpenPanel(_ openPanel: NSOpenPanel, forTypes types: [String]?) -> Int {
+        let chooser = NewChooser(openPanel)
+        openPanel.accessoryView = chooser.view
+        openPanel.isAccessoryViewDisclosed = true
+        let response = withExtendedLifetime(chooser) { super.runModalOpenPanel(openPanel, forTypes: types) }
+        chooser.finish()
+        return response
+    }
+
+    /// File ▸ Open… and the launch's panel may come this way instead, the panel not modal.
+    override func beginOpenPanel(_ openPanel: NSOpenPanel, forTypes inTypes: [String]?, completionHandler: @escaping (Int) -> Void) {
+        let chooser = NewChooser(openPanel)
+        openPanel.accessoryView = chooser.view
+        openPanel.isAccessoryViewDisclosed = true
+        super.beginOpenPanel(openPanel, forTypes: inTypes) { response in
+            completionHandler(response)
+            chooser.finish()
+        }
+    }
+
+    /// The accessory: one button, which ends the Open panel and says New was chosen.
+    private final class NewChooser: NSObject {
+        let view: NSView
+        private(set) var chosen = false
+        private weak var panel: NSOpenPanel?
+
+        init(_ panel: NSOpenPanel) {
+            self.panel = panel
+            let button = NSButton(title: "New Document…", target: nil, action: nil)
+            button.bezelStyle = .push
+            let row = NSStackView(views: [button])
+            row.edgeInsets = NSEdgeInsets(top: 8, left: 12, bottom: 8, right: 12)
+            view = row
+            super.init()
+            button.target = self
+            button.action = #selector(choose)
+        }
+
+        @objc private func choose() {
+            chosen = true
+            panel?.cancel(nil)
+        }
+
+        /// Once the panel has gone: New, if it was chosen, so New's own panel is not run inside the Open panel.
+        func finish() {
+            guard chosen else { return }
+            DispatchQueue.main.async { NSApp.sendAction(#selector(AppDelegate.newScene(_:)), to: nil, from: nil) }
+        }
+    }
+}
+
 @main @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     /// The application keeps its delegate weakly.
@@ -14,6 +69,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     static func main() {
         let app = NSApplication.shared
+        // The first document controller made is the shared one, so Liven's is made before anything asks for it.
+        _ = LivenDocumentController()
         app.delegate = delegate
         app.run()
     }
@@ -79,6 +136,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             NSAlert(error: error).runModal()
             return
         }
+        // A new scene starts blank: what was kept for a scene that stood at this path before (its transcript, its
+        // Claude Code session, its AI settings) is forgotten, or the new scene would open on another's conversation.
+        TranscriptStore().clear(for: url)
         NSDocumentController.shared.openDocument(withContentsOf: url, display: true) { _, _, error in
             if let error { NSAlert(error: error).runModal() }
         }

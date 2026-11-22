@@ -157,9 +157,13 @@ final class Document: NSDocument {
     }
 
     override func makeWindowControllers() {
-        addWindowController(DocumentWindowController(document: self))
+        let controller = DocumentWindowController(document: self)
+        addWindowController(controller)
         watcher = PathWatcher(watched) { [weak self] in self?.filesChanged() }
-        DispatchQueue.main.async { [weak self] in self?.offerRememberedBindings() }
+        DispatchQueue.main.async { [weak self] in
+            controller.focusPromptIfBlank()
+            self?.offerRememberedBindings()
+        }
     }
 
     /// One of the watched files changed. The app's own save changes nothing; a style, prop or picture draws the

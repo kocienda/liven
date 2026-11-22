@@ -19,6 +19,14 @@ public enum UnderlingFormat {
         return "\(total / 3600)h \(pad((total % 3600) / 60))m"
     }
 
+    /// A length in whole seconds, for a clock that ticks once a second: `0s`, `42s`, `3m 07s`, `1h 04m`.
+    public static func seconds(_ seconds: TimeInterval) -> String {
+        guard seconds.isFinite, seconds >= 0 else { return "0s" }
+        let total = Int(seconds.rounded(.down))
+        if total < 60 { return "\(total)s" }
+        return duration(TimeInterval(total))
+    }
+
     /// The status bar's TIME: `0m 07s`, `3m 07s`, and `1h 02m 07s` past an hour.
     public static func clock(_ seconds: TimeInterval) -> String {
         guard seconds.isFinite, seconds >= 0 else { return "0m 00s" }
@@ -147,8 +155,9 @@ public enum UnderlingState: String, Codable, CaseIterable, Sendable {
         }
     }
 
-    /// The state a turn's record shows: what its last block is doing while it runs, how it ended after. A turn whose
-    /// tool call waits on the user's answer is waiting, whatever came after it.
+    /// The state a turn's record shows: what its last block is doing while it runs, how it ended after. It waits only
+    /// while nothing has come back yet, or while a tool call waits on the user's answer; thinking and the time between
+    /// one tool call and the next are work.
     public init(_ turn: Turn?) {
         guard let turn else { self = .idle; return }
         switch turn.outcome {
@@ -158,9 +167,10 @@ public enum UnderlingState: String, Codable, CaseIterable, Sendable {
         case nil where turn.isAsking: self = .waiting
         case nil:
             switch turn.blocks.last?.kind {
-            case nil, .thinking: self = .waiting
+            case nil: self = .waiting
+            case .thinking: self = .working
             case .text: self = .streaming
-            case .tool(let call): self = call.state == .running ? .working : .waiting
+            case .tool: self = .working
             }
         }
     }

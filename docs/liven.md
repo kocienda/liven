@@ -671,8 +671,10 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   scene does not start playing.
 - **The timeline.** Under the canvas, left of the inspector, the timeline
   says when everything happens, from the engine's own schedule of the scene.
-  Its top strip holds play and pause, the time, the loop toggle and a zoom
-  slider; under it the ruler: the time on top, its ticks and labels heading
+  Its top strip is the transport, as a player's is: the time at the left, the
+  end's at the right, and centred between them Go to Start, Back One Frame,
+  Play or Pause, Forward One Frame and Go to End, then the loop toggle and a
+  zoom slider; under it the ruler: the time on top, its ticks and labels heading
   the timeline, and under them a band for the beats, the stills and the end,
   nearest the rows they time; under that is a row for each thing the file
   writes. View, "Ruler Units" counts the ruler and the strip's time in
@@ -845,10 +847,12 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   engine and the command draw every kind and the `pile` choreography
   whichever presets are installed.
 - **The window.** Every window, a new scene's or one opened from disk,
-  opens at the same layout whatever the scene's aspect: about 1500 points
-  wide (less on a smaller screen) and most of the screen's height, the
-  sidebar, the canvas and the inspector standing about 6 : 11 : 4 across
-  it. A panel that is hidden leaves its share out of the window.
+  opens at the size you last left a window at, kept within the screen,
+  whatever the scene's aspect. Before there is one it opens at most 1300
+  points wide (less on a smaller screen) and about half the screen's
+  height, the sidebar, the canvas and the inspector standing about
+  6 : 11 : 4 across it. A panel that is hidden leaves its share out of the
+  window.
 - **The sidebar.** Down the window's left, the full height, its share of
   the window wide, with Assistant and Library at its head.
   Drag its right edge to make it wider or narrower, from 260 to 640 points;
@@ -1166,8 +1170,11 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     defaults become after; those and the choices made from the entry's chip
     are kept with its transcript, go with it through Save As… and are gone
     after Clear Transcript, when its next conversation takes the defaults
-    again. It runs in the
-    scene's folder, spoken to over Claude Code's control
+    again. It starts blank wherever the scene is: it runs in Liven's own
+    folder (`~/Library/Application Support/Liven/Claude`) with the scene's
+    folder added, and loads none of your Claude Code settings, hooks,
+    `CLAUDE.md` files or memory, nor a project's that the scene sits in.
+    It is spoken to over Claude Code's control
     channel (`--input-format stream-json --permission-prompt-tool stdio`),
     so a call the mode cannot decide is put to you rather than denied
     unasked. It shows in the reply where the call would be, in the

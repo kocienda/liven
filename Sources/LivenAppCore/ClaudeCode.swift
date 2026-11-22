@@ -1,5 +1,7 @@
-// The Claude Code connection: the `claude` command on this machine, signed in as the user, run once per prompt in the
-// scene's folder. It edits the scene file itself and the app's watcher redraws each change as it lands; what it says
+// The Claude Code connection: the `claude` command on this machine, signed in as the user, run once per prompt in
+// Liven's own working folder with the scene's folder added, and with none of the user's or a project's settings,
+// CLAUDE.md, hooks or memory, so a scene's assistant starts blank wherever the scene is. It edits the scene file
+// itself and the app's watcher redraws each change as it lands; what it says
 // as it goes arrives as stream-json lines, read here into progress, a closing message or a failure. Liven speaks to it
 // over Claude Code's control channel, as Tug does: standard input carries framed messages, the `initialize` request,
 // then the prompt as a user message, then Liven's answer to each `can_use_tool` request, and closes once the result
@@ -40,6 +42,22 @@ public enum ClaudeCode {
         environment.filter { !authVariables.contains($0.key) }
     }
 
+    /// What keeps a run blank: no settings files loaded, the user's, a project's or a local one, so none of their
+    /// hooks, plugins' hooks or rules run; and no auto-memory. With the working folder Liven's own, no CLAUDE.md or
+    /// git status is read either. The login is not a setting, so it still holds.
+    public static let isolation = ["--setting-sources", "", "--settings", "{\"autoMemoryEnabled\":false}"]
+
+    /// The folder every run works in: Liven's own, under Application Support, holding nothing, so nothing is
+    /// discovered from it; the scene's folder is added beside it with `--add-dir`. Its sessions are kept by Claude
+    /// Code under this folder, apart from the user's own projects.
+    public static var workFolder: URL {
+        let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+            ?? URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Library/Application Support")
+        let folder = support.appendingPathComponent("Liven/Claude", isDirectory: true)
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        return folder
+    }
+
     /// The arguments of one prompt: print mode with stream-json progress in and out, the model, effort and permission
     /// mode `ai` chooses (`AISettings.arguments`, effort only where `catalog` says the model takes it), anything that
     /// would ask put to Liven as a `can_use_tool` request on the control channel, never denied unasked, and the tools
@@ -54,9 +72,10 @@ public enum ClaudeCode {
     /// `forking` names a session kept for another scene: the run begins `session` as a fork of it, so the two scenes'
     /// conversations share what came before and nothing after.
     /// `allowed` is the scene's own rules, which Always Allow for This Scene has added, passed after Liven's.
+    /// `room` is the scene's folder, added as a working folder, since the run itself works in `workFolder`.
     public static func arguments(session: UUID, resuming: Bool, forking: UUID? = nil, systemPrompt: String,
                                  ai: AISettings = .standard, catalog: [ModelChoice] = [], allowed scene: [String] = [],
-                                 checker: URL?, pictures: URL? = nil) -> [String] {
+                                 checker: URL?, pictures: URL? = nil, room: URL? = nil) -> [String] {
         var tools = ["Read", "Edit", "Write"]
         var allowed = tools
         if let pictures { allowed.append("Read(/\(pictures.path)/**)") }
@@ -74,6 +93,10 @@ public enum ClaudeCode {
             "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--include-partial-messages",
             "--permission-prompt-tool", "stdio",
             "--strict-mcp-config",
+            // The model's thinking streamed as short prose summaries while it thinks; without this a print-mode run
+            // streams none, and a long think shows nothing.
+            "--thinking-display", "summarized",
+        ] + isolation + (room.map { ["--add-dir", $0.path] } ?? []) + [
             "--tools", tools.joined(separator: ","),
             "--allowedTools", allowed.joined(separator: ","),
             "--append-system-prompt", systemPrompt,
@@ -542,11 +565,11 @@ public final class ClaudeCodeConnection: Connection {
             systemPrompt: ClaudeCode.systemPrompt(scene: request.scene, reference: reference, checker: checker, pictures: pictures,
                                                   styles: settings.stylesFolder),
             ai: scene.effective(settings.aiDefaults), catalog: settings.claudeModels, allowed: scene.allowed,
-            checker: checker, pictures: pictures)
+            checker: checker, pictures: pictures, room: request.scene.deletingLastPathComponent())
         let prompt = request.context.text(before: request.prompt, picture: picture.map { .file($0) })
         var reader = ClaudeStreamReader()
         var ending: ClaudeStreamEvent?
-        let run = try ControlChannel(claude, arguments, directory: request.scene.deletingLastPathComponent(),
+        let run = try ControlChannel(claude, arguments, directory: ClaudeCode.workFolder,
                                      first: [ClaudeCode.initialize(), ClaudeCode.message(prompt)])
         try await withTaskCancellationHandler {
             for try await line in run.lines {
@@ -582,7 +605,7 @@ public final class ClaudeCodeConnection: Connection {
     public func test() async throws -> String {
         guard let claude = ClaudeCode.find(settings) else { throw ClaudeCodeConnection.notInstalled }
         var arguments = ["-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--tools", "",
-                         "--strict-mcp-config", "--no-session-persistence"]
+                         "--strict-mcp-config", "--no-session-persistence"] + ClaudeCode.isolation
         let ai = settings.aiDefaults, catalog = settings.claudeModels
         if ai.model != "default" { arguments += ["--model", ai.model] }
         if let effort = ai.effort(in: catalog) { arguments += ["--effort", effort.rawValue] }
@@ -632,7 +655,8 @@ public final class ClaudeCodeConnection: Connection {
     public static func catalog(_ settings: Settings = Settings(), timeout: Double = 15) async -> [ModelChoice]? {
         guard let claude = ClaudeCode.find(settings),
               let run = try? ControlChannel(claude, ["-p", "--input-format", "stream-json", "--output-format", "stream-json",
-                                                     "--verbose", "--tools", "", "--strict-mcp-config", "--no-session-persistence"],
+                                                     "--verbose", "--tools", "", "--strict-mcp-config", "--no-session-persistence"]
+                                                     + ClaudeCode.isolation,
                                             directory: FileManager.default.temporaryDirectory, first: [ClaudeCode.initialize()])
         else { return nil }
         let clock = Task.detached {

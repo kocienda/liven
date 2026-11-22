@@ -110,11 +110,15 @@ final class TimelineScaleTests: XCTestCase {
 
     func testTheReadoutFollowsTheUnits() {
         let t = Timeline(fps: 30, frames: 208)
-        XCTAssertEqual(RulerUnits.seconds.readout(frame: 37, timeline: t), "1.23 s   frame 37 / 207")
-        XCTAssertEqual(RulerUnits.frames.readout(frame: 37, timeline: t), "frame 37 / 207")
-        XCTAssertEqual(RulerUnits.timecode.readout(frame: 37, timeline: t), "00:00:01:07   frame 37 / 207")
-        XCTAssertEqual(RulerUnits.timecode.readout(frame: 207, timeline: t), "00:00:06:27   frame 207 / 207")
-        XCTAssertEqual(RulerUnits.timecode.readout(frame: 37, timeline: Timeline(fps: 24, frames: 100)), "00:00:01:13   frame 37 / 99")
+        // The time at the transport's left; the end's opposite it, at the right, where the slash's number was.
+        XCTAssertEqual(RulerUnits.seconds.readout(frame: 37, timeline: t), "1.23 s   frame 37")
+        XCTAssertEqual(RulerUnits.frames.readout(frame: 37, timeline: t), "frame 37")
+        XCTAssertEqual(RulerUnits.timecode.readout(frame: 37, timeline: t), "00:00:01:07   frame 37")
+        XCTAssertEqual(RulerUnits.timecode.readout(frame: 207, timeline: t), "00:00:06:27   frame 207")
+        XCTAssertEqual(RulerUnits.timecode.readout(frame: 37, timeline: Timeline(fps: 24, frames: 100)), "00:00:01:13   frame 37")
+        XCTAssertEqual(RulerUnits.seconds.end(timeline: t), "6.90 s   frame 207")
+        XCTAssertEqual(RulerUnits.frames.end(timeline: t), "frame 207")
+        XCTAssertEqual(RulerUnits.timecode.end(timeline: Timeline(fps: 24, frames: 100)), "00:00:04:03   frame 99")
     }
 
     func testTheSettingsKeepTheRulerUnits() {
@@ -143,10 +147,10 @@ final class TimelineScaleTests: XCTestCase {
     }
 
     func testTheHeightsAndADraggedBoundary() {
-        XCTAssertEqual(TimelineHeights.folded, 68)
-        XCTAssertEqual(TimelineHeights.starting, 68 + 6 * 22)
+        XCTAssertEqual(TimelineHeights.folded, 76)
+        XCTAssertEqual(TimelineHeights.starting, 76 + 6 * 22)
         // A drag keeps at least the strip and the ruler, and leaves the canvas its least.
-        XCTAssertEqual(TimelineHeights.clamp(30, available: 400, leastCanvas: 80), 68)
+        XCTAssertEqual(TimelineHeights.clamp(30, available: 400, leastCanvas: 80), 76)
         XCTAssertEqual(TimelineHeights.clamp(500, available: 400, leastCanvas: 80), 320)
         XCTAssertEqual(TimelineHeights.clamp(200, available: 400, leastCanvas: 80), 200)
     }

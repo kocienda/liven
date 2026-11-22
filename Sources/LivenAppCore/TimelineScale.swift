@@ -128,15 +128,18 @@ public enum RulerUnits: String, CaseIterable {
         return String(format: "%02d:%02d:%02d:%02d", s / 3600, s / 60 % 60, s % 60, f % rate)
     }
 
-    /// The strip's readout at frame `f`: `1.23 s   frame 37 / 207` in seconds, `frame 37 / 207` in frames, and
-    /// `00:00:01:07   frame 37 / 207` in timecode, the last frame's number after the slash.
+    /// The strip's readout at frame `f`, at the transport's left: `1.23 s   frame 37` in seconds, `frame 37` in
+    /// frames, and `00:00:01:07   frame 37` in timecode.
     public func readout(frame f: Int, timeline: Timeline) -> String {
         switch self {
-        case .seconds: return String(format: "%.2f s   frame %d / %d", timeline.time(of: f), f, timeline.last)
-        case .frames: return "frame \(f) / \(timeline.last)"
-        case .timecode: return "\(Self.timecode(frame: timeline.clamp(f), fps: timeline.fps))   frame \(f) / \(timeline.last)"
+        case .seconds: return String(format: "%.2f s   frame %d", timeline.time(of: f), f)
+        case .frames: return "frame \(f)"
+        case .timecode: return "\(Self.timecode(frame: timeline.clamp(f), fps: timeline.fps))   frame \(f)"
         }
     }
+
+    /// The readout at the transport's right: the last frame's, as a player shows the length opposite the time.
+    public func end(timeline: Timeline) -> String { readout(frame: timeline.last, timeline: timeline) }
 }
 
 extension TimelineScale {
@@ -149,8 +152,8 @@ extension TimelineScale {
 
 /// The timeline's heights, and the one the window keeps in the defaults.
 public enum TimelineHeights {
-    /// Play, the readout, loop and zoom.
-    public static let strip = 28.0
+    /// The transport: the readouts, the five buttons between them, loop and zoom.
+    public static let strip = 36.0
     /// The time on top: the seconds, their ticks and the playhead's head; then the beats, the stills and the end in
     /// a band of their own under it, nearer the rows they time, so a marker's name never covers a second's.
     public static let ruler = timeBand + beatBand

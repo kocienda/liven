@@ -10,6 +10,8 @@ public struct UnderlingTokens {
     /// The body's size, and its line height as a multiple of it.
     public var bodySize: CGFloat = 12
     public var lineHeight: CGFloat = 1.5
+    /// Whether the body is set in italics, as a note of thinking is.
+    public var italicBody = false
     /// Headings h1, h2 and h3, as multiples of the body's size.
     public var headingScales: [CGFloat] = [1.25, 1.15, 1.05]
     /// The name on a row ("You", "Opus 5.5"), semibold: Tug's 0.95 of the body.
@@ -27,9 +29,9 @@ public struct UnderlingTokens {
     public var entryMono = true
     /// A status bar cell's label, uppercase in the mono face and tracked 0.18 of its size, and its value under it,
     /// bold.
-    public var cellLabelSize: CGFloat = 8
+    public var cellLabelSize: CGFloat = 7
     public var cellLabelTracking: CGFloat = 0.18
-    public var cellValueSize: CGFloat = 11
+    public var cellValueSize: CGFloat = 10
     /// Each cell's width in the value face's zeros, so a value that changes never moves its neighbour: Tug's 18ch,
     /// 15ch and 14ch.
     public var cellWidths: (state: CGFloat, time: CGFloat, context: CGFloat) = (18, 15, 14)
@@ -85,6 +87,11 @@ public struct UnderlingTokens {
     public var good: NSColor = .systemGreen
     public var caution: NSColor = .systemOrange
     public var danger: NSColor = .systemRed
+    /// A turn the user stopped: yellow, darkened in the light appearance so it reads on white.
+    public var interrupted: NSColor = UnderlingTokens.appearance(dark: (1.000, 0.839, 0.039), light: (0.620, 0.470, 0.000))
+    /// A command and its output, as an old terminal shows them: phosphor green on black, in either appearance.
+    public var terminalText: NSColor = NSColor(srgbRed: 0.200, green: 0.950, blue: 0.350, alpha: 1)
+    public var terminalBackground: NSColor = .black
     /// The user's icon, Tug's orange, and the reply's, its lavender: Tug's `tone-icon` accent and active, dark and
     /// light.
     public var youIcon: NSColor = UnderlingTokens.appearance(dark: (1.000, 0.607, 0.312), light: (1.000, 0.475, 0.000))
@@ -111,7 +118,11 @@ public struct UnderlingTokens {
 
     // MARK: Faces
 
-    public var body: NSFont { .systemFont(ofSize: bodySize) }
+    public var body: NSFont {
+        let face = NSFont.systemFont(ofSize: bodySize)
+        guard italicBody else { return face }
+        return NSFont(descriptor: face.fontDescriptor.withSymbolicTraits(.italic), size: bodySize) ?? face
+    }
     public var bodyMono: NSFont { .monospacedSystemFont(ofSize: bodySize * 0.93, weight: .regular) }
     /// What is typed in the prompt entry.
     public var entry: NSFont {
