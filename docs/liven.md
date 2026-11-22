@@ -157,6 +157,19 @@ A file of only a style's keys (`name`, `ground`, `palette`, `shadow`,
 `motion`, `type`) is a style; any other file is a scene. `--style` is for a
 scene: given with a style's name or file, it is refused.
 
+`liven take <scene> <name> --library <dir>` copies the library's prop or
+picture `<name>` beside the scene, as dropping it on the canvas would: a
+prop into `props/` with the pictures it draws, a picture into `pictures/`
+with its note. It prints what it copied and how the scene uses the member.
+Where the scene already has a member of that name, that one is used and
+nothing is copied. It refuses a name Shared does not have, and a copy that
+would replace a different file beside the scene, writing nothing. It is the
+command the assistant takes a member with, and names `--library` once.
+
+```sh
+swift run liven take Examples/chirp.toml badge --library ~/Liven
+```
+
 ## A scene
 
 ```toml
@@ -514,6 +527,8 @@ A prop is a saved group: a file of shapes written once, in a space of their
 own, and used by name. `props/phone.toml`:
 
 ```toml
+about = "an original iPhone"  # optional: the prop's note, one line saying what it is
+
 [params]                      # the names a use may set, and their defaults
 lit = 0
 water = "blue"
@@ -558,7 +573,8 @@ a `$`, so a terminal line `"$ ls"` is itself.
 Times inside a prop are the scene's: seconds, or the scene's beats, usually
 handed in as a param. A prop's shape cannot carry `id`, `in`, `on`, `prop`
 or `tuck`, which belong to the scene that uses it, and a prop file holds
-only `params`, `template` and `shape`.
+only `about`, `params`, `template` and `shape`. `about` is the prop's note,
+which the app's Cast shows and the assistant reads; it draws nothing.
 
 Props are looked for in `props/` beside the scene file, or in the folder
 given as `--props <dir>` (`props:` to `loadDrawing`).
@@ -567,6 +583,14 @@ A `picture` in a prop names its file from the prop's own folder, not the
 scene's: `path = "art/badge.png"` in `props/badge.toml` is
 `props/art/badge.png`. So a prop and its pictures are copied together and
 draw the same in every scene that uses them. An absolute path is itself.
+
+A picture is any image file ImageIO reads (PNG, JPEG, HEIC and the rest),
+drawn as it is. The app keeps a scene's pictures in `pictures/` beside it,
+each a member of its Cast by its file's name without the extension, and a
+picture's note in `<name>.toml` beside the image, holding `about` alone:
+`pictures/lake.png` and `pictures/lake.toml` with `about = "the team at the
+lake"`. The engine reads neither the folder nor the note; a use is a
+`picture` shape whose `path` names the file, `path = "pictures/lake.png"`.
 
 A prop can be drawn standing alone, which is how an editor shows one:
 `loadDrawing(prop:)` gives the scene that holds one use of it, with every
@@ -595,8 +619,8 @@ when it has `[params]` or stands in a folder named `props`.
 |---|---|---|
 | `pill` | `color`, `glyph` (session, commit), `word` | a capsule with a glyph and a word |
 | `page` | `color` | a page with a folded corner; with `morph`, a row |
-| `mark` | `state` (working, awaiting, done, background, idle, error) | Tug's session dot, pulsing as the real one does |
-| `wave` | `color` (white) | Tug's thinking wave: three bars on the real wave's 0.96 s loop; `size` is its width |
+| `mark` | `state` (working, awaiting, done, background, idle, error) | a status dot, pulsing in its live states |
+| `wave` | `color` (white) | a thinking wave: three bars rising and falling on a 0.96 s loop; `size` is its width |
 | `crop` | `crop` (a rect or a name), `span`, `radius`, `grow_up` | a live piece of the capture, playing `span` while it stands |
 | `window` | `color`, `radius`, `numeral`, `ink` | a window silhouette; `numeral` is a numeral or a short glyph drawn on it in `ink` (a colour role, the style's ink by default). Part: `body`, below the title bar |
 | `laptop` | `color`, `screen`, `tip` | an open laptop from in front and a little above; `tip` (0.24) is the share of its height the keyboard deck takes, so a larger one tips it further toward the viewer. The lid is 0.8 of the box wide and the screen is inset 0.03 of the box's width. Part: `screen` |
@@ -604,7 +628,7 @@ when it has `[params]` or stands in a folder named `props`.
 | `disc` | `color` | an ellipse |
 | `symbol` | `name`, `color`, `weight` | an SF Symbol in one colour |
 | `text` | `text`, `color` | a word or numeral in the style's face, as tall as the box |
-| `picture` | `path` | a PNG beside the scene file, or beside the prop file for one a prop names |
+| `picture` | `path` | an image file beside the scene file, or beside the prop file for one a prop names: any format ImageIO reads, such as PNG, JPEG or HEIC |
 
 A mark the list lacks is a new type in
 `Sources/LivenKit/Shapes/` and one line in `ShapeKinds`,
@@ -691,7 +715,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   Format, "Canvas Size…" sets `size` on an open scene;
   the shapes stay where they are written.
 - **The toolbar.** Along the window's title bar, as Keynote's: at the left
-  the Library toggle and Play (Pause while playing); in the middle Insert's
+  the sidebar toggle and Play (Pause while playing); in the middle Insert's
   items, Shape (a pull-down of the kinds with their symbols), Text, Symbol,
   Picture and Prop (a pull-down of the props to use); at the right the
   Inspector toggle. It holds no tab selector: the sidebar's tabs and the
@@ -731,7 +755,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   spread through the file.
 - **Insert.** The Insert menu, and the toolbar's Shape, Text, Symbol, Picture
   and Prop, add a shape of any kind: Pill, Page, Mark, Wave, Crop,
-  Window, Laptop, Rect, Disc, Symbol, Text, Picture, with Pill, Mark and Wave offered only while the Tug preset is installed (Presets, below). The new shape is the last
+  Window, Laptop, Rect, Disc, Symbol, Text, Picture, with Pill, Mark and Wave offered only while a preset that names them is installed (Presets, below). The new shape is the last
   `[[shape]]` in the file, so it draws over everything, stands at the frame's
   centre at a size that suits the frame, and is selected. It is written with
   its kind, the keys there are to change (a colour even where it is the
@@ -759,8 +783,10 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     file's other rate shown as one more item marked as the file's, so opening
     a file never changes it), `end` with the
     scene's length under it, the style as a pop-up of the styles folder's
-    styles (`liven · built-in` and `tug · built-in` first, each where the
-    folder has no file of its name), which
+    styles (`liven · built-in` first, where the folder has no file of that
+    name; the engine's other look, `tug`, is listed as built in only for a
+    scene that names it or is drawn in it, and otherwise only as the
+    library's file of that name, which installing the Tug preset leaves), which
     writes `style.name`, with "Choose Library Folder…" as its last item, and
     the scene's stills by name and time, where a click goes to one.
   - *The Style tab* edits the look for this scene alone: every control
@@ -1014,26 +1040,38 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   message and line; the bar goes when the file reads again.
 - **The library.** File, "Choose Library Folder…" sets the one library
   folder for every window, as `--library` does: a folder holding `styles/`,
-  `props/` and `templates/`. Its `styles/` is the styles folder, where every
+  `props/`, `pictures/` and `templates/`. Its `props/` and `pictures/` are
+  the Cast's Shared members, which every scene sees, each picture with its
+  note beside it as a scene's are. Its `styles/` is the styles folder, where every
   window looks a style's name up; with no library a scene gets a built-in
   look, and a scene naming any other style says it cannot find it. The open
   panel can make a new folder, and the app makes nothing in a library until
   something is saved into it. "Use No Library" goes back to the built-in
   look. A styles folder chosen before there was a Library setting keeps
   working until a library is chosen.
-- **Presets.** A preset is a folder of library files the app carries,
-  installed into the library and removed from it whole. The one it carries
-  is Tug: the Shorts' `tug` and `paper` styles, with the kinds `pill`, `mark`
-  and `wave` and the `pile` choreography, which are Tug's. Settings ▸
-  General's Presets row installs or removes it; with no library it asks for
-  one first. Install copies the preset's files into the library, asking
+- **Presets.** A preset is a folder of library files with a `preset.toml`
+  naming it, installed into the library and removed from it whole. The app
+  carries none: Settings ▸ General's Presets row lists none until one is
+  added with "Add Preset…", which asks for the folder holding the
+  `preset.toml`, and the app remembers the folder. This repository keeps
+  one in `Presets/tug`: the Shorts' `tug` and `paper` styles, with the kinds
+  `pill`, `mark` and `wave` and the `pile` choreography. Each preset added
+  has Install or Remove; with no library Install asks for one first. One
+  not installed has Forget, which stops remembering it. A folder that is
+  gone, or whose `preset.toml` no longer reads, is shown as missing and
+  brings nothing; Forget drops it. Install copies the preset's files into the library, asking
   before it replaces a file of the same name that differs; Remove takes the
   files that are still as installed and names any it kept because they were
   changed. While Tug is not installed, Insert and the toolbar's Shape do not
   offer its kinds, but a scene that already has one draws it, its fields are
-  all there, and the inspector's title names its preset ("Pill · Tug"). The
-  engine and the command draw every kind and the `pile` choreography
-  whichever presets are installed.
+  all there, and the inspector's title is the kind's plain name ("Pill");
+  while it is installed, the title names the preset ("Pill · Tug"). Which
+  kinds and choreographies are a preset's to bring is the engine's mark, not
+  the preset's: `pill`, `mark`, `wave` and `pile` are marked, and a preset
+  that names any other kind brings nothing more. The assistant is told which
+  kinds and choreographies the app does not offer, and not to use one unless
+  the scene already does. The engine and the command draw every kind and the `pile`
+  choreography whichever presets are installed.
 - **The window.** Every window, a new scene's or one opened from disk,
   opens at the size you last left a window at, kept within the screen,
   whatever the scene's aspect. Before there is one it opens at most 1300
@@ -1042,57 +1080,78 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   6 : 11 : 4 across it. A panel that is hidden leaves its share out of the
   window.
 - **The sidebar.** Down the window's left, the full height, its share of
-  the window wide, with Assistant and Library at its head.
+  the window wide, with Assistant and Cast at its head.
   Drag its right edge to make it wider or narrower, from 260 to 640 points;
   the window keeps the width, and the next window opens at its share
   again. View, "Hide Sidebar" (⌃⌘S), or the
   toolbar's sidebar button, hides and shows it in every window; View,
-  "Assistant" (⌥⌘K) and "Library" (⌥⌘L) choose a tab, showing the sidebar
+  "Assistant" (⌥⌘K) and "Cast" (⌥⌘L) choose a tab, showing the sidebar
   where it was hidden. The canvas, the timeline under it and the inspector
   have the rest of the window.
-- **The library.** The sidebar's Library tab lists Props,
-  Styles and Templates, each item a picture drawn by the engine over its
-  name: a prop with its params' defaults in the style the scene names (the
-  built-in look where the prop does not draw in that one), a style as its
-  ground with a dot of each palette colour, a template as its still named
-  `poster` or else its last frame, drawn with the library's props. Props
-  has two parts: "This Scene", the `props/` beside the open scene, and
-  "Library". The panel keeps nothing of its own: it shows what the folders
-  hold and reads them again when a file is added, removed or changed. With
-  no library chosen it lists the scene's own props and says so beside a
-  "Choose…" button.
-- **A scene's props and the library's.** A scene's copy of a prop and the
-  library's original change only when asked. On a prop of "This Scene",
-  Control-click for "Add to Library", which copies the prop into the
-  library's `props/`, and "Update from Library", offered where the library
-  has a prop of that name that differs, which copies the library's over the
-  scene's. Each carries the pictures the prop names, to the same place
-  beside it, and each asks before replacing a file that differs, listing
-  the files. A picture named by a whole path, or one outside the prop's
-  folder, stays where it is, and the bar says so.
-- **Using a prop.** Drag a prop from the panel, or a prop's `.toml` from the
+- **The Cast.** The sidebar's Cast tab lists the members a scene can put
+  on screen, props and pictures, in two parts: "This Scene", what stands
+  beside the open scene (its `props/`, its `pictures/`, and any image its
+  shapes already name from elsewhere in its folder), and "Shared", the
+  library folder's `props/` and `pictures/`. Each member is a picture over
+  its name and its note: a prop drawn by the engine with its params'
+  defaults in the style the scene names (the built-in look where the prop
+  does not draw in that one), a picture as its image. The panel keeps
+  nothing of its own: it shows what the folders hold and reads them again
+  when a file is added, removed or changed. With no library chosen, Shared
+  says so beside a "Choose…" button. Styles and templates are not cast:
+  the Style pop-up and File's template items are where they are used.
+- **Adding a picture.** An image file dropped on a part of the panel joins
+  it, copied into that part's `pictures/`; one of that name that differs
+  is asked about first.
+- **A member's menu.** Control-click a member for "Insert in Scene", "Edit
+  Prop" on a prop, "Rename…" on a picture, "Edit Note…", and on one of
+  "This Scene" "Add to Shared" and "Update from Shared"; a picture has
+  "Move to Trash…" too. Rename moves the image and its note and rewrites
+  every `path` in the scene that names it, as one undo step. Edit Note
+  writes the one line the assistant reads (a prop's `about`, a picture's
+  `<name>.toml`); left empty it clears it, and Undo takes it back. Move to
+  Trash says first how many places in the scene still name the picture.
+- **A scene's members and Shared's.** A scene's copy of a member and
+  Shared's change only when asked. "Add to Shared" copies a member of "This
+  Scene" into the library, and "Update from Shared", offered where Shared
+  has a member of that name that differs, copies Shared's over the
+  scene's. A prop carries the pictures it names, to the same place beside
+  it, and a picture its note; each asks before replacing a file that
+  differs, listing the files. A picture a prop names by a whole path, or
+  one outside the prop's folder, stays where it is, and the bar says so.
+- **Using a prop.** Drag a prop from the Cast, or a prop's `.toml` from the
   Finder, onto the canvas: it writes one use, a `[[shape]]` entry with
   `prop` and `at`, where it is dropped, last in the file so it draws over
   everything, and selects it. Dropped anywhere else in the window it goes
   to the centre of the frame, which is also where a double-click on a prop
-  of "Library", "Insert in Scene" from a prop's menu, and Insert, "Prop"
+  of "Shared", "Insert in Scene" from a prop's menu, and Insert, "Prop"
   put one. A prop is content, so the scene gets its own copy first,
   `props/<name>.toml` beside it with the pictures the prop names, and draws
-  with `liven` anywhere; a later change to the library's original does not
+  with `liven` anywhere; a later change to Shared's original does not
   move it. Where the scene already has a prop of that name, that is the one
   used, and the bar says so when the two differ. It is one edit: `end` is
   written by Insert's rule, with the prop's own length where its acts set
   a still moving and run longer than 4 seconds. Undo takes the use out and
   leaves the copy.
-- **Using a style.** Drag a style from the panel, or a style's `.toml` from
-  the Finder, onto the window: it writes `style.name`, the edit the Style
+- **Using a picture.** Drag a picture from the Cast, or an image file from
+  the Finder, onto the canvas: it writes one `picture` shape naming it,
+  where it is dropped, last in the file and selected, at the image's own
+  pixels or six tenths of the frame's width where it is wider. An image
+  from outside the scene's folder, a member of "Shared" among them, is
+  copied into `pictures/` beside the scene first, with its note; where the
+  scene has a picture of that name already, that is the one used, and the
+  bar says so when the two differ. A double-click on a picture and "Insert
+  in Scene" put one at the centre of the frame. Undo takes the shape out
+  and leaves the copy.
+- **Using a style.** Drag a style's `.toml` from
+  the Finder onto the window: it writes `style.name`, the edit the Style
   pop-up makes, and leaves the scene's own `[style]` overrides. A style in
   the styles folder is named by its bare name, any other by its path.
 - **Templates.** A template is an ordinary scene in the library's
-  `templates/`. File, "New from Template…" (⇧⌘N), and a double-click on one
-  in the panel, ask which template and where to save, copy it there with
+  `templates/`. File, "New from Template…" (⇧⌘N), asks which template and
+  where to save, copies it there with
   the props it uses and their pictures in `props/` beside it and the
-  pictures the template itself names, and open it. File, "Save as
+  pictures the template itself names, and opens it. File, "Save as
   Template…" copies the open scene into `templates/` under a name, its
   props into the library's `props/`, and a style the library does not hold
   into its `styles/`, asking before replacing anything that differs. A
@@ -1115,7 +1174,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   time names becomes a param the use hands in, and the templates the shapes
   take are copied. It refuses, in the bar, what a prop cannot hold: a group
   with anything else, a shape of a group without its group, a prop's use, a
-  `tuck`, an `id` something outside the selection uses. "Add to Library"
+  `tuck`, an `id` something outside the selection uses. "Add to Shared"
   in its panel copies the new prop to the library too. A prop of that name
   already there is asked about first. Undo restores the scene and leaves
   the prop file.
@@ -1134,7 +1193,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   - *What stands round it.* Opened from a use, the prop is drawn in that
     scene's style, size and beats with that use's `with`, at the centre of
     the frame with none of the use's own acts; opened from "This Scene",
-    with the scene's first use of it. Opened from "Library" or the Finder
+    with the scene's first use of it. Opened from "Shared" or the Finder
     it stands alone: its params' defaults, the built-in look, a frame
     fitted to its shapes. A time naming a beat nothing there supplies reads
     as 0, and the bar says which beats.
@@ -1264,7 +1323,26 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   typed, what each `!name` in it means: the move with its role, time and
   curve, how a scene writes it and the act it draws as, or the curve and
   where `ease` takes it; a name that is both, such as `bounce`, says both.
-  The transcript is drawn as Tug's, at 12 points unless
+  Every prompt also carries the cast: one line a member, its name, its kind, its part,
+  a prop's params with their defaults, a scene picture's `path` and its note,
+  so "add a phone" finds the member named `phone`. Past 100 members Shared is
+  sent by name and kind alone. Typing `@` in the prompt offers the cast's
+  names in the same list, under This Scene and Shared with each member's kind,
+  note and picture, narrowed as the word is typed and taken, left and drawn
+  as a chip as a `!` name is. The sentence is sent as typed, and each member it names
+  with `@` (`@logo`, `@lamp post`, the longest name that fits) gets a line
+  saying which member it is and its picture as the Cast panel draws it:
+  attached through the API, a file to read through Claude Code. An `@word`
+  that names no member adds nothing. The assistant is told to use a member where
+  one fits, and to take a member of Shared before using it: taking copies
+  the member beside the scene with the files it carries, as a drop does,
+  and where the scene already has a member of that name that one is used,
+  nothing is copied and the answer says so. It answers with how to use the
+  member, a prop's name or a picture's `path`, and shows in the transcript
+  as "Take from Shared". The assistant reaches the library no other way.
+  Through Claude Code a new prop it is asked for is written to
+  `props/` beside the scene, and through the API, whose tools change the
+  scene file alone, it is drawn in the scene. The transcript is drawn as Tug's, at 12 points unless
   Settings says otherwise, its names, times and the line a turn ends on
   sized from that:
   each prompt is a row, an orange outlined person beside "You" and its
@@ -1337,8 +1415,9 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     that look whatever the Mac is set to); the library folder, as a pop-up
     showing the folder with
     Choose…, Reveal in Finder and No Library; and New scenes, the canvas
-    size, frame rate and look File, "New…" starts on; and Presets, each
-    with Install or Remove.
+    size, frame rate and look File, "New…" starts on; and Presets, the
+    preset folders added, each with Install or Remove (and Forget), and
+    Add Preset….
   - *Timeline:* the ruler's units, the onion skin's frames each side and the
     frames between them, and what a drag snaps to: beats, acts' starts and
     ends, the playhead. Open windows follow at once.
@@ -1393,7 +1472,9 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     and edit files in the scene's folder and run the `liven` the app
     carries to check the scene, draw stills of it, list the shapes
     (`liven shapes`), the curves (`liven curves`) and the named moves
-    (`liven moves`), and print a style's values (`liven style`); it is told to
+    (`liven moves`), and print a style's values (`liven style`), and, with a
+    library chosen, take a member of Shared beside this scene (`liven take`,
+    allowed with the library's folder and the scene filled in); it is told to
     draw a strip (`--strip`) of every motion it writes and look at it. It is told to run
     each `liven` command alone, by its full path, since a command chained
     after a `cd` or piped into another is refused even when its parts are
@@ -1417,6 +1498,8 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     and looks at it through a third, `draw_frame`, which takes a time in
     seconds or a beat's name and answers with the frame the engine draws
     from the scene as it stands, as an image;
+    a fourth, `take_member`, takes a member of Shared by name as `liven take`
+    does, and changes nothing in the scene file;
     a change that does not read is not saved, and the AI is told the
     engine's error to fix it. A prompt stops after 16 rounds. A request the
     model declines says so, and on models that take it the API answers

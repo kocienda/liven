@@ -62,7 +62,7 @@ final class AnthropicAPITests: XCTestCase {
         XCTAssertEqual(body["fallbacks"] as? String, "default")
         XCTAssertNil(body["thinking"])
         let tools = try XCTUnwrap(body["tools"] as? [[String: Any]])
-        XCTAssertEqual(tools.map { $0["name"] as? String }, ["replace_in_scene", "write_scene", "draw_frame"])
+        XCTAssertEqual(tools.map { $0["name"] as? String }, ["replace_in_scene", "write_scene", "draw_frame", "take_member"])
         XCTAssertTrue(tools.allSatisfy { $0["eager_input_streaming"] as? Bool == true })
         // The reference comes first, then the curves and moves, and the breakpoint is on the last system block, so
         // all are cached.
@@ -78,6 +78,7 @@ final class AnthropicAPITests: XCTestCase {
         let told = try XCTUnwrap(system[2]["text"] as? String)
         XCTAssertTrue(told.contains(ClaudeCode.naming))
         XCTAssertTrue(told.contains("call draw_frame"))
+        XCTAssertTrue(told.contains("call take_member with its name"))
         XCTAssertTrue(told.contains("draw a frame of it and look before you finish"))
         XCTAssertNoThrow(try JSONSerialization.data(withJSONObject: body))
 
@@ -353,5 +354,34 @@ final class AnthropicAPITests: XCTestCase {
         XCTAssertEqual(Settings(defaults).apiModel, "claude-sonnet-5-5")
         Settings(defaults).apiModel = "claude-opus-5-5"
         XCTAssertNil(defaults.string(forKey: "AnthropicModel"))
+    }
+
+    func testTakeMemberCopiesAMemberOfSharedBesideTheSceneAndLeavesTheSceneAlone() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("liven-api-library-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let library = Library(folder.appendingPathComponent("library", isDirectory: true))
+        try FileManager.default.createDirectory(at: library.folder(.props), withIntermediateDirectories: true)
+        try Data("[[shape]]\nkind = \"rect\"\nat = [0, 0]\nsize = [4, 4]\n".utf8).write(to: library.folder(.props).appendingPathComponent("chip.toml"))
+        // The scene in a folder of its own, so what is taken beside it is the test's alone.
+        let scene = folder.appendingPathComponent("project/card.toml")
+        try FileManager.default.createDirectory(at: scene.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data(original.utf8).write(to: scene)
+        let besides = Library.propsFolder(of: scene)
+
+        var tools = SceneTools(file: try SceneFile(contentsOf: scene), options: OpenOptions(), library: library)
+        let taken = tools.run("take_member", ["name": "chip"])
+        XCTAssertFalse(taken.isError)
+        XCTAssertEqual(taken.answer, "Took the prop `chip` from Shared: `props/chip.toml` beside the scene. Use it with a `[[shape]]` entry whose `prop` is `chip`.")
+        XCTAssertNil(taken.picture)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: besides.appendingPathComponent("chip.toml").path))
+        XCTAssertEqual(try String(contentsOf: scene, encoding: .utf8), original)
+        // Again, the scene's own is used; a name Shared lacks, a missing name and no library are answered as errors.
+        XCTAssertTrue(tools.run("take_member", ["name": "chip"]).answer.hasPrefix("This Scene already has `chip`"))
+        let ghost = tools.run("take_member", ["name": "ghost"])
+        XCTAssertEqual(ghost.answer, "Not taken: Shared has no member named `ghost`")
+        XCTAssertTrue(ghost.isError)
+        XCTAssertTrue(tools.run("take_member", [:]).isError)
+        var bare = try self.tools()
+        XCTAssertEqual(bare.run("take_member", ["name": "dot"]).answer, "Not taken: there is no library, so Shared has no `dot`")
     }
 }

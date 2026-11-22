@@ -263,4 +263,21 @@ final class ClaudeCodeTests: XCTestCase {
         settings.claudePath = ""
         XCTAssertNil(Settings(defaults).claudePath)
     }
+
+    func testTakeIsAllowedForTheLibraryAndTheSceneAlone() {
+        let liven = URL(fileURLWithPath: "/Applications/Liven.app/Contents/Resources/liven")
+        let library = URL(fileURLWithPath: "/Users/someone/Library Folder"), scene = URL(fileURLWithPath: "/work/card.liven")
+        let rule = "Bash(\(liven.path) take --library /Users/someone/Library Folder /work/card.liven *)"
+        XCTAssertEqual(ClaudeCode.takeRule(checker: liven, library: library, scene: scene), rule)
+        let run = ClaudeCode.arguments(session: UUID(), resuming: true, systemPrompt: "S", checker: liven, take: (library, scene))
+        XCTAssertEqual(run[run.firstIndex(of: "--allowedTools")! + 1].components(separatedBy: ",").last, rule)
+        // No library, or no checker to run, allows no take; nothing reads the library folder.
+        XCTAssertFalse(ClaudeCode.arguments(session: UUID(), resuming: true, systemPrompt: "S", checker: liven).joined().contains(" take "))
+        XCTAssertFalse(ClaudeCode.arguments(session: UUID(), resuming: true, systemPrompt: "S", checker: nil, take: (library, scene)).joined().contains(" take "))
+        XCTAssertFalse(run.joined().contains("Read(/\(library.path)"))
+        let told = ClaudeCode.systemPrompt(scene: scene, reference: nil, checker: liven, library: library)
+        XCTAssertTrue(told.contains("To take a member of Shared, run `\(liven.path) take --library /Users/someone/Library Folder /work/card.liven <name>`."))
+        XCTAssertTrue(told.contains("take it before you use it"))
+        XCTAssertFalse(ClaudeCode.systemPrompt(scene: scene, reference: nil, checker: liven).contains("To take a member"))
+    }
 }

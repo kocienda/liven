@@ -1,9 +1,14 @@
-// The library, the sidebar's second tab: Props, Styles and Templates, each a grid of items with a picture
-// drawn by the engine and a name. Props has two parts, "This Scene", the `props/` beside the open scene, and
-// "Library". The panel holds no state of its own: what it shows is what the folders hold, read again whenever one
-// of them changes, so a file a person or a model adds appears. With no library folder chosen it says so beside a
-// Choose… button, and still lists the scene's own props. A prop of "This Scene" has a menu: Add to Library copies
-// it out, Update from Library copies the library's over it, and either asks before replacing a file that differs.
+// The Cast, the sidebar's second tab: the members a scene can put on screen, props and pictures, in two parts.
+// "This Scene" is what stands beside the open scene (`Cast.members(of:)`); "Shared" is the library folder's
+// (`Library.members`). Each member is a picture, drawn by `LibraryPictures`, over its name and its note. The panel
+// holds no state of its own: what it shows is what the folders hold, read again whenever one of them changes, so a
+// file a person or a model adds appears. With no library folder chosen, Shared says so beside a Choose… button.
+//
+// An image dropped on a part joins it, copied into that part's `pictures/`. A member's menu inserts it in the scene,
+// edits its note, and for one of This Scene copies it to Shared or updates it from there, asking before replacing a
+// file that differs; a picture is also renamed, which carries every path in the scene that names it as one undo
+// step, and moved to the Trash, said first where the scene still uses it. Styles and templates are not cast: the
+// Style pop-up and File's template items are where they are used.
 
 import AppKit
 import LivenAppCore
@@ -16,16 +21,29 @@ final class LibraryPanel: NSView {
     /// A picture's size in points: half the pixels the engine draws it at.
     static let picture = NSSize(width: LibraryPictures.width / 2, height: LibraryPictures.height / 2)
 
+    /// The panel's two parts.
+    enum Part {
+        case scene, shared
+
+        var title: String {
+            switch self {
+            case .scene: return "This Scene"
+            case .shared: return "Shared"
+            }
+        }
+    }
+
     /// A line for the window's bar: what a copy left behind, or that there was nothing to do.
     var onNotice: (String) -> Void = { _ in }
-    /// A prop to add to the scene at the centre of its frame: a double-click on one of "Library", or Insert in
-    /// Scene from a prop's menu.
+    /// A prop to add to the scene at the centre of its frame: a double-click on one of Shared, or Insert in Scene.
     var onInsert: (URL) -> Void = { _ in }
-    /// A template to start a new scene from: a double-click on one.
-    var onTemplate: (URL) -> Void = { _ in }
+    /// A picture to add to the scene at the centre of its frame: a double-click on one, or Insert in Scene.
+    var onInsertPicture: (URL) -> Void = { _ in }
     /// A prop to open in a window of its own, and whether it is the scene's own: Edit Prop from a prop's menu, or
-    /// a double-click on one of "This Scene".
+    /// a double-click on one of This Scene.
     var onEdit: (URL, Bool) -> Void = { _, _ in }
+    /// A picture's rename, to be made as one undo step of the window's document.
+    var onRename: (PictureRename) -> Void = { _ in }
 
     private let scroll = NSScrollView()
     private let column = FlippedView()
@@ -36,13 +54,15 @@ final class LibraryPanel: NSView {
     private var library: Library?
     private var listed = false
     private var watcher: PathWatcher?
+    /// Each part as laid out, to tell which one a drop falls on.
+    private var parts: [(part: Part, view: NSView)] = []
     /// The pictures drawn, by what each is of; emptied when a watched file changes.
     private var pictures: [String: NSImage] = [:]
     private var wells: [String: [LibraryItemView]] = [:]
     private var drawing: Set<String> = []
     /// Bumped when the pictures are emptied, so one still being drawn from the older files lands nowhere.
     private var generation = 0
-    private let drawQueue = DispatchQueue(label: "com.kocienda.liven.library", qos: .utility)
+    private let drawQueue = DispatchQueue(label: "com.kocienda.liven.cast", qos: .utility)
 
     override init(frame: NSRect) {
         super.init(frame: frame)
@@ -70,12 +90,13 @@ final class LibraryPanel: NSView {
             sections.trailingAnchor.constraint(equalTo: column.trailingAnchor),
             sections.bottomAnchor.constraint(equalTo: column.bottomAnchor),
         ])
+        registerForDraggedTypes([.fileURL])
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
-    /// The scene the window shows and the style it names: whose `props/` is "This Scene", and what a prop's
-    /// picture is drawn in.
+    /// The scene the window shows and the style it names: whose folder is This Scene, and what a prop's picture
+    /// is drawn in.
     func show(scene: URL?, style: String?) {
         guard scene != self.scene || style != self.style else { return }
         self.scene = scene
@@ -101,38 +122,43 @@ final class LibraryPanel: NSView {
 
     // MARK: listing
 
-    /// Reads the folders and builds the sections from what they hold.
+    /// Reads the folders and builds the two parts from what they hold.
     private func list() {
         library = Settings().library
         listed = true
         wells = [:]
+        parts = []
         sections.arrangedSubviews.forEach { $0.removeFromSuperview() }
         var files: [URL] = []
 
-        add(head(Library.Section.props.title))
         if let scene {
-            let own = Library.props(of: scene)
-            files += own.map(\.file)
-            add(subhead("This Scene"))
-            add(grid(own.map { item(.sceneProp, $0.name, $0.file) }, none: "No props beside this scene."))
+            let members = Cast.members(of: scene)
+            files += members.flatMap(Self.files)
+            add(part(.scene, [head(Part.scene.title), grid(members.map { item($0, .scene) },
+                                                           none: "Nothing beside this scene yet. Drop an image here to add a picture.")]))
         }
         if let library {
-            let props = library.props, styles = library.styles, templates = library.templates
-            files += props.map(\.file) + styles.compactMap(\.file) + templates.map(\.file)
-            add(subhead("Library"))
-            add(grid(props.map { item(.libraryProp, $0.name, $0.file) }, none: "No props yet."))
-            add(head(Library.Section.styles.title), above: 10)
-            add(grid(styles.map { item(.style, $0.name, $0.file, title: $0.title) }, none: "No styles yet."))
-            add(head(Library.Section.templates.title), above: 10)
-            add(grid(templates.map { item(.template, $0.name, $0.file) }, none: "No templates yet."))
+            let members = library.members
+            files += members.flatMap(Self.files)
+            add(part(.shared, [head(Part.shared.title), grid(members.map { item($0, .shared) },
+                                                             none: "Nothing shared yet. Drop an image here, or add a member of This Scene from its menu.")]),
+                above: 10)
         } else {
-            add(note("No library folder is chosen. A library holds the props, styles and templates every scene can use."), above: 10)
-            add(NSButton(title: "Choose…", target: nil, action: #selector(AppDelegate.chooseLibraryFolder(_:))))
+            let choose = NSButton(title: "Choose…", target: nil, action: #selector(AppDelegate.chooseLibraryFolder(_:)))
+            add(part(.shared, [head(Part.shared.title),
+                               note("No library folder is chosen. A library holds the props and pictures every scene can use.", width: Self.width), choose]),
+                above: 10)
         }
 
-        let folders = library?.watched(scene: scene) ?? scene.map { [Library.propsFolder(of: $0)] } ?? []
+        let folders = library?.watched(scene: scene) ?? scene.map { [Library.propsFolder(of: $0), Cast.picturesFolder(of: $0)] } ?? []
         let watched = folders + files
         if let watcher { watcher.watch(watched) } else { watcher = PathWatcher(watched) { [weak self] in self?.filesChanged() } }
+    }
+
+    /// The files a member is read from: itself, and a picture's note file where it has one.
+    private static func files(_ member: CastMember) -> [URL] {
+        let note = member.noteFile
+        return note == member.file || !FileManager.default.fileExists(atPath: note.path) ? [member.file] : [member.file, note]
     }
 
     /// A folder gained or lost a file, or a file listed changed: every picture is drawn again from what is there.
@@ -148,30 +174,33 @@ final class LibraryPanel: NSView {
         sections.addArrangedSubview(view)
     }
 
+    /// A part: its views one under another, kept to tell which part a drop falls on.
+    private func part(_ part: Part, _ views: [NSView]) -> NSView {
+        let stack = NSStackView(views: views)
+        stack.orientation = .vertical
+        stack.alignment = .leading
+        stack.spacing = 8
+        parts.append((part, stack))
+        return stack
+    }
+
     private func head(_ title: String) -> NSTextField {
         let l = NSTextField(labelWithString: title)
         l.font = .systemFont(ofSize: NSFont.systemFontSize(for: .small), weight: .semibold)
         return l
     }
 
-    private func subhead(_ title: String) -> NSTextField {
-        let l = NSTextField(labelWithString: title)
-        l.font = .systemFont(ofSize: NSFont.systemFontSize(for: .mini), weight: .medium)
-        l.textColor = .secondaryLabelColor
-        return l
-    }
-
-    private func note(_ text: String) -> NSTextField {
+    private func note(_ text: String, width: CGFloat) -> NSTextField {
         let l = NSTextField(wrappingLabelWithString: text)
         l.font = .systemFont(ofSize: NSFont.systemFontSize(for: .small))
         l.textColor = .secondaryLabelColor
-        l.preferredMaxLayoutWidth = Self.width - 2 * Self.margin
+        l.preferredMaxLayoutWidth = width - 2 * Self.margin
         return l
     }
 
     /// The items two to a row; a line saying there are none where there are none.
     private func grid(_ items: [LibraryItemView], none: String) -> NSView {
-        guard !items.isEmpty else { return note(none) }
+        guard !items.isEmpty else { return note(none, width: Self.width) }
         let rows = NSStackView()
         rows.orientation = .vertical
         rows.alignment = .leading
@@ -185,16 +214,14 @@ final class LibraryPanel: NSView {
         return rows
     }
 
-    private func item(_ kind: LibraryItemView.Kind, _ name: String, _ file: URL?, title: String? = nil) -> LibraryItemView {
-        let view = LibraryItemView(kind: kind, name: name, title: title ?? name, file: file)
+    private func item(_ member: CastMember, _ part: Part) -> LibraryItemView {
+        let view = LibraryItemView(member: member, part: part)
         view.onMenu = { [weak self] item in self?.menu(for: item) }
         view.onOpen = { [weak self] item in
-            guard let file = item.file else { return }
-            switch item.kind {
-            case .libraryProp: self?.onInsert(file)
-            case .template: self?.onTemplate(file)
-            case .sceneProp: self?.onEdit(file, true)
-            case .style: break
+            switch (item.member.kind, item.part) {
+            case (.prop, .scene): self?.onEdit(item.member.file, true)
+            case (.prop, .shared): self?.onInsert(item.member.file)
+            case (.picture, _): self?.onInsertPicture(item.member.file)
             }
         }
         picture(for: view)
@@ -205,22 +232,16 @@ final class LibraryPanel: NSView {
 
     /// Shows the item's picture: the one already drawn, or one drawn now off the main thread.
     private func picture(for view: LibraryItemView) {
-        let styles = Settings().stylesFolder, style = self.style, library = self.library
+        let styles = Settings().stylesFolder, style = self.style, file = view.member.file
         let key: String
         let draw: () -> CGImage?
-        switch view.kind {
-        case .sceneProp, .libraryProp:
-            guard let file = view.file else { return }
+        switch view.member.kind {
+        case .prop:
             key = "prop \(file.path) \(style ?? "")"
             draw = { LibraryPictures.prop(file, style: style, styles: styles) }
-        case .style:
-            let name = view.name, folder = library?.folder(.styles)
-            key = "style \(name)"
-            draw = { LibraryPictures.style(named: name, styles: folder) }
-        case .template:
-            guard let file = view.file, let library else { return }
-            key = "template \(file.path)"
-            draw = { LibraryPictures.template(file, library: library) }
+        case .picture:
+            key = "picture \(file.path)"
+            draw = { LibraryPictures.picture(file) }
         }
         if let drawn = pictures[key] {
             view.image = drawn
@@ -244,71 +265,220 @@ final class LibraryPanel: NSView {
         wells[key]?.forEach { $0.image = picture }
     }
 
-    // MARK: a prop's menu
+    // MARK: a drop
+
+    /// The part a point of the window falls in: the one under it, and otherwise This Scene above Shared's top and
+    /// Shared below it.
+    private func part(at point: NSPoint) -> Part? {
+        for (part, view) in parts where view.bounds.contains(view.convert(point, from: nil)) { return part }
+        guard let shared = parts.first(where: { $0.part == .shared }) else { return parts.first?.part }
+        let top = shared.view.convert(shared.view.bounds, to: nil).maxY
+        return point.y <= top || !parts.contains { $0.part == .scene } ? .shared : .scene
+    }
+
+    /// The `pictures/` of a part, where it has one: Shared's only once a library is chosen.
+    private func picturesFolder(of part: Part) -> URL? {
+        switch part {
+        case .scene: return scene.map(Cast.picturesFolder(of:))
+        case .shared: return library?.folder(.pictures)
+        }
+    }
+
+    private func dropped(_ sender: NSDraggingInfo) -> URL? {
+        (sender.draggingPasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL])?.first
+    }
+
+    override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation { draggingUpdated(sender) }
+
+    override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation {
+        guard let file = dropped(sender), Cast.isImage(file), let part = part(at: sender.draggingLocation),
+              picturesFolder(of: part) != nil else { return [] }
+        return .copy
+    }
+
+    override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
+        guard let file = dropped(sender), let part = part(at: sender.draggingLocation), let folder = picturesFolder(of: part) else { return false }
+        switch Dropping.onPanel(file, into: folder, part: part.title) {
+        case .nothing(let why):
+            onNotice(why)
+            return false
+        case .copy(let copy):
+            guard Asking.replace("Replace `\(copy.name)` in \(part.title)?", copy.differing) else { return false }
+            do {
+                try copy.perform()
+                onNotice("Added `\(copy.name)` to \(part.title).")
+                filesChanged()
+                return true
+            } catch {
+                onNotice("\(error)")
+                return false
+            }
+        }
+    }
+
+    // MARK: a member's menu
 
     private func menu(for item: LibraryItemView) -> NSMenu? {
-        guard let file = item.file, item.kind != .style else { return nil }
+        let member = item.member
         let menu = NSMenu()
         menu.autoenablesItems = false
-        if item.kind == .template {
-            let new = NSMenuItem(title: "New Scene from Template…", action: #selector(newFromTemplate(_:)), keyEquivalent: "")
-            new.target = self
-            new.representedObject = file
-            menu.addItem(new)
-            return menu
-        }
-        let insert = NSMenuItem(title: "Insert in Scene", action: #selector(insertInScene(_:)), keyEquivalent: "")
-        insert.target = self
-        insert.representedObject = file
-        menu.addItem(insert)
-        let edit = NSMenuItem(title: "Edit Prop", action: #selector(editProp(_:)), keyEquivalent: "")
-        edit.target = self
-        edit.representedObject = item
-        menu.addItem(edit)
-        guard item.kind == .sceneProp else { return menu }
-        menu.addItem(.separator())
-        let add = NSMenuItem(title: "Add to Library", action: #selector(addToLibrary(_:)), keyEquivalent: "")
-        let update = NSMenuItem(title: "Update from Library", action: #selector(updateFromLibrary(_:)), keyEquivalent: "")
-        for i in [add, update] {
+        func add(_ title: String, _ action: Selector, enabled: Bool = true) {
+            let i = NSMenuItem(title: title, action: action, keyEquivalent: "")
             i.target = self
-            i.representedObject = file
+            i.representedObject = item
+            i.isEnabled = enabled
             menu.addItem(i)
         }
-        add.isEnabled = library != nil
-        // Offered only where the library has a prop of the name and a file of it differs from the scene's.
-        update.isEnabled = ((try? library?.update(file)) ?? nil) != nil
+        add("Insert in Scene", #selector(insertInScene(_:)), enabled: scene != nil)
+        switch member.kind {
+        case .prop: add("Edit Prop", #selector(editProp(_:)))
+        case .picture: add("Rename…", #selector(rename(_:)))
+        }
+        add("Edit Note…", #selector(editNote(_:)))
+        if item.part == .scene {
+            menu.addItem(.separator())
+            add("Add to Shared", #selector(addToShared(_:)), enabled: library != nil)
+            // Offered only where Shared has a member of the name and a file of it differs from the scene's.
+            add("Update from Shared", #selector(updateFromShared(_:)), enabled: update(member) != nil)
+        }
+        if member.kind == .picture {
+            menu.addItem(.separator())
+            add("Move to Trash…", #selector(moveToTrash(_:)))
+        }
         return menu
     }
 
+    private func member(of sender: NSMenuItem) -> LibraryItemView? { sender.representedObject as? LibraryItemView }
+
     @objc private func insertInScene(_ sender: NSMenuItem) {
-        if let file = sender.representedObject as? URL { onInsert(file) }
+        guard let member = member(of: sender)?.member else { return }
+        switch member.kind {
+        case .prop: onInsert(member.file)
+        case .picture: onInsertPicture(member.file)
+        }
     }
 
     @objc private func editProp(_ sender: NSMenuItem) {
-        if let item = sender.representedObject as? LibraryItemView, let file = item.file { onEdit(file, item.kind == .sceneProp) }
+        if let item = member(of: sender) { onEdit(item.member.file, item.part == .scene) }
     }
 
-    @objc private func newFromTemplate(_ sender: NSMenuItem) {
-        if let file = sender.representedObject as? URL { onTemplate(file) }
+    /// Rename…: the new name asked for, then the rename handed to the window, which makes it one undo step.
+    @objc private func rename(_ sender: NSMenuItem) {
+        guard let item = member(of: sender) else { return }
+        let member = item.member
+        let uses = item.part == .scene ? scene.map { Cast.uses(of: member.file, in: $0).count } ?? 0 : 0
+        let carried = uses == 0 ? "" : uses == 1 ? " The one path in this scene that names it is rewritten." : " The \(uses) paths in this scene that name it are rewritten."
+        guard let typed = Asking.name("Rename the picture `\(member.name)`", detail: "Its image and its note are renamed." + carried,
+                                      start: member.name, button: "Rename")?.name else { return }
+        do {
+            onRename(try PictureRename(member, to: typed, in: item.part == .scene ? scene : nil))
+            filesChanged()
+        } catch {
+            onNotice("\(error)")
+        }
     }
 
-    /// Add to Library: the scene's prop copied into the library's `props/` with the pictures it names, asking
-    /// first where a file there differs.
-    @objc private func addToLibrary(_ sender: NSMenuItem) {
-        guard let file = sender.representedObject as? URL, let library else { return }
-        copy(named: file.deletingPathExtension().lastPathComponent, current: "The library's `%@` is already the same.",
-             question: "Replace `%@` in the library?", done: "Added `%@` to the library") { try library.add(file) }
+    /// Edit Note…: the note typed, one line saying what the member is; cleared where left empty. Undone from Edit.
+    @objc private func editNote(_ sender: NSMenuItem) {
+        guard let member = member(of: sender)?.member,
+              let typed = Asking.name("The note on `\(member.name)`", detail: "One line saying what it is, which the assistant reads. Leave it empty for none.",
+                                      start: member.note ?? "", button: "Save")?.name else { return }
+        do {
+            let change = try Cast.noteChange(typed, of: member)
+            guard !change.isEmpty else { return }
+            write(change)
+        } catch {
+            onNotice("\(error)")
+        }
     }
 
-    /// Update from Library: the library's prop of the name copied over the scene's, asked first, since the
-    /// scene's differs.
-    @objc private func updateFromLibrary(_ sender: NSMenuItem) {
-        guard let file = sender.representedObject as? URL, let library else { return }
-        copy(named: file.deletingPathExtension().lastPathComponent, current: "The scene's `%@` is already the library's.",
-             question: "Replace this scene's `%@` with the library's?", done: "Updated `%@` from the library") { try library.update(file) }
+    /// A note's change written, with its undo.
+    private func write(_ change: FileWrite) {
+        do {
+            try change.apply()
+        } catch {
+            onNotice("\(error)")
+            return
+        }
+        if let undo = undoManager {
+            undo.registerUndo(withTarget: self) { panel in panel.write(change.reversed) }
+            undo.setActionName("Edit Note")
+        }
+        filesChanged()
     }
 
-    private func copy(named name: String, current: String, question: String, done: String, _ make: () throws -> PropCopy?) {
+    /// Move to Trash…: asked first, saying how many paths in the scene still name the picture.
+    @objc private func moveToTrash(_ sender: NSMenuItem) {
+        guard let item = member(of: sender) else { return }
+        let removal = PictureRemoval(item.member, in: item.part == .scene ? scene : nil)
+        let alert = NSAlert()
+        alert.messageText = "Move `\(item.member.name)` to the Trash?"
+        alert.informativeText = removal.uses == 0
+            ? "Its image" + (removal.files.count > 1 ? " and its note go" : " goes") + " to the Trash."
+            : "This scene names it in \(removal.uses == 1 ? "one place" : "\(removal.uses) places"), which will draw nothing until they name another picture."
+        alert.addButton(withTitle: "Move to Trash")
+        alert.addButton(withTitle: "Cancel")
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        do {
+            try removal.perform()
+            onNotice("Moved `\(item.member.name)` to the Trash.")
+            filesChanged()
+        } catch {
+            onNotice("\(error)")
+        }
+    }
+
+    /// A copy of a member: what it is to ask about and what it carries.
+    private struct Copying {
+        let isCurrent: Bool
+        let differing: [URL]
+        let left: [String]
+        let perform: () throws -> Void
+
+        init(_ copy: PropCopy) {
+            isCurrent = copy.isCurrent
+            differing = copy.differing
+            left = copy.left
+            perform = copy.perform
+        }
+
+        init(_ copy: PictureCopy) {
+            isCurrent = copy.isCurrent
+            differing = copy.differing
+            left = []
+            perform = copy.perform
+        }
+    }
+
+    /// Update from Shared for a member of This Scene: nil where Shared has none of its name or the two are the same.
+    private func update(_ member: CastMember) -> Copying? {
+        guard let library else { return nil }
+        switch member.kind {
+        case .prop: return ((try? library.update(member.file)) ?? nil).map(Copying.init)
+        case .picture: return ((try? library.update(picture: member.file)) ?? nil).map(Copying.init)
+        }
+    }
+
+    /// Add to Shared: the scene's member copied into the library, a prop with the pictures it names and a picture
+    /// with its note, asking first where a file there differs.
+    @objc private func addToShared(_ sender: NSMenuItem) {
+        guard let member = member(of: sender)?.member, let library else { return }
+        copy(named: member.name, current: "Shared's `%@` is already the same.", question: "Replace `%@` in Shared?", done: "Added `%@` to Shared") {
+            switch member.kind {
+            case .prop: return Copying(try library.add(member.file))
+            case .picture: return Copying(try library.add(picture: member.file))
+            }
+        }
+    }
+
+    /// Update from Shared: Shared's member of the name copied over the scene's, asked first, since the scene's differs.
+    @objc private func updateFromShared(_ sender: NSMenuItem) {
+        guard let member = member(of: sender)?.member else { return }
+        copy(named: member.name, current: "The scene's `%@` is already Shared's.", question: "Replace this scene's `%@` with Shared's?",
+             done: "Updated `%@` from Shared") { self.update(member) }
+    }
+
+    private func copy(named name: String, current: String, question: String, done: String, _ make: () throws -> Copying?) {
         do {
             guard let copy = try make(), !copy.isCurrent else {
                 onNotice(String(format: current, name))
@@ -324,18 +494,11 @@ final class LibraryPanel: NSView {
     }
 }
 
-/// One item of the panel: its picture in a well, and its name under it. It is dragged out as its file, as the
-/// Finder would drag it, so the window takes either the same way; the built-in look, which has no file, goes as
-/// its name.
+/// One member of the panel: its picture in a well, its name under it, and its note under that where it has one. It
+/// is dragged out as its file, as the Finder would drag it, so the window takes either the same way.
 final class LibraryItemView: NSView, NSDraggingSource {
-    enum Kind { case sceneProp, libraryProp, style, template }
-    /// A style dragged by its name, for one that has no file.
-    static let styleName = NSPasteboard.PasteboardType("com.kocienda.liven.style-name")
-
-    let kind: Kind
-    /// The name it is used under; `title` is what is shown, which for the built-in look says so.
-    let name: String
-    let file: URL?
+    let member: CastMember
+    let part: LibraryPanel.Part
     var onMenu: ((LibraryItemView) -> NSMenu?)?
     /// A double-click.
     var onOpen: ((LibraryItemView) -> Void)?
@@ -348,17 +511,26 @@ final class LibraryItemView: NSView, NSDraggingSource {
 
     private let well = PictureWell()
 
-    init(kind: Kind, name: String, title: String, file: URL?) {
-        self.kind = kind
-        self.name = name
-        self.file = file
+    init(member: CastMember, part: LibraryPanel.Part) {
+        self.member = member
+        self.part = part
         super.init(frame: .zero)
-        let label = NSTextField(labelWithString: title)
+        let note = member.note
+        let label = NSTextField(labelWithString: member.name)
         label.font = .systemFont(ofSize: NSFont.systemFontSize(for: .mini))
         label.alignment = .center
         label.lineBreakMode = .byTruncatingMiddle
-        toolTip = file?.path ?? title
-        for v in [well, label] as [NSView] {
+        let about = NSTextField(labelWithString: note ?? "")
+        about.font = .systemFont(ofSize: NSFont.systemFontSize(for: .mini))
+        about.textColor = .secondaryLabelColor
+        about.alignment = .center
+        about.lineBreakMode = .byTruncatingTail
+        about.isHidden = note == nil
+        toolTip = [member.name, note, member.file.path].compactMap { $0 }.joined(separator: "\n")
+        let lines = NSStackView(views: [label, about])
+        lines.orientation = .vertical
+        lines.spacing = 1
+        for v in [well, lines] as [NSView] {
             v.translatesAutoresizingMaskIntoConstraints = false
             addSubview(v)
         }
@@ -368,10 +540,12 @@ final class LibraryItemView: NSView, NSDraggingSource {
             well.leadingAnchor.constraint(equalTo: leadingAnchor),
             well.trailingAnchor.constraint(equalTo: trailingAnchor),
             well.heightAnchor.constraint(equalToConstant: LibraryPanel.picture.height),
-            label.topAnchor.constraint(equalTo: well.bottomAnchor, constant: 3),
-            label.leadingAnchor.constraint(equalTo: leadingAnchor),
-            label.trailingAnchor.constraint(equalTo: trailingAnchor),
-            label.bottomAnchor.constraint(equalTo: bottomAnchor),
+            lines.topAnchor.constraint(equalTo: well.bottomAnchor, constant: 3),
+            lines.leadingAnchor.constraint(equalTo: leadingAnchor),
+            lines.trailingAnchor.constraint(equalTo: trailingAnchor),
+            lines.bottomAnchor.constraint(equalTo: bottomAnchor),
+            label.widthAnchor.constraint(equalTo: lines.widthAnchor),
+            about.widthAnchor.constraint(equalTo: lines.widthAnchor),
         ])
     }
 
@@ -391,15 +565,7 @@ final class LibraryItemView: NSView, NSDraggingSource {
     override func mouseDragged(with event: NSEvent) {
         guard let down = pressed, hypot(event.locationInWindow.x - down.locationInWindow.x, event.locationInWindow.y - down.locationInWindow.y) > 3 else { return }
         pressed = nil
-        let writer: NSPasteboardWriting
-        if let file {
-            writer = file as NSURL
-        } else {
-            let item = NSPasteboardItem()
-            item.setString(name, forType: Self.styleName)
-            writer = item
-        }
-        let dragged = NSDraggingItem(pasteboardWriter: writer)
+        let dragged = NSDraggingItem(pasteboardWriter: member.file as NSURL)
         dragged.setDraggingFrame(well.frame, contents: image)
         beginDraggingSession(with: [dragged], event: down, source: self)
     }

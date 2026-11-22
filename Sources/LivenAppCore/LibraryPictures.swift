@@ -1,9 +1,10 @@
-// The pictures the library panel shows beside each name, every one drawn by the engine: a prop with its params'
-// defaults in the scene's style, a style as its ground with its palette's colours, a template as its `poster` still
-// where it names one and otherwise its last frame. Each is fitted whole into one small frame, clear round it.
+// The pictures the Cast panel shows beside each member's name: a prop drawn by the engine with its params' defaults
+// in the scene's style, and a picture member as its image file reads. Each is fitted whole into one small frame,
+// clear round it.
 
 import CoreGraphics
 import Foundation
+import ImageIO
 import LivenKit
 
 public enum LibraryPictures {
@@ -19,39 +20,12 @@ public enum LibraryPictures {
         return picture(of: drawing, at: drawing.until)
     }
 
-    /// A style: its ground as the engine draws it, with a dot of each of its palette's colours along the bottom,
-    /// in the palette's order, as many as fit. `name` is looked up in `styles`, and is the built-in look where
-    /// nothing there has the name `tug`.
-    public static func style(named name: String, styles: URL?) -> CGImage? {
-        let quoted = name.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"")
-        let text = SceneText.new(width: width, height: height) + "\n[style]\nname = \"\(quoted)\"\n"
-        let at = (styles ?? FileManager.default.temporaryDirectory).appendingPathComponent("style-picture.toml")
-        guard let drawing = try? loadDrawing(text: text, at: at, styles: styles, lenient: true),
-              let ground = try? drawing.image(at: 0, panels: []),
-              let context = context() else { return nil }
-        context.draw(ground, in: CGRect(x: 0, y: 0, width: width, height: height))
-        let rows = Styling.palette(of: drawing.env.style)
-        let dot = 12.0, gap = 3.0
-        let shown = rows.prefix(Int((Double(width) - 2 * gap + gap) / (dot + gap)))
-        var x = (Double(width) - Double(shown.count) * dot - Double(max(shown.count - 1, 0)) * gap) / 2
-        for row in shown {
-            let circle = CGRect(x: x, y: 10, width: dot, height: dot)
-            context.setFillColor(rgb(row.hex))
-            context.fillEllipse(in: circle)
-            context.setStrokeColor(CGColor(gray: 0, alpha: 0.35))
-            context.setLineWidth(0.5)
-            context.strokeEllipse(in: circle)
-            x += dot + gap
-        }
-        return context.makeImage()
-    }
-
-    /// A template of the library: its still named `poster` where it has one, else its last frame, drawn with the
-    /// library's styles and the library's `props/` as its props folder.
-    public static func template(_ file: URL, library: Library) -> CGImage? {
-        guard let drawing = try? loadDrawing(scene: file, styles: library.folder(.styles), props: library.folder(.props), lenient: true) else { return nil }
-        let poster = Exporting.stills(of: drawing).first { $0.name == "poster" }
-        return picture(of: drawing, at: poster?.time ?? drawing.until)
+    /// A picture member: its image file as ImageIO reads it, its first image where it holds several. Nil where it
+    /// does not read.
+    public static func picture(_ file: URL) -> CGImage? {
+        guard let source = CGImageSourceCreateWithURL(file as CFURL, nil),
+              let image = CGImageSourceCreateImageAtIndex(source, 0, [kCGImageSourceShouldCacheImmediately: true] as CFDictionary) else { return nil }
+        return fit(image)
     }
 
     /// The frame of `drawing` at `t`, fitted.

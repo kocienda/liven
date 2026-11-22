@@ -219,8 +219,8 @@ class SettingsPane: NSViewController {
 }
 
 /// General: the library folder, as File ▸ Choose Library Folder… sets it, the size, rate and look File ▸ New writes, and
-/// the presets the app ships, each installed into the library or removed from it. The library's menu sends the File
-/// menu's own actions, so choosing here reopens every scene just as the menu does.
+/// the preset folders the user added, each installed into the library or removed from it, and Add Preset…. The
+/// library's menu sends the File menu's own actions, so choosing here reopens every scene just as the menu does.
 final class GeneralPane: SettingsPane, NSPathControlDelegate {
     private let library = NSPathControl()
     private let older = SettingsPane.note("")
@@ -230,9 +230,10 @@ final class GeneralPane: SettingsPane, NSPathControlDelegate {
     private var look: NSPopUpButton!
     private var appearance: NSPopUpButton!
     private var looks: [StyleChoice] = []
-    private let presets = Preset.shipped()
-    private var presetButtons: [NSButton] = []
-    private var presetLines: [NSTextField] = []
+    /// The Presets row: one entry for each folder added, rebuilt on each refresh.
+    private let presetList = NSStackView()
+    /// The folders the entries stand for, in their order: what a button's tag indexes.
+    private var added: [AddedPreset] = []
 
     override func build() {
         appearance = Self.popUp(AppAppearance.allCases.map(\.title), target: self, action: #selector(appearanceChosen))
@@ -256,26 +257,60 @@ final class GeneralPane: SettingsPane, NSPathControlDelegate {
         row(nil, look)
         help("File ▸ New starts on this size and writes this frame rate and look.")
         gap()
-        if presets.isEmpty { row("Presets", Self.note(SettingsText.noPresets)) }
-        for (i, preset) in presets.enumerated() {
-            let name = NSTextField(labelWithString: preset.name)
+        presetList.orientation = .vertical
+        presetList.alignment = .leading
+        presetList.spacing = 8
+        row("Presets", presetList)
+        let add = NSButton(title: SettingsText.addPreset, target: self, action: #selector(addPreset))
+        add.controlSize = .small
+        row(nil, add)
+        help(SettingsText.presetsHelp)
+    }
+
+    /// The Presets row's entries for the folders added: each preset's name with Install or Remove, and Forget where
+    /// it is not installed; a missing folder by its name, the line saying so, and Forget.
+    private func fillPresets(_ settings: Settings) {
+        presetList.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        added = settings.addedPresets
+        if added.isEmpty { presetList.addArrangedSubview(Self.note(SettingsText.noPresets)) }
+        for (i, entry) in added.enumerated() {
+            let installed = settings.installedPresets.contains(entry.id)
+            var head: [NSView] = []
+            let name: NSTextField
+            let line: NSTextField
+            switch entry {
+            case .found(let preset):
+                name = NSTextField(labelWithString: preset.name)
+                line = Self.note(SettingsText.presetLine(preset, installed: installed))
+            case .missing(let folder):
+                name = NSTextField(labelWithString: folder.lastPathComponent)
+                line = Self.note(SettingsText.missingLine(folder))
+            }
             name.font = .boldSystemFont(ofSize: NSFont.systemFontSize)
-            let button = NSButton(title: SettingsText.presetAction(installed: false), target: self, action: #selector(presetPressed(_:)))
-            button.tag = i
-            button.controlSize = .small
-            let line = Self.note("")
-            let head = NSStackView(views: [name, button])
-            head.spacing = 8
-            head.alignment = .firstBaseline
-            let stack = NSStackView(views: [head, line])
+            head.append(name)
+            var missing = true
+            if case .found = entry {
+                missing = false
+                head.append(button(SettingsText.presetAction(installed: installed), i, #selector(presetPressed(_:))))
+            }
+            if missing || !installed { head.append(button(SettingsText.forget, i, #selector(forgetPressed(_:)))) }
+            let top = NSStackView(views: head)
+            top.spacing = 8
+            top.alignment = .firstBaseline
+            let stack = NSStackView(views: [top, line])
             stack.orientation = .vertical
             stack.alignment = .leading
             stack.spacing = 2
-            row(i == 0 ? "Presets" : nil, stack)
-            presetButtons.append(button)
-            presetLines.append(line)
+            presetList.addArrangedSubview(stack)
         }
-        help(SettingsText.presetsHelp)
+        fit()
+    }
+
+    private func button(_ title: String, _ tag: Int, _ action: Selector) -> NSButton {
+        let button = NSButton(title: title, target: self, action: action)
+        button.tag = tag
+        button.controlSize = .small
+        return button
     }
 
     override func refresh() {
@@ -292,18 +327,14 @@ final class GeneralPane: SettingsPane, NSPathControlDelegate {
         size.selectItem(at: CanvasSizes.all.firstIndex(of: settings.newSceneSize) ?? 0)
         rate.selectItem(at: FrameRates.standard.firstIndex(of: settings.newSceneRate) ?? 0)
         // The looks: the engine's own and the library's styles, and the one chosen where it is neither any more.
-        looks = Styling.choices(in: settings.stylesFolder)
+        looks = Styling.choices(in: settings.stylesFolder, current: settings.newSceneStyle)
         if !looks.contains(where: { $0.name == settings.newSceneStyle }) {
             looks.append(StyleChoice(name: settings.newSceneStyle, title: settings.newSceneStyle, file: nil))
         }
         look.removeAllItems()
         look.addItems(withTitles: looks.map(\.title))
         look.selectItem(at: looks.firstIndex { $0.name == settings.newSceneStyle } ?? 0)
-        for (i, preset) in presets.enumerated() {
-            let installed = settings.isInstalled(preset)
-            presetButtons[i].title = SettingsText.presetAction(installed: installed)
-            presetLines[i].stringValue = SettingsText.presetLine(preset, installed: installed)
-        }
+        fillPresets(settings)
     }
 
     func pathControl(_ pathControl: NSPathControl, willPopUp menu: NSMenu) {
@@ -344,7 +375,7 @@ final class GeneralPane: SettingsPane, NSPathControlDelegate {
     /// names the files it would replace that differ before replacing them; Remove names the files it kept.
     @objc private func presetPressed(_ sender: NSButton) {
         let settings = Settings()
-        let preset = presets[sender.tag]
+        guard added.indices.contains(sender.tag), case .found(let preset) = added[sender.tag] else { return }
         do {
             if settings.isInstalled(preset) {
                 guard let library = settings.library else {
@@ -369,6 +400,29 @@ final class GeneralPane: SettingsPane, NSPathControlDelegate {
         } catch {
             NSAlert(error: error).runModal()
         }
+    }
+
+    /// Add Preset…: asks for a folder holding a `preset.toml` and remembers it; a folder that is not a preset is
+    /// said so, and nothing is remembered.
+    @objc private func addPreset() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.allowsMultipleSelection = false
+        panel.prompt = "Add"
+        panel.message = SettingsText.addPresetMessage
+        guard panel.runModal() == .OK, let folder = panel.url else { return }
+        do {
+            try Settings().addPreset(folder)
+        } catch {
+            tell(SettingsText.notAPreset(folder, error))
+        }
+    }
+
+    /// Forget, for the folder whose button it is: no longer remembered, and its preset no longer installed.
+    @objc private func forgetPressed(_ sender: NSButton) {
+        guard added.indices.contains(sender.tag) else { return }
+        Settings().forget(added[sender.tag])
     }
 
     private func ask(_ words: SettingsText.Alert, confirm: String) -> Bool {

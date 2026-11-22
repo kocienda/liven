@@ -91,11 +91,31 @@ public enum SettingsText {
         return preset.about.isEmpty ? "Installed." : "Installed. " + preset.about
     }
 
-    /// The Presets row where the build ships none.
-    public static let noPresets = "This build of Liven ships no presets."
+    /// The line under a remembered preset folder that is gone, or whose manifest no longer reads.
+    public static func missingLine(_ folder: URL) -> String {
+        "Missing: \(folder.path). It brings nothing until the folder is back."
+    }
+
+    /// The button that forgets a preset folder: shown where the preset is not installed, or its folder is missing.
+    public static let forget = "Forget"
+
+    /// The button that adds a preset folder, and the open panel's prompt.
+    public static let addPreset = "Add Preset…"
+
+    /// The open panel's message for Add Preset….
+    public static let addPresetMessage = "Choose a preset’s folder: the one holding its preset.toml."
+
+    /// The Presets row before any preset folder is added.
+    public static let noPresets = "No presets added."
 
     /// The help under the Presets row.
-    public static let presetsHelp = "A preset copies its styles, props and templates into the library, and the app offers its shapes while it is installed. Scenes that use them draw either way."
+    public static let presetsHelp = "A preset is a folder holding a preset.toml. Installing it copies its styles, props and templates into the library, and the app offers its shapes while it is installed. Scenes that use them draw either way."
+
+    /// Add Preset… on a folder that is not a preset: which folder, and why.
+    public static func notAPreset(_ folder: URL, _ error: Error) -> Alert {
+        Alert(message: "“\(folder.lastPathComponent)” is not a preset",
+              info: "A preset’s folder holds a \(Preset.manifest) naming it. \(error)")
+    }
 
     /// A file of the library as an alert names it: its path under the library folder.
     public static func relative(_ file: URL, in library: Library) -> String {

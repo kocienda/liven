@@ -57,15 +57,18 @@ public struct ShapeKind {
     public let summary: String
     /// The keys of a `[[shape]]` table that belong to this kind (beside the ones every shape takes).
     public let keys: [String]
+    /// True for a kind a preset brings: the engine draws it in every scene, and an app offers it only while a preset
+    /// that names it is installed.
+    public internal(set) var preset = false
     let make: (Table, Env) throws -> Shape
 }
 
 public enum ShapeKinds {
     public static let all: [ShapeKind] = [
-        ShapeKind(name: "pill", summary: "a capsule with an optional glyph (session, commit) and a word", keys: ["color", "glyph", "word"]) { try Pill($0, $1) },
+        ShapeKind(name: "pill", summary: "a capsule with an optional glyph (session, commit) and a word", keys: ["color", "glyph", "word"], preset: true) { try Pill($0, $1) },
         ShapeKind(name: "page", summary: "a page with a folded corner; with `morph` in a move it becomes a row", keys: ["color"]) { try Page($0, $1) },
-        ShapeKind(name: "mark", summary: "Tug's session dot in one state: working, awaiting, done, background, idle, error", keys: ["state"]) { try Mark($0, $1) },
-        ShapeKind(name: "wave", summary: "Tug's thinking wave: three bars on the real wave's loop, the size its width", keys: ["color"]) { try Wave($0, $1) },
+        ShapeKind(name: "mark", summary: "a status dot in one state: working, awaiting, done, background, idle, error", keys: ["state"], preset: true) { try Mark($0, $1) },
+        ShapeKind(name: "wave", summary: "a thinking wave: three bars rising and falling on a loop, the size its width", keys: ["color"], preset: true) { try Wave($0, $1) },
         ShapeKind(name: "crop", summary: "a live piece of the capture: `crop` (a rect or a name), `span`, `radius`, `grow_up`", keys: ["crop", "span", "radius", "grow_up"]) { try Crop($0, $1) },
         ShapeKind(name: "window", summary: "a window silhouette: a title bar and three dots, and a `numeral` if given (in `ink`)", keys: ["color", "radius", "numeral", "ink"]) { try Window($0, $1) },
         ShapeKind(name: "laptop", summary: "an open laptop seen from in front and a little above: `tip` is the share of its height the keyboard deck takes", keys: ["color", "screen", "tip"]) { try Laptop($0, $1) },
@@ -73,7 +76,7 @@ public enum ShapeKinds {
         ShapeKind(name: "disc", summary: "a filled ellipse", keys: ["color"]) { try Block($0, $1, disc: true) },
         ShapeKind(name: "symbol", summary: "an SF Symbol by `name`, in one colour, fitted to the box", keys: ["color", "name", "weight"]) { try Symbol($0, $1) },
         ShapeKind(name: "text", summary: "a word or a numeral in the style's face, as tall as the box", keys: ["color", "text"]) { try Word($0, $1) },
-        ShapeKind(name: "picture", summary: "a PNG by `path`, relative to the scene file", keys: ["path"]) { try Picture($0, $1) },
+        ShapeKind(name: "picture", summary: "an image file by `path`, relative to the scene file: any format ImageIO reads, such as PNG, JPEG or HEIC", keys: ["path"]) { try Picture($0, $1) },
     ]
 
     public static func kind(_ name: String) throws -> ShapeKind {
@@ -81,6 +84,22 @@ public enum ShapeKinds {
             throw LivenError("no shape kind `\(name)` (there are: \(all.map(\.name).joined(separator: ", ")))")
         }
         return k
+    }
+
+    /// Whether `name` is a kind a preset brings (`ShapeKind.preset`); false for a name that is no kind.
+    public static func isPresets(_ name: String) -> Bool { all.first { $0.name == name }?.preset ?? false }
+
+    /// What `liven shapes` prints: each kind with its summary and its keys, then the keys every shape and group
+    /// takes.
+    public static var listing: String {
+        var lines: [String] = []
+        for k in all {
+            lines.append("\(k.name.padding(toLength: 8, withPad: " ", startingAt: 0)) \(k.summary)")
+            lines.append("         keys: \(k.keys.joined(separator: ", "))")
+        }
+        lines.append("every shape also takes: \(Scene.shapeKeys.joined(separator: ", "))")
+        lines.append("a group takes: \(Scene.groupKeys.joined(separator: ", ")); a prop's use takes them too, with prop, id and with")
+        return lines.joined(separator: "\n")
     }
 
     /// Whether a shape of `kind` written with these keys moves while it stands (`Shape.moves`), for a caller that

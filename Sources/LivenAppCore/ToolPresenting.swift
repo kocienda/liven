@@ -105,6 +105,8 @@ public enum ToolPresenting {
                 let title = at.map { "Draw frame at \($0)" } ?? "Draw frame"
                 guard !call.failed, let out else { return ToolPresentation(title: title, target: "", body: .text(output)) }
                 return ToolPresentation(title: title, target: "", result: "", body: .image(path: out))
+            case .take(let name):
+                return ToolPresentation(title: "Take from Shared", target: name ?? "", body: .text(output))
             case nil:
                 return ToolPresentation(title: "Run", target: command, body: .text(output.isEmpty ? command : command + "\n\n" + output))
             }
@@ -118,6 +120,8 @@ public enum ToolPresenting {
             let title = at.isEmpty ? "Draw frame" : "Draw frame at \(at)"
             // The picture is the API connection's, kept by the call's id; the presenter puts it in.
             return ToolPresentation(title: title, target: "", body: .text(call.result ?? ""))
+        case "take_member":
+            return ToolPresentation(title: "Take from Shared", target: input["name"] as? String ?? "", body: .text(call.result ?? ""))
         default:
             return nil
         }
@@ -198,6 +202,7 @@ public enum ToolPresenting {
 enum LivenCommand: Equatable {
     case check(URL?)
     case still(at: String?, out: String?)
+    case take(String?)
 
     init?(_ command: String, checker: URL?) {
         // The checker's path may have spaces in it, so it is matched whole before the rest is split into words.
@@ -223,6 +228,10 @@ enum LivenCommand: Equatable {
         case "still":
             let at = value("--at").flatMap { Double($0) }.map { "\(PromptContext.seconds($0)) s" } ?? value("--still")
             self = .still(at: at ?? (value("--at") == nil && value("--still") == nil ? "0 s" : nil), out: value("--out"))
+        case "take":
+            // The scene, then the member: the words that are no option's value.
+            let plain = arguments.filter { !$0.hasPrefix("--") && value("--library") != $0 }
+            self = .take(plain.count > 1 ? plain[1] : nil)
         default: return nil
         }
     }

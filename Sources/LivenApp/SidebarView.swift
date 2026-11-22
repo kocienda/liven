@@ -1,6 +1,6 @@
 // The sidebar down a document window's left, the full height, with a segmented control at its head choosing between
 // its two tabs: the assistant, which is Underling's transcript, its status bar and its prompt entry, top to bottom; and the
-// library. Its trailing edge drags to make it wider or narrower within `SidebarWidth`'s limits, and the window keeps
+// Cast. Its trailing edge drags to make it wider or narrower within `SidebarWidth`'s limits, and the window keeps
 // what it was dragged to for every window.
 //
 // The assistant's entry is Underling's, styled as typed and growing to half the sidebar's height before it scrolls, with
@@ -77,19 +77,19 @@ final class SidebarView: NSView {
 
     required init?(coder: NSCoder) { fatalError("made in code") }
 
-    /// Shows a tab. The library lists and watches its folders only while it shows.
+    /// Shows a tab. The Cast lists and watches its folders only while it shows.
     func show(tab: SidebarTab) {
         self.tab = tab
         tabs.selectedSegment = tab.rawValue
         assistant.isHidden = tab != .assistant
-        library.isHidden = tab != .library
-        library.shown(!isHidden && tab == .library)
+        library.isHidden = tab != .cast
+        library.shown(!isHidden && tab == .cast)
     }
 
-    /// The sidebar shown or hidden; hidden, the library reads and watches nothing.
+    /// The sidebar shown or hidden; hidden, the Cast reads and watches nothing.
     func shown(_ shown: Bool) {
         isHidden = !shown
-        library.shown(shown && tab == .library)
+        library.shown(shown && tab == .cast)
     }
 
     @objc private func choseTab() {
@@ -129,11 +129,17 @@ final class AssistantView: NSView, NSTextViewDelegate {
     var onHistory: ((PromptHistory) -> Void)?
     /// The prompts sent before, which the arrows walk.
     var history = PromptHistory()
-    /// What `!` completes in the prompt: the scene's moves and the curves. The window holds it; the entry's
-    /// reference is weak.
+    /// What `!` completes in the prompt: the scene's moves and the curves. The window holds it.
     weak var completion: UnderlingCompletionProvider? {
-        didSet { input.completion = completion }
+        didSet { complete() }
     }
+    /// What `@` completes in the prompt: the cast's names. The window holds it too.
+    weak var castCompletion: UnderlingCompletionProvider? {
+        didSet { complete() }
+    }
+
+    /// The entry completes both, each after its own trigger.
+    private func complete() { input.completions = [completion, castCompletion].compactMap { $0 } }
 
     static let toolbarHeight: CGFloat = 44
 

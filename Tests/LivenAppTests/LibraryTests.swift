@@ -44,9 +44,9 @@ final class LibraryTests: XCTestCase {
         XCTAssertTrue(settings.sidebarShown)
         XCTAssertEqual(settings.sidebarTab, .assistant)
         settings.sidebarShown = false
-        settings.sidebarTab = .library
+        settings.sidebarTab = .cast
         XCTAssertFalse(settings.sidebarShown)
-        XCTAssertEqual(settings.sidebarTab, .library)
+        XCTAssertEqual(settings.sidebarTab, .cast)
         // A dragged width stays within the sidebar's limits; the window keeps it, and a new one opens at its share.
         XCTAssertEqual(SidebarWidth.clamp(9_000), SidebarWidth.most)
         XCTAssertEqual(SidebarWidth.clamp(10), SidebarWidth.least)
@@ -123,13 +123,12 @@ final class LibraryTests: XCTestCase {
     func testAnEmptyLibraryListsNothingAndMakesNothing() throws {
         XCTAssertEqual(library.props, [])
         XCTAssertEqual(library.templates, [])
-        XCTAssertEqual(library.styles, [StyleChoice(name: "liven", title: "liven · built-in", file: nil),
-                                        StyleChoice(name: "tug", title: "tug · built-in", file: nil)])
+        XCTAssertEqual(library.styles, [StyleChoice(name: "liven", title: "liven · built-in", file: nil)])
         XCTAssertEqual(Library.props(of: scene), [])
         XCTAssertFalse(exists(library.folder))
-        XCTAssertEqual(library.watched(scene: scene).map(\.lastPathComponent), ["props", "styles", "templates", "moves", "props", "moves"])
-        XCTAssertEqual(library.watched(scene: scene).suffix(2), [Library.propsFolder(of: scene), Library.movesFolder(of: scene)])
-        XCTAssertEqual(library.watched(scene: nil).count, 4)
+        XCTAssertEqual(library.watched(scene: scene).map(\.lastPathComponent), ["props", "pictures", "styles", "templates", "moves", "props", "pictures", "moves"])
+        XCTAssertEqual(Array(library.watched(scene: scene).suffix(3)), [Library.propsFolder(of: scene), Cast.picturesFolder(of: scene), Library.movesFolder(of: scene)])
+        XCTAssertEqual(library.watched(scene: nil).count, 5)
 
         // A section's folder is made when something is to be saved into it, and only that one.
         XCTAssertEqual(try library.make(.templates), library.folder(.templates))
@@ -151,7 +150,7 @@ final class LibraryTests: XCTestCase {
 
         try write("[ground]\npattern = \"plain\"\n", to: styles.appendingPathComponent("chalk.toml"))
         try write("[ground]\npattern = \"wavy\"\n", to: styles.appendingPathComponent("broken.toml"))
-        XCTAssertEqual(library.styles.map(\.title), ["liven · built-in", "tug · built-in", "chalk"])
+        XCTAssertEqual(library.styles.map(\.title), ["liven · built-in", "chalk"])
 
         try FileManager.default.createDirectory(at: templates, withIntermediateDirectories: true)
         try FileManager.default.copyItem(at: package.appendingPathComponent("Examples/hello.toml"), to: templates.appendingPathComponent("hello.toml"))
@@ -217,7 +216,7 @@ final class LibraryTests: XCTestCase {
         let original = try makeBadge(in: library.folder(.props))
         let own = Library.propsFolder(of: scene).appendingPathComponent("badge.toml")
         try write(badge + "\n# changed here\n", to: own)
-        XCTAssertEqual(try Library.take(original, into: scene), .own(prop: own, notice: "The scene has its own `badge`, which is the one used. Update from Library replaces it."))
+        XCTAssertEqual(try Library.take(original, into: scene), .own(prop: own, notice: "The scene has its own `badge`, which is the one used. Update from Shared replaces it."))
         XCTAssertEqual(try Library.take(original, into: scene).name, "badge")
         XCTAssertTrue(try read(own).hasSuffix("# changed here\n"), "nothing was replaced")
 
@@ -245,7 +244,7 @@ final class LibraryTests: XCTestCase {
         XCTAssertNil(library.prop(named: "badge"))
         XCTAssertNil(try library.update(own), "nothing to update from")
 
-        // Add to Library makes `props/` and carries the pictures.
+        // Add to Shared makes `props/` and carries the pictures.
         let add = try library.add(own)
         XCTAssertEqual(add.differing, [])
         try add.perform()
@@ -260,7 +259,7 @@ final class LibraryTests: XCTestCase {
         XCTAssertEqual(try read(original), badge)
         XCTAssertEqual(try library.add(own).differing, [original])
 
-        // Update from Library is offered, says what it replaces, and copies the other way.
+        // Update from Shared is offered, says what it replaces, and copies the other way.
         let update = try XCTUnwrap(try library.update(own))
         XCTAssertEqual(update.differing, [own])
         try update.perform()

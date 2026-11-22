@@ -1,9 +1,12 @@
 import CoreGraphics
+import ImageIO
 import LivenAppCore
+import UniformTypeIdentifiers
 import LivenKit
 import XCTest
 
-/// The pictures the library panel shows: a prop, a style and a template, each drawn by the engine into one frame.
+/// The pictures the Cast panel shows: a prop drawn by the engine, and a picture member as its file reads, each fitted
+/// into one frame.
 final class LibraryPicturesTests: XCTestCase {
     let package = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
     var scratch: URL!
@@ -61,56 +64,29 @@ final class LibraryPicturesTests: XCTestCase {
         XCTAssertNil(LibraryPictures.prop(scratch.appendingPathComponent("props/none.toml")))
     }
 
-    func testAStyleIsItsGroundWithADotOfEachPaletteColour() throws {
-        let styles = library.folder(.styles)
-        try write("[ground]\ncolor = \"#ffffff\"\nline = \"#ffffff\"\n\n[palette]\nblue = \"#ff0000\"\n", to: styles.appendingPathComponent("plain.toml"))
-        let picture = try XCTUnwrap(LibraryPictures.style(named: "plain", styles: styles))
+    func testAPictureMemberIsItsImageFittedWholeAndNothingWhereItDoesNotRead() throws {
+        // A wide red image, twice as wide as it is tall: fitted, it fills the frame's width and leaves its top clear.
+        let file = scratch.appendingPathComponent("pictures/wide.jpg")
+        try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let context = try XCTUnwrap(CGContext(data: nil, width: 40, height: 20, bitsPerComponent: 8, bytesPerRow: 0,
+                                              space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        context.setFillColor(red: 1, green: 0, blue: 0, alpha: 1)
+        context.fill(CGRect(x: 0, y: 0, width: 40, height: 20))
+        let out = try XCTUnwrap(CGImageDestinationCreateWithURL(file as CFURL, UTType.jpeg.identifier as CFString, 1, nil))
+        CGImageDestinationAddImage(out, try XCTUnwrap(context.makeImage()), nil)
+        XCTAssertTrue(CGImageDestinationFinalize(out))
+
+        let picture = try XCTUnwrap(LibraryPictures.picture(file))
+        XCTAssertEqual(picture.width, LibraryPictures.width)
+        XCTAssertEqual(picture.height, LibraryPictures.height)
         let bytes = pixels(picture)
-        XCTAssertEqual(pixel(bytes, 4, 4), [255, 255, 255, 255])
-        // The first dot is the palette's first role, blue, which this style makes red.
-        let roles = Styling.palette(of: try Style.load(name: "plain", dir: styles, overrides: [:])).count
-        let shown = min(roles, 12)
-        let first = (LibraryPictures.width - shown * 12 - (shown - 1) * 3) / 2 + 6
-        XCTAssertEqual(pixel(bytes, first, LibraryPictures.height - 16), [255, 0, 0, 255])
-        // The built-in look draws with no folder at all, and is not this one.
-        let builtIn = try XCTUnwrap(LibraryPictures.style(named: "tug", styles: nil))
-        XCTAssertNotEqual(pixels(builtIn), bytes)
-        XCTAssertNil(LibraryPictures.style(named: "nowhere", styles: styles))
-    }
+        let middle = pixel(bytes, LibraryPictures.width / 2, LibraryPictures.height / 2)
+        XCTAssertGreaterThan(middle[0], 240)
+        XCTAssertLessThan(middle[1], 16)
+        XCTAssertEqual(pixel(bytes, LibraryPictures.width / 2, 2)[3], 0)
 
-    func testATemplateIsItsPosterStillAndOtherwiseItsLastFrame() throws {
-        let scene = """
-        size = [320, 200]
-        fps = 30
-        end = 2
-
-        [[shape]]
-        kind = "rect"
-        at = [160, 100]
-        size = [300, 180]
-        color = "blue"
-        exit = { at = 1, by = [0, -900], dur = 0.2 }
-        """
-        let last = library.folder(.templates).appendingPathComponent("last.toml")
-        let poster = library.folder(.templates).appendingPathComponent("poster.toml")
-        try write(scene, to: last)
-        try write(scene.replacingOccurrences(of: "end = 2\n", with: "end = 2\n\n[stills]\nposter = 0.5\n"), to: poster)
-        let atEnd = try XCTUnwrap(LibraryPictures.template(last, library: library))
-        let atPoster = try XCTUnwrap(LibraryPictures.template(poster, library: library))
-        // By the end the rect has left; at the poster it fills the frame.
-        XCTAssertNotEqual(pixels(atEnd), pixels(atPoster))
-        XCTAssertEqual(pixel(pixels(atEnd), 96, 60), pixel(pixels(atEnd), 4, 4))
-        XCTAssertNotEqual(pixel(pixels(atPoster), 96, 60), pixel(pixels(atPoster), 4, 4))
-    }
-
-    func testATemplateDrawsWithTheLibrarysProps() throws {
-        try FileManager.default.createDirectory(at: library.folder(.props), withIntermediateDirectories: true)
-        try FileManager.default.copyItem(at: package.appendingPathComponent("Examples/props/phone.toml"), to: library.folder(.props).appendingPathComponent("phone.toml"))
-        let template = library.folder(.templates).appendingPathComponent("chirp.toml")
-        try write(String(contentsOf: package.appendingPathComponent("Examples/chirp.toml"), encoding: .utf8), to: template)
-        XCTAssertNotNil(LibraryPictures.template(template, library: library))
-        // With no prop of the name in the library, the template does not draw, and has no picture.
-        try FileManager.default.removeItem(at: library.folder(.props).appendingPathComponent("phone.toml"))
-        XCTAssertNil(LibraryPictures.template(template, library: library))
+        try write("not an image", to: scratch.appendingPathComponent("pictures/broken.png"))
+        XCTAssertNil(LibraryPictures.picture(scratch.appendingPathComponent("pictures/broken.png")))
+        XCTAssertNil(LibraryPictures.picture(scratch.appendingPathComponent("pictures/none.png")))
     }
 }

@@ -42,11 +42,18 @@ public enum Inserting {
         /// For a `picture`: the path as the scene writes it, and the picture's width in pixels.
         public var path: String?
         public var pixels: Double?
+        /// Where the shape stands, in the frame; the frame's centre where nil.
+        public var at: (x: Double, y: Double)?
 
-        public init(crop: String? = nil, path: String? = nil, pixels: Double? = nil) {
+        public init(crop: String? = nil, path: String? = nil, pixels: Double? = nil, at: (x: Double, y: Double)? = nil) {
             self.crop = crop
             self.path = path
             self.pixels = pixels
+            self.at = at
+        }
+
+        public static func == (a: Given, b: Given) -> Bool {
+            a.crop == b.crop && a.path == b.path && a.pixels == b.pixels && a.at?.x == b.at?.x && a.at?.y == b.at?.y
         }
     }
 
@@ -108,7 +115,8 @@ public enum Inserting {
             break
         }
         keys += start.keys
-        keys.append(("at", [Int((width / 2).rounded()), Int((height / 2).rounded())]))
+        let at = given.at ?? (x: width / 2, y: height / 2)
+        keys.append(("at", [Int(at.x.rounded()), Int(at.y.rounded())]))
         keys.append(("size", size))
         return keys
     }

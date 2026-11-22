@@ -31,6 +31,83 @@ final class PromptContextTests: XCTestCase {
         XCTAssertTrue(context.lines(picture: .file(file)).last!.contains("`/tmp/Liven/abc/canvas-1.png`. Read it"))
     }
 
+    func testTheCastListIsOneLineAMemberOfBothKindsAndBothParts() throws {
+        let scratch = FileManager.default.temporaryDirectory.appendingPathComponent("liven-cast-list-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: scratch) }
+        let scene = scratch.appendingPathComponent("project/card.liven")
+        let library = Library(scratch.appendingPathComponent("library", isDirectory: true))
+        func write(_ text: String, _ url: URL) throws {
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try text.write(to: url, atomically: true, encoding: .utf8)
+        }
+        func png(_ url: URL) throws {
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            let context = try XCTUnwrap(CGContext(data: nil, width: 2, height: 2, bitsPerComponent: 8, bytesPerRow: 0,
+                                                  space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+            let out = try XCTUnwrap(CGImageDestinationCreateWithURL(url as CFURL, "public.png" as CFString, 1, nil))
+            CGImageDestinationAddImage(out, try XCTUnwrap(context.makeImage()), nil)
+            XCTAssertTrue(CGImageDestinationFinalize(out))
+        }
+        try write("size = [100, 100]\n", scene)
+        try write("about = \"an original iPhone\"\n\n[params]\nlit = 0\nwater = \"blue\"\n\n[[shape]]\nkind = \"rect\"\nat = [0, 0]\nsize = [10, 10]\n",
+                  scene.deletingLastPathComponent().appendingPathComponent("props/phone.toml"))
+        try png(scene.deletingLastPathComponent().appendingPathComponent("pictures/logo.png"))
+        try write("about = \"the company mark\"\n", scene.deletingLastPathComponent().appendingPathComponent("pictures/logo.toml"))
+        try write("[[shape]]\nkind = \"disc\"\nat = [0, 0]\nsize = [10, 10]\n", library.folder(.props).appendingPathComponent("dot.toml"))
+        try png(library.folder(.pictures).appendingPathComponent("lake.jpg").deletingPathExtension().appendingPathExtension("png"))
+
+        let cast = CastList.read(scene: scene, library: library)
+        XCTAssertEqual(cast.text, """
+            The cast, the props and pictures this scene can use by name. This Scene's stand beside the scene file; Shared's are the library's, which every scene sees:
+            - `phone`: prop, This Scene; params lit = 0, water = blue; an original iPhone
+            - `logo`: picture, This Scene; path `pictures/logo.png`; the company mark
+            - `dot`: prop, Shared
+            - `lake`: picture, Shared
+            """)
+        // It goes last before the prompt, after the playhead and the selection; both connections send these lines.
+        let context = PromptContext(time: 1, cast: cast)
+        XCTAssertEqual(context.lines().last, cast.text)
+        XCTAssertTrue(context.text(before: "add a phone").hasSuffix(cast.text! + "\n\nadd a phone"))
+    }
+
+    func testAnEmptyCastAddsNoLine() {
+        XCTAssertNil(CastList().text)
+        XCTAssertEqual(PromptContext(time: 2.5).lines(), PromptContext(time: 2.5, cast: CastList()).lines())
+        let nowhere = URL(fileURLWithPath: "/nowhere/card.liven")
+        XCTAssertNil(CastList.read(scene: nowhere, library: nil).text)
+    }
+
+    func testSharedPastTheLimitGoesAsNamesAndKindsAlone() {
+        let own = CastList.Entry(name: "phone", kind: .prop, part: .scene, params: ["lit = 0"], note: "an original iPhone")
+        let shared = (1 ... CastList.limit).map { CastList.Entry(name: "m\($0)", kind: .picture, part: .shared, note: "note \($0)") }
+        // At the limit every member has its full line.
+        let at = CastList([own] + shared).text!
+        XCTAssertTrue(at.contains("- `m100`: picture, Shared; note 100"))
+        XCTAssertFalse(at.contains("so each is given by its name and kind alone"))
+        // One more, and Shared goes short, with one line saying so; This Scene keeps its full lines.
+        let past = CastList([own] + shared + [CastList.Entry(name: "extra", kind: .prop, part: .shared, params: ["x = 1"], note: "more")]).text!
+        let lines = past.components(separatedBy: "\n")
+        XCTAssertEqual(lines[1], "- `phone`: prop, This Scene; params lit = 0; an original iPhone")
+        XCTAssertEqual(lines[2], "Shared has 101 members, more than 100, so each is given by its name and kind alone:")
+        XCTAssertEqual(lines[3], "- `m1`: picture, Shared")
+        XCTAssertEqual(lines.last, "- `extra`: prop, Shared")
+        XCTAssertEqual(lines.count, 1 + 1 + 1 + 101)
+    }
+
+    func testBothConnectionsAreToldHowToUseTheCast() {
+        let scene = URL(fileURLWithPath: "/tmp/card.liven")
+        let code = ClaudeCode.systemPrompt(scene: scene, reference: nil, checker: nil)
+        XCTAssertTrue(code.contains(ClaudeCode.casting(writesFiles: true)))
+        XCTAssertTrue(code.contains("`props/<name>.toml` beside the scene"))
+        let api = AnthropicAPI.system(reference: nil).compactMap { $0["text"] as? String }.joined()
+        XCTAssertTrue(api.contains(ClaudeCode.casting(writesFiles: false)))
+        for said in [code, api] {
+            XCTAssertTrue(said.contains("naming it in `prop`"), said)
+            XCTAssertTrue(said.contains("a `picture` shape whose `path` names its file"), said)
+            XCTAssertTrue(said.contains("use it rather than drawing the thing anew"), said)
+        }
+    }
+
     func testTheFrameIsScaledToAModestSize() {
         XCTAssertTrue(PromptFrame.size(width: 1920, height: 1080) == (800, 450))
         XCTAssertTrue(PromptFrame.size(width: 1080, height: 1920) == (450, 800))
@@ -96,5 +173,67 @@ final class PromptContextTests: XCTestCase {
         ClaudeCode.discardAllPictures(in: temporary)
         XCTAssertFalse(FileManager.default.fileExists(atPath: temporary.appendingPathComponent("Liven").path))
         XCTAssertTrue(FileManager.default.fileExists(atPath: other.path))
+    }
+
+    // MARK: Members named with @
+
+    let cast = CastList([
+        CastList.Entry(name: "logo", kind: .picture, part: .scene, path: "pictures/logo.png"),
+        CastList.Entry(name: "lamp", kind: .prop, part: .scene),
+        CastList.Entry(name: "lamp post", kind: .prop, part: .shared),
+        CastList.Entry(name: "logo", kind: .picture, part: .shared),
+        CastList.Entry(name: "dot", kind: .prop, part: .shared),
+    ])
+
+    func testASentenceNamesTheMembersItsAtWordsName() {
+        XCTAssertEqual(cast.names, ["logo", "lamp", "lamp post", "dot"], "each name once, This Scene's first")
+        let named = cast.named(in: "put @logo by @dot, then @lamp post and @logo again")
+        XCTAssertEqual(named.map(\.name), ["logo", "dot", "lamp post"], "the order first named, each once, the longest name that fits")
+        XCTAssertEqual(named[0].part, .scene, "a name both parts have is This Scene's")
+        XCTAssertEqual(cast.named(in: "@lamp.").map(\.name), ["lamp"], "a mark ends a name")
+        XCTAssertEqual(cast.named(in: "@lamps @ghost mail@dot @").map(\.name), [], "a name that goes on, no member, or inside a word names nothing")
+    }
+
+    func testEachNamedMemberGetsALineSayingWhichMemberAndWhereItsPictureIs() {
+        let named = cast.named(in: "put @logo by @dot").map { PromptContext.Named(entry: $0, picture: Data([1])) }
+        let context = PromptContext(time: 1, named: named)
+        let file = URL(fileURLWithPath: "/tmp/p/member-dot-2.png")
+        XCTAssertEqual(Array(context.lines(members: [.image(2), .file(file)]).suffix(2)), [
+            "`@logo` in the request names the member `logo`, a picture of This Scene, at `pictures/logo.png`. Image 2 is how it looks.",
+            "`@dot` in the request names the member `dot`, a prop of Shared. How it looks is `/tmp/p/member-dot-2.png`; read it to see it.",
+        ])
+        // The sentence is sent as typed, after the lines; a member that did not draw goes without its picture.
+        XCTAssertTrue(context.text(before: "put @logo by @dot", members: [nil, nil]).hasSuffix("a prop of Shared.\n\nput @logo by @dot"))
+        XCTAssertEqual(PromptContext(time: 1).lines(), PromptContext(time: 1, named: []).lines(), "no @ adds nothing")
+    }
+
+    func testTheAPITurnAttachesEachNamedMembersPictureAfterTheCanvas() throws {
+        let frame = Data([0x89, 0x50]), logo = Data([1, 2]), dot = Data([3])
+        let named = cast.named(in: "@logo @dot @lamp").enumerated().map { i, entry in
+            PromptContext.Named(entry: entry, picture: [logo, dot, nil][i])
+        }
+        let context = PromptContext(time: 0, frame: frame, named: named)
+        let turn = AnthropicAPI.userTurn(prompt: "@logo @dot @lamp", scene: URL(fileURLWithPath: "/s/a.toml"), text: "end = 1\n", context: context)
+        let content = try XCTUnwrap(turn["content"] as? [[String: Any]])
+        XCTAssertEqual(content.map { $0["type"] as? String }, ["image", "image", "image", "text"])
+        XCTAssertEqual((content[1]["source"] as? [String: String])?["data"], logo.base64EncodedString())
+        XCTAssertEqual((content[2]["source"] as? [String: String])?["data"], dot.base64EncodedString())
+        let text = try XCTUnwrap(content[3]["text"] as? String)
+        XCTAssertTrue(text.contains("a picture of This Scene, at `pictures/logo.png`. Image 2 is how it looks."))
+        XCTAssertTrue(text.contains("a prop of Shared. Image 3 is how it looks."))
+        XCTAssertTrue(text.contains("`@lamp` in the request names the member `lamp`, a prop of This Scene.\n"))
+    }
+
+    func testANamedMembersEntryCarriesItsFileForItsPicture() throws {
+        let scratch = FileManager.default.temporaryDirectory.appendingPathComponent("liven-named-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: scratch) }
+        let scene = scratch.appendingPathComponent("card.liven")
+        let prop = scratch.appendingPathComponent("props/lamp.toml")
+        try FileManager.default.createDirectory(at: prop.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try "size = [100, 100]\n".write(to: scene, atomically: true, encoding: .utf8)
+        try "[[shape]]\nkind = \"rect\"\nat = [0, 0]\nsize = [10, 10]\n".write(to: prop, atomically: true, encoding: .utf8)
+        let named = CastList.read(scene: scene, library: nil).named(in: "add @lamp")
+        XCTAssertEqual(named.map { $0.file?.resolvingSymlinksInPath() }, [prop.resolvingSymlinksInPath()])
+        XCTAssertNotNil(LibraryPictures.prop(prop).flatMap { PromptFrame.png($0) }, "its picture, as the panel draws it, travels as a PNG")
     }
 }

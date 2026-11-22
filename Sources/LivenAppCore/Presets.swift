@@ -1,14 +1,15 @@
-// A preset: a named bundle shipped inside the app, laid out as the library is (`styles/`, `props/`,
-// `templates/`), with a manifest, `preset.toml`, naming it and the shape kinds and choreographies it brings. Kinds
-// and choreographies are Swift and cannot travel in a folder, so a preset carries their names alone: the engine
-// draws every one of them whether a preset is installed or not, and what the app offers follows the presets that
-// are. Install copies the preset's files into the library, saying first which it would replace that differ; Remove
-// takes away the ones still byte for byte what the preset holds and leaves, by name, any the user changed.
+// A preset: a named bundle in a folder the user adds in Settings, laid out as the library is (`styles/`, `props/`,
+// `templates/`), with a manifest, `preset.toml`, naming it and the shape kinds and choreographies it brings. The app
+// carries none; it remembers the folders added. Kinds and choreographies are Swift and cannot travel in a folder, so
+// a preset carries their names alone: the engine draws every one of them whether a preset is installed or not, and
+// what the app offers follows the presets that are. Install copies the preset's files into the library, saying first
+// which it would replace that differ; Remove takes away the ones still byte for byte what the preset holds and
+// leaves, by name, any the user changed.
 
 import Foundation
 import LivenKit
 
-/// A preset shipped in the app's resources, read from its folder.
+/// A preset, read from its folder.
 public struct Preset: Equatable {
     /// The folder's name: what the installed list keeps.
     public let id: String
@@ -51,24 +52,6 @@ public struct Preset: Equatable {
         self.choreographies = try names("choreographies")
     }
 
-    /// `Presets/` in the app's resources, where the shipped presets are.
-    public static func folder(in resources: URL?) -> URL? {
-        resources?.appendingPathComponent("Presets", isDirectory: true)
-    }
-
-    /// The presets in a folder of them, by name: each subfolder whose manifest reads. None for a folder that is not
-    /// there.
-    public static func all(in folder: URL?) -> [Preset] {
-        guard let folder else { return [] }
-        let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
-        return names
-            .compactMap { try? Preset(folder: folder.appendingPathComponent($0, isDirectory: true)) }
-            .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
-    }
-
-    /// The presets the app ships: those in `Presets/` of its resources.
-    public static func shipped(_ bundle: Bundle = .main) -> [Preset] { all(in: folder(in: bundle.resourceURL)) }
-
     /// Every file the preset brings, by its path under the preset's folder, sorted: the files of `styles/`,
     /// `props/` and `templates/`, at any depth, so a prop's pictures come with it.
     public var files: [String] {
@@ -106,6 +89,23 @@ public struct Preset: Equatable {
     }
 }
 
+/// A preset folder the user added, as it stands: the preset it holds, or the folder, missing, where it is gone or its
+/// manifest no longer reads. A missing one brings nothing.
+public enum AddedPreset: Equatable {
+    case found(Preset)
+    case missing(URL)
+
+    public var folder: URL {
+        switch self {
+        case .found(let preset): return preset.folder
+        case .missing(let folder): return folder
+        }
+    }
+
+    /// What the installed list keeps it by: its folder's name.
+    public var id: String { folder.lastPathComponent }
+}
+
 /// Install of a preset into a library: the files it copies and those it would replace that differ. Making one
 /// writes nothing; `perform` does it.
 public struct PresetInstall: Equatable {
@@ -131,29 +131,51 @@ public struct PresetRemoval: Equatable {
     }
 }
 
-/// What the app offers of the shape kinds, given the presets it ships and those installed: every kind the engine
-/// draws, but a kind a shipped preset brings only while that preset is installed. The engine draws every kind
-/// whatever this says, so a scene that already uses a withheld kind opens, shows its fields and exports as ever.
+/// What the app offers of the shape kinds and choreographies, given the presets it knows and those installed: every
+/// kind the engine draws, but one the engine marks as a preset's (`ShapeKind.preset`, `Choreographies.presets`)
+/// only while an installed preset names it. The engine draws every kind whatever this says, so a scene that already
+/// uses a withheld kind opens, shows its fields and exports as ever, under its plain title.
 public struct Offering: Equatable {
-    public let shipped: [Preset]
+    public let presets: [Preset]
     public let installed: [String]
 
-    public init(shipped: [Preset], installed: [String]) {
-        self.shipped = shipped
+    public init(presets: [Preset], installed: [String]) {
+        self.presets = presets
         self.installed = installed
     }
 
-    /// The shipped preset that brings a kind; none for a kind of Liven's own.
-    public func preset(of kind: String) -> Preset? { shipped.first { $0.kinds.contains(kind) } }
+    /// The known presets that are installed.
+    var active: [Preset] { presets.filter { installed.contains($0.id) } }
 
-    /// Whether the app offers the kind: one of Liven's own, or one whose preset is installed.
-    public func offers(_ kind: String) -> Bool { preset(of: kind).map { installed.contains($0.id) } ?? true }
+    /// The installed preset that brings a kind the engine marks as a preset's; none for any other kind, or for a
+    /// marked one no installed preset names.
+    public func preset(of kind: String) -> Preset? {
+        guard ShapeKinds.isPresets(kind) else { return nil }
+        return active.first { $0.kinds.contains(kind) }
+    }
+
+    /// Whether the app offers the kind: one the engine does not mark, or a marked one an installed preset names.
+    public func offers(_ kind: String) -> Bool { !ShapeKinds.isPresets(kind) || preset(of: kind) != nil }
 
     /// The kinds of a list the app offers, in the list's order.
-    public func offered(_ kinds: [String]) -> [String] { kinds.filter(offers) }
+    public func offered(_ kinds: [String]) -> [String] { kinds.filter { offers($0) } }
 
-    /// A kind's title with the name of the preset that brings it beside it: "Pill · Tug"; the title alone for a
-    /// kind of Liven's own.
+    /// The kinds of the engine the app does not offer, in the engine's order: what the assistant is told not to
+    /// use unless the scene already has one.
+    public var withheld: [String] { ShapeKinds.all.map(\.name).filter { !offers($0) } }
+
+    /// The choreographies of the engine the app does not offer, in the engine's order: what the assistant is told
+    /// not to write unless the scene already does. No menu offers a choreography, so this is where the mark tells.
+    public var withheldChoreographies: [String] { Choreographies.all.filter { !offers(choreography: $0) } }
+
+    /// Whether the app offers the choreography: one the engine does not mark, or a marked one an installed preset
+    /// names.
+    public func offers(choreography: String) -> Bool {
+        !Choreographies.presets.contains(choreography) || active.contains { $0.choreographies.contains(choreography) }
+    }
+
+    /// A kind's title with the name of the installed preset that brings it beside it: "Pill · Tug"; the title
+    /// alone for any other kind, a withheld one among them.
     public func title(_ title: String, of kind: String) -> String {
         preset(of: kind).map { "\(title) · \($0.name)" } ?? title
     }
@@ -161,6 +183,7 @@ public struct Offering: Equatable {
 
 public extension Settings {
     private static var presetsKey: String { "InstalledPresets" }
+    private static var presetFoldersKey: String { "PresetFolders" }
 
     /// The ids of the installed presets, sorted; none at first.
     var installedPresets: [String] {
@@ -168,12 +191,45 @@ public extension Settings {
         nonmutating set { defaults.set(Array(Set(newValue)).sorted(), forKey: Self.presetsKey) }
     }
 
+    /// The preset folders the user added, in the order added; none at first.
+    var presetFolders: [URL] {
+        get { (defaults.stringArray(forKey: Self.presetFoldersKey) ?? []).map { URL(fileURLWithPath: $0, isDirectory: true) } }
+        nonmutating set { defaults.set(newValue.map(\.standardizedFileURL.path), forKey: Self.presetFoldersKey) }
+    }
+
+    /// Each folder added, as it stands now: the preset it holds, or missing where it is gone or no longer reads.
+    var addedPresets: [AddedPreset] {
+        presetFolders.map { folder in (try? Preset(folder: folder)).map(AddedPreset.found) ?? .missing(folder) }
+    }
+
+    /// The presets of the folders added that are there, in the order added.
+    var presets: [Preset] {
+        addedPresets.compactMap { if case .found(let preset) = $0 { return preset } else { return nil } }
+    }
+
+    /// Add Preset…: remembers a folder holding a `preset.toml`, in place of one added before with the same id, and
+    /// gives the preset. It throws, remembering nothing, where the folder's manifest is missing or does not read.
+    @discardableResult
+    func addPreset(_ folder: URL) throws -> Preset {
+        let preset = try Preset(folder: folder)
+        presetFolders = presetFolders.filter { $0.lastPathComponent != preset.id } + [folder.standardizedFileURL]
+        return preset
+    }
+
+    /// Forget: the folder no longer remembered, and its preset no longer kept as installed. The library's files are
+    /// left as they are.
+    func forget(_ added: AddedPreset) {
+        presetFolders = presetFolders.filter { $0.standardizedFileURL.path != added.folder.standardizedFileURL.path }
+        installedPresets = installedPresets.filter { $0 != added.id }
+    }
+
     /// Whether the preset is installed.
     func isInstalled(_ preset: Preset) -> Bool { installedPresets.contains(preset.id) }
 
-    /// What the app offers with these presets shipped and the installed ones as the defaults keep them.
-    func offering(_ shipped: [Preset] = Preset.shipped()) -> Offering {
-        Offering(shipped: shipped, installed: installedPresets)
+    /// What the app offers with these presets known, the added ones that are there unless others are given, and the
+    /// installed ones as the defaults keep them.
+    func offering(_ presets: [Preset]? = nil) -> Offering {
+        Offering(presets: presets ?? self.presets, installed: installedPresets)
     }
 
     /// Installs the preset into the library: its files copied, and it kept as installed.

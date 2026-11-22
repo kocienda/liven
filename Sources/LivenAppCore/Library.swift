@@ -1,15 +1,15 @@
-// The library: one folder the user chooses, holding `styles/`, `props/` and `templates/`, and what the app does
+// The library: one folder the user chooses, holding `styles/`, `props/`, `pictures/` and `templates/`, and what the app does
 // with it that needs no window. What each section lists is what the folders hold; nothing is made until something
 // is saved into it. A style is named from the library, so one change restyles every scene. A prop is content: a
 // scene that takes one gets its own copy in `props/` beside it, with the pictures the prop names, so the scene
 // draws anywhere and a later change to the library's original does not move it. The two copies change only when
-// asked: Add to Library copies a scene's prop out, Update from Library copies the library's in, and either says
+// asked: Add to Shared copies a scene's prop out, Update from Shared copies the library's in, and either says
 // first which files it would replace that differ.
 
 import Foundation
 import LivenKit
 
-/// The library folder and its three sections.
+/// The library folder and its sections.
 public struct Library: Equatable {
     public let folder: URL
 
@@ -18,12 +18,13 @@ public struct Library: Equatable {
     }
 
     public enum Section: String, CaseIterable {
-        case props, styles, templates, moves
+        case props, pictures, styles, templates, moves
 
         /// The section's name as the panel heads it.
         public var title: String {
             switch self {
             case .props: return "Props"
+            case .pictures: return "Pictures"
             case .styles: return "Styles"
             case .templates: return "Templates"
             case .moves: return "Moves"
@@ -68,10 +69,10 @@ public struct Library: Equatable {
         }
     }
 
-    /// The folders a panel watches for this library and a scene: the three sections, there or not, and the scene's
-    /// own `props/`.
+    /// The folders a panel watches for this library and a scene: the sections, there or not, and the scene's own
+    /// `props/` and `pictures/`.
     public func watched(scene: URL?) -> [URL] {
-        Section.allCases.map(folder) + (scene.map { [Library.propsFolder(of: $0), Library.movesFolder(of: $0)] } ?? [])
+        Section.allCases.map(folder) + (scene.map { [Library.propsFolder(of: $0), Cast.picturesFolder(of: $0), Library.movesFolder(of: $0)] } ?? [])
     }
 
     /// `props/` beside a scene, where the engine looks for the props it uses.
@@ -94,16 +95,18 @@ public struct Library: Equatable {
         }
     }
 
-    /// The files directly in a folder with one of the extensions, by name, each under the folder as the caller
-    /// spelt it; none for a folder that is not there.
-    static func files(in folder: URL, extensions: Set<String>) -> [URL] {
+    /// The files directly in a folder with one of the extensions, or any extension where `extensions` is nil, by
+    /// name, each under the folder as the caller spelt it; none for a folder that is not there. Hidden files are
+    /// not listed.
+    static func files(in folder: URL, extensions: Set<String>?) -> [URL] {
         let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
         return names
+            .filter { !$0.hasPrefix(".") }
             .sorted { $0.localizedStandardCompare($1) == .orderedAscending }
             .map { folder.appendingPathComponent($0) }
             .filter { file in
                 var isFolder: ObjCBool = false
-                return extensions.contains(file.pathExtension) && FileManager.default.fileExists(atPath: file.path, isDirectory: &isFolder) && !isFolder.boolValue
+                return (extensions?.contains(file.pathExtension) ?? true) && FileManager.default.fileExists(atPath: file.path, isDirectory: &isFolder) && !isFolder.boolValue
             }
     }
 }
@@ -237,12 +240,12 @@ public extension Library {
         if own.standardizedFileURL == prop.standardizedFileURL { return .own(prop: own, notice: "") }
         if FileManager.default.fileExists(atPath: own.path) {
             let same = FileManager.default.contentsEqual(atPath: prop.path, andPath: own.path)
-            return .own(prop: own, notice: same ? "" : "The scene has its own `\(read.name)`, which is the one used. Update from Library replaces it.")
+            return .own(prop: own, notice: same ? "" : "The scene has its own `\(read.name)`, which is the one used. Update from Shared replaces it.")
         }
         return .copy(try PropCopy(of: prop, into: propsFolder(of: scene)))
     }
 
-    /// Add to Library: the scene's prop at `prop` copied into the library's `props/`.
+    /// Add to Shared: the scene's prop at `prop` copied into the library's `props/`.
     func add(_ prop: URL) throws -> PropCopy {
         try PropCopy(of: prop, into: folder(.props))
     }
@@ -253,7 +256,7 @@ public extension Library {
         return FileManager.default.fileExists(atPath: file.path) ? file : nil
     }
 
-    /// Update from Library: the library's prop of the same name as the scene's at `prop`, copied over it. Nil
+    /// Update from Shared: the library's prop of the same name as the scene's at `prop`, copied over it. Nil
     /// where the library has none of that name, or where the two are already the same, so there is nothing to offer.
     func update(_ prop: URL) throws -> PropCopy? {
         guard let original = self.prop(named: prop.deletingPathExtension().lastPathComponent) else { return nil }

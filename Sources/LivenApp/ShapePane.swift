@@ -61,7 +61,7 @@ import UniformTypeIdentifiers
     static func title(_ ctx: Inspecting) -> NSView {
         let kind = LiveLabel(font: Pane.title) { [weak ctx] in
             guard let ctx, let one = ctx.one, let file = ctx.file, let kind = FieldValue.kind(of: one, in: file) else { return "" }
-            return Settings().offering(KindsMenu.shipped).title(ColorText.title(kind), of: kind)
+            return Settings().offering().title(ColorText.title(kind), of: kind)
         }
         let place = LiveLabel(font: Pane.caption, color: .secondaryLabelColor) { [weak ctx] in
             guard let ctx, let one = ctx.one else { return "" }

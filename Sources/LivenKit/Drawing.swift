@@ -89,3 +89,10 @@ public func loadDrawing(text: String, at url: URL, style styleName: String? = ni
     case let other: throw LivenError("no choreography `\(other)` (there are: scene, pile)")
     }
 }
+
+/// The choreographies a scene file can name with `choreography`, and which of them a preset brings: the engine
+/// draws every one, and an app offers a preset's only while a preset that names it is installed.
+public enum Choreographies {
+    public static let all = ["scene", "pile"]
+    public static let presets: Set<String> = ["pile"]
+}

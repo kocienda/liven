@@ -269,4 +269,26 @@ final class PropDrawingTests: XCTestCase {
         try write("size = [200, 200]\n\n[[shape]]\nkind = \"picture\"\npath = \"props/art/badge.png\"\nat = [100, 100]\nsize = 80\n", to: own)
         XCTAssertNoThrow(try loadDrawing(scene: own))
     }
+
+    /// A prop's note, its top-level `about`, is read as its note and changes nothing it draws, in a scene or alone;
+    /// one that is not a string is refused.
+    func testAPropWithAnAboutReadsAndDrawsAsBefore() throws {
+        let text = try String(contentsOf: phone, encoding: .utf8)
+        let noted = scratch.appendingPathComponent("props/phone.toml")
+        try write("about = \"an original iPhone\"\n" + text, to: noted)
+        XCTAssertEqual(try PropFile(contentsOf: noted).about, "an original iPhone")
+        XCTAssertNil(try PropFile(contentsOf: phone).about)
+        XCTAssertEqual(try PropFile(contentsOf: noted).params, try PropFile(contentsOf: phone).params)
+
+        let use = try String(contentsOf: chirp, encoding: .utf8)
+        try write(use, to: scratch.appendingPathComponent("chirp.toml"))
+        let plain = try loadDrawing(scene: chirp)
+        let withNote = try loadDrawing(scene: scratch.appendingPathComponent("chirp.toml"))
+        for t in [0.0, 1.5, 3.0] { XCTAssertEqual(try pixels(withNote, at: t), try pixels(plain, at: t), "t = \(t)") }
+        XCTAssertEqual(try pixels(try loadDrawing(prop: noted), at: 1), try pixels(try loadDrawing(prop: phone), at: 1))
+
+        try write("about = 3\n" + text, to: noted)
+        XCTAssertThrowsError(try PropFile(contentsOf: noted))
+        XCTAssertThrowsError(try loadDrawing(scene: scratch.appendingPathComponent("chirp.toml")))
+    }
 }

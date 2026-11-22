@@ -5,6 +5,8 @@
 // own mistakes; a change that reads is saved at once through `SceneFile`'s guarded save, so the picture follows the
 // work and a file somebody else changed meanwhile is never written over. A third tool, `draw_frame`, changes nothing:
 // it draws a moment of the scene as it stands and answers with the picture, so the model can look at its own work.
+// A fourth, `take_member`, copies a member of Shared beside the scene, as `liven take` does, so the model can use it
+// without reaching the library folder itself.
 //
 // The request body, the event-stream reader and the tool loop are plain logic, run here over any `MessageStream`;
 // the app's is `URLSession`, and the tests' is recorded streams, with no network.
@@ -43,7 +45,7 @@ public enum AnthropicAPI {
         return headers
     }
 
-    /// The three tools, streamed as the model writes them; their input is checked here before it is used.
+    /// The four tools, streamed as the model writes them; their input is checked here before it is used.
     public static let tools: [[String: Any]] = [
         [
             "name": "replace_in_scene",
@@ -85,11 +87,25 @@ public enum AnthropicAPI {
             ] as [String: Any],
             "eager_input_streaming": true,
         ],
+        [
+            "name": "take_member",
+            "description": "Take a member of Shared, a prop or a picture of the library's, beside the scene, so the scene can use it: it is copied with the files it carries. Where the scene already has a member of that name, that one is used and nothing is copied. Changes nothing in the scene file; the answer says how to use the member.",
+            "input_schema": [
+                "type": "object",
+                "properties": ["name": ["type": "string", "description": "The member's name, as the cast lists it."]],
+                "required": ["name"],
+                "additionalProperties": false,
+            ] as [String: Any],
+            "eager_input_streaming": true,
+        ],
     ]
 
     /// What the model is told, the reference first, then the curves and moves `catalog` holds, the very text
     /// `liven curves` and `liven moves` print: all are the same on every request, so they are cached.
-    public static func system(reference: String?, catalog: MotionCatalog = MotionCatalog(folders: [])) -> [[String: Any]] {
+    /// `withheld` is the kinds of shape the app does not offer (`Offering.withheld`), which it is told not to use, and
+    /// `choreographies` the choreographies (`Offering.withheldChoreographies`).
+    public static func system(reference: String?, catalog: MotionCatalog = MotionCatalog(folders: []), withheld: [String] = [],
+                              choreographies: [String] = []) -> [[String: Any]] {
         var blocks: [[String: Any]] = []
         if let reference { blocks.append(["type": "text", "text": "The reference for Liven's scene and style files:\n\n" + reference]) }
         let motion = ["The curves an act's `ease` can name:"] + MotionCatalog.text() + ["", "The named moves a shape or group can `enter`, `leave` or `accent` with:"] + MotionCatalog.text(moves: catalog.moves)
@@ -101,6 +117,9 @@ public enum AnthropicAPI {
 
             \(ClaudeCode.naming)
 
+            \(ClaudeCode.casting(writesFiles: false))
+            To take a member of Shared, call take_member with its name.
+            \(ClaudeCode.withholding(withheld, choreographies: choreographies).map { "\n\($0)\n" } ?? "")
             After each change the app reads the scene with the engine and answers with the checker's summary, or with the engine's error and its line; a change that does not read is not saved, so mend it and try again.
 
             To see a moment of the scene, call draw_frame with a time in seconds or a beat's name, and look at the image it answers with. Whenever your change is something to be seen, such as a pose, a direction or a colour, draw a frame of it and look before you finish. To see motion, give draw_frame `through` as well, and it draws eight moments (or `count`) from `at` to `through` in one picture; whenever your change is motion, draw a strip of it and look before you finish.
@@ -132,10 +151,14 @@ public enum AnthropicAPI {
     public static func userTurn(prompt: String, scene: URL, text: String, context: PromptContext = PromptContext()) -> [String: Any] {
         let shown = text.isEmpty ? "(The file is empty.)" : "```toml\n\(text)\(text.hasSuffix("\n") ? "" : "\n")```"
         var content: [[String: Any]] = []
-        if let frame = context.frame {
-            content.append(["type": "image", "source": ["type": "base64", "media_type": "image/png", "data": frame.base64EncodedString()]])
+        func image(_ png: Data) -> Int {
+            content.append(["type": "image", "source": ["type": "base64", "media_type": "image/png", "data": png.base64EncodedString()]])
+            return content.count
         }
-        let asked = context.text(before: prompt, picture: context.frame == nil ? nil : .attached)
+        // The canvas first, then each member the sentence names, numbered as the request holds them.
+        if let frame = context.frame { _ = image(frame) }
+        let members = context.named.map { $0.picture.map { PromptContext.MemberPicture.image(image($0)) } }
+        let asked = context.text(before: prompt, picture: context.frame == nil ? nil : .attached, members: members)
         content.append(["type": "text", "text": "The scene file is `\(scene.path)`. It holds:\n\n\(shown)\n\n\(asked)"])
         return ["role": "user", "content": content]
     }
@@ -280,6 +303,7 @@ public struct MessageReader {
     private func target(_ name: String, _ input: [String: Any]) -> String {
         switch name {
         case "replace_in_scene", "write_scene": return scene
+        case "take_member": return input["name"] as? String ?? ""
         case "draw_frame":
             func said(_ key: String) -> String {
                 if let number = input[key] as? NSNumber, CFGetTypeID(number) != CFBooleanGetTypeID() { return "\(PromptContext.seconds(number.doubleValue)) s" }
@@ -326,10 +350,13 @@ public struct MessageReader {
 public struct SceneTools {
     public private(set) var file: SceneFile
     let options: OpenOptions
+    /// The library whose members `take_member` copies; none where no library is chosen.
+    let library: Library?
 
-    public init(file: SceneFile, options: OpenOptions) {
+    public init(file: SceneFile, options: OpenOptions, library: Library? = nil) {
         self.file = file
         self.options = options
+        self.library = library
     }
 
     /// One call carried out: the answer for the model, whether it is an error, and for `draw_frame` the frame it
@@ -337,8 +364,20 @@ public struct SceneTools {
     public mutating func run(_ name: String, _ input: [String: Any]?) -> (answer: String, isError: Bool, picture: Data?) {
         guard let input else { return ("INVALID_JSON: the tool's input did not read as JSON; send the call again.", true, nil) }
         if name == "draw_frame" { return drawFrame(input) }
+        if name == "take_member" { return takeMember(input) }
         let (answer, isError) = change(name, input)
         return (answer, isError, nil)
+    }
+
+    /// A member of Shared taken beside the scene, as `liven take` takes it; the scene file is not changed.
+    func takeMember(_ input: [String: Any]) -> (answer: String, isError: Bool, picture: Data?) {
+        guard let name = input["name"] as? String else { return ("take_member takes `name`, a string.", true, nil) }
+        guard let scene = file.url else { return ("Not taken: the scene has not been saved to a file, so nothing can stand beside it.", true, nil) }
+        do {
+            return (try Cast.take(name, into: scene, library: library), false, nil)
+        } catch {
+            return ("Not taken: \(error)", true, nil)
+        }
     }
 
     /// A frame of the scene as the loop holds it, at a time in seconds or a beat's name, as a modest PNG; with
@@ -629,11 +668,12 @@ public final class AnthropicAPIConnection: Connection {
         guard let key = AnthropicKey.read() else { throw Self.noKey }
         let file: SceneFile
         do { file = try SceneFile(contentsOf: request.scene) } catch { throw ConnectionFailure("The scene does not read, so the AI cannot change it: \(error)") }
-        var tools = SceneTools(file: file, options: settings.options(for: request.scene))
+        var tools = SceneTools(file: file, options: settings.options(for: request.scene), library: settings.library)
         let text = reference.flatMap { try? String(contentsOf: $0, encoding: .utf8) }
         let ai = scene ?? settings.apiDefaults
         var loop = ToolLoop(history: history, model: ai.model, effort: ai.requestEffort(in: settings.apiModels)?.rawValue,
-                            system: AnthropicAPI.system(reference: text, catalog: MotionCatalog(folders: [Library.movesFolder(of: request.scene)] + (settings.library.map { [$0.folder(.moves)] } ?? []))))
+                            system: AnthropicAPI.system(reference: text, catalog: MotionCatalog(folders: [Library.movesFolder(of: request.scene)] + (settings.library.map { [$0.folder(.moves)] } ?? [])),
+                                                        withheld: settings.offering().withheld, choreographies: settings.offering().withheldChoreographies))
         try await loop.run(request.prompt, scene: request.scene, context: request.context, tools: &tools, over: URLSessionStream(key: key), pictures: picturesFolder, report: report)
         history = loop.history
     }

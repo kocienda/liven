@@ -4,7 +4,8 @@
 //                imports nothing of Liven's
 //   LivenKit     the engine: scenes, shapes, acts, styles, PNG frames and ProRes 4444 movies with alpha (AppKit and
 //                Core Graphics only, nothing fetched to build)
-//   liven        the command on top of it: render, still, check, shapes
+//   liven        the command on top of it: render, still, check, shapes, and take, which copies a member of the
+//                library's cast beside a scene through LivenAppCore's copies
 //   LivenAppCore what the app knows without a window (opening a scene), which its tests import
 //   LivenApp     the app, Liven.app: AppKit, no SwiftUI (bundled by Scripts/bundle-app.sh; Liven.xcodeproj builds the
 //                same sources)
@@ -23,7 +24,7 @@ let package = Package(
     targets: [
         .target(name: "Underling"),
         .target(name: "LivenKit"),
-        .executableTarget(name: "liven", dependencies: ["LivenKit"]),
+        .executableTarget(name: "liven", dependencies: ["LivenKit", "LivenAppCore"]),
         .target(name: "LivenAppCore", dependencies: ["Underling", "LivenKit"]),
         .executableTarget(name: "LivenApp", dependencies: ["Underling", "LivenKit", "LivenAppCore"]),
         .testTarget(name: "UnderlingTests", dependencies: ["Underling"]),

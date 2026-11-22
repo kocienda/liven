@@ -2,8 +2,8 @@
 # Build the app with SwiftPM and wrap it as Liven.app, so it launches with `open Liven.app`, then quit the Liven
 # running from that bundle, if one is, and open the new one; --no-launch skips that. Pass --debug for a debug build.
 # The Info.plist and the icon are the same ones the Xcode project uses (App/). The bundle
-# also carries what the AI reads and runs, the reference, docs/liven.md, and the liven command, and the presets the
-# app installs into a library, App/Presets, all in Contents/Resources.
+# also carries what the AI reads and runs, the reference, docs/liven.md, and the liven command, both in
+# Contents/Resources. It carries no preset: a preset is a folder the user adds in Settings (Presets/ holds Tug's).
 #
 # Signing: with a Developer ID Application certificate in the keychain the bundle is signed with it, inside out, as
 # Tug's is. That gives every build the same designated requirement, so what macOS has let Liven reach, the Desktop,
@@ -51,7 +51,6 @@ mkdir -p "$OUT/Contents/MacOS" "$OUT/Contents/Resources"
 cp "$BIN/LivenApp" "$OUT/Contents/MacOS/Liven"
 cp App/AppIcon.icns "$OUT/Contents/Resources/"
 cp docs/liven.md "$OUT/Contents/Resources/"
-cp -R App/Presets "$OUT/Contents/Resources/Presets"
 cp "$BIN/liven" "$OUT/Contents/Resources/liven"
 sed -e 's/\$(PRODUCT_BUNDLE_IDENTIFIER)/com.kocienda.liven/' -e 's/\$(EXECUTABLE_NAME)/Liven/' \
     App/Info.plist > "$OUT/Contents/Info.plist"

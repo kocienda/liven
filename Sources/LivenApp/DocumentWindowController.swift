@@ -45,8 +45,9 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// The sidebar down the left side, its assistant and its library.
     private let sidebar = SidebarView()
     private var prompt: AssistantView { sidebar.assistant }
-    /// What `!` completes in the prompt, kept here: the entry holds it weakly.
+    /// What `!` and `@` complete in the prompt, kept here: the sidebar holds them weakly.
     private var motionCompletion: MotionCompletion?
+    private var castCompletion: CastCompletion?
     private var libraryPanel: LibraryPanel { sidebar.library }
     /// The sidebar's width: as dragged while it shows, none while it is hidden.
     private var sidebarWidth: NSLayoutConstraint!
@@ -284,9 +285,10 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         inspector.onRename = { [weak self] address, name in self?.rename(address, to: name) }
         libraryPanel.onNotice = { [weak self] text in self?.tell(text) }
         libraryPanel.onInsert = { [weak self] prop in self?.insertProp(prop, at: nil) }
-        libraryPanel.onTemplate = { template in (NSApp.delegate as? AppDelegate)?.newScene(fromTemplate: template) }
+        libraryPanel.onInsertPicture = { [weak self] image in self?.insertPicture(image, at: nil) }
+        libraryPanel.onRename = { [weak self] rename in self?.doc.rename(picture: rename) }
         libraryPanel.onEdit = { [weak self] prop, own in
-            // The scene's own prop is drawn in this scene, with its first use of it; the library's stands alone.
+            // The scene's own prop is drawn in this scene, with its first use of it; Shared's stands alone.
             let scene = own ? self?.doc.fileURL : nil
             (NSApp.delegate as? AppDelegate)?.openProp(prop, in: PropDocument.Setting(scene: scene))
         }
@@ -1161,7 +1163,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         case "picture":
             guard let scene = doc.fileURL, let window else { return }
             let panel = NSOpenPanel()
-            panel.allowedContentTypes = [.png]
+            panel.allowedContentTypes = [.image]
             panel.directoryURL = scene.deletingLastPathComponent()
             panel.prompt = "Insert"
             panel.beginSheetModal(for: window) { [weak self] response in
@@ -1200,36 +1202,36 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         return true
     }
 
-    // MARK: the library
+    // MARK: the cast
 
-    /// Whether the scene can take a prop or a style now: it reads, it is a file of shapes, and nothing is exporting.
+    /// Whether the scene can take a prop, a picture or a style now: it reads, it is a file of shapes, and nothing is
+    /// exporting.
     private var takesDrops: Bool {
         doc.failure == nil && doc.scene?.file != nil && drawing is Scene && exporting == nil && !doc.isProp
     }
 
-    /// A drop on the window: a style of the panel that has no file, by its name, or a file from the panel or the
-    /// Finder, which is a prop, a style, or something a scene does not take.
+    /// A drop on the window: a file from the Cast or the Finder, which is a prop, a picture, a style, or something a
+    /// scene does not take.
     private func dropped(_ pasteboard: NSPasteboard, at point: NSPoint) -> Bool {
         guard takesDrops else { return false }
+        // A drop from the Finder leaves the Finder active: Liven comes forward, so a question the drop asks is seen.
+        if #available(macOS 14.0, *) { NSApp.activate() } else { NSApp.activate(ignoringOtherApps: true) }
         window?.makeKeyAndOrderFront(nil)
-        if let name = pasteboard.string(forType: LibraryItemView.styleName) {
-            pause()
-            tell(nil)
-            perform(Styling.choose(name))
-            return true
-        }
         guard let file = (pasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL])?.first else { return false }
-        // A prop goes where it is dropped on the frame, and to the frame's centre from anywhere else in the window.
+        // A prop or a picture goes where it is dropped on the frame, and to the frame's centre from anywhere else.
         let p = canvas.convert(point, from: nil)
         take(file, at: canvas.frameRect.contains(p) ? canvas.scenePoint(p) : nil)
         return true
     }
 
-    /// A file dropped: a prop is used, a style is named, and anything else is refused in the bar with its line.
+    /// A file dropped: a prop or a picture is used, a style is named, and anything else is refused in the bar with
+    /// its line.
     private func take(_ file: URL, at point: CGPoint?) {
         switch Dropping.read(file, library: Settings().library) {
         case .prop(let prop):
             insertProp(prop, at: point)
+        case .picture(let image):
+            insertPicture(image, at: point)
         case .style(let style):
             guard let scene = doc.fileURL else { return }
             pause()
@@ -1297,6 +1299,31 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         }
     }
 
+    /// One `picture` shape of the image at `image`, at a point of the frame or its centre, last and selected. An
+    /// image from outside the scene's folder is copied into `pictures/` beside it first; where that has a picture of
+    /// the name, that is the one used, and the bar says so.
+    private func insertPicture(_ image: URL, at point: CGPoint?) {
+        guard takesDrops, let scene = doc.fileURL, let file = doc.scene?.file, let drawing else { return }
+        do {
+            var notice: String?
+            let taking = try Dropping.take(picture: image, into: scene)
+            switch taking {
+            case .own(_, let said):
+                notice = said.isEmpty ? nil : said
+            case .copy(let copy):
+                guard Asking.replace("Copy `\(copy.name)` beside this scene?", copy.differing) else { return }
+                try copy.perform()
+            }
+            let pixels = NSImageRep(contentsOf: taking.file).map { Double($0.pixelsWide) }
+            let at = point.map { (x: Double($0.x), y: Double($0.y)) } ?? (x: drawing.env.width / 2, y: drawing.env.height / 2)
+            guard let (edit, address) = Dropping.use(ofPicture: taking.file, pixels: pixels, at: at, in: file, scene: scene, width: drawing.env.width,
+                                                     height: drawing.env.height, until: drawing.until, frames: drawing.frames, still: drawing.isStill) else { return }
+            if performSelecting(edit, address), let notice { tell(notice) }
+        } catch {
+            tell("\(error)")
+        }
+    }
+
     /// File ▸ Save as Template…: the scene copied into the library's `templates/` under a name, with its props
     /// and its style, asking before replacing what the library has that differs.
     @objc func saveAsTemplate(_ sender: Any?) {
@@ -1317,7 +1344,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     }
 
     /// Arrange ▸ Save Selection as Prop…: what is selected written as a prop beside the scene under a name, and
-    /// one use of it left where the selection stood, as one edit. With Add to Library the prop is copied there too.
+    /// one use of it left where the selection stood, as one edit. With Add to Shared the prop is copied to the library too.
     @objc func saveSelectionAsProp(_ sender: Any?) {
         guard let file = doc.scene?.file, let scene = drawing as? Scene, !selection.isEmpty else { return }
         do {
@@ -1325,7 +1352,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             _ = try PropSaving(named: "prop", of: selection.addresses, in: file, drawn: scene)
             let library = Settings().library
             guard let typed = Asking.name("Save Selection as Prop", detail: "The selection becomes a prop in `props` beside the scene, and one use of it takes its place.",
-                                          start: "", button: "Save", option: ("Add to Library", library != nil)) else { return }
+                                          start: "", button: "Save", option: ("Add to Shared", library != nil)) else { return }
             let saving = try PropSaving(named: typed.name, of: selection.addresses, in: file, drawn: scene)
             if saving.replaces, !Asking.replace("Replace the prop `\(saving.name)`?", [saving.file]) { return }
             try saving.write()
@@ -1703,7 +1730,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             return
         }
         prompt.sent()
-        var context = promptContext()
+        var context = promptContext(for: text)
         if let completion = motionCompletion {
             let frame = drawing.map { (w: $0.env.width, h: $0.env.height) }
             context.motions = MotionMentions.definitions(in: text, catalog: completion.catalog, frame: frame)
@@ -1711,8 +1738,9 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         doc.send(text, context: context) { [weak self] in self?.showPrompt() }
     }
 
-    /// The prompt's `!` completion over the scene's moves as it draws now (its own `moves/`, the library's and the
-    /// built-ins) and the curves; made again as the scene or the library changes.
+    /// The prompt's completions, made again as the scene or the library changes: `!` over the scene's moves as it
+    /// draws now (its own `moves/`, the library's and the built-ins) and the curves, and `@` over the cast, which the
+    /// provider reads from its folders as it is asked.
     private func showMotionCompletion() {
         let library = Settings().library?.folder(.moves)
         let scene = doc.isProp ? nil : doc.fileURL
@@ -1721,6 +1749,10 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         let completion = MotionCompletion(catalog: catalog, scene: scene, moves: library)
         motionCompletion = completion
         prompt.completion = completion
+        let cast = CastCompletion(scene: scene, library: Settings().library, style: scene == nil ? nil : doc.scene?.file.map { Styling.current(in: $0) },
+                                  styles: Settings().stylesFolder)
+        castCompletion = cast
+        prompt.castCompletion = cast
     }
 
     /// Stop ends the request, and the prompts that waited on it go back into the editor instead of being sent.
@@ -1730,12 +1762,31 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     }
 
     /// What the canvas shows now: the playhead, the selection, and the frame there, drawn as `liven still` draws it
-    /// (the frame the cache holds is that image).
-    private func promptContext() -> PromptContext {
-        guard let drawing else { return PromptContext(selection: selection.addresses.map(\.description)) }
+    /// (the frame the cache holds is that image), with the cast as its folders hold it now, and each member `text`
+    /// names with `@` with its picture as the Cast panel draws it.
+    private func promptContext(for text: String) -> PromptContext {
+        let cast = CastList.read(scene: doc.isProp ? nil : doc.fileURL, library: Settings().library)
+        let named = cast.named(in: text).map { PromptContext.Named(entry: $0, picture: memberPicture($0)) }
+        guard let drawing else { return PromptContext(selection: selection.addresses.map(\.description), cast: cast, named: named) }
         let t = timeline.time(of: playhead)
         let image = cache[playhead] ?? (try? drawing.image(at: t, panels: []))
-        return PromptContext(time: t, selection: selection.addresses.map(\.description), frame: image.flatMap { PromptFrame.png($0) })
+        return PromptContext(time: t, selection: selection.addresses.map(\.description), frame: image.flatMap { PromptFrame.png($0) },
+                             cast: cast, named: named)
+    }
+
+    /// A named member's picture as the Cast panel draws it: a prop in the scene's style, a picture as its image
+    /// reads, as a PNG.
+    private func memberPicture(_ entry: CastList.Entry) -> Data? {
+        guard let file = entry.file else { return nil }
+        let image: CGImage?
+        switch entry.kind {
+        case .prop:
+            let style = doc.isProp ? nil : doc.scene?.file.map { Styling.current(in: $0) }
+            image = LibraryPictures.prop(file, style: style, styles: Settings().stylesFolder)
+        case .picture:
+            image = LibraryPictures.picture(file)
+        }
+        return image.flatMap { PromptFrame.png($0) }
     }
 
     // MARK: the inspector
@@ -1846,7 +1897,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         if sidebar.tab != settings.sidebarTab { sidebar.show(tab: settings.sidebarTab) }
         if sidebar.isHidden == shown { sidebar.shown(shown) }
         sidebarWidth.constant = shown ? sidebarKept : 0
-        if shown, settings.sidebarTab == .library { tellLibrary() }
+        if shown, settings.sidebarTab == .cast { tellLibrary() }
         fitLeastSize()
         window?.toolbar?.validateVisibleItems()
     }

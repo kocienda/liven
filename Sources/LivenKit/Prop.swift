@@ -1,7 +1,7 @@
 import Foundation
 
 /// A prop file read for what a library needs to know of it without drawing it: that it is one, the params it
-/// declares, and the pictures it names, which are copied with it.
+/// declares, the pictures it names, which are copied with it, and its note.
 public struct PropFile {
     /// The prop's name: the file's, without `.toml`.
     public let name: String
@@ -10,6 +10,10 @@ public struct PropFile {
     /// The files its `picture` shapes name, as written: relative to the prop's folder, or absolute. A path that
     /// uses a param is given with the param's default.
     public let pictures: [String]
+    /// The prop's note, its top-level `about`: one line saying what it is. Nil where it has none.
+    public let about: String?
+    /// The keys a prop file holds at its top level.
+    static let keys = ["about", "params", "shape", "template"]
 
     /// Reads `url` as a prop, and throws where it is none: a file that does not parse, a name with a dot or a
     /// slash, or a key a prop file does not hold.
@@ -31,9 +35,7 @@ public struct PropFile {
     init(name: String, text: String, at path: String) throws {
         let values: [String: Any]
         do { values = try TOML.parse(text) } catch { throw LivenError("prop `\(name)` (\(path)): \(error)") }
-        for k in values.keys.sorted() where !["params", "template", "shape"].contains(k) {
-            throw LivenError("prop `\(name)`: `\(k)` is not a key here (known: params, shape, template)")
-        }
+        try PropFile.check(values, name: name)
         let file = Table(values, path: "prop \(name):")
         let params = try file.table("params")?.values ?? [:]
         let templates = try file.table("template")
@@ -48,6 +50,17 @@ public struct PropFile {
         self.name = name
         self.params = params.keys.sorted()
         self.pictures = pictures
+        self.about = values["about"] as? String
+    }
+
+    /// Refuses a prop file's top-level key that is none of `keys`, and an `about` that is not a string.
+    static func check(_ values: [String: Any], name: String) throws {
+        for k in values.keys.sorted() where !keys.contains(k) {
+            throw LivenError("prop `\(name)`: `\(k)` is not a key here (known: \(keys.joined(separator: ", ")))")
+        }
+        if let about = values["about"], !(about is String) {
+            throw LivenError("prop `\(name)`: `about` is one line of text, in quotes")
+        }
     }
 }
 
@@ -114,9 +127,7 @@ enum Props {
                 }
                 let values: [String: Any]
                 do { values = try TOML.parse(text) } catch { throw LivenError("prop `\(name)` (\(url.path)): \(error)") }
-                for k in values.keys.sorted() where !["params", "template", "shape"].contains(k) {
-                    throw LivenError("prop `\(name)`: `\(k)` is not a key here (known: params, shape, template)")
-                }
+                try PropFile.check(values, name: name)
                 files[name] = values
             }
             let file = Table(files[name]!, path: "prop \(name):")

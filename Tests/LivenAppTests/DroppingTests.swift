@@ -1,9 +1,12 @@
 import CoreGraphics
+import ImageIO
 import LivenAppCore
+import UniformTypeIdentifiers
 import LivenKit
 import XCTest
 
-/// What a drop writes, Embed Style, and a template's copy in each direction.
+/// What a drop writes, a picture's on the canvas and on the Cast panel among them, Embed Style, and a template's copy
+/// in each direction.
 final class DroppingTests: XCTestCase {
     let package = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
     var scratch: URL!
@@ -202,7 +205,11 @@ final class DroppingTests: XCTestCase {
 
         let picture = scratch.appendingPathComponent("art.png")
         try write("png", to: picture)
-        XCTAssertEqual(Dropping.read(picture, library: library), .refused("art.png is not a prop or a style: each is a `.toml` file."))
+        // An image is a picture, which the canvas takes (the Cast's pictures); any other file that is not a `.toml` is refused.
+        XCTAssertEqual(Dropping.read(picture, library: library), .picture(picture))
+        let notes = scratch.appendingPathComponent("notes.txt")
+        try write("notes", to: notes)
+        XCTAssertEqual(Dropping.read(notes, library: library), .refused("notes.txt is not a prop or a style: each is a `.toml` file."))
         let empty = scratch.appendingPathComponent("empty.toml")
         try write("", to: empty)
         XCTAssertEqual(Dropping.read(empty, library: library), .prop(empty))
@@ -334,7 +341,7 @@ final class DroppingTests: XCTestCase {
         // The template names the style by its bare name and is otherwise the scene as written; the scene is not touched.
         XCTAssertEqual(try read(template), try read(scene).replacingOccurrences(of: "looks/paper.toml", with: "paper"))
         XCTAssertEqual(library.templates.map(\.name), ["Card"])
-        XCTAssertEqual(library.styles.map(\.name), ["liven", "tug", "paper"])
+        XCTAssertEqual(library.styles.map(\.name), ["liven", "paper"])
         let drawn = try loadDrawing(scene: template, styles: library.folder(.styles), props: library.folder(.props), lenient: false)
         try assertSameFrames(before, drawn)
 
@@ -406,5 +413,118 @@ final class DroppingTests: XCTestCase {
         XCTAssertEqual(try library.newScene(from: saved.scene, at: made).differing, [beside])
         try write(cells, to: beside)
         XCTAssertEqual(try library.newScene(from: saved.scene, at: made).differing, [])
+    }
+
+    // MARK: A dropped picture
+
+    /// A small image of one shade, 4 pixels wide and 3 high, in the format its extension names.
+    @discardableResult
+    func image(_ url: URL, gray: CGFloat = 0.5) throws -> URL {
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let context = try XCTUnwrap(CGContext(data: nil, width: 4, height: 3, bitsPerComponent: 8, bytesPerRow: 0,
+                                              space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        context.setFillColor(gray: gray, alpha: 1)
+        context.fill(CGRect(x: 0, y: 0, width: 4, height: 3))
+        let type = try XCTUnwrap(UTType(filenameExtension: url.pathExtension))
+        let out = try XCTUnwrap(CGImageDestinationCreateWithURL(url as CFURL, type.identifier as CFString, 1, nil))
+        CGImageDestinationAddImage(out, try XCTUnwrap(context.makeImage()), nil)
+        XCTAssertTrue(CGImageDestinationFinalize(out))
+        return url
+    }
+
+    func testAnImageOfAnyFormatReadsAsAPicture() throws {
+        for name in ["logo.png", "photo.jpg", "shot.heic"] {
+            let file = scratch.appendingPathComponent(name)
+            XCTAssertEqual(Dropping.read(file, library: library), .picture(file), name)
+        }
+        guard case .refused = Dropping.read(scratch.appendingPathComponent("notes.txt"), library: library) else {
+            return XCTFail("a text file is not a picture")
+        }
+    }
+
+    func testAnImageFromOutsideIsCopiedIntoPicturesAndUsedWhereItWasDropped() throws {
+        try write("size = [600, 400]\n\n[[shape]]\nkind = \"rect\"\ncolor = \"blue\"\nat = [300, 200]\nsize = [100, 100]\n", to: scene)
+        let outside = try image(scratch.appendingPathComponent("downloads/logo.png"))
+        try write("about = \"the logo\"\n", to: scratch.appendingPathComponent("downloads/logo.toml"))
+
+        let taking = try Dropping.take(picture: outside, into: scene)
+        guard case .copy(let copy) = taking else { return XCTFail("an image from outside is copied") }
+        let into = Cast.picturesFolder(of: scene).appendingPathComponent("logo.png")
+        XCTAssertEqual(taking.file, into)
+        XCTAssertEqual(copy.differing, [])
+        try copy.perform()
+        XCTAssertTrue(exists(into))
+        // The note goes with it.
+        XCTAssertEqual(try read(Cast.picturesFolder(of: scene).appendingPathComponent("logo.toml")), "about = \"the logo\"\n")
+
+        let held = try SceneFile(contentsOf: scene)
+        let (edit, address) = try XCTUnwrap(Dropping.use(ofPicture: taking.file, pixels: 4, at: (x: 120.4, y: 310.6), in: held, scene: scene,
+                                                         width: 600, height: 400, until: 0, frames: 1, still: true))
+        XCTAssertEqual(edit.name, "Insert Picture")
+        XCTAssertEqual(address, "shape[1]")
+        let saved = try perform(edit)
+        // Last in the file, so on top, where it fell, at its own pixels; a still stays one, with no `end`.
+        XCTAssertEqual(saved.file.text, held.text + "\n[[shape]]\nkind = \"picture\"\npath = \"pictures/logo.png\"\nat = [120, 311]\nsize = 4\n")
+        XCTAssertNil(saved.file.value(at: "end"))
+        XCTAssertEqual(Cast.pictures(of: scene).map(\.name), ["logo"])
+    }
+
+    func testAPictureIntoAMovingSceneTakesTheScenesLengthWhereItHasNoEnd() throws {
+        try write("size = [600, 400]\n\n[[shape]]\nkind = \"rect\"\ncolor = \"blue\"\nat = [300, 200]\nsize = [100, 100]\nfly = { land = 1.5, from = [-400, 0] }\n", to: scene)
+        let own = try image(Cast.picturesFolder(of: scene).appendingPathComponent("wide.png"))
+        let held = try SceneFile(contentsOf: scene)
+        let (edit, _) = try XCTUnwrap(Dropping.use(ofPicture: own, pixels: 2000, at: (x: 300, y: 200), in: held, scene: scene,
+                                                   width: 600, height: 400, until: 2, frames: 60, still: false))
+        let saved = try perform(edit)
+        XCTAssertEqual(saved.file.value(at: "end") as? Int, 2)
+        // An image wider than six tenths of the frame is written at six tenths.
+        XCTAssertEqual(saved.file.value(at: "shape[1].size") as? Int, 360)
+    }
+
+    func testAPictureInTheScenesFolderIsUsedAsItIs() throws {
+        try write("size = [600, 400]\n", to: scene)
+        let own = try image(Cast.picturesFolder(of: scene).appendingPathComponent("logo.png"))
+        let loose = try image(scene.deletingLastPathComponent().appendingPathComponent("art/loose.png"))
+        XCTAssertEqual(try Dropping.take(picture: own, into: scene), .own(own, notice: ""))
+        XCTAssertEqual(try Dropping.take(picture: loose, into: scene), .own(loose, notice: ""))
+        let held = try SceneFile(contentsOf: scene)
+        let (edit, _) = try XCTUnwrap(Dropping.use(ofPicture: loose, pixels: 4, at: (x: 10, y: 10), in: held, scene: scene,
+                                                   width: 600, height: 400, until: 0, frames: 1, still: true))
+        XCTAssertEqual(try perform(edit).file.value(at: "shape[0].path") as? String, "art/loose.png")
+    }
+
+    func testASharedPictureWhoseNameTheSceneHasIsTheScenesOwn() throws {
+        try write("size = [600, 400]\n", to: scene)
+        let own = try image(Cast.picturesFolder(of: scene).appendingPathComponent("logo.png"), gray: 0.2)
+        let same = try image(library.folder(.pictures).appendingPathComponent("logo.png"), gray: 0.2)
+        XCTAssertEqual(try Dropping.take(picture: same, into: scene), .own(own, notice: ""))
+        // A shared picture of the name that differs: the scene's is used, and the line says so.
+        try image(same, gray: 0.9)
+        guard case .own(let used, let notice) = try Dropping.take(picture: same, into: scene) else { return XCTFail("the scene's own is used") }
+        XCTAssertEqual(used, own)
+        XCTAssertTrue(notice.contains("Update from Shared"), notice)
+        // A shared picture the scene has none of is copied beside it.
+        let other = try image(library.folder(.pictures).appendingPathComponent("badge.jpg"))
+        guard case .copy(let copy) = try Dropping.take(picture: other, into: scene) else { return XCTFail("a new one is copied") }
+        XCTAssertEqual(copy.destination, Cast.picturesFolder(of: scene).appendingPathComponent("badge.jpg"))
+    }
+
+    func testAnImageDroppedOnAPartOfThePanelJoinsItsPictures() throws {
+        let outside = try image(scratch.appendingPathComponent("downloads/logo.png"))
+        let shared = library.folder(.pictures)
+        guard case .copy(let copy) = Dropping.onPanel(outside, into: shared, part: "Shared") else { return XCTFail("an image is copied in") }
+        XCTAssertEqual(copy.destination, shared.appendingPathComponent("logo.png"))
+        try copy.perform()
+        XCTAssertEqual(library.members.map(\.name), ["logo"])
+        // Dropped again, or dropped from the part itself, there is nothing to do.
+        XCTAssertEqual(Dropping.onPanel(outside, into: shared, part: "Shared"), .nothing("`logo` is in Shared already."))
+        XCTAssertEqual(Dropping.onPanel(copy.destination, into: shared, part: "Shared"), .nothing("`logo` is in Shared already."))
+        // A different image of the name says which file it would replace.
+        try image(outside, gray: 0.9)
+        guard case .copy(let replacing) = Dropping.onPanel(outside, into: shared, part: "Shared") else { return XCTFail("it is copied over") }
+        XCTAssertEqual(replacing.differing, [copy.destination])
+        // A file that is not an image is not taken.
+        guard case .nothing(let why) = Dropping.onPanel(phone, into: shared, part: "Shared") else { return XCTFail("a prop is not a picture") }
+        XCTAssertTrue(why.contains("is not a picture"), why)
     }
 }

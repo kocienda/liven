@@ -45,7 +45,7 @@ final class SettingsTextTests: XCTestCase {
     var tug: Preset {
         get throws {
             let package = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-            return try Preset(folder: package.appendingPathComponent("App/Presets/tug"))
+            return try Preset(folder: package.appendingPathComponent("Presets/tug"))
         }
     }
 

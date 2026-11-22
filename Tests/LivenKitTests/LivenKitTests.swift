@@ -808,7 +808,7 @@ final class LivenKitTests: XCTestCase {
         XCTAssertTrue(message { _ = try self.staged(use, props: ["lamp": shape + "id = \"x\"\n"]) }
             .contains("`prop lamp: shape[0].id` is not a key here: a prop's shape cannot have"))
         XCTAssertTrue(message { _ = try self.staged(use, props: ["lamp": "end = 2\n" + shape]) }
-            .contains("prop `lamp`: `end` is not a key here (known: params, shape, template)"))
+            .contains("prop `lamp`: `end` is not a key here (known: about, params, shape, template)"))
         XCTAssertTrue(message { _ = try self.staged(use + "kind = \"rect\"\n", props: ["lamp": shape]) }.contains("`shape[0].kind` is not a key here"))
         XCTAssertTrue(message { _ = try self.staged(use, props: ["lamp": shape + "radius = \"big\"\n"]) }.contains("`prop lamp: shape[0].radius`"))
         XCTAssertTrue(message { _ = try self.staged(use + "id = \"g\"\n[group.g]\nat = [0, 0]\n", props: ["lamp": shape]) }

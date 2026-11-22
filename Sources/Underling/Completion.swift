@@ -1,7 +1,8 @@
 // Completion in the prompt entry: a trigger character, then a name, offered from a list as it is typed. A host gives the
-// entry a provider, which says what the trigger is, what can be named, which names it knows and what each looks like
-// moving; this file is the logic that needs no window: the token at the caret, the ranking of names against it, the
-// edit that accepts one, the chips a known name is drawn as, and the highlighted row of the list.
+// entry its providers, one a trigger, each saying what the trigger is, what can be named, which characters a name may
+// hold, which names it knows and what each looks like moving; this file is the logic that needs no window: the token
+// at the caret, the ranking of names against it, the edit that accepts one, the chips a known name is drawn as, and
+// the highlighted row of the list. Underling knows nothing of what the names are; the host fills them.
 import CoreGraphics
 import Foundation
 
@@ -31,13 +32,20 @@ public protocol UnderlingCompletionProvider: AnyObject {
     func items() -> [UnderlingCompletionItem]
     /// Whether a name is one the provider knows, so that it is drawn as a chip.
     func knows(_ name: String) -> Bool
+    /// Whether a character can stand in one of its names, after the trigger. A lowercase letter, a digit or a hyphen
+    /// unless the provider says otherwise (`UnderlingCompletion.isNameCharacter`).
+    func isNameCharacter(_ c: unichar) -> Bool
     /// Frames of a looping preview, `side` points square at `scale`; called off the main thread; empty for none.
     func previewFrames(for item: UnderlingCompletionItem, side: CGFloat, scale: CGFloat) -> [CGImage]
 }
 
+public extension UnderlingCompletionProvider {
+    func isNameCharacter(_ c: unichar) -> Bool { UnderlingCompletion.isNameCharacter(c) }
+}
+
 public enum UnderlingCompletion {
     /// Whether a character can stand in a name: a lowercase letter, a digit or a hyphen.
-    static func isNameCharacter(_ c: unichar) -> Bool {
+    public static func isNameCharacter(_ c: unichar) -> Bool {
         (c >= 0x61 && c <= 0x7A) || (c >= 0x30 && c <= 0x39) || c == 0x2D
     }
 
@@ -51,26 +59,28 @@ public enum UnderlingCompletion {
     }
 
     /// The token being completed at a collapsed caret: the trigger at the start of the text or after whitespace or
-    /// `(`, then name characters `[a-z0-9-]` up to the caret. Nil otherwise. The range runs from the trigger through
-    /// the name characters that follow the caret as well, so accepting replaces the whole word; the query is what
-    /// stands before the caret.
-    public static func query(in text: String, caret: Int, trigger: Character) -> (range: NSRange, query: String)? {
+    /// `(`, then name characters (`names`, `[a-z0-9-]` unless given) up to the caret. Nil otherwise. The range runs
+    /// from the trigger through the name characters that follow the caret as well, so accepting replaces the whole
+    /// word; the query is what stands before the caret.
+    public static func query(in text: String, caret: Int, trigger: Character,
+                             names isName: (unichar) -> Bool = isNameCharacter) -> (range: NSRange, query: String)? {
         let string = text as NSString
         guard caret >= 0, caret <= string.length, let mark = String(trigger).utf16.first,
               String(trigger).utf16.count == 1 else { return nil }
         var start = caret
-        while start > 0, isNameCharacter(string.character(at: start - 1)) { start -= 1 }
+        while start > 0, isName(string.character(at: start - 1)) { start -= 1 }
         guard start > 0, string.character(at: start - 1) == mark, opens(string, before: start - 1) else { return nil }
         var end = caret
-        while end < string.length, isNameCharacter(string.character(at: end)) { end += 1 }
+        while end < string.length, isName(string.character(at: end)) { end += 1 }
         let range = NSRange(location: start - 1, length: end - start + 1)
         return (range, string.substring(with: NSRange(location: start, length: caret - start)))
     }
 
     /// The token at a selection, which must be collapsed: nil for a selection that covers text.
-    public static func query(in text: String, selection: NSRange, trigger: Character) -> (range: NSRange, query: String)? {
+    public static func query(in text: String, selection: NSRange, trigger: Character,
+                             names isName: (unichar) -> Bool = isNameCharacter) -> (range: NSRange, query: String)? {
         guard selection.length == 0 else { return nil }
-        return query(in: text, caret: selection.location, trigger: trigger)
+        return query(in: text, caret: selection.location, trigger: trigger, names: isName)
     }
 
     /// Items for a query: names with the query as a prefix first, then containing it, then with its letters in order;
@@ -117,7 +127,8 @@ public enum UnderlingCompletion {
 
     /// Chip ranges: every trigger + known name standing as a token (start or after whitespace or `(`, ending at
     /// whitespace, punctuation or the end).
-    public static func chips(in text: String, trigger: Character, knows: (String) -> Bool) -> [NSRange] {
+    public static func chips(in text: String, trigger: Character, knows: (String) -> Bool,
+                             names isName: (unichar) -> Bool = isNameCharacter) -> [NSRange] {
         let string = text as NSString
         guard let mark = String(trigger).utf16.first, String(trigger).utf16.count == 1 else { return [] }
         let closers = CharacterSet.whitespacesAndNewlines.union(.punctuationCharacters).union(.symbols)
@@ -126,7 +137,7 @@ public enum UnderlingCompletion {
         while at < string.length {
             guard string.character(at: at) == mark, opens(string, before: at) else { at += 1; continue }
             var end = at + 1
-            while end < string.length, isNameCharacter(string.character(at: end)) { end += 1 }
+            while end < string.length, isName(string.character(at: end)) { end += 1 }
             let ends = end == string.length || Unicode.Scalar(string.character(at: end)).map { closers.contains($0) } == true
             if end > at + 1, ends, knows(string.substring(with: NSRange(location: at + 1, length: end - at - 1))) {
                 chips.append(NSRange(location: at, length: end - at))

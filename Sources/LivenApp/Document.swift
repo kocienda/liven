@@ -331,6 +331,54 @@ final class Document: NSDocument {
         if let window { ask.beginSheetModal(for: window, completionHandler: named) } else { named(ask.runModal()) }
     }
 
+    /// Rename… on a picture of the Cast: its files moved and every path in this scene that names it rewritten, as one
+    /// undo step here.
+    func rename(picture rename: PictureRename) {
+        if move(rename, forward: true) { recordRename(rename, forward: true) }
+    }
+
+    /// A picture's rename made, or undone where `forward` is false: the scene's change checked against the text this
+    /// document holds, the files moved, then the scene's change saved through the edit path, the files going back
+    /// where it cannot be. Answers whether it was made, putting why not under the canvas.
+    private func move(_ rename: PictureRename, forward: Bool) -> Bool {
+        let change = forward ? rename.scene : rename.scene?.reversed
+        do {
+            if let change, failure != nil || scene?.file?.text != change.before {
+                throw LivenError("\(change.file.lastPathComponent) changed since it was read; nothing was changed")
+            }
+            try forward ? rename.moveFiles() : rename.moveBack()
+            if let change {
+                do { try take(change, as: rename.name, recording: false) } catch {
+                    try? forward ? rename.moveBack() : rename.moveFiles()
+                    throw error
+                }
+                reload()
+            }
+            notice = nil
+            changed()
+            return true
+        } catch {
+            notice = "\(rename.name): \(error)"
+            changed()
+            return false
+        }
+    }
+
+    /// A picture's rename on this document's undo stack, as one step; undoing it is void, with a notice, where a
+    /// file changed since.
+    private func recordRename(_ rename: PictureRename, forward: Bool) {
+        let register = { [undoer] in
+            undoer.registerUndo(withTarget: self) { doc in
+                if doc.move(rename, forward: !forward) { doc.recordRename(rename, forward: !forward) } else { doc.clearUndo() }
+            }
+        }
+        if undoer.isUndoing || undoer.isRedoing { return register() }
+        undoer.beginUndoGrouping()
+        register()
+        undoer.setActionName(rename.name)
+        undoer.endUndoGrouping()
+    }
+
     /// The open document of a file, where one is open.
     private static func open(_ url: URL) -> Document? {
         NSDocumentController.shared.documents.lazy.compactMap { $0 as? Document }.first { $0.fileURL?.standardizedFileURL == url.standardizedFileURL }

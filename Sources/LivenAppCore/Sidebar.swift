@@ -1,5 +1,5 @@
 // The sidebar down a document window's left, the full height: the assistant, which is the transcript, the status bar
-// and the prompt entry, and the library, its second tab. Whether it shows and which tab are kept for every window and
+// and the prompt entry, and the Cast, its second tab. Whether it shows and which tab are kept for every window and
 // the next launch, and so are the assistant's text sizes and the face the prompt is typed in, which Settings ▸
 // Assistant sets. How wide it was dragged is kept by its own window alone.
 import Underling
@@ -7,12 +7,12 @@ import Foundation
 
 /// The sidebar's two tabs, in the order its segmented control shows them.
 public enum SidebarTab: Int, CaseIterable {
-    case assistant, library
+    case assistant, cast
 
     public var title: String {
         switch self {
         case .assistant: return "Assistant"
-        case .library: return "Library"
+        case .cast: return "Cast"
         }
     }
 }
@@ -37,7 +37,7 @@ public extension Settings {
         nonmutating set { defaults.set(!newValue, forKey: "SidebarHidden") }
     }
 
-    /// The tab the sidebar shows: the assistant until the library is chosen.
+    /// The tab the sidebar shows: the assistant until the Cast is chosen.
     var sidebarTab: SidebarTab {
         get { SidebarTab(rawValue: defaults.integer(forKey: "SidebarTab")) ?? .assistant }
         nonmutating set { defaults.set(newValue.rawValue, forKey: "SidebarTab") }

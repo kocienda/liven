@@ -75,6 +75,17 @@ final class ToolPresentingTests: XCTestCase {
         XCTAssertEqual(present("Bash", ["command": "/usr/local/bin/liven check '/work/Other File.liven'"])?.target, "Other File.liven")
     }
 
+    func testATakeIsNamedForTheMemberThroughEitherConnection() {
+        let command = "\(checker.path) take --library /lib \(scene.path) logo"
+        let ran = present("Bash", ["command": command], result: "Took the picture `logo` from Shared")
+        XCTAssertEqual(ran?.title, "Take from Shared")
+        XCTAssertEqual(ran?.target, "logo")
+        XCTAssertEqual(ran?.body, .text("Took the picture `logo` from Shared"))
+        let called = present("take_member", ["name": "lamp"], result: "Took the prop `lamp` from Shared")
+        XCTAssertEqual(called?.title, "Take from Shared")
+        XCTAssertEqual(called?.target, "lamp")
+    }
+
     func testAStillIsThePictureItDrewAtItsMoment() {
         let command = "\(checker.path) still \(scene.path) --at 3 --out /tmp/p/pose.png"
         let still = present("Bash", ["command": command], result: "/tmp/p/pose.png")

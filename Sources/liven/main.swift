@@ -19,6 +19,10 @@
 //                                             the built-ins, the library's (`--moves`, `--library`) and the scene's
 //     liven style [<name> | <file>]           a style's values as TOML: a built-in or library style by name, a style
 //                                             file, or the style a scene file is drawn in; with none, `tug`
+//     liven take <scene> <name> --library <dir>
+//                                             copy the library's prop or picture `<name>` beside the scene, with the
+//                                             files it carries; where the scene already has a `<name>`, that is the
+//                                             one used and nothing is copied
 //
 //     --style <name|path>    draw in this style, whatever the scene names
 //     --styles <dir>         where `<name>.toml` styles are (else `styles/overture` under the current directory,
@@ -52,6 +56,7 @@
 
 import AppKit
 import LivenKit
+import LivenAppCore
 
 func complain(_ message: String) {
     FileHandle.standardError.write(Data((message + "\n").utf8))
@@ -73,6 +78,7 @@ usage: liven render <scene> (--frames <dir> | --movie <file> [--codec prores|h26
        liven curves
        liven moves [<scene>] [--moves <dir>] [--library <dir>]
        liven style [<name> | <style file> | <scene>] [--style <s>] [--styles <dir>]
+       liven take <scene> <name> --library <dir>
        --library <dir> stands for --styles <dir>/styles and --moves <dir>/moves wherever they are taken
 """
 
@@ -81,12 +87,7 @@ guard let command = args.first else { fail(usage, code: 2) }
 args.removeFirst()
 
 if command == "shapes" {
-    for k in ShapeKinds.all {
-        print("\(k.name.padding(toLength: 8, withPad: " ", startingAt: 0)) \(k.summary)")
-        print("         keys: \(k.keys.joined(separator: ", "))")
-    }
-    print("every shape also takes: \(Scene.shapeKeys.joined(separator: ", "))")
-    print("a group takes: \(Scene.groupKeys.joined(separator: ", ")); a prop's use takes them too, with prop, id and with")
+    print(ShapeKinds.listing)
     exit(0)
 }
 
@@ -116,6 +117,19 @@ while i < args.count {
     } else {
         positional.append(a)
         i += 1
+    }
+}
+// `take` copies a member of the library's cast beside a scene, and draws nothing. Its library is named once, so an
+// allow rule that names it holds the command to that library.
+if command == "take" {
+    guard positional.count == 2, let library = options["--library"] else { fail(usage, code: 2) }
+    guard library.count == 1 else { fail("--library is named once for take", code: 2) }
+    if let one = options.keys.sorted().first(where: { $0 != "--library" }) { fail("\(one) is not for take: it copies a member and draws nothing", code: 2) }
+    do {
+        print(try Cast.take(positional[1], into: URL(fileURLWithPath: positional[0]), library: Library(URL(fileURLWithPath: library[0], isDirectory: true))))
+        exit(0)
+    } catch {
+        fail("\(error)")
     }
 }
 guard ["render", "still", "check", "export", "style", "moves"].contains(command), positional.count == 1 || (["style", "moves"].contains(command) && positional.isEmpty) else {

@@ -73,10 +73,13 @@ open class UnderlingEntryTextView: NSTextView {
     public var placeholder = "" {
         didSet { needsDisplay = true }
     }
-    /// What a trigger character completes; nil for no completion.
-    public weak var completion: UnderlingCompletionProvider? {
+    /// What the entry completes: one provider a trigger character, the first whose trigger a word begins with offering
+    /// its names. None for no completion.
+    public var completions: [UnderlingCompletionProvider] = [] {
         didSet { restyle() }
     }
+    /// The provider whose list is open, while one is.
+    private weak var completionProvider: UnderlingCompletionProvider?
     private lazy var completionPanel = UnderlingCompletionPanel()
     private var completionState: UnderlingCompletionState?
     private var completionRange: NSRange?
@@ -92,14 +95,12 @@ open class UnderlingEntryTextView: NSTextView {
         let base = font ?? tokens.entry
         let selection = selectedRanges
         UnderlingEntryStyler.apply(UnderlingEntryGrammar.style(storage.string), to: storage, font: base, tokens: tokens)
-        // Chips after the grammar, so its colours do not cover them.
-        if let completion {
-            chipRanges = UnderlingCompletion.chips(in: storage.string, trigger: completion.trigger, knows: completion.knows)
-            for range in chipRanges {
-                storage.addAttributes([.foregroundColor: tokens.atom, .underlingChip: true], range: range)
-            }
-        } else {
-            chipRanges = []
+        // Chips after the grammar, so its colours do not cover them: every provider's known names.
+        chipRanges = completions.flatMap { provider in
+            UnderlingCompletion.chips(in: storage.string, trigger: provider.trigger, knows: provider.knows, names: provider.isNameCharacter)
+        }
+        for range in chipRanges {
+            storage.addAttributes([.foregroundColor: tokens.atom, .underlingChip: true], range: range)
         }
         restyling = true
         selectedRanges = selection
@@ -162,14 +163,25 @@ open class UnderlingEntryTextView: NSTextView {
         return true
     }
 
+    /// The token at the caret and the provider whose trigger begins it, where there is one.
+    private func tokenAtCaret() -> (provider: UnderlingCompletionProvider, range: NSRange, query: String)? {
+        let selection = selectedRange()
+        for provider in completions {
+            if let found = UnderlingCompletion.query(in: string, selection: selection, trigger: provider.trigger, names: provider.isNameCharacter) {
+                return (provider, found.range, found.query)
+            }
+        }
+        return nil
+    }
+
     /// Opens, updates or closes the list for the token at the caret.
     private func updateCompletion() {
-        guard let completion, let window, !hasMarkedText(),
-              let found = UnderlingCompletion.query(in: string, selection: selectedRange(), trigger: completion.trigger) else {
+        guard !completions.isEmpty, let window, !hasMarkedText(), let found = tokenAtCaret() else {
             dismissedAt = nil
             closeCompletion()
             return
         }
+        let completion = found.provider
         if let dismissedAt {
             if dismissedAt == found.range.location { return }
             self.dismissedAt = nil
@@ -181,14 +193,15 @@ open class UnderlingEntryTextView: NSTextView {
         }
         var state = UnderlingCompletionState(items: ranked)
         // The highlight stays on its item while the list it stands in is the same.
-        if let old = completionState, old.items == ranked { state.highlighted = old.highlighted }
+        if let old = completionState, completionProvider === completion, old.items == ranked { state.highlighted = old.highlighted }
+        completionProvider = completion
         completionState = state
         completionRange = found.range
         showCompletion(in: window)
     }
 
     private func showCompletion(in window: NSWindow) {
-        guard let completion, let state = completionState, let range = completionRange else { return }
+        guard let completion = completionProvider, let state = completionState, let range = completionRange else { return }
         let list = completionPanel.list
         list.tokens = tokens
         list.font = font ?? tokens.entry
@@ -206,7 +219,7 @@ open class UnderlingEntryTextView: NSTextView {
     }
 
     private func acceptCompletion(_ index: Int) {
-        guard let completion, let state = completionState, state.items.indices.contains(index),
+        guard let completion = completionProvider, let state = completionState, state.items.indices.contains(index),
               let range = completionRange else { return }
         let edit = UnderlingCompletion.accept(state.items[index], replacing: range, in: string, trigger: completion.trigger)
         closeCompletion()
@@ -216,6 +229,7 @@ open class UnderlingEntryTextView: NSTextView {
     private func closeCompletion() {
         completionState = nil
         completionRange = nil
+        completionProvider = nil
         if completionPanel.isVisible || completionPanel.parent != nil { completionPanel.close(from: window) }
     }
 

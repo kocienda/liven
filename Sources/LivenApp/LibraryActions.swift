@@ -1,13 +1,12 @@
-// What the library's commands share: the window's drop target, Insert ▸ Prop's menu, and the questions a copy asks
-// before it replaces a file or names a new one.
+// What the Cast's and the library's commands share: the window's drop target, Insert ▸ Prop's menu, and the
+// questions a copy asks before it replaces a file or names a new one.
 
 import AppKit
 import LivenAppCore
 import LivenKit
 import UniformTypeIdentifiers
 
-/// The window's content: it takes a file dragged from the library panel or the Finder, and a style of the panel
-/// that has no file (the built-in look), and hands both to the window.
+/// The window's content: it takes a file dragged from the Cast or the Finder and hands it to the window.
 final class DropView: NSView {
     /// Whether a drop would be taken now.
     var onOver: (() -> Bool)?
@@ -16,7 +15,7 @@ final class DropView: NSView {
 
     override init(frame: NSRect) {
         super.init(frame: frame)
-        registerForDraggedTypes([.fileURL, LibraryItemView.styleName])
+        registerForDraggedTypes([.fileURL])
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
@@ -34,19 +33,16 @@ final class DropView: NSView {
 final class KindsMenu: NSObject, NSMenuDelegate {
     static let shared = KindsMenu()
 
-    /// The presets the app ships, read once.
-    static let shipped = Preset.shipped()
-
     func menuNeedsUpdate(_ menu: NSMenu) {
-        let offering = Settings().offering(Self.shipped)
+        let offering = Settings().offering()
         for item in menu.items {
             if let kind = item.representedObject as? String { item.isHidden = !offering.offers(kind) }
         }
     }
 }
 
-/// Insert ▸ Prop's submenu, filled each time it opens: the front scene's own props, then the library's that the
-/// scene has none of by that name. Choosing one adds a use of it at the centre of the frame. The toolbar's Prop
+/// Insert ▸ Prop's submenu, filled each time it opens: the front scene's own props, then Shared's that the scene
+/// has none of by that name. Choosing one adds a use of it at the centre of the frame. The toolbar's Prop
 /// pull-down lists the same items, for its own window's scene.
 final class PropMenu: NSObject, NSMenuDelegate {
     static let shared = PropMenu()
@@ -150,7 +146,7 @@ extension AppDelegate {
     /// with the props it uses and their pictures beside it, and opened.
     @objc func newFromTemplate(_ sender: Any?) { newScene(fromTemplate: nil) }
 
-    /// The same, with `chosen` the template the panel starts on: a double-click on one in the library panel.
+    /// The same, with `chosen` the template the panel starts on.
     func newScene(fromTemplate chosen: URL?) {
         guard let library = Settings().library else {
             return Asking.say("No library folder is chosen.", "A template is a scene in a library's `templates` folder. File ▸ Choose Library Folder… chooses the library.")

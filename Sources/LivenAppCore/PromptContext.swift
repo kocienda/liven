@@ -1,10 +1,13 @@
 // What the AI is told about what the user is looking at, with each prompt: the playhead's time, what is selected on
-// the canvas, and one frame of the canvas at the playhead, so "make this one blue" and "that looks crowded" mean
-// something. Both connections send the same context; only how the frame travels differs.
+// the canvas, one frame of the canvas at the playhead, so "make this one blue" and "that looks crowded" mean
+// something, and the cast, so "add a phone" finds the member named `phone`. A member the sentence names with `@`
+// gets a line of its own and its picture as the Cast panel draws it, so "put @logo here" means that member and the
+// model sees it. Both connections send the same context; only how a picture travels differs.
 
 import CoreGraphics
 import Foundation
 import ImageIO
+import LivenKit
 import UniformTypeIdentifiers
 
 /// The canvas as the user sees it when they send a prompt.
@@ -17,12 +20,49 @@ public struct PromptContext: Equatable, Sendable {
     public var frame: Data?
     /// What each `!name` the prompt mentions means, a paragraph each (`MotionMentions`).
     public var motions: [String]
+    /// The cast as it stands when the prompt is sent; read again for each prompt, since it changes between them.
+    public var cast: CastList
+    /// The members the sentence names with `@`, in the order named, each with its picture.
+    public var named: [Named]
 
-    public init(time: Double? = nil, selection: [String] = [], frame: Data? = nil, motions: [String] = []) {
+    /// A member the sentence names, and its picture as the Cast panel draws it, a PNG; none where it does not draw.
+    public struct Named: Equatable, Sendable {
+        public let entry: CastList.Entry
+        public let picture: Data?
+
+        public init(entry: CastList.Entry, picture: Data?) {
+            self.entry = entry
+            self.picture = picture
+        }
+
+        /// Its line: which member `@name` is, and how its picture reaches the model, where one does.
+        func line(_ picture: MemberPicture?) -> String {
+            var line = "`@\(entry.name)` in the request names the member `\(entry.name)`, a \(entry.kind.rawValue) of \(entry.part.rawValue)"
+            if let path = entry.path { line += ", at `\(path)`" }
+            line += "."
+            switch picture {
+            case .image(let n): line += " Image \(n) is how it looks."
+            case .file(let url): line += " How it looks is `\(url.path)`; read it to see it."
+            case nil: break
+            }
+            return line
+        }
+    }
+
+    /// How a named member's picture reaches the model: the nth image of the request, counting the canvas's, or a
+    /// file it is told to read.
+    public enum MemberPicture: Equatable {
+        case image(Int)
+        case file(URL)
+    }
+
+    public init(time: Double? = nil, selection: [String] = [], frame: Data? = nil, motions: [String] = [], cast: CastList = CastList(), named: [Named] = []) {
         self.time = time
         self.selection = selection
         self.frame = frame
         self.motions = motions
+        self.cast = cast
+        self.named = named
     }
 
     /// How a frame reaches the model: in the request beside the text, or as a file it is told to read.
@@ -31,8 +71,10 @@ public struct PromptContext: Equatable, Sendable {
         case file(URL)
     }
 
-    /// The lines that go before the prompt: the playhead, the selection, and where the frame is, if one goes.
-    public func lines(picture: Picture? = nil) -> [String] {
+    /// The lines that go before the prompt: the playhead, the selection, where the frame is, if one goes, the
+    /// cast, where it has a member, and a line for each member named, with how its picture reaches the model, by
+    /// `members`, one a named member, nil for one that goes without.
+    public func lines(picture: Picture? = nil, members: [MemberPicture?] = []) -> [String] {
         var lines: [String] = []
         if let time { lines.append("The playhead is at \(Self.seconds(time)) s.") }
         if selection.isEmpty {
@@ -49,14 +91,16 @@ public struct PromptContext: Equatable, Sendable {
         case nil:
             break
         }
+        if let cast = cast.text { lines.append(cast) }
+        for (i, named) in named.enumerated() { lines.append(named.line(i < members.count ? members[i] : nil)) }
         return lines
     }
 
-    /// The prompt as the model gets it: the context, a blank line, then what the user typed, and after it what each
-    /// motion it names means.
-    public func text(before prompt: String, picture: Picture? = nil) -> String {
+    /// The prompt as the model gets it: the context, a blank line, then what the user typed, as typed, and after it
+    /// what each motion it names means.
+    public func text(before prompt: String, picture: Picture? = nil, members: [MemberPicture?] = []) -> String {
         let motion = motions.isEmpty ? [] : ["Motion named in this prompt:\n\n" + motions.joined(separator: "\n\n")]
-        return (lines(picture: picture) + [prompt] + motion).joined(separator: "\n\n")
+        return (lines(picture: picture, members: members) + [prompt] + motion).joined(separator: "\n\n")
     }
 
     /// A time in seconds as a person writes it: `0`, `2.5`, `1.25`.
@@ -65,6 +109,125 @@ public struct PromptContext: Equatable, Sendable {
         while s.hasSuffix("0") { s.removeLast() }
         if s.hasSuffix(".") { s.removeLast() }
         return s
+    }
+}
+
+/// The cast as a prompt carries it: one line a member, its name, its kind, the part it is in, a prop's params with
+/// their defaults, the `path` a picture of This Scene is written with, and its note where it has one. Every member of
+/// This Scene gets its full line; Shared's do up to `limit`, and past that Shared goes as names and kinds alone,
+/// with a line saying so.
+public struct CastList: Equatable, Sendable {
+    /// One member as the list says it.
+    public struct Entry: Equatable, Sendable {
+        public enum Part: String, Equatable, Sendable {
+            case scene = "This Scene"
+            case shared = "Shared"
+        }
+
+        public let name: String
+        public let kind: CastMember.Kind
+        public let part: Part
+        /// A prop's params with their defaults, as `name = default`; none for a picture.
+        public let params: [String]
+        /// For a picture of This Scene, the `path` a `picture` shape names it by, from the scene's folder.
+        public let path: String?
+        public let note: String?
+        /// The member's file, which its picture is drawn from; not said in the list.
+        public let file: URL?
+
+        public init(name: String, kind: CastMember.Kind, part: Part, params: [String] = [], path: String? = nil, note: String? = nil,
+                    file: URL? = nil) {
+            self.name = name
+            self.kind = kind
+            self.part = part
+            self.params = params
+            self.path = path
+            self.note = note
+            self.file = file
+        }
+
+        /// Its full line.
+        var line: String {
+            var line = "- `\(name)`: \(kind.rawValue), \(part.rawValue)"
+            if !params.isEmpty { line += "; params " + params.joined(separator: ", ") }
+            if let path { line += "; path `\(path)`" }
+            if let note { line += "; \(note)" }
+            return line
+        }
+
+        /// Its line with its name and kind alone.
+        var short: String { "- `\(name)`: \(kind.rawValue), \(part.rawValue)" }
+    }
+
+    /// How many members of Shared get their full line.
+    public static let limit = 100
+
+    public var entries: [Entry]
+
+    public init(_ entries: [Entry] = []) {
+        self.entries = entries
+    }
+
+    /// The cast of `scene`, where there is one, and of `library`, read from their folders now.
+    public static func read(scene: URL?, library: Library?) -> CastList {
+        let own = scene.map(Cast.members(of:)) ?? []
+        let shared = library?.members ?? []
+        return CastList(own.map { entry($0, .scene, scene: scene) } + shared.map { entry($0, .shared, scene: nil) })
+    }
+
+    static func entry(_ member: CastMember, _ part: Entry.Part, scene: URL?) -> Entry {
+        var params: [String] = []
+        if member.kind == .prop, let file = try? SceneFile(contentsOf: member.file) {
+            params = Params.declared(in: file).map { "\($0.name) = \($0.fallback)" }
+        }
+        let path = member.kind == .picture ? scene.map { FieldValue.path(to: member.file, fromSceneAt: $0) } : nil
+        return Entry(name: member.name, kind: member.kind, part: part, params: params, path: path, note: member.note, file: member.file)
+    }
+
+    /// The names `@` offers: This Scene's, then Shared's that This Scene does not already have, each once.
+    public var names: [String] {
+        var seen = Set<String>()
+        return entries.compactMap { seen.insert($0.name).inserted ? $0.name : nil }
+    }
+
+    /// The members `sentence` names with `@`, each once, in the order first named. A name is `@` at the start or
+    /// after a space or a line break, then a member's name, then the end, a space or a mark that cannot continue a
+    /// name; where several names fit, the longest is meant, and a name This Scene and Shared share is This Scene's.
+    /// An `@word` that names no member names nothing.
+    public func named(in sentence: String) -> [Entry] {
+        let text = sentence as NSString
+        var found: [Entry] = []
+        var i = 0
+        while i < text.length {
+            defer { i += 1 }
+            guard text.character(at: i) == 0x40 /* @ */ else { continue }
+            if i > 0, let before = Unicode.Scalar(text.character(at: i - 1)), !CharacterSet.whitespacesAndNewlines.contains(before) { continue }
+            let rest = text.substring(from: i + 1)
+            let fits = entries.filter { entry in
+                guard rest.hasPrefix(entry.name) else { return false }
+                guard let next = rest.dropFirst(entry.name.count).unicodeScalars.first else { return true }
+                return !(CharacterSet.alphanumerics.contains(next) || next == "-" || next == "_")
+            }
+            guard let longest = fits.map(\.name.count).max(), let entry = fits.first(where: { $0.name.count == longest }) else { continue }
+            if !found.contains(where: { $0.name == entry.name }) { found.append(entry) }
+        }
+        return found
+    }
+
+    /// The list as the prompt carries it; nil for an empty cast, which adds nothing.
+    public var text: String? {
+        guard !entries.isEmpty else { return nil }
+        let shared = entries.filter { $0.part == .shared }
+        let brief = shared.count > Self.limit
+        var lines = ["The cast, the props and pictures this scene can use by name. This Scene's stand beside the scene file; Shared's are the library's, which every scene sees:"]
+        lines += entries.filter { $0.part == .scene }.map(\.line)
+        if brief {
+            lines.append("Shared has \(shared.count) members, more than \(Self.limit), so each is given by its name and kind alone:")
+            lines += shared.map(\.short)
+        } else {
+            lines += shared.map(\.line)
+        }
+        return lines.joined(separator: "\n")
     }
 }
 

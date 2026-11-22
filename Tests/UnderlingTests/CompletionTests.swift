@@ -82,6 +82,62 @@ final class CompletionTests: XCTestCase {
         func previewFrames(for item: UnderlingCompletionItem, side: CGFloat, scale: CGFloat) -> [CGImage] { [] }
     }
 
+    /// A second provider on another trigger, whose names may hold capitals and dots, as a file's name may.
+    private final class Members: UnderlingCompletionProvider {
+        let trigger: Character = "@"
+        let sections = ["This Scene"]
+        func items() -> [UnderlingCompletionItem] {
+            ["logo", "Lake", "phone.old"].map { UnderlingCompletionItem(name: $0, detail: "picture", section: "This Scene") }
+        }
+        func knows(_ name: String) -> Bool { items().contains { $0.name == name } }
+        func isNameCharacter(_ c: unichar) -> Bool {
+            guard let scalar = Unicode.Scalar(c) else { return false }
+            return CharacterSet.alphanumerics.contains(scalar) || c == 0x2E
+        }
+        func previewFrames(for item: UnderlingCompletionItem, side: CGFloat, scale: CGFloat) -> [CGImage] { [] }
+    }
+
+    /// A provider's own name characters decide where its token ends, in the query and in the chips.
+    func testAProviderSaysWhichCharactersItsNamesHold() {
+        let capitals: (unichar) -> Bool = { c in Unicode.Scalar(c).map { CharacterSet.alphanumerics.contains($0) } ?? false || c == 0x2E }
+        XCTAssertEqual(UnderlingCompletion.query(in: "put @La", caret: 7, trigger: "@", names: capitals)?.query, "La")
+        XCTAssertNil(UnderlingCompletion.query(in: "put @La", caret: 7, trigger: "@"), "a capital is no name character unless the provider says so")
+        XCTAssertNil(UnderlingCompletion.query(in: "mail@lo", caret: 7, trigger: "@", names: capitals), "an address is not a token")
+        XCTAssertEqual(UnderlingCompletion.chips(in: "see @Lake and @phone.old here", trigger: "@", knows: { ["Lake", "phone.old"].contains($0) }, names: capitals),
+                       [NSRange(location: 4, length: 5), NSRange(location: 14, length: 10)])
+        XCTAssertEqual(UnderlingCompletion.rank(Members().items(), query: "la").map(\.name), ["Lake"])
+    }
+
+    /// Two providers on one entry: each trigger opens its own list, and both providers' names are chips.
+    func testTwoProvidersCompleteEachAfterItsOwnTrigger() throws {
+        let names = Names(), members = Members()
+        let entry = UnderlingEntryView()
+        let window = NSWindow(contentRect: NSRect(x: 200, y: 400, width: 300, height: 300), styleMask: [.titled],
+                              backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = entry
+        let text = entry.textView
+        text.completions = [names, members]
+        window.makeFirstResponder(text)
+        let ret = try XCTUnwrap(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0,
+                                                 windowNumber: window.windowNumber, context: nil, characters: "\r",
+                                                 charactersIgnoringModifiers: "\r", isARepeat: false, keyCode: 36))
+        text.insertText("@La", replacementRange: text.selectedRange())
+        XCTAssertTrue(text.isCompleting)
+        XCTAssertTrue(text.completionHandles(ret))
+        XCTAssertEqual(text.string, "@Lake ")
+        text.insertText("!po", replacementRange: text.selectedRange())
+        XCTAssertTrue(text.isCompleting)
+        XCTAssertTrue(text.completionHandles(ret))
+        XCTAssertEqual(text.string, "@Lake !pop ")
+        XCTAssertEqual(text.textStorage?.attribute(.underlingChip, at: 0, effectiveRange: nil) as? Bool, true)
+        XCTAssertEqual(text.textStorage?.attribute(.underlingChip, at: 6, effectiveRange: nil) as? Bool, true)
+        // A word neither trigger begins opens nothing.
+        text.insertText("#po", replacementRange: text.selectedRange())
+        XCTAssertFalse(text.isCompleting)
+        window.close()
+    }
+
     /// Typing a trigger and a name in an entry opens the list; Return puts the highlighted name in as a chip and
     /// closes it; Delete after the chip takes it out whole.
     func testTheEntryOpensTheListAndAcceptsANameAsAChip() throws {
@@ -92,7 +148,7 @@ final class CompletionTests: XCTestCase {
         window.isReleasedWhenClosed = false
         window.contentView = entry
         let text = entry.textView
-        text.completion = names
+        text.completions = [names]
         window.makeFirstResponder(text)
         text.insertText("make it !po", replacementRange: text.selectedRange())
         XCTAssertTrue(text.isCompleting)

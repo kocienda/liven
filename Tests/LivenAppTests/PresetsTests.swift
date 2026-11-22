@@ -2,15 +2,15 @@ import LivenAppCore
 import LivenKit
 import XCTest
 
-/// Presets: the Tug preset shipped under `App/Presets/`, reading a manifest, what Install copies and replaces,
-/// what Remove takes and leaves, and which presets are installed.
+/// Presets: the Tug preset kept in this repo under `Presets/`, reading a manifest, the folders Add Preset… remembers,
+/// what Install copies and replaces, what Remove takes and leaves, and which presets are installed.
 final class PresetsTests: XCTestCase {
     let package = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
     var scratch: URL!
     var defaults: UserDefaults!
     var suite: String!
 
-    var shipped: URL { package.appendingPathComponent("App/Presets", isDirectory: true) }
+    var tugFolder: URL { package.appendingPathComponent("Presets/tug", isDirectory: true) }
     var library: Library { Library(scratch.appendingPathComponent("library", isDirectory: true)) }
 
     override func setUpWithError() throws {
@@ -26,7 +26,7 @@ final class PresetsTests: XCTestCase {
     }
 
     func tug() throws -> Preset {
-        try XCTUnwrap(Preset.all(in: shipped).first { $0.id == "tug" })
+        try Preset(folder: tugFolder)
     }
 
     func write(_ text: String, to url: URL) throws {
@@ -87,11 +87,80 @@ final class PresetsTests: XCTestCase {
         try write("name = \"Odd\"\ncolour = \"red\"\n", to: folder.appendingPathComponent("odd/preset.toml"))
         try write("name = \"Bad\"\nkinds = \"rect\"\n", to: folder.appendingPathComponent("bad/preset.toml"))
         try FileManager.default.createDirectory(at: folder.appendingPathComponent("empty"), withIntermediateDirectories: true)
-        XCTAssertEqual(Preset.all(in: folder).map(\.id), ["good"])
+        let settings = Settings(defaults)
+        for name in ["nameless", "odd", "bad", "empty", "nowhere"] {
+            XCTAssertThrowsError(try settings.addPreset(folder.appendingPathComponent(name)), name)
+        }
+        XCTAssertEqual(settings.presetFolders, [])
+        XCTAssertEqual(try settings.addPreset(folder.appendingPathComponent("good")).id, "good")
+        XCTAssertEqual(settings.presets.map(\.name), ["Good"])
         XCTAssertThrowsError(try Preset(folder: folder.appendingPathComponent("odd"))) { error in
             XCTAssertEqual("\(error)", "`colour` is not a key of a preset (it has: about, choreographies, kinds, name)")
         }
-        XCTAssertEqual(Preset.all(in: nil), [])
+    }
+
+    // MARK: The folders Add Preset… remembers
+
+    func testTheAppKnowsNoPresetUntilOneIsAdded() {
+        let settings = Settings(defaults)
+        XCTAssertEqual(settings.presetFolders, [])
+        XCTAssertEqual(settings.addedPresets, [])
+        XCTAssertEqual(settings.presets, [])
+        XCTAssertEqual(settings.offering().withheld, ["pill", "mark", "wave"])
+    }
+
+    func testAnAddedFolderIsRememberedAndItsPresetInstallsAndRemoves() throws {
+        let settings = Settings(defaults)
+        let preset = try settings.addPreset(tugFolder)
+        XCTAssertEqual(preset.name, "Tug")
+        XCTAssertEqual(settings.presetFolders.map(\.path), [tugFolder.standardizedFileURL.path])
+        XCTAssertEqual(settings.addedPresets, [.found(preset)])
+        XCTAssertEqual(Settings(defaults).presets, [preset])
+        // Added is not installed: its kinds are still withheld.
+        XCTAssertFalse(settings.offering().offers("pill"))
+
+        try settings.install(preset.install(into: library))
+        XCTAssertTrue(settings.offering().offers("pill"))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: library.folder.appendingPathComponent("styles/tug.toml").path))
+
+        try settings.remove(preset.removal(from: library))
+        XCTAssertFalse(settings.offering().offers("pill"))
+        XCTAssertEqual(settings.presets, [preset])
+    }
+
+    func testAddingAFolderOfTheSameNameAgainReplacesIt() throws {
+        let settings = Settings(defaults)
+        try settings.addPreset(tugFolder)
+        try settings.addPreset(tugFolder)
+        XCTAssertEqual(settings.presetFolders.count, 1)
+        let moved = scratch.appendingPathComponent("elsewhere/tug", isDirectory: true)
+        try FileManager.default.createDirectory(at: moved.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try FileManager.default.copyItem(at: tugFolder, to: moved)
+        try settings.addPreset(moved)
+        XCTAssertEqual(settings.presetFolders.map(\.path), [moved.standardizedFileURL.path])
+    }
+
+    func testAFolderThatIsGoneShowsAsMissingAndBringsNothing() throws {
+        let folder = scratch.appendingPathComponent("tug", isDirectory: true)
+        try FileManager.default.copyItem(at: tugFolder, to: folder)
+        let settings = Settings(defaults)
+        let preset = try settings.addPreset(folder)
+        try settings.install(preset.install(into: library))
+        XCTAssertTrue(settings.offering().offers("wave"))
+
+        try FileManager.default.removeItem(at: folder)
+        XCTAssertEqual(settings.addedPresets, [.missing(folder.standardizedFileURL)])
+        XCTAssertEqual(settings.presets, [])
+        XCTAssertEqual(settings.installedPresets, ["tug"])
+        XCTAssertEqual(settings.offering().withheld, ["pill", "mark", "wave"])
+        XCTAssertFalse(settings.offering().offers(choreography: "pile"))
+        XCTAssertEqual(SettingsText.missingLine(folder.standardizedFileURL), "Missing: \(folder.standardizedFileURL.path). It brings nothing until the folder is back.")
+
+        // Forget drops the folder and its installed mark, and leaves the library's files.
+        settings.forget(settings.addedPresets[0])
+        XCTAssertEqual(settings.presetFolders, [])
+        XCTAssertEqual(settings.installedPresets, [])
+        XCTAssertTrue(FileManager.default.fileExists(atPath: library.folder.appendingPathComponent("styles/tug.toml").path))
     }
 
     func testInstallIntoAnEmptyLibraryCopiesEveryFileAndKeepsItInstalled() throws {
@@ -165,21 +234,80 @@ final class PresetsTests: XCTestCase {
         XCTAssertFalse(settings.offering([preset]).offers("pill"))
     }
 
-    func testWithNoPresetShippedEveryKindIsOffered() {
+    func testWithNoPresetTheMarkedKindsAndThePileAreWithheld() {
         let none = Settings(defaults).offering([])
-        XCTAssertEqual(none.offered(ShapeKinds.all.map(\.name)), ShapeKinds.all.map(\.name))
+        let all = ShapeKinds.all.map(\.name)
+        XCTAssertEqual(none.withheld, ["pill", "mark", "wave"])
+        XCTAssertEqual(none.offered(all), all.filter { !["pill", "mark", "wave"].contains($0) })
+        XCTAssertFalse(none.offers(choreography: "pile"))
+        XCTAssertTrue(none.offers(choreography: "scene"))
         XCTAssertEqual(none.title("Pill", of: "pill"), "Pill")
     }
 
-    func testAPresetKindInUseKeepsItsFieldsAndWearsItsPresetsName() throws {
+    func testAPresetKnownButNotInstalledBringsNothing() throws {
+        let offering = Settings(defaults).offering([try tug()])
+        XCTAssertEqual(offering.withheld, ["pill", "mark", "wave"])
+        XCTAssertFalse(offering.offers(choreography: "pile"))
+        XCTAssertNil(offering.preset(of: "pill"))
+    }
+
+    func testAWithheldKindInUseKeepsItsFieldsUnderItsPlainTitle() throws {
         let preset = try tug()
-        let offering = Settings(defaults).offering([preset])
-        XCTAssertFalse(offering.offers("pill"))
-        XCTAssertEqual(offering.title("Pill", of: "pill"), "Pill · Tug")
-        XCTAssertEqual(offering.title("Rect", of: "rect"), "Rect")
+        let settings = Settings(defaults)
+        let without = settings.offering([preset])
         for kind in preset.kinds {
+            XCTAssertFalse(without.offers(kind), kind)
             XCTAssertFalse(ShapeFields.of(kind).isEmpty, kind)
-            XCTAssertEqual(offering.preset(of: kind), preset)
         }
+        XCTAssertEqual(without.title("Pill", of: "pill"), "Pill")
+
+        try settings.install(preset.install(into: library))
+        let with = settings.offering([preset])
+        XCTAssertEqual(with.withheld, [])
+        XCTAssertTrue(with.offers(choreography: "pile"))
+        XCTAssertEqual(with.title("Pill", of: "pill"), "Pill · Tug")
+        XCTAssertEqual(with.title("Rect", of: "rect"), "Rect")
+        for kind in preset.kinds { XCTAssertEqual(with.preset(of: kind), preset) }
+    }
+
+    func testAnInstalledPresetNamingAnUnmarkedKindDoesNotClaimIt() throws {
+        let folder = scratch.appendingPathComponent("odd", isDirectory: true)
+        try write("name = \"Odd\"\nkinds = [\"rect\", \"pill\"]\n", to: folder.appendingPathComponent(Preset.manifest))
+        let odd = try Preset(folder: folder)
+        let offering = Offering(presets: [odd], installed: ["odd"])
+        XCTAssertNil(offering.preset(of: "rect"))
+        XCTAssertEqual(offering.title("Rect", of: "rect"), "Rect")
+        XCTAssertEqual(offering.title("Pill", of: "pill"), "Pill · Odd")
+        XCTAssertEqual(offering.withheld, ["mark", "wave"])
+    }
+
+    func testTheAssistantIsToldWhichKindsAreWithheldAndNoTugStyle() {
+        let scene = URL(fileURLWithPath: "/tmp/a.liven")
+        let checker = URL(fileURLWithPath: "/bin/liven")
+        let told = ClaudeCode.systemPrompt(scene: scene, reference: nil, checker: checker, withheld: ["pill", "mark", "wave"])
+        XCTAssertTrue(told.contains("The app does not offer the kinds of shape `pill`, `mark` and `wave`, though the engine draws them. Never use one unless the scene already has one."))
+        XCTAssertFalse(told.contains("`tug`"))
+        XCTAssertFalse(ClaudeCode.systemPrompt(scene: scene, reference: nil, checker: checker).contains("does not offer"))
+        let api = AnthropicAPI.system(reference: nil, withheld: ["wave"]).compactMap { $0["text"] as? String }.joined()
+        XCTAssertTrue(api.contains("The app does not offer the kind of shape `wave`, though the engine draws it. Never use it unless the scene already has one."))
+        let none = AnthropicAPI.system(reference: nil).compactMap { $0["text"] as? String }.joined()
+        XCTAssertFalse(none.contains("does not offer"))
+        // Nothing withheld leaves no empty paragraph where the withholding would stand.
+        XCTAssertTrue(none.contains("call take_member with its name.\n\nAfter each change"))
+    }
+
+    func testTheAssistantIsToldThePileIsWithheldUntilAPresetBringsIt() throws {
+        let without = Settings(defaults).offering([try tug()])
+        XCTAssertEqual(without.withheldChoreographies, ["pile"])
+        let told = ClaudeCode.withholding(without.withheld, choreographies: without.withheldChoreographies) ?? ""
+        XCTAssertTrue(told.contains("Nor does it offer the choreography `pile`: never write `choreography` as it unless the scene already does."))
+        let scene = URL(fileURLWithPath: "/tmp/a.liven")
+        XCTAssertTrue(ClaudeCode.systemPrompt(scene: scene, reference: nil, checker: nil, choreographies: ["pile"]).contains("choreography `pile`"))
+        let api = AnthropicAPI.system(reference: nil, choreographies: ["pile"]).compactMap { $0["text"] as? String }.joined()
+        XCTAssertTrue(api.contains("choreography `pile`"))
+
+        let settings = Settings(defaults)
+        try settings.install(try tug().install(into: library))
+        XCTAssertEqual(settings.offering([try tug()]).withheldChoreographies, [])
     }
 }

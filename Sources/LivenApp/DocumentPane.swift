@@ -184,7 +184,7 @@ final class StylePopUp: NSPopUpButton, Refreshing, NSMenuDelegate {
 
     private func fill() {
         let now = current()
-        var choices = Styling.choices(in: Settings().stylesFolder)
+        var choices = Styling.choices(in: Settings().stylesFolder, current: now)
         if !choices.contains(where: { $0.name == now }) {
             choices.insert(StyleChoice(name: now, title: now, file: nil), at: 0)
         }

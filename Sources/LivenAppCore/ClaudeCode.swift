@@ -74,9 +74,11 @@ public enum ClaudeCode {
     /// conversations share what came before and nothing after.
     /// `allowed` is the scene's own rules, which Always Allow for This Scene has added, passed after Liven's.
     /// `room` is the scene's folder, added as a working folder, since the run itself works in `workFolder`.
+    /// `take` is the library folder, where one is chosen, and the scene: `take` is allowed with both filled in, so the
+    /// run can copy a member of Shared beside this scene and can reach the library no other way.
     public static func arguments(session: UUID, resuming: Bool, forking: UUID? = nil, systemPrompt: String,
                                  ai: AISettings = .standard, catalog: [ModelChoice] = [], allowed scene: [String] = [],
-                                 checker: URL?, pictures: URL? = nil, room: URL? = nil, former: [URL] = []) -> [String] {
+                                 checker: URL?, pictures: URL? = nil, room: URL? = nil, former: [URL] = [], take: (library: URL, scene: URL)? = nil) -> [String] {
         var tools = ["Read", "Edit", "Write"]
         var allowed = tools
         if let pictures { allowed.append("Read(/\(pictures.path)/**)") }
@@ -90,6 +92,7 @@ public enum ClaudeCode {
             allowed.append("Bash(\(checker.path) curves)")
             allowed.append("Bash(\(checker.path) style)")
             allowed.append("Bash(\(checker.path) style *)")
+            if let take { allowed.append(takeRule(checker: checker, library: take.library, scene: take.scene)) }
         }
         for rule in scene where !allowed.contains(rule) { allowed.append(rule) }
         var arguments = [
@@ -130,6 +133,17 @@ public enum ClaudeCode {
         return ["--disallowedTools", paths.map { "Edit(/\($0))" }.joined(separator: ",")]
     }
 
+    /// The allow rule for `take`: the checker's verb with the library folder and the scene filled in, whatever member
+    /// follows them. The command refuses a second `--library`, so nothing appended to it reaches another folder.
+    public static func takeRule(checker: URL, library: URL, scene: URL) -> String {
+        "Bash(\(take(checker: checker, library: library, scene: scene)) *)"
+    }
+
+    /// The `take` command for a scene, up to the member's name.
+    static func take(checker: URL, library: URL, scene: URL) -> String {
+        "\(checker.path) take --library \(library.path) \(scene.path)"
+    }
+
     /// What Claude Code is told beside its own system prompt: what Liven is, which file is the scene, how to name what
     /// it makes, and, once the app carries them, where the reference and the checker are and how to draw a still into
     /// the session's pictures folder and look at it. `styles` is the folder the app looks styles up in, which the
@@ -137,14 +151,20 @@ public enum ClaudeCode {
     /// folder, named the same way so they find the moves the app does.
     /// `former` is the scene files the conversation was about before Save As… moved it to `scene`, which it is told
     /// it has left.
+    /// `withheld` is the kinds of shape the app does not offer (`Offering.withheld`), which it is told not to use, and
+    /// `choreographies` the choreographies (`Offering.withheldChoreographies`).
+    /// `library` is the library folder, where one is chosen, which the `take` command it is told to run names.
     public static func systemPrompt(scene: URL, reference: URL?, checker: URL?, pictures: URL? = nil, styles: URL? = nil, moves: URL? = nil,
-                                    former: [URL] = []) -> String {
+                                    former: [URL] = [], withheld: [String] = [], choreographies: [String] = [],
+                                    library: URL? = nil) -> String {
         let lookup = (styles.map { " --styles \($0.path)" } ?? "") + (moves.map { " --moves \($0.path)" } ?? "")
         var lines = [
             "You are working inside Liven, a macOS app that draws full-frame graphics, moving or still, from a scene file written in TOML.",
             "The user is looking at the scene `\(scene.path)` in the app, which redraws it each time the file changes. Change that file to do what the user asks; it may be empty, and then you write the scene. Keep its comments, keep it a scene the engine reads, and do not edit other files unless the user asks.",
             naming,
         ]
+        lines.append(casting(writesFiles: true))
+        if let withheld = withholding(withheld, choreographies: choreographies) { lines.append(withheld) }
         if !former.isEmpty {
             let names = former.map { "`\($0.path)`" }.joined(separator: ", ")
             lines.append("The user has saved the scene under a new name since this conversation began. The scene is now `\(scene.path)`, and only that file. \(former.count == 1 ? "The file" : "The files") \(names), which earlier messages and tool calls name, \(former.count == 1 ? "is" : "are") no longer the scene: the app does not show \(former.count == 1 ? "it" : "them"), and you must never read, change, check or draw \(former.count == 1 ? "it" : "them") again. Whenever earlier work names \(former.count == 1 ? "that path" : "those paths"), do that work on `\(scene.path)` instead, and read it first, since it may differ from what you last saw.")
@@ -153,6 +173,9 @@ public enum ClaudeCode {
         if let checker {
             lines.append(commands(checker: checker, scene: scene, lookup: lookup))
             lines.append("Before you finish, run `\(checker.path) check \(scene.path)\(lookup)` and fix whatever it reports.")
+            if let library {
+                lines.append("To take a member of Shared, run `\(take(checker: checker, library: library, scene: scene)) <name>`. It copies the member beside the scene with the files it carries, or says the scene already has one of that name, and either way answers with how to use it.")
+            }
         }
         if let checker, let pictures {
             lines.append("To see a moment of the scene, draw it with `\(checker.path) still \(scene.path) --at <seconds> --out \(pictures.path)/<name>.png\(lookup)` and read the PNG. Draw stills only into `\(pictures.path)`, never beside the scene. Whenever your change is something to be seen, such as a pose, a direction or a colour, draw a still of it and read it before you finish. To see motion, `\(checker.path) still \(scene.path) --strip <from>,<to>,8 --out \(pictures.path)/<name>.png\(lookup)` draws eight moments of a stretch of time in one picture, each over its time; whenever your change is motion, draw a strip of it and read it before you finish.")
@@ -164,10 +187,38 @@ public enum ClaudeCode {
     /// How the AI is told to name what it makes, the same through either connection.
     public static let naming = "Give every shape and group you make an `id` that says what the thing is in the scene, such as `ivory-die`, `crimson-die` or `total`: lowercase words joined by hyphens, never a letter or a number alone. A thing you find unnamed or badly named in a scene you are editing may be left as it is unless the user asks."
 
+    /// How the AI is told to use the cast the prompt lists, the same through either connection but for a new prop:
+    /// one that `writesFiles` writes it beside the scene, and the API connection, whose tools change the scene file
+    /// alone, draws it in the scene instead.
+    public static func casting(writesFiles: Bool) -> String {
+        let new = writesFiles
+            ? "A new prop the user asks for is written as `props/<name>.toml` beside the scene, and used from there."
+            : "Your tools change the scene file alone, so a new prop the user asks for is drawn as shapes in the scene."
+        return "Each message lists the cast: the props and pictures the scene can use by name. Where a member fits what the user asks for, use it rather than drawing the thing anew. A prop is used with a `[[shape]]` entry naming it in `prop`, with `at` and any params in `with`; a picture with a `picture` shape whose `path` names its file. A member of Shared stands in the library, not beside the scene: take it before you use it, and use it as the answer says. " + new
+    }
+
+    /// How the AI is told which kinds of shape and which choreographies the app does not offer, the same through
+    /// either connection; none when it offers every one.
+    public static func withholding(_ kinds: [String], choreographies: [String] = []) -> String? {
+        func list(_ names: [String]) -> String {
+            let quoted = names.map { "`\($0)`" }
+            return quoted.count == 1 ? quoted[0] : quoted.dropLast().joined(separator: ", ") + " and " + quoted[quoted.count - 1]
+        }
+        var said: [String] = []
+        if !kinds.isEmpty {
+            said.append("The app does not offer the \(kinds.count == 1 ? "kind" : "kinds") of shape \(list(kinds)), though the engine draws \(kinds.count == 1 ? "it" : "them"). Never use \(kinds.count == 1 ? "it" : "one") unless the scene already has one.")
+        }
+        if !choreographies.isEmpty {
+            let one = choreographies.count == 1
+            said.append("Nor does it offer the \(one ? "choreography" : "choreographies") \(list(choreographies)): never write `choreography` as \(one ? "it" : "one of them") unless the scene already does.")
+        }
+        return said.isEmpty ? nil : said.joined(separator: " ")
+    }
+
     /// How the AI is told to run `liven`: alone, by its full path, since a command chained after a `cd` or piped
     /// into another never matches the rule that allows it and is refused; and what `shapes` and `style` are for.
     static func commands(checker: URL, scene: URL, lookup: String) -> String {
-        "Run `\(checker.path)` by its full path, one command per call: never after `cd`, never piped into another command and never chained with `;`, `&&` or `|`, because a chained command is refused even when each part of it is allowed. `\(checker.path) shapes` lists the kinds of shape a scene can draw and the keys each takes. `\(checker.path) curves` lists the curves an act's `ease` can name, and `\(checker.path) moves \(scene.path)\(lookup)` lists the named moves a shape or group can `enter`, `leave` or `accent` with, each with its duration and character. `\(checker.path) style \(scene.path)\(lookup)` prints the values of the style the scene is drawn in, its palette's colours among them, and `\(checker.path) style <name>\(lookup)` prints a style by name, such as `tug` or `liven`. Read the reference and these commands' output for what a scene or a style can say, never the engine's source."
+        "Run `\(checker.path)` by its full path, one command per call: never after `cd`, never piped into another command and never chained with `;`, `&&` or `|`, because a chained command is refused even when each part of it is allowed. `\(checker.path) shapes` lists the kinds of shape a scene can draw and the keys each takes. `\(checker.path) curves` lists the curves an act's `ease` can name, and `\(checker.path) moves \(scene.path)\(lookup)` lists the named moves a shape or group can `enter`, `leave` or `accent` with, each with its duration and character. `\(checker.path) style \(scene.path)\(lookup)` prints the values of the style the scene is drawn in, its palette's colours among them, and `\(checker.path) style <name>\(lookup)` prints a style by name, such as `liven`. Read the reference and these commands' output for what a scene or a style can say, never the engine's source."
     }
 
     // MARK: The control channel's frames
@@ -559,11 +610,12 @@ public final class ClaudeCodeConnection: Connection {
         try? FileManager.default.removeItem(at: pictures)
     }
 
-    /// Writes a prompt's frame into the session's folder and returns where; nil if it cannot be written, and the
-    /// prompt then goes without it.
-    private func write(_ frame: Data) -> URL? {
+    /// Writes a prompt's frame, or a named member's picture, into the session's folder and returns where; nil if it
+    /// cannot be written, and the prompt then goes without it.
+    private func write(_ frame: Data, name: String = "canvas") -> URL? {
         frames += 1
-        let url = pictures.appendingPathComponent("canvas-\(frames).png")
+        let safe = name.filter { $0.isLetter || $0.isNumber || $0 == "-" || $0 == "_" }
+        let url = pictures.appendingPathComponent("\(safe.isEmpty ? "member" : safe)-\(frames).png")
         do {
             try FileManager.default.createDirectory(at: pictures, withIntermediateDirectories: true)
             try frame.write(to: url)
@@ -575,27 +627,34 @@ public final class ClaudeCodeConnection: Connection {
 
     public func send(_ request: PromptRequest, report: @escaping @Sendable (TurnEvent) -> Void) async throws {
         guard let claude = ClaudeCode.find(settings) else { throw ClaudeCodeConnection.notInstalled }
-        let picture = request.context.frame.flatMap(write)
+        let picture = request.context.frame.flatMap { write($0) }
+        let members = request.context.named.map { named in
+            named.picture.flatMap { write($0, name: "member-" + named.entry.name) }.map(PromptContext.MemberPicture.file)
+        }
         // The folder is there before the session runs, so a still it draws has somewhere to land.
         try? FileManager.default.createDirectory(at: pictures, withIntermediateDirectories: true)
         do {
-            try await run(claude, request, picture: picture, report: report)
+            try await run(claude, request, picture: picture, members: members, report: report)
         } catch let failure as ConnectionFailure where (begun || forking != nil) && ClaudeCode.lostSession(failure.description) {
             // The session kept is gone from Claude Code: the prompt begins a new one, and says so.
             forget()
             report(.text(ClaudeCode.forgotten))
-            try await run(claude, request, picture: picture, report: report)
+            try await run(claude, request, picture: picture, members: members, report: report)
         }
     }
 
-    private func run(_ claude: URL, _ request: PromptRequest, picture: URL?, report: @escaping @Sendable (TurnEvent) -> Void) async throws {
+    private func run(_ claude: URL, _ request: PromptRequest, picture: URL?, members: [PromptContext.MemberPicture?],
+                     report: @escaping @Sendable (TurnEvent) -> Void) async throws {
         let arguments = ClaudeCode.arguments(
             session: session, resuming: begun, forking: begun ? nil : forking,
             systemPrompt: ClaudeCode.systemPrompt(scene: request.scene, reference: reference, checker: checker, pictures: pictures,
-                                                  styles: settings.stylesFolder, moves: settings.library?.folder(.moves), former: formerScenes),
+                                                  styles: settings.stylesFolder, moves: settings.library?.folder(.moves), former: formerScenes,
+                                                  withheld: settings.offering().withheld,
+                                                  choreographies: settings.offering().withheldChoreographies, library: settings.libraryFolder),
             ai: scene.effective(settings.aiDefaults), catalog: settings.claudeModels, allowed: scene.allowed,
-            checker: checker, pictures: pictures, room: request.scene.deletingLastPathComponent(), former: formerScenes)
-        let prompt = request.context.text(before: request.prompt, picture: picture.map { .file($0) })
+            checker: checker, pictures: pictures, room: request.scene.deletingLastPathComponent(), former: formerScenes,
+            take: settings.libraryFolder.map { ($0, request.scene) })
+        let prompt = request.context.text(before: request.prompt, picture: picture.map { .file($0) }, members: members)
         var reader = ClaudeStreamReader()
         var ending: ClaudeStreamEvent?
         let run = try ControlChannel(claude, arguments, directory: ClaudeCode.workFolder,

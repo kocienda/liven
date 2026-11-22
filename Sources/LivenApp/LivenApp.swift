@@ -325,7 +325,7 @@ enum MainMenu {
         let m = NSMenu(title: "View")
         m.addItem(item("Hide Sidebar", #selector(DocumentWindowController.toggleSidebar(_:)), "s", [.command, .control]))
         for tab in SidebarTab.allCases {
-            let i = item(tab.title, #selector(DocumentWindowController.chooseSidebarTab(_:)), tab == .library ? "l" : "k", [.command, .option])
+            let i = item(tab.title, #selector(DocumentWindowController.chooseSidebarTab(_:)), tab == .cast ? "l" : "k", [.command, .option])
             i.representedObject = tab.rawValue
             m.addItem(i)
         }

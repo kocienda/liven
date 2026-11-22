@@ -126,10 +126,16 @@ public enum Styling {
 
     // MARK: Choosing a style
 
+    /// The looks the pop-up offers as built in: `liven`, and the engine's other looks only for a scene that names
+    /// one or is drawn in it (`current`), so the engine's fallback, `tug`, is offered to a scene already in it alone.
+    public static func builtIn(current: String? = nil) -> [String] {
+        Style.builtIn.filter { $0 == "liven" || $0 == current }
+    }
+
     /// The styles the pop-up offers: every `<name>.toml` of the styles folder that reads as a style, by name, and
-    /// first the looks built into the engine, `liven · built-in` and `tug · built-in`, each where the folder has no
-    /// file of its name or there is no folder.
-    public static func choices(in folder: URL?) -> [StyleChoice] {
+    /// first the looks built into the engine that it offers (`builtIn(current:)`), each where the folder has no file
+    /// of its name or there is no folder. `current` is the style the scene names or is drawn in.
+    public static func choices(in folder: URL?, current: String? = nil) -> [StyleChoice] {
         var found: [StyleChoice] = []
         if let folder, let names = try? FileManager.default.contentsOfDirectory(atPath: folder.path) {
             for file in names.sorted(by: { $0.localizedStandardCompare($1) == .orderedAscending }) where file.hasSuffix(".toml") {
@@ -138,7 +144,7 @@ public enum Styling {
                 found.append(StyleChoice(name: name, title: name, file: folder.appendingPathComponent(file)))
             }
         }
-        let builtIn = Style.builtIn.filter { name in !found.contains { $0.name == name } }
+        let builtIn = builtIn(current: current).filter { name in !found.contains { $0.name == name } }
         found.insert(contentsOf: builtIn.map { StyleChoice(name: $0, title: "\($0) · built-in", file: nil) }, at: 0)
         return found
     }
