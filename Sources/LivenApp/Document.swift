@@ -68,6 +68,7 @@ final class Document: NSDocument {
         let made = ClaudeCodeConnection()
         if let session = kept.claudeSession { made.resume(session, fork: kept.claudeForks) }
         made.scene = sceneAI
+        made.formerScenes = kept.formerScenes.map { URL(fileURLWithPath: $0) }
         made.approve = { [weak self] request in
             guard let self else { return .deny(ClaudeCode.unasked) }
             return await self.ask(request)
@@ -513,7 +514,8 @@ final class Document: NSDocument {
     private var conversation: Conversation {
         Conversation(claudeSession: claudeCodeMade.map { $0.resumable } ?? kept.claudeSession,
                      claudeForks: claudeCodeMade.map { $0.forks } ?? kept.claudeForks,
-                     apiHistory: apiMade?.history ?? kept.apiHistory)
+                     apiHistory: apiMade?.history ?? kept.apiHistory,
+                     formerScenes: kept.formerScenes)
     }
 
     /// The model, effort and mode the scene's next prompt through `kind` runs with: its own, else the defaults.
@@ -700,7 +702,9 @@ final class Document: NSDocument {
     override func validateMenuItem(_ item: NSMenuItem) -> Bool {
         // A prop has no bindings and no size of its own: both are the scene's it is drawn in.
         if isProp, item.action == #selector(chooseBindings(_:)) || item.action == #selector(removeBindings(_:)) || item.action == #selector(chooseCanvasSize(_:)) || item.action == #selector(saveSceneAs(_:)) { return false }
-        if item.action == #selector(saveSceneAs(_:)) { return failure == nil }
+        // Not while a prompt runs: the copy would catch the scene part way through its edit, and the run would go on
+        // changing the file this window is about to leave.
+        if item.action == #selector(saveSceneAs(_:)) { return failure == nil && prompting == nil }
         if item.action == #selector(removeBindings(_:)) { return fileURL.map(SceneBindings.present(for:)) ?? false }
         // A `.json` scene has no `SceneFile` to write through, and a file that does not read has nothing to change.
         if item.action == #selector(chooseCanvasSize(_:)) { return scene?.file != nil && failure == nil }

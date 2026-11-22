@@ -75,7 +75,7 @@ public enum ClaudeCode {
     /// `room` is the scene's folder, added as a working folder, since the run itself works in `workFolder`.
     public static func arguments(session: UUID, resuming: Bool, forking: UUID? = nil, systemPrompt: String,
                                  ai: AISettings = .standard, catalog: [ModelChoice] = [], allowed scene: [String] = [],
-                                 checker: URL?, pictures: URL? = nil, room: URL? = nil) -> [String] {
+                                 checker: URL?, pictures: URL? = nil, room: URL? = nil, former: [URL] = []) -> [String] {
         var tools = ["Read", "Edit", "Write"]
         var allowed = tools
         if let pictures { allowed.append("Read(/\(pictures.path)/**)") }
@@ -99,6 +99,7 @@ public enum ClaudeCode {
         ] + isolation + (room.map { ["--add-dir", $0.path] } ?? []) + [
             "--tools", tools.joined(separator: ","),
             "--allowedTools", allowed.joined(separator: ","),
+        ] + denied(former) + [
             "--append-system-prompt", systemPrompt,
         ]
         if resuming {
@@ -111,17 +112,38 @@ public enum ClaudeCode {
         return arguments + ai.arguments(in: catalog)
     }
 
+    /// `--disallowedTools` for the scene files a conversation has left (`Conversation.formerScenes`): every edit of
+    /// each refused outright (an `Edit` rule covers Write too), by its path as written and as resolved, since one file
+    /// has several paths here (`/u` is a link). A deny rule holds over the allow rules, so a conversation that goes on
+    /// after Save As… cannot change the scene it was saved from, however much of what came before names it. Nothing
+    /// for none.
+    static func denied(_ former: [URL]) -> [String] {
+        var paths: [String] = []
+        for url in former {
+            for path in [url.standardizedFileURL.path, url.resolvingSymlinksInPath().path] where !paths.contains(path) { paths.append(path) }
+        }
+        guard !paths.isEmpty else { return [] }
+        return ["--disallowedTools", paths.map { "Edit(/\($0))" }.joined(separator: ",")]
+    }
+
     /// What Claude Code is told beside its own system prompt: what Liven is, which file is the scene, how to name what
     /// it makes, and, once the app carries them, where the reference and the checker are and how to draw a still into
     /// the session's pictures folder and look at it. `styles` is the folder the app looks styles up in, which the
     /// checker's commands are told to name so they find the styles the app does.
-    public static func systemPrompt(scene: URL, reference: URL?, checker: URL?, pictures: URL? = nil, styles: URL? = nil) -> String {
+    /// `former` is the scene files the conversation was about before Save As… moved it to `scene`, which it is told
+    /// it has left.
+    public static func systemPrompt(scene: URL, reference: URL?, checker: URL?, pictures: URL? = nil, styles: URL? = nil,
+                                    former: [URL] = []) -> String {
         let lookup = styles.map { " --styles \($0.path)" } ?? ""
         var lines = [
             "You are working inside Liven, a macOS app that draws full-frame graphics, moving or still, from a scene file written in TOML.",
             "The user is looking at the scene `\(scene.path)` in the app, which redraws it each time the file changes. Change that file to do what the user asks; it may be empty, and then you write the scene. Keep its comments, keep it a scene the engine reads, and do not edit other files unless the user asks.",
             naming,
         ]
+        if !former.isEmpty {
+            let names = former.map { "`\($0.path)`" }.joined(separator: ", ")
+            lines.append("The user has saved the scene under a new name since this conversation began. The scene is now `\(scene.path)`, and only that file. \(former.count == 1 ? "The file" : "The files") \(names), which earlier messages and tool calls name, \(former.count == 1 ? "is" : "are") no longer the scene: the app does not show \(former.count == 1 ? "it" : "them"), and you must never read, change, check or draw \(former.count == 1 ? "it" : "them") again. Whenever earlier work names \(former.count == 1 ? "that path" : "those paths"), do that work on `\(scene.path)` instead, and read it first, since it may differ from what you last saw.")
+        }
         if let reference { lines.append("The reference for a scene and a style is `\(reference.path)`. Read it before you write or change the scene.") }
         if let checker {
             lines.append(commands(checker: checker, scene: scene, lookup: lookup))
@@ -477,6 +499,8 @@ public final class ClaudeCodeConnection: Connection {
     /// The scene's own model, effort, mode and allow rules, kept with its transcript; its next prompt runs with them,
     /// and with the defaults in Settings ▸ AI where it has no settings of its own.
     public var scene = SceneAI()
+    /// The scene files this conversation has left by Save As…, which every run is told of and kept from changing.
+    public var formerScenes: [URL] = []
     /// Who answers Claude Code's requests to run a tool call; with none, each is denied as needing approval nobody
     /// could give, which the reply shows as not allowed.
     public var approve: (@MainActor (PermissionRequest) async -> PermissionAnswer)?
@@ -563,9 +587,9 @@ public final class ClaudeCodeConnection: Connection {
         let arguments = ClaudeCode.arguments(
             session: session, resuming: begun, forking: begun ? nil : forking,
             systemPrompt: ClaudeCode.systemPrompt(scene: request.scene, reference: reference, checker: checker, pictures: pictures,
-                                                  styles: settings.stylesFolder),
+                                                  styles: settings.stylesFolder, former: formerScenes),
             ai: scene.effective(settings.aiDefaults), catalog: settings.claudeModels, allowed: scene.allowed,
-            checker: checker, pictures: pictures, room: request.scene.deletingLastPathComponent())
+            checker: checker, pictures: pictures, room: request.scene.deletingLastPathComponent(), former: formerScenes)
         let prompt = request.context.text(before: request.prompt, picture: picture.map { .file($0) })
         var reader = ClaudeStreamReader()
         var ending: ClaudeStreamEvent?

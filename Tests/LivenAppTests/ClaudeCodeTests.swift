@@ -56,6 +56,19 @@ final class ClaudeCodeTests: XCTestCase {
                                                  "--session-id", "8f6dde47-20e5-4bb6-bc62-05d36b72ade4"])
     }
 
+    func testAConversationGoingOnAfterSaveAsIsKeptOffTheSceneItLeft() {
+        let session = UUID(), scene = URL(fileURLWithPath: "/s/copy.liven"), left = URL(fileURLWithPath: "/s/hello.liven")
+        XCTAssertFalse(ClaudeCode.arguments(session: session, resuming: true, systemPrompt: "S", checker: nil).contains("--disallowedTools"))
+        let run = ClaudeCode.arguments(session: session, resuming: true, systemPrompt: "S", checker: nil, former: [left])
+        // Refused outright, over the allow rules: the left file is never edited or written, however much of the
+        // conversation names it.
+        XCTAssertEqual(run[run.firstIndex(of: "--disallowedTools")! + 1], "Edit(//s/hello.liven)")
+        let prompt = ClaudeCode.systemPrompt(scene: scene, reference: nil, checker: nil, former: [left])
+        XCTAssertTrue(prompt.contains("The scene is now `/s/copy.liven`, and only that file. The file `/s/hello.liven`"))
+        XCTAssertTrue(prompt.contains("never read, change, check or draw it again"))
+        XCTAssertFalse(ClaudeCode.systemPrompt(scene: scene, reference: nil, checker: nil).contains("new name"))
+    }
+
     func testTheSystemPromptNamesTheSceneAndWhatTheAppCarries() {
         let scene = URL(fileURLWithPath: "/tmp/s/hello.toml")
         let bare = ClaudeCode.systemPrompt(scene: scene, reference: nil, checker: nil)

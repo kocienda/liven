@@ -43,6 +43,7 @@ final class ConversationStoreTests: XCTestCase {
         transcript.finish(.finished)
         let saved = try store.save(transcript, for: scene)
         try store.saveConversation(Conversation(claudeSession: "s"), for: scene)
+        try store.saveSceneAI(SceneAI(allowed: ["Bash(grep -n ink \(scene.standardizedFileURL.path))", "Read"]), for: scene)
 
         try store.copy(from: scene, to: other)
         let copied = store.load(for: other)
@@ -54,6 +55,17 @@ final class ConversationStoreTests: XCTestCase {
         XCTAssertEqual(store.loadConversation(for: other).claudeSession, "s")
         XCTAssertTrue(store.loadConversation(for: other).claudeForks, "the copy forks the session rather than sharing it")
         XCTAssertFalse(store.loadConversation(for: scene).claudeForks, "the scene copied from goes on in its own")
+        // The conversation goes on about the copy: the scene it was copied from is named as one it has left, and the
+        // allow rules that named that scene name the copy.
+        XCTAssertEqual(store.loadConversation(for: other).formerScenes, [scene.standardizedFileURL.path])
+        XCTAssertEqual(store.loadConversation(for: scene).formerScenes, [])
+        XCTAssertEqual(store.loadSceneAI(for: other).allowed, ["Bash(grep -n ink \(other.standardizedFileURL.path))", "Read"])
+        // Saved again, and back to the first name: the left files gather, and the scene itself is never among them.
+        let third = temporary.appendingPathComponent("third.liven")
+        try store.copy(from: other, to: third)
+        XCTAssertEqual(store.loadConversation(for: third).formerScenes, [scene, other].map(\.standardizedFileURL.path))
+        try store.copy(from: third, to: scene)
+        XCTAssertEqual(store.loadConversation(for: scene).formerScenes, [other, third].map(\.standardizedFileURL.path))
         XCTAssertEqual(try String(contentsOf: store.folder(for: other).appendingPathComponent("scene.txt"), encoding: .utf8),
                        other.standardizedFileURL.path + "\n")
         // The scene it was copied from keeps its own.

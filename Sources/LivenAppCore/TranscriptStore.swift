@@ -4,8 +4,9 @@
 // folder removed at quit), and a small file naming the scene's path for a person looking in the folder.
 // Beside the transcript is the conversation each connection needs to go on with it: the Claude Code session's id and
 // the API's message history, and the scene's own AI settings and allow rules (`SceneAI`). A scene saved under another
-// name starts with a copy of its folder, settings and all; Clear Transcript removes it, and the scene goes back to
-// the defaults.
+// name starts with a copy of its folder, settings and all, with the old scene's path named as one the conversation
+// has left (`Conversation.formerScenes`) and the allow rules that named it naming the new one; Clear Transcript
+// removes it, and the scene goes back to the defaults.
 
 import Underling
 import CryptoKit
@@ -116,7 +117,8 @@ public struct TranscriptStore {
               let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return Conversation() }
         return Conversation(claudeSession: object["claudeSession"] as? String,
                             claudeForks: object["claudeFork"] as? Bool ?? false,
-                            apiHistory: object["apiHistory"] as? [[String: Any]] ?? [])
+                            apiHistory: object["apiHistory"] as? [[String: Any]] ?? [],
+                            formerScenes: object["formerScenes"] as? [String] ?? [])
     }
 
     /// Writes the conversation beside the scene's transcript; nothing when there is none to go on with.
@@ -131,6 +133,7 @@ public struct TranscriptStore {
             object["claudeSession"] = session
             if conversation.claudeForks { object["claudeFork"] = true }
         }
+        if !conversation.formerScenes.isEmpty { object["formerScenes"] = conversation.formerScenes }
         guard JSONSerialization.isValidJSONObject(object) else { return }
         try FileManager.default.createDirectory(at: folder(for: scene), withIntermediateDirectories: true)
         try JSONSerialization.data(withJSONObject: object, options: [.sortedKeys]).write(to: file, options: .atomic)
@@ -181,9 +184,17 @@ public struct TranscriptStore {
         }
         try save(transcript, for: other)
         var conversation = loadConversation(for: other)
-        if conversation.claudeSession != nil {
-            conversation.claudeForks = true
-            try saveConversation(conversation, for: other)
+        if conversation.claudeSession != nil { conversation.claudeForks = true }
+        // The conversation goes on about the new scene; the old one, named all through what came before, is a file
+        // it has left, which every run is told of and kept from changing.
+        let from = scene.standardizedFileURL.path, to = other.standardizedFileURL.path
+        conversation.formerScenes = conversation.formerScenes.filter { $0 != from && $0 != to } + [from]
+        try saveConversation(conversation, for: other)
+        // Always Allow for This Scene's rules that named the old scene name the new one.
+        var ai = loadSceneAI(for: other)
+        if ai.allowed.contains(where: { $0.contains(from) }) {
+            ai.allowed = ai.allowed.map { $0.replacingOccurrences(of: from, with: to) }
+            try saveSceneAI(ai, for: other)
         }
     }
 
@@ -201,11 +212,15 @@ public struct Conversation {
     public var claudeForks: Bool
     /// The API's messages so far.
     public var apiHistory: [[String: Any]]
+    /// The scene files the conversation was about before Save As… moved it to this one, oldest first, by their
+    /// standardized paths: what came before names them, and they are no longer the scene.
+    public var formerScenes: [String]
 
-    public init(claudeSession: String? = nil, claudeForks: Bool = false, apiHistory: [[String: Any]] = []) {
+    public init(claudeSession: String? = nil, claudeForks: Bool = false, apiHistory: [[String: Any]] = [], formerScenes: [String] = []) {
         self.claudeSession = claudeSession
         self.claudeForks = claudeForks
         self.apiHistory = apiHistory
+        self.formerScenes = formerScenes
     }
 
     public var isEmpty: Bool { claudeSession == nil && apiHistory.isEmpty }

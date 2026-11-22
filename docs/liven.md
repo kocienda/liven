@@ -1120,7 +1120,10 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   says the AI no longer remembers what came before. Save As… gives the new
   scene a copy of the transcript, and its first prompt forks the Claude Code
   session, so the two scenes remember what came before the copy and nothing
-  of each other after it; a scene moved in the Finder starts empty.
+  of each other after it. The new scene's conversation is told that the old
+  file is no longer its scene, and Claude Code is refused any edit to it, so
+  it never goes on changing the file the window left. Save As… is dimmed while
+  a prompt runs. A scene moved in the Finder starts empty.
   View, "Clear Transcript…", also on the transcript's own menu, asks and
   then empties it and forgets the conversation. A request that fails says why in the
   connection's own words, with a button to the AI settings under the entry.
