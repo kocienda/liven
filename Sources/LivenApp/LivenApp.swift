@@ -239,12 +239,18 @@ enum MainMenu {
         return kinds + [.separator(), prop]
     }
 
-    /// The library panel and the inspector, each shown or hidden in every window, the inspector on Keynote's key,
+    /// The sidebar and its two tabs, and the inspector, each shown or hidden in every window, the inspector on Keynote's key,
     /// the timeline folded or not, and what its ruler counts in; then the window's toolbar, shown or hidden and
     /// customized, which the window itself answers. AppKit adds Enter Full Screen after them.
     private static func viewMenu() -> NSMenu {
         let m = NSMenu(title: "View")
-        m.addItem(item("Show Library", #selector(DocumentWindowController.toggleLibrary(_:)), "l", [.command, .option]))
+        m.addItem(item("Hide Sidebar", #selector(DocumentWindowController.toggleSidebar(_:)), "s", [.command, .control]))
+        for tab in SidebarTab.allCases {
+            let i = item(tab.title, #selector(DocumentWindowController.chooseSidebarTab(_:)), tab == .library ? "l" : "k", [.command, .option])
+            i.representedObject = tab.rawValue
+            m.addItem(i)
+        }
+        m.addItem(.separator())
         m.addItem(item("Hide Inspector", #selector(DocumentWindowController.toggleInspector(_:)), "i", [.command, .option]))
         m.addItem(item("Hide Timeline", #selector(DocumentWindowController.toggleTimeline(_:)), "t", [.command, .option]))
         let units = NSMenu(title: "Ruler Units")

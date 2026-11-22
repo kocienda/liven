@@ -1,4 +1,5 @@
 import AppKit
+import Clay
 import LivenAppCore
 import LivenKit
 import XCTest
@@ -42,6 +43,16 @@ final class AnthropicAPITests: XCTestCase {
         SceneTools(file: try SceneFile(contentsOf: scene), options: OpenOptions())
     }
 
+    /// A turn for a prompt, to take the loop's report.
+    func turn() -> Turn { Turn(prompt: "p", sent: Date(timeIntervalSinceReferenceDate: 0)) }
+
+    /// The tool calls a turn made.
+    func calls(_ turn: Turn) -> [ToolCall] {
+        turn.blocks.compactMap { block in
+            if case .tool(let call) = block.kind { return call } else { return nil }
+        }
+    }
+
     func testTheRequestAsksForHighEffortWithFallbacksAndCachesTheReference() throws {
         let system = AnthropicAPI.system(reference: "# Liven")
         let body = AnthropicAPI.body(model: "claude-opus-5-5", system: system, messages: [])
@@ -75,9 +86,18 @@ final class AnthropicAPITests: XCTestCase {
     }
 
     func testTheReaderKeepsEveryBlockAsSentAndReadsTheToolCall() throws {
-        var reader = MessageReader()
-        let progress = try stream("change").flatMap { reader.read($0) }
-        XCTAssertEqual(progress, [.thinking, .saying("I'll make "), .saying("I'll make the block bigger."), .working("Changing the scene")])
+        var reader = MessageReader(scene: "hello.toml")
+        let events = try stream("change").flatMap { reader.read($0) }
+        XCTAssertEqual(events, [
+            .model("claude-opus-5-5"),
+            .thinking(""),
+            .text("I'll make "),
+            .text("the block bigger."),
+            .toolStarted(id: "toolu_01", name: "replace_in_scene"),
+            .toolInput(id: "toolu_01", input: #"{"new":"size = [60, 60]","old":"size = [40, 40]"}"#, target: "hello.toml"),
+            // The input counts from message_start, with message_delta's output over its first token.
+            .usage(Usage(input: 120, cacheWrite: 8880, cacheRead: 0, output: 80)),
+        ])
         XCTAssertEqual(reader.stopReason, "tool_use")
         XCTAssertEqual(reader.calls.count, 1)
         XCTAssertEqual(reader.calls.first?.name, "replace_in_scene")
@@ -92,8 +112,18 @@ final class AnthropicAPITests: XCTestCase {
         var tools = try tools()
         let recorded = Recorded([try stream("change"), try stream("done")])
         var loop = ToolLoop(model: "claude-opus-5-5", system: AnthropicAPI.system(reference: nil))
-        let message = try await loop.run("make the block bigger", scene: scene, tools: &tools, over: recorded) { _ in }
-        XCTAssertEqual(message, "The block is now 60 pixels square.")
+        var turn = turn()
+        try await loop.run("make the block bigger", scene: scene, tools: &tools, over: recorded) { turn.apply($0) }
+        // What it said, the call with its scene, its input and the tool's answer, and the two requests' tokens.
+        XCTAssertEqual(turn.model, "claude-opus-5-5")
+        XCTAssertEqual(turn.replyText, "I'll make the block bigger.\n\nThe block is now 60 pixels square.")
+        let call = try XCTUnwrap(calls(turn).first)
+        XCTAssertEqual(call.name, "replace_in_scene")
+        XCTAssertEqual(call.target, scene.lastPathComponent)
+        XCTAssertEqual(call.state, .done)
+        XCTAssertTrue(call.result?.hasPrefix("Saved. The checker reads it as:") == true)
+        XCTAssertEqual(turn.tokens, (120 + 8880 + 80) + (200 + 9000 + 12))
+        XCTAssertEqual(turn.context, 200 + 9000 + 12)
         // Saved at once, only the line the change names moved, the comment kept.
         XCTAssertEqual(try String(contentsOf: scene, encoding: .utf8), original.replacingOccurrences(of: "size = [40, 40]", with: "size = [60, 60]"))
 
@@ -187,7 +217,10 @@ final class AnthropicAPITests: XCTestCase {
         var tools = try tools()
         let recorded = Recorded([try stream("draw"), try stream("done")])
         var loop = ToolLoop(model: "claude-opus-5-5", system: AnthropicAPI.system(reference: nil))
-        _ = try await loop.run("how does it look", scene: scene, tools: &tools, over: recorded) { _ in }
+        var turn = turn()
+        try await loop.run("how does it look", scene: scene, tools: &tools, over: recorded) { turn.apply($0) }
+        XCTAssertEqual(calls(turn).map(\.target), ["0.5 s"])
+        XCTAssertEqual(calls(turn).first?.result, "The frame at 0.5 s:")
         let second = try XCTUnwrap(recorded.bodies[1]["messages"] as? [[String: Any]])
         let result = try XCTUnwrap((second[2]["content"] as? [[String: Any]])?.first)
         XCTAssertEqual(result["tool_use_id"] as? String, "toolu_03")
@@ -217,8 +250,9 @@ final class AnthropicAPITests: XCTestCase {
     func testARefusalIsTheAIDecliningAndLeavesTheConversationAsItWas() async throws {
         var tools = try tools()
         var loop = ToolLoop(model: "claude-opus-5-5", system: AnthropicAPI.system(reference: nil))
-        let message = try await loop.run("something", scene: scene, tools: &tools, over: Recorded([try stream("refusal")])) { _ in }
-        XCTAssertEqual(message, "The AI declined this request (cyber).")
+        var turn = turn()
+        try await loop.run("something", scene: scene, tools: &tools, over: Recorded([try stream("refusal")])) { turn.apply($0) }
+        XCTAssertEqual(turn.replyText, "The AI declined this request (cyber).")
         XCTAssertTrue(loop.history.isEmpty)
     }
 
@@ -227,9 +261,10 @@ final class AnthropicAPITests: XCTestCase {
         let calling = try stream("change")
         var loop = ToolLoop(model: "claude-opus-5-5", system: AnthropicAPI.system(reference: nil))
         let recorded = Recorded(Array(repeating: calling, count: AnthropicAPI.rounds + 1))
-        let message = try await loop.run("again and again", scene: scene, tools: &tools, over: recorded) { _ in }
+        var turn = turn()
+        try await loop.run("again and again", scene: scene, tools: &tools, over: recorded) { turn.apply($0) }
         XCTAssertEqual(recorded.bodies.count, AnthropicAPI.rounds)
-        XCTAssertTrue(message.hasPrefix("Stopped after \(AnthropicAPI.rounds) rounds"))
+        XCTAssertTrue(turn.replyText.hasSuffix("Stopped after \(AnthropicAPI.rounds) rounds of changes; the scene holds the last change that read."), turn.replyText)
     }
 
     func testATurnCutOffInACallLeavesTheCallAnsweredForTheNextPrompt() async throws {
@@ -241,8 +276,11 @@ final class AnthropicAPITests: XCTestCase {
             #"data: {"type":"content_block_delta","index":0,"delta":{"type":"input_json_delta","partial_json":"{\"text\": \"size = [2"}}"#,
             #"data: {"type":"message_delta","delta":{"stop_reason":"max_tokens","stop_sequence":null},"usage":{"output_tokens":64000}}"#,
         ]
-        let message = try await loop.run("a big scene", scene: scene, tools: &tools, over: Recorded([cut])) { _ in }
-        XCTAssertTrue(message.contains("cut off"), message)
+        var turn = turn()
+        try await loop.run("a big scene", scene: scene, tools: &tools, over: Recorded([cut])) { turn.apply($0) }
+        XCTAssertTrue(turn.replyText.contains("cut off"), turn.replyText)
+        XCTAssertEqual(calls(turn).map(\.state), [.failed])
+        XCTAssertEqual(turn.tokens, 9000 + 64000)
         XCTAssertEqual(try String(contentsOf: scene, encoding: .utf8), original)
         // The unfinished call is answered in the turn after it, so the next prompt's request is one the API takes.
         XCTAssertEqual(loop.history.map { $0["role"] as? String }, ["user", "assistant", "user"])
@@ -256,7 +294,7 @@ final class AnthropicAPITests: XCTestCase {
         var loop = ToolLoop(model: "claude-opus-5-5", system: AnthropicAPI.system(reference: nil))
         let overloaded = [#"event: error"#, #"data: {"type":"error","error":{"type":"overloaded_error","message":"Overloaded"}}"#]
         do {
-            _ = try await loop.run("x", scene: scene, tools: &tools, over: Recorded([overloaded])) { _ in }
+            try await loop.run("x", scene: scene, tools: &tools, over: Recorded([overloaded])) { _ in }
             XCTFail("an error event finished")
         } catch let failure as ConnectionFailure {
             XCTAssertEqual(failure.description, "Overloaded")

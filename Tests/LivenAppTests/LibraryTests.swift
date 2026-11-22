@@ -39,11 +39,19 @@ final class LibraryTests: XCTestCase {
         try write("size = [200, 200]\n", to: scene)
     }
 
-    func testThePanelIsHiddenAtFirstAndUseNoLibraryClearsTheOlderStylesFolderToo() {
+    func testTheSidebarShowsTheAssistantAtFirstAndUseNoLibraryClearsTheOlderStylesFolderToo() {
         let settings = Settings(defaults)
-        XCTAssertFalse(settings.libraryShown)
-        settings.libraryShown = true
-        XCTAssertTrue(settings.libraryShown)
+        XCTAssertTrue(settings.sidebarShown)
+        XCTAssertEqual(settings.sidebarTab, .assistant)
+        XCTAssertEqual(settings.sidebarWidth, SidebarWidth.standard)
+        settings.sidebarShown = false
+        settings.sidebarTab = .library
+        settings.sidebarWidth = 9_000
+        XCTAssertFalse(settings.sidebarShown)
+        XCTAssertEqual(settings.sidebarTab, .library)
+        XCTAssertEqual(settings.sidebarWidth, SidebarWidth.most)
+        settings.sidebarWidth = 10
+        XCTAssertEqual(settings.sidebarWidth, SidebarWidth.least)
         settings.stylesFolder = scratch.appendingPathComponent("old-styles", isDirectory: true)
         settings.libraryFolder = library.folder
         XCTAssertEqual(settings.stylesFolder, library.folder(.styles))

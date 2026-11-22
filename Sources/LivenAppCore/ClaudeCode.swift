@@ -4,6 +4,7 @@
 // the environment it runs in, its arguments, its login state and its stream are plain logic, tested over recorded
 // output; running it is a `Process`.
 
+import Clay
 import Foundation
 
 public enum ClaudeCode {
@@ -161,19 +162,30 @@ public enum ClaudeCodeState: Equatable {
 public enum ClaudeStreamEvent: Equatable {
     /// The session began: its id, and the model answering.
     case started(session: String, model: String?)
-    case progress(ConnectionProgress)
+    /// Part of the reply.
+    case turn(TurnEvent)
     /// The request ended with this closing message.
     case finished(String)
     /// The request ended in failure, in Claude Code's words.
     case failed(String)
 }
 
-/// Reads Claude Code's stream-json output one line at a time. What it says is kept whole across the run, so each
-/// `saying` is the reply so far; a tool it calls is described in a few words; the last line is the result.
+/// Reads Claude Code's stream-json output one line at a time, into the reply's events: text and thinking as they
+/// stream, each tool call as it starts, then its whole input, then its result, and each request's tokens. Text and
+/// thinking come twice when partial messages are on, once streamed and once in the whole message; the whole message
+/// is read only for what did not stream. The last line is the result, which carries the model's window.
 public struct ClaudeStreamReader {
-    private var said: [String] = []
-    /// Whether text has arrived as partial messages, which the whole messages then repeat.
+    /// Whether blocks arrive as partial messages, which the whole messages then repeat: true from the first block
+    /// streamed of any kind, so thinking streamed before any text is not reported again from its whole message.
     private var streamed = false
+    /// Whether any text has been reported, so a closing message that did not stream is reported once.
+    private var said = false
+    /// Whether the last thing reported was text, so a second text block is set apart from the first.
+    private var lastWasText = false
+    /// The tool calls already started, by id.
+    private var tools: Set<String> = []
+    /// Whether a request's tokens have been reported from the stream.
+    private var counted = false
 
     public init() {}
 
@@ -182,75 +194,129 @@ public struct ClaudeStreamReader {
         switch object["type"] as? String {
         case "system":
             guard object["subtype"] as? String == "init", let session = object["session_id"] as? String else { return [] }
-            return [.started(session: session, model: object["model"] as? String)]
+            let model = object["model"] as? String
+            return [.started(session: session, model: model)] + (model.map { [.turn(.model($0))] } ?? [])
         case "stream_event":
-            return event(object["event"] as? [String: Any] ?? [:])
+            return event(object["event"] as? [String: Any] ?? [:]).map { .turn($0) }
         case "assistant":
             let content = (object["message"] as? [String: Any])?["content"] as? [[String: Any]] ?? []
-            var events: [ClaudeStreamEvent] = []
-            for item in content { events += block(item) }
-            return events
+            return content.flatMap { block($0) }.map { .turn($0) }
+        case "user":
+            let content = (object["message"] as? [String: Any])?["content"] as? [[String: Any]] ?? []
+            return content.compactMap { item -> ClaudeStreamEvent? in
+                guard item["type"] as? String == "tool_result", let id = item["tool_use_id"] as? String else { return nil }
+                lastWasText = false
+                return .turn(.toolFinished(id: id, result: Self.text(of: item["content"]), failed: item["is_error"] as? Bool == true))
+            }
         case "result":
+            var events: [ClaudeStreamEvent] = []
+            if !counted, let usage = object["usage"] as? [String: Any] { events.append(.turn(.usage(Self.usage(usage)))) }
+            let models = object["modelUsage"] as? [String: Any] ?? [:]
+            if let window = models.values.compactMap({ ($0 as? [String: Any])?["contextWindow"] as? Int }).first {
+                events.append(.turn(.window(window)))
+            }
             let text = (object["result"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
             if object["is_error"] as? Bool == true || object["subtype"] as? String != "success" {
-                return [.failed(text.isEmpty ? Self.failure(object) : text)]
+                return events + [.failed(text.isEmpty ? Self.failure(object) : text)]
             }
-            return [.finished(text.isEmpty ? said.joined(separator: "\n\n") : text)]
+            if !said, !text.isEmpty { events.append(.turn(.text(text))) }
+            return events + [.finished(text)]
         default:
             return []
         }
     }
 
-    private mutating func event(_ event: [String: Any]) -> [ClaudeStreamEvent] {
+    private mutating func event(_ event: [String: Any]) -> [TurnEvent] {
         switch event["type"] as? String {
         case "content_block_start":
-            switch (event["content_block"] as? [String: Any])?["type"] as? String {
-            case "thinking": return [.progress(.thinking)]
+            let block = event["content_block"] as? [String: Any] ?? [:]
+            streamed = true
+            switch block["type"] as? String {
+            case "thinking", "redacted_thinking":
+                lastWasText = false
+                return [.thinking("")]
             case "text":
-                streamed = true
-                said.append("")
+                return lastWasText ? [.text("\n\n")] : []
+            case "tool_use":
+                guard let id = block["id"] as? String else { return [] }
+                tools.insert(id)
+                lastWasText = false
+                return [.toolStarted(id: id, name: block["name"] as? String ?? "")]
+            default:
                 return []
-            default: return []
             }
         case "content_block_delta":
-            guard let delta = event["delta"] as? [String: Any], delta["type"] as? String == "text_delta", let text = delta["text"] as? String else { return [] }
-            if said.isEmpty { said.append("") }
-            said[said.count - 1] += text
-            return [.progress(.saying(saidSoFar))]
+            guard let delta = event["delta"] as? [String: Any] else { return [] }
+            switch delta["type"] as? String {
+            case "text_delta":
+                guard let text = delta["text"] as? String, !text.isEmpty else { return [] }
+                streamed = true
+                said = true
+                lastWasText = true
+                return [.text(text)]
+            case "thinking_delta":
+                guard let text = delta["thinking"] as? String, !text.isEmpty else { return [] }
+                return [.thinking(text)]
+            default:
+                return []
+            }
+        case "message_delta":
+            guard let usage = event["usage"] as? [String: Any] else { return [] }
+            counted = true
+            return [.usage(Self.usage(usage))]
         default:
             return []
         }
     }
 
-    private mutating func block(_ block: [String: Any]) -> [ClaudeStreamEvent] {
+    private mutating func block(_ block: [String: Any]) -> [TurnEvent] {
         switch block["type"] as? String {
         case "tool_use":
-            return [.progress(.working(Self.describe(block["name"] as? String ?? "", block["input"] as? [String: Any] ?? [:])))]
+            guard let id = block["id"] as? String else { return [] }
+            let name = block["name"] as? String ?? ""
+            let input = block["input"] as? [String: Any] ?? [:]
+            var events: [TurnEvent] = []
+            if !tools.contains(id) {
+                tools.insert(id)
+                events.append(.toolStarted(id: id, name: name))
+            }
+            lastWasText = false
+            return events + [.toolInput(id: id, input: ClaudeCode.json(input), target: Self.target(name, input))]
         case "text" where !streamed:
             guard let text = block["text"] as? String, !text.isEmpty else { return [] }
-            said.append(text)
-            return [.progress(.saying(saidSoFar))]
+            let events: [TurnEvent] = lastWasText ? [.text("\n\n"), .text(text)] : [.text(text)]
+            said = true
+            lastWasText = true
+            return events
+        case "thinking" where !streamed:
+            guard let text = block["thinking"] as? String, !text.isEmpty else { return [] }
+            lastWasText = false
+            return [.thinking(text)]
         default:
             return []
         }
     }
 
-    private var saidSoFar: String {
-        said.filter { !$0.isEmpty }.joined(separator: "\n\n")
+    /// What a tool acts on, short: a file by its name alone, a command as it was typed, a search by its pattern.
+    static func target(_ tool: String, _ input: [String: Any]) -> String {
+        if let path = input["file_path"] as? String { return (path as NSString).lastPathComponent }
+        if let command = input["command"] as? String { return command }
+        if let pattern = input["pattern"] as? String { return pattern }
+        return ""
     }
 
-    /// A tool call in a few words, naming the file by its name alone.
-    static func describe(_ tool: String, _ input: [String: Any]) -> String {
-        let file = (input["file_path"] as? String).map { ($0 as NSString).lastPathComponent }
-        switch tool {
-        case "Read": return "Reading \(file ?? "a file")"
-        case "Edit": return "Editing \(file ?? "the scene")"
-        case "Write": return "Writing \(file ?? "the scene")"
-        case "Bash":
-            let command = input["command"] as? String ?? ""
-            return command.contains(" check ") ? "Checking the scene" : "Running \(command)"
-        default: return "Using \(tool)"
-        }
+    /// A request's tokens, from a `usage` object.
+    static func usage(_ usage: [String: Any]) -> Usage {
+        Usage(input: usage["input_tokens"] as? Int ?? 0, cacheWrite: usage["cache_creation_input_tokens"] as? Int ?? 0,
+              cacheRead: usage["cache_read_input_tokens"] as? Int ?? 0, output: usage["output_tokens"] as? Int ?? 0)
+    }
+
+    /// A tool result's words: its text, or the text items of its content joined; nil when it has none.
+    static func text(of content: Any?) -> String? {
+        if let text = content as? String { return text }
+        guard let items = content as? [[String: Any]] else { return nil }
+        let texts = items.compactMap { $0["type"] as? String == "text" ? $0["text"] as? String : nil }
+        return texts.isEmpty ? nil : texts.joined(separator: "\n")
     }
 
     private static func failure(_ result: [String: Any]) -> String {
@@ -259,6 +325,14 @@ public struct ClaudeStreamReader {
         case let subtype?: return "Claude Code stopped: \(subtype)."
         case nil: return "Claude Code stopped without saying why."
         }
+    }
+}
+
+extension ClaudeCode {
+    /// A tool's input as JSON text, its keys sorted so the same input always reads the same.
+    static func json(_ object: [String: Any]) -> String {
+        guard let data = try? JSONSerialization.data(withJSONObject: object, options: [.sortedKeys, .withoutEscapingSlashes]) else { return "{}" }
+        return String(decoding: data, as: UTF8.self)
     }
 }
 
@@ -310,7 +384,7 @@ public final class ClaudeCodeConnection: Connection {
         }
     }
 
-    public func send(_ request: PromptRequest, progress: @escaping @Sendable (ConnectionProgress) -> Void) async throws -> String {
+    public func send(_ request: PromptRequest, report: @escaping @Sendable (TurnEvent) -> Void) async throws {
         guard let claude = ClaudeCode.find(settings) else { throw ClaudeCodeConnection.notInstalled }
         let picture = request.context.frame.flatMap(write)
         // The folder is there before the session runs, so a still it draws has somewhere to land.
@@ -328,7 +402,7 @@ public final class ClaudeCodeConnection: Connection {
                 for event in reader.read(line) {
                     switch event {
                     case .started(let id, _): if id == session.uuidString.lowercased() { begun = true }
-                    case .progress(let step): progress(step)
+                    case .turn(let part): report(part)
                     case .finished, .failed: ending = event
                     }
                 }
@@ -339,7 +413,7 @@ public final class ClaudeCodeConnection: Connection {
         let status = run.wait()
         try Task.checkCancellation()
         switch ending {
-        case .finished(let message): return message
+        case .finished: return
         case .failed(let message): throw ConnectionFailure(message)
         default: throw ConnectionFailure(run.ended(status))
         }
@@ -360,7 +434,7 @@ public final class ClaudeCodeConnection: Connection {
                     switch event {
                     case .started(_, let name): model = name
                     case .finished, .failed: ending = event
-                    case .progress: break
+                    case .turn: break
                     }
                 }
             }

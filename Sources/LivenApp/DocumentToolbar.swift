@@ -1,9 +1,10 @@
-// The document window's toolbar, on Keynote's pattern: from the left the Library toggle, Play, and Insert's items
-// (Shape, a pull-down of the kinds with their symbols; Text, Symbol and Picture; Prop, a pull-down of the props to
-// use), then flexible space, and at the right the inspector's segments, Format, Acts and Document, and the Inspector
-// toggle. Every item sends the menu bar's own action through the responder chain and is validated by the menu bar's
-// own rule (`validate`, which is the window's `validateMenuItem`), so the toolbar and the menus never disagree; the
-// segments show the inspector's `InspectorSegments`. It is customizable and its arrangement kept.
+// The document window's toolbar, on Keynote's pattern: from the left the Sidebar toggle, the sidebar's tabs,
+// Assistant and Library, Play, and Insert's items (Shape, a pull-down of the kinds with their symbols; Text, Symbol
+// and Picture; Prop, a pull-down of the props to use), then flexible space, and at the right the inspector's segments,
+// Format, Acts and Document, and the Inspector toggle. Every item sends the menu bar's own action through the
+// responder chain and is validated by the menu bar's own rule (`validate`, which is the window's `validateMenuItem`),
+// so the toolbar and the menus never disagree; the segments show the inspector's `InspectorSegments`, and the
+// sidebar's tabs the tab the menu's items mark. It is customizable and its arrangement kept.
 
 import AppKit
 import LivenAppCore
@@ -34,13 +35,14 @@ import LivenKit
     }
 
     private enum Item: String, CaseIterable {
-        case library, play, shape, text, symbol, picture, prop, segments, inspector
+        case sidebar, sidebarTabs, play, shape, text, symbol, picture, prop, segments, inspector
 
         var id: NSToolbarItem.Identifier { NSToolbarItem.Identifier("liven." + rawValue) }
 
         var label: String {
             switch self {
-            case .library: return "Library"
+            case .sidebar: return "Sidebar"
+            case .sidebarTabs: return "Sidebar Tab"
             case .play: return "Play"
             case .shape: return "Shape"
             case .text: return "Text"
@@ -54,7 +56,8 @@ import LivenKit
 
         var help: String {
             switch self {
-            case .library: return "Show or hide the library"
+            case .sidebar: return "Show or hide the sidebar"
+            case .sidebarTabs: return "Choose the assistant or the library"
             case .play: return "Play or pause"
             case .shape: return "Insert a shape"
             case .text: return "Insert text"
@@ -68,7 +71,8 @@ import LivenKit
 
         var symbol: String {
             switch self {
-            case .library: return "sidebar.left"
+            case .sidebar: return "sidebar.left"
+            case .sidebarTabs: return "bubble.left.and.text.bubble.right"
             case .play: return "play.fill"
             case .shape: return "square.on.circle"
             case .text, .symbol, .picture: return Inserting.symbol(rawValue)
@@ -81,7 +85,7 @@ import LivenKit
 
     func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
         // Three groups, as Keynote's: the window's own at the left, Insert's in the middle, the inspector's at the right.
-        [Item.library.id, Item.play.id, .flexibleSpace, Item.shape.id, Item.text.id, Item.symbol.id, Item.picture.id, Item.prop.id,
+        [Item.sidebar.id, Item.sidebarTabs.id, Item.play.id, .flexibleSpace, Item.shape.id, Item.text.id, Item.symbol.id, Item.picture.id, Item.prop.id,
          .flexibleSpace, Item.segments.id, Item.inspector.id]
     }
 
@@ -93,7 +97,8 @@ import LivenKit
         guard let item = Item.allCases.first(where: { $0.id == id }) else { return nil }
         let made: NSToolbarItem
         switch item {
-        case .library: made = Button(id, action: #selector(DocumentWindowController.toggleLibrary(_:)), validate: validate)
+        case .sidebar: made = Button(id, action: #selector(DocumentWindowController.toggleSidebar(_:)), validate: validate)
+        case .sidebarTabs: made = SidebarTabs(id, label: item.label, validate: validate)
         case .play: made = Button(id, action: #selector(DocumentWindowController.togglePlayback(_:)), validate: validate, retitles: true)
         case .inspector: made = Button(id, action: #selector(DocumentWindowController.toggleInspector(_:)), validate: validate)
         case .text, .symbol, .picture:
@@ -197,6 +202,32 @@ import LivenKit
             let now = state()
             for s in InspectorSegment.allCases { control.setEnabled(now.offers(s), forSegment: s.rawValue) }
             control.selectedSegment = now.shown.rawValue
+        }
+    }
+
+    /// The sidebar's tabs, Assistant and Library: choosing one sends `chooseSidebarTab` with the tab as the control's
+    /// selected segment; each validation selects the tab the View menu marks, and none while the sidebar is hidden.
+    final class SidebarTabs: NSToolbarItem {
+        private let control: NSSegmentedControl
+        private let check: (NSMenuItem) -> Bool
+
+        init(_ id: NSToolbarItem.Identifier, label: String, validate: @escaping (NSMenuItem) -> Bool) {
+            check = validate
+            control = NSSegmentedControl(labels: SidebarTab.allCases.map(\.title), trackingMode: .selectOne,
+                                         target: nil, action: #selector(DocumentWindowController.chooseSidebarTab(_:)))
+            super.init(itemIdentifier: id)
+            control.setAccessibilityLabel(label)
+            for t in SidebarTab.allCases { control.setWidth(78, forSegment: t.rawValue) }
+            view = control
+            autovalidates = true
+        }
+
+        override func validate() {
+            control.selectedSegment = -1
+            for t in SidebarTab.allCases {
+                let probe = DocumentToolbar.probe(#selector(DocumentWindowController.chooseSidebarTab(_:)), t.rawValue)
+                if check(probe), probe.state == .on { control.selectedSegment = t.rawValue }
+            }
         }
     }
 

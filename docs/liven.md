@@ -490,8 +490,9 @@ sources, plist and icon. Its code is `Sources/LivenApp/` (AppKit, no SwiftUI)
 over `Sources/LivenAppCore/`, the logic that needs no window and is tested in
 `Tests/LivenAppTests/`.
 
-Beside the scenes it keeps a library, one folder of styles, props and
-templates shown in a panel down the window's left side, and it exports a
+Down the window's left, the full height, is the sidebar: the assistant,
+where a sentence goes to an AI that writes the scene, and the library, one
+folder of styles, props and templates, its second tab. The app exports a
 scene, or every scene of a folder, as a movie in three formats, as frames
 or as stills.
 
@@ -823,8 +824,15 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   all there, and the inspector's title names its preset ("Pill · Tug"). The
   engine and the command draw every kind and the `pile` choreography
   whichever presets are installed.
-- **The library panel.** View, "Show Library" (⌥⌘L) shows a panel down the
-  window's left side, for every window; it starts hidden. It lists Props,
+- **The sidebar.** Down the window's left, the full height, about 360
+  points wide, with Assistant and Library at its head and in the toolbar.
+  Drag its right edge to make it wider or narrower, from 260 to 640 points;
+  every window keeps the width. View, "Hide Sidebar" (⌃⌘S), or the
+  toolbar's sidebar button, hides and shows it in every window; View,
+  "Assistant" (⌥⌘K) and "Library" (⌥⌘L) choose a tab, showing the sidebar
+  where it was hidden. The canvas, the timeline under it and the inspector
+  have the rest of the window.
+- **The library.** The sidebar's Library tab lists Props,
   Styles and Templates, each item a picture drawn by the engine over its
   name: a prop with its params' defaults in the style the scene names (the
   built-in look where the prop does not draw in that one), a style as its
@@ -1003,9 +1011,13 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   Cancel removes the file under way and keeps the scenes already finished.
   It ends in a list: each file written, each file passed over with why,
   each scene that failed in the engine's words, with Show in Finder.
-- **The prompt.** Under the transport is the prompt entry, which works as
-  Tug's does: an editor three lines tall that grows upward with what is
-  typed, to twenty lines, and then scrolls. Say what to change ("add a small
+- **The assistant.** The sidebar's Assistant tab is the transcript, a
+  status bar and the prompt entry, top to bottom, drawn by Clay
+  (`Sources/Clay/`), a port of Tug's transcript in AppKit. The entry works
+  as Tug's does: three lines tall at rest, it grows with what is typed to
+  half the sidebar's height and then scrolls, and it styles its markdown as
+  it is typed (headings, emphasis, code, links, quotes, lists) without
+  hiding a character of it. Say what to change ("add a small
   green circle near the bottom", "make this one blue") and press the round
   arrow button, or Shift-Return or ⌘Return; Return makes a new line. ⌘↑ at
   the start of the text and ⌘↓ at its end, or ⌥↑ and ⌥↓ anywhere, walk the
@@ -1015,23 +1027,33 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   itself, and the canvas redraws as it does. With the prompt go the
   playhead's time, the addresses of what is selected, and one picture of the
   canvas at the playhead, so "this one" and "that looks crowded" mean
-  something. The triangle beside the status line
-  opens the exchange: what was asked, each step the AI took ("Reading
-  hello.toml", "Checking the scene") and what it said it did. The arrow turns
+  something. The transcript shows each prompt as a row, "You" and its time,
+  and each reply under it with the model's name: a line for each step the
+  AI took ("Read hello.liven", a dot beside it), what it said drawn as
+  markdown, with code fences under a header carrying the language and a
+  Copy button, and a wave while it works. When a turn ends the wave gives
+  way to one line, `OK • 8.4s • 18.7K tokens • Copy`, with Interrupted or
+  Error in place of OK; each row's Copy puts its own words on the
+  pasteboard. The transcript keeps its last line in view until it is
+  scrolled up, and follows again when it is scrolled back down or a prompt
+  is sent. The status bar's three cells say what the turn is doing (Idle,
+  Waiting, Streaming, Working, Done, Error, Stopped), how long it has run,
+  and the context used over the model's window, orange past 75% and red
+  past 90%. The arrow turns
   into a red square while it works; the square, Escape or ⌘. ends the request
   and leaves whatever was already written. A prompt sent while one is at work
   (Shift-Return, or the plus beside the square) waits and goes when that one
   ends; stopping puts the prompts that waited back in the editor. The name
-  under the editor is the connection in use, and opens the AI settings.
+  under the entry is the connection in use, and opens the AI settings.
   A prompt is one undo step: Edit, "Undo Prompt" gives back the
   file's bytes as they were before it was sent. A document keeps one
   conversation while it is open, so a prompt can follow on from the last; it
   is not kept between launches. A request that fails says why in the
-  connection's own words, with a button to the AI settings.
+  connection's own words, with a button to the AI settings under the entry.
 - **Settings.** Liven, "Settings…" (⌘,) has four panes, chosen in its
   toolbar: each a form of labels on the left and controls on the right, the
   window as tall as the pane, with a line of help under a control only where
-  its label does not say enough. The panel toggles (inspector, library,
+  its label does not say enough. The panel toggles (sidebar, inspector,
   timeline) are the window's and stay in View.
   - *General:* the library folder, as a pop-up showing the folder with
     Choose…, Reveal in Finder and No Library; and New scenes, the canvas
@@ -1075,7 +1097,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     declined requests from its recommended fallback model in the same call.
 
   On first use the app chooses Claude Code if it is installed and signed in,
-  else the API if a key is set; with neither, the prompt area says "Set up an
+  else the API if a key is set; with neither, the assistant says "Set up an
   AI connection to use the prompt" beside a button to the AI pane. The app
   carries this reference (`liven.md`) and the `liven` command in its
   resources, and both connections are told to read the one and check with

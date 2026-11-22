@@ -2,8 +2,8 @@ import LivenAppCore
 import LivenKit
 import XCTest
 
-/// The prompt area's logic: which connection it uses on first use, the exchange it shows as a request runs, and the
-/// one undo step a prompt makes, undone through the same guarded save as every other step.
+/// The prompt area's logic: which connection it uses on first use, and the one undo step a prompt makes, undone
+/// through the same guarded save as every other step.
 final class PromptingTests: XCTestCase {
     func testTheChosenConnectionStandsAndFirstUseChoosesClaudeCodeThenTheAPI() {
         XCTAssertEqual(ConnectionChoice.choose(saved: .anthropicAPI, claudeReady: true, apiKeySet: false), .anthropicAPI)
@@ -11,39 +11,6 @@ final class PromptingTests: XCTestCase {
         XCTAssertEqual(ConnectionChoice.choose(saved: nil, claudeReady: true, apiKeySet: true), .claudeCode)
         XCTAssertEqual(ConnectionChoice.choose(saved: nil, claudeReady: false, apiKeySet: true), .anthropicAPI)
         XCTAssertNil(ConnectionChoice.choose(saved: nil, claudeReady: false, apiKeySet: false))
-    }
-
-    func testTheExchangeFollowsARequestAndKeepsItsTurnsNewestLast() {
-        var exchange = Exchange()
-        exchange.begin("draw a cable")
-        XCTAssertTrue(exchange.running)
-        XCTAssertEqual(exchange.turns.last?.now, "Waiting for the AI…")
-        exchange.apply(.thinking)
-        XCTAssertEqual(exchange.turns.last?.now, "Thinking…")
-        exchange.apply(.working("Reading cable.toml"))
-        exchange.apply(.working("Reading cable.toml"))
-        XCTAssertEqual(exchange.turns.last?.now, "Reading cable.toml…")
-        exchange.apply(.saying("I drew"))
-        exchange.apply(.saying("I drew a cable."))
-        XCTAssertEqual(exchange.turns.last?.now, "Writing…")
-        exchange.apply(.working("Checking the scene"))
-        XCTAssertEqual(exchange.turns.last?.now, "Checking the scene…")
-        exchange.end(.finished("I drew a cable from the phone to the plug."))
-        XCTAssertFalse(exchange.running)
-        XCTAssertEqual(exchange.turns.last?.steps, ["Reading cable.toml", "Checking the scene"])
-        XCTAssertEqual(exchange.turns.last?.reply, "I drew a cable from the phone to the plug.")
-        // Nothing arrives at a turn that has ended.
-        exchange.apply(.saying("late"))
-        XCTAssertEqual(exchange.turns.last?.reply, "I drew a cable from the phone to the plug.")
-
-        exchange.begin("make the plug bigger")
-        exchange.end(.failed("Not logged in · Please run /login"))
-        exchange.begin("again")
-        exchange.apply(.saying("Half"))
-        exchange.end(.stopped)
-        XCTAssertEqual(exchange.turns.map(\.prompt), ["draw a cable", "make the plug bigger", "again"])
-        XCTAssertEqual(exchange.turns.map(\.state), [.finished, .failed, .stopped])
-        XCTAssertEqual(exchange.turns[2].reply, "Half")
     }
 
     func testAPromptIsOneUndoStepBackToTheBytesFromBeforeTheSend() throws {

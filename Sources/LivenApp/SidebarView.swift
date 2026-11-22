@@ -1,0 +1,408 @@
+// The sidebar down a document window's left, the full height, with a segmented control at its head choosing between
+// its two tabs: the assistant, which is Clay's transcript, its status bar and its prompt entry, top to bottom; and the
+// library. Its trailing edge drags to make it wider or narrower within `SidebarWidth`'s limits, and the window keeps
+// what it was dragged to for every window.
+//
+// The assistant's entry is Clay's, styled as typed and growing to half the sidebar's height before it scrolls, with
+// Liven's keys: Return makes a new line and Shift-Return (or ⌘Return) sends; Escape or ⌘. stops a request. A prompt
+// sent while a request runs waits its turn, and a plus beside the square sends it so. ⌘↑ at the start of the text and
+// ⌘↓ at its end, or ⌥↑ and ⌥↓ anywhere, walk the prompts sent before (`PromptHistory`). Under the entry is its toolbar,
+// with the connection in use at its centre and the send button at its trailing end, a square to stop while a request
+// runs. With no connection ready, the entry gives way to one line and a button to the AI settings.
+
+import AppKit
+import Clay
+import LivenAppCore
+
+final class SidebarView: NSView {
+    let assistant = AssistantView()
+    let library = LibraryPanel()
+    /// A tab chosen from the control at the head.
+    var onTab: ((SidebarTab) -> Void)?
+    /// The edge dragged to a width, and whether the drag has ended.
+    var onWidth: ((CGFloat, Bool) -> Void)?
+
+    private let tabs = NSSegmentedControl(labels: SidebarTab.allCases.map(\.title), trackingMode: .selectOne,
+                                          target: nil, action: nil)
+    private let edge = SidebarEdge()
+    private(set) var tab = SidebarTab.assistant
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        tabs.target = self
+        tabs.action = #selector(choseTab)
+        tabs.controlSize = .regular
+        tabs.segmentDistribution = .fillEqually
+        tabs.setAccessibilityLabel("Sidebar")
+        let line = NSBox()
+        line.boxType = .separator
+        let headRule = NSBox()
+        headRule.boxType = .separator
+        edge.onDrag = { [weak self] dx, ended in
+            guard let self else { return }
+            self.onWidth?(self.edge.startWidth + dx, ended)
+        }
+        edge.width = { [weak self] in self?.bounds.width ?? 0 }
+        for v in [tabs, headRule, assistant, library, line, edge] as [NSView] {
+            v.translatesAutoresizingMaskIntoConstraints = false
+            addSubview(v)
+        }
+        NSLayoutConstraint.activate([
+            tabs.topAnchor.constraint(equalTo: topAnchor, constant: 8),
+            tabs.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 12),
+            tabs.trailingAnchor.constraint(equalTo: line.leadingAnchor, constant: -12),
+            headRule.topAnchor.constraint(equalTo: tabs.bottomAnchor, constant: 8),
+            headRule.leadingAnchor.constraint(equalTo: leadingAnchor),
+            headRule.trailingAnchor.constraint(equalTo: line.leadingAnchor),
+            line.topAnchor.constraint(equalTo: topAnchor),
+            line.bottomAnchor.constraint(equalTo: bottomAnchor),
+            line.trailingAnchor.constraint(equalTo: trailingAnchor),
+            line.widthAnchor.constraint(equalToConstant: 1),
+            edge.topAnchor.constraint(equalTo: topAnchor),
+            edge.bottomAnchor.constraint(equalTo: bottomAnchor),
+            edge.centerXAnchor.constraint(equalTo: line.centerXAnchor),
+            edge.widthAnchor.constraint(equalToConstant: 7),
+        ])
+        for v in [assistant, library] as [NSView] {
+            NSLayoutConstraint.activate([
+                v.topAnchor.constraint(equalTo: headRule.bottomAnchor),
+                v.leadingAnchor.constraint(equalTo: leadingAnchor),
+                v.trailingAnchor.constraint(equalTo: line.leadingAnchor),
+                v.bottomAnchor.constraint(equalTo: bottomAnchor),
+            ])
+        }
+        show(tab: .assistant)
+    }
+
+    required init?(coder: NSCoder) { fatalError("made in code") }
+
+    /// Shows a tab. The library lists and watches its folders only while it shows.
+    func show(tab: SidebarTab) {
+        self.tab = tab
+        tabs.selectedSegment = tab.rawValue
+        assistant.isHidden = tab != .assistant
+        library.isHidden = tab != .library
+        library.shown(!isHidden && tab == .library)
+    }
+
+    /// The sidebar shown or hidden; hidden, the library reads and watches nothing.
+    func shown(_ shown: Bool) {
+        isHidden = !shown
+        library.shown(shown && tab == .library)
+    }
+
+    @objc private func choseTab() {
+        guard let tab = SidebarTab(rawValue: tabs.selectedSegment) else { return }
+        onTab?(tab)
+    }
+}
+
+/// The sidebar's trailing edge, which drags.
+private final class SidebarEdge: NSView {
+    var onDrag: ((CGFloat, Bool) -> Void)?
+    var width: () -> CGFloat = { 0 }
+    private(set) var startWidth: CGFloat = 0
+    private var startX: CGFloat = 0
+
+    override func resetCursorRects() { addCursorRect(bounds, cursor: .resizeLeftRight) }
+
+    override func mouseDown(with event: NSEvent) {
+        startWidth = width()
+        startX = event.locationInWindow.x
+    }
+
+    override func mouseDragged(with event: NSEvent) { onDrag?(event.locationInWindow.x - startX, false) }
+
+    override func mouseUp(with event: NSEvent) { onDrag?(event.locationInWindow.x - startX, true) }
+}
+
+/// The assistant's tab: the transcript, the status bar and the entry, top to bottom.
+final class AssistantView: NSView, NSTextViewDelegate {
+    var onSend: ((String) -> Void)?
+    var onStop: (() -> Void)?
+    var onOpenSettings: (() -> Void)?
+    /// What is typed changed, or the prompts sent before did: the window keeps both for the scene.
+    var onDraft: ((String) -> Void)?
+    var onHistory: ((PromptHistory) -> Void)?
+    /// The prompts sent before, which the arrows walk.
+    var history = PromptHistory()
+
+    static let toolbarHeight: CGFloat = 44
+
+    let transcriptView = ClayTranscriptView()
+    let statusBar = ClayStatusBarView()
+    private let input = PromptTextView()
+    private lazy var entry = ClayEntryView(textView: input)
+    private let sendButton = SubmitButton()
+    private let queueButton = SubmitButton()
+    private let queued = NSTextField(labelWithString: "")
+    private let connection = NSButton(title: "", target: nil, action: nil)
+    private let settingsButton = NSButton(title: "AI Settings…", target: nil, action: nil)
+    private let setUp = NSTextField(wrappingLabelWithString: "Set up an AI connection to use the prompt.")
+    private let setUpButton = NSButton(title: "Open AI Settings…", target: nil, action: nil)
+    private var running = false
+    private var ready: Bool?
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        statusBar.windowSize = ModelWindows.window(for:)
+
+        input.delegate = self
+        input.placeholder = "Say what to liven."
+        input.onSubmit = { [weak self] in self?.send() }
+        input.onWalk = { [weak self] back in self?.walk(back: back) ?? false }
+        // The window's undo manager is the document's, one step per saved change; typing is not one.
+        input.allowsUndo = false
+        sendButton.target = self
+        sendButton.action = #selector(sendOrStop)
+        queueButton.kind = .queue
+        queueButton.toolTip = "Queue prompt (⇧Return)"
+        queueButton.setAccessibilityLabel("Queue prompt")
+        queueButton.target = self
+        queueButton.action = #selector(queue)
+        queueButton.isHidden = true
+        queued.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+        queued.textColor = .secondaryLabelColor
+        connection.isBordered = false
+        connection.controlSize = .small
+        connection.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+        connection.contentTintColor = .secondaryLabelColor
+        connection.toolTip = "How the prompt reaches the AI. Click to change it."
+        connection.target = self
+        connection.action = #selector(openSettings)
+        connection.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        for button in [settingsButton, setUpButton] {
+            button.target = self
+            button.action = #selector(openSettings)
+            button.controlSize = .small
+        }
+        settingsButton.isHidden = true
+        setUp.textColor = .secondaryLabelColor
+        setUp.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+
+        let rule = NSBox()
+        rule.boxType = .separator
+        for v in [transcriptView, statusBar, rule, entry, settingsButton, queued, connection, queueButton, sendButton,
+                  setUp, setUpButton] as [NSView] {
+            v.translatesAutoresizingMaskIntoConstraints = false
+            addSubview(v)
+        }
+        NSLayoutConstraint.activate([
+            transcriptView.topAnchor.constraint(equalTo: topAnchor),
+            transcriptView.leadingAnchor.constraint(equalTo: leadingAnchor),
+            transcriptView.trailingAnchor.constraint(equalTo: trailingAnchor),
+            transcriptView.bottomAnchor.constraint(equalTo: statusBar.topAnchor),
+            statusBar.leadingAnchor.constraint(equalTo: leadingAnchor),
+            statusBar.trailingAnchor.constraint(equalTo: trailingAnchor),
+            rule.topAnchor.constraint(equalTo: statusBar.bottomAnchor),
+            rule.leadingAnchor.constraint(equalTo: leadingAnchor),
+            rule.trailingAnchor.constraint(equalTo: trailingAnchor),
+            entry.topAnchor.constraint(equalTo: rule.bottomAnchor),
+            entry.leadingAnchor.constraint(equalTo: leadingAnchor),
+            entry.trailingAnchor.constraint(equalTo: trailingAnchor),
+            entry.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -Self.toolbarHeight),
+            sendButton.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -12),
+            sendButton.centerYAnchor.constraint(equalTo: bottomAnchor, constant: -Self.toolbarHeight / 2),
+            queueButton.trailingAnchor.constraint(equalTo: sendButton.leadingAnchor, constant: -8),
+            queueButton.centerYAnchor.constraint(equalTo: sendButton.centerYAnchor),
+            settingsButton.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 12),
+            settingsButton.centerYAnchor.constraint(equalTo: sendButton.centerYAnchor),
+            queued.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 12),
+            queued.centerYAnchor.constraint(equalTo: sendButton.centerYAnchor),
+            connection.centerXAnchor.constraint(equalTo: centerXAnchor).withPriority(.defaultLow),
+            connection.centerYAnchor.constraint(equalTo: sendButton.centerYAnchor),
+            connection.leadingAnchor.constraint(greaterThanOrEqualTo: queued.trailingAnchor, constant: 8),
+            connection.trailingAnchor.constraint(lessThanOrEqualTo: queueButton.leadingAnchor, constant: -8),
+            setUp.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 12),
+            setUp.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor, constant: -12),
+            setUp.topAnchor.constraint(equalTo: entry.topAnchor, constant: 12),
+            setUpButton.leadingAnchor.constraint(equalTo: setUp.leadingAnchor),
+            setUpButton.topAnchor.constraint(equalTo: setUp.bottomAnchor, constant: 8),
+        ])
+        show(Transcript(), running: false, ready: nil)
+    }
+
+    required init?(coder: NSCoder) { fatalError("made in code") }
+
+    /// The entry grows to a share of the sidebar's height, which is this view's and its head's.
+    override func layout() {
+        super.layout()
+        let height = superview?.bounds.height ?? bounds.height
+        if entry.hostHeight != height { entry.hostHeight = height }
+    }
+
+    /// The editor, for the window to focus.
+    var field: NSView { input }
+
+    /// What is typed and not sent.
+    var draft: String {
+        get { input.string }
+        set {
+            input.string = newValue
+            edited()
+        }
+    }
+
+    /// Shows the transcript as it stands, whether a request runs, and whether a connection is ready (none while that
+    /// is still being found out, when the entry stays but cannot send), and how many prompts wait on the one running.
+    func show(_ transcript: Transcript, running: Bool, ready: Bool?, queued count: Int = 0) {
+        self.running = running
+        self.ready = ready
+        let name = Settings().connection?.title ?? ""
+        transcriptView.connectionName = name.isEmpty ? "AI" : name
+        transcriptView.show(transcript)
+        statusBar.show(transcript)
+        sendButton.kind = running ? .stop : .send
+        sendButton.toolTip = running ? "Stop (Esc)" : "Send prompt (⇧Return)"
+        sendButton.setAccessibilityLabel(running ? "Stop" : "Send prompt")
+        sendButton.isEnabled = running || ready == true
+        let unready = ready == false
+        entry.isHidden = unready
+        sendButton.isHidden = unready
+        connection.isHidden = unready
+        connection.title = name
+        setUp.isHidden = !unready
+        setUpButton.isHidden = !unready
+        input.isEditable = !unready
+        queued.stringValue = running && count > 0 ? "\(count) queued" : ""
+        let failed: Bool
+        if case .failed = transcript.turns.last?.outcome { failed = true } else { failed = false }
+        settingsButton.isHidden = !failed || running || unready
+        queued.isHidden = !settingsButton.isHidden
+        showQueueButton()
+    }
+
+    /// A prompt went: the transcript follows its bottom again.
+    func sent() { transcriptView.sent() }
+
+    @objc private func sendOrStop() {
+        if running { onStop?() } else { send() }
+    }
+
+    @objc private func queue() { send() }
+
+    @objc private func openSettings() { onOpenSettings?() }
+
+    /// Sends what is typed; while a request runs the window queues it behind that one. With nothing typed, or no
+    /// connection, it does nothing and the draft stays.
+    private func send() {
+        let text = input.string.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty, running || ready == true else { return }
+        history.sent(text)
+        onHistory?(history)
+        draft = ""
+        onSend?(text)
+    }
+
+    /// One step through the prompts sent before, the caret left on the edge it walked toward so the same key walks
+    /// on. False when there is nothing that way.
+    private func walk(back: Bool) -> Bool {
+        guard let text = back ? history.back(current: input.string) : history.forward(current: input.string) else { return false }
+        draft = text
+        input.setSelectedRange(NSRange(location: back ? 0 : (text as NSString).length, length: 0))
+        input.scrollRangeToVisible(input.selectedRange())
+        return true
+    }
+
+    /// Return makes a new line, as any text view's does; Escape or ⌘. stops the request under way.
+    func textView(_ textView: NSTextView, doCommandBy selector: Selector) -> Bool {
+        guard selector == #selector(NSResponder.cancelOperation(_:)), running else { return false }
+        onStop?()
+        return true
+    }
+
+    func textDidChange(_ notification: Notification) { edited() }
+
+    /// What is typed changed: the entry fits it, the plus comes or goes, and the window hears.
+    private func edited() {
+        entry.fit()
+        showQueueButton()
+        onDraft?(input.string)
+    }
+
+    /// The plus shows while a request runs and something is typed to send after it.
+    private func showQueueButton() {
+        queueButton.isHidden = !running || sendButton.isHidden
+            || input.string.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+}
+
+private extension NSLayoutConstraint {
+    func withPriority(_ priority: NSLayoutConstraint.Priority) -> NSLayoutConstraint {
+        self.priority = priority
+        return self
+    }
+}
+
+/// The prompt's editor: Clay's entry, which styles its markdown as typed and shows a placeholder while empty, with
+/// Liven's keys: it sends on Shift-Return or ⌘Return, and hands the arrows that walk the history to its owner
+/// (`PromptKeys`).
+final class PromptTextView: ClayEntryTextView {
+    var onSubmit: (() -> Void)?
+    /// A step through the history, back or forward; false when there was none to take.
+    var onWalk: ((Bool) -> Bool)?
+
+    private static func isReturn(_ event: NSEvent) -> Bool { event.keyCode == 36 || event.keyCode == 76 }
+
+    override func keyDown(with event: NSEvent) {
+        let keys = event.modifierFlags
+        // While an input method composes, every key is its own.
+        if hasMarkedText() { return super.keyDown(with: event) }
+        if Self.isReturn(event), PromptKeys.enter(shift: keys.contains(.shift), command: keys.contains(.command),
+                                                  option: keys.contains(.option), control: keys.contains(.control)) == .submit {
+            onSubmit?()
+            return
+        }
+        if event.keyCode == 126 || event.keyCode == 125 {
+            let back = event.keyCode == 126, range = selectedRange()
+            let atBoundary = range.length == 0 && range.location == (back ? 0 : (string as NSString).length)
+            if PromptKeys.arrow(option: keys.contains(.option), command: keys.contains(.command), atBoundary: atBoundary) == .history,
+               onWalk?(back) == true {
+                return
+            }
+        }
+        super.keyDown(with: event)
+    }
+
+    /// ⌘Return arrives as a key equivalent, which a text view otherwise lets pass.
+    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        if window?.firstResponder === self, Self.isReturn(event), event.modifierFlags.contains(.command) {
+            onSubmit?()
+            return true
+        }
+        return super.performKeyEquivalent(with: event)
+    }
+}
+
+/// The prompt's buttons, round and filled as Tug's are: an arrow on the accent colour to send, a square on red to
+/// stop, a plus on the accent colour to queue.
+final class SubmitButton: NSButton {
+    static let side: CGFloat = 28
+    enum Kind { case send, stop, queue }
+    var kind = Kind.send { didSet { needsDisplay = true } }
+
+    init() {
+        super.init(frame: NSRect(x: 0, y: 0, width: Self.side, height: Self.side))
+        title = ""
+        isBordered = false
+        setButtonType(.momentaryChange)
+    }
+
+    required init?(coder: NSCoder) { fatalError("made in code") }
+
+    override var intrinsicContentSize: NSSize { NSSize(width: Self.side, height: Self.side) }
+    override var isEnabled: Bool { didSet { needsDisplay = true } }
+
+    override func draw(_ dirtyRect: NSRect) {
+        let fill: NSColor = !isEnabled ? .quaternaryLabelColor : kind == .stop ? .systemRed : .controlAccentColor
+        (isHighlighted ? fill.blended(withFraction: 0.2, of: .black) ?? fill : fill).setFill()
+        NSBezierPath(ovalIn: bounds).fill()
+        let name = switch kind { case .send: "arrow.up"; case .stop: "stop.fill"; case .queue: "plus" }
+        let config = NSImage.SymbolConfiguration(pointSize: kind == .stop ? 10 : 13, weight: .bold)
+            .applying(.init(paletteColors: [isEnabled ? .white : .tertiaryLabelColor]))
+        guard let glyph = NSImage(systemSymbolName: name, accessibilityDescription: nil)?
+            .withSymbolConfiguration(config) else { return }
+        let size = glyph.size
+        glyph.draw(in: NSRect(x: bounds.midX - size.width / 2, y: bounds.midY - size.height / 2, width: size.width, height: size.height))
+    }
+}

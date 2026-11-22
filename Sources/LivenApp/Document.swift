@@ -12,6 +12,7 @@
 // they clear nothing while it runs.
 
 import AppKit
+import Clay
 import LivenAppCore
 import LivenKit
 import UniformTypeIdentifiers
@@ -47,8 +48,8 @@ final class Document: NSDocument {
     /// The files besides the scene file as they were when last read: what tells another file's change from the
     /// app's own save of the scene.
     private var others: ChangeDetector.Reading = [:]
-    /// The exchange of this document's prompts, which lives as long as the document is open.
-    private(set) var exchange = Exchange()
+    /// The transcript of this document's prompts, which lives as long as the document is open.
+    private(set) var transcript = Transcript()
     /// The request under way, which Stop cancels.
     private var prompting: Task<Void, Never>?
     /// The document's Claude Code connection, kept so that its prompts are one conversation.
@@ -361,37 +362,37 @@ final class Document: NSDocument {
     }
 
     /// Sends the prompt about this scene, with what the user is looking at, through the chosen connection. The
-    /// exchange takes what comes back as it arrives; `update` is told each time it changes. However it ends, the file
+    /// transcript takes what comes back as it arrives; `update` is told each time it changes. However it ends, the file
     /// it left is read and the prompt is one undo step.
     func send(_ prompt: String, context: PromptContext, update: @escaping () -> Void) {
         guard prompting == nil, let url = fileURL else { return }
-        exchange.begin(prompt)
+        transcript.begin(prompt)
         let before = PromptUndo(before: (try? String(contentsOf: url, encoding: .utf8)) ?? "")
         guard let connection else {
-            exchange.end(.failed("No AI connection is chosen."))
+            transcript.finish(.failed("No AI connection is chosen."))
             update()
             return
         }
         prompting = Task { [weak self] in
-            let outcome: Exchange.Outcome
+            let outcome: Outcome
             do {
-                let message = try await connection.send(PromptRequest(prompt: prompt, scene: url, context: context)) { step in
+                try await connection.send(PromptRequest(prompt: prompt, scene: url, context: context)) { event in
                     DispatchQueue.main.async {
-                        self?.exchange.apply(step)
+                        self?.transcript.apply(event)
                         update()
                     }
                 }
-                outcome = .finished(message)
+                outcome = .finished
             } catch is CancellationError {
                 outcome = .stopped
             } catch {
                 outcome = .failed("\(error)")
             }
-            // After any progress already queued, so the closing message is the last word.
+            // After any events already queued, so the turn ends after the last of its reply.
             DispatchQueue.main.async {
                 guard let self else { return }
                 self.prompting = nil
-                self.exchange.end(outcome)
+                self.transcript.finish(outcome)
                 self.promptEnded(before, at: url)
                 update()
             }

@@ -238,12 +238,6 @@ public extension Settings {
     /// The library, where one is chosen.
     var library: Library? { libraryFolder.map(Library.init) }
 
-    /// Whether windows show the library panel: hidden until View ▸ Show Library says otherwise, for every window.
-    var libraryShown: Bool {
-        get { defaults.bool(forKey: "LibraryShown") }
-        nonmutating set { defaults.set(newValue, forKey: "LibraryShown") }
-    }
-
     /// Use No Library: no library folder, and no styles folder from before there was one either, so every scene
     /// is back to the built-in look.
     func clearLibrary() {

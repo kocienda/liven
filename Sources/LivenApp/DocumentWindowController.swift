@@ -10,11 +10,12 @@
 // An export draws on the same queue as the window, so the drawing is only ever drawn by one thread at a time; the
 // window waits its turn behind it, and plays nothing while the export's sheet is up.
 //
-// Under the timeline is the prompt area, where a sentence goes to the AI connection and the AI writes the scene; the
-// window redraws each change it makes as the watch sees it.
+// Down the window's left, the full height, is the sidebar: the assistant, where a sentence goes to the AI connection
+// and the AI writes the scene, and the library, its second tab. The window redraws each change the AI makes as the
+// watch sees it. View ▸ Hide Sidebar takes it away in every window; its edge drags its width, kept for every window.
 //
-// Along the window's right edge, the full height, is the inspector; the canvas, the timeline and the prompt keep
-// everything to its left. View ▸ Hide Inspector takes it away in every window and gives the canvas the width.
+// Along the window's right edge, the full height, is the inspector; the canvas and the timeline keep everything
+// between the two. View ▸ Hide Inspector takes it away in every window and gives the canvas the width.
 //
 // The boundary between the canvas and the timeline drags, the canvas keeping `leastCanvas`; the height is kept for
 // every window. View ▸ Hide Timeline folds it, in every window, to its strip and ruler, which still play and scrub.
@@ -40,14 +41,13 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     private let timelineView = TimelineView()
     private let message = NSTextField(wrappingLabelWithString: "")
     private let errorBar = ErrorBar()
-    private let prompt = PromptView()
     private let inspector = InspectorView()
-    /// The library panel, down the left side.
-    private let libraryPanel = LibraryPanel()
-    /// The panel's width: `LibraryPanel.width` while it shows, none while it is hidden.
-    private var libraryWidth: NSLayoutConstraint!
-    /// Whether the panel shows; nil until the window has first said.
-    private var libraryShown: Bool?
+    /// The sidebar down the left side, its assistant and its library.
+    private let sidebar = SidebarView()
+    private var prompt: AssistantView { sidebar.assistant }
+    private var libraryPanel: LibraryPanel { sidebar.library }
+    /// The sidebar's width: as dragged while it shows, none while it is hidden.
+    private var sidebarWidth: NSLayoutConstraint!
     /// The inspector's width: `InspectorView.width` while it shows, none while it is hidden.
     private var inspectorWidth: NSLayoutConstraint!
     /// The timeline's height: as dragged while it shows its rows, the strip and the ruler while it is folded.
@@ -57,7 +57,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     private var timelineGone: NSLayoutConstraint!
     /// The least a window's content can be beside the inspector.
     static let leastContent = NSSize(width: 480, height: 300)
-    /// The least height the canvas keeps however tall the prompt's editor grows.
+    /// The least height the canvas keeps however tall the timeline is dragged.
     static let leastCanvas: CGFloat = 80
     /// Whether a connection is ready for the prompt; nil while that is being found out.
     private var connectionReady: Bool?
@@ -130,13 +130,12 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     init(document doc: Document) {
         self.doc = doc
         var size = Self.contentSize(for: doc.scene?.drawing)
-        size.height += Self.timelineHeight(Settings()) + PromptView.restingHeight
+        size.height += Self.timelineHeight(Settings())
         // A tall scene's canvas is narrower than the least a window can be: the window opens at that least.
         size.width = max(size.width, Self.leastContent.width)
         let shown = Settings().inspectorShown
         if shown { size.width += InspectorView.width }
-        let libraryShown = Settings().libraryShown
-        if libraryShown { size.width += LibraryPanel.width }
+        if Settings().sidebarShown { size.width += Settings().sidebarWidth }
         let w = NSWindow(contentRect: NSRect(origin: .zero, size: size),
                          styleMask: [.titled, .closable, .miniaturizable, .resizable],
                          backing: .buffered, defer: true)
@@ -153,7 +152,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         let content = DropView()
         content.onOver = { [weak self] in self?.takesDrops ?? false }
         content.onDrop = { [weak self] pasteboard, point in self?.dropped(pasteboard, at: point) ?? false }
-        for v in [canvas, timelineView, prompt, message, errorBar, inspector, libraryPanel] as [NSView] {
+        for v in [canvas, timelineView, message, errorBar, inspector, sidebar] as [NSView] {
             v.translatesAutoresizingMaskIntoConstraints = false
             content.addSubview(v)
         }
@@ -162,7 +161,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         message.font = .monospacedSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)
         message.textColor = .secondaryLabelColor
         inspectorWidth = inspector.widthAnchor.constraint(equalToConstant: InspectorView.width)
-        libraryWidth = libraryPanel.widthAnchor.constraint(equalToConstant: LibraryPanel.width)
+        sidebarWidth = sidebar.widthAnchor.constraint(equalToConstant: Settings().sidebarWidth)
         // Below the window's own size: a window too short for it gives the timeline less, never the canvas.
         timelineHeight = timelineView.heightAnchor.constraint(equalToConstant: Self.timelineHeight(Settings()))
         timelineHeight.priority = NSLayoutConstraint.Priority(490)
@@ -173,21 +172,18 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             inspector.bottomAnchor.constraint(equalTo: content.bottomAnchor),
             inspector.trailingAnchor.constraint(equalTo: content.trailingAnchor),
             inspectorWidth,
-            libraryPanel.topAnchor.constraint(equalTo: content.topAnchor),
-            libraryPanel.bottomAnchor.constraint(equalTo: content.bottomAnchor),
-            libraryPanel.leadingAnchor.constraint(equalTo: content.leadingAnchor),
-            libraryWidth,
-            canvas.leadingAnchor.constraint(equalTo: libraryPanel.trailingAnchor),
+            sidebar.topAnchor.constraint(equalTo: content.topAnchor),
+            sidebar.bottomAnchor.constraint(equalTo: content.bottomAnchor),
+            sidebar.leadingAnchor.constraint(equalTo: content.leadingAnchor),
+            sidebarWidth,
+            canvas.leadingAnchor.constraint(equalTo: sidebar.trailingAnchor),
             canvas.trailingAnchor.constraint(equalTo: inspector.leadingAnchor),
             canvas.topAnchor.constraint(equalTo: content.topAnchor),
             canvas.bottomAnchor.constraint(equalTo: timelineView.topAnchor),
             canvas.heightAnchor.constraint(greaterThanOrEqualToConstant: Self.leastCanvas),
-            timelineView.leadingAnchor.constraint(equalTo: libraryPanel.trailingAnchor),
+            timelineView.leadingAnchor.constraint(equalTo: sidebar.trailingAnchor),
             timelineView.trailingAnchor.constraint(equalTo: inspector.leadingAnchor),
-            timelineView.bottomAnchor.constraint(equalTo: prompt.topAnchor),
-            prompt.leadingAnchor.constraint(equalTo: libraryPanel.trailingAnchor),
-            prompt.trailingAnchor.constraint(equalTo: inspector.leadingAnchor),
-            prompt.bottomAnchor.constraint(equalTo: content.bottomAnchor),
+            timelineView.bottomAnchor.constraint(equalTo: content.bottomAnchor),
             timelineLeast,
             timelineHeight,
             message.centerXAnchor.constraint(equalTo: canvas.centerXAnchor),
@@ -200,7 +196,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         w.contentView = content
         w.initialFirstResponder = canvas
         showInspector(shown)
-        showLibrary(libraryShown)
+        showSidebar(Settings())
         showTimeline(Settings())
         w.center()
 
@@ -211,6 +207,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             self?.go(to: f)
         }
         timelineView.onHeight = { [weak self] h, ended in self?.dragTimeline(to: h, ended: ended) }
+        sidebar.onTab = { [weak self] tab in self?.choose(tab) }
+        sidebar.onWidth = { [weak self] w, ended in self?.dragSidebar(to: w, ended: ended) }
         timelineView.onRow = { [weak self] row, shift in
             guard let self else { return }
             if let refusal = TimelinePicking.locked(row) {
@@ -283,7 +281,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             MainActor.assumeIsolated {
                 self?.connectionSettingsChanged()
                 self?.showInspector(Settings().inspectorShown)
-                self?.showLibrary(Settings().libraryShown)
+                self?.showSidebar(Settings())
                 self?.libraryPanel.settingsChanged()
                 self?.showTimeline(Settings())
                 self?.onionSettingsChanged()
@@ -1383,8 +1381,13 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     @objc func goToEnd(_ sender: Any?) { pause(); go(to: timeline.last) }
 
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
-        if item.action == #selector(toggleLibrary(_:)) {
-            item.title = libraryPanel.isHidden ? "Show Library" : "Hide Library"
+        if item.action == #selector(toggleSidebar(_:)) {
+            item.title = sidebar.isHidden ? "Show Sidebar" : "Hide Sidebar"
+            return true
+        }
+        if item.action == #selector(chooseSidebarTab(_:)) {
+            let tab = (item.representedObject as? Int).flatMap(SidebarTab.init(rawValue:))
+            item.state = !sidebar.isHidden && tab == sidebar.tab ? .on : .off
             return true
         }
         if item.action == #selector(toggleInspector(_:)) {
@@ -1628,7 +1631,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     }
 
     private func showPrompt() {
-        prompt.show(doc.exchange, running: doc.isPrompting, ready: connectionReady, queued: queue.count)
+        prompt.show(doc.transcript, running: doc.isPrompting, ready: connectionReady, queued: queue.count)
         // The request ended: the next prompt that waited on it goes.
         if !doc.isPrompting, connectionReady == true, let next = queue.next() { sendPrompt(next) }
     }
@@ -1640,7 +1643,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             showPrompt()
             return
         }
-        prompt.unfold()
+        prompt.sent()
         doc.send(text, context: promptContext()) { [weak self] in self?.showPrompt() }
     }
 
@@ -1720,26 +1723,54 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         fitLeastSize()
     }
 
-    /// View ▸ Show Library and Hide Library: for every window, and kept for the next launch, as the inspector's is.
-    @objc func toggleLibrary(_ sender: Any?) {
-        let shown = libraryPanel.isHidden
-        Settings().libraryShown = shown
-        showLibrary(shown)
+    /// View ▸ Hide Sidebar and Show Sidebar, and the toolbar's Sidebar: for every window, and kept for the next
+    /// launch, as the inspector's is. The other windows hear of it from the defaults.
+    @objc func toggleSidebar(_ sender: Any?) {
+        let settings = Settings()
+        settings.sidebarShown = sidebar.isHidden
+        showSidebar(settings)
     }
 
-    /// The library panel shown or hidden, the canvas taking or giving the width as it does for the inspector.
-    private func showLibrary(_ shown: Bool) {
-        guard libraryShown != shown else { return }
-        libraryShown = shown
-        libraryPanel.isHidden = !shown
-        libraryWidth.constant = shown ? LibraryPanel.width : 0
-        libraryPanel.shown(shown)
+    /// View ▸ Assistant and Library, and the toolbar's tabs: the sidebar shows the tab chosen, and shows itself first
+    /// where it was hidden, since choosing a tab is asking to see it.
+    @objc func chooseSidebarTab(_ sender: Any?) {
+        let raw = (sender as? NSMenuItem)?.representedObject as? Int ?? (sender as? NSSegmentedControl)?.selectedSegment
+        guard let raw, let tab = SidebarTab(rawValue: raw) else { return }
+        choose(tab)
+    }
+
+    private func choose(_ tab: SidebarTab) {
+        let settings = Settings()
+        settings.sidebarTab = tab
+        settings.sidebarShown = true
+        showSidebar(settings)
+        if tab == .assistant { window?.makeFirstResponder(prompt.field) }
+    }
+
+    /// The sidebar as the settings keep it: shown or hidden, its tab and its width. The window keeps its size, so the
+    /// canvas takes or gives the width, as it does for the inspector.
+    private func showSidebar(_ settings: Settings) {
+        let shown = settings.sidebarShown
+        if sidebar.tab != settings.sidebarTab { sidebar.show(tab: settings.sidebarTab) }
+        if sidebar.isHidden == shown { sidebar.shown(shown) }
+        sidebarWidth.constant = shown ? settings.sidebarWidth : 0
+        if shown, settings.sidebarTab == .library { tellLibrary() }
         fitLeastSize()
+        window?.toolbar?.validateVisibleItems()
+    }
+
+    /// The sidebar's edge dragged to `width`, within its limits and leaving the canvas its least; kept for every
+    /// window when the mouse comes up.
+    private func dragSidebar(to width: CGFloat, ended: Bool) {
+        let room = (window?.contentView?.bounds.width ?? width) - inspectorWidth.constant - Self.leastContent.width
+        let w = min(SidebarWidth.clamp(width), max(SidebarWidth.least, room))
+        sidebarWidth.constant = w
+        if ended { Settings().sidebarWidth = w } else { fitLeastSize() }
     }
 
     /// The least a window can be: the least content, beside whichever of the two panels show.
     private func fitLeastSize() {
-        window?.contentMinSize = NSSize(width: Self.leastContent.width + inspectorWidth.constant + libraryWidth.constant, height: Self.leastContent.height)
+        window?.contentMinSize = NSSize(width: Self.leastContent.width + inspectorWidth.constant + sidebarWidth.constant, height: Self.leastContent.height)
     }
 
     /// The timeline's height for these settings: the strip and the ruler while folded, else as last dragged.

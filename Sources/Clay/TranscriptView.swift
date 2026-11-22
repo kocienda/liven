@@ -1,0 +1,287 @@
+// The transcript as a list: a row for each prompt and one for each reply, Tug's way, with no bubbles. A row is an icon
+// in a gutter, a name and a time, then its body; a reply's body is its blocks in order, then the wave while it runs or
+// the end-state line once it has ended. The list keeps its bottom in view until the user scrolls away from it.
+import AppKit
+
+public final class ClayTranscriptView: NSView {
+    public let tokens: ClayTokens
+    /// The name a reply goes by when its connection names no model.
+    public var connectionName = "AI"
+
+    private let scrollView = NSScrollView()
+    private let list = FlippedView()
+    private let stack = NSStackView()
+    private(set) var rows: [(turn: UUID, user: ClayRowView, reply: ClayRowView)] = []
+    private(set) var follow: ClayFollow
+    private var lastDistance: Double = 0
+
+    public init(tokens: ClayTokens = .standard) {
+        self.tokens = tokens
+        follow = ClayFollow(slack: Double(tokens.followSlack))
+        super.init(frame: .zero)
+        translatesAutoresizingMaskIntoConstraints = false
+
+        scrollView.translatesAutoresizingMaskIntoConstraints = false
+        scrollView.hasVerticalScroller = true
+        scrollView.autohidesScrollers = true
+        scrollView.drawsBackground = false
+        scrollView.borderType = .noBorder
+        list.translatesAutoresizingMaskIntoConstraints = false
+        stack.orientation = .vertical
+        stack.alignment = .leading
+        stack.spacing = tokens.rowGap
+        stack.edgeInsets = NSEdgeInsets(top: 12, left: 12, bottom: 12, right: 12)
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        list.addSubview(stack)
+        scrollView.documentView = list
+        addSubview(scrollView)
+        let clip = scrollView.contentView
+        NSLayoutConstraint.activate([
+            scrollView.leadingAnchor.constraint(equalTo: leadingAnchor),
+            scrollView.trailingAnchor.constraint(equalTo: trailingAnchor),
+            scrollView.topAnchor.constraint(equalTo: topAnchor),
+            scrollView.bottomAnchor.constraint(equalTo: bottomAnchor),
+            list.leadingAnchor.constraint(equalTo: clip.leadingAnchor),
+            list.trailingAnchor.constraint(equalTo: clip.trailingAnchor),
+            list.topAnchor.constraint(equalTo: clip.topAnchor),
+            stack.leadingAnchor.constraint(equalTo: list.leadingAnchor),
+            stack.trailingAnchor.constraint(equalTo: list.trailingAnchor),
+            stack.topAnchor.constraint(equalTo: list.topAnchor),
+            stack.bottomAnchor.constraint(equalTo: list.bottomAnchor),
+        ])
+
+        list.postsFrameChangedNotifications = true
+        NotificationCenter.default.addObserver(self, selector: #selector(listGrew), name: NSView.frameDidChangeNotification,
+                                               object: list)
+        NotificationCenter.default.addObserver(self, selector: #selector(userScrolled),
+                                               name: NSScrollView.didLiveScrollNotification, object: scrollView)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    /// Shows the transcript as it now stands. Rows already drawn are kept and brought up to date.
+    public func show(_ transcript: Transcript) {
+        let ids = transcript.turns.map(\.id)
+        if !ids.starts(with: rows.map(\.turn)) {
+            rows.forEach { $0.user.removeFromSuperview(); $0.reply.removeFromSuperview() }
+            rows = []
+        }
+        for (index, turn) in transcript.turns.enumerated() {
+            if index == rows.count {
+                let user = ClayRowView(role: .user, tokens: tokens)
+                let reply = ClayRowView(role: .reply, tokens: tokens)
+                for row in [user, reply] {
+                    stack.addArrangedSubview(row)
+                    row.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -24).isActive = true
+                }
+                rows.append((turn.id, user, reply))
+            }
+            rows[index].user.update(turn, connection: connectionName)
+            rows[index].reply.update(turn, connection: connectionName)
+        }
+        while rows.count > transcript.turns.count {
+            let gone = rows.removeLast()
+            gone.user.removeFromSuperview()
+            gone.reply.removeFromSuperview()
+        }
+        if follow.following { scrollToBottom() }
+    }
+
+    /// A prompt was sent: the list follows its bottom again.
+    public func sent() {
+        follow.sent()
+        scrollToBottom()
+    }
+
+    /// How far the view's top edge stands above the list's bottom.
+    var distanceFromBottom: Double {
+        let clip = scrollView.contentView
+        return Double(max(0, list.frame.height - clip.bounds.maxY))
+    }
+
+    private func scrollToBottom() {
+        layoutSubtreeIfNeeded()
+        let clip = scrollView.contentView
+        let y = max(0, list.frame.height - clip.bounds.height)
+        clip.scroll(to: NSPoint(x: 0, y: y))
+        scrollView.reflectScrolledClipView(clip)
+        lastDistance = distanceFromBottom
+    }
+
+    @objc private func listGrew() {
+        if follow.following { scrollToBottom() }
+    }
+
+    @objc private func userScrolled() {
+        let now = distanceFromBottom
+        follow.userScrolled(from: lastDistance, to: now)
+        lastDistance = now
+    }
+}
+
+/// A view whose origin is its top-left, as a list's is.
+final class FlippedView: NSView {
+    override var isFlipped: Bool { true }
+}
+
+/// One row: an icon in the gutter, a name and a time, then the body.
+final class ClayRowView: NSView {
+    enum Role { case user, reply }
+
+    let role: Role
+    private let tokens: ClayTokens
+    private let icon = NSImageView()
+    private let name = NSTextField(labelWithString: "")
+    private let stamp = NSTextField(labelWithString: "")
+    private let body = NSStackView()
+    private(set) var parts: [(block: UUID, view: NSView)] = []
+    private(set) var prompt: ClayMarkdownView?
+    private(set) var wave: ClayWaveView?
+    private(set) var endLine: ClayEndLineView?
+    private var failure: NSTextField?
+
+    init(role: Role, tokens: ClayTokens) {
+        self.role = role
+        self.tokens = tokens
+        super.init(frame: .zero)
+        translatesAutoresizingMaskIntoConstraints = false
+        let symbol = role == .user ? "person.fill" : "sparkle"
+        icon.image = NSImage(systemSymbolName: symbol, accessibilityDescription: role == .user ? "You" : "Assistant")
+        icon.symbolConfiguration = .init(pointSize: tokens.nameSize, weight: .regular)
+        icon.contentTintColor = role == .user ? tokens.muted : tokens.accent
+        name.font = tokens.name
+        name.textColor = tokens.text
+        stamp.font = tokens.stamp
+        stamp.textColor = tokens.muted
+        body.orientation = .vertical
+        body.alignment = .leading
+        body.spacing = tokens.blockGap
+        for view in [icon, name, stamp, body] as [NSView] {
+            view.translatesAutoresizingMaskIntoConstraints = false
+            addSubview(view)
+        }
+        stamp.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        let column = tokens.gutter + tokens.gutterGap
+        NSLayoutConstraint.activate([
+            icon.leadingAnchor.constraint(equalTo: leadingAnchor),
+            icon.widthAnchor.constraint(equalToConstant: tokens.gutter),
+            icon.centerYAnchor.constraint(equalTo: name.centerYAnchor),
+            name.leadingAnchor.constraint(equalTo: leadingAnchor, constant: column),
+            name.topAnchor.constraint(equalTo: topAnchor),
+            stamp.leadingAnchor.constraint(equalTo: name.trailingAnchor, constant: 8),
+            stamp.firstBaselineAnchor.constraint(equalTo: name.firstBaselineAnchor),
+            stamp.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor),
+            body.leadingAnchor.constraint(equalTo: leadingAnchor, constant: column),
+            body.trailingAnchor.constraint(equalTo: trailingAnchor),
+            body.topAnchor.constraint(equalTo: name.bottomAnchor, constant: 6),
+            body.bottomAnchor.constraint(equalTo: bottomAnchor),
+        ])
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    var nameText: String { name.stringValue }
+    var stampText: String { stamp.stringValue }
+
+    func update(_ turn: Turn, connection: String) {
+        switch role {
+        case .user: updateUser(turn)
+        case .reply: updateReply(turn, connection: connection)
+        }
+    }
+
+    private func updateUser(_ turn: Turn) {
+        name.stringValue = ClayRowText.you
+        stamp.stringValue = ClayFormat.stamp(turn.sent)
+        guard prompt == nil else { return }
+        let view = ClayMarkdownView(tokens: tokens)
+        view.setText(turn.prompt)
+        view.flush()
+        append(view)
+        prompt = view
+        let line = ClayEndLineView(tokens: tokens)
+        line.showSent(copy: ClayRowText.copy(turn, user: true))
+        append(line)
+        endLine = line
+    }
+
+    private func updateReply(_ turn: Turn, connection: String) {
+        name.stringValue = ClayRowText.name(turn, connection: connection)
+        stamp.stringValue = turn.end.map { ClayFormat.stamp($0) } ?? ""
+        // The blocks only ever grow at the end; anything else is drawn again from the start.
+        if !turn.blocks.map(\.id).starts(with: parts.map(\.block)) {
+            parts.forEach { $0.view.removeFromSuperview() }
+            parts = []
+        }
+        for (index, block) in turn.blocks.enumerated() {
+            if index == parts.count {
+                let view = makePart(block)
+                insert(view, at: index)
+                parts.append((block.id, view))
+            }
+            let running = turn.isRunning && index == turn.blocks.count - 1
+            updatePart(parts[index].view, block, running: running)
+        }
+
+        if case .failed(let words) = turn.outcome {
+            if failure == nil {
+                let label = NSTextField(wrappingLabelWithString: words)
+                label.font = tokens.body
+                label.textColor = tokens.danger
+                label.translatesAutoresizingMaskIntoConstraints = false
+                append(label)
+                failure = label
+            }
+        }
+
+        if let line = ClayEndLine(turn) {
+            wave?.removeFromSuperview()
+            wave = nil
+            if endLine == nil {
+                let view = ClayEndLineView(tokens: tokens)
+                append(view, fill: false)
+                endLine = view
+            }
+            endLine?.show(line, copy: ClayRowText.copy(turn, user: false))
+        } else if wave == nil {
+            let view = ClayWaveView(tokens: tokens)
+            append(view, fill: false)
+            wave = view
+        }
+        // The wave and the line stay at the foot, under every block.
+        for foot in [failure, wave, endLine].compactMap({ $0 }) where body.arrangedSubviews.last !== foot {
+            body.removeArrangedSubview(foot)
+            body.addArrangedSubview(foot)
+        }
+    }
+
+    private func makePart(_ block: Block) -> NSView {
+        switch block.kind {
+        case .text: return ClayMarkdownView(tokens: tokens)
+        case .thinking, .tool: return ClayHeaderLineView(tokens: tokens)
+        }
+    }
+
+    private func updatePart(_ view: NSView, _ block: Block, running: Bool) {
+        switch block.kind {
+        case .text(let text):
+            (view as? ClayMarkdownView)?.setText(text)
+        case .thinking:
+            (view as? ClayHeaderLineView)?.show(ClayRowText.thinking, dot: running ? .running : .none)
+        case .tool(let call):
+            let dot: ClayHeaderLineView.Dot = call.state == .running ? .running : call.state == .done ? .done : .failed
+            (view as? ClayHeaderLineView)?.show(ClayRowText.tool(call), dot: dot)
+        }
+    }
+
+    private func append(_ view: NSView, fill: Bool = true) {
+        insert(view, at: body.arrangedSubviews.count, fill: fill)
+    }
+
+    private func insert(_ view: NSView, at index: Int, fill: Bool = true) {
+        body.insertArrangedSubview(view, at: min(index, body.arrangedSubviews.count))
+        if fill { view.widthAnchor.constraint(equalTo: body.widthAnchor).isActive = true }
+    }
+}

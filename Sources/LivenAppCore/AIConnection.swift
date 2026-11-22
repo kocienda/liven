@@ -1,7 +1,10 @@
 // How the app reaches the AI that writes a scene from a sentence: through Claude Code, signed in on this machine, or
 // through the Anthropic API with a key. Both are one protocol, a connection, so the prompt area knows nothing about
-// which is in use: it hands over a prompt and a scene file, and hears back progress, a closing message or a failure.
+// which is in use: it hands over a prompt and a scene file, and hears back the reply as Clay's turn events (its text,
+// its thinking, its tool calls with their inputs and results, the model and each request's tokens), then that it
+// finished, or a failure.
 
+import Clay
 import Foundation
 
 /// The two ways the prompt reaches an AI. A third is not designed for.
@@ -31,29 +34,20 @@ public struct PromptRequest: Equatable {
     }
 }
 
-/// What the AI is doing while a request runs, as it arrives.
-public enum ConnectionProgress: Equatable, Sendable {
-    /// Thinking before it says or does anything.
-    case thinking
-    /// The reply so far, whole, each time more of it arrives.
-    case saying(String)
-    /// A step it is taking, in a few words: "Reading hello.toml", "Checking the scene".
-    case working(String)
-}
-
 /// A request that did not finish, in the connection's own words: not signed in, no key, the API's error message.
 public struct ConnectionFailure: Error, Equatable, Sendable, CustomStringConvertible {
     public let description: String
     public init(_ description: String) { self.description = description }
 }
 
-/// A way to reach the AI. `send` returns the closing message, what the AI said it did, or throws a
-/// `ConnectionFailure`; cancelling the task that awaits it is Stop, which ends the request and leaves whatever was
-/// already written in the file. A document holds its connection on the main thread.
+/// A way to reach the AI. `send` reports the reply as it arrives and returns when the request has finished, or throws
+/// a `ConnectionFailure`; cancelling the task that awaits it is Stop, which ends the request and leaves whatever was
+/// already written in the file. Words the AI did not stream but the connection has to say, such as a request it
+/// declined, are reported as text. A document holds its connection on the main thread.
 @MainActor
 public protocol Connection: AnyObject {
     var kind: AIConnectionKind { get }
-    func send(_ request: PromptRequest, progress: @escaping @Sendable (ConnectionProgress) -> Void) async throws -> String
+    func send(_ request: PromptRequest, report: @escaping @Sendable (TurnEvent) -> Void) async throws
 }
 
 extension Settings {

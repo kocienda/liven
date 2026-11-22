@@ -1,0 +1,271 @@
+// Clay's transcript: what was asked and what came back, as turns of blocks with their times and tokens.
+//
+// Clay is the native prompt and transcript, rebuilt from Tug's behaviours in AppKit. It depends on nothing but
+// Foundation and AppKit, so a host app meets it here, with its own connection reporting into this model.
+import Foundation
+
+/// A conversation: its turns, oldest first.
+public struct Transcript: Codable, Equatable, Sendable {
+    public var turns: [Turn]
+
+    public init(turns: [Turn] = []) {
+        self.turns = turns
+    }
+
+    /// The turn still running, if the last one is.
+    public var running: Turn? {
+        guard let last = turns.last, last.isRunning else { return nil }
+        return last
+    }
+
+    /// Starts a turn for a prompt just sent.
+    public mutating func begin(_ prompt: String, at sent: Date = Date()) {
+        turns.append(Turn(prompt: prompt, sent: sent))
+    }
+
+    /// What the connection reported, taken into the turn running; nothing once it has ended.
+    public mutating func apply(_ event: TurnEvent) {
+        guard let last = turns.indices.last, turns[last].isRunning else { return }
+        turns[last].apply(event)
+    }
+
+    /// Ends the turn running.
+    public mutating func finish(_ outcome: Outcome, at end: Date = Date()) {
+        guard let last = turns.indices.last, turns[last].isRunning else { return }
+        turns[last].finish(outcome, at: end)
+    }
+}
+
+/// One prompt and its reply.
+public struct Turn: Codable, Equatable, Identifiable, Sendable {
+    public var id: UUID
+    /// What the user sent, as they typed it.
+    public var prompt: String
+    /// When the user sent it.
+    public var sent: Date
+    /// The reply, as blocks in the order they arrived.
+    public var blocks: [Block]
+    /// When the reply began: the send, unless the connection says otherwise.
+    public var start: Date
+    /// When the turn ended; nil while it runs.
+    public var end: Date?
+    /// The tokens the turn's requests took in and gave out, summed; nil when the connection reports none.
+    public var tokens: Int?
+    /// How much of the model's window the conversation fills after the turn's last request; nil when unknown.
+    public var context: Int?
+    /// The model's window, when the connection says what it is.
+    public var window: Int?
+    /// How the turn ended; nil while it runs.
+    public var outcome: Outcome?
+    /// The model that answered, as the connection names it ("claude-opus-5-5"); nil when it names none.
+    public var model: String?
+
+    public init(id: UUID = UUID(), prompt: String, sent: Date, blocks: [Block] = [], start: Date? = nil,
+                end: Date? = nil, tokens: Int? = nil, context: Int? = nil, window: Int? = nil, outcome: Outcome? = nil,
+                model: String? = nil) {
+        self.id = id
+        self.prompt = prompt
+        self.sent = sent
+        self.blocks = blocks
+        self.start = start ?? sent
+        self.end = end
+        self.tokens = tokens
+        self.context = context
+        self.window = window
+        self.outcome = outcome
+        self.model = model
+    }
+
+    public var isRunning: Bool { outcome == nil }
+
+    /// How long the turn ran, or has run so far at `now`.
+    public func duration(at now: Date = Date()) -> TimeInterval {
+        max(0, (end ?? now).timeIntervalSince(start))
+    }
+
+    /// The reply's words: every text block joined, without thinking or tool calls.
+    public var replyText: String {
+        blocks.compactMap { block -> String? in
+            if case .text(let text) = block.kind { return text } else { return nil }
+        }.joined(separator: "\n\n")
+    }
+
+    // MARK: What a connection reports
+
+    /// Adds streamed words to the reply: onto its last block when that is text, else as a new text block.
+    public mutating func appendText(_ text: String) {
+        guard !text.isEmpty else { return }
+        if let last = blocks.indices.last, case .text(let words) = blocks[last].kind {
+            blocks[last].kind = .text(words + text)
+        } else {
+            blocks.append(Block(kind: .text(text)))
+        }
+    }
+
+    /// Adds streamed thinking: onto its last block when that is thinking, else as a new thinking block.
+    public mutating func appendThinking(_ text: String) {
+        if let last = blocks.indices.last, case .thinking(let words) = blocks[last].kind {
+            blocks[last].kind = .thinking(words + text)
+        } else {
+            blocks.append(Block(kind: .thinking(text)))
+        }
+    }
+
+    /// Starts a tool call, running.
+    public mutating func startTool(_ call: ToolCall) {
+        blocks.append(Block(kind: .tool(call)))
+    }
+
+    /// Changes the tool call with this id, if the reply has one.
+    public mutating func updateTool(id: String, _ change: (inout ToolCall) -> Void) {
+        for index in blocks.indices.reversed() {
+            if case .tool(var call) = blocks[index].kind, call.id == id {
+                change(&call)
+                blocks[index].kind = .tool(call)
+                return
+            }
+        }
+    }
+
+    /// Gives a tool call its result and its end state.
+    public mutating func finishTool(id: String, result: String?, failed: Bool = false) {
+        updateTool(id: id) { call in
+            call.result = result
+            call.state = failed ? .failed : .done
+        }
+    }
+
+    /// Takes in one thing the connection reported.
+    public mutating func apply(_ event: TurnEvent) {
+        switch event {
+        case .model(let name):
+            model = name
+        case .thinking(let text):
+            appendThinking(text)
+        case .text(let text):
+            appendText(text)
+        case .toolStarted(let id, let name):
+            let known = blocks.contains { block in
+                if case .tool(let call) = block.kind { return call.id == id } else { return false }
+            }
+            if !known { startTool(ToolCall(id: id, name: name)) }
+        case .toolInput(let id, let input, let target):
+            updateTool(id: id) { call in
+                call.input = input
+                call.target = target
+            }
+        case .toolFinished(let id, let result, let failed):
+            finishTool(id: id, result: result, failed: failed)
+        case .usage(let usage):
+            tokens = (tokens ?? 0) + usage.total
+            context = usage.total
+        case .window(let size):
+            window = size
+        }
+    }
+
+    /// Ends the turn. A tool call still running ends with it, failed unless the turn finished.
+    public mutating func finish(_ outcome: Outcome, at end: Date, tokens: Int? = nil) {
+        self.outcome = outcome
+        self.end = end
+        if let tokens { self.tokens = tokens }
+        for index in blocks.indices {
+            if case .tool(var call) = blocks[index].kind, call.state == .running {
+                call.state = outcome == .finished ? .done : .failed
+                blocks[index].kind = .tool(call)
+            }
+        }
+    }
+}
+
+/// One thing a connection reports while a turn runs. Text and thinking arrive in pieces, each added to what came
+/// before it; a tool call is started by its id, then given its input once that is whole, then its result.
+public enum TurnEvent: Equatable, Sendable {
+    /// The model answering, by its id.
+    case model(String)
+    case thinking(String)
+    case text(String)
+    case toolStarted(id: String, name: String)
+    case toolInput(id: String, input: String, target: String)
+    case toolFinished(id: String, result: String?, failed: Bool)
+    /// What one request of the turn took in and gave out.
+    case usage(Usage)
+    /// The size of the model's window.
+    case window(Int)
+}
+
+/// The tokens of one request: what it was sent, as new input, as input written to the cache and as input read
+/// from it, and what it gave out. All four are counted against the window.
+public struct Usage: Codable, Equatable, Sendable {
+    public var input: Int
+    public var cacheWrite: Int
+    public var cacheRead: Int
+    public var output: Int
+
+    public init(input: Int = 0, cacheWrite: Int = 0, cacheRead: Int = 0, output: Int = 0) {
+        self.input = input
+        self.cacheWrite = cacheWrite
+        self.cacheRead = cacheRead
+        self.output = output
+    }
+
+    public var total: Int { input + cacheWrite + cacheRead + output }
+}
+
+/// How a turn ended.
+public enum Outcome: Codable, Equatable, Sendable {
+    case finished
+    /// It failed, with the words that say why.
+    case failed(String)
+    /// The user stopped it.
+    case stopped
+}
+
+/// One piece of a reply.
+public struct Block: Codable, Equatable, Identifiable, Sendable {
+    public var id: UUID
+    public var kind: Kind
+
+    public init(id: UUID = UUID(), kind: Kind) {
+        self.id = id
+        self.kind = kind
+    }
+
+    public enum Kind: Codable, Equatable, Sendable {
+        /// Words to the user, as markdown.
+        case text(String)
+        /// The model's thinking.
+        case thinking(String)
+        /// A tool the model called.
+        case tool(ToolCall)
+    }
+}
+
+/// A tool the model called, with what it was given and what it gave back.
+public struct ToolCall: Codable, Equatable, Identifiable, Sendable {
+    /// The connection's id for the call, which its result is matched by.
+    public var id: String
+    /// The tool's name ("Edit").
+    public var name: String
+    /// What it acts on, short ("scene.liven"); empty when nothing is worth naming.
+    public var target: String
+    /// What it was given, as the connection sent it (JSON text, as a rule).
+    public var input: String
+    /// What it gave back; nil until it has.
+    public var result: String?
+    public var state: State
+
+    public init(id: String, name: String, target: String = "", input: String = "", result: String? = nil,
+                state: State = .running) {
+        self.id = id
+        self.name = name
+        self.target = target
+        self.input = input
+        self.result = result
+        self.state = state
+    }
+
+    public enum State: String, Codable, Equatable, Sendable {
+        case running, done, failed
+    }
+}

@@ -1,9 +1,10 @@
+import Clay
 import LivenAppCore
 import XCTest
 
 /// The Claude Code connection's plain logic: finding `claude`, the environment and arguments it runs with, its login
-/// state, and its stream-json read back into progress and a closing message. The stream and the login state are
-/// recorded from Claude Code 2.1.325; nothing here runs `claude`.
+/// state, and its stream-json read back into a turn of Clay blocks with its tokens, and a closing message. The stream
+/// and the login state are recorded from Claude Code 2.1.325; nothing here runs `claude`.
 final class ClaudeCodeTests: XCTestCase {
     let fixtures = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("Fixtures/claude")
     let home = URL(fileURLWithPath: "/Users/someone", isDirectory: true)
@@ -87,28 +88,58 @@ final class ClaudeCodeTests: XCTestCase {
         XCTAssertFalse(ClaudeCodeState.noAnswer.isReady)
     }
 
-    func testARecordedEditReadsAsItsStepsTheReplyAndItsClosingMessage() throws {
+    func testARecordedEditReadsAsItsBlocksItsTokensAndItsClosingMessage() throws {
         let text = try String(contentsOf: fixtures.appendingPathComponent("edit-stream.jsonl"), encoding: .utf8)
         var reader = ClaudeStreamReader()
         let events = text.split(separator: "\n").flatMap { reader.read(String($0)) }
         let closing = "I changed `end` in `/private/tmp/liven-rec/hello.toml` from 4.2 to 3."
         XCTAssertEqual(events.first, .started(session: "8f6dde47-20e5-4bb6-bc62-05d36b72ade4", model: "claude-haiku-5-5"))
         XCTAssertEqual(events.last, .finished(closing))
-        let steps = events.compactMap { event -> String? in
-            if case .progress(.working(let step)) = event { return step }
-            return nil
+
+        var turn = Turn(prompt: "make it 3 seconds", sent: Date(timeIntervalSinceReferenceDate: 0))
+        for case .turn(let part) in events { turn.apply(part) }
+        XCTAssertEqual(turn.model, "claude-haiku-5-5")
+        // Thinking, then the two tools with their inputs and results, then the reply; the reply arrives a piece at a
+        // time and is not repeated by the whole message that follows the pieces.
+        let kinds = turn.blocks.map { block -> String in
+            switch block.kind {
+            case .thinking: return "thinking"
+            case .text: return "text"
+            case .tool(let call): return call.name
+            }
         }
-        XCTAssertEqual(steps, ["Reading hello.toml", "Editing hello.toml"])
-        XCTAssertTrue(events.contains(.progress(.thinking)))
-        let said = events.compactMap { event -> String? in
-            if case .progress(.saying(let text)) = event { return text }
-            return nil
+        XCTAssertEqual(kinds.filter { $0 != "thinking" }, ["Read", "Edit", "text"])
+        XCTAssertEqual(kinds.first, "thinking")
+        XCTAssertEqual(turn.replyText, closing)
+        XCTAssertGreaterThan(events.filter { if case .turn(.text) = $0 { return true } else { return false } }.count, 1)
+        let calls = turn.blocks.compactMap { block -> ToolCall? in
+            if case .tool(let call) = block.kind { return call } else { return nil }
         }
-        // The reply arrives a piece at a time, each one the whole reply so far, and is not repeated by the whole
-        // message that follows the pieces.
-        XCTAssertGreaterThan(said.count, 1)
-        XCTAssertEqual(said.last, closing)
-        XCTAssertTrue(zip(said, said.dropFirst()).allSatisfy { $1.hasPrefix($0) })
+        XCTAssertEqual(calls.map(\.target), ["hello.toml", "hello.toml"])
+        XCTAssertEqual(calls.map(\.state), [.done, .done])
+        XCTAssertEqual(calls[1].input, #"{"file_path":"/private/tmp/liven-rec/hello.toml","new_string":"end = 3","old_string":"end = 4.2","replace_all":false}"#)
+        XCTAssertTrue(calls[0].result?.hasPrefix("1\t# hello") == true)
+        XCTAssertTrue(calls[1].result?.contains("has been updated successfully") == true)
+        // Each of its three requests counts once, from its closing message_delta: the sum is the result's total,
+        // the last is what the conversation fills, and the result says the model's window.
+        XCTAssertEqual(turn.tokens, 6 + 4292 + 13259 + 304)
+        XCTAssertEqual(turn.context, 2 + 220 + 6090 + 39)
+        XCTAssertEqual(turn.window, 1_000_000)
+    }
+
+    func testThinkingStreamedBeforeAnyTextIsNotRepeatedByItsWholeMessage() {
+        var reader = ClaudeStreamReader()
+        let lines = [
+            #"{"type":"stream_event","event":{"type":"content_block_start","index":0,"content_block":{"type":"thinking","thinking":""}}}"#,
+            #"{"type":"stream_event","event":{"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":"Read it first."}}}"#,
+            #"{"type":"assistant","message":{"content":[{"type":"thinking","thinking":"Read it first."}]}}"#,
+            #"{"type":"stream_event","event":{"type":"content_block_start","index":1,"content_block":{"type":"tool_use","id":"t1","name":"Read"}}}"#,
+            #"{"type":"assistant","message":{"content":[{"type":"tool_use","id":"t1","name":"Read","input":{"file_path":"/s/a.toml"}}]}}"#,
+        ]
+        var turn = Turn(prompt: "look", sent: Date(timeIntervalSinceReferenceDate: 0))
+        for line in lines { for case .turn(let part) in reader.read(line) { turn.apply(part) } }
+        XCTAssertEqual(turn.blocks.count, 2)
+        XCTAssertEqual(turn.blocks.first?.kind, .thinking("Read it first."))
     }
 
     func testAFailedResultIsAFailureInClaudeCodesWords() {
@@ -120,9 +151,21 @@ final class ClaudeCodeTests: XCTestCase {
 
     func testWholeMessagesAreTheReplyWhenNoPiecesArrive() {
         var reader = ClaudeStreamReader()
-        XCTAssertEqual(reader.read(#"{"type":"assistant","message":{"content":[{"type":"text","text":"Made it blue."}]}}"#), [.progress(.saying("Made it blue."))])
-        XCTAssertEqual(reader.read(#"{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Bash","input":{"command":"/R/liven check /tmp/s.toml"}}]}}"#), [.progress(.working("Checking the scene"))])
-        XCTAssertEqual(reader.read(#"{"type":"result","subtype":"success","is_error":false,"result":""}"#), [.finished("Made it blue.")])
+        XCTAssertEqual(reader.read(#"{"type":"assistant","message":{"content":[{"type":"text","text":"Made it blue."}]}}"#), [.turn(.text("Made it blue."))])
+        XCTAssertEqual(reader.read(#"{"type":"assistant","message":{"content":[{"type":"tool_use","id":"t1","name":"Bash","input":{"command":"/R/liven check /tmp/s.toml"}}]}}"#),
+                       [.turn(.toolStarted(id: "t1", name: "Bash")), .turn(.toolInput(id: "t1", input: #"{"command":"/R/liven check /tmp/s.toml"}"#, target: "/R/liven check /tmp/s.toml"))])
+        XCTAssertEqual(reader.read(#"{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"t1","is_error":true,"content":[{"type":"text","text":"no such scene"}]}]}}"#),
+                       [.turn(.toolFinished(id: "t1", result: "no such scene", failed: true))])
+        XCTAssertEqual(reader.read(#"{"type":"assistant","message":{"content":[{"type":"text","text":"Fixed it."}]}}"#), [.turn(.text("Fixed it."))])
+        // With no message_delta to count from, the result's own total is the turn's tokens.
+        XCTAssertEqual(reader.read(#"{"type":"result","subtype":"success","is_error":false,"result":"","usage":{"input_tokens":3,"output_tokens":7}}"#),
+                       [.turn(.usage(Usage(input: 3, output: 7))), .finished("")])
+    }
+
+    func testAClosingMessageThatDidNotStreamIsTheReply() {
+        var reader = ClaudeStreamReader()
+        XCTAssertEqual(reader.read(#"{"type":"result","subtype":"success","is_error":false,"result":"Made it blue."}"#),
+                       [.turn(.text("Made it blue.")), .finished("Made it blue.")])
     }
 
     func testTheAppFindsTheReferenceAndTheCheckerItCarries() throws {

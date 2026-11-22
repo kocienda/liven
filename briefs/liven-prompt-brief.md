@@ -2,6 +2,8 @@
 
 # The prompt: say what to liven, and an AI writes the scene
 
+*The prompt strip along the window's bottom that this brief describes was replaced by the assistant sidebar of `briefs/liven-clay-brief.md`: the transcript, status bar and entry, drawn by Clay, down the window's left. What it says about the connections, the exchange and the entry's keys still holds.*
+
 **Purpose:** A scene is made by writing a file by hand or by dragging shapes, and the fastest way one has ever been made is by a model writing the file from a sentence. The user wants that inside the app: a place to type what to liven, an AI that writes or changes the scene, and a settings panel that says how the app reaches the AI.
 
 ---

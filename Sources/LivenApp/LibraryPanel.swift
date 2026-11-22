@@ -1,4 +1,4 @@
-// The library panel, down the window's left side: Props, Styles and Templates, each a grid of items with a picture
+// The library, the sidebar's second tab: Props, Styles and Templates, each a grid of items with a picture
 // drawn by the engine and a name. Props has two parts, "This Scene", the `props/` beside the open scene, and
 // "Library". The panel holds no state of its own: what it shows is what the folders hold, read again whenever one
 // of them changes, so a file a person or a model adds appears. With no library folder chosen it says so beside a
@@ -10,8 +10,8 @@ import LivenAppCore
 import LivenKit
 
 final class LibraryPanel: NSView {
+    /// The least it is laid out for: two pictures to a row and the margins.
     static let width: CGFloat = 228
-    static let separator: CGFloat = 1
     static let margin: CGFloat = 12
     /// A picture's size in points: half the pixels the engine draws it at.
     static let picture = NSSize(width: LibraryPictures.width / 2, height: LibraryPictures.height / 2)
@@ -46,8 +46,6 @@ final class LibraryPanel: NSView {
 
     override init(frame: NSRect) {
         super.init(frame: frame)
-        let line = NSBox()
-        line.boxType = .separator
         sections.orientation = .vertical
         sections.alignment = .leading
         sections.spacing = 8
@@ -57,21 +55,16 @@ final class LibraryPanel: NSView {
         scroll.drawsBackground = false
         scroll.hasVerticalScroller = true
         scroll.autohidesScrollers = true
-        for v in [line, scroll, column, sections] as [NSView] { v.translatesAutoresizingMaskIntoConstraints = false }
+        for v in [scroll, column, sections] as [NSView] { v.translatesAutoresizingMaskIntoConstraints = false }
         addSubview(scroll)
-        addSubview(line)
         NSLayoutConstraint.activate([
-            line.trailingAnchor.constraint(equalTo: trailingAnchor),
-            line.topAnchor.constraint(equalTo: topAnchor),
-            line.bottomAnchor.constraint(equalTo: bottomAnchor),
-            line.widthAnchor.constraint(equalToConstant: Self.separator),
             scroll.topAnchor.constraint(equalTo: topAnchor),
             scroll.leadingAnchor.constraint(equalTo: leadingAnchor),
-            scroll.trailingAnchor.constraint(equalTo: line.leadingAnchor),
+            scroll.trailingAnchor.constraint(equalTo: trailingAnchor),
             scroll.bottomAnchor.constraint(equalTo: bottomAnchor),
             column.topAnchor.constraint(equalTo: scroll.contentView.topAnchor),
             column.leadingAnchor.constraint(equalTo: scroll.contentView.leadingAnchor),
-            column.widthAnchor.constraint(equalToConstant: Self.width - Self.separator),
+            column.trailingAnchor.constraint(equalTo: scroll.contentView.trailingAnchor),
             sections.topAnchor.constraint(equalTo: column.topAnchor),
             sections.leadingAnchor.constraint(equalTo: column.leadingAnchor),
             sections.trailingAnchor.constraint(equalTo: column.trailingAnchor),

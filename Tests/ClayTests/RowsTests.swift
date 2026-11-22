@@ -1,0 +1,124 @@
+import AppKit
+@testable import Clay
+import XCTest
+
+final class RowsTests: XCTestCase {
+    private let sent = Date(timeIntervalSinceReferenceDate: 800_000_000)
+
+    func testTheWaveRunsTugsLoopAndStandsInItsPoses() {
+        XCTAssertEqual(ClayWave.scale(0, state: .running, elapsed: 0), 0.5)
+        XCTAssertEqual(ClayWave.scale(1, state: .running, elapsed: 0), 1)
+        // The outer bars peak a little before and after the middle one dips.
+        XCTAssertEqual(ClayWave.scale(0, state: .running, elapsed: 0.3877 * 0.96), 1, accuracy: 1e-9)
+        XCTAssertEqual(ClayWave.scale(1, state: .running, elapsed: 0.50 * 0.96), 0.5, accuracy: 1e-9)
+        XCTAssertEqual(ClayWave.scale(2, state: .running, elapsed: 0.6123 * 0.96), 1, accuracy: 1e-9)
+        // Halfway between two keyframes is halfway between their heights, and the loop comes round.
+        XCTAssertEqual(ClayWave.scale(1, phase: 0.325), (1 + 0.8912) / 2, accuracy: 1e-9)
+        XCTAssertEqual(ClayWave.scale(0, state: .running, elapsed: 0.96 + 0.3877 * 0.96), 1, accuracy: 1e-9)
+        for state in [ClayWave.State.stopped, .aborted] {
+            XCTAssertEqual((0..<3).map { ClayWave.scale($0, state: state) }, [0.5, 1, 0.5])
+        }
+        XCTAssertEqual((0..<3).map { ClayWave.scale($0, state: .completed) }, [1, 1, 1])
+    }
+
+    func testATurnEndsOnItsLine() {
+        var turn = Turn(prompt: "p", sent: sent)
+        XCTAssertNil(ClayEndLine(turn))
+        turn.apply(.usage(Usage(input: 12_000, output: 345)))
+        turn.finish(.finished, at: sent.addingTimeInterval(42.6))
+        XCTAssertEqual(ClayEndLine(turn)?.text, "OK \u{2022} 42s \u{2022} 12.3K tokens")
+        var stopped = Turn(prompt: "p", sent: sent)
+        stopped.finish(.stopped, at: sent.addingTimeInterval(0.85))
+        XCTAssertEqual(ClayEndLine(stopped)?.text, "Interrupted \u{2022} 850ms \u{2022} \u{2013} tokens")
+        var failed = Turn(prompt: "p", sent: sent)
+        failed.finish(.failed("gone"), at: sent.addingTimeInterval(187))
+        XCTAssertEqual(ClayEndLine(failed)?.badge, .error)
+        XCTAssertEqual(ClayEndLine(failed)?.duration, "3m 07s")
+    }
+
+    func testARowNamesItsSpeakerAndItsTools() {
+        var turn = Turn(prompt: "Make it **blue**", sent: sent)
+        XCTAssertEqual(ClayRowText.name(turn, connection: "Claude Code"), "Claude Code")
+        turn.model = "claude-opus-5-5"
+        XCTAssertEqual(ClayRowText.name(turn, connection: "Claude Code"), "Opus 5.5")
+        XCTAssertEqual(ClayRowText.tool(ToolCall(id: "t", name: "Edit", target: "scene.liven")), "Edit scene.liven")
+        XCTAssertEqual(ClayRowText.tool(ToolCall(id: "t", name: "TodoWrite")), "TodoWrite")
+        turn.appendText("Done.")
+        XCTAssertEqual(ClayRowText.copy(turn, user: true), "Make it **blue**")
+        XCTAssertEqual(ClayRowText.copy(turn, user: false), "Done.")
+    }
+
+    func testTheListFollowsItsBottomUntilTheUserScrollsAway() {
+        var follow = ClayFollow(slack: 60)
+        XCTAssertTrue(follow.following)
+        // Any scroll up leaves the bottom, even one that stays near it.
+        follow.userScrolled(from: 0, to: 20)
+        XCTAssertFalse(follow.following)
+        follow.userScrolled(from: 20, to: 400)
+        XCTAssertFalse(follow.following)
+        // Back down, but not yet near enough.
+        follow.userScrolled(from: 400, to: 100)
+        XCTAssertFalse(follow.following)
+        // Within 60 of the bottom takes it up again.
+        follow.userScrolled(from: 100, to: 55)
+        XCTAssertTrue(follow.following)
+        follow.userScrolled(from: 55, to: 300)
+        XCTAssertFalse(follow.following)
+        follow.sent()
+        XCTAssertTrue(follow.following)
+        follow.userScrolled(from: 0, to: 0)
+        XCTAssertTrue(follow.following)
+    }
+
+    func testTheListKeepsItsRowsAndDrawsAReplyAsItArrives() throws {
+        let view = ClayTranscriptView()
+        view.connectionName = "Claude Code"
+        var transcript = Transcript()
+        transcript.begin("Make the **title** bigger", at: sent)
+        view.show(transcript)
+        XCTAssertEqual(view.rows.count, 1)
+        let reply = view.rows[0].reply
+        XCTAssertEqual(view.rows[0].user.nameText, "You")
+        XCTAssertNotNil(view.rows[0].user.endLine)
+        XCTAssertEqual(reply.nameText, "Claude Code")
+        XCTAssertNotNil(reply.wave)
+        XCTAssertNil(reply.endLine)
+
+        for event: TurnEvent in [.model("claude-opus-5-5"), .thinking("hm"), .toolStarted(id: "t1", name: "Edit"),
+                                 .toolInput(id: "t1", input: "{}", target: "scene.liven"), .text("Made it ")] {
+            transcript.apply(event)
+        }
+        view.show(transcript)
+        XCTAssertTrue(view.rows[0].reply === reply)
+        XCTAssertEqual(reply.nameText, "Opus 5.5")
+        XCTAssertEqual(reply.parts.count, 3)
+        let thinking = try XCTUnwrap(reply.parts[0].view as? ClayHeaderLineView)
+        let tool = try XCTUnwrap(reply.parts[1].view as? ClayHeaderLineView)
+        XCTAssertEqual(thinking.text, "Thinking")
+        XCTAssertEqual(tool.text, "Edit scene.liven")
+        XCTAssertEqual(tool.dot, .running)
+        let words = try XCTUnwrap(reply.parts[2].view as? ClayMarkdownView)
+
+        transcript.apply(.toolFinished(id: "t1", result: "saved", failed: false))
+        transcript.apply(.text("72 pt."))
+        transcript.apply(.usage(Usage(input: 1_000, output: 234)))
+        transcript.finish(.finished, at: sent.addingTimeInterval(4.27))
+        view.show(transcript)
+        XCTAssertTrue(reply.parts[2].view === words)
+        XCTAssertEqual(words.text, "Made it 72 pt.")
+        XCTAssertEqual(tool.dot, .done)
+        XCTAssertNil(reply.wave)
+        XCTAssertEqual(reply.endLine?.shown, "OK \u{2022} 4.2s \u{2022} 1.2K tokens \u{2022}")
+        XCTAssertFalse(reply.stampText.isEmpty)
+        // The line stands at the foot of the reply, under its words.
+        XCTAssertTrue(reply.subviews.compactMap { $0 as? NSStackView }.first?.arrangedSubviews.last === reply.endLine)
+
+        transcript.begin("Again", at: sent.addingTimeInterval(60))
+        view.show(transcript)
+        XCTAssertEqual(view.rows.count, 2)
+        XCTAssertTrue(view.rows[0].reply === reply)
+        XCTAssertNotNil(view.rows[1].reply.wave)
+        view.show(Transcript())
+        XCTAssertTrue(view.rows.isEmpty)
+    }
+}
