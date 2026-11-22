@@ -1,0 +1,92 @@
+import Clay
+@testable import LivenAppCore
+import XCTest
+
+/// Where a scene's transcript is kept, and what a save writes and a load gives back.
+final class TranscriptStoreTests: XCTestCase {
+    var temporary: URL!
+
+    override func setUpWithError() throws {
+        temporary = FileManager.default.temporaryDirectory.appendingPathComponent("liven-transcripts-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: temporary, withIntermediateDirectories: true)
+    }
+
+    override func tearDownWithError() throws {
+        try? FileManager.default.removeItem(at: temporary)
+    }
+
+    func testATranscriptIsKeptInAFolderNamedByTheScenesPathAndNeverBesideIt() {
+        XCTAssertTrue(TranscriptStore.standardRoot.path.hasSuffix("Library/Application Support/Liven/Transcripts"))
+        let store = TranscriptStore(root: temporary.appendingPathComponent("root"))
+        let scene = URL(fileURLWithPath: "/work/Scenes/hello.liven")
+        let folder = store.folder(for: scene)
+        XCTAssertEqual(folder.deletingLastPathComponent().path, store.root.path)
+        XCTAssertEqual(folder.lastPathComponent.count, 32)
+        // The same file reached another way is the same folder; another file is another.
+        XCTAssertEqual(store.folder(for: URL(fileURLWithPath: "/work/Scenes/../Scenes/./hello.liven")), folder)
+        XCTAssertNotEqual(store.folder(for: URL(fileURLWithPath: "/work/Scenes/other.liven")), folder)
+    }
+
+    func testASaveThenALoadGivesTheTranscriptBackWithItsPicturesKept() throws {
+        let store = TranscriptStore(root: temporary.appendingPathComponent("root"))
+        let scene = temporary.appendingPathComponent("hello.liven")
+        // A picture in a temporary folder, as a connection leaves it.
+        let drawn = temporary.appendingPathComponent("session/frame-t2.png")
+        try FileManager.default.createDirectory(at: drawn.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data([0x89, 0x50, 0x4E, 0x47]).write(to: drawn)
+
+        var transcript = Transcript()
+        transcript.begin("make it bigger", at: Date(timeIntervalSince1970: 1000))
+        transcript.apply(.text("Done."))
+        transcript.apply(.toolStarted(id: "t1", name: "Edit"))
+        transcript.apply(.toolPresented(id: "t1", ToolPresentation(title: "Edit scene", target: "", result: "+1 \u{2212}1",
+                                                                    body: .diff(old: "a\n", new: "b\n"))))
+        transcript.apply(.toolFinished(id: "t1", result: "ok", failed: false))
+        transcript.apply(.toolStarted(id: "t2", name: "draw_frame"))
+        transcript.apply(.toolPresented(id: "t2", ToolPresentation(title: "Draw frame at 1 s", target: "", result: "",
+                                                                    body: .image(path: drawn.path))))
+        transcript.apply(.toolFinished(id: "t2", result: nil, failed: false))
+        transcript.finish(.finished, at: Date(timeIntervalSince1970: 1010))
+
+        let saved = try store.save(transcript, for: scene)
+        // The connection's folder goes at quit; the kept copy stays.
+        try FileManager.default.removeItem(at: drawn.deletingLastPathComponent())
+        let loaded = store.load(for: scene)
+        XCTAssertEqual(loaded, saved)
+        XCTAssertEqual(loaded.turns.first?.prompt, "make it bigger")
+        XCTAssertEqual(loaded.turns.first?.replyText, "Done.")
+        let calls = loaded.turns[0].blocks.compactMap { block -> ToolCall? in
+            if case .tool(let call) = block.kind { return call } else { return nil }
+        }
+        XCTAssertEqual(calls.first?.presentation?.body, .diff(old: "a\n", new: "b\n"))
+        let kept = store.picturesFolder(for: scene).appendingPathComponent("t2.png")
+        XCTAssertEqual(calls.last?.presentation?.body, .image(path: kept.path))
+        XCTAssertEqual(try Data(contentsOf: kept), Data([0x89, 0x50, 0x4E, 0x47]))
+        // The folder names its scene for a person looking in it.
+        let named = try String(contentsOf: store.folder(for: scene).appendingPathComponent("scene.txt"), encoding: .utf8)
+        XCTAssertEqual(named, scene.standardizedFileURL.path + "\n")
+        // Saving again leaves a picture already kept where it is.
+        XCTAssertEqual(try store.save(loaded, for: scene), loaded)
+    }
+
+    func testATurnRunningWhenSavedIsKeptAsStoppedAndNothingIsKeptOfNoTurns() throws {
+        let store = TranscriptStore(root: temporary.appendingPathComponent("root"))
+        let scene = temporary.appendingPathComponent("hello.liven")
+        try store.save(Transcript(), for: scene)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: store.folder(for: scene).path))
+        XCTAssertEqual(store.load(for: scene), Transcript())
+
+        var transcript = Transcript()
+        transcript.begin("p")
+        transcript.apply(.toolStarted(id: "t1", name: "Bash"))
+        try store.save(transcript, for: scene, at: Date(timeIntervalSince1970: 5))
+        let loaded = store.load(for: scene)
+        XCTAssertEqual(loaded.turns.last?.outcome, .stopped)
+        XCTAssertEqual(loaded.turns.last?.end, Date(timeIntervalSince1970: 5))
+        guard case .tool(let call)? = loaded.turns.last?.blocks.last?.kind else { return XCTFail("no call") }
+        XCTAssertEqual(call.state, .failed)
+        // A transcript that does not read is no transcript.
+        try Data("{".utf8).write(to: store.transcriptFile(for: scene))
+        XCTAssertEqual(store.load(for: scene), Transcript())
+    }
+}

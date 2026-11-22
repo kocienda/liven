@@ -72,7 +72,14 @@ final class FormatsTests: XCTestCase {
     func testTheTokensValueCarriesTugsMeasures() {
         let tokens = ClayTokens.standard
         XCTAssertEqual(tokens.body.pointSize, 14)
-        XCTAssertEqual(tokens.name.pointSize, 16)
+        XCTAssertEqual(tokens.lineHeight, 1.5)
+        // Tug's sizes: the name 0.95 of the body, the stamp and the end line 12, the row's icon 1.2 of the body.
+        XCTAssertEqual(tokens.name.pointSize, 13.3, accuracy: 0.001)
+        XCTAssertEqual(tokens.stamp.pointSize, 12)
+        XCTAssertEqual(tokens.endLineSize, 12)
+        XCTAssertEqual(tokens.rowIconSize, 16.8, accuracy: 0.001)
+        XCTAssertEqual(tokens.cellLabel.pointSize, 9)
+        XCTAssertEqual(tokens.cellValue.pointSize, 12)
         XCTAssertEqual(tokens.heading(1).pointSize, 17.5, accuracy: 0.001)
         XCTAssertEqual(tokens.heading(3).pointSize, 14.7, accuracy: 0.001)
         XCTAssertEqual(tokens.heading(6).pointSize, tokens.heading(3).pointSize)

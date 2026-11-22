@@ -48,20 +48,32 @@ final class Document: NSDocument {
     /// The files besides the scene file as they were when last read: what tells another file's change from the
     /// app's own save of the scene.
     private var others: ChangeDetector.Reading = [:]
-    /// The transcript of this document's prompts, which lives as long as the document is open.
+    /// The transcript of this document's prompts, kept for the scene in Liven's Application Support folder: read
+    /// when the document opens, written when a turn ends and when it closes.
     private(set) var transcript = Transcript()
+    private let transcripts = TranscriptStore()
+    /// The conversation kept with the transcript, which each connection takes up when it is first made.
+    private var kept = Conversation()
     /// The request under way, which Stop cancels.
     private var prompting: Task<Void, Never>?
     /// The document's Claude Code connection, kept so that its prompts are one conversation.
     private var claudeCode: ClaudeCodeConnection {
         if let made = claudeCodeMade { return made }
         let made = ClaudeCodeConnection()
+        if let session = kept.claudeSession { made.resume(session, fork: kept.claudeForks) }
         claudeCodeMade = made
         return made
     }
     private var claudeCodeMade: ClaudeCodeConnection?
     /// The document's API connection, kept so that its prompts are one conversation.
-    private lazy var api = AnthropicAPIConnection()
+    private var api: AnthropicAPIConnection {
+        if let made = apiMade { return made }
+        let made = AnthropicAPIConnection()
+        made.history = kept.apiHistory
+        apiMade = made
+        return made
+    }
+    private var apiMade: AnthropicAPIConnection?
 
     /// An edit is saved by `SceneFile` the moment it is made, so there is nothing for AppKit to autosave.
     override class var autosavesInPlace: Bool { false }
@@ -75,6 +87,10 @@ final class Document: NSDocument {
     /// Reading never fails the open: a file the engine refuses opens a window that says why, and stays open.
     override func read(from url: URL, ofType typeName: String) throws {
         load(url)
+        if transcript.turns.isEmpty {
+            transcript = transcripts.load(for: url)
+            kept = transcripts.loadConversation(for: url)
+        }
     }
 
     private func load(_ url: URL) {
@@ -373,12 +389,15 @@ final class Document: NSDocument {
             update()
             return
         }
+        // Each tool call is named and given its body in Liven's words as it is reported.
+        let presenter = ToolPresenter(place: ToolPresenter.Place(scene: url, checker: Carried.checker(),
+                                                                 pictures: connection.picturesFolder))
         prompting = Task { [weak self] in
             let outcome: Outcome
             do {
                 try await connection.send(PromptRequest(prompt: prompt, scene: url, context: context)) { event in
                     DispatchQueue.main.async {
-                        self?.transcript.apply(event)
+                        for each in presenter.take(event) { self?.transcript.apply(each) }
                         update()
                     }
                 }
@@ -394,6 +413,7 @@ final class Document: NSDocument {
                 self.prompting = nil
                 self.transcript.finish(outcome)
                 self.promptEnded(before, at: url)
+                self.keepTranscript()
                 update()
             }
         }
@@ -407,6 +427,33 @@ final class Document: NSDocument {
     }
 
     var isPrompting: Bool { prompting != nil }
+
+    /// Writes the transcript for the scene, its pictures copied in, and the conversation beside it; the transcript
+    /// shown is what was written once no turn runs, so its pictures are the kept copies.
+    func keepTranscript() {
+        guard let url = fileURL else { return }
+        try? transcripts.saveConversation(conversation, for: url)
+        guard let saved = try? transcripts.save(transcript, for: url) else { return }
+        if transcript.running == nil { transcript = saved }
+    }
+
+    /// What each connection needs to go on: its own, once it is made, else what was kept.
+    private var conversation: Conversation {
+        Conversation(claudeSession: claudeCodeMade.map { $0.resumable } ?? kept.claudeSession,
+                     claudeForks: claudeCodeMade.map { $0.forks } ?? kept.claudeForks,
+                     apiHistory: apiMade?.history ?? kept.apiHistory)
+    }
+
+    /// Clear Transcript: the transcript emptied, the conversation forgotten, so the next prompt begins a new one, and
+    /// the scene's folder of them removed.
+    func clearTranscript() {
+        guard prompting == nil, let url = fileURL else { return }
+        transcript = Transcript()
+        kept = Conversation()
+        claudeCodeMade?.forget()
+        apiMade?.history = []
+        transcripts.clear(for: url)
+    }
 
     /// The file as the prompt left it, read and taken as the scene, with one undo step back to `before`.
     private func promptEnded(_ before: PromptUndo, at url: URL) {
@@ -505,6 +552,9 @@ final class Document: NSDocument {
                 let differing = copy.differing.filter { $0.standardizedFileURL != named.standardizedFileURL }
                 guard Asking.replace("Replace what is beside the new scene?", differing) else { return }
                 try copy.perform()
+                // The new scene starts with this one's transcript, as it stands now.
+                self.keepTranscript()
+                try? self.transcripts.copy(from: url, to: to)
                 if !copy.left.isEmpty {
                     Asking.say("The scene was saved without some of what it uses.", copy.left.joined(separator: "\n"))
                 }
@@ -564,7 +614,9 @@ final class Document: NSDocument {
 
     override func close() {
         prompting?.cancel()
+        keepTranscript()
         claudeCodeMade?.discardPictures()
+        apiMade?.discardPictures()
         watcher?.stop()
         watcher = nil
         undoer.removeAllActions()

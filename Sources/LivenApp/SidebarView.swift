@@ -179,6 +179,10 @@ final class AssistantView: NSView, NSTextViewDelegate {
         settingsButton.isHidden = true
         setUp.textColor = .secondaryLabelColor
         setUp.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+        // The transcript's own menu, sent up the responder chain to the window as View's item is.
+        let menu = NSMenu(title: "Transcript")
+        menu.addItem(withTitle: "Clear Transcript…", action: #selector(DocumentWindowController.clearTranscript(_:)), keyEquivalent: "")
+        transcriptView.menu = menu
 
         let rule = NSBox()
         rule.boxType = .separator

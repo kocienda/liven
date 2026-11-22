@@ -1,0 +1,719 @@
+// A reply's folding blocks as views: a tool call's block and thinking's note, each Tug's header over a body that
+// folds with an animated height; the state dot they lead with; and a tool call's three bodies, text, diff and image.
+import AppKit
+import QuartzCore
+
+/// The dot a block's header leads with: the only colour on the header and its only signal of state.
+final class ClayDotView: NSView {
+    enum State: Equatable { case running, done, failed, none }
+
+    private let tokens: ClayTokens
+    private let side: CGFloat = 7
+    private(set) var state: State = .none
+
+    init(tokens: ClayTokens) {
+        self.tokens = tokens
+        super.init(frame: .zero)
+        translatesAutoresizingMaskIntoConstraints = false
+        wantsLayer = true
+        layer?.cornerRadius = side / 2
+        setContentHuggingPriority(.required, for: .horizontal)
+        NSLayoutConstraint.activate([
+            widthAnchor.constraint(equalToConstant: side),
+            heightAnchor.constraint(equalToConstant: side),
+        ])
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    override var wantsUpdateLayer: Bool { true }
+
+    func show(_ state: State) {
+        guard state != self.state else { return }
+        self.state = state
+        needsDisplay = true
+        updatePulse()
+    }
+
+    override func updateLayer() {
+        let colour: NSColor
+        switch state {
+        case .running: colour = tokens.accent
+        case .done: colour = tokens.good
+        case .failed: colour = tokens.danger
+        case .none: colour = tokens.faint
+        }
+        effectiveAppearance.performAsCurrentDrawingAppearance {
+            layer?.backgroundColor = colour.cgColor
+        }
+    }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        updatePulse()
+    }
+
+    /// While running, the dot breathes; it stands still once the call has ended.
+    private func updatePulse() {
+        guard let layer else { return }
+        if state == .running, window != nil {
+            guard layer.animation(forKey: "pulse") == nil else { return }
+            let pulse = CABasicAnimation(keyPath: "opacity")
+            pulse.fromValue = 1
+            pulse.toValue = 0.3
+            pulse.duration = 0.6
+            pulse.autoreverses = true
+            pulse.repeatCount = .infinity
+            pulse.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+            layer.add(pulse, forKey: "pulse")
+        } else {
+            layer.removeAnimation(forKey: "pulse")
+        }
+    }
+}
+
+// MARK: - The header's parts and the fold
+
+/// A header's Copy: Tug's copy icon alone.
+func clayCopyButton(_ tokens: ClayTokens, copy: @escaping () -> String) -> NSButton {
+    ClayCopyButton(.blockHeader, tokens: tokens, copy: copy)
+}
+
+/// A header's chevron: right while folded, down while open.
+func clayChevron(_ tokens: ClayTokens, target: AnyObject, action: Selector) -> NSButton {
+    let button = NSButton()
+    button.isBordered = false
+    button.imagePosition = .imageOnly
+    button.target = target
+    button.action = action
+    button.contentTintColor = tokens.muted
+    button.setButtonType(.momentaryChange)
+    return button
+}
+
+func claySetChevron(_ button: NSButton, open: Bool, tokens: ClayTokens) {
+    let symbol = open ? "chevron.down" : "chevron.right"
+    button.image = NSImage(systemSymbolName: symbol, accessibilityDescription: open ? "Fold" : "Open")?
+        .withSymbolConfiguration(.init(pointSize: tokens.stampSize, weight: .semibold))
+}
+
+/// Puts the text on the general pasteboard.
+func clayCopy(_ text: String) {
+    let board = NSPasteboard.general
+    board.clearContents()
+    board.setString(text, forType: .string)
+}
+
+/// The body under a header, which opens and folds with its height animated. Hidden while folded.
+final class ClayFoldClip: NSView {
+    private var height: NSLayoutConstraint!
+    private(set) var body: NSView?
+    private(set) var open = false
+
+    init() {
+        super.init(frame: .zero)
+        translatesAutoresizingMaskIntoConstraints = false
+        wantsLayer = true
+        layer?.masksToBounds = true
+        isHidden = true
+        height = heightAnchor.constraint(equalToConstant: 0)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    /// Puts a body in, in place of the one there, inset from the header's leading edge.
+    func setBody(_ view: NSView, inset: CGFloat) {
+        body?.removeFromSuperview()
+        view.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(view)
+        let bottom = view.bottomAnchor.constraint(equalTo: bottomAnchor)
+        bottom.priority = .defaultHigh
+        NSLayoutConstraint.activate([
+            view.leadingAnchor.constraint(equalTo: leadingAnchor, constant: inset),
+            view.trailingAnchor.constraint(equalTo: trailingAnchor),
+            view.topAnchor.constraint(equalTo: topAnchor, constant: 2),
+            bottom,
+        ])
+        body = view
+    }
+
+    /// Opens or folds; animated when on screen.
+    func setOpen(_ open: Bool) {
+        guard open != self.open else { return }
+        self.open = open
+        guard window != nil else {
+            isHidden = !open
+            height.isActive = false
+            return
+        }
+        let host = superview ?? self
+        if open {
+            // Measure the body at its full height, then grow to it from nothing.
+            height.isActive = false
+            isHidden = false
+            host.layoutSubtreeIfNeeded()
+            let full = frame.height
+            height.constant = 0
+            height.isActive = true
+            host.layoutSubtreeIfNeeded()
+            animate(to: full) { [weak self] in
+                guard let self, self.open else { return }
+                self.height.isActive = false
+            }
+        } else {
+            height.constant = frame.height
+            height.isActive = true
+            host.layoutSubtreeIfNeeded()
+            animate(to: 0) { [weak self] in
+                guard let self, !self.open else { return }
+                self.isHidden = true
+                self.height.isActive = false
+            }
+        }
+    }
+
+    private func animate(to value: CGFloat, then done: @escaping () -> Void) {
+        let top = window?.contentView ?? self
+        NSAnimationContext.runAnimationGroup({ context in
+            context.duration = 0.2
+            context.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+            context.allowsImplicitAnimation = true
+            height.animator().constant = value
+            top.layoutSubtreeIfNeeded()
+        }, completionHandler: done)
+    }
+}
+
+/// Lays out a header over an optional band over a fold clip, filling the view.
+private func clayStack(_ owner: NSView, _ views: [NSView]) -> NSStackView {
+    let stack = NSStackView(views: views)
+    stack.orientation = .vertical
+    stack.alignment = .leading
+    stack.spacing = 4
+    stack.translatesAutoresizingMaskIntoConstraints = false
+    owner.addSubview(stack)
+    NSLayoutConstraint.activate([
+        stack.leadingAnchor.constraint(equalTo: owner.leadingAnchor),
+        stack.trailingAnchor.constraint(equalTo: owner.trailingAnchor),
+        stack.topAnchor.constraint(equalTo: owner.topAnchor),
+        stack.bottomAnchor.constraint(equalTo: owner.bottomAnchor),
+    ])
+    return stack
+}
+
+private func clayHeaderRow(_ views: [NSView]) -> NSStackView {
+    let row = NSStackView(views: views)
+    row.orientation = .horizontal
+    row.alignment = .centerY
+    row.spacing = 6
+    return row
+}
+
+private func claySpacer() -> NSView {
+    let spacer = NSView()
+    spacer.setContentHuggingPriority(.init(1), for: .horizontal)
+    spacer.setContentCompressionResistancePriority(.init(1), for: .horizontal)
+    return spacer
+}
+
+/// The leading inset of a body and a band: past the dot, under the header's words.
+private let clayBodyInset: CGFloat = 15
+
+// MARK: - A tool call
+
+/// A tool call as Tug draws it: the dot, the name and target, a clock while it runs and a result word once it has
+/// ended, Copy, and a chevron that opens the body. Folded at first; a failed call shows its error's first line in
+/// a band under the header while folded.
+final class ClayToolBlockView: NSView {
+    private let tokens: ClayTokens
+    let dot: ClayDotView
+    private let title = NSTextField(labelWithString: "")
+    private let clock = NSTextField(labelWithString: "")
+    private let result = NSTextField(labelWithString: "")
+    private var chevron: NSButton!
+    private let band = NSTextField(labelWithString: "")
+    let clip = ClayFoldClip()
+    private var shownBody: ToolBody?
+    private(set) var fold = ClayFold.tool
+    private var call = ToolCall(id: "", name: "")
+    private var started: Date?
+    private var timer: Timer?
+
+    init(tokens: ClayTokens) {
+        self.tokens = tokens
+        dot = ClayDotView(tokens: tokens)
+        super.init(frame: .zero)
+        translatesAutoresizingMaskIntoConstraints = false
+
+        title.font = .systemFont(ofSize: tokens.bodySize - 1)
+        title.textColor = tokens.text
+        title.lineBreakMode = .byTruncatingMiddle
+        title.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        title.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        clock.font = .monospacedDigitSystemFont(ofSize: tokens.stampSize, weight: .regular)
+        clock.textColor = tokens.muted
+        result.font = .systemFont(ofSize: tokens.stampSize)
+        result.textColor = tokens.muted
+        for label in [clock, result] { label.setContentCompressionResistancePriority(.required, for: .horizontal) }
+        chevron = clayChevron(tokens, target: self, action: #selector(toggle))
+        let copy = clayCopyButton(tokens) { [weak self] in self?.copied ?? "" }
+        let header = clayHeaderRow([dot, title, clock, result, claySpacer(), copy, chevron])
+        header.setCustomSpacing(8, after: dot)
+
+        band.font = .systemFont(ofSize: tokens.stampSize)
+        band.textColor = tokens.danger
+        band.lineBreakMode = .byTruncatingTail
+        band.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        band.isHidden = true
+
+        let stack = clayStack(self, [header, band, clip])
+        NSLayoutConstraint.activate([
+            header.widthAnchor.constraint(equalTo: stack.widthAnchor),
+            band.leadingAnchor.constraint(equalTo: stack.leadingAnchor, constant: clayBodyInset),
+            band.trailingAnchor.constraint(lessThanOrEqualTo: stack.trailingAnchor),
+            clip.widthAnchor.constraint(equalTo: stack.widthAnchor),
+        ])
+        claySetChevron(chevron, open: false, tokens: tokens)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    // MARK: What it shows, for tests and for reading
+
+    var headerText: String { title.stringValue }
+    /// The result word, once the call has ended; nil while it runs.
+    var resultText: String? { result.isHidden ? nil : result.stringValue }
+    /// The clock, while the call runs; nil once it has ended.
+    var clockText: String? { clock.isHidden ? nil : clock.stringValue }
+    /// The error band's line, when it shows.
+    var bandText: String? { band.isHidden ? nil : band.stringValue }
+    var isOpen: Bool { fold.open }
+    var hasChevron: Bool { !chevron.isHidden }
+    var copied: String { ClayToolText.copy(call) }
+
+    // MARK: Showing a call
+
+    func show(_ call: ToolCall, now: Date = Date()) {
+        self.call = call
+        let words = ClayToolText.header(call)
+        if title.stringValue != words { title.stringValue = words }
+        title.toolTip = words
+        switch call.state {
+        case .running: dot.show(.running)
+        case .done: dot.show(.done)
+        case .failed: dot.show(.failed)
+        }
+        if call.state == .running {
+            if started == nil { started = now }
+            clock.isHidden = false
+            result.isHidden = true
+            tick(now)
+        } else {
+            clock.isHidden = true
+            let word = ClayToolText.result(call) ?? ""
+            result.stringValue = word
+            result.isHidden = word.isEmpty
+            result.textColor = call.state == .failed ? tokens.danger : tokens.muted
+        }
+        updateTimer()
+        band.stringValue = ClayToolText.errorLine(call) ?? ""
+        updateBand()
+        chevron.isHidden = !ClayToolText.opens(call)
+        // A body is made when it is first opened, and made again when the call's body changes after that.
+        if clip.body != nil, ClayToolText.body(call) != shownBody { buildBody() }
+    }
+
+    private func tick(_ now: Date = Date()) {
+        guard let started else { return }
+        clock.stringValue = ClayToolText.clock(since: started, now: now)
+    }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        updateTimer()
+    }
+
+    private func updateTimer() {
+        let run = call.state == .running && window != nil
+        if run, timer == nil {
+            let timer = Timer(timeInterval: 0.1, repeats: true) { [weak self] _ in self?.tick() }
+            RunLoop.main.add(timer, forMode: .common)
+            self.timer = timer
+        } else if !run {
+            timer?.invalidate()
+            timer = nil
+        }
+    }
+
+    private func updateBand() {
+        band.isHidden = !fold.showsBand(ClayToolText.errorLine(call))
+    }
+
+    private func buildBody() {
+        let body = ClayToolText.body(call)
+        shownBody = body
+        let view: NSView
+        switch body {
+        case .none: view = NSView()
+        case .text(let text): view = ClayTextBodyView(text, tokens: tokens)
+        case .diff(let old, let new): view = ClayDiffBodyView(old: old, new: new, tokens: tokens)
+        case .image(let path): view = ClayImageBodyView(path: path, tokens: tokens)
+        }
+        clip.setBody(view, inset: clayBodyInset)
+    }
+
+    /// The chevron: opens the body, or folds it, its height animated.
+    @objc func toggle() {
+        guard ClayToolText.opens(call) else { return }
+        fold.toggle()
+        claySetChevron(chevron, open: fold.open, tokens: tokens)
+        updateBand()
+        if fold.open, clip.body == nil || shownBody != ClayToolText.body(call) { buildBody() }
+        clip.setOpen(fold.open)
+    }
+}
+
+// MARK: - Thinking
+
+/// The model's thinking as a folded note: the dot, the label, a one-line preview while folded, Copy and a chevron;
+/// its body is the thinking as markdown. Open while the turn runs and folded when it ends, unless the user has
+/// chosen; a note with no words is its header alone.
+final class ClayThinkingBlockView: NSView {
+    private let tokens: ClayTokens
+    let dot: ClayDotView
+    private let label = NSTextField(labelWithString: ClayThinkingText.label)
+    private let preview = NSTextField(labelWithString: "")
+    private var copyButton: NSButton!
+    private var chevron: NSButton!
+    let clip = ClayFoldClip()
+    private let words: ClayMarkdownView
+    private(set) var fold = ClayFold.thinking(running: true)
+    private var text = ""
+
+    init(tokens: ClayTokens) {
+        self.tokens = tokens
+        dot = ClayDotView(tokens: tokens)
+        words = ClayMarkdownView(tokens: tokens)
+        super.init(frame: .zero)
+        translatesAutoresizingMaskIntoConstraints = false
+        label.font = .systemFont(ofSize: tokens.bodySize - 1, weight: .medium)
+        label.textColor = tokens.muted
+        label.setContentCompressionResistancePriority(.required, for: .horizontal)
+        preview.font = .systemFont(ofSize: tokens.bodySize - 1)
+        preview.textColor = tokens.faint
+        preview.lineBreakMode = .byTruncatingTail
+        preview.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        preview.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        chevron = clayChevron(tokens, target: self, action: #selector(toggle))
+        copyButton = clayCopyButton(tokens) { [weak self] in self?.text ?? "" }
+        let header = clayHeaderRow([dot, label, preview, claySpacer(), copyButton, chevron])
+        header.setCustomSpacing(8, after: dot)
+        let stack = clayStack(self, [header, clip])
+        NSLayoutConstraint.activate([
+            header.widthAnchor.constraint(equalTo: stack.widthAnchor),
+            clip.widthAnchor.constraint(equalTo: stack.widthAnchor),
+        ])
+        clip.setBody(words, inset: clayBodyInset)
+        update()
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    var isOpen: Bool { fold.open && ClayThinkingText.opens(text) }
+    var hasChevron: Bool { !chevron.isHidden }
+    /// The preview line, when it shows: only while folded.
+    var previewText: String? { preview.isHidden ? nil : preview.stringValue }
+    var bodyText: String { words.text }
+
+    /// Shows the thinking so far: `streaming` while its words are still arriving, and open while its turn runs.
+    func show(_ text: String, streaming: Bool, turnRunning: Bool) {
+        self.text = text
+        if words.text != text { words.setText(text) }
+        if !streaming { words.flush() }
+        dot.show(streaming ? .running : .none)
+        fold.settle(open: turnRunning)
+        update()
+    }
+
+    private func update() {
+        let opens = ClayThinkingText.opens(text)
+        chevron.isHidden = !opens
+        copyButton.isHidden = !opens
+        let line = ClayThinkingText.preview(text)
+        if preview.stringValue != line { preview.stringValue = line }
+        preview.isHidden = isOpen || line.isEmpty
+        claySetChevron(chevron, open: isOpen, tokens: tokens)
+        clip.setOpen(isOpen)
+    }
+
+    @objc func toggle() {
+        guard ClayThinkingText.opens(text) else { return }
+        fold.toggle()
+        update()
+    }
+}
+
+// MARK: - Bodies
+
+/// A body that scrolls within a capped height: as tall as its content up to the cap, and no taller.
+class ClayCappedBodyView: NSView {
+    let tokens: ClayTokens
+    let scroll = NSScrollView()
+    private var height: NSLayoutConstraint!
+
+    init(document: NSView, tokens: ClayTokens) {
+        self.tokens = tokens
+        super.init(frame: .zero)
+        translatesAutoresizingMaskIntoConstraints = false
+        wantsLayer = true
+        layer?.cornerRadius = tokens.codeRadius
+        scroll.translatesAutoresizingMaskIntoConstraints = false
+        scroll.drawsBackground = false
+        scroll.borderType = .noBorder
+        scroll.hasVerticalScroller = true
+        scroll.autohidesScrollers = true
+        scroll.documentView = document
+        addSubview(scroll)
+        height = heightAnchor.constraint(equalToConstant: 20)
+        NSLayoutConstraint.activate([
+            scroll.leadingAnchor.constraint(equalTo: leadingAnchor),
+            scroll.trailingAnchor.constraint(equalTo: trailingAnchor),
+            scroll.topAnchor.constraint(equalTo: topAnchor),
+            scroll.bottomAnchor.constraint(equalTo: bottomAnchor),
+            height,
+        ])
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    override var wantsUpdateLayer: Bool { true }
+
+    override func updateLayer() {
+        effectiveAppearance.performAsCurrentDrawingAppearance {
+            layer?.backgroundColor = tokens.codeBackground.withAlphaComponent(0.35).cgColor
+        }
+    }
+
+    /// The content's height at this width.
+    func contentHeight(width: CGFloat) -> CGFloat { 0 }
+
+    /// The height shown, for tests: the content's, capped.
+    var shownHeight: CGFloat { height.constant }
+
+    override func layout() {
+        super.layout()
+        let width = bounds.width
+        guard width > 0 else { return }
+        let full = contentHeight(width: width).rounded(.up)
+        scroll.documentView?.setFrameSize(NSSize(width: width, height: full))
+        let shown = min(full, tokens.bodyCap)
+        if height.constant != shown { height.constant = shown }
+    }
+}
+
+/// A command and its output: monospaced, selectable, scrolling past the cap.
+final class ClayTextBodyView: ClayCappedBodyView {
+    let textView: NSTextView
+
+    init(_ text: String, tokens: ClayTokens) {
+        textView = NSTextView(frame: NSRect(x: 0, y: 0, width: 300, height: 20))
+        textView.isEditable = false
+        textView.isSelectable = true
+        textView.drawsBackground = false
+        textView.font = tokens.bodyMono
+        textView.textColor = tokens.text
+        textView.textContainerInset = NSSize(width: 6, height: 6)
+        textView.textContainer?.widthTracksTextView = true
+        textView.isVerticallyResizable = true
+        textView.string = text
+        super.init(document: textView, tokens: tokens)
+    }
+
+    var text: String { textView.string }
+
+    override func contentHeight(width: CGFloat) -> CGFloat {
+        guard let manager = textView.layoutManager, let container = textView.textContainer else { return 0 }
+        textView.setFrameSize(NSSize(width: width, height: textView.frame.height))
+        container.size = NSSize(width: width - 2 * textView.textContainerInset.width, height: .greatestFiniteMagnitude)
+        manager.ensureLayout(for: container)
+        return manager.usedRect(for: container).height + 2 * textView.textContainerInset.height
+    }
+}
+
+/// The lines removed and added between two texts, each marked and tinted, with the unchanged lines between changes
+/// folded to a count.
+final class ClayDiffBodyView: ClayCappedBodyView {
+    let lines: [ClayDiffLine]
+    private let sheet: ClayDiffSheet
+
+    init(old: String, new: String, tokens: ClayTokens) {
+        lines = ClayDiff.hunks(old: old, new: new)
+        sheet = ClayDiffSheet(lines: lines, tokens: tokens)
+        super.init(document: sheet, tokens: tokens)
+    }
+
+    override func contentHeight(width: CGFloat) -> CGFloat {
+        sheet.height
+    }
+}
+
+/// The drawn lines of a diff: one row each, a mark in the margin and a tint across the row.
+final class ClayDiffSheet: NSView {
+    private let lines: [ClayDiffLine]
+    private let tokens: ClayTokens
+    private let font: NSFont
+    private let row: CGFloat
+    private let pad: CGFloat = 6
+
+    init(lines: [ClayDiffLine], tokens: ClayTokens) {
+        self.lines = lines
+        self.tokens = tokens
+        font = tokens.bodyMono
+        row = (font.ascender - font.descender + font.leading).rounded(.up) + 3
+        super.init(frame: .zero)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    override var isFlipped: Bool { true }
+
+    var height: CGFloat { lines.isEmpty ? row + 2 * pad : CGFloat(lines.count) * row + 2 * pad }
+
+    override func draw(_ dirtyRect: NSRect) {
+        guard !lines.isEmpty else {
+            draw("No change", mark: "", at: pad, colour: tokens.muted)
+            return
+        }
+        for (index, line) in lines.enumerated() {
+            let y = pad + CGFloat(index) * row
+            let band = NSRect(x: 0, y: y, width: bounds.width, height: row)
+            guard band.intersects(dirtyRect) else { continue }
+            switch line.kind {
+            case .removed:
+                tokens.danger.withAlphaComponent(0.14).setFill()
+                band.fill()
+                draw(line.text, mark: "\u{2212}", at: y, colour: tokens.text, markColour: tokens.danger)
+            case .added:
+                tokens.good.withAlphaComponent(0.14).setFill()
+                band.fill()
+                draw(line.text, mark: "+", at: y, colour: tokens.text, markColour: tokens.good)
+            case .same:
+                draw(line.text, mark: "", at: y, colour: tokens.muted)
+            case .gap:
+                let words = line.skipped == 1 ? "1 unchanged line" : "\(line.skipped) unchanged lines"
+                draw("\u{22EF} \(words)", mark: "", at: y, colour: tokens.faint)
+            }
+        }
+    }
+
+    private func draw(_ text: String, mark: String, at y: CGFloat, colour: NSColor, markColour: NSColor? = nil) {
+        let margin = font.pointSize * 1.6
+        if !mark.isEmpty {
+            NSString(string: mark).draw(at: NSPoint(x: pad, y: y + 1),
+                                        withAttributes: [.font: font, .foregroundColor: markColour ?? colour])
+        }
+        let style = NSMutableParagraphStyle()
+        style.lineBreakMode = .byTruncatingTail
+        let rect = NSRect(x: pad + margin, y: y + 1, width: max(0, bounds.width - margin - 2 * pad), height: row)
+        NSString(string: text).draw(with: rect, options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine],
+                                    attributes: [.font: font, .foregroundColor: colour, .paragraphStyle: style])
+    }
+}
+
+/// A picture fitted to the body's width, never past its own size, opening at full size in a window on a click.
+final class ClayImageBodyView: NSView {
+    let path: String
+    let image: NSImage?
+    private let tokens: ClayTokens
+
+    init(path: String, tokens: ClayTokens) {
+        self.path = path
+        self.tokens = tokens
+        image = NSImage(contentsOfFile: path)
+        super.init(frame: .zero)
+        translatesAutoresizingMaskIntoConstraints = false
+        guard let image, image.size.width > 0, image.size.height > 0 else {
+            let missing = NSTextField(wrappingLabelWithString: "The picture is no longer at \(path).")
+            missing.font = .systemFont(ofSize: tokens.stampSize)
+            missing.textColor = tokens.muted
+            missing.translatesAutoresizingMaskIntoConstraints = false
+            addSubview(missing)
+            NSLayoutConstraint.activate([
+                missing.leadingAnchor.constraint(equalTo: leadingAnchor),
+                missing.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor),
+                missing.topAnchor.constraint(equalTo: topAnchor),
+                missing.bottomAnchor.constraint(equalTo: bottomAnchor),
+            ])
+            return
+        }
+        let picture = NSImageView(image: image)
+        picture.imageScaling = .scaleProportionallyUpOrDown
+        picture.translatesAutoresizingMaskIntoConstraints = false
+        picture.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        picture.setContentCompressionResistancePriority(.defaultLow, for: .vertical)
+        picture.wantsLayer = true
+        picture.layer?.cornerRadius = tokens.codeRadius
+        picture.layer?.masksToBounds = true
+        picture.toolTip = "Click to see it at full size"
+        addSubview(picture)
+        let natural = picture.widthAnchor.constraint(equalToConstant: image.size.width)
+        natural.priority = .defaultHigh
+        NSLayoutConstraint.activate([
+            picture.leadingAnchor.constraint(equalTo: leadingAnchor),
+            picture.widthAnchor.constraint(lessThanOrEqualTo: widthAnchor),
+            natural,
+            picture.heightAnchor.constraint(equalTo: picture.widthAnchor, multiplier: image.size.height / image.size.width),
+            picture.topAnchor.constraint(equalTo: topAnchor),
+            picture.bottomAnchor.constraint(equalTo: bottomAnchor),
+        ])
+        picture.addGestureRecognizer(NSClickGestureRecognizer(target: self, action: #selector(openFullSize)))
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    @objc func openFullSize() {
+        guard let image else { return }
+        ClayPictureWindow.show(image, title: (path as NSString).lastPathComponent)
+    }
+}
+
+/// The window a picture opens in at full size, scaled down only to fit the screen.
+/// It keeps itself until it is closed.
+@MainActor
+final class ClayPictureWindow: NSObject, NSWindowDelegate {
+    private static var open: [ClayPictureWindow] = []
+    private let window: NSWindow
+
+    static func show(_ image: NSImage, title: String) {
+        let screen = NSScreen.main?.visibleFrame.size ?? NSSize(width: 1440, height: 900)
+        let scale = min(1, screen.width * 0.9 / image.size.width, screen.height * 0.9 / image.size.height)
+        let size = NSSize(width: (image.size.width * scale).rounded(), height: (image.size.height * scale).rounded())
+        let shown = ClayPictureWindow(size: size)
+        shown.window.title = title
+        let view = NSImageView(image: image)
+        view.imageScaling = .scaleProportionallyUpOrDown
+        shown.window.contentView = view
+        shown.window.center()
+        open.append(shown)
+        shown.window.makeKeyAndOrderFront(nil)
+    }
+
+    private init(size: NSSize) {
+        window = NSWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: [.titled, .closable, .resizable],
+                          backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        super.init()
+        window.delegate = self
+    }
+
+    func windowWillClose(_ notification: Notification) {
+        Self.open.removeAll { $0 === self }
+    }
+}

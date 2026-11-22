@@ -22,8 +22,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.mainMenu = MainMenu.make()
     }
 
-    /// The frames sent to Claude Code with prompts go with the app.
+    /// Each open scene's transcript is kept, its pictures copied in; then the frames sent with prompts go with the app.
     func applicationWillTerminate(_ note: Notification) {
+        for case let document as Document in NSDocumentController.shared.documents { document.keepTranscript() }
         ClaudeCode.discardAllPictures()
     }
 
@@ -250,6 +251,8 @@ enum MainMenu {
             i.representedObject = tab.rawValue
             m.addItem(i)
         }
+        m.addItem(.separator())
+        m.addItem(item("Clear Transcript…", #selector(DocumentWindowController.clearTranscript(_:))))
         m.addItem(.separator())
         m.addItem(item("Hide Inspector", #selector(DocumentWindowController.toggleInspector(_:)), "i", [.command, .option]))
         m.addItem(item("Hide Timeline", #selector(DocumentWindowController.toggleTimeline(_:)), "t", [.command, .option]))

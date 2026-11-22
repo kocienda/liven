@@ -1,5 +1,8 @@
-// The status bar: three cells, each a small uppercase label over its value, STATE with a dot beside its word. While a
-// turn runs it reads the transcript again each second, so TIME moves.
+// The status bar: Tug's Z2 with three cells, centred in the bar. Each cell is its label in small spaced capitals set
+// in a bracket, a rule running out either side with a tick down at each end, over its value, bold and centred.
+// CONTEXT's window is muted after its slash, and STATE's word stands between two ring-and-dot indicators. Each cell's
+// width is fixed in zeros (`ClayStatusCell`), so a value that changes never nudges its neighbour. While a turn runs the
+// bar reads the transcript again each second, so TIME moves.
 import AppKit
 
 public final class ClayStatusBarView: NSView {
@@ -9,25 +12,28 @@ public final class ClayStatusBarView: NSView {
 
     private(set) var status: ClayStatus
     private var transcript = Transcript()
-    private let stateCell: Cell
-    private let timeCell: Cell
-    private let contextCell: Cell
-    private let dot = DotView()
+    private(set) var cells: [ClayStatusCell: Cell] = [:]
+    private let leading = IndicatorView()
+    private let trailing = IndicatorView()
     private var timer: Timer?
 
     public init(tokens: ClayTokens = .standard) {
         self.tokens = tokens
         status = ClayStatus(Transcript())
-        stateCell = Cell(label: "STATE", tokens: tokens)
-        timeCell = Cell(label: "TIME", tokens: tokens)
-        contextCell = Cell(label: "CONTEXT", tokens: tokens)
         super.init(frame: .zero)
         translatesAutoresizingMaskIntoConstraints = false
-        stateCell.lead(with: dot)
-        let row = NSStackView(views: [stateCell, timeCell, contextCell])
+        let zero = tokens.cellZero
+        var views: [NSView] = []
+        for kind in ClayStatusCell.allCases {
+            let cell = Cell(kind, width: kind.width(tokens.cellWidths, zero: zero), tokens: tokens)
+            cells[kind] = cell
+            views.append(cell)
+        }
+        cells[.state]?.flank(leading, trailing)
+        let row = NSStackView(views: views)
         row.orientation = .horizontal
         row.alignment = .top
-        row.spacing = 20
+        row.spacing = tokens.cellGap
         row.translatesAutoresizingMaskIntoConstraints = false
         addSubview(row)
         let rule = NSBox()
@@ -38,13 +44,11 @@ public final class ClayStatusBarView: NSView {
             rule.leadingAnchor.constraint(equalTo: leadingAnchor),
             rule.trailingAnchor.constraint(equalTo: trailingAnchor),
             rule.topAnchor.constraint(equalTo: topAnchor),
-            row.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 12),
-            row.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor, constant: -12),
-            row.topAnchor.constraint(equalTo: rule.bottomAnchor, constant: 6),
-            row.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -6),
+            row.centerXAnchor.constraint(equalTo: centerXAnchor),
+            row.leadingAnchor.constraint(greaterThanOrEqualTo: leadingAnchor, constant: 8),
+            row.topAnchor.constraint(equalTo: rule.bottomAnchor, constant: 8),
+            row.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -8),
         ])
-        dot.widthAnchor.constraint(equalToConstant: 7).isActive = true
-        dot.heightAnchor.constraint(equalToConstant: 7).isActive = true
         apply()
     }
 
@@ -60,24 +64,47 @@ public final class ClayStatusBarView: NSView {
     }
 
     var shown: (state: String, time: String, context: String) {
-        (stateCell.value.stringValue, timeCell.value.stringValue, contextCell.value.stringValue)
+        (cells[.state]!.value.stringValue, cells[.time]!.value.stringValue, cells[.context]!.value.stringValue)
+    }
+
+    /// Each cell's width as drawn.
+    var cellWidths: [ClayStatusCell: CGFloat] {
+        cells.mapValues { $0.fittingSize.width }
+    }
+
+    public override func layout() {
+        super.layout()
+        let shown = ClayStatusCell.shown(in: bounds.width - 16, widths: tokens.cellWidths, zero: tokens.cellZero,
+                                         gap: tokens.cellGap)
+        for (kind, cell) in cells { cell.isHidden = !shown.contains(kind) }
     }
 
     private func apply() {
-        stateCell.value.stringValue = status.state.word
-        timeCell.value.stringValue = status.time
-        contextCell.value.stringValue = status.context
+        cells[.state]?.value.stringValue = status.state.word
+        cells[.time]?.value.stringValue = status.time
+        let parts = ClayStatus.contextParts(status.context)
+        let figure: NSColor
         switch status.level {
-        case .normal: contextCell.value.textColor = tokens.text
-        case .caution: contextCell.value.textColor = tokens.caution
-        case .danger: contextCell.value.textColor = tokens.danger
+        case .normal: figure = tokens.text
+        case .caution: figure = tokens.caution
+        case .danger: figure = tokens.danger
         }
+        let words = NSMutableAttributedString(string: parts.used, attributes: [.font: tokens.cellValue, .foregroundColor: figure])
+        if let window = parts.window {
+            words.append(NSAttributedString(string: window, attributes: [.font: tokens.cellValue, .foregroundColor: tokens.muted]))
+        }
+        cells[.context]?.value.attributedStringValue = words
+        let colour: NSColor
         switch status.state {
-        case .idle: dot.colour = tokens.faint
-        case .sending, .waiting, .streaming, .working: dot.colour = tokens.accent
-        case .done: dot.colour = tokens.good
-        case .error: dot.colour = tokens.danger
-        case .stopped: dot.colour = tokens.caution
+        case .idle: colour = tokens.faint
+        case .sending, .waiting, .streaming, .working: colour = tokens.accent
+        case .done: colour = tokens.good
+        case .error: colour = tokens.danger
+        case .stopped: colour = tokens.caution
+        }
+        for indicator in [leading, trailing] {
+            indicator.colour = colour
+            indicator.active = status.state.isActive
         }
     }
 
@@ -101,46 +128,149 @@ public final class ClayStatusBarView: NSView {
         }
     }
 
-
-    /// One cell: its label over its value.
-    final class Cell: NSStackView {
+    /// One cell: the bracketed label over its value, both a fixed width.
+    final class Cell: NSView {
+        let kind: ClayStatusCell
         let value = NSTextField(labelWithString: "")
+        private let bracket: BracketView
+        private let line = NSStackView()
 
-        init(label: String, tokens: ClayTokens) {
+        init(_ kind: ClayStatusCell, width: CGFloat, tokens: ClayTokens) {
+            self.kind = kind
+            bracket = BracketView(label: kind.rawValue, tokens: tokens)
             super.init(frame: .zero)
-            orientation = .vertical
-            alignment = .leading
-            spacing = 2
-            let name = NSTextField(labelWithString: label)
-            name.font = tokens.cellLabel
-            name.textColor = tokens.muted
+            translatesAutoresizingMaskIntoConstraints = false
             value.font = tokens.cellValue
             value.textColor = tokens.text
-            addArrangedSubview(name)
-            addArrangedSubview(value)
+            value.alignment = .center
+            value.lineBreakMode = .byClipping
+            value.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+            line.orientation = .horizontal
+            line.distribution = .equalCentering
+            line.addArrangedSubview(value)
+            for view in [bracket, line] as [NSView] {
+                view.translatesAutoresizingMaskIntoConstraints = false
+                addSubview(view)
+            }
+            NSLayoutConstraint.activate([
+                widthAnchor.constraint(equalToConstant: width),
+                bracket.leadingAnchor.constraint(equalTo: leadingAnchor),
+                bracket.trailingAnchor.constraint(equalTo: trailingAnchor),
+                bracket.topAnchor.constraint(equalTo: topAnchor),
+                line.leadingAnchor.constraint(equalTo: leadingAnchor),
+                line.trailingAnchor.constraint(equalTo: trailingAnchor),
+                line.topAnchor.constraint(equalTo: bracket.bottomAnchor, constant: 2),
+                line.heightAnchor.constraint(equalToConstant: 18),
+                line.bottomAnchor.constraint(equalTo: bottomAnchor),
+            ])
         }
 
         @available(*, unavailable)
         required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
-        /// Puts `view` before the value, on its line.
-        func lead(with view: NSView) {
-            removeArrangedSubview(value)
-            value.removeFromSuperview()
-            let line = NSStackView(views: [view, value])
-            line.spacing = 5
-            addArrangedSubview(line)
+        /// Puts an indicator at each end of the value's line, the value centred between them.
+        func flank(_ start: NSView, _ end: NSView) {
+            line.distribution = .equalSpacing
+            line.insertArrangedSubview(start, at: 0)
+            line.addArrangedSubview(end)
+            line.edgeInsets = NSEdgeInsets(top: 0, left: 2, bottom: 0, right: 2)
         }
     }
 
-    final class DotView: NSView {
-        var colour: NSColor = .tertiaryLabelColor {
-            didSet { needsDisplay = true }
+    /// The label in its bracket: a rule from each edge to the label, a tick down at each end.
+    final class BracketView: NSView {
+        private let tokens: ClayTokens
+        private let words: NSAttributedString
+
+        init(label: String, tokens: ClayTokens) {
+            self.tokens = tokens
+            words = NSAttributedString(string: label, attributes: [
+                .font: tokens.cellLabel,
+                .foregroundColor: tokens.muted,
+                .kern: tokens.cellLabelSize * tokens.cellLabelTracking,
+            ])
+            super.init(frame: .zero)
+        }
+
+        @available(*, unavailable)
+        required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+        override var isFlipped: Bool { true }
+
+        override var intrinsicContentSize: NSSize {
+            NSSize(width: NSView.noIntrinsicMetric, height: ceil(words.size().height) + tokens.cellTick / 2)
         }
 
         override func draw(_ dirtyRect: NSRect) {
-            colour.setFill()
-            NSBezierPath(ovalIn: bounds).fill()
+            let size = words.size()
+            // The tracking after the last letter is not part of the word's width.
+            let width = size.width - tokens.cellLabelSize * tokens.cellLabelTracking
+            let mid = (ceil(size.height) / 2).rounded() + 0.5
+            let left = ((bounds.width - width) / 2).rounded()
+            words.draw(at: NSPoint(x: left, y: 0))
+            tokens.rule.withAlphaComponent(0.55).setFill()
+            let pad: CGFloat = 4
+            NSRect(x: 0, y: mid - 0.5, width: max(0, left - pad), height: 1).fill()
+            NSRect(x: left + width + pad, y: mid - 0.5, width: max(0, bounds.width - left - width - pad), height: 1).fill()
+            NSRect(x: 0, y: mid - 0.5, width: 1, height: tokens.cellTick).fill()
+            NSRect(x: bounds.width - 1, y: mid - 0.5, width: 1, height: tokens.cellTick).fill()
+        }
+    }
+
+    /// A ring with a dot in it, in the state's colour; the dot pulses while a turn runs.
+    final class IndicatorView: NSView {
+        var colour: NSColor = .tertiaryLabelColor {
+            didSet { needsDisplay = true }
+        }
+        var active = false {
+            didSet { if active != oldValue { updatePulse() } }
+        }
+        private var timer: Timer?
+        private var phase: CGFloat = 1
+
+        override init(frame: NSRect) {
+            super.init(frame: frame)
+            translatesAutoresizingMaskIntoConstraints = false
+            widthAnchor.constraint(equalToConstant: 12).isActive = true
+            heightAnchor.constraint(equalToConstant: 12).isActive = true
+        }
+
+        convenience init() { self.init(frame: .zero) }
+
+        @available(*, unavailable)
+        required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            updatePulse()
+        }
+
+        private func updatePulse() {
+            let run = active && window != nil
+            if run, timer == nil {
+                let started = Date()
+                let timer = Timer(timeInterval: 1.0 / 30.0, repeats: true) { [weak self] _ in
+                    let t = Date().timeIntervalSince(started)
+                    self?.phase = CGFloat(0.65 + 0.35 * cos(t * .pi / 0.6))
+                    self?.needsDisplay = true
+                }
+                RunLoop.main.add(timer, forMode: .common)
+                self.timer = timer
+            } else if !run {
+                timer?.invalidate()
+                timer = nil
+                phase = 1
+                needsDisplay = true
+            }
+        }
+
+        override func draw(_ dirtyRect: NSRect) {
+            let ring = NSBezierPath(ovalIn: bounds.insetBy(dx: 1, dy: 1))
+            ring.lineWidth = 1.5
+            colour.withAlphaComponent(0.5).setStroke()
+            ring.stroke()
+            colour.withAlphaComponent(phase).setFill()
+            NSBezierPath(ovalIn: bounds.insetBy(dx: 3.5, dy: 3.5)).fill()
         }
     }
 }

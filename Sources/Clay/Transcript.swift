@@ -156,6 +156,8 @@ public struct Turn: Codable, Equatable, Identifiable, Sendable {
             }
         case .toolFinished(let id, let result, let failed):
             finishTool(id: id, result: result, failed: failed)
+        case .toolPresented(let id, let presentation):
+            updateTool(id: id) { $0.presentation = presentation }
         case .usage(let usage):
             tokens = (tokens ?? 0) + usage.total
             context = usage.total
@@ -188,6 +190,8 @@ public enum TurnEvent: Equatable, Sendable {
     case toolStarted(id: String, name: String)
     case toolInput(id: String, input: String, target: String)
     case toolFinished(id: String, result: String?, failed: Bool)
+    /// How the host wants a tool call shown: its name in the host's words, its result word, its body.
+    case toolPresented(id: String, ToolPresentation)
     /// What one request of the turn took in and gave out.
     case usage(Usage)
     /// The size of the model's window.
@@ -254,18 +258,53 @@ public struct ToolCall: Codable, Equatable, Identifiable, Sendable {
     /// What it gave back; nil until it has.
     public var result: String?
     public var state: State
+    /// How the host shows the call; nil shows it by its own name, with its input and result as text.
+    public var presentation: ToolPresentation?
 
     public init(id: String, name: String, target: String = "", input: String = "", result: String? = nil,
-                state: State = .running) {
+                state: State = .running, presentation: ToolPresentation? = nil) {
         self.id = id
         self.name = name
         self.target = target
         self.input = input
         self.result = result
         self.state = state
+        self.presentation = presentation
     }
 
     public enum State: String, Codable, Equatable, Sendable {
         case running, done, failed
     }
+}
+
+/// What a host attaches to a tool call to say how it is shown. Clay draws the header and the fold; the host says
+/// what the call is called, what its result word is, and which body it opens to.
+public struct ToolPresentation: Codable, Equatable, Sendable {
+    /// The call's name in the host's words ("Edit scene"); nil keeps the tool's own.
+    public var title: String?
+    /// What it acts on; nil keeps the call's own target.
+    public var target: String?
+    /// The short word the header shows once the call has ended ("passed", "3 problems"); nil lets Clay choose.
+    public var result: String?
+    /// What the call opens to; nil shows its input and result as text.
+    public var body: ToolBody?
+
+    public init(title: String? = nil, target: String? = nil, result: String? = nil, body: ToolBody? = nil) {
+        self.title = title
+        self.target = target
+        self.result = result
+        self.body = body
+    }
+}
+
+/// What a tool call opens to.
+public enum ToolBody: Codable, Equatable, Sendable {
+    /// Nothing: the call is its header alone.
+    case none
+    /// Monospaced text: a command and its output.
+    case text(String)
+    /// The lines removed and added between two texts.
+    case diff(old: String, new: String)
+    /// A picture, from the file at this path.
+    case image(path: String)
 }

@@ -160,17 +160,17 @@ final class QuoteView: NSView {
     }
 }
 
-/// A code fence: a header with its language and Copy, over its text in the mono face, in a box.
+/// A code fence: a header with its language and Tug's copy icon, over its text in the mono face, in a box.
 final class CodeBlockView: NSView {
     let code: String
     private let tokens: ClayTokens
-    private let copyButton: NSButton
+    private var copyButton: NSButton!
 
     init(_ code: String, language: String?, tokens: ClayTokens) {
         self.code = code
         self.tokens = tokens
-        copyButton = NSButton(title: "Copy", target: nil, action: nil)
         super.init(frame: .zero)
+        copyButton = ClayCopyButton(.codeFence, tokens: tokens) { [weak self] in self?.code ?? "" }
         translatesAutoresizingMaskIntoConstraints = false
         wantsLayer = true
 
@@ -178,12 +178,6 @@ final class CodeBlockView: NSView {
         name.font = tokens.cellLabel
         name.textColor = tokens.muted
         name.translatesAutoresizingMaskIntoConstraints = false
-        copyButton.target = self
-        copyButton.action = #selector(copyCode)
-        copyButton.bezelStyle = .inline
-        copyButton.controlSize = .small
-        copyButton.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
-        copyButton.translatesAutoresizingMaskIntoConstraints = false
         let body = ClayLabel(ClayMarkdownStyle.code(code, tokens: tokens))
         body.isSelectable = true
         for view in [name, copyButton, body] as [NSView] { addSubview(view) }
@@ -211,14 +205,6 @@ final class CodeBlockView: NSView {
         effectiveAppearance.performAsCurrentDrawingAppearance {
             layer?.backgroundColor = tokens.codeBackground.cgColor
         }
-    }
-
-    @objc func copyCode() {
-        let board = NSPasteboard.general
-        board.clearContents()
-        board.setString(code, forType: .string)
-        copyButton.title = "Copied"
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { [weak self] in self?.copyButton.title = "Copy" }
     }
 }
 

@@ -9,16 +9,31 @@ public struct ClayTokens {
 
     /// The body's size, and its line height as a multiple of it.
     public var bodySize: CGFloat = 14
-    public var lineHeight: CGFloat = 1.6
+    public var lineHeight: CGFloat = 1.5
     /// Headings h1, h2 and h3, as multiples of the body's size.
     public var headingScales: [CGFloat] = [1.25, 1.15, 1.05]
-    /// The name on a row ("You", "Opus 5.5"), semibold.
-    public var nameSize: CGFloat = 16
+    /// The name on a row ("You", "Opus 5.5"), semibold: Tug's 0.95 of the body.
+    public var nameSize: CGFloat = 13.3
     /// The time beside a name.
     public var stampSize: CGFloat = 12
-    /// A status bar cell's label, uppercase in the mono face, and its value under it.
+    /// A row's attribution icon, 1.2 of the body, and a Copy's icon.
+    public var rowIconSize: CGFloat = 16.8
+    public var copyIconSize: CGFloat = 13
+    /// The line a turn ends on.
+    public var endLineSize: CGFloat = 12
+    /// A status bar cell's label, uppercase in the mono face and tracked 0.18 of its size, and its value under it,
+    /// bold.
     public var cellLabelSize: CGFloat = 9
+    public var cellLabelTracking: CGFloat = 0.18
     public var cellValueSize: CGFloat = 12
+    /// Each cell's width in the value face's zeros, so a value that changes never moves its neighbour: Tug's 18ch,
+    /// 15ch and 14ch.
+    public var cellWidths: (state: CGFloat, time: CGFloat, context: CGFloat) = (18, 15, 14)
+    /// The space between cells, and how far a label's rule ticks down at each end.
+    public var cellGap: CGFloat = 26
+    /// The size whose zero a cell's width is counted in: Tug's status row is set at 10.
+    public var cellZeroSize: CGFloat = 10
+    public var cellTick: CGFloat = 5
 
     // MARK: Space
 
@@ -38,6 +53,8 @@ public struct ClayTokens {
     public var codeRadius: CGFloat = 6
     /// How near the bottom a scroll has to come back to for the transcript to follow it again.
     public var followSlack: CGFloat = 60
+    /// How tall a tool call's text or diff body grows before it scrolls.
+    public var bodyCap: CGFloat = 280
 
     // MARK: Colour
 
@@ -58,6 +75,10 @@ public struct ClayTokens {
     public var good: NSColor = .systemGreen
     public var caution: NSColor = .systemOrange
     public var danger: NSColor = .systemRed
+    /// The user's icon, Tug's orange, and the reply's, its lavender: Tug's `tone-icon` accent and active, dark and
+    /// light.
+    public var youIcon: NSColor = ClayTokens.appearance(dark: (1.000, 0.607, 0.312), light: (1.000, 0.475, 0.000))
+    public var replyIcon: NSColor = ClayTokens.appearance(dark: (0.652, 0.638, 0.968), light: (0.318, 0.342, 0.639))
 
     public init() {}
 
@@ -71,7 +92,19 @@ public struct ClayTokens {
     public var name: NSFont { .systemFont(ofSize: nameSize, weight: .semibold) }
     public var stamp: NSFont { .systemFont(ofSize: stampSize) }
     public var cellLabel: NSFont { .monospacedSystemFont(ofSize: cellLabelSize, weight: .medium) }
-    public var cellValue: NSFont { .monospacedDigitSystemFont(ofSize: cellValueSize, weight: .regular) }
+    public var cellValue: NSFont { .monospacedDigitSystemFont(ofSize: cellValueSize, weight: .bold) }
+    /// The width of one zero in the face a cell's width is counted in.
+    public var cellZero: CGFloat {
+        let face = NSFont.monospacedDigitSystemFont(ofSize: cellZeroSize, weight: .regular)
+        return ("0" as NSString).size(withAttributes: [.font: face]).width
+    }
+    /// A colour for each appearance, in sRGB.
+    public static func appearance(dark: (CGFloat, CGFloat, CGFloat), light: (CGFloat, CGFloat, CGFloat)) -> NSColor {
+        NSColor(name: nil) { appearance in
+            let c = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? dark : light
+            return NSColor(srgbRed: c.0, green: c.1, blue: c.2, alpha: 1)
+        }
+    }
 
     /// Heading `level`, 1 to 3, bold; a deeper level is drawn as h3.
     public func heading(_ level: Int) -> NSFont {

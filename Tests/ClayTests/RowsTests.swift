@@ -48,6 +48,23 @@ final class RowsTests: XCTestCase {
         XCTAssertEqual(ClayRowText.copy(turn, user: false), "Done.")
     }
 
+    func testEachPlaceCarriesItsCopy() {
+        // Tug's copy icon alone on a row, a block's header and a code fence; the icon and the word only where a turn
+        // ends.
+        XCTAssertEqual(ClayCopyForm.at(.row), .icon)
+        XCTAssertEqual(ClayCopyForm.at(.blockHeader), .icon)
+        XCTAssertEqual(ClayCopyForm.at(.codeFence), .icon)
+        XCTAssertEqual(ClayCopyForm.at(.turnEnd), .iconAndWord)
+        XCTAssertEqual(ClayCopyForm.icon.word, "")
+        XCTAssertEqual(ClayCopyForm.iconAndWord.word, "COPY")
+        for icon in ClayIcon.allCases {
+            let image = icon.image(size: 13)
+            XCTAssertTrue(image.isTemplate, "\(icon) is tinted by its view")
+            XCTAssertEqual(image.size, NSSize(width: 13, height: 13))
+            XCTAssertFalse(icon.path.isEmpty)
+        }
+    }
+
     func testTheListFollowsItsBottomUntilTheUserScrollsAway() {
         var follow = ClayFollow(slack: 60)
         XCTAssertTrue(follow.following)
@@ -79,7 +96,10 @@ final class RowsTests: XCTestCase {
         XCTAssertEqual(view.rows.count, 1)
         let reply = view.rows[0].reply
         XCTAssertEqual(view.rows[0].user.nameText, "You")
-        XCTAssertNotNil(view.rows[0].user.endLine)
+        // Tug's copy on a row is its icon alone; the user's row has no end line, only a reply's does.
+        XCTAssertNil(view.rows[0].user.endLine)
+        XCTAssertEqual(view.rows[0].user.copyButton.form, .icon)
+        XCTAssertEqual(reply.copyButton.form, .icon)
         XCTAssertEqual(reply.nameText, "Claude Code")
         XCTAssertNotNil(reply.wave)
         XCTAssertNil(reply.endLine)
@@ -92,11 +112,13 @@ final class RowsTests: XCTestCase {
         XCTAssertTrue(view.rows[0].reply === reply)
         XCTAssertEqual(reply.nameText, "Opus 5.5")
         XCTAssertEqual(reply.parts.count, 3)
-        let thinking = try XCTUnwrap(reply.parts[0].view as? ClayHeaderLineView)
-        let tool = try XCTUnwrap(reply.parts[1].view as? ClayHeaderLineView)
-        XCTAssertEqual(thinking.text, "Thinking")
-        XCTAssertEqual(tool.text, "Edit scene.liven")
-        XCTAssertEqual(tool.dot, .running)
+        let thinking = try XCTUnwrap(reply.parts[0].view as? ClayThinkingBlockView)
+        let tool = try XCTUnwrap(reply.parts[1].view as? ClayToolBlockView)
+        XCTAssertEqual(thinking.bodyText, "hm")
+        XCTAssertTrue(thinking.isOpen, "thinking stands open while its turn runs")
+        XCTAssertEqual(tool.headerText, "Edit scene.liven")
+        XCTAssertEqual(tool.dot.state, .running)
+        XCTAssertFalse(tool.isOpen)
         let words = try XCTUnwrap(reply.parts[2].view as? ClayMarkdownView)
 
         transcript.apply(.toolFinished(id: "t1", result: "saved", failed: false))
@@ -106,9 +128,14 @@ final class RowsTests: XCTestCase {
         view.show(transcript)
         XCTAssertTrue(reply.parts[2].view === words)
         XCTAssertEqual(words.text, "Made it 72 pt.")
-        XCTAssertEqual(tool.dot, .done)
+        XCTAssertEqual(tool.dot.state, .done)
+        XCTAssertEqual(tool.resultText, "1 line")
+        XCTAssertFalse(thinking.isOpen, "and folds when the turn ends")
+        XCTAssertEqual(thinking.previewText, "hm")
         XCTAssertNil(reply.wave)
         XCTAssertEqual(reply.endLine?.shown, "OK \u{2022} 4.2s \u{2022} 1.2K tokens \u{2022}")
+        XCTAssertEqual(reply.endLine?.copyButton.form, .iconAndWord, "the turn's end carries the icon and the word")
+        XCTAssertEqual(reply.endLine?.copyButton.attributedTitle.string, "COPY")
         XCTAssertFalse(reply.stampText.isEmpty)
         // The line stands at the foot of the reply, under its words.
         XCTAssertTrue(reply.subviews.compactMap { $0 as? NSStackView }.first?.arrangedSubviews.last === reply.endLine)

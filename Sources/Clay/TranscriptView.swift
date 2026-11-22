@@ -125,7 +125,7 @@ final class FlippedView: NSView {
     override var isFlipped: Bool { true }
 }
 
-/// One row: an icon in the gutter, a name and a time, then the body.
+/// One row: Tug's icon in the gutter with the row's Copy under it, a name and a time, then the body.
 final class ClayRowView: NSView {
     enum Role { case user, reply }
 
@@ -139,6 +139,8 @@ final class ClayRowView: NSView {
     private(set) var prompt: ClayMarkdownView?
     private(set) var wave: ClayWaveView?
     private(set) var endLine: ClayEndLineView?
+    private(set) var copyButton: ClayCopyButton!
+    private var copied = ""
     private var failure: NSTextField?
 
     init(role: Role, tokens: ClayTokens) {
@@ -146,10 +148,10 @@ final class ClayRowView: NSView {
         self.tokens = tokens
         super.init(frame: .zero)
         translatesAutoresizingMaskIntoConstraints = false
-        let symbol = role == .user ? "person.fill" : "sparkle"
-        icon.image = NSImage(systemSymbolName: symbol, accessibilityDescription: role == .user ? "You" : "Assistant")
-        icon.symbolConfiguration = .init(pointSize: tokens.nameSize, weight: .regular)
-        icon.contentTintColor = role == .user ? tokens.muted : tokens.accent
+        icon.image = (role == .user ? ClayIcon.user : ClayIcon.bot).image(size: tokens.rowIconSize)
+        icon.setAccessibilityLabel(role == .user ? "You" : "Assistant")
+        icon.contentTintColor = role == .user ? tokens.youIcon : tokens.replyIcon
+        copyButton = ClayCopyButton(.row, tokens: tokens) { [weak self] in self?.copied ?? "" }
         name.font = tokens.name
         name.textColor = tokens.text
         stamp.font = tokens.stamp
@@ -157,7 +159,7 @@ final class ClayRowView: NSView {
         body.orientation = .vertical
         body.alignment = .leading
         body.spacing = tokens.blockGap
-        for view in [icon, name, stamp, body] as [NSView] {
+        for view in [icon, copyButton, name, stamp, body] as [NSView] {
             view.translatesAutoresizingMaskIntoConstraints = false
             addSubview(view)
         }
@@ -167,6 +169,8 @@ final class ClayRowView: NSView {
             icon.leadingAnchor.constraint(equalTo: leadingAnchor),
             icon.widthAnchor.constraint(equalToConstant: tokens.gutter),
             icon.centerYAnchor.constraint(equalTo: name.centerYAnchor),
+            copyButton.centerXAnchor.constraint(equalTo: icon.centerXAnchor),
+            copyButton.topAnchor.constraint(equalTo: body.topAnchor, constant: 2),
             name.leadingAnchor.constraint(equalTo: leadingAnchor, constant: column),
             name.topAnchor.constraint(equalTo: topAnchor),
             stamp.leadingAnchor.constraint(equalTo: name.trailingAnchor, constant: 8),
@@ -195,21 +199,19 @@ final class ClayRowView: NSView {
     private func updateUser(_ turn: Turn) {
         name.stringValue = ClayRowText.you
         stamp.stringValue = ClayFormat.stamp(turn.sent)
+        copied = ClayRowText.copy(turn, user: true)
         guard prompt == nil else { return }
         let view = ClayMarkdownView(tokens: tokens)
         view.setText(turn.prompt)
         view.flush()
         append(view)
         prompt = view
-        let line = ClayEndLineView(tokens: tokens)
-        line.showSent(copy: ClayRowText.copy(turn, user: true))
-        append(line)
-        endLine = line
     }
 
     private func updateReply(_ turn: Turn, connection: String) {
         name.stringValue = ClayRowText.name(turn, connection: connection)
         stamp.stringValue = turn.end.map { ClayFormat.stamp($0) } ?? ""
+        copied = ClayRowText.copy(turn, user: false)
         // The blocks only ever grow at the end; anything else is drawn again from the start.
         if !turn.blocks.map(\.id).starts(with: parts.map(\.block)) {
             parts.forEach { $0.view.removeFromSuperview() }
@@ -222,7 +224,7 @@ final class ClayRowView: NSView {
                 parts.append((block.id, view))
             }
             let running = turn.isRunning && index == turn.blocks.count - 1
-            updatePart(parts[index].view, block, running: running)
+            updatePart(parts[index].view, block, running: running, turnRunning: turn.isRunning)
         }
 
         if case .failed(let words) = turn.outcome {
@@ -260,19 +262,19 @@ final class ClayRowView: NSView {
     private func makePart(_ block: Block) -> NSView {
         switch block.kind {
         case .text: return ClayMarkdownView(tokens: tokens)
-        case .thinking, .tool: return ClayHeaderLineView(tokens: tokens)
+        case .thinking: return ClayThinkingBlockView(tokens: tokens)
+        case .tool: return ClayToolBlockView(tokens: tokens)
         }
     }
 
-    private func updatePart(_ view: NSView, _ block: Block, running: Bool) {
+    private func updatePart(_ view: NSView, _ block: Block, running: Bool, turnRunning: Bool) {
         switch block.kind {
         case .text(let text):
             (view as? ClayMarkdownView)?.setText(text)
-        case .thinking:
-            (view as? ClayHeaderLineView)?.show(ClayRowText.thinking, dot: running ? .running : .none)
+        case .thinking(let text):
+            (view as? ClayThinkingBlockView)?.show(text, streaming: running, turnRunning: turnRunning)
         case .tool(let call):
-            let dot: ClayHeaderLineView.Dot = call.state == .running ? .running : call.state == .done ? .done : .failed
-            (view as? ClayHeaderLineView)?.show(ClayRowText.tool(call), dot: dot)
+            (view as? ClayToolBlockView)?.show(call)
         }
     }
 

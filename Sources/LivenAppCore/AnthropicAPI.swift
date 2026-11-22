@@ -28,6 +28,12 @@ public enum AnthropicAPI {
     /// How many requests one prompt may make before it stops and says so.
     public static let rounds = 16
 
+    /// Where the frame `draw_frame` drew for a call is kept, so its block can show it.
+    public static func picture(callID: String, in folder: URL) -> URL {
+        let safe = callID.filter { $0.isLetter || $0.isNumber || $0 == "_" || $0 == "-" }
+        return folder.appendingPathComponent("frame-\(safe).png")
+    }
+
     public static func takesFallbacks(_ model: String) -> Bool { fallbackModels.contains(model) }
 
     /// The headers of a request with `key`.
@@ -419,7 +425,8 @@ public struct ToolLoop {
     /// Runs the prompt, reporting the reply as it arrives and each tool's answer once it is carried out; a failure
     /// throws. What the loop itself has to say, such as a declined request or the rounds used up, is reported as
     /// text. `history` keeps the conversation, the prompt's turns appended, for the document's next prompt.
-    public mutating func run(_ prompt: String, scene: URL, context: PromptContext = PromptContext(), tools: inout SceneTools, over stream: MessageStream, report: (TurnEvent) -> Void) async throws {
+    /// Each frame `draw_frame` draws is kept in `pictures` under the call's id, when a folder is given.
+    public mutating func run(_ prompt: String, scene: URL, context: PromptContext = PromptContext(), tools: inout SceneTools, over stream: MessageStream, pictures: URL? = nil, report: (TurnEvent) -> Void) async throws {
         let start = history.count
         history.append(AnthropicAPI.userTurn(prompt: prompt, scene: scene, text: tools.file.text, context: context))
         /// Words of the loop's own, set apart from the reply's text when that is what came last.
@@ -457,6 +464,10 @@ public struct ToolLoop {
                     }
                     if isError { result["is_error"] = true }
                     results.append(result)
+                    if let picture, let pictures {
+                        try? FileManager.default.createDirectory(at: pictures, withIntermediateDirectories: true)
+                        try? picture.write(to: AnthropicAPI.picture(callID: call.id, in: pictures))
+                    }
                     report(.toolFinished(id: call.id, result: answer, failed: isError))
                 }
                 history.append(["role": "user", "content": results])
@@ -541,13 +552,27 @@ public struct URLSessionStream: MessageStream {
 @MainActor
 public final class AnthropicAPIConnection: Connection {
     public let kind = AIConnectionKind.anthropicAPI
+    /// The connection's own id, which names its pictures folder.
+    public let session = UUID()
     private let settings: Settings
     private let reference: URL?
-    private var history: [[String: Any]] = []
+    /// The conversation so far, as the API is sent it; kept with the transcript, so it goes on after the app quits.
+    public var history: [[String: Any]] = []
 
     public init(settings: Settings = Settings(), reference: URL? = Carried.reference()) {
         self.settings = settings
         self.reference = reference
+    }
+
+    deinit {
+        try? FileManager.default.removeItem(at: ClaudeCode.pictures(session: session))
+    }
+
+    public var picturesFolder: URL { ClaudeCode.pictures(session: session) }
+
+    /// Removes the frames it drew; the document calls it when it closes.
+    public func discardPictures() {
+        try? FileManager.default.removeItem(at: picturesFolder)
     }
 
     static let noKey = ConnectionFailure("No Anthropic API key is set. Add one in Settings ▸ AI.")
@@ -559,7 +584,7 @@ public final class AnthropicAPIConnection: Connection {
         var tools = SceneTools(file: file, options: settings.options(for: request.scene))
         let text = reference.flatMap { try? String(contentsOf: $0, encoding: .utf8) }
         var loop = ToolLoop(history: history, model: settings.apiModel, system: AnthropicAPI.system(reference: text))
-        try await loop.run(request.prompt, scene: request.scene, context: request.context, tools: &tools, over: URLSessionStream(key: key), report: report)
+        try await loop.run(request.prompt, scene: request.scene, context: request.context, tools: &tools, over: URLSessionStream(key: key), pictures: picturesFolder, report: report)
         history = loop.history
     }
 

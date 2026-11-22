@@ -47,6 +47,9 @@ public struct ConnectionFailure: Error, Equatable, Sendable, CustomStringConvert
 @MainActor
 public protocol Connection: AnyObject {
     var kind: AIConnectionKind { get }
+    /// The folder the connection keeps a session's pictures in, the frames it is sent and the ones the AI draws;
+    /// a tool call's picture is shown from there.
+    var picturesFolder: URL { get }
     func send(_ request: PromptRequest, report: @escaping @Sendable (TurnEvent) -> Void) async throws
 }
 

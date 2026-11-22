@@ -1,5 +1,5 @@
-// What a transcript's rows say, apart from how they are drawn: the wave's poses, the end-state line, the one-line
-// headers for tool calls and thinking, a row's name, and the rule that keeps the list at its bottom.
+// What a transcript's rows say, apart from how they are drawn: the wave's poses, the end-state line, a tool call's
+// header, a row's name, and the rule that keeps the list at its bottom.
 import Foundation
 
 /// Tug's thinking wave: three bars that pass a swell from left to right on a 960 ms loop. Clay keeps its own copy
@@ -97,13 +97,10 @@ public enum ClayRowText {
         turn.model.map(ClayFormat.modelName) ?? connection
     }
 
-    /// A tool call's row: its name and what it acts on ("Edit scene.liven").
+    /// A tool call's header: its name and what it acts on ("Edit scene.liven").
     public static func tool(_ call: ToolCall) -> String {
-        call.target.isEmpty ? call.name : "\(call.name) \(call.target)"
+        ClayToolText.header(call)
     }
-
-    /// A thinking block's row.
-    public static let thinking = "Thinking"
 
     /// What a row's Copy puts on the pasteboard: the user's prompt as typed, or the reply's words as markdown.
     public static func copy(_ turn: Turn, user: Bool) -> String {

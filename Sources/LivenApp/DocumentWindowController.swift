@@ -1444,6 +1444,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             return takesDrops && !selection.isEmpty
         case #selector(saveAsTemplate(_:)):
             return doc.fileURL != nil && doc.failure == nil && !doc.isProp
+        case #selector(clearTranscript(_:)):
+            return !doc.isPrompting && !doc.transcript.turns.isEmpty
         case #selector(copy(_:)), #selector(cut(_:)):
             return doc.failure == nil && doc.scene?.file != nil && selectedBar != nil
         case #selector(paste(_:)):
@@ -1737,6 +1739,23 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         let raw = (sender as? NSMenuItem)?.representedObject as? Int ?? (sender as? NSSegmentedControl)?.selectedSegment
         guard let raw, let tab = SidebarTab(rawValue: raw) else { return }
         choose(tab)
+    }
+
+    /// View ▸ Clear Transcript… and the transcript's own menu: after asking, the scene's transcript is emptied and
+    /// its conversation forgotten, so the next prompt begins a new one.
+    @objc func clearTranscript(_ sender: Any?) {
+        guard !doc.isPrompting, !doc.transcript.turns.isEmpty else { return }
+        let alert = NSAlert()
+        alert.messageText = "Clear the transcript of this scene?"
+        alert.informativeText = "Its prompts, replies and pictures are removed, and the AI no longer remembers them. This cannot be undone."
+        alert.addButton(withTitle: "Clear Transcript")
+        alert.addButton(withTitle: "Cancel")
+        let clear = { [weak self] (response: NSApplication.ModalResponse) in
+            guard response == .alertFirstButtonReturn, let self else { return }
+            self.doc.clearTranscript()
+            self.showPrompt()
+        }
+        if let window { alert.beginSheetModal(for: window, completionHandler: clear) } else { clear(alert.runModal()) }
     }
 
     private func choose(_ tab: SidebarTab) {

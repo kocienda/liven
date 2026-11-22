@@ -68,4 +68,37 @@ final class StatusTests: XCTestCase {
         XCTAssertEqual(bar.shown.context, "190.0K / 200K")
         XCTAssertEqual(bar.status.level, .danger)
     }
+
+    func testEachCellKeepsItsWidthAsItsValueChanges() {
+        // Tug's 18ch, 15ch and 14ch, counted in a zero of the row's face.
+        let widths: ClayStatusCell.Widths = (18, 15, 14)
+        XCTAssertEqual(ClayStatusCell.state.width(widths, zero: 6), 108)
+        XCTAssertEqual(ClayStatusCell.time.width(widths, zero: 6), 90)
+        XCTAssertEqual(ClayStatusCell.context.width(widths, zero: 6), 84)
+        XCTAssertEqual(ClayStatusCell.state.width(widths, zero: 5.9), 107, "rounded up to whole points")
+        // TIME goes first when the three do not fit, as it does in Tug.
+        XCTAssertEqual(ClayStatusCell.shown(in: 334, widths: widths, zero: 6, gap: 26), ClayStatusCell.allCases)
+        XCTAssertEqual(ClayStatusCell.shown(in: 333, widths: widths, zero: 6, gap: 26), [.state, .context])
+
+        let bar = ClayStatusBarView()
+        bar.windowSize = { _ in 1_000_000 }
+        let before = bar.cellWidths
+        var transcript = Transcript()
+        transcript.begin("p", at: sent)
+        transcript.apply(.model("claude-opus-5-5"))
+        transcript.apply(.usage(Usage(input: 253_600)))
+        bar.show(transcript, now: sent.addingTimeInterval(3_725))
+        XCTAssertEqual(bar.shown.context, "253.6K / 1M")
+        XCTAssertEqual(bar.cellWidths, before, "a value that changes never moves a cell")
+        transcript.finish(.finished, at: sent.addingTimeInterval(4_000))
+        bar.show(transcript)
+        XCTAssertEqual(bar.cellWidths, before)
+    }
+
+    func testContextsWindowStandsApartAfterItsSlash() {
+        XCTAssertEqual(ClayStatus.contextParts("253.6K / 1M").used, "253.6K")
+        XCTAssertEqual(ClayStatus.contextParts("253.6K / 1M").window, " / 1M")
+        XCTAssertEqual(ClayStatus.contextParts("5").used, "5")
+        XCTAssertNil(ClayStatus.contextParts("5").window)
+    }
 }

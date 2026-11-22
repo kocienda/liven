@@ -1,0 +1,163 @@
+import AppKit
+import Clay
+@testable import LivenAppCore
+import LivenKit
+import XCTest
+
+/// How Liven names the AI's tool calls and which of Clay's bodies each opens to.
+@MainActor
+final class ToolPresentingTests: XCTestCase {
+    let scene = URL(fileURLWithPath: "/work/Scenes/hello.liven")
+    let checker = URL(fileURLWithPath: "/Applications/Liven Beta.app/Contents/Resources/liven")
+    var place: ToolPresenting.Place { ToolPresenting.Place(scene: scene, checker: checker, pictures: URL(fileURLWithPath: "/tmp/p")) }
+
+    func present(_ name: String, _ input: [String: Any], result: String? = nil, failed: Bool = false, before: String? = nil,
+                 after: String? = nil) -> ToolPresentation? {
+        ToolPresenting.present(ToolPresenting.Call(name: name, input: input, result: result, failed: failed, before: before, after: after),
+                               place: place)
+    }
+
+    func testAnEditOfTheSceneIsADiffOfTheSceneBeforeAndAfter() {
+        let edit = present("Edit", ["file_path": scene.path, "old_string": "40", "new_string": "60"],
+                           before: "a\nsize = 40\nb\n", after: "a\nsize = 60\nb\n")
+        XCTAssertEqual(edit?.title, "Edit scene")
+        XCTAssertEqual(edit?.target, "")
+        XCTAssertEqual(edit?.body, .diff(old: "a\nsize = 40\nb\n", new: "a\nsize = 60\nb\n"))
+        XCTAssertEqual(edit?.result, "+1 \u{2212}1")
+        // Through the API it is the same, and a file it could not read falls back to the call's own two texts.
+        let replace = present("replace_in_scene", ["old": "size = 40", "new": "size = 60\nend = 2"])
+        XCTAssertEqual(replace?.title, "Edit scene")
+        XCTAssertEqual(replace?.body, .diff(old: "size = 40", new: "size = 60\nend = 2"))
+        XCTAssertEqual(replace?.result, "+2 \u{2212}1")
+        // Another file is named; a failed edit opens to what it said.
+        let other = present("Edit", ["file_path": "/work/Scenes/props/phone.toml"], before: "x", after: "x")
+        XCTAssertEqual(other?.title, "Edit")
+        XCTAssertEqual(other?.target, "phone.toml")
+        XCTAssertEqual(other?.result, "no change")
+        let failed = present("Edit", ["file_path": scene.path], result: "String to replace not found", failed: true)
+        XCTAssertEqual(failed?.body, .text("String to replace not found"))
+        XCTAssertNil(failed?.result)
+    }
+
+    func testAWholeFileWrittenIsADiffAgainstWhatWasThereOrItsTextWhenNew() {
+        let over = present("Write", ["file_path": scene.path, "content": "b\n"], before: "a\n", after: "b\n")
+        XCTAssertEqual(over?.title, "Write scene")
+        XCTAssertEqual(over?.body, .diff(old: "a\n", new: "b\n"))
+        let new = present("write_scene", ["text": "one\ntwo\nthree\n"], before: "", after: "one\ntwo\nthree\n")
+        XCTAssertEqual(new?.body, .text("one\ntwo\nthree\n"))
+        XCTAssertEqual(new?.result, "3 lines")
+    }
+
+    func testAReadIsAHeaderAloneAndAPictureReadIsThePicture() {
+        let read = present("Read", ["file_path": "/u/liven.md"], result: "# Liven ...")
+        XCTAssertEqual(read?.title, "Read")
+        XCTAssertEqual(read?.target, "liven.md")
+        XCTAssertEqual(read?.body, ToolBody.none)
+        XCTAssertEqual(read?.result, "")
+        XCTAssertEqual(present("Read", ["file_path": scene.path])?.title, "Read scene")
+        let look = present("Read", ["file_path": "/tmp/p/pose.png"])
+        XCTAssertEqual(look?.title, "Look at")
+        XCTAssertEqual(look?.target, "pose.png")
+        XCTAssertEqual(look?.body, .image(path: "/tmp/p/pose.png"))
+    }
+
+    func testACheckIsItsOutputWithPassedOrItsProblems() {
+        let command = "\(checker.path) check \(scene.path)"
+        let passed = present("Bash", ["command": command], result: "style tug, 1080 × 1920 ...")
+        XCTAssertEqual(passed?.title, "Check")
+        XCTAssertEqual(passed?.target, "", "the scene itself is not named")
+        XCTAssertEqual(passed?.result, "passed")
+        XCTAssertEqual(passed?.body, .text("style tug, 1080 × 1920 ..."))
+        let failed = present("Bash", ["command": command], result: "Exit code 1\nerror: line 4: `kind` is missing", failed: true)
+        XCTAssertEqual(failed?.result, "1 problem")
+        XCTAssertEqual(ToolPresenting.problems("error: a\nerror: b\nmore"), "2 problems")
+        // A `liven` named by its own path is read the same, and a check of another file names it.
+        XCTAssertEqual(present("Bash", ["command": "/usr/local/bin/liven check '/work/Other File.liven'"])?.target, "Other File.liven")
+    }
+
+    func testAStillIsThePictureItDrewAtItsMoment() {
+        let command = "\(checker.path) still \(scene.path) --at 3 --out /tmp/p/pose.png"
+        let still = present("Bash", ["command": command], result: "/tmp/p/pose.png")
+        XCTAssertEqual(still?.title, "Draw frame at 3 s")
+        XCTAssertEqual(still?.body, .image(path: "/tmp/p/pose.png"))
+        XCTAssertEqual(present("Bash", ["command": "\(checker.path) still \(scene.path) --still hero --out /tmp/p/h.png"])?.title,
+                       "Draw frame at hero")
+        XCTAssertEqual(present("Bash", ["command": "\(checker.path) still \(scene.path) --at 0.25 --out /tmp/p/q.png"])?.title,
+                       "Draw frame at 0.25 s")
+        let failed = present("Bash", ["command": command], result: "error: no such time", failed: true)
+        XCTAssertEqual(failed?.body, .text("error: no such time"))
+        XCTAssertEqual(present("draw_frame", ["at": 1.5])?.title, "Draw frame at 1.5 s")
+        XCTAssertEqual(present("draw_frame", ["at": "settle"])?.title, "Draw frame at settle")
+    }
+
+    func testAnyOtherCommandIsRunAndAnyOtherToolIsClays() {
+        let run = present("Bash", ["command": "ls -la"], result: "total 0")
+        XCTAssertEqual(run?.title, "Run")
+        XCTAssertEqual(run?.target, "ls -la")
+        XCTAssertEqual(run?.body, .text("ls -la\n\ntotal 0"))
+        XCTAssertNil(present("TodoWrite", [:]))
+    }
+
+    func testThePresenterNamesACallAsItStartsAndShowsTheChangeItMade() {
+        var files = [scene.path: "a\nsize = 40\n"]
+        let presenter = ToolPresenter(place: place, read: { files[$0.path] })
+        var turn = Turn(prompt: "p", sent: Date())
+        func take(_ event: TurnEvent) { presenter.take(event).forEach { turn.apply($0) } }
+        take(.toolStarted(id: "t1", name: "Edit"))
+        take(.toolInput(id: "t1", input: #"{"file_path":"\#(scene.path)","old_string":"40","new_string":"60"}"#, target: "hello.liven"))
+        guard case .tool(let running) = turn.blocks.last?.kind else { return XCTFail("no call") }
+        XCTAssertEqual(ClayToolText.header(running), "Edit scene")
+        XCTAssertNil(running.presentation?.body, "while it runs it opens to its input")
+        files[scene.path] = "a\nsize = 60\n"
+        take(.toolFinished(id: "t1", result: "The file has been updated.", failed: false))
+        // A second edit is shown against what the first left.
+        take(.toolStarted(id: "t2", name: "Edit"))
+        take(.toolInput(id: "t2", input: #"{"file_path":"\#(scene.path)"}"#, target: "hello.liven"))
+        files[scene.path] = "a\nsize = 60\nend = 2\n"
+        take(.toolFinished(id: "t2", result: "ok", failed: false))
+        let calls = turn.blocks.compactMap { block -> ToolCall? in
+            if case .tool(let call) = block.kind { return call } else { return nil }
+        }
+        XCTAssertEqual(calls.map { $0.presentation?.body }, [
+            .diff(old: "a\nsize = 40\n", new: "a\nsize = 60\n"),
+            .diff(old: "a\nsize = 60\n", new: "a\nsize = 60\nend = 2\n"),
+        ])
+        XCTAssertEqual(calls.map { ClayToolText.result($0) }, ["+1 \u{2212}1", "+1 \u{2212}0"])
+    }
+}
+
+/// The API connection keeps each frame it draws where the presenter shows it from.
+@MainActor
+final class ToolPresentingAPITests: XCTestCase {
+    func testAFrameTheAPIDrawsIsShownAsItsPicture() async throws {
+        let fixtures = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("Fixtures/api")
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("liven-present-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let scene = folder.appendingPathComponent("s.toml")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let text = "size = [200, 100]\nend = 1\n\n# the block, which stays put\n[[shape]]\nkind = \"rect\"\ncolor = \"blue\"\nat = [100, 50]\nsize = [40, 40]\n"
+        try Data(text.utf8).write(to: scene)
+        let pictures = folder.appendingPathComponent("pictures")
+        func stream(_ name: String) throws -> [String] {
+            try String(contentsOf: fixtures.appendingPathComponent(name + ".sse"), encoding: .utf8).components(separatedBy: "\n")
+        }
+        let recorded = AnthropicAPITests.Recorded([try stream("change"), try stream("draw"), try stream("done")])
+        var tools = SceneTools(file: try SceneFile(contentsOf: scene), options: OpenOptions())
+        var loop = ToolLoop(model: "claude-opus-5-5", system: AnthropicAPI.system(reference: nil))
+        let presenter = ToolPresenter(place: ToolPresenting.Place(scene: scene, pictures: pictures))
+        var turn = Turn(prompt: "p", sent: Date())
+        var events: [TurnEvent] = []
+        try await loop.run("bigger, and show me", scene: scene, tools: &tools, over: recorded, pictures: pictures) { events.append($0) }
+        for event in events { presenter.take(event).forEach { turn.apply($0) } }
+        let calls = turn.blocks.compactMap { block -> ToolCall? in
+            if case .tool(let call) = block.kind { return call } else { return nil }
+        }
+        XCTAssertEqual(calls.map(ClayToolText.header), ["Edit scene", "Draw frame at 0.5 s"])
+        guard case .diff(let old, let new)? = calls.first?.presentation?.body else { return XCTFail("no diff") }
+        XCTAssertEqual(old, text)
+        XCTAssertEqual(new, try String(contentsOf: scene, encoding: .utf8))
+        let picture = AnthropicAPI.picture(callID: calls[1].id, in: pictures)
+        XCTAssertEqual(calls[1].presentation?.body, .image(path: picture.path))
+        XCTAssertNotNil(NSImage(contentsOf: picture))
+    }
+}

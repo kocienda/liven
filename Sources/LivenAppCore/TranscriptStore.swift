@@ -1,0 +1,188 @@
+// Where a scene's transcript is kept: never beside the scene or in it, but in Liven's Application Support folder,
+// one folder per scene under `Transcripts/`, named by a hash of the scene's standardized path. The folder holds the
+// transcript as JSON, the pictures its image blocks show (copied in, since what drew them keeps them in a temporary
+// folder removed at quit), and a small file naming the scene's path for a person looking in the folder.
+// Beside the transcript is the conversation each connection needs to go on with it: the Claude Code session's id and
+// the API's message history. A scene saved under another name starts with a copy of its folder; Clear Transcript
+// removes it.
+
+import Clay
+import CryptoKit
+import Foundation
+
+public struct TranscriptStore {
+    /// The folder each scene's folder is made in.
+    public var root: URL
+
+    public init(root: URL = TranscriptStore.standardRoot) {
+        self.root = root
+    }
+
+    /// `~/Library/Application Support/Liven/Transcripts`.
+    public static var standardRoot: URL {
+        let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+            ?? URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Library/Application Support")
+        return support.appendingPathComponent("Liven/Transcripts", isDirectory: true)
+    }
+
+    static let transcriptName = "transcript.json"
+    static let conversationName = "conversation.json"
+    static let sceneName = "scene.txt"
+    static let picturesName = "pictures"
+
+    /// A scene's folder name: the hash of its standardized path, so the same file is the same folder however it was
+    /// reached.
+    public static func key(_ scene: URL) -> String {
+        let digest = SHA256.hash(data: Data(scene.standardizedFileURL.path.utf8))
+        return digest.prefix(16).map { String(format: "%02x", $0) }.joined()
+    }
+
+    public func folder(for scene: URL) -> URL {
+        root.appendingPathComponent(Self.key(scene), isDirectory: true)
+    }
+
+    public func transcriptFile(for scene: URL) -> URL {
+        folder(for: scene).appendingPathComponent(Self.transcriptName)
+    }
+
+    public func picturesFolder(for scene: URL) -> URL {
+        folder(for: scene).appendingPathComponent(Self.picturesName, isDirectory: true)
+    }
+
+    /// The transcript kept for the scene; an empty one when none is kept or what is kept does not read.
+    public func load(for scene: URL) -> Transcript {
+        guard let data = try? Data(contentsOf: transcriptFile(for: scene)),
+              let transcript = try? JSONDecoder().decode(Transcript.self, from: data) else { return Transcript() }
+        return transcript
+    }
+
+    /// The transcript with its pictures in the scene's folder: each image block's picture that is not there yet is
+    /// copied in, and the block shows the copy. A picture already gone is left as it was, for the block to say so.
+    public func keepingPictures(_ transcript: Transcript, for scene: URL) -> Transcript {
+        let pictures = picturesFolder(for: scene)
+        var kept = transcript
+        for t in kept.turns.indices {
+            for b in kept.turns[t].blocks.indices {
+                guard case .tool(var call) = kept.turns[t].blocks[b].kind,
+                      case .image(let path)? = call.presentation?.body else { continue }
+                let source = URL(fileURLWithPath: path)
+                guard source.deletingLastPathComponent().standardizedFileURL.path != pictures.standardizedFileURL.path,
+                      FileManager.default.fileExists(atPath: path) else { continue }
+                let copy = pictures.appendingPathComponent(Self.pictureName(call.id, source.pathExtension))
+                do {
+                    try FileManager.default.createDirectory(at: pictures, withIntermediateDirectories: true)
+                    if FileManager.default.fileExists(atPath: copy.path) { try FileManager.default.removeItem(at: copy) }
+                    try FileManager.default.copyItem(at: source, to: copy)
+                } catch {
+                    continue
+                }
+                call.presentation?.body = .image(path: copy.path)
+                kept.turns[t].blocks[b].kind = .tool(call)
+            }
+        }
+        return kept
+    }
+
+    /// A picture's name in the folder: the call's id, made safe for a file name, with the picture's own extension.
+    static func pictureName(_ id: String, _ ext: String) -> String {
+        let safe = String(id.map { $0.isLetter || $0.isNumber || $0 == "-" || $0 == "_" ? $0 : "_" })
+        return (safe.isEmpty ? "picture" : safe) + "." + (ext.isEmpty ? "png" : ext)
+    }
+
+    /// Writes the transcript for the scene, its pictures copied in first, and gives back what was written. A turn
+    /// still running is written as stopped, since nothing will finish it once the app has quit. An empty transcript
+    /// writes nothing.
+    @discardableResult
+    public func save(_ transcript: Transcript, for scene: URL, at now: Date = Date()) throws -> Transcript {
+        guard !transcript.turns.isEmpty else { return transcript }
+        var saved = keepingPictures(transcript, for: scene)
+        saved.finish(.stopped, at: now)
+        let folder = folder(for: scene)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        try encoder.encode(saved).write(to: transcriptFile(for: scene), options: .atomic)
+        try Data((scene.standardizedFileURL.path + "\n").utf8)
+            .write(to: folder.appendingPathComponent(Self.sceneName), options: .atomic)
+        return saved
+    }
+
+    /// The conversation kept for the scene; an empty one when none is kept.
+    public func loadConversation(for scene: URL) -> Conversation {
+        let file = folder(for: scene).appendingPathComponent(Self.conversationName)
+        guard let data = try? Data(contentsOf: file),
+              let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return Conversation() }
+        return Conversation(claudeSession: object["claudeSession"] as? String,
+                            claudeForks: object["claudeFork"] as? Bool ?? false,
+                            apiHistory: object["apiHistory"] as? [[String: Any]] ?? [])
+    }
+
+    /// Writes the conversation beside the scene's transcript; nothing when there is none to go on with.
+    public func saveConversation(_ conversation: Conversation, for scene: URL) throws {
+        let file = folder(for: scene).appendingPathComponent(Self.conversationName)
+        guard !conversation.isEmpty else {
+            try? FileManager.default.removeItem(at: file)
+            return
+        }
+        var object: [String: Any] = ["apiHistory": conversation.apiHistory]
+        if let session = conversation.claudeSession {
+            object["claudeSession"] = session
+            if conversation.claudeForks { object["claudeFork"] = true }
+        }
+        guard JSONSerialization.isValidJSONObject(object) else { return }
+        try FileManager.default.createDirectory(at: folder(for: scene), withIntermediateDirectories: true)
+        try JSONSerialization.data(withJSONObject: object, options: [.sortedKeys]).write(to: file, options: .atomic)
+    }
+
+    /// Save As…: the scene's folder copied to the new scene's, its pictures with it and the copy's blocks showing
+    /// them there. The copy's Claude Code session is marked to be forked, so the new scene's next prompt begins a
+    /// conversation of its own from it rather than going on in the old scene's. A folder the new scene had is
+    /// replaced; a scene with nothing kept copies nothing.
+    public func copy(from scene: URL, to other: URL) throws {
+        let source = folder(for: scene), target = folder(for: other)
+        guard source.standardizedFileURL != target.standardizedFileURL,
+              FileManager.default.fileExists(atPath: source.path) else { return }
+        try? FileManager.default.removeItem(at: target)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        try FileManager.default.copyItem(at: source, to: target)
+        let old = picturesFolder(for: scene).standardizedFileURL.path, new = picturesFolder(for: other).standardizedFileURL.path
+        var transcript = load(for: other)
+        for t in transcript.turns.indices {
+            for b in transcript.turns[t].blocks.indices {
+                guard case .tool(var call) = transcript.turns[t].blocks[b].kind,
+                      case .image(let path)? = call.presentation?.body, path.hasPrefix(old + "/") else { continue }
+                call.presentation?.body = .image(path: new + path.dropFirst(old.count))
+                transcript.turns[t].blocks[b].kind = .tool(call)
+            }
+        }
+        try save(transcript, for: other)
+        var conversation = loadConversation(for: other)
+        if conversation.claudeSession != nil {
+            conversation.claudeForks = true
+            try saveConversation(conversation, for: other)
+        }
+    }
+
+    /// Clear Transcript: the scene's folder removed, transcript, pictures and conversation.
+    public func clear(for scene: URL) {
+        try? FileManager.default.removeItem(at: folder(for: scene))
+    }
+}
+
+/// What a connection needs to go on with a scene's conversation after the app has quit.
+public struct Conversation {
+    /// The Claude Code session to resume.
+    public var claudeSession: String?
+    /// Whether `claudeSession` is another scene's, copied by Save As…, which the next prompt forks.
+    public var claudeForks: Bool
+    /// The API's messages so far.
+    public var apiHistory: [[String: Any]]
+
+    public init(claudeSession: String? = nil, claudeForks: Bool = false, apiHistory: [[String: Any]] = []) {
+        self.claudeSession = claudeSession
+        self.claudeForks = claudeForks
+        self.apiHistory = apiHistory
+    }
+
+    public var isEmpty: Bool { claudeSession == nil && apiHistory.isEmpty }
+}

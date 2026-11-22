@@ -45,7 +45,9 @@ public enum ClaudeCode {
     /// `pictures` is the session's folder for frames, the ones sent with its prompts and the stills it draws, outside
     /// the scene's folder; reading in it is allowed by name. `still` is allowed with any arguments, as `check` is:
     /// an allow rule cannot hold `--out` to a folder, the command writes only a PNG, and the instructions name where.
-    public static func arguments(session: UUID, resuming: Bool, systemPrompt: String, model: String?, checker: URL?, pictures: URL? = nil) -> [String] {
+    /// `forking` names a session kept for another scene: the run begins `session` as a fork of it, so the two scenes'
+    /// conversations share what came before and nothing after.
+    public static func arguments(session: UUID, resuming: Bool, forking: UUID? = nil, systemPrompt: String, model: String?, checker: URL?, pictures: URL? = nil) -> [String] {
         var tools = ["Read", "Edit", "Write"]
         var allowed = tools
         if let pictures { allowed.append("Read(/\(pictures.path)/**)") }
@@ -63,7 +65,13 @@ public enum ClaudeCode {
             "--allowedTools", allowed.joined(separator: ","),
             "--append-system-prompt", systemPrompt,
         ]
-        arguments += resuming ? ["--resume", session.uuidString.lowercased()] : ["--session-id", session.uuidString.lowercased()]
+        if resuming {
+            arguments += ["--resume", session.uuidString.lowercased()]
+        } else if let forking {
+            arguments += ["--resume", forking.uuidString.lowercased(), "--fork-session", "--session-id", session.uuidString.lowercased()]
+        } else {
+            arguments += ["--session-id", session.uuidString.lowercased()]
+        }
         if let model { arguments += ["--model", model] }
         return arguments
     }
@@ -99,6 +107,14 @@ public enum ClaudeCode {
     public static func discardAllPictures(in temporary: URL = FileManager.default.temporaryDirectory) {
         try? FileManager.default.removeItem(at: temporary.appendingPathComponent("Liven", isDirectory: true))
     }
+
+    /// Whether a run failed because Claude Code no longer has the session it was asked to resume.
+    public static func lostSession(_ failure: String) -> Bool {
+        failure.contains("No conversation found")
+    }
+
+    /// The line a prompt's reply opens with when the session it was to resume is gone.
+    public static let forgotten = "*The AI no longer remembers what came before; this prompt begins a new conversation.*\n\n"
 }
 
 /// What `Liven.app` carries for the AI in its `Contents/Resources`: the reference for a scene and a style, and the
@@ -320,6 +336,9 @@ public struct ClaudeStreamReader {
     }
 
     private static func failure(_ result: [String: Any]) -> String {
+        // What Claude Code said went wrong, when it said, such as a session it no longer has.
+        let said = (result["errors"] as? [Any] ?? []).compactMap { $0 as? String }.filter { !$0.isEmpty }
+        if !said.isEmpty { return said.joined(separator: "\n") }
         switch result["subtype"] as? String {
         case "error_max_turns": return "Claude Code stopped after its limit of turns."
         case let subtype?: return "Claude Code stopped: \(subtype)."
@@ -339,20 +358,27 @@ extension ClaudeCode {
 // MARK: - The connection
 
 /// Claude Code as a connection. A document keeps one, and so one session: its first prompt starts it and every later
-/// prompt resumes it.
+/// prompt resumes it. A session kept from before the app last quit is resumed the same way; one Claude Code no longer
+/// has is begun again, and the reply says the AI no longer remembers what came before.
 @MainActor
 public final class ClaudeCodeConnection: Connection {
     public let kind = AIConnectionKind.claudeCode
-    public let session = UUID()
+    /// The conversation's id with Claude Code.
+    public private(set) var session = UUID()
+    /// The connection's own id, which names its pictures folder; it outlives a session begun again.
+    private let folder = UUID()
     /// The reference and the checker the app carries, named in the system prompt.
     public var reference: URL?
     public var checker: URL?
     private let settings: Settings
     /// Whether the session exists yet, so the next prompt resumes it rather than starting it again.
     private var begun = false
+    /// A session kept for another scene, which the first prompt forks rather than resumes; nil once it has.
+    private var forking: UUID?
     /// The frames written so far, so each prompt's has its own name.
     private var frames = 0
-    private var pictures: URL { ClaudeCode.pictures(session: session) }
+    private var pictures: URL { ClaudeCode.pictures(session: folder) }
+    public var picturesFolder: URL { pictures }
 
     public init(settings: Settings = Settings(), reference: URL? = Carried.reference(), checker: URL? = Carried.checker()) {
         self.settings = settings
@@ -361,7 +387,38 @@ public final class ClaudeCodeConnection: Connection {
     }
 
     deinit {
-        try? FileManager.default.removeItem(at: ClaudeCode.pictures(session: session))
+        try? FileManager.default.removeItem(at: ClaudeCode.pictures(session: folder))
+    }
+
+    /// The session to keep with the transcript, once Claude Code has begun it, or the one still to be forked; nil
+    /// before either.
+    public var resumable: String? {
+        begun ? session.uuidString.lowercased() : forking?.uuidString.lowercased()
+    }
+
+    /// Whether `resumable` is another scene's session, which the next prompt forks.
+    public var forks: Bool { !begun && forking != nil }
+
+    /// Takes up a session kept from before, so the next prompt resumes it; or, when it was another scene's, forks it,
+    /// so this scene's prompts never land in that scene's conversation.
+    public func resume(_ id: String, fork: Bool = false) {
+        guard let kept = UUID(uuidString: id) else { return }
+        if fork {
+            forking = kept
+            session = UUID()
+            begun = false
+        } else {
+            forking = nil
+            session = kept
+            begun = true
+        }
+    }
+
+    /// Forgets the session: the next prompt begins a new one.
+    public func forget() {
+        session = UUID()
+        begun = false
+        forking = nil
     }
 
     /// Removes the frames this session's prompts were sent with; the document calls it when it closes, since an app
@@ -389,8 +446,19 @@ public final class ClaudeCodeConnection: Connection {
         let picture = request.context.frame.flatMap(write)
         // The folder is there before the session runs, so a still it draws has somewhere to land.
         try? FileManager.default.createDirectory(at: pictures, withIntermediateDirectories: true)
+        do {
+            try await run(claude, request, picture: picture, report: report)
+        } catch let failure as ConnectionFailure where (begun || forking != nil) && ClaudeCode.lostSession(failure.description) {
+            // The session kept is gone from Claude Code: the prompt begins a new one, and says so.
+            forget()
+            report(.text(ClaudeCode.forgotten))
+            try await run(claude, request, picture: picture, report: report)
+        }
+    }
+
+    private func run(_ claude: URL, _ request: PromptRequest, picture: URL?, report: @escaping @Sendable (TurnEvent) -> Void) async throws {
         let arguments = ClaudeCode.arguments(
-            session: session, resuming: begun,
+            session: session, resuming: begun, forking: begun ? nil : forking,
             systemPrompt: ClaudeCode.systemPrompt(scene: request.scene, reference: reference, checker: checker, pictures: pictures),
             model: settings.claudeModel, checker: checker, pictures: pictures)
         let prompt = request.context.text(before: request.prompt, picture: picture.map { .file($0) })
@@ -401,7 +469,7 @@ public final class ClaudeCodeConnection: Connection {
             for try await line in run.lines {
                 for event in reader.read(line) {
                     switch event {
-                    case .started(let id, _): if id == session.uuidString.lowercased() { begun = true }
+                    case .started(let id, _): if id == session.uuidString.lowercased() { begun = true; forking = nil }
                     case .turn(let part): report(part)
                     case .finished, .failed: ending = event
                     }

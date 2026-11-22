@@ -1,0 +1,276 @@
+// How Liven shows the AI's tool calls as Clay's blocks: each call named in Liven's words ("Edit scene", "Check",
+// "Draw frame at 3 s"), with its result word and the body it opens to. An edit is a diff of the file before and after
+// it; a whole file written is a diff against what was there, or its text when it is new; a read is its header alone,
+// or the picture when what it read was one; a check is its output, its word "passed" or its count of problems; and a
+// still or a frame drawn is its picture. The same through either connection, which report the calls as they are.
+
+import Clay
+import Foundation
+
+public enum ToolPresenting {
+    /// What a call is about, as the presenter knows it when the call ends.
+    public struct Call {
+        public var name: String
+        public var input: [String: Any]
+        public var result: String?
+        public var failed: Bool
+        /// The file the call changes, as it was before and after it; nil when it changes none or it could not be read.
+        public var before: String?
+        public var after: String?
+
+        public init(name: String, input: [String: Any], result: String? = nil, failed: Bool = false, before: String? = nil,
+                    after: String? = nil) {
+            self.name = name
+            self.input = input
+            self.result = result
+            self.failed = failed
+            self.before = before
+            self.after = after
+        }
+    }
+
+    /// Where a call stands: the scene it is about, the `liven` the app carries, and the folder its pictures are in.
+    public struct Place {
+        public var scene: URL
+        public var checker: URL?
+        public var pictures: URL?
+
+        public init(scene: URL, checker: URL? = nil, pictures: URL? = nil) {
+            self.scene = scene
+            self.checker = checker
+            self.pictures = pictures
+        }
+    }
+
+    /// The tools that change a file, by the input key naming it; the API's act on the scene and name none.
+    static func changedFile(_ name: String, _ input: [String: Any], place: Place) -> URL? {
+        switch name {
+        case "Edit", "Write", "MultiEdit": return (input["file_path"] as? String).map { URL(fileURLWithPath: $0) }
+        case "replace_in_scene", "write_scene": return place.scene
+        default: return nil
+        }
+    }
+
+    /// A call as Liven shows it; nil for a tool Liven has no words for, which Clay shows by its own name.
+    public static func present(_ call: Call, place: Place) -> ToolPresentation? {
+        let input = call.input
+        switch call.name {
+        case "Edit", "MultiEdit", "replace_in_scene":
+            let file = changedFile(call.name, input, place: place) ?? place.scene
+            var shown = named("Edit", file, place: place)
+            if call.failed { shown.body = .text(call.result ?? ""); return shown }
+            if let before = call.before, let after = call.after {
+                shown.body = .diff(old: before, new: after)
+                shown.result = changes(old: before, new: after)
+            } else if let old = (input["old_string"] ?? input["old"]) as? String, let new = (input["new_string"] ?? input["new"]) as? String {
+                shown.body = .diff(old: old, new: new)
+                shown.result = changes(old: old, new: new)
+            }
+            return shown
+        case "Write", "write_scene":
+            let file = changedFile(call.name, input, place: place) ?? place.scene
+            var shown = named("Write", file, place: place)
+            if call.failed { shown.body = .text(call.result ?? ""); return shown }
+            let after = call.after ?? (input["content"] ?? input["text"]) as? String ?? ""
+            if let before = call.before, !before.isEmpty {
+                shown.body = .diff(old: before, new: after)
+                shown.result = changes(old: before, new: after)
+            } else {
+                shown.body = .text(after)
+                shown.result = lines(after)
+            }
+            return shown
+        case "Read":
+            guard let path = input["file_path"] as? String else { return ToolPresentation(body: ToolBody.none) }
+            let url = URL(fileURLWithPath: path)
+            if url.pathExtension.lowercased() == "png" {
+                return ToolPresentation(title: "Look at", target: url.lastPathComponent,
+                                        result: call.failed ? nil : "", body: call.failed ? .text(call.result ?? "") : .image(path: path))
+            }
+            var shown = named("Read", url, place: place)
+            shown.body = call.failed ? .text(call.result ?? "") : ToolBody.none
+            if !call.failed { shown.result = "" }
+            return shown
+        case "Bash":
+            let command = input["command"] as? String ?? ""
+            let output = call.result ?? ""
+            switch LivenCommand(command, checker: place.checker) {
+            case .check(let file):
+                let target = file.map { same($0, place.scene) ? "" : $0.lastPathComponent } ?? ""
+                return ToolPresentation(title: "Check", target: target, result: call.failed ? problems(output) : "passed",
+                                        body: .text(output))
+            case .still(let at, let out):
+                let title = at.map { "Draw frame at \($0)" } ?? "Draw frame"
+                guard !call.failed, let out else { return ToolPresentation(title: title, target: "", body: .text(output)) }
+                return ToolPresentation(title: title, target: "", result: "", body: .image(path: out))
+            case nil:
+                return ToolPresentation(title: "Run", target: command, body: .text(output.isEmpty ? command : command + "\n\n" + output))
+            }
+        case "draw_frame":
+            let at: String
+            if let number = input["at"] as? NSNumber, CFGetTypeID(number) != CFBooleanGetTypeID() {
+                at = "\(PromptContext.seconds(number.doubleValue)) s"
+            } else {
+                at = (input["at"] as? String).map { Double($0) != nil ? "\($0) s" : $0 } ?? ""
+            }
+            let title = at.isEmpty ? "Draw frame" : "Draw frame at \(at)"
+            // The picture is the API connection's, kept by the call's id; the presenter puts it in.
+            return ToolPresentation(title: title, target: "", body: .text(call.result ?? ""))
+        default:
+            return nil
+        }
+    }
+
+    /// A call that changes a file, named for it: "Edit scene" for the scene itself, else the tool and the file's name.
+    static func named(_ verb: String, _ file: URL, place: Place) -> ToolPresentation {
+        same(file, place.scene) ? ToolPresentation(title: "\(verb) scene", target: "") : ToolPresentation(title: verb, target: file.lastPathComponent)
+    }
+
+    static func same(_ a: URL, _ b: URL) -> Bool {
+        a.standardizedFileURL.resolvingSymlinksInPath().path == b.standardizedFileURL.resolvingSymlinksInPath().path
+    }
+
+    /// The result of a change: the lines it added and removed ("+3 −1"), or "no change".
+    static func changes(old: String, new: String) -> String {
+        let (removed, added) = ClayDiff.counts(ClayDiff.lines(old: old, new: new))
+        if removed == 0, added == 0 { return "no change" }
+        return "+\(added) \u{2212}\(removed)"
+    }
+
+    static func lines(_ text: String) -> String {
+        let count = text.split(separator: "\n", omittingEmptySubsequences: false).count - (text.hasSuffix("\n") ? 1 : 0)
+        return count == 1 ? "1 line" : "\(max(0, count)) lines"
+    }
+
+    /// A failed check's word: how many problems it reports, one for each line that names an error, and at least one.
+    static func problems(_ output: String) -> String {
+        let count = max(1, output.split(whereSeparator: \.isNewline).filter { $0.lowercased().contains("error") }.count)
+        return count == 1 ? "1 problem" : "\(count) problems"
+    }
+}
+
+/// A command the AI ran, read as the `liven` it is when it is one: a check of a file, or a still at a moment into a
+/// picture.
+enum LivenCommand: Equatable {
+    case check(URL?)
+    case still(at: String?, out: String?)
+
+    init?(_ command: String, checker: URL?) {
+        // The checker's path may have spaces in it, so it is matched whole before the rest is split into words.
+        var rest: String
+        if let checker, command.hasPrefix(checker.path + " ") {
+            rest = String(command.dropFirst(checker.path.count + 1))
+        } else {
+            let words = command.split(separator: " ", maxSplits: 1).map(String.init)
+            guard words.count == 2, (words[0] as NSString).lastPathComponent == "liven" else { return nil }
+            rest = words[1]
+        }
+        rest = rest.trimmingCharacters(in: .whitespaces)
+        let words = Self.words(rest)
+        guard let verb = words.first else { return nil }
+        let arguments = Array(words.dropFirst())
+        func value(_ option: String) -> String? {
+            guard let index = arguments.firstIndex(of: option), index + 1 < arguments.count else { return nil }
+            return arguments[index + 1]
+        }
+        let file = arguments.first { !$0.hasPrefix("--") && value("--out") != $0 && value("--at") != $0 && value("--still") != $0 }
+        switch verb {
+        case "check": self = .check(file.map { URL(fileURLWithPath: $0) })
+        case "still":
+            let at = value("--at").flatMap { Double($0) }.map { "\(PromptContext.seconds($0)) s" } ?? value("--still")
+            self = .still(at: at ?? (value("--at") == nil && value("--still") == nil ? "0 s" : nil), out: value("--out"))
+        default: return nil
+        }
+    }
+
+    /// A command's words, with quoted words kept whole and their quotes dropped.
+    static func words(_ text: String) -> [String] {
+        var words: [String] = []
+        var word = ""
+        var quote: Character?
+        var any = false
+        for character in text {
+            if let open = quote {
+                if character == open { quote = nil } else { word.append(character) }
+            } else if character == "'" || character == "\"" {
+                quote = character
+                any = true
+            } else if character == " " {
+                if any || !word.isEmpty { words.append(word) }
+                word = ""
+                any = false
+            } else {
+                word.append(character)
+            }
+        }
+        if any || !word.isEmpty { words.append(word) }
+        return words
+    }
+}
+
+/// Watches a prompt's turn events and adds Liven's presentation of each tool call: a first one as the call's input
+/// arrives, so its header is in Liven's words while it runs, and the whole one when it ends. It keeps what each file
+/// the AI changes held before, the scene's from the prompt's start, so an edit is shown as the change it made.
+@MainActor
+public final class ToolPresenter {
+    public let place: Place
+    private var names: [String: String] = [:]
+    private var inputs: [String: [String: Any]] = [:]
+    private var befores: [String: String] = [:]
+    /// What each file held after the last change seen to it, by standardized path.
+    private var known: [String: String] = [:]
+    private let read: (URL) -> String?
+
+    public typealias Place = ToolPresenting.Place
+
+    public init(place: Place, read: @escaping (URL) -> String? = { try? String(contentsOf: $0, encoding: .utf8) }) {
+        self.place = place
+        self.read = read
+        if let text = read(place.scene) { known[Self.key(place.scene)] = text }
+    }
+
+    private static func key(_ url: URL) -> String { url.standardizedFileURL.path }
+
+    /// The event, and after it the presentation it calls for.
+    public func take(_ event: TurnEvent) -> [TurnEvent] {
+        switch event {
+        case .toolStarted(let id, let name):
+            names[id] = name
+            return [event]
+        case .toolInput(let id, let input, _):
+            guard let name = names[id] else { return [event] }
+            let parsed = (try? JSONSerialization.jsonObject(with: Data(input.utf8))) as? [String: Any] ?? [:]
+            inputs[id] = parsed
+            if let file = ToolPresenting.changedFile(name, parsed, place: place) {
+                befores[id] = known[Self.key(file)] ?? read(file) ?? ""
+            }
+            guard var shown = ToolPresenting.present(ToolPresenting.Call(name: name, input: parsed), place: place) else { return [event] }
+            // While it runs, the header is named; the body it opens to is the input until the call ends.
+            shown.body = shown.body == ToolBody.none ? ToolBody.none : nil
+            shown.result = nil
+            return [event, .toolPresented(id: id, shown)]
+        case .toolFinished(let id, let result, let failed):
+            guard let name = names[id] else { return [event] }
+            let input = inputs[id] ?? [:]
+            var call = ToolPresenting.Call(name: name, input: input, result: result, failed: failed)
+            if let file = ToolPresenting.changedFile(name, input, place: place) {
+                call.before = befores[id]
+                if !failed, let after = read(file) {
+                    call.after = after
+                    known[Self.key(file)] = after
+                }
+            }
+            guard var shown = ToolPresenting.present(call, place: place) else { return [event] }
+            if name == "draw_frame", !failed, let folder = place.pictures {
+                let picture = AnthropicAPI.picture(callID: id, in: folder)
+                if FileManager.default.fileExists(atPath: picture.path) {
+                    shown.body = .image(path: picture.path)
+                    shown.result = ""
+                }
+            }
+            return [event, .toolPresented(id: id, shown)]
+        default:
+            return [event]
+        }
+    }
+}

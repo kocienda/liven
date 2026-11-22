@@ -1,5 +1,4 @@
-// The pieces of a transcript row: the wave under a reply in flight, the end-state line, and the one-line rows a
-// reply's thinking and tool calls are drawn as.
+// The pieces of a transcript row: the wave under a reply in flight and the end-state line.
 import AppKit
 
 /// Tug's three-bar wave, its loop run by a timer while it is in a window and running.
@@ -68,12 +67,14 @@ final class ClayWaveView: NSView {
     }
 }
 
-/// A row's foot: the badge, the duration and the count, and Copy; on the user's row, the badge and Copy.
+/// A reply's foot, Tug's `✓ OK • 8.4s • 18.7K tokens • ⧉ COPY`: the badge, the duration and the count, and the one
+/// Copy that carries its word.
 final class ClayEndLineView: NSStackView {
     private let tokens: ClayTokens
+    private let mark = NSImageView()
     private let badge = NSTextField(labelWithString: "")
     private let figures = NSTextField(labelWithString: "")
-    private let copyButton = NSButton(title: "Copy", target: nil, action: nil)
+    private(set) var copyButton: ClayCopyButton!
     private var copied = ""
 
     init(tokens: ClayTokens) {
@@ -82,15 +83,13 @@ final class ClayEndLineView: NSStackView {
         orientation = .horizontal
         spacing = 6
         translatesAutoresizingMaskIntoConstraints = false
-        badge.font = .systemFont(ofSize: tokens.stampSize, weight: .semibold)
-        figures.font = .monospacedDigitSystemFont(ofSize: tokens.stampSize, weight: .regular)
+        badge.font = .systemFont(ofSize: tokens.endLineSize, weight: .semibold)
+        figures.font = .monospacedDigitSystemFont(ofSize: tokens.endLineSize, weight: .regular)
         figures.textColor = tokens.muted
-        copyButton.bezelStyle = .inline
-        copyButton.controlSize = .small
-        copyButton.font = .systemFont(ofSize: tokens.stampSize)
-        copyButton.target = self
-        copyButton.action = #selector(copyTurn)
-        for view in [badge, figures, copyButton] { addArrangedSubview(view) }
+        mark.image = ClayIcon.check.image(size: tokens.copyIconSize)
+        copyButton = ClayCopyButton(.turnEnd, tokens: tokens) { [weak self] in self?.copied ?? "" }
+        for view in [mark, badge, figures, copyButton] as [NSView] { addArrangedSubview(view) }
+        setCustomSpacing(3, after: mark)
     }
 
     @available(*, unavailable)
@@ -101,76 +100,12 @@ final class ClayEndLineView: NSStackView {
 
     func show(_ line: ClayEndLine, copy: String) {
         badge.stringValue = line.badge.rawValue
-        badge.textColor = line.badge == .ok ? tokens.good : line.badge == .interrupted ? tokens.caution : tokens.danger
+        let colour = line.badge == .ok ? tokens.good : line.badge == .interrupted ? tokens.caution : tokens.danger
+        badge.textColor = colour
+        mark.contentTintColor = colour
+        mark.isHidden = line.badge != .ok
         let s = ClayEndLine.separator
         figures.stringValue = "\(s) \(line.duration) \(s) \(line.tokens) tokens \(s)"
         copied = copy
-    }
-
-    /// The user's row: a plain OK and Copy.
-    func showSent(copy: String) {
-        badge.stringValue = ClayEndLine.Badge.ok.rawValue
-        badge.textColor = tokens.muted
-        figures.stringValue = ClayEndLine.separator
-        copied = copy
-    }
-
-    @objc func copyTurn() {
-        let board = NSPasteboard.general
-        board.clearContents()
-        board.setString(copied, forType: .string)
-    }
-}
-
-/// One line of a reply: a state dot and words, for a tool call or for thinking. It does not open.
-final class ClayHeaderLineView: NSView {
-    enum Dot: Equatable { case running, done, failed, none }
-
-    private let tokens: ClayTokens
-    private let label = NSTextField(labelWithString: "")
-    private(set) var dot: Dot = .none
-
-    init(tokens: ClayTokens) {
-        self.tokens = tokens
-        super.init(frame: .zero)
-        translatesAutoresizingMaskIntoConstraints = false
-        label.font = .systemFont(ofSize: tokens.bodySize - 1)
-        label.textColor = tokens.muted
-        label.lineBreakMode = .byTruncatingMiddle
-        label.translatesAutoresizingMaskIntoConstraints = false
-        label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        addSubview(label)
-        NSLayoutConstraint.activate([
-            label.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 14),
-            label.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor),
-            label.topAnchor.constraint(equalTo: topAnchor),
-            label.bottomAnchor.constraint(equalTo: bottomAnchor),
-        ])
-    }
-
-    @available(*, unavailable)
-    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
-
-    var text: String { label.stringValue }
-
-    func show(_ text: String, dot: Dot) {
-        if label.stringValue != text { label.stringValue = text }
-        if self.dot != dot {
-            self.dot = dot
-            needsDisplay = true
-        }
-    }
-
-    override func draw(_ dirtyRect: NSRect) {
-        let colour: NSColor
-        switch dot {
-        case .running: colour = tokens.accent
-        case .done: colour = tokens.good
-        case .failed: colour = tokens.danger
-        case .none: colour = tokens.faint
-        }
-        colour.setFill()
-        let side: CGFloat = 6
-        NSBezierPath(ovalIn: NSRect(x: 2, y: (bounds.height - side) / 2, width: side, height: side)).fill()
     }
 }

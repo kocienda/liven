@@ -39,6 +39,11 @@ final class ClaudeCodeTests: XCTestCase {
         XCTAssertEqual(Array(later.suffix(4)), ["--resume", "8f6dde47-20e5-4bb6-bc62-05d36b72ade4", "--model", "opus"])
         XCTAssertEqual(later[later.firstIndex(of: "--tools")! + 1], "Read,Edit,Write,Bash")
         XCTAssertEqual(later[later.firstIndex(of: "--allowedTools")! + 1], "Read,Edit,Write,Bash(/Applications/Liven.app/Contents/Resources/liven check *),Bash(/Applications/Liven.app/Contents/Resources/liven still *)")
+        // Another scene's session, copied by Save As…, is forked into this one's rather than resumed in place.
+        let other = try XCTUnwrap(UUID(uuidString: "00000000-0000-4000-8000-000000000000"))
+        let forked = ClaudeCode.arguments(session: session, resuming: false, forking: other, systemPrompt: "S", model: nil, checker: nil)
+        XCTAssertEqual(Array(forked.suffix(5)), ["--resume", "00000000-0000-4000-8000-000000000000", "--fork-session",
+                                                 "--session-id", "8f6dde47-20e5-4bb6-bc62-05d36b72ade4"])
     }
 
     func testTheSystemPromptNamesTheSceneAndWhatTheAppCarries() {

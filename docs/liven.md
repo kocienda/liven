@@ -1027,28 +1027,57 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   itself, and the canvas redraws as it does. With the prompt go the
   playhead's time, the addresses of what is selected, and one picture of the
   canvas at the playhead, so "this one" and "that looks crowded" mean
-  something. The transcript shows each prompt as a row, "You" and its time,
-  and each reply under it with the model's name: a line for each step the
-  AI took ("Read hello.liven", a dot beside it), what it said drawn as
-  markdown, with code fences under a header carrying the language and a
-  Copy button, and a wave while it works. When a turn ends the wave gives
-  way to one line, `OK • 8.4s • 18.7K tokens • Copy`, with Interrupted or
-  Error in place of OK; each row's Copy puts its own words on the
-  pasteboard. The transcript keeps its last line in view until it is
+  something. The transcript is drawn as Tug's, at Tug's sizes: each prompt
+  is a row, an orange outlined person beside "You" and its time, and each
+  reply under it a lavender robot beside the model's name, with the row's
+  Copy, an icon, under its icon on the left. A reply is what it said drawn
+  as markdown, with code fences under a header carrying the language and a
+  copy icon, and a wave while it works. Each step the AI took is a block
+  that folds, as Tug's do: a header with a dot (pulsing while it runs,
+  green when done, red when it failed), the step in Liven's words ("Edit
+  scene", "Check", "Draw frame at 3 s", "Read liven.md"), a clock while it
+  runs and then its result ("+2 −1", "passed", "2 problems"), a copy icon, and a
+  chevron. Folded at first, it opens to what the step did: an edit or a
+  file written is the scene's lines before and after, removed in red and
+  added in green, with three lines either side and the rest left out; a
+  check or a command is its output; a still the AI drew, or a picture it
+  looked at, is the picture, which a click opens in a window of its own. A
+  read is a header alone. A failed step folded shows its error's first line
+  under the header. The AI's thinking, when the connection gives it, is a
+  note headed Thinking with its first line beside it, open while the turn
+  runs and folded once it ends. When a turn ends the wave gives
+  way to one line, `✓ OK • 8.4s • 18.7K tokens • ⧉ COPY`, with Interrupted or
+  Error in place of OK, the one Copy that carries its word; each Copy puts
+  its own words on the pasteboard. The transcript keeps its last line in view until it is
   scrolled up, and follows again when it is scrolled back down or a prompt
-  is sent. The status bar's three cells say what the turn is doing (Idle,
-  Waiting, Streaming, Working, Done, Error, Stopped), how long it has run,
-  and the context used over the model's window, orange past 75% and red
-  past 90%. The arrow turns
+  is sent. The status bar's three cells, Tug's, each a small spaced label in
+  a ticked bracket over its value, say what the turn is doing (Idle,
+  Waiting, Streaming, Working, Done, Error, Stopped, between two ring-and-dot
+  lights), how long it has run, and the context used over the model's
+  window ("38.5K / 1M", the window muted), orange past 75% and red past
+  90%. Each cell keeps its width as its value changes; a sidebar too narrow
+  for all three leaves out TIME. The arrow turns
   into a red square while it works; the square, Escape or ⌘. ends the request
   and leaves whatever was already written. A prompt sent while one is at work
   (Shift-Return, or the plus beside the square) waits and goes when that one
   ends; stopping puts the prompts that waited back in the editor. The name
   under the entry is the connection in use, and opens the AI settings.
   A prompt is one undo step: Edit, "Undo Prompt" gives back the
-  file's bytes as they were before it was sent. A document keeps one
-  conversation while it is open, so a prompt can follow on from the last; it
-  is not kept between launches. A request that fails says why in the
+  file's bytes as they were before it was sent. A scene keeps one
+  conversation, so a prompt can follow on from the last, and it is kept
+  between launches: the transcript, its pictures and what the AI needs to go
+  on (the Claude Code session, the API's messages) are written to
+  `~/Library/Application Support/Liven/Transcripts/`, one folder per scene,
+  when a turn ends and when the window closes, and the scene opens with its
+  transcript scrolled to the end. Nothing of it is written beside the scene.
+  A prompt running when the app quits is kept as stopped. If Claude Code no
+  longer has the session, the next prompt begins a new one and its reply
+  says the AI no longer remembers what came before. Save As… gives the new
+  scene a copy of the transcript, and its first prompt forks the Claude Code
+  session, so the two scenes remember what came before the copy and nothing
+  of each other after it; a scene moved in the Finder starts empty.
+  View, "Clear Transcript…", also on the transcript's own menu, asks and
+  then empties it and forgets the conversation. A request that fails says why in the
   connection's own words, with a button to the AI settings under the entry.
 - **Settings.** Liven, "Settings…" (⌘,) has four panes, chosen in its
   toolbar: each a form of labels on the left and controls on the right, the
