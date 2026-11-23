@@ -9,6 +9,7 @@
 // stream and the control channel's frames are plain logic, tested over recorded output; running it is a `Process`.
 
 import Underling
+import LivenKit
 import Foundation
 
 public enum ClaudeCode {
@@ -154,9 +155,13 @@ public enum ClaudeCode {
     /// `withheld` is the kinds of shape the app does not offer (`Offering.withheld`), which it is told not to use, and
     /// `choreographies` the choreographies (`Offering.withheldChoreographies`).
     /// `library` is the library folder, where one is chosen, which the `take` command it is told to run names.
+    /// `text` is the reference's text (`Carried.reference`), whose part on writing a scene (`Reference.writing`) is
+    /// given whole at the end with the kinds of shape, the curves and `catalog`'s moves, the very text `liven shapes`,
+    /// `curves` and `moves` print: the reference is far past what one read of a file holds, so a run told only where
+    /// it is spends its first calls finding out what a scene is, and one that holds it writes the scene at once.
     public static func systemPrompt(scene: URL, reference: URL?, checker: URL?, pictures: URL? = nil, styles: URL? = nil, moves: URL? = nil,
                                     former: [URL] = [], withheld: [String] = [], choreographies: [String] = [],
-                                    library: URL? = nil) -> String {
+                                    library: URL? = nil, text: String? = nil, catalog: MotionCatalog = MotionCatalog(folders: [])) -> String {
         let lookup = (styles.map { " --styles \($0.path)" } ?? "") + (moves.map { " --moves \($0.path)" } ?? "")
         var lines = [
             "You are working inside Liven, a macOS app that draws full-frame graphics, moving or still, from a scene file written in TOML.",
@@ -169,7 +174,12 @@ public enum ClaudeCode {
             let names = former.map { "`\($0.path)`" }.joined(separator: ", ")
             lines.append("The user has saved the scene under a new name since this conversation began. The scene is now `\(scene.path)`, and only that file. \(former.count == 1 ? "The file" : "The files") \(names), which earlier messages and tool calls name, \(former.count == 1 ? "is" : "are") no longer the scene: the app does not show \(former.count == 1 ? "it" : "them"), and you must never read, change, check or draw \(former.count == 1 ? "it" : "them") again. Whenever earlier work names \(former.count == 1 ? "that path" : "those paths"), do that work on `\(scene.path)` instead, and read it first, since it may differ from what you last saw.")
         }
-        if let reference { lines.append("The reference for a scene and a style is `\(reference.path)`. Read it before you write or change the scene.") }
+        if text != nil {
+            let app = reference.map { " The file `\($0.path)` holds the same reference and goes on to say how the app itself is used, under \"The app\"; read that part, and only that part, when the user asks about the app." } ?? ""
+            lines.append("You already hold everything a scene and a style can say: the reference is given whole at the end of these instructions, and after it the kinds of shape, the curves and the named moves. Write and change the scene from them at once. Never read the reference from a file, and never run a command to learn what is given here.\(app)")
+        } else if let reference {
+            lines.append("The reference for a scene and a style is `\(reference.path)`. Read it before you write or change the scene.")
+        }
         if let checker {
             lines.append(commands(checker: checker, scene: scene, lookup: lookup))
             lines.append("Before you finish, run `\(checker.path) check \(scene.path)\(lookup)` and fix whatever it reports.")
@@ -182,6 +192,12 @@ public enum ClaudeCode {
             lines.append(guiding("add `--guides` to the still or the strip"))
         }
         lines.append("Finish with one or two sentences saying what you changed.")
+        if let text {
+            lines.append("# The reference for a scene and a style\n\n" + Reference.writing(text))
+            lines.append("# The kinds of shape\n\nWhat `liven shapes` prints:\n\n" + ShapeKinds.listing)
+            lines.append("# The curves\n\nThe curves an act's `ease` can name, as `liven curves` prints them:\n\n" + MotionCatalog.text().joined(separator: "\n"))
+            lines.append("# The named moves\n\nThe moves a shape or group can `enter`, `leave` or `accent` with, as `liven moves` prints them for this scene as this turn began; run it again only after a move file changes:\n\n" + MotionCatalog.text(moves: catalog.moves).joined(separator: "\n"))
+        }
         return lines.joined(separator: "\n\n")
     }
 
@@ -282,6 +298,24 @@ public enum ClaudeCode {
 
     /// The line a prompt's reply opens with when the session it was to resume is gone.
     public static let forgotten = "*The AI no longer remembers what came before; this prompt begins a new conversation.*\n\n"
+}
+
+/// The reference, `docs/liven.md`, as the AI is given it.
+public enum Reference {
+    /// The heading the part on writing a scene and a style begins at, and the one it ends before.
+    public static let begins = "## The three layers"
+    public static let ends = "## The app"
+
+    /// The part of the reference that says what a scene and a style can say: from "The three layers" to "The app",
+    /// leaving out the command's own page before it and, after it, how the app is used and how the engine is
+    /// checked, which are near two thirds of the file and nothing a scene is written from. The whole text when
+    /// either heading is not found.
+    public static func writing(_ text: String) -> String {
+        let lines = text.components(separatedBy: "\n")
+        guard let first = lines.firstIndex(of: begins),
+              let last = lines[first...].firstIndex(of: ends) else { return text }
+        return lines[first..<last].joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
+    }
 }
 
 /// What `Liven.app` carries for the AI in its `Contents/Resources`: the reference for a scene and a style, and the
@@ -657,7 +691,9 @@ public final class ClaudeCodeConnection: Connection {
             systemPrompt: ClaudeCode.systemPrompt(scene: request.scene, reference: reference, checker: checker, pictures: pictures,
                                                   styles: settings.stylesFolder, moves: settings.library?.folder(.moves), former: formerScenes,
                                                   withheld: settings.offering().withheld,
-                                                  choreographies: settings.offering().withheldChoreographies, library: settings.libraryFolder),
+                                                  choreographies: settings.offering().withheldChoreographies, library: settings.libraryFolder,
+                                                  text: reference.flatMap { try? String(contentsOf: $0, encoding: .utf8) },
+                                                  catalog: MotionCatalog(folders: [Library.movesFolder(of: request.scene)] + (settings.library.map { [$0.folder(.moves)] } ?? []))),
             ai: scene.effective(settings.aiDefaults), catalog: settings.claudeModels, allowed: scene.allowed,
             checker: checker, pictures: pictures, room: request.scene.deletingLastPathComponent(), former: formerScenes,
             take: settings.libraryFolder.map { ($0, request.scene) })

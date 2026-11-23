@@ -1,4 +1,5 @@
 import Underling
+import LivenKit
 import LivenAppCore
 import XCTest
 
@@ -78,6 +79,33 @@ final class ClaudeCodeTests: XCTestCase {
         XCTAssertTrue(full.contains("`/R/liven.md`"))
         XCTAssertTrue(full.contains("`/R/liven check /tmp/s/hello.toml`"))
         XCTAssertFalse(full.contains("liven still"))
+    }
+
+    /// With the reference's text, the run holds the part on writing a scene, the kinds of shape, the curves and the
+    /// moves, and is told not to go and read them; the app's own pages are left in the file, which it is pointed at.
+    func testTheSystemPromptHoldsTheReferenceForWritingAScene() throws {
+        let scene = URL(fileURLWithPath: "/tmp/s/hello.toml")
+        let text = "# Liven\n\nthe command's page\n\n## The three layers\n\na scene says\n\n## The app\n\nthe window\n"
+        XCTAssertEqual(Reference.writing(text), "## The three layers\n\na scene says")
+        XCTAssertEqual(Reference.writing("no headings"), "no headings")
+        let prompt = ClaudeCode.systemPrompt(scene: scene, reference: URL(fileURLWithPath: "/R/liven.md"), checker: URL(fileURLWithPath: "/R/liven"), text: text)
+        XCTAssertTrue(prompt.contains("a scene says"))
+        XCTAssertFalse(prompt.contains("the window"))
+        XCTAssertFalse(prompt.contains("the command's page"))
+        XCTAssertTrue(prompt.contains("Never read the reference from a file"))
+        XCTAssertFalse(prompt.contains("Read it before you write"))
+        XCTAssertTrue(prompt.contains("`/R/liven.md`"))
+        XCTAssertTrue(prompt.contains(ShapeKinds.listing))
+        XCTAssertTrue(prompt.contains(MotionCatalog.text().joined(separator: "\n")))
+        XCTAssertTrue(prompt.contains(MotionCatalog.text(moves: MotionCatalog(folders: []).moves).joined(separator: "\n")))
+        // The reference as it stands has both headings, and the part between them is under half the file.
+        let docs = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("docs/liven.md")
+        let whole = try String(contentsOf: docs, encoding: .utf8)
+        let part = Reference.writing(whole)
+        XCTAssertTrue(part.hasPrefix(Reference.begins))
+        XCTAssertFalse(part.contains("\n" + Reference.ends + "\n"))
+        XCTAssertLessThan(part.utf8.count, whole.utf8.count / 2)
+        XCTAssertTrue(part.contains("### The shapes"))
     }
 
     /// With the checker, the AI is told to run it alone and by its full path, since a chained command is refused, and
