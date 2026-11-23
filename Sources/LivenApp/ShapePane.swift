@@ -123,6 +123,21 @@ import UniformTypeIdentifiers
         return PaneStack(nil, gap: 2, [kind, place])
     }
 
+    /// The keys a text's Font section holds, in its order.
+    static let fontKeys = ["font", "case", "tracking", "align"]
+
+    /// The panes of a kind's own fields; none for a kind with none. A text's are its text and colour, then the Font
+    /// section, then the rest of its paint.
+    static func panes(of kind: String, _ ctx: Inspecting) -> [NSView] {
+        let fields = ShapeFields.of(kind)
+        if kind == "text", ctx.document?.isProp != true, let first = fields.firstIndex(where: { fontKeys.contains($0.key) }) {
+            let before = fields[..<first].flatMap { row($0, ctx) }
+            let after = fields[first...].filter { !fontKeys.contains($0.key) }.flatMap { row($0, ctx) }
+            return [PaneStack(nil, before), PaneStack("Font", fontSection(fields, ctx))] + (after.isEmpty ? [] : [PaneStack(nil, after)])
+        }
+        return [ShapePane.fields(of: kind, ctx)].compactMap { $0 }
+    }
+
     /// The pane of a kind's own fields; nil for a kind with none.
     static func fields(of kind: String, _ ctx: Inspecting) -> NSView? {
         let fields = ShapeFields.of(kind)
@@ -165,13 +180,9 @@ import UniformTypeIdentifiers
             return [LabelRow(field.label, entry)]
 
         case .font:
-            // The faces the scene may name, its own first; what is typed is written as it is, and empty is the style's.
-            let entry = ComboEntry(width: control, items: { [weak ctx] in ShapeFields.fonts(ctx?.env?.fontCatalog) },
-                                   get: { [weak ctx] in FieldValue.text(ctx?.written(field.key)) },
-                                   set: { [weak ctx] in ctx?.set(field, FieldValue.word($0.trimmingCharacters(in: .whitespaces))) })
-            entry.placeholderString = "The style's"
-            entry.setAccessibilityLabel(field.label)
-            return [LabelRow(field.label, entry)]
+            // The family, then its typeface: what is chosen is written as one face's PostScript name.
+            let (family, typeface) = fontChoices(field, ctx, typefaceWidth: Pane.content)
+            return [family, typeface]
 
         case .number(let range, let step, let places):
             return [LabelRow(field.label, number(field, range, step: step, places: places, ctx))]
@@ -313,6 +324,68 @@ import UniformTypeIdentifiers
                 ShownRow(LabelRow("Stops", stops), when: isInline),
                 ShownRow(LabelRow("Gradient", radial), when: isInline),
                 ShownRow(LabelRow("Angle", angle), when: { [weak ctx] in gradient(ctx).map { !$0.radial } ?? false })]
+    }
+
+    /// The family pop-up and the typeface pop-up for the `font` field, sharing one reading of the file.
+    private static func fontChoices(_ field: ShapeField, _ ctx: Inspecting, typefaceWidth: CGFloat) -> (FamilyChoice, TypefaceChoice) {
+        let sections = { [weak ctx] in FontFields.sections(ctx?.env?.fontCatalog) }
+        let shown = { [weak ctx] in FontFields.shown(ctx?.written(field.key), in: sections(), catalog: ctx?.env?.fontCatalog) }
+        let family = FamilyChoice(sections: sections, shown: shown, set: { [weak ctx] in ctx?.set(field, $0) })
+        family.setAccessibilityLabel("Font family")
+        let typeface = TypefaceChoice(width: typefaceWidth, shown: shown, set: { [weak ctx] in ctx?.set(field, $0) })
+        typeface.setAccessibilityLabel("Typeface")
+        return (family, typeface)
+    }
+
+    /// The Font section: the family at full width; the typeface with the size beside it; the case segments;
+    /// Tracking; and Align as three segments.
+    private static func fontSection(_ fields: [ShapeField], _ ctx: Inspecting) -> [NSView] {
+        var rows: [NSView] = []
+        func field(_ key: String) -> ShapeField? { fields.first { $0.key == key } }
+        if let font = field("font") {
+            let size = ValueField(in: 1...10000, step: 1, get: { [weak ctx] in
+                guard let ctx, let one = ctx.one, let layout = ctx.layout, let file = ctx.file else { return 0 }
+                return CGFloat(FontFields.size(of: one, in: layout, file: file) ?? 0)
+            }, set: { [weak ctx] in
+                guard let ctx, let one = ctx.one, let layout = ctx.layout else { return }
+                ctx.track(FontFields.setSize(Double($0), of: one, in: layout))
+            })
+            size.isDefault = { [weak ctx] in
+                guard let ctx, let one = ctx.one, let layout = ctx.layout, let file = ctx.file else { return true }
+                return FontFields.size(of: one, in: layout, file: file) == nil
+            }
+            size.setAccessibilityLabel("Size")
+            size.refresh()
+            let typefaceWidth = Pane.content - Pane.field - Pane.stepperGap - 19 - 8
+            let (family, typeface) = fontChoices(font, ctx, typefaceWidth: typefaceWidth)
+            rows += [family, Beside([typeface, size], gap: 8, height: Pane.control)]
+        }
+        if let letters = field("case") {
+            let segments = Segments(FontFields.caseLabels, get: { [weak ctx] in FontFields.caseSegment(ctx?.written(letters.key)) }, set: { [weak ctx] i in
+                guard let ctx else { return }
+                switch FontFields.casePressed(i, now: ctx.written(letters.key)) {
+                case .nothing: break
+                case .remove: ctx.set(letters, nil)
+                case .word(let w): ctx.set(letters, w)
+                }
+            })
+            let tips = ["Capitals", "Lower case", "Title case"]
+            for (i, tip) in tips.enumerated() { segments.setToolTip(tip, forSegment: i) }
+            rows.append(LabelRow(letters.label, sized(segments, control, nil)))
+        }
+        if let tracking = field("tracking") { rows += row(tracking, ctx) }
+        if let align = field("align") {
+            let segments = Segments(["", "", ""], get: { [weak ctx] in FontFields.alignSegment(ctx?.written(align.key)) }, set: { [weak ctx] i in
+                guard let ctx else { return }
+                if case .word(let w) = FontFields.alignPressed(i, now: ctx.written(align.key)) { ctx.set(align, w) }
+            })
+            for (i, (symbol, tip)) in [("text.alignleft", "Left"), ("text.aligncenter", "Center"), ("text.alignright", "Right")].enumerated() {
+                segments.setImage(NSImage(systemSymbolName: symbol, accessibilityDescription: tip), forSegment: i)
+                segments.setToolTip(tip, forSegment: i)
+            }
+            rows.append(LabelRow(align.label, sized(segments, 120, nil)))
+        }
+        return rows
     }
 
     /// A number's field: the file's value, or the default greyed where the file says none; emptied, the key goes.
@@ -665,5 +738,139 @@ final class ComboEntry: NSComboBox, Refreshing {
         } else {
             stringValue = v
         }
+    }
+}
+
+/// The Font section's family pop-up: Style's Face, then each place's families under its heading, each family's name
+/// set in its own face. A name the sections hold no family for stands above them as written, with a caution mark
+/// where the catalog cannot place it at all. Choosing a family writes its regular face.
+final class FamilyChoice: NSPopUpButton, Refreshing {
+    private let sections: () -> [FontFields.Section]
+    private let shown: () -> FontFields.Shown
+    private let set: (String?) -> Void
+    private var families: [FontFields.Family] = []
+    /// What the menu was last built from: each heading and its families' names, and the name shown as written.
+    private var built: [String]?
+
+    private static let styleTag = -1, writtenTag = -2
+
+    init(sections: @escaping () -> [FontFields.Section], shown: @escaping () -> FontFields.Shown, set: @escaping (String?) -> Void) {
+        self.sections = sections
+        self.shown = shown
+        self.set = set
+        super.init(frame: .zero, pullsDown: false)
+        controlSize = .small
+        font = .systemFont(ofSize: NSFont.systemFontSize(for: .small))
+        target = self
+        action = #selector(chose(_:))
+        sized(self, Pane.content, nil)
+        refresh()
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    private func rebuild(_ sections: [FontFields.Section], _ shown: FontFields.Shown) {
+        removeAllItems()
+        families = []
+        let small = NSFont.systemFont(ofSize: NSFont.systemFontSize(for: .small))
+        func add(_ title: String, tag: Int) -> NSMenuItem {
+            let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+            item.tag = tag
+            menu?.addItem(item)
+            return item
+        }
+        _ = add(FontFields.styleFace, tag: FamilyChoice.styleTag)
+        if shown.family == nil, let written = shown.written {
+            let item = add(written, tag: FamilyChoice.writtenTag)
+            if shown.unplaced {
+                let caution = NSImage(systemSymbolName: "exclamationmark.triangle.fill", accessibilityDescription: "Not found")
+                item.image = caution?.withSymbolConfiguration(.init(paletteColors: [.systemYellow]))
+                item.toolTip = "No font `\(written)` beside the scene, in the library or on this Mac"
+            }
+        }
+        for section in sections {
+            menu?.addItem(.separator())
+            let head = NSMenuItem(title: section.heading, action: nil, keyEquivalent: "")
+            head.attributedTitle = NSAttributedString(string: section.heading, attributes: [.font: NSFont.systemFont(ofSize: 11, weight: .semibold), .foregroundColor: NSColor.secondaryLabelColor])
+            head.isEnabled = false
+            head.tag = Int.min
+            menu?.addItem(head)
+            for family in section.families {
+                let item = add(family.name, tag: families.count)
+                // Each family set in itself, at the size of the menu's other items.
+                item.attributedTitle = NSAttributedString(string: family.name, attributes: [.font: FontFields.face(of: family).font(Double(small.pointSize) + 2)])
+                families.append(family)
+            }
+        }
+        autoenablesItems = false
+    }
+
+    @objc private func chose(_ sender: Any?) {
+        let shown = shown()
+        switch selectedTag() {
+        case FamilyChoice.styleTag:
+            if shown.written != nil { set(nil) }
+        case let i where families.indices.contains(i):
+            let family = families[i]
+            if shown.family?.name != family.name || shown.family?.place != family.place { set(FontFields.face(of: family).name) }
+        default:
+            break
+        }
+        refresh()
+    }
+
+    func refresh() {
+        let sections = sections(), shown = shown()
+        let key = sections.flatMap { [$0.heading] + $0.families.map(\.name) } + ["", shown.family == nil ? (shown.written ?? "") : "", shown.unplaced ? "!" : ""]
+        if key != built {
+            built = key
+            rebuild(sections, shown)
+        }
+        if let family = shown.family, let i = families.firstIndex(where: { $0.name == family.name && $0.place == family.place }) {
+            selectItem(withTag: i)
+        } else {
+            selectItem(withTag: shown.written == nil ? FamilyChoice.styleTag : FamilyChoice.writtenTag)
+        }
+    }
+}
+
+/// The Font section's typeface pop-up: the shown family's faces by style name. Empty, and greyed, for the style's
+/// face or a name the sections hold no family for.
+final class TypefaceChoice: NSPopUpButton, Refreshing {
+    private let shown: () -> FontFields.Shown
+    private let set: (String) -> Void
+    private var listed: [String]?
+
+    init(width: CGFloat, shown: @escaping () -> FontFields.Shown, set: @escaping (String) -> Void) {
+        self.shown = shown
+        self.set = set
+        super.init(frame: .zero, pullsDown: false)
+        controlSize = .small
+        font = .systemFont(ofSize: NSFont.systemFontSize(for: .small))
+        target = self
+        action = #selector(chose(_:))
+        sized(self, width, nil)
+        refresh()
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    @objc private func chose(_ sender: Any?) {
+        let shown = shown(), i = indexOfSelectedItem
+        if shown.typefaces.indices.contains(i), i != shown.typeface { set(shown.typefaces[i].name) }
+    }
+
+    func refresh() {
+        let shown = shown()
+        let names = shown.typefaces.map { $0.style.isEmpty ? $0.display : $0.style }
+        if names != listed {
+            listed = names
+            removeAllItems()
+            // One item a face, by index: `addItems(withTitles:)` keeps a title once, and two faces of a family may
+            // share a style name, which would leave the items out of step with the faces they write.
+            for name in names { menu?.addItem(NSMenuItem(title: name, action: nil, keyEquivalent: "")) }
+        }
+        if let i = shown.typeface { selectItem(at: i) } else { select(nil) }
+        isEnabled = !names.isEmpty
     }
 }

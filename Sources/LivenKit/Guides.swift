@@ -33,6 +33,13 @@ public struct Guides: Equatable {
 
     public var paths: [Path] = []
     public var tracks: [Track] = []
+    /// A text written by hand (`pen = "hand"`), by where the scene file writes it, with its pen path in the frame:
+    /// each stroke the line the pen travels, in the order it is written.
+    public struct Pen: Equatable {
+        public var address: SceneFile.Address?
+        public var strokes: [[CGPoint]]
+    }
+    public var pens: [Pen] = []
 
     /// Where a path stands in a frame: its outline in its box's space, the transform from that space to the frame,
     /// and whether the outline is a move's `d` rather than the path's own.
@@ -42,9 +49,10 @@ public struct Guides: Equatable {
         public let morphed: Bool
     }
 
-    public init(paths: [Path] = [], tracks: [Track] = []) {
+    public init(paths: [Path] = [], tracks: [Track] = [], pens: [Pen] = []) {
         self.paths = paths
         self.tracks = tracks
+        self.pens = pens
     }
 
     /// The colour guides are drawn in, whatever the style: they are not part of the scene.
@@ -88,6 +96,18 @@ public struct Guides: Equatable {
             ctx.addLines(between: track.points)
             ctx.strokePath()
         }
+        // A pen path: each stroke a line, a dot where the pen touches down, and a ring where it lifts.
+        for pen in pens {
+            for stroke in pen.strokes where !stroke.isEmpty {
+                if stroke.count > 1 {
+                    ctx.addLines(between: stroke)
+                    ctx.strokePath()
+                }
+                dot(stroke[0], 3)
+                let end = stroke[stroke.count - 1]
+                ctx.strokeEllipse(in: CGRect(x: end.x - 3 * pixel, y: end.y - 3 * pixel, width: 6 * pixel, height: 6 * pixel))
+            }
+        }
         for path in paths {
             for sub in path.subpaths {
                 for p in sub {
@@ -111,7 +131,7 @@ public extension Drawing {
         let base = try image(at: t, scale: scale, ground: ground)
         guard guides else { return base }
         let marks = self.guides(at: t)
-        guard !marks.paths.isEmpty || !marks.tracks.isEmpty else { return base }
+        guard !marks.paths.isEmpty || !marks.tracks.isEmpty || !marks.pens.isEmpty else { return base }
         let ctx = try makeCanvas(env.width, env.height, pixels: (base.width, base.height))
         ctx.saveGState()
         // The canvas is flipped to the frame's coordinates; the image is laid in the pixels' own.
@@ -132,6 +152,10 @@ extension Scene {
         for a in actors {
             guard !hidden(a), let place = place(a, t) else { continue }
             out.paths.append(Guides.Path(address: a.address, subpaths: Guides.points(place.data, place.transform)))
+        }
+        for a in actors where !hidden(a) && a.draws.contains(where: \.hand) {
+            guard let strokes = penStrokes(a, t) else { continue }
+            out.pens.append(Guides.Pen(address: a.address, strokes: strokes))
         }
         for a in groups + actors where !hidden(a) {
             for m in a.moves {
@@ -162,6 +186,28 @@ extension Scene {
     /// point editing draws and picks with it, as `--guides` does.
     public func pathPlace(_ address: SceneFile.Address, at t: Double) -> Guides.Place? {
         actors.first { $0.address == address }.flatMap { place($0, t) }
+    }
+
+    /// Whether the shape at `address` is a text written by hand: a `draw` with `pen = "hand"`, its own or a move's.
+    public func writesByHand(_ address: SceneFile.Address) -> Bool {
+        actors.contains { $0.address == address && $0.shape is Word && $0.draws.contains(where: \.hand) }
+    }
+
+    /// The pen path of the text at `address`, written by hand, where it stands in the frame at `t`; nil for anything
+    /// else. The canvas draws it over a selected text as `--guides` does.
+    public func penPath(_ address: SceneFile.Address, at t: Double) -> [[CGPoint]]? {
+        actors.first { $0.address == address && $0.draws.contains(where: \.hand) }.flatMap { penStrokes($0, t) }
+    }
+
+    /// A text written by hand: its pen path's strokes where they stand in the frame at `t`, a letter wiped on
+    /// giving none. Nil for anything else and for a text not in the frame.
+    func penStrokes(_ a: Actor, _ t: Double) -> [[CGPoint]]? {
+        guard let word = a.shape as? Word, let (p, _) = framePose(a, t) else { return nil }
+        let place = p.isPlain ? CGAffineTransform(translationX: p.x, y: p.y).rotated(by: p.tilt * .pi / 180) : p.frameMatrix(group: false)
+        let shown = typed(a, t).flatMap { $0 < word.text.count ? $0 : nil }
+        return word.handLetters(h: p.h, shown: shown).flatMap { letter in
+            letter.pen.strokes.map { s in s.points.map { $0.applying(place) } }
+        }
     }
 
     private func place(_ a: Actor, _ t: Double) -> Guides.Place? {

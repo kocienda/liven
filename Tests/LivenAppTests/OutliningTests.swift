@@ -65,4 +65,33 @@ final class OutliningTests: XCTestCase {
         XCTAssertTrue(file.text.hasSuffix("\n[group.under]\nat = [400, 250]\n"), file.text)
         XCTAssertEqual((file.value(at: "shape") as? [[String: Any]])?.count, 7)
     }
+
+    // MARK: Convert to Pen Path
+
+    func testConvertToPenPathTakesOneTextWrittenByHandAndOneUndoPutsItBack() throws {
+        let hand = text.replacingOccurrences(of: "appear = { at = 0.2 }", with: "enter = { move = \"handwrite\", at = 0.2 }")
+        try hand.write(to: url, atomically: true, encoding: .utf8)
+        let held = try SceneFile(contentsOf: url)
+        let drawing = try SceneLoad.draw(held, with: OpenOptions()).get().drawing
+        XCTAssertEqual(Outlining.penName, "Convert to Pen Path")
+        XCTAssertEqual(Outlining.handText(["shape[1]"], in: held, drawing: drawing), "shape[1]")
+        XCTAssertNil(Outlining.handText(["shape[2]"], in: held, drawing: drawing), "a text not written by hand")
+        XCTAssertNil(Outlining.handText(["shape[0]"], in: held, drawing: drawing))
+        XCTAssertNil(Outlining.handText(["shape[1]", "shape[2]"], in: held, drawing: drawing))
+
+        let (edit, kept, report) = try Outlining.convertToPen("shape[1]", in: held, drawing: drawing)
+        XCTAssertEqual(edit.name, "Convert to Pen Path")
+        XCTAssertEqual(kept, "shape[2]")
+        XCTAssertTrue(report.hasPrefix("Wrote the pen path of `Hi it` as the hidden path `title-pen`: "), report)
+        guard case .saved(let file, let step) = Editing.perform(edit, on: held, check: draws) else { return XCTFail("not saved") }
+        XCTAssertEqual(try String(contentsOf: url, encoding: .utf8), file.text)
+        let shapes = try XCTUnwrap(file.value(at: "shape") as? [[String: Any]])
+        XCTAssertEqual(shapes.map { $0["kind"] as? String ?? $0["like"] as? String }, ["rect", "path", "text", "label"])
+        XCTAssertEqual(shapes[2]["trace"] as? String, "title-pen")
+        XCTAssertNil(shapes[2]["enter"])
+        // One step back is the text as it was, character for character.
+        guard case .saved(let undone, _) = Editing.undo(step, on: file, check: draws) else { return XCTFail("not undone") }
+        XCTAssertEqual(undone.text, hand)
+        XCTAssertEqual(try String(contentsOf: url, encoding: .utf8), hand)
+    }
 }

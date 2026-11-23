@@ -115,12 +115,15 @@ final class MotionTests: XCTestCase {
     }
 
     func testEveryBuiltInMoveReadsAndBecomesItsActs() throws {
-        XCTAssertEqual(MotionCatalog.builtIn.count, 20)
+        XCTAssertEqual(MotionCatalog.builtIn.count, 21)
         for move in MotionCatalog.builtIn {
             XCTAssertFalse(move.summary.isEmpty, move.name)
             // A move that draws a stroke is used on a shape that has one.
             let stroke = move.act == "draw" ? "stroke = \"ink\"\n" : ""
-            let drawing = try XCTUnwrap(try loadDrawing(text: tall(stroke + "\(move.role.rawValue) = { move = \"\(move.name)\", at = 1 }"), at: url) as? Scene, move.name)
+            var text = tall(stroke + "\(move.role.rawValue) = { move = \"\(move.name)\", at = 1 }")
+            // `handwrite` writes letters, so it is used on a text.
+            if move.name == "handwrite" { text = text.replacingOccurrences(of: "kind = \"rect\"", with: "kind = \"text\"\ntext = \"Hi\"") }
+            let drawing = try XCTUnwrap(try loadDrawing(text: text, at: url) as? Scene, move.name)
             let act = try XCTUnwrap(drawing.schedule.items.first?.acts.first, move.name)
             XCTAssertEqual(act.named?.move, move.name)
             XCTAssertEqual(act.named?.key, move.role.rawValue)
@@ -230,7 +233,7 @@ final class MotionTests: XCTestCase {
         XCTAssertTrue(MotionCatalog.curves.allSatisfy { !$0.summary.isEmpty })
         let moves = MotionCatalog.text(moves: MotionCatalog(folders: []).moves)
         XCTAssertEqual(moves.filter { ["enter", "leave", "accent"].contains($0) }, ["enter", "leave", "accent"])
-        XCTAssertEqual(moves.filter { $0.hasPrefix("  ") && $0.contains(" s  ") }.count, 20)
+        XCTAssertEqual(moves.filter { $0.hasPrefix("  ") && $0.contains(" s  ") }.count, 21)
         let enter = try XCTUnwrap(moves.firstIndex(of: "enter")), leave = try XCTUnwrap(moves.firstIndex(of: "leave"))
         let pop = try XCTUnwrap(moves.firstIndex { $0.hasPrefix("  pop ") })
         XCTAssertTrue(enter < pop && pop < leave)

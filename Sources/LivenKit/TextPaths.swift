@@ -103,11 +103,7 @@ public struct TextPaths {
             throw LivenError("`\(address)` is a `\(actor.kind)`: Convert to Paths takes a `text`")
         }
         // The licence first: nothing of a restricted font's outlines is read.
-        for font in word.fonts(h: actor.h) {
-            guard let why = embedding(font).refusal else { continue }
-            let name = CTFontCopyPostScriptName(font) as String
-            throw LivenError("Convert to Paths is refused for the font \(CTFontCopyDisplayName(font) as String) (`\(name)`): \(why). The text draws, draws on and traces as it is; what is refused is writing the font's outlines into the scene")
-        }
+        try TextPaths.gate(word, h: actor.h, doing: "Convert to Paths", embedding: embedding)
         let glyphs = word.glyphs(h: actor.h)
         guard !glyphs.isEmpty else {
             throw LivenError("`\(address)` has no outline to convert: none of the characters of its `text` has contours")
@@ -124,7 +120,7 @@ public struct TextPaths {
 
         let groups = Set(((file.value(at: "group") as? [String: Any]) ?? [:]).keys)
         let ids = Set(((file.value(at: "shape") as? [[String: Any]]) ?? []).compactMap { $0["id"] as? String })
-        let name = values["id"] as? String ?? TextPaths.name(for: word.text, taken: groups.union(ids))
+        let name = values["id"] as? String ?? TextPaths.name(for: word.asWritten, taken: groups.union(ids))
 
         var paint: [(String, Any)] = Paint.keys.compactMap { key in values[key].map { (key, $0) } }
         if values["color"] == nil { paint.insert(("color", "white"), at: 0) }
@@ -156,7 +152,7 @@ public struct TextPaths {
         dropped = ["draw", "type", "tuck"].filter { values[$0] != nil }
         text = address
         entry = n
-        words = word.text
+        words = word.asWritten
         entries = made
         table = lines.joined(separator: "\n") + "\n"
         note = file.note(at: address)
@@ -177,6 +173,16 @@ public struct TextPaths {
         let before = file.text
         try file.setText(before + (before.hasSuffix("\n") ? "\n" : "\n\n") + table)
         if let note { try file.setNote(note, at: address) }
+    }
+
+    /// The licence gate a conversion runs before it reads anything of the font: refused, naming the font and the
+    /// reason, where the file of any font the text is set in restricts what may be done with its outlines.
+    static func gate(_ word: Word, h: Double, doing: String, embedding: (CTFont) -> FontEmbedding) throws {
+        for font in word.fonts(h: h) {
+            guard let why = embedding(font).refusal else { continue }
+            let name = CTFontCopyPostScriptName(font) as String
+            throw LivenError("\(doing) is refused for the font \(CTFontCopyDisplayName(font) as String) (`\(name)`): \(why). The text draws, draws on, writes by hand and traces as it is; what is refused is writing the font's outlines, or a line worked out from them, into the scene")
+        }
     }
 
     /// A group's name from a text's words: its letters and digits in lower case, hyphens between, one the scene

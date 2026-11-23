@@ -311,7 +311,7 @@ final class ActingTests: XCTestCase {
         let moveIn = try XCTUnwrap(try catalog.move(named: "move-in"))
         let keys = Acting.keys(forMove: moveIn, catalog: catalog)
         XCTAssertEqual(keys.map(\.name), ["move", "at", "dur", "ease", "side"])
-        XCTAssertEqual(keys[0].holds, .choice(["fade-in", "move-in", "pop", "scale-up", "drop", "rise", "spin-in", "draw-on", "write-on"]))
+        XCTAssertEqual(keys[0].holds, .choice(["fade-in", "move-in", "pop", "scale-up", "drop", "rise", "spin-in", "draw-on", "write-on", "handwrite"]))
         XCTAssertEqual(keys.map(\.fallback), [nil, "0", "0.6", "out-cubic", "left"])
         XCTAssertEqual(keys[4].holds, .choice(["bottom", "left", "right", "top"]))
         let fade = try XCTUnwrap(try catalog.move(named: "fade-out"))

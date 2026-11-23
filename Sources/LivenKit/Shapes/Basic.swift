@@ -146,12 +146,16 @@ struct Symbol: Shape {
 
 /// A word or a numeral, its letters as tall as the box: in the style's face, or in the face its `font` names from
 /// the scene's fonts (`FontCatalog`), with `tracking` between its letters and its place the line's centre, left
-/// or right by `align`. Its letters' contours are an outline, in reading order, which a stroke follows and a clip,
-/// a boolean, a move `along` it and a `draw` read. Text that asks for none of that, a colour alone, is set as a
-/// line of type exactly as it always was; with a stroke, a gradient or a `draw` it is painted from its outline,
-/// and a `draw` fills each letter as its contours are finished.
+/// or right by `align`, and in capitals, lower case or title case by `case`. Its letters' contours are an outline,
+/// in reading order, which a stroke follows and a clip, a boolean, a move `along` it and a `draw` read; `case`
+/// changes the letters before the line is set, so all of them see the cased letters. Text that asks for none of
+/// that, a colour alone, is set as a line of type exactly as it always was; with a stroke, a gradient or a `draw`
+/// it is painted from its outline, and a `draw` fills each letter as its contours are finished.
 struct Word: Shape, Outlined {
+    /// The letters set: the file's `text` in its `case`.
     let text: String
+    /// The `text` as the file writes it.
+    let asWritten: String
     let paint: Paint
     /// The face `font` names; nil for the style's.
     let face: FontCatalog.Face?
@@ -165,7 +169,13 @@ struct Word: Shape, Outlined {
     static let pen = 0.025
 
     init(_ t: Table, _ env: Env) throws {
-        text = try t.require("text", try t.string("text"))
+        asWritten = try t.require("text", try t.string("text"))
+        if let name = try t.string("case") {
+            guard let letters = WordCase(rawValue: name) else { throw LivenError("\(t.here("case")) is one of upper, lower, title") }
+            text = letters.apply(asWritten)
+        } else {
+            text = asWritten
+        }
         paint = try Paint(t, env, color: "white")
         type = { env.type($0) }
         if let name = try t.string("font") {
@@ -231,6 +241,7 @@ struct Word: Shape, Outlined {
     /// runs along the letters in order to the share drawn, and a letter is filled once all its contours are drawn;
     /// text with no stroke of its own is written by a thin pen in its fill, which a finished letter no longer shows.
     func drawOutline(_ ctx: CGContext, _ f: ShapeFrame, _ paint: Paint) {
+        if f.hand { return drawHand(ctx, f, paint) }
         let glyphs = glyphs(h: f.h, shown: f.typed)
         let whole = CGMutablePath()
         for glyph in glyphs { whole.addPath(glyph) }
@@ -264,6 +275,77 @@ struct Word: Shape, Outlined {
             ctx.replacePathWithStrokedPath()
             fill.fillAdded(ctx, rule: .winding, w: f.w, h: f.h)
             ctx.restoreGState()
+        }
+    }
+
+    /// How wide the pen's line reveals a letter, as a multiple of the letter's own width at each point: a little
+    /// over it, so the reveal reaches the letter's edges where the middle line is not quite central.
+    static let handReach = 1.35
+
+    /// One letter to be written by hand: its outline and its pen path where it stands, and its weight in the
+    /// draw's time.
+    struct HandLetter {
+        let outline: CGPath
+        let pen: PenPath
+        let weight: Double
+    }
+
+    /// The letters a `draw` with `pen = "hand"` writes when they are `h` tall, in reading order, each with the pen
+    /// path worked out from its glyph and moved to where it stands. A letter's weight is the length its pen
+    /// travels, with a lift's worth for each lift; one marked for the wipe weighs its width.
+    func handLetters(h: Double, shown: Int? = nil) -> [HandLetter] {
+        let placed = wordGlyphs(text, shown: shown, font: face?.font(h) ?? type(h), left: 0, right: 0, size: h, kern: tracking * h / 1000, align: align)
+        return placed.compactMap { g in
+            var place = g.place
+            guard let outline = CTFontCreatePathForGlyph(g.font, g.glyph, &place), !outline.isEmpty else { return nil }
+            let scale = CTFontGetSize(g.font) / CGFloat(CTFontGetUnitsPerEm(g.font))
+            let pen = Handwriting.pen(g.font, glyph: g.glyph).applying(CGAffineTransform(scaleX: scale, y: scale).concatenating(g.place))
+            let box = outline.boundingBoxOfPath
+            let weight: Double
+            if pen.wipe {
+                weight = box.width
+            } else {
+                let lifts = pen.strokes.dropFirst().filter(\.lifted).count
+                weight = pen.strokes.reduce(0) { $0 + $1.length } + Double(lifts) * Handwriting.lift * max(box.width, box.height)
+            }
+            return HandLetter(outline: outline, pen: pen, weight: max(weight, 1e-6))
+        }
+    }
+
+    /// The text written by hand to the share drawn: the letters in turn, each given time by its weight. A finished
+    /// letter is painted whole; the one being written is painted only under the pen's line so far, `handReach`
+    /// times as wide as the letter is there, or for one marked for the wipe, across its box from the left as far
+    /// as its share has reached.
+    func drawHand(_ ctx: CGContext, _ f: ShapeFrame, _ paint: Paint) {
+        let letters = handLetters(h: f.h, shown: f.typed)
+        let total = letters.reduce(0) { $0 + $1.weight }
+        guard f.drawn > 0, total > 0 else { return }
+        let reached = f.drawn * total
+        var before = 0.0
+        let finished = CGMutablePath()
+        for letter in letters {
+            defer { before += letter.weight }
+            let share = (reached - before) / letter.weight
+            if share >= 1 - 1e-9 {
+                finished.addPath(letter.outline)
+                continue
+            }
+            guard share > 0 else { break }
+            ctx.saveGState()
+            if letter.pen.wipe {
+                let box = letter.outline.boundingBoxOfPath
+                ctx.clip(to: CGRect(x: box.minX, y: box.minY, width: box.width * share, height: box.height))
+            } else {
+                ctx.addPath(letter.pen.covered(share, reach: Word.handReach))
+                ctx.clip(using: .winding)
+            }
+            paint.fill(ctx, letter.outline, w: f.w, h: f.h)
+            paint.stroke(ctx, letter.outline, w: f.w, h: f.h)
+            ctx.restoreGState()
+        }
+        if !finished.isEmpty {
+            paint.fill(ctx, finished, w: f.w, h: f.h)
+            paint.stroke(ctx, finished, w: f.w, h: f.h)
         }
     }
 }

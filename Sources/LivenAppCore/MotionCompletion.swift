@@ -80,10 +80,10 @@ public enum MotionPreview {
     public static let frames = 24
 
     /// A move on a rounded square in the middle, named at the hold's end; a move that draws a stroke, on a curving
-    /// line across the middle; and `write-on`, on two letters.
+    /// line across the middle; and `write-on` and `handwrite`, on two letters.
     public static func scene(for move: Move) -> String {
         let end = hold + move.dur + hold
-        let thing = move.name == "write-on" ? """
+        let thing = ["write-on", "handwrite"].contains(move.name) ? """
             kind = "text"
             text = "Aa"
             color = "blue"

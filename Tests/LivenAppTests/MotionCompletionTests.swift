@@ -11,7 +11,7 @@ final class MotionCompletionTests: XCTestCase {
 
     func testItOffersTheMovesByRoleThenEveryCurve() {
         let items = completion.items()
-        XCTAssertEqual(items.filter { $0.section != MotionCompletion.curves }.count, 20)
+        XCTAssertEqual(items.filter { $0.section != MotionCompletion.curves }.count, 21)
         XCTAssertEqual(items.filter { $0.section == MotionCompletion.curves }.map(\.name), Curve.names)
         // Each section's rows stand together, in the provider's order.
         var order: [String] = []

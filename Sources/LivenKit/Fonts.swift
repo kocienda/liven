@@ -29,7 +29,8 @@ public final class FontCatalog {
         public let place: Place
         /// The font file, for a face carried in a `fonts/` folder; nil for one of the Mac's.
         public let file: URL?
-        let style: String
+        /// The face's style name within its family: "Regular", "Bold Italic".
+        public let style: String
         let descriptor: CTFontDescriptor
         /// True for the system's own bold, which is made as a style's is and not from a descriptor.
         var system = false

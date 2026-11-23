@@ -134,6 +134,18 @@ final class TextPathsTests: XCTestCase {
         XCTAssertGreaterThan(Double(zip(a, bare).filter { abs(Int($0) - Int($1)) > 24 }.count) / Double(a.count), 0.01)
     }
 
+    func testACasedTextIsConvertedToItsCasedGlyphsAndNamedFromItsWords() throws {
+        let cased = head + word("case = \"upper\"\ncolor = \"#ff0000\"\nat = [400, 150]\nshadow = false") + tail
+        let capitals = (head + word("color = \"#ff0000\"\nat = [400, 150]\nshadow = false") + tail).replacingOccurrences(of: "Hi it", with: "HI IT")
+        let (paths, file) = try converted(cased)
+        XCTAssertEqual(paths.group, "hi-it")
+        XCTAssertEqual(paths.report, "Converted `Hi it` to the group `hi-it`: 4 paths, one a glyph.")
+        XCTAssertFalse(file.text.contains("case ="), file.text)
+        let d = { (f: SceneFile) in ((f.value(at: "shape") as? [[String: Any]]) ?? []).compactMap { $0["d"] as? String } }
+        XCTAssertEqual(d(file).count, 4)
+        XCTAssertEqual(d(file), d(try converted(capitals).file))
+    }
+
     private func bytes(_ d: Drawing, _ t: Double) throws -> [UInt8] {
         let image = try d.image(at: t, panels: [])
         var data = [UInt8](repeating: 0, count: image.width * image.height * 4)
@@ -166,7 +178,7 @@ final class TextPathsTests: XCTestCase {
                 let message = "\(error)"
                 XCTAssertTrue(message.hasPrefix("Convert to Paths is refused for the font Helvetica Bold (`Helvetica-Bold`): its file "), message)
                 XCTAssertTrue(message.contains(why), message)
-                XCTAssertTrue(message.hasSuffix("The text draws, draws on and traces as it is; what is refused is writing the font's outlines into the scene"), message)
+                XCTAssertTrue(message.hasSuffix("The text draws, draws on, writes by hand and traces as it is; what is refused is writing the font's outlines, or a line worked out from them, into the scene"), message)
             }
         }
         // The same text still draws from its outline, and draws on: only the writing out is refused.

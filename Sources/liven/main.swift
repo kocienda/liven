@@ -29,6 +29,9 @@
 //     liven outline <scene> <shape>           write a text shape as a group of paths, one a glyph, in the scene
 //                                             file: `<shape>` is the text's `id` or its address (`shape[3]`). It
 //                                             is one way, and refused for a font whose file restricts it
+//     liven outline <scene> <shape> --pen     write a text written by hand as its pen path: a hidden `path` with
+//                                             the text's `draw`, and a `trace` on the text naming it, refused as
+//                                             `outline` is for a font whose file restricts it
 //     liven style [<name> | <file>]           a style's values as TOML: a built-in or library style by name, a style
 //                                             file, or the style a scene file is drawn in; with none, `tug`
 //     liven take <scene> <name> --library <dir>
@@ -95,7 +98,7 @@ usage: liven render <scene> (--frames <dir> | --movie <file> [--codec prores|h26
        liven bingo
        liven moves [<scene>] [--moves <dir>] [--library <dir>]
        liven fonts [<scene>] [--fonts <dir>] [--library <dir>]
-       liven outline <scene> <id | shape[n]> [--style <s>] [--styles <dir>] [--props <dir>] [--moves <dir>] [--fonts <dir>] [--bind <json>]
+       liven outline <scene> <id | shape[n]> [--pen] [--style <s>] [--styles <dir>] [--props <dir>] [--moves <dir>] [--fonts <dir>] [--bind <json>]
        liven style [<name> | <style file> | <scene>] [--style <s>] [--styles <dir>]
        liven take <scene> <name> --library <dir>
        liven import <drawing.svg> --out <prop.toml>
@@ -126,7 +129,7 @@ var positional: [String] = []
 // `export` says what to write with a flag; `render` says where to write it.
 let kinds = ["--frames", "--movie"]
 let valued = (command == "export" ? [] : kinds) + ["--codec", "--out", "--at", "--still", "--state", "--scale", "--width", "--height", "--panel", "--strip", "--style", "--styles", "--library", "--props", "--moves", "--fonts", "--bind"]
-let flags = ["--no-ground"] + (command == "still" ? ["--guides"] : []) + (command == "export" ? kinds + ["--stills"] : [])
+let flags = ["--no-ground"] + (command == "still" ? ["--guides"] : []) + (command == "outline" ? ["--pen"] : []) + (command == "export" ? kinds + ["--stills"] : [])
 var i = 0
 while i < args.count {
     let a = args[i]
@@ -200,8 +203,9 @@ if command == "fonts" {
     exit(0)
 }
 
-// `outline` writes a text shape of a scene as a group of paths, in the scene file, and draws nothing. The scene is
-// read as it will be drawn, so the glyphs are the ones its frames show, and read again before it is saved.
+// `outline` writes a text shape of a scene as a group of paths, in the scene file, and draws nothing; with `--pen`, a
+// text written by hand as its pen path. The scene is read as it will be drawn, so the glyphs are the ones its frames
+// show, and read again before it is saved.
 if command == "outline" {
     let other = ["--frames", "--movie", "--codec", "--out", "--at", "--still", "--scale", "--width", "--height", "--panel", "--strip", "--no-ground"]
     if let one = other.first(where: { options[$0] != nil }) { fail("\(one) is not for outline: it writes a text as paths and draws nothing", code: 2) }
@@ -222,11 +226,19 @@ if command == "outline" {
         } else {
             fail("\(positional[0]) has no shape `\(positional[1])`: name a text by its `id` or its address, as `shape[3]`")
         }
-        let paths = try TextPaths(address, in: file, drawing: try drawing(file.text))
-        try paths.apply(to: &file)
-        do { _ = try drawing(file.text) } catch { fail("nothing was written: as paths the scene no longer reads: \(error)") }
+        let report: String
+        if options["--pen"] != nil {
+            let pen = try PenPaths(address, in: file, drawing: try drawing(file.text))
+            try pen.apply(to: &file)
+            report = pen.report
+        } else {
+            let paths = try TextPaths(address, in: file, drawing: try drawing(file.text))
+            try paths.apply(to: &file)
+            report = paths.report
+        }
+        do { _ = try drawing(file.text) } catch { fail("nothing was written: converted, the scene no longer reads: \(error)") }
         try file.save(to: url)
-        print(paths.report)
+        print(report)
         exit(0)
     } catch {
         fail("\(error)")

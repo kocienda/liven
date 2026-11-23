@@ -49,8 +49,8 @@ final class ShapeFieldsTests: XCTestCase {
                 guard let fallback = field.fallback else {
                     // A path's box is its size where none is given, a path with no colour is a line in `ink`, and a
                     // stroke and a dash are nothing until given, and a path with no `op` and `of` is the one its `d`
-                    // writes: none has a value to show as its default.
-                    let unsaid = field.control == .box || field.control == .lengths || field.control == .names || field.key == "stroke" || (kind.name == "path" && ["color", "op"].contains(field.key))
+                    // writes, and a text with no `case` reads as typed: none has a value to show as its default.
+                    let unsaid = field.control == .box || field.control == .lengths || field.control == .names || field.key == "stroke" || (kind.name == "path" && ["color", "op"].contains(field.key)) || (kind.name == "text" && field.key == "case")
                     XCTAssertTrue(field.required || unsaid || field.control == .word || field.control == .font || field.control == .choice(["session", "commit"], none: true), "\(kind.name).\(field.key) has no default")
                     continue
                 }

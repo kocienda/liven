@@ -38,24 +38,31 @@ final class FontCastTests: XCTestCase {
 
     func exists(_ url: URL) -> Bool { FileManager.default.fileExists(atPath: url.path) }
 
-    func testATextShapeHasFontTrackingAndAlignFields() throws {
+    func testATextShapeHasFontCaseTrackingAndAlignFields() throws {
         let fields = ShapeFields.of("text")
-        XCTAssertEqual(fields.map(\.label), ["Text", "Color", "Font", "Tracking", "Align", "Fill", "Stroke", "Stroke Width", "Cap", "Join", "Dash"])
+        XCTAssertEqual(fields.map(\.label), ["Text", "Color", "Font", "Case", "Tracking", "Align", "Fill", "Stroke", "Stroke Width", "Cap", "Join", "Dash"])
         XCTAssertEqual(fields[2].control, .font)
         XCTAssertNil(fields[2].fallback)
-        XCTAssertEqual(fields[3].fallback, "0")
-        XCTAssertEqual(fields[4].control, .choice(["center", "left", "right"], none: false))
-        XCTAssertEqual(fields[4].fallback, "center")
+        XCTAssertEqual(fields[3].control, .choice(["upper", "lower", "title"], none: true))
+        XCTAssertNil(fields[3].fallback)
+        XCTAssertEqual(fields[4].fallback, "0")
+        XCTAssertEqual(fields[5].control, .choice(["center", "left", "right"], none: false))
+        XCTAssertEqual(fields[5].fallback, "center")
 
-        // The Font field offers the scene's faces, then the library's, then the Mac's, each once.
+        // The Font section offers the scene's families, then the library's, then the Mac's, a face carried nearer
+        // not listed again further off.
         try font("SF-Mono-Bold.otf", into: Cast.fontsFolder(of: scene))
         try font("SF-Mono-Regular.otf", into: library.folder(.fonts))
         try font("SF-Mono-Bold.otf", into: library.folder(.fonts))
-        let names = ShapeFields.fonts(FontCatalog(beside: Cast.fontsFolder(of: scene), library: library.folder(.fonts)))
-        XCTAssertEqual(Array(names.prefix(2)), ["SFMono-Bold", "SFMono-Regular"])
+        let sections = FontFields.sections(FontCatalog(beside: Cast.fontsFolder(of: scene), library: library.folder(.fonts)))
+        XCTAssertEqual(sections.map(\.heading), ["This Scene", "Shared", "On This Mac"])
+        XCTAssertEqual(sections[0].families.map(\.name), ["SF Mono"])
+        XCTAssertEqual(sections[0].families[0].faces.map(\.name), ["SFMono-Bold"])
+        XCTAssertEqual(sections[1].families[0].faces.map(\.name), ["SFMono-Regular"])
+        let names = sections.flatMap(\.families).flatMap(\.faces).map(\.name)
         XCTAssertTrue(names.contains("Helvetica-Bold"))
         XCTAssertEqual(names.count, Set(names.map { $0.lowercased() }).count)
-        XCTAssertTrue(ShapeFields.fonts(nil).contains("Helvetica-Bold"))
+        XCTAssertEqual(FontFields.sections(nil).map(\.heading), ["On This Mac"])
 
         // The field writes the face's name on the shape, and Insert can start a line of text in a face.
         var file = try SceneFile(text: "size = [600, 200]\n\n[[shape]]\nkind = \"text\"\ntext = \"Hi\"\nat = [300, 100]\nsize = [200, 60]\n")

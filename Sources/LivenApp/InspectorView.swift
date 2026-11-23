@@ -287,7 +287,7 @@ final class InspectorView: NSView {
             switch kinds[0] {
             case .shape(let kind)?:
                 // One shape: its title, its name, its kind's own fields, where it stands, and its note.
-                show([ShapePane.title(context)] + name + [ShapePane.fields(of: kind, context)].compactMap { $0 } + ArrangePane.panes(context, shape: true) + rest)
+                show([ShapePane.title(context)] + name + ShapePane.panes(of: kind, context) + ArrangePane.panes(context, shape: true) + rest)
             case .group?:
                 // One group: its name, where it stands, and its note.
                 show([head] + name + ArrangePane.panes(context, shape: false) + rest)

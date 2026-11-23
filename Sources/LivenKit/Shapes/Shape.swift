@@ -31,6 +31,8 @@ public struct ShapeFrame {
     /// Whether the shape has a `draw` at all, at any time: one that has is drawn from its outline throughout, so
     /// it does not change as its draw ends.
     public var draws = false
+    /// Whether its `draw` writes it by hand (`pen = "hand"`): a text's letters revealed along their pen paths.
+    public var hand = false
     /// The paint a move or an accent has reached, over what the shape was written with; nil draws it as written.
     var tint: Tint? = nil
 }
@@ -89,7 +91,7 @@ public enum ShapeKinds {
         ShapeKind(name: "disc", summary: "an ellipse, filled in `color` and stroked in `stroke` if given", keys: Paint.keys) { try Block($0, $1, disc: true) },
         ShapeKind(name: "path", summary: "any outline, as SVG path data in `d`, written in `box` (the size where none) and scaled to the size; filled with `color` by `rule` and stroked in `stroke`, or with neither a line in `ink`; or, with `op` and `of`, the union, subtraction, intersection or exclusion of other shapes' outlines", keys: ["d", "box", "rule", "op", "of"] + Paint.keys) { try PathShape($0, $1) },
         ShapeKind(name: "symbol", summary: "an SF Symbol by `name`, in one colour, fitted to the box", keys: ["color", "name", "weight"]) { try Symbol($0, $1) },
-        ShapeKind(name: "text", summary: "a word or a numeral as tall as the box, in the style's face or in `font` (a name `liven fonts` lists), with `tracking` in thousandths of the size between letters and `align` saying whether its place is the line's center, left or right; filled in `color` and stroked in `stroke` if given, its letters' contours an outline a `draw` writes on letter by letter", keys: ["text", "font", "tracking", "align"] + Paint.keys) { try Word($0, $1) },
+        ShapeKind(name: "text", summary: "a word or a numeral as tall as the box, in the style's face or in `font` (a name `liven fonts` lists), with `tracking` in thousandths of the size between letters, `align` saying whether its place is the line's center, left or right, and `case` setting its letters `upper`, `lower` or `title` without changing `text`; filled in `color` and stroked in `stroke` if given, its letters' contours an outline a `draw` writes on letter by letter", keys: ["text", "font", "tracking", "align", "case"] + Paint.keys) { try Word($0, $1) },
         ShapeKind(name: "picture", summary: "an image file by `path`, relative to the scene file: any format ImageIO reads, such as PNG, JPEG or HEIC", keys: ["path"]) { try Picture($0, $1) },
     ]
 
@@ -130,6 +132,26 @@ public enum ShapeKinds {
 /// Where a line of text stands between its `left` and `right`: centred between them, or from the one or to the other.
 enum WordAlign: String, CaseIterable {
     case center, left, right
+}
+
+/// The case a text's letters are set in: every letter a capital, every letter lower case, or each word's first
+/// letter a capital and the rest as typed.
+enum WordCase: String, CaseIterable {
+    case upper, lower, title
+
+    func apply(_ text: String) -> String {
+        switch self {
+        case .upper: return text.uppercased()
+        case .lower: return text.lowercased()
+        case .title:
+            var out = "", start = true
+            for c in text {
+                out += start ? c.uppercased() : String(c)
+                start = !(c.isLetter || c.isNumber || c == "'" || c == "’")
+            }
+            return out
+        }
+    }
 }
 
 /// A line of text as Core Text sets it, and its width: with `kern` between its letters, the space after the last
@@ -194,10 +216,27 @@ func wordFonts(_ string: String, font: NSFont, kern: Double = 0) -> [CTFont] {
 /// same top-down space; `shown` keeps the first so many characters, each where it stands in the whole line, as
 /// `drawWordStart` does. A glyph with no contours, a space or a colour glyph, gives none.
 func wordOutlines(_ string: String, shown: Int? = nil, font: NSFont, left: Double, right: Double, size: Double, kern: Double = 0, align: WordAlign = .center) -> [CGPath] {
+    wordGlyphs(string, shown: shown, font: font, left: left, right: right, size: size, kern: kern, align: align).compactMap { g in
+        var place = g.place
+        guard let path = CTFontCreatePathForGlyph(g.font, g.glyph, &place), !path.isEmpty else { return nil }
+        return path
+    }
+}
+
+/// One glyph of a line set as `wordOutlines` sets it: the run's font, the glyph, and where it stands, a transform
+/// from the glyph's own space, y up about its origin on the baseline, into the line's, which is top-down.
+struct PlacedGlyph {
+    let font: CTFont
+    let glyph: CGGlyph
+    let place: CGAffineTransform
+}
+
+/// Every glyph of the line in reading order, with its place; `wordOutlines` keeps those with an outline.
+func wordGlyphs(_ string: String, shown: Int? = nil, font: NSFont, left: Double, right: Double, size: Double, kern: Double = 0, align: WordAlign = .center) -> [PlacedGlyph] {
     let tw = wordLine(string, font: font, color: .white, kern: kern).width
     let line = wordLine(shown.map { String(string.prefix($0)) } ?? string, font: font, color: .white, kern: kern).line
     let x0 = wordStart(tw, left: left, right: right, align: align), y0 = Double(font.xHeight) / 2 + size * 0.02
-    var out: [CGPath] = []
+    var out: [PlacedGlyph] = []
     for run in CTLineGetGlyphRuns(line) as? [CTRun] ?? [] {
         let count = CTRunGetGlyphCount(run)
         guard count > 0 else { continue }
@@ -210,9 +249,8 @@ func wordOutlines(_ string: String, shown: Int? = nil, font: NSFont, left: Doubl
         CTRunGetPositions(run, CFRange(location: 0, length: count), &places)
         for i in 0..<count {
             // A glyph's contours are y-up about its origin on the baseline; the space here is top-down.
-            var place = CGAffineTransform(a: 1, b: 0, c: 0, d: -1, tx: x0 + Double(places[i].x), ty: y0 - Double(places[i].y))
-            guard let path = CTFontCreatePathForGlyph(runFont, glyphs[i], &place), !path.isEmpty else { continue }
-            out.append(path)
+            let place = CGAffineTransform(a: 1, b: 0, c: 0, d: -1, tx: x0 + Double(places[i].x), ty: y0 - Double(places[i].y))
+            out.append(PlacedGlyph(font: runFont, glyph: glyphs[i], place: place))
         }
     }
     return out

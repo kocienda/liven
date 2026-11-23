@@ -28,6 +28,8 @@ final class CanvasView: NSView {
     var points: (paths: [[Guides.Point]], selected: Set<PointEditing.Ref>)? { didSet { needsDisplay = true } }
     /// The path the pen is drawing, in scene pixels, drawn as a line in the guides' colour.
     var sketch: CGPath? { didSet { needsDisplay = true } }
+    /// A selected text written by hand: its pen path's strokes in scene pixels, drawn as `--guides` draws them.
+    var penPath: [[CGPoint]]? { didSet { needsDisplay = true } }
 
     /// A press at a point of the scene: how many clicks it is, and the keys held (Shift adds, Option adds a point in
     /// point editing); and a drag, with the keys held (Shift keeps the aspect or steps the turn, Command stops
@@ -187,7 +189,26 @@ final class CanvasView: NSView {
             }
         }
         if let points { drawPoints(points, ctx) }
+        if let penPath { drawPen(penPath, ctx) }
         ctx.restoreGState()
+    }
+
+    /// A pen path: each stroke a hairline, a dot where the pen touches down and a ring where it lifts.
+    private func drawPen(_ strokes: [[CGPoint]], _ ctx: CGContext) {
+        ctx.setLineDash(phase: 0, lengths: [])
+        ctx.setLineWidth(1)
+        ctx.setStrokeColor(Guides.color)
+        ctx.setFillColor(Guides.color)
+        for stroke in strokes where !stroke.isEmpty {
+            let v = stroke.map { viewPoint($0.x, $0.y) }
+            if v.count > 1 {
+                ctx.addLines(between: v)
+                ctx.strokePath()
+            }
+            ctx.fillEllipse(in: CGRect(x: v[0].x - 3, y: v[0].y - 3, width: 6, height: 6))
+            let end = v[v.count - 1]
+            ctx.strokeEllipse(in: CGRect(x: end.x - 3, y: end.y - 3, width: 6, height: 6))
+        }
     }
 
     /// White squares at the corners and the middles of the edges, and a round knob on a stalk off the top edge.

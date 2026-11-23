@@ -101,6 +101,9 @@ public final class Scene: Drawing {
         var at: Double, stagger: Double, dur: Double
         var from: Double, to: Double
         var ease: Curve? = nil
+        /// For a text, `pen = "hand"`: its letters written as a hand would, each along the pen path worked out from
+        /// the glyph (`Handwriting`), in place of round their contours.
+        var hand = false
         /// Where the file writes it (`shape[3].draw[1]`, or the `enter` or `leave` it is from); nil for one a prop
         /// file holds.
         var address: SceneFile.Address? = nil
@@ -463,8 +466,16 @@ public final class Scene: Drawing {
             guard outlined.paint.stroke != nil || shape is Word || traced else {
                 throw LivenError("\(s.here(key)) draws the stroke, and this `\(kind)` has none: give it `stroke`, or `fill = false` for its outline in `ink`")
             }
-            return try entries.map { c, _, address, named in
-                try c.only(["at", "stagger", "dur", "from", "to", "ease"])
+            let draws = try entries.map { c, _, address, named in
+                try c.only(["at", "stagger", "dur", "from", "to", "ease", "pen"])
+                var hand = false
+                if let pen = try c.string("pen") {
+                    guard shape is Word else {
+                        throw LivenError("\(c.here("pen")): a `\(kind)` has no letters to write by hand; `pen = \"hand\"` is for a `text`")
+                    }
+                    guard pen == "hand" else { throw LivenError("\(c.here("pen")) is `hand`: the letters written as a hand would") }
+                    hand = true
+                }
                 let dur = try c.number("dur", or: motion.move)
                 guard dur > 0 else { throw LivenError("\(c.here("dur")) is more than 0: its seconds") }
                 let from = try c.number("from", or: 0), to = try c.number("to", or: 1)
@@ -473,8 +484,12 @@ public final class Scene: Drawing {
                 }
                 guard from != to else { throw LivenError("`\(c.path)`: `from` and `to` are the same, so the draw changes nothing") }
                 return Draw(at: try c.require("at", try time(c, "at")), stagger: try c.number("stagger", or: 0), dur: dur, from: from, to: to,
-                            ease: try ease(c), address: address, named: named)
+                            ease: try ease(c), hand: hand, address: address, named: named)
             }
+            if draws.contains(where: \.hand), !draws.allSatisfy(\.hand) {
+                throw LivenError("\(s.here(key)): a text is written by hand in every `draw` or in none; give each `pen = \"hand\"`, or none")
+            }
+            return draws
         }
         func readExit(_ s: Table, group: Bool, base: SceneFile.Address?) throws -> Exit? {
             var s = s
@@ -1530,7 +1545,7 @@ public final class Scene: Drawing {
             if shown == 0 { continue }
             var land = 0.0
             if case .fly(let e) = a.enter { land = e.land } else if case .appear(let e) = a.enter { land = e.at }
-            let frame = ShapeFrame(w: p.w, h: p.h, alpha: p.alpha, morph: p.morph, sinceLand: since, t: t, land: land, gone: Scene.gone(a, groups: groups), restW: a.parent == nil ? a.w : a.w * restScale(a), typed: shown.flatMap { $0 < (shape.characters ?? 0) ? $0 : nil }, scale: scale, drawn: drawn(a, t), outline: p.outline, path: p.path, draws: !a.draws.isEmpty, tint: p.tint)
+            let frame = ShapeFrame(w: p.w, h: p.h, alpha: p.alpha, morph: p.morph, sinceLand: since, t: t, land: land, gone: Scene.gone(a, groups: groups), restW: a.parent == nil ? a.w : a.w * restScale(a), typed: shown.flatMap { $0 < (shape.characters ?? 0) ? $0 : nil }, scale: scale, drawn: drawn(a, t), outline: p.outline, path: p.path, draws: !a.draws.isEmpty, hand: a.draws.contains { $0.hand }, tint: p.tint)
             ctx.saveGState()
             if !clip(ctx, a, t) {
                 ctx.restoreGState()

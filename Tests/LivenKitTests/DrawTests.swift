@@ -112,7 +112,7 @@ final class DrawTests: XCTestCase {
         XCTAssertEqual(message(line("draw = { at = 1, to = 1.5 }")), "`shape[0].draw.to` is a share of the outline's length, from 0 at its start to 1 at its end")
         XCTAssertEqual(message(line("draw = { at = 1, from = 1 }")), "`shape[0].draw`: `from` and `to` are the same, so the draw changes nothing")
         XCTAssertEqual(message(line("draw = { from = 0 }")), "`shape[0].draw.at` is missing")
-        XCTAssertEqual(message(line("draw = [{ at = 1 }, { at = 2, spin = 1 }]")), "`shape[0].draw[1].spin` is not a key here (known: at, dur, ease, from, stagger, to)")
+        XCTAssertEqual(message(line("draw = [{ at = 1 }, { at = 2, spin = 1 }]")), "`shape[0].draw[1].spin` is not a key here (known: at, dur, ease, from, pen, stagger, to)")
         XCTAssertEqual(message(line("draw = 3")), "`shape[0].draw` must be a table or a list of them")
         XCTAssertEqual(message("\n[group.g]\nat = [0, 0]\nenter = \"draw-on\"\n"),
                        "`group.g.enter`: a group draws nothing, so it has no stroke to draw; give the move to a shape in it")

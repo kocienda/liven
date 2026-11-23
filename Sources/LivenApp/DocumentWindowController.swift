@@ -610,6 +610,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         canvas.outlines = indices.compactMap { layout.items[$0].outline }
         canvas.points = editing.map { ($0.framed, chosen) } ?? pen.map { ($0.outline.subs.map(\.points), []) }
         canvas.sketch = pen?.outline.data.cgPath()
+        canvas.penPath = selection.addresses.count == 1
+            ? (drawing as? Scene)?.penPath(selection.addresses[0], at: timeline.time(of: playhead)) : nil
         if editing == nil, indices.count == 1, Placing.refusal(selection.addresses[0], in: layout) == nil {
             canvas.handles = layout.items[indices[0]].outline
         } else {
@@ -1336,6 +1338,20 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         }
     }
 
+    /// Edit ▸ Convert to Pen Path: the selected text written by hand given its pen path, a hidden path it traces,
+    /// as one undo step, with the text kept selected so its pen path shows. A font whose file restricts it is
+    /// refused, and the bar says which font and why.
+    @objc func convertToPenPath(_ sender: Any?) {
+        guard !doc.isProp, let file = doc.scene?.file, let drawing, let text = Outlining.handText(selection.addresses, in: file, drawing: drawing) else { return }
+        pause()
+        do {
+            let (edit, kept, report) = try Outlining.convertToPen(text, in: file, drawing: drawing)
+            if performSelecting(edit, kept) { tell(report) }
+        } catch {
+            tell("\(error)")
+        }
+    }
+
     @objc func bringToFront(_ sender: Any?) { arrange(.bringToFront) }
     @objc func bringForward(_ sender: Any?) { arrange(.bringForward) }
     @objc func sendBackward(_ sender: Any?) { arrange(.sendBackward) }
@@ -1800,6 +1816,9 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         case #selector(convertToPaths(_:)):
             guard doc.failure == nil, !doc.isProp, let file = doc.scene?.file else { return false }
             return Outlining.text(selection.addresses, in: file) != nil
+        case #selector(convertToPenPath(_:)):
+            guard doc.failure == nil, !doc.isProp, let file = doc.scene?.file else { return false }
+            return Outlining.handText(selection.addresses, in: file, drawing: drawing) != nil
         case #selector(deleteSelection(_:)), #selector(duplicateSelection(_:)),
              #selector(bringToFront(_:)), #selector(bringForward(_:)), #selector(sendBackward(_:)), #selector(sendToBack(_:)):
             if item.action == #selector(deleteSelection(_:)), part != nil { return doc.failure == nil && doc.scene?.file != nil }

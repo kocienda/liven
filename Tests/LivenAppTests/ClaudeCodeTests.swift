@@ -113,6 +113,11 @@ final class ClaudeCodeTests: XCTestCase {
         XCTAssertTrue(part.contains("### States"))
         XCTAssertTrue(part.contains("[state.") && part.contains("[[go]]"))
         XCTAssertTrue(part.contains("--state <name>"))
+        // Case, writing by hand and correcting a pen path, with its licence gate, reach both connections.
+        XCTAssertTrue(part.contains("`case` sets the letters"))
+        XCTAssertTrue(part.contains("#### Writing by hand") && part.contains("pen = \"hand\""))
+        XCTAssertTrue(part.contains("#### Correcting a pen path"))
+        XCTAssertTrue(part.contains("A refusal is not to be worked round by writing the pen path"))
         // Bingo is taught in the part the run is given, and the line saying it was not designed is gone.
         XCTAssertTrue(part.contains("### Bingo"))
         XCTAssertFalse(whole.contains("is designed yet"))
@@ -191,6 +196,9 @@ final class ClaudeCodeTests: XCTestCase {
         for prompt in [bare, carried] { XCTAssertTrue(prompt.contains(ClaudeCode.lettering)) }
         XCTAssertTrue(ClaudeCode.lettering.contains("it is refused for a font whose file restricts what may be done with its outlines"))
         XCTAssertTrue(ClaudeCode.lettering.contains("Never work round a refusal, or stand in for the conversion, by writing a font's letterforms as `path` data yourself."))
+        XCTAssertTrue(ClaudeCode.lettering.contains("`case` takes `upper`, `lower` or `title`"))
+        XCTAssertTrue(ClaudeCode.lettering.contains("`pen` takes only `hand`"))
+        XCTAssertTrue(ClaudeCode.lettering.contains("When Convert to Pen Path is refused, say so and leave the text written by hand as it is. Never work round that refusal by writing the pen path as `path` data yourself."))
         XCTAssertTrue(carried.contains("`/R/liven fonts /tmp/s/hello.toml --fonts /L/fonts` lists the fonts a `text` shape's `font` can name"))
         XCTAssertTrue(ClaudeCode.systemPrompt(scene: scene, reference: nil, checker: liven).contains("`/R/liven fonts /tmp/s/hello.toml` lists the fonts"))
         XCTAssertFalse(bare.contains("liven fonts"))

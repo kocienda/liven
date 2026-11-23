@@ -164,4 +164,40 @@ final class TextOutlineTests: XCTestCase {
         XCTAssertEqual(move.act, "draw")
         XCTAssertTrue(MotionCatalog.builtIn.contains { $0.name == "write-on" })
     }
+
+    // MARK: case
+
+    /// The glyphs' bounds of a text, set with `keys`.
+    private func outlines(_ text: String, _ keys: String = "") throws -> [CGRect] {
+        try boxes(try scene(word(text, keys)))
+    }
+
+    func testCaseSetsTheLettersWithoutChangingTheText() throws {
+        let s = try scene(word("hello World", "case = \"upper\""))
+        let shape = try XCTUnwrap(s.actors[0].shape as? Word)
+        XCTAssertEqual(shape.text, "HELLO WORLD")
+        XCTAssertEqual(shape.asWritten, "hello World")
+        XCTAssertEqual(try outlines("hello World", "case = \"upper\""), try outlines("HELLO WORLD"))
+        XCTAssertEqual(try outlines("Hello WORLD", "case = \"lower\""), try outlines("hello world"))
+        XCTAssertEqual(try outlines("hello wORLD it's 2nd-rate", "case = \"title\""), try outlines("Hello WORLD It's 2nd-Rate"))
+        XCTAssertNotEqual(try outlines("hello"), try outlines("hello", "case = \"upper\""))
+        // A colour alone is set as a line of type, and that line is cased too.
+        let typed = try scene(word("ab", "case = \"upper\"")), capitals = try scene(word("AB"))
+        XCTAssertEqual(try bytes(typed, 1), try bytes(capitals, 1))
+    }
+
+    func testCaseIsOneOfThreeWords() throws {
+        XCTAssertThrowsError(try loadDrawing(text: "size = [400, 300]\nend = 6\n" + word("ab", "case = \"small\""), at: url)) { error in
+            XCTAssertEqual("\(error)", "`shape[0].case` is one of upper, lower, title")
+        }
+    }
+
+    func testTypeCountsTheCasedCharacters() throws {
+        // `ß` is two capitals, so the upper-cased line has three characters to type, each of one contour.
+        let s = try scene(word("ßl", "case = \"upper\"\nstroke = \"#00ff00\"\ntype = { at = 1, cps = 1 }"))
+        let shape = try XCTUnwrap(s.actors[0].shape as? Word)
+        XCTAssertEqual(shape.characters, 3)
+        XCTAssertEqual(subpaths(try XCTUnwrap(s.frameOutline(0, 2.5)).path), 2)
+        XCTAssertEqual(subpaths(try XCTUnwrap(s.frameOutline(0, 3.5)).path), 3)
+    }
 }

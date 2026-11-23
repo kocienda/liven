@@ -87,11 +87,14 @@ then the library's `fonts/` (`--fonts <dir>`, or `--library <dir>` for
 `font` takes and the name a person reads. `liven outline <scene> <shape>`
 writes a `text` shape as a group of paths in the scene file, `<shape>` its
 `id` or its address (`shape[3]`); "Converting text to paths" below says
-what it writes and when it refuses. Neither draws anything.
+what it writes and when it refuses. With `--pen` it writes instead the pen
+path of a text written by hand, as "Correcting a pen path" says. Neither
+draws anything.
 
 ```bash
 swift run liven fonts Examples/hello.toml --library <dir>
 swift run liven outline card.liven title
+swift run liven outline card.liven title --pen
 ```
 
 In `vids`:
@@ -539,6 +542,9 @@ across a word, as below, writes it from one end to the other; a narrow one
 that follows each stroke of the letters writes it as a hand would, and is
 as much work as that path is to draw.
 
+A `draw` with `pen = "hand"` on the text itself works such a path out from
+the letters, with no path to write ("Writing by hand").
+
 ```toml
 [[shape]]
 kind = "text"
@@ -618,7 +624,7 @@ beat `snap` (refused where there is none). A move becomes the act it writes,
 so `liven check` and the timeline show that act, a `fly`, an `appear`, an
 `exit` or an `accent`, and the timeline labels its bar with the move's name.
 `enter` beside `fly` or `appear`, or `leave` beside `exit`, is refused. A
-move that writes a `draw` is only for a shape with a stroke.
+move that writes a `draw` is only for a shape with a stroke, or a text.
 
 | Move | Role | dur | Params | What it is |
 |---|---|---|---|---|
@@ -631,6 +637,7 @@ move that writes a `draw` is only for a shape with a stroke.
 | `spin-in` | enter | 0.6 | `turn` (-180), `from` (0.3) | Turns into place as it grows: energetic, for a badge or an icon. |
 | `draw-on` | enter | 0.8 | | Draws its stroke on from start to end, as a pen would: for a line, an arrow or an outline. |
 | `write-on` | enter | 1.2 | | Writes its letters on one after another, each drawn as a pen would and filled as it is finished: for a text. |
+| `handwrite` | enter | 1.6 | | Writes its letters as a hand would, stroke by stroke, each showing under the pen's line as it passes: for a text. |
 | `fade-out` | leave | 0.4 | | Fades away where it stands: the quietest exit. |
 | `move-out` | leave | 0.5 | `side` (`right`) | Accelerates off past an edge: leaving for somewhere else. |
 | `scale-down` | leave | 0.4 | `to` (0.2) | Shrinks toward its centre and fades: a tidy exit, the reverse of scale-up. |
@@ -643,7 +650,7 @@ move that writes a `draw` is only for a shape with a stroke.
 | `bounce` | accent | 0.8 | `height` (40), `count` (2) | Hops in place and settles: excitement, or "over here". |
 | `flash` | accent | 0.6 | `count` (2) | Dims away and back: a soft blink to call attention. |
 
-A move is a file, `<name>.toml`, and these twenty are built in. Moves are
+A move is a file, `<name>.toml`, and these twenty-one are built in. Moves are
 looked for in `moves/` beside the scene file first, then in the library's
 `moves/` (the app's library, or `--moves <dir>` or `--library <dir>` on the
 command), then among the built-ins; the first with the name wins, so a
@@ -1312,6 +1319,7 @@ text = "Handwritten"
 font = "SnellRoundhand-Bold"   # a face's PostScript name, or a family's name
 tracking = 40                  # more space between letters, in thousandths of the size
 align = "left"                 # center (the default), left or right, in the box
+case = "title"                 # upper, lower or title; as typed where none is said
 at = [640, 200]
 size = [1000, 140]
 ```
@@ -1327,6 +1335,12 @@ scene that keeps its font in `fonts/` beside it draws the same on any Mac;
 one that names a face of the Mac's draws only where that face is. A name
 none of the three has is refused, in words that name the three.
 
+`case` sets the letters in capitals (`upper`), in small letters (`lower`),
+or with each word's first letter a capital and the rest as typed
+(`title`). The file's `text` stays as typed; everything that reads the
+letters, `type`, the outline, a `draw`, a `trace` and Convert to Paths,
+reads them cased. Any other word is refused.
+
 A text has an outline, the contours of its letters in reading order, and so
 takes what `path`, `rect` and `disc` take:
 
@@ -1341,13 +1355,57 @@ takes what `path`, `rect` and `disc` take:
   the one place a `draw` touches the fill. A text with a `stroke` is written
   in that stroke; one with none is written by a thin pen in its fill, which
   a finished letter no longer shows, so it needs no stroke to be drawn.
-  `enter = "write-on"` is that draw as a move.
+  `enter = "write-on"` is that draw as a move. With `pen = "hand"` the draw
+  writes the letters as a hand would instead ("Writing by hand").
 - **`type`** shows the first so many characters, as before, and an outlined
   text types the same way.
 
 A text with only a colour is drawn as it always was, by the Mac's text
 drawing; one with a stroke, a gradient, a `draw` or a `trace` is drawn from
 its outline.
+
+#### Writing by hand
+
+`pen = "hand"` on a text's `draw` writes its letters as a hand would, with
+no pen path for anyone to draw. The engine works out from each letter's
+shape where a pen goes: the letter thinned to its middle line, cut into
+strokes where its lines meet, and the strokes put in a hand's order.
+Strokes go left to right and top to bottom, a vertical is drawn downward
+and a horizontal rightward, a bowl on a stem's left comes before the stem,
+a stroke that starts where the last ended carries on without a lift, and
+dots and crossbars wait until the rest of the letter is done. The draw's
+time is shared among the letters and their strokes by length, with a short
+lift between strokes, and each letter shows only under the pen's line so
+far, as wide as the letter's own stroke is there. A finished letter shows
+whole.
+
+```toml
+[[shape]]
+kind = "text"
+text = "Liven"
+font = "SnellRoundhand-Bold"
+at = [640, 360]
+size = [900, 220]
+draw = { at = 0.4, dur = 2.4, ease = "linear", pen = "hand" }
+```
+
+`enter = "handwrite"` is that draw as a move, linear, in 1.6 seconds. A
+letter the rules cannot read, one with no middle line to follow or more
+strokes than a hand would write, is wiped on from its left across its box
+in its share of the time, so no frame is ever missing a letter. The rules
+are for writing left to right; other scripts take what the rules make of
+them, or the wipe.
+
+`pen` takes `hand` alone, and only on a `text`'s `draw`. A text written by
+hand is written by hand in every one of its `draw`s or in none. A `draw`
+with no `pen` writes the letters as before, and `write-on` and `trace` are
+unchanged.
+
+The pen path the rules worked out is drawn by `still --guides`,
+`draw_frame`'s `guides` and the canvas, over the text: each stroke as a
+line, with a dot where the pen comes down and a ring where it lifts. Where
+it is wrong, Convert to Pen Path writes it into the scene to be mended
+("Correcting a pen path").
 
 #### Converting text to paths
 
@@ -1389,7 +1447,7 @@ is asked, a fallback for a missing character among them, and the refusal
 names the font and the reason:
 
 ```
-Convert to Paths is refused for the font Example Script (`ExampleScript-Regular`): its file declares Restricted License embedding, under which the font is not modified, embedded or exchanged without its owner's permission. The text draws, draws on and traces as it is; what is refused is writing the font's outlines into the scene
+Convert to Paths is refused for the font Example Script (`ExampleScript-Regular`): its file declares Restricted License embedding, under which the font is not modified, embedded or exchanged without its owner's permission. The text draws, draws on, writes by hand and traces as it is; what is refused is writing the font's outlines, or a line worked out from them, into the scene
 ```
 
 Nothing else is gated: a text drawn, drawn on with `draw` or `write-on`, or
@@ -1397,6 +1455,42 @@ revealed with `trace` renders frames from the font and writes none of its
 outlines anywhere. A refusal is not to be worked round by writing the
 letters as `path` data by hand. A font's licence may restrict more than its
 file declares; which fonts a scene uses is its author's choice to make.
+
+#### Correcting a pen path
+
+A text written by hand can have its pen path written out, for a letter the
+rules got wrong: `liven outline <scene> <shape> --pen` does it from the
+command, and Edit, "Convert to Pen Path" in the app, as one undo step.
+
+```
+Wrote the pen path of `Hit` as the hidden path `hit-pen`: 7 strokes; the text now traces it.
+```
+
+What it writes:
+
+- A hidden `path`, `fill = false`, just before the text among the
+  `[[shape]]` entries: one subpath a stroke in the order the pen writes
+  them, in a box the text's size, standing where the text stands with its
+  `tilt`, `skew`, `pivot`, `in`, `on`, `index` and moves. Its `id` is the
+  text's with `-pen` after it, or a name made from its words. A wiped
+  letter is a line run up and down its box from left to right.
+- The text's `draw`, or its `enter = "handwrite"`, moved onto the path as a
+  plain `draw` with its times.
+- On the text, `trace` naming the path and a `trace_width` wide enough that
+  every letter is whole once the line is drawn.
+
+The text keeps its font and its letters, and the scene draws as before:
+nothing before the draw, and the text whole after it. From then on it is
+an ordinary trace ("Tracing a line"): drag the path's points, or edit its
+`d`, and the letters follow. A text that is not written by hand, one whose
+draw its template gives, and one that already has a `trace` are refused.
+
+**Convert to Pen Path sits behind the same licence gate as Convert to
+Paths**, since a pen path is a line worked out from the font's outlines,
+and it is refused for the same fonts in the same words. Writing by hand
+with `pen = "hand"` renders frames and writes nothing of the font, so it is
+never gated. A refusal is not to be worked round by writing the pen path
+as `path` data by hand.
 
 #### Importing an SVG drawing
 
@@ -1594,6 +1688,12 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   bar says what was made and names any key not carried. A font whose file
   restricts it is refused, and the bar says which font and why. A text in a
   prop's own window is not offered it.
+- **Convert to Pen Path.** With one text written by hand selected, Edit,
+  "Convert to Pen Path" writes its pen path into the scene as a hidden path
+  the text traces, as `liven outline --pen` does ("Correcting a pen path"),
+  as one undo step, and keeps the text selected. A font whose file
+  restricts it is refused as Convert to Paths is. While a text written by
+  hand is selected, the canvas draws its pen path over it.
 - **Insert.** The Insert menu, and the toolbar's Shape, Path, Text, Symbol, Picture
   and Prop, add a shape of any kind: Pill, Page, Mark, Wave, Crop,
   Window, Laptop, Rect, Disc, Symbol, Text, Picture, with Pill, Mark and Wave offered only while a preset that names them is installed (Presets, below). The new shape is the last
@@ -1693,11 +1793,18 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     Trace are each a pop-up of the scene's named paths, rects, discs and
     texts; None takes the clip or the trace away. A trace's width is the
     named shape's Stroke Width, or `trace_width` written in the file. A
-    text's fields are Text, Color, Font, Tracking and Align, then Fill,
-    Stroke, Stroke Width, Cap, Join and Dash as a path has them. Font is a
-    name typed or chosen from the scene's fonts, the library's and the
-    Mac's, in that order; left empty it takes the key away, and the text is
-    set in the style's face.
+    text's fields are Text and Color, then a Font section, then Fill,
+    Stroke, Stroke Width, Cap, Join and Dash as a path has them. The Font
+    section holds the family pop-up at full width, each family set in
+    itself under This Scene, Shared and On This Mac, with "Style's Face"
+    first, which takes `font` away; the typeface pop-up, the chosen
+    family's faces by their style names, with the size beside it, which is
+    the text's box height, the same number Arrange's Size shows; the case
+    segments AA, aa and Aa, which write `case` and take it away when the lit
+    one is pressed; Tracking; and Align as three segments. Choosing a family
+    writes its regular face, or its first where it has none, and the file
+    keeps one PostScript name in `font`. A `font` this Mac cannot place is
+    shown as written, with a caution mark, and its typeface pop-up is empty.
   - *Acts:* the thing's name and address, then a row for each act it has, in the engine's order, with its
     time. The triangle opens a row to the act's keys, an unsaid key showing
     its default; the minus removes the act. "Add Act" lists the acts the
@@ -2257,7 +2364,8 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   writes it. An `&` that names no face, as in "Simon & Sons", is left as
   typed. The assistant is told that Convert to Paths is the user's to run,
   that a restricted font refuses it, and never to write a font's letters as
-  path data in its place. The assistant is told to use a member where
+  path data in its place, and the same of Convert to Pen Path and a pen
+  path. The assistant is told to use a member where
   one fits, and to take a member of Shared before using it: taking copies
   the member beside the scene with the files it carries, as a drop does,
   and where the scene already has a member of that name that one is used,
@@ -2486,7 +2594,9 @@ travels. They are drawn in one magenta that is no style's, a pixel wide at
 any size, and only where they are asked for: a frame, a movie and a still
 without `--guides` are drawn as ever. A hidden path and one built by `op`
 have no points of their own. A bezier is hard to write blind, and one look
-at its handles shows what the numbers did. `--guides` is not for a poster's
+at its handles shows what the numbers did. A text written by hand has its
+pen path drawn the same way, each stroke a line with a dot where the pen
+comes down and a ring where it lifts. `--guides` is not for a poster's
 `--panel`s.
 
 ```bash

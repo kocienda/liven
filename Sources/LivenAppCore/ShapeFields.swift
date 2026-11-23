@@ -37,8 +37,8 @@ public struct ShapeField {
         /// A paint (`Painting`): a colour, a gradient the style names, or a gradient written in place. With no
         /// default, None too, which removes the key.
         case paint
-        /// A font: a face's name, typed or chosen from the scene's fonts (`ShapeFields.fonts`). Empty removes the
-        /// key, and the style's face stands.
+        /// A font: a face's PostScript name, chosen by family and typeface in the Font section (`FontFields`).
+        /// None removes the key, and the style's face stands.
         case font
     }
 
@@ -123,6 +123,7 @@ public enum ShapeFields {
             ShapeField("text", "Text", .word, required: true),
             paint(color: "white")[0],
             ShapeField("font", "Font", .font),
+            ShapeField("case", "Case", .choice(["upper", "lower", "title"], none: true)),
             ShapeField("tracking", "Tracking", .number(-200...1000, step: 10, places: 0), fallback: "0"),
             ShapeField("align", "Align", .choice(["center", "left", "right"], none: false), fallback: "center"),
         ] + paint(color: "white").dropFirst(),
@@ -131,17 +132,6 @@ public enum ShapeFields {
 
     /// The fields of a kind; none for a kind the table does not know.
     public static func of(_ kind: String) -> [ShapeField] { table[kind] ?? [] }
-
-    /// The names of the Mac's faces, listed once: they do not change while the app runs.
-    private static let installed: [String] = FontCatalog().faces.map(\.name)
-
-    /// The names a Font field offers: the faces of the scene's `fonts/`, then the library's, then the Mac's, each
-    /// once, as `liven fonts` lists them.
-    public static func fonts(_ catalog: FontCatalog?) -> [String] {
-        let carried = catalog?.carried.map(\.name) ?? []
-        let have = Set(carried.map { $0.lowercased() })
-        return carried + installed.filter { !have.contains($0.lowercased()) }
-    }
 }
 
 /// What a field reads and writes for the thing at an address.
