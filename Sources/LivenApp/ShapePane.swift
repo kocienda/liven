@@ -337,8 +337,9 @@ import UniformTypeIdentifiers
         return (family, typeface)
     }
 
-    /// The Font section: the family at full width; the typeface with the size beside it; the case segments;
-    /// Tracking; and Align as three segments.
+    /// The Font section, laid out as Keynote's and Pages' are: the family at full width; the typeface with the size
+    /// beside it, the size's field in the same column as Tracking's; the case segments at full width; Tracking; and
+    /// Align as three segments at full width. Every control is the small size the pane's pop-ups are.
     private static func fontSection(_ fields: [ShapeField], _ ctx: Inspecting) -> [NSView] {
         var rows: [NSView] = []
         func field(_ key: String) -> ShapeField? { fields.first { $0.key == key } }
@@ -356,9 +357,9 @@ import UniformTypeIdentifiers
             }
             size.setAccessibilityLabel("Size")
             size.refresh()
-            let typefaceWidth = Pane.content - Pane.field - Pane.stepperGap - 19 - 8
+            let typefaceWidth = Pane.content - size.fittingSize.width - 8
             let (family, typeface) = fontChoices(font, ctx, typefaceWidth: typefaceWidth)
-            rows += [family, Beside([typeface, size], gap: 8, height: Pane.control)]
+            rows += [family, ends(typeface, size)]
         }
         if let letters = field("case") {
             let segments = Segments(FontFields.caseLabels, get: { [weak ctx] in FontFields.caseSegment(ctx?.written(letters.key)) }, set: { [weak ctx] i in
@@ -371,7 +372,8 @@ import UniformTypeIdentifiers
             })
             let tips = ["Capitals", "Lower case", "Title case"]
             for (i, tip) in tips.enumerated() { segments.setToolTip(tip, forSegment: i) }
-            rows.append(LabelRow(letters.label, sized(segments, control, nil)))
+            segments.setAccessibilityLabel(letters.label)
+            rows.append(small(segments))
         }
         if let tracking = field("tracking") { rows += row(tracking, ctx) }
         if let align = field("align") {
@@ -383,9 +385,30 @@ import UniformTypeIdentifiers
                 segments.setImage(NSImage(systemSymbolName: symbol, accessibilityDescription: tip), forSegment: i)
                 segments.setToolTip(tip, forSegment: i)
             }
-            rows.append(LabelRow(align.label, sized(segments, 120, nil)))
+            segments.setAccessibilityLabel(align.label)
+            rows.append(small(segments))
         }
         return rows
+    }
+
+    /// A row of two controls, one at each end, centred on one line.
+    private static func ends(_ leading: NSView, _ trailing: NSView) -> NSView {
+        let row = NSView()
+        for v in [leading, trailing] {
+            v.translatesAutoresizingMaskIntoConstraints = false
+            row.addSubview(v)
+            v.centerYAnchor.constraint(equalTo: row.centerYAnchor).isActive = true
+        }
+        leading.leadingAnchor.constraint(equalTo: row.leadingAnchor).isActive = true
+        trailing.trailingAnchor.constraint(equalTo: row.trailingAnchor).isActive = true
+        return sized(row, Pane.content, Pane.control)
+    }
+
+    /// Segments at the pane's small size, across its full width.
+    private static func small(_ segments: Segments) -> NSView {
+        segments.controlSize = .small
+        segments.font = .systemFont(ofSize: NSFont.systemFontSize(for: .small))
+        return sized(segments, Pane.content, nil)
     }
 
     /// A number's field: the file's value, or the default greyed where the file says none; emptied, the key goes.
@@ -742,9 +765,10 @@ final class ComboEntry: NSComboBox, Refreshing {
 }
 
 /// The Font section's family pop-up: Style's Face, then each place's families under its heading, each family's name
-/// set in its own face. A name the sections hold no family for stands above them as written, with a caution mark
-/// where the catalog cannot place it at all. Choosing a family writes its regular face.
-final class FamilyChoice: NSPopUpButton, Refreshing {
+/// set in its own face while the menu is open; the button itself shows the name in the system's face, as Keynote's
+/// does, so a tall or wide face never overflows it. A name the sections hold no family for stands above them as
+/// written, with a caution mark where the catalog cannot place it at all. Choosing a family writes its regular face.
+final class FamilyChoice: NSPopUpButton, NSMenuDelegate, Refreshing {
     private let sections: () -> [FontFields.Section]
     private let shown: () -> FontFields.Shown
     private let set: (String?) -> Void
@@ -772,7 +796,6 @@ final class FamilyChoice: NSPopUpButton, Refreshing {
     private func rebuild(_ sections: [FontFields.Section], _ shown: FontFields.Shown) {
         removeAllItems()
         families = []
-        let small = NSFont.systemFont(ofSize: NSFont.systemFontSize(for: .small))
         func add(_ title: String, tag: Int) -> NSMenuItem {
             let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
             item.tag = tag
@@ -796,13 +819,26 @@ final class FamilyChoice: NSPopUpButton, Refreshing {
             head.tag = Int.min
             menu?.addItem(head)
             for family in section.families {
-                let item = add(family.name, tag: families.count)
-                // Each family set in itself, at the size of the menu's other items.
-                item.attributedTitle = NSAttributedString(string: family.name, attributes: [.font: FontFields.face(of: family).font(Double(small.pointSize) + 2)])
+                _ = add(family.name, tag: families.count)
                 families.append(family)
             }
         }
+        menu?.delegate = self
         autoenablesItems = false
+    }
+
+    /// The menu opening: each family set in itself, at the size of the menu's other items.
+    func menuWillOpen(_ menu: NSMenu) {
+        let size = Double(NSFont.systemFontSize(for: .small)) + 2
+        for item in menu.items where families.indices.contains(item.tag) {
+            let family = families[item.tag]
+            item.attributedTitle = NSAttributedString(string: family.name, attributes: [.font: FontFields.face(of: family).font(size)])
+        }
+    }
+
+    /// The menu closed: the plain names again, which the button shows.
+    func menuDidClose(_ menu: NSMenu) {
+        for item in menu.items where families.indices.contains(item.tag) { item.attributedTitle = nil }
     }
 
     @objc private func chose(_ sender: Any?) {
