@@ -21,7 +21,9 @@ public enum ValueText {
                 let kept = try Bingo.Kept(text: text, scope: Bingo.Scope(), path: "--eval")
                 return try kept.evaluate(t: at, pose: nil, read: { r in
                     throw Bingo.Failure(offset: r.offset, expected: "a scene to read `\(r.name)` in: give `--scene`")
-                }, strict: true).description
+                }, strict: true, moment: { _ in
+                    (pose: nil, read: { r in throw Bingo.Failure(offset: r.offset, expected: "a scene to read `\(r.name)` in: give `--scene`") }, names: [:])
+                }).description
             }
             guard let scene = drawing as? Scene else { throw LivenError("a choreography has no things a formula reads: `--scene` names a scene") }
             let t = at ?? 0
@@ -38,7 +40,11 @@ public enum ValueText {
                 guard key != "size" || a.shape != nil else { throw LivenError("`\(thing!)` is a group, which has no `size`: it is sized by `scale`") }
                 if let p = (try? scene.posed(a, t, strict: false, frames: false)) ?? nil { pose = SweptPose(p.0).value(key) }
             }
-            return try kept.evaluate(t: t, pose: pose, read: { try scene.read($0, for: kept, parent: a?.parent, at: t) }, strict: true).description
+            return try kept.evaluate(t: t, pose: pose, read: { try scene.read($0, for: kept, parent: a?.parent, at: t) }, strict: true, moment: { u in
+                (pose: a.map { scene.actsValue($0, key: key, at: u) },
+                 read: { try scene.read($0, for: kept, parent: a?.parent, at: u, moment: true) },
+                 names: [:])
+            }).description
         } catch let failure as Bingo.Failure {
             throw refused(failure)
         }

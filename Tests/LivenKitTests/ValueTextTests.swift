@@ -43,6 +43,17 @@ final class ValueTextTests: XCTestCase {
         XCTAssertTrue(refusal { try ValueText.eval("= 1", scene: nudge, key: "place") }.contains("`--key` for `--eval`"))
     }
 
+    /// `ago` and `at_time` read the scene as it stood at their moment; with no scene, only `t` moves.
+    func testAFormulaAtAnotherMoment() throws {
+        XCTAssertEqual(try ValueText.eval("ago(1, t)", at: 3), "2")
+        XCTAssertTrue(refusal { try ValueText.eval("= ago(1, at('ball'))", at: 3) }.contains("give `--scene`"))
+        let nudge = try example("nudge.liven")
+        XCTAssertEqual(try ValueText.eval("ago(1, at('window-1'))", scene: nudge, at: 2), try ValueText.eval("at('window-1')", scene: nudge, at: 1))
+        XCTAssertEqual(try ValueText.eval("at_time(1, pose)", scene: nudge, at: 2, thing: "window-1"), try ValueText.eval("pose", scene: nudge, at: 1, thing: "window-1"))
+        let bounce = try example("bounce.liven")
+        XCTAssertEqual(try ValueText.eval("ago(0.5, at('ball', 2))", scene: bounce, at: 1.5), try ValueText.eval("at('ball', 2)", scene: bounce, at: 1))
+    }
+
     /// A trace is a header, a line every `every` seconds from 0 to the end, then each touch.
     func testATrace() throws {
         let bounce = try example("bounce.liven")

@@ -310,6 +310,21 @@ painted, the default), is how much of a shape or a group shows at rest; a
 group's multiplies its shapes', so a shape at 0.5 in a group at 0.5 shows at
 a quarter, and every fade an act gives multiplies with it.
 
+`echo` on a shape, a group or a prop's use draws the thing's earlier selves
+behind it, a trail: `echo = { count = 6, gap = 0.04, fade = true }`, each key
+optional and those its defaults. Copy `j`, from 1 nearest to `count`
+farthest, is the thing whole as it stood `j × gap` seconds before: its place,
+size, angle, opacity, `draw`, typing, blink, `clip` and `trace` all as they
+were then, so it works alike for acts, `frame` formulas and physics. The
+farthest is drawn first, and with `fade` copy `j` shows at
+`(count + 1 − j) / (count + 1)` of the thing's strength. A copy casts no
+style shadow (a `crop` draws its own as always), draws nothing where the
+thing was not in the frame, and none is drawn while the thing is hidden.
+A shape's copies go just before it in draw order; a group's, of all its
+shapes, just before the first of them drawn. An echo has no timeline row
+and cannot be selected. `count` is a whole number from 1 to 32 and `gap`
+seconds above 0; `echo = 3` is refused, saying it is a table.
+
 #### Curves
 
 `ease` names the curve a `fly`, `appear`, `move`, `draw`, `tuck` or `exit` travels
@@ -1224,6 +1239,45 @@ shows each formula's value at the playhead, the timeline graphs it, and
 the canvas draws the selected thing's path ("The app", below). There is no
 console in the app for typing a formula to try: that is `--eval`'s.
 
+#### Another moment: ago and at_time
+
+`ago(seconds, formula)` works `formula` out as of `seconds` before the
+frame's time; `at_time(time, formula)` works it out as of `time`, in
+seconds. Each takes exactly two values. `seconds` and `time` are any
+number worked out in the frame as it is, so they may read `t`, a beat or
+`i`; `ago(0, …)` is now, and a negative `ago` reads ahead. Inside, every
+name is as it was then: `t`, `pose` (what the acts gave the key then),
+every reader, and the space the reader is written in, its group as it
+stood then. They are legal where `t` is, under `frame` and in a `step`
+formula, refused elsewhere, and their names are reserved.
+
+A follower stands where another thing stood a moment ago:
+
+```toml
+frame = { at = "= ago(0.2, at('leader'))" }
+```
+
+A chain is followers of followers, each reading the one before it, so a
+string of beads trails a leader; `Examples/beads.liven` makes eight with
+`each`, bead `i` reading the leader `0.12 × (i + 1)` seconds back. A
+beat names a moment, so `at_time(drop, at('ball'))` is where the ball
+stood at `drop`, the same in every frame.
+
+A read inside a moment is still a read, and the loop check counts it: a
+thing may not read itself at any moment, through others or not. A shape
+whose `frame` is `at = "= ago(0.1, at('trail')) + [2, 0]"` on itself is
+refused: `` `trail` reads `trail`: a thing cannot read itself, through
+others or not, at any moment: only a simulated thing's earlier place, which
+the bake keeps, may be read by itself ``. That is the one exception: a
+simulated thing's earlier place and velocity are kept by the bake, so its
+`frame` may read its own past, as `dist(ago(0.1, at('ball')), ago(0.2,
+at('ball')))`, and any thing may read a simulated thing's past.
+
+Within one sweep or one frame drawn, each formula's value at each moment
+is worked out once and kept, so a chain of followers is worked out once
+for each thing and moment it reaches, not once for every way of reaching
+it; a scene with no moment keeps nothing.
+
 ### Physics
 
 A thing may be simulated from a moment on: from then its place is worked out
@@ -1344,6 +1398,14 @@ frame = { opacity = "= if t > hit('ball', 'floor') then 0.4 else 1", tilt = "= a
 
 None of the three is a reserved name: a file whose `bingo` block defines a
 `let` or `fn` `vel`, `hit` or `overlaps` keeps its own.
+
+`ago` and `at_time` read a simulated thing's past from the bake, between
+steps as a frame does; before its handover, its acts' place. In a step
+formula a moment falls on the step it lands in and reads the simulation as
+the step before it ended, as the step's own names do: `place`, `velocity`
+and each `state` value, and every reader a step ago. A step formula may
+never read ahead of its own step: a moment after it is refused, as
+`a moment no later than this step`.
 
 **What it may not read.** The simulation reads only its own state and
 things moved by their acts alone. So a step formula, a spring's `to`, a

@@ -46,7 +46,10 @@ final class FireworksTests: XCTestCase {
         let rule = try XCTUnwrap(try loadDrawing(scene: examples.appendingPathComponent("fireworks.liven")) as? Scene)
         let hand = try XCTUnwrap(try loadDrawing(scene: baked.appendingPathComponent("fireworks.liven")) as? Scene)
         XCTAssertEqual(rule.schedule.length, hand.schedule.length)
-        XCTAssertEqual(rule.actors.count, hand.actors.count)
+        // The example also drops a ball onto a floor beside the fireworks; the hand-baked copy has neither.
+        let ball = ["floor", "ball"].compactMap { name -> Int? in if case .shape(let n)? = rule.named[name] { return n } else { return nil } }
+        XCTAssertEqual(ball.count, 2, "the example's ball and floor")
+        XCTAssertEqual(rule.actors.count - ball.count, hand.actors.count)
     }
 
     func testTheRuleIsShort() throws {

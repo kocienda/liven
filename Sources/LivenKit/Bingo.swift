@@ -63,6 +63,9 @@ public enum Bingo {
             case choose(Expression, Expression, Expression)
             /// `sum(k, count, formula)`: `formula` worked out with the index `k` from 0 to `count - 1`, and added.
             case total(String, Expression, Expression)
+            /// `ago(seconds, formula)` (`back`) or `at_time(time, formula)`: `formula` worked out as of another moment,
+            /// the time worked out in the frame as it is.
+            case moment(back: Bool, Expression, Expression)
         }
 
         let kind: Kind
@@ -95,6 +98,10 @@ public enum Bingo {
                 var inner = Set<String>()
                 body.references(names: &inner, calls: &calls)
                 names.formUnion(inner.subtracting([k]))
+            case .moment(let back, let when, let body):
+                calls.insert(back ? "ago" : "at_time")
+                when.references(names: &names, calls: &calls)
+                body.references(names: &names, calls: &calls)
             }
         }
     }
@@ -307,6 +314,14 @@ public enum Bingo {
                     }
                 }
                 try expect(")")
+                if s == "ago" || s == "at_time" {
+                    guard args.count == 2 else {
+                        throw Failure(offset: t.offset, expected: s == "ago"
+                            ? "`ago(seconds, formula)` takes a number of seconds and a formula, as `ago(0.1, at('ball'))`"
+                            : "`at_time(time, formula)` takes a time and a formula, as `at_time(drop, at('ball'))`")
+                    }
+                    return Expression(.moment(back: s == "ago", args[0], args[1]), at: t.offset)
+                }
                 if s == "sum", !ownSum, args.count == 3, case .name(let k) = args[0].kind {
                     if Bingo.reserved.contains(k) {
                         throw Failure(offset: args[0].offset, expected: "an index of its own for `sum`: `\(k)` is one Bingo has")
@@ -599,7 +614,14 @@ public enum Bingo {
         /// The names a step formula reads beside these: `dt`, `place`, `velocity` and its thing's `state` values,
         /// each as it was at the step before. Empty for a `frame` formula.
         var names: [String: Value] = [:]
+        /// The same frame made at another time, which `ago` and `at_time` work their formula out in; nil where the
+        /// caller cannot make one, and a moment is refused.
+        var moment: ((Double) throws -> Now)? = nil
     }
+
+    /// A reader call as the scene is read, for the check that nothing reads itself: which reader, the name, the copy's
+    /// expression, the `sum` its copy runs over, where it is written, and whether it is read inside `ago` or `at_time`.
+    typealias Call = (what: String, name: String, copy: Expression?, over: Over?, offset: Int, moment: Bool)
 
     /// One reader call: `at('window-2')` is `what` `at`, `name` `window-2`, no copy.
     struct Read: Equatable {
@@ -681,17 +703,20 @@ public enum Bingo {
         /// Every reader call the formula makes, in the formula and, once each, in the `let`s it reads and the `fn`s
         /// it calls (Spec S04): which reader, the name, the copy's expression, and where it is written. A copy that
         /// reads the index of a `sum` around it carries `over`: that total's count, whether the copy is the index
-        /// itself, and every index around it, which the copy may read.
-        func reads() -> [(what: String, name: String, copy: Expression?, over: Over?, offset: Int)] {
-            var out: [(what: String, name: String, copy: Expression?, over: Over?, offset: Int)] = []
+        /// itself, and every index around it, which the copy may read. A read inside `ago` or `at_time`'s formula,
+        /// itself or through a `let` or `fn` read there, carries `moment`; a read in the moment's time does not.
+        func reads() -> [Call] {
+            var out: [Call] = []
             var seen = Set<String>()
             /// `totals`: the `sum`s around `e`, outermost first, each its index and count. A `let`'s or a `fn`'s
-            /// body is walked with none, since an index is seen only inside its own formula.
-            func walk(_ e: Expression, _ totals: [(index: String, count: Expression)]) {
+            /// body is walked with none, since an index is seen only inside its own formula. A `let` or `fn` is
+            /// walked once now and once in a moment, since its reads are read each way.
+            func walk(_ e: Expression, _ totals: [(index: String, count: Expression)], _ moment: Bool) {
+                let mark = moment ? " @" : ""
                 switch e.kind {
                 case .number, .quoted: break
                 case .name(let s):
-                    if !totals.contains(where: { $0.index == s }), let l = scope.program.lets[s], seen.insert("let " + s).inserted { walk(l.body, []) }
+                    if !totals.contains(where: { $0.index == s }), let l = scope.program.lets[s], seen.insert("let " + s + mark).inserted { walk(l.body, [], moment) }
                 case .call(let f, let args):
                     func over(_ copy: Expression?) -> Over? {
                         guard let copy else { return nil }
@@ -704,39 +729,49 @@ public enum Bingo {
                     }
                     if Bingo.readers.contains(f) || (f == "vel" && scope.program.functions[f] == nil), let first = args.first, case .quoted(let name) = first.kind {
                         let copy = args.count > 1 ? args[1] : nil
-                        out.append((f, name, copy, over(copy), e.offset))
+                        out.append((f, name, copy, over(copy), e.offset, moment))
                     } else if Bingo.pairReaders.contains(f), scope.program.functions[f] == nil, let two = Bingo.pair(args) {
                         // Both things, one entry each and next to each other, so a check of the pair finds them together.
-                        for thing in two { out.append((f, thing.name, thing.copy, over(thing.copy), e.offset)) }
-                    } else if let fn = scope.program.functions[f], seen.insert("fn " + f).inserted {
-                        walk(fn.body, [])
+                        for thing in two { out.append((f, thing.name, thing.copy, over(thing.copy), e.offset, moment)) }
+                    } else if let fn = scope.program.functions[f], seen.insert("fn " + f + mark).inserted {
+                        walk(fn.body, [], moment)
                     }
-                    for a in args { walk(a, totals) }
+                    for a in args { walk(a, totals, moment) }
                 case .point(let a, let b), .binary(_, let a, let b), .compare(_, let a, let b):
-                    walk(a, totals)
-                    walk(b, totals)
-                case .negate(let a): walk(a, totals)
+                    walk(a, totals, moment)
+                    walk(b, totals, moment)
+                case .negate(let a): walk(a, totals, moment)
                 case .choose(let c, let a, let b):
-                    walk(c, totals)
-                    walk(a, totals)
-                    walk(b, totals)
+                    walk(c, totals, moment)
+                    walk(a, totals, moment)
+                    walk(b, totals, moment)
                 case .total(let k, let count, let body):
-                    walk(count, totals)
-                    walk(body, totals + [(k, count)])
+                    walk(count, totals, moment)
+                    walk(body, totals + [(k, count)], moment)
+                case .moment(_, let when, let body):
+                    walk(when, totals, moment)
+                    walk(body, totals, true)
                 }
             }
-            walk(expression, [])
+            walk(expression, [], false)
             return out
         }
 
         /// Whether the formula reads `pose`, itself or through a `let` or `fn` it reads: a drag of the resting key
         /// moves what such a formula starts from [P09].
-        var readsPose: Bool {
+        var readsPose: Bool { readsAny { names, _ in names.contains("pose") } }
+
+        /// Whether the formula works anything out as of another moment, `ago` or `at_time`, itself or through a `let`
+        /// or `fn` it reads.
+        var readsMoment: Bool { readsAny { _, calls in calls.contains("ago") || calls.contains("at_time") } }
+
+        /// Whether `found` holds of the names and calls of the formula, or of a `let` or `fn` it reads.
+        private func readsAny(_ found: (Set<String>, Set<String>) -> Bool) -> Bool {
             var seen = Set<String>()
             func reads(_ e: Expression) -> Bool {
                 var names = Set<String>(), calls = Set<String>()
                 e.references(names: &names, calls: &calls)
-                if names.contains("pose") { return true }
+                if found(names, calls) { return true }
                 for s in names where scope.program.lets[s] != nil && seen.insert("let " + s).inserted {
                     if reads(scope.program.lets[s]!.body) { return true }
                 }
@@ -752,9 +787,23 @@ public enum Bingo {
         /// every frame time, in the scope it was kept with; not strict is every draw, where a beat a prop's host did
         /// not give is 0 and is recorded nowhere, since a draw may run on any thread [P14].
         /// `names` are a step formula's own names, read right after a function's parameters.
-        func evaluate(t: Double, pose: Value?, read: @escaping (Read) throws -> Value, strict: Bool, names: [String: Value] = [:]) throws -> Value {
+        /// `moment` makes the frame at another time, its `pose`, `read` and `names`, for `ago` and `at_time`; with
+        /// none, a moment is refused.
+        func evaluate(t: Double, pose: Value?, read: @escaping (Read) throws -> Value, strict: Bool, names: [String: Value] = [:],
+                      moment: ((Double) throws -> (pose: Value?, read: (Read) throws -> Value, names: [String: Value]))? = nil) throws -> Value {
+            /// The frame at `t`, which can be made again at any other time, and that one again.
+            func frame(_ t: Double, _ pose: Value?, _ read: @escaping (Read) throws -> Value, _ names: [String: Value]) -> Now {
+                var now = Now(t: t, pose: pose, read: read, names: names)
+                if let moment {
+                    now.moment = { u in
+                        let m = try moment(u)
+                        return frame(u, m.pose, m.read, m.names)
+                    }
+                }
+                return now
+            }
             var s = scope
-            s.now = Now(t: t, pose: pose, read: read, names: names)
+            s.now = frame(t, pose, read, names)
             if !strict, s.missing != nil { s.missing = { _ in 0 } }
             return try Bingo.evaluate(expression, in: s)
         }
@@ -828,6 +877,8 @@ public enum Bingo {
                 return try finite(try call(f, args, at: e.offset), at: e.offset)
             case .total(let k, let count, let body):
                 return try finite(try total(k, count, body, at: e.offset), at: e.offset)
+            case .moment(let back, let when, let body):
+                return try finite(try moment(back, when, body, at: e.offset), at: e.offset)
             }
         }
 
@@ -934,6 +985,29 @@ public enum Bingo {
             return out ?? .number(0)
         }
 
+        /// `ago(seconds, formula)` or `at_time(time, formula)`: the time worked out in the frame as it is, then
+        /// `formula` worked out in the frame made at that moment, with the current `fn`'s parameters and the `sum`
+        /// indices around it kept, since those are values already bound rather than readings of the frame.
+        mutating func moment(_ back: Bool, _ when: Expression, _ body: Expression, at offset: Int) throws -> Value {
+            let form = back ? "ago" : "at_time"
+            guard let now = scope.now, let shift = now.moment else {
+                throw Failure(offset: offset, expected: Bingo.readInEachFrame("`\(form)(…)`"))
+            }
+            let x = try number(when, back ? "`ago`'s seconds" : "`at_time`'s time")
+            let then: Now
+            do {
+                then = try shift(back ? now.t - x : x)
+            } catch let failure as Failure {
+                throw Failure(offset: offset, expected: failure.expected)
+            } catch {
+                throw Failure(offset: offset, expected: "\(error)")
+            }
+            var s = scope
+            s.now = then
+            var inner = Context(scope: s, params: params, paramNames: paramNames, active: active)
+            return try inner.value(body)
+        }
+
         /// `ease('name', f)`: the named curve's value at `f`, held from 0 to 1 as an act's time is. Its first value is
         /// a curve's name in quotes, which no other value may be, so it is read here rather than worked out; it needs
         /// no frame, so a file's `=` may ease as a `frame` formula may.
@@ -1038,7 +1112,7 @@ public enum Bingo {
     /// The names Bingo has, which a `let`, a `fn` or a parameter may not take. A built-in function's name is not
     /// among them: a file's own `let` or `fn` of that name wins, so a function Liven adds later never stops a file
     /// that already chose its name.
-    static var reserved: Set<String> { keywords.union(["i", "n", "pi", "frame_w", "frame_h", "t", "pose"]).union(readers) }
+    static var reserved: Set<String> { keywords.union(["i", "n", "pi", "frame_w", "frame_h", "t", "pose", "ago", "at_time"]).union(readers) }
 
     private static func numbers(_ values: [Value], _ count: Int?, _ what: String) throws -> [Double] {
         if let count, values.count != count { throw Refusal(text: "takes \(what), not \(described(values))") }
@@ -1256,6 +1330,8 @@ public enum Bingo {
             "  calls        name(a, b, …)",
             "  total        sum(k, count, formula): formula worked out with k from 0 to count - 1, and added;",
             "               numbers alone or points alone, count a whole number from 0 to 1,000; the one repetition",
+            "  ago          ago(s, formula): formula worked out as of s seconds before now, in a `frame` or `step` formula",
+            "  at_time      at_time(time, formula): formula worked out as of `time` in seconds, in a `frame` or `step` formula",
             "",
             "Names:",
             "  i, n         the copy and the count, under `each`",
@@ -1300,6 +1376,8 @@ public enum Bingo {
             "  vel('name', k)    how fast it moves, a point in px/s",
             "  hit('a', ka, 'b', kb)       when two colliding things first touched; the scene's end + 1 if never",
             "  overlaps('a', ka, 'b', kb)  1 while their bodies overlap now, else 0",
+            "  ago(0.2, at('leader'))      where the leader stood 0.2 s ago: a follower; a thing may read its own past only if simulated",
+            "  echo = { count = 6, gap = 0.04, fade = true } on a [[shape]] or a group draws its earlier selves behind it",
             "",
             "Physics: a thing is simulated from `from` on, its place worked out step by step and kept when the file is read.",
             "  [physics]    gravity = [0, 1800], rate = 120 (steps a second), walls = true or [\"bottom\", \"left\", \"right\"]",

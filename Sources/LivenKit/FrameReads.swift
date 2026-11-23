@@ -62,7 +62,9 @@ extension Scene {
     }
 
     /// What a reader in `kept` gives at `t`, taken into the space of the group `parent`, or the frame's with none.
-    func read(_ r: Bingo.Read, for kept: Bingo.Kept, parent: Int?, at t: Double) throws -> Bingo.Value {
+    /// In a `moment` (`ago` or `at_time`), a simulated thing's place is the bake's at `t`, else its acts' or its place
+    /// at rest, with none of its `frame` formulas worked out: what the bake keeps may be read at any moment.
+    func read(_ r: Bingo.Read, for kept: Bingo.Kept, parent: Int?, at t: Double, moment: Bool = false) throws -> Bingo.Value {
         if r.second != nil { return try readPair(r, for: kept, at: t) }
         let (base, found) = lookup(r.name, copy: r.copy, for: kept)
         guard let x = found else {
@@ -91,12 +93,29 @@ extension Scene {
         default:
             break
         }
+        if moment, r.what == "at", let j = target.simulation {
+            let place = simulatedPlace(j, at: t) ?? actsPlace(target, t) ?? { let p = restFrame(target); return (p.x, p.y) }()
+            let q = intoSpace(ofParent: parent, x: place.x, y: place.y, tilt: 0, w: 0, h: 0, at: t)
+            return .point(q.x, q.y)
+        }
         let p = framePose(target, t)?.0 ?? restFrame(target)
         let (px, py, tilt, w, h) = intoSpace(ofParent: parent, x: p.x, y: p.y, tilt: p.tilt, w: p.w, h: p.h, at: t)
         switch r.what {
         case "at": return .point(px, py)
         case "size": return .point(w, h)
         default: return .number(tilt)
+        }
+    }
+
+    /// The acts' value of `a`'s `key` at `t`, as a `frame` formula's `pose` reads it, its formulas left out: while it
+    /// is not in the frame then, its written `at`, `size`, `tilt` or `opacity`.
+    func actsValue(_ a: Actor, key: String, at t: Double) -> Bingo.Value {
+        if let p = (try? posed(a, t, strict: false, frames: false)) ?? nil { return SweptPose(p.0).value(key) }
+        switch key {
+        case "at": return .point(a.x, a.y)
+        case "size": return .point(a.w, a.h)
+        case "tilt": return .number(a.tilt)
+        default: return .number(a.opacity)
         }
     }
 
@@ -199,7 +218,7 @@ extension Scene {
     /// group and a copy worked out from what is known only in a frame. A copy that is no whole number from 0, or past
     /// the copies, reaches nothing here; a frame that makes the read refuses it. `land` and `leave` reach their
     /// thing, though they read no pose.
-    func reached(_ r: (what: String, name: String, copy: Bingo.Expression?, over: Bingo.Over?, offset: Int), for kept: Bingo.Kept) throws -> [Target] {
+    func reached(_ r: Bingo.Call, for kept: Bingo.Kept) throws -> [Target] {
         // A copy that reads a `sum`'s index reads each copy the index runs over.
         if let over = r.over { return try totalReads(r.what, r.name, copy: r.copy!, over: over, for: kept) }
         var k: Int?
@@ -230,8 +249,18 @@ extension Scene {
     /// nothing. For the loop check (`bake` false), `hit` and a simulated thing's `vel` read the bake's record and no
     /// pose, so they read nothing either; for the check across the bake's edge (`bake` true) they read the thing,
     /// since what they give is worked out from the simulation.
+    /// A read made in a moment, `ago` or `at_time`, is a read like any other, except, for the loop check, a simulated
+    /// thing's `at` or `vel`: the bake answers that with none of the thing's formulas worked out, so it reads only
+    /// what the thing's acts' place is worked out from, its group, the shapes it is built from and those it travels
+    /// along (`dependencies` with no reads).
     func frameReads(bake: Bool) throws -> [Target: [Target]] {
+        try readEdges(bake: bake).reads
+    }
+
+    /// `frameReads`, and beside it each read edge `[x, y]` that only reads made in a moment give.
+    func readEdges(bake: Bool) throws -> (reads: [Target: [Target]], moments: Set<[Target]>) {
         var reads: [Target: [Target]] = [:]
+        var now = Set<[Target]>(), then = Set<[Target]>()
         let things = groups.indices.map { Target.group($0) } + actors.indices.map { Target.shape($0) }
         for x in things {
             let a = actor(x)
@@ -243,18 +272,24 @@ extension Scene {
                     var targets = try reached(r, for: kept)
                     if r.what == "land" || r.what == "leave" { continue }
                     if !bake, r.what == "hit" { continue }
-                    if !bake, r.what == "vel" { targets.removeAll { actor($0).simulation != nil } }
+                    if !bake, r.moment, r.what == "at" || r.what == "vel" {
+                        targets = targets.flatMap { y in actor(y).simulation == nil ? [y] : dependencies(y, reads: [:]).map(\.thing) }
+                    } else if !bake, r.what == "vel" {
+                        targets.removeAll { actor($0).simulation != nil }
+                    }
                     reads[x, default: []].append(contentsOf: targets)
+                    for y in targets { if r.moment { then.insert([x, y]) } else { now.insert([x, y]) } }
                 }
             }
         }
-        return reads
+        return (reads, then.subtracting(now))
     }
 
     /// Refuses, when the scene is read, a `frame` read `frameReads` refuses, and a loop of things that passes
-    /// through a read: each thing's pose would be worked out from its own.
+    /// through a read: each thing's pose would be worked out from its own. A loop through a read made in a moment is
+    /// a thing reading its own past, which has no end either, and the refusal says so.
     func checkReads() throws {
-        let reads = try frameReads(bake: false)
+        let (reads, moments) = try readEdges(bake: false)
         let things = groups.indices.map { Target.group($0) } + actors.indices.map { Target.shape($0) }
         // A loop through a read edge `x → y` is a way back from `y` to `x`.
         for x in things {
@@ -279,8 +314,14 @@ extension Scene {
                     at = back.from
                 }
                 var text = "`\(label(x))` reads `\(label(y))`"
-                for s in steps { text += ", which \(s.how) `\(label(s.to))`" }
-                throw LivenError("\(text): a thing cannot read itself, through others or not")
+                var inMoment = moments.contains([x, y]), from = y
+                for s in steps {
+                    text += ", which \(s.how) `\(label(s.to))`"
+                    if s.how == "reads", moments.contains([from, s.to]) { inMoment = true }
+                    from = s.to
+                }
+                let moment = inMoment ? ", at any moment: only a simulated thing's earlier place, which the bake keeps, may be read by itself" : ""
+                throw LivenError("\(text): a thing cannot read itself, through others or not\(moment)")
             }
         }
     }

@@ -144,6 +144,26 @@ struct SimulationStore: Equatable {
         return (k == frontier ? last : segment(k)).values[i]
     }
 
+    /// The whole state at step `m`, from `first` to the frontier: the frontier's own, a checkpointed store's from
+    /// `segment`, a dense store's rebuilt from what it keeps, with the touches found by then. A step formula's `ago`
+    /// reads the simulation as it was through this.
+    func state(at m: Int, segment: (Int) -> SimulationState) -> SimulationState {
+        precondition(first <= m && m <= frontier, "step \(m) is outside \(first)…\(frontier)")
+        if m == frontier { return last }
+        if every != nil { return segment(m) }
+        var out = SimulationState(things: start.count)
+        for i in start.indices {
+            guard let s = start[i], m >= s else { continue }
+            let j = m - s
+            out.on[i] = true
+            out.x[i] = x[i][j]; out.y[i] = y[i][j]
+            out.vx[i] = vx[i][j]; out.vy[i] = vy[i][j]
+            if !values[i].isEmpty { out.values[i] = values[i][j] }
+        }
+        out.hits = last.hits.filter { $0.value <= m }
+        return out
+    }
+
     /// How fast thing `i` moves at `t`, in pixels a second; nil while its acts hold it.
     func velocity(_ i: Int, at t: Double, segment: (Int) -> SimulationState = { _ in fatalError("a dense store") }) -> (x: Double, y: Double)? {
         value(i, at: t, velocity: true, segment)

@@ -159,8 +159,13 @@ public final class Scene: Drawing {
         var frame: [String: Bingo.Kept] = [:]
         /// Its `physics`: simulated from a moment on, or moved by its acts and colliding; nil for a thing with none.
         var physics: Physics? = nil
+        /// Its `echo`: its earlier selves drawn behind it; nil for a thing with none.
+        var echo: Echo? = nil
         /// For a simulated thing, its index among the simulation's things; nil for every other.
         var simulation: Int? = nil
+        /// Which thing it is, as a `frame` formula's reader finds it: set for every shape and group once the scene
+        /// has built them, and the key a `MomentMemo` keeps its values under.
+        var target: Target? = nil
     }
     struct Pose {
         var x: Double, y: Double, w: Double, h: Double, tilt: Double, alpha = 1.0, morph = 0.0, outline: PathData? = nil
@@ -221,6 +226,12 @@ public final class Scene: Drawing {
     let physics: PhysicsSettings
     /// The things it simulates; nil for a scene with none, which never bakes.
     let simulation: Simulation?
+    /// True when any `frame` formula, or any simulated thing's `step` formula, reads another moment with `ago` or
+    /// `at_time`: only then is a pass worked out with a `MomentMemo`.
+    let hasMoments: Bool
+    /// Per shape, the groups whose `echo` is drawn just before it, outermost first: each group with an echo goes
+    /// before the first shape under it, in draw order, that is not hidden.
+    private(set) var echoStarts: [Int: [Int]] = [:]
     /// The simulation as far as it is worked out, read through `store` under `storeLock`.
     var published: SimulationStore?
     let storeLock = NSLock()
@@ -239,9 +250,9 @@ public final class Scene: Drawing {
 
     static let glow = 0.3
     /// The keys every shape takes, beside its kind's own.
-    public static let shapeKeys = ["kind", "like", "id", "at", "corner", "size", "tilt", "skew", "pivot", "opacity", "index", "shadow", "in", "on", "clip", "trace", "trace_width", "fly", "appear", "enter", "move", "accent", "draw", "tuck", "exit", "leave", "blink", "type", "hide", "lock", "each", "frame", "physics"]
+    public static let shapeKeys = ["kind", "like", "id", "at", "corner", "size", "tilt", "skew", "pivot", "opacity", "index", "shadow", "in", "on", "clip", "trace", "trace_width", "fly", "appear", "enter", "move", "accent", "draw", "tuck", "exit", "leave", "blink", "type", "hide", "lock", "each", "frame", "physics", "echo"]
     /// The keys a group takes, and with `prop`, `id` and `with` a prop's use.
-    public static let groupKeys = ["at", "tilt", "skew", "scale", "opacity", "in", "on", "clip", "trace", "trace_width", "fit", "fly", "appear", "enter", "move", "accent", "exit", "leave", "blink", "hide", "lock", "each", "frame", "physics"]
+    public static let groupKeys = ["at", "tilt", "skew", "scale", "opacity", "in", "on", "clip", "trace", "trace_width", "fit", "fly", "appear", "enter", "move", "accent", "exit", "leave", "blink", "hide", "lock", "each", "frame", "physics", "echo"]
     /// The keys of a shape's `frame`, in the order they are worked out; a group's has no `size`, being sized by `scale`.
     public static let frameKeys = ["at", "size", "tilt", "opacity"]
 
@@ -265,6 +276,34 @@ public final class Scene: Drawing {
             }
             out[k] = kept
         }
+        return out
+    }
+
+    /// A thing's `echo`: `count` copies of it, each as it stood `gap` seconds before the last, behind it, the
+    /// farthest faintest with `fade`.
+    struct Echo: Equatable {
+        var count = 6, gap = 0.04, fade = true
+    }
+
+    /// A shape's or group's `echo`; nil where it gives none.
+    static func readEcho(_ t: Table) throws -> Echo? {
+        guard let raw = t.values["echo"] else { return nil }
+        guard raw is [String: Any], let e = try t.table("echo") else {
+            throw LivenError("\(t.here("echo")) is \(BingoValues.shown(raw)): it is a table, as `echo = { count = 6, gap = 0.04 }`")
+        }
+        try e.only(["count", "gap", "fade"])
+        var out = Echo()
+        if let v = e.values["count"] {
+            guard let c = Table.double(v), c == c.rounded(), (1...32).contains(c) else {
+                throw LivenError("\(e.here("count")) is a whole number from 1 to 32")
+            }
+            out.count = Int(c)
+        }
+        if let v = e.values["gap"] {
+            guard let g = Table.double(v), g > 0, g.isFinite else { throw LivenError("\(e.here("gap")) is a number of seconds above 0") }
+            out.gap = g
+        }
+        out.fade = try e.bool("fade", or: true)
         return out
     }
 
@@ -939,7 +978,7 @@ public final class Scene: Drawing {
             groups.append(Actor(
                 name: groupNames[i], shape: nil, x: r.x, y: r.y, w: r.w, h: r.h, tilt: r.tilt, index: 0, shadow: false,
                 enter: try readEnter(r.table, x: r.x, y: r.y, group: true, base: r.address), moves: try readMoves(r.table, aspect: nil, group: true, base: r.address, track: track), accents: try readAccents(r.table, group: true, base: r.address), tuck: nil, exit: try readExit(r.table, group: true, base: r.address), parent: r.parent, clip: try clipShape(r.table, own: nil), trace: try traceShape(r.table, own: nil), blink: try readBlink(r.table), prop: groupProps[i], address: r.address,
-                hide: try r.table.bool("hide"), lock: try r.table.bool("lock"), opacity: try Scene.opacity(r.table) ?? 1, skewX: r.skewX, skewY: r.skewY, copy: r.copy, frame: try Scene.readFrame(r.table, group: true), physics: try Scene.readPhysics(r.table, copy: r.copy, time: time)))
+                hide: try r.table.bool("hide"), lock: try r.table.bool("lock"), opacity: try Scene.opacity(r.table) ?? 1, skewX: r.skewX, skewY: r.skewY, copy: r.copy, frame: try Scene.readFrame(r.table, group: true), physics: try Scene.readPhysics(r.table, copy: r.copy, time: time), echo: try Scene.readEcho(r.table)))
             // A prop's use with no `id` is named for its prop and its count, `phone#1`; drawn alone it is written nowhere.
             guard r.address != nil else { continue }
             guard first(r) else { continue }
@@ -977,7 +1016,7 @@ public final class Scene: Drawing {
                 name: "\(r.kind) \(n + 1)", shape: shape, x: r.x, y: r.y, w: r.w, h: r.h, tilt: r.tilt,
                 index: try s.number("index", or: Double(n)), shadow: try s.bool("shadow", or: true),
                 enter: enter, moves: moves, accents: try readAccents(s, group: false, base: r.address, shape: shape, kind: r.kind), draws: try readDraws(s, shape: shape, kind: r.kind, base: r.address, traced: traced.contains(n)), tuck: tuck, exit: exit, parent: r.parent, clip: try clipShape(s, own: n), trace: try traceShape(s, own: n), operands: try operands(s, shape, own: n), blink: try readBlink(s), type: try readType(s, characters: shape.characters), address: r.address, kind: r.kind,
-                hide: try s.bool("hide"), lock: try s.bool("lock"), opacity: try Scene.opacity(s) ?? 1, skewX: r.skewX, skewY: r.skewY, pivot: r.pivot, copy: r.copy, frame: try Scene.readFrame(s, group: false), physics: try Scene.readPhysics(s, copy: r.copy, time: time)))
+                hide: try s.bool("hide"), lock: try s.bool("lock"), opacity: try Scene.opacity(s) ?? 1, skewX: r.skewX, skewY: r.skewY, pivot: r.pivot, copy: r.copy, frame: try Scene.readFrame(s, group: false), physics: try Scene.readPhysics(s, copy: r.copy, time: time), echo: try Scene.readEcho(s)))
             // A prop's shapes are the prop file's to name, and take no `id` in the scene.
             if r.address != nil, r.parent.flatMap({ groupProps[$0] }) == nil, first(r) {
                 if let id = try s.string("id") {
@@ -1061,8 +1100,13 @@ public final class Scene: Drawing {
         }
         // The simulated things, each told its index. A picture is one frame in a state, and simulates nothing.
         self.simulation = picture == nil ? Simulation.make(actors: &actors, groups: &groups, settings: settings) : nil
+        for n in actors.indices { actors[n].target = .shape(n) }
+        for i in groups.indices { groups[i].target = .group(i) }
         self.actors = actors
         self.groups = groups
+        hasMoments = (groups + actors).contains { a in
+            a.frame.values.contains { $0.readsMoment } || (a.simulation != nil && a.physics?.step.values.contains { $0.readsMoment } == true)
+        }
         var named: [String: Target] = [:]
         for (id, n) in ids { named[id] = .shape(n) }
         for (i, name) in groupNames.enumerated() { named[name] = .group(i) }
@@ -1109,6 +1153,15 @@ public final class Scene: Drawing {
             case .through(let t): try bake(through: t)
             case .later: break
             }
+        }
+        func depth(_ i: Int) -> Int {
+            var d = 0, up = groups[i].parent
+            while let g = up, d <= groups.count { d += 1; up = groups[g].parent }
+            return d
+        }
+        for i in groups.indices.sorted(by: { (depth($0), $0) < (depth($1), $1) }) where groups[i].echo != nil {
+            guard let n = actors.indices.first(where: { isUnder($0, group: i) && !hidden(actors[$0]) }) else { continue }
+            echoStarts[n, default: []].append(i)
         }
     }
 
@@ -1446,6 +1499,8 @@ public final class Scene: Drawing {
     /// The `frame` formulas of `a` worked out at `t` over `p`, the pose its acts give: `at`, `size`, `tilt` and
     /// `opacity` in that order, each with that pose's value for its key as `pose`. A failure, or a value of the wrong
     /// kind, throws when strict and leaves the acts' value when not.
+    /// A formula's `ago` and `at_time` read the scene as it stood at their moment: `pose` the acts' value for the key
+    /// then, and every reader at that time, in the space of `a`'s group as it stood then.
     func applyFrame(_ a: Actor, to p: inout Pose, at t: Double, strict: Bool) throws {
         let acts = p
         for key in Scene.frameKeys {
@@ -1458,12 +1513,21 @@ public final class Scene: Drawing {
             default: given = .number(acts.alpha)
             }
             let value: Bingo.Value
-            do {
-                value = try kept.evaluate(t: t, pose: given, read: { try self.read($0, for: kept, reader: a, at: t) }, strict: strict)
+            let memo = a.target.flatMap { thing in MomentMemo.current.map { ($0, thing) } }
+            let slot = memo.map { MomentMemo.Key(thing: $0.1, key: Scene.frameKeys.firstIndex(of: key)!, t: t.bitPattern) }
+            if let memo, let slot, let known = memo.0.values[slot] {
+                value = known
+            } else { do {
+                value = try kept.evaluate(t: t, pose: given, read: { try self.read($0, for: kept, reader: a, at: t) }, strict: strict, moment: { u in
+                    (pose: kept.readsPose ? self.actsValue(a, key: key, at: u) : given,
+                     read: { try self.read($0, for: kept, parent: a.parent, at: u, moment: true) },
+                     names: [:])
+                })
+                if let memo, let slot { memo.0.values[slot] = value }
             } catch let failure as Bingo.Failure {
                 guard strict else { continue }
                 throw LivenError("`\(kept.path)` is `\(kept.text)`: \(failure)")
-            }
+            } }
             switch (key, value) {
             case ("at", .point(let x, let y)): p.x = x; p.y = y
             case ("size", .point(let w, let h)): p.w = w; p.h = h
@@ -1657,13 +1721,17 @@ public final class Scene: Drawing {
     /// how many times its size the whole frame is drawn: `ctx` is already scaled by it, and since a shadow's
     /// offset and blur are not, every shadow is multiplied by it here.
     func paint(_ ctx: CGContext, _ t: Double, ground: Double, shadowScale: Double, scale: Double = 1) throws {
-        let shadow = env.style.shadow
-        for a in actors {
+        try MomentMemo.during(hasMoments) { for (n, a) in actors.enumerated() {
             // A hidden thing, or one in a hidden group, draws nothing: not its shape, not its cell's light.
             if hidden(a) { continue }
+            // Its echoes, and those of each group whose first shape drawn it is, behind it, each under its own gate.
+            for i in echoStarts[n] ?? [] {
+                try paintEcho(ctx, groups[i].echo!, actors.indices.filter { isUnder($0, group: i) && !hidden(actors[$0]) }, at: t, ground: ground, shadowScale: shadowScale, scale: scale)
+            }
+            if let echo = a.echo { try paintEcho(ctx, echo, [n], at: t, ground: ground, shadowScale: shadowScale, scale: scale) }
             // What casts a shadow is drawn alone (`ShadowGate`): the style's shadow, a cell's light, and a shape
             // that is not composited, which may cast its own.
-            if (a.tuck?.light ?? false) || (a.shape.map { a.shadow || !$0.composited } ?? false) { ShadowGate.enterAlone() } else { ShadowGate.enterBeside() }
+            if drawnAlone(a) { ShadowGate.enterAlone() } else { ShadowGate.enterBeside() }
             defer { ShadowGate.leave() }
             if let k = a.tuck, k.light, let allIn {
                 // The cell's light: up as its shape arrives, held, then down with every other cell's on one clock.
@@ -1681,54 +1749,83 @@ public final class Scene: Drawing {
                     ctx.restoreGState()
                 }
             }
-            guard let shape = a.shape, let (p, since) = a.parent == nil ? pose(a, t) : framePose(a, t) else { continue }
-            if a.blink != nil || a.parent != nil, dark(a, t) { continue }
-            // A typing line: nothing of it before its first character, and once whole it is an untyped line.
-            let shown = typed(a, t)
-            if shown == 0 { continue }
-            var land = 0.0
-            if case .fly(let e) = a.enter { land = e.land } else if case .appear(let e) = a.enter { land = e.at }
-            let frame = ShapeFrame(w: p.w, h: p.h, alpha: p.alpha, morph: p.morph, sinceLand: since, t: t, land: land, gone: Scene.gone(a, groups: groups), restW: a.parent == nil ? a.w : a.w * restScale(a), typed: shown.flatMap { $0 < (shape.characters ?? 0) ? $0 : nil }, scale: scale, drawn: drawn(a, t), outline: p.outline, path: p.path, draws: !a.draws.isEmpty, hand: a.draws.contains { $0.hand }, tint: p.tint)
-            ctx.saveGState()
-            if !clip(ctx, a, t) {
-                ctx.restoreGState()
-                continue
+            try paintShape(ctx, a, at: t, ground: ground, shadowScale: shadowScale, scale: scale)
+        } }
+    }
+
+    /// Whether an actor is drawn alone under `ShadowGate`: it casts the style's shadow, lights a cell, or is a shape
+    /// that is not composited, which may cast its own.
+    func drawnAlone(_ a: Actor) -> Bool {
+        (a.tuck?.light ?? false) || (a.shape.map { a.shadow || !$0.composited } ?? false)
+    }
+
+    /// The copies of an echo: the shapes `shapes` as they stood at `t − j·gap` for `j` from `count` down to 1, the
+    /// farthest first, each faded by `(count + 1 − j) / (count + 1)` with `fade`, with no style shadow, each under
+    /// the gate its own shape is drawn under.
+    func paintEcho(_ ctx: CGContext, _ echo: Echo, _ shapes: [Int], at t: Double, ground: Double, shadowScale: Double, scale: Double) throws {
+        for j in stride(from: echo.count, through: 1, by: -1) {
+            let fade = echo.fade ? Double(echo.count + 1 - j) / Double(echo.count + 1) : 1
+            for n in shapes {
+                if drawnAlone(actors[n]) { ShadowGate.enterAlone() } else { ShadowGate.enterBeside() }
+                defer { ShadowGate.leave() }
+                try paintShape(ctx, actors[n], at: t - Double(j) * echo.gap, ground: ground, shadowScale: shadowScale, scale: scale, fade: fade, castsShadow: false)
             }
-            if shape.composited {
-                if a.shadow {
-                    ctx.setShadow(offset: CGSize(width: 0, height: shadow.dy * shadowScale * scale), blur: shadow.blur * shadowScale * scale, color: CGColor(srgbRed: 0, green: 0, blue: 0, alpha: shadow.alpha * ground))
-                }
-                if p.isPlain {
-                    ctx.translateBy(x: p.x, y: p.y)
-                    if p.tilt != 0 { ctx.rotate(by: p.tilt * .pi / 180) }
-                } else {
-                    ctx.concatenate(p.frameMatrix(group: false))
-                }
-                if p.alpha > 0 {
-                    ctx.saveGState()
-                    ctx.setAlpha(p.alpha)
-                    // The layer is as large as what the shape draws, with room for the edges' soft pixels, where
-                    // the shape can say; a layer the size of the frame for every shape is most of a frame's cost.
-                    if let ink = shape.extent(frame, env) {
-                        ctx.beginTransparencyLayer(in: ink.insetBy(dx: -2, dy: -2), auxiliaryInfo: nil)
-                    } else {
-                        ctx.beginTransparencyLayer(auxiliaryInfo: nil)
-                    }
-                    try shape.draw(ctx, frame, env)
-                    ctx.endTransparencyLayer()
-                    ctx.restoreGState()
-                }
+        }
+    }
+
+    /// One shape as it stands at `t`, clipped and traced as it is then: nothing while it is not in the frame, dark
+    /// or not yet typed. `fade` multiplies its alpha; `castsShadow` false draws it with no style shadow.
+    func paintShape(_ ctx: CGContext, _ a: Actor, at t: Double, ground: Double, shadowScale: Double, scale: Double, fade: Double = 1, castsShadow: Bool = true) throws {
+        let shadow = env.style.shadow
+        guard let shape = a.shape, let (posed, since) = a.parent == nil ? pose(a, t) : framePose(a, t) else { return }
+        var p = posed
+        if fade != 1 { p.alpha *= fade }
+        if a.blink != nil || a.parent != nil, dark(a, t) { return }
+        // A typing line: nothing of it before its first character, and once whole it is an untyped line.
+        let shown = typed(a, t)
+        if shown == 0 { return }
+        var land = 0.0
+        if case .fly(let e) = a.enter { land = e.land } else if case .appear(let e) = a.enter { land = e.at }
+        let frame = ShapeFrame(w: p.w, h: p.h, alpha: p.alpha, morph: p.morph, sinceLand: since, t: t, land: land, gone: Scene.gone(a, groups: groups), restW: a.parent == nil ? a.w : a.w * restScale(a), typed: shown.flatMap { $0 < (shape.characters ?? 0) ? $0 : nil }, scale: scale, drawn: drawn(a, t), outline: p.outline, path: p.path, draws: !a.draws.isEmpty, hand: a.draws.contains { $0.hand }, tint: p.tint)
+        ctx.saveGState()
+        if !clip(ctx, a, t) {
+            ctx.restoreGState()
+            return
+        }
+        if shape.composited {
+            if a.shadow && castsShadow {
+                ctx.setShadow(offset: CGSize(width: 0, height: shadow.dy * shadowScale * scale), blur: shadow.blur * shadowScale * scale, color: CGColor(srgbRed: 0, green: 0, blue: 0, alpha: shadow.alpha * ground))
+            }
+            if p.isPlain {
+                ctx.translateBy(x: p.x, y: p.y)
+                if p.tilt != 0 { ctx.rotate(by: p.tilt * .pi / 180) }
             } else {
-                if p.isPlain {
-                    ctx.translateBy(x: p.x, y: p.y)
-                    ctx.rotate(by: p.tilt * .pi / 180)
+                ctx.concatenate(p.frameMatrix(group: false))
+            }
+            if p.alpha > 0 {
+                ctx.saveGState()
+                ctx.setAlpha(p.alpha)
+                // The layer is as large as what the shape draws, with room for the edges' soft pixels, where
+                // the shape can say; a layer the size of the frame for every shape is most of a frame's cost.
+                if let ink = shape.extent(frame, env) {
+                    ctx.beginTransparencyLayer(in: ink.insetBy(dx: -2, dy: -2), auxiliaryInfo: nil)
                 } else {
-                    ctx.concatenate(p.frameMatrix(group: false))
+                    ctx.beginTransparencyLayer(auxiliaryInfo: nil)
                 }
                 try shape.draw(ctx, frame, env)
+                ctx.endTransparencyLayer()
+                ctx.restoreGState()
             }
-            ctx.restoreGState()
+        } else {
+            if p.isPlain {
+                ctx.translateBy(x: p.x, y: p.y)
+                ctx.rotate(by: p.tilt * .pi / 180)
+            } else {
+                ctx.concatenate(p.frameMatrix(group: false))
+            }
+            try shape.draw(ctx, frame, env)
         }
+        ctx.restoreGState()
     }
 
     /// Narrows `ctx` to the outlines an actor is drawn inside at `t`: its own `clip` and every group's it is in, each

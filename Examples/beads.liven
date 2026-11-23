@@ -1,0 +1,34 @@
+size = [1080, 1080]
+fps = 30
+end = 6
+
+[style]
+name = "liven"
+
+# A string of beads following a leader round a loop. The leader is moved by
+# its acts, along a loop of two curves, and draws its own trail with `echo`:
+# eight copies of itself, each as it stood 0.03 s before the last, fading.
+# The beads are one disc made eight times with `each`; bead `i` stands where
+# the leader stood 0.12 × (i + 1) seconds ago, read with `ago`, and is a
+# little smaller than the one before it, so the string trails off.
+#
+# Drawn with `liven render --frames` in a release build: 1.8 s for its 181
+# frames, PNGs written, about 100 frames a second.
+
+[[shape]]
+kind = "disc"
+id = "bead"
+each = 8
+color = "teal"
+at = [540, 300]
+size = 60
+frame = { at = "= ago(0.12 * (i + 1), at('leader'))", size = "= pose * (1 - 0.08 * i)" }
+
+[[shape]]
+kind = "disc"
+id = "leader"
+color = "amber"
+at = [540, 300]
+size = 70
+echo = { count = 8, gap = 0.03 }
+move = { at = 0.25, dur = 5.5, along = "M 0 0 C 360 0 360 480 0 480 C -360 480 -360 0 0 0", ease = "linear" }

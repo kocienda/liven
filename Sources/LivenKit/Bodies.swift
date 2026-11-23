@@ -300,7 +300,7 @@ extension Scene {
 
     /// Refuses, when the scene is read, a `hit` of two things that are not both colliding or of which neither is
     /// simulated, and an `overlaps` naming a thing that has no body. A pair's two reads come next to each other.
-    func checkPairs(_ calls: [(what: String, name: String, copy: Bingo.Expression?, over: Bingo.Over?, offset: Int)], for kept: Bingo.Kept) throws {
+    func checkPairs(_ calls: [Bingo.Call], for kept: Bingo.Kept) throws {
         var n = 0
         while n + 1 < calls.count {
             let r = calls[n]

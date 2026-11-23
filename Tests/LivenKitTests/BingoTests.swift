@@ -560,6 +560,77 @@ final class BingoTests: XCTestCase {
         XCTAssertEqual(asked, ["burst"], "the load's sweep records the beat")
     }
 
+    // MARK: - Another moment
+
+    /// A frame whose `pose` is `[u, 0]` and whose every read gives `u`, at any moment `u`.
+    let stubMoment: (Double) throws -> (pose: Bingo.Value?, read: (Bingo.Read) throws -> Bingo.Value, names: [String: Bingo.Value]) = { u in
+        (pose: .point(u, 0), read: { _ in .number(u) }, names: [:])
+    }
+
+    func atMoment(_ text: String, t: Double, program: Bingo.Program = Bingo.Program()) throws -> Bingo.Value {
+        let kept = try Bingo.Kept(text: text, scope: Bingo.Scope(program: program), path: "shape[0].frame.at")
+        return try kept.evaluate(t: t, pose: .point(t, 0), read: { _ in .number(t) }, strict: true, moment: stubMoment)
+    }
+
+    func testAgoAndAtTimeWorkAFormulaOutAtAnotherMoment() throws {
+        XCTAssertEqual(try atMoment("= ago(0.5, t)", t: 2), .number(1.5))
+        XCTAssertEqual(try atMoment("= at_time(2, t * 10)", t: 7), .number(20))
+        XCTAssertEqual(try atMoment("= ago(1, ago(1, t))", t: 5), .number(3), "a moment inside a moment shifts again")
+        XCTAssertEqual(try atMoment("= ago(-0.5, t)", t: 1), .number(1.5), "a negative number reads ahead")
+        XCTAssertEqual(try atMoment("= ago(1, pose)", t: 3), .point(2, 0), "`pose` is the moment's")
+        XCTAssertEqual(try atMoment("= ago(2, at('a'))", t: 5), .number(3), "a reader reads the moment")
+        XCTAssertEqual(try atMoment("= t + ago(t, t)", t: 4), .number(4), "the time is worked out in the frame as it is")
+        let program = try Bingo.Program(parsing: """
+        let now = t
+        fn back(x) = ago(1, x + t)
+        """)
+        XCTAssertEqual(try atMoment("= ago(1, now)", t: 3, program: program), .number(2), "a `let` read inside sees the moment's `t`")
+        XCTAssertEqual(try atMoment("= back(10)", t: 3, program: program), .number(12), "a `fn`'s parameter keeps its value inside")
+        XCTAssertEqual(try atMoment("= sum(k, 3, ago(k, t))", t: 5), .number(12), "a `sum`'s index keeps its value inside")
+    }
+
+    func testAMomentIsRefusedWhereItCannotBeRead() throws {
+        func parseRefusal(_ text: String, line: UInt = #line) -> String {
+            do { try Bingo.parse(text); XCTFail("`\(text)` was not refused", line: line) } catch { return "\(error)" }
+            return ""
+        }
+        XCTAssertTrue(parseRefusal("= ago(1)").contains("`ago(seconds, formula)` takes a number of seconds and a formula, as `ago(0.1, at('ball'))`"))
+        XCTAssertTrue(parseRefusal("= at_time(1, 2, 3)").contains("`at_time(time, formula)` takes a time and a formula, as `at_time(drop, at('ball'))`"))
+        XCTAssertTrue(failure("= sum(ago, 2, 1)")?.expected.contains("an index of its own for `sum`: `ago`") ?? false)
+        XCTAssertThrowsError(try atMoment("= ago([1, 2], t)", t: 3)) { error in
+            XCTAssertTrue("\(error)".contains("a number for `ago`'s seconds"), "\(error)")
+        }
+        XCTAssertThrowsError(try atMoment("= at_time([1, 2], t)", t: 3)) { error in
+            XCTAssertTrue("\(error)".contains("a number for `at_time`'s time"), "\(error)")
+        }
+        XCTAssertTrue(failure("= ago(1, 2)")?.expected.contains("`ago(…)` is read in each frame") ?? false, "no frame where the file is read")
+        let kept = try Bingo.Kept(text: "= at_time(1, t)", scope: Bingo.Scope(), path: "p")
+        XCTAssertThrowsError(try kept.evaluate(t: 2, pose: nil, read: { _ in .number(0) }, strict: true)) { error in
+            XCTAssertTrue("\(error)".contains("`at_time(…)` is read in each frame"), "a frame that cannot be made again refuses a moment: \(error)")
+        }
+        XCTAssertTrue(blockRefusal("let ago = 1").contains("`ago`"))
+        XCTAssertTrue(blockRefusal("fn at_time(x) = x").contains("`at_time`"))
+        XCTAssertTrue(blockRefusal("fn f(ago) = ago").contains("`ago`"))
+    }
+
+    func testAReadInsideAMomentIsMarked() throws {
+        let program = try Bingo.Program(parsing: """
+        let back = ago(1, at('c'))
+        let here = at('d')
+        """)
+        let scope = Bingo.Scope(program: program)
+        let reads = try Bingo.Kept(text: "= at('a') + ago(at('w', 0) * 0, at('b'))", scope: scope, path: "p").reads()
+        XCTAssertEqual(reads.map(\.name), ["a", "w", "b"])
+        XCTAssertEqual(reads.map(\.moment), [false, false, true], "a read in the moment's time is not in the moment")
+        let both = try Bingo.Kept(text: "= here + ago(1, here)", scope: scope, path: "p").reads()
+        XCTAssertEqual(both.map(\.name), ["d", "d"])
+        XCTAssertEqual(both.map(\.moment), [false, true], "a `let` read now and in a moment is walked each way")
+        XCTAssertEqual(try Bingo.Kept(text: "= back", scope: scope, path: "p").reads().map(\.moment), [true])
+        XCTAssertTrue(try Bingo.Kept(text: "= at('a') + back", scope: scope, path: "p").readsMoment, "through a `let`")
+        XCTAssertTrue(try Bingo.Kept(text: "= at_time(1, t)", scope: scope, path: "p").readsMoment)
+        XCTAssertFalse(try Bingo.Kept(text: "= here + [0, t]", scope: scope, path: "p").readsMoment)
+    }
+
     // MARK: - Parity with a move's arithmetic before Bingo
 
     /// Every `=` string the built-in moves write, filled as `MotionCatalog.expand` fills a use: the params' defaults,

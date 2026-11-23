@@ -448,7 +448,7 @@ final class PhysicsTests: XCTestCase {
 
     func testASceneWithNoPhysicsBakesNothing() throws {
         // The fireworks as they were before their sparks were simulated, held unedited beside the tests.
-        for name in ["Examples/hello.toml", "Tests/LivenKitTests/Fixtures/fireworks-frame/fireworks.liven"] {
+        for name in ["Examples/hello.toml", "Examples/beads.liven", "Tests/LivenKitTests/Fixtures/fireworks-frame/fireworks.liven"] {
             let d = try loadDrawing(scene: package.appendingPathComponent(name))
             XCTAssertFalse(d.needsBake, name)
             XCTAssertEqual(d.bakeSize, 0, name)

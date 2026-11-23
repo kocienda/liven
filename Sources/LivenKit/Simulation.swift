@@ -119,9 +119,16 @@ extension Scene {
         }
         storeLock.unlock()
         var states = [s.checkpoints[c]]
+        let simulation = simulation!
         while states.count < length {
-            // The bake already took every one of these steps without a failure, so re-taking one cannot fail.
-            states.append(try! step(from + states.count, simulation!, states[states.count - 1]))
+            // The bake already took every one of these steps without a failure, so re-taking one cannot fail. A step
+            // formula's `ago` reads this segment's own states and earlier segments' through this, never this one's.
+            let history: (Int) -> SimulationState = { j in
+                if j >= from { return states[j - from] }
+                if j < simulation.first { return SimulationState(things: simulation.things.count) }
+                return self.state(at: j, in: s)
+            }
+            states.append(try! step(from + states.count, simulation, states[states.count - 1], history: history))
         }
         storeLock.lock()
         // Keyed by length too: a segment re-stepped from a store a later bake has since extended is shorter.
@@ -167,9 +174,27 @@ extension Scene {
         if s.frontier < last {
             let from = s.frontier + 1
             var state = s.last
+            // A checkpointed bake whose step formulas read another moment keeps the states since its last checkpoint,
+            // so reading one re-steps nothing.
+            let keepRecent = s.every != nil && simulation.things.contains { $0.physics.step.values.contains { $0.readsMoment } }
+            var recent: [SimulationState] = [], recentFrom = 0
             for k in from...last {
-                state = try step(k, simulation, state)
+                let p = state
+                var rebuilt: [Int: SimulationState] = [:]
+                let history: (Int) -> SimulationState = { j in
+                    if j == k - 1 { return p }
+                    if j < simulation.first { return SimulationState(things: simulation.things.count) }
+                    if !recent.isEmpty, j >= recentFrom { return recent[j - recentFrom] }
+                    if let h = rebuilt[j] { return h }
+                    let h = s.state(at: j, segment: { self.state(at: $0, in: s) })
+                    rebuilt[j] = h
+                    return h
+                }
+                state = try step(k, simulation, p, history: history)
                 s.append(k, state)
+                if keepRecent, let every = s.every {
+                    if (k - s.first) % every == 0 { recent = [state]; recentFrom = k } else if !recent.isEmpty { recent.append(state) }
+                }
                 if let progress, (k - from) % 64 == 63, !progress(last == from ? 1 : Double(k - from) / Double(last - from)) {
                     throw BakeCancelled()
                 }
@@ -187,7 +212,8 @@ extension Scene {
     /// first; the colliding bodies are resolved; and then each thing's `step` formulas replace the values they name,
     /// each worked out from the state at `k − 1`. Pure over the state and `k`, so a checkpoint re-stepped gives the
     /// bake's bits.
-    private func step(_ k: Int, _ simulation: Simulation, _ p: SimulationState) throws -> SimulationState {
+    /// `history` is the whole state at any step before `k`, which a step formula's `ago` and `at_time` read.
+    private func step(_ k: Int, _ simulation: Simulation, _ p: SimulationState, history: @escaping (Int) -> SimulationState) throws -> SimulationState {
         let rate = simulation.rate
         let t = Double(k) / rate, before = Double(k - 1) / rate
         let dt = 1 / rate
@@ -216,7 +242,7 @@ extension Scene {
         }
         collide(k, simulation, p, &s)
         for (i, thing) in simulation.things.enumerated() where p.on[i] && !thing.physics.step.isEmpty {
-            try applySteps(i, thing, k, p, &s)
+            try applySteps(i, thing, k, p, &s, history: history)
         }
         return s
     }
@@ -314,7 +340,11 @@ extension Scene {
     /// Part (4) of step `k` for thing `i`: each `step` formula worked out at `t_k` with `pose` the value the forces
     /// gave its key (a `state` value's own, before), `dt`, `place`, `velocity` and the `state` names as they were at
     /// step `k − 1`, and readers at `t_{k−1}`. A failure, or a value of the wrong kind, is refused with its step.
-    private func applySteps(_ i: Int, _ thing: Simulation.Thing, _ k: Int, _ p: SimulationState, _ s: inout SimulationState) throws {
+    /// A formula's `ago` or `at_time` falls on the step `m` its moment is in: never after `k`, which the bake has not
+    /// made; at `k`, this step's own frame; before it, the formula as the bake worked it out at step `m`, its names as
+    /// step `m − 1` ended (its acts' place and speed and its starting `state` before its handover), `pose` its key's
+    /// value as step `m` was taken, and readers at `t_{m−1}`.
+    private func applySteps(_ i: Int, _ thing: Simulation.Thing, _ k: Int, _ p: SimulationState, _ s: inout SimulationState, history: @escaping (Int) -> SimulationState) throws {
         let rate = Double(physics.rate), t = Double(k) / Double(physics.rate), before = Double(k - 1) / rate
         var names = p.values[i]
         names["dt"] = .number(1 / rate)
@@ -334,7 +364,14 @@ extension Scene {
             }
             let value: Bingo.Value
             do {
-                value = try kept.evaluate(t: t, pose: pose, read: { try self.stepRead($0, for: kept, reader: a, state: p, at: before) }, strict: true, names: names)
+                value = try kept.evaluate(t: t, pose: pose, read: { try self.stepRead($0, for: kept, reader: a, state: p, at: before) }, strict: true, names: names, moment: { u in
+                    let m = Int((u * rate + 1e-9).rounded(.down))
+                    if m > k {
+                        throw Bingo.Failure(offset: 0, expected: "a moment no later than this step: a step formula reads the simulation as it was, never ahead of it")
+                    }
+                    if m == k { return (pose: pose, read: { try self.stepRead($0, for: kept, reader: a, state: p, at: before) }, names: names) }
+                    return self.stepMoment(m, of: i, thing, key: key, kept: kept, history: history)
+                })
             } catch let failure as Bingo.Failure {
                 throw refused(kept, "\(failure)")
             }
@@ -350,6 +387,42 @@ extension Scene {
                 s.values[i][key] = value
             }
         }
+    }
+
+    /// The frame a step formula of thing `i` was worked out in at step `m`, before the step being taken: its names as
+    /// step `m − 1` ended, `pose` its key's value as step `m` was taken (`place` and `velocity` as it ended, a `state`
+    /// value as it began), and readers at `t_{m−1}` over that step's state. Before its handover, its acts' place and
+    /// speed and its starting `state` stand in.
+    private func stepMoment(_ m: Int, of i: Int, _ thing: Simulation.Thing, key: String, kept: Bingo.Kept,
+                            history: @escaping (Int) -> SimulationState) -> (pose: Bingo.Value?, read: (Bingo.Read) throws -> Bingo.Value, names: [String: Bingo.Value]) {
+        let rate = Double(physics.rate), before = Double(m - 1) / rate, at = Double(m) / rate
+        let a = actor(thing.target)
+        let was = history(m - 1), then = history(m)
+        func acts(_ t: Double) -> (x: Double, y: Double) {
+            actsPlace(a, t) ?? { let r = restFrame(a); return (r.x, r.y) }()
+        }
+        var names: [String: Bingo.Value]
+        if was.on[i] {
+            names = was.values[i]
+            names["place"] = .point(was.x[i], was.y[i])
+            names["velocity"] = .point(was.vx[i], was.vy[i])
+        } else {
+            names = thing.physics.state
+            let place = acts(before), v = movingVelocity(a, at: before)
+            names["place"] = .point(place.x, place.y)
+            names["velocity"] = .point(v.x, v.y)
+        }
+        names["dt"] = .number(1 / rate)
+        let pose: Bingo.Value?
+        switch key {
+        case "place":
+            if then.on[i] { pose = .point(then.x[i], then.y[i]) } else { let q = acts(at); pose = .point(q.x, q.y) }
+        case "velocity":
+            if then.on[i] { pose = .point(then.vx[i], then.vy[i]) } else { let v = movingVelocity(a, at: at); pose = .point(v.x, v.y) }
+        default:
+            pose = was.on[i] ? was.values[i][key] : thing.physics.state[key]
+        }
+        return (pose: pose, read: { try self.stepRead($0, for: kept, reader: a, state: was, at: before) }, names: names)
     }
 
     /// What a reader in a step formula of `a` gives at `t`, the step before: a simulated thing's place from that
@@ -455,7 +528,7 @@ extension Scene {
         guard count > swept else { return }
         // Kept as they are worked out, so what the sweep finds is there to be looked at and never worked out again.
         var kept: [Target: [SweptPose?]] = [:]
-        for k in swept..<count {
+        try MomentMemo.during(hasMoments) { for k in swept..<count {
             let at = Double(k) / fps
             for x in framed {
                 do {
@@ -465,7 +538,7 @@ extension Scene {
                     throw LivenError("\(e.description) at t = \(String(format: "%.2f", at)) s (frame \(k))")
                 }
             }
-        }
+        } }
         storeLock.lock()
         for (x, poses) in kept { sweptPoses[x, default: []].append(contentsOf: poses) }
         storeLock.unlock()
