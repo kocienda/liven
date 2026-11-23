@@ -27,6 +27,13 @@ final class Document: NSDocument {
     private(set) var failure: String?
     /// Counts the scenes that have opened, so a window can tell a new drawing from the one it has.
     private(set) var version = 0
+    /// The bake of the newest drawing, when its simulation is still to be worked out: run off the main thread, its
+    /// progress shown in the window's bar, the window keeping the drawing it has until it is in.
+    private(set) var baking = Baking()
+    /// Where the bakes run, one at a time.
+    private let bakeQueue = DispatchQueue(label: "Liven.bake", qos: .userInitiated)
+    /// What stops the bake under way, read by its progress callback off the main thread.
+    private var bakeStop: BakeStop?
 
     private var watcher: PathWatcher?
     /// What the scene was last opened with.
@@ -118,7 +125,7 @@ final class Document: NSDocument {
             }
         }
         prop?.styles = options.styles
-        switch prop.map({ PropDocument.open(url, in: $0) }) ?? SceneLoad.open(url, with: options) {
+        switch prop.map({ PropDocument.open(url, in: $0, bake: .later) }) ?? SceneLoad.open(url, with: options, bake: .later) {
         case .success(let loaded):
             adopt(loaded)
         case .failure(let refused):
@@ -126,10 +133,11 @@ final class Document: NSDocument {
         }
     }
 
-    /// The file in hand drawn, as a prop or as a scene.
+    /// The file in hand drawn, as a prop or as a scene, read and checked whole but its simulation not yet worked
+    /// out: an edit is saved on these checks, and the bake comes after, off the main thread.
     private func draw(_ file: SceneFile) throws -> LoadedScene {
-        if let prop { return try PropDocument.draw(file, in: prop).get() }
-        return try SceneLoad.draw(file, with: options).get()
+        if let prop { return try PropDocument.draw(file, in: prop, bake: .later).get() }
+        return try SceneLoad.draw(file, with: options, bake: .later).get()
     }
 
     /// Edit Prop on a file that is already open: it is drawn in the scene it is now opened from.
@@ -145,6 +153,62 @@ final class Document: NSDocument {
         failure = nil
         version += 1
         others = ChangeDetector.read(watchedOthers)
+        if loaded.drawing.needsBake {
+            startBake(loaded.drawing)
+        } else if baking.running {
+            bakeStop?.stop()
+            baking.cancel()
+        }
+    }
+
+    /// Works out `drawing`'s simulation off the main thread, stopping any bake before it. Its progress is told to
+    /// the windows; when it ends the windows take the drawing, and when it fails the document does not read, in the
+    /// engine's words, until an edit or Undo makes it read again.
+    private func startBake(_ drawing: Drawing) {
+        bakeStop?.stop()
+        let generation = baking.start()
+        let stop = BakeStop()
+        bakeStop = stop
+        bakeQueue.async { [weak self] in
+            var failed: Error?
+            do {
+                try drawing.bake(through: nil) { f in
+                    DispatchQueue.main.async { self?.baked(f, generation: generation) }
+                    return !stop.stopped
+                }
+            } catch {
+                failed = error
+            }
+            DispatchQueue.main.async { self?.bakeEnded(failed, generation: generation) }
+        }
+    }
+
+    private func baked(_ f: Double, generation: Int) {
+        guard baking.isCurrent(generation) else { return }
+        baking.progress(f, generation: generation)
+        for case let controller as DocumentWindowController in windowControllers { controller.bakeProgressed() }
+    }
+
+    private func bakeEnded(_ error: Error?, generation: Int) {
+        if let error {
+            if error is BakeCancelled { return }
+            guard baking.failed("\(error)", generation: generation) else { return }
+            failure = "\(error)"
+        } else {
+            guard baking.finished(generation: generation) else { return }
+        }
+        changed()
+    }
+
+    /// Play was pressed while the bake runs: the window plays once it has the baked drawing.
+    func playWhenBaked() {
+        baking.playWaits = true
+    }
+
+    /// Whether Play was pressed while the bake ran, which it no longer is once asked.
+    func takePlayWait() -> Bool {
+        defer { baking.playWaits = false }
+        return baking.playWaits
     }
 
     /// The files to watch now: the scene and what its last good drawing was made from.
@@ -228,10 +292,16 @@ final class Document: NSDocument {
         if version == before { copy.undo() }
     }
 
-    /// The edits made on a copy and drawn, unsaved: what a drag shows while it is under way. Nil when they do not draw.
-    func preview(_ edit: Edit) -> LoadedScene? {
+    /// The edits made on a copy and drawn, unsaved: what a drag shows while it is under way, at `t`. A small
+    /// simulation is baked as far as `t` first; a larger one is drawn unbaked, its simulated things where their acts
+    /// put them. Nil when they do not draw.
+    func preview(_ edit: Edit, at t: Double) -> LoadedScene? {
         guard failure == nil, let held = scene?.file, let file = try? Editing.preview(edit, on: held) else { return nil }
-        return try? draw(file)
+        guard let drawn = try? draw(file) else { return nil }
+        if drawn.drawing.needsBake, Baking.previewBakes(drawn.drawing) {
+            do { try drawn.drawing.bake(through: t, progress: nil) } catch { return nil }
+        }
+        return drawn
     }
 
     private func undo(_ step: UndoStep) {
@@ -789,6 +859,8 @@ final class Document: NSDocument {
     }
 
     override func close() {
+        bakeStop?.stop()
+        baking.cancel()
         denyAsking(ClaudeCode.stopped)
         prompting?.cancel()
         keepTranscript()
@@ -803,5 +875,23 @@ final class Document: NSDocument {
     /// AppKit never saves the document: every change is written through `SceneFile`.
     override func data(ofType typeName: String) throws -> Data {
         throw LivenError("Liven writes a scene through its edits, not through Save")
+    }
+}
+
+/// Stops a bake from the main thread: its progress callback, off it, reads `stopped` and answers false.
+private final class BakeStop: @unchecked Sendable {
+    private let lock = NSLock()
+    private var flag = false
+
+    var stopped: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return flag
+    }
+
+    func stop() {
+        lock.lock()
+        flag = true
+        lock.unlock()
     }
 }

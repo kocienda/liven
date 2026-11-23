@@ -144,7 +144,10 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// How far the mouse goes from a press before it is a drag, in points.
     static let dragSlop = 3.0
 
-    private var drawing: Drawing? { doc.scene?.drawing }
+    /// The drawing the window shows, its frames, cache, layout and picks: the document's newest once it is baked,
+    /// and until then the one before it.
+    private var installed: Drawing?
+    private var drawing: Drawing? { installed }
     private var playing: Bool { clock != nil }
 
     init(document doc: Document) {
@@ -341,6 +344,9 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
                 self?.onionSettingsChanged()
             }
         }
+        // A scene whose simulation is still being worked out opens on the bake's progress, and its drawing is taken
+        // when the bake is in.
+        if let first = doc.scene?.drawing, Baking.shouldInstall(first) { installed = first }
         install(frame: 0, playing: false)
         findConnection()
         showSubtitle()
@@ -350,13 +356,15 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
 
     // MARK: the drawing
 
-    /// The document read its files again: take the new drawing if there is one, at the time this one was showing,
-    /// and show or clear the bar.
+    /// The document read its files again: take the new drawing if there is one and its simulation is worked out, at
+    /// the time this one was showing, and show or clear the bar. One still baking leaves the window as it is, with
+    /// the bake's progress in the bar; it is taken when the bake is in, and plays then if Play was pressed meanwhile.
     func documentReloaded() {
-        if doc.version != shown, let drawing {
+        if doc.version != shown, let new = doc.scene?.drawing, Baking.shouldInstall(new) {
             let (f, wasPlaying) = Reload.playhead(frame: playhead, playing: playing, from: timeline,
-                                                  to: Timeline(fps: drawing.env.fps, frames: drawing.frames))
-            install(frame: f, playing: wasPlaying)
+                                                  to: Timeline(fps: new.env.fps, frames: new.frames))
+            installed = new
+            install(frame: f, playing: wasPlaying || doc.takePlayWait())
         } else {
             showFailure()
             tellInspector(layout)
@@ -374,7 +382,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         drawFailed = false
         onion.removeAll()
         canvas.onion = nil
-        shown = doc.version
+        // A window with nothing to show while its first drawing bakes has not shown that drawing yet.
+        if installed != nil || doc.scene == nil { shown = doc.version }
         showTimelineParts(of: drawing, file: doc.scene?.file)
         timelineView.endMarker = doc.isProp ? false : doc.scene?.file.map { TimelineBeats.endDrags(in: $0) } ?? false
         timelineView.note = drawing.flatMap { _ in TimelineParts.note(writable: doc.scene?.file != nil) }
@@ -460,14 +469,22 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     }
 
     /// The file as it stands does not read: over a picture, the bar says why; with no picture, the window does.
+    /// While a new drawing bakes, the bar, or the window with no picture yet, says how far it has got.
     private func showFailure() {
+        let bake = doc.failure == nil && doc.version != shown ? doc.baking.text : nil
         if drawing == nil {
             errorBar.message = nil
-            say(doc.failure ?? "The scene did not open.")
+            say(doc.failure ?? bake ?? "The scene did not open.")
         } else {
             // A prop drawn where nothing supplies a beat it names says so: the time reads as 0.
-            errorBar.message = doc.failure ?? hint ?? doc.notice ?? (doc.isProp ? drawing.flatMap { PropDocument.missingBeats($0) } : nil)
+            errorBar.message = doc.failure ?? bake ?? hint ?? doc.notice ?? (doc.isProp ? drawing.flatMap { PropDocument.missingBeats($0) } : nil)
+            errorBar.quiet = doc.failure == nil && bake != nil
         }
+    }
+
+    /// The document's bake has got further: the bar says how far.
+    func bakeProgressed() {
+        showFailure()
     }
 
     /// What one drawn frame of this scene takes in memory, for planning what the cache can hold.
@@ -738,7 +755,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// A drag of the path's points drawn at the playhead without saving, the points where the drag has them.
     private func previewPoints(_ edit: Edit, _ outline: PointEditing.Outline, _ target: PointEditing.Target) {
         pending = edit
-        guard let drawn = doc.preview(edit) else { return }
+        guard let drawn = doc.preview(edit, at: timeline.time(of: playhead)) else { return }
         if let image = try? drawn.drawing.image(at: timeline.time(of: playhead), panels: []) {
             canvas.image = image
             canvas.onion = nil
@@ -864,7 +881,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             }
         case .success(let edit):
             pending = edit
-            guard let drawn = doc.preview(edit) else { return }
+            guard let drawn = doc.preview(edit, at: timeline.time(of: playhead)) else { return }
             let t = timeline.time(of: playhead)
             if let image = try? drawn.drawing.image(at: t, panels: []) {
                 canvas.image = image
@@ -999,7 +1016,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             }
         case .success(let edit):
             pending = edit
-            guard let drawn = doc.preview(edit) else { return }
+            guard let drawn = doc.preview(edit, at: timeline.time(of: playhead)) else { return }
             let time = timeline.time(of: playhead)
             if let image = try? drawn.drawing.image(at: time, panels: []) {
                 canvas.image = image
@@ -1672,6 +1689,11 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     // MARK: playing
 
     private func play() {
+        // A drawing still baking plays once it is in.
+        if doc.baking.running, doc.version != shown {
+            doc.playWhenBaked()
+            return
+        }
         // A still has nothing to play.
         guard drawing != nil, !isStill, !playing, exporting == nil else { return }
         if !loop && playhead == timeline.last { go(to: 0) }
@@ -2135,7 +2157,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// A change the inspector is in the middle of, drawn at the playhead and not saved.
     private func preview(_ edit: Edit) {
         pause()
-        guard let drawn = doc.preview(edit) else { return }
+        guard let drawn = doc.preview(edit, at: timeline.time(of: playhead)) else { return }
         let t = timeline.time(of: playhead)
         if let image = try? drawn.drawing.image(at: t, panels: []) {
             canvas.image = image

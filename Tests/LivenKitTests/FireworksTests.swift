@@ -9,11 +9,16 @@ import XCTest
 /// (`Fixtures/fireworks-load/`, copied unedited): the example's sparks now fall under a `frame` formula, a
 /// parabola where the baked sparks eased to a point, so the guarantee that the load-time rule draws what the baked
 /// sparks draw is held against the files it was made for. The example's own fall is tested on its own.
+///
+/// The example's sparks have since been handed to the simulation, falling under gravity with drag. The fall under a
+/// `frame` formula is held, in the same way, against the files it was made for (`Fixtures/fireworks-frame/`,
+/// copied unedited), and the example's burst and fall under gravity are tested on their own.
 final class FireworksTests: XCTestCase {
     let package = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
     var examples: URL { package.appendingPathComponent("Examples") }
     var baked: URL { package.appendingPathComponent("Tests/LivenKitTests/Fixtures/fireworks-baked") }
     var atLoad: URL { package.appendingPathComponent("Tests/LivenKitTests/Fixtures/fireworks-load") }
+    var underFrame: URL { package.appendingPathComponent("Tests/LivenKitTests/Fixtures/fireworks-frame") }
 
     func testTheRuleDrawsTheFireworkTheBakedSparksDraw() throws {
         let rule = try loadDrawing(prop: atLoad.appendingPathComponent("props/firework.toml"), scene: atLoad.appendingPathComponent("fireworks.liven"), use: "shape[0]")
@@ -51,9 +56,35 @@ final class FireworksTests: XCTestCase {
         XCTAssertEqual(hand.split(separator: "\n", omittingEmptySubsequences: false).count, 298, "297 lines and the last line's end")
     }
 
+    /// A spark of the example is handed to the simulation partway through its burst at the speed its move gave it,
+    /// then falls under its gravity, slowed by its drag: each step its velocity changes by `(g − drag · v) · dt`.
+    func testTheSparksKeepTheirBurst() throws {
+        let firework = try XCTUnwrap(try loadDrawing(prop: examples.appendingPathComponent("props/firework.toml"), scene: examples.appendingPathComponent("fireworks.liven"), use: "shape[0]") as? Scene)
+        // Drawn in its use, the prop holds its shapes under that use: `<use>/outer-spark-1`.
+        guard case .shape(let n)? = firework.named.first(where: { $0.key.hasSuffix("outer-spark-1") })?.value else { return XCTFail("no outer-spark-1 among \(firework.named.keys.sorted())") }
+        let spark = firework.actors[n]
+        let j = try XCTUnwrap(spark.simulation, "the spark is simulated")
+        let physics = try XCTUnwrap(spark.physics)
+        let store = try XCTUnwrap(firework.store)
+        let h = try XCTUnwrap(store.start[j], "handed over")
+        let rate = store.rate
+        XCTAssertEqual(Double(h) / rate, 0.9 + 0.15, accuracy: 0.5 / rate, "at the burst and 0.15")
+        let here = try XCTUnwrap(firework.actsPlace(spark, Double(h) / rate)), was = try XCTUnwrap(firework.actsPlace(spark, Double(h - 1) / rate))
+        let burst = try XCTUnwrap(firework.simulatedVelocity(j, at: Double(h) / rate))
+        XCTAssertGreaterThan(hypot(burst.x, burst.y), 300, "a real burst speed")
+        XCTAssertEqual(burst.x, (here.x - was.x) * rate, accuracy: 0.5)
+        XCTAssertEqual(burst.y, (here.y - was.y) * rate, accuracy: 0.5)
+        let g = try XCTUnwrap(physics.gravity)
+        for k in [h + 1, h + 30, h + 90] {
+            let v = try XCTUnwrap(firework.simulatedVelocity(j, at: Double(k) / rate)), w = try XCTUnwrap(firework.simulatedVelocity(j, at: Double(k + 1) / rate))
+            let expected = g.y - physics.drag * v.y
+            XCTAssertEqual((w.y - v.y) * rate, expected, accuracy: abs(expected) * 0.01 + 1e-6, "step \(k)")
+        }
+    }
+
     /// A spark falls under `frame.at`: `s` seconds into its fall it stands `[0, 130·s²]` below where the fall began.
     func testTheSparksFallUnderTheFormula() throws {
-        let firework = try loadDrawing(prop: examples.appendingPathComponent("props/firework.toml"), scene: examples.appendingPathComponent("fireworks.liven"), use: "shape[0]")
+        let firework = try loadDrawing(prop: underFrame.appendingPathComponent("props/firework.toml"), scene: underFrame.appendingPathComponent("fireworks.liven"), use: "shape[0]")
         let start = 0.9 + 0.55
         let begun = try XCTUnwrap(firework.layout(at: start).items[2].outline, "outer-spark-1 is in the frame as it starts to fall")
         for s in [0.1, 0.4, 0.8] {

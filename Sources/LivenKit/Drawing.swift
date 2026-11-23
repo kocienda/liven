@@ -32,12 +32,22 @@ public protocol Drawing {
     /// What `--guides` draws over the frame at `t`: each path's points and each move's track. None for a drawing
     /// with no paths of its own.
     func guides(at t: Double) -> Guides
+    /// True while the drawing simulates something not yet worked out to its end; false for one with no simulation.
+    var needsBake: Bool { get }
+    /// Works its simulation out to `through` (its end where nil), telling `progress` the share done, which stops it
+    /// by answering false (`BakeCancelled`). Nothing for a drawing with no simulation.
+    func bake(through: Double?, progress: ((Double) -> Bool)?) throws
+    /// Simulated things times steps to its end: how big the whole bake is; 0 with no simulation.
+    var bakeSize: Int { get }
 }
 
 public extension Drawing {
     var fadeOut: (at: Double, dur: Double)? { nil }
     var isStill: Bool { false }
     func guides(at t: Double) -> Guides { Guides() }
+    var needsBake: Bool { false }
+    func bake(through: Double?, progress: ((Double) -> Bool)?) throws {}
+    var bakeSize: Int { 0 }
     var frames: Int { Int((until * env.fps).rounded(.up)) + 1 }
     /// The files it was drawn from: the scene, its style file, its props and pictures (`Env.sources`).
     var sources: [URL] { env.sources }
@@ -69,15 +79,16 @@ public extension Drawing {
 /// folder its props are in; with none, they are in `props/` beside the scene file. `moves` is a library's moves
 /// folder, looked in after `moves/` beside the scene file and before the built-ins, and `fonts` a library's fonts
 /// folder, looked in after `fonts/` beside the scene file and before the Mac's faces.
-public func loadDrawing(scene url: URL, style styleName: String? = nil, styles: URL? = nil, props: URL? = nil, moves: URL? = nil, fonts: URL? = nil, bindings: Bindings = Bindings(), lenient: Bool = false, picture: String? = nil) throws -> Drawing {
+public func loadDrawing(scene url: URL, style styleName: String? = nil, styles: URL? = nil, props: URL? = nil, moves: URL? = nil, fonts: URL? = nil, bindings: Bindings = Bindings(), lenient: Bool = false, picture: String? = nil, bake: BakeExtent = .whole) throws -> Drawing {
     let text = try String(contentsOf: url, encoding: .utf8)
-    return try loadDrawing(text: text, at: url, style: styleName, styles: styles, props: props, moves: moves, fonts: fonts, bindings: bindings, lenient: lenient, picture: picture)
+    return try loadDrawing(text: text, at: url, style: styleName, styles: styles, props: props, moves: moves, fonts: fonts, bindings: bindings, lenient: lenient, picture: picture, bake: bake)
 }
 
 /// A scene's text read into a drawing as if it were the file at `url`: its props, pictures and `.json`-ness are
 /// found from there. An editor draws an edit this way before it is saved.
 /// With a `picture`, a scene is drawn as it stands in that state, or as written for `rest`, with no acts: one frame.
-public func loadDrawing(text: String, at url: URL, style styleName: String? = nil, styles: URL? = nil, props: URL? = nil, moves: URL? = nil, fonts: URL? = nil, bindings: Bindings = Bindings(), lenient: Bool = false, picture: String? = nil) throws -> Drawing {
+/// `bake` is how far a simulation is worked out before it returns: all of it by default.
+public func loadDrawing(text: String, at url: URL, style styleName: String? = nil, styles: URL? = nil, props: URL? = nil, moves: URL? = nil, fonts: URL? = nil, bindings: Bindings = Bindings(), lenient: Bool = false, picture: String? = nil, bake: BakeExtent = .whole) throws -> Drawing {
     let t = Table(try sceneValues(text, at: url), path: "")
     let style = try sceneStyle(t, at: url, style: styleName, styles: styles)
     let size = try t.numbers("size", count: [2]) ?? [1080, 1920]
@@ -93,7 +104,7 @@ public func loadDrawing(text: String, at url: URL, style styleName: String? = ni
     // face may be one of them.
     _ = env.fontCatalog
     switch try t.string("choreography") ?? "scene" {
-    case "scene": return try Scene(t, env, picture: picture)
+    case "scene": return try Scene(t, env, picture: picture, bake: bake)
     case "pile":
         if picture != nil { throw LivenError("a pile has no states: it is drawn at a time, not in a state") }
         return try Pile(t, env)

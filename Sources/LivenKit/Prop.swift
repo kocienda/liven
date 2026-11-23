@@ -85,7 +85,8 @@ enum Props {
     /// A prop's own `id`, as the scene knows it: the use's name, a slash, and the id, so every use has its own.
     static func scoped(_ id: String, in group: String) -> String { "\(group)/\(id)" }
 
-    /// A shape's `clip`, `trace`, `of` and moves' `along` that name one of the prop's own ids, named as the scene knows them.
+    /// A shape's `clip`, `trace`, `of`, moves' `along` and `physics.spring.to` that name one of the prop's own ids,
+    /// named as the scene knows them; and its `frame` and `physics.step` formulas read the names of its own use's prop.
     static func scoping(_ shape: inout [String: Any], ids: Set<String>, group: String) {
         func scope(_ v: Any?) -> Any? {
             guard let s = v as? String, ids.contains(s) else { return v }
@@ -101,13 +102,21 @@ enum Props {
             return t
         }
         if let m = shape["move"] as? [Any] { shape["move"] = m.map(along) } else if let m = shape["move"] { shape["move"] = along(m) }
-        // A formula under `frame` reads the names of its own use's prop.
-        if let frame = shape["frame"] as? [String: Any] {
-            shape["frame"] = frame.mapValues { v -> Any in
+        func namespaced(_ formulas: [String: Any]) -> [String: Any] {
+            formulas.mapValues { v -> Any in
                 guard var kept = v as? Bingo.Kept else { return v }
                 kept.namespace = group
                 return kept
             }
+        }
+        if var physics = shape["physics"] as? [String: Any] {
+            if let spring = physics["spring"] { physics["spring"] = Physics.renamingSprings(spring) { scope($0) ?? $0 } }
+            if let step = physics["step"] as? [String: Any] { physics["step"] = namespaced(step) }
+            shape["physics"] = physics
+        }
+        // A formula under `frame` reads the names of its own use's prop.
+        if let frame = shape["frame"] as? [String: Any] {
+            shape["frame"] = namespaced(frame)
         }
     }
 
@@ -255,6 +264,7 @@ enum Props {
                         if let id = d["id"] as? String { d["id"] = "\(id)-\(k + 1)" }
                     }
                     try BingoValues.keepFrame(&d, at: place, in: inner)
+                    try BingoValues.keepStep(&d, at: place, in: inner)
                     let (worked, w) = try BingoValues.evaluate(d, at: place, in: inner)
                     made.append((i, place, worked as! [String: Any], w as? [String: Any] ?? [:], copy))
                 }

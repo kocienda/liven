@@ -18,10 +18,13 @@ public enum TimelinePart: Equatable {
     case still(String)
     /// A `go` of the scene, by its place among the gos: what a bar it made and its marker on the ruler select.
     case go(Int)
+    /// The stretch the simulation moves the thing at `thing`: its `physics` bar.
+    case simulation(thing: SceneFile.Address)
 
     /// The part a bar on a row is: for a named move's bar, the use (`enter`, `accent` at its entry), not the act it
     /// became.
     public static func of(_ bar: TimelineBar, on row: TimelineRow) -> TimelinePart {
+        if bar.kind == .simulating { return .simulation(thing: row.address) }
         if let state = bar.state { return .go(state.go) }
         if let named = bar.named { return .act(thing: row.address, act: named.key, entry: named.index) }
         return .act(thing: row.address, act: bar.act, entry: bar.entry)
@@ -41,6 +44,9 @@ public enum TimelinePart: Equatable {
             return stills.contains { $0.name == name } ? self : nil
         case .go(let k):
             return goes.contains { $0.index == k } ? self : nil
+        case .simulation(let thing):
+            guard selection.addresses == [thing], let row = rows.first(where: { $0.address == thing }) else { return nil }
+            return row.bars.contains { $0.kind == .simulating } ? self : nil
         case .act(let thing, _, _):
             guard selection.addresses == [thing], let row = rows.first(where: { $0.address == thing }) else { return nil }
             return (row.bars + row.gates).contains { names($0, on: row) } ? self : nil

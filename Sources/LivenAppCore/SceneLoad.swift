@@ -25,10 +25,11 @@ public struct LoadFailure: Error, CustomStringConvertible {
 public enum SceneLoad {
     /// The scene at `url`, read and drawn as `liven` would with the same arguments. A style or prop file opened as a
     /// scene is refused here, by the engine, with the key it does not know.
-    public static func load(_ url: URL, styles: URL? = nil, props: URL? = nil, moves: URL? = nil, fonts: URL? = nil, bindings: Bindings = Bindings(), lenient: Bool = false) -> Result<LoadedScene, LoadFailure> {
+    /// `bake` says how far its simulation is worked out as it is read; `.later` leaves it all for `Drawing.bake`.
+    public static func load(_ url: URL, styles: URL? = nil, props: URL? = nil, moves: URL? = nil, fonts: URL? = nil, bindings: Bindings = Bindings(), lenient: Bool = false, bake: BakeExtent = .whole) -> Result<LoadedScene, LoadFailure> {
         do {
             let file = url.pathExtension.lowercased() == "json" ? nil : try SceneFile(contentsOf: url)
-            let drawing = try loadDrawing(scene: url, styles: styles, props: props, moves: moves, fonts: fonts, bindings: bindings, lenient: lenient)
+            let drawing = try loadDrawing(scene: url, styles: styles, props: props, moves: moves, fonts: fonts, bindings: bindings, lenient: lenient, bake: bake)
             return .success(LoadedScene(file: file, drawing: drawing))
         } catch {
             return .failure(LoadFailure("\(error)"))
@@ -38,17 +39,17 @@ public enum SceneLoad {
     /// The scene at `url` as the app opens it: leniently, as `liven check` does, so a cell the bindings do not name
     /// draws as a stand-in rect; with the styles folder and the bindings file `with` names. A bindings file that does
     /// not read refuses the open, in its own words.
-    public static func open(_ url: URL, with options: OpenOptions) -> Result<LoadedScene, LoadFailure> {
-        do { return load(url, styles: options.styles, moves: options.moves, fonts: options.fonts, bindings: try bindings(options), lenient: true) }
+    public static func open(_ url: URL, with options: OpenOptions, bake: BakeExtent = .whole) -> Result<LoadedScene, LoadFailure> {
+        do { return load(url, styles: options.styles, moves: options.moves, fonts: options.fonts, bindings: try bindings(options), lenient: true, bake: bake) }
         catch { return .failure(LoadFailure("\(error)")) }
     }
 
     /// A scene file in hand, edited and perhaps not yet saved, drawn as `open` would draw it from its own place.
     /// With a `picture`, the scene as it stands in that state, with no timing.
-    public static func draw(_ file: SceneFile, with options: OpenOptions, picture: String? = nil) -> Result<LoadedScene, LoadFailure> {
+    public static func draw(_ file: SceneFile, with options: OpenOptions, picture: String? = nil, bake: BakeExtent = .whole) -> Result<LoadedScene, LoadFailure> {
         guard let url = file.url else { return .failure(LoadFailure("the scene has no file to be drawn from")) }
         do {
-            let drawing = try loadDrawing(text: file.text, at: url, styles: options.styles, moves: options.moves, fonts: options.fonts, bindings: try bindings(options), lenient: true, picture: picture)
+            let drawing = try loadDrawing(text: file.text, at: url, styles: options.styles, moves: options.moves, fonts: options.fonts, bindings: try bindings(options), lenient: true, picture: picture, bake: bake)
             return .success(LoadedScene(file: file, drawing: drawing))
         } catch {
             return .failure(LoadFailure("\(error)"))

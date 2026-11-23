@@ -1080,6 +1080,7 @@ final class TimelineLanesView: NSView {
         case .moving: return .systemBlue
         case .leaving: return .systemOrange
         case .gating: return .systemPurple
+        case .simulating: return .systemTeal
         }
     }
 

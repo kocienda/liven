@@ -380,8 +380,18 @@ public enum Bingo {
             guard start <= end, let tokens = try? Bingo.tokens(Array(chars[..<end]), from: start) else { return nil }
             var changed = false
             for (k, t) in tokens.enumerated().reversed() {
-                guard case .quoted(let q) = t.kind, k >= 2, tokens[k - 1].symbol == "(",
-                      let reader = tokens[k - 2].name, Bingo.readers.contains(reader),
+                guard case .quoted(let q) = t.kind, k >= 2 else { continue }
+                // The call the quoted value is a value of: back past any value before it to its `(`.
+                var j = k - 1, depth = 0
+                while j >= 0 {
+                    if tokens[j].symbol == ")" { depth += 1 }
+                    if tokens[j].symbol == "(" { if depth == 0 { break }; depth -= 1 }
+                    j -= 1
+                }
+                guard j >= 1, let reader = tokens[j - 1].name else { continue }
+                // A reader's first value is a name; a two-name reader's every quoted value is one.
+                let first = j == k - 1
+                guard ((Bingo.readers.contains(reader) || reader == "vel") && first) || Bingo.pairReaders.contains(reader),
                       let new = name(q), new != q else { continue }
                 chars.replaceSubrange((t.offset + 1)..<(t.offset + 1 + q.count), with: Array(new))
                 changed = true
@@ -573,6 +583,7 @@ public enum Bingo {
             if each != nil { all.formUnion(["i", "n"]) }
             if frame != nil { all.formUnion(["frame_w", "frame_h"]) }
             if now != nil { all.formUnion(["t", "pose"]) }
+            if let now { all.formUnion(now.names.keys) }
             return all.sorted()
         }
     }
@@ -585,6 +596,9 @@ public enum Bingo {
         let pose: Value?
         /// What a reader gives: where another thing stands, its size or tilt, when it lands or leaves.
         let read: (Read) throws -> Value
+        /// The names a step formula reads beside these: `dt`, `place`, `velocity` and its thing's `state` values,
+        /// each as it was at the step before. Empty for a `frame` formula.
+        var names: [String: Value] = [:]
     }
 
     /// One reader call: `at('window-2')` is `what` `at`, `name` `window-2`, no copy.
@@ -595,10 +609,35 @@ public enum Bingo {
         /// The copy of an `each` it reads, from 0; nil for the thing itself.
         let copy: Int?
         let offset: Int
+        /// The second thing a two-name reader reads, `hit` or `overlaps`, and its copy.
+        var second: String? = nil
+        var secondCopy: Int? = nil
     }
 
     /// The five readers, each `reader(name)` or `reader(name, k)`.
     static let readers: Set<String> = ["at", "size", "tilt", "land", "leave"]
+
+    /// The readers of bodies, which a file's own `let` or `fn` of the same name replaces [P10]. `hit` and
+    /// `overlaps` read two things, each a quoted name with an optional copy.
+    static let bodyReaders: Set<String> = ["vel", "hit", "overlaps"]
+    static let pairReaders: Set<String> = ["hit", "overlaps"]
+
+    /// The two things a two-name reader's values name, each its quoted name and its copy's expression, as
+    /// `hit('a', ka, 'b', kb)` writes them; nil where they are not two quoted names each with at most one copy.
+    static func pair(_ args: [Expression]) -> [(name: String, copy: Expression?)]? {
+        var out: [(name: String, copy: Expression?)] = []
+        var k = 0
+        while k < args.count {
+            guard case .quoted(let name) = args[k].kind else { return nil }
+            var copy: Expression?
+            if k + 1 < args.count {
+                if case .quoted = args[k + 1].kind {} else { copy = args[k + 1]; k += 1 }
+            }
+            out.append((name, copy))
+            k += 1
+        }
+        return out.count == 2 ? out : nil
+    }
 
     /// The most `sum` adds up: a count past it is refused, so every formula ends.
     static let totalLimit = 1_000
@@ -654,19 +693,21 @@ public enum Bingo {
                 case .name(let s):
                     if !totals.contains(where: { $0.index == s }), let l = scope.program.lets[s], seen.insert("let " + s).inserted { walk(l.body, []) }
                 case .call(let f, let args):
-                    if Bingo.readers.contains(f), let first = args.first, case .quoted(let name) = first.kind {
+                    func over(_ copy: Expression?) -> Over? {
+                        guard let copy else { return nil }
+                        var names = Set<String>(), calls = Set<String>()
+                        copy.references(names: &names, calls: &calls)
+                        guard let inner = totals.last(where: { names.contains($0.index) }) else { return nil }
+                        var bare = false
+                        if case .name(let s) = copy.kind, s == inner.index { bare = true }
+                        return Over(count: inner.count, bare: bare, indices: totals.map(\.index))
+                    }
+                    if Bingo.readers.contains(f) || (f == "vel" && scope.program.functions[f] == nil), let first = args.first, case .quoted(let name) = first.kind {
                         let copy = args.count > 1 ? args[1] : nil
-                        var over: Over?
-                        if let copy {
-                            var names = Set<String>(), calls = Set<String>()
-                            copy.references(names: &names, calls: &calls)
-                            if let inner = totals.last(where: { names.contains($0.index) }) {
-                                var bare = false
-                                if case .name(let s) = copy.kind, s == inner.index { bare = true }
-                                over = Over(count: inner.count, bare: bare, indices: totals.map(\.index))
-                            }
-                        }
-                        out.append((f, name, copy, over, e.offset))
+                        out.append((f, name, copy, over(copy), e.offset))
+                    } else if Bingo.pairReaders.contains(f), scope.program.functions[f] == nil, let two = Bingo.pair(args) {
+                        // Both things, one entry each and next to each other, so a check of the pair finds them together.
+                        for thing in two { out.append((f, thing.name, thing.copy, over(thing.copy), e.offset)) }
                     } else if let fn = scope.program.functions[f], seen.insert("fn " + f).inserted {
                         walk(fn.body, [])
                     }
@@ -710,9 +751,10 @@ public enum Bingo {
         /// The formula worked out at `t`, with `pose` the acts' value for its key. Strict is the load's sweep over
         /// every frame time, in the scope it was kept with; not strict is every draw, where a beat a prop's host did
         /// not give is 0 and is recorded nowhere, since a draw may run on any thread [P14].
-        func evaluate(t: Double, pose: Value?, read: @escaping (Read) throws -> Value, strict: Bool) throws -> Value {
+        /// `names` are a step formula's own names, read right after a function's parameters.
+        func evaluate(t: Double, pose: Value?, read: @escaping (Read) throws -> Value, strict: Bool, names: [String: Value] = [:]) throws -> Value {
             var s = scope
-            s.now = Now(t: t, pose: pose, read: read)
+            s.now = Now(t: t, pose: pose, read: read, names: names)
             if !strict, s.missing != nil { s.missing = { _ in 0 } }
             return try Bingo.evaluate(expression, in: s)
         }
@@ -791,6 +833,7 @@ public enum Bingo {
 
         mutating func name(_ s: String, at offset: Int) throws -> Value {
             if let v = params[s] { return v }
+            if let v = scope.now?.names[s] { return v }
             if let each = scope.each {
                 if s == "i" { return .number(Double(each.i)) }
                 if s == "n" { return .number(Double(each.n)) }
@@ -852,6 +895,8 @@ public enum Bingo {
             if f == "sum" {
                 throw Failure(offset: offset, expected: "`sum(k, count, formula)` takes an index's name, a count and a formula, as `sum(k, n, at('boid', k))`")
             }
+            if Bingo.pairReaders.contains(f) { return try readPair(f, args, at: offset) }
+            if f == "vel" { return try read(f, args, at: offset) }
             guard let builtIn = Bingo.functions[f] else {
                 let there = (Array(scope.program.functions.keys) + Array(Bingo.functions.keys)).sorted()
                 throw Failure(offset: offset, expected: "`\(f)` is not a function (there are: \(there.joined(separator: ", ")))")
@@ -904,6 +949,31 @@ public enum Bingo {
                 throw Failure(offset: offset, expected: "`\(signature)` takes a curve's name in quotes and a number, not a point")
             }
             return .number(curve.value(f))
+        }
+
+        /// A two-name reader's call, `hit('a', 'b')` or `overlaps('a', ka, 'b', kb)`, checked and handed to the frame's
+        /// `read` with both things.
+        mutating func readPair(_ f: String, _ args: [Expression], at offset: Int) throws -> Value {
+            guard let two = Bingo.pair(args) else {
+                throw Failure(offset: offset, expected: "`\(f)('a', ka, 'b', kb)` takes two things' names in quotes, each with an optional copy, as `\(f)('ball', 'floor')`")
+            }
+            guard let now = scope.now else { throw Failure(offset: offset, expected: Bingo.readInEachFrame("`\(f)(…)`")) }
+            var copies: [Int?] = []
+            for thing in two {
+                guard let e = thing.copy else { copies.append(nil); continue }
+                let k = try number(e, "the copy `\(f)` reads")
+                guard k >= 0, k == k.rounded() else {
+                    throw Failure(offset: e.offset, expected: "a copy that is a whole number from 0, not \(Props.written(k))")
+                }
+                copies.append(Int(k))
+            }
+            do {
+                return try now.read(Read(what: f, name: two[0].name, copy: copies[0], offset: offset, second: two[1].name, secondCopy: copies[1]))
+            } catch let failure as Failure {
+                throw Failure(offset: offset, expected: failure.expected)
+            } catch {
+                throw Failure(offset: offset, expected: "\(error)")
+            }
         }
 
         /// A reader's call, `at('x')` or `at('x', k)`, checked and handed to the frame's `read` (Spec S02).
@@ -1227,6 +1297,18 @@ public enum Bingo {
             "  leave('name', k)  when it leaves the frame",
             "  A name is quoted, a thing's `id` or a group's name; a thing may not read itself, through others or not.",
             "  A copy may be a sum's index: `sum(k, 4, at('boid', k)) * 0.25` is where four boids' centre is.",
+            "  vel('name', k)    how fast it moves, a point in px/s",
+            "  hit('a', ka, 'b', kb)       when two colliding things first touched; the scene's end + 1 if never",
+            "  overlaps('a', ka, 'b', kb)  1 while their bodies overlap now, else 0",
+            "",
+            "Physics: a thing is simulated from `from` on, its place worked out step by step and kept when the file is read.",
+            "  [physics]    gravity = [0, 1800], rate = 120 (steps a second), walls = true or [\"bottom\", \"left\", \"right\"]",
+            "  physics = { from, mass, gravity, drag, spring, collide, body, flock, pushed, state, step } on a [[shape]] or a group",
+            "  spring = { to = \"anchor\", stiffness = 50, damping = 5, length = 0 }; collide = { bounce = 0.5, friction = 0.2 }",
+            "  flock = { radius = 120, separation = 1, alignment = 1, cohesion = 1, speed }; pushed = false: moved by its acts, colliding",
+            "  state = { heat = 0 }: its own values; step = { heat = \"= heat + dt\" }: formulas replacing place, velocity or a state value",
+            "  In a step formula: dt, the step's length; t; place and velocity, in the frame's pixels; each state value by name;",
+            "  pose, what the forces gave the key this step; all as the step before ended. Readers read a step ago.",
             "",
             "A ring of 16:",
             "  [[shape]]",

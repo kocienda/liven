@@ -299,10 +299,24 @@ extension Scene {
         return false
     }
 
+    /// What holds an actor's place, size and tilt for a gesture at `t`, or nil where the gesture is refused. A simulated
+    /// thing at or after its handover is where the simulation has it, so its place is held by what held it then, and its
+    /// size and tilt, which its acts still own, by what holds them at `t`; nil if an act is under way at either moment.
+    func holders(_ a: Actor, _ t: Double) -> SceneLayout.Holders? {
+        if let i = a.simulation {
+            let handover = handoverTime(of: i)
+            if t >= handover {
+                guard let then = actsHolders(a, handover), let now = actsHolders(a, t) else { return nil }
+                return SceneLayout.Holders(place: then.place, size: now.size, tilt: now.tilt)
+            }
+        }
+        return actsHolders(a, t)
+    }
+
     /// What holds an actor's place at `t` by its own acts, or nil while one of them is under way. The windows are
     /// the ones `pose` moves it in: a flight to its landing, an appearance until it has grown to its size, and each
     /// move, tuck and exit from its start to its end.
-    func holders(_ a: Actor, _ t: Double) -> SceneLayout.Holders? {
+    func actsHolders(_ a: Actor, _ t: Double) -> SceneLayout.Holders? {
         switch a.enter {
         case .still: break
         case .fly(let e): if t >= e.land - e.flight && t < e.land { return nil }

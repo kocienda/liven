@@ -1,0 +1,48 @@
+size = [1080, 1080]
+fps = 30
+end = 6
+
+[style]
+name = "liven"
+
+# Eight balls dropped together onto a moving paddle and a floor that rises.
+# The balls are one shape copied by `each`, simulated from the start: gravity
+# pulls them down, they bounce off one another, off the frame's edges, and
+# off the paddle and the floor, which their acts move and which push the
+# balls without being pushed. Each ball dims from the moment it first lands
+# on the floor.
+
+[physics]
+gravity = [0, 1500]
+walls = true
+
+[[shape]]
+kind = "rect"
+id = "floor"
+color = "teal"
+at = [540, 1000]
+size = [1000, 40]
+move = { at = 2.5, dur = 1.5, to = [540, 860] }
+physics = { pushed = false, collide = { bounce = 0.4, friction = 0.3 } }
+
+[[shape]]
+kind = "rect"
+id = "paddle"
+color = "violet"
+at = [240, 620]
+size = [240, 30]
+move = [
+  { at = 0.8, dur = 1.4, to = [840, 620] },
+  { at = 3, dur = 1.4, to = [240, 620] },
+]
+physics = { pushed = false, collide = { bounce = 0.6 } }
+
+[[shape]]
+kind = "disc"
+id = "ball"
+each = 8
+color = "pink"
+at = "= [150 + i * 110, 160 + 50 * mod(i, 2)]"
+size = 60
+physics = { mass = "= 1 + mod(i, 3)", collide = { bounce = 0.7, friction = 0.1 } }
+frame = { opacity = "= if t > hit('ball', i, 'floor') then 0.6 else 1" }

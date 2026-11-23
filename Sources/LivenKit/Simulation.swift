@@ -1,0 +1,467 @@
+import Foundation
+
+/// How far a scene's simulation is worked out when the scene is read: all of it, as far as a moment, or none yet,
+/// for a caller that bakes it later (`Drawing.bake(through:progress:)`), off the main thread.
+public enum BakeExtent: Equatable {
+    case whole
+    case through(Double)
+    case later
+}
+
+/// A bake stopped by its progress callback.
+public struct BakeCancelled: Error {}
+
+/// The things a scene simulates, in the bake's one fixed order: shapes in file order, copies consecutive, then
+/// groups in name order. A thing moved by its acts that collides (`pushed = false`) is not among them: it is one of
+/// the `pushers`, bodies the simulation reads and never moves.
+struct Simulation {
+    struct Thing {
+        let target: Scene.Target
+        let physics: Physics
+        /// The first step it may be handed over at: its `from` on the grid.
+        let from: Int
+    }
+    let things: [Thing]
+    let rate: Double
+    /// The things that push and are not pushed, in the same order.
+    var pushers: [Scene.Target] = []
+    /// The flocks: each the things of one run of copies that flock together, by index, in the things' order.
+    var flocks: [[Int]] = []
+    /// For each thing, the index of its flock in `flocks`; nil for a thing that does not flock.
+    var flockOf: [Int?] = []
+
+    /// The step at or after time `t` on a grid of `rate` steps a second: a time within a hair of a step is that step.
+    static func step(atOrAfter t: Double, rate: Double) -> Int {
+        Int((t * rate - 1e-9).rounded(.up))
+    }
+
+    /// The simulated things of a scene's shapes and groups, each told its index; nil where there are none.
+    static func make(actors: inout [Scene.Actor], groups: inout [Scene.Actor], settings: PhysicsSettings) -> Simulation? {
+        let rate = Double(settings.rate)
+        var things: [Thing] = []
+        func add(_ a: inout Scene.Actor, _ target: Scene.Target) {
+            guard let p = a.physics, p.simulated else { return }
+            a.simulation = things.count
+            things.append(Thing(target: target, physics: p, from: max(0, step(atOrAfter: p.from, rate: rate))))
+        }
+        for n in actors.indices { add(&actors[n], .shape(n)) }
+        for i in groups.indices { add(&groups[i], .group(i)) }
+        guard !things.isEmpty else { return nil }
+        var simulation = Simulation(things: things, rate: rate)
+        // Flock mates are one run of copies of one entry under one parent. A shape's copies are consecutive, so
+        // the run is keyed by the index of its first; a group's are not (groups stand in name order), so its run is
+        // keyed by its name with its own copy's suffix taken off.
+        struct Run: Hashable { let group: Bool, parent: Int?, first: Int, name: String }
+        var runs: [Run: Int] = [:]
+        simulation.flockOf = Array(repeating: nil, count: things.count)
+        for (i, thing) in things.enumerated() where thing.physics.flock != nil {
+            let run: Run
+            switch thing.target {
+            case .shape(let n):
+                let a = actors[n]
+                run = Run(group: false, parent: a.parent, first: n - (a.copy?.index ?? 0), name: "")
+            case .group(let n):
+                let a = groups[n]
+                let suffix = "-\((a.copy?.index ?? 0) + 1)"
+                let name = a.name.hasSuffix(suffix) ? String(a.name.dropLast(suffix.count)) : a.name
+                run = Run(group: true, parent: a.parent, first: 0, name: name)
+            }
+            if let f = runs[run] {
+                simulation.flocks[f].append(i)
+                simulation.flockOf[i] = f
+            } else {
+                runs[run] = simulation.flocks.count
+                simulation.flockOf[i] = simulation.flocks.count
+                simulation.flocks.append([i])
+            }
+        }
+        simulation.pushers = actors.indices.filter { actors[$0].physics?.pushed == false }.map { .shape($0) }
+            + groups.indices.filter { groups[$0].physics?.pushed == false }.map { .group($0) }
+        return simulation
+    }
+
+    /// The first step of the bake, and the last it needs to reach `t`.
+    var first: Int { things.map(\.from).min()! }
+    func last(through t: Double) -> Int { max(first, Simulation.step(atOrAfter: t, rate: rate)) }
+}
+
+extension Scene {
+    /// The simulation as far as it is worked out; nil before any of it is.
+    var store: SimulationStore? {
+        storeLock.lock()
+        defer { storeLock.unlock() }
+        return published
+    }
+
+    /// Where simulated thing `i` is in the frame at `t`; nil while its acts hold it or the bake has not reached it.
+    func simulatedPlace(_ i: Int, at t: Double) -> (x: Double, y: Double)? {
+        guard let s = store else { return nil }
+        return s.place(i, at: t, segment: { self.state(at: $0, in: s) })
+    }
+
+    /// How fast simulated thing `i` moves at `t`; nil while its acts hold it or the bake has not reached it.
+    func simulatedVelocity(_ i: Int, at t: Double) -> (x: Double, y: Double)? {
+        guard let s = store else { return nil }
+        return s.velocity(i, at: t, segment: { self.state(at: $0, in: s) })
+    }
+
+    /// The whole state at step `k` of a checkpointed store: from the segment holding it, re-stepped from the
+    /// checkpoint before it with the bake's own step, and kept among the four segments most recently read.
+    func state(at k: Int, in s: SimulationStore) -> SimulationState {
+        let (c, from) = s.segment(of: k)
+        let length = s.length(of: c)
+        storeLock.lock()
+        if let n = segments.firstIndex(where: { $0.c == c && $0.states.count == length }) {
+            let hit = segments.remove(at: n)
+            segments.append(hit)
+            storeLock.unlock()
+            return hit.states[k - from]
+        }
+        storeLock.unlock()
+        var states = [s.checkpoints[c]]
+        while states.count < length {
+            // The bake already took every one of these steps without a failure, so re-taking one cannot fail.
+            states.append(try! step(from + states.count, simulation!, states[states.count - 1]))
+        }
+        storeLock.lock()
+        // Keyed by length too: a segment re-stepped from a store a later bake has since extended is shorter.
+        segments.removeAll { $0.c == c }
+        segments.append((c, states))
+        if segments.count > 4 { segments.removeFirst() }
+        storeLock.unlock()
+        return states[k - from]
+    }
+
+    /// When simulated thing `i` is handed over: the step the bake handed it over at, or while the bake has not, the
+    /// first step it may be, at its `from`.
+    func handoverTime(of i: Int) -> Double {
+        let simulation = simulation!
+        let k = store?.start[i] ?? simulation.things[i].from
+        return Double(k) / simulation.rate
+    }
+
+    /// True while there is a simulation not yet worked out to the scene's end.
+    public var needsBake: Bool {
+        guard let simulation else { return false }
+        return (store?.frontier ?? Int.min) < simulation.last(through: until)
+    }
+
+    /// Simulated things times steps to the scene's end: how big the whole bake is. 0 with none.
+    public var bakeSize: Int {
+        guard let simulation else { return 0 }
+        return simulation.things.count * (simulation.last(through: until) - simulation.first + 1)
+    }
+
+    /// Works the simulation out to `through` (the scene's end where nil, and never past it), from where it has
+    /// reached, then works out every `frame` formula over the frames it now covers. `progress` is told the share
+    /// done every 64 steps and stops the bake by answering false, which throws `BakeCancelled` and publishes
+    /// nothing new. One bake runs at a time on a scene; a call that finds the simulation already that far returns.
+    public func bake(through: Double? = nil, progress: ((Double) -> Bool)? = nil) throws {
+        guard let simulation else { return }
+        bakeLock.lock()
+        defer { bakeLock.unlock() }
+        let end = min(through ?? until, until)
+        let last = simulation.last(through: end)
+        var s = store ?? SimulationStore(rate: simulation.rate, first: simulation.first, things: simulation.things.count,
+                                         steps: simulation.last(through: until) - simulation.first + 1)
+        if s.frontier < last {
+            let from = s.frontier + 1
+            var state = s.last
+            for k in from...last {
+                state = try step(k, simulation, state)
+                s.append(k, state)
+                if let progress, (k - from) % 64 == 63, !progress(last == from ? 1 : Double(k - from) / Double(last - from)) {
+                    throw BakeCancelled()
+                }
+            }
+            storeLock.lock()
+            published = s
+            segments.removeAll()
+            storeLock.unlock()
+        }
+        try sweepFrames(through: end)
+    }
+
+    /// One step of the simulation, from the state at step `k − 1`: things whose handover is now take their place and
+    /// velocity from their acts and skip the rest; every other simulated thing moves under its forces, its velocity
+    /// first; the colliding bodies are resolved; and then each thing's `step` formulas replace the values they name,
+    /// each worked out from the state at `k − 1`. Pure over the state and `k`, so a checkpoint re-stepped gives the
+    /// bake's bits.
+    private func step(_ k: Int, _ simulation: Simulation, _ p: SimulationState) throws -> SimulationState {
+        let rate = simulation.rate
+        let t = Double(k) / rate, before = Double(k - 1) / rate
+        let dt = 1 / rate
+        var s = p
+        let flocking = flock(simulation, p)
+        for (i, thing) in simulation.things.enumerated() {
+            if !p.on[i] {
+                guard k >= thing.from, let here = actsPlace(actor(thing.target), t) else { continue }
+                var v = (x: 0.0, y: 0.0)
+                if let was = actsPlace(actor(thing.target), before) { v = ((here.x - was.x) * rate, (here.y - was.y) * rate) }
+                s.on[i] = true
+                s.x[i] = here.x; s.y[i] = here.y
+                s.vx[i] = v.x; s.vy[i] = v.y
+                s.values[i] = thing.physics.state
+                continue
+            }
+            let g = thing.physics.gravity ?? physics.gravity
+            let f = forces(i, thing, k, p)
+            var vx = p.vx[i] + (g.x + f.x + flocking[i].x) * dt, vy = p.vy[i] + (g.y + f.y + flocking[i].y) * dt
+            if let cap = thing.physics.flock?.speed {
+                let speed = (vx * vx + vy * vy).squareRoot()
+                if speed > cap { vx *= cap / speed; vy *= cap / speed }
+            }
+            s.x[i] = p.x[i] + vx * dt; s.y[i] = p.y[i] + vy * dt
+            s.vx[i] = vx; s.vy[i] = vy
+        }
+        collide(k, simulation, p, &s)
+        for (i, thing) in simulation.things.enumerated() where p.on[i] && !thing.physics.step.isEmpty {
+            try applySteps(i, thing, k, p, &s)
+        }
+        return s
+    }
+
+    /// Each thing's acceleration from its flock, from the state at `k − 1`, (0, 0) for one that does not flock. A
+    /// mate's neighbours are its mates in the frame then within its `radius`: it moves away from them, the nearer the
+    /// harder, `separation · 800 · Σ unit(p − q) · (1 − d / radius)`; toward their mean velocity, `alignment · 2 ·
+    /// (mean v − v)`; and toward their mean place, `cohesion · 1.5 · (mean q − p)`. Pairs are taken in index order,
+    /// every pair below 32 mates and those of neighbouring cells of a grid `radius` wide above.
+    private func flock(_ simulation: Simulation, _ p: SimulationState) -> [(x: Double, y: Double)] {
+        var out = Array(repeating: (x: 0.0, y: 0.0), count: simulation.things.count)
+        for mates in simulation.flocks {
+            let present = mates.filter { p.on[$0] }
+            guard present.count > 1, let f = simulation.things[present[0]].physics.flock else { continue }
+            let r = f.radius
+            var sep = Array(repeating: (x: 0.0, y: 0.0), count: present.count)
+            var vel = sep, at = sep
+            var count = Array(repeating: 0, count: present.count)
+            let points = present.map { (x: p.x[$0], y: p.y[$0]) }
+            for (a, b) in Scene.gridPairs(points, cell: r) {
+                let i = present[a], j = present[b]
+                let dx = p.x[i] - p.x[j], dy = p.y[i] - p.y[j]
+                let d = (dx * dx + dy * dy).squareRoot()
+                guard d < r else { continue }
+                if d > 0 {
+                    let w = (1 - d / r) / d
+                    sep[a].x += dx * w; sep[a].y += dy * w
+                    sep[b].x -= dx * w; sep[b].y -= dy * w
+                }
+                vel[a].x += p.vx[j]; vel[a].y += p.vy[j]
+                vel[b].x += p.vx[i]; vel[b].y += p.vy[i]
+                at[a].x += p.x[j]; at[a].y += p.y[j]
+                at[b].x += p.x[i]; at[b].y += p.y[i]
+                count[a] += 1; count[b] += 1
+            }
+            for (a, i) in present.enumerated() where count[a] > 0 {
+                let n = Double(count[a])
+                let ali = (x: vel[a].x / n - p.vx[i], y: vel[a].y / n - p.vy[i])
+                let coh = (x: at[a].x / n - p.x[i], y: at[a].y / n - p.y[i])
+                out[i] = (f.separation * 800 * sep[a].x + f.alignment * 2 * ali.x + f.cohesion * 1.5 * coh.x,
+                          f.separation * 800 * sep[a].y + f.alignment * 2 * ali.y + f.cohesion * 1.5 * coh.y)
+            }
+        }
+        return out
+    }
+
+    /// The acceleration on thing `i` at step `k` beside gravity, from the state at `k − 1`: drag against its velocity,
+    /// and each spring toward its target, `(stiffness · (|D| − length) · unit(D) + damping · (V − v)) / mass`.
+    private func forces(_ i: Int, _ thing: Simulation.Thing, _ k: Int, _ p: SimulationState) -> (x: Double, y: Double) {
+        let ph = thing.physics
+        var ax = -ph.drag * p.vx[i], ay = -ph.drag * p.vy[i]
+        let rate = Double(physics.rate), before = Double(k - 1) / rate
+        for (n, spring) in ph.springs.enumerated() {
+            var target: (x: Double, y: Double), v = (x: 0.0, y: 0.0)
+            if let to = spring.target {
+                target = bakePlace(to, p, before)
+                if let j = actor(to).simulation, p.on[j] {
+                    v = (p.vx[j], p.vy[j])
+                } else {
+                    let was = bakePlace(to, p, Double(k - 2) / rate)
+                    v = ((target.x - was.x) * rate, (target.y - was.y) * rate)
+                }
+            } else {
+                target = anchors[i][n]!
+            }
+            let dx = target.x - p.x[i], dy = target.y - p.y[i]
+            let d = (dx * dx + dy * dy).squareRoot()
+            let pull = d > 0 ? spring.stiffness * (d - spring.length) / d : 0
+            ax += (pull * dx + spring.damping * (v.x - p.vx[i])) / ph.mass
+            ay += (pull * dy + spring.damping * (v.y - p.vy[i])) / ph.mass
+        }
+        return (ax, ay)
+    }
+
+    /// Where `x` is in the frame at `t`, a time of the step before, as the bake reads it: a simulated thing handed
+    /// over by then from the state, anything else as its acts put it, at rest while it is not in the frame. `p` is
+    /// the state at the step before `t`'s step or at it; a simulated thing's own place is read only from the state.
+    private func bakePlace(_ x: Target, _ p: SimulationState, _ t: Double) -> (x: Double, y: Double) {
+        let a = actor(x)
+        if let j = a.simulation, p.on[j] { return (p.x[j], p.y[j]) }
+        let q = (a.simulation != nil ? actsFramePose(a, t) : framePose(a, t)?.0) ?? restFrame(a)
+        return (q.x, q.y)
+    }
+
+    /// A thing's springs' point anchors in the frame: written in its own space, taken through its parent at rest.
+    func springAnchors(_ thing: Simulation.Thing) -> [(x: Double, y: Double)?] {
+        thing.physics.springs.map { spring in
+            guard case .point(let x, let y) = spring.to else { return nil }
+            guard let up = actor(thing.target).parent else { return (x, y) }
+            let m = Scene.mapped(Pose(x: x, y: y, w: 1, h: 1, tilt: 0), through: restFrame(groups[up]), group: false)
+            return (m.x, m.y)
+        }
+    }
+
+    /// Part (4) of step `k` for thing `i`: each `step` formula worked out at `t_k` with `pose` the value the forces
+    /// gave its key (a `state` value's own, before), `dt`, `place`, `velocity` and the `state` names as they were at
+    /// step `k − 1`, and readers at `t_{k−1}`. A failure, or a value of the wrong kind, is refused with its step.
+    private func applySteps(_ i: Int, _ thing: Simulation.Thing, _ k: Int, _ p: SimulationState, _ s: inout SimulationState) throws {
+        let rate = Double(physics.rate), t = Double(k) / Double(physics.rate), before = Double(k - 1) / rate
+        var names = p.values[i]
+        names["dt"] = .number(1 / rate)
+        names["place"] = .point(p.x[i], p.y[i])
+        names["velocity"] = .point(p.vx[i], p.vy[i])
+        let a = actor(thing.target)
+        func refused(_ kept: Bingo.Kept, _ why: String) -> LivenError {
+            LivenError("`\(kept.path)` is `\(kept.text)`: \(why) at t = \(String(format: "%.2f", t)) s (step \(k))")
+        }
+        for key in thing.physics.step.keys.sorted() {
+            let kept = thing.physics.step[key]!
+            let pose: Bingo.Value
+            switch key {
+            case "place": pose = .point(s.x[i], s.y[i])
+            case "velocity": pose = .point(s.vx[i], s.vy[i])
+            default: pose = p.values[i][key]!
+            }
+            let value: Bingo.Value
+            do {
+                value = try kept.evaluate(t: t, pose: pose, read: { try self.stepRead($0, for: kept, reader: a, state: p, at: before) }, strict: true, names: names)
+            } catch let failure as Bingo.Failure {
+                throw refused(kept, "\(failure)")
+            }
+            switch (key, value) {
+            case ("place", .point(let x, let y)): s.x[i] = x; s.y[i] = y
+            case ("velocity", .point(let x, let y)): s.vx[i] = x; s.vy[i] = y
+            case ("place", _), ("velocity", _):
+                throw refused(kept, "a point for `step.\(key)`, not \(value.kind) (\(value))")
+            default:
+                guard value.kind == pose.kind else {
+                    throw refused(kept, "\(pose.kind) for `step.\(key)`, as its starting value is, not \(value.kind) (\(value))")
+                }
+                s.values[i][key] = value
+            }
+        }
+    }
+
+    /// What a reader in a step formula of `a` gives at `t`, the step before: a simulated thing's place from that
+    /// step's state, and everything else as its acts put it, all in the frame's space.
+    func stepRead(_ r: Bingo.Read, for kept: Bingo.Kept, reader a: Actor, state p: SimulationState, at t: Double) throws -> Bingo.Value {
+        if r.second != nil { return try stepReadPair(r, for: kept, state: p, at: t) }
+        let (base, found) = lookup(r.name, copy: r.copy, for: kept)
+        guard let x = found else {
+            if let k = r.copy {
+                let n = copies(of: base)
+                if n > 0 { throw Bingo.Failure(offset: r.offset, expected: "`\(r.name)` has \(n) copies, 0 to \(n - 1), not \(k)") }
+            }
+            throw Bingo.Failure(offset: r.offset, expected: unknown(r.name, for: kept))
+        }
+        let target = actor(x)
+        switch r.what {
+        case "land", "leave":
+            // When a thing lands or leaves comes from its acts, in no space.
+            return try read(r, for: kept, reader: a, at: t)
+        case "size":
+            if case .group = x { throw Bingo.Failure(offset: r.offset, expected: Scene.groupHasNoSize(r.name)) }
+        case "vel":
+            // In the frame's space at the step before: a simulated thing's from the state, any other's as it moves.
+            if let j = target.simulation, p.on[j] { return .point(p.vx[j], p.vy[j]) }
+            let v = movingVelocity(target, at: t)
+            return .point(v.x, v.y)
+        default:
+            break
+        }
+        if r.what == "at", let j = target.simulation, p.on[j] { return .point(p.x[j], p.y[j]) }
+        let pose = target.simulation != nil ? actsFramePose(target, t) : framePose(target, t)?.0
+        let q = pose ?? restFrame(target)
+        switch r.what {
+        case "at": return .point(q.x, q.y)
+        case "size": return .point(q.w, q.h)
+        default: return .number(q.tilt)
+        }
+    }
+
+    /// `hit` and `overlaps` as a step formula reads them at `t`, the step before: a touch the bake had found by then,
+    /// and both bodies as they stood, a simulated one at its place in that step's state.
+    private func stepReadPair(_ r: Bingo.Read, for kept: Bingo.Kept, state p: SimulationState, at t: Double) throws -> Bingo.Value {
+        let (x, y) = try pairTargets(r, for: kept)
+        if r.what == "hit" { return .number(hitTime(x, y, in: p.hits)) }
+        func bodyThen(_ z: Target) -> BodyShape? {
+            let a = actor(z)
+            if let j = a.simulation, p.on[j] {
+                guard let (shape, place) = body(z, pose: { self.actsChainPose($0, t) }) else { return nil }
+                var b = shape
+                b.x = p.x[j] + shape.x - place.x; b.y = p.y[j] + shape.y - place.y
+                return b
+            }
+            return body(z, pose: { self.framePose($0, t)?.0 })?.shape
+        }
+        guard let a = bodyThen(x), let b = bodyThen(y) else { return .number(0) }
+        return .number(BodyShape.contact(a, b, tolerance: 1e-6) == nil ? 0 : 1)
+    }
+
+    /// Where `a`, a simulated thing, is in the frame at `t` by its acts alone, the simulation's place left out for it;
+    /// nil while it is not in the frame. Its `frame` formulas write no place, so they are not worked out.
+    func actsPlace(_ a: Actor, _ t: Double) -> (x: Double, y: Double)? {
+        actsFramePose(a, t, frames: false).map { ($0.x, $0.y) }
+    }
+
+    /// `a`'s whole pose in the frame at `t` by its acts alone; nil while it is not in the frame.
+    func actsFramePose(_ a: Actor, _ t: Double, frames: Bool = true) -> Pose? {
+        guard let (l, _) = try? posed(a, t, strict: false, simulate: false, frames: frames) else { return nil }
+        guard let i = a.parent else { return l }
+        guard let (g, _) = framePose(groups[i], t) else { return nil }
+        return Scene.mapped(l, through: g, group: a.shape == nil)
+    }
+
+    /// Refuses, when the scene is read, a step formula's read of a name no thing has, `size` of a group, a copy
+    /// worked out from what is known only in a frame, a `hit` or `overlaps` of things that cannot touch, and a group
+    /// that pushes holding a simulated shape. What the bake may read across its edge is `checkPhysicsReads`' to
+    /// refuse. Step reads join no loop of reads: the bake reads the step before, so a step may read itself and its
+    /// mates.
+    func checkStepReads() throws {
+        guard let simulation else { return }
+        for thing in simulation.things {
+            for key in thing.physics.step.keys.sorted() {
+                let kept = thing.physics.step[key]!
+                try checkPairs(kept.reads(), for: kept)
+                for r in kept.reads() { _ = try reached(r, for: kept) }
+            }
+        }
+        for x in simulation.pushers {
+            // A group's body is its shapes', so a simulated shape in a group that pushes would push itself.
+            if case .group(let i) = x, let n = actors.indices.first(where: { actors[$0].simulation != nil && isUnder($0, group: i) }) {
+                throw LivenError("`\(label(x)).physics`: `\(label(x))` pushes the simulated things, and its body is its shapes', among them the simulated `\(label(.shape(n)))`: a group that pushes holds no simulated thing")
+            }
+        }
+    }
+
+    /// Every `frame` formula worked out at every frame time up to `through` that it has not been yet, strictly, so a
+    /// formula that fails at some moment is refused with that moment named.
+    func sweepFrames(through: Double) throws {
+        let framed = (groups + actors).filter { !$0.frame.isEmpty }
+        guard !framed.isEmpty else { return }
+        let fps = env.fps
+        let count = Int((min(through, until) * fps).rounded(.up)) + 1
+        guard count > swept else { return }
+        for k in swept..<count {
+            let at = Double(k) / fps
+            for a in framed {
+                do {
+                    _ = try posed(a, at, strict: true)
+                } catch let e as LivenError {
+                    throw LivenError("\(e.description) at t = \(String(format: "%.2f", at)) s (frame \(k))")
+                }
+            }
+        }
+        swept = count
+    }
+}

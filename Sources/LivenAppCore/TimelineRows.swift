@@ -47,6 +47,8 @@ public struct TimelineBar: Equatable {
         case leaving
         /// `blink`, `type`.
         case gating
+        /// The stretch a simulation moves the thing, from its `physics.from`.
+        case simulating
     }
 
     /// The act's key: `fly`, `move`, `blink` and so on.
@@ -252,6 +254,10 @@ public enum TimelineRows {
             let bar = TimelineBar(act: act.name, move: act.move, entry: entry, label: label, kind: kind(of: act.name),
                                   start: act.start, end: act.end, dark: act.dark, template: template, named: act.named)
             if bar.kind == .gating { gates.append(bar) } else { bars.append(bar) }
+        }
+        if let span = item.simulation {
+            bars.append(TimelineBar(act: "physics", move: nil, entry: nil, label: "physics", kind: .simulating,
+                                    start: span.start, end: span.end, dark: []))
         }
         return TimelineRow(address: item.address, depth: depth, name: named ?? name(item, file: file), opens: opens, parent: item.parent,
                            arrives: item.arrives, leaves: item.leaves, bars: bars, gates: gates, hidden: item.hidden, locked: item.locked, framed: item.framed)

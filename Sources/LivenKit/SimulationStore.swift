@@ -1,0 +1,137 @@
+import Foundation
+
+/// The whole simulated system at one step: everything the next step is worked out from, so a step re-run from it
+/// gives the same bits the bake gave.
+struct SimulationState: Equatable {
+    /// Per thing, whether it has been handed over.
+    var on: [Bool]
+    /// Per thing, its place and velocity in the frame's pixels and pixels a second; 0 before its handover.
+    var x: [Double], y: [Double], vx: [Double], vy: [Double]
+    /// Per thing, its own `state` values by name; empty before its handover.
+    var values: [[String: Bingo.Value]]
+    /// The step at which each pair of bodies was first found touching.
+    var hits: [BodyPair: Int] = [:]
+
+    /// The state before any step: nothing handed over.
+    init(things: Int) {
+        on = Array(repeating: false, count: things)
+        x = Array(repeating: 0, count: things)
+        y = x; vx = x; vy = x
+        values = Array(repeating: [:], count: things)
+    }
+}
+
+/// A simulation worked out: each simulated thing's place and velocity in the frame's space at every step from the
+/// one it was handed over at, up to the frontier, the last step worked out. Step `k` is at `k / rate` exactly, so
+/// any frame rate reads the same numbers, and a time between two steps reads the place between them.
+///
+/// Under `denseLimit` (things × steps to the scene's end) every step is kept. Past it the whole state is kept every
+/// `every` steps, and a lookup between two checkpoints is answered by re-stepping from the one before it with the
+/// bake's own step, which the caller supplies as `segment`.
+struct SimulationStore: Equatable {
+    /// Things × steps past which a store keeps checkpoints rather than every step: 2,000,000 `Double`s a value,
+    /// 64 MB for place and velocity. Measured on 1,000 discs falling for 10 s at 120 steps a second (1,201,000
+    /// thing-steps, kept dense), `liven check` in a release build: 0.21 s wall, 108 MB resident at most, 78 MB peak
+    /// footprint, so the limit stands.
+    static var denseLimit = 2_000_000
+
+    let rate: Double
+    /// The first step of the bake: the earliest any thing could be handed over.
+    let first: Int
+    /// The last step worked out; `first - 1` before any.
+    var frontier: Int
+    /// Per thing, the step it was handed over at; nil while it has not been.
+    var start: [Int?]
+    /// Dense: per thing, its place and velocity at each step from `start`.
+    var x: [[Double]], y: [[Double]], vx: [[Double]], vy: [[Double]]
+    /// Checkpointed: the steps between two checkpoints; nil for a dense store.
+    let every: Int?
+    /// Checkpointed: the state at step `first + c · every` for each `c` reached.
+    var checkpoints: [SimulationState] = []
+    /// The state at the frontier, which a later bake continues from.
+    var last: SimulationState
+
+    /// A store for `things` things over `steps` steps to the scene's end, dense under `denseLimit`.
+    init(rate: Double, first: Int, things: Int, steps: Int) {
+        self.rate = rate
+        self.first = first
+        frontier = first - 1
+        start = Array(repeating: nil, count: things)
+        x = Array(repeating: [], count: things)
+        y = x; vx = x; vy = x
+        let size = things * steps
+        every = size > SimulationStore.denseLimit ? (size + SimulationStore.denseLimit - 1) / SimulationStore.denseLimit : nil
+        last = SimulationState(things: things)
+    }
+
+    /// Keeps step `k`'s state, the step after the frontier.
+    mutating func append(_ k: Int, _ state: SimulationState) {
+        for i in state.on.indices where state.on[i] {
+            if start[i] == nil { start[i] = k }
+            if every == nil {
+                x[i].append(state.x[i]); y[i].append(state.y[i])
+                vx[i].append(state.vx[i]); vy[i].append(state.vy[i])
+            }
+        }
+        if let every, (k - first) % every == 0 { checkpoints.append(state) }
+        frontier = k
+        last = state
+    }
+
+    /// The segment step `k` falls in, and the step it begins at, for a checkpointed store.
+    func segment(of k: Int) -> (c: Int, from: Int) {
+        let c = (k - first) / every!
+        return (c, first + c * every!)
+    }
+
+    /// How many steps segment `c` holds: `every`, or fewer for the last, which ends at the frontier.
+    func length(of c: Int) -> Int { min(every!, frontier - (first + c * every!) + 1) }
+
+    /// The stored step at or before `t` and how far `t` is past it towards the next, by the grid's rule: a time
+    /// within a hair of a step is that step.
+    private func locate(_ t: Double) -> (k: Int, f: Double) {
+        let u = t * rate
+        let k = (u + 1e-9).rounded(.down)
+        return (Int(k), u - k)
+    }
+
+    /// Place (`velocity` false) or velocity of thing `i` at step `k`, which it has.
+    private func values(_ i: Int, _ k: Int, velocity: Bool, _ segment: (Int) -> SimulationState) -> (Double, Double) {
+        if every == nil {
+            let j = k - start[i]!
+            return velocity ? (vx[i][j], vy[i][j]) : (x[i][j], y[i][j])
+        }
+        let s = k == frontier ? last : segment(k)
+        return velocity ? (s.vx[i], s.vy[i]) : (s.x[i], s.y[i])
+    }
+
+    /// A value of thing `i` at `t`: nil before its handover or before any step is worked out; past the frontier,
+    /// the frontier's; between two steps, the straight line between them.
+    private func value(_ i: Int, at t: Double, velocity: Bool, _ segment: (Int) -> SimulationState) -> (x: Double, y: Double)? {
+        guard let s = start[i], frontier >= s else { return nil }
+        let (k, f) = locate(t)
+        if k < s { return nil }
+        if k >= frontier { return values(i, frontier, velocity: velocity, segment) }
+        let p = values(i, k, velocity: velocity, segment)
+        if f < 1e-9 { return p }
+        let q = values(i, k + 1, velocity: velocity, segment)
+        return (p.0 + (q.0 - p.0) * f, p.1 + (q.1 - p.1) * f)
+    }
+
+    /// Where thing `i` is in the frame at `t`; nil while its acts hold it. `segment` gives the state at a step, for a
+    /// checkpointed store; a dense one never calls it.
+    func place(_ i: Int, at t: Double, segment: (Int) -> SimulationState = { _ in fatalError("a dense store") }) -> (x: Double, y: Double)? {
+        value(i, at: t, velocity: false, segment)
+    }
+
+    /// Thing `i`'s place and velocity at step `k`, which it has, in a dense store.
+    func state(_ i: Int, step k: Int) -> (x: Double, y: Double, vx: Double, vy: Double) {
+        let j = k - start[i]!
+        return (x[i][j], y[i][j], vx[i][j], vy[i][j])
+    }
+
+    /// How fast thing `i` moves at `t`, in pixels a second; nil while its acts hold it.
+    func velocity(_ i: Int, at t: Double, segment: (Int) -> SimulationState = { _ in fatalError("a dense store") }) -> (x: Double, y: Double)? {
+        value(i, at: t, velocity: true, segment)
+    }
+}

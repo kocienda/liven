@@ -98,13 +98,15 @@ final class ClaudeCodeTests: XCTestCase {
         XCTAssertTrue(prompt.contains(ShapeKinds.listing))
         XCTAssertTrue(prompt.contains(MotionCatalog.text().joined(separator: "\n")))
         XCTAssertTrue(prompt.contains(MotionCatalog.text(moves: MotionCatalog(folders: []).moves).joined(separator: "\n")))
-        // The reference as it stands has both headings, and the part between them is under half the file.
+        // The reference as it stands has both headings, and the part between them is under three fifths of the file:
+        // the part for writing a scene, never the app's manual or the command's pages, which follow it.
         let docs = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("docs/liven.md")
         let whole = try String(contentsOf: docs, encoding: .utf8)
         let part = Reference.writing(whole)
         XCTAssertTrue(part.hasPrefix(Reference.begins))
         XCTAssertFalse(part.contains("\n" + Reference.ends + "\n"))
-        XCTAssertLessThan(part.utf8.count, whole.utf8.count / 2)
+        XCTAssertLessThan(part.utf8.count, whole.utf8.count * 3 / 5)
+        XCTAssertFalse(part.contains("## The app"))
         XCTAssertTrue(part.contains("### The shapes"))
         // What a move may change beside its place reaches both connections.
         XCTAssertTrue(part.contains("#### Paint and opacity on a move"))
@@ -121,6 +123,8 @@ final class ClaudeCodeTests: XCTestCase {
         // Bingo is taught in the part the run is given, and the line saying it was not designed is gone.
         XCTAssertTrue(part.contains("### Bingo"))
         XCTAssertFalse(whole.contains("is designed yet"))
+        // So is physics, with its words and readers.
+        XCTAssertTrue(part.contains("### Physics") && part.contains("pushed = false") && part.contains("hit('a', ka, 'b', kb)"))
     }
 
     /// The AI is told never to make a scene with a program, and is given Bingo as `liven bingo` prints it.

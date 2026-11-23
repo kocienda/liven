@@ -58,6 +58,7 @@ extension Scene {
     /// the frame then, or at rest while it is not in it, taken into the space `a` is written in: through its group's
     /// pose by one scale and one turn where that is the group's whole placement, else through the group's inverse.
     func read(_ r: Bingo.Read, for kept: Bingo.Kept, reader a: Actor, at t: Double) throws -> Bingo.Value {
+        if r.second != nil { return try readPair(r, for: kept, at: t) }
         let (base, found) = lookup(r.name, copy: r.copy, for: kept)
         guard let x = found else {
             if let k = r.copy {
@@ -76,32 +77,17 @@ extension Scene {
             return .number(gone)
         case "size":
             if case .group = x { throw Bingo.Failure(offset: r.offset, expected: Scene.groupHasNoSize(r.name)) }
+        case "vel":
+            // A velocity has no place, so it is taken into the reader's space by the group's mapping less its origin.
+            let v = velocity(x, at: t)
+            let o = intoSpace(ofParent: a.parent, x: 0, y: 0, tilt: 0, w: 0, h: 0, at: t)
+            let q = intoSpace(ofParent: a.parent, x: v.x, y: v.y, tilt: 0, w: 0, h: 0, at: t)
+            return .point(q.x - o.x, q.y - o.y)
         default:
             break
         }
         let p = framePose(target, t)?.0 ?? restFrame(target)
-        var px = p.x, py = p.y, tilt = p.tilt, w = p.w, h = p.h
-        if let i = a.parent {
-            let g = framePose(groups[i], t)?.0 ?? restFrame(groups[i])
-            if Scene.similarity(g) {
-                let s = g.w
-                let dx = (px - g.x) / s, dy = (py - g.y) / s
-                let c = Bingo.cosine(g.tilt), n = Bingo.sine(g.tilt)
-                px = dx * c + dy * n
-                py = -dx * n + dy * c
-                tilt -= g.tilt
-                w /= abs(s)
-                h /= abs(s)
-            } else {
-                let inverse = g.frameMatrix(group: true).inverted()
-                let q = CGPoint(x: px, y: py).applying(inverse)
-                px = Double(q.x)
-                py = Double(q.y)
-                tilt = Scene.turned(tilt, through: inverse)
-                w *= Double(hypot(inverse.a, inverse.b))
-                h *= Double(hypot(inverse.c, inverse.d))
-            }
-        }
+        let (px, py, tilt, w, h) = intoSpace(ofParent: a.parent, x: p.x, y: p.y, tilt: p.tilt, w: p.w, h: p.h, at: t)
         switch r.what {
         case "at": return .point(px, py)
         case "size": return .point(w, h)
@@ -109,8 +95,55 @@ extension Scene {
         }
     }
 
+    /// A place, tilt and size in the frame at `t`, taken into the space of the group `parent` as it stands then, or
+    /// at rest while it is not in the frame: by one scale and one turn where that is the group's whole placement,
+    /// else through the group's inverse. With no parent, as given.
+    func intoSpace(ofParent parent: Int?, x: Double, y: Double, tilt: Double, w: Double, h: Double, at t: Double) -> (x: Double, y: Double, tilt: Double, w: Double, h: Double) {
+        var px = x, py = y, tilt = tilt, w = w, h = h
+        guard let i = parent else { return (px, py, tilt, w, h) }
+        let g = framePose(groups[i], t)?.0 ?? restFrame(groups[i])
+        if Scene.similarity(g) {
+            let s = g.w
+            let dx = (px - g.x) / s, dy = (py - g.y) / s
+            let c = Bingo.cosine(g.tilt), n = Bingo.sine(g.tilt)
+            px = dx * c + dy * n
+            py = -dx * n + dy * c
+            tilt -= g.tilt
+            w /= abs(s)
+            h /= abs(s)
+        } else {
+            let inverse = g.frameMatrix(group: true).inverted()
+            let q = CGPoint(x: px, y: py).applying(inverse)
+            px = Double(q.x)
+            py = Double(q.y)
+            tilt = Scene.turned(tilt, through: inverse)
+            w *= Double(hypot(inverse.a, inverse.b))
+            h *= Double(hypot(inverse.c, inverse.d))
+        }
+        return (px, py, tilt, w, h)
+    }
+
     static func groupHasNoSize(_ name: String) -> String {
         "`\(name)` is a group, which has no size: it is sized by `scale`"
+    }
+
+    /// How fast `x` moves at `t` in the frame, in px/s: a simulated thing handed over by then from the bake, any
+    /// other as `movingVelocity` has it.
+    func velocity(_ x: Target, at t: Double) -> (x: Double, y: Double) {
+        let a = actor(x)
+        if let j = a.simulation, let v = simulatedVelocity(j, at: t) { return v }
+        return movingVelocity(a, at: t)
+    }
+
+    /// How fast `a` moves at `t` in the frame, in px/s, over one step of the simulation's rate: a simulated thing not
+    /// yet handed over by its acts, any other as it stands, and (0, 0) while it is not in the frame.
+    func movingVelocity(_ a: Actor, at t: Double) -> (x: Double, y: Double) {
+        let rate = Double(physics.rate)
+        func place(_ t: Double) -> (x: Double, y: Double)? {
+            a.simulation != nil ? actsPlace(a, t) : framePose(a, t).map { ($0.0.x, $0.0.y) }
+        }
+        guard let now = place(t), let was = place(t - 1 / rate) else { return (0, 0) }
+        return ((now.x - was.x) * rate, (now.y - was.y) * rate)
     }
 
     /// The things a read whose copy reads a `sum`'s index reaches, for the loop check. The copy is first worked out
@@ -157,50 +190,67 @@ extension Scene {
         return out
     }
 
-    /// Refuses, when the scene is read, a `frame` read of a name no thing has, `size` of a group, a copy worked out
-    /// from what is known only in a frame, and a loop of things that passes through a read: each thing's pose would
-    /// be worked out from its own. A copy that is no whole number from 0, or past the copies, adds nothing here; a
-    /// frame that makes the read refuses it.
-    func checkReads() throws {
+    /// The things a read in `kept` reaches, as the scene is read: a name no thing has is refused, as is `size` of a
+    /// group and a copy worked out from what is known only in a frame. A copy that is no whole number from 0, or past
+    /// the copies, reaches nothing here; a frame that makes the read refuses it. `land` and `leave` reach their
+    /// thing, though they read no pose.
+    func reached(_ r: (what: String, name: String, copy: Bingo.Expression?, over: Bingo.Over?, offset: Int), for kept: Bingo.Kept) throws -> [Target] {
+        // A copy that reads a `sum`'s index reads each copy the index runs over.
+        if let over = r.over { return try totalReads(r.what, r.name, copy: r.copy!, over: over, for: kept) }
+        var k: Int?
+        if let e = r.copy {
+            let v: Bingo.Value
+            do {
+                v = try Bingo.evaluate(e, in: kept.scope)
+            } catch let f as Bingo.Failure {
+                throw LivenError("`\(kept.path)` is `\(kept.text)`: the copy `\(r.what)` reads is worked out when the file is read: \(f)")
+            }
+            guard case .number(let d) = v, d >= 0, d == d.rounded(), d < 1e9 else { return [] }
+            k = Int(d)
+        }
+        let (base, found) = lookup(r.name, copy: k, for: kept)
+        guard let target = found else {
+            if k != nil, copies(of: base) > 0 { return [] }
+            throw LivenError("`\(kept.path)`: `\(r.what)('\(r.name)')`: \(unknown(r.name, for: kept))")
+        }
+        if r.what == "size", case .group = target {
+            throw LivenError("`\(kept.path)`: `size('\(r.name)')`: \(Scene.groupHasNoSize(r.name))")
+        }
+        return [target]
+    }
+
+    /// The things each thing's `frame` formulas read, checking each read as the scene is read: a name no thing has,
+    /// `size` of a group, a copy worked out from what is known only in a frame, and a `hit` or `overlaps` of things
+    /// that cannot touch are refused. When a thing lands or leaves comes from its acts, so `land` and `leave` read
+    /// nothing. For the loop check (`bake` false), `hit` and a simulated thing's `vel` read the bake's record and no
+    /// pose, so they read nothing either; for the check across the bake's edge (`bake` true) they read the thing,
+    /// since what they give is worked out from the simulation.
+    func frameReads(bake: Bool) throws -> [Target: [Target]] {
         var reads: [Target: [Target]] = [:]
         let things = groups.indices.map { Target.group($0) } + actors.indices.map { Target.shape($0) }
         for x in things {
             let a = actor(x)
             for key in Scene.frameKeys {
                 guard let kept = a.frame[key] else { continue }
-                for r in kept.reads() {
-                    if let over = r.over {
-                        // A copy that reads a `sum`'s index reads each copy the index runs over.
-                        for target in try totalReads(r.what, r.name, copy: r.copy!, over: over, for: kept) {
-                            reads[x, default: []].append(target)
-                        }
-                        continue
-                    }
-                    var k: Int?
-                    if let e = r.copy {
-                        let v: Bingo.Value
-                        do {
-                            v = try Bingo.evaluate(e, in: kept.scope)
-                        } catch let f as Bingo.Failure {
-                            throw LivenError("`\(kept.path)` is `\(kept.text)`: the copy `\(r.what)` reads is worked out when the file is read: \(f)")
-                        }
-                        guard case .number(let d) = v, d >= 0, d == d.rounded(), d < 1e9 else { continue }
-                        k = Int(d)
-                    }
-                    let (base, found) = lookup(r.name, copy: k, for: kept)
-                    guard let target = found else {
-                        if k != nil, copies(of: base) > 0 { continue }
-                        throw LivenError("`\(kept.path)`: `\(r.what)('\(r.name)')`: \(unknown(r.name, for: kept))")
-                    }
-                    if r.what == "size", case .group = target {
-                        throw LivenError("`\(kept.path)`: `size('\(r.name)')`: \(Scene.groupHasNoSize(r.name))")
-                    }
-                    // When a thing lands or leaves comes from its acts alone, so reading it reads no pose.
+                let calls = kept.reads()
+                try checkPairs(calls, for: kept)
+                for r in calls {
+                    var targets = try reached(r, for: kept)
                     if r.what == "land" || r.what == "leave" { continue }
-                    reads[x, default: []].append(target)
+                    if !bake, r.what == "hit" { continue }
+                    if !bake, r.what == "vel" { targets.removeAll { actor($0).simulation != nil } }
+                    reads[x, default: []].append(contentsOf: targets)
                 }
             }
         }
+        return reads
+    }
+
+    /// Refuses, when the scene is read, a `frame` read `frameReads` refuses, and a loop of things that passes
+    /// through a read: each thing's pose would be worked out from its own.
+    func checkReads() throws {
+        let reads = try frameReads(bake: false)
+        let things = groups.indices.map { Target.group($0) } + actors.indices.map { Target.shape($0) }
         // A loop through a read edge `x → y` is a way back from `y` to `x`.
         for x in things {
             for y in reads[x] ?? [] {
@@ -227,6 +277,84 @@ extension Scene {
                 for s in steps { text += ", which \(s.how) `\(label(s.to))`" }
                 throw LivenError("\(text): a thing cannot read itself, through others or not")
             }
+        }
+    }
+
+    /// Refuses, when the scene is read, every read the bake makes of a thing whose pose is worked out from the
+    /// simulation, naming both: the bake would read what it is still making. The bake reads a simulated thing's own
+    /// state, which is always allowed, and else a step formula's readers, a spring's thing, the groups a simulated
+    /// thing is in, a thing that pushes, and what a colliding simulated thing's own `frame.size` reads, where a
+    /// simulated thing is refused too, since its body's size would be worked out from the bake mid-bake. A thing's
+    /// pose is worked out from the simulation when it reads a simulated thing, or is in, is built from, travels along
+    /// or reads such a thing, through any number of others.
+    func checkPhysicsReads() throws {
+        guard let simulation else { return }
+        let reads = try frameReads(bake: true)
+        let things = groups.indices.map { Target.group($0) } + actors.indices.map { Target.shape($0) }
+        // Each dependency `u → v` turned about, so a walk from the simulated things finds every `u` worked out from
+        // one, with the step it came by.
+        var back: [Target: [(thing: Target, how: String)]] = [:]
+        for u in things { for (v, how) in dependencies(u, reads: reads) { back[v, default: []].append((u, how)) } }
+        var came: [Target: (to: Target, how: String)] = [:]
+        var queue = simulation.things.map(\.target)
+        var seen = Set(queue)
+        while !queue.isEmpty {
+            let v = queue.removeFirst()
+            for (u, how) in back[v] ?? [] where !seen.contains(u) {
+                seen.insert(u)
+                // A simulated thing's place is the bake's own state, so it is not worked out from another's.
+                guard actor(u).simulation == nil else { continue }
+                came[u] = (v, how)
+                queue.append(u)
+            }
+        }
+        func why(_ y: Target) -> String? {
+            guard came[y] != nil else { return nil }
+            var text = "`\(label(y))`", at = y, first = true
+            while let step = came[at] {
+                text += first ? " \(step.how) `\(label(step.to))`" : ", which \(step.how) `\(label(step.to))`"
+                first = false
+                at = step.to
+            }
+            return "whose pose is worked out from the simulation (\(text))"
+        }
+        let rule = "a simulation reads only things moved by their acts"
+        func check(_ who: String, _ y: Target, at path: String) throws {
+            guard let because = why(y) else { return }
+            throw LivenError("`\(path)`: \(who) `\(label(y))`, \(because): \(rule)")
+        }
+        for thing in simulation.things {
+            let x = thing.target, me = "`\(label(x))` is simulated and"
+            for key in thing.physics.step.keys.sorted() {
+                let kept = thing.physics.step[key]!
+                for r in kept.reads() where r.what != "land" && r.what != "leave" && r.what != "hit" {
+                    for y in try reached(r, for: kept) { try check("\(me) reads", y, at: kept.path) }
+                }
+            }
+            for (n, spring) in thing.physics.springs.enumerated() {
+                guard let y = spring.target else { continue }
+                let path = "\(label(x)).physics.spring\(thing.physics.springs.count > 1 ? "[\(n)]" : "").to"
+                try check("\(me) pulled toward", y, at: path)
+            }
+            var up = actor(x).parent
+            while let i = up {
+                try check("\(me) is in", .group(i), at: "\(label(x)).physics")
+                up = groups[i].parent
+            }
+            if thing.physics.collide != nil, let kept = actor(x).frame["size"] {
+                for r in kept.reads() where r.what != "land" && r.what != "leave" {
+                    for y in try reached(r, for: kept) {
+                        if actor(y).simulation != nil {
+                            throw LivenError("`\(kept.path)`: `\(label(x))` collides and its size reads `\(label(y))`, which is simulated: a body's size is not worked out from the simulation that moves it")
+                        }
+                        try check("`\(label(x))` collides and its size reads", y, at: kept.path)
+                    }
+                }
+            }
+        }
+        for y in simulation.pushers {
+            guard let because = why(y) else { continue }
+            throw LivenError("`\(label(y)).physics`: `\(label(y))` pushes the simulated things, \(because): \(rule)")
         }
     }
 }

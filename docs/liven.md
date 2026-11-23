@@ -210,6 +210,9 @@ snap = 5.2
 [stills]                   # named moments, each a time; they draw nothing
 poster = "snap+0.3"
 
+[physics]                  # what a simulation's things share: "Physics", below
+gravity = [0, 1800]
+
 [template.small]           # shared keys; a shape takes them with `like = "small"`, table merged into table
 kind = "pill"
 size = [440, 116]
@@ -1036,7 +1039,7 @@ move = [
   { at = "$burst", dur = 0.55, to = "= outer", ease = "out-quart" },
   { at = "$burst+0.55", dur = 1.0, scale = 0.4, fade = 0.2, gone = true, ease = "in-quad" },
 ]
-frame = { at = "= pose + fall(t - $burst - 0.55)" }
+physics = { from = "$burst+0.15", gravity = [0, 1000], drag = 8 }
 ```
 
 #### The bingo block
@@ -1049,8 +1052,6 @@ bingo = """
 # Whether a whole number is odd: 1 for an odd one, 0 for an even one.
 fn odd(k) = k - 2 * floor(k / 2)
 let outer = polar(if odd(i) == 1 then 261 else 310, turn(i / n))
-# How far a spark has fallen `s` seconds after it stops flying out.
-fn fall(s) = if s > 0 then [0, 130 * s * s] else [0, 0]
 """
 ```
 
@@ -1138,14 +1139,15 @@ children with it. A value under `frame` must be a formula.
 Two names are known only here. `t` is the scene's time in seconds, and
 `pose` is what the acts give the key now: a point for `at` and `size`, a
 number for `tilt` and `opacity`. A formula over `pose` keeps the acts and
-adds to them. The firework's sparks fly out under a move and then fall
-under a formula, one parabola from the moment the move ends:
+adds to them. This one bobs a thing up and down about wherever its acts
+put it, twenty pixels each way, once a second:
 
 ```toml
-frame = { at = "= pose + fall(t - $burst - 0.55)" }
+frame = { at = "= pose + [0, 20 * sin(t * 360)]" }
 ```
 
-Five readers say where another thing stands and when it comes and goes.
+Eight readers say where another thing stands, how it moves, and when it
+comes and goes.
 Each takes a thing's name in quotes, its `id` or a group's name, and an
 optional copy number from 0 for a thing made by `each`:
 
@@ -1156,6 +1158,9 @@ optional copy number from 0 for a thing made by `each`:
 | `tilt('name', k)` | its angle now |
 | `land('name', k)` | when its arrival ends: a fly's `land`, an appear's end, else 0 |
 | `leave('name', k)` | when it leaves the frame; one that never leaves is refused |
+| `vel('name', k)` | how fast it moves now, a point in px/s ("Physics", below) |
+| `hit('a', ka, 'b', kb)` | when two colliding things first touched; the scene's end plus one second if never |
+| `overlaps('a', ka, 'b', kb)` | 1 while their bodies overlap now, else 0 |
 
 A name is quoted because an `id` may carry a hyphen, which bare would read
 as a minus: `at('window-2')`. It is found as a `clip` finds one: inside a
@@ -1183,6 +1188,156 @@ when it is read, and the first that fails stops it with the frame it failed
 at: `` `shape[3].frame.at` is `= …`: … at t = 2.03 s (frame 61) ``. So a
 scene that loads draws every frame. `t`, `pose` and the readers are refused
 outside `frame`, saying a formula that reads them is written under `frame`.
+
+### Physics
+
+A thing may be simulated from a moment on: from then its place is worked out
+step by step from forces, collisions and rules of its own, rather than read
+from its acts. So a frame is a function of its time and the file, no longer
+of its time alone. The simulation is worked out once, when the scene is read,
+and kept, so every frame is still a lookup and a scene draws the same every
+time it is drawn.
+
+The scene says what its simulated things share in `[physics]`:
+
+```toml
+[physics]
+gravity = [0, 1800]          # px/s², downward; none by default
+rate = 120                   # steps a second, a whole number from 10 to 1,000; 120 by default
+walls = ["bottom", "left", "right"]   # the frame's edges a colliding thing stays inside; true for all four
+```
+
+A shape, a group or a prop's use is simulated by its own `physics` table:
+
+```toml
+physics = { from = "drop", mass = 2, drag = 0.3, collide = { bounce = 0.7, friction = 0.1 } }
+physics = { gravity = [0, 260], spring = { to = "anchor", stiffness = 40, damping = 4, length = 80 } }
+physics = { flock = { radius = 120, separation = 1.2, speed = 300 } }
+physics = { pushed = false, collide = true }   # a floor or a paddle, moved by its acts
+physics = { state = { heat = 0 }, step = { heat = "= heat + dt", velocity = "= pose * (1 - 0.2 * dt)" } }
+```
+
+| Key | Value | Default |
+|---|---|---|
+| `from` | when the simulation takes it: seconds, a beat, or a beat and an offset | 0 |
+| `mass` | a number above 0 | 1 |
+| `gravity` | a point in px/s², in place of the scene's | the scene's |
+| `drag` | a number from 0, per second | 0 |
+| `spring` | a table, or a list of up to 8: `to` (a thing's name, or a point in the thing's own space), `stiffness`, `damping`, `length`, each from 0 | 50, 5, 0 |
+| `collide` | `true`, or `{ bounce, friction }`, each from 0 to 1 | 0.5, 0.2 |
+| `body` | `{ radius = r }` or `{ box = [w, h] }`, in place of its shape's | its shape's |
+| `flock` | `true`, or `{ radius, separation, alignment, cohesion, speed }` | 120, 1, 1, 1, none |
+| `pushed` | `false`: moved by its acts, colliding | true |
+| `state` | its own values, by name, at their starting values: numbers or points | none |
+| `step` | formulas, each replacing `place`, `velocity` or a `state` value at every step | none |
+
+**The handover.** Its acts own a simulated thing until the first step at or
+after `from` at which they have it in the frame. There the simulation takes
+the place its acts gave it and the velocity they were moving it at, over the
+step before. From then it owns the thing's place, an `exit`'s or an
+`accent`'s offset included; its acts keep its size, tilt, opacity, paint,
+draw, blink, typing and leaving, so a spark can fade and be `gone`. A move
+with `gone = true` still takes it out of the frame, which is how a particle
+ends.
+
+**The steps.** Step `k` is at `k / rate` seconds exactly, counted from 0,
+and every simulated place is in the frame's pixels, so things in different
+groups and props collide with each other, and moving one thing's `from`
+moves no other thing's steps. A frame between two steps stands between
+them, on the straight line. So a scene drawn at 24, 30, 60 or 29.97 fps puts
+each simulated thing at the very same place at every time the rates share.
+Each step, worked out from the state at the end of the one before:
+
+1. A thing whose handover is now takes its place and velocity from its acts.
+2. Every other simulated thing adds up its forces and moves: its velocity
+   first (`v += a · dt`), then its place (`p += v · dt`).
+3. Colliding bodies are pushed apart.
+4. Each thing's `step` formulas replace the values they name.
+
+Every force and every formula reads the state the step began with, so the
+order of the file changes nothing.
+
+**Forces.** `gravity` adds itself to the acceleration, whatever the mass.
+`drag` takes away `drag · v`. A `spring` pulls toward its `to`, a thing's
+place a step ago or a point: `(stiffness · (distance − length) · toward +
+damping · (its velocity − v)) / mass`, with a point's velocity 0. A thing
+`flock`s with the other copies of its own `each` that flock, under the same
+group: each copy within `radius` of it is a neighbour; it moves away from
+them, the nearer the harder (`separation · 800 · Σ unit(p − q) · (1 − d /
+radius)`), toward their mean velocity (`alignment · 2 · (mean v − v)`) and
+toward their mean place (`cohesion · 1.5 · (mean q − p)`), in px/s², and
+`speed` caps how fast it goes. `flock` on a thing made once, or by no
+`each`, is refused.
+
+**Bodies and collisions.** A colliding thing's body is a circle for a `disc`
+(half the larger side of its size now), an unturned box of its width and
+height now for a `rect`, and for any other shape or a group a circle round
+its outline's bounds now; `body` sets a radius or a box instead. A body is
+centred on its outline's box, so it shrinks with a shrinking spark. Bodies
+are resolved in four passes, pair by pair in a fixed order: they are pushed
+apart, the lighter further, then their speeds toward each other bounce back
+by the larger `bounce`, and their sliding is slowed by their `friction`. A
+thing moved by its acts that collides is written `pushed = false`: it
+pushes and is never pushed, like a floor or a paddle, and takes only
+`collide` and `body`. `walls` are the frame's edges, which a colliding
+simulated thing bounces off by its own `bounce` and `friction`.
+
+**Its own rules.** `state` gives a thing values of its own, carried from step
+to step, and `step` gives formulas that replace `place`, `velocity` or a
+`state` value at every step, after the forces, so a rule has the last word.
+A step formula reads `dt`, a step's length in seconds; `t`, the step's time;
+`place` and `velocity`, in the frame's pixels; each `state` value by name;
+and `pose`, what the forces and collisions gave the key this step (for a
+`state` value, its value before). Each is the value at the end of the step
+before. The readers work in a step too, in the frame's space, a step ago. A
+`state` name may not be one of these, a reader, a word of Bingo's, or a
+`let` or `fn` of the file.
+
+**Reading a simulation.** `at`, `size` and `tilt` reach a simulated thing as
+they reach any other: a `frame` formula reads where the simulation has it.
+`vel('name', k)` is how fast a thing moves, a point in px/s in the reader's
+space: a simulated thing's from the simulation, any other's from its acts
+over one step. `hit('a', ka, 'b', kb)` is when two colliding bodies first
+touched, or the scene's end plus one second if they never do, so `t >
+hit('ball', 'floor')` is true from the touch on; one of the two must be
+simulated. `overlaps('a', ka, 'b', kb)` is 1 while their bodies overlap now.
+A ball may fade from the moment it lands, or turn to face where it goes:
+
+```toml
+frame = { opacity = "= if t > hit('ball', 'floor') then 0.4 else 1", tilt = "= angle(vel('ball'))" }
+```
+
+None of the three is a reserved name: a file whose `bingo` block defines a
+`let` or `fn` `vel`, `hit` or `overlaps` keeps its own.
+
+**What it may not read.** The simulation reads only its own state and
+things moved by their acts alone. So a step formula, a spring's `to`, a
+pusher, a simulated thing's own groups and a colliding thing's `frame.size`
+may not reach a thing whose place is worked out from the simulation,
+through any read, group, `op` or `along`; such a read is refused when the
+scene is read, naming both things and the way between them. A `frame`
+formula of a thing moved by its acts may read a simulated thing freely, and
+a copy's `frame` may read its mates'.
+
+**Refused when the scene is read**, each naming the value, as
+`` `shape[3].physics.drag` ``: a key the tables above do not list; a value
+of the wrong kind or out of its range; `pushed = false` with anything but
+`collide` and `body`, or without `collide`; a simulated thing in a simulated
+group, at any depth; a spring's `to` naming no thing, or itself; `frame.at`
+or `tuck` on a simulated thing, whose place is the simulation's; a `step`
+key that names nothing it carries, or a value under `step` that is not a
+formula; `hit` of two things not both colliding, or neither simulated. A step
+formula that fails at some step stops the scene with the step it failed at:
+`` `shape[3].physics.step.velocity` is `= …`: … at t = 2.03 s (step 243) ``.
+
+**Baked once.** The simulation is worked out when the scene is read,
+`liven render`, `liven export` and `liven check` to its end, and
+`liven still --at 6` only as far as second 6. Its every step is kept while
+its things times steps stay under two million; past that, the whole state is
+kept every so many steps and the steps between are worked out again when a
+frame asks, to the same bits. A scene with no simulated thing is read and
+drawn exactly as before. In the app, the simulation is worked out off the
+main thread, and the window keeps the frames it has meanwhile ("The app").
 
 ### The shapes
 
@@ -2126,6 +2281,22 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   undoes one gesture at a time, by text, giving the file's bytes back; an
   edit made anywhere else clears the undo steps, which describe a file that no
   longer exists.
+- **A simulated scene's edit.** A scene with `physics` is saved on its checks
+  (every key read, every formula and read checked) and its simulation worked
+  out after, off the main thread, so a large simulation never holds the
+  window. Meanwhile the canvas keeps the frames it has, and the bar says
+  "Working out the physics… 42%"; when the bake is in, the new frames replace
+  the old, and Play pressed meanwhile plays then. A bake that fails, such as a
+  `step` formula refused at some step, shows as a scene that does not read,
+  in the engine's words, and ⌘Z puts the file back. A drag on a small
+  simulation (things times steps up to 200,000) shows its result as it goes;
+  on a larger one, the simulated things stand where their acts put them until
+  the drag ends. A drag of a simulated thing moves where it starts, never where
+  it is at the playhead: it writes the key that held its place when the
+  simulation took it. Its row on the timeline has a `physics` bar from its
+  `from` to its end, whose body and start drag `from`, in the terms it is
+  written in; its end does not drag, and Delete on it says to remove `physics`
+  in the text.
 
 - **Playing.** Space plays and pauses, ⌘L loops, ← and → step a frame, Home
   and End go to the ends, and the ruler goes anywhere. Playback follows the

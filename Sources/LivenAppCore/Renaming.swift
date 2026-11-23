@@ -139,7 +139,8 @@ public enum Renaming {
     }
 
     /// Every reference `renamed` gives a new name for, written with it: `in`, `clip`, an `of` entry, a move's
-    /// `along`, `on` with or without its part, and a quoted name a `frame` formula or the `bingo` block reads.
+    /// `along`, `on` with or without its part, a spring's `to`, and a quoted name a `frame` or `physics.step` formula or
+    /// the `bingo` block reads.
     static func carry(in file: inout SceneFile, _ renamed: (String) -> String?) throws {
         // The scene's `bingo` block, whose definitions a `frame` formula may use, reads names the same way.
         if let block = file.values["bingo"] as? String, let new = Bingo.renamingQuoted(in: block, block: true, renamed) {
@@ -184,6 +185,26 @@ public enum Renaming {
                 for key in frame.keys.sorted() {
                     guard let text = frame[key] as? String, let new = Bingo.renamingQuoted(in: text, renamed) else { continue }
                     try file.set(new, at: SceneFile.Address(owner.steps + [.key("frame"), .key(key)]))
+                }
+            }
+            if let physics = table["physics"] as? [String: Any] {
+                let at = SceneFile.Address(owner.steps + [.key("physics")])
+                // A spring pulls toward a thing by its name: one spring, or each of a list.
+                if let spring = physics["spring"] as? [String: Any], let new = renaming(spring["to"]) {
+                    try file.set(new, at: SceneFile.Address(at.steps + [.key("spring"), .key("to")]))
+                } else if let springs = physics["spring"] as? [Any] {
+                    for (i, s) in springs.enumerated() {
+                        if let new = renaming((s as? [String: Any])?["to"]) {
+                            try file.set(new, at: SceneFile.Address(at.steps + [.key("spring"), .index(i), .key("to")]))
+                        }
+                    }
+                }
+                // A step formula reads things by their quoted names, as a `frame` formula does.
+                if let step = physics["step"] as? [String: Any] {
+                    for key in step.keys.sorted() {
+                        guard let text = step[key] as? String, let new = Bingo.renamingQuoted(in: text, renamed) else { continue }
+                        try file.set(new, at: SceneFile.Address(at.steps + [.key("step"), .key(key)]))
+                    }
                 }
             }
         }

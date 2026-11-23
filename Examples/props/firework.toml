@@ -1,8 +1,9 @@
 about = "a firework: a rocket rises, bursts into a ring of sparks that fall and fade"
 
 # The sparks are a rule, not a list: two rings, each one `[[shape]]` copied round by `each`. A spark's place on
-# its ring is worked out from `i`, its copy, and `n`, the ring's count, when the file is read. A spark flies out
-# with a move and then falls under a formula worked out in each frame, while its second move shrinks and fades it.
+# its ring is worked out from `i`, its copy, and `n`, the ring's count, when the file is read. A spark bursts out
+# with a move, and partway through the burst the simulation takes it at the speed the move gave it: gravity pulls
+# it down and drag slows it, while its second move shrinks and fades it.
 bingo = """
 # Whether a whole number is odd: 1 for an odd one, 0 for an even one.
 fn odd(k) = k - 2 * floor(k / 2)
@@ -10,8 +11,6 @@ fn odd(k) = k - 2 * floor(k / 2)
 let outer = polar(if odd(i) == 1 then 261 else 310, turn(i / n))
 # The inner ring, half a step round from the outer one, and smaller.
 let inner = polar(if odd(i) == 1 then 143 else 170, 22.5 + turn(i / n))
-# How far a spark has fallen `s` seconds after it stops flying out: gravity, one parabola.
-fn fall(s) = if s > 0 then [0, 130 * s * s] else [0, 0]
 """
 
 [params]
@@ -45,8 +44,8 @@ size = 80
 appear = { at = "$burst", dur = 0.05, scale = 0.2 }
 leave = { move = "pop-out", at = "$burst+0.05", dur = 0.2, to = 2.5 }
 
-# The outer ring: sixteen sparks in the firework's colour, out from the burst, then falling under `frame` while
-# the second move, which holds their place, shrinks and fades them.
+# The outer ring: sixteen sparks in the firework's colour, out from the burst, then falling under gravity while
+# the second move shrinks and fades them.
 [[shape]]
 like = "spark"
 id = "outer-spark"
@@ -58,7 +57,7 @@ move = [
   { at = "$burst", dur = 0.55, to = "= outer", ease = "out-quart" },
   { at = "$burst+0.55", dur = 1.0, scale = 0.4, fade = 0.2, gone = true, ease = "in-quad" },
 ]
-frame = { at = "= pose + fall(t - $burst - 0.55)" }
+physics = { from = "$burst+0.15", gravity = [0, 1000], drag = 8 }
 
 # The inner ring: eight sparks in the glow colour, a beat behind the outer ones, falling the same way.
 [[shape]]
@@ -72,4 +71,4 @@ move = [
   { at = "$burst+0.12", dur = 0.55, to = "= inner", ease = "out-quart" },
   { at = "$burst+0.67", dur = 1.0, scale = 0.4, fade = 0.2, gone = true, ease = "in-quad" },
 ]
-frame = { at = "= pose + fall(t - $burst - 0.67)" }
+physics = { from = "$burst+0.27", gravity = [0, 1000], drag = 8 }

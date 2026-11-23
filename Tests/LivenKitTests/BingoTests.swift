@@ -438,6 +438,7 @@ final class BingoTests: XCTestCase {
         XCTAssertTrue(text.contains("=="))
         XCTAssertTrue(text.contains("let r = 300"))
         for part in ["frame", "pose", "at('"] { XCTAssertTrue(text.contains(part), part) }
+        for part in ["physics", "step", "dt", "vel(", "hit(", "overlaps("] { XCTAssertTrue(text.contains(part), part) }
         // The falling spark it ends with is a formula that reads.
         let spark = try XCTUnwrap(Bingo.listing.last?.components(separatedBy: "at = \"").last?.dropLast(3))
         XCTAssertNoThrow(try Bingo.parse(String(spark)))

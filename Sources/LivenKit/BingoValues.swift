@@ -110,6 +110,36 @@ enum BingoValues {
         values["frame"] = kept
     }
 
+    /// A shape's or group's `physics.step`, taken out of `values` and put back as a table of `Bingo.Kept` formulas
+    /// as `keepFrame` keeps `frame`: worked out at each step of the simulation, not here. A value under `step` that
+    /// is no formula is refused, and so is a `physics.state` name the file's own `let` or `fn` already takes.
+    static func keepStep(_ values: inout [String: Any], at path: String, in scope: Bingo.Scope, renames: [String: String] = [:]) throws {
+        guard var physics = values["physics"] as? [String: Any] else { return }
+        if let state = physics["state"] as? [String: Any] {
+            for name in state.keys.sorted() where scope.program.lets[name] != nil || scope.program.functions[name] != nil {
+                throw LivenError("`\(path).physics.state.\(name)`: `\(name)` is the file's own `\(scope.program.lets[name] != nil ? "let" : "fn")`, so a state value cannot take it")
+            }
+        }
+        guard let raw = physics["step"] else { return }
+        guard let table = raw as? [String: Any] else {
+            throw LivenError("`\(path).physics.step` is \(shown(raw)): it is a table of formulas worked out at each step, as `step = { velocity = \"= pose * 0.9\" }`")
+        }
+        var kept: [String: Any] = [:]
+        for (k, v) in table {
+            if v is Bingo.Kept { kept[k] = v; continue }
+            guard let s = v as? String, isExpression(s) else {
+                throw LivenError("`\(path).physics.step.\(k)` is \(shown(v)): a value under `step` is a formula, written `= …`, worked out at each step")
+            }
+            do {
+                kept[k] = try Bingo.Kept(text: s, scope: scope, path: "\(path).physics.step.\(k)", renames: renames)
+            } catch let failure as Bingo.Failure {
+                throw LivenError("`\(path).physics.step.\(k)` is `\(s)`: \(failure)")
+            }
+        }
+        physics["step"] = kept
+        values["physics"] = physics
+    }
+
     /// `values` worked out as one table at `path`, with its `written` tree.
     static func table(_ values: [String: Any], at path: String, in scope: Bingo.Scope) throws -> Table {
         let (worked, written) = try evaluate(values, at: path, in: scope)
@@ -175,7 +205,8 @@ enum BingoValues {
         return Int(d)
     }
 
-    /// A shape's `clip`, `trace`, `of` and moves' `along` that name an id copied with a group, named as that copy knows it.
+    /// A shape's `clip`, `trace`, `of`, moves' `along` and `physics.spring.to` that name an id copied with a group,
+    /// named as that copy knows it.
     static func renaming(_ values: inout [String: Any], _ renames: [String: String]) {
         guard !renames.isEmpty else { return }
         func rename(_ v: Any) -> Any { (v as? String).flatMap { renames[$0] } ?? v }
@@ -188,6 +219,10 @@ enum BingoValues {
             return t
         }
         if let m = values["move"] as? [Any] { values["move"] = m.map(along) } else if let m = values["move"] { values["move"] = along(m) }
+        if var physics = values["physics"] as? [String: Any], let spring = physics["spring"] {
+            physics["spring"] = Physics.renamingSprings(spring, rename)
+            values["physics"] = physics
+        }
     }
 
     /// A scene's top-level table with every value [P05] covers worked out: `[beats]` with no beats in scope, then
@@ -307,6 +342,7 @@ enum BingoValues {
                     try make()
                     let path = "group.\(name)"
                     try keepFrame(&d, at: path, in: inner.scope, renames: c.renames.merging(inner.renames) { $1 })
+                    try keepStep(&d, at: path, in: inner.scope, renames: c.renames.merging(inner.renames) { $1 })
                     read.groups[known] = try table(d, at: path, in: inner.scope)
                     read.groupWritten[known] = name
                     if let copy { read.groupCopies[known] = copy }
@@ -338,6 +374,7 @@ enum BingoValues {
                     if let id = d["id"] as? String { d["id"] = id + c.suffix + (each == nil ? "" : "-\(k + 1)") }
                     try make()
                     try keepFrame(&d, at: e.path, in: scope, renames: c.renames)
+                    try keepStep(&d, at: e.path, in: scope, renames: c.renames)
                     read.shapes.append(try table(d, at: e.path, in: scope))
                     read.copies.append(copy)
                 }

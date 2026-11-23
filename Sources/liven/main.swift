@@ -309,7 +309,8 @@ do {
             fail("\(one) is not for --state: a state is a picture with no timing", code: 2)
         }
     }
-    let drawing = try loadDrawing(scene: sceneURL, style: options["--style"]?.last, styles: styles, props: props, moves: moves, fonts: fonts, bindings: bindings, lenient: command == "check", picture: state)
+    // A still works its simulation out only as far as the moment it draws; everything else, the whole of it.
+    let drawing = try loadDrawing(scene: sceneURL, style: options["--style"]?.last, styles: styles, props: props, moves: moves, fonts: fonts, bindings: bindings, lenient: command == "check", picture: state, bake: command == "still" ? .later : .whole)
     switch command {
     case "check":
         for line in drawing.summary { complain(line) }
@@ -343,14 +344,19 @@ do {
             func time(_ s: String) throws -> Double { try Double(s) ?? drawing.time(ofStill: s) }
             guard parts.count == 2 || Int(parts[2]) != nil else { fail("--strip's count is a whole number, not `\(parts[2])`", code: 2) }
             let count = parts.count == 3 ? Int(parts[2])! : 8
-            try writePNG(try drawing.strip(from: try time(parts[0]), to: try time(parts[1]), count: count, guides: guides), to: URL(fileURLWithPath: out))
+            let (from, to) = (try time(parts[0]), try time(parts[1]))
+            try drawing.bake(through: max(from, to), progress: nil)
+            try writePNG(try drawing.strip(from: from, to: to, count: count, guides: guides), to: URL(fileURLWithPath: out))
         } else if !panels.isEmpty {
             let one = (["--at", "--still", "--no-ground", "--guides"].filter { options[$0] != nil } + sizes).first
             if let one { fail("\(one) is for a still of one moment: a poster's panels each say their own time and scale", code: 2) }
+            try drawing.bake(through: panels.map(\.t).max()!, progress: nil)
             try writePNG(try drawing.image(at: 0, panels: panels), to: URL(fileURLWithPath: out))
         } else {
             guard options["--at"] == nil || options["--still"] == nil else { fail("a still is --at <t> or --still <name>, not both", code: 2) }
             let t = try options["--still"]?.last.map { try drawing.time(ofStill: $0) } ?? Double(options["--at"]?.last ?? "0") ?? 0
+            // A `--state` picture builds no simulation, so this bakes nothing for it.
+            try drawing.bake(through: t, progress: nil)
             let scale = try drawing.scale(for: stillSize())
             if guides {
                 try writePNG(try drawing.image(at: t, scale: scale, ground: ground, guides: true), to: URL(fileURLWithPath: out))

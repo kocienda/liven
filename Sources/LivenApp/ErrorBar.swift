@@ -13,10 +13,19 @@ final class ErrorBar: NSView {
         }
     }
 
+    /// A line that reports rather than warns, as a bake's progress does: drawn in a quiet grey, not red.
+    var quiet = false {
+        didSet { layer?.backgroundColor = tone.cgColor }
+    }
+
+    private var tone: NSColor {
+        (quiet ? NSColor.darkGray : NSColor.systemRed).withAlphaComponent(0.92)
+    }
+
     override init(frame: NSRect) {
         super.init(frame: frame)
         wantsLayer = true
-        layer?.backgroundColor = NSColor.systemRed.withAlphaComponent(0.92).cgColor
+        layer?.backgroundColor = tone.cgColor
         text.isSelectable = true
         text.font = .monospacedSystemFont(ofSize: NSFont.systemFontSize, weight: .medium)
         text.textColor = .white

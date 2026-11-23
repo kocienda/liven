@@ -111,6 +111,8 @@ public enum TimelineDragging {
     /// A drag of the bar's body by `delta` seconds: the act's time key moved in the terms it is written in, named as
     /// the inspector names that key ("Move At", "Fly Land"). The act is kept from starting before 0.
     public static func move(_ part: TimelinePart, bar: TimelineBar, by delta: Double, in file: SceneFile) -> Result<Edit, Placing.Refusal> {
+        // The bar starts where the simulation does, so it is kept from going before 0 however `from` is written.
+        if case .simulation(let thing) = part { return moveSimulation(of: thing, by: max(delta, -bar.start), in: file) }
         switch row(part, in: file) {
         case .failure(let refusal): return .failure(refusal)
         case .success(let (row, thing)):
@@ -123,6 +125,28 @@ public enum TimelineDragging {
                 try moveTime(of: row, thing: thing, by: d, in: &file)
             })
         }
+    }
+
+    /// A drag of a simulation's bar, or of its start, by `delta` seconds: the thing's `physics.from` moved in the terms
+    /// it is written in, one that is not written counting as 0, and kept from going below 0.
+    public static func moveSimulation(of thing: SceneFile.Address, by delta: Double, in file: SceneFile) -> Result<Edit, Placing.Refusal> {
+        let physics = thing + "physics", at = physics + "from"
+        guard file.value(at: physics) is [String: Any] else {
+            return .failure(Placing.Refusal(message: "`\(thing)`'s `physics` is not written as a table: change it in the text"))
+        }
+        if Hiding.locked(thing, in: file) {
+            return .failure(Placing.Refusal(message: "`\(thing)` is locked: unlock it on the timeline to change it"))
+        }
+        do { try Placing.free(at, file) } catch let r as Placing.Refusal { return .failure(r) } catch { return .failure(Placing.Refusal(message: "\(error)")) }
+        let said = file.value(at: at) ?? 0
+        guard let time = TimelineTime(said) else {
+            return .failure(Placing.Refusal(message: "The `physics`'s `from` is not a time to move"))
+        }
+        var d = delta
+        if case .seconds(let s) = time { d = max(delta, -s) }
+        return .success(Edit("Physics From", needs: [thing]) { file in
+            try file.set(time.moved(by: d).written, at: at)
+        })
     }
 
     /// The act's time key moved by `delta` seconds in the terms it is written in.
@@ -182,6 +206,10 @@ public enum TimelineDragging {
     /// named move's own `dur` where its use says none; the built-ins where none is given.
     public static func drag(_ part: TimelinePart, bar: TimelineBar, dot: TimelineDot, to time: Double, in file: SceneFile,
                             catalog: MotionCatalog? = nil) -> Result<Edit, Placing.Refusal> {
+        if case .simulation(let thing) = part {
+            guard dot.pose == .start else { return .failure(Placing.Refusal(message: "A simulation runs to its thing's end")) }
+            return moveSimulation(of: thing, by: max(time, 0) - bar.start, in: file)
+        }
         switch row(part, in: file) {
         case .failure(let refusal): return .failure(refusal)
         case .success(let (row, thing)):

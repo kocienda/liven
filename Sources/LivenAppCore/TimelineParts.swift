@@ -29,6 +29,8 @@ public enum TimelineParts {
             return Stills.remove(name, in: file)
         case .go(let k):
             return Goes.remove(k, in: file)
+        case .simulation:
+            return .failure(Placing.Refusal(message: "Remove `physics` in the text"))
         case .act(let thing, _, _):
             switch TimelineDragging.row(part, in: file) {
             case .failure(let refusal): return .failure(refusal)
@@ -51,6 +53,13 @@ public enum TimelineParts {
             return Stills.move(name, by: delta, in: file)
         case .go(let k):
             return Goes.move(k, by: delta, in: file)
+        case .simulation(let thing):
+            for row in rows where row.address == thing {
+                if let bar = row.bars.first(where: { $0.kind == .simulating }) {
+                    return TimelineDragging.move(part, bar: bar, by: delta, in: file)
+                }
+            }
+            return .failure(Placing.Refusal(message: "This simulation is not on the timeline"))
         case .act:
             for row in rows {
                 if let bar = (row.bars + row.gates).first(where: { part.names($0, on: row) }) {

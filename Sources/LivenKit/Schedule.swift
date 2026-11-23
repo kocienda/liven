@@ -122,6 +122,11 @@ public struct SceneSchedule {
         public var inLaterCopy = false
         /// The keys its `frame` works out in each frame, in the order `at`, `size`, `tilt`, `opacity`.
         public var framed: [String] = []
+        /// When the simulation moves it: from its `physics.from` to its leaving, or the scene's end; nil for a thing
+        /// that is not simulated.
+        public var simulation: Span? = nil
+        /// Where its `physics` table is written, which the simulation's bar edits; nil with no simulation.
+        public var simulationAddress: SceneFile.Address? = nil
     }
 
     /// The item the scene file writes at `address`.
@@ -189,7 +194,15 @@ extension Scene {
             up = groups[i].parent
         }
         return SceneSchedule.Item(kind: kind, address: address, parent: a.parent.flatMap { groups[$0].address }, arrives: arrives, leaves: Scene.gone(a, groups: groups), acts: acts(a),
-                                   hidden: hidden(a), locked: locked(a), copy: a.copy, inLaterCopy: inLaterCopy(a), framed: Scene.frameKeys.filter { a.frame[$0] != nil })
+                                   hidden: hidden(a), locked: locked(a), copy: a.copy, inLaterCopy: inLaterCopy(a), framed: Scene.frameKeys.filter { a.frame[$0] != nil },
+                                   simulation: simulationSpan(a), simulationAddress: a.simulation == nil ? nil : SceneFile.Address(address.steps + [.key("physics")]))
+    }
+
+    /// When a simulated thing is moved by the simulation: from its `from` to its leaving, or the scene's end.
+    private func simulationSpan(_ a: Actor) -> SceneSchedule.Span? {
+        guard a.simulation != nil, let p = a.physics else { return nil }
+        let start = max(0, p.from)
+        return SceneSchedule.Span(start: start, end: max(start, min(Scene.gone(a, groups: groups), until)))
     }
 
     /// When an actor's own arrival first has it in the frame: a flight's take-off, the point an appearance is first

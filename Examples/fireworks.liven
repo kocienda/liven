@@ -8,7 +8,8 @@ name = "liven"
 # Six fireworks, each a use of props/firework.toml: a rocket rises from the
 # bottom edge and bursts into two rings of sparks that fall and fade. The
 # sparks are a rule in the prop, each ring one shape copied round by `each`,
-# and they fall under a `frame` formula worked out in each frame.
+# and partway through their burst the simulation takes them, so they fall
+# under gravity, slowed by drag.
 
 [[shape]]
 prop = "firework"

@@ -46,18 +46,18 @@ public enum PropDocument {
     }
 
     /// The prop at `url` read and drawn.
-    public static func open(_ url: URL, in setting: Setting) -> Result<LoadedScene, LoadFailure> {
-        do { return draw(try SceneFile(contentsOf: url), in: setting) }
+    public static func open(_ url: URL, in setting: Setting, bake: BakeExtent = .whole) -> Result<LoadedScene, LoadFailure> {
+        do { return draw(try SceneFile(contentsOf: url), in: setting, bake: bake) }
         catch { return .failure(LoadFailure("\(error)")) }
     }
 
     /// A prop file in hand, edited and perhaps not yet saved, drawn from its own place. Where the scene it was
     /// opened from no longer has the use it was opened by, it is drawn with that scene's first use of it; where
     /// the scene no longer reads, with nothing round it.
-    public static func draw(_ file: SceneFile, in setting: Setting) -> Result<LoadedScene, LoadFailure> {
+    public static func draw(_ file: SceneFile, in setting: Setting, bake: BakeExtent = .whole) -> Result<LoadedScene, LoadFailure> {
         guard let url = file.url else { return .failure(LoadFailure("the prop has no file to be drawn from")) }
         func drawn(scene: URL?, use: SceneFile.Address?) throws -> LoadedScene {
-            LoadedScene(file: file, drawing: try loadDrawing(prop: url, text: file.text, scene: scene, use: use, styles: setting.styles))
+            LoadedScene(file: file, drawing: try loadDrawing(prop: url, text: file.text, scene: scene, use: use, styles: setting.styles, bake: bake))
         }
         do {
             if let scene = setting.scene {

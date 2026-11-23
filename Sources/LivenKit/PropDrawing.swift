@@ -23,7 +23,7 @@ import Foundation
 /// `text`, when given, is drawn in the place of the file's contents, as `loadDrawing(text:at:)` draws a scene's
 /// text: an editor draws an edit this way before it is saved. The prop's name is the file's, so its pictures are
 /// still found beside `url`.
-public func loadDrawing(prop url: URL, text: String? = nil, scene: URL? = nil, use: SceneFile.Address? = nil, style styleName: String? = nil, styles: URL? = nil, moves: URL? = nil, fonts: URL? = nil) throws -> Scene {
+public func loadDrawing(prop url: URL, text: String? = nil, scene: URL? = nil, use: SceneFile.Address? = nil, style styleName: String? = nil, styles: URL? = nil, moves: URL? = nil, fonts: URL? = nil, bake: BakeExtent = .whole) throws -> Scene {
     let name = url.deletingPathExtension().lastPathComponent
     let text = try text ?? String(contentsOf: url, encoding: .utf8)
 
@@ -31,6 +31,8 @@ public func loadDrawing(prop url: URL, text: String? = nil, scene: URL? = nil, u
     var size: [Double]?
     var fps = 30.0
     var beats: [String: Any] = [:]
+    // The host's `[physics]`, so a prop simulates under the gravity, rate and walls it does in the scene.
+    var physics: Any?
     var with: [String: Any] = [:]
     // The host's `end`: a number, or for a host that uses Bingo, a formula the scene built here works out.
     var end: Any?
@@ -42,6 +44,7 @@ public func loadDrawing(prop url: URL, text: String? = nil, scene: URL? = nil, u
         size = try host.numbers("size", count: [2]) ?? [1080, 1920]
         fps = try host.number("fps", or: 30)
         beats = try host.table("beats")?.values ?? [:]
+        physics = host.values["physics"]
         end = Table.double(host.values["end"])
         if BingoValues.uses(host.values) {
             block = host.values["bingo"]
@@ -73,28 +76,29 @@ public func loadDrawing(prop url: URL, text: String? = nil, scene: URL? = nil, u
     }
     if let file = style.file { sources.append(file) }
 
-    func build(size: [Double], at: [Double], end: Any?) throws -> Scene {
+    func build(size: [Double], at: [Double], end: Any?, bake extent: BakeExtent) throws -> Scene {
         var placed: [String: Any] = ["prop": name, "at": at]
         if !with.isEmpty { placed["with"] = with }
         var values: [String: Any] = ["size": size, "fps": fps, "shape": [placed]]
         if !beats.isEmpty { values["beats"] = beats }
         if let end { values["end"] = end }
         if let block { values["bingo"] = block }
+        if let physics { values["physics"] = physics }
         let env = Env(width: size[0], height: size[1], fps: fps, style: style, bindings: Bindings(), folder: url.deletingLastPathComponent(), lenient: true, props: url.deletingLastPathComponent(), moves: moves, fonts: fonts)
         env.alone = (name, text)
         env.movesBeside = scene?.deletingLastPathComponent()
         env.sources = sources
-        return try Scene(Table(values, path: ""), env)
+        return try Scene(Table(values, path: ""), env, bake: extent)
     }
 
     // Once to see what the prop holds: where its shapes rest, and when its last act is over. A written `end` keeps
     // a prop whose shapes never leave from being refused for it, and 0 is as good as any here.
-    let probe = try build(size: size ?? [2, 2], at: size.map { [$0[0] / 2, $0[1] / 2] } ?? [0, 0], end: end ?? 0)
+    let probe = try build(size: size ?? [2, 2], at: size.map { [$0[0] / 2, $0[1] / 2] } ?? [0, 0], end: end ?? 0, bake: .later)
     if end == nil, !probe.isStill {
         let over = probe.schedule.items.flatMap(\.acts).map(\.end).filter(\.isFinite).max() ?? 0
         end = over + 0.5
     }
-    if let size { return try build(size: size, at: [size[0] / 2, size[1] / 2], end: end) }
+    if let size { return try build(size: size, at: [size[0] / 2, size[1] / 2], end: end, bake: bake) }
 
     // The frame fitted to the shapes at rest, in the prop's space, with the use placed so that box is centred.
     var lo = (x: Double.infinity, y: Double.infinity), hi = (x: -Double.infinity, y: -Double.infinity)
@@ -109,7 +113,7 @@ public func loadDrawing(prop url: URL, text: String? = nil, scene: URL? = nil, u
     // Even sides, so the frame can be written in every movie format.
     func side(_ length: Double) -> Double { 2 * ((length + 2 * margin) / 2).rounded(.up) }
     let fitted = [side(hi.x - lo.x), side(hi.y - lo.y)]
-    return try build(size: fitted, at: [fitted[0] / 2 - (lo.x + hi.x) / 2, fitted[1] / 2 - (lo.y + hi.y) / 2], end: end)
+    return try build(size: fitted, at: [fitted[0] / 2 - (lo.x + hi.x) / 2, fitted[1] / 2 - (lo.y + hi.y) / 2], end: end, bake: bake)
 }
 
 /// A scene file's text as values: TOML, or JSON for a file named `.json`.

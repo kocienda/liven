@@ -1,0 +1,29 @@
+size = [1080, 1080]
+fps = 30
+end = 8
+
+[style]
+name = "liven"
+
+# Forty boids, one shape copied by `each`. They start packed together at the
+# left, each set off to the right by a short move, a little up or down, and
+# at 0.4 s the simulation takes them with the velocity that move gave them.
+# From then each flocks with its copies: it keeps its distance from the near
+# ones, turns to fly as they fly and drifts toward where they are, never
+# faster than 320 px/s. A rule of their own, under `step`, turns each a little
+# toward the middle of the frame at every step, so the flock swings back and
+# forth across it rather than piling against an edge. Each faces the way it flies.
+
+[physics]
+walls = true
+
+[[shape]]
+kind = "rect"
+id = "boid"
+each = 40
+color = "violet"
+at = "= [120 + 60 * mod(i, 8), 400 + 60 * floor(i / 8)]"
+size = [34, 12]
+move = { at = 0, dur = 1, to = "= [400 + 60 * mod(i, 8), 400 + 60 * floor(i / 8) + 60 * sin(i * 47)]", ease = "linear" }
+physics = { from = 0.4, flock = { radius = 110, separation = 0.3, alignment = 1.5, cohesion = 1, speed = 320 }, collide = { bounce = 0.8 }, body = { radius = 10 }, step = { velocity = "= pose + ([540, 540] - place) * 0.8 * dt" } }
+frame = { tilt = "= angle(vel('boid', i))" }

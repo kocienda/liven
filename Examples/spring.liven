@@ -1,0 +1,35 @@
+size = [1080, 1080]
+fps = 30
+end = 8
+
+[style]
+name = "liven"
+
+# A weight hung on a spring from an anchor that slides across and back. The
+# anchor is moved by its acts; the weight is simulated from the start, pulled
+# down by gravity and toward the anchor by the spring, which is 240 px long
+# at rest and damped, so the weight swings behind the anchor and settles
+# under it once the anchor stops: 240 px plus the 27 px its weight stretches
+# the spring (gravity × mass / stiffness) below it.
+
+[physics]
+gravity = [0, 800]
+
+[[shape]]
+kind = "rect"
+id = "anchor"
+color = "teal"
+at = [340, 200]
+size = [120, 24]
+move = [
+  { at = 0.5, dur = 1.2, to = [740, 200] },
+  { at = 2.2, dur = 1, to = [540, 200] },
+]
+
+[[shape]]
+kind = "disc"
+id = "weight"
+color = "amber"
+at = [340, 467]
+size = 90
+physics = { spring = { to = "anchor", stiffness = 30, damping = 2.5, length = 240 } }

@@ -157,6 +157,10 @@ public final class Scene: Drawing {
         var copy: SceneLayout.Copy? = nil
         /// Its `frame` formulas by key, worked out in each frame after its acts; empty for a thing with none.
         var frame: [String: Bingo.Kept] = [:]
+        /// Its `physics`: simulated from a moment on, or moved by its acts and colliding; nil for a thing with none.
+        var physics: Physics? = nil
+        /// For a simulated thing, its index among the simulation's things; nil for every other.
+        var simulation: Int? = nil
     }
     struct Pose {
         var x: Double, y: Double, w: Double, h: Double, tilt: Double, alpha = 1.0, morph = 0.0, outline: PathData? = nil
@@ -210,12 +214,28 @@ public final class Scene: Drawing {
     let named: [String: Target]
     /// When every shape and group the scene file writes arrives, acts and leaves: made once, from these actors.
     public private(set) lazy var schedule: SceneSchedule = makeSchedule()
+    /// The scene's `[physics]`: the gravity, the rate and the walls every simulated thing shares.
+    let physics: PhysicsSettings
+    /// The things it simulates; nil for a scene with none, which never bakes.
+    let simulation: Simulation?
+    /// The simulation as far as it is worked out, read through `store` under `storeLock`.
+    var published: SimulationStore?
+    let storeLock = NSLock()
+    /// A checkpointed store's segments re-stepped for lookups, the most recently read last; under `storeLock`.
+    var segments: [(c: Int, states: [SimulationState])] = []
+    /// Per simulated thing, each spring's point anchor in the frame, from the thing's own space through its parent
+    /// at rest; nil for a spring to a thing. Set once the scene is read.
+    var anchors: [[(x: Double, y: Double)?]] = []
+    /// Held for the whole of a bake, so two callers never step one scene at once.
+    let bakeLock = NSLock()
+    /// How many frames, from the first, the `frame` formulas have been worked out at when the scene was read.
+    var swept = 0
 
     static let glow = 0.3
     /// The keys every shape takes, beside its kind's own.
-    public static let shapeKeys = ["kind", "like", "id", "at", "corner", "size", "tilt", "skew", "pivot", "opacity", "index", "shadow", "in", "on", "clip", "trace", "trace_width", "fly", "appear", "enter", "move", "accent", "draw", "tuck", "exit", "leave", "blink", "type", "hide", "lock", "each", "frame"]
+    public static let shapeKeys = ["kind", "like", "id", "at", "corner", "size", "tilt", "skew", "pivot", "opacity", "index", "shadow", "in", "on", "clip", "trace", "trace_width", "fly", "appear", "enter", "move", "accent", "draw", "tuck", "exit", "leave", "blink", "type", "hide", "lock", "each", "frame", "physics"]
     /// The keys a group takes, and with `prop`, `id` and `with` a prop's use.
-    public static let groupKeys = ["at", "tilt", "skew", "scale", "opacity", "in", "on", "clip", "trace", "trace_width", "fit", "fly", "appear", "enter", "move", "accent", "exit", "leave", "blink", "hide", "lock", "each", "frame"]
+    public static let groupKeys = ["at", "tilt", "skew", "scale", "opacity", "in", "on", "clip", "trace", "trace_width", "fit", "fly", "appear", "enter", "move", "accent", "exit", "leave", "blink", "hide", "lock", "each", "frame", "physics"]
     /// The keys of a shape's `frame`, in the order they are worked out; a group's has no `size`, being sized by `scale`.
     public static let frameKeys = ["at", "size", "tilt", "opacity"]
 
@@ -251,10 +271,10 @@ public final class Scene: Drawing {
 
     /// With a `picture`, the scene is read and checked as written, and then drawn as it stands in that state with no
     /// timing: every act cleared, and one go to the state that has finished by 0, the one frame it is. `rest` is
-    /// the scene as written with no acts.
-    public init(_ file: Table, _ env: Env, picture: String? = nil) throws {
+    /// the scene as written with no acts. `extent` is how far a simulation is worked out here; a picture never bakes.
+    public init(_ file: Table, _ env: Env, picture: String? = nil, bake extent: BakeExtent = .whole) throws {
         self.env = env
-        try file.only(["size", "fps", "style", "beats", "stills", "template", "group", "shape", "cells", "clear", "end", "choreography", "state", "go", "bingo"])
+        try file.only(["size", "fps", "style", "beats", "stills", "template", "group", "shape", "cells", "clear", "end", "choreography", "state", "go", "bingo", "physics"])
         // A file that uses Bingo has its values worked out first; one that uses none is read as it is written.
         let read = BingoValues.uses(file.values) ? try BingoValues.scene(file, env) : nil
         let t = read?.table ?? file
@@ -289,6 +309,8 @@ public final class Scene: Drawing {
             return offset == 0 ? at : at + offset
         }
         clearAt = try time(t, "clear") ?? beats["snap"]
+        let settings = try PhysicsSettings.read(try t.table("physics"))
+        physics = settings
         var stills: [String: Double] = [:]
         if let s = try t.table("stills") {
             for k in s.values.keys {
@@ -681,7 +703,7 @@ public final class Scene: Drawing {
             // frame, so it takes no key that places it and no act that moves it.
             var w: Double, h: Double
             if (shape as? PathShape)?.op != nil {
-                for key in ["at", "corner", "size", "skew", "pivot", "in", "on", "fly", "move", "tuck", "accent", "frame"] where s.has(key) {
+                for key in ["at", "corner", "size", "skew", "pivot", "in", "on", "fly", "move", "tuck", "accent", "frame", "physics"] where s.has(key) {
                     throw LivenError("\(s.here(key)): a path built by `op` stands where its operands do, so it takes no `\(key)`; place and move them")
                 }
                 w = 1; h = 1
@@ -910,7 +932,7 @@ public final class Scene: Drawing {
             groups.append(Actor(
                 name: groupNames[i], shape: nil, x: r.x, y: r.y, w: r.w, h: r.h, tilt: r.tilt, index: 0, shadow: false,
                 enter: try readEnter(r.table, x: r.x, y: r.y, group: true, base: r.address), moves: try readMoves(r.table, aspect: nil, group: true, base: r.address, track: track), accents: try readAccents(r.table, group: true, base: r.address), tuck: nil, exit: try readExit(r.table, group: true, base: r.address), parent: r.parent, clip: try clipShape(r.table, own: nil), trace: try traceShape(r.table, own: nil), blink: try readBlink(r.table), prop: groupProps[i], address: r.address,
-                hide: try r.table.bool("hide"), lock: try r.table.bool("lock"), opacity: try Scene.opacity(r.table) ?? 1, skewX: r.skewX, skewY: r.skewY, copy: r.copy, frame: try Scene.readFrame(r.table, group: true)))
+                hide: try r.table.bool("hide"), lock: try r.table.bool("lock"), opacity: try Scene.opacity(r.table) ?? 1, skewX: r.skewX, skewY: r.skewY, copy: r.copy, frame: try Scene.readFrame(r.table, group: true), physics: try Scene.readPhysics(r.table, copy: r.copy, time: time)))
             // A prop's use with no `id` is named for its prop and its count, `phone#1`; drawn alone it is written nowhere.
             guard r.address != nil else { continue }
             guard first(r) else { continue }
@@ -948,7 +970,7 @@ public final class Scene: Drawing {
                 name: "\(r.kind) \(n + 1)", shape: shape, x: r.x, y: r.y, w: r.w, h: r.h, tilt: r.tilt,
                 index: try s.number("index", or: Double(n)), shadow: try s.bool("shadow", or: true),
                 enter: enter, moves: moves, accents: try readAccents(s, group: false, base: r.address, shape: shape, kind: r.kind), draws: try readDraws(s, shape: shape, kind: r.kind, base: r.address, traced: traced.contains(n)), tuck: tuck, exit: exit, parent: r.parent, clip: try clipShape(s, own: n), trace: try traceShape(s, own: n), operands: try operands(s, shape, own: n), blink: try readBlink(s), type: try readType(s, characters: shape.characters), address: r.address, kind: r.kind,
-                hide: try s.bool("hide"), lock: try s.bool("lock"), opacity: try Scene.opacity(s) ?? 1, skewX: r.skewX, skewY: r.skewY, pivot: r.pivot, copy: r.copy, frame: try Scene.readFrame(s, group: false)))
+                hide: try s.bool("hide"), lock: try s.bool("lock"), opacity: try Scene.opacity(s) ?? 1, skewX: r.skewX, skewY: r.skewY, pivot: r.pivot, copy: r.copy, frame: try Scene.readFrame(s, group: false), physics: try Scene.readPhysics(s, copy: r.copy, time: time)))
             // A prop's shapes are the prop file's to name, and take no `id` in the scene.
             if r.address != nil, r.parent.flatMap({ groupProps[$0] }) == nil, first(r) {
                 if let id = try s.string("id") {
@@ -1004,6 +1026,9 @@ public final class Scene: Drawing {
             }
         }
 
+        // What physics reads of other things: a simulated thing in no simulated group, and each spring's `to`.
+        try Scene.checkPhysics(groups: &groups, actors: &actors, groupLabels: groupRest.map(\.label), shapeLabels: shapeRest.map(\.table.path), ids: ids, groupNames: groupNames)
+
         // A picture: the scene as it stands in one state, drawn by a go to it that has finished by 0, every act
         // the file writes cleared, so the made moves reach their targets exactly.
         if let picture {
@@ -1027,6 +1052,8 @@ public final class Scene: Drawing {
         } else {
             self.goes = states.goes
         }
+        // The simulated things, each told its index. A picture is one frame in a state, and simulates nothing.
+        self.simulation = picture == nil ? Simulation.make(actors: &actors, groups: &groups, settings: settings) : nil
         self.actors = actors
         self.groups = groups
         var named: [String: Target] = [:]
@@ -1061,29 +1088,27 @@ public final class Scene: Drawing {
         }
 
         // Every `frame` formula worked out at every frame time, here, once: drawing never throws, so a formula that
-        // fails at some moment is refused when the scene is read, with that moment named.
-        let framed = (groups + actors).filter { !$0.frame.isEmpty }
-        if !framed.isEmpty {
-            try checkReads()
-            let fps = env.fps
-            let count = picture != nil ? 1 : Int((until * fps).rounded(.up)) + 1
-            for k in 0..<count {
-                let at = Double(k) / fps
-                for a in framed {
-                    do {
-                        _ = try posed(a, at, strict: true)
-                    } catch let e as LivenError {
-                        throw LivenError("\(e.description) at t = \(String(format: "%.2f", at)) s (frame \(k))")
-                    }
-                }
+        // fails at some moment is refused when the scene is read, with that moment named. With a simulation, that
+        // waits for the bake, which a formula may read; a loop of reads is refused here all the same.
+        if (groups + actors).contains(where: { !$0.frame.isEmpty }) { try checkReads() }
+        try checkStepReads()
+        try checkPhysicsReads()
+        if let simulation { anchors = simulation.things.map(springAnchors) }
+        if simulation == nil {
+            try sweepFrames(through: until)
+        } else {
+            switch extent {
+            case .whole: try bake()
+            case .through(let t): try bake(through: t)
+            case .later: break
             }
         }
     }
 
     /// True for an actor with any act of its own, an arrival, a move, a tuck, an exit, a blink or a typing, and for
-    /// one whose shape moves while it stands, or whose `frame` works out a measure in each frame.
+    /// one whose shape moves while it stands, whose `frame` works out a measure in each frame, or that is simulated.
     private static func moves(_ a: Actor) -> Bool {
-        acts(a) || a.shape?.moves == true || !a.frame.isEmpty
+        acts(a) || a.shape?.moves == true || !a.frame.isEmpty || a.physics?.simulated == true
     }
 
     /// True for an actor with any act of its own: an arrival, a move, a tuck, an exit, a blink or a typing.
@@ -1170,7 +1195,10 @@ public final class Scene: Drawing {
     /// Where an actor is at `t`, its acts worked out and then its `frame` formulas. Strict is the load's sweep, which
     /// throws a formula's failure; not strict is every draw, where a key whose formula fails keeps the acts' value
     /// and nothing throws.
-    func posed(_ a: Actor, _ t: Double, strict: Bool) throws -> (Pose, Double?)? {
+    /// `simulate` false leaves a simulated thing where its acts put it, which is how the bake hands it over.
+    /// `frames` false leaves its `frame` formulas out, for a simulated thing's place by its acts, which no formula
+    /// writes and which a formula reading its `vel` may itself be asking for.
+    func posed(_ a: Actor, _ t: Double, strict: Bool, simulate: Bool = true, frames: Bool = true) throws -> (Pose, Double?)? {
         var p = Pose(x: a.x, y: a.y, w: a.w, h: a.h, tilt: a.tilt, opacity: a.opacity, skewX: a.skewX, skewY: a.skewY)
         let group = a.shape == nil
         /// A two-number `scale` of `k`, `u` of the way from 1: a shape's true scale, a group's `w` and `h`.
@@ -1377,10 +1405,17 @@ public final class Scene: Drawing {
             if c.fade != 0 { p.alpha *= clamp(1 - c.fade * w) }
             if let color = c.color { p.tint = Tint.blend(from: p.tint, written: written, to: color, u: min(1, abs(w))) }
         }
+        // From its handover on, a simulated thing is where the simulation has it: a place in the frame, taken into
+        // the space it is written in. Its acts keep everything else.
+        if simulate, let i = a.simulation, let q = simulatedPlace(i, at: t) {
+            let local = intoSpace(ofParent: a.parent, x: q.x, y: q.y, tilt: 0, w: 0, h: 0, at: t)
+            p.x = local.x
+            p.y = local.y
+        }
         // The opacity it stands at, which every fade and dimming above multiplies with.
         p.alpha *= p.opacity
         // Its `frame` formulas, each given what the acts gave as `pose`.
-        if !a.frame.isEmpty { try applyFrame(a, to: &p, at: t, strict: strict) }
+        if frames, !a.frame.isEmpty { try applyFrame(a, to: &p, at: t, strict: strict) }
         // The pivot, a named one at the box's size now; a tuck takes it to the centre as it lands.
         if let pivot = a.pivot {
             let (px, py) = pivot.resolve(w: p.w, h: p.h)
