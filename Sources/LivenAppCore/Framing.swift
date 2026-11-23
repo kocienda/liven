@@ -22,6 +22,42 @@ public enum Framing {
         }
     }
 
+    /// What In Each Frame shows under a formula: its value at the playhead, or, when the scene does not read
+    /// because this formula breaks, the message `liven check` prints for it.
+    public enum Shown: Equatable {
+        case value(String)
+        case broken(String)
+    }
+
+    /// `key`'s formula of the thing at `address`, at `t`: the value the drawing's run holds for that frame, `—` where
+    /// the thing is not in the frame. With a `failure`, the scene's last reading is not the file's, so a value is
+    /// shown for none: the failure is shown under the formula it names, and nothing under the rest. A thing an
+    /// `each` copies shows its first copy.
+    public static func now(_ key: String, of address: SceneFile.Address, drawing: Drawing?, at t: Double, failure: String?) -> Shown? {
+        if let failure {
+            return failure.hasPrefix("`\(address + "frame" + key)`") ? .broken(failure) : nil
+        }
+        guard let run = drawing?.run(of: .address(address, copy: nil), key: key) else { return nil }
+        return .value(run.value(at: t).map(text) ?? "—")
+    }
+
+    /// A simulated thing's values at `t`, under its formulas: its place and velocity in the frame's space, then each
+    /// `state` value by its name, `—` before its handover or where the bake has not reached. Empty for a thing not
+    /// simulated, and while the scene does not read.
+    public static func simulated(_ address: SceneFile.Address, drawing: Drawing?, at t: Double, failure: String?) -> [(label: String, text: String)] {
+        let thing = RunThing.address(address, copy: nil)
+        guard failure == nil, let drawing, let keys = drawing.runKeys(of: thing), keys.simulated else { return [] }
+        return (Scene.simulatedKeys + keys.states).map { key in
+            let label = key == "place" ? "Place" : key == "velocity" ? "Velocity" : key
+            return (label, drawing.run(of: thing, key: key)?.value(at: t).map(text) ?? "—")
+        }
+    }
+
+    /// A value as the pane shows it: to two places, a point as `[x, y]`, as `liven trace` prints it.
+    public static func text(_ value: Bingo.Value) -> String {
+        ValueText.short(value)
+    }
+
     /// The `frame` formulas the thing at `address` has, in the pane's order, with their text: each key its own, or
     /// for a shape that is `like` a template, the template's where it writes none, as the scene merges the two.
     public static func formulas(of address: SceneFile.Address, file: SceneFile) -> [(key: String, text: String)] {

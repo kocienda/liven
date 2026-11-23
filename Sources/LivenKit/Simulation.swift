@@ -447,21 +447,28 @@ extension Scene {
     /// Every `frame` formula worked out at every frame time up to `through` that it has not been yet, strictly, so a
     /// formula that fails at some moment is refused with that moment named.
     func sweepFrames(through: Double) throws {
-        let framed = (groups + actors).filter { !$0.frame.isEmpty }
+        let framed = groups.indices.filter { !groups[$0].frame.isEmpty }.map { Target.group($0) }
+            + actors.indices.filter { !actors[$0].frame.isEmpty }.map { Target.shape($0) }
         guard !framed.isEmpty else { return }
         let fps = env.fps
         let count = Int((min(through, until) * fps).rounded(.up)) + 1
         guard count > swept else { return }
+        // Kept as they are worked out, so what the sweep finds is there to be looked at and never worked out again.
+        var kept: [Target: [SweptPose?]] = [:]
         for k in swept..<count {
             let at = Double(k) / fps
-            for a in framed {
+            for x in framed {
                 do {
-                    _ = try posed(a, at, strict: true)
+                    let p = try posed(actor(x), at, strict: true)?.0
+                    kept[x, default: []].append(p.map(SweptPose.init))
                 } catch let e as LivenError {
                     throw LivenError("\(e.description) at t = \(String(format: "%.2f", at)) s (frame \(k))")
                 }
             }
         }
+        storeLock.lock()
+        for (x, poses) in kept { sweptPoses[x, default: []].append(contentsOf: poses) }
+        storeLock.unlock()
         swept = count
     }
 }

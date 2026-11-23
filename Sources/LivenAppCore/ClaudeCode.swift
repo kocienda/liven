@@ -63,7 +63,8 @@ public enum ClaudeCode {
     /// mode `ai` chooses (`AISettings.arguments`, effort only where `catalog` says the model takes it), anything that
     /// would ask put to Liven as a `can_use_tool` request on the control channel, never denied unasked, and the tools
     /// limited to reading and editing files and, when the checker is given,
-    /// running its read-only verbs: `check` and `still` with any arguments, `shapes`, `bingo`, `moves` with or without arguments,
+    /// running its read-only verbs: `check` and `still` with any arguments, `shapes`, `bingo` with or without arguments,
+    /// `trace` with any, `moves` with or without arguments,
     /// `curves`, and `style` with or without
     /// one. Each rule matches a command run alone, which is why the instructions say to run `liven` that way. The
     /// first prompt of a document starts its session; every later one resumes it, so a document is one conversation.
@@ -89,6 +90,8 @@ public enum ClaudeCode {
             allowed.append("Bash(\(checker.path) still *)")
             allowed.append("Bash(\(checker.path) shapes)")
             allowed.append("Bash(\(checker.path) bingo)")
+            allowed.append("Bash(\(checker.path) bingo *)")
+            allowed.append("Bash(\(checker.path) trace *)")
             allowed.append("Bash(\(checker.path) moves)")
             allowed.append("Bash(\(checker.path) moves *)")
             allowed.append("Bash(\(checker.path) curves)")
@@ -199,6 +202,10 @@ public enum ClaudeCode {
             lines.append("To see a moment of the scene, draw it with `\(checker.path) still \(scene.path) --at <seconds> --out \(pictures.path)/<name>.png\(lookup)\(fonts)` and read the PNG. Draw stills only into `\(pictures.path)`, never beside the scene. Whenever your change is something to be seen, such as a pose, a direction or a colour, draw a still of it and read it before you finish. To see motion, `\(checker.path) still \(scene.path) --strip <from>,<to>,8 --out \(pictures.path)/<name>.png\(lookup)\(fonts)` draws eight moments of a stretch of time in one picture, each over its time; whenever your change is motion, draw a strip of it and read it before you finish. To see one of the scene's `[state.*]` pictures, `\(checker.path) still \(scene.path) --out \(pictures.path)/<name>.png --state <name>\(lookup)\(fonts)` draws the scene as it stands in that state, with no timing; draw each state's picture and read it before you look at the motion between them.")
             lines.append(guiding("add `--guides` to the still or the strip"))
         }
+        if let checker {
+            lines.append(reading(formula: "`\(checker.path) bingo --eval '<formula>' --scene \(scene.path) --at <seconds> [--thing <name>]\(lookup)\(fonts)`",
+                                 trace: "`\(checker.path) trace \(scene.path) <name> [--key <key>] [--every <seconds>]\(lookup)\(fonts)`"))
+        }
         lines.append("Finish with one or two sentences saying what you changed.")
         if let text {
             lines.append("# The reference for a scene and a style\n\n" + Reference.writing(text))
@@ -213,7 +220,13 @@ public enum ClaudeCode {
     /// How the AI is told to look at a path it wrote, the same through either connection but for how it asks for the
     /// guides: `how` is that, as a clause.
     public static func guiding(_ how: String) -> String {
-        "Whenever you write or change a `path`'s `d`, or a move's `d` or `along`, draw it with its guides and look before you finish: \(how), and each anchor is drawn as a dot, each control point as a smaller dot on a hairline to its anchor, and each move's `along` as a hairline. Beziers written without looking are usually wrong; the handles show what the numbers did."
+        "Whenever you write or change a `path`'s `d`, or a move's `d` or `along`, draw it with its guides and look before you finish: \(how), and each anchor is drawn as a dot, each control point as a smaller dot on a hairline to its anchor, and each move's `along` as a hairline. Beziers written without looking are usually wrong; the handles show what the numbers did. The guides also draw the path a thing a `frame` formula or a simulation moves takes over the whole scene, a hairline with a tick at each frame, so the ticks spread where it is fast and bunch where it is slow."
+    }
+
+    /// How the AI is told to read a value as a number rather than judge it from a picture, the same through either
+    /// connection but for how it asks: `formula` works one formula out, `trace` prints a thing's values over time.
+    public static func reading(formula: String, trace: String) -> String {
+        "A value worked out by a formula or a simulation is read as a number, not judged from a picture. To work one formula out, \(formula): it prints the value at that time, with the scene's names and things in scope, and with a thing named, as one of that thing's own formulas with `pose` its acts' value. To see a thing's values over the scene, \(trace): one line a moment, its formulas' keys and a simulated thing's `place`, `velocity` and states, then each thing it hit and when. Whenever a change is about where or when something lands, stops or touches, such as a ball meeting the floor at a beat, check it by reading the number before you finish."
     }
 
     /// How the AI is told to make what repeats or is worked out, the same through either connection: in the file, as

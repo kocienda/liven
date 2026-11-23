@@ -107,6 +107,10 @@ public enum ToolPresenting {
                 return ToolPresentation(title: title, target: "", result: "", body: .image(path: out))
             case .take(let name):
                 return ToolPresentation(title: "Take from Shared", target: name ?? "", body: .text(output))
+            case .eval(let formula):
+                return ToolPresentation(title: "Work out", target: formula, body: .text(output))
+            case .trace(let thing):
+                return ToolPresentation(title: "Trace", target: thing ?? "", body: .text(output))
             case nil:
                 return ToolPresentation(title: "Run", target: command, body: .text(output.isEmpty ? command : command + "\n\n" + output))
             }
@@ -124,6 +128,10 @@ public enum ToolPresenting {
             return ToolPresentation(title: "Take from Shared", target: input["name"] as? String ?? "", body: .text(call.result ?? ""))
         case "list_fonts":
             return ToolPresentation(title: "List fonts", target: input["matching"] as? String ?? "", body: .text(call.result ?? ""))
+        case "evaluate_formula":
+            return ToolPresentation(title: "Work out", target: input["formula"] as? String ?? "", body: .text(call.result ?? ""))
+        case "trace_values":
+            return ToolPresentation(title: "Trace", target: input["thing"] as? String ?? "", body: .text(call.result ?? ""))
         default:
             return nil
         }
@@ -205,6 +213,10 @@ enum LivenCommand: Equatable {
     case check(URL?)
     case still(at: String?, out: String?)
     case take(String?)
+    /// `bingo --eval`, with its formula.
+    case eval(String)
+    /// `trace`, with the thing it traces.
+    case trace(String?)
 
     init?(_ command: String, checker: URL?) {
         // The checker's path may have spaces in it, so it is matched whole before the rest is split into words.
@@ -234,6 +246,13 @@ enum LivenCommand: Equatable {
             // The scene, then the member: the words that are no option's value.
             let plain = arguments.filter { !$0.hasPrefix("--") && value("--library") != $0 }
             self = .take(plain.count > 1 ? plain[1] : nil)
+        case "bingo":
+            guard let formula = value("--eval") else { return nil }
+            self = .eval(formula)
+        case "trace":
+            // The scene, then the thing: the words that are no option's value.
+            let plain = arguments.filter { !$0.hasPrefix("--") && ![value("--key"), value("--every"), value("--style"), value("--styles"), value("--library"), value("--props"), value("--moves"), value("--fonts"), value("--bind")].contains($0) }
+            self = .trace(plain.count > 1 ? plain[1] : nil)
         default: return nil
         }
     }

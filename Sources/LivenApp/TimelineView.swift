@@ -93,6 +93,12 @@ final class TimelineView: NSView {
     private var seenFolds: Set<SceneFile.Address> = []
     /// What is selected, as the controller last said.
     private var selected: [SceneFile.Address] = []
+    /// A row's graph lanes, from the drawing's runs, as the controller gives them.
+    var graphs: (TimelineRow) -> [TimelineGraph] = { _ in [] }
+    /// The rows whose graph lanes are open, kept while the window is open, and the lanes worked out for them since
+    /// the scene last changed.
+    private var openGraphs: Set<TimelineGraphs.Key> = []
+    private var graphCache: [TimelineGraphs.Key: [TimelineGraph]] = [:]
     /// The field a beat's or a still's name is typed in, over its marker, and the marker as it was named before.
     private var nameField: NSTextField?
     private var renaming: TimelineRulerView.Marker?
@@ -237,6 +243,7 @@ final class TimelineView: NSView {
             }
         }
         names.onToggle = { [weak self] address in self?.toggle(address) }
+        names.onGraph = { [weak self] row in self?.toggleGraphs(row) }
         names.onRow = { [weak self] row, shift in self?.onRow(row, shift) }
         names.onFlag = { [weak self] row, key in self?.onFlag(row, key) }
         names.onReorder = { [weak self] row, place in self?.onReorder(row, place) }
@@ -288,6 +295,7 @@ final class TimelineView: NSView {
         get { allRows }
         set {
             allRows = newValue
+            graphCache = [:]
             let folds = TimelineRows.foldedAtFirst(newValue).subtracting(seenFolds)
             closed.formUnion(folds)
             seenFolds.formUnion(folds)
@@ -413,7 +421,7 @@ final class TimelineView: NSView {
         layoutSubtreeIfNeeded()
         let h = CGFloat(TimelineHeights.row)
         let visible = rows.contentView.bounds
-        let top = CGFloat(i) * h, bottom = top + h
+        let top = CGFloat(names.stack.top(of: i)), bottom = top + h
         var y = visible.minY
         if top < visible.minY { y = top } else if bottom > visible.maxY { y = bottom - visible.height }
         guard y != visible.minY else { return }
@@ -427,11 +435,38 @@ final class TimelineView: NSView {
         showRows()
     }
 
+    /// A row's graph button: its lanes opened or closed.
+    private func toggleGraphs(_ row: TimelineRow) {
+        let key = TimelineGraphs.Key(row)
+        if openGraphs.remove(key) == nil { openGraphs.insert(key) }
+        showRows()
+    }
+
+    /// The lanes of a row, worked out once for the scene as it stands.
+    private func lanes(of row: TimelineRow) -> [TimelineGraph] {
+        let key = TimelineGraphs.Key(row)
+        if let kept = graphCache[key] { return kept }
+        let made = graphs(row)
+        graphCache[key] = made
+        return made
+    }
+
     private func showRows() {
         let shown = TimelineRows.visible(allRows, closed: closed)
+        var open: [Int: [TimelineGraph]] = [:]
+        for (i, row) in shown.enumerated() where openGraphs.contains(TimelineGraphs.Key(row)) {
+            let made = lanes(of: row)
+            if !made.isEmpty { open[i] = made }
+        }
+        let stack = TimelineStack(count: shown.count) { open[$0]?.count ?? 0 }
         names.rows = shown
         names.closed = closed
+        names.stack = stack
+        names.graphs = open
+        names.opened = openGraphs
         lanes.rows = shown
+        lanes.stack = stack
+        lanes.graphs = open
         needsLayout = true
     }
 
@@ -864,6 +899,14 @@ final class TimelineNamesView: NSView {
     var offset: CGFloat = 0 { didSet { if offset != oldValue { needsDisplay = true } } }
     /// A group's triangle pressed.
     var onToggle: (SceneFile.Address) -> Void = { _ in }
+    /// A row's graph button pressed: its lanes opened or closed.
+    var onGraph: (TimelineRow) -> Void = { _ in }
+    /// Where the rows and the lanes open under them stand.
+    var stack = TimelineStack(count: 0) { didSet { needsDisplay = true } }
+    /// The lanes open, by the index of the row they stand under.
+    var graphs: [Int: [TimelineGraph]] = [:] { didSet { needsDisplay = true } }
+    /// The rows whose lanes are open, whose graph button is drawn lit.
+    var opened: Set<TimelineGraphs.Key> = [] { didSet { needsDisplay = true } }
     /// A row's name pressed, with Shift or not.
     var onRow: (TimelineRow, Bool) -> Void = { _, _ in }
     /// A row's eye (`.hide`) or lock (`.lock`) pressed.
@@ -906,6 +949,30 @@ final class TimelineNamesView: NSView {
         return NSRect(x: right - Self.flag, y: y + (h - Self.flag) / 2, width: Self.flag, height: Self.flag)
     }
 
+    /// Where a row's graph button is drawn and pressed, left of its eye, the row at `y`.
+    private func graphRect(y: CGFloat) -> NSRect {
+        let h = CGFloat(TimelineHeights.row), right = bounds.width - 4 - 2 * Self.flag
+        return NSRect(x: right - Self.flag, y: y + (h - Self.flag) / 2, width: Self.flag, height: Self.flag)
+    }
+
+    /// Whether a row opens graph lanes: a thing a `frame` formula or a simulation moves.
+    static func graphs(_ row: TimelineRow) -> Bool {
+        !row.framed.isEmpty || row.bars.contains { $0.kind == .simulating }
+    }
+
+    /// The graph button: lit where the row's lanes are open, faint where they are not.
+    private func drawGraphButton(open: Bool, y: CGFloat, emphasized: Bool) {
+        let color: NSColor = emphasized ? .alternateSelectedControlTextColor : open ? .controlAccentColor : .tertiaryLabelColor
+        let config = NSImage.SymbolConfiguration(pointSize: 10, weight: .regular).applying(NSImage.SymbolConfiguration(paletteColors: [color]))
+        guard let image = NSImage(systemSymbolName: "chart.xyaxis.line", accessibilityDescription: "Graph")?.withSymbolConfiguration(config) else { return }
+        let cell = graphRect(y: y), size = image.size
+        image.draw(in: NSRect(x: cell.midX - size.width / 2, y: cell.midY - size.height / 2, width: size.width, height: size.height),
+                   from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
+    }
+
+    /// The colour of a lane's line: the first of a point's, or a number's, in blue, the second in orange.
+    static func lineColor(_ n: Int) -> NSColor { n == 0 ? .systemBlue : .systemOrange }
+
     /// The eye open or shut, the lock open or closed: the open ones faint, so a row that is neither reads as plain.
     private func drawFlag(_ key: Hiding.Key, on: Bool, y: CGFloat, emphasized: Bool) {
         let symbol = key == .hide ? (on ? "eye.slash" : "eye") : (on ? "lock.fill" : "lock.open")
@@ -924,7 +991,19 @@ final class TimelineNamesView: NSView {
         let name: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: NSFont.smallSystemFontSize), .foregroundColor: NSColor.labelColor]
         let caption: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: NSFont.smallSystemFontSize - 2), .foregroundColor: NSColor.tertiaryLabelColor]
         for (i, row) in rows.enumerated() {
-            let y = CGFloat(i) * h - offset
+            let y = CGFloat(stack.top(of: i)) - offset
+            // A lane's words: its key, and a point's two lines named in their colours.
+            for (k, graph) in (graphs[i] ?? []).enumerated() {
+                let ly = CGFloat(stack.top(of: i, lane: k)) - offset
+                guard ly + CGFloat(TimelineGraphs.height) >= 0, ly <= bounds.height else { continue }
+                let words = NSMutableAttributedString(string: graph.label, attributes: caption)
+                for (n, line) in graph.lines.enumerated() where !line.name.isEmpty {
+                    words.append(NSAttributedString(string: "  " + line.name, attributes: [.font: caption[.font]!, .foregroundColor: Self.lineColor(n)]))
+                }
+                words.draw(at: NSPoint(x: left(row) + Self.triangle, y: ly + 4))
+                NSColor.separatorColor.withAlphaComponent(0.4).setFill()
+                NSRect(x: 0, y: ly + CGFloat(TimelineGraphs.height) - 1, width: bounds.width - 1, height: 1).fill()
+            }
             guard y + h >= 0, y <= bounds.height else { continue }
             let isSelected = selected.contains(row.address), key = window?.isKeyWindow ?? false
             if isSelected {
@@ -948,7 +1027,9 @@ final class TimelineNamesView: NSView {
             let flags = bounds.width - 4 - 2 * Self.flag
             drawFlag(.hide, on: row.hidden, y: y, emphasized: isSelected && key)
             drawFlag(.lock, on: row.locked, y: y, emphasized: isSelected && key)
-            let room = flags - 4 - x
+            let graphs = Self.graphs(row)
+            if graphs { drawGraphButton(open: opened.contains(TimelineGraphs.Key(row)), y: y, emphasized: isSelected && key) }
+            let room = (graphs ? flags - Self.flag : flags) - 4 - x
             // A thing worked out in each frame carries its `frame` keys after its name, in caption type; where the
             // name, the keys and the address do not all fit, the address gives way, since the keys say more.
             let shown = NSMutableAttributedString(string: row.name, attributes: name)
@@ -957,13 +1038,13 @@ final class TimelineNamesView: NSView {
             let nameRect = NSRect(x: x, y: y + (h - shown.size().height) / 2, width: max(fitsCaption ? room - capWidth - 6 : room, 0), height: shown.size().height)
             shown.draw(with: nameRect, options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine])
             if fitsCaption {
-                cap.draw(at: NSPoint(x: flags - 4 - capWidth, y: y + (h - cap.size().height) / 2))
+                cap.draw(at: NSPoint(x: (graphs ? flags - Self.flag : flags) - 4 - capWidth, y: y + (h - cap.size().height) / 2))
             }
         }
         // Where a dragged row would land: a line at the gap, indented to the row's depth.
         if let drop, let row = held?.row {
             NSColor.controlAccentColor.setFill()
-            let y = CGFloat(drop.gap) * h - offset
+            let y = CGFloat(stack.top(of: drop.gap)) - offset
             NSRect(x: left(row), y: y - 1, width: bounds.width - 6 - left(row), height: 2).fill()
         }
         NSColor.separatorColor.setFill()
@@ -978,7 +1059,7 @@ final class TimelineNamesView: NSView {
             held.dragging = true
             self.held = held
         }
-        let gap = Int(((p.y + offset) / CGFloat(TimelineHeights.row)).rounded())
+        let gap = stack.gap(at: Double(p.y + offset))
         drop = TimelineReordering.place(of: held.row, at: min(max(gap, 0), rows.count), in: rows).map { (min(max(gap, 0), rows.count), $0) }
     }
 
@@ -993,12 +1074,14 @@ final class TimelineNamesView: NSView {
         held = nil
         drop = nil
         let p = convert(event.locationInWindow, from: nil)
-        let i = Int((p.y + offset) / CGFloat(TimelineHeights.row))
-        guard p.y + offset >= 0, rows.indices.contains(i) else { return onEmpty() }
+        // A press on a lane's words selects nothing, and moves nothing.
+        guard let hit = stack.hit(at: Double(p.y + offset)) else { return onEmpty() }
+        guard case .row(let i) = hit, rows.indices.contains(i) else { return }
         let x = left(rows[i])
         if rows[i].opens, p.x >= x - 2 && p.x <= x + Self.triangle + 2 { return onToggle(rows[i].address) }
-        let y = CGFloat(i) * CGFloat(TimelineHeights.row) - offset
+        let y = CGFloat(stack.top(of: i)) - offset
         for key in [Hiding.Key.hide, .lock] where flagRect(key, y: y).insetBy(dx: -1, dy: -2).contains(p) { return onFlag(rows[i], key) }
+        if Self.graphs(rows[i]), graphRect(y: y).insetBy(dx: -1, dy: -2).contains(p) { return onGraph(rows[i]) }
         // The first click selects the row; the second names it anew.
         if event.clickCount == 2 { return onRename(rows[i]) }
         onRow(rows[i], event.modifierFlags.contains(.shift))
@@ -1008,10 +1091,10 @@ final class TimelineNamesView: NSView {
     /// Where a thing's row draws its name, from the triangle's end to the eye; nil for a row not shown.
     func nameRect(of address: SceneFile.Address) -> NSRect? {
         guard let i = rows.firstIndex(where: { $0.address == address }) else { return nil }
-        let h = CGFloat(TimelineHeights.row), y = CGFloat(i) * h - offset
+        let h = CGFloat(TimelineHeights.row), y = CGFloat(stack.top(of: i)) - offset
         guard y + h >= 0, y <= bounds.height else { return nil }
         let x = left(rows[i]) + Self.triangle
-        return NSRect(x: x, y: y, width: max(bounds.width - 8 - 2 * Self.flag - x, 0), height: h)
+        return NSRect(x: x, y: y, width: max(bounds.width - 8 - 3 * Self.flag - x, 0), height: h)
     }
 }
 
@@ -1039,7 +1122,18 @@ final class TimelineLanesView: NSView {
         }
     }
     /// The height the rows take.
-    var contentHeight: CGFloat { CGFloat(rows.count) * CGFloat(TimelineHeights.row) }
+    var contentHeight: CGFloat { CGFloat(stack.height) }
+    /// Where the rows and the lanes open under them stand.
+    var stack = TimelineStack(count: 0) {
+        didSet {
+            needsDisplay = true
+            window?.invalidateCursorRects(for: self)
+        }
+    }
+    /// The graph lanes open, by the index of the row they stand under.
+    var graphs: [Int: [TimelineGraph]] = [:] { didSet { needsDisplay = true } }
+    /// The lane the pointer is over and where, whose value at that time is read out.
+    private var hover: (row: Int, lane: Int, x: CGFloat)? { didSet { needsDisplay = true } }
     var beats: [SceneSchedule.Beat] = [] { didSet { needsDisplay = true } }
     /// The things selected, whose rows are tinted.
     var selected: Set<SceneFile.Address> = [] { didSet { if selected != oldValue { needsDisplay = true } } }
@@ -1098,11 +1192,13 @@ final class TimelineLanesView: NSView {
         dirtyRect.fill()
         guard let scale else { return }
         let h = CGFloat(TimelineHeights.row)
-        let first = max(Int(dirtyRect.minY / h), 0), last = min(Int(dirtyRect.maxY / h), rows.count - 1)
+        let first = stack.row(at: Double(dirtyRect.minY)) ?? (dirtyRect.minY < 0 ? 0 : rows.count)
+        let last = min(stack.row(at: Double(dirtyRect.maxY)) ?? rows.count - 1, rows.count - 1)
         let font = NSFont.systemFont(ofSize: NSFont.smallSystemFontSize - 2, weight: .medium)
         if first <= last {
             for i in first...last {
-                let row = rows[i], y = CGFloat(i) * h
+                let row = rows[i], y = CGFloat(stack.top(of: i))
+                for (k, graph) in (graphs[i] ?? []).enumerated() { drawGraph(graph, top: CGFloat(stack.top(of: i, lane: k)), dirty: dirtyRect, reading: hover.flatMap { $0.row == i && $0.lane == k ? $0.x : nil }) }
                 // A hidden row keeps its bars, faint.
                 let fade: CGFloat = row.hidden ? 0.35 : 1
                 if selected.contains(row.address) {
@@ -1167,6 +1263,80 @@ final class TimelineLanesView: NSView {
         }
     }
 
+    /// A graph lane: its lines over the scene, each scaled to its own range, a gap where the thing has no value; its
+    /// least and greatest marked with their values; and where the pointer is, a line down the lane and the value then.
+    private func drawGraph(_ graph: TimelineGraph, top: CGFloat, dirty: NSRect, reading x: CGFloat?) {
+        guard let scale else { return }
+        let height = CGFloat(TimelineGraphs.height)
+        let lane = NSRect(x: dirty.minX, y: top, width: dirty.width, height: height)
+        guard lane.intersects(dirty) else { return }
+        NSColor.labelColor.withAlphaComponent(0.03).setFill()
+        lane.fill()
+        NSColor.separatorColor.withAlphaComponent(0.4).setFill()
+        NSRect(x: dirty.minX, y: top + height - 1, width: dirty.width, height: 1).fill()
+        let font = NSFont.monospacedDigitSystemFont(ofSize: NSFont.smallSystemFontSize - 2, weight: .regular)
+        func point(_ k: Int, _ v: Double, _ line: TimelineGraph.Line) -> NSPoint {
+            NSPoint(x: CGFloat(scale.x(of: Double(k) / graph.fps)), y: top + CGFloat(TimelineGraphs.y(v, of: line)))
+        }
+        for (n, line) in graph.lines.enumerated() {
+            let color = TimelineNamesView.lineColor(n)
+            let path = NSBezierPath()
+            var drawing = false
+            for (k, v) in line.values.enumerated() {
+                guard let v else {
+                    drawing = false
+                    continue
+                }
+                let p = point(k, v, line)
+                if drawing { path.line(to: p) } else { path.move(to: p) }
+                drawing = true
+            }
+            color.setStroke()
+            path.lineWidth = 1.25
+            path.stroke()
+            // The least and the greatest: a dot on the line, and the value beside it, kept inside the lane.
+            for mark in [line.least, line.greatest].compactMap({ $0 }) {
+                let p = point(mark.frame, mark.value, line)
+                color.setFill()
+                NSBezierPath(ovalIn: NSRect(x: p.x - 2.5, y: p.y - 2.5, width: 5, height: 5)).fill()
+                let text = NSAttributedString(string: ValueText.short(.number(mark.value)), attributes: [.font: font, .foregroundColor: color])
+                let size = text.size()
+                let above = mark.value == line.greatest?.value && line.least?.value != line.greatest?.value
+                let ty = above ? max(p.y - size.height - 1, top) : min(p.y + 1, top + height - size.height - 1)
+                text.draw(at: NSPoint(x: min(p.x + 4, bounds.width - size.width - 2), y: ty))
+            }
+        }
+        // The pointer's reading.
+        if let x {
+            NSColor.labelColor.withAlphaComponent(0.5).setFill()
+            NSRect(x: x.rounded() - 0.5, y: top, width: 1, height: height - 1).fill()
+            let text = NSAttributedString(string: graph.reading(at: scale.time(at: Double(x))), attributes: [.font: font, .foregroundColor: NSColor.labelColor])
+            let size = text.size()
+            let box = NSRect(x: min(x + 6, bounds.width - size.width - 10), y: top + 2, width: size.width + 6, height: size.height + 2)
+            NSColor.textBackgroundColor.withAlphaComponent(0.9).setFill()
+            NSBezierPath(roundedRect: box, xRadius: 3, yRadius: 3).fill()
+            text.draw(at: NSPoint(x: box.minX + 3, y: box.minY + 1))
+        }
+    }
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        for area in trackingAreas { removeTrackingArea(area) }
+        addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseMoved, .mouseEnteredAndExited, .activeInActiveApp, .inVisibleRect], owner: self))
+    }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        updateTrackingAreas()
+    }
+
+    override func mouseMoved(with event: NSEvent) {
+        let p = convert(event.locationInWindow, from: nil)
+        if case .lane(let i, let k)? = stack.hit(at: Double(p.y)) { hover = (i, k, p.x) } else if hover != nil { hover = nil }
+    }
+
+    override func mouseExited(with event: NSEvent) { hover = nil }
+
     /// A template's act: stripes across its bar, since it is shown and not changed here.
     static func hatch(_ r: NSRect) {
         NSGraphicsContext.saveGraphicsState()
@@ -1215,10 +1385,8 @@ final class TimelineLanesView: NSView {
 
     /// The bar under a point, on the main lane or the strip under it, a later one over an earlier; nil off the bars.
     func bar(at p: NSPoint) -> (TimelineBar, TimelineRow)? {
-        let h = CGFloat(TimelineHeights.row)
-        let i = Int(p.y / h)
-        guard p.y >= 0, rows.indices.contains(i) else { return nil }
-        let row = rows[i], y = p.y - CGFloat(i) * h
+        guard case .row(let i)? = stack.hit(at: Double(p.y)), rows.indices.contains(i) else { return nil }
+        let row = rows[i], y = p.y - CGFloat(stack.top(of: i))
         func hit(_ bar: TimelineBar) -> Bool {
             guard let s = span(bar.start, bar.end) else { return false }
             return p.x >= s.x - 2 && p.x <= s.x + s.width + 2
@@ -1233,6 +1401,8 @@ final class TimelineLanesView: NSView {
         let p = convert(event.locationInWindow, from: nil)
         pressed = nil
         dragging = false
+        // A graph lane is read, never pressed: a press on it selects nothing and moves nothing.
+        if case .lane? = stack.hit(at: Double(p.y)) { return }
         guard let scale, let (bar, row) = bar(at: p) else { return onEmpty() }
         pressed = p
         onBar(bar, row, dot(of: bar, at: p).map { .dot($0) } ?? .body, scale.time(at: Double(p.x)))
@@ -1261,13 +1431,13 @@ final class TimelineLanesView: NSView {
         guard let scale else { return nil }
         let x = CGFloat(scale.x(of: dot.time)).rounded()
         let h = CGFloat(TimelineHeights.row)
-        return NSRect(x: x - Self.dotReach, y: CGFloat(row) * h, width: 2 * Self.dotReach, height: h)
+        return NSRect(x: x - Self.dotReach, y: CGFloat(stack.top(of: row)), width: 2 * Self.dotReach, height: h)
     }
 
     /// The dot of the bar pressed under a point, the nearest where two reach it; nil on the bar's body.
     private func dot(of bar: TimelineBar, at p: NSPoint) -> TimelineDot? {
         guard let scale else { return nil }
-        let i = Int(p.y / CGFloat(TimelineHeights.row))
+        guard let i = stack.row(at: Double(p.y)) else { return nil }
         return dots(of: bar).filter { dotRect($0, in: i)?.contains(p) == true }
             .min { abs(scale.x(of: $0.time) - Double(p.x)) < abs(scale.x(of: $1.time) - Double(p.x)) }
     }

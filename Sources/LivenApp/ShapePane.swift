@@ -25,6 +25,10 @@ import UniformTypeIdentifiers
 
     var file: SceneFile? { document?.scene?.file }
     var env: Env? { document?.scene?.drawing.env }
+    /// The drawing shown, the playhead's time in it, and why the file does not read, if it does not.
+    var drawing: Drawing? { document?.scene?.drawing }
+    var time: Double { layout?.time ?? 0 }
+    var failure: String? { document?.failure }
     /// The lone thing selected.
     var one: SceneFile.Address? { selection.count == 1 ? selection[0] : nil }
 

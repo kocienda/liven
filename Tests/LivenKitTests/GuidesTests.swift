@@ -116,4 +116,79 @@ final class GuidesTests: XCTestCase {
         let strip = try s.strip(from: 0, to: 1, count: 2, guides: true)
         XCTAssertNotEqual(try s.strip(from: 0, to: 1, count: 2).dataProvider?.data, strip.dataProvider?.data)
     }
+
+    // MARK: Where a thing goes
+
+    private func example(_ name: String) throws -> Scene {
+        try XCTUnwrap(try loadDrawing(scene: package.appendingPathComponent("Examples/\(name)")) as? Scene)
+    }
+
+    /// Each window the nudge's formulas push has a course: where it stands in the frame at every frame, a tick for
+    /// each frame it is in the frame at, nothing before it flies in. The last window, which no formula moves, has none.
+    func testAFormulaThingsCourse() throws {
+        let s = try example("nudge.liven")
+        let g = s.guides(at: 2)
+        XCTAssertEqual(g.courses.map(\.address), (0..<5).map { SceneFile.Address([.key("shape"), .index($0)]) })
+        for (w, course) in g.courses.enumerated() {
+            XCTAssertNil(course.copy)
+            XCTAssertEqual(course.points.count, s.frames)
+            XCTAssertEqual(course.now, 60)
+            var shown = 0
+            for (k, p) in course.points.enumerated() {
+                let f = s.framePose(s.actors[w], Double(k) / 30)?.0
+                XCTAssertEqual(p, f.map { CGPoint(x: $0.x, y: $0.y) }, "window-\(w + 1) at frame \(k)")
+                if f != nil { shown += 1 }
+            }
+            XCTAssertEqual(course.ticks, shown)
+        }
+        XCTAssertNil(g.courses[1].points[0], "window-2 is not in the frame before it flies in")
+        XCTAssertLessThan(g.courses[1].ticks, s.frames)
+        XCTAssertEqual(g.courses[1].points[30], CGPoint(x: 760, y: 1330))
+        XCTAssertEqual(s.courses("shape[5]", at: 2), [], "the window no formula moves")
+        XCTAssertEqual(s.courses("shape[1]", at: 2), [g.courses[1]])
+    }
+
+    /// Each ball of the bounce has a course, one a copy, where the bake has it at every frame; the floor and the
+    /// paddle, moved by their acts, have none.
+    func testASimulatedThingsCourse() throws {
+        let s = try example("bounce.liven")
+        let g = s.guides(at: 1)
+        XCTAssertEqual(g.courses.count, 8)
+        XCTAssertEqual(Set(g.courses.map(\.address)), ["shape[2]"])
+        XCTAssertEqual(g.courses.map(\.copy), Array(0..<8))
+        let store = try XCTUnwrap(s.store)
+        for (c, course) in g.courses.enumerated() {
+            let i = try XCTUnwrap(s.target(.named("ball-\(c + 1)")).flatMap { s.actor($0).simulation })
+            XCTAssertEqual(course.ticks, s.frames, "ball-\(c + 1) is in the frame throughout")
+            for k in 0..<s.frames {
+                let p = try XCTUnwrap(store.place(i, at: Double(k) / 30))
+                XCTAssertEqual(course.points[k], CGPoint(x: p.x, y: p.y), "ball-\(c + 1) at frame \(k)")
+            }
+        }
+        XCTAssertEqual(s.courses("shape[2]", at: 1), g.courses)
+        XCTAssertEqual(s.courses("shape[0]", at: 1), [])
+        XCTAssertEqual(s.courses("shape[1]", at: 1), [])
+    }
+
+    /// A formula's `at` is in its group's space, and its course is taken through the group's place into the frame's.
+    func testACourseInAGroup() throws {
+        let s = try scene("fps = 10\n\n[group.lifted]\nat = [50, 20]\ntilt = 90\n\n[[shape]]\nkind = \"disc\"\nid = \"dot\"\nin = \"lifted\"\nat = [10, 0]\nsize = 10\nframe.at = \"= pose + [t * 10, 0]\"\n")
+        let course = try XCTUnwrap(s.guides(at: 1).courses.first)
+        XCTAssertEqual(course.ticks, 31)
+        XCTAssertEqual(course.now, 10)
+        assertPoint(course.points[0], 50, 30)
+        assertPoint(course.points[10], 50, 40)
+        assertPoint(course.points[30], 50, 60)
+    }
+
+    /// A scene nothing moves by formula or simulation has the guides it had before courses were drawn, and a still
+    /// of one with a course draws it.
+    func testACourseIsDrawnAndOnlyWhereThereIsOne() throws {
+        XCTAssertEqual(try scene(curve).guides(at: 0), Guides(paths: try scene(curve).guides(at: 0).paths))
+        XCTAssertEqual(try scene(curve).guides(at: 0).courses, [])
+        let moving = try scene("\n[[shape]]\nkind = \"disc\"\nid = \"dot\"\ncolor = \"blue\"\nat = [50, 150]\nsize = 10\nframe.at = \"= pose + [t * 100, 0]\"\n")
+        let plain = try moving.image(at: 0, scale: 1, ground: true, guides: false)
+        let marked = try moving.image(at: 0, scale: 1, ground: true, guides: true)
+        XCTAssertNotEqual(plain.dataProvider?.data, marked.dataProvider?.data)
+    }
 }

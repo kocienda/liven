@@ -30,6 +30,9 @@ final class CanvasView: NSView {
     var sketch: CGPath? { didSet { needsDisplay = true } }
     /// A selected text written by hand: its pen path's strokes in scene pixels, drawn as `--guides` draws them.
     var penPath: [[CGPoint]]? { didSet { needsDisplay = true } }
+    /// Where the selected thing goes over the scene, when a `frame` formula or a simulation moves it: one course for
+    /// each copy, drawn as `--guides` draws it.
+    var courses: [Guides.Course] = [] { didSet { if courses != oldValue { needsDisplay = true } } }
 
     /// A press at a point of the scene: how many clicks it is, and the keys held (Shift adds, Option adds a point in
     /// point editing); and a drag, with the keys held (Shift keeps the aspect or steps the turn, Command stops
@@ -190,6 +193,7 @@ final class CanvasView: NSView {
         }
         if let points { drawPoints(points, ctx) }
         if let penPath { drawPen(penPath, ctx) }
+        for course in courses { Guides.draw(course, ctx, pixel: 1) { viewPoint(Double($0.x), Double($0.y)) } }
         ctx.restoreGState()
     }
 

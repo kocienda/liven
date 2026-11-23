@@ -80,6 +80,34 @@ swift run liven curves
 swift run liven moves Examples/chirp.toml --library <dir>
 ```
 
+A value a formula or a simulation works out is read as a number, and two
+commands read one without drawing. `liven bingo --eval '<formula>'` works
+one formula out and prints its value, a number or a point. Plain
+arithmetic needs nothing else; with `--scene <scene>` the scene's `bingo`
+block, its beats and its things are in scope and the readers reach them,
+`--at <t>` is the time (0 where it is not given), and `--thing <name>`
+works it out as one of that thing's own formulas, its names where the
+thing's are and `pose` its acts' value of `--key` (`at` unless `size`,
+`tilt` or `opacity` is given). A formula that breaks is refused as
+`liven check` refuses one, with the offset and what was expected there.
+
+`liven trace <scene> <thing>` prints a thing's values down the scene's
+time, `<thing>` its `id`, a group's name or its address (`shape[3]`): a
+header, then one line every `--every` seconds (0.25 unless given) from 0
+to the scene's end, the time and each key's value to two places, `—` where
+it has none (out of the frame, or past what the bake has reached). Its keys
+are its `frame` formulas', then a simulated thing's `place`, `velocity` and
+states; a thing with neither shows `at`, and `--key` shows one key alone.
+Then a line for each thing it hit and when. A key the thing does not have
+is refused with the keys it has.
+
+```bash
+swift run liven bingo --eval '= sqrt(2) * 100'
+swift run liven bingo --eval "= at('ball', 2)" --scene Examples/bounce.liven --at 1
+swift run liven trace Examples/bounce.liven ball-3 --every 0.5
+swift run liven trace Examples/nudge.liven window-2 --key at
+```
+
 `liven fonts [<scene>]` lists the fonts a `text` shape's `font` can name,
 under where each was found: the font files in `fonts/` beside the scene,
 then the library's `fonts/` (`--fonts <dir>`, or `--library <dir>` for
@@ -1189,6 +1217,13 @@ at: `` `shape[3].frame.at` is `= …`: … at t = 2.03 s (frame 61) ``. So a
 scene that loads draws every frame. `t`, `pose` and the readers are refused
 outside `frame`, saying a formula that reads them is written under `frame`.
 
+A formula's value is read, not guessed from a picture: `liven bingo
+--eval` works one out and `liven trace` prints a thing's values down the
+scene's time (both under the commands, above); in the app the inspector
+shows each formula's value at the playhead, the timeline graphs it, and
+the canvas draws the selected thing's path ("The app", below). There is no
+console in the app for typing a formula to try: that is `--eval`'s.
+
 ### Physics
 
 A thing may be simulated from a moment on: from then its place is worked out
@@ -1902,6 +1937,13 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   only when the formula reads `pose`, which moves with what the drag writes;
   one that does not is refused, the bar quoting the formula and pointing to
   the inspector.
+- **A thing's path.** With one thing selected whose `frame` formula writes
+  its `at`, or that is simulated, the canvas draws the path it takes over
+  the whole scene, as `--guides` draws it: a hairline through where it
+  stands at every frame, a tick across it at each frame, so the ticks
+  spread where it is fast and bunch where it is slow, and a ring where it
+  is at the playhead. Each copy an `each` makes draws its own. A thing
+  moved by its acts alone draws none.
 - **Snapping and nudging.** A drag snaps to the frame's edges and centre lines
   and to the edges and centres of everything else drawn, never to its own
   group or its own parts, and draws a guide on each line it meets; Command
@@ -2048,7 +2090,16 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     Size, Angle and Opacity, as text: a formula typed sets it, an empty field
     removes it (and `frame` once it is empty), and text that is no formula
     is refused in the bar. A new formula is written in the text or by the
-    assistant. A
+    assistant. Under each formula is its value at the playhead, to two
+    places as `liven trace` prints it, `—` where the thing is not in the
+    frame; it changes as the playhead moves, and a thing an `each` copies
+    shows its first copy. When the scene does not read because a formula
+    breaks, that formula's field has `liven check`'s message for it under
+    it in red, with the offset and what was expected, and the others show
+    no value until the scene reads again. A simulated thing shows, under
+    its formulas, its Place, its Velocity and each of its states at the
+    playhead, `—` before its handover or past what the bake has reached.
+    A
     text's fields are Text and Color, then a Font section, then Fill,
     Stroke, Stroke Width, Cap, Join and Dash as a path has them. The Font
     section holds the family pop-up at full width, each family set in
@@ -2146,6 +2197,17 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     thing as the inspector's Name does, and Escape or a click elsewhere
     leaves it. Dots that
     would stand closer than a bar's ends at the zoom are not drawn.
+  - *Graphs:* a row whose thing has `frame` formulas or is simulated has a
+    graph button left of its eye. It opens a lane under the row for each
+    key, its formulas' keys, then a simulated thing's Place, Velocity and
+    states, drawing that key's value over the whole scene as the engine
+    worked it out: a number as one line, a point as two, its x and its y,
+    each scaled to its own range, with its least and its greatest marked
+    and written. The pointer over a lane draws a line at its time and reads
+    the frame's time and the value there. Another press closes the lanes.
+    A copy's row opens its own. A graph is read and never edited: a press
+    on a lane selects nothing and drags nothing, and a value is changed by
+    its formula, not by its curve.
   - *Hide and lock:* a click on a row's eye writes `hide = true` on that
     thing, and another removes it; its lock writes and removes `lock = true`
     the same way, each one undo step. A hidden row keeps its bars, greyed and
@@ -2779,7 +2841,9 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     and edit files in the scene's folder and run the `liven` the app
     carries to check the scene, draw stills of it, list the shapes
     (`liven shapes`), the curves (`liven curves`) and the named moves
-    (`liven moves`) and Bingo (`liven bingo`), and print a style's values
+    (`liven moves`) and Bingo (`liven bingo`), work a formula out
+    (`liven bingo --eval`), print a thing's values down the scene's time
+    (`liven trace`), and print a style's values
     (`liven style`), and, with a
     library chosen, take a member of Shared beside this scene (`liven take`,
     allowed with the library's folder and the scene filled in); it is told to
@@ -2787,7 +2851,10 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     draw a path it writes or changes with `--guides` and look at its points. It is told never
     to produce a scene or a prop with a script or a program, but to write what repeats once
     with `each` and what is worked out as an `=` formula, and it is given what `liven bingo`
-    prints. It is told to run
+    prints. It is told to read a value a formula or a simulation works out
+    as a number, with `--eval` or `trace`, rather than judge it from a
+    picture, and to check a change about where or when a thing lands, stops
+    or touches that way before it finishes. It is told to run
     each `liven` command alone, by its full path, since a command chained
     after a `cd` or piped into another is refused even when its parts are
     allowed, and to name the app's styles folder with `--styles` and its
@@ -2816,6 +2883,11 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     does, and changes nothing in the scene file; a fifth, `list_fonts`,
     lists the fonts a text shape's `font` can name as `liven fonts` does,
     all of them or those whose name holds a word;
+    a sixth, `evaluate_formula`, works one formula out against the scene
+    as `liven bingo --eval` does, and a seventh, `trace_values`, gives a
+    thing's values down the scene's time as `liven trace` does, and it is
+    told to read a value with them as Claude Code is; neither changes the
+    scene;
     a change that does not read is not saved, and the AI is told the
     engine's error to fix it. A prompt stops after 16 rounds. A request the
     model declines says so, and on models that take it the API answers
@@ -2871,8 +2943,11 @@ without `--guides` are drawn as ever. A hidden path and one built by `op`
 have no points of their own. A bezier is hard to write blind, and one look
 at its handles shows what the numbers did. A text written by hand has its
 pen path drawn the same way, each stroke a line with a dot where the pen
-comes down and a ring where it lifts. `--guides` is not for a poster's
-`--panel`s.
+comes down and a ring where it lifts. A thing whose `frame` formula
+writes its `at`, or that is simulated, has its path over the whole scene
+drawn too: a hairline through where it stands at every frame, a tick
+across it at each frame, and a ring where it is at that moment.
+`--guides` is not for a poster's `--panel`s.
 
 ```bash
 liven still <scene> --at 1 --guides --out /tmp/points.png

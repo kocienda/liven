@@ -58,6 +58,11 @@ extension Scene {
     /// the frame then, or at rest while it is not in it, taken into the space `a` is written in: through its group's
     /// pose by one scale and one turn where that is the group's whole placement, else through the group's inverse.
     func read(_ r: Bingo.Read, for kept: Bingo.Kept, reader a: Actor, at t: Double) throws -> Bingo.Value {
+        try read(r, for: kept, parent: a.parent, at: t)
+    }
+
+    /// What a reader in `kept` gives at `t`, taken into the space of the group `parent`, or the frame's with none.
+    func read(_ r: Bingo.Read, for kept: Bingo.Kept, parent: Int?, at t: Double) throws -> Bingo.Value {
         if r.second != nil { return try readPair(r, for: kept, at: t) }
         let (base, found) = lookup(r.name, copy: r.copy, for: kept)
         guard let x = found else {
@@ -80,14 +85,14 @@ extension Scene {
         case "vel":
             // A velocity has no place, so it is taken into the reader's space by the group's mapping less its origin.
             let v = velocity(x, at: t)
-            let o = intoSpace(ofParent: a.parent, x: 0, y: 0, tilt: 0, w: 0, h: 0, at: t)
-            let q = intoSpace(ofParent: a.parent, x: v.x, y: v.y, tilt: 0, w: 0, h: 0, at: t)
+            let o = intoSpace(ofParent: parent, x: 0, y: 0, tilt: 0, w: 0, h: 0, at: t)
+            let q = intoSpace(ofParent: parent, x: v.x, y: v.y, tilt: 0, w: 0, h: 0, at: t)
             return .point(q.x - o.x, q.y - o.y)
         default:
             break
         }
         let p = framePose(target, t)?.0 ?? restFrame(target)
-        let (px, py, tilt, w, h) = intoSpace(ofParent: a.parent, x: p.x, y: p.y, tilt: p.tilt, w: p.w, h: p.h, at: t)
+        let (px, py, tilt, w, h) = intoSpace(ofParent: parent, x: p.x, y: p.y, tilt: p.tilt, w: p.w, h: p.h, at: t)
         switch r.what {
         case "at": return .point(px, py)
         case "size": return .point(w, h)

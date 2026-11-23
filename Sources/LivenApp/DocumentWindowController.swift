@@ -430,16 +430,19 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// pile's windows and its `snap`, `until` and fade's end from its times (`PileTimeline`).
     private func showTimelineParts(of drawing: Drawing?, file: SceneFile?) {
         if let scene = drawing as? Scene {
+            timelineView.graphs = { [weak scene] row in TimelineGraphs.graphs(of: row, in: scene) }
             timelineView.sceneRows = TimelineRows.make(scene.schedule, file: file)
             timelineView.beats = scene.schedule.beats
             timelineView.stills = scene.schedule.stills
             timelineView.goes = scene.schedule.goes
         } else if let pile = drawing?.pileSchedule {
+            timelineView.graphs = { _ in [] }
             timelineView.sceneRows = PileTimeline.rows(pile)
             timelineView.beats = PileTimeline.markers(pile)
             timelineView.stills = []
             timelineView.goes = []
         } else {
+            timelineView.graphs = { _ in [] }
             timelineView.sceneRows = []
             timelineView.beats = []
             timelineView.stills = []
@@ -660,6 +663,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         guard let layout else {
             canvas.outlines = []
             canvas.handles = nil
+            canvas.courses = []
             return
         }
         show(selection, in: layout)
@@ -673,6 +677,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         canvas.sketch = pen?.outline.data.cgPath()
         canvas.penPath = selection.addresses.count == 1
             ? (drawing as? Scene)?.penPath(selection.addresses[0], at: timeline.time(of: playhead)) : nil
+        canvas.courses = selection.addresses.count == 1
+            ? (drawing as? Scene)?.courses(selection.addresses[0], at: timeline.time(of: playhead)) ?? [] : []
         if editing == nil, indices.count == 1, Placing.refusal(selection.addresses[0], in: layout) == nil {
             canvas.handles = layout.items[indices[0]].outline
         } else {

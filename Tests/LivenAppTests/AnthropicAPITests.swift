@@ -62,7 +62,7 @@ final class AnthropicAPITests: XCTestCase {
         XCTAssertEqual(body["fallbacks"] as? String, "default")
         XCTAssertNil(body["thinking"])
         let tools = try XCTUnwrap(body["tools"] as? [[String: Any]])
-        XCTAssertEqual(tools.map { $0["name"] as? String }, ["replace_in_scene", "write_scene", "draw_frame", "take_member", "list_fonts"])
+        XCTAssertEqual(tools.map { $0["name"] as? String }, ["replace_in_scene", "write_scene", "draw_frame", "take_member", "list_fonts", "evaluate_formula", "trace_values"])
         XCTAssertTrue(tools.allSatisfy { $0["eager_input_streaming"] as? Bool == true })
         // The reference comes first, then the curves and moves, and the breakpoint is on the last system block, so
         // all are cached.
@@ -87,6 +87,8 @@ final class AnthropicAPITests: XCTestCase {
         XCTAssertTrue(told.contains("To find a face the user has not named, call list_fonts"))
         XCTAssertTrue(told.contains("draw a frame of it and look before you finish"))
         XCTAssertTrue(told.contains(ClaudeCode.guiding("give draw_frame `guides: true`")))
+        XCTAssertTrue(told.contains("call evaluate_formula with the formula"))
+        XCTAssertTrue(told.contains("check it by reading the number before you finish"))
         let drawFrame = try XCTUnwrap(tools.first { $0["name"] as? String == "draw_frame" })
         let properties = try XCTUnwrap((drawFrame["input_schema"] as? [String: Any])?["properties"] as? [String: Any])
         XCTAssertEqual((properties["guides"] as? [String: Any])?["type"] as? String, "boolean")
@@ -440,6 +442,32 @@ final class AnthropicAPITests: XCTestCase {
         XCTAssertEqual(none.answer, "No font's name holds `no-such-face-anywhere`. Call list_fonts with another word, or with none for every font.")
         XCTAssertFalse(none.isError)
         XCTAssertTrue(tools.run("list_fonts", ["matching": 3]).isError)
+    }
+
+    /// `evaluate_formula` and `trace_values` answer as `liven bingo --eval` and `liven trace` do over the scene as the
+    /// loop holds it, and change nothing; a formula that breaks is an error that says where.
+    func testFormulasAndTracesAnswerWithNumbers() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("liven-api-values-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let scene = folder.appendingPathComponent("s.liven")
+        let text = "size = [200, 100]\nend = 2\n\n[[shape]]\nkind = \"rect\"\nid = \"block\"\ncolor = \"blue\"\nat = [100, 50]\nsize = [40, 40]\nmove = { at = 0, dur = 2, to = [140, 50], ease = \"linear\" }\n"
+        try Data(text.utf8).write(to: scene)
+        var tools = SceneTools(file: try SceneFile(contentsOf: scene), options: OpenOptions())
+        let worked = tools.run("evaluate_formula", ["formula": "at('block') + [0, 1]", "at": 1])
+        XCTAssertEqual(worked.answer, "[120, 51]")
+        XCTAssertFalse(worked.isError)
+        XCTAssertEqual(tools.run("evaluate_formula", ["formula": "pose", "thing": "block", "key": "size"]).answer, "[40, 40]")
+        let broken = tools.run("evaluate_formula", ["formula": "= 1 +"])
+        XCTAssertTrue(broken.isError)
+        XCTAssertEqual(broken.answer, "`--eval` is `= 1 +`: a number, a name or `(` at offset 5")
+        XCTAssertTrue(tools.run("evaluate_formula", ["formula": "1", "at": "soon"]).isError)
+        let traced = tools.run("trace_values", ["thing": "block", "every": 1])
+        XCTAssertEqual(traced.answer, "block: at every 1 s to 2 s\n0.00  at [100, 50]\n1.00  at [120, 50]\n2.00  at [140, 50]")
+        XCTAssertFalse(traced.isError)
+        XCTAssertTrue(tools.run("trace_values", ["thing": "nothing"]).isError)
+        XCTAssertTrue(tools.run("trace_values", [:]).isError)
+        XCTAssertEqual(try String(contentsOf: scene, encoding: .utf8), text)
     }
 
     func testTakeMemberCopiesAMemberOfSharedBesideTheSceneAndLeavesTheSceneAlone() throws {

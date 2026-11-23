@@ -94,6 +94,22 @@ final class ToolPresentingTests: XCTestCase {
         XCTAssertEqual(present("list_fonts", [:], result: "this Mac")?.target, "")
     }
 
+    func testAFormulaAndATraceAreNamedForWhatTheyRead() {
+        let ran = present("Bash", ["command": "\(checker.path) bingo --eval '= at(\"ball\", 2)' --scene \(scene.path) --at 1"], result: "[512, 478]")
+        XCTAssertEqual(ran?.title, "Work out")
+        XCTAssertEqual(ran?.target, "= at(\"ball\", 2)")
+        XCTAssertEqual(ran?.body, .text("[512, 478]"))
+        let traced = present("Bash", ["command": "\(checker.path) trace \(scene.path) ball-3 --key place --every 0.5"], result: "ball-3: place")
+        XCTAssertEqual(traced?.title, "Trace")
+        XCTAssertEqual(traced?.target, "ball-3")
+        XCTAssertEqual(present("evaluate_formula", ["formula": "t * 2"], result: "4")?.title, "Work out")
+        XCTAssertEqual(present("evaluate_formula", ["formula": "t * 2"], result: "4")?.target, "t * 2")
+        XCTAssertEqual(present("trace_values", ["thing": "ball-3"], result: "ball-3")?.title, "Trace")
+        XCTAssertEqual(present("trace_values", ["thing": "ball-3"], result: "ball-3")?.target, "ball-3")
+        // The bare listing is no formula, and runs as any other command.
+        XCTAssertEqual(present("Bash", ["command": "\(checker.path) bingo"], result: "Bingo")?.title, "Run")
+    }
+
     func testAStillIsThePictureItDrewAtItsMoment() {
         let command = "\(checker.path) still \(scene.path) --at 3 --out /tmp/p/pose.png"
         let still = present("Bash", ["command": command], result: "/tmp/p/pose.png")

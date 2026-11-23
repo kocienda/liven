@@ -8,6 +8,8 @@
 // A fourth, `take_member`, copies a member of Shared beside the scene, as `liven take` does, so the model can use it
 // without reaching the library folder itself. A fifth, `list_fonts`, answers with the fonts a text shape may name, as
 // `liven fonts` prints them, so the model can find a face the user has not named.
+// Two more read numbers rather than pictures: `evaluate_formula` works one formula out against the scene, as
+// `liven bingo --eval` does, and `trace_values` gives a thing's values down the scene's time, as `liven trace` does.
 //
 // The request body, the event-stream reader and the tool loop are plain logic, run here over any `MessageStream`;
 // the app's is `URLSession`, and the tests' is recorded streams, with no network.
@@ -82,7 +84,7 @@ public enum AnthropicAPI {
                     "at": ["type": ["number", "string"], "description": "The moment: a time in seconds, or the name of one of the scene's [beats]."],
                     "through": ["type": ["number", "string"], "description": "For a strip of moments: the last, a time in seconds or a beat's name, later than `at`."],
                     "count": ["type": "integer", "minimum": 2, "maximum": 24, "description": "For a strip: how many moments, evenly from `at` to `through`; 8 when not given."],
-                    "guides": ["type": "boolean", "description": "Draw each path's anchors as dots and its control points as smaller dots on hairlines to their anchors, and each move's `along` as a hairline, over the frame or each frame of a strip, in a colour no style has. False when not given."],
+                    "guides": ["type": "boolean", "description": "Draw each path's anchors as dots and its control points as smaller dots on hairlines to their anchors, each move's `along` as a hairline, and the path a thing a `frame` formula or a simulation moves takes over the scene, ticked at each frame, over the frame or each frame of a strip, in a colour no style has. False when not given."],
                     "state": ["type": "string", "description": "Draw the scene as it stands in this state, with no timing: every thing at rest with the state's values. `rest` is the scene as written. Give it in place of `at`; not beside `through`."],
                 ],
                 "additionalProperties": false,
@@ -106,6 +108,37 @@ public enum AnthropicAPI {
             "input_schema": [
                 "type": "object",
                 "properties": ["matching": ["type": "string", "description": "Part of a face's name or its family's, in any case, such as `garamond` or `script`: only the faces that hold it are listed."]],
+                "additionalProperties": false,
+            ] as [String: Any],
+            "eager_input_streaming": true,
+        ],
+        [
+            "name": "evaluate_formula",
+            "description": "Work one Bingo formula out against the scene as it stands, its last change that read, and answer with its value, a number or a point, as `liven bingo --eval` prints it; a formula that breaks is answered with where and why, as the checker says it. The scene's `bingo` block, beats and things are in scope. Changes nothing.",
+            "input_schema": [
+                "type": "object",
+                "properties": [
+                    "formula": ["type": "string", "description": "The formula, as a scene writes it after `=`, such as `at('ball', 2)` or `hit('ball', 0, 'floor')`."],
+                    "at": ["type": "number", "description": "The scene's time, in seconds, that `t` and the readers read; 0 when not given."],
+                    "thing": ["type": "string", "description": "A shape's `id` or a group's name: the formula is worked out as one of that thing's own, with `pose` its acts' value of `key`."],
+                    "key": ["type": "string", "enum": ["at", "size", "tilt", "opacity"], "description": "Which of the thing's values `pose` is; `at` when not given."],
+                ],
+                "required": ["formula"],
+                "additionalProperties": false,
+            ] as [String: Any],
+            "eager_input_streaming": true,
+        ],
+        [
+            "name": "trace_values",
+            "description": "A thing's values down the scene's time, as `liven trace` prints them: one line a moment, each of its `frame` formulas' keys and, for a simulated thing, its `place`, `velocity` and `state` values, or the one `key` asked for; then each thing it hit and when. Changes nothing.",
+            "input_schema": [
+                "type": "object",
+                "properties": [
+                    "thing": ["type": "string", "description": "A shape's `id`, a group's name, or where the file writes it, as `shape[3]`."],
+                    "key": ["type": "string", "description": "One value to trace: `at`, `size`, `tilt`, `opacity`, `place`, `velocity` or a state's name. Every value the thing has when not given."],
+                    "every": ["type": "number", "exclusiveMinimum": 0, "description": "Seconds between lines; 0.25 when not given."],
+                ],
+                "required": ["thing"],
                 "additionalProperties": false,
             ] as [String: Any],
             "eager_input_streaming": true,
@@ -144,6 +177,8 @@ public enum AnthropicAPI {
             To see a moment of the scene, call draw_frame with a time in seconds or a beat's name, and look at the image it answers with. Whenever your change is something to be seen, such as a pose, a direction or a colour, draw a frame of it and look before you finish. To see motion, give draw_frame `through` as well, and it draws eight moments (or `count`) from `at` to `through` in one picture; whenever your change is motion, draw a strip of it and look before you finish. To see one of the scene's [state.*] pictures, give draw_frame `state` with its name in place of `at`; draw each state's picture and look at it before you look at the motion between them.
 
             \(ClaudeCode.guiding("give draw_frame `guides: true`"))
+
+            \(ClaudeCode.reading(formula: "call evaluate_formula with the formula, `at` and, to read as a thing's own, `thing`", trace: "call trace_values with the thing's name"))
 
             When the scene does what was asked, finish with one or two sentences saying what you changed.
             """])
@@ -326,6 +361,8 @@ public struct MessageReader {
         case "replace_in_scene", "write_scene": return scene
         case "take_member": return input["name"] as? String ?? ""
         case "list_fonts": return input["matching"] as? String ?? ""
+        case "evaluate_formula": return input["formula"] as? String ?? ""
+        case "trace_values": return input["thing"] as? String ?? ""
         case "draw_frame":
             func said(_ key: String) -> String {
                 if let number = input[key] as? NSNumber, CFGetTypeID(number) != CFBooleanGetTypeID() { return "\(PromptContext.seconds(number.doubleValue)) s" }
@@ -389,8 +426,38 @@ public struct SceneTools {
         if name == "draw_frame" { return drawFrame(input) }
         if name == "take_member" { return takeMember(input) }
         if name == "list_fonts" { return listFonts(input) }
+        if name == "evaluate_formula" || name == "trace_values" { return readValues(name, input) }
         let (answer, isError) = change(name, input)
         return (answer, isError, nil)
+    }
+
+    /// A formula worked out, or a thing's values traced, over the scene as the loop holds it, as `liven bingo --eval`
+    /// and `liven trace` print them; nothing is changed.
+    func readValues(_ name: String, _ input: [String: Any]) -> (answer: String, isError: Bool, picture: Data?) {
+        func number(_ key: String) -> Double?? {
+            guard let v = input[key] else { return .some(nil) }
+            guard let n = v as? NSNumber, CFGetTypeID(n) != CFBooleanGetTypeID() else { return nil }
+            return .some(n.doubleValue)
+        }
+        let drawing: Drawing
+        switch SceneLoad.draw(file, with: options) {
+        case .success(let loaded): drawing = loaded.drawing
+        case .failure(let refused): return ("Not read: \(refused.description)", true, nil)
+        }
+        do {
+            if name == "evaluate_formula" {
+                guard let formula = input["formula"] as? String else { return ("evaluate_formula takes `formula`, a string.", true, nil) }
+                guard let at = number("at") else { return ("evaluate_formula takes `at`, a number of seconds.", true, nil) }
+                if let thing = input["thing"], !(thing is String) { return ("evaluate_formula takes `thing`, a name.", true, nil) }
+                return (try ValueText.eval(formula, scene: drawing, at: at, thing: input["thing"] as? String, key: input["key"] as? String ?? "at"), false, nil)
+            }
+            guard let thing = input["thing"] as? String else { return ("trace_values takes `thing`, a name.", true, nil) }
+            guard let every = number("every") else { return ("trace_values takes `every`, a number of seconds.", true, nil) }
+            if let key = input["key"], !(key is String) { return ("trace_values takes `key`, a value's name.", true, nil) }
+            return (try ValueText.trace(drawing, thing: thing, key: input["key"] as? String, every: every ?? 0.25).joined(separator: "\n"), false, nil)
+        } catch {
+            return ("\(error)", true, nil)
+        }
     }
 
     /// The fonts the scene may name, as `liven fonts` prints them for it: its own `fonts/`, the library's, then the

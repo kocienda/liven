@@ -49,7 +49,7 @@ final class ClaudeCodeTests: XCTestCase {
         XCTAssertEqual(Array(later.suffix(6)), ["--resume", "8f6dde47-20e5-4bb6-bc62-05d36b72ade4", "--model", "opus", "--permission-mode", "manual"])
         XCTAssertEqual(later[later.firstIndex(of: "--tools")! + 1], "Read,Edit,Write,Bash")
         let liven = "/Applications/Liven.app/Contents/Resources/liven"
-        XCTAssertEqual(later[later.firstIndex(of: "--allowedTools")! + 1], "Read,Edit,Write,Bash(\(liven) check *),Bash(\(liven) still *),Bash(\(liven) shapes),Bash(\(liven) bingo),Bash(\(liven) moves),Bash(\(liven) moves *),Bash(\(liven) curves),Bash(\(liven) fonts),Bash(\(liven) fonts *),Bash(\(liven) style),Bash(\(liven) style *)")
+        XCTAssertEqual(later[later.firstIndex(of: "--allowedTools")! + 1], "Read,Edit,Write,Bash(\(liven) check *),Bash(\(liven) still *),Bash(\(liven) shapes),Bash(\(liven) bingo),Bash(\(liven) bingo *),Bash(\(liven) trace *),Bash(\(liven) moves),Bash(\(liven) moves *),Bash(\(liven) curves),Bash(\(liven) fonts),Bash(\(liven) fonts *),Bash(\(liven) style),Bash(\(liven) style *)")
         // Another scene's session, copied by Save As…, is forked into this one's rather than resumed in place.
         let other = try XCTUnwrap(UUID(uuidString: "00000000-0000-4000-8000-000000000000"))
         let forked = ClaudeCode.arguments(session: session, resuming: false, forking: other, systemPrompt: "S", checker: nil)
@@ -172,6 +172,11 @@ final class ClaudeCodeTests: XCTestCase {
         XCTAssertTrue(prompt.contains(ClaudeCode.guiding("add `--guides` to the still or the strip")))
         XCTAssertTrue(prompt.contains("Whenever you write or change a `path`'s `d`, or a move's `d` or `along`, draw it with its guides"))
         XCTAssertFalse(ClaudeCode.systemPrompt(scene: scene, reference: nil, checker: nil).contains("--guides"))
+        // A landing is checked by reading a number: a formula worked out, or a thing traced, over this scene.
+        XCTAssertTrue(prompt.contains(ClaudeCode.reading(formula: "`/R/liven bingo --eval '<formula>' --scene /tmp/s/hello.toml --at <seconds> [--thing <name>]`",
+                                                         trace: "`/R/liven trace /tmp/s/hello.toml <name> [--key <key>] [--every <seconds>]`")))
+        XCTAssertTrue(prompt.contains("check it by reading the number before you finish"))
+        XCTAssertFalse(ClaudeCode.systemPrompt(scene: scene, reference: nil, checker: nil).contains("check it by reading the number"))
         let library = ClaudeCode.systemPrompt(scene: scene, reference: nil, checker: URL(fileURLWithPath: "/R/liven"), pictures: URL(fileURLWithPath: "/p"),
                                               styles: URL(fileURLWithPath: "/Lib/styles"), moves: URL(fileURLWithPath: "/Lib/moves"))
         XCTAssertTrue(library.contains("`/R/liven moves /tmp/s/hello.toml --styles /Lib/styles --moves /Lib/moves`"))

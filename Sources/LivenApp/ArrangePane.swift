@@ -172,14 +172,17 @@ import LivenKit
         return [position, size, rotate, PaneStack(nil, [opacity, shadow, clip, trace, placed("In") { $0.in }, placed("On") { $0.on }])] + framed
     }
 
-    /// "In Each Frame": one text row a `frame` formula the thing has (`Framing`), under the Clip. A formula typed
-    /// sets it, empty text removes it, and text that is no formula is refused with the reason in the window's bar.
-    /// None for a thing with no formula: the text and the assistant write a new one.
+    /// "In Each Frame": one text row a `frame` formula the thing has (`Framing`), under the Clip, with its value at
+    /// the playhead under it, or the message `liven check` prints where the formula breaks the scene; then, for a
+    /// simulated thing, its place, velocity and states now. A formula typed sets it, empty text removes it, and text
+    /// that is no formula is refused with the reason in the window's bar. None for a thing with neither formula nor
+    /// simulation: the text and the assistant write a new one.
     static func frameSection(_ ctx: Inspecting) -> [NSView] {
         guard let one = ctx.one, let file = ctx.file else { return [] }
         let formulas = Framing.formulas(of: one, file: file)
-        guard !formulas.isEmpty else { return [] }
-        let rows = formulas.map { key, _ -> NSView in
+        let simulated = Framing.simulated(one, drawing: ctx.drawing, at: ctx.time, failure: ctx.failure).map(\.label)
+        guard !formulas.isEmpty || !simulated.isEmpty else { return [] }
+        let rows = formulas.flatMap { key, _ -> [NSView] in
             let label = Framing.label(key)
             let field = TextEntry(width: ShapePane.control, get: { [weak ctx] in
                 guard let ctx, let one = ctx.one, let file = ctx.file else { return "" }
@@ -191,9 +194,59 @@ import LivenKit
                 case .failure(let refusal): ctx.edit(Edit("Formula") { _ in throw refusal })
                 }
             })
-            return LabelRow(label, field)
+            let now = ValueLine { [weak ctx] in
+                guard let ctx, let one = ctx.one else { return nil }
+                return Framing.now(key, of: one, drawing: ctx.drawing, at: ctx.time, failure: ctx.failure)
+            }
+            return [LabelRow(label, field), now]
         }
-        return [PaneStack("In Each Frame", rows)]
+        let values = simulated.map { label in
+            PlainRow(label) { [weak ctx] in
+                guard let ctx, let one = ctx.one else { return nil }
+                return Framing.simulated(one, drawing: ctx.drawing, at: ctx.time, failure: ctx.failure).first { $0.label == label }?.text
+            }
+        }
+        return [PaneStack("In Each Frame", rows + values)]
+    }
+}
+
+/// A formula's value at the playhead, under its row, right-aligned as a row's value is; or, where the formula breaks
+/// the scene, the message `liven check` prints, wrapped and in red. Hidden where there is nothing to show.
+final class ValueLine: NSTextField, Refreshing {
+    private let get: () -> Framing.Shown?
+
+    init(get: @escaping () -> Framing.Shown?) {
+        self.get = get
+        super.init(frame: .zero)
+        isEditable = false
+        isSelectable = true
+        isBordered = false
+        drawsBackground = false
+        font = Pane.caption
+        lineBreakMode = .byWordWrapping
+        cell?.wraps = true
+        preferredMaxLayoutWidth = Pane.content
+        sized(self, Pane.content, nil)
+        refresh()
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    func refresh() {
+        let shown = get()
+        switch shown {
+        case .value(let text)?:
+            stringValue = text
+            alignment = .right
+            textColor = .secondaryLabelColor
+        case .broken(let message)?:
+            stringValue = message
+            alignment = .left
+            textColor = .systemRed
+        case nil:
+            stringValue = ""
+        }
+        isHidden = shown == nil
     }
 }
 

@@ -214,6 +214,9 @@ public final class Scene: Drawing {
     let named: [String: Target]
     /// When every shape and group the scene file writes arrives, acts and leaves: made once, from these actors.
     public private(set) lazy var schedule: SceneSchedule = makeSchedule()
+    /// The scope its top level is worked out in, its block, beats and frame: what a formula given from outside the
+    /// file is worked out in (`ValueText.eval`).
+    let scope: Bingo.Scope
     /// The scene's `[physics]`: the gravity, the rate and the walls every simulated thing shares.
     let physics: PhysicsSettings
     /// The things it simulates; nil for a scene with none, which never bakes.
@@ -230,6 +233,9 @@ public final class Scene: Drawing {
     let bakeLock = NSLock()
     /// How many frames, from the first, the `frame` formulas have been worked out at when the scene was read.
     var swept = 0
+    /// What the sweep worked out, kept for `run(of:key:)`: per thing with a `frame` formula, its pose at each frame
+    /// swept, nil where it was not in the frame. Under `storeLock`.
+    var sweptPoses: [Target: [SweptPose?]] = [:]
 
     static let glow = 0.3
     /// The keys every shape takes, beside its kind's own.
@@ -278,6 +284,7 @@ public final class Scene: Drawing {
         // A file that uses Bingo has its values worked out first; one that uses none is read as it is written.
         let read = BingoValues.uses(file.values) ? try BingoValues.scene(file, env) : nil
         let t = read?.table ?? file
+        scope = read?.scope ?? Bingo.Scope(frame: (env.width, env.height))
         var beats: [String: Double] = [:]
         if let b = try t.table("beats") {
             for k in b.values.keys { beats[k] = try b.require(k, try b.number(k)) }

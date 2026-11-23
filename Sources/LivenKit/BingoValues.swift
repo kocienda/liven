@@ -174,6 +174,8 @@ enum BingoValues {
         var groupCopies: [String: SceneLayout.Copy] = [:]
         /// The name the file writes a group under, by the name the scene knows it by, for every group.
         var groupWritten: [String: String] = [:]
+        /// The scope the top level is worked out in: the scene's block, its beats and the frame.
+        var scope: Bingo.Scope? = nil
     }
 
     /// One `each` makes at most this many copies.
@@ -256,6 +258,7 @@ enum BingoValues {
             if let w { written[key] = w }
         }
         var read = Read(table: Table(values, path: t.path, written: written))
+        read.scope = scope
         var made = 0
         func make() throws {
             made += 1

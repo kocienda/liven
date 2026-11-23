@@ -39,6 +39,10 @@ public protocol Drawing {
     func bake(through: Double?, progress: ((Double) -> Bool)?) throws
     /// Simulated things times steps to its end: how big the whole bake is; 0 with no simulation.
     var bakeSize: Int { get }
+    /// What there is to show of a thing's values (`Runs.swift`); nil for a drawing with no such thing.
+    func runKeys(of thing: RunThing) -> RunKeys?
+    /// A thing's value at every frame (`Runs.swift`); nil for a drawing with no such thing or key.
+    func run(of thing: RunThing, key: String) -> ValueRun?
 }
 
 public extension Drawing {
@@ -48,6 +52,8 @@ public extension Drawing {
     var needsBake: Bool { false }
     func bake(through: Double?, progress: ((Double) -> Bool)?) throws {}
     var bakeSize: Int { 0 }
+    func runKeys(of thing: RunThing) -> RunKeys? { nil }
+    func run(of thing: RunThing, key: String) -> ValueRun? { nil }
     var frames: Int { Int((until * env.fps).rounded(.up)) + 1 }
     /// The files it was drawn from: the scene, its style file, its props and pictures (`Env.sources`).
     var sources: [URL] { env.sources }

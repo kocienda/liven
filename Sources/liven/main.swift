@@ -22,6 +22,14 @@
 //     liven curves                            the curves an act's `ease` can name
 //     liven bingo                             Bingo: the `=` values, `each` and the `bingo` block a scene or prop
 //                                             is worked out with when it is read
+//     liven bingo --eval '<formula>' [--scene <scene>] [--at <t>] [--thing <name>] [--key at|size|tilt|opacity]
+//                                             one formula worked out, its value printed: with a scene, its block,
+//                                             beats and things in scope; `--at` the time (0 where not given);
+//                                             `--thing` reads as that thing's own, `pose` its acts' value of `--key`
+//     liven trace  <scene> <thing> [--key <key>] [--every <seconds>]
+//                                             a thing's values down the scene's time, one line every 0.25 s unless
+//                                             `--every` says: its formulas' keys and a simulated thing's place,
+//                                             velocity and states, or the one `--key`; then each thing it touched
 //     liven moves [<scene>]                   the named moves a shape or group can enter, leave or accent with:
 //                                             the built-ins, the library's (`--moves`, `--library`) and the scene's
 //     liven fonts [<scene>]                   the fonts a text shape's `font` can name: those in `fonts/` beside the
@@ -96,6 +104,8 @@ usage: liven render <scene> (--frames <dir> | --movie <file> [--codec prores|h26
        liven shapes
        liven curves
        liven bingo
+       liven bingo --eval '<formula>' [--scene <scene>] [--at <t>] [--thing <id | shape[n]>] [--key at|size|tilt|opacity] [--style …] [--bind …]
+       liven trace <scene> <id | shape[n]> [--key <key>] [--every <seconds>] [--style …] [--bind …]
        liven moves [<scene>] [--moves <dir>] [--library <dir>]
        liven fonts [<scene>] [--fonts <dir>] [--library <dir>]
        liven outline <scene> <id | shape[n]> [--pen] [--style <s>] [--styles <dir>] [--props <dir>] [--moves <dir>] [--fonts <dir>] [--bind <json>]
@@ -119,7 +129,7 @@ if command == "curves" {
     exit(0)
 }
 
-if command == "bingo" {
+if command == "bingo" && args.isEmpty {
     for line in Bingo.listing { print(line) }
     exit(0)
 }
@@ -129,6 +139,7 @@ var positional: [String] = []
 // `export` says what to write with a flag; `render` says where to write it.
 let kinds = ["--frames", "--movie"]
 let valued = (command == "export" ? [] : kinds) + ["--codec", "--out", "--at", "--still", "--state", "--scale", "--width", "--height", "--panel", "--strip", "--style", "--styles", "--library", "--props", "--moves", "--fonts", "--bind"]
+    + (command == "bingo" ? ["--eval", "--scene", "--thing", "--key"] : []) + (command == "trace" ? ["--key", "--every"] : [])
 let flags = ["--no-ground"] + (command == "still" ? ["--guides"] : []) + (command == "outline" ? ["--pen"] : []) + (command == "export" ? kinds + ["--stills"] : [])
 var i = 0
 while i < args.count {
@@ -173,8 +184,8 @@ if command == "import" {
         fail("\(error)")
     }
 }
-guard ["render", "still", "check", "export", "style", "moves", "fonts", "outline"].contains(command),
-      command == "outline" ? positional.count == 2 : positional.count == 1 || (["style", "moves", "fonts"].contains(command) && positional.isEmpty) else {
+guard ["render", "still", "check", "export", "style", "moves", "fonts", "outline", "bingo", "trace"].contains(command),
+      ["outline", "trace"].contains(command) ? positional.count == 2 : command == "bingo" ? positional.isEmpty : positional.count == 1 || (["style", "moves", "fonts"].contains(command) && positional.isEmpty) else {
     fail(usage, code: 2)
 }
 let styles: URL? = {
@@ -201,6 +212,47 @@ if command == "fonts" {
     let beside = positional.first.map { URL(fileURLWithPath: $0).deletingLastPathComponent().appendingPathComponent("fonts", isDirectory: true) }
     for line in FontCatalog.text(fonts: FontCatalog(beside: beside, library: fonts).faces) { print(line) }
     exit(0)
+}
+
+/// A scene read as `check` reads it, for the commands that read its values and draw nothing.
+func readScene(_ path: String) throws -> Drawing {
+    var bindings = Bindings()
+    if let bind = options["--bind"]?.last { bindings = try Bindings(json: URL(fileURLWithPath: bind)) }
+    return try loadDrawing(scene: URL(fileURLWithPath: path), style: options["--style"]?.last, styles: styles, props: props, moves: moves, fonts: fonts, bindings: bindings)
+}
+
+/// A number of seconds an option gives, or nil where it is not given.
+func seconds(_ option: String) -> Double? {
+    guard let text = options[option]?.last else { return nil }
+    guard let d = Double(text) else { fail("\(option) is a number of seconds, not `\(text)`", code: 2) }
+    return d
+}
+
+// `bingo --eval` works one formula out and prints its value, and draws nothing: with `--scene` it reads that scene,
+// with `--at` at that time, and with `--thing` as one of that thing's own formulas, `pose` its acts' value of `--key`.
+if command == "bingo" {
+    let drawn = ["--frames", "--movie", "--codec", "--out", "--still", "--state", "--scale", "--width", "--height", "--panel", "--strip", "--no-ground"]
+    if let one = drawn.first(where: { options[$0] != nil }) { fail("\(one) is not for bingo: it works a formula out and draws nothing", code: 2) }
+    guard let formula = options["--eval"]?.last else { fail("--scene, --at, --thing and --key go with --eval '<formula>'\n\(usage)", code: 2) }
+    do {
+        let drawing = try options["--scene"]?.last.map(readScene)
+        print(try ValueText.eval(formula, scene: drawing, at: seconds("--at"), thing: options["--thing"]?.last, key: options["--key"]?.last ?? "at"))
+        exit(0)
+    } catch {
+        fail("\(error)")
+    }
+}
+
+// `trace` prints a thing's values down the scene's time, and when it touched what, and draws nothing.
+if command == "trace" {
+    let drawn = ["--frames", "--movie", "--codec", "--out", "--at", "--still", "--state", "--scale", "--width", "--height", "--panel", "--strip", "--no-ground"]
+    if let one = drawn.first(where: { options[$0] != nil }) { fail("\(one) is not for trace: it prints a thing's values and draws nothing", code: 2) }
+    do {
+        for line in try ValueText.trace(try readScene(positional[0]), thing: positional[1], key: options["--key"]?.last, every: seconds("--every") ?? 0.25) { print(line) }
+        exit(0)
+    } catch {
+        fail("\(error)")
+    }
 }
 
 // `outline` writes a text shape of a scene as a group of paths, in the scene file, and draws nothing; with `--pen`, a

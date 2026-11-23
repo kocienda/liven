@@ -41,6 +41,30 @@ public struct Guides: Equatable {
     }
     public var pens: [Pen] = []
 
+    /// Where a thing moved by a `frame` formula or a simulation goes over the whole scene, by where the scene file
+    /// writes it and which copy of its `each` it is (nil for a thing written once): where it stands in the frame at
+    /// every frame, frame `k` at `k / fps`, nil where it is not in the frame or the bake has not reached. Drawn as a
+    /// line with a tick at each frame, so its speed reads from the ticks' spacing, and a ring where it is at the
+    /// moment the guides are drawn for.
+    public struct Course: Equatable {
+        public var address: SceneFile.Address?
+        public var copy: Int?
+        public var points: [CGPoint?]
+        /// The frame of the moment the guides are drawn for.
+        public var now: Int
+
+        public init(address: SceneFile.Address?, copy: Int?, points: [CGPoint?], now: Int) {
+            self.address = address
+            self.copy = copy
+            self.points = points
+            self.now = now
+        }
+
+        /// How many frames it is in the frame at: the ticks drawn.
+        public var ticks: Int { points.reduce(0) { $0 + ($1 == nil ? 0 : 1) } }
+    }
+    public var courses: [Course] = []
+
     /// Where a path stands in a frame: its outline in its box's space, the transform from that space to the frame,
     /// and whether the outline is a move's `d` rather than the path's own.
     public struct Place {
@@ -49,10 +73,11 @@ public struct Guides: Equatable {
         public let morphed: Bool
     }
 
-    public init(paths: [Path] = [], tracks: [Track] = [], pens: [Pen] = []) {
+    public init(paths: [Path] = [], tracks: [Track] = [], pens: [Pen] = [], courses: [Course] = []) {
         self.paths = paths
         self.tracks = tracks
         self.pens = pens
+        self.courses = courses
     }
 
     /// The colour guides are drawn in, whatever the style: they are not part of the scene.
@@ -96,6 +121,7 @@ public struct Guides: Equatable {
             ctx.addLines(between: track.points)
             ctx.strokePath()
         }
+        for course in courses { Guides.draw(course, ctx, pixel: pixel) { $0 } }
         // A pen path: each stroke a line, a dot where the pen touches down, and a ring where it lifts.
         for pen in pens {
             for stroke in pen.strokes where !stroke.isEmpty {
@@ -125,13 +151,60 @@ public struct Guides: Equatable {
     }
 }
 
+extension Guides {
+    /// Draws `course` into `ctx`, whose points `map` takes from the frame's coordinates to the context's; `pixel` is
+    /// one pixel of the image in the context's units. A hairline through each run of frames it is in the frame at, a
+    /// tick across it at each frame, and a ring where it is now. The still and the canvas both draw it here.
+    public static func draw(_ course: Course, _ ctx: CGContext, pixel: Double, map: (CGPoint) -> CGPoint) {
+        let v = course.points.map { $0.map(map) }
+        ctx.saveGState()
+        ctx.setLineDash(phase: 0, lengths: [])
+        ctx.setStrokeColor(Guides.color)
+        ctx.setFillColor(Guides.color)
+        ctx.setLineWidth(pixel)
+        var run: [CGPoint] = []
+        for p in v + [nil] {
+            if let p {
+                run.append(p)
+            } else {
+                if run.count > 1 {
+                    ctx.addLines(between: run)
+                    ctx.strokePath()
+                }
+                run = []
+            }
+        }
+        // A tick across the line at each frame, square to the way it is going; a dot where it is not moving.
+        let half = 3 * pixel
+        for (k, p) in v.enumerated() {
+            guard let p else { continue }
+            let before = k > 0 ? v[k - 1] : nil, after = k + 1 < v.count ? v[k + 1] : nil
+            let a = before ?? p, b = after ?? p
+            let dx = Double(b.x - a.x), dy = Double(b.y - a.y), d = hypot(dx, dy)
+            if d < 1e-9 {
+                ctx.fillEllipse(in: CGRect(x: p.x - pixel, y: p.y - pixel, width: 2 * pixel, height: 2 * pixel))
+                continue
+            }
+            let nx = -dy / d * half, ny = dx / d * half
+            ctx.move(to: CGPoint(x: Double(p.x) - nx, y: Double(p.y) - ny))
+            ctx.addLine(to: CGPoint(x: Double(p.x) + nx, y: Double(p.y) + ny))
+        }
+        ctx.strokePath()
+        if course.now < v.count, let p = v[course.now] {
+            ctx.setLineWidth(1.5 * pixel)
+            ctx.strokeEllipse(in: CGRect(x: p.x - 5 * pixel, y: p.y - 5 * pixel, width: 10 * pixel, height: 10 * pixel))
+        }
+        ctx.restoreGState()
+    }
+}
+
 public extension Drawing {
     /// The frame at `t` as `image(at:scale:ground:)` draws it, with its guides over it when `guides` is true.
     func image(at t: Double, scale: Double, ground: Bool, guides: Bool) throws -> CGImage {
         let base = try image(at: t, scale: scale, ground: ground)
         guard guides else { return base }
         let marks = self.guides(at: t)
-        guard !marks.paths.isEmpty || !marks.tracks.isEmpty || !marks.pens.isEmpty else { return base }
+        guard !marks.paths.isEmpty || !marks.tracks.isEmpty || !marks.pens.isEmpty || !marks.courses.isEmpty else { return base }
         let ctx = try makeCanvas(env.width, env.height, pixels: (base.width, base.height))
         ctx.saveGState()
         // The canvas is flipped to the frame's coordinates; the image is laid in the pixels' own.
@@ -178,7 +251,48 @@ extension Scene {
                 out.tracks.append(Guides.Track(address: a.address, points: points))
             }
         }
+        for x in groups.indices.map(Target.group) + actors.indices.map(Target.shape) where !hidden(actor(x)) {
+            if let course = course(x, now: t) { out.courses.append(course) }
+        }
         return out
+    }
+
+    /// The courses of every thing written at `address`, one for each copy of its `each`, at the moment `t`: what the
+    /// canvas draws for the selected thing. Empty for a thing moved by its acts alone.
+    public func courses(_ address: SceneFile.Address, at t: Double) -> [Guides.Course] {
+        let targets = groups.indices.filter { groups[$0].address == address }.map(Target.group)
+            + actors.indices.filter { actors[$0].address == address }.map(Target.shape)
+        return targets.compactMap { course($0, now: t) }
+    }
+
+    /// Where the thing `x` stands in the frame at every frame, read from its runs: a thing whose `frame` formula
+    /// writes `at`, where the sweep found it, taken through its group's place at that frame; a simulated thing,
+    /// where the bake has it, and where its acts hold it before the handover. Nil for a thing moved by neither.
+    func course(_ x: Target, now t: Double) -> Guides.Course? {
+        let a = actor(x)
+        let fps = env.fps
+        let points: [CGPoint?]
+        if a.frame["at"] != nil, let at = run(x, key: "at") {
+            points = at.values.enumerated().map { k, v in
+                guard case .point(let px, let py)? = v else { return nil }
+                guard let i = a.parent else { return CGPoint(x: px, y: py) }
+                guard let g = framePose(groups[i], Double(k) / fps)?.0 else { return nil }
+                let f = Scene.mapped(Pose(x: px, y: py, w: 1, h: 1, tilt: 0), through: g, group: false)
+                return CGPoint(x: f.x, y: f.y)
+            }
+        } else if let i = a.simulation {
+            let reached = bakedUntil
+            points = (0..<frames).map { k in
+                let s = Double(k) / fps
+                guard s <= reached + 1e-9 else { return nil }
+                if let p = simulatedPlace(i, at: s) { return CGPoint(x: p.x, y: p.y) }
+                return framePose(a, s).map { CGPoint(x: $0.0.x, y: $0.0.y) }
+            }
+        } else {
+            return nil
+        }
+        let now = Int((t * fps + 1e-9).rounded(.down))
+        return Guides.Course(address: a.address, copy: a.copy?.index, points: points, now: max(0, min(points.count - 1, now)))
     }
 
     /// Where the `path` at `address`, written with `d`, stands at `t`: its outline then, in its box's space, and the

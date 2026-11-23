@@ -1,0 +1,110 @@
+import Foundation
+
+/// The text `liven bingo --eval` and `liven trace` print: one formula worked out, and a thing's values down a scene's
+/// time. Both read what the engine already holds; neither draws.
+public enum ValueText {
+    /// `formula` worked out, as its value is written: a number or a point. With a scene its block's `let`s and
+    /// `fn`s, its beats and the frame are in scope and the readers reach its things; with `thing` the formula reads
+    /// as one of that thing's own, its names where the thing's are and `pose` the thing's acts' value of `key`
+    /// (`at`, `size`, `tilt` or `opacity`); `at` is the scene's time, 0 where it is not given. A formula that breaks
+    /// is refused as `liven check` refuses one, with where it breaks and what was expected there.
+    public static func eval(_ formula: String, scene drawing: Drawing? = nil, at: Double? = nil, thing: String? = nil, key: String = "at") throws -> String {
+        let text = formula.trimmingCharacters(in: .whitespaces).hasPrefix("=") ? formula : "= " + formula
+        func refused(_ failure: Bingo.Failure) -> LivenError { LivenError("`--eval` is `\(text)`: \(failure)") }
+        guard Scene.frameKeys.contains(key) else {
+            throw LivenError("`--key` for `--eval` is one of \(Scene.frameKeys.map { "`\($0)`" }.joined(separator: ", ")), not `\(key)`")
+        }
+        do {
+            guard let drawing else {
+                if thing != nil { throw LivenError("`--thing` names a thing of a scene: give `--scene` too") }
+                guard let at else { return try Bingo.evaluate(text, in: Bingo.Scope()).description }
+                let kept = try Bingo.Kept(text: text, scope: Bingo.Scope(), path: "--eval")
+                return try kept.evaluate(t: at, pose: nil, read: { r in
+                    throw Bingo.Failure(offset: r.offset, expected: "a scene to read `\(r.name)` in: give `--scene`")
+                }, strict: true).description
+            }
+            guard let scene = drawing as? Scene else { throw LivenError("a choreography has no things a formula reads: `--scene` names a scene") }
+            let t = at ?? 0
+            var a: Scene.Actor? = nil
+            if let thing {
+                guard let x = scene.target(.named(thing)) ?? scene.target(address: thing) else { throw LivenError(scene.noThing(thing)) }
+                a = scene.actor(x)
+            }
+            // A thing's own formula reads its names as the thing's do: in a prop's use, or a group's copy.
+            let own = a.flatMap { $0.frame.values.first ?? $0.physics?.step.values.first }
+            let kept = try Bingo.Kept(text: text, scope: own?.scope ?? scene.scope, path: "--eval", renames: own?.renames ?? [:], namespace: own?.namespace)
+            var pose: Bingo.Value? = nil
+            if let a {
+                guard key != "size" || a.shape != nil else { throw LivenError("`\(thing!)` is a group, which has no `size`: it is sized by `scale`") }
+                if let p = (try? scene.posed(a, t, strict: false, frames: false)) ?? nil { pose = SweptPose(p.0).value(key) }
+            }
+            return try kept.evaluate(t: t, pose: pose, read: { try scene.read($0, for: kept, parent: a?.parent, at: t) }, strict: true).description
+        } catch let failure as Bingo.Failure {
+            throw refused(failure)
+        }
+    }
+
+    /// `thing`'s values down the scene's time, one line every `every` seconds from 0 to its end: the time, then each
+    /// key and its value, `—` where it has none (out of the frame, or past what the bake has reached). With no
+    /// `key`, every key the thing has to show: its formulas' keys, then a simulated thing's place, velocity and
+    /// states; a thing with none shows `at`. Then a line for each thing it touched, and when.
+    public static func trace(_ drawing: Drawing, thing: String, key: String? = nil, every: Double = 0.25) throws -> [String] {
+        guard let scene = drawing as? Scene else { throw LivenError("a choreography has no things to trace: name a scene") }
+        guard every.isFinite, every > 0 else { throw LivenError("`--every` is a number of seconds above 0, not \(every)") }
+        let rows = Int((scene.until / every + 1e-9).rounded(.down)) + 1
+        guard rows <= 10_000 else { throw LivenError("`--every \(Props.written(every))` gives \(rows) lines over the scene's \(Props.written(scene.until)) s: give at most 10,000") }
+        guard let x = scene.target(.named(thing)) ?? scene.target(address: thing) else { throw LivenError(scene.noThing(thing)) }
+        let label = scene.label(x)
+        let shown = scene.runKeys(x)
+        let all = shown.isEmpty ? ["at"] : shown.keys
+        let keys = key.map { [$0] } ?? all
+        var runs: [ValueRun] = []
+        for k in keys {
+            guard let run = scene.run(x, key: k) else {
+                let has = Array(Set(Scene.frameKeys + shown.keys)).sorted { a, b in
+                    let order = Scene.frameKeys + Scene.simulatedKeys + shown.states
+                    return (order.firstIndex(of: a) ?? .max, a) < (order.firstIndex(of: b) ?? .max, b)
+                }.filter { $0 != "size" || scene.actor(x).shape != nil }
+                throw LivenError("`\(label)` has no `\(k)` to trace (it has: \(has.joined(separator: ", ")))")
+            }
+            runs.append(run)
+        }
+        let simulated = shown.simulated ? ", simulated" : ""
+        var lines = ["\(label)\(simulated): \(keys.joined(separator: ", ")) every \(Props.written(every)) s to \(Props.written(scene.until)) s"]
+        for r in 0..<rows {
+            let t = Double(r) * every
+            let cells = runs.map { "\($0.key) \($0.value(at: t).map(short) ?? "—")" }
+            lines.append(([String(format: "%.2f", t)] + cells).joined(separator: "  "))
+        }
+        for hit in shown.hits { lines.append("hit \(hit.with) at \(String(format: "%.2f", hit.at)) s") }
+        return lines
+    }
+
+    /// A value to two decimal places, with no trailing zeros: what a reader of a column of them needs.
+    public static func short(_ v: Bingo.Value) -> String {
+        func n(_ d: Double) -> String {
+            let r = (d * 100).rounded() / 100
+            return Props.written(r == 0 ? 0 : r)
+        }
+        switch v {
+        case .number(let d): return n(d)
+        case .point(let x, let y): return "[\(n(x)), \(n(y))]"
+        }
+    }
+}
+
+extension Scene {
+    /// The thing the scene file writes at `address` (`shape[3]`, `group.ring`), its first copy; nil for one it does
+    /// not write, or text that is no address.
+    func target(address text: String) -> Target? {
+        guard let address = try? SceneFile.Address(parsing: text) else { return nil }
+        return target(.address(address, copy: nil))
+    }
+
+    /// The refusal of a name no thing has, listing the names there are.
+    func noThing(_ name: String) -> String {
+        let there = named.keys.sorted()
+        let shown = there.count > 40 ? there.prefix(40).joined(separator: ", ") + ", …" : there.joined(separator: ", ")
+        return "no thing `\(name)` in the scene: name a shape's `id` or a group's name, or where the file writes it (`shape[3]`)" + (there.isEmpty ? "" : " (there are: \(shown))")
+    }
+}

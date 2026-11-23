@@ -71,4 +71,59 @@ final class FramingTests: XCTestCase {
         guard case .failure(let s) = Framing.set("at", typed: "= [1,", of: "shape[0]") else { return XCTFail("not refused") }
         XCTAssertTrue(s.message.hasPrefix("`= [1,` is not a formula"), s.message)
     }
+
+    // MARK: The values now
+
+    let package = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+
+    /// Each formula shows the value its run holds at the playhead's frame, as `liven trace` writes it; a thing with
+    /// no formula for a key, or no such thing, shows nothing.
+    func testAFormulaShowsItsValueNow() throws {
+        let drawing = try loadDrawing(text: dotted, at: URL(fileURLWithPath: "/tmp/framing.liven"))
+        XCTAssertEqual(Framing.now("at", of: "shape[0]", drawing: drawing, at: 1.5, failure: nil), .value("[101.5, 100]"))
+        XCTAssertEqual(Framing.now("tilt", of: "shape[0]", drawing: drawing, at: 1.5, failure: nil), .value("135"))
+        XCTAssertEqual(Framing.now("tilt", of: "shape[0]", drawing: drawing, at: 0.01, failure: nil), .value("0"), "the frame at or before the playhead")
+        XCTAssertEqual(Framing.now("opacity", of: "shape[1]", drawing: drawing, at: 1, failure: nil), .value("0.5"), "a template's formula")
+        XCTAssertNil(Framing.now("at", of: "shape[9]", drawing: drawing, at: 1, failure: nil))
+        XCTAssertNil(Framing.now("at", of: "shape[0]", drawing: nil, at: 1, failure: nil))
+        XCTAssertEqual(Framing.text(.point(1.234, -0.001)), "[1.23, 0]")
+    }
+
+    /// A formula that breaks the scene shows the message `liven check` prints for it, and every other row shows
+    /// nothing, since the drawing is no longer the file's.
+    func testABrokenFormulaShowsCheckMessage() throws {
+        let broken = dotted.replacingOccurrences(of: "frame.tilt = \"= t * 90\"", with: "frame.tilt = \"= t * \"")
+        var failure = ""
+        do {
+            _ = try loadDrawing(text: broken, at: URL(fileURLWithPath: "/tmp/framing.liven"))
+            XCTFail("the broken formula read")
+        } catch {
+            failure = "\(error)"
+        }
+        XCTAssertTrue(failure.hasPrefix("`shape[0].frame.tilt`"), failure)
+        let drawing = try loadDrawing(text: dotted, at: URL(fileURLWithPath: "/tmp/framing.liven"))
+        XCTAssertEqual(Framing.now("tilt", of: "shape[0]", drawing: drawing, at: 1, failure: failure), .broken(failure))
+        XCTAssertNil(Framing.now("at", of: "shape[0]", drawing: drawing, at: 1, failure: failure))
+        XCTAssertNil(Framing.now("opacity", of: "shape[1]", drawing: drawing, at: 1, failure: failure))
+        XCTAssertNil(Framing.now("tilt", of: "shape[10]", drawing: drawing, at: 1, failure: "`shape[1].frame.tilt`: no"), "`shape[1]` is not `shape[10]`")
+    }
+
+    /// A simulated thing shows its place, its velocity and its states now, in that order and those words; one not
+    /// yet baked shows a dash; one not simulated shows none.
+    func testASimulatedThingShowsItsPlaceVelocityAndStates() throws {
+        let bounce = try loadDrawing(scene: package.appendingPathComponent("Examples/bounce.liven"))
+        let ball = Framing.simulated("shape[2]", drawing: bounce, at: 1, failure: nil)
+        XCTAssertEqual(ball.map(\.label), ["Place", "Velocity"])
+        XCTAssertEqual(ball.map(\.text), ["[150, 425.49]", "[0, -391.25]"], "the first copy, ball-1")
+        XCTAssertTrue(Framing.simulated("shape[1]", drawing: bounce, at: 1, failure: nil).isEmpty, "the paddle moves by its acts")
+        XCTAssertTrue(Framing.simulated("shape[2]", drawing: bounce, at: 1, failure: "`shape[2]`: no").isEmpty)
+
+        let ticking = "size = [400, 400]\nfps = 30\nend = 2\n\n[[shape]]\nkind = \"disc\"\nid = \"dot\"\nat = [200, 100]\nsize = 20\nphysics = { from = 0.5, gravity = [0, 0], state = { ticks = 0 }, step = { ticks = \"= ticks + 1\" } }\n"
+        let baked = try loadDrawing(text: ticking, at: URL(fileURLWithPath: "/tmp/framing.liven"))
+        let dot = Framing.simulated("shape[0]", drawing: baked, at: 1, failure: nil)
+        XCTAssertEqual(dot.map(\.label), ["Place", "Velocity", "ticks"])
+        XCTAssertEqual(dot.map(\.text), ["[200, 100]", "[0, 0]", "60"])
+        let unbaked = try loadDrawing(text: ticking, at: URL(fileURLWithPath: "/tmp/framing.liven"), bake: .later)
+        XCTAssertEqual(Framing.simulated("shape[0]", drawing: unbaked, at: 1, failure: nil).map(\.text), ["—", "—", "—"])
+    }
 }
