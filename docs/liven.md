@@ -2554,7 +2554,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     Bypass (runs everything, with a warning), Auto unless another is
     chosen. The panel sums them up over itself, "Opus 5.5 · High · Auto".
     A scene's conversation keeps the settings it began with, whatever the
-    defaults become after; those and the choices made from the entry's chip
+    defaults become after; those and the choices made from the entry's chip (or View, "AI Settings…", ⌃⌘I)
     are kept with its transcript, go with it through Save As… and are gone
     after Clear Transcript, when its next conversation takes the defaults
     again. It starts blank wherever the scene is: it runs in Liven's own

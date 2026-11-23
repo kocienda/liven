@@ -69,7 +69,11 @@ public enum UnderlingStatusCell: String, CaseIterable, Sendable {
     /// The cells a bar `available` wide shows: all three when they fit with their gaps, else TIME goes first, as it
     /// does in Tug.
     public static func shown(in available: CGFloat, widths: Widths, zero: CGFloat, gap: CGFloat) -> [UnderlingStatusCell] {
-        let all = allCases.reduce(0) { $0 + $1.width(widths, zero: zero) } + gap * CGFloat(allCases.count - 1)
-        return all <= available ? allCases : [.state, .context]
+        all(widths, zero: zero, gap: gap) <= available ? allCases : [.state, .context]
+    }
+
+    /// The width of all three cells with their gaps.
+    public static func all(_ widths: Widths, zero: CGFloat, gap: CGFloat) -> CGFloat {
+        allCases.reduce(0) { $0 + $1.width(widths, zero: zero) } + gap * CGFloat(allCases.count - 1)
     }
 }

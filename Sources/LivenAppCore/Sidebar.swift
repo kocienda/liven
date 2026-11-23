@@ -18,10 +18,10 @@ public enum SidebarTab: Int, CaseIterable {
 }
 
 /// How wide the sidebar stands: its share of the window it opens in (`WindowLayout`), and dragged by its edge within
-/// limits.
+/// limits. The least is never under what the status bar needs to show all three of its cells.
 public enum SidebarWidth {
-    public static let standard: CGFloat = 360
-    public static let least: CGFloat = 260
+    public static let least: CGFloat = max(260, UnderlingStatusBarView.leastWidth())
+    public static let standard: CGFloat = max(360, least)
     public static let most: CGFloat = 640
 
     /// A dragged width, held within the limits and to whole points.

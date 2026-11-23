@@ -334,6 +334,7 @@ enum MainMenu {
             m.addItem(i)
         }
         m.addItem(.separator())
+        m.addItem(item("AI Settings…", #selector(DocumentWindowController.showAISettings(_:)), "i", [.command, .control]))
         m.addItem(item("Clear Transcript…", #selector(DocumentWindowController.clearTranscript(_:))))
         m.addItem(.separator())
         m.addItem(item("Hide Inspector", #selector(DocumentWindowController.toggleInspector(_:)), "i", [.command, .option]))

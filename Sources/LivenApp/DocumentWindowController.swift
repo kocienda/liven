@@ -1807,6 +1807,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             return takesDrops
         case #selector(clearTranscript(_:)):
             return !doc.isPrompting && !doc.transcript.turns.isEmpty
+        case #selector(showAISettings(_:)):
+            return window?.attachedSheet == nil && Settings().connection != nil
         case #selector(copy(_:)), #selector(cut(_:)):
             return doc.failure == nil && doc.scene?.file != nil && selectedBar != nil
         case #selector(paste(_:)):
@@ -2015,7 +2017,10 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         prompt.showChip(header: AIPanelText.chipHeader(kind), summary: summary)
     }
 
-    /// The chip was pressed: the panel in a sheet, for this scene's conversation; OK keeps what it says.
+    /// The chip was pressed, or View ▸ AI Settings… (⌃⌘I) chosen: the panel in a sheet, for this scene's conversation;
+    /// OK keeps what it says.
+    @objc func showAISettings(_ sender: Any?) { configureAI() }
+
     private func configureAI() {
         let settings = Settings()
         guard let window, window.attachedSheet == nil, let kind = settings.connection else { return }

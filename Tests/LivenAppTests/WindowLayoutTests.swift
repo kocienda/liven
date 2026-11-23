@@ -18,9 +18,11 @@ final class WindowLayoutTests: XCTestCase {
     func testASmallerScreenGivesASmallerWindowInTheSameShares() {
         let opening = WindowLayout.opening(screen: CGSize(width: 1400, height: 860), sidebarShown: true,
                                            inspectorShown: true, inspector: 286, least: least)
-        // 92% of 1400 is 1288 across: the sidebar 368, the canvas 675.
-        XCTAssertEqual(opening.sidebar, 368)
-        XCTAssertEqual(opening.content.width, 368 + 675 + 286)
+        // 92% of 1400 is 1288 across: the sidebar 368, the canvas 675; the sidebar never under its least, the width its
+        // status bar needs for all three cells (the user's call, 2026-11-23).
+        let sidebar = max(368, SidebarWidth.least)
+        XCTAssertEqual(opening.sidebar, sidebar)
+        XCTAssertEqual(opening.content.width, sidebar + 675 + 286)
         XCTAssertEqual(opening.content.height, 473)
     }
 

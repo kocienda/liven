@@ -67,7 +67,7 @@ final class BlocksTests: XCTestCase {
         call.presentation = ToolPresentation(body: ToolBody.none)
         XCTAssertFalse(UnderlingToolText.opens(call))
         XCTAssertFalse(UnderlingToolText.opens(ToolCall(id: "t", name: "Read")))
-        XCTAssertEqual(UnderlingToolText.clock(since: start, now: start.addingTimeInterval(4.27)), "4.2s")
+        XCTAssertEqual(UnderlingToolText.clock(since: start, now: start.addingTimeInterval(4.27)), "4s")
     }
 
     func testABlockFoldsAndOpensAndTheUsersChoiceStands() {
@@ -222,7 +222,7 @@ final class BlocksTests: XCTestCase {
         view.show(call, now: start)
         XCTAssertEqual(view.headerText, "Bash liven check")
         XCTAssertEqual(view.dot.state, .running)
-        XCTAssertEqual(view.clockText, "0ms")
+        XCTAssertEqual(view.clockText, "0s")
         XCTAssertNil(view.resultText)
         view.show(call, now: start.addingTimeInterval(12.5))
         XCTAssertEqual(view.clockText, "12s", "the clock runs from when the call was first shown")

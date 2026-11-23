@@ -1,30 +1,23 @@
 // The words and figures Underling writes: durations, token counts, stamps, the state word and a model's name.
 //
-// Each is Tug's format, carried across by what it shows: `850ms`, `4.2s`, `42s`, `3m 07s` for a turn's length,
-// `950`, `12.3K`, `1.25M` for its tokens, `200K` for a window, `3m 07s` in the status bar's TIME cell, and a stamp
-// that names its day the way a person would say it.
+// Each is Tug's format, carried across by what it shows: whole seconds, never tenths or milliseconds (`0s`, `4s`,
+// `42s`, `3m 07s`), for a turn's or a call's length, `950`, `12.3K`, `1.25M` for its tokens, `200K` for a window,
+// `3m 07s` in the status bar's TIME cell, and a stamp that names its day the way a person would say it.
 import Foundation
 
 public enum UnderlingFormat {
-    /// A turn's length: `850ms`, `4.2s`, `42s`, `3m 07s`, `1h 04m`.
+    /// A turn's or a call's length, in whole seconds: `0s`, `4s`, `42s`, `3m 07s`, `1h 04m`.
     public static func duration(_ seconds: TimeInterval) -> String {
         guard seconds.isFinite, seconds >= 0 else { return "0s" }
-        let ms = Int((seconds * 1000).rounded(.down))
-        if ms < 1000 { return "\(ms)ms" }
-        let total = ms / 1000
-        if total < 60 {
-            return total < 10 ? "\(total).\((ms % 1000) / 100)s" : "\(total)s"
-        }
+        let total = Int(seconds.rounded(.down))
+        if total < 60 { return "\(total)s" }
         if total < 3600 { return "\(total / 60)m \(pad(total % 60))s" }
         return "\(total / 3600)h \(pad((total % 3600) / 60))m"
     }
 
-    /// A length in whole seconds, for a clock that ticks once a second: `0s`, `42s`, `3m 07s`, `1h 04m`.
+    /// A length for a clock that ticks once a second: the same as `duration`.
     public static func seconds(_ seconds: TimeInterval) -> String {
-        guard seconds.isFinite, seconds >= 0 else { return "0s" }
-        let total = Int(seconds.rounded(.down))
-        if total < 60 { return "\(total)s" }
-        return duration(TimeInterval(total))
+        duration(seconds)
     }
 
     /// The status bar's TIME: `0m 07s`, `3m 07s`, and `1h 02m 07s` past an hour.

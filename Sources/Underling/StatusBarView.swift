@@ -67,6 +67,11 @@ public final class UnderlingStatusBarView: NSView {
         (cells[.state]!.value.stringValue, cells[.time]!.value.stringValue, cells[.context]!.value.stringValue)
     }
 
+    /// The least width a bar drawn with `tokens` shows all three cells at: the cells, their gaps and its margins.
+    public nonisolated static func leastWidth(_ tokens: UnderlingTokens = .standard) -> CGFloat {
+        (UnderlingStatusCell.all(tokens.cellWidths, zero: tokens.cellZero, gap: tokens.cellGap) + 16).rounded(.up)
+    }
+
     /// Each cell's width as drawn.
     var cellWidths: [UnderlingStatusCell: CGFloat] {
         cells.mapValues { $0.fittingSize.width }

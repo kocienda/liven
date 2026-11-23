@@ -1,5 +1,6 @@
 import LivenAppCore
 import LivenKit
+import Underling
 import XCTest
 
 /// The library folder: the setting, what each section lists, a scene opened with the library's styles, and a prop
@@ -50,6 +51,11 @@ final class LibraryTests: XCTestCase {
         // A dragged width stays within the sidebar's limits; the window keeps it, and a new one opens at its share.
         XCTAssertEqual(SidebarWidth.clamp(9_000), SidebarWidth.most)
         XCTAssertEqual(SidebarWidth.clamp(10), SidebarWidth.least)
+        // At its narrowest the sidebar's status bar still shows STATE, TIME and CONTEXT.
+        let tokens = UnderlingTokens.standard
+        XCTAssertGreaterThanOrEqual(SidebarWidth.least, UnderlingStatusBarView.leastWidth(tokens))
+        XCTAssertEqual(UnderlingStatusCell.shown(in: SidebarWidth.least - 16, widths: tokens.cellWidths, zero: tokens.cellZero,
+                                                 gap: tokens.cellGap), UnderlingStatusCell.allCases)
         settings.stylesFolder = scratch.appendingPathComponent("old-styles", isDirectory: true)
         settings.libraryFolder = library.folder
         XCTAssertEqual(settings.stylesFolder, library.folder(.styles))

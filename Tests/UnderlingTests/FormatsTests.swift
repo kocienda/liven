@@ -4,10 +4,10 @@ import XCTest
 
 final class FormatsTests: XCTestCase {
     func testDurationsAreTugs() {
-        XCTAssertEqual(UnderlingFormat.duration(0), "0ms")
-        XCTAssertEqual(UnderlingFormat.duration(0.85), "850ms")
-        XCTAssertEqual(UnderlingFormat.duration(4.27), "4.2s")
-        XCTAssertEqual(UnderlingFormat.duration(9.99), "9.9s")
+        XCTAssertEqual(UnderlingFormat.duration(0), "0s")
+        XCTAssertEqual(UnderlingFormat.duration(0.85), "0s")
+        XCTAssertEqual(UnderlingFormat.duration(4.27), "4s")
+        XCTAssertEqual(UnderlingFormat.duration(9.99), "9s")
         XCTAssertEqual(UnderlingFormat.duration(42.6), "42s")
         XCTAssertEqual(UnderlingFormat.duration(187), "3m 07s")
         XCTAssertEqual(UnderlingFormat.duration(3_840), "1h 04m")
