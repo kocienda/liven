@@ -142,7 +142,7 @@ final class Pile: Drawing {
         return p
     }
 
-    lazy var numeralFont: NSFont = {
+    let numeralFont: NSFont = {
         let base = NSFont.systemFont(ofSize: 210, weight: .black)
         let rounded = base.fontDescriptor.withDesign(.rounded).flatMap { NSFont(descriptor: $0, size: 210) }
         return rounded ?? base
@@ -189,6 +189,9 @@ final class Pile: Drawing {
     /// numerals stand upright in a top-down space). `scale` is how many times its size it is drawn, and with
     /// `ground` false the black it stands on is left out.
     func bitmap(at t: Double, scale: Double = 1, ground: Bool = true) throws -> NSBitmapImageRep {
+        // Its windows cast shadows, so a frame of it is drawn alone (`ShadowGate`).
+        ShadowGate.enterAlone()
+        defer { ShadowGate.leave() }
         let W = env.width, H = env.height
         let px = scale == 1 ? (width: Int(W), height: Int(H)) : try pixels(scale: scale)
         guard let rep = NSBitmapImageRep(

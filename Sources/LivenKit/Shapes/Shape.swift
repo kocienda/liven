@@ -55,6 +55,10 @@ public protocol Shape {
     /// True for a shape that draws differently as time passes while it stands, with no act of its own: a live
     /// mark's pulse, a wave's loop, a crop playing its capture. A scene that holds one is not a still.
     var moves: Bool { get }
+    /// The rect about the shape's origin that holds everything it draws at this moment, its stroke included, for a
+    /// shape that can say; nil for one that cannot. The engine flattens a shape in a layer no larger than this, so
+    /// a small shape costs what it covers and not the whole frame.
+    func extent(_ f: ShapeFrame, _ env: Env) -> CGRect?
     func draw(_ ctx: CGContext, _ f: ShapeFrame, _ env: Env) throws
 }
 
@@ -65,6 +69,7 @@ public extension Shape {
     func parts(w: Double, h: Double) -> [String: CGRect] { [:] }
     var characters: Int? { nil }
     var moves: Bool { false }
+    func extent(_ f: ShapeFrame, _ env: Env) -> CGRect? { nil }
 }
 
 public struct ShapeKind {
@@ -183,6 +188,21 @@ func drawWord(_ ctx: CGContext, _ string: String, font: NSFont, color: NSColor, 
     ctx.textPosition = .zero
     CTLineDraw(line, ctx)
     ctx.restoreGState()
+}
+
+/// A box that holds everything of the line `drawWord` draws, in the same top-down space: the line's advance from its
+/// ascent to its descent together with its glyphs' own bounds, and a quarter of `size` about that for a letter that
+/// reaches past both. It is for bounding what is drawn, never for placing anything.
+func wordInk(_ string: String, font: NSFont, left: Double, right: Double, size: Double, kern: Double = 0, align: WordAlign = .center) -> CGRect {
+    let (line, tw) = wordLine(string, font: font, color: .white, kern: kern)
+    var ascent: CGFloat = 0, descent: CGFloat = 0
+    let advance = CTLineGetTypographicBounds(line, &ascent, &descent, nil)
+    var box = CGRect(x: 0, y: -descent, width: CGFloat(advance), height: ascent + descent)
+    let glyphs = CTLineGetBoundsWithOptions(line, .useGlyphPathBounds)
+    if !glyphs.isNull, !glyphs.isInfinite { box = box.union(glyphs) }
+    let x0 = wordStart(tw, left: left, right: right, align: align), y0 = Double(font.xHeight) / 2 + size * 0.02
+    let room = abs(size) * 0.25
+    return CGRect(x: x0 + Double(box.minX), y: y0 - Double(box.maxY), width: Double(box.width), height: Double(box.height)).insetBy(dx: -room, dy: -room)
 }
 
 /// The first `shown` characters of the line `drawWord` draws, each where it stands in the whole line: the line is

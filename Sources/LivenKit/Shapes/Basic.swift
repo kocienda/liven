@@ -21,6 +21,11 @@ struct Window: Shape {
         return ["body": CGRect(x: -w / 2, y: -h / 2 + bar, width: w, height: h - bar)]
     }
 
+    func extent(_ f: ShapeFrame, _ env: Env) -> CGRect? {
+        // The numeral is set as large as the window lets it be, and a long one is wider than the window.
+        numeral == nil ? CGRect(x: -f.w / 2, y: -f.h / 2, width: f.w, height: f.h).standardized : nil
+    }
+
     func draw(_ ctx: CGContext, _ f: ShapeFrame, _ env: Env) throws {
         let bar = min(f.h * 0.12, 66)
         Window.paint(ctx, w: f.w, h: f.h, radius: radius, bar: bar, fill: f.tint?.color?.flat ?? fill, shadow: false)
@@ -79,6 +84,11 @@ struct Block: Shape, Outlined {
         return CGPath(roundedRect: rect, cornerWidth: r, cornerHeight: r, transform: nil)
     }
 
+    func extent(_ f: ShapeFrame, _ env: Env) -> CGRect? {
+        let reach = (f.tint.map { paint.tinted($0) } ?? paint).reach
+        return CGRect(x: -f.w / 2, y: -f.h / 2, width: f.w, height: f.h).standardized.insetBy(dx: -reach, dy: -reach)
+    }
+
     func draw(_ ctx: CGContext, _ f: ShapeFrame, _ env: Env) throws {
         if let tint = f.tint {
             // A paint a move or an accent has reached, drawn by the shared paint path.
@@ -125,12 +135,14 @@ struct Symbol: Shape {
         fill = try env.style.color(try t.string("color") ?? "white")
     }
 
+    func extent(_ f: ShapeFrame, _ env: Env) -> CGRect? { CGRect(x: -f.w / 2, y: -f.h / 2, width: f.w, height: f.h).standardized }
+
     func draw(_ ctx: CGContext, _ f: ShapeFrame, _ env: Env) throws {
         let k = min(f.w / Double(image.width), f.h / Double(image.height))
         let w = Double(image.width) * k, h = Double(image.height) * k
         // The symbol is a template: draw it, then keep the colour only where it drew.
         ctx.saveGState()
-        ctx.beginTransparencyLayer(auxiliaryInfo: nil)
+        ctx.beginTransparencyLayer(in: CGRect(x: -w / 2, y: -h / 2, width: w, height: h).standardized.insetBy(dx: -2, dy: -2), auxiliaryInfo: nil)
         ctx.saveGState()
         ctx.translateBy(x: -w / 2, y: h / 2)
         ctx.scaleBy(x: 1, y: -1)
@@ -222,6 +234,13 @@ struct Word: Shape, Outlined {
         if paint.stroke != nil || f.draws { return true }
         if case .color = paint.fill { return false }
         return true
+    }
+
+    /// The whole line's box, typing on or not, with the reach of its stroke and of the pen a `draw` writes it with.
+    func extent(_ f: ShapeFrame, _ env: Env) -> CGRect? {
+        let box = wordInk(text, font: face?.font(f.h) ?? type(f.h), left: 0, right: 0, size: f.h, kern: tracking * f.h / 1000, align: align)
+        let reach = painted(f).reach + abs(f.h) * Word.pen
+        return box.insetBy(dx: -reach, dy: -reach)
     }
 
     func draw(_ ctx: CGContext, _ f: ShapeFrame, _ env: Env) throws {
@@ -366,6 +385,8 @@ struct Picture: Shape {
     }
 
     var aspect: Double? { Double(image.height) / Double(image.width) }
+
+    func extent(_ f: ShapeFrame, _ env: Env) -> CGRect? { CGRect(x: -f.w / 2, y: -f.h / 2, width: f.w, height: f.h).standardized }
 
     func draw(_ ctx: CGContext, _ f: ShapeFrame, _ env: Env) throws {
         ctx.saveGState()

@@ -107,6 +107,28 @@ public struct FrameCache<Image> {
         return nil
     }
 
+    /// Up to `count` frames worth drawing at once before they are asked for: the nearest ahead of `playhead` that
+    /// are neither held nor in `busy`, the frames already being drawn, each while there is room for it beside
+    /// those or a frame held is farther ahead than it. With no `busy` and a `count` of 1 it is `nextToFill`.
+    public func toFill(playhead: Int, size: Int, busy: Set<Int>, count: Int) -> [Int] {
+        guard size <= limit, count > 0 else { return [] }
+        let far = farthest(from: playhead).map { ahead($0, of: playhead) } ?? -1
+        var out: [Int] = [], coming = 0
+        for d in 0..<frames {
+            let f = (playhead + d) % frames
+            guard entries[f] == nil else { continue }
+            if busy.contains(f) {
+                coming += size
+                continue
+            }
+            guard bytes + coming + size <= limit || d < far else { break }
+            out.append(f)
+            coming += size
+            if out.count == count { break }
+        }
+        return out
+    }
+
     public mutating func removeAll() {
         entries.removeAll()
         bytes = 0

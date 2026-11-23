@@ -78,6 +78,13 @@ struct Paint {
               fillInk: t.color ?? fillInk, strokeInk: t.stroke ?? strokeInk)
     }
 
+    /// How far past its outline this paint can draw: nothing without a stroke, else half the stroke's width, a
+    /// square cap's corner, or a mitre's point at Core Graphics' limit of 10.
+    var reach: Double {
+        guard stroke != nil else { return 0 }
+        return join == .miter ? width * 5 : width * 0.75
+    }
+
     /// Fills `path` by `rule`, where the shape has a fill. A gradient spans the box `w` by `h` about the origin.
     func fill(_ ctx: CGContext, _ path: CGPath, rule: CGPathFillRule = .winding, w: Double, h: Double) {
         guard let fill else { return }

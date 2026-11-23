@@ -18,6 +18,16 @@ struct Pill: Shape {
         word = try t.string("word")
     }
 
+    /// The capsule, and its word where that is wider than the room it is centred in.
+    func extent(_ f: ShapeFrame, _ env: Env) -> CGRect? {
+        let w = f.w, h = f.h
+        let rect = CGRect(x: -w / 2, y: -h / 2, width: w, height: h).standardized
+        guard let word else { return rect }
+        let size = h * 0.5
+        let left = -w / 2 + h * (glyph == nil ? 0.4 : 0.9), right = w / 2 - h * 0.4
+        return rect.union(wordInk(word, font: env.type(size), left: left, right: right, size: size))
+    }
+
     func draw(_ ctx: CGContext, _ f: ShapeFrame, _ env: Env) throws {
         let w = f.w, h = f.h
         let rect = CGRect(x: -w / 2, y: -h / 2, width: w, height: h)

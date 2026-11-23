@@ -244,7 +244,7 @@ enum BingoValues {
         if let workedBeats { values["beats"] = workedBeats }
         if let writtenBeats { written["beats"] = writtenBeats }
         let missing: ((String) -> Double?)? = env.alone == nil ? nil : { name in
-            env.missingBeats.insert(name)
+            env.miss(name)
             return 0
         }
         let scope = Bingo.Scope(program: program, beats: beats, frame: frame, missing: missing)

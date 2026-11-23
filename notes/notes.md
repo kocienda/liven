@@ -4,9 +4,6 @@
 
 
 ## Bugs/Missing
-- min size of prompt/transcript must be sized to fit all the status bar items
-- ⌃⌘I should pop the AI settings (like in Tug)
-- No 0.1s timings for Bash commands. Not necessary
 
 -----
 
@@ -78,6 +75,34 @@ Fourth: "small letters" typed as "SMALL LETTERS" in &Helvetica-Bold, set in smal
 
 Give every shape an id that says what it is. Draw a strip of 0.5 s to 4.5 s with guides on, so the pen paths show over the first two lines, look at it, and tell me which letters fell back to a wipe.
 
+
+## bingo math: flock
+
+Make a 6-second scene called "flock" on a dark ground.
+
+Draw five small discs ("boid" copies, using each = 5) that wander around the middle of the frame. Each one drifts with noise(t, i) for x and noise(t, i + 10) for y, scaled to about 300 px, so they meander smoothly and each one differently.
+
+Add a ring outline called "centre" that sits at the average of the five boids every frame, worked out with sum over their positions.
+
+Add a thin triangle called "pointer" near the left edge that always turns to face the centre ring, using angle on the difference between the two positions.
+
+Make the ring grow from nothing to full size over the first two seconds using ease('out-back', t / 2), and fade the pointer in by how close the centre is to it, using dist and smooth.
+
+Then draw me a strip of the whole six seconds so I can see it move.
+
+
+
+## bingo: physics
+
+Make a 1080×1920 scene, 8 seconds long, that shows off physics. Turn on gravity and make all four edges of the frame walls.
+
+- A teal floor near the bottom that rises slowly between 3 s and 5 s. It moves by its own acts and pushes the balls without being pushed.
+- A violet paddle that sweeps left and right across the middle.
+- Twelve pink balls, made with one `each`, falling from the top at slightly different places, with different masses and bouncing off each other. Each ball dims the moment it first hits the floor, and tilts to face the way it's moving.
+- A yellow weight hanging on a spring from a small anchor that drifts across the top of the frame.
+- Twenty small blue darts that start moving in random directions and settle into a flock, with a top speed.
+
+Check it with liven check, and show me a strip from 0 to 8 seconds.
 
 
 

@@ -300,7 +300,7 @@ public final class Scene: Drawing {
             var found = beats[name] ?? seconds
             if found == nil, env.alone != nil {
                 // A prop drawn alone has only the beats it was handed: one it was not reads as 0, and is said.
-                env.missingBeats.insert(name)
+                env.miss(name)
                 found = 0
             }
             guard let at = found else {
@@ -1654,6 +1654,10 @@ public final class Scene: Drawing {
         for a in actors {
             // A hidden thing, or one in a hidden group, draws nothing: not its shape, not its cell's light.
             if hidden(a) { continue }
+            // What casts a shadow is drawn alone (`ShadowGate`): the style's shadow, a cell's light, and a shape
+            // that is not composited, which may cast its own.
+            if (a.tuck?.light ?? false) || (a.shape.map { a.shadow || !$0.composited } ?? false) { ShadowGate.enterAlone() } else { ShadowGate.enterBeside() }
+            defer { ShadowGate.leave() }
             if let k = a.tuck, k.light, let allIn {
                 // The cell's light: up as its shape arrives, held, then down with every other cell's on one clock.
                 // The frame it is drawn in is fixed, so the camera under it must be still until it is out.
@@ -1696,7 +1700,13 @@ public final class Scene: Drawing {
                 if p.alpha > 0 {
                     ctx.saveGState()
                     ctx.setAlpha(p.alpha)
-                    ctx.beginTransparencyLayer(auxiliaryInfo: nil)
+                    // The layer is as large as what the shape draws, with room for the edges' soft pixels, where
+                    // the shape can say; a layer the size of the frame for every shape is most of a frame's cost.
+                    if let ink = shape.extent(frame, env) {
+                        ctx.beginTransparencyLayer(in: ink.insetBy(dx: -2, dy: -2), auxiliaryInfo: nil)
+                    } else {
+                        ctx.beginTransparencyLayer(auxiliaryInfo: nil)
+                    }
                     try shape.draw(ctx, frame, env)
                     ctx.endTransparencyLayer()
                     ctx.restoreGState()
@@ -1750,7 +1760,7 @@ public final class Scene: Drawing {
     public func image(at t: Double, panels: [Panel]) throws -> CGImage {
         if panels.isEmpty { return try image(at: t, scale: 1, ground: true) }
         let ctx = try makeCanvas(env.width, env.height)
-        drawGround(ctx, env, 1)
+        ShadowGate.beside { drawGround(ctx, env, 1) }
         for panel in panels {
             ctx.saveGState()
             ctx.translateBy(x: env.width / 2, y: panel.to)
@@ -1768,7 +1778,7 @@ public final class Scene: Drawing {
     public func image(at t: Double, scale: Double, ground: Bool) throws -> CGImage {
         let ctx = try scale == 1 ? makeCanvas(env.width, env.height) : makeCanvas(env.width, env.height, pixels: pixels(scale: scale))
         let there = groundAlpha(t)
-        if ground { drawGround(ctx, env, there) }
+        if ground { ShadowGate.beside { drawGround(ctx, env, there) } }
         try paint(ctx, t, ground: there, shadowScale: 1, scale: scale)
         guard let image = ctx.makeImage() else { throw LivenError("could not make the frame at t = \(t)") }
         return image

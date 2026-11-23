@@ -45,6 +45,11 @@ struct Wave: Shape {
         return track.last!.1
     }
 
+    func extent(_ f: ShapeFrame, _ env: Env) -> CGRect? {
+        let w = abs(f.h) * Wave.across
+        return CGRect(x: -w / 2, y: -abs(f.h) / 2, width: w, height: abs(f.h))
+    }
+
     func draw(_ ctx: CGContext, _ f: ShapeFrame, _ env: Env) throws {
         let h = f.h
         let bar = h * Wave.barWidth, pitch = bar * (1 + Wave.gap)

@@ -71,8 +71,23 @@ public final class Env {
     /// a beat nothing supplies reads as 0 and is noted in `missingBeats`.
     var alone: (name: String, text: String)?
     /// For a prop drawn alone, the beats its times name that nothing supplied, each read as 0.
-    public internal(set) var missingBeats: Set<String> = []
-    var captures: [Int: CGImage] = [:]
+    public var missingBeats: Set<String> {
+        lock.lock()
+        defer { lock.unlock() }
+        return missed
+    }
+    private var missed: Set<String> = []
+    private var captures: [Int: CGImage] = [:]
+    /// Held around `missed` and `captures`, the two things a frame being drawn may write: frames are drawn on
+    /// several threads at once.
+    private let lock = NSLock()
+
+    /// Notes a beat a prop drawn alone names that nothing supplied.
+    func miss(_ name: String) {
+        lock.lock()
+        missed.insert(name)
+        lock.unlock()
+    }
 
     public init(width: Double, height: Double, fps: Double, style: Style, bindings: Bindings, folder: URL, lenient: Bool, props: URL? = nil, moves: URL? = nil, fonts: URL? = nil) {
         self.width = width; self.height = height; self.fps = fps
@@ -98,14 +113,49 @@ public final class Env {
     func capture(_ t: Double) throws -> CGImage {
         guard let source = bindings.source else { throw LivenError("a `crop` shape needs the capture's frames: the bindings have no `source`") }
         let index = max(0, Int((t * fps).rounded()))
-        if let hit = captures[index] { return hit }
+        lock.lock()
+        let hit = captures[index]
+        lock.unlock()
+        if let hit { return hit }
         let path = String(format: source, index)
         guard let src = CGImageSourceCreateWithURL(URL(fileURLWithPath: path) as CFURL, nil), let img = CGImageSourceCreateImageAtIndex(src, 0, nil) else {
             throw LivenError("no capture frame for t = \(t) (\(path))")
         }
+        lock.lock()
+        defer { lock.unlock() }
         if captures.count > 8 { captures.removeAll() }
         captures[index] = img
         return img
+    }
+}
+
+/// Who may draw at once, when frames are drawn on several threads. Core Graphics now and then draws a shadow wrongly
+/// while another thread, in a context of its own, fills translucent shapes under a clip: nothing of Liven's is shared
+/// between the two, and a frame drawn alone is always right (`ExtentTests` holds frames drawn at once to the frames
+/// drawn alone). So whatever casts a shadow is drawn `alone`, and everything else `beside` whatever else is.
+enum ShadowGate {
+    private static let lock: UnsafeMutablePointer<pthread_rwlock_t> = {
+        let lock = UnsafeMutablePointer<pthread_rwlock_t>.allocate(capacity: 1)
+        pthread_rwlock_init(lock, nil)
+        return lock
+    }()
+
+    /// Waits until nothing else is being drawn, and holds everything else off until `leave`.
+    static func enterAlone() { pthread_rwlock_wrlock(lock) }
+    /// Waits until nothing that casts a shadow is being drawn.
+    static func enterBeside() { pthread_rwlock_rdlock(lock) }
+    static func leave() { pthread_rwlock_unlock(lock) }
+
+    static func alone<T>(_ body: () throws -> T) rethrows -> T {
+        enterAlone()
+        defer { leave() }
+        return try body()
+    }
+
+    static func beside<T>(_ body: () throws -> T) rethrows -> T {
+        enterBeside()
+        defer { leave() }
+        return try body()
     }
 }
 

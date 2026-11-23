@@ -227,7 +227,7 @@ enum Props {
             // did not supply reads as 0 and is noted, as a written beat is.
             let scope = programs[name].map { program in
                 Bingo.Scope(program: program, beats: beats, frame: (env.width, env.height), missing: env.alone == nil ? nil : { beat in
-                    env.missingBeats.insert(beat)
+                    env.miss(beat)
                     return 0
                 })
             }

@@ -3,12 +3,13 @@
 // time it was showing, playing if it was; when the change does not read, the last picture stays under a bar saying why.
 //
 // Playback follows a clock (`PlayClock`): the frame shown is the one for the time since play was pressed. Frames are
-// drawn off the main thread, one at a time (`FrameScheduler`), into a cache around the playhead bounded by bytes
-// (`FrameCache`); while nothing is asked for, the frames ahead of the playhead are drawn into it. A frame not ready
-// in time is skipped rather than shown late. Scrubbing and stepping always end on the exact frame asked for.
+// drawn off the main thread into a cache around the playhead bounded by bytes (`FrameCache`): the frame the screen
+// asks for one at a time (`FrameScheduler`), and the frames ahead of the playhead several at once, one a core
+// (`fillAhead`). A frame not ready in time is skipped rather than shown late. Scrubbing and stepping always end on
+// the exact frame asked for.
 //
-// An export draws on the same queue as the window, so the drawing is only ever drawn by one thread at a time; the
-// window waits its turn behind it, and plays nothing while the export's sheet is up.
+// An export draws on the queue the screen's frames are drawn on, so the window waits its turn behind it; it draws
+// nothing ahead and plays nothing while the export's sheet is up.
 //
 // Down the window's left, the full height, is the sidebar: the assistant, where a sentence goes to the AI connection
 // and the AI writes the scene, and the library, its second tab. The window redraws each change the AI makes as the
@@ -98,6 +99,12 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// The document's `version` of the drawing shown; another means a new drawing to take.
     private var shown = -1
     private let drawQueue = DispatchQueue(label: "com.kocienda.liven.draw", qos: .userInitiated)
+    /// The frames ahead of the playhead are drawn here, several at once.
+    private let fillQueue = DispatchQueue(label: "com.kocienda.liven.fill", qos: .userInitiated, attributes: .concurrent)
+    /// The frames being drawn ahead now.
+    private var filling: Set<Int> = []
+    /// How many frames are drawn ahead at once: a core each, leaving two for the screen's own frame and the app.
+    private static let fillers = min(8, max(1, ProcessInfo.processInfo.activeProcessorCount - 2))
     /// The sheet of the export under way, if one is.
     private var exporting: ExportSheet?
     /// What is selected on the canvas, by address; resolved again against every new drawing.
@@ -379,6 +386,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         pause()
         generation += 1
         scheduler.reset()
+        filling.removeAll()
         drawFailed = false
         onion.removeAll()
         canvas.onion = nil
@@ -510,11 +518,47 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         }
     }
 
-    /// Starts the next draw, if none is in flight: the frame the screen wants, else the next one ahead to keep.
+    /// Starts the next draw, if none is in flight: the frame the screen wants, else a ghost; and the frames ahead.
     private func pump() {
-        let fill = drawFailed ? nil : cache.nextToFill(playhead: playhead, size: frameBytes)
         let ghosts = drawFailed ? [] : onionFrames.filter { onion[$0] == nil }
-        if let next = scheduler.start(ghosts: ghosts, playing: playing, fill: fill) { draw(next, ghost: scheduler.ghost) }
+        if let next = scheduler.start(ghosts: ghosts, playing: playing, fill: nil) { draw(next, ghost: scheduler.ghost) }
+        fillAhead()
+    }
+
+    /// Draws the frames ahead of the playhead that the cache has room for, as many at once as there are cores for.
+    /// The engine draws a frame from the drawing without changing it, so they are drawn side by side.
+    private func fillAhead() {
+        guard let drawing, !drawFailed, exporting == nil else { return }
+        var busy = filling
+        if let f = scheduler.inFlight, !scheduler.ghost { busy.insert(f) }
+        let gen = generation
+        for f in cache.toFill(playhead: playhead, size: frameBytes, busy: busy, count: Self.fillers - filling.count) {
+            filling.insert(f)
+            let t = timeline.time(of: f)
+            fillQueue.async { [weak self] in
+                let result = Result { try autoreleasepool { try drawing.image(at: t, panels: []) } }
+                DispatchQueue.main.async { [weak self] in self?.filled(f, result, generation: gen) }
+            }
+        }
+    }
+
+    /// A frame drawn ahead is in: kept, and shown at once where the screen has come to it and is waiting.
+    private func filled(_ f: Int, _ result: Result<CGImage, Error>, generation gen: Int) {
+        guard gen == generation else { return }
+        filling.remove(f)
+        switch result {
+        case .success(let image):
+            cache.insert(image, bytes: image.bytesPerRow * image.height, frame: f, playhead: playhead)
+            if scheduler.wanted == f {
+                canvas.image = image
+                scheduler.satisfied()
+            }
+        case .failure(let error):
+            drawFailed = true
+            pause()
+            say("frame \(f): \(error)")
+        }
+        pump()
     }
 
     /// The frames onion skin draws without the ground at the playhead: none while it is off, while playing, or for a
@@ -2314,6 +2358,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         spaceMonitor = nil
         pause()
         generation += 1
+        filling.removeAll()
         cache.removeAll()
     }
 }

@@ -117,4 +117,23 @@ final class PlaybackTests: XCTestCase {
         XCTAssertEqual(c.nextToFill(playhead: 9, size: 10), 1)
         XCTAssertNil(FrameCache<Int>(limit: 5, frames: 10).nextToFill(playhead: 0, size: 10))
     }
+
+    func testSeveralFramesAreFilledAtOnceAheadOfThePlayhead() {
+        var c = FrameCache<Int>(limit: 40, frames: 10)
+        XCTAssertEqual(c.toFill(playhead: 8, size: 10, busy: [], count: 3), [8, 9, 0], "the nearest ahead, wrapping at the end")
+        XCTAssertEqual(c.toFill(playhead: 8, size: 10, busy: [9], count: 3), [8, 0, 1], "a frame being drawn is not drawn twice")
+        XCTAssertEqual(c.toFill(playhead: 8, size: 10, busy: [8, 9, 0], count: 3), [1], "and it takes its room")
+        XCTAssertEqual(c.toFill(playhead: 8, size: 10, busy: [8, 9, 0, 1], count: 3), [])
+        XCTAssertEqual(c.toFill(playhead: 8, size: 10, busy: [], count: 0), [])
+        c.insert(8, bytes: 10, frame: 8, playhead: 8)
+        c.insert(9, bytes: 10, frame: 9, playhead: 8)
+        XCTAssertEqual(c.toFill(playhead: 8, size: 10, busy: [], count: 8), [0, 1], "no more than there is room for")
+        XCTAssertEqual(c.toFill(playhead: 8, size: 10, busy: [], count: 1), c.nextToFill(playhead: 8, size: 10).map { [$0] })
+        c.insert(0, bytes: 10, frame: 0, playhead: 8)
+        c.insert(1, bytes: 10, frame: 1, playhead: 8)
+        XCTAssertEqual(c.toFill(playhead: 8, size: 10, busy: [], count: 8), [])
+        // The playhead moves on: frame 8 is now the farthest ahead, and the frames nearer than it are worth more.
+        XCTAssertEqual(c.toFill(playhead: 9, size: 10, busy: [], count: 2), [2, 3])
+        XCTAssertEqual(FrameCache<Int>(limit: 5, frames: 10).toFill(playhead: 0, size: 10, busy: [], count: 4), [])
+    }
 }
