@@ -1,5 +1,89 @@
 
-## Features.
+## Features
+
+
+
+## Bugs/Missing
+- min size of prompt/transcript must be sized to fit all the status bar items
+- ⌃⌘I should pop the AI settings (like in Tug)
+- No 0.1s timings for Bash commands. Not necessary
+
+-----
+
+
+## color, opacity, magic-move
+Make a 1920 × 1080 scene, 9 seconds long, in the liven style, called "Pick a plan".
+
+At rest: a title "Pick a plan" near the top, and three plan cards in a row
+(Basic, Plus, Pro). Each card is a group: a rounded rect with a thin stroke,
+the plan's name, and a price. Under the row, a caption "Great choice" that is
+not visible yet. To the right of the Pro card, a small "Best value" tag that
+hangs from its top edge like a luggage tag.
+
+Then three pictures, and the scene moves between them:
+
+1. "compare" at 1.5 s: the cards spread wider apart, and the Basic and Plus
+   cards lean back a little, sheared like cards on a shelf, and dim to about
+   a third. Pro stays upright and full strength.
+2. "chosen" at 4 s: Pro comes to the centre, a third larger. Its rect turns
+   from blue to a green gradient and its stroke thickens and goes white.
+   Basic and Plus fade out completely. The caption fades in. Stagger the
+   cards slightly and use a soft spring.
+3. Back to how the scene is written at 7.5 s.
+
+On top of the pictures, two things written as acts of their own:
+
+- When Pro arrives in "chosen", the tag swings on its hinge two or three
+  times and settles, turning about its top edge, not its centre.
+- At 5.5 s the Plus card's price does a mirror flip, as if turned over, and
+  Pro's rect flashes amber once and comes back.
+
+Use states for the three pictures and a go for each change, not a move per
+card. Draw a still of each state to check it before you look at the motion,
+then a strip across each transition.
+
+
+## transitions
+
+Make a new 1920 × 1080 scene, about 9 seconds, that shows off every kind of transition. Use beats so the timing reads clearly.
+
+1. A row of three cards (rects with rounded corners) in different colours. The left and right cards start at opacity 0.4; the middle one is fully opaque.
+2. Around 1 s, a move recolours the middle card to teal where it stands, then a second move gives it an ink outline 8 px wide that fades in.
+3. Around 2 s, an accent flashes the middle card white and back, twice.
+4. A sign above the cards hangs from its top edge (pivot at the top) and swings on that hinge with a decaying swing accent. Put a word on it that stays centred on the sign.
+5. A banner rect with a two-stop linear gradient that, on a move, blends to another two-stop linear gradient at a different angle.
+6. Skew the left card 15° on a move and then back to 0. Flip the right card horizontally with a two-number scale on a move, so it passes through zero width at its middle.
+7. Then three named states:
+   - "focus": the middle card comes forward, larger and tilted -3°, and the other two dim to 0.25 and slide outward.
+   - "done": the middle card moves under a title, turns green, and a caption that rests at opacity 0 fades in. The other two cards disappear (opacity 0).
+   - finish by going back to "rest".
+   Go to each with a [[go]]: focus with a small stagger, done on a soft spring, rest with a stagger again.
+
+Before you look at any motion, draw each state on its own (focus, done and rest) and check each picture. Then draw a strip across each go to check the motion between them, and draw frames at the colour change and the gradient blend. Fix anything that jumps; if liven check notes an overlap between a go and another move, retime it so the note goes away. Give every shape an id that says what it is.
+
+
+
+
+## font & type
+
+Make a 1280 × 720 scene, 8 seconds long, with four lines of type, each about 130 tall, stacked with even space between them.
+
+First: "handwritten" in &SnellRoundhand-Bold, entering with !handwrite at 0.5 s, so each letter is written as a hand would write it.
+
+Second: "by rule" in &Helvetica-Bold, set in capitals with case, not by retyping the text, with a draw from 2.5 s lasting 2 s whose pen is "hand".
+
+Third: "the title case line" in &Georgia-Bold, set in title case with case, entering with !write-on at 4.5 s, so I can compare the edge-traced write-on with the handwriting above it.
+
+Fourth: "small letters" typed as "SMALL LETTERS" in &Helvetica-Bold, set in small letters with case, wide tracking, left-aligned, appearing at 6 s.
+
+Give every shape an id that says what it is. Draw a strip of 0.5 s to 4.5 s with guides on, so the pen paths show over the first two lines, look at it, and tell me which letters fell back to a wipe.
+
+
+
+
+-----
+
+
 - the model's first responses seem to show that it has *absolutely no idea what Liven is*. Its first responses are like, "Hmmm... how do I draw something?". Can we do better somehow?
 - full font support
 - collision detection: would that also be a potential use for *bingo*, a scripting language for the app?
@@ -7,20 +91,24 @@
 - would some kind of Keynote-style magic move (or equivalent) simplify how the model can think about setting up more complex transitions between scenes?
 
 
-
-## Bugs/Missing
-- min size of prompt/transcript must be sized to fit all the status bar items
-- ⌃⌘I should pop the AI settings (like in Tug)
-
-
------
-
-
 You know what? I freaking *loved* working in Macromedia Director back in the day. This feels a little like it, and to the extent that it does, *I am down for it*. 
 But... can we lean in more to the ethos of Director? You know:
 - beefing up the timeline
 - making the time values topmost in the timeline. beats should go below it
 - heh... *lingo*! I think we could consider adding a language called *bingo* and that would be like the coolest thing ever. maybe we don't need it yet though. alas.
+
+
+## bingo-1
+
+Make a 1080×1080 scene, 8 seconds, called "pond".
+
+A 9×9 grid of small discs fills the frame, evenly spaced. They pop in one after another from the top-left corner to the bottom-right, each a slightly different size, and every other one a shade lighter.
+
+At 2 seconds a white ball drops from above the frame and lands in the centre with a small bounce. From the moment it lands, a ripple runs outward through the grid: each disc bobs up and down, the ones nearer the ball first and strongest, the far ones later and fainter, and the whole thing dies away over about three seconds.
+
+Around the ball, 12 petals stand in a ring and turn slowly round it for the whole scene. A string of 8 beads trails off the ball's right side, each bead following the one before it a moment late, so the string whips when the ball bounces.
+
+At 6 seconds the ball rolls off to the right and the ring and the beads go with it.
 
 
 
