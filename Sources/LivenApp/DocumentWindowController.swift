@@ -115,6 +115,12 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     private var drag: Drag?
     /// Why the drag under way writes nothing (a thing in motion), shown in the bar until the next press.
     private var hint: String?
+    /// The path whose points are edited on the canvas, as it stands at the playhead, and its anchors selected; nil
+    /// outside point editing (`PointEditing`).
+    private var editing: PointEditing.Target?
+    private var chosen = Set<PointEditing.Ref>()
+    /// The path Insert ▸ Path is drawing, until a click on its first point, a double-click, Return or Escape ends it.
+    private var pen: Pen?
 
     private enum Drag {
         /// A rectangle dragged out on empty canvas, from a point in scene pixels; with Shift it adds.
@@ -123,6 +129,10 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         case move(from: CGPoint, layout: SceneLayout)
         /// A handle of the lone selected thing, on its outline as the press found it.
         case handle(Handle, outline: SceneLayout.Outline, layout: SceneLayout, keepsAspect: Bool)
+        /// An anchor or a handle of the path in point editing, as the press found it.
+        case points(PointEditing.Grip, target: PointEditing.Target, layout: SceneLayout)
+        /// The point the pen just placed, whose handles a drag pulls.
+        case pen
     }
     /// The edit the drag under way makes, drawn and not saved; saved when the mouse comes up.
     private var pending: Edit?
@@ -274,10 +284,11 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             if let name { self?.rename(address, to: name) }
         }
         timelineView.onEmpty = { [weak self] in self?.picked { s, p in TimelinePicking.empty(selection: &s, part: &p) } }
-        canvas.onDown = { [weak self] p, clicks, shift in self?.pressed(at: p, clicks: clicks, shift: shift) }
+        canvas.onDown = { [weak self] p, clicks, keys in self?.pressed(at: p, clicks: clicks, keys: keys) }
         canvas.onDrag = { [weak self] p, keys in self?.dragged(to: p, keys: keys) }
         canvas.onUp = { [weak self] p in self?.released(at: p) }
         canvas.onEscape = { [weak self] in self?.escape() }
+        canvas.onReturn = { [weak self] in self?.returned() }
         canvas.onArrow = { [weak self] dx, dy, shift in self?.nudge(dx, dy, shift: shift) ?? false }
         canvas.onDelete = { [weak self] in self?.deleteSelection(nil) }
         inspector.onEdit = { [weak self] edit in self?.perform(edit) }
@@ -576,6 +587,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
 
     private func showSelection() {
         let layout = self.layout
+        refreshEditing(layout)
         tellInspector(layout)
         timelineView.show(selected: selection.addresses, part: part)
         guard let layout else {
@@ -590,11 +602,140 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     private func show(_ selection: Selection, in layout: SceneLayout) {
         let indices = selection.indices(in: layout)
         canvas.outlines = indices.compactMap { layout.items[$0].outline }
-        if indices.count == 1, Placing.refusal(selection.addresses[0], in: layout) == nil {
+        canvas.points = editing.map { ($0.framed, chosen) } ?? pen.map { ($0.outline.subs.map(\.points), []) }
+        canvas.sketch = pen?.outline.data.cgPath()
+        if editing == nil, indices.count == 1, Placing.refusal(selection.addresses[0], in: layout) == nil {
             canvas.handles = layout.items[indices[0]].outline
         } else {
             canvas.handles = nil
         }
+    }
+
+    // MARK: point editing
+
+    /// Return: the pen's path ended where it is, or the selected path's points to edit.
+    private func returned() {
+        if pen != nil { return finishPen() }
+        enterEditing()
+    }
+
+    /// Insert ▸ Path: the pen, drawing on the canvas with nothing selected.
+    private func startPen() {
+        pause()
+        leaveEditing()
+        selection = Selection()
+        part = nil
+        pen = Pen()
+        showSelection()
+        tell("Drawing a path: click for a corner, drag for a curve; click the first point to close it, or press Return to end it")
+    }
+
+    /// A press with the pen: a point placed, whose handles a drag pulls; or the path closed or ended.
+    private func pressedPen(at p: CGPoint, clicks: Int) {
+        guard var drawn = pen else { return }
+        let result = drawn.press(x: Double(p.x), y: Double(p.y), clicks: clicks, radius: handleReach)
+        pen = drawn
+        switch result {
+        case .placed:
+            drag = .pen
+            showSelection()
+        case .closed, .ended:
+            finishPen()
+        }
+    }
+
+    /// The pen's path written as one `[[shape]]`, selected and in point editing; nothing for fewer than two points.
+    private func finishPen() {
+        guard let drawn = pen else { return }
+        pen = nil
+        drag = nil
+        canvas.sketch = nil
+        tell(nil)
+        guard let file = doc.scene?.file, let drawing, let layout,
+              let (edit, address) = drawn.edit(in: file, origin: layout.origin, until: drawing.until, frames: drawing.frames,
+                                               still: drawing.isStill, writesEnd: !doc.isProp) else { return showSelection() }
+        if performSelecting(edit, address) { enterEditing() }
+    }
+
+    /// A double-click on a selected path, or Return: its points, to edit on the canvas; or why not, in the bar.
+    private func enterEditing() {
+        guard editing == nil, selection.addresses.count == 1, let layout, let scene = drawing as? Scene, let file = doc.scene?.file else { return }
+        pause()
+        switch PointEditing.target(selection.addresses[0], in: scene, layout: layout, file: file, at: timeline.time(of: playhead)) {
+        case .failure(let refusal):
+            tell(refusal.message)
+        case .success(let target):
+            tell(nil)
+            editing = target
+            chosen = []
+            showSelection()
+        }
+    }
+
+    private func leaveEditing() {
+        editing = nil
+        chosen = []
+        canvas.points = nil
+    }
+
+    /// Point editing held to the drawing on screen: the path taken again where it now stands, its selected anchors
+    /// kept where they still are; left when the selection is no longer that one path, and with the reason in the bar
+    /// when the path can no longer be edited here.
+    private func refreshEditing(_ layout: SceneLayout?) {
+        guard let current = editing else { return }
+        guard let layout, let scene = drawing as? Scene, let file = doc.scene?.file, selection.addresses == [current.address] else { return leaveEditing() }
+        switch PointEditing.target(current.address, in: scene, layout: layout, file: file, at: timeline.time(of: playhead)) {
+        case .failure(let refusal):
+            leaveEditing()
+            tell(refusal.message)
+        case .success(let target):
+            editing = target
+            chosen = chosen.filter { $0.sub < target.outline.subs.count && $0.index < target.outline.subs[$0.sub].points.count }
+        }
+    }
+
+    /// A press in point editing: on an anchor it selects it (Shift adds or takes away) and starts dragging the
+    /// selected anchors, and a double-click switches it between corner and smooth; on a handle it starts dragging
+    /// that; with Option on a segment it adds a point there; on empty canvas it starts a rectangle that selects.
+    private func pressedPoints(at p: CGPoint, clicks: Int, keys: NSEvent.ModifierFlags, layout: SceneLayout) {
+        guard let target = editing else { return }
+        let x = Double(p.x), y = Double(p.y), shift = keys.contains(.shift)
+        if let grip = target.hit(x: x, y: y, radius: handleReach) {
+            if case .anchor(let r) = grip {
+                if clicks >= 2 { return performPoints("Switch Point", target.switching(r)) }
+                if shift {
+                    if chosen.contains(r) { chosen.remove(r) } else { chosen.insert(r) }
+                } else if !chosen.contains(r) {
+                    chosen = [r]
+                }
+            }
+            drag = .points(grip, target: target, layout: layout)
+        } else if keys.contains(.option), let at = target.segment(x: x, y: y, radius: handleReach) {
+            let (outline, ref) = target.adding(sub: at.sub, from: at.from, t: at.t)
+            chosen = [ref]
+            return performPoints("Add Point", outline)
+        } else if clicks < 2 {
+            if !shift { chosen = [] }
+            drag = .marquee(from: p, adds: shift)
+        }
+        showSelection()
+    }
+
+    /// The path's points written as one edit of its `d`, saved at once.
+    private func performPoints(_ name: String, _ outline: PointEditing.Outline) {
+        guard let target = editing else { return }
+        perform(PointEditing.edit(name, outline, of: target.address))
+    }
+
+    /// A drag of the path's points drawn at the playhead without saving, the points where the drag has them.
+    private func previewPoints(_ edit: Edit, _ outline: PointEditing.Outline, _ target: PointEditing.Target) {
+        pending = edit
+        guard let drawn = doc.preview(edit) else { return }
+        if let image = try? drawn.drawing.image(at: timeline.time(of: playhead), panels: []) {
+            canvas.image = image
+            canvas.onion = nil
+        }
+        canvas.points = (PointEditing.Target(address: target.address, outline: outline, transform: target.transform).framed, chosen)
     }
 
     /// How near a handle a press must be, and how far the tilt handle stands off the top edge, in scene pixels.
@@ -603,7 +744,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
 
     /// A press: on a handle, it sizes or turns; a double-click goes into a group; a click selects what is under it
     /// and starts moving the selection; on empty canvas it starts a rectangle.
-    private func pressed(at p: CGPoint, clicks: Int, shift: Bool) {
+    private func pressed(at p: CGPoint, clicks: Int, keys: NSEvent.ModifierFlags) {
         guard let layout, let file = doc.scene?.file else { return }
         pause()
         hint = nil
@@ -613,12 +754,20 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         dragging = false
         showFailure()
         let x = Double(p.x), y = Double(p.y)
+        let shift = keys.contains(.shift)
+        if pen != nil { return pressedPen(at: p, clicks: clicks) }
+        if editing != nil { return pressedPoints(at: p, clicks: clicks, keys: keys, layout: layout) }
         if clicks < 2, let o = canvas.handles,
            let h = Handle.hit(x: x, y: y, on: o, radius: handleReach, lift: handleLift) {
             drag = .handle(h, outline: o, layout: layout, keepsAspect: Placing.keepsAspect(selection.addresses[0], in: layout, file: file))
             return
         }
         if clicks >= 2 {
+            // A double-click on the one selected path goes into its points.
+            if selection.addresses.count == 1, let (target, _) = Selection.target(x: x, y: y, scope: selection.scope, in: layout),
+               layout.items[target].address == selection.addresses[0], case .shape("path") = layout.items[target].kind {
+                return enterEditing()
+            }
             selection.doubleClick(x: x, y: y, in: layout)
         } else if let (target, _) = Selection.target(x: x, y: y, scope: selection.scope, in: layout) {
             // A press on what is already selected keeps the selection, so all of it can be dragged.
@@ -646,6 +795,27 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         switch drag {
         case .marquee(let from, _):
             canvas.marquee = CGRect(x: min(from.x, p.x), y: min(from.y, p.y), width: abs(p.x - from.x), height: abs(p.y - from.y))
+            return
+        case .pen:
+            pen?.pull(x: x, y: y)
+            return showSelection()
+        case .points(let grip, let target, let l):
+            var dx = x - Double(pressedAt.x), dy = y - Double(pressedAt.y)
+            if snaps, let i = l.index(of: target.address) {
+                let s = target.snapped(grip, dx: dx, dy: dy, to: Snapping.lines(in: l, except: [i]), reach: reach)
+                (dx, dy, guides) = (s.dx, s.dy, s.guides)
+            }
+            canvas.guides = guides
+            let outline: PointEditing.Outline, name: String
+            if case .anchor(let r) = grip {
+                outline = target.moving(chosen.contains(r) ? chosen : [r], dx: dx, dy: dy)
+                name = "Move Points"
+            } else {
+                let at = target.point(of: grip) ?? .zero
+                outline = target.pulling(grip, to: Double(at.x) + dx, Double(at.y) + dy, breaking: keys.contains(.option))
+                name = "Move Handle"
+            }
+            previewPoints(PointEditing.edit(name, outline, of: target.address), outline, target)
             return
         case .move(let from, let l):
             var dx = x - Double(from.x), dy = y - Double(from.y)
@@ -705,7 +875,11 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         }
         if case .marquee(_, let adds) = drag {
             guard let rect = canvas.marquee, rect.width > 0 || rect.height > 0, let layout else { return }
-            selection.select(in: rect, shift: adds, in: layout)
+            if let target = editing {
+                chosen = adds ? chosen.union(target.refs(in: rect)) : target.refs(in: rect)
+            } else {
+                selection.select(in: rect, shift: adds, in: layout)
+            }
             showSelection()
             return
         }
@@ -722,6 +896,13 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     }
 
     private func escape() {
+        // Escape ends the pen's path open.
+        if pen != nil { return finishPen() }
+        // Escape leaves point editing with the path still selected.
+        if editing != nil {
+            leaveEditing()
+            return showSelection()
+        }
         guard let layout else { return }
         part = nil
         selection.escape(in: layout)
@@ -1079,6 +1260,12 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         guard !selection.isEmpty, let layout, let file = doc.scene?.file else { return false }
         pause()
         let step = shift ? 10.0 : 1.0
+        // In point editing the arrows move the selected points.
+        if let target = editing {
+            guard !chosen.isEmpty else { return false }
+            performPoints("Nudge Points", target.moving(chosen, dx: Double(dx) * step, dy: Double(dy) * step))
+            return true
+        }
         switch Placing.edit(.move(dx: Double(dx) * step, dy: Double(dy) * step), of: selection.addresses, in: layout, file: file) {
         case .failure(let refusal): tell(refusal.message)
         case .success(let edit):
@@ -1095,6 +1282,13 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     }
 
     @objc func deleteSelection(_ sender: Any?) {
+        // In point editing, Delete takes the selected points and never the shape.
+        if let target = editing {
+            guard !chosen.isEmpty else { return tell("Select the points to delete: click one, or drag across them") }
+            guard let outline = target.deleting(chosen) else { return tell("That would leave the path no point: press Escape, then delete the shape") }
+            chosen = []
+            return performPoints("Delete Points", outline)
+        }
         // With an act or a beat selected on the timeline, Delete takes that and never the shape.
         if let part, let file = doc.scene?.file {
             pause()
@@ -1160,6 +1354,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         guard let kind, let drawing else { return }
         if let why = Inserting.refusal(kind, bindings: drawing.env.bindings) { return tell(why) }
         switch kind {
+        case "path":
+            startPen()
         case "picture":
             guard let scene = doc.fileURL, let window else { return }
             let panel = NSOpenPanel()
@@ -1232,6 +1428,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             insertProp(prop, at: point)
         case .picture(let image):
             insertPicture(image, at: point)
+        case .drawing(let svg):
+            importDrawing(svg, at: point)
         case .style(let style):
             guard let scene = doc.fileURL else { return }
             pause()
@@ -1319,6 +1517,33 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             guard let (edit, address) = Dropping.use(ofPicture: taking.file, pixels: pixels, at: at, in: file, scene: scene, width: drawing.env.width,
                                                      height: drawing.env.height, until: drawing.until, frames: drawing.frames, still: drawing.isStill) else { return }
             if performSelecting(edit, address), let notice { tell(notice) }
+        } catch {
+            tell("\(error)")
+        }
+    }
+
+    /// File ▸ Import SVG…: a drawing chosen in a sheet, brought in at the centre of the frame.
+    @objc func importSVG(_ sender: Any?) {
+        guard takesDrops, let scene = doc.fileURL, let window else { return }
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.svg]
+        panel.directoryURL = scene.deletingLastPathComponent()
+        panel.prompt = "Import"
+        panel.beginSheetModal(for: window) { [weak self] response in
+            guard response == .OK, let file = panel.url else { return }
+            self?.importDrawing(file, at: nil)
+        }
+    }
+
+    /// The SVG drawing at `svg` converted into paths, as one group of them at a point of the frame or its centre,
+    /// written as one undo step and selected; the bar says what was made and what could not be carried.
+    private func importDrawing(_ svg: URL, at point: CGPoint?) {
+        guard takesDrops, let file = doc.scene?.file, let drawing else { return }
+        pause()
+        do {
+            let at = point.map { (x: Double($0.x), y: Double($0.y)) } ?? (x: drawing.env.width / 2, y: drawing.env.height / 2)
+            let (edit, address, report) = try Dropping.use(ofDrawing: svg, at: at, in: file, until: drawing.until, frames: drawing.frames, still: drawing.isStill)
+            if performSelecting(edit, address) { tell(report) }
         } catch {
             tell("\(error)")
         }
@@ -1503,6 +1728,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             return takesDrops && !selection.isEmpty
         case #selector(saveAsTemplate(_:)):
             return doc.fileURL != nil && doc.failure == nil && !doc.isProp
+        case #selector(importSVG(_:)):
+            return takesDrops
         case #selector(clearTranscript(_:)):
             return !doc.isPrompting && !doc.transcript.turns.isEmpty
         case #selector(copy(_:)), #selector(cut(_:)):

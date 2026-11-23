@@ -5,9 +5,11 @@
 //                                             one movie: ProRes 4444 with alpha for Final Cut unless --codec says
 //                                             H.264 (an .mp4, no alpha) or HEVC with alpha (a .mov)
 //     liven still  <scene> --out <png> [--at <t> | --still <name>] [--scale <n> | --width <px> | --height <px>]
-//                          [--no-ground]      one frame as a PNG
+//                          [--no-ground] [--guides]
+//                                             one frame as a PNG
 //     liven still  <scene> --out <png> --panel <t>,<scale>,<from>,<to>…     a poster of several moments
-//     liven still  <scene> --out <png> --strip <from>,<to>[,<count>]       several moments of a stretch in one
+//     liven still  <scene> --out <png> --strip <from>,<to>[,<count>] [--guides]
+//                                             several moments of a stretch in one
 //                                             picture, each over its time; from and to are seconds or stills' names
 //     liven check  <scene>                    read it, say what is in it and what it needs
 //     liven export <folder> --out <dir> (--movie [--codec …] | --frames | --stills [--scale … | --width … |
@@ -38,7 +40,9 @@
 // A still's moment is `--at` in seconds or `--still`, a name of the scene's `[stills]`. Its size is the frame's,
 // or the frame's times `--scale`, or `--width` or `--height` in pixels with the other side following, to 16,384 a
 // side; shapes and shadows are drawn at that size, not enlarged. `--no-ground` leaves the ground out, so the
-// frame is transparent wherever nothing stands.
+// frame is transparent wherever nothing stands. `--guides` draws over a still or each frame of a strip every path's
+// anchors as dots, its control points as smaller dots on hairlines to their anchors, and each move's `along` as a
+// hairline, in one colour no style has.
 //
 // An H.264 movie has no alpha: it is drawn on the style's ground colour wherever the frame would be transparent,
 // and a frame with an odd side is refused.
@@ -69,9 +73,9 @@ func fail(_ message: String, code: Int32 = 1) -> Never {
 
 let usage = """
 usage: liven render <scene> (--frames <dir> | --movie <file> [--codec prores|h264|hevc]) [--style <s>] [--styles <dir>] [--props <dir>] [--moves <dir>] [--bind <json>]
-       liven still <scene> --out <png> [--at <t> | --still <name>] [--scale <n> | --width <px> | --height <px>] [--no-ground] [--style …] [--bind …]
+       liven still <scene> --out <png> [--at <t> | --still <name>] [--scale <n> | --width <px> | --height <px>] [--no-ground] [--guides] [--style …] [--bind …]
        liven still <scene> --out <png> --panel <t>,<scale>,<from>,<to>… [--style …] [--bind …]
-       liven still <scene> --out <png> --strip <from>,<to>[,<count>] [--style …] [--bind …]
+       liven still <scene> --out <png> --strip <from>,<to>[,<count>] [--guides] [--style …] [--bind …]
        liven check <scene> [--style <s>] [--styles <dir>] [--props <dir>] [--moves <dir>] [--bind <json>]
        liven export <folder> --out <dir> (--movie [--codec prores|h264|hevc] | --frames | --stills [--scale <n> | --width <px> | --height <px>] [--no-ground]) [--style <s>] [--styles <dir>] [--props <dir>] [--moves <dir>] [--bind <json>]
        liven shapes
@@ -79,6 +83,7 @@ usage: liven render <scene> (--frames <dir> | --movie <file> [--codec prores|h26
        liven moves [<scene>] [--moves <dir>] [--library <dir>]
        liven style [<name> | <style file> | <scene>] [--style <s>] [--styles <dir>]
        liven take <scene> <name> --library <dir>
+       liven import <drawing.svg> --out <prop.toml>
        --library <dir> stands for --styles <dir>/styles and --moves <dir>/moves wherever they are taken
 """
 
@@ -101,7 +106,7 @@ var positional: [String] = []
 // `export` says what to write with a flag; `render` says where to write it.
 let kinds = ["--frames", "--movie"]
 let valued = (command == "export" ? [] : kinds) + ["--codec", "--out", "--at", "--still", "--scale", "--width", "--height", "--panel", "--strip", "--style", "--styles", "--library", "--props", "--moves", "--bind"]
-let flags = ["--no-ground"] + (command == "export" ? kinds + ["--stills"] : [])
+let flags = ["--no-ground"] + (command == "still" ? ["--guides"] : []) + (command == "export" ? kinds + ["--stills"] : [])
 var i = 0
 while i < args.count {
     let a = args[i]
@@ -127,6 +132,19 @@ if command == "take" {
     if let one = options.keys.sorted().first(where: { $0 != "--library" }) { fail("\(one) is not for take: it copies a member and draws nothing", code: 2) }
     do {
         print(try Cast.take(positional[1], into: URL(fileURLWithPath: positional[0]), library: Library(URL(fileURLWithPath: library[0], isDirectory: true))))
+        exit(0)
+    } catch {
+        fail("\(error)")
+    }
+}
+// `import` converts an SVG drawing once into a prop of `path` shapes, and says what it could not carry.
+if command == "import" {
+    guard positional.count == 1, let out = options["--out"], out.count == 1 else { fail(usage, code: 2) }
+    if let one = options.keys.sorted().first(where: { $0 != "--out" }) { fail("\(one) is not for import: it converts a drawing and draws nothing", code: 2) }
+    do {
+        let drawing = try SVGImport(contentsOf: URL(fileURLWithPath: positional[0]))
+        try drawing.text.write(to: URL(fileURLWithPath: out[0]), atomically: true, encoding: .utf8)
+        print("wrote \(out[0]): " + drawing.report.joined(separator: "; "))
         exit(0)
     } catch {
         fail("\(error)")
@@ -235,6 +253,7 @@ do {
         }
         let sizes = ["--scale", "--width", "--height"].filter { options[$0] != nil }
         let ground = options["--no-ground"] == nil
+        let guides = options["--guides"] != nil
         if let strip = options["--strip"]?.last {
             let one = (["--at", "--still", "--panel", "--no-ground"].filter { options[$0] != nil } + sizes).first
             if let one { fail("\(one) is not for --strip: a strip says its own times and draws each frame 360 px on its longer side", code: 2) }
@@ -243,15 +262,20 @@ do {
             func time(_ s: String) throws -> Double { try Double(s) ?? drawing.time(ofStill: s) }
             guard parts.count == 2 || Int(parts[2]) != nil else { fail("--strip's count is a whole number, not `\(parts[2])`", code: 2) }
             let count = parts.count == 3 ? Int(parts[2])! : 8
-            try writePNG(try drawing.strip(from: try time(parts[0]), to: try time(parts[1]), count: count), to: URL(fileURLWithPath: out))
+            try writePNG(try drawing.strip(from: try time(parts[0]), to: try time(parts[1]), count: count, guides: guides), to: URL(fileURLWithPath: out))
         } else if !panels.isEmpty {
-            let one = (["--at", "--still", "--no-ground"].filter { options[$0] != nil } + sizes).first
+            let one = (["--at", "--still", "--no-ground", "--guides"].filter { options[$0] != nil } + sizes).first
             if let one { fail("\(one) is for a still of one moment: a poster's panels each say their own time and scale", code: 2) }
             try writePNG(try drawing.image(at: 0, panels: panels), to: URL(fileURLWithPath: out))
         } else {
             guard options["--at"] == nil || options["--still"] == nil else { fail("a still is --at <t> or --still <name>, not both", code: 2) }
             let t = try options["--still"]?.last.map { try drawing.time(ofStill: $0) } ?? Double(options["--at"]?.last ?? "0") ?? 0
-            try drawing.writeFrame(at: t, scale: try drawing.scale(for: stillSize()), ground: ground, to: URL(fileURLWithPath: out))
+            let scale = try drawing.scale(for: stillSize())
+            if guides {
+                try writePNG(try drawing.image(at: t, scale: scale, ground: ground, guides: true), to: URL(fileURLWithPath: out))
+            } else {
+                try drawing.writeFrame(at: t, scale: scale, ground: ground, to: URL(fileURLWithPath: out))
+            }
         }
         print(out)
     }

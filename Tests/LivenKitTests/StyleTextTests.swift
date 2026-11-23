@@ -102,4 +102,36 @@ final class StyleTextTests: XCTestCase {
         XCTAssertEqual(try run(["style", "liven", "--out", "/tmp/x.png"]).status, 2)
         XCTAssertEqual(try run(["style", "nothing-by-this-name"]).status, 1)
     }
+
+    /// A style's gradients are printed by name, each as the table a style file writes, and read back the same; a
+    /// scene's own gradient is among them.
+    func testTheTextHoldsTheGradientsAndReadsThemBack() throws {
+        let styles = scratch.appendingPathComponent("styles")
+        try "[gradient.sky]\nfrom = \"blue\"\nto = \"white\"\nangle = 90\n\n[gradient.glow]\nstops = [[0, \"#ffffff\"], [0.25, \"yellow\"], [1, \"orange\"]]\nradial = true\n"
+            .write(to: styles.appendingPathComponent("lit.toml"), atomically: true, encoding: .utf8)
+        let style = try Style.load(name: "lit", dir: styles, overrides: ["gradient": ["dusk": ["from": "violet", "to": "ink"]]])
+        let text = style.toml
+        XCTAssertTrue(text.hasSuffix("""
+        [gradient.dusk]
+        from = "violet"
+        to = "ink"
+        angle = 0.0
+
+        [gradient.glow]
+        stops = [[0.0, "#ffffff"], [0.25, "yellow"], [1.0, "orange"]]
+        radial = true
+
+        [gradient.sky]
+        from = "blue"
+        to = "white"
+        angle = 90.0
+
+        """), text)
+        let back = try Style(Table(try TOML.parse(text), path: "style"))
+        XCTAssertEqual(back.gradients, style.gradients)
+        XCTAssertEqual(back.gradients.count, 3)
+        // A style file with gradients is still told from a scene.
+        let file = try write(text, "lit-printed.toml")
+        XCTAssertEqual(try Style.resolve(file.path, styles: nil).gradients, style.gradients)
+    }
 }

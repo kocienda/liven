@@ -1,0 +1,175 @@
+import CoreGraphics
+
+/// What `--guides` draws over a frame: each path's anchors and the control points that pull its curves, and each
+/// move's `along` as the line it travels. Everything is in the frame's coordinates as the frame stands at one moment,
+/// so the canvas's point editing can draw and pick from the very geometry a still shows.
+public struct Guides: Equatable {
+    /// One point of a path's outline: the anchor the outline passes through, and the controls on either side of it
+    /// that pull the curves into and out of it. A line has none; a quadratic's one control is the outgoing control of
+    /// its start and the incoming control of its end.
+    public struct Point: Equatable {
+        public var anchor: CGPoint
+        public var incoming: CGPoint?
+        public var outgoing: CGPoint?
+        public init(anchor: CGPoint, incoming: CGPoint? = nil, outgoing: CGPoint? = nil) {
+            self.anchor = anchor
+            self.incoming = incoming
+            self.outgoing = outgoing
+        }
+    }
+
+    /// A `path` written with `d`, by where the scene file writes it (nil for one a prop file holds), with its points
+    /// subpath by subpath. A closed subpath whose last point comes back to its first lists that point once.
+    public struct Path: Equatable {
+        public var address: SceneFile.Address?
+        public var subpaths: [[Point]]
+    }
+
+    /// A move along a path, by where the scene file writes the thing that moves, as the line it travels.
+    public struct Track: Equatable {
+        public var address: SceneFile.Address?
+        public var points: [CGPoint]
+    }
+
+    public var paths: [Path] = []
+    public var tracks: [Track] = []
+
+    /// Where a path stands in a frame: its outline in its box's space, the transform from that space to the frame,
+    /// and whether the outline is a move's `d` rather than the path's own.
+    public struct Place {
+        public let data: PathData
+        public let transform: CGAffineTransform
+        public let morphed: Bool
+    }
+
+    public init(paths: [Path] = [], tracks: [Track] = []) {
+        self.paths = paths
+        self.tracks = tracks
+    }
+
+    /// The colour guides are drawn in, whatever the style: they are not part of the scene.
+    public static let color = CGColor(srgbRed: 1, green: 0.1, blue: 0.75, alpha: 1)
+
+    /// The points of path data as written in its own space, placed by `transform`.
+    static func points(_ data: PathData, _ transform: CGAffineTransform) -> [[Point]] {
+        data.subpaths.map { sub in
+            var out = [Point(anchor: sub.start.applying(transform))]
+            for s in sub.segments {
+                switch s {
+                case .line(let p):
+                    out.append(Point(anchor: p.applying(transform)))
+                case .quad(let c, let p):
+                    out[out.count - 1].outgoing = c.applying(transform)
+                    out.append(Point(anchor: p.applying(transform), incoming: c.applying(transform)))
+                case .cubic(let c1, let c2, let p):
+                    out[out.count - 1].outgoing = c1.applying(transform)
+                    out.append(Point(anchor: p.applying(transform), incoming: c2.applying(transform)))
+                }
+            }
+            if sub.closed, out.count > 1, let last = out.last, hypot(last.anchor.x - out[0].anchor.x, last.anchor.y - out[0].anchor.y) < 1e-6 {
+                out[0].incoming = last.incoming
+                out.removeLast()
+            }
+            return out
+        }
+    }
+
+    /// Draws the guides into `ctx`, which is in the frame's coordinates; `pixel` is one pixel of the image in them, so
+    /// the hairlines and dots are the same size in a still of any scale.
+    func draw(_ ctx: CGContext, pixel: Double) {
+        ctx.saveGState()
+        ctx.setStrokeColor(Guides.color)
+        ctx.setFillColor(Guides.color)
+        ctx.setLineWidth(pixel)
+        func dot(_ p: CGPoint, _ r: Double) {
+            ctx.fillEllipse(in: CGRect(x: p.x - r * pixel, y: p.y - r * pixel, width: 2 * r * pixel, height: 2 * r * pixel))
+        }
+        for track in tracks where track.points.count > 1 {
+            ctx.addLines(between: track.points)
+            ctx.strokePath()
+        }
+        for path in paths {
+            for sub in path.subpaths {
+                for p in sub {
+                    for c in [p.incoming, p.outgoing].compactMap({ $0 }) {
+                        ctx.move(to: p.anchor)
+                        ctx.addLine(to: c)
+                        ctx.strokePath()
+                        dot(c, 2)
+                    }
+                }
+                for p in sub { dot(p.anchor, 3.5) }
+            }
+        }
+        ctx.restoreGState()
+    }
+}
+
+public extension Drawing {
+    /// The frame at `t` as `image(at:scale:ground:)` draws it, with its guides over it when `guides` is true.
+    func image(at t: Double, scale: Double, ground: Bool, guides: Bool) throws -> CGImage {
+        let base = try image(at: t, scale: scale, ground: ground)
+        guard guides else { return base }
+        let marks = self.guides(at: t)
+        guard !marks.paths.isEmpty || !marks.tracks.isEmpty else { return base }
+        let ctx = try makeCanvas(env.width, env.height, pixels: (base.width, base.height))
+        ctx.saveGState()
+        // The canvas is flipped to the frame's coordinates; the image is laid in the pixels' own.
+        ctx.concatenate(ctx.ctm.inverted())
+        ctx.draw(base, in: CGRect(x: 0, y: 0, width: base.width, height: base.height))
+        ctx.restoreGState()
+        marks.draw(ctx, pixel: env.width / Double(base.width))
+        guard let image = ctx.makeImage() else { throw LivenError("could not make the frame at t = \(t)") }
+        return image
+    }
+}
+
+extension Scene {
+    /// The guides at `t`: every `path` written with `d` that is in the frame and not hidden, at its outline then,
+    /// and every move along a path, wherever the thing that moves is at `t`.
+    public func guides(at t: Double) -> Guides {
+        var out = Guides()
+        for a in actors {
+            guard !hidden(a), let place = place(a, t) else { continue }
+            out.paths.append(Guides.Path(address: a.address, subpaths: Guides.points(place.data, place.transform)))
+        }
+        for a in groups + actors where !hidden(a) {
+            for m in a.moves {
+                guard let along = m.along else { continue }
+                let leave = m.at + a.index * m.stagger
+                let start = pose(a, leave).map { ($0.0.x, $0.0.y) } ?? (a.x, a.y)
+                let length: Double
+                switch along {
+                case .data(let measure): length = measure.length
+                case .shape(_, let measure, _, _): length = measure.length
+                }
+                let steps = max(16, min(400, Int(length / 3)))
+                let parent = a.parent.map { framePose(groups[$0], t)?.0 ?? restFrame(groups[$0]) }
+                let points = (0...steps).map { k -> CGPoint in
+                    let q = travel(along, Double(k) / Double(steps), from: start, parent: a.parent, at: t)
+                    guard let g = parent else { return CGPoint(x: q.x, y: q.y) }
+                    let f = Scene.mapped(Pose(x: q.x, y: q.y, w: 1, h: 1, tilt: 0), through: g)
+                    return CGPoint(x: f.x, y: f.y)
+                }
+                out.tracks.append(Guides.Track(address: a.address, points: points))
+            }
+        }
+        return out
+    }
+
+    /// Where the `path` at `address`, written with `d`, stands at `t`: its outline then, in its box's space, and the
+    /// transform that lays the box in the frame. Nil for anything else and for one not in the frame. The canvas's
+    /// point editing draws and picks with it, as `--guides` does.
+    public func pathPlace(_ address: SceneFile.Address, at t: Double) -> Guides.Place? {
+        actors.first { $0.address == address }.flatMap { place($0, t) }
+    }
+
+    private func place(_ a: Actor, _ t: Double) -> Guides.Place? {
+        guard let shape = a.shape as? PathShape, shape.op == nil, let (p, _) = framePose(a, t) else { return nil }
+        guard shape.box.width > 0, shape.box.height > 0 else { return nil }
+        let transform = CGAffineTransform(translationX: -p.w / 2, y: -p.h / 2).scaledBy(x: p.w / shape.box.width, y: p.h / shape.box.height)
+            .concatenating(CGAffineTransform(rotationAngle: p.tilt * .pi / 180))
+            .concatenating(CGAffineTransform(translationX: p.x, y: p.y))
+        return Guides.Place(data: p.outline ?? shape.data, transform: transform, morphed: p.outline != nil)
+    }
+}

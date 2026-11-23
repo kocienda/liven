@@ -1,6 +1,7 @@
 // Insert: a new shape of any kind, appended as the last `[[shape]]` so it draws over everything, standing at the
 // frame's centre. Its keys are written in the order `kind`, the kind's own, `at`, `size`; a colour is written even
-// where it is the default, so the new table shows what there is to change. Sizes are the ones that suit a frame whose
+// where it is the default, so the new table shows what there is to change: a `path`, a tick in a 24-unit box, is
+// given the `stroke` in `ink` it would draw with anyway. Sizes are the ones that suit a frame whose
 // shorter side is 1080, scaled by the shorter side over 1080 on any other and written whole. A scene in which
 // nothing moves is a still, one frame that needs no `end`, and an insert that leaves it one writes none into it. In
 // a scene that moves, a shape with no act never leaves, and such a scene with no `end` does not read, so there the
@@ -30,6 +31,7 @@ public enum Inserting {
         "laptop": ([], .pair(860, 600)),
         "rect": ([("color", "blue")], .pair(400, 240)),
         "disc": ([("color", "blue")], .pair(300, 300)),
+        "path": ([("d", "M 3 12 L 9 18 L 21 6"), ("box", [24, 24]), ("stroke", "ink")], .pair(300, 300)),
         "symbol": ([("name", "star.fill"), ("color", "white")], .pair(240, 240)),
         "text": ([("text", "Text"), ("color", "white")], .pair(400, 120)),
         "picture": ([], .one(0)),
@@ -61,8 +63,8 @@ public enum Inserting {
     public static func title(_ kind: String) -> String { kind.prefix(1).uppercased() + kind.dropFirst() }
 
     /// The kinds the window's toolbar gives a button of their own, in its order, as Keynote's toolbar has Text and
-    /// Media beside its Shape pull-down.
-    public static let ownButtons = ["text", "symbol", "picture"]
+    /// Media beside its Shape pull-down. Path's starts the pen (`Pen`) rather than inserting a shape.
+    public static let ownButtons = ["path", "text", "symbol", "picture"]
 
     /// The kinds the toolbar's Shape pull-down lists: every other kind of `ShapeKinds.all`, in the engine's order,
     /// so a kind added to the engine is offered without another edit. What is shown of them follows the installed
@@ -82,6 +84,7 @@ public enum Inserting {
         case "laptop": return "laptopcomputer"
         case "rect": return "rectangle"
         case "disc": return "circle"
+        case "path": return "scribble"
         case "symbol": return "star"
         case "text": return "textformat"
         case "picture": return "photo"

@@ -11,8 +11,8 @@ public struct Move {
         /// The acts a move of this role writes in its `[acts]`: exactly one of them.
         var acts: [String] {
             switch self {
-            case .enter: return ["fly", "appear"]
-            case .leave: return ["exit"]
+            case .enter: return ["fly", "appear", "draw"]
+            case .leave: return ["exit", "draw"]
             case .accent: return ["accent"]
             }
         }
@@ -348,7 +348,7 @@ public final class MotionCatalog {
     public static func text(curves: [(name: String, summary: String)] = MotionCatalog.curves) -> [String] {
         curves.map { "\($0.name.padding(toLength: 14, withPad: " ", startingAt: 0)) \($0.summary)" } + [
             "custom: ease = [x1, y1, x2, y2] (a cubic bezier) or ease = { spring = { bounce = 0.3 } }",
-            "ease goes on fly, appear, move, tuck and exit; with none each moves as it always has: fly and appear out-cubic, move and tuck in-out-cubic, exit in-cubic",
+            "ease goes on fly, appear, move, draw, tuck and exit; with none each moves as it always has: fly and appear out-cubic, move, draw and tuck in-out-cubic, exit in-cubic",
         ]
     }
 

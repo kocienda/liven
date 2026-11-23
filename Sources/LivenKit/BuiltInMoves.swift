@@ -110,6 +110,16 @@ enum BuiltInMoves {
         appear = { at = "$at", dur = "$dur", scale = "$from", spin = "$turn", ease = "$ease" }
         """
 
+    static let drawOn = """
+        role = "enter"
+        summary = "Draws its stroke on from start to end, as a pen would: for a line, an arrow or an outline."
+        dur = 0.8
+        ease = "in-out-cubic"
+
+        [acts]
+        draw = { at = "$at", dur = "$dur", from = 0, to = 1, ease = "$ease" }
+        """
+
     static let fadeOut = """
         role = "leave"
         summary = "Fades away where it stands: the quietest exit."
@@ -172,6 +182,16 @@ enum BuiltInMoves {
 
         [acts]
         exit = { at = "$at", dur = "$dur", by = [0, "$frame_h"], spin = "$turn", fade = false, ease = "$ease" }
+        """
+
+    static let drawOff = """
+        role = "leave"
+        summary = "Takes its stroke back from end to start: the reverse of draw-on."
+        dur = 0.6
+        ease = "in-out-cubic"
+
+        [acts]
+        draw = { at = "$at", dur = "$dur", from = 1, to = 0, ease = "$ease" }
         """
 
     static let pulse = """
@@ -244,8 +264,8 @@ enum BuiltInMoves {
 
     /// Every built-in by name, enter moves first, then leave, then accent.
     static let texts: [(name: String, text: String)] = [
-        ("fade-in", fadeIn), ("move-in", moveIn), ("pop", pop), ("scale-up", scaleUp), ("drop", drop), ("rise", rise), ("spin-in", spinIn),
-        ("fade-out", fadeOut), ("move-out", moveOut), ("scale-down", scaleDown), ("pop-out", popOut), ("fall", fall),
+        ("fade-in", fadeIn), ("move-in", moveIn), ("pop", pop), ("scale-up", scaleUp), ("drop", drop), ("rise", rise), ("spin-in", spinIn), ("draw-on", drawOn),
+        ("fade-out", fadeOut), ("move-out", moveOut), ("scale-down", scaleDown), ("pop-out", popOut), ("fall", fall), ("draw-off", drawOff),
         ("pulse", pulse), ("shake", shake), ("wiggle", wiggle), ("bounce", bounce), ("flash", flash),
     ]
 }

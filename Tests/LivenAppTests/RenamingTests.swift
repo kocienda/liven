@@ -118,6 +118,52 @@ final class RenamingTests: XCTestCase {
         XCTAssertEqual(try String(contentsOf: scene, encoding: .utf8), original)
     }
 
+    /// A path's `id` and every `clip` that masks with it, every move's `along` that travels it, one move or a list, and
+    /// every place in a boolean path's `of` that names it.
+    func testAShapeIsRenamedWithTheClipsAndTracksThatNameIt() throws {
+        let text = """
+            size = [800, 600]
+            end = 2
+
+            [group.g]
+            at = [0, 0]
+            clip = "road"
+
+            [[shape]]
+            kind = "path"
+            id = "road"
+            d = "M 0 0 H 100 V 100 H 0 Z"
+            at = [400, 300]
+            size = [100, 100]
+            hide = true
+
+            [[shape]]
+            kind = "rect"
+            at = [400, 300]
+            size = [40, 40]
+            clip = "road"
+            move = { at = 1, along = "road" }
+
+            [[shape]]
+            kind = "disc"
+            at = [350, 250]
+            size = 10
+            move = [{ at = 0.5, to = [350, 250] }, { at = 1, along = "road" }]
+
+            [[shape]]
+            kind = "path"
+            op = "subtract"
+            of = ["road", "road"]
+            hide = true
+
+            """
+        try Data(text.utf8).write(to: scene)
+        let (file, step) = try renamed("shape[0]", to: "lane")
+        XCTAssertEqual(try String(contentsOf: scene, encoding: .utf8), text.replacingOccurrences(of: "\"road\"", with: "\"lane\""))
+        guard case .saved(_, _) = Editing.undo(step, on: file, check: draws) else { return XCTFail("not undone") }
+        XCTAssertEqual(try String(contentsOf: scene, encoding: .utf8), text)
+    }
+
     /// A shape with no `id` is given one, and nothing else moves.
     func testAnUnnamedShapeIsGivenAnId() throws {
         let (file, _) = try renamed("shape[1]", to: "pip")

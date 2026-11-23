@@ -110,6 +110,10 @@ final class ClaudeCodeTests: XCTestCase {
         XCTAssertTrue(prompt.contains("`/R/liven moves /tmp/s/hello.toml` lists the named moves"))
         XCTAssertTrue(prompt.contains("`/R/liven still /tmp/s/hello.toml --strip <from>,<to>,8 --out /p/<name>.png`"))
         XCTAssertTrue(prompt.contains("whenever your change is motion, draw a strip of it"))
+        // A path it writes is looked at with its guides.
+        XCTAssertTrue(prompt.contains(ClaudeCode.guiding("add `--guides` to the still or the strip")))
+        XCTAssertTrue(prompt.contains("Whenever you write or change a `path`'s `d`, or a move's `d` or `along`, draw it with its guides"))
+        XCTAssertFalse(ClaudeCode.systemPrompt(scene: scene, reference: nil, checker: nil).contains("--guides"))
         let library = ClaudeCode.systemPrompt(scene: scene, reference: nil, checker: URL(fileURLWithPath: "/R/liven"), pictures: URL(fileURLWithPath: "/p"),
                                               styles: URL(fileURLWithPath: "/Lib/styles"), moves: URL(fileURLWithPath: "/Lib/moves"))
         XCTAssertTrue(library.contains("`/R/liven moves /tmp/s/hello.toml --styles /Lib/styles --moves /Lib/moves`"))

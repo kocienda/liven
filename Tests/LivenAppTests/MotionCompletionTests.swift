@@ -11,7 +11,7 @@ final class MotionCompletionTests: XCTestCase {
 
     func testItOffersTheMovesByRoleThenEveryCurve() {
         let items = completion.items()
-        XCTAssertEqual(items.filter { $0.section != MotionCompletion.curves }.count, 17)
+        XCTAssertEqual(items.filter { $0.section != MotionCompletion.curves }.count, 19)
         XCTAssertEqual(items.filter { $0.section == MotionCompletion.curves }.map(\.name), Curve.names)
         // Each section's rows stand together, in the provider's order.
         var order: [String] = []
@@ -48,6 +48,13 @@ final class MotionCompletionTests: XCTestCase {
         XCTAssertEqual(acts.first?.named?.move, "pop")
         XCTAssertEqual(drawing.until, 1.05, accuracy: 1e-9)
         XCTAssertEqual(MotionPreview.times(until: drawing.until).count, 24)
+
+        // A move that draws a stroke is previewed on a path with one.
+        let drawOn = try XCTUnwrap(try MotionCatalog(folders: []).move(named: "draw-on"))
+        let drawn = try XCTUnwrap(try loadDrawing(text: MotionPreview.scene(for: drawOn), at: package.appendingPathComponent("Examples/preview-test.liven")) as? Scene)
+        XCTAssertEqual(drawn.schedule.items.first?.kind, .shape("path"))
+        XCTAssertEqual(drawn.schedule.items.flatMap(\.acts).map(\.name), ["draw"])
+        XCTAssertEqual(drawn.schedule.items.flatMap(\.acts).first?.named?.move, "draw-on")
     }
 
     func testACurvesPreviewMovesADotOnIt() throws {

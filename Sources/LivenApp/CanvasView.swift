@@ -1,7 +1,7 @@
 // The canvas: one frame of the scene, fitted to the view at the scene's aspect, over a checkerboard where the frame
 // is transparent, since frames carry alpha. Over the frame it draws the selection's outlines and the rectangle being
-// dragged out, and the handles of a thing that can be sized and turned, and it hands the mouse and Escape to the
-// window, in the scene's own pixels (from the top left).
+// dragged out, the handles of a thing that can be sized and turned, and a path's points while they are edited, and it
+// hands the mouse and the keys to the window, in the scene's own pixels (from the top left).
 
 import AppKit
 import LivenAppCore
@@ -23,13 +23,21 @@ final class CanvasView: NSView {
     var onion: (top: CGImage, before: [CGImage], after: [CGImage], count: Int)? { didSet { needsDisplay = true } }
     /// The lines a drag has snapped to, drawn across the frame.
     var guides: [Snapping.Guide] = [] { didSet { needsDisplay = true } }
+    /// A path in point editing: its anchors and handles where they stand in the frame, drawn as `--guides` draws
+    /// them, and the anchors selected, filled.
+    var points: (paths: [[Guides.Point]], selected: Set<PointEditing.Ref>)? { didSet { needsDisplay = true } }
+    /// The path the pen is drawing, in scene pixels, drawn as a line in the guides' colour.
+    var sketch: CGPath? { didSet { needsDisplay = true } }
 
-    /// A press at a point of the scene: how many clicks it is, and whether Shift is down; and a drag, with the keys
-    /// held (Shift keeps the aspect or steps the turn, Command stops snapping).
-    var onDown: ((CGPoint, Int, Bool) -> Void)?
+    /// A press at a point of the scene: how many clicks it is, and the keys held (Shift adds, Option adds a point in
+    /// point editing); and a drag, with the keys held (Shift keeps the aspect or steps the turn, Command stops
+    /// snapping, Option breaks a smooth point's handles).
+    var onDown: ((CGPoint, Int, NSEvent.ModifierFlags) -> Void)?
     var onDrag: ((CGPoint, NSEvent.ModifierFlags) -> Void)?
     var onUp: ((CGPoint) -> Void)?
     var onEscape: (() -> Void)?
+    /// Return, which takes a selected path into point editing.
+    var onReturn: (() -> Void)?
     /// An arrow key, as a step of one pixel in the scene (y down) and whether Shift is held; false when it nudged
     /// nothing, for the key to go on up the chain.
     var onArrow: ((Int, Int, Bool) -> Bool)?
@@ -130,7 +138,7 @@ final class CanvasView: NSView {
     }
 
     private func drawSelection(_ ctx: CGContext) {
-        guard !outlines.isEmpty || marquee != nil || handles != nil || !guides.isEmpty else { return }
+        guard !outlines.isEmpty || marquee != nil || handles != nil || !guides.isEmpty || points != nil || sketch != nil else { return }
         ctx.saveGState()
         if !guides.isEmpty {
             let r = frameRect
@@ -167,6 +175,18 @@ final class CanvasView: NSView {
             ctx.stroke(box.insetBy(dx: 0.5, dy: 0.5))
         }
         if let o = handles { drawHandles(o, ctx) }
+        if let sketch {
+            let r = frameRect, s = scale
+            var toView = CGAffineTransform(a: s, b: 0, c: 0, d: -s, tx: r.minX, ty: r.maxY)
+            if let path = sketch.copy(using: &toView) {
+                ctx.setLineDash(phase: 0, lengths: [])
+                ctx.setLineWidth(1.5)
+                ctx.setStrokeColor(Guides.color)
+                ctx.addPath(path)
+                ctx.strokePath()
+            }
+        }
+        if let points { drawPoints(points, ctx) }
         ctx.restoreGState()
     }
 
@@ -190,6 +210,35 @@ final class CanvasView: NSView {
         }
     }
 
+    /// A path's handles as hairlines to dots, and its anchors as squares over them: white, or filled where selected.
+    private func drawPoints(_ points: (paths: [[Guides.Point]], selected: Set<PointEditing.Ref>), _ ctx: CGContext) {
+        ctx.setLineDash(phase: 0, lengths: [])
+        ctx.setLineWidth(1)
+        ctx.setStrokeColor(Guides.color)
+        ctx.setFillColor(Guides.color)
+        for sub in points.paths {
+            for p in sub {
+                for c in [p.incoming, p.outgoing].compactMap({ $0 }) {
+                    let a = viewPoint(Double(p.anchor.x), Double(p.anchor.y)), b = viewPoint(Double(c.x), Double(c.y))
+                    ctx.move(to: a)
+                    ctx.addLine(to: b)
+                    ctx.strokePath()
+                    ctx.fillEllipse(in: CGRect(x: b.x - 2.5, y: b.y - 2.5, width: 5, height: 5))
+                }
+            }
+        }
+        let side: CGFloat = 7
+        for (s, sub) in points.paths.enumerated() {
+            for (i, p) in sub.enumerated() {
+                let v = viewPoint(Double(p.anchor.x), Double(p.anchor.y))
+                let box = CGRect(x: (v.x - side / 2).rounded() + 0.5, y: (v.y - side / 2).rounded() + 0.5, width: side - 1, height: side - 1)
+                ctx.setFillColor(points.selected.contains(PointEditing.Ref(s, i)) ? Guides.color : NSColor.white.cgColor)
+                ctx.addRect(box)
+                ctx.drawPath(using: .fillStroke)
+            }
+        }
+    }
+
     // MARK: the mouse and the keys
 
     override var acceptsFirstResponder: Bool { true }
@@ -197,7 +246,7 @@ final class CanvasView: NSView {
 
     override func mouseDown(with event: NSEvent) {
         window?.makeFirstResponder(self)
-        onDown?(scenePoint(convert(event.locationInWindow, from: nil)), event.clickCount, event.modifierFlags.contains(.shift))
+        onDown?(scenePoint(convert(event.locationInWindow, from: nil)), event.clickCount, event.modifierFlags)
     }
 
     override func mouseDragged(with event: NSEvent) {
@@ -208,12 +257,13 @@ final class CanvasView: NSView {
         onUp?(scenePoint(convert(event.locationInWindow, from: nil)))
     }
 
-    /// Escape steps out of the selection, the arrows nudge it and Delete removes it; every other key goes on up the
-    /// chain, as an arrow does with nothing selected.
+    /// Escape steps out of the selection, Return goes into a path's points, the arrows nudge and Delete removes;
+    /// every other key goes on up the chain, as an arrow does with nothing selected.
     override func keyDown(with event: NSEvent) {
         let shift = event.modifierFlags.contains(.shift)
         switch event.keyCode {
         case 53 where onEscape != nil: onEscape?()
+        case 36, 76: onReturn?()
         case 51, 117: onDelete?()
         case 123 where onArrow?(-1, 0, shift) == true: break
         case 124 where onArrow?(1, 0, shift) == true: break

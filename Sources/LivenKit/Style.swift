@@ -38,6 +38,8 @@ public struct Style {
     public var shadow = Shadow()
     public var motion = Motion()
     public var font = "IBMPlexSans-Bold"
+    /// The blends a `path`, `rect` or `disc` may name as its `color` or `stroke`, by name: `[gradient.<name>]`.
+    public var gradients: [String: Gradient] = [:]
 
     public init() {}
 
@@ -45,7 +47,7 @@ public struct Style {
     public internal(set) var file: URL?
 
     public init(_ t: Table) throws {
-        try t.only(["name", "ground", "palette", "shadow", "motion", "type"])
+        try t.only(["name", "ground", "palette", "shadow", "motion", "type", "gradient"])
         name = try t.string("name") ?? name
         if let g = try t.table("ground") {
             try g.only(["color", "line", "pattern", "pitch", "line_alpha", "line_width", "to"])
@@ -81,6 +83,12 @@ public struct Style {
             try ty.only(["font"])
             font = try ty.string("font") ?? font
         }
+        if let g = try t.table("gradient") {
+            for name in g.values.keys.sorted() {
+                guard let table = try g.table(name) else { continue }
+                gradients[name] = try Gradient(table)
+            }
+        }
     }
 
     /// The colour a scene asked for: a palette role, or "#rrggbb" written out.
@@ -97,9 +105,10 @@ public struct Style {
     /// The darker tone that goes with a role: `<role>-dark` from the palette, or the role at 70%.
     public func dark(_ role: String) throws -> String {
         if let h = palette["\(role)-dark"] { return h }
-        let v = UInt32(try hex(role).dropFirst(), radix: 16) ?? 0
+        let digits = try hex(role).dropFirst()
+        let v = UInt32(digits.prefix(6), radix: 16) ?? 0
         let c = [(v >> 16) & 255, (v >> 8) & 255, v & 255].map { Int(Double($0) * 0.7) }
-        return String(format: "#%02x%02x%02x", c[0], c[1], c[2])
+        return String(format: "#%02x%02x%02x", c[0], c[1], c[2]) + (digits.count == 8 ? String(digits.suffix(2)) : "")
     }
 
     public func type(_ size: Double) -> NSFont {
@@ -146,6 +155,14 @@ public struct Style {
         }
         var over = overrides
         over["name"] = nil
+        // A gradient the scene's overrides name is replaced whole, not merged key by key: `stops` laid over a
+        // file's `from` and `to` would be a gradient that says both.
+        if let given = over["gradient"] as? [String: Any] {
+            var all = values["gradient"] as? [String: Any] ?? [:]
+            for (name, g) in given { all[name] = g }
+            values["gradient"] = all
+            over["gradient"] = nil
+        }
         var style = try Style(Table(deepMerge(values, over), path: "style"))
         style.file = file.flatMap { FileManager.default.fileExists(atPath: $0.path) ? $0 : nil }
         return style

@@ -79,8 +79,28 @@ public struct PropFile {
 enum Props {
     /// What a use may say: the prop, a name for its group, its params, and a group's keys.
     static let useKeys = ["prop", "id", "with"] + Scene.groupKeys
-    /// What a prop's shape may not say: names and places belong to the scene that uses it.
-    static let refused = ["id", "in", "on", "prop", "tuck"]
+    /// What a prop's shape may not say: places belong to the scene that uses it.
+    static let refused = ["in", "on", "prop", "tuck"]
+
+    /// A prop's own `id`, as the scene knows it: the use's name, a slash, and the id, so every use has its own.
+    static func scoped(_ id: String, in group: String) -> String { "\(group)/\(id)" }
+
+    /// A shape's `clip`, `of` and moves' `along` that name one of the prop's own ids, named as the scene knows them.
+    static func scoping(_ shape: inout [String: Any], ids: Set<String>, group: String) {
+        func scope(_ v: Any?) -> Any? {
+            guard let s = v as? String, ids.contains(s) else { return v }
+            return scoped(s, in: group)
+        }
+        if let id = shape["id"] as? String { shape["id"] = scoped(id, in: group) }
+        if shape["clip"] != nil { shape["clip"] = scope(shape["clip"]) }
+        if let of = shape["of"] as? [Any] { shape["of"] = of.map { scope($0) ?? $0 } }
+        func along(_ m: Any) -> Any {
+            guard var t = m as? [String: Any], t["along"] != nil else { return m }
+            t["along"] = scope(t["along"])
+            return t
+        }
+        if let m = shape["move"] as? [Any] { shape["move"] = m.map(along) } else if let m = shape["move"] { shape["move"] = along(m) }
+    }
 
     struct Expanded {
         /// The scene's shapes, each use replaced by its prop's shapes.
@@ -168,6 +188,8 @@ enum Props {
             out.props[group] = name
 
             let templates = try file.table("template")
+            // The prop's own ids, which its shapes' `clip`, `of` and `along` may name.
+            let ids = Set(try file.tables("shape").compactMap { try $0.string("id") })
             for (i, raw) in try file.tables("shape").enumerated() {
                 let place = "prop \(name): shape[\(i)]"
                 var values = raw.values
@@ -179,7 +201,7 @@ enum Props {
                     values["like"] = nil
                 }
                 for k in refused where values[k] != nil {
-                    throw LivenError("`\(place).\(k)` is not a key here: a prop's shape cannot have `id`, `in`, `on`, `prop` or `tuck`, which belong to the scene that uses it")
+                    throw LivenError("`\(place).\(k)` is not a key here: a prop's shape cannot have `in`, `on`, `prop` or `tuck`, which belong to the scene that uses it")
                 }
                 guard var shape = try filled(values, at: place) as? [String: Any] else { continue }
                 // A picture a prop names is beside the prop, wherever the scene that uses it is.
@@ -187,6 +209,7 @@ enum Props {
                     shape["path"] = folder.appendingPathComponent(path).path
                 }
                 shape["in"] = group
+                Props.scoping(&shape, ids: ids, group: group)
                 out.shapes.append(Table(shape, path: place))
                 out.indices.append(i)
             }

@@ -76,7 +76,8 @@ import LivenKit
             }
         }
         switch field.control {
-        case .color:
+        // Several paints are chosen as colours: a gradient they share shows by its name, one written in place as Multiple.
+        case .color, .paint:
             let pop = ColorChoice(width: ShapePane.control, style: { [weak ctx] in ctx?.env?.style }, get: { [weak ctx] in
                 let now = written(field, ctx)
                 return now.multiple ? "" : (now.value as? String) ?? field.fallback ?? ""
@@ -111,6 +112,26 @@ import LivenKit
 
         case .number(let range, _, let places), .slider(let range, _, let places):
             return [number(range, places)]
+
+        case .flag:
+            let pop = Choices([multiple, nil, "On", "Off"], width: ShapePane.control, get: { [weak ctx] in
+                let now = written(field, ctx)
+                if now.multiple { return 0 }
+                return (FieldValue.flag(now.value) ?? (field.fallback == "true")) ? 2 : 3
+            }, set: { [weak ctx] i in
+                guard i > 1 else { ctx?.edit(Edit(field.label) { _ in }); return }
+                set(field, i == 2, ctx)
+            })
+            return [LabelRow(field.label, pop)]
+
+        case .lengths:
+            return [entry({ FieldValue.lengthsText($0) }) { FieldValue.lengths($0) }]
+
+        case .names:
+            return [entry({ FieldValue.namesText($0) }) { FieldValue.names($0) }]
+
+        case .box:
+            return [entry({ FieldValue.boxText($0) }) { FieldValue.box($0) }]
 
         case .span:
             return [entry({ v in FieldValue.span(v).map { $0.map { FieldValue.number($0, places: 2) }.joined(separator: ", ") } ?? "" }) { typed in

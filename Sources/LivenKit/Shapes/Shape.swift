@@ -20,6 +20,14 @@ public struct ShapeFrame {
     /// How many times its size the frame is being drawn. The space is already scaled, which a shadow does not
     /// follow: a shape that casts its own multiplies the shadow's offset and blur by this.
     public var scale = 1.0
+    /// For a shape with an outline: the share of its stroke's length a `draw` has revealed, from its start. 1 is the
+    /// whole stroke, and 0 none of it.
+    public var drawn = 1.0
+    /// For a `path` a move is morphing: its outline now, in its box. Nil is the outline it was written with.
+    public var outline: PathData? = nil
+    /// For a `path` built by `op` from other shapes: the outline they make now, about the shape's origin. Nil for
+    /// every other shape.
+    public var path: CGPath? = nil
 }
 
 /// One kind of thing a scene can put on screen. The vocabulary is the list in `ShapeKinds`; a new mark is a new
@@ -72,8 +80,9 @@ public enum ShapeKinds {
         ShapeKind(name: "crop", summary: "a live piece of the capture: `crop` (a rect or a name), `span`, `radius`, `grow_up`", keys: ["crop", "span", "radius", "grow_up"]) { try Crop($0, $1) },
         ShapeKind(name: "window", summary: "a window silhouette: a title bar and three dots, and a `numeral` if given (in `ink`)", keys: ["color", "radius", "numeral", "ink"]) { try Window($0, $1) },
         ShapeKind(name: "laptop", summary: "an open laptop seen from in front and a little above: `tip` is the share of its height the keyboard deck takes", keys: ["color", "screen", "tip"]) { try Laptop($0, $1) },
-        ShapeKind(name: "rect", summary: "a round rect", keys: ["color", "radius"]) { try Block($0, $1, disc: false) },
-        ShapeKind(name: "disc", summary: "a filled ellipse", keys: ["color"]) { try Block($0, $1, disc: true) },
+        ShapeKind(name: "rect", summary: "a round rect, filled in `color` and stroked in `stroke` if given", keys: ["radius"] + Paint.keys) { try Block($0, $1, disc: false) },
+        ShapeKind(name: "disc", summary: "an ellipse, filled in `color` and stroked in `stroke` if given", keys: Paint.keys) { try Block($0, $1, disc: true) },
+        ShapeKind(name: "path", summary: "any outline, as SVG path data in `d`, written in `box` (the size where none) and scaled to the size; filled with `color` by `rule` and stroked in `stroke`, or with neither a line in `ink`; or, with `op` and `of`, the union, subtraction, intersection or exclusion of other shapes' outlines", keys: ["d", "box", "rule", "op", "of"] + Paint.keys) { try PathShape($0, $1) },
         ShapeKind(name: "symbol", summary: "an SF Symbol by `name`, in one colour, fitted to the box", keys: ["color", "name", "weight"]) { try Symbol($0, $1) },
         ShapeKind(name: "text", summary: "a word or a numeral in the style's face, as tall as the box", keys: ["color", "text"]) { try Word($0, $1) },
         ShapeKind(name: "picture", summary: "an image file by `path`, relative to the scene file: any format ImageIO reads, such as PNG, JPEG or HEIC", keys: ["path"]) { try Picture($0, $1) },

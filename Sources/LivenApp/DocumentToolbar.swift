@@ -1,9 +1,10 @@
 // The document window's toolbar, on Keynote's pattern: from the left the Sidebar toggle, Play, and Insert's items
-// (Shape, a pull-down of the kinds with their symbols; Text, Symbol and Picture; Prop, a pull-down of the props to
-// use), then flexible space, and at the right the Inspector toggle. Every item sends the menu bar's own action through
-// the responder chain and is validated by the menu bar's own rule (`validate`, which is the window's
-// `validateMenuItem`), so the toolbar and the menus never disagree. It holds no tab selector: the sidebar's tabs and
-// the inspector's segments stand at the head of their own rails. It is customizable and its arrangement kept.
+// (Shape, a pull-down of the kinds with their symbols; Path, which starts the pen; Text, Symbol and Picture; Prop, a
+// pull-down of the props to use), then flexible space, and at the right the Inspector toggle. Every item sends the
+// menu bar's own action through the responder chain and is validated by the menu bar's own rule (`validate`, which is
+// the window's `validateMenuItem`), so the toolbar and the menus never disagree. It holds no tab selector: the
+// sidebar's tabs and the inspector's segments stand at the head of their own rails. It is customizable and its
+// arrangement kept.
 
 import AppKit
 import LivenAppCore
@@ -26,12 +27,12 @@ import LivenKit
         toolbar.autosavesConfiguration = true
         toolbar.displayMode = .iconOnly
         // Insert's items stand in the middle of the bar, as Keynote's do; the title takes the space to their left.
-        toolbar.centeredItemIdentifiers = Set([Item.shape, .text, .symbol, .picture, .prop].map(\.id))
+        toolbar.centeredItemIdentifiers = Set([Item.shape, .path, .text, .symbol, .picture, .prop].map(\.id))
         return toolbar
     }
 
     private enum Item: String, CaseIterable {
-        case sidebar, play, shape, text, symbol, picture, prop, inspector
+        case sidebar, play, shape, path, text, symbol, picture, prop, inspector
 
         var id: NSToolbarItem.Identifier { NSToolbarItem.Identifier("liven." + rawValue) }
 
@@ -40,6 +41,7 @@ import LivenKit
             case .sidebar: return "Sidebar"
             case .play: return "Play"
             case .shape: return "Shape"
+            case .path: return "Path"
             case .text: return "Text"
             case .symbol: return "Symbol"
             case .picture: return "Picture"
@@ -53,6 +55,7 @@ import LivenKit
             case .sidebar: return "Show or hide the sidebar"
             case .play: return "Play or pause"
             case .shape: return "Insert a shape"
+            case .path: return "Draw a path: click for corners, drag for curves"
             case .text: return "Insert text"
             case .symbol: return "Insert an SF Symbol"
             case .picture: return "Insert a picture"
@@ -66,7 +69,7 @@ import LivenKit
             case .sidebar: return "sidebar.left"
             case .play: return "play.fill"
             case .shape: return "square.on.circle"
-            case .text, .symbol, .picture: return Inserting.symbol(rawValue)
+            case .path, .text, .symbol, .picture: return Inserting.symbol(rawValue)
             case .prop: return "shippingbox"
             case .inspector: return "sidebar.right"
             }
@@ -75,7 +78,7 @@ import LivenKit
 
     func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
         // Three groups, as Keynote's: the window's own at the left, Insert's in the middle, the inspector's at the right.
-        [Item.sidebar.id, Item.play.id, .flexibleSpace, Item.shape.id, Item.text.id, Item.symbol.id, Item.picture.id, Item.prop.id,
+        [Item.sidebar.id, Item.play.id, .flexibleSpace, Item.shape.id, Item.path.id, Item.text.id, Item.symbol.id, Item.picture.id, Item.prop.id,
          .flexibleSpace, Item.inspector.id]
     }
 
@@ -90,7 +93,7 @@ import LivenKit
         case .sidebar: made = Button(id, action: #selector(DocumentWindowController.toggleSidebar(_:)), validate: validate)
         case .play: made = Button(id, action: #selector(DocumentWindowController.togglePlayback(_:)), validate: validate, retitles: true)
         case .inspector: made = Button(id, action: #selector(DocumentWindowController.toggleInspector(_:)), validate: validate)
-        case .text, .symbol, .picture:
+        case .path, .text, .symbol, .picture:
             made = Button(id, action: #selector(DocumentWindowController.insertShape(_:)), kind: item.rawValue, validate: validate)
         case .shape:
             let menu = NSMenu(title: item.label)

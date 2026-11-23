@@ -28,7 +28,7 @@ final class ShapeFieldsTests: XCTestCase {
     /// with the key set to the table's default is the same picture. A `crop` needs a capture and a `picture` has no
     /// optional key, so neither is drawn.
     func testEveryDefaultIsTheOneTheEngineDrawsWith() throws {
-        let needs = ["mark": "state = \"working\"\n", "symbol": "name = \"star.fill\"\n", "text": "text = \"A\"\n"]
+        let needs = ["mark": "state = \"working\"\n", "symbol": "name = \"star.fill\"\n", "text": "text = \"A\"\n", "path": "d = \"M 0 0 L 20 10\"\n"]
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("liven-fields-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
@@ -47,19 +47,23 @@ final class ShapeFieldsTests: XCTestCase {
             let plain = try frame(scene(""))
             for field in ShapeFields.of(kind.name) {
                 guard let fallback = field.fallback else {
-                    XCTAssertTrue(field.required || field.control == .word || field.control == .choice(["session", "commit"], none: true), "\(kind.name).\(field.key) has no default")
+                    // A path's box is its size where none is given, a path with no colour is a line in `ink`, and a
+                    // stroke and a dash are nothing until given, and a path with no `op` and `of` is the one its `d`
+                    // writes: none has a value to show as its default.
+                    let unsaid = field.control == .box || field.control == .lengths || field.control == .names || field.key == "stroke" || (kind.name == "path" && ["color", "op"].contains(field.key))
+                    XCTAssertTrue(field.required || unsaid || field.control == .word || field.control == .choice(["session", "commit"], none: true), "\(kind.name).\(field.key) has no default")
                     continue
                 }
                 let value: String
                 switch field.control {
-                case .number, .slider: value = fallback
+                case .number, .slider, .flag: value = fallback
                 default: value = "\"\(fallback)\""
                 }
                 XCTAssertEqual(try frame(scene("\(field.key) = \(value)\n")), plain, "\(kind.name).\(field.key) = \(value)")
                 drawn += 1
             }
         }
-        XCTAssertEqual(drawn, 15)
+        XCTAssertEqual(drawn, 28)
         // And the crop's two, which are not drawn, are the ones its `init` gives.
         XCTAssertEqual(ShapeFields.of("crop").compactMap(\.fallback), ["16", "0"])
     }

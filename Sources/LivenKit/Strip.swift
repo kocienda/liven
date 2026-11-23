@@ -5,12 +5,12 @@ import Foundation
 /// A strip: a stretch of a drawing's time as one picture, so motion can be looked at the way a still is. `count`
 /// frames are drawn evenly from `from` to `to`, both ends included, each with the longer side 360 px, in a grid of
 /// up to six columns for a frame that is tall or square and up to three for a wide one, each over a band that says
-/// its time, with 8 px gutters on a mid-grey sheet.
+/// its time, with 8 px gutters on a mid-grey sheet. With `guides`, each frame has its guides over it.
 public extension Drawing {
     /// The longer side of each frame in a strip, in pixels.
     static var stripCell: Double { 360 }
 
-    func strip(from: Double, to: Double, count: Int = 8) throws -> CGImage {
+    func strip(from: Double, to: Double, count: Int = 8, guides: Bool = false) throws -> CGImage {
         guard (2...24).contains(count) else { throw LivenError("a strip is 2 to 24 frames, not \(count)") }
         guard to > from else { throw LivenError("a strip runs from an earlier time to a later one, not \(from) to \(to)") }
         let long = max(env.width, env.height), short = min(env.width, env.height)
@@ -40,7 +40,7 @@ public extension Drawing {
             // Core Graphics counts up from the bottom; rows are laid from the top.
             let left = gutter + column * (cellW + gutter)
             let top = sheetH - gutter - row * (cellH + band + gutter)
-            let frame = try image(at: t, scale: scale, ground: true)
+            let frame = try image(at: t, scale: scale, ground: true, guides: guides)
             let fx = Double(left) + (Double(cellW) - Double(frame.width)) / 2
             let fy = Double(top - cellH) + (Double(cellH) - Double(frame.height)) / 2
             ctx.draw(frame, in: CGRect(x: fx, y: fy, width: Double(frame.width), height: Double(frame.height)))

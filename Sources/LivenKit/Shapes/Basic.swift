@@ -59,28 +59,42 @@ struct Window: Shape {
     }
 }
 
-/// A round rect, or an ellipse.
-struct Block: Shape {
-    let fill: CGColor
+/// A round rect, or an ellipse, filled and stroked by the shared paint keys. With none of them it is filled in its
+/// `color` and has no stroke, as it always was.
+struct Block: Shape, Outlined {
+    let paint: Paint
     let radius: Double
     let disc: Bool
 
     init(_ t: Table, _ env: Env, disc: Bool) throws {
-        fill = try env.style.color(try t.string("color") ?? "blue")
+        paint = try Paint(t, env, color: "blue")
         radius = try t.number("radius", or: 24)
         self.disc = disc
     }
 
+    func outline(w: Double, h: Double) -> CGPath {
+        let rect = CGRect(x: -w / 2, y: -h / 2, width: w, height: h)
+        if disc { return CGPath(ellipseIn: rect, transform: nil) }
+        let r = min(radius, w / 2, h / 2)
+        return CGPath(roundedRect: rect, cornerWidth: r, cornerHeight: r, transform: nil)
+    }
+
     func draw(_ ctx: CGContext, _ f: ShapeFrame, _ env: Env) throws {
-        let rect = CGRect(x: -f.w / 2, y: -f.h / 2, width: f.w, height: f.h)
-        ctx.setFillColor(fill)
-        if disc {
-            ctx.fillEllipse(in: rect)
+        if case .color(let fill) = paint.fill {
+            // A colour is drawn exactly as it was before a rect or a disc had a stroke, so no frame of one moves.
+            let rect = CGRect(x: -f.w / 2, y: -f.h / 2, width: f.w, height: f.h)
+            ctx.setFillColor(fill)
+            if disc {
+                ctx.fillEllipse(in: rect)
+            } else {
+                let r = min(radius, f.w / 2, f.h / 2)
+                ctx.addPath(CGPath(roundedRect: rect, cornerWidth: r, cornerHeight: r, transform: nil))
+                ctx.fillPath()
+            }
         } else {
-            let r = min(radius, f.w / 2, f.h / 2)
-            ctx.addPath(CGPath(roundedRect: rect, cornerWidth: r, cornerHeight: r, transform: nil))
-            ctx.fillPath()
+            paint.fill(ctx, outline(w: f.w, h: f.h), w: f.w, h: f.h)
         }
+        paint.stroke(ctx, outline(w: f.w, h: f.h), w: f.w, h: f.h, drawn: f.drawn)
     }
 }
 

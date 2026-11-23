@@ -123,12 +123,15 @@ its place.
 [shadow]   dy, blur, alpha
 [motion]   flight, tuck, clear, move (seconds), spin (the take-off tilt, in resting tilts)
 [type]     font
+[gradient.<name>]  from, to | stops; angle | radial: a blend a path, rect or disc names as its color or stroke
 ```
 
 `pattern = "none"` leaves the frames transparent wherever no shape is.
 
 A scene overrides its style under `[style]`, key by key, and those overrides
-win over whatever style is named, on the command line too. Two of the five
+win over whatever style is named, on the command line too. A gradient is the
+exception: `[style.gradient.<name>]` in a scene adds a gradient, or replaces
+the style's of that name whole, never key by key. Two of the five
 Shorts carry one, kept so their frames stay exactly as posted:
 `short-language` (its own amber and green, a lighter shadow) and
 `short-layout` (a lighter blue).
@@ -154,7 +157,7 @@ swift run liven style Examples/chirp.toml --style liven   # the scene's override
 ```
 
 A file of only a style's keys (`name`, `ground`, `palette`, `shadow`,
-`motion`, `type`) is a style; any other file is a scene. `--style` is for a
+`motion`, `type`, `gradient`) is a style; any other file is a scene. `--style` is for a
 scene: given with a style's name or file, it is refused.
 
 `liven take <scene> <name> --library <dir>` copies the library's prop or
@@ -240,9 +243,10 @@ template may say either for the shapes that take it.
 |---|---|---|
 | `fly` | `land`, `from` (offset from rest) or `from_at` (a place), `flight`, `spin`, `scale`, `fade`, `ease` | Flown in on an ease-out, at rest at `land`. `scale` is its size at take-off; `fade` seconds of fading in. |
 | `appear` | `at`, `dur`, `scale`, `spin`, `ease` | Grown from `scale` (0.72) and faded in where it stands, over the back two thirds of `dur`. For the thing three others close into. `spin` is the degrees it is turned from as it starts to grow, turning to its resting tilt. |
-| `move` | `at`, `stagger`, `dur`, `to`, `size` or `scale`, `tilt`, `morph`, `fade`, `gone`, `arc`, `ease` | A trip to another pose, ease in and out. `morph` turns a page into a row. `fade` is where in the trip it starts to fade out; `gone` removes it at the end. `arc` makes it a throw: steady across and lifted that many px at its middle, a ball's bounce. A move may start before 0 s, so its shape is in flight on frame 0. One table or a list. |
+| `move` | `at`, `stagger`, `dur`, `to`, `size` or `scale`, `tilt`, `morph`, `fade`, `gone`, `arc`, `ease`, `d`, `along`, `orient` | A trip to another pose, ease in and out. `morph` turns a page into a row; `d`, on a `path`, makes its outline another; `along` travels a path in place of `to`, and `orient` turns with it. `fade` is where in the trip it starts to fade out; `gone` removes it at the end. `arc` makes it a throw: steady across and lifted that many px at its middle, a ball's bounce. A move may start before 0 s, so its shape is in flight on frame 0. One table or a list. |
 | `tuck` | `cell`, `at` (default `snap`), `stagger`, `dur`, `fit`, `light`, `ease` | The match cut: onto a rect of the real picture, fading onto it over the last third. `fit` is `rect` (take the cell's width and height), `width` (take its width, keep the shape), or `box` (a mark onto a dot). `light` rings the cell as the shape arrives. |
 | `accent` | `at`, `stagger`, `dur`, `scale`, `by`, `tilt`, `fade`, `wave` (`bump`), `count` (1), `decay` | A flourish in place, over whatever the other acts give it, and nothing outside its own `dur`. One table or a list. |
+| `draw` | `at`, `stagger`, `dur`, `from` (0), `to` (1), `ease` | On a `path`, `rect` or `disc` with a stroke: the stroke revealed along its length, its drawn end running from `from` to `to`, shares of the outline's length from its start; with `to` below `from` it erases. The fill is left alone. One table or a list. |
 | `exit` | `at`, `dur`, `by`, `fade`, `scale`, `spin`, `ease` | For a scene with no picture under it: off by `by`, fading unless `fade = false`. `scale` is its size at the end as a multiple of its size as it starts to leave; `spin` the degrees it turns as it goes. |
 | `blink` | `at`, `off` (0.4), `on` (0.5), `count` (3), `stay` (true) | From `at`: dark for `off` seconds, lit for `on`, `count` times over, then lit for good. With `stay = false` it never relights after the last dark begins, and has left the scene. On a shape or a group. |
 | `type` | `at`, and `cps` (20) or `dur` | On a `text` shape only: its characters arrive one at a time from `at`, `cps` a second, or the whole line over `dur` seconds. |
@@ -254,9 +258,9 @@ style's shadow under one shape.
 
 #### Curves
 
-`ease` names the curve a `fly`, `appear`, `move`, `tuck` or `exit` travels
+`ease` names the curve a `fly`, `appear`, `move`, `draw`, `tuck` or `exit` travels
 on. With none, each moves as it always has: `fly` and `appear` on
-`out-cubic`, `move` and `tuck` on `in-out-cubic`, `exit` on `in-cubic`. The
+`out-cubic`, `move`, `draw` and `tuck` on `in-out-cubic`, `exit` on `in-cubic`. The
 names are `linear`; `in-quad`, `out-quad`, `in-out-quad`; `in-cubic`,
 `out-cubic`, `in-out-cubic`; `in-quart`, `out-quart`, `in-out-quart`;
 `in-expo`, `out-expo`, `in-out-expo`; `back` (overshoots and settles);
@@ -291,6 +295,141 @@ accent = [
   { at = 1.2, scale = 1.12 },                                              # a pulse
   { at = 2.0, by = [16, 0], wave = "swing", count = 4, decay = true },    # a shake
 ]
+```
+
+#### Drawing a stroke
+
+A `draw` writes a line on as a pen would, and takes it back. Over its `dur`
+from `at` (staggered by index) the stroke's drawn end runs from `from` to
+`to`, each a share of the outline's length from where the outline starts:
+the first point of a path's `d`, and the point a `rect` or a `disc` begins
+its outline at. A dash, a cap and a join are the stroke's own, so a dashed
+line draws on dash by dash. Before its first draw the stroke stands at that
+draw's `from`, so a stroke drawn on from 0 is not there until it starts;
+after a draw it holds at that draw's `to`, until the next draw takes it on.
+The fill is left alone: a filled `rect` keeps its fill while its outline
+draws round it. A shape with no outline, or one with no stroke, is refused;
+`fill = false` strokes the outline in `ink`. A stroke erased to nothing on a
+shape with no fill has left the scene.
+
+```toml
+[[shape]]
+kind = "path"
+d = "M 0 40 C 40 0, 80 80, 120 40"
+stroke = "ink"
+at = [640, 360]
+size = [480, 160]
+draw = [{ at = 0.5, dur = 1.2 }, { at = 4, dur = 0.6, from = 1, to = 0 }]   # on, then off
+```
+
+`enter = "draw-on"` and `leave = "draw-off"` are those two draws as moves.
+
+#### Morphing an outline
+
+A `move` on a `path` may give `d`, and over the move the path's outline
+becomes that one, on the move's curve, beside whatever else the move does.
+The new outline holds afterwards, so the next move with a `d` starts from
+it, and a list of moves can take a shape through several outlines and back.
+The `d` is written in the path's `box`, as its own `d` is.
+
+Both outlines are first made of cubics alone, so lines, quads and arcs all
+blend, and then their points are paired in order: the first subpath with the
+first, its first point with the first point. The two must have as many
+subpaths, each open or closed alike, which `liven check` says with both
+counts when they do not. Where a pair differs in segments, the one with
+fewer has its longest segments split in half until they match, so any two
+outlines with matching subpaths morph; two written with the same number of
+segments morph exactly as written. Start both at the same corner and go
+round the same way, or the shape turns inside out on its way.
+
+```toml
+[[shape]]
+kind = "path"
+d = "M 0 0 H 100 V 100 H 0 Z"                 # a square
+box = [100, 100]
+color = "teal"
+at = [640, 360]
+size = 200
+move = [{ at = 1, dur = 0.6, d = "M 50 0 L 100 50 L 50 100 L 0 50 Z" },   # to a diamond
+        { at = 2.5, dur = 0.6, d = "M 0 0 H 100 V 100 H 0 Z" }]            # and back
+```
+
+#### Travelling along a path
+
+A `move` may give `along` in place of `to`, and the thing travels a path:
+its centre runs the path's length under the move's curve, by distance, so
+it keeps an even speed where the path bends tightly and does not hurry
+round a long straight. `along` is one of two things:
+
+- **Path data**, as a `path`'s `d`, written in the frame's pixels, or the
+  group's for a thing in one. It is laid from where the thing stands as the
+  move starts: its first point is there, wherever it is written.
+- **The `id` of a `path` shape**, the track, which is followed where it is
+  drawn: as it moves, scales, turns or morphs, the traveller stays on it,
+  so a road drawn on screen and the car on it agree. The traveller goes to
+  the track's start as the move begins, and `liven check` notes one that
+  does not already stand there, since it jumps. A track may not itself be
+  travelling along a shape, nor be in a group that is.
+
+`orient = true` adds the path's direction to the thing's tilt, so an arrow
+or a car turns with the road, and after the move it keeps facing the way
+the path last ran. `along` beside `to` or `arc` is an error; `size`,
+`scale`, `tilt`, `fade` and `gone` go with it as on any move, and a group's
+`move` takes `along` and `orient` too. A thing standing at the end of a move
+along a path is not dragged on the canvas, since its place is the path's
+end: move the path instead.
+
+```toml
+[[shape]]
+kind = "path"
+id = "road"
+d = "M 0 300 C 300 0, 600 600, 900 300"
+box = [900, 600]
+stroke = "ink"
+fill = false
+at = [640, 360]
+size = [900, 600]
+
+[[shape]]
+kind = "path"
+id = "car"
+d = "M 0 0 L 40 15 L 0 30 Z"                   # an arrowhead, pointing along x
+color = "teal"
+at = [190, 360]                                # the road's start
+size = [40, 30]
+move = { at = 0.5, dur = 3, along = "road", orient = true, ease = "linear" }
+```
+
+#### Clipping to an outline
+
+`clip = "<id>"` on a shape or a group names a `path`, `rect` or `disc`, and
+the clipped thing is drawn only inside that shape's outline, as the outline
+stands in each frame. So the mask's own acts animate it: a wipe is a `rect`
+that moves, an iris is a `disc` that grows, a reveal along a curve is a
+`path` that morphs. The mask is drawn as any shape is; with `hide = true` it
+draws nothing and still clips, which is the usual mask. A group's `clip`
+reaches every shape in it, however deep, and a shape inside a clipped group
+with a `clip` of its own is drawn where both outlines overlap. While the
+mask is not in the frame, before it arrives or after it leaves, nothing of
+the clipped thing shows. A `clip` that names no shape's `id`, names a kind
+with no outline, or names the shape itself is an error.
+
+```toml
+[[shape]]
+kind = "rect"
+id = "wipe"
+radius = 0
+at = [-320, 360]                               # off the left edge
+size = [640, 720]
+hide = true
+move = { at = 0.5, dur = 1, to = [640, 360] }  # across, revealing the title
+
+[[shape]]
+kind = "text"
+text = "Liven"
+at = [640, 360]
+size = 160
+clip = "wipe"
 ```
 
 A blink snaps and does not fade: while it is dark the shape is not drawn at
@@ -341,7 +480,8 @@ accent = ["pulse", { move = "shake", at = 2.4, amount = 24 }, { at = 3, tilt = 6
 beat `snap` (refused where there is none). A move becomes the act it writes,
 so `liven check` and the timeline show that act, a `fly`, an `appear`, an
 `exit` or an `accent`, and the timeline labels its bar with the move's name.
-`enter` beside `fly` or `appear`, or `leave` beside `exit`, is refused.
+`enter` beside `fly` or `appear`, or `leave` beside `exit`, is refused. A
+move that writes a `draw` is only for a shape with a stroke.
 
 | Move | Role | dur | Params | What it is |
 |---|---|---|---|---|
@@ -352,18 +492,20 @@ so `liven check` and the timeline show that act, a `fly`, an `appear`, an
 | `drop` | enter | 0.7 | `height` (400) | Falls in from above and bounces to rest: playful, with weight. |
 | `rise` | enter | 0.6 | `distance` (120) | Drifts up a little as it fades in: a gentle entrance for captions and lists. |
 | `spin-in` | enter | 0.6 | `turn` (-180), `from` (0.3) | Turns into place as it grows: energetic, for a badge or an icon. |
+| `draw-on` | enter | 0.8 | | Draws its stroke on from start to end, as a pen would: for a line, an arrow or an outline. |
 | `fade-out` | leave | 0.4 | | Fades away where it stands: the quietest exit. |
 | `move-out` | leave | 0.5 | `side` (`right`) | Accelerates off past an edge: leaving for somewhere else. |
 | `scale-down` | leave | 0.4 | `to` (0.2) | Shrinks toward its centre and fades: a tidy exit, the reverse of scale-up. |
 | `pop-out` | leave | 0.35 | `to` (1.25) | Swells a little and vanishes: a burst, for something done or dismissed. |
 | `fall` | leave | 0.7 | `turn` (25) | Drops off the bottom with a slight turn: something let go of. |
+| `draw-off` | leave | 0.6 | | Takes its stroke back from end to start: the reverse of draw-on. |
 | `pulse` | accent | 0.5 | `amount` (1.12) | Swells once and comes back: draws the eye without moving it. |
 | `shake` | accent | 0.5 | `amount` (16), `count` (4) | Shakes side to side and stills: no, wrong, or locked. |
 | `wiggle` | accent | 0.6 | `amount` (8), `count` (3) | Rocks about its centre: playful attention, a nudge. |
 | `bounce` | accent | 0.8 | `height` (40), `count` (2) | Hops in place and settles: excitement, or "over here". |
 | `flash` | accent | 0.6 | `count` (2) | Dims away and back: a soft blink to call attention. |
 
-A move is a file, `<name>.toml`, and these seventeen are built in. Moves are
+A move is a file, `<name>.toml`, and these nineteen are built in. Moves are
 looked for in `moves/` beside the scene file first, then in the library's
 `moves/` (the app's library, or `--moves <dir>` or `--library <dir>` on the
 command), then among the built-ins; the first with the name wins, so a
@@ -394,7 +536,7 @@ dy = -1
 dx = 0
 dy = 1
 
-[acts]                             # enter: one of fly, appear; leave: exit; accent: accent (one or a list)
+[acts]                             # enter: one of fly, appear, draw; leave: exit or draw; accent: accent (one or a list)
 fly = { land = "$end", flight = "$dur", from = ["= $dx * $frame_w", "= $dy * $frame_h"], ease = "$ease" }
 ```
 
@@ -445,7 +587,7 @@ at = [0, 0]                # on the group's origin
 size = [340, 680]
 ```
 
-A group takes `at`, `tilt`, `scale`, `in` (or `on` and `fit`, below), `hide` and `lock`, and the acts `fly`, `appear`,
+A group takes `at`, `tilt`, `scale`, `in` (or `on` and `fit`, below), `clip`, `hide` and `lock`, and the acts `fly`, `appear`,
 `move`, `accent`, `exit` and `blink`. In a group's `fly`, `appear` and `move`, `scale` is the
 group's own, so its children grow about its origin; its `move` takes no
 `size`, `morph` or `stagger`. A child keeps its own acts, which run in the
@@ -509,7 +651,7 @@ group's name and a shape's `id` are one set of names, and none has a dot.
 
 ### Names
 
-A thing's name is what the timeline shows it by and what `in` and `on` use, so it should say what the thing is in the scene: `ivory-die`, `crimson-die`, `total`, lowercase words joined by hyphens, never a letter or a number alone. A shape's name is its `id`, a group's is the key of its `[group.<name>]` table, and a prop's use is named by its `id`, else `<prop>#<n>`. There is one name per thing and no separate display name: the file refers to things by it.
+A thing's name is what the timeline shows it by and what `in`, `on`, `clip`, `of` and `along` use, so it should say what the thing is in the scene: `ivory-die`, `crimson-die`, `total`, lowercase words joined by hyphens, never a letter or a number alone. A shape's name is its `id`, a group's is the key of its `[group.<name>]` table, and a prop's use is named by its `id`, else `<prop>#<n>`. There is one name per thing and no separate display name: the file refers to things by it.
 
 `liven check` ends with a note when names say nothing: a shape or a prop's use the scene writes that has acts and no `id`, and any `id` or group name of one or two characters. The note fails nothing and the scene draws as it is; give each thing it lists an `id` that says what it is. A still shape with no `id` is not noted, and a prop's own shapes are the prop file's.
 
@@ -571,10 +713,13 @@ param's value with its type (a number, a colour's name, a beat's name), and
 a `$`, so a terminal line `"$ ls"` is itself.
 
 Times inside a prop are the scene's: seconds, or the scene's beats, usually
-handed in as a param. A prop's shape cannot carry `id`, `in`, `on`, `prop`
-or `tuck`, which belong to the scene that uses it, and a prop file holds
-only `about`, `params`, `template` and `shape`. `about` is the prop's note,
-which the app's Cast shows and the assistant reads; it draws nothing.
+handed in as a param. A prop's shape cannot carry `in`, `on`, `prop` or
+`tuck`, which belong to the scene that uses it, and a prop file holds only
+`about`, `params`, `template` and `shape`. `about` is the prop's note, which
+the app's Cast shows and the assistant reads; it draws nothing. A prop's
+shape may carry an `id`, which its other shapes' `clip`, `of` and `along`
+name as they would in a scene; each use has its own, which the scene knows
+as `<use>/<id>` (`phone#1/screen`), so two uses never share one.
 
 Props are looked for in `props/` beside the scene file, or in the folder
 given as `--props <dir>` (`props:` to `loadDrawing`).
@@ -624,8 +769,9 @@ when it has `[params]` or stands in a folder named `props`.
 | `crop` | `crop` (a rect or a name), `span`, `radius`, `grow_up` | a live piece of the capture, playing `span` while it stands |
 | `window` | `color`, `radius`, `numeral`, `ink` | a window silhouette; `numeral` is a numeral or a short glyph drawn on it in `ink` (a colour role, the style's ink by default). Part: `body`, below the title bar |
 | `laptop` | `color`, `screen`, `tip` | an open laptop from in front and a little above; `tip` (0.24) is the share of its height the keyboard deck takes, so a larger one tips it further toward the viewer. The lid is 0.8 of the box wide and the screen is inset 0.03 of the box's width. Part: `screen` |
-| `rect` | `color`, `radius` | a round rect |
-| `disc` | `color` | an ellipse |
+| `rect` | `radius` and the paint keys | a round rect, filled in `color` (blue); see "Paint" below |
+| `disc` | the paint keys | an ellipse, filled in `color` (blue) |
+| `path` | `d`, `box`, `rule` and the paint keys, or `op` and `of` | any outline, written as SVG path data in `d`, or built from other shapes; see "A path" below |
 | `symbol` | `name`, `color`, `weight` | an SF Symbol in one colour |
 | `text` | `text`, `color` | a word or numeral in the style's face, as tall as the box |
 | `picture` | `path` | an image file beside the scene file, or beside the prop file for one a prop names: any format ImageIO reads, such as PNG, JPEG or HEIC |
@@ -634,6 +780,248 @@ A mark the list lacks is a new type in
 `Sources/LivenKit/Shapes/` and one line in `ShapeKinds`,
 written once and then free to every scene. Before that, try `symbol` or
 `picture`.
+
+#### A path
+
+A `path` draws any outline. `d` is SVG path data, every command of it,
+absolute (capitals) and relative (lower case): `M` moves the pen, `L`, `H` and
+`V` draw lines, `C` and `S` cubic curves, `Q` and `T` quadratic ones, `A` an
+elliptical arc, and `Z` closes the outline back to where its `M` began. One
+`d` may hold several outlines, each from its own `M`, so a mark with a hole is
+one shape.
+
+```toml
+[[shape]]
+kind = "path"
+d = "M 3 12 L 9 18 L 21 6"
+box = [24, 24]
+at = [540, 960]
+size = 300
+```
+
+`d` is written in `box`, a width and a height with the origin at the box's top
+left and y running down, as an SVG `viewBox` is. The box is scaled to fill the
+shape's `size`, so an icon written once in a 24-unit box draws at any size, and
+with `size` one number the box's own shape sets the height. With no `box`, `d`
+is written in the shape's resting `size`, in pixels. Either way the path is an
+ordinary shape: `at`, `corner`, `tilt`, groups, anchors, props and every act
+work on it.
+
+With `color` the path is filled, by `rule`: `nonzero` (the default) or
+`evenodd`, which leaves a hole wherever two outlines overlap. With neither
+`color` nor `stroke` the path is a line: stroked in the style's `ink`, 6 pixels
+wide, with round ends and corners. `liven check` names a `d` that does not read
+by the shape's address and the character where it breaks: "`shape[2].d`: a
+number after `C` at offset 14".
+
+Look at every path you write with its points over it: `liven still <scene>
+--at <t> --guides --out <png>` draws each anchor and control point (see
+"Stills and posters").
+
+#### Writing a path
+
+Write a path's points the way a drawing tool would draw them, and the four
+things below keep it right.
+
+- **The box is the path's own space.** `box = [w, h]` is a width and a
+  height, and every number in `d` is measured in it: `x` from 0 at the box's
+  left to `w` at its right. The box is then stretched to the shape's `size`,
+  so `d` never needs to know where the shape stands or how big it is drawn.
+  Keep the outline inside the box: a point past its edge is drawn past the
+  shape's edge, outside what the canvas selects.
+- **y runs down.** `y` is 0 at the box's top and `h` at its bottom, as in an
+  SVG and as in the frame, so `M 0 0` is the top left, a point with a larger
+  `y` is lower, and a curve's control point above the line has the smaller
+  `y`. A shape that comes out upside down was written with y running up.
+- **Write an icon in a small box.** A mark written in `box = [24, 24]`, with
+  round numbers, reads as itself: its points are few and easy to check, and
+  the same text draws it at any `size`, from a 40-pixel badge to the whole
+  frame. Write a large drawing in its own pixels only where the path is the
+  scene's own picture at one size. A `stroke_width` is in the frame's pixels
+  whatever the box, so a small box never thins a line.
+- **Two outlines that morph well are written alike.** A move's `d` blends
+  point with point in order ("Morphing an outline"), so write the second
+  outline as the first was written: the same number of subpaths, each closed
+  or open as its partner is, starting at the matching corner and going round
+  the same way, and with the same number of segments where you can. A
+  square to a diamond is four lines to four lines, the square starting at
+  its top left and the diamond at its top, both going clockwise; a circle
+  is best written as four quarter curves, so it can become any four-sided
+  shape.
+
+Then look at it: `liven still <scene> --at <t> --guides --out <png>` draws
+each anchor as a dot and each control point as a smaller dot on its handle, so a
+point in the wrong place or a curve bent the wrong way shows at once. A
+drawing made elsewhere is better imported than retyped ("Importing an SVG
+drawing", below), and one drawn in the app with the pen is already written
+this way.
+
+#### A path built from other shapes
+
+In place of `d`, a path may give `op` and `of`, and its outline is built from
+other shapes' outlines: `of` names two or more `path`, `rect` or `disc` shapes
+by `id`, and `op` combines them in order, the first with the second, that with
+the third, and so on.
+
+| `op` | Leaves |
+|---|---|
+| `union` | everything inside any of them |
+| `subtract` | the first, less every later one |
+| `intersect` | only what is inside all of them |
+| `exclude` | what is inside an odd number of them, so where two overlap is empty |
+
+```toml
+[[shape]]
+kind = "disc"
+id = "plate"
+at = [640, 360]
+size = 400
+hide = true
+
+[[shape]]
+kind = "disc"
+id = "bite"
+at = [800, 260]
+size = 160
+hide = true
+move = { at = 1, dur = 0.6, to = [780, 280] }
+
+[[shape]]
+kind = "path"
+op = "subtract"
+of = ["plate", "bite"]
+color = "amber"
+```
+
+The operands are taken as they stand in each frame, so moving, growing,
+turning or morphing one animates the result; they are usually hidden, and a
+hidden one still counts. The result is painted by its own paint keys and
+takes `draw`, `clip` (and can be what another shape clips to), `appear` and
+`exit` for their fade, `blink`, `hide` and `lock`. It has no place of its own,
+since its place is its operands': `at`, `corner`, `size`, `in`, `on`, `fly`,
+`move`, `tuck` and `accent` are errors on it, a move cannot travel `along`
+it, and the canvas does not drag it. `liven check` names an `of` that names
+no shape, names a kind with no outline, or names the path itself, directly or
+through another path built by `op`. Core Graphics does the geometry.
+
+#### Paint
+
+`path`, `rect` and `disc` share the keys that paint an outline:
+
+| Key | Is | Default |
+|---|---|---|
+| `color` | the fill: a paint, as below | blue on a `rect` and a `disc`; none on a `path` |
+| `fill` | `false` leaves the inside empty, drawing the outline alone | `true` |
+| `stroke` | the outline's paint; none means no outline | none |
+| `stroke_width` | the outline's width, in the shape's pixels | 6 |
+| `cap` | the ends of an open outline: `butt`, `round` or `square` | `round` |
+| `join` | the corners: `miter`, `round` or `bevel` | `round` |
+| `dash` | lengths in pixels, dash then gap, repeating: `[12, 8]` | none |
+
+```toml
+[[shape]]
+kind = "disc"
+fill = false
+stroke = "teal"
+stroke_width = 10
+dash = [24, 12]
+at = [540, 960]
+size = 400
+```
+
+A paint is a palette role or `#rrggbb`, as everywhere, or `#rrggbbaa`, whose
+last two digits are its opacity (`#ff000080` is red at half); or the name of
+a gradient the style defines; or a gradient written in place, as a table:
+
+```toml
+[style.gradient.dusk]                    # or [gradient.dusk] in a style file
+stops = [[0, "violet"], [0.6, "pink"], [1, "amber"]]
+angle = 90
+
+[[shape]]
+kind = "rect"
+color = "dusk"
+stroke = { from = "white", to = "teal", radial = true }
+at = [540, 960]
+size = [800, 500]
+```
+
+A gradient is `from` and `to`, each a colour, or `stops`, a list of
+`[place, colour]` pairs with places from 0 to 1 in order. It is linear at
+`angle` degrees, 0 (the default) running left to right and 90 top to bottom,
+or with `radial = true` it runs from the centre out to the box's edge, an
+ellipse the box's own shape, so a radial `disc` ends at its rim in its last
+colour. A gradient spans the shape's box, so it travels, grows and tilts with
+the shape; on a stroke it spans the same box, and the stroke shows the part of
+it the outline crosses. A name is a palette role before it is a gradient.
+Gradients are for these three kinds; the other marks keep their flat colours,
+and the ground keeps its own `to`.
+
+The stroke is centred on the outline, so half its width lies outside the box,
+and it is drawn over the fill. Its width is the frame's pixels whatever a
+path's `box`. A shape with nothing to fill, a `path` with no `color` or any of
+the three with `fill = false`, and no `stroke` is stroked in the style's
+`ink`, since an outline with no paint at all would draw nothing. With none of
+these keys a `rect` and a `disc` draw exactly as they always have: filled, with
+no outline.
+
+#### Importing an SVG drawing
+
+`liven import <drawing.svg> --out <prop.toml>` converts an SVG file once into
+a prop of `path` shapes, which is then ordinary scene text: each shape can be
+edited point by point, restyled, drawn on with `draw` and morphed by a move's
+`d`. It is a conversion and not a picture format, so nothing reads the SVG
+again. The command ends by saying how many shapes it wrote and what it could
+not carry:
+
+```
+wrote badge.toml: 14 shapes in a box of 24 × 24; not carried: text ×2, filter ×1
+```
+
+It takes `svg`, `g`, `path`, `rect`, `circle`, `ellipse`, `line`,
+`polyline`, `polygon`, `use`, `defs`, `linearGradient`, `radialGradient` and
+`clipPath`; `transform`, flattened into each path's points; and `fill`,
+`stroke`, `stroke-width`, `stroke-linecap`, `stroke-linejoin`,
+`stroke-dasharray`, `fill-rule`, `opacity`, `fill-opacity`,
+`stroke-opacity` and `color`, as attributes or in an inline `style`,
+inherited as SVG inherits them. Everything else is counted by element where
+it stands in the file and named in that last line, so nothing is dropped
+silently: text, images, filters, masks, patterns, markers, symbols, `<style>`
+sheets and animation among them. `title`, `desc`, `metadata` and an editor's
+own elements draw nothing and are passed over.
+
+What it writes:
+
+- The viewBox (else the drawing's `width` and `height`) is the prop's space,
+  one unit to a pixel, and its centre is the prop's origin. Use the prop with
+  `scale` to draw it larger.
+- Each element drawn is one `path`, in drawing order, whose `box` and `size`
+  are its own bounds, so its `d` is written one unit to a pixel and a
+  gradient spans the element, as SVG's default does. Each has
+  `shadow = false`, since nothing in an SVG casts the style's shadow.
+- Colours are hex, with the opacity of the element and its groups folded into
+  `#rrggbbaa`. SVG's defaults are written where Liven's differ: an element
+  with no `fill` is filled black, and a stroke gets its width, `cap = "butt"`
+  and `join = "miter"`.
+- A gradient is written in place: its stops (from the gradient its `href`
+  names, where it has none), at the angle its two ends make across the
+  element. A radial one runs from the centre out; its own centre and radius
+  are not carried.
+- A `clipPath` is a hidden `path` with an `id`, `clip-1` onward, that each
+  shape it clipped names as its `clip`.
+
+```toml
+about = "Imported from badge.svg"
+
+[[shape]]
+kind = "path"
+d = "M 0 0 L 30 0 L 15 15 Z"
+box = [30, 15]
+color = "#ffa50080"
+shadow = false
+at = [25, 27.5]
+size = [30, 15]
+```
 
 ### A choreography
 
@@ -716,7 +1104,8 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   the shapes stay where they are written.
 - **The toolbar.** Along the window's title bar, as Keynote's: at the left
   the sidebar toggle and Play (Pause while playing); in the middle Insert's
-  items, Shape (a pull-down of the kinds with their symbols), Text, Symbol,
+  items, Shape (a pull-down of the kinds with their symbols), Path (the
+  pen), Text, Symbol,
   Picture and Prop (a pull-down of the props to use); at the right the
   Inspector toggle. It holds no tab selector: the sidebar's tabs and the
   inspector's Format, Acts and Document stand at the head of their own
@@ -745,6 +1134,23 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   suspends it. A drag starts once the pointer has moved three points, so a
   click moves nothing. With a selection the arrow keys nudge it a pixel, ten
   with Shift; with none they step frames.
+- **Editing a path's points.** A double-click on a selected `path`, or
+  Return, shows its anchors as squares and the handles that pull its curves as
+  dots on lines, drawn as `--guides` draws them; Escape leaves. Drag an anchor
+  to move it with its handles, or a handle to move that handle: a smooth
+  point, whose two handles stand in line, keeps them in line, and Option
+  breaks them. A click selects an anchor, Shift-click adds or takes one away,
+  and a drag across empty canvas selects every anchor inside; a drag moves all
+  the selected anchors, the arrows nudge them, and Delete removes them, never
+  the last point. Option-click on the outline adds a point there without
+  changing the outline, and a double-click on an anchor switches it between
+  corner and smooth. Points snap as shapes do. Each gesture is one undo step
+  and rewrites the whole of `d` as absolute `M`, `L`, `C` and `Z` with its
+  numbers to two places, so the first edit of a hand-written `d` changes how
+  it is spelled and not what it draws; a quadratic is written as the cubic
+  that draws it. A path whose `d` is a prop's `$` param or comes from a
+  template, one built by `op`, and one standing at the end of a move that
+  changes its `d` are not edited on the canvas, and the bar says why.
 - **Delete, Duplicate and Arrange.** Delete removes the selected shapes with
   their notes. Edit, "Duplicate" (⌘D) copies them as written, comments
   included, to the end of the file, where they draw over everything, less
@@ -753,7 +1159,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   order is the draw order, leaving every table and section comment where it
   was. The three take shapes and a prop's use, not a group, whose shapes are
   spread through the file.
-- **Insert.** The Insert menu, and the toolbar's Shape, Text, Symbol, Picture
+- **Insert.** The Insert menu, and the toolbar's Shape, Path, Text, Symbol, Picture
   and Prop, add a shape of any kind: Pill, Page, Mark, Wave, Crop,
   Window, Laptop, Rect, Disc, Symbol, Text, Picture, with Pill, Mark and Wave offered only while a preset that names them is installed (Presets, below). The new shape is the last
   `[[shape]]` in the file, so it draws over everything, stands at the frame's
@@ -767,6 +1173,15 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   for a still. The first act added to a still (Add Act) writes `end` in the
   same edit where the file has none, since from then the scene moves and its
   shapes never leave.
+- **The pen.** Insert ▸ Path, or the toolbar's Path, draws a path on the
+  canvas: a click places a corner, and a press and drag places a smooth
+  point, pulling its handles. A click on the first point closes the path;
+  Return or Escape ends it open, and a double-click places the last point and
+  ends it. The finished path is one `[[shape]]`, last in the file, whose
+  `box` is its bounds in whole pixels with `size` the same, so a unit of its
+  `d` is a pixel and it stands exactly where it was drawn; it is stroked in
+  `ink`, written as one undo step, and left selected with its points shown to
+  edit. A path of fewer than two points writes nothing.
 - **The inspector.** A column 270 points wide down the window's right side,
   and every control in it is one edit, saved and undone as a gesture on the
   canvas is. View, "Hide Inspector" (⌥⌘I) puts it away for every window. It
@@ -815,7 +1230,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   - *Name:* with one shape, group or prop's use selected, the pane opens with
     its name, "Unnamed" for a shape with none. A name typed there and
     entered renames it through the whole file as one edit: its `id` (or a
-    new one), every `in` and every `on = "<name>.<part>"` that names it, and
+    new one), every `in`, `clip`, `of`, a move's `along` and every `on = "<name>.<part>"` that names it, and
     for a group its table's key and every header and dotted key under it,
     with nothing else in the file moved. Naming a prop's use that had no
     `id` renumbers the unnamed uses of the same prop after it (`phone#2`
@@ -828,15 +1243,29 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     swatches and "Custom…" for any other, a pop-up of a key's choices, a
     number with a stepper, a text field. A key the file does not say shows
     the engine's default. A value the engine refuses is not saved, and the
-    bar says why. Then
+    bar says why. A `path` shows Path Data (`d`), Box, Fill Rule, and
+    Operation and Of for one built from other shapes. The paint of a `path`,
+    a `rect` or a `disc`, its Color and its Stroke, is a pop-up of the
+    style's colours, then the style's gradients by name, then Gradient, which
+    writes one in place starting from the colour there was, and Custom… for
+    any other colour; None takes away a paint the shape has no default for.
+    A gradient written in place shows its Stops (`0 blue, 0.5 white, 1
+    violet`, or colours alone, spread evenly), Linear or Radial, and a
+    linear one's Angle. Then
     Position, Size and Rotate, which write what a drag would: the key that
     holds the number at the playhead, in its own terms. They are greyed while
-    the thing is in motion.
+    the thing is in motion. Under them, a shape's or a group's Clip is a
+    pop-up of the scene's named paths, rects and discs; None takes the clip
+    away.
   - *Acts:* the thing's name and address, then a row for each act it has, in the engine's order, with its
     time. The triangle opens a row to the act's keys, an unsaid key showing
     its default; the minus removes the act. "Add Act" lists the acts the
     thing may still take and adds one at the playhead. A second `move` turns
-    the first into a list. An act the thing's template gives is shown greyed
+    the first into a list. A `move` shows its Path Data (`d`, on a `path`),
+    Along, a field of path data that lists the scene's named paths, and
+    Orient. `draw` is offered to a `path`, a `rect` and a `disc`; added to
+    one with no stroke, it writes `stroke = "ink"` with it, since a draw
+    reveals the stroke. An act the thing's template gives is shown greyed
     under "from template" and is changed in the template; a shape whose
     template gives its moves is given another in the text. A named move's
     use is a row too, headed by the move's name, among the acts it becomes:
@@ -1103,6 +1532,12 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
 - **Adding a picture.** An image file dropped on a part of the panel joins
   it, copied into that part's `pictures/`; one of that name that differs
   is asked about first.
+- **Adding a drawing.** An SVG file dropped on a part of the panel is
+  converted into paths, as `liven import` converts it ("Importing an SVG
+  drawing"), and written into that part's `props/` as a prop named after
+  the file; where the part has a prop of that name, the new one takes a
+  number after it rather than replacing it. The bar says how many shapes it
+  wrote and what it could not carry.
 - **A member's menu.** Control-click a member for "Insert in Scene", "Edit
   Prop" on a prop, "Rename…" on a picture, "Edit Note…", and on one of
   "This Scene" "Add to Shared" and "Update from Shared"; a picture has
@@ -1143,6 +1578,16 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   bar says so when the two differ. A double-click on a picture and "Insert
   in Scene" put one at the centre of the frame. Undo takes the shape out
   and leaves the copy.
+- **Importing a drawing.** File, "Import SVG…" (⇧⌘I), or an SVG file
+  dragged from the Finder onto the canvas, converts the drawing into paths
+  and brings them into the scene as one group named after the file, its
+  origin, the drawing's centre, where it was dropped or at the centre of the
+  frame. Each shape is `in` the group, at its place in the drawing, and a
+  clipping outline's `id` is named after the group, so nothing meets a name
+  the scene has. It is one edit, selected, with `end` written by Insert's
+  rule, and the bar says how many shapes it wrote and what it could not
+  carry. Each shape is then an ordinary `path`: double-click it, which goes
+  into the group and selects it, and press Return to edit its points.
 - **Using a style.** Drag a style's `.toml` from
   the Finder onto the window: it writes `style.name`, the edit the Style
   pop-up makes, and leaves the scene's own `[style]` overrides. A style in
@@ -1475,7 +1920,8 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     (`liven moves`), and print a style's values (`liven style`), and, with a
     library chosen, take a member of Shared beside this scene (`liven take`,
     allowed with the library's folder and the scene filled in); it is told to
-    draw a strip (`--strip`) of every motion it writes and look at it. It is told to run
+    draw a strip (`--strip`) of every motion it writes and look at it, and to
+    draw a path it writes or changes with `--guides` and look at its points. It is told to run
     each `liven` command alone, by its full path, since a command chained
     after a `cd` or piped into another is refused even when its parts are
     allowed, and to name the app's styles folder with `--styles` and its
@@ -1497,7 +1943,9 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     replaces a single exact stretch of the text and one that writes it whole,
     and looks at it through a third, `draw_frame`, which takes a time in
     seconds or a beat's name and answers with the frame the engine draws
-    from the scene as it stands, as an image;
+    from the scene as it stands, as an image, or with `through` a strip, and
+    with `guides` the points of every path over it (it is told to look at a
+    path it writes that way);
     a fourth, `take_member`, takes a member of Shared by name as `liven take`
     does, and changes nothing in the scene file;
     a change that does not read is not saved, and the AI is told the
@@ -1543,6 +1991,21 @@ options or `--no-ground`.
 
 ```bash
 liven still Examples/chirp.toml --strip 0,2,8 --out /tmp/strip.png
+```
+
+`--guides` draws over a still of one moment, or over each frame of a strip,
+the points of every `path` written with `d` as it stands then: each anchor
+as a dot, and each control point as a smaller dot on a hairline to the
+anchor it pulls. A move's `along` is drawn as a hairline, the line the thing
+travels. They are drawn in one magenta that is no style's, a pixel wide at
+any size, and only where they are asked for: a frame, a movie and a still
+without `--guides` are drawn as ever. A hidden path and one built by `op`
+have no points of their own. A bezier is hard to write blind, and one look
+at its handles shows what the numbers did. `--guides` is not for a poster's
+`--panel`s.
+
+```bash
+liven still <scene> --at 1 --guides --out /tmp/points.png
 ```
 
 ## What an edit keeps

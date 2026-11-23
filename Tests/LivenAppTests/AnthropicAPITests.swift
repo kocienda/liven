@@ -80,6 +80,10 @@ final class AnthropicAPITests: XCTestCase {
         XCTAssertTrue(told.contains("call draw_frame"))
         XCTAssertTrue(told.contains("call take_member with its name"))
         XCTAssertTrue(told.contains("draw a frame of it and look before you finish"))
+        XCTAssertTrue(told.contains(ClaudeCode.guiding("give draw_frame `guides: true`")))
+        let drawFrame = try XCTUnwrap(tools.first { $0["name"] as? String == "draw_frame" })
+        let properties = try XCTUnwrap((drawFrame["input_schema"] as? [String: Any])?["properties"] as? [String: Any])
+        XCTAssertEqual((properties["guides"] as? [String: Any])?["type"] as? String, "boolean")
         XCTAssertNoThrow(try JSONSerialization.data(withJSONObject: body))
 
         let headers = AnthropicAPI.headers(key: "k", model: "claude-opus-5-5")
@@ -206,6 +210,23 @@ final class AnthropicAPITests: XCTestCase {
         // Drawing changes nothing.
         XCTAssertEqual(try String(contentsOf: scene, encoding: .utf8), saved)
         XCTAssertEqual(tools.file.text, saved)
+    }
+
+    /// With `guides`, a frame and a strip have a path's points drawn over them; without, they are as they were.
+    func testDrawFrameDrawsAPathsGuidesWhenAsked() throws {
+        var tools = try tools()
+        let path = original + "\n[[shape]]\nkind = \"path\"\nd = \"M 0 50 C 25 0 75 100 100 50\"\nbox = [100, 100]\nat = [100, 50]\nsize = [120, 60]\n"
+        XCTAssertFalse(tools.run("write_scene", ["text": path]).isError)
+        let plain = try XCTUnwrap(tools.run("draw_frame", ["at": 0.5]).picture)
+        XCTAssertEqual(tools.run("draw_frame", ["at": 0.5, "guides": false]).picture, plain)
+        let guided = tools.run("draw_frame", ["at": 0.5, "guides": true])
+        XCTAssertFalse(guided.isError, guided.answer)
+        XCTAssertEqual(guided.answer, "The frame at 0.5 s:")
+        XCTAssertNotEqual(try XCTUnwrap(guided.picture), plain)
+        let strip = try XCTUnwrap(tools.run("draw_frame", ["at": 0, "through": 1, "count": 2]).picture)
+        XCTAssertNotEqual(try XCTUnwrap(tools.run("draw_frame", ["at": 0, "through": 1, "count": 2, "guides": true]).picture), strip)
+        XCTAssertEqual(try String(contentsOf: scene, encoding: .utf8), path)
+        XCTAssertEqual(tools.file.text, path)
     }
 
     /// What `draw_frame` cannot draw is answered, with no picture.

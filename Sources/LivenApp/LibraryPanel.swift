@@ -284,6 +284,33 @@ final class LibraryPanel: NSView {
         }
     }
 
+    private func propsFolder(of part: Part) -> URL? {
+        switch part {
+        case .scene: return scene.map(Library.propsFolder(of:))
+        case .shared: return library?.folder(.props)
+        }
+    }
+
+    /// An SVG drawing dropped on a part: converted into paths and written into the part's `props/` as a prop.
+    private func importDrawing(_ file: URL, into props: URL, part: Part) -> Bool {
+        switch Dropping.onPanel(drawing: file, intoProps: props, part: part.title) {
+        case .nothing(let why):
+            onNotice(why)
+            return false
+        case .prop(let text, let to, let report):
+            do {
+                try FileManager.default.createDirectory(at: props, withIntermediateDirectories: true)
+                try text.write(to: to, atomically: true, encoding: .utf8)
+                onNotice(report)
+                filesChanged()
+                return true
+            } catch {
+                onNotice("\(error)")
+                return false
+            }
+        }
+    }
+
     private func dropped(_ sender: NSDraggingInfo) -> URL? {
         (sender.draggingPasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL])?.first
     }
@@ -291,12 +318,16 @@ final class LibraryPanel: NSView {
     override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation { draggingUpdated(sender) }
 
     override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation {
-        guard let file = dropped(sender), Cast.isImage(file), let part = part(at: sender.draggingLocation),
-              picturesFolder(of: part) != nil else { return [] }
+        guard let file = dropped(sender), Cast.isImage(file), let part = part(at: sender.draggingLocation) else { return [] }
+        if Dropping.isDrawing(file) { return propsFolder(of: part) != nil ? .copy : [] }
+        guard picturesFolder(of: part) != nil else { return [] }
         return .copy
     }
 
     override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
+        if let file = dropped(sender), Dropping.isDrawing(file), let part = part(at: sender.draggingLocation), let props = propsFolder(of: part) {
+            return importDrawing(file, into: props, part: part)
+        }
         guard let file = dropped(sender), let part = part(at: sender.draggingLocation), let folder = picturesFolder(of: part) else { return false }
         switch Dropping.onPanel(file, into: folder, part: part.title) {
         case .nothing(let why):

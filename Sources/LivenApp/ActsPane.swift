@@ -163,6 +163,17 @@ final class ActsList: NSStackView, Refreshing {
             pop.setAccessibilityLabel("\(row.name) \(key.label)")
             return LabelRow(key.label, pop)
         }
+        if key.holds == .track {
+            // Path data typed, or a path of the scene chosen by its `id`.
+            let combo = ComboEntry(width: 130, items: { [weak ctx] in
+                ctx?.file.map { FieldValue.outlines(in: $0, except: thing, kinds: ["path"]) } ?? []
+            }, get: { [weak ctx] in
+                ctx?.file.map { Acting.text(key, of: row, in: $0) } ?? ""
+            }, set: { [weak ctx] in ctx?.edit(Acting.set(key, to: $0, in: row, of: thing)) })
+            combo.placeholderString = "a path, or its data"
+            combo.setAccessibilityLabel("\(row.name) \(key.label)")
+            return LabelRow(key.label, combo)
+        }
         let entry = TextEntry(width: 130, get: { [weak ctx] in
             ctx?.file.map { Acting.text(key, of: row, in: $0) } ?? ""
         }, placeholder: { [weak ctx] in Acting.placeholder(key, style: ctx?.env?.style) },

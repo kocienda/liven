@@ -81,6 +81,7 @@ public enum AnthropicAPI {
                     "at": ["type": ["number", "string"], "description": "The moment: a time in seconds, or the name of one of the scene's [beats]."],
                     "through": ["type": ["number", "string"], "description": "For a strip of moments: the last, a time in seconds or a beat's name, later than `at`."],
                     "count": ["type": "integer", "minimum": 2, "maximum": 24, "description": "For a strip: how many moments, evenly from `at` to `through`; 8 when not given."],
+                    "guides": ["type": "boolean", "description": "Draw each path's anchors as dots and its control points as smaller dots on hairlines to their anchors, and each move's `along` as a hairline, over the frame or each frame of a strip, in a colour no style has. False when not given."],
                 ],
                 "required": ["at"],
                 "additionalProperties": false,
@@ -123,6 +124,8 @@ public enum AnthropicAPI {
             After each change the app reads the scene with the engine and answers with the checker's summary, or with the engine's error and its line; a change that does not read is not saved, so mend it and try again.
 
             To see a moment of the scene, call draw_frame with a time in seconds or a beat's name, and look at the image it answers with. Whenever your change is something to be seen, such as a pose, a direction or a colour, draw a frame of it and look before you finish. To see motion, give draw_frame `through` as well, and it draws eight moments (or `count`) from `at` to `through` in one picture; whenever your change is motion, draw a strip of it and look before you finish.
+
+            \(ClaudeCode.guiding("give draw_frame `guides: true`"))
 
             When the scene does what was asked, finish with one or two sentences saying what you changed.
             """])
@@ -426,6 +429,7 @@ public struct SceneTools {
         case .success(let m): (t, moment) = m
         case .failure(let refused): return (refused.answer, true, nil)
         }
+        let guides = input["guides"] as? Bool ?? false
         if input["through"] != nil {
             let last: (t: Double, said: String)
             switch when("through") {
@@ -436,12 +440,12 @@ public struct SceneTools {
             guard (2...24).contains(count) else { return ("A strip is 2 to 24 moments, not \(count).", true, nil) }
             guard last.t > t else { return ("`through` is later than `at`: a strip runs forward in time.", true, nil) }
             // A strip is sent at its own size: its frames are already small, and shrinking it would blur their times.
-            guard let image = try? drawing.strip(from: t, to: last.t, count: count), let png = PromptFrame.png(image, longest: max(image.width, image.height)) else {
+            guard let image = try? drawing.strip(from: t, to: last.t, count: count, guides: guides), let png = PromptFrame.png(image, longest: max(image.width, image.height)) else {
                 return ("Not drawn: the strip could not be drawn.", true, nil)
             }
             return ("Frames from \(moment) to \(last.said):", false, png)
         }
-        guard let image = try? drawing.image(at: t, panels: []), let png = PromptFrame.png(image) else {
+        guard let image = try? (guides ? drawing.image(at: t, scale: 1, ground: true, guides: true) : drawing.image(at: t, panels: [])), let png = PromptFrame.png(image) else {
             return ("Not drawn: the frame at \(PromptContext.seconds(t)) s could not be drawn.", true, nil)
         }
         return ("The frame at \(moment):", false, png)

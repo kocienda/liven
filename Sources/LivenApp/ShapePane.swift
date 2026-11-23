@@ -145,6 +145,44 @@ import UniformTypeIdentifiers
             return [paneLabel(field.label),
                     Beside([Captioned("From", width: Pane.wideField, end(0)), Captioned("To", width: Pane.wideField, end(1))], gap: 12, height: Pane.control + 16)]
 
+        case .flag:
+            let pop = Choices(["On", "Off"], width: control, get: { [weak ctx] in
+                (FieldValue.flag(ctx?.written(field.key)) ?? (field.fallback == "true")) ? 0 : 1
+            }, set: { [weak ctx] i in ctx?.set(field, i == 0) })
+            pop.isDefault = { !said() }
+            pop.refresh()
+            return [LabelRow(field.label, pop)]
+
+        case .paint:
+            return paint(field, ctx)
+
+        case .names:
+            let entry = TextEntry(width: control, get: { [weak ctx] in FieldValue.namesText(ctx?.written(field.key)) },
+                                  placeholder: { "none" }, set: { [weak ctx] typed in
+                guard let names = FieldValue.names(typed) else { ctx?.edit(Edit(field.label) { _ in }); return }
+                ctx?.set(field, names)
+            })
+            entry.setAccessibilityLabel(field.label)
+            return [LabelRow(field.label, entry)]
+
+        case .lengths:
+            let entry = TextEntry(width: control, get: { [weak ctx] in FieldValue.lengthsText(ctx?.written(field.key)) },
+                                  placeholder: { "none" }, set: { [weak ctx] typed in
+                guard let lengths = FieldValue.lengths(typed) else { ctx?.edit(Edit(field.label) { _ in }); return }
+                ctx?.set(field, lengths)
+            })
+            entry.setAccessibilityLabel(field.label)
+            return [LabelRow(field.label, entry)]
+
+        case .box:
+            let entry = TextEntry(width: control, get: { [weak ctx] in FieldValue.boxText(ctx?.written(field.key)) },
+                                  placeholder: { "the size" }, set: { [weak ctx] typed in
+                guard let box = FieldValue.box(typed) else { ctx?.edit(Edit(field.label) { _ in }); return }
+                ctx?.set(field, box)
+            })
+            entry.setAccessibilityLabel(field.label)
+            return [LabelRow(field.label, entry)]
+
         case .path:
             let entry = TextEntry(width: control, get: { [weak ctx] in FieldValue.text(ctx?.written(field.key)) },
                                   set: { [weak ctx] in ctx?.set(field, FieldValue.word($0)) })
@@ -161,6 +199,57 @@ import UniformTypeIdentifiers
             }
             return [LabelRow(field.label, entry), LabelRow("", choose)]
         }
+    }
+
+    /// A paint's rows: the pop-up of colours, the style's gradients and a gradient written in place; and, while the
+    /// key holds one written in place, its stops, whether it is linear or radial, and a linear one's angle.
+    private static func paint(_ field: ShapeField, _ ctx: Inspecting) -> [NSView] {
+        let now = { [weak ctx] () -> Painting.Value in Painting.read(ctx?.written(field.key), style: ctx?.env?.style) }
+        let pop = PaintChoice(width: control, offersNone: field.fallback == nil, style: { [weak ctx] in ctx?.env?.style },
+                              get: { () -> Painting.Value in
+            let value = now()
+            if value == .none, let fallback = field.fallback { return .color(fallback) }
+            return value
+        }, set: { [weak ctx] paint in
+            guard let ctx, let one = ctx.one else { return }
+            let written: Painting.Value
+            if case .inline = paint {
+                written = .inline(Painting.starting(from: now(), fallback: field.fallback, style: ctx.env?.style))
+            } else {
+                written = paint
+            }
+            ctx.edit(Painting.set(field.key, named: field.label, to: written, of: one))
+        })
+        pop.isDefault = { [weak ctx] in ctx?.written(field.key) == nil }
+        pop.refresh()
+
+        /// The gradient written in place, changed by `change` and written back as one edit.
+        func inline(_ ctx: Inspecting?, _ change: (inout Gradient) -> Void) {
+            guard let ctx, let one = ctx.one, case .inline(var g) = Painting.read(ctx.written(field.key), style: ctx.env?.style) else { return }
+            change(&g)
+            ctx.edit(Painting.set(field.key, named: field.label, to: .inline(g), of: one))
+        }
+        func gradient(_ ctx: Inspecting?) -> Gradient? {
+            if case .inline(let g) = Painting.read(ctx?.written(field.key), style: ctx?.env?.style) { return g }
+            return nil
+        }
+        let stops = TextEntry(width: control, get: { [weak ctx] in gradient(ctx).map(Painting.stopsText) ?? "" },
+                              placeholder: { "0 blue, 1 white" }, set: { [weak ctx] typed in
+            guard let read = Painting.stops(typed) else { ctx?.edit(Edit(field.label) { _ in }); return }
+            inline(ctx) { $0.stops = read }
+        })
+        stops.setAccessibilityLabel("\(field.label) Stops")
+        let angle = ValueField(in: -360...360, step: 15, fraction: 0, suffix: "°", get: { [weak ctx] in CGFloat(gradient(ctx)?.angle ?? 0) },
+                               set: { [weak ctx] v in inline(ctx) { $0.angle = Double(v) } })
+        angle.setAccessibilityLabel("\(field.label) Angle")
+        let radial = Choices(["Linear", "Radial"], width: control, get: { [weak ctx] in gradient(ctx)?.radial == true ? 1 : 0 },
+                             set: { [weak ctx] i in inline(ctx) { $0.radial = i == 1; $0.angle = $0.radial ? 0 : 90 } })
+        radial.setAccessibilityLabel("\(field.label) Gradient")
+        let isInline = { [weak ctx] in gradient(ctx) != nil }
+        return [LabelRow(field.label, pop),
+                ShownRow(LabelRow("Stops", stops), when: isInline),
+                ShownRow(LabelRow("Gradient", radial), when: isInline),
+                ShownRow(LabelRow("Angle", angle), when: { [weak ctx] in gradient(ctx).map { !$0.radial } ?? false })]
     }
 
     /// A number's field: the file's value, or the default greyed where the file says none; emptied, the key goes.
@@ -292,6 +381,162 @@ final class ColorChoice: NSPopUpButton, Refreshing {
     @objc private func picked(_ sender: Any?) {
         guard let c = NSColorPanel.shared.color.usingColorSpace(.sRGB) else { return }
         set(ColorText.hex(red: Double(c.redComponent), green: Double(c.greenComponent), blue: Double(c.blueComponent)))
+    }
+
+    /// A pop-up taken off the window no longer hears the colour panel.
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        if window == nil, Self.picking === self {
+            NSColorPanel.shared.setTarget(nil)
+            NSColorPanel.shared.setAction(nil)
+        }
+    }
+}
+
+/// A row shown only while `when` says so.
+final class ShownRow: NSView, Refreshing {
+    private let when: () -> Bool
+
+    init(_ row: NSView, when: @escaping () -> Bool) {
+        self.when = when
+        super.init(frame: .zero)
+        row.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(row)
+        NSLayoutConstraint.activate([
+            row.leadingAnchor.constraint(equalTo: leadingAnchor), row.trailingAnchor.constraint(equalTo: trailingAnchor),
+            row.topAnchor.constraint(equalTo: topAnchor), row.bottomAnchor.constraint(equalTo: bottomAnchor),
+        ])
+        refresh()
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    func refresh() {
+        let shown = when()
+        if isHidden == shown { isHidden = !shown }
+    }
+}
+
+/// A paint, chosen as `ColorChoice` chooses a colour, with more under rules: None where the key has no default, the
+/// style's gradients by name, and Gradient, which writes one in place to be changed under the pop-up. A gradient
+/// written in place shows as Gradient; Custom… opens the colour panel and writes `#rrggbb`.
+final class PaintChoice: NSPopUpButton, Refreshing {
+    private let offersNone: Bool
+    private let style: () -> Style?
+    private let get: () -> Painting.Value
+    private let set: (Painting.Value) -> Void
+    /// Whether the paint shown is one the file does not say, the engine's default: it is shown faded.
+    var isDefault: () -> Bool = { false }
+    private var built: [String] = []
+    private static weak var picking: PaintChoice?
+
+    /// What the items that are no colour and no gradient stand for, as their represented object.
+    private enum Item { static let none = "none:", inline = "inline:", custom = "custom:" }
+
+    init(width: CGFloat, offersNone: Bool, style: @escaping () -> Style?, get: @escaping () -> Painting.Value, set: @escaping (Painting.Value) -> Void) {
+        self.offersNone = offersNone
+        self.style = style
+        self.get = get
+        self.set = set
+        super.init(frame: .zero, pullsDown: false)
+        controlSize = .small
+        font = .systemFont(ofSize: NSFont.systemFontSize(for: .small))
+        target = self
+        action = #selector(chose(_:))
+        sized(self, width, nil)
+        refresh()
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    private static func tag(_ value: Painting.Value) -> String {
+        switch value {
+        case .none: return Item.none
+        case .color(let c): return "color:" + c
+        case .gradient(let g): return "gradient:" + g
+        case .inline: return Item.inline
+        }
+    }
+
+    func refresh() {
+        let now = get()
+        let palette = style()?.palette ?? [:]
+        let roles = style().map(ColorText.roles) ?? []
+        let gradients = Painting.gradients(in: style())
+        var own: String?
+        if case .color(let c) = now, !roles.contains(c) { own = c }
+        let key = roles.map { "\($0)=\(palette[$0] ?? "")" } + ["|"] + gradients + ["|", own ?? ""]
+        if key != built {
+            built = key
+            removeAllItems()
+            if offersNone {
+                add("None", Item.none, hex: nil)
+                menu?.addItem(.separator())
+            }
+            for role in roles { add(ColorText.title(role), "color:" + role, hex: palette[role]) }
+            if let own {
+                menu?.addItem(.separator())
+                add(ColorText.isHex(own) ? "Custom" : own, "color:" + own, hex: ColorText.isHex(own) ? own : nil)
+            }
+            if !gradients.isEmpty {
+                menu?.addItem(.separator())
+                for g in gradients { add(ColorText.title(g), "gradient:" + g, hex: nil) }
+            }
+            menu?.addItem(.separator())
+            add("Gradient", Item.inline, hex: nil)
+            add("Custom…", Item.custom, hex: nil)
+        }
+        let tag = Self.tag(now)
+        if let i = itemArray.firstIndex(where: { ($0.representedObject as? String) == tag }) { selectItem(at: i) }
+        alphaValue = isDefault() ? 0.55 : 1
+    }
+
+    private func add(_ title: String, _ value: String, hex: String?) {
+        let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+        item.representedObject = value
+        if let hex {
+            item.image = NSImage(size: NSSize(width: 14, height: 12), flipped: false) { rect in
+                let path = NSBezierPath(roundedRect: rect.insetBy(dx: 0.5, dy: 0.5), xRadius: 2.5, yRadius: 2.5)
+                (NSColor(cgColor: rgb(hex)) ?? .clear).setFill()
+                path.fill()
+                NSColor.labelColor.withAlphaComponent(0.3).setStroke()
+                path.lineWidth = 1
+                path.stroke()
+                return true
+            }
+        }
+        menu?.addItem(item)
+    }
+
+    @objc private func chose(_ sender: Any?) {
+        guard let chosen = selectedItem?.representedObject as? String else { return }
+        let now = get()
+        let paint: Painting.Value
+        switch chosen {
+        case Item.none: paint = .none
+        case Item.inline: paint = .inline(Gradient(stops: []))
+        case Item.custom:
+            // The pop-up goes back to what the file says, and the colour panel writes from here on.
+            refresh()
+            let panel = NSColorPanel.shared
+            panel.showsAlpha = false
+            panel.isContinuous = false
+            if case .color(let c) = now, let hex = try? style()?.hex(c), let color = NSColor(cgColor: rgb(hex)) { panel.color = color }
+            Self.picking = self
+            panel.setTarget(self)
+            panel.setAction(#selector(picked(_:)))
+            panel.orderFront(nil)
+            return
+        default:
+            let parts = chosen.split(separator: ":", maxSplits: 1).map(String.init)
+            paint = parts[0] == "gradient" ? .gradient(parts[1]) : .color(parts[1])
+        }
+        if Self.tag(paint) != Self.tag(now) || isDefault() { set(paint) }
+    }
+
+    @objc private func picked(_ sender: Any?) {
+        guard let c = NSColorPanel.shared.color.usingColorSpace(.sRGB) else { return }
+        set(.color(ColorText.hex(red: Double(c.redComponent), green: Double(c.greenComponent), blue: Double(c.blueComponent))))
     }
 
     /// A pop-up taken off the window no longer hears the colour panel.

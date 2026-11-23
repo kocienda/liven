@@ -29,6 +29,8 @@ public enum Acting {
         case ease
         /// One of a list of words: a pop-up of them.
         case choice([String])
+        /// Path data, or the `id` of a `path` to travel along: a field that lists the scene's paths.
+        case track
     }
 
     /// A style's duration an act falls back on.
@@ -55,11 +57,11 @@ public enum Acting {
     }
 
     /// The acts in the order the engine plays them.
-    public static let names = ["fly", "appear", "move", "accent", "tuck", "exit", "blink", "type"]
+    public static let names = ["fly", "appear", "move", "accent", "draw", "tuck", "exit", "blink", "type"]
     /// The acts a group takes.
     public static let groupNames = ["fly", "appear", "move", "accent", "exit", "blink"]
 
-    /// An act's keys in the order the inspector shows them; a group's move takes no `stagger`, `size` or `morph`.
+    /// An act's keys in the order the inspector shows them; a group's move takes no `stagger`, `size`, `morph` or `d`.
     public static func keys(of act: String, group: Bool = false) -> [Key] {
         switch act {
         case "fly":
@@ -71,14 +73,18 @@ public enum Acting {
         case "move":
             let all = [Key("at", "At", .time, required: true), Key("stagger", "Stagger", .number, fallback: "0"), Key("dur", "Duration", .number, motion: .move),
                        Key("to", "To", .pair), Key("size", "Size", .size), Key("scale", "Scale", .number), Key("tilt", "Tilt", .number, fallback: "0"),
-                       Key("morph", "Morph", .flag(false)), Key("fade", "Fade", .number), Key("gone", "Gone", .flag(false)), Key("arc", "Arc", .number, fallback: "0"), Key("ease", "Ease", .ease, fallback: "in-out-cubic")]
-            return group ? all.filter { !["stagger", "size", "morph"].contains($0.name) } : all
+                       Key("morph", "Morph", .flag(false)), Key("fade", "Fade", .number), Key("gone", "Gone", .flag(false)), Key("arc", "Arc", .number, fallback: "0"), Key("ease", "Ease", .ease, fallback: "in-out-cubic"),
+                       Key("d", "Path Data", .word), Key("along", "Along", .track), Key("orient", "Orient", .flag(false))]
+            return group ? all.filter { !["stagger", "size", "morph", "d"].contains($0.name) } : all
         case "accent":
             let all = [Key("at", "At", .time, required: true), Key("stagger", "Stagger", .number, fallback: "0"), Key("dur", "Duration", .number, motion: .move),
                        Key("scale", "Scale", .number, fallback: "1"), Key("by", "By", .pair, fallback: "0, 0"), Key("tilt", "Tilt", .number, fallback: "0"),
                        Key("fade", "Fade", .number, fallback: "0"), Key("wave", "Wave", .word, fallback: "bump or swing"), Key("count", "Count", .number, fallback: "1"),
                        Key("decay", "Decay", .flag(false))]
             return group ? all.filter { $0.name != "stagger" } : all
+        case "draw":
+            return [Key("at", "At", .time, required: true), Key("stagger", "Stagger", .number, fallback: "0"), Key("dur", "Duration", .number, motion: .move),
+                    Key("from", "From", .number, fallback: "0"), Key("to", "To", .number, fallback: "1"), Key("ease", "Ease", .ease, fallback: "in-out-cubic")]
         case "tuck":
             return [Key("cell", "Cell", .cell, required: true), Key("at", "At", .time, fallback: "snap"), Key("stagger", "Stagger", .number, fallback: "0"),
                     Key("dur", "Duration", .number, motion: .tuck), Key("fit", "Fit", .word, fallback: "rect, width or box"), Key("light", "Light", .flag(false)), Key("ease", "Ease", .ease, fallback: "in-out-cubic")]
@@ -224,7 +230,8 @@ public enum Acting {
     /// The acts a thing may take and does not have: a move or an accent, unless its template gives them, since one written on
     /// the shape would be read into the template's and not after it; `fly` and `appear` only when it has neither,
     /// since the engine reads one and ignores the other; `tuck` only for a shape in no group, and only when the scene
-    /// has cells; `type` only for a `text`. Of named moves: `enter` with no `fly`, `appear` or `enter`, `leave` with no
+    /// has cells; `type` only for a `text`; `draw` only for a shape with an outline, a `path`, a `rect` or a `disc`, and
+    /// on a shape only, since a group has no stroke. Of named moves: `enter` with no `fly`, `appear` or `enter`, `leave` with no
     /// `exit` or `leave`, and an accent's moves wherever a raw accent may go.
     public static func addable(to thing: SceneFile.Address, in file: SceneFile, cells: [String]) -> [String] {
         let group = isGroup(thing, in: file)
@@ -238,6 +245,7 @@ public enum Acting {
             case "leave": return !has("exit") && !has("leave")
             case "tuck": return !has(act) && !cells.isEmpty && Placing.current(thing + "in", file) == nil
             case "type": return !has(act) && FieldValue.kind(of: thing, in: file) == "text"
+            case "draw": return source(act, of: thing, in: file)?.1 == nil && Acting.outlined.contains(FieldValue.kind(of: thing, in: file) ?? "")
             default: return !has(act)
             }
         }
@@ -252,7 +260,7 @@ public enum Acting {
             guard let cell = cells.sorted().first else { return nil }
             return [("cell", cell), ("at", t)]
         case "accent": return [("at", t), ("scale", 1.1)]
-        case "appear", "move", "exit", "blink", "type": return [("at", t)]
+        case "appear", "move", "draw", "exit", "blink", "type": return [("at", t)]
         default: return nil
         }
     }
@@ -267,8 +275,21 @@ public enum Acting {
                 throw Placing.Refusal(message: "`\(thing)` cannot take a `\(act)` now")
             }
             if let end, file.value(at: "end") == nil { try file.set(end, at: "end") }
+            if act == "draw", !stroked(thing, in: file) { try file.set("ink", at: thing + "stroke") }
             try written(keys, as: act, on: thing, in: &file)
         }
+    }
+
+    /// The kinds with an outline a `draw` reveals.
+    public static let outlined = ["path", "rect", "disc"]
+
+    /// Whether a shape has a stroke for a `draw` to trim: one it says, its template's, or the `ink` the engine strokes a
+    /// shape in when it has no fill, a `path` with no `color` or any of the three with `fill = false`. A `draw` added to a
+    /// shape with none writes `stroke = "ink"` with it, since the engine refuses a draw with nothing to draw.
+    static func stroked(_ thing: SceneFile.Address, in file: SceneFile) -> Bool {
+        if Placing.current(thing + "stroke", file) != nil { return true }
+        if Placing.current(thing + "fill", file) as? Bool == false { return true }
+        return FieldValue.kind(of: thing, in: file) == "path" && Placing.current(thing + "color", file) == nil
     }
 
     /// A new act's keys written on the thing: an inline table, or after the last of a list where it has one already.
@@ -362,7 +383,7 @@ public enum Acting {
         }
         func refuse(_ what: String) -> Placing.Refusal { Placing.Refusal(message: "\(key.label) is \(what)") }
         switch key.holds {
-        case .time, .word:
+        case .time, .word, .track:
             return key.holds == .time ? (number(Substring(s)) ?? s) : s
         case .choice(let options):
             guard options.contains(s) else { throw refuse("one of " + options.joined(separator: ", ")) }

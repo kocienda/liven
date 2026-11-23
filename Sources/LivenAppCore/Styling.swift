@@ -178,7 +178,7 @@ public enum Styling {
 
     /// Whether the scene overrides anything of its style.
     public static func hasOverrides(in file: SceneFile) -> Bool {
-        StyleSection.allCases.contains { !overrides($0, in: file).isEmpty }
+        StyleSection.allCases.contains { !overrides($0, in: file).isEmpty } || file.value(at: "style.gradient") != nil
     }
 
     /// One key written under the scene's `[style]`, starting the section's table where the scene has none.
@@ -201,6 +201,18 @@ public enum Styling {
     static func eraseAll(in file: inout SceneFile) throws {
         for section in StyleSection.allCases {
             for key in overrides(section, in: file).sorted() { try erase(section, key, in: &file) }
+        }
+        // The gradients the scene names, its own `[style.gradient.<name>]` tables: each key, then each table emptied.
+        let gradients = SceneFile.Address([.key("style"), .key("gradient")])
+        if let given = file.value(at: gradients) as? [String: Any] {
+            for name in given.keys.sorted() {
+                let table = gradients + name
+                for key in ((file.value(at: table) as? [String: Any]) ?? [:]).keys.sorted() { try file.remove(at: table + key) }
+                try file.remove(at: table)
+            }
+            // A `[style.gradient.<name>]` header makes `style.gradient` without a table of its own.
+            if file.value(at: gradients) != nil { try file.remove(at: gradients) }
+            if let style = file.value(at: "style") as? [String: Any], style.isEmpty { try file.remove(at: "style") }
         }
     }
 
@@ -276,8 +288,9 @@ public enum Styling {
     }
 
     /// Embed Style: every key of the look the scene is drawn in written as the scene's own `[style]` overrides,
-    /// and `style.name` removed, as one edit, so the scene draws the same with no style file to read. A key the
-    /// scene already overrides keeps its place. The one thing an override cannot say is that the ground has no
+    /// and `style.name` removed, as one edit, so the scene draws the same with no style file to read; its gradients
+    /// too, each under `style.gradient`. A key the scene already overrides keeps its place. The one thing an
+    /// override cannot say is that the ground has no
     /// second colour, so a scene embedded this way and then drawn with a styles folder whose `tug.toml` gives
     /// `ground.to` takes that one key from it.
     public static func embed(_ style: Style) -> Edit {
@@ -288,6 +301,14 @@ public enum Styling {
             for row in palette(of: style) {
                 try write(row.hex, .palette, row.role, in: &file)
                 if let dark = row.dark { try write(dark, .palette, "\(row.role)-dark", in: &file) }
+            }
+            for name in style.gradients.keys.sorted() {
+                let pairs = style.gradients[name]!.pairs
+                if let given = file.value(at: "style.gradient") as? [String: Any] {
+                    if given[name] == nil { try file.set(pairs, at: SceneFile.Address([.key("style"), .key("gradient"), .key(name)])) }
+                } else {
+                    try file.set([(name, pairs)] as [(String, Any)], at: SceneFile.Address([.key("style"), .key("gradient")]))
+                }
             }
             if file.value(at: "style.name") != nil { try file.remove(at: "style.name") }
         }
@@ -375,8 +396,9 @@ public enum Styling {
         !k.isEmpty && k.allSatisfy { $0 == "_" || $0 == "-" || ($0.isASCII && ($0.isLetter || $0.isNumber)) } ? k : string(k)
     }
 
-    /// The text of a style file holding `style` whole: every key of all five tables under one comment line that
-    /// says what it was saved from, so the file stands alone whatever the built-in values later become.
+    /// The text of a style file holding `style` whole: every key of all five tables, then each gradient by name,
+    /// under one comment line that says what it was saved from, so the file stands alone whatever the built-in
+    /// values later become.
     public static func text(of style: Style, named name: String, from source: String) -> String {
         var lines = ["# \(name) — saved in Liven from \(source).", ""]
         lines.append("[ground]")
@@ -396,7 +418,22 @@ public enum Styling {
                 lines.append("\(field.key) = \((v as? Double).map(number) ?? string(v as? String ?? ""))")
             }
         }
+        for name in style.gradients.keys.sorted() {
+            lines += ["", "[gradient.\(key(name))]"]
+            for (k, v) in style.gradients[name]!.pairs { lines.append("\(k) = \(literal(v))") }
+        }
         return lines.joined(separator: "\n") + "\n"
+    }
+
+    /// A gradient's value as a style file writes it.
+    static func literal(_ v: Any) -> String {
+        switch v {
+        case let s as String: return string(s)
+        case let b as Bool: return b ? "true" : "false"
+        case let d as Double: return number(d)
+        case let list as [Any]: return "[" + list.map(literal).joined(separator: ", ") + "]"
+        default: return "\(v)"
+        }
     }
 
     /// What the scene writes as `style.name` for a style saved at `saved`: its bare name where it is in the styles

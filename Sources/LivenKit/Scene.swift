@@ -36,10 +36,24 @@ public final class Scene: Drawing {
         /// A thrown trip: steady across, and lifted this many px at its middle on a parabola (a ball's bounce).
         var arc: Double
         var ease: Curve? = nil
+        /// For a move on a `path` that gives `d`: the outline it morphs from and the one it morphs to, in the path's
+        /// box, as cubics paired point for point.
+        var outline: (from: PathData, to: PathData)? = nil
+        /// The path it travels along in place of `to`, and whether it turns with the path's direction.
+        var along: Along? = nil, orient = false
         /// Where the file writes it (`shape[3].move[1]`); nil for a move a prop file holds.
         var address: SceneFile.Address? = nil
     }
     struct Tuck { var at: Double, stagger: Double, dur: Double, cell: [Double], fit: String, light: Bool, ease: Curve? = nil }
+    /// The path a move travels along, measured along its length.
+    enum Along {
+        /// Path data, in the space the thing is written in, with its first point moved to the origin: it is laid
+        /// from wherever the thing stands as the move starts.
+        case data(PathMeasure)
+        /// A `path` shape's outline, followed where that shape is drawn: its index among the actors, the outline
+        /// measured about its centre at its resting size, how the file names the key, and the shape's `id`.
+        case shape(Int, PathMeasure, key: String, name: String)
+    }
     /// `scale` is its size at the end as a multiple of its size as it starts to leave; `spin` the degrees it turns.
     struct Exit { var at: Double, dur: Double, by: [Double], fade: Bool, ease: Curve? = nil, scale: Double = 1, spin: Double = 0, named: MoveUse? = nil }
     /// A flourish over the pose the other acts give it: an offset in place, size, tilt and dimming that is nothing at
@@ -58,6 +72,17 @@ public final class Scene: Drawing {
     struct Blink { var at: Double, on: Double, off: Double, count: Int, stay: Bool }
     /// A line of text arriving a character at a time from `at`, `cps` characters a second.
     struct TypeOn { var at: Double, cps: Double }
+    /// A stroke revealed along its length: its drawn end runs from `from` to `to`, shares of the outline's length
+    /// from its start, over `dur`; with `to` below `from` it erases. The fill is left alone.
+    struct Draw {
+        var at: Double, stagger: Double, dur: Double
+        var from: Double, to: Double
+        var ease: Curve? = nil
+        /// Where the file writes it (`shape[3].draw[1]`, or the `enter` or `leave` it is from); nil for one a prop
+        /// file holds.
+        var address: SceneFile.Address? = nil
+        var named: MoveUse? = nil
+    }
     struct Actor {
         var name: String
         /// Nil for a group, which draws nothing.
@@ -69,10 +94,16 @@ public final class Scene: Drawing {
         var enter: Enter
         var moves: [Move]
         var accents: [Accent] = []
+        /// Its `draw`s, in the file's order, with those its `enter` and `leave` moves make.
+        var draws: [Draw] = []
         var tuck: Tuck?
         var exit: Exit?
         /// The group this one is in: an index into `groups`.
         var parent: Int?
+        /// The shape whose outline it is drawn inside, as that shape stands in each frame: an index into `actors`.
+        var clip: Int? = nil
+        /// For a `path` built by `op`: the shapes it combines, in order, as indices into `actors`.
+        var operands: [Int] = []
         var blink: Blink?
         var type: TypeOn?
         /// For a group a prop's use made: the prop's name.
@@ -88,7 +119,11 @@ public final class Scene: Drawing {
         /// `lock = true`: the app does not pick or drag it. It draws as if the key were not there.
         var lock = false
     }
-    struct Pose { var x: Double, y: Double, w: Double, h: Double, tilt: Double, alpha = 1.0, morph = 0.0 }
+    struct Pose {
+        var x: Double, y: Double, w: Double, h: Double, tilt: Double, alpha = 1.0, morph = 0.0, outline: PathData? = nil
+        /// For a boolean path: its operands' combined outline, about the pose's centre.
+        var path: CGPath? = nil
+    }
 
     public let env: Env
     public let until: Double
@@ -115,9 +150,9 @@ public final class Scene: Drawing {
 
     static let glow = 0.3
     /// The keys every shape takes, beside its kind's own.
-    public static let shapeKeys = ["kind", "like", "id", "at", "corner", "size", "tilt", "index", "shadow", "in", "on", "fly", "appear", "enter", "move", "accent", "tuck", "exit", "leave", "blink", "type", "hide", "lock"]
+    public static let shapeKeys = ["kind", "like", "id", "at", "corner", "size", "tilt", "index", "shadow", "in", "on", "clip", "fly", "appear", "enter", "move", "accent", "draw", "tuck", "exit", "leave", "blink", "type", "hide", "lock"]
     /// The keys a group takes, and with `prop`, `id` and `with` a prop's use.
-    public static let groupKeys = ["at", "tilt", "scale", "in", "on", "fit", "fly", "appear", "enter", "move", "accent", "exit", "leave", "blink", "hide", "lock"]
+    public static let groupKeys = ["at", "tilt", "scale", "in", "on", "clip", "fit", "fly", "appear", "enter", "move", "accent", "exit", "leave", "blink", "hide", "lock"]
 
     public init(_ t: Table, _ env: Env) throws {
         self.env = env
@@ -203,17 +238,60 @@ public final class Scene: Drawing {
             return .still
         }
         /// `aspect` is the shape's, for a `size` of one number; a group has no size, shape or place in a stagger.
-        /// `base` is the address of what the moves are on; nil for a shape a prop file holds.
-        func readMoves(_ s: Table, aspect: Double?, group: Bool, base: SceneFile.Address?) throws -> [Move] {
+        /// `base` is the address of what the moves are on; nil for a shape a prop file holds. `path` is the shape where
+        /// it is a `path`, whose moves may give `d`: each morphs from the outline the one before it left. `track`
+        /// gives the named `path` shape an `along` names, and nil for a value that is no shape's `id`.
+        func readMoves(_ s: Table, aspect: Double?, group: Bool, base: SceneFile.Address?, path: PathShape? = nil, track: (String, String) throws -> Along?) throws -> [Move] {
             var moves: [Move] = []
+            var outline = path?.data
             for (k, m) in try s.tables("move").enumerated() {
-                try m.only(group ? ["at", "dur", "to", "scale", "tilt", "fade", "gone", "arc", "ease"] : ["at", "stagger", "dur", "to", "size", "scale", "tilt", "morph", "fade", "gone", "arc", "ease"])
+                try m.only(group ? ["at", "dur", "to", "scale", "tilt", "fade", "gone", "arc", "ease", "along", "orient"] : ["at", "stagger", "dur", "to", "size", "scale", "tilt", "morph", "fade", "gone", "arc", "ease", "d", "along", "orient"])
+                var along: Along?
+                let orient = try m.bool("orient")
+                if let v = try m.string("along") {
+                    for k in ["to", "arc"] where m.has(k) {
+                        throw LivenError("\(m.here("along")) beside `\(k)`: a move along a path ends where the path does")
+                    }
+                    if let named = try track(v, m.here("along")) {
+                        along = named
+                    } else {
+                        let data: PathData
+                        do { data = try PathData(parsing: v) } catch let e as PathData.ParseError {
+                            if !v.isEmpty, v.allSatisfy({ $0.isLetter || $0.isNumber || $0 == "-" || $0 == "_" }) {
+                                throw LivenError("\(m.here("along")) names `\(v)`, which no shape's `id` is: `along` is path data or the `id` of a `path`")
+                            }
+                            throw LivenError("\(m.here("along")): \(e)")
+                        }
+                        // Laid from where the thing stands as the move starts: its first point at the origin.
+                        let start = data.subpaths.first?.start ?? .zero
+                        var shift = CGAffineTransform(translationX: -start.x, y: -start.y)
+                        let measure = PathMeasure(data.cgPath().copy(using: &shift) ?? data.cgPath())
+                        guard measure.length > 0 else { throw LivenError("\(m.here("along")) has no length to travel") }
+                        along = .data(measure)
+                    }
+                } else if orient {
+                    throw LivenError("\(m.here("orient")) turns the thing with the path it travels along: give `along`")
+                }
+                var morph: (from: PathData, to: PathData)?
+                if let d = try m.string("d") {
+                    guard let from = outline else { throw LivenError("\(m.here("d")): only a `path` has an outline to morph; this is a `\(try s.string("kind") ?? "")`") }
+                    let to: PathData
+                    do { to = try PathData(parsing: d) } catch let e as PathData.ParseError { throw LivenError("\(m.here("d")): \(e)") }
+                    do {
+                        morph = try PathData.paired(from, to)
+                    } catch PathData.Mismatch.subpaths(let a, let b) {
+                        throw LivenError("\(m.here("d")) has \(b) subpath\(b == 1 ? "" : "s"), and the outline it morphs from has \(a): a morph pairs subpaths in order, so the two must have as many")
+                    } catch PathData.Mismatch.closed(let i, let closed) {
+                        throw LivenError("\(m.here("d")): its subpath \(i) is \(closed ? "open" : "closed"), and the outline it morphs from has subpath \(i) \(closed ? "closed" : "open"): each pair must be open or closed alike")
+                    }
+                    outline = to
+                }
                 var size = try m.numbers("size", count: [1, 2])
                 if let one = size, one.count == 1 { size = [one[0], one[0] * (aspect ?? 1)] }
                 moves.append(Move(
                     at: try m.require("at", try time(m, "at")), stagger: try m.number("stagger", or: 0), dur: try m.number("dur", or: motion.move),
                     to: try m.numbers("to", count: [2]), size: size, scale: try m.number("scale"),
-                    tilt: try m.number("tilt", or: 0), morph: try m.bool("morph"), fade: try m.number("fade"), gone: try m.bool("gone"), arc: try m.number("arc", or: 0), ease: try ease(m),
+                    tilt: try m.number("tilt", or: 0), morph: try m.bool("morph"), fade: try m.number("fade"), gone: try m.bool("gone"), arc: try m.number("arc", or: 0), ease: try ease(m), outline: morph, along: along, orient: orient,
                     address: base.map { SceneFile.Address($0.steps + [.key("move")] + (m.path.hasSuffix("]") ? [.index(k)] : [])) }))
             }
             return moves
@@ -257,6 +335,51 @@ public final class Scene: Drawing {
                 accents.append(accent)
             }
             return accents
+        }
+        /// Whether `key` (`enter` or `leave`) is a use of a move that becomes a `draw`, which `readDraws` reads.
+        func drawUse(_ s: Table, _ key: String) throws -> Bool {
+            guard let use = s.values[key], let name = (use as? String) ?? ((use as? [String: Any])?["move"] as? String) else { return false }
+            return try env.catalog.move(named: name)?.act == "draw"
+        }
+        /// A shape's `draw`s, one table or a list, and the draw an `enter` or `leave` move makes. Each trims the
+        /// stroke, so a shape with no outline or no stroke is refused.
+        func readDraws(_ s: Table, shape: Shape, kind: String, base: SceneFile.Address?) throws -> [Draw] {
+            // Each entry with the key it is under, its address, and the move it is from.
+            var entries: [(Table, String, SceneFile.Address?, MoveUse?)] = []
+            let written: [(Any, Int?)]
+            switch s.values["draw"] {
+            case nil: written = []
+            case let list as [Any]: written = list.enumerated().map { ($1, $0) }
+            case let one?: written = [(one, nil)]
+            }
+            for (value, index) in written {
+                guard let d = value as? [String: Any] else { throw LivenError("\(s.here("draw")) must be a table or a list of them") }
+                let address = base.map { SceneFile.Address($0.steps + [.key("draw")] + (index.map { [.index($0)] } ?? [])) }
+                entries.append((Table(d, path: (s.path.isEmpty ? "draw" : "\(s.path).draw") + (index.map { "[\($0)]" } ?? "")), "draw", address, nil))
+            }
+            for key in ["enter", "leave"] where try drawUse(s, key) {
+                let (t, named) = try expand(s.values[key]!, key: key, index: nil, in: s, base: base)
+                entries.append((try t.require("draw", try t.table("draw")), key, base.map { SceneFile.Address($0.steps + [.key(key)]) }, named))
+            }
+            guard let key = entries.first?.1 else { return [] }
+            guard let outlined = shape as? Outlined else {
+                throw LivenError("\(s.here(key)): a `\(kind)` has no outline to draw; a `path`, a `rect` and a `disc` have one")
+            }
+            guard outlined.paint.stroke != nil else {
+                throw LivenError("\(s.here(key)) draws the stroke, and this `\(kind)` has none: give it `stroke`, or `fill = false` for its outline in `ink`")
+            }
+            return try entries.map { c, _, address, named in
+                try c.only(["at", "stagger", "dur", "from", "to", "ease"])
+                let dur = try c.number("dur", or: motion.move)
+                guard dur > 0 else { throw LivenError("\(c.here("dur")) is more than 0: its seconds") }
+                let from = try c.number("from", or: 0), to = try c.number("to", or: 1)
+                for (k, v) in [("from", from), ("to", to)] where !(0...1).contains(v) {
+                    throw LivenError("\(c.here(k)) is a share of the outline's length, from 0 at its start to 1 at its end")
+                }
+                guard from != to else { throw LivenError("`\(c.path)`: `from` and `to` are the same, so the draw changes nothing") }
+                return Draw(at: try c.require("at", try time(c, "at")), stagger: try c.number("stagger", or: 0), dur: dur, from: from, to: to,
+                            ease: try ease(c), address: address, named: named)
+            }
         }
         func readExit(_ s: Table, base: SceneFile.Address?) throws -> Exit? {
             var s = s
@@ -390,9 +513,15 @@ public final class Scene: Drawing {
             let parent = try group(s)
             if parent != nil, s.has("tuck") { throw LivenError("\(s.here("tuck")): a shape in a group cannot `tuck`: a tuck goes to a rect of the frame") }
 
-            // The resting pose.
+            // The resting pose. A boolean path has none of its own: its place is its operands', worked out in each
+            // frame, so it takes no key that places it and no act that moves it.
             var w: Double, h: Double
-            if let one = Table.double(s.values["size"]) {
+            if (shape as? PathShape)?.op != nil {
+                for key in ["at", "corner", "size", "in", "on", "fly", "move", "tuck", "accent"] where s.has(key) {
+                    throw LivenError("\(s.here(key)): a path built by `op` stands where its operands do, so it takes no `\(key)`; place and move them")
+                }
+                w = 1; h = 1
+            } else if let one = Table.double(s.values["size"]) {
                 w = one
                 h = one * (shape.aspect ?? 1)
             } else {
@@ -400,7 +529,9 @@ public final class Scene: Drawing {
                 w = wh[0]; h = wh[1]
             }
             var x: Double, y: Double
-            if let c = try s.numbers("corner", count: [2]) {
+            if (shape as? PathShape)?.op != nil {
+                x = 0; y = 0
+            } else if let c = try s.numbers("corner", count: [2]) {
                 x = c[0] + w / 2; y = c[1] + h / 2
             } else if on != nil {
                 let c = try s.numbers("at", count: [2]) ?? [0, 0]
@@ -503,15 +634,60 @@ public final class Scene: Drawing {
         for i in groupRest.indices { try settleGroup(i) }
         for n in shapeRest.indices { try settleShape(n) }
 
+        /// The `path` shape an `along` names by its `id`, its outline measured about its centre at its resting size;
+        /// nil for a value that is no shape's `id`, which is then read as path data.
+        func track(_ value: String, _ key: String) throws -> Along? {
+            guard let n = ids[value] else { return nil }
+            let r = shapeRest[n]
+            guard let path = r.shape as? PathShape else {
+                throw LivenError("\(key) names `\(value)`, a `\(r.kind)`: a move travels along a `path`")
+            }
+            if path.op != nil { throw LivenError("\(key) names `\(value)`, a path built by `op`: a move travels along a path written with `d`") }
+            let measure = PathMeasure(path.outline(w: r.w, h: r.h))
+            guard measure.length > 0 else { throw LivenError("\(key) names `\(value)`, whose outline has no length to travel") }
+            return .shape(n, measure, key: key, name: value)
+        }
+
+        /// The shape a `clip` names by its `id`, which must have an outline and must not be the thing clipped.
+        func clipShape(_ t: Table, own: Int?) throws -> Int? {
+            guard let name = try t.string("clip") else { return nil }
+            guard let n = ids[name] else {
+                throw LivenError("\(t.here("clip")) names `\(name)`, which no shape's `id` is" + (ids.isEmpty ? "" : " (there are: \(ids.keys.sorted().joined(separator: ", ")))"))
+            }
+            if n == own { throw LivenError("\(t.here("clip")) names this shape itself: a clip is another shape's outline") }
+            guard shapeRest[n].shape is Outlined else {
+                throw LivenError("\(t.here("clip")) names `\(name)`, a `\(shapeRest[n].kind)`, which has no outline to clip to; a `path`, a `rect` and a `disc` have one")
+            }
+            return n
+        }
+
+        /// The shapes a boolean path's `of` names, in order: each a shape with an outline, and not the path itself.
+        func operands(_ s: Table, _ shape: Shape, own: Int) throws -> [Int] {
+            guard let path = shape as? PathShape, path.op != nil else { return [] }
+            return try path.of.enumerated().map { i, name in
+                guard let n = ids[name] else {
+                    throw LivenError("`\(s.path).of[\(i)]` names `\(name)`, which no shape's `id` is" + (ids.isEmpty ? "" : " (there are: \(ids.keys.sorted().joined(separator: ", ")))"))
+                }
+                if n == own { throw LivenError("`\(s.path).of[\(i)]` names this path itself: a path is built from other shapes") }
+                guard shapeRest[n].shape is Outlined else {
+                    throw LivenError("`\(s.path).of[\(i)]` names `\(name)`, a `\(shapeRest[n].kind)`, which has no outline; a `path`, a `rect` and a `disc` have one")
+                }
+                return n
+            }
+        }
+
         // The acts, from where each now stands.
         var groups: [Actor] = []
         var namingNotes: [String] = []
         /// A name of one or two characters, which nobody reading the timeline can follow.
         func short(_ name: String) -> Bool { name.count <= 2 }
         for (i, r) in groupRest.enumerated() {
+            for key in ["enter", "leave"] where try drawUse(r.table, key) {
+                throw LivenError("\(r.table.here(key)): a group draws nothing, so it has no stroke to draw; give the move to a shape in it")
+            }
             groups.append(Actor(
                 name: groupNames[i], shape: nil, x: r.x, y: r.y, w: r.w, h: r.h, tilt: r.tilt, index: 0, shadow: false,
-                enter: try readEnter(r.table, x: r.x, y: r.y, base: r.address), moves: try readMoves(r.table, aspect: nil, group: true, base: r.address), accents: try readAccents(r.table, group: true, base: r.address), tuck: nil, exit: try readExit(r.table, base: r.address), parent: r.parent, blink: try readBlink(r.table), prop: groupProps[i], address: r.address,
+                enter: try readEnter(r.table, x: r.x, y: r.y, base: r.address), moves: try readMoves(r.table, aspect: nil, group: true, base: r.address, track: track), accents: try readAccents(r.table, group: true, base: r.address), tuck: nil, exit: try readExit(r.table, base: r.address), parent: r.parent, clip: try clipShape(r.table, own: nil), blink: try readBlink(r.table), prop: groupProps[i], address: r.address,
                 hide: try r.table.bool("hide"), lock: try r.table.bool("lock")))
             // A prop's use with no `id` is named for its prop and its count, `phone#1`; drawn alone it is written nowhere.
             guard r.address != nil else { continue }
@@ -527,7 +703,10 @@ public final class Scene: Drawing {
             let s = r.table
             guard let shape = r.shape else { continue }
             let enter = try readEnter(s, x: r.x, y: r.y, base: r.address)
-            let moves = try readMoves(s, aspect: shape.aspect, group: false, base: r.address)
+            if (shape as? PathShape)?.op != nil, case .fly = enter {
+                throw LivenError("\(s.here("enter")): a path built by `op` stands where its operands do, so it does not fly in; `appear` fades it in")
+            }
+            let moves = try readMoves(s, aspect: shape.aspect, group: false, base: r.address, path: shape as? PathShape, track: track)
 
             var tuck: Tuck?
             if let k = try s.table("tuck") {
@@ -545,7 +724,7 @@ public final class Scene: Drawing {
             actors.append(Actor(
                 name: "\(r.kind) \(n + 1)", shape: shape, x: r.x, y: r.y, w: r.w, h: r.h, tilt: r.tilt,
                 index: try s.number("index", or: Double(n)), shadow: try s.bool("shadow", or: true),
-                enter: enter, moves: moves, accents: try readAccents(s, group: false, base: r.address), tuck: tuck, exit: exit, parent: r.parent, blink: try readBlink(s), type: try readType(s, characters: shape.characters), address: r.address, kind: r.kind,
+                enter: enter, moves: moves, accents: try readAccents(s, group: false, base: r.address), draws: try readDraws(s, shape: shape, kind: r.kind, base: r.address), tuck: tuck, exit: exit, parent: r.parent, clip: try clipShape(s, own: n), operands: try operands(s, shape, own: n), blink: try readBlink(s), type: try readType(s, characters: shape.characters), address: r.address, kind: r.kind,
                 hide: try s.bool("hide"), lock: try s.bool("lock")))
             // A prop's shapes are the prop file's to name, and take no `id` in the scene.
             if r.address != nil, r.parent.flatMap({ groupProps[$0] }) == nil {
@@ -560,6 +739,33 @@ public final class Scene: Drawing {
         self.actors = actors
         self.groups = groups
         self.namingNotes = namingNotes
+
+        // A track is followed where it is drawn, so it may not itself be finding its place from a track: neither the
+        // shape nor any group it is in travels along a named shape. That also keeps a thing off a track inside it.
+        func follows(_ a: Actor) -> Bool { a.moves.contains { if case .shape = $0.along { return true } else { return false } } }
+        for a in groups + actors {
+            for m in a.moves {
+                guard case .shape(let n, _, let key, let name)? = m.along else { continue }
+                var up: Actor? = actors[n]
+                while let b = up {
+                    if follows(b) {
+                        throw LivenError("\(key) names `\(name)`, which travels along a shape itself, or is in a group that does: a track follows no track")
+                    }
+                    up = b.parent.map { groups[$0] }
+                }
+            }
+        }
+
+        // A boolean path is built from its operands, so none of them may be built, however far down, from it.
+        for (n, a) in actors.enumerated() where !a.operands.isEmpty {
+            var seen: Set<Int> = [], next = a.operands
+            while let m = next.popLast() {
+                if m == n {
+                    throw LivenError("`\(a.address.map { "\($0)" } ?? a.name).of` is built, through another path built by `op`, from itself")
+                }
+                if seen.insert(m).inserted { next += actors[m].operands }
+            }
+        }
 
         let lit = actors.compactMap { a in a.tuck.flatMap { $0.light ? $0.at + a.index * $0.stagger + $0.dur : nil } }
         allIn = lit.max().map { $0 + 0.02 }
@@ -595,7 +801,7 @@ public final class Scene: Drawing {
     /// True for an actor with any act of its own: an arrival, a move, a tuck, an exit, a blink or a typing.
     private static func acts(_ a: Actor) -> Bool {
         if case .still = a.enter {} else { return true }
-        return !a.moves.isEmpty || !a.accents.isEmpty || a.tuck != nil || a.exit != nil || a.blink != nil || a.type != nil
+        return !a.moves.isEmpty || !a.accents.isEmpty || !a.draws.isEmpty || a.tuck != nil || a.exit != nil || a.blink != nil || a.type != nil
     }
 
     /// When an actor leaves the frame for good: the earliest leaving of its own and of every group it is in. It is
@@ -617,6 +823,10 @@ public final class Scene: Drawing {
         if let k = a.tuck { g = min(g, k.at + a.index * k.stagger + k.dur) }
         if let e = a.exit { g = min(g, e.at + e.dur) }
         if let b = a.blink, !b.stay { g = min(g, b.at + Double(b.count - 1) * (b.on + b.off)) }
+        // A stroke erased to nothing on a shape with no fill leaves nothing of it in the frame.
+        if (a.shape as? Outlined)?.paint.fill == nil {
+            for d in a.draws where d.to == 0 { g = min(g, d.at + a.index * d.stagger + d.dur) }
+        }
         return g
     }
 
@@ -647,6 +857,21 @@ public final class Scene: Drawing {
         guard let y = a.type, let n = a.shape?.characters else { return nil }
         if t < y.at { return 0 }
         return Int(min(Double(n), floor((t - y.at) * y.cps) + 1))
+    }
+
+    /// How much of an actor's stroke is drawn at `t`, as a share of its outline's length from its start: 1 with no
+    /// `draw`. Before its first draw it stands at that draw's `from`, so a stroke drawn on from 0 is not there; in a
+    /// draw its end runs from `from` to `to` on the draw's curve; after one it holds at its `to`.
+    func drawn(_ a: Actor, _ t: Double) -> Double {
+        let draws = a.draws.map { (start: $0.at + a.index * $0.stagger, draw: $0) }.sorted { $0.start < $1.start }
+        guard let first = draws.first else { return 1 }
+        var share = first.draw.from
+        for (start, d) in draws {
+            guard t > start else { break }
+            let raw = (t - start) / d.dur
+            share = lerp(d.from, d.to, d.ease?.value(raw) ?? inOutCubic(raw))
+        }
+        return share
     }
 
     /// Where an actor is at `t`, and how long it has been at rest; nil while it is not in the frame.
@@ -692,13 +917,26 @@ public final class Scene: Drawing {
             if let to = m.to { after.x = to[0]; after.y = to[1] }
             if let size = m.size { after.w = size[0]; after.h = size[1] } else if let k = m.scale { after.w = rest.w * k; after.h = rest.h * k }
             after.tilt = m.tilt
+            if let along = m.along {
+                // It ends where the path does, as the path stands when the move ends, turned to its last direction.
+                let end = travel(along, 1, from: (rest.x, rest.y), parent: a.parent, at: leave + m.dur)
+                after.x = end.x; after.y = end.y
+                if m.orient { after.tilt = m.tilt + end.angle }
+            }
             if m.morph { after.morph = 1 }
             if t > leave {
                 if m.gone && t >= leave + m.dur { return nil }
                 let raw = (t - leave) / m.dur
                 // With an `ease`, it is the move's one curve: the throw's travel follows it too.
                 let u = m.ease?.value(raw) ?? inOutCubic(raw)
-                if m.arc != 0 {
+                var turn = 0.0
+                if let along = m.along {
+                    // By distance along the path, under the move's curve, so the speed is even where it bends.
+                    let v = travel(along, u, from: (rest.x, rest.y), parent: a.parent, at: t)
+                    p.x = v.x
+                    p.y = v.y
+                    if m.orient { turn = v.angle }
+                } else if m.arc != 0 {
                     let v = m.ease?.value(raw) ?? clamp(raw)
                     p.x = lerp(rest.x, after.x, v)
                     p.y = lerp(rest.y, after.y, v) - m.arc * 4 * v * (1 - v)
@@ -714,8 +952,9 @@ public final class Scene: Drawing {
                     p.w = rest.w * s
                     p.h = rest.h * s
                 }
-                p.tilt = lerp(rest.tilt, m.tilt, u)
+                p.tilt = lerp(rest.tilt, m.tilt, u) + turn
                 if m.morph { p.morph = u }
+                if let o = m.outline { p.outline = PathData.blend(o.from, o.to, u) }
                 if let f = m.fade { p.alpha = 1 - clamp((raw - f) / (1 - f)) }
             }
             rest = after
@@ -781,7 +1020,33 @@ public final class Scene: Drawing {
             p.tilt += c.tilt * w
             if c.fade != 0 { p.alpha *= clamp(1 - c.fade * w) }
         }
+
+        // A boolean path stands where its operands' combined outline is, and is as big as it: its acts give it only
+        // its fade. With nothing left of the outline, it is not in the frame.
+        if let path = a.shape as? PathShape, let op = path.op {
+            let combined = PathShape.combine(op, a.operands.map { frameOutline($0, t) ?? (CGMutablePath(), .winding) })
+            let box = combined.boundingBoxOfPath
+            guard !combined.isEmpty, !box.isNull else { return nil }
+            p.x = box.midX; p.y = box.midY; p.w = box.width; p.h = box.height; p.tilt = 0
+            var centre = CGAffineTransform(translationX: -box.midX, y: -box.midY)
+            p.path = combined.copy(using: &centre)
+        }
         return (p, since)
+    }
+
+    /// A shape's outline in the frame at `t`, as it stands then, and the rule it is filled by; nil while it is not in
+    /// the frame. A morphing path's is its outline now, and a boolean path's what its operands make.
+    func frameOutline(_ n: Int, _ t: Double) -> (path: CGPath, rule: CGPathFillRule)? {
+        guard let outlined = actors[n].shape as? Outlined, let (p, _) = framePose(actors[n], t) else { return nil }
+        var rule = CGPathFillRule.winding
+        var path = p.path ?? outlined.outline(w: p.w, h: p.h)
+        if let shape = outlined as? PathShape {
+            rule = shape.op == nil ? shape.rule : .winding
+            if let o = p.outline { path = shape.outline(o, w: p.w, h: p.h) }
+        }
+        var place = CGAffineTransform(translationX: p.x, y: p.y).rotated(by: p.tilt * .pi / 180)
+        guard let placed = path.copy(using: &place) else { return nil }
+        return (placed, rule)
     }
 
     /// Where an actor is in the frame at `t`: its pose in its group's space, mapped through the group's pose in the
@@ -794,6 +1059,11 @@ public final class Scene: Drawing {
         guard let (l, since) = pose(a, t) else { return nil }
         guard let i = a.parent else { return (l, since) }
         guard let (g, groupSince) = framePose(groups[i], t) else { return nil }
+        return (Scene.mapped(l, through: g), groupSince == nil ? nil : since)
+    }
+
+    /// A pose in a group's space, taken into the space the group stands in by the group's pose there.
+    static func mapped(_ l: Pose, through g: Pose) -> Pose {
         var p = l
         let s = g.w
         if g.tilt == 0 && s == 1 {
@@ -813,7 +1083,52 @@ public final class Scene: Drawing {
         }
         p.tilt = l.tilt + g.tilt
         p.alpha = l.alpha * g.alpha
-        return (p, groupSince == nil ? nil : since)
+        return p
+    }
+
+    /// Where an actor stands in the frame at rest, before any act: its own place taken up through its groups' places.
+    func restFrame(_ a: Actor) -> Pose {
+        var p = Pose(x: a.x, y: a.y, w: a.w, h: a.h, tilt: a.tilt)
+        var up = a.parent
+        while let i = up {
+            let g = groups[i]
+            p = Scene.mapped(p, through: Pose(x: g.x, y: g.y, w: g.w, h: g.h, tilt: g.tilt))
+            up = g.parent
+        }
+        return p
+    }
+
+    /// Where a move along a path has a thing once it has run `share` of the path's length, in the space the thing is
+    /// written in (its group's, `parent`), and the path's direction there in degrees. Path data is laid from `start`,
+    /// where the thing stood as the move began. A named track is followed as it is drawn at `t`, its own moves,
+    /// size and morph included, or where it stands at rest while it is not in the frame.
+    func travel(_ along: Along, _ share: Double, from start: (x: Double, y: Double), parent: Int?, at t: Double) -> (x: Double, y: Double, angle: Double) {
+        switch along {
+        case .data(let measure):
+            let (q, angle) = measure.locate(share * measure.length)
+            return (start.x + q.x, start.y + q.y, angle * 180 / .pi)
+        case .shape(let n, let rest, _, _):
+            let track = actors[n]
+            let p = framePose(track, t)?.0 ?? restFrame(track)
+            var measure = rest
+            if let path = track.shape as? PathShape, p.outline != nil || p.w != track.w || p.h != track.h {
+                measure = PathMeasure(path.outline(p.outline ?? path.data, w: p.w, h: p.h))
+            }
+            let (q, angle) = measure.locate(share * measure.length)
+            let r = p.tilt * .pi / 180
+            var x = p.x + q.x * cos(r) - q.y * sin(r), y = p.y + q.x * sin(r) + q.y * cos(r)
+            var degrees = angle * 180 / .pi + p.tilt
+            // From the frame into the thing's group's space.
+            if let i = parent {
+                let g = framePose(groups[i], t)?.0 ?? restFrame(groups[i])
+                let back = -g.tilt * .pi / 180
+                let dx = (x - g.x) / g.w, dy = (y - g.y) / g.w
+                x = dx * cos(back) - dy * sin(back)
+                y = dx * sin(back) + dy * cos(back)
+                degrees -= g.tilt
+            }
+            return (x, y, degrees)
+        }
     }
 
     /// The scale an actor's groups give it at rest.
@@ -881,8 +1196,12 @@ public final class Scene: Drawing {
             if shown == 0 { continue }
             var land = 0.0
             if case .fly(let e) = a.enter { land = e.land } else if case .appear(let e) = a.enter { land = e.at }
-            let frame = ShapeFrame(w: p.w, h: p.h, alpha: p.alpha, morph: p.morph, sinceLand: since, t: t, land: land, gone: Scene.gone(a, groups: groups), restW: a.parent == nil ? a.w : a.w * restScale(a), typed: shown.flatMap { $0 < (shape.characters ?? 0) ? $0 : nil }, scale: scale)
+            let frame = ShapeFrame(w: p.w, h: p.h, alpha: p.alpha, morph: p.morph, sinceLand: since, t: t, land: land, gone: Scene.gone(a, groups: groups), restW: a.parent == nil ? a.w : a.w * restScale(a), typed: shown.flatMap { $0 < (shape.characters ?? 0) ? $0 : nil }, scale: scale, drawn: drawn(a, t), outline: p.outline, path: p.path)
             ctx.saveGState()
+            if !clip(ctx, a, t) {
+                ctx.restoreGState()
+                continue
+            }
             if shape.composited {
                 if a.shadow {
                     ctx.setShadow(offset: CGSize(width: 0, height: shadow.dy * shadowScale * scale), blur: shadow.blur * shadowScale * scale, color: CGColor(srgbRed: 0, green: 0, blue: 0, alpha: shadow.alpha * ground))
@@ -904,6 +1223,24 @@ public final class Scene: Drawing {
             }
             ctx.restoreGState()
         }
+    }
+
+    /// Narrows `ctx` to the outlines an actor is drawn inside at `t`: its own `clip` and every group's it is in, each
+    /// shape's outline as it stands then, hidden or not. False when a clipping shape is not in the frame, which
+    /// leaves nothing of the actor to draw.
+    func clip(_ ctx: CGContext, _ a: Actor, _ t: Double) -> Bool {
+        var masks = a.clip.map { [$0] } ?? []
+        var up = a.parent
+        while let i = up {
+            if let c = groups[i].clip { masks.append(c) }
+            up = groups[i].parent
+        }
+        for n in masks {
+            guard let (path, rule) = frameOutline(n, t) else { return false }
+            ctx.addPath(path)
+            ctx.clip(using: rule)
+        }
+        return true
     }
 
     public func image(at t: Double, panels: [Panel]) throws -> CGImage {
@@ -933,6 +1270,25 @@ public final class Scene: Drawing {
         return image
     }
 
+    /// Each move along a named track whose traveller does not stand at the track's start as the move begins, so it
+    /// jumps there: a note `liven check` gives, never a refusal.
+    var trackNotes: [String] {
+        var out: [String] = []
+        for a in groups + actors {
+            for m in a.moves {
+                guard let along = m.along, case .shape(_, _, let key, let name) = along else { continue }
+                let leave = m.at + a.index * m.stagger
+                guard let (p, _) = pose(a, leave) else { continue }
+                let start = travel(along, 0, from: (p.x, p.y), parent: a.parent, at: leave)
+                let gap = hypot(start.x - p.x, start.y - p.y)
+                if gap > 0.5 {
+                    out.append("\(key) names `\(name)`, whose start is \(Int(gap.rounded())) px from where it stands as the move starts")
+                }
+            }
+        }
+        return out
+    }
+
     public var summary: [String] {
         func s(_ x: Double) -> String { String(format: "%.2f", x) }
         var out = ["style \(env.style.name), \(Int(env.width)) × \(Int(env.height)) at \(Int(env.fps)) fps, \(frames) frames, to \(s(until)) s"]
@@ -946,6 +1302,7 @@ public final class Scene: Drawing {
             }
             for m in a.moves { acts.append("moves \(s(m.at + a.index * m.stagger))" + (m.gone ? " and goes" : "")) }
             for c in a.accents { acts.append("accents \(s(c.at + a.index * c.stagger))") }
+            for d in a.draws { acts.append("\(d.to < d.from ? "erases" : "draws") \(s(d.at + a.index * d.stagger))") }
             if let k = a.tuck { acts.append("tucks \(s(k.at + a.index * k.stagger))") }
             if let e = a.exit { acts.append("exits \(s(e.at))") }
             if let b = a.blink { acts.append("blinks \(s(b.at))") }
@@ -959,6 +1316,11 @@ public final class Scene: Drawing {
         for a in actors {
             let notes = [a.parent.map { "in \(groups[$0].name)" }, a.hide ? "hide" : nil, a.lock ? "lock" : nil].compactMap { $0 }
             out.append("  \(a.name)\(notes.isEmpty ? "" : " (\(notes.joined(separator: ", ")))"): \(acts(a))")
+        }
+        let tracks = trackNotes
+        if !tracks.isEmpty {
+            out.append("note: things that jump to the track they travel along as the move starts (the scene draws as it is):")
+            out += tracks.map { "  " + $0 }
         }
         if !namingNotes.isEmpty {
             out.append("note: names that say nothing; give each thing an `id` that says what it is, such as `ivory-die` (the scene draws as it is):")

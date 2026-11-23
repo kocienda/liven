@@ -26,6 +26,17 @@ public struct ShapeField {
         case span
         /// A file, typed or chosen.
         case path
+        /// A width and a height, both more than 0.
+        case box
+        /// On or off, written as true or false.
+        case flag
+        /// A list of lengths, as a dash is.
+        case lengths
+        /// A list of things' names, as a boolean path's `of` is.
+        case names
+        /// A paint (`Painting`): a colour, a gradient the style names, or a gradient written in place. With no
+        /// default, None too, which removes the key.
+        case paint
     }
 
     public let key: String
@@ -47,6 +58,20 @@ public struct ShapeField {
 
 public enum ShapeFields {
     static let radius = ShapeField.Control.number(0...10000, step: 1, places: 0)
+
+    /// The paint keys `rect`, `disc` and `path` share, after the kind's own: the fill's paint (`color`, whose
+    /// default is the kind's: none for a path, which is then a line in `ink`), and the stroke's.
+    static func paint(color: String?) -> [ShapeField] {
+        [
+            ShapeField("color", "Color", .paint, fallback: color),
+            ShapeField("fill", "Fill", .flag, fallback: "true"),
+            ShapeField("stroke", "Stroke", .paint),
+            ShapeField("stroke_width", "Stroke Width", .number(0.1...1000, step: 1, places: 1), fallback: "6"),
+            ShapeField("cap", "Cap", .choice(["butt", "round", "square"], none: false), fallback: "round"),
+            ShapeField("join", "Join", .choice(["miter", "round", "bevel"], none: false), fallback: "round"),
+            ShapeField("dash", "Dash", .lengths),
+        ]
+    }
 
     /// Every kind's fields, in the order the inspector shows them.
     public static let table: [String: [ShapeField]] = [
@@ -77,11 +102,15 @@ public enum ShapeFields {
             ShapeField("screen", "Screen", .color, fallback: "ink"),
             ShapeField("tip", "Tip", .slider(0...0.6, step: 0.01, places: 2), fallback: "0.24"),
         ],
-        "rect": [
-            ShapeField("color", "Color", .color, fallback: "blue"),
-            ShapeField("radius", "Radius", radius, fallback: "24"),
-        ],
-        "disc": [ShapeField("color", "Color", .color, fallback: "blue")],
+        "rect": [paint(color: "blue")[0], ShapeField("radius", "Radius", radius, fallback: "24")] + paint(color: "blue").dropFirst(),
+        "disc": paint(color: "blue"),
+        "path": [
+            ShapeField("d", "Path Data", .word, required: true),
+            ShapeField("box", "Box", .box),
+            ShapeField("rule", "Fill Rule", .choice(["nonzero", "evenodd"], none: false), fallback: "nonzero"),
+            ShapeField("op", "Operation", .choice(["union", "subtract", "intersect", "exclude"], none: true)),
+            ShapeField("of", "Of", .names),
+        ] + paint(color: nil),
         "symbol": [
             ShapeField("name", "Name", .word, required: true),
             ShapeField("color", "Color", .color, fallback: "white"),
@@ -186,6 +215,65 @@ public enum FieldValue {
     public static func span(_ value: Any?) -> [Double]? {
         guard let a = value as? [Any], a.count == 2, let from = number(a[0]), let to = number(a[1]) else { return nil }
         return [from, to]
+    }
+
+    /// A box as the field shows it, "w, h"; empty where the file says none.
+    public static func boxText(_ value: Any?) -> String {
+        span(value).map { $0.map { number($0, places: 2) }.joined(separator: ", ") } ?? ""
+    }
+
+    /// A typed box: two numbers, both more than 0, or nothing, which removes the key; nil where it reads as neither.
+    public static func box(_ text: String) -> Any?? {
+        let s = text.trimmingCharacters(in: .whitespaces)
+        if s.isEmpty { return .some(nil) }
+        let parts = s.split(whereSeparator: { $0 == "," || $0 == " " }).map { Double($0) }
+        guard parts.count == 2, let box = parts as? [Double], box.allSatisfy({ $0 > 0 }) else { return nil }
+        return .some(box)
+    }
+
+    /// A flag as the file has it; nil where it says none or says something else.
+    public static func flag(_ value: Any?) -> Bool? { value as? Bool }
+
+    /// Lengths as the field shows them, "12, 8"; empty where the file says none.
+    public static func lengthsText(_ value: Any?) -> String {
+        guard let a = value as? [Any] else { return "" }
+        let numbers = a.compactMap { number($0) }
+        return numbers.count == a.count ? numbers.map { number($0, places: 2) }.joined(separator: ", ") : ""
+    }
+
+    /// Typed lengths: one or more numbers, none below 0 and not all 0, or nothing, which removes the key; nil where
+    /// it reads as neither.
+    public static func lengths(_ text: String) -> Any?? {
+        let s = text.trimmingCharacters(in: .whitespaces)
+        if s.isEmpty { return .some(nil) }
+        let parts = s.split(whereSeparator: { $0 == "," || $0 == " " }).map { Double($0) }
+        guard let lengths = parts as? [Double], !lengths.isEmpty, lengths.allSatisfy({ $0 >= 0 }), lengths.contains(where: { $0 > 0 }) else { return nil }
+        return .some(lengths)
+    }
+
+    /// A list of names as a field shows it: joined by commas; empty for anything else.
+    public static func namesText(_ value: Any?) -> String {
+        guard let a = value as? [Any] else { return "" }
+        let names = a.compactMap { $0 as? String }
+        return names.count == a.count ? names.joined(separator: ", ") : ""
+    }
+
+    /// Typed names, apart by commas or spaces, or nothing, which removes the key.
+    public static func names(_ text: String) -> Any?? {
+        let names = text.split(whereSeparator: { $0 == "," || $0 == " " }).map(String.init)
+        return names.isEmpty ? .some(nil) : .some(names)
+    }
+
+    /// The `id`s of the shapes a key may name for their outline, in file order: every `path`, `rect` and `disc` with an
+    /// `id` but the thing itself, as a `clip` or a boolean's `of` names them; with `kinds`, only those, as a move's
+    /// `along` names a `path`.
+    public static func outlines(in file: SceneFile, except thing: SceneFile.Address? = nil, kinds: [String] = Acting.outlined) -> [String] {
+        let count = (file.value(at: "shape") as? [Any])?.count ?? 0
+        return (0..<count).compactMap { i in
+            let shape = SceneFile.Address([.key("shape"), .index(i)])
+            guard shape != thing, let id = file.value(at: shape + "id") as? String, kinds.contains(kind(of: shape, in: file) ?? "") else { return nil }
+            return id
+        }
     }
 
     /// A chosen file as a scene writes it: relative to the scene's folder where the file is under it, and whole

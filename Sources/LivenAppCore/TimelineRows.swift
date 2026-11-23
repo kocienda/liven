@@ -185,7 +185,7 @@ public enum TimelineRows {
             if let last = act.address?.steps.last, case .index(let i) = last { entry = i }
             if let named = act.named { entry = named.index }
             // Numbered by the entry the file writes, as the Acts pane's row is, where the thing has several.
-            let several = ["move", "accent"].contains(act.name) && item.acts.filter { $0.name == act.name }.count > 1
+            let several = ["move", "accent", "draw"].contains(act.name) && item.acts.filter { $0.name == act.name }.count > 1
             let word = act.named?.move ?? act.name
             let label = several ? "\(word) \((entry ?? act.move ?? 0) + 1)" : word
             // A named move's bar is its use's, so the template that gives it is the one that writes the use.
@@ -201,7 +201,7 @@ public enum TimelineRows {
     static func kind(of act: String) -> TimelineBar.Kind {
         switch act {
         case "fly", "appear": return .arriving
-        case "move", "accent": return .moving
+        case "move", "accent", "draw": return .moving
         case "tuck", "exit": return .leaving
         default: return .gating
         }

@@ -95,6 +95,8 @@ final class InsertingTests: XCTestCase {
         XCTAssertEqual(pill, "size = [1920, 1080]\nfps = 30\n\n[[shape]]\nkind = \"pill\"\ncolor = \"blue\"\nword = \"Label\"\nat = [960, 540]\nsize = [440, 116]\n")
         let (mark, _) = try inserted("mark", on: SceneText.new(width: 2160, height: 3840), width: 2160, height: 3840)
         XCTAssertTrue(mark.hasSuffix("[[shape]]\nkind = \"mark\"\nstate = \"working\"\nat = [1080, 1920]\nsize = 320\n"), mark)
+        let (path, _) = try inserted("path", on: SceneText.new(width: 1080, height: 1080), width: 1080, height: 1080)
+        XCTAssertTrue(path.hasSuffix("[[shape]]\nkind = \"path\"\nd = \"M 3 12 L 9 18 L 21 6\"\nbox = [24, 24]\nstroke = \"ink\"\nat = [540, 540]\nsize = [300, 300]\n"), path)
         let (crop, _) = try inserted("crop", on: SceneText.new(width: 1080, height: 1080), width: 1080, height: 1080)
         XCTAssertTrue(crop.hasSuffix("[[shape]]\nkind = \"crop\"\ncrop = \"bar\"\nspan = [0, 1]\nat = [540, 540]\nsize = 600\n"), crop)
         // A picture stands at its own pixels, or at six tenths of the frame's width where it is wider.
@@ -161,11 +163,11 @@ final class InsertingTests: XCTestCase {
         XCTAssertEqual(Inserting.title("rect"), "Rect")
     }
 
-    /// The toolbar offers every kind once: Text, Symbol and Picture as buttons, the rest in Shape's pull-down, each
+    /// The toolbar offers every kind once: Path, Text, Symbol and Picture as buttons, the rest in Shape's pull-down, each
     /// with a symbol of its own that the system has.
     func testTheToolbarOffersEveryKindOnceEachWithASymbolOfItsOwn() {
         let all = ShapeKinds.all.map(\.name)
-        XCTAssertEqual(Inserting.ownButtons, ["text", "symbol", "picture"])
+        XCTAssertEqual(Inserting.ownButtons, ["path", "text", "symbol", "picture"])
         XCTAssertTrue(Inserting.ownButtons.allSatisfy(all.contains))
         XCTAssertEqual(Set(Inserting.shapeKinds + Inserting.ownButtons), Set(all))
         XCTAssertEqual(Inserting.shapeKinds.count + Inserting.ownButtons.count, all.count)

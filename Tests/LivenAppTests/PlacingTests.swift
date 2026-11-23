@@ -185,6 +185,22 @@ final class PlacingTests: XCTestCase {
         XCTAssertEqual(changed(moving, try after(.move(dx: 1, dy: 0), ["shape[6]"], on: moving, at: 0.2)), ["at = [561, 520]"])
     }
 
+    func testAShapeAtTheEndOfAMoveAlongAPathIsNotDraggedOffIt() throws {
+        let along = original.replacingOccurrences(of: "at = [560, 520]\nsize = [860, 600]\n", with: "at = [560, 520]\nsize = [860, 600]\nmove = { at = 0.5, dur = 0.5, along = \"M 0 0 L 100 0\" }\n")
+        let l = try layout(along)
+        guard case .failure(let r) = Placing.edit(.move(dx: 1, dy: 1), of: ["shape[6]"], in: l, file: try SceneFile(text: along)) else { return XCTFail("dragged off its path") }
+        XCTAssertEqual(r.message, "`shape[6]` stands at the end of a move along a path, which ends where the path does: move the path")
+    }
+
+    func testAPathBuiltFromOtherShapesIsNotDragged() throws {
+        let operands = "\n[[shape]]\nkind = \"rect\"\nid = \"left-half\"\nat = [100, 100]\nsize = [50, 50]\nhide = true\n\n[[shape]]\nkind = \"rect\"\nid = \"right-half\"\nat = [140, 100]\nsize = [50, 50]\nhide = true\n"
+        let built = original + operands + "\n[[shape]]\nkind = \"path\"\nop = \"union\"\nof = [\"left-half\", \"right-half\"]\n"
+        let file = try SceneFile(text: built)
+        let address = try XCTUnwrap(file.values["shape"] as? [Any]).count - 1
+        guard case .failure(let r) = Placing.edit(.move(dx: 1, dy: 1), of: [SceneFile.Address([.key("shape"), .index(address)])], in: try layout(built), file: file) else { return XCTFail("dragged a boolean") }
+        XCTAssertEqual(r.message, "`shape[\(address)]` is built by `op` from the shapes in its `of`, and stands where they do: move them")
+    }
+
     func testAThingInMotionCanBeSelectedAndNotDragged() throws {
         let file = try SceneFile(text: moving)
         let l = try layout(moving, at: 0.75)

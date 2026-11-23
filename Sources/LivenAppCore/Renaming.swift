@@ -110,7 +110,8 @@ public enum Renaming {
         }
     }
 
-    /// Every `in = "<old>"` and `on = "<old>"` or `"<old>.<part>"` of the shapes, the groups and the templates,
+    /// Every `in = "<old>"`, `clip = "<old>"`, a move's `along = "<old>"`, and `on = "<old>"` or `"<old>.<part>"`
+    /// of the shapes, the groups and the templates,
     /// written with the new name.
     static func carry(_ old: String, to new: String, in file: inout SceneFile) throws {
         var owners: [SceneFile.Address] = []
@@ -122,8 +123,20 @@ public enum Renaming {
         }
         for owner in owners {
             guard let table = file.value(at: owner) as? [String: Any] else { continue }
-            if table["in"] as? String == old {
-                try file.set(new, at: SceneFile.Address(owner.steps + [.key("in")]))
+            for key in ["in", "clip"] where table[key] as? String == old {
+                try file.set(new, at: SceneFile.Address(owner.steps + [.key(key)]))
+            }
+            // A boolean path built from the shape: each place in its `of` that names it.
+            if let of = table["of"] as? [Any], of.contains(where: { $0 as? String == old }) {
+                try file.set(of.map { ($0 as? String) == old ? new : $0 }, at: SceneFile.Address(owner.steps + [.key("of")]))
+            }
+            // A move that travels along the shape by its `id`: one move, or each of a list.
+            if let move = table["move"] as? [String: Any], move["along"] as? String == old {
+                try file.set(new, at: SceneFile.Address(owner.steps + [.key("move"), .key("along")]))
+            } else if let moves = table["move"] as? [Any] {
+                for (i, m) in moves.enumerated() where (m as? [String: Any])?["along"] as? String == old {
+                    try file.set(new, at: SceneFile.Address(owner.steps + [.key("move"), .index(i), .key("along")]))
+                }
             }
             if let on = table["on"] as? String {
                 if on == old {

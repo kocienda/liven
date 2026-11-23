@@ -260,6 +260,8 @@ enum MainMenu {
         m.addItem(item("Use No Library", #selector(AppDelegate.clearLibrary(_:))))
         m.addItem(item("Save as Template…", #selector(DocumentWindowController.saveAsTemplate(_:))))
         m.addItem(.separator())
+        m.addItem(item("Import SVG…", #selector(DocumentWindowController.importSVG(_:)), "i", [.command, .shift]))
+        m.addItem(.separator())
         m.addItem(item("Choose Bindings…", #selector(Document.chooseBindings(_:))))
         m.addItem(item("Remove Bindings", #selector(Document.removeBindings(_:))))
         m.addItem(.separator())

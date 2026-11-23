@@ -145,6 +145,20 @@ final class StillTests: XCTestCase {
         XCTAssertFalse(try loadDrawing(scene: pile, bindings: bindings).isStill)
     }
 
+    /// A still with guides of a scene with no path and no move along one, and of a pile, is the still without them.
+    func testGuidesOverNothingToGuideChangeNoPixel() throws {
+        let d = try scene("end = 1\n" + rect + "move = { at = 0, dur = 1, to = [300, 100] }\n")
+        XCTAssertEqual(try d.image(at: 0.5, scale: 1, ground: true, guides: true).dataProvider?.data,
+                       try d.image(at: 0.5, scale: 1, ground: true).dataProvider?.data)
+        var bindings = Bindings()
+        for i in 0..<4 { bindings.cells["slots.\(i)"] = [Double(i) * 260 + 20, 470, 250, 520] }
+        bindings.cells["tray"] = [0, 430, 1080, 607.5]
+        let pile = try loadDrawing(scene: try write("choreography = \"pile\"\nlands = [0.35, 1.0, 1.6, 2.1, 2.75, 3.25]\nsnap = 3.96\nuntil = 6.4\n", "pile.toml"), bindings: bindings)
+        XCTAssertEqual(pile.guides(at: 1), Guides())
+        XCTAssertEqual(try pile.image(at: 1, scale: 0.5, ground: true, guides: true).dataProvider?.data,
+                       try pile.image(at: 1, scale: 0.5, ground: true).dataProvider?.data)
+    }
+
     func testAStillWithNoEndIsOneFrame() throws {
         let d = try scene(rect)
         XCTAssertEqual(d.until, 0)

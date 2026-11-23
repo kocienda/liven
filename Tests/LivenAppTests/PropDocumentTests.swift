@@ -198,7 +198,7 @@ final class PropDocumentTests: XCTestCase {
 
     func testAddActAndInsertOfferOnlyWhatAPropsShapeMaySay() throws {
         let file = try SceneFile(contentsOf: phone)
-        XCTAssertEqual(PropDocument.addable(to: "shape[0]", in: file), ["fly", "appear", "move", "accent", "exit", "blink"])
+        XCTAssertEqual(PropDocument.addable(to: "shape[0]", in: file), ["fly", "appear", "move", "accent", "draw", "exit", "blink"])
         XCTAssertFalse(PropDocument.insertsProps)
 
         // An act added to a prop in which nothing moved writes no `end`: that is the scene's.

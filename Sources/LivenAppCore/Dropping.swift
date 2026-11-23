@@ -5,7 +5,10 @@
 // dropped on the window is the edit the Style pop-up makes: `style.name`, with the scene's own `[style]` overrides
 // left as they are. A template is not dropped into a scene, since two scenes' beats, groups, names and sizes have no
 // rule to meet by; it is refused with a line that points at New from Template…. An image dropped on a part of the
-// Cast panel joins that part: it is copied into the part's `pictures/`.
+// Cast panel joins that part: it is copied into the part's `pictures/`. An SVG drawing is converted once into paths
+// (`SVGImport`): dropped on the canvas, or taken by File ▸ Import SVG…, it lands in the scene as one group of its
+// shapes where it fell, as one undo step; dropped on a part of the Cast panel, it is written into that part's
+// `props/` as a prop. Either way the import ends with its report of what it could not carry.
 
 import Foundation
 import LivenKit
@@ -15,6 +18,8 @@ public enum Dropping {
     public enum Dropped: Equatable {
         case prop(URL)
         case style(URL)
+        /// An SVG drawing, converted into paths.
+        case drawing(URL)
         /// An image, which a `picture` shape draws.
         case picture(URL)
         /// Nothing a scene takes, with the line to show.
@@ -27,6 +32,7 @@ public enum Dropping {
     /// scene is refused.
     public static func read(_ file: URL, library: Library?) -> Dropped {
         let name = file.lastPathComponent
+        if isDrawing(file) { return .drawing(file) }
         if Cast.isImage(file) { return .picture(file) }
         if file.pathExtension.lowercased() == SceneFiles.own {
             return .refused("\(name) is a scene, and a scene is not added to another: File ▸ New from Template… starts one from a template.")
@@ -83,6 +89,94 @@ public enum Dropping {
     /// styles folder and by a path where it is not.
     public static func style(_ style: URL, in scene: URL, styles: URL?) -> Edit {
         Styling.choose(Styling.reference(to: style, from: scene, styles: styles))
+    }
+
+    // MARK: drawings
+
+    /// Whether a file is an SVG drawing, which is imported as paths rather than drawn as a picture.
+    public static func isDrawing(_ file: URL) -> Bool { file.pathExtension.lowercased() == "svg" }
+
+    /// A name for what the drawing at `file` becomes: its file's name in lower case, each run of anything but a
+    /// letter or a digit a hyphen, and a number after it where `taken` has it already.
+    public static func name(forDrawing file: URL, taken: Set<String>) -> String {
+        var words = ""
+        for ch in file.deletingPathExtension().lastPathComponent.lowercased() {
+            if ch.isASCII, ch.isLetter || ch.isNumber { words.append(ch) } else if !words.hasSuffix("-") { words.append("-") }
+        }
+        let trimmed = words.trimmingCharacters(in: CharacterSet(charactersIn: "-"))
+        let base = trimmed.isEmpty ? "drawing" : trimmed
+        var name = base
+        var n = 2
+        while taken.contains(name) {
+            name = "\(base)-\(n)"
+            n += 1
+        }
+        return name
+    }
+
+    /// The line the bar shows when an import ends: what was made, and what was not carried.
+    public static func report(of drawing: SVGImport, from file: URL, as what: String) -> String {
+        "Imported \(file.lastPathComponent) as \(what): " + drawing.report.joined(separator: "; ") + "."
+    }
+
+    /// The edit that brings the drawing at `drawing` into the scene as one group of its shapes, its origin (the
+    /// drawing's centre) at a point of the frame, named "Import SVG"; the group's address, which the window selects;
+    /// and the line to show. The group is named after the file, and a clipping outline's `id` after the group, so
+    /// neither meets a name the scene has. `end` is written as Insert writes it, where the file has none and the
+    /// scene moves.
+    public static func use(ofDrawing drawing: URL, at point: (x: Double, y: Double), in file: SceneFile, until: Double, frames: Int,
+                           still: Bool) throws -> (Edit, SceneFile.Address, String) {
+        let imported = try SVGImport(contentsOf: drawing)
+        let groups = Set(((file.value(at: "group") as? [String: Any]) ?? [:]).keys)
+        let ids = Set(((file.value(at: "shape") as? [[String: Any]]) ?? []).compactMap { $0["id"] as? String })
+        let clips = Set(imported.entries.compactMap { e in e.first { $0.0 == "id" }?.1 as? String })
+        // The group's name, and every clipping outline's `id` made from it, each a name the scene does not have.
+        var taken = groups.union(ids)
+        var group = name(forDrawing: drawing, taken: taken)
+        while clips.contains(where: { taken.contains("\(group)-\($0)") }) {
+            taken.insert(group)
+            group = name(forDrawing: drawing, taken: taken)
+        }
+        let entries: [[(String, Any)]] = imported.entries.map { e in
+            var out: [(String, Any)] = []
+            for (k, v) in e {
+                if k == "id" || k == "clip", let s = v as? String, clips.contains(s) { out.append((k, "\(group)-\(s)")) } else { out.append((k, v)) }
+                if k == "kind" { out.append(("in", group)) }
+            }
+            return out
+        }
+        let at = [Int(point.x.rounded()), Int(point.y.rounded())]
+        let end = Inserting.end(until: until, frames: frames)
+        let edit = Edit("Import SVG") { file in
+            if !still, file.value(at: "end") == nil { try file.set(end, at: "end") }
+            for e in entries { try file.append(e, to: "shape") }
+            let text = file.text
+            try file.setText(text + (text.hasSuffix("\n") ? "\n" : "\n\n") + "[group.\(group)]\nat = [\(at[0]), \(at[1])]\n")
+        }
+        return (edit, SceneFile.Address([.key("group"), .key(group)]), report(of: imported, from: drawing, as: "the group `\(group)`"))
+    }
+
+    /// What an SVG drawing dropped on a part of the Cast panel writes.
+    public enum PanelDrawing: Equatable {
+        /// The prop's text, the file it is written to in the part's `props/`, and the line to show.
+        case prop(text: String, file: URL, report: String)
+        /// Nothing, with the line to show: the drawing could not be read.
+        case nothing(String)
+    }
+
+    /// The drawing at `drawing` dropped on a part whose `props/` is `folder`: a prop named after the file, beside
+    /// the part's props without replacing one.
+    public static func onPanel(drawing: URL, intoProps folder: URL, part: String) -> PanelDrawing {
+        do {
+            let imported = try SVGImport(contentsOf: drawing)
+            let have = Set(((try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? [])
+                .filter { $0.pathExtension == "toml" }.map { $0.deletingPathExtension().lastPathComponent })
+            let name = name(forDrawing: drawing, taken: have)
+            return .prop(text: imported.text, file: folder.appendingPathComponent("\(name).toml"),
+                         report: report(of: imported, from: drawing, as: "the prop `\(name)` in \(part)"))
+        } catch {
+            return .nothing("\(error)")
+        }
     }
 
     // MARK: pictures

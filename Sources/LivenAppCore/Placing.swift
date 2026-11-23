@@ -166,6 +166,9 @@ public enum Placing {
         let item = layout.items[i]
         guard let address = item.address else { throw Refusal(message: "a prop's own shapes are written in the prop's file") }
         if let r = refusal(address, in: layout) { throw r }
+        if current(address + "op", file) != nil {
+            throw Refusal(message: "`\(address)` is built by `op` from the shapes in its `of`, and stands where they do: move them")
+        }
         let outline = item.outline!, holders = item.holders!
         // The space its keys are written in: its group's, or the one a thing in no group is measured from, which
         // is the frame's for a scene and the prop's own for a prop drawn alone.
@@ -223,6 +226,9 @@ public enum Placing {
                 }
             case .move(_, let m):
                 let m = try own(m, of: address, file)
+                if current(m + "along", file) != nil {
+                    throw Refusal(message: "`\(address)` stands at the end of a move along a path, which ends where the path does: move the path")
+                }
                 out.append(pair(m + "to", numbers(current(m + "to", file)) ?? [0, 0], d.x, d.y))
             }
         }

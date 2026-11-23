@@ -175,6 +175,7 @@ final class LivenKitTests: XCTestCase {
             if kind == "symbol" { shapes += "name = \"star\"\n" }
             if kind == "text" { shapes += "text = \"A\"\n" }
             if kind == "mark" { shapes += "state = \"working\"\n" }
+            if kind == "path" { shapes += "d = \"M 0 0 L 20 10\"\n" }
         }
         let d = try drawing("size = [800, 200]\nend = 1\n\n[style]\nname = \"liven\"\n[style.palette]\nblue = \"#123456\"\n\n" + shapes)
         XCTAssertEqual(d.env.style.name, "liven")
@@ -732,8 +733,9 @@ final class LivenKitTests: XCTestCase {
 
         // A colour param reaches the shape, and a `$` no name follows is a `$`.
         let blue = try XCTUnwrap(plain.actors[1].shape as? Block), orange = try XCTUnwrap(given.actors[1].shape as? Block)
-        XCTAssertEqual(blue.fill, try plain.env.style.color("blue"))
-        XCTAssertEqual(orange.fill, try given.env.style.color("orange"))
+        guard case .color(let bluePaint) = blue.paint.fill, case .color(let orangePaint) = orange.paint.fill else { return XCTFail("not colours") }
+        XCTAssertEqual(bluePaint, try plain.env.style.color("blue"))
+        XCTAssertEqual(orangePaint, try given.env.style.color("orange"))
         XCTAssertEqual((plain.actors[2].shape as? Word)?.text, "$ ls")
 
         // The two ways a `$name` is answered.
@@ -805,8 +807,10 @@ final class LivenKitTests: XCTestCase {
             .contains("`shape[0].with.lid` is not a param of the prop `lamp` (it has: glass, lit)"))
         XCTAssertTrue(message { _ = try self.staged(use, props: ["lamp": "[params]\nlit = 1\n" + shape + "color = \"$tint\"\n"]) }
             .contains("`prop lamp: shape[0].color` asks for `$tint`, which is not a param of the prop `lamp` (it has: lit)"))
-        XCTAssertTrue(message { _ = try self.staged(use, props: ["lamp": shape + "id = \"x\"\n"]) }
-            .contains("`prop lamp: shape[0].id` is not a key here: a prop's shape cannot have"))
+        // A prop's shape may name itself, its `id` its own in each use; where it stands belongs to the scene.
+        XCTAssertTrue(message { _ = try self.staged(use, props: ["lamp": shape + "in = \"x\"\n"]) }
+            .contains("`prop lamp: shape[0].in` is not a key here: a prop's shape cannot have `in`, `on`, `prop` or `tuck`"))
+        XCTAssertNoThrow(try self.staged(use, props: ["lamp": shape + "id = \"x\"\n"]))
         XCTAssertTrue(message { _ = try self.staged(use, props: ["lamp": "end = 2\n" + shape]) }
             .contains("prop `lamp`: `end` is not a key here (known: about, params, shape, template)"))
         XCTAssertTrue(message { _ = try self.staged(use + "kind = \"rect\"\n", props: ["lamp": shape]) }.contains("`shape[0].kind` is not a key here"))

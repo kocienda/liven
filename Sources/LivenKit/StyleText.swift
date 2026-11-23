@@ -5,7 +5,7 @@ import Foundation
 /// a style file, or the style a scene is drawn in, its `[style]` overrides applied.
 public extension Style {
     /// The keys a style file may write at its top level, and so the keys that tell a style file from a scene.
-    static let fileKeys: Set<String> = ["name", "ground", "palette", "shadow", "motion", "type"]
+    static let fileKeys: Set<String> = ["name", "ground", "palette", "shadow", "motion", "type", "gradient"]
 
     /// The style `argument` names. With none, the style `style` names, else `tug`. A file that holds only a style's
     /// keys is that style; any other file is a scene, and the style is the one it is drawn in, or `style` in its place
@@ -30,7 +30,8 @@ public extension Style {
         return try sceneStyle(Table(values, path: ""), at: url, style: style, styles: styles)
     }
 
-    /// The style as TOML: its name, then its ground, palette, shadow, motion and type, each value written out.
+    /// The style as TOML: its name, then its ground, palette, shadow, motion and type, each value written out, and
+    /// its gradients by name.
     var toml: String {
         var lines = ["name = \(Self.quoted(name))", "", "[ground]"]
         lines.append("color = \(Self.quoted(ground.color))")
@@ -46,7 +47,22 @@ public extension Style {
         lines += ["", "[motion]", "flight = \(motion.flight)", "tuck = \(motion.tuck)", "clear = \(motion.clear)",
                   "move = \(motion.move)", "spin = \(motion.spin)"]
         lines += ["", "[type]", "font = \(Self.quoted(font))"]
+        for name in gradients.keys.sorted() {
+            lines += ["", "[gradient.\(Self.key(name))]"]
+            for (k, v) in gradients[name]!.pairs { lines.append("\(k) = \(Self.value(v))") }
+        }
         return lines.joined(separator: "\n") + "\n"
+    }
+
+    /// A gradient's value as TOML: a colour, a number, a flag, or its stops.
+    private static func value(_ v: Any) -> String {
+        switch v {
+        case let s as String: return quoted(s)
+        case let b as Bool: return b ? "true" : "false"
+        case let d as Double: return "\(d)"
+        case let list as [Any]: return "[" + list.map(value).joined(separator: ", ") + "]"
+        default: return "\(v)"
+        }
     }
 
     /// A TOML basic string.

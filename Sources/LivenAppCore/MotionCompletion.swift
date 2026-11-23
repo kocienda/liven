@@ -79,9 +79,22 @@ public enum MotionPreview {
     /// How many frames a preview loops through.
     public static let frames = 24
 
-    /// A move on a rounded square in the middle, named at the hold's end.
+    /// A move on a rounded square in the middle, named at the hold's end; a move that draws a stroke, on a curving
+    /// line across the middle.
     public static func scene(for move: Move) -> String {
         let end = hold + move.dur + hold
+        let thing = move.act == "draw" ? """
+            kind = "path"
+            d = "M 30 130 C 60 40, 100 40, 100 100 S 140 160, 170 70"
+            stroke = "blue"
+            stroke_width = 10
+            size = [200, 200]
+            """ : """
+            kind = "rect"
+            color = "blue"
+            radius = 18
+            size = [90, 90]
+            """
         return """
             size = [200, 200]
             fps = 24
@@ -91,10 +104,7 @@ public enum MotionPreview {
             name = "liven"
 
             [[shape]]
-            kind = "rect"
-            color = "blue"
-            radius = 18
-            size = [90, 90]
+            \(thing)
             at = [100, 100]
             \(move.role.rawValue) = { move = "\(move.name)", at = \(hold) }
 

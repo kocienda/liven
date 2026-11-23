@@ -29,11 +29,15 @@ public protocol Drawing {
     /// panels.
     func image(at t: Double, scale: Double, ground: Bool) throws -> CGImage
     func writeFrame(at t: Double, to url: URL) throws
+    /// What `--guides` draws over the frame at `t`: each path's points and each move's track. None for a drawing
+    /// with no paths of its own.
+    func guides(at t: Double) -> Guides
 }
 
 public extension Drawing {
     var fadeOut: (at: Double, dur: Double)? { nil }
     var isStill: Bool { false }
+    func guides(at t: Double) -> Guides { Guides() }
     var frames: Int { Int((until * env.fps).rounded(.up)) + 1 }
     /// The files it was drawn from: the scene, its style file, its props and pictures (`Env.sources`).
     var sources: [URL] { env.sources }

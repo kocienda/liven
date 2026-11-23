@@ -457,4 +457,46 @@ final class StylingTests: XCTestCase {
         // The new file stands alone: it draws the same with no styles folder at all.
         XCTAssertEqual(try frames(toned, styles: nil, every: 3), tonedBefore)
     }
+
+    /// A scene whose shapes name a gradient of its own draws the same after Save as New Style, which writes the
+    /// gradient into the new file and takes it out of the scene, and after Embed Style, which keeps it in the scene.
+    func testGradientsSurviveSaveAsNewStyleAndEmbedStyle() throws {
+        let styles = scratch.appendingPathComponent("styles")
+        let text = """
+        size = [400, 300]
+
+        [style]
+        palette = { lime = "#88cc00" }
+
+        [style.gradient.dusk]
+        stops = [[0, "lime"], [0.5, "white"], [1, "violet"]]
+        angle = 45
+
+        [[shape]]
+        kind = "rect"
+        color = "dusk"
+        stroke = { from = "red", to = "blue", radial = true }
+        at = [200, 150]
+        size = [300, 200]
+
+        """
+        let scene = try write(text, "work/dusk.toml")
+        let before = try frames(scene, styles: styles, every: 1)
+        try saveAsNewStyle(scene, to: styles.appendingPathComponent("dusk.toml"), styles: styles)
+        let saved = try String(contentsOf: styles.appendingPathComponent("dusk.toml"), encoding: .utf8)
+        XCTAssertTrue(saved.hasSuffix("\n[gradient.dusk]\nstops = [[0, \"lime\"], [0.5, \"white\"], [1, \"violet\"]]\nangle = 45\n"), saved)
+        let file = try SceneFile(contentsOf: scene)
+        XCTAssertNil(file.value(at: "style.gradient"))
+        XCTAssertFalse(Styling.hasOverrides(in: file))
+        XCTAssertEqual(try frames(scene, styles: styles, every: 1), before)
+
+        // Embedded, the style's gradient is the scene's own, and the scene draws the same with no styles folder.
+        let style = try loadDrawing(scene: scene, styles: styles, lenient: true).env.style
+        let embedded = try made(Styling.embed(style), on: try String(contentsOf: scene, encoding: .utf8))
+        let alone = try write(embedded, "elsewhere/dusk.toml")
+        XCTAssertEqual(try frames(alone, styles: nil, every: 1), before)
+        XCTAssertTrue(Styling.hasOverrides(in: try SceneFile(text: embedded)))
+        // Revert to Style takes the scene's gradients with its other overrides.
+        XCTAssertNil(try SceneFile(text: try made(Styling.revert(), on: embedded)).value(at: "style.gradient"))
+    }
 }

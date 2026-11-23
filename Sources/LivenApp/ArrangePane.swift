@@ -3,7 +3,8 @@
 // (`Measuring`), with a caption naming that key where it is not the resting one, and a typed number is set whole in
 // it. While the thing or a group it is in is in motion the three are greyed under one line saying so, as the canvas
 // refuses the drag. Under them, for a shape: its Shadow, and the group it is In and the part it is On as plain text,
-// which are shown and not changed here. A thing's name is the Name pane's (`NamePane`), which heads its panes.
+// which are shown and not changed here; and for a shape or a group, its Clip, a pop-up of the outlines the scene
+// names. A thing's name is the Name pane's (`NamePane`), which heads its panes.
 
 import AppKit
 import LivenAppCore
@@ -98,7 +99,15 @@ import LivenKit
         let position = PaneStack("Position", [head, row([("X", x), ("Y", y)]), placeKey])
         let size = PaneStack("Size", [sides, scaled, fitted, sizeKey])
         let rotate = PaneStack("Rotate", [turn, angleKey])
-        guard shape else { return [position, size, rotate] }
+        let clip = LabelRow("Clip", NamesChoice(width: ShapePane.control, none: "None", names: { [weak ctx] in
+            guard let ctx, let file = ctx.file else { return [] }
+            return FieldValue.outlines(in: file, except: ctx.one)
+        }, get: { [weak ctx] in ctx?.written("clip") as? String }, set: { [weak ctx] in ctx?.set("clip", named: "Clip", $0) }))
+        guard shape else {
+            // A group clips its shapes as a shape clips itself; a prop's use is placed and not clipped here.
+            let group = ctx.one?.steps.first == .key("group")
+            return [position, size, rotate] + (group ? [PaneStack(nil, [clip])] : [])
+        }
 
         let shadow = Check("Shadow", get: { [weak ctx] in
             guard let ctx, let one = ctx.one, let file = ctx.file else { return true }
@@ -114,8 +123,8 @@ import LivenKit
             }
         }
         // A prop's shape stands in no group, so neither In nor On is shown in a prop's window.
-        if ctx.document?.isProp == true { return [position, size, rotate, PaneStack(nil, [shadow])] }
-        return [position, size, rotate, PaneStack(nil, [shadow, placed("In") { $0.in }, placed("On") { $0.on }])]
+        if ctx.document?.isProp == true { return [position, size, rotate, PaneStack(nil, [shadow, clip])] }
+        return [position, size, rotate, PaneStack(nil, [shadow, clip, placed("In") { $0.in }, placed("On") { $0.on }])]
     }
 }
 
@@ -179,6 +188,59 @@ final class Check: NSButton, Refreshing {
     @objc private func toggled(_ sender: Any?) { set(state == .on) }
 
     func refresh() { state = get() ? .on : .off }
+}
+
+/// A pop-up of names that change with the scene: `none` first, which takes the key away, then the names in order. A
+/// name the file says that is not among them is shown under a rule, as written, so the pop-up never misstates it.
+final class NamesChoice: NSPopUpButton, Refreshing {
+    private let none: String
+    private let names: () -> [String]
+    private let get: () -> String?
+    private let set: (String?) -> Void
+    private var built: [String]?
+
+    init(width: CGFloat, none: String, names: @escaping () -> [String], get: @escaping () -> String?, set: @escaping (String?) -> Void) {
+        self.none = none
+        self.names = names
+        self.get = get
+        self.set = set
+        super.init(frame: .zero, pullsDown: false)
+        controlSize = .small
+        font = .systemFont(ofSize: NSFont.systemFontSize(for: .small))
+        target = self
+        action = #selector(chose(_:))
+        sized(self, width, nil)
+        refresh()
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    func refresh() {
+        let now = get()
+        let listed = names()
+        let key = listed + ["|", now.flatMap { listed.contains($0) ? nil : $0 } ?? ""]
+        if key != built {
+            built = key
+            removeAllItems()
+            addItem(withTitle: none)
+            if !listed.isEmpty { menu?.addItem(.separator()) }
+            for name in listed {
+                addItem(withTitle: name)
+                lastItem?.representedObject = name
+            }
+            if let now, !listed.contains(now) {
+                menu?.addItem(.separator())
+                addItem(withTitle: now)
+                lastItem?.representedObject = now
+            }
+        }
+        if let now, let i = itemArray.firstIndex(where: { ($0.representedObject as? String) == now }) { selectItem(at: i) } else { selectItem(at: 0) }
+    }
+
+    @objc private func chose(_ sender: Any?) {
+        let chosen = selectedItem?.representedObject as? String
+        if chosen != get() { set(chosen) }
+    }
 }
 
 /// A name and a word of plain text against the right margin; the row is gone while there is no word to show.

@@ -527,4 +527,89 @@ final class DroppingTests: XCTestCase {
         guard case .nothing(let why) = Dropping.onPanel(phone, into: shared, part: "Shared") else { return XCTFail("a prop is not a picture") }
         XCTAssertTrue(why.contains("is not a picture"), why)
     }
+
+    // MARK: SVG drawings
+
+    let badge = """
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+      <defs><clipPath id="left"><rect width="50" height="100"/></clipPath></defs>
+      <rect x="10" y="10" width="30" height="30" fill="#ff0000"/>
+      <circle cx="75" cy="25" r="15" fill="blue" clip-path="url(#left)"/>
+      <text x="10" y="90">hi</text>
+    </svg>
+    """
+
+    func testAnSVGIsADrawingAndNotAPicture() throws {
+        let svg = scratch.appendingPathComponent("Badge Icon.svg")
+        try write(badge, to: svg)
+        XCTAssertEqual(Dropping.read(svg, library: nil), .drawing(svg))
+        XCTAssertTrue(Cast.isImage(svg), "an SVG is an image to the system, so the drawing is told apart first")
+        XCTAssertEqual(Dropping.name(forDrawing: svg, taken: []), "badge-icon")
+        XCTAssertEqual(Dropping.name(forDrawing: svg, taken: ["badge-icon", "badge-icon-2"]), "badge-icon-3")
+        XCTAssertEqual(Dropping.name(forDrawing: scratch.appendingPathComponent("§.svg"), taken: []), "drawing")
+    }
+
+    /// On the canvas a drawing is one group of its shapes where it fell, its clip renamed after the group, written
+    /// as one edit that the scene draws.
+    func testOnTheCanvasADrawingLandsAsOneGroupWhereItFell() throws {
+        let svg = scratch.appendingPathComponent("badge.svg")
+        try write(badge, to: svg)
+        try write("size = [400, 300]\n\n[group.badge]\nat = [0, 0]\n\n[[shape]]\nkind = \"rect\"\nat = [20, 20]\nsize = [10, 10]\n", to: scene)
+        let file = try SceneFile(contentsOf: scene)
+        let (edit, address, report) = try Dropping.use(ofDrawing: svg, at: (x: 200.4, y: 150), in: file, until: 0, frames: 1, still: true)
+        XCTAssertEqual(edit.name, "Import SVG")
+        XCTAssertEqual(address, try SceneFile.Address(parsing: "group.badge-2"), "the name the scene had already is not taken")
+        XCTAssertEqual(report, "Imported badge.svg as the group `badge-2`: 3 shapes in a box of 100 × 100; not carried: text ×1.")
+        let after = try SceneFile(text: try Editing.preview(edit, on: file).text)
+        XCTAssertEqual(after.value(at: "group.badge-2.at") as? [Int], [200, 150])
+        let shapes = try XCTUnwrap(after.value(at: "shape") as? [[String: Any]])
+        XCTAssertEqual(shapes.count, 4)
+        XCTAssertEqual(shapes.dropFirst().map { $0["in"] as? String }, ["badge-2", "badge-2", "badge-2"])
+        XCTAssertEqual(shapes[1]["at"] as? [Int], [-25, -25])
+        XCTAssertEqual(shapes[2]["id"] as? String, "badge-2-clip-1")
+        XCTAssertEqual(shapes[3]["clip"] as? String, "badge-2-clip-1")
+        XCTAssertNil(after.value(at: "end"), "a still stays one")
+        let drawn = try loadDrawing(text: after.text, at: scene)
+        XCTAssertEqual((drawn as? Scene)?.layout(at: 0).items.filter { $0.address?.description.hasPrefix("shape") == true }.count, 4)
+        // A scene that moves is given its length, as Insert gives it.
+        let moving = try Editing.preview(try Dropping.use(ofDrawing: svg, at: (x: 0, y: 0), in: file, until: 3, frames: 90, still: false).0, on: file).text
+        XCTAssertEqual(try SceneFile(text: moving).value(at: "end") as? Int, 3)
+        // What does not read as SVG is said, and nothing is written.
+        let broken = scratch.appendingPathComponent("broken.svg")
+        try write("<html/>", to: broken)
+        XCTAssertThrowsError(try Dropping.use(ofDrawing: broken, at: (x: 0, y: 0), in: file, until: 0, frames: 1, still: true))
+    }
+
+    /// A clipping outline's `id` is made from the group's name, so a scene that has that `id` already moves the
+    /// group's name on rather than meeting it.
+    func testADrawingsClipIdMeetsNoNameTheSceneHas() throws {
+        let svg = scratch.appendingPathComponent("badge.svg")
+        try write(badge, to: svg)
+        try write("size = [400, 300]\n\n[[shape]]\nkind = \"rect\"\nid = \"badge-clip-1\"\nat = [20, 20]\nsize = [10, 10]\n", to: scene)
+        let file = try SceneFile(contentsOf: scene)
+        let (edit, address, _) = try Dropping.use(ofDrawing: svg, at: (x: 200, y: 150), in: file, until: 0, frames: 1, still: true)
+        XCTAssertEqual(address, try SceneFile.Address(parsing: "group.badge-2"))
+        let after = try Editing.preview(edit, on: file).text
+        XCTAssertNoThrow(try loadDrawing(text: after, at: scene))
+    }
+
+    /// On the Cast panel a drawing is a prop in that part's `props/`, beside the props it has.
+    func testOnTheCastPanelADrawingIsAPropOfThatPart() throws {
+        let svg = scratch.appendingPathComponent("badge.svg")
+        try write(badge, to: svg)
+        let props = library.folder(.props)
+        try write(dot, to: props.appendingPathComponent("badge.toml"))
+        guard case .prop(let text, let file, let report) = Dropping.onPanel(drawing: svg, intoProps: props, part: "Shared") else {
+            return XCTFail("the drawing was not taken")
+        }
+        XCTAssertEqual(file, props.appendingPathComponent("badge-2.toml"), "the part's own prop of that name is not replaced")
+        XCTAssertEqual(report, "Imported badge.svg as the prop `badge-2` in Shared: 3 shapes in a box of 100 × 100; not carried: text ×1.")
+        try write(text, to: file)
+        XCTAssertEqual(try PropFile(contentsOf: file).about, "Imported from badge.svg")
+        XCTAssertNoThrow(try loadDrawing(prop: file))
+        let broken = scratch.appendingPathComponent("broken.svg")
+        try write("not xml", to: broken)
+        guard case .nothing(let why) = Dropping.onPanel(drawing: broken, intoProps: props, part: "Shared") else { return XCTFail("a broken drawing was taken") }
+        XCTAssertTrue(why.contains("is not an SVG drawing that can be read"), why)
+    }
 }

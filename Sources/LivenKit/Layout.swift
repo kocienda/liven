@@ -215,7 +215,7 @@ extension Scene {
             if t <= leave { continue }
             if t < leave + m.dur { return nil }
             let holder = SceneLayout.Holder.move(index: k, address: m.address)
-            if m.to != nil { h.place = holder }
+            if m.to != nil || m.along != nil { h.place = holder }
             if m.size != nil || m.scale != nil { h.size = holder }
             h.tilt = holder
         }

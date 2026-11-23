@@ -51,8 +51,9 @@ final class ActingTests: XCTestCase {
         let engine: [String: [String]] = [
             "fly": ["land", "from", "from_at", "flight", "spin", "scale", "fade", "ease"],
             "appear": ["at", "dur", "scale", "spin", "ease"],
-            "move": ["at", "stagger", "dur", "to", "size", "scale", "tilt", "morph", "fade", "gone", "arc", "ease"],
+            "move": ["at", "stagger", "dur", "to", "size", "scale", "tilt", "morph", "fade", "gone", "arc", "ease", "d", "along", "orient"],
             "accent": ["at", "stagger", "dur", "scale", "by", "tilt", "fade", "wave", "count", "decay"],
+            "draw": ["at", "stagger", "dur", "from", "to", "ease"],
             "tuck": ["cell", "at", "stagger", "dur", "fit", "light", "ease"],
             "exit": ["at", "dur", "by", "fade", "ease", "scale", "spin"],
             "blink": ["at", "on", "off", "count", "stay"],
@@ -63,7 +64,7 @@ final class ActingTests: XCTestCase {
             XCTAssertEqual(Acting.keys(of: act).map(\.name).sorted(), engine[act]!.sorted(), act)
             XCTAssertEqual(Acting.keys(of: act).first?.required, true, act)
         }
-        XCTAssertEqual(Acting.keys(of: "move", group: true).map(\.name), ["at", "dur", "to", "scale", "tilt", "fade", "gone", "arc", "ease"])
+        XCTAssertEqual(Acting.keys(of: "move", group: true).map(\.name), ["at", "dur", "to", "scale", "tilt", "fade", "gone", "arc", "ease", "along", "orient"])
         XCTAssertEqual(Acting.keys(of: "accent", group: true).map(\.name), ["at", "dur", "scale", "by", "tilt", "fade", "wave", "count", "decay"])
         // A duration the file leaves out is the style's.
         var style = Style()
@@ -121,7 +122,7 @@ final class ActingTests: XCTestCase {
         XCTAssertEqual(Acting.addable(to: "shape[3]", in: hello, cells: []), ["move", "accent", "exit", "leave", "blink", "type"])
         XCTAssertEqual(Acting.addable(to: "shape[3]", in: hello, cells: ["a"]), ["move", "accent", "tuck", "exit", "leave", "blink", "type"])
         // A rect whose template gives the exit: nothing types but a text.
-        XCTAssertEqual(Acting.addable(to: "shape[0]", in: hello, cells: ["a"]), ["move", "accent", "tuck", "blink"])
+        XCTAssertEqual(Acting.addable(to: "shape[0]", in: hello, cells: ["a"]), ["move", "accent", "draw", "tuck", "blink"])
         let chirp = try SceneFile(text: try example("chirp"))
         XCTAssertEqual(Acting.addable(to: "group.cable", in: chirp, cells: ["a"]), ["move", "accent", "exit", "leave", "blink"])
         XCTAssertEqual(Acting.addable(to: "group.terminal", in: chirp, cells: ["a"]), ["fly", "appear", "enter", "move", "accent", "exit", "leave", "blink"])
@@ -147,7 +148,8 @@ final class ActingTests: XCTestCase {
             "blink": "blink = { at = 1.23 }",
             "type": "type = { at = 1.23 }",
         ]
-        for act in Acting.names {
+        // A text has no outline to draw; `draw` has its own test.
+        for act in Acting.names where act != "draw" {
             let edit = Acting.add(act, to: "shape[0]", at: 1.2345, cells: ["popup", "bar"])
             XCTAssertEqual(edit.name, "Add " + Acting.title(act))
             let text = try made(edit, on: scene)
@@ -175,6 +177,57 @@ final class ActingTests: XCTestCase {
         XCTAssertThrowsError(try made(Acting.add("tuck", to: "shape[0]", at: 1, cells: []), on: scene))
         XCTAssertThrowsError(try made(Acting.add("tuck", to: "group.cable", at: 1, cells: ["a"]), on: chirp))
         XCTAssertThrowsError(try made(Acting.add("appear", to: "group.cable", at: 1, cells: []), on: chirp))
+    }
+
+    func testADrawIsAddedToAnOutlineWithAStrokeToTrim() throws {
+        let url = package.appendingPathComponent("Examples/new.toml")
+        let head = "size = [1080, 1080]\nend = 4\n\n[[shape]]\n"
+        // A path with no colour is stroked in `ink` already: the draw alone is written.
+        let line = head + "kind = \"path\"\nd = \"M 0 0 L 10 10\"\nat = [540, 540]\nsize = [100, 100]\n"
+        let drawn = try made(Acting.add("draw", to: "shape[0]", at: 0.5, cells: []), on: line)
+        XCTAssertEqual(drawn, line + "draw = { at = 0.5 }\n")
+        XCTAssertNoThrow(try loadDrawing(text: drawn, at: url))
+        let row = try XCTUnwrap(Acting.rows(of: "shape[0]", in: try SceneFile(text: drawn)).first)
+        XCTAssertEqual(row.act, "draw")
+        XCTAssertEqual(try made(Acting.set(Acting.keys(of: "draw")[4], to: "0.5", in: row, of: "shape[0]"), on: drawn), line + "draw = { at = 0.5, to = 0.5 }\n")
+        // A filled rect has no stroke: the draw brings one in `ink`, so the scene reads.
+        let filled = head + "kind = \"rect\"\ncolor = \"blue\"\nat = [540, 540]\nsize = [100, 100]\n"
+        let outlined = try made(Acting.add("draw", to: "shape[0]", at: 1, cells: []), on: filled)
+        XCTAssertEqual(outlined, filled + "stroke = \"ink\"\ndraw = { at = 1 }\n")
+        XCTAssertNoThrow(try loadDrawing(text: outlined, at: url))
+        // One with `fill = false` is stroked in `ink`, and one with a stroke keeps it.
+        for given in ["fill = false\n", "stroke = \"teal\"\n"] {
+            XCTAssertEqual(try made(Acting.add("draw", to: "shape[0]", at: 1, cells: []), on: filled + given), filled + given + "draw = { at = 1 }\n")
+        }
+        // A second draw goes after the first, as a move does; a text and a group take none.
+        let twice = try made(Acting.add("draw", to: "shape[0]", at: 2, cells: []), on: drawn)
+        XCTAssertEqual(twice, line + "draw = [{ at = 0.5 }, { at = 2 }]\n")
+        XCTAssertFalse(Acting.addable(to: "shape[3]", in: try SceneFile(text: try example("hello")), cells: []).contains("draw"))
+        XCTAssertFalse(Acting.addable(to: "group.cable", in: try SceneFile(text: try example("chirp")), cells: []).contains("draw"))
+    }
+
+    func testAMoveTravelsAlongAPathAndTurnsWithIt() throws {
+        let url = package.appendingPathComponent("Examples/new.toml")
+        let text = "size = [1080, 1080]\nend = 4\n\n[[shape]]\nkind = \"path\"\nid = \"road\"\nd = \"M 0 0 L 100 0\"\nat = [540, 540]\nsize = [400, 100]\n\n[[shape]]\nkind = \"disc\"\nat = [340, 540]\nsize = [20, 20]\nmove = { at = 1 }\n"
+        let row = try XCTUnwrap(Acting.rows(of: "shape[1]", in: try SceneFile(text: text)).first)
+        let keys = Acting.keys(of: "move")
+        let along = try XCTUnwrap(keys.first { $0.name == "along" })
+        XCTAssertEqual(along.holds, .track)
+        let travelling = try made(Acting.set(along, to: "road", in: row, of: "shape[1]"), on: text)
+        let orient = try XCTUnwrap(keys.first { $0.name == "orient" })
+        let turning = try made(Acting.set(orient, on: true, in: row, of: "shape[1]"), on: travelling)
+        XCTAssertTrue(turning.hasSuffix("move = { at = 1, along = \"road\", orient = true }\n"), turning)
+        XCTAssertNoThrow(try loadDrawing(text: turning, at: url))
+        XCTAssertEqual(Acting.text(along, of: row, in: try SceneFile(text: turning)), "road")
+        // Path data is written as typed, and the move's `d` morphs a path's outline.
+        let data = try made(Acting.set(along, to: "M 0 0 L 50 50", in: row, of: "shape[1]"), on: text)
+        XCTAssertTrue(data.hasSuffix("move = { at = 1, along = \"M 0 0 L 50 50\" }\n"), data)
+        let morph = try XCTUnwrap(keys.first { $0.name == "d" })
+        let bending = text.replacingOccurrences(of: "size = [400, 100]\n", with: "size = [400, 100]\nmove = { at = 1 }\n")
+        let bend = try XCTUnwrap(Acting.rows(of: "shape[0]", in: try SceneFile(text: bending)).first)
+        let bent = try made(Acting.set(morph, to: "M 0 0 L 100 100", in: bend, of: "shape[0]"), on: bending)
+        XCTAssertTrue(bent.contains("move = { at = 1, d = \"M 0 0 L 100 100\" }\n"), bent)
+        XCTAssertNoThrow(try loadDrawing(text: bent, at: url))
     }
 
     func testASecondMoveWrapsTheFirstAndGoesAfterIt() throws {
@@ -243,7 +296,7 @@ final class ActingTests: XCTestCase {
         let moveIn = try XCTUnwrap(try catalog.move(named: "move-in"))
         let keys = Acting.keys(forMove: moveIn, catalog: catalog)
         XCTAssertEqual(keys.map(\.name), ["move", "at", "dur", "ease", "side"])
-        XCTAssertEqual(keys[0].holds, .choice(["fade-in", "move-in", "pop", "scale-up", "drop", "rise", "spin-in"]))
+        XCTAssertEqual(keys[0].holds, .choice(["fade-in", "move-in", "pop", "scale-up", "drop", "rise", "spin-in", "draw-on"]))
         XCTAssertEqual(keys.map(\.fallback), [nil, "0", "0.6", "out-cubic", "left"])
         XCTAssertEqual(keys[4].holds, .choice(["bottom", "left", "right", "top"]))
         let fade = try XCTUnwrap(try catalog.move(named: "fade-out"))

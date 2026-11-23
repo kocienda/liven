@@ -54,11 +54,11 @@ public struct SceneSchedule {
     }
 
     public struct Act: Equatable {
-        /// The act's key in the file: `fly`, `appear`, `move`, `accent`, `tuck`, `exit`, `blink` or `type`.
+        /// The act's key in the file: `fly`, `appear`, `move`, `accent`, `draw`, `tuck`, `exit`, `blink` or `type`.
         public let name: String
-        /// For a move or an accent, its place among the thing's moves or accents; nil for every other act.
+        /// For a move, an accent or a draw, its place among the thing's moves, accents or draws; nil for every other act.
         public let move: Int?
-        /// For a move or an accent, where the file writes it (`shape[3].move[1]`); nil otherwise.
+        /// For a move, an accent or a draw, where the file writes it (`shape[3].move[1]`); nil otherwise.
         public let address: SceneFile.Address?
         /// When it begins and ends, as the drawing has them: a fly from its take-off to `land`; an appear from `at`
         /// to when it has grown to its size; a move, accent, tuck or exit from its start, staggered by index, for its
@@ -210,6 +210,10 @@ extension Scene {
         for (k, c) in a.accents.enumerated() {
             let start = c.at + a.index * c.stagger
             acts.append(Act(name: "accent", move: k, address: c.address, start: start, end: start + c.dur, dark: [], named: named(c.named)))
+        }
+        for (k, d) in a.draws.enumerated() {
+            let start = d.at + a.index * d.stagger
+            acts.append(Act(name: "draw", move: k, address: d.address, start: start, end: start + d.dur, dark: [], named: named(d.named)))
         }
         if let k = a.tuck {
             let start = k.at + a.index * k.stagger

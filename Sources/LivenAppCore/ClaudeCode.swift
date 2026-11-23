@@ -179,9 +179,16 @@ public enum ClaudeCode {
         }
         if let checker, let pictures {
             lines.append("To see a moment of the scene, draw it with `\(checker.path) still \(scene.path) --at <seconds> --out \(pictures.path)/<name>.png\(lookup)` and read the PNG. Draw stills only into `\(pictures.path)`, never beside the scene. Whenever your change is something to be seen, such as a pose, a direction or a colour, draw a still of it and read it before you finish. To see motion, `\(checker.path) still \(scene.path) --strip <from>,<to>,8 --out \(pictures.path)/<name>.png\(lookup)` draws eight moments of a stretch of time in one picture, each over its time; whenever your change is motion, draw a strip of it and read it before you finish.")
+            lines.append(guiding("add `--guides` to the still or the strip"))
         }
         lines.append("Finish with one or two sentences saying what you changed.")
         return lines.joined(separator: "\n\n")
+    }
+
+    /// How the AI is told to look at a path it wrote, the same through either connection but for how it asks for the
+    /// guides: `how` is that, as a clause.
+    public static func guiding(_ how: String) -> String {
+        "Whenever you write or change a `path`'s `d`, or a move's `d` or `along`, draw it with its guides and look before you finish: \(how), and each anchor is drawn as a dot, each control point as a smaller dot on a hairline to its anchor, and each move's `along` as a hairline. Beziers written without looking are usually wrong; the handles show what the numbers did."
     }
 
     /// How the AI is told to name what it makes, the same through either connection.
