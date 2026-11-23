@@ -1,4 +1,5 @@
-// The library: one folder the user chooses, holding `styles/`, `props/`, `pictures/`, `fonts/` and `templates/`, and what the app does
+// The library: one folder the user chooses, holding `styles/`, `props/`, `pictures/`, `fonts/`, `templates/`, `moves/`,
+// `behaviors/` and `bingo/` (the shared `<name>.bingo` programs every scene's formulas may call), and what the app does
 // with it that needs no window. What each section lists is what the folders hold; nothing is made until something
 // is saved into it. A style is named from the library, so one change restyles every scene. A prop is content: a
 // scene that takes one gets its own copy in `props/` beside it, with the pictures the prop names, so the scene
@@ -18,7 +19,7 @@ public struct Library: Equatable {
     }
 
     public enum Section: String, CaseIterable {
-        case props, pictures, styles, templates, moves, fonts
+        case props, pictures, styles, templates, moves, fonts, behaviors, bingo
 
         /// The section's name as the panel heads it.
         public var title: String {
@@ -29,6 +30,8 @@ public struct Library: Equatable {
             case .templates: return "Templates"
             case .moves: return "Moves"
             case .fonts: return "Fonts"
+            case .behaviors: return "Behaviors"
+            case .bingo: return "Bingo"
             }
         }
     }
@@ -71,9 +74,9 @@ public struct Library: Equatable {
     }
 
     /// The folders a panel watches for this library and a scene: the sections, there or not, and the scene's own
-    /// `props/`, `pictures/`, `moves/` and `fonts/`.
+    /// `props/`, `pictures/`, `moves/`, `fonts/`, `behaviors/` and `bingo/`.
     public func watched(scene: URL?) -> [URL] {
-        Section.allCases.map(folder) + (scene.map { [Library.propsFolder(of: $0), Cast.picturesFolder(of: $0), Library.movesFolder(of: $0), Cast.fontsFolder(of: $0)] } ?? [])
+        Section.allCases.map(folder) + (scene.map { [Library.propsFolder(of: $0), Cast.picturesFolder(of: $0), Library.movesFolder(of: $0), Cast.fontsFolder(of: $0), Library.behaviorsFolder(of: $0), Library.bingoFolder(of: $0)] } ?? [])
     }
 
     /// `props/` beside a scene, where the engine looks for the props it uses.
@@ -84,6 +87,16 @@ public struct Library: Equatable {
     /// `moves/` beside a scene, where the engine looks first for the moves it names.
     public static func movesFolder(of scene: URL) -> URL {
         scene.deletingLastPathComponent().appendingPathComponent("moves", isDirectory: true)
+    }
+
+    /// `behaviors/` beside a scene, where the engine looks first for the behaviors it names.
+    public static func behaviorsFolder(of scene: URL) -> URL {
+        scene.deletingLastPathComponent().appendingPathComponent("behaviors", isDirectory: true)
+    }
+
+    /// `bingo/` beside a scene, whose programs the engine reads before the library's.
+    public static func bingoFolder(of scene: URL) -> URL {
+        scene.deletingLastPathComponent().appendingPathComponent("bingo", isDirectory: true)
     }
 
     /// A scene's own props, the panel's "This Scene": every prop of `props/` beside it, by name.
@@ -198,6 +211,15 @@ public struct MoveCopy: Equatable {
     public static func taking(_ move: Move, into scene: URL) -> MoveCopy? {
         guard let source = move.source else { return nil }
         let folder = Library.movesFolder(of: scene)
+        if source.deletingLastPathComponent().standardizedFileURL == folder.standardizedFileURL { return nil }
+        return MoveCopy(from: source, to: folder.appendingPathComponent(source.lastPathComponent))
+    }
+
+    /// The copy the use of `behavior` in `scene` needs, as a move's is: nil for a built-in, and for a behavior the
+    /// scene's own `behaviors/` gives.
+    public static func taking(behavior: Behavior, into scene: URL) -> MoveCopy? {
+        guard let source = behavior.source else { return nil }
+        let folder = Library.behaviorsFolder(of: scene)
         if source.deletingLastPathComponent().standardizedFileURL == folder.standardizedFileURL { return nil }
         return MoveCopy(from: source, to: folder.appendingPathComponent(source.lastPathComponent))
     }

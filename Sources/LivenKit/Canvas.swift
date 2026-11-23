@@ -57,6 +57,27 @@ public final class Env {
     /// The fonts this scene may name. Making it registers the two folders' font files for the process, so it is
     /// made before a frame is drawn.
     public private(set) lazy var fontCatalog = FontCatalog(beside: (movesBeside ?? folder).appendingPathComponent("fonts", isDirectory: true), library: fonts)
+    /// The library's `behaviors/` folder, when the caller says: behaviors are looked for in `behaviors/` beside the
+    /// scene first, then here, then among the built-ins.
+    public let behaviors: URL?
+    /// The behaviors this scene may name, each folder's read as it is first asked for.
+    public private(set) lazy var behaviorCatalog = BehaviorCatalog(folders: [(movesBeside ?? folder).appendingPathComponent("behaviors", isDirectory: true)] + (behaviors.map { [$0] } ?? []))
+    /// The library's `bingo/` folder, when the caller says: shared `let` and `fn` lines are read from `bingo/`
+    /// beside the scene first, then here.
+    public let bingo: URL?
+    /// The shared `let`s and `fn`s every file under this scene gets below its own, each folder read once.
+    public private(set) lazy var shared = SharedBingo(folders: [(movesBeside ?? folder).appendingPathComponent("bingo", isDirectory: true)] + (bingo.map { [$0] } ?? []))
+    private var sharedListed = false
+    /// The shared program, its files added to `sources` the first time it is asked for, so a viewer redraws when
+    /// one of them changes.
+    func sharedProgram() throws -> Bingo.Program {
+        let program = try shared.program()
+        if !sharedListed {
+            sharedListed = true
+            sources += shared.files
+        }
+        return program
+    }
     /// The style's face at a size, which may be a font file the scene or the library carries; the system's bold
     /// where nothing has it.
     func type(_ size: Double) -> NSFont { fontCatalog.styleFont(style, size) ?? NSFont.boldSystemFont(ofSize: size) }
@@ -89,9 +110,9 @@ public final class Env {
         lock.unlock()
     }
 
-    public init(width: Double, height: Double, fps: Double, style: Style, bindings: Bindings, folder: URL, lenient: Bool, props: URL? = nil, moves: URL? = nil, fonts: URL? = nil) {
+    public init(width: Double, height: Double, fps: Double, style: Style, bindings: Bindings, folder: URL, lenient: Bool, props: URL? = nil, moves: URL? = nil, fonts: URL? = nil, behaviors: URL? = nil, bingo: URL? = nil) {
         self.width = width; self.height = height; self.fps = fps
-        self.style = style; self.bindings = bindings; self.folder = folder; self.lenient = lenient; self.props = props; self.moves = moves; self.fonts = fonts
+        self.style = style; self.bindings = bindings; self.folder = folder; self.lenient = lenient; self.props = props; self.moves = moves; self.fonts = fonts; self.behaviors = behaviors; self.bingo = bingo
     }
 
     /// A rect a scene named: four numbers written out, or a name the bindings resolve.

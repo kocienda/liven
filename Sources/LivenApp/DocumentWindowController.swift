@@ -1290,7 +1290,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         // The name it has, or none left empty, is no change.
         if (Renaming.name(of: address, in: file) ?? "") == name.trimmingCharacters(in: .whitespacesAndNewlines) { return }
         if selection.addresses != [address] { selection = Selection([address], scope: selection.scope) }
-        run(Renaming.command(address, to: name, in: file))
+        run(Renaming.command(address, to: name, in: file, behaviors: drawing?.env.behaviorCatalog ?? BehaviorCatalog(folders: [])))
     }
 
     /// A beat's name typed in its marker: Rename Beat, every time that names it following; or why not, in the bar.
@@ -1594,7 +1594,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
                 own = copy.destination
                 if !copy.left.isEmpty { notice = "`\(copy.name)` was copied without: " + copy.left.joined(separator: "; ") + "." }
             }
-            let motion = try Dropping.motion(of: own, in: scene, styles: Settings().stylesFolder)
+            let settings = Settings()
+            let motion = try Dropping.motion(of: own, in: scene, styles: settings.stylesFolder, behaviors: settings.library?.folder(.behaviors), bingo: settings.library?.folder(.bingo))
             let at = point.map { (x: Double($0.x), y: Double($0.y)) } ?? (x: drawing.env.width / 2, y: drawing.env.height / 2)
             let (edit, address) = Dropping.use(of: taking.name, at: at, in: file, until: drawing.until, frames: drawing.frames,
                                                still: drawing.isStill, motion: motion)
@@ -2118,21 +2119,25 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         var context = promptContext(for: text)
         if let completion = motionCompletion {
             let frame = drawing.map { (w: $0.env.width, h: $0.env.height) }
-            context.motions = MotionMentions.definitions(in: text, catalog: completion.catalog, frame: frame)
+            context.motions = MotionMentions.definitions(in: text, catalog: completion.catalog, behaviors: completion.behaviors, frame: frame)
         }
         if let fonts = fontCompletion { context.fonts = FontMentions.definitions(in: text, fonts: fonts) }
         doc.send(text, context: context) { [weak self] in self?.showPrompt() }
     }
 
-    /// The prompt's completions, made again as the scene or the library changes: `!` over the scene's moves as it
-    /// draws now (its own `moves/`, the library's and the built-ins) and the curves, `&` over the faces a scene may name, and `@` over the cast, which the
+    /// The prompt's completions, made again as the scene or the library changes: `!` over the scene's moves and
+    /// behaviors as it draws now (its own, the library's and the built-ins) and the curves, `&` over the faces a scene may name, and `@` over the cast, which the
     /// provider reads from its folders as it is asked.
     private func showMotionCompletion() {
         let library = Settings().library?.folder(.moves)
+        let behaviorsFolder = Settings().library?.folder(.behaviors), bingo = Settings().library?.folder(.bingo)
         let scene = doc.isProp ? nil : doc.fileURL
         let catalog = drawing?.env.catalog
             ?? MotionCatalog(folders: (scene.map { [Library.movesFolder(of: $0)] } ?? []) + (library.map { [$0] } ?? []))
-        let completion = MotionCompletion(catalog: catalog, scene: scene, moves: library)
+        let behaviors = drawing?.env.behaviorCatalog
+            ?? BehaviorCatalog(folders: (scene.map { [Library.behaviorsFolder(of: $0)] } ?? []) + (behaviorsFolder.map { [$0] } ?? []))
+        let completion = MotionCompletion(catalog: catalog, behaviors: behaviors, scene: scene, moves: library,
+                                          behaviorsFolder: behaviorsFolder, bingo: bingo)
         motionCompletion = completion
         prompt.completion = completion
         let cast = CastCompletion(scene: scene, library: Settings().library, style: scene == nil ? nil : doc.scene?.file.map { Styling.current(in: $0) },
@@ -2171,7 +2176,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         switch entry.kind {
         case .prop:
             let style = doc.isProp ? nil : doc.scene?.file.map { Styling.current(in: $0) }
-            image = LibraryPictures.prop(file, style: style, styles: Settings().stylesFolder)
+            let settings = Settings()
+            image = LibraryPictures.prop(file, style: style, styles: settings.stylesFolder, behaviors: settings.library?.folder(.behaviors), bingo: settings.library?.folder(.bingo))
         case .picture:
             image = LibraryPictures.picture(file)
         case .font:

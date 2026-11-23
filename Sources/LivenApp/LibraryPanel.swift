@@ -237,13 +237,14 @@ final class LibraryPanel: NSView {
 
     /// Shows the item's picture: the one already drawn, or one drawn now off the main thread.
     private func picture(for view: LibraryItemView) {
-        let styles = Settings().stylesFolder, style = self.style, file = view.member.file
+        let settings = Settings(), styles = settings.stylesFolder, style = self.style, file = view.member.file
+        let behaviors = settings.library?.folder(.behaviors), bingo = settings.library?.folder(.bingo)
         let key: String
         let draw: () -> CGImage?
         switch view.member.kind {
         case .prop:
             key = "prop \(file.path) \(style ?? "")"
-            draw = { LibraryPictures.prop(file, style: style, styles: styles) }
+            draw = { LibraryPictures.prop(file, style: style, styles: styles, behaviors: behaviors, bingo: bingo) }
         case .picture:
             key = "picture \(file.path)"
             draw = { LibraryPictures.picture(file) }

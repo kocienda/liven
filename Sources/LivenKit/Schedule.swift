@@ -194,7 +194,7 @@ extension Scene {
             up = groups[i].parent
         }
         return SceneSchedule.Item(kind: kind, address: address, parent: a.parent.flatMap { groups[$0].address }, arrives: arrives, leaves: Scene.gone(a, groups: groups), acts: acts(a),
-                                   hidden: hidden(a), locked: locked(a), copy: a.copy, inLaterCopy: inLaterCopy(a), framed: Scene.frameKeys.filter { a.frame[$0] != nil },
+                                   hidden: hidden(a), locked: locked(a), copy: a.copy, inLaterCopy: inLaterCopy(a), framed: Scene.frameKeys.filter { a.frame[$0]?.isEmpty == false },
                                    simulation: simulationSpan(a), simulationAddress: a.simulation == nil ? nil : SceneFile.Address(address.steps + [.key("physics")]))
     }
 

@@ -337,4 +337,60 @@ final class RenamingTests: XCTestCase {
         guard case .saved(_, _) = Editing.undo(step, on: file, check: draws) else { return XCTFail("not undone") }
         XCTAssertEqual(try String(contentsOf: scene, encoding: .utf8), text)
     }
+
+    /// A behavior's use names a thing by its `thing` and `place` params, one use or each of a list; a choice's
+    /// option and a time that happen to share the old name are left as they are, since the catalog says what each is.
+    func testABehaviorsThingAndPlaceParamsAreCarried() throws {
+        let behaviors = folder.appendingPathComponent("behaviors", isDirectory: true)
+        try FileManager.default.createDirectory(at: behaviors, withIntermediateDirectories: true)
+        let lean = """
+            summary = "Leans one way from a moment."
+            [params]
+            side = "left"
+            from = { kind = "time", default = 0 }
+            [choices.side.left]
+            lean = -10
+            [choices.side.ball]
+            lean = 10
+            [frame]
+            tilt = "= pose + (if t > $from then $lean else 0)"
+            """
+        try Data(lean.utf8).write(to: behaviors.appendingPathComponent("lean.toml"))
+        let catalog = BehaviorCatalog(folders: [behaviors])
+        let text = """
+            size = [800, 600]
+            end = 2
+
+            [beats]
+            ball = 1
+
+            [[shape]]
+            kind = "disc"
+            id = "ball"
+            at = [100, 100]
+            size = 20
+
+            [[shape]]
+            kind = "disc"
+            id = "tail"
+            at = [0, 0]
+            size = 10
+            behave = { use = "follow", of = "ball" }
+
+            [[shape]]
+            kind = "disc"
+            id = "moon"
+            at = [0, 0]
+            size = 10
+            behave = [{ use = "orbit", around = "ball", radius = 40 }, { use = "lean", side = "ball", from = "ball" }]
+
+            """
+        var file = try SceneFile(text: text)
+        try Renaming.rename("shape[0]", to: "orb", in: file, behaviors: catalog).make(&file)
+        XCTAssertEqual(file.value(at: "shape[1].behave.of") as? String, "orb")
+        XCTAssertEqual(file.value(at: "shape[2].behave[0].around") as? String, "orb")
+        XCTAssertEqual(file.value(at: "shape[2].behave[1].side") as? String, "ball", "a choice's option")
+        XCTAssertEqual(file.value(at: "shape[2].behave[1].from") as? String, "ball", "a time, the beat's name")
+        XCTAssertEqual(file.value(at: "shape[0].id") as? String, "orb")
+    }
 }

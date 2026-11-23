@@ -26,10 +26,10 @@ public enum SceneLoad {
     /// The scene at `url`, read and drawn as `liven` would with the same arguments. A style or prop file opened as a
     /// scene is refused here, by the engine, with the key it does not know.
     /// `bake` says how far its simulation is worked out as it is read; `.later` leaves it all for `Drawing.bake`.
-    public static func load(_ url: URL, styles: URL? = nil, props: URL? = nil, moves: URL? = nil, fonts: URL? = nil, bindings: Bindings = Bindings(), lenient: Bool = false, bake: BakeExtent = .whole) -> Result<LoadedScene, LoadFailure> {
+    public static func load(_ url: URL, styles: URL? = nil, props: URL? = nil, moves: URL? = nil, fonts: URL? = nil, behaviors: URL? = nil, bingo: URL? = nil, bindings: Bindings = Bindings(), lenient: Bool = false, bake: BakeExtent = .whole) -> Result<LoadedScene, LoadFailure> {
         do {
             let file = url.pathExtension.lowercased() == "json" ? nil : try SceneFile(contentsOf: url)
-            let drawing = try loadDrawing(scene: url, styles: styles, props: props, moves: moves, fonts: fonts, bindings: bindings, lenient: lenient, bake: bake)
+            let drawing = try loadDrawing(scene: url, styles: styles, props: props, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, bindings: bindings, lenient: lenient, bake: bake)
             return .success(LoadedScene(file: file, drawing: drawing))
         } catch {
             return .failure(LoadFailure("\(error)"))
@@ -40,7 +40,7 @@ public enum SceneLoad {
     /// draws as a stand-in rect; with the styles folder and the bindings file `with` names. A bindings file that does
     /// not read refuses the open, in its own words.
     public static func open(_ url: URL, with options: OpenOptions, bake: BakeExtent = .whole) -> Result<LoadedScene, LoadFailure> {
-        do { return load(url, styles: options.styles, moves: options.moves, fonts: options.fonts, bindings: try bindings(options), lenient: true, bake: bake) }
+        do { return load(url, styles: options.styles, moves: options.moves, fonts: options.fonts, behaviors: options.behaviors, bingo: options.bingo, bindings: try bindings(options), lenient: true, bake: bake) }
         catch { return .failure(LoadFailure("\(error)")) }
     }
 
@@ -49,7 +49,7 @@ public enum SceneLoad {
     public static func draw(_ file: SceneFile, with options: OpenOptions, picture: String? = nil, bake: BakeExtent = .whole) -> Result<LoadedScene, LoadFailure> {
         guard let url = file.url else { return .failure(LoadFailure("the scene has no file to be drawn from")) }
         do {
-            let drawing = try loadDrawing(text: file.text, at: url, styles: options.styles, moves: options.moves, fonts: options.fonts, bindings: try bindings(options), lenient: true, picture: picture, bake: bake)
+            let drawing = try loadDrawing(text: file.text, at: url, styles: options.styles, moves: options.moves, fonts: options.fonts, behaviors: options.behaviors, bingo: options.bingo, bindings: try bindings(options), lenient: true, picture: picture, bake: bake)
             return .success(LoadedScene(file: file, drawing: drawing))
         } catch {
             return .failure(LoadFailure("\(error)"))
@@ -74,12 +74,18 @@ public struct OpenOptions: Equatable {
     public var moves: URL?
     /// The library's `fonts/`, looked in after `fonts/` beside the scene and before the Mac's faces.
     public var fonts: URL?
+    /// The library's `behaviors/`, looked in after `behaviors/` beside the scene and before the built-ins.
+    public var behaviors: URL?
+    /// The library's `bingo/`, whose programs are read after `bingo/` beside the scene.
+    public var bingo: URL?
 
-    public init(styles: URL? = nil, bindings: URL? = nil, moves: URL? = nil, fonts: URL? = nil) {
+    public init(styles: URL? = nil, bindings: URL? = nil, moves: URL? = nil, fonts: URL? = nil, behaviors: URL? = nil, bingo: URL? = nil) {
         self.styles = styles
         self.bindings = bindings
         self.moves = moves
         self.fonts = fonts
+        self.behaviors = behaviors
+        self.bingo = bingo
     }
 
     /// The files besides the scene's own that a change to should reload it, the bindings among them whether or not
@@ -131,9 +137,10 @@ public struct Settings {
     }
 
     /// What the scene at `url` opens with now: the styles every window looks up, the bindings beside it, and the
-    /// library's moves and fonts.
+    /// library's moves, fonts, behaviors and shared programs.
     public func options(for url: URL) -> OpenOptions {
-        OpenOptions(styles: stylesFolder, bindings: SceneBindings.file(for: url), moves: library?.folder(.moves), fonts: library?.folder(.fonts))
+        OpenOptions(styles: stylesFolder, bindings: SceneBindings.file(for: url), moves: library?.folder(.moves), fonts: library?.folder(.fonts),
+                    behaviors: library?.folder(.behaviors), bingo: library?.folder(.bingo))
     }
 }
 

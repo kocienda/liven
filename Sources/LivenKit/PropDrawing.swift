@@ -23,7 +23,7 @@ import Foundation
 /// `text`, when given, is drawn in the place of the file's contents, as `loadDrawing(text:at:)` draws a scene's
 /// text: an editor draws an edit this way before it is saved. The prop's name is the file's, so its pictures are
 /// still found beside `url`.
-public func loadDrawing(prop url: URL, text: String? = nil, scene: URL? = nil, use: SceneFile.Address? = nil, style styleName: String? = nil, styles: URL? = nil, moves: URL? = nil, fonts: URL? = nil, bake: BakeExtent = .whole) throws -> Scene {
+public func loadDrawing(prop url: URL, text: String? = nil, scene: URL? = nil, use: SceneFile.Address? = nil, style styleName: String? = nil, styles: URL? = nil, moves: URL? = nil, fonts: URL? = nil, behaviors: URL? = nil, bingo: URL? = nil, bake: BakeExtent = .whole) throws -> Scene {
     let name = url.deletingPathExtension().lastPathComponent
     let text = try text ?? String(contentsOf: url, encoding: .utf8)
 
@@ -64,7 +64,8 @@ public func loadDrawing(prop url: URL, text: String? = nil, scene: URL? = nil, u
         // A use with `each` is drawn as its first copy: its `with` worked out in the host's names with `i = 0`.
         if let entry, let each = entry.values["each"] {
             let frame = (w: size![0], h: size![1])
-            let (program, hostBeats, _, _) = try BingoValues.beatsAndProgram(host.values, frame: frame)
+            let shared = try SharedBingo(folders: [scene.deletingLastPathComponent().appendingPathComponent("bingo", isDirectory: true)] + (bingo.map { [$0] } ?? [])).program()
+            let (program, hostBeats, _, _) = try BingoValues.beatsAndProgram(host.values, frame: frame, shared: shared)
             var scope = Bingo.Scope(program: program, beats: hostBeats, frame: frame)
             let n = try BingoValues.count(each, at: "\(entry.path).each", in: scope)
             scope.each = (0, n)
@@ -84,7 +85,7 @@ public func loadDrawing(prop url: URL, text: String? = nil, scene: URL? = nil, u
         if let end { values["end"] = end }
         if let block { values["bingo"] = block }
         if let physics { values["physics"] = physics }
-        let env = Env(width: size[0], height: size[1], fps: fps, style: style, bindings: Bindings(), folder: url.deletingLastPathComponent(), lenient: true, props: url.deletingLastPathComponent(), moves: moves, fonts: fonts)
+        let env = Env(width: size[0], height: size[1], fps: fps, style: style, bindings: Bindings(), folder: url.deletingLastPathComponent(), lenient: true, props: url.deletingLastPathComponent(), moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo)
         env.alone = (name, text)
         env.movesBeside = scene?.deletingLastPathComponent()
         env.sources = sources

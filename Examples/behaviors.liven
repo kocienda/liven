@@ -1,0 +1,96 @@
+size = [1080, 1080]
+fps = 30
+end = 6
+
+[style]
+name = "liven"
+
+# The built-in behaviors that work by formulas, each put on a thing with
+# `behave` and a few params rather than written out. A moon orbits the sun,
+# a comet follows the moon a third of a second behind, and an arrow turns to
+# look at the moon. Three discs along the bottom wiggle, drift and bob where
+# they stand. A stone flies in and lands at the top right, and a row of
+# pebbles under it each bob once as the ripple from its landing reaches them,
+# the nearest first. The last disc orbits a point and wiggles as it goes:
+# `behave` takes a list, and each behavior moves the thing from where the one
+# before it left it.
+
+[[shape]]
+kind = "disc"
+id = "sun"
+color = "amber"
+at = [340, 400]
+size = 110
+
+[[shape]]
+kind = "disc"
+id = "moon"
+color = "teal"
+at = [340, 400]
+size = 44
+behave = { use = "orbit", around = "sun", radius = 190, period = 3 }
+
+[[shape]]
+kind = "disc"
+id = "comet"
+color = "violet"
+at = [340, 400]
+size = 26
+behave = { use = "follow", of = "moon", lag = 0.35 }
+
+[[shape]]
+kind = "rect"
+id = "arrow"
+color = "pink"
+at = [820, 640]
+size = [90, 18]
+behave = { use = "look-at", target = "moon" }
+
+[[shape]]
+kind = "disc"
+id = "wiggler"
+color = "teal"
+at = [180, 900]
+size = 60
+behave = "wiggle"
+
+[[shape]]
+kind = "disc"
+id = "drifter"
+color = "violet"
+at = [420, 900]
+size = 60
+behave = { use = "drift", distance = 50 }
+
+[[shape]]
+kind = "disc"
+id = "bobber"
+color = "amber"
+at = [660, 900]
+size = 60
+behave = { use = "bob", height = 30, period = 1.5 }
+
+[[shape]]
+kind = "disc"
+id = "stone"
+color = "pink"
+at = [840, 160]
+size = 50
+fly = { land = 1.5, flight = 0.8, from = [500, -300] }
+
+[[shape]]
+kind = "disc"
+id = "pebble"
+each = 5
+color = "teal"
+at = "= [640 + 100 * i, 300]"
+size = 30
+behave = { use = "ripple", of = "stone", height = 40 }
+
+[[shape]]
+kind = "disc"
+id = "dancer"
+color = "pink"
+at = [900, 900]
+size = 40
+behave = [{ use = "orbit", around = [900, 880], radius = 60, period = 2 }, { use = "wiggle", amount = 10, speed = 3 }]

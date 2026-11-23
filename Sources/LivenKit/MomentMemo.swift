@@ -16,6 +16,8 @@ final class MomentMemo {
         let thing: Scene.Target
         /// The key's index in `Scene.frameKeys`.
         let key: Int
+        /// The link of the key's chain, from 0: each link's value is kept on its own.
+        let link: Int
         /// The time, by its bits: a value is kept for that exact time and no other.
         let t: UInt64
     }

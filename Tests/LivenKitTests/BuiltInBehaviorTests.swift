@@ -1,0 +1,171 @@
+import XCTest
+@testable import LivenKit
+
+/// Each built-in behavior read for a number that says it does what its summary says, and the two examples that use them.
+final class BuiltInBehaviorTests: XCTestCase {
+    let url = URL(fileURLWithPath: "/tmp/built-in-behaviors.toml")
+    let head = "size = [1000, 1000]\nfps = 30\nend = 4\n"
+    let package = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+
+    func scene(_ text: String) throws -> Scene {
+        guard let s = try loadDrawing(text: text, at: url) as? Scene else { throw LivenError("not a scene") }
+        return s
+    }
+
+    func disc(_ id: String, at: String = "[300, 300]", _ keys: String = "") -> String {
+        "\n[[shape]]\nkind = \"disc\"\nid = \"\(id)\"\ncolor = \"blue\"\nat = \(at)\nsize = 40\n\(keys)\n"
+    }
+
+    /// The points of a thing's run of `key`, one a frame, from frame `first` on.
+    func points(_ s: Scene, _ name: String, _ key: String = "at", from first: Int = 0) throws -> [(x: Double, y: Double)] {
+        let run = try XCTUnwrap(s.run(of: .named(name), key: key), "\(name).\(key)")
+        return try run.values.enumerated().dropFirst(first).map { k, v in
+            guard case .point(let x, let y)? = v else { throw LivenError("\(name).\(key) has no point at frame \(k)") }
+            return (x, y)
+        }
+    }
+
+    func numbers(_ s: Scene, _ name: String, _ key: String) throws -> [Double] {
+        let run = try XCTUnwrap(s.run(of: .named(name), key: key), "\(name).\(key)")
+        return try run.values.enumerated().map { k, v in
+            guard case .number(let n)? = v else { throw LivenError("\(name).\(key) has no number at frame \(k)") }
+            return n
+        }
+    }
+
+    func angle(_ dx: Double, _ dy: Double) throws -> Double {
+        guard case .number(let a) = try Bingo.evaluate("= angle([\(dx), \(dy)])", in: Bingo.Scope()) else { throw LivenError("angle is a number") }
+        return a
+    }
+
+    func testEveryBuiltInReads() {
+        XCTAssertEqual(BehaviorCatalog.builtIn.map(\.name), ["orbit", "follow", "look-at", "wiggle", "drift", "bob", "ripple", "fall", "bounce", "spring-to", "flock"])
+    }
+
+    func testOrbitKeepsItsRadius() throws {
+        let around = try scene(head + disc("moon", "behave = { use = \"orbit\", around = [500, 500], radius = 150, period = 2 }"))
+        for p in try points(around, "moon") {
+            XCTAssertEqual(hypot(p.x - 500, p.y - 500), 150, accuracy: 1e-6)
+        }
+        let sun = disc("sun", "move = { at = 0, dur = 3, to = [700, 600] }")
+        let moon = disc("moon", "behave = { use = \"orbit\", around = \"sun\", radius = 90, period = 1.5, phase = 30 }")
+        let s = try scene(head + sun + moon)
+        let suns = try points(s, "sun"), moons = try points(s, "moon")
+        for (a, b) in zip(suns, moons) {
+            XCTAssertEqual(hypot(b.x - a.x, b.y - a.y), 90, accuracy: 1e-6)
+        }
+        XCTAssertNotEqual(suns.first!.x, suns.last!.x, "the sun moves")
+    }
+
+    func testFollowGoesWhereTheLeaderWas() throws {
+        let leader = disc("leader", "move = { at = 0, dur = 3, to = [800, 700] }")
+        let follower = disc("tail", "behave = { use = \"follow\", of = \"leader\", lag = 0.2, offset = [10, 0] }")
+        let s = try scene(head + leader + follower)
+        let leads = try points(s, "leader"), tails = try points(s, "tail")
+        // 0.2 s is six frames at 30 a second.
+        for k in 6..<tails.count {
+            XCTAssertEqual(tails[k].x, leads[k - 6].x + 10, accuracy: 1e-6)
+            XCTAssertEqual(tails[k].y, leads[k - 6].y, accuracy: 1e-6)
+        }
+    }
+
+    func testLookAtFacesItsTarget() throws {
+        let arrow = disc("arrow", "move = { at = 0, dur = 3, to = [100, 800] }\nbehave = { use = \"look-at\", target = [800, 500], offset = 0 }")
+        let s = try scene(head + arrow)
+        let places = try points(s, "arrow"), tilts = try numbers(s, "arrow", "tilt")
+        for (p, tilt) in zip(places, tilts) {
+            XCTAssertEqual(tilt, try angle(800 - p.x, 500 - p.y), accuracy: 1e-6)
+        }
+    }
+
+    func testWiggleAndDriftStayNearWhereTheyStand() throws {
+        let s = try scene(head + disc("w", "behave = { use = \"wiggle\", amount = 12 }") + disc("d", at: "[600, 600]", "behave = { use = \"drift\", distance = 60, turn = 8 }"))
+        let w = try points(s, "w"), d = try points(s, "d"), turns = try numbers(s, "d", "tilt")
+        for p in w { XCTAssertLessThanOrEqual(max(abs(p.x - 300), abs(p.y - 300)), 12 + 1e-9) }
+        for p in d { XCTAssertLessThanOrEqual(max(abs(p.x - 600), abs(p.y - 600)), 60 + 1e-9) }
+        for a in turns { XCTAssertLessThanOrEqual(abs(a), 8 + 1e-9) }
+        XCTAssertGreaterThan(Set(w.map(\.x)).count, 10, "wiggle moves")
+        XCTAssertGreaterThan(Set(d.map(\.y)).count, 10, "drift moves")
+        XCTAssertGreaterThan(Set(turns).count, 10, "drift turns")
+    }
+
+    func testBobRisesAndFalls() throws {
+        let s = try scene(head + disc("b", "behave = { use = \"bob\", height = 20, period = 1.5, phase = 30 }"))
+        for (k, p) in try points(s, "b").enumerated() {
+            let t = Double(k) / 30
+            XCTAssertEqual(p.y - 300, 20 * sin((360 * t / 1.5 + 30) * .pi / 180), accuracy: 1e-6)
+            XCTAssertEqual(p.x, 300, accuracy: 1e-9)
+        }
+    }
+
+    func testRippleWaitsForItsWave() throws {
+        let stone = disc("stone", at: "[600, 300]", "fly = { land = 1, flight = 0.5, from = [0, -400] }")
+        let pebble = disc("pebble", "behave = { use = \"ripple\", of = \"stone\", speed = 600 }")
+        let s = try scene(head + stone + pebble)
+        // The stone lands 300 px off at 1 s, so the wave reaches the pebble at 1.5 s.
+        let ys = try points(s, "pebble").map(\.y)
+        for k in 0...45 { XCTAssertEqual(ys[k], 300, accuracy: 1e-9, "still at frame \(k)") }
+        XCTAssertGreaterThan(ys[46...].map { abs($0 - 300) }.max()!, 5, "moves once the wave arrives")
+    }
+
+    func testFallDropsFromItsMoment() throws {
+        let s = try scene(head + disc("drop", "behave = { use = \"fall\", from = 1 }"))
+        let ys = try points(s, "drop").map(\.y)
+        for k in 0...30 { XCTAssertEqual(ys[k], 300, accuracy: 1e-9, "held at frame \(k)") }
+        XCTAssertGreaterThan(ys[45], ys[31])
+        XCTAssertGreaterThan(ys[60], ys[45])
+    }
+
+    func testBounceTurnsBackAtAWall() throws {
+        let s = try scene(head + "[physics]\nwalls = true\n" + disc("ball", "behave = { use = \"bounce\", bounce = 0.8 }"))
+        let vy = try points(s, "ball", "velocity").map(\.y)
+        let down = try XCTUnwrap(vy.firstIndex { $0 > 300 }, "it falls")
+        XCTAssertNotNil(vy[down...].first { $0 < -100 }, "it comes back up off the floor")
+    }
+
+    func testSpringToSettlesAtItsPoint() throws {
+        let s = try scene(head.replacingOccurrences(of: "end = 4", with: "end = 8") + disc("weight", "behave = { use = \"spring-to\", to = [600, 500], stiffness = 40, damping = 6 }"))
+        let p = try XCTUnwrap(try points(s, "weight").last)
+        XCTAssertEqual(hypot(p.x - 600, p.y - 500), 0, accuracy: 2)
+    }
+
+    func testFlockAlignsItsCopies() throws {
+        let boids = """
+
+            [[shape]]
+            kind = "disc"
+            id = "boid"
+            each = 12
+            color = "blue"
+            at = "= [500 + 40 * cos(i * 97), 500 + 40 * sin(i * 97)]"
+            size = 12
+            move = { at = 0, dur = 1, to = "= [560 + 40 * cos(i * 97) + 100 * cos(i * 53), 500 + 40 * sin(i * 97) + 100 * sin(i * 53)]", ease = "linear" }
+            behave = { use = "flock", from = 0.5, radius = 400, alignment = 3, speed = 200 }
+
+            """
+        let s = try scene(head + boids)
+        let runs = try (1...12).map { try points(s, "boid-\($0)", "velocity", from: 16) }
+        /// How alike the copies' directions are: the length of the mean of their unit velocities, 1 when all agree.
+        func alignment(_ k: Int) -> Double {
+            var x = 0.0, y = 0.0
+            for r in runs {
+                let v = r[k], n = hypot(v.x, v.y)
+                guard n > 0 else { continue }
+                x += v.x / n
+                y += v.y / n
+            }
+            return hypot(x, y) / Double(runs.count)
+        }
+        // Set off a little to the right and each a different way besides, they leave the handover pointing many ways
+        // and end flying one way, which alignment steers each toward: their mean velocity.
+        XCTAssertLessThan(alignment(0), 0.8)
+        XCTAssertGreaterThan(alignment(runs[0].count - 1), max(0.9, alignment(0) + 0.2))
+    }
+
+    func testTheExamplesLoadStrictly() throws {
+        for name in ["behaviors.liven", "behaviors-physics.liven"] {
+            let s = try XCTUnwrap(try loadDrawing(scene: package.appendingPathComponent("Examples/\(name)"), lenient: true) as? Scene, name)
+            XCTAssertNotNil(s.run(of: .address("shape[1]", copy: nil), key: "at"), name)
+        }
+    }
+}

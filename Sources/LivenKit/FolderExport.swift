@@ -41,15 +41,21 @@ public struct FolderExport {
         public var moves: URL?
         /// A library's fonts, looked in after `fonts/` beside each scene.
         public var fonts: URL?
+        /// A library's behaviors, looked in after `behaviors/` beside each scene.
+        public var behaviors: URL?
+        /// A library's shared `bingo/` programs, read after `bingo/` beside each scene.
+        public var bingo: URL?
         /// The bindings of a scene. With none given, the file `<scene>.bind.json` beside it where there is one.
         public var bindings: (URL) throws -> Bindings
 
-        public init(style: String? = nil, styles: URL? = nil, props: URL? = nil, moves: URL? = nil, fonts: URL? = nil, bindings: ((URL) throws -> Bindings)? = nil) {
+        public init(style: String? = nil, styles: URL? = nil, props: URL? = nil, moves: URL? = nil, fonts: URL? = nil, behaviors: URL? = nil, bingo: URL? = nil, bindings: ((URL) throws -> Bindings)? = nil) {
             self.style = style
             self.styles = styles
             self.props = props
             self.moves = moves
             self.fonts = fonts
+            self.behaviors = behaviors
+            self.bingo = bingo
             self.bindings = bindings ?? FolderExport.bindingsBeside
         }
     }
@@ -148,7 +154,7 @@ public struct FolderExport {
             }
             let name = file.deletingPathExtension().lastPathComponent
             do {
-                let drawing = try loadDrawing(scene: file, style: reading.style, styles: reading.styles, props: reading.props, moves: reading.moves, fonts: reading.fonts, bindings: try reading.bindings(file), lenient: false)
+                let drawing = try loadDrawing(scene: file, style: reading.style, styles: reading.styles, props: reading.props, moves: reading.moves, fonts: reading.fonts, behaviors: reading.behaviors, bingo: reading.bingo, bindings: try reading.bindings(file), lenient: false)
                 var outputs: [URL] = []
                 var stills: [SceneSchedule.Still] = []
                 switch what {

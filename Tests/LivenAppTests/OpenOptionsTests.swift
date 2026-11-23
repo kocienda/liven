@@ -24,6 +24,29 @@ final class OpenOptionsTests: XCTestCase {
 
     var fixtures: URL { package.appendingPathComponent("Tests/LivenKitTests/Fixtures/vids") }
 
+    func testASceneUsesTheLibrarysBehaviorsAndBingoThroughItsOptions() throws {
+        let library = Library(scratch.appendingPathComponent("library", isDirectory: true))
+        let scene = scratch.appendingPathComponent("project/scene.liven")
+        func write(_ text: String, _ url: URL) throws {
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try text.write(to: url, atomically: true, encoding: .utf8)
+        }
+        try write("summary = \"Steps right.\"\n\n[frame]\nat = \"= pose + [shift, 0]\"\n", library.folder(.behaviors).appendingPathComponent("step.toml"))
+        try write("let shift = 25\n", library.folder(.bingo).appendingPathComponent("shift.bingo"))
+        try write("size = [200, 200]\nend = 1\n\n[[shape]]\nkind = \"disc\"\nid = \"dot\"\ncolor = \"blue\"\nat = [50, 50]\nsize = 20\nbehave = \"step\"\n", scene)
+        let settings = Settings(defaults)
+        // With no library the behavior is not found, by name.
+        guard case .failure(let missing) = SceneLoad.open(scene, with: settings.options(for: scene)) else { return XCTFail("step was found") }
+        XCTAssertTrue(missing.description.contains("no behavior `step`"), missing.description)
+        settings.libraryFolder = library.folder
+        let options = settings.options(for: scene)
+        XCTAssertEqual(options.behaviors, library.folder(.behaviors))
+        XCTAssertEqual(options.bingo, library.folder(.bingo))
+        let opened = try SceneLoad.open(scene, with: options).get()
+        guard case .point(let x, _)? = opened.drawing.run(of: .named("dot"), key: "at")?.values.last else { return XCTFail("the dot has a place") }
+        XCTAssertEqual(x, 75, accuracy: 1e-9)
+    }
+
     /// A styles folder as `vids` keeps one: the fixtures' `style-<name>.toml`, under the names a scene looks up.
     func stylesFolder() throws -> URL {
         let styles = scratch.appendingPathComponent("styles")

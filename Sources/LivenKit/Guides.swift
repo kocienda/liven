@@ -272,7 +272,7 @@ extension Scene {
         let a = actor(x)
         let fps = env.fps
         let points: [CGPoint?]
-        if a.frame["at"] != nil, let at = run(x, key: "at") {
+        if a.frame["at"]?.isEmpty == false, let at = run(x, key: "at") {
             points = at.values.enumerated().map { k, v in
                 guard case .point(let px, let py)? = v else { return nil }
                 guard let i = a.parent else { return CGPoint(x: px, y: py) }

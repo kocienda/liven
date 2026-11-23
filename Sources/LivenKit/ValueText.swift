@@ -22,7 +22,7 @@ public enum ValueText {
                 return try kept.evaluate(t: at, pose: nil, read: { r in
                     throw Bingo.Failure(offset: r.offset, expected: "a scene to read `\(r.name)` in: give `--scene`")
                 }, strict: true, moment: { _ in
-                    (pose: nil, read: { r in throw Bingo.Failure(offset: r.offset, expected: "a scene to read `\(r.name)` in: give `--scene`") }, names: [:])
+                    (pose: nil, read: { r in throw Bingo.Failure(offset: r.offset, expected: "a scene to read `\(r.name)` in: give `--scene`") }, names: [:], place: nil)
                 }).description
             }
             guard let scene = drawing as? Scene else { throw LivenError("a choreography has no things a formula reads: `--scene` names a scene") }
@@ -32,18 +32,30 @@ public enum ValueText {
                 guard let x = scene.target(.named(thing)) ?? scene.target(address: thing) else { throw LivenError(scene.noThing(thing)) }
                 a = scene.actor(x)
             }
-            // A thing's own formula reads its names as the thing's do: in a prop's use, or a group's copy.
-            let own = a.flatMap { $0.frame.values.first ?? $0.physics?.step.values.first }
+            // A thing's own formula reads its names as the thing's do: in a prop's use, or a group's copy. Its own is
+            // the last link of a chain that no behavior wrote, whose scope is the behavior file's and not the thing's.
+            // A behavior's link is at `….behave (name)` or `….behave[k] (name)`; a thing named `behaves` is not one.
+            let own = a.flatMap { a in
+                Scene.frameKeys.lazy.compactMap { a.frame[$0]?.last }.first { !Scene.isBehaviorLink($0) } ?? a.physics?.step.values.first
+            }
             let kept = try Bingo.Kept(text: text, scope: own?.scope ?? scene.scope, path: "--eval", renames: own?.renames ?? [:], namespace: own?.namespace)
             var pose: Bingo.Value? = nil
+            var place: Bingo.Value? = nil
             if let a {
                 guard key != "size" || a.shape != nil else { throw LivenError("`\(thing!)` is a group, which has no `size`: it is sized by `scale`") }
                 if let p = (try? scene.posed(a, t, strict: false, frames: false)) ?? nil { pose = SweptPose(p.0).value(key) }
+                // `place` as `applyFrame` gives it: an `at` formula's own `pose`, else where the thing's `at` chain puts it.
+                if key == "at" {
+                    place = pose
+                } else if let p = (try? scene.posed(a, t, strict: false, frames: true)) ?? nil {
+                    place = SweptPose(p.0).value("at")
+                }
             }
-            return try kept.evaluate(t: t, pose: pose, read: { try scene.read($0, for: kept, parent: a?.parent, at: t) }, strict: true, moment: { u in
+            return try kept.evaluate(t: t, pose: pose, place: place, read: { try scene.read($0, for: kept, parent: a?.parent, at: t) }, strict: true, moment: { u in
                 (pose: a.map { scene.actsValue($0, key: key, at: u) },
                  read: { try scene.read($0, for: kept, parent: a?.parent, at: u, moment: true) },
-                 names: [:])
+                 names: [:],
+                 place: a.map { scene.chainValue($0, key: "at", through: key == "at" ? -1 : Int.max, at: u) })
             }).description
         } catch let failure as Bingo.Failure {
             throw refused(failure)

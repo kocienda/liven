@@ -563,8 +563,8 @@ final class BingoTests: XCTestCase {
     // MARK: - Another moment
 
     /// A frame whose `pose` is `[u, 0]` and whose every read gives `u`, at any moment `u`.
-    let stubMoment: (Double) throws -> (pose: Bingo.Value?, read: (Bingo.Read) throws -> Bingo.Value, names: [String: Bingo.Value]) = { u in
-        (pose: .point(u, 0), read: { _ in .number(u) }, names: [:])
+    let stubMoment: (Double) throws -> (pose: Bingo.Value?, read: (Bingo.Read) throws -> Bingo.Value, names: [String: Bingo.Value], place: Bingo.Value?) = { u in
+        (pose: .point(u, 0), read: { _ in .number(u) }, names: [:], place: nil)
     }
 
     func atMoment(_ text: String, t: Double, program: Bingo.Program = Bingo.Program()) throws -> Bingo.Value {

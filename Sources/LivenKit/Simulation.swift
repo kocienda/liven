@@ -369,7 +369,7 @@ extension Scene {
                     if m > k {
                         throw Bingo.Failure(offset: 0, expected: "a moment no later than this step: a step formula reads the simulation as it was, never ahead of it")
                     }
-                    if m == k { return (pose: pose, read: { try self.stepRead($0, for: kept, reader: a, state: p, at: before) }, names: names) }
+                    if m == k { return (pose: pose, read: { try self.stepRead($0, for: kept, reader: a, state: p, at: before) }, names: names, place: nil) }
                     return self.stepMoment(m, of: i, thing, key: key, kept: kept, history: history)
                 })
             } catch let failure as Bingo.Failure {
@@ -394,7 +394,7 @@ extension Scene {
     /// value as it began), and readers at `t_{m−1}` over that step's state. Before its handover, its acts' place and
     /// speed and its starting `state` stand in.
     private func stepMoment(_ m: Int, of i: Int, _ thing: Simulation.Thing, key: String, kept: Bingo.Kept,
-                            history: @escaping (Int) -> SimulationState) -> (pose: Bingo.Value?, read: (Bingo.Read) throws -> Bingo.Value, names: [String: Bingo.Value]) {
+                            history: @escaping (Int) -> SimulationState) -> (pose: Bingo.Value?, read: (Bingo.Read) throws -> Bingo.Value, names: [String: Bingo.Value], place: Bingo.Value?) {
         let rate = Double(physics.rate), before = Double(m - 1) / rate, at = Double(m) / rate
         let a = actor(thing.target)
         let was = history(m - 1), then = history(m)
@@ -422,7 +422,7 @@ extension Scene {
         default:
             pose = was.on[i] ? was.values[i][key] : thing.physics.state[key]
         }
-        return (pose: pose, read: { try self.stepRead($0, for: kept, reader: a, state: was, at: before) }, names: names)
+        return (pose: pose, read: { try self.stepRead($0, for: kept, reader: a, state: was, at: before) }, names: names, place: nil)
     }
 
     /// What a reader in a step formula of `a` gives at `t`, the step before: a simulated thing's place from that

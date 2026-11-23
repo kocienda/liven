@@ -1,5 +1,5 @@
 // A preset: a named bundle in a folder the user adds in Settings, laid out as the library is (`styles/`, `props/`,
-// `templates/`), with a manifest, `preset.toml`, naming it and the shape kinds and choreographies it brings. The app
+// `templates/`, `moves/`, `behaviors/` and `bingo/`), with a manifest, `preset.toml`, naming it and the shape kinds and choreographies it brings. The app
 // carries none; it remembers the folders added. Kinds and choreographies are Swift and cannot travel in a folder, so
 // a preset carries their names alone: the engine draws every one of them whether a preset is installed or not, and
 // what the app offers follows the presets that are. Install copies the preset's files into the library, saying first
@@ -52,8 +52,8 @@ public struct Preset: Equatable {
         self.choreographies = try names("choreographies")
     }
 
-    /// Every file the preset brings, by its path under the preset's folder, sorted: the files of `styles/`,
-    /// `props/` and `templates/`, at any depth, so a prop's pictures come with it.
+    /// Every file the preset brings, by its path under the preset's folder, sorted: the files of each of the library's
+    /// sections, `behaviors/` and `bingo/` among them, at any depth, so a prop's pictures come with it.
     public var files: [String] {
         let fm = FileManager.default
         var paths: [String] = []

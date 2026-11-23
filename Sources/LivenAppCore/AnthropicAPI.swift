@@ -145,15 +145,17 @@ public enum AnthropicAPI {
         ],
     ]
 
-    /// What the model is told, the reference first, then the curves and moves `catalog` holds and Bingo, the very text
-    /// `liven curves`, `liven moves` and `liven bingo` print: all are the same on every request, so they are cached.
+    /// What the model is told, the reference first, then the curves and moves `catalog` holds, the behaviors
+    /// `behaviors` holds and Bingo, the very text `liven curves`, `liven moves`, `liven behaviors` and `liven bingo` print: all are the same on every request, so they are cached.
     /// `withheld` is the kinds of shape the app does not offer (`Offering.withheld`), which it is told not to use, and
     /// `choreographies` the choreographies (`Offering.withheldChoreographies`).
-    public static func system(reference: String?, catalog: MotionCatalog = MotionCatalog(folders: []), withheld: [String] = [],
+    public static func system(reference: String?, catalog: MotionCatalog = MotionCatalog(folders: []),
+                              behaviors: BehaviorCatalog = BehaviorCatalog(folders: []), withheld: [String] = [],
                               choreographies: [String] = []) -> [[String: Any]] {
         var blocks: [[String: Any]] = []
         if let reference { blocks.append(["type": "text", "text": "The reference for Liven's scene and style files:\n\n" + reference]) }
         let motion = ["The curves an act's `ease` can name:"] + MotionCatalog.text() + ["", "The named moves a shape or group can `enter`, `leave` or `accent` with:"] + MotionCatalog.text(moves: catalog.moves)
+            + ["", "The behaviors a shape, prop use or group can `behave` by:"] + BehaviorCatalog.text(behaviors: behaviors.entries)
             + ["", ClaudeCode.bingo]
         blocks.append(["type": "text", "text": motion.joined(separator: "\n")])
         blocks.append(["type": "text", "text": """
@@ -168,6 +170,8 @@ public enum AnthropicAPI {
             To find a face the user has not named, call list_fonts, with `matching` a part of its name where you know one: it lists the fonts `font` can name, those beside the scene first, then the library's, then the Mac's.
 
             \(ClaudeCode.scripting)
+
+            \(ClaudeCode.behaving)
 
             \(ClaudeCode.casting(writesFiles: false))
             To take a member of Shared, call take_member with its name.
@@ -793,6 +797,7 @@ public final class AnthropicAPIConnection: Connection {
         let ai = scene ?? settings.apiDefaults
         var loop = ToolLoop(history: history, model: ai.model, effort: ai.requestEffort(in: settings.apiModels)?.rawValue,
                             system: AnthropicAPI.system(reference: text, catalog: MotionCatalog(folders: [Library.movesFolder(of: request.scene)] + (settings.library.map { [$0.folder(.moves)] } ?? [])),
+                                                        behaviors: BehaviorCatalog(folders: [Library.behaviorsFolder(of: request.scene)] + (settings.library.map { [$0.folder(.behaviors)] } ?? [])),
                                                         withheld: settings.offering().withheld, choreographies: settings.offering().withheldChoreographies))
         try await loop.run(request.prompt, scene: request.scene, context: request.context, tools: &tools, over: URLSessionStream(key: key), pictures: picturesFolder, report: report)
         history = loop.history

@@ -67,8 +67,8 @@ public enum Dropping {
 
     /// How long the prop at `prop` moves, drawn alone in `scene`: nil where nothing in it moves, and otherwise
     /// until its last act is over and half a second more. It throws where the prop does not draw there.
-    public static func motion(of prop: URL, in scene: URL, styles: URL?) throws -> Double? {
-        let alone = try loadDrawing(prop: prop, scene: scene, styles: styles)
+    public static func motion(of prop: URL, in scene: URL, styles: URL?, behaviors: URL? = nil, bingo: URL? = nil) throws -> Double? {
+        let alone = try loadDrawing(prop: prop, scene: scene, styles: styles, behaviors: behaviors, bingo: bingo)
         return alone.isStill ? nil : alone.until
     }
 

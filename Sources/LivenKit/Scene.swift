@@ -155,8 +155,9 @@ public final class Scene: Drawing {
         var pivot: Pivot? = nil
         /// Which copy it is of its own `each`; nil for a thing written once. Every copy has its written entry's address.
         var copy: SceneLayout.Copy? = nil
-        /// Its `frame` formulas by key, worked out in each frame after its acts; empty for a thing with none.
-        var frame: [String: Bingo.Kept] = [:]
+        /// Its `frame` formulas by key, each key a chain worked out in order in each frame after its acts, every
+        /// link given the value the link before it gave as `pose`; empty for a thing with none.
+        var frame: [String: [Bingo.Kept]] = [:]
         /// Its `physics`: simulated from a moment on, or moved by its acts and colliding; nil for a thing with none.
         var physics: Physics? = nil
         /// Its `echo`: its earlier selves drawn behind it; nil for a thing with none.
@@ -250,20 +251,21 @@ public final class Scene: Drawing {
 
     static let glow = 0.3
     /// The keys every shape takes, beside its kind's own.
-    public static let shapeKeys = ["kind", "like", "id", "at", "corner", "size", "tilt", "skew", "pivot", "opacity", "index", "shadow", "in", "on", "clip", "trace", "trace_width", "fly", "appear", "enter", "move", "accent", "draw", "tuck", "exit", "leave", "blink", "type", "hide", "lock", "each", "frame", "physics", "echo"]
+    public static let shapeKeys = ["kind", "like", "id", "at", "corner", "size", "tilt", "skew", "pivot", "opacity", "index", "shadow", "in", "on", "clip", "trace", "trace_width", "fly", "appear", "enter", "move", "accent", "draw", "tuck", "exit", "leave", "blink", "type", "hide", "lock", "each", "frame", "physics", "echo", "behave"]
     /// The keys a group takes, and with `prop`, `id` and `with` a prop's use.
-    public static let groupKeys = ["at", "tilt", "skew", "scale", "opacity", "in", "on", "clip", "trace", "trace_width", "fit", "fly", "appear", "enter", "move", "accent", "exit", "leave", "blink", "hide", "lock", "each", "frame", "physics", "echo"]
+    public static let groupKeys = ["at", "tilt", "skew", "scale", "opacity", "in", "on", "clip", "trace", "trace_width", "fit", "fly", "appear", "enter", "move", "accent", "exit", "leave", "blink", "hide", "lock", "each", "frame", "physics", "echo", "behave"]
     /// The keys of a shape's `frame`, in the order they are worked out; a group's has no `size`, being sized by `scale`.
     public static let frameKeys = ["at", "size", "tilt", "opacity"]
 
-    /// A shape's or group's `frame`: its formulas, kept by the load's pass, by key. Empty where it has none.
-    static func readFrame(_ t: Table, group: Bool) throws -> [String: Bingo.Kept] {
+    /// A shape's or group's `frame`: its formulas, kept by the load's pass, by key, each key a chain of one formula or
+    /// more. Empty where it has none.
+    static func readFrame(_ t: Table, group: Bool) throws -> [String: [Bingo.Kept]] {
         guard let raw = t.values["frame"] else { return [:] }
         let allowed = group ? frameKeys.filter { $0 != "size" } : frameKeys
         guard let table = raw as? [String: Any] else {
             throw LivenError("\(t.here("frame")) is \(BingoValues.shown(raw)): it is a table of formulas worked out in each frame, as `frame = { at = \"= pose + [0, t * 10]\" }`")
         }
-        var out: [String: Bingo.Kept] = [:]
+        var out: [String: [Bingo.Kept]] = [:]
         for k in table.keys.sorted() {
             if group, k == "size" {
                 throw LivenError("\(t.here("frame.size")): a group is sized by `scale`, so its `frame` takes \(allowed.joined(separator: ", "))")
@@ -271,12 +273,51 @@ public final class Scene: Drawing {
             guard frameKeys.contains(k) else {
                 throw LivenError("\(t.here("frame.\(k)")) is not a key of `frame`: it takes \(allowed.joined(separator: ", "))")
             }
-            guard let kept = table[k] as? Bingo.Kept else {
+            let chain = (table[k] as? Bingo.Kept).map { [$0] } ?? (table[k] as? [Any])?.compactMap { $0 as? Bingo.Kept }
+            guard let chain, !chain.isEmpty, chain.count == ((table[k] as? [Any])?.count ?? 1) else {
                 throw LivenError("\(t.here("frame.\(k)")) is \(BingoValues.shown(table[k]!)): a value under `frame` is a formula, written `= …`, worked out in each frame")
             }
-            out[k] = kept
+            out[k] = chain
         }
         return out
+    }
+
+    /// Whether a key's chain reads `pose` all the way through: every link starts from the one before it, so a drag
+    /// of the resting key still moves what the chain gives.
+    static func chainReadsPose(_ chain: [Bingo.Kept]) -> Bool {
+        !chain.isEmpty && chain.allSatisfy(\.readsPose)
+    }
+
+    /// Whether a link of a chain is a behavior's rather than the thing's own: its path is `<thing>.behave (<name>)…`
+    /// for a lone use or `<thing>.behave[<k>] (<name>)…` for one of a list, never a thing whose name begins `behave`.
+    static func isBehaviorLink(_ kept: Bingo.Kept) -> Bool {
+        kept.path.contains(".behave (") || kept.path.contains(".behave[")
+    }
+
+    /// A time written as text: a beat's name with an optional `+` or `-` offset in seconds, or digits that are
+    /// seconds. `here` is where it is written, as a refusal names it. In a prop drawn alone, a beat nothing handed it
+    /// reads as 0 and is noted. An act's time and a behavior's `time` param are both read by this one rule.
+    static func seconds(_ s: String, beats: [String: Double], env: Env, at here: String) throws -> Double {
+        var name = s, offset = 0.0
+        if let cut = s.dropFirst().firstIndex(where: { $0 == "+" || $0 == "-" }) {
+            name = String(s[..<cut]).trimmingCharacters(in: .whitespaces)
+            guard let o = Double(s[cut...].replacingOccurrences(of: " ", with: "")) else { throw LivenError("\(here): `\(s)` is not a beat and an offset") }
+            offset = o
+        }
+        // Where no beat has the name, digits written out are seconds (a prop's time param leaves `"0+0.15"`).
+        // Only digits: `Double` would also read `inf`, `nan` and `0x10`, which are misspelt beats, not times.
+        let digits = name.hasPrefix("-") ? name.dropFirst() : Substring(name)
+        let seconds = !digits.isEmpty && digits.allSatisfy({ $0 == "." || ($0.isASCII && $0.isNumber) }) ? Double(name) : nil
+        var found = beats[name] ?? seconds
+        if found == nil, env.alone != nil {
+            // A prop drawn alone has only the beats it was handed: one it was not reads as 0, and is said.
+            env.miss(name)
+            found = 0
+        }
+        guard let at = found else {
+            throw LivenError("\(here) names the beat `\(name)`, which `[beats]` does not have (it has: \(beats.keys.sorted().joined(separator: ", ")))")
+        }
+        return offset == 0 ? at : at + offset
     }
 
     /// A thing's `echo`: `count` copies of it, each as it stood `gap` seconds before the last, behind it, the
@@ -323,7 +364,13 @@ public final class Scene: Drawing {
         // A file that uses Bingo has its values worked out first; one that uses none is read as it is written.
         let read = BingoValues.uses(file.values) ? try BingoValues.scene(file, env) : nil
         let t = read?.table ?? file
-        scope = read?.scope ?? Bingo.Scope(frame: (env.width, env.height))
+        // A scene that uses no Bingo still has the shared names, for `liven bingo --eval` against it; a shared file
+        // that does not read fails only the scenes that use Bingo.
+        scope = read?.scope ?? {
+            let written = Set(((file.values["beats"] as? [String: Any]) ?? [:]).keys)
+            let shared = (try? env.sharedProgram()).flatMap { try? Bingo.Program().over($0, leaving: written) } ?? Bingo.Program()
+            return Bingo.Scope(program: shared, frame: (env.width, env.height))
+        }()
         var beats: [String: Double] = [:]
         if let b = try t.table("beats") {
             for k in b.values.keys { beats[k] = try b.require(k, try b.number(k)) }
@@ -333,26 +380,7 @@ public final class Scene: Drawing {
             guard let v = table.values[key] else { return nil }
             if let d = Table.double(v) { return d }
             guard let s = v as? String else { throw LivenError("\(table.here(key)) is a time: seconds, or a beat's name" + table.note(key)) }
-            var name = s, offset = 0.0
-            if let cut = s.dropFirst().firstIndex(where: { $0 == "+" || $0 == "-" }) {
-                name = String(s[..<cut]).trimmingCharacters(in: .whitespaces)
-                guard let o = Double(s[cut...].replacingOccurrences(of: " ", with: "")) else { throw LivenError("\(table.here(key)): `\(s)` is not a beat and an offset") }
-                offset = o
-            }
-            // Where no beat has the name, digits written out are seconds (a prop's time param leaves `"0+0.15"`).
-            // Only digits: `Double` would also read `inf`, `nan` and `0x10`, which are misspelt beats, not times.
-            let digits = name.hasPrefix("-") ? name.dropFirst() : Substring(name)
-            let seconds = !digits.isEmpty && digits.allSatisfy({ $0 == "." || ($0.isASCII && $0.isNumber) }) ? Double(name) : nil
-            var found = beats[name] ?? seconds
-            if found == nil, env.alone != nil {
-                // A prop drawn alone has only the beats it was handed: one it was not reads as 0, and is said.
-                env.miss(name)
-                found = 0
-            }
-            guard let at = found else {
-                throw LivenError("\(table.here(key)) names the beat `\(name)`, which `[beats]` does not have (it has: \(beats.keys.sorted().joined(separator: ", ")))")
-            }
-            return offset == 0 ? at : at + offset
+            return try Scene.seconds(s, beats: beats, env: env, at: table.here(key))
         }
         clearAt = try time(t, "clear") ?? beats["snap"]
         let settings = try PhysicsSettings.read(try t.table("physics"))
@@ -1105,7 +1133,7 @@ public final class Scene: Drawing {
         self.actors = actors
         self.groups = groups
         hasMoments = (groups + actors).contains { a in
-            a.frame.values.contains { $0.readsMoment } || (a.simulation != nil && a.physics?.step.values.contains { $0.readsMoment } == true)
+            a.frame.values.contains { $0.contains(where: \.readsMoment) } || (a.simulation != nil && a.physics?.step.values.contains { $0.readsMoment } == true)
         }
         var named: [String: Target] = [:]
         for (id, n) in ids { named[id] = .shape(n) }
@@ -1497,14 +1525,17 @@ public final class Scene: Drawing {
     }
 
     /// The `frame` formulas of `a` worked out at `t` over `p`, the pose its acts give: `at`, `size`, `tilt` and
-    /// `opacity` in that order, each with that pose's value for its key as `pose`. A failure, or a value of the wrong
-    /// kind, throws when strict and leaves the acts' value when not.
-    /// A formula's `ago` and `at_time` read the scene as it stood at their moment: `pose` the acts' value for the key
-    /// then, and every reader at that time, in the space of `a`'s group as it stood then.
+    /// `opacity` in that order, each key's chain in order, its first link given that pose's value for the key as
+    /// `pose` and each later link the value the link before it gave. A formula reads `place`: in an `at` chain its own
+    /// `pose`, and in the others where the `at` chain has put the thing. A failure, or a value of the wrong kind,
+    /// throws when strict and, when not, leaves the value the link was given and goes on to the next.
+    /// A formula's `ago` and `at_time` read the scene as it stood at their moment: `pose` the chain's value before
+    /// that link then, and every reader at that time, in the space of `a`'s group as it stood then.
     func applyFrame(_ a: Actor, to p: inout Pose, at t: Double, strict: Bool) throws {
         let acts = p
+        var place = Bingo.Value.point(acts.x, acts.y)
         for key in Scene.frameKeys {
-            guard let kept = a.frame[key] else { continue }
+            guard let chain = a.frame[key], !chain.isEmpty else { continue }
             let given: Bingo.Value
             switch key {
             case "at": given = .point(acts.x, acts.y)
@@ -1512,33 +1543,56 @@ public final class Scene: Drawing {
             case "tilt": given = .number(acts.tilt)
             default: given = .number(acts.alpha)
             }
-            let value: Bingo.Value
-            let memo = a.target.flatMap { thing in MomentMemo.current.map { ($0, thing) } }
-            let slot = memo.map { MomentMemo.Key(thing: $0.1, key: Scene.frameKeys.firstIndex(of: key)!, t: t.bitPattern) }
+            let value = try runChain(a, key: key, through: chain.count - 1, at: t, from: given, place: place, strict: strict, now: true)
+            switch (key, value) {
+            case ("at", .point(let x, let y)): p.x = x; p.y = y; place = value
+            case ("size", .point(let w, let h)): p.w = w; p.h = h
+            case ("tilt", .number(let d)): p.tilt = d
+            case ("opacity", .number(let d)): p.alpha = clamp(d)
+            default: break
+            }
+        }
+    }
+
+    /// `a`'s `key` chain worked out at `t` from `start` through its link `last`: each link's value, of the right
+    /// kind, is the next link's `pose`. `place` is what a link of a key other than `at` reads as `place`. `now` is
+    /// the frame being drawn, whose values are kept in the pass's `MomentMemo` by link and whose readers read as the
+    /// thing does now; not `now` is a moment's, whose readers read as a moment does.
+    func runChain(_ a: Actor, key: String, through last: Int, at t: Double, from start: Bingo.Value, place: Bingo.Value?, strict: Bool, now: Bool) throws -> Bingo.Value {
+        guard let chain = a.frame[key], last >= 0 else { return start }
+        let keyIndex = Scene.frameKeys.firstIndex(of: key)!
+        let memo = now ? a.target.flatMap { thing in MomentMemo.current.map { ($0, thing) } } : nil
+        var value = start
+        for (k, kept) in chain.prefix(last + 1).enumerated() {
+            let given = value
+            let got: Bingo.Value
+            let slot = memo.map { MomentMemo.Key(thing: $0.1, key: keyIndex, link: k, t: t.bitPattern) }
             if let memo, let slot, let known = memo.0.values[slot] {
-                value = known
+                got = known
             } else { do {
-                value = try kept.evaluate(t: t, pose: given, read: { try self.read($0, for: kept, reader: a, at: t) }, strict: strict, moment: { u in
-                    (pose: kept.readsPose ? self.actsValue(a, key: key, at: u) : given,
-                     read: { try self.read($0, for: kept, parent: a.parent, at: u, moment: true) },
-                     names: [:])
+                let read: (Bingo.Read) throws -> Bingo.Value = now
+                    ? { try self.read($0, for: kept, reader: a, at: t) }
+                    : { try self.read($0, for: kept, parent: a.parent, at: t, moment: true) }
+                got = try kept.evaluate(t: t, pose: given, place: key == "at" ? given : place, read: read, strict: strict, moment: { u in
+                    let readsPlace = kept.readsPlace
+                    let pose = kept.readsPose || (key == "at" && readsPlace) ? self.chainValue(a, key: key, through: k - 1, at: u) : given
+                    let there: Bingo.Value? = key == "at" ? pose : (readsPlace ? self.chainValue(a, key: "at", through: Int.max, at: u) : place)
+                    return (pose: pose, read: { try self.read($0, for: kept, parent: a.parent, at: u, moment: true) }, names: [:], place: there)
                 })
-                if let memo, let slot { memo.0.values[slot] = value }
+                if let memo, let slot { memo.0.values[slot] = got }
             } catch let failure as Bingo.Failure {
                 guard strict else { continue }
                 throw LivenError("`\(kept.path)` is `\(kept.text)`: \(failure)")
             } }
-            switch (key, value) {
-            case ("at", .point(let x, let y)): p.x = x; p.y = y
-            case ("size", .point(let w, let h)): p.w = w; p.h = h
-            case ("tilt", .number(let d)): p.tilt = d
-            case ("opacity", .number(let d)): p.alpha = clamp(d)
+            switch (key, got) {
+            case ("at", .point), ("size", .point), ("tilt", .number), ("opacity", .number): value = got
             default:
                 guard strict else { continue }
                 let wanted = key == "at" || key == "size" ? "a point" : "a number"
-                throw LivenError("`\(kept.path)` is `\(kept.text)`: \(wanted) for `frame.\(key)`, not \(value.kind) (\(value))")
+                throw LivenError("`\(kept.path)` is `\(kept.text)`: \(wanted) for `frame.\(key)`, not \(got.kind) (\(got))")
             }
         }
+        return value
     }
 
     /// A shape's outline in the frame at `t`, as it stands then, and the rule it is filled by; nil while it is not in
@@ -1925,7 +1979,7 @@ public final class Scene: Drawing {
             if let e = a.exit { acts.append("exits \(s(e.at))") }
             if let b = a.blink { acts.append("blinks \(s(b.at))") }
             if let y = a.type { acts.append("types \(s(y.at))") }
-            let framed = Scene.frameKeys.filter { a.frame[$0] != nil }
+            let framed = Scene.frameKeys.filter { a.frame[$0]?.isEmpty == false }
             if !framed.isEmpty { acts.append("in each frame: " + framed.joined(separator: ", ")) }
             return acts.joined(separator: ", ")
         }

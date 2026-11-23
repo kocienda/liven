@@ -62,7 +62,10 @@ the engine, which the app's Export Folder… calls too.
 `--library <dir>` names a library folder wherever `--styles` is taken, and
 stands for `--styles <dir>/styles`; where both are given `--styles` wins.
 It also stands for `--moves <dir>/moves`, the library's moves, where
-`--moves` is not given.
+`--moves` is not given, and for `--behaviors <dir>/behaviors` and
+`--bingo <dir>/bingo`, the library's behaviors and shared Bingo files,
+where those are not given. Every command that reads a scene takes
+`--behaviors <dir>` and `--bingo <dir>`.
 
 `liven curves` lists the curves an act's `ease` can name, each with a line
 of its character, and `liven moves [<scene>]` lists the named moves a shape
@@ -71,6 +74,12 @@ move, its duration, its character and its params. With a scene its own
 `moves/` comes first, and `--moves <dir>` or `--library <dir>` adds a
 library's; a move from a folder names the folder, and a file there that
 does not read is one line with its error. Neither draws anything.
+`liven behaviors [<scene>]` lists the behaviors a shape, a prop's use or a
+group can `behave` by ("Behaviors", below): each one's name, its character
+and its params, with a scene's own `behaviors/` first, then a library's
+(`--behaviors <dir>` or `--library <dir>`), then the built-ins; a behavior
+from a folder names the folder, and a file there that does not read is one
+line with its error.
 `liven bingo` prints Bingo in short: the grammar, the names, the functions,
 `each`, the `bingo` block and a worked ring ("Bingo" below).
 
@@ -78,6 +87,7 @@ does not read is one line with its error. Neither draws anything.
 swift run liven bingo
 swift run liven curves
 swift run liven moves Examples/chirp.toml --library <dir>
+swift run liven behaviors Examples/behaviors.liven
 ```
 
 A value a formula or a simulation works out is read as a number, and two
@@ -1113,6 +1123,17 @@ a scene that already used the name. A `let` or a `fn` that reaches itself is
 refused: there is no recursion, and `sum` is the one repetition, with its
 count held to 1,000, so every formula ends.
 
+Functions and values a library shares are kept in its `bingo/` folder,
+each a `<name>.bingo` file of the same `let` and `fn` lines. Every file in
+`bingo/` beside the scene, then in the library's `bingo/` (`--bingo <dir>`,
+or `--library <dir>`), is offered to every scene, prop and behavior under
+that scene, below each file's own block: a file's own name wins over a
+shared one, a name beside the scene wins over the library's, and two files
+of one folder that define one name are refused, naming both. A shared name
+that is one of the scene's beats is left out of that scene. A failure inside
+a shared definition names its file and line: `` in `fn ring(k)`
+(bingo/geometry.bingo, line 3) ``.
+
 #### The functions
 
 Angles are degrees, and y grows downward, so 90 degrees points down.
@@ -1188,6 +1209,13 @@ put it, twenty pixels each way, once a second:
 ```toml
 frame = { at = "= pose + [0, 20 * sin(t * 360)]" }
 ```
+
+`place` is the thing's own place this frame. In an `at` formula it is the
+`pose`; in a `size`, `tilt` or `opacity` formula it is where the thing
+stands after its `at` formula, in its group's space, the space
+`at('name')` answers in. A thing may not read itself with `at`, so this is
+how a `tilt` turns toward something: `tilt = "= angle(at('moon') - place)"`.
+A file whose own `let` or a beat already names `place` keeps its meaning.
 
 Eight readers say where another thing stands, how it moves, and when it
 comes and goes.
@@ -1435,6 +1463,128 @@ kept every so many steps and the steps between are worked out again when a
 frame asks, to the same bits. A scene with no simulated thing is read and
 drawn exactly as before. In the app, the simulation is worked out off the
 main thread, and the window keeps the frames it has meanwhile ("The app").
+
+### Behaviors: behave
+
+A behavior is a named piece of motion in every frame: a file of `frame`
+formulas, `physics` and `echo` that a shape, a prop's use or a group puts on
+itself with `behave` and a few params, rather than writing the formulas
+out. `orbit`, `follow` and `wiggle` are behaviors; so is anything a scene
+writes as a file of its own.
+
+```toml
+[[shape]]
+kind = "disc"
+id = "moon"
+color = "teal"
+at = [340, 400]
+size = 44
+behave = { use = "orbit", around = "sun", radius = 190, period = 3 }
+```
+
+`behave` is a behavior's name, a table with `use` and its params, or a
+list of either, applied in order:
+
+```toml
+behave = "wiggle"
+behave = { use = "follow", of = "ball", lag = 0.1 }
+behave = [{ use = "orbit", around = "sun", radius = "= 80 + i * 20" }, "wiggle"]
+```
+
+A param's value may be an `=` formula, worked out where the thing is, so a
+copy made by `each` gets its own (`radius` above). `liven behaviors` lists
+the behaviors a scene can use, each with its params and their defaults.
+
+**One after another.** Each behavior's `frame` formula for a key works on
+what the one before it gave: its `pose` is that value, the first one's the
+acts'. The thing's own `frame` formula for the key comes last, so it can
+adjust what every behavior gave. `[orbit, wiggle]` is an orbit that wiggles.
+Physics is not a chain, since a thing has one simulation: the behaviors'
+`physics` tables are merged key by key, a later use over an earlier and the
+thing's own `physics` over all, except that their springs are joined (at
+most eight) and their `state` and `step` merged by name. The thing's own
+`echo` wins; else the last behavior's that has one.
+
+**Where they are found.** A behavior is looked for in `behaviors/` beside
+the scene file first, then in the library's `behaviors/` (the app's
+library, or `--behaviors <dir>` or `--library <dir>`), then among the
+built-ins, the first of the name winning, so a `behaviors/wiggle.toml`
+beside a scene changes `wiggle` for that scene alone. A file that does not
+read fails only the scenes that use it, naming its path.
+
+**A behavior's file.** `behaviors/<name>.toml`:
+
+```toml
+# behaviors/orbit.toml
+summary = "Circles a point or a thing, once every `period` seconds."
+
+[params]
+around = { kind = "place" }        # no default: every use gives it
+radius = 120                       # a number
+period = 4
+phase = 0
+
+[frame]
+at = "= $around + polar($radius, turn(t / $period) + $phase)"
+```
+
+Its keys are `summary` (one line, required), `params`, `choices`, `frame`
+(`at`, `size`, `tilt` and `opacity`, each a formula), `physics` (the keys a
+thing's `physics` takes), `echo` and `bingo` (its own `let` and `fn`
+lines), and it writes at least one of `frame`, `physics` and `echo`. A
+param written plainly takes its kind from its default: a number, or two
+numbers for a point. As a table it says its kind and, when it has one, its
+default: `{ kind = "time", default = 0 }`. The kinds are `number`, `point`,
+`time` (seconds, or a beat with an offset, as an act's time),
+`thing` (a thing's name) and `place` (a point or a thing's name). A param
+with no default is one every use gives. A plain string default names one of
+the options of `[choices.<param>]`, whose keys become params where it is
+chosen, as in a move. No param is named `use`.
+
+`$name` is filled from the use. Inside a formula it is written as Bingo of
+its kind: a number or a point as itself, a time as the seconds it comes to,
+a thing as `'ball'`, so a reader reads it, and a place as `[x, y]` or
+`at('ball')`. In any other value a whole `$name` is the value as the use
+gave it, so `spring = { to = "$to" }` takes the name or the point.
+
+A behavior's formulas see their own file: its `bingo` block over the
+library's shared files, the thing's `i` and `n`, `frame_w` and `frame_h`,
+and in a `frame` formula `t`, `pose`, `place` and the readers. They do not
+see the scene's or prop's own block, nor its beats by name: a time param
+reaches them as seconds already.
+
+**The built-ins.** Eleven, each a file as above, which `liven behaviors`
+prints and a scene's own file of the name replaces:
+
+| Name | What it does | Params, with defaults |
+|---|---|---|
+| `orbit` | Circles a point or a thing, once every `period` seconds. | `around` (place, required), `radius` 120, `period` 4, `phase` 0 |
+| `follow` | Goes where a thing was a moment ago. | `of` (thing, required), `lag` 0.2, `offset` [0, 0] |
+| `look-at` | Turns to face a point or a thing. | `target` (place, required), `offset` 0 |
+| `wiggle` | Wanders a little about where it stands, quickly. | `amount` 12, `speed` 1.5, `seed` 0 |
+| `drift` | Wanders slowly about where it stands, turning a little. | `distance` 60, `turn` 8, `speed` 0.25, `seed` 0 |
+| `bob` | Rises and falls on a loop. | `height` 20, `period` 1, `phase` 0 |
+| `ripple` | Bobs once as a wave from a thing passes it, the wave leaving when the thing lands. | `of` (thing, required), `height` 24, `speed` 600, `period` 0.5, `decay` 4 |
+| `fall` | Drops under gravity from a moment on. | `from` (time) 0, `gravity` [0, 1500] |
+| `bounce` | Drops under gravity and bounces off what it meets. | `from` (time) 0, `gravity` [0, 1500], `bounce` 0.7, `friction` 0.1 |
+| `spring-to` | Is pulled to a point or a thing by a spring. | `to` (place, required), `from` (time) 0, `stiffness` 50, `damping` 5, `length` 0 |
+| `flock` | Moves with its fellow copies: apart, aligned and together. | `from` (time) 0, `radius` 120, `separation` 1, `alignment` 1, `cohesion` 1, `speed` 200 |
+
+The first seven write `frame` formulas; the last four write `physics`, so
+they need nothing else of the scene but, for `bounce`, something to meet:
+`[physics] walls = true` makes the frame's edges solid. `Examples/behaviors.liven`
+and `Examples/behaviors-physics.liven` use every one.
+
+**What is refused**, naming the use and the behavior, as
+`` `shape[2].behave[0]` (follow) needs `of` ``: a behavior no folder has,
+with the names there are; a key that is not one of its params, with the
+ones it has; a value of the wrong kind; a param it requires and the use
+does not give; and on a group, a behavior that writes `frame.size`, since a
+group is sized by `scale`. A behavior's file is refused for a key it may
+not have, no `summary`, nothing to put on a thing, a `$name` that is no
+param, a param of an unknown kind, and a formula or a `bingo` block that
+does not read. A formula that breaks at some frame names its use:
+`` `shape[3].behave[1] (orbit).frame.at` is `= …`: … ``.
 
 ### The shapes
 
@@ -2148,7 +2298,17 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     Trace are each a pop-up of the scene's named paths, rects, discs and
     texts; None takes the clip or the trace away. A trace's width is the
     named shape's Stroke Width, or `trace_width` written in the file. Under
-    them, In Each Frame shows each `frame` formula the thing has, Position,
+    them, In Each Frame shows, first, the thing's behaviors in the order
+    they apply: each a pop-up of the behavior it uses, Move Up, Move Down
+    and Remove, and its params as fields, a thing a pop-up of the scene's
+    things, a choice a pop-up of its options, the rest typed, an empty
+    field showing the default; changing the behavior keeps the params the
+    new one also has. Add Behavior under them offers every behavior the
+    scene can use, its summary its tooltip, and adds it after the others,
+    with what it requires filled in with another thing of the scene, a
+    library's copied into `behaviors/` beside the scene first; one undo
+    takes both back. A rename of a thing is carried into every behavior
+    param that names it. Then In Each Frame shows each `frame` formula the thing has, Position,
     Size, Angle and Opacity, as text: a formula typed sets it, an empty field
     removes it (and `frame` once it is empty), and text that is no formula
     is refused in the bar. A new formula is written in the text or by the
@@ -2435,7 +2595,8 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   message and line; the bar goes when the file reads again.
 - **The library.** File, "Choose Library Folder…" sets the one library
   folder for every window, as `--library` does: a folder holding `styles/`,
-  `props/`, `pictures/` and `templates/`. Its `props/` and `pictures/` are
+  `props/`, `pictures/`, `templates/`, and the `moves/`, `behaviors/` and
+  `bingo/` scenes find their named moves, behaviors and shared Bingo in. Its `props/` and `pictures/` are
   the Cast's Shared members, which every scene sees, each picture with its
   note beside it as a scene's are. Its `styles/` is the styles folder, where every
   window looks a style's name up; with no library a scene gets a built-in
@@ -2732,18 +2893,20 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   playhead's time, the addresses of what is selected, and one picture of the
   canvas at the playhead, so "this one" and "that looks crowded" mean
   something. Typing `!` at the start of a word opens a list of the motion
-  the scene may name, under Enter, Leave, Emphasis and Curves: the named
-  moves (the scene's own `moves/`, the library's and the built-ins) and the
-  curves, each with its time or character and a small looping picture of
+  the scene may name, under Enter, Leave, Emphasis, Behaviors and Curves:
+  the named moves and behaviors (the scene's own `moves/` and `behaviors/`,
+  the library's and the built-ins) and the curves, each with its time or
+  character and a small looping picture of
   it, drawn by the engine. What follows the `!` narrows the list: names
   that start with it first, then names that hold it, then names with its
   letters in order. ↑ and ↓ move through it, Return or Tab puts the name in,
   a click does the same, and Escape closes it and leaves the text. A name
-  the scene knows is drawn as a chip in the accent colour, and Delete just
+  the scene knows is drawn as a chip in the accent color, and Delete just
   after it takes the whole name out. A sent prompt carries, after what was
   typed, what each `!name` in it means: the move with its role, time and
   curve, how a scene writes it and the act it draws as, or the curve and
-  where `ease` takes it; a name that is both, such as `bounce`, says both.
+  where `ease` takes it, or the behavior, how `behave` writes it and its
+  params; a name that is more than one, such as `bounce`, says each.
   Every prompt also carries the cast: one line a member, its name, its kind, its part,
   a prop's params with their defaults, a scene picture's `path` and its note,
   so "add a phone" finds the member named `phone`. Past 100 members Shared is
@@ -2903,7 +3066,8 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     and edit files in the scene's folder and run the `liven` the app
     carries to check the scene, draw stills of it, list the shapes
     (`liven shapes`), the curves (`liven curves`) and the named moves
-    (`liven moves`) and Bingo (`liven bingo`), work a formula out
+    (`liven moves`), the behaviors (`liven behaviors`) and Bingo
+    (`liven bingo`), work a formula out
     (`liven bingo --eval`), print a thing's values down the scene's time
     (`liven trace`), and print a style's values
     (`liven style`), and, with a
@@ -2913,7 +3077,9 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     draw a path it writes or changes with `--guides` and look at its points. It is told never
     to produce a scene or a prop with a script or a program, but to write what repeats once
     with `each` and what is worked out as an `=` formula, and it is given what `liven bingo`
-    prints. It is told to read a value a formula or a simulation works out
+    prints, and the behaviors with the rule that where a named behavior does
+    what a thing needs it uses it with `behave` before writing a `frame`
+    formula or a `physics` table out. It is told to read a value a formula or a simulation works out
     as a number, with `--eval` or `trace`, rather than judge it from a
     picture, and to check a change about where or when a thing lands, stops
     or touches that way before it finishes. It is told to run

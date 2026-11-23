@@ -1,0 +1,66 @@
+size = [1080, 1080]
+fps = 30
+end = 6
+
+[style]
+name = "liven"
+
+# The built-in behaviors that work by physics, each put on a thing with
+# `behave` and a few params rather than a `physics` table written out. A
+# block slides in, waits, and at 1.5 s falls out of the frame. A ball
+# dropped from the top left bounces off the frame's edges, which
+# `[physics] walls = true` makes solid. A weight hangs on a spring from an
+# anchor that slides across and back, and swings behind it. Twenty-four
+# copies of one shape, set off to the right by a short move, flock from
+# 0.5 s: apart from the nearest, aligned with their neighbors and drawn
+# together.
+
+[physics]
+walls = true
+
+[[shape]]
+kind = "rect"
+id = "block"
+color = "pink"
+at = [900, 160]
+size = [80, 80]
+move = { at = 0, dur = 0.8, to = [900, 240] }
+behave = { use = "fall", from = 1.5 }
+
+[[shape]]
+kind = "disc"
+id = "ball"
+color = "amber"
+at = [120, 120]
+size = 60
+behave = { use = "bounce", bounce = 0.8 }
+
+[[shape]]
+kind = "rect"
+id = "anchor"
+color = "teal"
+at = [340, 140]
+size = [120, 24]
+move = [
+  { at = 0.5, dur = 1.2, to = [740, 140] },
+  { at = 2.2, dur = 1, to = [540, 140] },
+]
+
+[[shape]]
+kind = "disc"
+id = "weight"
+color = "violet"
+at = [340, 400]
+size = 70
+behave = { use = "spring-to", to = "anchor", stiffness = 30, damping = 2.5, length = 240 }
+
+[[shape]]
+kind = "rect"
+id = "boid"
+each = 24
+color = "teal"
+at = "= [160 + 60 * mod(i, 6), 640 + 60 * floor(i / 6)]"
+size = [30, 10]
+move = { at = 0, dur = 1, to = "= [400 + 60 * mod(i, 6), 640 + 60 * floor(i / 6) + 80 * sin(i * 47)]", ease = "linear" }
+behave = { use = "flock", from = 0.5, radius = 110, separation = 0.4, alignment = 1.5, speed = 300 }
+frame = { tilt = "= angle(vel('boid', i))" }

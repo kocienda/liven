@@ -428,6 +428,8 @@ public enum Bingo {
             let name: String
             let body: Expression
             let line: Int
+            /// The shared file it was read from (`bingo/geometry.bingo`), or nil for a file's own block.
+            var source: String? = nil
         }
 
         struct Function {
@@ -435,6 +437,8 @@ public enum Bingo {
             let params: [String]
             let body: Expression
             let line: Int
+            /// The shared file it was read from, or nil for a file's own block.
+            var source: String? = nil
 
             var signature: String { "\(name)(\(params.joined(separator: ", ")))" }
         }
@@ -449,6 +453,12 @@ public enum Bingo {
         /// Bingo has already (`i`, `n`, `t`, `pose`, `pi`, `frame_w`, `frame_h`, a reader, a keyword). A built-in
         /// function's name is the file's own to take: its `let` or `fn` of that name is what its formulas get.
         public init(parsing text: String?, reserved: Set<String> = []) throws {
+            try self.init(parsing: text, reserved: reserved, source: nil)
+        }
+
+        /// The lines `text` read as `init(parsing:reserved:)` does, each definition stamped with the shared file it
+        /// came from (`bingo/geometry.bingo`), which a failure inside it then names in place of the block's line.
+        public init(parsing text: String?, reserved: Set<String> = [], source: String?) throws {
             guard let text else { return }
             let taken = reserved.union(Bingo.reserved)
             var definitions: [(line: Int, text: String)] = []
@@ -462,7 +472,7 @@ public enum Bingo {
                 if first == "let" || first == "fn" {
                     definitions.append((k + 1, String(trimmed)))
                 } else if definitions.isEmpty {
-                    throw LivenError("`bingo`, line \(k + 1): `\(trimmed)`: a definition starts with `let` or `fn`")
+                    throw LivenError("\(Program.place(source)), line \(k + 1): `\(trimmed)`: a definition starts with `let` or `fn`")
                 } else {
                     definitions[definitions.count - 1].text += "\n" + line
                 }
@@ -474,16 +484,45 @@ public enum Bingo {
             }
             for d in definitions {
                 do {
-                    try define(d.text, line: d.line, taken: taken, ownSum: ownSum)
+                    try define(d.text, line: d.line, taken: taken, ownSum: ownSum, source: source)
                 } catch let f as Failure {
                     let shown = d.text.components(separatedBy: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.joined(separator: " ")
-                    throw LivenError("`bingo`, line \(d.line): `\(shown)`: \(f)")
+                    throw LivenError("\(Program.place(source)), line \(d.line): `\(shown)`: \(f)")
                 }
             }
             try checkNothingReadsItself()
         }
 
-        private mutating func define(_ text: String, line: Int, taken: Set<String>, ownSum: Bool) throws {
+        /// Where a definition was written, as a failure names it: the `bingo` block, or a shared file.
+        static func place(_ source: String?) -> String {
+            source.map { "`\($0)`" } ?? "`bingo`"
+        }
+
+        /// Where a definition's line is, inside a failure: "the `bingo` block's line 3" or "bingo/geometry.bingo, line 3".
+        static func line(_ line: Int, in source: String?) -> String {
+            source.map { "\($0), line \(line)" } ?? "the `bingo` block's line \(line)"
+        }
+
+        /// This program with `shared`'s definitions added below its own: each shared `let` or `fn` joins where this
+        /// program has no `let` or `fn` of that name and the name is not one of `names` (the scene's beats, which keep
+        /// meaning what they say). The result is checked again, since a shared definition may read one of this
+        /// program's.
+        public func over(_ shared: Program, leaving names: Set<String> = []) throws -> Program {
+            var out = self
+            for (name, l) in shared.lets where !names.contains(name) && lets[name] == nil && functions[name] == nil {
+                out.lets[name] = l
+            }
+            for (name, f) in shared.functions where !names.contains(name) && lets[name] == nil && functions[name] == nil {
+                out.functions[name] = f
+            }
+            try out.checkNothingReadsItself()
+            return out
+        }
+
+        /// Every name this program defines, its `let`s and `fn`s.
+        var names: Set<String> { Set(lets.keys).union(functions.keys) }
+
+        private mutating func define(_ text: String, line: Int, taken: Set<String>, ownSum: Bool, source: String?) throws {
             let chars = Array(text)
             let tokens = try Bingo.tokens(chars, from: 0)
             var parser = Parser(tokens, end: chars.count)
@@ -527,15 +566,15 @@ public enum Bingo {
             let body = try parser.expression()
             guard parser.atEnd else { throw Failure(offset: parser.here, expected: "an operator or the end") }
             if isFunction {
-                functions[name] = Function(name: name, params: params, body: body, line: line)
+                functions[name] = Function(name: name, params: params, body: body, line: line, source: source)
             } else {
-                lets[name] = Let(name: name, body: body, line: line)
+                lets[name] = Let(name: name, body: body, line: line, source: source)
             }
         }
 
         /// Refuses a `let` that reads itself, or a `fn` that calls itself, directly or through others: Bingo has no
         /// recursion, so everything it works out ends.
-        private func checkNothingReadsItself() throws {
+        func checkNothingReadsItself() throws {
             var edges: [String: [String]] = [:]
             for l in lets.values {
                 var names = Set<String>(), calls = Set<String>()
@@ -552,10 +591,12 @@ public enum Bingo {
             func visit(_ node: String, _ path: [String]) throws {
                 if let k = path.firstIndex(of: node) {
                     let loop = path[k...] + [node]
-                    let line = node.hasPrefix("let ") ? lets[String(node.dropFirst(4))]!.line : functions[String(node.dropFirst(3))]!.line
+                    let (line, source) = node.hasPrefix("let ")
+                        ? { let l = lets[String(node.dropFirst(4))]!; return (l.line, l.source) }()
+                        : { let f = functions[String(node.dropFirst(3))]!; return (f.line, f.source) }()
                     let verb = node.hasPrefix("let ") ? "reads" : "calls"
                     let through = loop.count > 2 ? ", through " + loop.dropFirst().dropLast().map { "`\($0)`" }.joined(separator: ", ") : ""
-                    throw LivenError("`bingo`, line \(line): `\(node)` \(verb) itself\(through): Bingo has no recursion")
+                    throw LivenError("\(Program.place(source)), line \(line): `\(node)` \(verb) itself\(through): Bingo has no recursion")
                 }
                 guard !done.contains(node) else { return }
                 for next in (edges[node] ?? []).sorted() { try visit(next, path + [node]) }
@@ -598,6 +639,7 @@ public enum Bingo {
             if each != nil { all.formUnion(["i", "n"]) }
             if frame != nil { all.formUnion(["frame_w", "frame_h"]) }
             if now != nil { all.formUnion(["t", "pose"]) }
+            if now?.place != nil { all.insert("place") }
             if let now { all.formUnion(now.names.keys) }
             return all.sorted()
         }
@@ -614,6 +656,10 @@ public enum Bingo {
         /// The names a step formula reads beside these: `dt`, `place`, `velocity` and its thing's `state` values,
         /// each as it was at the step before. Empty for a `frame` formula.
         var names: [String: Value] = [:]
+        /// Where the thing stands in this frame, in its group's space: for an `at` formula, its own `pose`; for a
+        /// `size`, `tilt` or `opacity` formula, its place after its `at` formulas. Nil where nothing gives one, as a
+        /// step formula, whose `place` is among `names`.
+        var place: Value? = nil
         /// The same frame made at another time, which `ago` and `at_time` work their formula out in; nil where the
         /// caller cannot make one, and a moment is refused.
         var moment: ((Double) throws -> Now)? = nil
@@ -765,6 +811,12 @@ public enum Bingo {
         /// or `fn` it reads.
         var readsMoment: Bool { readsAny { _, calls in calls.contains("ago") || calls.contains("at_time") } }
 
+        /// Whether the formula reads its thing's `place`, itself or through a `let` or `fn` it reads; a file's own
+        /// `let place` is that `let`, not the thing's place.
+        var readsPlace: Bool {
+            scope.program.lets["place"] == nil && readsAny { names, _ in names.contains("place") }
+        }
+
         /// Whether `found` holds of the names and calls of the formula, or of a `let` or `fn` it reads.
         private func readsAny(_ found: (Set<String>, Set<String>) -> Bool) -> Bool {
             var seen = Set<String>()
@@ -787,23 +839,24 @@ public enum Bingo {
         /// every frame time, in the scope it was kept with; not strict is every draw, where a beat a prop's host did
         /// not give is 0 and is recorded nowhere, since a draw may run on any thread [P14].
         /// `names` are a step formula's own names, read right after a function's parameters.
-        /// `moment` makes the frame at another time, its `pose`, `read` and `names`, for `ago` and `at_time`; with
-        /// none, a moment is refused.
-        func evaluate(t: Double, pose: Value?, read: @escaping (Read) throws -> Value, strict: Bool, names: [String: Value] = [:],
-                      moment: ((Double) throws -> (pose: Value?, read: (Read) throws -> Value, names: [String: Value]))? = nil) throws -> Value {
+        /// `place` is the thing's place a `frame` formula reads as `place`, nil where it has none.
+        /// `moment` makes the frame at another time, its `pose`, `read`, `names` and `place`, for `ago` and
+        /// `at_time`; with none, a moment is refused.
+        func evaluate(t: Double, pose: Value?, place: Value? = nil, read: @escaping (Read) throws -> Value, strict: Bool, names: [String: Value] = [:],
+                      moment: ((Double) throws -> (pose: Value?, read: (Read) throws -> Value, names: [String: Value], place: Value?))? = nil) throws -> Value {
             /// The frame at `t`, which can be made again at any other time, and that one again.
-            func frame(_ t: Double, _ pose: Value?, _ read: @escaping (Read) throws -> Value, _ names: [String: Value]) -> Now {
-                var now = Now(t: t, pose: pose, read: read, names: names)
+            func frame(_ t: Double, _ pose: Value?, _ read: @escaping (Read) throws -> Value, _ names: [String: Value], _ place: Value?) -> Now {
+                var now = Now(t: t, pose: pose, read: read, names: names, place: place)
                 if let moment {
                     now.moment = { u in
                         let m = try moment(u)
-                        return frame(u, m.pose, m.read, m.names)
+                        return frame(u, m.pose, m.read, m.names, m.place)
                     }
                 }
                 return now
             }
             var s = scope
-            s.now = frame(t, pose, read, names)
+            s.now = frame(t, pose, read, names, place)
             if !strict, s.missing != nil { s.missing = { _ in 0 } }
             return try Bingo.evaluate(expression, in: s)
         }
@@ -906,10 +959,12 @@ public enum Bingo {
                 do {
                     return try inner.value(l.body)
                 } catch let f as Failure {
-                    throw Failure(offset: offset, expected: "in `let \(s)` (the `bingo` block's line \(l.line)): \(f)")
+                    throw Failure(offset: offset, expected: "in `let \(s)` (\(Program.line(l.line, in: l.source))): \(f)")
                 }
             }
             if let b = scope.beats[s] { return .number(b) }
+            // A thing's place is read after the file's own names and the beats, so a file that names `place` keeps it.
+            if s == "place", let place = scope.now?.place { return place }
             if let frame = scope.frame {
                 if s == "frame_w" { return .number(frame.w) }
                 if s == "frame_h" { return .number(frame.h) }
@@ -939,7 +994,7 @@ public enum Bingo {
                 do {
                     return try inner.value(fn.body)
                 } catch let failure as Failure {
-                    throw Failure(offset: offset, expected: "in `fn \(fn.signature)` (the `bingo` block's line \(fn.line)): \(failure)")
+                    throw Failure(offset: offset, expected: "in `fn \(fn.signature)` (\(Program.line(fn.line, in: fn.source))): \(failure)")
                 }
             }
             if f == "ease" { return try ease(args, at: offset) }

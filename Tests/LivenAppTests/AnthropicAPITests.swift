@@ -72,6 +72,10 @@ final class AnthropicAPITests: XCTestCase {
         let said = system.compactMap { $0["text"] as? String }.joined(separator: "\n")
         XCTAssertTrue((system[1]["text"] as? String)?.contains(try XCTUnwrap(Bingo.listing.first)) == true)
         XCTAssertTrue(said.contains(ClaudeCode.scripting))
+        // The behaviors are given with the motion, and the rule to use one first with the instructions.
+        XCTAssertTrue(said.contains(ClaudeCode.behaving))
+        XCTAssertTrue((system[1]["text"] as? String)?.contains("\norbit         Circles a point or a thing") == true)
+        XCTAssertTrue((system[1]["text"] as? String)?.contains("The behaviors a shape, prop use or group can `behave` by:") == true)
         XCTAssertNil(system[0]["cache_control"])
         let motion = try XCTUnwrap(system[1]["text"] as? String)
         XCTAssertTrue(motion.contains("spring-snappy"))

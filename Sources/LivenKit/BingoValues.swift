@@ -21,6 +21,14 @@ enum BingoValues {
         }
         if repeats(values["shape"]) { return true }
         if let groups = values["group"] as? [String: Any], groups.values.contains(where: { ($0 as? [String: Any])?["each"] != nil }) { return true }
+        // A behavior is expanded in the pass, so a shape, prop use or group that uses one enters it.
+        func behaves(_ any: Any?) -> Bool {
+            if let d = any as? [String: Any] { return d["behave"] != nil || d.values.contains { ($0 as? [String: Any])?["behave"] != nil } }
+            if let a = any as? [Any] { return a.contains { ($0 as? [String: Any])?["behave"] != nil } }
+            return false
+        }
+        if behaves(values["shape"]) { return true }
+        if let groups = values["group"] as? [String: Any], groups.values.contains(where: { ($0 as? [String: Any])?["behave"] != nil }) { return true }
         func formula(_ any: Any) -> Bool {
             if let s = any as? String { return s.drop { $0 == " " || $0 == "\t" }.first == "=" }
             if let d = any as? [String: Any] { return d.values.contains(where: formula) }
@@ -87,9 +95,11 @@ enum BingoValues {
         }
     }
 
-    /// A shape's or group's `frame`, taken out of `values` and put back as a table of `Bingo.Kept` formulas, each with
-    /// the scope it is read in and the names its copy renames: worked out in each frame, not here. A value under
-    /// `frame` that is no formula is refused; which keys it may have is the scene's to say.
+    /// A shape's or group's `frame`, taken out of `values` and put back as a table of chains of `Bingo.Kept` formulas,
+    /// each with the scope it is read in and the names its copy renames: worked out in each frame, not here. A key's
+    /// chain is the links already kept for it (a behavior's), then the file's own formula last. A value under `frame`
+    /// that is no formula is refused, a list the file writes itself among them: a thing has one formula per key.
+    /// Which keys it may have is the scene's to say.
     static func keepFrame(_ values: inout [String: Any], at path: String, in scope: Bingo.Scope, renames: [String: String] = [:]) throws {
         guard let raw = values["frame"] else { return }
         guard let table = raw as? [String: Any] else {
@@ -97,17 +107,106 @@ enum BingoValues {
         }
         var kept: [String: Any] = [:]
         for (k, v) in table {
-            if v is Bingo.Kept { kept[k] = v; continue }
-            guard let s = v as? String, isExpression(s) else {
-                throw LivenError("`\(path).frame.\(k)` is \(shown(v)): a value under `frame` is a formula, written `= …`, worked out in each frame")
+            // Links already kept, as a behavior's are, stand first; anything else in a list is the file's own writing.
+            var chain: [Bingo.Kept] = []
+            var own: Any? = v
+            if let list = v as? [Any], list.contains(where: { $0 is Bingo.Kept }) {
+                chain = list.compactMap { $0 as? Bingo.Kept }
+                let rest = list.filter { !($0 is Bingo.Kept) }
+                guard rest.count <= 1 else {
+                    throw LivenError("`\(path).frame.\(k)` is \(shown(rest)): a value under `frame` is a formula, written `= …`, worked out in each frame")
+                }
+                own = rest.first
             }
-            do {
-                kept[k] = try Bingo.Kept(text: s, scope: scope, path: "\(path).frame.\(k)", renames: renames)
-            } catch let failure as Bingo.Failure {
-                throw LivenError("`\(path).frame.\(k)` is `\(s)`: \(failure)")
+            if let link = own as? Bingo.Kept {
+                chain.append(link)
+            } else if let own {
+                guard let s = own as? String, isExpression(s) else {
+                    throw LivenError("`\(path).frame.\(k)` is \(shown(own)): a value under `frame` is a formula, written `= …`, worked out in each frame")
+                }
+                do {
+                    chain.append(try Bingo.Kept(text: s, scope: scope, path: "\(path).frame.\(k)", renames: renames))
+                } catch let failure as Bingo.Failure {
+                    throw LivenError("`\(path).frame.\(k)` is `\(s)`: \(failure)")
+                }
             }
+            kept[k] = chain
         }
         values["frame"] = kept
+    }
+
+    /// A shape's, prop use's or group's `behave`, taken out of `values` and put on the thing: each use (a name, a table
+    /// with `use`, or a list of them, applied in order) expanded by the scene's catalog in the thing's `scope`. Under
+    /// `frame`, each key becomes the uses' formulas in order with the thing's own last; `physics` is merged key by key,
+    /// later uses over earlier and the thing's own over all, except that springs are joined (at most 8) and `state`
+    /// and `step` are merged by name; and `echo` is the thing's own, else the last use's that has one. Each behavior's
+    /// file is added to what the drawing was made from.
+    static func keepBehaviors(_ values: inout [String: Any], at path: String, in scope: Bingo.Scope, renames: [String: String] = [:],
+                              env: Env, beats: [String: Double], group: Bool) throws {
+        guard let raw = values["behave"] else { return }
+        values["behave"] = nil
+        let uses: [(use: Any, path: String)]
+        if let list = raw as? [Any] {
+            uses = list.enumerated().map { ($1, "\(path).behave[\($0)]") }
+        } else if raw is String || raw is [String: Any] {
+            uses = [(raw, "\(path).behave")]
+        } else {
+            throw LivenError("`\(path).behave` is \(shown(raw)): it is a behavior's name, a table with `use`, or a list of them")
+        }
+        let shared = try env.sharedProgram()
+        var links: [String: [Bingo.Kept]] = [:]
+        var physics: [[String: Any]] = []
+        var echo: [String: Any]?
+        for (use, at) in uses {
+            let e = try env.behaviorCatalog.expand(use, at: at, thing: scope, shared: shared, beats: beats, env: env, group: group, renames: renames)
+            for key in Scene.frameKeys { if let k = e.frame[key] { links[key, default: []].append(k) } }
+            if let p = e.physics { physics.append(p) }
+            if let e = e.echo { echo = e }
+            if let source = e.source, !env.sources.contains(source) { env.sources.append(source) }
+        }
+        // A `frame` that is no table is left as written, for `keepFrame` to refuse.
+        if !links.isEmpty, values["frame"] == nil || values["frame"] is [String: Any] {
+            var frame = values["frame"] as? [String: Any] ?? [:]
+            for (key, chain) in links {
+                if let own = frame[key] {
+                    if own is [Any] {
+                        throw LivenError("`\(path).frame.\(key)` is \(shown(own)): a value under `frame` is a formula, written `= …`, worked out in each frame")
+                    }
+                    frame[key] = chain + [own]
+                } else {
+                    frame[key] = chain
+                }
+            }
+            values["frame"] = frame
+        }
+        if !physics.isEmpty {
+            if let own = values["physics"] as? [String: Any] { physics.append(own) }
+            var merged: [String: Any] = [:]
+            var springs: [Any] = []
+            for layer in physics {
+                for (k, v) in layer {
+                    switch k {
+                    case "spring": springs += (v as? [Any]) ?? [v]
+                    case "state", "step":
+                        if var have = merged[k] as? [String: Any], let more = v as? [String: Any] {
+                            for (n, x) in more { have[n] = x }
+                            merged[k] = have
+                        } else {
+                            merged[k] = v
+                        }
+                    default: merged[k] = v
+                    }
+                }
+            }
+            if !springs.isEmpty {
+                guard springs.count <= 8 else {
+                    throw LivenError("`\(path).behave`: its behaviors and its own `physics` give \(springs.count) springs: a thing has at most 8")
+                }
+                merged["spring"] = springs
+            }
+            values["physics"] = merged
+        }
+        if values["echo"] == nil, let echo { values["echo"] = echo }
     }
 
     /// A shape's or group's `physics.step`, taken out of `values` and put back as a table of `Bingo.Kept` formulas
@@ -183,11 +282,11 @@ enum BingoValues {
     /// One file's pass makes at most this many shapes and groups in all.
     static let tablesCap = 10_000
 
-    /// A file's names: its block, read with the beats' names reserved, and its `[beats]` worked out with no beat in
-    /// scope, as numbers and as written.
-    static func beatsAndProgram(_ values: [String: Any], frame: (w: Double, h: Double)) throws -> (program: Bingo.Program, beats: [String: Double], worked: Any?, written: Any?) {
+    /// A file's names: its block, read with the beats' names reserved, with the `shared` names below its own (a
+    /// beat's name left out), and its `[beats]` worked out with no beat in scope, as numbers and as written.
+    static func beatsAndProgram(_ values: [String: Any], frame: (w: Double, h: Double), shared: Bingo.Program = Bingo.Program()) throws -> (program: Bingo.Program, beats: [String: Double], worked: Any?, written: Any?) {
         let beatTable = values["beats"] as? [String: Any] ?? [:]
-        let program = try program(values, reserved: Set(beatTable.keys))
+        let program = try program(values, reserved: Set(beatTable.keys)).over(shared, leaving: Set(beatTable.keys))
         var beats: [String: Double] = [:]
         guard !beatTable.isEmpty else { return (program, beats, nil, nil) }
         let (worked, w) = try evaluate(beatTable, at: "beats", in: Bingo.Scope(program: program, frame: frame))
@@ -242,7 +341,7 @@ enum BingoValues {
         var values = t.values
         var written: [String: Any] = [:]
         let frame = (w: env.width, h: env.height)
-        let (program, beats, workedBeats, writtenBeats) = try beatsAndProgram(values, frame: frame)
+        let (program, beats, workedBeats, writtenBeats) = try beatsAndProgram(values, frame: frame, shared: try env.sharedProgram())
         if let workedBeats { values["beats"] = workedBeats }
         if let writtenBeats { written["beats"] = writtenBeats }
         let missing: ((String) -> Double?)? = env.alone == nil ? nil : { name in
@@ -341,9 +440,10 @@ enum BingoValues {
                     var d = g
                     d["each"] = nil
                     if up != nil { d["in"] = c.group }
+                    let path = "group.\(name)"
+                    try keepBehaviors(&d, at: path, in: inner.scope, renames: c.renames.merging(inner.renames) { $1 }, env: env, beats: beats, group: true)
                     renaming(&d, c.renames.merging(inner.renames) { $1 })
                     try make()
-                    let path = "group.\(name)"
                     try keepFrame(&d, at: path, in: inner.scope, renames: c.renames.merging(inner.renames) { $1 })
                     try keepStep(&d, at: path, in: inner.scope, renames: c.renames.merging(inner.renames) { $1 })
                     read.groups[known] = try table(d, at: path, in: inner.scope)
@@ -373,6 +473,7 @@ enum BingoValues {
                     }
                     d["each"] = nil
                     if up != nil { d["in"] = c.group }
+                    try keepBehaviors(&d, at: e.path, in: scope, renames: c.renames, env: env, beats: beats, group: d["prop"] != nil)
                     renaming(&d, c.renames)
                     if let id = d["id"] as? String { d["id"] = id + c.suffix + (each == nil ? "" : "-\(k + 1)") }
                     try make()

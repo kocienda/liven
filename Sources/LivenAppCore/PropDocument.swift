@@ -29,16 +29,20 @@ public enum PropDocument {
     }
 
     /// What stands round a prop while it is drawn: the scene it was opened from and which use of it there, or
-    /// nothing, and where styles are looked up.
+    /// nothing, where styles are looked up, and the library's behaviors and shared programs.
     public struct Setting: Equatable {
         public var scene: URL?
         public var use: SceneFile.Address?
         public var styles: URL?
+        public var behaviors: URL?
+        public var bingo: URL?
 
-        public init(scene: URL? = nil, use: SceneFile.Address? = nil, styles: URL? = nil) {
+        public init(scene: URL? = nil, use: SceneFile.Address? = nil, styles: URL? = nil, behaviors: URL? = nil, bingo: URL? = nil) {
             self.scene = scene
             self.use = use
             self.styles = styles
+            self.behaviors = behaviors
+            self.bingo = bingo
         }
 
         /// The files besides the prop's own that a change to should draw it again.
@@ -57,7 +61,7 @@ public enum PropDocument {
     public static func draw(_ file: SceneFile, in setting: Setting, bake: BakeExtent = .whole) -> Result<LoadedScene, LoadFailure> {
         guard let url = file.url else { return .failure(LoadFailure("the prop has no file to be drawn from")) }
         func drawn(scene: URL?, use: SceneFile.Address?) throws -> LoadedScene {
-            LoadedScene(file: file, drawing: try loadDrawing(prop: url, text: file.text, scene: scene, use: use, styles: setting.styles, bake: bake))
+            LoadedScene(file: file, drawing: try loadDrawing(prop: url, text: file.text, scene: scene, use: use, styles: setting.styles, behaviors: setting.behaviors, bingo: setting.bingo, bake: bake))
         }
         do {
             if let scene = setting.scene {

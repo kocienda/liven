@@ -114,7 +114,7 @@ extension Scene {
     /// What there is to show of the thing `x`.
     func runKeys(_ x: Target) -> RunKeys {
         let a = actor(x)
-        let formulas = Scene.frameKeys.filter { a.frame[$0] != nil }
+        let formulas = Scene.frameKeys.filter { a.frame[$0]?.isEmpty == false }
         guard let i = a.simulation else { return RunKeys(formulas: formulas, simulated: false, states: [], hits: []) }
         let states = simulation!.things[i].physics.state.keys.sorted()
         let rate = Double(physics.rate)

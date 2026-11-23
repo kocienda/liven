@@ -119,6 +119,18 @@ extension Scene {
         }
     }
 
+    /// `a`'s `key` at `t` as a moment reads it: the acts' value then, fed through the key's chain up to its link
+    /// `last` (all of it for a `last` past its end), not strictly, so a link that fails leaves the value it was given.
+    /// `last` -1 is the acts' value alone, which is what a chain's first link starts from.
+    func chainValue(_ a: Actor, key: String, through last: Int, at t: Double) -> Bingo.Value {
+        let start = actsValue(a, key: key, at: t)
+        guard last >= 0, let chain = a.frame[key], !chain.isEmpty else { return start }
+        let upTo = min(last, chain.count - 1)
+        let place: Bingo.Value? = key == "at" || !chain.prefix(upTo + 1).contains(where: \.readsPlace)
+            ? nil : chainValue(a, key: "at", through: Int.max, at: t)
+        return (try? runChain(a, key: key, through: upTo, at: t, from: start, place: place, strict: false, now: false)) ?? start
+    }
+
     /// A place, tilt and size in the frame at `t`, taken into the space of the group `parent` as it stands then, or
     /// at rest while it is not in the frame: by one scale and one turn where that is the group's whole placement,
     /// else through the group's inverse. With no parent, as given.
@@ -264,8 +276,7 @@ extension Scene {
         let things = groups.indices.map { Target.group($0) } + actors.indices.map { Target.shape($0) }
         for x in things {
             let a = actor(x)
-            for key in Scene.frameKeys {
-                guard let kept = a.frame[key] else { continue }
+            for kept in Scene.frameKeys.flatMap({ a.frame[$0] ?? [] }) {
                 let calls = kept.reads()
                 try checkPairs(calls, for: kept)
                 for r in calls {
@@ -387,7 +398,8 @@ extension Scene {
                 try check("\(me) is in", .group(i), at: "\(label(x)).physics")
                 up = groups[i].parent
             }
-            if thing.physics.collide != nil, let kept = actor(x).frame["size"] {
+            // Every link of a colliding body's size chain is checked, each under its own address.
+            for kept in thing.physics.collide != nil ? actor(x).frame["size"] ?? [] : [] {
                 for r in kept.reads() where r.what != "land" && r.what != "leave" {
                     for y in try reached(r, for: kept) {
                         if actor(y).simulation != nil {

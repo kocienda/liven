@@ -52,7 +52,7 @@ public enum Renaming {
 
     /// The edit that renames the thing at `address` (`shape[3]` or `group.cable`) to `typed`, with every `in` and
     /// `on` that names it: refused, saying why, for a name that cannot be one, and for an address that is no thing.
-    public static func rename(_ address: SceneFile.Address, to typed: String, in file: SceneFile) throws -> Edit {
+    public static func rename(_ address: SceneFile.Address, to typed: String, in file: SceneFile, behaviors: BehaviorCatalog = BehaviorCatalog(folders: [])) throws -> Edit {
         guard isThing(address, in: file) else { throw Placing.Refusal(message: "There is nothing there to rename.") }
         let new = try check(typed, for: address, in: file)
         return Edit("Rename", needs: [address]) { file in
@@ -62,11 +62,11 @@ public enum Renaming {
             if old == new { return }
 
             // The references first, by the old name, while the thing still answers to it.
-            if let old { try carry(old, to: new, in: &file) }
+            if let old { try carry(old, to: new, in: &file, behaviors: behaviors) }
             // A thing with `each` is known by its copies' names too, `<old>-3` and, nested, `<old>-1-3`: what names
             // a copy names it under the new name, with the same suffix.
             if let old, file.value(at: address + "each") != nil {
-                try carry(in: &file) { name in
+                try carry(in: &file, behaviors: behaviors) { name in
                     guard name.hasPrefix(old + "-") else { return nil }
                     let suffix = name.dropFirst(old.count)
                     let parts = suffix.split(separator: "-", omittingEmptySubsequences: false).dropFirst()
@@ -81,7 +81,7 @@ public enum Renaming {
                 let later = shapes.indices.filter { $0 > i && shapes[$0]["prop"] as? String == prop && shapes[$0]["id"] == nil }
                 let first = shapes[...i].filter { $0["prop"] as? String == prop && $0["id"] == nil }.count
                 for (k, _) in later.enumerated() {
-                    try carry("\(prop)#\(first + k + 1)", to: "\(prop)#\(first + k)", in: &file)
+                    try carry("\(prop)#\(first + k + 1)", to: "\(prop)#\(first + k)", in: &file, behaviors: behaviors)
                 }
             }
             if case .key("group") = address.steps[0] {
@@ -94,9 +94,9 @@ public enum Renaming {
 
     /// A rename as a command takes it: the edit and where the thing is once it is made (a group's address is its
     /// name, so it moves with it; a shape's does not), or why there is none.
-    public static func command(_ address: SceneFile.Address, to typed: String, in file: SceneFile) -> Result<(Edit, [SceneFile.Address]), Placing.Refusal> {
+    public static func command(_ address: SceneFile.Address, to typed: String, in file: SceneFile, behaviors: BehaviorCatalog = BehaviorCatalog(folders: [])) -> Result<(Edit, [SceneFile.Address]), Placing.Refusal> {
         do {
-            let edit = try rename(address, to: typed, in: file)
+            let edit = try rename(address, to: typed, in: file, behaviors: behaviors)
             let new = try check(typed, for: address, in: file)
             if case .key("group") = address.steps[0] { return .success((edit, [SceneFile.Address([.key("group"), .key(new)])])) }
             return .success((edit, [address]))
@@ -124,7 +124,7 @@ public enum Renaming {
     /// Every `in = "<old>"`, `clip = "<old>"`, a move's `along = "<old>"`, and `on = "<old>"` or `"<old>.<part>"`
     /// of the shapes, the groups and the templates, and every key `<old>` of a `[state.<name>]` table, with the
     /// `<old>/<id>` keys that name a prop's shapes by its use, written with the new name.
-    static func carry(_ old: String, to new: String, in file: inout SceneFile) throws {
+    static func carry(_ old: String, to new: String, in file: inout SceneFile, behaviors: BehaviorCatalog = BehaviorCatalog(folders: [])) throws {
         // A state names its things by key: a key renamed in place, or one written under its own header everywhere.
         let states = file.values["state"] as? [String: Any] ?? [:]
         for name in states.keys.sorted() {
@@ -135,13 +135,13 @@ public enum Renaming {
                 do { try file.rename(at: at, to: renamed) } catch { try file.renameEverywhere(at: at, to: renamed) }
             }
         }
-        try carry(in: &file) { $0 == old ? new : nil }
+        try carry(in: &file, behaviors: behaviors) { $0 == old ? new : nil }
     }
 
     /// Every reference `renamed` gives a new name for, written with it: `in`, `clip`, an `of` entry, a move's
     /// `along`, `on` with or without its part, a spring's `to`, and a quoted name a `frame` or `physics.step` formula or
-    /// the `bingo` block reads.
-    static func carry(in file: inout SceneFile, _ renamed: (String) -> String?) throws {
+    /// the `bingo` block reads, and a `behave` use's param of a kind the catalog says names a thing, `thing` or `place`.
+    static func carry(in file: inout SceneFile, behaviors: BehaviorCatalog = BehaviorCatalog(folders: []), _ renamed: (String) -> String?) throws {
         // The scene's `bingo` block, whose definitions a `frame` formula may use, reads names the same way.
         if let block = file.values["bingo"] as? String, let new = Bingo.renamingQuoted(in: block, block: true, renamed) {
             try file.set(new, at: SceneFile.Address([.key("bingo")]))
@@ -185,6 +185,17 @@ public enum Renaming {
                 for key in frame.keys.sorted() {
                     guard let text = frame[key] as? String, let new = Bingo.renamingQuoted(in: text, renamed) else { continue }
                     try file.set(new, at: SceneFile.Address(owner.steps + [.key("frame"), .key(key)]))
+                }
+            }
+            // A behavior's use names things by its params: only those whose kind the catalog says is a thing or a
+            // place, so a choice's option or a beat that shares the name is left as it is.
+            let behave = SceneFile.Address(owner.steps + [.key("behave")])
+            for use in Behaving.uses(of: owner, file: file) {
+                guard let behavior = try? behaviors.behavior(named: use.name) else { continue }
+                for (param, value) in use.params.sorted(by: { $0.key < $1.key }) {
+                    guard let kind = behavior.params[param]?.kind, kind == .thing || kind == .place, let new = renaming(value) else { continue }
+                    let at = table["behave"] is [Any] ? SceneFile.Address(behave.steps + [.index(use.index)]) : behave
+                    try file.set(new, at: SceneFile.Address(at.steps + [.key(param)]))
                 }
             }
             if let physics = table["physics"] as? [String: Any] {

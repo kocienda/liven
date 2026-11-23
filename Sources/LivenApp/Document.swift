@@ -125,6 +125,8 @@ final class Document: NSDocument {
             }
         }
         prop?.styles = options.styles
+        prop?.behaviors = options.behaviors
+        prop?.bingo = options.bingo
         switch prop.map({ PropDocument.open(url, in: $0, bake: .later) }) ?? SceneLoad.open(url, with: options, bake: .later) {
         case .success(let loaded):
             adopt(loaded)

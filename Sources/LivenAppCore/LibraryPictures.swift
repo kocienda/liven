@@ -15,9 +15,9 @@ public enum LibraryPictures {
     /// A prop standing alone with its params' defaults, on a frame fitted to its shapes, as it stands once its
     /// acts are over. `style` is the style the open scene names; a prop that does not draw in it (a style named
     /// by a path, which only the scene's folder finds) is drawn in the built-in look. Nil where it does not draw.
-    public static func prop(_ file: URL, style: String? = nil, styles: URL? = nil) -> CGImage? {
-        let named = style.flatMap { try? loadDrawing(prop: file, style: $0, styles: styles) }
-        guard let drawing = named ?? (try? loadDrawing(prop: file)) else { return nil }
+    public static func prop(_ file: URL, style: String? = nil, styles: URL? = nil, behaviors: URL? = nil, bingo: URL? = nil) -> CGImage? {
+        let named = style.flatMap { try? loadDrawing(prop: file, style: $0, styles: styles, behaviors: behaviors, bingo: bingo) }
+        guard let drawing = named ?? (try? loadDrawing(prop: file, behaviors: behaviors, bingo: bingo)) else { return nil }
         return picture(of: drawing, at: drawing.until)
     }
 

@@ -64,7 +64,7 @@ public enum ClaudeCode {
     /// would ask put to Liven as a `can_use_tool` request on the control channel, never denied unasked, and the tools
     /// limited to reading and editing files and, when the checker is given,
     /// running its read-only verbs: `check` and `still` with any arguments, `shapes`, `bingo` with or without arguments,
-    /// `trace` with any, `moves` with or without arguments,
+    /// `trace` with any, `moves` and `behaviors` with or without arguments,
     /// `curves`, and `style` with or without
     /// one. Each rule matches a command run alone, which is why the instructions say to run `liven` that way. The
     /// first prompt of a document starts its session; every later one resumes it, so a document is one conversation.
@@ -94,6 +94,8 @@ public enum ClaudeCode {
             allowed.append("Bash(\(checker.path) trace *)")
             allowed.append("Bash(\(checker.path) moves)")
             allowed.append("Bash(\(checker.path) moves *)")
+            allowed.append("Bash(\(checker.path) behaviors)")
+            allowed.append("Bash(\(checker.path) behaviors *)")
             allowed.append("Bash(\(checker.path) curves)")
             allowed.append("Bash(\(checker.path) fonts)")
             allowed.append("Bash(\(checker.path) fonts *)")
@@ -163,20 +165,24 @@ public enum ClaudeCode {
     /// it makes, and, once the app carries them, where the reference and the checker are and how to draw a still into
     /// the session's pictures folder and look at it. `styles` is the folder the app looks styles up in, which the
     /// checker's commands are told to name so they find the styles the app does, and `moves` the library's moves
-    /// folder, named the same way so they find the moves the app does.
+    /// folder, named the same way so they find the moves the app does; `behaviors` and `bingo` are the library's
+    /// behaviors and shared programs, named the same way.
     /// `former` is the scene files the conversation was about before Save As… moved it to `scene`, which it is told
     /// it has left.
     /// `withheld` is the kinds of shape the app does not offer (`Offering.withheld`), which it is told not to use, and
     /// `choreographies` the choreographies (`Offering.withheldChoreographies`).
     /// `library` is the library folder, where one is chosen, which the `take` command it is told to run names.
     /// `text` is the reference's text (`Carried.reference`), whose part on writing a scene (`Reference.writing`) is
-    /// given whole at the end with the kinds of shape, the curves and `catalog`'s moves, the very text `liven shapes`,
-    /// `curves` and `moves` print: the reference is far past what one read of a file holds, so a run told only where
+    /// given whole at the end with the kinds of shape, the curves, `catalog`'s moves and `behaviorCatalog`'s behaviors,
+    /// the very text `liven shapes`, `curves`, `moves` and `behaviors` print: the reference is far past what one read of a file holds, so a run told only where
     /// it is spends its first calls finding out what a scene is, and one that holds it writes the scene at once.
     public static func systemPrompt(scene: URL, reference: URL?, checker: URL?, pictures: URL? = nil, styles: URL? = nil, moves: URL? = nil,
+                                    behaviors: URL? = nil, bingo: URL? = nil,
                                     former: [URL] = [], withheld: [String] = [], choreographies: [String] = [],
-                                    library: URL? = nil, text: String? = nil, catalog: MotionCatalog = MotionCatalog(folders: [])) -> String {
+                                    library: URL? = nil, text: String? = nil, catalog: MotionCatalog = MotionCatalog(folders: []),
+                                    behaviorCatalog: BehaviorCatalog = BehaviorCatalog(folders: [])) -> String {
         let lookup = (styles.map { " --styles \($0.path)" } ?? "") + (moves.map { " --moves \($0.path)" } ?? "")
+            + (behaviors.map { " --behaviors \($0.path)" } ?? "") + (bingo.map { " --bingo \($0.path)" } ?? "")
         // The library's fonts, for the commands that draw the scene or list its fonts: a face of Shared's is found
         // there, and a scene that names one is refused without it.
         let fonts = library.map { " --fonts \($0.appendingPathComponent("fonts").path)" } ?? ""
@@ -188,6 +194,7 @@ public enum ClaudeCode {
         lines.append(casting(writesFiles: true))
         lines.append(lettering)
         lines.append(scripting)
+        lines.append(behaving)
         if checker != nil { lines.append(editing) }
         if let withheld = withholding(withheld, choreographies: choreographies) { lines.append(withheld) }
         if !former.isEmpty {
@@ -196,7 +203,7 @@ public enum ClaudeCode {
         }
         if text != nil {
             let app = reference.map { " The file `\($0.path)` holds the same reference and goes on to say how the app itself is used, under \"The app\"; read that part, and only that part, when the user asks about the app." } ?? ""
-            lines.append("You already hold everything a scene and a style can say: the reference is given whole at the end of these instructions, and after it the kinds of shape, the curves and the named moves. Write and change the scene from them at once. Never read the reference from a file, and never run a command to learn what is given here.\(app)")
+            lines.append("You already hold everything a scene and a style can say: the reference is given whole at the end of these instructions, and after it the kinds of shape, the curves, the named moves and the behaviors. Write and change the scene from them at once. Never read the reference from a file, and never run a command to learn what is given here.\(app)")
         } else if let reference {
             lines.append("The reference for a scene and a style is `\(reference.path)`. Read it before you write or change the scene.")
         }
@@ -219,9 +226,10 @@ public enum ClaudeCode {
         if let text {
             lines.append("# The reference for a scene and a style\n\n" + Reference.writing(text))
             lines.append("# The kinds of shape\n\nWhat `liven shapes` prints:\n\n" + ShapeKinds.listing)
-            lines.append(bingo)
+            lines.append(ClaudeCode.bingo)
             lines.append("# The curves\n\nThe curves an act's `ease` can name, as `liven curves` prints them:\n\n" + MotionCatalog.text().joined(separator: "\n"))
             lines.append("# The named moves\n\nThe moves a shape or group can `enter`, `leave` or `accent` with, as `liven moves` prints them for this scene as this turn began; run it again only after a move file changes:\n\n" + MotionCatalog.text(moves: catalog.moves).joined(separator: "\n"))
+            lines.append("# The behaviors\n\nThe behaviors a shape, prop use or group can `behave` by, as `liven behaviors` prints them for this scene as this turn began; run it again only after a behavior file changes:\n\n" + BehaviorCatalog.text(behaviors: behaviorCatalog.entries).joined(separator: "\n"))
         }
         return lines.joined(separator: "\n\n")
     }
@@ -241,6 +249,10 @@ public enum ClaudeCode {
     /// How the AI is told to make what repeats or is worked out, the same through either connection: in the file, as
     /// Bingo, never by a program that writes the answers.
     public static let scripting = "Never produce a scene or a prop with a script or a program of any kind. What repeats is written once with `each`, and what is worked out is written as an `=` formula in the file, so the file keeps the rule and not its answer."
+
+    /// How the AI is told to reach for a named behavior before writing its formulas or its physics out, the same through
+    /// either connection.
+    public static let behaving = "Where a named behavior does what a thing needs, use it with `behave` before writing a `frame` formula or a `physics` table out. A behavior is a file of formulas and physics put on a thing by name with a few params, such as `behave = { use = \"orbit\", around = \"sun\", radius = 80 }`, and a list of them is applied in order; write a `frame` formula or a `physics` table of the thing's own only for what no behavior does, and it then runs after the behaviors' formulas or over their physics."
 
     /// How a Claude Code run is told to change a file: with its file tools, never through the shell it has for
     /// `liven`. The API connection has no shell, so this is said only here; `shellEditors` makes it binding.
@@ -288,7 +300,7 @@ public enum ClaudeCode {
     /// How the AI is told to run `liven`: alone, by its full path, since a command chained after a `cd` or piped
     /// into another never matches the rule that allows it and is refused; and what `shapes` and `style` are for.
     static func commands(checker: URL, scene: URL, lookup: String, fonts: String = "") -> String {
-        "Run `\(checker.path)` by its full path, one command per call: never after `cd`, never piped into another command and never chained with `;`, `&&` or `|`, because a chained command is refused even when each part of it is allowed. `\(checker.path) shapes` lists the kinds of shape a scene can draw and the keys each takes, and `\(checker.path) bingo` how a value is worked out with `=` and repeated with `each`. `\(checker.path) curves` lists the curves an act's `ease` can name, and `\(checker.path) moves \(scene.path)\(lookup)` lists the named moves a shape or group can `enter`, `leave` or `accent` with, each with its duration and character. `\(checker.path) fonts \(scene.path)\(fonts)` lists the fonts a `text` shape's `font` can name, those beside the scene first, then the library's, then the Mac's; it is long, so run it only when you need a face the user has not named. `\(checker.path) style \(scene.path)\(lookup)` prints the values of the style the scene is drawn in, its palette's colours among them, and `\(checker.path) style <name>\(lookup)` prints a style by name, such as `liven`. Read the reference and these commands' output for what a scene or a style can say, never the engine's source."
+        "Run `\(checker.path)` by its full path, one command per call: never after `cd`, never piped into another command and never chained with `;`, `&&` or `|`, because a chained command is refused even when each part of it is allowed. `\(checker.path) shapes` lists the kinds of shape a scene can draw and the keys each takes, and `\(checker.path) bingo` how a value is worked out with `=` and repeated with `each`. `\(checker.path) curves` lists the curves an act's `ease` can name, and `\(checker.path) moves \(scene.path)\(lookup)` lists the named moves a shape or group can `enter`, `leave` or `accent` with, each with its duration and character, and `\(checker.path) behaviors \(scene.path)\(lookup)` the behaviors a thing can `behave` by, each with its params. `\(checker.path) fonts \(scene.path)\(fonts)` lists the fonts a `text` shape's `font` can name, those beside the scene first, then the library's, then the Mac's; it is long, so run it only when you need a face the user has not named. `\(checker.path) style \(scene.path)\(lookup)` prints the values of the style the scene is drawn in, its palette's colours among them, and `\(checker.path) style <name>\(lookup)` prints a style by name, such as `liven`. Read the reference and these commands' output for what a scene or a style can say, never the engine's source."
     }
 
     // MARK: The control channel's frames
@@ -736,11 +748,13 @@ public final class ClaudeCodeConnection: Connection {
         let arguments = ClaudeCode.arguments(
             session: session, resuming: begun, forking: begun ? nil : forking,
             systemPrompt: ClaudeCode.systemPrompt(scene: request.scene, reference: reference, checker: checker, pictures: pictures,
-                                                  styles: settings.stylesFolder, moves: settings.library?.folder(.moves), former: formerScenes,
+                                                  styles: settings.stylesFolder, moves: settings.library?.folder(.moves),
+                                                  behaviors: settings.library?.folder(.behaviors), bingo: settings.library?.folder(.bingo), former: formerScenes,
                                                   withheld: settings.offering().withheld,
                                                   choreographies: settings.offering().withheldChoreographies, library: settings.libraryFolder,
                                                   text: reference.flatMap { try? String(contentsOf: $0, encoding: .utf8) },
-                                                  catalog: MotionCatalog(folders: [Library.movesFolder(of: request.scene)] + (settings.library.map { [$0.folder(.moves)] } ?? []))),
+                                                  catalog: MotionCatalog(folders: [Library.movesFolder(of: request.scene)] + (settings.library.map { [$0.folder(.moves)] } ?? [])),
+                                                  behaviorCatalog: BehaviorCatalog(folders: [Library.behaviorsFolder(of: request.scene)] + (settings.library.map { [$0.folder(.behaviors)] } ?? []))),
             ai: scene.effective(settings.aiDefaults), catalog: settings.claudeModels, allowed: scene.allowed,
             checker: checker, pictures: pictures, room: request.scene.deletingLastPathComponent(), former: formerScenes,
             take: settings.libraryFolder.map { ($0, request.scene) })

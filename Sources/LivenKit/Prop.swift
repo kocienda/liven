@@ -104,6 +104,14 @@ enum Props {
         if let m = shape["move"] as? [Any] { shape["move"] = m.map(along) } else if let m = shape["move"] { shape["move"] = along(m) }
         func namespaced(_ formulas: [String: Any]) -> [String: Any] {
             formulas.mapValues { v -> Any in
+                // A chain under `frame`: every link reads the names of the use's prop.
+                if let chain = v as? [Any] {
+                    return chain.map { link -> Any in
+                        guard var kept = link as? Bingo.Kept else { return link }
+                        kept.namespace = group
+                        return kept
+                    }
+                }
                 guard var kept = v as? Bingo.Kept else { return v }
                 kept.namespace = group
                 return kept
@@ -182,6 +190,7 @@ enum Props {
                 files[name] = values
                 if BingoValues.uses(values) {
                     programs[name] = try BingoValues.program(values, reserved: Set(beats.keys), file: "prop `\(name)`")
+                        .over(try env.sharedProgram(), leaving: Set(beats.keys))
                 }
             }
             let file = Table(files[name]!, path: "prop \(name):")
@@ -263,6 +272,7 @@ enum Props {
                         copy = SceneLayout.Copy(index: k, count: n)
                         if let id = d["id"] as? String { d["id"] = "\(id)-\(k + 1)" }
                     }
+                    try BingoValues.keepBehaviors(&d, at: place, in: inner, env: env, beats: beats, group: false)
                     try BingoValues.keepFrame(&d, at: place, in: inner)
                     try BingoValues.keepStep(&d, at: place, in: inner)
                     let (worked, w) = try BingoValues.evaluate(d, at: place, in: inner)

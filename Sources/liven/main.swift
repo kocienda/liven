@@ -32,6 +32,8 @@
 //                                             velocity and states, or the one `--key`; then each thing it touched
 //     liven moves [<scene>]                   the named moves a shape or group can enter, leave or accent with:
 //                                             the built-ins, the library's (`--moves`, `--library`) and the scene's
+//     liven behaviors [<scene>]               the behaviors a shape, prop or group can `behave` by: the built-ins,
+//                                             the library's (`--behaviors`, `--library`) and the scene's
 //     liven fonts [<scene>]                   the fonts a text shape's `font` can name: those in `fonts/` beside the
 //                                             scene, the library's (`--fonts`, `--library`) and the Mac's
 //     liven outline <scene> <shape>           write a text shape as a group of paths, one a glyph, in the scene
@@ -57,6 +59,10 @@
 //                            built-ins; `--library <dir>` gives `<dir>/moves`, and `--moves` wins where both are given
 //     --fonts <dir>          where font files are, after `fonts/` beside the scene file and before the Mac's
 //                            faces; `--library <dir>` gives `<dir>/fonts`, and `--fonts` wins where both are given
+//     --behaviors <dir>      where `<name>.toml` behaviors are, after `behaviors/` beside the scene file and before
+//                            the built-ins; `--library <dir>` gives `<dir>/behaviors`, and `--behaviors` wins
+//     --bingo <dir>          where shared `<name>.bingo` programs are, after `bingo/` beside the scene file;
+//                            `--library <dir>` gives `<dir>/bingo`, and `--bingo` wins where both are given
 //     --bind <file.json>     the rects of the real picture: {"cells": {name: [x, y, w, h]}, "crops": {…},
 //                            "source": "dir/frame-%04d.png", "point": pixels-per-point}
 //
@@ -95,24 +101,25 @@ func fail(_ message: String, code: Int32 = 1) -> Never {
 }
 
 let usage = """
-usage: liven render <scene> (--frames <dir> | --movie <file> [--codec prores|h264|hevc]) [--style <s>] [--styles <dir>] [--props <dir>] [--moves <dir>] [--fonts <dir>] [--bind <json>]
+usage: liven render <scene> (--frames <dir> | --movie <file> [--codec prores|h264|hevc]) [--style <s>] [--styles <dir>] [--props <dir>] [--moves <dir>] [--fonts <dir>] [--behaviors <dir>] [--bingo <dir>] [--bind <json>]
        liven still <scene> --out <png> [--at <t> | --still <name> | --state <name>] [--scale <n> | --width <px> | --height <px>] [--no-ground] [--guides] [--style …] [--bind …]
        liven still <scene> --out <png> --panel <t>,<scale>,<from>,<to>… [--style …] [--bind …]
        liven still <scene> --out <png> --strip <from>,<to>[,<count>] [--guides] [--style …] [--bind …]
-       liven check <scene> [--style <s>] [--styles <dir>] [--props <dir>] [--moves <dir>] [--fonts <dir>] [--bind <json>]
-       liven export <folder> --out <dir> (--movie [--codec prores|h264|hevc] | --frames | --stills [--scale <n> | --width <px> | --height <px>] [--no-ground]) [--style <s>] [--styles <dir>] [--props <dir>] [--moves <dir>] [--fonts <dir>] [--bind <json>]
+       liven check <scene> [--style <s>] [--styles <dir>] [--props <dir>] [--moves <dir>] [--fonts <dir>] [--behaviors <dir>] [--bingo <dir>] [--bind <json>]
+       liven export <folder> --out <dir> (--movie [--codec prores|h264|hevc] | --frames | --stills [--scale <n> | --width <px> | --height <px>] [--no-ground]) [--style <s>] [--styles <dir>] [--props <dir>] [--moves <dir>] [--fonts <dir>] [--behaviors <dir>] [--bingo <dir>] [--bind <json>]
        liven shapes
        liven curves
        liven bingo
        liven bingo --eval '<formula>' [--scene <scene>] [--at <t>] [--thing <id | shape[n]>] [--key at|size|tilt|opacity] [--style …] [--bind …]
        liven trace <scene> <id | shape[n]> [--key <key>] [--every <seconds>] [--style …] [--bind …]
        liven moves [<scene>] [--moves <dir>] [--library <dir>]
+       liven behaviors [<scene>] [--behaviors <dir>] [--library <dir>]
        liven fonts [<scene>] [--fonts <dir>] [--library <dir>]
-       liven outline <scene> <id | shape[n]> [--pen] [--style <s>] [--styles <dir>] [--props <dir>] [--moves <dir>] [--fonts <dir>] [--bind <json>]
+       liven outline <scene> <id | shape[n]> [--pen] [--style <s>] [--styles <dir>] [--props <dir>] [--moves <dir>] [--fonts <dir>] [--behaviors <dir>] [--bingo <dir>] [--bind <json>]
        liven style [<name> | <style file> | <scene>] [--style <s>] [--styles <dir>]
        liven take <scene> <name> --library <dir>
        liven import <drawing.svg> --out <prop.toml>
-       --library <dir> stands for --styles <dir>/styles, --moves <dir>/moves and --fonts <dir>/fonts wherever they are taken
+       --library <dir> stands for --styles <dir>/styles, --moves <dir>/moves, --fonts <dir>/fonts, --behaviors <dir>/behaviors and --bingo <dir>/bingo wherever they are taken
 """
 
 var args = Array(CommandLine.arguments.dropFirst())
@@ -138,7 +145,7 @@ var options: [String: [String]] = [:]
 var positional: [String] = []
 // `export` says what to write with a flag; `render` says where to write it.
 let kinds = ["--frames", "--movie"]
-let valued = (command == "export" ? [] : kinds) + ["--codec", "--out", "--at", "--still", "--state", "--scale", "--width", "--height", "--panel", "--strip", "--style", "--styles", "--library", "--props", "--moves", "--fonts", "--bind"]
+let valued = (command == "export" ? [] : kinds) + ["--codec", "--out", "--at", "--still", "--state", "--scale", "--width", "--height", "--panel", "--strip", "--style", "--styles", "--library", "--props", "--moves", "--fonts", "--behaviors", "--bingo", "--bind"]
     + (command == "bingo" ? ["--eval", "--scene", "--thing", "--key"] : []) + (command == "trace" ? ["--key", "--every"] : [])
 let flags = ["--no-ground"] + (command == "still" ? ["--guides"] : []) + (command == "outline" ? ["--pen"] : []) + (command == "export" ? kinds + ["--stills"] : [])
 var i = 0
@@ -184,8 +191,8 @@ if command == "import" {
         fail("\(error)")
     }
 }
-guard ["render", "still", "check", "export", "style", "moves", "fonts", "outline", "bingo", "trace"].contains(command),
-      ["outline", "trace"].contains(command) ? positional.count == 2 : command == "bingo" ? positional.isEmpty : positional.count == 1 || (["style", "moves", "fonts"].contains(command) && positional.isEmpty) else {
+guard ["render", "still", "check", "export", "style", "moves", "behaviors", "fonts", "outline", "bingo", "trace"].contains(command),
+      ["outline", "trace"].contains(command) ? positional.count == 2 : command == "bingo" ? positional.isEmpty : positional.count == 1 || (["style", "moves", "behaviors", "fonts"].contains(command) && positional.isEmpty) else {
     fail(usage, code: 2)
 }
 let styles: URL? = {
@@ -198,12 +205,22 @@ let styles: URL? = {
 let props = options["--props"]?.last.map { URL(fileURLWithPath: $0) }
 let moves = options["--moves"]?.last.map { URL(fileURLWithPath: $0) } ?? options["--library"]?.last.map { URL(fileURLWithPath: $0).appendingPathComponent("moves") }
 let fonts = options["--fonts"]?.last.map { URL(fileURLWithPath: $0) } ?? options["--library"]?.last.map { URL(fileURLWithPath: $0).appendingPathComponent("fonts") }
+let behaviors = options["--behaviors"]?.last.map { URL(fileURLWithPath: $0) } ?? options["--library"]?.last.map { URL(fileURLWithPath: $0).appendingPathComponent("behaviors") }
+let bingo = options["--bingo"]?.last.map { URL(fileURLWithPath: $0) } ?? options["--library"]?.last.map { URL(fileURLWithPath: $0).appendingPathComponent("bingo") }
 
 // `moves` lists the moves a scene may name, and draws nothing: with a scene, its own `moves/` comes first.
 if command == "moves" {
     let beside = positional.first.map { URL(fileURLWithPath: $0).deletingLastPathComponent().appendingPathComponent("moves", isDirectory: true) }
     let catalog = MotionCatalog(folders: (beside.map { [$0] } ?? []) + (moves.map { [$0] } ?? []))
     for line in MotionCatalog.text(moves: catalog.moves) { print(line) }
+    exit(0)
+}
+
+// `behaviors` lists the behaviors a thing may `behave` by, and draws nothing: with a scene, its own `behaviors/` comes first.
+if command == "behaviors" {
+    let beside = positional.first.map { URL(fileURLWithPath: $0).deletingLastPathComponent().appendingPathComponent("behaviors", isDirectory: true) }
+    let catalog = BehaviorCatalog(folders: (beside.map { [$0] } ?? []) + (behaviors.map { [$0] } ?? []))
+    for line in BehaviorCatalog.text(behaviors: catalog.entries) { print(line) }
     exit(0)
 }
 
@@ -218,7 +235,7 @@ if command == "fonts" {
 func readScene(_ path: String) throws -> Drawing {
     var bindings = Bindings()
     if let bind = options["--bind"]?.last { bindings = try Bindings(json: URL(fileURLWithPath: bind)) }
-    return try loadDrawing(scene: URL(fileURLWithPath: path), style: options["--style"]?.last, styles: styles, props: props, moves: moves, fonts: fonts, bindings: bindings)
+    return try loadDrawing(scene: URL(fileURLWithPath: path), style: options["--style"]?.last, styles: styles, props: props, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, bindings: bindings)
 }
 
 /// A number of seconds an option gives, or nil where it is not given.
@@ -267,7 +284,7 @@ if command == "outline" {
         var bindings = Bindings()
         if let bind = options["--bind"]?.last { bindings = try Bindings(json: URL(fileURLWithPath: bind)) }
         func drawing(_ text: String) throws -> Drawing {
-            try loadDrawing(text: text, at: url, style: options["--style"]?.last, styles: styles, props: props, moves: moves, fonts: fonts, bindings: bindings)
+            try loadDrawing(text: text, at: url, style: options["--style"]?.last, styles: styles, props: props, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, bindings: bindings)
         }
         let shapes = (file.value(at: "shape") as? [[String: Any]]) ?? []
         let address: SceneFile.Address
@@ -340,7 +357,7 @@ if command == "export" {
     let what: FolderExport.What = asked[0] == "--movie" ? .movie(movieFormat()) : asked[0] == "--frames" ? .frames : .stills(size: stillSize(), ground: options["--no-ground"] == nil)
     do {
         let all = try options["--bind"]?.last.map { try Bindings(json: URL(fileURLWithPath: $0)) }
-        let reading = FolderExport.Reading(style: options["--style"]?.last, styles: styles, props: props, moves: moves, fonts: fonts, bindings: all.map { all in { _ in all } })
+        let reading = FolderExport.Reading(style: options["--style"]?.last, styles: styles, props: props, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, bindings: all.map { all in { _ in all } })
         let export = try FolderExport(folder: URL(fileURLWithPath: positional[0]), out: URL(fileURLWithPath: out), what: what, reading: reading)
         let result = export.run()
         for line in result.lines { print(line) }
@@ -362,7 +379,7 @@ do {
         }
     }
     // A still works its simulation out only as far as the moment it draws; everything else, the whole of it.
-    let drawing = try loadDrawing(scene: sceneURL, style: options["--style"]?.last, styles: styles, props: props, moves: moves, fonts: fonts, bindings: bindings, lenient: command == "check", picture: state, bake: command == "still" ? .later : .whole)
+    let drawing = try loadDrawing(scene: sceneURL, style: options["--style"]?.last, styles: styles, props: props, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, bindings: bindings, lenient: command == "check", picture: state, bake: command == "still" ? .later : .whole)
     switch command {
     case "check":
         for line in drawing.summary { complain(line) }

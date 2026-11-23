@@ -1,5 +1,5 @@
 # The Tug preset: the looks, shapes and choreography of the Tug Shorts' overtures. Installing it copies its
-# `styles/`, `props/` and `templates/` into the library; the kinds and choreographies it names are drawn by the
+# `styles/`, `props/` and `templates/` into the library (a preset may also bring `moves/`, `behaviors/` and `bingo/`); the kinds and choreographies it names are drawn by the
 # engine whether it is installed or not, and the app offers them only while it is.
 
 name = "Tug"

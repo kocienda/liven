@@ -56,7 +56,7 @@ Each is a file a user can read, copy and change.
 
 **[B06] `liven behaviors` lists them**, with each one's summary and params, as `liven moves` does. Its text joins the assistant's instructions and its allowlist, with the rule that a named behavior is used where one fits before a formula is written out.
 
-**[B07] The inspector edits a use.** The Arrange pane's In Each Frame lists a thing's behaviors in order, each with its params as fields, a thing-name param as a pop-up of the scene's things, and Add Behavior offering the catalog. Reordering them changes the order of [B03].
+**[B07] The inspector edits a use.** The Arrange pane's In Each Frame lists a thing's behaviors in order, each with its params as fields, a thing-name param as a pop-up of the scene's things, and Add Behavior offering the catalog. Reordering them changes the order of [B03]. Because the app refuses an edit that leaves the scene unreadable, Add writes each param the behavior requires (one with no default) with a value of its kind: another thing's name for a `thing` or `place` param (a `place` with no other thing takes the frame's center), `0` for a number or a time, `[0, 0]` for a point, and a choice's first option; the fields then change it. An `orbit` added with no `around` would otherwise never be added at all.
 
 **[B08] The prompt completes them under `!`.** In a section of their own beside the moves and the curves, each with a looping preview drawn from a little scene, as `MotionPreview` does for a move. A behavior is motion, and one trigger for motion is easier to remember than two.
 

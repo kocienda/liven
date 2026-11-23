@@ -134,9 +134,9 @@ final class LibraryTests: XCTestCase {
         XCTAssertEqual(library.styles, [StyleChoice(name: "liven", title: "liven · built-in", file: nil)])
         XCTAssertEqual(Library.props(of: scene), [])
         XCTAssertFalse(exists(library.folder))
-        XCTAssertEqual(library.watched(scene: scene).map(\.lastPathComponent), ["props", "pictures", "styles", "templates", "moves", "fonts", "props", "pictures", "moves", "fonts"])
-        XCTAssertEqual(Array(library.watched(scene: scene).suffix(4)), [Library.propsFolder(of: scene), Cast.picturesFolder(of: scene), Library.movesFolder(of: scene), Cast.fontsFolder(of: scene)])
-        XCTAssertEqual(library.watched(scene: nil).count, 6)
+        XCTAssertEqual(library.watched(scene: scene).map(\.lastPathComponent), ["props", "pictures", "styles", "templates", "moves", "fonts", "behaviors", "bingo", "props", "pictures", "moves", "fonts", "behaviors", "bingo"])
+        XCTAssertEqual(Array(library.watched(scene: scene).suffix(6)), [Library.propsFolder(of: scene), Cast.picturesFolder(of: scene), Library.movesFolder(of: scene), Cast.fontsFolder(of: scene), Library.behaviorsFolder(of: scene), Library.bingoFolder(of: scene)])
+        XCTAssertEqual(library.watched(scene: nil).count, 8)
 
         // A section's folder is made when something is to be saved into it, and only that one.
         XCTAssertEqual(try library.make(.templates), library.folder(.templates))
@@ -218,6 +218,35 @@ final class LibraryTests: XCTestCase {
         try write("role = \"accent\"\n", to: copy.to)
         copy.undo()
         XCTAssertTrue(exists(copy.to))
+    }
+
+    func testTheLibraryHoldsBehaviorsAndBingo() {
+        XCTAssertEqual(library.folder(.behaviors), library.folder.appendingPathComponent("behaviors", isDirectory: true))
+        XCTAssertEqual(library.folder(.bingo), library.folder.appendingPathComponent("bingo", isDirectory: true))
+        XCTAssertEqual([Library.Section.behaviors.title, Library.Section.bingo.title], ["Behaviors", "Bingo"])
+        XCTAssertEqual(Library.behaviorsFolder(of: scene), scene.deletingLastPathComponent().appendingPathComponent("behaviors", isDirectory: true))
+        XCTAssertEqual(Library.bingoFolder(of: scene), scene.deletingLastPathComponent().appendingPathComponent("bingo", isDirectory: true))
+        let watched = library.watched(scene: scene)
+        for folder in [library.folder(.behaviors), library.folder(.bingo), Library.behaviorsFolder(of: scene), Library.bingoFolder(of: scene)] {
+            XCTAssertTrue(watched.contains(folder), folder.path)
+        }
+    }
+
+    func testALibrarysBehaviorIsCopiedBesideTheScene() throws {
+        let text = "summary = \"Sways.\"\n\n[frame]\ntilt = \"= pose + 5 * sin(turn(t))\"\n"
+        try write(text, to: library.folder(.behaviors).appendingPathComponent("sway.toml"))
+        let catalog = BehaviorCatalog(folders: [Library.behaviorsFolder(of: scene), library.folder(.behaviors)])
+        let sway = try XCTUnwrap(try catalog.behavior(named: "sway"))
+        let copy = try XCTUnwrap(MoveCopy.taking(behavior: sway, into: scene))
+        XCTAssertEqual(copy.to, Library.behaviorsFolder(of: scene).appendingPathComponent("sway.toml"))
+        try copy.perform()
+        XCTAssertEqual(try read(copy.to), text)
+        // The scene's own is the one found now, and needs no copy; a built-in never does.
+        let own = try XCTUnwrap(try BehaviorCatalog(folders: [Library.behaviorsFolder(of: scene), library.folder(.behaviors)]).behavior(named: "sway"))
+        XCTAssertNil(MoveCopy.taking(behavior: own, into: scene))
+        XCTAssertNil(MoveCopy.taking(behavior: try XCTUnwrap(try catalog.behavior(named: "wiggle")), into: scene))
+        copy.undo()
+        XCTAssertFalse(exists(copy.to))
     }
 
     func testASceneThatHasAPropOfTheNameUsesItsOwn() throws {

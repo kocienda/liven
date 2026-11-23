@@ -172,16 +172,17 @@ import LivenKit
         return [position, size, rotate, PaneStack(nil, [opacity, shadow, clip, trace, placed("In") { $0.in }, placed("On") { $0.on }])] + framed
     }
 
-    /// "In Each Frame": one text row a `frame` formula the thing has (`Framing`), under the Clip, with its value at
-    /// the playhead under it, or the message `liven check` prints where the formula breaks the scene; then, for a
-    /// simulated thing, its place, velocity and states now. A formula typed sets it, empty text removes it, and text
-    /// that is no formula is refused with the reason in the window's bar. None for a thing with neither formula nor
-    /// simulation: the text and the assistant write a new one.
+    /// "In Each Frame", under the Clip: first the thing's behaviors in the order they apply (`Behaving`), each a
+    /// pop-up of the behavior it uses, Move Up, Move Down and Remove, and its params as fields, then Add Behavior;
+    /// then one text row a `frame` formula the thing has (`Framing`), with its value at the playhead under it, or the
+    /// message `liven check` prints where the formula breaks the scene; then, for a simulated thing, its place,
+    /// velocity and states now. A formula typed sets it, empty text removes it, and text that is no formula is
+    /// refused with the reason in the window's bar. It shows for every lone thing, for Add Behavior; the text and the
+    /// assistant write a new formula.
     static func frameSection(_ ctx: Inspecting) -> [NSView] {
         guard let one = ctx.one, let file = ctx.file else { return [] }
         let formulas = Framing.formulas(of: one, file: file)
         let simulated = Framing.simulated(one, drawing: ctx.drawing, at: ctx.time, failure: ctx.failure).map(\.label)
-        guard !formulas.isEmpty || !simulated.isEmpty else { return [] }
         let rows = formulas.flatMap { key, _ -> [NSView] in
             let label = Framing.label(key)
             let field = TextEntry(width: ShapePane.control, get: { [weak ctx] in
@@ -206,7 +207,8 @@ import LivenKit
                 return Framing.simulated(one, drawing: ctx.drawing, at: ctx.time, failure: ctx.failure).first { $0.label == label }?.text
             }
         }
-        return [PaneStack("In Each Frame", rows + values)]
+        let behaviors = BehaviorsList(ctx)
+        return [PaneStack("In Each Frame", [behaviors, AddBehavior(ctx, behaviors)] + rows + values)]
     }
 }
 

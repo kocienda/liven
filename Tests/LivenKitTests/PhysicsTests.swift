@@ -468,6 +468,7 @@ final class PhysicsTests: XCTestCase {
         }
         _ = try example("fireworks.liven")
         _ = try example("flock.liven")
+        _ = try example("behaviors-physics.liven")
 
         // The balls, shapes 2 to 9, never leave the frame at any step.
         let bounce = try example("bounce.liven")

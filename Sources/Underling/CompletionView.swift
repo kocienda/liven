@@ -1,23 +1,24 @@
 // The list a completion offers, in a panel of its own under the caret's line: rows grouped under their sections, each
 // with a small looping preview, the name in the entry's face and its one line in the muted tone, the highlighted row
 // on the selection colour. It never takes focus from the entry; the entry's keys move the highlight and accept, and a
-// click on a row accepts it. Previews are asked of the provider once per name and size, off the main thread; the
-// highlighted row loops its frames on the panel's timer, from its first each time the highlight moves to it, and every
-// other row shows the one frame its provider calls its rest.
+// click on a row accepts it. Previews are asked of the provider once per section, name and size, off the main thread,
+// so one name under two sections draws two previews; the highlighted row loops its frames on the panel's timer, from
+// its first each time the highlight moves to it, and every other row shows the one frame its provider calls its rest.
 import AppKit
 
-/// The frames of each preview, kept by name and pixel size, asked for once each.
+/// The frames of each preview, kept by section, name and pixel size, asked for once each: a name under two sections,
+/// as a move and a behavior may share one, is two previews.
 final class UnderlingPreviewCache {
     private var frames: [String: [CGImage]] = [:]
     private var asked: Set<String> = []
     private let queue = DispatchQueue(label: "underling.completion.previews", qos: .userInitiated)
 
-    private func key(_ name: String, _ pixels: Int) -> String { "\(name)@\(pixels)" }
+    private func key(_ item: UnderlingCompletionItem, _ pixels: Int) -> String { "\(item.section)/\(item.name)@\(pixels)" }
 
     /// The frames for an item at a size, when they are ready; the first call asks for them and gives nil.
     func frames(for item: UnderlingCompletionItem, side: CGFloat, scale: CGFloat,
                 provider: UnderlingCompletionProvider, ready: @escaping () -> Void) -> [CGImage]? {
-        let k = key(item.name, Int((side * scale).rounded()))
+        let k = key(item, Int((side * scale).rounded()))
         if let found = frames[k] { return found }
         guard !asked.contains(k) else { return nil }
         asked.insert(k)

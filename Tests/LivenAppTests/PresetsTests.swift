@@ -80,6 +80,18 @@ final class PresetsTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: library.folder(.moves).appendingPathComponent("nod.toml").path))
     }
 
+    func testAPresetsBehaviorsAndBingoAreInstalledWithIt() throws {
+        let folder = scratch.appendingPathComponent("presets/motion", isDirectory: true)
+        try write("name = \"Motion\"\n", to: folder.appendingPathComponent("preset.toml"))
+        try write("summary = \"Sways.\"\n\n[frame]\ntilt = \"= pose + 5 * sin(turn(t))\"\n", to: folder.appendingPathComponent("behaviors/x.toml"))
+        try write("fn twice(v) = 2 * v\n", to: folder.appendingPathComponent("bingo/y.bingo"))
+        let preset = try Preset(folder: folder)
+        XCTAssertEqual(preset.files, ["behaviors/x.toml", "bingo/y.bingo"])
+        try Settings(defaults).install(preset.install(into: library))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: library.folder(.behaviors).appendingPathComponent("x.toml").path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: library.folder(.bingo).appendingPathComponent("y.bingo").path))
+    }
+
     func testAManifestThatDoesNotReadIsNoPreset() throws {
         let folder = scratch.appendingPathComponent("presets", isDirectory: true)
         try write("name = \"Good\"\nkinds = [\"rect\"]\n", to: folder.appendingPathComponent("good/preset.toml"))
