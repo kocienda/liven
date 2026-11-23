@@ -113,7 +113,7 @@ public enum ClaudeCode {
         ] + isolation + (room.map { ["--add-dir", $0.path] } ?? []) + [
             "--tools", tools.joined(separator: ","),
             "--allowedTools", allowed.joined(separator: ","),
-        ] + denied(former) + [
+        ] + denied(former, shell: checker != nil) + [
             "--append-system-prompt", systemPrompt,
         ]
         if resuming {
@@ -126,18 +126,26 @@ public enum ClaudeCode {
         return arguments + ai.arguments(in: catalog)
     }
 
+    /// The commands a run with `Bash` could write a file through without naming it as an edit: the interpreters and
+    /// the stream editors. A scene is changed with `Edit` and `Write` alone (`editing`); these are refused outright,
+    /// so a permission mode that approves calls by itself (Auto, Bypass) cannot let one through.
+    public static let shellEditors = ["python", "python3", "perl", "ruby", "node", "bun", "sed", "awk", "tee"]
+
     /// `--disallowedTools` for the scene files a conversation has left (`Conversation.formerScenes`): every edit of
     /// each refused outright (an `Edit` rule covers Write too), by its path as written and as resolved, since one file
     /// has several paths here (`/u` is a link). A deny rule holds over the allow rules, so a conversation that goes on
-    /// after Save As… cannot change the scene it was saved from, however much of what came before names it. Nothing
-    /// for none.
-    static func denied(_ former: [URL]) -> [String] {
+    /// after Save As… cannot change the scene it was saved from, however much of what came before names it.
+    /// With `shell`, when the run has `Bash`, each of `shellEditors` is refused too, run bare or with arguments.
+    /// Nothing for none.
+    static func denied(_ former: [URL], shell: Bool = false) -> [String] {
         var paths: [String] = []
         for url in former {
             for path in [url.standardizedFileURL.path, url.resolvingSymlinksInPath().path] where !paths.contains(path) { paths.append(path) }
         }
-        guard !paths.isEmpty else { return [] }
-        return ["--disallowedTools", paths.map { "Edit(/\($0))" }.joined(separator: ",")]
+        var rules = paths.map { "Edit(/\($0))" }
+        if shell { rules += shellEditors.flatMap { ["Bash(\($0))", "Bash(\($0) *)"] } }
+        guard !rules.isEmpty else { return [] }
+        return ["--disallowedTools", rules.joined(separator: ",")]
     }
 
     /// The allow rule for `take`: the checker's verb with the library folder and the scene filled in, whatever member
@@ -180,6 +188,7 @@ public enum ClaudeCode {
         lines.append(casting(writesFiles: true))
         lines.append(lettering)
         lines.append(scripting)
+        if checker != nil { lines.append(editing) }
         if let withheld = withholding(withheld, choreographies: choreographies) { lines.append(withheld) }
         if !former.isEmpty {
             let names = former.map { "`\($0.path)`" }.joined(separator: ", ")
@@ -232,6 +241,10 @@ public enum ClaudeCode {
     /// How the AI is told to make what repeats or is worked out, the same through either connection: in the file, as
     /// Bingo, never by a program that writes the answers.
     public static let scripting = "Never produce a scene or a prop with a script or a program of any kind. What repeats is written once with `each`, and what is worked out is written as an `=` formula in the file, so the file keeps the rule and not its answer."
+
+    /// How a Claude Code run is told to change a file: with its file tools, never through the shell it has for
+    /// `liven`. The API connection has no shell, so this is said only here; `shellEditors` makes it binding.
+    public static let editing = "Change the scene, and any file the user asks you to change, with the Edit and Write tools alone, never through a shell command: no `sed`, `awk`, `tee`, heredoc or redirect, and no `python`, `perl`, `ruby` or `node`, even for a plain find and replace. The shell is for running `liven` and nothing else."
 
     /// Bingo as `liven bingo` prints it, given whole beside the kinds of shape, the same through either connection.
     public static var bingo: String { "# Bingo\n\nWhat `liven bingo` prints:\n\n" + Bingo.listing.joined(separator: "\n") }

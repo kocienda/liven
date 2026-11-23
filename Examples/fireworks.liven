@@ -1,6 +1,15 @@
-size = [1080, 1920]
+size = [1080, 1080]
 fps = 30
 end = 7
+
+bingo = """
+# Where the ball rests so that, let go at `drop`, its underside meets the
+# floor's top on `thud`: a fall from rest covers half of g times the time squared.
+let floor_top = 1000
+let ball_radius = 40
+let fall = 1800 / 2 * (thud - drop) * (thud - drop)
+let ball_start = floor_top - ball_radius - fall
+"""
 
 [style]
 name = "liven"
@@ -46,3 +55,32 @@ prop = "firework"
 id = "blue-firework"
 at = [520, 420]
 with = { color = "blue", glow = "orange", burst = 4.3, rise = 1500 }
+
+# A ball dropped at 0.5 s onto a floor along the bottom edge, simulated by
+# physics: it falls under the scene's gravity and first lands on the `thud`
+# beat. The floor is moved by nothing and pushes without being pushed.
+
+[beats]
+drop = 0.5
+thud = 1.5
+
+[physics]
+gravity = [0, 1800]
+
+[[shape]]
+kind = "rect"
+id = "floor"
+color = "#3a3a44"
+radius = 0
+at = [540, 1040]
+size = [1080, 80]
+shadow = false
+physics = { pushed = false, collide = true }
+
+[[shape]]
+kind = "disc"
+id = "ball"
+color = "orange"
+at = [140, "= ball_start"]
+size = 80
+physics = { from = "drop", collide = { bounce = 0.6, friction = 0.1 } }

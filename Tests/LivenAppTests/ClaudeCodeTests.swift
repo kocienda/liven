@@ -70,6 +70,23 @@ final class ClaudeCodeTests: XCTestCase {
         XCTAssertFalse(ClaudeCode.systemPrompt(scene: scene, reference: nil, checker: nil).contains("new name"))
     }
 
+    /// A run with a shell changes files with Edit and Write alone: the interpreters and stream editors are refused
+    /// outright, over any permission mode, and the run is told so. A run with no shell has neither.
+    func testARunWithAShellNeverEditsThroughIt() throws {
+        let session = UUID(), scene = URL(fileURLWithPath: "/s/hello.liven"), liven = URL(fileURLWithPath: "/R/liven")
+        let run = ClaudeCode.arguments(session: session, resuming: true, systemPrompt: "S", checker: liven)
+        let denied = run[try XCTUnwrap(run.firstIndex(of: "--disallowedTools")) + 1].components(separatedBy: ",")
+        for editor in ["python3", "python", "perl", "sed", "node"] {
+            XCTAssertTrue(denied.contains("Bash(\(editor))") && denied.contains("Bash(\(editor) *)"), editor)
+        }
+        // With a scene left behind, both are refused in the one list.
+        let left = ClaudeCode.arguments(session: session, resuming: true, systemPrompt: "S", checker: liven, former: [scene])
+        XCTAssertEqual(left.filter { $0 == "--disallowedTools" }.count, 1)
+        XCTAssertTrue(left[left.firstIndex(of: "--disallowedTools")! + 1].hasPrefix("Edit(//s/hello.liven),Bash(python)"))
+        XCTAssertTrue(ClaudeCode.systemPrompt(scene: scene, reference: nil, checker: liven).contains(ClaudeCode.editing))
+        XCTAssertFalse(ClaudeCode.systemPrompt(scene: scene, reference: nil, checker: nil).contains(ClaudeCode.editing))
+    }
+
     func testTheSystemPromptNamesTheSceneAndWhatTheAppCarries() {
         let scene = URL(fileURLWithPath: "/tmp/s/hello.toml")
         let bare = ClaudeCode.systemPrompt(scene: scene, reference: nil, checker: nil)
