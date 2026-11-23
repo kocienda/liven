@@ -104,6 +104,17 @@ final class TextPathsTests: XCTestCase {
         XCTAssertNoThrow(try scene(file.text))
     }
 
+    func testATextsFrameIsCarriedToItsGroupWithoutItsSize() throws {
+        let text = head + word("id = \"title\"\nat = [400, 150]\nframe = { at = \"= pose + [t, 0]\", size = \"= pose\" }") + tail
+        XCTAssertNoThrow(try scene(text))
+        let (paths, file) = try converted(text)
+        XCTAssertEqual(paths.dropped, ["frame.size"], "a group is sized by `scale`")
+        let frame = try XCTUnwrap(file.value(at: "group.title.frame") as? [String: Any])
+        XCTAssertEqual(frame.keys.sorted(), ["at"])
+        XCTAssertEqual(frame["at"] as? String, "= pose + [t, 0]")
+        XCTAssertNoThrow(try scene(file.text), "the converted scene loads")
+    }
+
     func testThePathsAreTheTextsGlyphsWhereItSetThem() throws {
         let text = head + word("id = \"title\"\ncolor = \"#ff0000\"\nstroke = \"white\"\nstroke_width = 3\ntilt = -4\nat = [400, 150]\nshadow = false") + tail
         let before = try scene(text)

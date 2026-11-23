@@ -1,0 +1,90 @@
+# The window pile's nudge, written in Bingo: six windows fly in and pile up, and each landing pushes the windows
+# under it a little away from the newcomer, easing back with no ringing. The `pile` choreography (Pile.swift) draws
+# this in code, and goes on to snap four windows into the deck; this scene stops where the pile draws in before
+# the snap. Each push is a `frame` formula that reads where a later window stands and when it lands, and
+# NudgeTests compares every frame of this scene with the pile, window by window.
+size = [1080, 1920]
+fps = 30
+end = 3.76
+
+bingo = """
+# How hard a landing pushes the windows under it, `landed` seconds on: 7 px, dying away.
+fn amp(landed) = if t >= landed then 7 * exp(-(t - landed) / 0.14) else 0
+# The push on a window standing at `me` from one landing at `other`: straight away from it.
+fn push(me, other, landed) = (me - other) / max(len(me - other), 1) * amp(landed)
+"""
+
+[style]
+name = "tug"
+
+[beats]
+land1 = 0.35
+land2 = 1.0
+land3 = 1.6
+land4 = 2.1
+land5 = 2.75
+land6 = 3.25
+
+[[shape]]
+kind = "window"
+id = "window-1"
+color = "orange"
+at = [330, 520]
+size = [760, 560]
+tilt = -9
+fly = { land = "land1", flight = 0.42, from = "= [-1, -0.35] / len([-1, -0.35]) * 1700", spin = "= (-9 - 6) / -9" }
+frame.at = "= pose + push(pose, at('window-2'), land('window-2')) + push(pose, at('window-3'), land('window-3')) + push(pose, at('window-4'), land('window-4')) + push(pose, at('window-5'), land('window-5')) + push(pose, at('window-6'), land('window-6'))"
+frame.tilt = "= pose + (amp(land('window-2')) + amp(land('window-3')) + amp(land('window-4')) + amp(land('window-5')) + amp(land('window-6'))) * 0.09"
+
+[[shape]]
+kind = "window"
+id = "window-2"
+color = "violet"
+at = [760, 1330]
+size = [700, 520]
+tilt = 10
+fly = { land = "land2", flight = 0.42, from = "= [1, 0.2] / len([1, 0.2]) * 1700", spin = "= (10 + 6) / 10" }
+frame.at = "= pose + push(pose, at('window-3'), land('window-3')) + push(pose, at('window-4'), land('window-4')) + push(pose, at('window-5'), land('window-5')) + push(pose, at('window-6'), land('window-6'))"
+frame.tilt = "= pose - (amp(land('window-3')) + amp(land('window-4')) + amp(land('window-5')) + amp(land('window-6'))) * 0.09"
+
+[[shape]]
+kind = "window"
+id = "window-3"
+color = "teal"
+at = [730, 700]
+size = [640, 760]
+tilt = 6
+fly = { land = "land3", flight = 0.42, from = "= [0.3, -1] / len([0.3, -1]) * 1700", spin = "= (6 + 6) / 6" }
+frame.at = "= pose + push(pose, at('window-4'), land('window-4')) + push(pose, at('window-5'), land('window-5')) + push(pose, at('window-6'), land('window-6'))"
+frame.tilt = "= pose + (amp(land('window-4')) + amp(land('window-5')) + amp(land('window-6'))) * 0.09"
+
+[[shape]]
+kind = "window"
+id = "window-4"
+color = "blue"
+at = [400, 1090]
+size = [720, 540]
+tilt = -5
+fly = { land = "land4", flight = 0.42, from = "= [-1, 0.1] / len([-1, 0.1]) * 1700", spin = "= (-5 - 6) / -5" }
+frame.at = "= pose + push(pose, at('window-5'), land('window-5')) + push(pose, at('window-6'), land('window-6'))"
+frame.tilt = "= pose - (amp(land('window-5')) + amp(land('window-6'))) * 0.09"
+
+[[shape]]
+kind = "window"
+id = "window-5"
+color = "pink"
+at = [300, 1580]
+size = [620, 480]
+tilt = -11
+fly = { land = "land5", flight = 0.42, from = "= [-0.6, 1] / len([-0.6, 1]) * 1700", spin = "= (-11 - 6) / -11" }
+frame.at = "= pose + push(pose, at('window-6'), land('window-6'))"
+frame.tilt = "= pose + amp(land('window-6')) * 0.09"
+
+[[shape]]
+kind = "window"
+id = "window-6"
+color = "yellow"
+at = [720, 1600]
+size = [680, 600]
+tilt = -7
+fly = { land = "land6", flight = 0.42, from = "= [0.2, 1] / len([0.2, 1]) * 1700", spin = "= (-7 - 6) / -7" }

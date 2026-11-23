@@ -101,6 +101,14 @@ enum Props {
             return t
         }
         if let m = shape["move"] as? [Any] { shape["move"] = m.map(along) } else if let m = shape["move"] { shape["move"] = along(m) }
+        // A formula under `frame` reads the names of its own use's prop.
+        if let frame = shape["frame"] as? [String: Any] {
+            shape["frame"] = frame.mapValues { v -> Any in
+                guard var kept = v as? Bingo.Kept else { return v }
+                kept.namespace = group
+                return kept
+            }
+        }
     }
 
     struct Expanded {
@@ -246,6 +254,7 @@ enum Props {
                         copy = SceneLayout.Copy(index: k, count: n)
                         if let id = d["id"] as? String { d["id"] = "\(id)-\(k + 1)" }
                     }
+                    try BingoValues.keepFrame(&d, at: place, in: inner)
                     let (worked, w) = try BingoValues.evaluate(d, at: place, in: inner)
                     made.append((i, place, worked as! [String: Any], w as? [String: Any] ?? [:], copy))
                 }

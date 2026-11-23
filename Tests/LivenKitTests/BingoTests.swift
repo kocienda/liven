@@ -207,7 +207,7 @@ final class BingoTests: XCTestCase {
         let dollar = try XCTUnwrap(failure("= $burst + 1"))
         XCTAssertEqual(dollar.offset, 2)
         XCTAssertTrue(dollar.expected.contains("in a scene write the name bare"), dollar.description)
-        XCTAssertNotNil(failure("= t * 2"), "`t` is not a name in this arc")
+        XCTAssertNotNil(failure("= t * 2"), "`t` is read only in a frame")
         XCTAssertNotNil(failure("= 1 2"), "two numbers with nothing between them are not one")
         XCTAssertNotNil(failure("1 + 2"), "a value with no `=` is not an expression")
         XCTAssertThrowsError(try Bingo.parse("= (1 + 2"))
@@ -231,6 +231,125 @@ final class BingoTests: XCTestCase {
         XCTAssertTrue(text.contains("each = 16"))
         XCTAssertTrue(text.contains("=="))
         XCTAssertTrue(text.contains("let r = 300"))
+        for part in ["frame", "pose", "at('"] { XCTAssertTrue(text.contains(part), part) }
+        // The falling spark it ends with is a formula that reads.
+        let spark = try XCTUnwrap(Bingo.listing.last?.components(separatedBy: "at = \"").last?.dropLast(3))
+        XCTAssertNoThrow(try Bingo.parse(String(spark)))
+    }
+
+    // MARK: - The frame
+
+    /// `scope` with a frame at `t`, its `pose` given, and every reader's call recorded in `reads`.
+    func framed(_ scope: Bingo.Scope = Bingo.Scope(), t: Double = 1.5, pose: Bingo.Value? = nil,
+                reads: Reads = Reads(), gives: Bingo.Value = .point(10, 20)) -> Bingo.Scope {
+        var s = scope
+        s.now = Bingo.Now(t: t, pose: pose) { r in
+            reads.all.append(r)
+            return gives
+        }
+        return s
+    }
+
+    final class Reads { var all: [Bingo.Read] = [] }
+
+    func testTAndPoseAreReadInAFrameAndRefusedWithoutOne() throws {
+        XCTAssertEqual(try number("= t * 2", framed(t: 1.5)), 3)
+        XCTAssertEqual(try value("= pose + [0, t]", framed(t: 2, pose: .point(1, 1))), .point(1, 3))
+        XCTAssertEqual(try number("= pose * 0.5", framed(pose: .number(0.8))), 0.4)
+        let noPose = try XCTUnwrap(failure("= pose", framed()))
+        XCTAssertTrue(noPose.expected.contains("`pose` is read only in a `frame` formula"), noPose.description)
+        let t = try XCTUnwrap(failure("= [t, 0]"))
+        XCTAssertEqual(t.offset, 3)
+        XCTAssertTrue(t.expected.contains("written under `frame`"), t.description)
+        XCTAssertTrue(try XCTUnwrap(failure("= pose")).expected.contains("written under `frame`"))
+        XCTAssertEqual(try number("= t + 1", Bingo.Scope(beats: ["t": 2])), 3, "a beat named `t` still reads at load")
+        let alone = Bingo.Scope(missing: { _ in 0 })
+        let refused = try XCTUnwrap(failure("= t", alone))
+        XCTAssertTrue(refused.expected.contains("written under `frame`"), "a prop drawn alone does not read `t` as a missing beat")
+    }
+
+    func testTheReadersReachTheFrame() throws {
+        let reads = Reads()
+        XCTAssertEqual(try value("= at('x') + at(\"window-2\") + at('x', 2)", framed(reads: reads)), .point(30, 60))
+        XCTAssertEqual(reads.all.map(\.what), ["at", "at", "at"])
+        XCTAssertEqual(reads.all.map(\.name), ["x", "window-2", "x"])
+        XCTAssertEqual(reads.all.map(\.copy), [nil, nil, 2])
+        XCTAssertEqual(reads.all.map(\.offset), [2, 12, 29])
+        XCTAssertEqual(try number("= land('a') + leave('b', 1 + 1) + tilt('c')", framed(reads: reads, gives: .number(1))), 3)
+        XCTAssertEqual(try value("= size('d') / 2", framed(reads: reads)), .point(5, 10))
+        XCTAssertEqual(reads.all.dropFirst(3).map(\.what), ["land", "leave", "tilt", "size"])
+        XCTAssertEqual(reads.all[4].copy, 2)
+    }
+
+    func testAReaderIsRefusedWhatItCannotRead() throws {
+        let unquoted = try XCTUnwrap(failure("= at(x)", framed()))
+        XCTAssertTrue(unquoted.expected.contains("takes a thing's name in quotes first, as `at('flash')`"), unquoted.description)
+        let three = try XCTUnwrap(failure("= at('x', 1, 2)", framed()))
+        XCTAssertTrue(three.expected.contains("at most a copy"), three.description)
+        let negative = try XCTUnwrap(failure("= at('x', -1)", framed()))
+        XCTAssertTrue(negative.expected.contains("whole number from 0"), negative.description)
+        XCTAssertNotNil(failure("= at('x', 0.5)", framed()))
+        let bare = try XCTUnwrap(failure("= 'x' + 1", framed()))
+        XCTAssertTrue(bare.expected.contains("a quoted name is a thing's name"), bare.description)
+        let open = try XCTUnwrap(failure("= at('x)", framed()))
+        XCTAssertEqual(open.offset, 5)
+        XCTAssertEqual(open.expected, "a closing `'`")
+        XCTAssertNotNil(failure("= at('')", framed()))
+        let atLoad = try XCTUnwrap(failure("= at('x')"))
+        XCTAssertTrue(atLoad.expected.contains("written under `frame`"), atLoad.description)
+        let thrown = Bingo.Scope()
+        var s = thrown
+        s.now = Bingo.Now(t: 0, pose: nil) { _ in throw Bingo.Failure(offset: 0, expected: "`spark` has 16 copies, 0 to 15, not 16") }
+        let past = try XCTUnwrap(failure("= 1 + at('spark', 16)", s))
+        XCTAssertEqual(past.offset, 6, "a failure from the read is placed at the call")
+        XCTAssertTrue(past.expected.contains("16 copies"), past.description)
+    }
+
+    func testExpAndLen() throws {
+        XCTAssertEqual(try number("= exp(0)"), 1)
+        XCTAssertEqual(try number("= len([3, 4])"), 5)
+        XCTAssertEqual(try number("= 7 * exp(-(0.14) / 0.14)"), 7 / M_E, accuracy: 1e-12)
+        let huge = try XCTUnwrap(failure("= exp(1000)"))
+        XCTAssertTrue(huge.expected.contains("a finite value"), huge.description)
+        XCTAssertNotNil(failure("= len(3)"))
+    }
+
+    func testTheFrameNamesAreBingos() throws {
+        XCTAssertTrue(blockRefusal("let t = 1").contains("`t` is one Bingo or the scene already has"))
+        XCTAssertTrue(blockRefusal("let pose = 1").contains("`pose`"))
+        XCTAssertTrue(blockRefusal("fn at(k) = k").contains("`at`"))
+        XCTAssertTrue(blockRefusal("fn f(land) = land").contains("`land`"))
+        XCTAssertTrue(blockRefusal("let len = 1").contains("`len`"))
+    }
+
+    func testAKeptFormulaKnowsWhatItReads() throws {
+        let program = try Bingo.Program(parsing: """
+        let above = at('window-3') - pose
+        fn push(me, j) = me - at('window', j) + size('frame-box')
+        fn unused(x) = at('never')
+        """)
+        let scope = Bingo.Scope(program: program)
+        let kept = try Bingo.Kept(text: "= above + push(pose, 1) + push(pose, 2) + [0, land('flash')]", scope: scope, path: "shape[0].frame.at")
+        let reads = kept.reads()
+        XCTAssertEqual(reads.map(\.what), ["at", "at", "size", "land"], "each body is walked once")
+        XCTAssertEqual(reads.map(\.name), ["window-3", "window", "frame-box", "flash"])
+        XCTAssertNil(reads[0].copy)
+        XCTAssertNotNil(reads[1].copy)
+        XCTAssertTrue(kept.readsPose)
+        XCTAssertTrue(try Bingo.Kept(text: "= above", scope: scope, path: "p").readsPose, "through a `let`")
+        XCTAssertFalse(try Bingo.Kept(text: "= at('flash') + [0, t]", scope: scope, path: "p").readsPose)
+        let v = try kept.evaluate(t: 1, pose: .point(0, 0), read: { $0.what == "land" ? .number(1) : .point(1, 1) }, strict: true)
+        XCTAssertEqual(v, .point(1, 2))
+    }
+
+    func testAKeptFormulaDrawnRecordsNoMissingBeat() throws {
+        var asked: [String] = []
+        let scope = Bingo.Scope(missing: { name in asked.append(name); return 0.5 })
+        let kept = try Bingo.Kept(text: "= pose + [0, t - burst]", scope: scope, path: "shape[0].frame.at")
+        XCTAssertEqual(try kept.evaluate(t: 2, pose: .point(0, 0), read: { _ in .number(0) }, strict: false), .point(0, 2))
+        XCTAssertEqual(asked, [], "a draw asks `missing` nothing")
+        XCTAssertEqual(try kept.evaluate(t: 2, pose: .point(0, 0), read: { _ in .number(0) }, strict: true), .point(0, 1.5))
+        XCTAssertEqual(asked, ["burst"], "the load's sweep records the beat")
     }
 
     // MARK: - Parity with a move's arithmetic before Bingo

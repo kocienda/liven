@@ -78,8 +78,36 @@ enum BingoValues {
             return (try Bingo.evaluate(s, in: scope).tomlValue, s)
         } catch let failure as Bingo.Failure {
             let copy = scope.each.map { " (copy \($0.i + 1) of \($0.n), i = \($0.i))" } ?? ""
+            // A frame name outside `frame` says which key under `frame` it is written on instead.
+            var failure = failure
+            if failure.expected.hasSuffix("written under `frame`"), let key = path.split(separator: ".").last, Scene.frameKeys.contains(String(key)) {
+                failure = Bingo.Failure(offset: failure.offset, expected: failure.expected + ", as `frame.\(key)`")
+            }
             throw LivenError("`\(path)` is `\(s)`: \(failure)\(copy)")
         }
+    }
+
+    /// A shape's or group's `frame`, taken out of `values` and put back as a table of `Bingo.Kept` formulas, each with
+    /// the scope it is read in and the names its copy renames: worked out in each frame, not here. A value under
+    /// `frame` that is no formula is refused; which keys it may have is the scene's to say.
+    static func keepFrame(_ values: inout [String: Any], at path: String, in scope: Bingo.Scope, renames: [String: String] = [:]) throws {
+        guard let raw = values["frame"] else { return }
+        guard let table = raw as? [String: Any] else {
+            throw LivenError("`\(path).frame` is \(shown(raw)): it is a table of formulas worked out in each frame, as `frame = { at = \"= pose + [0, t * 10]\" }`")
+        }
+        var kept: [String: Any] = [:]
+        for (k, v) in table {
+            if v is Bingo.Kept { kept[k] = v; continue }
+            guard let s = v as? String, isExpression(s) else {
+                throw LivenError("`\(path).frame.\(k)` is \(shown(v)): a value under `frame` is a formula, written `= …`, worked out in each frame")
+            }
+            do {
+                kept[k] = try Bingo.Kept(text: s, scope: scope, path: "\(path).frame.\(k)", renames: renames)
+            } catch let failure as Bingo.Failure {
+                throw LivenError("`\(path).frame.\(k)` is `\(s)`: \(failure)")
+            }
+        }
+        values["frame"] = kept
     }
 
     /// `values` worked out as one table at `path`, with its `written` tree.
@@ -278,6 +306,7 @@ enum BingoValues {
                     renaming(&d, c.renames.merging(inner.renames) { $1 })
                     try make()
                     let path = "group.\(name)"
+                    try keepFrame(&d, at: path, in: inner.scope, renames: c.renames.merging(inner.renames) { $1 })
                     read.groups[known] = try table(d, at: path, in: inner.scope)
                     read.groupWritten[known] = name
                     if let copy { read.groupCopies[known] = copy }
@@ -308,6 +337,7 @@ enum BingoValues {
                     renaming(&d, c.renames)
                     if let id = d["id"] as? String { d["id"] = id + c.suffix + (each == nil ? "" : "-\(k + 1)") }
                     try make()
+                    try keepFrame(&d, at: e.path, in: scope, renames: c.renames)
                     read.shapes.append(try table(d, at: e.path, in: scope))
                     read.copies.append(copy)
                 }

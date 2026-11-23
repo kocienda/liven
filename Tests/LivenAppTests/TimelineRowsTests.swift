@@ -211,4 +211,11 @@ final class TimelineRowsTests: XCTestCase {
         XCTAssertEqual(rows[11].name, "text \u{201C}$ telnet iphone\u{201D}")
         XCTAssertEqual(rows.last?.name, "phone")
     }
+
+    /// A thing worked out in each frame says which keys after its name, and each copy of it says the same.
+    func testARowCarriesItsFrameKeys() throws {
+        let rows = try rows("end = 2\n\n[[shape]]\nkind = \"disc\"\nid = \"spark\"\nsize = 10\neach = 2\nat = \"= [100 + 100 * i, 100]\"\nframe = { tilt = \"= t * 90\", at = \"= pose + [t, 0]\" }\n\n[[shape]]\nkind = \"disc\"\nsize = 10\nat = [0, 0]\n")
+        XCTAssertEqual(rows.map(\.framed), [["at", "tilt"], ["at", "tilt"], ["at", "tilt"], []])
+        XCTAssertEqual(rows.map(\.copy), [nil, 0, 1, nil])
+    }
 }

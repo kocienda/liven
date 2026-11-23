@@ -252,6 +252,12 @@ extension SceneFile {
         return "\(x)"
     }
 
+    /// A string as a multi-line basic string, `"""` and a line end, then its lines: only a `\` and a run of three
+    /// quotes are escaped, so its text reads as it was written.
+    static func writeLines(_ s: String) -> String {
+        "\"\"\"\n" + s.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"\"\"", with: "\"\"\\\"") + "\"\"\""
+    }
+
     static func writeString(_ s: String) -> String {
         var out = "\""
         for u in s.unicodeScalars {
@@ -329,9 +335,14 @@ extension SceneFile {
     /// (`beats.plug` in a file with no `[beats]`) starts that table, under a header of its own above the file's first
     /// table and its note, with a blank line after it; or at the end, for a file that has no table.
     public mutating func set(_ value: Any, at address: Address) throws {
-        let written = try Self.write(value)
+        var written = try Self.write(value)
         if let found = find(address) {
             guard case .value(let v) = found.place, !found.synthetic else { throw refuse(address, "is a table; set its keys one by one") }
+            // A string written over lines between `"""` keeps that form, a `bingo` block's lines staying lines.
+            if let s = value as? String {
+                if chars[v.span].starts(with: "\"\"\"") { written = Self.writeLines(s) }
+                if chars[v.span].starts(with: "'''"), !s.contains("'''") { written = "'''\n" + s + "'''" }
+            }
             if Self.same(try Self.readBack(written), v.plain) || Self.same(Self.plain(value), v.plain) { return }
             try apply([replacing(v.span, with: written)], address)
             return

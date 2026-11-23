@@ -955,7 +955,9 @@ file is read. A value written as a string that starts with `=` is a formula:
 and the shape draws there as if the point had been written. With `each`, one
 `[[shape]]` stands for many, each copy working the formula out for itself.
 So a scene or a prop keeps the rule that made it, never a list of answers a
-program printed. `liven bingo` prints all of it in short.
+program printed. A formula under `frame` is worked out again in every frame,
+from the time and from where other things stand ("In each frame: frame",
+below). `liven bingo` prints all of it in short.
 
 #### A value worked out
 
@@ -1023,8 +1025,9 @@ color = "$color"
 size = 22
 move = [
   { at = "$burst", dur = 0.55, to = "= outer", ease = "out-quart" },
-  { at = "$burst+0.55", dur = 1.0, to = "= fall(outer)", scale = 0.4, fade = 0.2, gone = true },
+  { at = "$burst+0.55", dur = 1.0, scale = 0.4, fade = 0.2, gone = true, ease = "in-quad" },
 ]
+frame = { at = "= pose + fall(t - $burst - 0.55)" }
 ```
 
 #### The bingo block
@@ -1037,7 +1040,8 @@ bingo = """
 # Whether a whole number is odd: 1 for an odd one, 0 for an even one.
 fn odd(k) = k - 2 * floor(k / 2)
 let outer = polar(if odd(i) == 1 then 261 else 310, turn(i / n))
-fn fall(p) = p * 1.15 + [0, 130]
+# How far a spark has fallen `s` seconds after it stops flying out.
+fn fall(s) = if s > 0 then [0, 130 * s * s] else [0, 0]
 """
 ```
 
@@ -1064,7 +1068,8 @@ Angles are degrees, and y grows downward, so 90 degrees points down.
 | `grid(cols, gap)` | a whole `cols` from 1 up, `gap` a number or a point, under `each` | `[(i mod cols)·gx, floor(i / cols)·gy]` |
 | `rand(seed, …)` | one or more numbers | a number from 0 up to 1, the same for the same seeds on every machine and every run |
 | `sin(a)`, `cos(a)` | an angle | a number |
-| `abs`, `round`, `floor`, `sqrt` | a number (`sqrt` one from 0 up) | a number; `round` takes halves away from zero |
+| `abs`, `round`, `floor`, `sqrt`, `exp` | a number (`sqrt` one from 0 up) | a number; `round` takes halves away from zero, and `exp(x)` is e to the `x` |
+| `len(p)` | a point | its length, `√(x² + y²)` |
 | `min`, `max` | two or more numbers | a number |
 | `mix(a, b, f)` | two numbers or two points, and a number | `a + (b − a)·f` |
 | `clamp(x, lo, hi)` | numbers | `x`, held from `lo` to `hi` |
@@ -1090,9 +1095,62 @@ An unknown name lists the names there are. A bad `each` says what it gave:
 a `$name` in a scene says it is a prop's param. `liven check` prints each
 and exits 1.
 
-What is here is worked out once, when the file is read. Values read anew in
-every frame, such as one shape answering where another stands, are Bingo's
-second half, and not here yet.
+Everything above is worked out once, when the file is read; a value worked
+out anew in every frame is written under `frame`, below.
+
+#### In each frame: frame
+
+A `[[shape]]`, a prop's use or a group may carry `frame`, a table of
+formulas worked out in every frame: `at`, `size`, `tilt` and `opacity`. A
+group is sized by `scale`, so its `frame` takes no `size`. Each formula
+gives the key's value in that frame, after every act, so it decides the
+thing's place, size, angle or opacity outright; a group's carries its
+children with it. A value under `frame` must be a formula.
+
+Two names are known only here. `t` is the scene's time in seconds, and
+`pose` is what the acts give the key now: a point for `at` and `size`, a
+number for `tilt` and `opacity`. A formula over `pose` keeps the acts and
+adds to them. The firework's sparks fly out under a move and then fall
+under a formula, one parabola from the moment the move ends:
+
+```toml
+frame = { at = "= pose + fall(t - $burst - 0.55)" }
+```
+
+Five readers say where another thing stands and when it comes and goes.
+Each takes a thing's name in quotes, its `id` or a group's name, and an
+optional copy number from 0 for a thing made by `each`:
+
+| Reader | Gives |
+|---|---|
+| `at('name', k)` | where it stands now, a point |
+| `size('name', k)` | its width and height now, a point; a group has none |
+| `tilt('name', k)` | its angle now |
+| `land('name', k)` | when its arrival ends: a fly's `land`, an appear's end, else 0 |
+| `leave('name', k)` | when it leaves the frame; one that never leaves is refused |
+
+A name is quoted because an `id` may carry a hyphen, which bare would read
+as a minus: `at('window-2')`. It is found as a `clip` finds one: inside a
+copied group, a name is that copy's; `at('spark', 3)` reads the fourth
+copy; in a prop, a name is the prop's own shape; and a scene reads a prop's
+shape as `'<use>/<id>'`. A place, size or angle comes back in the space the
+reader is written in, through its group, so `at('flash') + [0, 10]` stands
+just under the flash whatever groups the two are in. A thing out of the
+frame is read where it rests.
+
+No thing may read itself, through others or not. When the scene is read,
+every loop that passes through a read is refused, naming each thing round
+it and how it reaches the next (`` `window-1` reads `window-2`, which reads
+`window-6`, which reads `window-1` ``): a read, a group a thing is in, a
+path built by `op` from it, or a move `along` it. `land` and `leave` read
+only acts, so they make no loop. A name no thing has, `size` of a group,
+and a copy worked out from `t`, `pose` or a reader are refused there too.
+
+Every `frame` formula is then worked out at every frame of the scene, once,
+when it is read, and the first that fails stops it with the frame it failed
+at: `` `shape[3].frame.at` is `= …`: … at t = 2.03 s (frame 61) ``. So a
+scene that loads draws every frame. `t`, `pose` and the readers are refused
+outside `frame`, saying a formula that reads them is written under `frame`.
 
 ### The shapes
 
@@ -1560,8 +1618,11 @@ takes its colours and its canvas from the style like any other. Reach for a
 new choreography only when the acts above cannot say it. Its times are edited
 on the app's timeline ("The app"); what it does with them stays in code.
 
-The nudge, a window answering another's arrival by where the two stand, waits
-for Bingo's half that is read in every frame.
+The nudge, a window answering another's arrival by where the two stand, is
+written in Bingo in `Examples/nudge.liven`: six windows that fly in, five
+of them pushed by `frame` formulas that read where the next ones stand and
+when they land. Tests compare it with the pile frame by frame. The pile
+itself, its snap and its losers thrown clear, stays in code.
 
 ## Bindings
 
@@ -1650,7 +1711,10 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   `at`, `scale` or `fit`; a child in its group's space, and a thing placed
   `on` a part as its offset. A key that came from a template is written on the
   shape. A thing in motion at the playhead can be selected and not dragged, and
-  the bar says so.
+  the bar says so. A place, size or angle a `frame` formula decides is dragged
+  only when the formula reads `pose`, which moves with what the drag writes;
+  one that does not is refused, the bar quoting the formula and pointing to
+  the inspector.
 - **Snapping and nudging.** A drag snaps to the frame's edges and centre lines
   and to the edges and centres of everything else drawn, never to its own
   group or its own parts, and draws a guide on each line it meets; Command
@@ -1765,7 +1829,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   - *Name:* with one shape, group or prop's use selected, the pane opens with
     its name, "Unnamed" for a shape with none. A name typed there and
     entered renames it through the whole file as one edit: its `id` (or a
-    new one), every `in`, `clip`, `of`, a move's `along` and every `on = "<name>.<part>"` that names it, and
+    new one), every `in`, `clip`, `of`, a move's `along`, every `on = "<name>.<part>"` and every quoted name a `frame` formula or the `bingo` block reads (`at('flash')`, `'flash/core'`) that names it, and
     for a group its table's key and every header and dotted key under it,
     with nothing else in the file moved. Naming a prop's use that had no
     `id` renumbers the unnamed uses of the same prop after it (`phone#2`
@@ -1792,7 +1856,12 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     the thing is in motion. Under them, a shape's or a group's Clip and
     Trace are each a pop-up of the scene's named paths, rects, discs and
     texts; None takes the clip or the trace away. A trace's width is the
-    named shape's Stroke Width, or `trace_width` written in the file. A
+    named shape's Stroke Width, or `trace_width` written in the file. Under
+    them, In Each Frame shows each `frame` formula the thing has, Position,
+    Size, Angle and Opacity, as text: a formula typed sets it, an empty field
+    removes it (and `frame` once it is empty), and text that is no formula
+    is refused in the bar. A new formula is written in the text or by the
+    assistant. A
     text's fields are Text and Color, then a Font section, then Fill,
     Stroke, Stroke Width, Cap, Join and Dash as a path has them. The Font
     section holds the family pop-up at full width, each family set in
@@ -1877,7 +1946,10 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     where its first child does, with a disclosure triangle over its
     children, indented; a prop's use is one row. A row is named by its `id`,
     else its kind and, for a `text` or `pill`, its words, with its address
-    beside, and at its right an eye and a lock. Its lane holds a bar for each
+    beside, and at its right an eye and a lock. A thing with `frame` formulas
+    says which after its name, `= at, tilt`, since a formula has no start
+    and no end to draw as a bar; where there is no room for the address too,
+    the address gives way. Its lane holds a bar for each
     `fly`, `appear`, `move`, `accent`, `tuck` and `exit`, a thin strip under it holds
     `blink` and `type`, and a faint band behind both shows when the thing is
     there. Each bar carries its act's keyframes as dots: a fly's take-off and

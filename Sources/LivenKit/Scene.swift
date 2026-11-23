@@ -155,6 +155,8 @@ public final class Scene: Drawing {
         var pivot: Pivot? = nil
         /// Which copy it is of its own `each`; nil for a thing written once. Every copy has its written entry's address.
         var copy: SceneLayout.Copy? = nil
+        /// Its `frame` formulas by key, worked out in each frame after its acts; empty for a thing with none.
+        var frame: [String: Bingo.Kept] = [:]
     }
     struct Pose {
         var x: Double, y: Double, w: Double, h: Double, tilt: Double, alpha = 1.0, morph = 0.0, outline: PathData? = nil
@@ -202,14 +204,43 @@ public final class Scene: Drawing {
     public let isStill: Bool
     /// When the last lit cell's shape is in, plus a breath: the cells' lights go out together from here.
     let allIn: Double?
+    /// A shape or a group, as a `frame` formula's reader finds it.
+    enum Target: Hashable { case shape(Int), group(Int) }
+    /// Every shape `id` (a prop's as `<use>/<id>`) and every group's name, for a `frame` formula's readers.
+    let named: [String: Target]
     /// When every shape and group the scene file writes arrives, acts and leaves: made once, from these actors.
     public private(set) lazy var schedule: SceneSchedule = makeSchedule()
 
     static let glow = 0.3
     /// The keys every shape takes, beside its kind's own.
-    public static let shapeKeys = ["kind", "like", "id", "at", "corner", "size", "tilt", "skew", "pivot", "opacity", "index", "shadow", "in", "on", "clip", "trace", "trace_width", "fly", "appear", "enter", "move", "accent", "draw", "tuck", "exit", "leave", "blink", "type", "hide", "lock", "each"]
+    public static let shapeKeys = ["kind", "like", "id", "at", "corner", "size", "tilt", "skew", "pivot", "opacity", "index", "shadow", "in", "on", "clip", "trace", "trace_width", "fly", "appear", "enter", "move", "accent", "draw", "tuck", "exit", "leave", "blink", "type", "hide", "lock", "each", "frame"]
     /// The keys a group takes, and with `prop`, `id` and `with` a prop's use.
-    public static let groupKeys = ["at", "tilt", "skew", "scale", "opacity", "in", "on", "clip", "trace", "trace_width", "fit", "fly", "appear", "enter", "move", "accent", "exit", "leave", "blink", "hide", "lock", "each"]
+    public static let groupKeys = ["at", "tilt", "skew", "scale", "opacity", "in", "on", "clip", "trace", "trace_width", "fit", "fly", "appear", "enter", "move", "accent", "exit", "leave", "blink", "hide", "lock", "each", "frame"]
+    /// The keys of a shape's `frame`, in the order they are worked out; a group's has no `size`, being sized by `scale`.
+    public static let frameKeys = ["at", "size", "tilt", "opacity"]
+
+    /// A shape's or group's `frame`: its formulas, kept by the load's pass, by key. Empty where it has none.
+    static func readFrame(_ t: Table, group: Bool) throws -> [String: Bingo.Kept] {
+        guard let raw = t.values["frame"] else { return [:] }
+        let allowed = group ? frameKeys.filter { $0 != "size" } : frameKeys
+        guard let table = raw as? [String: Any] else {
+            throw LivenError("\(t.here("frame")) is \(BingoValues.shown(raw)): it is a table of formulas worked out in each frame, as `frame = { at = \"= pose + [0, t * 10]\" }`")
+        }
+        var out: [String: Bingo.Kept] = [:]
+        for k in table.keys.sorted() {
+            if group, k == "size" {
+                throw LivenError("\(t.here("frame.size")): a group is sized by `scale`, so its `frame` takes \(allowed.joined(separator: ", "))")
+            }
+            guard frameKeys.contains(k) else {
+                throw LivenError("\(t.here("frame.\(k)")) is not a key of `frame`: it takes \(allowed.joined(separator: ", "))")
+            }
+            guard let kept = table[k] as? Bingo.Kept else {
+                throw LivenError("\(t.here("frame.\(k)")) is \(BingoValues.shown(table[k]!)): a value under `frame` is a formula, written `= …`, worked out in each frame")
+            }
+            out[k] = kept
+        }
+        return out
+    }
 
     /// A table's `opacity`, from 0 (not there) to 1 (as painted); nil where it gives none.
     static func opacity(_ t: Table) throws -> Double? {
@@ -650,7 +681,7 @@ public final class Scene: Drawing {
             // frame, so it takes no key that places it and no act that moves it.
             var w: Double, h: Double
             if (shape as? PathShape)?.op != nil {
-                for key in ["at", "corner", "size", "skew", "pivot", "in", "on", "fly", "move", "tuck", "accent"] where s.has(key) {
+                for key in ["at", "corner", "size", "skew", "pivot", "in", "on", "fly", "move", "tuck", "accent", "frame"] where s.has(key) {
                     throw LivenError("\(s.here(key)): a path built by `op` stands where its operands do, so it takes no `\(key)`; place and move them")
                 }
                 w = 1; h = 1
@@ -879,7 +910,7 @@ public final class Scene: Drawing {
             groups.append(Actor(
                 name: groupNames[i], shape: nil, x: r.x, y: r.y, w: r.w, h: r.h, tilt: r.tilt, index: 0, shadow: false,
                 enter: try readEnter(r.table, x: r.x, y: r.y, group: true, base: r.address), moves: try readMoves(r.table, aspect: nil, group: true, base: r.address, track: track), accents: try readAccents(r.table, group: true, base: r.address), tuck: nil, exit: try readExit(r.table, group: true, base: r.address), parent: r.parent, clip: try clipShape(r.table, own: nil), trace: try traceShape(r.table, own: nil), blink: try readBlink(r.table), prop: groupProps[i], address: r.address,
-                hide: try r.table.bool("hide"), lock: try r.table.bool("lock"), opacity: try Scene.opacity(r.table) ?? 1, skewX: r.skewX, skewY: r.skewY, copy: r.copy))
+                hide: try r.table.bool("hide"), lock: try r.table.bool("lock"), opacity: try Scene.opacity(r.table) ?? 1, skewX: r.skewX, skewY: r.skewY, copy: r.copy, frame: try Scene.readFrame(r.table, group: true)))
             // A prop's use with no `id` is named for its prop and its count, `phone#1`; drawn alone it is written nowhere.
             guard r.address != nil else { continue }
             guard first(r) else { continue }
@@ -917,7 +948,7 @@ public final class Scene: Drawing {
                 name: "\(r.kind) \(n + 1)", shape: shape, x: r.x, y: r.y, w: r.w, h: r.h, tilt: r.tilt,
                 index: try s.number("index", or: Double(n)), shadow: try s.bool("shadow", or: true),
                 enter: enter, moves: moves, accents: try readAccents(s, group: false, base: r.address, shape: shape, kind: r.kind), draws: try readDraws(s, shape: shape, kind: r.kind, base: r.address, traced: traced.contains(n)), tuck: tuck, exit: exit, parent: r.parent, clip: try clipShape(s, own: n), trace: try traceShape(s, own: n), operands: try operands(s, shape, own: n), blink: try readBlink(s), type: try readType(s, characters: shape.characters), address: r.address, kind: r.kind,
-                hide: try s.bool("hide"), lock: try s.bool("lock"), opacity: try Scene.opacity(s) ?? 1, skewX: r.skewX, skewY: r.skewY, pivot: r.pivot, copy: r.copy))
+                hide: try s.bool("hide"), lock: try s.bool("lock"), opacity: try Scene.opacity(s) ?? 1, skewX: r.skewX, skewY: r.skewY, pivot: r.pivot, copy: r.copy, frame: try Scene.readFrame(s, group: false)))
             // A prop's shapes are the prop file's to name, and take no `id` in the scene.
             if r.address != nil, r.parent.flatMap({ groupProps[$0] }) == nil, first(r) {
                 if let id = try s.string("id") {
@@ -998,6 +1029,10 @@ public final class Scene: Drawing {
         }
         self.actors = actors
         self.groups = groups
+        var named: [String: Target] = [:]
+        for (id, n) in ids { named[id] = .shape(n) }
+        for (i, name) in groupNames.enumerated() { named[name] = .group(i) }
+        self.named = named
 
         let lit = actors.compactMap { a in a.tuck.flatMap { $0.light ? $0.at + a.index * $0.stagger + $0.dur : nil } }
         allIn = lit.max().map { $0 + 0.02 }
@@ -1024,12 +1059,31 @@ public final class Scene: Drawing {
             if let clearAt { last = max(last, clearAt + motion.clear) }
             until = last
         }
+
+        // Every `frame` formula worked out at every frame time, here, once: drawing never throws, so a formula that
+        // fails at some moment is refused when the scene is read, with that moment named.
+        let framed = (groups + actors).filter { !$0.frame.isEmpty }
+        if !framed.isEmpty {
+            try checkReads()
+            let fps = env.fps
+            let count = picture != nil ? 1 : Int((until * fps).rounded(.up)) + 1
+            for k in 0..<count {
+                let at = Double(k) / fps
+                for a in framed {
+                    do {
+                        _ = try posed(a, at, strict: true)
+                    } catch let e as LivenError {
+                        throw LivenError("\(e.description) at t = \(String(format: "%.2f", at)) s (frame \(k))")
+                    }
+                }
+            }
+        }
     }
 
     /// True for an actor with any act of its own, an arrival, a move, a tuck, an exit, a blink or a typing, and for
-    /// one whose shape moves while it stands.
+    /// one whose shape moves while it stands, or whose `frame` works out a measure in each frame.
     private static func moves(_ a: Actor) -> Bool {
-        acts(a) || a.shape?.moves == true
+        acts(a) || a.shape?.moves == true || !a.frame.isEmpty
     }
 
     /// True for an actor with any act of its own: an arrival, a move, a tuck, an exit, a blink or a typing.
@@ -1110,6 +1164,13 @@ public final class Scene: Drawing {
 
     /// Where an actor is at `t`, and how long it has been at rest; nil while it is not in the frame.
     func pose(_ a: Actor, _ t: Double) -> (Pose, Double?)? {
+        try? posed(a, t, strict: false)
+    }
+
+    /// Where an actor is at `t`, its acts worked out and then its `frame` formulas. Strict is the load's sweep, which
+    /// throws a formula's failure; not strict is every draw, where a key whose formula fails keeps the acts' value
+    /// and nothing throws.
+    func posed(_ a: Actor, _ t: Double, strict: Bool) throws -> (Pose, Double?)? {
         var p = Pose(x: a.x, y: a.y, w: a.w, h: a.h, tilt: a.tilt, opacity: a.opacity, skewX: a.skewX, skewY: a.skewY)
         let group = a.shape == nil
         /// A two-number `scale` of `k`, `u` of the way from 1: a shape's true scale, a group's `w` and `h`.
@@ -1318,6 +1379,8 @@ public final class Scene: Drawing {
         }
         // The opacity it stands at, which every fade and dimming above multiplies with.
         p.alpha *= p.opacity
+        // Its `frame` formulas, each given what the acts gave as `pose`.
+        if !a.frame.isEmpty { try applyFrame(a, to: &p, at: t, strict: strict) }
         // The pivot, a named one at the box's size now; a tuck takes it to the centre as it lands.
         if let pivot = a.pivot {
             let (px, py) = pivot.resolve(w: p.w, h: p.h)
@@ -1336,6 +1399,40 @@ public final class Scene: Drawing {
             p.path = combined.copy(using: &centre)
         }
         return (p, since)
+    }
+
+    /// The `frame` formulas of `a` worked out at `t` over `p`, the pose its acts give: `at`, `size`, `tilt` and
+    /// `opacity` in that order, each with that pose's value for its key as `pose`. A failure, or a value of the wrong
+    /// kind, throws when strict and leaves the acts' value when not.
+    func applyFrame(_ a: Actor, to p: inout Pose, at t: Double, strict: Bool) throws {
+        let acts = p
+        for key in Scene.frameKeys {
+            guard let kept = a.frame[key] else { continue }
+            let given: Bingo.Value
+            switch key {
+            case "at": given = .point(acts.x, acts.y)
+            case "size": given = .point(acts.w, acts.h)
+            case "tilt": given = .number(acts.tilt)
+            default: given = .number(acts.alpha)
+            }
+            let value: Bingo.Value
+            do {
+                value = try kept.evaluate(t: t, pose: given, read: { try self.read($0, for: kept, reader: a, at: t) }, strict: strict)
+            } catch let failure as Bingo.Failure {
+                guard strict else { continue }
+                throw LivenError("`\(kept.path)` is `\(kept.text)`: \(failure)")
+            }
+            switch (key, value) {
+            case ("at", .point(let x, let y)): p.x = x; p.y = y
+            case ("size", .point(let w, let h)): p.w = w; p.h = h
+            case ("tilt", .number(let d)): p.tilt = d
+            case ("opacity", .number(let d)): p.alpha = clamp(d)
+            default:
+                guard strict else { continue }
+                let wanted = key == "at" || key == "size" ? "a point" : "a number"
+                throw LivenError("`\(kept.path)` is `\(kept.text)`: \(wanted) for `frame.\(key)`, not \(value.kind) (\(value))")
+            }
+        }
     }
 
     /// A shape's outline in the frame at `t`, as it stands then, and the rule it is filled by; nil while it is not in
@@ -1679,6 +1776,8 @@ public final class Scene: Drawing {
             if let e = a.exit { acts.append("exits \(s(e.at))") }
             if let b = a.blink { acts.append("blinks \(s(b.at))") }
             if let y = a.type { acts.append("types \(s(y.at))") }
+            let framed = Scene.frameKeys.filter { a.frame[$0] != nil }
+            if !framed.isEmpty { acts.append("in each frame: " + framed.joined(separator: ", ")) }
             return acts.joined(separator: ", ")
         }
         for g in groups {

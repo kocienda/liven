@@ -189,6 +189,7 @@ public enum Placing {
         let item = layout.items[i]
         guard let address = item.address else { throw Refusal(message: "a prop's own shapes are written in the prop's file") }
         if let r = refusal(address, in: layout) { throw r }
+        if let r = framedRefusal(gesture, item, address, file) { throw r }
         if current(address + "op", file) != nil {
             throw Refusal(message: "`\(address)` is built by `op` from the shapes in its `of`, and stands where they do: move them")
         }
@@ -332,6 +333,22 @@ public enum Placing {
             }
         }
         return out
+    }
+
+    /// The refusal for a gesture on a measure a `frame` formula decides without reading `pose`: whatever the drag
+    /// wrote, the formula would put it back. A formula over `pose` moves with what the acts start from, so the
+    /// resting key is written as for any other thing. Nil where the gesture's measure has no such formula.
+    public static func framedRefusal(_ gesture: Gesture, _ item: SceneLayout.Item, _ address: SceneFile.Address, _ file: SceneFile) -> Refusal? {
+        let (key, what): (String, String)
+        switch gesture {
+        case .move: (key, what) = ("at", "place")
+        case .size: (key, what) = ("size", "size")
+        case .turn: (key, what) = ("tilt", "tilt")
+        }
+        guard item.framed[key] == false else { return nil }
+        let text = (current(address + "frame", file) as? [String: Any])?[key] as? String ?? "= …"
+        let formula = text.hasPrefix("=") ? "frame.\(key) \(text)" : "frame.\(key) = \(text)"
+        return Refusal(message: "`\(address)`'s \(what) is the formula `\(formula)`, which does not read `pose`: change it in the inspector")
     }
 
     /// The refusal for a place, size or angle a state holds: a `go` made the move, and the state is written in the

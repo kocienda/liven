@@ -147,10 +147,11 @@ import LivenKit
         let opacityField = ValueField(in: 0...1, step: 0.05, fraction: 2, get: opacityNow, set: setOpacity)
         opacityField.isDefault = { [weak ctx] in ctx?.written("opacity") == nil }
         let opacity = SliderRow("Opacity", field: opacityField, in: 0...1, get: opacityNow, set: setOpacity)
+        let framed = frameSection(ctx)
         guard shape else {
             // A group clips its shapes as a shape clips itself; a prop's use is placed and not clipped here.
             let group = ctx.one?.steps.first == .key("group")
-            return [position, size, rotate, PaneStack(nil, [opacity] + (group ? [clip, trace] : []))]
+            return [position, size, rotate, PaneStack(nil, [opacity] + (group ? [clip, trace] : []))] + framed
         }
 
         let shadow = Check("Shadow", get: { [weak ctx] in
@@ -167,8 +168,32 @@ import LivenKit
             }
         }
         // A prop's shape stands in no group, so neither In nor On is shown in a prop's window.
-        if ctx.document?.isProp == true { return [position, size, rotate, PaneStack(nil, [opacity, shadow, clip, trace])] }
-        return [position, size, rotate, PaneStack(nil, [opacity, shadow, clip, trace, placed("In") { $0.in }, placed("On") { $0.on }])]
+        if ctx.document?.isProp == true { return [position, size, rotate, PaneStack(nil, [opacity, shadow, clip, trace])] + framed }
+        return [position, size, rotate, PaneStack(nil, [opacity, shadow, clip, trace, placed("In") { $0.in }, placed("On") { $0.on }])] + framed
+    }
+
+    /// "In Each Frame": one text row a `frame` formula the thing has (`Framing`), under the Clip. A formula typed
+    /// sets it, empty text removes it, and text that is no formula is refused with the reason in the window's bar.
+    /// None for a thing with no formula: the text and the assistant write a new one.
+    static func frameSection(_ ctx: Inspecting) -> [NSView] {
+        guard let one = ctx.one, let file = ctx.file else { return [] }
+        let formulas = Framing.formulas(of: one, file: file)
+        guard !formulas.isEmpty else { return [] }
+        let rows = formulas.map { key, _ -> NSView in
+            let label = Framing.label(key)
+            let field = TextEntry(width: ShapePane.control, get: { [weak ctx] in
+                guard let ctx, let one = ctx.one, let file = ctx.file else { return "" }
+                return Framing.formulas(of: one, file: file).first { $0.key == key }?.text ?? ""
+            }, set: { [weak ctx] typed in
+                guard let ctx, let one = ctx.one else { return }
+                switch Framing.set(key, typed: typed, of: one) {
+                case .success(let edit): ctx.edit(edit)
+                case .failure(let refusal): ctx.edit(Edit("Formula") { _ in throw refusal })
+                }
+            })
+            return LabelRow(label, field)
+        }
+        return [PaneStack("In Each Frame", rows)]
     }
 }
 

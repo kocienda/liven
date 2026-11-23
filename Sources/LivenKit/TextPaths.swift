@@ -145,11 +145,22 @@ public struct TextPaths {
         } else if values["at"] != nil {
             lines.append("at = \(try written("at"))")
         }
-        for key in Scene.groupKeys where key != "at" && values[key] != nil { lines.append("\(key) = \(try written(key))") }
+        // A group is sized by `scale`, so the text's `frame.size` is not carried; its `frame.at`, `tilt` and
+        // `opacity` mean the same on the group, which stands where the text stood.
+        var frameSize = false
+        for key in Scene.groupKeys where key != "at" && values[key] != nil {
+            if key == "frame", var frame = values["frame"] as? [String: Any], frame["size"] != nil {
+                frameSize = true
+                frame["size"] = nil
+                if !frame.isEmpty { lines.append("frame = \(try SceneFile.write(frame))") }
+                continue
+            }
+            lines.append("\(key) = \(try written(key))")
+        }
 
         group = name
         count = made.count
-        dropped = ["draw", "type", "tuck"].filter { values[$0] != nil }
+        dropped = ["draw", "type", "tuck"].filter { values[$0] != nil } + (frameSize ? ["frame.size"] : [])
         text = address
         entry = n
         words = word.asWritten

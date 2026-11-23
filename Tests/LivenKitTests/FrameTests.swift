@@ -1,0 +1,255 @@
+import XCTest
+@testable import LivenKit
+
+/// A shape's or group's `frame`: formulas worked out in each frame from `t` and `pose` after the acts, in a scene
+/// and in a prop; what is refused, and when; the sweep over every frame time when the scene is read; and that a
+/// draw writes nothing.
+final class FrameTests: XCTestCase {
+    let url = URL(fileURLWithPath: "/tmp/frame-scene.toml")
+    var scratch: URL!
+
+    override func setUpWithError() throws {
+        scratch = FileManager.default.temporaryDirectory.appendingPathComponent("liven-frame-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: scratch.appendingPathComponent("props"), withIntermediateDirectories: true)
+    }
+
+    override func tearDownWithError() throws {
+        try? FileManager.default.removeItem(at: scratch)
+    }
+
+    func scene(_ text: String) throws -> Scene {
+        guard let s = try loadDrawing(text: text, at: url) as? Scene else { throw LivenError("not a scene") }
+        return s
+    }
+
+    func refusal(_ text: String, line: UInt = #line) -> String {
+        do {
+            _ = try scene(text)
+            XCTFail("not refused:\n\(text)", line: line)
+        } catch {
+            return "\(error)"
+        }
+        return ""
+    }
+
+    /// The pose of the scene's `n`th shape in the frame at `t`.
+    func pose(_ s: Scene, _ n: Int, _ t: Double, line: UInt = #line) throws -> Scene.Pose {
+        try XCTUnwrap(s.framePose(s.actors[n], t)?.0, "shape \(n) at \(t)", line: line)
+    }
+
+    let head = "size = [1000, 1000]\nfps = 30\nend = 3\n"
+
+    /// A blue disc at `[100, 200]`, 40 across, with `keys` beside; `at` replaced where `keys` writes its own.
+    func disc(_ keys: String) -> String {
+        let at = keys.split(separator: "\n").contains { $0.hasPrefix("at = ") } ? "" : "at = [100, 200]\n"
+        return "\n[[shape]]\nkind = \"disc\"\ncolor = \"blue\"\n\(at)size = 40\n\(keys)\n"
+    }
+
+    // MARK: - Each key
+
+    func testAtReadsTheTimeAndThePose() throws {
+        let s = try scene(head + disc("frame = { at = \"= pose + [t * 100, 0]\" }"))
+        let p = try pose(s, 0, 1)
+        XCTAssertEqual(p.x, 200, accuracy: 1e-9)
+        XCTAssertEqual(p.y, 200, accuracy: 1e-9)
+        XCTAssertEqual(p.w, 40)
+        XCTAssertEqual(p.tilt, 0)
+        XCTAssertEqual(p.alpha, 1)
+        XCTAssertFalse(s.isStill, "a formula moves it")
+    }
+
+    func testEachKeyChangesOnlyItsMeasure() throws {
+        let size = try pose(try scene(head + disc("frame = { size = \"= pose * (1 + t)\" }")), 0, 1)
+        XCTAssertEqual([size.x, size.y, size.w, size.h, size.tilt, size.alpha], [100, 200, 80, 80, 0, 1])
+        let tilt = try pose(try scene(head + disc("tilt = 5\nframe = { tilt = \"= pose + t * 10\" }")), 0, 2)
+        XCTAssertEqual([tilt.x, tilt.y, tilt.w, tilt.h, tilt.tilt, tilt.alpha], [100, 200, 40, 40, 25, 1])
+        let fade = try pose(try scene(head + disc("opacity = 0.8\nframe = { opacity = \"= pose * 0.5\" }")), 0, 1)
+        XCTAssertEqual([fade.x, fade.y, fade.w, fade.h, fade.tilt], [100, 200, 40, 40, 0])
+        XCTAssertEqual(fade.alpha, 0.4, accuracy: 1e-12, "`pose` for opacity is the whole alpha the acts give")
+        let over = try pose(try scene(head + disc("frame = { opacity = \"= 1 + t\" }")), 0, 1)
+        XCTAssertEqual(over.alpha, 1, "opacity is held at 1")
+    }
+
+    func testPoseIsTheActsValueMidMove() throws {
+        let s = try scene(head + disc("move = { at = 1, dur = 1, to = [300, 200], ease = \"linear\" }\nframe = { at = \"= pose + [0, 50]\" }"))
+        let p = try pose(s, 0, 1.5)
+        XCTAssertEqual(p.x, 200, accuracy: 1e-9, "halfway through the move")
+        XCTAssertEqual(p.y, 250, accuracy: 1e-9)
+    }
+
+    func testAGroupsFrameCarriesItsChildren() throws {
+        let s = try scene(head + "\n[group.box]\nat = [500, 500]\nframe = { at = \"= pose + [0, t * 10]\" }\n" + disc("in = \"box\"\nat = [10, 0]"))
+        let p = try pose(s, 0, 2)
+        XCTAssertEqual(p.x, 510, accuracy: 1e-9)
+        XCTAssertEqual(p.y, 520, accuracy: 1e-9)
+    }
+
+    // MARK: - Refusals
+
+    func testWhatFrameDoesNotTakeIsRefused() throws {
+        let groupSize = refusal(head + "\n[group.box]\nat = [500, 500]\nframe = { size = \"= pose\" }\n" + disc("in = \"box\"\nat = [0, 0]"))
+        XCTAssertTrue(groupSize.contains("`group.box.frame.size`: a group is sized by `scale`"), groupSize)
+        let spin = refusal(head + disc("frame = { spin = \"= t\" }"))
+        XCTAssertTrue(spin.contains("`shape[0].frame.spin` is not a key of `frame`: it takes at, size, tilt, opacity"), spin)
+        let plain = refusal(head + disc("frame = { at = [1, 2] }"))
+        XCTAssertTrue(plain.contains("`shape[0].frame.at` is [1, 2]: a value under `frame` is a formula"), plain)
+        let operands = disc("id = \"a\"") + disc("id = \"b\"")
+        let op = refusal(head + operands + "\n[[shape]]\nkind = \"path\"\nop = \"union\"\nof = [\"a\", \"b\"]\ncolor = \"red\"\nframe = { opacity = \"= pose\" }\n")
+        XCTAssertTrue(op.contains("`shape[2].frame`: a path built by `op` stands where its operands do"), op)
+    }
+
+    func testAFrameNameOutsideFrameIsRefusedWithAPointerToIt() throws {
+        let at = refusal(head + disc("at = \"= [t, 0]\""))
+        XCTAssertTrue(at.contains("`shape[0].at` is `= [t, 0]`: `t` is read in each frame, so a formula that reads it is written under `frame`, as `frame.at`"), at)
+        let block = "bingo = \"\"\"\nlet drift = [t * 10, 0]\n\"\"\"\n"
+        let s = try scene(block + head + disc("frame = { at = \"= pose + drift\" }"))
+        XCTAssertEqual(try pose(s, 0, 1).x, 110, accuracy: 1e-9, "a `let` reading `t` works under `frame`")
+        let outside = refusal(block + head + disc("at = \"= drift\""))
+        XCTAssertTrue(outside.contains("`t` is read in each frame"), outside)
+    }
+
+    func testAFormulaThatFailsAtSomeMomentIsRefusedWhenTheSceneIsRead() throws {
+        let late = refusal(head + disc("frame = { at = \"= pose + [sqrt(2 - t), 0]\" }"))
+        XCTAssertTrue(late.contains("`shape[0].frame.at` is `= pose + [sqrt(2 - t), 0]`"), late)
+        XCTAssertTrue(late.hasSuffix("at t = 2.03 s (frame 61)"), late)
+        let kind = refusal(head + disc("frame = { at = \"= t\" }"))
+        XCTAssertTrue(kind.contains("a point for `frame.at`, not a number (0)"), kind)
+        let endless = refusal("size = [1000, 1000]\n" + disc("frame = { at = \"= pose + [t, 0]\" }"))
+        XCTAssertTrue(endless.contains("never leaves"), endless)
+    }
+
+    // MARK: - Props
+
+    func testAPropsFrameTakesItsParams() throws {
+        try Data("""
+        [params]
+        speed = 50
+
+        [[shape]]
+        kind = "disc"
+        color = "blue"
+        size = 10
+        at = [0, 0]
+        exit = { at = 2 }
+        frame = { at = "= pose + [t * $speed, 0]" }
+        """.utf8).write(to: scratch.appendingPathComponent("props/drift.toml"))
+        let at = scratch.appendingPathComponent("s.liven")
+        try Data("size = [1000, 1000]\nend = 2\n\n[[shape]]\nprop = \"drift\"\nat = [100, 100]\nwith = { speed = 20 }\n".utf8).write(to: at)
+        let s = try XCTUnwrap(try loadDrawing(scene: at) as? Scene)
+        XCTAssertEqual(try pose(s, 0, 1).x, 120, accuracy: 1e-9, "the use's speed, in the scene")
+        let alone = try loadDrawing(prop: scratch.appendingPathComponent("props/drift.toml"))
+        XCTAssertEqual(try pose(alone, 0, 1).x - (try pose(alone, 0, 0).x), 50, accuracy: 1e-9, "the param's own value, drawn alone")
+    }
+
+    func testAPropDrawnAloneRecordsAMissingBeatWhenReadAndNotWhenDrawn() throws {
+        try Data("""
+        [[shape]]
+        kind = "disc"
+        color = "blue"
+        size = 10
+        at = [0, 0]
+        exit = { at = 2 }
+        frame = { at = "= pose + [max(t - burst, 0) * 10, 0]" }
+        """.utf8).write(to: scratch.appendingPathComponent("props/late.toml"))
+        let alone = try loadDrawing(prop: scratch.appendingPathComponent("props/late.toml"))
+        XCTAssertEqual(alone.env.missingBeats, ["burst"], "the sweep records the beat")
+        for t in [0.5, 1.0, 1.5] { _ = alone.layout(at: t) }
+        XCTAssertEqual(alone.env.missingBeats, ["burst"], "drawing records nothing")
+    }
+
+    // MARK: - Reading another thing
+
+    func testALoopThroughAReadIsRefusedWhicheverWayItCloses() throws {
+        let direct = refusal(head + disc("id = \"a\"\nframe = { at = \"= at('b')\" }") + disc("id = \"b\"\nframe = { at = \"= at('a')\" }"))
+        XCTAssertTrue(direct.contains("`a` reads `b`, which reads `a`: a thing cannot read itself"), direct)
+        let group = refusal(head + "\n[group.box]\nat = [500, 500]\nframe = { at = \"= pose + at('kid') * 0\" }\n" + disc("id = \"kid\"\nin = \"box\"\nat = [0, 0]"))
+        XCTAssertTrue(group.contains("`box` reads `kid`, which is in `box`"), group)
+        let track = "\n[[shape]]\nkind = \"path\"\nid = \"track\"\nd = \"M 0 0 L 100 0\"\nstroke = \"white\"\nat = [100, 100]\nsize = [100, 10]\nframe = { at = \"= at('rider')\" }\n"
+        let along = refusal(head + track + disc("id = \"rider\"\nat = [0, 0]\nmove = { at = 0, dur = 1, along = \"track\" }"))
+        XCTAssertTrue(along.contains("`track` reads `rider`, which travels along `track`"), along)
+        let operands = disc("id = \"a\"\nframe = { at = \"= pose + at('both') * 0\" }") + disc("id = \"b\"")
+        let op = refusal(head + operands + "\n[[shape]]\nkind = \"path\"\nid = \"both\"\nop = \"union\"\nof = [\"a\", \"b\"]\ncolor = \"red\"\n")
+        XCTAssertTrue(op.contains("`a` reads `both`, which is built from `a`"), op)
+    }
+
+    func testANameNoThingHasIsRefusedListingTheNames() throws {
+        let missing = refusal(head + disc("id = \"spark\"\nframe = { at = \"= at('flsh')\" }"))
+        XCTAssertTrue(missing.contains("`shape[0].frame.at`: `at('flsh')`: `flsh` is no thing's `id` or group's name (there are: spark)"), missing)
+    }
+
+    func testACopyIsReadByNumber() throws {
+        let past = refusal(head + disc("id = \"spark\"\neach = 16\nframe = { at = \"= pose + at('spark', 16) * 0\" }"))
+        XCTAssertTrue(past.contains("`spark` has 16 copies, 0 to 15, not 16"), past)
+        XCTAssertTrue(past.hasSuffix("at t = 0.00 s (frame 0)"), past)
+        let chain = try scene(head + disc("id = \"spark\"\neach = 4\nframe = { at = \"= if i > 0 then at('spark', i - 1) + [20, 0] else pose\" }"))
+        XCTAssertEqual((0..<4).map { (try? pose(chain, $0, 1).x) ?? .nan }, [100, 120, 140, 160], "each copy 20 px right of the one before")
+        let itself = refusal(head + disc("id = \"spark\"\neach = 4\nframe = { at = \"= at('spark', max(i - 1, 0)) + [20, 0]\" }"))
+        XCTAssertTrue(itself.contains("`spark-1` reads `spark-1`: a thing cannot read itself"), itself)
+        let late = refusal(head + disc("id = \"spark\"\neach = 2\nframe = { at = \"= pose + at('spark', t) * 0\" }"))
+        XCTAssertTrue(late.contains("the copy `at` reads is worked out when the file is read"), late)
+    }
+
+    func testAPropsFormulaReadsItsOwnUse() throws {
+        try Data("""
+        [[shape]]
+        kind = "disc"
+        id = "flash"
+        color = "white"
+        size = 10
+        at = [0, 0]
+
+        [[shape]]
+        kind = "disc"
+        id = "dot"
+        color = "blue"
+        size = 4
+        at = [0, 0]
+        frame = { at = "= at('flash') + [0, 10]" }
+        """.utf8).write(to: scratch.appendingPathComponent("props/pop.toml"))
+        let at = scratch.appendingPathComponent("s.liven")
+        try Data("""
+        size = [1000, 1000]
+        end = 2
+
+        [[shape]]
+        prop = "pop"
+        id = "left"
+        at = [100, 100]
+
+        [[shape]]
+        prop = "pop"
+        id = "right"
+        at = [700, 300]
+
+        [[shape]]
+        kind = "disc"
+        id = "follower"
+        color = "red"
+        size = 6
+        at = [0, 0]
+        frame = { at = "= at('right/flash') + [50, 0]" }
+        """.utf8).write(to: at)
+        let s = try XCTUnwrap(try loadDrawing(scene: at) as? Scene)
+        let dots = s.actors.indices.filter { s.actors[$0].w == 4 }
+        XCTAssertEqual(try dots.map { n -> [Double] in let p = try pose(s, n, 1); return [p.x, p.y] }, [[100, 110], [700, 310]])
+        let follower = try pose(s, s.actors.count - 1, 1)
+        XCTAssertEqual([follower.x, follower.y], [750, 300])
+    }
+
+    func testAPlaceIsReadInTheReadersSpace() throws {
+        let s = try scene(head + "\n[group.turned]\nat = [500, 500]\ntilt = 90\nscale = 2\n" + disc("id = \"target\"\nat = [600, 500]") + disc("id = \"reader\"\nin = \"turned\"\nat = [0, 0]\nframe = { at = \"= at('target')\" }"))
+        let local = try XCTUnwrap(s.pose(s.actors[1], 1)?.0)
+        XCTAssertEqual(local.x, 0, accuracy: 1e-9)
+        XCTAssertEqual(local.y, -50, accuracy: 1e-9)
+        XCTAssertEqual(try pose(s, 1, 1).x, 600, accuracy: 1e-9, "and so stands on the target in the frame")
+    }
+
+    func testLandAndLeave() throws {
+        let s = try scene(head + disc("id = \"flier\"\nfly = { land = 1.5, from = [-300, 0] }") + disc("id = \"watcher\"\nframe = { tilt = \"= land('flier') * 10\" }"))
+        XCTAssertEqual(try pose(s, 1, 0.5).tilt, 15, accuracy: 1e-9)
+        let never = refusal(head + disc("id = \"stays\"") + disc("id = \"watcher\"\nframe = { tilt = \"= leave('stays')\" }"))
+        XCTAssertTrue(never.contains("`stays` never leaves"), never)
+        let gone = try scene(head + disc("id = \"goes\"\nexit = { at = 2 }") + disc("id = \"watcher\"\nframe = { tilt = \"= leave('goes')\" }"))
+        XCTAssertGreaterThan(try pose(gone, 1, 0).tilt, 2)
+    }
+}

@@ -77,6 +77,18 @@ final class GuidesTests: XCTestCase {
         XCTAssertEqual(road.points.last!.y, 150, accuracy: 1e-6)
     }
 
+    /// A path worked out in each frame has its points where the formula puts it.
+    func testTheGuidesFollowAFrameFormula() throws {
+        let s = try scene(curve + "frame = { at = \"= pose + [t * 100, 0]\" }\n")
+        let at0 = try XCTUnwrap(s.guides(at: 0).paths.first?.subpaths.first)
+        let at1 = try XCTUnwrap(s.guides(at: 1).paths.first?.subpaths.first)
+        XCTAssertEqual(at0.count, at1.count)
+        for (a, b) in zip(at0, at1) {
+            assertPoint(b.anchor, Double(a.anchor.x) + 100, Double(a.anchor.y))
+        }
+        assertPoint(at0[0].anchor, 100, 150)
+    }
+
     private func pixel(_ image: CGImage, _ x: Int, _ y: Int) -> [UInt8] {
         var data = [UInt8](repeating: 0, count: image.width * image.height * 4)
         let ctx = CGContext(data: &data, width: image.width, height: image.height, bitsPerComponent: 8, bytesPerRow: image.width * 4,

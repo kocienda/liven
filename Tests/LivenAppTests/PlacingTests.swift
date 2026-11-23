@@ -225,4 +225,30 @@ final class PlacingTests: XCTestCase {
         // A child of a group in flight is in motion with it.
         XCTAssertNotNil(Placing.refusal("shape[3]", in: try layout(original, at: 1.0)))
     }
+
+    // MARK: a frame formula
+
+    /// A drag on a measure a `frame` formula decides is refused unless the formula reads `pose`, which moves with
+    /// what the drag writes.
+    func testADragOnAMeasureAFormulaDecidesWithoutPoseIsRefused() throws {
+        let head = "size = [1000, 1000]\nfps = 30\nend = 3\n\n[[shape]]\nkind = \"disc\"\nid = \"other\"\nat = [100, 100]\nsize = 50\n\n[[shape]]\nkind = \"disc\"\nid = \"me\"\nat = [500, 500]\nsize = 50\n"
+        let reads = head + "frame = { at = \"= at('other')\" }\n"
+        let file = try SceneFile(text: reads)
+        guard case .failure(let r) = Placing.edit(.move(dx: 20, dy: 0), of: ["shape[1]"], in: try layout(reads, at: 1), file: file) else {
+            return XCTFail("not refused")
+        }
+        XCTAssertEqual(r.message, "`shape[1]`'s place is the formula `frame.at = at('other')`, which does not read `pose`: change it in the inspector")
+
+        let posed = head + "frame = { at = \"= pose + [10, 0]\" }\n"
+        let moved = try after(.move(dx: 20, dy: 0), ["shape[1]"], on: posed, at: 1)
+        XCTAssertEqual(changed(posed, moved), ["at = [520, 500]"])
+
+        let turning = head + "frame = { tilt = \"= t * 90\" }\n"
+        guard case .failure(let t) = Placing.edit(.turn(by: 15), of: ["shape[1]"], in: try layout(turning, at: 1), file: try SceneFile(text: turning)) else {
+            return XCTFail("not refused")
+        }
+        XCTAssertTrue(t.message.contains("tilt is the formula `frame.tilt = t * 90`"), t.message)
+        // A formula on one measure leaves the others to the drag.
+        XCTAssertNoThrow(try Placing.edit(.move(dx: 5, dy: 5), of: ["shape[1]"], in: try layout(turning, at: 1), file: try SceneFile(text: turning)).get())
+    }
 }

@@ -154,6 +154,9 @@ public struct SceneLayout {
         public var copy: Copy? = nil
         /// Whether it, or a group it is in, came from an `each`.
         public var copied = false
+        /// Each key its `frame` works out in each frame, mapped to whether the formula reads `pose`: a drag writes
+        /// the resting key only where it does.
+        public var framed: [String: Bool] = [:]
     }
 
     /// The item the scene file writes at `address`.
@@ -209,7 +212,7 @@ extension Scene {
                 }
                 items.append(SceneLayout.Item(
                     kind: .shape(a.kind), address: a.address, parent: nil, use: nil,
-                    outline: outline, drawn: drawn, holders: holders(a, t), origin: nil, hidden: hidden(a), locked: locked(a), copy: a.copy, copied: copied(a)))
+                    outline: outline, drawn: drawn, holders: holders(a, t), origin: nil, hidden: hidden(a), locked: locked(a), copy: a.copy, copied: copied(a), framed: a.frame.mapValues(\.readsPose)))
             }
             let g = groups[use]
             return SceneLayout(width: env.width, height: env.height, time: t, items: items, origin: SceneLayout.Origin(x: g.x, y: g.y, scale: g.w, tilt: g.tilt))
@@ -227,7 +230,7 @@ extension Scene {
             let use = a.parent.flatMap { groups[$0].prop == nil ? nil : $0 }
             shapeItems.append(SceneLayout.Item(
                 kind: .shape(a.kind), address: a.address, parent: a.parent, use: use,
-                outline: outline, drawn: drawn, holders: holders(a, t), origin: nil, hidden: hidden(a), locked: locked(a), copy: a.copy, copied: copied(a)))
+                outline: outline, drawn: drawn, holders: holders(a, t), origin: nil, hidden: hidden(a), locked: locked(a), copy: a.copy, copied: copied(a), framed: a.frame.mapValues(\.readsPose)))
         }
 
         for (i, g) in groups.enumerated() {
@@ -255,7 +258,7 @@ extension Scene {
                     }
                     let kind: SceneLayout.Item.Kind = g.prop.map { .prop(group: g.name, prop: $0) } ?? .group(g.name)
                     items.append(SceneLayout.Item(kind: kind, address: g.address, parent: g.parent, use: nil, outline: outline, drawn: drawn, holders: holders(g, t), origin: origin,
-                                                  hidden: hidden(g), locked: locked(g)))
+                                                  hidden: hidden(g), locked: locked(g), framed: g.frame.mapValues(\.readsPose)))
                     continue
                 }
                 // Every drawn shape at any depth below the group, its corners taken into the group's turn.
@@ -280,7 +283,7 @@ extension Scene {
             }
             let kind: SceneLayout.Item.Kind = g.prop.map { .prop(group: g.name, prop: $0) } ?? .group(g.name)
             items.append(SceneLayout.Item(kind: kind, address: g.address, parent: g.parent, use: nil, outline: outline, drawn: drawn, holders: holders(g, t), origin: origin,
-                                          hidden: hidden(g), locked: locked(g), copy: g.copy, copied: copied(g)))
+                                          hidden: hidden(g), locked: locked(g), copy: g.copy, copied: copied(g), framed: g.frame.mapValues(\.readsPose)))
         }
         items += shapeItems
         return SceneLayout(width: env.width, height: env.height, time: t, items: items, origin: .frame)

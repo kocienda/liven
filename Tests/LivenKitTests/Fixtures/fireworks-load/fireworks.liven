@@ -1,0 +1,46 @@
+size = [1080, 1920]
+fps = 30
+end = 7
+
+[style]
+name = "liven"
+
+# Six fireworks, each a use of props/firework.toml: a rocket rises from the
+# bottom edge and bursts into two rings of sparks that fall and fade. The
+# sparks are a rule in the prop, each ring one shape copied round by `each`.
+
+[[shape]]
+prop = "firework"
+id = "pink-firework"
+at = [340, 620]
+with = { color = "pink", glow = "yellow", burst = 0.9, rise = 1300 }
+
+[[shape]]
+prop = "firework"
+id = "teal-firework"
+at = [760, 480]
+with = { color = "teal", glow = "white", burst = 1.6, rise = 1440 }
+
+[[shape]]
+prop = "firework"
+id = "amber-firework"
+at = [540, 900]
+with = { color = "amber", glow = "red", burst = 2.3, rise = 1020 }
+
+[[shape]]
+prop = "firework"
+id = "violet-firework"
+at = [220, 1060]
+with = { color = "violet", glow = "teal", burst = 3.0, rise = 860 }
+
+[[shape]]
+prop = "firework"
+id = "green-firework"
+at = [860, 1000]
+with = { color = "green", glow = "yellow", burst = 3.5, rise = 920 }
+
+[[shape]]
+prop = "firework"
+id = "blue-firework"
+at = [520, 420]
+with = { color = "blue", glow = "orange", burst = 4.3, rise = 1500 }

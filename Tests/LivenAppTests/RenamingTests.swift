@@ -258,4 +258,50 @@ final class RenamingTests: XCTestCase {
         guard case .unchanged = Editing.perform(try Renaming.rename("shape[0]", to: " a ", in: file), on: file, check: draws) else { return XCTFail("not unchanged") }
         XCTAssertEqual(try String(contentsOf: scene, encoding: .utf8), original)
     }
+
+    /// The quoted names a `frame` formula and the `bingo` block read, whole or as a prop use's shape, and nothing
+    /// outside quotes or in a comment.
+    func testAFormulasQuotedNamesAreCarried() throws {
+        try Data("[[shape]]\nkind = \"disc\"\nid = \"core\"\nat = [0, 0]\nsize = 10\n".utf8).write(to: folder.appendingPathComponent("props/spark.toml"))
+        let text = #"""
+            size = [800, 600]
+            end = 2
+            bingo = """
+            # where 'flash' stands, read in each frame
+            let flash_k = 0
+            fn near(p) = p + at('flash') - at("flash")
+            """
+
+            [[shape]]
+            prop = "spark"
+            id = "flash"
+            at = [400, 300]
+
+            [[shape]]
+            kind = "disc"
+            id = "flashy"
+            at = [100, 100]
+            size = 10
+
+            [[shape]]
+            kind = "disc"
+            at = [200, 200]
+            size = 10
+            frame = { at = "= near(pose) + at('flash/core') - at('flash/core') + at('flashy') - at('flashy')", tilt = "= flash_k * land(\"flash\")" }
+
+            """#
+        try Data(text.utf8).write(to: scene)
+        let (file, step) = try renamed("shape[0]", to: "burst")
+        let want = text
+            .replacingOccurrences(of: "id = \"flash\"", with: "id = \"burst\"")
+            .replacingOccurrences(of: "at('flash')", with: "at('burst')")
+            .replacingOccurrences(of: "at(\"flash\")", with: "at(\"burst\")")
+            .replacingOccurrences(of: "'flash/core'", with: "'burst/core'")
+            .replacingOccurrences(of: "land(\\\"flash\\\")", with: "land(\\\"burst\\\")")
+        XCTAssertNotEqual(want, text)
+        XCTAssertEqual(try String(contentsOf: scene, encoding: .utf8), want)
+        XCTAssertTrue(want.contains("# where 'flash' stands") && want.contains("let flash_k") && want.contains("at('flashy')"))
+        guard case .saved(_, _) = Editing.undo(step, on: file, check: draws) else { return XCTFail("not undone") }
+        XCTAssertEqual(try String(contentsOf: scene, encoding: .utf8), text)
+    }
 }

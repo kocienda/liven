@@ -139,8 +139,12 @@ public enum Renaming {
     }
 
     /// Every reference `renamed` gives a new name for, written with it: `in`, `clip`, an `of` entry, a move's
-    /// `along`, and `on` with or without its part.
+    /// `along`, `on` with or without its part, and a quoted name a `frame` formula or the `bingo` block reads.
     static func carry(in file: inout SceneFile, _ renamed: (String) -> String?) throws {
+        // The scene's `bingo` block, whose definitions a `frame` formula may use, reads names the same way.
+        if let block = file.values["bingo"] as? String, let new = Bingo.renamingQuoted(in: block, block: true, renamed) {
+            try file.set(new, at: SceneFile.Address([.key("bingo")]))
+        }
         var owners: [SceneFile.Address] = []
         let shapes = file.values["shape"] as? [[String: Any]] ?? []
         owners += shapes.indices.map { SceneFile.Address([.key("shape"), .index($0)]) }
@@ -173,6 +177,13 @@ public enum Renaming {
                     try file.set(new, at: SceneFile.Address(owner.steps + [.key("on")]))
                 } else if let dot = on.lastIndex(of: "."), let new = renamed(String(on[..<dot])) {
                     try file.set(new + on[dot...], at: SceneFile.Address(owner.steps + [.key("on")]))
+                }
+            }
+            // A formula worked out in each frame reads things by their quoted names: `at('flash')`.
+            if let frame = table["frame"] as? [String: Any] {
+                for key in frame.keys.sorted() {
+                    guard let text = frame[key] as? String, let new = Bingo.renamingQuoted(in: text, renamed) else { continue }
+                    try file.set(new, at: SceneFile.Address(owner.steps + [.key("frame"), .key(key)]))
                 }
             }
         }

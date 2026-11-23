@@ -587,8 +587,8 @@ final class EachTests: XCTestCase {
         func has(_ text: String, line: UInt = #line) { XCTAssertTrue(listing.contains { $0.contains(text) }, "no line says \(text)", line: line) }
         has("a string that starts with `=`")
         for part in ["numbers", "points", "operators", "comparisons", "if <cond> then <a> else <b>", "calls"] { has(part) }
-        for name in ["i, n", "let names", "beats", "frame_w, frame_h", "pi"] { has(name) }
-        for f in ["polar(r, angle)", "turn(f)", "spread(a, b)", "grid(cols, gap)", "rand(seed, …)", "sin(x)", "cos(x)", "abs(x)", "min(a, b, …)", "max(a, b, …)", "mix(a, b, f)", "clamp(x, lo, hi)", "round(x)", "floor(x)", "sqrt(x)"] { has(f) }
+        for name in ["i, n", "let names", "beats", "frame_w, frame_h", "pi", "t ", "pose"] { has(name) }
+        for f in ["polar(r, angle)", "turn(f)", "spread(a, b)", "grid(cols, gap)", "rand(seed, …)", "sin(x)", "cos(x)", "abs(x)", "min(a, b, …)", "max(a, b, …)", "mix(a, b, f)", "clamp(x, lo, hi)", "round(x)", "floor(x)", "sqrt(x)", "exp(x)", "len(p)"] { has(f) }
         has("each = n")
         has("<id>-1 to <id>-n")
         has("let r = 300")
@@ -596,7 +596,9 @@ final class EachTests: XCTestCase {
         has("==")
         has("each = 16")
         has("at = \"= polar(300, turn(i / n))\"")
-        XCTAssertEqual(listing.last, "  at = \"= polar(300, turn(i / n))\"", "the worked ring ends it")
+        has("frame = { at, size, tilt, opacity }")
+        has("at('")
+        XCTAssertEqual(listing.last, "  frame = { at = \"= pose + (if t > 1 then [0, 130 * (t - 1) * (t - 1)] else [0, 0])\" }", "the worked falling spark ends it")
     }
 
     func testABrokenExpressionIsRefusedInFull() {

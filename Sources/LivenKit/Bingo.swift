@@ -53,6 +53,8 @@ public enum Bingo {
         indirect enum Kind {
             case number(Double)
             case name(String)
+            /// A thing's name in quotes, `'window-2'`: legal only as a reader's first argument.
+            case quoted(String)
             case call(String, [Expression])
             case point(Expression, Expression)
             case negate(Expression)
@@ -72,7 +74,7 @@ public enum Bingo {
         /// Every name it reads as a value, and every function it calls, for the block's check that nothing reads itself.
         func references(names: inout Set<String>, calls: inout Set<String>) {
             switch kind {
-            case .number: break
+            case .number, .quoted: break
             case .name(let s): names.insert(s)
             case .call(let f, let args):
                 calls.insert(f)
@@ -97,6 +99,7 @@ public enum Bingo {
         enum Kind: Equatable {
             case number(Double)
             case name(String)
+            case quoted(String)
             case symbol(String)
         }
 
@@ -144,6 +147,17 @@ public enum Bingo {
             if isLetter(c) {
                 while i < chars.count, isLetter(chars[i]) || isDigit(chars[i]) { i += 1 }
                 out.append(Token(kind: .name(String(chars[at..<i])), offset: at))
+                continue
+            }
+            if c == "'" || c == "\"" {
+                // A thing's name in quotes, to the same quote on the same line: ids carry hyphens, so a bare one
+                // would read as subtraction.
+                var j = i + 1
+                while j < chars.count, chars[j] != c, chars[j] != "\n", chars[j] != "\r" { j += 1 }
+                guard j < chars.count, chars[j] == c else { throw Failure(offset: at, expected: "a closing `\(c)`") }
+                guard j > i + 1 else { throw Failure(offset: at, expected: "a thing's name between the quotes") }
+                out.append(Token(kind: .quoted(String(chars[(i + 1)..<j])), offset: at))
+                i = j + 1
                 continue
             }
             if c == "$" {
@@ -283,6 +297,9 @@ public enum Bingo {
                 }
                 try expect(")")
                 return Expression(.call(s, args), at: t.offset)
+            case .quoted(let s):
+                p += 1
+                return Expression(.quoted(s), at: t.offset)
             case .symbol("("):
                 p += 1
                 let v = try expression()
@@ -317,6 +334,38 @@ public enum Bingo {
     /// Whether `text` reads as an expression, without working it out: what a typed field checks before it writes.
     public static func parse(_ text: String) throws {
         _ = try expression(text)
+    }
+
+    /// `text` with each quoted name a reader reads given the name `renamed` says, its quote marks kept; nil when
+    /// nothing changes. A name is renamed whole, or by the part before its first `/` (a prop use's shape keeps its
+    /// tail). The text is read by the evaluator's own tokenizer, so only a quoted name is touched; in a block,
+    /// `block` reads each line only to its `#`, so a comment is never touched. A line that does not read is left as
+    /// it is.
+    public static func renamingQuoted(in text: String, block: Bool = false, _ renamed: (String) -> String?) -> String? {
+        func name(_ q: String) -> String? {
+            if let new = renamed(q) { return new }
+            guard let slash = q.firstIndex(of: "/"), let new = renamed(String(q[..<slash])) else { return nil }
+            return new + q[slash...]
+        }
+        func line(_ s: String) -> String? {
+            var chars = Array(s)
+            var end = chars.count
+            if block, let hash = chars.firstIndex(of: "#") { end = hash }
+            let start = !block && chars.first == "=" ? 1 : 0
+            guard start <= end, let tokens = try? Bingo.tokens(Array(chars[..<end]), from: start) else { return nil }
+            var changed = false
+            for t in tokens.reversed() {
+                guard case .quoted(let q) = t.kind, let new = name(q), new != q else { continue }
+                chars.replaceSubrange((t.offset + 1)..<(t.offset + 1 + q.count), with: Array(new))
+                changed = true
+            }
+            return changed ? String(chars) : nil
+        }
+        guard block else { return line(text) }
+        let lines = text.components(separatedBy: "\n")
+        let out = lines.map { line($0) }
+        guard out.contains(where: { $0 != nil }) else { return nil }
+        return zip(lines, out).map { $1 ?? $0 }.joined(separator: "\n")
     }
 
     // MARK: - The block
@@ -468,6 +517,9 @@ public enum Bingo {
         public var frame: (w: Double, h: Double)?
         /// A name nothing else gives, asked last; nil where it means nothing here.
         public var missing: ((String) -> Double?)?
+        /// The frame a formula under `frame` is worked out in: its time, the acts' value for its key, and how the
+        /// readers reach other things. Nil when the file is read, where `t`, `pose` and the readers are refused.
+        var now: Now? = nil
 
         public init(program: Program = Program(), each: (i: Int, n: Int)? = nil, beats: [String: Double] = [:],
                     frame: (w: Double, h: Double)? = nil, missing: ((String) -> Double?)? = nil) {
@@ -486,7 +538,119 @@ public enum Bingo {
             all.insert("pi")
             if each != nil { all.formUnion(["i", "n"]) }
             if frame != nil { all.formUnion(["frame_w", "frame_h"]) }
+            if now != nil { all.formUnion(["t", "pose"]) }
             return all.sorted()
+        }
+    }
+
+    /// A frame, as a formula under `frame` reads it [P02].
+    struct Now {
+        /// The scene's time, in seconds.
+        let t: Double
+        /// The acts' value for the key the formula is written on; nil where it has none.
+        let pose: Value?
+        /// What a reader gives: where another thing stands, its size or tilt, when it lands or leaves.
+        let read: (Read) throws -> Value
+    }
+
+    /// One reader call: `at('window-2')` is `what` `at`, `name` `window-2`, no copy.
+    struct Read: Equatable {
+        /// `at`, `size`, `tilt`, `land` or `leave`.
+        let what: String
+        let name: String
+        /// The copy of an `each` it reads, from 0; nil for the thing itself.
+        let copy: Int?
+        let offset: Int
+    }
+
+    /// The five readers, each `reader(name)` or `reader(name, k)`.
+    static let readers: Set<String> = ["at", "size", "tilt", "land", "leave"]
+
+    /// Why a frame name is refused where the file is read: the pointer to `frame` [P01].
+    static func readInEachFrame(_ what: String) -> String {
+        "\(what) is read in each frame, so a formula that reads it is written under `frame`"
+    }
+
+    /// A formula under `frame`, kept from when its file was read to be worked out in each frame: its text, parsed,
+    /// with the scope it was read in (no `now`), the value's address, and where its names point when a group's
+    /// `each` copied it (`renames`) or a prop's use holds it (`namespace`).
+    struct Kept {
+        let text: String
+        let expression: Expression
+        let scope: Scope
+        /// The value's address, `shape[3].frame.at`, for a refusal.
+        let path: String
+        let renames: [String: String]
+        /// Set by a prop's use, whose group holds the shapes its names read.
+        var namespace: String?
+
+        init(text: String, scope: Scope, path: String, renames: [String: String] = [:], namespace: String? = nil) throws {
+            self.text = text
+            self.expression = try Bingo.expression(text)
+            self.scope = scope
+            self.path = path
+            self.renames = renames
+            self.namespace = namespace
+        }
+
+        /// Every reader call the formula makes, in the formula and, once each, in the `let`s it reads and the `fn`s
+        /// it calls (Spec S04): which reader, the name, the copy's expression, and where it is written.
+        func reads() -> [(what: String, name: String, copy: Expression?, offset: Int)] {
+            var out: [(what: String, name: String, copy: Expression?, offset: Int)] = []
+            var seen = Set<String>()
+            func walk(_ e: Expression) {
+                switch e.kind {
+                case .number, .quoted: break
+                case .name(let s):
+                    if let l = scope.program.lets[s], seen.insert("let " + s).inserted { walk(l.body) }
+                case .call(let f, let args):
+                    if Bingo.readers.contains(f), let first = args.first, case .quoted(let name) = first.kind {
+                        out.append((f, name, args.count > 1 ? args[1] : nil, e.offset))
+                    } else if let fn = scope.program.functions[f], seen.insert("fn " + f).inserted {
+                        walk(fn.body)
+                    }
+                    for a in args { walk(a) }
+                case .point(let a, let b), .binary(_, let a, let b), .compare(_, let a, let b):
+                    walk(a)
+                    walk(b)
+                case .negate(let a): walk(a)
+                case .choose(let c, let a, let b):
+                    walk(c)
+                    walk(a)
+                    walk(b)
+                }
+            }
+            walk(expression)
+            return out
+        }
+
+        /// Whether the formula reads `pose`, itself or through a `let` or `fn` it reads: a drag of the resting key
+        /// moves what such a formula starts from [P09].
+        var readsPose: Bool {
+            var seen = Set<String>()
+            func reads(_ e: Expression) -> Bool {
+                var names = Set<String>(), calls = Set<String>()
+                e.references(names: &names, calls: &calls)
+                if names.contains("pose") { return true }
+                for s in names where scope.program.lets[s] != nil && seen.insert("let " + s).inserted {
+                    if reads(scope.program.lets[s]!.body) { return true }
+                }
+                for f in calls where scope.program.functions[f] != nil && seen.insert("fn " + f).inserted {
+                    if reads(scope.program.functions[f]!.body) { return true }
+                }
+                return false
+            }
+            return reads(expression)
+        }
+
+        /// The formula worked out at `t`, with `pose` the acts' value for its key. Strict is the load's sweep over
+        /// every frame time, in the scope it was kept with; not strict is every draw, where a beat a prop's host did
+        /// not give is 0 and is recorded nowhere, since a draw may run on any thread [P14].
+        func evaluate(t: Double, pose: Value?, read: @escaping (Read) throws -> Value, strict: Bool) throws -> Value {
+            var s = scope
+            s.now = Now(t: t, pose: pose, read: read)
+            if !strict, s.missing != nil { s.missing = { _ in 0 } }
+            return try Bingo.evaluate(expression, in: s)
         }
     }
 
@@ -528,6 +692,8 @@ public enum Bingo {
                 return .number(d)
             case .name(let s):
                 return try name(s, at: e.offset)
+            case .quoted:
+                throw Failure(offset: e.offset, expected: "a value: a quoted name is a thing's name: it is read by at, size, tilt, land or leave")
             case .point(let x, let y):
                 return try finite(.point(try number(x, "a point's x"), try number(y, "a point's y")), at: e.offset)
             case .negate(let a):
@@ -562,6 +728,13 @@ public enum Bingo {
                 if s == "i" { return .number(Double(each.i)) }
                 if s == "n" { return .number(Double(each.n)) }
             }
+            if let now = scope.now {
+                if s == "t" { return .number(now.t) }
+                if s == "pose" {
+                    guard let pose = now.pose else { throw Failure(offset: offset, expected: "`pose` is read only in a `frame` formula") }
+                    return pose
+                }
+            }
             if let l = scope.program.lets[s] {
                 let key = "let " + s
                 guard !active.contains(key) else {
@@ -581,12 +754,16 @@ public enum Bingo {
                 if s == "frame_h" { return .number(frame.h) }
             }
             if s == "pi" { return .number(Double.pi) }
+            // `t` and `pose` with no frame are refused before `missing` is asked, which in a prop drawn alone would
+            // read them as a beat its host did not give, worth 0 [P02].
+            if s == "t" || s == "pose" { throw Failure(offset: offset, expected: Bingo.readInEachFrame("`\(s)`")) }
             if let missing = scope.missing, let v = missing(s) { return .number(v) }
             let there = scope.names(params: paramNames)
             throw Failure(offset: offset, expected: "`\(s)` is not a name here (there are: \(there.joined(separator: ", ")))")
         }
 
         mutating func call(_ f: String, _ args: [Expression], at offset: Int) throws -> Value {
+            if Bingo.readers.contains(f) { return try read(f, args, at: offset) }
             if let fn = scope.program.functions[f] {
                 let key = "fn " + f
                 guard !active.contains(key) else {
@@ -613,6 +790,32 @@ public enum Bingo {
                 return try builtIn.apply(values, scope)
             } catch let refusal as Refusal {
                 throw Failure(offset: offset, expected: "`\(builtIn.signature)` \(refusal.text)")
+            }
+        }
+
+        /// A reader's call, `at('x')` or `at('x', k)`, checked and handed to the frame's `read` (Spec S02).
+        mutating func read(_ f: String, _ args: [Expression], at offset: Int) throws -> Value {
+            guard let first = args.first, case .quoted(let name) = first.kind else {
+                throw Failure(offset: offset, expected: "`\(f)(name)` takes a thing's name in quotes first, as `\(f)('flash')`")
+            }
+            guard args.count <= 2 else {
+                throw Failure(offset: offset, expected: "`\(f)(name, k)` takes a name and at most a copy, not \(args.count) values")
+            }
+            guard let now = scope.now else { throw Failure(offset: offset, expected: Bingo.readInEachFrame("`\(f)(…)`")) }
+            var copy: Int?
+            if args.count == 2 {
+                let k = try number(args[1], "the copy `\(f)` reads")
+                guard k >= 0, k == k.rounded() else {
+                    throw Failure(offset: args[1].offset, expected: "a copy that is a whole number from 0, not \(Props.written(k))")
+                }
+                copy = Int(k)
+            }
+            do {
+                return try now.read(Read(what: f, name: name, copy: copy, offset: offset))
+            } catch let failure as Failure {
+                throw Failure(offset: offset, expected: failure.expected)
+            } catch {
+                throw Failure(offset: offset, expected: "\(error)")
             }
         }
     }
@@ -650,7 +853,7 @@ public enum Bingo {
     }
 
     /// The names Bingo has, which a `let`, a `fn` or a parameter may not take.
-    static var reserved: Set<String> { keywords.union(["i", "n", "pi", "frame_w", "frame_h"]).union(functions.keys) }
+    static var reserved: Set<String> { keywords.union(["i", "n", "pi", "frame_w", "frame_h", "t", "pose"]).union(readers).union(functions.keys) }
 
     private static func numbers(_ values: [Value], _ count: Int?, _ what: String) throws -> [Double] {
         if let count, values.count != count { throw Refusal(text: "takes \(what), not \(described(values))") }
@@ -741,6 +944,11 @@ public enum Bingo {
                 guard x >= 0 else { throw Refusal(text: "takes a number from 0 up, not \(Props.written(x))") }
                 return x.squareRoot()
             },
+            one("exp", "e to the power of a number") { Foundation.exp($0) },
+            ("len", Function(signature: "len(p)", gives: "a point's length, its distance from [0, 0]") { v, _ in
+                guard v.count == 1, case .point(let x, let y) = v[0] else { throw Refusal(text: "takes one point, not \(described(v))") }
+                return .number(hypot(x, y))
+            }),
             ("min", Function(signature: "min(a, b, …)", gives: "the least of two or more numbers") { v, _ in
                 guard v.count >= 2 else { throw Refusal(text: "takes two or more numbers, not \(described(v))") }
                 return .number(try numbers(v, nil, "two or more numbers").min()!)
@@ -764,7 +972,7 @@ public enum Bingo {
     }()
 
     /// The order `liven bingo` lists the functions in, Table T02's.
-    static let functionOrder = ["polar", "turn", "spread", "grid", "rand", "sin", "cos", "abs", "min", "max", "mix", "clamp", "round", "floor", "sqrt"]
+    static let functionOrder = ["polar", "turn", "spread", "grid", "rand", "sin", "cos", "abs", "min", "max", "mix", "clamp", "round", "floor", "sqrt", "exp", "len"]
 
     // MARK: - The listing
 
@@ -772,7 +980,7 @@ public enum Bingo {
     /// `each`, the `bingo` block, the escape and a worked ring (List L01).
     public static let listing: [String] = {
         var lines = [
-            "Bingo: a value written as a string that starts with `=` is worked out when the file is read.",
+            "Bingo: a value written as a string that starts with `=` is worked out when the file is read, or in each frame under `frame`.",
             "",
             "Grammar:",
             "  numbers      12, 0.5, .5, 1e-05",
@@ -788,6 +996,8 @@ public enum Bingo {
             "  beats        the scene's beats, by name: `= snap + i * 0.05`",
             "  frame_w, frame_h   the frame's size",
             "  pi",
+            "  t            the scene's time in seconds, in a `frame` formula",
+            "  pose         what the acts give the key now, in a `frame` formula",
             "",
             "Functions (angles in degrees, y grows downward):",
         ]
@@ -809,10 +1019,22 @@ public enum Bingo {
             "",
             "A text that begins with = is written ==: `text = \"== 4\"` draws `= 4`.",
             "",
+            "Read in each frame: frame = { at, size, tilt, opacity } on a [[shape]] or a group (a group takes no size),",
+            "  each a formula worked out in every frame from `t`, `pose` and where other things stand:",
+            "  at('name', k)     where a thing stands, in the reader's space; `k`, optional, is its copy from 0",
+            "  size('name', k)   its width and height",
+            "  tilt('name', k)   its angle",
+            "  land('name', k)   when its arrival ends, in seconds",
+            "  leave('name', k)  when it leaves the frame",
+            "  A name is quoted, a thing's `id` or a group's name; a thing may not read itself, through others or not.",
+            "",
             "A ring of 16:",
             "  [[shape]]",
             "  each = 16",
             "  at = \"= polar(300, turn(i / n))\"",
+            "",
+            "Its sparks falling a parabola after one second:",
+            "  frame = { at = \"= pose + (if t > 1 then [0, 130 * (t - 1) * (t - 1)] else [0, 0])\" }",
         ]
         return lines
     }()

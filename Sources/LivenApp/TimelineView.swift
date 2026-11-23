@@ -949,8 +949,11 @@ final class TimelineNamesView: NSView {
             drawFlag(.hide, on: row.hidden, y: y, emphasized: isSelected && key)
             drawFlag(.lock, on: row.locked, y: y, emphasized: isSelected && key)
             let room = flags - 4 - x
-            let fitsCaption = room - capWidth - 6 > 40
-            let shown = NSAttributedString(string: row.name, attributes: name)
+            // A thing worked out in each frame carries its `frame` keys after its name, in caption type; where the
+            // name, the keys and the address do not all fit, the address gives way, since the keys say more.
+            let shown = NSMutableAttributedString(string: row.name, attributes: name)
+            if !row.framed.isEmpty { shown.append(NSAttributedString(string: "  = " + row.framed.joined(separator: ", "), attributes: caption)) }
+            let fitsCaption = row.framed.isEmpty ? room - capWidth - 6 > 40 : room - capWidth - 6 >= shown.size().width
             let nameRect = NSRect(x: x, y: y + (h - shown.size().height) / 2, width: max(fitsCaption ? room - capWidth - 6 : room, 0), height: shown.size().height)
             shown.draw(with: nameRect, options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine])
             if fitsCaption {

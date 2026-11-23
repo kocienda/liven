@@ -120,6 +120,8 @@ public struct SceneSchedule {
         public var copy: SceneLayout.Copy? = nil
         /// Whether a group it is in is a copy after the first, so the file's entry for it is drawn there again.
         public var inLaterCopy = false
+        /// The keys its `frame` works out in each frame, in the order `at`, `size`, `tilt`, `opacity`.
+        public var framed: [String] = []
     }
 
     /// The item the scene file writes at `address`.
@@ -187,7 +189,7 @@ extension Scene {
             up = groups[i].parent
         }
         return SceneSchedule.Item(kind: kind, address: address, parent: a.parent.flatMap { groups[$0].address }, arrives: arrives, leaves: Scene.gone(a, groups: groups), acts: acts(a),
-                                   hidden: hidden(a), locked: locked(a), copy: a.copy, inLaterCopy: inLaterCopy(a))
+                                   hidden: hidden(a), locked: locked(a), copy: a.copy, inLaterCopy: inLaterCopy(a), framed: Scene.frameKeys.filter { a.frame[$0] != nil })
     }
 
     /// When an actor's own arrival first has it in the frame: a flight's take-off, the point an appearance is first

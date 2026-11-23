@@ -30,6 +30,9 @@ public struct TimelineRow: Equatable {
     /// For one of the copies an `each` makes, which it is, from 0: such a row stands under its written row, at the
     /// same address, and draws that copy's own bars. Nil for a written row.
     public var copy: Int? = nil
+    /// The keys its `frame` works out in each frame, in the order `at`, `size`, `tilt`, `opacity`: a formula has no
+    /// start and no end to draw as a bar, so the row says it after the name.
+    public var framed: [String] = []
 }
 
 /// One act on a row, from its start to its end.
@@ -251,7 +254,7 @@ public enum TimelineRows {
             if bar.kind == .gating { gates.append(bar) } else { bars.append(bar) }
         }
         return TimelineRow(address: item.address, depth: depth, name: named ?? name(item, file: file), opens: opens, parent: item.parent,
-                           arrives: item.arrives, leaves: item.leaves, bars: bars, gates: gates, hidden: item.hidden, locked: item.locked)
+                           arrives: item.arrives, leaves: item.leaves, bars: bars, gates: gates, hidden: item.hidden, locked: item.locked, framed: item.framed)
     }
 
     static func kind(of act: String) -> TimelineBar.Kind {
