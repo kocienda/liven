@@ -81,7 +81,7 @@ props, bindings, stills and the app.
 ## The app
 
 ```bash
-Scripts/bundle-app.sh            # builds, signs and opens Liven.app; --debug, --out, --no-launch
+./build                          # builds, signs and opens Liven.app; --debug, --out, --no-launch
 ```
 
 `Liven.xcodeproj` builds the same app from the same sources.

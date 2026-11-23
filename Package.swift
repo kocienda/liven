@@ -7,7 +7,7 @@
 //   liven        the command on top of it: render, still, check, shapes, and take, which copies a member of the
 //                library's cast beside a scene through LivenAppCore's copies
 //   LivenAppCore what the app knows without a window (opening a scene), which its tests import
-//   LivenApp     the app, Liven.app: AppKit, no SwiftUI (bundled by Scripts/bundle-app.sh; Liven.xcodeproj builds the
+//   LivenApp     the app, Liven.app: AppKit, no SwiftUI (bundled by ./build; Liven.xcodeproj builds the
 //                same sources)
 import PackageDescription
 

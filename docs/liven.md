@@ -1656,8 +1656,8 @@ TOML stays the syntax on its merits. Notes are comments, and JSON has none, so a
 
 `Liven.app` opens a scene, plays it, and edits it on a canvas, in an inspector and on a timeline, writing each
 change straight back to the file it opened by the rules of "What an edit
-keeps" below. Build it with `Scripts/bundle-app.sh` (`--debug` for a
-debug build, `--out <dir>` to put it elsewhere), which gives an ad hoc
+keeps" below. Build it with `./build` (`--debug` for a
+debug build, `--out <path>` to put it elsewhere, `--no-launch` to leave a running Liven alone), which gives a
 signed `Liven.app`
 at the package's root; `Liven.xcodeproj` builds the same app from the same
 sources, plist and icon. Its code is `Sources/LivenApp/` (AppKit, no SwiftUI)
@@ -1671,7 +1671,7 @@ scene, or every scene of a folder, as a movie in three formats, as frames
 or as stills.
 
 ```bash
-Scripts/bundle-app.sh
+./build
 open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json scene from the Finder
 ```
 
