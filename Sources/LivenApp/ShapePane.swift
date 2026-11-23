@@ -113,6 +113,15 @@ import UniformTypeIdentifiers
                                   placeholder: { field.fallback ?? "" }, set: { [weak ctx] in ctx?.set(field, FieldValue.word($0)) })
             return [LabelRow(field.label, entry)]
 
+        case .font:
+            // The faces the scene may name, its own first; what is typed is written as it is, and empty is the style's.
+            let entry = ComboEntry(width: control, items: { [weak ctx] in ShapeFields.fonts(ctx?.env?.fontCatalog) },
+                                   get: { [weak ctx] in FieldValue.text(ctx?.written(field.key)) },
+                                   set: { [weak ctx] in ctx?.set(field, FieldValue.word($0.trimmingCharacters(in: .whitespaces))) })
+            entry.placeholderString = "The style's"
+            entry.setAccessibilityLabel(field.label)
+            return [LabelRow(field.label, entry)]
+
         case .number(let range, let step, let places):
             return [LabelRow(field.label, number(field, range, step: step, places: places, ctx))]
 

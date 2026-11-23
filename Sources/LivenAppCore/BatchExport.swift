@@ -60,7 +60,7 @@ public enum BatchExport {
     /// up and the `<scene>.bind.json` beside it, the engine's own rule, so the app and `liven export` read the same
     /// bindings by construction. Nothing is written until it is run.
     public static func walk(_ folder: URL, out: URL, kind: Kind, options: Exporting.Options, settings: Settings) throws -> FolderExport {
-        try FolderExport(folder: folder, out: out, what: what(kind, options), reading: FolderExport.Reading(styles: settings.stylesFolder, moves: settings.library?.folder(.moves)))
+        try FolderExport(folder: folder, out: out, what: what(kind, options), reading: FolderExport.Reading(styles: settings.stylesFolder, moves: settings.library?.folder(.moves), fonts: settings.library?.folder(.fonts)))
     }
 
     /// The one question asked before a run replaces what is there, or nil with nothing to replace.

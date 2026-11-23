@@ -5,7 +5,9 @@
 // dropped on the window is the edit the Style pop-up makes: `style.name`, with the scene's own `[style]` overrides
 // left as they are. A template is not dropped into a scene, since two scenes' beats, groups, names and sizes have no
 // rule to meet by; it is refused with a line that points at New from Template…. An image dropped on a part of the
-// Cast panel joins that part: it is copied into the part's `pictures/`. An SVG drawing is converted once into paths
+// Cast panel joins that part: it is copied into the part's `pictures/`. A font file dropped on the window is copied
+// into `fonts/` beside the scene, and one dropped on a part of the Cast panel into that part's `fonts/`; either way
+// a `text` shape's `font` may then name its faces. An SVG drawing is converted once into paths
 // (`SVGImport`): dropped on the canvas, or taken by File ▸ Import SVG…, it lands in the scene as one group of its
 // shapes where it fell, as one undo step; dropped on a part of the Cast panel, it is written into that part's
 // `props/` as a prop. Either way the import ends with its report of what it could not carry.
@@ -22,11 +24,13 @@ public enum Dropping {
         case drawing(URL)
         /// An image, which a `picture` shape draws.
         case picture(URL)
+        /// A font file, which a `text` shape's `font` names a face of.
+        case font(URL)
         /// Nothing a scene takes, with the line to show.
         case refused(String)
     }
 
-    /// What the file at `file` is to a scene it is dropped on. An image file is a picture. A file in the library's
+    /// What the file at `file` is to a scene it is dropped on. An image file is a picture and a font file a font. A file in the library's
     /// `templates/` is a template. Otherwise a file with `[params]`, or one in a folder named `props`, is a prop; a
     /// file holding only a style's tables is a style; a file of bare `[[shape]]` entries is a prop; and any other
     /// scene is refused.
@@ -34,6 +38,7 @@ public enum Dropping {
         let name = file.lastPathComponent
         if isDrawing(file) { return .drawing(file) }
         if Cast.isImage(file) { return .picture(file) }
+        if Cast.isFont(file) { return .font(file) }
         if file.pathExtension.lowercased() == SceneFiles.own {
             return .refused("\(name) is a scene, and a scene is not added to another: File ▸ New from Template… starts one from a template.")
         }
@@ -222,7 +227,7 @@ public enum Dropping {
 
     /// What a file dropped on a part of the Cast panel does.
     public enum PanelDrop: Equatable {
-        /// The image is copied into the part's `pictures/`.
+        /// The image is copied into the part's `pictures/`, or the font file into its `fonts/`.
         case copy(PictureCopy)
         /// Nothing to do, with the line to show: the image is that part's already, or something the panel does not take.
         case nothing(String)
@@ -239,5 +244,30 @@ public enum Dropping {
         } catch {
             return .nothing("\(error)")
         }
+    }
+
+    // MARK: fonts
+
+    /// The font file at `font` dropped on the part whose `fonts/` is `folder`, which `part` names as the panel heads
+    /// it; or dropped on a scene's window, with `folder` the `fonts/` beside the scene and `part` "This Scene".
+    public static func onPanel(font: URL, into folder: URL, part: String) -> PanelDrop {
+        do {
+            let copy = try PictureCopy(font: font, into: folder)
+            return copy.isCurrent ? .nothing("`\(copy.name)` is in \(part) already. " + Cast.fontUse(copy.destination)) : .copy(copy)
+        } catch {
+            return .nothing("\(error)")
+        }
+    }
+
+    /// The edit that adds one `text` shape set in the face named `font` at a point of the frame or its centre, named
+    /// "Insert Text", and where it will be written. `until`, `frames` and `still` are the scene as it is drawn now.
+    public static func use(ofFont font: String, at point: (x: Double, y: Double)?, in file: SceneFile, width: Double, height: Double,
+                           until: Double, frames: Int, still: Bool) -> (Edit, SceneFile.Address)? {
+        Inserting.edit("text", in: file, width: width, height: height, until: until, frames: frames, still: still, given: Inserting.Given(font: font, at: point))
+    }
+
+    /// The line the bar shows once a font file has joined a part: that it did, and the names its faces go by.
+    public static func added(font copy: PictureCopy, to part: String) -> String {
+        "Added the font `\(copy.name)` to \(part). " + Cast.fontUse(copy.destination)
     }
 }

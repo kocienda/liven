@@ -58,7 +58,7 @@ final class PromptContextTests: XCTestCase {
 
         let cast = CastList.read(scene: scene, library: library)
         XCTAssertEqual(cast.text, """
-            The cast, the props and pictures this scene can use by name. This Scene's stand beside the scene file; Shared's are the library's, which every scene sees:
+            The cast, the props, pictures and fonts this scene can use by name. This Scene's stand beside the scene file; Shared's are the library's, which every scene sees:
             - `phone`: prop, This Scene; params lit = 0, water = blue; an original iPhone
             - `logo`: picture, This Scene; path `pictures/logo.png`; the company mark
             - `dot`: prop, Shared

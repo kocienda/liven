@@ -57,6 +57,7 @@ public final class CastCompletion: UnderlingCompletionProvider {
         switch entry.kind {
         case .prop: picture = LibraryPictures.prop(file, style: style, styles: styles)
         case .picture: picture = LibraryPictures.picture(file)
+        case .font: picture = LibraryPictures.font(file)
         }
         guard let picture, let square = Self.square(picture, pixels: Int((side * scale).rounded())) else { return [] }
         return [square]

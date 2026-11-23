@@ -145,8 +145,8 @@ final class ClipTests: XCTestCase {
                        "`shape[0].clip` names `nowhere`, which no shape's `id` is (there are: cover)")
         XCTAssertEqual(message(cover("id = \"cover\"\nclip = \"cover\"")),
                        "`shape[0].clip` names this shape itself: a clip is another shape's outline")
-        XCTAssertEqual(message(cover("clip = \"label\"") + "\n[[shape]]\nkind = \"text\"\nid = \"label\"\ntext = \"hi\"\nat = [200, 150]\nsize = 40\n"),
-                       "`shape[0].clip` names `label`, a `text`, which has no outline to clip to; a `path`, a `rect` and a `disc` have one")
+        XCTAssertEqual(message(cover("clip = \"label\"") + "\n[[shape]]\nkind = \"symbol\"\nid = \"label\"\nname = \"star.fill\"\nat = [200, 150]\nsize = 40\n"),
+                       "`shape[0].clip` names `label`, a `symbol`, which has no outline to clip to; a `path`, a `rect`, a `disc` and a `text` have one")
         XCTAssertEqual(message("\n[group.g]\nat = [0, 0]\nclip = \"nowhere\"\n"),
                        "`group.g.clip` names `nowhere`, which no shape's `id` is")
     }

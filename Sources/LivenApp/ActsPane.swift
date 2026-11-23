@@ -166,7 +166,7 @@ final class ActsList: NSStackView, Refreshing {
         if key.holds == .track {
             // Path data typed, or a path of the scene chosen by its `id`.
             let combo = ComboEntry(width: 130, items: { [weak ctx] in
-                ctx?.file.map { FieldValue.outlines(in: $0, except: thing, kinds: ["path"]) } ?? []
+                ctx?.file.map { FieldValue.outlines(in: $0, except: thing, kinds: ["path", "text"]) } ?? []
             }, get: { [weak ctx] in
                 ctx?.file.map { Acting.text(key, of: row, in: $0) } ?? ""
             }, set: { [weak ctx] in ctx?.edit(Acting.set(key, to: $0, in: row, of: thing)) })

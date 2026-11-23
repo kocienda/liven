@@ -48,6 +48,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// What `!` and `@` complete in the prompt, kept here: the sidebar holds them weakly.
     private var motionCompletion: MotionCompletion?
     private var castCompletion: CastCompletion?
+    private var fontCompletion: FontCompletion?
     private var libraryPanel: LibraryPanel { sidebar.library }
     /// The sidebar's width: as dragged while it shows, none while it is hidden.
     private var sidebarWidth: NSLayoutConstraint!
@@ -297,6 +298,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         libraryPanel.onNotice = { [weak self] text in self?.tell(text) }
         libraryPanel.onInsert = { [weak self] prop in self?.insertProp(prop, at: nil) }
         libraryPanel.onInsertPicture = { [weak self] image in self?.insertPicture(image, at: nil) }
+        libraryPanel.onInsertFont = { [weak self] font in self?.insertFont(font, at: nil, insert: true) }
         libraryPanel.onRename = { [weak self] rename in self?.doc.rename(picture: rename) }
         libraryPanel.onEdit = { [weak self] prop, own in
             // The scene's own prop is drawn in this scene, with its first use of it; Shared's stands alone.
@@ -1314,6 +1316,19 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         run(Arranging.duplicate(selection.addresses, in: file))
     }
 
+    /// Edit ▸ Convert to Paths: the selected text written as a group of paths, one a glyph, as one undo step, and
+    /// the group selected. A font whose file restricts it is refused, and the bar says which font and why.
+    @objc func convertToPaths(_ sender: Any?) {
+        guard !doc.isProp, let file = doc.scene?.file, let drawing, let text = Outlining.text(selection.addresses, in: file) else { return }
+        pause()
+        do {
+            let (edit, group, report) = try Outlining.convert(text, in: file, drawing: drawing)
+            if performSelecting(edit, group) { tell(report) }
+        } catch {
+            tell("\(error)")
+        }
+    }
+
     @objc func bringToFront(_ sender: Any?) { arrange(.bringToFront) }
     @objc func bringForward(_ sender: Any?) { arrange(.bringForward) }
     @objc func sendBackward(_ sender: Any?) { arrange(.sendBackward) }
@@ -1428,6 +1443,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             insertProp(prop, at: point)
         case .picture(let image):
             insertPicture(image, at: point)
+        case .font(let font):
+            insertFont(font, at: nil, insert: false)
         case .drawing(let svg):
             importDrawing(svg, at: point)
         case .style(let style):
@@ -1520,6 +1537,41 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         } catch {
             tell("\(error)")
         }
+    }
+
+    /// A font file taken beside the scene, into its `fonts/`, unless it is there already. A lone `text` shape
+    /// selected is then set in its first face; with none selected, `insert` adds a line of text in that face at the
+    /// centre of the frame, and without it the bar says the names its faces go by.
+    private func insertFont(_ font: URL, at point: CGPoint?, insert: Bool) {
+        guard takesDrops, let scene = doc.fileURL, let file = doc.scene?.file, let drawing else { return }
+        var said: String?
+        var taken = font
+        if font.standardizedFileURL.deletingLastPathComponent() != Cast.fontsFolder(of: scene).standardizedFileURL {
+            switch Dropping.onPanel(font: font, into: Cast.fontsFolder(of: scene), part: LibraryPanel.Part.scene.title) {
+            case .nothing(let why):
+                // The scene's own of that name is the one used; anything else is refused with its line.
+                let own = Cast.fonts(of: scene).first { $0.name == font.deletingPathExtension().lastPathComponent }
+                guard let own else { return tell(why) }
+                taken = own.file
+            case .copy(let copy):
+                guard Asking.replace("Copy `\(copy.name)` beside this scene?", copy.differing) else { return }
+                do { try copy.perform() } catch { return tell("\(error)") }
+                taken = copy.destination
+                said = Dropping.added(font: copy, to: LibraryPanel.Part.scene.title)
+            }
+        }
+        guard let face = Cast.faces(of: taken).first?.name else { return tell("\(taken.lastPathComponent) holds no face that reads.") }
+        if let one = selection.addresses.count == 1 ? selection.addresses[0] : nil, FieldValue.kind(of: one, in: file) == "text" {
+            perform(FieldValue.set("font", named: "Font", to: face, of: one))
+        } else if insert {
+            let at = point.map { (x: Double($0.x), y: Double($0.y)) }
+            guard let (edit, address) = Dropping.use(ofFont: face, at: at, in: file, width: drawing.env.width, height: drawing.env.height,
+                                                     until: drawing.until, frames: drawing.frames, still: drawing.isStill) else { return }
+            performSelecting(edit, address)
+        } else {
+            said = said ?? Cast.fontUse(taken)
+        }
+        if let said { tell(said) }
     }
 
     /// File ▸ Import SVG…: a drawing chosen in a sheet, brought in at the centre of the frame.
@@ -1738,6 +1790,9 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             let types = NSPasteboard.general.types ?? []
             return doc.failure == nil && doc.scene?.file != nil && pasteRow != nil
                 && (types.contains(.string) || types.contains(NSPasteboard.PasteboardType(TimelineClipping.pasteboardType)))
+        case #selector(convertToPaths(_:)):
+            guard doc.failure == nil, !doc.isProp, let file = doc.scene?.file else { return false }
+            return Outlining.text(selection.addresses, in: file) != nil
         case #selector(deleteSelection(_:)), #selector(duplicateSelection(_:)),
              #selector(bringToFront(_:)), #selector(bringForward(_:)), #selector(sendBackward(_:)), #selector(sendToBack(_:)):
             if item.action == #selector(deleteSelection(_:)), part != nil { return doc.failure == nil && doc.scene?.file != nil }
@@ -1962,11 +2017,12 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             let frame = drawing.map { (w: $0.env.width, h: $0.env.height) }
             context.motions = MotionMentions.definitions(in: text, catalog: completion.catalog, frame: frame)
         }
+        if let fonts = fontCompletion { context.fonts = FontMentions.definitions(in: text, fonts: fonts) }
         doc.send(text, context: context) { [weak self] in self?.showPrompt() }
     }
 
     /// The prompt's completions, made again as the scene or the library changes: `!` over the scene's moves as it
-    /// draws now (its own `moves/`, the library's and the built-ins) and the curves, and `@` over the cast, which the
+    /// draws now (its own `moves/`, the library's and the built-ins) and the curves, `&` over the faces a scene may name, and `@` over the cast, which the
     /// provider reads from its folders as it is asked.
     private func showMotionCompletion() {
         let library = Settings().library?.folder(.moves)
@@ -1980,6 +2036,9 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
                                   styles: Settings().stylesFolder)
         castCompletion = cast
         prompt.castCompletion = cast
+        let fonts = FontCompletion(scene: scene, library: Settings().library)
+        fontCompletion = fonts
+        prompt.fontCompletion = fonts
     }
 
     /// Stop ends the request, and the prompts that waited on it go back into the editor instead of being sent.
@@ -2012,6 +2071,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             image = LibraryPictures.prop(file, style: style, styles: Settings().stylesFolder)
         case .picture:
             image = LibraryPictures.picture(file)
+        case .font:
+            image = LibraryPictures.font(file)
         }
         return image.flatMap { PromptFrame.png($0) }
     }

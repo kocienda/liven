@@ -20,6 +20,8 @@ public struct PromptContext: Equatable, Sendable {
     public var frame: Data?
     /// What each `!name` the prompt mentions means, a paragraph each (`MotionMentions`).
     public var motions: [String]
+    /// What each `&name` the prompt mentions is, a line each (`FontMentions`).
+    public var fonts: [String]
     /// The cast as it stands when the prompt is sent; read again for each prompt, since it changes between them.
     public var cast: CastList
     /// The members the sentence names with `@`, in the order named, each with its picture.
@@ -56,11 +58,12 @@ public struct PromptContext: Equatable, Sendable {
         case file(URL)
     }
 
-    public init(time: Double? = nil, selection: [String] = [], frame: Data? = nil, motions: [String] = [], cast: CastList = CastList(), named: [Named] = []) {
+    public init(time: Double? = nil, selection: [String] = [], frame: Data? = nil, motions: [String] = [], fonts: [String] = [], cast: CastList = CastList(), named: [Named] = []) {
         self.time = time
         self.selection = selection
         self.frame = frame
         self.motions = motions
+        self.fonts = fonts
         self.cast = cast
         self.named = named
     }
@@ -97,10 +100,11 @@ public struct PromptContext: Equatable, Sendable {
     }
 
     /// The prompt as the model gets it: the context, a blank line, then what the user typed, as typed, and after it
-    /// what each motion it names means.
+    /// what each motion and each font it names means.
     public func text(before prompt: String, picture: Picture? = nil, members: [MemberPicture?] = []) -> String {
         let motion = motions.isEmpty ? [] : ["Motion named in this prompt:\n\n" + motions.joined(separator: "\n\n")]
-        return (lines(picture: picture, members: members) + [prompt] + motion).joined(separator: "\n\n")
+        let font = fonts.isEmpty ? [] : ["Fonts named in this prompt:\n\n" + fonts.joined(separator: "\n\n")]
+        return (lines(picture: picture, members: members) + [prompt] + motion + font).joined(separator: "\n\n")
     }
 
     /// A time in seconds as a person writes it: `0`, `2.5`, `1.25`.
@@ -127,22 +131,25 @@ public struct CastList: Equatable, Sendable {
         public let name: String
         public let kind: CastMember.Kind
         public let part: Part
-        /// A prop's params with their defaults, as `name = default`; none for a picture.
+        /// A prop's params with their defaults, as `name = default`; none for a picture or a font.
         public let params: [String]
         /// For a picture of This Scene, the `path` a `picture` shape names it by, from the scene's folder.
         public let path: String?
         public let note: String?
+        /// For a font, the names a `text` shape's `font` takes for the faces its file holds.
+        public let faces: [String]
         /// The member's file, which its picture is drawn from; not said in the list.
         public let file: URL?
 
         public init(name: String, kind: CastMember.Kind, part: Part, params: [String] = [], path: String? = nil, note: String? = nil,
-                    file: URL? = nil) {
+                    faces: [String] = [], file: URL? = nil) {
             self.name = name
             self.kind = kind
             self.part = part
             self.params = params
             self.path = path
             self.note = note
+            self.faces = faces
             self.file = file
         }
 
@@ -151,6 +158,7 @@ public struct CastList: Equatable, Sendable {
             var line = "- `\(name)`: \(kind.rawValue), \(part.rawValue)"
             if !params.isEmpty { line += "; params " + params.joined(separator: ", ") }
             if let path { line += "; path `\(path)`" }
+            if !faces.isEmpty { line += "; a text shape's `font` names " + faces.map { "`\($0)`" }.joined(separator: ", ") }
             if let note { line += "; \(note)" }
             return line
         }
@@ -181,7 +189,8 @@ public struct CastList: Equatable, Sendable {
             params = Params.declared(in: file).map { "\($0.name) = \($0.fallback)" }
         }
         let path = member.kind == .picture ? scene.map { FieldValue.path(to: member.file, fromSceneAt: $0) } : nil
-        return Entry(name: member.name, kind: member.kind, part: part, params: params, path: path, note: member.note, file: member.file)
+        let faces = member.kind == .font ? Cast.faces(of: member.file).map(\.name) : []
+        return Entry(name: member.name, kind: member.kind, part: part, params: params, path: path, note: member.note, faces: faces, file: member.file)
     }
 
     /// The names `@` offers: This Scene's, then Shared's that This Scene does not already have, each once.
@@ -219,7 +228,7 @@ public struct CastList: Equatable, Sendable {
         guard !entries.isEmpty else { return nil }
         let shared = entries.filter { $0.part == .shared }
         let brief = shared.count > Self.limit
-        var lines = ["The cast, the props and pictures this scene can use by name. This Scene's stand beside the scene file; Shared's are the library's, which every scene sees:"]
+        var lines = ["The cast, the props, pictures and fonts this scene can use by name. This Scene's stand beside the scene file; Shared's are the library's, which every scene sees:"]
         lines += entries.filter { $0.part == .scene }.map(\.line)
         if brief {
             lines.append("Shared has \(shared.count) members, more than \(Self.limit), so each is given by its name and kind alone:")

@@ -137,9 +137,13 @@ final class AssistantView: NSView, NSTextViewDelegate {
     weak var castCompletion: UnderlingCompletionProvider? {
         didSet { complete() }
     }
+    /// What `&` completes in the prompt: the faces a scene may name. The window holds it too.
+    weak var fontCompletion: UnderlingCompletionProvider? {
+        didSet { complete() }
+    }
 
-    /// The entry completes both, each after its own trigger.
-    private func complete() { input.completions = [completion, castCompletion].compactMap { $0 } }
+    /// The entry completes all three, each after its own trigger.
+    private func complete() { input.completions = [completion, castCompletion, fontCompletion].compactMap { $0 } }
 
     static let toolbarHeight: CGFloat = 44
 

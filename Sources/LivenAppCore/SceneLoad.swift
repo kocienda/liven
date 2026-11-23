@@ -25,10 +25,10 @@ public struct LoadFailure: Error, CustomStringConvertible {
 public enum SceneLoad {
     /// The scene at `url`, read and drawn as `liven` would with the same arguments. A style or prop file opened as a
     /// scene is refused here, by the engine, with the key it does not know.
-    public static func load(_ url: URL, styles: URL? = nil, props: URL? = nil, moves: URL? = nil, bindings: Bindings = Bindings(), lenient: Bool = false) -> Result<LoadedScene, LoadFailure> {
+    public static func load(_ url: URL, styles: URL? = nil, props: URL? = nil, moves: URL? = nil, fonts: URL? = nil, bindings: Bindings = Bindings(), lenient: Bool = false) -> Result<LoadedScene, LoadFailure> {
         do {
             let file = url.pathExtension.lowercased() == "json" ? nil : try SceneFile(contentsOf: url)
-            let drawing = try loadDrawing(scene: url, styles: styles, props: props, moves: moves, bindings: bindings, lenient: lenient)
+            let drawing = try loadDrawing(scene: url, styles: styles, props: props, moves: moves, fonts: fonts, bindings: bindings, lenient: lenient)
             return .success(LoadedScene(file: file, drawing: drawing))
         } catch {
             return .failure(LoadFailure("\(error)"))
@@ -39,7 +39,7 @@ public enum SceneLoad {
     /// draws as a stand-in rect; with the styles folder and the bindings file `with` names. A bindings file that does
     /// not read refuses the open, in its own words.
     public static func open(_ url: URL, with options: OpenOptions) -> Result<LoadedScene, LoadFailure> {
-        do { return load(url, styles: options.styles, moves: options.moves, bindings: try bindings(options), lenient: true) }
+        do { return load(url, styles: options.styles, moves: options.moves, fonts: options.fonts, bindings: try bindings(options), lenient: true) }
         catch { return .failure(LoadFailure("\(error)")) }
     }
 
@@ -47,7 +47,7 @@ public enum SceneLoad {
     public static func draw(_ file: SceneFile, with options: OpenOptions) -> Result<LoadedScene, LoadFailure> {
         guard let url = file.url else { return .failure(LoadFailure("the scene has no file to be drawn from")) }
         do {
-            let drawing = try loadDrawing(text: file.text, at: url, styles: options.styles, moves: options.moves, bindings: try bindings(options), lenient: true)
+            let drawing = try loadDrawing(text: file.text, at: url, styles: options.styles, moves: options.moves, fonts: options.fonts, bindings: try bindings(options), lenient: true)
             return .success(LoadedScene(file: file, drawing: drawing))
         } catch {
             return .failure(LoadFailure("\(error)"))
@@ -70,11 +70,14 @@ public struct OpenOptions: Equatable {
     public var bindings: URL?
     /// The library's `moves/`, looked in after `moves/` beside the scene and before the built-ins.
     public var moves: URL?
+    /// The library's `fonts/`, looked in after `fonts/` beside the scene and before the Mac's faces.
+    public var fonts: URL?
 
-    public init(styles: URL? = nil, bindings: URL? = nil, moves: URL? = nil) {
+    public init(styles: URL? = nil, bindings: URL? = nil, moves: URL? = nil, fonts: URL? = nil) {
         self.styles = styles
         self.bindings = bindings
         self.moves = moves
+        self.fonts = fonts
     }
 
     /// The files besides the scene's own that a change to should reload it, the bindings among them whether or not
@@ -126,9 +129,9 @@ public struct Settings {
     }
 
     /// What the scene at `url` opens with now: the styles every window looks up, the bindings beside it, and the
-    /// library's moves.
+    /// library's moves and fonts.
     public func options(for url: URL) -> OpenOptions {
-        OpenOptions(styles: stylesFolder, bindings: SceneBindings.file(for: url), moves: library?.folder(.moves))
+        OpenOptions(styles: stylesFolder, bindings: SceneBindings.file(for: url), moves: library?.folder(.moves), fonts: library?.folder(.fonts))
     }
 }
 

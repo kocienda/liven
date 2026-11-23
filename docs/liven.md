@@ -77,6 +77,20 @@ swift run liven curves
 swift run liven moves Examples/chirp.toml --library <dir>
 ```
 
+`liven fonts [<scene>]` lists the fonts a `text` shape's `font` can name,
+under where each was found: the font files in `fonts/` beside the scene,
+then the library's `fonts/` (`--fonts <dir>`, or `--library <dir>` for
+`<dir>/fonts`), then the faces installed on the Mac. Each line is the name
+`font` takes and the name a person reads. `liven outline <scene> <shape>`
+writes a `text` shape as a group of paths in the scene file, `<shape>` its
+`id` or its address (`shape[3]`); "Converting text to paths" below says
+what it writes and when it refuses. Neither draws anything.
+
+```bash
+swift run liven fonts Examples/hello.toml --library <dir>
+swift run liven outline card.liven title
+```
+
 In `vids`:
 
 ```bash
@@ -309,7 +323,11 @@ draw's `from`, so a stroke drawn on from 0 is not there until it starts;
 after a draw it holds at that draw's `to`, until the next draw takes it on.
 The fill is left alone: a filled `rect` keeps its fill while its outline
 draws round it. A shape with no outline, or one with no stroke, is refused;
-`fill = false` strokes the outline in `ink`. A stroke erased to nothing on a
+`fill = false` strokes the outline in `ink`. There are two exceptions, both
+said where they belong: a `text` takes a `draw` with no stroke and fills
+each letter as the pen finishes it ("Text and fonts"), and a shape a
+`trace` names takes one too, since its line is read and need not be seen
+("Tracing a line"). A stroke erased to nothing on a
 shape with no fill has left the scene.
 
 ```toml
@@ -364,7 +382,7 @@ round a long straight. `along` is one of two things:
 - **Path data**, as a `path`'s `d`, written in the frame's pixels, or the
   group's for a thing in one. It is laid from where the thing stands as the
   move starts: its first point is there, wherever it is written.
-- **The `id` of a `path` shape**, the track, which is followed where it is
+- **The `id` of a `path` or a `text` shape**, the track, which is followed where it is
   drawn: as it moves, scales, turns or morphs, the traveller stays on it,
   so a road drawn on screen and the car on it agree. The traveller goes to
   the track's start as the move begins, and `liven check` notes one that
@@ -402,7 +420,7 @@ move = { at = 0.5, dur = 3, along = "road", orient = true, ease = "linear" }
 
 #### Clipping to an outline
 
-`clip = "<id>"` on a shape or a group names a `path`, `rect` or `disc`, and
+`clip = "<id>"` on a shape or a group names a `path`, `rect`, `disc` or `text`, and
 the clipped thing is drawn only inside that shape's outline, as the outline
 stands in each frame. So the mask's own acts animate it: a wipe is a `rect`
 that moves, an iris is a `disc` that grows, a reveal along a curve is a
@@ -462,6 +480,47 @@ The scene ends when its last shape has gone (a `tuck`, an `exit`, a `move`
 with `gone`, or a `blink` with `stay = false`). A scene whose shapes never
 leave says `end`.
 
+#### Tracing a line
+
+`trace = "<id>"` on a shape or a group names a `path`, `rect`, `disc` or
+`text`, as `clip` does, and the traced thing is drawn only under that
+shape's line: its outline stroked `trace_width` pixels wide, as far as that
+shape's own `draw` has reached. So a pen's line drawn down a letter shows
+the letter as the pen passes, which is handwriting: the letters are the
+font's, and the path says where the pen goes and when. A wide line swept
+across a word, as below, writes it from one end to the other; a narrow one
+that follows each stroke of the letters writes it as a hand would, and is
+as much work as that path is to draw.
+
+```toml
+[[shape]]
+kind = "text"
+text = "Liven"
+font = "SnellRoundhand-Bold"
+at = [640, 360]
+size = [900, 220]
+trace = "pen"
+trace_width = 260
+
+[[shape]]
+kind = "path"
+id = "pen"
+d = "M 0 120 C 150 90, 300 150, 450 120 S 750 90, 900 120"
+box = [900, 240]
+at = [640, 360]
+size = [900, 240]
+hide = true
+draw = { at = 0.4, dur = 2 }
+```
+
+`trace_width` is the named shape's own `stroke_width` where it is not
+given, and the line's ends and corners are that shape's `cap` and `join`.
+The named shape is usually hidden with `hide = true`, which still traces,
+and its `draw` needs no stroke of its own. With no `draw` on it the whole
+line shows what is under it; before its first `draw`, nothing shows. A
+shape with a `clip` and a `trace` is drawn where both allow. `trace_width`
+without `trace` is refused.
+
 #### Moves
 
 A move is a named way to arrive, leave or call attention, written once and
@@ -493,6 +552,7 @@ move that writes a `draw` is only for a shape with a stroke.
 | `rise` | enter | 0.6 | `distance` (120) | Drifts up a little as it fades in: a gentle entrance for captions and lists. |
 | `spin-in` | enter | 0.6 | `turn` (-180), `from` (0.3) | Turns into place as it grows: energetic, for a badge or an icon. |
 | `draw-on` | enter | 0.8 | | Draws its stroke on from start to end, as a pen would: for a line, an arrow or an outline. |
+| `write-on` | enter | 1.2 | | Writes its letters on one after another, each drawn as a pen would and filled as it is finished: for a text. |
 | `fade-out` | leave | 0.4 | | Fades away where it stands: the quietest exit. |
 | `move-out` | leave | 0.5 | `side` (`right`) | Accelerates off past an edge: leaving for somewhere else. |
 | `scale-down` | leave | 0.4 | `to` (0.2) | Shrinks toward its centre and fades: a tidy exit, the reverse of scale-up. |
@@ -505,7 +565,7 @@ move that writes a `draw` is only for a shape with a stroke.
 | `bounce` | accent | 0.8 | `height` (40), `count` (2) | Hops in place and settles: excitement, or "over here". |
 | `flash` | accent | 0.6 | `count` (2) | Dims away and back: a soft blink to call attention. |
 
-A move is a file, `<name>.toml`, and these nineteen are built in. Moves are
+A move is a file, `<name>.toml`, and these twenty are built in. Moves are
 looked for in `moves/` beside the scene file first, then in the library's
 `moves/` (the app's library, or `--moves <dir>` or `--library <dir>` on the
 command), then among the built-ins; the first with the name wins, so a
@@ -773,7 +833,7 @@ when it has `[params]` or stands in a folder named `props`.
 | `disc` | the paint keys | an ellipse, filled in `color` (blue) |
 | `path` | `d`, `box`, `rule` and the paint keys, or `op` and `of` | any outline, written as SVG path data in `d`, or built from other shapes; see "A path" below |
 | `symbol` | `name`, `color`, `weight` | an SF Symbol in one colour |
-| `text` | `text`, `color` | a word or numeral in the style's face, as tall as the box |
+| `text` | `text`, `font`, `tracking`, `align` and the paint keys | a line of type as tall as the box, in the style's face or the one `font` names; see "Text and fonts" below |
 | `picture` | `path` | an image file beside the scene file, or beside the prop file for one a prop names: any format ImageIO reads, such as PNG, JPEG or HEIC |
 
 A mark the list lacks is a new type in
@@ -964,6 +1024,104 @@ the three with `fill = false`, and no `stroke` is stroked in the style's
 `ink`, since an outline with no paint at all would draw nothing. With none of
 these keys a `rect` and a `disc` draw exactly as they always have: filled, with
 no outline.
+
+#### Text and fonts
+
+A `text` is one line of type, as tall as its box. It is set in the style's
+face (`[type] font`) unless it names its own:
+
+```toml
+[[shape]]
+kind = "text"
+text = "Handwritten"
+font = "SnellRoundhand-Bold"   # a face's PostScript name, or a family's name
+tracking = 40                  # more space between letters, in thousandths of the size
+align = "left"                 # center (the default), left or right, in the box
+at = [640, 200]
+size = [1000, 140]
+```
+
+`font` is looked for in three places, the nearest first: the font files in
+`fonts/` beside the scene (`.ttf`, `.otf`, `.ttc`, `.otc`), then those in
+the library's `fonts/`, then the faces installed on the Mac. It takes a
+face's PostScript name (`Helvetica-Bold`), which is what `liven fonts`
+lists in its first column, or a family's name (`Helvetica`), which gives
+the family's regular face, or `system` for the system's bold. A font file
+in either folder is used by the scene alone and installed nowhere, so a
+scene that keeps its font in `fonts/` beside it draws the same on any Mac;
+one that names a face of the Mac's draws only where that face is. A name
+none of the three has is refused, in words that name the three.
+
+A text has an outline, the contours of its letters in reading order, and so
+takes what `path`, `rect` and `disc` take:
+
+- **The paint keys.** `color` is its fill (white where none is said),
+  `stroke` an outline round each letter, and either may be a gradient
+  ("Paint"). `fill = false` leaves the letters hollow.
+- **`clip`, `trace`, `along` and `op`** may name a text by its `id`: a
+  picture clipped to a word, a dot travelling round its letters, a word cut
+  out of a rect.
+- **`draw`.** A `draw` on a text writes it: the pen runs along the letters
+  in order, and each letter is filled as its contours are finished. This is
+  the one place a `draw` touches the fill. A text with a `stroke` is written
+  in that stroke; one with none is written by a thin pen in its fill, which
+  a finished letter no longer shows, so it needs no stroke to be drawn.
+  `enter = "write-on"` is that draw as a move.
+- **`type`** shows the first so many characters, as before, and an outlined
+  text types the same way.
+
+A text with only a colour is drawn as it always was, by the Mac's text
+drawing; one with a stroke, a gradient, a `draw` or a `trace` is drawn from
+its outline.
+
+#### Converting text to paths
+
+A text's letters can be written out as paths, for what a live outline
+cannot do: editing a letter's points, or morphing one letter by a move's
+`d`. `liven outline <scene> <shape>` does it from the command, and Edit,
+"Convert to Paths" in the app. It is one way: the paths no longer know the
+text, its font or its spacing.
+
+```
+Converted `Outline it` to the group `title`: 9 paths, one a glyph.
+```
+
+What it writes:
+
+- A group that stands where the text stood and takes its name: the text's
+  `id`, or a name made from its words (`outline-it`) where it has none. The
+  group carries the text's `at` (a `corner` as the centre it gave), `tilt`,
+  `in`, `on`, `clip`, `trace`, its acts, `hide`, `lock` and its note.
+- One `path` a glyph, in reading order, in the text's place among the
+  `[[shape]]` entries, so the draw order holds. Each is in a box of its own
+  bounds and carries the text's paint, `shadow` and `index`.
+- A `draw`, a `type` and a `tuck` are not carried, since a group has none;
+  the line it ends with names any it dropped. A gradient then spans each
+  letter and no longer the word, and each letter casts its own shadow.
+
+A text that another shape names as its `clip`, `trace`, `along` or `of` is
+not converted, since a group has no outline: the scene is read again before
+it is saved, and the error is shown.
+
+**A font whose file restricts it is refused.** A font file declares what
+may be done with it in the `fsType` field of its `OS/2` table, and
+converting is refused where that says Restricted License embedding, where
+Preview & Print is the most it allows (that level is for a document opened
+read-only, and paths in a scene are there to be edited), and where only the
+font's bitmaps may be embedded. It goes ahead for Installable and Editable
+embedding, and for a font with no such table. Every font the line is set in
+is asked, a fallback for a missing character among them, and the refusal
+names the font and the reason:
+
+```
+Convert to Paths is refused for the font Example Script (`ExampleScript-Regular`): its file declares Restricted License embedding, under which the font is not modified, embedded or exchanged without its owner's permission. The text draws, draws on and traces as it is; what is refused is writing the font's outlines into the scene
+```
+
+Nothing else is gated: a text drawn, drawn on with `draw` or `write-on`, or
+revealed with `trace` renders frames from the font and writes none of its
+outlines anywhere. A refusal is not to be worked round by writing the
+letters as `path` data by hand. A font's licence may restrict more than its
+file declares; which fonts a scene uses is its author's choice to make.
 
 #### Importing an SVG drawing
 
@@ -1159,6 +1317,12 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   order is the draw order, leaving every table and section comment where it
   was. The three take shapes and a prop's use, not a group, whose shapes are
   spread through the file.
+- **Convert to Paths.** With one text selected, Edit, "Convert to Paths"
+  writes it as a group of paths, one a glyph, as `liven outline` does
+  ("Converting text to paths"), as one undo step, and selects the group. The
+  bar says what was made and names any key not carried. A font whose file
+  restricts it is refused, and the bar says which font and why. A text in a
+  prop's own window is not offered it.
 - **Insert.** The Insert menu, and the toolbar's Shape, Path, Text, Symbol, Picture
   and Prop, add a shape of any kind: Pill, Page, Mark, Wave, Crop,
   Window, Laptop, Rect, Disc, Symbol, Text, Picture, with Pill, Mark and Wave offered only while a preset that names them is installed (Presets, below). The new shape is the last
@@ -1254,9 +1418,15 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     linear one's Angle. Then
     Position, Size and Rotate, which write what a drag would: the key that
     holds the number at the playhead, in its own terms. They are greyed while
-    the thing is in motion. Under them, a shape's or a group's Clip is a
-    pop-up of the scene's named paths, rects and discs; None takes the clip
-    away.
+    the thing is in motion. Under them, a shape's or a group's Clip and
+    Trace are each a pop-up of the scene's named paths, rects, discs and
+    texts; None takes the clip or the trace away. A trace's width is the
+    named shape's Stroke Width, or `trace_width` written in the file. A
+    text's fields are Text, Color, Font, Tracking and Align, then Fill,
+    Stroke, Stroke Width, Cap, Join and Dash as a path has them. Font is a
+    name typed or chosen from the scene's fonts, the library's and the
+    Mac's, in that order; left empty it takes the key away, and the text is
+    set in the style's face.
   - *Acts:* the thing's name and address, then a row for each act it has, in the engine's order, with its
     time. The triangle opens a row to the act's keys, an unsaid key showing
     its default; the minus removes the act. "Add Act" lists the acts the
@@ -1518,13 +1688,14 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   where it was hidden. The canvas, the timeline under it and the inspector
   have the rest of the window.
 - **The Cast.** The sidebar's Cast tab lists the members a scene can put
-  on screen, props and pictures, in two parts: "This Scene", what stands
-  beside the open scene (its `props/`, its `pictures/`, and any image its
+  on screen, props, pictures and fonts, in two parts: "This Scene", what stands
+  beside the open scene (its `props/`, its `pictures/`, its `fonts/`, and any image its
   shapes already name from elsewhere in its folder), and "Shared", the
-  library folder's `props/` and `pictures/`. Each member is a picture over
+  library folder's `props/`, `pictures/` and `fonts/`. Each member is a picture over
   its name and its note: a prop drawn by the engine with its params'
   defaults in the style the scene names (the built-in look where the prop
-  does not draw in that one), a picture as its image. The panel keeps
+  does not draw in that one), a picture as its image, a font as its name
+  set in its own face. The panel keeps
   nothing of its own: it shows what the folders hold and reads them again
   when a file is added, removed or changed. With no library chosen, Shared
   says so beside a "Choose…" button. Styles and templates are not cast:
@@ -1532,6 +1703,15 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
 - **Adding a picture.** An image file dropped on a part of the panel joins
   it, copied into that part's `pictures/`; one of that name that differs
   is asked about first.
+- **Adding a font.** A font file (`.ttf`, `.otf`, `.ttc`, `.otc`) dropped
+  on a part of the panel is copied into that part's `fonts/`, and one
+  dropped on the window into `fonts/` beside the scene; the bar says the
+  names its faces go by, which a `text` shape's `font` then takes. A
+  double-click on a font, or its "Insert in Scene", sets a lone selected
+  text in it, and otherwise adds a line of text in it; a font of Shared is
+  copied beside the scene first, so the scene carries it. A font's menu has
+  "Insert in Scene", "Edit Note…", "Move to Trash…" and, on one of "This
+  Scene", "Add to Shared" and "Update from Shared".
 - **Adding a drawing.** An SVG file dropped on a part of the panel is
   converted into paths, as `liven import` converts it ("Importing an SVG
   drawing"), and written into that part's `props/` as a prop named after
@@ -1778,7 +1958,16 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   with `@` (`@logo`, `@lamp post`, the longest name that fits) gets a line
   saying which member it is and its picture as the Cast panel draws it:
   attached through the API, a file to read through Claude Code. An `@word`
-  that names no member adds nothing. The assistant is told to use a member where
+  that names no member adds nothing. Typing `&` offers the fonts in the
+  same list, under This Scene, Shared and On This Mac: each face by the
+  name a person reads, with its family and its first letters set in it.
+  The chip shows that name, and what is sent is the name `font` takes
+  (`&SnellRoundhand-Bold`); a sent prompt carries a line for each face it
+  names, saying which face it is, where it was found and how a text shape
+  writes it. An `&` that names no face, as in "Simon & Sons", is left as
+  typed. The assistant is told that Convert to Paths is the user's to run,
+  that a restricted font refuses it, and never to write a font's letters as
+  path data in its place. The assistant is told to use a member where
   one fits, and to take a member of Shared before using it: taking copies
   the member beside the scene with the files it carries, as a drop does,
   and where the scene already has a member of that name that one is used,
@@ -1947,7 +2136,9 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     with `guides` the points of every path over it (it is told to look at a
     path it writes that way);
     a fourth, `take_member`, takes a member of Shared by name as `liven take`
-    does, and changes nothing in the scene file;
+    does, and changes nothing in the scene file; a fifth, `list_fonts`,
+    lists the fonts a text shape's `font` can name as `liven fonts` does,
+    all of them or those whose name holds a word;
     a change that does not read is not saved, and the AI is told the
     engine's error to fix it. A prompt stops after 16 rounds. A request the
     model declines says so, and on models that take it the API answers

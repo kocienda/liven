@@ -14,12 +14,18 @@ public struct UnderlingCompletionItem: Equatable {
     public let detail: String
     /// The heading it is listed under: `Enter`, `Curves`.
     public let section: String
+    /// What its row shows for it where that is not the name itself: "Snell Roundhand Bold" for `SnellRoundhand-Bold`.
+    public let title: String?
 
-    public init(name: String, detail: String, section: String) {
+    public init(name: String, detail: String, section: String, title: String? = nil) {
         self.name = name
         self.detail = detail
         self.section = section
+        self.title = title
     }
+
+    /// What the row reads as: its title, else its name.
+    public var shown: String { title ?? name }
 }
 
 /// What a host completes: its trigger, its names, and a picture of each.
@@ -40,11 +46,15 @@ public protocol UnderlingCompletionProvider: AnyObject {
     /// Which of an item's `count` frames a row shows still, when it is not the highlighted one; the last unless the
     /// provider says otherwise.
     func restingFrame(for item: UnderlingCompletionItem, count: Int) -> Int
+    /// What a known name's chip shows in place of the name, after the trigger; nil for the name itself, which is
+    /// what a provider's chips show unless it says otherwise.
+    func title(of name: String) -> String?
 }
 
 public extension UnderlingCompletionProvider {
     func isNameCharacter(_ c: unichar) -> Bool { UnderlingCompletion.isNameCharacter(c) }
     func restingFrame(for item: UnderlingCompletionItem, count: Int) -> Int { count - 1 }
+    func title(of name: String) -> String? { nil }
 }
 
 public enum UnderlingCompletion {
@@ -88,7 +98,8 @@ public enum UnderlingCompletion {
     }
 
     /// Items for a query: names with the query as a prefix first, then containing it, then with its letters in order;
-    /// each group keeps section order; an empty query gives everything.
+    /// each group keeps section order; an empty query gives everything. An item with a title is found by either, the
+    /// title read without its spaces, since a typed name holds none.
     public static func rank(_ items: [UnderlingCompletionItem], query: String) -> [UnderlingCompletionItem] {
         let query = query.lowercased()
         guard !query.isEmpty else { return items }
@@ -96,9 +107,10 @@ public enum UnderlingCompletion {
         var ordered: [UnderlingCompletionItem] = []
         for item in items {
             let name = item.name.lowercased()
-            if name.hasPrefix(query) {
+            let title = item.title.map { $0.lowercased().filter { $0 != " " } }
+            if name.hasPrefix(query) || title?.hasPrefix(query) == true {
                 prefixed.append(item)
-            } else if name.contains(query) {
+            } else if name.contains(query) || title?.contains(query) == true {
                 containing.append(item)
             } else if inOrder(query, in: name) {
                 ordered.append(item)

@@ -67,15 +67,16 @@ public extension Drawing {
 
 /// A scene file read into a drawing: its style resolved, its shapes built, its bindings checked. `props` is the
 /// folder its props are in; with none, they are in `props/` beside the scene file. `moves` is a library's moves
-/// folder, looked in after `moves/` beside the scene file and before the built-ins.
-public func loadDrawing(scene url: URL, style styleName: String? = nil, styles: URL? = nil, props: URL? = nil, moves: URL? = nil, bindings: Bindings = Bindings(), lenient: Bool = false) throws -> Drawing {
+/// folder, looked in after `moves/` beside the scene file and before the built-ins, and `fonts` a library's fonts
+/// folder, looked in after `fonts/` beside the scene file and before the Mac's faces.
+public func loadDrawing(scene url: URL, style styleName: String? = nil, styles: URL? = nil, props: URL? = nil, moves: URL? = nil, fonts: URL? = nil, bindings: Bindings = Bindings(), lenient: Bool = false) throws -> Drawing {
     let text = try String(contentsOf: url, encoding: .utf8)
-    return try loadDrawing(text: text, at: url, style: styleName, styles: styles, props: props, moves: moves, bindings: bindings, lenient: lenient)
+    return try loadDrawing(text: text, at: url, style: styleName, styles: styles, props: props, moves: moves, fonts: fonts, bindings: bindings, lenient: lenient)
 }
 
 /// A scene's text read into a drawing as if it were the file at `url`: its props, pictures and `.json`-ness are
 /// found from there. An editor draws an edit this way before it is saved.
-public func loadDrawing(text: String, at url: URL, style styleName: String? = nil, styles: URL? = nil, props: URL? = nil, moves: URL? = nil, bindings: Bindings = Bindings(), lenient: Bool = false) throws -> Drawing {
+public func loadDrawing(text: String, at url: URL, style styleName: String? = nil, styles: URL? = nil, props: URL? = nil, moves: URL? = nil, fonts: URL? = nil, bindings: Bindings = Bindings(), lenient: Bool = false) throws -> Drawing {
     let t = Table(try sceneValues(text, at: url), path: "")
     let style = try sceneStyle(t, at: url, style: styleName, styles: styles)
     let size = try t.numbers("size", count: [2]) ?? [1080, 1920]
@@ -85,8 +86,11 @@ public func loadDrawing(text: String, at url: URL, style styleName: String? = ni
             bound.cells[k] = try cells.require(k, try cells.numbers(k, count: [4]))
         }
     }
-    let env = Env(width: size[0], height: size[1], fps: try t.number("fps", or: 30), style: style, bindings: bound, folder: url.deletingLastPathComponent(), lenient: lenient, props: props, moves: moves)
+    let env = Env(width: size[0], height: size[1], fps: try t.number("fps", or: 30), style: style, bindings: bound, folder: url.deletingLastPathComponent(), lenient: lenient, props: props, moves: moves, fonts: fonts)
     env.sources = [url] + (style.file.map { [$0] } ?? [])
+    // A font file carried beside the scene or in the library is registered before anything is drawn, so a style's
+    // face may be one of them.
+    _ = env.fontCatalog
     switch try t.string("choreography") ?? "scene" {
     case "scene": return try Scene(t, env)
     case "pile": return try Pile(t, env)

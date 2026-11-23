@@ -103,10 +103,15 @@ import LivenKit
             guard let ctx, let file = ctx.file else { return [] }
             return FieldValue.outlines(in: file, except: ctx.one)
         }, get: { [weak ctx] in ctx?.written("clip") as? String }, set: { [weak ctx] in ctx?.set("clip", named: "Clip", $0) }))
+        // A trace is a clip to another shape's line as far as it is drawn: the same names, beside it.
+        let trace = LabelRow("Trace", NamesChoice(width: ShapePane.control, none: "None", names: { [weak ctx] in
+            guard let ctx, let file = ctx.file else { return [] }
+            return FieldValue.outlines(in: file, except: ctx.one)
+        }, get: { [weak ctx] in ctx?.written("trace") as? String }, set: { [weak ctx] in ctx?.set("trace", named: "Trace", $0) }))
         guard shape else {
             // A group clips its shapes as a shape clips itself; a prop's use is placed and not clipped here.
             let group = ctx.one?.steps.first == .key("group")
-            return [position, size, rotate] + (group ? [PaneStack(nil, [clip])] : [])
+            return [position, size, rotate] + (group ? [PaneStack(nil, [clip, trace])] : [])
         }
 
         let shadow = Check("Shadow", get: { [weak ctx] in
@@ -123,8 +128,8 @@ import LivenKit
             }
         }
         // A prop's shape stands in no group, so neither In nor On is shown in a prop's window.
-        if ctx.document?.isProp == true { return [position, size, rotate, PaneStack(nil, [shadow, clip])] }
-        return [position, size, rotate, PaneStack(nil, [shadow, clip, placed("In") { $0.in }, placed("On") { $0.on }])]
+        if ctx.document?.isProp == true { return [position, size, rotate, PaneStack(nil, [shadow, clip, trace])] }
+        return [position, size, rotate, PaneStack(nil, [shadow, clip, trace, placed("In") { $0.in }, placed("On") { $0.on }])]
     }
 }
 

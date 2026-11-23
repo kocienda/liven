@@ -1,0 +1,192 @@
+import CoreGraphics
+import Foundation
+import LivenAppCore
+import LivenKit
+import XCTest
+
+/// Fonts in the app: a text shape's Font, Tracking and Align fields, a font file as a member of the Cast under This
+/// Scene and Shared, its copy in each direction, what a drop of one does, and the library's `fonts/` reaching a
+/// scene the app opens.
+final class FontCastTests: XCTestCase {
+    /// Font files the Mac carries inside Terminal and does not install.
+    static let terminal = URL(fileURLWithPath: "/System/Applications/Utilities/Terminal.app/Contents/Resources/Fonts")
+
+    var scratch: URL!
+    var scene: URL { scratch.appendingPathComponent("project/card.liven") }
+    var library: Library { Library(scratch.appendingPathComponent("library", isDirectory: true)) }
+
+    override func setUpWithError() throws {
+        scratch = FileManager.default.temporaryDirectory.appendingPathComponent("liven-fontcast-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: scene.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try "size = [600, 200]\n".write(to: scene, atomically: true, encoding: .utf8)
+    }
+
+    override func tearDownWithError() throws {
+        try? FileManager.default.removeItem(at: scratch)
+    }
+
+    /// One of Terminal's font files copied into a folder, under its own name or another.
+    @discardableResult
+    func font(_ file: String, into folder: URL, as name: String? = nil) throws -> URL {
+        let from = FontCastTests.terminal.appendingPathComponent(file)
+        guard FileManager.default.fileExists(atPath: from.path) else { throw XCTSkip("this Mac has no \(from.path)") }
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let to = folder.appendingPathComponent(name ?? file)
+        try FileManager.default.copyItem(at: from, to: to)
+        return to
+    }
+
+    func exists(_ url: URL) -> Bool { FileManager.default.fileExists(atPath: url.path) }
+
+    func testATextShapeHasFontTrackingAndAlignFields() throws {
+        let fields = ShapeFields.of("text")
+        XCTAssertEqual(fields.map(\.label), ["Text", "Color", "Font", "Tracking", "Align", "Fill", "Stroke", "Stroke Width", "Cap", "Join", "Dash"])
+        XCTAssertEqual(fields[2].control, .font)
+        XCTAssertNil(fields[2].fallback)
+        XCTAssertEqual(fields[3].fallback, "0")
+        XCTAssertEqual(fields[4].control, .choice(["center", "left", "right"], none: false))
+        XCTAssertEqual(fields[4].fallback, "center")
+
+        // The Font field offers the scene's faces, then the library's, then the Mac's, each once.
+        try font("SF-Mono-Bold.otf", into: Cast.fontsFolder(of: scene))
+        try font("SF-Mono-Regular.otf", into: library.folder(.fonts))
+        try font("SF-Mono-Bold.otf", into: library.folder(.fonts))
+        let names = ShapeFields.fonts(FontCatalog(beside: Cast.fontsFolder(of: scene), library: library.folder(.fonts)))
+        XCTAssertEqual(Array(names.prefix(2)), ["SFMono-Bold", "SFMono-Regular"])
+        XCTAssertTrue(names.contains("Helvetica-Bold"))
+        XCTAssertEqual(names.count, Set(names.map { $0.lowercased() }).count)
+        XCTAssertTrue(ShapeFields.fonts(nil).contains("Helvetica-Bold"))
+
+        // The field writes the face's name on the shape, and Insert can start a line of text in a face.
+        var file = try SceneFile(text: "size = [600, 200]\n\n[[shape]]\nkind = \"text\"\ntext = \"Hi\"\nat = [300, 100]\nsize = [200, 60]\n")
+        try FieldValue.set("font", named: "Font", to: "SFMono-Bold", of: SceneFile.Address([.key("shape"), .index(0)])).make(&file)
+        XCTAssertTrue(file.text.contains("font = \"SFMono-Bold\""))
+        let keys = try XCTUnwrap(Inserting.keys(of: "text", width: 1080, height: 1080, given: Inserting.Given(font: "SFMono-Bold")))
+        XCTAssertEqual(keys.first { $0.0 == "font" }?.1 as? String, "SFMono-Bold")
+        XCTAssertNil(Inserting.keys(of: "text", width: 1080, height: 1080)?.first { $0.0 == "font" })
+    }
+
+    func testFontFilesAreMembersOfThisSceneAndOfShared() throws {
+        let own = try font("SF-Mono-Bold.otf", into: Cast.fontsFolder(of: scene))
+        try "about = \"not a font\"\n".write(to: Cast.fontsFolder(of: scene).appendingPathComponent("readme.txt"), atomically: true, encoding: .utf8)
+        let shared = try font("SF-Mono-Regular.otf", into: library.folder(.fonts))
+
+        XCTAssertEqual(Cast.members(of: scene), [CastMember(name: "SF-Mono-Bold", kind: .font, file: own)])
+        XCTAssertEqual(library.members, [CastMember(name: "SF-Mono-Regular", kind: .font, file: shared)])
+        XCTAssertEqual(library.font(named: "SF-Mono-Regular"), shared)
+        XCTAssertEqual(Cast.faces(of: own).map(\.name), ["SFMono-Bold"])
+        XCTAssertTrue(Cast.isFont(URL(fileURLWithPath: "/x/Some.TTF")))
+        XCTAssertFalse(Cast.isFont(URL(fileURLWithPath: "/x/some.png")))
+
+        // A font keeps its note beside it, as a picture does, and the note is no font.
+        let member = Cast.members(of: scene)[0]
+        XCTAssertNil(member.note)
+        try Cast.noteChange("The headline face", of: member).apply()
+        XCTAssertEqual(member.noteFile.lastPathComponent, "SF-Mono-Bold.toml")
+        XCTAssertEqual(Cast.members(of: scene)[0].note, "The headline face")
+        XCTAssertEqual(Cast.members(of: scene).count, 1)
+
+        // The cast list the assistant reads says the names its faces go by.
+        let list = CastList.read(scene: scene, library: library)
+        XCTAssertEqual(list.entries.map(\.kind), [.font, .font])
+        XCTAssertEqual(list.entries[0].faces, ["SFMono-Bold"])
+        XCTAssertEqual(list.entries[0].note, "The headline face")
+
+        // Each is drawn as its name in its own face.
+        let picture = try XCTUnwrap(LibraryPictures.font(own))
+        XCTAssertEqual([picture.width, picture.height], [LibraryPictures.width, LibraryPictures.height])
+        XCTAssertNotEqual(picture.dataProvider?.data as Data?, LibraryPictures.font(shared)?.dataProvider?.data as Data?)
+        XCTAssertNil(LibraryPictures.font(scene))
+    }
+
+    func testAFontIsCopiedToSharedAndBackWithItsNote() throws {
+        let own = try font("SF-Mono-Bold.otf", into: Cast.fontsFolder(of: scene))
+        try Cast.noteChange("The headline face", of: CastMember(name: "SF-Mono-Bold", kind: .font, file: own)).apply()
+
+        // Add to Shared carries the file and its note; then there is nothing to update.
+        let add = try library.add(font: own)
+        XCTAssertEqual(add.files.map(\.to.lastPathComponent), ["SF-Mono-Bold.otf", "SF-Mono-Bold.toml"])
+        XCTAssertTrue(add.differing.isEmpty)
+        try add.perform()
+        XCTAssertEqual(library.members.map(\.note), ["The headline face"])
+        XCTAssertNil(try library.update(font: own))
+        XCTAssertTrue(try library.add(font: own).isCurrent)
+
+        // Shared's file of the name differs: Update from Shared offers it, and says which file it replaces.
+        let other = FontCastTests.terminal.appendingPathComponent("SF-Mono-Regular.otf")
+        try Data(contentsOf: other).write(to: library.folder(.fonts).appendingPathComponent("SF-Mono-Bold.otf"))
+        let update = try XCTUnwrap(try library.update(font: own))
+        XCTAssertEqual(update.differing, [own])
+        try update.perform()
+        XCTAssertEqual(Cast.faces(of: own).map(\.name), ["SFMono-Regular"])
+        XCTAssertNil(try library.update(font: own))
+
+        // What is no font is refused, with nothing written.
+        XCTAssertThrowsError(try library.add(font: scene))
+        let broken = Cast.fontsFolder(of: scene).appendingPathComponent("broken.ttf")
+        try "nothing".write(to: broken, atomically: true, encoding: .utf8)
+        XCTAssertThrowsError(try library.add(font: broken)) { XCTAssertEqual("\($0)", "broken.ttf is not a font: a font is a font file that is there and reads") }
+
+        // Removing one takes its note with it.
+        let removal = PictureRemoval(try XCTUnwrap(Cast.members(of: scene).first { $0.name == "SF-Mono-Bold" }), in: scene)
+        XCTAssertEqual(removal.files.map(\.lastPathComponent), ["SF-Mono-Bold.otf", "SF-Mono-Bold.toml"])
+        XCTAssertEqual(removal.uses, 0)
+    }
+
+    func testTheAssistantTakesAFontFromShared() throws {
+        try font("SF-Mono-Bold.otf", into: library.folder(.fonts))
+        let answer = try Cast.take("SF-Mono-Bold", into: scene, library: library)
+        XCTAssertEqual(answer, "Took the font `SF-Mono-Bold` from Shared: `fonts/SF-Mono-Bold.otf` beside the scene. Use it with a `text` shape whose `font` is `SFMono-Bold`.")
+        XCTAssertTrue(exists(Cast.fontsFolder(of: scene).appendingPathComponent("SF-Mono-Bold.otf")))
+        // The scene's own is the one used the second time.
+        let again = try Cast.take("SF-Mono-Bold", into: scene, library: library)
+        XCTAssertTrue(again.hasPrefix("This Scene already has `SF-Mono-Bold`, a font at `fonts/SF-Mono-Bold.otf`, which is the one used; nothing was copied."))
+        XCTAssertTrue(again.hasSuffix("whose `font` is `SFMono-Bold`."))
+    }
+
+    func testADroppedFontFileJoinsAPartsFonts() throws {
+        let outside = try font("SF-Mono-Bold.otf", into: scratch.appendingPathComponent("downloads"))
+        XCTAssertEqual(Dropping.read(outside, library: library), .font(outside))
+
+        let folder = library.folder(.fonts)
+        guard case .copy(let copy) = Dropping.onPanel(font: outside, into: folder, part: "Shared") else { return XCTFail("a font file is copied") }
+        XCTAssertEqual(copy.destination, folder.appendingPathComponent("SF-Mono-Bold.otf"))
+        XCTAssertFalse(exists(copy.destination))
+        try copy.perform()
+        XCTAssertEqual(Dropping.added(font: copy, to: "Shared"), "Added the font `SF-Mono-Bold` to Shared. Use it with a `text` shape whose `font` is `SFMono-Bold`.")
+        XCTAssertEqual(library.fonts.map(\.name), ["SF-Mono-Bold"])
+
+        // Dropped again it is there already; a file that is no font is refused.
+        XCTAssertEqual(Dropping.onPanel(font: outside, into: folder, part: "Shared"),
+                       .nothing("`SF-Mono-Bold` is in Shared already. Use it with a `text` shape whose `font` is `SFMono-Bold`."))
+        XCTAssertEqual(Dropping.onPanel(font: scene, into: folder, part: "Shared"),
+                       .nothing("card.liven is not a font: a font is a font file that is there and reads"))
+
+        // Insert in Scene writes a line of text set in the face.
+        let file = try SceneFile(contentsOf: scene)
+        let (edit, address) = try XCTUnwrap(Dropping.use(ofFont: "SFMono-Bold", at: nil, in: file, width: 600, height: 200, until: 0, frames: 1, still: true))
+        var edited = file
+        try edit.make(&edited)
+        XCTAssertEqual(edit.name, "Insert Text")
+        XCTAssertEqual(address, SceneFile.Address([.key("shape"), .index(0)]))
+        XCTAssertEqual(edited.value(at: "shape[0].font") as? String, "SFMono-Bold")
+        XCTAssertNil(edited.value(at: "end"))
+    }
+
+    /// The library's `fonts/` is where a scene the app opens finds a face it does not carry.
+    func testASceneTheAppOpensFindsTheLibrarysFonts() throws {
+        try font("SF-Mono-Bold.otf", into: library.folder(.fonts), as: "Renamed.otf")
+        try "size = [600, 200]\n\n[[shape]]\nkind = \"text\"\ntext = \"Hi\"\nfont = \"SFMono-Bold\"\nat = [300, 100]\nsize = [200, 60]\n"
+            .write(to: scene, atomically: true, encoding: .utf8)
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: "liven-fontcast-\(UUID().uuidString)"))
+        let settings = Settings(defaults)
+        settings.libraryFolder = library.folder
+        XCTAssertEqual(settings.options(for: scene).fonts, library.folder(.fonts))
+        let opened = try SceneLoad.open(scene, with: settings.options(for: scene)).get()
+        XCTAssertEqual(opened.drawing.env.fontCatalog.face(named: "SFMono-Bold")?.place, .library)
+        XCTAssertNoThrow(try opened.drawing.image(at: 0, panels: []))
+        // With no library the face is not found, and the scene is refused by name.
+        XCTAssertThrowsError(try SceneLoad.open(scene, with: OpenOptions()).get()) { XCTAssertTrue("\($0)".contains("no font `SFMono-Bold`")) }
+        XCTAssertTrue(Library.Section.allCases.contains(.fonts))
+    }
+}

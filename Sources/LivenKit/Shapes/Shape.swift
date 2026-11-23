@@ -28,6 +28,9 @@ public struct ShapeFrame {
     /// For a `path` built by `op` from other shapes: the outline they make now, about the shape's origin. Nil for
     /// every other shape.
     public var path: CGPath? = nil
+    /// Whether the shape has a `draw` at all, at any time: one that has is drawn from its outline throughout, so
+    /// it does not change as its draw ends.
+    public var draws = false
 }
 
 /// One kind of thing a scene can put on screen. The vocabulary is the list in `ShapeKinds`; a new mark is a new
@@ -84,7 +87,7 @@ public enum ShapeKinds {
         ShapeKind(name: "disc", summary: "an ellipse, filled in `color` and stroked in `stroke` if given", keys: Paint.keys) { try Block($0, $1, disc: true) },
         ShapeKind(name: "path", summary: "any outline, as SVG path data in `d`, written in `box` (the size where none) and scaled to the size; filled with `color` by `rule` and stroked in `stroke`, or with neither a line in `ink`; or, with `op` and `of`, the union, subtraction, intersection or exclusion of other shapes' outlines", keys: ["d", "box", "rule", "op", "of"] + Paint.keys) { try PathShape($0, $1) },
         ShapeKind(name: "symbol", summary: "an SF Symbol by `name`, in one colour, fitted to the box", keys: ["color", "name", "weight"]) { try Symbol($0, $1) },
-        ShapeKind(name: "text", summary: "a word or a numeral in the style's face, as tall as the box", keys: ["color", "text"]) { try Word($0, $1) },
+        ShapeKind(name: "text", summary: "a word or a numeral as tall as the box, in the style's face or in `font` (a name `liven fonts` lists), with `tracking` in thousandths of the size between letters and `align` saying whether its place is the line's center, left or right; filled in `color` and stroked in `stroke` if given, its letters' contours an outline a `draw` writes on letter by letter", keys: ["text", "font", "tracking", "align"] + Paint.keys) { try Word($0, $1) },
         ShapeKind(name: "picture", summary: "an image file by `path`, relative to the scene file: any format ImageIO reads, such as PNG, JPEG or HEIC", keys: ["path"]) { try Picture($0, $1) },
     ]
 
@@ -122,14 +125,36 @@ public enum ShapeKinds {
     }
 }
 
-/// A line of text centred between `left` and `right` of a top-down space, the middle of its x-height on y = 0,
-/// drawn upright.
-func drawWord(_ ctx: CGContext, _ string: String, font: NSFont, color: NSColor, left: Double, right: Double, size: Double) {
-    let word = NSAttributedString(string: string, attributes: [.font: font, .foregroundColor: color])
-    let line = CTLineCreateWithAttributedString(word)
+/// Where a line of text stands between its `left` and `right`: centred between them, or from the one or to the other.
+enum WordAlign: String, CaseIterable {
+    case center, left, right
+}
+
+/// A line of text as Core Text sets it, and its width: with `kern` between its letters, the space after the last
+/// letter is not part of the width, so a tracked line is centred on its ink.
+private func wordLine(_ string: String, font: NSFont, color: NSColor, kern: Double) -> (line: CTLine, width: Double) {
+    var attributes: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: color]
+    if kern != 0 { attributes[.kern] = kern }
+    let line = CTLineCreateWithAttributedString(NSAttributedString(string: string, attributes: attributes))
     let tw = Double(CTLineGetTypographicBounds(line, nil, nil, nil))
+    return (line, kern != 0 && !string.isEmpty ? tw - kern : tw)
+}
+
+/// The x a line `tw` wide starts at.
+private func wordStart(_ tw: Double, left: Double, right: Double, align: WordAlign) -> Double {
+    switch align {
+    case .center: return (left + right - tw) / 2
+    case .left: return left
+    case .right: return right - tw
+    }
+}
+
+/// A line of text centred between `left` and `right` of a top-down space (or, by `align`, starting at `left` or
+/// ending at `right`), the middle of its x-height on y = 0, drawn upright, with `kern` more between its letters.
+func drawWord(_ ctx: CGContext, _ string: String, font: NSFont, color: NSColor, left: Double, right: Double, size: Double, kern: Double = 0, align: WordAlign = .center) {
+    let (line, tw) = wordLine(string, font: font, color: color, kern: kern)
     ctx.saveGState()
-    ctx.translateBy(x: (left + right - tw) / 2, y: Double(font.xHeight) / 2 + size * 0.02)
+    ctx.translateBy(x: wordStart(tw, left: left, right: right, align: align), y: Double(font.xHeight) / 2 + size * 0.02)
     ctx.scaleBy(x: 1, y: -1)
     ctx.textPosition = .zero
     CTLineDraw(line, ctx)
@@ -139,14 +164,54 @@ func drawWord(_ ctx: CGContext, _ string: String, font: NSFont, color: NSColor, 
 /// The first `shown` characters of the line `drawWord` draws, each where it stands in the whole line: the line is
 /// measured whole and its start drawn from the whole line's left end, so a line that is typing on does not slide as
 /// it grows.
-func drawWordStart(_ ctx: CGContext, _ string: String, shown: Int, font: NSFont, color: NSColor, left: Double, right: Double, size: Double) {
-    let whole = CTLineCreateWithAttributedString(NSAttributedString(string: string, attributes: [.font: font, .foregroundColor: color]))
-    let tw = Double(CTLineGetTypographicBounds(whole, nil, nil, nil))
-    let start = CTLineCreateWithAttributedString(NSAttributedString(string: String(string.prefix(shown)), attributes: [.font: font, .foregroundColor: color]))
+func drawWordStart(_ ctx: CGContext, _ string: String, shown: Int, font: NSFont, color: NSColor, left: Double, right: Double, size: Double, kern: Double = 0, align: WordAlign = .center) {
+    let tw = wordLine(string, font: font, color: color, kern: kern).width
+    let start = wordLine(String(string.prefix(shown)), font: font, color: color, kern: kern).line
     ctx.saveGState()
-    ctx.translateBy(x: (left + right - tw) / 2, y: Double(font.xHeight) / 2 + size * 0.02)
+    ctx.translateBy(x: wordStart(tw, left: left, right: right, align: align), y: Double(font.xHeight) / 2 + size * 0.02)
     ctx.scaleBy(x: 1, y: -1)
     ctx.textPosition = .zero
     CTLineDraw(start, ctx)
     ctx.restoreGState()
+}
+
+/// The fonts the line `drawWord` draws is set in, each once: the one given, and any other Core Text sets a character
+/// in that the face lacks.
+func wordFonts(_ string: String, font: NSFont, kern: Double = 0) -> [CTFont] {
+    var out: [CTFont] = []
+    for run in CTLineGetGlyphRuns(wordLine(string, font: font, color: .white, kern: kern).line) as? [CTRun] ?? [] {
+        let attributes = CTRunGetAttributes(run) as NSDictionary
+        let runFont = attributes[kCTFontAttributeName as String].map { $0 as! CTFont } ?? (font as CTFont)
+        let name = CTFontCopyPostScriptName(runFont) as String
+        if !out.contains(where: { CTFontCopyPostScriptName($0) as String == name }) { out.append(runFont) }
+    }
+    return out
+}
+
+/// The outlines of the line `drawWord` draws, one path a glyph in reading order, each where the line sets it in the
+/// same top-down space; `shown` keeps the first so many characters, each where it stands in the whole line, as
+/// `drawWordStart` does. A glyph with no contours, a space or a colour glyph, gives none.
+func wordOutlines(_ string: String, shown: Int? = nil, font: NSFont, left: Double, right: Double, size: Double, kern: Double = 0, align: WordAlign = .center) -> [CGPath] {
+    let tw = wordLine(string, font: font, color: .white, kern: kern).width
+    let line = wordLine(shown.map { String(string.prefix($0)) } ?? string, font: font, color: .white, kern: kern).line
+    let x0 = wordStart(tw, left: left, right: right, align: align), y0 = Double(font.xHeight) / 2 + size * 0.02
+    var out: [CGPath] = []
+    for run in CTLineGetGlyphRuns(line) as? [CTRun] ?? [] {
+        let count = CTRunGetGlyphCount(run)
+        guard count > 0 else { continue }
+        let attributes = CTRunGetAttributes(run) as NSDictionary
+        // The run's own font: Core Text sets a character the face lacks in another.
+        let runFont = attributes[kCTFontAttributeName as String].map { $0 as! CTFont } ?? (font as CTFont)
+        var glyphs = [CGGlyph](repeating: 0, count: count)
+        var places = [CGPoint](repeating: .zero, count: count)
+        CTRunGetGlyphs(run, CFRange(location: 0, length: count), &glyphs)
+        CTRunGetPositions(run, CFRange(location: 0, length: count), &places)
+        for i in 0..<count {
+            // A glyph's contours are y-up about its origin on the baseline; the space here is top-down.
+            var place = CGAffineTransform(a: 1, b: 0, c: 0, d: -1, tx: x0 + Double(places[i].x), ty: y0 - Double(places[i].y))
+            guard let path = CTFontCreatePathForGlyph(runFont, glyphs[i], &place), !path.isEmpty else { continue }
+            out.append(path)
+        }
+    }
+    return out
 }

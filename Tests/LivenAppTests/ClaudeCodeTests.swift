@@ -49,7 +49,7 @@ final class ClaudeCodeTests: XCTestCase {
         XCTAssertEqual(Array(later.suffix(6)), ["--resume", "8f6dde47-20e5-4bb6-bc62-05d36b72ade4", "--model", "opus", "--permission-mode", "manual"])
         XCTAssertEqual(later[later.firstIndex(of: "--tools")! + 1], "Read,Edit,Write,Bash")
         let liven = "/Applications/Liven.app/Contents/Resources/liven"
-        XCTAssertEqual(later[later.firstIndex(of: "--allowedTools")! + 1], "Read,Edit,Write,Bash(\(liven) check *),Bash(\(liven) still *),Bash(\(liven) shapes),Bash(\(liven) moves),Bash(\(liven) moves *),Bash(\(liven) curves),Bash(\(liven) style),Bash(\(liven) style *)")
+        XCTAssertEqual(later[later.firstIndex(of: "--allowedTools")! + 1], "Read,Edit,Write,Bash(\(liven) check *),Bash(\(liven) still *),Bash(\(liven) shapes),Bash(\(liven) moves),Bash(\(liven) moves *),Bash(\(liven) curves),Bash(\(liven) fonts),Bash(\(liven) fonts *),Bash(\(liven) style),Bash(\(liven) style *)")
         // Another scene's session, copied by Save As…, is forked into this one's rather than resumed in place.
         let other = try XCTUnwrap(UUID(uuidString: "00000000-0000-4000-8000-000000000000"))
         let forked = ClaudeCode.arguments(session: session, resuming: false, forking: other, systemPrompt: "S", checker: nil)
@@ -159,6 +159,29 @@ final class ClaudeCodeTests: XCTestCase {
         XCTAssertTrue(prompt.contains("never beside the scene"))
         XCTAssertTrue(prompt.contains("draw a still of it and read it before you finish"))
         XCTAssertFalse(ClaudeCode.systemPrompt(scene: scene, reference: nil, checker: nil, pictures: pictures).contains("--out"))
+    }
+
+    /// Every prompt says what `font` takes and that a refused Convert to Paths is not worked round; one with the
+    /// command names `fonts`, with the library's folder where there is one.
+    func testTheSystemPromptSaysHowTypeIsSetAndThatARefusedConversionStands() {
+        let scene = URL(fileURLWithPath: "/tmp/s/hello.toml"), liven = URL(fileURLWithPath: "/R/liven")
+        let bare = ClaudeCode.systemPrompt(scene: scene, reference: nil, checker: nil)
+        let carried = ClaudeCode.systemPrompt(scene: scene, reference: nil, checker: liven, library: URL(fileURLWithPath: "/L"))
+        for prompt in [bare, carried] { XCTAssertTrue(prompt.contains(ClaudeCode.lettering)) }
+        XCTAssertTrue(ClaudeCode.lettering.contains("it is refused for a font whose file restricts what may be done with its outlines"))
+        XCTAssertTrue(ClaudeCode.lettering.contains("Never work round a refusal, or stand in for the conversion, by writing a font's letterforms as `path` data yourself."))
+        XCTAssertTrue(carried.contains("`/R/liven fonts /tmp/s/hello.toml --fonts /L/fonts` lists the fonts a `text` shape's `font` can name"))
+        XCTAssertTrue(ClaudeCode.systemPrompt(scene: scene, reference: nil, checker: liven).contains("`/R/liven fonts /tmp/s/hello.toml` lists the fonts"))
+        XCTAssertFalse(bare.contains("liven fonts"))
+        // The commands that draw the scene look in the library's fonts too, or a face of Shared's would be refused.
+        let drawn = ClaudeCode.systemPrompt(scene: scene, reference: nil, checker: liven, pictures: URL(fileURLWithPath: "/p"), styles: URL(fileURLWithPath: "/L/styles"),
+                                            moves: URL(fileURLWithPath: "/L/moves"), library: URL(fileURLWithPath: "/L"))
+        XCTAssertTrue(drawn.contains("run `/R/liven check /tmp/s/hello.toml --styles /L/styles --moves /L/moves --fonts /L/fonts` and fix"))
+        XCTAssertTrue(drawn.contains("--at <seconds> --out /p/<name>.png --styles /L/styles --moves /L/moves --fonts /L/fonts` and read the PNG"))
+        XCTAssertTrue(drawn.contains("--strip <from>,<to>,8 --out /p/<name>.png --styles /L/styles --moves /L/moves --fonts /L/fonts` draws eight"))
+        XCTAssertTrue(ClaudeCode.casting(writesFiles: true).contains("a font with a `text` shape whose `font` is one of the faces its line names"))
+        // The conversion itself is the user's: no rule allows the command.
+        XCTAssertFalse(ClaudeCode.arguments(session: UUID(), resuming: false, systemPrompt: "S", checker: liven).joined(separator: " ").contains("outline"))
     }
 
     /// Every prompt, with or without what the app carries, tells the AI to give what it makes a name that says what it is.

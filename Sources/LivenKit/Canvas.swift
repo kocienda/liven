@@ -46,10 +46,20 @@ public final class Env {
     /// The library's moves folder, when the caller says: moves are looked for in `moves/` beside the scene first,
     /// then here, then among the built-ins.
     public let moves: URL?
-    /// The folder whose `moves/` is beside the scene: the scene's own, and for a prop drawn alone, the scene it is in.
+    /// The folder whose `moves/` and `fonts/` are beside the scene: the scene's own, and for a prop drawn alone, the
+    /// scene it is in.
     var movesBeside: URL?
     /// The moves this scene may name, each folder's read as it is first asked for.
     public private(set) lazy var catalog = MotionCatalog(folders: [(movesBeside ?? folder).appendingPathComponent("moves", isDirectory: true)] + (moves.map { [$0] } ?? []))
+    /// The library's fonts folder, when the caller says: fonts are looked for in `fonts/` beside the scene first,
+    /// then here, then among the Mac's.
+    public let fonts: URL?
+    /// The fonts this scene may name. Making it registers the two folders' font files for the process, so it is
+    /// made before a frame is drawn.
+    public private(set) lazy var fontCatalog = FontCatalog(beside: (movesBeside ?? folder).appendingPathComponent("fonts", isDirectory: true), library: fonts)
+    /// The style's face at a size, which may be a font file the scene or the library carries; the system's bold
+    /// where nothing has it.
+    func type(_ size: Double) -> NSFont { fontCatalog.styleFont(style, size) ?? NSFont.boldSystemFont(ofSize: size) }
     /// True for `liven check`: a cell the bindings do not have is noted, not refused.
     public let lenient: Bool
     public var needs: Set<String> = []
@@ -64,9 +74,9 @@ public final class Env {
     public internal(set) var missingBeats: Set<String> = []
     var captures: [Int: CGImage] = [:]
 
-    public init(width: Double, height: Double, fps: Double, style: Style, bindings: Bindings, folder: URL, lenient: Bool, props: URL? = nil, moves: URL? = nil) {
+    public init(width: Double, height: Double, fps: Double, style: Style, bindings: Bindings, folder: URL, lenient: Bool, props: URL? = nil, moves: URL? = nil, fonts: URL? = nil) {
         self.width = width; self.height = height; self.fps = fps
-        self.style = style; self.bindings = bindings; self.folder = folder; self.lenient = lenient; self.props = props; self.moves = moves
+        self.style = style; self.bindings = bindings; self.folder = folder; self.lenient = lenient; self.props = props; self.moves = moves; self.fonts = fonts
     }
 
     /// A rect a scene named: four numbers written out, or a name the bindings resolve.

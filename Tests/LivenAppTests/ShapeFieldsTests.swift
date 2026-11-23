@@ -51,7 +51,7 @@ final class ShapeFieldsTests: XCTestCase {
                     // stroke and a dash are nothing until given, and a path with no `op` and `of` is the one its `d`
                     // writes: none has a value to show as its default.
                     let unsaid = field.control == .box || field.control == .lengths || field.control == .names || field.key == "stroke" || (kind.name == "path" && ["color", "op"].contains(field.key))
-                    XCTAssertTrue(field.required || unsaid || field.control == .word || field.control == .choice(["session", "commit"], none: true), "\(kind.name).\(field.key) has no default")
+                    XCTAssertTrue(field.required || unsaid || field.control == .word || field.control == .font || field.control == .choice(["session", "commit"], none: true), "\(kind.name).\(field.key) has no default")
                     continue
                 }
                 let value: String
@@ -63,7 +63,7 @@ final class ShapeFieldsTests: XCTestCase {
                 drawn += 1
             }
         }
-        XCTAssertEqual(drawn, 28)
+        XCTAssertEqual(drawn, 34)
         // And the crop's two, which are not drawn, are the ones its `init` gives.
         XCTAssertEqual(ShapeFields.of("crop").compactMap(\.fallback), ["16", "0"])
     }

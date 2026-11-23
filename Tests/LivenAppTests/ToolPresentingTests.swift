@@ -86,6 +86,14 @@ final class ToolPresentingTests: XCTestCase {
         XCTAssertEqual(called?.target, "lamp")
     }
 
+    func testAListOfFontsIsNamedForTheWordItLooksFor() {
+        let listed = present("list_fonts", ["matching": "garamond"], result: "this Mac\n  AppleGaramond  Apple Garamond")
+        XCTAssertEqual(listed?.title, "List fonts")
+        XCTAssertEqual(listed?.target, "garamond")
+        XCTAssertEqual(listed?.body, .text("this Mac\n  AppleGaramond  Apple Garamond"))
+        XCTAssertEqual(present("list_fonts", [:], result: "this Mac")?.target, "")
+    }
+
     func testAStillIsThePictureItDrewAtItsMoment() {
         let command = "\(checker.path) still \(scene.path) --at 3 --out /tmp/p/pose.png"
         let still = present("Bash", ["command": command], result: "/tmp/p/pose.png")

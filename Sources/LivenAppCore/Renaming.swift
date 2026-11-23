@@ -123,7 +123,7 @@ public enum Renaming {
         }
         for owner in owners {
             guard let table = file.value(at: owner) as? [String: Any] else { continue }
-            for key in ["in", "clip"] where table[key] as? String == old {
+            for key in ["in", "clip", "trace"] where table[key] as? String == old {
                 try file.set(new, at: SceneFile.Address(owner.steps + [.key(key)]))
             }
             // A boolean path built from the shape: each place in its `of` that names it.

@@ -115,7 +115,7 @@ final class UnderlingCompletionListView: NSView {
                     .font: muted, .paragraphStyle: detailStyle,
                     .foregroundColor: highlighted ? NSColor.alternateSelectedControlTextColor.withAlphaComponent(0.8) : tokens.muted,
                 ]
-                item.name.draw(in: NSRect(x: left, y: entry.y + 3, width: width, height: font.pointSize + 6),
+                item.shown.draw(in: NSRect(x: left, y: entry.y + 3, width: width, height: font.pointSize + 6),
                                withAttributes: nameAttributes)
                 item.detail.draw(in: NSRect(x: left, y: entry.y + font.pointSize + 8, width: width, height: muted.pointSize + 6),
                                  withAttributes: detailAttributes)

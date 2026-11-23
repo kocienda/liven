@@ -68,11 +68,11 @@ final class PaintingTests: XCTestCase {
         }
     }
 
-    func testTheOutlinesAKeyMayNameAreTheScenesNamedPathsRectsAndDiscs() throws {
-        let text = "size = [400, 300]\n\n[[shape]]\nkind = \"path\"\nid = \"road\"\nd = \"M 0 0 H 9\"\n\n[[shape]]\nkind = \"text\"\nid = \"word\"\ntext = \"hi\"\n\n[[shape]]\nkind = \"rect\"\nid = \"card\"\n\n[[shape]]\nkind = \"disc\"\n\n[template.round]\nkind = \"disc\"\n\n[[shape]]\nlike = \"round\"\nid = \"coin\"\n"
+    func testTheOutlinesAKeyMayNameAreTheScenesNamedPathsRectsDiscsAndTexts() throws {
+        let text = "size = [400, 300]\n\n[[shape]]\nkind = \"path\"\nid = \"road\"\nd = \"M 0 0 H 9\"\n\n[[shape]]\nkind = \"text\"\nid = \"word\"\ntext = \"hi\"\n\n[[shape]]\nkind = \"symbol\"\nid = \"star\"\nname = \"star.fill\"\n\n[[shape]]\nkind = \"rect\"\nid = \"card\"\n\n[[shape]]\nkind = \"disc\"\n\n[template.round]\nkind = \"disc\"\n\n[[shape]]\nlike = \"round\"\nid = \"coin\"\n"
         let file = try SceneFile(text: text)
-        XCTAssertEqual(FieldValue.outlines(in: file), ["road", "card", "coin"])
-        XCTAssertEqual(FieldValue.outlines(in: file, except: "shape[2]"), ["road", "coin"])
+        XCTAssertEqual(FieldValue.outlines(in: file), ["road", "word", "card", "coin"])
+        XCTAssertEqual(FieldValue.outlines(in: file, except: "shape[3]"), ["road", "word", "coin"])
         XCTAssertEqual(FieldValue.outlines(in: file, kinds: ["path"]), ["road"])
         // A clip chosen is the `id` written, and None takes it away.
         let clipped = try made(FieldValue.set("clip", named: "Clip", to: "card", of: "shape[0]"), on: text)

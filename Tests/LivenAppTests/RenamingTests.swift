@@ -118,8 +118,8 @@ final class RenamingTests: XCTestCase {
         XCTAssertEqual(try String(contentsOf: scene, encoding: .utf8), original)
     }
 
-    /// A path's `id` and every `clip` that masks with it, every move's `along` that travels it, one move or a list, and
-    /// every place in a boolean path's `of` that names it.
+    /// A path's `id` and every `clip` that masks with it, every `trace` drawn under it, every move's `along` that
+    /// travels it, one move or a list, and every place in a boolean path's `of` that names it.
     func testAShapeIsRenamedWithTheClipsAndTracksThatNameIt() throws {
         let text = """
             size = [800, 600]
@@ -142,6 +142,7 @@ final class RenamingTests: XCTestCase {
             at = [400, 300]
             size = [40, 40]
             clip = "road"
+            trace = "road"
             move = { at = 1, along = "road" }
 
             [[shape]]

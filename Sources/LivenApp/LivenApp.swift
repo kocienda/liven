@@ -288,6 +288,7 @@ enum MainMenu {
         // Delete is the Delete key, which the canvas hands to the same action.
         m.addItem(item("Delete", #selector(DocumentWindowController.deleteSelection(_:))))
         m.addItem(item("Duplicate", #selector(DocumentWindowController.duplicateSelection(_:)), "d"))
+        m.addItem(item(Outlining.name, #selector(DocumentWindowController.convertToPaths(_:))))
         m.addItem(.separator())
         m.addItem(item("Edit Prop", #selector(DocumentWindowController.editProp(_:))))
         return m

@@ -44,18 +44,21 @@ public enum Inserting {
         /// For a `picture`: the path as the scene writes it, and the picture's width in pixels.
         public var path: String?
         public var pixels: Double?
+        /// For a `text`: the face it is set in, by the name its `font` takes; the style's where nil.
+        public var font: String?
         /// Where the shape stands, in the frame; the frame's centre where nil.
         public var at: (x: Double, y: Double)?
 
-        public init(crop: String? = nil, path: String? = nil, pixels: Double? = nil, at: (x: Double, y: Double)? = nil) {
+        public init(crop: String? = nil, path: String? = nil, pixels: Double? = nil, font: String? = nil, at: (x: Double, y: Double)? = nil) {
             self.crop = crop
             self.path = path
             self.pixels = pixels
+            self.font = font
             self.at = at
         }
 
         public static func == (a: Given, b: Given) -> Bool {
-            a.crop == b.crop && a.path == b.path && a.pixels == b.pixels && a.at?.x == b.at?.x && a.at?.y == b.at?.y
+            a.crop == b.crop && a.path == b.path && a.pixels == b.pixels && a.font == b.font && a.at?.x == b.at?.x && a.at?.y == b.at?.y
         }
     }
 
@@ -118,6 +121,7 @@ public enum Inserting {
             break
         }
         keys += start.keys
+        if kind == "text", let font = given.font { keys.append(("font", font)) }
         let at = given.at ?? (x: width / 2, y: height / 2)
         keys.append(("at", [Int(at.x.rounded()), Int(at.y.rounded())]))
         keys.append(("size", size))

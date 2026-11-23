@@ -6,7 +6,8 @@
 // work and a file somebody else changed meanwhile is never written over. A third tool, `draw_frame`, changes nothing:
 // it draws a moment of the scene as it stands and answers with the picture, so the model can look at its own work.
 // A fourth, `take_member`, copies a member of Shared beside the scene, as `liven take` does, so the model can use it
-// without reaching the library folder itself.
+// without reaching the library folder itself. A fifth, `list_fonts`, answers with the fonts a text shape may name, as
+// `liven fonts` prints them, so the model can find a face the user has not named.
 //
 // The request body, the event-stream reader and the tool loop are plain logic, run here over any `MessageStream`;
 // the app's is `URLSession`, and the tests' is recorded streams, with no network.
@@ -45,7 +46,7 @@ public enum AnthropicAPI {
         return headers
     }
 
-    /// The four tools, streamed as the model writes them; their input is checked here before it is used.
+    /// The five tools, streamed as the model writes them; their input is checked here before it is used.
     public static let tools: [[String: Any]] = [
         [
             "name": "replace_in_scene",
@@ -90,11 +91,21 @@ public enum AnthropicAPI {
         ],
         [
             "name": "take_member",
-            "description": "Take a member of Shared, a prop or a picture of the library's, beside the scene, so the scene can use it: it is copied with the files it carries. Where the scene already has a member of that name, that one is used and nothing is copied. Changes nothing in the scene file; the answer says how to use the member.",
+            "description": "Take a member of Shared, a prop, a picture or a font of the library's, beside the scene, so the scene can use it: it is copied with the files it carries. Where the scene already has a member of that name, that one is used and nothing is copied. Changes nothing in the scene file; the answer says how to use the member.",
             "input_schema": [
                 "type": "object",
                 "properties": ["name": ["type": "string", "description": "The member's name, as the cast lists it."]],
                 "required": ["name"],
+                "additionalProperties": false,
+            ] as [String: Any],
+            "eager_input_streaming": true,
+        ],
+        [
+            "name": "list_fonts",
+            "description": "List the fonts a `text` shape's `font` can name: those beside the scene first, then the library's, then the Mac's, each by the name `font` takes and the name a person reads. The whole list is long, so give `matching` whenever you know part of the name. Changes nothing.",
+            "input_schema": [
+                "type": "object",
+                "properties": ["matching": ["type": "string", "description": "Part of a face's name or its family's, in any case, such as `garamond` or `script`: only the faces that hold it are listed."]],
                 "additionalProperties": false,
             ] as [String: Any],
             "eager_input_streaming": true,
@@ -117,6 +128,10 @@ public enum AnthropicAPI {
             Each message from the user gives the scene file's path and its text as it stands, then what they want. Change the scene to do it, only with the two tools that change it: replace_in_scene for part of the file, write_scene for the whole of it. The scene may be empty, and then you write it. Keep the file's comments, and keep it a scene the engine reads.
 
             \(ClaudeCode.naming)
+
+            \(ClaudeCode.lettering)
+
+            To find a face the user has not named, call list_fonts, with `matching` a part of its name where you know one: it lists the fonts `font` can name, those beside the scene first, then the library's, then the Mac's.
 
             \(ClaudeCode.casting(writesFiles: false))
             To take a member of Shared, call take_member with its name.
@@ -307,6 +322,7 @@ public struct MessageReader {
         switch name {
         case "replace_in_scene", "write_scene": return scene
         case "take_member": return input["name"] as? String ?? ""
+        case "list_fonts": return input["matching"] as? String ?? ""
         case "draw_frame":
             func said(_ key: String) -> String {
                 if let number = input[key] as? NSNumber, CFGetTypeID(number) != CFBooleanGetTypeID() { return "\(PromptContext.seconds(number.doubleValue)) s" }
@@ -368,8 +384,23 @@ public struct SceneTools {
         guard let input else { return ("INVALID_JSON: the tool's input did not read as JSON; send the call again.", true, nil) }
         if name == "draw_frame" { return drawFrame(input) }
         if name == "take_member" { return takeMember(input) }
+        if name == "list_fonts" { return listFonts(input) }
         let (answer, isError) = change(name, input)
         return (answer, isError, nil)
+    }
+
+    /// The fonts the scene may name, as `liven fonts` prints them for it: its own `fonts/`, the library's, then the
+    /// Mac's; with `matching`, the faces whose name, readable name or family holds it.
+    func listFonts(_ input: [String: Any]) -> (answer: String, isError: Bool, picture: Data?) {
+        if let other = input["matching"], !(other is String) { return ("list_fonts takes `matching`, a string, or nothing.", true, nil) }
+        let catalog = FontCatalog(beside: file.url.map { Cast.fontsFolder(of: $0) }, library: options.fonts)
+        var faces = catalog.faces
+        let word = (input["matching"] as? String ?? "").trimmingCharacters(in: .whitespaces).lowercased()
+        if !word.isEmpty {
+            faces = faces.filter { face in [face.name, face.display, face.family].contains { $0.lowercased().contains(word) } }
+            if faces.isEmpty { return ("No font's name holds `\(word)`. Call list_fonts with another word, or with none for every font.", false, nil) }
+        }
+        return (FontCatalog.text(fonts: faces).joined(separator: "\n"), false, nil)
     }
 
     /// A member of Shared taken beside the scene, as `liven take` takes it; the scene file is not changed.

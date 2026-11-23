@@ -104,7 +104,7 @@ import LivenKit
             })
             return [LabelRow(field.label, pop)]
 
-        case .word, .path:
+        case .word, .path, .font:
             return [entry({ FieldValue.text($0) }) { .some(FieldValue.word($0)) }]
 
         case .crop:

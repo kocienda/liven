@@ -1,7 +1,8 @@
 // The pictures the Cast panel shows beside each member's name: a prop drawn by the engine with its params' defaults
-// in the scene's style, and a picture member as its image file reads. Each is fitted whole into one small frame,
-// clear round it.
+// in the scene's style, a picture member as its image file reads, and a font member as its face's name set in that
+// face. Each is fitted whole into one small frame, clear round it.
 
+import AppKit
 import CoreGraphics
 import Foundation
 import ImageIO
@@ -26,6 +27,32 @@ public enum LibraryPictures {
         guard let source = CGImageSourceCreateWithURL(file as CFURL, nil),
               let image = CGImageSourceCreateImageAtIndex(source, 0, [kCGImageSourceShouldCacheImmediately: true] as CFDictionary) else { return nil }
         return fit(image)
+    }
+
+    /// A font member: the name of its file's first face, set in that face in `ink`, as large as fits the frame with
+    /// a margin. Nil where the file holds no face.
+    public static func font(_ file: URL, ink: CGColor = CGColor(gray: 0.56, alpha: 1)) -> CGImage? {
+        guard let face = FontCatalog.faces(in: file).first else { return nil }
+        return name(of: face, ink: ink)
+    }
+
+    /// A face's readable name set in the face itself, fitted; or `words` in its place, where the whole name would
+    /// be too small to read.
+    public static func name(of face: FontCatalog.Face, words: String? = nil, ink: CGColor = CGColor(gray: 0.56, alpha: 1)) -> CGImage? {
+        guard let context = context() else { return nil }
+        let size = 48.0
+        let font = face.font(size)
+        let color = NSColor(cgColor: ink) ?? .gray
+        let line = CTLineCreateWithAttributedString(NSAttributedString(string: words ?? face.display, attributes: [.font: font, .foregroundColor: color]))
+        let bounds = CTLineGetBoundsWithOptions(line, .useGlyphPathBounds)
+        guard bounds.width > 0, bounds.height > 0 else { return nil }
+        let margin = 10.0
+        let scale = min((Double(width) - 2 * margin) / bounds.width, (Double(height) - 2 * margin) / bounds.height)
+        context.translateBy(x: Double(width) / 2, y: Double(height) / 2)
+        context.scaleBy(x: scale, y: scale)
+        context.textPosition = CGPoint(x: -bounds.midX, y: -bounds.midY)
+        CTLineDraw(line, context)
+        return context.makeImage()
     }
 
     /// The frame of `drawing` at `t`, fitted.

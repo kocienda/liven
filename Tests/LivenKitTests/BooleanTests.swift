@@ -107,8 +107,8 @@ final class BooleanTests: XCTestCase {
                        "`shape[2].of[1]` names `nowhere`, which no shape's `id` is (there are: a, b, made)")
         XCTAssertEqual(message(pair + result("union", "[\"a\", \"made\"]")),
                        "`shape[2].of[1]` names this path itself: a path is built from other shapes")
-        XCTAssertEqual(message(pair + "\n[[shape]]\nkind = \"text\"\nid = \"word\"\ntext = \"hi\"\nat = [0, 0]\nsize = 20\n" + result("union", "[\"a\", \"word\"]")),
-                       "`shape[3].of[1]` names `word`, a `text`, which has no outline; a `path`, a `rect` and a `disc` have one")
+        XCTAssertEqual(message(pair + "\n[[shape]]\nkind = \"symbol\"\nid = \"word\"\nname = \"star.fill\"\nat = [0, 0]\nsize = 20\n" + result("union", "[\"a\", \"word\"]")),
+                       "`shape[3].of[1]` names `word`, a `symbol`, which has no outline; a `path`, a `rect`, a `disc` and a `text` have one")
         let loop = pair + result("union", "[\"a\", \"other\"]") + "\n[[shape]]\nkind = \"path\"\nid = \"other\"\nop = \"union\"\nof = [\"b\", \"made\"]\n"
         XCTAssertEqual(message(loop), "`shape[2].of` is built, through another path built by `op`, from itself")
         XCTAssertEqual(message(pair + result("union", "[\"a\", \"b\"]") + "\n[[shape]]\nkind = \"rect\"\nat = [0, 0]\nsize = [5, 5]\nmove = { at = 1, along = \"made\" }\n"),

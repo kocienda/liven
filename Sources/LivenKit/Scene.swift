@@ -102,6 +102,9 @@ public final class Scene: Drawing {
         var parent: Int?
         /// The shape whose outline it is drawn inside, as that shape stands in each frame: an index into `actors`.
         var clip: Int? = nil
+        /// The shape whose stroke it is drawn under, `width` wide, as far as that shape's own `draw` has reached:
+        /// an index into `actors`.
+        var trace: (shape: Int, width: Double)? = nil
         /// For a `path` built by `op`: the shapes it combines, in order, as indices into `actors`.
         var operands: [Int] = []
         var blink: Blink?
@@ -138,6 +141,9 @@ public final class Scene: Drawing {
     /// The names `liven check` notes as saying nothing: a shape the scene file writes that has an act but no `id`,
     /// and an `id` or group name of one or two characters. A note, never a refusal: the scene draws as it is.
     let namingNotes: [String]
+    /// What `liven check` notes of the style's face when neither a `fonts/` folder nor the Mac has it: the type set
+    /// in it is drawn in the system's bold. A note, never a refusal; a `text` shape's own `font` is refused instead.
+    let fontNote: String?
     /// True for a scene in which nothing moves: no shape or group it draws, a prop's included, flies, appears,
     /// moves, tucks, exits, blinks or types, none is a shape that moves while it stands (`Shape.moves`), and the
     /// ground does not clear. `end` does not enter into it: a still with `end = 4` holds for four seconds as a
@@ -150,9 +156,9 @@ public final class Scene: Drawing {
 
     static let glow = 0.3
     /// The keys every shape takes, beside its kind's own.
-    public static let shapeKeys = ["kind", "like", "id", "at", "corner", "size", "tilt", "index", "shadow", "in", "on", "clip", "fly", "appear", "enter", "move", "accent", "draw", "tuck", "exit", "leave", "blink", "type", "hide", "lock"]
+    public static let shapeKeys = ["kind", "like", "id", "at", "corner", "size", "tilt", "index", "shadow", "in", "on", "clip", "trace", "trace_width", "fly", "appear", "enter", "move", "accent", "draw", "tuck", "exit", "leave", "blink", "type", "hide", "lock"]
     /// The keys a group takes, and with `prop`, `id` and `with` a prop's use.
-    public static let groupKeys = ["at", "tilt", "scale", "in", "on", "clip", "fit", "fly", "appear", "enter", "move", "accent", "exit", "leave", "blink", "hide", "lock"]
+    public static let groupKeys = ["at", "tilt", "scale", "in", "on", "clip", "trace", "trace_width", "fit", "fly", "appear", "enter", "move", "accent", "exit", "leave", "blink", "hide", "lock"]
 
     public init(_ t: Table, _ env: Env) throws {
         self.env = env
@@ -343,7 +349,7 @@ public final class Scene: Drawing {
         }
         /// A shape's `draw`s, one table or a list, and the draw an `enter` or `leave` move makes. Each trims the
         /// stroke, so a shape with no outline or no stroke is refused.
-        func readDraws(_ s: Table, shape: Shape, kind: String, base: SceneFile.Address?) throws -> [Draw] {
+        func readDraws(_ s: Table, shape: Shape, kind: String, base: SceneFile.Address?, traced: Bool = false) throws -> [Draw] {
             // Each entry with the key it is under, its address, and the move it is from.
             var entries: [(Table, String, SceneFile.Address?, MoveUse?)] = []
             let written: [(Any, Int?)]
@@ -363,9 +369,11 @@ public final class Scene: Drawing {
             }
             guard let key = entries.first?.1 else { return [] }
             guard let outlined = shape as? Outlined else {
-                throw LivenError("\(s.here(key)): a `\(kind)` has no outline to draw; a `path`, a `rect` and a `disc` have one")
+                throw LivenError("\(s.here(key)): a `\(kind)` has no outline to draw; a `path`, a `rect`, a `disc` and a `text` have one")
             }
-            guard outlined.paint.stroke != nil else {
+            // Text needs no stroke to be drawn: a `draw` writes its letters on and fills each as it is finished.
+            // Nor does a shape a `trace` names: its draw times what is shown under its line, stroke or none.
+            guard outlined.paint.stroke != nil || shape is Word || traced else {
                 throw LivenError("\(s.here(key)) draws the stroke, and this `\(kind)` has none: give it `stroke`, or `fill = false` for its outline in `ink`")
             }
             return try entries.map { c, _, address, named in
@@ -634,13 +642,18 @@ public final class Scene: Drawing {
         for i in groupRest.indices { try settleGroup(i) }
         for n in shapeRest.indices { try settleShape(n) }
 
-        /// The `path` shape an `along` names by its `id`, its outline measured about its centre at its resting size;
-        /// nil for a value that is no shape's `id`, which is then read as path data.
+        /// The `path` or `text` shape an `along` names by its `id`, its outline measured about its centre at its
+        /// resting size; nil for a value that is no shape's `id`, which is then read as path data.
         func track(_ value: String, _ key: String) throws -> Along? {
             guard let n = ids[value] else { return nil }
             let r = shapeRest[n]
+            if let word = r.shape as? Word {
+                let measure = PathMeasure(word.outline(w: r.w, h: r.h))
+                guard measure.length > 0 else { throw LivenError("\(key) names `\(value)`, whose outline has no length to travel") }
+                return .shape(n, measure, key: key, name: value)
+            }
             guard let path = r.shape as? PathShape else {
-                throw LivenError("\(key) names `\(value)`, a `\(r.kind)`: a move travels along a `path`")
+                throw LivenError("\(key) names `\(value)`, a `\(r.kind)`: a move travels along a `path` or a `text`")
             }
             if path.op != nil { throw LivenError("\(key) names `\(value)`, a path built by `op`: a move travels along a path written with `d`") }
             let measure = PathMeasure(path.outline(w: r.w, h: r.h))
@@ -656,9 +669,34 @@ public final class Scene: Drawing {
             }
             if n == own { throw LivenError("\(t.here("clip")) names this shape itself: a clip is another shape's outline") }
             guard shapeRest[n].shape is Outlined else {
-                throw LivenError("\(t.here("clip")) names `\(name)`, a `\(shapeRest[n].kind)`, which has no outline to clip to; a `path`, a `rect` and a `disc` have one")
+                throw LivenError("\(t.here("clip")) names `\(name)`, a `\(shapeRest[n].kind)`, which has no outline to clip to; a `path`, a `rect`, a `disc` and a `text` have one")
             }
             return n
+        }
+
+        /// The shape a `trace` names by its `id`, checked as a `clip`'s is, and the width of the line it is traced
+        /// with: `trace_width`, or the named shape's own stroke width.
+        func traceShape(_ t: Table, own: Int?) throws -> (shape: Int, width: Double)? {
+            guard let name = try t.string("trace") else {
+                if t.values["trace_width"] != nil { throw LivenError("\(t.here("trace_width")) needs `trace`: the `id` of the shape whose line it is the width of") }
+                return nil
+            }
+            guard let n = ids[name] else {
+                throw LivenError("\(t.here("trace")) names `\(name)`, which no shape's `id` is" + (ids.isEmpty ? "" : " (there are: \(ids.keys.sorted().joined(separator: ", ")))"))
+            }
+            if n == own { throw LivenError("\(t.here("trace")) names this shape itself: a trace is another shape's line") }
+            guard let outlined = shapeRest[n].shape as? Outlined else {
+                throw LivenError("\(t.here("trace")) names `\(name)`, a `\(shapeRest[n].kind)`, which has no outline to trace; a `path`, a `rect`, a `disc` and a `text` have one")
+            }
+            let width = try t.number("trace_width", or: outlined.paint.width)
+            guard width > 0 else { throw LivenError("\(t.here("trace_width")) is more than 0: the line's width in pixels") }
+            return (n, width)
+        }
+
+        /// The shapes some `trace` names, whose `draw` needs no stroke.
+        var traced: Set<Int> = []
+        for r in shapeRest + groupRest {
+            if let name = try r.table.string("trace"), let n = ids[name] { traced.insert(n) }
         }
 
         /// The shapes a boolean path's `of` names, in order: each a shape with an outline, and not the path itself.
@@ -670,7 +708,7 @@ public final class Scene: Drawing {
                 }
                 if n == own { throw LivenError("`\(s.path).of[\(i)]` names this path itself: a path is built from other shapes") }
                 guard shapeRest[n].shape is Outlined else {
-                    throw LivenError("`\(s.path).of[\(i)]` names `\(name)`, a `\(shapeRest[n].kind)`, which has no outline; a `path`, a `rect` and a `disc` have one")
+                    throw LivenError("`\(s.path).of[\(i)]` names `\(name)`, a `\(shapeRest[n].kind)`, which has no outline; a `path`, a `rect`, a `disc` and a `text` have one")
                 }
                 return n
             }
@@ -687,7 +725,7 @@ public final class Scene: Drawing {
             }
             groups.append(Actor(
                 name: groupNames[i], shape: nil, x: r.x, y: r.y, w: r.w, h: r.h, tilt: r.tilt, index: 0, shadow: false,
-                enter: try readEnter(r.table, x: r.x, y: r.y, base: r.address), moves: try readMoves(r.table, aspect: nil, group: true, base: r.address, track: track), accents: try readAccents(r.table, group: true, base: r.address), tuck: nil, exit: try readExit(r.table, base: r.address), parent: r.parent, clip: try clipShape(r.table, own: nil), blink: try readBlink(r.table), prop: groupProps[i], address: r.address,
+                enter: try readEnter(r.table, x: r.x, y: r.y, base: r.address), moves: try readMoves(r.table, aspect: nil, group: true, base: r.address, track: track), accents: try readAccents(r.table, group: true, base: r.address), tuck: nil, exit: try readExit(r.table, base: r.address), parent: r.parent, clip: try clipShape(r.table, own: nil), trace: try traceShape(r.table, own: nil), blink: try readBlink(r.table), prop: groupProps[i], address: r.address,
                 hide: try r.table.bool("hide"), lock: try r.table.bool("lock")))
             // A prop's use with no `id` is named for its prop and its count, `phone#1`; drawn alone it is written nowhere.
             guard r.address != nil else { continue }
@@ -724,7 +762,7 @@ public final class Scene: Drawing {
             actors.append(Actor(
                 name: "\(r.kind) \(n + 1)", shape: shape, x: r.x, y: r.y, w: r.w, h: r.h, tilt: r.tilt,
                 index: try s.number("index", or: Double(n)), shadow: try s.bool("shadow", or: true),
-                enter: enter, moves: moves, accents: try readAccents(s, group: false, base: r.address), draws: try readDraws(s, shape: shape, kind: r.kind, base: r.address), tuck: tuck, exit: exit, parent: r.parent, clip: try clipShape(s, own: n), operands: try operands(s, shape, own: n), blink: try readBlink(s), type: try readType(s, characters: shape.characters), address: r.address, kind: r.kind,
+                enter: enter, moves: moves, accents: try readAccents(s, group: false, base: r.address), draws: try readDraws(s, shape: shape, kind: r.kind, base: r.address, traced: traced.contains(n)), tuck: tuck, exit: exit, parent: r.parent, clip: try clipShape(s, own: n), trace: try traceShape(s, own: n), operands: try operands(s, shape, own: n), blink: try readBlink(s), type: try readType(s, characters: shape.characters), address: r.address, kind: r.kind,
                 hide: try s.bool("hide"), lock: try s.bool("lock")))
             // A prop's shapes are the prop file's to name, and take no `id` in the scene.
             if r.address != nil, r.parent.flatMap({ groupProps[$0] }) == nil {
@@ -739,6 +777,9 @@ public final class Scene: Drawing {
         self.actors = actors
         self.groups = groups
         self.namingNotes = namingNotes
+        let face = env.style.font
+        fontNote = env.fontCatalog.styleFont(env.style, 12) != nil ? nil
+            : "note: no font `\(face)`, the style's, in `fonts/` beside the scene, in the library's `fonts/` or on this Mac; its type is drawn in the system's bold (the scene draws as it is)"
 
         // A track is followed where it is drawn, so it may not itself be finding its place from a track: neither the
         // shape nor any group it is in travels along a named shape. That also keeps a thing off a track inside it.
@@ -1040,6 +1081,8 @@ public final class Scene: Drawing {
         guard let outlined = actors[n].shape as? Outlined, let (p, _) = framePose(actors[n], t) else { return nil }
         var rule = CGPathFillRule.winding
         var path = p.path ?? outlined.outline(w: p.w, h: p.h)
+        // A line of text that is typing on gives the outline of the letters it shows.
+        if let word = outlined as? Word, let shown = typed(actors[n], t), shown < word.text.count { path = word.outline(h: p.h, shown: shown) }
         if let shape = outlined as? PathShape {
             rule = shape.op == nil ? shape.rule : .winding
             if let o = p.outline { path = shape.outline(o, w: p.w, h: p.h) }
@@ -1114,6 +1157,7 @@ public final class Scene: Drawing {
             if let path = track.shape as? PathShape, p.outline != nil || p.w != track.w || p.h != track.h {
                 measure = PathMeasure(path.outline(p.outline ?? path.data, w: p.w, h: p.h))
             }
+            if let word = track.shape as? Word, p.h != track.h { measure = PathMeasure(word.outline(w: p.w, h: p.h)) }
             let (q, angle) = measure.locate(share * measure.length)
             let r = p.tilt * .pi / 180
             var x = p.x + q.x * cos(r) - q.y * sin(r), y = p.y + q.x * sin(r) + q.y * cos(r)
@@ -1196,7 +1240,7 @@ public final class Scene: Drawing {
             if shown == 0 { continue }
             var land = 0.0
             if case .fly(let e) = a.enter { land = e.land } else if case .appear(let e) = a.enter { land = e.at }
-            let frame = ShapeFrame(w: p.w, h: p.h, alpha: p.alpha, morph: p.morph, sinceLand: since, t: t, land: land, gone: Scene.gone(a, groups: groups), restW: a.parent == nil ? a.w : a.w * restScale(a), typed: shown.flatMap { $0 < (shape.characters ?? 0) ? $0 : nil }, scale: scale, drawn: drawn(a, t), outline: p.outline, path: p.path)
+            let frame = ShapeFrame(w: p.w, h: p.h, alpha: p.alpha, morph: p.morph, sinceLand: since, t: t, land: land, gone: Scene.gone(a, groups: groups), restW: a.parent == nil ? a.w : a.w * restScale(a), typed: shown.flatMap { $0 < (shape.characters ?? 0) ? $0 : nil }, scale: scale, drawn: drawn(a, t), outline: p.outline, path: p.path, draws: !a.draws.isEmpty)
             ctx.saveGState()
             if !clip(ctx, a, t) {
                 ctx.restoreGState()
@@ -1226,19 +1270,34 @@ public final class Scene: Drawing {
     }
 
     /// Narrows `ctx` to the outlines an actor is drawn inside at `t`: its own `clip` and every group's it is in, each
-    /// shape's outline as it stands then, hidden or not. False when a clipping shape is not in the frame, which
-    /// leaves nothing of the actor to draw.
+    /// shape's outline as it stands then, hidden or not; and to the lines it is drawn under, its own `trace` and
+    /// every group's, each the named shape's outline stroked `trace_width` wide as far as that shape's `draw` has
+    /// reached. False when a clipping or traced shape is not in the frame, or none of a traced line is drawn yet,
+    /// which leaves nothing of the actor to draw.
     func clip(_ ctx: CGContext, _ a: Actor, _ t: Double) -> Bool {
         var masks = a.clip.map { [$0] } ?? []
+        var lines = a.trace.map { [$0] } ?? []
         var up = a.parent
         while let i = up {
             if let c = groups[i].clip { masks.append(c) }
+            if let l = groups[i].trace { lines.append(l) }
             up = groups[i].parent
         }
         for n in masks {
             guard let (path, rule) = frameOutline(n, t) else { return false }
             ctx.addPath(path)
             ctx.clip(using: rule)
+        }
+        for (n, width) in lines {
+            let share = drawn(actors[n], t)
+            guard share > 0, var (path, _) = frameOutline(n, t) else { return false }
+            if share < 1 {
+                guard let part = PathMeasure(path).trimmed(to: share) else { return false }
+                path = part
+            }
+            let paint = (actors[n].shape as? Outlined)?.paint
+            ctx.addPath(path.copy(strokingWithWidth: width, lineCap: paint?.cap ?? .round, lineJoin: paint?.join ?? .round, miterLimit: 10))
+            ctx.clip()
         }
         return true
     }
@@ -1326,6 +1385,7 @@ public final class Scene: Drawing {
             out.append("note: names that say nothing; give each thing an `id` that says what it is, such as `ivory-die` (the scene draws as it is):")
             out += namingNotes.map { "  " + $0 }
         }
+        if let fontNote { out.append(fontNote) }
         return out
     }
 }

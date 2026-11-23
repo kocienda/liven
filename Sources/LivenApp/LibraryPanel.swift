@@ -1,10 +1,11 @@
-// The Cast, the sidebar's second tab: the members a scene can put on screen, props and pictures, in two parts.
+// The Cast, the sidebar's second tab: the members a scene can put on screen, props, pictures and fonts, in two parts.
 // "This Scene" is what stands beside the open scene (`Cast.members(of:)`); "Shared" is the library folder's
 // (`Library.members`). Each member is a picture, drawn by `LibraryPictures`, over its name and its note. The panel
 // holds no state of its own: what it shows is what the folders hold, read again whenever one of them changes, so a
 // file a person or a model adds appears. With no library folder chosen, Shared says so beside a Choose… button.
 //
-// An image dropped on a part joins it, copied into that part's `pictures/`. A member's menu inserts it in the scene,
+// An image dropped on a part joins it, copied into that part's `pictures/`, and a font file into its `fonts/`. A
+// font's picture is its name in its own face. A member's menu inserts it in the scene,
 // edits its note, and for one of This Scene copies it to Shared or updates it from there, asking before replacing a
 // file that differs; a picture is also renamed, which carries every path in the scene that names it as one undo
 // step, and moved to the Trash, said first where the scene still uses it. Styles and templates are not cast: the
@@ -39,6 +40,9 @@ final class LibraryPanel: NSView {
     var onInsert: (URL) -> Void = { _ in }
     /// A picture to add to the scene at the centre of its frame: a double-click on one, or Insert in Scene.
     var onInsertPicture: (URL) -> Void = { _ in }
+    /// A font to use in the scene: a double-click on one, or Insert in Scene. A lone text shape selected is set in
+    /// it, and otherwise a line of text in it is added.
+    var onInsertFont: (URL) -> Void = { _ in }
     /// A prop to open in a window of its own, and whether it is the scene's own: Edit Prop from a prop's menu, or
     /// a double-click on one of This Scene.
     var onEdit: (URL, Bool) -> Void = { _, _ in }
@@ -135,22 +139,22 @@ final class LibraryPanel: NSView {
             let members = Cast.members(of: scene)
             files += members.flatMap(Self.files)
             add(part(.scene, [head(Part.scene.title), grid(members.map { item($0, .scene) },
-                                                           none: "Nothing beside this scene yet. Drop an image here to add a picture.")]))
+                                                           none: "Nothing beside this scene yet. Drop an image here to add a picture, or a font file to add a font.")]))
         }
         if let library {
             let members = library.members
             files += members.flatMap(Self.files)
             add(part(.shared, [head(Part.shared.title), grid(members.map { item($0, .shared) },
-                                                             none: "Nothing shared yet. Drop an image here, or add a member of This Scene from its menu.")]),
+                                                             none: "Nothing shared yet. Drop an image or a font file here, or add a member of This Scene from its menu.")]),
                 above: 10)
         } else {
             let choose = NSButton(title: "Choose…", target: nil, action: #selector(AppDelegate.chooseLibraryFolder(_:)))
             add(part(.shared, [head(Part.shared.title),
-                               note("No library folder is chosen. A library holds the props and pictures every scene can use.", width: Self.width), choose]),
+                               note("No library folder is chosen. A library holds the props, pictures and fonts every scene can use.", width: Self.width), choose]),
                 above: 10)
         }
 
-        let folders = library?.watched(scene: scene) ?? scene.map { [Library.propsFolder(of: $0), Cast.picturesFolder(of: $0)] } ?? []
+        let folders = library?.watched(scene: scene) ?? scene.map { [Library.propsFolder(of: $0), Cast.picturesFolder(of: $0), Cast.fontsFolder(of: $0)] } ?? []
         let watched = folders + files
         if let watcher { watcher.watch(watched) } else { watcher = PathWatcher(watched) { [weak self] in self?.filesChanged() } }
     }
@@ -222,6 +226,7 @@ final class LibraryPanel: NSView {
             case (.prop, .scene): self?.onEdit(item.member.file, true)
             case (.prop, .shared): self?.onInsert(item.member.file)
             case (.picture, _): self?.onInsertPicture(item.member.file)
+            case (.font, _): self?.onInsertFont(item.member.file)
             }
         }
         picture(for: view)
@@ -242,6 +247,12 @@ final class LibraryPanel: NSView {
         case .picture:
             key = "picture \(file.path)"
             draw = { LibraryPictures.picture(file) }
+        case .font:
+            // Its name in the label's colour, which the appearance decides: the well is clear behind it.
+            let dark = effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+            let ink = CGColor(gray: dark ? 0.92 : 0.12, alpha: 1)
+            key = "font \(file.path) \(dark)"
+            draw = { LibraryPictures.font(file, ink: ink) }
         }
         if let drawn = pictures[key] {
             view.image = drawn
@@ -263,6 +274,12 @@ final class LibraryPanel: NSView {
         let picture = NSImage(cgImage: image, size: Self.picture)
         pictures[key] = picture
         wells[key]?.forEach { $0.image = picture }
+    }
+
+    /// A font's name is drawn in the appearance's ink, so it is drawn again when the appearance changes.
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        if listed { list() }
     }
 
     // MARK: a drop
@@ -288,6 +305,14 @@ final class LibraryPanel: NSView {
         switch part {
         case .scene: return scene.map(Library.propsFolder(of:))
         case .shared: return library?.folder(.props)
+        }
+    }
+
+    /// The `fonts/` of a part, where it has one.
+    private func fontsFolder(of part: Part) -> URL? {
+        switch part {
+        case .scene: return scene.map(Cast.fontsFolder(of:))
+        case .shared: return library?.folder(.fonts)
         }
     }
 
@@ -318,7 +343,9 @@ final class LibraryPanel: NSView {
     override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation { draggingUpdated(sender) }
 
     override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation {
-        guard let file = dropped(sender), Cast.isImage(file), let part = part(at: sender.draggingLocation) else { return [] }
+        guard let file = dropped(sender), let part = part(at: sender.draggingLocation) else { return [] }
+        if Cast.isFont(file) { return fontsFolder(of: part) != nil ? .copy : [] }
+        guard Cast.isImage(file) else { return [] }
         if Dropping.isDrawing(file) { return propsFolder(of: part) != nil ? .copy : [] }
         guard picturesFolder(of: part) != nil else { return [] }
         return .copy
@@ -328,8 +355,10 @@ final class LibraryPanel: NSView {
         if let file = dropped(sender), Dropping.isDrawing(file), let part = part(at: sender.draggingLocation), let props = propsFolder(of: part) {
             return importDrawing(file, into: props, part: part)
         }
-        guard let file = dropped(sender), let part = part(at: sender.draggingLocation), let folder = picturesFolder(of: part) else { return false }
-        switch Dropping.onPanel(file, into: folder, part: part.title) {
+        guard let file = dropped(sender), let part = part(at: sender.draggingLocation) else { return false }
+        let font = Cast.isFont(file)
+        guard let folder = font ? fontsFolder(of: part) : picturesFolder(of: part) else { return false }
+        switch font ? Dropping.onPanel(font: file, into: folder, part: part.title) : Dropping.onPanel(file, into: folder, part: part.title) {
         case .nothing(let why):
             onNotice(why)
             return false
@@ -337,7 +366,7 @@ final class LibraryPanel: NSView {
             guard Asking.replace("Replace `\(copy.name)` in \(part.title)?", copy.differing) else { return false }
             do {
                 try copy.perform()
-                onNotice("Added `\(copy.name)` to \(part.title).")
+                onNotice(font ? Dropping.added(font: copy, to: part.title) : "Added `\(copy.name)` to \(part.title).")
                 filesChanged()
                 return true
             } catch {
@@ -364,6 +393,7 @@ final class LibraryPanel: NSView {
         switch member.kind {
         case .prop: add("Edit Prop", #selector(editProp(_:)))
         case .picture: add("Rename…", #selector(rename(_:)))
+        case .font: break
         }
         add("Edit Note…", #selector(editNote(_:)))
         if item.part == .scene {
@@ -372,7 +402,7 @@ final class LibraryPanel: NSView {
             // Offered only where Shared has a member of the name and a file of it differs from the scene's.
             add("Update from Shared", #selector(updateFromShared(_:)), enabled: update(member) != nil)
         }
-        if member.kind == .picture {
+        if member.kind != .prop {
             menu.addItem(.separator())
             add("Move to Trash…", #selector(moveToTrash(_:)))
         }
@@ -386,6 +416,7 @@ final class LibraryPanel: NSView {
         switch member.kind {
         case .prop: onInsert(member.file)
         case .picture: onInsertPicture(member.file)
+        case .font: onInsertFont(member.file)
         }
     }
 
@@ -444,8 +475,10 @@ final class LibraryPanel: NSView {
         let removal = PictureRemoval(item.member, in: item.part == .scene ? scene : nil)
         let alert = NSAlert()
         alert.messageText = "Move `\(item.member.name)` to the Trash?"
+        let what = item.member.kind == .font ? "Its font file" : "Its image"
         alert.informativeText = removal.uses == 0
-            ? "Its image" + (removal.files.count > 1 ? " and its note go" : " goes") + " to the Trash."
+            ? what + (removal.files.count > 1 ? " and its note go" : " goes") + " to the Trash."
+                + (item.member.kind == .font && item.part == .scene ? " A text shape that names one of its faces finds it in Shared or on this Mac, or is refused." : "")
             : "This scene names it in \(removal.uses == 1 ? "one place" : "\(removal.uses) places"), which will draw nothing until they name another picture."
         alert.addButton(withTitle: "Move to Trash")
         alert.addButton(withTitle: "Cancel")
@@ -487,6 +520,7 @@ final class LibraryPanel: NSView {
         switch member.kind {
         case .prop: return ((try? library.update(member.file)) ?? nil).map(Copying.init)
         case .picture: return ((try? library.update(picture: member.file)) ?? nil).map(Copying.init)
+        case .font: return ((try? library.update(font: member.file)) ?? nil).map(Copying.init)
         }
     }
 
@@ -498,6 +532,7 @@ final class LibraryPanel: NSView {
             switch member.kind {
             case .prop: return Copying(try library.add(member.file))
             case .picture: return Copying(try library.add(picture: member.file))
+            case .font: return Copying(try library.add(font: member.file))
             }
         }
     }

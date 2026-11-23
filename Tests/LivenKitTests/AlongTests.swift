@@ -135,7 +135,7 @@ final class AlongTests: XCTestCase {
         XCTAssertEqual(message(dot("move = { at = 1, along = \"M 5 5\" }")),
                        "`shape[0].move.along` has no length to travel")
         XCTAssertEqual(message(dot("") + "\n[[shape]]\nkind = \"rect\"\nat = [0, 0]\nsize = [5, 5]\nmove = { at = 1, along = \"dot\" }\n"),
-                       "`shape[1].move.along` names `dot`, a `rect`: a move travels along a `path`")
+                       "`shape[1].move.along` names `dot`, a `rect`: a move travels along a `path` or a `text`")
         let track = "\n[[shape]]\nkind = \"path\"\nid = \"road\"\nd = \"M 0 0 H 9\"\nat = [0, 0]\nsize = [9, 9]\n"
         XCTAssertEqual(message(track + "move = { at = 1, along = \"road\" }\n"),
                        "`shape[0].move.along` names `road`, which travels along a shape itself, or is in a group that does: a track follows no track")

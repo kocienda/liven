@@ -115,7 +115,7 @@ final class MotionTests: XCTestCase {
     }
 
     func testEveryBuiltInMoveReadsAndBecomesItsActs() throws {
-        XCTAssertEqual(MotionCatalog.builtIn.count, 19)
+        XCTAssertEqual(MotionCatalog.builtIn.count, 20)
         for move in MotionCatalog.builtIn {
             XCTAssertFalse(move.summary.isEmpty, move.name)
             // A move that draws a stroke is used on a shape that has one.
@@ -230,7 +230,7 @@ final class MotionTests: XCTestCase {
         XCTAssertTrue(MotionCatalog.curves.allSatisfy { !$0.summary.isEmpty })
         let moves = MotionCatalog.text(moves: MotionCatalog(folders: []).moves)
         XCTAssertEqual(moves.filter { ["enter", "leave", "accent"].contains($0) }, ["enter", "leave", "accent"])
-        XCTAssertEqual(moves.filter { $0.hasPrefix("  ") && $0.contains(" s  ") }.count, 19)
+        XCTAssertEqual(moves.filter { $0.hasPrefix("  ") && $0.contains(" s  ") }.count, 20)
         let enter = try XCTUnwrap(moves.firstIndex(of: "enter")), leave = try XCTUnwrap(moves.firstIndex(of: "leave"))
         let pop = try XCTUnwrap(moves.firstIndex { $0.hasPrefix("  pop ") })
         XCTAssertTrue(enter < pop && pop < leave)

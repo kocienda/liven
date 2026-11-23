@@ -118,9 +118,10 @@ final class ActingTests: XCTestCase {
 
     func testWhatAThingMayStillTake() throws {
         let hello = try SceneFile(text: try example("hello"))
-        // A text with an appear and a move: no fly beside the appear, and a tuck only where there are cells.
-        XCTAssertEqual(Acting.addable(to: "shape[3]", in: hello, cells: []), ["move", "accent", "exit", "leave", "blink", "type"])
-        XCTAssertEqual(Acting.addable(to: "shape[3]", in: hello, cells: ["a"]), ["move", "accent", "tuck", "exit", "leave", "blink", "type"])
+        // A text with an appear and a move: no fly beside the appear, a tuck only where there are cells, and a
+        // draw, which writes its letters on.
+        XCTAssertEqual(Acting.addable(to: "shape[3]", in: hello, cells: []), ["move", "accent", "draw", "exit", "leave", "blink", "type"])
+        XCTAssertEqual(Acting.addable(to: "shape[3]", in: hello, cells: ["a"]), ["move", "accent", "draw", "tuck", "exit", "leave", "blink", "type"])
         // A rect whose template gives the exit: nothing types but a text.
         XCTAssertEqual(Acting.addable(to: "shape[0]", in: hello, cells: ["a"]), ["move", "accent", "draw", "tuck", "blink"])
         let chirp = try SceneFile(text: try example("chirp"))
@@ -199,10 +200,15 @@ final class ActingTests: XCTestCase {
         for given in ["fill = false\n", "stroke = \"teal\"\n"] {
             XCTAssertEqual(try made(Acting.add("draw", to: "shape[0]", at: 1, cells: []), on: filled + given), filled + given + "draw = { at = 1 }\n")
         }
-        // A second draw goes after the first, as a move does; a text and a group take none.
+        // A second draw goes after the first, as a move does. A text takes one and needs no stroke for it; a
+        // symbol and a group take none.
         let twice = try made(Acting.add("draw", to: "shape[0]", at: 2, cells: []), on: drawn)
         XCTAssertEqual(twice, line + "draw = [{ at = 0.5 }, { at = 2 }]\n")
-        XCTAssertFalse(Acting.addable(to: "shape[3]", in: try SceneFile(text: try example("hello")), cells: []).contains("draw"))
+        let word = head + "kind = \"text\"\ntext = \"hi\"\nat = [540, 540]\nsize = 100\n"
+        let written = try made(Acting.add("draw", to: "shape[0]", at: 1, cells: []), on: word)
+        XCTAssertEqual(written, word + "draw = { at = 1 }\n")
+        XCTAssertNoThrow(try loadDrawing(text: written, at: url))
+        XCTAssertFalse(Acting.addable(to: "shape[4]", in: try SceneFile(text: try example("hello")), cells: []).contains("draw"))
         XCTAssertFalse(Acting.addable(to: "group.cable", in: try SceneFile(text: try example("chirp")), cells: []).contains("draw"))
     }
 
@@ -296,7 +302,7 @@ final class ActingTests: XCTestCase {
         let moveIn = try XCTUnwrap(try catalog.move(named: "move-in"))
         let keys = Acting.keys(forMove: moveIn, catalog: catalog)
         XCTAssertEqual(keys.map(\.name), ["move", "at", "dur", "ease", "side"])
-        XCTAssertEqual(keys[0].holds, .choice(["fade-in", "move-in", "pop", "scale-up", "drop", "rise", "spin-in", "draw-on"]))
+        XCTAssertEqual(keys[0].holds, .choice(["fade-in", "move-in", "pop", "scale-up", "drop", "rise", "spin-in", "draw-on", "write-on"]))
         XCTAssertEqual(keys.map(\.fallback), [nil, "0", "0.6", "out-cubic", "left"])
         XCTAssertEqual(keys[4].holds, .choice(["bottom", "left", "right", "top"]))
         let fade = try XCTUnwrap(try catalog.move(named: "fade-out"))

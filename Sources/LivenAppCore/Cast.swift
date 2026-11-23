@@ -1,22 +1,23 @@
 // The Cast: the named things a scene can put on screen, each a member, in two parts. "This Scene" is what stands
-// beside the scene file: the props of `props/` and the pictures of `pictures/`, with any picture its shapes already
-// name from elsewhere in its folder, so an existing scene's pictures are members without being moved. "Shared" is
-// the library's `props/` and `pictures/`, which every scene sees. A member's name is its file's name without the
-// extension. A picture is any image file ImageIO reads, kept as it is; the engine draws it with a `picture` shape
-// whose `path` names it, as ever.
+// beside the scene file: the props of `props/`, the pictures of `pictures/`, with any picture its shapes already
+// name from elsewhere in its folder, so an existing scene's pictures are members without being moved, and the font
+// files of `fonts/`. "Shared" is the library's `props/`, `pictures/` and `fonts/`, which every scene sees. A
+// member's name is its file's name without the extension. A picture is any image file ImageIO reads, kept as it is;
+// the engine draws it with a `picture` shape whose `path` names it, as ever. A font is a font file, kept as it is;
+// a `text` shape's `font` names one of the faces it holds, by the face's own name.
 //
 // A member may carry a note, one line saying what it is. A prop keeps it as its file's top-level `about`; a picture
-// keeps it in `<name>.toml` beside the image, holding `about` alone, and has no such file where it has no note.
+// or a font keeps it in `<name>.toml` beside the file, holding `about` alone, and has no such file where it has no note.
 // Every copy of a member carries its note, a rename takes it along, and a removal takes it away.
 
 import Foundation
 import LivenKit
 import UniformTypeIdentifiers
 
-/// One member of the cast: a prop or a picture, by name, and the file that is it.
+/// One member of the cast: a prop, a picture or a font, by name, and the file that is it.
 public struct CastMember: Equatable {
     public enum Kind: String, Equatable, Sendable {
-        case prop, picture
+        case prop, picture, font
     }
 
     public let name: String
@@ -29,11 +30,11 @@ public struct CastMember: Equatable {
         self.file = file
     }
 
-    /// The file the note is kept in: the prop file itself, or `<name>.toml` beside a picture.
+    /// The file the note is kept in: the prop file itself, or `<name>.toml` beside a picture or a font.
     public var noteFile: URL {
         switch kind {
         case .prop: return file
-        case .picture: return Cast.noteFile(of: file)
+        case .picture, .font: return Cast.noteFile(of: file)
         }
     }
 
@@ -84,8 +85,33 @@ public enum Cast {
     /// A scene's prop members: the props of `props/` beside it.
     public static func props(of scene: URL) -> [CastMember] { Library.props(of: scene).map(\.member) }
 
-    /// "This Scene": the scene's props, then its pictures.
-    public static func members(of scene: URL) -> [CastMember] { props(of: scene) + pictures(of: scene) }
+    /// Whether a file is a font file, by its extension: what a `fonts/` folder gives the engine.
+    public static func isFont(_ url: URL) -> Bool { FontCatalog.extensions.contains(url.pathExtension.lowercased()) }
+
+    /// `fonts/` beside a scene, where the engine looks first for the fonts it names.
+    public static func fontsFolder(of scene: URL) -> URL {
+        scene.deletingLastPathComponent().appendingPathComponent("fonts", isDirectory: true)
+    }
+
+    /// The font members of a folder: each font file directly in it, by name, the first by name where two share
+    /// one. None for a folder that is not there.
+    public static func fonts(in folder: URL) -> [CastMember] {
+        var seen = Set<String>()
+        return Library.files(in: folder, extensions: nil).compactMap { file in
+            let name = file.deletingPathExtension().lastPathComponent
+            guard isFont(file), !name.isEmpty, seen.insert(name).inserted else { return nil }
+            return CastMember(name: name, kind: .font, file: file)
+        }
+    }
+
+    /// A scene's font members: the font files of `fonts/` beside it.
+    public static func fonts(of scene: URL) -> [CastMember] { fonts(in: fontsFolder(of: scene)) }
+
+    /// The faces a font member's file holds, each by the name a `font` takes.
+    public static func faces(of font: URL) -> [FontCatalog.Face] { FontCatalog.faces(in: font) }
+
+    /// "This Scene": the scene's props, then its pictures, then its fonts.
+    public static func members(of scene: URL) -> [CastMember] { props(of: scene) + pictures(of: scene) + fonts(of: scene) }
 
     // MARK: Uses
 
@@ -151,12 +177,13 @@ public enum Cast {
         image.deletingPathExtension().appendingPathExtension("toml")
     }
 
-    /// A member's note: a prop's `about`, a picture's note file's `about`; nil where there is none or it is empty.
+    /// A member's note: a prop's `about`, a picture's or a font's note file's `about`; nil where there is none or
+    /// it is empty.
     public static func note(of member: CastMember) -> String? {
         let about: String?
         switch member.kind {
         case .prop: about = (try? PropFile(contentsOf: member.file))?.about
-        case .picture: about = (try? SceneFile(contentsOf: member.noteFile))?.value(at: "about") as? String
+        case .picture, .font: about = (try? SceneFile(contentsOf: member.noteFile))?.value(at: "about") as? String
         }
         return about.flatMap(tidy)
     }
@@ -180,7 +207,7 @@ public enum Cast {
             var edited = try SceneFile(text: before)
             if let note { try edited.set(note, at: "about") } else if edited.value(at: "about") != nil { try edited.remove(at: "about") }
             return FileWrite(file: file, before: before, after: edited.text)
-        case .picture:
+        case .picture, .font:
             var after: String?
             if let note {
                 var edited = try SceneFile(text: "")
@@ -226,8 +253,8 @@ public struct FileWrite: Equatable {
     }
 }
 
-/// A picture member copied from one folder to another, with its note file where it has one, each to the same name
-/// beside it. Making one writes nothing; `perform` does it.
+/// A picture or a font member copied from one folder to another, with its note file where it has one, each to the
+/// same name beside it. Making one writes nothing; `perform` does it.
 public struct PictureCopy: Equatable {
     public let name: String
     /// The image first, then its note file where there is one to carry.
@@ -248,6 +275,18 @@ public struct PictureCopy: Equatable {
         guard Cast.isImage(image), FileManager.default.fileExists(atPath: image.path) else {
             throw LivenError("\(image.lastPathComponent) is not a picture: a picture is an image file that is there")
         }
+        self.init(file: image, into: folder)
+    }
+
+    /// The copy of the font file at `font` into `folder`. It throws where `font` is not a font file that is there.
+    public init(font: URL, into folder: URL) throws {
+        guard Cast.isFont(font), FileManager.default.fileExists(atPath: font.path), !Cast.faces(of: font).isEmpty else {
+            throw LivenError("\(font.lastPathComponent) is not a font: a font is a font file that is there and reads")
+        }
+        self.init(file: font, into: folder)
+    }
+
+    private init(file image: URL, into folder: URL) {
         var files = [PropCopy.File(from: image, to: folder.appendingPathComponent(image.lastPathComponent))]
         let note = Cast.noteFile(of: image)
         if FileManager.default.fileExists(atPath: note.path) {
@@ -353,8 +392,8 @@ public struct PictureRename: Equatable {
     }
 }
 
-/// A picture member removed: its image and its note file to the Trash, and how many paths in the scene still name
-/// it, which a caller says before it removes one in use.
+/// A picture or a font member removed: its file and its note file to the Trash, and for a picture how many paths
+/// in the scene still name it, which a caller says before it removes one in use.
 public struct PictureRemoval: Equatable {
     public let member: CastMember
     /// The image, then its note file where it has one.
@@ -364,7 +403,7 @@ public struct PictureRemoval: Equatable {
 
     public init(_ member: CastMember, in scene: URL?) {
         var files = [member.file]
-        if member.kind == .picture, FileManager.default.fileExists(atPath: member.noteFile.path) { files.append(member.noteFile) }
+        if member.kind != .prop, FileManager.default.fileExists(atPath: member.noteFile.path) { files.append(member.noteFile) }
         self.member = member
         self.files = files
         self.uses = scene.map { Cast.uses(of: member.file, in: $0).count } ?? 0
@@ -385,8 +424,11 @@ public extension Library {
     /// Shared's pictures: the picture members of `pictures/`.
     var pictures: [CastMember] { Cast.pictures(in: folder(.pictures)) }
 
-    /// "Shared": the library's props, then its pictures.
-    var members: [CastMember] { props.map(\.member) + pictures }
+    /// Shared's fonts: the font members of `fonts/`.
+    var fonts: [CastMember] { Cast.fonts(in: folder(.fonts)) }
+
+    /// "Shared": the library's props, then its pictures, then its fonts.
+    var members: [CastMember] { props.map(\.member) + pictures + fonts }
 
     /// The library's picture named `name`, where it has one.
     func picture(named name: String) -> URL? {
@@ -405,6 +447,24 @@ public extension Library {
         let copy = try PictureCopy(of: original, into: image.deletingLastPathComponent())
         return copy.isCurrent ? nil : copy
     }
+
+    /// The library's font file named `name`, where it has one.
+    func font(named name: String) -> URL? {
+        fonts.first { $0.name == name }?.file
+    }
+
+    /// Add to Shared, for a font: the scene's font file at `font` copied into the library's `fonts/`, with its note.
+    func add(font: URL) throws -> PictureCopy {
+        try PictureCopy(font: font, into: folder(.fonts))
+    }
+
+    /// Update from Shared, for a font: the library's font file of the same name as the scene's at `font`, with its
+    /// note, copied over it. Nil where the library has none of that name, or the two are already the same.
+    func update(font: URL) throws -> PictureCopy? {
+        guard let original = self.font(named: font.deletingPathExtension().lastPathComponent) else { return nil }
+        let copy = try PictureCopy(font: original, into: font.deletingLastPathComponent())
+        return copy.isCurrent ? nil : copy
+    }
 }
 
 // MARK: Taking a member of Shared
@@ -413,16 +473,19 @@ public extension Cast {
     /// The assistant takes the member of Shared named `typed` beside the scene at `scene`, as `liven take` and the API
     /// connection's `take_member` both do, and is answered with what was done and how to use it. Where This Scene
     /// already has a member of that name, that one is used and nothing is copied, which is the rule a drop follows.
-    /// Otherwise a prop is copied into `props/` with the pictures it names, a picture into `pictures/` with its note.
+    /// Otherwise a prop is copied into `props/` with the pictures it names, a picture into `pictures/` with its note,
+    /// a font into `fonts/` with its note.
     /// Refused, with nothing written, where Shared has no member of that name, or where a file the copy carries would
     /// replace a different one beside the scene.
     static func take(_ typed: String, into scene: URL, library: Library?) throws -> String {
         let name = try Cast.name(typed)
         func shown(_ file: URL) -> String { FieldValue.path(to: file, fromSceneAt: scene) }
         func use(_ member: CastMember) -> String {
-            member.kind == .prop
-                ? "Use it with a `[[shape]]` entry whose `prop` is `\(member.name)`."
-                : "Use it with a `picture` shape whose `path` is `\(shown(member.file))`."
+            switch member.kind {
+            case .prop: return "Use it with a `[[shape]]` entry whose `prop` is `\(member.name)`."
+            case .picture: return "Use it with a `picture` shape whose `path` is `\(shown(member.file))`."
+            case .font: return Cast.fontUse(member.file)
+            }
         }
         let shared = library?.members.first { $0.name == name }
         if let own = members(of: scene).first(where: { $0.name == name }) {
@@ -447,6 +510,10 @@ public extension Cast {
             let copy = try PictureCopy(of: shared.file, into: picturesFolder(of: scene))
             (files, differing, left) = (copy.files, copy.differing, [])
             member = CastMember(name: name, kind: .picture, file: copy.destination)
+        case .font:
+            let copy = try PictureCopy(font: shared.file, into: fontsFolder(of: scene))
+            (files, differing, left) = (copy.files, copy.differing, [])
+            member = CastMember(name: name, kind: .font, file: copy.destination)
         }
         guard differing.isEmpty else {
             let names = differing.map { "`\(shown($0))`" }.joined(separator: ", ")
@@ -456,5 +523,15 @@ public extension Cast {
         var answer = "Took the \(shared.kind.rawValue) `\(name)` from Shared: " + files.map { "`\(shown($0.to))`" }.joined(separator: ", ") + " beside the scene."
         if !left.isEmpty { answer += " Not carried: " + left.joined(separator: "; ") + "." }
         return answer + " " + use(member)
+    }
+
+    /// How the font file at `font` is used: the name a `text` shape's `font` takes for each face it holds.
+    static func fontUse(_ font: URL) -> String {
+        let names = faces(of: font).map { "`\($0.name)`" }
+        switch names.count {
+        case 0: return "It holds no face that reads."
+        case 1: return "Use it with a `text` shape whose `font` is \(names[0])."
+        default: return "Use one of its faces with a `text` shape whose `font` is its name: " + names.joined(separator: ", ") + "."
+        }
     }
 }

@@ -87,6 +87,8 @@ open class UnderlingEntryTextView: NSTextView {
     private var dismissedAt: Int?
     /// The chips as the last restyle found them.
     private(set) var chipRanges: [NSRange] = []
+    /// Those of them that show a title in place of their name, with the words each shows.
+    private(set) var titledChips: [(range: NSRange, title: String)] = []
     private var restyling = false
 
     /// Styles the text now, as each change does.
@@ -96,11 +98,20 @@ open class UnderlingEntryTextView: NSTextView {
         let selection = selectedRanges
         UnderlingEntryStyler.apply(UnderlingEntryGrammar.style(storage.string), to: storage, font: base, tokens: tokens)
         // Chips after the grammar, so its colours do not cover them: every provider's known names.
-        chipRanges = completions.flatMap { provider in
-            UnderlingCompletion.chips(in: storage.string, trigger: provider.trigger, knows: provider.knows, names: provider.isNameCharacter)
-        }
-        for range in chipRanges {
-            storage.addAttributes([.foregroundColor: tokens.atom, .underlingChip: true], range: range)
+        chipRanges = []
+        titledChips = []
+        if layoutManager?.delegate == nil { layoutManager?.delegate = self }
+        let text = storage.string as NSString
+        for provider in completions {
+            for range in UnderlingCompletion.chips(in: storage.string, trigger: provider.trigger, knows: provider.knows, names: provider.isNameCharacter) {
+                chipRanges.append(range)
+                storage.addAttributes([.foregroundColor: tokens.atom, .underlingChip: true], range: range)
+                let name = text.substring(with: NSRange(location: range.location + 1, length: range.length - 1))
+                guard let title = provider.title(of: name), title != name else { continue }
+                let shown = String(provider.trigger) + title
+                titledChips.append((range, shown))
+                storage.addAttribute(.underlingChipTitle, value: shown, range: range)
+            }
         }
         restyling = true
         selectedRanges = selection
@@ -120,8 +131,29 @@ open class UnderlingEntryTextView: NSTextView {
     }
 
     open override func setSelectedRanges(_ ranges: [NSValue], affinity: NSSelectionAffinity, stillSelecting: Bool) {
-        super.setSelectedRanges(ranges, affinity: affinity, stillSelecting: stillSelecting)
+        let before = selectedRange()
+        let whole = ranges.map { NSValue(range: UnderlingEntryTextView.whole($0.rangeValue, chips: titledChips.map(\.range), from: before)) }
+        super.setSelectedRanges(whole, affinity: affinity, stillSelecting: stillSelecting)
         if !restyling { updateCompletion() }
+    }
+
+    /// A selection kept out of the chips that show a title, whose own characters are not drawn: a caret that would
+    /// stand inside one goes to the end it was not at, or the nearer where it came from neither, and a selection's
+    /// ends go outward to take the whole chip.
+    static func whole(_ range: NSRange, chips: [NSRange], from before: NSRange) -> NSRange {
+        func inside(_ at: Int) -> NSRange? { chips.first { at > $0.location && at < NSMaxRange($0) } }
+        if range.length == 0 {
+            guard let chip = inside(range.location) else { return range }
+            let start = chip.location, end = NSMaxRange(chip)
+            let at: Int
+            if before.length == 0, before.location == end { at = start }
+            else if before.length == 0, before.location == start { at = end }
+            else { at = range.location - start < end - range.location ? start : end }
+            return NSRange(location: at, length: 0)
+        }
+        let start = inside(range.location)?.location ?? range.location
+        let end = inside(NSMaxRange(range)).map(NSMaxRange) ?? NSMaxRange(range)
+        return NSRange(location: start, length: end - start)
     }
 
     open override func keyDown(with event: NSEvent) {
@@ -288,18 +320,69 @@ extension UnderlingEntryTextView {
         tokens.atomBackground.setFill()
         for range in chipRanges where NSMaxRange(range) <= (string as NSString).length {
             let glyphs = manager.glyphRange(forCharacterRange: range, actualCharacterRange: nil)
+            let title = titledChips.first { $0.range == range }?.title
             manager.enumerateEnclosingRects(forGlyphRange: glyphs, withinSelectedGlyphRange: NSRange(location: NSNotFound, length: 0),
                                             in: container) { rect, _ in
                 let box = rect.offsetBy(dx: origin.x, dy: origin.y).insetBy(dx: -1, dy: 0)
                 NSBezierPath(roundedRect: box, xRadius: 4, yRadius: 4).fill()
+                guard let title, rect.width > 0 else { return }
+                let font = self.textStorage?.attribute(.font, at: range.location, effectiveRange: nil) as? NSFont ?? self.font ?? self.tokens.entry
+                let words = NSAttributedString(string: title, attributes: [.font: font, .foregroundColor: self.tokens.atom])
+                let size = words.size()
+                words.draw(at: NSPoint(x: box.minX + 1, y: box.midY - size.height / 2))
+                self.tokens.atomBackground.setFill()
             }
         }
+    }
+}
+
+/// A chip that shows a title lays out as one glyph as wide as the title, with the name's own characters given none,
+/// so the text stays the name and the line shows the words.
+extension UnderlingEntryTextView: NSLayoutManagerDelegate {
+    /// The title a character's chip shows, and whether the character is the chip's first.
+    private func chipTitle(at index: Int) -> (title: String, first: Bool)? {
+        guard let storage = textStorage, index < storage.length else { return nil }
+        var run = NSRange()
+        guard let title = storage.attribute(.underlingChipTitle, at: index, longestEffectiveRange: &run,
+                                            in: NSRange(location: 0, length: storage.length)) as? String else { return nil }
+        return (title, index == run.location)
+    }
+
+    public func layoutManager(_ layoutManager: NSLayoutManager, shouldGenerateGlyphs glyphs: UnsafePointer<CGGlyph>,
+                              properties: UnsafePointer<NSLayoutManager.GlyphProperty>, characterIndexes: UnsafePointer<Int>,
+                              font: NSFont, forGlyphRange glyphRange: NSRange) -> Int {
+        var changed = Array(UnsafeBufferPointer(start: properties, count: glyphRange.length))
+        var any = false
+        for i in 0..<glyphRange.length {
+            guard let chip = chipTitle(at: characterIndexes[i]) else { continue }
+            changed[i] = chip.first ? .controlCharacter : .null
+            any = true
+        }
+        guard any else { return 0 }
+        layoutManager.setGlyphs(glyphs, properties: changed, characterIndexes: characterIndexes, font: font, forGlyphRange: glyphRange)
+        return glyphRange.length
+    }
+
+    public func layoutManager(_ layoutManager: NSLayoutManager, shouldUse action: NSLayoutManager.ControlCharacterAction,
+                              forControlCharacterAt charIndex: Int) -> NSLayoutManager.ControlCharacterAction {
+        chipTitle(at: charIndex) == nil ? action : .whitespace
+    }
+
+    public func layoutManager(_ layoutManager: NSLayoutManager, boundingBoxForControlGlyphAt glyphIndex: Int,
+                              for textContainer: NSTextContainer, proposedLineFragment proposedRect: NSRect,
+                              glyphPosition: NSPoint, characterIndex charIndex: Int) -> NSRect {
+        guard let chip = chipTitle(at: charIndex) else { return .zero }
+        let font = textStorage?.attribute(.font, at: charIndex, effectiveRange: nil) as? NSFont ?? self.font ?? tokens.entry
+        let width = (chip.title as NSString).size(withAttributes: [.font: font]).width + 2
+        return NSRect(x: glyphPosition.x, y: proposedRect.minY, width: ceil(width), height: proposedRect.height)
     }
 }
 
 extension NSAttributedString.Key {
     /// Marks a run of the entry's text that is a chip: a trigger and a name its completion knows.
     public static let underlingChip = NSAttributedString.Key("UnderlingChip")
+    /// On a chip that shows a title in place of its name: the words it shows, trigger and all.
+    public static let underlingChipTitle = NSAttributedString.Key("UnderlingChipTitle")
 }
 
 /// How tall the entry stands: as tall as its text, from its rows at rest up to its limit, then it scrolls.

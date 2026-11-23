@@ -126,9 +126,9 @@ final class LibraryTests: XCTestCase {
         XCTAssertEqual(library.styles, [StyleChoice(name: "liven", title: "liven · built-in", file: nil)])
         XCTAssertEqual(Library.props(of: scene), [])
         XCTAssertFalse(exists(library.folder))
-        XCTAssertEqual(library.watched(scene: scene).map(\.lastPathComponent), ["props", "pictures", "styles", "templates", "moves", "props", "pictures", "moves"])
-        XCTAssertEqual(Array(library.watched(scene: scene).suffix(3)), [Library.propsFolder(of: scene), Cast.picturesFolder(of: scene), Library.movesFolder(of: scene)])
-        XCTAssertEqual(library.watched(scene: nil).count, 5)
+        XCTAssertEqual(library.watched(scene: scene).map(\.lastPathComponent), ["props", "pictures", "styles", "templates", "moves", "fonts", "props", "pictures", "moves", "fonts"])
+        XCTAssertEqual(Array(library.watched(scene: scene).suffix(4)), [Library.propsFolder(of: scene), Cast.picturesFolder(of: scene), Library.movesFolder(of: scene), Cast.fontsFolder(of: scene)])
+        XCTAssertEqual(library.watched(scene: nil).count, 6)
 
         // A section's folder is made when something is to be saved into it, and only that one.
         XCTAssertEqual(try library.make(.templates), library.folder(.templates))

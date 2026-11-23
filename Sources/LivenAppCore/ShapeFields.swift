@@ -37,6 +37,9 @@ public struct ShapeField {
         /// A paint (`Painting`): a colour, a gradient the style names, or a gradient written in place. With no
         /// default, None too, which removes the key.
         case paint
+        /// A font: a face's name, typed or chosen from the scene's fonts (`ShapeFields.fonts`). Empty removes the
+        /// key, and the style's face stands.
+        case font
     }
 
     public let key: String
@@ -118,13 +121,27 @@ public enum ShapeFields {
         ],
         "text": [
             ShapeField("text", "Text", .word, required: true),
-            ShapeField("color", "Color", .color, fallback: "white"),
-        ],
+            paint(color: "white")[0],
+            ShapeField("font", "Font", .font),
+            ShapeField("tracking", "Tracking", .number(-200...1000, step: 10, places: 0), fallback: "0"),
+            ShapeField("align", "Align", .choice(["center", "left", "right"], none: false), fallback: "center"),
+        ] + paint(color: "white").dropFirst(),
         "picture": [ShapeField("path", "Path", .path, required: true)],
     ]
 
     /// The fields of a kind; none for a kind the table does not know.
     public static func of(_ kind: String) -> [ShapeField] { table[kind] ?? [] }
+
+    /// The names of the Mac's faces, listed once: they do not change while the app runs.
+    private static let installed: [String] = FontCatalog().faces.map(\.name)
+
+    /// The names a Font field offers: the faces of the scene's `fonts/`, then the library's, then the Mac's, each
+    /// once, as `liven fonts` lists them.
+    public static func fonts(_ catalog: FontCatalog?) -> [String] {
+        let carried = catalog?.carried.map(\.name) ?? []
+        let have = Set(carried.map { $0.lowercased() })
+        return carried + installed.filter { !have.contains($0.lowercased()) }
+    }
 }
 
 /// What a field reads and writes for the thing at an address.
@@ -264,9 +281,9 @@ public enum FieldValue {
         return names.isEmpty ? .some(nil) : .some(names)
     }
 
-    /// The `id`s of the shapes a key may name for their outline, in file order: every `path`, `rect` and `disc` with an
-    /// `id` but the thing itself, as a `clip` or a boolean's `of` names them; with `kinds`, only those, as a move's
-    /// `along` names a `path`.
+    /// The `id`s of the shapes a key may name for their outline, in file order: every `path`, `rect`, `disc` and `text`
+    /// with an `id` but the thing itself, as a `clip`, a `trace` or a boolean's `of` names them; with `kinds`, only
+    /// those, as a move's `along` names a `path` or a `text`.
     public static func outlines(in file: SceneFile, except thing: SceneFile.Address? = nil, kinds: [String] = Acting.outlined) -> [String] {
         let count = (file.value(at: "shape") as? [Any])?.count ?? 0
         return (0..<count).compactMap { i in

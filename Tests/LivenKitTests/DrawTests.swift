@@ -105,8 +105,8 @@ final class DrawTests: XCTestCase {
         func message(_ text: String) -> String {
             do { _ = try loadDrawing(text: "size = [400, 300]\nend = 5\n" + text, at: url); return "" } catch { return "\(error)" }
         }
-        XCTAssertEqual(message("\n[[shape]]\nkind = \"text\"\ntext = \"hi\"\nat = [200, 150]\nsize = 40\ndraw = { at = 1 }\n"),
-                       "`shape[0].draw`: a `text` has no outline to draw; a `path`, a `rect` and a `disc` have one")
+        XCTAssertEqual(message("\n[[shape]]\nkind = \"symbol\"\nname = \"star.fill\"\nat = [200, 150]\nsize = 40\ndraw = { at = 1 }\n"),
+                       "`shape[0].draw`: a `symbol` has no outline to draw; a `path`, a `rect`, a `disc` and a `text` have one")
         XCTAssertEqual(message("\n[[shape]]\nkind = \"rect\"\nat = [200, 150]\nsize = [100, 60]\nenter = \"draw-on\"\n"),
                        "`shape[0].enter` draws the stroke, and this `rect` has none: give it `stroke`, or `fill = false` for its outline in `ink`")
         XCTAssertEqual(message(line("draw = { at = 1, to = 1.5 }")), "`shape[0].draw.to` is a share of the outline's length, from 0 at its start to 1 at its end")

@@ -167,6 +167,74 @@ final class CompletionTests: XCTestCase {
         window.close()
     }
 
+    /// A provider whose names are written one way and read another, as a font's are.
+    private final class Faces: UnderlingCompletionProvider {
+        let trigger: Character = "&"
+        let sections = ["Faces"]
+        let titles = ["SnellRoundhand-Bold": "Snell Roundhand Bold", "Menlo-Regular": "Menlo Regular"]
+        var titlesOff = false
+        func items() -> [UnderlingCompletionItem] {
+            titles.keys.sorted().map { UnderlingCompletionItem(name: $0, detail: "", section: "Faces", title: titles[$0]) }
+        }
+        func knows(_ name: String) -> Bool { titles[name] != nil }
+        func isNameCharacter(_ c: unichar) -> Bool { Unicode.Scalar(c).map { CharacterSet.alphanumerics.contains($0) } ?? false || c == 0x2D }
+        func previewFrames(for item: UnderlingCompletionItem, side: CGFloat, scale: CGFloat) -> [CGImage] { [] }
+        func title(of name: String) -> String? { titlesOff ? nil : titles[name] }
+    }
+
+    func testAnItemWithATitleIsShownAndFoundByIt() {
+        let items = Faces().items()
+        XCTAssertEqual(items.map(\.shown), ["Menlo Regular", "Snell Roundhand Bold"])
+        XCTAssertEqual(UnderlingCompletionItem(name: "pop", detail: "", section: "Enter").shown, "pop")
+        XCTAssertEqual(UnderlingCompletion.rank(items, query: "snellround").map(\.name), ["SnellRoundhand-Bold"])
+        XCTAssertEqual(UnderlingCompletion.rank(items, query: "roundhandb").map(\.name), ["SnellRoundhand-Bold"], "the title is read without its spaces")
+        XCTAssertEqual(UnderlingCompletion.rank(items, query: "hand-b").map(\.name), ["SnellRoundhand-Bold"])
+    }
+
+    /// A chip whose provider gives it a title keeps the name as its text, stands as wide as the title's words, and
+    /// is stepped over whole, since the name's own characters are not drawn.
+    func testAChipWithATitleShowsTheTitleAndIsSteppedOverWhole() throws {
+        let faces = Faces()
+        let entry = UnderlingEntryView()
+        let window = NSWindow(contentRect: NSRect(x: 200, y: 400, width: 500, height: 300), styleMask: [.titled],
+                              backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = entry
+        let text = entry.textView
+        text.completions = [faces]
+        window.makeFirstResponder(text)
+        text.insertText("set it in &SnellRoundhand-Bold now", replacementRange: text.selectedRange())
+        XCTAssertEqual(text.string, "set it in &SnellRoundhand-Bold now")
+        let chip = NSRange(location: 10, length: 20)
+        XCTAssertEqual(text.textStorage?.attribute(.underlingChipTitle, at: 10, effectiveRange: nil) as? String, "&Snell Roundhand Bold")
+        XCTAssertNil(text.textStorage?.attribute(.underlingChipTitle, at: 9, effectiveRange: nil))
+
+        let manager = try XCTUnwrap(text.layoutManager), container = try XCTUnwrap(text.textContainer)
+        let font = try XCTUnwrap(text.textStorage?.attribute(.font, at: 10, effectiveRange: nil) as? NSFont)
+        let box = manager.boundingRect(forGlyphRange: manager.glyphRange(forCharacterRange: chip, actualCharacterRange: nil), in: container)
+        let title = ("&Snell Roundhand Bold" as NSString).size(withAttributes: [.font: font]).width
+        XCTAssertEqual(box.width, title, accuracy: 4)
+
+        // Left from the chip's end lands before it; right from there lands after it; a press inside goes to the nearer end.
+        text.setSelectedRange(NSRange(location: 30, length: 0))
+        text.setSelectedRange(NSRange(location: 29, length: 0))
+        XCTAssertEqual(text.selectedRange(), NSRange(location: 10, length: 0))
+        text.setSelectedRange(NSRange(location: 11, length: 0))
+        XCTAssertEqual(text.selectedRange(), NSRange(location: 30, length: 0))
+        text.setSelectedRange(NSRange(location: 0, length: 0))
+        text.setSelectedRange(NSRange(location: 14, length: 0))
+        XCTAssertEqual(text.selectedRange(), NSRange(location: 10, length: 0))
+        text.setSelectedRange(NSRange(location: 4, length: 12))
+        XCTAssertEqual(text.selectedRange(), NSRange(location: 4, length: 26), "a selection takes the chip whole")
+
+        // A name with no title is a chip as before, its own characters drawn.
+        faces.titlesOff = true
+        text.string = "&Menlo-Regular"
+        XCTAssertNil(text.textStorage?.attribute(.underlingChipTitle, at: 0, effectiveRange: nil))
+        XCTAssertEqual(text.textStorage?.attribute(.underlingChip, at: 0, effectiveRange: nil) as? Bool, true)
+        window.close()
+    }
+
     func testStateMoveWrapsBothWays() {
         var state = UnderlingCompletionState(items: Array(catalog.prefix(3)))
         state.move(by: -1)

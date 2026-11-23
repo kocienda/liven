@@ -655,6 +655,13 @@ extension SceneFile {
         }
     }
 
+    /// The characters of the one value at `address`, as written; nil for a table under a header of its own, a
+    /// dotted key's table, or nothing.
+    func valueText(at address: Address) -> String? {
+        guard let found = find(address), case .value(let v) = found.place, !found.synthetic, !found.dotted else { return nil }
+        return String(chars[v.span])
+    }
+
     /// The text of the table at `address` as written, with its note: an entry of an array of tables (`shape[3]`)
     /// or a table under a header of its own (`template.line`), from the first comment line directly above its
     /// header to the end of its last key line, the tables under it included, and ending in a line break. Nil for

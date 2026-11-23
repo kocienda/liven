@@ -62,7 +62,7 @@ final class AnthropicAPITests: XCTestCase {
         XCTAssertEqual(body["fallbacks"] as? String, "default")
         XCTAssertNil(body["thinking"])
         let tools = try XCTUnwrap(body["tools"] as? [[String: Any]])
-        XCTAssertEqual(tools.map { $0["name"] as? String }, ["replace_in_scene", "write_scene", "draw_frame", "take_member"])
+        XCTAssertEqual(tools.map { $0["name"] as? String }, ["replace_in_scene", "write_scene", "draw_frame", "take_member", "list_fonts"])
         XCTAssertTrue(tools.allSatisfy { $0["eager_input_streaming"] as? Bool == true })
         // The reference comes first, then the curves and moves, and the breakpoint is on the last system block, so
         // all are cached.
@@ -77,8 +77,10 @@ final class AnthropicAPITests: XCTestCase {
         // The model is told to name what it makes, and to draw a frame and look at it.
         let told = try XCTUnwrap(system[2]["text"] as? String)
         XCTAssertTrue(told.contains(ClaudeCode.naming))
+        XCTAssertTrue(told.contains(ClaudeCode.lettering))
         XCTAssertTrue(told.contains("call draw_frame"))
         XCTAssertTrue(told.contains("call take_member with its name"))
+        XCTAssertTrue(told.contains("To find a face the user has not named, call list_fonts"))
         XCTAssertTrue(told.contains("draw a frame of it and look before you finish"))
         XCTAssertTrue(told.contains(ClaudeCode.guiding("give draw_frame `guides: true`")))
         let drawFrame = try XCTUnwrap(tools.first { $0["name"] as? String == "draw_frame" })
@@ -375,6 +377,44 @@ final class AnthropicAPITests: XCTestCase {
         XCTAssertEqual(Settings(defaults).apiModel, "claude-sonnet-5-5")
         Settings(defaults).apiModel = "claude-opus-5-5"
         XCTAssertNil(defaults.string(forKey: "AnthropicModel"))
+    }
+
+    /// `list_fonts` answers as `liven fonts` does for the scene: its own `fonts/` first, then the library's, then the
+    /// Mac's, and with `matching` only the faces whose name holds the word.
+    func testListFontsListsTheFacesTheSceneMayNameNearestFirst() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("liven-api-fonts-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let terminal = FontCastTests.terminal
+        guard FileManager.default.fileExists(atPath: terminal.appendingPathComponent("SF-Mono-Bold.otf").path) else { throw XCTSkip("this Mac has no \(terminal.path)") }
+        let scene = folder.appendingPathComponent("project/card.toml")
+        let library = Library(folder.appendingPathComponent("library", isDirectory: true))
+        for (file, into) in [("SF-Mono-Bold.otf", Cast.fontsFolder(of: scene)), ("SF-Mono-Regular.otf", library.folder(.fonts))] {
+            try FileManager.default.createDirectory(at: into, withIntermediateDirectories: true)
+            try FileManager.default.copyItem(at: terminal.appendingPathComponent(file), to: into.appendingPathComponent(file))
+        }
+        try Data(original.utf8).write(to: scene)
+
+        var tools = SceneTools(file: try SceneFile(contentsOf: scene), options: OpenOptions(fonts: library.folder(.fonts)), library: library)
+        let all = tools.run("list_fonts", [:])
+        XCTAssertFalse(all.isError)
+        XCTAssertNil(all.picture)
+        let lines = all.answer.components(separatedBy: "\n")
+        XCTAssertTrue(lines[0].hasPrefix("beside the scene"))
+        XCTAssertTrue(lines[1].hasPrefix("  SFMono-Bold "))
+        XCTAssertTrue(lines[2].hasPrefix("the library"))
+        XCTAssertTrue(lines[3].hasPrefix("  SFMono-Regular "))
+        XCTAssertEqual(lines[4], "this Mac")
+        XCTAssertTrue(lines.contains { $0.hasPrefix("  Helvetica-Bold ") })
+        XCTAssertEqual(try String(contentsOf: scene, encoding: .utf8), original)
+
+        // A word keeps the faces whose name, readable name or family holds it, in any case.
+        let mono = tools.run("list_fonts", ["matching": "SF mono"]).answer.components(separatedBy: "\n")
+        XCTAssertEqual(mono.filter { $0.hasPrefix("  ") }.prefix(2).map { $0.split(separator: " ")[0] }, ["SFMono-Bold", "SFMono-Regular"])
+        XCTAssertFalse(mono.contains { $0.hasPrefix("  Helvetica") })
+        let none = tools.run("list_fonts", ["matching": "no-such-face-anywhere"])
+        XCTAssertEqual(none.answer, "No font's name holds `no-such-face-anywhere`. Call list_fonts with another word, or with none for every font.")
+        XCTAssertFalse(none.isError)
+        XCTAssertTrue(tools.run("list_fonts", ["matching": 3]).isError)
     }
 
     func testTakeMemberCopiesAMemberOfSharedBesideTheSceneAndLeavesTheSceneAlone() throws {

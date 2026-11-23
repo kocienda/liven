@@ -281,12 +281,14 @@ public enum Acting {
     }
 
     /// The kinds with an outline a `draw` reveals.
-    public static let outlined = ["path", "rect", "disc"]
+    public static let outlined = ["path", "rect", "disc", "text"]
 
     /// Whether a shape has a stroke for a `draw` to trim: one it says, its template's, or the `ink` the engine strokes a
     /// shape in when it has no fill, a `path` with no `color` or any of the three with `fill = false`. A `draw` added to a
-    /// shape with none writes `stroke = "ink"` with it, since the engine refuses a draw with nothing to draw.
+    /// shape with none writes `stroke = "ink"` with it, since the engine refuses a draw with nothing to draw. A `text`
+    /// needs none: a draw writes its letters on with a pen of its own.
     static func stroked(_ thing: SceneFile.Address, in file: SceneFile) -> Bool {
+        if FieldValue.kind(of: thing, in: file) == "text" { return true }
         if Placing.current(thing + "stroke", file) != nil { return true }
         if Placing.current(thing + "fill", file) as? Bool == false { return true }
         return FieldValue.kind(of: thing, in: file) == "path" && Placing.current(thing + "color", file) == nil

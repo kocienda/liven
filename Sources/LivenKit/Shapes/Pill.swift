@@ -48,7 +48,7 @@ struct Pill: Shape {
         if let word {
             let size = h * 0.5
             let left = -w / 2 + h * (glyph == nil ? 0.4 : 0.9), right = w / 2 - h * 0.4
-            drawWord(ctx, word, font: env.style.type(size), color: .white, left: left, right: right, size: size)
+            drawWord(ctx, word, font: env.type(size), color: .white, left: left, right: right, size: size)
         }
     }
 }

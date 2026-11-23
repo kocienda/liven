@@ -91,6 +91,8 @@ public enum ClaudeCode {
             allowed.append("Bash(\(checker.path) moves)")
             allowed.append("Bash(\(checker.path) moves *)")
             allowed.append("Bash(\(checker.path) curves)")
+            allowed.append("Bash(\(checker.path) fonts)")
+            allowed.append("Bash(\(checker.path) fonts *)")
             allowed.append("Bash(\(checker.path) style)")
             allowed.append("Bash(\(checker.path) style *)")
             if let take { allowed.append(takeRule(checker: checker, library: take.library, scene: take.scene)) }
@@ -163,12 +165,16 @@ public enum ClaudeCode {
                                     former: [URL] = [], withheld: [String] = [], choreographies: [String] = [],
                                     library: URL? = nil, text: String? = nil, catalog: MotionCatalog = MotionCatalog(folders: [])) -> String {
         let lookup = (styles.map { " --styles \($0.path)" } ?? "") + (moves.map { " --moves \($0.path)" } ?? "")
+        // The library's fonts, for the commands that draw the scene or list its fonts: a face of Shared's is found
+        // there, and a scene that names one is refused without it.
+        let fonts = library.map { " --fonts \($0.appendingPathComponent("fonts").path)" } ?? ""
         var lines = [
             "You are working inside Liven, a macOS app that draws full-frame graphics, moving or still, from a scene file written in TOML.",
             "The user is looking at the scene `\(scene.path)` in the app, which redraws it each time the file changes. Change that file to do what the user asks; it may be empty, and then you write the scene. Keep its comments, keep it a scene the engine reads, and do not edit other files unless the user asks.",
             naming,
         ]
         lines.append(casting(writesFiles: true))
+        lines.append(lettering)
         if let withheld = withholding(withheld, choreographies: choreographies) { lines.append(withheld) }
         if !former.isEmpty {
             let names = former.map { "`\($0.path)`" }.joined(separator: ", ")
@@ -181,14 +187,14 @@ public enum ClaudeCode {
             lines.append("The reference for a scene and a style is `\(reference.path)`. Read it before you write or change the scene.")
         }
         if let checker {
-            lines.append(commands(checker: checker, scene: scene, lookup: lookup))
-            lines.append("Before you finish, run `\(checker.path) check \(scene.path)\(lookup)` and fix whatever it reports.")
+            lines.append(commands(checker: checker, scene: scene, lookup: lookup, fonts: fonts))
+            lines.append("Before you finish, run `\(checker.path) check \(scene.path)\(lookup)\(fonts)` and fix whatever it reports.")
             if let library {
                 lines.append("To take a member of Shared, run `\(take(checker: checker, library: library, scene: scene)) <name>`. It copies the member beside the scene with the files it carries, or says the scene already has one of that name, and either way answers with how to use it.")
             }
         }
         if let checker, let pictures {
-            lines.append("To see a moment of the scene, draw it with `\(checker.path) still \(scene.path) --at <seconds> --out \(pictures.path)/<name>.png\(lookup)` and read the PNG. Draw stills only into `\(pictures.path)`, never beside the scene. Whenever your change is something to be seen, such as a pose, a direction or a colour, draw a still of it and read it before you finish. To see motion, `\(checker.path) still \(scene.path) --strip <from>,<to>,8 --out \(pictures.path)/<name>.png\(lookup)` draws eight moments of a stretch of time in one picture, each over its time; whenever your change is motion, draw a strip of it and read it before you finish.")
+            lines.append("To see a moment of the scene, draw it with `\(checker.path) still \(scene.path) --at <seconds> --out \(pictures.path)/<name>.png\(lookup)\(fonts)` and read the PNG. Draw stills only into `\(pictures.path)`, never beside the scene. Whenever your change is something to be seen, such as a pose, a direction or a colour, draw a still of it and read it before you finish. To see motion, `\(checker.path) still \(scene.path) --strip <from>,<to>,8 --out \(pictures.path)/<name>.png\(lookup)\(fonts)` draws eight moments of a stretch of time in one picture, each over its time; whenever your change is motion, draw a strip of it and read it before you finish.")
             lines.append(guiding("add `--guides` to the still or the strip"))
         }
         lines.append("Finish with one or two sentences saying what you changed.")
@@ -217,8 +223,12 @@ public enum ClaudeCode {
         let new = writesFiles
             ? "A new prop the user asks for is written as `props/<name>.toml` beside the scene, and used from there."
             : "Your tools change the scene file alone, so a new prop the user asks for is drawn as shapes in the scene."
-        return "Each message lists the cast: the props and pictures the scene can use by name. Where a member fits what the user asks for, use it rather than drawing the thing anew. A prop is used with a `[[shape]]` entry naming it in `prop`, with `at` and any params in `with`; a picture with a `picture` shape whose `path` names its file. A member of Shared stands in the library, not beside the scene: take it before you use it, and use it as the answer says. " + new
+        return "Each message lists the cast: the props, pictures and fonts the scene can use by name. Where a member fits what the user asks for, use it rather than drawing the thing anew. A prop is used with a `[[shape]]` entry naming it in `prop`, with `at` and any params in `with`; a picture with a `picture` shape whose `path` names its file; a font with a `text` shape whose `font` is one of the faces its line names. A member of Shared stands in the library, not beside the scene: take it before you use it, and use it as the answer says; a font of Shared's draws from the library as it is, and is taken for the scene to carry it. " + new
     }
+
+    /// How the AI is told to set type, the same through either connection: what `font` takes, and that a font's
+    /// outlines are written out only by Convert to Paths, which a restricted font refuses and it never works round.
+    public static let lettering = "A `text` shape's `font` takes a face's PostScript name, such as `Helvetica-Bold`, or a family's name for its regular face; with none it is set in the style's face. A font the user names with `&` comes with a line saying what it is and where it was found: write that name, exactly. To write type on or reveal it as handwriting, keep it a `text` shape and give it `draw`, `enter = \"write-on\"` or `trace`: all three draw from the font as it is. Writing a text's glyphs out as `path` shapes is Convert to Paths in the app's Edit menu, or `liven outline`, which is the user's to run, and it is refused for a font whose file restricts what may be done with its outlines. When it is refused, say so and leave the text a `text` shape. Never work round a refusal, or stand in for the conversion, by writing a font's letterforms as `path` data yourself."
 
     /// How the AI is told which kinds of shape and which choreographies the app does not offer, the same through
     /// either connection; none when it offers every one.
@@ -240,8 +250,8 @@ public enum ClaudeCode {
 
     /// How the AI is told to run `liven`: alone, by its full path, since a command chained after a `cd` or piped
     /// into another never matches the rule that allows it and is refused; and what `shapes` and `style` are for.
-    static func commands(checker: URL, scene: URL, lookup: String) -> String {
-        "Run `\(checker.path)` by its full path, one command per call: never after `cd`, never piped into another command and never chained with `;`, `&&` or `|`, because a chained command is refused even when each part of it is allowed. `\(checker.path) shapes` lists the kinds of shape a scene can draw and the keys each takes. `\(checker.path) curves` lists the curves an act's `ease` can name, and `\(checker.path) moves \(scene.path)\(lookup)` lists the named moves a shape or group can `enter`, `leave` or `accent` with, each with its duration and character. `\(checker.path) style \(scene.path)\(lookup)` prints the values of the style the scene is drawn in, its palette's colours among them, and `\(checker.path) style <name>\(lookup)` prints a style by name, such as `liven`. Read the reference and these commands' output for what a scene or a style can say, never the engine's source."
+    static func commands(checker: URL, scene: URL, lookup: String, fonts: String = "") -> String {
+        "Run `\(checker.path)` by its full path, one command per call: never after `cd`, never piped into another command and never chained with `;`, `&&` or `|`, because a chained command is refused even when each part of it is allowed. `\(checker.path) shapes` lists the kinds of shape a scene can draw and the keys each takes. `\(checker.path) curves` lists the curves an act's `ease` can name, and `\(checker.path) moves \(scene.path)\(lookup)` lists the named moves a shape or group can `enter`, `leave` or `accent` with, each with its duration and character. `\(checker.path) fonts \(scene.path)\(fonts)` lists the fonts a `text` shape's `font` can name, those beside the scene first, then the library's, then the Mac's; it is long, so run it only when you need a face the user has not named. `\(checker.path) style \(scene.path)\(lookup)` prints the values of the style the scene is drawn in, its palette's colours among them, and `\(checker.path) style <name>\(lookup)` prints a style by name, such as `liven`. Read the reference and these commands' output for what a scene or a style can say, never the engine's source."
     }
 
     // MARK: The control channel's frames

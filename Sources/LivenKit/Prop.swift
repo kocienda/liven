@@ -85,7 +85,7 @@ enum Props {
     /// A prop's own `id`, as the scene knows it: the use's name, a slash, and the id, so every use has its own.
     static func scoped(_ id: String, in group: String) -> String { "\(group)/\(id)" }
 
-    /// A shape's `clip`, `of` and moves' `along` that name one of the prop's own ids, named as the scene knows them.
+    /// A shape's `clip`, `trace`, `of` and moves' `along` that name one of the prop's own ids, named as the scene knows them.
     static func scoping(_ shape: inout [String: Any], ids: Set<String>, group: String) {
         func scope(_ v: Any?) -> Any? {
             guard let s = v as? String, ids.contains(s) else { return v }
@@ -93,6 +93,7 @@ enum Props {
         }
         if let id = shape["id"] as? String { shape["id"] = scoped(id, in: group) }
         if shape["clip"] != nil { shape["clip"] = scope(shape["clip"]) }
+        if shape["trace"] != nil { shape["trace"] = scope(shape["trace"]) }
         if let of = shape["of"] as? [Any] { shape["of"] = of.map { scope($0) ?? $0 } }
         func along(_ m: Any) -> Any {
             guard var t = m as? [String: Any], t["along"] != nil else { return m }

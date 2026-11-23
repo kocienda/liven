@@ -137,23 +137,122 @@ struct Symbol: Shape {
     }
 }
 
-/// A word or a numeral in the style's face, its letters as tall as the box.
-struct Word: Shape {
+/// A word or a numeral, its letters as tall as the box: in the style's face, or in the face its `font` names from
+/// the scene's fonts (`FontCatalog`), with `tracking` between its letters and its place the line's centre, left
+/// or right by `align`. Its letters' contours are an outline, in reading order, which a stroke follows and a clip,
+/// a boolean, a move `along` it and a `draw` read. Text that asks for none of that, a colour alone, is set as a
+/// line of type exactly as it always was; with a stroke, a gradient or a `draw` it is painted from its outline,
+/// and a `draw` fills each letter as its contours are finished.
+struct Word: Shape, Outlined {
     let text: String
-    let color: NSColor
+    let paint: Paint
+    /// The face `font` names; nil for the style's.
+    let face: FontCatalog.Face?
+    /// More space between letters, in thousandths of the size.
+    let tracking: Double
+    let align: WordAlign
+    /// The style's face at a size, for text that names no `font`.
+    let type: (Double) -> NSFont
+
+    /// The pen a `draw` writes a letter with where the text has no stroke of its own, as a share of its size.
+    static let pen = 0.025
 
     init(_ t: Table, _ env: Env) throws {
         text = try t.require("text", try t.string("text"))
-        color = NSColor(cgColor: try env.style.color(try t.string("color") ?? "white")) ?? .white
+        paint = try Paint(t, env, color: "white")
+        type = { env.type($0) }
+        if let name = try t.string("font") {
+            guard let found = env.fontCatalog.face(named: name) else {
+                throw LivenError("\(t.here("font")): no font `\(name)` in `fonts/` beside the scene, in the library's `fonts/` or on this Mac (`liven fonts` lists them)")
+            }
+            face = found
+        } else {
+            face = nil
+        }
+        tracking = try t.number("tracking", or: 0)
+        let side = try t.string("align") ?? WordAlign.center.rawValue
+        guard let align = WordAlign(rawValue: side) else { throw LivenError("\(t.here("align")) is one of center, left, right") }
+        self.align = align
     }
 
     var characters: Int? { text.count }
 
+    /// The glyphs' outlines when the letters are `h` tall, one path a glyph in reading order; `shown` keeps the
+    /// first so many characters, for a line that is typing on.
+    func glyphs(h: Double, shown: Int? = nil) -> [CGPath] {
+        wordOutlines(text, shown: shown, font: face?.font(h) ?? type(h), left: 0, right: 0, size: h, kern: tracking * h / 1000, align: align)
+    }
+
+    /// The fonts the letters are set in when they are `h` tall: the text's face, and any other a character it lacks
+    /// is set in.
+    func fonts(h: Double) -> [CTFont] {
+        wordFonts(text, font: face?.font(h) ?? type(h), kern: tracking * h / 1000)
+    }
+
+    func outline(w: Double, h: Double) -> CGPath { outline(h: h, shown: nil) }
+
+    func outline(h: Double, shown: Int?) -> CGPath {
+        let whole = CGMutablePath()
+        for glyph in glyphs(h: h, shown: shown) { whole.addPath(glyph) }
+        return whole
+    }
+
+    /// Whether a frame is painted from the outline: text with a stroke, a gradient or a `draw`.
+    func outlined(_ f: ShapeFrame) -> Bool {
+        if paint.stroke != nil || f.draws { return true }
+        if case .color = paint.fill { return false }
+        return true
+    }
+
     func draw(_ ctx: CGContext, _ f: ShapeFrame, _ env: Env) throws {
+        guard !outlined(f), case .color(let fill) = paint.fill else { return drawOutline(ctx, f) }
+        let color = NSColor(cgColor: fill) ?? .white
+        let font = face?.font(f.h) ?? env.type(f.h)
+        let kern = tracking * f.h / 1000
         if let typed = f.typed {
-            drawWordStart(ctx, text, shown: typed, font: env.style.type(f.h), color: color, left: 0, right: 0, size: f.h)
+            drawWordStart(ctx, text, shown: typed, font: font, color: color, left: 0, right: 0, size: f.h, kern: kern, align: align)
         } else {
-            drawWord(ctx, text, font: env.style.type(f.h), color: color, left: 0, right: 0, size: f.h)
+            drawWord(ctx, text, font: font, color: color, left: 0, right: 0, size: f.h, kern: kern, align: align)
+        }
+    }
+
+    /// The text painted from its outline. With no `draw` it is the outline filled and stroked. With one, the stroke
+    /// runs along the letters in order to the share drawn, and a letter is filled once all its contours are drawn;
+    /// text with no stroke of its own is written by a thin pen in its fill, which a finished letter no longer shows.
+    func drawOutline(_ ctx: CGContext, _ f: ShapeFrame) {
+        let glyphs = glyphs(h: f.h, shown: f.typed)
+        let whole = CGMutablePath()
+        for glyph in glyphs { whole.addPath(glyph) }
+        guard f.draws else {
+            paint.fill(ctx, whole, w: f.w, h: f.h)
+            paint.stroke(ctx, whole, w: f.w, h: f.h)
+            return
+        }
+        let lengths = glyphs.map { PathMeasure($0).length }
+        let reached = f.drawn * lengths.reduce(0, +)
+        let finished = CGMutablePath()
+        var before = 0.0
+        var writing: CGPath?
+        for (glyph, length) in zip(glyphs, lengths) {
+            if f.drawn > 0, reached >= before + length - 1e-6 {
+                finished.addPath(glyph)
+            } else if writing == nil, reached > before, length > 0 {
+                writing = PathMeasure(glyph).trimmed(to: (reached - before) / length)
+            }
+            before += length
+        }
+        if !finished.isEmpty { paint.fill(ctx, finished, w: f.w, h: f.h) }
+        if paint.stroke != nil {
+            paint.stroke(ctx, whole, w: f.w, h: f.h, drawn: f.drawn)
+        } else if let writing, let fill = paint.fill {
+            ctx.saveGState()
+            ctx.addPath(writing)
+            ctx.setLineWidth(max(1, f.h * Word.pen))
+            ctx.setLineCap(.round)
+            ctx.setLineJoin(.round)
+            ctx.replacePathWithStrokedPath()
+            fill.fillAdded(ctx, rule: .winding, w: f.w, h: f.h)
+            ctx.restoreGState()
         }
     }
 }

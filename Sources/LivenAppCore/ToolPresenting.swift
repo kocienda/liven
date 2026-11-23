@@ -122,6 +122,8 @@ public enum ToolPresenting {
             return ToolPresentation(title: title, target: "", body: .text(call.result ?? ""))
         case "take_member":
             return ToolPresentation(title: "Take from Shared", target: input["name"] as? String ?? "", body: .text(call.result ?? ""))
+        case "list_fonts":
+            return ToolPresentation(title: "List fonts", target: input["matching"] as? String ?? "", body: .text(call.result ?? ""))
         default:
             return nil
         }
