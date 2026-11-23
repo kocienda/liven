@@ -16,7 +16,7 @@ This is the first of seven arcs, in the order the user settled:
 2. `liven-bingo-physics`
 3. `liven-bingo-seeing`
 4. `liven-bingo-past`
-5. `liven-bingo-behaviours`
+5. `liven-bingo-behaviors`
 6. `liven-film-loops`
 7. `liven-bingo-data`
 

@@ -10,7 +10,7 @@
 
 A Director film loop was a cast member with its own little score: a walk cycle, a spinner, a flag. It was placed on the stage as one sprite and it looped while the movie went on. It is the most-used Director feature Liven has no word for.
 
-This is the sixth of seven arcs, opened after `liven-bingo-behaviours`. It does not depend on physics; it follows it so that what a clock does to a simulated thing is decided with the bake in hand.
+This is the sixth of seven arcs, opened after `liven-bingo-behaviors`. It does not depend on physics; it follows it so that what a clock does to a simulated thing is decided with the bake in hand.
 
 ---
 
@@ -75,7 +75,7 @@ This is the sixth of seven arcs, opened after `liven-bingo-behaviours`. It does 
 
 ## Exit {#exit}
 
-**An arc**, opened after `liven-bingo-behaviours`. Its work:
+**An arc**, opened after `liven-bingo-behaviors`. Its work:
 
 - Local time for a group and a prop's use: acts, formulas, the shapes' own loops; nesting.
 - The modes, `count` and `speed`; the formula form.

@@ -53,7 +53,7 @@ This is the fourth of seven arcs, opened after `liven-bingo-seeing`. It comes af
 
 - **Reading the future as a special case.** `ago` with a negative number works and needs no name of its own.
 - **Motion blur.** An echo is a few drawn copies, not an integral over the shutter.
-- **A follower behaviour.** `follow` as a named behaviour with a `lag` param is the next arc, `liven-bingo-behaviours`, and is written with `ago`.
+- **A follower behaviour.** `follow` as a named behaviour with a `lag` param is the next arc, `liven-bingo-behaviors`, and is written with `ago`.
 
 ---
 
