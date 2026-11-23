@@ -11,7 +11,6 @@
 ## Bugs/Missing
 - min size of prompt/transcript must be sized to fit all the status bar items
 - ⌃⌘I should pop the AI settings (like in Tug)
-- Style items in the inspector hug the right margin too closely. need more air.
 
 
 -----
