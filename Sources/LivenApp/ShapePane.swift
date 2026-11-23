@@ -766,8 +766,10 @@ final class ComboEntry: NSComboBox, Refreshing {
 
 /// The Font section's family pop-up: Style's Face, then each place's families under its heading, each family's name
 /// set in its own face while the menu is open; the button itself shows the name in the system's face, as Keynote's
-/// does, so a tall or wide face never overflows it. A name the sections hold no family for stands above them as
-/// written, with a caution mark where the catalog cannot place it at all. Choosing a family writes its regular face.
+/// does, so a tall or wide face never overflows it: it draws an item of its own (`usesItemFromMenu` off), never the
+/// menu's, so the face a chosen item wore in the menu is not seen on the button even while the menu closes. A name
+/// the sections hold no family for stands above them as written, with a caution mark where the catalog cannot place
+/// it at all. Choosing a family writes its regular face.
 final class FamilyChoice: NSPopUpButton, NSMenuDelegate, Refreshing {
     private let sections: () -> [FontFields.Section]
     private let shown: () -> FontFields.Shown
@@ -785,6 +787,7 @@ final class FamilyChoice: NSPopUpButton, NSMenuDelegate, Refreshing {
         super.init(frame: .zero, pullsDown: false)
         controlSize = .small
         font = .systemFont(ofSize: NSFont.systemFontSize(for: .small))
+        (cell as? NSPopUpButtonCell)?.usesItemFromMenu = false
         target = self
         action = #selector(chose(_:))
         sized(self, Pane.content, nil)
@@ -867,6 +870,12 @@ final class FamilyChoice: NSPopUpButton, NSMenuDelegate, Refreshing {
         } else {
             selectItem(withTag: shown.written == nil ? FamilyChoice.styleTag : FamilyChoice.writtenTag)
         }
+        // The button's own item: the selected one's plain name and mark.
+        let face = NSMenuItem(title: selectedItem?.title ?? "", action: nil, keyEquivalent: "")
+        face.image = selectedItem?.image
+        face.toolTip = selectedItem?.toolTip
+        (cell as? NSPopUpButtonCell)?.menuItem = face
+        needsDisplay = true
     }
 }
 
