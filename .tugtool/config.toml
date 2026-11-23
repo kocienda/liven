@@ -1,0 +1,5 @@
+# The project's own runners, which Tug's hook knows by their leading words. check-frames reports for itself through
+# `tugtool report unit`, a unit for the build and one per scene; the row lets the hook hand it the call's id.
+[[tugtool.report.runner]]
+match = "./check-frames"
+unit = "scene"
