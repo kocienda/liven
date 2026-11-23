@@ -63,7 +63,7 @@ public enum ClaudeCode {
     /// mode `ai` chooses (`AISettings.arguments`, effort only where `catalog` says the model takes it), anything that
     /// would ask put to Liven as a `can_use_tool` request on the control channel, never denied unasked, and the tools
     /// limited to reading and editing files and, when the checker is given,
-    /// running its read-only verbs: `check` and `still` with any arguments, `shapes`, `moves` with or without arguments,
+    /// running its read-only verbs: `check` and `still` with any arguments, `shapes`, `bingo`, `moves` with or without arguments,
     /// `curves`, and `style` with or without
     /// one. Each rule matches a command run alone, which is why the instructions say to run `liven` that way. The
     /// first prompt of a document starts its session; every later one resumes it, so a document is one conversation.
@@ -88,6 +88,7 @@ public enum ClaudeCode {
             allowed.append("Bash(\(checker.path) check *)")
             allowed.append("Bash(\(checker.path) still *)")
             allowed.append("Bash(\(checker.path) shapes)")
+            allowed.append("Bash(\(checker.path) bingo)")
             allowed.append("Bash(\(checker.path) moves)")
             allowed.append("Bash(\(checker.path) moves *)")
             allowed.append("Bash(\(checker.path) curves)")
@@ -175,6 +176,7 @@ public enum ClaudeCode {
         ]
         lines.append(casting(writesFiles: true))
         lines.append(lettering)
+        lines.append(scripting)
         if let withheld = withholding(withheld, choreographies: choreographies) { lines.append(withheld) }
         if !former.isEmpty {
             let names = former.map { "`\($0.path)`" }.joined(separator: ", ")
@@ -201,6 +203,7 @@ public enum ClaudeCode {
         if let text {
             lines.append("# The reference for a scene and a style\n\n" + Reference.writing(text))
             lines.append("# The kinds of shape\n\nWhat `liven shapes` prints:\n\n" + ShapeKinds.listing)
+            lines.append(bingo)
             lines.append("# The curves\n\nThe curves an act's `ease` can name, as `liven curves` prints them:\n\n" + MotionCatalog.text().joined(separator: "\n"))
             lines.append("# The named moves\n\nThe moves a shape or group can `enter`, `leave` or `accent` with, as `liven moves` prints them for this scene as this turn began; run it again only after a move file changes:\n\n" + MotionCatalog.text(moves: catalog.moves).joined(separator: "\n"))
         }
@@ -212,6 +215,13 @@ public enum ClaudeCode {
     public static func guiding(_ how: String) -> String {
         "Whenever you write or change a `path`'s `d`, or a move's `d` or `along`, draw it with its guides and look before you finish: \(how), and each anchor is drawn as a dot, each control point as a smaller dot on a hairline to its anchor, and each move's `along` as a hairline. Beziers written without looking are usually wrong; the handles show what the numbers did."
     }
+
+    /// How the AI is told to make what repeats or is worked out, the same through either connection: in the file, as
+    /// Bingo, never by a program that writes the answers.
+    public static let scripting = "Never produce a scene or a prop with a script or a program of any kind. What repeats is written once with `each`, and what is worked out is written as an `=` formula in the file, so the file keeps the rule and not its answer."
+
+    /// Bingo as `liven bingo` prints it, given whole beside the kinds of shape, the same through either connection.
+    public static var bingo: String { "# Bingo\n\nWhat `liven bingo` prints:\n\n" + Bingo.listing.joined(separator: "\n") }
 
     /// How the AI is told to name what it makes, the same through either connection.
     public static let naming = "Give every shape and group you make an `id` that says what the thing is in the scene, such as `ivory-die`, `crimson-die` or `total`: lowercase words joined by hyphens, never a letter or a number alone. A thing you find unnamed or badly named in a scene you are editing may be left as it is unless the user asks."
@@ -251,7 +261,7 @@ public enum ClaudeCode {
     /// How the AI is told to run `liven`: alone, by its full path, since a command chained after a `cd` or piped
     /// into another never matches the rule that allows it and is refused; and what `shapes` and `style` are for.
     static func commands(checker: URL, scene: URL, lookup: String, fonts: String = "") -> String {
-        "Run `\(checker.path)` by its full path, one command per call: never after `cd`, never piped into another command and never chained with `;`, `&&` or `|`, because a chained command is refused even when each part of it is allowed. `\(checker.path) shapes` lists the kinds of shape a scene can draw and the keys each takes. `\(checker.path) curves` lists the curves an act's `ease` can name, and `\(checker.path) moves \(scene.path)\(lookup)` lists the named moves a shape or group can `enter`, `leave` or `accent` with, each with its duration and character. `\(checker.path) fonts \(scene.path)\(fonts)` lists the fonts a `text` shape's `font` can name, those beside the scene first, then the library's, then the Mac's; it is long, so run it only when you need a face the user has not named. `\(checker.path) style \(scene.path)\(lookup)` prints the values of the style the scene is drawn in, its palette's colours among them, and `\(checker.path) style <name>\(lookup)` prints a style by name, such as `liven`. Read the reference and these commands' output for what a scene or a style can say, never the engine's source."
+        "Run `\(checker.path)` by its full path, one command per call: never after `cd`, never piped into another command and never chained with `;`, `&&` or `|`, because a chained command is refused even when each part of it is allowed. `\(checker.path) shapes` lists the kinds of shape a scene can draw and the keys each takes, and `\(checker.path) bingo` how a value is worked out with `=` and repeated with `each`. `\(checker.path) curves` lists the curves an act's `ease` can name, and `\(checker.path) moves \(scene.path)\(lookup)` lists the named moves a shape or group can `enter`, `leave` or `accent` with, each with its duration and character. `\(checker.path) fonts \(scene.path)\(fonts)` lists the fonts a `text` shape's `font` can name, those beside the scene first, then the library's, then the Mac's; it is long, so run it only when you need a face the user has not named. `\(checker.path) style \(scene.path)\(lookup)` prints the values of the style the scene is drawn in, its palette's colours among them, and `\(checker.path) style <name>\(lookup)` prints a style by name, such as `liven`. Read the reference and these commands' output for what a scene or a style can say, never the engine's source."
     }
 
     // MARK: The control channel's frames

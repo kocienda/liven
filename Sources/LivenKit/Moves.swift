@@ -40,6 +40,16 @@ public struct Move {
     /// The names `$` answers from every use, which a param may not take.
     public static let builtIns = ["at", "dur", "end", "ease", "frame_w", "frame_h"]
 
+    /// A move's `=` string, its params already filled, worked out by Bingo: a number as a `Double`, a point as
+    /// `[Double, Double]`; anything it cannot read is refused with the string and the move.
+    static func worked(_ text: String, move: String) throws -> Any {
+        do {
+            return try Bingo.evaluate(text, in: Bingo.Scope()).tomlValue
+        } catch let failure as Bingo.Failure {
+            throw LivenError("the move `\(move)` writes `\(text)`: \(failure)")
+        }
+    }
+
     /// A move file's text read, as `name`, from `source` (nil for a built-in), with every rule of its format checked.
     public init(name: String, text: String, at source: URL?) throws {
         let t = Table(try TOML.parse(text), path: "move \(name)")
@@ -149,7 +159,7 @@ public struct Move {
                 if open.contains(where: { s.contains("$" + $0) }) { return quoted(s) }
                 guard let value = try? Props.substitute(s, values, missing: { LivenError($0) }) else { return quoted(s) }
                 if let text = value as? String {
-                    if text.hasPrefix("="), let n = try? MoveExpression.evaluate(text, move: name) { return Props.written(n) }
+                    if text.hasPrefix("="), let v = try? Bingo.evaluate(text, in: Bingo.Scope()) { return shown(v.tomlValue) }
                     return quoted(text)
                 }
                 return shown(value)
@@ -180,66 +190,6 @@ public struct MoveUse: Equatable {
         self.index = index
         self.name = name
         self.address = address
-    }
-}
-
-/// The arithmetic a move's `=` string is worked out by: numbers, `+ - * /`, unary minus, parentheses and spaces.
-enum MoveExpression {
-    /// `text` (with its `=`) worked out to a number; anything it cannot read is refused with the string and the move.
-    static func evaluate(_ text: String, move: String) throws -> Double {
-        var chars = Array(text.drop { $0 == " " }.dropFirst())
-        chars.removeAll { $0 == " " || $0 == "\t" }
-        var i = 0
-        func refuse() -> LivenError {
-            LivenError("the move `\(move)` writes `\(text)`, which is not arithmetic: numbers, + - * /, and parentheses")
-        }
-        func number() throws -> Double {
-            if i < chars.count, chars[i] == "-" { i += 1; return -(try number()) }
-            if i < chars.count, chars[i] == "+" { i += 1; return try number() }
-            if i < chars.count, chars[i] == "(" {
-                i += 1
-                let v = try sum()
-                guard i < chars.count, chars[i] == ")" else { throw refuse() }
-                i += 1
-                return v
-            }
-            let start = i
-            while i < chars.count, chars[i].isASCII, chars[i].isNumber || chars[i] == "." { i += 1 }
-            // An exponent, as a param's value is written in text (`1e-05`).
-            if i > start, i < chars.count, chars[i] == "e" || chars[i] == "E" {
-                var j = i + 1
-                if j < chars.count, chars[j] == "-" || chars[j] == "+" { j += 1 }
-                if j < chars.count, chars[j].isNumber {
-                    i = j
-                    while i < chars.count, chars[i].isASCII, chars[i].isNumber { i += 1 }
-                }
-            }
-            guard i > start, let v = Double(String(chars[start..<i])) else { throw refuse() }
-            return v
-        }
-        func product() throws -> Double {
-            var v = try number()
-            while i < chars.count, chars[i] == "*" || chars[i] == "/" {
-                let op = chars[i]
-                i += 1
-                let r = try number()
-                v = op == "*" ? v * r : v / r
-            }
-            return v
-        }
-        func sum() throws -> Double {
-            var v = try product()
-            while i < chars.count, chars[i] == "+" || chars[i] == "-" {
-                let op = chars[i]
-                i += 1
-                let r = try product()
-                v = op == "+" ? v + r : v - r
-            }
-            return v
-        }
-        let v = try sum()
-        guard i == chars.count, v.isFinite else { throw refuse() }
-        return v
     }
 }
 
@@ -453,7 +403,7 @@ public final class MotionCatalog {
                     LivenError("`\(place)` asks for `$\(missing)`, which is not a param of the move `\(name)` (it has: \(have.isEmpty ? "none" : have))")
                 }
             }
-            if let text = value as? String, text.hasPrefix("=") { return try MoveExpression.evaluate(text, move: name) }
+            if let text = value as? String, text.hasPrefix("=") { return try Move.worked(text, move: name) }
             return value
         }
         guard let acts = try filled(move.acts, at: here) as? [String: Any] else { throw LivenError("`\(here)` has no acts") }

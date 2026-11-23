@@ -36,11 +36,19 @@ public enum TimelineBeats {
         return nil
     }
 
-    /// Move Beat: the beat's seconds, to two places, not below 0.
-    public static func move(_ name: String, to time: Double) -> Edit {
-        Edit("Move Beat", needs: [address(name)]) { file in
+    /// Why the beat `name` does not move on the ruler: it is written as a formula, which a dragged number would put
+    /// a plain value in the place of. Nil for a beat of seconds.
+    static func held(_ name: String, in file: SceneFile) -> Placing.Refusal? {
+        guard let formula = FieldValue.expression(file.value(at: address(name))) else { return nil }
+        return Placing.Refusal(message: "`beats.\(name)` is the formula `\(formula)`: change it in the text")
+    }
+
+    /// Move Beat: the beat's seconds, to two places, not below 0. Refused for a beat written as a formula.
+    public static func move(_ name: String, to time: Double, in file: SceneFile) -> Result<Edit, Placing.Refusal> {
+        if let refusal = held(name, in: file) { return .failure(refusal) }
+        return .success(Edit("Move Beat", needs: [address(name)]) { file in
             try file.set(Placing.hundredths(max(time, 0)), at: address(name))
-        }
+        })
     }
 
     /// The name Add Beat gives: `beat`, else `beat2`, `beat3` and so on, the first the file does not have.

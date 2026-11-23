@@ -20,6 +20,8 @@
 //                                             every scene of a folder: a movie, the frames, or the stills of each
 //     liven shapes                            the vocabulary
 //     liven curves                            the curves an act's `ease` can name
+//     liven bingo                             Bingo: the `=` values, `each` and the `bingo` block a scene or prop
+//                                             is worked out with when it is read
 //     liven moves [<scene>]                   the named moves a shape or group can enter, leave or accent with:
 //                                             the built-ins, the library's (`--moves`, `--library`) and the scene's
 //     liven fonts [<scene>]                   the fonts a text shape's `font` can name: those in `fonts/` beside the
@@ -90,6 +92,7 @@ usage: liven render <scene> (--frames <dir> | --movie <file> [--codec prores|h26
        liven export <folder> --out <dir> (--movie [--codec prores|h264|hevc] | --frames | --stills [--scale <n> | --width <px> | --height <px>] [--no-ground]) [--style <s>] [--styles <dir>] [--props <dir>] [--moves <dir>] [--fonts <dir>] [--bind <json>]
        liven shapes
        liven curves
+       liven bingo
        liven moves [<scene>] [--moves <dir>] [--library <dir>]
        liven fonts [<scene>] [--fonts <dir>] [--library <dir>]
        liven outline <scene> <id | shape[n]> [--style <s>] [--styles <dir>] [--props <dir>] [--moves <dir>] [--fonts <dir>] [--bind <json>]
@@ -110,6 +113,11 @@ if command == "shapes" {
 
 if command == "curves" {
     for line in MotionCatalog.text() { print(line) }
+    exit(0)
+}
+
+if command == "bingo" {
+    for line in Bingo.listing { print(line) }
     exit(0)
 }
 

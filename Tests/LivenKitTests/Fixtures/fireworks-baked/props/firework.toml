@@ -1,0 +1,297 @@
+about = "a firework: a rocket rises, bursts into a ring of sparks that fall and fade"
+
+[params]
+color = "pink"        # the outer sparks
+glow = "yellow"       # the inner sparks
+burst = 1.0           # the second the rocket bursts
+rise = 900            # how far below the burst the rocket starts
+
+[template.spark]
+kind = "disc"
+shadow = false
+at = [0, 0]
+
+[[shape]]
+kind = "disc"
+id = "rocket"
+color = "white"
+shadow = false
+at = [0, 0]
+size = 16
+fly = { land = "$burst", flight = 0.8, from = [0, "$rise"], fade = 0.15 }
+leave = { move = "fade-out", at = "$burst", dur = 0.06 }
+
+[[shape]]
+kind = "disc"
+id = "flash"
+color = "white"
+shadow = false
+at = [0, 0]
+size = 80
+appear = { at = "$burst", dur = 0.05, scale = 0.2 }
+leave = { move = "pop-out", at = "$burst+0.05", dur = 0.2, to = 2.5 }
+
+
+[[shape]]
+like = "spark"
+id = "outer-spark-1"
+color = "$color"
+size = 22
+appear = { at = "$burst", dur = 0.06, scale = 0.3 }
+move = [
+  { at = "$burst", dur = 0.55, to = [310, 0], ease = "out-quart" },
+  { at = "$burst+0.55", dur = 1.0, to = [356, 130], scale = 0.4, fade = 0.2, gone = true, ease = "in-quad" },
+]
+
+[[shape]]
+like = "spark"
+id = "outer-spark-2"
+color = "$color"
+size = 22
+appear = { at = "$burst", dur = 0.06, scale = 0.3 }
+move = [
+  { at = "$burst", dur = 0.55, to = [241, 100], ease = "out-quart" },
+  { at = "$burst+0.55", dur = 1.0, to = [277, 245], scale = 0.4, fade = 0.2, gone = true, ease = "in-quad" },
+]
+
+[[shape]]
+like = "spark"
+id = "outer-spark-3"
+color = "$color"
+size = 22
+appear = { at = "$burst", dur = 0.06, scale = 0.3 }
+move = [
+  { at = "$burst", dur = 0.55, to = [219, 219], ease = "out-quart" },
+  { at = "$burst+0.55", dur = 1.0, to = [252, 382], scale = 0.4, fade = 0.2, gone = true, ease = "in-quad" },
+]
+
+[[shape]]
+like = "spark"
+id = "outer-spark-4"
+color = "$color"
+size = 22
+appear = { at = "$burst", dur = 0.06, scale = 0.3 }
+move = [
+  { at = "$burst", dur = 0.55, to = [100, 241], ease = "out-quart" },
+  { at = "$burst+0.55", dur = 1.0, to = [115, 407], scale = 0.4, fade = 0.2, gone = true, ease = "in-quad" },
+]
+
+[[shape]]
+like = "spark"
+id = "outer-spark-5"
+color = "$color"
+size = 22
+appear = { at = "$burst", dur = 0.06, scale = 0.3 }
+move = [
+  { at = "$burst", dur = 0.55, to = [0, 310], ease = "out-quart" },
+  { at = "$burst+0.55", dur = 1.0, to = [0, 486], scale = 0.4, fade = 0.2, gone = true, ease = "in-quad" },
+]
+
+[[shape]]
+like = "spark"
+id = "outer-spark-6"
+color = "$color"
+size = 22
+appear = { at = "$burst", dur = 0.06, scale = 0.3 }
+move = [
+  { at = "$burst", dur = 0.55, to = [-100, 241], ease = "out-quart" },
+  { at = "$burst+0.55", dur = 1.0, to = [-115, 407], scale = 0.4, fade = 0.2, gone = true, ease = "in-quad" },
+]
+
+[[shape]]
+like = "spark"
+id = "outer-spark-7"
+color = "$color"
+size = 22
+appear = { at = "$burst", dur = 0.06, scale = 0.3 }
+move = [
+  { at = "$burst", dur = 0.55, to = [-219, 219], ease = "out-quart" },
+  { at = "$burst+0.55", dur = 1.0, to = [-252, 382], scale = 0.4, fade = 0.2, gone = true, ease = "in-quad" },
+]
+
+[[shape]]
+like = "spark"
+id = "outer-spark-8"
+color = "$color"
+size = 22
+appear = { at = "$burst", dur = 0.06, scale = 0.3 }
+move = [
+  { at = "$burst", dur = 0.55, to = [-241, 100], ease = "out-quart" },
+  { at = "$burst+0.55", dur = 1.0, to = [-277, 245], scale = 0.4, fade = 0.2, gone = true, ease = "in-quad" },
+]
+
+[[shape]]
+like = "spark"
+id = "outer-spark-9"
+color = "$color"
+size = 22
+appear = { at = "$burst", dur = 0.06, scale = 0.3 }
+move = [
+  { at = "$burst", dur = 0.55, to = [-310, 0], ease = "out-quart" },
+  { at = "$burst+0.55", dur = 1.0, to = [-356, 130], scale = 0.4, fade = 0.2, gone = true, ease = "in-quad" },
+]
+
+[[shape]]
+like = "spark"
+id = "outer-spark-10"
+color = "$color"
+size = 22
+appear = { at = "$burst", dur = 0.06, scale = 0.3 }
+move = [
+  { at = "$burst", dur = 0.55, to = [-241, -100], ease = "out-quart" },
+  { at = "$burst+0.55", dur = 1.0, to = [-277, 15], scale = 0.4, fade = 0.2, gone = true, ease = "in-quad" },
+]
+
+[[shape]]
+like = "spark"
+id = "outer-spark-11"
+color = "$color"
+size = 22
+appear = { at = "$burst", dur = 0.06, scale = 0.3 }
+move = [
+  { at = "$burst", dur = 0.55, to = [-219, -219], ease = "out-quart" },
+  { at = "$burst+0.55", dur = 1.0, to = [-252, -122], scale = 0.4, fade = 0.2, gone = true, ease = "in-quad" },
+]
+
+[[shape]]
+like = "spark"
+id = "outer-spark-12"
+color = "$color"
+size = 22
+appear = { at = "$burst", dur = 0.06, scale = 0.3 }
+move = [
+  { at = "$burst", dur = 0.55, to = [-100, -241], ease = "out-quart" },
+  { at = "$burst+0.55", dur = 1.0, to = [-115, -147], scale = 0.4, fade = 0.2, gone = true, ease = "in-quad" },
+]
+
+[[shape]]
+like = "spark"
+id = "outer-spark-13"
+color = "$color"
+size = 22
+appear = { at = "$burst", dur = 0.06, scale = 0.3 }
+move = [
+  { at = "$burst", dur = 0.55, to = [-0, -310], ease = "out-quart" },
+  { at = "$burst+0.55", dur = 1.0, to = [-0, -226], scale = 0.4, fade = 0.2, gone = true, ease = "in-quad" },
+]
+
+[[shape]]
+like = "spark"
+id = "outer-spark-14"
+color = "$color"
+size = 22
+appear = { at = "$burst", dur = 0.06, scale = 0.3 }
+move = [
+  { at = "$burst", dur = 0.55, to = [100, -241], ease = "out-quart" },
+  { at = "$burst+0.55", dur = 1.0, to = [115, -147], scale = 0.4, fade = 0.2, gone = true, ease = "in-quad" },
+]
+
+[[shape]]
+like = "spark"
+id = "outer-spark-15"
+color = "$color"
+size = 22
+appear = { at = "$burst", dur = 0.06, scale = 0.3 }
+move = [
+  { at = "$burst", dur = 0.55, to = [219, -219], ease = "out-quart" },
+  { at = "$burst+0.55", dur = 1.0, to = [252, -122], scale = 0.4, fade = 0.2, gone = true, ease = "in-quad" },
+]
+
+[[shape]]
+like = "spark"
+id = "outer-spark-16"
+color = "$color"
+size = 22
+appear = { at = "$burst", dur = 0.06, scale = 0.3 }
+move = [
+  { at = "$burst", dur = 0.55, to = [241, -100], ease = "out-quart" },
+  { at = "$burst+0.55", dur = 1.0, to = [277, 15], scale = 0.4, fade = 0.2, gone = true, ease = "in-quad" },
+]
+
+[[shape]]
+like = "spark"
+id = "inner-spark-1"
+color = "$glow"
+size = 18
+appear = { at = "$burst+0.12", dur = 0.06, scale = 0.3 }
+move = [
+  { at = "$burst+0.12", dur = 0.55, to = [157, 65], ease = "out-quart" },
+  { at = "$burst+0.67", dur = 1.0, to = [181, 205], scale = 0.4, fade = 0.2, gone = true, ease = "in-quad" },
+]
+
+[[shape]]
+like = "spark"
+id = "inner-spark-2"
+color = "$glow"
+size = 18
+appear = { at = "$burst+0.12", dur = 0.06, scale = 0.3 }
+move = [
+  { at = "$burst+0.12", dur = 0.55, to = [55, 132], ease = "out-quart" },
+  { at = "$burst+0.67", dur = 1.0, to = [63, 282], scale = 0.4, fade = 0.2, gone = true, ease = "in-quad" },
+]
+
+[[shape]]
+like = "spark"
+id = "inner-spark-3"
+color = "$glow"
+size = 18
+appear = { at = "$burst+0.12", dur = 0.06, scale = 0.3 }
+move = [
+  { at = "$burst+0.12", dur = 0.55, to = [-65, 157], ease = "out-quart" },
+  { at = "$burst+0.67", dur = 1.0, to = [-75, 311], scale = 0.4, fade = 0.2, gone = true, ease = "in-quad" },
+]
+
+[[shape]]
+like = "spark"
+id = "inner-spark-4"
+color = "$glow"
+size = 18
+appear = { at = "$burst+0.12", dur = 0.06, scale = 0.3 }
+move = [
+  { at = "$burst+0.12", dur = 0.55, to = [-132, 55], ease = "out-quart" },
+  { at = "$burst+0.67", dur = 1.0, to = [-152, 193], scale = 0.4, fade = 0.2, gone = true, ease = "in-quad" },
+]
+
+[[shape]]
+like = "spark"
+id = "inner-spark-5"
+color = "$glow"
+size = 18
+appear = { at = "$burst+0.12", dur = 0.06, scale = 0.3 }
+move = [
+  { at = "$burst+0.12", dur = 0.55, to = [-157, -65], ease = "out-quart" },
+  { at = "$burst+0.67", dur = 1.0, to = [-181, 55], scale = 0.4, fade = 0.2, gone = true, ease = "in-quad" },
+]
+
+[[shape]]
+like = "spark"
+id = "inner-spark-6"
+color = "$glow"
+size = 18
+appear = { at = "$burst+0.12", dur = 0.06, scale = 0.3 }
+move = [
+  { at = "$burst+0.12", dur = 0.55, to = [-55, -132], ease = "out-quart" },
+  { at = "$burst+0.67", dur = 1.0, to = [-63, -22], scale = 0.4, fade = 0.2, gone = true, ease = "in-quad" },
+]
+
+[[shape]]
+like = "spark"
+id = "inner-spark-7"
+color = "$glow"
+size = 18
+appear = { at = "$burst+0.12", dur = 0.06, scale = 0.3 }
+move = [
+  { at = "$burst+0.12", dur = 0.55, to = [65, -157], ease = "out-quart" },
+  { at = "$burst+0.67", dur = 1.0, to = [75, -51], scale = 0.4, fade = 0.2, gone = true, ease = "in-quad" },
+]
+
+[[shape]]
+like = "spark"
+id = "inner-spark-8"
+color = "$glow"
+size = 18
+appear = { at = "$burst+0.12", dur = 0.06, scale = 0.3 }
+move = [
+  { at = "$burst+0.12", dur = 0.55, to = [132, -55], ease = "out-quart" },
+  { at = "$burst+0.67", dur = 1.0, to = [152, 67], scale = 0.4, fade = 0.2, gone = true, ease = "in-quad" },
+]

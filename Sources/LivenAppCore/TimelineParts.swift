@@ -42,10 +42,11 @@ public enum TimelineParts {
     public static func nudge(_ part: TimelinePart, by delta: Double, rows: [TimelineRow], in file: SceneFile) -> Result<Edit, Placing.Refusal> {
         switch part {
         case .beat(let name):
+            if let refusal = TimelineBeats.held(name, in: file) { return .failure(refusal) }
             guard let time = TimelineBeats.beats(in: file)[name] else {
                 return .failure(Placing.Refusal(message: "The file has no beat `\(name)`"))
             }
-            return .success(TimelineBeats.move(name, to: time + delta))
+            return TimelineBeats.move(name, to: time + delta, in: file)
         case .still(let name):
             return Stills.move(name, by: delta, in: file)
         case .go(let k):

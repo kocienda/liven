@@ -181,6 +181,56 @@ public enum Measuring {
         }
     }
 
+    /// Where a measure is written as a formula: the formula's text, the key that holds the measure now (as `set`
+    /// writes it), and for a list whose element alone is a formula, that element (0 for X or a width, 1 for Y or
+    /// a height). A whole-point formula (`at = "= …"`) is shown in both X and Y and written whole from either.
+    /// Nil where the measure is a plain number, or is not held here.
+    public static func expression(_ measure: Measure, of address: SceneFile.Address, in layout: SceneLayout, file: SceneFile) -> (text: String, key: SceneFile.Address, element: Int?)? {
+        guard let (at, element) = holder(measure, of: address, in: layout, file: file) else { return nil }
+        let value = Placing.current(at, file)
+        if let list = value as? [Any] {
+            guard let element, list.indices.contains(element), let text = FieldValue.expression(list[element]) else { return nil }
+            return (text, at, element)
+        }
+        guard let text = FieldValue.expression(value) else { return nil }
+        return (text, at, nil)
+    }
+
+    /// The key that holds a measure now, as `set` writes it, and the element of its list that is the measure (0
+    /// for X or a width, 1 for Y or a height; nil for one number). Nil where the measure is not held here.
+    public static func holder(_ measure: Measure, of address: SceneFile.Address, in layout: SceneLayout, file: SceneFile) -> (key: SceneFile.Address, element: Int?)? {
+        guard let i = layout.index(of: address), let holders = layout.items[i].holders,
+              let now = reading(of: address, in: layout, file: file) else { return nil }
+        func key(_ holder: SceneLayout.Holder, rest: String, move: String) -> SceneFile.Address? {
+            switch holder {
+            case .rest: return address + rest
+            case .move(_, let m): return (try? Placing.own(m, of: address, file)).map { $0 + move }
+            // A state holds it: no key of the thing's own is written there.
+            case .state: return nil
+            }
+        }
+        let at: SceneFile.Address?, element: Int?
+        switch measure {
+        case .x, .y:
+            at = key(holders.place, rest: now.placeKey == "corner" ? "corner" : "at", move: "to")
+            element = measure == .x ? 0 : 1
+        case .width, .height:
+            at = key(holders.size, rest: "size", move: "size")
+            element = measure == .width ? 0 : 1
+        case .scale:
+            at = key(holders.size, rest: "scale", move: "scale")
+            element = nil
+        case .fit:
+            at = address + "fit"
+            element = nil
+        case .angle:
+            at = key(holders.tilt, rest: "tilt", move: "tilt")
+            element = nil
+        }
+        guard let at else { return nil }
+        return (at, element)
+    }
+
     /// Whether a shape draws its shadow: on unless the file, or its template, says otherwise.
     public static func shadow(of shape: SceneFile.Address, in file: SceneFile) -> Bool {
         (Placing.current(shape + "shadow", file) as? Bool) ?? true

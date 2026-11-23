@@ -13,7 +13,7 @@ public struct PropFile {
     /// The prop's note, its top-level `about`: one line saying what it is. Nil where it has none.
     public let about: String?
     /// The keys a prop file holds at its top level.
-    static let keys = ["about", "params", "shape", "template"]
+    static let keys = ["about", "bingo", "params", "shape", "template"]
 
     /// Reads `url` as a prop, and throws where it is none: a file that does not parse, a name with a dot or a
     /// slash, or a key a prop file does not hold.
@@ -112,22 +112,35 @@ enum Props {
         var props: [String: String] = [:]
         /// Beside each of `shapes`, its place among its prop file's `[[shape]]` entries; nil for the scene's own.
         var indices: [Int?] = []
+        /// Beside each of `shapes`, which copy it is of its own `each`: a scene's shape's as the scene's pass gave
+        /// it, a prop's shape's from the prop file's `each`.
+        var copies: [SceneLayout.Copy?] = []
+        /// For a group a use made, which copy the use is of its own `each`, by the group's name.
+        var groupCopies: [String: SceneLayout.Copy] = [:]
     }
 
-    static func expand(_ shapes: [Table], env: Env) throws -> Expanded {
+    /// `beats` are the scene's, which a prop's formulas may name whether or not the scene itself uses Bingo.
+    /// `copies` is beside `shapes` (or empty, for none): which copy each is of its own `each`, which the scene's
+    /// pass has already copied out, so a use's copies arrive here as uses of their own.
+    static func expand(_ shapes: [Table], copies: [SceneLayout.Copy?] = [], env: Env, beats: [String: Double] = [:]) throws -> Expanded {
         var out = Expanded()
+        let copies = copies.isEmpty ? shapes.map { _ in nil } : copies
         guard shapes.contains(where: { $0.has("prop") }) else {
             out.shapes = shapes
             out.indices = shapes.map { _ in nil }
+            out.copies = copies
             return out
         }
         let folder = env.props ?? env.folder.appendingPathComponent("props")
         var files: [String: [String: Any]] = [:]
+        // For each prop file that uses Bingo, its own `bingo` block, read once: a prop's names are its own.
+        var programs: [String: Bingo.Program] = [:]
         var uses: [String: Int] = [:]
-        for use in shapes {
+        for (u, use) in shapes.enumerated() {
             guard let name = try use.string("prop") else {
                 out.shapes.append(use)
                 out.indices.append(nil)
+                out.copies.append(copies[u])
                 continue
             }
             try use.only(useKeys)
@@ -150,6 +163,9 @@ enum Props {
                 do { values = try TOML.parse(text) } catch { throw LivenError("prop `\(name)` (\(url.path)): \(error)") }
                 try PropFile.check(values, name: name)
                 files[name] = values
+                if BingoValues.uses(values) {
+                    programs[name] = try BingoValues.program(values, reserved: Set(beats.keys), file: "prop `\(name)`")
+                }
             }
             let file = Table(files[name]!, path: "prop \(name):")
 
@@ -185,12 +201,21 @@ enum Props {
             }
             if group.contains(".") { throw LivenError("\(use.here("id")) cannot have a dot, which `on` reads as the start of a part") }
             if out.groups[group] != nil { throw LivenError("\(use.here("id")): `\(group)` is already a group's name or another shape's `id`") }
-            out.groups[group] = Table(use.values.filter { Scene.groupKeys.contains($0.key) }, path: use.path)
+            out.groups[group] = Table(use.values.filter { Scene.groupKeys.contains($0.key) }, path: use.path, written: use.written)
             out.props[group] = name
+            if let copy = copies[u] { out.groupCopies[group] = copy }
 
             let templates = try file.table("template")
-            // The prop's own ids, which its shapes' `clip`, `of` and `along` may name.
-            let ids = Set(try file.tables("shape").compactMap { try $0.string("id") })
+            // A prop's formulas see its own block, the scene's beats and the frame; drawn alone, a beat its host
+            // did not supply reads as 0 and is noted, as a written beat is.
+            let scope = programs[name].map { program in
+                Bingo.Scope(program: program, beats: beats, frame: (env.width, env.height), missing: env.alone == nil ? nil : { beat in
+                    env.missingBeats.insert(beat)
+                    return 0
+                })
+            }
+            // The prop's shapes, each `each` copied out where it stands.
+            var made: [(index: Int, place: String, values: [String: Any], written: [String: Any], copy: SceneLayout.Copy?)] = []
             for (i, raw) in try file.tables("shape").enumerated() {
                 let place = "prop \(name): shape[\(i)]"
                 var values = raw.values
@@ -205,14 +230,40 @@ enum Props {
                     throw LivenError("`\(place).\(k)` is not a key here: a prop's shape cannot have `in`, `on`, `prop` or `tuck`, which belong to the scene that uses it")
                 }
                 guard var shape = try filled(values, at: place) as? [String: Any] else { continue }
+                guard let scope else {
+                    made.append((i, place, shape, [:], nil))
+                    continue
+                }
+                var each: Int?
+                if let v = shape["each"] { each = try BingoValues.count(v, at: "\(place).each", in: scope) }
+                shape["each"] = nil
+                for k in 0..<(each ?? 1) {
+                    var d = shape
+                    var inner = scope
+                    var copy: SceneLayout.Copy?
+                    if let n = each {
+                        inner.each = (k, n)
+                        copy = SceneLayout.Copy(index: k, count: n)
+                        if let id = d["id"] as? String { d["id"] = "\(id)-\(k + 1)" }
+                    }
+                    let (worked, w) = try BingoValues.evaluate(d, at: place, in: inner)
+                    made.append((i, place, worked as! [String: Any], w as? [String: Any] ?? [:], copy))
+                }
+                if made.count > BingoValues.tablesCap { throw LivenError("prop `\(name)`: its `each` makes more than 10,000 shapes: a file makes at most 10,000") }
+            }
+            // The prop's own ids, copies' among them, which its shapes' `clip`, `of` and `along` may name.
+            let ids = Set(made.compactMap { $0.values["id"] as? String })
+            for m in made {
+                var shape = m.values
                 // A picture a prop names is beside the prop, wherever the scene that uses it is.
                 if shape["kind"] as? String == "picture", let path = shape["path"] as? String, !path.hasPrefix("/") {
                     shape["path"] = folder.appendingPathComponent(path).path
                 }
                 shape["in"] = group
                 Props.scoping(&shape, ids: ids, group: group)
-                out.shapes.append(Table(shape, path: place))
-                out.indices.append(i)
+                out.shapes.append(Table(shape, path: m.place, written: m.written))
+                out.indices.append(m.index)
+                out.copies.append(m.copy)
             }
         }
         return out

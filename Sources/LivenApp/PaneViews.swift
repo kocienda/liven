@@ -271,6 +271,16 @@ final class ValueField: NSView, NSTextFieldDelegate, Refreshing, Enabling {
     /// The field emptied, where an empty field means something (the key taken away); nil where it does not, and an
     /// empty field goes back to its value.
     var cleared: (() -> Void)?
+    /// The formula the file writes for this value, shown as text in place of a number; nil for a number.
+    var expression: () -> String? = { nil }
+    /// Text typed as a formula, or typed over one: a formula is written as text, never read as a number. Nil where
+    /// this value takes no formula, and text starting with `=` goes back to the value.
+    var commitExpression: ((String) -> Void)?
+
+    /// The formula the field last showed, nil while it shows a number.
+    private var shownExpression: String?
+    /// Text the field was left with that is a formula, or was typed over one, which the formatter does not read.
+    private var typedText: String?
 
     init(in range: ClosedRange<CGFloat>, step: CGFloat = 1, fraction: Int = 0, width: CGFloat = Pane.field,
          suffix: String = "", stepperGap: CGFloat = Pane.stepperGap,
@@ -328,7 +338,7 @@ final class ValueField: NSView, NSTextFieldDelegate, Refreshing, Enabling {
     var isEnabled = true {
         didSet {
             field.isEnabled = isEnabled
-            stepper.isEnabled = isEnabled
+            stepper.isEnabled = isEnabled && shownExpression == nil
             // a stepper draws its arrows as they were when its value was last set, so one switched back on is given
             // its value again
             let v = stepper.doubleValue
@@ -338,6 +348,36 @@ final class ValueField: NSView, NSTextFieldDelegate, Refreshing, Enabling {
     }
 
     func refresh() {
+        if let text = expression() {
+            // A formula is shown as written, in the field's own colour, with nothing to step.
+            field.textColor = .controlTextColor
+            if stepper.isEnabled { stepper.isEnabled = false }
+            guard text != shownExpression else { return }
+            shownExpression = text
+            shown = nil
+            field.formatter = nil
+            // A formula reads from its start, and one wider than the field ends in an ellipsis and is read whole
+            // in its tooltip or by clicking in.
+            field.alignment = .left
+            field.lineBreakMode = .byTruncatingTail
+            field.cell?.truncatesLastVisibleLine = true
+            field.toolTip = text
+            if let editor = field.currentEditor() {
+                editor.string = text
+                editor.selectAll(nil)
+            } else {
+                field.stringValue = text
+            }
+            return
+        }
+        if shownExpression != nil {
+            shownExpression = nil
+            shown = nil
+            field.formatter = formatter
+            field.alignment = .right
+            field.toolTip = nil
+            stepper.isEnabled = isEnabled
+        }
         let v = get()
         stepper.doubleValue = Double(v)
         field.textColor = isDefault() ? .placeholderTextColor : .controlTextColor
@@ -356,6 +396,18 @@ final class ValueField: NSView, NSTextFieldDelegate, Refreshing, Enabling {
     private func clamp(_ v: CGFloat) -> CGFloat { min(max(v, range.lowerBound), range.upperBound) }
 
     @objc private func commit(_ field: NSTextField) {
+        // A formula, or anything typed over one, is written as text: what it reads as is the file's to say.
+        if let text = typedText {
+            typedText = nil
+            emptied = false
+            let was = shownExpression
+            guard text.trimmingCharacters(in: .whitespaces) != was?.trimmingCharacters(in: .whitespaces) else { return }
+            shownExpression = nil
+            shown = nil
+            commitExpression?(text)
+            refresh()
+            return
+        }
         // An emptied field is no number: where an empty field means something it is taken, and either way the
         // field then shows what the file says.
         if emptied {
@@ -388,8 +440,15 @@ final class ValueField: NSView, NSTextFieldDelegate, Refreshing, Enabling {
     private var emptied = false
 
     func control(_ control: NSControl, textShouldEndEditing fieldEditor: NSText) -> Bool {
-        emptied = fieldEditor.string.trimmingCharacters(in: .whitespaces).isEmpty
+        let text = fieldEditor.string.trimmingCharacters(in: .whitespaces)
+        emptied = text.isEmpty
+        typedText = !emptied && (shownExpression != nil || text.hasPrefix("=")) ? fieldEditor.string : nil
         return true
+    }
+
+    /// Text starting with `=` is no number, and is taken as typed, for `commit` to write as a formula.
+    func control(_ control: NSControl, didFailToFormatString string: String, errorDescription error: String?) -> Bool {
+        string.trimmingCharacters(in: .whitespaces).hasPrefix("=")
     }
 
     @objc private func stepped(_ stepper: NSStepper) {
@@ -410,6 +469,8 @@ final class ValueField: NSView, NSTextFieldDelegate, Refreshing, Enabling {
         case #selector(NSResponder.moveDownAndModifySelection(_:)): direction = -1; steps = 10
         default: return false
         }
+        // A formula has nothing to step.
+        guard shownExpression == nil else { return false }
         let typed = formatter.number(from: textView.string).map { CGFloat($0.doubleValue) }
         let v = clamp((typed ?? get()) + direction * steps * step)
         shown = v

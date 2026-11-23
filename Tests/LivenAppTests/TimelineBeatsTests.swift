@@ -22,10 +22,11 @@ final class TimelineBeatsTests: XCTestCase {
 
     func testAMovedBeatWritesItsSecondsAndTheActsTimedToItFollow() throws {
         let chirp = try text("Examples/chirp.toml")
-        let moved = try changed(TimelineBeats.move("telnet", to: 2.4567), on: chirp)
+        let file = try SceneFile(text: chirp)
+        let moved = try changed(TimelineBeats.move("telnet", to: 2.4567, in: file).get(), on: chirp)
         XCTAssertEqual(moved.lines, ["telnet = 2.1", "telnet = 2.46"])
-        XCTAssertEqual(TimelineBeats.move("telnet", to: 2.4567).name, "Move Beat")
-        XCTAssertEqual(try changed(TimelineBeats.move("plug", to: -1), on: chirp).lines.last, "plug = 0")
+        XCTAssertEqual(try TimelineBeats.move("telnet", to: 2.4567, in: file).get().name, "Move Beat")
+        XCTAssertEqual(try changed(TimelineBeats.move("plug", to: -1, in: file).get(), on: chirp).lines.last, "plug = 0")
         // The engine reads the file again: the first line types 0.36 s later.
         let url = package.appendingPathComponent("Examples/chirp.toml")
         let scene = try XCTUnwrap(try loadDrawing(text: moved.file.text, at: url) as? Scene)

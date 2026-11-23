@@ -63,6 +63,17 @@ public enum Renaming {
 
             // The references first, by the old name, while the thing still answers to it.
             if let old { try carry(old, to: new, in: &file) }
+            // A thing with `each` is known by its copies' names too, `<old>-3` and, nested, `<old>-1-3`: what names
+            // a copy names it under the new name, with the same suffix.
+            if let old, file.value(at: address + "each") != nil {
+                try carry(in: &file) { name in
+                    guard name.hasPrefix(old + "-") else { return nil }
+                    let suffix = name.dropFirst(old.count)
+                    let parts = suffix.split(separator: "-", omittingEmptySubsequences: false).dropFirst()
+                    guard !parts.isEmpty, parts.allSatisfy({ !$0.isEmpty && $0.allSatisfy { $0.isASCII && $0.isNumber } }) else { return nil }
+                    return new + suffix
+                }
+            }
             // A prop's use with no `id` is counted among its prop's: once it has one, each unnamed use after it
             // answers to the number before its own, and what named them by number moves down with them.
             let shapes = file.values["shape"] as? [[String: Any]] ?? []
@@ -124,6 +135,12 @@ public enum Renaming {
                 do { try file.rename(at: at, to: renamed) } catch { try file.renameEverywhere(at: at, to: renamed) }
             }
         }
+        try carry(in: &file) { $0 == old ? new : nil }
+    }
+
+    /// Every reference `renamed` gives a new name for, written with it: `in`, `clip`, an `of` entry, a move's
+    /// `along`, and `on` with or without its part.
+    static func carry(in file: inout SceneFile, _ renamed: (String) -> String?) throws {
         var owners: [SceneFile.Address] = []
         let shapes = file.values["shape"] as? [[String: Any]] ?? []
         owners += shapes.indices.map { SceneFile.Address([.key("shape"), .index($0)]) }
@@ -133,26 +150,29 @@ public enum Renaming {
         }
         for owner in owners {
             guard let table = file.value(at: owner) as? [String: Any] else { continue }
-            for key in ["in", "clip", "trace"] where table[key] as? String == old {
-                try file.set(new, at: SceneFile.Address(owner.steps + [.key(key)]))
+            func renaming(_ v: Any?) -> String? { (v as? String).flatMap(renamed) }
+            for key in ["in", "clip", "trace"] {
+                if let new = renaming(table[key]) { try file.set(new, at: SceneFile.Address(owner.steps + [.key(key)])) }
             }
             // A boolean path built from the shape: each place in its `of` that names it.
-            if let of = table["of"] as? [Any], of.contains(where: { $0 as? String == old }) {
-                try file.set(of.map { ($0 as? String) == old ? new : $0 }, at: SceneFile.Address(owner.steps + [.key("of")]))
+            if let of = table["of"] as? [Any], of.contains(where: { renaming($0) != nil }) {
+                try file.set(of.map { renaming($0) ?? $0 }, at: SceneFile.Address(owner.steps + [.key("of")]))
             }
             // A move that travels along the shape by its `id`: one move, or each of a list.
-            if let move = table["move"] as? [String: Any], move["along"] as? String == old {
+            if let move = table["move"] as? [String: Any], let new = renaming(move["along"]) {
                 try file.set(new, at: SceneFile.Address(owner.steps + [.key("move"), .key("along")]))
             } else if let moves = table["move"] as? [Any] {
-                for (i, m) in moves.enumerated() where (m as? [String: Any])?["along"] as? String == old {
-                    try file.set(new, at: SceneFile.Address(owner.steps + [.key("move"), .index(i), .key("along")]))
+                for (i, m) in moves.enumerated() {
+                    if let new = renaming((m as? [String: Any])?["along"]) {
+                        try file.set(new, at: SceneFile.Address(owner.steps + [.key("move"), .index(i), .key("along")]))
+                    }
                 }
             }
             if let on = table["on"] as? String {
-                if on == old {
+                if let new = renamed(on) {
                     try file.set(new, at: SceneFile.Address(owner.steps + [.key("on")]))
-                } else if on.hasPrefix(old + "."), !old.contains(".") {
-                    try file.set(new + on.dropFirst(old.count), at: SceneFile.Address(owner.steps + [.key("on")]))
+                } else if let dot = on.lastIndex(of: "."), let new = renamed(String(on[..<dot])) {
+                    try file.set(new + on[dot...], at: SceneFile.Address(owner.steps + [.key("on")]))
                 }
             }
         }

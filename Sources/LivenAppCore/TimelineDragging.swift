@@ -97,6 +97,17 @@ public enum TimelineDragging {
         Acting.keys(of: act).first { $0.name == key }?.label ?? (key == "dur" ? "Duration" : Acting.title(key))
     }
 
+    /// Why a drag may not write the act's `keys`: one is a formula, or a param holds it, and a dragged number would
+    /// put a plain value in its place. Nil when every one is free.
+    static func held(_ keys: [String], of row: Acting.Row) -> (SceneFile) -> Placing.Refusal? {
+        { file in
+            for key in keys {
+                do { try Placing.free(row.address + key, file) } catch let r as Placing.Refusal { return r } catch { return Placing.Refusal(message: "\(error)") }
+            }
+            return nil
+        }
+    }
+
     /// A drag of the bar's body by `delta` seconds: the act's time key moved in the terms it is written in, named as
     /// the inspector names that key ("Move At", "Fly Land"). The act is kept from starting before 0.
     public static func move(_ part: TimelinePart, bar: TimelineBar, by delta: Double, in file: SceneFile) -> Result<Edit, Placing.Refusal> {
@@ -107,6 +118,7 @@ public enum TimelineDragging {
             // Where the act's time stands: a fly's `land` is its end; every other act's `at` is at or before its start.
             let least = -(row.act == "fly" && row.move == nil ? bar.end : bar.start)
             let d = max(delta, least)
+            if let refusal = held([key], of: row)(file) { return .failure(refusal) }
             return .success(Edit("\(Acting.title(row.act)) \(label(key, of: row.act))", needs: [thing]) { file in
                 try moveTime(of: row, thing: thing, by: d, in: &file)
             })
@@ -186,6 +198,10 @@ public enum TimelineDragging {
                     return .failure(Placing.Refusal(message: "A blink's dots are its changes of dark and lit"))
                 }
                 return blink(row, thing: thing, bar: bar, change: n, to: time, named: named)
+                    .flatMap { edit in
+                        let key = n == 0 ? "at" : n % 2 == 1 ? "off" : "on"
+                        return held([key], of: row)(file).map { .failure($0) } ?? .success(edit)
+                    }
             }
             let span: Double, delta: Double?
             switch (dot.pose, row.act == "fly" && row.move == nil) {
@@ -209,6 +225,7 @@ public enum TimelineDragging {
             case .failure(let refusal): return .failure(refusal)
             case .success(let (key, value)):
                 let name = named(delta == nil ? key : Acting.timeKey(row.act))
+                if let refusal = held(delta == nil ? [key] : [key, Acting.timeKey(row.act)], of: row)(file) { return .failure(refusal) }
                 return .success(Edit(name, needs: [thing]) { file in
                     if let delta { try moveTime(of: row, thing: thing, by: delta, in: &file) }
                     try Acting.tabled(row, in: &file)

@@ -1,0 +1,319 @@
+import Foundation
+
+/// Bingo in a file's values: whether a file uses any of it, and the pass that works out every `=` string in the
+/// tables it covers before the readers see them, keeping what was written beside the value it gave (`Table.written`)
+/// so a reader's refusal can quote the expression.
+///
+/// A file that holds no `bingo` block, no `each` and no string starting with `=` never enters the pass: its values
+/// reach the readers exactly as the reader gave them.
+enum BingoValues {
+    /// Whether `values` (a scene's or a prop's top level) uses Bingo at all: a `bingo` block, an `each` on a shape or a
+    /// group, or a string anywhere whose first characters past its spaces are `=` (the `==` escape among them).
+    static func uses(_ values: [String: Any]) -> Bool {
+        if values["bingo"] != nil { return true }
+        func repeats(_ any: Any?) -> Bool {
+            if let d = any as? [String: Any] {
+                if d["each"] != nil { return true }
+                return d.values.contains { ($0 as? [String: Any])?["each"] != nil }
+            }
+            if let a = any as? [Any] { return a.contains { ($0 as? [String: Any])?["each"] != nil } }
+            return false
+        }
+        if repeats(values["shape"]) { return true }
+        if let groups = values["group"] as? [String: Any], groups.values.contains(where: { ($0 as? [String: Any])?["each"] != nil }) { return true }
+        func formula(_ any: Any) -> Bool {
+            if let s = any as? String { return s.drop { $0 == " " || $0 == "\t" }.first == "=" }
+            if let d = any as? [String: Any] { return d.values.contains(where: formula) }
+            if let a = any as? [Any] { return a.contains(where: formula) }
+            return false
+        }
+        return values.contains { $0.key != "bingo" && formula($0.value) }
+    }
+
+    /// Whether `s` is an expression: its first characters past its spaces are `=`, and not `==`.
+    static func isExpression(_ s: String) -> Bool {
+        let t = s.drop { $0 == " " || $0 == "\t" }
+        return t.first == "=" && t.dropFirst().first != "="
+    }
+
+    /// A value as a refusal shows it: a string in backticks, a number written out, a list in brackets.
+    static func shown(_ any: Any) -> String {
+        if let s = any as? String { return "`\(s)`" }
+        if let a = any as? [Any] { return "[" + a.map { a in (a as? String).map { "\"\($0)\"" } ?? shown(a) }.joined(separator: ", ") + "]" }
+        if let d = Table.double(any) { return Props.written(d) }
+        return Props.written(any)
+    }
+
+    /// `value` with every expression in it worked out in `scope`, and what was written where it held one: for a
+    /// string or a list of values, the value as written; for a table or a list of tables, the same tree of what
+    /// was written inside it. Nil where it held no expression. `path` is where it is written, for a refusal.
+    static func evaluate(_ value: Any, at path: String, in scope: Bingo.Scope) throws -> (value: Any, written: Any?) {
+        if let d = value as? [String: Any] {
+            var out: [String: Any] = [:], written: [String: Any] = [:]
+            for (k, v) in d {
+                let (worked, w) = try evaluate(v, at: "\(path).\(k)", in: scope)
+                out[k] = worked
+                if let w { written[k] = w }
+            }
+            return (out, written.isEmpty ? nil : written)
+        }
+        if let a = value as? [Any] {
+            var out: [Any] = [], inner: [Any?] = []
+            for (i, v) in a.enumerated() {
+                let (worked, w) = try evaluate(v, at: "\(path)[\(i)]", in: scope)
+                out.append(worked)
+                inner.append(w)
+            }
+            guard inner.contains(where: { $0 != nil }) else { return (out, nil) }
+            // A list of tables keeps a tree per table; a list of values keeps itself as written.
+            if a.allSatisfy({ $0 is [String: Any] }) { return (out, inner.map { $0 ?? [String: Any]() }) }
+            return (out, a)
+        }
+        guard let s = value as? String else { return (value, nil) }
+        let t = s.drop { $0 == " " || $0 == "\t" }
+        guard t.first == "=" else { return (s, nil) }
+        // `==` escapes a text that begins with `=`: the string, with one `=` dropped.
+        if t.dropFirst().first == "=" { return (String(s[..<t.startIndex]) + String(t.dropFirst()), nil) }
+        do {
+            return (try Bingo.evaluate(s, in: scope).tomlValue, s)
+        } catch let failure as Bingo.Failure {
+            let copy = scope.each.map { " (copy \($0.i + 1) of \($0.n), i = \($0.i))" } ?? ""
+            throw LivenError("`\(path)` is `\(s)`: \(failure)\(copy)")
+        }
+    }
+
+    /// `values` worked out as one table at `path`, with its `written` tree.
+    static func table(_ values: [String: Any], at path: String, in scope: Bingo.Scope) throws -> Table {
+        let (worked, written) = try evaluate(values, at: path, in: scope)
+        return Table(worked as! [String: Any], path: path, written: written as? [String: Any] ?? [:])
+    }
+
+    /// The `bingo` block of a file's top level, read: none where it has none, and a refusal where it is not text.
+    static func program(_ values: [String: Any], reserved: Set<String>, file: String? = nil) throws -> Bingo.Program {
+        guard let block = values["bingo"] else { return Bingo.Program() }
+        guard let text = block as? String else {
+            throw LivenError("\(file.map { "\($0): " } ?? "")`bingo` is text: a string of `let` and `fn` lines, written `\"\"\"…\"\"\"`")
+        }
+        do {
+            return try Bingo.Program(parsing: text, reserved: reserved)
+        } catch let e as LivenError {
+            throw LivenError("\(file.map { "\($0): " } ?? "")\(e.description)")
+        }
+    }
+
+    /// A scene read through the pass: its top level with `[beats]`, `end`, `clear` and `[stills]` worked out, and
+    /// its shapes and groups with every `each` copied out and every copy's values worked out in its own scope.
+    struct Read {
+        /// The top level. Its `shape` and `group` are as written: `shapes` and `groups` are what the scene reads.
+        var table: Table
+        /// The shapes and prop uses in draw order, each copy at its written entry's place and with its path.
+        var shapes: [Table] = []
+        /// Beside each of `shapes`, which copy it is of its own `each`; nil for one with none.
+        var copies: [SceneLayout.Copy?] = []
+        /// The groups by the name the scene knows them by (`ring-2` for a copy), each with its written path.
+        var groups: [String: Table] = [:]
+        /// Which copy a group is of its own `each`, by that name.
+        var groupCopies: [String: SceneLayout.Copy] = [:]
+        /// The name the file writes a group under, by the name the scene knows it by, for every group.
+        var groupWritten: [String: String] = [:]
+    }
+
+    /// One `each` makes at most this many copies.
+    static let copiesCap = 1_000
+    /// One file's pass makes at most this many shapes and groups in all.
+    static let tablesCap = 10_000
+
+    /// A file's names: its block, read with the beats' names reserved, and its `[beats]` worked out with no beat in
+    /// scope, as numbers and as written.
+    static func beatsAndProgram(_ values: [String: Any], frame: (w: Double, h: Double)) throws -> (program: Bingo.Program, beats: [String: Double], worked: Any?, written: Any?) {
+        let beatTable = values["beats"] as? [String: Any] ?? [:]
+        let program = try program(values, reserved: Set(beatTable.keys))
+        var beats: [String: Double] = [:]
+        guard !beatTable.isEmpty else { return (program, beats, nil, nil) }
+        let (worked, w) = try evaluate(beatTable, at: "beats", in: Bingo.Scope(program: program, frame: frame))
+        for (k, v) in worked as! [String: Any] { if let d = Table.double(v) { beats[k] = d } }
+        return (program, beats, worked, w)
+    }
+
+    /// The count an `each` gives, worked out in `scope`, which is the scope outside the copies it makes.
+    static func count(_ value: Any, at path: String, in scope: Bingo.Scope) throws -> Int {
+        let (worked, _) = try evaluate(value, at: path, in: scope)
+        guard let d = Table.double(worked), d.isFinite, d >= 1, d == d.rounded() else {
+            throw LivenError("`\(path)` is \(shown(worked)): it is a whole number from 1 up")
+        }
+        guard d <= Double(copiesCap) else {
+            throw LivenError("`\(path)` is \(Props.written(d)): one `each` makes at most 1,000 copies")
+        }
+        return Int(d)
+    }
+
+    /// A shape's `clip`, `trace`, `of` and moves' `along` that name an id copied with a group, named as that copy knows it.
+    static func renaming(_ values: inout [String: Any], _ renames: [String: String]) {
+        guard !renames.isEmpty else { return }
+        func rename(_ v: Any) -> Any { (v as? String).flatMap { renames[$0] } ?? v }
+        if let clip = values["clip"] { values["clip"] = rename(clip) }
+        if let trace = values["trace"] { values["trace"] = rename(trace) }
+        if let of = values["of"] as? [Any] { values["of"] = of.map(rename) }
+        func along(_ m: Any) -> Any {
+            guard var t = m as? [String: Any], let a = t["along"] else { return m }
+            t["along"] = rename(a)
+            return t
+        }
+        if let m = values["move"] as? [Any] { values["move"] = m.map(along) } else if let m = values["move"] { values["move"] = along(m) }
+    }
+
+    /// A scene's top-level table with every value [P05] covers worked out: `[beats]` with no beats in scope, then
+    /// `end`, `clear`, `[stills]`, every `[state.*]` and `go`, every `[[shape]]` (a prop's use and its `with` among them, a shape with `like`
+    /// merged with its template first) and every `[group.*]`, with the beats, the frame and the scene's block as
+    /// names. `size`, `fps`, `style`, `cells`, `choreography` and `[template.*]` are left as written.
+    ///
+    /// Every `each` is copied out here. A group's copies are `<name>-1` to `<name>-n`, and each copies with it
+    /// everything whose `in` names the group, shapes and groups, recursively: in a copy `in` names the group's copy,
+    /// an `id` takes the copy's suffix, and a `clip`, an `of` entry and a move's `along` that name an id copied with
+    /// the group name that id's copy. A shape's or a use's copies stand at its place in the list, `i` from 0, an
+    /// `id` written `<id>-1` to `<id>-n`. A nested `each` suffixes outermost first and gives the `i` and `n` inside
+    /// it; an `each` is worked out in the scope outside the copies it makes.
+    static func scene(_ t: Table, _ env: Env) throws -> Read {
+        var values = t.values
+        var written: [String: Any] = [:]
+        let frame = (w: env.width, h: env.height)
+        let (program, beats, workedBeats, writtenBeats) = try beatsAndProgram(values, frame: frame)
+        if let workedBeats { values["beats"] = workedBeats }
+        if let writtenBeats { written["beats"] = writtenBeats }
+        let missing: ((String) -> Double?)? = env.alone == nil ? nil : { name in
+            env.missingBeats.insert(name)
+            return 0
+        }
+        let scope = Bingo.Scope(program: program, beats: beats, frame: frame, missing: missing)
+
+        for key in ["end", "clear", "stills", "state", "go"] {
+            guard let v = values[key] else { continue }
+            let (worked, w) = try evaluate(v, at: key, in: scope)
+            values[key] = worked
+            if let w { written[key] = w }
+        }
+        var read = Read(table: Table(values, path: t.path, written: written))
+        var made = 0
+        func make() throws {
+            made += 1
+            if made > tablesCap { throw LivenError("the file's `each` makes more than 10,000 shapes and groups: a file makes at most 10,000") }
+        }
+
+        // The groups as written, and which written group each is in.
+        let top = Table(t.values, path: t.path)
+        var writtenGroups: [String: [String: Any]] = [:]
+        if let table = try top.table("group") {
+            for name in table.values.keys { writtenGroups[name] = try table.require(name, try table.table(name)).values }
+        }
+        // The shapes as written, a shape's template merged in first, since what it writes is worked out for it.
+        let templates = values["template"] as? [String: Any]
+        let entries = try top.tables("shape").map { raw -> Table in
+            var d = raw.values
+            if d["prop"] == nil, let like = d["like"] as? String, let base = templates?[like] as? [String: Any] {
+                d = deepMerge(base, d)
+                d["like"] = nil
+            }
+            return Table(d, path: raw.path)
+        }
+        func parent(_ d: [String: Any], self name: String? = nil) -> String? {
+            guard let up = d["in"] as? String, up != name, writtenGroups[up] != nil else { return nil }
+            return up
+        }
+        // The ids and group names copied with each group: everything inside it, at any depth.
+        var inside: [String: Set<String>] = [:]
+        for (name, g) in writtenGroups {
+            var seen: Set<String> = [name]
+            var up = parent(g, self: name)
+            while let u = up, !seen.contains(u) {
+                seen.insert(u)
+                inside[u, default: []].insert(name)
+                up = parent(writtenGroups[u]!, self: u)
+            }
+        }
+        for e in entries {
+            guard let id = e.values["id"] as? String else { continue }
+            var seen: Set<String> = []
+            var up = parent(e.values)
+            while let u = up, !seen.contains(u) {
+                seen.insert(u)
+                inside[u, default: []].insert(id)
+                up = parent(writtenGroups[u]!, self: u)
+            }
+        }
+
+        /// Where a thing stands among copies: the group copy it is in (nil outside any group the pass copies), the
+        /// suffix the copies above it give its id, its scope, and the ids copied with those groups, renamed.
+        struct Context { var group: String?; var suffix = ""; var scope: Bingo.Scope; var renames: [String: String] = [:] }
+        let root = Context(group: nil, scope: scope)
+
+        // Each written group's copies, each with the context its children are read in.
+        var contexts: [String: [Context]] = [:]
+        var busy: Set<String> = []
+        func copies(of name: String) throws -> [Context] {
+            if let done = contexts[name] { return done }
+            let g = writtenGroups[name]!
+            // A circle of groups keeps its `in` as written, for the scene to refuse under its own name.
+            let up = busy.contains(name) ? nil : parent(g, self: name)
+            busy.insert(name)
+            defer { busy.remove(name) }
+            let above = try up.map { try copies(of: $0) } ?? [root]
+            var out: [Context] = []
+            for c in above {
+                var each: Int?
+                if let v = g["each"] { each = try count(v, at: "group.\(name).each", in: c.scope) }
+                for k in 0..<(each ?? 1) {
+                    var inner = c
+                    var copy: SceneLayout.Copy?
+                    if let n = each {
+                        inner.suffix += "-\(k + 1)"
+                        inner.scope.each = (k, n)
+                        copy = SceneLayout.Copy(index: k, count: n)
+                        for x in inside[name] ?? [] { inner.renames[x] = x + inner.suffix }
+                    }
+                    let known = name + inner.suffix
+                    inner.group = known
+                    var d = g
+                    d["each"] = nil
+                    if up != nil { d["in"] = c.group }
+                    renaming(&d, c.renames.merging(inner.renames) { $1 })
+                    try make()
+                    let path = "group.\(name)"
+                    read.groups[known] = try table(d, at: path, in: inner.scope)
+                    read.groupWritten[known] = name
+                    if let copy { read.groupCopies[known] = copy }
+                    out.append(inner)
+                }
+            }
+            contexts[name] = out
+            return out
+        }
+        for name in writtenGroups.keys.sorted() { _ = try copies(of: name) }
+
+        for e in entries {
+            let up = parent(e.values)
+            let above = try up.map { try copies(of: $0) } ?? [root]
+            for c in above {
+                var each: Int?
+                if let v = e.values["each"] { each = try count(v, at: "\(e.path).each", in: c.scope) }
+                for k in 0..<(each ?? 1) {
+                    var d = e.values
+                    var scope = c.scope
+                    var copy: SceneLayout.Copy?
+                    if let n = each {
+                        scope.each = (k, n)
+                        copy = SceneLayout.Copy(index: k, count: n)
+                    }
+                    d["each"] = nil
+                    if up != nil { d["in"] = c.group }
+                    renaming(&d, c.renames)
+                    if let id = d["id"] as? String { d["id"] = id + c.suffix + (each == nil ? "" : "-\(k + 1)") }
+                    try make()
+                    read.shapes.append(try table(d, at: e.path, in: scope))
+                    read.copies.append(copy)
+                }
+            }
+        }
+        return read
+    }
+
+}

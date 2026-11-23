@@ -4,13 +4,25 @@ import Foundation
 public struct Table {
     public let values: [String: Any]
     public let path: String
+    /// What was written where a value held a Bingo expression, under the same key: the written value itself (the
+    /// string, or the array holding one), or for a table under the key, its own `written`. Empty where nothing in
+    /// the table was worked out, as for every file that uses no Bingo.
+    public let written: [String: Any]
 
-    public init(_ values: [String: Any], path: String) {
+    public init(_ values: [String: Any], path: String, written: [String: Any] = [:]) {
         self.values = values
         self.path = path
+        self.written = written
     }
 
     func here(_ key: String) -> String { path.isEmpty ? "`\(key)`" : "`\(path).\(key)`" }
+
+    /// What a refusal of `key` adds where its value was worked out: `: it is written <text>, which gives <value>`.
+    /// Empty where the value was written as it stands.
+    func note(_ key: String) -> String {
+        guard let w = written[key], !(w is [String: Any]), !((w as? [Any])?.allSatisfy({ $0 is [String: Any] }) ?? false) else { return "" }
+        return ": it is written \(BingoValues.shown(w)), which gives \(BingoValues.shown(values[key] as Any))"
+    }
 
     public func has(_ key: String) -> Bool { values[key] != nil }
 
@@ -22,7 +34,7 @@ public struct Table {
 
     public func number(_ key: String) throws -> Double? {
         guard let v = values[key] else { return nil }
-        guard let d = Table.double(v) else { throw LivenError("\(here(key)) must be a number") }
+        guard let d = Table.double(v) else { throw LivenError("\(here(key)) must be a number" + note(key)) }
         return d
     }
 
@@ -30,23 +42,23 @@ public struct Table {
 
     public func string(_ key: String) throws -> String? {
         guard let v = values[key] else { return nil }
-        guard let s = v as? String else { throw LivenError("\(here(key)) must be a string") }
+        guard let s = v as? String else { throw LivenError("\(here(key)) must be a string" + note(key)) }
         return s
     }
 
     public func bool(_ key: String, or fallback: Bool = false) throws -> Bool {
         guard let v = values[key] else { return fallback }
-        guard let b = v as? Bool else { throw LivenError("\(here(key)) must be true or false") }
+        guard let b = v as? Bool else { throw LivenError("\(here(key)) must be true or false" + note(key)) }
         return b
     }
 
     /// A list of numbers of one of the given lengths.
     public func numbers(_ key: String, count: Set<Int>) throws -> [Double]? {
         guard let v = values[key] else { return nil }
-        guard let a = v as? [Any] else { throw LivenError("\(here(key)) must be a list of numbers") }
+        guard let a = v as? [Any] else { throw LivenError("\(here(key)) must be a list of numbers" + note(key)) }
         let out = a.compactMap { Table.double($0) }
         guard out.count == a.count, count.contains(out.count) else {
-            throw LivenError("\(here(key)) must be a list of \(count.sorted().map(String.init).joined(separator: " or ")) numbers")
+            throw LivenError("\(here(key)) must be a list of \(count.sorted().map(String.init).joined(separator: " or ")) numbers" + note(key))
         }
         return out
     }
@@ -54,18 +66,20 @@ public struct Table {
     public func table(_ key: String) throws -> Table? {
         guard let v = values[key] else { return nil }
         guard let t = v as? [String: Any] else { throw LivenError("\(here(key)) must be a table") }
-        return Table(t, path: path.isEmpty ? key : "\(path).\(key)")
+        return Table(t, path: path.isEmpty ? key : "\(path).\(key)", written: written[key] as? [String: Any] ?? [:])
     }
 
     /// One table, or a list of them.
     public func tables(_ key: String) throws -> [Table] {
         guard let v = values[key] else { return [] }
         let at = path.isEmpty ? key : "\(path).\(key)"
-        if let t = v as? [String: Any] { return [Table(t, path: at)] }
+        if let t = v as? [String: Any] { return [Table(t, path: at, written: written[key] as? [String: Any] ?? [:])] }
         guard let a = v as? [Any] else { throw LivenError("\(here(key)) must be a table or a list of tables") }
+        let under = written[key] as? [Any]
         return try a.enumerated().map { i, item in
             guard let t = item as? [String: Any] else { throw LivenError("\(here(key)) must be a table or a list of tables") }
-            return Table(t, path: "\(at)[\(i)]")
+            let w = under.flatMap { i < $0.count ? $0[i] as? [String: Any] : nil } ?? [:]
+            return Table(t, path: "\(at)[\(i)]", written: w)
         }
     }
 

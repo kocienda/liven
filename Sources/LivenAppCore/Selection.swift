@@ -23,7 +23,7 @@ public struct Selection: Equatable {
     public var isEmpty: Bool { addresses.isEmpty }
 
     /// The selected things' places in `layout`, in order.
-    public func indices(in layout: SceneLayout) -> [Int] { addresses.compactMap { layout.index(of: $0) } }
+    public func indices(in layout: SceneLayout) -> [Int] { addresses.flatMap { layout.indices(of: $0) } }
 
     // MARK: the gestures
 

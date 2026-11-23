@@ -51,6 +51,57 @@ import UniformTypeIdentifiers
         guard let one, let layout else { return }
         track(Measuring.set(measure, to: value, of: one, in: layout))
     }
+
+    /// The formula one number of the Arrange panes is written as, or nil for a number.
+    func measureExpression(_ measure: Measuring.Measure) -> String? {
+        guard let one, let layout, let file else { return nil }
+        return Measuring.expression(measure, of: one, in: layout, file: file)?.text
+    }
+
+    /// Text typed in one number of the Arrange panes: a formula, or a number typed over one, written in the key
+    /// that holds the measure now. A whole-point formula is written whole: a number typed over it keeps the other
+    /// element as it reads now.
+    func measure(_ measure: Measuring.Measure, typed text: String) {
+        guard let one, let layout, let file else { return }
+        let label = measure.name
+        let value: Any
+        switch FieldValue.typedExpression(text) {
+        case .failure(let refusal): return edit(Edit(label) { _ in throw refusal })
+        case .success(let v): value = v
+        }
+        let whole = Measuring.expression(measure, of: one, in: layout, file: file)
+        if value is String || whole != nil {
+            guard let (key, element) = Measuring.holder(measure, of: one, in: layout, file: file) else { return }
+            var written = value, at = element
+            if let whole, whole.element == nil, let element, !(value is String),
+               let now = Measuring.reading(of: one, in: layout, file: file) {
+                // a number over a whole-point formula: the point, the other element as it reads now
+                var pair: [Double]
+                switch (measure, now.size) {
+                case (.x, _), (.y, _): pair = [now.x, now.y]
+                case (_, .pair(let w, let h)), (_, .one(let w, let h)): pair = [w, h]
+                default: pair = [0, 0]
+                }
+                pair[element] = (value as? Int).map(Double.init) ?? (value as? Double) ?? 0
+                written = pair.map { $0 == $0.rounded() && abs($0) < 1e15 ? Int($0) as Any : $0 as Any }
+                at = nil
+            } else if whole?.element == nil, whole != nil {
+                at = nil
+            }
+            guard case .key(let last)? = key.steps.last else { return }
+            edit(FieldValue.setExpression(last, named: label, to: written, of: SceneFile.Address(Array(key.steps.dropLast())), element: at))
+        } else if let x = (value as? Int).map(Double.init) ?? (value as? Double) {
+            self.measure(measure, x)
+        }
+    }
+
+    /// A shape's field typed as text: a formula, or a number typed over one.
+    func set(_ field: ShapeField, typed text: String) {
+        switch FieldValue.typedExpression(text) {
+        case .failure(let refusal): edit(Edit(field.label) { _ in throw refusal })
+        case .success(let value): set(field, value)
+        }
+    }
 }
 
 @MainActor enum ShapePane {
@@ -184,8 +235,11 @@ import UniformTypeIdentifiers
             return [LabelRow(field.label, entry)]
 
         case .box:
-            let entry = TextEntry(width: control, get: { [weak ctx] in FieldValue.boxText(ctx?.written(field.key)) },
-                                  placeholder: { "the size" }, set: { [weak ctx] typed in
+            let entry = TextEntry(width: control, get: { [weak ctx] in
+                FieldValue.expression(ctx?.written(field.key)) ?? FieldValue.boxText(ctx?.written(field.key))
+            }, placeholder: { "the size" }, set: { [weak ctx] typed in
+                // a formula is written as text
+                if typed.trimmingCharacters(in: .whitespaces).hasPrefix("=") { ctx?.set(field, typed: typed); return }
                 guard let box = FieldValue.box(typed) else { ctx?.edit(Edit(field.label) { _ in }); return }
                 ctx?.set(field, box)
             })
@@ -270,6 +324,9 @@ import UniformTypeIdentifiers
         })
         value.isDefault = { [weak ctx] in ctx?.written(field.key) == nil }
         if !field.required { value.cleared = { [weak ctx] in ctx?.set(field, nil) } }
+        // A value written as a formula shows it, and is edited as text.
+        value.expression = { [weak ctx] in FieldValue.expression(ctx?.written(field.key)) }
+        value.commitExpression = { [weak ctx] in ctx?.set(field, typed: $0) }
         value.refresh()
         return value
     }

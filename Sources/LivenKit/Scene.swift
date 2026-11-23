@@ -150,6 +150,8 @@ public final class Scene: Drawing {
         var skewX = 0.0, skewY = 0.0
         /// A shape's `pivot`: the point of its box `at` places. Nil is the centre.
         var pivot: Pivot? = nil
+        /// Which copy it is of its own `each`; nil for a thing written once. Every copy has its written entry's address.
+        var copy: SceneLayout.Copy? = nil
     }
     struct Pose {
         var x: Double, y: Double, w: Double, h: Double, tilt: Double, alpha = 1.0, morph = 0.0, outline: PathData? = nil
@@ -202,9 +204,9 @@ public final class Scene: Drawing {
 
     static let glow = 0.3
     /// The keys every shape takes, beside its kind's own.
-    public static let shapeKeys = ["kind", "like", "id", "at", "corner", "size", "tilt", "skew", "pivot", "opacity", "index", "shadow", "in", "on", "clip", "trace", "trace_width", "fly", "appear", "enter", "move", "accent", "draw", "tuck", "exit", "leave", "blink", "type", "hide", "lock"]
+    public static let shapeKeys = ["kind", "like", "id", "at", "corner", "size", "tilt", "skew", "pivot", "opacity", "index", "shadow", "in", "on", "clip", "trace", "trace_width", "fly", "appear", "enter", "move", "accent", "draw", "tuck", "exit", "leave", "blink", "type", "hide", "lock", "each"]
     /// The keys a group takes, and with `prop`, `id` and `with` a prop's use.
-    public static let groupKeys = ["at", "tilt", "skew", "scale", "opacity", "in", "on", "clip", "trace", "trace_width", "fit", "fly", "appear", "enter", "move", "accent", "exit", "leave", "blink", "hide", "lock"]
+    public static let groupKeys = ["at", "tilt", "skew", "scale", "opacity", "in", "on", "clip", "trace", "trace_width", "fit", "fly", "appear", "enter", "move", "accent", "exit", "leave", "blink", "hide", "lock", "each"]
 
     /// A table's `opacity`, from 0 (not there) to 1 (as painted); nil where it gives none.
     static func opacity(_ t: Table) throws -> Double? {
@@ -216,9 +218,12 @@ public final class Scene: Drawing {
     /// With a `picture`, the scene is read and checked as written, and then drawn as it stands in that state with no
     /// timing: every act cleared, and one go to the state that has finished by 0, the one frame it is. `rest` is
     /// the scene as written with no acts.
-    public init(_ t: Table, _ env: Env, picture: String? = nil) throws {
+    public init(_ file: Table, _ env: Env, picture: String? = nil) throws {
         self.env = env
-        try t.only(["size", "fps", "style", "beats", "stills", "template", "group", "shape", "cells", "clear", "end", "choreography", "state", "go"])
+        try file.only(["size", "fps", "style", "beats", "stills", "template", "group", "shape", "cells", "clear", "end", "choreography", "state", "go", "bingo"])
+        // A file that uses Bingo has its values worked out first; one that uses none is read as it is written.
+        let read = BingoValues.uses(file.values) ? try BingoValues.scene(file, env) : nil
+        let t = read?.table ?? file
         var beats: [String: Double] = [:]
         if let b = try t.table("beats") {
             for k in b.values.keys { beats[k] = try b.require(k, try b.number(k)) }
@@ -227,7 +232,7 @@ public final class Scene: Drawing {
         func time(_ table: Table, _ key: String) throws -> Double? {
             guard let v = table.values[key] else { return nil }
             if let d = Table.double(v) { return d }
-            guard let s = v as? String else { throw LivenError("\(table.here(key)) is a time: seconds, or a beat's name") }
+            guard let s = v as? String else { throw LivenError("\(table.here(key)) is a time: seconds, or a beat's name" + table.note(key)) }
             var name = s, offset = 0.0
             if let cut = s.dropFirst().firstIndex(where: { $0 == "+" || $0 == "-" }) {
                 name = String(s[..<cut]).trimmingCharacters(in: .whitespaces)
@@ -524,6 +529,8 @@ public final class Scene: Drawing {
             var address: SceneFile.Address?
             var skewX = 0.0, skewY = 0.0
             var pivot: Pivot? = nil
+            /// Which copy it is of its own `each`.
+            var copy: SceneLayout.Copy? = nil
         }
         /// `on = "<id>"` or `"<id>.<part>"`: an id has no dot, so the last dot starts the part, and no dot is the box.
         func readOn(_ s: Table) throws -> On? {
@@ -535,7 +542,9 @@ public final class Scene: Drawing {
         }
 
         // A prop's use becomes a group and the prop's shapes, where the use stood.
-        let expanded = try Props.expand(try t.tables("shape"), env: env)
+        // A file read through Bingo's pass has its `each` copied out there: what it gives is what is read.
+        let written = try read.map { $0.shapes } ?? t.tables("shape")
+        let expanded = try Props.expand(written, copies: read?.copies ?? [], env: env, beats: beats)
 
         // The groups, in name order (those written under `[group]` and those the props' uses made), and then
         // which is in which.
@@ -544,7 +553,17 @@ public final class Scene: Drawing {
         var groupProps: [String?] = []
         do {
             var tables = expanded.groups
-            if let table = try t.table("group") {
+            if let read {
+                for name in read.groups.keys {
+                    let g = read.groups[name]!
+                    let writtenName = read.groupWritten[name] ?? name
+                    if writtenName.contains(".") { throw LivenError("`group.\"\(writtenName)\"`: a group's name cannot have a dot, which `on` reads as the start of a part") }
+                    if g.has("pivot") { throw LivenError("\(g.here("pivot")): a group turns about its origin; `pivot` is for a shape") }
+                    try g.only(Scene.groupKeys)
+                    if let use = tables[name] { throw LivenError("\(use.here("id")): `\(name)` is already a group's name or another shape's `id`") }
+                    tables[name] = g
+                }
+            } else if let table = try t.table("group") {
                 for name in table.values.keys {
                     let g = try table.require(name, try table.table(name))
                     if name.contains(".") { throw LivenError("`group.\"\(name)\"`: a group's name cannot have a dot, which `on` reads as the start of a part") }
@@ -568,9 +587,11 @@ public final class Scene: Drawing {
                 // One number is the group's scale; two scale each axis alone, a negative one flipping it.
                 let scale = try Scene.scale(g, group: true)
                 let skew = try Scene.skew(g) ?? [0, 0]
+                // A copy of a group has the address of the group the file writes.
+                let writtenName = read?.groupWritten[name] ?? name
                 // A prop drawn alone is the file on show: the use that places it is written nowhere.
-                let address = expanded.props[name] == nil ? SceneFile.Address([.key("group"), .key(name)]) : env.alone != nil ? nil : try SceneFile.Address(parsing: g.path)
-                groupRest.append(Rest(table: g, label: expanded.props[name] == nil ? "group.\(name)" : g.path, kind: "", shape: nil, x: at[0], y: at[1], w: scale.two?[0] ?? scale.one ?? 1, h: scale.two?[1] ?? scale.one ?? 1, tilt: try g.number("tilt", or: 0), parent: nil, on: on, fit: fit, address: address, skewX: skew[0], skewY: skew[1]))
+                let address = expanded.props[name] == nil ? SceneFile.Address([.key("group"), .key(writtenName)]) : env.alone != nil ? nil : try SceneFile.Address(parsing: g.path)
+                groupRest.append(Rest(table: g, label: expanded.props[name] == nil ? "group.\(writtenName)" : g.path, kind: "", shape: nil, x: at[0], y: at[1], w: scale.two?[0] ?? scale.one ?? 1, h: scale.two?[1] ?? scale.one ?? 1, tilt: try g.number("tilt", or: 0), parent: nil, on: on, fit: fit, address: address, skewX: skew[0], skewY: skew[1], copy: read?.groupCopies[name] ?? expanded.groupCopies[name]))
                 groupNames.append(name)
                 groupProps.append(expanded.props[name])
             }
@@ -660,7 +681,7 @@ public final class Scene: Drawing {
             } else {
                 address = env.alone == nil ? nil : expanded.indices[n].map { SceneFile.Address([.key("shape"), .index($0)]) }
             }
-            shapeRest.append(Rest(table: s, label: "shape[\(n)]", kind: kind.name, shape: shape, x: x, y: y, w: w, h: h, tilt: tilt, parent: parent, on: on, fit: nil, address: address, skewX: skew[0], skewY: skew[1], pivot: pivot))
+            shapeRest.append(Rest(table: s, label: "shape[\(n)]", kind: kind.name, shape: shape, x: x, y: y, w: w, h: h, tilt: tilt, parent: parent, on: on, fit: nil, address: address, skewX: skew[0], skewY: skew[1], pivot: pivot, copy: expanded.copies[n]))
         }
 
         // The anchors: each resolved once, at rest, on first need, so a target may come later in the file and may
@@ -833,6 +854,9 @@ public final class Scene: Drawing {
         var namingNotes: [String] = []
         /// A name of one or two characters, which nobody reading the timeline can follow.
         func short(_ name: String) -> Bool { name.count <= 2 }
+        // A thing the file writes once is noted once, however many copies its `each`, or a group's, makes of it.
+        var noted: Set<SceneFile.Address> = []
+        func first(_ r: Rest) -> Bool { r.address.map { noted.insert($0).inserted } ?? true }
         for (i, r) in groupRest.enumerated() {
             for key in ["enter", "leave"] where try drawUse(r.table, key) {
                 throw LivenError("\(r.table.here(key)): a group draws nothing, so it has no stroke to draw; give the move to a shape in it")
@@ -840,10 +864,11 @@ public final class Scene: Drawing {
             groups.append(Actor(
                 name: groupNames[i], shape: nil, x: r.x, y: r.y, w: r.w, h: r.h, tilt: r.tilt, index: 0, shadow: false,
                 enter: try readEnter(r.table, x: r.x, y: r.y, group: true, base: r.address), moves: try readMoves(r.table, aspect: nil, group: true, base: r.address, track: track), accents: try readAccents(r.table, group: true, base: r.address), tuck: nil, exit: try readExit(r.table, group: true, base: r.address), parent: r.parent, clip: try clipShape(r.table, own: nil), trace: try traceShape(r.table, own: nil), blink: try readBlink(r.table), prop: groupProps[i], address: r.address,
-                hide: try r.table.bool("hide"), lock: try r.table.bool("lock"), opacity: try Scene.opacity(r.table) ?? 1, skewX: r.skewX, skewY: r.skewY))
+                hide: try r.table.bool("hide"), lock: try r.table.bool("lock"), opacity: try Scene.opacity(r.table) ?? 1, skewX: r.skewX, skewY: r.skewY, copy: r.copy))
             // A prop's use with no `id` is named for its prop and its count, `phone#1`; drawn alone it is written nowhere.
             guard r.address != nil else { continue }
-            let name = groupNames[i]
+            guard first(r) else { continue }
+            let name = read?.groupWritten[groupNames[i]] ?? groupNames[i]
             if let prop = groupProps[i], name.hasPrefix(prop + "#"), name.dropFirst(prop.count + 1).allSatisfy(\.isNumber) {
                 if Scene.acts(groups[i]) { namingNotes.append("\(r.label), a use of the prop `\(prop)` with acts, has no `id`") }
             } else if short(name) {
@@ -877,9 +902,9 @@ public final class Scene: Drawing {
                 name: "\(r.kind) \(n + 1)", shape: shape, x: r.x, y: r.y, w: r.w, h: r.h, tilt: r.tilt,
                 index: try s.number("index", or: Double(n)), shadow: try s.bool("shadow", or: true),
                 enter: enter, moves: moves, accents: try readAccents(s, group: false, base: r.address, shape: shape, kind: r.kind), draws: try readDraws(s, shape: shape, kind: r.kind, base: r.address, traced: traced.contains(n)), tuck: tuck, exit: exit, parent: r.parent, clip: try clipShape(s, own: n), trace: try traceShape(s, own: n), operands: try operands(s, shape, own: n), blink: try readBlink(s), type: try readType(s, characters: shape.characters), address: r.address, kind: r.kind,
-                hide: try s.bool("hide"), lock: try s.bool("lock"), opacity: try Scene.opacity(s) ?? 1, skewX: r.skewX, skewY: r.skewY, pivot: r.pivot))
+                hide: try s.bool("hide"), lock: try s.bool("lock"), opacity: try Scene.opacity(s) ?? 1, skewX: r.skewX, skewY: r.skewY, pivot: r.pivot, copy: r.copy))
             // A prop's shapes are the prop file's to name, and take no `id` in the scene.
-            if r.address != nil, r.parent.flatMap({ groupProps[$0] }) == nil {
+            if r.address != nil, r.parent.flatMap({ groupProps[$0] }) == nil, first(r) {
                 if let id = try s.string("id") {
                     if short(id) { namingNotes.append("`\(id)` (\(r.label)) is too short to say what it is") }
                 } else if Scene.acts(actors[actors.count - 1]) {
@@ -1450,6 +1475,13 @@ public final class Scene: Drawing {
     /// Whether an actor says `lock = true`, or a group it is in does at any depth.
     func locked(_ a: Actor) -> Bool { a.lock || above(a).contains { groups[$0].lock } }
 
+    /// Whether an actor came from an `each`, its own or a group's it is in at any depth.
+    func copied(_ a: Actor) -> Bool { a.copy != nil || above(a).contains { groups[$0].copy != nil } }
+
+    /// Whether a group an actor is in, at any depth, is a copy after the first: a thing the file writes once,
+    /// drawn again there.
+    func inLaterCopy(_ a: Actor) -> Bool { above(a).contains { (groups[$0].copy?.index ?? 0) > 0 } }
+
     /// The groups an actor is in, nearest first. A prop drawn alone is the file on show, so the use that places it,
     /// hidden or locked in the scene or not, is not among them.
     private func above(_ a: Actor) -> [Int] {
@@ -1635,11 +1667,11 @@ public final class Scene: Drawing {
             return acts.joined(separator: ", ")
         }
         for g in groups {
-            let notes = [g.prop.map { "prop \($0)" }, g.parent.map { "in \(groups[$0].name)" }, g.hide ? "hide" : nil, g.lock ? "lock" : nil].compactMap { $0 }
+            let notes = [g.prop.map { "prop \($0)" }, g.parent.map { "in \(groups[$0].name)" }, g.copy.map { "copy \($0.index + 1) of \($0.count)" }, g.hide ? "hide" : nil, g.lock ? "lock" : nil].compactMap { $0 }
             out.append("  group \(g.name)\(notes.isEmpty ? "" : " (\(notes.joined(separator: ", ")))"): \(acts(g))")
         }
         for a in actors {
-            let notes = [a.parent.map { "in \(groups[$0].name)" }, a.hide ? "hide" : nil, a.lock ? "lock" : nil].compactMap { $0 }
+            let notes = [a.parent.map { "in \(groups[$0].name)" }, a.copy.map { "copy \($0.index + 1) of \($0.count)" }, a.hide ? "hide" : nil, a.lock ? "lock" : nil].compactMap { $0 }
             out.append("  \(a.name)\(notes.isEmpty ? "" : " (\(notes.joined(separator: ", ")))"): \(acts(a))")
         }
         let tracks = trackNotes

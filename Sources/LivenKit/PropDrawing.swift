@@ -32,7 +32,9 @@ public func loadDrawing(prop url: URL, text: String? = nil, scene: URL? = nil, u
     var fps = 30.0
     var beats: [String: Any] = [:]
     var with: [String: Any] = [:]
-    var end: Double?
+    // The host's `end`: a number, or for a host that uses Bingo, a formula the scene built here works out.
+    var end: Any?
+    var block: Any?
     var sources = [url]
     if let scene {
         let host = try Table(sceneValues(try String(contentsOf: scene, encoding: .utf8), at: scene), path: "")
@@ -41,6 +43,10 @@ public func loadDrawing(prop url: URL, text: String? = nil, scene: URL? = nil, u
         fps = try host.number("fps", or: 30)
         beats = try host.table("beats")?.values ?? [:]
         end = Table.double(host.values["end"])
+        if BingoValues.uses(host.values) {
+            block = host.values["bingo"]
+            if let written = host.values["end"] as? String, BingoValues.isExpression(written) { end = written }
+        }
         let entries = try host.tables("shape")
         let entry: Table?
         if let use {
@@ -52,18 +58,28 @@ public func loadDrawing(prop url: URL, text: String? = nil, scene: URL? = nil, u
             entry = try entries.first { try $0.string("prop") == name }
         }
         with = try entry?.table("with")?.values ?? [:]
+        // A use with `each` is drawn as its first copy: its `with` worked out in the host's names with `i = 0`.
+        if let entry, let each = entry.values["each"] {
+            let frame = (w: size![0], h: size![1])
+            let (program, hostBeats, _, _) = try BingoValues.beatsAndProgram(host.values, frame: frame)
+            var scope = Bingo.Scope(program: program, beats: hostBeats, frame: frame)
+            let n = try BingoValues.count(each, at: "\(entry.path).each", in: scope)
+            scope.each = (0, n)
+            with = try BingoValues.evaluate(with, at: "\(entry.path).with", in: scope).value as? [String: Any] ?? with
+        }
         sources.append(scene)
     } else {
         style = try Style.load(name: styleName ?? "tug", dir: styles, overrides: [:])
     }
     if let file = style.file { sources.append(file) }
 
-    func build(size: [Double], at: [Double], end: Double?) throws -> Scene {
+    func build(size: [Double], at: [Double], end: Any?) throws -> Scene {
         var placed: [String: Any] = ["prop": name, "at": at]
         if !with.isEmpty { placed["with"] = with }
         var values: [String: Any] = ["size": size, "fps": fps, "shape": [placed]]
         if !beats.isEmpty { values["beats"] = beats }
         if let end { values["end"] = end }
+        if let block { values["bingo"] = block }
         let env = Env(width: size[0], height: size[1], fps: fps, style: style, bindings: Bindings(), folder: url.deletingLastPathComponent(), lenient: true, props: url.deletingLastPathComponent(), moves: moves, fonts: fonts)
         env.alone = (name, text)
         env.movesBeside = scene?.deletingLastPathComponent()

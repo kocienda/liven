@@ -88,6 +88,9 @@ final class TimelineView: NSView {
     private var allRows: [TimelineRow] = []
     /// The groups closed by their triangles, kept while the window is open.
     private var closed: Set<SceneFile.Address> = []
+    /// The things with copies that have been shown: each starts closed the first time it is, and is then left as
+    /// its triangle leaves it.
+    private var seenFolds: Set<SceneFile.Address> = []
     /// What is selected, as the controller last said.
     private var selected: [SceneFile.Address] = []
     /// The field a beat's or a still's name is typed in, over its marker, and the marker as it was named before.
@@ -285,6 +288,9 @@ final class TimelineView: NSView {
         get { allRows }
         set {
             allRows = newValue
+            let folds = TimelineRows.foldedAtFirst(newValue).subtracting(seenFolds)
+            closed.formUnion(folds)
+            seenFolds.formUnion(folds)
             showRows()
         }
     }

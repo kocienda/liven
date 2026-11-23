@@ -388,6 +388,19 @@ public enum Acting {
             return parts.contains { $0 == nil } ? nil : parts.map { $0! }
         }
         func refuse(_ what: String) -> Placing.Refusal { Placing.Refusal(message: "\(key.label) is \(what)") }
+        // A formula is written as text, read for its grammar alone: whole, or one element of a pair.
+        switch key.holds {
+        case .time, .number, .pair, .size:
+            let pairs = key.holds == .pair || key.holds == .size
+            if s.hasPrefix("="), !pairs || !s.contains(",") { return try FieldValue.typedExpression(s).get() }
+            if s.hasPrefix("="), case .success(let whole) = FieldValue.typedExpression(s) { return whole }
+            if pairs, s.contains("=") {
+                let parts = s.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }
+                guard (key.holds == .pair ? 2...2 : 1...2).contains(parts.count) else { throw refuse("two values: x, y") }
+                return try parts.map { try FieldValue.typedExpression($0).get() }
+            }
+        default: break
+        }
         switch key.holds {
         case .time, .word, .track, .color:
             return key.holds == .time ? (number(Substring(s)) ?? s) : s

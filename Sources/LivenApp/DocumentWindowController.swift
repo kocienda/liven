@@ -1056,7 +1056,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         timelineView.guide = s.guide
         switch held.marker {
         case .beat(let name):
-            if let pile { showDragged(PileTimeline.moveMarker(name, to: s.time, schedule: pile)) } else { showDragged(.success(TimelineBeats.move(name, to: s.time))) }
+            if let pile { showDragged(PileTimeline.moveMarker(name, to: s.time, schedule: pile)) } else { showDragged(TimelineBeats.move(name, to: s.time, in: file)) }
         case .still(let name): showDragged(Stills.move(name, by: s.time - held.from, in: file))
         case .go(let k): showDragged(Goes.move(k, by: s.time - held.from, in: file))
         case .end: showDragged(TimelineBeats.moveEnd(by: s.time - held.from, from: held.from, in: file))

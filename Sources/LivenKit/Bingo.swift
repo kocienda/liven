@@ -1,0 +1,819 @@
+import Foundation
+
+/// Bingo, the arithmetic a value may be written in: a string that starts with `=` is an expression, worked out when
+/// the file is read. It has numbers and points (`[x, y]`), `+ - * /`, unary minus, parentheses, comparisons,
+/// `if … then … else …`, calls and names, and nothing else: no statements, no assignment, no loops and no strings.
+/// A file names its own values and functions in one `bingo` block of `let` and `fn` lines (`Program`); the names a
+/// value may read beside those, `i` and `n` under an `each`, the scene's beats and the frame's size, are its `Scope`.
+public enum Bingo {
+    /// What an expression gives: a number, or a point.
+    public enum Value: Equatable, CustomStringConvertible {
+        case number(Double)
+        case point(Double, Double)
+
+        /// The value as a table holds a value read from a file: a `Double`, or `[Double, Double]`.
+        public var tomlValue: Any {
+            switch self {
+            case .number(let d): return d
+            case .point(let x, let y): return [x, y]
+            }
+        }
+
+        /// `a number` or `a point`, for a refusal that names what it was given.
+        var kind: String {
+            switch self {
+            case .number: return "a number"
+            case .point: return "a point"
+            }
+        }
+
+        public var description: String {
+            switch self {
+            case .number(let d): return Props.written(d)
+            case .point(let x, let y): return "[\(Props.written(x)), \(Props.written(y))]"
+            }
+        }
+    }
+
+    /// Where an expression breaks: the offset, in characters from the start of the written string (its `=`
+    /// included), and what was expected there, as `PathData.ParseError` says it.
+    public struct Failure: Error, Equatable, CustomStringConvertible {
+        public let offset: Int
+        public let expected: String
+        public var description: String { "\(expected) at offset \(offset)" }
+
+        public init(offset: Int, expected: String) {
+            self.offset = offset
+            self.expected = expected
+        }
+    }
+
+    /// A parsed expression: each node keeps the offset it was read at, so a refusal while working it out says where.
+    final class Expression {
+        indirect enum Kind {
+            case number(Double)
+            case name(String)
+            case call(String, [Expression])
+            case point(Expression, Expression)
+            case negate(Expression)
+            case binary(Character, Expression, Expression)
+            case compare(String, Expression, Expression)
+            case choose(Expression, Expression, Expression)
+        }
+
+        let kind: Kind
+        let offset: Int
+
+        init(_ kind: Kind, at offset: Int) {
+            self.kind = kind
+            self.offset = offset
+        }
+
+        /// Every name it reads as a value, and every function it calls, for the block's check that nothing reads itself.
+        func references(names: inout Set<String>, calls: inout Set<String>) {
+            switch kind {
+            case .number: break
+            case .name(let s): names.insert(s)
+            case .call(let f, let args):
+                calls.insert(f)
+                for a in args { a.references(names: &names, calls: &calls) }
+            case .point(let a, let b), .binary(_, let a, let b), .compare(_, let a, let b):
+                a.references(names: &names, calls: &calls)
+                b.references(names: &names, calls: &calls)
+            case .negate(let a): a.references(names: &names, calls: &calls)
+            case .choose(let c, let a, let b):
+                c.references(names: &names, calls: &calls)
+                a.references(names: &names, calls: &calls)
+                b.references(names: &names, calls: &calls)
+            }
+        }
+    }
+
+    // MARK: - Reading
+
+    static let keywords: Set<String> = ["if", "then", "else", "let", "fn"]
+
+    struct Token {
+        enum Kind: Equatable {
+            case number(Double)
+            case name(String)
+            case symbol(String)
+        }
+
+        let kind: Kind
+        let offset: Int
+
+        var symbol: String? {
+            if case .symbol(let s) = kind { return s }
+            return nil
+        }
+
+        var name: String? {
+            if case .name(let s) = kind { return s }
+            return nil
+        }
+    }
+
+    /// `chars` from `start` read into tokens; spaces, tabs and line ends separate them.
+    static func tokens(_ chars: [Character], from start: Int) throws -> [Token] {
+        var out: [Token] = []
+        var i = start
+        func isDigit(_ c: Character) -> Bool { c.isASCII && c.isNumber }
+        func isLetter(_ c: Character) -> Bool { c.isASCII && (c.isLetter || c == "_") }
+        while i < chars.count {
+            let c = chars[i]
+            if c == " " || c == "\t" || c == "\n" || c == "\r" { i += 1; continue }
+            let at = i
+            if isDigit(c) || c == "." {
+                // A number as a move's arithmetic always read it: digits and points, then an exponent (`1e-05`).
+                while i < chars.count, isDigit(chars[i]) || chars[i] == "." { i += 1 }
+                if i < chars.count, chars[i] == "e" || chars[i] == "E" {
+                    var j = i + 1
+                    if j < chars.count, chars[j] == "-" || chars[j] == "+" { j += 1 }
+                    if j < chars.count, isDigit(chars[j]) {
+                        i = j
+                        while i < chars.count, isDigit(chars[i]) { i += 1 }
+                    }
+                }
+                guard let v = Double(String(chars[at..<i])) else {
+                    throw Failure(offset: at, expected: "a number, not `\(String(chars[at..<i]))`")
+                }
+                out.append(Token(kind: .number(v), offset: at))
+                continue
+            }
+            if isLetter(c) {
+                while i < chars.count, isLetter(chars[i]) || isDigit(chars[i]) { i += 1 }
+                out.append(Token(kind: .name(String(chars[at..<i])), offset: at))
+                continue
+            }
+            if c == "$" {
+                throw Failure(offset: at, expected: "a `$name` is a prop's param; in a scene write the name bare")
+            }
+            let next: Character? = i + 1 < chars.count ? chars[i + 1] : nil
+            switch c {
+            case "+", "-", "*", "/", "(", ")", "[", "]", ",":
+                out.append(Token(kind: .symbol(String(c)), offset: at))
+                i += 1
+            case "<", ">", "=", "!":
+                if next == "=" {
+                    out.append(Token(kind: .symbol(String(c) + "="), offset: at))
+                    i += 2
+                } else if c == "!" {
+                    throw Failure(offset: at, expected: "`!=`, not `!` alone")
+                } else {
+                    out.append(Token(kind: .symbol(String(c)), offset: at))
+                    i += 1
+                }
+            default:
+                throw Failure(offset: at, expected: "a number, a name or an operator, not `\(c)`")
+            }
+        }
+        return out
+    }
+
+    /// Reads tokens into expressions, after Spec S01's grammar.
+    struct Parser {
+        let tokens: [Token]
+        /// The offset just past the text, where a missing token is expected.
+        let end: Int
+        var p = 0
+
+        init(_ tokens: [Token], end: Int) {
+            self.tokens = tokens
+            self.end = end
+        }
+
+        var here: Int { p < tokens.count ? tokens[p].offset : end }
+        var atEnd: Bool { p >= tokens.count }
+
+        func peek(_ symbol: String) -> Bool { p < tokens.count && tokens[p].symbol == symbol }
+        func peekName(_ word: String) -> Bool { p < tokens.count && tokens[p].name == word }
+
+        mutating func expect(_ symbol: String) throws {
+            guard peek(symbol) else { throw Failure(offset: here, expected: "`\(symbol)`") }
+            p += 1
+        }
+
+        mutating func expectWord(_ word: String) throws {
+            guard peekName(word) else { throw Failure(offset: here, expected: "`\(word)`") }
+            p += 1
+        }
+
+        mutating func expression() throws -> Expression {
+            if peekName("if") {
+                let at = here
+                p += 1
+                let c = try expression()
+                try expectWord("then")
+                let a = try expression()
+                try expectWord("else")
+                let b = try expression()
+                return Expression(.choose(c, a, b), at: at)
+            }
+            return try compare()
+        }
+
+        mutating func compare() throws -> Expression {
+            let l = try sum()
+            for op in ["<", "<=", ">", ">=", "==", "!="] where peek(op) {
+                let at = here
+                p += 1
+                let r = try sum()
+                return Expression(.compare(op, l, r), at: at)
+            }
+            return l
+        }
+
+        mutating func sum() throws -> Expression {
+            var v = try product()
+            while peek("+") || peek("-") {
+                let at = here
+                let op: Character = tokens[p].symbol == "+" ? "+" : "-"
+                p += 1
+                v = Expression(.binary(op, v, try product()), at: at)
+            }
+            return v
+        }
+
+        mutating func product() throws -> Expression {
+            var v = try unary()
+            while peek("*") || peek("/") {
+                let at = here
+                let op: Character = tokens[p].symbol == "*" ? "*" : "/"
+                p += 1
+                v = Expression(.binary(op, v, try unary()), at: at)
+            }
+            return v
+        }
+
+        mutating func unary() throws -> Expression {
+            if peek("-") {
+                let at = here
+                p += 1
+                return Expression(.negate(try unary()), at: at)
+            }
+            if peek("+") {
+                p += 1
+                return try unary()
+            }
+            return try primary()
+        }
+
+        mutating func primary() throws -> Expression {
+            guard p < tokens.count else { throw Failure(offset: end, expected: "a number, a name or `(`") }
+            let t = tokens[p]
+            switch t.kind {
+            case .number(let v):
+                p += 1
+                return Expression(.number(v), at: t.offset)
+            case .name(let s):
+                guard !Bingo.keywords.contains(s) else {
+                    throw Failure(offset: t.offset, expected: "a number, a name or `(`, not the word `\(s)`")
+                }
+                p += 1
+                guard peek("(") else { return Expression(.name(s), at: t.offset) }
+                p += 1
+                var args: [Expression] = []
+                if !peek(")") {
+                    args.append(try expression())
+                    while peek(",") {
+                        p += 1
+                        args.append(try expression())
+                    }
+                }
+                try expect(")")
+                return Expression(.call(s, args), at: t.offset)
+            case .symbol("("):
+                p += 1
+                let v = try expression()
+                try expect(")")
+                return v
+            case .symbol("["):
+                p += 1
+                let x = try expression()
+                try expect(",")
+                let y = try expression()
+                try expect("]")
+                return Expression(.point(x, y), at: t.offset)
+            case .symbol(let s):
+                throw Failure(offset: t.offset, expected: "a number, a name or `(`, not `\(s)`")
+            }
+        }
+    }
+
+    /// The expression a value writes, read from the string as written: leading spaces, then `=`, then the
+    /// expression. Offsets count from the start of `text`.
+    static func expression(_ text: String) throws -> Expression {
+        let chars = Array(text)
+        var start = 0
+        while start < chars.count, chars[start] == " " || chars[start] == "\t" { start += 1 }
+        guard start < chars.count, chars[start] == "=" else { throw Failure(offset: start, expected: "`=` to begin") }
+        var parser = Parser(try tokens(chars, from: start + 1), end: chars.count)
+        let e = try parser.expression()
+        guard parser.atEnd else { throw Failure(offset: parser.here, expected: "an operator or the end") }
+        return e
+    }
+
+    /// Whether `text` reads as an expression, without working it out: what a typed field checks before it writes.
+    public static func parse(_ text: String) throws {
+        _ = try expression(text)
+    }
+
+    // MARK: - The block
+
+    /// A file's `bingo` block, read: its `let`s and `fn`s, each with the line it was written on.
+    public struct Program {
+        struct Let {
+            let name: String
+            let body: Expression
+            let line: Int
+        }
+
+        struct Function {
+            let name: String
+            let params: [String]
+            let body: Expression
+            let line: Int
+
+            var signature: String { "\(name)(\(params.joined(separator: ", ")))" }
+        }
+
+        var lets: [String: Let] = [:]
+        var functions: [String: Function] = [:]
+
+        /// No block: no names of its own.
+        public init() {}
+
+        /// The block `text` read, refusing a name it may not take: one of `reserved` (the scene's beats), or one
+        /// Bingo has already (`i`, `n`, `pi`, `frame_w`, `frame_h`, a built-in function, a keyword).
+        public init(parsing text: String?, reserved: Set<String> = []) throws {
+            guard let text else { return }
+            let taken = reserved.union(Bingo.reserved)
+            var definitions: [(line: Int, text: String)] = []
+            for (k, raw) in text.components(separatedBy: "\n").enumerated() {
+                var line = raw
+                if let hash = line.firstIndex(of: "#") { line = String(line[..<hash]) }
+                while let last = line.last, last == " " || last == "\t" || last == "\r" { line.removeLast() }
+                let trimmed = line.drop { $0 == " " || $0 == "\t" }
+                guard !trimmed.isEmpty else { continue }
+                let first = trimmed.prefix { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "_") }
+                if first == "let" || first == "fn" {
+                    definitions.append((k + 1, String(trimmed)))
+                } else if definitions.isEmpty {
+                    throw LivenError("`bingo`, line \(k + 1): `\(trimmed)`: a definition starts with `let` or `fn`")
+                } else {
+                    definitions[definitions.count - 1].text += "\n" + line
+                }
+            }
+            for d in definitions {
+                do {
+                    try define(d.text, line: d.line, taken: taken)
+                } catch let f as Failure {
+                    let shown = d.text.components(separatedBy: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.joined(separator: " ")
+                    throw LivenError("`bingo`, line \(d.line): `\(shown)`: \(f)")
+                }
+            }
+            try checkNothingReadsItself()
+        }
+
+        private mutating func define(_ text: String, line: Int, taken: Set<String>) throws {
+            let chars = Array(text)
+            let tokens = try Bingo.tokens(chars, from: 0)
+            var parser = Parser(tokens, end: chars.count)
+            let isFunction = parser.peekName("fn")
+            parser.p += 1
+            guard parser.p < tokens.count, let name = tokens[parser.p].name else {
+                throw Failure(offset: parser.here, expected: "a name")
+            }
+            let nameAt = parser.here
+            if taken.contains(name) {
+                throw Failure(offset: nameAt, expected: "a name of its own: `\(name)` is one Bingo or the scene already has")
+            }
+            if lets[name] != nil || functions[name] != nil {
+                throw Failure(offset: nameAt, expected: "a name of its own: `\(name)` is defined above")
+            }
+            parser.p += 1
+            var params: [String] = []
+            if isFunction {
+                try parser.expect("(")
+                if !parser.peek(")") {
+                    repeat {
+                        if parser.peek(",") { parser.p += 1 }
+                        guard parser.p < tokens.count, let param = tokens[parser.p].name else {
+                            throw Failure(offset: parser.here, expected: "a parameter's name")
+                        }
+                        if Bingo.reserved.contains(param) {
+                            throw Failure(offset: parser.here, expected: "a parameter's own name: `\(param)` is one Bingo has")
+                        }
+                        if params.contains(param) {
+                            throw Failure(offset: parser.here, expected: "a parameter's own name: `\(param)` is given twice")
+                        }
+                        params.append(param)
+                        parser.p += 1
+                    } while parser.peek(",")
+                }
+                try parser.expect(")")
+                if params.count > 8 { throw Failure(offset: nameAt, expected: "at most 8 parameters, not \(params.count)") }
+            }
+            try parser.expect("=")
+            let body = try parser.expression()
+            guard parser.atEnd else { throw Failure(offset: parser.here, expected: "an operator or the end") }
+            if isFunction {
+                functions[name] = Function(name: name, params: params, body: body, line: line)
+            } else {
+                lets[name] = Let(name: name, body: body, line: line)
+            }
+        }
+
+        /// Refuses a `let` that reads itself, or a `fn` that calls itself, directly or through others: Bingo has no
+        /// recursion, so everything it works out ends.
+        private func checkNothingReadsItself() throws {
+            var edges: [String: [String]] = [:]
+            for l in lets.values {
+                var names = Set<String>(), calls = Set<String>()
+                l.body.references(names: &names, calls: &calls)
+                edges["let " + l.name] = names.filter { lets[$0] != nil }.map { "let " + $0 } + calls.filter { functions[$0] != nil }.map { "fn " + $0 }
+            }
+            for f in functions.values {
+                var names = Set<String>(), calls = Set<String>()
+                f.body.references(names: &names, calls: &calls)
+                edges["fn " + f.name] = names.filter { lets[$0] != nil && !f.params.contains($0) }.map { "let " + $0 }
+                    + calls.filter { functions[$0] != nil }.map { "fn " + $0 }
+            }
+            var done = Set<String>()
+            func visit(_ node: String, _ path: [String]) throws {
+                if let k = path.firstIndex(of: node) {
+                    let loop = path[k...] + [node]
+                    let line = node.hasPrefix("let ") ? lets[String(node.dropFirst(4))]!.line : functions[String(node.dropFirst(3))]!.line
+                    let verb = node.hasPrefix("let ") ? "reads" : "calls"
+                    let through = loop.count > 2 ? ", through " + loop.dropFirst().dropLast().map { "`\($0)`" }.joined(separator: ", ") : ""
+                    throw LivenError("`bingo`, line \(line): `\(node)` \(verb) itself\(through): Bingo has no recursion")
+                }
+                guard !done.contains(node) else { return }
+                for next in (edges[node] ?? []).sorted() { try visit(next, path + [node]) }
+                done.insert(node)
+            }
+            for node in edges.keys.sorted() { try visit(node, []) }
+        }
+    }
+
+    // MARK: - Working out
+
+    /// What a name may mean where a value is worked out [P06]: the file's block, `i` and `n` under an `each`, the
+    /// scene's beats, the frame's size, and for a prop drawn alone a beat its host did not supply (`missing`).
+    public struct Scope {
+        public var program: Program
+        public var each: (i: Int, n: Int)?
+        public var beats: [String: Double]
+        public var frame: (w: Double, h: Double)?
+        /// A name nothing else gives, asked last; nil where it means nothing here.
+        public var missing: ((String) -> Double?)?
+
+        public init(program: Program = Program(), each: (i: Int, n: Int)? = nil, beats: [String: Double] = [:],
+                    frame: (w: Double, h: Double)? = nil, missing: ((String) -> Double?)? = nil) {
+            self.program = program
+            self.each = each
+            self.beats = beats
+            self.frame = frame
+            self.missing = missing
+        }
+
+        /// The value names in scope, sorted, as a refusal of an unknown one lists them.
+        public var names: [String] { names(params: []) }
+
+        func names(params: [String]) -> [String] {
+            var all = Set(params).union(program.lets.keys).union(beats.keys)
+            all.insert("pi")
+            if each != nil { all.formUnion(["i", "n"]) }
+            if frame != nil { all.formUnion(["frame_w", "frame_h"]) }
+            return all.sorted()
+        }
+    }
+
+    /// `text` (with its `=`) worked out in `scope`.
+    public static func evaluate(_ text: String, in scope: Scope) throws -> Value {
+        try evaluate(try expression(text), in: scope)
+    }
+
+    static func evaluate(_ e: Expression, in scope: Scope) throws -> Value {
+        var context = Context(scope: scope)
+        return try context.value(e)
+    }
+
+    /// What the evaluator carries: the scope, the current `fn`'s parameters, and the `let`s and `fn`s it is inside,
+    /// so a recursion that slipped the block's check still ends with a refusal.
+    struct Context {
+        let scope: Scope
+        var params: [String: Value] = [:]
+        var paramNames: [String] = []
+        var active: Set<String> = []
+
+        func finite(_ v: Value, at offset: Int) throws -> Value {
+            switch v {
+            case .number(let d) where !d.isFinite, .point(let d, _) where !d.isFinite, .point(_, let d) where !d.isFinite:
+                throw Failure(offset: offset, expected: "a finite value: this gives \(v)")
+            default: return v
+            }
+        }
+
+        mutating func number(_ e: Expression, _ what: String) throws -> Double {
+            let v = try value(e)
+            guard case .number(let d) = v else { throw Failure(offset: e.offset, expected: "a number for \(what), not \(v.kind) (\(v))") }
+            return d
+        }
+
+        mutating func value(_ e: Expression) throws -> Value {
+            switch e.kind {
+            case .number(let d):
+                return .number(d)
+            case .name(let s):
+                return try name(s, at: e.offset)
+            case .point(let x, let y):
+                return try finite(.point(try number(x, "a point's x"), try number(y, "a point's y")), at: e.offset)
+            case .negate(let a):
+                switch try value(a) {
+                case .number(let d): return .number(-d)
+                case .point(let x, let y): return .point(-x, -y)
+                }
+            case .binary(let op, let a, let b):
+                return try finite(try Bingo.arithmetic(op, try value(a), try value(b), at: e.offset), at: e.offset)
+            case .compare(let op, let a, let b):
+                let l = try number(a, "`\(op)`"), r = try number(b, "`\(op)`")
+                let yes: Bool
+                switch op {
+                case "<": yes = l < r
+                case "<=": yes = l <= r
+                case ">": yes = l > r
+                case ">=": yes = l >= r
+                case "==": yes = l == r
+                default: yes = l != r
+                }
+                return .number(yes ? 1 : 0)
+            case .choose(let c, let a, let b):
+                return try number(c, "`if`") != 0 ? value(a) : value(b)
+            case .call(let f, let args):
+                return try finite(try call(f, args, at: e.offset), at: e.offset)
+            }
+        }
+
+        mutating func name(_ s: String, at offset: Int) throws -> Value {
+            if let v = params[s] { return v }
+            if let each = scope.each {
+                if s == "i" { return .number(Double(each.i)) }
+                if s == "n" { return .number(Double(each.n)) }
+            }
+            if let l = scope.program.lets[s] {
+                let key = "let " + s
+                guard !active.contains(key) else {
+                    throw Failure(offset: offset, expected: "`let \(s)` reads itself: Bingo has no recursion")
+                }
+                // A `let` is worked out where it is used, in the scope of that use, but not inside a `fn`'s parameters.
+                var inner = Context(scope: scope, active: active.union([key]))
+                do {
+                    return try inner.value(l.body)
+                } catch let f as Failure {
+                    throw Failure(offset: offset, expected: "in `let \(s)` (the `bingo` block's line \(l.line)): \(f)")
+                }
+            }
+            if let b = scope.beats[s] { return .number(b) }
+            if let frame = scope.frame {
+                if s == "frame_w" { return .number(frame.w) }
+                if s == "frame_h" { return .number(frame.h) }
+            }
+            if s == "pi" { return .number(Double.pi) }
+            if let missing = scope.missing, let v = missing(s) { return .number(v) }
+            let there = scope.names(params: paramNames)
+            throw Failure(offset: offset, expected: "`\(s)` is not a name here (there are: \(there.joined(separator: ", ")))")
+        }
+
+        mutating func call(_ f: String, _ args: [Expression], at offset: Int) throws -> Value {
+            if let fn = scope.program.functions[f] {
+                let key = "fn " + f
+                guard !active.contains(key) else {
+                    throw Failure(offset: offset, expected: "`fn \(f)` calls itself: Bingo has no recursion")
+                }
+                guard args.count == fn.params.count else {
+                    throw Failure(offset: offset, expected: "`\(fn.signature)` takes \(fn.params.count) value\(fn.params.count == 1 ? "" : "s"), not \(args.count)")
+                }
+                var bound: [String: Value] = [:]
+                for (name, a) in zip(fn.params, args) { bound[name] = try value(a) }
+                var inner = Context(scope: scope, params: bound, paramNames: fn.params, active: active.union([key]))
+                do {
+                    return try inner.value(fn.body)
+                } catch let failure as Failure {
+                    throw Failure(offset: offset, expected: "in `fn \(fn.signature)` (the `bingo` block's line \(fn.line)): \(failure)")
+                }
+            }
+            guard let builtIn = Bingo.functions[f] else {
+                let there = (Array(scope.program.functions.keys) + Array(Bingo.functions.keys)).sorted()
+                throw Failure(offset: offset, expected: "`\(f)` is not a function (there are: \(there.joined(separator: ", ")))")
+            }
+            let values = try args.map { try value($0) }
+            do {
+                return try builtIn.apply(values, scope)
+            } catch let refusal as Refusal {
+                throw Failure(offset: offset, expected: "`\(builtIn.signature)` \(refusal.text)")
+            }
+        }
+    }
+
+    static func arithmetic(_ op: Character, _ a: Value, _ b: Value, at offset: Int) throws -> Value {
+        switch (op, a, b) {
+        case ("+", .number(let x), .number(let y)): return .number(x + y)
+        case ("-", .number(let x), .number(let y)): return .number(x - y)
+        case ("*", .number(let x), .number(let y)): return .number(x * y)
+        case ("/", .number(let x), .number(let y)): return .number(x / y)
+        case ("+", .point(let x, let y), .point(let u, let v)): return .point(x + u, y + v)
+        case ("-", .point(let x, let y), .point(let u, let v)): return .point(x - u, y - v)
+        case ("*", .point(let x, let y), .number(let k)), ("*", .number(let k), .point(let x, let y)): return .point(x * k, y * k)
+        case ("/", .point(let x, let y), .number(let k)): return .point(x / k, y / k)
+        default:
+            let verb = ["+": "added to", "-": "taken from", "*": "multiplied by", "/": "divided by"][String(op)]!
+            if op == "-" { throw Failure(offset: offset, expected: "values of one kind: \(b.kind) cannot be \(verb) \(a.kind)") }
+            throw Failure(offset: offset, expected: "values that go together: \(a.kind) cannot be \(verb) \(b.kind)")
+        }
+    }
+
+    // MARK: - The functions
+
+    /// Why a built-in refused its values, said after its signature.
+    struct Refusal: Error {
+        let text: String
+    }
+
+    /// A built-in function: how it is written, and what it does with its values in the scope of its call.
+    struct Function {
+        let signature: String
+        /// One line on what it gives, for `liven bingo`.
+        let gives: String
+        let apply: ([Value], Scope) throws -> Value
+    }
+
+    /// The names Bingo has, which a `let`, a `fn` or a parameter may not take.
+    static var reserved: Set<String> { keywords.union(["i", "n", "pi", "frame_w", "frame_h"]).union(functions.keys) }
+
+    private static func numbers(_ values: [Value], _ count: Int?, _ what: String) throws -> [Double] {
+        if let count, values.count != count { throw Refusal(text: "takes \(what), not \(described(values))") }
+        return try values.map {
+            guard case .number(let d) = $0 else { throw Refusal(text: "takes \(what), not \(described(values))") }
+            return d
+        }
+    }
+
+    private static func described(_ values: [Value]) -> String {
+        values.isEmpty ? "nothing" : values.map(\.kind).joined(separator: ", ")
+    }
+
+    private static func each(_ name: String, _ scope: Scope) throws -> (i: Int, n: Int) {
+        guard let each = scope.each else { throw Refusal(text: "reads `i` and `n`: it is for a value under `each`") }
+        return each
+    }
+
+    /// An angle in degrees, as `tilt` and `spin` turn, its cosine and sine exact at every quarter turn.
+    static func cosine(_ degrees: Double) -> Double { __cospi(degrees / 180) }
+    static func sine(_ degrees: Double) -> Double { __sinpi(degrees / 180) }
+
+    /// `a + (b − a)·f`, for two numbers or two points.
+    static func mix(_ a: Value, _ b: Value, _ f: Double) -> Value? {
+        switch (a, b) {
+        case (.number(let x), .number(let y)): return .number(x + (y - x) * f)
+        case (.point(let x, let y), .point(let u, let v)): return .point(x + (u - x) * f, y + (v - y) * f)
+        default: return nil
+        }
+    }
+
+    /// The SplitMix64 finaliser [P11].
+    static func splitmix64(_ x: UInt64) -> UInt64 {
+        var z = x &+ 0x9E37_79B9_7F4A_7C15
+        z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
+        z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
+        return z ^ (z >> 31)
+    }
+
+    /// `rand(seed, …)`: an integer hash of the arguments' bits, the same on every machine and every run, in `[0, 1)`.
+    static func rand(_ seeds: [Double]) -> Double {
+        var h: UInt64 = 0x9E37_79B9_7F4A_7C15
+        for s in seeds { h = splitmix64(h ^ (s == 0 ? 0 : s).bitPattern) }
+        return Double(h >> 11) / 9_007_199_254_740_992
+    }
+
+    /// The functions every expression may call, Table T02.
+    static let functions: [String: Function] = {
+        func one(_ name: String, _ gives: String, _ f: @escaping (Double) throws -> Double) -> (String, Function) {
+            (name, Function(signature: "\(name)(x)", gives: gives) { v, _ in .number(try f(try numbers(v, 1, "one number")[0])) })
+        }
+        let list: [(String, Function)] = [
+            ("polar", Function(signature: "polar(r, angle)", gives: "the point `[r·cos angle, r·sin angle]`; angle in degrees, 90 points down") { v, _ in
+                let n = try numbers(v, 2, "two numbers")
+                return .point(n[0] * cosine(n[1]), n[0] * sine(n[1]))
+            }),
+            ("turn", Function(signature: "turn(f)", gives: "the angle of a fraction of a turn, `f × 360`") { v, _ in
+                .number(try numbers(v, 1, "one number")[0] * 360)
+            }),
+            ("spread", Function(signature: "spread(a, b)", gives: "runs from `a` to `b` over the `n` copies of an `each`; numbers or points") { v, scope in
+                let (i, n) = try each("spread", scope)
+                guard v.count == 2, let first = mix(v[0], v[1], 0) else { throw Refusal(text: "takes two numbers or two points, not \(described(v))") }
+                guard n > 1 else { return first }
+                return mix(v[0], v[1], Double(i) / Double(n - 1))!
+            }),
+            ("grid", Function(signature: "grid(cols, gap)", gives: "the `i`th cell's point, `cols` to a row, `gap` a number or a point") { v, scope in
+                let (i, _) = try each("grid", scope)
+                guard v.count == 2, case .number(let cols) = v[0] else { throw Refusal(text: "takes a whole number and a number or a point, not \(described(v))") }
+                guard cols >= 1, cols == cols.rounded() else { throw Refusal(text: "takes a whole number of columns from 1 up, not \(Props.written(cols))") }
+                let (gx, gy): (Double, Double)
+                switch v[1] {
+                case .number(let g): (gx, gy) = (g, g)
+                case .point(let x, let y): (gx, gy) = (x, y)
+                }
+                let c = Int(cols)
+                return .point(Double(i % c) * gx, Double(i / c) * gy)
+            }),
+            ("rand", Function(signature: "rand(seed, …)", gives: "a number from 0 up to 1, the same for the same seeds every time") { v, _ in
+                guard !v.isEmpty else { throw Refusal(text: "takes one or more numbers, not nothing") }
+                return .number(rand(try numbers(v, nil, "one or more numbers")))
+            }),
+            one("sin", "the sine of an angle in degrees") { sine($0) },
+            one("cos", "the cosine of an angle in degrees") { cosine($0) },
+            one("abs", "the number without its sign") { Swift.abs($0) },
+            one("round", "the nearest whole number, halves away from zero") { $0.rounded() },
+            one("floor", "the whole number at or below") { $0.rounded(.down) },
+            one("sqrt", "the square root of a number from 0 up") { x in
+                guard x >= 0 else { throw Refusal(text: "takes a number from 0 up, not \(Props.written(x))") }
+                return x.squareRoot()
+            },
+            ("min", Function(signature: "min(a, b, …)", gives: "the least of two or more numbers") { v, _ in
+                guard v.count >= 2 else { throw Refusal(text: "takes two or more numbers, not \(described(v))") }
+                return .number(try numbers(v, nil, "two or more numbers").min()!)
+            }),
+            ("max", Function(signature: "max(a, b, …)", gives: "the greatest of two or more numbers") { v, _ in
+                guard v.count >= 2 else { throw Refusal(text: "takes two or more numbers, not \(described(v))") }
+                return .number(try numbers(v, nil, "two or more numbers").max()!)
+            }),
+            ("mix", Function(signature: "mix(a, b, f)", gives: "`a + (b − a)·f`, for two numbers or two points") { v, _ in
+                guard v.count == 3, case .number(let f) = v[2], let m = mix(v[0], v[1], f) else {
+                    throw Refusal(text: "takes two numbers or two points and a number, not \(described(v))")
+                }
+                return m
+            }),
+            ("clamp", Function(signature: "clamp(x, lo, hi)", gives: "`x`, held from `lo` to `hi`") { v, _ in
+                let n = try numbers(v, 3, "three numbers")
+                return .number(Swift.min(Swift.max(n[0], n[1]), n[2]))
+            }),
+        ]
+        return Dictionary(uniqueKeysWithValues: list)
+    }()
+
+    /// The order `liven bingo` lists the functions in, Table T02's.
+    static let functionOrder = ["polar", "turn", "spread", "grid", "rand", "sin", "cos", "abs", "min", "max", "mix", "clamp", "round", "floor", "sqrt"]
+
+    // MARK: - The listing
+
+    /// What `liven bingo` prints and the assistant's instructions carry: the grammar, the names, the functions,
+    /// `each`, the `bingo` block, the escape and a worked ring (List L01).
+    public static let listing: [String] = {
+        var lines = [
+            "Bingo: a value written as a string that starts with `=` is worked out when the file is read.",
+            "",
+            "Grammar:",
+            "  numbers      12, 0.5, .5, 1e-05",
+            "  points       [x, y], which add, subtract, and scale by a number",
+            "  operators    + - * /, unary -, parentheses",
+            "  comparisons  < <= > >= == !=, giving 1 or 0",
+            "  choice       if <cond> then <a> else <b>, a cond not 0 is true",
+            "  calls        name(a, b, …)",
+            "",
+            "Names:",
+            "  i, n         the copy and the count, under `each`",
+            "  let names    the file's own, from its `bingo` block",
+            "  beats        the scene's beats, by name: `= snap + i * 0.05`",
+            "  frame_w, frame_h   the frame's size",
+            "  pi",
+            "",
+            "Functions (angles in degrees, y grows downward):",
+        ]
+        let width = functionOrder.map { functions[$0]!.signature.count }.max()!
+        for name in functionOrder {
+            let f = functions[name]!
+            lines.append("  " + f.signature.padding(toLength: width, withPad: " ", startingAt: 0) + "  " + f.gives)
+        }
+        lines += [
+            "",
+            "each = n on a [[shape]] or a group makes n copies of it, with i from 0 to n - 1; an `id` names them",
+            "  <id>-1 to <id>-n, and they take consecutive places in the draw order and in `index`.",
+            "",
+            "The bingo block, a top-level string of `let` and `fn` lines, # for comments:",
+            "  bingo = \"\"\"",
+            "  let r = 300",
+            "  fn odd(k) = k - 2 * floor(k / 2)",
+            "  \"\"\"",
+            "",
+            "A text that begins with = is written ==: `text = \"== 4\"` draws `= 4`.",
+            "",
+            "A ring of 16:",
+            "  [[shape]]",
+            "  each = 16",
+            "  at = \"= polar(300, turn(i / n))\"",
+        ]
+        return lines
+    }()
+}

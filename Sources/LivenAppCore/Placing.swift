@@ -145,6 +145,20 @@ public enum Placing {
     public static func refusal(_ address: SceneFile.Address, in layout: SceneLayout) -> Refusal? {
         guard let i = layout.index(of: address) else { return Refusal(message: "`\(address)` is not in the scene") }
         if layout.items[i].locked { return Refusal(message: "`\(address)` is locked: unlock it on the timeline to change it") }
+        let item = layout.items[i]
+        if item.copied {
+            let ending = "a drag would move one copy, so change its values in the inspector, where an edit changes every copy"
+            if let copy = item.copy { return Refusal(message: "`\(address)` is drawn \(copy.count) times by its `each`: \(ending)") }
+            // The nearest group above it that is a copy.
+            var up = item.parent
+            while let g = up {
+                if let copy = layout.items[g].copy, let group = layout.items[g].address {
+                    return Refusal(message: "`\(address)` is in `\(group)`, which its `each` draws \(copy.count) times: \(ending)")
+                }
+                up = layout.items[g].parent
+            }
+            return Refusal(message: "`\(address)` is drawn more than once by an `each`: \(ending)")
+        }
         if !layout.isStill(i) {
             return Refusal(message: "`\(address)` is in motion at this time: it can be dragged where it stands still")
         }
@@ -364,6 +378,9 @@ public enum Placing {
     /// Refuses a write to a key a param holds, saying which: the value is the param's, for every use to give, and
     /// a drag or a typed number would put a plain one in its place.
     static func free(_ address: SceneFile.Address, _ file: SceneFile) throws {
+        if let formula = FieldValue.expression(current(address, file)) {
+            throw Refusal(message: "`\(address)` is the formula `\(formula)`: change it in the inspector, where it is edited as text")
+        }
         guard let name = param(in: current(address, file)) else { return }
         throw Refusal(message: "`\(address)` is held by the param `$\(name)`: change the param, or release the field to a plain value.")
     }

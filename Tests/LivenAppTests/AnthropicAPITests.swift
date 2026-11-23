@@ -68,6 +68,10 @@ final class AnthropicAPITests: XCTestCase {
         // all are cached.
         XCTAssertEqual(system.count, 3)
         XCTAssertTrue((system[0]["text"] as? String)?.hasSuffix("# Liven") == true)
+        // Bingo is given with the motion, and the rule against scripts with the instructions.
+        let said = system.compactMap { $0["text"] as? String }.joined(separator: "\n")
+        XCTAssertTrue((system[1]["text"] as? String)?.contains(try XCTUnwrap(Bingo.listing.first)) == true)
+        XCTAssertTrue(said.contains(ClaudeCode.scripting))
         XCTAssertNil(system[0]["cache_control"])
         let motion = try XCTUnwrap(system[1]["text"] as? String)
         XCTAssertTrue(motion.contains("spring-snappy"))

@@ -14,6 +14,18 @@ public struct SceneLayout {
     /// alone, where the prop's origin stands in the frame, since its shapes are written in the prop's space.
     public let origin: Origin
 
+    /// Which copy a thing is of its own `each`: `index` from 0, of `count`. Every copy keeps the address of the
+    /// entry the file writes, so an edit to one is an edit to all.
+    public struct Copy: Equatable {
+        public let index: Int
+        public let count: Int
+
+        public init(index: Int, count: Int) {
+            self.index = index
+            self.count = count
+        }
+    }
+
     /// A rect turned about its centre, in frame pixels from the top left: `tilt` is degrees, clockwise on screen.
     /// Where a skew, a true scale, a pivot or an uneven group is in play, `affine` is the box's whole transform: it
     /// takes a point of the box, about its centre, to the frame. `w` and `h` are then the box's own, before it, and
@@ -138,10 +150,17 @@ public struct SceneLayout {
         public var hidden = false
         /// Whether it says `lock = true`, or a group it is in does: the app does not pick or drag it.
         public var locked = false
+        /// Which copy it is of its own `each`; nil for a thing with none. Every copy has the written address.
+        public var copy: Copy? = nil
+        /// Whether it, or a group it is in, came from an `each`.
+        public var copied = false
     }
 
     /// The item the scene file writes at `address`.
     public func index(of address: SceneFile.Address) -> Int? { items.firstIndex { $0.address == address } }
+
+    /// Every item at `address`, in item order: the copies of a thing the file writes once, the first of them first.
+    public func indices(of address: SceneFile.Address) -> [Int] { items.indices.filter { items[$0].address == address } }
 
     /// Whether neither the item nor any group it is in is in motion.
     public func isStill(_ i: Int) -> Bool {
@@ -190,7 +209,7 @@ extension Scene {
                 }
                 items.append(SceneLayout.Item(
                     kind: .shape(a.kind), address: a.address, parent: nil, use: nil,
-                    outline: outline, drawn: drawn, holders: holders(a, t), origin: nil, hidden: hidden(a), locked: locked(a)))
+                    outline: outline, drawn: drawn, holders: holders(a, t), origin: nil, hidden: hidden(a), locked: locked(a), copy: a.copy, copied: copied(a)))
             }
             let g = groups[use]
             return SceneLayout(width: env.width, height: env.height, time: t, items: items, origin: SceneLayout.Origin(x: g.x, y: g.y, scale: g.w, tilt: g.tilt))
@@ -208,7 +227,7 @@ extension Scene {
             let use = a.parent.flatMap { groups[$0].prop == nil ? nil : $0 }
             shapeItems.append(SceneLayout.Item(
                 kind: .shape(a.kind), address: a.address, parent: a.parent, use: use,
-                outline: outline, drawn: drawn, holders: holders(a, t), origin: nil, hidden: hidden(a), locked: locked(a)))
+                outline: outline, drawn: drawn, holders: holders(a, t), origin: nil, hidden: hidden(a), locked: locked(a), copy: a.copy, copied: copied(a)))
         }
 
         for (i, g) in groups.enumerated() {
@@ -261,7 +280,7 @@ extension Scene {
             }
             let kind: SceneLayout.Item.Kind = g.prop.map { .prop(group: g.name, prop: $0) } ?? .group(g.name)
             items.append(SceneLayout.Item(kind: kind, address: g.address, parent: g.parent, use: nil, outline: outline, drawn: drawn, holders: holders(g, t), origin: origin,
-                                          hidden: hidden(g), locked: locked(g)))
+                                          hidden: hidden(g), locked: locked(g), copy: g.copy, copied: copied(g)))
         }
         items += shapeItems
         return SceneLayout(width: env.width, height: env.height, time: t, items: items, origin: .frame)

@@ -24,7 +24,7 @@ public enum TimelineReordering {
     /// sibling under the gap, or the sibling the gap closes, which may be a group open above it. Nil where the gap is
     /// outside the row's group, the row is locked, or the drop would leave it where it is.
     public static func place(of dragged: TimelineRow, at gap: Int, in rows: [TimelineRow]) -> Place? {
-        guard !dragged.locked, gap >= 0, gap <= rows.count else { return nil }
+        guard !dragged.locked, dragged.copy == nil, gap >= 0, gap <= rows.count else { return nil }
         let siblings = rows.filter { $0.parent == dragged.parent }.map(\.address)
         guard let mine = siblings.firstIndex(of: dragged.address) else { return nil }
         var found: Place?
@@ -64,6 +64,7 @@ public enum TimelineReordering {
     /// locked row, a target that is not a sibling in the same group, and a group with no shapes.
     public static func move(_ dragged: TimelineRow, to place: Place, rows: [TimelineRow], in file: SceneFile) -> Result<(Edit, SceneFile.Address), Placing.Refusal> {
         if dragged.locked { return .failure(Placing.Refusal(message: "`\(dragged.address)` is locked: unlock it with its lock to move it")) }
+        if dragged.copy != nil { return .failure(Placing.Refusal(message: "a copy stands where its written shape does: drag the written shape's row")) }
         guard let target = rows.first(where: { $0.address == place.target }), target.address != dragged.address else {
             return .failure(Placing.Refusal(message: "There is no row `\(place.target)` to move `\(dragged.address)` by"))
         }

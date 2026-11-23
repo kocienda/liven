@@ -71,8 +71,11 @@ move, its duration, its character and its params. With a scene its own
 `moves/` comes first, and `--moves <dir>` or `--library <dir>` adds a
 library's; a move from a folder names the folder, and a file there that
 does not read is one line with its error. Neither draws anything.
+`liven bingo` prints Bingo in short: the grammar, the names, the functions,
+`each`, the `bingo` block and a worked ring ("Bingo" below).
 
 ```bash
+swift run liven bingo
 swift run liven curves
 swift run liven moves Examples/chirp.toml --library <dir>
 ```
@@ -937,6 +940,153 @@ opens in a window of its own, where its shapes and its params are edited as
 a scene's are. "The app" below says each. A file is taken for a prop there
 when it has `[params]` or stands in a folder named `props`.
 
+### Bingo
+
+Bingo, named after Director's Lingo, works out a value from a rule when the
+file is read. A value written as a string that starts with `=` is a formula:
+`at = "= polar(300, turn(i / n))"` is a place on a ring, worked out once,
+and the shape draws there as if the point had been written. With `each`, one
+`[[shape]]` stands for many, each copy working the formula out for itself.
+So a scene or a prop keeps the rule that made it, never a list of answers a
+program printed. `liven bingo` prints all of it in short.
+
+#### A value worked out
+
+A formula is any value of a shape, a prop's use (its `with` too), a group
+or a template, a `[state.*]` and a `go`, and the top-level `end` and
+`clear`, `[stills]` and `[beats]`.
+`size`, `fps`, `style`, `cells` and `choreography` are read before the scene
+is, and stay plain. In a prop, its shapes and templates take formulas and
+its `[params]` defaults do not. A whole value can be one (`at = "= …"`), or
+one element of a list (`at = ["= i * 40", 300]`). A named move's `[acts]`
+are worked out the same way, after their `$` names are filled.
+
+There are two kinds of value: a number and a point, `[x, y]`. Numbers are
+written `12`, `0.5`, `.5` or `1e-5`. Points add and subtract, and a point
+times or over a number is scaled; any other pairing is refused with its
+kinds (`a point cannot be multiplied by a point`). The operators are
+`+ - * /`, a leading minus, and parentheses. One comparison, `<`, `<=`, `>`,
+`>=`, `==` or `!=`, takes two numbers and gives 1 or 0, and
+`if <cond> then <a> else <b>` takes the first branch for a condition that is
+not 0, working out only the branch it takes.
+
+A bare name is looked for, innermost first, among a function's parameters,
+then `i` and `n` under an `each`, then the file's `let`s, then the scene's
+beats by name (`= snap + i * 0.05`, in a scene's shapes and in the props it
+uses, not in `[beats]` itself), then `frame_w` and `frame_h`, the frame's
+size, and last `pi`. A `$name` is a prop's param and is filled before the
+formula is read; in a scene a name is written bare.
+
+A text that really begins with `=` is written with two: `text = "== 4"`
+draws `= 4`. No formula starts with `==`, so the two never meet.
+
+#### Many of one: each
+
+`each = n` on a `[[shape]]`, a prop's use or a group makes `n` copies of
+it, in place of the one written. Under it, `i` is the copy, from 0 to
+`n - 1`, and `n` is the count, so `turn(i / n)` steps once round a circle.
+`n` is a whole number from 1 up, or a formula giving one, worked out outside
+the copies; one `each` makes at most 1,000, and a file at most 10,000 shapes
+and groups in all.
+
+A written `id` names the copies `<id>-1` to `<id>-n`, so a `clip`, a `trace` or an `of`
+can name one; a use of a prop with none is counted `<prop>#<count>` per copy,
+as its uses always are, and a group `[group.ring]` makes `ring-1` to
+`ring-n`. The copies stand where the written one stands in the list, in order
+of `i`, so they take consecutive places in the draw order and in `index`.
+
+A group with `each` copies everything whose `in` names it, shapes and
+groups, all the way down: each copy's children are `in` that copy, their
+`id`s take its suffix, and a `clip`, a `trace`, an `of` or a move's `along` naming one
+of them names that copy's. An `each` inside a repeated group is allowed: the
+innermost `each` gives `i` and `n`, and ids take the outer suffix first, so
+`spark` with `each = 3` in `ring` with `each = 2` gives `spark-1-1` to
+`spark-2-3`.
+
+The fireworks example (`Examples/fireworks.liven` and
+`Examples/props/firework.toml`) is one firework prop used six times. Its two
+rings are two shapes with `each`, sixteen sparks and eight:
+
+```toml
+[[shape]]
+like = "spark"
+id = "outer-spark"
+each = 16
+color = "$color"
+size = 22
+move = [
+  { at = "$burst", dur = 0.55, to = "= outer", ease = "out-quart" },
+  { at = "$burst+0.55", dur = 1.0, to = "= fall(outer)", scale = 0.4, fade = 0.2, gone = true },
+]
+```
+
+#### The bingo block
+
+A scene or a prop may name its own values and functions in `bingo`, a
+top-level string:
+
+```toml
+bingo = """
+# Whether a whole number is odd: 1 for an odd one, 0 for an even one.
+fn odd(k) = k - 2 * floor(k / 2)
+let outer = polar(if odd(i) == 1 then 261 else 310, turn(i / n))
+fn fall(p) = p * 1.15 + [0, 130]
+"""
+```
+
+A definition starts on a line beginning `let` or `fn`, and the lines after
+it continue it until the next, so a long one can wrap; `#` starts a comment.
+`let <name> = <formula>` names a value and `fn <name>(<a>, <b>) = <formula>`
+a function of up to eight parameters. A `let` is worked out where it is
+used, so one that reads `i` gives each copy its own (`outer` above is each
+spark's place). A function sees its parameters, then the place it is called
+from. A name is used once in a block, and none may be `i`, `n`, `pi`,
+`frame_w`, `frame_h`, a function below, a beat or a keyword (`if`, `then`,
+`else`, `let`, `fn`). A `let` or a `fn` that reaches itself is refused: there
+is no recursion and no loop, so every formula ends.
+
+#### The functions
+
+Angles are degrees, and y grows downward, so 90 degrees points down.
+
+| Function | Takes | Gives |
+|---|---|---|
+| `polar(r, angle)` | numbers | the point `[r·cos angle, r·sin angle]` |
+| `turn(f)` | a number | `f × 360`, a fraction of a turn as an angle |
+| `spread(a, b)` | two numbers or two points, under `each` | `a + (b − a)·i/(n − 1)`, or `a` when `n` is 1 |
+| `grid(cols, gap)` | a whole `cols` from 1 up, `gap` a number or a point, under `each` | `[(i mod cols)·gx, floor(i / cols)·gy]` |
+| `rand(seed, …)` | one or more numbers | a number from 0 up to 1, the same for the same seeds on every machine and every run |
+| `sin(a)`, `cos(a)` | an angle | a number |
+| `abs`, `round`, `floor`, `sqrt` | a number (`sqrt` one from 0 up) | a number; `round` takes halves away from zero |
+| `min`, `max` | two or more numbers | a number |
+| `mix(a, b, f)` | two numbers or two points, and a number | `a + (b − a)·f` |
+| `clamp(x, lo, hi)` | numbers | `x`, held from `lo` to `hi` |
+
+`spread` and `grid` read `i` and `n`, so outside an `each` they are refused.
+A call with the wrong count or kinds is refused with the function's
+signature.
+
+#### When an expression breaks
+
+A formula that does not read, or works out to nothing a number can be,
+stops the file with the value's path, what is written there, and what was
+expected at which offset, counted in characters from the `=`; under an
+`each`, the copy follows:
+
+```
+`shape[0].at` is `= [1, 2] + foo`: `foo` is not a name here (there are: frame_h, frame_w, i, n, pi) at offset 11 (copy 1 of 3, i = 0)
+```
+
+An unknown name lists the names there are. A bad `each` says what it gave:
+`` `shape[2].each` is 2.5: it is a whole number from 1 up ``. A line of the
+`bingo` block names its line, `` `bingo`, line 4: `let r = 3 +`: … ``, and
+a `$name` in a scene says it is a prop's param. `liven check` prints each
+and exits 1.
+
+What is here is worked out once, when the file is read. Values read anew in
+every frame, such as one shape answering where another stands, are Bingo's
+second half, and not here yet.
+
 ### The shapes
 
 `./vid scene shapes` prints this list from the code.
@@ -1316,12 +1466,8 @@ takes its colours and its canvas from the style like any other. Reach for a
 new choreography only when the acts above cannot say it. Its times are edited
 on the app's timeline ("The app"); what it does with them stays in code.
 
-The nudge is the one thing in it that acts and beats cannot say: a window
-answers another window's arrival, by where the two stand, after the fact,
-rather than at a time the file writes. It is kept here as the first case for
-Bingo, the scripting language named after Director's Lingo, for behaviour of
-that kind: one shape answering another's arrival by their positions. Nothing
-of that language is designed yet; this is the case it will be tried against.
+The nudge, a window answering another's arrival by where the two stand, waits
+for Bingo's half that is read in every frame.
 
 ## Bindings
 
@@ -1742,6 +1888,25 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     Timeline pane says otherwise.
     The frame asked for is always drawn before its ghosts, so scrubbing never
     waits on them, and none is drawn while playing. A still has no onion skin.
+- **Copies and formulas.** A thing with `each` is one thing the file
+  writes, and the app edits it as one. On the timeline it is one row, closed
+  the first time it shows, drawing the first copy's bars across the life of
+  them all; its triangle opens a row a copy (`outer-spark-1` to
+  `outer-spark-16`, or `#1` onward with no `id`), and a copy's row cannot be
+  dragged to reorder. A click on any copy on the canvas selects the written
+  thing, and every copy is outlined, with no handles: a drag would move one
+  copy, so it is refused in the window's bar ("`shape[2]` is drawn 16 times
+  by its `each`: …"), and so is a thing in a repeated group and a path's
+  points. A value written as a formula is never overwritten by a gesture: a
+  canvas or bar drag that would set it, and a beat's drag on the ruler, are
+  refused, naming the formula. The inspector shows a formula as text in its
+  field, whole or as the element it is (X alone for
+  `at = ["= i * 40", 0]`), with no stepper, its whole text in the tooltip;
+  what is typed there is written as typed. Typing text that starts with `=`
+  into a number field makes the number a formula, and typing a number over a
+  formula makes it a number again. An act's fields take a formula the same
+  way. A rename of a thing with `each` carries `<old>-<k>` to `<new>-<k>`
+  wherever a `clip`, `trace`, `of` or `along` names a copy.
 - **Saving and undo.** Every gesture ends in one edit and one save: there is
   no Save command and nothing unsaved, so the file an editor or a model reads
   is what the canvas shows. A file changed on disk under a gesture is never
@@ -2231,11 +2396,15 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     and edit files in the scene's folder and run the `liven` the app
     carries to check the scene, draw stills of it, list the shapes
     (`liven shapes`), the curves (`liven curves`) and the named moves
-    (`liven moves`), and print a style's values (`liven style`), and, with a
+    (`liven moves`) and Bingo (`liven bingo`), and print a style's values
+    (`liven style`), and, with a
     library chosen, take a member of Shared beside this scene (`liven take`,
     allowed with the library's folder and the scene filled in); it is told to
     draw a strip (`--strip`) of every motion it writes and look at it, and to
-    draw a path it writes or changes with `--guides` and look at its points. It is told to run
+    draw a path it writes or changes with `--guides` and look at its points. It is told never
+    to produce a scene or a prop with a script or a program, but to write what repeats once
+    with `each` and what is worked out as an `=` formula, and it is given what `liven bingo`
+    prints. It is told to run
     each `liven` command alone, by its full path, since a command chained
     after a `cd` or piped into another is refused even when its parts are
     allowed, and to name the app's styles folder with `--styles` and its

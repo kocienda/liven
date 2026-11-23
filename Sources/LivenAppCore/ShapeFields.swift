@@ -178,6 +178,45 @@ public enum FieldValue {
     /// What a word field writes: the text as a string, or nothing (the key removed) when it is empty.
     public static func word(_ text: String) -> Any? { text.isEmpty ? nil : text }
 
+    /// The formula a value is written as: a string whose first characters past its spaces are `=` and not `==`, or
+    /// the first such element of a list. Nil for a value worked out from no formula.
+    public static func expression(_ value: Any?) -> String? {
+        if let a = value as? [Any] { return a.lazy.compactMap { expression($0) }.first }
+        guard let s = value as? String else { return nil }
+        let t = s.drop { $0 == " " || $0 == "\t" }
+        return t.first == "=" && t.dropFirst().first != "=" ? s : nil
+    }
+
+    /// What a field typed as text writes: a formula, read for its grammar alone (the names it uses are the file's,
+    /// which the engine checks when it reads it), or a number. Anything else is refused.
+    public static func typedExpression(_ text: String) -> Result<Any, Placing.Refusal> {
+        let typed = text.trimmingCharacters(in: .whitespaces)
+        if typed.hasPrefix("=") {
+            do {
+                try Bingo.parse(typed)
+                return .success(typed)
+            } catch {
+                return .failure(Placing.Refusal(message: "`\(typed)` is not a formula: \(error)"))
+            }
+        }
+        if let x = Double(typed), x.isFinite { return .success(x == x.rounded() && abs(x) < 1e15 ? Int(x) as Any : x) }
+        return .failure(Placing.Refusal(message: "`\(typed)` is neither a number nor a formula, which starts with `=`"))
+    }
+
+    /// A formula or a number set as one edit: on the key itself, or with `element` on that one element of the list
+    /// the key holds, the others as they are.
+    public static func setExpression(_ key: String, named label: String, to value: Any, of thing: SceneFile.Address, element: Int? = nil) -> Edit {
+        Edit(label, needs: [thing]) { file in
+            let at = thing + key
+            guard let element else { return try file.set(value, at: at) }
+            guard var list = Placing.current(at, file) as? [Any], list.indices.contains(element) else {
+                throw Placing.Refusal(message: "`\(at)` has no element \(element)")
+            }
+            list[element] = value
+            try file.set(list, at: at)
+        }
+    }
+
     /// A value as a word field shows it.
     public static func text(_ value: Any?) -> String {
         switch value {

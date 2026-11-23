@@ -24,9 +24,14 @@ import LivenKit
         let far = -100000.0...100000.0
         func number(_ measure: Measuring.Measure, in range: ClosedRange<Double> = far, step: CGFloat = 1, fraction: Int = 0, suffix: String = "",
                     _ value: @escaping (Measuring.Reading) -> Double) -> ValueField {
-            ValueField(in: CGFloat(range.lowerBound)...CGFloat(range.upperBound), step: step, fraction: fraction, width: Pane.wideField, suffix: suffix,
-                       get: { [weak head] in CGFloat(head.map { value($0.now) } ?? 0) },
-                       set: { [weak ctx] in ctx?.measure(measure, Double($0)) })
+            let field = ValueField(in: CGFloat(range.lowerBound)...CGFloat(range.upperBound), step: step, fraction: fraction, width: Pane.wideField, suffix: suffix,
+                                   get: { [weak head] in CGFloat(head.map { value($0.now) } ?? 0) },
+                                   set: { [weak ctx] in ctx?.measure(measure, Double($0)) })
+            // A measure written as a formula shows it, and is edited as text.
+            field.expression = { [weak ctx] in ctx?.measureExpression(measure) }
+            field.commitExpression = { [weak ctx] in ctx?.measure(measure, typed: $0) }
+            field.refresh()
+            return field
         }
         func caption() -> NSTextField {
             let l = paneLabel("", font: Pane.caption, color: .secondaryLabelColor)

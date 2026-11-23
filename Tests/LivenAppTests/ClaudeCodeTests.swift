@@ -49,7 +49,7 @@ final class ClaudeCodeTests: XCTestCase {
         XCTAssertEqual(Array(later.suffix(6)), ["--resume", "8f6dde47-20e5-4bb6-bc62-05d36b72ade4", "--model", "opus", "--permission-mode", "manual"])
         XCTAssertEqual(later[later.firstIndex(of: "--tools")! + 1], "Read,Edit,Write,Bash")
         let liven = "/Applications/Liven.app/Contents/Resources/liven"
-        XCTAssertEqual(later[later.firstIndex(of: "--allowedTools")! + 1], "Read,Edit,Write,Bash(\(liven) check *),Bash(\(liven) still *),Bash(\(liven) shapes),Bash(\(liven) moves),Bash(\(liven) moves *),Bash(\(liven) curves),Bash(\(liven) fonts),Bash(\(liven) fonts *),Bash(\(liven) style),Bash(\(liven) style *)")
+        XCTAssertEqual(later[later.firstIndex(of: "--allowedTools")! + 1], "Read,Edit,Write,Bash(\(liven) check *),Bash(\(liven) still *),Bash(\(liven) shapes),Bash(\(liven) bingo),Bash(\(liven) moves),Bash(\(liven) moves *),Bash(\(liven) curves),Bash(\(liven) fonts),Bash(\(liven) fonts *),Bash(\(liven) style),Bash(\(liven) style *)")
         // Another scene's session, copied by Save As…, is forked into this one's rather than resumed in place.
         let other = try XCTUnwrap(UUID(uuidString: "00000000-0000-4000-8000-000000000000"))
         let forked = ClaudeCode.arguments(session: session, resuming: false, forking: other, systemPrompt: "S", checker: nil)
@@ -113,6 +113,19 @@ final class ClaudeCodeTests: XCTestCase {
         XCTAssertTrue(part.contains("### States"))
         XCTAssertTrue(part.contains("[state.") && part.contains("[[go]]"))
         XCTAssertTrue(part.contains("--state <name>"))
+        // Bingo is taught in the part the run is given, and the line saying it was not designed is gone.
+        XCTAssertTrue(part.contains("### Bingo"))
+        XCTAssertFalse(whole.contains("is designed yet"))
+    }
+
+    /// The AI is told never to make a scene with a program, and is given Bingo as `liven bingo` prints it.
+    func testTheSystemPromptTeachesBingoAndForbidsScripts() throws {
+        let prompt = ClaudeCode.systemPrompt(scene: URL(fileURLWithPath: "/tmp/s/hello.toml"), reference: nil,
+                                             checker: URL(fileURLWithPath: "/R/liven"), text: "## The three layers\n\nx\n\n## The app\n")
+        XCTAssertTrue(prompt.contains(ClaudeCode.scripting))
+        XCTAssertTrue(ClaudeCode.scripting.hasPrefix("Never produce a scene or a prop with a script or a program of any kind."))
+        XCTAssertTrue(prompt.contains(try XCTUnwrap(Bingo.listing.first)))
+        XCTAssertTrue(prompt.contains("`/R/liven bingo`"))
     }
 
     /// With the checker, the AI is told to run it alone and by its full path, since a chained command is refused, and

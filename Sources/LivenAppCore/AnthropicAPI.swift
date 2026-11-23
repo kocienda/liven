@@ -112,8 +112,8 @@ public enum AnthropicAPI {
         ],
     ]
 
-    /// What the model is told, the reference first, then the curves and moves `catalog` holds, the very text
-    /// `liven curves` and `liven moves` print: all are the same on every request, so they are cached.
+    /// What the model is told, the reference first, then the curves and moves `catalog` holds and Bingo, the very text
+    /// `liven curves`, `liven moves` and `liven bingo` print: all are the same on every request, so they are cached.
     /// `withheld` is the kinds of shape the app does not offer (`Offering.withheld`), which it is told not to use, and
     /// `choreographies` the choreographies (`Offering.withheldChoreographies`).
     public static func system(reference: String?, catalog: MotionCatalog = MotionCatalog(folders: []), withheld: [String] = [],
@@ -121,6 +121,7 @@ public enum AnthropicAPI {
         var blocks: [[String: Any]] = []
         if let reference { blocks.append(["type": "text", "text": "The reference for Liven's scene and style files:\n\n" + reference]) }
         let motion = ["The curves an act's `ease` can name:"] + MotionCatalog.text() + ["", "The named moves a shape or group can `enter`, `leave` or `accent` with:"] + MotionCatalog.text(moves: catalog.moves)
+            + ["", ClaudeCode.bingo]
         blocks.append(["type": "text", "text": motion.joined(separator: "\n")])
         blocks.append(["type": "text", "text": """
             You are working inside Liven, a macOS app that draws full-frame graphics, moving or still, from a scene file written in TOML. The user is looking at the scene in the app, which redraws it each time the file is saved.
@@ -132,6 +133,8 @@ public enum AnthropicAPI {
             \(ClaudeCode.lettering)
 
             To find a face the user has not named, call list_fonts, with `matching` a part of its name where you know one: it lists the fonts `font` can name, those beside the scene first, then the library's, then the Mac's.
+
+            \(ClaudeCode.scripting)
 
             \(ClaudeCode.casting(writesFiles: false))
             To take a member of Shared, call take_member with its name.

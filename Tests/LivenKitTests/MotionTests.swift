@@ -240,10 +240,16 @@ final class MotionTests: XCTestCase {
     }
 
     func testAMovesArithmeticIsNumbersAndTheFourOperations() throws {
-        XCTAssertEqual(try MoveExpression.evaluate("= -1 * (1080 + 200)", move: "m"), -1280)
-        XCTAssertEqual(try MoveExpression.evaluate("= --40 / 2 - 1", move: "m"), 19)
-        XCTAssertThrowsError(try MoveExpression.evaluate("= 2 ^ 3", move: "m")) { error in
+        XCTAssertEqual(try Bingo.evaluate("= -1 * (1080 + 200)", in: Bingo.Scope()), .number(-1280))
+        XCTAssertEqual(try Bingo.evaluate("= --40 / 2 - 1", in: Bingo.Scope()), .number(19))
+        // A move that writes what Bingo cannot read is refused through its use, naming the move and the string.
+        let library = try folder().appendingPathComponent("moves")
+        try FileManager.default.createDirectory(at: library, withIntermediateDirectories: true)
+        try "role = \"enter\"\nsummary = \"x\"\ndur = 0.5\n[acts]\nfly = { from = [\"= 2 ^ 3\", 0] }\n"
+            .write(to: library.appendingPathComponent("power.toml"), atomically: true, encoding: .utf8)
+        XCTAssertThrowsError(try loadDrawing(text: scene("enter = \"power\""), at: url, moves: library)) { error in
             XCTAssertTrue("\(error)".contains("`= 2 ^ 3`"), "\(error)")
+            XCTAssertTrue("\(error)".contains("`power`"), "\(error)")
         }
     }
 }

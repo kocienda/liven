@@ -116,6 +116,10 @@ public struct SceneSchedule {
         public let hidden: Bool
         /// Whether the app leaves it alone: it says `lock = true`, or a group it is in does.
         public let locked: Bool
+        /// Which copy it is of its own `each`; nil for a thing with none. Every copy has the written address.
+        public var copy: SceneLayout.Copy? = nil
+        /// Whether a group it is in is a copy after the first, so the file's entry for it is drawn there again.
+        public var inLaterCopy = false
     }
 
     /// The item the scene file writes at `address`.
@@ -183,7 +187,7 @@ extension Scene {
             up = groups[i].parent
         }
         return SceneSchedule.Item(kind: kind, address: address, parent: a.parent.flatMap { groups[$0].address }, arrives: arrives, leaves: Scene.gone(a, groups: groups), acts: acts(a),
-                                   hidden: hidden(a), locked: locked(a))
+                                   hidden: hidden(a), locked: locked(a), copy: a.copy, inLaterCopy: inLaterCopy(a))
     }
 
     /// When an actor's own arrival first has it in the frame: a flight's take-off, the point an appearance is first

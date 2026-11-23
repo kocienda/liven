@@ -7,8 +7,8 @@ struct TOMLError: Error, CustomStringConvertible {
 }
 
 /// The part of TOML a scene or a style is written in: tables, arrays of tables, dotted keys, basic and literal
-/// strings, integers, floats, booleans, arrays (over several lines if need be) and inline tables. No dates and no
-/// multi-line strings. The package's own reader, for a scene, a style and a prop; it is internal, so a program that has
+/// strings, multi-line basic (`"""…"""`) and literal (`'''…'''`) strings, integers, floats, booleans, arrays (over
+/// several lines if need be) and inline tables. No dates. The package's own reader, for a scene, a style and a prop; it is internal, so a program that has
 /// a TOML reader of its own can import this package beside it, and the public face of it is `SceneFile`.
 ///
 /// It reads a file without losing anything: the characters it was read from, every statement with the span it was
@@ -308,6 +308,72 @@ enum TOML {
             throw fail("a string is not closed")
         }
 
+        /// Whether three of `q` start here: a multi-line string's opening.
+        func opensThree(_ q: Character) -> Bool {
+            i + 2 < s.count && s[i] == q && s[i + 1] == q && s[i + 2] == q
+        }
+
+        /// A multi-line string, `"""…"""` (basic, with the escapes a basic string reads and a line-ending `\` that
+        /// trims the line end and the space after it) or `'''…'''` (literal, with none). A line end right after the
+        /// opening is dropped, and every line end inside is a `\n`; up to two quotes may stand just before the close.
+        mutating func multiLineString(basic: Bool) throws -> String {
+            let q: Character = basic ? "\"" : "'"
+            let openedOn = line
+            i += 3
+            if let c = peek, isLineEnd(c) || c == "\r" {
+                if c == "\r", i + 1 < s.count, s[i + 1] == "\n" { i += 1 }
+                i += 1
+                line += 1
+            }
+            var out = ""
+            while let c = peek {
+                if c == q, opensThree(q) {
+                    var run = 3
+                    while i + run < s.count, s[i + run] == q, run < 5 { run += 1 }
+                    out += String(repeating: q, count: run - 3)
+                    i += run
+                    return out
+                }
+                i += 1
+                if isLineEnd(c) || c == "\r" {
+                    if c == "\r", peek == "\n" { i += 1 }
+                    out.append("\n")
+                    line += 1
+                    continue
+                }
+                if basic, c == "\\" {
+                    guard let e = peek else { break }
+                    // A `\` that ends a line joins it to the next, without the line end or the space that follows.
+                    var j = i
+                    while j < s.count, s[j] == " " || s[j] == "\t" { j += 1 }
+                    if j < s.count, isLineEnd(s[j]) || s[j] == "\r" {
+                        i = j
+                        while let d = peek, d == " " || d == "\t" || d == "\r" || isLineEnd(d) {
+                            if isLineEnd(d) { line += 1 }
+                            i += 1
+                        }
+                        continue
+                    }
+                    i += 1
+                    switch e {
+                    case "n": out.append("\n")
+                    case "t": out.append("\t")
+                    case "\"": out.append("\"")
+                    case "\\": out.append("\\")
+                    case "u":
+                        let hex = String(s[i..<min(i + 4, s.count)])
+                        guard let v = UInt32(hex, radix: 16), let u = Unicode.Scalar(v) else { throw fail("bad \\u escape") }
+                        out.unicodeScalars.append(u)
+                        i += 4
+                    default: throw fail("unknown escape \\\(e)")
+                    }
+                    continue
+                }
+                out.append(c)
+            }
+            throw TOMLError("TOML, line \(openedOn): a multi-line string is not closed")
+        }
+
         /// Sets `v` at the dotted `keys` of an inline table's values, as `TOML.parse` does: a later key wins, and a
         /// dotted key descends only into a table.
         func place(_ v: Any, _ keys: ArraySlice<String>, in d: inout [String: Any]) throws {
@@ -330,6 +396,8 @@ enum TOML {
             func made(_ kind: Value.Kind, _ plain: Any) -> Value {
                 Value(kind: kind, span: start..<i, line: startLine, plain: plain)
             }
+            if c == "\"", opensThree("\"") { let v = try multiLineString(basic: true); return made(.string(v), v) }
+            if c == "'", opensThree("'") { let v = try multiLineString(basic: false); return made(.string(v), v) }
             if c == "\"" { let v = try basicString(); return made(.string(v), v) }
             if c == "'" { let v = try literalString(); return made(.string(v), v) }
             if c == "[" {

@@ -18,7 +18,7 @@ public struct TimelineRow: Equatable {
     /// The group it is in.
     public let parent: SceneFile.Address?
     /// When it is first in the frame and when it leaves for good (infinite for a thing that never does).
-    public let arrives: Double, leaves: Double
+    public var arrives: Double, leaves: Double
     /// The acts that move it, on the main lane, in the engine's order: a later one draws over an earlier.
     public let bars: [TimelineBar]
     /// What gates it, on the strip under the main lane: a blink's dark spells, a line's typing.
@@ -27,6 +27,9 @@ public struct TimelineRow: Equatable {
     public var hidden = false
     /// Whether it is locked, by its own `lock` or a group's: it cannot be selected or dragged.
     public var locked = false
+    /// For one of the copies an `each` makes, which it is, from 0: such a row stands under its written row, at the
+    /// same address, and draws that copy's own bars. Nil for a written row.
+    public var copy: Int? = nil
 }
 
 /// One act on a row, from its start to its end.
@@ -126,8 +129,16 @@ public enum TimelineRows {
     /// in the same order, and a group with nothing in it comes last among its siblings. `file` names the rows; without
     /// one (a `.json` scene) a shape is named by its kind.
     public static func make(_ schedule: SceneSchedule, file: SceneFile?) -> [TimelineRow] {
+        // One written row per address: the first of a thing's copies, or the thing with none. A copy of a group
+        // after the first draws again what the file writes once, so nothing inside one has a row of its own.
+        var copiesOf: [SceneFile.Address: [SceneSchedule.Item]] = [:]
+        var written: [SceneSchedule.Item] = []
+        for item in schedule.items where !item.inLaterCopy {
+            if copiesOf[item.address] == nil { written.append(item) }
+            copiesOf[item.address, default: []].append(item)
+        }
         var children: [SceneFile.Address?: [SceneSchedule.Item]] = [:]
-        for item in schedule.items { children[item.parent, default: []].append(item) }
+        for item in written { children[item.parent, default: []].append(item) }
 
         // Where each thing stands in the file's order: a shape's index, a group's first shape's at any depth.
         var placeOf: [SceneFile.Address: Double] = [:]
@@ -149,13 +160,44 @@ public enum TimelineRows {
         var rows: [TimelineRow] = []
         func add(_ item: SceneSchedule.Item, depth: Int) {
             let inside = children[item.address] ?? []
+            let copies = item.copy == nil ? [] : copiesOf[item.address] ?? []
             var opens = false
             if case .group = item.kind { opens = !inside.isEmpty }
-            rows.append(row(item, depth: depth, opens: opens, file: file))
+            if copies.isEmpty {
+                rows.append(row(item, depth: depth, opens: opens, file: file))
+            } else {
+                // The written row draws the first copy's bars, which its keys describe, over the life of them all.
+                let named = name(item, file: file)
+                var top = row(item, depth: depth, opens: true, file: file)
+                top.arrives = copies.map(\.arrives).min() ?? item.arrives
+                top.leaves = copies.map(\.leaves).max() ?? item.leaves
+                rows.append(top)
+                let id = hasID(item, file: file)
+                for (k, copy) in copies.enumerated() {
+                    var r = row(copy, depth: depth + 1, opens: false, file: file, name: id ? "\(named)-\(k + 1)" : "\(named) #\(k + 1)")
+                    r.copy = k
+                    rows.append(r)
+                }
+            }
             for child in ordered(inside) { add(child, depth: depth + 1) }
         }
         for item in ordered(children[nil] ?? []) { add(item, depth: 0) }
         return rows
+    }
+
+    /// The rows that start closed: each written row with copy rows under it, so a thing copied sixteen times is one
+    /// row until it is opened.
+    public static func foldedAtFirst(_ rows: [TimelineRow]) -> Set<SceneFile.Address> {
+        Set(rows.filter { $0.copy != nil }.map(\.address))
+    }
+
+    /// Whether its copies are named by an id: a group's name, or a shape's or a use's `id`, its own or its template's.
+    static func hasID(_ item: SceneSchedule.Item, file: SceneFile?) -> Bool {
+        if case .group = item.kind { return true }
+        guard let file else { return false }
+        if let id = file.value(at: item.address + "id") as? String { return !id.isEmpty }
+        guard let like = file.value(at: item.address + "like") as? String else { return false }
+        return !((file.value(at: SceneFile.Address([.key("template"), .key(like), .key("id")])) as? String) ?? "").isEmpty
     }
 
     /// The rows that show with the groups in `closed` closed: none of what is in a closed group, at any depth.
@@ -181,7 +223,7 @@ public enum TimelineRows {
         return 0
     }
 
-    static func row(_ item: SceneSchedule.Item, depth: Int, opens: Bool, file: SceneFile?) -> TimelineRow {
+    static func row(_ item: SceneSchedule.Item, depth: Int, opens: Bool, file: SceneFile?, name named: String? = nil) -> TimelineRow {
         var bars: [TimelineBar] = [], gates: [TimelineBar] = []
         var ofState: [String: Int] = [:]
         for act in item.acts {
@@ -208,7 +250,7 @@ public enum TimelineRows {
                                   start: act.start, end: act.end, dark: act.dark, template: template, named: act.named)
             if bar.kind == .gating { gates.append(bar) } else { bars.append(bar) }
         }
-        return TimelineRow(address: item.address, depth: depth, name: name(item, file: file), opens: opens, parent: item.parent,
+        return TimelineRow(address: item.address, depth: depth, name: named ?? name(item, file: file), opens: opens, parent: item.parent,
                            arrives: item.arrives, leaves: item.leaves, bars: bars, gates: gates, hidden: item.hidden, locked: item.locked)
     }
 
@@ -225,7 +267,10 @@ public enum TimelineRows {
     /// a group's name; a prop's use, the prop's name. A key the shape's template gives counts as the shape's.
     public static func name(_ item: SceneSchedule.Item, file: SceneFile?) -> String {
         switch item.kind {
-        case .group(let name): return name
+        // A group's copies are named `ring-1` and on; the row is the group the file writes.
+        case .group(let name):
+            if item.address.steps.count == 2, case .key(let written) = item.address.steps[1] { return written }
+            return name
         case .prop(_, let prop): return prop
         case .shape(let kind):
             func key(_ k: String) -> String? {
