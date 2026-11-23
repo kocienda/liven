@@ -44,10 +44,11 @@ public enum SceneLoad {
     }
 
     /// A scene file in hand, edited and perhaps not yet saved, drawn as `open` would draw it from its own place.
-    public static func draw(_ file: SceneFile, with options: OpenOptions) -> Result<LoadedScene, LoadFailure> {
+    /// With a `picture`, the scene as it stands in that state, with no timing.
+    public static func draw(_ file: SceneFile, with options: OpenOptions, picture: String? = nil) -> Result<LoadedScene, LoadFailure> {
         guard let url = file.url else { return .failure(LoadFailure("the scene has no file to be drawn from")) }
         do {
-            let drawing = try loadDrawing(text: file.text, at: url, styles: options.styles, moves: options.moves, fonts: options.fonts, bindings: try bindings(options), lenient: true)
+            let drawing = try loadDrawing(text: file.text, at: url, styles: options.styles, moves: options.moves, fonts: options.fonts, bindings: try bindings(options), lenient: true, picture: picture)
             return .success(LoadedScene(file: file, drawing: drawing))
         } catch {
             return .failure(LoadFailure("\(error)"))

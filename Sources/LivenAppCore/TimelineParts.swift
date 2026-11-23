@@ -27,6 +27,8 @@ public enum TimelineParts {
             return .success(Edit("Remove Beat", needs: [at]) { try $0.remove(at: at) })
         case .still(let name):
             return Stills.remove(name, in: file)
+        case .go(let k):
+            return Goes.remove(k, in: file)
         case .act(let thing, _, _):
             switch TimelineDragging.row(part, in: file) {
             case .failure(let refusal): return .failure(refusal)
@@ -46,6 +48,8 @@ public enum TimelineParts {
             return .success(TimelineBeats.move(name, to: time + delta))
         case .still(let name):
             return Stills.move(name, by: delta, in: file)
+        case .go(let k):
+            return Goes.move(k, by: delta, in: file)
         case .act:
             for row in rows {
                 if let bar = (row.bars + row.gates).first(where: { part.names($0, on: row) }) {

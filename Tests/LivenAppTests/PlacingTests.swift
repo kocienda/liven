@@ -192,6 +192,18 @@ final class PlacingTests: XCTestCase {
         XCTAssertEqual(r.message, "`shape[6]` stands at the end of a move along a path, which ends where the path does: move the path")
     }
 
+    func testAThingAStateHoldsIsNotDraggedAndThePanesSayWhy() throws {
+        let text = "size = [400, 300]\nend = 4\n\n[state.focus]\ncard = { at = [250, 120] }\n\n[[go]]\nto = \"focus\"\nat = 0.5\ndur = 0.5\n\n[[shape]]\nkind = \"rect\"\nid = \"card\"\nat = [100, 100]\nsize = [40, 20]\n"
+        let l = try layout(text, at: 2)
+        let why = "`shape[0]` stands where `go[0]` takes it, in the state `focus`: change `[state.focus]` in the text"
+        guard case .failure(let r) = Placing.edit(.move(dx: 1, dy: 1), of: ["shape[0]"], in: l, file: try SceneFile(text: text)) else { return XCTFail("dragged what a state holds") }
+        XCTAssertEqual(r.message, why)
+        XCTAssertEqual(Measuring.held("shape[0]", in: l), why)
+        XCTAssertNil(Measuring.reading(of: "shape[0]", in: l, file: try SceneFile(text: text)))
+        // Before the go, it stands at rest and is dragged as ever.
+        XCTAssertTrue(try after(.move(dx: 10, dy: 0), ["shape[0]"], on: text, at: 0.2).contains("at = [110, 100]"))
+    }
+
     func testAPathBuiltFromOtherShapesIsNotDragged() throws {
         let operands = "\n[[shape]]\nkind = \"rect\"\nid = \"left-half\"\nat = [100, 100]\nsize = [50, 50]\nhide = true\n\n[[shape]]\nkind = \"rect\"\nid = \"right-half\"\nat = [140, 100]\nsize = [50, 50]\nhide = true\n"
         let built = original + operands + "\n[[shape]]\nkind = \"path\"\nop = \"union\"\nof = [\"left-half\", \"right-half\"]\n"

@@ -31,6 +31,8 @@ public struct ShapeFrame {
     /// Whether the shape has a `draw` at all, at any time: one that has is drawn from its outline throughout, so
     /// it does not change as its draw ends.
     public var draws = false
+    /// The paint a move or an accent has reached, over what the shape was written with; nil draws it as written.
+    var tint: Tint? = nil
 }
 
 /// One kind of thing a scene can put on screen. The vocabulary is the list in `ShapeKinds`; a new mark is a new

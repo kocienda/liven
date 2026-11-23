@@ -75,7 +75,7 @@ public enum AnthropicAPI {
         ],
         [
             "name": "draw_frame",
-            "description": "Draw one moment of the scene as it stands, its last change that read, and see it as an image; with `through`, draw `count` moments from `at` to `through` in one picture, each over its time, to see motion. Changes nothing. Use it to look at your work whenever a change is something to be seen, such as a pose, a direction, a colour or a motion.",
+            "description": "Draw one moment of the scene as it stands, its last change that read, and see it as an image; with `through`, draw `count` moments from `at` to `through` in one picture, each over its time, to see motion; with `state` in place of `at`, draw the scene as it stands in one of its [state.*] pictures. Changes nothing. Use it to look at your work whenever a change is something to be seen, such as a pose, a direction, a colour or a motion.",
             "input_schema": [
                 "type": "object",
                 "properties": [
@@ -83,8 +83,8 @@ public enum AnthropicAPI {
                     "through": ["type": ["number", "string"], "description": "For a strip of moments: the last, a time in seconds or a beat's name, later than `at`."],
                     "count": ["type": "integer", "minimum": 2, "maximum": 24, "description": "For a strip: how many moments, evenly from `at` to `through`; 8 when not given."],
                     "guides": ["type": "boolean", "description": "Draw each path's anchors as dots and its control points as smaller dots on hairlines to their anchors, and each move's `along` as a hairline, over the frame or each frame of a strip, in a colour no style has. False when not given."],
+                    "state": ["type": "string", "description": "Draw the scene as it stands in this state, with no timing: every thing at rest with the state's values. `rest` is the scene as written. Give it in place of `at`; not beside `through`."],
                 ],
-                "required": ["at"],
                 "additionalProperties": false,
             ] as [String: Any],
             "eager_input_streaming": true,
@@ -138,7 +138,7 @@ public enum AnthropicAPI {
             \(ClaudeCode.withholding(withheld, choreographies: choreographies).map { "\n\($0)\n" } ?? "")
             After each change the app reads the scene with the engine and answers with the checker's summary, or with the engine's error and its line; a change that does not read is not saved, so mend it and try again.
 
-            To see a moment of the scene, call draw_frame with a time in seconds or a beat's name, and look at the image it answers with. Whenever your change is something to be seen, such as a pose, a direction or a colour, draw a frame of it and look before you finish. To see motion, give draw_frame `through` as well, and it draws eight moments (or `count`) from `at` to `through` in one picture; whenever your change is motion, draw a strip of it and look before you finish.
+            To see a moment of the scene, call draw_frame with a time in seconds or a beat's name, and look at the image it answers with. Whenever your change is something to be seen, such as a pose, a direction or a colour, draw a frame of it and look before you finish. To see motion, give draw_frame `through` as well, and it draws eight moments (or `count`) from `at` to `through` in one picture; whenever your change is motion, draw a strip of it and look before you finish. To see one of the scene's [state.*] pictures, give draw_frame `state` with its name in place of `at`; draw each state's picture and look at it before you look at the motion between them.
 
             \(ClaudeCode.guiding("give draw_frame `guides: true`"))
 
@@ -328,6 +328,7 @@ public struct MessageReader {
                 if let number = input[key] as? NSNumber, CFGetTypeID(number) != CFBooleanGetTypeID() { return "\(PromptContext.seconds(number.doubleValue)) s" }
                 return input[key] as? String ?? ""
             }
+            if let state = input["state"] as? String { return "state `\(state)`" }
             return input["through"] == nil ? said("at") : "\(said("at")) to \(said("through"))"
         default: return ""
         }
@@ -417,6 +418,20 @@ public struct SceneTools {
     /// A frame of the scene as the loop holds it, at a time in seconds or a beat's name, as a modest PNG; with
     /// `through`, a strip of `count` frames (8 unless given) from `at` to `through`.
     func drawFrame(_ input: [String: Any]) -> (answer: String, isError: Bool, picture: Data?) {
+        if input["state"] != nil {
+            guard let state = input["state"] as? String else { return ("draw_frame takes `state`, the name of one of the scene's [state.*] pictures, or `rest`.", true, nil) }
+            guard input["through"] == nil else { return ("`state` draws one picture with no timing; a strip of moments is `at` and `through`, not `state`.", true, nil) }
+            let drawing: Drawing
+            switch SceneLoad.draw(file, with: options, picture: state) {
+            case .success(let loaded): drawing = loaded.drawing
+            case .failure(let refused): return ("Not drawn: \(refused.description)", true, nil)
+            }
+            let guides = input["guides"] as? Bool ?? false
+            guard let image = try? (guides ? drawing.image(at: 0, scale: 1, ground: true, guides: true) : drawing.image(at: 0, panels: [])), let png = PromptFrame.png(image) else {
+                return ("Not drawn: the state `\(state)` could not be drawn.", true, nil)
+            }
+            return ("The scene in the state `\(state)`:", false, png)
+        }
         let drawing: Drawing
         switch SceneLoad.draw(file, with: options) {
         case .success(let loaded): drawing = loaded.drawing

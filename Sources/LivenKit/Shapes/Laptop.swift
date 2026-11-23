@@ -44,6 +44,7 @@ struct Laptop: Shape {
         let lip = w * 0.02
         let front = bottom - lip
         let r = w * 0.03
+        let body = f.tint?.color?.flat ?? self.body
 
         // The lid, run on under the deck so its lower corners are covered.
         ctx.setFillColor(body)

@@ -25,6 +25,9 @@ struct Paint {
     let cap: CGLineCap
     let join: CGLineJoin
     let dash: [Double]
+    /// The fill and the stroke resolved to their colours, which a move's paint blends from.
+    let fillInk: Ink?
+    let strokeInk: Ink?
 
     /// `color` is the fill where the scene gives none: `blue` for a `rect` or a `disc`, nil for a `path`.
     init(_ t: Table, _ env: Env, color fallback: String?) throws {
@@ -59,6 +62,20 @@ struct Paint {
         } else {
             dash = []
         }
+        fillInk = try fill.map { try Ink($0, env.style) }
+        strokeInk = try stroke.map { try Ink($0, env.style) }
+    }
+
+    private init(fill: Fill?, stroke: Fill?, width: Double, cap: CGLineCap, join: CGLineJoin, dash: [Double], fillInk: Ink?, strokeInk: Ink?) {
+        self.fill = fill; self.stroke = stroke; self.width = width; self.cap = cap; self.join = join; self.dash = dash
+        self.fillInk = fillInk; self.strokeInk = strokeInk
+    }
+
+    /// This paint with the fill, stroke and width a move or an accent has reached in place of its own; its cap, join
+    /// and dash kept.
+    func tinted(_ t: Tint) -> Paint {
+        Paint(fill: t.color?.fill ?? fill, stroke: t.stroke?.fill ?? stroke, width: t.strokeWidth ?? width, cap: cap, join: join, dash: dash,
+              fillInk: t.color ?? fillInk, strokeInk: t.stroke ?? strokeInk)
     }
 
     /// Fills `path` by `rule`, where the shape has a fill. A gradient spans the box `w` by `h` about the origin.

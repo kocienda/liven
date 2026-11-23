@@ -69,14 +69,15 @@ public extension Drawing {
 /// folder its props are in; with none, they are in `props/` beside the scene file. `moves` is a library's moves
 /// folder, looked in after `moves/` beside the scene file and before the built-ins, and `fonts` a library's fonts
 /// folder, looked in after `fonts/` beside the scene file and before the Mac's faces.
-public func loadDrawing(scene url: URL, style styleName: String? = nil, styles: URL? = nil, props: URL? = nil, moves: URL? = nil, fonts: URL? = nil, bindings: Bindings = Bindings(), lenient: Bool = false) throws -> Drawing {
+public func loadDrawing(scene url: URL, style styleName: String? = nil, styles: URL? = nil, props: URL? = nil, moves: URL? = nil, fonts: URL? = nil, bindings: Bindings = Bindings(), lenient: Bool = false, picture: String? = nil) throws -> Drawing {
     let text = try String(contentsOf: url, encoding: .utf8)
-    return try loadDrawing(text: text, at: url, style: styleName, styles: styles, props: props, moves: moves, fonts: fonts, bindings: bindings, lenient: lenient)
+    return try loadDrawing(text: text, at: url, style: styleName, styles: styles, props: props, moves: moves, fonts: fonts, bindings: bindings, lenient: lenient, picture: picture)
 }
 
 /// A scene's text read into a drawing as if it were the file at `url`: its props, pictures and `.json`-ness are
 /// found from there. An editor draws an edit this way before it is saved.
-public func loadDrawing(text: String, at url: URL, style styleName: String? = nil, styles: URL? = nil, props: URL? = nil, moves: URL? = nil, fonts: URL? = nil, bindings: Bindings = Bindings(), lenient: Bool = false) throws -> Drawing {
+/// With a `picture`, a scene is drawn as it stands in that state, or as written for `rest`, with no acts: one frame.
+public func loadDrawing(text: String, at url: URL, style styleName: String? = nil, styles: URL? = nil, props: URL? = nil, moves: URL? = nil, fonts: URL? = nil, bindings: Bindings = Bindings(), lenient: Bool = false, picture: String? = nil) throws -> Drawing {
     let t = Table(try sceneValues(text, at: url), path: "")
     let style = try sceneStyle(t, at: url, style: styleName, styles: styles)
     let size = try t.numbers("size", count: [2]) ?? [1080, 1920]
@@ -92,8 +93,10 @@ public func loadDrawing(text: String, at url: URL, style styleName: String? = ni
     // face may be one of them.
     _ = env.fontCatalog
     switch try t.string("choreography") ?? "scene" {
-    case "scene": return try Scene(t, env)
-    case "pile": return try Pile(t, env)
+    case "scene": return try Scene(t, env, picture: picture)
+    case "pile":
+        if picture != nil { throw LivenError("a pile has no states: it is drawn at a time, not in a state") }
+        return try Pile(t, env)
     case let other: throw LivenError("no choreography `\(other)` (there are: scene, pile)")
     }
 }

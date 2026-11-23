@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 
 /// Where everything of a scene stands at one time, by its address in the scene file: what an editor hit-tests,
@@ -14,15 +15,47 @@ public struct SceneLayout {
     public let origin: Origin
 
     /// A rect turned about its centre, in frame pixels from the top left: `tilt` is degrees, clockwise on screen.
+    /// Where a skew, a true scale, a pivot or an uneven group is in play, `affine` is the box's whole transform: it
+    /// takes a point of the box, about its centre, to the frame. `w` and `h` are then the box's own, before it, and
+    /// `x`, `y` and `tilt` where it puts the centre and the box's first axis.
     public struct Outline: Equatable {
         public var x: Double, y: Double, w: Double, h: Double, tilt: Double
+        /// The box's frame matrix; nil for a box placed by its centre and tilt alone.
+        public var affine: CGAffineTransform? = nil
+        /// The pivot's point in the box, in px from its centre: where its `at` stands. Zero with none.
+        public var pivot = CGPoint.zero
 
-        public init(x: Double, y: Double, w: Double, h: Double, tilt: Double) {
-            self.x = x; self.y = y; self.w = w; self.h = h; self.tilt = tilt
+        public init(x: Double, y: Double, w: Double, h: Double, tilt: Double, affine: CGAffineTransform? = nil, pivot: CGPoint = .zero) {
+            self.x = x; self.y = y; self.w = w; self.h = h; self.tilt = tilt; self.affine = affine; self.pivot = pivot
         }
+
+        /// A point of the box, about its centre, in the frame.
+        public func frame(_ x: Double, _ y: Double) -> (x: Double, y: Double) {
+            if let affine {
+                let q = CGPoint(x: x, y: y).applying(affine)
+                return (Double(q.x), Double(q.y))
+            }
+            let r = tilt * .pi / 180, c = cos(r), s = sin(r)
+            return (self.x + x * c - y * s, self.y + x * s + y * c)
+        }
+
+        /// A point of the frame in the box, about its centre.
+        public func box(_ x: Double, _ y: Double) -> (x: Double, y: Double) {
+            if let affine {
+                let q = CGPoint(x: x, y: y).applying(affine.inverted())
+                return (Double(q.x), Double(q.y))
+            }
+            let r = -tilt * .pi / 180
+            let dx = x - self.x, dy = y - self.y
+            return (dx * cos(r) - dy * sin(r), dx * sin(r) + dy * cos(r))
+        }
+
+        /// Where the pivot stands in the frame: the point its `at` places.
+        public var pivotInFrame: (x: Double, y: Double) { frame(Double(pivot.x), Double(pivot.y)) }
 
         /// The four corners in the frame, from the top left going clockwise as the unturned rect has them.
         public var corners: [(x: Double, y: Double)] {
+            if affine != nil { return [(-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, h / 2), (-w / 2, h / 2)].map { frame($0.0, $0.1) } }
             let r = tilt * .pi / 180, c = cos(r), s = sin(r)
             return [(-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, h / 2), (-w / 2, h / 2)].map { p in
                 (x + p.0 * c - p.1 * s, y + p.0 * s + p.1 * c)
@@ -31,6 +64,10 @@ public struct SceneLayout {
 
         /// Whether a point of the frame is inside it.
         public func contains(x px: Double, y py: Double) -> Bool {
+            if affine != nil {
+                let l = box(px, py)
+                return abs(l.x) <= w / 2 && abs(l.y) <= h / 2
+            }
             let r = -tilt * .pi / 180
             let dx = px - x, dy = py - y
             let lx = dx * cos(r) - dy * sin(r), ly = dx * sin(r) + dy * cos(r)
@@ -44,6 +81,8 @@ public struct SceneLayout {
         case rest
         /// The move's place among the thing's moves, and where the file writes it; nil for a prop file's shape.
         case move(index: Int, address: SceneFile.Address?)
+        /// A move a `go` made: the state it takes the thing to, and where the file writes the `go`.
+        case state(name: String, go: SceneFile.Address)
     }
 
     /// The keys that hold a thing's place, its size and its tilt, while it stands still.
@@ -55,9 +94,12 @@ public struct SceneLayout {
     /// measured from, the scale they are drawn at, and the turn their places take.
     public struct Origin: Equatable {
         public var x: Double, y: Double, scale: Double, tilt: Double
+        /// The group's whole frame matrix, where it is no similarity (uneven, flipped or skewed): it takes a point of
+        /// the group's space to the frame. Nil where `scale` and `tilt` carry it.
+        public var affine: CGAffineTransform? = nil
 
-        public init(x: Double, y: Double, scale: Double, tilt: Double) {
-            self.x = x; self.y = y; self.scale = scale; self.tilt = tilt
+        public init(x: Double, y: Double, scale: Double, tilt: Double, affine: CGAffineTransform? = nil) {
+            self.x = x; self.y = y; self.scale = scale; self.tilt = tilt; self.affine = affine
         }
 
         /// The frame's identity: what a thing in no group is placed in.
@@ -113,11 +155,24 @@ public struct SceneLayout {
 }
 
 extension Scene {
-    /// Where the shape the file writes at `address` stands at rest, before any act moves it: its centre, size and
-    /// tilt as its own keys give them, with an `on` resolved, in the space it is written in, which is the frame's
-    /// for a shape in no group. Nil for anything that is no shape of the file.
+    /// Where the shape the file writes at `address` stands at rest, before any act moves it: its box's centre, size
+    /// and tilt as its own keys give them, with an `on` resolved, in the space it is written in, which is the frame's
+    /// for a shape in no group. A pivot or a skew places the box through its whole placement, so this is its centre,
+    /// not its `at`. Nil for anything that is no shape of the file.
     public func rest(at address: SceneFile.Address) -> SceneLayout.Outline? {
-        actors.first { $0.address == address }.map { SceneLayout.Outline(x: $0.x, y: $0.y, w: $0.w, h: $0.h, tilt: $0.tilt) }
+        actors.first { $0.address == address }.map { a in
+            guard a.pivot != nil || a.skewX != 0 || a.skewY != 0 else { return SceneLayout.Outline(x: a.x, y: a.y, w: a.w, h: a.h, tilt: a.tilt) }
+            let pivot = a.pivot?.resolve(w: a.w, h: a.h) ?? (x: 0, y: 0)
+            let m = Scene.placement(Pose(x: a.x, y: a.y, w: a.w, h: a.h, tilt: a.tilt, skewX: a.skewX, skewY: a.skewY, px: pivot.x, py: pivot.y), group: false)
+            return SceneLayout.Outline(x: Double(m.tx), y: Double(m.ty), w: a.w, h: a.h, tilt: a.tilt, affine: m, pivot: CGPoint(x: pivot.x, y: pivot.y))
+        }
+    }
+
+    /// The outline a shape's pose in the frame gives: its centre and tilt where it is plain, its whole matrix where not.
+    func outline(of p: Pose) -> SceneLayout.Outline {
+        guard !p.isPlain else { return SceneLayout.Outline(x: p.x, y: p.y, w: p.w, h: p.h, tilt: p.tilt) }
+        let m = p.frameMatrix(group: false)
+        return SceneLayout.Outline(x: Double(m.tx), y: Double(m.ty), w: p.w, h: p.h, tilt: atan2(Double(m.b), Double(m.a)) * 180 / .pi, affine: m, pivot: CGPoint(x: p.px, y: p.py))
     }
 
     /// Where every shape and group stands at `t`.
@@ -130,7 +185,7 @@ extension Scene {
                 var outline: SceneLayout.Outline?
                 var drawn = false
                 if let (p, _) = framePose(a, t) {
-                    outline = SceneLayout.Outline(x: p.x, y: p.y, w: p.w, h: p.h, tilt: p.tilt)
+                    outline = self.outline(of: p)
                     drawn = !hidden(a) && p.alpha > 0 && !dark(a, t) && typed(a, t) != 0
                 }
                 items.append(SceneLayout.Item(
@@ -147,7 +202,7 @@ extension Scene {
             var outline: SceneLayout.Outline?
             var drawn = false
             if let (p, _) = framePose(a, t) {
-                outline = SceneLayout.Outline(x: p.x, y: p.y, w: p.w, h: p.h, tilt: p.tilt)
+                outline = self.outline(of: p)
                 drawn = !hidden(a) && p.alpha > 0 && !dark(a, t) && typed(a, t) != 0
             }
             let use = a.parent.flatMap { groups[$0].prop == nil ? nil : $0 }
@@ -161,7 +216,29 @@ extension Scene {
             var drawn = false
             var origin: SceneLayout.Origin?
             if let (p, _) = framePose(g, t) {
-                origin = SceneLayout.Origin(x: p.x, y: p.y, scale: p.w, tilt: p.tilt)
+                let affine = Scene.similarity(p) ? nil : p.frameMatrix(group: true)
+                origin = SceneLayout.Origin(x: p.x, y: p.y, scale: p.w, tilt: p.tilt, affine: affine)
+                // An uneven group's outline is the box about what it draws in its own space, through its matrix.
+                if let affine {
+                    var lo = (x: Double.infinity, y: Double.infinity), hi = (x: -Double.infinity, y: -Double.infinity)
+                    let back = affine.inverted()
+                    for (n, a) in actors.enumerated() where shapeItems[n].drawn && within(a, i) {
+                        for q in shapeItems[n].outline!.corners {
+                            let l = CGPoint(x: q.x, y: q.y).applying(back)
+                            lo = (min(lo.x, Double(l.x)), min(lo.y, Double(l.y)))
+                            hi = (max(hi.x, Double(l.x)), max(hi.y, Double(l.y)))
+                        }
+                        drawn = true
+                    }
+                    if drawn {
+                        let m = CGAffineTransform(translationX: (lo.x + hi.x) / 2, y: (lo.y + hi.y) / 2).concatenating(affine)
+                        outline = SceneLayout.Outline(x: Double(m.tx), y: Double(m.ty), w: hi.x - lo.x, h: hi.y - lo.y, tilt: atan2(Double(m.b), Double(m.a)) * 180 / .pi, affine: m)
+                    }
+                    let kind: SceneLayout.Item.Kind = g.prop.map { .prop(group: g.name, prop: $0) } ?? .group(g.name)
+                    items.append(SceneLayout.Item(kind: kind, address: g.address, parent: g.parent, use: nil, outline: outline, drawn: drawn, holders: holders(g, t), origin: origin,
+                                                  hidden: hidden(g), locked: locked(g)))
+                    continue
+                }
                 // Every drawn shape at any depth below the group, its corners taken into the group's turn.
                 let r = -p.tilt * .pi / 180, c = cos(r), s = sin(r)
                 var lo = (x: Double.infinity, y: Double.infinity), hi = (x: -Double.infinity, y: -Double.infinity)
@@ -210,13 +287,15 @@ extension Scene {
         case .appear(let e): if t >= e.at + e.dur * 0.3 && t < e.at + e.dur * 1.2 { return nil }
         }
         var h = SceneLayout.Holders(place: .rest, size: .rest, tilt: .rest)
-        for (k, m) in a.moves.enumerated() {
+        var k = 0
+        for m in a.moves {
             let leave = m.at + a.index * m.stagger
+            let holder: SceneLayout.Holder
+            if let use = m.state { holder = .state(name: use.state, go: use.address) } else { holder = .move(index: k, address: m.address); k += 1 }
             if t <= leave { continue }
             if t < leave + m.dur { return nil }
-            let holder = SceneLayout.Holder.move(index: k, address: m.address)
             if m.to != nil || m.along != nil { h.place = holder }
-            if m.size != nil || m.scale != nil { h.size = holder }
+            if m.size != nil || m.scale != nil || m.stretch != nil || m.scaleTo != nil { h.size = holder }
             h.tilt = holder
         }
         if let k = a.tuck {

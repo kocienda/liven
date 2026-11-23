@@ -174,4 +174,27 @@ final class MeasuringTests: XCTestCase {
         XCTAssertEqual(try made(false, "shape[3]", on), original)
         XCTAssertEqual(try made(true, "shape[6]", original), original)
     }
+
+    func testOpacityIsOneUnlessTheFileSaysOtherwiseAndOneTakesTheKeyAway() throws {
+        func made(_ value: Double, _ a: SceneFile.Address, _ text: String) throws -> String {
+            var file = try SceneFile(text: text)
+            try Measuring.setOpacity(value, of: a).make(&file)
+            return file.text
+        }
+        let file = try SceneFile(text: original)
+        XCTAssertEqual(Measuring.opacity(of: "shape[6]", in: file), 1)
+        XCTAssertEqual(Measuring.opacity(of: "group.cable", in: file), 1)
+        XCTAssertEqual(Measuring.setOpacity(0.5, of: "shape[6]").name, "Opacity")
+        // A value is written to two places; 1 again takes the key away, and the scene reads as before.
+        let half = try made(0.504, "shape[6]", original)
+        XCTAssertTrue(half.contains("at = [560, 520]\nsize = [860, 600]\nopacity = 0.5\n"), half)
+        XCTAssertEqual(Measuring.opacity(of: "shape[6]", in: try SceneFile(text: half)), 0.5)
+        XCTAssertNoThrow(try loadDrawing(text: half, at: url))
+        XCTAssertEqual(try made(1, "shape[6]", half), original)
+        // A group's is written on its table, and out of range is held to 0…1.
+        let clear = try made(-2, "group.cable", original)
+        XCTAssertEqual(Measuring.opacity(of: "group.cable", in: try SceneFile(text: clear)), 0)
+        XCTAssertNoThrow(try loadDrawing(text: clear, at: url))
+        XCTAssertEqual(try made(1, "shape[6]", original), original)
+    }
 }

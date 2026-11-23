@@ -98,7 +98,29 @@ import LivenKit
 
         let position = PaneStack("Position", [head, row([("X", x), ("Y", y)]), placeKey])
         let size = PaneStack("Size", [sides, scaled, fitted, sizeKey])
-        let rotate = PaneStack("Rotate", [turn, angleKey])
+        // Its skew at rest, two whole degrees, a shape's or a group's; [0, 0] writes no key.
+        func skewField(_ axis: Int) -> ValueField {
+            ValueField(in: -89...89, step: 1, fraction: 0, width: Pane.wideField, suffix: "°", get: { [weak ctx] in
+                guard let ctx, let one = ctx.one, let file = ctx.file else { return 0 }
+                return CGFloat(Measuring.skew(of: one, in: file)[axis])
+            }, set: { [weak ctx] v in
+                guard let ctx, let one = ctx.one, let file = ctx.file else { return }
+                var k = Measuring.skew(of: one, in: file)
+                k[axis] = Double(v)
+                ctx.edit(Measuring.setSkew(k, of: one))
+            })
+        }
+        let skew = row([("Skew X", skewField(0)), ("Skew Y", skewField(1))])
+        // A shape's pivot: the point of its box `at` places, which it turns, scales and skews about. Setting one keeps
+        // the box where it stands.
+        let pivot = LabelRow("Pivot", NamesChoice(width: ShapePane.control, none: "Center", names: { Scene.pivotNames.filter { $0 != "center" } }, get: { [weak ctx] in
+            guard let ctx, let one = ctx.one, let file = ctx.file else { return nil }
+            return Measuring.pivot(of: one, in: file)
+        }, set: { [weak ctx] name in
+            guard let ctx, let one = ctx.one, let rest = (ctx.document?.scene?.drawing as? Scene)?.rest(at: one) else { return }
+            ctx.edit(Measuring.setPivot(name, of: one, rest: rest))
+        }))
+        let rotate = PaneStack("Rotate", [turn, angleKey, skew] + (shape ? [pivot] : []))
         let clip = LabelRow("Clip", NamesChoice(width: ShapePane.control, none: "None", names: { [weak ctx] in
             guard let ctx, let file = ctx.file else { return [] }
             return FieldValue.outlines(in: file, except: ctx.one)
@@ -108,10 +130,22 @@ import LivenKit
             guard let ctx, let file = ctx.file else { return [] }
             return FieldValue.outlines(in: file, except: ctx.one)
         }, get: { [weak ctx] in ctx?.written("trace") as? String }, set: { [weak ctx] in ctx?.set("trace", named: "Trace", $0) }))
+        // How much of it shows at rest, a shape's or a group's alike: 1 is as painted, and writes no key.
+        let opacityNow = { [weak ctx] () -> CGFloat in
+            guard let ctx, let one = ctx.one, let file = ctx.file else { return 1 }
+            return CGFloat(Measuring.opacity(of: one, in: file))
+        }
+        let setOpacity = { [weak ctx] (v: CGFloat) in
+            guard let ctx, let one = ctx.one else { return }
+            ctx.track(Measuring.setOpacity(Double(v), of: one))
+        }
+        let opacityField = ValueField(in: 0...1, step: 0.05, fraction: 2, get: opacityNow, set: setOpacity)
+        opacityField.isDefault = { [weak ctx] in ctx?.written("opacity") == nil }
+        let opacity = SliderRow("Opacity", field: opacityField, in: 0...1, get: opacityNow, set: setOpacity)
         guard shape else {
             // A group clips its shapes as a shape clips itself; a prop's use is placed and not clipped here.
             let group = ctx.one?.steps.first == .key("group")
-            return [position, size, rotate] + (group ? [PaneStack(nil, [clip, trace])] : [])
+            return [position, size, rotate, PaneStack(nil, [opacity] + (group ? [clip, trace] : []))]
         }
 
         let shadow = Check("Shadow", get: { [weak ctx] in
@@ -128,8 +162,8 @@ import LivenKit
             }
         }
         // A prop's shape stands in no group, so neither In nor On is shown in a prop's window.
-        if ctx.document?.isProp == true { return [position, size, rotate, PaneStack(nil, [shadow, clip, trace])] }
-        return [position, size, rotate, PaneStack(nil, [shadow, clip, trace, placed("In") { $0.in }, placed("On") { $0.on }])]
+        if ctx.document?.isProp == true { return [position, size, rotate, PaneStack(nil, [opacity, shadow, clip, trace])] }
+        return [position, size, rotate, PaneStack(nil, [opacity, shadow, clip, trace, placed("In") { $0.in }, placed("On") { $0.on }])]
     }
 }
 

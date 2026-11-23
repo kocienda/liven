@@ -7,6 +7,9 @@
 //     liven still  <scene> --out <png> [--at <t> | --still <name>] [--scale <n> | --width <px> | --height <px>]
 //                          [--no-ground] [--guides]
 //                                             one frame as a PNG
+//     liven still  <scene> --out <png> --state <name> [--scale <n> | --width <px> | --height <px>] [--no-ground]
+//                                             the scene as it stands in one of its `[state.*]`, with no timing:
+//                                             every thing at rest with the state's values (`rest`: as written)
 //     liven still  <scene> --out <png> --panel <t>,<scale>,<from>,<to>…     a poster of several moments
 //     liven still  <scene> --out <png> --strip <from>,<to>[,<count>] [--guides]
 //                                             several moments of a stretch in one
@@ -80,7 +83,7 @@ func fail(_ message: String, code: Int32 = 1) -> Never {
 
 let usage = """
 usage: liven render <scene> (--frames <dir> | --movie <file> [--codec prores|h264|hevc]) [--style <s>] [--styles <dir>] [--props <dir>] [--moves <dir>] [--fonts <dir>] [--bind <json>]
-       liven still <scene> --out <png> [--at <t> | --still <name>] [--scale <n> | --width <px> | --height <px>] [--no-ground] [--guides] [--style …] [--bind …]
+       liven still <scene> --out <png> [--at <t> | --still <name> | --state <name>] [--scale <n> | --width <px> | --height <px>] [--no-ground] [--guides] [--style …] [--bind …]
        liven still <scene> --out <png> --panel <t>,<scale>,<from>,<to>… [--style …] [--bind …]
        liven still <scene> --out <png> --strip <from>,<to>[,<count>] [--guides] [--style …] [--bind …]
        liven check <scene> [--style <s>] [--styles <dir>] [--props <dir>] [--moves <dir>] [--fonts <dir>] [--bind <json>]
@@ -114,7 +117,7 @@ var options: [String: [String]] = [:]
 var positional: [String] = []
 // `export` says what to write with a flag; `render` says where to write it.
 let kinds = ["--frames", "--movie"]
-let valued = (command == "export" ? [] : kinds) + ["--codec", "--out", "--at", "--still", "--scale", "--width", "--height", "--panel", "--strip", "--style", "--styles", "--library", "--props", "--moves", "--fonts", "--bind"]
+let valued = (command == "export" ? [] : kinds) + ["--codec", "--out", "--at", "--still", "--state", "--scale", "--width", "--height", "--panel", "--strip", "--style", "--styles", "--library", "--props", "--moves", "--fonts", "--bind"]
 let flags = ["--no-ground"] + (command == "still" ? ["--guides"] : []) + (command == "export" ? kinds + ["--stills"] : [])
 var i = 0
 while i < args.count {
@@ -279,7 +282,14 @@ let sceneURL = URL(fileURLWithPath: positional[0])
 do {
     var bindings = Bindings()
     if let bind = options["--bind"]?.last { bindings = try Bindings(json: URL(fileURLWithPath: bind)) }
-    let drawing = try loadDrawing(scene: sceneURL, style: options["--style"]?.last, styles: styles, props: props, moves: moves, fonts: fonts, bindings: bindings, lenient: command == "check")
+    let state = options["--state"]?.last
+    if state != nil {
+        if command != "still" { fail("--state is for still: it draws the scene as it stands in one state", code: 2) }
+        if let one = ["--at", "--still", "--strip", "--panel"].first(where: { options[$0] != nil }) {
+            fail("\(one) is not for --state: a state is a picture with no timing", code: 2)
+        }
+    }
+    let drawing = try loadDrawing(scene: sceneURL, style: options["--style"]?.last, styles: styles, props: props, moves: moves, fonts: fonts, bindings: bindings, lenient: command == "check", picture: state)
     switch command {
     case "check":
         for line in drawing.summary { complain(line) }

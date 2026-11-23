@@ -257,9 +257,9 @@ template may say either for the shapes that take it.
 |---|---|---|
 | `fly` | `land`, `from` (offset from rest) or `from_at` (a place), `flight`, `spin`, `scale`, `fade`, `ease` | Flown in on an ease-out, at rest at `land`. `scale` is its size at take-off; `fade` seconds of fading in. |
 | `appear` | `at`, `dur`, `scale`, `spin`, `ease` | Grown from `scale` (0.72) and faded in where it stands, over the back two thirds of `dur`. For the thing three others close into. `spin` is the degrees it is turned from as it starts to grow, turning to its resting tilt. |
-| `move` | `at`, `stagger`, `dur`, `to`, `size` or `scale`, `tilt`, `morph`, `fade`, `gone`, `arc`, `ease`, `d`, `along`, `orient` | A trip to another pose, ease in and out. `morph` turns a page into a row; `d`, on a `path`, makes its outline another; `along` travels a path in place of `to`, and `orient` turns with it. `fade` is where in the trip it starts to fade out; `gone` removes it at the end. `arc` makes it a throw: steady across and lifted that many px at its middle, a ball's bounce. A move may start before 0 s, so its shape is in flight on frame 0. One table or a list. |
+| `move` | `at`, `stagger`, `dur`, `to`, `size` or `scale`, `tilt`, `skew`, `opacity`, `color`, `stroke`, `stroke_width`, `morph`, `fade`, `gone`, `arc`, `ease`, `d`, `along`, `orient` | A trip to another pose, ease in and out. `opacity`, `color`, `stroke` and `stroke_width` are where it arrives and holds; see "Paint and opacity on a move" below. `skew` arrives and holds too, and `scale` may be two numbers, a true scale of each axis; see "Skew, flip and pivot" below. `morph` turns a page into a row; `d`, on a `path`, makes its outline another; `along` travels a path in place of `to`, and `orient` turns with it. `fade` is where in the trip it starts to fade out; `gone` removes it at the end. `arc` makes it a throw: steady across and lifted that many px at its middle, a ball's bounce. A move may start before 0 s, so its shape is in flight on frame 0. One table or a list. |
 | `tuck` | `cell`, `at` (default `snap`), `stagger`, `dur`, `fit`, `light`, `ease` | The match cut: onto a rect of the real picture, fading onto it over the last third. `fit` is `rect` (take the cell's width and height), `width` (take its width, keep the shape), or `box` (a mark onto a dot). `light` rings the cell as the shape arrives. |
-| `accent` | `at`, `stagger`, `dur`, `scale`, `by`, `tilt`, `fade`, `wave` (`bump`), `count` (1), `decay` | A flourish in place, over whatever the other acts give it, and nothing outside its own `dur`. One table or a list. |
+| `accent` | `at`, `stagger`, `dur`, `scale`, `by`, `tilt`, `fade`, `color`, `wave` (`bump`), `count` (1), `decay` | A flourish in place, over whatever the other acts give it, and nothing outside its own `dur`. One table or a list. |
 | `draw` | `at`, `stagger`, `dur`, `from` (0), `to` (1), `ease` | On a `path`, `rect` or `disc` with a stroke: the stroke revealed along its length, its drawn end running from `from` to `to`, shares of the outline's length from its start; with `to` below `from` it erases. The fill is left alone. One table or a list. |
 | `exit` | `at`, `dur`, `by`, `fade`, `scale`, `spin`, `ease` | For a scene with no picture under it: off by `by`, fading unless `fade = false`. `scale` is its size at the end as a multiple of its size as it starts to leave; `spin` the degrees it turns as it goes. |
 | `blink` | `at`, `off` (0.4), `on` (0.5), `count` (3), `stay` (true) | From `at`: dark for `off` seconds, lit for `on`, `count` times over, then lit for good. With `stay = false` it never relights after the last dark begins, and has left the scene. On a shape or a group. |
@@ -268,7 +268,10 @@ template may say either for the shapes that take it.
 A shape with neither `fly` nor `appear` is there from frame 0. `stagger` is
 multiplied by the shape's place in the file (or its `index`), so six shapes
 with `stagger = 0.05` leave one after another. `shadow = false` drops the
-style's shadow under one shape.
+style's shadow under one shape. `opacity`, from 0 (not there) to 1 (as
+painted, the default), is how much of a shape or a group shows at rest; a
+group's multiplies its shapes', so a shape at 0.5 in a group at 0.5 shows at
+a quarter, and every fade an act gives multiplies with it.
 
 #### Curves
 
@@ -294,9 +297,11 @@ steady.
 #### Accents
 
 An `accent` is a flourish in place: a pulse, a shake, a wiggle, a hop or a
-flash. It takes any of four properties, each its peak: `scale` (its size as
-a multiple), `by` (an offset, `[x, y]`), `tilt` (degrees) and `fade` (how far
-it dims, 0 to 1), and changes at least one of them. Its `wave` says how the
+flash. It takes any of five properties, each its peak: `scale` (its size as
+a multiple), `by` (an offset, `[x, y]`), `tilt` (degrees), `fade` (how far
+it dims, 0 to 1) and, on a shape that has a `color`, `color` (a colour it
+flashes: a palette role or `#rrggbb`, never a gradient), and changes at
+least one of them. Its `wave` says how the
 peak is reached: `bump` goes out and back, `count` times; `swing` goes out to
 one side and then the other, `count` times; `decay = true` lets either die
 away as it goes. It runs for `dur` (the style's move) from `at`, staggered by
@@ -310,6 +315,45 @@ accent = [
   { at = 2.0, by = [16, 0], wave = "swing", count = 4, decay = true },    # a shake
 ]
 ```
+
+#### Paint and opacity on a move
+
+A `move` changes how a shape is painted, and how much of a shape or a
+group shows, as it changes where it stands. Each is a target it arrives at
+over the move, on the move's curve, and holds until a later move names it
+again, as `to` and `tilt` do:
+
+```toml
+move = [
+  { at = 1.0, color = "teal" },                              # recoloured where it stands
+  { at = 2.0, opacity = 0.3 },                               # dimmed, and left dim
+  { at = 3.0, stroke = "ink", stroke_width = 10 },           # an outline drawn in, on a rect
+  { at = 4.0, opacity = 1, color = { from = "teal", to = "blue" } },
+]
+```
+
+- `opacity` is 0 to 1, a move's arriving value of the shape's or group's
+  resting `opacity`. It differs from `fade`, which takes a thing out to
+  nothing over the end of its trip: a move gives one or the other, never
+  both.
+- `color` is on a shape whose kind has a `color` (every kind but `mark`,
+  `crop` and `picture`). On a `path`, a `rect`, a `disc` or a `text` it may be a
+  gradient, by name or written inline, as their resting `color` may; on
+  every other kind it is a palette role or `#rrggbb`. A `page`'s folded
+  corner follows it in the colour's darker tone. A group draws nothing and
+  takes no `color`.
+- `stroke` and `stroke_width` are on a `path`, a `rect`, a `disc` and a `text`, as at
+  rest. A shape with no stroke gains one as it fades in; one with no fill
+  given a `color` is filled as it fades in. A path with neither, drawn in
+  the style's `ink`, blends from that ink.
+
+Two colours blend through their premultiplied sRGB values, so a colour
+blended toward a clear one fades rather than darkening on the way. A colour
+and a gradient blend as a gradient of the colour at the gradient's stops,
+and two gradients blend stop for stop, a linear one's `angle` with them.
+Two gradients blend only when both are linear or both radial and they have
+as many stops; `liven check` refuses a move that asks otherwise, naming the
+key it blends from. At its end a move's paint is exactly its target.
 
 #### Drawing a stroke
 
@@ -521,6 +565,37 @@ line shows what is under it; before its first `draw`, nothing shows. A
 shape with a `clip` and a `trace` is drawn where both allow. `trace_width`
 without `trace` is refused.
 
+#### Skew, flip and pivot
+
+`at`, `size` and `tilt` are not the whole of where a thing stands. A shape or a group also takes `skew`, a two-number `scale`, and (a shape alone) `pivot`. With them, a thing's place is a whole affine transform, written as numbers a person thinks in.
+
+- `skew = [x, y]` shears it, in degrees, each between -90 and 90: `x` leans its vertical lines (the top slides left as `x` grows), `y` its horizontal ones. A skew is a true transform: a skewed `rect`'s stroke, corners and text slant with it.
+- `scale` of one number means what it always has: on a shape's move, `fly`, `appear`, `exit` or `accent` it re-lays the box (`w` and `h` multiplied, a `rect` keeping its radius), and on a group it is the group's scale. Two numbers, `scale = [x, y]`, scale each axis alone, and a negative number flips: `scale = [-1, 1]` is a mirror. On a shape a two-number scale stretches what is drawn, stroke and text included; a group takes one at rest too. A negative one-number `scale` on a shape is refused, since a box cannot be less than nothing: a flip is two numbers.
+- `pivot` is the point of a shape's box that its `at` places and that its tilt, scale and skew act about: one of `center` (where it is with none), `top-left`, `top`, `top-right`, `left`, `right`, `bottom-left`, `bottom` and `bottom-right`, or `[dx, dy]` in px from the box's centre. A named pivot stays the same point of the box through a `size` move. A group takes no pivot: it turns and scales about its origin already.
+
+Since `at` places the pivot, giving a shape a pivot moves its box unless `at` moves with it; the inspector's Pivot does both, so the box stays where it was. `corner` is still the box's top-left at rest. `on` lands on a part's centre however the shape it names is pivoted, skewed or scaled. A `tuck` takes a skew to 0, a scale to 1 and the pivot to the box's centre, so it lands on its cell exactly. A path built by `op` takes neither `skew` nor `pivot`: it stands where its operands do.
+
+A move's `skew` is a target it arrives at and holds, as `opacity` is; its two-number `scale` multiplies the scale the thing stands at. Each number blends alone, so a quarter turn stays a turn through the middle of a trip.
+
+A sign swinging on its hinge:
+
+```toml
+[[shape]]
+kind = "rect"
+id = "sign"
+at = [640, 200]              # the hinge, since pivot = "top"
+size = [320, 120]
+pivot = "top"
+tilt = -8
+accent = { at = 1, dur = 2.4, tilt = 16, wave = "swing", count = 3, decay = true }
+
+[[shape]]
+kind = "text"
+text = "OPEN"
+on = "sign"                  # the middle of the sign's box, wherever it swings at rest
+size = [220, 60]
+```
+
 #### Moves
 
 A move is a named way to arrive, leave or call attention, written once and
@@ -638,6 +713,7 @@ their coordinates are the group's.
 at = [1400, 500]           # its origin, in the frame
 tilt = 0                   # optional
 scale = 1                  # optional: its scale at rest
+opacity = 1                # optional: how much of it shows, 0 to 1
 fly = { land = 0.5, from = [1000, 0], flight = 0.5 }
 
 [[shape]]
@@ -708,6 +784,51 @@ at rest (through the resting place, scale and tilt of any group the target is
 in; acts are ignored). The target may come later in the file. Nothing follows
 a target as it moves: things that move together belong in one group. A
 group's name and a shape's `id` are one set of names, and none has a dot.
+
+### States
+
+A scene may name pictures of itself, `[state.<name>]`, and go from one to another with `[[go]]`, the way a slide show goes from slide to slide. A state is a table keyed by a shape's `id` or a group's name, each entry holding what a move can change, as absolute values: `at`, `size` (a shape), `scale`, `tilt`, `skew`, `opacity`, `color`, `stroke` and `stroke_width` (as a move takes them) and a path's `d`. A shape's `scale` in a state is its true scale, one number for both axes or two; a group's is its scale. `at` is in the space the thing's own `at` is written in: its group's, the frame's, or an offset from the part it is placed `on`. A shape of a prop's use is named `"<use>/<id>"`, quoted. A kind's own keys (`text`, `radius`, `glyph`) are not a state's to change.
+
+A state is complete: it is the scene as written with the state's entries laid over it. Going to a state takes every thing that any state names to its value in that state, which is its written value wherever the state says nothing. The scene as written is the state `rest`, which a `go` may name and no `[state.rest]` may redefine. A thing no state names is never touched by a `go`. A thing that is not in a picture has `opacity = 0` there: in the state's entry, or at rest for a thing that only some states bring in, and it fades in or out across the go.
+
+A `[[go]]` takes `to`, the state, and `at`; `dur` (the style's move when not given), `ease` (a curve, as an act's) and `stagger`, the seconds between one thing it moves and the next, are optional. A go moves only the things whose picture changes, groups first in name order and then shapes in the file's order, and each becomes a move of that thing, set among its own moves by when it starts. `liven check` lists it as `goes to <state>`, and the timeline labels its bar with the state's name. In the app each go is a marker on the ruler labelled `→ <state>`: a click on it or on a bar it made selects the go, Delete removes it, and the arrows or a drag of the marker move its `at`, in the terms it is written in. A go's bars do not drag, and the canvas does not move or size a thing while a state holds it: the go is moved on the ruler, and the state is changed in the text. Renaming a thing renames it in every state. Each move a go makes sets every number it holds, `tilt` among them, so a picture never depends on what ran before it. A thing with a move of its own between two gos is moved by the second whatever the pictures say.
+
+`Examples/states.toml` is three cards and a title. `focus` brings the middle card forward and dims the others; `done` sets the chosen card under the title in green and brings in a caption that stands at `opacity = 0` until then; the last go returns to `rest`:
+
+```toml
+[state.focus]
+card-left = { at = [380, 600], size = [360, 480], opacity = 0.35 }
+card-middle = { at = [960, 620], size = [480, 640], tilt = -2 }
+card-right = { at = [1540, 600], size = [360, 480], opacity = 0.35 }
+
+[state.done]
+card-left = { opacity = 0 }
+card-middle = { at = [960, 600], size = [420, 560], color = "green" }
+card-right = { opacity = 0 }
+caption = { opacity = 1 }
+
+[[go]]
+to = "focus"
+at = "pick"
+dur = 0.7
+stagger = 0.06
+
+[[go]]
+to = "done"
+at = "settle"
+dur = 0.8
+ease = "spring-soft"
+
+[[go]]
+to = "rest"
+at = "back"
+dur = 0.9
+stagger = 0.06
+```
+
+Draw each picture before you look at the motion between them: `liven still <scene> --out <png> --state <name>` draws the scene as it stands in that state, with no timing, every act cleared and every thing at rest with the state's values; `--state rest` draws the scene as written with no acts. A scene that ends in a state says `end`, as any scene whose shapes never leave does.
+
+A go that starts while another move of the same thing is still running is noted by `liven check`, which draws the scene as it is: the later move starts from where the earlier one would end, so the thing jumps there.
 
 ### Names
 
@@ -835,6 +956,10 @@ when it has `[params]` or stands in a folder named `props`.
 | `symbol` | `name`, `color`, `weight` | an SF Symbol in one colour |
 | `text` | `text`, `font`, `tracking`, `align` and the paint keys | a line of type as tall as the box, in the style's face or the one `font` names; see "Text and fonts" below |
 | `picture` | `path` | an image file beside the scene file, or beside the prop file for one a prop names: any format ImageIO reads, such as PNG, JPEG or HEIC |
+
+Every shape also takes the keys that place and time it (`at` or `corner`,
+`size`, `tilt`, `skew`, `pivot`, `opacity`, `in`, `on`, `clip`, the acts)
+and `shadow`, `hide` and `lock`; `liven shapes` lists them.
 
 A mark the list lacks is a new type in
 `Sources/LivenKit/Shapes/` and one line in `ShapeKinds`,

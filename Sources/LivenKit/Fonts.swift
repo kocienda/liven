@@ -102,14 +102,16 @@ public final class FontCatalog {
         CTFontManagerRegisterFontsForURL(file as CFURL, .process, nil)
     }
 
-    /// Whether a descriptor is of a file this process registered from a `fonts/` folder, which is no face of the
-    /// Mac's: another scene's carried font is not this scene's to name.
+    /// Whether a descriptor is no face of the Mac's: one of a file this process registered from a `fonts/` folder,
+    /// since another scene's carried font is not this scene's to name, or one whose file is gone, which is a font
+    /// registered from a folder since removed (Core Text keeps those for the life of the process).
     private static func isCarried(_ descriptor: CTFontDescriptor) -> Bool {
         isCarried(CTFontDescriptorCopyAttribute(descriptor, kCTFontURLAttribute) as? URL)
     }
 
     private static func isCarried(_ file: URL?) -> Bool {
         guard let file else { return false }
+        if !FileManager.default.fileExists(atPath: file.path) { return true }
         lock.lock()
         defer { lock.unlock() }
         return registered.contains(file.resolvingSymlinksInPath().path)

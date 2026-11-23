@@ -24,7 +24,12 @@ public enum Stills {
     /// The second a still names, read from the file: its number, or its beat's seconds and the offset. Nil where the
     /// file has no such still, or its time is not one, or names a beat the file does not write.
     public static func time(of name: String, in file: SceneFile) -> Double? {
-        switch TimelineTime(file.value(at: address(name))) {
+        time(at: address(name), in: file)
+    }
+
+    /// The second the time at `at` names: its number, or its beat's seconds and the offset.
+    static func time(at: SceneFile.Address, in file: SceneFile) -> Double? {
+        switch TimelineTime(file.value(at: at)) {
         case .seconds(let s)?: return s
         case .beat(let beat, let offset)?: return TimelineBeats.beats(in: file)[beat].map { $0 + offset }
         case nil: return nil
@@ -64,11 +69,18 @@ public enum Stills {
     public static func move(_ name: String, by delta: Double, in file: SceneFile) -> Result<Edit, Placing.Refusal> {
         let at = address(name)
         guard file.value(at: at) != nil else { return .failure(Placing.Refusal(message: "The file has no still `\(name)`")) }
-        guard let written = TimelineTime(file.value(at: at)), let time = time(of: name, in: file) else {
-            return .failure(Placing.Refusal(message: "The still `\(name)` is timed to something the file does not write: change it in the text"))
+        return move(at: at, by: delta, in: file, title: "Move Still",
+                    unread: "The still `\(name)` is timed to something the file does not write: change it in the text")
+    }
+
+    /// The time at `at` moved `delta` seconds later, in the terms it is written in, not before 0: what Move Still and
+    /// Move Go write. `unread` is the refusal where the time is not one, or names a beat the file does not write.
+    static func move(at: SceneFile.Address, by delta: Double, in file: SceneFile, title: String, unread: String) -> Result<Edit, Placing.Refusal> {
+        guard let written = TimelineTime(file.value(at: at)), let time = time(at: at, in: file) else {
+            return .failure(Placing.Refusal(message: unread))
         }
         let d = max(delta, -time)
-        return .success(Edit("Move Still", needs: [at]) { file in try file.set(written.moved(by: d).written, at: at) })
+        return .success(Edit(title, needs: [at]) { file in try file.set(written.moved(by: d).written, at: at) })
     }
 
     /// Rename Still: the key renamed in place.

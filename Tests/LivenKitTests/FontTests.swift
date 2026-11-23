@@ -117,6 +117,20 @@ final class FontTests: XCTestCase {
         XCTAssertEqual(try bytes(carried), try bytes(try scene(word("font = \"SFMono-Bold\"\n"), in: "without", fonts: library)))
     }
 
+    /// Core Text keeps a font registered for the life of the process after its folder is gone, under the path it
+    /// had; such a face is still no face of the Mac's.
+    func testACarriedFontWhoseFolderIsGoneIsNotTheMacs() throws {
+        let gone = FileManager.default.temporaryDirectory.appendingPathComponent("liven-fonts-gone-\(UUID().uuidString)/fonts", isDirectory: true)
+        try FileManager.default.createDirectory(at: gone, withIntermediateDirectories: true)
+        let from = FontTests.terminal.appendingPathComponent("SF-Mono-Bold.otf")
+        guard FileManager.default.fileExists(atPath: from.path) else { throw XCTSkip("this Mac has no \(from.path)") }
+        try FileManager.default.copyItem(at: from, to: gone.appendingPathComponent("Moved.otf"))
+        XCTAssertEqual(FontCatalog(beside: gone).face(named: "SFMono-Bold")?.place, .scene)
+        try FileManager.default.removeItem(at: gone.deletingLastPathComponent())
+        XCTAssertNil(FontCatalog().face(named: "SFMono-Bold"))
+        XCTAssertFalse(FontCatalog().faces.contains { $0.name == "SFMono-Bold" })
+    }
+
     func testFontTrackingAndAlignEachChangeTheLineAndTheirDefaultsDoNot() throws {
         let plain = try scene(word(""))
         XCTAssertEqual(try bytes(plain), try bytes(try scene(word("tracking = 0\nalign = \"center\"\n"))))

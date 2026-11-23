@@ -63,6 +63,9 @@ public struct TimelineBar: Equatable {
     /// The named move the act is from: such a bar is labelled with the move's name, and stands for the use, so its
     /// part is the use's key (`enter`), not the act it became (`appear`).
     public var named: SceneSchedule.Named? = nil
+    /// The `go` that made the move, for a move a state gives: such a bar is labelled with the state's name, stands
+    /// for the go, and does not drag, since the go and the state put it where it is.
+    public var state: SceneSchedule.GoUse? = nil
 }
 
 /// One of a bar's keyframes: a time its act holds a pose at, and which of the act's times it is, which is what a drag
@@ -180,12 +183,23 @@ public enum TimelineRows {
 
     static func row(_ item: SceneSchedule.Item, depth: Int, opens: Bool, file: SceneFile?) -> TimelineRow {
         var bars: [TimelineBar] = [], gates: [TimelineBar] = []
+        var ofState: [String: Int] = [:]
         for act in item.acts {
+            if let state = act.state {
+                // A move a go made: labelled with its state, numbered where the thing has several bars of one state.
+                let several = item.acts.filter { $0.state?.state == state.state }.count > 1
+                ofState[state.state, default: 0] += 1
+                let label = several ? "\(state.state) \(ofState[state.state]!)" : state.state
+                bars.append(TimelineBar(act: act.name, move: nil, entry: nil, label: label, kind: .moving,
+                                        start: act.start, end: act.end, dark: act.dark, state: state))
+                continue
+            }
             var entry: Int?
             if let last = act.address?.steps.last, case .index(let i) = last { entry = i }
             if let named = act.named { entry = named.index }
             // Numbered by the entry the file writes, as the Acts pane's row is, where the thing has several.
-            let several = ["move", "accent", "draw"].contains(act.name) && item.acts.filter { $0.name == act.name }.count > 1
+            // A go's moves are labelled with their states, so they count for none of these.
+            let several = ["move", "accent", "draw"].contains(act.name) && item.acts.filter { $0.name == act.name && $0.state == nil }.count > 1
             let word = act.named?.move ?? act.name
             let label = several ? "\(word) \((entry ?? act.move ?? 0) + 1)" : word
             // A named move's bar is its use's, so the template that gives it is the one that writes the use.

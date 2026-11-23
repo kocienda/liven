@@ -30,12 +30,12 @@ struct Page: Shape {
         path.addArc(tangent1End: CGPoint(x: l, y: b), tangent2End: CGPoint(x: l, y: t), radius: radius)
         path.addArc(tangent1End: CGPoint(x: l, y: t), tangent2End: CGPoint(x: r, y: t), radius: radius)
         path.closeSubpath()
-        ctx.setFillColor(fill)
+        ctx.setFillColor(f.tint?.color?.flat ?? fill)
         ctx.addPath(path)
         ctx.fillPath()
         if fold > 1 {
             // The folded corner: the cut's triangle, turned down, in the darker tone.
-            ctx.setFillColor(dark)
+            ctx.setFillColor(f.tint?.dark ?? dark)
             ctx.move(to: CGPoint(x: r - fold, y: t))
             ctx.addLine(to: CGPoint(x: r - fold, y: t + fold))
             ctx.addLine(to: CGPoint(x: r, y: t + fold))

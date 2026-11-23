@@ -111,9 +111,19 @@ public enum Renaming {
     }
 
     /// Every `in = "<old>"`, `clip = "<old>"`, a move's `along = "<old>"`, and `on = "<old>"` or `"<old>.<part>"`
-    /// of the shapes, the groups and the templates,
-    /// written with the new name.
+    /// of the shapes, the groups and the templates, and every key `<old>` of a `[state.<name>]` table, with the
+    /// `<old>/<id>` keys that name a prop's shapes by its use, written with the new name.
     static func carry(_ old: String, to new: String, in file: inout SceneFile) throws {
+        // A state names its things by key: a key renamed in place, or one written under its own header everywhere.
+        let states = file.values["state"] as? [String: Any] ?? [:]
+        for name in states.keys.sorted() {
+            let keys = ((states[name] as? [String: Any]) ?? [:]).keys.sorted()
+            for key in keys where key == old || key.hasPrefix(old + "/") {
+                let at = SceneFile.Address([.key("state"), .key(name), .key(key)])
+                let renamed = new + key.dropFirst(old.count)
+                do { try file.rename(at: at, to: renamed) } catch { try file.renameEverywhere(at: at, to: renamed) }
+            }
+        }
         var owners: [SceneFile.Address] = []
         let shapes = file.values["shape"] as? [[String: Any]] ?? []
         owners += shapes.indices.map { SceneFile.Address([.key("shape"), .index($0)]) }

@@ -21,7 +21,7 @@ struct Pill: Shape {
     func draw(_ ctx: CGContext, _ f: ShapeFrame, _ env: Env) throws {
         let w = f.w, h = f.h
         let rect = CGRect(x: -w / 2, y: -h / 2, width: w, height: h)
-        ctx.setFillColor(fill)
+        ctx.setFillColor(f.tint?.color?.flat ?? fill)
         ctx.addPath(CGPath(roundedRect: rect, cornerWidth: h / 2, cornerHeight: h / 2, transform: nil))
         ctx.fillPath()
         let white = CGColor(srgbRed: 1, green: 1, blue: 1, alpha: 1)

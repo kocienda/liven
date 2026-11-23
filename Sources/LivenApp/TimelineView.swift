@@ -229,7 +229,7 @@ final class TimelineView: NSView {
             switch marker {
             case .beat(let name)?: self.editName(of: .beat(name))
             case .still(let name)?: self.editName(of: .still(name))
-            case .end?: return
+            case .end?, .go?: return
             case nil: self.onAddBeat(max(self.scale.time(at: Double(x - self.rulerLeft) + self.rulerOffset), 0))
             }
         }
@@ -308,6 +308,11 @@ final class TimelineView: NSView {
         get { ruler.stills }
         set { ruler.stills = newValue }
     }
+    /// The scene's gos, each a marker on the ruler.
+    var goes: [SceneSchedule.Go] {
+        get { ruler.goes }
+        set { ruler.goes = newValue }
+    }
 
     /// Whether the end is a marker that drags, which it is where the file says `end`.
     var endMarker: Bool {
@@ -385,6 +390,7 @@ final class TimelineView: NSView {
         lanes.part = part
         if case .beat(let name) = part { ruler.selectedBeat = name } else { ruler.selectedBeat = nil }
         if case .still(let name) = part { ruler.selectedStill = name } else { ruler.selectedStill = nil }
+        if case .go(let k) = part { ruler.selectedGo = k } else { ruler.selectedGo = nil }
         if changed, let first = selected.first { reveal(first) }
     }
 
@@ -606,6 +612,8 @@ final class TimelineRulerView: NSView {
     enum Marker: Equatable {
         case beat(String)
         case still(String)
+        /// A `go`, by its place among the gos.
+        case go(Int)
         case end
     }
     var onPress: (CGFloat, Phase) -> Void = { _, _ in }
@@ -647,6 +655,10 @@ final class TimelineRulerView: NSView {
     var stills: [SceneSchedule.Still] = [] { didSet { if stills != oldValue { needsDisplay = true } } }
     /// The still selected, whose marker is filled.
     var selectedStill: String? { didSet { if selectedStill != oldValue { needsDisplay = true } } }
+    /// The scene's gos, earliest first: each a marker drawn as a still's, labelled with the state it goes to.
+    var goes: [SceneSchedule.Go] = [] { didSet { if goes != oldValue { needsDisplay = true } } }
+    /// The go selected, whose marker is filled.
+    var selectedGo: Int? { didSet { if selectedGo != oldValue { needsDisplay = true } } }
     /// Whether the end is a marker, which it is where the file says `end`; else the edge is drawn plain.
     var endMarker = false { didSet { if endMarker != oldValue { needsDisplay = true } } }
     /// The markers of a drawing kept while the file does not read: drawn faint, and a press on one scrubs.
@@ -655,9 +667,10 @@ final class TimelineRulerView: NSView {
     static let beatFont = NSFont.systemFont(ofSize: NSFont.smallSystemFontSize - 2, weight: .medium)
     static let beatTint = NSColor.systemTeal
     static let stillTint = NSColor.systemOrange
+    static let goTint = NSColor.systemPurple
 
     /// Each marker: its line's x and its name's tag beside it, in the markers' band under the time; the beats, the
-    /// stills, then the end. A still's tag leaves room for its diamond.
+    /// stills, the gos, then the end. A still's or a go's tag leaves room for its diamond.
     func markers() -> [(marker: Marker, name: String, x: CGFloat, tag: NSRect)] {
         guard scale != nil else { return [] }
         func marker(_ m: Marker, _ name: String, _ t: Double) -> (marker: Marker, name: String, x: CGFloat, tag: NSRect) {
@@ -665,10 +678,18 @@ final class TimelineRulerView: NSView {
             let w = NSAttributedString(string: name, attributes: [.font: Self.beatFont]).size().width
             var still = false
             if case .still = m { still = true }
+            if case .go = m { still = true }
             return (m, name, x, NSRect(x: x, y: CGFloat(TimelineHeights.beatBandTop) + 2, width: w.rounded(.up) + (still ? 16 : 8), height: 13))
         }
-        return beats.map { marker(.beat($0.name), $0.name, $0.time) } + stills.map { marker(.still($0.name), $0.name, $0.time) }
-            + (endMarker ? [marker(.end, "end", length)] : [])
+        var placed = beats.map { marker(.beat($0.name), $0.name, $0.time) } + stills.map { marker(.still($0.name), $0.name, $0.time) }
+        // A go is often timed to a beat or a still: its tag stands after any tag it would cover, so both can be
+        // pressed, while its line stays on its time.
+        for g in goes {
+            var m = marker(.go(g.index), Goes.label(g), g.time)
+            while let under = placed.first(where: { $0.tag.intersects(m.tag) }) { m.tag.origin.x = under.tag.maxX + 2 }
+            placed.append(m)
+        }
+        return placed + (endMarker ? [marker(.end, "end", length)] : [])
     }
 
     override var isFlipped: Bool { true }
@@ -744,8 +765,12 @@ final class TimelineRulerView: NSView {
         for m in markers() {
             var still = false
             if case .still = m.marker { still = true }
+            var go = false
+            if case .go = m.marker { still = true; go = true }
             let selected = selectedBeat.map { m.marker == .beat($0) } ?? false || selectedStill.map { m.marker == .still($0) } ?? false
-            let tint = selected ? NSColor.controlAccentColor : m.marker == .end ? NSColor.secondaryLabelColor : still ? Self.stillTint : Self.beatTint
+                || selectedGo.map { m.marker == .go($0) } ?? false
+            let tint = selected ? NSColor.controlAccentColor : m.marker == .end ? NSColor.secondaryLabelColor
+                : go ? Self.goTint : still ? Self.stillTint : Self.beatTint
             tint.setFill()
             NSRect(x: m.x - 0.5, y: timeFoot - 9, width: 1, height: field.height - (timeFoot - 9)).fill()
             let color = selected ? NSColor.white : NSColor.labelColor

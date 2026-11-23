@@ -106,6 +106,13 @@ final class ClaudeCodeTests: XCTestCase {
         XCTAssertFalse(part.contains("\n" + Reference.ends + "\n"))
         XCTAssertLessThan(part.utf8.count, whole.utf8.count / 2)
         XCTAssertTrue(part.contains("### The shapes"))
+        // What a move may change beside its place reaches both connections.
+        XCTAssertTrue(part.contains("#### Paint and opacity on a move"))
+        XCTAssertTrue(part.contains("`opacity`, `color`, `stroke`, `stroke_width`"))
+        // States, and how to draw one, reach both connections.
+        XCTAssertTrue(part.contains("### States"))
+        XCTAssertTrue(part.contains("[state.") && part.contains("[[go]]"))
+        XCTAssertTrue(part.contains("--state <name>"))
     }
 
     /// With the checker, the AI is told to run it alone and by its full path, since a chained command is refused, and
@@ -137,6 +144,7 @@ final class ClaudeCodeTests: XCTestCase {
         XCTAssertTrue(prompt.contains("`/R/liven curves` lists the curves"))
         XCTAssertTrue(prompt.contains("`/R/liven moves /tmp/s/hello.toml` lists the named moves"))
         XCTAssertTrue(prompt.contains("`/R/liven still /tmp/s/hello.toml --strip <from>,<to>,8 --out /p/<name>.png`"))
+        XCTAssertTrue(prompt.contains("`/R/liven still /tmp/s/hello.toml --out /p/<name>.png --state <name>`"))
         XCTAssertTrue(prompt.contains("whenever your change is motion, draw a strip of it"))
         // A path it writes is looked at with its guides.
         XCTAssertTrue(prompt.contains(ClaudeCode.guiding("add `--guides` to the still or the strip")))

@@ -180,3 +180,15 @@ final class ScheduleTests: XCTestCase {
         }
     }
 }
+
+extension ScheduleTests {
+    func testAMadeMoveIsAnActOfItsStateAndTheGoesAreEarliestFirst() throws {
+        let s = try scene("size = [400, 300]\nend = 6\n\n[state.focus]\ncard = { at = [250, 120] }\n\n[[go]]\nto = \"rest\"\nat = 3\n\n[[go]]\nto = \"focus\"\nat = 1\n\n[[shape]]\nkind = \"rect\"\nid = \"card\"\nat = [100, 100]\nsize = [40, 20]\nmove = { at = 2, to = [10, 10], dur = 0.5 }\n")
+        XCTAssertEqual(s.schedule.goes, [SceneSchedule.Go(index: 1, state: "focus", time: 1), SceneSchedule.Go(index: 0, state: "rest", time: 3)])
+        let moves = s.schedule.items[0].acts.filter { $0.name == "move" }
+        XCTAssertEqual(moves.map(\.state?.state), ["focus", nil, "rest"])
+        XCTAssertEqual(moves.map(\.move), [nil, 0, nil])
+        XCTAssertEqual(moves[0].state?.address, "go[1]")
+        XCTAssertNil(moves[0].address)
+    }
+}

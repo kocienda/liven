@@ -23,7 +23,7 @@ struct Window: Shape {
 
     func draw(_ ctx: CGContext, _ f: ShapeFrame, _ env: Env) throws {
         let bar = min(f.h * 0.12, 66)
-        Window.paint(ctx, w: f.w, h: f.h, radius: radius, bar: bar, fill: fill, shadow: false)
+        Window.paint(ctx, w: f.w, h: f.h, radius: radius, bar: bar, fill: f.tint?.color?.flat ?? fill, shadow: false)
         if let numeral {
             let size = min(f.w, f.h - bar) * 0.5
             let font = NSFont.systemFont(ofSize: size, weight: .black)
@@ -80,6 +80,13 @@ struct Block: Shape, Outlined {
     }
 
     func draw(_ ctx: CGContext, _ f: ShapeFrame, _ env: Env) throws {
+        if let tint = f.tint {
+            // A paint a move or an accent has reached, drawn by the shared paint path.
+            let paint = paint.tinted(tint)
+            paint.fill(ctx, outline(w: f.w, h: f.h), w: f.w, h: f.h)
+            paint.stroke(ctx, outline(w: f.w, h: f.h), w: f.w, h: f.h, drawn: f.drawn)
+            return
+        }
         if case .color(let fill) = paint.fill {
             // A colour is drawn exactly as it was before a rect or a disc had a stroke, so no frame of one moves.
             let rect = CGRect(x: -f.w / 2, y: -f.h / 2, width: f.w, height: f.h)
@@ -130,7 +137,7 @@ struct Symbol: Shape {
         ctx.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
         ctx.restoreGState()
         ctx.setBlendMode(.sourceIn)
-        ctx.setFillColor(fill)
+        ctx.setFillColor(f.tint?.color?.flat ?? fill)
         ctx.fill(CGRect(x: -w / 2, y: -h / 2, width: w, height: h))
         ctx.endTransparencyLayer()
         ctx.restoreGState()
@@ -197,15 +204,19 @@ struct Word: Shape, Outlined {
         return whole
     }
 
+    /// Its paint in this frame: the one a move or an accent has reached, or its own.
+    func painted(_ f: ShapeFrame) -> Paint { f.tint.map { paint.tinted($0) } ?? paint }
+
     /// Whether a frame is painted from the outline: text with a stroke, a gradient or a `draw`.
-    func outlined(_ f: ShapeFrame) -> Bool {
+    func outlined(_ f: ShapeFrame, _ paint: Paint) -> Bool {
         if paint.stroke != nil || f.draws { return true }
         if case .color = paint.fill { return false }
         return true
     }
 
     func draw(_ ctx: CGContext, _ f: ShapeFrame, _ env: Env) throws {
-        guard !outlined(f), case .color(let fill) = paint.fill else { return drawOutline(ctx, f) }
+        let paint = painted(f)
+        guard !outlined(f, paint), case .color(let fill) = paint.fill else { return drawOutline(ctx, f, paint) }
         let color = NSColor(cgColor: fill) ?? .white
         let font = face?.font(f.h) ?? env.type(f.h)
         let kern = tracking * f.h / 1000
@@ -219,7 +230,7 @@ struct Word: Shape, Outlined {
     /// The text painted from its outline. With no `draw` it is the outline filled and stroked. With one, the stroke
     /// runs along the letters in order to the share drawn, and a letter is filled once all its contours are drawn;
     /// text with no stroke of its own is written by a thin pen in its fill, which a finished letter no longer shows.
-    func drawOutline(_ ctx: CGContext, _ f: ShapeFrame) {
+    func drawOutline(_ ctx: CGContext, _ f: ShapeFrame, _ paint: Paint) {
         let glyphs = glyphs(h: f.h, shown: f.typed)
         let whole = CGMutablePath()
         for glyph in glyphs { whole.addPath(glyph) }

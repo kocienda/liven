@@ -17,7 +17,7 @@ public enum Acting {
         case number
         /// Two numbers: an offset or a place.
         case pair
-        /// One number or two: a move's `size`.
+        /// One number or two: a move's `size`, and a `scale`, where two scale each axis alone.
         case size
         /// On or off, with what the engine reads when the file does not say.
         case flag(Bool)
@@ -31,6 +31,8 @@ public enum Acting {
         case choice([String])
         /// Path data, or the `id` of a `path` to travel along: a field that lists the scene's paths.
         case track
+        /// A colour: a palette role or `#rrggbb`, chosen from the style's palette.
+        case color
     }
 
     /// A style's duration an act falls back on.
@@ -61,27 +63,29 @@ public enum Acting {
     /// The acts a group takes.
     public static let groupNames = ["fly", "appear", "move", "accent", "exit", "blink"]
 
-    /// An act's keys in the order the inspector shows them; a group's move takes no `stagger`, `size`, `morph` or `d`.
+    /// An act's keys in the order the inspector shows them; a group's move takes no `stagger`, `size`, `morph`, `d` or
+    /// paint, and a group's accent no `stagger` or `color`.
     public static func keys(of act: String, group: Bool = false) -> [Key] {
         switch act {
         case "fly":
             return [Key("land", "Land", .time, required: true), Key("from", "From", .pair), Key("from_at", "From At", .pair),
                     Key("flight", "Flight", .number, motion: .flight), Key("spin", "Spin", .number, motion: .spin),
-                    Key("scale", "Scale", .number, fallback: "1"), Key("fade", "Fade", .number, fallback: "0"), Key("ease", "Ease", .ease, fallback: "out-cubic")]
+                    Key("scale", "Scale", .size, fallback: "1"), Key("fade", "Fade", .number, fallback: "0"), Key("ease", "Ease", .ease, fallback: "out-cubic")]
         case "appear":
-            return [Key("at", "At", .time, required: true), Key("dur", "Duration", .number, motion: .move), Key("scale", "Scale", .number, fallback: "0.72"), Key("spin", "Spin", .number, fallback: "0"), Key("ease", "Ease", .ease, fallback: "out-cubic")]
+            return [Key("at", "At", .time, required: true), Key("dur", "Duration", .number, motion: .move), Key("scale", "Scale", .size, fallback: "0.72"), Key("spin", "Spin", .number, fallback: "0"), Key("ease", "Ease", .ease, fallback: "out-cubic")]
         case "move":
             let all = [Key("at", "At", .time, required: true), Key("stagger", "Stagger", .number, fallback: "0"), Key("dur", "Duration", .number, motion: .move),
-                       Key("to", "To", .pair), Key("size", "Size", .size), Key("scale", "Scale", .number), Key("tilt", "Tilt", .number, fallback: "0"),
+                       Key("to", "To", .pair), Key("size", "Size", .size), Key("scale", "Scale", .size), Key("tilt", "Tilt", .number, fallback: "0"), Key("skew", "Skew", .pair),
+                       Key("opacity", "Opacity", .number), Key("color", "Color", .color), Key("stroke", "Stroke", .color), Key("stroke_width", "Stroke Width", .number),
                        Key("morph", "Morph", .flag(false)), Key("fade", "Fade", .number), Key("gone", "Gone", .flag(false)), Key("arc", "Arc", .number, fallback: "0"), Key("ease", "Ease", .ease, fallback: "in-out-cubic"),
                        Key("d", "Path Data", .word), Key("along", "Along", .track), Key("orient", "Orient", .flag(false))]
-            return group ? all.filter { !["stagger", "size", "morph", "d"].contains($0.name) } : all
+            return group ? all.filter { !["stagger", "size", "morph", "d", "color", "stroke", "stroke_width"].contains($0.name) } : all
         case "accent":
             let all = [Key("at", "At", .time, required: true), Key("stagger", "Stagger", .number, fallback: "0"), Key("dur", "Duration", .number, motion: .move),
-                       Key("scale", "Scale", .number, fallback: "1"), Key("by", "By", .pair, fallback: "0, 0"), Key("tilt", "Tilt", .number, fallback: "0"),
-                       Key("fade", "Fade", .number, fallback: "0"), Key("wave", "Wave", .word, fallback: "bump or swing"), Key("count", "Count", .number, fallback: "1"),
+                       Key("scale", "Scale", .size, fallback: "1"), Key("by", "By", .pair, fallback: "0, 0"), Key("tilt", "Tilt", .number, fallback: "0"),
+                       Key("fade", "Fade", .number, fallback: "0"), Key("color", "Color", .color), Key("wave", "Wave", .word, fallback: "bump or swing"), Key("count", "Count", .number, fallback: "1"),
                        Key("decay", "Decay", .flag(false))]
-            return group ? all.filter { $0.name != "stagger" } : all
+            return group ? all.filter { $0.name != "stagger" && $0.name != "color" } : all
         case "draw":
             return [Key("at", "At", .time, required: true), Key("stagger", "Stagger", .number, fallback: "0"), Key("dur", "Duration", .number, motion: .move),
                     Key("from", "From", .number, fallback: "0"), Key("to", "To", .number, fallback: "1"), Key("ease", "Ease", .ease, fallback: "in-out-cubic")]
@@ -89,7 +93,7 @@ public enum Acting {
             return [Key("cell", "Cell", .cell, required: true), Key("at", "At", .time, fallback: "snap"), Key("stagger", "Stagger", .number, fallback: "0"),
                     Key("dur", "Duration", .number, motion: .tuck), Key("fit", "Fit", .word, fallback: "rect, width or box"), Key("light", "Light", .flag(false)), Key("ease", "Ease", .ease, fallback: "in-out-cubic")]
         case "exit":
-            return [Key("at", "At", .time, required: true), Key("dur", "Duration", .number, motion: .flight), Key("by", "By", .pair, fallback: "0, 0"), Key("fade", "Fade", .flag(true)), Key("scale", "Scale", .number, fallback: "1"), Key("spin", "Spin", .number, fallback: "0"), Key("ease", "Ease", .ease, fallback: "in-cubic")]
+            return [Key("at", "At", .time, required: true), Key("dur", "Duration", .number, motion: .flight), Key("by", "By", .pair, fallback: "0, 0"), Key("fade", "Fade", .flag(true)), Key("scale", "Scale", .size, fallback: "1"), Key("spin", "Spin", .number, fallback: "0"), Key("ease", "Ease", .ease, fallback: "in-cubic")]
         case "blink":
             return [Key("at", "At", .time, required: true), Key("on", "On", .number, fallback: "0.5"), Key("off", "Off", .number, fallback: "0.4"),
                     Key("count", "Count", .number, fallback: "3"), Key("stay", "Stay", .flag(true))]
@@ -385,7 +389,7 @@ public enum Acting {
         }
         func refuse(_ what: String) -> Placing.Refusal { Placing.Refusal(message: "\(key.label) is \(what)") }
         switch key.holds {
-        case .time, .word, .track:
+        case .time, .word, .track, .color:
             return key.holds == .time ? (number(Substring(s)) ?? s) : s
         case .choice(let options):
             guard options.contains(s) else { throw refuse("one of " + options.joined(separator: ", ")) }
@@ -397,7 +401,7 @@ public enum Acting {
             guard let pair = numbers(), pair.count == 2 else { throw refuse("two numbers: x, y") }
             return pair
         case .size:
-            guard let size = numbers(), (1...2).contains(size.count) else { throw refuse("a width, or a width and a height") }
+            guard let size = numbers(), (1...2).contains(size.count) else { throw refuse(key.name == "scale" ? "one number, or two: x, y" : "a width, or a width and a height") }
             return size.count == 1 ? size[0] : size
         case .cell:
             return FieldValue.crop(s)

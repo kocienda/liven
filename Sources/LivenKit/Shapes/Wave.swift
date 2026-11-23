@@ -49,7 +49,7 @@ struct Wave: Shape {
         let h = f.h
         let bar = h * Wave.barWidth, pitch = bar * (1 + Wave.gap)
         let phase = f.sinceLand.map { ($0 / Wave.period).truncatingRemainder(dividingBy: 1) } ?? 0
-        ctx.setFillColor(ink)
+        ctx.setFillColor(f.tint?.color?.flat ?? ink)
         for i in 0..<3 {
             let bh = h * Wave.scale(i, phase)
             let rect = CGRect(x: (Double(i) - 1) * pitch - bar / 2, y: -bh / 2, width: bar, height: bh)

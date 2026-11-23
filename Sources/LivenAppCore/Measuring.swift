@@ -55,6 +55,7 @@ public enum Measuring {
         guard let i = layout.index(of: address) else { return "It is not in the scene." }
         if layout.items[i].holders == nil { return "In motion at this time. Move the playhead to where it stands still." }
         if !layout.isStill(i) { return "Its group is in motion at this time. Move the playhead to where it stands still." }
+        if let h = layout.items[i].holders, let r = [h.place, h.size, h.tilt].lazy.compactMap({ Placing.held($0, address) }).first { return r.message }
         return nil
     }
 
@@ -62,6 +63,8 @@ public enum Measuring {
     /// while it is in motion or not in the scene.
     public static func reading(of address: SceneFile.Address, in layout: SceneLayout, file: SceneFile) -> Reading? {
         guard let i = layout.index(of: address), layout.isStill(i), let holders = layout.items[i].holders else { return nil }
+        // A state holds it: its numbers are the state's, written in the text.
+        if [holders.place, holders.size, holders.tilt].contains(where: { Placing.held($0, address) != nil }) { return nil }
         let item = layout.items[i]
         let group = item.origin != nil || isGroup(item)
         func pair(_ a: SceneFile.Address) -> [Double] { Placing.numbers(Placing.current(a, file)) ?? [0, 0] }
@@ -79,6 +82,8 @@ public enum Measuring {
         case .move(let k, let m):
             let to = m.map { pair($0 + "to") } ?? [0, 0]
             (r.x, r.y, r.placeKey) = (to[0], to[1], label(k, address, file) + " · to")
+        case .state:
+            return nil
         }
 
         // A size of one number has the height the shape gives it, which the outline has, through its groups.
@@ -109,6 +114,8 @@ public enum Measuring {
                 r.size = .scale(m.map { number($0 + "scale", or: 1) } ?? 1)
                 r.sizeKey = name + " · scale"
             }
+        case .state:
+            return nil
         }
 
         switch holders.tilt {
@@ -117,6 +124,8 @@ public enum Measuring {
         case .move(let k, let m):
             r.angle = m.map { number($0 + "tilt", or: 0) } ?? 0
             r.angleKey = label(k, address, file) + " · tilt"
+        case .state:
+            return nil
         }
         return r
     }
@@ -134,6 +143,7 @@ public enum Measuring {
                 switch holder {
                 case .rest: return address + rest
                 case .move(_, let m): return try Placing.own(m, of: address, file) + move
+                case .state: throw Placing.held(holder, address)!
                 }
             }
             switch measure {
@@ -183,6 +193,61 @@ public enum Measuring {
             let at = shape + "shadow"
             if file.value(at: at) != nil { try file.remove(at: at) }
             if shadow(of: shape, in: file) != on { try file.set(on, at: at) }
+        }
+    }
+
+    /// A shape's or a group's opacity at rest: what the file, or its template, says; 1 where neither does.
+    public static func opacity(of thing: SceneFile.Address, in file: SceneFile) -> Double {
+        Placing.number(Placing.current(thing + "opacity", file)) ?? 1
+    }
+
+    /// The opacity set, from 0 to 1 to two places: written on the thing, and taken away where that leaves it at what
+    /// it would be without it.
+    public static func setOpacity(_ value: Double, of thing: SceneFile.Address) -> Edit {
+        Edit("Opacity", needs: [thing]) { file in
+            let at = thing + "opacity"
+            let held = Placing.hundredths(min(1, max(0, value)))
+            if file.value(at: at) != nil { try file.remove(at: at) }
+            if opacity(of: thing, in: file) != Placing.number(held) { try file.set(held, at: at) }
+        }
+    }
+
+    /// A shape's or a group's skew at rest, `[x, y]` in degrees: what the file, or its template, says; `[0, 0]` where
+    /// neither does.
+    public static func skew(of thing: SceneFile.Address, in file: SceneFile) -> [Double] {
+        Placing.numbers(Placing.current(thing + "skew", file)) ?? [0, 0]
+    }
+
+    /// The skew set, each number a whole degree between -89 and 89; no skew at all takes the key away.
+    public static func setSkew(_ value: [Double], of thing: SceneFile.Address) -> Edit {
+        Edit("Skew", needs: [thing]) { file in
+            let at = thing + "skew"
+            let held = value.map { Placing.whole(min(89, max(-89, $0))) }
+            if file.value(at: at) != nil { try file.remove(at: at) }
+            if skew(of: thing, in: file).map(Placing.whole) != held { try file.set(held, at: at) }
+        }
+    }
+
+    /// A shape's pivot as the file names it, its own or its template's: one of the nine names, or nil for none or
+    /// for one written as an offset.
+    public static func pivot(of shape: SceneFile.Address, in file: SceneFile) -> String? {
+        (Placing.current(shape + "pivot", file) as? String).flatMap { $0 == "center" ? nil : $0 }
+    }
+
+    /// The pivot set, nil for none, with the `at` that keeps the box where it stands, as one edit: `at` places the
+    /// pivot, so a new pivot is a new place for the same box. `rest` is where the shape stands at rest
+    /// (`Scene.rest(at:)`); a shape placed by `corner` keeps its box by its `corner` alone.
+    public static func setPivot(_ name: String?, of shape: SceneFile.Address, rest: SceneLayout.Outline) -> Edit {
+        Edit("Pivot", needs: [shape]) { file in
+            let key = shape + "pivot"
+            let was = rest.pivotInFrame
+            let point = Scene.pivotPoint(name, w: rest.w, h: rest.h)
+            let now = rest.frame(Double(point.x), Double(point.y))
+            if file.value(at: key) != nil { try file.remove(at: key) }
+            if let name, name != "center", pivot(of: shape, in: file) != name { try file.set(name, at: key) }
+            guard Placing.current(shape + "corner", file) == nil, let at = Placing.numbers(Placing.current(shape + "at", file)) else { return }
+            let moved = [Placing.whole(at[0] + now.x - was.x), Placing.whole(at[1] + now.y - was.y)]
+            if moved.map(Double.init) != at { try file.set(moved, at: shape + "at") }
         }
     }
 

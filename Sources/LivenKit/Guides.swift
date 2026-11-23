@@ -148,7 +148,7 @@ extension Scene {
                 let points = (0...steps).map { k -> CGPoint in
                     let q = travel(along, Double(k) / Double(steps), from: start, parent: a.parent, at: t)
                     guard let g = parent else { return CGPoint(x: q.x, y: q.y) }
-                    let f = Scene.mapped(Pose(x: q.x, y: q.y, w: 1, h: 1, tilt: 0), through: g)
+                    let f = Scene.mapped(Pose(x: q.x, y: q.y, w: 1, h: 1, tilt: 0), through: g, group: false)
                     return CGPoint(x: f.x, y: f.y)
                 }
                 out.tracks.append(Guides.Track(address: a.address, points: points))
@@ -167,9 +167,11 @@ extension Scene {
     private func place(_ a: Actor, _ t: Double) -> Guides.Place? {
         guard let shape = a.shape as? PathShape, shape.op == nil, let (p, _) = framePose(a, t) else { return nil }
         guard shape.box.width > 0, shape.box.height > 0 else { return nil }
-        let transform = CGAffineTransform(translationX: -p.w / 2, y: -p.h / 2).scaledBy(x: p.w / shape.box.width, y: p.h / shape.box.height)
-            .concatenating(CGAffineTransform(rotationAngle: p.tilt * .pi / 180))
-            .concatenating(CGAffineTransform(translationX: p.x, y: p.y))
+        let box = CGAffineTransform(translationX: -p.w / 2, y: -p.h / 2).scaledBy(x: p.w / shape.box.width, y: p.h / shape.box.height)
+        // Laid as the drawing lays it: by its centre and tilt where the pose is plain, by its whole placement where not.
+        let transform = p.isPlain
+            ? box.concatenating(CGAffineTransform(rotationAngle: p.tilt * .pi / 180)).concatenating(CGAffineTransform(translationX: p.x, y: p.y))
+            : box.concatenating(p.frameMatrix(group: false))
         return Guides.Place(data: p.outline ?? shape.data, transform: transform, morphed: p.outline != nil)
     }
 }

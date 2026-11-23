@@ -1,0 +1,89 @@
+# states — three cards and a title, drawn as three pictures and the moves between them. The scene as written is the
+# picture `rest`: the cards in a row. `focus` brings the middle card forward and dims the other two; `done` sets
+# the chosen card under the title and brings in a caption that stands at `opacity = 0` until then. Each `[[go]]`
+# takes every thing any state names to its value in that state, and it moves only the things whose picture
+# changes, `stagger` apart. The package's tests read it.
+#
+#     liven still  Examples/states.toml --out /tmp/focus.png --state focus
+#     liven render Examples/states.toml --movie /tmp/states.mov
+
+size = [1920, 1080]
+fps = 30
+end = 5
+
+[beats]
+pick = 0.6
+settle = 2
+back = 3.6
+
+[template.card]
+kind = "rect"
+radius = 36
+size = [420, 560]
+
+[state.focus]
+card-left = { at = [380, 600], size = [360, 480], opacity = 0.35 }
+card-middle = { at = [960, 620], size = [480, 640], tilt = -2 }
+card-right = { at = [1540, 600], size = [360, 480], opacity = 0.35 }
+
+[state.done]
+card-left = { opacity = 0 }
+card-middle = { at = [960, 600], size = [420, 560], color = "green" }
+card-right = { opacity = 0 }
+caption = { opacity = 1 }
+
+[[go]]
+to = "focus"
+at = "pick"
+dur = 0.7
+stagger = 0.06
+
+[[go]]
+to = "done"
+at = "settle"
+dur = 0.8
+ease = "spring-soft"
+
+[[go]]
+to = "rest"
+at = "back"
+dur = 0.9
+stagger = 0.06
+
+[[shape]]
+kind = "text"
+id = "title"
+text = "Pick one"
+color = "white"
+shadow = false
+at = [960, 150]
+size = [600, 100]
+
+[[shape]]
+like = "card"
+id = "card-left"
+color = "blue"
+at = [460, 600]
+
+[[shape]]
+like = "card"
+id = "card-middle"
+color = "amber"
+at = [960, 600]
+
+[[shape]]
+like = "card"
+id = "card-right"
+color = "blue"
+at = [1460, 600]
+
+# Not there at rest: only `done` brings it in, and it fades across the go.
+[[shape]]
+kind = "text"
+id = "caption"
+text = "Chosen"
+color = "white"
+shadow = false
+opacity = 0
+at = [960, 960]
+size = [400, 90]

@@ -69,6 +69,7 @@ public enum TimelineDragging {
 
     /// The act a part names, in the file, as the inspector's Acts pane has it; or why it does not drag.
     static func row(_ part: TimelinePart, in file: SceneFile) -> Result<(Acting.Row, SceneFile.Address), Placing.Refusal> {
+        if case .go(let k) = part { return .failure(Goes.refusal(k, in: file)) }
         guard case .act(let thing, _, _) = part, let row = part.actsRow(in: file) else {
             return .failure(Placing.Refusal(message: "This act is not written in the scene file"))
         }

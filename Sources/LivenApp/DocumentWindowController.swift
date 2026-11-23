@@ -276,7 +276,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             switch marker {
             case .beat(let old): self?.renameBeat(old, to: new)
             case .still(let old): self?.renameStill(old, to: new)
-            case .end: break
+            case .end, .go: break
             }
         }
         timelineView.onRenameRow = { [weak self] address in self?.startRenaming(address) }
@@ -391,7 +391,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             if let pile {
                 part = PileTimeline.resolved(part, schedule: pile)
             } else {
-                part = isStill ? nil : part?.resolved(rows: timelineView.sceneRows, beats: timelineView.beats, stills: timelineView.stills, selection: selection)
+                part = isStill ? nil : part?.resolved(rows: timelineView.sceneRows, beats: timelineView.beats, stills: timelineView.stills,
+                                                      goes: timelineView.goes, selection: selection)
             }
             go(to: f)
             if play { self.play() }
@@ -415,14 +416,17 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             timelineView.sceneRows = TimelineRows.make(scene.schedule, file: file)
             timelineView.beats = scene.schedule.beats
             timelineView.stills = scene.schedule.stills
+            timelineView.goes = scene.schedule.goes
         } else if let pile = drawing?.pileSchedule {
             timelineView.sceneRows = PileTimeline.rows(pile)
             timelineView.beats = PileTimeline.markers(pile)
             timelineView.stills = []
+            timelineView.goes = []
         } else {
             timelineView.sceneRows = []
             timelineView.beats = []
             timelineView.stills = []
+            timelineView.goes = []
         }
     }
 
@@ -834,8 +838,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             gesture = .turn(by: Handle.turn(o, to: x, y, steps: shift))
             layout = l
         case .handle(let h, let o, let l, let keeps):
-            // A handle snaps where the outline stands upright, so its edges are the lines it meets.
-            if snaps, o.tilt == 0 {
+            // A handle snaps where the outline stands upright and unskewed, so its edges are the lines it meets.
+            if snaps, o.tilt == 0, o.affine == nil {
                 let s = Snapping.point(x: x, y: y, to: Snapping.lines(in: l, except: selection.indices(in: l)), reach: reach)
                 (x, y, guides) = (s.x, s.y, s.guides)
             }
@@ -1016,6 +1020,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         case .still(let name):
             picked { _, p in TimelinePicking.still(name, part: &p) }
             if let still = timelineView.stills.first(where: { $0.name == name }) { go(to: timeline.frame(at: still.time)) }
+        case .go(let k): picked { _, p in TimelinePicking.go(k, part: &p) }
         case .end:
             pause()
             tell(nil)
@@ -1026,6 +1031,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         switch marker {
         case .beat(let name): from = beats.first { $0.name == name }?.time ?? 0
         case .still(let name): from = timelineView.stills.first { $0.name == name }?.time ?? 0
+        case .go(let k): from = timelineView.goes.first { $0.index == k }?.time ?? 0
         case .end: from = drawing.until
         }
         let targets = TimelineSnapping.targets(rows: timelineView.sceneRows, beats: beats.filter { marker != .beat($0.name) },
@@ -1052,6 +1058,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         case .beat(let name):
             if let pile { showDragged(PileTimeline.moveMarker(name, to: s.time, schedule: pile)) } else { showDragged(.success(TimelineBeats.move(name, to: s.time))) }
         case .still(let name): showDragged(Stills.move(name, by: s.time - held.from, in: file))
+        case .go(let k): showDragged(Goes.move(k, by: s.time - held.from, in: file))
         case .end: showDragged(TimelineBeats.moveEnd(by: s.time - held.from, from: held.from, in: file))
         }
     }

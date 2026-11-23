@@ -14,6 +14,8 @@ public struct SceneSchedule {
     /// The `[stills]`, the moments kept by name, earliest first.
     public let stills: [Still]
     public let items: [Item]
+    /// The `[[go]]`s, earliest first, for the ruler.
+    public var goes: [Go] = []
 
     /// How many things a picture of the scene leaves out: each hidden thing that is not in a hidden group, which
     /// leaves it out with the group.
@@ -71,6 +73,9 @@ public struct SceneSchedule {
         /// The named move the act is from (`enter = "pop"` makes an `appear` whose `named.move` is `pop`); nil for
         /// an act the file writes out.
         public var named: Named? = nil
+        /// For a move a `go` made, the go and its state; its `move` is then nil. A written move's `move` counts
+        /// the thing's written moves alone.
+        public var state: GoUse? = nil
     }
 
     /// A named move's use, as an act from it remembers it: the key it is under, its entry in an `accent` list, the
@@ -166,7 +171,7 @@ extension Scene {
         for a in actors { if let item = scheduled(a, kind: .shape(a.kind)) { items.append(item) } }
         let beats = self.beats.map { SceneSchedule.Beat(name: $0.key, time: $0.value) }.sorted { ($0.time, $0.name) < ($1.time, $1.name) }
         let stills = self.stills.map { SceneSchedule.Still(name: $0.key, time: $0.value) }.sorted { ($0.time, $0.name) < ($1.time, $1.name) }
-        return SceneSchedule(length: until, beats: beats, stills: stills, items: items)
+        return SceneSchedule(length: until, beats: beats, stills: stills, items: items, goes: goes)
     }
 
     private func scheduled(_ a: Actor, kind: SceneLayout.Item.Kind) -> SceneSchedule.Item? {
@@ -203,9 +208,15 @@ extension Scene {
         case .fly(let e): acts.append(Act(name: "fly", move: nil, address: nil, start: e.land - e.flight, end: e.land, dark: [], named: named(e.named)))
         case .appear(let e): acts.append(Act(name: "appear", move: nil, address: nil, start: e.at, end: e.at + e.dur * 1.2, dark: [], named: named(e.named)))
         }
-        for (k, m) in a.moves.enumerated() {
+        var k = 0
+        for m in a.moves {
             let start = m.at + a.index * m.stagger
-            acts.append(Act(name: "move", move: k, address: m.address, start: start, end: start + m.dur, dark: []))
+            if let use = m.state {
+                acts.append(Act(name: "move", move: nil, address: nil, start: start, end: start + m.dur, dark: [], state: use))
+            } else {
+                acts.append(Act(name: "move", move: k, address: m.address, start: start, end: start + m.dur, dark: []))
+                k += 1
+            }
         }
         for (k, c) in a.accents.enumerated() {
             let start = c.at + a.index * c.stagger

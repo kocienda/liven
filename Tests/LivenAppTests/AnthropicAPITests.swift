@@ -86,6 +86,8 @@ final class AnthropicAPITests: XCTestCase {
         let drawFrame = try XCTUnwrap(tools.first { $0["name"] as? String == "draw_frame" })
         let properties = try XCTUnwrap((drawFrame["input_schema"] as? [String: Any])?["properties"] as? [String: Any])
         XCTAssertEqual((properties["guides"] as? [String: Any])?["type"] as? String, "boolean")
+        XCTAssertEqual((properties["state"] as? [String: Any])?["type"] as? String, "string")
+        XCTAssertTrue(told.contains("give draw_frame `state`"))
         XCTAssertNoThrow(try JSONSerialization.data(withJSONObject: body))
 
         let headers = AnthropicAPI.headers(key: "k", model: "claude-opus-5-5")
@@ -248,6 +250,25 @@ final class AnthropicAPITests: XCTestCase {
         XCTAssertEqual(missing.answer, "draw_frame takes `at`, a time in seconds or the name of a beat.")
         XCTAssertTrue(tools.run("draw_frame", ["at": true]).isError)
         XCTAssertTrue(tools.run("draw_frame", ["at": ["x"]]).isError)
+    }
+
+    /// With `state`, the scene is drawn as it stands in that state, with no timing; beside `through` it is refused.
+    func testDrawFrameDrawsAStateAndRefusesItBesideThrough() throws {
+        var tools = try tools()
+        let stated = original + "\n[state.lit]\nlamp = { color = \"#00ff00\" }\n\n[[shape]]\nkind = \"rect\"\nid = \"lamp\"\nat = [100, 50]\nsize = [40, 40]\n"
+        XCTAssertFalse(tools.run("write_scene", ["text": stated]).isError)
+        let lit = tools.run("draw_frame", ["state": "lit"])
+        XCTAssertFalse(lit.isError, lit.answer)
+        XCTAssertEqual(lit.answer, "The scene in the state `lit`:")
+        let rest = try XCTUnwrap(tools.run("draw_frame", ["state": "rest"]).picture)
+        XCTAssertNotEqual(try XCTUnwrap(lit.picture), rest)
+        let beside = tools.run("draw_frame", ["state": "lit", "at": 0, "through": 1])
+        XCTAssertTrue(beside.isError)
+        XCTAssertNil(beside.picture)
+        let unknown = tools.run("draw_frame", ["state": "dim"])
+        XCTAssertTrue(unknown.isError)
+        XCTAssertTrue(unknown.answer.contains("no state `dim` to draw (there are: lit, rest)"), unknown.answer)
+        XCTAssertEqual(tools.file.text, stated)
     }
 
     /// The loop answers a `draw_frame` call with the frame as an image block beside the answer's text.

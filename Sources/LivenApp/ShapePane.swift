@@ -304,6 +304,8 @@ final class ColorChoice: NSPopUpButton, Refreshing {
     private let set: (String) -> Void
     /// Whether the colour shown is one the file does not say, the engine's default: it is shown faded.
     var isDefault: () -> Bool = { false }
+    /// What the pop-up shows when there is no colour: the things selected have different ones, or a move leaves it.
+    var emptyTitle = SeveralPane.multiple { didSet { built = []; refresh() } }
     /// What the menu was last built from: the roles with their colours, and the value where it is no role.
     private var built: [String] = []
     /// The pop-up the colour panel writes through now.
@@ -334,7 +336,7 @@ final class ColorChoice: NSPopUpButton, Refreshing {
             removeAllItems()
             // No colour to show: the things selected have different ones.
             if now.isEmpty {
-                add(SeveralPane.multiple, value: "", hex: nil)
+                add(emptyTitle, value: "", hex: nil)
                 menu?.addItem(.separator())
             }
             for role in roles { add(ColorText.title(role), value: role, hex: palette[role]) }

@@ -16,10 +16,13 @@ public enum TimelinePart: Equatable {
     case beat(String)
     /// A still of the `[stills]` table, by name.
     case still(String)
+    /// A `go` of the scene, by its place among the gos: what a bar it made and its marker on the ruler select.
+    case go(Int)
 
     /// The part a bar on a row is: for a named move's bar, the use (`enter`, `accent` at its entry), not the act it
     /// became.
     public static func of(_ bar: TimelineBar, on row: TimelineRow) -> TimelinePart {
+        if let state = bar.state { return .go(state.go) }
         if let named = bar.named { return .act(thing: row.address, act: named.key, entry: named.index) }
         return .act(thing: row.address, act: bar.act, entry: bar.entry)
     }
@@ -27,14 +30,17 @@ public enum TimelinePart: Equatable {
     /// Whether this part is the bar on the row.
     public func names(_ bar: TimelineBar, on row: TimelineRow) -> Bool { self == .of(bar, on: row) }
 
-    /// The part against a new drawing: a beat or a still while its table still has it; an act while its thing is
-    /// the one selected and still has the act. Nil, dropped, otherwise.
-    public func resolved(rows: [TimelineRow], beats: [SceneSchedule.Beat], stills: [SceneSchedule.Still] = [], selection: Selection) -> TimelinePart? {
+    /// The part against a new drawing: a beat or a still while its table still has it, a go while there is a go at
+    /// its place; an act while its thing is the one selected and still has the act. Nil, dropped, otherwise.
+    public func resolved(rows: [TimelineRow], beats: [SceneSchedule.Beat], stills: [SceneSchedule.Still] = [],
+                         goes: [SceneSchedule.Go] = [], selection: Selection) -> TimelinePart? {
         switch self {
         case .beat(let name):
             return beats.contains { $0.name == name } ? self : nil
         case .still(let name):
             return stills.contains { $0.name == name } ? self : nil
+        case .go(let k):
+            return goes.contains { $0.index == k } ? self : nil
         case .act(let thing, _, _):
             guard selection.addresses == [thing], let row = rows.first(where: { $0.address == thing }) else { return nil }
             return (row.bars + row.gates).contains { names($0, on: row) } ? self : nil
@@ -83,6 +89,11 @@ public enum TimelinePicking {
     /// A click on a still's marker: the still, the things selected as they were.
     public static func still(_ name: String, part: inout TimelinePart?) {
         part = .still(name)
+    }
+
+    /// A click on a go's marker: the go, the things selected as they were.
+    public static func go(_ k: Int, part: inout TimelinePart?) {
+        part = .go(k)
     }
 
     /// A click on empty rows: nothing selected, as on empty canvas, and no part.

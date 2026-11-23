@@ -51,8 +51,8 @@ final class ActingTests: XCTestCase {
         let engine: [String: [String]] = [
             "fly": ["land", "from", "from_at", "flight", "spin", "scale", "fade", "ease"],
             "appear": ["at", "dur", "scale", "spin", "ease"],
-            "move": ["at", "stagger", "dur", "to", "size", "scale", "tilt", "morph", "fade", "gone", "arc", "ease", "d", "along", "orient"],
-            "accent": ["at", "stagger", "dur", "scale", "by", "tilt", "fade", "wave", "count", "decay"],
+            "move": ["at", "stagger", "dur", "to", "size", "scale", "tilt", "skew", "opacity", "color", "stroke", "stroke_width", "morph", "fade", "gone", "arc", "ease", "d", "along", "orient"],
+            "accent": ["at", "stagger", "dur", "scale", "by", "tilt", "fade", "color", "wave", "count", "decay"],
             "draw": ["at", "stagger", "dur", "from", "to", "ease"],
             "tuck": ["cell", "at", "stagger", "dur", "fit", "light", "ease"],
             "exit": ["at", "dur", "by", "fade", "ease", "scale", "spin"],
@@ -64,7 +64,16 @@ final class ActingTests: XCTestCase {
             XCTAssertEqual(Acting.keys(of: act).map(\.name).sorted(), engine[act]!.sorted(), act)
             XCTAssertEqual(Acting.keys(of: act).first?.required, true, act)
         }
-        XCTAssertEqual(Acting.keys(of: "move", group: true).map(\.name), ["at", "dur", "to", "scale", "tilt", "fade", "gone", "arc", "ease", "along", "orient"])
+        XCTAssertEqual(Acting.keys(of: "move", group: true).map(\.name), ["at", "dur", "to", "scale", "tilt", "skew", "opacity", "fade", "gone", "arc", "ease", "along", "orient"])
+        // A skew is two numbers; a scale one or two, every act's alike.
+        XCTAssertEqual(Acting.keys(of: "move").first { $0.name == "skew" }?.holds, .pair)
+        for act in ["fly", "appear", "move", "accent", "exit"] { XCTAssertEqual(Acting.keys(of: act).first { $0.name == "scale" }?.holds, .size, act) }
+        XCTAssertEqual(try Acting.value("-1, 1", for: try XCTUnwrap(Acting.keys(of: "move").first { $0.name == "scale" })) as? [Int], [-1, 1])
+        XCTAssertEqual(try Acting.value("0.5", for: try XCTUnwrap(Acting.keys(of: "move").first { $0.name == "scale" })) as? Double, 0.5)
+        // A move's and an accent's colour are chosen from the palette, and a group, which draws nothing, has none.
+        XCTAssertEqual(Acting.keys(of: "move").first { $0.name == "stroke" }?.holds, .color)
+        XCTAssertEqual(Acting.keys(of: "accent").first { $0.name == "color" }?.holds, .color)
+        XCTAssertEqual(try Acting.value("teal", for: try XCTUnwrap(Acting.keys(of: "move").first { $0.name == "color" })) as? String, "teal")
         XCTAssertEqual(Acting.keys(of: "accent", group: true).map(\.name), ["at", "dur", "scale", "by", "tilt", "fade", "wave", "count", "decay"])
         // A duration the file leaves out is the style's.
         var style = Style()

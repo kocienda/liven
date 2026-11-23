@@ -55,10 +55,12 @@ public enum Handle: CaseIterable, Equatable {
         return (x * cos(r) - y * sin(r), x * sin(r) + y * cos(r))
     }
 
-    /// Where the handle is in the frame; the tilt handle stands `lift` pixels above the top edge.
+    /// Where the handle is in the frame; the tilt handle stands `lift` pixels above the top edge. A skewed or
+    /// unevenly scaled box has its handles on its own edges, through its `affine`.
     public func point(on o: SceneLayout.Outline, lift: Double) -> (x: Double, y: Double) {
         let u = unit
         let local = (x: u.x * o.w / 2, y: u.y * o.h / 2 - (self == .tilt ? lift : 0))
+        if o.affine != nil { return o.frame(local.x, local.y) }
         let p = Self.turned(local.x, local.y, by: o.tilt)
         return (o.x + p.x, o.y + p.y)
     }
@@ -73,10 +75,11 @@ public enum Handle: CaseIterable, Equatable {
 
     /// The outline a sizing handle dragged to a point of the frame makes: the opposite edge or corner stays where
     /// it is. With `keepAspect` the outline keeps its proportions, as Shift does at a corner and as a thing whose
-    /// size is one number always does. No side goes below a pixel.
+    /// size is one number always does. No side goes below a pixel. A box with an `affine` is sized along its own
+    /// edges, in its own space, and keeps its matrix about the new centre.
     public func resize(_ o: SceneLayout.Outline, to x: Double, _ y: Double, keepAspect: Bool) -> SceneLayout.Outline {
         let u = unit
-        let p = Self.turned(x - o.x, y - o.y, by: -o.tilt)
+        let p = o.affine != nil ? o.box(x, y) : Self.turned(x - o.x, y - o.y, by: -o.tilt)
         let anchor = (x: -u.x * o.w / 2, y: -u.y * o.h / 2)
         var w = o.w, h = o.h
         if u.x != 0 { w = max(1, (p.x - anchor.x) * u.x) }
@@ -87,6 +90,10 @@ public enum Handle: CaseIterable, Equatable {
             h = o.h * k
         }
         let centre = (x: u.x != 0 ? anchor.x + u.x * w / 2 : 0, y: u.y != 0 ? anchor.y + u.y * h / 2 : 0)
+        if let affine = o.affine {
+            let m = CGAffineTransform(translationX: centre.x, y: centre.y).concatenating(affine)
+            return SceneLayout.Outline(x: Double(m.tx), y: Double(m.ty), w: w, h: h, tilt: o.tilt, affine: m, pivot: o.pivot)
+        }
         let c = Self.turned(centre.x, centre.y, by: o.tilt)
         return SceneLayout.Outline(x: o.x + c.x, y: o.y + c.y, w: w, h: h, tilt: o.tilt)
     }
@@ -157,6 +164,8 @@ public enum Placing {
             guard let m else { return true }
             if let size = current(m + "size", file) as? [Any] { return size.count == 1 }
             return true
+        case .state:
+            return false
         }
     }
 
@@ -170,6 +179,7 @@ public enum Placing {
             throw Refusal(message: "`\(address)` is built by `op` from the shapes in its `of`, and stands where they do: move them")
         }
         let outline = item.outline!, holders = item.holders!
+        for h in [holders.place, holders.size, holders.tilt] { if let r = held(h, address) { throw r } }
         // The space its keys are written in: its group's, or the one a thing in no group is measured from, which
         // is the frame's for a scene and the prop's own for a prop drawn alone.
         let space: SceneLayout.Origin
@@ -180,47 +190,78 @@ public enum Placing {
             space = layout.origin
         }
         func local(_ dx: Double, _ dy: Double) -> (x: Double, y: Double) {
+            // An uneven or skewed group's space is taken back through its matrix's inverse.
+            if let m = space.affine {
+                let v = CGPoint(x: dx, y: dy).applying(CGAffineTransform(a: m.a, b: m.b, c: m.c, d: m.d, tx: 0, ty: 0).inverted())
+                return (Double(v.x), Double(v.y))
+            }
             let v = Handle.turned(dx, dy, by: -space.tilt)
             return (v.x / space.scale, v.y / space.scale)
         }
+        // What a frame pixel of the box's size is in its own space: an uneven group's outline is already its own.
+        let unit = space.affine == nil ? space.scale : 1
+        let pivotValue = current(address + "pivot", file)
 
         // What the gesture does in the frame: how far the point its place is written by moves (its centre, or for
-        // a group its origin), its new size there, and its turn.
+        // a group its origin, or for a shape with a pivot the pivot, which its `at` places), its new size there, and
+        // its turn. `centred` is how far its box's centre moves, which a `corner` is written by.
         let origin = item.origin
         var moved = (x: 0.0, y: 0.0)
+        var centred = (x: 0.0, y: 0.0)
         var sized: SceneLayout.Outline?
         var turn = 0.0
         switch gesture {
         case .move(let dx, let dy):
             moved = (dx, dy)
+            centred = moved
         case .size(let o):
             sized = o
             if let g = origin {
                 let k = o.w / outline.w
                 moved = (o.x - k * (outline.x - g.x) - g.x, o.y - k * (outline.y - g.y) - g.y)
             } else {
-                moved = (o.x - outline.x, o.y - outline.y)
+                centred = (o.x - outline.x, o.y - outline.y)
+                moved = centred
+                if outline.affine != nil {
+                    // A named pivot is the same point of the new box; an offset one is the same pixels from its centre.
+                    let p = pivotValue is String ? Scene.pivotPoint(pivotValue, w: o.w, h: o.h) : outline.pivot
+                    let now = o.frame(Double(p.x), Double(p.y)), was = outline.pivotInFrame
+                    moved = (now.x - was.x, now.y - was.y)
+                }
             }
         case .turn(let by):
             turn = by
             if let g = origin {
                 let r = Handle.turned(g.x - outline.x, g.y - outline.y, by: by)
                 moved = (outline.x + r.x - g.x, outline.y + r.y - g.y)
+            } else if outline.pivot != .zero {
+                // Turned about its box's centre: the pivot, and so `at`, swings about it, in the group's own space.
+                let was = outline.pivotInFrame
+                var v = CGPoint(x: was.x - outline.x, y: was.y - outline.y)
+                let spin = CGAffineTransform(rotationAngle: by * .pi / 180)
+                if let m = space.affine {
+                    let linear = CGAffineTransform(a: m.a, b: m.b, c: m.c, d: m.d, tx: 0, ty: 0)
+                    v = v.applying(linear.inverted().concatenating(spin).concatenating(linear))
+                } else {
+                    v = v.applying(spin)
+                }
+                moved = (outline.x + Double(v.x) - was.x, outline.y + Double(v.y) - was.y)
             }
         }
 
         var out: [(SceneFile.Address, Any)] = []
         let d = local(moved.x, moved.y)
+        let c = local(centred.x, centred.y)
         // The change of its size in its own space, which a `corner` is moved back by half of.
-        let grown: (x: Double, y: Double) = sized.map { (($0.w - outline.w) / space.scale, ($0.h - outline.h) / space.scale) } ?? (0, 0)
+        let grown: (x: Double, y: Double) = sized.map { (($0.w - outline.w) / unit, ($0.h - outline.h) / unit) } ?? (0, 0)
 
         // The place.
-        if d.x != 0 || d.y != 0 || grown.x != 0 || grown.y != 0 {
+        if d.x != 0 || d.y != 0 || c.x != 0 || c.y != 0 || grown.x != 0 || grown.y != 0 {
             switch holders.place {
             case .rest:
                 let corner = origin == nil ? numbers(current(address + "corner", file)) : nil
-                if let c = corner {
-                    out.append(pair(address + "corner", c, d.x - grown.x / 2, d.y - grown.y / 2))
+                if let was = corner {
+                    out.append(pair(address + "corner", was, c.x - grown.x / 2, c.y - grown.y / 2))
                 } else {
                     out.append(pair(address + "at", numbers(current(address + "at", file)) ?? [0, 0], d.x, d.y))
                 }
@@ -230,13 +271,15 @@ public enum Placing {
                     throw Refusal(message: "`\(address)` stands at the end of a move along a path, which ends where the path does: move the path")
                 }
                 out.append(pair(m + "to", numbers(current(m + "to", file)) ?? [0, 0], d.x, d.y))
+            case .state:
+                throw held(holders.place, address)!
             }
         }
 
         // The size.
         if let o = sized {
             let k = o.w / outline.w
-            let w = o.w / space.scale, h = o.h / space.scale
+            let w = o.w / unit, h = o.h / unit
             switch (holders.size, origin) {
             case (.rest, nil):
                 if number(current(address + "size", file)) != nil {
@@ -248,15 +291,17 @@ public enum Placing {
                 if let fit = number(current(address + "fit", file)) {
                     out.append((address + "fit", whole(fit / k)))
                 } else {
-                    out.append((address + "scale", hundredths((number(current(address + "scale", file)) ?? 1) * k)))
+                    out.append((address + "scale", scaled(current(address + "scale", file), by: k)))
                 }
             case (.move(_, let m), _):
                 let m = try own(m, of: address, file)
                 if origin == nil, let size = current(m + "size", file) as? [Any] {
                     out.append((m + "size", size.count == 1 ? [whole(w)] : [whole(w), whole(h)]))
                 } else {
-                    out.append((m + "scale", hundredths((number(current(m + "scale", file)) ?? 1) * k)))
+                    out.append((m + "scale", scaled(current(m + "scale", file), by: k)))
                 }
+            case (.state, _):
+                throw held(holders.size, address)!
             }
         }
 
@@ -268,9 +313,18 @@ public enum Placing {
             case .move(_, let m):
                 let m = try own(m, of: address, file)
                 out.append((m + "tilt", whole((number(current(m + "tilt", file)) ?? 0) + turn)))
+            case .state:
+                throw held(holders.tilt, address)!
             }
         }
         return out
+    }
+
+    /// The refusal for a place, size or angle a state holds: a `go` made the move, and the state is written in the
+    /// text; nil for a holder the canvas may write.
+    public static func held(_ holder: SceneLayout.Holder, _ address: SceneFile.Address) -> Refusal? {
+        guard case .state(let name, let go) = holder else { return nil }
+        return Refusal(message: "`\(address)` stands where `\(go)` takes it, in the state `\(name)`: change `[state.\(name)]` in the text")
     }
 
     /// A move the thing's own table writes, which is the only kind the canvas changes: one its template gives is
@@ -285,6 +339,12 @@ public enum Placing {
     /// A pair of numbers moved by `dx`, `dy`, written whole.
     static func pair(_ address: SceneFile.Address, _ was: [Double], _ dx: Double, _ dy: Double) -> (SceneFile.Address, Any) {
         (address, [whole(was[0] + dx), whole(was[1] + dy)])
+    }
+
+    /// A `scale` of one number or two, every number multiplied by `k`: a resize keeps an uneven scale's proportions.
+    static func scaled(_ was: Any?, by k: Double) -> Any {
+        if let two = numbers(was) { return [hundredths(two[0] * k), hundredths(two[1] * k)] }
+        return hundredths((number(was) ?? 1) * k)
     }
 
     /// The param a value names, where it is written with a `$` as a prop's are: the name after the first `$` that
