@@ -589,6 +589,11 @@ final class EachTests: XCTestCase {
         for part in ["numbers", "points", "operators", "comparisons", "if <cond> then <a> else <b>", "calls"] { has(part) }
         for name in ["i, n", "let names", "beats", "frame_w, frame_h", "pi", "t ", "pose"] { has(name) }
         for f in ["polar(r, angle)", "turn(f)", "spread(a, b)", "grid(cols, gap)", "rand(seed, …)", "sin(x)", "cos(x)", "abs(x)", "min(a, b, …)", "max(a, b, …)", "mix(a, b, f)", "clamp(x, lo, hi)", "round(x)", "floor(x)", "sqrt(x)", "exp(x)", "len(p)"] { has(f) }
+        for f in ["x(p)", "y(p)", "angle(p)", "unit(p)", "dot(a, b)", "dist(a, b)", "smooth(lo, hi, x)", "mod(a, b)", "pow(a, b)", "sign(x)", "noise(x, seed)", "ease('name', f)"] { has(f) }
+        has("sum(k, count, formula)")
+        has("a curve's name in quotes")
+        has("may take a function's name")
+        has("sum(k, 4, at('boid', k))")
         has("each = n")
         has("<id>-1 to <id>-n")
         has("let r = 300")

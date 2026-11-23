@@ -189,6 +189,33 @@ final class FrameTests: XCTestCase {
         XCTAssertTrue(late.contains("the copy `at` reads is worked out when the file is read"), late)
     }
 
+    func testATotalReadsTheCopiesOfAnEach() throws {
+        let boids = disc("id = \"boid\"\neach = 4\nat = \"= [100 + i * 100, 200 + i * 20]\"")
+        // A thing outside the copies may read their centre.
+        let flock = try scene(head + boids + disc("id = \"centre\"\nframe = { at = \"= sum(k, 4, at('boid', k)) * 0.25\" }"))
+        let c = try pose(flock, 4, 1)
+        XCTAssertEqual(c.x, 250, accuracy: 1e-9)
+        XCTAssertEqual(c.y, 230, accuracy: 1e-9)
+        // A copy that is not the index itself still reads the copies it may reach.
+        let ahead = try scene(head + boids + disc("id = \"lead\"\nframe = { at = \"= sum(k, 3, at('boid', k + 1)) * 0 + at('boid', 3)\" }"))
+        XCTAssertEqual(try pose(ahead, 4, 1).x, 400, accuracy: 1e-9)
+
+        // A copy whose `frame` totals over every copy reads itself.
+        let selfRead = refusal(head + disc("id = \"boid\"\neach = 4\nat = \"= [100 + i * 100, 200]\"\nframe = { at = \"= pose + sum(k, 4, at('boid', k)) * 0\" }"))
+        XCTAssertTrue(selfRead.contains("`boid-1` reads `boid-1`: a thing cannot read itself"), selfRead)
+        // So does one through a copy worked out from the index.
+        let shifted = refusal(head + disc("id = \"boid\"\neach = 4\nframe = { at = \"= pose + sum(k, 1, at('boid', 3 - k)) * 0\" }"))
+        XCTAssertTrue(shifted.contains("a thing cannot read itself"), shifted)
+        // A copy that reads `t` as well as the index is still worked out from what only a frame knows.
+        let late = refusal(head + boids + disc("frame = { at = \"= sum(k, 2, at('boid', k + t)) * 0\" }"))
+        XCTAssertTrue(late.contains("the copy `at` reads is worked out when the file is read"), late)
+        let none = refusal(head + disc("id = \"lone\"") + disc("frame = { at = \"= sum(k, 2, at('lone', k))\" }"))
+        XCTAssertTrue(none.contains("`at('lone', …)`: `lone` is no thing's `id` or group's name"), none)
+        // A group's copies have no size, through a total as through a copy written out.
+        let sized = refusal(head + "\n[group.box]\neach = 3\nat = \"= [100 + i * 100, 500]\"\n" + disc("in = \"box\"\nat = [0, 0]") + disc("frame = { at = \"= sum(k, 3, size('box', k))\" }"))
+        XCTAssertTrue(sized.contains("`size('box', …)`: `box` is a group, which has no size"), sized)
+    }
+
     func testAPropsFormulaReadsItsOwnUse() throws {
         try Data("""
         [[shape]]

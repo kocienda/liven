@@ -113,6 +113,33 @@ extension Scene {
         "`\(name)` is a group, which has no size: it is sized by `scale`"
     }
 
+    /// The things a read whose copy reads a `sum`'s index reaches, for the loop check. The copy is first worked out
+    /// with every index at 0, so a copy that reads `t`, `pose` or a reader is refused as any copy that does is. A copy
+    /// that is the index itself reads copies 0 to `count - 1`, its count worked out when the file is read; any other
+    /// copy of an index, or a count known only in a frame, reads every copy of the name. A name with no copies is
+    /// refused as an unknown name is, and `size` of a group as it is for any copy; `land` and `leave` read no pose, so
+    /// they reach nothing.
+    func totalReads(_ what: String, _ name: String, copy: Bingo.Expression, over: Bingo.Over, for kept: Bingo.Kept) throws -> [Target] {
+        do {
+            _ = try Bingo.evaluate(copy, in: kept.scope, binding: Dictionary(uniqueKeysWithValues: over.indices.map { ($0, Bingo.Value.number(0)) }))
+        } catch let f as Bingo.Failure {
+            throw LivenError("`\(kept.path)` is `\(kept.text)`: the copy `\(what)` reads is worked out when the file is read: \(f)")
+        }
+        let (base, _) = lookup(name, copy: nil, for: kept)
+        let all = copies(of: base)
+        guard all > 0 else { throw LivenError("`\(kept.path)`: `\(what)('\(name)', …)`: \(unknown(name, for: kept))") }
+        if what == "land" || what == "leave" { return [] }
+        var reached = all
+        if over.bare, case .number(let d)? = try? Bingo.evaluate(over.count, in: kept.scope), d >= 0, d == d.rounded() {
+            reached = min(Int(d), all)
+        }
+        let targets = (0..<reached).compactMap { lookup(name, copy: $0, for: kept).thing }
+        if what == "size", targets.contains(where: { if case .group = $0 { return true } else { return false } }) {
+            throw LivenError("`\(kept.path)`: `size('\(name)', …)`: \(Scene.groupHasNoSize(name))")
+        }
+        return targets
+    }
+
     /// The things whose poses `x`'s pose is worked out from, each with how. These are every way `posed` reads
     /// another pose: the group it is in (`framePose`), the shapes a path built by `op` is built from
     /// (`frameOutline`), the shapes its moves travel `along` (`travel`, whose groups are those shapes' own
@@ -142,6 +169,13 @@ extension Scene {
             for key in Scene.frameKeys {
                 guard let kept = a.frame[key] else { continue }
                 for r in kept.reads() {
+                    if let over = r.over {
+                        // A copy that reads a `sum`'s index reads each copy the index runs over.
+                        for target in try totalReads(r.what, r.name, copy: r.copy!, over: over, for: kept) {
+                            reads[x, default: []].append(target)
+                        }
+                        continue
+                    }
                     var k: Int?
                     if let e = r.copy {
                         let v: Bingo.Value

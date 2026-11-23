@@ -979,6 +979,15 @@ kinds (`a point cannot be multiplied by a point`). The operators are
 `if <cond> then <a> else <b>` takes the first branch for a condition that is
 not 0, working out only the branch it takes.
 
+`sum(k, count, formula)` is the one repetition: it works `formula` out with
+the index `k` from 0 to `count - 1` and adds the results, numbers alone or
+points alone, so `sum(k, 4, [k, 1])` is `[6, 4]` and a count of 0 gives 0.
+`count` is worked out once, before the total starts, and is a whole number
+from 0 to 1,000, so every formula still ends. `k` is a name of the total's
+own, seen only inside `formula` as a parameter is, and may not be one Bingo
+has; a total may hold another. A file that defines its own `fn sum` keeps it,
+and there `sum(…)` calls the file's.
+
 A bare name is looked for, innermost first, among a function's parameters,
 then `i` and `n` under an `each`, then the file's `let`s, then the scene's
 beats by name (`= snap + i * 0.05`, in a scene's shapes and in the props it
@@ -1051,10 +1060,14 @@ it continue it until the next, so a long one can wrap; `#` starts a comment.
 a function of up to eight parameters. A `let` is worked out where it is
 used, so one that reads `i` gives each copy its own (`outer` above is each
 spark's place). A function sees its parameters, then the place it is called
-from. A name is used once in a block, and none may be `i`, `n`, `pi`,
-`frame_w`, `frame_h`, a function below, a beat or a keyword (`if`, `then`,
-`else`, `let`, `fn`). A `let` or a `fn` that reaches itself is refused: there
-is no recursion and no loop, so every formula ends.
+from. A name is used once in a block, and none may be `i`, `n`, `t`,
+`pose`, `pi`, `frame_w`, `frame_h`, a reader, a beat or a keyword (`if`,
+`then`, `else`, `let`, `fn`). A `let` or `fn` may take the name of a
+function below, and in that file the name is its own: a file that defines
+`fn dist(a, b)` gets its `dist`, so a function Liven adds later never stops
+a scene that already used the name. A `let` or a `fn` that reaches itself is
+refused: there is no recursion, and `sum` is the one repetition, with its
+count held to 1,000, so every formula ends.
 
 #### The functions
 
@@ -1073,10 +1086,25 @@ Angles are degrees, and y grows downward, so 90 degrees points down.
 | `min`, `max` | two or more numbers | a number |
 | `mix(a, b, f)` | two numbers or two points, and a number | `a + (b − a)·f` |
 | `clamp(x, lo, hi)` | numbers | `x`, held from `lo` to `hi` |
+| `x(p)`, `y(p)` | a point | one of its numbers |
+| `angle(p)` | a point | its direction, 0 to the right and 90 down, so `polar(len(p), angle(p))` is `p`; 0 for `[0, 0]` |
+| `unit(p)` | a point | the point of length 1 in its direction, and `[0, 0]` for `[0, 0]` |
+| `dot(a, b)` | two points | `ax·bx + ay·by` |
+| `dist(a, b)` | two points | `len(a - b)`, how far apart they are |
+| `smooth(lo, hi, x)` | numbers | 0 at or below `lo`, 1 at or above `hi`, eased between by `3f² − 2f³` |
+| `mod(a, b)` | numbers, `b` not 0 | the remainder of `a / b`, with the sign of `b`: `mod(-1, 3)` is 2 |
+| `pow(a, b)` | numbers | `a` to the power `b`; one that is not a finite number is refused |
+| `sign(x)` | a number | -1, 0 or 1 |
+| `noise(x)`, `noise(x, seed)` | numbers | a number from -1 to 1 that changes smoothly with `x`, the same for the same arguments every run |
+| `ease('name', f)` | a curve's name in quotes and a number | the curve's value at `f`, held from 0 to 1 |
 
 `spread` and `grid` read `i` and `n`, so outside an `each` they are refused.
 A call with the wrong count or kinds is refused with the function's
 signature.
+
+`noise(t)` wanders where `rand(t)` jumps: each whole number takes a value
+from `rand`'s hash, eased into the next. `ease` names a curve `liven curves`
+lists; a spring of its own bounce or a bezier has no spelling in a formula.
 
 #### When an expression breaks
 
@@ -1145,6 +1173,10 @@ it and how it reaches the next (`` `window-1` reads `window-2`, which reads
 path built by `op` from it, or a move `along` it. `land` and `leave` read
 only acts, so they make no loop. A name no thing has, `size` of a group,
 and a copy worked out from `t`, `pose` or a reader are refused there too.
+A copy may be a `sum`'s index, so `sum(k, 4, at('boid', k)) * 0.25` is four
+boids' centre. Such a read counts as one of copies 0 to `count - 1` when the
+copy is the index itself, else of every copy: a boid whose `frame` totals
+over every boid reads itself and is refused; a thing outside them is not.
 
 Every `frame` formula is then worked out at every frame of the scene, once,
 when it is read, and the first that fails stops it with the frame it failed

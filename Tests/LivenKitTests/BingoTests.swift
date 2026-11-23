@@ -107,6 +107,191 @@ final class BingoTests: XCTestCase {
         XCTAssertEqual(try number("= pi"), Double.pi)
     }
 
+    func testThePointFunctions() throws {
+        XCTAssertEqual(try number("= x([3, -4])"), 3)
+        XCTAssertEqual(try number("= y([3, -4])"), -4)
+        XCTAssertEqual(try number("= dot([1, 2], [3, 4])"), 11)
+        XCTAssertEqual(try number("= dist([1, 1], [4, 5])"), 5)
+        XCTAssertEqual(try number("= dist([1, 1], [4, 5])"), try number("= len([1, 1] - [4, 5])"))
+        XCTAssertEqual(try value("= unit([0, -5])"), .point(0, -1))
+        XCTAssertEqual(try value("= unit([3, 4])"), .point(0.6, 0.8))
+        XCTAssertEqual(try value("= unit([0, 0])"), .point(0, 0), "a point with no direction stays [0, 0]")
+        XCTAssertEqual(try number("= angle([0, 0])"), 0)
+        // 0 to the right and 90 down, exact at the quarter turns.
+        XCTAssertEqual(try number("= angle([5, 0])"), 0)
+        XCTAssertEqual(try number("= angle([0, 5])"), 90, "y grows downward, so down is 90")
+        XCTAssertEqual(try number("= angle([-5, 0])"), 180)
+        XCTAssertEqual(try number("= angle([0, -5])"), -90)
+        XCTAssertEqual(try number("= angle([1, 1])"), 45, accuracy: 1e-12)
+        // `polar(len(p), angle(p))` is `p`, at the quarter turns exactly and between them closely.
+        for p in ["[5, 0]", "[0, 5]", "[-5, 0]", "[0, -5]"] {
+            XCTAssertEqual(try value("= polar(len(\(p)), angle(\(p)))"), try value("= \(p)"), p)
+        }
+        for p in ["[3, 4]", "[-2, 7]", "[-6, -1]", "[0.5, -9]"] {
+            guard case .point(let x, let y) = try value("= polar(len(\(p)), angle(\(p))) - \(p)") else { return XCTFail(p) }
+            XCTAssertEqual(x, 0, accuracy: 1e-12, p)
+            XCTAssertEqual(y, 0, accuracy: 1e-12, p)
+        }
+    }
+
+    func testTheNumberFunctions() throws {
+        XCTAssertEqual(try number("= smooth(0, 10, -1)"), 0)
+        XCTAssertEqual(try number("= smooth(0, 10, 11)"), 1)
+        XCTAssertEqual(try number("= smooth(0, 10, 5)"), 0.5)
+        XCTAssertEqual(try number("= smooth(0, 10, 2.5)"), 0.15625, "the smoothstep cubic, 3f² − 2f³")
+        XCTAssertEqual(try number("= smooth(4, 4, 3)"), 0, "with no width it is a step at `lo`")
+        XCTAssertEqual(try number("= smooth(4, 4, 4)"), 1)
+        XCTAssertEqual(try number("= mod(7, 3)"), 1)
+        XCTAssertEqual(try number("= mod(-1, 3)"), 2, "the remainder has the sign of `b`")
+        XCTAssertEqual(try number("= mod(1, -3)"), -2)
+        XCTAssertEqual(try number("= mod(-6, 3)"), 0)
+        XCTAssertEqual(try number("= mod(370, 360)"), 10)
+        XCTAssertEqual(try number("= mod(2.5, 1)"), 0.5)
+        XCTAssertEqual(try number("= pow(2, 10)"), 1024)
+        XCTAssertEqual(try number("= pow(9, 0.5)"), 3)
+        XCTAssertEqual(try number("= sign(-3)"), -1)
+        XCTAssertEqual(try number("= sign(0)"), 0)
+        XCTAssertEqual(try number("= sign(-0)"), 0)
+        XCTAssertEqual(try number("= sign(0.001)"), 1)
+    }
+
+    func testTheNewFunctionsRefuseWhatTheyCannotTake() throws {
+        let refusals = [
+            ("= x(3)", "`x(p)` takes one point, not a number"),
+            ("= y([1, 2], [3, 4])", "`y(p)` takes one point, not a point, a point"),
+            ("= angle(1)", "`angle(p)` takes one point, not a number"),
+            ("= unit()", "`unit(p)` takes one point, not nothing"),
+            ("= dot([1, 2], 3)", "`dot(a, b)` takes two points, not a point, a number"),
+            ("= dist([1, 2])", "`dist(a, b)` takes two points, not a point"),
+            ("= smooth(0, 1)", "`smooth(lo, hi, x)` takes three numbers, not a number, a number"),
+            ("= mod(5, 0)", "`mod(a, b)` takes a `b` that is not 0"),
+            ("= mod([1, 2], 3)", "`mod(a, b)` takes two numbers, not a point, a number"),
+            ("= pow(2)", "`pow(a, b)` takes two numbers, not a number"),
+            ("= sign([1, 1])", "`sign(x)` takes one number, not a point"),
+        ]
+        for (text, expected) in refusals {
+            let f = try XCTUnwrap(failure(text), text)
+            XCTAssertTrue(f.expected.contains(expected), "\(text): \(f.description)")
+        }
+        let huge = try XCTUnwrap(failure("= pow(10, 400)"))
+        XCTAssertTrue(huge.expected.contains("a finite value"), huge.description)
+        let nan = try XCTUnwrap(failure("= pow(-8, 0.5)"))
+        XCTAssertTrue(nan.expected.contains("a finite value"), nan.description)
+    }
+
+    func testNoiseIsSmoothAndTheSameEveryTime() throws {
+        let a = try number("= noise(2.37)")
+        XCTAssertEqual(try number("= noise(2.37)"), a, "the same argument gives the same number")
+        XCTAssertEqual(try number("= noise(2.37, 0)"), a, "a seed left out is the seed 0")
+        XCTAssertEqual(try number("= noise(2.37, 5)"), try number("= noise(2.37, 5)"))
+        // At a whole number, noise is that number's lattice value, `rand(seed, k)` taken to -1…1.
+        XCTAssertEqual(try number("= noise(4, 7)"), try number("= rand(7, 4) * 2 - 1"))
+        var previous = Bingo.noise(-20)
+        var differs = 0
+        for k in 1...40_000 {
+            let x = -20 + Double(k) * 0.001
+            let v = Bingo.noise(x)
+            XCTAssertTrue(v >= -1 && v <= 1, "noise(\(x)) is \(v)")
+            // A step of 0.001 moves the value by at most 1.5 × 2 × 0.001: the cubic's steepest slope across a
+            // lattice gap of at most 2. Across a whole number too, since both sides meet at its lattice value.
+            XCTAssertLessThanOrEqual(Swift.abs(v - previous), 0.0031, "noise jumps at \(x)")
+            if v != Bingo.noise(x, seed: 1) { differs += 1 }
+            previous = v
+        }
+        XCTAssertGreaterThan(differs, 39_000, "two seeds give two different runs")
+        let wrong = try XCTUnwrap(failure("= noise(1, 2, 3)"))
+        XCTAssertTrue(wrong.expected.contains("`noise(x, seed)` takes one or two numbers, not a number, a number, a number"), wrong.description)
+        XCTAssertNotNil(failure("= noise([1, 2])"))
+    }
+
+    func testEaseGivesANamedCurvesValue() throws {
+        for f in [-0.5, 0, 0.25, 0.5, 0.9, 1, 1.5] {
+            XCTAssertEqual(try number("= ease('linear', \(f))"), Swift.min(Swift.max(f, 0), 1), "linear is f held to 0…1")
+        }
+        for name in Curve.names {
+            for f in [0, 0.3, 0.7, 1] {
+                XCTAssertEqual(try number("= ease('\(name)', \(f))"), Curve.named(name)!.value(f), "\(name) at \(f)")
+            }
+        }
+        XCTAssertEqual(try number("= ease(\"out-cubic\", 0.5)"), Curve.named("out-cubic")!.value(0.5), "either quote")
+        XCTAssertEqual(try number("= ease('in-quad', 2 / 4)"), 0.25, "its second value is worked out")
+        // A file read as well as under `frame`: no frame is needed to ease.
+        let kept = try Bingo.Kept(text: "= [ease('back', t), 0]", scope: Bingo.Scope(), path: "p")
+        XCTAssertTrue(kept.reads().isEmpty, "a curve's name is not a thing's name, so it is not a read")
+        XCTAssertEqual(try kept.evaluate(t: 0.5, pose: .point(0, 0), read: { _ in .number(0) }, strict: true), .point(Curve.back.value(0.5), 0))
+
+        let unknown = try XCTUnwrap(failure("= ease('wobbly', 0.5)"))
+        XCTAssertTrue(unknown.expected.contains("`ease('name', f)`: no curve `wobbly` (there are: \(Curve.names.joined(separator: ", ")))"), unknown.description)
+        let bare = try XCTUnwrap(failure("= ease(0.5, 0.5)"))
+        XCTAssertTrue(bare.expected.contains("`ease('name', f)` takes a curve's name in quotes and a number"), bare.description)
+        XCTAssertNotNil(failure("= ease('back')"))
+        XCTAssertNotNil(failure("= ease('back', [1, 2])"))
+        let stray = try XCTUnwrap(failure("= 'back'"))
+        XCTAssertTrue(stray.expected.contains("or a curve's name, read by ease"), stray.description)
+
+        let own = try Bingo.Program(parsing: "fn ease(a, b) = a + b")
+        XCTAssertEqual(try number("= ease(2, 3)", Bingo.Scope(program: own)), 5, "a file's own `fn ease` wins")
+    }
+
+    func testARenameLeavesACurvesNameAlone() throws {
+        let renamed = Bingo.renamingQuoted(in: "= at('back') + [ease('back', t), size('back/arm')]") { $0 == "back" ? "front" : nil }
+        XCTAssertEqual(renamed, "= at('front') + [ease('back', t), size('front/arm')]")
+        XCTAssertNil(Bingo.renamingQuoted(in: "= [ease('back', t), 0]") { $0 == "back" ? "front" : nil })
+    }
+
+    func testSumTotalsAFormulaOverACount() throws {
+        XCTAssertEqual(try number("= sum(k, 4, k)"), 6)
+        XCTAssertEqual(try number("= sum(k, 5, k * k)"), 30)
+        XCTAssertEqual(try value("= sum(k, 3, [k, 1])"), .point(3, 3), "points add")
+        XCTAssertEqual(try number("= sum(k, 0, [k, 1])"), 0, "a count of 0 gives the number 0")
+        XCTAssertEqual(try number("= sum(k, 1000, 1)"), 1000)
+        XCTAssertEqual(try number("= sum(a, 4, sum(b, a, 1))"), 6, "a nested total sees the outer index")
+        XCTAssertEqual(try number("= sum(k, 2, sum(k, 3, k))"), 6, "an inner index of the same name hides the outer")
+        XCTAssertEqual(try number("= sum(k, n, i)", ring(2, 3)), 6, "the count may be worked out from what is in scope")
+
+        let block = try Bingo.Program(parsing: "let k = 100\nfn tri(m) = sum(k, m + 1, k)\nlet ten = tri(4)")
+        let scope = Bingo.Scope(program: block)
+        XCTAssertEqual(try number("= tri(4)", scope), 10, "a total inside a `fn`, its count from a parameter")
+        XCTAssertEqual(try number("= ten", scope), 10)
+        XCTAssertEqual(try number("= sum(k, 3, k) + k", scope), 103, "the index is bound only inside the total")
+        XCTAssertTrue(blockRefusal("let s = sum(j, 3, s)").contains("reads itself"), "a total's formula is still walked for loops")
+
+        let refusals = [
+            ("= sum(k, 1001, 1)", "a whole number from 0 to 1,000 for `sum`'s count, not 1001"),
+            ("= sum(k, 2.5, 1)", "a whole number from 0 to 1,000 for `sum`'s count, not 2.5"),
+            ("= sum(k, -1, 1)", "a whole number from 0 to 1,000 for `sum`'s count, not -1"),
+            ("= sum(k, [1, 2], 1)", "a number for `sum`'s count, not a point"),
+            ("= sum(k, 2, if k == 0 then 1 else [1, 1])", "numbers alone or points alone for `sum` to add: with `k` at 1 it gives a point, not a number"),
+            ("= sum(1, 2, 3)", "`sum(k, count, formula)` takes an index's name, a count and a formula"),
+            ("= sum(k, 2)", "`sum(k, count, formula)` takes an index's name, a count and a formula"),
+            ("= sum(i, 3, i)", "an index of its own for `sum`: `i` is one Bingo has"),
+            ("= sum(t, 3, t)", "an index of its own for `sum`: `t` is one Bingo has"),
+            ("= sum(k, 2, k) + k", "`k` is not a name here"),
+        ]
+        for (text, expected) in refusals {
+            let f = try XCTUnwrap(failure(text), text)
+            XCTAssertTrue(f.expected.contains(expected), "\(text): \(f.description)")
+        }
+
+        // A file's own `fn sum` keeps its `sum`, above or below the definitions that call it.
+        let own = try Bingo.Program(parsing: "let x = 2\nlet both = sum(x, 3, 4)\nfn sum(a, b, c) = a * b * c")
+        XCTAssertEqual(try number("= both", Bingo.Scope(program: own)), 24)
+        XCTAssertEqual(try number("= sum(x, 3, 4)", Bingo.Scope(program: own)), 24)
+    }
+
+    func testAReadInATotalKnowsItsCount() throws {
+        let scope = Bingo.Scope()
+        let bare = try Bingo.Kept(text: "= sum(k, 4, at('boid', k))", scope: scope, path: "p").reads()
+        XCTAssertEqual(bare.count, 1)
+        XCTAssertEqual(bare[0].over?.bare, true)
+        XCTAssertEqual(bare[0].over?.indices, ["k"])
+        let shifted = try Bingo.Kept(text: "= sum(j, 4, sum(k, 2, at('boid', j + 1)))", scope: scope, path: "p").reads()
+        XCTAssertEqual(shifted[0].over?.bare, false, "a copy worked out from an index is not the index")
+        XCTAssertEqual(shifted[0].over?.indices, ["j", "k"])
+        let fixed = try Bingo.Kept(text: "= sum(k, 4, at('boid', 2))", scope: scope, path: "p").reads()
+        XCTAssertNil(fixed[0].over, "a copy that reads no index is an ordinary copy")
+    }
+
     func testAFunctionGivenTheWrongValuesIsRefusedWithItsSignature() throws {
         let count = try XCTUnwrap(failure("= polar(3)"))
         XCTAssertTrue(count.expected.contains("`polar(r, angle)`"), count.description)
@@ -177,7 +362,10 @@ final class BingoTests: XCTestCase {
     func testTheBlockRefusesWhatItCannotMean() throws {
         XCTAssertTrue(blockRefusal("let a = 1\nlet a = 2").contains("`a` is defined above"))
         XCTAssertTrue(blockRefusal("let i = 1").contains("`i` is one Bingo or the scene already has"))
-        XCTAssertTrue(blockRefusal("fn polar(a) = a").contains("`polar`"))
+        XCTAssertTrue(blockRefusal("fn at(a) = a").contains("`at` is one Bingo or the scene already has"))
+        XCTAssertTrue(blockRefusal("let t = 1").contains("`t` is one Bingo or the scene already has"))
+        XCTAssertTrue(blockRefusal("fn if(a) = a").contains("`if`"))
+        XCTAssertTrue(blockRefusal("fn f(pose) = pose").contains("`pose` is one Bingo has"))
         XCTAssertTrue(blockRefusal("let snap = 1", reserved: ["snap"]).contains("`snap`"))
         let cycle = blockRefusal("let a = b + 1\nlet b = a * 2")
         XCTAssertTrue(cycle.contains("reads itself"), cycle)
@@ -192,6 +380,22 @@ final class BingoTests: XCTestCase {
         let program = try Bingo.Program(parsing: "let k = 10\nfn twice(k) = k * 2")
         XCTAssertEqual(try number("= twice(3)", Bingo.Scope(program: program)), 6)
         XCTAssertEqual(try number("= k + twice(1)", Bingo.Scope(program: program)), 12)
+    }
+
+    /// A file's own `let` or `fn` wins over a built-in function of the same name, so a function Liven adds later
+    /// never stops a file that already chose its name. The built-in still answers where the file has no `fn` of it.
+    func testAFilesOwnNameWinsOverABuiltInFunction() throws {
+        let program = try Bingo.Program(parsing: "fn dist(a, b) = a + b\nlet angle = 30\nlet sqrt = 7\nlet max = max(1, 2)\nfn abs(x, len) = x * len")
+        let here = Bingo.Scope(program: program)
+        XCTAssertEqual(try number("= dist(3, 4)", here), 7, "the file's `fn dist` is the one a formula gets")
+        XCTAssertEqual(try number("= angle", here), 30, "a `let` may take a function's name")
+        XCTAssertEqual(try number("= sqrt", here), 7)
+        XCTAssertEqual(try number("= sqrt(9)", here), 3, "a call reaches the built-in where the file has no `fn` of the name")
+        XCTAssertEqual(try number("= max", here), 2, "a `let` named for a function may call that function")
+        XCTAssertEqual(try number("= abs(-2, 3)", here), -6, "a `fn` and its parameter may take functions' names")
+        let polar = try Bingo.Program(parsing: "fn polar(a, b) = a * b")
+        XCTAssertEqual(try number("= polar(3, 4)", Bingo.Scope(program: polar)), 12)
+        XCTAssertEqual(try value("= polar(2, 0)"), .point(2, 0), "without the file's `fn`, the built-in")
     }
 
     // MARK: - Errors
@@ -212,6 +416,8 @@ final class BingoTests: XCTestCase {
         XCTAssertNotNil(failure("1 + 2"), "a value with no `=` is not an expression")
         XCTAssertThrowsError(try Bingo.parse("= (1 + 2"))
         XCTAssertNoThrow(try Bingo.parse("= polar(r, turn(i / n))"), "parsing knows nothing of names")
+        XCTAssertNoThrow(try Bingo.parse("= sum(i, 2, 3)"), "a file's own `fn sum` may take `i` first, so a typed field does not refuse it")
+        XCTAssertThrowsError(try Bingo.parse("= sum(k, 2"))
     }
 
     func testABeatAndTheFrameAreNames() throws {
@@ -319,7 +525,8 @@ final class BingoTests: XCTestCase {
         XCTAssertTrue(blockRefusal("let pose = 1").contains("`pose`"))
         XCTAssertTrue(blockRefusal("fn at(k) = k").contains("`at`"))
         XCTAssertTrue(blockRefusal("fn f(land) = land").contains("`land`"))
-        XCTAssertTrue(blockRefusal("let len = 1").contains("`len`"))
+        // A built-in function's name is the file's own to take: a file's `let len` is no longer refused.
+        XCTAssertEqual(try number("= len", Bingo.Scope(program: Bingo.Program(parsing: "let len = 1"))), 1)
     }
 
     func testAKeptFormulaKnowsWhatItReads() throws {

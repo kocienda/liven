@@ -61,6 +61,8 @@ public enum Bingo {
             case binary(Character, Expression, Expression)
             case compare(String, Expression, Expression)
             case choose(Expression, Expression, Expression)
+            /// `sum(k, count, formula)`: `formula` worked out with the index `k` from 0 to `count - 1`, and added.
+            case total(String, Expression, Expression)
         }
 
         let kind: Kind
@@ -87,6 +89,12 @@ public enum Bingo {
                 c.references(names: &names, calls: &calls)
                 a.references(names: &names, calls: &calls)
                 b.references(names: &names, calls: &calls)
+            case .total(let k, let count, let body):
+                count.references(names: &names, calls: &calls)
+                // The index is bound inside the formula, so its name there reads no `let`.
+                var inner = Set<String>()
+                body.references(names: &inner, calls: &calls)
+                names.formUnion(inner.subtracting([k]))
             }
         }
     }
@@ -191,6 +199,9 @@ public enum Bingo {
         /// The offset just past the text, where a missing token is expected.
         let end: Int
         var p = 0
+        /// Whether the file defines its own `fn sum`, which `sum(…)` then calls: the total is what `sum(…)` means
+        /// only where the file has no `sum` of its own.
+        var ownSum = false
 
         init(_ tokens: [Token], end: Int) {
             self.tokens = tokens
@@ -296,6 +307,12 @@ public enum Bingo {
                     }
                 }
                 try expect(")")
+                if s == "sum", !ownSum, args.count == 3, case .name(let k) = args[0].kind {
+                    if Bingo.reserved.contains(k) {
+                        throw Failure(offset: args[0].offset, expected: "an index of its own for `sum`: `\(k)` is one Bingo has")
+                    }
+                    return Expression(.total(k, args[1], args[2]), at: t.offset)
+                }
                 return Expression(.call(s, args), at: t.offset)
             case .quoted(let s):
                 p += 1
@@ -319,28 +336,36 @@ public enum Bingo {
     }
 
     /// The expression a value writes, read from the string as written: leading spaces, then `=`, then the
-    /// expression. Offsets count from the start of `text`.
-    static func expression(_ text: String) throws -> Expression {
+    /// expression. Offsets count from the start of `text`. `ownSum` is whether the file defines its own `fn sum`.
+    static func expression(_ text: String, ownSum: Bool = false) throws -> Expression {
         let chars = Array(text)
         var start = 0
         while start < chars.count, chars[start] == " " || chars[start] == "\t" { start += 1 }
         guard start < chars.count, chars[start] == "=" else { throw Failure(offset: start, expected: "`=` to begin") }
         var parser = Parser(try tokens(chars, from: start + 1), end: chars.count)
+        parser.ownSum = ownSum
         let e = try parser.expression()
         guard parser.atEnd else { throw Failure(offset: parser.here, expected: "an operator or the end") }
         return e
     }
 
     /// Whether `text` reads as an expression, without working it out: what a typed field checks before it writes.
+    /// With no file in hand, a text reads if it reads either way `sum(…)` may: as the total, or as a call of a file's
+    /// own `fn sum`, so `sum(i, 2, 3)` is not refused where the file defines its `sum`.
     public static func parse(_ text: String) throws {
-        _ = try expression(text)
+        do {
+            _ = try expression(text)
+        } catch {
+            guard (try? expression(text, ownSum: true)) != nil else { throw error }
+        }
     }
 
     /// `text` with each quoted name a reader reads given the name `renamed` says, its quote marks kept; nil when
-    /// nothing changes. A name is renamed whole, or by the part before its first `/` (a prop use's shape keeps its
-    /// tail). The text is read by the evaluator's own tokenizer, so only a quoted name is touched; in a block,
-    /// `block` reads each line only to its `#`, so a comment is never touched. A line that does not read is left as
-    /// it is.
+    /// nothing changes. Only a reader's first value is a thing's name: a curve's name in `ease('back', f)` is left as it
+    /// is, whatever the things are called. A name is renamed whole, or by the part before its first `/` (a prop use's
+    /// shape keeps its tail). The text is read by the evaluator's own tokenizer, so only a quoted name is touched; in
+    /// a block, `block` reads each line only to its `#`, so a comment is never touched. A line that does not read is
+    /// left as it is.
     public static func renamingQuoted(in text: String, block: Bool = false, _ renamed: (String) -> String?) -> String? {
         func name(_ q: String) -> String? {
             if let new = renamed(q) { return new }
@@ -354,8 +379,10 @@ public enum Bingo {
             let start = !block && chars.first == "=" ? 1 : 0
             guard start <= end, let tokens = try? Bingo.tokens(Array(chars[..<end]), from: start) else { return nil }
             var changed = false
-            for t in tokens.reversed() {
-                guard case .quoted(let q) = t.kind, let new = name(q), new != q else { continue }
+            for (k, t) in tokens.enumerated().reversed() {
+                guard case .quoted(let q) = t.kind, k >= 2, tokens[k - 1].symbol == "(",
+                      let reader = tokens[k - 2].name, Bingo.readers.contains(reader),
+                      let new = name(q), new != q else { continue }
                 chars.replaceSubrange((t.offset + 1)..<(t.offset + 1 + q.count), with: Array(new))
                 changed = true
             }
@@ -394,7 +421,8 @@ public enum Bingo {
         public init() {}
 
         /// The block `text` read, refusing a name it may not take: one of `reserved` (the scene's beats), or one
-        /// Bingo has already (`i`, `n`, `pi`, `frame_w`, `frame_h`, a built-in function, a keyword).
+        /// Bingo has already (`i`, `n`, `t`, `pose`, `pi`, `frame_w`, `frame_h`, a reader, a keyword). A built-in
+        /// function's name is the file's own to take: its `let` or `fn` of that name is what its formulas get.
         public init(parsing text: String?, reserved: Set<String> = []) throws {
             guard let text else { return }
             let taken = reserved.union(Bingo.reserved)
@@ -414,9 +442,14 @@ public enum Bingo {
                     definitions[definitions.count - 1].text += "\n" + line
                 }
             }
+            // A file that defines its own `fn sum` keeps it: then `sum(…)` is a call in every definition, above or below.
+            let ownSum = definitions.contains { d in
+                guard let t = try? Bingo.tokens(Array(d.text), from: 0), t.count > 1 else { return false }
+                return t[0].name == "fn" && t[1].name == "sum"
+            }
             for d in definitions {
                 do {
-                    try define(d.text, line: d.line, taken: taken)
+                    try define(d.text, line: d.line, taken: taken, ownSum: ownSum)
                 } catch let f as Failure {
                     let shown = d.text.components(separatedBy: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.joined(separator: " ")
                     throw LivenError("`bingo`, line \(d.line): `\(shown)`: \(f)")
@@ -425,10 +458,11 @@ public enum Bingo {
             try checkNothingReadsItself()
         }
 
-        private mutating func define(_ text: String, line: Int, taken: Set<String>) throws {
+        private mutating func define(_ text: String, line: Int, taken: Set<String>, ownSum: Bool) throws {
             let chars = Array(text)
             let tokens = try Bingo.tokens(chars, from: 0)
             var parser = Parser(tokens, end: chars.count)
+            parser.ownSum = ownSum
             let isFunction = parser.peekName("fn")
             parser.p += 1
             guard parser.p < tokens.count, let name = tokens[parser.p].name else {
@@ -566,6 +600,18 @@ public enum Bingo {
     /// The five readers, each `reader(name)` or `reader(name, k)`.
     static let readers: Set<String> = ["at", "size", "tilt", "land", "leave"]
 
+    /// The most `sum` adds up: a count past it is refused, so every formula ends.
+    static let totalLimit = 1_000
+
+    /// A read whose copy reads the index of a `sum` around it: the total's count, whether the copy is the index
+    /// itself, and every index around the read, outermost first. The check that nothing reads itself counts the read
+    /// as a read of the copies the index runs over.
+    struct Over {
+        let count: Expression
+        let bare: Bool
+        let indices: [String]
+    }
+
     /// Why a frame name is refused where the file is read: the pointer to `frame` [P01].
     static func readInEachFrame(_ what: String) -> String {
         "\(what) is read in each frame, so a formula that reads it is written under `frame`"
@@ -586,7 +632,7 @@ public enum Bingo {
 
         init(text: String, scope: Scope, path: String, renames: [String: String] = [:], namespace: String? = nil) throws {
             self.text = text
-            self.expression = try Bingo.expression(text)
+            self.expression = try Bingo.expression(text, ownSum: scope.program.functions["sum"] != nil)
             self.scope = scope
             self.path = path
             self.renames = renames
@@ -594,33 +640,51 @@ public enum Bingo {
         }
 
         /// Every reader call the formula makes, in the formula and, once each, in the `let`s it reads and the `fn`s
-        /// it calls (Spec S04): which reader, the name, the copy's expression, and where it is written.
-        func reads() -> [(what: String, name: String, copy: Expression?, offset: Int)] {
-            var out: [(what: String, name: String, copy: Expression?, offset: Int)] = []
+        /// it calls (Spec S04): which reader, the name, the copy's expression, and where it is written. A copy that
+        /// reads the index of a `sum` around it carries `over`: that total's count, whether the copy is the index
+        /// itself, and every index around it, which the copy may read.
+        func reads() -> [(what: String, name: String, copy: Expression?, over: Over?, offset: Int)] {
+            var out: [(what: String, name: String, copy: Expression?, over: Over?, offset: Int)] = []
             var seen = Set<String>()
-            func walk(_ e: Expression) {
+            /// `totals`: the `sum`s around `e`, outermost first, each its index and count. A `let`'s or a `fn`'s
+            /// body is walked with none, since an index is seen only inside its own formula.
+            func walk(_ e: Expression, _ totals: [(index: String, count: Expression)]) {
                 switch e.kind {
                 case .number, .quoted: break
                 case .name(let s):
-                    if let l = scope.program.lets[s], seen.insert("let " + s).inserted { walk(l.body) }
+                    if !totals.contains(where: { $0.index == s }), let l = scope.program.lets[s], seen.insert("let " + s).inserted { walk(l.body, []) }
                 case .call(let f, let args):
                     if Bingo.readers.contains(f), let first = args.first, case .quoted(let name) = first.kind {
-                        out.append((f, name, args.count > 1 ? args[1] : nil, e.offset))
+                        let copy = args.count > 1 ? args[1] : nil
+                        var over: Over?
+                        if let copy {
+                            var names = Set<String>(), calls = Set<String>()
+                            copy.references(names: &names, calls: &calls)
+                            if let inner = totals.last(where: { names.contains($0.index) }) {
+                                var bare = false
+                                if case .name(let s) = copy.kind, s == inner.index { bare = true }
+                                over = Over(count: inner.count, bare: bare, indices: totals.map(\.index))
+                            }
+                        }
+                        out.append((f, name, copy, over, e.offset))
                     } else if let fn = scope.program.functions[f], seen.insert("fn " + f).inserted {
-                        walk(fn.body)
+                        walk(fn.body, [])
                     }
-                    for a in args { walk(a) }
+                    for a in args { walk(a, totals) }
                 case .point(let a, let b), .binary(_, let a, let b), .compare(_, let a, let b):
-                    walk(a)
-                    walk(b)
-                case .negate(let a): walk(a)
+                    walk(a, totals)
+                    walk(b, totals)
+                case .negate(let a): walk(a, totals)
                 case .choose(let c, let a, let b):
-                    walk(c)
-                    walk(a)
-                    walk(b)
+                    walk(c, totals)
+                    walk(a, totals)
+                    walk(b, totals)
+                case .total(let k, let count, let body):
+                    walk(count, totals)
+                    walk(body, totals + [(k, count)])
                 }
             }
-            walk(expression)
+            walk(expression, [])
             return out
         }
 
@@ -656,11 +720,12 @@ public enum Bingo {
 
     /// `text` (with its `=`) worked out in `scope`.
     public static func evaluate(_ text: String, in scope: Scope) throws -> Value {
-        try evaluate(try expression(text), in: scope)
+        try evaluate(try expression(text, ownSum: scope.program.functions["sum"] != nil), in: scope)
     }
 
-    static func evaluate(_ e: Expression, in scope: Scope) throws -> Value {
-        var context = Context(scope: scope)
+    /// `e` worked out in `scope`, with `binding`'s names bound as a `fn`'s parameters are.
+    static func evaluate(_ e: Expression, in scope: Scope, binding: [String: Value] = [:]) throws -> Value {
+        var context = Context(scope: scope, params: binding, paramNames: binding.keys.sorted())
         return try context.value(e)
     }
 
@@ -693,7 +758,7 @@ public enum Bingo {
             case .name(let s):
                 return try name(s, at: e.offset)
             case .quoted:
-                throw Failure(offset: e.offset, expected: "a value: a quoted name is a thing's name: it is read by at, size, tilt, land or leave")
+                throw Failure(offset: e.offset, expected: "a value: a quoted name is a thing's name, read by at, size, tilt, land or leave, or a curve's name, read by ease")
             case .point(let x, let y):
                 return try finite(.point(try number(x, "a point's x"), try number(y, "a point's y")), at: e.offset)
             case .negate(let a):
@@ -719,6 +784,8 @@ public enum Bingo {
                 return try number(c, "`if`") != 0 ? value(a) : value(b)
             case .call(let f, let args):
                 return try finite(try call(f, args, at: e.offset), at: e.offset)
+            case .total(let k, let count, let body):
+                return try finite(try total(k, count, body, at: e.offset), at: e.offset)
             }
         }
 
@@ -781,6 +848,10 @@ public enum Bingo {
                     throw Failure(offset: offset, expected: "in `fn \(fn.signature)` (the `bingo` block's line \(fn.line)): \(failure)")
                 }
             }
+            if f == "ease" { return try ease(args, at: offset) }
+            if f == "sum" {
+                throw Failure(offset: offset, expected: "`sum(k, count, formula)` takes an index's name, a count and a formula, as `sum(k, n, at('boid', k))`")
+            }
             guard let builtIn = Bingo.functions[f] else {
                 let there = (Array(scope.program.functions.keys) + Array(Bingo.functions.keys)).sorted()
                 throw Failure(offset: offset, expected: "`\(f)` is not a function (there are: \(there.joined(separator: ", ")))")
@@ -791,6 +862,48 @@ public enum Bingo {
             } catch let refusal as Refusal {
                 throw Failure(offset: offset, expected: "`\(builtIn.signature)` \(refusal.text)")
             }
+        }
+
+        /// `sum(k, count, formula)`: `formula` worked out with `k` bound from 0 to `count - 1`, as a parameter is, and
+        /// the results added, all numbers or all points. `count` is worked out once, before the total starts, and is
+        /// a whole number from 0 to `Bingo.totalLimit`, so every formula still ends; a count of 0 gives the number 0.
+        mutating func total(_ k: String, _ count: Expression, _ body: Expression, at offset: Int) throws -> Value {
+            let c = try number(count, "`sum`'s count")
+            guard c >= 0, c <= Double(Bingo.totalLimit), c == c.rounded() else {
+                throw Failure(offset: count.offset, expected: "a whole number from 0 to 1,000 for `sum`'s count, not \(Props.written(c))")
+            }
+            var inner = self
+            if !inner.paramNames.contains(k) { inner.paramNames.append(k) }
+            var out: Value?
+            for j in 0..<Int(c) {
+                inner.params[k] = .number(Double(j))
+                let v = try inner.value(body)
+                switch (out, v) {
+                case (nil, _): out = v
+                case (.number(let a)?, .number(let b)): out = .number(a + b)
+                case (.point(let ax, let ay)?, .point(let bx, let by)): out = .point(ax + bx, ay + by)
+                default:
+                    throw Failure(offset: offset, expected: "numbers alone or points alone for `sum` to add: with `\(k)` at \(j) it gives \(v.kind), not \(out!.kind)")
+                }
+            }
+            return out ?? .number(0)
+        }
+
+        /// `ease('name', f)`: the named curve's value at `f`, held from 0 to 1 as an act's time is. Its first value is
+        /// a curve's name in quotes, which no other value may be, so it is read here rather than worked out; it needs
+        /// no frame, so a file's `=` may ease as a `frame` formula may.
+        mutating func ease(_ args: [Expression], at offset: Int) throws -> Value {
+            let signature = Bingo.functions["ease"]!.signature
+            guard args.count == 2, case .quoted(let name) = args[0].kind else {
+                throw Failure(offset: offset, expected: "`\(signature)` takes a curve's name in quotes and a number, as `ease('out-cubic', f)`")
+            }
+            guard let curve = Curve.named(name) else {
+                throw Failure(offset: offset, expected: "`\(signature)`: no curve `\(name)` (there are: \(Curve.names.joined(separator: ", ")))")
+            }
+            guard case .number(let f) = try value(args[1]) else {
+                throw Failure(offset: offset, expected: "`\(signature)` takes a curve's name in quotes and a number, not a point")
+            }
+            return .number(curve.value(f))
         }
 
         /// A reader's call, `at('x')` or `at('x', k)`, checked and handed to the frame's `read` (Spec S02).
@@ -852,8 +965,10 @@ public enum Bingo {
         let apply: ([Value], Scope) throws -> Value
     }
 
-    /// The names Bingo has, which a `let`, a `fn` or a parameter may not take.
-    static var reserved: Set<String> { keywords.union(["i", "n", "pi", "frame_w", "frame_h", "t", "pose"]).union(readers).union(functions.keys) }
+    /// The names Bingo has, which a `let`, a `fn` or a parameter may not take. A built-in function's name is not
+    /// among them: a file's own `let` or `fn` of that name wins, so a function Liven adds later never stops a file
+    /// that already chose its name.
+    static var reserved: Set<String> { keywords.union(["i", "n", "pi", "frame_w", "frame_h", "t", "pose"]).union(readers) }
 
     private static func numbers(_ values: [Value], _ count: Int?, _ what: String) throws -> [Double] {
         if let count, values.count != count { throw Refusal(text: "takes \(what), not \(described(values))") }
@@ -861,6 +976,30 @@ public enum Bingo {
             guard case .number(let d) = $0 else { throw Refusal(text: "takes \(what), not \(described(values))") }
             return d
         }
+    }
+
+    /// The points of a call that takes `count` of them and nothing else.
+    private static func points(_ values: [Value], _ count: Int, _ what: String) throws -> [(x: Double, y: Double)] {
+        guard values.count == count else { throw Refusal(text: "takes \(what), not \(described(values))") }
+        return try values.map {
+            guard case .point(let x, let y) = $0 else { throw Refusal(text: "takes \(what), not \(described(values))") }
+            return (x, y)
+        }
+    }
+
+    /// A point's direction in degrees, 0 to the right and 90 down, so `polar(len(p), angle(p))` is `p`; exact at
+    /// the quarter turns, and 0 for `[0, 0]`.
+    static func direction(_ x: Double, _ y: Double) -> Double {
+        if y == 0 { return x < 0 ? 180 : 0 }
+        if x == 0 { return y > 0 ? 90 : -90 }
+        return atan2(y, x) * 180 / Double.pi
+    }
+
+    /// The smoothstep cubic: 0 at `x <= lo`, 1 at `x >= hi`, `3f² − 2f³` between.
+    static func smoothstep(_ lo: Double, _ hi: Double, _ x: Double) -> Double {
+        guard lo != hi else { return x < lo ? 0 : 1 }
+        let f = Swift.min(Swift.max((x - lo) / (hi - lo), 0), 1)
+        return f * f * (3 - 2 * f)
     }
 
     private static func described(_ values: [Value]) -> String {
@@ -900,6 +1039,16 @@ public enum Bingo {
         return Double(h >> 11) / 9_007_199_254_740_992
     }
 
+    /// `noise(x, seed)`: value noise over whole numbers. Each whole number's value is `rand(seed, k)` taken to
+    /// -1…1, and between two whole numbers the value is eased from one to the next by the smoothstep cubic, so it
+    /// changes smoothly with `x`, stays from -1 to 1, and is the same for the same arguments on every run.
+    static func noise(_ x: Double, seed: Double = 0) -> Double {
+        let k = x.rounded(.down)
+        let a = rand([seed, k]) * 2 - 1
+        let b = rand([seed, k + 1]) * 2 - 1
+        return a + (b - a) * smoothstep(0, 1, x - k)
+    }
+
     /// The functions every expression may call, Table T02.
     static let functions: [String: Function] = {
         func one(_ name: String, _ gives: String, _ f: @escaping (Double) throws -> Double) -> (String, Function) {
@@ -935,6 +1084,16 @@ public enum Bingo {
                 guard !v.isEmpty else { throw Refusal(text: "takes one or more numbers, not nothing") }
                 return .number(rand(try numbers(v, nil, "one or more numbers")))
             }),
+            ("noise", Function(signature: "noise(x, seed)", gives: "a number from -1 to 1 that changes smoothly with `x`, the same for the same arguments every time; `seed` may be left out") { v, _ in
+                guard v.count == 1 || v.count == 2 else { throw Refusal(text: "takes one or two numbers, not \(described(v))") }
+                let n = try numbers(v, nil, "one or two numbers")
+                return .number(noise(n[0], seed: n.count == 2 ? n[1] : 0))
+            }),
+            // `ease` takes a curve's name in quotes, which is not a value, so `Context.call` reads it before any value
+            // is worked out (`Context.ease`); its row is here for the listing and the names a refusal offers.
+            ("ease", Function(signature: "ease('name', f)", gives: "a named curve's value at `f`, held from 0 to 1; the names `liven curves` lists") { _, _ in
+                throw Refusal(text: "takes a curve's name in quotes and a number")
+            }),
             one("sin", "the sine of an angle in degrees") { sine($0) },
             one("cos", "the cosine of an angle in degrees") { cosine($0) },
             one("abs", "the number without its sign") { Swift.abs($0) },
@@ -945,6 +1104,41 @@ public enum Bingo {
                 return x.squareRoot()
             },
             one("exp", "e to the power of a number") { Foundation.exp($0) },
+            one("sign", "-1, 0 or 1, as the number is below, at or above 0") { $0 > 0 ? 1 : $0 < 0 ? -1 : 0 },
+            ("x", Function(signature: "x(p)", gives: "a point's x") { v, _ in .number(try points(v, 1, "one point")[0].x) }),
+            ("y", Function(signature: "y(p)", gives: "a point's y") { v, _ in .number(try points(v, 1, "one point")[0].y) }),
+            ("angle", Function(signature: "angle(p)", gives: "a point's direction in degrees, 0 to the right and 90 down; `polar(len(p), angle(p))` is `p`") { v, _ in
+                let p = try points(v, 1, "one point")[0]
+                return .number(direction(p.x, p.y))
+            }),
+            ("unit", Function(signature: "unit(p)", gives: "the point of length 1 in a point's direction, `[0, 0]` for `[0, 0]`") { v, _ in
+                let p = try points(v, 1, "one point")[0]
+                let l = hypot(p.x, p.y)
+                return l == 0 ? .point(0, 0) : .point(p.x / l, p.y / l)
+            }),
+            ("dot", Function(signature: "dot(a, b)", gives: "two points' dot product, `ax·bx + ay·by`") { v, _ in
+                let p = try points(v, 2, "two points")
+                return .number(p[0].x * p[1].x + p[0].y * p[1].y)
+            }),
+            ("dist", Function(signature: "dist(a, b)", gives: "the distance between two points, `len(a - b)`") { v, _ in
+                let p = try points(v, 2, "two points")
+                return .number(hypot(p[0].x - p[1].x, p[0].y - p[1].y))
+            }),
+            ("smooth", Function(signature: "smooth(lo, hi, x)", gives: "0 below `lo`, 1 above `hi`, eased between") { v, _ in
+                let n = try numbers(v, 3, "three numbers")
+                return .number(smoothstep(n[0], n[1], n[2]))
+            }),
+            ("mod", Function(signature: "mod(a, b)", gives: "the remainder of `a / b`, with the sign of `b`") { v, _ in
+                let n = try numbers(v, 2, "two numbers")
+                guard n[1] != 0 else { throw Refusal(text: "takes a `b` that is not 0") }
+                var r = fmod(n[0], n[1])
+                if r != 0, (r < 0) != (n[1] < 0) { r += n[1] }
+                return .number(r == 0 ? 0 : r)
+            }),
+            ("pow", Function(signature: "pow(a, b)", gives: "`a` to the power `b`") { v, _ in
+                let n = try numbers(v, 2, "two numbers")
+                return .number(Foundation.pow(n[0], n[1]))
+            }),
             ("len", Function(signature: "len(p)", gives: "a point's length, its distance from [0, 0]") { v, _ in
                 guard v.count == 1, case .point(let x, let y) = v[0] else { throw Refusal(text: "takes one point, not \(described(v))") }
                 return .number(hypot(x, y))
@@ -972,7 +1166,8 @@ public enum Bingo {
     }()
 
     /// The order `liven bingo` lists the functions in, Table T02's.
-    static let functionOrder = ["polar", "turn", "spread", "grid", "rand", "sin", "cos", "abs", "min", "max", "mix", "clamp", "round", "floor", "sqrt", "exp", "len"]
+    static let functionOrder = ["polar", "turn", "spread", "grid", "rand", "sin", "cos", "abs", "min", "max", "mix", "clamp", "round", "floor", "sqrt", "exp", "len",
+                                "x", "y", "angle", "unit", "dot", "dist", "smooth", "mod", "pow", "sign", "noise", "ease"]
 
     // MARK: - The listing
 
@@ -989,6 +1184,8 @@ public enum Bingo {
             "  comparisons  < <= > >= == !=, giving 1 or 0",
             "  choice       if <cond> then <a> else <b>, a cond not 0 is true",
             "  calls        name(a, b, …)",
+            "  total        sum(k, count, formula): formula worked out with k from 0 to count - 1, and added;",
+            "               numbers alone or points alone, count a whole number from 0 to 1,000; the one repetition",
             "",
             "Names:",
             "  i, n         the copy and the count, under `each`",
@@ -1007,6 +1204,7 @@ public enum Bingo {
             lines.append("  " + f.signature.padding(toLength: width, withPad: " ", startingAt: 0) + "  " + f.gives)
         }
         lines += [
+            "  ease's first value is a curve's name in quotes, as `ease('out-cubic', t / 2)`; a spring or a bezier has no spelling here.",
             "",
             "each = n on a [[shape]] or a group makes n copies of it, with i from 0 to n - 1; an `id` names them",
             "  <id>-1 to <id>-n, and they take consecutive places in the draw order and in `index`.",
@@ -1016,6 +1214,7 @@ public enum Bingo {
             "  let r = 300",
             "  fn odd(k) = k - 2 * floor(k / 2)",
             "  \"\"\"",
+            "  A `let` or `fn` may take a function's name; in that file the name is its own.",
             "",
             "A text that begins with = is written ==: `text = \"== 4\"` draws `= 4`.",
             "",
@@ -1027,6 +1226,7 @@ public enum Bingo {
             "  land('name', k)   when its arrival ends, in seconds",
             "  leave('name', k)  when it leaves the frame",
             "  A name is quoted, a thing's `id` or a group's name; a thing may not read itself, through others or not.",
+            "  A copy may be a sum's index: `sum(k, 4, at('boid', k)) * 0.25` is where four boids' centre is.",
             "",
             "A ring of 16:",
             "  [[shape]]",

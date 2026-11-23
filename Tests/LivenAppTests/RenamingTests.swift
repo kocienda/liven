@@ -304,4 +304,37 @@ final class RenamingTests: XCTestCase {
         guard case .saved(_, _) = Editing.undo(step, on: file, check: draws) else { return XCTFail("not undone") }
         XCTAssertEqual(try String(contentsOf: scene, encoding: .utf8), text)
     }
+
+    /// A thing named for a curve: its rename carries every reader that names it, and no `ease` that names the curve.
+    func testARenameLeavesAnEasesCurveAlone() throws {
+        let text = #"""
+            size = [800, 600]
+            end = 2
+            bingo = """
+            let bounced = ease('back', 0.5) + x(at('back'))
+            """
+
+            [[shape]]
+            kind = "disc"
+            id = "back"
+            at = [400, 300]
+            size = 10
+
+            [[shape]]
+            kind = "disc"
+            at = [200, 200]
+            size = 10
+            frame = { at = "= at('back') + [ease('back', t / 2) * 100, bounced * 0]" }
+
+            """#
+        try Data(text.utf8).write(to: scene)
+        let (file, step) = try renamed("shape[0]", to: "front")
+        let want = text
+            .replacingOccurrences(of: "id = \"back\"", with: "id = \"front\"")
+            .replacingOccurrences(of: "at('back')", with: "at('front')")
+        XCTAssertEqual(try String(contentsOf: scene, encoding: .utf8), want)
+        XCTAssertTrue(want.contains("ease('back', 0.5)") && want.contains("ease('back', t / 2)"))
+        guard case .saved(_, _) = Editing.undo(step, on: file, check: draws) else { return XCTFail("not undone") }
+        XCTAssertEqual(try String(contentsOf: scene, encoding: .utf8), text)
+    }
 }
