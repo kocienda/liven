@@ -105,6 +105,10 @@ Make a 1080×1920 scene, 8 seconds long, that shows off physics. Turn on gravity
 Check it with liven check, and show me a strip from 0 to 8 seconds.
 
 
+## bingo: past
+
+Make a scene of a comet and its followers. A bright amber disc, the comet, travels a big figure-eight loop across the frame over 6 seconds and leaves a fading trail with echo (10 copies, gap 0.03). Six smaller teal discs follow it with ago, each a little further behind and a little smaller than the one before, so they read as a tail. Add a red ball that drops from the top under physics at 1 s and bounces on the floor. Give it an echo too, and add one grey disc whose frame formula stands it where the ball was half a second ago. Put a beat called apex at 2.5 s and a small white marker that stays at the comet’s place at that beat, using at_time(apex, at('comet')). Check the scene with liven check, then show me a strip of frames from 0 to 6 s.
+
 
 -----
 
