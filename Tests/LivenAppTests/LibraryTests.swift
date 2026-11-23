@@ -53,8 +53,10 @@ final class LibraryTests: XCTestCase {
         XCTAssertEqual(SidebarWidth.clamp(10), SidebarWidth.least)
         // At its narrowest the sidebar's status bar still shows STATE, TIME and CONTEXT.
         let tokens = UnderlingTokens.standard
-        XCTAssertGreaterThanOrEqual(SidebarWidth.least, UnderlingStatusBarView.leastWidth(tokens))
-        XCTAssertEqual(UnderlingStatusCell.shown(in: SidebarWidth.least - 16, widths: tokens.cellWidths, zero: tokens.cellZero,
+        // The bar is the sidebar less its line, and shows its cells in its own width less 16 of margin.
+        let bar = SidebarWidth.least - SidebarWidth.line
+        XCTAssertGreaterThanOrEqual(bar, UnderlingStatusBarView.leastWidth(tokens))
+        XCTAssertEqual(UnderlingStatusCell.shown(in: bar - 16, widths: tokens.cellWidths, zero: tokens.cellZero,
                                                  gap: tokens.cellGap), UnderlingStatusCell.allCases)
         settings.stylesFolder = scratch.appendingPathComponent("old-styles", isDirectory: true)
         settings.libraryFolder = library.folder

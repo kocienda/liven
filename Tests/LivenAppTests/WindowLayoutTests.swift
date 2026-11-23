@@ -9,9 +9,11 @@ final class WindowLayoutTests: XCTestCase {
         let opening = WindowLayout.opening(screen: CGSize(width: 2000, height: 1200), sidebarShown: true,
                                            inspectorShown: true, inspector: 286, least: least)
         // 1300 across at most and 55% of the screen down (the user's call, 2026-11-22: 1500 and 85% opened too big):
-        // the sidebar 6/21 of it, the canvas 11/21, the inspector as wide as its panes.
-        XCTAssertEqual(opening.sidebar, 371)
-        XCTAssertEqual(opening.content.width, 371 + 681 + 286)
+        // the sidebar 6/21 of it, the canvas 11/21, the inspector as wide as its panes; the sidebar never under its
+        // least, the width its status bar needs for all three cells (the user's call, 2026-11-23).
+        let sidebar = max(371, SidebarWidth.least)
+        XCTAssertEqual(opening.sidebar, sidebar)
+        XCTAssertEqual(opening.content.width, sidebar + 681 + 286)
         XCTAssertEqual(opening.content.height, 660)
     }
 

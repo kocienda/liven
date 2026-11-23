@@ -58,7 +58,7 @@ final class SidebarView: NSView {
             line.topAnchor.constraint(equalTo: topAnchor),
             line.bottomAnchor.constraint(equalTo: bottomAnchor),
             line.trailingAnchor.constraint(equalTo: trailingAnchor),
-            line.widthAnchor.constraint(equalToConstant: 1),
+            line.widthAnchor.constraint(equalToConstant: SidebarWidth.line),
             edge.topAnchor.constraint(equalTo: topAnchor),
             edge.bottomAnchor.constraint(equalTo: bottomAnchor),
             edge.centerXAnchor.constraint(equalTo: line.centerXAnchor),
