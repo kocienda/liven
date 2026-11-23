@@ -37,10 +37,14 @@ public protocol UnderlingCompletionProvider: AnyObject {
     func isNameCharacter(_ c: unichar) -> Bool
     /// Frames of a looping preview, `side` points square at `scale`; called off the main thread; empty for none.
     func previewFrames(for item: UnderlingCompletionItem, side: CGFloat, scale: CGFloat) -> [CGImage]
+    /// Which of an item's `count` frames a row shows still, when it is not the highlighted one; the last unless the
+    /// provider says otherwise.
+    func restingFrame(for item: UnderlingCompletionItem, count: Int) -> Int
 }
 
 public extension UnderlingCompletionProvider {
     func isNameCharacter(_ c: unichar) -> Bool { UnderlingCompletion.isNameCharacter(c) }
+    func restingFrame(for item: UnderlingCompletionItem, count: Int) -> Int { count - 1 }
 }
 
 public enum UnderlingCompletion {

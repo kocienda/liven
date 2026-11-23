@@ -56,6 +56,11 @@ public final class MotionCompletion: UnderlingCompletionProvider {
         return MotionPreview.times(until: drawing.until).compactMap { try? drawing.image(at: $0, scale: pixels, ground: true) }
     }
 
+    /// A leave move rests on its first frame, the shape still standing; every other move and curve on its last.
+    public func restingFrame(for item: UnderlingCompletionItem, count: Int) -> Int {
+        item.section == Self.leave ? 0 : count - 1
+    }
+
     /// A duration as the list writes it: `0.45`, `1`.
     static func seconds(_ t: Double) -> String {
         var s = String(format: "%.2f", t)

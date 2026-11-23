@@ -28,6 +28,16 @@ final class MotionCompletionTests: XCTestCase {
         XCTAssertFalse(completion.knows("poop"))
     }
 
+    func testARowAtRestShowsTheShapeStanding() {
+        let items = completion.items()
+        let fadeOut = items.first { $0.name == "fade-out" }!
+        let pop = items.first { $0.name == "pop" }!
+        let spring = items.first { $0.name == "spring" && $0.section == MotionCompletion.curves }!
+        XCTAssertEqual(completion.restingFrame(for: fadeOut, count: 24), 0)
+        XCTAssertEqual(completion.restingFrame(for: pop, count: 24), 23)
+        XCTAssertEqual(completion.restingFrame(for: spring, count: 24), 23)
+    }
+
     func testAMovesPreviewIsASceneThatUsesIt() throws {
         let pop = try XCTUnwrap(try MotionCatalog(folders: []).move(named: "pop"))
         let text = MotionPreview.scene(for: pop)

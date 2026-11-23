@@ -1,8 +1,9 @@
 // The list a completion offers, in a panel of its own under the caret's line: rows grouped under their sections, each
 // with a small looping preview, the name in the entry's face and its one line in the muted tone, the highlighted row
 // on the selection colour. It never takes focus from the entry; the entry's keys move the highlight and accept, and a
-// click on a row accepts it. Previews are asked of the provider once per name and size, off the main thread, and
-// every visible row cycles its frames on one shared timer.
+// click on a row accepts it. Previews are asked of the provider once per name and size, off the main thread; the
+// highlighted row loops its frames on the panel's timer, from its first each time the highlight moves to it, and every
+// other row shows the one frame its provider calls its rest.
 import AppKit
 
 /// The frames of each preview, kept by name and pixel size, asked for once each.
@@ -42,7 +43,7 @@ final class UnderlingCompletionListView: NSView {
     weak var provider: UnderlingCompletionProvider?
     var onAccept: ((Int) -> Void)?
     let cache = UnderlingPreviewCache()
-    /// The frame every looping preview shows now.
+    /// The frame the highlighted row's preview shows now, counted from when the highlight moved to it.
     var tick = 0
 
     enum Line { case heading(String), row(Int) }
@@ -55,6 +56,7 @@ final class UnderlingCompletionListView: NSView {
 
     /// Lays the rows out for a state: a heading wherever the section changes.
     func show(_ state: UnderlingCompletionState) {
+        if state.highlighted != self.state.highlighted || state.items.map(\.name) != self.state.items.map(\.name) { tick = 0 }
         self.state = state
         var lines: [(Line, CGFloat, CGFloat)] = []
         var y: CGFloat = 4
@@ -100,7 +102,7 @@ final class UnderlingCompletionListView: NSView {
                     NSBezierPath(roundedRect: row, xRadius: 5, yRadius: 5).fill()
                 }
                 let picture = NSRect(x: 10, y: entry.y + (entry.height - Self.preview) / 2, width: Self.preview, height: Self.preview)
-                drawPreview(item, in: picture, scale: scale)
+                drawPreview(item, in: picture, scale: scale, playing: index == state.highlighted)
                 let highlighted = index == state.highlighted
                 let left = picture.maxX + 10
                 let width = bounds.width - left - 10
@@ -121,14 +123,15 @@ final class UnderlingCompletionListView: NSView {
         }
     }
 
-    private func drawPreview(_ item: UnderlingCompletionItem, in rect: NSRect, scale: CGFloat) {
+    private func drawPreview(_ item: UnderlingCompletionItem, in rect: NSRect, scale: CGFloat, playing: Bool) {
         let well = NSBezierPath(roundedRect: rect, xRadius: 4, yRadius: 4)
         tokens.codeBackground.setFill()
         well.fill()
         guard let provider, let frames = cache.frames(for: item, side: Self.preview, scale: scale, provider: provider,
                                                       ready: { [weak self] in self?.needsDisplay = true }),
               !frames.isEmpty, let context = NSGraphicsContext.current?.cgContext else { return }
-        let image = frames[tick % frames.count]
+        let rest = min(max(provider.restingFrame(for: item, count: frames.count), 0), frames.count - 1)
+        let image = frames[playing ? tick % frames.count : rest]
         context.saveGState()
         well.addClip()
         // The view is flipped; an image is drawn the right way up by flipping it back about its own rect.
@@ -213,13 +216,13 @@ public final class UnderlingCompletionPanel: NSPanel {
         orderOut(nil)
     }
 
-    /// One 24 fps timer advances every visible row's preview.
+    /// One 24 fps timer advances the highlighted row's preview, the one row it redraws.
     private func startTimer() {
         guard timer == nil else { return }
         let timer = Timer(timeInterval: 1.0 / 24, repeats: true) { [weak self] _ in
             guard let self else { return }
             self.list.tick += 1
-            self.list.setNeedsDisplay(self.list.visibleRect)
+            if let row = self.list.rect(ofRow: self.list.state.highlighted) { self.list.setNeedsDisplay(row) }
         }
         RunLoop.main.add(timer, forMode: .common)
         self.timer = timer

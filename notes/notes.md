@@ -1,3 +1,22 @@
+
+## Features.
+- the model's first responses seem to show that it has *absolutely no idea what Liven is*. Its first responses are like, "Hmmm... how do I draw something?". Can we do better somehow?
+- full font support
+- collision detection: would that also be a potential use for *bingo*, a scripting language for the app?
+- transition of colors
+- would some kind of Keynote-style magic move (or equivalent) simplify how the model can think about setting up more complex transitions between scenes?
+
+
+
+## Bugs/Missing
+- min size of prompt/transcript must be sized to fit all the status bar items
+- ⌃⌘I should pop the AI settings (like in Tug)
+- Style items in the inspector hug the right margin too closely. need more air.
+
+
+-----
+
+
 You know what? I freaking *loved* working in Macromedia Director back in the day. This feels a little like it, and to the extent that it does, *I am down for it*. 
 But... can we lean in more to the ethos of Director? You know:
 - beefing up the timeline
