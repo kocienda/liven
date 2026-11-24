@@ -1,0 +1,32 @@
+# The carved look by night: the same drawings as pieces of hide lying on Liven's dark ground.
+# Only the ground and the letters change; a bare part keeps the hide's color.
+
+name = "night"
+
+[ground]
+color = "#1c1c1e"
+line = "#3a3a3c"
+pattern = "dots"
+pitch = 40.0
+line_alpha = 0.7
+line_width = 1.5
+
+[palette]
+hide = "#d39a55"
+line = "#55300f"
+edge = "#f7dcaa"
+letter = "#f6efe0"
+cobalt = "#2a55c4"
+barn = "#cf3b2b"
+sun = "#f4c62e"
+leaf = "#2e9457"
+peony = "#e79ab8"
+cream = "#f6efe0"
+walnut = "#8a5630"
+coal = "#33291f"
+
+[shadow]
+alpha = 0.0
+
+[type]
+font = "IBMPlexSerif-Bold"

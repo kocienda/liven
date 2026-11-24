@@ -1,0 +1,729 @@
+# Carved, pushed to likeness: three people long out of anyone's rights, each a bust in an oval as the
+# leather map frames its figures. The same rules as the objects: one cut line, bare hide for skin, plain
+# paint for hair, hat and coat, rows of marks for beard, fringe and pleats, a name and dates beneath.
+# A likeness is carried by a few known things: a hat, a beard, a collar. The face itself stays plain.
+
+size = [1920, 1080]
+
+[style]
+name = "styles/hide.toml"
+
+[template.cut]
+kind = "path"
+stroke = "line"
+stroke_width = 6
+
+[template.fine]            # a face's lines
+kind = "path"
+stroke = "line"
+stroke_width = 4
+
+[template.mark]
+kind = "rect"
+radius = 2
+color = "line"
+
+[template.name]
+kind = "text"
+tracking = 160
+color = "letter"
+at = [0, 246]
+size = [420, 26]
+
+[template.dates]
+kind = "text"
+font = "IBMPlexSerif-Italic"
+tracking = 60
+color = "letter"
+at = [0, 280]
+size = [420, 20]
+
+[group.lincoln]
+at = [360, 560]
+scale = 1.4
+[group.napoleon]
+at = [960, 560]
+scale = 1.4
+[group.shakespeare]
+at = [1560, 560]
+scale = 1.4
+
+[[shape]]
+kind = "text"
+text = "I   Carved, to a likeness"
+align = "left"
+color = "edge"
+at = [113, 103.5]
+size = [1400, 64]
+
+[[shape]]
+kind = "text"
+text = "I   Carved, to a likeness"
+align = "left"
+color = "letter"
+at = [110, 100]
+size = [1400, 64]
+
+[[shape]]
+kind = "text"
+text = "a hat, a beard, a collar: the face itself stays plain"
+font = "IBMPlexSerif-Regular"
+align = "left"
+color = "letter"
+at = [110, 168]
+size = [1500, 34]
+
+# =================================================================== Lincoln
+
+[[shape]]
+in = "lincoln"
+kind = "disc"
+fill = false
+stroke = "edge"
+stroke_width = 4
+at = [3, 3.5]
+size = [330, 400]
+
+[[shape]]
+in = "lincoln"
+kind = "disc"
+id = "lincoln-oval"
+color = "hide"
+stroke = "line"
+stroke_width = 6
+at = [0, 0]
+size = [330, 400]
+
+[[shape]]
+in = "lincoln"
+kind = "disc"
+fill = false
+stroke = "line"
+stroke_width = 3
+dash = [9, 8]
+at = [0, 0]
+size = [304, 374]
+
+[[shape]]                  # the coat
+in = "lincoln"
+like = "cut"
+box = [340, 120]
+d = "M 0 120 Q 6 40 82 16 L 130 2 L 170 50 L 212 0 L 260 18 Q 334 42 340 120 Z"
+color = "coal"
+clip = "lincoln-oval"
+at = [0, 140]
+size = [340, 120]
+
+[[shape]]                  # the lapels, scratched into the coat
+in = "lincoln"
+like = "fine"
+box = [340, 120]
+d = "M 130 4 L 108 72 L 150 120 M 212 2 L 232 74 L 190 120"
+stroke = "edge"
+clip = "lincoln-oval"
+at = [0, 140]
+size = [340, 120]
+
+[[shape]]                  # the shirt
+in = "lincoln"
+like = "cut"
+box = [90, 60]
+d = "M 2 2 Q 45 14 88 0 L 46 58 Z"
+color = "cream"
+stroke_width = 5
+at = [0, 108]
+size = [90, 60]
+
+[[shape]]                  # the neck
+in = "lincoln"
+like = "cut"
+box = [60, 60]
+d = "M 4 0 L 2 46 Q 30 60 58 46 L 56 0 Z"
+color = "hide"
+stroke_width = 5
+at = [0, 66]
+size = [60, 60]
+
+[[shape]]                  # the bow tie
+in = "lincoln"
+like = "cut"
+box = [70, 30]
+d = "M 2 2 L 30 13 L 3 28 Z M 68 3 L 40 14 L 67 27 Z M 29 8 H 41 V 21 H 29 Z"
+color = "coal"
+stroke_width = 4
+at = [0, 104]
+size = [70, 30]
+
+[[shape]]                  # the ears
+in = "lincoln"
+like = "cut"
+box = [160, 50]
+d = "M 22 4 Q 0 0 2 26 Q 5 46 24 40 Z M 138 4 Q 160 2 158 26 Q 154 47 136 41 Z"
+color = "hide"
+stroke_width = 5
+at = [0, -14]
+size = [160, 50]
+
+[[shape]]                  # the face, long
+in = "lincoln"
+like = "cut"
+box = [124, 160]
+d = "M 4 16 Q 0 76 12 116 Q 26 154 62 156 Q 98 154 111 114 Q 124 76 119 14 Q 92 0 62 2 Q 30 0 4 16 Z"
+color = "hide"
+at = [0, -6]
+size = [124, 160]
+
+[[shape]]                  # the beard: round the jaw, and no moustache
+in = "lincoln"
+like = "cut"
+box = [124, 104]
+d = "M 3 2 Q 0 40 13 62 Q 30 100 62 104 Q 94 100 110 62 Q 124 40 120 0 L 107 8 Q 106 42 92 58 Q 76 72 62 72 Q 48 72 32 58 Q 18 42 17 8 Z"
+color = "walnut"
+stroke_width = 5
+at = [0, 34]
+size = [124, 104]
+
+[[shape]]
+in = "lincoln"
+like = "mark"
+each = 11
+at = ["= cos(14 + i * 15.2) * 49", "= 22 + sin(14 + i * 15.2) * 56"]
+tilt = "= 14 + i * 15.2 - 90 + (rand(i, 21) - 0.5) * 20"
+size = [4, "= 11 + rand(i, 22) * 6"]
+
+[[shape]]                  # the hair at the temples
+in = "lincoln"
+like = "cut"
+box = [136, 80]
+d = "M 12 0 Q 0 40 8 80 L 20 74 Q 16 40 26 4 Z M 124 0 Q 136 40 128 78 L 116 74 Q 120 40 110 4 Z"
+color = "walnut"
+stroke_width = 5
+at = [0, -52]
+size = [136, 80]
+
+[[shape]]                  # brows, heavy
+in = "lincoln"
+like = "cut"
+box = [100, 20]
+d = "M 2 14 Q 20 0 40 10 M 60 10 Q 80 2 98 15"
+at = [0, -50]
+size = [100, 20]
+
+[[shape]]                  # eyes
+in = "lincoln"
+like = "fine"
+box = [100, 20]
+d = "M 8 10 Q 20 0 32 10 Q 20 16 8 10 Z M 68 10 Q 80 1 92 10 Q 80 16 68 10 Z"
+color = "cream"
+stroke_width = 3
+at = [0, -32]
+size = [100, 20]
+
+[[shape]]
+in = "lincoln"
+kind = "disc"
+each = 2
+color = "line"
+at = ["= -30 + i * 60", -32]
+size = 8
+
+[[shape]]                  # the nose, the creases, the mouth, the brow's lines
+in = "lincoln"
+like = "fine"
+box = [100, 110]
+d = "M 46 12 L 41 60 Q 50 70 61 60 M 16 52 Q 8 70 18 86 M 84 52 Q 92 70 83 86 M 30 86 Q 50 81 70 87 M 40 96 H 60 M 22 0 Q 50 -5 78 1"
+at = [0, 4]
+size = [100, 110]
+
+[[shape]]                  # the mole
+in = "lincoln"
+kind = "disc"
+color = "line"
+at = [33, 12]
+size = 6
+
+[[shape]]                  # the hat: a brim, a tall crown, a band
+in = "lincoln"
+like = "cut"
+box = [136, 104]
+d = "M 8 100 L 2 8 Q 68 -6 134 8 L 126 100 Q 68 88 8 100 Z"
+color = "coal"
+at = [0, -148]
+size = [136, 104]
+
+[[shape]]
+in = "lincoln"
+like = "cut"
+box = [136, 104]
+d = "M 7 78 Q 68 66 127 78 L 126 100 Q 68 88 8 100 Z"
+color = "barn"
+stroke_width = 5
+at = [0, -148]
+size = [136, 104]
+
+[[shape]]
+in = "lincoln"
+like = "cut"
+box = [200, 36]
+d = "M 6 14 Q 100 -8 194 14 Q 202 26 190 30 Q 100 10 10 30 Q -2 26 6 14 Z"
+color = "coal"
+at = [0, -92]
+size = [200, 36]
+
+[[shape]]
+in = "lincoln"
+kind = "rect"
+each = 5
+radius = 2
+color = "edge"
+at = ["= -40 + i * 20", "= -166 + (rand(i, 23) - 0.5) * 8"]
+tilt = "= (rand(i, 24) - 0.5) * 16"
+size = [3, "= 26 + rand(i, 25) * 14"]
+
+[[shape]]
+in = "lincoln"
+like = "name"
+text = "A. LINCOLN"
+
+[[shape]]
+in = "lincoln"
+like = "dates"
+text = "1809 – 1865"
+
+# =================================================================== Napoleon
+
+[[shape]]
+in = "napoleon"
+kind = "disc"
+fill = false
+stroke = "edge"
+stroke_width = 4
+at = [3, 3.5]
+size = [330, 400]
+
+[[shape]]
+in = "napoleon"
+kind = "disc"
+id = "napoleon-oval"
+color = "hide"
+stroke = "line"
+stroke_width = 6
+at = [0, 0]
+size = [330, 400]
+
+[[shape]]
+in = "napoleon"
+kind = "disc"
+fill = false
+stroke = "line"
+stroke_width = 3
+dash = [9, 8]
+at = [0, 0]
+size = [304, 374]
+
+[[shape]]                  # the coat
+in = "napoleon"
+like = "cut"
+box = [340, 120]
+d = "M 0 120 Q 8 38 84 18 L 134 4 L 170 30 L 208 2 L 258 20 Q 332 40 340 120 Z"
+color = "cobalt"
+clip = "napoleon-oval"
+at = [0, 140]
+size = [340, 120]
+
+[[shape]]                  # the white front
+in = "napoleon"
+like = "cut"
+box = [100, 120]
+d = "M 12 4 L 50 32 L 88 2 L 100 120 H 0 Z"
+color = "cream"
+stroke_width = 5
+clip = "napoleon-oval"
+at = [0, 140]
+size = [100, 120]
+
+[[shape]]                  # its buttons, two rows
+in = "napoleon"
+kind = "disc"
+each = 3
+color = "sun"
+stroke = "line"
+stroke_width = 3
+at = ["= -30 - i * 3", "= 128 + i * 24"]
+size = 13
+
+[[shape]]
+in = "napoleon"
+kind = "disc"
+each = 3
+color = "sun"
+stroke = "line"
+stroke_width = 3
+at = ["= 30 + i * 3", "= 126 + i * 24"]
+size = 13
+
+[[shape]]                  # the epaulettes and their fringe
+in = "napoleon"
+like = "cut"
+box = [300, 50]
+d = "M 2 30 Q 34 2 70 10 L 62 40 Q 30 34 6 50 Z M 298 28 Q 266 0 230 10 L 238 40 Q 270 34 294 50 Z"
+color = "sun"
+stroke_width = 5
+at = [0, 116]
+size = [300, 50]
+
+[[shape]]
+in = "napoleon"
+like = "mark"
+each = 5
+at = ["= -134 + i * 11", "= 150 - i * 3"]
+tilt = "= 8 + (rand(i, 31) - 0.5) * 16"
+size = [4, "= 13 + rand(i, 32) * 6"]
+
+[[shape]]
+in = "napoleon"
+like = "mark"
+each = 5
+at = ["= 134 - i * 11", "= 150 - i * 3"]
+tilt = "= -8 + (rand(i, 33) - 0.5) * 16"
+size = [4, "= 13 + rand(i, 34) * 6"]
+
+[[shape]]                  # the star on his coat
+in = "napoleon"
+like = "cut"
+box = [60, 60]
+d = "M 30 0 L 37 23 L 60 30 L 37 37 L 30 60 L 23 37 L 0 30 L 23 23 Z"
+color = "barn"
+stroke_width = 3
+tilt = 10
+at = [84, 156]
+size = [30, 30]
+
+[[shape]]                  # the collar
+in = "napoleon"
+like = "cut"
+box = [96, 50]
+d = "M 2 2 Q 48 22 94 0 L 88 34 Q 48 52 8 36 Z"
+color = "barn"
+stroke_width = 5
+at = [0, 86]
+size = [96, 50]
+
+[[shape]]                  # the ears
+in = "napoleon"
+like = "cut"
+box = [156, 46]
+d = "M 22 4 Q 0 0 2 24 Q 5 44 24 38 Z M 134 4 Q 156 2 154 24 Q 150 44 132 38 Z"
+color = "hide"
+stroke_width = 5
+at = [0, -12]
+size = [156, 46]
+
+[[shape]]                  # the face, round
+in = "napoleon"
+like = "cut"
+box = [124, 146]
+d = "M 5 34 Q 0 84 15 114 Q 34 144 62 145 Q 92 144 109 112 Q 124 84 119 32 Q 116 2 62 1 Q 8 2 5 34 Z"
+color = "hide"
+at = [0, -6]
+size = [124, 146]
+
+[[shape]]                  # rosy cheeks
+in = "napoleon"
+kind = "disc"
+each = 2
+color = "peony"
+at = ["= -36 + i * 72", 16]
+size = 24
+
+[[shape]]                  # the lock of hair on his brow
+in = "napoleon"
+like = "cut"
+box = [60, 50]
+d = "M 34 0 Q 6 14 20 44 Q 30 26 52 6 Z M 4 4 Q 0 24 10 36 Q 12 20 18 6 Z"
+color = "walnut"
+stroke_width = 4
+at = [-2, -56]
+size = [60, 50]
+
+[[shape]]                  # brows, eyes
+in = "napoleon"
+like = "fine"
+box = [100, 20]
+d = "M 4 12 Q 20 2 38 10 M 62 10 Q 80 2 96 13"
+stroke_width = 5
+at = [0, -38]
+size = [100, 20]
+
+[[shape]]
+in = "napoleon"
+like = "fine"
+box = [100, 20]
+d = "M 8 10 Q 20 0 32 10 Q 20 17 8 10 Z M 68 10 Q 80 1 92 10 Q 80 17 68 10 Z"
+color = "cream"
+stroke_width = 3
+at = [0, -22]
+size = [100, 20]
+
+[[shape]]
+in = "napoleon"
+kind = "disc"
+each = 2
+color = "line"
+at = ["= -29 + i * 60", -22]
+size = 8
+
+[[shape]]                  # the nose, the small mouth, the chin
+in = "napoleon"
+like = "fine"
+box = [100, 100]
+d = "M 47 6 L 43 44 Q 51 53 60 44 M 36 66 Q 50 73 64 66 M 43 76 H 57 M 50 90 V 97"
+at = [0, 8]
+size = [100, 100]
+
+[[shape]]                  # the hat, worn across
+in = "napoleon"
+like = "cut"
+box = [310, 100]
+d = "M 4 82 Q 34 18 155 2 Q 276 18 306 80 Q 232 62 155 94 Q 78 62 4 82 Z"
+color = "coal"
+at = [0, -112]
+size = [310, 100]
+
+[[shape]]
+in = "napoleon"
+like = "fine"
+box = [310, 100]
+d = "M 22 70 Q 52 26 155 14 Q 258 26 288 68"
+stroke = "sun"
+stroke_width = 4
+dash = [10, 7]
+at = [0, -112]
+size = [310, 100]
+
+[[shape]]                  # the cockade
+in = "napoleon"
+kind = "disc"
+color = "barn"
+stroke = "line"
+stroke_width = 3
+at = [44, -116]
+size = 36
+
+[[shape]]
+in = "napoleon"
+kind = "disc"
+color = "cream"
+at = [44, -116]
+size = 22
+
+[[shape]]
+in = "napoleon"
+kind = "disc"
+color = "cobalt"
+at = [44, -116]
+size = 11
+
+[[shape]]
+in = "napoleon"
+like = "name"
+text = "NAPOLEON"
+
+[[shape]]
+in = "napoleon"
+like = "dates"
+text = "1769 – 1821"
+
+# =================================================================== Shakespeare
+
+[[shape]]
+in = "shakespeare"
+kind = "disc"
+fill = false
+stroke = "edge"
+stroke_width = 4
+at = [3, 3.5]
+size = [330, 400]
+
+[[shape]]
+in = "shakespeare"
+kind = "disc"
+id = "shakespeare-oval"
+color = "hide"
+stroke = "line"
+stroke_width = 6
+at = [0, 0]
+size = [330, 400]
+
+[[shape]]
+in = "shakespeare"
+kind = "disc"
+fill = false
+stroke = "line"
+stroke_width = 3
+dash = [9, 8]
+at = [0, 0]
+size = [304, 374]
+
+[[shape]]                  # the doublet
+in = "shakespeare"
+like = "cut"
+box = [340, 110]
+d = "M 0 110 Q 8 34 80 14 L 170 0 L 260 16 Q 332 36 340 110 Z"
+color = "barn"
+clip = "shakespeare-oval"
+at = [0, 146]
+size = [340, 110]
+
+[[shape]]
+in = "shakespeare"
+like = "fine"
+box = [340, 110]
+d = "M 170 4 Q 168 60 171 110"
+clip = "shakespeare-oval"
+at = [0, 146]
+size = [340, 110]
+
+[[shape]]
+in = "shakespeare"
+kind = "disc"
+each = 4
+color = "sun"
+stroke = "line"
+stroke_width = 3
+at = ["= 12 + (rand(i, 41) - 0.5) * 3", "= 122 + i * 20"]
+size = 12
+
+[[shape]]                  # the collar, wide and stiff, with its pleats
+in = "shakespeare"
+like = "cut"
+box = [210, 80]
+d = "M 12 2 Q 0 36 26 62 Q 105 84 184 60 Q 210 34 198 0 Q 105 34 12 2 Z"
+color = "cream"
+at = [0, 82]
+size = [210, 80]
+
+[[shape]]
+in = "shakespeare"
+like = "mark"
+each = 9
+at = ["= -72 + i * 18", "= 102 - abs(i - 4) * 3.5"]
+tilt = "= (4 - i) * 9 + (rand(i, 42) - 0.5) * 12"
+size = [4, "= 20 + rand(i, 43) * 6"]
+
+[[shape]]                  # the hair, at the sides only
+in = "shakespeare"
+like = "cut"
+box = [190, 120]
+d = "M 44 6 Q 2 10 4 66 Q 6 106 30 116 Q 44 96 40 56 Q 38 26 44 6 Z M 146 4 Q 188 10 186 66 Q 184 106 160 116 Q 146 96 150 56 Q 152 26 146 4 Z"
+color = "walnut"
+stroke_width = 5
+at = [0, -16]
+size = [190, 120]
+
+[[shape]]
+in = "shakespeare"
+like = "mark"
+each = 4
+at = ["= -76 + (rand(i, 44) - 0.5) * 6", "= -44 + i * 22"]
+tilt = "= 70 + (rand(i, 45) - 0.5) * 24"
+size = [3, 16]
+
+[[shape]]
+in = "shakespeare"
+like = "mark"
+each = 4
+at = ["= 76 + (rand(i, 46) - 0.5) * 6", "= -46 + i * 22"]
+tilt = "= -70 + (rand(i, 47) - 0.5) * 24"
+size = [3, 16]
+
+[[shape]]                  # the face, with its high bare brow
+in = "shakespeare"
+like = "cut"
+box = [124, 186]
+d = "M 8 78 Q 0 128 16 156 Q 34 184 62 185 Q 90 184 107 154 Q 124 128 117 76 Q 122 4 62 2 Q 4 4 8 78 Z"
+color = "hide"
+at = [0, -27]
+size = [124, 186]
+
+[[shape]]                  # brows, arched
+in = "shakespeare"
+like = "fine"
+box = [100, 20]
+d = "M 6 16 Q 22 0 40 12 M 60 12 Q 78 0 94 16"
+at = [0, -36]
+size = [100, 20]
+
+[[shape]]                  # eyes, heavy lidded
+in = "shakespeare"
+like = "fine"
+box = [100, 24]
+d = "M 6 12 Q 20 0 34 12 Q 20 20 6 12 Z M 66 12 Q 80 0 94 12 Q 80 20 66 12 Z"
+color = "cream"
+stroke_width = 3
+at = [0, -16]
+size = [100, 24]
+
+[[shape]]
+in = "shakespeare"
+kind = "disc"
+each = 2
+color = "line"
+at = ["= -30 + i * 60", -16]
+size = 9
+
+[[shape]]                  # the nose, and the lines of the brow
+in = "shakespeare"
+like = "fine"
+box = [100, 130]
+d = "M 47 74 L 42 112 Q 50 121 60 112 M 30 22 Q 50 17 70 22 M 36 36 Q 50 32 64 36"
+at = [0, -62]
+size = [100, 130]
+
+[[shape]]                  # the moustache and the little beard
+in = "shakespeare"
+like = "cut"
+box = [60, 56]
+d = "M 2 10 Q 16 -2 30 8 Q 44 -2 58 10 Q 44 16 30 13 Q 16 16 2 10 Z M 20 30 Q 30 25 40 30 Q 38 52 30 55 Q 22 52 20 30 Z"
+color = "walnut"
+stroke_width = 4
+at = [0, 36]
+size = [60, 56]
+
+[[shape]]                  # the ring in his ear
+in = "shakespeare"
+kind = "disc"
+fill = false
+stroke = "sun"
+stroke_width = 4
+at = [-68, 50]
+size = 15
+
+[[shape]]                  # the quill, out past the frame
+in = "shakespeare"
+like = "cut"
+box = [50, 150]
+d = "M 22 150 Q 20 110 24 84 Q 0 50 26 2 Q 50 50 30 84 Q 27 110 28 150 Z"
+color = "cream"
+stroke_width = 5
+tilt = 20
+at = [146, 70]
+size = [50, 150]
+
+[[shape]]
+in = "shakespeare"
+like = "mark"
+each = 4
+at = ["= 160 - i * 6", "= 22 + i * 17"]
+tilt = "= 62 + (rand(i, 48) - 0.5) * 14"
+size = [3, 15]
+
+[[shape]]
+in = "shakespeare"
+like = "name"
+text = "SHAKESPEARE"
+
+[[shape]]
+in = "shakespeare"
+like = "dates"
+text = "1564 – 1616"

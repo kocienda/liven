@@ -1,0 +1,603 @@
+# Drawing manner I, "Carved": Tooled and Gouged as one. Every line is a cut, dark and a little uneven, with
+# a light edge beside the outline. A part is bare hide or plain folk paint, and a thing is never all paint.
+# Texture is rows of tool marks, each struck a little off the last. Each thing carries its name.
+# Outlines are true at rest. A hand's wobble belongs to motion: see wobble.liven.
+
+size = [1920, 1080]
+
+[style]
+name = "styles/hide.toml"
+
+[template.cut]
+kind = "path"
+stroke = "line"
+stroke_width = 6
+
+[template.edge]
+kind = "path"
+stroke = "edge"
+stroke_width = 4
+
+[template.mark]
+kind = "rect"
+radius = 2
+color = "line"
+
+[template.name]
+kind = "text"
+tracking = 180
+color = "letter"
+at = [0, 152]
+size = [300, 19]
+
+[group.doc]
+at = [300, 430]
+scale = 1.25
+[group.folder]
+at = [740, 430]
+scale = 1.25
+[group.chat]
+at = [1180, 430]
+scale = 1.25
+[group.clock]
+at = [1620, 430]
+scale = 1.25
+[group.lock]
+at = [300, 810]
+scale = 1.25
+[group.gear]
+at = [740, 810]
+scale = 1.25
+[group.person]
+at = [1180, 810]
+scale = 1.25
+[group.rocket]
+at = [1620, 810]
+scale = 1.25
+
+[[shape]]
+kind = "text"
+text = "I   Carved"
+align = "left"
+color = "edge"
+at = [113, 123.5]
+size = [900, 64]
+
+[[shape]]
+kind = "text"
+text = "I   Carved"
+align = "left"
+color = "letter"
+at = [110, 120]
+size = [900, 64]
+
+[[shape]]
+kind = "text"
+text = "one cut line, bare hide or plain paint, marks struck in rows"
+font = "IBMPlexSerif-Regular"
+align = "left"
+color = "letter"
+at = [110, 190]
+size = [1500, 34]
+
+# ---- document: a painted page, a bare fold, a seal
+
+[[shape]]
+in = "doc"
+like = "edge"
+box = [180, 240]
+d = "M 18 0 H 120 L 180 60 V 222 Q 180 240 162 240 H 18 Q 0 240 0 222 V 18 Q 0 0 18 0 Z"
+at = [3, 3.5]
+size = [180, 240]
+
+[[shape]]
+in = "doc"
+like = "cut"
+box = [180, 240]
+d = "M 18 0 H 120 L 180 60 V 222 Q 180 240 162 240 H 18 Q 0 240 0 222 V 18 Q 0 0 18 0 Z"
+color = "cream"
+at = [0, 0]
+size = [180, 240]
+
+[[shape]]
+in = "doc"
+like = "cut"
+box = [180, 240]
+d = "M 120 0 L 180 60 H 136 Q 120 60 120 44 Z"
+color = "hide"
+at = [0, 0]
+size = [180, 240]
+
+[[shape]]
+in = "doc"
+like = "cut"
+box = [180, 240]
+d = "M 32 92 H 96 M 32 126 H 148 M 32 160 H 112"
+stroke_width = 5
+at = [0, 0]
+size = [180, 240]
+
+[[shape]]                  # the seal
+in = "doc"
+kind = "disc"
+color = "barn"
+stroke = "line"
+stroke_width = 5
+at = [48, 76]
+size = 46
+
+[[shape]]
+in = "doc"
+like = "mark"
+each = 8
+at = "= [48, 76] + polar(13, i * 45)"
+tilt = "= i * 45 + 90"
+size = [3, 9]
+
+[[shape]]
+in = "doc"
+like = "mark"
+each = 5
+at = ["= -58 + i * 13", "= 96 + (rand(i, 1) - 0.5) * 4"]
+tilt = "= (rand(i, 2) - 0.5) * 22"
+size = [4, 14]
+
+[[shape]]
+in = "doc"
+like = "name"
+text = "DOCUMENT"
+
+# ---- folder: bare hide, stitched, with a painted paper and a painted plate
+
+[[shape]]
+in = "folder"
+like = "edge"
+box = [240, 190]
+d = "M 0 20 Q 0 0 20 0 H 88 L 114 28 H 220 Q 240 28 240 48 V 170 Q 240 190 220 190 H 20 Q 0 190 0 170 Z"
+at = [3, 3.5]
+size = [240, 190]
+
+[[shape]]
+in = "folder"
+like = "cut"
+box = [240, 190]
+d = "M 0 20 Q 0 0 20 0 H 88 L 114 28 H 220 Q 240 28 240 48 V 170 Q 240 190 220 190 H 20 Q 0 190 0 170 Z"
+color = "hide"
+at = [0, 0]
+size = [240, 190]
+
+[[shape]]
+in = "folder"
+like = "cut"
+box = [240, 190]
+d = "M 26 44 H 214 V 96 H 26 Z"
+color = "cream"
+stroke_width = 5
+at = [0, 0]
+size = [240, 190]
+
+[[shape]]
+in = "folder"
+like = "cut"
+box = [240, 190]
+d = "M 0 84 Q 0 64 20 64 H 220 Q 240 64 240 84 V 170 Q 240 190 220 190 H 20 Q 0 190 0 170 Z"
+color = "hide"
+at = [0, 0]
+size = [240, 190]
+
+[[shape]]
+in = "folder"
+like = "cut"
+box = [240, 190]
+d = "M 30 82 H 210 Q 220 82 220 92 V 162 Q 220 172 210 172 H 30 Q 20 172 20 162 V 92 Q 20 82 30 82 Z"
+stroke_width = 3
+dash = [9, 8]
+at = [0, 0]
+size = [240, 190]
+
+[[shape]]
+in = "folder"
+like = "cut"
+box = [240, 190]
+d = "M 84 110 H 156 V 142 H 84 Z"
+color = "cobalt"
+stroke_width = 5
+at = [0, 0]
+size = [240, 190]
+
+[[shape]]
+in = "folder"
+like = "name"
+text = "FOLDER"
+
+# ---- message: a painted bubble, stitched
+
+[[shape]]
+in = "chat"
+like = "edge"
+box = [230, 200]
+d = "M 44 0 H 186 Q 230 0 230 44 V 116 Q 230 160 186 160 H 104 L 52 200 V 160 H 44 Q 0 160 0 116 V 44 Q 0 0 44 0 Z"
+at = [3, 3.5]
+size = [230, 200]
+
+[[shape]]
+in = "chat"
+like = "cut"
+box = [230, 200]
+d = "M 44 0 H 186 Q 230 0 230 44 V 116 Q 230 160 186 160 H 104 L 52 200 V 160 H 44 Q 0 160 0 116 V 44 Q 0 0 44 0 Z"
+color = "barn"
+at = [0, 0]
+size = [230, 200]
+
+[[shape]]
+in = "chat"
+like = "cut"
+box = [230, 200]
+d = "M 46 20 H 184 Q 210 20 210 46 V 114 Q 210 140 184 140 H 46 Q 20 140 20 114 V 46 Q 20 20 46 20 Z"
+stroke_width = 3
+dash = [9, 8]
+at = [0, 0]
+size = [230, 200]
+
+[[shape]]
+in = "chat"
+kind = "disc"
+each = 3
+color = "cream"
+stroke = "line"
+stroke_width = 5
+at = ["= -50 + i * 50", -20]
+size = 30
+
+[[shape]]
+in = "chat"
+like = "name"
+text = "MESSAGE"
+
+# ---- clock: a painted ring of marks round a bare face
+
+[[shape]]
+in = "clock"
+kind = "disc"
+fill = false
+stroke = "edge"
+stroke_width = 4
+at = [3, 3.5]
+size = 224
+
+[[shape]]
+in = "clock"
+kind = "disc"
+color = "cobalt"
+stroke = "line"
+stroke_width = 6
+at = [0, 0]
+size = 224
+
+[[shape]]
+in = "clock"
+kind = "rect"
+each = 12
+radius = 3
+color = "cream"
+at = "= polar(92, i * 30)"
+tilt = "= i * 30 + 90 + (rand(i, 6) - 0.5) * 12"
+size = [10, 22]
+
+[[shape]]
+in = "clock"
+kind = "rect"
+each = 12
+radius = 3
+color = "barn"
+at = "= polar(92, i * 30 + 15)"
+tilt = "= i * 30 + 105 + (rand(i, 7) - 0.5) * 12"
+size = [10, 22]
+
+[[shape]]
+in = "clock"
+kind = "disc"
+color = "hide"
+stroke = "line"
+stroke_width = 5
+at = [0, 0]
+size = 152
+
+[[shape]]
+in = "clock"
+like = "cut"
+box = [220, 220]
+d = "M 110 110 V 54 M 110 110 L 152 135"
+at = [0, 0]
+size = [220, 220]
+
+[[shape]]
+in = "clock"
+like = "cut"
+box = [60, 60]
+d = "M 30 0 L 37 23 L 60 30 L 37 37 L 30 60 L 23 37 L 0 30 L 23 23 Z"
+color = "sun"
+stroke_width = 4
+at = [0, 0]
+size = [54, 54]
+
+[[shape]]
+in = "clock"
+like = "name"
+text = "CLOCK"
+
+# ---- padlock: a bare shackle, a painted body, a painted plate
+
+[[shape]]
+in = "lock"
+like = "edge"
+box = [120, 100]
+d = "M 0 100 V 60 A 60 60 0 0 1 120 60 V 100 H 90 V 60 A 30 30 0 0 0 30 60 V 100 Z"
+at = [3, -66.5]
+size = [120, 100]
+
+[[shape]]
+in = "lock"
+like = "cut"
+box = [120, 100]
+d = "M 0 100 V 60 A 60 60 0 0 1 120 60 V 100 H 90 V 60 A 30 30 0 0 0 30 60 V 100 Z"
+color = "hide"
+at = [0, -70]
+size = [120, 100]
+
+[[shape]]
+in = "lock"
+like = "edge"
+box = [184, 140]
+d = "M 30 0 H 154 Q 184 0 184 30 V 110 Q 184 140 154 140 H 30 Q 0 140 0 110 V 30 Q 0 0 30 0 Z"
+at = [3, 45.5]
+size = [184, 140]
+
+[[shape]]
+in = "lock"
+like = "cut"
+box = [184, 140]
+d = "M 30 0 H 154 Q 184 0 184 30 V 110 Q 184 140 154 140 H 30 Q 0 140 0 110 V 30 Q 0 0 30 0 Z"
+color = "leaf"
+at = [0, 42]
+size = [184, 140]
+
+[[shape]]
+in = "lock"
+kind = "disc"
+color = "sun"
+stroke = "line"
+stroke_width = 5
+at = [0, 32]
+size = 62
+
+[[shape]]
+in = "lock"
+kind = "disc"
+color = "line"
+at = [0, 26]
+size = 18
+
+[[shape]]
+in = "lock"
+like = "mark"
+at = [0, 40]
+size = [6, 24]
+
+[[shape]]
+in = "lock"
+kind = "disc"
+each = 7
+color = "line"
+at = ["= -60 + i * 20", 92]
+size = 8
+
+[[shape]]
+in = "lock"
+like = "name"
+text = "LOCK"
+
+# ---- gear: painted, with a sunflower of marks round a painted hub
+
+[[shape]]
+in = "gear"
+like = "edge"
+box = [220, 220]
+d = "M 191.5 89.7 L 218.6 92.8 L 218.6 127.2 L 191.5 130.3 A 84 84 0 0 1 182.0 153.3 L 199.0 174.7 L 174.7 199.0 L 153.3 182.0 A 84 84 0 0 1 130.3 191.5 L 127.2 218.6 L 92.8 218.6 L 89.7 191.5 A 84 84 0 0 1 66.7 182.0 L 45.3 199.0 L 21.0 174.7 L 38.0 153.3 A 84 84 0 0 1 28.5 130.3 L 1.4 127.2 L 1.4 92.8 L 28.5 89.7 A 84 84 0 0 1 38.0 66.7 L 21.0 45.3 L 45.3 21.0 L 66.7 38.0 A 84 84 0 0 1 89.7 28.5 L 92.8 1.4 L 127.2 1.4 L 130.3 28.5 A 84 84 0 0 1 153.3 38.0 L 174.7 21.0 L 199.0 45.3 L 182.0 66.7 A 84 84 0 0 1 191.5 89.7 Z"
+at = [3, 3.5]
+size = [220, 220]
+
+[[shape]]
+in = "gear"
+like = "cut"
+box = [220, 220]
+d = "M 191.5 89.7 L 218.6 92.8 L 218.6 127.2 L 191.5 130.3 A 84 84 0 0 1 182.0 153.3 L 199.0 174.7 L 174.7 199.0 L 153.3 182.0 A 84 84 0 0 1 130.3 191.5 L 127.2 218.6 L 92.8 218.6 L 89.7 191.5 A 84 84 0 0 1 66.7 182.0 L 45.3 199.0 L 21.0 174.7 L 38.0 153.3 A 84 84 0 0 1 28.5 130.3 L 1.4 127.2 L 1.4 92.8 L 28.5 89.7 A 84 84 0 0 1 38.0 66.7 L 21.0 45.3 L 45.3 21.0 L 66.7 38.0 A 84 84 0 0 1 89.7 28.5 L 92.8 1.4 L 127.2 1.4 L 130.3 28.5 A 84 84 0 0 1 153.3 38.0 L 174.7 21.0 L 199.0 45.3 L 182.0 66.7 A 84 84 0 0 1 191.5 89.7 Z"
+color = "sun"
+at = [0, 0]
+size = [220, 220]
+
+[[shape]]
+in = "gear"
+like = "mark"
+each = 16
+at = "= polar(58, i * 22.5)"
+tilt = "= i * 22.5 + 90 + (rand(i, 9) - 0.5) * 14"
+size = [5, "= 18 + rand(i, 10) * 8"]
+
+[[shape]]
+in = "gear"
+kind = "disc"
+color = "barn"
+stroke = "line"
+stroke_width = 5
+at = [0, 0]
+size = 58
+
+[[shape]]
+in = "gear"
+like = "name"
+text = "GEAR"
+
+# ---- person: a bare head, a painted shirt
+
+[[shape]]
+in = "person"
+like = "edge"
+box = [220, 110]
+d = "M 0 110 A 110 110 0 0 1 220 110 Z"
+at = [3, 68.5]
+size = [220, 110]
+
+[[shape]]
+in = "person"
+like = "cut"
+box = [220, 110]
+d = "M 0 110 A 110 110 0 0 1 220 110 Z"
+color = "cobalt"
+at = [0, 65]
+size = [220, 110]
+
+[[shape]]
+in = "person"
+kind = "rect"
+each = 6
+radius = 2
+color = "cream"
+at = ["= -62.5 + i * 25", "= 98 + (rand(i, 11) - 0.5) * 5"]
+tilt = "= (rand(i, 12) - 0.5) * 20"
+size = [5, 17]
+
+[[shape]]
+in = "person"
+kind = "rect"
+each = 3
+radius = 2
+color = "cream"
+at = ["= -25 + i * 25", "= 68 + (rand(i, 13) - 0.5) * 5"]
+tilt = "= (rand(i, 14) - 0.5) * 20"
+size = [5, 17]
+
+[[shape]]
+in = "person"
+kind = "disc"
+fill = false
+stroke = "edge"
+stroke_width = 4
+at = [3, -56.5]
+size = 110
+
+[[shape]]
+in = "person"
+kind = "disc"
+color = "hide"
+stroke = "line"
+stroke_width = 6
+at = [0, -60]
+size = 110
+
+[[shape]]
+in = "person"
+like = "mark"
+each = 7
+at = "= [0, -60] + polar(41, -150 + i * 20)"
+tilt = "= -60 + i * 20 + (rand(i, 15) - 0.5) * 18"
+size = [4, "= 13 + rand(i, 16) * 7"]
+
+[[shape]]
+in = "person"
+like = "name"
+text = "PERSON"
+
+# ---- rocket
+
+[[shape]]
+in = "rocket"
+like = "edge"
+box = [200, 240]
+d = "M 100 0 C 150 40 160 90 160 130 L 200 200 H 130 Q 130 225 100 240 Q 70 225 70 200 H 0 L 40 130 C 40 90 50 40 100 0 Z"
+at = [3, 3.5]
+size = [200, 240]
+
+[[shape]]
+in = "rocket"
+like = "cut"
+box = [200, 240]
+d = "M 70 190 H 130 Q 130 225 100 240 Q 70 225 70 190 Z"
+color = "sun"
+at = [0, 0]
+size = [200, 240]
+
+[[shape]]
+in = "rocket"
+like = "cut"
+box = [200, 240]
+d = "M 40 120 L 0 200 H 40 Z M 160 120 L 200 200 H 160 Z"
+color = "cobalt"
+at = [0, 0]
+size = [200, 240]
+
+[[shape]]
+in = "rocket"
+like = "cut"
+box = [200, 240]
+d = "M 100 0 C 150 40 160 90 160 130 V 200 H 40 V 130 C 40 90 50 40 100 0 Z"
+color = "hide"
+at = [0, 0]
+size = [200, 240]
+
+[[shape]]
+in = "rocket"
+kind = "rect"
+id = "nose"
+radius = 0
+hide = true
+at = [0, -84]
+size = [200, 72]
+
+[[shape]]
+in = "rocket"
+like = "cut"
+box = [200, 240]
+d = "M 100 0 C 150 40 160 90 160 130 V 200 H 40 V 130 C 40 90 50 40 100 0 Z"
+color = "barn"
+clip = "nose"
+at = [0, 0]
+size = [200, 240]
+
+[[shape]]
+in = "rocket"
+like = "cut"
+box = [200, 240]
+d = "M 47 84 H 153"
+at = [0, 0]
+size = [200, 240]
+
+[[shape]]
+in = "rocket"
+kind = "disc"
+color = "cream"
+stroke = "line"
+stroke_width = 5
+at = [0, -8]
+size = 48
+
+[[shape]]
+in = "rocket"
+kind = "disc"
+each = 4
+color = "line"
+at = ["= -36 + i * 24", 58]
+size = 8
+
+[[shape]]
+in = "rocket"
+like = "mark"
+each = 3
+at = ["= -12 + i * 12", 94]
+tilt = "= (i - 1) * -14"
+size = [3, 14]
+
+[[shape]]
+in = "rocket"
+like = "name"
+text = "ROCKET"

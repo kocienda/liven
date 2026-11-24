@@ -1,0 +1,27 @@
+# The carved look by day: everything is cut into one warm ground.
+
+name = "hide"
+
+[ground]
+color = "#d39a55"
+pattern = "plain"
+
+[palette]
+hide = "#d39a55"           # a bare part: the ground's own color
+line = "#55300f"           # the cut
+edge = "#f7dcaa"           # the light beside a cut, and a scratch on dark paint
+letter = "#55300f"         # names and titles
+cobalt = "#2a55c4"
+barn = "#cf3b2b"
+sun = "#f4c62e"
+leaf = "#2e9457"
+peony = "#e79ab8"
+cream = "#f6efe0"
+walnut = "#8a5630"
+coal = "#33291f"
+
+[shadow]
+alpha = 0.0
+
+[type]
+font = "IBMPlexSerif-Bold"

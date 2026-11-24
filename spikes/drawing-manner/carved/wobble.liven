@@ -1,0 +1,113 @@
+# Wobble belongs to motion. Two bubbles, true at rest, wiggle from 0.6 s to 1.8 s. The left one moves as
+# drawn. The right one's outline also wobbles while it moves, a hand redrawing it, and is true again when
+# it comes to rest. Here the wobble is faked: the outline morphs between two bent copies of itself. The
+# proposal is a `wobble` the style gives every outline, in proportion to how the thing is moving.
+
+size = [1280, 560]
+end = 2.6
+
+[style]
+name = "styles/hide.toml"
+
+[template.bubble]
+kind = "path"
+box = [230, 200]
+d = "M 44 0 H 186 Q 230 0 230 44 V 116 Q 230 160 186 160 H 104 L 52 200 V 160 H 44 Q 0 160 0 116 V 44 Q 0 0 44 0 Z"
+stroke = "line"
+stroke_width = 6
+at = [0, 0]
+size = [230, 200]
+
+[template.wobbly]          # the same bubble, its outline redrawn eight times while it moves
+kind = "path"
+box = [230, 200]
+d = "M 44 0 H 186 Q 230 0 230 44 V 116 Q 230 160 186 160 H 104 L 52 200 V 160 H 44 Q 0 160 0 116 V 44 Q 0 0 44 0 Z"
+stroke = "line"
+stroke_width = 6
+at = [0, 0]
+size = [230, 200]
+move = [
+  { at = 0.60, dur = 0.1, d = "M 46 4 L 188 -3 Q 233 2 228 46 L 233 118 Q 228 163 184 158 L 106 163 L 48 204 L 55 157 L 42 162 Q -3 158 3 114 L -3 46 Q 2 -2 46 4 Z" },
+  { at = 0.75, dur = 0.1, d = "M 42 -3 L 184 3 Q 227 -3 232 42 L 227 114 Q 233 157 188 163 L 102 157 L 55 197 L 49 163 L 46 157 Q 3 163 -3 118 L 3 42 Q -3 3 42 -3 Z" },
+  { at = 0.90, dur = 0.1, d = "M 46 4 L 188 -3 Q 233 2 228 46 L 233 118 Q 228 163 184 158 L 106 163 L 48 204 L 55 157 L 42 162 Q -3 158 3 114 L -3 46 Q 2 -2 46 4 Z" },
+  { at = 1.05, dur = 0.1, d = "M 42 -3 L 184 3 Q 227 -3 232 42 L 227 114 Q 233 157 188 163 L 102 157 L 55 197 L 49 163 L 46 157 Q 3 163 -3 118 L 3 42 Q -3 3 42 -3 Z" },
+  { at = 1.20, dur = 0.1, d = "M 45 3 L 187 -2 Q 232 1 229 45 L 232 117 Q 229 162 185 159 L 105 162 L 49 203 L 54 158 L 43 161 Q -2 159 2 115 L -2 45 Q 1 -1 45 3 Z" },
+  { at = 1.35, dur = 0.1, d = "M 43 -2 L 185 2 Q 228 -2 231 43 L 228 115 Q 232 158 187 162 L 103 158 L 54 198 L 50 162 L 45 158 Q 2 162 -2 117 L 2 43 Q -2 2 43 -2 Z" },
+  { at = 1.50, dur = 0.1, d = "M 45 1 L 187 -1 Q 231 1 229 45 L 231 117 Q 229 161 185 159 L 105 161 L 51 201 L 53 159 L 43 161 Q -1 159 1 115 L -1 45 Q 1 -1 45 1 Z" },
+  { at = 1.65, dur = 0.15, d = "M 44 0 H 186 Q 230 0 230 44 V 116 Q 230 160 186 160 H 104 L 52 200 V 160 H 44 Q 0 160 0 116 V 44 Q 0 0 44 0 Z" },
+]
+
+[template.label]
+kind = "text"
+font = "IBMPlexSerif-Italic"
+color = "letter"
+size = [500, 26]
+
+[group.still]
+at = [340, 240]
+scale = 1.5
+accent = { at = 0.6, dur = 1.2, tilt = 6, by = [12, 0], wave = "swing", count = 3, decay = true }
+
+[group.wobbling]
+at = [940, 240]
+scale = 1.5
+accent = { at = 0.6, dur = 1.2, tilt = 6, by = [12, 0], wave = "swing", count = 3, decay = true }
+
+# ---- as drawn
+
+[[shape]]
+in = "still"
+like = "bubble"
+stroke = "edge"
+stroke_width = 4
+at = [3, 3.5]
+
+[[shape]]
+in = "still"
+like = "bubble"
+color = "barn"
+
+[[shape]]
+in = "still"
+kind = "disc"
+each = 3
+color = "cream"
+stroke = "line"
+stroke_width = 5
+at = ["= -50 + i * 50", -20]
+size = 30
+
+# ---- with wobble
+
+[[shape]]
+in = "wobbling"
+like = "wobbly"
+stroke = "edge"
+stroke_width = 4
+at = [3, 3.5]
+
+[[shape]]
+in = "wobbling"
+like = "wobbly"
+color = "barn"
+
+[[shape]]
+in = "wobbling"
+kind = "disc"
+each = 3
+color = "cream"
+stroke = "line"
+stroke_width = 5
+at = ["= -50 + i * 50", -20]
+size = 30
+accent = { at = "= 0.6 + i * 0.07", dur = 1.1, by = [0, -5], scale = 1.08, wave = "swing", count = 4, decay = true }
+
+[[shape]]
+like = "label"
+text = "wobble = 0"
+at = [340, 500]
+
+[[shape]]
+like = "label"
+text = "wobble = 3, while it moves"
+at = [940, 500]
