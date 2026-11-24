@@ -1,0 +1,171 @@
+about = "a rooster in the Carved manner, facing right; `crow` is when it crows"
+
+[params]
+crow = 99
+
+[template.cut]
+kind = "path"
+box = [400, 400]
+stroke = "line"
+stroke_width = 6
+at = [0, 0]
+size = [400, 400]
+
+[template.fine]
+kind = "path"
+box = [400, 400]
+stroke = "line"
+stroke_width = 4
+at = [0, 0]
+size = [400, 400]
+
+[template.edge]
+kind = "path"
+box = [400, 400]
+stroke = "edge"
+stroke_width = 4
+at = [3, 3.5]
+size = [400, 400]
+
+[template.mark]
+kind = "rect"
+radius = 2
+color = "line"
+
+[template.body]            # true at rest; redrawn while it crows
+kind = "path"
+box = [400, 400]
+d = "M 238 120 C 238 85 300 80 304 118 C 306 140 300 160 304 190 C 312 250 270 300 200 300 C 140 300 100 260 96 210 C 130 215 190 200 215 170 C 232 150 238 140 238 120 Z"
+size = [400, 400]
+move = [
+  { at = "$crow+0.00", dur = 0.1, d = "M 240 117 C 236 88 303 78 301 120 C 309 138 298 163 307 188 C 310 253 273 298 198 303 C 143 298 98 263 99 208 C 128 218 192 198 213 173 C 234 148 236 142 240 117 Z" },
+  { at = "$crow+0.15", dur = 0.1, d = "M 236 122 C 240 83 298 83 306 116 C 304 143 303 158 302 192 C 314 248 268 303 202 298 C 138 302 103 258 94 212 C 132 213 188 203 217 168 C 230 152 240 138 236 122 Z" },
+  { at = "$crow+0.30", dur = 0.1, d = "M 240 117 C 236 88 303 78 301 120 C 309 138 298 163 307 188 C 310 253 273 298 198 303 C 143 298 98 263 99 208 C 128 218 192 198 213 173 C 234 148 236 142 240 117 Z" },
+  { at = "$crow+0.45", dur = 0.1, d = "M 237 121 C 239 84 299 82 305 117 C 305 142 302 159 303 191 C 313 249 269 302 201 299 C 139 301 102 259 95 211 C 131 214 189 202 216 169 C 231 151 239 139 237 121 Z" },
+  { at = "$crow+0.60", dur = 0.15, d = "M 238 120 C 238 85 300 80 304 118 C 306 140 300 160 304 190 C 312 250 270 300 200 300 C 140 300 100 260 96 210 C 130 215 190 200 215 170 C 232 150 238 140 238 120 Z" },
+]
+
+# ---- the light edge, behind everything
+
+[[shape]]
+like = "edge"
+d = "M 120 230 C 60 200 40 120 90 60 C 80 120 100 170 150 205 Z M 115 235 C 40 230 10 160 40 100 C 45 160 70 200 140 215 Z M 115 245 C 50 270 10 230 10 180 C 30 220 70 235 135 225 Z"
+
+[[shape]]
+like = "edge"
+d = "M 246 96 C 240 70 262 66 264 84 C 266 60 290 60 286 84 C 296 68 312 80 300 100 Z M 300 106 L 334 118 L 300 128 Z"
+
+[[shape]]
+like = "body"
+stroke = "edge"
+stroke_width = 4
+at = [3, 3.5]
+
+# ---- tail: three feathers, painted
+
+[[shape]]
+like = "cut"
+d = "M 120 230 C 60 200 40 120 90 60 C 80 120 100 170 150 205 Z"
+color = "cobalt"
+
+[[shape]]
+like = "cut"
+d = "M 115 235 C 40 230 10 160 40 100 C 45 160 70 200 140 215 Z"
+color = "barn"
+
+[[shape]]
+like = "cut"
+d = "M 115 245 C 50 270 10 230 10 180 C 30 220 70 235 135 225 Z"
+color = "cobalt"
+
+[[shape]]                  # a rib down each feather
+like = "fine"
+stroke = "edge"
+d = "M 84 96 C 80 140 96 174 128 204 M 44 132 C 50 170 74 198 112 214 M 22 204 C 44 228 76 236 110 232"
+
+# ---- legs and feet
+
+[[shape]]
+like = "cut"
+d = "M 176 286 H 188 V 346 H 176 Z M 216 282 H 228 V 346 H 216 Z"
+color = "sun"
+stroke_width = 5
+
+[[shape]]
+like = "cut"
+d = "M 182 342 L 212 362 H 158 Z M 222 342 L 252 362 H 198 Z"
+color = "sun"
+stroke_width = 5
+
+# ---- comb and beak, tucked behind the head
+
+[[shape]]
+like = "cut"
+d = "M 246 96 C 240 70 262 66 264 84 C 266 60 290 60 286 84 C 296 68 312 80 300 100 Z"
+color = "barn"
+
+[[shape]]
+like = "cut"
+d = "M 300 106 L 334 118 L 300 128 Z"
+color = "sun"
+
+# ---- body, bare
+
+[[shape]]
+like = "body"
+stroke = "line"
+stroke_width = 6
+color = "hide"
+at = [0, 0]
+
+[[shape]]                  # wattle
+like = "cut"
+d = "M 300 130 C 316 138 314 168 302 168 C 290 168 290 140 300 130 Z"
+color = "barn"
+stroke_width = 5
+
+[[shape]]                  # wing
+like = "cut"
+d = "M 146 226 C 176 198 240 204 252 236 C 232 272 178 278 146 226 Z"
+color = "walnut"
+stroke_width = 5
+
+[[shape]]
+like = "mark"
+each = 4
+color = "cream"
+at = ["= -24 + i * 15", "= 38 + (rand(i, 5) - 0.5) * 4"]
+tilt = "= 24 + (rand(i, 6) - 0.5) * 16"
+size = [4, 16]
+
+[[shape]]                  # eye
+kind = "disc"
+color = "line"
+at = [78, -92]
+size = 10
+
+[[shape]]                  # hackle: a row struck down the neck
+like = "mark"
+each = 6
+at = ["= 44 + i * 9", "= -36 + i * 2 + (rand(i, 1) - 0.5) * 5"]
+tilt = "= 14 + (rand(i, 2) - 0.5) * 18"
+size = [4, 18]
+
+[[shape]]
+like = "mark"
+each = 5
+at = ["= 36 + i * 11", "= -6 + i * 2 + (rand(i, 3) - 0.5) * 5"]
+tilt = "= 18 + (rand(i, 4) - 0.5) * 18"
+size = [4, 14]
+
+# ---- the crow: three marks struck from the beak
+
+[[shape]]
+like = "mark"
+each = 3
+color = "sun"
+at = "= [150, -82] + polar(36, (i - 1) * 32)"
+tilt = "= (i - 1) * 32 + 90"
+size = [6, 24]
+appear = { at = "$crow+0.05", dur = 0.15, scale = 0.2 }
+exit = { at = "$crow+0.85", dur = 0.2, by = [24, 0] }

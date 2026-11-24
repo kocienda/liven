@@ -1,0 +1,134 @@
+about = "a standing child in the Carved manner: a cowlick, freckles, a striped shirt, hands in pockets, a smirk"
+
+[params]
+shirt = "barn"
+
+[template.cut]
+kind = "path"
+box = [300, 480]
+stroke = "line"
+stroke_width = 6
+at = [0, 0]
+size = [300, 480]
+
+[template.fine]
+kind = "path"
+box = [300, 480]
+stroke = "line"
+stroke_width = 4
+at = [0, 0]
+size = [300, 480]
+
+# ---- the light edge
+
+[[shape]]
+like = "cut"
+stroke = "edge"
+stroke_width = 4
+d = "M 100 78 C 90 10 210 10 200 78 V 104 C 198 134 172 152 150 152 C 128 152 102 134 102 104 Z M 96 170 C 76 174 72 188 72 204 L 78 268 H 100 Z M 204 170 C 224 174 228 188 228 204 L 222 268 H 200 Z M 96 262 H 204 L 208 330 H 196 V 420 H 216 Q 224 424 224 440 H 76 Q 76 424 84 420 H 104 V 330 H 92 Z"
+at = [3, 3.5]
+
+# ---- arms, hands in pockets
+
+[[shape]]
+like = "cut"
+d = "M 96 170 C 76 174 72 188 72 204 L 78 268 H 100 L 100 210 Z M 204 170 C 224 174 228 188 228 204 L 222 268 H 200 L 200 210 Z"
+color = "$shirt"
+
+# ---- legs, socks, shoes
+
+[[shape]]
+like = "cut"
+d = "M 104 326 H 132 V 422 H 104 Z M 168 326 H 196 V 422 H 168 Z"
+color = "hide"
+stroke_width = 5
+
+[[shape]]
+like = "cut"
+d = "M 104 392 H 132 V 422 H 104 Z M 168 392 H 196 V 422 H 168 Z"
+color = "cream"
+stroke_width = 5
+
+[[shape]]
+like = "cut"
+d = "M 92 420 H 138 V 440 H 84 Q 84 424 92 420 Z M 208 420 H 162 V 440 H 216 Q 216 424 208 420 Z"
+color = "coal"
+stroke_width = 5
+
+# ---- shorts, neck, shirt
+
+[[shape]]
+like = "cut"
+d = "M 96 262 H 204 L 208 330 H 158 L 150 300 L 142 330 H 92 Z"
+color = "cobalt"
+
+[[shape]]
+like = "cut"
+d = "M 136 140 H 164 V 176 H 136 Z"
+color = "hide"
+stroke_width = 5
+
+[[shape]]
+like = "cut"
+d = "M 108 164 H 192 C 208 164 214 174 212 188 L 204 266 H 96 L 88 188 C 86 174 92 164 108 164 Z"
+color = "$shirt"
+
+[[shape]]                  # stripes, and the pockets' mouths
+like = "fine"
+d = "M 90 196 H 210 M 92 220 H 208 M 94 244 H 206 M 128 165 Q 150 186 172 165"
+stroke = "cream"
+
+[[shape]]
+like = "fine"
+d = "M 100 276 L 112 292 M 200 276 L 188 292"
+stroke = "edge"
+
+# ---- head: ears, a jaw, a cowlick
+
+[[shape]]
+kind = "disc"
+each = 2
+color = "hide"
+stroke = "line"
+stroke_width = 5
+at = ["= -51 + i * 102", -142]
+size = 24
+
+[[shape]]
+like = "cut"
+d = "M 102 60 C 102 20 198 20 198 60 V 104 C 198 134 172 152 150 152 C 128 152 102 134 102 104 Z"
+color = "hide"
+
+[[shape]]
+like = "cut"
+d = "M 100 78 C 90 10 210 10 200 78 C 190 60 170 62 160 70 C 150 56 120 56 100 78 Z M 146 24 C 142 4 162 -4 174 8 C 162 10 158 18 160 28 Z"
+color = "sun"
+
+[[shape]]
+kind = "rect"
+each = 4
+radius = 2
+color = "line"
+at = ["= -26 + i * 14", "= -204 + (i - 2) * (i - 2) * 2"]
+tilt = "= -40 + i * 14 + (rand(i, 5) - 0.5) * 12"
+size = [3, 13]
+
+# ---- face: freckles, lidded eyes, one brow up, a mouth turned at one end
+
+[[shape]]
+kind = "disc"
+each = 6
+color = "line"
+at = ["= -36 + mod(i, 3) * 8 + floor(i / 3) * 56", "= -122 + mod(i, 2) * 6"]
+size = 4
+
+[[shape]]
+kind = "disc"
+each = 2
+color = "line"
+at = ["= -19 + i * 40", -139]
+size = 7
+
+[[shape]]
+like = "fine"
+d = "M 120 96 H 141 M 161 96 H 182 M 118 86 L 140 84 M 160 80 L 184 76 M 150 100 L 146 116 H 154 M 134 135 H 156 Q 165 135 169 126"

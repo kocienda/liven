@@ -1,0 +1,780 @@
+# Carved, on what Liven is mostly asked to show: code, gadgets, machines, algorithms, building, tools and
+# processes. The same rules as a rooster: a cut line, bare hide or plain paint, marks struck in rows.
+# Code is rows of struck bars, never real letters; a machine's parts are plates and bolts.
+
+size = [1920, 1080]
+
+[style]
+name = "../styles/hide.toml"
+
+[template.cut]
+kind = "path"
+box = [260, 260]
+stroke = "line"
+stroke_width = 6
+at = [0, 0]
+size = [260, 260]
+
+[template.fine]
+kind = "path"
+box = [260, 260]
+stroke = "line"
+stroke_width = 4
+at = [0, 0]
+size = [260, 260]
+
+[template.edge]
+kind = "path"
+box = [260, 260]
+stroke = "edge"
+stroke_width = 4
+at = [3, 3.5]
+size = [260, 260]
+
+[template.tube]
+kind = "path"
+box = [260, 260]
+fill = false
+cap = "round"
+at = [0, 0]
+size = [260, 260]
+
+[template.mark]
+kind = "rect"
+radius = 2
+color = "line"
+
+[template.bar]             # a word of code
+kind = "rect"
+radius = 3
+
+[template.star]
+kind = "path"
+box = [60, 60]
+d = "M 30 0 L 37 23 L 60 30 L 37 37 L 30 60 L 23 37 L 0 30 L 23 23 Z"
+color = "sun"
+stroke = "line"
+stroke_width = 4
+
+[template.name]
+kind = "text"
+tracking = 180
+color = "letter"
+at = [0, 168]
+size = [320, 20]
+
+[group.code]
+at = [300, 400]
+[group.laptop]
+at = [740, 400]
+[group.robot]
+at = [1180, 400]
+[group.chip]
+at = [1620, 400]
+[group.algorithm]
+at = [300, 790]
+[group.build]
+at = [740, 790]
+[group.tools]
+at = [1180, 790]
+[group.process]
+at = [1620, 790]
+
+[[shape]]
+kind = "text"
+text = "Carved, at work"
+align = "left"
+color = "edge"
+at = [113, 103.5]
+size = [1400, 64]
+
+[[shape]]
+kind = "text"
+text = "Carved, at work"
+align = "left"
+color = "letter"
+at = [110, 100]
+size = [1400, 64]
+
+# =================================================================== code
+
+[[shape]]
+in = "code"
+like = "edge"
+d = "M 20 30 H 240 Q 252 30 252 42 V 218 Q 252 230 240 230 H 20 Q 8 230 8 218 V 42 Q 8 30 20 30 Z"
+
+[[shape]]
+in = "code"
+like = "cut"
+d = "M 20 30 H 240 Q 252 30 252 42 V 218 Q 252 230 240 230 H 20 Q 8 230 8 218 V 42 Q 8 30 20 30 Z"
+color = "hide"
+
+[[shape]]
+in = "code"
+like = "cut"
+d = "M 22 66 H 238 V 216 H 22 Z"
+color = "coal"
+stroke_width = 5
+
+[[shape]]
+in = "code"
+kind = "disc"
+each = 3
+color = "barn"
+stroke = "line"
+stroke_width = 3
+at = ["= -100 + i * 22", -82]
+size = 13
+
+[[shape]]                  # a keyword, then the rest of the line
+in = "code"
+like = "bar"
+each = 4
+color = "sun"
+at = ["= -74 + mod(i, 3) * 16", "= -44 + i * 24"]
+tilt = "= (rand(i, 2) - 0.5) * 5"
+size = [30, 7]
+
+[[shape]]
+in = "code"
+like = "bar"
+each = 4
+color = "cream"
+at = ["= -51 + mod(i, 3) * 16 + (40 + rand(i, 1) * 50) / 2", "= -44 + i * 24"]
+tilt = "= (rand(i, 3) - 0.5) * 4"
+size = ["= 40 + rand(i, 1) * 50", 7]
+
+[[shape]]                  # the prompt and its cursor
+in = "code"
+like = "fine"
+d = "M 36 186 L 48 195 L 36 204"
+stroke = "leaf"
+stroke_width = 5
+
+[[shape]]
+in = "code"
+like = "bar"
+color = "cream"
+at = [-66, 65]
+size = [12, 18]
+
+[[shape]]
+in = "code"
+like = "name"
+text = "CODE"
+
+# =================================================================== laptop
+
+[[shape]]
+in = "laptop"
+like = "edge"
+d = "M 44 40 H 216 Q 228 40 228 52 V 168 H 250 L 240 206 Q 238 214 228 214 H 32 Q 22 214 20 206 L 10 168 H 32 V 52 Q 32 40 44 40 Z"
+
+[[shape]]
+in = "laptop"
+like = "cut"
+d = "M 44 40 H 216 Q 228 40 228 52 V 168 H 32 V 52 Q 32 40 44 40 Z"
+color = "hide"
+
+[[shape]]
+in = "laptop"
+like = "cut"
+d = "M 48 56 H 212 V 154 H 48 Z"
+color = "cobalt"
+stroke_width = 5
+
+[[shape]]
+in = "laptop"
+like = "star"
+at = [0, -25]
+size = [56, 56]
+
+[[shape]]
+in = "laptop"
+like = "cut"
+d = "M 10 168 H 250 L 240 206 Q 238 214 228 214 H 32 Q 22 214 20 206 Z"
+color = "hide"
+
+[[shape]]                  # keys, two rows
+in = "laptop"
+like = "mark"
+each = 18
+at = ["= -80 + mod(i, 9) * 20", "= 50 + floor(i / 9) * 14 + (rand(i, 1) - 0.5) * 2"]
+tilt = "= (rand(i, 2) - 0.5) * 12"
+size = [12, 5]
+
+[[shape]]
+in = "laptop"
+like = "name"
+text = "LAPTOP"
+
+# =================================================================== robot
+
+[[shape]]
+in = "robot"
+like = "edge"
+d = "M 74 44 H 186 Q 198 44 198 56 V 112 Q 198 124 186 124 H 74 Q 62 124 62 112 V 56 Q 62 44 74 44 Z M 66 132 H 194 Q 206 132 206 144 V 214 Q 206 226 194 226 H 66 Q 54 226 54 214 V 144 Q 54 132 66 132 Z M 26 140 H 46 V 204 H 26 Z M 214 140 H 234 V 204 H 214 Z"
+
+[[shape]]                  # the antenna
+in = "robot"
+like = "fine"
+d = "M 130 20 V 44"
+stroke_width = 5
+
+[[shape]]
+in = "robot"
+kind = "disc"
+color = "barn"
+stroke = "line"
+stroke_width = 4
+at = [0, -114]
+size = 18
+
+[[shape]]                  # bolts for ears, arms, feet
+in = "robot"
+kind = "disc"
+each = 2
+color = "sun"
+stroke = "line"
+stroke_width = 4
+at = ["= -70 + i * 140", -46]
+size = 22
+
+[[shape]]
+in = "robot"
+like = "cut"
+d = "M 26 140 H 46 V 204 H 26 Z M 214 140 H 234 V 204 H 214 Z"
+color = "hide"
+stroke_width = 5
+
+[[shape]]
+in = "robot"
+like = "cut"
+d = "M 78 222 H 112 V 244 H 78 Z M 148 222 H 182 V 244 H 148 Z"
+color = "coal"
+stroke_width = 5
+
+[[shape]]                  # the head, bare
+in = "robot"
+like = "cut"
+d = "M 74 44 H 186 Q 198 44 198 56 V 112 Q 198 124 186 124 H 74 Q 62 124 62 112 V 56 Q 62 44 74 44 Z"
+color = "hide"
+
+[[shape]]                  # eyes with their lids half down, one brow plate up
+in = "robot"
+kind = "disc"
+each = 2
+color = "cream"
+stroke = "line"
+stroke_width = 4
+at = ["= -28 + i * 56", -54]
+size = 28
+
+[[shape]]
+in = "robot"
+kind = "disc"
+each = 2
+color = "line"
+at = ["= -27 + i * 56", -51]
+size = 9
+
+[[shape]]
+in = "robot"
+like = "fine"
+d = "M 88 70 H 116 M 144 70 H 172 M 88 56 H 114 M 146 52 L 172 48"
+
+[[shape]]                  # the grille, set a little crooked
+in = "robot"
+kind = "rect"
+radius = 3
+color = "cream"
+stroke = "line"
+stroke_width = 4
+tilt = -5
+at = [0, -24]
+size = [58, 15]
+
+[[shape]]
+in = "robot"
+like = "mark"
+each = 4
+at = ["= -18 + i * 12", "= -22.5 - i * 1"]
+tilt = -5
+size = [3, 11]
+
+[[shape]]                  # the body, painted, with a plate and a dial
+in = "robot"
+like = "cut"
+d = "M 66 132 H 194 Q 206 132 206 144 V 214 Q 206 226 194 226 H 66 Q 54 226 54 214 V 144 Q 54 132 66 132 Z"
+color = "cobalt"
+
+[[shape]]
+in = "robot"
+like = "cut"
+d = "M 72 150 H 138 V 206 H 72 Z"
+color = "cream"
+stroke_width = 5
+
+[[shape]]
+in = "robot"
+like = "mark"
+each = 5
+at = ["= -48 + i * 11", "= 48 + (rand(i, 1) - 0.5) * 6"]
+tilt = "= (rand(i, 2) - 0.5) * 20"
+size = [4, "= 22 + rand(i, 3) * 16"]
+
+[[shape]]
+in = "robot"
+kind = "disc"
+color = "sun"
+stroke = "line"
+stroke_width = 4
+at = [42, 34]
+size = 34
+
+[[shape]]
+in = "robot"
+like = "mark"
+tilt = 35
+at = [45, 30]
+size = [4, 14]
+
+[[shape]]
+in = "robot"
+kind = "disc"
+each = 2
+color = "barn"
+stroke = "line"
+stroke_width = 3
+at = ["= 30 + i * 24", 72]
+size = 12
+
+[[shape]]
+in = "robot"
+like = "name"
+text = "ROBOT"
+
+# =================================================================== chip
+
+[[shape]]
+in = "chip"
+like = "edge"
+d = "M 70 62 H 190 Q 198 62 198 70 V 190 Q 198 198 190 198 H 70 Q 62 198 62 190 V 70 Q 62 62 70 62 Z"
+
+[[shape]]                  # pins, five a side, bare
+in = "chip"
+kind = "rect"
+each = 20
+radius = 3
+color = "hide"
+stroke = "line"
+stroke_width = 4
+at = "= polar(78, floor(i / 5) * 90) + polar((mod(i, 5) - 2) * 22, floor(i / 5) * 90 + 90)"
+tilt = "= floor(i / 5) * 90 + 90"
+size = [11, 30]
+
+[[shape]]
+in = "chip"
+like = "cut"
+d = "M 70 62 H 190 Q 198 62 198 70 V 190 Q 198 198 190 198 H 70 Q 62 198 62 190 V 70 Q 62 62 70 62 Z"
+color = "coal"
+
+[[shape]]
+in = "chip"
+like = "fine"
+d = "M 80 80 H 180 V 180 H 80 Z"
+stroke = "edge"
+stroke_width = 3
+dash = [9, 8]
+cap = "round"
+
+[[shape]]
+in = "chip"
+like = "star"
+at = [0, 0]
+size = [58, 58]
+
+[[shape]]
+in = "chip"
+kind = "disc"
+color = "edge"
+at = [-38, -38]
+size = 9
+
+[[shape]]
+in = "chip"
+like = "name"
+text = "CHIP"
+
+# =================================================================== algorithm: a tree, and the path found through it
+
+[[shape]]
+in = "algorithm"
+like = "fine"
+d = "M 130 50 L 70 124 M 70 124 L 40 200 M 70 124 L 100 200 M 190 124 L 220 200"
+stroke_width = 5
+
+[[shape]]
+in = "algorithm"
+like = "tube"
+d = "M 130 50 L 190 124 L 160 200"
+stroke = "line"
+stroke_width = 15
+
+[[shape]]
+in = "algorithm"
+like = "tube"
+d = "M 130 50 L 190 124 L 160 200"
+stroke = "barn"
+stroke_width = 6
+
+[[shape]]
+in = "algorithm"
+kind = "disc"
+fill = false
+stroke = "edge"
+stroke_width = 4
+at = [3, -76.5]
+size = 46
+
+[[shape]]
+in = "algorithm"
+kind = "disc"
+each = 2
+fill = false
+stroke = "edge"
+stroke_width = 4
+at = ["= -57 + i * 120", -2.5]
+size = 40
+
+[[shape]]
+in = "algorithm"
+kind = "disc"
+each = 4
+fill = false
+stroke = "edge"
+stroke_width = 4
+at = ["= -87 + i * 60", 73.5]
+size = 34
+
+[[shape]]
+in = "algorithm"
+kind = "disc"
+color = "sun"
+stroke = "line"
+stroke_width = 6
+at = [0, -80]
+size = 46
+
+[[shape]]
+in = "algorithm"
+kind = "disc"
+color = "hide"
+stroke = "line"
+stroke_width = 6
+at = [-60, -6]
+size = 40
+
+[[shape]]
+in = "algorithm"
+kind = "disc"
+color = "sun"
+stroke = "line"
+stroke_width = 6
+at = [60, -6]
+size = 40
+
+[[shape]]
+in = "algorithm"
+kind = "disc"
+each = 4
+color = "hide"
+stroke = "line"
+stroke_width = 5
+at = ["= -90 + i * 60", 70]
+size = 34
+
+[[shape]]                  # the one it was looking for
+in = "algorithm"
+kind = "disc"
+color = "barn"
+stroke = "line"
+stroke_width = 5
+at = [30, 70]
+size = 34
+
+[[shape]]
+in = "algorithm"
+like = "star"
+color = "cream"
+stroke_width = 3
+at = [30, 70]
+size = [20, 20]
+
+[[shape]]
+in = "algorithm"
+like = "name"
+text = "ALGORITHM"
+
+# =================================================================== build: a wall going up, a trowel
+
+[[shape]]
+in = "build"
+like = "edge"
+d = "M 26 219 V 193 H 52 V 167 H 26 V 141 H 52 V 115 H 104 V 141 H 130 V 167 H 182 V 193 H 234 V 219 Z"
+
+[[shape]]
+in = "build"
+kind = "rect"
+each = 4
+radius = 2
+color = "barn"
+stroke = "line"
+stroke_width = 5
+at = ["= -78 + i * 52", 76]
+size = [52, 26]
+
+[[shape]]
+in = "build"
+kind = "rect"
+each = 3
+radius = 2
+color = "hide"
+stroke = "line"
+stroke_width = 5
+at = ["= -52 + i * 52", 50]
+size = [52, 26]
+
+[[shape]]
+in = "build"
+kind = "rect"
+each = 2
+radius = 2
+color = "barn"
+stroke = "line"
+stroke_width = 5
+at = ["= -78 + i * 52", 24]
+size = [52, 26]
+
+[[shape]]
+in = "build"
+kind = "rect"
+radius = 2
+color = "hide"
+stroke = "line"
+stroke_width = 5
+at = [-52, -2]
+size = [52, 26]
+
+[[shape]]                  # a mark struck in each brick
+in = "build"
+like = "mark"
+each = 10
+at = ["= -86 + mod(i * 37, 160) + (rand(i, 1) - 0.5) * 6", "= 76 - mod(i, 4) * 26"]
+tilt = "= 90 + (rand(i, 2) - 0.5) * 16"
+size = [3, 12]
+clip = "wall"
+
+[[shape]]
+in = "build"
+kind = "path"
+id = "wall"
+hide = true
+box = [260, 260]
+d = "M 26 219 V 193 H 52 V 167 H 26 V 141 H 52 V 115 H 104 V 141 H 130 V 167 H 182 V 193 H 234 V 219 Z"
+at = [0, 0]
+size = [260, 260]
+
+[[shape]]                  # the trowel
+in = "build"
+like = "edge"
+d = "M 136 96 L 208 50 L 218 98 Z M 222 54 L 244 20 L 258 30 L 236 64 Z"
+
+[[shape]]
+in = "build"
+like = "cut"
+d = "M 136 96 L 208 50 L 218 98 Z"
+color = "cream"
+
+[[shape]]
+in = "build"
+like = "cut"
+d = "M 222 54 L 244 20 L 258 30 L 236 64 Z"
+color = "walnut"
+stroke_width = 5
+
+[[shape]]
+in = "build"
+like = "fine"
+d = "M 214 70 L 228 56"
+stroke_width = 6
+
+[[shape]]
+in = "build"
+like = "name"
+text = "BUILD"
+
+# =================================================================== tools: a wrench, a hammer across it
+
+[[shape]]
+in = "tools"
+like = "edge"
+tilt = -38
+d = "M 96 30 H 114 V 58 H 146 V 30 H 164 C 174 54 166 76 142 88 V 220 Q 142 236 130 236 Q 118 236 118 220 V 88 C 94 76 86 54 96 30 Z"
+
+[[shape]]
+in = "tools"
+like = "cut"
+tilt = -38
+d = "M 96 30 H 114 V 58 H 146 V 30 H 164 C 174 54 166 76 142 88 V 220 Q 142 236 130 236 Q 118 236 118 220 V 88 C 94 76 86 54 96 30 Z"
+color = "hide"
+
+[[shape]]
+in = "tools"
+like = "fine"
+tilt = -38
+d = "M 130 104 V 206"
+stroke_width = 3
+dash = [9, 8]
+cap = "round"
+
+[[shape]]
+in = "tools"
+like = "edge"
+tilt = 38
+d = "M 82 40 H 170 L 192 50 V 78 L 170 88 H 140 V 232 Q 140 240 130 240 Q 120 240 120 232 V 88 H 82 Z"
+
+[[shape]]
+in = "tools"
+like = "cut"
+tilt = 38
+d = "M 120 84 H 140 V 232 Q 140 240 130 240 Q 120 240 120 232 Z"
+color = "walnut"
+
+[[shape]]
+in = "tools"
+like = "cut"
+tilt = 38
+d = "M 82 40 H 170 L 192 50 V 78 L 170 88 H 82 Z"
+color = "coal"
+
+[[shape]]
+in = "tools"
+like = "fine"
+tilt = 38
+d = "M 96 50 V 78 M 108 50 V 78 M 126 120 H 134 M 126 136 H 134 M 126 152 H 134"
+stroke = "edge"
+
+[[shape]]
+in = "tools"
+like = "name"
+text = "TOOLS"
+
+# =================================================================== process: a belt, a press, a thing made in three steps
+
+[[shape]]
+in = "process"
+like = "tube"
+d = "M 40 192 H 220"
+stroke = "edge"
+stroke_width = 46
+at = [3, 3.5]
+
+[[shape]]
+in = "process"
+like = "tube"
+d = "M 40 192 H 220"
+stroke = "line"
+stroke_width = 46
+
+[[shape]]
+in = "process"
+like = "tube"
+d = "M 40 192 H 220"
+stroke = "coal"
+stroke_width = 34
+
+[[shape]]
+in = "process"
+kind = "disc"
+each = 4
+color = "hide"
+stroke = "line"
+stroke_width = 4
+at = ["= -75 + i * 50", 62]
+size = 24
+
+[[shape]]
+in = "process"
+like = "mark"
+each = 4
+at = ["= -75 + i * 50", 62]
+tilt = "= 20 + i * 40"
+size = [3, 14]
+
+[[shape]]                  # the press
+in = "process"
+like = "edge"
+d = "M 118 34 H 142 V 84 H 156 V 100 H 104 V 84 H 118 Z"
+
+[[shape]]
+in = "process"
+like = "cut"
+d = "M 118 34 H 142 V 84 H 156 V 100 H 104 V 84 H 118 Z"
+color = "hide"
+
+[[shape]]
+in = "process"
+like = "mark"
+each = 3
+at = [0, "= -84 + i * 12"]
+tilt = 90
+size = [3, 12]
+
+[[shape]]                  # raw, struck, finished
+in = "process"
+like = "cut"
+d = "M 36 126 H 78 V 168 H 36 Z"
+color = "cream"
+stroke_width = 5
+
+[[shape]]
+in = "process"
+like = "cut"
+d = "M 109 126 H 151 V 168 H 109 Z"
+color = "sun"
+stroke_width = 5
+
+[[shape]]
+in = "process"
+like = "mark"
+each = 3
+at = ["= -10 + i * 10", 17]
+tilt = "= (rand(i, 1) - 0.5) * 20"
+size = [3, 18]
+
+[[shape]]
+in = "process"
+like = "cut"
+d = "M 182 126 H 224 V 168 H 182 Z"
+color = "barn"
+stroke_width = 5
+
+[[shape]]
+in = "process"
+like = "star"
+at = [73, 17]
+size = [26, 26]
+stroke_width = 3
+
+[[shape]]                  # which way it runs
+in = "process"
+like = "tube"
+d = "M 84 112 H 100 M 94 105 L 101 112 L 94 119 M 158 112 H 174 M 168 105 L 175 112 L 168 119"
+stroke = "barn"
+stroke_width = 5
+
+[[shape]]
+in = "process"
+like = "name"
+text = "PROCESS"

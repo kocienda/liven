@@ -1,0 +1,120 @@
+about = "a dog in the Carved manner, standing in profile, facing right: bare hide, a walnut ear and saddle, a red collar"
+
+[params]
+
+[template.cut]
+kind = "path"
+box = [400, 400]
+stroke = "line"
+stroke_width = 6
+at = [0, 0]
+size = [400, 400]
+
+[template.fine]
+kind = "path"
+box = [400, 400]
+stroke = "line"
+stroke_width = 4
+at = [0, 0]
+size = [400, 400]
+
+[template.mark]
+kind = "rect"
+radius = 2
+color = "line"
+
+# ---- the light edge
+
+[[shape]]
+like = "cut"
+stroke = "edge"
+stroke_width = 4
+d = "M 100 186 C 70 170 60 130 76 104 C 84 130 96 156 118 172 Z M 100 178 C 150 168 210 170 240 164 L 256 116 C 262 96 290 92 304 104 L 350 126 C 358 132 356 146 346 148 L 300 156 C 290 170 286 190 284 214 L 284 330 H 256 V 250 C 220 240 180 240 150 250 L 146 330 H 116 L 112 270 C 96 250 90 210 100 178 Z"
+at = [3, 3.5]
+
+# ---- tail and far legs
+
+[[shape]]
+like = "cut"
+d = "M 100 186 C 70 170 60 130 76 104 C 84 130 96 156 118 172 Z"
+color = "hide"
+
+[[shape]]
+like = "cut"
+d = "M 230 236 H 258 V 322 H 230 Z M 152 240 H 180 L 176 322 H 148 Z"
+color = "hide"
+stroke_width = 5
+
+# ---- body
+
+[[shape]]
+like = "cut"
+id = "body"
+d = "M 100 178 C 150 168 210 170 240 164 L 256 116 C 262 96 290 92 304 104 L 350 126 C 358 132 356 146 346 148 L 300 156 C 290 170 286 190 284 214 L 284 330 H 256 V 250 C 220 240 180 240 150 250 L 146 330 H 116 L 112 270 C 96 250 90 210 100 178 Z"
+color = "hide"
+
+[[shape]]                  # the saddle
+like = "cut"
+d = "M 124 160 C 160 160 200 160 226 160 C 222 204 150 214 124 160 Z"
+color = "walnut"
+stroke_width = 5
+clip = "body"
+
+[[shape]]                  # the collar
+like = "cut"
+d = "M 240 138 L 300 162 L 294 180 L 234 156 Z"
+color = "barn"
+stroke_width = 5
+clip = "body"
+
+[[shape]]
+kind = "disc"
+color = "sun"
+stroke = "line"
+stroke_width = 3
+at = [90, -14]
+size = 14
+
+[[shape]]                  # the ear, hanging
+like = "cut"
+d = "M 262 104 C 248 112 242 140 256 160 C 272 152 282 124 276 102 Z"
+color = "walnut"
+stroke_width = 5
+
+[[shape]]                  # eye, nose, mouth
+kind = "disc"
+color = "line"
+at = [98, -84]
+size = 9
+
+[[shape]]
+kind = "disc"
+color = "coal"
+stroke = "line"
+stroke_width = 3
+at = [150, -64]
+size = 16
+
+[[shape]]
+like = "fine"
+d = "M 344 148 L 316 144 M 256 250 V 232 M 146 252 C 150 240 150 232 146 222"
+
+[[shape]]                  # coat: ticks along the chest and the rump
+like = "mark"
+each = 4
+at = ["= 70 + i * 2", "= 6 + i * 12 + (rand(i, 1) - 0.5) * 4"]
+tilt = "= 72 + (rand(i, 2) - 0.5) * 18"
+size = [3, 12]
+
+[[shape]]
+like = "mark"
+each = 4
+at = ["= -86 + i * 3", "= 2 + i * 12 + (rand(i, 3) - 0.5) * 4"]
+tilt = "= 100 + (rand(i, 4) - 0.5) * 18"
+size = [3, 12]
+
+[[shape]]                  # toes
+like = "mark"
+each = 4
+at = ["= mod(i, 2) * 10 + floor(i / 2) * 140 - 74", 124]
+size = [3, 9]

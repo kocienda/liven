@@ -1,0 +1,133 @@
+# Carved, moving, by night: three things together and overlapping. The sun comes up behind the hill, the
+# rooster on the fence crows at 1.5 s, and the neighbor jumps. The rooster's outline is redrawn while it
+# crows (the faked wobble, in its prop) and is true again at rest.
+
+size = [1920, 1080]
+end = 3.6
+
+[style]
+name = "../styles/night.toml"
+
+[template.mark]
+kind = "rect"
+radius = 2
+
+[template.post]
+kind = "rect"
+radius = 5
+color = "walnut"
+stroke = "line"
+stroke_width = 6
+size = [38, 230]
+
+[template.rail]
+kind = "rect"
+radius = 5
+color = "cream"
+stroke = "line"
+stroke_width = 6
+size = [400, 26]
+
+# ---- the sun, behind the hill until it rises
+
+[[shape]]
+prop = "sun"
+id = "sun"
+at = [920, 920]
+with = { rise = 1.1 }
+move = { at = 0.15, dur = 1.1, to = [920, 330], ease = "back" }
+
+# ---- the hill: bare hide, grass struck across it
+
+[[shape]]
+kind = "path"
+box = [1920, 1080]
+d = "M -10 1090 V 860 C 400 700 1100 660 1930 820 V 1090 Z"
+stroke = "edge"
+stroke_width = 4
+at = [963, 543.5]
+size = [1920, 1080]
+
+[[shape]]
+kind = "path"
+box = [1920, 1080]
+d = "M -10 1090 V 860 C 400 700 1100 660 1930 820 V 1090 Z"
+color = "hide"
+stroke = "line"
+stroke_width = 6
+at = [960, 540]
+size = [1920, 1080]
+
+[[shape]]                  # grass in tufts of three blades, fanned from a point
+like = "mark"
+each = 48
+color = "leaf"
+at = ["= 70 + floor(i / 3) * 118 + rand(floor(i / 3), 3) * 60 + (mod(i, 3) - 1) * 9", "= 915 + rand(floor(i / 3), 4) * 120 + abs(mod(i, 3) - 1) * 4"]
+tilt = "= (mod(i, 3) - 1) * 24 + (rand(i, 5) - 0.5) * 10"
+size = [5, 28]
+
+# ---- the fence
+
+[[shape]]
+like = "rail"
+at = [620, 585]
+
+[[shape]]
+like = "rail"
+at = [620, 680]
+
+[[shape]]
+like = "post"
+each = 3
+at = ["= 460 + i * 160", 668]
+
+[[shape]]
+like = "mark"
+each = 9
+color = "line"
+at = ["= 460 + floor(i / 3) * 160 + (rand(i, 8) - 0.5) * 14", "= 610 + mod(i, 3) * 56 + (rand(i, 9) - 0.5) * 16"]
+size = [3, 22]
+
+# ---- the rooster, on the top rail
+
+[[shape]]
+prop = "rooster"
+id = "rooster"
+at = [620, 410]
+with = { crow = 1.5 }
+accent = { at = 1.5, dur = 0.9, tilt = -9, scale = 1.06, wave = "swing", count = 3, decay = true }
+
+# ---- a sunflower, as tall as the neighbor
+
+[[shape]]
+prop = "sunflower"
+at = [1120, 520]
+
+# ---- the neighbor, who jumps
+
+[[shape]]
+prop = "neighbor"
+id = "neighbor"
+at = [1400, 552]
+with = { sweater = "barn" }
+accent = { at = 1.95, dur = 0.7, by = [0, -54], wave = "bump", count = 2, decay = true }
+
+[[shape]]                  # and is startled
+kind = "path"
+box = [60, 60]
+d = "M 30 0 L 37 23 L 60 30 L 37 37 L 30 60 L 23 37 L 0 30 L 23 23 Z"
+color = "sun"
+stroke = "line"
+stroke_width = 4
+at = [1500, 300]
+size = [60, 60]
+appear = { at = 1.95, dur = 0.2, scale = 0.2, ease = "back" }
+exit = { at = 2.9, dur = 0.25, by = [0, -20] }
+
+[[shape]]
+kind = "text"
+text = "MORNING"
+tracking = 180
+color = "line"
+at = [960, 1030]
+size = [600, 30]

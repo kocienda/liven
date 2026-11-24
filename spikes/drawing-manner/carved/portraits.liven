@@ -1,7 +1,8 @@
 # Carved, pushed to likeness: three people long out of anyone's rights, each a bust in an oval as the
 # leather map frames its figures. The same rules as the objects: one cut line, bare hide for skin, plain
 # paint for hair, hat and coat, rows of marks for beard, fringe and pleats, a name and dates beneath.
-# A likeness is carried by a few known things: a hat, a beard, a collar. The face itself stays plain.
+# A likeness is carried by a few known things: a hat, a beard, a collar. The face is deadpan: lidded eyes,
+# one brow up, a set mouth. Lincoln is in profile, as the leather map has him.
 
 size = [1920, 1080]
 
@@ -66,7 +67,7 @@ size = [1400, 64]
 
 [[shape]]
 kind = "text"
-text = "a hat, a beard, a collar: the face itself stays plain"
+text = "a hat, a beard, a collar, and a deadpan face"
 font = "IBMPlexSerif-Regular"
 align = "left"
 color = "letter"
@@ -104,171 +105,92 @@ dash = [9, 8]
 at = [0, 0]
 size = [304, 374]
 
-[[shape]]                  # the coat
+[[shape]]                  # the coat, in profile
 in = "lincoln"
 like = "cut"
-box = [340, 120]
-d = "M 0 120 Q 6 40 82 16 L 130 2 L 170 50 L 212 0 L 260 18 Q 334 42 340 120 Z"
+box = [330, 400]
+d = "M 36 400 C 40 330 76 300 128 290 L 178 286 C 232 300 264 340 268 400 Z"
 color = "coal"
 clip = "lincoln-oval"
-at = [0, 140]
-size = [340, 120]
+at = [0, 0]
+size = [330, 400]
 
-[[shape]]                  # the lapels, scratched into the coat
+[[shape]]                  # the lapel, scratched into the coat
 in = "lincoln"
 like = "fine"
-box = [340, 120]
-d = "M 130 4 L 108 72 L 150 120 M 212 2 L 232 74 L 190 120"
+box = [330, 400]
+d = "M 176 300 L 150 350 L 186 400 M 120 296 C 96 330 90 360 92 400"
 stroke = "edge"
 clip = "lincoln-oval"
-at = [0, 140]
-size = [340, 120]
-
-[[shape]]                  # the shirt
-in = "lincoln"
-like = "cut"
-box = [90, 60]
-d = "M 2 2 Q 45 14 88 0 L 46 58 Z"
-color = "cream"
-stroke_width = 5
-at = [0, 108]
-size = [90, 60]
+at = [0, 0]
+size = [330, 400]
 
 [[shape]]                  # the neck
 in = "lincoln"
 like = "cut"
-box = [60, 60]
-d = "M 4 0 L 2 46 Q 30 60 58 46 L 56 0 Z"
+box = [330, 400]
+d = "M 126 226 L 122 298 L 182 292 L 180 244 Z"
 color = "hide"
 stroke_width = 5
-at = [0, 66]
-size = [60, 60]
+at = [0, 0]
+size = [330, 400]
 
-[[shape]]                  # the bow tie
+[[shape]]                  # the collar and the tie
 in = "lincoln"
 like = "cut"
-box = [70, 30]
-d = "M 2 2 L 30 13 L 3 28 Z M 68 3 L 40 14 L 67 27 Z M 29 8 H 41 V 21 H 29 Z"
+box = [330, 400]
+d = "M 140 286 L 196 270 L 204 300 L 166 310 Z"
+color = "cream"
+stroke_width = 5
+at = [0, 0]
+size = [330, 400]
+
+[[shape]]
+in = "lincoln"
+like = "cut"
+box = [330, 400]
+d = "M 186 296 L 216 288 L 214 312 Z"
 color = "coal"
 stroke_width = 4
-at = [0, 104]
-size = [70, 30]
+at = [0, 0]
+size = [330, 400]
 
-[[shape]]                  # the ears
+[[shape]]                  # the head: a brow, a long nose, a set mouth, a chin
 in = "lincoln"
 like = "cut"
-box = [160, 50]
-d = "M 22 4 Q 0 0 2 26 Q 5 46 24 40 Z M 138 4 Q 160 2 158 26 Q 154 47 136 41 Z"
+box = [330, 400]
+d = "M 118 120 H 196 C 204 134 204 146 200 154 L 207 162 L 200 172 L 228 208 L 204 216 L 209 228 L 200 234 L 207 244 L 200 254 C 204 270 196 282 178 282 L 150 270 C 130 262 116 240 114 210 C 108 180 108 150 118 120 Z"
 color = "hide"
-stroke_width = 5
-at = [0, -14]
-size = [160, 50]
+at = [0, 0]
+size = [330, 400]
 
-[[shape]]                  # the face, long
+[[shape]]                  # the beard: along the jaw, and no moustache
 in = "lincoln"
 like = "cut"
-box = [124, 160]
-d = "M 4 16 Q 0 76 12 116 Q 26 154 62 156 Q 98 154 111 114 Q 124 76 119 14 Q 92 0 62 2 Q 30 0 4 16 Z"
-color = "hide"
-at = [0, -6]
-size = [124, 160]
-
-[[shape]]                  # the beard: round the jaw, and no moustache
-in = "lincoln"
-like = "cut"
-box = [124, 104]
-d = "M 3 2 Q 0 40 13 62 Q 30 100 62 104 Q 94 100 110 62 Q 124 40 120 0 L 107 8 Q 106 42 92 58 Q 76 72 62 72 Q 48 72 32 58 Q 18 42 17 8 Z"
+box = [330, 400]
+d = "M 140 214 C 150 244 172 258 198 252 L 200 254 C 204 270 196 284 178 284 L 150 272 C 130 262 122 240 122 220 Z"
 color = "walnut"
 stroke_width = 5
-at = [0, 34]
-size = [124, 104]
+at = [0, 0]
+size = [330, 400]
 
 [[shape]]
 in = "lincoln"
 like = "mark"
-each = 11
-at = ["= cos(14 + i * 15.2) * 49", "= 22 + sin(14 + i * 15.2) * 56"]
-tilt = "= 14 + i * 15.2 - 90 + (rand(i, 21) - 0.5) * 20"
-size = [4, "= 11 + rand(i, 22) * 6"]
+each = 7
+at = ["= -34 + i * 9", "= 34 + i * 6 - i * i * 0.5 + (rand(i, 21) - 0.5) * 4"]
+tilt = "= -50 + i * 8 + (rand(i, 22) - 0.5) * 20"
+size = [3, 12]
 
-[[shape]]                  # the hair at the temples
+[[shape]]                  # the hair, behind the ear and down the temple
 in = "lincoln"
 like = "cut"
-box = [136, 80]
-d = "M 12 0 Q 0 40 8 80 L 20 74 Q 16 40 26 4 Z M 124 0 Q 136 40 128 78 L 116 74 Q 120 40 110 4 Z"
+box = [330, 400]
+d = "M 116 122 H 162 C 152 146 152 166 146 178 L 132 174 C 120 180 118 200 126 216 L 120 236 C 104 200 104 150 116 122 Z"
 color = "walnut"
 stroke_width = 5
-at = [0, -52]
-size = [136, 80]
-
-[[shape]]                  # brows, heavy
-in = "lincoln"
-like = "cut"
-box = [100, 20]
-d = "M 2 14 Q 20 0 40 10 M 60 10 Q 80 2 98 15"
-at = [0, -50]
-size = [100, 20]
-
-[[shape]]                  # eyes
-in = "lincoln"
-like = "fine"
-box = [100, 20]
-d = "M 8 10 Q 20 0 32 10 Q 20 16 8 10 Z M 68 10 Q 80 1 92 10 Q 80 16 68 10 Z"
-color = "cream"
-stroke_width = 3
-at = [0, -32]
-size = [100, 20]
-
-[[shape]]
-in = "lincoln"
-kind = "disc"
-each = 2
-color = "line"
-at = ["= -30 + i * 60", -32]
-size = 8
-
-[[shape]]                  # the nose, the creases, the mouth, the brow's lines
-in = "lincoln"
-like = "fine"
-box = [100, 110]
-d = "M 46 12 L 41 60 Q 50 70 61 60 M 16 52 Q 8 70 18 86 M 84 52 Q 92 70 83 86 M 30 86 Q 50 81 70 87 M 40 96 H 60 M 22 0 Q 50 -5 78 1"
-at = [0, 4]
-size = [100, 110]
-
-[[shape]]                  # the mole
-in = "lincoln"
-kind = "disc"
-color = "line"
-at = [33, 12]
-size = 6
-
-[[shape]]                  # the hat: a brim, a tall crown, a band
-in = "lincoln"
-like = "cut"
-box = [136, 104]
-d = "M 8 100 L 2 8 Q 68 -6 134 8 L 126 100 Q 68 88 8 100 Z"
-color = "coal"
-at = [0, -148]
-size = [136, 104]
-
-[[shape]]
-in = "lincoln"
-like = "cut"
-box = [136, 104]
-d = "M 7 78 Q 68 66 127 78 L 126 100 Q 68 88 8 100 Z"
-color = "barn"
-stroke_width = 5
-at = [0, -148]
-size = [136, 104]
-
-[[shape]]
-in = "lincoln"
-like = "cut"
-box = [200, 36]
-d = "M 6 14 Q 100 -8 194 14 Q 202 26 190 30 Q 100 10 10 30 Q -2 26 6 14 Z"
-color = "coal"
-at = [0, -92]
-size = [200, 36]
+at = [0, 0]
+size = [330, 400]
 
 [[shape]]
 in = "lincoln"
@@ -276,7 +198,85 @@ kind = "rect"
 each = 5
 radius = 2
 color = "edge"
-at = ["= -40 + i * 20", "= -166 + (rand(i, 23) - 0.5) * 8"]
+at = ["= -44 + i * 6 + (rand(i, 26) - 0.5) * 4", "= -66 + i * 18"]
+tilt = "= 20 + (rand(i, 27) - 0.5) * 30"
+size = [3, 13]
+
+[[shape]]                  # the ear
+in = "lincoln"
+like = "cut"
+box = [330, 400]
+d = "M 138 176 C 122 170 116 196 126 212 C 136 222 148 212 146 196 Z"
+color = "hide"
+stroke_width = 5
+at = [0, 0]
+size = [330, 400]
+
+[[shape]]                  # the brow, heavy
+in = "lincoln"
+like = "cut"
+box = [330, 400]
+d = "M 168 160 L 204 162"
+at = [0, 0]
+size = [330, 400]
+
+[[shape]]                  # the lid, the cheek's crease, the mouth, the forehead's lines
+in = "lincoln"
+like = "fine"
+box = [330, 400]
+d = "M 176 174 L 196 172 M 190 214 C 182 224 182 238 188 246 M 200 234 L 184 236 M 176 132 Q 186 136 196 134 M 174 144 Q 186 148 198 146"
+at = [0, 0]
+size = [330, 400]
+
+[[shape]]
+in = "lincoln"
+kind = "disc"
+color = "line"
+at = [22, -21]
+size = 8
+
+[[shape]]                  # the mole
+in = "lincoln"
+kind = "disc"
+color = "line"
+at = [10, 26]
+size = 6
+
+[[shape]]                  # the hat: a tall crown, a band, a brim
+in = "lincoln"
+like = "cut"
+box = [330, 400]
+d = "M 110 18 H 196 L 200 112 H 106 Z"
+color = "coal"
+at = [0, 0]
+size = [330, 400]
+
+[[shape]]
+in = "lincoln"
+like = "cut"
+box = [330, 400]
+d = "M 107 90 H 199 L 200 112 H 106 Z"
+color = "barn"
+stroke_width = 5
+at = [0, 0]
+size = [330, 400]
+
+[[shape]]
+in = "lincoln"
+like = "cut"
+box = [330, 400]
+d = "M 82 108 H 228 Q 238 116 228 126 H 82 Q 72 116 82 108 Z"
+color = "coal"
+at = [0, 0]
+size = [330, 400]
+
+[[shape]]
+in = "lincoln"
+kind = "rect"
+each = 4
+radius = 2
+color = "edge"
+at = ["= -40 + i * 18", "= -148 + (rand(i, 23) - 0.5) * 8"]
 tilt = "= (rand(i, 24) - 0.5) * 16"
 size = [3, "= 26 + rand(i, 25) * 14"]
 
@@ -428,14 +428,6 @@ color = "hide"
 at = [0, -6]
 size = [124, 146]
 
-[[shape]]                  # rosy cheeks
-in = "napoleon"
-kind = "disc"
-each = 2
-color = "peony"
-at = ["= -36 + i * 72", 16]
-size = 24
-
 [[shape]]                  # the lock of hair on his brow
 in = "napoleon"
 like = "cut"
@@ -450,7 +442,7 @@ size = [60, 50]
 in = "napoleon"
 like = "fine"
 box = [100, 20]
-d = "M 4 12 Q 20 2 38 10 M 62 10 Q 80 2 96 13"
+d = "M 4 12 Q 20 2 38 10 M 62 6 Q 80 -4 96 7"
 stroke_width = 5
 at = [0, -38]
 size = [100, 20]
@@ -459,9 +451,7 @@ size = [100, 20]
 in = "napoleon"
 like = "fine"
 box = [100, 20]
-d = "M 8 10 Q 20 0 32 10 Q 20 17 8 10 Z M 68 10 Q 80 1 92 10 Q 80 17 68 10 Z"
-color = "cream"
-stroke_width = 3
+d = "M 8 7 H 32 M 68 7 H 92"
 at = [0, -22]
 size = [100, 20]
 
@@ -470,14 +460,14 @@ in = "napoleon"
 kind = "disc"
 each = 2
 color = "line"
-at = ["= -29 + i * 60", -22]
+at = ["= -29 + i * 60", -19]
 size = 8
 
 [[shape]]                  # the nose, the small mouth, the chin
 in = "napoleon"
 like = "fine"
 box = [100, 100]
-d = "M 47 6 L 43 44 Q 51 53 60 44 M 36 66 Q 50 73 64 66 M 43 76 H 57 M 50 90 V 97"
+d = "M 47 6 L 43 44 Q 51 53 60 44 M 36 68 H 56 Q 64 68 68 60 M 43 78 H 57 M 50 90 V 97"
 at = [0, 8]
 size = [100, 100]
 
@@ -485,21 +475,21 @@ size = [100, 100]
 in = "napoleon"
 like = "cut"
 box = [310, 100]
-d = "M 4 82 Q 34 18 155 2 Q 276 18 306 80 Q 232 62 155 94 Q 78 62 4 82 Z"
+d = "M 30 86 C 70 76 110 72 155 74 C 200 72 240 76 280 86 C 300 90 304 76 290 62 C 250 24 200 6 155 4 C 110 6 60 24 20 62 C 6 76 10 90 30 86 Z"
 color = "coal"
-at = [0, -112]
-size = [310, 100]
+at = [0, -76]
+size = [250, 88]
 
 [[shape]]
 in = "napoleon"
 like = "fine"
 box = [310, 100]
-d = "M 22 70 Q 52 26 155 14 Q 258 26 288 68"
+d = "M 40 68 C 80 36 120 22 155 20 C 190 22 230 36 270 68"
 stroke = "sun"
 stroke_width = 4
 dash = [10, 7]
-at = [0, -112]
-size = [310, 100]
+at = [0, -76]
+size = [250, 88]
 
 [[shape]]                  # the cockade
 in = "napoleon"
@@ -507,22 +497,22 @@ kind = "disc"
 color = "barn"
 stroke = "line"
 stroke_width = 3
-at = [44, -116]
-size = 36
+at = [0, -84]
+size = 34
 
 [[shape]]
 in = "napoleon"
 kind = "disc"
 color = "cream"
-at = [44, -116]
-size = 22
+at = [0, -84]
+size = 20
 
 [[shape]]
 in = "napoleon"
 kind = "disc"
 color = "cobalt"
-at = [44, -116]
-size = 11
+at = [0, -84]
+size = 10
 
 [[shape]]
 in = "napoleon"
@@ -646,11 +636,21 @@ color = "hide"
 at = [0, -27]
 size = [124, 186]
 
+[[shape]]                  # what hair is left on top, far back
+in = "shakespeare"
+like = "cut"
+box = [124, 186]
+d = "M 16 44 C 22 0 102 0 108 44 C 88 22 36 22 16 44 Z"
+color = "walnut"
+stroke_width = 5
+at = [0, -27]
+size = [124, 186]
+
 [[shape]]                  # brows, arched
 in = "shakespeare"
 like = "fine"
 box = [100, 20]
-d = "M 6 16 Q 22 0 40 12 M 60 12 Q 78 0 94 16"
+d = "M 8 13 L 38 11 M 62 9 L 92 4"
 at = [0, -36]
 size = [100, 20]
 
@@ -658,9 +658,7 @@ size = [100, 20]
 in = "shakespeare"
 like = "fine"
 box = [100, 24]
-d = "M 6 12 Q 20 0 34 12 Q 20 20 6 12 Z M 66 12 Q 80 0 94 12 Q 80 20 66 12 Z"
-color = "cream"
-stroke_width = 3
+d = "M 6 9 H 34 M 66 9 H 94"
 at = [0, -16]
 size = [100, 24]
 
@@ -669,14 +667,14 @@ in = "shakespeare"
 kind = "disc"
 each = 2
 color = "line"
-at = ["= -30 + i * 60", -16]
+at = ["= -30 + i * 60", -13]
 size = 9
 
 [[shape]]                  # the nose, and the lines of the brow
 in = "shakespeare"
 like = "fine"
 box = [100, 130]
-d = "M 47 74 L 42 112 Q 50 121 60 112 M 30 22 Q 50 17 70 22 M 36 36 Q 50 32 64 36"
+d = "M 48 117 L 44 136 Q 51 144 60 136 M 40 160 H 60"
 at = [0, -62]
 size = [100, 130]
 

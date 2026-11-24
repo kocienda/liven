@@ -1,0 +1,50 @@
+# Carved animals and a plant: each a silhouette in profile, one paint or bare hide, one small accent, a dot
+# for an eye and no expression. Marks follow the form.
+
+size = [1920, 1080]
+end = 1
+
+[style]
+name = "../styles/hide.toml"
+
+[template.name]
+kind = "text"
+tracking = 180
+color = "letter"
+size = [400, 22]
+
+[[shape]]
+prop = "dog"
+at = [300, 500]
+
+[[shape]]
+like = "name"
+text = "DOG"
+at = [300, 800]
+
+[[shape]]
+prop = "cat"
+at = [730, 500]
+
+[[shape]]
+like = "name"
+text = "CAT"
+at = [730, 800]
+
+[[shape]]
+prop = "flamingo"
+at = [1160, 490]
+
+[[shape]]
+like = "name"
+text = "FLAMINGO"
+at = [1160, 800]
+
+[[shape]]
+prop = "sunflower"
+at = [1620, 400]
+
+[[shape]]
+like = "name"
+text = "SUNFLOWER"
+at = [1620, 800]

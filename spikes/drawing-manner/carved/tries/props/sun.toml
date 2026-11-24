@@ -1,0 +1,67 @@
+about = "a sun in the Carved manner: a ring of bare hide, struck rays, a painted disc with a star cut in it; `rise` is when its rays ring"
+
+[params]
+rise = 99
+
+[template.mark]
+kind = "rect"
+radius = 3
+
+[[shape]]                  # the light edge
+kind = "disc"
+fill = false
+stroke = "edge"
+stroke_width = 4
+at = [3, 3.5]
+size = 300
+
+[[shape]]
+kind = "disc"
+color = "hide"
+stroke = "line"
+stroke_width = 6
+at = [0, 0]
+size = 300
+
+[[shape]]
+like = "mark"
+each = 8
+color = "barn"
+at = "= polar(120, i * 45)"
+tilt = "= i * 45 + 90 + (rand(i, 1) - 0.5) * 12"
+size = [9, 34]
+accent = { at = "$rise", dur = 0.5, scale = 1.35, stagger = 0.04 }
+
+[[shape]]
+like = "mark"
+each = 8
+color = "line"
+at = "= polar(120, i * 45 + 22.5)"
+tilt = "= i * 45 + 112.5 + (rand(i, 2) - 0.5) * 12"
+size = [6, 24]
+
+[[shape]]
+kind = "disc"
+color = "sun"
+stroke = "line"
+stroke_width = 6
+at = [0, 0]
+size = 184
+
+[[shape]]
+kind = "disc"
+fill = false
+stroke = "line"
+stroke_width = 4
+at = [0, 0]
+size = 132
+
+[[shape]]
+kind = "path"
+box = [60, 60]
+d = "M 30 0 L 37 23 L 60 30 L 37 37 L 30 60 L 23 37 L 0 30 L 23 23 Z"
+color = "hide"
+stroke = "line"
+stroke_width = 4
+at = [0, 0]
+size = [84, 84]

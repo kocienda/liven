@@ -1,0 +1,121 @@
+# The file to copy for a new Carved drawing. It holds the manner's templates and one small thing drawn
+# every way the manner draws: an edge, a cut outline, a bare part and a painted part, a stitch, a row of
+# marks, the star and a name. manner.md beside it has the rules. Draw by day; check by night with
+# `--style styles/night.toml`.
+
+size = [1920, 1080]
+
+[style]
+name = "styles/hide.toml"
+
+[template.cut]             # an outline or a part: add `color` for paint, or "hide" for bare
+kind = "path"
+stroke = "line"
+stroke_width = 6
+
+[template.fine]            # detail inside an outline, and a face's lines
+kind = "path"
+stroke = "line"
+stroke_width = 4
+
+[template.edge]            # the outer outline again, behind it, at [3, 3.5]
+kind = "path"
+stroke = "edge"
+stroke_width = 4
+
+[template.stitch]          # just inside an outline
+kind = "path"
+stroke = "line"
+stroke_width = 3
+dash = [9, 8]
+cap = "round"
+
+[template.mark]            # one struck mark; repeat with `each`, jitter with `rand`
+kind = "rect"
+radius = 2
+color = "line"
+
+[template.star]
+kind = "path"
+box = [60, 60]
+d = "M 30 0 L 37 23 L 60 30 L 37 37 L 30 60 L 23 37 L 0 30 L 23 23 Z"
+color = "sun"
+stroke = "line"
+stroke_width = 4
+size = [60, 60]
+
+[template.name]
+kind = "text"
+tracking = 180
+color = "letter"
+at = [0, 152]
+size = [300, 19]
+
+[group.thing]
+at = [960, 500]
+scale = 1.25
+
+# ---- a tag: bare hide, a painted band, stitched, starred
+
+[[shape]]
+in = "thing"
+like = "edge"
+box = [200, 240]
+d = "M 60 0 H 140 L 200 60 V 222 Q 200 240 182 240 H 18 Q 0 240 0 222 V 60 Z"
+at = [3, 3.5]
+size = [200, 240]
+
+[[shape]]
+in = "thing"
+like = "cut"
+box = [200, 240]
+d = "M 60 0 H 140 L 200 60 V 222 Q 200 240 182 240 H 18 Q 0 240 0 222 V 60 Z"
+color = "hide"
+at = [0, 0]
+size = [200, 240]
+
+[[shape]]
+in = "thing"
+like = "cut"
+box = [200, 240]
+d = "M 0 150 H 200 V 222 Q 200 240 182 240 H 18 Q 0 240 0 222 Z"
+color = "cobalt"
+stroke_width = 5
+at = [0, 0]
+size = [200, 240]
+
+[[shape]]
+in = "thing"
+like = "stitch"
+box = [200, 240]
+d = "M 66 14 H 134 L 186 66 V 136 H 14 V 66 Z"
+at = [0, 0]
+size = [200, 240]
+
+[[shape]]                  # the hole
+in = "thing"
+kind = "disc"
+color = "coal"
+stroke = "line"
+stroke_width = 5
+at = [0, -84]
+size = 26
+
+[[shape]]
+in = "thing"
+like = "star"
+at = [0, -20]
+
+[[shape]]                  # a row of marks, each struck a little off
+in = "thing"
+like = "mark"
+each = 9
+color = "cream"
+at = ["= -72 + i * 18", "= 76 + (rand(i, 1) - 0.5) * 4"]
+tilt = "= (rand(i, 2) - 0.5) * 22"
+size = [4, 16]
+
+[[shape]]
+in = "thing"
+like = "name"
+text = "TAG"

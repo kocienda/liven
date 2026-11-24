@@ -1,0 +1,163 @@
+about = "a standing person in the Carved manner: bare head, a deadpan face with a smirk, hands on hips"
+
+[params]
+sweater = "cobalt"
+
+[template.cut]
+kind = "path"
+box = [300, 480]
+stroke = "line"
+stroke_width = 6
+at = [0, 0]
+size = [300, 480]
+
+[template.fine]
+kind = "path"
+box = [300, 480]
+stroke = "line"
+stroke_width = 4
+at = [0, 0]
+size = [300, 480]
+
+[template.edge]
+kind = "path"
+box = [300, 480]
+stroke = "edge"
+stroke_width = 4
+at = [3, 3.5]
+size = [300, 480]
+
+[template.mark]
+kind = "rect"
+radius = 2
+color = "line"
+
+# ---- the light edge, behind everything
+
+[[shape]]
+like = "edge"
+d = "M 100 78 C 90 10 210 10 200 78 V 104 C 198 134 172 152 150 152 C 128 152 102 134 102 104 Z"
+
+[[shape]]
+like = "edge"
+d = "M 92 170 C 70 172 60 184 50 204 L 30 240 L 72 300 L 92 284 L 66 242 L 96 206 Z M 208 170 C 230 172 240 184 250 204 L 270 240 L 228 300 L 208 284 L 234 242 L 204 206 Z M 96 300 H 204 L 210 420 H 216 Q 224 424 224 440 H 76 Q 76 424 84 420 H 90 Z"
+
+# ---- arms, elbows out
+
+[[shape]]
+like = "cut"
+d = "M 92 170 C 70 172 60 184 50 204 L 30 240 L 72 300 L 92 284 L 66 242 L 96 206 Z M 208 170 C 230 172 240 184 250 204 L 270 240 L 228 300 L 208 284 L 234 242 L 204 206 Z"
+color = "$sweater"
+
+# ---- trousers and shoes
+
+[[shape]]
+like = "cut"
+d = "M 96 300 H 204 L 210 420 H 160 L 150 336 L 140 420 H 90 Z"
+color = "walnut"
+
+[[shape]]
+like = "cut"
+d = "M 84 420 H 144 V 440 H 76 Q 76 424 84 420 Z M 216 420 H 156 V 440 H 224 Q 224 424 216 420 Z"
+color = "coal"
+stroke_width = 5
+
+# ---- neck and sweater, wide at the shoulder
+
+[[shape]]
+like = "cut"
+d = "M 136 140 H 164 V 176 H 136 Z"
+color = "hide"
+stroke_width = 5
+
+[[shape]]
+like = "cut"
+d = "M 104 164 H 196 C 214 164 222 176 220 190 L 204 300 H 96 L 80 190 C 78 176 86 164 104 164 Z"
+color = "$sweater"
+
+[[shape]]                  # the collar
+like = "fine"
+d = "M 128 165 Q 150 188 172 165"
+stroke = "cream"
+
+[[shape]]                  # two rows struck across the chest
+like = "mark"
+each = 8
+color = "cream"
+at = ["= -49 + i * 14", "= -24 + (rand(i, 1) - 0.5) * 4"]
+tilt = "= (rand(i, 2) - 0.5) * 24"
+size = [4, 16]
+
+[[shape]]
+like = "mark"
+each = 7
+color = "sun"
+at = ["= -42 + i * 14", "= 2 + (rand(i, 3) - 0.5) * 4"]
+tilt = "= 90 + (rand(i, 4) - 0.5) * 20"
+size = [4, 9]
+
+[[shape]]                  # the belt and its buckle
+like = "cut"
+d = "M 95 290 H 205 V 306 H 95 Z"
+color = "coal"
+stroke_width = 5
+
+[[shape]]
+kind = "rect"
+radius = 2
+color = "sun"
+stroke = "line"
+stroke_width = 4
+at = [0, 58]
+size = [20, 18]
+
+[[shape]]                  # hands, on the hips
+kind = "disc"
+each = 2
+color = "hide"
+stroke = "line"
+stroke_width = 5
+at = ["= -68 + i * 136", 54]
+size = 28
+
+# ---- head: ears, a jaw, hair swept from a part
+
+[[shape]]
+kind = "disc"
+each = 2
+color = "hide"
+stroke = "line"
+stroke_width = 5
+at = ["= -51 + i * 102", -142]
+size = 24
+
+[[shape]]
+like = "cut"
+d = "M 102 60 C 102 20 198 20 198 60 V 104 C 198 134 172 152 150 152 C 128 152 102 134 102 104 Z"
+color = "hide"
+
+[[shape]]
+like = "cut"
+d = "M 100 78 C 90 10 210 10 200 78 C 196 58 176 46 140 62 C 124 50 106 58 100 78 Z"
+color = "walnut"
+
+[[shape]]
+like = "mark"
+each = 4
+color = "edge"
+at = ["= -24 + i * 11", "= -204 + (i - 2) * (i - 2) * 2"]
+tilt = "= 50 + i * 9 + (rand(i, 5) - 0.5) * 12"
+size = [3, 14]
+
+# ---- face: lidded eyes, one brow up, a mouth turned at one end
+
+[[shape]]
+kind = "disc"
+each = 2
+color = "line"
+at = ["= -19 + i * 40", -139]
+size = 7
+
+[[shape]]
+like = "fine"
+d = "M 120 96 H 141 M 161 96 H 182 M 118 86 L 140 84 M 160 80 L 184 76 M 150 98 L 144 120 H 155 M 134 135 H 156 Q 165 135 169 126"

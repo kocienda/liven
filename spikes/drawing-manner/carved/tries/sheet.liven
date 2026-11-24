@@ -1,0 +1,50 @@
+# Carved, tried on things the first sheets did not test: an animal, all curves, with no hat to lean on, and
+# a whole person, bare-headed and plain-faced. Each is a prop in props/, drawn at the size it is used.
+
+size = [1920, 1080]
+end = 1
+
+[style]
+name = "../styles/hide.toml"
+
+[template.name]
+kind = "text"
+tracking = 180
+color = "letter"
+size = [400, 22]
+
+[[shape]]
+prop = "rooster"
+at = [360, 540]
+
+[[shape]]
+like = "name"
+text = "ROOSTER"
+at = [360, 800]
+
+[[shape]]
+prop = "sun"
+at = [800, 520]
+
+[[shape]]
+like = "name"
+text = "SUN"
+at = [800, 800]
+
+[[shape]]
+prop = "sunflower"
+at = [1230, 400]
+
+[[shape]]
+like = "name"
+text = "SUNFLOWER"
+at = [1230, 800]
+
+[[shape]]
+prop = "neighbor"
+at = [1640, 520]
+
+[[shape]]
+like = "name"
+text = "NEIGHBOR"
+at = [1640, 800]

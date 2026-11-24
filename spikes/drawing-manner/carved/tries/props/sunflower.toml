@@ -1,0 +1,122 @@
+about = "a sunflower in the Carved manner: twelve painted petals over twelve bare ones, each with a cut rib, and a tooled center"
+
+[params]
+
+[template.petal]
+kind = "path"
+box = [56, 130]
+d = "M 28 0 C 54 44 52 96 28 130 C 4 96 2 44 28 0 Z"
+stroke = "line"
+stroke_width = 5
+size = [56, 130]
+
+[template.mark]
+kind = "rect"
+radius = 2
+color = "line"
+
+[template.stem]
+kind = "path"
+box = [200, 300]
+stroke = "line"
+stroke_width = 5
+at = [0, 190]
+size = [200, 300]
+
+# ---- stem and leaves
+
+[[shape]]
+like = "stem"
+stroke = "edge"
+stroke_width = 4
+d = "M 92 0 H 108 V 300 H 92 Z M 100 170 C 40 150 10 100 20 80 C 60 80 95 120 100 170 Z M 100 220 C 160 200 190 150 180 130 C 140 130 105 170 100 220 Z"
+at = [3, 193.5]
+
+[[shape]]
+like = "stem"
+d = "M 92 0 H 108 V 300 H 92 Z"
+color = "leaf"
+
+[[shape]]
+like = "stem"
+d = "M 100 170 C 40 150 10 100 20 80 C 60 80 95 120 100 170 Z M 100 220 C 160 200 190 150 180 130 C 140 130 105 170 100 220 Z"
+color = "leaf"
+
+[[shape]]                  # a rib down each leaf, and barbs off it
+like = "stem"
+stroke_width = 3
+d = "M 30 90 L 94 162 M 46 108 L 44 126 M 62 126 L 62 144 M 50 112 L 66 108 M 66 130 L 82 128 M 170 140 L 106 212 M 154 158 L 156 176 M 138 176 L 138 194 M 150 162 L 134 158 M 134 180 L 118 178"
+
+# ---- the back ring: bare petals, with their light edge
+
+[[shape]]
+like = "petal"
+each = 12
+stroke = "edge"
+stroke_width = 4
+at = "= [3, 3.5] + polar(112, i * 30 + 15)"
+tilt = "= i * 30 + 105"
+
+[[shape]]
+like = "petal"
+each = 12
+color = "hide"
+at = "= polar(112, i * 30 + 15)"
+tilt = "= i * 30 + 105"
+
+[[shape]]
+like = "mark"
+each = 12
+at = "= polar(146, i * 30 + 15)"
+tilt = "= i * 30 + 105 + (rand(i, 1) - 0.5) * 8"
+size = [3, 28]
+
+# ---- the front ring: painted petals, a rib cut down each
+
+[[shape]]
+like = "petal"
+each = 12
+color = "sun"
+at = "= polar(100, i * 30)"
+tilt = "= i * 30 + 90"
+
+[[shape]]
+like = "mark"
+each = 12
+at = "= polar(108, i * 30)"
+tilt = "= i * 30 + 90 + (rand(i, 2) - 0.5) * 8"
+size = [3, "= 52 + rand(i, 3) * 10"]
+
+# ---- the center: painted, then tooled in two rings round a bare boss
+
+[[shape]]
+kind = "disc"
+color = "walnut"
+stroke = "line"
+stroke_width = 6
+at = [0, 0]
+size = 132
+
+[[shape]]
+like = "mark"
+each = 16
+color = "edge"
+at = "= polar(48, i * 22.5)"
+tilt = "= i * 22.5 + 90 + (rand(i, 4) - 0.5) * 14"
+size = [4, 15]
+
+[[shape]]
+like = "mark"
+each = 9
+color = "edge"
+at = "= polar(27, i * 40 + 12)"
+tilt = "= i * 40 + 102 + (rand(i, 5) - 0.5) * 14"
+size = [4, 11]
+
+[[shape]]
+kind = "disc"
+color = "hide"
+stroke = "line"
+stroke_width = 4
+at = [0, 0]
+size = 24

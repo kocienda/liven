@@ -1,0 +1,150 @@
+about = "a standing woman in the Carved manner: bobbed hair, a dress and apron, one hand on her hip, a smirk"
+
+[params]
+dress = "leaf"
+
+[template.cut]
+kind = "path"
+box = [300, 480]
+stroke = "line"
+stroke_width = 6
+at = [0, 0]
+size = [300, 480]
+
+[template.fine]
+kind = "path"
+box = [300, 480]
+stroke = "line"
+stroke_width = 4
+at = [0, 0]
+size = [300, 480]
+
+[template.mark]
+kind = "rect"
+radius = 2
+color = "line"
+
+# ---- the light edge
+
+[[shape]]
+like = "cut"
+stroke = "edge"
+stroke_width = 4
+d = "M 92 90 C 82 8 218 8 208 90 L 214 152 H 86 Z M 92 170 C 70 172 60 184 50 204 L 30 240 L 72 300 L 92 284 L 66 242 L 96 206 Z M 208 170 C 232 174 238 190 238 210 L 244 296 H 216 L 206 214 Z M 200 262 L 236 380 H 64 L 100 262 Z M 104 422 H 196 V 440 H 104 Z"
+at = [3, 3.5]
+
+# ---- hair, behind the head
+
+[[shape]]
+like = "cut"
+d = "M 92 90 C 82 8 218 8 208 90 L 214 152 H 86 Z"
+color = "coal"
+
+# ---- legs and shoes
+
+[[shape]]
+like = "cut"
+d = "M 118 376 H 140 V 426 H 118 Z M 160 376 H 182 V 426 H 160 Z"
+color = "hide"
+stroke_width = 5
+
+[[shape]]
+like = "cut"
+d = "M 110 422 H 144 V 440 H 104 Q 104 426 110 422 Z M 190 422 H 156 V 440 H 196 Q 196 426 190 422 Z"
+color = "barn"
+stroke_width = 5
+
+# ---- arms: one straight, one elbow out
+
+[[shape]]
+kind = "disc"
+color = "hide"
+stroke = "line"
+stroke_width = 5
+at = [80, 62]
+size = 28
+
+[[shape]]
+like = "cut"
+d = "M 92 170 C 70 172 60 184 50 204 L 30 240 L 72 300 L 92 284 L 66 242 L 96 206 Z M 208 170 C 232 174 238 190 238 210 L 244 296 H 216 L 206 214 Z"
+color = "$dress"
+
+# ---- neck, dress, apron
+
+[[shape]]
+like = "cut"
+d = "M 136 140 H 164 V 176 H 136 Z"
+color = "hide"
+stroke_width = 5
+
+[[shape]]
+like = "cut"
+d = "M 108 164 H 192 C 208 164 216 174 216 188 L 200 262 L 236 380 H 64 L 100 262 L 84 188 C 84 174 92 164 108 164 Z"
+color = "$dress"
+
+[[shape]]
+like = "fine"
+d = "M 128 165 Q 150 188 172 165"
+stroke = "cream"
+
+[[shape]]
+like = "cut"
+d = "M 104 262 H 196 L 212 356 H 88 Z"
+color = "cream"
+stroke_width = 5
+
+[[shape]]                  # the apron's hem, struck
+like = "mark"
+each = 8
+at = ["= -49 + i * 14", "= 100 + (rand(i, 1) - 0.5) * 4"]
+tilt = "= (rand(i, 2) - 0.5) * 24"
+size = [4, 14]
+
+[[shape]]                  # a row across the bodice
+like = "mark"
+each = 7
+color = "sun"
+at = ["= -42 + i * 14", "= -28 + (rand(i, 3) - 0.5) * 4"]
+tilt = "= 90 + (rand(i, 4) - 0.5) * 20"
+size = [4, 9]
+
+[[shape]]                  # the hand on the hip
+kind = "disc"
+color = "hide"
+stroke = "line"
+stroke_width = 5
+at = [-66, 52]
+size = 28
+
+# ---- head, and the fringe over it
+
+[[shape]]
+like = "cut"
+d = "M 102 60 C 102 20 198 20 198 60 V 104 C 198 134 172 152 150 152 C 128 152 102 134 102 104 Z"
+color = "hide"
+
+[[shape]]
+like = "cut"
+d = "M 100 82 C 92 14 208 14 200 82 C 196 62 170 56 150 60 C 130 56 104 62 100 82 Z"
+color = "coal"
+
+[[shape]]
+like = "mark"
+each = 5
+color = "edge"
+at = ["= -28 + i * 14", "= -204 + (i - 2) * (i - 2) * 2.5"]
+tilt = "= (i - 2) * 16 + (rand(i, 5) - 0.5) * 12"
+size = [3, 14]
+
+# ---- face: lidded eyes, one brow up, the mouth turned at the other end
+
+[[shape]]
+kind = "disc"
+each = 2
+color = "line"
+at = ["= -21 + i * 40", -139]
+size = 7
+
+[[shape]]
+like = "fine"
+d = "M 118 96 H 139 M 159 96 H 180 M 116 78 L 140 82 M 160 86 L 182 88 M 150 98 L 156 120 H 145 M 166 135 H 144 Q 135 135 131 126"
