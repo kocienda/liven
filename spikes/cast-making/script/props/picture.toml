@@ -1,0 +1,187 @@
+about = "a framed picture in the Carved manner: a bare frame with marks struck along its rails, holding a cobalt sky, a leaf hill and a sun"
+label = "picture"
+height = 240
+lines = "scale"
+
+bingo = """
+# A tool mark: a short round-ended bar struck a little off the last, by its center `c` and its seed `k`.
+fn mark_tilt(k) = (rand(k, 7) - 0.5) * 14
+fn mark_half(k) = 5 + rand(k, 3) * 2
+fn mark_from(c, k) = c - polar(mark_half(k), 90 + mark_tilt(k))
+fn mark_to(c, k) = c + polar(mark_half(k), 90 + mark_tilt(k))
+fn side_from(c, k) = c - polar(mark_half(k), mark_tilt(k))
+fn side_to(c, k) = c + polar(mark_half(k), mark_tilt(k))
+"""
+
+# The frame: bare hide, the outer outline with the light edge.
+[[shape]]
+id = "frame"
+kind = "rect"
+color = "hide"
+stroke = "line"
+stroke_width = "line"
+edge = true
+radius = 8
+at = [0, 0]
+size = [300, 240]
+
+# The sky inside the frame.
+[[shape]]
+id = "sky"
+kind = "rect"
+color = "cobalt"
+radius = 0
+at = [0, 0]
+size = [228, 168]
+
+# The hill, a leaf rise across the lower part of the sky.
+[[shape]]
+id = "hill"
+kind = "path"
+d = "M 0 104 C 70 60, 130 140, 228 84 L 228 168 L 0 168 Z"
+box = [228, 168]
+color = "leaf"
+at = [0, 0]
+size = [228, 168]
+
+# The hill's ridge, cut as a detail line.
+[[shape]]
+id = "ridge"
+kind = "path"
+d = "M 0 104 C 70 60, 130 140, 228 84"
+box = [228, 168]
+stroke = "line"
+stroke_width = "detail"
+shed_below = 120
+at = [0, 0]
+size = [228, 168]
+
+# The sun, high on the right.
+[[shape]]
+id = "sun"
+kind = "disc"
+color = "sun"
+stroke = "line"
+stroke_width = "detail"
+at = [68, -46]
+size = [40, 40]
+
+# The inner outline of the frame, cut over the picture's edge.
+[[shape]]
+id = "inner-line"
+kind = "rect"
+fill = false
+stroke = "line"
+stroke_width = "detail"
+radius = 0
+at = [0, 0]
+size = [228, 168]
+
+# Marks struck along the top rail.
+[[shape]]
+id = "top-mark"
+kind = "line"
+each = 9
+from = "= mark_from([spread(-110, 110), -102], i)"
+to = "= mark_to([spread(-110, 110), -102], i)"
+stroke = "line"
+stroke_width = "detail"
+shed_below = 160
+
+# Marks struck along the bottom rail.
+[[shape]]
+id = "bottom-mark"
+kind = "line"
+each = 9
+from = "= mark_from([spread(-110, 110), 102], i + 20)"
+to = "= mark_to([spread(-110, 110), 102], i + 20)"
+stroke = "line"
+stroke_width = "detail"
+shed_below = 160
+
+# Marks struck down the left rail.
+[[shape]]
+id = "left-mark"
+kind = "line"
+each = 6
+from = "= side_from([-132, spread(-70, 70)], i + 40)"
+to = "= side_to([-132, spread(-70, 70)], i + 40)"
+stroke = "line"
+stroke_width = "detail"
+shed_below = 160
+
+# Marks struck down the right rail.
+[[shape]]
+id = "right-mark"
+kind = "line"
+each = 6
+from = "= side_from([132, spread(-70, 70)], i + 60)"
+to = "= side_to([132, spread(-70, 70)], i + 60)"
+stroke = "line"
+stroke_width = "detail"
+shed_below = 160
+
+[form.small]
+height = 48
+under = 80
+
+[[form.small.shape]]
+id = "frame"
+kind = "rect"
+color = "hide"
+stroke = "line"
+stroke_width = "line"
+edge = true
+radius = 3
+at = [0, 0]
+size = [60, 48]
+
+[[form.small.shape]]
+id = "sky"
+kind = "rect"
+color = "cobalt"
+radius = 0
+at = [0, 0]
+size = [44, 32]
+
+[[form.small.shape]]
+id = "hill"
+kind = "path"
+d = "M 0 20 C 14 12, 26 26, 44 16 L 44 32 L 0 32 Z"
+box = [44, 32]
+color = "leaf"
+at = [0, 0]
+size = [44, 32]
+
+[[form.small.shape]]
+id = "inner-line"
+kind = "rect"
+fill = false
+stroke = "line"
+stroke_width = "line"
+radius = 0
+at = [0, 0]
+size = [44, 32]
+
+[form.mark]
+height = 24
+under = 32
+
+[[form.mark.shape]]
+id = "frame"
+kind = "rect"
+color = "hide"
+stroke = "line"
+stroke_width = "line"
+edge = true
+radius = 2
+at = [0, 0]
+size = [30, 24]
+
+[[form.mark.shape]]
+id = "sky"
+kind = "rect"
+color = "cobalt"
+radius = 0
+at = [0, 0]
+size = [20, 14]

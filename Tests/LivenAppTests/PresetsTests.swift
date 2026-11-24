@@ -305,7 +305,7 @@ final class PresetsTests: XCTestCase {
         let none = AnthropicAPI.system(reference: nil).compactMap { $0["text"] as? String }.joined()
         XCTAssertFalse(none.contains("does not offer"))
         // Nothing withheld leaves no empty paragraph where the withholding would stand.
-        XCTAssertTrue(none.contains("call take_member with its name.\n\nAfter each change"))
+        XCTAssertTrue(none.contains("and look at both.\n\nAfter each change"))
     }
 
     func testTheAssistantIsToldThePileIsWithheldUntilAPresetBringsIt() throws {

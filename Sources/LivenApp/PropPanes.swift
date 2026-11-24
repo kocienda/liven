@@ -9,9 +9,10 @@ import LivenAppCore
 import LivenKit
 
 @MainActor enum PropParamsPane {
-    /// The names the pane is built for: it is built again when they change.
+    /// The names the pane is built for, its params', its forms' and the form shown, the last two marked: it is built again
+    /// when they change.
     static func names(_ document: Document) -> [String] {
-        document.scene?.file.map { Params.declared(in: $0).map(\.name) } ?? []
+        (document.scene?.file.map { Params.declared(in: $0).map(\.name) + PropDocument.forms(in: $0).map { "form \($0)" } } ?? []) + ["shown \(document.look.form)"]
     }
 
     static func panes(_ ctx: Inspecting, why: String?) -> [NSView] {
@@ -63,7 +64,43 @@ import LivenKit
                                PaneStack(nil, [paneNote("Rename… changes a param here and in every scene of this prop's folder that hands it in. Scenes elsewhere have their own copy of the prop.")])]
         if let why { panes.insert(PaneStack(nil, [paneNote(why)]), at: 0) }
         if !writable { panes.forEach(dim) }
+        if let view = view(ctx) { panes.insert(view, at: 0) }
         return panes
+    }
+
+    /// View: the ground the prop is drawn on and the form it is shown in, neither of which writes to the prop
+    /// (`PropDocument.Look`). It stays live while the prop cannot be written, since it only looks.
+    private static func view(_ ctx: Inspecting) -> NSView? {
+        guard let document = ctx.document, let setting = document.prop else { return nil }
+        var rows: [NSView] = []
+        if PropDocument.grounds(in: setting) != nil {
+            let light = Segments(["Day", "Night"], get: { [weak document] in
+                guard let document, let setting = document.prop else { return 0 }
+                return PropDocument.isNight(document.look, in: setting) ? 1 : 0
+            }, set: { [weak document] segment in
+                guard let document, let setting = document.prop, PropDocument.isNight(document.look, in: setting) != (segment == 1) else { return }
+                document.show(PropDocument.switched(document.look, in: setting))
+            })
+            light.controlSize = .small
+            light.setAccessibilityLabel("Day and Night")
+            light.toolTip = "Draw the prop on the day or the night ground (⌥⌘N); the prop file is not changed"
+            rows.append(LabelRow("Light", sized(light, 140, nil)))
+        }
+        let has = ctx.file.map(PropDocument.forms(in:)) ?? [PropDocument.full]
+        let choices = PropDocument.formChoices
+        let form = Segments(choices.map { $0.prefix(1).uppercased() + $0.dropFirst() }, get: { [weak document] in
+            choices.firstIndex(of: document?.look.form ?? PropDocument.full) ?? 0
+        }, set: { [weak document, weak ctx] segment in
+            guard let document, let file = ctx?.file else { return }
+            document.show(PropDocument.showing(choices[segment], document.look, in: file))
+        })
+        for (i, choice) in choices.enumerated() { form.setEnabled(has.contains(choice), forSegment: i) }
+        form.controlSize = .small
+        form.setAccessibilityLabel("Form")
+        form.toolTip = "Show the prop in each of its forms, at the size a use draws it; the prop file is not changed"
+        rows.append(LabelRow("Form", sized(form, 140, nil)))
+        if let readOnly = document.formReadOnly { rows.append(paneNote(readOnly)) }
+        return PaneStack("View", rows)
     }
 }
 

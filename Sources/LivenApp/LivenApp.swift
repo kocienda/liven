@@ -202,6 +202,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc func validateMenuItem(_ item: NSMenuItem) -> Bool {
         if item.action == #selector(clearLibrary(_:)) { return Settings().stylesFolder != nil }
+        if item.action == #selector(newProp(_:)) { return NewProp.folder(scene: Self.frontScene, library: Settings().library) != nil }
         return true
     }
 }
@@ -277,6 +278,8 @@ enum MainMenu {
         let m = NSMenu(title: "File")
         m.addItem(item("New…", #selector(AppDelegate.newScene(_:)), "n"))
         m.addItem(item("New from Template…", #selector(AppDelegate.newFromTemplate(_:)), "n", [.command, .shift]))
+        m.addItem(item("New Prop…", #selector(AppDelegate.newProp(_:))))
+        m.addItem(item(CastForScript.title, #selector(DocumentWindowController.makeCastForScript(_:))))
         m.addItem(item("Open…", #selector(NSDocumentController.openDocument(_:)), "o"))
         m.addItem(item("Save As…", #selector(Document.saveSceneAs(_:)), "s", [.command, .shift]))
         // Open Recent is not built here: AppKit puts its own in after Open… for a document-based app.

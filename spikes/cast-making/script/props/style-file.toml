@@ -1,0 +1,164 @@
+about = "a style file in the Carved manner: a bare card with a stitch inside its edge, three paint chips in a row, cobalt, barn and sun, and lines of writing cut beneath them"
+label = "style"
+height = 240
+lines = "scale"
+
+bingo = """
+# A tool mark: a short round-ended bar struck a little off the last, by its center `c` and its seed `k`.
+fn mark_tilt(k) = (rand(k, 7) - 0.5) * 14
+fn mark_half(k) = 5 + rand(k, 3) * 2
+fn mark_from(c, k) = c - polar(mark_half(k), 90 + mark_tilt(k))
+fn mark_to(c, k) = c + polar(mark_half(k), 90 + mark_tilt(k))
+"""
+
+# The card: bare hide, the outer outline with the light edge.
+[[shape]]
+id = "card"
+kind = "rect"
+color = "hide"
+stroke = "line"
+stroke_width = "line"
+edge = true
+radius = 12
+at = [0, 0]
+size = [200, 240]
+
+# The stitch just inside the card's edge.
+[[shape]]
+id = "stitch"
+kind = "rect"
+fill = false
+stroke = "line"
+stroke_width = "detail"
+dash = [12, 8]
+radius = 6
+shed_below = 160
+at = [0, 0]
+size = [172, 212]
+
+# The three paint chips: cobalt, barn and sun, in a row.
+[[shape]]
+id = "cobalt-chip"
+kind = "rect"
+color = "cobalt"
+stroke = "line"
+stroke_width = "detail"
+radius = 6
+at = [-56, -62]
+size = [44, 44]
+
+[[shape]]
+id = "barn-chip"
+kind = "rect"
+color = "barn"
+stroke = "line"
+stroke_width = "detail"
+radius = 6
+at = [0, -62]
+size = [44, 44]
+
+[[shape]]
+id = "sun-chip"
+kind = "rect"
+color = "sun"
+stroke = "line"
+stroke_width = "detail"
+radius = 6
+at = [56, -62]
+size = [44, 44]
+
+# Three lines of writing cut beneath the chips, each a different length.
+[[shape]]
+id = "writing"
+kind = "line"
+each = 3
+from = "= [-66, 4 + i * 28]"
+to = "= [-66 + 132 - mod(i, 2) * 40, 4 + i * 28]"
+stroke = "line"
+stroke_width = "detail"
+
+# A row of marks struck along the foot of the card.
+[[shape]]
+id = "foot-mark"
+kind = "line"
+each = 6
+from = "= mark_from([spread(-50, 50), 82], i)"
+to = "= mark_to([spread(-50, 50), 82], i)"
+stroke = "line"
+stroke_width = "detail"
+shed_below = 160
+
+[form.small]
+height = 48
+under = 80
+
+[[form.small.shape]]
+id = "card"
+kind = "rect"
+color = "hide"
+stroke = "line"
+stroke_width = "line"
+edge = true
+radius = 3
+at = [0, 0]
+size = [40, 48]
+
+[[form.small.shape]]
+id = "cobalt-chip"
+kind = "rect"
+color = "cobalt"
+stroke = "line"
+stroke_width = "line"
+radius = 1.5
+at = [-7, -11]
+size = [11, 11]
+
+[[form.small.shape]]
+id = "barn-chip"
+kind = "rect"
+color = "barn"
+stroke = "line"
+stroke_width = "line"
+radius = 1.5
+at = [7, -11]
+size = [11, 11]
+
+[[form.small.shape]]
+id = "writing"
+kind = "line"
+each = 2
+from = "= [-12, 4 + i * 8]"
+to = "= [12 - mod(i, 2) * 8, 4 + i * 8]"
+stroke = "line"
+stroke_width = "line"
+
+[form.mark]
+height = 24
+under = 32
+
+[[form.mark.shape]]
+id = "card"
+kind = "rect"
+color = "hide"
+stroke = "line"
+stroke_width = "line"
+edge = true
+radius = 2
+at = [0, 0]
+size = [20, 24]
+
+[[form.mark.shape]]
+id = "cobalt-chip"
+kind = "rect"
+color = "cobalt"
+radius = 1
+at = [0, -4]
+size = [10, 8]
+
+[[form.mark.shape]]
+id = "writing"
+kind = "line"
+from = [-5, 5]
+to = [5, 5]
+stroke = "line"
+stroke_width = "line"

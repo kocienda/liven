@@ -3633,7 +3633,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     scene's style, size and beats with that use's `with`, at the center of
     the frame with none of the use's own acts; opened from "This Scene",
     with the scene's first use of it. Opened from "Shared" or the Finder
-    it stands alone: its params' defaults, the built-in look, a frame
+    it stands alone: its params' defaults, Carved's day ground, a frame
     fitted to its shapes. A time naming a beat nothing there supplies reads
     as 0, and the bar says which beats.
   - *Params.* With nothing selected the inspector shows Params: each name
@@ -3670,6 +3670,51 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     scene's and are not offered either.
   - *Its subtitle* says it is a prop and how many scenes of its folder (the
     scenes beside `props/`) use it.
+  - *Day and Night, and each form.* The prop's inspector has a View section
+    with Light, Day or Night, and Form, Full, Small or Mark. A prop opened
+    alone is drawn in `carved` or `carved-night`; one opened from a scene
+    switches between that scene's style and its twin, as View, "Switch to
+    Night" (⌥⌘N) and the toolbar's item do for a scene. A form is drawn at
+    the size a scene would draw it, so the member looks as it will when
+    used; a form the prop does not have is greyed out, and while Small or
+    Mark is shown every edit is refused and the pane says to choose Full.
+    Neither choice changes the prop file, and both last while the window
+    is open.
+  - *Its assistant* draws the member and nothing else. The sidebar's
+    conversation in a prop's window is the prop's own, kept with its AI
+    settings as a scene's is, and the assistant is told to draw in Carved
+    from a built-in or cast member near the thing, in the built-in members'
+    shape, by a loop of write, draw alone on the day and the night ground,
+    look and fix. It is told nothing of motion: asked for the member to
+    move, it says a scene is where a member moves and draws it at rest. It
+    checks the prop with `liven check` and draws it with `liven still
+    --style carved|carved-night`, which its window shows as Check and Draw
+    prop. Over a starter from New Prop it rewrites the starter's comments to
+    say what the member is.
+- **New Prop.** File, "New Prop…", or the plus at the head of "This Scene"
+  or "Shared" in the panel, asks for a name and writes a starter prop in
+  the Carved manner as `props/<name>.toml` in that part, beside the scene
+  in front from the File menu or into Shared where no saved scene is in
+  front, then opens it as a prop's window. The starter is a tag on a cord,
+  one small thing drawn every way the manner draws, each way said in a
+  comment beside it, to be drawn over by hand or through its assistant. A
+  name that is no file's name, or one a prop there already has, is refused
+  in the sheet with the reason, and the name is asked for again.
+- **Make Cast for Script.** File, "Make Cast for Script…", or the page at
+  the head of "This Scene" in the panel, sends one prepared prompt in the
+  scene's own conversation. The script is the one `[narration].script`
+  names, else the lines of the words file beside the scene; with neither,
+  a text file is chosen in an open panel and read as a script attached to
+  the prompt is, and `[narration]` is not changed. The prompt asks the
+  assistant to list the things the script names, each marked as in the
+  cast, This Scene, Shared or Built In, or missing, and to draw nothing
+  yet; the list comes back in the transcript, and the user confirms it or
+  confirms it with changes by answering there. Then each missing member is
+  drawn as a prop beside the scene, one at a time, by the loop a prop's
+  assistant draws by, and finished before the next is begun. The scene's
+  own file is never changed by the job; the members are used in the scene
+  afterward, by hand or by a sentence. It is not offered in a prop's
+  window.
 - **Props and bindings.** Props are `props/` beside the scene. A scene is opened
   leniently, as `liven check` opens it, so a cell no bindings name is drawn as
   a stand-in rect. Its bindings are `<scene>.bind.json` beside it, which the

@@ -650,6 +650,11 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// View ▸ Switch to Night or Switch to Day, and the toolbar's Day and Night: the scene's style switched to the
     /// twin it names, `style.name` alone written and the scene's overrides kept, as one undo step.
     @objc func switchDayNight(_ sender: Any?) {
+        // A prop's canvas switches the ground it is drawn on, and writes nothing to the prop.
+        if doc.isProp, let setting = doc.prop {
+            guard PropDocument.grounds(in: setting) != nil else { return NSSound.beep() }
+            return doc.show(PropDocument.switched(doc.look, in: setting))
+        }
         guard let file = doc.scene?.file, let edit = Styling.switchToTwin(in: file, styles: Settings().stylesFolder) else {
             NSSound.beep()
             return
@@ -1669,10 +1674,41 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
 
     /// A prop's window says in its subtitle that it is one, and how many scenes of its folder use it.
     private func showSubtitle() {
-        window?.subtitle = doc.isProp ? (doc.fileURL.map { PropDocument.subtitle(for: $0) } ?? "Prop") : ""
+        guard let window else { return }
+        let subtitle = doc.isProp ? (doc.fileURL.map { PropDocument.subtitle(for: $0) } ?? "Prop") : ""
+        guard subtitle != window.subtitle else { return }
+        // A subtitle makes the title bar taller and the window with it; what it adds is measured, so the size kept
+        // for the next window is the one a window without it would have, and prop windows do not grow one by one.
+        let chrome = window.frame.height - window.contentLayoutRect.height
+        window.subtitle = subtitle
+        window.layoutIfNeeded()
+        subtitleHeight += window.frame.height - window.contentLayoutRect.height - chrome
     }
 
+    /// How much taller the subtitle has made the window's title bar.
+    private var subtitleHeight: CGFloat = 0
+
     func windowDidBecomeMain(_ notification: Notification) { showSubtitle() }
+
+    /// Make Cast for Script…: one prepared prompt sent in this scene's own conversation, over the scene's script or
+    /// narration, or over a text file chosen here when it has neither, which changes nothing in its `[narration]`.
+    /// The assistant lists what the script names and draws the missing members only once the list is confirmed.
+    @objc func makeCastForScript(_ sender: Any?) {
+        guard !doc.isProp, let scene = doc.fileURL, let window else { return }
+        do {
+            if let script = try CastForScript.script(for: scene) { return sendPrompt(CastForScript.prompt(script)) }
+        } catch {
+            return say("\(error)")
+        }
+        let panel = NSOpenPanel()
+        panel.message = "Choose the script to make the cast for. The scene's narration is not changed."
+        panel.allowedContentTypes = [.text]
+        panel.canChooseDirectories = false
+        panel.beginSheetModal(for: window) { [weak self] response in
+            guard let self, response == .OK, let file = panel.url else { return }
+            do { self.sendPrompt(CastForScript.prompt(try CastForScript.script(chosen: file))) } catch { self.say("\(error)") }
+        }
+    }
 
     /// One use of the prop at `prop`, at a point of the frame or its center, selected. The scene's own copy is
     /// made first where it has none; where it has one of that name, that is the one used, and the bar says so. A
@@ -1966,6 +2002,11 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         }
         if item.action == #selector(switchDayNight(_:)) {
             // Titled by the way it would switch; with no twin to switch to it stays as it was and is disabled.
+            if doc.isProp, let setting = doc.prop {
+                guard PropDocument.grounds(in: setting) != nil else { return false }
+                item.title = PropDocument.isNight(doc.look, in: setting) ? "Switch to Day" : "Switch to Night"
+                return exporting == nil
+            }
             let writable = DocumentFields.unwritable(file: doc.scene?.file, drawing: doc.scene?.drawing, failure: doc.failure) == nil
             guard !doc.isProp, writable, let file = doc.scene?.file,
                   let pair = Styling.twins(in: file, styles: Settings().stylesFolder) else { return false }
@@ -2007,6 +2048,9 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         case #selector(propsMenu(_:)):
             item.isHidden = doc.isProp
             return takesDrops
+        case #selector(makeCastForScript(_:)):
+            item.isHidden = doc.isProp
+            return !doc.isProp && doc.fileURL != nil && doc.failure == nil && !doc.isPrompting
         case #selector(editProp(_:)):
             return propOfSelection != nil
         case #selector(saveSelectionAsProp(_:)):
@@ -2254,7 +2298,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         }
         prompt.sent()
         var context = promptContext(for: text)
-        if let completion = motionCompletion {
+        // A prop's assistant only draws, so the motion a sentence names is not told it.
+        if !doc.isProp, let completion = motionCompletion {
             let frame = drawing.map { (w: $0.env.width, h: $0.env.height) }
             context.motions = MotionMentions.definitions(in: text, catalog: completion.catalog, behaviors: completion.behaviors, frame: frame)
         }
@@ -2295,9 +2340,10 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// What the canvas shows now: the playhead, the selection, and the frame there, drawn as `liven still` draws it
     /// (the frame the cache holds is that image), with the cast as its folders hold it now, and each member `text`
     /// names with `@` with its picture as the Cast panel draws it, and the narration as its words file holds it now,
-    /// with the words selected in it.
+    /// with the words selected in it. A prop's goes with the cast as members to imitate, Built In among them, and no
+    /// narration.
     private func promptContext(for text: String) -> PromptContext {
-        let cast = CastList.read(scene: doc.isProp ? nil : doc.fileURL, library: Settings().library)
+        let cast = doc.isProp ? CastList.imitated(library: Settings().library) : CastList.read(scene: doc.fileURL, library: Settings().library)
         let named = cast.named(in: text).map { PromptContext.Named(entry: $0, picture: memberPicture($0)) }
         let narration = NarrationList.read(scene: doc.isProp ? nil : doc.fileURL)
         guard let drawing else {
@@ -2309,14 +2355,14 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
                              cast: cast, named: named, narration: narration, wordsSelected: words.range)
     }
 
-    /// A named member's picture as the Cast panel draws it: a prop in the scene's style, a picture as its image
-    /// reads, as a PNG.
+    /// A named member's picture as the Cast panel draws it: a prop in the scene's style, or in a prop's prompt in
+    /// Carved, the manner every member is drawn in; a picture as its image reads, as a PNG.
     private func memberPicture(_ entry: CastList.Entry) -> Data? {
         guard let file = entry.file else { return nil }
         let image: CGImage?
         switch entry.kind {
         case .prop:
-            let style = doc.isProp ? nil : doc.scene?.file.map { Styling.current(in: $0) }
+            let style = doc.isProp ? "carved" : doc.scene?.file.map { Styling.current(in: $0) }
             let settings = Settings()
             image = LibraryPictures.prop(file, style: style, styles: settings.stylesFolder, behaviors: settings.library?.folder(.behaviors), bingo: settings.library?.folder(.bingo))
         case .picture:
@@ -2501,7 +2547,9 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
 
     private func keepWindowSize() {
         guard let window else { return }
-        Settings().windowSize = window.contentRect(forFrameRect: window.frame).size
+        var kept = window.contentRect(forFrameRect: window.frame).size
+        kept.height -= subtitleHeight
+        Settings().windowSize = kept
     }
 
     func windowWillClose(_ notification: Notification) {

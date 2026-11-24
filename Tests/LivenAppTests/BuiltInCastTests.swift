@@ -150,10 +150,7 @@ final class BuiltInCastTests: XCTestCase {
     }
 
     func testBothConnectionsAreToldABuiltInIsUsedByName() {
-        for writes in [true, false] {
-            let casting = ClaudeCode.casting(writesFiles: writes)
-            XCTAssertTrue(casting.contains("A member of Built In is a prop Liven carries"))
-            XCTAssertTrue(casting.contains("`label = true`"))
-        }
+        XCTAssertTrue(ClaudeCode.casting.contains("A member of Built In is a prop Liven carries"))
+        XCTAssertTrue(ClaudeCode.casting.contains("`label = true`"))
     }
 }

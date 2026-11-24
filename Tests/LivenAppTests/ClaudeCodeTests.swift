@@ -329,7 +329,7 @@ final class ClaudeCodeTests: XCTestCase {
         XCTAssertTrue(drawn.contains("run `/R/liven check /tmp/s/hello.toml --styles /L/styles --moves /L/moves --fonts /L/fonts` and fix"))
         XCTAssertTrue(drawn.contains("--at <seconds> --out /p/<name>.png --styles /L/styles --moves /L/moves --fonts /L/fonts` and read the PNG"))
         XCTAssertTrue(drawn.contains("--strip <from>,<to>,8 --out /p/<name>.png --styles /L/styles --moves /L/moves --fonts /L/fonts` draws eight"))
-        XCTAssertTrue(ClaudeCode.casting(writesFiles: true).contains("a font with a `text` shape whose `font` is one of the faces its line names"))
+        XCTAssertTrue(ClaudeCode.casting.contains("a font with a `text` shape whose `font` is one of the faces its line names"))
         // The conversion itself is the user's: no rule allows the command.
         XCTAssertFalse(ClaudeCode.arguments(session: UUID(), resuming: false, systemPrompt: "S", checker: liven).joined(separator: " ").contains("outline"))
     }
@@ -487,5 +487,89 @@ final class ClaudeCodeTests: XCTestCase {
         XCTAssertTrue(told.contains("To take a member of Shared, run `\(liven.path) take --library /Users/someone/Library Folder /work/card.liven <name>`."))
         XCTAssertTrue(told.contains("take it before you use it"))
         XCTAssertFalse(ClaudeCode.systemPrompt(scene: scene, reference: nil, checker: liven).contains("To take a member"))
+    }
+
+    /// A prop's assistant is told it looks at a prop, never a scene, and that its job is to draw the member and
+    /// nothing else: the naming a prop's parts take, Carved, the lettering and scripting of a thing at rest, the loop
+    /// of drawing alone on both grounds with the commands as they run, and how it answers a request to animate. It is
+    /// told nothing of motion, the cast or `take`.
+    func testThePropBranchSaysToDrawTheMemberAndNothingElse() throws {
+        let prop = URL(fileURLWithPath: "/tmp/c/props/robin.toml")
+        let liven = URL(fileURLWithPath: "/R/liven")
+        let told = ClaudeCode.propPrompt(prop: prop, reference: nil, checker: liven, pictures: URL(fileURLWithPath: "/p"),
+                                         styles: URL(fileURLWithPath: "/L/styles"), library: URL(fileURLWithPath: "/L"))
+        XCTAssertTrue(told.contains("The user is looking at the prop `/tmp/c/props/robin.toml` in the app: a member of the cast"))
+        XCTAssertFalse(told.contains("the scene `/tmp/c/props/robin.toml`"))
+        for part in [ClaudeCode.overStarter, ClaudeCode.stillness, ClaudeCode.propNaming, ClaudeCode.propDrawing, ClaudeCode.stillLettering, ClaudeCode.stillScripting, ClaudeCode.editing("the prop")] {
+            XCTAssertTrue(told.contains(part), part)
+        }
+        XCTAssertTrue(ClaudeCode.propNaming.contains("`<use>/<id>`"))
+        XCTAssertTrue(ClaudeCode.stillness.contains("say that a scene is where a member moves"))
+        // A member drawn over New Prop…'s starter does not keep the comments that call it a tag on a cord.
+        XCTAssertTrue(ClaudeCode.overStarter.contains("rewrite the comments that describe the starter"))
+        XCTAssertTrue(NewProp.starter(named: "lamp").contains("rewrite this comment and those beside the shapes"))
+        XCTAssertTrue(ClaudeCode.propDrawing.contains(ClaudeCode.carvedRules))
+        XCTAssertTrue(ClaudeCode.propDrawing.contains("Draw and settle the full form first"))
+        XCTAssertTrue(ClaudeCode.propDrawing.contains("only when the user asks for one or says the member is meant to be used small"))
+        // The loop, with the commands as `liven` runs them on a prop file: its style and its height.
+        XCTAssertTrue(told.contains("Work by a loop of write, draw alone, look and fix."))
+        XCTAssertTrue(told.contains("`/R/liven still /tmp/c/props/robin.toml --style carved --size <px> --out /p/<name>-day.png --styles /L/styles --fonts /L/fonts`"))
+        XCTAssertTrue(told.contains("`/R/liven still /tmp/c/props/robin.toml --style carved-night --size <px> --out /p/<name>-night.png --styles /L/styles --fonts /L/fonts`"))
+        XCTAssertTrue(told.contains("`/R/liven check /tmp/c/props/robin.toml --style carved --size <px> --styles /L/styles --fonts /L/fonts`"))
+        XCTAssertTrue(told.contains("its list of what Carved does not do"))
+        XCTAssertTrue(told.contains("check every face by eye at the size it is used"))
+        XCTAssertTrue(told.contains("draw each form at its own size as well"))
+        XCTAssertTrue(told.contains(ClaudeCode.propGuiding("add `--guides` to the still")))
+        // Nothing of motion, the cast or taking: no acts, beats, narration, moves, behaviors, curves or pacing.
+        for word in ["narration", "[beats]", "beat ", "behave", "behavior", "named move", "`enter", "`ease`", "curve", "Bingo", "`loop`", "pacing",
+                     "Each message lists the cast", "`take`", "Shared", "write-on", "handwrite", "acts written out"] {
+            XCTAssertFalse(told.contains(word), word)
+        }
+        // With the reference, the part a prop is drawn from, Carved, the kinds of shape and three members whole.
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let whole = try String(contentsOf: root.appendingPathComponent("docs/liven.md"), encoding: .utf8)
+        let manner = try String(contentsOf: root.appendingPathComponent("docs/carved.md"), encoding: .utf8)
+        let full = ClaudeCode.propPrompt(prop: prop, reference: URL(fileURLWithPath: "/R/liven.md"), checker: liven, pictures: URL(fileURLWithPath: "/p"), text: whole, manner: manner)
+        XCTAssertTrue(full.contains("# The reference for a prop\n\n" + Reference.prop(whole)))
+        XCTAssertTrue(full.contains("# Carved, the drawing manner\n\n" + Reference.manner(manner)))
+        XCTAssertTrue(full.contains(ShapeKinds.listing))
+        XCTAssertTrue(full.contains(ClaudeCode.members))
+        XCTAssertTrue(full.contains("Never read the reference from a file"))
+        for heading in ["# The curves", "# The named moves", "# The behaviors", "# Bingo"] {
+            XCTAssertFalse(full.contains("\n" + heading + "\n"), heading)
+        }
+    }
+
+    /// The members a prop is written from are an object, a person and an animal, each whole as the cast carries it,
+    /// and the rest by name.
+    func testThePropBranchCarriesThreeBuiltInMembersWhole() throws {
+        let members = ClaudeCode.members
+        for name in ClaudeCode.examples {
+            XCTAssertTrue(members.contains(try XCTUnwrap(BuiltInProps.text(name)).trimmingCharacters(in: .whitespacesAndNewlines)), name)
+        }
+        for name in BuiltInProps.names where !ClaudeCode.examples.contains(name) {
+            XCTAssertTrue(members.contains("`\(name)`"), name)
+        }
+        XCTAssertTrue(members.contains("an object, `folder`; a person, `kid`; and an animal, `cat`"))
+    }
+
+    /// The part of the reference a prop is drawn from: names and props with their sizes and forms, then the shapes and
+    /// their paint; never acts, narration, moves, behaviors, Bingo or physics, nor the app.
+    func testThePropPartOfTheReference() throws {
+        let text = "# Liven\n\n## The three layers\n\nacts\n\n### Names\n\nids\n\n### Props\n\nprops\n\n### Clocks: a group's own time\n\nclocks\n\n### The shapes\n\nshapes\n\n#### Writing by hand\n\npen\n"
+        XCTAssertEqual(Reference.prop(text), "### Names\n\nids\n\n### Props\n\nprops\n\n### The shapes\n\nshapes")
+        XCTAssertEqual(Reference.prop("no headings"), "no headings")
+        let docs = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("docs/liven.md")
+        let whole = try String(contentsOf: docs, encoding: .utf8)
+        let part = Reference.prop(whole)
+        XCTAssertTrue(part.hasPrefix(Reference.propBegins))
+        for heading in ["### Props", "#### A prop's sizes", "### The shapes", "#### A path", "#### Paint", "#### Lines, arcs, polygons and stars", "#### Text and fonts"] {
+            XCTAssertTrue(part.contains("\n" + heading + "\n") || part.hasPrefix(heading), heading)
+        }
+        XCTAssertTrue(part.contains("shed_below") && part.contains("lines = \"scale\""))
+        for heading in ["### The acts, in order", "#### Moves", "### Clocks", "### Bingo", "### Narration", "### Physics", "### Behaviors", "#### Writing by hand", "## The app"] {
+            XCTAssertFalse(part.contains(heading), heading)
+        }
+        XCTAssertLessThan(part.utf8.count, Reference.writing(whole).utf8.count / 2)
     }
 }

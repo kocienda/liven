@@ -26,11 +26,15 @@ public struct PromptRequest: Equatable {
     public var prompt: String
     public var scene: URL
     public var context: PromptContext
+    /// Whether `scene` is a prop, a member of the cast drawn standing alone: its assistant is told only to draw it
+    /// (`ClaudeCode.propPrompt`, `AnthropicAPI.propSystem`), with the prop's tools.
+    public var prop: Bool
 
-    public init(prompt: String, scene: URL, context: PromptContext = PromptContext()) {
+    public init(prompt: String, scene: URL, context: PromptContext = PromptContext(), prop: Bool = false) {
         self.prompt = prompt
         self.scene = scene
         self.context = context
+        self.prop = prop
     }
 }
 

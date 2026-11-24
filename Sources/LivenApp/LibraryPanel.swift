@@ -142,13 +142,13 @@ final class LibraryPanel: NSView {
         if let scene {
             let members = Cast.members(of: scene)
             files += members.flatMap(Self.files)
-            add(part(.scene, [head(Part.scene.title), grid(members.map { item($0, .scene) },
+            add(part(.scene, [withNewProp(.scene), grid(members.map { item($0, .scene) },
                                                            none: "Nothing beside this scene yet. Drop an image here to add a picture, or a font file to add a font.")]))
         }
         if let library {
             let members = library.members
             files += members.flatMap(Self.files)
-            add(part(.shared, [head(Part.shared.title), grid(members.map { item($0, .shared) },
+            add(part(.shared, [withNewProp(.shared), grid(members.map { item($0, .shared) },
                                                              none: "Nothing shared yet. Drop an image or a font file here, or add a member of This Scene from its menu.")]),
                 above: 10)
         } else {
@@ -200,6 +200,34 @@ final class LibraryPanel: NSView {
         let l = NSTextField(labelWithString: title)
         l.font = .systemFont(ofSize: NSFont.systemFontSize(for: .small), weight: .semibold)
         return l
+    }
+
+    /// A part's head with a New Prop… button at its end, which writes into that part's `props/`.
+    /// This Scene's carries Make Cast for Script… beside it, which the scene's window answers.
+    private func withNewProp(_ part: Part) -> NSView {
+        let button = NSButton(image: NSImage(systemSymbolName: "plus", accessibilityDescription: "New Prop…") ?? NSImage(), target: self, action: #selector(newProp(_:)))
+        button.isBordered = false
+        button.toolTip = "New Prop…"
+        button.tag = part == .scene ? 0 : 1
+        var views = [head(part.title), button]
+        if part == .scene {
+            let script = NSButton(image: NSImage(systemSymbolName: "text.document", accessibilityDescription: CastForScript.title) ?? NSImage(),
+                                  target: nil, action: #selector(DocumentWindowController.makeCastForScript(_:)))
+            script.isBordered = false
+            script.toolTip = CastForScript.title
+            views.append(script)
+        }
+        let row = NSStackView(views: views)
+        row.spacing = 4
+        return row
+    }
+
+    /// New Prop… from a part's head: the starter written into its `props/` and opened, as the scene's own where the
+    /// part is This Scene.
+    @objc private func newProp(_ sender: NSButton) {
+        let part: Part = sender.tag == 0 ? .scene : .shared
+        guard let props = propsFolder(of: part) else { return }
+        (NSApp.delegate as? AppDelegate)?.newProp(in: props, scene: part == .scene ? scene : nil, part: part.title)
     }
 
     private func note(_ text: String, width: CGFloat) -> NSTextField {

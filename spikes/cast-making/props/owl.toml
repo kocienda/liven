@@ -1,0 +1,144 @@
+# A barn owl in the Carved manner (docs/carved.md): perched on a walnut branch and facing us, its wings
+# folded at its sides. The body is bare hide, the wings walnut with ticks struck down them, the breast
+# cream with speckles in rows, and the heart-shaped face is a cream disc with two dark eyes under their
+# lids, a sun beak with its nostril, and sun toes gripping the branch.
+
+about = "a barn owl in the Carved manner, perched on a branch and facing us with its wings folded: bare hide, walnut wings, a cream breast, a cream heart-shaped face with dark eyes and a sun beak, sun toes on a walnut branch"
+label = "owl"
+height = 272               # its drawn height, the head's top to the branch's underside, in its 320 box
+lines = "scale"            # its lines follow the use's size, by the style's [drawing] table
+
+[params]
+
+[template.cut]             # an outline or a part: `color` paints it, "hide" leaves it bare
+kind = "path"
+box = [300, 320]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [300, 320]
+
+[template.fine]            # detail cut inside an outline, and the face's lines
+kind = "path"
+box = [300, 320]
+stroke = "line"
+stroke_width = "detail"
+at = [0, 0]
+size = [300, 320]
+
+[template.mark]            # one struck mark, repeated with `each` and set a little off with `rand`
+kind = "rect"
+radius = 2
+color = "cream"
+
+# ---- the branch, under everything
+
+[[shape]]                  # the branch, walnut, with the light edge
+like = "cut"
+d = "M 16 258 H 284 Q 294 258 294 268 V 282 Q 294 292 284 292 H 16 Q 6 292 6 282 V 268 Q 6 258 16 258 Z"
+color = "walnut"
+edge = true
+
+[[shape]]                  # bark: marks struck along the branch, left out below 120 px
+like = "mark"
+each = 8
+shed_below = 120
+at = ["= -120 + i * 34", "= 115 + (rand(i, 1) - 0.5) * 4"]
+tilt = "= 90 + (rand(i, 2) - 0.5) * 14"
+size = [3, 18]
+
+# ---- the body, bare, with the wings and the breast cut to it
+
+[[shape]]                  # the body, head to tail, bare hide, with the light edge
+like = "cut"
+id = "body"
+d = "M 150 20 C 108 20 84 44 80 82 C 78 100 70 112 64 130 C 56 160 58 200 66 226 C 76 248 110 256 150 256 C 190 256 224 248 234 226 C 242 200 244 160 236 130 C 230 112 222 100 220 82 C 216 44 192 20 150 20 Z"
+color = "hide"
+edge = true
+
+[[shape]]                  # the folded wings, walnut, one each side
+like = "cut"
+id = "wings"
+d = "M 64 104 C 68 150 68 200 84 242 C 98 210 106 150 100 104 C 88 94 76 94 64 104 Z M 236 104 C 232 150 232 200 216 242 C 202 210 194 150 200 104 C 212 94 224 94 236 104 Z"
+color = "walnut"
+stroke_width = "detail"
+clip = "body"
+
+[[shape]]                  # feathers: ticks struck down each wing, left out below 120 px
+like = "mark"
+each = 10
+shed_below = 120
+at = ["= (floor(i / 5) * 2 - 1) * 66 + (rand(i, 3) - 0.5) * 4", "= -45 + mod(i, 5) * 26"]
+tilt = "= (floor(i / 5) * 2 - 1) * 10 + (rand(i, 4) - 0.5) * 16"
+size = [3, 14]
+
+[[shape]]                  # the breast, cream
+like = "cut"
+id = "breast"
+d = "M 150 136 C 118 136 106 168 106 200 C 106 234 124 250 150 250 C 176 250 194 234 194 200 C 194 168 182 136 150 136 Z"
+color = "cream"
+stroke_width = "detail"
+clip = "body"
+
+[[shape]]                  # speckles on the breast: short marks in three rows, left out below 120 px
+like = "mark"
+each = 9
+color = "line"
+shed_below = 120
+at = ["= -20 + mod(i, 3) * 20 + (rand(i, 5) - 0.5) * 4", "= 5 + floor(i / 3) * 30 + (rand(i, 6) - 0.5) * 4"]
+tilt = "= (rand(i, 7) - 0.5) * 24"
+size = [3, 9]
+
+# ---- the face: a cream heart, two eyes under their lids, a beak with its nostril and mouth
+
+[[shape]]                  # the heart-shaped facial disc, cream
+like = "cut"
+id = "face"
+d = "M 150 132 C 122 120 94 102 94 72 C 94 50 110 36 128 36 C 138 36 146 41 150 50 C 154 41 162 36 172 36 C 190 36 206 50 206 72 C 206 102 178 120 150 132 Z"
+color = "cream"
+
+[[shape]]                  # the eyes, dark
+kind = "disc"
+id = "eyes"
+each = 2
+color = "line"
+at = ["= -22 + i * 44", -82]
+size = 15
+
+[[shape]]                  # the lids, a line over each eye
+like = "fine"
+id = "lids"
+d = "M 118 68 H 138 M 162 68 H 182"
+
+[[shape]]                  # the beak, sun
+like = "cut"
+id = "beak"
+d = "M 141 92 L 159 92 L 150 116 Z"
+color = "sun"
+stroke_width = "detail"
+
+[[shape]]                  # the nostril, a dot at the beak's base
+kind = "disc"
+id = "nostril"
+color = "line"
+at = [0, -63]
+size = 3.5
+
+[[shape]]                  # the mouth, the beak's line from its base to its tip
+like = "fine"
+id = "mouth"
+stroke_width = 3
+d = "M 150 102 V 113"
+
+# ---- the toes, sun, gripping the branch
+
+[[shape]]                  # the toes, three a foot
+kind = "rect"
+id = "toes"
+each = 6
+radius = 4
+color = "sun"
+stroke = "line"
+stroke_width = "detail"
+at = ["= -38 + mod(i, 3) * 12 + floor(i / 3) * 52", 94]
+size = [8, 20]

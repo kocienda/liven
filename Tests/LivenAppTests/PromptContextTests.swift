@@ -83,6 +83,33 @@ final class PromptContextTests: XCTestCase {
         XCTAssertEqual(CastList.read(scene: nowhere, library: nil).entries.map(\.part), BuiltInProps.names.map { _ in .builtIn })
     }
 
+    /// A prop's prompt carries the cast as members to imitate, Built In among them, never as members to place in it,
+    /// and with no narration; a scene's says the cast is to use.
+    func testAPropsPromptCarriesTheCastToImitate() throws {
+        let cast = CastList.imitated(library: nil)
+        XCTAssertTrue(cast.imitated)
+        XCTAssertEqual(cast.entries.map(\.name), BuiltInProps.names)
+        let text = try XCTUnwrap(cast.text)
+        XCTAssertTrue(text.hasPrefix("The cast, the members already drawn:"))
+        XCTAssertTrue(text.contains("imitate its shape; never place it in this prop"))
+        XCTAssertTrue(text.contains("- `cat`: prop, Built In"))
+        XCTAssertFalse(text.contains("can use by name"))
+        XCTAssertTrue(CastList.read(scene: nil, library: nil).text?.hasPrefix("The cast, the props, pictures and fonts this scene can use by name.") == true)
+        let lines = PromptContext(time: 0, cast: cast, narration: NarrationList.read(scene: nil)).lines()
+        XCTAssertFalse(lines.contains { $0.contains("narration") })
+        // What goes with it never calls the prop a scene, and names no playhead for a member at rest.
+        let file = URL(fileURLWithPath: "/tmp/p/canvas-1.png")
+        let shown = PromptContext(time: 0, cast: cast).lines(picture: .file(file))
+        XCTAssertEqual(shown.first, "Nothing is selected on the canvas.")
+        XCTAssertTrue(shown.contains("A picture of the prop as its canvas shows it now, standing alone, is `/tmp/p/canvas-1.png`. Read it to see what the prop draws."))
+        XCTAssertTrue(PromptContext(time: 0, cast: cast).lines(picture: .attached).contains("The image is the prop as its canvas shows it now, standing alone."))
+        XCTAssertFalse(shown.contains { $0.contains("scene") || $0.contains("playhead") })
+        // A prop with acts of its own is still told where its playhead stands.
+        XCTAssertEqual(PromptContext(time: 0.5, cast: cast).lines().first, "The playhead is at 0.5 s.")
+        // A scene's is as it was.
+        XCTAssertEqual(PromptContext(time: 0).lines(picture: .attached), ["The playhead is at 0 s.", "Nothing is selected on the canvas.", "The image is the canvas at the playhead, drawn as the scene stands now."])
+    }
+
     func testSharedPastTheLimitGoesAsNamesAndKindsAlone() {
         let own = CastList.Entry(name: "phone", kind: .prop, part: .scene, params: ["lit = 0"], note: "an original iPhone")
         let shared = (1 ... CastList.limit).map { CastList.Entry(name: "m\($0)", kind: .picture, part: .shared, note: "note \($0)") }
@@ -102,16 +129,26 @@ final class PromptContextTests: XCTestCase {
 
     func testBothConnectionsAreToldHowToUseTheCast() {
         let scene = URL(fileURLWithPath: "/tmp/card.liven")
-        let code = ClaudeCode.systemPrompt(scene: scene, reference: nil, checker: nil)
-        XCTAssertTrue(code.contains(ClaudeCode.casting(writesFiles: true)))
-        XCTAssertTrue(code.contains("`props/<name>.toml` beside the scene"))
+        let checker = URL(fileURLWithPath: "/Applications/Liven.app/Contents/Resources/liven")
+        let code = ClaudeCode.systemPrompt(scene: scene, reference: nil, checker: checker, pictures: URL(fileURLWithPath: "/tmp/pics"))
         let api = AnthropicAPI.system(reference: nil).compactMap { $0["text"] as? String }.joined()
-        XCTAssertTrue(api.contains(ClaudeCode.casting(writesFiles: false)))
         for said in [code, api] {
+            // One sentence through both: a member no part of the cast has is made first as a prop beside the scene,
+            // drawn alone on both grounds, and only then used and animated, never drawn as shapes in the scene.
+            XCTAssertTrue(said.contains(ClaudeCode.casting), said)
+            XCTAssertTrue(said.contains("make it first, as `props/<name>.toml` beside the scene, and never as shapes drawn in the scene"))
+            XCTAssertTrue(said.contains("draw it standing alone on the day and the night ground"))
+            XCTAssertTrue(said.contains("Only then use it in the scene by name and animate it there."))
+            XCTAssertFalse(said.contains("drawn as shapes in the scene."))
             XCTAssertTrue(said.contains("naming it in `prop`"), said)
             XCTAssertTrue(said.contains("a `picture` shape whose `path` names its file"), said)
             XCTAssertTrue(said.contains("use it rather than drawing the thing anew"), said)
         }
+        // Each says how it draws the member alone.
+        XCTAssertTrue(code.contains("`/Applications/Liven.app/Contents/Resources/liven still /tmp/props/<name>.toml --style carved --size <px> --out /tmp/pics/<name>-day.png`"), code)
+        XCTAssertTrue(code.contains("`--style carved-night`"))
+        XCTAssertTrue(api.contains("call write_member with its name and the whole prop file"))
+        XCTAssertTrue(api.contains("call draw_prop with its name and `ground` `day`, then `night`"))
     }
 
     func testTheFrameIsScaledToAModestSize() {

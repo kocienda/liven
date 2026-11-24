@@ -48,19 +48,22 @@ public enum PropDocument {
         public var watched: [URL] { scene.map { [$0] } ?? [] }
     }
 
-    /// The prop at `url` read and drawn.
-    public static func open(_ url: URL, in setting: Setting, bake: BakeExtent = .whole) -> Result<LoadedScene, LoadFailure> {
-        do { return draw(try SceneFile(contentsOf: url), in: setting, bake: bake) }
+    /// The prop at `url` read and drawn, on the ground and in the form `look` says.
+    public static func open(_ url: URL, in setting: Setting, look: Look = Look(), bake: BakeExtent = .whole) -> Result<LoadedScene, LoadFailure> {
+        do { return draw(try SceneFile(contentsOf: url), in: setting, look: look, bake: bake) }
         catch { return .failure(LoadFailure("\(error)")) }
     }
 
     /// A prop file in hand, edited and perhaps not yet saved, drawn from its own place. Where the scene it was
     /// opened from no longer has the use it was opened by, it is drawn with that scene's first use of it; where
-    /// the scene no longer reads, with nothing round it.
-    public static func draw(_ file: SceneFile, in setting: Setting, bake: BakeExtent = .whole) -> Result<LoadedScene, LoadFailure> {
+    /// the scene no longer reads, with nothing round it. `look` chooses the ground and the form, and writes nothing.
+    public static func draw(_ file: SceneFile, in setting: Setting, look: Look = Look(), bake: BakeExtent = .whole) -> Result<LoadedScene, LoadFailure> {
         guard let url = file.url else { return .failure(LoadFailure("the prop has no file to be drawn from")) }
+        let size = size(of: look.form, in: file)
         func drawn(scene: URL?, use: SceneFile.Address?) throws -> LoadedScene {
-            LoadedScene(file: file, drawing: try loadDrawing(prop: url, text: file.text, scene: scene, use: use, styles: setting.styles, behaviors: setting.behaviors, bingo: setting.bingo, bake: bake))
+            let style = style(look, in: Setting(scene: scene, use: use, styles: setting.styles))
+            return LoadedScene(file: file, drawing: try loadDrawing(prop: url, text: file.text, scene: scene, use: use, style: style, styles: setting.styles,
+                                                                    behaviors: setting.behaviors, bingo: setting.bingo, size: size, bake: bake))
         }
         do {
             if let scene = setting.scene {
@@ -79,6 +82,87 @@ public enum PropDocument {
         if missing.isEmpty { return nil }
         let names = missing.map { "`\($0)`" }.joined(separator: ", ")
         return missing.count == 1 ? "No beat named \(names) here: a time that names it reads as 0." : "No beats named \(names) here: a time that names one reads as 0."
+    }
+
+    // MARK: How the canvas looks at it
+
+    /// How a prop document's canvas looks at the prop, which writes nothing to the prop file: the ground it is drawn
+    /// on and the form it is drawn in, kept by the document for the session.
+    public struct Look: Equatable {
+        /// True for the night ground and false for the day; nil for the ground the setting draws on, which is the
+        /// scene's own style, or Carved's day for a prop standing alone.
+        public var night: Bool?
+        /// The form drawn: `full`, the prop at its own height, or the name of one of its `[form.<name>]` tables.
+        public var form: String
+
+        public init(night: Bool? = nil, form: String = PropDocument.full) {
+            self.night = night
+            self.form = form
+        }
+
+        /// Whether the canvas may be edited: only the full form is, since a smaller form's shapes are its own.
+        public var editable: Bool { form == PropDocument.full }
+    }
+
+    /// The full form's name: the prop's own shapes at its own height.
+    public static let full = "full"
+    /// The forms the Form control offers, in its order, each enabled where the prop has it.
+    public static let formChoices = [full, "small", "mark"]
+
+    /// The forms the prop has: `full`, then each `[form.<name>]` by name, from the largest to the smallest.
+    public static func forms(in file: SceneFile) -> [String] {
+        [full] + ((try? PropFile(name: "prop", text: file.text).forms) ?? []).sorted { $0.height > $1.height }.map(\.name)
+    }
+
+    /// The use's size a form is drawn at: the size at which the prop chooses it and draws it at its own height.
+    /// Nil for the full form, which a use of no size draws, and for a form the prop does not have.
+    public static func size(of form: String, in file: SceneFile) -> Double? {
+        guard form != full else { return nil }
+        return ((try? PropFile(name: "prop", text: file.text).forms) ?? []).first { $0.name == form }?.shown
+    }
+
+    /// The ground's two halves: Carved's day and night for a prop standing alone, or the style of the scene it was
+    /// opened from and that style's twin. Nil for a scene whose style names no twin that can be found.
+    public static func grounds(in setting: Setting) -> Styling.Twins? {
+        guard let scene = setting.scene, FolderExport.notAScene(scene) == nil else {
+            return Styling.Twins(current: "carved", twin: "carved-night", currentIsDay: true)
+        }
+        guard let file = try? SceneFile(contentsOf: scene) else { return nil }
+        return Styling.twins(in: file, styles: setting.styles)
+    }
+
+    /// Whether the canvas shows the night ground.
+    public static func isNight(_ look: Look, in setting: Setting) -> Bool {
+        if let night = look.night { return night }
+        return grounds(in: setting).map { !$0.currentIsDay } ?? false
+    }
+
+    /// The look switched to the other ground; as it was where there is no other ground to switch to.
+    public static func switched(_ look: Look, in setting: Setting) -> Look {
+        guard grounds(in: setting) != nil else { return look }
+        var next = look
+        next.night = !isNight(look, in: setting)
+        return next
+    }
+
+    /// The look showing `form`; as it was for a form the prop does not have.
+    public static func showing(_ form: String, _ look: Look, in file: SceneFile) -> Look {
+        guard forms(in: file).contains(form) else { return look }
+        var next = look
+        next.form = form
+        return next
+    }
+
+    /// The style the prop is drawn in for `look`: nil for the scene's own, its twin's name where the night or the
+    /// day asked for is the other half, and Carved's day or night for a prop standing alone. A twin the scene names
+    /// by a path is given from the scene's folder, since the drawing then reads it by that name alone.
+    public static func style(_ look: Look, in setting: Setting) -> String? {
+        guard let scene = setting.scene, FolderExport.notAScene(scene) == nil else {
+            return isNight(look, in: setting) ? "carved-night" : "carved"
+        }
+        guard let pair = grounds(in: setting), isNight(look, in: setting) == pair.currentIsDay else { return nil }
+        guard pair.twin.hasSuffix(".toml") else { return pair.twin }
+        return URL(fileURLWithPath: pair.twin, relativeTo: scene.deletingLastPathComponent()).standardizedFileURL.path
     }
 
     // MARK: Params

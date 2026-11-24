@@ -14,6 +14,10 @@ public struct PropFile {
     public let about: String?
     /// The word a use with `label = true` draws under the prop, its top-level `label`. Nil where it has none.
     public let label: String?
+    /// The height its full form is drawn at, its top-level `height`. Nil where it states none.
+    public let height: Double?
+    /// Its smaller forms, `[form.<name>]`, by name in order.
+    public let forms: [Form]
     /// The keys a prop file holds at its top level.
     static let keys = ["about", "bingo", "form", "height", "label", "lines", "params", "shape", "template"]
 
@@ -51,7 +55,8 @@ public struct PropFile {
         let params = try file.table("params")?.values ?? [:]
         let templates = try file.table("template")
         var pictures: [String] = []
-        let formShapes = try PropFile.forms(values, name: name).flatMap { try file.table("form")?.table($0.name)?.tables("shape") ?? [] }
+        let forms = try PropFile.forms(values, name: name)
+        let formShapes = try forms.flatMap { try file.table("form")?.table($0.name)?.tables("shape") ?? [] }
         for raw in try file.tables("shape") + formShapes {
             var shape = raw.values
             if let like = try raw.string("like"), let base = try templates?.table(like) { shape = deepMerge(base.values, shape) }
@@ -64,6 +69,8 @@ public struct PropFile {
         self.pictures = pictures
         self.about = values["about"] as? String
         self.label = values["label"] as? String
+        self.height = Table.double(values["height"])
+        self.forms = forms
     }
 
     /// Refuses a prop file's top-level key that is none of `keys`, an `about` that is not a string, a `height` that
@@ -89,10 +96,14 @@ public struct PropFile {
 
     /// One of a prop's smaller forms: drawn in the place of its own shapes for a use under `under` px tall, designed
     /// at `height`.
-    struct Form {
-        var name: String
-        var height: Double
-        var under: Double
+    public struct Form: Equatable {
+        public var name: String
+        public var height: Double
+        public var under: Double
+
+        /// The height a use is drawn at to show this form at its own size: its `height`, or, where that is not under
+        /// its `under`, just under the `under`, so a use takes this form.
+        public var shown: Double { height < under ? height : under * 0.9 }
     }
 
     /// A prop file's `[form.<name>]` tables, by name, each refused where it is not a form: a key other than

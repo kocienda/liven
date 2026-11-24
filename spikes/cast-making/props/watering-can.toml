@@ -1,0 +1,122 @@
+# A watering can in the Carved manner (docs/carved.md): the old galvanized kind, its body bare hide with
+# a rolled rim and a cobalt band struck with cream marks, a top handle arched over it and a rear handle
+# bowed off its back, both bare tubes, and a long spout rising to the left with a brass rose on its end,
+# in sun, its holes struck in rows. The full form is drawn here at its own height; add a `[form.small]`
+# and a `[form.mark]` only when the member is used that small, as the built-in members do.
+
+about = "a watering can in the Carved manner, the old galvanized kind: a bare body with a rolled rim and a cobalt band, bare top and rear handles, and a long spout with a sun rose on its end, its holes struck in rows"
+label = "watering-can"
+height = 240               # its drawn height, in its own px: a use's `size` scales it from this
+lines = "scale"            # its lines follow the use's size, by the style's [drawing] table
+
+[params]
+
+[template.cut]             # an outline or a part: `color` paints it, "hide" leaves it bare
+kind = "path"
+box = [340, 240]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [340, 240]
+
+[template.mark]            # one struck mark, repeated with `each` and set a little off with `rand`
+kind = "rect"
+radius = 2
+color = "cream"
+
+[[shape]]                  # the top handle, arched over the rim: a bare tube, one stroke with hide down its core
+like = "cut"
+id = "top-handle"
+fill = false
+cap = "round"
+stroke_width = 14
+core = "hide"
+core_width = 6
+edge = true
+d = "M 178 68 C 178 10 282 10 282 68"
+
+[[shape]]                  # the rear handle, bowed off the back of the body: a bare tube
+like = "cut"
+id = "rear-handle"
+fill = false
+cap = "round"
+stroke_width = 14
+core = "hide"
+core_width = 6
+edge = true
+d = "M 298 74 C 332 86 332 148 296 160"
+
+[[shape]]                  # the spout, rising from low on the body to the rose, bare hide
+like = "cut"
+id = "spout"
+d = "M 190 156 C 150 125 110 90 74 64 L 58 80 C 94 106 130 142 162 184 Z"
+color = "hide"
+edge = true
+
+[[shape]]                  # the rose on the spout's end, a brass head in sun, seen side-on
+kind = "disc"
+id = "rose"
+color = "sun"
+stroke = "line"
+stroke_width = "line"
+edge = true
+at = [-118, -62]
+size = [40, 54]
+tilt = 45
+
+[[shape]]                  # the rose's holes, struck in two rows across its face
+kind = "disc"
+id = "rose-holes"
+each = 8
+color = "line"
+shed_below = 120
+at = ["= -118 - (mod(i, 4) - 1.5) * 6.5 - (floor(i / 4) - 0.5) * 5", "= -62 + (mod(i, 4) - 1.5) * 6.5 - (floor(i / 4) - 0.5) * 5"]
+size = 4.5
+
+[[shape]]                  # the body, a tapered can, bare hide, with the light edge drawn behind it
+like = "cut"
+id = "body"
+d = "M 160 78 H 300 L 310 214 Q 310 228 296 228 H 164 Q 150 228 150 214 Z"
+color = "hide"
+edge = true
+
+[[shape]]                  # the rolled rim across the top, bare
+like = "cut"
+id = "rim"
+d = "M 160 60 H 300 Q 308 60 308 68 V 72 Q 308 80 300 80 H 160 Q 152 80 152 72 V 68 Q 152 60 160 60 Z"
+color = "hide"
+edge = true
+
+[[shape]]                  # the band round the body, in cobalt
+like = "cut"
+id = "band"
+d = "M 159 96 H 301 L 303 118 H 157 Z"
+color = "cobalt"
+stroke_width = "detail"
+
+[[shape]]                  # the seam round the body's lower half, a cut line
+like = "cut"
+id = "seam"
+fill = false
+cap = "round"
+stroke_width = "detail"
+d = "M 155 170 H 305"
+
+[[shape]]                  # a row of struck marks on the band, left out below 120 px by `shed_below`
+like = "mark"
+id = "band-marks"
+each = 6
+shed_below = 120
+at = ["= 10 + i * 20", "= -13 + (rand(i, 1) - 0.5) * 4"]
+tilt = "= (rand(i, 2) - 0.5) * 22"
+size = [4, 14]
+
+[[shape]]                  # scratches of the galvanized skin, struck in a row below the seam
+like = "mark"
+id = "skin-marks"
+each = 5
+color = "line"
+shed_below = 120
+at = ["= 12 + i * 24", "= 80 + (rand(i, 3) - 0.5) * 6"]
+tilt = "= 8 + (rand(i, 4) - 0.5) * 20"
+size = [3, 16]

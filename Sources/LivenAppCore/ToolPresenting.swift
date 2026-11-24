@@ -29,16 +29,19 @@ public enum ToolPresenting {
         }
     }
 
-    /// Where a call stands: the scene it is about, the `liven` the app carries, and the folder its pictures are in.
+    /// Where a call stands: the scene or prop it is about, the `liven` the app carries, and the folder its pictures are in.
     public struct Place {
         public var scene: URL
         public var checker: URL?
         public var pictures: URL?
+        /// Whether `scene` is a prop opened as a document, which the calls name as the prop.
+        public var prop: Bool
 
-        public init(scene: URL, checker: URL? = nil, pictures: URL? = nil) {
+        public init(scene: URL, checker: URL? = nil, pictures: URL? = nil, prop: Bool = false) {
             self.scene = scene
             self.checker = checker
             self.pictures = pictures
+            self.prop = prop
         }
     }
 
@@ -46,7 +49,11 @@ public enum ToolPresenting {
     static func changedFile(_ name: String, _ input: [String: Any], place: Place) -> URL? {
         switch name {
         case "Edit", "Write", "MultiEdit": return (input["file_path"] as? String).map { URL(fileURLWithPath: $0) }
-        case "replace_in_scene", "write_scene": return place.scene
+        case "replace_in_scene", "write_scene", "replace_in_prop", "write_prop": return place.scene
+        case "write_member":
+            // The member's prop file beside the scene, as the tool writes it; none for a name it refuses.
+            guard let name = try? PropSaving.name(input["name"] as? String ?? "") else { return nil }
+            return Library.propsFolder(of: place.scene).appendingPathComponent(name).appendingPathExtension("toml")
         default: return nil
         }
     }
@@ -57,7 +64,7 @@ public enum ToolPresenting {
         if call.failed, let refusal = Refusal(call.result) { return refused(call, refusal, place: place) }
         let input = call.input
         switch call.name {
-        case "Edit", "MultiEdit", "replace_in_scene":
+        case "Edit", "MultiEdit", "replace_in_scene", "replace_in_prop":
             let file = changedFile(call.name, input, place: place) ?? place.scene
             var shown = named("Edit", file, place: place)
             if call.failed { shown.body = .text(call.result ?? ""); return shown }
@@ -69,7 +76,7 @@ public enum ToolPresenting {
                 shown.result = changes(old: old, new: new)
             }
             return shown
-        case "Write", "write_scene":
+        case "Write", "write_scene", "write_prop", "write_member":
             let file = changedFile(call.name, input, place: place) ?? place.scene
             var shown = named("Write", file, place: place)
             if call.failed { shown.body = .text(call.result ?? ""); return shown }
@@ -101,10 +108,13 @@ public enum ToolPresenting {
                 let target = file.map { same($0, place.scene) ? "" : $0.lastPathComponent } ?? ""
                 return ToolPresentation(title: "Check", target: target, result: call.failed ? problems(output) : "passed",
                                         body: .text(output))
-            case .still(let at, let out):
-                let title = at.map { "Draw frame at \($0)" } ?? "Draw frame"
-                guard !call.failed, let out else { return ToolPresentation(title: title, target: "", body: .text(output)) }
-                return ToolPresentation(title: title, target: "", result: "", body: .image(path: out))
+            case .still(let at, let out, let file):
+                // A still of a prop is the prop drawn, not a frame at a moment: the prop a document is about, or in
+                // a scene's conversation a member beside it, which is named.
+                let member = file.flatMap { !same($0, place.scene) && $0.deletingLastPathComponent().lastPathComponent == "props" ? $0.deletingPathExtension().lastPathComponent : nil }
+                let title = place.prop || member != nil ? "Draw prop" : at.map { "Draw frame at \($0)" } ?? "Draw frame"
+                guard !call.failed, let out else { return ToolPresentation(title: title, target: member ?? "", body: .text(output)) }
+                return ToolPresentation(title: title, target: member ?? "", result: "", body: .image(path: out))
             case .take(let name):
                 return ToolPresentation(title: "Take from Shared", target: name ?? "", body: .text(output))
             case .eval(let formula):
@@ -126,6 +136,14 @@ public enum ToolPresenting {
             let title = at.isEmpty ? "Draw frame" : "Draw frame at \(at)"
             // The picture is the API connection's, kept by the call's id; the presenter puts it in.
             return ToolPresentation(title: title, target: "", body: .text(call.result ?? ""))
+        case "draw_prop":
+            let ground = input["ground"] as? String ?? "day"
+            let form = (input["form"] as? String).map { $0 == "full" ? "" : ", \($0)" } ?? ""
+            let size = (input["size"] as? NSNumber).map { ", \(PromptContext.seconds($0.doubleValue)) px" } ?? ""
+            // The picture is the API connection's, kept by the call's id; the presenter puts it in.
+            // A scene's call names the member it draws beside the scene; a prop's draws the prop itself.
+            let member = (input["name"] as? String).map { "\($0), " } ?? ""
+            return ToolPresentation(title: "Draw prop", target: "\(member)\(ground == "night" ? "night" : "day")\(form)\(size)", body: .text(call.result ?? ""))
         case "take_member":
             return ToolPresentation(title: "Take from Shared", target: input["name"] as? String ?? "", body: .text(call.result ?? ""))
         case "list_fonts":
@@ -184,9 +202,10 @@ public enum ToolPresenting {
         return shown
     }
 
-    /// A call that changes a file, named for it: "Edit scene" for the scene itself, else the tool and the file's name.
+    /// A call that changes a file, named for it: "Edit scene" for the scene itself, "Edit prop" for a prop opened as
+    /// a document, else the tool and the file's name.
     static func named(_ verb: String, _ file: URL, place: Place) -> ToolPresentation {
-        same(file, place.scene) ? ToolPresentation(title: "\(verb) scene", target: "") : ToolPresentation(title: verb, target: file.lastPathComponent)
+        same(file, place.scene) ? ToolPresentation(title: "\(verb) \(place.prop ? "prop" : "scene")", target: "") : ToolPresentation(title: verb, target: file.lastPathComponent)
     }
 
     static func same(_ a: URL, _ b: URL) -> Bool {
@@ -216,7 +235,7 @@ public enum ToolPresenting {
 /// picture.
 enum LivenCommand: Equatable {
     case check(URL?)
-    case still(at: String?, out: String?)
+    case still(at: String?, out: String?, file: URL? = nil)
     case take(String?)
     /// `bingo --eval`, with its formula.
     case eval(String)
@@ -248,7 +267,7 @@ enum LivenCommand: Equatable {
         case "check": self = .check(file.map { URL(fileURLWithPath: $0) })
         case "still":
             let at = value("--at").flatMap { Double($0) }.map { "\(PromptContext.seconds($0)) s" } ?? value("--still")
-            self = .still(at: at ?? (value("--at") == nil && value("--still") == nil ? "0 s" : nil), out: value("--out"))
+            self = .still(at: at ?? (value("--at") == nil && value("--still") == nil ? "0 s" : nil), out: value("--out"), file: file.map { URL(fileURLWithPath: $0) })
         case "take":
             // The scene, then the member: the words that are no option's value.
             let plain = arguments.filter { !$0.hasPrefix("--") && value("--library") != $0 }
@@ -344,7 +363,7 @@ public final class ToolPresenter {
                 }
             }
             guard var shown = ToolPresenting.present(call, place: place) else { return [event] }
-            if name == "draw_frame", !failed, let folder = place.pictures {
+            if name == "draw_frame" || name == "draw_prop", !failed, let folder = place.pictures {
                 let picture = AnthropicAPI.picture(callID: id, in: folder)
                 if FileManager.default.fileExists(atPath: picture.path) {
                     shown.body = .image(path: picture.path)

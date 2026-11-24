@@ -142,6 +142,38 @@ extension AppDelegate {
 }
 
 extension AppDelegate {
+    /// File ▸ New Prop…: a starter prop written beside the front scene, or into Shared where there is no saved
+    /// scene in front, and opened as Edit Prop opens one.
+    @objc func newProp(_ sender: Any?) {
+        let scene = Self.frontScene
+        guard let props = NewProp.folder(scene: scene, library: Settings().library) else { return }
+        newProp(in: props, scene: scene, part: scene == nil ? "Shared" : "This Scene")
+    }
+
+    /// The saved scene in front: a scene document's file, or the scene a prop in front was opened from.
+    static var frontScene: URL? {
+        guard let document = NSDocumentController.shared.currentDocument as? Document else { return nil }
+        return document.isProp ? document.prop?.scene : document.fileURL
+    }
+
+    /// New Prop… into `props`, the folder of the Cast's part named `part`: a name asked for, asked again with the
+    /// reason where it is refused, then the starter written and opened, drawn in `scene` where it is the scene's own.
+    func newProp(in props: URL, scene: URL?, part: String) {
+        var start = ""
+        var detail = "A starter in the Carved manner is written into \(part)'s `props` folder and opened, to draw over by hand or with its assistant."
+        while true {
+            guard let typed = Asking.name("New Prop in \(part)", detail: detail, start: start, button: "Create")?.name else { return }
+            do {
+                let file = try NewProp.write(named: typed, in: props)
+                openProp(file, in: PropDocument.Setting(scene: scene))
+                return
+            } catch {
+                start = typed
+                detail = "\(error)"
+            }
+        }
+    }
+
     /// File ▸ New from Template…: a scene started from one of the library's templates, saved where the panel says
     /// with the props it uses and their pictures beside it, and opened.
     @objc func newFromTemplate(_ sender: Any?) { newScene(fromTemplate: nil) }

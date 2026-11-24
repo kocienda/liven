@@ -154,6 +154,83 @@ public enum AnthropicAPI {
             ] as [String: Any],
             "eager_input_streaming": true,
         ],
+        [
+            "name": "write_member",
+            "description": "Write a member of the cast as a whole prop file, `props/<name>.toml` beside the scene, in place of any prop file of that name there. Use it to make a member no part of the cast has, before the scene uses it. The app reads the prop with the Liven engine, standing alone in Carved's day look, and answers with the checker's summary, or with the engine's error and its line, in which case nothing was saved. The scene file is not changed.",
+            "input_schema": [
+                "type": "object",
+                "properties": [
+                    "name": ["type": "string", "description": "The member's name, its file's name without `.toml`: lowercase words joined by hyphens, with no dot and no slash."],
+                    "text": ["type": "string", "description": "The whole prop file."],
+                ],
+                "required": ["name", "text"],
+                "additionalProperties": false,
+            ] as [String: Any],
+            "eager_input_streaming": true,
+        ],
+        [
+            "name": "draw_prop",
+            "description": "Draw a prop beside the scene, `props/<name>.toml`, standing alone on the day or the night ground, and see it as an image. Changes nothing. Draw a member you make on both grounds after every change to it, and look before you use it.",
+            "input_schema": [
+                "type": "object",
+                "properties": [
+                    "name": ["type": "string", "description": "The prop's name, its file's name in `props/` beside the scene without `.toml`."],
+                    "ground": ["type": "string", "enum": ["day", "night"], "description": "The ground: `day` draws it in Carved's day look, `carved`, and `night` in its night look, `carved-night`. `day` when not given."],
+                    "size": ["type": "number", "exclusiveMinimum": 0, "description": "The height in pixels to draw it at, which chooses the form a use of that height takes. The prop's own `height` when not given."],
+                    "form": ["type": "string", "description": "A form to draw at its own size: `full`, or the name of one of the prop's `[form.<name>]` tables, such as `small` or `mark`. Not beside `size`."],
+                    "guides": ["type": "boolean", "description": "Draw each path's anchors as dots and its control points as smaller dots on hairlines to their anchors, in a color no style has. False when not given."],
+                ],
+                "required": ["name"],
+                "additionalProperties": false,
+            ] as [String: Any],
+            "eager_input_streaming": true,
+        ],
+    ]
+
+    /// A prop's tools: the two that change the prop file, the one that draws it standing alone on a ground at a size
+    /// or a form, and `list_fonts`. None reads a scene's time, beats, narration or cast.
+    public static let propTools: [[String: Any]] = [
+        [
+            "name": "replace_in_prop",
+            "description": "Replace one exact stretch of the prop file's text with new text. `old` must appear in the file exactly once, character for character, including indentation; include enough of the surrounding lines to make it unique. The app applies the change, reads the prop with the Liven engine, drawn standing alone, and answers with the checker's summary, or with the engine's error and its line, in which case nothing was saved.",
+            "input_schema": [
+                "type": "object",
+                "properties": [
+                    "old": ["type": "string", "description": "The text to replace, exactly as it appears in the file."],
+                    "new": ["type": "string", "description": "The text to put in its place."],
+                ],
+                "required": ["old", "new"],
+                "additionalProperties": false,
+            ] as [String: Any],
+            "eager_input_streaming": true,
+        ],
+        [
+            "name": "write_prop",
+            "description": "Write the whole prop file, in place of what it holds. Use it for a new member or a change to most of the file; for a change to part of it, use replace_in_prop. The app reads the prop with the Liven engine, drawn standing alone, and answers with the checker's summary, or with the engine's error and its line, in which case nothing was saved.",
+            "input_schema": [
+                "type": "object",
+                "properties": ["text": ["type": "string", "description": "The whole file."]],
+                "required": ["text"],
+                "additionalProperties": false,
+            ] as [String: Any],
+            "eager_input_streaming": true,
+        ],
+        [
+            "name": "draw_prop",
+            "description": "Draw the prop as it stands, its last change that read, standing alone on the day or the night ground, and see it as an image. Changes nothing. Draw it on both grounds after every change, and look before you report.",
+            "input_schema": [
+                "type": "object",
+                "properties": [
+                    "ground": ["type": "string", "enum": ["day", "night"], "description": "The ground: `day` draws it in Carved's day look, `carved`, and `night` in its night look, `carved-night`. `day` when not given."],
+                    "size": ["type": "number", "exclusiveMinimum": 0, "description": "The height in pixels to draw it at, which chooses the form a use of that height takes. The prop's own `height` when not given."],
+                    "form": ["type": "string", "description": "A form to draw at its own size: `full`, or the name of one of the prop's `[form.<name>]` tables, such as `small` or `mark`. Not beside `size`."],
+                    "guides": ["type": "boolean", "description": "Draw each path's anchors as dots and its control points as smaller dots on hairlines to their anchors, in a color no style has. False when not given."],
+                ],
+                "additionalProperties": false,
+            ] as [String: Any],
+            "eager_input_streaming": true,
+        ],
+        tools.first { $0["name"] as? String == "list_fonts" }!,
     ]
 
     /// What the model is told, the reference first, with Carved's rules for drawing a thing (`manner`, cut as
@@ -193,8 +270,9 @@ public enum AnthropicAPI {
 
             \(ClaudeCode.behaving)
 
-            \(ClaudeCode.casting(writesFiles: false))
+            \(ClaudeCode.casting)
             To take a member of Shared, call take_member with its name.
+            To make a member, call write_member with its name and the whole prop file, which writes `props/<name>.toml` beside the scene; to draw it standing alone, call draw_prop with its name and `ground` `day`, then `night`, and look at both.
             \(ClaudeCode.withholding(withheld, choreographies: choreographies).map { "\n\($0)\n" } ?? "")
             After each change the app reads the scene with the engine and answers with the checker's summary, or with the engine's error and its line; a change that does not read is not saved, so mend it and try again.
 
@@ -207,6 +285,49 @@ public enum AnthropicAPI {
             \(ClaudeCode.pacing(words: "call read_narration", find: "call read_narration with the phrase", check: "read the checker's summary each change answers with, its beats among it", trace: "call trace_values with the thing's name"))
 
             When the scene does what was asked, finish with one or two sentences saying what you changed.
+            """])
+        blocks[blocks.count - 1]["cache_control"] = ["type": "ephemeral"]
+        return blocks
+    }
+
+    /// What the model is told when the document is a prop, a member of the cast drawn standing alone: the part of
+    /// the reference a prop is drawn from (`Reference.prop`), Carved's rules (`manner`), the kinds of shape and three
+    /// built-in members whole, then that the job is to draw the member and nothing else, by the loop of write, draw
+    /// alone on both grounds, look and fix. Nothing of acts, beats, narration, moves, behaviors, curves, Bingo's
+    /// motion or pacing, and no cast to use or take. The prop's tools are `replace_in_prop`, `write_prop`,
+    /// `draw_prop` and `list_fonts`. `withheld` is the kinds of shape the app does not offer.
+    public static func propSystem(reference: String?, manner: String? = nil, withheld: [String] = []) -> [[String: Any]] {
+        var blocks: [[String: Any]] = []
+        if let reference {
+            var text = "The part of the reference for Liven's files that a prop is drawn from:\n\n" + Reference.prop(reference)
+            if let manner { text += "\n\nCarved, Liven's drawing manner, which every member of the cast is drawn in:\n\n" + Reference.manner(manner) }
+            blocks.append(["type": "text", "text": text])
+        }
+        blocks.append(["type": "text", "text": "The kinds of shape:\n\n" + ShapeKinds.listing + "\n\n" + ClaudeCode.members])
+        blocks.append(["type": "text", "text": """
+            You are working inside Liven, a macOS app that draws full-frame graphics from files written in TOML. The user is looking at a prop in the app: a member of the cast, drawn standing alone, which the app redraws each time the file is saved. Your job is to draw this member and nothing else.
+
+            Each message from the user gives the prop file's path and its text as it stands, then what they want. Change the prop to do it, only with the two tools that change it: replace_in_prop for part of the file, write_prop for the whole of it. \(ClaudeCode.overStarter), and keep it a prop the engine reads.
+
+            \(ClaudeCode.stillness)
+
+            \(ClaudeCode.propNaming)
+
+            \(ClaudeCode.propDrawing)
+
+            \(ClaudeCode.stillLettering)
+
+            To find a face the user has not named, call list_fonts, with `matching` a part of its name where you know one.
+
+            \(ClaudeCode.stillScripting)
+            \(ClaudeCode.withholding(withheld).map { "\n\($0)\n" } ?? "")
+            After each change the app reads the prop with the engine, drawn standing alone, and answers with the checker's summary, or with the engine's error and its line; a change that does not read is not saved, so mend it and try again.
+
+            \(ClaudeCode.drawingLoop(day: "call draw_prop with `ground` `day`", night: "call it again with `ground` `night`", form: "call draw_prop with `form` `small` or `mark`, which draws that form at its own height"))
+
+            \(ClaudeCode.propGuiding("give draw_prop `guides: true`"))
+
+            When the member is drawn as asked, finish with one or two sentences saying what you drew or changed.
             """])
         blocks[blocks.count - 1]["cache_control"] = ["type": "ephemeral"]
         return blocks
@@ -230,7 +351,8 @@ public enum AnthropicAPI {
 
     /// The user's turn: the frame at the playhead when there is one, then where the scene is, its text as it stands,
     /// what the user is looking at, and what they asked.
-    public static func userTurn(prompt: String, scene: URL, text: String, context: PromptContext = PromptContext()) -> [String: Any] {
+    /// `prop` says the file is a prop rather than a scene.
+    public static func userTurn(prompt: String, scene: URL, text: String, context: PromptContext = PromptContext(), prop: Bool = false) -> [String: Any] {
         let shown = text.isEmpty ? "(The file is empty.)" : "```toml\n\(text)\(text.hasSuffix("\n") ? "" : "\n")```"
         var content: [[String: Any]] = []
         func image(_ png: Data) -> Int {
@@ -241,7 +363,7 @@ public enum AnthropicAPI {
         if let frame = context.frame { _ = image(frame) }
         let members = context.named.map { $0.picture.map { PromptContext.MemberPicture.image(image($0)) } }
         let asked = context.text(before: prompt, picture: context.frame == nil ? nil : .attached, members: members)
-        content.append(["type": "text", "text": "The scene file is `\(scene.path)`. It holds:\n\n\(shown)\n\n\(asked)"])
+        content.append(["type": "text", "text": "The \(prop ? "prop" : "scene") file is `\(scene.path)`. It holds:\n\n\(shown)\n\n\(asked)"])
         return ["role": "user", "content": content]
     }
 
@@ -385,7 +507,7 @@ public struct MessageReader {
     private func target(_ name: String, _ input: [String: Any]) -> String {
         switch name {
         case "replace_in_scene", "write_scene": return scene
-        case "take_member": return input["name"] as? String ?? ""
+        case "take_member", "write_member": return input["name"] as? String ?? ""
         case "list_fonts": return input["matching"] as? String ?? ""
         case "evaluate_formula": return input["formula"] as? String ?? ""
         case "trace_values": return input["thing"] as? String ?? ""
@@ -439,17 +561,26 @@ public struct SceneTools {
     let options: OpenOptions
     /// The library whose members `take_member` copies; none where no library is chosen.
     let library: Library?
+    /// Whether the file is a prop, which takes the prop's tools (`AnthropicAPI.propTools`) and no other.
+    public let prop: Bool
 
-    public init(file: SceneFile, options: OpenOptions, library: Library? = nil) {
+    public init(file: SceneFile, options: OpenOptions, library: Library? = nil, prop: Bool = false) {
         self.file = file
         self.options = options
         self.library = library
+        self.prop = prop
     }
+
+    /// The tools the model is offered for this file.
+    public var offered: [[String: Any]] { prop ? AnthropicAPI.propTools : AnthropicAPI.tools }
 
     /// One call carried out: the answer for the model, whether it is an error, and for `draw_frame` the frame it
     /// drew as a PNG. A change that reads is saved.
     public mutating func run(_ name: String, _ input: [String: Any]?) -> (answer: String, isError: Bool, picture: Data?) {
         guard let input else { return ("INVALID_JSON: the tool's input did not read as JSON; send the call again.", true, nil) }
+        guard offered.contains(where: { $0["name"] as? String == name }) else { return ("There is no tool `\(name)`.", true, nil) }
+        if name == "draw_prop" { return prop ? drawProp(input) : drawMember(input) }
+        if name == "write_member" { return writeMember(input) }
         if name == "draw_frame" { return drawFrame(input) }
         if name == "take_member" { return takeMember(input) }
         if name == "list_fonts" { return listFonts(input) }
@@ -616,20 +747,126 @@ public struct SceneTools {
         return ("The frame at \(moment):", false, png)
     }
 
+    /// The prop standing alone, as the loop holds it, on the day or the night ground, at a height or in a form, as a
+    /// modest PNG; as `liven still <prop> --style carved|carved-night --size <px>` draws it.
+    func drawProp(_ input: [String: Any]) -> (answer: String, isError: Bool, picture: Data?) {
+        guard let url = file.url else { return ("Not drawn: the prop has not been saved to a file.", true, nil) }
+        return drawProp(input, url: url, text: file.text, called: "The prop")
+    }
+
+    /// The prop `props/<name>.toml` beside the scene, drawn standing alone as `drawProp` draws the prop document's.
+    func drawMember(_ input: [String: Any]) -> (answer: String, isError: Bool, picture: Data?) {
+        let url: URL
+        switch memberFile(input["name"], tool: "draw_prop") {
+        case .success(let found): url = found
+        case .failure(let refused): return (refused.message, true, nil)
+        }
+        guard let text = try? String(contentsOf: url, encoding: .utf8) else {
+            return ("Not drawn: there is no prop `\(url.deletingPathExtension().lastPathComponent)` beside the scene; write it with write_member first.", true, nil)
+        }
+        return drawProp(input, url: url, text: text, called: "The prop `\(url.deletingPathExtension().lastPathComponent)`")
+    }
+
+    /// The file a member named by a tool's `name` is beside the scene, `props/<name>.toml`, or why there is none: a
+    /// scene not yet saved, or a name with a dot or a slash, which would reach outside that folder.
+    func memberFile(_ name: Any?, tool: String) -> Result<URL, PropSaving.Refusal> {
+        guard let scene = file.url else { return .failure(PropSaving.Refusal(message: "The scene has not been saved to a file, so there is no `props/` beside it.")) }
+        guard let typed = name as? String else { return .failure(PropSaving.Refusal(message: "\(tool) takes `name`, the prop's name.")) }
+        do {
+            let name = try PropSaving.name(typed)
+            return .success(Library.propsFolder(of: scene).appendingPathComponent(name).appendingPathExtension("toml"))
+        } catch let refused as PropSaving.Refusal {
+            return .failure(PropSaving.Refusal(message: "Not written: \(refused.message) It is written into `props/` beside the scene and nowhere else."))
+        } catch {
+            return .failure(PropSaving.Refusal(message: "\(error)"))
+        }
+    }
+
+    /// A member written whole as `props/<name>.toml` beside the scene, once it reads standing alone in Carved's day
+    /// look; the scene file is not changed.
+    func writeMember(_ input: [String: Any]) -> (answer: String, isError: Bool, picture: Data?) {
+        let url: URL
+        switch memberFile(input["name"], tool: "write_member") {
+        case .success(let found): url = found
+        case .failure(let refused): return (refused.message, true, nil)
+        }
+        guard let text = input["text"] as? String else { return ("write_member takes `text`, the whole prop file.", true, nil) }
+        let summary: [String]
+        do {
+            let drawing = try loadDrawing(prop: url, text: text, style: "carved", styles: options.styles, moves: options.moves, fonts: options.fonts,
+                                          behaviors: options.behaviors, bingo: options.bingo)
+            summary = drawing.summary + [drawing.report]
+        } catch {
+            return ("Not saved: the engine refuses it: \(error)", true, nil)
+        }
+        do {
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try Data(text.utf8).write(to: url, options: .atomic)
+        } catch {
+            return ("Not saved: \(error)", true, nil)
+        }
+        return ("Saved `props/\(url.lastPathComponent)` beside the scene. The checker reads it as:\n" + summary.joined(separator: "\n"), false, nil)
+    }
+
+    /// A prop at `url` with `text`, standing alone on the ground `input` names, at its height or form.
+    func drawProp(_ input: [String: Any], url: URL, text: String, called: String) -> (answer: String, isError: Bool, picture: Data?) {
+        let ground = input["ground"] ?? "day"
+        guard let groundName = ground as? String, ["day", "night"].contains(groundName) else { return ("draw_prop takes `ground`, `day` or `night`.", true, nil) }
+        let props: PropFile
+        do { props = try PropFile(name: url.deletingPathExtension().lastPathComponent, text: text) } catch { return ("Not drawn: \(error)", true, nil) }
+        var size: Double?
+        var said = "at its own height"
+        if let form = input["form"] {
+            guard input["size"] == nil else { return ("Give draw_prop `form` or `size`, not both.", true, nil) }
+            guard let name = form as? String else { return ("draw_prop takes `form`, a form's name.", true, nil) }
+            if name != "full" {
+                guard let found = props.forms.first(where: { $0.name == name }) else {
+                    let names = (["full"] + props.forms.map(\.name)).map { "`\($0)`" }.joined(separator: ", ")
+                    return ("The prop has no form `\(name)`; its forms are \(names).", true, nil)
+                }
+                size = found.shown
+                said = "in its `\(name)` form, \(PromptContext.seconds(found.shown)) px tall"
+            } else if let height = props.height {
+                size = height
+                said = "in its full form, \(PromptContext.seconds(height)) px tall"
+            }
+        } else if let given = input["size"] {
+            guard let n = given as? NSNumber, CFGetTypeID(n) != CFBooleanGetTypeID(), n.doubleValue > 0, n.doubleValue.isFinite else {
+                return ("draw_prop takes `size`, a height in pixels above 0.", true, nil)
+            }
+            size = n.doubleValue
+            said = "\(PromptContext.seconds(n.doubleValue)) px tall"
+        }
+        let style = groundName == "night" ? "carved-night" : "carved"
+        let drawing: Scene
+        do {
+            drawing = try loadDrawing(prop: url, text: text, style: style, styles: options.styles, moves: options.moves, fonts: options.fonts,
+                                      behaviors: options.behaviors, bingo: options.bingo, size: size)
+        } catch {
+            return ("Not drawn: the engine refuses the prop: \(error)", true, nil)
+        }
+        let guides = input["guides"] as? Bool ?? false
+        guard let image = try? (guides ? drawing.image(at: 0, scale: 1, ground: true, guides: true) : drawing.image(at: 0, panels: [])), let png = PromptFrame.png(image) else {
+            return ("Not drawn: the prop could not be drawn.", true, nil)
+        }
+        return ("\(called) on the \(groundName) ground, \(said):", false, png)
+    }
+
     /// A call that changes the scene, carried out.
     mutating func change(_ name: String, _ input: [String: Any]) -> (answer: String, isError: Bool) {
         let text: String
         switch name {
-        case "replace_in_scene":
-            guard let old = input["old"] as? String, let new = input["new"] as? String else { return ("replace_in_scene takes `old` and `new`, both strings.", true) }
-            guard !old.isEmpty else { return ("`old` is empty; use write_scene to write the whole file.", true) }
+        case "replace_in_scene", "replace_in_prop":
+            let whole = name == "replace_in_prop" ? "write_prop" : "write_scene"
+            guard let old = input["old"] as? String, let new = input["new"] as? String else { return ("\(name) takes `old` and `new`, both strings.", true) }
+            guard !old.isEmpty else { return ("`old` is empty; use \(whole) to write the whole file.", true) }
             let found = file.text.components(separatedBy: old).count - 1
             guard found == 1 else {
                 return (found == 0 ? "`old` is not in the file; nothing was changed. Copy it exactly from the file as it stands." : "`old` is in the file \(found) times; nothing was changed. Include more of the lines around it.", true)
             }
             text = file.text.replacingOccurrences(of: old, with: new)
-        case "write_scene":
-            guard let whole = input["text"] as? String else { return ("write_scene takes `text`, a string.", true) }
+        case "write_scene", "write_prop":
+            guard let whole = input["text"] as? String else { return ("\(name) takes `text`, a string.", true) }
             text = whole
         default:
             return ("There is no tool `\(name)`.", true)
@@ -637,15 +874,27 @@ public struct SceneTools {
         var next = file
         do { try next.setText(text) } catch { return ("Not saved: \(error)", true) }
         let summary: [String]
-        switch SceneLoad.draw(next, with: options) {
-        case .success(let loaded): summary = loaded.drawing.summary + [loaded.drawing.report]
-        case .failure(let refused): return ("Not saved: the engine refuses it: \(refused.description)", true)
+        if prop, let url = next.url {
+            // A prop is checked as `liven check <prop> --style carved` checks it: standing alone, in the manner every
+            // member is drawn in, whose colors the default look lacks.
+            do {
+                let drawing = try loadDrawing(prop: url, text: next.text, style: "carved", styles: options.styles, moves: options.moves, fonts: options.fonts,
+                                              behaviors: options.behaviors, bingo: options.bingo)
+                summary = drawing.summary + [drawing.report]
+            } catch {
+                return ("Not saved: the engine refuses it: \(error)", true)
+            }
+        } else {
+            switch SceneLoad.draw(next, with: options) {
+            case .success(let loaded): summary = loaded.drawing.summary + [loaded.drawing.report]
+            case .failure(let refused): return ("Not saved: the engine refuses it: \(refused.description)", true)
+            }
         }
         do {
             try next.save()
         } catch let changed as SceneFile.ChangedOnDisk {
             if let fresh = try? SceneFile(contentsOf: changed.url) { file = fresh }
-            return ("Not saved: the scene file was changed by somebody else while you worked. It now holds:\n\n\(file.text)", true)
+            return ("Not saved: the \(prop ? "prop" : "scene") file was changed by somebody else while you worked. It now holds:\n\n\(file.text)", true)
         } catch {
             return ("Not saved: \(error)", true)
         }
@@ -682,14 +931,14 @@ public struct ToolLoop {
     /// Each frame `draw_frame` draws is kept in `pictures` under the call's id, when a folder is given.
     public mutating func run(_ prompt: String, scene: URL, context: PromptContext = PromptContext(), tools: inout SceneTools, over stream: MessageStream, pictures: URL? = nil, report: (TurnEvent) -> Void) async throws {
         let start = history.count
-        history.append(AnthropicAPI.userTurn(prompt: prompt, scene: scene, text: tools.file.text, context: context))
+        history.append(AnthropicAPI.userTurn(prompt: prompt, scene: scene, text: tools.file.text, context: context, prop: tools.prop))
         /// Words of the loop's own, set apart from the reply's text when that is what came last.
         func note(_ text: String, after reader: MessageReader?) {
             report(.text(reader?.blocks.last?["type"] as? String == "text" ? "\n\n" + text : text))
         }
         for _ in 0..<AnthropicAPI.rounds {
             var reader = MessageReader(scene: scene.lastPathComponent)
-            let body = AnthropicAPI.body(model: model, system: system, messages: history, effort: effort)
+            let body = AnthropicAPI.body(model: model, system: system, messages: history, tools: tools.offered, effort: effort)
             for try await line in try await stream.lines(body) {
                 for event in reader.read(line) { report(event) }
             }
@@ -838,15 +1087,17 @@ public final class AnthropicAPIConnection: Connection {
     public func send(_ request: PromptRequest, report: @escaping @Sendable (TurnEvent) -> Void) async throws {
         guard let key = AnthropicKey.read() else { throw Self.noKey }
         let file: SceneFile
-        do { file = try SceneFile(contentsOf: request.scene) } catch { throw ConnectionFailure("The scene does not read, so the AI cannot change it: \(error)") }
-        var tools = SceneTools(file: file, options: settings.options(for: request.scene), library: settings.library)
+        do { file = try SceneFile(contentsOf: request.scene) } catch { throw ConnectionFailure("The \(request.prop ? "prop" : "scene") does not read, so the AI cannot change it: \(error)") }
+        var tools = SceneTools(file: file, options: settings.options(for: request.scene), library: settings.library, prop: request.prop)
         let text = reference.flatMap { try? String(contentsOf: $0, encoding: .utf8) }
         let carved = manner.flatMap { try? String(contentsOf: $0, encoding: .utf8) }
         let ai = scene ?? settings.apiDefaults
-        var loop = ToolLoop(history: history, model: ai.model, effort: ai.requestEffort(in: settings.apiModels)?.rawValue,
-                            system: AnthropicAPI.system(reference: text, manner: carved, catalog: MotionCatalog(folders: [Library.movesFolder(of: request.scene)] + (settings.library.map { [$0.folder(.moves)] } ?? [])),
-                                                        behaviors: BehaviorCatalog(folders: [Library.behaviorsFolder(of: request.scene)] + (settings.library.map { [$0.folder(.behaviors)] } ?? [])),
-                                                        withheld: settings.offering().withheld, choreographies: settings.offering().withheldChoreographies))
+        let system = request.prop
+            ? AnthropicAPI.propSystem(reference: text, manner: carved, withheld: settings.offering().withheld)
+            : AnthropicAPI.system(reference: text, manner: carved, catalog: MotionCatalog(folders: [Library.movesFolder(of: request.scene)] + (settings.library.map { [$0.folder(.moves)] } ?? [])),
+                                  behaviors: BehaviorCatalog(folders: [Library.behaviorsFolder(of: request.scene)] + (settings.library.map { [$0.folder(.behaviors)] } ?? [])),
+                                  withheld: settings.offering().withheld, choreographies: settings.offering().withheldChoreographies)
+        var loop = ToolLoop(history: history, model: ai.model, effort: ai.requestEffort(in: settings.apiModels)?.rawValue, system: system)
         try await loop.run(request.prompt, scene: request.scene, context: request.context, tools: &tools, over: URLSessionStream(key: key), pictures: picturesFolder, report: report)
         history = loop.history
     }

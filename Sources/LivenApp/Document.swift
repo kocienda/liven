@@ -42,6 +42,9 @@ final class Document: NSDocument {
     /// was opened from and which use of it there, or nothing round it. Nil for a scene.
     private(set) var prop: PropDocument.Setting?
     var isProp: Bool { prop != nil }
+    /// How a prop's canvas looks at it, its ground and its form, which writes nothing to the prop file and is kept
+    /// for as long as the document is open (`PropDocument.Look`).
+    private(set) var look = PropDocument.Look()
     /// Whether the file has been taken for a prop or a scene, which is decided once, as it first opens.
     private var kindDecided = false
     /// What the props about to be opened by Edit Prop or from the library panel are to be drawn in, by path: each
@@ -127,8 +130,10 @@ final class Document: NSDocument {
         prop?.styles = options.styles
         prop?.behaviors = options.behaviors
         prop?.bingo = options.bingo
-        switch prop.map({ PropDocument.open(url, in: $0, bake: .later) }) ?? SceneLoad.open(url, with: options, bake: .later) {
+        switch prop.map({ PropDocument.open(url, in: $0, look: look, bake: .later) }) ?? SceneLoad.open(url, with: options, bake: .later) {
         case .success(let loaded):
+            // A form the prop no longer has is not shown: it was drawn full, and is edited so.
+            if isProp, let file = loaded.file, !PropDocument.forms(in: file).contains(look.form) { look.form = PropDocument.full }
             adopt(loaded)
         case .failure(let refused):
             failure = refused.description
@@ -138,8 +143,20 @@ final class Document: NSDocument {
     /// The file in hand drawn, as a prop or as a scene, read and checked whole but its simulation not yet worked
     /// out: an edit is saved on these checks, and the bake comes after, off the main thread.
     private func draw(_ file: SceneFile) throws -> LoadedScene {
-        if let prop { return try PropDocument.draw(file, in: prop, bake: .later).get() }
+        if let prop { return try PropDocument.draw(file, in: prop, look: look, bake: .later).get() }
         return try SceneLoad.draw(file, with: options, bake: .later).get()
+    }
+
+    /// A prop's canvas switched to another ground or form: the prop drawn again, its file untouched.
+    func show(_ next: PropDocument.Look) {
+        guard isProp, next != look else { return }
+        look = next
+        reload()
+    }
+
+    /// Why an edit is refused while a prop's smaller form is shown, whose shapes are its own and read-only here.
+    var formReadOnly: String? {
+        look.editable ? nil : "The \(look.form) form is shown to look at: choose Full in the inspector's Form to edit the prop."
     }
 
     /// Edit Prop on a file that is already open: it is drawn in the scene it is now opened from.
@@ -273,6 +290,10 @@ final class Document: NSDocument {
     /// refuses because it changed on disk is made again there if it still fits, and otherwise dropped, with a notice.
     func perform(_ edit: Edit) {
         guard failure == nil, let held = scene?.file else { return }
+        if let formReadOnly {
+            notice = formReadOnly
+            return changed()
+        }
         var drawn: LoadedScene?
         let result = Editing.perform(edit, on: held) { drawn = try self.draw($0) }
         finish(result, drawn: drawn)
@@ -298,7 +319,7 @@ final class Document: NSDocument {
     /// simulation is baked as far as `t` first; a larger one is drawn unbaked, its simulated things where their acts
     /// put them. Nil when they do not draw.
     func preview(_ edit: Edit, at t: Double) -> LoadedScene? {
-        guard failure == nil, let held = scene?.file, let file = try? Editing.preview(edit, on: held) else { return nil }
+        guard failure == nil, formReadOnly == nil, let held = scene?.file, let file = try? Editing.preview(edit, on: held) else { return nil }
         guard let drawn = try? draw(file) else { return nil }
         if drawn.drawing.needsBake, Baking.previewBakes(drawn.drawing) {
             do { try drawn.drawing.bake(through: t, progress: nil) } catch { return nil }
@@ -587,11 +608,13 @@ final class Document: NSDocument {
         }
         // Each tool call is named and given its body in Liven's words as it is reported.
         let presenter = ToolPresenter(place: ToolPresenter.Place(scene: url, checker: Carried.checker(),
-                                                                 pictures: connection.picturesFolder))
+                                                                 pictures: connection.picturesFolder, prop: isProp))
+        // A prop's request is told only to draw it, with the prop's tools.
+        let prop = isProp
         prompting = Task { [weak self] in
             let outcome: Outcome
             do {
-                try await connection.send(PromptRequest(prompt: prompt, scene: url, context: context)) { event in
+                try await connection.send(PromptRequest(prompt: prompt, scene: url, context: context, prop: prop)) { event in
                     DispatchQueue.main.async {
                         for each in presenter.take(event) { self?.transcript.apply(each) }
                         update()

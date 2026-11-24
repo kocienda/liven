@@ -227,6 +227,92 @@ final class PropDocumentTests: XCTestCase {
         XCTAssertEqual(Double(at[1]), (alone.height / 2 - alone.origin.y).rounded())
     }
 
+    // MARK: How the canvas looks at it
+
+    /// A built-in-shaped prop beside a scene, and that scene: the folder's text in `props/folder.toml`.
+    func folderProp() throws -> URL {
+        try write(try XCTUnwrap(BuiltInProps.text("folder")), to: "props/folder.toml")
+    }
+
+    func height(_ result: Result<LoadedScene, LoadFailure>) throws -> Int {
+        try XCTUnwrap(try result.get().drawing.image(at: 0, panels: [])).height
+    }
+
+    /// The forms a prop has are what the Form control enables; a form is drawn at the size that chooses it.
+    func testAPropsFormsAreOfferedAndEachIsDrawnAtItsOwnSize() throws {
+        let folder = try folderProp()
+        let file = try SceneFile(contentsOf: folder)
+        XCTAssertEqual(PropDocument.forms(in: file), ["full", "small", "mark"])
+        XCTAssertEqual(PropDocument.forms(in: try SceneFile(contentsOf: phone)), ["full"])
+        XCTAssertNil(PropDocument.size(of: "full", in: file))
+        XCTAssertEqual(PropDocument.size(of: "small", in: file), 48)
+        XCTAssertEqual(PropDocument.size(of: "mark", in: file), 24)
+
+        let alone = PropDocument.Setting()
+        let full = try height(PropDocument.open(folder, in: alone))
+        let small = try height(PropDocument.open(folder, in: alone, look: PropDocument.Look(form: "small")))
+        let mark = try height(PropDocument.open(folder, in: alone, look: PropDocument.Look(form: "mark")))
+        XCTAssertGreaterThan(full, small)
+        XCTAssertGreaterThan(small, mark)
+
+        // A form the prop does not have is not shown, and only the full form is edited on the canvas.
+        let look = PropDocument.Look()
+        XCTAssertEqual(PropDocument.showing("small", look, in: try SceneFile(contentsOf: phone)), look)
+        XCTAssertEqual(PropDocument.showing("small", look, in: file).form, "small")
+        XCTAssertTrue(look.editable)
+        XCTAssertFalse(PropDocument.showing("small", look, in: file).editable)
+    }
+
+    /// Standing alone, a prop is drawn on Carved's day and switched to its night.
+    func testAPropAloneIsDrawnOnCarvedsDayAndSwitchesToItsNight() throws {
+        let folder = try folderProp()
+        let alone = PropDocument.Setting()
+        let day = PropDocument.Look()
+        XCTAssertFalse(PropDocument.isNight(day, in: alone))
+        XCTAssertEqual(PropDocument.style(day, in: alone), "carved")
+        let night = PropDocument.switched(day, in: alone)
+        XCTAssertTrue(PropDocument.isNight(night, in: alone))
+        XCTAssertEqual(PropDocument.style(night, in: alone), "carved-night")
+        XCTAssertEqual(PropDocument.switched(night, in: alone).night, false)
+
+        func letter(_ look: PropDocument.Look) throws -> String {
+            let scene = try XCTUnwrap(try PropDocument.open(folder, in: alone, look: look).get().drawing as? Scene)
+            return try scene.env.style.hex("letter")
+        }
+        XCTAssertNotEqual(try letter(day), try letter(night))
+    }
+
+    /// Opened from a scene, the prop is drawn in the scene's style and switched to that style's twin; a scene whose
+    /// style has no twin has nothing to switch to.
+    func testAPropFromASceneSwitchesBetweenTheScenesStyleAndItsTwin() throws {
+        try folderProp()
+        let scene = try write("size = [400, 300]\n\n[style]\nname = \"carved-night\"\n\n[[shape]]\nprop = \"folder\"\nat = [200, 150]\n", to: "night.liven")
+        let setting = PropDocument.Setting(scene: scene)
+        let look = PropDocument.Look()
+        XCTAssertEqual(PropDocument.grounds(in: setting)?.day, "carved")
+        XCTAssertTrue(PropDocument.isNight(look, in: setting))
+        XCTAssertNil(PropDocument.style(look, in: setting), "the scene's own style, overrides and all")
+        let day = PropDocument.switched(look, in: setting)
+        XCTAssertFalse(PropDocument.isNight(day, in: setting))
+        XCTAssertEqual(PropDocument.style(day, in: setting), "carved")
+        XCTAssertNoThrow(try PropDocument.open(scratch.appendingPathComponent("props/folder.toml"), in: setting, look: day).get())
+
+        let plain = PropDocument.Setting(scene: chirp)
+        XCTAssertNil(PropDocument.grounds(in: plain))
+        XCTAssertEqual(PropDocument.switched(look, in: plain), look)
+        XCTAssertNil(PropDocument.style(PropDocument.Look(night: true), in: plain))
+    }
+
+    /// Neither the ground nor the form writes a byte of the prop file.
+    func testNeitherSwitchChangesThePropFile() throws {
+        let folder = try folderProp()
+        let before = try Data(contentsOf: folder)
+        for look in [PropDocument.Look(night: true), PropDocument.Look(form: "small"), PropDocument.Look(night: false, form: "mark")] {
+            XCTAssertNoThrow(try PropDocument.open(folder, in: PropDocument.Setting(), look: look).get())
+        }
+        XCTAssertEqual(try Data(contentsOf: folder), before)
+    }
+
     // MARK: Who uses it
 
     func testTheScenesOfAPropsFolderThatUseItAreCounted() throws {

@@ -1,0 +1,284 @@
+# A firefighter in the Carved manner (docs/carved.md): a standing figure in turnout gear, a barn helmet
+# with a sun shield over the deadpan face, a bare tan coat and pants struck with sun reflective bands,
+# coal boots and gloves, one glove on the hip and the other gripping a nozzle, its hose trailing behind
+# the legs. Drawn in a 360 x 480 box; the full form only, as the member is used large.
+
+about = "a firefighter in the Carved manner: a barn helmet with a sun shield, a deadpan face with a smirk, bare turnout coat and pants with sun reflective bands, coal boots and gloves, one hand on the hip and the other holding a hose nozzle"
+label = "firefighter"
+height = 420               # its drawn height, the helmet's crown to the boots, in its own px
+lines = "scale"            # its lines follow the use's size, by the style's [drawing] table
+
+[params]
+
+[template.cut]             # an outline or a part: `color` paints it, "hide" leaves it bare
+kind = "path"
+box = [360, 480]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [360, 480]
+
+[template.fine]            # detail inside an outline, and the face's lines
+kind = "path"
+box = [360, 480]
+stroke = "line"
+stroke_width = "detail"
+at = [0, 0]
+size = [360, 480]
+
+[template.mark]            # one struck mark, repeated with `each` and set a little off with `rand`
+kind = "rect"
+radius = 2
+color = "line"
+shed_below = 120
+
+# ---- the hose and the nozzle, behind the figure
+
+[[shape]]                  # the hose: a tube, a cut line with barn down its core, running behind the right leg
+id = "hose"
+like = "cut"
+fill = false
+cap = "round"
+stroke_width = 16
+core = "barn"
+core_width = 8
+edge = true
+d = "M 298 232 C 332 262 304 330 218 372"
+
+[[shape]]                  # the nozzle's barrel
+id = "nozzle"
+like = "cut"
+d = "M 290 218 H 342 V 234 H 290 Z"
+color = "coal"
+stroke_width = "detail"
+edge = true
+
+[[shape]]                  # the nozzle's flared tip
+id = "nozzle-tip"
+like = "cut"
+d = "M 340 214 L 356 208 V 244 L 340 238 Z"
+color = "coal"
+stroke_width = "detail"
+edge = true
+
+[[shape]]                  # the bail handle on the nozzle: a tube with barn down its core
+id = "nozzle-bail"
+like = "cut"
+fill = false
+cap = "round"
+stroke_width = 10
+core = "barn"
+core_width = 4
+d = "M 300 216 C 300 194 334 194 334 216"
+
+# ---- arms: the left on the hip, the right out to the nozzle
+
+[[shape]]
+id = "left-arm"
+like = "cut"
+d = "M 134 166 C 100 176 80 204 84 238 C 86 256 102 268 122 272 L 128 254 C 114 250 108 244 108 234 C 108 212 124 196 142 192 Z"
+color = "hide"
+edge = true
+
+[[shape]]
+id = "right-arm"
+like = "cut"
+d = "M 228 166 C 262 170 276 198 276 230 L 298 236 L 298 214 L 268 212 C 252 200 236 186 216 194 Z"
+color = "hide"
+edge = true
+
+[[shape]]                  # the reflective band on the left sleeve
+id = "left-sleeve-band"
+kind = "rect"
+color = "sun"
+stroke = "line"
+stroke_width = "detail"
+at = [-76, 13]
+tilt = 43
+size = [10, 22]
+
+[[shape]]                  # the reflective band on the right sleeve
+id = "right-sleeve-band"
+kind = "rect"
+color = "sun"
+stroke = "line"
+stroke_width = "detail"
+at = [104, -15]
+size = [10, 22]
+
+# ---- legs, boots
+
+[[shape]]
+id = "pants"
+like = "cut"
+d = "M 134 326 H 166 V 404 H 134 Z M 194 326 H 226 V 404 H 194 Z"
+color = "hide"
+stroke_width = 5
+edge = true
+
+[[shape]]                  # the reflective bands at the pants' cuffs
+id = "pants-bands"
+like = "cut"
+d = "M 136 376 H 164 V 390 H 136 Z M 196 376 H 224 V 390 H 196 Z"
+color = "sun"
+stroke_width = "detail"
+
+[[shape]]
+id = "boots"
+like = "cut"
+d = "M 130 396 H 170 V 440 H 112 Q 112 424 122 420 H 130 Z M 230 396 H 190 V 440 H 248 Q 248 424 238 420 H 230 Z"
+color = "coal"
+stroke_width = 5
+edge = true
+
+[[shape]]                  # the boots' pull straps, scratched in cream
+id = "boot-straps"
+like = "fine"
+stroke = "cream"
+d = "M 140 408 H 160 M 200 408 H 220"
+
+# ---- coat, its bands and clasps, collar, neck
+
+[[shape]]
+id = "coat"
+like = "cut"
+d = "M 134 164 H 226 C 244 164 252 176 250 192 L 244 332 H 116 L 110 192 C 108 176 116 164 134 164 Z"
+color = "hide"
+edge = true
+
+[[shape]]                  # the hem's stitch, left out when it is drawn small
+id = "hem-stitch"
+like = "cut"
+fill = false
+stroke_width = 3
+dash = [9, 8]
+cap = "round"
+shed_below = 120
+d = "M 122 322 H 238"
+
+[[shape]]                  # the reflective bands across the chest and the skirt
+id = "coat-bands"
+like = "cut"
+d = "M 114 224 H 246 V 240 H 114 Z M 117 292 H 243 V 308 H 117 Z"
+color = "sun"
+stroke_width = "detail"
+
+[[shape]]                  # the clasps down the coat's front
+id = "clasps"
+like = "mark"
+color = "cream"
+each = 4
+at = [0, "= -42 + i * 14 + floor(i / 2) * 30"]
+tilt = "= 90 + (rand(i, 3) - 0.5) * 10"
+size = [4, 16]
+
+[[shape]]                  # the stand collar, behind the neck
+id = "collar"
+like = "cut"
+d = "M 148 150 Q 148 144 154 144 H 206 Q 212 144 212 150 V 176 H 148 Z"
+color = "hide"
+stroke_width = "detail"
+
+[[shape]]
+id = "neck"
+like = "cut"
+d = "M 166 146 H 194 V 178 H 166 Z"
+color = "hide"
+stroke_width = 5
+
+# ---- head: ears, a jaw, then the helmet worn over it
+
+[[shape]]
+id = "ears"
+kind = "disc"
+each = 2
+color = "hide"
+stroke = "line"
+stroke_width = 5
+at = ["= -51 + i * 102", -122]
+size = 24
+
+[[shape]]
+id = "head"
+like = "cut"
+d = "M 132 60 C 132 20 228 20 228 60 V 108 C 228 140 202 158 180 158 C 158 158 132 140 132 108 Z"
+color = "hide"
+
+[[shape]]                  # the helmet's dome
+id = "helmet"
+like = "cut"
+d = "M 124 86 C 124 0 236 0 236 86 Z"
+color = "barn"
+edge = true
+
+[[shape]]                  # the helmet's brim, across the forehead
+id = "helmet-brim"
+like = "cut"
+d = "M 94 88 C 94 76 266 76 266 88 C 266 100 94 100 94 88 Z"
+color = "barn"
+edge = true
+
+[[shape]]                  # the shield on the helmet's front
+id = "helmet-shield"
+like = "cut"
+d = "M 166 44 Q 180 38 194 44 V 66 Q 194 80 180 84 Q 166 80 166 66 Z"
+color = "sun"
+stroke_width = "detail"
+
+# ---- face: lidded eyes, one brow up, a nose, a mouth turned at one end
+
+[[shape]]
+id = "eyes"
+kind = "disc"
+each = 2
+color = "line"
+at = ["= -19 + i * 40", -122]
+size = 7
+
+[[shape]]
+id = "face-lines"
+like = "fine"
+d = "M 150 113 H 171 M 191 113 H 212 M 148 103 L 170 101 M 190 97 L 214 93 M 180 118 L 176 136 H 184 M 164 147 H 186 Q 195 147 199 138"
+
+# ---- gloves, over the arms, the coat and the nozzle
+
+[[shape]]                  # the left glove, on the hip
+id = "left-glove"
+kind = "rect"
+radius = 8
+color = "coal"
+stroke = "line"
+stroke_width = "detail"
+edge = true
+at = [-58, 24]
+tilt = 30
+size = [26, 30]
+
+[[shape]]                  # the right glove, a fist round the nozzle
+id = "right-glove"
+kind = "rect"
+radius = 8
+color = "coal"
+stroke = "line"
+stroke_width = "detail"
+edge = true
+at = [128, -14]
+size = [30, 32]
+
+# ---- marks: the reflective bands' segments, left out below 120 px by `shed_below`
+
+[[shape]]
+id = "chest-band-marks"
+like = "mark"
+each = 6
+at = ["= -55 + i * 22", "= -8 + (rand(i, 1) - 0.5) * 2"]
+tilt = "= (rand(i, 2) - 0.5) * 16"
+size = [4, 12]
+
+[[shape]]
+id = "skirt-band-marks"
+like = "mark"
+each = 6
+at = ["= -55 + i * 22", "= 60 + (rand(i, 4) - 0.5) * 2"]
+tilt = "= (rand(i, 5) - 0.5) * 16"
+size = [4, 12]

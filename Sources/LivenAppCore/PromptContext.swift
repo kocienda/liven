@@ -90,7 +90,10 @@ public struct PromptContext: Equatable, Sendable {
     /// with how its picture reaches the model, by `members`, one a named member, nil for one that goes without.
     public func lines(picture: Picture? = nil, members: [MemberPicture?] = []) -> [String] {
         var lines: [String] = []
-        if let time { lines.append("The playhead is at \(Self.seconds(time)) s.") }
+        // A prop's prompt is about a member at rest: it names the playhead only where the prop has a time to be at,
+        // and never calls what the canvas shows a scene.
+        let prop = cast.imitated
+        if let time, !prop || time != 0 { lines.append("The playhead is at \(Self.seconds(time)) s.") }
         if selection.isEmpty {
             lines.append("Nothing is selected on the canvas.")
         } else {
@@ -107,9 +110,11 @@ public struct PromptContext: Equatable, Sendable {
         }
         switch picture {
         case .attached:
-            lines.append("The image is the canvas at the playhead, drawn as the scene stands now.")
+            lines.append(prop ? "The image is the prop as its canvas shows it now, standing alone."
+                              : "The image is the canvas at the playhead, drawn as the scene stands now.")
         case .file(let url):
-            lines.append("A picture of the canvas at the playhead, drawn as the scene stands now, is `\(url.path)`. Read it to see what the scene draws.")
+            lines.append(prop ? "A picture of the prop as its canvas shows it now, standing alone, is `\(url.path)`. Read it to see what the prop draws."
+                              : "A picture of the canvas at the playhead, drawn as the scene stands now, is `\(url.path)`. Read it to see what the scene draws.")
         case nil:
             break
         }
@@ -192,9 +197,20 @@ public struct CastList: Equatable, Sendable {
     public static let limit = 100
 
     public var entries: [Entry]
+    /// Whether the list goes with a prop's prompt, where it is a cast to imitate rather than one to use: a member is
+    /// drawn in a prop file of its own, never by placing another member.
+    public var imitated: Bool
 
-    public init(_ entries: [Entry] = []) {
+    public init(_ entries: [Entry] = [], imitated: Bool = false) {
         self.entries = entries
+        self.imitated = imitated
+    }
+
+    /// The cast a prop's prompt carries: Shared's and Built In's, read now, as members to imitate.
+    public static func imitated(library: Library?) -> CastList {
+        var cast = read(scene: nil, library: library)
+        cast.imitated = true
+        return cast
     }
 
     /// The cast of `scene`, where there is one, and of `library`, read from their folders now, then the props Liven
@@ -255,7 +271,9 @@ public struct CastList: Equatable, Sendable {
         guard !entries.isEmpty else { return nil }
         let shared = entries.filter { $0.part == .shared }
         let brief = shared.count > Self.limit
-        var lines = ["The cast, the props, pictures and fonts this scene can use by name. This Scene's stand beside the scene file; Shared's are the library's, which every scene sees; Built In's are the props Liven carries, which a scene uses by name with nothing to take:"]
+        var lines = [imitated
+            ? "The cast, the members already drawn: Shared's are the library's, and Built In's are the props Liven carries. Where one is the thing you are drawing or near it, imitate its shape; never place it in this prop:"
+            : "The cast, the props, pictures and fonts this scene can use by name. This Scene's stand beside the scene file; Shared's are the library's, which every scene sees; Built In's are the props Liven carries, which a scene uses by name with nothing to take:"]
         lines += entries.filter { $0.part == .scene }.map(\.line)
         if brief {
             lines.append("Shared has \(shared.count) members, more than \(Self.limit), so each is given by its name and kind alone:")

@@ -67,6 +67,168 @@ final class AnthropicAPITests: XCTestCase {
         XCTAssertTrue((AnthropicAPI.system(reference: nil, manner: manner).first?["text"] as? String)?.contains("Carved") == false)
     }
 
+    /// A prop's request is told the part of the reference a prop is drawn from, Carved, the kinds of shape and three
+    /// members whole, then that its job is to draw the member and nothing else, by the loop of drawing alone on both
+    /// grounds with its own tools; nothing of motion, the cast or taking. The scene's request is unchanged by it.
+    func testThePropSystemSaysToDrawTheMemberAndNothingElse() throws {
+        let manner = "# Carved\n\n## The rules\n\nevery line is a cut\n\n## Known gaps in the engine\n\n- No `wobble`.\n"
+        let reference = "# Liven\n\n### Names\n\nids\n\n### Props\n\nprops\n\n### Clocks: a group's own time\n\nclocks\n\n### The shapes\n\nshapes\n\n#### Writing by hand\n\npen\n"
+        let system = AnthropicAPI.propSystem(reference: reference, manner: manner, withheld: ["pill"])
+        XCTAssertEqual(system.count, 3)
+        let first = try XCTUnwrap(system[0]["text"] as? String)
+        XCTAssertTrue(first.contains(Reference.prop(reference)))
+        XCTAssertFalse(first.contains("clocks") || first.contains("pen\n"))
+        XCTAssertTrue(first.hasSuffix("## The rules\n\nevery line is a cut"))
+        let second = try XCTUnwrap(system[1]["text"] as? String)
+        XCTAssertTrue(second.contains(ShapeKinds.listing) && second.contains(ClaudeCode.members))
+        let told = try XCTUnwrap(system[2]["text"] as? String)
+        XCTAssertNotNil(system[2]["cache_control"])
+        XCTAssertTrue(told.contains("The user is looking at a prop in the app: a member of the cast"))
+        XCTAssertTrue(told.contains("gives the prop file's path"))
+        for part in [ClaudeCode.overStarter, ClaudeCode.stillness, ClaudeCode.propNaming, ClaudeCode.propDrawing, ClaudeCode.stillLettering, ClaudeCode.stillScripting,
+                     ClaudeCode.propGuiding("give draw_prop `guides: true`"), try XCTUnwrap(ClaudeCode.withholding(["pill"]))] {
+            XCTAssertTrue(told.contains(part), part)
+        }
+        XCTAssertTrue(told.contains("replace_in_prop") && told.contains("write_prop"))
+        XCTAssertTrue(told.contains("Work by a loop of write, draw alone, look and fix."))
+        XCTAssertTrue(told.contains("call draw_prop with `ground` `day`") && told.contains("call it again with `ground` `night`"))
+        XCTAssertTrue(told.contains("call draw_prop with `form` `small` or `mark`"))
+        for word in ["scene file", "replace_in_scene", "write_scene", "draw_frame", "narration", "[beats]", "behave", "behavior", "named move", "`enter",
+                     "curve", "Bingo", "pacing", "Each message lists the cast", "take_member", "Shared", "write-on", "handwrite", "evaluate_formula", "trace_values"] {
+            XCTAssertFalse(told.contains(word), word)
+        }
+        // The scene's request says none of it.
+        let scene = try XCTUnwrap(AnthropicAPI.system(reference: nil).last?["text"] as? String)
+        XCTAssertFalse(scene.contains(ClaudeCode.stillness))
+        XCTAssertTrue(scene.contains(ClaudeCode.lettering) && scene.contains(ClaudeCode.drawing) && scene.contains(ClaudeCode.scripting))
+    }
+
+    /// A prop beside a scene in a `props/` folder, with a small form, for the prop's tools.
+    func propFile() throws -> URL {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("liven-api-prop-\(UUID().uuidString)/props")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let prop = folder.appendingPathComponent("box.toml")
+        try Data("""
+            about = "a box"
+            height = 100
+            lines = "scale"
+
+            [[shape]]
+            id = "box"
+            kind = "rect"
+            color = "cobalt"
+            at = [0, 0]
+            size = [80, 80]
+
+            [form.small]
+            height = 30
+            under = 50
+
+            [[form.small.shape]]
+            kind = "rect"
+            color = "cobalt"
+            at = [0, 0]
+            size = [24, 24]
+
+            """.utf8).write(to: prop)
+        addTeardownBlock { try? FileManager.default.removeItem(at: folder.deletingLastPathComponent()) }
+        return prop
+    }
+
+    /// A prop's request is sent with the prop's tools alone, and its turn names the prop file as a prop.
+    func testAPropsRequestCarriesThePropsToolsAndNamesItAProp() async throws {
+        let prop = try propFile()
+        var tools = SceneTools(file: try SceneFile(contentsOf: prop), options: OpenOptions(), prop: true)
+        XCTAssertEqual(tools.offered.map { $0["name"] as? String }, ["replace_in_prop", "write_prop", "draw_prop", "list_fonts"])
+        let recorded = Recorded([try stream("done")])
+        var loop = ToolLoop(model: "claude-opus-5-5", system: AnthropicAPI.propSystem(reference: nil))
+        var turn = turn()
+        try await loop.run("draw a box", scene: prop, tools: &tools, over: recorded) { turn.apply($0) }
+        let body = try XCTUnwrap(recorded.bodies.first)
+        XCTAssertEqual((body["tools"] as? [[String: Any]])?.map { $0["name"] as? String }, ["replace_in_prop", "write_prop", "draw_prop", "list_fonts"])
+        let messages = try XCTUnwrap(body["messages"] as? [[String: Any]])
+        let asked = try XCTUnwrap((messages[0]["content"] as? [[String: Any]])?.first?["text"] as? String)
+        XCTAssertTrue(asked.hasPrefix("The prop file is `\(prop.path)`."))
+        XCTAssertTrue(((body["system"] as? [[String: Any]])?.last?["text"] as? String)?.contains(ClaudeCode.stillness) == true)
+        // A scene's request is as it was.
+        XCTAssertTrue((AnthropicAPI.userTurn(prompt: "p", scene: scene, text: "") ["content"] as? [[String: Any]])?.last?["text"] as? String == "The scene file is `\(scene.path)`. It holds:\n\n(The file is empty.)\n\nNothing is selected on the canvas.\n\np")
+    }
+
+    /// The prop's tools draw it alone on each ground and in each form, write it and check it, and refuse the scene's.
+    func testThePropsToolsDrawWriteAndRefuseTheScenes() throws {
+        let prop = try propFile()
+        var tools = SceneTools(file: try SceneFile(contentsOf: prop), options: OpenOptions(), prop: true)
+        let day = tools.run("draw_prop", [:])
+        XCTAssertFalse(day.isError, day.answer)
+        XCTAssertEqual(day.answer, "The prop on the day ground, at its own height:")
+        let night = tools.run("draw_prop", ["ground": "night"])
+        XCTAssertFalse(night.isError, night.answer)
+        XCTAssertNotNil(day.picture)
+        XCTAssertNotEqual(day.picture, night.picture)
+        let small = tools.run("draw_prop", ["form": "small"])
+        XCTAssertEqual(small.answer, "The prop on the day ground, in its `small` form, 30 px tall:")
+        XCTAssertNotEqual(small.picture, day.picture)
+        XCTAssertEqual(tools.run("draw_prop", ["form": "full"]).answer, "The prop on the day ground, in its full form, 100 px tall:")
+        XCTAssertEqual(tools.run("draw_prop", ["form": "mark"]).answer, "The prop has no form `mark`; its forms are `full`, `small`.")
+        XCTAssertTrue(tools.run("draw_prop", ["form": "small", "size": 40]).isError)
+        XCTAssertTrue(tools.run("draw_prop", ["ground": "dusk"]).isError)
+        XCTAssertEqual(tools.run("draw_prop", ["size": 60]).answer, "The prop on the day ground, 60 px tall:")
+        // A scene's tools are not the prop's.
+        for name in ["replace_in_scene", "write_scene", "draw_frame", "take_member", "read_narration", "write_member"] {
+            XCTAssertEqual(tools.run(name, [:]).answer, "There is no tool `\(name)`.", name)
+        }
+        // A change is checked as the prop drawn alone and saved; one the engine refuses is not.
+        let changed = tools.run("replace_in_prop", ["old": "size = [80, 80]", "new": "size = [90, 80]"])
+        XCTAssertFalse(changed.isError, changed.answer)
+        XCTAssertTrue(changed.answer.hasPrefix("Saved. The checker reads it as:"))
+        XCTAssertTrue(try String(contentsOf: prop, encoding: .utf8).contains("size = [90, 80]"))
+        let refused = tools.run("write_prop", ["text": "height = -1\n"])
+        XCTAssertTrue(refused.isError)
+        XCTAssertTrue(refused.answer.hasPrefix("Not saved"), refused.answer)
+        XCTAssertTrue(try String(contentsOf: prop, encoding: .utf8).contains("size = [90, 80]"))
+    }
+
+    /// A scene's assistant makes a missing member as a prop beside the scene: write_member writes `props/<name>.toml`
+    /// once it reads alone and refuses any name that would reach outside that folder, and draw_prop draws it alone.
+    func testASceneWritesAMemberBesideItAndDrawsItAlone() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("liven-member-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        addTeardownBlock { try? FileManager.default.removeItem(at: folder) }
+        let scene = folder.appendingPathComponent("card.liven")
+        let sceneText = "size = [400, 300]\n"
+        try Data(sceneText.utf8).write(to: scene)
+        var tools = SceneTools(file: try SceneFile(contentsOf: scene), options: OpenOptions())
+        let member = try XCTUnwrap(BuiltInProps.text("folder"))
+
+        XCTAssertTrue(tools.run("draw_prop", ["name": "crate"]).answer.hasPrefix("Not drawn: there is no prop `crate` beside the scene"))
+        let written = tools.run("write_member", ["name": "crate", "text": member])
+        XCTAssertFalse(written.isError, written.answer)
+        XCTAssertTrue(written.answer.hasPrefix("Saved `props/crate.toml` beside the scene. The checker reads it as:"), written.answer)
+        let file = folder.appendingPathComponent("props/crate.toml")
+        XCTAssertEqual(try String(contentsOf: file, encoding: .utf8), member)
+        XCTAssertEqual(try String(contentsOf: scene, encoding: .utf8), sceneText, "the scene file is not changed")
+
+        let day = tools.run("draw_prop", ["name": "crate"])
+        XCTAssertEqual(day.answer, "The prop `crate` on the day ground, at its own height:")
+        let night = tools.run("draw_prop", ["name": "crate", "ground": "night", "form": "small"])
+        XCTAssertEqual(night.answer, "The prop `crate` on the night ground, in its `small` form, 48 px tall:")
+        XCTAssertNotNil(day.picture)
+        XCTAssertNotEqual(day.picture, night.picture)
+
+        // A name that reaches outside `props/` is refused and nothing is written; nor is one the engine refuses.
+        for name in ["../card", "a/b", "x.toml"] {
+            let refused = tools.run("write_member", ["name": name, "text": member])
+            XCTAssertTrue(refused.isError, name)
+            XCTAssertTrue(refused.answer.hasSuffix("It is written into `props/` beside the scene and nowhere else."), refused.answer)
+        }
+        XCTAssertEqual(try String(contentsOf: scene, encoding: .utf8), sceneText)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: folder.appendingPathComponent("props").path), ["crate.toml"])
+        let broken = tools.run("write_member", ["name": "crate", "text": "height = -1\n"])
+        XCTAssertTrue(broken.isError)
+        XCTAssertTrue(broken.answer.hasPrefix("Not saved: the engine refuses it"), broken.answer)
+        XCTAssertEqual(try String(contentsOf: file, encoding: .utf8), member)
+    }
+
     func testTheRequestAsksForHighEffortWithFallbacksAndCachesTheReference() throws {
         let system = AnthropicAPI.system(reference: "# Liven")
         let body = AnthropicAPI.body(model: "claude-opus-5-5", system: system, messages: [])
@@ -76,7 +238,7 @@ final class AnthropicAPITests: XCTestCase {
         XCTAssertEqual(body["fallbacks"] as? String, "default")
         XCTAssertNil(body["thinking"])
         let tools = try XCTUnwrap(body["tools"] as? [[String: Any]])
-        XCTAssertEqual(tools.map { $0["name"] as? String }, ["replace_in_scene", "write_scene", "draw_frame", "take_member", "list_fonts", "evaluate_formula", "trace_values", "read_narration"])
+        XCTAssertEqual(tools.map { $0["name"] as? String }, ["replace_in_scene", "write_scene", "draw_frame", "take_member", "list_fonts", "evaluate_formula", "trace_values", "read_narration", "write_member", "draw_prop"])
         XCTAssertTrue(tools.allSatisfy { $0["eager_input_streaming"] as? Bool == true })
         // The reference comes first, then the curves and moves, and the breakpoint is on the last system block, so
         // all are cached.

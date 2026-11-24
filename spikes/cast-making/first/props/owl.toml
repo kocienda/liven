@@ -1,0 +1,161 @@
+# A new member in the Carved manner (docs/carved.md). It draws a tag on a cord, one small thing drawn every
+# way the manner draws, to be drawn over: keep the ways the member needs and cut the rest. Draw the full
+# form first, check it on the day and the night ground at the size it is used, and add a `[form.small]`
+# and a `[form.mark]` only when the member is used that small, as the built-in members do.
+
+about = "a barn owl in the Carved manner, perched on a branch and facing us: walnut wings folded over a bare breast, a cream heart-shaped face with dark eyes, and bare toes gripping a walnut branch"
+label = "owl"
+height = 266               # its drawn height, the crown to the branch's underside, in its 240 by 300 box
+lines = "scale"            # its lines follow the use's size, by the style's [drawing] table
+
+[params]
+
+[template.cut]             # an outline or a part: `color` paints it, "hide" leaves it bare
+kind = "path"
+box = [240, 300]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [240, 300]
+
+[template.fine]            # detail inside an outline, and the face's lines
+kind = "path"
+box = [240, 300]
+stroke = "line"
+stroke_width = "detail"
+at = [0, 0]
+size = [240, 300]
+
+[template.mark]            # one struck mark, repeated with `each` and set a little off with `rand`
+kind = "rect"
+radius = 2
+color = "cream"
+shed_below = 120
+
+# ---- the branch, behind the owl, with the light edge
+
+[[shape]]
+id = "branch"
+like = "cut"
+d = "M 8 262 Q 8 254 16 254 H 224 Q 232 254 232 262 V 276 Q 232 284 224 284 H 16 Q 8 284 8 276 Z"
+color = "walnut"
+edge = true
+
+[[shape]]                  # bark: cream scratches along the branch, either side of the feet
+id = "bark-marks"
+like = "mark"
+each = 4
+at = ["= -96 + i * 24 + floor(i / 2) * 120", "= 119 + (rand(i, 1) - 0.5) * 4"]
+tilt = "= 90 + (rand(i, 2) - 0.5) * 16"
+size = [3, 14]
+
+# ---- the body, head and all: one bare egg, with the light edge
+
+[[shape]]
+id = "body"
+like = "cut"
+d = "M 120 18 C 165 18 185 50 190 104 C 195 158 200 192 192 236 C 188 252 172 258 150 258 H 90 C 68 258 52 252 48 236 C 40 192 45 158 50 104 C 55 50 75 18 120 18 Z"
+color = "hide"
+edge = true
+
+[[shape]]                  # the wings, folded down either side, cut to the body
+id = "wings"
+like = "cut"
+d = "M 44 118 C 50 104 70 104 80 118 C 92 140 98 170 94 196 C 88 224 72 244 48 246 C 36 210 36 160 44 118 Z M 196 118 C 190 104 170 104 160 118 C 148 140 142 170 146 196 C 152 224 168 244 192 246 C 204 210 204 160 196 118 Z"
+color = "walnut"
+clip = "body"
+
+[[shape]]                  # feathers: cream barbs struck in rows down the left wing
+id = "left-wing-marks"
+like = "mark"
+each = 8
+at = ["= -62 + mod(i, 2) * 18", "= -12 + floor(i / 2) * 28 + (rand(i, 3) - 0.5) * 4"]
+tilt = "= 24 + (rand(i, 4) - 0.5) * 14"
+size = [3, 12]
+
+[[shape]]                  # and down the right wing
+id = "right-wing-marks"
+like = "mark"
+each = 8
+at = ["= 62 - mod(i, 2) * 18", "= -12 + floor(i / 2) * 28 + (rand(i, 5) - 0.5) * 4"]
+tilt = "= -24 + (rand(i, 6) - 0.5) * 14"
+size = [3, 12]
+
+[[shape]]                  # speckles on the breast, ticks struck in three rows
+id = "breast-marks"
+like = "mark"
+each = 9
+color = "line"
+at = ["= -20 + mod(i, 3) * 20 + (rand(i, 7) - 0.5) * 4", "= 12 + floor(i / 3) * 26"]
+tilt = "= (rand(i, 8) - 0.5) * 24"
+size = [3, 10]
+
+# ---- the face: a cream heart, its ruff stitched, two dark eyes under their lids, a bare beak
+
+[[shape]]
+id = "face"
+like = "cut"
+d = "M 120 46 C 110 28 80 24 72 54 C 66 80 90 116 120 130 C 150 116 174 80 168 54 C 160 24 130 28 120 46 Z"
+color = "cream"
+stroke_width = "detail"
+
+[[shape]]                  # the ruff: a stitch just inside the face's rim
+id = "ruff-stitch"
+like = "fine"
+fill = false
+stroke_width = 3
+dash = [6, 6]
+cap = "round"
+shed_below = 120
+d = "M 120 56 C 112 42 88 38 82 60 C 78 82 98 108 120 120 C 142 108 162 82 158 60 C 152 38 128 42 120 56 Z"
+
+[[shape]]
+id = "eyes"
+kind = "disc"
+each = 2
+color = "line"
+at = ["= -23 + i * 46", -72]
+size = 18
+
+[[shape]]                  # the lids, a line close over each eye
+id = "lids"
+like = "fine"
+d = "M 86 64 H 108 M 132 64 H 154"
+
+[[shape]]
+id = "beak"
+like = "cut"
+d = "M 114 86 L 126 86 L 120 112 Z"
+color = "hide"
+stroke_width = "detail"
+
+[[shape]]                  # the nostril, one dot at the beak's base
+id = "nostril"
+kind = "disc"
+color = "line"
+at = [0, -58]
+size = 3
+
+# ---- the feet: three toes each, tubes of a cut line with bare hide down the middle, over the branch
+
+[[shape]]
+id = "left-foot"
+like = "cut"
+fill = false
+cap = "round"
+stroke_width = 9
+core = "hide"
+core_width = 4
+edge = true
+d = "M 88 250 L 76 272 M 88 250 V 274 M 88 250 L 100 272"
+
+[[shape]]
+id = "right-foot"
+like = "cut"
+fill = false
+cap = "round"
+stroke_width = 9
+core = "hide"
+core_width = 4
+edge = true
+d = "M 152 250 L 140 272 M 152 250 V 274 M 152 250 L 164 272"

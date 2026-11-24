@@ -1,0 +1,112 @@
+# A new member in the Carved manner (docs/carved.md). It draws a tag on a cord, one small thing drawn every
+# way the manner draws, to be drawn over: keep the ways the member needs and cut the rest. Draw the full
+# form first, check it on the day and the night ground at the size it is used, and add a `[form.small]`
+# and a `[form.mark]` only when the member is used that small, as the built-in members do.
+
+about = "a watering can in the Carved manner, the old galvanized kind: a bare tapered body with a lip, a strap handle over the top and one at the back, a long spout to the right with a cobalt rose on its end, and a cobalt band round the foot"
+label = "watering-can"
+height = 240               # its drawn height, in its own px: a use's `size` scales it from this
+lines = "scale"            # its lines follow the use's size, by the style's [drawing] table
+
+[params]
+
+[template.cut]             # an outline or a part: `color` paints it, "hide" leaves it bare
+kind = "path"
+box = [340, 240]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [340, 240]
+
+[template.mark]            # one struck mark, repeated with `each` and set a little off with `rand`
+kind = "rect"
+radius = 2
+color = "line"
+
+[[shape]]                  # the spout: a long tapered tube, its base under the body, with the light edge
+id = "spout"
+like = "cut"
+d = "M 155 145 L 285 38 L 299 50 L 165 192 Z"
+color = "hide"
+edge = true
+
+[[shape]]                  # the strap handle over the top: a tube, a cut line with bare hide down its core
+id = "top-handle"
+like = "cut"
+fill = false
+cap = "round"
+stroke_width = 16
+core = "hide"
+core_width = 7
+edge = true
+d = "M 76 68 C 76 22 144 22 144 68"
+
+[[shape]]                  # the strap handle at the back
+id = "back-handle"
+like = "cut"
+fill = false
+cap = "round"
+stroke_width = 16
+core = "hide"
+core_width = 7
+edge = true
+d = "M 58 92 C 14 96 12 160 54 170"
+
+[[shape]]                  # the body, bare hide, tapering out to its foot, with the light edge
+id = "body"
+like = "cut"
+d = "M 50 74 H 170 L 180 212 Q 181 224 168 224 H 52 Q 39 224 40 212 Z"
+color = "hide"
+edge = true
+
+[[shape]]                  # the band round the foot, in one flat paint
+id = "foot-band"
+like = "cut"
+d = "M 41.6 190 H 178.4 L 180 212 Q 181 224 168 224 H 52 Q 39 224 40 212 Z"
+color = "cobalt"
+stroke_width = "detail"
+
+[[shape]]                  # the soldered seam round the body, a stitch, left out when it is drawn small
+id = "seam"
+like = "cut"
+fill = false
+cap = "round"
+stroke_width = 3
+dash = [9, 8]
+shed_below = 120
+d = "M 56 98 H 164"
+
+[[shape]]                  # the galvanizing: two rows of struck marks across the body
+id = "body-marks"
+like = "mark"
+each = 8
+shed_below = 120
+at = ["= -105 + mod(i, 4) * 30 + floor(i / 4) * 15", "= 12 + floor(i / 4) * 32 + (rand(i, 1) - 0.5) * 4"]
+tilt = "= (rand(i, 2) - 0.5) * 20"
+size = [4, 16]
+
+[[shape]]                  # the lip round the top, bare, over the handles' ends
+id = "lip"
+like = "cut"
+d = "M 40 60 H 180 Q 186 60 186 66 V 74 H 34 V 66 Q 34 60 40 60 Z"
+color = "hide"
+
+[[shape]]                  # the rose on the spout's end: a flared head, painted, with the light edge
+id = "rose"
+kind = "disc"
+color = "cobalt"
+stroke = "line"
+stroke_width = "line"
+edge = true
+at = [126, -80]
+size = [46, 28]
+tilt = 43
+
+[[shape]]                  # the rose's holes: cream dots in two rows across its face
+id = "rose-holes"
+kind = "disc"
+each = 8
+color = "cream"
+shed_below = 120
+at = ["= 126 + (mod(i, 4) - 1.5) * 5.5 + (floor(i / 4) - 0.5) * 4.75", "= -80 + (mod(i, 4) - 1.5) * 5.1 - (floor(i / 4) - 0.5) * 5.2"]
+size = 4
