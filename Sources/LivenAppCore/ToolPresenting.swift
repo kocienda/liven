@@ -111,6 +111,8 @@ public enum ToolPresenting {
                 return ToolPresentation(title: "Work out", target: formula, body: .text(output))
             case .trace(let thing):
                 return ToolPresentation(title: "Trace", target: thing ?? "", body: .text(output))
+            case .words(let phrase):
+                return ToolPresentation(title: phrase == nil ? "Read narration" : "Find in narration", target: phrase ?? "", body: .text(output))
             case nil:
                 return ToolPresentation(title: "Run", target: command, body: .text(output.isEmpty ? command : command + "\n\n" + output))
             }
@@ -132,6 +134,9 @@ public enum ToolPresenting {
             return ToolPresentation(title: "Work out", target: input["formula"] as? String ?? "", body: .text(call.result ?? ""))
         case "trace_values":
             return ToolPresentation(title: "Trace", target: input["thing"] as? String ?? "", body: .text(call.result ?? ""))
+        case "read_narration":
+            let phrase = input["phrase"] as? String
+            return ToolPresentation(title: phrase == nil ? "Read narration" : "Find in narration", target: phrase ?? "", body: .text(call.result ?? ""))
         default:
             return nil
         }
@@ -217,6 +222,8 @@ enum LivenCommand: Equatable {
     case eval(String)
     /// `trace`, with the thing it traces.
     case trace(String?)
+    /// `words`, with the phrase `--find` looks for, where it is given.
+    case words(String?)
 
     init?(_ command: String, checker: URL?) {
         // The checker's path may have spaces in it, so it is matched whole before the rest is split into words.
@@ -253,6 +260,8 @@ enum LivenCommand: Equatable {
             // The scene, then the thing: the words that are no option's value.
             let plain = arguments.filter { !$0.hasPrefix("--") && ![value("--key"), value("--every"), value("--style"), value("--styles"), value("--library"), value("--props"), value("--moves"), value("--fonts"), value("--bind")].contains($0) }
             self = .trace(plain.count > 1 ? plain[1] : nil)
+        case "words":
+            self = .words(value("--find"))
         default: return nil
         }
     }

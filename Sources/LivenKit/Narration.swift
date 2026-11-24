@@ -159,6 +159,33 @@ public struct NarrationWords: Equatable, Sendable {
     /// A time as the narration's refusals and listings write it: seconds to two places.
     public static func time(_ t: Double) -> String { String(format: "%.2f s", t) }
 
+    /// A time at the head of a listed line: seconds to two places, set right in seven places so the lines align.
+    public static func spokenAt(_ t: Double) -> String { String(format: "%7.2f s", t) }
+
+    /// The narration as `liven words` prints it: a header naming the file `name`, its count of words and lines, where
+    /// it ends and whether its times are estimated, then each line with its start.
+    public func listing(name: String) -> [String] {
+        let lines = self.lines()
+        let end = words.last.map { ", to \(NarrationWords.time($0.end))" } ?? ""
+        let header = "\(name): \(words.count) word\(words.count == 1 ? "" : "s") in \(lines.count) line\(lines.count == 1 ? "" : "s")\(end)"
+            + (estimated ? ", estimated from a speaking rate" : "")
+        return [header] + lines.map { "\(NarrationWords.spokenAt($0.start))  \($0.text)" }
+    }
+
+    /// Where `phrase` is spoken, as `liven words --find` prints it: a line a place, its start, the words quoted and the
+    /// line they are in; or, where it is not spoken in the file `name`, a sentence saying so with the nearest lines,
+    /// and `spoken` false.
+    public func found(_ phrase: String, name: String) -> (lines: [String], spoken: Bool) {
+        let matches = find(phrase)
+        guard !matches.isEmpty else {
+            let near = nearest(phrase).map { "\(NarrationWords.spokenAt($0.start))  \($0.text)" }
+            return (["\"\(phrase)\" is not spoken in \(name)" + (near.isEmpty ? "" : "; the nearest lines:")] + near, false)
+        }
+        return (matches.map { m in
+            "\(NarrationWords.spokenAt(m.start))  \"\(words[m.words].map(\.text).joined(separator: " "))\"  in: \(m.line.text)"
+        }, true)
+    }
+
     /// The place in these words of the word the beat `name`'s cue table lands on: what its `cue`, `on` and `nth`
     /// pick, refused as the scene refuses it.
     public func landing(ofBeat name: String, cue: [String: Any]) throws -> Int {

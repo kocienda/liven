@@ -62,7 +62,7 @@ final class AnthropicAPITests: XCTestCase {
         XCTAssertEqual(body["fallbacks"] as? String, "default")
         XCTAssertNil(body["thinking"])
         let tools = try XCTUnwrap(body["tools"] as? [[String: Any]])
-        XCTAssertEqual(tools.map { $0["name"] as? String }, ["replace_in_scene", "write_scene", "draw_frame", "take_member", "list_fonts", "evaluate_formula", "trace_values"])
+        XCTAssertEqual(tools.map { $0["name"] as? String }, ["replace_in_scene", "write_scene", "draw_frame", "take_member", "list_fonts", "evaluate_formula", "trace_values", "read_narration"])
         XCTAssertTrue(tools.allSatisfy { $0["eager_input_streaming"] as? Bool == true })
         // The reference comes first, then the curves and moves, and the breakpoint is on the last system block, so
         // all are cached.
@@ -74,6 +74,9 @@ final class AnthropicAPITests: XCTestCase {
         XCTAssertTrue(said.contains(ClaudeCode.scripting))
         // The behaviors are given with the motion, and the rule to use one first with the instructions.
         XCTAssertTrue(said.contains(ClaudeCode.behaving))
+        // So is the instruction for timing to a narration, asking through the API's tools.
+        XCTAssertTrue(said.contains(ClaudeCode.pacing(words: "call read_narration", find: "call read_narration with the phrase",
+                                                      check: "read the checker's summary each change answers with, its beats among it", trace: "call trace_values with the thing's name")))
         XCTAssertTrue((system[1]["text"] as? String)?.contains("\norbit         Circles a point or a thing") == true)
         XCTAssertTrue((system[1]["text"] as? String)?.contains("The behaviors a shape, prop use or group can `behave` by:") == true)
         XCTAssertNil(system[0]["cache_control"])
@@ -472,6 +475,35 @@ final class AnthropicAPITests: XCTestCase {
         XCTAssertTrue(tools.run("trace_values", ["thing": "nothing"]).isError)
         XCTAssertTrue(tools.run("trace_values", [:]).isError)
         XCTAssertEqual(try String(contentsOf: scene, encoding: .utf8), text)
+    }
+
+    /// `read_narration` answers as `liven words` does, whole or for one phrase, from the words file beside the scene,
+    /// and writes nothing; a phrase not spoken is an error with the nearest lines, and a scene with no words says so.
+    func testReadNarrationAnswersAsLivenWords() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("liven-api-words-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let scene = folder.appendingPathComponent("s.liven")
+        try Data("size = [200, 100]\nend = 2\n".utf8).write(to: scene)
+        var tools = SceneTools(file: try SceneFile(contentsOf: scene), options: OpenOptions())
+        let missing = tools.run("read_narration", [:])
+        XCTAssertTrue(missing.isError)
+        XCTAssertEqual(missing.answer, "The scene has no narration: there is no s.words.json beside it. The user makes one by attaching a script or a take to a prompt.")
+
+        let words = #"{"estimated": true, "words": [{"text": "A", "start": 0, "end": 0.2}, {"text": "chart", "start": 0.2, "end": 0.6}, {"text": "appears.", "start": 0.6, "end": 1}, {"text": "A", "start": 1.2, "end": 1.4}, {"text": "chart", "start": 1.4, "end": 1.8}, {"text": "fades.", "start": 1.8, "end": 2.2}]}"#
+        let file = folder.appendingPathComponent("s.words.json")
+        try Data(words.utf8).write(to: file)
+        let whole = tools.run("read_narration", [:])
+        XCTAssertFalse(whole.isError)
+        XCTAssertEqual(whole.answer, "s.words.json: 6 words in 2 lines, to 2.20 s, estimated from a speaking rate\n   0.00 s  A chart appears.\n   1.20 s  A chart fades.")
+        let found = tools.run("read_narration", ["phrase": "a CHART"])
+        XCTAssertFalse(found.isError)
+        XCTAssertEqual(found.answer, "   0.00 s  \"A chart\"  in: A chart appears.\n   1.20 s  \"A chart\"  in: A chart fades.")
+        let unspoken = tools.run("read_narration", ["phrase": "chart vanishes"])
+        XCTAssertTrue(unspoken.isError)
+        XCTAssertEqual(unspoken.answer, "\"chart vanishes\" is not spoken in s.words.json; the nearest lines:\n   0.00 s  A chart appears.\n   1.20 s  A chart fades.")
+        XCTAssertTrue(tools.run("read_narration", ["phrase": 3]).isError)
+        XCTAssertEqual(try String(contentsOf: file, encoding: .utf8), words, "the words are read, never written")
     }
 
     func testTakeMemberCopiesAMemberOfSharedBesideTheSceneAndLeavesTheSceneAlone() throws {

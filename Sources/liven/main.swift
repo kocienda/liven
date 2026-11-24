@@ -219,9 +219,6 @@ if command == "export", wordsGiven != nil {
     fail("--words is not for export: each scene's narration is the `<scene>.words.json` beside it", code: 2)
 }
 
-/// A time as the narration commands print it, right-aligned in a column.
-func spokenAt(_ t: Double) -> String { String(format: "%7.2f s", t) }
-
 // `words` prints a scene's narration as lines with their times, or with `--find` where a phrase is spoken, and draws
 // nothing. It reads the words file alone, so a scene whose cue is refused can still be looked into.
 if command == "words" {
@@ -236,20 +233,14 @@ if command == "words" {
     do {
         let narration = try NarrationWords.read(file)
         if let phrase = options["--find"]?.last {
-            let matches = narration.find(phrase)
-            if matches.isEmpty {
-                let near = narration.nearest(phrase).map { "\(spokenAt($0.start))  \($0.text)" }
-                complain("liven: \"\(phrase)\" is not spoken in \(file.lastPathComponent)" + (near.isEmpty ? "" : "; the nearest lines:\n" + near.joined(separator: "\n")))
+            let found = narration.found(phrase, name: file.lastPathComponent)
+            guard found.spoken else {
+                complain("liven: " + found.lines.joined(separator: "\n"))
                 exit(1)
             }
-            for m in matches {
-                print("\(spokenAt(m.start))  \"\(narration.words[m.words].map(\.text).joined(separator: " "))\"  in: \(m.line.text)")
-            }
+            for line in found.lines { print(line) }
         } else {
-            let lines = narration.lines()
-            let end = narration.words.last.map { ", to \(NarrationWords.time($0.end))" } ?? ""
-            print("\(file.lastPathComponent): \(narration.words.count) word\(narration.words.count == 1 ? "" : "s") in \(lines.count) line\(lines.count == 1 ? "" : "s")\(end)" + (narration.estimated ? ", estimated from a speaking rate" : ""))
-            for line in lines { print("\(spokenAt(line.start))  \(line.text)") }
+            for line in narration.listing(name: file.lastPathComponent) { print(line) }
         }
         exit(0)
     } catch {

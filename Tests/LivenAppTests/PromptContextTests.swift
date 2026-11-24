@@ -236,4 +236,77 @@ final class PromptContextTests: XCTestCase {
         XCTAssertEqual(named.map { $0.file?.resolvingSymlinksInPath() }, [prop.resolvingSymlinksInPath()])
         XCTAssertNotNil(LibraryPictures.prop(prop).flatMap { PromptFrame.png($0) }, "its picture, as the panel draws it, travels as a PNG")
     }
+
+    /// Three sentences, the second after a pause: three lines, as `liven words` prints them.
+    let spoken = NarrationWords(words: [
+        .init("A", 0, 0.2), .init("chart", 0.2, 0.6), .init("appears.", 0.6, 1.0),
+        .init("It", 1.1, 1.2), .init("comes", 1.2, 1.5), .init("back", 1.5, 1.8), .init("as", 1.8, 1.9), .init("a", 1.9, 2.0), .init("picture.", 2.0, 2.6),
+        .init("Done.", 3.5, 4.0),
+    ])
+
+    func testTheNarrationGoesAsItsLinesWithTheirTimes() throws {
+        let heard = NarrationList(spoken, name: "card.words.json")
+        XCTAssertEqual(heard.text, """
+            The scene's narration, the words spoken over it, as `liven words` prints it, each line with the time it starts. A phrase the request quotes means these words, where they are spoken.
+            Its times are heard in a take.
+            card.words.json: 10 words in 3 lines, to 4.00 s
+               0.00 s  A chart appears.
+               1.10 s  It comes back as a picture.
+               3.50 s  Done.
+            """)
+        var guessed = spoken
+        guessed.estimated = true
+        let estimated = try XCTUnwrap(NarrationList(guessed, name: "card.words.json").text)
+        XCTAssertTrue(estimated.contains("\nIts times are estimated from a speaking rate, not heard in a take, so they move when a take is recorded.\n"))
+        XCTAssertNil(NarrationList(NarrationWords(words: []), name: "card.words.json").text, "a narration with no words adds nothing")
+
+        // It goes after the cast, and both connections send these lines.
+        let context = PromptContext(time: 1, narration: heard)
+        XCTAssertEqual(context.lines().last, heard.text)
+        XCTAssertTrue(context.text(before: "pace it").hasSuffix(heard.text! + "\n\npace it"))
+        let turn = AnthropicAPI.userTurn(prompt: "pace it", scene: URL(fileURLWithPath: "/s/card.liven"), text: "end = 4\n", context: context)
+        let content = try XCTUnwrap(turn["content"] as? [[String: Any]])
+        XCTAssertTrue(try XCTUnwrap(content.last?["text"] as? String).contains(heard.text!))
+    }
+
+    func testALongNarrationGoesAsEachLinesStartAndFirstWords() throws {
+        let words = (0..<(NarrationList.limit + 1)).flatMap { i -> [NarrationWords.Word] in
+            let t = Double(i)
+            return [.init("Line", t, t + 0.1), .init("number", t + 0.1, t + 0.2), .init("\(i)", t + 0.2, t + 0.3),
+                    .init("has", t + 0.3, t + 0.4), .init("five", t + 0.4, t + 0.5), .init("words.", t + 0.5, t + 0.6)]
+        }
+        let text = try XCTUnwrap(NarrationList(NarrationWords(words: words), name: "long.words.json").text)
+        let lines = text.components(separatedBy: "\n")
+        XCTAssertEqual(lines[3], "It has 61 lines, more than 60, so each is given by its start and its first words alone; `liven words`, or the read_narration tool, prints them whole.")
+        XCTAssertEqual(lines[4], "   0.00 s  Line number 0 has …")
+        XCTAssertEqual(lines.last, "  60.00 s  Line number 60 has …")
+        XCTAssertEqual(lines.count, 4 + 61)
+        // At the limit, every line goes whole.
+        let whole = try XCTUnwrap(NarrationList(NarrationWords(words: Array(words.dropLast(6))), name: "long.words.json").text)
+        XCTAssertTrue(whole.hasSuffix("  59.00 s  Line number 59 has five words."))
+    }
+
+    func testSelectedWordsGoAsTheirTextAndTimeSpan() {
+        let narration = NarrationList(spoken, name: "card.words.json")
+        let words = PromptContext(time: 1, narration: narration, wordsSelected: 4...8)
+        XCTAssertEqual(words.lines()[2], "Selected in the narration: \"comes back as a picture.\", spoken from 1.20 s to 2.60 s. \"This\", \"here\" or \"these words\" in the request may mean them.")
+        let both = PromptContext(time: 1, selection: ["shapes[2]"], narration: narration, wordsSelected: 1...1)
+        XCTAssertEqual(both.lines()[2], "Selected in the narration: \"chart\", spoken from 0.20 s to 0.60 s. \"This\", \"here\" or \"these words\" in the request may mean them."
+            + " With both selected, \"make this land on this\" means what is selected on the canvas and these words.")
+        // A selection past the words, or with no narration to read it in, says nothing.
+        XCTAssertFalse(PromptContext(time: 1, narration: narration, wordsSelected: 9...10).lines().contains { $0.hasPrefix("Selected in the narration") })
+        XCTAssertFalse(PromptContext(time: 1, wordsSelected: 0...1).lines().contains { $0.hasPrefix("Selected in the narration") })
+    }
+
+    func testTheNarrationIsReadFromTheWordsFileBesideTheScene() throws {
+        let examples = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("Examples")
+        let narration = try XCTUnwrap(NarrationList.read(scene: examples.appendingPathComponent("narration.liven")))
+        XCTAssertEqual(narration.name, "narration.words.json")
+        XCTAssertTrue(narration.words.estimated)
+        XCTAssertEqual(narration.text?.components(separatedBy: "\n")[2],
+                       narration.words.listing(name: "narration.words.json")[0], "the header is the one `liven words` prints")
+        XCTAssertNil(NarrationList.read(scene: examples.appendingPathComponent("hello.toml")), "a scene with no words file has no narration")
+        XCTAssertNil(NarrationList.read(scene: nil))
+    }
 }

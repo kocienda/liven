@@ -110,6 +110,20 @@ final class ToolPresentingTests: XCTestCase {
         XCTAssertEqual(present("Bash", ["command": "\(checker.path) bingo"], result: "Bingo")?.title, "Run")
     }
 
+    func testReadingTheNarrationIsNamedForWhatItReads() {
+        let whole = present("Bash", ["command": "\(checker.path) words \(scene.path)"], result: "s.words.json: 6 words in 2 lines")
+        XCTAssertEqual(whole?.title, "Read narration")
+        XCTAssertEqual(whole?.target, "")
+        XCTAssertEqual(whole?.body, .text("s.words.json: 6 words in 2 lines"))
+        let found = present("Bash", ["command": "\(checker.path) words \(scene.path) --find \"comes back as a picture\""], result: "   7.40 s")
+        XCTAssertEqual(found?.title, "Find in narration")
+        XCTAssertEqual(found?.target, "comes back as a picture")
+        XCTAssertEqual(present("read_narration", [:], result: "s.words.json")?.title, "Read narration")
+        let tool = present("read_narration", ["phrase": "a picture"], result: "   7.90 s")
+        XCTAssertEqual(tool?.title, "Find in narration")
+        XCTAssertEqual(tool?.target, "a picture")
+    }
+
     func testAStillIsThePictureItDrewAtItsMoment() {
         let command = "\(checker.path) still \(scene.path) --at 3 --out /tmp/p/pose.png"
         let still = present("Bash", ["command": command], result: "/tmp/p/pose.png")

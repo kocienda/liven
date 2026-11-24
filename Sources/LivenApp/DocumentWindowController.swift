@@ -2271,15 +2271,19 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
 
     /// What the canvas shows now: the playhead, the selection, and the frame there, drawn as `liven still` draws it
     /// (the frame the cache holds is that image), with the cast as its folders hold it now, and each member `text`
-    /// names with `@` with its picture as the Cast panel draws it.
+    /// names with `@` with its picture as the Cast panel draws it, and the narration as its words file holds it now,
+    /// with the words selected in it.
     private func promptContext(for text: String) -> PromptContext {
         let cast = CastList.read(scene: doc.isProp ? nil : doc.fileURL, library: Settings().library)
         let named = cast.named(in: text).map { PromptContext.Named(entry: $0, picture: memberPicture($0)) }
-        guard let drawing else { return PromptContext(selection: selection.addresses.map(\.description), cast: cast, named: named) }
+        let narration = NarrationList.read(scene: doc.isProp ? nil : doc.fileURL)
+        guard let drawing else {
+            return PromptContext(selection: selection.addresses.map(\.description), cast: cast, named: named, narration: narration, wordsSelected: words.range)
+        }
         let t = timeline.time(of: playhead)
         let image = cache[playhead] ?? (try? drawing.image(at: t, panels: []))
         return PromptContext(time: t, selection: selection.addresses.map(\.description), frame: image.flatMap { PromptFrame.png($0) },
-                             cast: cast, named: named)
+                             cast: cast, named: named, narration: narration, wordsSelected: words.range)
     }
 
     /// A named member's picture as the Cast panel draws it: a prop in the scene's style, a picture as its image

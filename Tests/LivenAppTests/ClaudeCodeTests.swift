@@ -49,7 +49,7 @@ final class ClaudeCodeTests: XCTestCase {
         XCTAssertEqual(Array(later.suffix(6)), ["--resume", "8f6dde47-20e5-4bb6-bc62-05d36b72ade4", "--model", "opus", "--permission-mode", "manual"])
         XCTAssertEqual(later[later.firstIndex(of: "--tools")! + 1], "Read,Edit,Write,Bash")
         let liven = "/Applications/Liven.app/Contents/Resources/liven"
-        XCTAssertEqual(later[later.firstIndex(of: "--allowedTools")! + 1], "Read,Edit,Write,Bash(\(liven) check *),Bash(\(liven) still *),Bash(\(liven) shapes),Bash(\(liven) bingo),Bash(\(liven) bingo *),Bash(\(liven) trace *),Bash(\(liven) moves),Bash(\(liven) moves *),Bash(\(liven) behaviors),Bash(\(liven) behaviors *),Bash(\(liven) curves),Bash(\(liven) fonts),Bash(\(liven) fonts *),Bash(\(liven) style),Bash(\(liven) style *)")
+        XCTAssertEqual(later[later.firstIndex(of: "--allowedTools")! + 1], "Read,Edit,Write,Bash(\(liven) check *),Bash(\(liven) still *),Bash(\(liven) shapes),Bash(\(liven) bingo),Bash(\(liven) bingo *),Bash(\(liven) trace *),Bash(\(liven) moves),Bash(\(liven) moves *),Bash(\(liven) behaviors),Bash(\(liven) behaviors *),Bash(\(liven) curves),Bash(\(liven) fonts),Bash(\(liven) fonts *),Bash(\(liven) style),Bash(\(liven) style *),Bash(\(liven) words *)")
         // Another scene's session, copied by Save As…, is forked into this one's rather than resumed in place.
         let other = try XCTUnwrap(UUID(uuidString: "00000000-0000-4000-8000-000000000000"))
         let forked = ClaudeCode.arguments(session: session, resuming: false, forking: other, systemPrompt: "S", checker: nil)
@@ -128,6 +128,9 @@ final class ClaudeCodeTests: XCTestCase {
         // Clocks, and the rule that what repeats in time loops, reach both connections.
         XCTAssertTrue(part.contains("### Clocks"))
         XCTAssertTrue(part.contains("never the same acts\nwritten out again"))
+        // The narration's part, its quoted beats and a cued `end`, reaches both connections.
+        XCTAssertTrue(part.contains("### Narration: beats on the words"))
+        XCTAssertTrue(part.contains("`end = \"last+0.5\"`"))
         XCTAssertTrue(ClaudeCode.scripting.contains("`loop` clock"))
         // A scene drawn from data, and the rule that things differing only by their data are one thing over it, reach
         // both connections: the section, the listing's lines and the sentence in `scripting`.
@@ -204,6 +207,31 @@ final class ClaudeCodeTests: XCTestCase {
         XCTAssertTrue(library.contains("--out /p/<name>.png --styles /Lib/styles`"))
     }
 
+    /// The instruction for timing to a narration says each rule the user settled: a landing is a cued beat, never a
+    /// typed time; a refused cue is mended by quoting more or `nth`; the words file is never written; the pacing
+    /// defaults; and the one pass, the check by number, and the reply naming which beat stands on which word.
+    func testThePacingInstructionSaysHowToLandOnAWord() {
+        let said = ClaudeCode.pacing(words: "WORDS", find: "FIND", check: "CHECK", trace: "TRACE")
+        for rule in [
+            "to read them again, WORDS.",
+            "give the scene a beat in `[beats]` that quotes the narration",
+            "`at = \"picture\"` or `at = \"picture+0.2\"`",
+            "Never write a word's time as digits",
+            "Where a phrase is spoken more than once, FIND, and say which place you took.",
+            "mended by quoting more of its line, or by `nth`",
+            "never write or change it",
+            "The first act starts at 0 s, whatever the first word's time.",
+            "One thing arrives at a time",
+            "lands on its word or just after it, never before",
+            "at least as long as its line takes to speak",
+            "`end = \"last+0.5\"`",
+            "then CHECK, and read each landing back as a number, never by eye: where each beat's word is spoken, FIND, and when each thing arrives, TRACE.",
+            "Finish by saying which beat stands on which word",
+        ] {
+            XCTAssertTrue(said.contains(rule), rule)
+        }
+    }
+
     /// The AI is told what lists the curves and the moves, and to look at every motion it writes as a strip; with the
     /// library's moves folder, every command names it.
     func testTheSystemPromptSaysWhereTheCurvesAndMovesAreAndToDrawAStripOfMotion() {
@@ -223,6 +251,10 @@ final class ClaudeCodeTests: XCTestCase {
                                                          trace: "`/R/liven trace /tmp/s/hello.toml <name> [--key <key>] [--every <seconds>]`")))
         XCTAssertTrue(prompt.contains("check it by reading the number before you finish"))
         XCTAssertFalse(ClaudeCode.systemPrompt(scene: scene, reference: nil, checker: nil).contains("check it by reading the number"))
+        // A landing on a word is a cued beat, paced by the Shorts' defaults and read back by number.
+        XCTAssertTrue(prompt.contains(ClaudeCode.pacing(words: "run `/R/liven words /tmp/s/hello.toml`", find: "run `/R/liven words /tmp/s/hello.toml --find \"<phrase>\"`",
+                                                        check: "run `/R/liven check /tmp/s/hello.toml`", trace: "run `/R/liven trace /tmp/s/hello.toml <name>`")))
+        XCTAssertFalse(ClaudeCode.systemPrompt(scene: scene, reference: nil, checker: nil).contains("Never write a word's time as digits"))
         let library = ClaudeCode.systemPrompt(scene: scene, reference: nil, checker: URL(fileURLWithPath: "/R/liven"), pictures: URL(fileURLWithPath: "/p"),
                                               styles: URL(fileURLWithPath: "/Lib/styles"), moves: URL(fileURLWithPath: "/Lib/moves"))
         XCTAssertTrue(library.contains("`/R/liven moves /tmp/s/hello.toml --styles /Lib/styles --moves /Lib/moves`"))

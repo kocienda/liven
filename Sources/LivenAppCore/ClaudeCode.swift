@@ -65,9 +65,10 @@ public enum ClaudeCode {
     /// limited to reading and editing files and, when the checker is given,
     /// running its read-only verbs: `check` and `still` with any arguments, `shapes`, `bingo` with or without arguments,
     /// `trace` with any, `moves` and `behaviors` with or without arguments,
-    /// `curves`, and `style` with or without
-    /// one. Each rule matches a command run alone, which is why the instructions say to run `liven` that way. The
-    /// first prompt of a document starts its session; every later one resumes it, so a document is one conversation.
+    /// `curves`, `style` with or without one, and `words` with any arguments, which reads the scene's narration and
+    /// never `transcribe`, which makes it. Each rule matches a command run alone, which is why the instructions say
+    /// to run `liven` that way. The first prompt of a document starts its session; every later one resumes it, so a
+    /// document is one conversation.
     /// The prompt itself goes on standard input, framed (`message`).
     /// `pictures` is the session's folder for frames, the ones sent with its prompts and the stills it draws, outside
     /// the scene's folder; reading in it is allowed by name. `still` is allowed with any arguments, as `check` is:
@@ -101,6 +102,7 @@ public enum ClaudeCode {
             allowed.append("Bash(\(checker.path) fonts *)")
             allowed.append("Bash(\(checker.path) style)")
             allowed.append("Bash(\(checker.path) style *)")
+            allowed.append("Bash(\(checker.path) words *)")
             if let take { allowed.append(takeRule(checker: checker, library: take.library, scene: take.scene)) }
         }
         for rule in scene where !allowed.contains(rule) { allowed.append(rule) }
@@ -221,6 +223,9 @@ public enum ClaudeCode {
         if let checker {
             lines.append(reading(formula: "`\(checker.path) bingo --eval '<formula>' --scene \(scene.path) --at <seconds> [--thing <name>]\(lookup)\(fonts)`",
                                  trace: "`\(checker.path) trace \(scene.path) <name> [--key <key>] [--every <seconds>]\(lookup)\(fonts)`"))
+            lines.append(pacing(words: "run `\(checker.path) words \(scene.path)`", find: "run `\(checker.path) words \(scene.path) --find \"<phrase>\"`",
+                                check: "run `\(checker.path) check \(scene.path)\(lookup)\(fonts)`",
+                                trace: "run `\(checker.path) trace \(scene.path) <name>\(lookup)\(fonts)`"))
         }
         lines.append("Finish with one or two sentences saying what you changed.")
         if let text {
@@ -244,6 +249,21 @@ public enum ClaudeCode {
     /// connection but for how it asks: `formula` works one formula out, `trace` prints a thing's values over time.
     public static func reading(formula: String, trace: String) -> String {
         "A value worked out by a formula or a simulation is read as a number, not judged from a picture. To work one formula out, \(formula): it prints the value at that time, with the scene's names and things in scope, and with a thing named, as one of that thing's own formulas with `pose` its acts' value. To see a thing's values over the scene, \(trace): one line a moment, its formulas' keys and a simulated thing's `place`, `velocity` and states, then each thing it hit and when. Whenever a change is about where or when something lands, stops or touches, such as a ball meeting the floor at a beat, check it by reading the number before you finish."
+    }
+
+    /// How the AI is told to time a scene to its narration, the same through either connection but for how it asks:
+    /// `words` reads the narration whole, `find` where a phrase is spoken, `check` reads the scene as the engine
+    /// does, and `trace` a thing's values over time. A landing on a word is a beat that quotes it, never the word's
+    /// time typed in; the pacing is the Shorts' and a default the user may overrule; and a request to pace a scene is
+    /// one pass, then a check by number, and a reply that says which beat stands on which word.
+    public static func pacing(words: String, find: String, check: String, trace: String) -> String {
+        """
+        A scene with a narration is timed to its words, which each request lists with the time each line starts; to read them again, \(words). A phrase the user quotes means those words of the narration, and words selected in it come with the request as the canvas's selection does. To put something on a word, give the scene a beat in `[beats]` that quotes the narration, such as `picture = { cue = "comes back as a picture", on = "picture" }`, and time the act to that beat by name, with an offset where it should come a little after: `at = "picture"` or `at = "picture+0.2"`. Never write a word's time as digits: a new take moves the words, and a beat that quotes them moves with them, while a typed number is left behind. Where a phrase is spoken more than once, \(find), and say which place you took. A cue the scene refuses is mended by quoting more of its line, or by `nth` where the quote is spoken more than once. The words file is the user's, corrected by them in the app: never write or change it, and never change a cue to match a word you think was misheard; say so instead.
+
+        Unless the user asks otherwise, pace to the voice by these defaults. The first act starts at 0 s, whatever the first word's time. One thing arrives at a time, never several together. A thing lands on its word or just after it, never before. A thing that must be read stays on screen at least as long as its line takes to speak. The scene's `end` is a beat cued to the last word's end, plus 0.5 s: `end = "last+0.5"`, with `last = { cue = "<the last words>", on = "<the last word>", edge = "end" }`.
+
+        Asked to pace a scene to its narration, work in one pass, then check. Read the lines; give each idea a beat cued to its key word; time the things already in the scene to those beats; then \(check), and read each landing back as a number, never by eye: where each beat's word is spoken, \(find), and when each thing arrives, \(trace). Finish by saying which beat stands on which word, such as "`picture` on 'picture', 7.90 s", so the user can answer by selecting either.
+        """
     }
 
     /// How the AI is told to make what repeats or is worked out, the same through either connection: in the file, as
@@ -300,7 +320,7 @@ public enum ClaudeCode {
     /// How the AI is told to run `liven`: alone, by its full path, since a command chained after a `cd` or piped
     /// into another never matches the rule that allows it and is refused; and what `shapes` and `style` are for.
     static func commands(checker: URL, scene: URL, lookup: String, fonts: String = "") -> String {
-        "Run `\(checker.path)` by its full path, one command per call: never after `cd`, never piped into another command and never chained with `;`, `&&` or `|`, because a chained command is refused even when each part of it is allowed. `\(checker.path) shapes` lists the kinds of shape a scene can draw and the keys each takes, and `\(checker.path) bingo` how a value is worked out with `=` and repeated with `each`. `\(checker.path) curves` lists the curves an act's `ease` can name, and `\(checker.path) moves \(scene.path)\(lookup)` lists the named moves a shape or group can `enter`, `leave` or `accent` with, each with its duration and character, and `\(checker.path) behaviors \(scene.path)\(lookup)` the behaviors a thing can `behave` by, each with its params. `\(checker.path) fonts \(scene.path)\(fonts)` lists the fonts a `text` shape's `font` can name, those beside the scene first, then the library's, then the Mac's; it is long, so run it only when you need a face the user has not named. `\(checker.path) style \(scene.path)\(lookup)` prints the values of the style the scene is drawn in, its palette's colors among them, and `\(checker.path) style <name>\(lookup)` prints a style by name, such as `liven`. Read the reference and these commands' output for what a scene or a style can say, never the engine's source."
+        "Run `\(checker.path)` by its full path, one command per call: never after `cd`, never piped into another command and never chained with `;`, `&&` or `|`, because a chained command is refused even when each part of it is allowed. `\(checker.path) shapes` lists the kinds of shape a scene can draw and the keys each takes, and `\(checker.path) bingo` how a value is worked out with `=` and repeated with `each`. `\(checker.path) curves` lists the curves an act's `ease` can name, and `\(checker.path) moves \(scene.path)\(lookup)` lists the named moves a shape or group can `enter`, `leave` or `accent` with, each with its duration and character, and `\(checker.path) behaviors \(scene.path)\(lookup)` the behaviors a thing can `behave` by, each with its params. `\(checker.path) fonts \(scene.path)\(fonts)` lists the fonts a `text` shape's `font` can name, those beside the scene first, then the library's, then the Mac's; it is long, so run it only when you need a face the user has not named. `\(checker.path) style \(scene.path)\(lookup)` prints the values of the style the scene is drawn in, its palette's colors among them, and `\(checker.path) style <name>\(lookup)` prints a style by name, such as `liven`. `\(checker.path) words \(scene.path)` prints the scene's narration as lines with their times, and `\(checker.path) words \(scene.path) --find \"<phrase>\"` each place a phrase is spoken, with its time and its line. Read the reference and these commands' output for what a scene or a style can say, never the engine's source."
     }
 
     // MARK: The control channel's frames

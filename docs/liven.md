@@ -1612,6 +1612,8 @@ twice = { cue = "is yours", nth = 2 }
 
 A quoted beat is a number like any other once the scene is read: an act's `at = "files+0.2"`, a formula's `= scene + i * 0.1`, a still and the timeline all read its time, and `liven check` writes it among the beats with `(cued)` after it. The examples' `narration.liven` is a scene timed this way, its words estimated from `narration.txt`.
 
+The scene's `end` may name a beat as an act's `at` does, so a scene ends with its narration however a take moves it: `end = "last+0.5"` with `last = { cue = "the picture follows", on = "follows", edge = "end" }` ends half a second after the last word.
+
 `liven check` refuses a quoted beat, saying what it found:
 
 - when the scene has no words file and none was handed in;
@@ -3317,7 +3319,15 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   itself, and the canvas redraws as it does. With the prompt go the
   playhead's time, the addresses of what is selected, and one picture of the
   canvas at the playhead, so "this one" and "that looks crowded" mean
-  something. Typing `!` at the start of a word opens a list of the motion
+  something. Where the scene has a narration, its lines go too, each with
+  the time it starts, as `liven words` prints them, read again for each
+  prompt so a correction is seen; past 60 lines each goes as its start and
+  first words alone. A sentence says whether the times were heard in a take
+  or estimated. A phrase quoted in the prompt means those words of the
+  narration. Words selected in the narration's block or on the timeline's
+  lane go as their text and time span, so "this", "here" or "these words"
+  may mean them, and with a shape selected as well, "make this land on this"
+  means the shape and those words. Typing `!` at the start of a word opens a list of the motion
   the scene may name, under Enter, Leave, Emphasis, Behaviors and Curves:
   the named moves and behaviors (the scene's own `moves/` and `behaviors/`,
   the library's and the built-ins) and the curves, each with its time or
@@ -3496,7 +3506,9 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     (`liven bingo`), work a formula out
     (`liven bingo --eval`), print a thing's values down the scene's time
     (`liven trace`), and print a style's values
-    (`liven style`), and, with a
+    (`liven style`), read the scene's narration and find where a phrase is
+    spoken (`liven words`, never `liven transcribe`, since making the words
+    is the user's), and, with a
     library chosen, take a member of Shared beside this scene (`liven take`,
     allowed with the library's folder and the scene filled in); it is told to
     draw a strip (`--strip`) of every motion it writes and look at it, and to
@@ -3508,7 +3520,18 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     formula or a `physics` table out. It is told to read a value a formula or a simulation works out
     as a number, with `--eval` or `trace`, rather than judge it from a
     picture, and to check a change about where or when a thing lands, stops
-    or touches that way before it finishes. It is told to run
+    or touches that way before it finishes.
+    It is told to land a thing on a word with a beat that quotes the
+    narration and an act timed to that beat, never with the word's time
+    typed in, so a new take moves it; to mend a refused cue by quoting more
+    or by `nth`; never to write the words file; to pace by the Shorts'
+    defaults unless asked otherwise (the first act at 0 s, one thing
+    arriving at a time, a thing landing on its word or just after, a thing
+    to be read standing at least as long as its line is spoken, and `end` a
+    beat on the last word's end plus 0.5 s); and, asked to pace a scene to
+    its narration, to do it in one pass, check it, read the landings back
+    with `liven words --find` and `liven trace`, and say which beat stands
+    on which word. It is told to run
     each `liven` command alone, by its full path, since a command chained
     after a `cd` or piped into another is refused even when its parts are
     allowed, and to name the app's styles folder with `--styles` and its
@@ -3541,7 +3564,9 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     as `liven bingo --eval` does, and a seventh, `trace_values`, gives a
     thing's values down the scene's time as `liven trace` does, and it is
     told to read a value with them as Claude Code is; neither changes the
-    scene;
+    scene; an eighth, `read_narration`, reads the scene's narration as
+    `liven words` prints it, whole or where a phrase is spoken, and it is
+    told to pace to it as Claude Code is;
     a change that does not read is not saved, and the AI is told the
     engine's error to fix it. A prompt stops after 16 rounds. A request the
     model declines says so, and on models that take it the API answers

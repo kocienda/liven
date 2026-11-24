@@ -3,6 +3,10 @@
 // something, and the cast, so "add a phone" finds the member named `phone`. A member the sentence names with `@`
 // gets a line of its own and its picture as the Cast panel draws it, so "put @logo here" means that member and the
 // model sees it. Both connections send the same context; only how a picture travels differs.
+//
+// Where the scene has a narration, its lines go too, with their times as `liven words` prints them, read again for
+// each prompt since a correction changes them, so a phrase the sentence quotes means those words. Words selected in
+// the narration go as the canvas's selection does, so "make this land on this" can mean a shape and a phrase.
 
 import CoreGraphics
 import Foundation
@@ -26,6 +30,10 @@ public struct PromptContext: Equatable, Sendable {
     public var cast: CastList
     /// The members the sentence names with `@`, in the order named, each with its picture.
     public var named: [Named]
+    /// The scene's narration as it stands when the prompt is sent; none where the scene has no words.
+    public var narration: NarrationList?
+    /// The words selected in the narration, as places in its words; none where none are.
+    public var wordsSelected: ClosedRange<Int>?
 
     /// A member the sentence names, and its picture as the Cast panel draws it, a PNG; none where it does not draw.
     public struct Named: Equatable, Sendable {
@@ -58,7 +66,8 @@ public struct PromptContext: Equatable, Sendable {
         case file(URL)
     }
 
-    public init(time: Double? = nil, selection: [String] = [], frame: Data? = nil, motions: [String] = [], fonts: [String] = [], cast: CastList = CastList(), named: [Named] = []) {
+    public init(time: Double? = nil, selection: [String] = [], frame: Data? = nil, motions: [String] = [], fonts: [String] = [], cast: CastList = CastList(), named: [Named] = [],
+                narration: NarrationList? = nil, wordsSelected: ClosedRange<Int>? = nil) {
         self.time = time
         self.selection = selection
         self.frame = frame
@@ -66,6 +75,8 @@ public struct PromptContext: Equatable, Sendable {
         self.fonts = fonts
         self.cast = cast
         self.named = named
+        self.narration = narration
+        self.wordsSelected = wordsSelected
     }
 
     /// How a frame reaches the model: in the request beside the text, or as a file it is told to read.
@@ -74,9 +85,9 @@ public struct PromptContext: Equatable, Sendable {
         case file(URL)
     }
 
-    /// The lines that go before the prompt: the playhead, the selection, where the frame is, if one goes, the
-    /// cast, where it has a member, and a line for each member named, with how its picture reaches the model, by
-    /// `members`, one a named member, nil for one that goes without.
+    /// The lines that go before the prompt: the playhead, the selection, the words selected, where the frame is, if
+    /// one goes, the cast, where it has a member, the narration, where there is one, and a line for each member named,
+    /// with how its picture reaches the model, by `members`, one a named member, nil for one that goes without.
     public func lines(picture: Picture? = nil, members: [MemberPicture?] = []) -> [String] {
         var lines: [String] = []
         if let time { lines.append("The playhead is at \(Self.seconds(time)) s.") }
@@ -85,6 +96,14 @@ public struct PromptContext: Equatable, Sendable {
         } else {
             let names = selection.map { "`\($0)`" }.joined(separator: ", ")
             lines.append("Selected on the canvas: \(names). \"This\" or \"these\" in the request means \(selection.count == 1 ? "it" : "them").")
+        }
+        if let range = wordsSelected, let phrase = narration?.phrase(range) {
+            var line = "Selected in the narration: \"\(phrase.text)\", spoken from \(NarrationWords.time(phrase.start)) to \(NarrationWords.time(phrase.end)). "
+                + "\"This\", \"here\" or \"these words\" in the request may mean them."
+            if !selection.isEmpty {
+                line += " With both selected, \"make this land on this\" means what is selected on the canvas and these words."
+            }
+            lines.append(line)
         }
         switch picture {
         case .attached:
@@ -95,6 +114,7 @@ public struct PromptContext: Equatable, Sendable {
             break
         }
         if let cast = cast.text { lines.append(cast) }
+        if let narration = narration?.text { lines.append(narration) }
         for (i, named) in named.enumerated() { lines.append(named.line(i < members.count ? members[i] : nil)) }
         return lines
     }
@@ -237,6 +257,67 @@ public struct CastList: Equatable, Sendable {
             lines += shared.map(\.line)
         }
         return lines.joined(separator: "\n")
+    }
+}
+
+/// The narration as a prompt carries it: the lines `liven words` prints, each with its start, and a sentence saying
+/// whether the times were heard in a take or estimated. Past `limit` lines each goes as its start and its first words
+/// alone, with a line saying `liven words` prints them whole.
+public struct NarrationList: Equatable, Sendable {
+    /// How many lines go whole.
+    public static let limit = 60
+    /// How many of a line's words go when the lines are cut down.
+    public static let firstWords = 4
+
+    public let words: NarrationWords
+    /// The words file's name, as the listing's header gives it.
+    public let name: String
+
+    public init(_ words: NarrationWords, name: String) {
+        self.words = words
+        self.name = name
+    }
+
+    /// The narration of the scene at `scene`, read now from the `<scene>.words.json` beside it; nil where there is
+    /// none or it does not read.
+    public static func read(scene: URL?) -> NarrationList? {
+        guard let scene else { return nil }
+        let file = FolderExport.wordsFile(for: scene)
+        guard FileManager.default.fileExists(atPath: file.path), let words = try? NarrationWords.read(file) else { return nil }
+        return NarrationList(words, name: file.lastPathComponent)
+    }
+
+    /// The words at the places `range`, as the narration says them, one space between each, with the first's start
+    /// and the last's end; nil where the range runs past the words.
+    public func phrase(_ range: ClosedRange<Int>) -> (text: String, start: Double, end: Double)? {
+        guard range.lowerBound >= 0, range.upperBound < words.words.count else { return nil }
+        let run = words.words[range]
+        return (run.map(\.text).joined(separator: " "), run.first!.start, run.last!.end)
+    }
+
+    /// The narration as the prompt carries it; nil for one with no words, which adds nothing.
+    public var text: String? {
+        guard !words.words.isEmpty else { return nil }
+        var listing = words.listing(name: name)
+        let header = listing.removeFirst()
+        var out = [
+            "The scene's narration, the words spoken over it, as `liven words` prints it, each line with the time it starts. A phrase the request quotes means these words, where they are spoken.",
+            words.estimated
+                ? "Its times are estimated from a speaking rate, not heard in a take, so they move when a take is recorded."
+                : "Its times are heard in a take.",
+            header,
+        ]
+        let lines = words.lines()
+        if lines.count > Self.limit {
+            out.append("It has \(lines.count) lines, more than \(Self.limit), so each is given by its start and its first words alone; `liven words`, or the read_narration tool, prints them whole.")
+            out += lines.map { line in
+                let first = words.words[line.words].prefix(Self.firstWords).map(\.text).joined(separator: " ")
+                return "\(NarrationWords.spokenAt(line.start))  \(first)" + (line.words.count > Self.firstWords ? " …" : "")
+            }
+        } else {
+            out += listing
+        }
+        return out.joined(separator: "\n")
     }
 }
 

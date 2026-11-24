@@ -10,6 +10,7 @@
 // `liven fonts` prints them, so the model can find a face the user has not named.
 // Two more read numbers rather than pictures: `evaluate_formula` works one formula out against the scene, as
 // `liven bingo --eval` does, and `trace_values` gives a thing's values down the scene's time, as `liven trace` does.
+// `read_narration` reads the scene's narration, as `liven words` prints it, whole or where one phrase is spoken.
 //
 // The request body, the event-stream reader and the tool loop are plain logic, run here over any `MessageStream`;
 // the app's is `URLSession`, and the tests' is recorded streams, with no network.
@@ -143,6 +144,16 @@ public enum AnthropicAPI {
             ] as [String: Any],
             "eager_input_streaming": true,
         ],
+        [
+            "name": "read_narration",
+            "description": "Read the scene's narration, the words spoken over it, as `liven words` prints them: each line with the time it starts, under a header saying how many words and lines it has, where it ends and whether its times are estimated. With `phrase`, each place that phrase is spoken instead, with its time and its line, as `liven words --find` prints them. Changes nothing.",
+            "input_schema": [
+                "type": "object",
+                "properties": ["phrase": ["type": "string", "description": "Words of the narration, in any case and without punctuation, such as `comes back as a picture`: where each place they are spoken is."]],
+                "additionalProperties": false,
+            ] as [String: Any],
+            "eager_input_streaming": true,
+        ],
     ]
 
     /// What the model is told, the reference first, then the curves and moves `catalog` holds, the behaviors
@@ -169,6 +180,8 @@ public enum AnthropicAPI {
 
             To find a face the user has not named, call list_fonts, with `matching` a part of its name where you know one: it lists the fonts `font` can name, those beside the scene first, then the library's, then the Mac's.
 
+            To read the scene's narration, call read_narration: it gives each line with the time it starts, and with `phrase`, each place a phrase is spoken.
+
             \(ClaudeCode.scripting)
 
             \(ClaudeCode.behaving)
@@ -183,6 +196,8 @@ public enum AnthropicAPI {
             \(ClaudeCode.guiding("give draw_frame `guides: true`"))
 
             \(ClaudeCode.reading(formula: "call evaluate_formula with the formula, `at` and, to read as a thing's own, `thing`", trace: "call trace_values with the thing's name"))
+
+            \(ClaudeCode.pacing(words: "call read_narration", find: "call read_narration with the phrase", check: "read the checker's summary each change answers with, its beats among it", trace: "call trace_values with the thing's name"))
 
             When the scene does what was asked, finish with one or two sentences saying what you changed.
             """])
@@ -367,6 +382,7 @@ public struct MessageReader {
         case "list_fonts": return input["matching"] as? String ?? ""
         case "evaluate_formula": return input["formula"] as? String ?? ""
         case "trace_values": return input["thing"] as? String ?? ""
+        case "read_narration": return input["phrase"] as? String ?? ""
         case "draw_frame":
             func said(_ key: String) -> String {
                 if let number = input[key] as? NSNumber, CFGetTypeID(number) != CFBooleanGetTypeID() { return "\(PromptContext.seconds(number.doubleValue)) s" }
@@ -431,6 +447,7 @@ public struct SceneTools {
         if name == "take_member" { return takeMember(input) }
         if name == "list_fonts" { return listFonts(input) }
         if name == "evaluate_formula" || name == "trace_values" { return readValues(name, input) }
+        if name == "read_narration" { return readNarration(input) }
         let (answer, isError) = change(name, input)
         return (answer, isError, nil)
     }
@@ -459,6 +476,27 @@ public struct SceneTools {
             guard let every = number("every") else { return ("trace_values takes `every`, a number of seconds.", true, nil) }
             if let key = input["key"], !(key is String) { return ("trace_values takes `key`, a value's name.", true, nil) }
             return (try ValueText.trace(drawing, thing: thing, key: input["key"] as? String, every: every ?? 0.25).joined(separator: "\n"), false, nil)
+        } catch {
+            return ("\(error)", true, nil)
+        }
+    }
+
+    /// The scene's narration, read from the words file beside it as `liven words` prints it; with `phrase`, where it
+    /// is spoken, as `liven words --find` prints that, and an error where it is not. The words are never written.
+    func readNarration(_ input: [String: Any]) -> (answer: String, isError: Bool, picture: Data?) {
+        if let other = input["phrase"], !(other is String) { return ("read_narration takes `phrase`, a string, or nothing.", true, nil) }
+        guard let scene = file.url else { return ("The scene has not been saved to a file, so it has no narration beside it.", true, nil) }
+        let words = FolderExport.wordsFile(for: scene)
+        guard FileManager.default.fileExists(atPath: words.path) else {
+            return ("The scene has no narration: there is no \(words.lastPathComponent) beside it. The user makes one by attaching a script or a take to a prompt.", true, nil)
+        }
+        do {
+            let narration = try NarrationWords.read(words)
+            if let phrase = input["phrase"] as? String {
+                let found = narration.found(phrase, name: words.lastPathComponent)
+                return (found.lines.joined(separator: "\n"), !found.spoken, nil)
+            }
+            return (narration.listing(name: words.lastPathComponent).joined(separator: "\n"), false, nil)
         } catch {
             return ("\(error)", true, nil)
         }
