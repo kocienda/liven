@@ -1,0 +1,1 @@
+Liven draws a picture from two files. The scene says what is on screen. The style says how it looks. Change a word, and the picture follows.

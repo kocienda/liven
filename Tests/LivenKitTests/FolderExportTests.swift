@@ -87,13 +87,16 @@ final class FolderExportTests: XCTestCase {
         try write("size = [64, 48]\n\n[data]\nscores = [1, 2]\n\n[[shape]]\nkind = \"disc\"\ncolor = \"green\"\nat = [32, 24]\nsize = 20\n", "charted.toml")
         try write(#"{"scores": [5, 6, 7]}"#, "charted.data.json")
         try write("[1, 2, 3]", "numbers.json")
+        try write(#"{"source": "take.wav", "duration": 1, "locale": "en-US", "words": []}"#, "charted.words.json")
         let export = try FolderExport(folder: folder, out: out, what: .movie(.h264))
         let skipped = Dictionary(uniqueKeysWithValues: export.skipped.map { ($0.file.lastPathComponent, $0.why) })
         XCTAssertEqual(skipped["charted.data.json"], "it is a scene's data")
+        XCTAssertEqual(skipped["charted.words.json"], "it is a scene's words")
         XCTAssertEqual(skipped["numbers.json"], "it is data")
         let job = try XCTUnwrap(export.jobs.first { $0.scene.lastPathComponent == "charted.toml" })
         XCTAssertEqual((job.drawing as? Scene)?.env.data.lists["scores"]?.count, 3)
         XCTAssertFalse(SceneFiles.isScene(folder.appendingPathComponent("charted.data.json")))
+        XCTAssertFalse(SceneFiles.isScene(folder.appendingPathComponent("charted.words.json")))
     }
 
     func testDataHandedToAFolderPassesOverAScenesWithoutTheName() throws {

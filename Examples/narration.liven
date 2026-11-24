@@ -1,0 +1,82 @@
+# A scene timed to its narration. `[narration]` names the script, `narration.txt`, and `liven transcribe` made
+# `narration.words.json` beside the scene from it, each word's time estimated at the scene's `rate`. Four beats
+# quote the narration rather than give a number: each lands on a word of its quote, at its start or, with
+# `edge = "end"`, at its end. Record a take, name it as `audio`, run `liven transcribe` again, and the beats move to
+# the words as they were heard; nothing else in the scene changes.
+#
+#     liven transcribe Examples/narration.liven
+#     liven words Examples/narration.liven --find "the picture follows"
+#     liven check Examples/narration.liven
+
+size = [1080, 1080]
+fps = 30
+end = 13.5
+
+[style]
+name = "liven"
+
+[narration]
+script = "narration.txt"
+rate = 150
+
+[beats]
+files = { cue = "from two files", on = "files" }
+scene = { cue = "The scene says" }
+style = { cue = "The style says" }
+follows = { cue = "the picture follows", on = "follows", edge = "end" }
+
+[[shape]]
+kind = "text"
+id = "title"
+color = "white"
+at = [540, 200]
+size = [900, 110]
+text = "Two files"
+appear = { at = "files" }
+
+[[shape]]
+kind = "rect"
+id = "scene"
+color = "blue"
+radius = 32
+at = [320, 560]
+size = [380, 380]
+fly = { land = "scene+0.3", from = [-700, 0] }
+
+[[shape]]
+kind = "text"
+id = "scene-name"
+color = "white"
+shadow = false
+at = [320, 560]
+size = [300, 80]
+text = "scene"
+appear = { at = "scene+0.3" }
+
+[[shape]]
+kind = "rect"
+id = "style"
+color = "amber"
+radius = 32
+at = [760, 560]
+size = [380, 380]
+fly = { land = "style+0.3", from = [700, 0] }
+
+[[shape]]
+kind = "text"
+id = "style-name"
+color = "white"
+shadow = false
+at = [760, 560]
+size = [300, 80]
+text = "style"
+appear = { at = "style+0.3" }
+
+[[shape]]
+kind = "symbol"
+id = "check"
+name = "checkmark.circle.fill"
+color = "green"
+at = [540, 900]
+size = [160, 160]
+appear = { at = "follows" }

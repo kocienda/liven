@@ -90,6 +90,11 @@ public final class Env {
     /// The scene's data: its `[data]`, the `<scene>.data.json` beside it and what was handed in, read once by
     /// `loadDrawing` before the scene is.
     public internal(set) var data = SceneData()
+    /// The scene's narration, where a beat quotes it: the words file beside the scene or the one handed in, read by
+    /// `loadDrawing` before the scene is. Nil for a scene with no beat that quotes.
+    public internal(set) var narration: NarrationWords?
+    /// The beats that quoted the narration, by name, each worked out to its word's time.
+    public internal(set) var cuedBeats: [String] = []
     /// Set for a prop drawn alone (`loadDrawing(prop:)`): the prop's name, and its text, which is read in the
     /// place of the file of that name. Its shapes then take the prop file's own addresses, and a time that names
     /// a beat nothing supplies reads as 0 and is noted in `missingBeats`.

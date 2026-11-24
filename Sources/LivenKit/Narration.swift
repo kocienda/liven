@@ -1,0 +1,291 @@
+// A scene's narration: the words spoken over it with their times, read from `<scene>.words.json`, and the beats that
+// quote them.
+//
+// A beat in `[beats]` may be a table that quotes the narration instead of a number:
+//
+//     [beats]
+//     picture = { cue = "comes back as a picture", on = "picture" }
+//
+// and it is worked out to that word's time before anything reads `[beats]`, so every act that names the beat, with or
+// without an offset, follows the words. A quote matches whole consecutive words with case and punctuation ignored,
+// and must match exactly once, or `nth` picks among several. A scene with no quoting beat never opens the words file.
+//
+// The engine reads the words file itself and takes only each word's text, start and end, and the file's `estimated`.
+// It never writes the file: Underling's words type does, so the marks it keeps survive.
+import Foundation
+
+/// The words of a narration with their times, as a scene reads them.
+public struct NarrationWords: Equatable, Sendable {
+    /// One spoken word and when it was spoken, in seconds.
+    public struct Word: Equatable, Sendable {
+        public var text: String
+        public var start: Double
+        public var end: Double
+
+        public init(_ text: String, _ start: Double, _ end: Double) {
+            self.text = text
+            self.start = start
+            self.end = end
+        }
+    }
+
+    /// A stretch of the narration printed as one line: a sentence, the words before a pause, or twelve words.
+    public struct Line: Equatable, Sendable {
+        /// The line's words, as indices into `words`.
+        public var words: Range<Int>
+        public var start: Double
+        public var end: Double
+        public var text: String
+    }
+
+    /// One place a phrase is spoken: its words, as indices into `words`, and the line it is in.
+    public struct Match: Equatable, Sendable {
+        public var words: Range<Int>
+        public var start: Double
+        public var end: Double
+        public var line: Line
+    }
+
+    public var words: [Word]
+    /// The times came from a speaking rate, not a take.
+    public var estimated: Bool
+    /// The file the words were read from, where they were.
+    public var file: URL?
+
+    public init(words: [Word], estimated: Bool = false, file: URL? = nil) {
+        self.words = words
+        self.estimated = estimated
+        self.file = file
+    }
+
+    /// Reads a words file: Phraso's format, of which only `words` (each word's `text`, `start` and `end`) and
+    /// `estimated` are read. Any other key is passed over.
+    public static func read(_ url: URL) throws -> NarrationWords {
+        let data: Data
+        do { data = try Data(contentsOf: url) } catch {
+            throw LivenError("the words file \(url.lastPathComponent) does not read: \(error.localizedDescription)")
+        }
+        guard let object = try? JSONSerialization.jsonObject(with: data), let top = object as? [String: Any] else {
+            throw LivenError("the words file \(url.lastPathComponent) is not a JSON object")
+        }
+        guard let list = top["words"] as? [Any] else {
+            throw LivenError("the words file \(url.lastPathComponent) has no `words` list")
+        }
+        var words: [Word] = []
+        for (i, item) in list.enumerated() {
+            guard let w = item as? [String: Any], let text = w["text"] as? String,
+                  let start = Table.double(w["start"]), let end = Table.double(w["end"]) else {
+                throw LivenError("the words file \(url.lastPathComponent): word \(i + 1) needs `text`, `start` and `end`")
+            }
+            words.append(Word(text, start, end))
+        }
+        return NarrationWords(words: words, estimated: top["estimated"] as? Bool == true, file: url)
+    }
+
+    /// A word as it is compared: its letters and digits, in lowercase, with everything else dropped.
+    public static func comparable(_ word: String) -> String {
+        String(String.UnicodeScalarView(word.lowercased().unicodeScalars.filter {
+            CharacterSet.alphanumerics.contains($0)
+        }))
+    }
+
+    /// A phrase's words as they are compared, a token with no letter or digit left out.
+    public static func comparableWords(_ phrase: String) -> [String] {
+        phrase.split(whereSeparator: { $0.isWhitespace }).map { comparable(String($0)) }.filter { !$0.isEmpty }
+    }
+
+    /// The narration as lines: a line ends after a word that ends a sentence, before a pause of `pause` seconds or
+    /// more, or after `most` words.
+    public func lines(pause: Double = 0.6, most: Int = 12) -> [Line] {
+        var out: [Line] = []
+        var first = 0
+        for i in words.indices {
+            let last = i == words.count - 1
+            let ends = NarrationWords.endsSentence(words[i].text)
+                || (!last && words[i + 1].start - words[i].end >= pause)
+                || i - first + 1 >= most
+            if ends || last {
+                out.append(line(first..<(i + 1)))
+                first = i + 1
+            }
+        }
+        return out
+    }
+
+    func line(_ range: Range<Int>) -> Line {
+        Line(words: range, start: words[range.lowerBound].start, end: words[range.upperBound - 1].end,
+             text: words[range].map(\.text).joined(separator: " "))
+    }
+
+    static func endsSentence(_ text: String) -> Bool {
+        let closing: Set<Character> = ["\"", "'", "”", "’", ")", "]", "*", "_"]
+        guard let mark = text.reversed().first(where: { !closing.contains($0) }) else { return false }
+        return ".!?…".contains(mark)
+    }
+
+    /// Every place the phrase is spoken: its words as whole consecutive words of the narration, with case and
+    /// punctuation ignored. A narration word with no letter or digit in it is passed over. Empty for a phrase with no
+    /// word in it.
+    public func find(_ phrase: String) -> [Match] {
+        let quote = NarrationWords.comparableWords(phrase)
+        guard !quote.isEmpty else { return [] }
+        let spoken = words.indices.compactMap { i -> (index: Int, word: String)? in
+            let c = NarrationWords.comparable(words[i].text)
+            return c.isEmpty ? nil : (i, c)
+        }
+        guard spoken.count >= quote.count else { return [] }
+        let lines = self.lines()
+        var out: [Match] = []
+        for s in 0...(spoken.count - quote.count) where (0..<quote.count).allSatisfy({ spoken[s + $0].word == quote[$0] }) {
+            let range = spoken[s].index..<(spoken[s + quote.count - 1].index + 1)
+            let line = lines.first { $0.words.contains(range.lowerBound) } ?? self.line(range)
+            out.append(Match(words: range, start: words[range.lowerBound].start, end: words[range.upperBound - 1].end, line: line))
+        }
+        return out
+    }
+
+    /// The lines that share the most words with a phrase, at most `count`, earliest first among equals; the first
+    /// lines where none shares a word.
+    public func nearest(_ phrase: String, count: Int = 3) -> [Line] {
+        let quote = Set(NarrationWords.comparableWords(phrase))
+        let lines = self.lines()
+        let scored = lines.map { line in
+            (line, Set(words[line.words].map { NarrationWords.comparable($0.text) }).intersection(quote).count)
+        }
+        let sharing = scored.filter { $0.1 > 0 }.sorted { $0.1 != $1.1 ? $0.1 > $1.1 : $0.0.start < $1.0.start }
+        return Array((sharing.isEmpty ? lines : sharing.map(\.0)).prefix(count))
+    }
+
+    /// A time as the narration's refusals and listings write it: seconds to two places.
+    public static func time(_ t: Double) -> String { String(format: "%.2f s", t) }
+}
+
+/// What a scene's `[narration]` says: the take and the script the commands make the words file from, as paths from the
+/// scene's folder, and the speaking rate an estimate uses. The engine checks it and draws nothing from it.
+public struct NarrationSettings: Equatable, Sendable {
+    public var audio: String?
+    public var script: String?
+    /// Words per minute.
+    public var rate: Double?
+
+    public init(audio: String? = nil, script: String? = nil, rate: Double? = nil) {
+        self.audio = audio
+        self.script = script
+        self.rate = rate
+    }
+
+    /// The `[narration]` of the scene file at `url`, checked; nil where it has none. The scene is not drawn.
+    public static func read(scene url: URL) throws -> NarrationSettings? {
+        try read(sceneValues(try String(contentsOf: url, encoding: .utf8), at: url))
+    }
+
+    /// A scene's `[narration]`, checked; nil where it has none.
+    public static func read(_ values: [String: Any]) throws -> NarrationSettings? {
+        guard values["narration"] != nil else { return nil }
+        guard let t = try Table(values, path: "").table("narration") else { return nil }
+        try t.only(["audio", "script", "rate"])
+        var out = NarrationSettings()
+        for key in ["audio", "script"] {
+            guard let s = try t.string(key) else { continue }
+            guard !s.trimmingCharacters(in: .whitespaces).isEmpty else {
+                throw LivenError("\(t.here(key)) is a path from the scene's folder, not empty")
+            }
+            if key == "audio" { out.audio = s } else { out.script = s }
+        }
+        if let r = try t.number("rate") {
+            guard r > 0, r.isFinite else { throw LivenError("\(t.here("rate")) is words per minute, a number above 0") }
+            out.rate = r
+        }
+        return out
+    }
+}
+
+/// The beats of a scene that quote its narration, worked out to the times of the words they land on.
+enum Cues {
+    /// What working out the cues gave: the names of the beats that quoted, and the words, where they were read.
+    struct Resolved {
+        var cued: [String] = []
+        var words: NarrationWords?
+    }
+
+    /// `values` with every beat that quotes the narration replaced by its time. `words` is asked for only where a
+    /// beat quotes, so a scene with none never opens the words file; it gives nil where there are no words.
+    static func resolve(_ values: inout [String: Any], words: () throws -> NarrationWords?) throws -> Resolved {
+        guard var beats = values["beats"] as? [String: Any], beats.values.contains(where: { $0 is [String: Any] }) else {
+            return Resolved()
+        }
+        let table = Table(beats, path: "beats")
+        var resolved = Resolved()
+        let narration = try words()
+        for name in beats.keys.sorted() {
+            guard let cue = try? table.table(name) else { continue }
+            guard let narration else {
+                throw LivenError("\(table.here(name)) quotes the narration, but the scene has no words: there is no \(Cues.wordsName) beside it and none was handed in (`liven transcribe` makes one)")
+            }
+            beats[name] = try time(of: cue, in: narration)
+            resolved.cued.append(name)
+        }
+        resolved.words = narration
+        values["beats"] = beats
+        return resolved
+    }
+
+    static let wordsName = "`<scene>.words.json`"
+
+    /// The time a beat's cue lands on.
+    static func time(of cue: Table, in narration: NarrationWords) throws -> Double {
+        try cue.only(["cue", "on", "edge", "nth"])
+        guard let quote = cue.values["cue"] as? String, !NarrationWords.comparableWords(quote).isEmpty else {
+            throw LivenError("\(cue.here("cue")) is the words of the narration the beat lands on, as `cue = \"comes back as a picture\"`")
+        }
+        let quoted = NarrationWords.comparableWords(quote)
+        var at = 0
+        if let on = cue.values["on"] {
+            guard let word = on as? String else { throw LivenError("\(cue.here("on")) is a word of the quote, as a string") }
+            let wanted = NarrationWords.comparable(word)
+            guard !wanted.isEmpty, let k = quoted.firstIndex(of: wanted) else {
+                throw LivenError("\(cue.here("on")) is \"\(word)\", which is not a word of the quote \"\(quote)\"")
+            }
+            at = k
+        }
+        var atEnd = false
+        if let edge = cue.values["edge"] {
+            guard let e = edge as? String, e == "start" || e == "end" else {
+                throw LivenError("\(cue.here("edge")) is \"start\" or \"end\": which edge of the word the beat lands on")
+            }
+            atEnd = e == "end"
+        }
+        var nth: Int?
+        if cue.values["nth"] != nil {
+            guard let n = Table.double(cue.values["nth"]), n >= 1, n == n.rounded(), n < 1_000_000 else {
+                throw LivenError("\(cue.here("nth")) is a whole number from 1: which of the places the quote is spoken")
+            }
+            nth = Int(n)
+        }
+        let matches = narration.find(quote)
+        let place = { (m: NarrationWords.Match) in "\(NarrationWords.time(m.start)) \"\(m.line.text)\"" }
+        if matches.isEmpty {
+            let near = narration.nearest(quote).map { "\(NarrationWords.time($0.start)) \"\($0.text)\"" }
+            throw LivenError("\(cue.here("cue")) quotes \"\(quote)\", which the narration does not say"
+                + (near.isEmpty ? " (it has no words)" : "; the nearest lines: " + near.joined(separator: "; ")))
+        }
+        let match: NarrationWords.Match
+        if let nth {
+            guard nth <= matches.count else {
+                throw LivenError("\(cue.here("nth")) is \(nth), but the narration says \"\(quote)\" \(times(matches.count)): " + matches.map(place).joined(separator: "; "))
+            }
+            match = matches[nth - 1]
+        } else {
+            guard matches.count == 1 else {
+                throw LivenError("\(cue.here("cue")) quotes \"\(quote)\", which the narration says \(times(matches.count)): " + matches.map(place).joined(separator: "; ") + "; say which with `nth`, or quote more words")
+            }
+            match = matches[0]
+        }
+        // The k-th compared word of the quote is the k-th narration word in the match that has a letter or digit.
+        let spoken = match.words.filter { !NarrationWords.comparable(narration.words[$0].text).isEmpty }
+        let word = narration.words[spoken[at]]
+        return atEnd ? word.end : word.start
+    }
+
+    static func times(_ n: Int) -> String { n == 2 ? "twice" : "\(n) times" }
+}

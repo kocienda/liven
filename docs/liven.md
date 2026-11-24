@@ -250,12 +250,16 @@ name = "tug"               # the default; `[style.palette]` and the rest overrid
 [beats]                    # named times. `snap` is special: the ground clears from it, and a tuck starts at it
 sessions = 3.42
 snap = 5.2
+plug = { cue = "it plugs in", on = "plugs" }   # a beat may quote the narration: "Narration", below
 
 [stills]                   # named moments, each a time; they draw nothing
 poster = "snap+0.3"
 
 [physics]                  # what a simulation's things share: "Physics", below
 gravity = [0, 1800]
+
+[narration]                # what `liven transcribe` makes the words from: "Narration", below
+script = "script.txt"
 
 [template.small]           # shared keys; a shape takes them with `like = "small"`, table merged into table
 kind = "pill"
@@ -1556,6 +1560,81 @@ swift run liven export reports --out /tmp/out --stills --data team=week-47.csv
 ```
 
 `liven check` refuses, with the place and what would fit: an `each` naming no data, a `$name` that is no field, a row whose fields differ from the first's, a list of two kinds, a value that is no number, point or word, a CSV field that is no name, a line short of cells or an empty cell in a column of numbers, a word from data written bare in a formula, a file that is missing or does not read, too many copies or items, a data name another name takes, a handed name the scene does not hold, and a list read as a value.
+
+### Narration: beats on the words
+
+A scene with a voice over it times its beats to the words. A beat in `[beats]` may quote the narration in place of a number, and lands on the time a word of the quote is spoken. The times come from the scene's words file, made by `liven transcribe`, so a new take moves every quoted beat, and everything timed to it, with nothing in the scene edited.
+
+#### The words file
+
+`<scene>.words.json` beside the scene holds each spoken word with its start and end in seconds, in the format Phraso reads and writes, so a file corrected in one opens in the other:
+
+```json
+{
+  "source" : "take.wav",
+  "duration" : 12.4,
+  "locale" : "en-US",
+  "words" : [
+    { "text" : "Liven", "start" : 0.12, "end" : 0.48 },
+    { "text" : "draws", "start" : 0.52, "end" : 0.81, "heard" : true }
+  ]
+}
+```
+
+Two marks are written only when true. A word's `"heard": true` says it came from the recognizer and no script confirmed it. The file's `"estimated": true` says its times were worked out from a speaking rate, not heard in a take; `liven check` notes such a scene, and the scene draws as it is. A word may also carry Phraso's `"break": true`.
+
+The words file is read only by a scene that has a quoted beat. A scene with none never opens it, so a broken words file beside it changes nothing.
+
+#### `[narration]`
+
+`[narration]` says what the words are made from. Every key is optional, and each path is from the scene's folder:
+
+- `audio`, the take: a sound file the recognizer hears (on macOS 26 and later).
+- `script`, the text the take reads: a plain text file.
+- `rate`, words per minute for an estimate, a number above 0 (150 when absent).
+
+With a take alone, the words are those heard, each marked `heard`. With a script and a take, the words are the script's, at the times they were heard. The two are aligned word against word, with case and punctuation ignored. A script word the speaker dropped shares the gap between its neighbors. A word the speaker added is kept and marked `heard`. With a script alone, each word is given an even share of a minute at `rate`, with a pause after a comma, semicolon, colon or dash and a longer one at a sentence's end, and the file is marked `estimated`. A scene can then be timed before its take is recorded, and run through `liven transcribe` again once it is.
+
+#### A beat that quotes the narration
+
+```toml
+[beats]
+files = { cue = "from two files", on = "files" }
+scene = { cue = "The scene says" }
+follows = { cue = "the picture follows", on = "follows", edge = "end" }
+twice = { cue = "is yours", nth = 2 }
+```
+
+- `cue`, the words quoted, required: whole words spoken one after another, matched with case and punctuation ignored.
+- `on`, the word of the quote the beat lands on: the quote's first word when absent.
+- `edge`, `"start"` (the default) or `"end"`: which edge of that word.
+- `nth`, a whole number from 1: which place, when the narration speaks the quote more than once.
+
+A quoted beat is a number like any other once the scene is read: an act's `at = "files+0.2"`, a formula's `= scene + i * 0.1`, a still and the timeline all read its time, and `liven check` writes it among the beats with `(cued)` after it. The examples' `narration.liven` is a scene timed this way, its words estimated from `narration.txt`.
+
+`liven check` refuses a quoted beat, saying what it found:
+
+- when the scene has no words file and none was handed in;
+- when the narration does not say the quote, naming the nearest lines with their times;
+- when it says it more than once and no `nth` says which, listing each place;
+- when `nth` is past the places it is said;
+- when `on` is not a word of the quote;
+- for a missing `cue`, an `edge` that is neither `"start"` nor `"end"`, an `nth` that is not a whole number from 1, and a key it does not know.
+
+#### The commands
+
+```bash
+swift run liven transcribe Examples/narration.liven
+swift run liven words Examples/narration.liven
+swift run liven words Examples/narration.liven --find "the picture follows"
+swift run liven check Examples/narration.liven --words other-take.words.json
+```
+
+`liven transcribe <scene>` makes the words file from `[narration]` and draws nothing. It says how many words it wrote and from what; with a script and a take, how many paired, and each word not heard or not in the script, with its time. Where a take cannot be heard, because the Mac is older than macOS 26, its recognizer has no model for the language or the file holds no sound, it fails and writes nothing rather than estimate. `--words <file>` writes the words there in place of beside the scene.
+
+`liven words <scene>` prints the narration as lines with the time each starts. A line ends at a sentence's end, a pause of 0.6 s or more, or twelve words. With `--find "<phrase>"` it prints each place the phrase is spoken, with its time and its line. Where the phrase is not spoken, it prints the nearest lines and exits 1. It reads the words file alone, so a scene whose quoted beat is refused can still be looked into.
+
+`--words <file>` on `render`, `still`, `check`, `bingo --eval`, `trace` and `outline` reads the scene's narration from that file in place of the one beside it. `liven export` takes none: each scene of the folder reads its own.
 
 ### Physics
 

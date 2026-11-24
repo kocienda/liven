@@ -114,6 +114,11 @@ public struct TemplateCopy {
         if FileManager.default.fileExists(atPath: beside.path) {
             files.append(PropCopy.File(from: beside, to: FolderExport.dataFile(for: scene)))
         }
+        // And its words, `<scene>.words.json`, which a beat that quotes the narration is timed from.
+        let words = FolderExport.wordsFile(for: source)
+        if FileManager.default.fileExists(atPath: words.path) {
+            files.append(PropCopy.File(from: words, to: FolderExport.wordsFile(for: scene)))
+        }
 
         // The style, where the copy has to name it another way or take its file along.
         var text: String?

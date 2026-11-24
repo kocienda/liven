@@ -136,6 +136,9 @@ final class ClaudeCodeTests: XCTestCase {
         XCTAssertTrue(ClaudeCode.scripting.contains("one thing with `each` over that data"))
         XCTAssertTrue(ClaudeCode.bingo.contains("each = \"team\" names a list"))
         XCTAssertTrue(ClaudeCode.bingo.contains("count(list)"))
+        // A beat that quotes the narration, its keys and the commands that make its words reach both connections.
+        XCTAssertTrue(part.contains("### Narration: beats on the words"))
+        XCTAssertTrue(part.contains("`liven transcribe <scene>`"))
         // What a move may change beside its place reaches both connections.
         XCTAssertTrue(part.contains("#### Paint and opacity on a move"))
         XCTAssertTrue(part.contains("`opacity`, `color`, `stroke`, `stroke_width`"))

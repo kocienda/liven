@@ -251,10 +251,12 @@ public struct FolderExport {
 
     /// Why a `.toml` or `.json` file is no scene, or nil for one that is: it parses, is not a `.bind.json`, has no
     /// `[params]`, and says at least one of `size`, `shape` and `choreography`. A prop of bare `[[shape]]` entries
-    /// is a scene by this, which it also is. A `.data.json` is a scene's data, and a `.json` that is an array is data.
+    /// is a scene by this, which it also is. A `.data.json` is a scene's data, a `.words.json` its narration, and a
+    /// `.json` that is an array is data.
     public static func notAScene(_ file: URL) -> String? {
         if file.lastPathComponent.hasSuffix(".bind.json") { return "it is a scene's bindings" }
         if file.lastPathComponent.lowercased().hasSuffix(".data.json") { return "it is a scene's data" }
+        if file.lastPathComponent.lowercased().hasSuffix(".words.json") { return "it is a scene's words" }
         if file.pathExtension.lowercased() == "json", let bytes = FileManager.default.contents(atPath: file.path), (try? JSONSerialization.jsonObject(with: bytes)) is [Any] { return "it is data" }
         let values: [String: Any]
         do {
@@ -283,5 +285,11 @@ public struct FolderExport {
     /// reads it wherever the scene is drawn.
     public static func dataFile(for scene: URL) -> URL {
         scene.deletingPathExtension().appendingPathExtension("data.json")
+    }
+
+    /// Where a scene's words are: `<scene>.words.json` beside it, whether or not there is a file there yet. The
+    /// engine reads it only for a scene with a beat that quotes the narration.
+    public static func wordsFile(for scene: URL) -> URL {
+        scene.deletingPathExtension().appendingPathExtension("words.json")
     }
 }

@@ -369,7 +369,8 @@ public final class Scene: Drawing {
     /// the scene as written with no acts. `extent` is how far a simulation is worked out here; a picture never bakes.
     public init(_ file: Table, _ env: Env, picture: String? = nil, bake extent: BakeExtent = .whole) throws {
         self.env = env
-        try file.only(["size", "fps", "style", "beats", "stills", "template", "group", "shape", "cells", "clear", "end", "choreography", "state", "go", "bingo", "physics", "data"])
+        try file.only(["size", "fps", "style", "beats", "stills", "template", "group", "shape", "cells", "clear", "end", "choreography", "state", "go", "bingo", "physics", "data", "narration"])
+        _ = try NarrationSettings.read(file.values)
         // A file that uses Bingo has its values worked out first; one that uses none is read as it is written.
         let read = BingoValues.uses(file.values) ? try BingoValues.scene(file, env) : nil
         let t = read?.table ?? file
@@ -2008,7 +2009,10 @@ public final class Scene: Drawing {
     public var summary: [String] {
         func s(_ x: Double) -> String { String(format: "%.2f", x) }
         var out = ["style \(env.style.name), \(Int(env.width)) × \(Int(env.height)) at \(Int(env.fps)) fps, \(frames) frames, to \(s(until)) s"]
-        if !beats.isEmpty { out.append("beats: " + beats.sorted { $0.value < $1.value }.map { "\($0.key) \(s($0.value))" }.joined(separator: ", ")) }
+        if !beats.isEmpty {
+            let cued = Set(env.cuedBeats)
+            out.append("beats: " + beats.sorted { $0.value < $1.value }.map { "\($0.key) \(s($0.value))\(cued.contains($0.key) ? " (cued)" : "")" }.joined(separator: ", "))
+        }
         for e in env.data.entries { out.append("data \(e.name): \(e.list.described), \(e.source.described)") }
         func acts(_ a: Actor) -> String {
             var acts: [String] = []
@@ -2050,6 +2054,9 @@ public final class Scene: Drawing {
             out += namingNotes.map { "  " + $0 }
         }
         if let fontNote { out.append(fontNote) }
+        if let narration = env.narration, narration.estimated {
+            out.append("note: the narration's times are estimated from a speaking rate, not heard in a take; the cued beats move when a take is transcribed (the scene draws as it is)")
+        }
         return out
     }
 }

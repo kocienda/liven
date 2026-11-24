@@ -87,18 +87,20 @@ public extension Drawing {
 /// folder, looked in after `fonts/` beside the scene file and before the Mac's faces. `bingo` is a library's
 /// `bingo/` folder, whose shared `let` and `fn` lines are read after those of `bingo/` beside the scene file, and
 /// `behaviors` a library's behaviors folder, looked in after `behaviors/` beside the scene file and before the built-ins.
-public func loadDrawing(scene url: URL, style styleName: String? = nil, styles: URL? = nil, props: URL? = nil, moves: URL? = nil, fonts: URL? = nil, behaviors: URL? = nil, bingo: URL? = nil, bindings: Bindings = Bindings(), data: GivenData = GivenData(), lenient: Bool = false, picture: String? = nil, bake: BakeExtent = .whole) throws -> Drawing {
+public func loadDrawing(scene url: URL, style styleName: String? = nil, styles: URL? = nil, props: URL? = nil, moves: URL? = nil, fonts: URL? = nil, behaviors: URL? = nil, bingo: URL? = nil, bindings: Bindings = Bindings(), data: GivenData = GivenData(), words: URL? = nil, lenient: Bool = false, picture: String? = nil, bake: BakeExtent = .whole) throws -> Drawing {
     let text = try String(contentsOf: url, encoding: .utf8)
-    return try loadDrawing(text: text, at: url, style: styleName, styles: styles, props: props, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, bindings: bindings, data: data, lenient: lenient, picture: picture, bake: bake)
+    return try loadDrawing(text: text, at: url, style: styleName, styles: styles, props: props, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, bindings: bindings, data: data, words: words, lenient: lenient, picture: picture, bake: bake)
 }
 
 /// A scene's text read into a drawing as if it were the file at `url`: its props, pictures and `.json`-ness are
 /// found from there. An editor draws an edit this way before it is saved.
 /// With a `picture`, a scene is drawn as it stands in that state, or as written for `rest`, with no acts: one frame.
 /// `bake` is how far a simulation is worked out before it returns: all of it by default. `data` stands in for the
-/// scene's own `[data]` and the `<scene>.data.json` beside it, name by name.
-public func loadDrawing(text: String, at url: URL, style styleName: String? = nil, styles: URL? = nil, props: URL? = nil, moves: URL? = nil, fonts: URL? = nil, behaviors: URL? = nil, bingo: URL? = nil, bindings: Bindings = Bindings(), data: GivenData = GivenData(), lenient: Bool = false, picture: String? = nil, bake: BakeExtent = .whole) throws -> Drawing {
-    let values = try sceneValues(text, at: url)
+/// scene's own `[data]` and the `<scene>.data.json` beside it, name by name. `words` is a words file that stands in
+/// for the `<scene>.words.json` beside the scene; either is read only where a beat quotes the narration.
+public func loadDrawing(text: String, at url: URL, style styleName: String? = nil, styles: URL? = nil, props: URL? = nil, moves: URL? = nil, fonts: URL? = nil, behaviors: URL? = nil, bingo: URL? = nil, bindings: Bindings = Bindings(), data: GivenData = GivenData(), words: URL? = nil, lenient: Bool = false, picture: String? = nil, bake: BakeExtent = .whole) throws -> Drawing {
+    var values = try sceneValues(text, at: url)
+    let cues = try Cues.resolve(&values, words: sceneWords(handed: words, scene: url))
     let t = Table(values, path: "")
     let style = try sceneStyle(t, at: url, style: styleName, styles: styles)
     let size = try t.numbers("size", count: [2]) ?? [1080, 1920]
@@ -109,7 +111,9 @@ public func loadDrawing(text: String, at url: URL, style styleName: String? = ni
         }
     }
     let env = Env(width: size[0], height: size[1], fps: try t.number("fps", or: 30), style: style, bindings: bound, folder: url.deletingLastPathComponent(), lenient: lenient, props: props, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo)
-    env.sources = [url] + (style.file.map { [$0] } ?? [])
+    env.sources = [url] + (style.file.map { [$0] } ?? []) + (cues.words?.file.map { [$0] } ?? [])
+    env.narration = cues.words
+    env.cuedBeats = cues.cued
     env.data = try SceneData.read(values["data"], order: dataOrder(values, text: text, at: url), folder: env.folder, beside: FolderExport.dataFile(for: url), given: data, sources: &env.sources)
     // A font file carried beside the scene or in the library is registered before anything is drawn, so a style's
     // face may be one of them.
@@ -120,6 +124,16 @@ public func loadDrawing(text: String, at url: URL, style styleName: String? = ni
         if picture != nil { throw LivenError("a pile has no states: it is drawn at a time, not in a state") }
         return try Pile(t, env)
     case let other: throw LivenError("no choreography `\(other)` (there are: scene, pile)")
+    }
+}
+
+/// How a scene's words are read, where a beat asks for them: the file handed in, which must read, or else the
+/// `<scene>.words.json` beside the scene, where there is one.
+func sceneWords(handed: URL?, scene url: URL) -> () throws -> NarrationWords? {
+    {
+        if let handed { return try NarrationWords.read(handed) }
+        let beside = FolderExport.wordsFile(for: url)
+        return FileManager.default.fileExists(atPath: beside.path) ? try NarrationWords.read(beside) : nil
     }
 }
 

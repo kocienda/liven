@@ -45,7 +45,11 @@ public func loadDrawing(prop url: URL, text: String? = nil, scene: URL? = nil, u
     var data = SceneData()
     if let scene {
         let hostText = try String(contentsOf: scene, encoding: .utf8)
-        let host = try Table(sceneValues(hostText, at: scene), path: "")
+        // A beat of the host that quotes its narration is worked out to its word's time, as the scene does.
+        var hostValues = try sceneValues(hostText, at: scene)
+        let cues = try Cues.resolve(&hostValues, words: sceneWords(handed: nil, scene: scene))
+        if let file = cues.words?.file { sources.append(file) }
+        let host = Table(hostValues, path: "")
         style = try sceneStyle(host, at: scene, style: styleName, styles: styles)
         size = try host.numbers("size", count: [2]) ?? [1080, 1920]
         fps = try host.number("fps", or: 30)

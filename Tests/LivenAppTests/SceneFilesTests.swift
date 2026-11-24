@@ -32,7 +32,7 @@ final class SceneFilesTests: XCTestCase {
         func url(_ name: String) -> URL { URL(fileURLWithPath: "/tmp/\(name)") }
         XCTAssertEqual(SceneFiles.extensions, ["liven", "toml", "json"])
         for name in ["a.liven", "a.toml", "a.json", "A.LIVEN"] { XCTAssertTrue(SceneFiles.isScene(url(name)), name) }
-        for name in ["a.bind.json", "a.data.json", "a.png", "a", "a.liven.txt"] { XCTAssertFalse(SceneFiles.isScene(url(name)), name) }
+        for name in ["a.bind.json", "a.data.json", "a.words.json", "A.Words.JSON", "a.png", "a", "a.liven.txt"] { XCTAssertFalse(SceneFiles.isScene(url(name)), name) }
         XCTAssertTrue(SceneFiles.isTOML(url("a.liven")))
         XCTAssertTrue(SceneFiles.isTOML(url("a.toml")))
         XCTAssertFalse(SceneFiles.isTOML(url("a.json")))

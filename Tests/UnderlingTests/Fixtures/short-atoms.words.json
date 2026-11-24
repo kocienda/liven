@@ -1,0 +1,429 @@
+{
+  "duration" : 29.1,
+  "locale" : "en-US",
+  "source" : "/Users/kocienda/Mounts/u/vids/videos/short-atoms/shots/short-atoms.mov",
+  "words" : [
+    {
+      "end" : 0.72,
+      "start" : 0.42,
+      "text" : "In"
+    },
+    {
+      "end" : 1.26,
+      "start" : 0.72,
+      "text" : "AI"
+    },
+    {
+      "end" : 1.8600000000000003,
+      "start" : 1.26,
+      "text" : "coding,"
+    },
+    {
+      "end" : 2.04,
+      "start" : 1.86,
+      "text" : "two"
+    },
+    {
+      "end" : 2.34,
+      "start" : 2.04,
+      "text" : "things"
+    },
+    {
+      "end" : 2.58,
+      "start" : 2.34,
+      "text" : "are"
+    },
+    {
+      "break" : true,
+      "end" : 2.82,
+      "start" : 2.58,
+      "text" : "super"
+    },
+    {
+      "break" : true,
+      "end" : 3.42,
+      "start" : 2.82,
+      "text" : "common,"
+    },
+    {
+      "end" : 4.08,
+      "start" : 3.42,
+      "text" : "sessions"
+    },
+    {
+      "end" : 4.32,
+      "start" : 4.08,
+      "text" : "and"
+    },
+    {
+      "end" : 4.92,
+      "start" : 4.32,
+      "text" : "commits."
+    },
+    {
+      "end" : 5.4,
+      "start" : 5.1,
+      "text" : "In"
+    },
+    {
+      "end" : 5.94,
+      "start" : 5.4,
+      "text" : "tug,"
+    },
+    {
+      "end" : 6.18,
+      "start" : 5.94,
+      "text" : "every"
+    },
+    {
+      "end" : 6.6,
+      "start" : 6.18,
+      "text" : "session"
+    },
+    {
+      "end" : 6.96,
+      "start" : 6.6,
+      "text" : "gets"
+    },
+    {
+      "end" : 7.2,
+      "start" : 6.96,
+      "text" : "a"
+    },
+    {
+      "end" : 7.38,
+      "start" : 7.2,
+      "text" : "short"
+    },
+    {
+      "end" : 7.74,
+      "start" : 7.38,
+      "text" : "name"
+    },
+    {
+      "end" : 7.86,
+      "start" : 7.74,
+      "text" : "right"
+    },
+    {
+      "end" : 8.22,
+      "start" : 7.86,
+      "text" : "away."
+    },
+    {
+      "end" : 9,
+      "start" : 8.46,
+      "text" : "Sessions"
+    },
+    {
+      "end" : 9.24,
+      "start" : 9,
+      "text" : "and"
+    },
+    {
+      "end" : 9.6,
+      "start" : 9.24,
+      "text" : "commits"
+    },
+    {
+      "end" : 9.9,
+      "start" : 9.6,
+      "text" : "are"
+    },
+    {
+      "end" : 10.2,
+      "start" : 9.9,
+      "text" : "shown"
+    },
+    {
+      "end" : 10.32,
+      "start" : 10.2,
+      "text" : "as"
+    },
+    {
+      "end" : 10.86,
+      "start" : 10.32,
+      "text" : "atoms"
+    },
+    {
+      "end" : 11.16,
+      "start" : 10.86,
+      "text" : "that"
+    },
+    {
+      "end" : 11.4,
+      "start" : 11.16,
+      "text" : "look"
+    },
+    {
+      "end" : 11.64,
+      "start" : 11.4,
+      "text" : "the"
+    },
+    {
+      "end" : 12.06,
+      "start" : 11.76,
+      "text" : "everywhere"
+    },
+    {
+      "end" : 12.36,
+      "start" : 12.06,
+      "text" : "in"
+    },
+    {
+      "end" : 12.42,
+      "start" : 12.36,
+      "text" : "the"
+    },
+    {
+      "end" : 12.78,
+      "start" : 12.42,
+      "text" : "app."
+    },
+    {
+      "end" : 13.44,
+      "start" : 13.02,
+      "text" : "Click"
+    },
+    {
+      "end" : 13.62,
+      "start" : 13.44,
+      "text" : "a"
+    },
+    {
+      "end" : 14.04,
+      "start" : 13.62,
+      "text" : "commit,"
+    },
+    {
+      "end" : 14.22,
+      "start" : 14.04,
+      "text" : "and"
+    },
+    {
+      "end" : 14.4,
+      "start" : 14.22,
+      "text" : "it"
+    },
+    {
+      "end" : 14.88,
+      "start" : 14.4,
+      "text" : "opens,"
+    },
+    {
+      "end" : 15.48,
+      "start" : 14.88,
+      "text" : "type"
+    },
+    {
+      "end" : 16.02,
+      "start" : 15.48,
+      "text" : "@,"
+    },
+    {
+      "end" : 16.2,
+      "start" : 16.02,
+      "text" : "and"
+    },
+    {
+      "end" : 16.38,
+      "start" : 16.2,
+      "text" : "I"
+    },
+    {
+      "end" : 16.5,
+      "start" : 16.38,
+      "text" : "can"
+    },
+    {
+      "end" : 16.62,
+      "start" : 16.5,
+      "text" : "put"
+    },
+    {
+      "end" : 16.74,
+      "start" : 16.62,
+      "text" : "a"
+    },
+    {
+      "end" : 17.04,
+      "start" : 16.74,
+      "text" : "session"
+    },
+    {
+      "end" : 17.4,
+      "start" : 17.04,
+      "text" : "or"
+    },
+    {
+      "end" : 17.58,
+      "start" : 17.4,
+      "text" : "a"
+    },
+    {
+      "end" : 17.94,
+      "start" : 17.58,
+      "text" : "commit"
+    },
+    {
+      "end" : 18.3,
+      "start" : 17.94,
+      "text" : "right"
+    },
+    {
+      "end" : 18.48,
+      "start" : 18.3,
+      "text" : "in"
+    },
+    {
+      "end" : 18.6,
+      "start" : 18.48,
+      "text" : "my"
+    },
+    {
+      "end" : 19.26,
+      "start" : 18.6,
+      "text" : "prompt."
+    },
+    {
+      "end" : 19.62,
+      "start" : 19.32,
+      "text" : "The"
+    },
+    {
+      "end" : 20.04,
+      "start" : 19.62,
+      "text" : "AI"
+    },
+    {
+      "end" : 20.28,
+      "start" : 20.04,
+      "text" : "knows"
+    },
+    {
+      "end" : 20.64,
+      "start" : 20.28,
+      "text" : "exactly"
+    },
+    {
+      "end" : 21.06,
+      "start" : 20.64,
+      "text" : "which"
+    },
+    {
+      "end" : 21.48,
+      "start" : 21.06,
+      "text" : "session"
+    },
+    {
+      "end" : 21.84,
+      "start" : 21.48,
+      "text" : "and"
+    },
+    {
+      "end" : 22.02,
+      "start" : 21.84,
+      "text" : "which"
+    },
+    {
+      "end" : 22.44,
+      "start" : 22.02,
+      "text" : "commit"
+    },
+    {
+      "end" : 22.68,
+      "start" : 22.44,
+      "text" : "I"
+    },
+    {
+      "end" : 23.16,
+      "start" : 22.68,
+      "text" : "mean,"
+    },
+    {
+      "end" : 23.46,
+      "start" : 23.16,
+      "text" : "simple"
+    },
+    {
+      "end" : 23.82,
+      "start" : 23.46,
+      "text" : "to"
+    },
+    {
+      "end" : 23.94,
+      "start" : 23.82,
+      "text" : "see"
+    },
+    {
+      "end" : 24.3,
+      "start" : 23.94,
+      "text" : "and"
+    },
+    {
+      "end" : 24.48,
+      "start" : 24.3,
+      "text" : "use"
+    },
+    {
+      "end" : 24.78,
+      "start" : 24.48,
+      "text" : "and"
+    },
+    {
+      "end" : 24.96,
+      "start" : 24.78,
+      "text" : "build"
+    },
+    {
+      "end" : 25.38,
+      "start" : 24.96,
+      "text" : "with."
+    },
+    {
+      "end" : 26.04,
+      "start" : 25.56,
+      "text" : "That's"
+    },
+    {
+      "end" : 26.1,
+      "start" : 26.04,
+      "text" : "what"
+    },
+    {
+      "end" : 26.52,
+      "start" : 26.1,
+      "text" : "AI"
+    },
+    {
+      "end" : 27,
+      "start" : 26.52,
+      "text" : "coding"
+    },
+    {
+      "end" : 27.18,
+      "start" : 27,
+      "text" : "in"
+    },
+    {
+      "end" : 27.42,
+      "start" : 27.18,
+      "text" : "tug"
+    },
+    {
+      "end" : 27.72,
+      "start" : 27.42,
+      "text" : "is"
+    },
+    {
+      "end" : 27.84,
+      "start" : 27.72,
+      "text" : "all"
+    },
+    {
+      "end" : 28.08,
+      "start" : 27.84,
+      "text" : "about."
+    }
+  ]
+}

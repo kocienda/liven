@@ -49,6 +49,14 @@
 //                                             files it carries; where the scene already has a `<name>`, that is the
 //                                             one used and nothing is copied
 //
+//     liven transcribe <scene>                make the scene's `<scene>.words.json` from its `[narration]`: its take
+//                                             heard; its script and its take, the script's words at the take's times;
+//                                             or its script alone, the times estimated at its `rate`. It says what a
+//                                             script and a take could not pair, and fails rather than estimate where
+//                                             the take cannot be heard
+//     liven words <scene> [--find "<phrase>"] the scene's narration as lines with their times; with `--find`, each
+//                                             place the phrase is spoken, as a beat's `cue` matches it
+//
 //     --style <name|path>    draw in this style, whatever the scene names
 //     --styles <dir>         where `<name>.toml` styles are (else `styles/overture` under the current directory,
 //                            if there is one; with none, only the built-in `tug` look)
@@ -69,6 +77,8 @@
 //                            given again for another name. The scene must hold `name` (export passes over a scene
 //                            that does not). Without it, `<scene>.data.json` beside the scene, an object of name to
 //                            list, stands in where there is one, and the scene's own `[data]` holds the rest
+//     --words <file>         the scene's narration from this words file, in the place of `<scene>.words.json` beside
+//                            it; read only where a beat quotes the narration. For `transcribe`, where to write it
 //
 // A still's moment is `--at` in seconds or `--still`, a name of the scene's `[stills]`. Its size is the frame's,
 // or the frame's times `--scale`, or `--width` or `--height` in pixels with the other side following, to 16,384 a
@@ -94,6 +104,7 @@
 import AppKit
 import LivenKit
 import LivenAppCore
+import Underling
 
 func complain(_ message: String) {
     FileHandle.standardError.write(Data((message + "\n").utf8))
@@ -105,22 +116,24 @@ func fail(_ message: String, code: Int32 = 1) -> Never {
 }
 
 let usage = """
-usage: liven render <scene> (--frames <dir> | --movie <file> [--codec prores|h264|hevc]) [--style <s>] [--styles <dir>] [--props <dir>] [--moves <dir>] [--fonts <dir>] [--behaviors <dir>] [--bingo <dir>] [--bind <json>] [--data <name>=<file>]
-       liven still <scene> --out <png> [--at <t> | --still <name> | --state <name>] [--scale <n> | --width <px> | --height <px>] [--no-ground] [--guides] [--style …] [--bind …] [--data …]
-       liven still <scene> --out <png> --panel <t>,<scale>,<from>,<to>… [--style …] [--bind …] [--data …]
-       liven still <scene> --out <png> --strip <from>,<to>[,<count>] [--guides] [--style …] [--bind …] [--data …]
-       liven check <scene> [--style <s>] [--styles <dir>] [--props <dir>] [--moves <dir>] [--fonts <dir>] [--behaviors <dir>] [--bingo <dir>] [--bind <json>] [--data <name>=<file>]
+usage: liven render <scene> (--frames <dir> | --movie <file> [--codec prores|h264|hevc]) [--style <s>] [--styles <dir>] [--props <dir>] [--moves <dir>] [--fonts <dir>] [--behaviors <dir>] [--bingo <dir>] [--bind <json>] [--data <name>=<file>] [--words <file>]
+       liven still <scene> --out <png> [--at <t> | --still <name> | --state <name>] [--scale <n> | --width <px> | --height <px>] [--no-ground] [--guides] [--style …] [--bind …] [--data …] [--words …]
+       liven still <scene> --out <png> --panel <t>,<scale>,<from>,<to>… [--style …] [--bind …] [--data …] [--words …]
+       liven still <scene> --out <png> --strip <from>,<to>[,<count>] [--guides] [--style …] [--bind …] [--data …] [--words …]
+       liven check <scene> [--style <s>] [--styles <dir>] [--props <dir>] [--moves <dir>] [--fonts <dir>] [--behaviors <dir>] [--bingo <dir>] [--bind <json>] [--data <name>=<file>] [--words <file>]
        liven export <folder> --out <dir> (--movie [--codec prores|h264|hevc] | --frames | --stills [--scale <n> | --width <px> | --height <px>] [--no-ground]) [--style <s>] [--styles <dir>] [--props <dir>] [--moves <dir>] [--fonts <dir>] [--behaviors <dir>] [--bingo <dir>] [--bind <json>] [--data <name>=<file>]
        liven shapes
        liven curves
        liven bingo
-       liven bingo --eval '<formula>' [--scene <scene>] [--at <t>] [--thing <id | shape[n]>] [--key at|size|tilt|opacity] [--style …] [--bind …] [--data …]
-       liven trace <scene> <id | shape[n]> [--key <key>] [--every <seconds>] [--style …] [--bind …] [--data …]
+       liven bingo --eval '<formula>' [--scene <scene>] [--at <t>] [--thing <id | shape[n]>] [--key at|size|tilt|opacity] [--style …] [--bind …] [--data …] [--words …]
+       liven trace <scene> <id | shape[n]> [--key <key>] [--every <seconds>] [--style …] [--bind …] [--data …] [--words …]
        liven moves [<scene>] [--moves <dir>] [--library <dir>]
        liven behaviors [<scene>] [--behaviors <dir>] [--library <dir>]
        liven fonts [<scene>] [--fonts <dir>] [--library <dir>]
-       liven outline <scene> <id | shape[n]> [--pen] [--style <s>] [--styles <dir>] [--props <dir>] [--moves <dir>] [--fonts <dir>] [--behaviors <dir>] [--bingo <dir>] [--bind <json>] [--data <name>=<file>]
+       liven outline <scene> <id | shape[n]> [--pen] [--style <s>] [--styles <dir>] [--props <dir>] [--moves <dir>] [--fonts <dir>] [--behaviors <dir>] [--bingo <dir>] [--bind <json>] [--data <name>=<file>] [--words <file>]
        liven style [<name> | <style file> | <scene>] [--style <s>] [--styles <dir>]
+       liven transcribe <scene> [--words <file>]
+       liven words <scene> [--find "<phrase>"] [--words <file>]
        liven take <scene> <name> --library <dir>
        liven import <drawing.svg> --out <prop.toml>
        --library <dir> stands for --styles <dir>/styles, --moves <dir>/moves, --fonts <dir>/fonts, --behaviors <dir>/behaviors and --bingo <dir>/bingo wherever they are taken
@@ -149,8 +162,8 @@ var options: [String: [String]] = [:]
 var positional: [String] = []
 // `export` says what to write with a flag; `render` says where to write it.
 let kinds = ["--frames", "--movie"]
-let valued = (command == "export" ? [] : kinds) + ["--codec", "--out", "--at", "--still", "--state", "--scale", "--width", "--height", "--panel", "--strip", "--style", "--styles", "--library", "--props", "--moves", "--fonts", "--behaviors", "--bingo", "--bind", "--data"]
-    + (command == "bingo" ? ["--eval", "--scene", "--thing", "--key"] : []) + (command == "trace" ? ["--key", "--every"] : [])
+let valued = (command == "export" ? [] : kinds) + ["--codec", "--out", "--at", "--still", "--state", "--scale", "--width", "--height", "--panel", "--strip", "--style", "--styles", "--library", "--props", "--moves", "--fonts", "--behaviors", "--bingo", "--bind", "--data", "--words"]
+    + (command == "words" ? ["--find"] : []) + (command == "bingo" ? ["--eval", "--scene", "--thing", "--key"] : []) + (command == "trace" ? ["--key", "--every"] : [])
 let flags = ["--no-ground"] + (command == "still" ? ["--guides"] : []) + (command == "outline" ? ["--pen"] : []) + (command == "export" ? kinds + ["--stills"] : [])
 var i = 0
 while i < args.count {
@@ -195,10 +208,125 @@ if command == "import" {
         fail("\(error)")
     }
 }
-guard ["render", "still", "check", "export", "style", "moves", "behaviors", "fonts", "outline", "bingo", "trace"].contains(command),
+guard ["render", "still", "check", "export", "style", "moves", "behaviors", "fonts", "outline", "bingo", "trace", "transcribe", "words"].contains(command),
       ["outline", "trace"].contains(command) ? positional.count == 2 : command == "bingo" ? positional.isEmpty : positional.count == 1 || (["style", "moves", "behaviors", "fonts"].contains(command) && positional.isEmpty) else {
     fail(usage, code: 2)
 }
+/// The words file `--words` names: the scene's narration in the place of the `<scene>.words.json` beside it, and for
+/// `transcribe`, where the words are written.
+let wordsGiven = options["--words"]?.last.map { URL(fileURLWithPath: $0) }
+if command == "export", wordsGiven != nil {
+    fail("--words is not for export: each scene's narration is the `<scene>.words.json` beside it", code: 2)
+}
+
+/// A time as the narration commands print it, right-aligned in a column.
+func spokenAt(_ t: Double) -> String { String(format: "%7.2f s", t) }
+
+// `words` prints a scene's narration as lines with their times, or with `--find` where a phrase is spoken, and draws
+// nothing. It reads the words file alone, so a scene whose cue is refused can still be looked into.
+if command == "words" {
+    if let one = options.keys.sorted().first(where: { !["--words", "--find"].contains($0) }) {
+        fail("\(one) is not for words: it prints a scene's narration and draws nothing", code: 2)
+    }
+    let scene = URL(fileURLWithPath: positional[0])
+    let file = wordsGiven ?? FolderExport.wordsFile(for: scene)
+    guard FileManager.default.fileExists(atPath: file.path) else {
+        fail("\(positional[0]) has no words: there is no \(file.lastPathComponent) (`liven transcribe` makes one from the scene's `[narration]`)")
+    }
+    do {
+        let narration = try NarrationWords.read(file)
+        if let phrase = options["--find"]?.last {
+            let matches = narration.find(phrase)
+            if matches.isEmpty {
+                let near = narration.nearest(phrase).map { "\(spokenAt($0.start))  \($0.text)" }
+                complain("liven: \"\(phrase)\" is not spoken in \(file.lastPathComponent)" + (near.isEmpty ? "" : "; the nearest lines:\n" + near.joined(separator: "\n")))
+                exit(1)
+            }
+            for m in matches {
+                print("\(spokenAt(m.start))  \"\(narration.words[m.words].map(\.text).joined(separator: " "))\"  in: \(m.line.text)")
+            }
+        } else {
+            let lines = narration.lines()
+            let end = narration.words.last.map { ", to \(NarrationWords.time($0.end))" } ?? ""
+            print("\(file.lastPathComponent): \(narration.words.count) word\(narration.words.count == 1 ? "" : "s") in \(lines.count) line\(lines.count == 1 ? "" : "s")\(end)" + (narration.estimated ? ", estimated from a speaking rate" : ""))
+            for line in lines { print("\(spokenAt(line.start))  \(line.text)") }
+        }
+        exit(0)
+    } catch {
+        fail("\(error)")
+    }
+}
+
+/// Holds what an async call gave, for the command's one wait on it.
+final class Outcome<T>: @unchecked Sendable { var result: Result<T, Error>? }
+
+/// Runs async work to its end on another thread while this one waits.
+func waitFor<T>(_ work: @escaping @Sendable () async throws -> T) throws -> T {
+    let outcome = Outcome<T>()
+    let done = DispatchSemaphore(value: 0)
+    Task.detached {
+        do { outcome.result = .success(try await work()) } catch { outcome.result = .failure(error) }
+        done.signal()
+    }
+    done.wait()
+    return try outcome.result!.get()
+}
+
+// `transcribe` makes a scene's words file from its `[narration]`, and draws nothing: a take alone is heard, a script
+// and a take are heard and paired, and a script alone is estimated. Where the take cannot be heard it fails and writes
+// nothing, since an estimate is not a take.
+if command == "transcribe" {
+    if let one = options.keys.sorted().first(where: { $0 != "--words" }) {
+        fail("\(one) is not for transcribe: it makes a scene's words file and draws nothing", code: 2)
+    }
+    let scene = URL(fileURLWithPath: positional[0])
+    let folder = scene.deletingLastPathComponent()
+    let out = wordsGiven ?? FolderExport.wordsFile(for: scene)
+    do {
+        guard let settings = try NarrationSettings.read(scene: scene), settings.audio != nil || settings.script != nil else {
+            fail("\(positional[0]) has nothing to make its words from: it needs a `[narration]` with `audio`, its take, `script`, its text, or both, as paths from the scene's folder")
+        }
+        let script: String? = try settings.script.map { path in
+            let url = folder.appendingPathComponent(path)
+            guard FileManager.default.fileExists(atPath: url.path) else { throw LivenError("`narration.script` names \(path), which is not there") }
+            return try String(contentsOf: url, encoding: .utf8)
+        }
+        var report: [String] = []
+        let narration: Narration
+        if let audio = settings.audio {
+            let take = folder.appendingPathComponent(audio)
+            guard FileManager.default.fileExists(atPath: take.path) else { throw LivenError("`narration.audio` names \(audio), which is not there") }
+            var heard: Narration
+            do {
+                heard = try waitFor { try await Recognizer.recognize(take, status: { complain("liven: \($0)") }) }
+            } catch {
+                fail("nothing was written: \(audio) could not be heard: \(error)")
+            }
+            heard.source = audio
+            if let script {
+                let aligned = Narration.aligned(script: script, take: heard)
+                narration = aligned.narration
+                let paired = narration.words.count - aligned.unscripted.count - aligned.unheard.count
+                report.append("the words of \(settings.script!) at the times heard in \(audio): \(paired) paired, \(aligned.unheard.count) not heard, \(aligned.unscripted.count) heard but not in the script")
+                for w in aligned.unheard { report.append("  not heard in the take: \"\(w.text)\", given \(NarrationWords.time(w.start)) to \(NarrationWords.time(w.end))") }
+                for w in aligned.unscripted { report.append("  heard but not in the script: \"\(w.text)\" at \(NarrationWords.time(w.start)), kept and marked heard") }
+            } else {
+                narration = heard
+                report.append("\(narration.words.count) words heard in \(audio)")
+            }
+        } else {
+            narration = Narration.estimated(script: script!, rate: settings.rate ?? Narration.defaultRate, source: settings.script!)
+            report.append("\(narration.words.count) words of \(settings.script!), their times estimated at \(Int((settings.rate ?? Narration.defaultRate).rounded())) words a minute until a take is heard")
+        }
+        try narration.write(to: out)
+        print("wrote \(out.lastPathComponent): " + report[0])
+        for line in report.dropFirst() { print(line) }
+        exit(0)
+    } catch {
+        fail("\(error)")
+    }
+}
+
 let styles: URL? = {
     if let given = options["--styles"]?.last { return URL(fileURLWithPath: given) }
     if let library = options["--library"]?.last { return URL(fileURLWithPath: library).appendingPathComponent("styles") }
@@ -253,7 +381,7 @@ func given(forAll: Bool = false) -> GivenData {
 func readScene(_ path: String) throws -> Drawing {
     var bindings = Bindings()
     if let bind = options["--bind"]?.last { bindings = try Bindings(json: URL(fileURLWithPath: bind)) }
-    return try loadDrawing(scene: URL(fileURLWithPath: path), style: options["--style"]?.last, styles: styles, props: props, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, bindings: bindings, data: given())
+    return try loadDrawing(scene: URL(fileURLWithPath: path), style: options["--style"]?.last, styles: styles, props: props, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, bindings: bindings, data: given(), words: wordsGiven)
 }
 
 /// A number of seconds an option gives, or nil where it is not given.
@@ -302,7 +430,7 @@ if command == "outline" {
         var bindings = Bindings()
         if let bind = options["--bind"]?.last { bindings = try Bindings(json: URL(fileURLWithPath: bind)) }
         func drawing(_ text: String) throws -> Drawing {
-            try loadDrawing(text: text, at: url, style: options["--style"]?.last, styles: styles, props: props, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, bindings: bindings, data: given())
+            try loadDrawing(text: text, at: url, style: options["--style"]?.last, styles: styles, props: props, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, bindings: bindings, data: given(), words: wordsGiven)
         }
         let shapes = (file.value(at: "shape") as? [[String: Any]]) ?? []
         let address: SceneFile.Address
@@ -334,7 +462,7 @@ if command == "outline" {
 
 // `style` prints a style's values and writes nothing.
 if command == "style" {
-    let other = ["--frames", "--movie", "--codec", "--out", "--at", "--still", "--scale", "--width", "--height", "--panel", "--strip", "--props", "--bind", "--data", "--no-ground"]
+    let other = ["--frames", "--movie", "--codec", "--out", "--at", "--still", "--scale", "--width", "--height", "--panel", "--strip", "--props", "--bind", "--data", "--words", "--no-ground"]
     if let one = other.first(where: { options[$0] != nil }) { fail("\(one) is not for style: it prints a style and draws nothing", code: 2) }
     do {
         print(try Style.resolve(positional.first, style: options["--style"]?.last, styles: styles).toml, terminator: "")
@@ -397,7 +525,7 @@ do {
         }
     }
     // A still works its simulation out only as far as the moment it draws; everything else, the whole of it.
-    let drawing = try loadDrawing(scene: sceneURL, style: options["--style"]?.last, styles: styles, props: props, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, bindings: bindings, data: given(), lenient: command == "check", picture: state, bake: command == "still" ? .later : .whole)
+    let drawing = try loadDrawing(scene: sceneURL, style: options["--style"]?.last, styles: styles, props: props, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, bindings: bindings, data: given(), words: wordsGiven, lenient: command == "check", picture: state, bake: command == "still" ? .later : .whole)
     switch command {
     case "check":
         for line in drawing.summary { complain(line) }
