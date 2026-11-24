@@ -33,9 +33,11 @@ public enum Dropping {
     /// What the file at `file` is to a scene it is dropped on. An image file is a picture and a font file a font. A file in the library's
     /// `templates/` is a template. Otherwise a file with `[params]`, or one in a folder named `props`, is a prop; a
     /// file holding only a style's tables is a style; a file of bare `[[shape]]` entries is a prop; and any other
-    /// scene is refused.
+    /// scene is refused. A built-in prop's stand-in file (`Cast.builtInFile(named:)`) is a prop.
     public static func read(_ file: URL, library: Library?) -> Dropped {
         let name = file.lastPathComponent
+        // A built-in dragged from the Cast is its stand-in file, which is on no disk: a prop, used by name.
+        if Cast.builtInName(of: file) != nil { return .prop(file) }
         if isDrawing(file) { return .drawing(file) }
         if Cast.isImage(file) { return .picture(file) }
         if Cast.isFont(file) { return .font(file) }
@@ -66,9 +68,10 @@ public enum Dropping {
     }
 
     /// How long the prop at `prop` moves, drawn alone in `scene`: nil where nothing in it moves, and otherwise
-    /// until its last act is over and half a second more. It throws where the prop does not draw there.
+    /// until its last act is over and half a second more. It throws where the prop does not draw there. A built-in's
+    /// stand-in file is drawn from its text.
     public static func motion(of prop: URL, in scene: URL, styles: URL?, behaviors: URL? = nil, bingo: URL? = nil) throws -> Double? {
-        let alone = try loadDrawing(prop: prop, scene: scene, styles: styles, behaviors: behaviors, bingo: bingo)
+        let alone = try loadDrawing(prop: prop, text: Cast.builtInText(of: prop), scene: scene, styles: styles, behaviors: behaviors, bingo: bingo)
         return alone.isStill ? nil : alone.until
     }
 

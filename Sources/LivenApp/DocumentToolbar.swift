@@ -1,10 +1,10 @@
 // The document window's toolbar, on Keynote's pattern: from the left the Sidebar toggle, Play, and Insert's items
 // (Shape, a pull-down of the kinds with their symbols; Path, which starts the pen; Text, Symbol and Picture; Prop, a
-// pull-down of the props to use), then flexible space, and at the right the Inspector toggle. Every item sends the
-// menu bar's own action through the responder chain and is validated by the menu bar's own rule (`validate`, which is
-// the window's `validateMenuItem`), so the toolbar and the menus never disagree. It holds no tab selector: the
-// sidebar's tabs and the inspector's segments stand at the head of their own rails. It is customizable and its
-// arrangement kept.
+// pull-down of the props to use), then flexible space, and at the right Day and Night, which switches the style to its
+// twin, and the Inspector toggle. Every item sends the menu bar's own action through the responder chain and is
+// validated by the menu bar's own rule (`validate`, which is the window's `validateMenuItem`), so the toolbar and the
+// menus never disagree. It holds no tab selector: the sidebar's tabs and the inspector's segments stand at the head of
+// their own rails. It is customizable and its arrangement kept.
 
 import AppKit
 import LivenAppCore
@@ -32,7 +32,7 @@ import LivenKit
     }
 
     private enum Item: String, CaseIterable {
-        case sidebar, play, shape, path, text, symbol, picture, prop, inspector
+        case sidebar, play, shape, path, text, symbol, picture, prop, dayNight, inspector
 
         var id: NSToolbarItem.Identifier { NSToolbarItem.Identifier("liven." + rawValue) }
 
@@ -46,6 +46,7 @@ import LivenKit
             case .symbol: return "Symbol"
             case .picture: return "Picture"
             case .prop: return "Prop"
+            case .dayNight: return "Day and Night"
             case .inspector: return "Inspector"
             }
         }
@@ -60,6 +61,7 @@ import LivenKit
             case .symbol: return "Insert an SF Symbol"
             case .picture: return "Insert a picture"
             case .prop: return "Insert a use of a prop"
+            case .dayNight: return "Switch the style to its twin, day to night or night to day"
             case .inspector: return "Show or hide the inspector"
             }
         }
@@ -71,6 +73,7 @@ import LivenKit
             case .shape: return "square.on.circle"
             case .path, .text, .symbol, .picture: return Inserting.symbol(rawValue)
             case .prop: return "shippingbox"
+            case .dayNight: return "moon"
             case .inspector: return "sidebar.right"
             }
         }
@@ -79,7 +82,7 @@ import LivenKit
     func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
         // Three groups, as Keynote's: the window's own at the left, Insert's in the middle, the inspector's at the right.
         [Item.sidebar.id, Item.play.id, .flexibleSpace, Item.shape.id, Item.path.id, Item.text.id, Item.symbol.id, Item.picture.id, Item.prop.id,
-         .flexibleSpace, Item.inspector.id]
+         .flexibleSpace, Item.dayNight.id, Item.inspector.id]
     }
 
     func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
@@ -91,7 +94,11 @@ import LivenKit
         let made: NSToolbarItem
         switch item {
         case .sidebar: made = Button(id, action: #selector(DocumentWindowController.toggleSidebar(_:)), validate: validate)
-        case .play: made = Button(id, action: #selector(DocumentWindowController.togglePlayback(_:)), validate: validate, retitles: true)
+        case .play:
+            made = Button(id, action: #selector(DocumentWindowController.togglePlayback(_:)), validate: validate) { $0 == "Pause" ? "pause.fill" : "play.fill" }
+        case .dayNight:
+            // The sun while it would switch to day, the moon while it would switch to night.
+            made = Button(id, action: #selector(DocumentWindowController.switchDayNight(_:)), validate: validate) { $0 == "Switch to Day" ? "sun.max" : "moon" }
         case .inspector: made = Button(id, action: #selector(DocumentWindowController.toggleInspector(_:)), validate: validate)
         case .path, .text, .symbol, .picture:
             made = Button(id, action: #selector(DocumentWindowController.insertShape(_:)), kind: item.rawValue, validate: validate)
@@ -132,12 +139,15 @@ import LivenKit
         /// The kind of shape an Insert button makes, which `insertShape` reads as it reads a menu item's.
         let kind: String?
         private let check: (NSMenuItem) -> Bool
-        private let retitles: Bool
+        /// The symbol for the title the menu bar's rule gives, for an item that is retitled; nil for one that is not.
+        private let symbol: ((String) -> String)?
+        /// The title the item was last drawn for.
+        private var shown: String?
 
-        init(_ id: NSToolbarItem.Identifier, action: Selector, kind: String? = nil, validate: @escaping (NSMenuItem) -> Bool, retitles: Bool = false) {
+        init(_ id: NSToolbarItem.Identifier, action: Selector, kind: String? = nil, validate: @escaping (NSMenuItem) -> Bool, symbol: ((String) -> String)? = nil) {
             self.kind = kind
             self.check = validate
-            self.retitles = retitles
+            self.symbol = symbol
             super.init(itemIdentifier: id)
             self.action = action
             self.isBordered = true
@@ -147,10 +157,12 @@ import LivenKit
         override func validate() {
             let probe = DocumentToolbar.probe(action, kind)
             isEnabled = check(probe)
-            // Play's item says Pause while the scene plays, as the Playback menu's does.
-            guard retitles, !probe.title.isEmpty, probe.title != label else { return }
-            label = probe.title
-            image = NSImage(systemSymbolName: probe.title == "Pause" ? "pause.fill" : "play.fill", accessibilityDescription: probe.title)
+            // Play's item says Pause while the scene plays, as the Playback menu's does, and Day and Night's says
+            // which way it would switch, as the View menu's does.
+            guard let symbol, !probe.title.isEmpty, probe.title != shown else { return }
+            shown = probe.title
+            if action == #selector(DocumentWindowController.togglePlayback(_:)) { label = probe.title } else { toolTip = probe.title }
+            image = NSImage(systemSymbolName: symbol(probe.title), accessibilityDescription: probe.title)
         }
     }
 

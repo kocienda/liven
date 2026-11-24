@@ -1,8 +1,11 @@
-// The Cast: the named things a scene can put on screen, each a member, in two parts. "This Scene" is what stands
+// The Cast: the named things a scene can put on screen, each a member, in three parts. "This Scene" is what stands
 // beside the scene file: the props of `props/`, the pictures of `pictures/`, with any picture its shapes already
 // name from elsewhere in its folder, so an existing scene's pictures are members without being moved, and the font
 // files of `fonts/`. "Shared" is the library's `props/`, `pictures/` and `fonts/`, which every scene sees. A
-// member's name is its file's name without the extension. A picture is any image file ImageIO reads, kept as it is;
+// member's name is its file's name without the extension. "Built In" is the props Liven carries (`BuiltInProps`),
+// which a scene uses by name with nothing copied, less any a prop of This Scene's of that name stands in for, as it
+// does in the engine. A built-in has no file on disk: its `file` is a stand-in under `Cast.builtInFolder`, which
+// `builtInText(of:)` turns back into its text. A picture is any image file ImageIO reads, kept as it is;
 // the engine draws it with a `picture` shape whose `path` names it, as ever. A font is a font file, kept as it is;
 // a `text` shape's `font` names one of the faces it holds, by the face's own name.
 //
@@ -29,6 +32,9 @@ public struct CastMember: Equatable {
         self.kind = kind
         self.file = file
     }
+
+    /// Whether it is one of the props Liven carries, which has no file on disk.
+    public var builtIn: Bool { Cast.builtInName(of: file) != nil }
 
     /// The file the note is kept in: the prop file itself, or `<name>.toml` beside a picture or a font.
     public var noteFile: URL {
@@ -113,6 +119,31 @@ public enum Cast {
     /// "This Scene": the scene's props, then its pictures, then its fonts.
     public static func members(of scene: URL) -> [CastMember] { props(of: scene) + pictures(of: scene) + fonts(of: scene) }
 
+    // MARK: Built In
+
+    /// Where a built-in prop's stand-in file is: a folder that is never on disk, so nothing is found beside it.
+    public static let builtInFolder = URL(fileURLWithPath: "/Liven Built In/props", isDirectory: true)
+
+    /// The stand-in file of the built-in prop named `name`.
+    public static func builtInFile(named name: String) -> URL { builtInFolder.appendingPathComponent(name).appendingPathExtension("toml") }
+
+    /// The built-in prop a stand-in file is of; nil for any other file.
+    public static func builtInName(of file: URL) -> String? {
+        guard file.deletingLastPathComponent().standardizedFileURL.path == builtInFolder.standardizedFileURL.path else { return nil }
+        let name = file.deletingPathExtension().lastPathComponent
+        return BuiltInProps.text(name) == nil ? nil : name
+    }
+
+    /// A built-in prop's text, from its stand-in file; nil for any other file.
+    public static func builtInText(of file: URL) -> String? { builtInName(of: file).flatMap(BuiltInProps.text) }
+
+    /// "Built In": the props Liven carries, by name, less those `scene` has a prop of its own of the same name for,
+    /// which is the one its uses draw.
+    public static func builtIns(besides scene: URL?) -> [CastMember] {
+        let own = Set(scene.map { props(of: $0).map(\.name) } ?? [])
+        return BuiltInProps.names.filter { !own.contains($0) }.map { CastMember(name: $0, kind: .prop, file: builtInFile(named: $0)) }
+    }
+
     // MARK: Uses
 
     /// A `path` the scene file writes for a picture: where it is written, as written, and the file it names.
@@ -182,7 +213,12 @@ public enum Cast {
     public static func note(of member: CastMember) -> String? {
         let about: String?
         switch member.kind {
-        case .prop: about = (try? PropFile(contentsOf: member.file))?.about
+        case .prop:
+            if let text = builtInText(of: member.file) {
+                about = (try? PropFile(name: member.name, text: text))?.about
+            } else {
+                about = (try? PropFile(contentsOf: member.file))?.about
+            }
         case .picture, .font: about = (try? SceneFile(contentsOf: member.noteFile))?.value(at: "about") as? String
         }
         return about.flatMap(tidy)
@@ -480,8 +516,9 @@ public extension Cast {
     /// already has a member of that name, that one is used and nothing is copied, which is the rule a drop follows.
     /// Otherwise a prop is copied into `props/` with the pictures it names, a picture into `pictures/` with its note,
     /// a font into `fonts/` with its note.
-    /// Refused, with nothing written, where Shared has no member of that name, or where a file the copy carries would
-    /// replace a different one beside the scene.
+    /// A name Shared has none of but Liven carries as a built-in prop is answered with how to use it by name, with
+    /// nothing copied. Refused, with nothing written, where neither has a member of that name, or where a file the
+    /// copy carries would replace a different one beside the scene.
     static func take(_ typed: String, into scene: URL, library: Library?) throws -> String {
         let name = try Cast.name(typed)
         func shown(_ file: URL) -> String { FieldValue.path(to: file, fromSceneAt: scene) }
@@ -501,6 +538,9 @@ public extension Cast {
                 answer += " Shared's `\(name)` is a \(shared.kind.rawValue), and was left in the library."
             }
             return answer + " " + use(own)
+        }
+        if shared == nil, BuiltInProps.text(name) != nil {
+            return "`\(name)` is a built-in prop, which Liven carries: there is nothing to take, and nothing was copied. " + use(CastMember(name: name, kind: .prop, file: builtInFile(named: name)))
         }
         guard let shared else {
             throw LivenError(library == nil ? "there is no library, so Shared has no `\(name)`" : "Shared has no member named `\(name)`")

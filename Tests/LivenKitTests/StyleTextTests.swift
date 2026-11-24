@@ -33,6 +33,7 @@ final class StyleTextTests: XCTestCase {
             let text = style.toml
             let back = try Style(Table(try TOML.parse(text), path: "style"))
             XCTAssertEqual(back.name, name)
+            XCTAssertEqual(back.twin, style.twin, name)
             XCTAssertEqual(back.palette, style.palette, name)
             XCTAssertEqual(back.ground.color, style.ground.color)
             XCTAssertEqual(back.ground.pattern, style.ground.pattern)
@@ -48,8 +49,8 @@ final class StyleTextTests: XCTestCase {
         XCTAssertTrue(tug.hasPrefix("name = \"tug\"\n\n[ground]\ncolor = \"#16181c\"\n"))
         XCTAssertTrue(tug.contains("\nblue = \"#3b82f6\"\nblue-dark = \"#1d4fb8\"\n"))
         XCTAssertTrue(tug.contains("\n[shadow]\ndy = -10.0\nblur = 30.0\nalpha = 0.55\n"))
-        XCTAssertTrue(tug.contains("\n[type]\nfont = \"IBMPlexSans-Bold\"\n\n[drawing]\nheight = 240.0\nline = 6.0\ndetail = 4.0\nedge = 4.0\nedge_offset = [3.0, 3.5]\n"))
-        XCTAssertTrue(tug.hasSuffix("\n[[drawing.size]]\nheight = 24.0\nline = 2.0\nedge = 1.5\nedge_offset = [1.0, 1.5]\n"))
+        XCTAssertTrue(tug.contains("\n[type]\nfont = \"IBMPlexSans-Bold\"\n\n[drawing]\nheight = 240.0\nline = 6.0\ndetail = 4.0\nedge = 4.0\nedge_offset = [3.0, 3.5]\nedge_tone = 1.0\n"))
+        XCTAssertTrue(tug.hasSuffix("\n[[drawing.size]]\nheight = 24.0\nline = 1.0\nedge = 0.75\nedge_offset = [0.5, 0.75]\nedge_tone = 0.6\n"))
         // A style's own drawing reads back as it was written, a row's left-out values left out.
         let own = try Style(Table(try TOML.parse("[drawing]\nline = 8\n[[drawing.size]]\nheight = 100\nline = 5\n"), path: "style"))
         XCTAssertEqual(try Style(Table(try TOML.parse(own.toml), path: "style")).drawing, own.drawing)

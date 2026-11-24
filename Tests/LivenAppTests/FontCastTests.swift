@@ -96,7 +96,7 @@ final class FontCastTests: XCTestCase {
 
         // The cast list the assistant reads says the names its faces go by.
         let list = CastList.read(scene: scene, library: library)
-        XCTAssertEqual(list.entries.map(\.kind), [.font, .font])
+        XCTAssertEqual(list.entries.filter { $0.part != .builtIn }.map(\.kind), [.font, .font])
         XCTAssertEqual(list.entries[0].faces, ["SFMono-Bold"])
         XCTAssertEqual(list.entries[0].note, "The headline face")
 

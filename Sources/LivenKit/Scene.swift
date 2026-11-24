@@ -1895,7 +1895,7 @@ public final class Scene: Drawing {
         }
         let paint = p.tint.map(outlined.paint.tinted) ?? outlined.paint
         let lines = lineScale(a, p, t)
-        guard let color = try? env.style.color("edge", p.alpha) else { return }
+        guard let color = try? env.style.color("edge", p.alpha * lines.tone) else { return }
         ctx.saveGState()
         defer { ctx.restoreGState() }
         guard clip(ctx, a, t) else { return }
@@ -1960,20 +1960,26 @@ public final class Scene: Drawing {
         /// The light edge's width and offset, in the frame's pixels.
         var edge: Double
         var offset: [Double]
+        /// The light edge's opacity, the style's at the height the thing is drawn.
+        var tone: Double
     }
 
     /// How wide a shape's lines and edge are drawn at `t`. Outside a prop, or in one whose lines are in the frame's
     /// pixels, its lines are as written and its edge the style's at the prop's height, or at the style's own. In a
     /// prop whose lines follow its scale `s`, they are `s` times as wide; a prop that states the height `Hd` it is
-    /// drawn at holds each to the style's at the height it is drawn at, `Hd·s`, as a floor: the line by one factor,
-    /// `max(s, L(Hd·s) / L(Hd))`, that keeps the detail in proportion, and the edge's width and offset each by its own.
+    /// drawn at holds each to the style's at the height it is drawn at, `Hd·s`, as a floor: the edge's width and
+    /// offset each by its own, and the line by one factor that keeps the detail in proportion, `max(s, L(Hd·s) /
+    /// L(Hd))`. A prop taller than the style's `[drawing]` height `R` reads the line's floor as a thing of height `R`
+    /// drawn at its scale would, in the proportion its own lines keep to its height: `max(s, L(R·s) / L(R) · R / Hd)`.
+    /// A tall thing's parts are small for its height, and its lines are already fine for it: a person 416 px tall
+    /// drawn at 96 has a head 30 px across, which the lines of a thing 96 px tall would block up.
     func lineScale(_ a: Actor, _ p: Pose, _ t: Double) -> LineScale {
         let d = env.style.drawing
         guard let g = a.parent, let lines = groups[g].lines else {
-            return LineScale(frame: 1, handed: 1, geometry: 1, edge: d.edge, offset: d.edgeOffset)
+            return LineScale(frame: 1, handed: 1, geometry: 1, edge: d.edge, offset: d.edgeOffset, tone: d.edgeTone)
         }
         guard lines.follows else {
-            return LineScale(frame: 1, handed: 1, geometry: 1, edge: lines.height.map(d.edge(at:)) ?? d.edge, offset: lines.height.map(d.edgeOffset(at:)) ?? d.edgeOffset)
+            return LineScale(frame: 1, handed: 1, geometry: 1, edge: lines.height.map(d.edge(at:)) ?? d.edge, offset: lines.height.map(d.edgeOffset(at:)) ?? d.edgeOffset, tone: lines.height.map(d.edgeTone(at:)) ?? d.edgeTone)
         }
         var s = 1.0
         if let (u, _) = framePose(groups[g], t) {
@@ -1982,16 +1988,17 @@ public final class Scene: Drawing {
                 s = sqrt(abs(Double(m.a * m.d - m.b * m.c)))
             }
         }
-        var k = s, edge = d.edge * s, offset = d.edgeOffset.map { $0 * s }
+        var k = s, edge = d.edge * s, offset = d.edgeOffset.map { $0 * s }, tone = d.edgeTone
         if let hd = lines.height {
-            let h = hd * s
-            k = max(s, d.line(at: h) / d.line(at: hd))
+            let h = hd * s, r = min(hd, d.height)
+            k = max(s, d.line(at: r * s) / d.line(at: r) * r / hd)
             edge = max(d.edge(at: hd) * s, d.edge(at: h))
             offset = zip(d.edgeOffset(at: hd), d.edgeOffset(at: h)).map { max($0 * s, $1) }
+            tone = d.edgeTone(at: h)
         }
-        guard s > 0 else { return LineScale(frame: k, handed: k, geometry: 1, edge: edge, offset: offset) }
-        return p.matrix == nil ? LineScale(frame: k, handed: k, geometry: s, edge: edge, offset: offset)
-            : LineScale(frame: k, handed: k / s, geometry: 1, edge: edge, offset: offset)
+        guard s > 0 else { return LineScale(frame: k, handed: k, geometry: 1, edge: edge, offset: offset, tone: tone) }
+        return p.matrix == nil ? LineScale(frame: k, handed: k, geometry: s, edge: edge, offset: offset, tone: tone)
+            : LineScale(frame: k, handed: k / s, geometry: 1, edge: edge, offset: offset, tone: tone)
     }
 
     /// One shape as it stands at `t`, clipped and traced as it is then: nothing while it is not in the frame, dark

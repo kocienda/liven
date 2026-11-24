@@ -15,10 +15,11 @@
 //                                             several moments of a stretch in one
 //                                             picture, each over its time; from and to are seconds or stills' names
 //     liven check  <scene>                    read it, say what is in it and what it needs
-//     liven check|still|render <prop.toml> [--size <px>] [--with <name>=<value>]…
+//     liven check|still|render <prop.toml>|<built-in prop> [--size <px>] [--with <name>=<value>]…
 //                                             a prop file drawn standing alone, one use of it on a frame fitted to
 //                                             it, in the built-in look or `--style`; `--size` is the use's height
-//                                             and `--with` gives a param, read as a number, true or false, or a word
+//                                             and `--with` gives a param, read as a number, true or false, or a word;
+//                                             a built-in prop's name with no file of that name draws the member
 //     liven export <folder> --out <dir> (--movie [--codec …] | --frames | --stills [--scale … | --width … |
 //                          --height …] [--no-ground])
 //                                             every scene of a folder: a movie, the frames, or the stills of each
@@ -125,7 +126,7 @@ usage: liven render <scene> (--frames <dir> | --movie <file> [--codec prores|h26
        liven still <scene> --out <png> --panel <t>,<scale>,<from>,<to>… [--style …] [--bind …] [--data …] [--words …]
        liven still <scene> --out <png> --strip <from>,<to>[,<count>] [--guides] [--style …] [--bind …] [--data …] [--words …]
        liven check <scene> [--style <s>] [--styles <dir>] [--props <dir>] [--moves <dir>] [--fonts <dir>] [--behaviors <dir>] [--bingo <dir>] [--bind <json>] [--data <name>=<file>] [--words <file>]
-       liven check|still|render <prop.toml> [the options above but --state, --still, --bind, --data, --words and --props] [--size <px>] [--with <name>=<value>]…
+       liven check|still|render <prop.toml>|<built-in prop> [the options above but --state, --still, --bind, --data, --words and --props] [--size <px>] [--with <name>=<value>]…
        liven export <folder> --out <dir> (--movie [--codec prores|h264|hevc] | --frames | --stills [--scale <n> | --width <px> | --height <px>] [--no-ground]) [--style <s>] [--styles <dir>] [--props <dir>] [--moves <dir>] [--fonts <dir>] [--behaviors <dir>] [--bingo <dir>] [--bind <json>] [--data <name>=<file>]
        liven shapes
        liven curves
@@ -486,8 +487,10 @@ if command == "export" {
     }
 }
 let sceneURL = URL(fileURLWithPath: positional[0])
+// A built-in prop is named by its name where no file has that name, and drawn as a prop file is.
+let builtInProp = FileManager.default.fileExists(atPath: sceneURL.path) ? nil : BuiltInProps.text(positional[0])
 // A prop file is drawn standing alone: one use of it, its params given by `--with`, at the height `--size` says.
-let isProp = PropFile.isProp(sceneURL)
+let isProp = builtInProp != nil || PropFile.isProp(sceneURL)
 if isProp {
     for flag in ["--bind", "--data", "--words", "--props"] where options[flag] != nil {
         fail("`\(flag)` is for a scene: a prop takes its values by `--with`, and its props folder is its own", code: 2)
@@ -527,7 +530,7 @@ do {
     }
     // A still works its simulation out only as far as the moment it draws; everything else, the whole of it.
     let drawing: Drawing = isProp
-        ? try loadDrawing(prop: sceneURL, style: options["--style"]?.last, styles: styles, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, size: propSize(), with: propWith(), bake: command == "still" ? .later : .whole)
+        ? try loadDrawing(prop: builtInProp == nil ? sceneURL : URL(fileURLWithPath: "\(positional[0]).toml"), text: builtInProp, style: options["--style"]?.last, styles: styles, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, size: propSize(), with: propWith(), bake: command == "still" ? .later : .whole)
         : try loadDrawing(scene: sceneURL, style: options["--style"]?.last, styles: styles, props: props, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, bindings: bindings, data: given(), words: wordsGiven, lenient: command == "check", picture: state, bake: command == "still" ? .later : .whole)
     switch command {
     case "check":

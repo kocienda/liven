@@ -75,6 +75,8 @@ public struct TemplateCopy {
         for name in props {
             let prop = propsFrom.appendingPathComponent("\(name).toml")
             guard FileManager.default.fileExists(atPath: prop.path) else {
+                // A built-in is used by name wherever the copy goes: there is nothing to carry.
+                if BuiltInProps.text(name) != nil { continue }
                 left.append("the prop `\(name)` is not there (looked for \(prop.path))")
                 continue
             }

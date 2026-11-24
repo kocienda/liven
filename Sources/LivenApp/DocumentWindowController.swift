@@ -647,6 +647,16 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         pump()
     }
 
+    /// View ▸ Switch to Night or Switch to Day, and the toolbar's Day and Night: the scene's style switched to the
+    /// twin it names, `style.name` alone written and the scene's overrides kept, as one undo step.
+    @objc func switchDayNight(_ sender: Any?) {
+        guard let file = doc.scene?.file, let edit = Styling.switchToTwin(in: file, styles: Settings().stylesFolder) else {
+            NSSound.beep()
+            return
+        }
+        perform(edit)
+    }
+
     /// View ▸ Onion Skin: the ghosts around the playhead while paused, in this window.
     @objc func toggleOnionSkin(_ sender: Any?) {
         onionSkin.toggle()
@@ -1641,11 +1651,13 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// Insert ▸ Prop itself, which only opens its submenu: an action so that this window can hide it.
     @objc func propsMenu(_ sender: Any?) {}
 
-    /// The prop file a lone selected use is of, and the use: what Edit Prop opens.
+    /// The prop file a lone selected use is of, and the use: what Edit Prop opens. None for a use of a built-in,
+    /// which has no file to edit.
     private var propOfSelection: (file: URL, use: SceneFile.Address)? {
         guard !doc.isProp, selection.addresses.count == 1, let scene = doc.fileURL, let file = doc.scene?.file,
               let name = Params.prop(of: selection.addresses[0], in: file) else { return nil }
-        return (Params.file(of: name, sceneAt: scene, props: drawing?.env.props), selection.addresses[0])
+        let source = Params.source(of: name, sceneAt: scene, props: drawing?.env.props)
+        return Cast.builtInName(of: source) == nil ? (source, selection.addresses[0]) : nil
     }
 
     /// Edit ▸ Edit Prop, and the button of a use's inspector: the prop of the selected use opened in a window of
@@ -1663,7 +1675,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     func windowDidBecomeMain(_ notification: Notification) { showSubtitle() }
 
     /// One use of the prop at `prop`, at a point of the frame or its center, selected. The scene's own copy is
-    /// made first where it has none; where it has one of that name, that is the one used, and the bar says so.
+    /// made first where it has none; where it has one of that name, that is the one used, and the bar says so. A
+    /// built-in is used by name, with nothing copied.
     private func insertProp(_ prop: URL, at point: CGPoint?) {
         guard takesDrops, let scene = doc.fileURL, let file = doc.scene?.file, let drawing else { return }
         do {
@@ -1679,6 +1692,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
                 try copy.perform()
                 own = copy.destination
                 if !copy.left.isEmpty { notice = "`\(copy.name)` was copied without: " + copy.left.joined(separator: "; ") + "." }
+            case .builtIn:
+                own = prop
             }
             let settings = Settings()
             let motion = try Dropping.motion(of: own, in: scene, styles: settings.stylesFolder, behaviors: settings.library?.folder(.behaviors), bingo: settings.library?.folder(.bingo))
@@ -1948,6 +1963,14 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         if item.action == #selector(toggleOnionSkin(_:)) {
             item.state = onionSkin ? .on : .off
             return drawing != nil && !isStill
+        }
+        if item.action == #selector(switchDayNight(_:)) {
+            // Titled by the way it would switch; with no twin to switch to it stays as it was and is disabled.
+            let writable = DocumentFields.unwritable(file: doc.scene?.file, drawing: doc.scene?.drawing, failure: doc.failure) == nil
+            guard !doc.isProp, writable, let file = doc.scene?.file,
+                  let pair = Styling.twins(in: file, styles: Settings().stylesFolder) else { return false }
+            item.title = pair.currentIsDay ? "Switch to Night" : "Switch to Day"
+            return exporting == nil
         }
         if item.action == #selector(chooseRulerUnits(_:)) {
             item.state = item.representedObject as? String == timelineView.units.rawValue ? .on : .off

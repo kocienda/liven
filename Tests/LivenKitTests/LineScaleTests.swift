@@ -153,7 +153,7 @@ final class LineScaleTests: XCTestCase {
 
     func testTheSizesTable() throws {
         let rows: [(size: Double, form: Double, height: Double, line: Double, edge: Double, offset: [Double])] = [
-            (240, full, 240, 6, 4, [3, 3.5]), (96, full, 240, 4, 2.5, [2, 2.5]), (48, small, 48, 3, 2, [1.5, 2]), (24, mark, 24, 2, 1.5, [1, 1.5]),
+            (240, full, 240, 6, 4, [3, 3.5]), (96, full, 240, 4, 2.5, [2, 2.5]), (48, small, 48, 1.5, 1, [0.75, 1]), (24, mark, 24, 1, 0.75, [0.5, 0.75]),
         ]
         for row in rows {
             let d = try scene(prop: sized, use: "size = \(row.size)\n")
@@ -169,6 +169,27 @@ final class LineScaleTests: XCTestCase {
             XCTAssertEqual(l.offset[1], row.offset[1], accuracy: 1e-12, "offset at \(row.size)")
             XCTAssertEqual(try thickness(d), row.line, accuracy: 1, "drawn at \(row.size)")
         }
+    }
+
+    /// A prop taller than the style's `[drawing]` height keeps its lines as fine as they are for its height: drawn
+    /// small, its line's floor is a thing of 240's at the same scale, in the proportion 240 is of its own height,
+    /// not the line of a thing as tall as it is drawn, which would block a tall figure's small parts up.
+    func testATallPropsFloorKeepsItsLinesFine() throws {
+        let d = Style().drawing
+        let tall = line("height = 480\nlines = \"scale\"", stroke: "\"line\"")
+        func factor(_ use: String) throws -> Double {
+            let s = try XCTUnwrap(try scene(prop: tall, use: use) as? Scene)
+            let n = try XCTUnwrap(s.actors.firstIndex { $0.shape != nil })
+            return s.lineScale(s.actors[n], try XCTUnwrap(s.framePose(s.actors[n], 0)).0, 0).frame
+        }
+        // At its own height, as written.
+        XCTAssertEqual(try factor("size = 480\n"), 1, accuracy: 1e-12)
+        // At 96, a scale of 0.2: the floor of a 240 thing at 0.2, 48 px, halved, since 240 is half of 480, which is
+        // below the scale itself, so the scale holds.
+        XCTAssertEqual(try factor("size = 96\n"), max(0.2, d.line(at: 48) / d.line(at: 240) * 0.5), accuracy: 1e-12)
+        XCTAssertLessThan(try factor("size = 96\n"), d.line(at: 96) / d.line(at: 480), "not the floor of a thing 96 px tall")
+        // Drawn: 6 px at its height, 1.2 px at 96, where a 96 px object's line is 4.
+        XCTAssertEqual(try thickness(try scene(prop: tall, use: "size = 96\n")), 1.2, accuracy: 1)
     }
 
     func testTheFormIsChosenByUnder() throws {

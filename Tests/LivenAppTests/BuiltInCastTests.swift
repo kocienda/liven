@@ -1,0 +1,159 @@
+import Foundation
+import LivenAppCore
+import LivenKit
+import XCTest
+
+/// The props Liven carries as the Cast's third part, Built In: listed after This Scene and Shared wherever the cast
+/// is, less any the scene has its own prop of by name; used by name with nothing copied; and named to the assistant.
+final class BuiltInCastTests: XCTestCase {
+    var scratch: URL!
+    var scene: URL { scratch.appendingPathComponent("project/card.liven") }
+    var project: URL { scratch.appendingPathComponent("project", isDirectory: true) }
+    var library: Library { Library(scratch.appendingPathComponent("library", isDirectory: true)) }
+
+    let prop = "about = \"a lamp\"\n[params]\n\n[[shape]]\nkind = \"rect\"\nat = [0, 0]\nsize = [10, 10]\ncolor = \"blue\"\n"
+
+    override func setUpWithError() throws {
+        scratch = FileManager.default.temporaryDirectory.appendingPathComponent("liven-builtin-cast-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: project, withIntermediateDirectories: true)
+        try "size = [960, 540]\n".write(to: scene, atomically: true, encoding: .utf8)
+    }
+
+    override func tearDownWithError() throws {
+        try? FileManager.default.removeItem(at: scratch)
+    }
+
+    func write(_ text: String, to url: URL) throws {
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try text.write(to: url, atomically: true, encoding: .utf8)
+    }
+
+    func testTheBuiltInsAreMembersWithTheirNotesAndNoFileOnDisk() throws {
+        let members = Cast.builtIns(besides: scene)
+        XCTAssertEqual(members.map(\.name), BuiltInProps.names)
+        let flamingo = try XCTUnwrap(members.first { $0.name == "flamingo" })
+        XCTAssertEqual(flamingo.kind, .prop)
+        XCTAssertTrue(flamingo.builtIn)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: flamingo.file.path))
+        XCTAssertEqual(Cast.builtInName(of: flamingo.file), "flamingo")
+        XCTAssertEqual(Cast.builtInText(of: flamingo.file), BuiltInProps.text("flamingo"))
+        XCTAssertTrue(try XCTUnwrap(flamingo.note).hasPrefix("a flamingo in the Carved manner"))
+        // A file of the name anywhere else is not the built-in.
+        XCTAssertNil(Cast.builtInName(of: project.appendingPathComponent("props/flamingo.toml")))
+        XCTAssertFalse(CastMember(name: "flamingo", kind: .prop, file: project.appendingPathComponent("props/flamingo.toml")).builtIn)
+    }
+
+    /// The three parts in order, and a scene's own prop of a built-in's name listed under This Scene alone.
+    func testTheCastListsThreePartsInOrderAndTheScenesOwnOnce() throws {
+        try write(prop, to: project.appendingPathComponent("props/lamp.toml"))
+        try write(prop, to: library.folder(.props).appendingPathComponent("badge.toml"))
+        let cast = CastList.read(scene: scene, library: library)
+        XCTAssertEqual(cast.entries.map(\.part), [.scene, .shared] + BuiltInProps.names.map { _ in .builtIn })
+        XCTAssertEqual(cast.names, ["lamp", "badge"] + BuiltInProps.names)
+
+        try write(prop, to: project.appendingPathComponent("props/flamingo.toml"))
+        let shadowed = CastList.read(scene: scene, library: library)
+        XCTAssertEqual(shadowed.entries.filter { $0.name == "flamingo" }.map(\.part), [.scene])
+        XCTAssertTrue(Cast.builtIns(besides: scene).allSatisfy { $0.name != "flamingo" })
+        // With no scene, Built In is every built-in.
+        XCTAssertEqual(CastList.read(scene: nil, library: nil).entries.map(\.name), BuiltInProps.names)
+    }
+
+    func testTheCastListsLinesNameBuiltInAndItsNote() throws {
+        let text = try XCTUnwrap(CastList.read(scene: scene, library: nil).text)
+        XCTAssertTrue(text.contains("Built In's are the props Liven carries, which a scene uses by name with nothing to take"), text)
+        XCTAssertTrue(text.contains("\n- `flamingo`: prop, Built In; a flamingo in the Carved manner"), text)
+        // `@flamingo` names it, as a built-in with no path.
+        let named = CastList.read(scene: scene, library: nil).named(in: "put @flamingo on the left")
+        XCTAssertEqual(named.map(\.part), [.builtIn])
+        XCTAssertNil(named.first?.path)
+    }
+
+    func testTheCompletionOffersBuiltInAsItsThirdSectionWithAPicture() throws {
+        try write(prop, to: project.appendingPathComponent("props/lamp.toml"))
+        let completion = CastCompletion(scene: scene, library: nil)
+        XCTAssertEqual(completion.sections, ["This Scene", "Shared", "Built In"])
+        let items = completion.items()
+        XCTAssertEqual(items.map(\.section), ["This Scene"] + BuiltInProps.names.map { _ in "Built In" })
+        let flamingo = try XCTUnwrap(items.first { $0.name == "flamingo" })
+        XCTAssertTrue(flamingo.detail.hasPrefix("prop · a flamingo"), flamingo.detail)
+        XCTAssertTrue(completion.knows("flamingo"))
+        XCTAssertEqual(completion.previewFrames(for: flamingo, side: 32, scale: 2).count, 1, "the built-in is drawn from its text")
+    }
+
+    func testInsertPropListsThreeRunsAndABuiltInIsUsedByNameWithNothingCopied() throws {
+        XCTAssertEqual(Inserting.props(scene: scene, library: nil).map { $0.map(\.name) }, [BuiltInProps.names])
+        try write(prop, to: project.appendingPathComponent("props/lamp.toml"))
+        try write(prop, to: library.folder(.props).appendingPathComponent("badge.toml"))
+        let runs = Inserting.props(scene: scene, library: library)
+        XCTAssertEqual(runs.map { $0.map(\.name) }, [["lamp"], ["badge"], BuiltInProps.names])
+
+        let flamingo = try XCTUnwrap(runs[2].first { $0.name == "flamingo" })
+        XCTAssertEqual(try Library.take(flamingo.file, into: scene), .builtIn("flamingo"))
+        XCTAssertEqual(try Library.take(flamingo.file, into: scene).name, "flamingo")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: project.appendingPathComponent("props/flamingo.toml").path))
+        // Insert writes a use by name, and the scene draws it.
+        XCTAssertNil(try Dropping.motion(of: flamingo.file, in: scene, styles: nil), "the flamingo stands still")
+        var file = try SceneFile(contentsOf: scene)
+        let (edit, address) = Dropping.use(of: "flamingo", at: (x: 480, y: 270), in: file, until: 0, frames: 1, still: true, motion: nil)
+        try edit.make(&file)
+        XCTAssertTrue(file.text.contains("[[shape]]\nprop = \"flamingo\"\nat = [480, 270]\n"), file.text)
+        XCTAssertEqual(address, SceneFile.Address([.key("shape"), .index(0)]))
+        try file.text.write(to: scene, atomically: true, encoding: .utf8)
+        XCTAssertNoThrow(try loadDrawing(scene: scene))
+
+        // The scene's own prop of the name is the one used, and the built-in is no longer offered.
+        try write(prop, to: project.appendingPathComponent("props/flamingo.toml"))
+        guard case .own = try Library.take(flamingo.file, into: scene) else { return XCTFail("not the scene's own") }
+        XCTAssertFalse(Inserting.props(scene: scene, library: library).joined().contains { $0.file == flamingo.file })
+    }
+
+    func testTakingABuiltInsNameSaysItIsUsedByNameAndCopiesNothing() throws {
+        let answer = try Cast.take("flamingo", into: scene, library: library)
+        XCTAssertTrue(answer.hasPrefix("`flamingo` is a built-in prop, which Liven carries"), answer)
+        XCTAssertTrue(answer.contains("whose `prop` is `flamingo`"), answer)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: project.appendingPathComponent("props").path))
+    }
+
+    /// A built-in dragged from the Cast onto the canvas is its stand-in file, which is a prop though no disk holds it.
+    func testABuiltInsStandInFileDroppedOnASceneIsAProp() {
+        let cat = Cast.builtInFile(named: "cat")
+        XCTAssertEqual(Dropping.read(cat, library: nil), .prop(cat))
+        // A name Liven carries nothing of is no built-in, and is refused as a file that does not read.
+        let none = Cast.builtInFolder.appendingPathComponent("unicorn.toml")
+        guard case .refused = Dropping.read(none, library: nil) else { return XCTFail("a file that is not there was taken") }
+    }
+
+    /// A use of a built-in is read from the built-in's text, so its params show; the scene's own of the name is read
+    /// from its file.
+    func testAUseOfABuiltInReadsItsParamsFromItsText() throws {
+        let source = Params.source(of: "face", sceneAt: scene)
+        XCTAssertEqual(source, Cast.builtInFile(named: "face"))
+        XCTAssertEqual(Params.declared(in: try Params.read(source)).map(\.name), ["paint"])
+        // A name that is no built-in is its file beside the scene, there or not.
+        XCTAssertEqual(Params.source(of: "lamp", sceneAt: scene), project.appendingPathComponent("props/lamp.toml"))
+
+        try write(prop, to: project.appendingPathComponent("props/face.toml"))
+        let own = Params.source(of: "face", sceneAt: scene)
+        XCTAssertEqual(own, project.appendingPathComponent("props/face.toml"))
+        XCTAssertEqual(Params.declared(in: try Params.read(own)).map(\.name), [])
+    }
+
+    /// Save As… carries nothing for a built-in and leaves nothing behind for it: the copy uses it by name too.
+    func testACopyOfASceneLeavesNothingBehindForABuiltIn() throws {
+        try "size = [960, 540]\n\n[[shape]]\nprop = \"cat\"\nat = [480, 270]\n\n[[shape]]\nprop = \"gone\"\nat = [100, 100]\n".write(to: scene, atomically: true, encoding: .utf8)
+        let to = scratch.appendingPathComponent("elsewhere/card.liven")
+        let copy = try TemplateCopy.saveAs(scene, to: to, styles: nil)
+        XCTAssertTrue(copy.files.isEmpty)
+        XCTAssertEqual(copy.left.count, 1, "\(copy.left)")
+        XCTAssertTrue(copy.left[0].hasPrefix("the prop `gone` is not there"), copy.left[0])
+    }
+
+    func testBothConnectionsAreToldABuiltInIsUsedByName() {
+        for writes in [true, false] {
+            let casting = ClaudeCode.casting(writesFiles: writes)
+            XCTAssertTrue(casting.contains("A member of Built In is a prop Liven carries"))
+            XCTAssertTrue(casting.contains("`label = true`"))
+        }
+    }
+}

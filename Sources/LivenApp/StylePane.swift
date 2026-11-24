@@ -1,6 +1,7 @@
-// The inspector's Style tab, shown beside Document while nothing is selected: the style's name, then Ground, Palette,
-// Shadow, Motion and Type, and Revert to Style and Save as New Style…. Each control writes one key of the scene's own
-// `[style]` (`Styling`), saved at once, and never the style file. A value the scene overrides wears a dot, and its
+// The inspector's Style tab, shown beside Document while nothing is selected: the style's name, Day and Night where the
+// style has a twin, then Ground, Palette, Shadow, Motion and Type, and Revert to Style and Save as New Style…. Each
+// control writes one key of the scene's own `[style]` (`Styling`), saved at once, and never the style file; Day and
+// Night writes the twin's name, the overrides kept. A value the scene overrides wears a dot, and its
 // row's menu puts that one back; a section's Reset removes the section's overrides. For a scene the app cannot write
 // the controls are grayed under the line the Document pane shows.
 
@@ -16,7 +17,9 @@ import UniformTypeIdentifiers
         guard let style = doc.scene?.drawing.env.style else { return [] }
         let file = doc.scene?.file
         let base = file.flatMap { Styling.base(of: $0, styles: Settings().stylesFolder) }
-        return Styling.palette(of: style).map { row in
+        // Whether the Day and Night control stands at the head.
+        let twinned = file.flatMap { Styling.twins(in: $0, styles: Settings().stylesFolder) } != nil
+        return [twinned ? "twin" : "single"] + Styling.palette(of: style).map { row in
             let removable = file.map { Styling.removable(row.role, in: $0, base: base) } ?? false
             return "\(row.role)|\(row.dark == nil ? "" : "dark")|\(removable ? "x" : "")"
         }
@@ -40,6 +43,21 @@ import UniformTypeIdentifiers
         }
         sized(edited, Pane.content, 14)
         var head: [NSView] = [LabelRow("Style", name), edited]
+        // Day and Night, where the style names a twin that can be found: a press writes the other's name, one undo step.
+        if file().flatMap({ Styling.twins(in: $0, styles: Settings().stylesFolder) }) != nil {
+            let light = Segments(["Day", "Night"], get: {
+                file().flatMap { Styling.twins(in: $0, styles: Settings().stylesFolder) }.map { $0.currentIsDay ? 0 : 1 } ?? 0
+            }, set: { segment in
+                guard let now = file(), let switched = Styling.switchTo(day: segment == 0, in: now, styles: Settings().stylesFolder) else { return }
+                edit(switched)
+            })
+            light.controlSize = .small
+            light.isEnabled = writable
+            light.setAccessibilityLabel("Day and Night")
+            light.toolTip = "Switch between the style and its twin (⌥⌘N)"
+            sized(light, 140, nil)
+            head.insert(LabelRow("Light", light), at: 1)
+        }
         if let why { head.insert(paneNote(why), at: 0) }
         var panes: [NSView] = [PaneStack(nil, head)]
 

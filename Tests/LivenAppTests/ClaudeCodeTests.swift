@@ -274,6 +274,40 @@ final class ClaudeCodeTests: XCTestCase {
         XCTAssertFalse(ClaudeCode.systemPrompt(scene: scene, reference: nil, checker: nil, pictures: pictures).contains("--out"))
     }
 
+    /// Every prompt says to draw in the scene's manner, by Carved's rules in a Carved scene, from a member before
+    /// anew, and to check a face by eye; with the manner's text, its rules are given after the reference, cut before
+    /// what the engine lacks.
+    func testTheSystemPromptSaysHowAThingIsDrawnAndCarriesTheManner() throws {
+        let scene = URL(fileURLWithPath: "/tmp/s/hello.toml")
+        let bare = ClaudeCode.systemPrompt(scene: scene, reference: nil, checker: nil)
+        XCTAssertTrue(bare.contains(ClaudeCode.drawing))
+        XCTAssertTrue(ClaudeCode.drawing.contains("Draw in the scene's manner"))
+        XCTAssertTrue(ClaudeCode.drawing.contains("A scene in `carved` or `carved-night` is in Carved"))
+        XCTAssertTrue(ClaudeCode.drawing.contains("Before drawing a thing anew, use a built-in or cast member"))
+        XCTAssertTrue(ClaudeCode.drawing.contains("written as the built-in members are"))
+        XCTAssertTrue(ClaudeCode.drawing.contains("Check every face by eye, drawn at the size it is used"))
+        XCTAssertFalse(bare.contains("# Carved, the drawing manner"))
+        let manner = "# Carved\n\n## The rules\n\nevery line is a cut\n\n## Known gaps in the engine\n\n- No `wobble`.\n"
+        XCTAssertEqual(Reference.manner(manner), "# Carved\n\n## The rules\n\nevery line is a cut")
+        XCTAssertEqual(Reference.manner("no heading"), "no heading")
+        let text = "# Liven\n\n## The three layers\n\na scene says\n\n## The app\n\nthe window\n"
+        let carried = ClaudeCode.systemPrompt(scene: scene, reference: URL(fileURLWithPath: "/R/liven.md"), checker: nil, text: text, manner: manner)
+        XCTAssertTrue(carried.contains("# Carved, the drawing manner\n\n# Carved\n\n## The rules\n\nevery line is a cut\n\n# The kinds of shape"))
+        XCTAssertFalse(carried.contains("No `wobble`"))
+        // The manner as it stands has the heading, and what is cut is the one part a thing is not drawn from.
+        let docs = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("docs/carved.md")
+        let whole = try String(contentsOf: docs, encoding: .utf8)
+        let part = Reference.manner(whole)
+        XCTAssertTrue(whole.contains("\n" + Reference.gaps + "\n"))
+        XCTAssertFalse(part.contains(Reference.gaps))
+        XCTAssertTrue(part.contains("## The rules"))
+        XCTAssertTrue(part.contains("## Glyphs and emoji"))
+        XCTAssertTrue(part.contains("## What Carved does not do"))
+        // The lettering instruction names the face each look the app offers sets; `tug` is withheld from it, so it is not named.
+        XCTAssertTrue(ClaudeCode.lettering.contains("the `liven` look sets its type in `IBMPlexSans-Bold` and the `carved` and `carved-night` looks in `IBMPlexSerif-Bold`"))
+        XCTAssertFalse(ClaudeCode.lettering.contains("`tug`"))
+    }
+
     /// Every prompt says what `font` takes and that a refused Convert to Paths is not worked round; one with the
     /// command names `fonts`, with the library's folder where there is one.
     func testTheSystemPromptSaysHowTypeIsSetAndThatARefusedConversionStands() {
@@ -410,8 +444,10 @@ final class ClaudeCodeTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: app.deletingLastPathComponent()) }
         let empty = try XCTUnwrap(Bundle(url: app))
         XCTAssertNil(Carried.reference(in: empty))
+        XCTAssertNil(Carried.manner(in: empty))
         XCTAssertNil(Carried.checker(in: empty))
         try Data("# Liven\n".utf8).write(to: resources.appendingPathComponent("liven.md"))
+        try Data("# Carved\n".utf8).write(to: resources.appendingPathComponent("carved.md"))
         let checker = resources.appendingPathComponent("liven")
         try Data("#!/bin/sh\n".utf8).write(to: checker)
         // A checker that does not run is not offered to the AI.
@@ -420,6 +456,7 @@ final class ClaudeCodeTests: XCTestCase {
         try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: checker.path)
         let carrying = try XCTUnwrap(Bundle(url: app))
         XCTAssertEqual(Carried.reference(in: carrying)?.lastPathComponent, "liven.md")
+        XCTAssertEqual(Carried.manner(in: carrying)?.lastPathComponent, "carved.md")
         XCTAssertEqual(Carried.checker(in: carrying)?.standardizedFileURL, checker.standardizedFileURL)
     }
 

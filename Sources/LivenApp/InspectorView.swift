@@ -292,11 +292,13 @@ final class InspectorView: NSView {
                 // One group: its name, where it stands, and its note.
                 show([head] + name + ArrangePane.panes(context, shape: false) + rest)
             case .prop(_, let prop)?:
-                // One prop's use: the prop's name, its own name, its params, where it stands, and its note.
+                // One prop's use: the prop's name, its own name, Edit Prop where the prop is a file (a built-in
+                // has none to edit), its params, where it stands, and its note.
                 let open = LiveButton("Edit Prop", small: false, enabled: { true }) {
                     NSApp.sendAction(#selector(DocumentWindowController.editProp(_:)), to: nil, from: nil)
                 }
-                show([head] + name + [PaneStack(nil, [sized(open, Pane.content, nil)])] + [ParamsPane.make(prop: prop, context)].compactMap { $0 }
+                let builtIn = context.document?.fileURL.map { Cast.builtInName(of: Params.source(of: prop, sceneAt: $0, props: context.env?.props)) != nil } ?? false
+                show([head] + name + (builtIn ? [] : [PaneStack(nil, [sized(open, Pane.content, nil)])]) + [ParamsPane.make(prop: prop, context)].compactMap { $0 }
                      + ArrangePane.panes(context, shape: false) + rest)
             case nil:
                 show([head])

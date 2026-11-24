@@ -53,6 +53,20 @@ final class AnthropicAPITests: XCTestCase {
         }
     }
 
+    /// The manner's rules for drawing a thing follow the reference in its cached block, cut before what the engine
+    /// lacks; with none, the block ends on the reference as before.
+    func testTheMannerFollowsTheReferenceInItsBlock() throws {
+        let manner = "# Carved\n\n## The rules\n\nevery line is a cut\n\n## Known gaps in the engine\n\n- No `wobble`.\n"
+        let system = AnthropicAPI.system(reference: "# Liven", manner: manner)
+        XCTAssertEqual(system.count, 3)
+        let first = try XCTUnwrap(system[0]["text"] as? String)
+        XCTAssertTrue(first.hasPrefix("The reference for Liven's scene and style files:\n\n# Liven\n\nCarved, Liven's drawing manner"))
+        XCTAssertTrue(first.hasSuffix("## The rules\n\nevery line is a cut"))
+        XCTAssertFalse(first.contains("No `wobble`"))
+        XCTAssertTrue((AnthropicAPI.system(reference: "# Liven")[0]["text"] as? String)?.hasSuffix("# Liven") == true)
+        XCTAssertTrue((AnthropicAPI.system(reference: nil, manner: manner).first?["text"] as? String)?.contains("Carved") == false)
+    }
+
     func testTheRequestAsksForHighEffortWithFallbacksAndCachesTheReference() throws {
         let system = AnthropicAPI.system(reference: "# Liven")
         let body = AnthropicAPI.body(model: "claude-opus-5-5", system: system, messages: [])
@@ -89,6 +103,7 @@ final class AnthropicAPITests: XCTestCase {
         let told = try XCTUnwrap(system[2]["text"] as? String)
         XCTAssertTrue(told.contains(ClaudeCode.naming))
         XCTAssertTrue(told.contains(ClaudeCode.lettering))
+        XCTAssertTrue(told.contains(ClaudeCode.drawing))
         XCTAssertTrue(told.contains("call draw_frame"))
         XCTAssertTrue(told.contains("call take_member with its name"))
         XCTAssertTrue(told.contains("To find a face the user has not named, call list_fonts"))

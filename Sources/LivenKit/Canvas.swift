@@ -37,7 +37,8 @@ public struct Bindings {
 public final class Env {
     public let width: Double, height: Double
     public let fps: Double
-    public let style: Style
+    /// The look it is drawn in, which a built-in prop's use lays Carved's colors under (`Style.borrowCarved`).
+    public internal(set) var style: Style
     public var bindings: Bindings
     /// Where the scene file is: a `picture` shape's path is relative to it.
     public let folder: URL

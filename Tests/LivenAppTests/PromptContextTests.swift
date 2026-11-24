@@ -57,24 +57,30 @@ final class PromptContextTests: XCTestCase {
         try png(library.folder(.pictures).appendingPathComponent("lake.jpg").deletingPathExtension().appendingPathExtension("png"))
 
         let cast = CastList.read(scene: scene, library: library)
-        XCTAssertEqual(cast.text, """
-            The cast, the props, pictures and fonts this scene can use by name. This Scene's stand beside the scene file; Shared's are the library's, which every scene sees:
+        let text = try XCTUnwrap(cast.text)
+        XCTAssertTrue(text.hasPrefix("""
+            The cast, the props, pictures and fonts this scene can use by name. This Scene's stand beside the scene file; Shared's are the library's, which every scene sees; Built In's are the props Liven carries, which a scene uses by name with nothing to take:
             - `phone`: prop, This Scene; params lit = 0, water = blue; an original iPhone
             - `logo`: picture, This Scene; path `pictures/logo.png`; the company mark
             - `dot`: prop, Shared
             - `lake`: picture, Shared
-            """)
+
+            """), text)
+        // Then the built-ins, each a prop of Built In with its note.
+        let builtIn = text.components(separatedBy: "\n").dropFirst(5)
+        XCTAssertEqual(builtIn.map { $0.components(separatedBy: ";")[0] }, BuiltInProps.names.map { "- `\($0)`: prop, Built In" })
         // It goes last before the prompt, after the playhead and the selection; both connections send these lines.
         let context = PromptContext(time: 1, cast: cast)
         XCTAssertEqual(context.lines().last, cast.text)
         XCTAssertTrue(context.text(before: "add a phone").hasSuffix(cast.text! + "\n\nadd a phone"))
     }
 
+    /// A cast with no members adds no line; a scene with nothing beside it and no library still has Built In.
     func testAnEmptyCastAddsNoLine() {
         XCTAssertNil(CastList().text)
         XCTAssertEqual(PromptContext(time: 2.5).lines(), PromptContext(time: 2.5, cast: CastList()).lines())
         let nowhere = URL(fileURLWithPath: "/nowhere/card.liven")
-        XCTAssertNil(CastList.read(scene: nowhere, library: nil).text)
+        XCTAssertEqual(CastList.read(scene: nowhere, library: nil).entries.map(\.part), BuiltInProps.names.map { _ in .builtIn })
     }
 
     func testSharedPastTheLimitGoesAsNamesAndKindsAlone() {

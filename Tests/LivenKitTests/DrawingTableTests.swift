@@ -17,10 +17,11 @@ final class DrawingTableTests: XCTestCase {
     /// The built-in values are the sizes the Carved manner settled on, at 240, 96, 48 and 24 px.
     func testBuiltInValuesAreTheSizesTable() {
         let d = Style().drawing
-        for (h, line, edge, offset) in [(240.0, 6.0, 4.0, [3.0, 3.5]), (96.0, 4.0, 2.5, [2.0, 2.5]), (48.0, 3.0, 2.0, [1.5, 2.0]), (24.0, 2.0, 1.5, [1.0, 1.5])] as [(Double, Double, Double, [Double])] {
+        for (h, line, edge, offset, tone) in [(240.0, 6.0, 4.0, [3.0, 3.5], 1.0), (96.0, 4.0, 2.5, [2.0, 2.5], 0.85), (48.0, 1.5, 1.0, [0.75, 1.0], 0.7), (24.0, 1.0, 0.75, [0.5, 0.75], 0.6)] as [(Double, Double, Double, [Double], Double)] {
             XCTAssertEqual(d.line(at: h), line, "line at \(h)")
             XCTAssertEqual(d.edge(at: h), edge, "edge at \(h)")
             XCTAssertEqual(d.edgeOffset(at: h), offset, "offset at \(h)")
+            XCTAssertEqual(d.edgeTone(at: h), tone, "tone at \(h)")
         }
         XCTAssertEqual(d.detail(at: 240), 4)
         XCTAssertEqual(d.detail(at: 96), 16.0 / 6, accuracy: 1e-12)
@@ -30,10 +31,14 @@ final class DrawingTableTests: XCTestCase {
         let d = Style().drawing
         let line: Double = 4 + 2 * 64 / 144
         XCTAssertEqual(d.line(at: 160), line, accuracy: 1e-12)
-        let down: Double = 2 + 0.5 * 24 / 48
+        let down: Double = 1 + 1.5 * 24 / 48
         XCTAssertEqual(d.edgeOffset(at: 72)[1], down, accuracy: 1e-12)
         XCTAssertEqual(d.line(at: 300), 6)
-        XCTAssertEqual(d.line(at: 10), 2)
+        XCTAssertEqual(d.line(at: 10), 1)
+        XCTAssertEqual(d.edgeTone(at: 10), 0.6)
+        // A row that leaves out the tone has the top-level tone, which is 1 unless a style says otherwise.
+        XCTAssertEqual(try style("[drawing]\nedge_tone = 0.5\n[[drawing.size]]\nheight = 100\nline = 5\n").drawing.edgeTone(at: 100), 0.5)
+        XCTAssertTrue(message { _ = try style("[drawing]\nedge_tone = 2\n") }.contains("is the light edge's opacity, 0 to 1"))
     }
 
     func testAStyleOverridesKeyByKeyAndRowsWhole() throws {
@@ -53,7 +58,7 @@ final class DrawingTableTests: XCTestCase {
 
     func testRefusals() {
         XCTAssertEqual(message { _ = try style("[drawing]\nweight = 3\n") },
-                       "`style.drawing.weight` is not a key here (known: detail, edge, edge_offset, height, line, size)")
+                       "`style.drawing.weight` is not a key here (known: detail, edge, edge_offset, edge_tone, height, line, size)")
         XCTAssertEqual(message { _ = try style("[drawing]\n[[drawing.size]]\nheight = 240\nline = 5\n") },
                        "`style.drawing.size[0].height` is 240, not below `style.drawing.height` (240): a row is a smaller size")
         XCTAssertEqual(message { _ = try style("[drawing]\n[[drawing.size]]\nheight = 90\nline = 5\n[[drawing.size]]\nheight = 90\nline = 4\n") },

@@ -180,3 +180,25 @@ public enum Inserting {
         return (edit, SceneFile.Address([.key("shape"), .index(count)]))
     }
 }
+
+// MARK: Insert ▸ Prop
+
+public extension Inserting {
+    /// A prop Insert ▸ Prop offers: its name and the file a use of it is taken from, a built-in's stand-in file
+    /// (`Cast.builtInFile(named:)`) for one Liven carries.
+    struct PropChoice: Equatable {
+        public let name: String
+        public let file: URL
+    }
+
+    /// Insert ▸ Prop's props in its three parts, each in its own run and none empty: the scene's own, then Shared's
+    /// the scene has none of by name, then the built-ins the scene has none of by name, as the Cast lists them.
+    static func props(scene: URL?, library: Library?) -> [[PropChoice]] {
+        let own = scene.map { Library.props(of: $0) } ?? []
+        let shared = (library?.props ?? []).filter { prop in !own.contains { $0.name == prop.name } }
+        let parts = [own.map { PropChoice(name: $0.name, file: $0.file) },
+                     shared.map { PropChoice(name: $0.name, file: $0.file) },
+                     Cast.builtIns(besides: scene).map { PropChoice(name: $0.name, file: $0.file) }]
+        return parts.filter { !$0.isEmpty }
+    }
+}

@@ -1,6 +1,8 @@
-// The Cast, the sidebar's second tab: the members a scene can put on screen, props, pictures and fonts, in two parts.
+// The Cast, the sidebar's second tab: the members a scene can put on screen, props, pictures and fonts, in three parts.
 // "This Scene" is what stands beside the open scene (`Cast.members(of:)`); "Shared" is the library folder's
-// (`Library.members`). Each member is a picture, drawn by `LibraryPictures`, over its name and its note. The panel
+// (`Library.members`); "Built In" is the props Liven carries, less any This Scene has its own of by name
+// (`Cast.builtIns(besides:)`), which a use names with nothing copied, and whose menu offers Insert in Scene alone.
+// Each member is a picture, drawn by `LibraryPictures`, over its name and its note. The panel
 // holds no state of its own: what it shows is what the folders hold, read again whenever one of them changes, so a
 // file a person or a model adds appears. With no library folder chosen, Shared says so beside a Choose… button.
 //
@@ -22,21 +24,23 @@ final class LibraryPanel: NSView {
     /// A picture's size in points: half the pixels the engine draws it at.
     static let picture = NSSize(width: LibraryPictures.width / 2, height: LibraryPictures.height / 2)
 
-    /// The panel's two parts.
+    /// The panel's three parts.
     enum Part {
-        case scene, shared
+        case scene, shared, builtIn
 
         var title: String {
             switch self {
             case .scene: return "This Scene"
             case .shared: return "Shared"
+            case .builtIn: return "Built In"
             }
         }
     }
 
     /// A line for the window's bar: what a copy left behind, or that there was nothing to do.
     var onNotice: (String) -> Void = { _ in }
-    /// A prop to add to the scene at the center of its frame: a double-click on one of Shared, or Insert in Scene.
+    /// A prop to add to the scene at the center of its frame: a double-click on one of Shared or Built In, or Insert
+    /// in Scene.
     var onInsert: (URL) -> Void = { _ in }
     /// A picture to add to the scene at the center of its frame: a double-click on one, or Insert in Scene.
     var onInsertPicture: (URL) -> Void = { _ in }
@@ -153,6 +157,10 @@ final class LibraryPanel: NSView {
                                note("No library folder is chosen. A library holds the props, pictures and fonts every scene can use.", width: Self.width), choose]),
                 above: 10)
         }
+        let builtIns = Cast.builtIns(besides: scene)
+        if !builtIns.isEmpty {
+            add(part(.builtIn, [head(Part.builtIn.title), grid(builtIns.map { item($0, .builtIn) }, none: "")]), above: 10)
+        }
 
         let folders = library?.watched(scene: scene) ?? scene.map { [Library.propsFolder(of: $0), Cast.picturesFolder(of: $0), Cast.fontsFolder(of: $0)] } ?? []
         let watched = folders + files
@@ -224,7 +232,7 @@ final class LibraryPanel: NSView {
         view.onOpen = { [weak self] item in
             switch (item.member.kind, item.part) {
             case (.prop, .scene): self?.onEdit(item.member.file, true)
-            case (.prop, .shared): self?.onInsert(item.member.file)
+            case (.prop, .shared), (.prop, .builtIn): self?.onInsert(item.member.file)
             case (.picture, _): self?.onInsertPicture(item.member.file)
             case (.font, _): self?.onInsertFont(item.member.file)
             }
@@ -299,6 +307,7 @@ final class LibraryPanel: NSView {
         switch part {
         case .scene: return scene.map(Cast.picturesFolder(of:))
         case .shared: return library?.folder(.pictures)
+        case .builtIn: return nil
         }
     }
 
@@ -306,6 +315,7 @@ final class LibraryPanel: NSView {
         switch part {
         case .scene: return scene.map(Library.propsFolder(of:))
         case .shared: return library?.folder(.props)
+        case .builtIn: return nil
         }
     }
 
@@ -314,6 +324,7 @@ final class LibraryPanel: NSView {
         switch part {
         case .scene: return scene.map(Cast.fontsFolder(of:))
         case .shared: return library?.folder(.fonts)
+        case .builtIn: return nil
         }
     }
 
@@ -391,6 +402,8 @@ final class LibraryPanel: NSView {
             menu.addItem(i)
         }
         add("Insert in Scene", #selector(insertInScene(_:)), enabled: scene != nil)
+        // A built-in is Liven's own: there is no file to edit, rename, note or trash.
+        guard item.part != .builtIn else { return menu }
         switch member.kind {
         case .prop: add("Edit Prop", #selector(editProp(_:)))
         case .picture: add("Rename…", #selector(rename(_:)))
@@ -593,7 +606,7 @@ final class LibraryItemView: NSView, NSDraggingSource {
         about.alignment = .center
         about.lineBreakMode = .byTruncatingTail
         about.isHidden = note == nil
-        toolTip = [member.name, note, member.file.path].compactMap { $0 }.joined(separator: "\n")
+        toolTip = [member.name, note, member.builtIn ? "Built in to Liven" : member.file.path].compactMap { $0 }.joined(separator: "\n")
         let lines = NSStackView(views: [label, about])
         lines.orientation = .vertical
         lines.spacing = 1

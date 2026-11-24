@@ -33,29 +33,33 @@ public struct Style {
     /// these values key by key, and its `[[drawing.size]]` rows replace the rows here whole.
     public struct Drawing: Equatable {
         /// The values at a height below `Drawing.height`. A row that leaves out `detail`, `edge` or `edgeOffset` has
-        /// its line times the top-level value over the top-level line.
+        /// its line times the top-level value over the top-level line; one that leaves out `edgeTone` has the
+        /// top-level tone.
         public struct Row: Equatable {
             public var height: Double
             public var line: Double
             public var detail: Double?
             public var edge: Double?
             public var edgeOffset: [Double]?
-            public init(height: Double, line: Double, detail: Double? = nil, edge: Double? = nil, edgeOffset: [Double]? = nil) {
-                self.height = height; self.line = line; self.detail = detail; self.edge = edge; self.edgeOffset = edgeOffset
+            public var edgeTone: Double?
+            public init(height: Double, line: Double, detail: Double? = nil, edge: Double? = nil, edgeOffset: [Double]? = nil, edgeTone: Double? = nil) {
+                self.height = height; self.line = line; self.detail = detail; self.edge = edge; self.edgeOffset = edgeOffset; self.edgeTone = edgeTone
             }
         }
         /// What a width is read for.
-        public enum Column { case line, detail, edge }
+        public enum Column { case line, detail, edge, edgeTone }
 
         public var height = 240.0
         public var line = 6.0
         public var detail = 4.0
         public var edge = 4.0
         public var edgeOffset = [3.0, 3.5]
+        /// The light edge's opacity, 0 to 1: dimmer as a thing shrinks, since a thin bright edge reads hot.
+        public var edgeTone = 1.0
         public var sizes = [
-            Row(height: 96, line: 4, edge: 2.5, edgeOffset: [2, 2.5]),
-            Row(height: 48, line: 3, edge: 2, edgeOffset: [1.5, 2]),
-            Row(height: 24, line: 2, edge: 1.5, edgeOffset: [1, 1.5]),
+            Row(height: 96, line: 4, edge: 2.5, edgeOffset: [2, 2.5], edgeTone: 0.85),
+            Row(height: 48, line: 1.5, edge: 1, edgeOffset: [0.75, 1], edgeTone: 0.7),
+            Row(height: 24, line: 1, edge: 0.75, edgeOffset: [0.5, 0.75], edgeTone: 0.6),
         ]
 
         public init() {}
@@ -67,6 +71,7 @@ public struct Style {
                 case .line: return row?.line ?? top.line
                 case .detail: return row.map { $0.detail ?? $0.line * top.detail / top.line } ?? top.detail
                 case .edge: return row.map { $0.edge ?? $0.line * top.edge / top.line } ?? top.edge
+                case .edgeTone: return row.map { $0.edgeTone ?? top.edgeTone } ?? top.edgeTone
                 }
             }
         }
@@ -74,6 +79,7 @@ public struct Style {
         public func line(at h: Double) -> Double { value(.line, at: h) }
         public func detail(at h: Double) -> Double { value(.detail, at: h) }
         public func edge(at h: Double) -> Double { value(.edge, at: h) }
+        public func edgeTone(at h: Double) -> Double { value(.edgeTone, at: h) }
 
         /// The light edge's offset at the height `h`, read component by component as `value(_:at:)` reads a width.
         public func edgeOffset(at h: Double) -> [Double] {
@@ -97,18 +103,20 @@ public struct Style {
         /// This drawing with `t`, a `[drawing]` table, written over it.
         init(_ t: Table, over base: Drawing) throws {
             self = base
-            try t.only(["height", "line", "detail", "edge", "edge_offset", "size"])
+            try t.only(["height", "line", "detail", "edge", "edge_offset", "edge_tone", "size"])
             height = try Drawing.positive(t, "height") ?? height
             line = try Drawing.positive(t, "line") ?? line
             detail = try Drawing.positive(t, "detail") ?? detail
             edge = try Drawing.positive(t, "edge") ?? edge
             edgeOffset = try Drawing.offset(t) ?? edgeOffset
+            edgeTone = try Drawing.tone(t) ?? edgeTone
             if t.has("size") {
                 sizes = try t.tables("size").map { r in
-                    try r.only(["height", "line", "detail", "edge", "edge_offset"])
+                    try r.only(["height", "line", "detail", "edge", "edge_offset", "edge_tone"])
                     return Row(height: try r.require("height", try Drawing.positive(r, "height")),
                                line: try r.require("line", try Drawing.positive(r, "line")),
-                               detail: try Drawing.positive(r, "detail"), edge: try Drawing.positive(r, "edge"), edgeOffset: try Drawing.offset(r))
+                               detail: try Drawing.positive(r, "detail"), edge: try Drawing.positive(r, "edge"), edgeOffset: try Drawing.offset(r),
+                               edgeTone: try Drawing.tone(r))
                 }
             }
             var seen: Set<Double> = []
@@ -133,6 +141,12 @@ public struct Style {
             return v
         }
 
+        private static func tone(_ t: Table) throws -> Double? {
+            guard let v = try t.number("edge_tone") else { return nil }
+            guard v >= 0, v <= 1 else { throw LivenError("\(t.here("edge_tone")) is the light edge's opacity, 0 to 1" + t.note("edge_tone")) }
+            return v
+        }
+
         static func shown(_ x: Double) -> String { x == x.rounded() && abs(x) < 1e15 ? String(Int(x)) : "\(x)" }
 
         /// The table as a style file writes it: `[drawing]`, then each `[[drawing.size]]` row with what it states,
@@ -140,18 +154,22 @@ public struct Style {
         public func lines(_ number: (Double) -> String) -> [String] {
             func pair(_ p: [Double]) -> String { "[" + p.map(number).joined(separator: ", ") + "]" }
             var out = ["[drawing]", "height = \(number(height))", "line = \(number(line))", "detail = \(number(detail))",
-                       "edge = \(number(edge))", "edge_offset = \(pair(edgeOffset))"]
+                       "edge = \(number(edge))", "edge_offset = \(pair(edgeOffset))", "edge_tone = \(number(edgeTone))"]
             for row in sizes {
                 out += ["", "[[drawing.size]]", "height = \(number(row.height))", "line = \(number(row.line))"]
                 if let d = row.detail { out.append("detail = \(number(d))") }
                 if let e = row.edge { out.append("edge = \(number(e))") }
                 if let o = row.edgeOffset { out.append("edge_offset = \(pair(o))") }
+                if let tone = row.edgeTone { out.append("edge_tone = \(number(tone))") }
             }
             return out
         }
     }
 
     public var name = "tug"
+    /// The style's other half, by name: the night of a day look or the day of a night one, which the app switches
+    /// to in one gesture. A style names its twin with a top-level `twin`; none names no twin.
+    public var twin: String?
     public var ground = Ground()
     public var palette: [String: String] = [
         "blue": "#3b82f6", "blue-dark": "#1d4fb8", "amber": "#f59e0b", "amber-dark": "#b56a06", "green": "#22b45a",
@@ -165,6 +183,9 @@ public struct Style {
     public var drawing = Drawing()
     /// The blends a `path`, `rect` or `disc` may name as its `color` or `stroke`, by name: `[gradient.<name>]`.
     public var gradients: [String: Gradient] = [:]
+    /// The colors a built-in prop brings where the style lacks them: Carved's, by role, each a role this style's
+    /// palette does not have. A role is looked up in `palette` first and here after it; a style's own wins.
+    public internal(set) var borrowed: [String: String] = [:]
 
     public init() {}
 
@@ -172,8 +193,12 @@ public struct Style {
     public internal(set) var file: URL?
 
     public init(_ t: Table) throws {
-        try t.only(["name", "ground", "palette", "shadow", "motion", "type", "gradient", "drawing"])
+        try t.only(["name", "twin", "ground", "palette", "shadow", "motion", "type", "gradient", "drawing"])
         name = try t.string("name") ?? name
+        twin = try t.string("twin")
+        if let twin, twin == name {
+            throw LivenError("`twin` is \"\(twin)\", the style itself: a style's twin is its other half, another style")
+        }
         if let g = try t.table("ground") {
             try g.only(["color", "line", "pattern", "pitch", "line_alpha", "line_width", "to"])
             ground.color = try g.string("color") ?? ground.color
@@ -222,17 +247,37 @@ public struct Style {
     /// The color a scene asked for: a palette role, or "#rrggbb" written out.
     public func hex(_ role: String) throws -> String {
         if role.hasPrefix("#") { return role }
-        guard let h = palette[role] else {
+        guard let h = palette[role] ?? borrowed[role] else {
             throw LivenError("no color `\(role)` in the palette of style `\(name)` (it has: \(palette.keys.sorted().joined(separator: ", ")))")
         }
         return h
+    }
+
+    /// Whether `role` names a color here: the palette's, or one a built-in prop brought.
+    public func has(_ role: String) -> Bool { palette[role] != nil || borrowed[role] != nil }
+
+    /// Carved's colors laid under this style, for a built-in prop drawn in it: each role of Carved's palette the
+    /// palette lacks is borrowed, so a member loads and looks right in any look. `letter` and `edge` are the day's on
+    /// a light ground and the night's on a dark one.
+    mutating func borrowCarved() {
+        for (role, value) in Style.carvedPalette(night: Style.lightness(ground.color) < 0.5) where palette[role] == nil {
+            borrowed[role] = value as? String
+        }
+    }
+
+    /// How light a color written as hex is, from 0 to 1, by the eye's weights; a color that is not hex is 0.
+    public static func lightness(_ hex: String) -> Double {
+        let digits = hex.hasPrefix("#") ? String(hex.dropFirst()) : hex
+        guard digits.count >= 6, let v = UInt32(digits.prefix(6), radix: 16) else { return 0 }
+        let r = Double((v >> 16) & 255), g = Double((v >> 8) & 255), b = Double(v & 255)
+        return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255
     }
 
     public func color(_ role: String, _ alpha: CGFloat = 1) throws -> CGColor { rgb(try hex(role), alpha) }
 
     /// The darker tone that goes with a role: `<role>-dark` from the palette, or the role at 70%.
     public func dark(_ role: String) throws -> String {
-        if let h = palette["\(role)-dark"] { return h }
+        if let h = palette["\(role)-dark"] ?? borrowed["\(role)-dark"] { return h }
         let digits = try hex(role).dropFirst()
         let v = UInt32(digits.prefix(6), radix: 16) ?? 0
         let c = [(v >> 16) & 255, (v >> 8) & 255, v & 255].map { Int(Double($0) * 0.7) }
@@ -250,8 +295,11 @@ public struct Style {
     public static let systemFont = "system"
 
     /// The looks built into the package, which a scene names with no file: `tug`, the values written in this type,
-    /// and `liven`, Liven's own.
-    public static let builtIn = ["liven", "tug"]
+    /// `liven`, Liven's own, and Carved's two, `carved` by day and `carved-night`.
+    public static let builtIn = ["liven", "carved", "carved-night", "tug"]
+
+    /// The keys each built-in look but `tug` writes over this type's values, by name.
+    static let builtInValues: [String: [String: Any]] = ["liven": liven, "carved": carved, "carved-night": carvedNight]
 
     /// `liven`, Liven's own look, as the keys a style file would write over this type's values: a neutral dark
     /// ground with a dot grid, the palette's roles in the system's own colors (the same role names as `tug`, so
@@ -267,10 +315,58 @@ public struct Style {
         "type": ["font": FontCatalog.fallbackName],
     ]
 
+    /// Carved's palette (`docs/carved.md`, "The palette"), the same by day and by night but for `letter`, the names,
+    /// and `edge`, the light edge beside an outline, which by night is dimmed so it separates a thing from the dark
+    /// ground without glaring: the bare hide, the cut and its light edge, and the eight paints. The roles every shape
+    /// and file names that have a paint of Carved's are that paint, each dark tone the paint at 70%, so a scene
+    /// written for another look draws in Carved's colors; the rest keep `tug`'s.
+    static func carvedPalette(night: Bool) -> [String: Any] {
+        [
+            "hide": "#d39a55", "line": "#55300f", "edge": night ? "#9a7448" : "#f7dcaa", "letter": night ? "#f6efe0" : "#55300f",
+            "cobalt": "#2a55c4", "barn": "#cf3b2b", "sun": "#f4c62e", "leaf": "#2e9457",
+            "peony": "#e79ab8", "cream": "#f6efe0", "walnut": "#8a5630", "coal": "#33291f",
+            "blue": "#2a55c4", "blue-dark": "#1d3b89", "amber": "#f4c62e", "amber-dark": "#aa8a20", "yellow": "#f4c62e",
+            "red": "#cf3b2b", "green": "#2e9457", "pink": "#e79ab8", "white": "#f6efe0", "ink": "#33291f",
+        ]
+    }
+
+    /// Carved's hand at each height (`docs/carved.md`, "Sizes"): the 6 px line at 240 px, thinning to 1 px at 24,
+    /// the light edge a little over half the line, offset by about half of it, and dimmer as the thing shrinks.
+    private static let carvedDrawing: [String: Any] = [
+        "height": 240.0, "line": 6.0, "detail": 4.0, "edge": 4.0, "edge_offset": [3.0, 3.5], "edge_tone": 1.0,
+        "size": [
+            ["height": 96.0, "line": 4.0, "edge": 2.5, "edge_offset": [2.0, 2.5], "edge_tone": 0.85],
+            ["height": 48.0, "line": 1.5, "edge": 1.0, "edge_offset": [0.75, 1.0], "edge_tone": 0.7],
+            ["height": 24.0, "line": 1.0, "edge": 0.75, "edge_offset": [0.5, 0.75], "edge_tone": 0.6],
+        ] as [Any],
+    ]
+
+    /// `carved`, Carved by day: every thing cut into one plain warm ground the color of `hide`, names in the cut's
+    /// brown, no shadow, and IBM Plex Serif Bold. Its twin is `carved-night`.
+    static let carved: [String: Any] = [
+        "twin": "carved-night",
+        "ground": ["color": "#d39a55", "pattern": "plain"],
+        "palette": carvedPalette(night: false),
+        "shadow": ["alpha": 0.0],
+        "type": ["font": "IBMPlexSerif-Bold"],
+        "drawing": carvedDrawing,
+    ]
+
+    /// `carved-night`, Carved by night: the same drawings as pieces of hide lying on Liven's dark dotted ground, with
+    /// cream names and a dimmed light edge. Only the ground, `letter` and `edge` differ from `carved`, its twin.
+    static let carvedNight: [String: Any] = [
+        "twin": "carved",
+        "ground": ["color": "#1c1c1e", "line": "#3a3a3c", "pattern": "dots", "pitch": 40.0, "line_alpha": 0.7, "line_width": 1.5],
+        "palette": carvedPalette(night: true),
+        "shadow": ["alpha": 0.0],
+        "type": ["font": "IBMPlexSerif-Bold"],
+        "drawing": carvedDrawing,
+    ]
+
     /// The style a scene is drawn in: the file `<name>.toml` in `dir` (or `name` as a path), under the scene's own
-    /// `[style]` overrides. With no file to read, the name `tug` is the values written in this type and the name
-    /// `liven` is Liven's own look. A path that is not absolute is read from `folder` (a scene's own, for a path the
-    /// scene writes), or with none from the working directory.
+    /// `[style]` overrides. With no file to read, the name `tug` is the values written in this type and another
+    /// built-in's name (`liven`, `carved`, `carved-night`) is that look. A path that is not absolute is read from
+    /// `folder` (a scene's own, for a path the scene writes), or with none from the working directory.
     public static func load(name: String, dir: URL?, overrides: [String: Any], folder: URL? = nil) throws -> Style {
         var file: URL?
         if name.hasSuffix(".toml") { file = folder.map { URL(fileURLWithPath: name, relativeTo: $0).standardizedFileURL } ?? URL(fileURLWithPath: name) }
@@ -278,8 +374,8 @@ public struct Style {
         var values: [String: Any] = ["name": name]
         if let file, FileManager.default.fileExists(atPath: file.path) {
             values = deepMerge(values, try TOML.parse(try String(contentsOf: file, encoding: .utf8)))
-        } else if name == "liven" {
-            values = deepMerge(values, liven)
+        } else if let builtIn = builtInValues[name] {
+            values = deepMerge(values, builtIn)
         } else if name != "tug" {
             throw LivenError("no style `\(name)`" + (file.map { " (looked for \($0.path))" } ?? " (no styles folder given)"))
         }

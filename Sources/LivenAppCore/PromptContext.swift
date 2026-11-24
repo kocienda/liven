@@ -146,6 +146,7 @@ public struct CastList: Equatable, Sendable {
         public enum Part: String, Equatable, Sendable {
             case scene = "This Scene"
             case shared = "Shared"
+            case builtIn = "Built In"
         }
 
         public let name: String
@@ -196,16 +197,20 @@ public struct CastList: Equatable, Sendable {
         self.entries = entries
     }
 
-    /// The cast of `scene`, where there is one, and of `library`, read from their folders now.
+    /// The cast of `scene`, where there is one, and of `library`, read from their folders now, then the props Liven
+    /// carries that the scene has none of its own of by name.
     public static func read(scene: URL?, library: Library?) -> CastList {
         let own = scene.map(Cast.members(of:)) ?? []
         let shared = library?.members ?? []
-        return CastList(own.map { entry($0, .scene, scene: scene) } + shared.map { entry($0, .shared, scene: nil) })
+        let builtIn = Cast.builtIns(besides: scene)
+        return CastList(own.map { entry($0, .scene, scene: scene) } + shared.map { entry($0, .shared, scene: nil) }
+            + builtIn.map { entry($0, .builtIn, scene: nil) })
     }
 
     static func entry(_ member: CastMember, _ part: Entry.Part, scene: URL?) -> Entry {
         var params: [String] = []
-        if member.kind == .prop, let file = try? SceneFile(contentsOf: member.file) {
+        let text = Cast.builtInText(of: member.file)
+        if member.kind == .prop, let file = try? (text.map { try SceneFile(text: $0) } ?? SceneFile(contentsOf: member.file)) {
             params = Params.declared(in: file).map { "\($0.name) = \($0.fallback)" }
         }
         let path = member.kind == .picture ? scene.map { FieldValue.path(to: member.file, fromSceneAt: $0) } : nil
@@ -213,7 +218,8 @@ public struct CastList: Equatable, Sendable {
         return Entry(name: member.name, kind: member.kind, part: part, params: params, path: path, note: member.note, faces: faces, file: member.file)
     }
 
-    /// The names `@` offers: This Scene's, then Shared's that This Scene does not already have, each once.
+    /// The names `@` offers: This Scene's, then Shared's that This Scene does not already have, then the built-ins
+    /// that neither has, each once.
     public var names: [String] {
         var seen = Set<String>()
         return entries.compactMap { seen.insert($0.name).inserted ? $0.name : nil }
@@ -221,7 +227,8 @@ public struct CastList: Equatable, Sendable {
 
     /// The members `sentence` names with `@`, each once, in the order first named. A name is `@` at the start or
     /// after a space or a line break, then a member's name, then the end, a space or a mark that cannot continue a
-    /// name; where several names fit, the longest is meant, and a name This Scene and Shared share is This Scene's.
+    /// name; where several names fit, the longest is meant, and a name two parts share is the first part's: This
+    /// Scene's, then Shared's, then Built In's.
     /// An `@word` that names no member names nothing.
     public func named(in sentence: String) -> [Entry] {
         let text = sentence as NSString
@@ -248,7 +255,7 @@ public struct CastList: Equatable, Sendable {
         guard !entries.isEmpty else { return nil }
         let shared = entries.filter { $0.part == .shared }
         let brief = shared.count > Self.limit
-        var lines = ["The cast, the props, pictures and fonts this scene can use by name. This Scene's stand beside the scene file; Shared's are the library's, which every scene sees:"]
+        var lines = ["The cast, the props, pictures and fonts this scene can use by name. This Scene's stand beside the scene file; Shared's are the library's, which every scene sees; Built In's are the props Liven carries, which a scene uses by name with nothing to take:"]
         lines += entries.filter { $0.part == .scene }.map(\.line)
         if brief {
             lines.append("Shared has \(shared.count) members, more than \(Self.limit), so each is given by its name and kind alone:")
@@ -256,6 +263,7 @@ public struct CastList: Equatable, Sendable {
         } else {
             lines += shared.map(\.line)
         }
+        lines += entries.filter { $0.part == .builtIn }.map(\.line)
         return lines.joined(separator: "\n")
     }
 }

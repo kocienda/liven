@@ -7,7 +7,7 @@ import Foundation
 import LivenKit
 import Underling
 
-/// The `@` provider over a scene's cast and Shared's.
+/// The `@` provider over a scene's cast, Shared's and the props Liven carries.
 public final class CastCompletion: UnderlingCompletionProvider {
     /// The scene whose folder is This Scene; nil for a window with no scene, which offers Shared alone.
     public let scene: URL?
@@ -24,7 +24,7 @@ public final class CastCompletion: UnderlingCompletionProvider {
     }
 
     public var trigger: Character { "@" }
-    public var sections: [String] { [CastList.Entry.Part.scene.rawValue, CastList.Entry.Part.shared.rawValue] }
+    public var sections: [String] { [CastList.Entry.Part.scene.rawValue, CastList.Entry.Part.shared.rawValue, CastList.Entry.Part.builtIn.rawValue] }
 
     /// The cast as it stands now, each name once: This Scene's member where both parts have one.
     func entries() -> [CastList.Entry] {

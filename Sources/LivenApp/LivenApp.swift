@@ -364,6 +364,7 @@ enum MainMenu {
         m.addItem(.separator())
         m.addItem(item("Hide Inspector", #selector(DocumentWindowController.toggleInspector(_:)), "i", [.command, .option]))
         m.addItem(item("Expand Timeline", #selector(DocumentWindowController.toggleTimeline(_:)), "t", [.command, .option]))
+        m.addItem(item("Switch to Night", #selector(DocumentWindowController.switchDayNight(_:)), "n", [.command, .option]))
         let units = NSMenu(title: "Ruler Units")
         for u in RulerUnits.allCases {
             let i = item(u.title, #selector(DocumentWindowController.chooseRulerUnits(_:)))

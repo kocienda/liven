@@ -105,7 +105,7 @@ enum Fill {
     }
 
     static func named(_ name: String, _ style: Style, at here: String) throws -> Fill {
-        if name.hasPrefix("#") || style.palette[name] != nil { return .color(try style.color(name)) }
+        if name.hasPrefix("#") || style.has(name) { return .color(try style.color(name)) }
         if let g = style.gradients[name] { return .gradient(g, try g.cgGradient(style)) }
         throw LivenError("\(here): no color or gradient `\(name)` in style `\(style.name)` (colors: \(style.palette.keys.sorted().joined(separator: ", "))"
                          + (style.gradients.isEmpty ? "; it has no gradients)" : "; gradients: \(style.gradients.keys.sorted().joined(separator: ", ")))"))

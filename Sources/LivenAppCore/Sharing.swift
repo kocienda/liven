@@ -27,6 +27,19 @@ public enum Params {
         (props ?? scene.deletingLastPathComponent().appendingPathComponent("props")).appendingPathComponent(prop + ".toml")
     }
 
+    /// Where a use's prop is read from, as the engine finds it: its file where there is one, and with none the
+    /// stand-in file of the built-in prop of that name (`Cast.builtInFile(named:)`).
+    public static func source(of prop: String, sceneAt scene: URL, props: URL? = nil) -> URL {
+        let own = file(of: prop, sceneAt: scene, props: props)
+        if !FileManager.default.fileExists(atPath: own.path), BuiltInProps.text(prop) != nil { return Cast.builtInFile(named: prop) }
+        return own
+    }
+
+    /// The prop at `source` read: a built-in's text from its stand-in file, and any other file as it stands.
+    public static func read(_ source: URL) throws -> SceneFile {
+        try Cast.builtInText(of: source).map { try SceneFile(text: $0) } ?? SceneFile(contentsOf: source)
+    }
+
     /// The params a prop file declares, by name.
     public static func declared(in prop: SceneFile) -> [Param] {
         let params = (prop.value(at: "params") as? [String: Any]) ?? [:]

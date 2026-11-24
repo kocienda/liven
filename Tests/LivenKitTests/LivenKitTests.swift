@@ -812,7 +812,7 @@ final class LivenKitTests: XCTestCase {
         let shape = "[[shape]]\nkind = \"rect\"\nat = [0, 0]\nsize = [1, 1]\n"
         let none = message { _ = try self.staged(use, props: ["other": self.lamp]) }
         XCTAssertTrue(none.contains("`shape[0].prop`: no prop `lamp` (looked for /"), none)
-        XCTAssertTrue(none.contains("/props/lamp.toml)"), none)
+        XCTAssertTrue(none.contains("/props/lamp.toml, and among the built-in props: "), none)
         XCTAssertTrue(message { _ = try self.staged(use + "with = { lid = 2 }\n", props: ["lamp": self.lamp]) }
             .contains("`shape[0].with.lid` is not a param of the prop `lamp` (it has: glass, lit)"))
         XCTAssertTrue(message { _ = try self.staged(use, props: ["lamp": "[params]\nlit = 1\n" + shape + "color = \"$tint\"\n"]) }
@@ -822,7 +822,7 @@ final class LivenKitTests: XCTestCase {
             .contains("`prop lamp: shape[0].in` is not a key here: a prop's shape cannot have `in`, `on`, `prop` or `tuck`"))
         XCTAssertNoThrow(try self.staged(use, props: ["lamp": shape + "id = \"x\"\n"]))
         XCTAssertTrue(message { _ = try self.staged(use, props: ["lamp": "end = 2\n" + shape]) }
-            .contains("prop `lamp`: `end` is not a key here (known: about, bingo, form, height, lines, params, shape, template)"))
+            .contains("prop `lamp`: `end` is not a key here (known: about, bingo, form, height, label, lines, params, shape, template)"))
         XCTAssertTrue(message { _ = try self.staged(use + "kind = \"rect\"\n", props: ["lamp": shape]) }.contains("`shape[0].kind` is not a key here"))
         XCTAssertTrue(message { _ = try self.staged(use, props: ["lamp": shape + "radius = \"big\"\n"]) }.contains("`prop lamp: shape[0].radius`"))
         XCTAssertTrue(message { _ = try self.staged(use + "id = \"g\"\n[group.g]\nat = [0, 0]\n", props: ["lamp": shape]) }

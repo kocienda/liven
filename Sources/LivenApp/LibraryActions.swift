@@ -42,8 +42,9 @@ final class KindsMenu: NSObject, NSMenuDelegate {
 }
 
 /// Insert ▸ Prop's submenu, filled each time it opens: the front scene's own props, then Shared's that the scene
-/// has none of by that name. Choosing one adds a use of it at the center of the frame. The toolbar's Prop
-/// pull-down lists the same items, for its own window's scene.
+/// has none of by that name, then the built-ins it has none of (`Inserting.props`), each run after a separator.
+/// Choosing one adds a use of it at the center of the frame. The toolbar's Prop pull-down lists the same items, for
+/// its own window's scene.
 final class PropMenu: NSObject, NSMenuDelegate {
     static let shared = PropMenu()
 
@@ -52,17 +53,16 @@ final class PropMenu: NSObject, NSMenuDelegate {
         Self.items(for: NSDocumentController.shared.currentDocument?.fileURL).forEach(menu.addItem)
     }
 
-    /// The items for a scene: its own props, a separator, the library's it has none of by name; or "No Props".
+    /// The items for a scene: its own props, the library's it has none of by name and the built-ins it has none
+    /// of, a separator between each run; or "No Props".
     static func items(for scene: URL?) -> [NSMenuItem] {
         let menu = NSMenu()
-        let own = scene.map { Library.props(of: $0) } ?? []
-        let library = (Settings().library?.props ?? []).filter { prop in !own.contains { $0.name == prop.name } }
-        for (i, props) in [own, library].enumerated() where !props.isEmpty {
-            if i == 1, !own.isEmpty { menu.addItem(.separator()) }
+        for (i, props) in Inserting.props(scene: scene, library: Settings().library).enumerated() {
+            if i > 0 { menu.addItem(.separator()) }
             for prop in props {
                 let item = NSMenuItem(title: prop.name, action: #selector(DocumentWindowController.insertProp(_:)), keyEquivalent: "")
                 item.representedObject = prop.file
-                item.toolTip = prop.file.path
+                item.toolTip = Cast.builtInName(of: prop.file) == nil ? prop.file.path : "Built In"
                 menu.addItem(item)
             }
         }

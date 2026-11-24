@@ -245,19 +245,28 @@ public extension Library {
         case own(prop: URL, notice: String)
         /// The prop is to be copied beside the scene. Its prop file replaces nothing; a picture it carries may.
         case copy(PropCopy)
+        /// A prop Liven carries, used by name with nothing copied.
+        case builtIn(String)
 
         /// The prop's name, which the use writes.
         public var name: String {
             switch self {
             case .own(let prop, _): return prop.deletingPathExtension().lastPathComponent
             case .copy(let copy): return copy.name
+            case .builtIn(let name): return name
             }
         }
     }
 
     /// What using the prop at `prop` in `scene` takes: nothing where it is already the scene's own file, the
-    /// scene's own where it has one of that name, and otherwise a copy into `props/` beside the scene.
+    /// scene's own where it has one of that name, and otherwise a copy into `props/` beside the scene, or for a
+    /// built-in's stand-in file, nothing: the use names it.
     static func take(_ prop: URL, into scene: URL) throws -> Taking {
+        if let name = Cast.builtInName(of: prop) {
+            let own = propsFolder(of: scene).appendingPathComponent(prop.lastPathComponent)
+            guard FileManager.default.fileExists(atPath: own.path) else { return .builtIn(name) }
+            return .own(prop: own, notice: "The scene has its own `\(name)`, which is the one used in place of the built-in one.")
+        }
         let read = try PropFile(contentsOf: prop)
         let own = propsFolder(of: scene).appendingPathComponent(prop.lastPathComponent)
         if own.standardizedFileURL == prop.standardizedFileURL { return .own(prop: own, notice: "") }

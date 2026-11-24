@@ -178,10 +178,12 @@ public enum ClaudeCode {
     /// given whole at the end with the kinds of shape, the curves, `catalog`'s moves and `behaviorCatalog`'s behaviors,
     /// the very text `liven shapes`, `curves`, `moves` and `behaviors` print: the reference is far past what one read of a file holds, so a run told only where
     /// it is spends its first calls finding out what a scene is, and one that holds it writes the scene at once.
+    /// `manner` is Carved's text (`Carried.manner`), whose rules for drawing a thing (`Reference.manner`) follow the
+    /// reference, so a run draws in the manner without first reading how.
     public static func systemPrompt(scene: URL, reference: URL?, checker: URL?, pictures: URL? = nil, styles: URL? = nil, moves: URL? = nil,
                                     behaviors: URL? = nil, bingo: URL? = nil,
                                     former: [URL] = [], withheld: [String] = [], choreographies: [String] = [],
-                                    library: URL? = nil, text: String? = nil, catalog: MotionCatalog = MotionCatalog(folders: []),
+                                    library: URL? = nil, text: String? = nil, manner: String? = nil, catalog: MotionCatalog = MotionCatalog(folders: []),
                                     behaviorCatalog: BehaviorCatalog = BehaviorCatalog(folders: [])) -> String {
         let lookup = (styles.map { " --styles \($0.path)" } ?? "") + (moves.map { " --moves \($0.path)" } ?? "")
             + (behaviors.map { " --behaviors \($0.path)" } ?? "") + (bingo.map { " --bingo \($0.path)" } ?? "")
@@ -195,6 +197,7 @@ public enum ClaudeCode {
         ]
         lines.append(casting(writesFiles: true))
         lines.append(lettering)
+        lines.append(drawing)
         lines.append(scripting)
         lines.append(behaving)
         if checker != nil { lines.append(editing) }
@@ -230,6 +233,7 @@ public enum ClaudeCode {
         lines.append("Finish with one or two sentences saying what you changed.")
         if let text {
             lines.append("# The reference for a scene and a style\n\n" + Reference.writing(text))
+            if let manner { lines.append("# Carved, the drawing manner\n\n" + Reference.manner(manner)) }
             lines.append("# The kinds of shape\n\nWhat `liven shapes` prints:\n\n" + ShapeKinds.listing)
             lines.append(ClaudeCode.bingo)
             lines.append("# The curves\n\nThe curves an act's `ease` can name, as `liven curves` prints them:\n\n" + MotionCatalog.text().joined(separator: "\n"))
@@ -291,13 +295,17 @@ public enum ClaudeCode {
         let new = writesFiles
             ? "A new prop the user asks for is written as `props/<name>.toml` beside the scene, and used from there."
             : "Your tools change the scene file alone, so a new prop the user asks for is drawn as shapes in the scene."
-        return "Each message lists the cast: the props, pictures and fonts the scene can use by name. Where a member fits what the user asks for, use it rather than drawing the thing anew. A prop is used with a `[[shape]]` entry naming it in `prop`, with `at` and any params in `with`; a picture with a `picture` shape whose `path` names its file; a font with a `text` shape whose `font` is one of the faces its line names. A member of Shared stands in the library, not beside the scene: take it before you use it, and use it as the answer says; a font of Shared's draws from the library as it is, and is taken for the scene to carry it. " + new
+        return "Each message lists the cast: the props, pictures and fonts the scene can use by name. Where a member fits what the user asks for, use it rather than drawing the thing anew. A prop is used with a `[[shape]]` entry naming it in `prop`, with `at` and any params in `with`; a picture with a `picture` shape whose `path` names its file; a font with a `text` shape whose `font` is one of the faces its line names. A member of Shared stands in the library, not beside the scene: take it before you use it, and use it as the answer says; a font of Shared's draws from the library as it is, and is taken for the scene to carry it. A member of Built In is a prop Liven carries: never take it or write a file for it, but use it by name in `prop` as it is, in any style, since it brings the colors it needs; give its use `label = true` to draw its name under it, which shows at 96 px and up. A prop beside the scene of the same name is used in its place. " + new
     }
 
     /// How the AI is told to set type, the same through either connection: what `font`, `case` and a draw's `pen`
     /// take, and that a font's outlines, or a pen path worked out from them, are written out only by Convert to Paths
     /// and Convert to Pen Path, which a restricted font refuses and it never works round.
-    public static let lettering = "A `text` shape's `font` takes a face's PostScript name, such as `IBMPlexSerif-Bold`, or a family's name for its regular face; with none it is set in the style's face. Liven's type is IBM Plex, built in and the same on every Mac: Plex Sans, Sans Condensed, Serif and Mono, every weight with its italic, the regular faces named `IBMPlexSans`, `IBMPlexMono` and `IBMPlexSerif-Regular` and Sans Condensed's `IBMPlexSansCond-…`; both built-in looks set their type in `IBMPlexSans-Bold`, and a face found nowhere is drawn in it. Apple's system face, SF, is never content unless the user asks for it: then, and only then, write `font = \"system\"`. A font the user names with `&` comes with a line saying what it is and where it was found: write that name, exactly. `case` takes `upper`, `lower` or `title` and sets the letters so without changing `text`; with none they read as typed. To write type on or reveal it as handwriting, keep it a `text` shape and give it `draw`, `enter = \"write-on\"`, `enter = \"handwrite\"` or `trace`: all of them draw from the font as it is. `pen` takes only `hand`, on a `text`'s `draw` (`draw = { at = 1, dur = 2, pen = \"hand\" }`): the letters are written stroke by stroke as a hand would, with no pen path to write, and `enter = \"handwrite\"` is that as a move. Writing a text's glyphs out as `path` shapes is Convert to Paths in the app's Edit menu, or `liven outline`, which is the user's to run, and it is refused for a font whose file restricts what may be done with its outlines. When it is refused, say so and leave the text a `text` shape. Never work round a refusal, or stand in for the conversion, by writing a font's letterforms as `path` data yourself. Writing a hand-written text's pen path out as a hidden `path` it traces is Convert to Pen Path in the Edit menu, or `liven outline --pen`, also the user's to run and refused for the same fonts. When Convert to Pen Path is refused, say so and leave the text written by hand as it is. Never work round that refusal by writing the pen path as `path` data yourself."
+    public static let lettering = "A `text` shape's `font` takes a face's PostScript name, such as `IBMPlexSerif-Bold`, or a family's name for its regular face; with none it is set in the style's face. Liven's type is IBM Plex, built in and the same on every Mac: Plex Sans, Sans Condensed, Serif and Mono, every weight with its italic, the regular faces named `IBMPlexSans`, `IBMPlexMono` and `IBMPlexSerif-Regular` and Sans Condensed's `IBMPlexSansCond-…`; the `liven` look sets its type in `IBMPlexSans-Bold` and the `carved` and `carved-night` looks in `IBMPlexSerif-Bold`, and a face found nowhere is drawn in `IBMPlexSans-Bold`. Apple's system face, SF, is never content unless the user asks for it: then, and only then, write `font = \"system\"`. A font the user names with `&` comes with a line saying what it is and where it was found: write that name, exactly. `case` takes `upper`, `lower` or `title` and sets the letters so without changing `text`; with none they read as typed. To write type on or reveal it as handwriting, keep it a `text` shape and give it `draw`, `enter = \"write-on\"`, `enter = \"handwrite\"` or `trace`: all of them draw from the font as it is. `pen` takes only `hand`, on a `text`'s `draw` (`draw = { at = 1, dur = 2, pen = \"hand\" }`): the letters are written stroke by stroke as a hand would, with no pen path to write, and `enter = \"handwrite\"` is that as a move. Writing a text's glyphs out as `path` shapes is Convert to Paths in the app's Edit menu, or `liven outline`, which is the user's to run, and it is refused for a font whose file restricts what may be done with its outlines. When it is refused, say so and leave the text a `text` shape. Never work round a refusal, or stand in for the conversion, by writing a font's letterforms as `path` data yourself. Writing a hand-written text's pen path out as a hidden `path` it traces is Convert to Pen Path in the Edit menu, or `liven outline --pen`, also the user's to run and refused for the same fonts. When Convert to Pen Path is refused, say so and leave the text written by hand as it is. Never work round that refusal by writing the pen path as `path` data yourself."
+
+    /// How the AI is told to draw a thing, the same through either connection: in the scene's manner, by Carved's
+    /// rules where the scene is in it, from a member before anew, in the built-in members' shape, and checked by eye.
+    public static let drawing = "Draw in the scene's manner, the look its style gives everything on screen. A scene in `carved` or `carved-night` is in Carved, Liven's drawing manner, whose rules are given after the reference: follow them, with every line a cut in `line`, the outer outline carrying `edge = true`, parts bare `hide` or one flat paint, texture as marks struck in rows, outlines true at rest, and no put-on cheer. Before drawing a thing anew, use a built-in or cast member that is the thing or near it. A thing drawn anew in Carved is written as the built-in members are: a prop with `height` and `lines = \"scale\"`, its shapes from `path`, `rect`, `disc` and the figures with `stroke_width = \"line\"` or `\"detail\"`, its marks shed by `shed_below`, and a `[form.small]` and `[form.mark]` where it is used small. Check every face by eye, drawn at the size it is used, before you finish."
 
     /// How the AI is told which kinds of shape and which choreographies the app does not offer, the same through
     /// either connection; none when it offers every one.
@@ -395,13 +403,31 @@ public enum Reference {
               let last = lines[first...].firstIndex(of: ends) else { return text }
         return lines[first..<last].joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
     }
+
+    /// The heading of the manner's part a thing is not drawn from: what the engine does not yet do.
+    public static let gaps = "## Known gaps in the engine"
+
+    /// The part of Carved's text (`docs/carved.md`) a thing is drawn from: the whole of it before "Known gaps in the
+    /// engine", which says what the engine lacks and nothing a drawing is made by. The whole text when the heading
+    /// is not found.
+    public static func manner(_ text: String) -> String {
+        let lines = text.components(separatedBy: "\n")
+        guard let last = lines.firstIndex(of: gaps) else { return text }
+        return lines[..<last].joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
+    }
 }
 
-/// What `Liven.app` carries for the AI in its `Contents/Resources`: the reference for a scene and a style, and the
-/// `liven` command that checks one. Neither is there when the app runs unbundled, from `swift run`.
+/// What `Liven.app` carries for the AI in its `Contents/Resources`: the reference for a scene and a style, Carved's
+/// text, and the `liven` command that checks one. None is there when the app runs unbundled, from `swift run`.
 public enum Carried {
     public static func reference(in bundle: Bundle = .main) -> URL? {
         guard let url = bundle.resourceURL?.appendingPathComponent("liven.md"), FileManager.default.fileExists(atPath: url.path) else { return nil }
+        return url
+    }
+
+    /// Carved's text, `docs/carved.md`, carried beside the reference.
+    public static func manner(in bundle: Bundle = .main) -> URL? {
+        guard let url = bundle.resourceURL?.appendingPathComponent("carved.md"), FileManager.default.fileExists(atPath: url.path) else { return nil }
         return url
     }
 
@@ -662,8 +688,9 @@ public final class ClaudeCodeConnection: Connection {
     public private(set) var session = UUID()
     /// The connection's own id, which names its pictures folder; it outlives a session begun again.
     private let folder = UUID()
-    /// The reference and the checker the app carries, named in the system prompt.
+    /// The reference, the manner and the checker the app carries, given in or named in the system prompt.
     public var reference: URL?
+    public var manner: URL?
     public var checker: URL?
     private let settings: Settings
     /// Whether the session exists yet, so the next prompt resumes it rather than starting it again.
@@ -683,9 +710,10 @@ public final class ClaudeCodeConnection: Connection {
     private var pictures: URL { ClaudeCode.pictures(session: folder) }
     public var picturesFolder: URL { pictures }
 
-    public init(settings: Settings = Settings(), reference: URL? = Carried.reference(), checker: URL? = Carried.checker()) {
+    public init(settings: Settings = Settings(), reference: URL? = Carried.reference(), manner: URL? = Carried.manner(), checker: URL? = Carried.checker()) {
         self.settings = settings
         self.reference = reference
+        self.manner = manner
         self.checker = checker
     }
 
@@ -773,6 +801,7 @@ public final class ClaudeCodeConnection: Connection {
                                                   withheld: settings.offering().withheld,
                                                   choreographies: settings.offering().withheldChoreographies, library: settings.libraryFolder,
                                                   text: reference.flatMap { try? String(contentsOf: $0, encoding: .utf8) },
+                                                  manner: manner.flatMap { try? String(contentsOf: $0, encoding: .utf8) },
                                                   catalog: MotionCatalog(folders: [Library.movesFolder(of: request.scene)] + (settings.library.map { [$0.folder(.moves)] } ?? [])),
                                                   behaviorCatalog: BehaviorCatalog(folders: [Library.behaviorsFolder(of: request.scene)] + (settings.library.map { [$0.folder(.behaviors)] } ?? []))),
             ai: scene.effective(settings.aiDefaults), catalog: settings.claudeModels, allowed: scene.allowed,

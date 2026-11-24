@@ -156,15 +156,20 @@ public enum AnthropicAPI {
         ],
     ]
 
-    /// What the model is told, the reference first, then the curves and moves `catalog` holds, the behaviors
+    /// What the model is told, the reference first, with Carved's rules for drawing a thing (`manner`, cut as
+    /// `Reference.manner` cuts it) after it, then the curves and moves `catalog` holds, the behaviors
     /// `behaviors` holds and Bingo, the very text `liven curves`, `liven moves`, `liven behaviors` and `liven bingo` print: all are the same on every request, so they are cached.
     /// `withheld` is the kinds of shape the app does not offer (`Offering.withheld`), which it is told not to use, and
     /// `choreographies` the choreographies (`Offering.withheldChoreographies`).
-    public static func system(reference: String?, catalog: MotionCatalog = MotionCatalog(folders: []),
+    public static func system(reference: String?, manner: String? = nil, catalog: MotionCatalog = MotionCatalog(folders: []),
                               behaviors: BehaviorCatalog = BehaviorCatalog(folders: []), withheld: [String] = [],
                               choreographies: [String] = []) -> [[String: Any]] {
         var blocks: [[String: Any]] = []
-        if let reference { blocks.append(["type": "text", "text": "The reference for Liven's scene and style files:\n\n" + reference]) }
+        if let reference {
+            var text = "The reference for Liven's scene and style files:\n\n" + reference
+            if let manner { text += "\n\nCarved, Liven's drawing manner, which the `carved` and `carved-night` styles draw in:\n\n" + Reference.manner(manner) }
+            blocks.append(["type": "text", "text": text])
+        }
         let motion = ["The curves an act's `ease` can name:"] + MotionCatalog.text() + ["", "The named moves a shape or group can `enter`, `leave` or `accent` with:"] + MotionCatalog.text(moves: catalog.moves)
             + ["", "The behaviors a shape, prop use or group can `behave` by:"] + BehaviorCatalog.text(behaviors: behaviors.entries)
             + ["", ClaudeCode.bingo]
@@ -177,6 +182,8 @@ public enum AnthropicAPI {
             \(ClaudeCode.naming)
 
             \(ClaudeCode.lettering)
+
+            \(ClaudeCode.drawing)
 
             To find a face the user has not named, call list_fonts, with `matching` a part of its name where you know one: it lists the fonts `font` can name, those beside the scene first, then the library's, then the Mac's.
 
@@ -803,14 +810,16 @@ public final class AnthropicAPIConnection: Connection {
     public let session = UUID()
     private let settings: Settings
     private let reference: URL?
+    private let manner: URL?
     /// The conversation so far, as the API is sent it; kept with the transcript, so it goes on after the app quits.
     public var history: [[String: Any]] = []
     /// The scene's own model and effort, kept with its transcript; nil follows the defaults in Settings ▸ AI.
     public var scene: AISettings?
 
-    public init(settings: Settings = Settings(), reference: URL? = Carried.reference()) {
+    public init(settings: Settings = Settings(), reference: URL? = Carried.reference(), manner: URL? = Carried.manner()) {
         self.settings = settings
         self.reference = reference
+        self.manner = manner
     }
 
     deinit {
@@ -832,9 +841,10 @@ public final class AnthropicAPIConnection: Connection {
         do { file = try SceneFile(contentsOf: request.scene) } catch { throw ConnectionFailure("The scene does not read, so the AI cannot change it: \(error)") }
         var tools = SceneTools(file: file, options: settings.options(for: request.scene), library: settings.library)
         let text = reference.flatMap { try? String(contentsOf: $0, encoding: .utf8) }
+        let carved = manner.flatMap { try? String(contentsOf: $0, encoding: .utf8) }
         let ai = scene ?? settings.apiDefaults
         var loop = ToolLoop(history: history, model: ai.model, effort: ai.requestEffort(in: settings.apiModels)?.rawValue,
-                            system: AnthropicAPI.system(reference: text, catalog: MotionCatalog(folders: [Library.movesFolder(of: request.scene)] + (settings.library.map { [$0.folder(.moves)] } ?? [])),
+                            system: AnthropicAPI.system(reference: text, manner: carved, catalog: MotionCatalog(folders: [Library.movesFolder(of: request.scene)] + (settings.library.map { [$0.folder(.moves)] } ?? [])),
                                                         behaviors: BehaviorCatalog(folders: [Library.behaviorsFolder(of: request.scene)] + (settings.library.map { [$0.folder(.behaviors)] } ?? [])),
                                                         withheld: settings.offering().withheld, choreographies: settings.offering().withheldChoreographies))
         try await loop.run(request.prompt, scene: request.scene, context: request.context, tools: &tools, over: URLSessionStream(key: key), pictures: picturesFolder, report: report)

@@ -7,7 +7,7 @@
 #   ./build --out PATH   write the bundle to PATH (e.g. /tmp/Liven.app) instead of ./Liven.app
 #
 # One `swift build` builds both products. The bundle carries the app, the icon and Info.plist from App/ (the same ones
-# Liven.xcodeproj uses), and in Contents/Resources what the AI reads and runs: docs/liven.md and the liven command,
+# Liven.xcodeproj uses), and in Contents/Resources what the AI reads and runs: docs/liven.md, docs/carved.md and the liven command,
 # with the engine's resource bundle, liven_LivenKit.bundle, the built-in IBM Plex faces and their license, which the
 # app and the bundled liven both find there, and THIRD-PARTY-NOTICES.md, which names them. It carries no preset; Presets/
 # holds Tug's, which a user adds in Settings.
@@ -70,7 +70,7 @@ rm -rf "$OUT"
 mkdir -p "$OUT/Contents/MacOS" "$OUT/Contents/Resources"
 cp "$BIN/LivenApp" "$OUT/Contents/MacOS/Liven"
 cp "$BIN/liven" "$OUT/Contents/Resources/liven"
-cp App/AppIcon.icns docs/liven.md THIRD-PARTY-NOTICES.md "$OUT/Contents/Resources/"
+cp App/AppIcon.icns docs/liven.md docs/carved.md THIRD-PARTY-NOTICES.md "$OUT/Contents/Resources/"
 cp -R "$BIN/liven_LivenKit.bundle" "$OUT/Contents/Resources/"
 sed -e 's/\$(PRODUCT_BUNDLE_IDENTIFIER)/com.kocienda.liven/' -e 's/\$(EXECUTABLE_NAME)/Liven/' \
     App/Info.plist > "$OUT/Contents/Info.plist"

@@ -126,10 +126,10 @@ public enum Styling {
 
     // MARK: Choosing a style
 
-    /// The looks the pop-up offers as built in: `liven`, and the engine's other looks only for a scene that names
-    /// one or is drawn in it (`current`), so the engine's fallback, `tug`, is offered to a scene already in it alone.
+    /// The looks the pop-up offers as built in: `liven` and Carved's two, `carved` and `carved-night`, and `tug`,
+    /// the engine's fallback, only to a scene that names it or is drawn in it (`current`).
     public static func builtIn(current: String? = nil) -> [String] {
-        Style.builtIn.filter { $0 == "liven" || $0 == current }
+        Style.builtIn.filter { $0 != "tug" || $0 == current }
     }
 
     /// The styles the pop-up offers: every `<name>.toml` of the styles folder that reads as a style, by name, and
@@ -159,6 +159,64 @@ public enum Styling {
         Edit("Style") { file in
             if current(in: file) != name { try file.set(name, at: "style.name") }
         }
+    }
+
+    // MARK: Day and night
+
+    /// A style and its twin, each by the name the scene would write, with which of the two is the day: the one whose
+    /// ground is lighter, and the scene's own where the two are as light.
+    public struct Twins: Equatable {
+        /// The style the scene names now.
+        public var current: String
+        /// The other half, as the scene would name it.
+        public var twin: String
+        /// Whether the scene's style is the day of the two.
+        public var currentIsDay: Bool
+        public var day: String { currentIsDay ? current : twin }
+        public var night: String { currentIsDay ? twin : current }
+
+        public init(current: String, twin: String, currentIsDay: Bool) {
+            self.current = current; self.twin = twin; self.currentIsDay = currentIsDay
+        }
+    }
+
+    /// The scene's style and its twin, where the style names a twin that can be found: among the built-in looks, in
+    /// the folder of the style's own file, or in the styles folder. Nil for a style with no twin, and for a twin
+    /// found nowhere.
+    public static func twins(in file: SceneFile, styles: URL?) -> Twins? {
+        let folder = file.url?.deletingLastPathComponent()
+        guard let base = base(of: file, styles: styles), let twin = base.twin else { return nil }
+        // Beside the style's own file first, so a pair kept together outside the styles folder finds each other.
+        var places: [URL?] = []
+        if let own = base.file?.deletingLastPathComponent() { places.append(own) }
+        places.append(styles)
+        for dir in places {
+            guard let found = try? Style.load(name: twin, dir: dir, overrides: [:], folder: folder) else { continue }
+            let name: String
+            if let path = found.file, let scene = file.url {
+                name = reference(to: path, from: scene, styles: styles)
+            } else {
+                name = twin
+            }
+            let day = Style.lightness(base.ground.color) >= Style.lightness(found.ground.color)
+            return Twins(current: current(in: file), twin: name, currentIsDay: day)
+        }
+        return nil
+    }
+
+    /// The switch to the twin: `style.name` alone, the scene's own `[style]` overrides kept. Nil where the style has
+    /// no twin to switch to.
+    public static func switchToTwin(in file: SceneFile, styles: URL?) -> Edit? {
+        guard let pair = twins(in: file, styles: styles) else { return nil }
+        return Edit(pair.currentIsDay ? "Switch to Night" : "Switch to Day") { file in
+            try file.set(pair.twin, at: "style.name")
+        }
+    }
+
+    /// The switch to one half of the pair, by `day`: nothing where the scene is in that half already.
+    public static func switchTo(day: Bool, in file: SceneFile, styles: URL?) -> Edit? {
+        guard let pair = twins(in: file, styles: styles), pair.currentIsDay != day else { return nil }
+        return switchToTwin(in: file, styles: styles)
     }
 
     // MARK: What the scene overrides

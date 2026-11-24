@@ -181,7 +181,7 @@ from, and why `--style paper` redraws any scene in another look.
 second one. Every key is optional: one left out takes the value built into
 the package, which is the `tug` look.
 
-Two looks are built in. `tug` is the Shorts' look and the one a scene that
+Four looks are built in. `tug` is the Shorts' look and the one a scene that
 names no style gets, so their frames stay as posted. `liven` is the app's
 own: a near-black ground of dots at a pitch of 40, a palette of the system's
 colors, a softer shadow, and IBM Plex Sans Bold (`font =
@@ -189,14 +189,33 @@ colors, a softer shadow, and IBM Plex Sans Bold (`font =
 `[style] name = "liven"`, and a `liven.toml` in the styles folder is read in
 its place.
 
+`carved` and `carved-night` are Carved, Liven's drawing manner
+(`docs/carved.md`), by day and by night. Both carry the manner's palette
+(`hide`, `line`, `edge`, `letter` and its eight paints, with the common
+role names mapped onto them so a scene written for another look draws in
+its colors), its `[drawing]` table, no shadow and IBM Plex Serif Bold. They
+differ in the ground, `letter` and `edge` alone: by day a plain warm hide
+ground with brown names and a light edge, by night `liven`'s dark dotted
+ground with cream names and a dimmer edge, so the same drawings read as
+cuts into the hide or as pieces of hide lying on the dark. Each names the
+other as its `twin`.
+
+`twin` is a top-level key any style may carry: the name of its other half,
+the night of a day look or the day of a night one. The app switches a
+scene between a style and its twin in one gesture ("The app"), so a pair of
+your own, `dawn.toml` with `twin = "dusk"` and `dusk.toml` with `twin =
+"dawn"`, gets the same switch the built-in pair has. The engine reads the
+key and draws nothing by it.
+
 ```toml
+twin       the name of the style's other half, which the app switches to (optional)
 [ground]   color, line, pattern (grid | dots | plain | none), pitch, line_alpha, line_width, to (a second color: a gradient)
 [palette]  <role> = "#rrggbb"; "<role>-dark" is the tone a page's folded corner takes
 [shadow]   dy, blur, alpha
 [motion]   flight, tuck, clear, move (seconds), spin (the take-off tilt, in resting tilts)
 [type]     font (a face's PostScript name; IBM Plex Sans Bold by default, `system` for Apple's system bold)
 [gradient.<name>]  from, to | stops; angle | radial: a blend a path, rect or disc names as its color or stroke
-[drawing]  height, line, detail, edge, edge_offset, [[drawing.size]]: the widths a line, a detail line and the light edge are drawn at, by the size a thing is drawn
+[drawing]  height, line, detail, edge, edge_offset, edge_tone, [[drawing.size]]: the widths a line, a detail line and the light edge are drawn at, and the edge's opacity, by the size a thing is drawn
 ```
 
 `pattern = "none"` leaves the frames transparent wherever no shape is.
@@ -216,32 +235,37 @@ line = 6                  # an outline's line
 detail = 4                # a line inside an outline
 edge = 4                  # the light edge's width
 edge_offset = [3, 3.5]    # the light edge's offset, right and down, in px
+edge_tone = 1             # the light edge's opacity, 0 to 1
 
 [[drawing.size]]          # the values at a smaller height; each row's height is below `height`
 height = 96
 line = 4
 edge = 2.5
 edge_offset = [2, 2.5]
+edge_tone = 0.85          # dimmer as a thing shrinks, since a thin bright edge reads hot
 
 [[drawing.size]]
 height = 48
-line = 3
-edge = 2
-edge_offset = [1.5, 2]
+line = 1.5
+edge = 1
+edge_offset = [0.75, 1]
+edge_tone = 0.7
 
 [[drawing.size]]
 height = 24
-line = 2
-edge = 1.5
-edge_offset = [1, 1.5]
+line = 1
+edge = 0.75
+edge_offset = [0.5, 0.75]
+edge_tone = 0.6
 ```
 
 A row may leave out `detail`, `edge` and `edge_offset`: each is then the
-row's `line` times the top-level value over the top-level `line`. A style's
+row's `line` times the top-level value over the top-level `line`; one that
+leaves out `edge_tone` has the top-level tone. A style's
 `[drawing]` overrides the built-in values key by key, and its `size` rows,
 when it gives any, replace the built-in rows whole. `liven check` refuses an
 unknown key, a value at or below 0, an `edge_offset` that is not two
-numbers, a row at or above `height`, and two rows of one height. A thing
+numbers, an `edge_tone` outside 0 to 1, a row at or above `height`, and two rows of one height. A thing
 outside a prop is drawn at the top-level values; how a prop's size chooses
 its widths is under "Props".
 
@@ -1035,7 +1059,41 @@ name as they would in a scene; each use has its own, which the scene knows
 as `<use>/<id>` (`phone#1/screen`), so two uses never share one.
 
 Props are looked for in `props/` beside the scene file, or in the folder
-given as `--props <dir>` (`props:` to `loadDrawing`).
+given as `--props <dir>` (`props:` to `loadDrawing`), then among the
+built-in props; the first of the name wins, so a `props/clock.toml` beside
+the scene stands in for the built-in `clock`.
+
+**The built-in props.** Liven carries a cast of its own, prop files as text
+in the engine (`Sources/LivenKit/BuiltInProps.swift`), as the built-in
+moves and behaviors are, drawn in the Carved manner (`docs/carved.md`):
+everyday things (`document`, `folder`, `clock`, `lock`), people
+(`neighbor`, `baker`, `uncle`, `kid`), animals (`rooster`, `dog`, `cat`,
+`flamingo`), tech (`laptop`, `code`, `robot`, `chip`) and glyphs (`arrow`,
+`check`, `cross`, `heart`, `face`, each taking its paint through a `paint`
+param). A scene uses one as it uses any prop, `prop = "clock"`, with no
+file beside it; `liven check clock`, `still` and `render` draw one standing
+alone by its bare name where no file has that name. Each has its full form
+at its `height`, a `[form.small]` for 48 px and a `[form.mark]` for 24
+("A prop's sizes"), and the glyphs are the examples a new sign or emoji is
+made from.
+
+A built-in member draws in any style. Where a scene uses one and its style
+lacks a color the member names, the scene borrows that role from Carved's
+palette, beside the style's own rather than in it, so the member loads and
+looks right in a `liven` or `tug` scene; a role the style does define wins.
+The borrowed `letter` and `edge` are the night's on a dark ground and the
+day's on a light one. The borrow is the scene's: a shape of your own naming
+`cobalt` in a scene that uses a built-in member draws, and in a scene with
+none it is refused as any color the palette lacks is.
+
+**A member's name.** A prop may carry a top-level `label`, the word it is
+known by (the built-ins carry theirs, `label = "clock"`), and a
+use asks for it with `label = true`: the word is drawn in capitals, tracked
+wide, in the style's face and its `letter` color, centered under the lowest
+point the prop's shapes reach. It is 19 px tall at a use 240 px tall and
+up, 10 px at 96, read linearly between, and left out below 96, where it
+could not be read. A use that does not ask draws no name; a prop with no
+`label` has none to draw, and `label = true` on it is refused.
 
 A `picture` in a prop names its file from the prop's own folder, not the
 scene's: `path = "art/badge.png"` in `props/badge.toml` is
@@ -1190,15 +1248,21 @@ The lines follow the style's `[drawing]` ("A style"). In a prop with
 `lines = "scale"` and a `height`, a shape drawn at height `H` has the
 line, edge and edge offset the style gives at `H`, and never thinner than
 its own scaled down; in one with no `height` its lines are simply scaled.
+A prop taller than the style's `[drawing]` height (240 built in) is the
+one exception, for its line: drawn smaller than it is made, its line is
+floored as a 240 px thing at the same scale would be, in the proportion
+240 is of its own height. A person 416 px tall keeps lines as fine for its
+height as it is drawn with, so at 96 px its head, 30 px across, is not
+blocked up by the line a thing 96 px tall would take.
 With the built-in values, a shape with `stroke_width = "line"` and
 `edge = true` in the lock above is drawn:
 
-| Use `size` | Form | Scale | Line | Edge width | Edge offset |
-|---|---|---|---|---|---|
-| 240 | full | 1 | 6 | 4 | [3, 3.5] |
-| 96 | full | 0.4 | 4 | 2.5 | [2, 2.5] |
-| 48 | small | 1 | 3 | 2 | [1.5, 2] |
-| 24 | mark | 1 | 2 | 1.5 | [1, 1.5] |
+| Use `size` | Form | Scale | Line | Edge width | Edge offset | Edge tone |
+|---|---|---|---|---|---|---|
+| 240 | full | 1 | 6 | 4 | [3, 3.5] | 1 |
+| 96 | full | 0.4 | 4 | 2.5 | [2, 2.5] | 0.85 |
+| 48 | small | 1 | 1.5 | 1 | [0.75, 1] | 0.7 |
+| 24 | mark | 1 | 1 | 0.75 | [0.5, 0.75] | 0.6 |
 
 A `dash`, a `core_width` and a rect's `radius` follow the scale with the
 line. In a prop with `lines = "frame"`, the default, every line is drawn at
@@ -2180,8 +2244,12 @@ and `shadow`, `hide` and `lock`; `liven shapes` lists them.
 
 A mark the list lacks is a new type in
 `Sources/LivenKit/Shapes/` and one line in `ShapeKinds`,
-written once and then free to every scene. Before that, try `symbol` or
-`picture`.
+written once and then free to every scene. Before that, draw it: a thing
+the kinds lack is drawn from `path`, `rect`, `disc` and the figures
+(`line`, `arc`, `polygon` and `star`), or taken from the cast, which has
+a prop for many a thing. A `picture` is for a photograph or supplied art,
+never a stand-in for a drawing. A `symbol` comes last, for an interface
+glyph a scene quotes on purpose.
 
 #### A path
 
@@ -2485,9 +2553,10 @@ size = [240, 240]
 
 A `text` is one line of type, as tall as its box. It is set in the style's
 face (`[type] font`) unless it names its own. Liven's content is set in IBM
-Plex, which is built in: both built-in looks set their type in Plex Sans
-Bold, and a face that cannot be found, the style's or a fallback's, is
-drawn in Plex Sans Bold too. Apple's system face (SF) is drawn only where a
+Plex, which is built in: the `tug` and `liven` looks set their type in Plex
+Sans Bold and the `carved` and `carved-night` looks in Plex Serif Bold, and
+a face that cannot be found, the style's or a fallback's, is drawn in Plex
+Sans Bold. Apple's system face (SF) is drawn only where a
 scene or a style asks for it by name, as `system`:
 
 ```toml
@@ -2933,8 +3002,9 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     file's other rate shown as one more item marked as the file's, so opening
     a file never changes it), `end` with the
     scene's length under it, the style as a pop-up of the styles folder's
-    styles (`liven · built-in` first, where the folder has no file of that
-    name; the engine's other look, `tug`, is listed as built in only for a
+    styles (`liven · built-in`, `carved · built-in` and `carved-night ·
+    built-in` first, each where the folder has no file of that
+    name; the engine's fourth look, `tug`, is listed as built in only for a
     scene that names it or is drawn in it, and otherwise only as the
     library's file of that name, which installing the Tug preset leaves), which
     writes `style.name`, with "Choose Library Folder…" as its last item, and
@@ -2950,7 +3020,13 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   - *The Style tab* edits the look for this scene alone: every control
     writes one key of the scene's own `[style]` overrides (`style.palette.blue`,
     `style.shadow.blur`), never the style file, so no other scene changes.
-    It holds the style's name; Ground (color, a second color for a
+    It holds the style's name; Day and Night at its head, whenever the
+    scene's style names a `twin` that can be found (among the built-in looks,
+    beside the style's own file or in the styles folder), a two-segment control that
+    writes the other's name into `style.name` as one undo step and keeps the
+    scene's overrides, which is also View ▸ Switch to Night or Switch to Day
+    (⌥⌘N) and the toolbar's Day and Night item, each reading which way it
+    goes; Ground (color, a second color for a
     gradient, pattern, pitch, and the line's color, alpha and width);
     Palette (a row per role with a color well and its hex, the `-dark` tone
     beside its role, and Add Role; a role is removed only where the scene's
@@ -3405,10 +3481,12 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   where it was hidden. The canvas, the timeline under it and the inspector
   have the rest of the window.
 - **The Cast.** The sidebar's Cast tab lists the members a scene can put
-  on screen, props, pictures and fonts, in two parts: "This Scene", what stands
+  on screen, props, pictures and fonts, in three parts: "This Scene", what stands
   beside the open scene (its `props/`, its `pictures/`, its `fonts/`, and any image its
-  shapes already name from elsewhere in its folder), and "Shared", the
-  library folder's `props/`, `pictures/` and `fonts/`. Each member is a picture over
+  shapes already name from elsewhere in its folder), "Shared", the
+  library folder's `props/`, `pictures/` and `fonts/`, and "Built In", the
+  props Liven carries ("Props"), less any This Scene has its own prop of by
+  name, since that is the one its uses draw. Each member is a picture over
   its name and its note: a prop drawn by the engine with its params'
   defaults in the style the scene names (the built-in look where the prop
   does not draw in that one), a picture as its image, a font as its name
@@ -3458,11 +3536,15 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   everything, and selects it. Dropped anywhere else in the window it goes
   to the center of the frame, which is also where a double-click on a prop
   of "Shared", "Insert in Scene" from a prop's menu, and Insert, "Prop"
-  put one. A prop is content, so the scene gets its own copy first,
+  put one; Insert's Prop menu lists This Scene's props, then Shared's, then
+  the built-ins, as the Cast does. A prop is content, so the scene gets its own copy first,
   `props/<name>.toml` beside it with the pictures the prop names, and draws
   with `liven` anywhere; a later change to Shared's original does not
   move it. Where the scene already has a prop of that name, that is the one
-  used, and the bar says so when the two differ. It is one edit: `end` is
+  used, and the bar says so when the two differ. A built-in has no file to
+  copy: its use is written by name alone, and a use of it draws anywhere
+  Liven draws. Its use shows its params in the inspector and has no Edit
+  Prop, and Save As… carries nothing for it. It is one edit: `end` is
   written by Insert's rule, with the prop's own length where its acts set
   a still moving and run longer than 4 seconds. Undo takes the use out and
   leaves the copy.
@@ -3679,9 +3761,9 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   params; a name that is more than one, such as `bounce`, says each.
   Every prompt also carries the cast: one line a member, its name, its kind, its part,
   a prop's params with their defaults, a scene picture's `path` and its note,
-  so "add a phone" finds the member named `phone`. Past 100 members Shared is
+  so "add a phone" finds the member named `phone`; Built In is always sent, so the list is never empty. Past 100 members Shared is
   sent by name and kind alone. Typing `@` in the prompt offers the cast's
-  names in the same list, under This Scene and Shared with each member's kind,
+  names in the same list, under This Scene, Shared and Built In with each member's kind,
   note and picture, narrowed as the word is typed and taken, left and drawn
   as a chip as a `!` name is. The sentence is sent as typed, and each member it names
   with `@` (`@logo`, `@lamp post`, the longest name that fits) gets a line
@@ -3910,10 +3992,11 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   On first use the app chooses Claude Code if it is installed and signed in,
   else the API if a key is set; with neither, the assistant says "Set up an
   AI connection to use the prompt" beside a button to the AI pane. The app
-  carries this reference (`liven.md`) and the `liven` command in its
-  resources, and both connections are told to read the one and check with
-  the other, and to give every shape and group they make an `id` that says
-  what it is (see "Names").
+  carries this reference (`liven.md`), Carved's text (`carved.md`) and the
+  `liven` command in its resources, and both connections are given the
+  reference's part on writing a scene and the manner's rules for drawing a
+  thing, told to check with the command, and told to give every shape and
+  group they make an `id` that says what it is (see "Names").
 
 ## Stills and posters
 

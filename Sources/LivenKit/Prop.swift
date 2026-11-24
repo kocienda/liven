@@ -12,8 +12,10 @@ public struct PropFile {
     public let pictures: [String]
     /// The prop's note, its top-level `about`: one line saying what it is. Nil where it has none.
     public let about: String?
+    /// The word a use with `label = true` draws under the prop, its top-level `label`. Nil where it has none.
+    public let label: String?
     /// The keys a prop file holds at its top level.
-    static let keys = ["about", "bingo", "form", "height", "lines", "params", "shape", "template"]
+    static let keys = ["about", "bingo", "form", "height", "label", "lines", "params", "shape", "template"]
 
     /// Whether the file at `url` is a prop rather than a scene: a `.toml` in a folder named `props`, or one whose
     /// text has a top-level `params`. A file that does not parse is no prop.
@@ -61,6 +63,7 @@ public struct PropFile {
         self.params = params.keys.sorted()
         self.pictures = pictures
         self.about = values["about"] as? String
+        self.label = values["label"] as? String
     }
 
     /// Refuses a prop file's top-level key that is none of `keys`, an `about` that is not a string, a `height` that
@@ -71,6 +74,9 @@ public struct PropFile {
         }
         if let about = values["about"], !(about is String) {
             throw LivenError("prop `\(name)`: `about` is one line of text, in quotes")
+        }
+        if let label = values["label"], !((label as? String).map { !$0.isEmpty } ?? false) {
+            throw LivenError("prop `\(name)`: `label` is the word a use with `label = true` draws under it, in quotes")
         }
         if let height = values["height"], !((Table.double(height) ?? 0) > 0) {
             throw LivenError("prop `\(name)`: `height` is the height in pixels it is drawn at, a number above 0")
@@ -149,8 +155,9 @@ public struct PropFile {
 /// A `picture` in a prop names its file from the prop's folder, not the scene's, so a prop and its pictures are
 /// copied together and draw the same in every scene.
 enum Props {
-    /// What a use may say: the prop, a name for its group, its params, the height it is drawn at, and a group's keys.
-    static let useKeys = ["prop", "id", "with", "size"] + Scene.groupKeys
+    /// What a use may say: the prop, a name for its group, its params, the height it is drawn at, whether its label
+    /// is drawn under it, and a group's keys.
+    static let useKeys = ["prop", "id", "with", "size", "label"] + Scene.groupKeys
     /// What a prop's shape may not say: places belong to the scene that uses it.
     static let refused = ["in", "on", "prop", "tuck"]
 
@@ -248,6 +255,7 @@ enum Props {
                 continue
             }
             try use.only(useKeys)
+            let labeled = try use.bool("label")
             if name.isEmpty || name.contains("/") || name.contains(".") {
                 throw LivenError("\(use.here("prop")): a prop's name is its file's name without `.toml`, with no dot and no slash")
             }
@@ -256,12 +264,18 @@ enum Props {
                 let text: String
                 if let alone = env.alone, alone.name == name {
                     text = alone.text
-                } else {
-                    guard let read = try? String(contentsOf: url, encoding: .utf8) else {
-                        throw LivenError("\(use.here("prop")): no prop `\(name)` (looked for \(url.path))")
-                    }
+                    // A member drawn alone as Liven carries it brings Carved's colors as its use in a scene does.
+                    if BuiltInProps.text(name) == alone.text { env.style.borrowCarved() }
+                } else if let read = try? String(contentsOf: url, encoding: .utf8) {
                     text = read
                     env.sources.append(url)
+                } else if let builtIn = BuiltInProps.text(name) {
+                    // The scene's own of the name wins; with none, the member Liven carries, in Carved's colors
+                    // where the scene's style has none of its own.
+                    text = builtIn
+                    env.style.borrowCarved()
+                } else {
+                    throw LivenError("\(use.here("prop")): no prop `\(name)` (looked for \(url.path), and among the built-in props: \(BuiltInProps.names.joined(separator: ", ")))")
                 }
                 let values: [String: Any]
                 do { values = try TOML.parse(text) } catch { throw LivenError("prop `\(name)` (\(url.path)): \(error)") }
@@ -498,8 +512,66 @@ enum Props {
                 out.forms.append(form?.name)
                 out.copies.append(m.copy)
             }
+            // The prop's name under it, where the use asks for it and is drawn 96 px tall or more.
+            if labeled {
+                guard let word = files[name]!["label"] as? String else {
+                    throw LivenError("\(use.here("label")): the prop `\(name)` carries no `label`, the word a use's `label = true` draws")
+                }
+                if drawnHeight.map({ $0 >= Props.labelLeast }) ?? true {
+                    let scale = Table.double(groupValues["scale"]).map(abs) ?? 1
+                    out.shapes.append(Table(Props.label(word, drawn: drawnHeight, scale: scale, below: kept.map(\.values), style: env.style, group: group),
+                                            path: "\(use.path).label"))
+                    out.indices.append(nil)
+                    out.forms.append(form?.name)
+                    out.copies.append(nil)
+                }
+            }
         }
         return out
+    }
+
+    /// The least height a use's label is drawn at: below it a member's name is too small to read, so it is left out.
+    static let labelLeast = 96.0
+
+    /// A use's label: the prop's word in capitals, tracked wide, in `letter`, centered under the lowest point its
+    /// shapes reach: a path's lowest point, and any other shape's box. Its type is 19 px tall in the frame at 240 px
+    /// and up and 10 px at 96, read linearly between (`docs/carved.md`, "Sizes"), stands its own height below that
+    /// point, and is written in the prop's space at `scale`, the scale the use is drawn at.
+    static func label(_ word: String, drawn: Double?, scale: Double, below shapes: [[String: Any]], style: Style, group: String) -> [String: Any] {
+        let h = drawn ?? 240
+        let px = h >= 240 ? 19 : h <= 96 ? 10 : 10 + 9 * (h - 96) / 144
+        let tall = px / max(scale, 0.0001)
+        var bottom = 0.0
+        for s in shapes {
+            guard let at = s["at"] as? [Any], at.count == 2, let y = Table.double(at[1]) else { continue }
+            let size = s["size"] as? [Any]
+            let tall = size.flatMap { $0.count == 2 ? Table.double($0[1]) : nil } ?? Table.double(s["size"]) ?? 0
+            // A path's own points, mapped from its box to its size: the lowest a control or an end reaches.
+            if s["kind"] as? String == "path", let d = s["d"] as? String, let path = try? PathData(parsing: d),
+               let box = s["box"] as? [Any], box.count == 2, let boxTall = Table.double(box[1]), boxTall > 0 {
+                var low = -Double.infinity
+                for sub in path.subpaths {
+                    low = max(low, Double(sub.start.y))
+                    for seg in sub.segments {
+                        switch seg {
+                        case .line(let p): low = max(low, Double(p.y))
+                        case .quad(let c, let p): low = max(low, Double(c.y), Double(p.y))
+                        case .cubic(let c1, let c2, let p): low = max(low, Double(c1.y), Double(c2.y), Double(p.y))
+                        }
+                    }
+                }
+                if low.isFinite {
+                    bottom = max(bottom, y + (low - boxTall / 2) * tall / boxTall)
+                    continue
+                }
+            }
+            bottom = max(bottom, y + tall / 2)
+        }
+        // The day's brown or the night's cream, from the palette or the colors a built-in brought; a style with
+        // neither names its letters in its own ink or white, whichever reads on its ground.
+        let color = style.has("letter") ? "letter" : Style.lightness(style.ground.color) < 0.5 ? "white" : "ink"
+        return ["kind": "text", "text": word.uppercased(), "color": color, "tracking": 180, "in": group,
+                "at": [0, bottom + tall + tall / 2], "size": [tall * 24, tall]]
     }
 
     /// What list a param's default makes it the sample of: a non-empty list of rows, words or points. Nil for any

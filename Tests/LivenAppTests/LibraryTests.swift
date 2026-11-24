@@ -131,7 +131,9 @@ final class LibraryTests: XCTestCase {
     func testAnEmptyLibraryListsNothingAndMakesNothing() throws {
         XCTAssertEqual(library.props, [])
         XCTAssertEqual(library.templates, [])
-        XCTAssertEqual(library.styles, [StyleChoice(name: "liven", title: "liven · built-in", file: nil)])
+        XCTAssertEqual(library.styles, [StyleChoice(name: "liven", title: "liven · built-in", file: nil),
+                                        StyleChoice(name: "carved", title: "carved · built-in", file: nil),
+                                        StyleChoice(name: "carved-night", title: "carved-night · built-in", file: nil)])
         XCTAssertEqual(Library.props(of: scene), [])
         XCTAssertFalse(exists(library.folder))
         XCTAssertEqual(library.watched(scene: scene).map(\.lastPathComponent), ["props", "pictures", "styles", "templates", "moves", "fonts", "behaviors", "bingo", "props", "pictures", "moves", "fonts", "behaviors", "bingo"])
@@ -158,7 +160,7 @@ final class LibraryTests: XCTestCase {
 
         try write("[ground]\npattern = \"plain\"\n", to: styles.appendingPathComponent("chalk.toml"))
         try write("[ground]\npattern = \"wavy\"\n", to: styles.appendingPathComponent("broken.toml"))
-        XCTAssertEqual(library.styles.map(\.title), ["liven · built-in", "chalk"])
+        XCTAssertEqual(library.styles.map(\.title), ["liven · built-in", "carved · built-in", "carved-night · built-in", "chalk"])
 
         try FileManager.default.createDirectory(at: templates, withIntermediateDirectories: true)
         try FileManager.default.copyItem(at: package.appendingPathComponent("Examples/hello.toml"), to: templates.appendingPathComponent("hello.toml"))
