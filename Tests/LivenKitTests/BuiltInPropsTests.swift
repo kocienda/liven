@@ -29,6 +29,37 @@ final class BuiltInPropsTests: XCTestCase {
         s.actors.compactMap { ($0.shape as? Word)?.text }
     }
 
+    /// No built-in redraws an outline by morphing its `d`: a moving thing is redrawn by the style's wobble.
+    func testNoBuiltInFakesAWobbleByMorphing() throws {
+        func movesSettingD(_ v: Any, _ path: String) -> [String] {
+            if let t = v as? [String: Any] {
+                var out: [String] = []
+                if let move = t["move"] {
+                    let acts = (move as? [[String: Any]]) ?? [(move as? [String: Any]) ?? [:]]
+                    if acts.contains(where: { $0["d"] != nil }) { out.append(path) }
+                }
+                for (k, sub) in t where k != "move" { out += movesSettingD(sub, "\(path).\(k)") }
+                return out
+            }
+            if let a = v as? [Any] { return a.enumerated().flatMap { movesSettingD($0.element, "\(path)[\($0.offset)]") } }
+            return []
+        }
+        // The walk finds a morph where one is written, in a list of acts or a lone one.
+        let faked = try SceneFile(text: "[template.body]\nkind = \"path\"\nmove = [{ at = 0, dur = 0.1, d = \"M 0 0 L 1 1\" }]\n\n[[shape]]\nkind = \"path\"\nmove = { at = 0, dur = 1, d = \"M 0 0 L 2 2\" }\n")
+        XCTAssertEqual(movesSettingD(try XCTUnwrap(faked.value(at: try SceneFile.Address(parsing: "template"))), "template"), ["template.body"])
+        XCTAssertEqual(movesSettingD(try XCTUnwrap(faked.value(at: try SceneFile.Address(parsing: "shape"))), "shape"), ["shape[0]"])
+        var checked = 0
+        for name in BuiltInProps.names {
+            let file = try SceneFile(text: try XCTUnwrap(BuiltInProps.text(name)))
+            for key in ["shape", "template", "form", "group"] {
+                guard let v = file.value(at: try SceneFile.Address(parsing: key)) else { continue }
+                XCTAssertEqual(movesSettingD(v, key), [], name)
+                checked += 1
+            }
+        }
+        XCTAssertGreaterThan(checked, BuiltInProps.names.count, "every built-in's shapes and templates were read")
+    }
+
     func testABuiltInIsFoundFromASceneWithNoPropsFolder() throws {
         XCTAssertFalse(FileManager.default.fileExists(atPath: scratch.appendingPathComponent("props").path))
         let s = try scene()

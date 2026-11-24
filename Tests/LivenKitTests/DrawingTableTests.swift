@@ -58,7 +58,7 @@ final class DrawingTableTests: XCTestCase {
 
     func testRefusals() {
         XCTAssertEqual(message { _ = try style("[drawing]\nweight = 3\n") },
-                       "`style.drawing.weight` is not a key here (known: detail, edge, edge_offset, edge_tone, height, line, size)")
+                       "`style.drawing.weight` is not a key here (known: detail, edge, edge_offset, edge_tone, height, line, size, wobble)")
         XCTAssertEqual(message { _ = try style("[drawing]\n[[drawing.size]]\nheight = 240\nline = 5\n") },
                        "`style.drawing.size[0].height` is 240, not below `style.drawing.height` (240): a row is a smaller size")
         XCTAssertEqual(message { _ = try style("[drawing]\n[[drawing.size]]\nheight = 90\nline = 5\n[[drawing.size]]\nheight = 90\nline = 4\n") },
@@ -69,6 +69,18 @@ final class DrawingTableTests: XCTestCase {
         // A smaller top height takes the built-in rows above it with it only when the style gives rows of its own.
         XCTAssertEqual(message { _ = try style("[drawing]\nheight = 90\n") },
                        "`style.drawing.size[0].height` is 96, not below `style.drawing.height` (90): a row is a smaller size")
+    }
+
+    /// `wobble` is how far a moving outline strays: 0 unless a style says, refused below 0, and one value of the look,
+    /// never a size row's.
+    func testWobbleIsOneValueOfTheLook() throws {
+        XCTAssertEqual(Style().drawing.wobble, 0)
+        XCTAssertEqual(try style("[drawing]\nwobble = 2.5\n").drawing.wobble, 2.5)
+        XCTAssertEqual(try style("[drawing]\nwobble = 0\n").drawing.wobble, 0)
+        XCTAssertEqual(message { _ = try style("[drawing]\nwobble = -1\n") },
+                       "`style.drawing.wobble` is how far a moving outline strays, in pixels, not below 0")
+        XCTAssertEqual(message { _ = try style("[drawing]\n[[drawing.size]]\nheight = 90\nline = 5\nwobble = 2\n") },
+                       "`style.drawing.size[0].wobble` is not a key here (known: detail, edge, edge_offset, edge_tone, height, line)")
     }
 
     private func bytes(_ stroke: String, style: String = "") throws -> Data {

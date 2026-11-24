@@ -147,6 +147,9 @@ public final class Scene: Drawing {
         var hide = false
         /// `lock = true`: the app does not pick or drag it. It draws as if the key were not there.
         var lock = false
+        /// `wobble = false`: its outline, and that of anything in it, is drawn true while it moves, in a style whose
+        /// `[drawing] wobble` would bend it.
+        var wobble = true
         /// Its `opacity` at rest, 0 to 1: every alpha its acts give is multiplied by the opacity it stands at.
         var opacity = 1.0
         /// Its `skew` at rest, in degrees.
@@ -250,6 +253,11 @@ public final class Scene: Drawing {
     /// before the first shape, not hidden, of the group or prop use it is directly in, or before itself when it is in
     /// none, so no edge lies over a neighboring part.
     private(set) var edgeStarts: [Int: [Int]] = [:]
+    /// Per shape, the thing a hand redraws it with while it moves: the outermost prop use above it, else the group
+    /// it is in, else itself. Empty in a style whose `wobble` is 0.
+    private(set) var wobbleThing: [Int: Target] = [:]
+    /// Per thing a hand redraws, every shape under it, hidden or not, whose motion sets how far its outlines stray.
+    private(set) var wobbleMembers: [Target: [Int]] = [:]
     /// The simulation as far as it is worked out, read through `store` under `storeLock`.
     var published: SimulationStore?
     let storeLock = NSLock()
@@ -268,9 +276,9 @@ public final class Scene: Drawing {
 
     static let glow = 0.3
     /// The keys every shape takes, beside its kind's own.
-    public static let shapeKeys = ["kind", "like", "id", "at", "corner", "size", "tilt", "skew", "pivot", "opacity", "index", "shadow", "in", "on", "clip", "trace", "trace_width", "fly", "appear", "enter", "move", "accent", "draw", "tuck", "exit", "leave", "blink", "type", "hide", "lock", "each", "frame", "physics", "echo", "behave"]
+    public static let shapeKeys = ["kind", "like", "id", "at", "corner", "size", "tilt", "skew", "pivot", "opacity", "index", "shadow", "in", "on", "clip", "trace", "trace_width", "fly", "appear", "enter", "move", "accent", "draw", "tuck", "exit", "leave", "blink", "type", "hide", "lock", "wobble", "each", "frame", "physics", "echo", "behave"]
     /// The keys a group takes, and with `prop`, `id` and `with` a prop's use.
-    public static let groupKeys = ["at", "tilt", "skew", "scale", "opacity", "in", "on", "clip", "trace", "trace_width", "fit", "fly", "appear", "enter", "move", "accent", "exit", "leave", "blink", "hide", "lock", "each", "frame", "physics", "echo", "behave", "clock"]
+    public static let groupKeys = ["at", "tilt", "skew", "scale", "opacity", "in", "on", "clip", "trace", "trace_width", "fit", "fly", "appear", "enter", "move", "accent", "exit", "leave", "blink", "hide", "lock", "wobble", "each", "frame", "physics", "echo", "behave", "clock"]
     /// The keys of a shape's `frame`, in the order they are worked out; a group's has no `size`, being sized by `scale`.
     public static let frameKeys = ["at", "size", "tilt", "opacity"]
 
@@ -1040,7 +1048,7 @@ public final class Scene: Drawing {
             groups.append(Actor(
                 name: groupNames[i], shape: nil, x: r.x, y: r.y, w: r.w, h: r.h, tilt: r.tilt, index: 0, shadow: false,
                 enter: try readEnter(r.table, x: r.x, y: r.y, group: true, base: r.address), moves: try readMoves(r.table, aspect: nil, group: true, base: r.address, track: track), accents: try readAccents(r.table, group: true, base: r.address), tuck: nil, exit: try readExit(r.table, group: true, base: r.address), parent: r.parent, clip: try clipShape(r.table, own: nil), trace: try traceShape(r.table, own: nil), blink: try readBlink(r.table), prop: groupProps[i], address: r.address,
-                hide: try r.table.bool("hide"), lock: try r.table.bool("lock"), opacity: try Scene.opacity(r.table) ?? 1, skewX: r.skewX, skewY: r.skewY, copy: r.copy, frame: try Scene.readFrame(r.table, group: true), physics: try Scene.readPhysics(r.table, copy: r.copy, time: time), echo: try Scene.readEcho(r.table), clock: try Clock.read(r.table, path: r.label, time: time)))
+                hide: try r.table.bool("hide"), lock: try r.table.bool("lock"), wobble: try r.table.bool("wobble", or: true), opacity: try Scene.opacity(r.table) ?? 1, skewX: r.skewX, skewY: r.skewY, copy: r.copy, frame: try Scene.readFrame(r.table, group: true), physics: try Scene.readPhysics(r.table, copy: r.copy, time: time), echo: try Scene.readEcho(r.table), clock: try Clock.read(r.table, path: r.label, time: time)))
             groups[groups.count - 1].lines = groupLines[i]
             // A prop's use with no `id` is named for its prop and its count, `phone#1`; drawn alone it is written nowhere.
             guard r.address != nil else { continue }
@@ -1079,7 +1087,7 @@ public final class Scene: Drawing {
                 name: "\(r.kind) \(n + 1)", shape: shape, x: r.x, y: r.y, w: r.w, h: r.h, tilt: r.tilt,
                 index: try s.number("index", or: Double(n)), shadow: try s.bool("shadow", or: true),
                 enter: enter, moves: moves, accents: try readAccents(s, group: false, base: r.address, shape: shape, kind: r.kind), draws: try readDraws(s, shape: shape, kind: r.kind, base: r.address, traced: traced.contains(n)), tuck: tuck, exit: exit, parent: r.parent, clip: try clipShape(s, own: n), trace: try traceShape(s, own: n), operands: try operands(s, shape, own: n), blink: try readBlink(s), type: try readType(s, characters: shape.characters), address: r.address, kind: r.kind,
-                hide: try s.bool("hide"), lock: try s.bool("lock"), opacity: try Scene.opacity(s) ?? 1, skewX: r.skewX, skewY: r.skewY, pivot: r.pivot, copy: r.copy, frame: try Scene.readFrame(s, group: false), physics: try Scene.readPhysics(s, copy: r.copy, time: time), echo: try Scene.readEcho(s)))
+                hide: try s.bool("hide"), lock: try s.bool("lock"), wobble: try s.bool("wobble", or: true), opacity: try Scene.opacity(s) ?? 1, skewX: r.skewX, skewY: r.skewY, pivot: r.pivot, copy: r.copy, frame: try Scene.readFrame(s, group: false), physics: try Scene.readPhysics(s, copy: r.copy, time: time), echo: try Scene.readEcho(s)))
             // A prop's shapes are the prop file's to name, and take no `id` in the scene.
             if r.address != nil, r.parent.flatMap({ groupProps[$0] }) == nil, first(r) {
                 if let id = try s.string("id") {
@@ -1238,6 +1246,23 @@ public final class Scene: Drawing {
         for (e, a) in actors.enumerated() where (a.shape as? Outlined)?.paint.edge == true && !hidden(a) {
             let start = a.parent.flatMap { g in actors.indices.first { isUnder($0, group: g) && !hidden(actors[$0]) } } ?? e
             edgeStarts[start, default: []].append(e)
+        }
+        if env.style.drawing.wobble > 0 {
+            for n in actors.indices {
+                var thing = actors[n].parent.map(Target.group) ?? .shape(n)
+                var up = actors[n].parent
+                while let g = up {
+                    if groups[g].prop != nil { thing = .group(g) }
+                    up = groups[g].parent
+                }
+                wobbleThing[n] = thing
+            }
+            for thing in Set(wobbleThing.values) {
+                switch thing {
+                case .shape(let n): wobbleMembers[thing] = [n]
+                case .group(let g): wobbleMembers[thing] = actors.indices.filter { isUnder($0, group: g) }
+                }
+            }
         }
     }
 
@@ -1658,7 +1683,7 @@ public final class Scene: Drawing {
 
     /// A shape's outline in the frame at `t`, as it stands then, and the rule it is filled by; nil while it is not in
     /// the frame. A morphing path's is its outline now, and a boolean path's what its operands make.
-    func frameOutline(_ n: Int, _ t: Double) -> (path: CGPath, rule: CGPathFillRule)? {
+    func frameOutline(_ n: Int, _ t: Double, wobbled: Bool = false, memo: WobbleMemo? = nil) -> (path: CGPath, rule: CGPathFillRule)? {
         guard let outlined = actors[n].shape as? Outlined, let (p, _) = framePose(actors[n], t) else { return nil }
         var rule = CGPathFillRule.winding
         var path = p.path ?? outlined.outline(w: p.w, h: p.h, geometry: lineScale(actors[n], p, t).geometry)
@@ -1668,6 +1693,8 @@ public final class Scene: Drawing {
             rule = shape.op == nil ? shape.rule : .winding
             if let o = p.outline { path = shape.outline(o, w: p.w, h: p.h) }
         }
+        // Bent by the hand its body is drawn by, before it is placed, so its edge, a clip and a trace bend as it does.
+        if wobbled, let hand = wobble(n, at: t, memo: memo) { path = hand.displace(path) }
         var place = p.isPlain ? CGAffineTransform(translationX: p.x, y: p.y).rotated(by: p.tilt * .pi / 180) : p.frameMatrix(group: false)
         guard let placed = path.copy(using: &place) else { return nil }
         return (placed, rule)
@@ -1842,19 +1869,21 @@ public final class Scene: Drawing {
     /// how many times its size the whole frame is drawn: `ctx` is already scaled by it, and since a shadow's
     /// offset and blur are not, every shadow is multiplied by it here.
     func paint(_ ctx: CGContext, _ t: Double, ground: Double, shadowScale: Double, scale: Double = 1) throws {
+        // One memo of the things' motion for this frame, made here and never shared with another frame's drawing.
+        let memo = env.style.drawing.wobble > 0 ? WobbleMemo() : nil
         try MomentMemo.during(hasMoments) { for (n, a) in actors.enumerated() {
             // A hidden thing, or one in a hidden group, draws nothing: not its shape, not its cell's light.
             if hidden(a) { continue }
             // Its echoes, and those of each group whose first shape drawn it is, behind it, each under its own gate.
             for i in echoStarts[n] ?? [] {
-                try paintEcho(ctx, groups[i].echo!, of: groups[i], actors.indices.filter { isUnder($0, group: i) && !hidden(actors[$0]) }, at: t, ground: ground, shadowScale: shadowScale, scale: scale)
+                try paintEcho(ctx, groups[i].echo!, of: groups[i], actors.indices.filter { isUnder($0, group: i) && !hidden(actors[$0]) }, at: t, ground: ground, shadowScale: shadowScale, scale: scale, memo: memo)
             }
-            if let echo = a.echo { try paintEcho(ctx, echo, of: a, [n], at: t, ground: ground, shadowScale: shadowScale, scale: scale) }
+            if let echo = a.echo { try paintEcho(ctx, echo, of: a, [n], at: t, ground: ground, shadowScale: shadowScale, scale: scale, memo: memo) }
             // The light edges of its group's shapes, each behind every shape of the group.
             for e in edgeStarts[n] ?? [] {
                 ShadowGate.enterBeside()
                 defer { ShadowGate.leave() }
-                paintEdge(ctx, e, at: t)
+                paintEdge(ctx, e, at: t, memo: memo)
             }
             // What casts a shadow is drawn alone (`ShadowGate`): the style's shadow, a cell's light, and a shape
             // that is not composited, which may cast its own.
@@ -1876,7 +1905,7 @@ public final class Scene: Drawing {
                     ctx.restoreGState()
                 }
             }
-            try paintShape(ctx, a, at: t, ground: ground, shadowScale: shadowScale, scale: scale)
+            try paintShape(ctx, a, at: t, ground: ground, shadowScale: shadowScale, scale: scale, memo: memo)
         } }
     }
 
@@ -1884,11 +1913,11 @@ public final class Scene: Drawing {
     /// moved by the style's edge offset in the frame (the light comes from one side, however the thing is turned) and
     /// stroked in the palette's `edge` at the style's edge width, or at its own stroke's width where it has no fill,
     /// with its own cap and join, clipped as the shape is and faded with it. Nothing while the shape is not drawn.
-    func paintEdge(_ ctx: CGContext, _ n: Int, at t: Double) {
+    func paintEdge(_ ctx: CGContext, _ n: Int, at t: Double, memo: WobbleMemo? = nil) {
         let a = actors[n]
         guard let outlined = a.shape as? Outlined, let (p, _) = framePose(a, t), p.alpha > 0, !dark(a, t), typed(a, t) != 0 else { return }
         let share = drawn(a, t)
-        guard share > 0, var (path, _) = frameOutline(n, t) else { return }
+        guard share > 0, var (path, _) = frameOutline(n, t, wobbled: true, memo: memo) else { return }
         if share < 1 {
             guard let part = PathMeasure(path).trimmed(to: share) else { return }
             path = part
@@ -1898,7 +1927,7 @@ public final class Scene: Drawing {
         guard let color = try? env.style.color("edge", p.alpha * lines.tone) else { return }
         ctx.saveGState()
         defer { ctx.restoreGState() }
-        guard clip(ctx, a, t) else { return }
+        guard clip(ctx, a, t, memo: memo) else { return }
         ctx.translateBy(x: lines.offset[0], y: lines.offset[1])
         ctx.addPath(path)
         ctx.setLineWidth(paint.fill == nil ? paint.width * lines.frame : lines.edge)
@@ -1918,7 +1947,7 @@ public final class Scene: Drawing {
     /// `count` down to 1, the farthest first, each faded by `(count + 1 − j) / (count + 1)` with `fade`, with no style
     /// shadow, each under the gate its own shape is drawn under. Under a clock the gap is the thing's own time, looked
     /// back through `sceneMoment` as `ago` looks, so a trail and a follower of the same number agree at any speed.
-    func paintEcho(_ ctx: CGContext, _ echo: Echo, of owner: Actor, _ shapes: [Int], at t: Double, ground: Double, shadowScale: Double, scale: Double) throws {
+    func paintEcho(_ ctx: CGContext, _ echo: Echo, of owner: Actor, _ shapes: [Int], at t: Double, ground: Double, shadowScale: Double, scale: Double, memo: WobbleMemo? = nil) throws {
         let lt = owner.underClock ? ownTime(owner, t) : t
         for j in stride(from: echo.count, through: 1, by: -1) {
             let fade = echo.fade ? Double(echo.count + 1 - j) / Double(echo.count + 1) : 1
@@ -1927,14 +1956,14 @@ public final class Scene: Drawing {
             for n in shapes {
                 if drawnAlone(actors[n]) { ShadowGate.enterAlone() } else { ShadowGate.enterBeside() }
                 defer { ShadowGate.leave() }
-                try paintShape(ctx, actors[n], at: then, ground: ground, shadowScale: shadowScale, scale: scale, fade: fade, castsShadow: false)
+                try paintShape(ctx, actors[n], at: then, ground: ground, shadowScale: shadowScale, scale: scale, fade: fade, castsShadow: false, memo: memo)
             }
         }
     }
 
     /// What a shape's kind is handed to draw itself at scene time `t`, standing at `p`: its times on its own clock, so
     /// a `wave` or a `mark` inside a looping group starts its loop again each pass, and `Crop` reads its own leaving.
-    func shapeFrame(_ a: Actor, _ p: Pose, since: Double?, at t: Double, shown: Int?, scale: Double) -> ShapeFrame {
+    func shapeFrame(_ a: Actor, _ p: Pose, since: Double?, at t: Double, shown: Int?, scale: Double, memo: WobbleMemo? = nil) -> ShapeFrame {
         var land = 0.0
         if case .fly(let e) = a.enter { land = e.land } else if case .appear(let e) = a.enter { land = e.at }
         let characters = a.shape?.characters ?? 0
@@ -1944,7 +1973,77 @@ public final class Scene: Drawing {
             frame.lines = l.handed
             frame.geometry = l.geometry
         }
+        if case .shape(let n)? = a.target { frame.wobble = wobble(n, at: t, memo: memo) }
         return frame
+    }
+
+    /// The amounts a frame's things are redrawn by, kept for one `paint` call on one thread, so a thing's many
+    /// outlines read its motion once. Never kept on the scene, which frames on several threads share.
+    final class WobbleMemo {
+        struct Key: Hashable { var thing: Target, t: Double }
+        var amounts: [Key: Double] = [:]
+    }
+
+    /// The hand shape `n` is redrawn by at `t`: how far its outline strays, which shape it is and which redraw the
+    /// frame is in. Nil in a style whose `wobble` is 0, for a shape that is not outlined, and for one that says
+    /// `wobble = false` or is in a group or prop use that does. The amplitude is the
+    /// style's value times how much its thing is moving, from 0 at rest to 1 at a brisk motion, times the factor its
+    /// lines are drawn at in its own space, where the bend is made.
+    func wobble(_ n: Int, at t: Double, memo: WobbleMemo?) -> Wobble? {
+        let value = env.style.drawing.wobble
+        guard value > 0, actors[n].shape is Outlined, let thing = wobbleThing[n], actors[n].wobble, !above(actors[n]).contains(where: { !groups[$0].wobble }) else { return nil }
+        let step = Wobble.step(at: t, fps: env.fps)
+        guard let (p, _) = framePose(actors[n], t) else { return Wobble(amplitude: 0, seed: Double(n), step: Double(step)) }
+        let key = WobbleMemo.Key(thing: thing, t: t)
+        let amount: Double
+        if let kept = memo?.amounts[key] { amount = kept } else {
+            amount = wobbleAmount(thing, at: t)
+            memo?.amounts[key] = amount
+        }
+        return Wobble(amplitude: amount == 0 ? 0 : value * amount * lineScale(actors[n], p, t).handed, seed: Double(n), step: Double(step))
+    }
+
+    /// How much a thing is moving at `t`, from 0 to 1: the briskest of its shapes' speed, turn and change of size
+    /// over the redraw before the one `t` is in, held for the whole redraw, and 0 in a frame where none of its shapes
+    /// has moved in the last quarter frame. Every pose it reads is at or before `t`, so a still and a bake that has
+    /// reached `t` are never asked for a later moment.
+    func wobbleAmount(_ thing: Target, at t: Double) -> Double {
+        guard t > 0, let members = wobbleMembers[thing] else { return 0 }
+        let fps = env.fps
+        struct Stand { var x: Double, y: Double, tilt: Double, size: Double }
+        func stand(_ m: Int, _ time: Double) -> Stand? {
+            guard let (p, _) = framePose(actors[m], time) else { return nil }
+            let k = p.frameMatrix(group: false)
+            let size = sqrt(abs(p.w * p.h)) * sqrt(abs(Double(k.a * k.d - k.b * k.c)))
+            return Stand(x: Double(k.tx), y: Double(k.ty), tilt: p.tilt, size: size)
+        }
+        func turn(_ a: Double, _ b: Double) -> Double {
+            var d = (b - a).truncatingRemainder(dividingBy: 360)
+            if d > 180 { d -= 360 } else if d < -180 { d += 360 }
+            return abs(d)
+        }
+        func logSize(_ a: Stand, _ b: Stand) -> Double { a.size > 0 && b.size > 0 ? abs(log(b.size / a.size)) : 0 }
+        // The rest gate: true again the moment it stops.
+        let epsilon = 0.25 / fps
+        let moving = members.contains { m in
+            guard let a = stand(m, max(0, t - epsilon)), let b = stand(m, t) else { return false }
+            return hypot(b.x - a.x, b.y - a.y) > 0.001 || turn(a.tilt, b.tilt) > 0.001 || logSize(a, b) > 1e-5
+        }
+        guard moving else { return 0 }
+        let k = Wobble.step(at: t, fps: fps)
+        let start = Wobble.start(of: k, fps: fps), span = Double(Wobble.hold(fps: fps)) / fps
+        let times = [max(0, start - span), max(0, start - span / 2), start]
+        var amount = 0.0
+        for m in members {
+            let stands = times.map { stand(m, $0) }
+            for i in 0..<2 {
+                let dt = times[i + 1] - times[i]
+                guard dt > 0, let a = stands[i], let b = stands[i + 1] else { continue }
+                let v = hypot(b.x - a.x, b.y - a.y) / dt, w = turn(a.tilt, b.tilt) / dt, s = logSize(a, b) / dt
+                amount = max(amount, v / Wobble.brisk.speed, w / Wobble.brisk.turn, s / Wobble.brisk.scale)
+            }
+        }
+        return min(1, amount)
     }
 
     /// The widths a shape's lines and light edge are drawn at, at `t`, standing at `p`.
@@ -2003,7 +2102,7 @@ public final class Scene: Drawing {
 
     /// One shape as it stands at `t`, clipped and traced as it is then: nothing while it is not in the frame, dark
     /// or not yet typed. `fade` multiplies its alpha; `castsShadow` false draws it with no style shadow.
-    func paintShape(_ ctx: CGContext, _ a: Actor, at t: Double, ground: Double, shadowScale: Double, scale: Double, fade: Double = 1, castsShadow: Bool = true) throws {
+    func paintShape(_ ctx: CGContext, _ a: Actor, at t: Double, ground: Double, shadowScale: Double, scale: Double, fade: Double = 1, castsShadow: Bool = true, memo: WobbleMemo? = nil) throws {
         let shadow = env.style.shadow
         guard let shape = a.shape, let (posed, since) = a.parent == nil ? pose(a, t) : framePose(a, t) else { return }
         var p = posed
@@ -2012,9 +2111,9 @@ public final class Scene: Drawing {
         // A typing line: nothing of it before its first character, and once whole it is an untyped line.
         let shown = typed(a, t)
         if shown == 0 { return }
-        let frame = shapeFrame(a, p, since: since, at: t, shown: shown, scale: scale)
+        let frame = shapeFrame(a, p, since: since, at: t, shown: shown, scale: scale, memo: memo)
         ctx.saveGState()
-        if !clip(ctx, a, t) {
+        if !clip(ctx, a, t, memo: memo) {
             ctx.restoreGState()
             return
         }
@@ -2059,7 +2158,7 @@ public final class Scene: Drawing {
     /// every group's, each the named shape's outline stroked `trace_width` wide as far as that shape's `draw` has
     /// reached. False when a clipping or traced shape is not in the frame, or none of a traced line is drawn yet,
     /// which leaves nothing of the actor to draw.
-    func clip(_ ctx: CGContext, _ a: Actor, _ t: Double) -> Bool {
+    func clip(_ ctx: CGContext, _ a: Actor, _ t: Double, memo: WobbleMemo? = nil) -> Bool {
         var masks = a.clip.map { [$0] } ?? []
         var lines = a.trace.map { [$0] } ?? []
         var up = a.parent
@@ -2069,13 +2168,13 @@ public final class Scene: Drawing {
             up = groups[i].parent
         }
         for n in masks {
-            guard let (path, rule) = frameOutline(n, t) else { return false }
+            guard let (path, rule) = frameOutline(n, t, wobbled: true, memo: memo) else { return false }
             ctx.addPath(path)
             ctx.clip(using: rule)
         }
         for (n, width) in lines {
             let share = drawn(actors[n], t)
-            guard share > 0, var (path, _) = frameOutline(n, t) else { return false }
+            guard share > 0, var (path, _) = frameOutline(n, t, wobbled: true, memo: memo) else { return false }
             if share < 1 {
                 guard let part = PathMeasure(path).trimmed(to: share) else { return false }
                 path = part

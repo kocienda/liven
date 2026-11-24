@@ -15,12 +15,13 @@ extension Figure {
     func extent(_ f: ShapeFrame, _ env: Env) -> CGRect? {
         let box = (f.path ?? outline(w: f.w, h: f.h)).boundingBox
         guard !box.isNull, !box.isInfinite else { return nil }
-        let reach = paint.at(f).reach
+        let reach = paint.at(f).reach + (f.wobble?.amplitude ?? 0)
         return box.insetBy(dx: -reach, dy: -reach)
     }
 
     func draw(_ ctx: CGContext, _ f: ShapeFrame, _ env: Env) throws {
-        let path = f.path ?? outline(w: f.w, h: f.h)
+        let base = f.path ?? outline(w: f.w, h: f.h)
+        let path = f.wobble.map { $0.displace(base) } ?? base
         let paint = self.paint.at(f)
         paint.fill(ctx, path, rule: .winding, w: f.w, h: f.h)
         paint.stroke(ctx, path, w: f.w, h: f.h, drawn: f.drawn)

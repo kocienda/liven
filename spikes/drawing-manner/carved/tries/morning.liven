@@ -1,6 +1,6 @@
 # Carved, moving, by night: three things together and overlapping. The sun comes up behind the hill, the
-# rooster on the fence crows at 1.5 s, and the neighbor jumps. The rooster's outline is redrawn while it
-# crows (the faked wobble, in its prop) and is true again at rest.
+# rooster on the fence crows at 1.5 s, and the neighbor jumps. Every outline is redrawn by the style's
+# wobble while its thing moves, and is true again at rest.
 
 size = [1920, 1080]
 end = 3.6

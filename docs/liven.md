@@ -215,7 +215,7 @@ twin       the name of the style's other half, which the app switches to (option
 [motion]   flight, tuck, clear, move (seconds), spin (the take-off tilt, in resting tilts)
 [type]     font (a face's PostScript name; IBM Plex Sans Bold by default, `system` for Apple's system bold)
 [gradient.<name>]  from, to | stops; angle | radial: a blend a path, rect or disc names as its color or stroke
-[drawing]  height, line, detail, edge, edge_offset, edge_tone, [[drawing.size]]: the widths a line, a detail line and the light edge are drawn at, and the edge's opacity, by the size a thing is drawn
+[drawing]  height, line, detail, edge, edge_offset, edge_tone, wobble, [[drawing.size]]: the widths a line, a detail line and the light edge are drawn at, and the edge's opacity, by the size a thing is drawn, and how far a moving outline strays
 ```
 
 `pattern = "none"` leaves the frames transparent wherever no shape is.
@@ -236,6 +236,7 @@ detail = 4                # a line inside an outline
 edge = 4                  # the light edge's width
 edge_offset = [3, 3.5]    # the light edge's offset, right and down, in px
 edge_tone = 1             # the light edge's opacity, 0 to 1
+wobble = 0                # how far a moving outline strays, in px at `height`; 0 is none
 
 [[drawing.size]]          # the values at a smaller height; each row's height is below `height`
 height = 96
@@ -265,9 +266,18 @@ leaves out `edge_tone` has the top-level tone. A style's
 `[drawing]` overrides the built-in values key by key, and its `size` rows,
 when it gives any, replace the built-in rows whole. `liven check` refuses an
 unknown key, a value at or below 0, an `edge_offset` that is not two
-numbers, an `edge_tone` outside 0 to 1, a row at or above `height`, and two rows of one height. A thing
+numbers, an `edge_tone` outside 0 to 1, a `wobble` below 0, a `wobble` in a row, a row at or above `height`, and two rows of one height. A thing
 outside a prop is drawn at the top-level values; how a prop's size chooses
 its widths is under "Props".
+
+`wobble` is a hand's redrawing, in motion only. While a thing moves, turns
+or scales, every outline it draws, its light edge and its core with it, is
+bent by up to `wobble` pixels, the more the faster it goes, and redrawn about
+eight times a second, held between. At rest the outline is true. The bend is
+worked out from the frame's time alone, so a scene draws the same on every
+render. It is one value of the look, stated at `height` and scaled as a line
+is, so a row takes none. `carved` and `carved-night` set 3; every other
+built-in look sets 0, which is none.
 
 A scene overrides its style under `[style]`, key by key, and those overrides
 win over whatever style is named, on the command line too. A gradient is the
@@ -382,7 +392,10 @@ use's prop, in the app, in `liven render` and `liven still`, and in every
 export. It keeps its place in the draw order and its times in the schedule,
 so the timeline still shows it. `lock = true` changes no pixel: the app
 will not select, drag or paste on a locked thing, nor on anything in a
-locked group, until it is unlocked. Each is `true` or `false`, and a
+locked group, until it is unlocked. `wobble = false` keeps an outline true
+while its thing moves, in a style whose `[drawing] wobble` would bend it
+(`wobble` under "A style" above), and for everything in a group or a
+prop's use that says it. Each is `true` or `false`, and a
 template may say either for the shapes that take it.
 
 ### The acts, in order
@@ -876,7 +889,7 @@ at = [0, 0]                # on the group's origin
 size = [340, 680]
 ```
 
-A group takes `at`, `tilt`, `scale`, `in` (or `on` and `fit`, below), `clip`, `hide`, `lock` and `clock` (a time of its own for what is inside it, "Clocks" below), and the acts `fly`, `appear`,
+A group takes `at`, `tilt`, `scale`, `in` (or `on` and `fit`, below), `clip`, `hide`, `lock`, `wobble` and `clock` (a time of its own for what is inside it, "Clocks" below), and the acts `fly`, `appear`,
 `move`, `accent`, `exit` and `blink`. In a group's `fly`, `appear` and `move`, `scale` is the
 group's own, so its children grow about its origin; its `move` takes no
 `size`, `morph` or `stagger`. A child keeps its own acts, which run in the
@@ -1035,7 +1048,7 @@ fly = { land = 0.5, from = [1000, 0], flight = 0.5 }
 The entry becomes a group and the prop's shapes as its children, where the
 entry stands, so the prop keeps its place in the draw order. Beside `prop`,
 `id` and `with`, the use takes what a group takes (`at`, `tilt`, `scale`,
-`in`, `on`, `fit`, `hide`, `lock`, `clock`, `fly`, `appear`, `move`, `accent`, `exit`, `blink`), and `size`, the height it is drawn at, for a prop that states its `height` ("A prop's sizes" below). The group is
+`in`, `on`, `fit`, `hide`, `lock`, `wobble`, `clock`, `fly`, `appear`, `move`, `accent`, `exit`, `blink`), and `size`, the height it is drawn at, for a prop that states its `height` ("A prop's sizes" below). The group is
 named by `id`, or `<prop>#1`, `<prop>#2`, … for the uses of a prop that give
 none; `liven check` lists it as `group phone (prop phone)`.
 
@@ -2240,7 +2253,7 @@ does not read. A formula that breaks at some frame names its use:
 
 Every shape also takes the keys that place and time it (`at` or `corner`,
 `size`, `tilt`, `skew`, `pivot`, `opacity`, `in`, `on`, `clip`, the acts)
-and `shadow`, `hide` and `lock`; `liven shapes` lists them.
+and `shadow`, `hide`, `lock` and `wobble`; `liven shapes` lists them.
 
 A mark the list lacks is a new type in
 `Sources/LivenKit/Shapes/` and one line in `ShapeKinds`,

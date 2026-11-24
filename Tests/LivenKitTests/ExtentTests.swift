@@ -16,11 +16,12 @@ final class ExtentTests: XCTestCase {
     }
 
     /// The shape drawn alone about the middle of a canvas, with no layer about it, leaves no mark outside its extent.
-    func assertInside(_ shape: String, w: Double, h: Double, file: StaticString = #filePath, line: UInt = #line) throws {
+    func assertInside(_ shape: String, w: Double, h: Double, wobble: Wobble? = nil, file: StaticString = #filePath, line: UInt = #line) throws {
         let s = try scene("[[shape]]\n\(shape)\nat = [450, 300]\n")
         let actor = s.actors[0]
         let kind = try XCTUnwrap(actor.shape, file: file, line: line)
-        let frame = ShapeFrame(w: w, h: h, alpha: 1, morph: 0, sinceLand: 0, t: 0, land: 0, gone: .infinity, restW: w, typed: nil)
+        var frame = ShapeFrame(w: w, h: h, alpha: 1, morph: 0, sinceLand: 0, t: 0, land: 0, gone: .infinity, restW: w, typed: nil)
+        frame.wobble = wobble
         let box = try XCTUnwrap(kind.extent(frame, s.env), "no extent", file: file, line: line)
         let ctx = try makeCanvas(900, 600)
         ctx.translateBy(x: 450, y: 300)
@@ -59,6 +60,13 @@ final class ExtentTests: XCTestCase {
         try assertInside("kind = \"window\"\nsize = [300, 200]", w: 300, h: 200)
         // A pill's word is centered in its room, and one too long for it runs past the capsule at both ends.
         try assertInside("kind = \"pill\"\nword = \"a word a good deal wider than its pill\"\nsize = [220, 80]", w: 220, h: 80)
+        // An outline a hand bends strays no farther than its extent says.
+        let hand = Wobble(amplitude: 8, seed: 3, step: 5)
+        try assertInside("kind = \"rect\"\ncolor = \"blue\"\nstroke = \"white\"\nstroke_width = 12\nsize = [300, 120]", w: 300, h: 120, wobble: hand)
+        try assertInside("kind = \"disc\"\ncolor = \"pink\"\nsize = [200, 140]", w: 200, h: 140, wobble: hand)
+        try assertInside("kind = \"path\"\nd = \"M 0 0 L 40 15 L 0 30 Z\"\nbox = [40, 30]\ncolor = \"blue\"\nsize = [120, 90]", w: 120, h: 90, wobble: hand)
+        try assertInside("kind = \"text\"\ntext = \"fjord Qyg Ålesund\"\nsize = 90", w: 600, h: 90, wobble: hand)
+        try assertInside("kind = \"star\"\npoints = 5\ncolor = \"blue\"\nsize = [200, 200]", w: 200, h: 200, wobble: hand)
     }
 
     /// `frames` of a drawing drawn on many threads at once, each `times` over, are the frames drawn alone.
@@ -80,12 +88,44 @@ final class ExtentTests: XCTestCase {
 
     /// Every frame of a scene drawn on many threads at once is the frame drawn alone.
     func testFramesDrawnAtOnceAreTheFramesDrawnOneAtATime() throws {
-        for name in ["bounce.liven", "fireworks.liven", "chirp.toml", "beads.liven", "spinner.liven", "walk.liven", "chart.liven", "leaderboard.liven", "narration.liven", "carved.liven"] {
+        for name in ["bounce.liven", "fireworks.liven", "chirp.toml", "beads.liven", "spinner.liven", "walk.liven", "chart.liven", "leaderboard.liven", "narration.liven", "carved.liven", "wobble.liven"] {
             let drawing = try loadDrawing(scene: package.appendingPathComponent("Examples").appendingPathComponent(name))
             let frames = stride(from: 0, to: drawing.frames, by: max(1, drawing.frames / 24)).map { Double($0) / drawing.env.fps }
             // Each frame three times over, so the same moment is also drawn by two threads together.
             try assertAtOnce(drawing, name, frames: frames, times: 3)
         }
+    }
+
+    /// A Carved scene's moving outlines, bent by a hand, are the same drawn beside other frames as drawn alone.
+    func testAWobblingSceneDrawnAtOnceIsTheSceneDrawnAlone() throws {
+        let text = """
+            size = [480, 320]
+            fps = 30
+            end = 2
+
+            [style]
+            name = "carved"
+
+            [[shape]]
+            kind = "path"
+            d = "M 0 20 C 10 0 50 0 60 20 C 70 40 30 60 0 40 Z"
+            box = [60, 60]
+            size = [120, 120]
+            color = "cobalt"
+            stroke = "line"
+            at = [100, 160]
+            move = { at = 0, dur = 1, to = [380, 160] }
+
+            [[shape]]
+            prop = "rooster"
+            size = 96
+            at = [60, 80]
+            move = { at = 0.2, dur = 1.2, to = [420, 80], tilt = 30 }
+
+            """
+        let drawing = try loadDrawing(text: text, at: package.appendingPathComponent("Examples/hello.toml"))
+        let frames = stride(from: 0, to: drawing.frames, by: 3).map { Double($0) / drawing.env.fps }
+        try assertAtOnce(drawing, "wobble", frames: frames, times: 3)
     }
 
     /// A shadow is drawn right while another thread fills translucent shapes under a clip, which Core Graphics does

@@ -25,7 +25,9 @@ final class CarvedStyleTests: XCTestCase {
             XCTAssertEqual(style.name, name)
             XCTAssertEqual(style.font, "IBMPlexSerif-Bold", name)
             XCTAssertEqual(style.shadow.alpha, 0, name)
-            XCTAssertEqual(style.drawing, Style.Drawing(), name)
+            var hand = Style.Drawing()
+            hand.wobble = 3
+            XCTAssertEqual(style.drawing, hand, name)
             XCTAssertEqual(style.drawing.line(at: 240), 6)
             XCTAssertEqual(style.drawing.line(at: 24), 1)
             for role in ["hide", "line", "edge", "letter", "cobalt", "barn", "sun", "leaf", "peony", "cream", "walnut", "coal"] {
@@ -37,6 +39,8 @@ final class CarvedStyleTests: XCTestCase {
         }
         XCTAssertTrue(Style.builtIn.contains("carved"))
         XCTAssertTrue(Style.builtIn.contains("carved-night"))
+        // Only Carved draws by a hand that strays in motion.
+        for name in ["liven", "tug"] { XCTAssertEqual(try Style.load(name: name, dir: nil, overrides: [:]).drawing.wobble, 0, name) }
     }
 
     /// Nothing changes between the two but the ground, `letter` and `edge`, the light edge dimmed by night.

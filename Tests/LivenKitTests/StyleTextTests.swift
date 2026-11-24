@@ -55,6 +55,10 @@ final class StyleTextTests: XCTestCase {
         let own = try Style(Table(try TOML.parse("[drawing]\nline = 8\n[[drawing.size]]\nheight = 100\nline = 5\n"), path: "style"))
         XCTAssertEqual(try Style(Table(try TOML.parse(own.toml), path: "style")).drawing, own.drawing)
         XCTAssertFalse(tug.contains("to = "), "a ground with one color writes no `to`")
+        // A wobble is written only where a look has one.
+        XCTAssertFalse(tug.contains("wobble"))
+        XCTAssertFalse(try Style.load(name: "liven", dir: nil, overrides: [:]).toml.contains("wobble"))
+        XCTAssertTrue(try Style.load(name: "carved", dir: nil, overrides: [:]).toml.contains("\nedge_tone = 1.0\nwobble = 3.0\n"))
     }
 
     func testAStyleIsNamedByAFileByALibraryNameOrByTheSceneDrawnInIt() throws {

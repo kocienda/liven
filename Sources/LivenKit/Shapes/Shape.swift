@@ -35,6 +35,9 @@ public struct ShapeFrame {
     public var hand = false
     /// The paint a move or an accent has reached, over what the shape was written with; nil draws it as written.
     var tint: Tint? = nil
+    /// The hand an outlined shape is redrawn by while its thing moves: set for every outlined shape that may wobble,
+    /// in a style whose `wobble` is above 0, its amplitude 0 at rest; nil in every other case, which draws as written.
+    var wobble: Wobble? = nil
     /// How many times as wide its lines are drawn as written: 1 but in a prop whose lines follow its scale.
     public var lines = 1.0
     /// How many times its corners' radii are drawn as written: the use's scale where the lines follow it and the

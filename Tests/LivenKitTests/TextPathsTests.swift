@@ -115,6 +115,14 @@ final class TextPathsTests: XCTestCase {
         XCTAssertNoThrow(try scene(file.text), "the converted scene loads")
     }
 
+    /// A text kept true by a style's hand is converted to a group kept true, so its paths stay true.
+    func testATextKeptTrueGivesAGroupKeptTrue() throws {
+        let text = head + word("id = \"title\"\nat = [400, 150]\nwobble = false") + tail
+        let (_, file) = try converted(text)
+        XCTAssertEqual(file.value(at: "group.title.wobble") as? Bool, false)
+        XCTAssertNoThrow(try scene(file.text), "the converted scene loads")
+    }
+
     func testThePathsAreTheTextsGlyphsWhereItSetThem() throws {
         let text = head + word("id = \"title\"\ncolor = \"#ff0000\"\nstroke = \"white\"\nstroke_width = 3\ntilt = -4\nat = [400, 150]\nshadow = false") + tail
         let before = try scene(text)

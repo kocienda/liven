@@ -2,7 +2,7 @@
 
 Carved is how Liven draws its own things. It is a riff on leather carvings from the 1970s: a mood, never a copy. It is meant to be simple for simple things, iconic when it needs to be, and able to carry detail, such as a portrait, without changing its rules.
 
-Carved is in the product. The styles `carved` and `carved-night` are built into the engine (`docs/liven.md`, "A style"), each the other's `twin`, and the manner's first cast ships as the built-in props (`docs/liven.md`, "Props"): `document`, `folder`, `clock`, `lock`, `neighbor`, `baker`, `uncle`, `kid`, `rooster`, `dog`, `cat`, `flamingo`, `laptop`, `code`, `robot`, `chip`, `arrow`, `check`, `cross`, `heart` and `face`, each with its full, small and mark forms. A new drawing is written as they are, and the product carries this text beside the reference for the assistant. The drawings the manner was settled on are kept as reference in `spikes/drawing-manner/carved/`: `sheet.liven` (eight everyday things), `portraits.liven` (three likenesses), `wobble.liven` (wobble in motion), the sheets under `tries/` (animals, people, things at work, a morning scene) and `tries/small.liven`, the size study. Nothing in Liven reads from the spike; the rules are all here, and the spike may go.
+Carved is in the product. The styles `carved` and `carved-night` are built into the engine (`docs/liven.md`, "A style"), each the other's `twin`, and the manner's first cast ships as the built-in props (`docs/liven.md`, "Props"): `document`, `folder`, `clock`, `lock`, `neighbor`, `baker`, `uncle`, `kid`, `rooster`, `dog`, `cat`, `flamingo`, `laptop`, `code`, `robot`, `chip`, `arrow`, `check`, `cross`, `heart` and `face`, each with its full, small and mark forms. A new drawing is written as they are, and the product carries this text beside the reference for the assistant. The drawings the manner was settled on are kept as reference in `spikes/drawing-manner/carved/`: `sheet.liven` (eight everyday things), `portraits.liven` (three likenesses), `wobble.liven` (a bubble the style's wobble redraws in motion, beside one kept true), the sheets under `tries/` (animals, people, things at work, a morning scene) and `tries/small.liven`, the size study. Nothing in Liven reads from the spike; the rules are all here, and the spike may go.
 
 ## The rules
 
@@ -66,7 +66,7 @@ Carved was settled large, at about 240 px and up with the 6 px line, and large i
 
 ## Wobble
 
-Decided, and not yet in the engine: the spike's `wobble.liven` fakes it with a list of outline morphs.
+In the engine as the style's `[drawing] wobble` (`docs/liven.md`, "A style"), 3 in `carved` and `carved-night` and 0 elsewhere; `wobble = false` on a shape, a group or a prop's use keeps that thing true.
 
 - It is one value of the style, the outline's displacement in pixels, so a whole look has one hand. 3 is the value drawn.
 - It is zero for a thing at rest and rises with how fast the thing is moving, turning or scaling, so a `fly`, a wiggle or any accent gets it without asking.
@@ -144,4 +144,4 @@ From the built-ins `arrow`, `check`, `cross`, `heart` and `face`, which are the 
 
 ## Known gaps in the engine
 
-- No `wobble`. It is faked by morphing `d`, which only a `path` can do.
+None is known. A gap found later is listed here.

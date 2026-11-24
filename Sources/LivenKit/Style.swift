@@ -56,6 +56,9 @@ public struct Style {
         public var edgeOffset = [3.0, 3.5]
         /// The light edge's opacity, 0 to 1: dimmer as a thing shrinks, since a thin bright edge reads hot.
         public var edgeTone = 1.0
+        /// How far a moving outline strays, in pixels at `height`: 0, the default, is none. An outline is true at
+        /// rest and redrawn by a hand while its thing moves, turns or scales, the more the faster, up to this value.
+        public var wobble = 0.0
         public var sizes = [
             Row(height: 96, line: 4, edge: 2.5, edgeOffset: [2, 2.5], edgeTone: 0.85),
             Row(height: 48, line: 1.5, edge: 1, edgeOffset: [0.75, 1], edgeTone: 0.7),
@@ -103,13 +106,14 @@ public struct Style {
         /// This drawing with `t`, a `[drawing]` table, written over it.
         init(_ t: Table, over base: Drawing) throws {
             self = base
-            try t.only(["height", "line", "detail", "edge", "edge_offset", "edge_tone", "size"])
+            try t.only(["height", "line", "detail", "edge", "edge_offset", "edge_tone", "wobble", "size"])
             height = try Drawing.positive(t, "height") ?? height
             line = try Drawing.positive(t, "line") ?? line
             detail = try Drawing.positive(t, "detail") ?? detail
             edge = try Drawing.positive(t, "edge") ?? edge
             edgeOffset = try Drawing.offset(t) ?? edgeOffset
             edgeTone = try Drawing.tone(t) ?? edgeTone
+            wobble = try Drawing.nonNegative(t, "wobble") ?? wobble
             if t.has("size") {
                 sizes = try t.tables("size").map { r in
                     try r.only(["height", "line", "detail", "edge", "edge_offset", "edge_tone"])
@@ -135,6 +139,12 @@ public struct Style {
             return v
         }
 
+        private static func nonNegative(_ t: Table, _ key: String) throws -> Double? {
+            guard let v = try t.number(key) else { return nil }
+            guard v >= 0 else { throw LivenError("\(t.here(key)) is how far a moving outline strays, in pixels, not below 0" + t.note(key)) }
+            return v
+        }
+
         private static func offset(_ t: Table) throws -> [Double]? {
             guard let v = try t.numbers("edge_offset", count: [2]) else { return nil }
             guard v.allSatisfy({ $0 >= 0 }) else { throw LivenError("\(t.here("edge_offset")) is right and down in pixels, neither below 0" + t.note("edge_offset")) }
@@ -155,6 +165,7 @@ public struct Style {
             func pair(_ p: [Double]) -> String { "[" + p.map(number).joined(separator: ", ") + "]" }
             var out = ["[drawing]", "height = \(number(height))", "line = \(number(line))", "detail = \(number(detail))",
                        "edge = \(number(edge))", "edge_offset = \(pair(edgeOffset))", "edge_tone = \(number(edgeTone))"]
+            if wobble != 0 { out.append("wobble = \(number(wobble))") }
             for row in sizes {
                 out += ["", "[[drawing.size]]", "height = \(number(row.height))", "line = \(number(row.line))"]
                 if let d = row.detail { out.append("detail = \(number(d))") }
@@ -333,7 +344,7 @@ public struct Style {
     /// Carved's hand at each height (`docs/carved.md`, "Sizes"): the 6 px line at 240 px, thinning to 1 px at 24,
     /// the light edge a little over half the line, offset by about half of it, and dimmer as the thing shrinks.
     private static let carvedDrawing: [String: Any] = [
-        "height": 240.0, "line": 6.0, "detail": 4.0, "edge": 4.0, "edge_offset": [3.0, 3.5], "edge_tone": 1.0,
+        "height": 240.0, "line": 6.0, "detail": 4.0, "edge": 4.0, "edge_offset": [3.0, 3.5], "edge_tone": 1.0, "wobble": 3.0,
         "size": [
             ["height": 96.0, "line": 4.0, "edge": 2.5, "edge_offset": [2.0, 2.5], "edge_tone": 0.85],
             ["height": 48.0, "line": 1.5, "edge": 1.0, "edge_offset": [0.75, 1.0], "edge_tone": 0.7],

@@ -88,12 +88,20 @@ struct Block: Shape, Outlined {
     }
 
     func extent(_ f: ShapeFrame, _ env: Env) -> CGRect? {
-        let reach = paint.at(f).reach
+        let reach = paint.at(f).reach + (f.wobble?.amplitude ?? 0)
         return CGRect(x: -f.w / 2, y: -f.h / 2, width: f.w, height: f.h).standardized.insetBy(dx: -reach, dy: -reach)
     }
 
     func draw(_ ctx: CGContext, _ f: ShapeFrame, _ env: Env) throws {
         let outline = outline(w: f.w, h: f.h, geometry: f.geometry)
+        if let hand = f.wobble, hand.amplitude > 0 {
+            // A hand's redrawing, by the shared paint path, of the outline it bends.
+            let bent = hand.displace(outline)
+            let paint = paint.at(f)
+            paint.fill(ctx, bent, w: f.w, h: f.h)
+            paint.stroke(ctx, bent, w: f.w, h: f.h, drawn: f.drawn)
+            return
+        }
         if f.tint != nil {
             // A paint a move or an accent has reached, drawn by the shared paint path.
             let paint = paint.at(f)
@@ -239,9 +247,10 @@ struct Word: Shape, Outlined {
     /// Its paint in this frame: the one a move or an accent has reached, or its own, its lines at the frame's factor.
     func painted(_ f: ShapeFrame) -> Paint { paint.at(f) }
 
-    /// Whether a frame is painted from the outline: text with a stroke, a gradient or a `draw`.
+    /// Whether a frame is painted from the outline: text with a stroke, a gradient or a `draw`, and text in a look
+    /// a hand may redraw, at rest too, so it does not change face as it starts and stops.
     func outlined(_ f: ShapeFrame, _ paint: Paint) -> Bool {
-        if paint.stroke != nil || f.draws { return true }
+        if paint.stroke != nil || f.draws || f.wobble != nil { return true }
         if case .color = paint.fill { return false }
         return true
     }
@@ -249,7 +258,7 @@ struct Word: Shape, Outlined {
     /// The whole line's box, typing on or not, with the reach of its stroke and of the pen a `draw` writes it with.
     func extent(_ f: ShapeFrame, _ env: Env) -> CGRect? {
         let box = wordInk(text, font: face?.font(f.h) ?? type(f.h), left: 0, right: 0, size: f.h, kern: tracking * f.h / 1000, align: align)
-        let reach = painted(f).reach + abs(f.h) * Word.pen
+        let reach = painted(f).reach + abs(f.h) * Word.pen + (f.wobble?.amplitude ?? 0)
         return box.insetBy(dx: -reach, dy: -reach)
     }
 
@@ -271,7 +280,7 @@ struct Word: Shape, Outlined {
     /// text with no stroke of its own is written by a thin pen in its fill, which a finished letter no longer shows.
     func drawOutline(_ ctx: CGContext, _ f: ShapeFrame, _ paint: Paint) {
         if f.hand { return drawHand(ctx, f, paint) }
-        let glyphs = glyphs(h: f.h, shown: f.typed)
+        let glyphs = glyphs(h: f.h, shown: f.typed).map { f.wobble?.displace($0) ?? $0 }
         let whole = CGMutablePath()
         for glyph in glyphs { whole.addPath(glyph) }
         guard f.draws else {
@@ -346,7 +355,8 @@ struct Word: Shape, Outlined {
     /// times as wide as the letter is there, or for one marked for the wipe, across its box from the left as far
     /// as its share has reached.
     func drawHand(_ ctx: CGContext, _ f: ShapeFrame, _ paint: Paint) {
-        let letters = handLetters(h: f.h, shown: f.typed)
+        // Each letter bent by the hand; the pen's line is left as worked out, its reach a little over the letter.
+        let letters = handLetters(h: f.h, shown: f.typed).map { l in f.wobble.map { HandLetter(outline: $0.displace(l.outline), pen: l.pen, weight: l.weight) } ?? l }
         let total = letters.reduce(0) { $0 + $1.weight }
         guard f.drawn > 0, total > 0 else { return }
         let reached = f.drawn * total
