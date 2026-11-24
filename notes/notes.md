@@ -141,6 +141,8 @@ At 6 seconds the ball rolls off to the right and the ring and the beads go with 
 
 
 
+
+
 -----What is left over from the plan
 
 - Nobody has looked at the app. The stage 7 audit says it never launched the built app, so the library panel, drag and drop, the prop window and Export Folder… are confirmed by reading code and by tests, not by eye. An hour of you using it on a real scene is the most useful next thing, and will produce a better list than I can.

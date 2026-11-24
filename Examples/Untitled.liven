@@ -1,0 +1,64 @@
+size = [1080, 1080]
+fps = 30
+end = 4
+
+bingo = """
+# A bar's width in px: its share of the busiest airport, out of 700.
+fn width(p) = p / most(column(airports, 'passengers')) * 700
+"""
+
+[style]
+name = "liven"
+
+[data]
+airports = { file = "airports.csv" }
+
+[[shape]]
+kind = "text"
+id = "title"
+text = "Busiest airports"
+at = [540, 140]
+size = [900, 64]
+enter = "fade-in"
+
+[[shape]]
+kind = "text"
+id = "subtitle"
+text = "passengers a year, in millions"
+color = "gray"
+at = [540, 200]
+size = [900, 30]
+enter = "fade-in"
+
+[group.bar]
+each = "airports"
+at = "= [220, 320 + i * 110]"
+enter = { move = "move-in", side = "left", at = "= 0.3 + i * 0.12" }
+
+[[shape]]
+kind = "text"
+id = "code"
+in = "bar"
+text = "$code"
+align = "right"
+at = [-30, 0]
+size = [150, 44]
+
+[[shape]]
+kind = "rect"
+id = "stripe"
+in = "bar"
+color = "blue"
+pivot = "left"
+at = [0, 0]
+size = ["= width($passengers)", 60]
+radius = 10
+
+[[shape]]
+kind = "text"
+id = "total"
+in = "bar"
+text = "$passengers M"
+align = "left"
+at = ["= width($passengers) + 28", 0]
+size = [200, 36]
