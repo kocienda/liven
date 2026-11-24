@@ -1,0 +1,49 @@
+about = "a padlock: a shackle, a body and a keyhole"
+
+[params]
+line = "white"
+
+[[shape]]                  # the color, slipped down and right of the line
+kind = "rect"
+radius = 30
+color = "green"
+shadow = false
+at = [14, 56]
+size = [184, 140]
+
+[[shape]]                  # the shackle
+kind = "path"
+box = [120, 120]
+d = "M 14 82 V 60 A 46 46 0 0 1 106 60 V 82"
+stroke = "$line"
+stroke_width = 10
+shadow = false
+at = [0, -50]
+size = [120, 120]
+
+[[shape]]                  # the body
+kind = "rect"
+radius = 30
+fill = false
+stroke = "$line"
+stroke_width = 10
+shadow = false
+at = [0, 42]
+size = [184, 140]
+
+[[shape]]                  # the keyhole
+kind = "path"
+box = [184, 140]
+d = "M 92 52 V 92"
+stroke = "$line"
+stroke_width = 10
+shadow = false
+at = [0, 42]
+size = [184, 140]
+
+[[shape]]
+kind = "disc"
+color = "$line"
+shadow = false
+at = [0, 26]
+size = 28

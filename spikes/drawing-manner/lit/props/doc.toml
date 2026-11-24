@@ -1,0 +1,57 @@
+about = "a document: a page with a folded corner and four lines"
+
+[template.part]
+shadow = false
+
+[[shape]]                  # the page, which casts the shadow
+kind = "path"
+box = [170, 220]
+d = "M 16 0 H 120 L 170 50 V 204 Q 170 220 154 220 H 16 Q 0 220 0 204 V 16 Q 0 0 16 0 Z"
+color = { from = "#ffffff", to = "gray-light", angle = 90 }
+stroke = "gray"
+stroke_width = 4
+at = [0, 0]
+size = [170, 220]
+
+[[shape]]                  # the fold
+like = "part"
+kind = "path"
+box = [170, 220]
+d = "M 120 0 L 170 50 H 134 Q 120 50 120 36 Z"
+color = { from = "gray-light", to = "gray", angle = 45 }
+stroke = "gray"
+stroke_width = 4
+at = [0, 0]
+size = [170, 220]
+
+[[shape]]                  # the title line
+like = "part"
+kind = "rect"
+radius = 7
+color = { from = "blue-light", to = "blue", angle = 90 }
+at = [-24, -42]
+size = [82, 14]
+
+[[shape]]
+like = "part"
+kind = "rect"
+radius = 6
+color = "gray"
+at = [0, -2]
+size = [126, 12]
+
+[[shape]]
+like = "part"
+kind = "rect"
+radius = 6
+color = "gray"
+at = [0, 28]
+size = [126, 12]
+
+[[shape]]
+like = "part"
+kind = "rect"
+radius = 6
+color = "gray"
+at = [-22, 58]
+size = [82, 12]

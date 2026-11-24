@@ -1,0 +1,34 @@
+about = "a document: a page with a folded corner and four lines"
+
+[params]
+line = "white"
+
+[template.line]
+kind = "path"
+box = [170, 220]
+stroke = "$line"
+stroke_width = 10
+shadow = false
+at = [0, 0]
+size = [170, 220]
+
+[[shape]]                  # the color, slipped down and right of the line
+kind = "path"
+box = [170, 220]
+d = "M 16 0 H 120 L 170 50 V 204 Q 170 220 154 220 H 16 Q 0 220 0 204 V 16 Q 0 0 16 0 Z"
+color = "blue"
+shadow = false
+at = [14, 14]
+size = [170, 220]
+
+[[shape]]                  # the page
+like = "line"
+d = "M 16 0 H 120 L 170 50 V 204 Q 170 220 154 220 H 16 Q 0 220 0 204 V 16 Q 0 0 16 0 Z"
+
+[[shape]]                  # the fold
+like = "line"
+d = "M 120 0 V 36 Q 120 50 134 50 H 170"
+
+[[shape]]                  # the lines
+like = "line"
+d = "M 32 76 H 84 M 32 112 H 138 M 32 146 H 138 M 32 180 H 104"

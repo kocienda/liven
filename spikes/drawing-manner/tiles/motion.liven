@@ -1,0 +1,77 @@
+# Tiles in motion: the rocket's pieces arrive one by one, each from its own side, and lock together.
+
+size = [960, 540]
+end = 2
+
+[style]
+name = "liven"
+
+[template.tile]
+kind = "rect"
+radius = 12
+shadow = false
+
+[template.cut]
+kind = "path"
+shadow = false
+
+[group.rocket]
+at = [480, 270]
+scale = 1.7
+
+[[shape]]
+in = "rocket"
+like = "tile"
+color = "white"
+at = [0, 0]
+size = [114, 114]
+appear = { at = 0.1, dur = 0.25, scale = 0.3, ease = "back" }
+
+[[shape]]
+in = "rocket"
+like = "cut"
+box = [114, 54]
+d = "M 0 54 A 57 54 0 0 1 114 54 Z"
+color = "pink"
+at = [0, -90]
+size = [114, 54]
+fly = { land = 0.6, from = [0, -420], flight = 0.3 }
+
+[[shape]]
+in = "rocket"
+like = "cut"
+box = [54, 54]
+d = "M 54 0 V 54 H 0 Z"
+color = "violet"
+at = [-90, 30]
+size = [54, 54]
+fly = { land = 0.8, from = [-520, 30], flight = 0.3 }
+
+[[shape]]
+in = "rocket"
+like = "cut"
+box = [54, 54]
+d = "M 0 0 L 54 54 H 0 Z"
+color = "violet"
+at = [90, 30]
+size = [54, 54]
+fly = { land = 0.95, from = [520, 30], flight = 0.3 }
+
+[[shape]]
+in = "rocket"
+like = "cut"
+box = [54, 54]
+d = "M 0 0 H 54 A 27 54 0 0 1 0 0 Z"
+color = "amber"
+at = [0, 90]
+size = [54, 54]
+fly = { land = 1.15, from = [0, 420], flight = 0.3 }
+
+[[shape]]
+in = "rocket"
+kind = "disc"
+color = "blue"
+shadow = false
+at = [0, -8]
+size = 54
+appear = { at = 1.25, dur = 0.2, scale = 0.2, ease = "back" }

@@ -1,0 +1,54 @@
+about = "a clock: a rim, a face with twelve ticks and two hands"
+
+[template.part]
+shadow = false
+
+[[shape]]                  # the rim, which casts the shadow
+kind = "disc"
+color = "violet"
+at = [0, 0]
+size = 220
+
+[[shape]]                  # the face
+like = "part"
+kind = "disc"
+color = "white"
+at = [0, 0]
+size = 172
+
+[[shape]]                  # the ticks
+like = "part"
+kind = "rect"
+each = 12
+radius = 3
+color = "gray"
+at = "= polar(70, i * 30)"
+tilt = "= i * 30"
+size = [14, 6]
+
+[[shape]]                  # the hour hand
+like = "part"
+kind = "path"
+box = [220, 220]
+d = "M 110 110 V 62"
+stroke = "ink"
+stroke_width = 14
+at = [0, 0]
+size = [220, 220]
+
+[[shape]]                  # the minute hand
+like = "part"
+kind = "path"
+box = [220, 220]
+d = "M 110 110 L 158 138"
+stroke = "pink"
+stroke_width = 10
+at = [0, 0]
+size = [220, 220]
+
+[[shape]]
+like = "part"
+kind = "disc"
+color = "ink"
+at = [0, 0]
+size = 22

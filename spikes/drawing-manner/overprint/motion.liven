@@ -1,0 +1,63 @@
+# Overprint in motion: two bubbles slide in from opposite sides, and the third color appears where they
+# cross, growing as they come to rest. The mixed copy rides with the upper bubble, clipped to the lower.
+
+size = [960, 540]
+end = 2
+
+[style]
+name = "liven"
+
+[style.palette]
+blue-pink = "#6a2df0"
+
+[template.ink]
+shadow = false
+
+[group.chat]
+at = [480, 270]
+scale = 1.7
+
+[[shape]]
+in = "chat"
+like = "ink"
+id = "chat-back"
+kind = "path"
+box = [230, 200]
+d = "M 44 0 H 186 Q 230 0 230 44 V 116 Q 230 160 186 160 H 104 L 52 200 V 160 H 44 Q 0 160 0 116 V 44 Q 0 0 44 0 Z"
+color = "blue"
+at = [-24, -22]
+size = [196, 170]
+fly = { land = 0.9, from = [-500, -22], flight = 0.8 }
+
+[[shape]]
+in = "chat"
+like = "ink"
+kind = "path"
+box = [230, 200]
+d = "M 44 0 H 186 Q 230 0 230 44 V 116 Q 230 160 186 160 H 178 V 200 L 126 160 H 44 Q 0 160 0 116 V 44 Q 0 0 44 0 Z"
+color = "pink"
+at = [24, 26]
+size = [196, 170]
+fly = { land = 0.9, from = [500, 26], flight = 0.8 }
+
+[[shape]]
+in = "chat"
+like = "ink"
+kind = "path"
+box = [230, 200]
+d = "M 44 0 H 186 Q 230 0 230 44 V 116 Q 230 160 186 160 H 178 V 200 L 126 160 H 44 Q 0 160 0 116 V 44 Q 0 0 44 0 Z"
+color = "blue-pink"
+clip = "chat-back"
+at = [24, 26]
+size = [196, 170]
+fly = { land = 0.9, from = [500, 26], flight = 0.8 }
+
+[[shape]]
+in = "chat"
+like = "ink"
+kind = "disc"
+each = 3
+color = "white"
+at = ["= -18 + i * 42", 10]
+size = 22
+appear = { at = "= 1.05 + i * 0.14", dur = 0.18, scale = 0.2, ease = "back" }

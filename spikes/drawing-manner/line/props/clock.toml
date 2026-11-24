@@ -1,0 +1,40 @@
+about = "a clock: a ring, four ticks and two hands"
+
+[params]
+line = "white"
+
+[[shape]]                  # the color, slipped down and right of the line
+kind = "disc"
+color = "violet"
+shadow = false
+at = [14, 14]
+size = 220
+
+[[shape]]                  # the ring
+kind = "disc"
+fill = false
+stroke = "$line"
+stroke_width = 10
+shadow = false
+at = [0, 0]
+size = 220
+
+[[shape]]                  # the ticks
+kind = "rect"
+each = 4
+radius = 4
+color = "$line"
+shadow = false
+at = "= polar(80, i * 90)"
+tilt = "= i * 90"
+size = [20, 8]
+
+[[shape]]                  # the hands
+kind = "path"
+box = [220, 220]
+d = "M 110 56 V 110 L 160 139"
+stroke = "$line"
+stroke_width = 10
+shadow = false
+at = [0, 0]
+size = [220, 220]

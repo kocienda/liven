@@ -1,0 +1,532 @@
+# Drawing manner G, "Tooled": a riff on carved leather. The drawing is a cut line on the ground itself,
+# with a lighter edge beside it so the shape seems raised; nothing is filled but one part, which is painted
+# in a plain folk color. Rows of small tool marks stand for texture, and each thing carries its name.
+
+size = [1920, 1080]
+
+[style]
+name = "liven"
+
+[style.ground]
+color = "#d39a55"
+pattern = "plain"
+
+[style.palette]
+hide = "#d39a55"           # the ground's own color, for a part that covers a line behind it
+line = "#55300f"           # the cut
+edge = "#f7dcaa"           # the light beside the cut
+cobalt = "#2a55c4"
+barn = "#cf3b2b"
+sun = "#f4c62e"
+leaf = "#2e9457"
+cream = "#f6efe0"
+
+[template.cut]
+kind = "path"
+stroke = "line"
+stroke_width = 6
+shadow = false
+
+[template.edge]
+kind = "path"
+stroke = "edge"
+stroke_width = 4
+shadow = false
+
+[template.tick]
+kind = "rect"
+radius = 2
+color = "line"
+shadow = false
+
+[template.name]
+kind = "text"
+font = "IBMPlexMono-SmBld"
+tracking = 160
+color = "line"
+shadow = false
+at = [0, 150]
+size = [300, 18]
+
+[group.doc]
+at = [300, 430]
+scale = 1.25
+[group.folder]
+at = [740, 430]
+scale = 1.25
+[group.chat]
+at = [1180, 430]
+scale = 1.25
+[group.clock]
+at = [1620, 430]
+scale = 1.25
+[group.lock]
+at = [300, 810]
+scale = 1.25
+[group.gear]
+at = [740, 810]
+scale = 1.25
+[group.person]
+at = [1180, 810]
+scale = 1.25
+[group.rocket]
+at = [1620, 810]
+scale = 1.25
+
+[[shape]]
+kind = "text"
+text = "G   Tooled"
+align = "left"
+color = "line"
+shadow = false
+at = [110, 120]
+size = [900, 64]
+
+[[shape]]
+kind = "text"
+text = "a cut line on the ground itself, a light edge beside it, paint in one place only"
+font = "IBMPlexSans"
+align = "left"
+color = "line"
+shadow = false
+at = [110, 190]
+size = [1500, 34]
+
+# ---- document
+
+[[shape]]
+in = "doc"
+like = "edge"
+box = [180, 240]
+d = "M 18 0 H 120 L 180 60 V 222 Q 180 240 162 240 H 18 Q 0 240 0 222 V 18 Q 0 0 18 0 Z"
+at = [3, 3.5]
+size = [180, 240]
+
+[[shape]]
+in = "doc"
+like = "cut"
+box = [180, 240]
+d = "M 18 0 H 120 L 180 60 V 222 Q 180 240 162 240 H 18 Q 0 240 0 222 V 18 Q 0 0 18 0 Z"
+at = [0, 0]
+size = [180, 240]
+
+[[shape]]                  # the fold, painted
+in = "doc"
+like = "cut"
+box = [180, 240]
+d = "M 120 0 L 180 60 H 136 Q 120 60 120 44 Z"
+color = "sun"
+at = [0, 0]
+size = [180, 240]
+
+[[shape]]
+in = "doc"
+like = "cut"
+box = [180, 240]
+d = "M 34 108 H 96 M 34 146 H 146 M 34 184 H 146"
+at = [0, 0]
+size = [180, 240]
+
+[[shape]]
+in = "doc"
+like = "name"
+text = "DOCUMENT"
+
+# ---- folder
+
+[[shape]]
+in = "folder"
+like = "edge"
+box = [240, 190]
+d = "M 0 20 Q 0 0 20 0 H 88 L 114 28 H 220 Q 240 28 240 48 V 170 Q 240 190 220 190 H 20 Q 0 190 0 170 Z"
+at = [3, 3.5]
+size = [240, 190]
+
+[[shape]]
+in = "folder"
+like = "cut"
+box = [240, 190]
+d = "M 0 20 Q 0 0 20 0 H 88 L 114 28 H 220 Q 240 28 240 48 V 170 Q 240 190 220 190 H 20 Q 0 190 0 170 Z"
+at = [0, 0]
+size = [240, 190]
+
+[[shape]]                  # the paper, painted
+in = "folder"
+kind = "rect"
+radius = 6
+color = "cream"
+stroke = "line"
+stroke_width = 5
+shadow = false
+at = [0, -26]
+size = [190, 60]
+
+[[shape]]                  # the front
+in = "folder"
+kind = "rect"
+radius = 20
+color = "hide"
+stroke = "line"
+stroke_width = 6
+shadow = false
+at = [0, 32]
+size = [240, 126]
+
+[[shape]]                  # a row of stitches
+in = "folder"
+kind = "rect"
+radius = 10
+fill = false
+stroke = "line"
+stroke_width = 3
+dash = [9, 9]
+shadow = false
+at = [0, 32]
+size = [206, 92]
+
+[[shape]]
+in = "folder"
+like = "name"
+text = "FOLDER"
+
+# ---- chat bubble
+
+[[shape]]
+in = "chat"
+like = "edge"
+box = [230, 200]
+d = "M 44 0 H 186 Q 230 0 230 44 V 116 Q 230 160 186 160 H 104 L 52 200 V 160 H 44 Q 0 160 0 116 V 44 Q 0 0 44 0 Z"
+at = [3, 3.5]
+size = [230, 200]
+
+[[shape]]
+in = "chat"
+like = "cut"
+box = [230, 200]
+d = "M 44 0 H 186 Q 230 0 230 44 V 116 Q 230 160 186 160 H 104 L 52 200 V 160 H 44 Q 0 160 0 116 V 44 Q 0 0 44 0 Z"
+at = [0, 0]
+size = [230, 200]
+
+[[shape]]
+in = "chat"
+kind = "disc"
+each = 3
+color = "barn"
+stroke = "line"
+stroke_width = 5
+shadow = false
+at = ["= -52 + i * 52", -20]
+size = 30
+
+[[shape]]
+in = "chat"
+like = "name"
+text = "MESSAGE"
+
+# ---- clock
+
+[[shape]]
+in = "clock"
+kind = "disc"
+fill = false
+stroke = "edge"
+stroke_width = 4
+shadow = false
+at = [3, 3.5]
+size = 220
+
+[[shape]]
+in = "clock"
+kind = "disc"
+fill = false
+stroke = "line"
+stroke_width = 6
+shadow = false
+at = [0, 0]
+size = 220
+
+[[shape]]
+in = "clock"
+kind = "disc"
+fill = false
+stroke = "line"
+stroke_width = 3
+shadow = false
+at = [0, 0]
+size = 190
+
+[[shape]]
+in = "clock"
+like = "tick"
+each = 12
+at = "= polar(78, i * 30)"
+tilt = "= i * 30 + 90"
+size = [4, 16]
+
+[[shape]]
+in = "clock"
+like = "cut"
+box = [220, 220]
+d = "M 110 110 V 50 M 110 110 L 154 136"
+at = [0, 0]
+size = [220, 220]
+
+[[shape]]                  # a four-point star at the middle, painted
+in = "clock"
+like = "cut"
+box = [60, 60]
+d = "M 30 0 L 37 23 L 60 30 L 37 37 L 30 60 L 23 37 L 0 30 L 23 23 Z"
+color = "barn"
+stroke_width = 4
+at = [0, 0]
+size = [58, 58]
+
+[[shape]]
+in = "clock"
+like = "name"
+text = "CLOCK"
+
+# ---- padlock
+
+[[shape]]
+in = "lock"
+like = "edge"
+box = [120, 100]
+d = "M 0 100 V 60 A 60 60 0 0 1 120 60 V 100 H 90 V 60 A 30 30 0 0 0 30 60 V 100 Z"
+at = [3, -66.5]
+size = [120, 100]
+
+[[shape]]
+in = "lock"
+like = "cut"
+box = [120, 100]
+d = "M 0 100 V 60 A 60 60 0 0 1 120 60 V 100 H 90 V 60 A 30 30 0 0 0 30 60 V 100 Z"
+at = [0, -70]
+size = [120, 100]
+
+[[shape]]
+in = "lock"
+kind = "rect"
+radius = 30
+fill = false
+stroke = "edge"
+stroke_width = 4
+shadow = false
+at = [3, 45.5]
+size = [184, 140]
+
+[[shape]]
+in = "lock"
+kind = "rect"
+radius = 30
+color = "hide"
+stroke = "line"
+stroke_width = 6
+shadow = false
+at = [0, 42]
+size = [184, 140]
+
+[[shape]]                  # the plate round the keyhole, painted
+in = "lock"
+kind = "disc"
+color = "sun"
+stroke = "line"
+stroke_width = 5
+shadow = false
+at = [0, 34]
+size = 64
+
+[[shape]]
+in = "lock"
+kind = "disc"
+color = "line"
+shadow = false
+at = [0, 28]
+size = 18
+
+[[shape]]
+in = "lock"
+like = "tick"
+at = [0, 42]
+size = [6, 24]
+
+[[shape]]
+in = "lock"
+kind = "disc"
+each = 7
+color = "line"
+shadow = false
+at = ["= -60 + i * 20", 92]
+size = 7
+
+[[shape]]
+in = "lock"
+like = "name"
+text = "LOCK"
+
+# ---- gear
+
+[[shape]]
+in = "gear"
+like = "edge"
+box = [220, 220]
+d = "M 191.5 89.7 L 218.6 92.8 L 218.6 127.2 L 191.5 130.3 A 84 84 0 0 1 182.0 153.3 L 199.0 174.7 L 174.7 199.0 L 153.3 182.0 A 84 84 0 0 1 130.3 191.5 L 127.2 218.6 L 92.8 218.6 L 89.7 191.5 A 84 84 0 0 1 66.7 182.0 L 45.3 199.0 L 21.0 174.7 L 38.0 153.3 A 84 84 0 0 1 28.5 130.3 L 1.4 127.2 L 1.4 92.8 L 28.5 89.7 A 84 84 0 0 1 38.0 66.7 L 21.0 45.3 L 45.3 21.0 L 66.7 38.0 A 84 84 0 0 1 89.7 28.5 L 92.8 1.4 L 127.2 1.4 L 130.3 28.5 A 84 84 0 0 1 153.3 38.0 L 174.7 21.0 L 199.0 45.3 L 182.0 66.7 A 84 84 0 0 1 191.5 89.7 Z"
+at = [3, 3.5]
+size = [220, 220]
+
+[[shape]]
+in = "gear"
+like = "cut"
+box = [220, 220]
+d = "M 191.5 89.7 L 218.6 92.8 L 218.6 127.2 L 191.5 130.3 A 84 84 0 0 1 182.0 153.3 L 199.0 174.7 L 174.7 199.0 L 153.3 182.0 A 84 84 0 0 1 130.3 191.5 L 127.2 218.6 L 92.8 218.6 L 89.7 191.5 A 84 84 0 0 1 66.7 182.0 L 45.3 199.0 L 21.0 174.7 L 38.0 153.3 A 84 84 0 0 1 28.5 130.3 L 1.4 127.2 L 1.4 92.8 L 28.5 89.7 A 84 84 0 0 1 38.0 66.7 L 21.0 45.3 L 45.3 21.0 L 66.7 38.0 A 84 84 0 0 1 89.7 28.5 L 92.8 1.4 L 127.2 1.4 L 130.3 28.5 A 84 84 0 0 1 153.3 38.0 L 174.7 21.0 L 199.0 45.3 L 182.0 66.7 A 84 84 0 0 1 191.5 89.7 Z"
+at = [0, 0]
+size = [220, 220]
+
+[[shape]]
+in = "gear"
+like = "tick"
+each = 8
+at = "= polar(58, i * 45 + 22.5)"
+tilt = "= i * 45 + 112.5"
+size = [4, 18]
+
+[[shape]]                  # the hub, painted
+in = "gear"
+kind = "disc"
+color = "cobalt"
+stroke = "line"
+stroke_width = 5
+shadow = false
+at = [0, 0]
+size = 66
+
+[[shape]]
+in = "gear"
+like = "name"
+text = "GEAR"
+
+# ---- person
+
+[[shape]]
+in = "person"
+like = "edge"
+box = [220, 110]
+d = "M 0 110 A 110 110 0 0 1 220 110 Z"
+at = [3, 68.5]
+size = [220, 110]
+
+[[shape]]                  # the shirt, painted
+in = "person"
+like = "cut"
+box = [220, 110]
+d = "M 0 110 A 110 110 0 0 1 220 110 Z"
+color = "barn"
+at = [0, 65]
+size = [220, 110]
+
+[[shape]]
+in = "person"
+like = "tick"
+each = 6
+at = ["= -62.5 + i * 25", 98]
+size = [4, 16]
+
+[[shape]]
+in = "person"
+like = "tick"
+each = 3
+at = ["= -25 + i * 25", 68]
+size = [4, 16]
+
+[[shape]]
+in = "person"
+kind = "disc"
+fill = false
+stroke = "edge"
+stroke_width = 4
+shadow = false
+at = [3, -56.5]
+size = 110
+
+[[shape]]
+in = "person"
+kind = "disc"
+color = "hide"
+stroke = "line"
+stroke_width = 6
+shadow = false
+at = [0, -60]
+size = 110
+
+[[shape]]                  # the hair
+in = "person"
+like = "tick"
+each = 7
+at = "= [0, -60] + polar(40, -150 + i * 20)"
+tilt = "= -60 + i * 20"
+size = [4, 16]
+
+[[shape]]
+in = "person"
+like = "name"
+text = "PERSON"
+
+# ---- rocket
+
+[[shape]]
+in = "rocket"
+like = "edge"
+box = [200, 240]
+d = "M 100 0 C 150 40 160 90 160 130 L 200 200 H 130 Q 130 225 100 240 Q 70 225 70 200 H 0 L 40 130 C 40 90 50 40 100 0 Z"
+at = [3, 3.5]
+size = [200, 240]
+
+[[shape]]                  # the flame, painted
+in = "rocket"
+like = "cut"
+box = [200, 240]
+d = "M 70 190 H 130 Q 130 225 100 240 Q 70 225 70 190 Z"
+color = "sun"
+at = [0, 0]
+size = [200, 240]
+
+[[shape]]
+in = "rocket"
+like = "cut"
+box = [200, 240]
+d = "M 40 120 L 0 200 H 40 Z M 160 120 L 200 200 H 160 Z"
+at = [0, 0]
+size = [200, 240]
+
+[[shape]]
+in = "rocket"
+like = "cut"
+box = [200, 240]
+d = "M 100 0 C 150 40 160 90 160 130 V 200 H 40 V 130 C 40 90 50 40 100 0 Z"
+color = "hide"
+at = [0, 0]
+size = [200, 240]
+
+[[shape]]
+in = "rocket"
+kind = "disc"
+fill = false
+stroke = "line"
+stroke_width = 5
+shadow = false
+at = [0, -22]
+size = 48
+
+[[shape]]
+in = "rocket"
+kind = "disc"
+each = 4
+color = "line"
+shadow = false
+at = ["= -36 + i * 24", 58]
+size = 7
+
+[[shape]]
+in = "rocket"
+like = "name"
+text = "ROCKET"

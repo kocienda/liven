@@ -1,0 +1,77 @@
+# Tooled in motion: the line is cut as a knife would cut it, the paint is dabbed in, the name is stamped.
+
+size = [960, 540]
+end = 2.2
+
+[style]
+name = "liven"
+
+[style.ground]
+color = "#d39a55"
+pattern = "plain"
+
+[style.palette]
+line = "#55300f"
+edge = "#f7dcaa"
+sun = "#f4c62e"
+
+[template.cut]
+kind = "path"
+stroke = "line"
+stroke_width = 6
+shadow = false
+
+[group.doc]
+at = [480, 240]
+scale = 1.5
+
+[[shape]]
+in = "doc"
+like = "cut"
+box = [180, 240]
+d = "M 18 0 H 120 L 180 60 V 222 Q 180 240 162 240 H 18 Q 0 240 0 222 V 18 Q 0 0 18 0 Z"
+stroke = "edge"
+stroke_width = 4
+at = [3, 3.5]
+size = [180, 240]
+draw = { at = 0.14, dur = 0.8 }
+
+[[shape]]
+in = "doc"
+like = "cut"
+box = [180, 240]
+d = "M 18 0 H 120 L 180 60 V 222 Q 180 240 162 240 H 18 Q 0 240 0 222 V 18 Q 0 0 18 0 Z"
+at = [0, 0]
+size = [180, 240]
+draw = { at = 0.1, dur = 0.8 }
+
+[[shape]]
+in = "doc"
+like = "cut"
+box = [180, 240]
+d = "M 120 0 L 180 60 H 136 Q 120 60 120 44 Z"
+color = "sun"
+at = [0, 0]
+size = [180, 240]
+appear = { at = 0.95, dur = 0.2, scale = 0.6, ease = "back" }
+
+[[shape]]
+in = "doc"
+like = "cut"
+box = [180, 240]
+d = "M 34 108 H 96 M 34 146 H 146 M 34 184 H 146"
+at = [0, 0]
+size = [180, 240]
+draw = { at = 1.15, dur = 0.5 }
+
+[[shape]]
+in = "doc"
+kind = "text"
+text = "DOCUMENT"
+font = "IBMPlexMono-SmBld"
+tracking = 160
+color = "line"
+shadow = false
+at = [0, 150]
+size = [300, 18]
+appear = { at = 1.7, dur = 0.15 }

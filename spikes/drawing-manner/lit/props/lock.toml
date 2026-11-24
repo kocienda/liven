@@ -1,0 +1,47 @@
+about = "a padlock: a shackle, a body and a keyhole"
+
+[template.part]
+shadow = false
+
+[[shape]]                  # the shackle
+like = "part"
+kind = "path"
+box = [120, 120]
+d = "M 14 120 V 60 A 46 46 0 0 1 106 60 V 120"
+stroke = { from = "gray-light", to = "gray-dark", angle = 90 }
+stroke_width = 26
+cap = "butt"
+at = [0, -50]
+size = [120, 120]
+
+[[shape]]                  # the body, which casts the shadow
+kind = "rect"
+radius = 30
+color = { from = "green-light", to = "green-dark", angle = 90 }
+stroke = "green-dark"
+stroke_width = 4
+at = [0, 42]
+size = [184, 140]
+
+[[shape]]                  # the light along the body's top
+like = "part"
+kind = "rect"
+radius = 5
+color = "#ffffff66"
+at = [0, -14]
+size = [130, 8]
+
+[[shape]]                  # the keyhole
+like = "part"
+kind = "disc"
+color = "ink"
+at = [0, 30]
+size = 38
+
+[[shape]]
+like = "part"
+kind = "rect"
+radius = 5
+color = "ink"
+at = [0, 56]
+size = [16, 44]

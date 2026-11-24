@@ -1,0 +1,524 @@
+# Drawing manner H, "Gouged": the second riff on carved leather, on Liven's dark ground. Each thing is a
+# few blocks of plain folk color, and every line in it is cut out of the paint so the ground shows through:
+# gouges, rows of tool marks, a line of stitches. No outline and no shadow; each thing carries its name.
+
+size = [1920, 1080]
+
+[style]
+name = "liven"
+
+[style.palette]
+cobalt = "#3a6be0"
+barn = "#e0483a"
+sun = "#f6c833"
+leaf = "#35a866"
+peony = "#eb9cbb"
+cream = "#f6efe0"
+walnut = "#8a5a33"
+
+[template.block]           # a block of paint, with a gouge round it where it meets another
+stroke = "ink"
+stroke_width = 7
+shadow = false
+
+[template.gouge]           # a line cut through the paint
+kind = "path"
+stroke = "ink"
+stroke_width = 7
+shadow = false
+
+[template.mark]            # one tool mark
+kind = "rect"
+radius = 3
+color = "ink"
+shadow = false
+
+[template.name]
+kind = "text"
+font = "IBMPlexMono-SmBld"
+tracking = 160
+color = "cream"
+shadow = false
+at = [0, 150]
+size = [300, 18]
+
+[group.doc]
+at = [300, 430]
+scale = 1.25
+[group.folder]
+at = [740, 430]
+scale = 1.25
+[group.chat]
+at = [1180, 430]
+scale = 1.25
+[group.clock]
+at = [1620, 430]
+scale = 1.25
+[group.lock]
+at = [300, 810]
+scale = 1.25
+[group.gear]
+at = [740, 810]
+scale = 1.25
+[group.person]
+at = [1180, 810]
+scale = 1.25
+[group.rocket]
+at = [1620, 810]
+scale = 1.25
+
+[[shape]]
+kind = "text"
+text = "H   Gouged"
+align = "left"
+color = "white"
+shadow = false
+at = [110, 120]
+size = [900, 64]
+
+[[shape]]
+kind = "text"
+text = "blocks of plain color, every line cut out of the paint, marks in rows"
+font = "IBMPlexSans"
+align = "left"
+color = "gray"
+shadow = false
+at = [110, 190]
+size = [1500, 34]
+
+# ---- document
+
+[[shape]]
+in = "doc"
+kind = "path"
+box = [180, 240]
+d = "M 18 0 H 120 L 180 60 V 222 Q 180 240 162 240 H 18 Q 0 240 0 222 V 18 Q 0 0 18 0 Z"
+color = "cream"
+shadow = false
+at = [0, 0]
+size = [180, 240]
+
+[[shape]]                  # the fold
+in = "doc"
+like = "block"
+kind = "path"
+box = [180, 240]
+d = "M 120 0 L 180 60 H 136 Q 120 60 120 44 Z"
+color = "barn"
+at = [0, 0]
+size = [180, 240]
+
+[[shape]]
+in = "doc"
+like = "gouge"
+box = [180, 240]
+d = "M 34 104 H 96 M 34 140 H 146 M 34 176 H 146"
+stroke_width = 9
+at = [0, 0]
+size = [180, 240]
+
+[[shape]]
+in = "doc"
+like = "mark"
+each = 7
+at = ["= -57 + i * 19", 96]
+size = [5, 14]
+
+[[shape]]
+in = "doc"
+like = "name"
+text = "DOCUMENT"
+
+# ---- folder
+
+[[shape]]
+in = "folder"
+kind = "path"
+box = [240, 190]
+d = "M 0 20 Q 0 0 20 0 H 88 L 114 28 H 220 Q 240 28 240 48 V 170 Q 240 190 220 190 H 20 Q 0 190 0 170 Z"
+color = "cobalt"
+shadow = false
+at = [0, 0]
+size = [240, 190]
+
+[[shape]]
+in = "folder"
+like = "block"
+kind = "rect"
+radius = 6
+color = "cream"
+at = [0, -26]
+size = [190, 60]
+
+[[shape]]
+in = "folder"
+like = "block"
+kind = "rect"
+radius = 20
+color = "sun"
+at = [0, 34]
+size = [247, 129]
+
+[[shape]]                  # a row of stitches
+in = "folder"
+kind = "rect"
+radius = 10
+fill = false
+stroke = "ink"
+stroke_width = 4
+dash = [9, 9]
+shadow = false
+at = [0, 32]
+size = [204, 88]
+
+[[shape]]
+in = "folder"
+like = "name"
+text = "FOLDER"
+
+# ---- chat bubble
+
+[[shape]]
+in = "chat"
+kind = "path"
+box = [230, 200]
+d = "M 44 0 H 186 Q 230 0 230 44 V 116 Q 230 160 186 160 H 104 L 52 200 V 160 H 44 Q 0 160 0 116 V 44 Q 0 0 44 0 Z"
+color = "barn"
+shadow = false
+at = [0, 0]
+size = [230, 200]
+
+[[shape]]
+in = "chat"
+kind = "rect"
+radius = 30
+fill = false
+stroke = "ink"
+stroke_width = 4
+dash = [9, 9]
+shadow = false
+at = [0, -20]
+size = [196, 126]
+
+[[shape]]
+in = "chat"
+kind = "disc"
+each = 3
+color = "cream"
+shadow = false
+at = ["= -50 + i * 50", -20]
+size = 28
+
+[[shape]]
+in = "chat"
+like = "name"
+text = "MESSAGE"
+
+# ---- clock: a ring of marks in two colors, a star at the middle
+
+[[shape]]
+in = "clock"
+kind = "disc"
+color = "cobalt"
+shadow = false
+at = [0, 0]
+size = 224
+
+[[shape]]
+in = "clock"
+kind = "rect"
+each = 12
+radius = 3
+color = "cream"
+shadow = false
+at = "= polar(92, i * 30)"
+tilt = "= i * 30 + 90"
+size = [10, 22]
+
+[[shape]]
+in = "clock"
+kind = "rect"
+each = 12
+radius = 3
+color = "barn"
+shadow = false
+at = "= polar(92, i * 30 + 15)"
+tilt = "= i * 30 + 105"
+size = [10, 22]
+
+[[shape]]
+in = "clock"
+kind = "disc"
+fill = false
+stroke = "ink"
+stroke_width = 5
+shadow = false
+at = [0, 0]
+size = 150
+
+[[shape]]
+in = "clock"
+kind = "path"
+box = [220, 220]
+d = "M 110 110 V 52 M 110 110 L 152 134"
+stroke = "cream"
+stroke_width = 9
+shadow = false
+at = [0, 0]
+size = [220, 220]
+
+[[shape]]
+in = "clock"
+like = "block"
+kind = "path"
+box = [60, 60]
+d = "M 30 0 L 37 23 L 60 30 L 37 37 L 30 60 L 23 37 L 0 30 L 23 23 Z"
+color = "sun"
+stroke_width = 4
+at = [0, 0]
+size = [54, 54]
+
+[[shape]]
+in = "clock"
+like = "name"
+text = "CLOCK"
+
+# ---- padlock
+
+[[shape]]
+in = "lock"
+kind = "path"
+box = [120, 100]
+d = "M 0 100 V 60 A 60 60 0 0 1 120 60 V 100 H 90 V 60 A 30 30 0 0 0 30 60 V 100 Z"
+color = "cream"
+shadow = false
+at = [0, -70]
+size = [120, 100]
+
+[[shape]]
+in = "lock"
+like = "block"
+kind = "rect"
+radius = 30
+color = "leaf"
+at = [0, 44]
+size = [190, 146]
+
+[[shape]]
+in = "lock"
+kind = "disc"
+color = "ink"
+shadow = false
+at = [0, 26]
+size = 38
+
+[[shape]]
+in = "lock"
+like = "mark"
+radius = 5
+at = [0, 50]
+size = [16, 44]
+
+[[shape]]
+in = "lock"
+kind = "disc"
+each = 7
+color = "ink"
+shadow = false
+at = ["= -60 + i * 20", 96]
+size = 9
+
+[[shape]]
+in = "lock"
+like = "name"
+text = "LOCK"
+
+# ---- gear: a sunflower of marks round the hub
+
+[[shape]]
+in = "gear"
+kind = "path"
+box = [220, 220]
+rule = "evenodd"
+d = "M 191.5 89.7 L 218.6 92.8 L 218.6 127.2 L 191.5 130.3 A 84 84 0 0 1 182.0 153.3 L 199.0 174.7 L 174.7 199.0 L 153.3 182.0 A 84 84 0 0 1 130.3 191.5 L 127.2 218.6 L 92.8 218.6 L 89.7 191.5 A 84 84 0 0 1 66.7 182.0 L 45.3 199.0 L 21.0 174.7 L 38.0 153.3 A 84 84 0 0 1 28.5 130.3 L 1.4 127.2 L 1.4 92.8 L 28.5 89.7 A 84 84 0 0 1 38.0 66.7 L 21.0 45.3 L 45.3 21.0 L 66.7 38.0 A 84 84 0 0 1 89.7 28.5 L 92.8 1.4 L 127.2 1.4 L 130.3 28.5 A 84 84 0 0 1 153.3 38.0 L 174.7 21.0 L 199.0 45.3 L 182.0 66.7 A 84 84 0 0 1 191.5 89.7 Z M 144 110 A 34 34 0 1 0 76 110 A 34 34 0 1 0 144 110 Z"
+color = "sun"
+shadow = false
+at = [0, 0]
+size = [224, 224]
+
+[[shape]]
+in = "gear"
+like = "mark"
+each = 16
+at = "= polar(58, i * 22.5)"
+tilt = "= i * 22.5 + 90"
+size = [6, 22]
+
+[[shape]]
+in = "gear"
+kind = "disc"
+color = "barn"
+shadow = false
+at = [0, 0]
+size = 46
+
+[[shape]]
+in = "gear"
+like = "name"
+text = "GEAR"
+
+# ---- person
+
+[[shape]]
+in = "person"
+kind = "path"
+box = [220, 110]
+d = "M 0 110 A 110 110 0 0 1 220 110 Z"
+color = "cobalt"
+shadow = false
+at = [0, 65]
+size = [224, 112]
+
+[[shape]]                  # the shirt's marks
+in = "person"
+kind = "rect"
+each = 6
+radius = 3
+color = "cream"
+shadow = false
+at = ["= -62.5 + i * 25", 98]
+size = [6, 18]
+
+[[shape]]
+in = "person"
+kind = "rect"
+each = 3
+radius = 3
+color = "cream"
+shadow = false
+at = ["= -25 + i * 25", 66]
+size = [6, 18]
+
+[[shape]]
+in = "person"
+like = "block"
+kind = "disc"
+id = "face"
+color = "peony"
+at = [0, -60]
+size = 118
+
+[[shape]]                  # the hair: the top of the head in another color
+in = "person"
+kind = "rect"
+id = "hairline"
+radius = 0
+hide = true
+at = [0, -100]
+size = [140, 44]
+
+[[shape]]
+in = "person"
+kind = "disc"
+color = "walnut"
+clip = "hairline"
+shadow = false
+at = [0, -60]
+size = 111
+
+[[shape]]
+in = "person"
+like = "mark"
+each = 5
+at = "= [0, -60] + polar(44, -130 + i * 20)"
+tilt = "= -40 + i * 20"
+size = [5, 14]
+
+[[shape]]
+in = "person"
+like = "name"
+text = "PERSON"
+
+# ---- rocket
+
+[[shape]]
+in = "rocket"
+kind = "path"
+box = [200, 240]
+d = "M 70 190 H 130 Q 130 225 100 240 Q 70 225 70 190 Z"
+color = "sun"
+shadow = false
+at = [0, 0]
+size = [200, 240]
+
+[[shape]]
+in = "rocket"
+kind = "path"
+box = [200, 240]
+d = "M 40 120 L 0 200 H 40 Z M 160 120 L 200 200 H 160 Z"
+color = "cobalt"
+shadow = false
+at = [0, 0]
+size = [200, 240]
+
+[[shape]]
+in = "rocket"
+like = "block"
+kind = "path"
+box = [200, 240]
+d = "M 100 0 C 150 40 160 90 160 130 V 200 H 40 V 130 C 40 90 50 40 100 0 Z"
+color = "cream"
+at = [0, 0]
+size = [200, 240]
+
+[[shape]]                  # the nose: the top of the body in another color
+in = "rocket"
+kind = "rect"
+id = "nose"
+radius = 0
+hide = true
+at = [0, -84]
+size = [200, 72]
+
+[[shape]]
+in = "rocket"
+kind = "path"
+box = [200, 240]
+d = "M 100 0 C 150 40 160 90 160 130 V 200 H 40 V 130 C 40 90 50 40 100 0 Z"
+color = "barn"
+clip = "nose"
+shadow = false
+at = [0, 0]
+size = [193, 232]
+
+[[shape]]
+in = "rocket"
+like = "block"
+kind = "disc"
+color = "cobalt"
+stroke_width = 6
+at = [0, -10]
+size = 50
+
+[[shape]]
+in = "rocket"
+kind = "disc"
+each = 4
+color = "ink"
+shadow = false
+at = ["= -36 + i * 24", 58]
+size = 9
+
+[[shape]]
+in = "rocket"
+like = "gouge"
+box = [200, 240]
+d = "M 100 198 V 226"
+stroke_width = 5
+at = [0, 0]
+size = [200, 240]
+
+[[shape]]
+in = "rocket"
+like = "name"
+text = "ROCKET"

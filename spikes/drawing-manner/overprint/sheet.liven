@@ -1,0 +1,396 @@
+# Drawing manner F, "Overprint": each object is two or three big plain shapes, each one flat color, and
+# where two overlap a third color shows, as two inks printed one over the other. No line, no shadow.
+# The overlap is the upper shape drawn again in the mixed color, clipped to the lower one.
+
+size = [1920, 1080]
+
+[style]
+name = "liven"
+
+[style.palette]
+blue-pink = "#6a2df0"      # the mixes: what two inks make where they cross
+amber-pink = "#ff3b30"
+teal-yellow = "#22c55e"
+blue-yellow = "#1fae4b"
+teal-pink = "#5b3fd9"
+
+[template.ink]
+shadow = false
+
+[group.doc]
+at = [300, 440]
+scale = 1.25
+[group.folder]
+at = [740, 440]
+scale = 1.25
+[group.chat]
+at = [1180, 440]
+scale = 1.25
+[group.clock]
+at = [1620, 440]
+scale = 1.25
+[group.lock]
+at = [300, 830]
+scale = 1.25
+[group.gear]
+at = [740, 830]
+scale = 1.25
+[group.person]
+at = [1180, 830]
+scale = 1.25
+[group.rocket]
+at = [1620, 830]
+scale = 1.25
+
+[[shape]]
+kind = "text"
+text = "F   Overprint"
+align = "left"
+color = "white"
+shadow = false
+at = [110, 120]
+size = [900, 64]
+
+[[shape]]
+kind = "text"
+text = "two or three plain shapes, a third color where they cross"
+font = "IBMPlexSans"
+align = "left"
+color = "gray"
+shadow = false
+at = [110, 190]
+size = [1500, 34]
+
+# ---- document: two pages
+
+[[shape]]
+in = "doc"
+like = "ink"
+id = "doc-back"
+kind = "path"
+box = [180, 240]
+d = "M 18 0 H 120 L 180 60 V 222 Q 180 240 162 240 H 18 Q 0 240 0 222 V 18 Q 0 0 18 0 Z"
+color = "blue"
+at = [-22, -16]
+size = [156, 208]
+
+[[shape]]
+in = "doc"
+like = "ink"
+kind = "path"
+box = [180, 240]
+d = "M 18 0 H 120 L 180 60 V 222 Q 180 240 162 240 H 18 Q 0 240 0 222 V 18 Q 0 0 18 0 Z"
+color = "pink"
+at = [22, 16]
+size = [156, 208]
+
+[[shape]]
+in = "doc"
+like = "ink"
+kind = "path"
+box = [180, 240]
+d = "M 18 0 H 120 L 180 60 V 222 Q 180 240 162 240 H 18 Q 0 240 0 222 V 18 Q 0 0 18 0 Z"
+color = "blue-pink"
+clip = "doc-back"
+at = [22, 16]
+size = [156, 208]
+
+[[shape]]
+in = "doc"
+like = "ink"
+kind = "path"
+box = [156, 208]
+d = "M 30 96 H 126 M 30 132 H 126 M 30 168 H 92"
+stroke = "white"
+stroke_width = 12
+at = [22, 16]
+size = [156, 208]
+
+# ---- folder: a back and a front
+
+[[shape]]
+in = "folder"
+like = "ink"
+id = "folder-back"
+kind = "path"
+box = [240, 190]
+d = "M 0 20 Q 0 0 20 0 H 88 L 114 28 H 220 Q 240 28 240 48 V 170 Q 240 190 220 190 H 20 Q 0 190 0 170 Z"
+color = "teal"
+at = [-8, -10]
+size = [232, 184]
+
+[[shape]]
+in = "folder"
+like = "ink"
+kind = "rect"
+radius = 22
+color = "yellow"
+at = [10, 42]
+size = [232, 126]
+
+[[shape]]
+in = "folder"
+like = "ink"
+kind = "rect"
+radius = 22
+color = "teal-yellow"
+clip = "folder-back"
+at = [10, 42]
+size = [232, 126]
+
+# ---- chat: two bubbles
+
+[[shape]]
+in = "chat"
+like = "ink"
+id = "chat-back"
+kind = "path"
+box = [230, 200]
+d = "M 44 0 H 186 Q 230 0 230 44 V 116 Q 230 160 186 160 H 104 L 52 200 V 160 H 44 Q 0 160 0 116 V 44 Q 0 0 44 0 Z"
+color = "blue"
+at = [-24, -22]
+size = [196, 170]
+
+[[shape]]
+in = "chat"
+like = "ink"
+kind = "path"
+box = [230, 200]
+d = "M 44 0 H 186 Q 230 0 230 44 V 116 Q 230 160 186 160 H 178 V 200 L 126 160 H 44 Q 0 160 0 116 V 44 Q 0 0 44 0 Z"
+color = "pink"
+at = [24, 26]
+size = [196, 170]
+
+[[shape]]
+in = "chat"
+like = "ink"
+kind = "path"
+box = [230, 200]
+d = "M 44 0 H 186 Q 230 0 230 44 V 116 Q 230 160 186 160 H 178 V 200 L 126 160 H 44 Q 0 160 0 116 V 44 Q 0 0 44 0 Z"
+color = "blue-pink"
+clip = "chat-back"
+at = [24, 26]
+size = [196, 170]
+
+[[shape]]
+in = "chat"
+like = "ink"
+kind = "disc"
+each = 3
+color = "white"
+at = ["= -18 + i * 42", 10]
+size = 22
+
+# ---- clock: a face, and the time gone by laid over it
+
+[[shape]]
+in = "clock"
+like = "ink"
+id = "clock-face"
+kind = "disc"
+color = "yellow"
+at = [-6, 6]
+size = 208
+
+[[shape]]
+in = "clock"
+like = "ink"
+kind = "path"
+box = [130, 200]
+d = "M 0 0 A 126 126 0 0 1 109 189 L 0 126 Z"
+color = "pink"
+at = [59, -20]
+size = [130, 200]
+
+[[shape]]
+in = "clock"
+like = "ink"
+kind = "path"
+box = [130, 200]
+d = "M 0 0 A 126 126 0 0 1 109 189 L 0 126 Z"
+color = "amber-pink"
+clip = "clock-face"
+at = [59, -20]
+size = [130, 200]
+
+[[shape]]
+in = "clock"
+like = "ink"
+kind = "disc"
+color = "white"
+at = [-6, 6]
+size = 26
+
+# ---- padlock: a ring through a body
+
+[[shape]]
+in = "lock"
+like = "ink"
+id = "lock-body"
+kind = "rect"
+radius = 30
+color = "pink"
+at = [0, 44]
+size = [190, 140]
+
+[[shape]]
+in = "lock"
+like = "ink"
+kind = "disc"
+fill = false
+stroke = "teal"
+stroke_width = 30
+at = [0, -42]
+size = 118
+
+[[shape]]
+in = "lock"
+like = "ink"
+kind = "disc"
+fill = false
+stroke = "teal-pink"
+stroke_width = 30
+clip = "lock-body"
+at = [0, -42]
+size = 118
+
+[[shape]]
+in = "lock"
+like = "ink"
+kind = "disc"
+color = "white"
+at = [0, 62]
+size = 34
+
+# ---- gears: two that mesh
+
+[[shape]]
+in = "gear"
+like = "ink"
+id = "gear-big"
+kind = "path"
+box = [220, 220]
+rule = "evenodd"
+d = "M 191.5 89.7 L 218.6 92.8 L 218.6 127.2 L 191.5 130.3 A 84 84 0 0 1 182.0 153.3 L 199.0 174.7 L 174.7 199.0 L 153.3 182.0 A 84 84 0 0 1 130.3 191.5 L 127.2 218.6 L 92.8 218.6 L 89.7 191.5 A 84 84 0 0 1 66.7 182.0 L 45.3 199.0 L 21.0 174.7 L 38.0 153.3 A 84 84 0 0 1 28.5 130.3 L 1.4 127.2 L 1.4 92.8 L 28.5 89.7 A 84 84 0 0 1 38.0 66.7 L 21.0 45.3 L 45.3 21.0 L 66.7 38.0 A 84 84 0 0 1 89.7 28.5 L 92.8 1.4 L 127.2 1.4 L 130.3 28.5 A 84 84 0 0 1 153.3 38.0 L 174.7 21.0 L 199.0 45.3 L 182.0 66.7 A 84 84 0 0 1 191.5 89.7 Z M 144 110 A 34 34 0 1 0 76 110 A 34 34 0 1 0 144 110 Z"
+color = "blue"
+at = [-28, -24]
+size = [184, 184]
+
+[[shape]]
+in = "gear"
+like = "ink"
+kind = "path"
+box = [220, 220]
+rule = "evenodd"
+d = "M 191.5 89.7 L 218.6 92.8 L 218.6 127.2 L 191.5 130.3 A 84 84 0 0 1 182.0 153.3 L 199.0 174.7 L 174.7 199.0 L 153.3 182.0 A 84 84 0 0 1 130.3 191.5 L 127.2 218.6 L 92.8 218.6 L 89.7 191.5 A 84 84 0 0 1 66.7 182.0 L 45.3 199.0 L 21.0 174.7 L 38.0 153.3 A 84 84 0 0 1 28.5 130.3 L 1.4 127.2 L 1.4 92.8 L 28.5 89.7 A 84 84 0 0 1 38.0 66.7 L 21.0 45.3 L 45.3 21.0 L 66.7 38.0 A 84 84 0 0 1 89.7 28.5 L 92.8 1.4 L 127.2 1.4 L 130.3 28.5 A 84 84 0 0 1 153.3 38.0 L 174.7 21.0 L 199.0 45.3 L 182.0 66.7 A 84 84 0 0 1 191.5 89.7 Z M 144 110 A 34 34 0 1 0 76 110 A 34 34 0 1 0 144 110 Z"
+color = "yellow"
+tilt = 22.5
+at = [58, 56]
+size = [128, 128]
+
+[[shape]]
+in = "gear"
+like = "ink"
+kind = "path"
+box = [220, 220]
+rule = "evenodd"
+d = "M 191.5 89.7 L 218.6 92.8 L 218.6 127.2 L 191.5 130.3 A 84 84 0 0 1 182.0 153.3 L 199.0 174.7 L 174.7 199.0 L 153.3 182.0 A 84 84 0 0 1 130.3 191.5 L 127.2 218.6 L 92.8 218.6 L 89.7 191.5 A 84 84 0 0 1 66.7 182.0 L 45.3 199.0 L 21.0 174.7 L 38.0 153.3 A 84 84 0 0 1 28.5 130.3 L 1.4 127.2 L 1.4 92.8 L 28.5 89.7 A 84 84 0 0 1 38.0 66.7 L 21.0 45.3 L 45.3 21.0 L 66.7 38.0 A 84 84 0 0 1 89.7 28.5 L 92.8 1.4 L 127.2 1.4 L 130.3 28.5 A 84 84 0 0 1 153.3 38.0 L 174.7 21.0 L 199.0 45.3 L 182.0 66.7 A 84 84 0 0 1 191.5 89.7 Z M 144 110 A 34 34 0 1 0 76 110 A 34 34 0 1 0 144 110 Z"
+color = "blue-yellow"
+clip = "gear-big"
+tilt = 22.5
+at = [58, 56]
+size = [128, 128]
+
+# ---- person: a head over shoulders
+
+[[shape]]
+in = "person"
+like = "ink"
+id = "person-body"
+kind = "path"
+box = [230, 120]
+d = "M 0 120 A 115 115 0 0 1 230 120 Z"
+color = "pink"
+at = [0, 60]
+size = [230, 120]
+
+[[shape]]
+in = "person"
+like = "ink"
+kind = "disc"
+color = "amber"
+at = [0, -36]
+size = 132
+
+[[shape]]
+in = "person"
+like = "ink"
+kind = "disc"
+color = "amber-pink"
+clip = "person-body"
+at = [0, -36]
+size = 132
+
+# ---- rocket: a body over its fins, a flame under it
+
+[[shape]]
+in = "rocket"
+like = "ink"
+id = "rocket-fins"
+kind = "path"
+box = [200, 240]
+d = "M 100 70 L 200 205 H 0 Z"
+color = "pink"
+at = [0, 0]
+size = [200, 240]
+
+[[shape]]
+in = "rocket"
+like = "ink"
+id = "rocket-flame"
+kind = "path"
+box = [200, 240]
+d = "M 62 160 H 138 Q 138 215 100 240 Q 62 215 62 160 Z"
+color = "yellow"
+at = [0, 0]
+size = [200, 240]
+
+[[shape]]
+in = "rocket"
+like = "ink"
+kind = "path"
+box = [200, 240]
+d = "M 100 0 C 150 40 160 90 160 130 V 190 H 40 V 130 C 40 90 50 40 100 0 Z"
+color = "blue"
+at = [0, 0]
+size = [200, 240]
+
+[[shape]]
+in = "rocket"
+like = "ink"
+kind = "path"
+box = [200, 240]
+d = "M 100 0 C 150 40 160 90 160 130 V 190 H 40 V 130 C 40 90 50 40 100 0 Z"
+color = "blue-pink"
+clip = "rocket-fins"
+at = [0, 0]
+size = [200, 240]
+
+[[shape]]
+in = "rocket"
+like = "ink"
+kind = "path"
+box = [200, 240]
+d = "M 100 0 C 150 40 160 90 160 130 V 190 H 40 V 130 C 40 90 50 40 100 0 Z"
+color = "blue-yellow"
+clip = "rocket-flame"
+at = [0, 0]
+size = [200, 240]
+
+[[shape]]
+in = "rocket"
+like = "ink"
+kind = "disc"
+color = "white"
+at = [0, -30]
+size = 46

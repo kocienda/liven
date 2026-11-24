@@ -1,5 +1,68 @@
+I'll read what the repo says is unfinished before answering: the notes, the briefs, and how symbols, props and Bingo stand today.
+
+I say yes to all three, and I think the first two are one piece of work. I read the notes, the briefs' deferred items, `liven shapes`, `liven bingo`, `liven style liven`, and the assistant's instructions in `ClaudeCode.swift`.
+
+## Why the graphics come out Apple-shaped
+
+Three things in the code produce this:
+
+- **The `liven` style says nothing about drawing.** It holds a ground, a palette, a shadow, five motion times and one font. Nothing tells the model what a drawn object looks like in Liven.
+- **The reference points at `symbol` first.** `docs/liven.md` line 1989 says that for a mark the list lacks, "try `symbol` or `picture`". The assistant's instructions end with that part of the reference.
+- **There is almost nothing to imitate.** The only drawn object in the house manner is `Examples/props/phone.toml`. The instructions have paragraphs for naming, casting, lettering and pacing, and none for drawing.
+
+So the model reaches for the one rich source of glyphs it has, which is Apple's.
+
+## What I'd build
+
+**1. A drawing manner, written down.** Add a `[draw]` table to the style: line weight, corner radius, how many shapes an object gets, how the palette is used (one hue plus its `-dark` partner and `ink`), and when a shadow is cast. Props read these as defaults, so restyling a scene restyles its cast. Add a matching `drawing` paragraph to the instructions, and reverse the reference's advice so `symbol` comes last.
+
+**2. A built-in cast, written as props.** Forty to sixty everyday objects (document, folder, chat bubble, cursor, gear, clock, person, chart, cloud, lock, arrow) in that manner, with params for color and state. They would ship as text the way the twenty-one moves and eleven behaviors do. They are usable as they stand, and they are the examples the model imitates when it draws a new one. I think this is the most valuable item on the list.
+
+**3. Cast-making as its own job.** Today a new prop is a side effect: the casting instruction says one "is written as `props/<name>.toml` beside the scene" in the middle of an animation prompt. I'd add New Prop to the Cast panel, opening a prop document whose assistant is told only to draw. Its loop would be: write the prop, draw it alone at three sizes on the style's ground, look, and fix. `loadDrawing(prop:)` already draws a prop standing alone. I did not check whether the sidebar's assistant runs in a prop document today; that is the first thing to read.
+
+A second door would be "make the cast for this script": it reads the narration and proposes the members, each with a note. The animation prompt would then start with `@` names already there.
+
+**4. Shape kinds the model can compose.** The kinds are `rect`, `disc` and raw `path`, and path data written by hand is where models draw worst. I'd add `line`, `arc`, `polygon` and `star`, with rounded corners. An object built from six named primitives is also easier to animate part by part than one opaque outline.
+
+## Bingo
+
+The biggest limit is that a formula gives only a number or a point, and `frame` takes only `at`, `size`, `tilt` and `opacity`. In order of value:
+
+1. **More `frame` keys:** `scale`, `color` (a mix between two palette names), `stroke_width`, `radius`, and a `draw` share, so a line can grow by formula.
+2. **Numbers as text:** a counter ticking up to `1,204` or `40%`. The data brief left number formats undecided ("L11"), and `liven bingo` lists no format function.
+3. **Riding an outline:** `along('name', f)` and its direction. `PathMeasure` already measures outlines; Bingo cannot read it.
+4. **Small helpers:** `remap`, `fract`, `ceil`, a `pulse`, and a per-copy `stagger`, so common shapes of time need no hand-rolled `if`.
+5. **Strings by formula:** a color or kind chosen per copy, which the load brief deferred.
+
+## Other leftovers
+
+- **Physics handing back:** a settled ball cannot return to its acts; the physics brief left this undecided.
+- **Editing a state on the canvas:** the transitions brief names it as the natural next stage.
+- **Distribution:** notarizing, a license, and whether the Tug shapes stay in a published app are still open in your notes.
+- **Sound beyond the take:** I found no music or effects track in the reference, but I did not look hard.
+
+## Order
+
+I'd write the drawing manner and the built-in cast first, the cast-making job second, the primitives third, and Bingo's `frame` keys and number text fourth. The first is mostly authoring, and drawing the forty props will show which primitives and style keys are missing. Before any brief, you and I should settle what "feels like Liven" means on five or six sample objects, because everything else copies them. I can draw those candidates in two or three manners as stills for you to pick from.
+
+
+
+
+
+
+
 
 ## Features
+
+OK. The next major feature for Liven will be the ability to take a transcript meant to be spoke by voice and pace out and time the graphics to match the words. This feature should also work if I provide an audio file for the same task, in which case, you may need to do text-to-speech to determine the text (note that the Phraso app already does this, so no need to reinvent the wheel: /u/src/phraso).
+
+These script and audio assets must be attachable to a prompt I can submit and must also shown specially in the transcript. The text should be shown specially as well, if it was recognized from audio, and in such a way that I can make corrections.
+
+I want to freely refer to the text or the graphics to refine and hone the match-ups between script/text and the graphics.
+
+
+
+
 
 
 

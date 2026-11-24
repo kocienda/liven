@@ -1,0 +1,342 @@
+# Drawing manner E, "Tiles": every object is a few pieces on a grid of 60 px cells, each piece a square,
+# a round, a half round, a quarter round or a corner cut, each its own flat color, with an even gap of
+# ground between them. No line, no shadow.
+
+size = [1920, 1080]
+
+[style]
+name = "liven"
+
+[template.tile]
+kind = "rect"
+radius = 12
+shadow = false
+
+[template.cut]             # a piece with an outline of its own
+kind = "path"
+shadow = false
+
+[template.dot]
+kind = "disc"
+shadow = false
+
+[group.doc]
+at = [300, 440]
+scale = 1.25
+[group.folder]
+at = [740, 440]
+scale = 1.25
+[group.chat]
+at = [1180, 440]
+scale = 1.25
+[group.clock]
+at = [1620, 440]
+scale = 1.25
+[group.lock]
+at = [300, 830]
+scale = 1.25
+[group.gear]
+at = [740, 830]
+scale = 1.25
+[group.person]
+at = [1180, 830]
+scale = 1.25
+[group.rocket]
+at = [1620, 830]
+scale = 1.25
+
+[[shape]]
+kind = "text"
+text = "E   Tiles"
+align = "left"
+color = "white"
+shadow = false
+at = [110, 120]
+size = [900, 64]
+
+[[shape]]
+kind = "text"
+text = "a few pieces on a grid, each its own color, an even gap between them"
+font = "IBMPlexSans"
+align = "left"
+color = "gray"
+shadow = false
+at = [110, 190]
+size = [1500, 34]
+
+# ---- document: three cells wide, four tall
+
+[[shape]]
+in = "doc"
+like = "tile"
+color = "white"
+at = [-30, -90]
+size = [114, 54]
+
+[[shape]]                  # the folded corner
+in = "doc"
+like = "cut"
+box = [54, 54]
+d = "M 0 0 L 54 54 H 12 Q 0 54 0 42 Z"
+color = "amber"
+at = [60, -90]
+size = [54, 54]
+
+[[shape]]
+in = "doc"
+like = "tile"
+color = "white"
+at = [0, 30]
+size = [174, 174]
+
+[[shape]]
+in = "doc"
+like = "tile"
+radius = 7
+color = "blue"
+at = [0, -12]
+size = [126, 14]
+
+[[shape]]
+in = "doc"
+like = "tile"
+radius = 7
+color = "blue"
+at = [0, 28]
+size = [126, 14]
+
+[[shape]]
+in = "doc"
+like = "tile"
+radius = 7
+color = "pink"
+at = [-22, 68]
+size = [82, 14]
+
+# ---- folder: four wide, three tall
+
+[[shape]]
+in = "folder"
+like = "tile"
+color = "orange"
+at = [-60, -60]
+size = [114, 54]
+
+[[shape]]
+in = "folder"
+like = "cut"
+box = [54, 54]
+d = "M 0 0 L 54 54 H 0 Z"
+color = "orange"
+at = [30, -60]
+size = [54, 54]
+
+[[shape]]
+in = "folder"
+like = "tile"
+color = "amber"
+at = [0, 30]
+size = [234, 114]
+
+# ---- chat bubble: four wide, four tall
+
+[[shape]]
+in = "chat"
+like = "tile"
+radius = 56
+color = "blue"
+at = [0, -30]
+size = [234, 174]
+
+[[shape]]                  # the tail
+in = "chat"
+like = "cut"
+box = [54, 54]
+d = "M 0 0 H 54 L 0 54 Z"
+color = "teal"
+at = [-30, 90]
+size = [54, 54]
+
+[[shape]]
+in = "chat"
+like = "dot"
+each = 3
+color = "white"
+at = ["= -60 + i * 60", -30]
+size = 30
+
+# ---- clock: four quarter rounds, the hour gone by in another color
+
+[[shape]]
+in = "clock"
+like = "cut"
+box = [114, 114]
+d = "M 114 0 A 114 114 0 0 0 0 114 H 114 Z"
+color = "violet"
+at = [-60, -60]
+size = [114, 114]
+
+[[shape]]
+in = "clock"
+like = "cut"
+box = [114, 114]
+d = "M 0 0 A 114 114 0 0 1 114 114 H 0 Z"
+color = "pink"
+at = [60, -60]
+size = [114, 114]
+
+[[shape]]
+in = "clock"
+like = "cut"
+box = [114, 114]
+d = "M 0 0 H 114 V 114 A 114 114 0 0 1 0 0 Z"
+color = "violet"
+at = [-60, 60]
+size = [114, 114]
+
+[[shape]]
+in = "clock"
+like = "cut"
+box = [114, 114]
+d = "M 0 0 H 114 A 114 114 0 0 1 0 114 Z"
+color = "violet"
+at = [60, 60]
+size = [114, 114]
+
+[[shape]]                  # the hands, standing in the gaps
+in = "clock"
+like = "tile"
+radius = 7
+color = "white"
+at = [0, -42]
+size = [14, 98]
+
+[[shape]]
+in = "clock"
+like = "tile"
+radius = 7
+color = "white"
+at = [32, 0]
+size = [78, 14]
+
+# ---- padlock
+
+[[shape]]
+in = "lock"
+like = "cut"
+box = [120, 100]
+d = "M 0 100 V 60 A 60 60 0 0 1 120 60 V 100 H 86 V 60 A 26 26 0 0 0 34 60 V 100 Z"
+color = "white"
+at = [0, -67]
+size = [120, 100]
+
+[[shape]]
+in = "lock"
+like = "tile"
+color = "green"
+at = [0, 53]
+size = [174, 134]
+
+[[shape]]
+in = "lock"
+like = "dot"
+color = "ink"
+at = [0, 40]
+size = 40
+
+[[shape]]
+in = "lock"
+like = "tile"
+radius = 5
+color = "ink"
+at = [0, 68]
+size = [16, 44]
+
+# ---- gear
+
+[[shape]]
+in = "gear"
+like = "cut"
+box = [220, 220]
+rule = "evenodd"
+d = "M 191.5 89.7 L 218.6 92.8 L 218.6 127.2 L 191.5 130.3 A 84 84 0 0 1 182.0 153.3 L 199.0 174.7 L 174.7 199.0 L 153.3 182.0 A 84 84 0 0 1 130.3 191.5 L 127.2 218.6 L 92.8 218.6 L 89.7 191.5 A 84 84 0 0 1 66.7 182.0 L 45.3 199.0 L 21.0 174.7 L 38.0 153.3 A 84 84 0 0 1 28.5 130.3 L 1.4 127.2 L 1.4 92.8 L 28.5 89.7 A 84 84 0 0 1 38.0 66.7 L 21.0 45.3 L 45.3 21.0 L 66.7 38.0 A 84 84 0 0 1 89.7 28.5 L 92.8 1.4 L 127.2 1.4 L 130.3 28.5 A 84 84 0 0 1 153.3 38.0 L 174.7 21.0 L 199.0 45.3 L 182.0 66.7 A 84 84 0 0 1 191.5 89.7 Z M 150 110 A 40 40 0 1 0 70 110 A 40 40 0 1 0 150 110 Z"
+color = "teal"
+at = [0, 0]
+size = [234, 234]
+
+[[shape]]
+in = "gear"
+like = "dot"
+color = "amber"
+at = [0, 0]
+size = 72
+
+# ---- person
+
+[[shape]]
+in = "person"
+like = "dot"
+color = "amber"
+at = [0, -60]
+size = 114
+
+[[shape]]
+in = "person"
+like = "cut"
+box = [234, 114]
+d = "M 0 114 A 117 114 0 0 1 234 114 Z"
+color = "pink"
+at = [0, 60]
+size = [234, 114]
+
+# ---- rocket: a nose, a body, two fins, a flame
+
+[[shape]]
+in = "rocket"
+like = "cut"
+box = [114, 54]
+d = "M 0 54 A 57 54 0 0 1 114 54 Z"
+color = "pink"
+at = [0, -90]
+size = [114, 54]
+
+[[shape]]
+in = "rocket"
+like = "tile"
+color = "white"
+at = [0, 0]
+size = [114, 114]
+
+[[shape]]
+in = "rocket"
+like = "dot"
+color = "blue"
+at = [0, -8]
+size = 54
+
+[[shape]]
+in = "rocket"
+like = "cut"
+box = [54, 54]
+d = "M 54 0 V 54 H 0 Z"
+color = "violet"
+at = [-90, 30]
+size = [54, 54]
+
+[[shape]]
+in = "rocket"
+like = "cut"
+box = [54, 54]
+d = "M 0 0 L 54 54 H 0 Z"
+color = "violet"
+at = [90, 30]
+size = [54, 54]
+
+[[shape]]
+in = "rocket"
+like = "cut"
+box = [54, 54]
+d = "M 0 0 H 54 A 27 54 0 0 1 0 0 Z"
+color = "amber"
+at = [0, 90]
+size = [54, 54]

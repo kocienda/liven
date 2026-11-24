@@ -1,0 +1,86 @@
+# Gouged in motion: the block of paint lands, then the tool goes round it, one mark at a time.
+
+size = [960, 540]
+end = 2.2
+
+[style]
+name = "liven"
+
+[style.palette]
+cobalt = "#3a6be0"
+barn = "#e0483a"
+sun = "#f6c833"
+cream = "#f6efe0"
+
+[group.clock]
+at = [480, 270]
+scale = 1.7
+
+[[shape]]
+in = "clock"
+kind = "disc"
+color = "cobalt"
+shadow = false
+at = [0, 0]
+size = 224
+appear = { at = 0.1, dur = 0.3, scale = 0.4, ease = "back" }
+
+[[shape]]
+in = "clock"
+kind = "rect"
+each = 12
+radius = 3
+color = "cream"
+shadow = false
+at = "= polar(92, i * 30 - 90)"
+tilt = "= i * 30"
+size = [10, 22]
+appear = { at = "= 0.45 + i * 0.06", dur = 0.1, scale = 0.2 }
+
+[[shape]]
+in = "clock"
+kind = "rect"
+each = 12
+radius = 3
+color = "barn"
+shadow = false
+at = "= polar(92, i * 30 - 75)"
+tilt = "= i * 30 + 15"
+size = [10, 22]
+appear = { at = "= 0.48 + i * 0.06", dur = 0.1, scale = 0.2 }
+
+[[shape]]
+in = "clock"
+kind = "disc"
+fill = false
+stroke = "ink"
+stroke_width = 5
+shadow = false
+at = [0, 0]
+size = 150
+draw = { at = 1.2, dur = 0.4 }
+
+[[shape]]
+in = "clock"
+kind = "path"
+box = [220, 220]
+d = "M 110 110 V 52 M 110 110 L 152 134"
+stroke = "cream"
+stroke_width = 9
+shadow = false
+at = [0, 0]
+size = [220, 220]
+draw = { at = 1.5, dur = 0.3 }
+
+[[shape]]
+in = "clock"
+kind = "path"
+box = [60, 60]
+d = "M 30 0 L 37 23 L 60 30 L 37 37 L 30 60 L 23 37 L 0 30 L 23 23 Z"
+color = "sun"
+stroke = "ink"
+stroke_width = 4
+shadow = false
+at = [0, 0]
+size = [54, 54]
+appear = { at = 1.8, dur = 0.2, scale = 0.2, ease = "back" }

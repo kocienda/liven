@@ -1,0 +1,94 @@
+# Drawing manner C, "Lit": each shape lit from above, light to dark in its own hue, a thin dark rim,
+# a line of light along the top edge, one shadow under the body. Six objects on the style's ground and on a light band.
+
+size = [1920, 1080]
+
+[style]
+name = "liven"
+
+[style.palette]
+gray-light = "#d6d6db"
+gray-dark = "#6e6e73"
+blue-light = "#6cb8ff"
+amber-light = "#ffd88a"
+green-light = "#86eba0"
+green-dark = "#1f9e3f"
+teal-light = "#9be8f5"
+teal-dark = "#2596ab"
+violet-light = "#e0b0fb"
+violet-dark = "#8e3fc0"
+
+[[shape]]
+kind = "text"
+text = "C   Lit"
+align = "left"
+color = "white"
+shadow = false
+at = [110, 120]
+size = [900, 64]
+
+[[shape]]
+kind = "text"
+text = "lit from above, light to dark in one hue, a thin dark rim, one shadow"
+font = "IBMPlexSans"
+align = "left"
+color = "gray"
+shadow = false
+at = [110, 190]
+size = [1400, 34]
+
+[[shape]]
+prop = "doc"
+at = [240, 440]
+
+[[shape]]
+prop = "folder"
+at = [528, 440]
+
+[[shape]]
+prop = "chat"
+at = [816, 440]
+
+[[shape]]
+prop = "clock"
+at = [1104, 440]
+
+[[shape]]
+prop = "lock"
+at = [1392, 440]
+
+[[shape]]
+prop = "gear"
+at = [1680, 440]
+
+[[shape]]                  # the light band the second row stands on
+kind = "rect"
+radius = 40
+color = "white"
+shadow = false
+at = [960, 820]
+size = [1740, 330]
+
+[[shape]]
+prop = "doc"
+at = [240, 820]
+
+[[shape]]
+prop = "folder"
+at = [528, 820]
+
+[[shape]]
+prop = "chat"
+at = [816, 820]
+
+[[shape]]
+prop = "clock"
+at = [1104, 820]
+
+[[shape]]
+prop = "lock"
+at = [1392, 820]
+
+[[shape]]
+prop = "gear"
+at = [1680, 820]

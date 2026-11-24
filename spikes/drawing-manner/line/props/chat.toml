@@ -1,0 +1,41 @@
+about = "a chat bubble with three dots"
+
+[params]
+line = "white"
+
+[template.dot]
+kind = "disc"
+color = "$line"
+size = 24
+shadow = false
+
+[[shape]]                  # the color, slipped down and right of the line
+kind = "path"
+box = [230, 200]
+d = "M 44 0 H 186 Q 230 0 230 44 V 116 Q 230 160 186 160 H 104 L 52 200 V 160 H 44 Q 0 160 0 116 V 44 Q 0 0 44 0 Z"
+color = "blue"
+shadow = false
+at = [14, 14]
+size = [230, 200]
+
+[[shape]]                  # the bubble and its tail
+kind = "path"
+box = [230, 200]
+d = "M 44 0 H 186 Q 230 0 230 44 V 116 Q 230 160 186 160 H 104 L 52 200 V 160 H 44 Q 0 160 0 116 V 44 Q 0 0 44 0 Z"
+stroke = "$line"
+stroke_width = 10
+shadow = false
+at = [0, 0]
+size = [230, 200]
+
+[[shape]]
+like = "dot"
+at = [-52, -20]
+
+[[shape]]
+like = "dot"
+at = [0, -20]
+
+[[shape]]
+like = "dot"
+at = [52, -20]

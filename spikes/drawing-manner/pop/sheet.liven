@@ -1,0 +1,352 @@
+# Drawing manner D, "Pop": a white keyline, one flat color registered inside it, detail in the line's
+# color, and a hard shadow of the whole outline in a second, contrasting color. No blur anywhere.
+
+size = [1920, 1080]
+
+[style]
+name = "liven"
+
+[template.fill]            # a colored piece inside its keyline
+stroke = "white"
+stroke_width = 8
+shadow = false
+
+[template.shade]           # the hard shadow: the same outline, down and right
+shadow = false
+
+[template.ink]             # detail, in the line's color
+kind = "path"
+stroke = "white"
+stroke_width = 8
+shadow = false
+
+[group.doc]
+at = [300, 440]
+scale = 1.25
+[group.folder]
+at = [740, 440]
+scale = 1.25
+[group.chat]
+at = [1180, 440]
+scale = 1.25
+[group.clock]
+at = [1620, 440]
+scale = 1.25
+[group.lock]
+at = [300, 830]
+scale = 1.25
+[group.gear]
+at = [740, 830]
+scale = 1.25
+[group.person]
+at = [1180, 830]
+scale = 1.25
+[group.rocket]
+at = [1620, 830]
+scale = 1.25
+
+[[shape]]
+kind = "text"
+text = "D   Pop"
+align = "left"
+color = "white"
+shadow = false
+at = [110, 120]
+size = [900, 64]
+
+[[shape]]
+kind = "text"
+text = "a keyline, one flat color inside it, a hard shadow in a second color"
+font = "IBMPlexSans"
+align = "left"
+color = "gray"
+shadow = false
+at = [110, 190]
+size = [1500, 34]
+
+# ---- document
+
+[[shape]]
+in = "doc"
+like = "shade"
+kind = "path"
+box = [180, 240]
+d = "M 18 0 H 120 L 180 60 V 222 Q 180 240 162 240 H 18 Q 0 240 0 222 V 18 Q 0 0 18 0 Z"
+color = "pink"
+at = [14, 14]
+size = [180, 240]
+
+[[shape]]
+in = "doc"
+like = "fill"
+kind = "path"
+box = [180, 240]
+d = "M 18 0 H 120 L 180 60 V 222 Q 180 240 162 240 H 18 Q 0 240 0 222 V 18 Q 0 0 18 0 Z"
+color = "blue"
+at = [0, 0]
+size = [180, 240]
+
+[[shape]]
+in = "doc"
+like = "ink"
+box = [180, 240]
+d = "M 120 0 V 44 Q 120 60 136 60 H 180 M 34 104 H 96 M 34 144 H 146 M 34 184 H 146"
+at = [0, 0]
+size = [180, 240]
+
+# ---- folder
+
+[[shape]]
+in = "folder"
+like = "shade"
+kind = "path"
+box = [240, 190]
+d = "M 0 20 Q 0 0 20 0 H 88 L 114 28 H 220 Q 240 28 240 48 V 170 Q 240 190 220 190 H 20 Q 0 190 0 170 Z"
+color = "violet"
+at = [14, 14]
+size = [240, 190]
+
+[[shape]]
+in = "folder"
+like = "fill"
+kind = "path"
+box = [240, 190]
+d = "M 0 20 Q 0 0 20 0 H 88 L 114 28 H 220 Q 240 28 240 48 V 170 Q 240 190 220 190 H 20 Q 0 190 0 170 Z"
+color = "amber"
+at = [0, 0]
+size = [240, 190]
+
+[[shape]]
+in = "folder"
+like = "ink"
+box = [240, 190]
+d = "M 0 82 Q 0 64 20 64 H 220 Q 240 64 240 82"
+at = [0, 0]
+size = [240, 190]
+
+# ---- chat bubble
+
+[[shape]]
+in = "chat"
+like = "shade"
+kind = "path"
+box = [230, 200]
+d = "M 44 0 H 186 Q 230 0 230 44 V 116 Q 230 160 186 160 H 104 L 52 200 V 160 H 44 Q 0 160 0 116 V 44 Q 0 0 44 0 Z"
+color = "blue"
+at = [14, 14]
+size = [230, 200]
+
+[[shape]]
+in = "chat"
+like = "fill"
+kind = "path"
+box = [230, 200]
+d = "M 44 0 H 186 Q 230 0 230 44 V 116 Q 230 160 186 160 H 104 L 52 200 V 160 H 44 Q 0 160 0 116 V 44 Q 0 0 44 0 Z"
+color = "green"
+at = [0, 0]
+size = [230, 200]
+
+[[shape]]
+in = "chat"
+kind = "disc"
+each = 3
+color = "white"
+shadow = false
+at = ["= -52 + i * 52", -20]
+size = 26
+
+# ---- clock
+
+[[shape]]
+in = "clock"
+like = "shade"
+kind = "disc"
+color = "amber"
+at = [14, 14]
+size = 220
+
+[[shape]]
+in = "clock"
+like = "fill"
+kind = "disc"
+color = "violet"
+at = [0, 0]
+size = 220
+
+[[shape]]
+in = "clock"
+like = "ink"
+box = [220, 220]
+d = "M 110 54 V 110 L 160 139 M 110 18 V 28 M 202 110 H 192 M 110 202 V 192 M 18 110 H 28"
+at = [0, 0]
+size = [220, 220]
+
+# ---- padlock
+
+[[shape]]
+in = "lock"
+like = "shade"
+kind = "path"
+box = [120, 100]
+d = "M 0 100 V 60 A 60 60 0 0 1 120 60 V 100 H 90 V 60 A 30 30 0 0 0 30 60 V 100 Z"
+color = "pink"
+at = [14, -56]
+size = [120, 100]
+
+[[shape]]
+in = "lock"
+like = "shade"
+kind = "rect"
+radius = 30
+color = "pink"
+at = [14, 56]
+size = [184, 140]
+
+[[shape]]
+in = "lock"
+like = "fill"
+kind = "path"
+box = [120, 100]
+d = "M 0 100 V 60 A 60 60 0 0 1 120 60 V 100 H 90 V 60 A 30 30 0 0 0 30 60 V 100 Z"
+color = "gray"
+at = [0, -70]
+size = [120, 100]
+
+[[shape]]
+in = "lock"
+like = "fill"
+kind = "rect"
+radius = 30
+color = "teal"
+at = [0, 42]
+size = [184, 140]
+
+[[shape]]
+in = "lock"
+like = "ink"
+box = [184, 140]
+d = "M 92 56 V 96"
+at = [0, 42]
+size = [184, 140]
+
+[[shape]]
+in = "lock"
+kind = "disc"
+color = "white"
+shadow = false
+at = [0, 28]
+size = 30
+
+# ---- gear
+
+[[shape]]
+in = "gear"
+like = "shade"
+kind = "path"
+box = [220, 220]
+rule = "evenodd"
+d = "M 191.5 89.7 L 218.6 92.8 L 218.6 127.2 L 191.5 130.3 A 84 84 0 0 1 182.0 153.3 L 199.0 174.7 L 174.7 199.0 L 153.3 182.0 A 84 84 0 0 1 130.3 191.5 L 127.2 218.6 L 92.8 218.6 L 89.7 191.5 A 84 84 0 0 1 66.7 182.0 L 45.3 199.0 L 21.0 174.7 L 38.0 153.3 A 84 84 0 0 1 28.5 130.3 L 1.4 127.2 L 1.4 92.8 L 28.5 89.7 A 84 84 0 0 1 38.0 66.7 L 21.0 45.3 L 45.3 21.0 L 66.7 38.0 A 84 84 0 0 1 89.7 28.5 L 92.8 1.4 L 127.2 1.4 L 130.3 28.5 A 84 84 0 0 1 153.3 38.0 L 174.7 21.0 L 199.0 45.3 L 182.0 66.7 A 84 84 0 0 1 191.5 89.7 Z M 144 110 A 34 34 0 1 0 76 110 A 34 34 0 1 0 144 110 Z"
+color = "blue"
+at = [14, 14]
+size = [220, 220]
+
+[[shape]]
+in = "gear"
+like = "fill"
+kind = "path"
+box = [220, 220]
+rule = "evenodd"
+d = "M 191.5 89.7 L 218.6 92.8 L 218.6 127.2 L 191.5 130.3 A 84 84 0 0 1 182.0 153.3 L 199.0 174.7 L 174.7 199.0 L 153.3 182.0 A 84 84 0 0 1 130.3 191.5 L 127.2 218.6 L 92.8 218.6 L 89.7 191.5 A 84 84 0 0 1 66.7 182.0 L 45.3 199.0 L 21.0 174.7 L 38.0 153.3 A 84 84 0 0 1 28.5 130.3 L 1.4 127.2 L 1.4 92.8 L 28.5 89.7 A 84 84 0 0 1 38.0 66.7 L 21.0 45.3 L 45.3 21.0 L 66.7 38.0 A 84 84 0 0 1 89.7 28.5 L 92.8 1.4 L 127.2 1.4 L 130.3 28.5 A 84 84 0 0 1 153.3 38.0 L 174.7 21.0 L 199.0 45.3 L 182.0 66.7 A 84 84 0 0 1 191.5 89.7 Z M 144 110 A 34 34 0 1 0 76 110 A 34 34 0 1 0 144 110 Z"
+color = "orange"
+at = [0, 0]
+size = [220, 220]
+
+# ---- person
+
+[[shape]]
+in = "person"
+like = "shade"
+kind = "path"
+box = [220, 110]
+d = "M 0 110 A 110 110 0 0 1 220 110 Z"
+color = "violet"
+at = [14, 79]
+size = [220, 110]
+
+[[shape]]
+in = "person"
+like = "shade"
+kind = "disc"
+color = "violet"
+at = [14, -46]
+size = 110
+
+[[shape]]
+in = "person"
+like = "fill"
+kind = "path"
+box = [220, 110]
+d = "M 0 110 A 110 110 0 0 1 220 110 Z"
+color = "pink"
+at = [0, 65]
+size = [220, 110]
+
+[[shape]]
+in = "person"
+like = "fill"
+kind = "disc"
+color = "yellow"
+at = [0, -60]
+size = 110
+
+# ---- rocket
+
+[[shape]]
+in = "rocket"
+like = "shade"
+kind = "path"
+box = [200, 240]
+d = "M 100 0 C 150 40 160 90 160 130 L 200 200 H 130 Q 130 225 100 240 Q 70 225 70 200 H 0 L 40 130 C 40 90 50 40 100 0 Z"
+color = "violet"
+at = [14, 14]
+size = [200, 240]
+
+[[shape]]                  # the flame
+in = "rocket"
+like = "fill"
+kind = "path"
+box = [200, 240]
+d = "M 70 190 H 130 Q 130 225 100 240 Q 70 225 70 190 Z"
+color = "amber"
+at = [0, 0]
+size = [200, 240]
+
+[[shape]]                  # the fins
+in = "rocket"
+like = "fill"
+kind = "path"
+box = [200, 240]
+d = "M 40 120 L 0 200 H 40 Z M 160 120 L 200 200 H 160 Z"
+color = "pink"
+at = [0, 0]
+size = [200, 240]
+
+[[shape]]                  # the body
+in = "rocket"
+like = "fill"
+kind = "path"
+box = [200, 240]
+d = "M 100 0 C 150 40 160 90 160 130 V 200 H 40 V 130 C 40 90 50 40 100 0 Z"
+color = "blue"
+at = [0, 0]
+size = [200, 240]
+
+[[shape]]                  # the window
+in = "rocket"
+kind = "disc"
+fill = false
+stroke = "white"
+stroke_width = 8
+shadow = false
+at = [0, -22]
+size = 48

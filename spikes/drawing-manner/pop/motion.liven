@@ -1,0 +1,45 @@
+# Pop in motion: the bubble pops up flat, its shadow slides out from under it, the dots tick in.
+
+size = [960, 540]
+end = 2
+
+[style]
+name = "liven"
+
+[group.chat]
+at = [470, 262]
+scale = 1.7
+appear = { at = 0.1, dur = 0.3, scale = 0.4, ease = "back" }
+
+[[shape]]
+in = "chat"
+kind = "path"
+box = [230, 200]
+d = "M 44 0 H 186 Q 230 0 230 44 V 116 Q 230 160 186 160 H 104 L 52 200 V 160 H 44 Q 0 160 0 116 V 44 Q 0 0 44 0 Z"
+color = "blue"
+shadow = false
+at = [0, 0]
+size = [230, 200]
+move = { at = 0.45, dur = 0.25, to = [14, 14] }
+
+[[shape]]
+in = "chat"
+kind = "path"
+box = [230, 200]
+d = "M 44 0 H 186 Q 230 0 230 44 V 116 Q 230 160 186 160 H 104 L 52 200 V 160 H 44 Q 0 160 0 116 V 44 Q 0 0 44 0 Z"
+color = "green"
+stroke = "white"
+stroke_width = 8
+shadow = false
+at = [0, 0]
+size = [230, 200]
+
+[[shape]]
+in = "chat"
+kind = "disc"
+each = 3
+color = "white"
+shadow = false
+at = ["= -52 + i * 52", -20]
+size = 26
+appear = { at = "= 0.75 + i * 0.14", dur = 0.18, scale = 0.2, ease = "back" }

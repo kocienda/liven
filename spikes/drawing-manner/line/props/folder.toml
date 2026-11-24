@@ -1,0 +1,30 @@
+about = "a folder: a tabbed back and the edge of its front"
+
+[params]
+line = "white"
+
+[template.line]
+kind = "path"
+box = [240, 190]
+stroke = "$line"
+stroke_width = 10
+shadow = false
+at = [0, 0]
+size = [240, 190]
+
+[[shape]]                  # the color, slipped down and right of the line
+kind = "path"
+box = [240, 190]
+d = "M 0 20 Q 0 0 20 0 H 88 L 114 28 H 220 Q 240 28 240 48 V 170 Q 240 190 220 190 H 20 Q 0 190 0 170 Z"
+color = "amber"
+shadow = false
+at = [14, 14]
+size = [240, 190]
+
+[[shape]]                  # the folder
+like = "line"
+d = "M 0 20 Q 0 0 20 0 H 88 L 114 28 H 220 Q 240 28 240 48 V 170 Q 240 190 220 190 H 20 Q 0 190 0 170 Z"
+
+[[shape]]                  # the front's top edge
+like = "line"
+d = "M 0 82 Q 0 64 20 64 H 220 Q 240 64 240 82"

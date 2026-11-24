@@ -1,0 +1,40 @@
+about = "a folder: a tabbed back, a sheet of paper and a front"
+
+[template.part]
+shadow = false
+
+[[shape]]                  # the back with its tab, which casts the shadow
+kind = "path"
+box = [240, 190]
+d = "M 0 20 Q 0 0 20 0 H 88 L 114 28 H 220 Q 240 28 240 48 V 170 Q 240 190 220 190 H 20 Q 0 190 0 170 Z"
+color = { from = "amber", to = "amber-dark", angle = 90 }
+stroke = "amber-dark"
+stroke_width = 4
+at = [0, 0]
+size = [240, 190]
+
+[[shape]]                  # the paper
+like = "part"
+kind = "rect"
+radius = 8
+color = { from = "#ffffff", to = "gray-light", angle = 90 }
+at = [0, -24]
+size = [200, 70]
+
+[[shape]]                  # the front
+like = "part"
+kind = "rect"
+radius = 20
+color = { from = "amber-light", to = "amber", angle = 90 }
+stroke = "amber-dark"
+stroke_width = 4
+at = [0, 27.5]
+size = [240, 135]
+
+[[shape]]                  # the light along the front's top
+like = "part"
+kind = "rect"
+radius = 5
+color = "#ffffff66"
+at = [0, -24]
+size = [196, 8]

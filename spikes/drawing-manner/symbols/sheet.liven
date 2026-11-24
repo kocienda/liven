@@ -1,0 +1,130 @@
+# Where we stand today: the same six objects as SF Symbols, each in one flat color,
+# for comparison with the three manners. Six objects on the style's ground and on a light band.
+
+size = [1920, 1080]
+
+[style]
+name = "liven"
+
+[style.palette]
+gray-light = "#d6d6db"
+gray-dark = "#6e6e73"
+blue-light = "#6cb8ff"
+amber-light = "#ffd88a"
+green-light = "#86eba0"
+green-dark = "#1f9e3f"
+teal-light = "#9be8f5"
+teal-dark = "#2596ab"
+violet-light = "#e0b0fb"
+violet-dark = "#8e3fc0"
+
+[[shape]]
+kind = "text"
+text = "Today   SF Symbols"
+align = "left"
+color = "white"
+shadow = false
+at = [110, 120]
+size = [900, 64]
+
+[[shape]]
+kind = "text"
+text = "what the assistant reaches for now: Apple's glyphs, one color each"
+font = "IBMPlexSans"
+align = "left"
+color = "gray"
+shadow = false
+at = [110, 190]
+size = [1400, 34]
+
+[[shape]]
+kind = "symbol"
+name = "doc.text.fill"
+color = "gray"
+at = [240, 440]
+size = 220
+
+[[shape]]
+kind = "symbol"
+name = "folder.fill"
+color = "amber"
+at = [528, 440]
+size = 230
+
+[[shape]]
+kind = "symbol"
+name = "ellipsis.bubble.fill"
+color = "blue"
+at = [816, 440]
+size = 230
+
+[[shape]]
+kind = "symbol"
+name = "clock.fill"
+color = "violet"
+at = [1104, 440]
+size = 220
+
+[[shape]]
+kind = "symbol"
+name = "lock.fill"
+color = "green"
+at = [1392, 440]
+size = 220
+
+[[shape]]
+kind = "symbol"
+name = "gearshape.fill"
+color = "teal"
+at = [1680, 440]
+size = 220
+
+[[shape]]                  # the light band the second row stands on
+kind = "rect"
+radius = 40
+color = "white"
+shadow = false
+at = [960, 820]
+size = [1740, 330]
+
+[[shape]]
+kind = "symbol"
+name = "doc.text.fill"
+color = "gray"
+at = [240, 820]
+size = 220
+
+[[shape]]
+kind = "symbol"
+name = "folder.fill"
+color = "amber"
+at = [528, 820]
+size = 230
+
+[[shape]]
+kind = "symbol"
+name = "ellipsis.bubble.fill"
+color = "blue"
+at = [816, 820]
+size = 230
+
+[[shape]]
+kind = "symbol"
+name = "clock.fill"
+color = "violet"
+at = [1104, 820]
+size = 220
+
+[[shape]]
+kind = "symbol"
+name = "lock.fill"
+color = "green"
+at = [1392, 820]
+size = 220
+
+[[shape]]
+kind = "symbol"
+name = "gearshape.fill"
+color = "teal"
+at = [1680, 820]
+size = 220

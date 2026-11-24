@@ -1,0 +1,37 @@
+about = "a chat bubble with three dots"
+
+[template.dot]
+kind = "disc"
+color = { from = "#ffffff", to = "gray-light", angle = 90 }
+size = 28
+shadow = false
+
+[[shape]]                  # the bubble and its tail
+kind = "path"
+box = [230, 200]
+d = "M 44 0 H 186 Q 230 0 230 44 V 116 Q 230 160 186 160 H 104 L 52 200 V 160 H 44 Q 0 160 0 116 V 44 Q 0 0 44 0 Z"
+color = { from = "blue-light", to = "blue-dark", angle = 90 }
+stroke = "blue-dark"
+stroke_width = 4
+at = [0, 0]
+size = [230, 200]
+
+[[shape]]                  # the light along the top
+kind = "rect"
+radius = 5
+color = "#ffffff59"
+shadow = false
+at = [0, -86]
+size = [150, 8]
+
+[[shape]]
+like = "dot"
+at = [-52, -20]
+
+[[shape]]
+like = "dot"
+at = [0, -20]
+
+[[shape]]
+like = "dot"
+at = [52, -20]
