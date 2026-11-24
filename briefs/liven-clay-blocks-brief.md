@@ -26,7 +26,7 @@ The sketch they approved split the port in two: rows, markdown, the wave, the st
 
 **[F02] Liven's AI has a short list of tools.** Through Claude Code: `Read`, `Edit`, `Write`, and `Bash` for `liven check` and, after `liven-names-stills-brief.md`, `liven still` (`Sources/LivenAppCore/ClaudeCode.swift:46–66`). Through the API: `replace_in_scene`, `write_scene` and, after that brief, `draw_frame` (`AnthropicAPI.swift:41,55`). **(verified for today's; the additions from that brief)**
 
-**[F03] Tug's blocks share one header and fold.** Surveyed in `/u/src/tug` on 2026-11-21 (by a delegated read; I have not opened these files myself): every tool block has the header `[lifecycle dot] Name target… <result badge> | [Copy] [⌄]`; the dot is the only colour and the only status signal (running, done, error, interrupted), pulsing while running; a live elapsed clock shows while the call runs; blocks mount collapsed, a collapsed block being its header alone with, where there is one, a notice band holding the first line of an error. Bodies are of kinds: terminal text, diff, file, JSON tree and others; an unknown tool falls back to the JSON tree. Thinking is a note on the same chrome: a label, a one-line preview when collapsed, Copy and fold; open while it streams, closed once the turn is committed. A fold animates its height. **(as surveyed)**
+**[F03] Tug's blocks share one header and fold.** Surveyed in `/u/src/tug` on 2026-11-21 (by a delegated read; I have not opened these files myself): every tool block has the header `[lifecycle dot] Name target… <result badge> | [Copy] [⌄]`; the dot is the only color and the only status signal (running, done, error, interrupted), pulsing while running; a live elapsed clock shows while the call runs; blocks mount collapsed, a collapsed block being its header alone with, where there is one, a notice band holding the first line of an error. Bodies are of kinds: terminal text, diff, file, JSON tree and others; an unknown tool falls back to the JSON tree. Thinking is a note on the same chrome: a label, a one-line preview when collapsed, Copy and fold; open while it streams, closed once the turn is committed. A fold animates its height. **(as surveyed)**
 
 **[F04] A conversation is one Claude Code session or one API history, and neither is kept.** `ClaudeCodeConnection` makes a new `session = UUID()` each time it is made, starts it on the first prompt and resumes it after (`ClaudeCode.swift:46,262`); the API connection holds its message history in memory (`ToolLoop.history`). The app writes nothing to Application Support. The entry's drafts and histories are kept in the defaults, keyed by the scene's path (`PromptEntry`). **(verified)**
 
@@ -55,7 +55,7 @@ The sketch they approved split the port in two: rows, markdown, the wave, the st
 ## Non-goals {#non-goals}
 
 - **Tug's other body kinds** (JSON tree, file, search, agent) **and its thirty per-tool blocks.** Liven's tools need three [B02].
-- **Sticky block headers and syntax colouring in code.** Not in the user's list; later if wanted.
+- **Sticky block headers and syntax coloring in code.** Not in the user's list; later if wanted.
 - **Keeping a transcript in the scene file or beside it.** Rejected [B07].
 - **Following a scene moved in the Finder.** It starts empty [B07]; bookmarks are not worth their weight here.
 - **Syncing transcripts between Macs.**

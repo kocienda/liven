@@ -46,7 +46,7 @@ size = 80
 appear = { at = 0, dur = 0.05, scale = 0.2 }
 leave = { move = "pop-out", at = 0.05, dur = 0.2, to = 2.5 }
 
-# The outer ring: sixteen sparks in the firework's colour, out from the burst, then falling under gravity while
+# The outer ring: sixteen sparks in the firework's color, out from the burst, then falling under gravity while
 # the second move shrinks and fades them.
 [[shape]]
 like = "spark"
@@ -61,7 +61,7 @@ move = [
 ]
 physics = { from = 0.15, gravity = [0, 1000], drag = 8 }
 
-# The inner ring: eight sparks in the glow colour, a beat behind the outer ones, falling the same way.
+# The inner ring: eight sparks in the glow color, a beat behind the outer ones, falling the same way.
 [[shape]]
 like = "spark"
 id = "inner-spark"

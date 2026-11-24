@@ -31,7 +31,7 @@ public enum Acting {
         case choice([String])
         /// Path data, or the `id` of a `path` to travel along: a field that lists the scene's paths.
         case track
-        /// A colour: a palette role or `#rrggbb`, chosen from the style's palette.
+        /// A color: a palette role or `#rrggbb`, chosen from the style's palette.
         case color
     }
 
@@ -359,7 +359,7 @@ public enum Acting {
         return false
     }
 
-    /// What an empty field shows greyed: the engine's default, a style's `[motion]` duration included.
+    /// What an empty field shows grayed: the engine's default, a style's `[motion]` duration included.
     public static func placeholder(_ key: Key, style: Style?) -> String {
         if let motion = key.motion {
             let m = (style ?? Style()).motion

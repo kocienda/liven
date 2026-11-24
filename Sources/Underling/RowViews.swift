@@ -53,8 +53,8 @@ final class UnderlingWaveView: NSView {
     }
 
     override func draw(_ dirtyRect: NSRect) {
-        let colour = state == .aborted ? tokens.danger : tokens.wave
-        colour.setFill()
+        let color = state == .aborted ? tokens.danger : tokens.wave
+        color.setFill()
         let bar = size * UnderlingWave.barWidth
         let pitch = bar * (1 + UnderlingWave.gap)
         let elapsed = Date().timeIntervalSince(started)
@@ -117,9 +117,9 @@ final class UnderlingEndLineView: NSStackView {
 
     func show(_ line: UnderlingEndLine, copy: String) {
         badge.stringValue = line.badge.rawValue
-        let colour = line.badge == .ok ? tokens.good : line.badge == .interrupted ? tokens.interrupted : tokens.danger
-        badge.textColor = colour
-        mark.contentTintColor = colour
+        let color = line.badge == .ok ? tokens.good : line.badge == .interrupted ? tokens.interrupted : tokens.danger
+        badge.textColor = color
+        mark.contentTintColor = color
         mark.isHidden = line.badge != .ok
         duration.stringValue = line.duration
         count.stringValue = "\(line.tokens) tokens"

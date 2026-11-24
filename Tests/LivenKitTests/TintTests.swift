@@ -2,7 +2,7 @@ import XCTest
 @testable import LivenKit
 
 /// Paint on a move and an accent: a shape's `color`, `stroke` and `stroke_width` blended to a target that holds, a
-/// colour flashed at an accent's peak, and the blends themselves.
+/// color flashed at an accent's peak, and the blends themselves.
 final class TintTests: XCTestCase {
     let package = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
 
@@ -47,13 +47,13 @@ final class TintTests: XCTestCase {
 
     // MARK: The blends
 
-    func testTwoColoursBlendPremultipliedAndKeepTheirEnds() {
+    func testTwoColorsBlendPremultipliedAndKeepTheirEnds() {
         let red = CGColor(srgbRed: 1, green: 0, blue: 0, alpha: 1), blue = CGColor(srgbRed: 0, green: 0, blue: 1, alpha: 1)
         XCTAssertEqual(Ink.blend(from: .color(red), to: .color(blue), u: 0).flat, red)
         XCTAssertEqual(Ink.blend(from: .color(red), to: .color(blue), u: 1).flat, blue)
         let mid = srgb(Ink.blend(from: .color(red), to: .color(blue), u: 0.5).flat!)
         for (a, b) in zip(mid, [0.5, 0, 0.5, 1]) { XCTAssertEqual(a, b, accuracy: 1e-9) }
-        // To nothing, the colour stays itself and only its alpha falls: no darkening on the way out.
+        // To nothing, the color stays itself and only its alpha falls: no darkening on the way out.
         let clear = CGColor(srgbRed: 0, green: 0, blue: 1, alpha: 0)
         let half = srgb(Ink.blend(from: .color(red), to: .color(clear), u: 0.5).flat!)
         for (a, b) in zip(half, [1, 0, 0, 0.5]) { XCTAssertEqual(a, b, accuracy: 1e-9) }
@@ -62,7 +62,7 @@ final class TintTests: XCTestCase {
         for (a, b) in zip(fadeIn, [0, 0, 1, 0.25]) { XCTAssertEqual(a, b, accuracy: 1e-9) }
     }
 
-    func testAColourAndAGradientBlendAtTheGradientsPlaces() {
+    func testAColorAndAGradientBlendAtTheGradientsPlaces() {
         let white = CGColor(srgbRed: 1, green: 1, blue: 1, alpha: 1), black = CGColor(srgbRed: 0, green: 0, blue: 0, alpha: 1)
         let g = Ink.gradient(places: [0, 1], colors: [black, white], angle: 90, radial: false)
         guard case .gradient(let places, let colors, let angle, let radial) = Ink.blend(from: .color(white), to: g, u: 0.5) else { return XCTFail("not a gradient") }
@@ -96,7 +96,7 @@ final class TintTests: XCTestCase {
 
     // MARK: Drawn
 
-    func testAMoveChangesARectsColourWhereItStands() throws {
+    func testAMoveChangesARectsColorWhereItStands() throws {
         let d = try scene(rect("color = \"#ff0000\"\nmove = { at = 1, dur = 1, color = \"#0000ff\" }\n"))
         XCTAssertEqual(try pixel(d, at: 0.5), [255, 0, 0])
         XCTAssertEqual(try pixel(d, at: 2.5), [0, 0, 255])
@@ -106,7 +106,7 @@ final class TintTests: XCTestCase {
         XCTAssertEqual(try pixel(d, at: 2.5, x: 299, y: 150), [0, 0, 255])
     }
 
-    func testTheFlatKindsChangeColourByAMoveAndEndAsIfWrittenSo() throws {
+    func testTheFlatKindsChangeColorByAMoveAndEndAsIfWrittenSo() throws {
         for kind in ["text", "pill", "page", "window", "wave", "symbol"] {
             let extra = kind == "text" ? "text = \"Hi\"\n" : kind == "symbol" ? "name = \"star.fill\"\n" : ""
             let moved = try scene(shape(kind, extra + "color = \"blue\"\nmove = { at = 1, dur = 1, color = \"teal\" }\n"))
@@ -116,8 +116,8 @@ final class TintTests: XCTestCase {
         }
     }
 
-    func testAPagesDarkToneFollowsItsColour() throws {
-        // The fold's corner, at the page's top right, is in the dark tone of the colour it has reached.
+    func testAPagesDarkToneFollowsItsColor() throws {
+        // The fold's corner, at the page's top right, is in the dark tone of the color it has reached.
         let moved = try scene(shape("page", "color = \"blue\"\nmove = { at = 1, dur = 1, color = \"pink\" }\n"))
         let written = try scene(shape("page", "color = \"pink\"\n"))
         XCTAssertEqual(try pixel(moved, at: 2.5, x: 290, y: 108), try pixel(written, at: 0, x: 290, y: 108))
@@ -147,7 +147,7 @@ final class TintTests: XCTestCase {
         assertNear(try pixel(d, at: 0.5, x: 110, y: 150), [255, 0, 0], 20)
     }
 
-    func testAnAccentFlashesAColourAtItsPeak() throws {
+    func testAnAccentFlashesAColorAtItsPeak() throws {
         let d = try scene(rect("color = \"#ff0000\"\naccent = { at = 1, dur = 1, color = \"#ffffff\" }\n"))
         XCTAssertEqual(try pixel(d, at: 0.5), [255, 0, 0])
         XCTAssertEqual(try pixel(d, at: 1.5), [255, 255, 255])
@@ -169,8 +169,8 @@ final class TintTests: XCTestCase {
         assertRefused("[group.card]\nat = [0, 0]\nmove = { at = 1, color = \"teal\" }\n", "a group draws nothing; give `color` to the shapes in it")
         assertRefused(shape("pill", "move = { at = 1, stroke = \"teal\" }\n"), "a `pill` has no stroke; a `path`, a `rect`, a `disc` and a `text` have one")
         assertRefused(shape("pill", "move = { at = 1, stroke_width = 3 }\n"), "a `pill` has no stroke")
-        assertRefused(shape("pill", "move = { at = 1, color = { from = \"red\", to = \"blue\" } }\n"), "a `pill` takes a colour, not a gradient")
-        assertRefused(rect("accent = { at = 1, color = { from = \"red\", to = \"blue\" } }\n"), "an accent flashes a colour, not a gradient")
+        assertRefused(shape("pill", "move = { at = 1, color = { from = \"red\", to = \"blue\" } }\n"), "a `pill` takes a color, not a gradient")
+        assertRefused(rect("accent = { at = 1, color = { from = \"red\", to = \"blue\" } }\n"), "an accent flashes a color, not a gradient")
         assertRefused(rect("move = { at = 1, stroke_width = 0 }\n"), "stroke_width` is more than 0")
         assertRefused(rect("color = { from = \"red\", to = \"blue\" }\nmove = { at = 1, color = { from = \"red\", to = \"blue\", radial = true } }\n"),
                       "blends from `shape[0].color`, and they are a linear gradient and a radial one")

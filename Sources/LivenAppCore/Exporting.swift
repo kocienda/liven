@@ -85,7 +85,7 @@ public enum Exporting {
         }
     }
 
-    /// Whether there is a ground to leave out: a style whose pattern is `none` draws none, and the choice is greyed.
+    /// Whether there is a ground to leave out: a style whose pattern is `none` draws none, and the choice is grayed.
     public static func hasGround(_ style: Style) -> Bool { style.ground.pattern != "none" }
 
     /// Whether the drawing is more than one frame, so a movie or a folder of frames can be made of it.

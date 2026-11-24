@@ -80,7 +80,7 @@ public struct Guides: Equatable {
         self.courses = courses
     }
 
-    /// The colour guides are drawn in, whatever the style: they are not part of the scene.
+    /// The color guides are drawn in, whatever the style: they are not part of the scene.
     public static let color = CGColor(srgbRed: 1, green: 0.1, blue: 0.75, alpha: 1)
 
     /// The points of path data as written in its own space, placed by `transform`.
@@ -330,7 +330,7 @@ extension Scene {
         guard let shape = a.shape as? PathShape, shape.op == nil, let (p, _) = framePose(a, t) else { return nil }
         guard shape.box.width > 0, shape.box.height > 0 else { return nil }
         let box = CGAffineTransform(translationX: -p.w / 2, y: -p.h / 2).scaledBy(x: p.w / shape.box.width, y: p.h / shape.box.height)
-        // Laid as the drawing lays it: by its centre and tilt where the pose is plain, by its whole placement where not.
+        // Laid as the drawing lays it: by its center and tilt where the pose is plain, by its whole placement where not.
         let transform = p.isPlain
             ? box.concatenating(CGAffineTransform(rotationAngle: p.tilt * .pi / 180)).concatenating(CGAffineTransform(translationX: p.x, y: p.y))
             : box.concatenating(p.frameMatrix(group: false))

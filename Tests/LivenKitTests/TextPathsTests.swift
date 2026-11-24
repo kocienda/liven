@@ -166,13 +166,13 @@ final class TextPathsTests: XCTestCase {
         return data
     }
 
-    func testATextWithNoIdIsNamedFromItsWordsAndWithNoColourIsWrittenWhite() throws {
+    func testATextWithNoIdIsNamedFromItsWordsAndWithNoColorIsWrittenWhite() throws {
         let text = head + word("corner = [150, 90]\ntype = { at = 0.5 }") + tail + "\n[group.hi-it]\nat = [0, 0]\n"
         let (paths, file) = try converted(text)
         XCTAssertEqual(paths.group, "hi-it-2")
         XCTAssertEqual(paths.dropped, ["type"])
         XCTAssertEqual(paths.report, "Converted `Hi it` to the group `hi-it-2`: 4 paths, one a glyph; not carried: `type`.")
-        // A corner is written as the centre it gave.
+        // A corner is written as the center it gave.
         XCTAssertTrue(file.text.hasSuffix("\n[group.hi-it-2]\nat = [400, 150]\n"), file.text)
         let shapes = try XCTUnwrap(file.value(at: "shape") as? [[String: Any]])
         XCTAssertEqual(Set(shapes[1...4].compactMap { $0["color"] as? String }), ["white"])

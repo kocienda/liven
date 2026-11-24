@@ -13,7 +13,7 @@ final class ErrorBar: NSView {
         }
     }
 
-    /// A line that reports rather than warns, as a bake's progress does: drawn in a quiet grey, not red.
+    /// A line that reports rather than warns, as a bake's progress does: drawn in a quiet gray, not red.
     var quiet = false {
         didSet { layer?.backgroundColor = tone.cgColor }
     }

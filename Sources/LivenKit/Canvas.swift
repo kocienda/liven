@@ -208,7 +208,7 @@ public func writePNG(_ image: CGImage, to url: URL) throws {
     guard CGImageDestinationFinalize(dest) else { throw LivenError("cannot write \(url.path)") }
 }
 
-/// The ground: the style's colour and pattern over the whole frame, at `alpha`.
+/// The ground: the style's color and pattern over the whole frame, at `alpha`.
 public func drawGround(_ ctx: CGContext, _ env: Env, _ alpha: Double) {
     let g = env.style.ground
     if alpha <= 0 || g.pattern == "none" { return }

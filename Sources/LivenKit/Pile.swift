@@ -22,7 +22,7 @@ import AppKit
 /// picture's rect, where the canvas opens). The frames are opaque, on black. No words: the numerals are the only
 /// glyphs.
 final class Pile: Drawing {
-    /// A window of the pile: its colour and size, where and at what tilt it comes to rest, the way it flies in
+    /// A window of the pile: its color and size, where and at what tilt it comes to rest, the way it flies in
     /// from, when it lands, and the slot it survives into (nil: thrown clear at the snap).
     struct Win {
         let color: CGColor
@@ -66,7 +66,7 @@ final class Pile: Drawing {
         slots = try (0..<4).map { try env.rect("slots.\($0)", in: \.cells, what: "the pile's slot \($0 + 1)") }
         tray = try env.rect("tray", in: \.cells, what: "the pile's tray")
         ink = try env.style.color("ink")
-        // The survivors run warm to cool across the slots; the rest are the colours that do not stay.
+        // The survivors run warm to cool across the slots; the rest are the colors that do not stay.
         func c(_ role: String) throws -> CGColor { try env.style.color(role) }
         wins = [
             Win(color: try c("orange"), w: 760, h: 560, cx: 330, cy: 520, angle: -9, from: (-1, -0.35), land: lands[0], slot: 0),

@@ -7,7 +7,7 @@ import LivenKit
 /// A time as a field holds it: seconds, a beat's name, or a beat and an offset (`"snap+0.3"`), as the file says it.
 public enum TimeText {
     /// What a field's text writes: a number when the text is one, and otherwise the text, which the engine reads as a
-    /// beat. Only digits are a number: `Double` would also read `inf` and `0x10`, which are misspelt beats.
+    /// beat. Only digits are a number: `Double` would also read `inf` and `0x10`, which are misspelled beats.
     public static func value(_ text: String) -> Any {
         let s = text.trimmingCharacters(in: .whitespaces)
         let digits = s.hasPrefix("-") ? s.dropFirst() : Substring(s)

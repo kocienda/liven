@@ -4,7 +4,7 @@ import Foundation
 /// half a second past its end into the lanes' width, so there is somewhere to drag a thing beyond the end; zoomed it
 /// widens, up to a frame every `framePoints`, and the lanes scroll sideways.
 public struct TimelineScale: Equatable {
-    /// The time shown past the scene's end, greyed.
+    /// The time shown past the scene's end, grayed.
     public static let margin = 0.5
     /// The widest zoom: one frame every this many points.
     public static let framePoints = 8.0

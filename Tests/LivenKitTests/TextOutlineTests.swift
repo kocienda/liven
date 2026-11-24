@@ -11,12 +11,12 @@ final class TextOutlineTests: XCTestCase {
         try XCTUnwrap(try loadDrawing(text: "size = [400, 300]\nend = 6\n" + text, at: url) as? Scene)
     }
 
-    /// Red letters 100 tall in Helvetica's bold, centred in the frame.
+    /// Red letters 100 tall in Helvetica's bold, centered in the frame.
     private func word(_ text: String, _ keys: String = "", color: String = "\"#ff0000\"") -> String {
         "\n[[shape]]\nkind = \"text\"\ntext = \"\(text)\"\nfont = \"Helvetica-Bold\"\ncolor = \(color)\nshadow = false\nat = [200, 150]\nsize = [300, 100]\n\(keys)\n"
     }
 
-    /// One pixel's colour as hex at `t`.
+    /// One pixel's color as hex at `t`.
     private func pixels(_ d: Drawing, _ t: Double) throws -> (Double, Double) -> String {
         let image = try d.image(at: t, panels: [])
         let w = image.width, h = image.height
@@ -64,7 +64,7 @@ final class TextOutlineTests: XCTestCase {
         XCTAssertTrue(boxes[0].insetBy(dx: -1, dy: 0).minX <= starts[0] && starts[1] <= boxes[0].maxX + 1)
         XCTAssertTrue(starts[2] >= boxes[1].minX - 1 && starts[3] <= boxes[1].maxX + 1)
         XCTAssertGreaterThanOrEqual(starts[4], boxes[2].minX - 1)
-        // The letters stand where the line of type sets them: centred on the shape's place, the x-height about it.
+        // The letters stand where the line of type sets them: centered on the shape's place, the x-height about it.
         let all = whole.boundingBoxOfPath
         XCTAssertEqual(all.midX, 0, accuracy: 4)
         XCTAssertTrue(all.minY < 0 && all.maxY > 0)
@@ -73,7 +73,7 @@ final class TextOutlineTests: XCTestCase {
         XCTAssertEqual(spaced.glyphs(h: 100).count, 2)
     }
 
-    func testTextWithAColourAloneIsSetAsALineOfTypeAndAStrokeOrAGradientPaintsItsOutline() throws {
+    func testTextWithAColorAloneIsSetAsALineOfTypeAndAStrokeOrAGradientPaintsItsOutline() throws {
         let plain = try scene(word("ll"))
         let ground = try pixels(try scene(""), 0)
         let box = try boxes(plain)[0]
@@ -181,7 +181,7 @@ final class TextOutlineTests: XCTestCase {
         XCTAssertEqual(try outlines("Hello WORLD", "case = \"lower\""), try outlines("hello world"))
         XCTAssertEqual(try outlines("hello wORLD it's 2nd-rate", "case = \"title\""), try outlines("Hello WORLD It's 2nd-Rate"))
         XCTAssertNotEqual(try outlines("hello"), try outlines("hello", "case = \"upper\""))
-        // A colour alone is set as a line of type, and that line is cased too.
+        // A color alone is set as a line of type, and that line is cased too.
         let typed = try scene(word("ab", "case = \"upper\"")), capitals = try scene(word("AB"))
         XCTAssertEqual(try bytes(typed, 1), try bytes(capitals, 1))
     }

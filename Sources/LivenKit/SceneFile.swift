@@ -343,7 +343,7 @@ extension SceneFile {
     func refuse(_ address: Address, _ why: String) -> LivenError { LivenError("`\(address)`: \(why)") }
 
     /// Sets the value at `address`. Only that value's characters change; inside an inline table or an array its
-    /// neighbours keep theirs, and a value set to what it already is changes nothing. A key the table does not have
+    /// neighbors keep theirs, and a value set to what it already is changes nothing. A key the table does not have
     /// is added: to a table as a new line after its last key line (before the blank lines and comments that end it),
     /// to an inline table as `, key = value` before the `}`. A key of a top-level table the file does not have
     /// (`beats.plug` in a file with no `[beats]`) starts that table, under a header of its own above the file's first
@@ -554,7 +554,7 @@ extension SceneFile {
         }
     }
 
-    /// The span that removes item `i` of a one-line list with the comma that separates it from a neighbour.
+    /// The span that removes item `i` of a one-line list with the comma that separates it from a neighbor.
     func separated(_ i: Int, of spans: [Range<Int>], in whole: TOML.Value, empty: String) -> (Range<Int>, String) {
         if spans.count == 1 { return (whole.span, empty) }
         if i < spans.count - 1 { return (spans[i].lowerBound..<spans[i + 1].lowerBound, "") }
@@ -562,7 +562,7 @@ extension SceneFile {
     }
 
     /// Inserts `value` as element `index` of the array at `address`, written the way the array is: on its one line,
-    /// or on a line of its own with its neighbours' indent and trailing comma.
+    /// or on a line of its own with its neighbors' indent and trailing comma.
     public mutating func insert(_ value: Any, at index: Int, in address: Address) throws {
         guard let found = find(address), case .value(let array) = found.place, case .array(let items) = array.kind else {
             throw refuse(address, "is not an array")
@@ -574,8 +574,8 @@ extension SceneFile {
             return
         }
         if standsAlone(items[0]) {
-            let neighbour = items[min(index, items.count - 1)]
-            let indent = String(chars[lineStart(neighbour.span.lowerBound)..<neighbour.span.lowerBound])
+            let neighbor = items[min(index, items.count - 1)]
+            let indent = String(chars[lineStart(neighbor.span.lowerBound)..<neighbor.span.lowerBound])
             if index < items.count {
                 let at = lineStart(items[index].span.lowerBound)
                 try apply([(at..<at, indent + written + ",\n")], address)

@@ -95,13 +95,13 @@ final class EntryGrammarTests: XCTestCase {
         UnderlingEntryStyler.apply(UnderlingEntryGrammar.style(text), to: storage, font: tokens.body, tokens: tokens)
         XCTAssertEqual(storage.string, text)
         let string = text as NSString
-        func colour(_ at: Int) -> NSColor? { storage.attribute(.foregroundColor, at: at, effectiveRange: nil) as? NSColor }
+        func color(_ at: Int) -> NSColor? { storage.attribute(.foregroundColor, at: at, effectiveRange: nil) as? NSColor }
         func font(_ at: Int) -> NSFont? { storage.attribute(.font, at: at, effectiveRange: nil) as? NSFont }
-        XCTAssertEqual(colour(0), tokens.marker)
-        XCTAssertEqual(colour(3), tokens.keyword)
+        XCTAssertEqual(color(0), tokens.marker)
+        XCTAssertEqual(color(3), tokens.keyword)
         XCTAssertTrue(font(3)?.fontDescriptor.symbolicTraits.contains(.bold) ?? false)
         let code = string.range(of: "code").location
-        XCTAssertEqual(colour(code), tokens.code)
+        XCTAssertEqual(color(code), tokens.code)
         XCTAssertTrue(font(code)?.fontDescriptor.symbolicTraits.contains(.monoSpace) ?? false)
         let it = string.range(of: "it").location
         XCTAssertTrue(font(it)?.fontDescriptor.symbolicTraits.contains(.italic) ?? false)

@@ -2,7 +2,7 @@ import XCTest
 @testable import LivenKit
 
 /// A text written by hand: its pen path in the guides, and Convert to Pen Path, which writes that path into the scene
-/// as a hidden `path` the text traces, behind the licence gate Convert to Paths sits behind.
+/// as a hidden `path` the text traces, behind the license gate Convert to Paths sits behind.
 final class PenPathsTests: XCTestCase {
     let package = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
     var url: URL { package.appendingPathComponent("Examples/hello.toml") }
@@ -65,7 +65,7 @@ final class PenPathsTests: XCTestCase {
         XCTAssertTrue(try scene(head + word("draw = { at = 1 }")).guides(at: 2).pens.isEmpty)
         XCTAssertNil(s.penPath("shape[0]", at: 2))
         XCTAssertFalse(s.writesByHand("shape[0]"))
-        // Drawn over the frame, in the guides' colour.
+        // Drawn over the frame, in the guides' color.
         let with = try s.image(at: 2, scale: 1, ground: true, guides: true)
         let without = try s.image(at: 2, scale: 1, ground: true)
         XCTAssertNotEqual(with.dataProvider?.data as Data?, without.dataProvider?.data as Data?)

@@ -18,9 +18,9 @@ public enum StyleSection: String, CaseIterable {
 /// One key of a style, as the Style tab shows it. The palette's roles are not listed here: they are the style's own.
 public struct StyleField: Equatable {
     public enum Control: Equatable {
-        /// Six hex digits in a colour well.
+        /// Six hex digits in a color well.
         case color
-        /// A colour the style may leave out: emptied, the scene's key is removed.
+        /// A color the style may leave out: emptied, the scene's key is removed.
         case optionalColor
         /// One of these words.
         case choice([String])
@@ -55,7 +55,7 @@ public struct StyleChoice: Equatable {
     }
 }
 
-/// A role of the palette as the Style tab rows it: its colour, and its `-dark` tone where the palette has one.
+/// A role of the palette as the Style tab rows it: its color, and its `-dark` tone where the palette has one.
 public struct PaletteRow: Equatable {
     public let role: String
     public let hex: String
@@ -101,7 +101,7 @@ public enum Styling {
     }
 
     /// What a field holds in the look the scene is drawn in: a `Double` or a `String`, and nil for a second ground
-    /// colour the look does not have.
+    /// color the look does not have.
     public static func value(_ field: StyleField, in style: Style) -> Any? {
         switch (field.section, field.key) {
         case (.ground, "color"): return style.ground.color
@@ -225,8 +225,8 @@ public enum Styling {
         return Edit(field.name) { try write(x, field.section, field.key, in: &$0) }
     }
 
-    /// A word chosen, a face's PostScript name, or a colour as hex. A colour that is not six hex digits writes
-    /// nothing; an optional colour emptied removes the scene's key.
+    /// A word chosen, a face's PostScript name, or a color as hex. A color that is not six hex digits writes
+    /// nothing; an optional color emptied removes the scene's key.
     public static func set(_ field: StyleField, to text: String) -> Edit {
         Edit(field.name) { file in
             switch field.control {
@@ -246,7 +246,7 @@ public enum Styling {
         }
     }
 
-    /// A role's colour: `style.palette.<role>`.
+    /// A role's color: `style.palette.<role>`.
     public static func setRole(_ role: String, to text: String) -> Edit {
         Edit("Palette Color") { file in
             if let hex = hex(text) { try write(hex, .palette, role, in: &file) }
@@ -265,7 +265,7 @@ public enum Styling {
         Edit("Remove Role") { try erase(.palette, role, in: &$0) }
     }
 
-    /// One role's colour put back to what the style says.
+    /// One role's color put back to what the style says.
     public static func resetRole(_ role: String) -> Edit {
         Edit("Reset Palette Color") { try erase(.palette, role, in: &$0) }
     }
@@ -291,7 +291,7 @@ public enum Styling {
     /// and `style.name` removed, as one edit, so the scene draws the same with no style file to read; its gradients
     /// too, each under `style.gradient`. A key the scene already overrides keeps its place. The one thing an
     /// override cannot say is that the ground has no
-    /// second colour, so a scene embedded this way and then drawn with a styles folder whose `tug.toml` gives
+    /// second color, so a scene embedded this way and then drawn with a styles folder whose `tug.toml` gives
     /// `ground.to` takes that one key from it.
     public static func embed(_ style: Style) -> Edit {
         Edit("Embed Style") { file in
@@ -314,7 +314,7 @@ public enum Styling {
         }
     }
 
-    // MARK: Colours and roles
+    // MARK: Colors and roles
 
     /// Six hex digits as the engine reads them, `#rrggbb` in lower case, from what was typed with or without the `#`.
     public static func hex(_ text: String) -> String? {

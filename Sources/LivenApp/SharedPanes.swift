@@ -5,7 +5,7 @@
 //
 // Several things show the fields they share (`Sharing`): a field every one of them has, and the numbers of Arrange
 // they all hold in the same kind of key. Where their values differ a field is empty over "Multiple"; a value set is
-// set on every one as one edit. While any of them is in motion, or stands at the end of a move, Arrange is greyed
+// set on every one as one edit. While any of them is in motion, or stands at the end of a move, Arrange is grayed
 // under one line saying so.
 
 import AppKit
@@ -76,7 +76,7 @@ import LivenKit
             }
         }
         switch field.control {
-        // Several paints are chosen as colours: a gradient they share shows by its name, one written in place as Multiple.
+        // Several paints are chosen as colors: a gradient they share shows by its name, one written in place as Multiple.
         case .color, .paint:
             let pop = ColorChoice(width: ShapePane.control, style: { [weak ctx] in ctx?.env?.style }, get: { [weak ctx] in
                 let now = written(field, ctx)
@@ -176,7 +176,7 @@ import LivenKit
 
         head.apply = { m, writes in
             for (entry, _) in [x, y, width, height, angle] where entry.isEnabled != writes { entry.isEnabled = writes }
-            // A number not every one of them holds is not shown; while they write nothing the fields stay, greyed.
+            // A number not every one of them holds is not shown; while they write nothing the fields stay, grayed.
             x.1.isHidden = writes && m.x == .none
             y.1.isHidden = writes && m.y == .none
             place.isHidden = x.1.isHidden && y.1.isHidden

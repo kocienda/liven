@@ -47,7 +47,7 @@ struct Mark: Shape {
         case .error: role = "red"
         }
         ink = try env.style.hex(role)
-        // A round mark's pulse is its own colour; the diamond's is the idle ink.
+        // A round mark's pulse is its own color; the diamond's is the idle ink.
         pulse = s == .background ? try env.style.hex("white") : ink
     }
 

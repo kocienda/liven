@@ -105,7 +105,7 @@ final class LivenKitTests: XCTestCase {
         let sorted = try XCTUnwrap(d.pose(a, 3.0))
         XCTAssertEqual([sorted.0.x, sorted.0.y, sorted.0.w, sorted.0.h, sorted.0.tilt, sorted.0.morph], [540, 266, 820, 132, 0, 1])
         let tucking = try XCTUnwrap(d.pose(a, 4.49))
-        XCTAssertEqual(tucking.0.x, 250, accuracy: 1)            // nearly on the cell's centre
+        XCTAssertEqual(tucking.0.x, 250, accuracy: 1)            // nearly on the cell's center
         XCTAssertEqual(tucking.0.w, 300, accuracy: 1)
         XCTAssertLessThan(tucking.0.alpha, 0.1)                  // and fading onto it
         XCTAssertNil(d.pose(a, 4.5))                              // gone when the tuck (0.5 s) is over
@@ -132,7 +132,7 @@ final class LivenKitTests: XCTestCase {
         XCTAssertEqual(d.actors.map { Scene.gone($0, groups: d.groups) }, [1.3, 1.55, 1.8])
     }
 
-    func testASceneOverridesItsStyleAndAStyleNamesItsColours() throws {
+    func testASceneOverridesItsStyleAndAStyleNamesItsColors() throws {
         let d = try drawing("""
         end = 1
         [style.palette]
@@ -150,7 +150,7 @@ final class LivenKitTests: XCTestCase {
         XCTAssertEqual(d.env.style.shadow.alpha, 0.5)
         XCTAssertEqual(d.env.style.shadow.blur, 30)
         XCTAssertEqual(try d.env.style.hex("#123456"), "#123456")
-        XCTAssertTrue(message { _ = try d.env.style.hex("mauve") }.contains("no colour `mauve`"))
+        XCTAssertTrue(message { _ = try d.env.style.hex("mauve") }.contains("no color `mauve`"))
     }
 
     func testTheLivenLookIsBuiltInWithEveryRoleOfTugsPalette() throws {
@@ -405,7 +405,7 @@ final class LivenKitTests: XCTestCase {
     """
 
     func testAGroupIsPlacedOnAPartOfAShape() throws {
-        // The screen of a laptop 860 by 600 with tip 0.26 is x 241.8 to 878.2, y 245.8 to 638.2: centre (560, 442).
+        // The screen of a laptop 860 by 600 with tip 0.26 is x 241.8 to 878.2, y 245.8 to 638.2: center (560, 442).
         let on = try drawing(mac + "size = [860, 600]\n[group.term]\non = \"mac.screen\"\n") as! Scene
         XCTAssertEqual(on.groups[0].x, 560, accuracy: 1e-9)
         XCTAssertEqual(on.groups[0].y, 442, accuracy: 1e-9)
@@ -422,8 +422,8 @@ final class LivenKitTests: XCTestCase {
         XCTAssertEqual(small.groups[0].h, 2, accuracy: 1e-9)
         let large = try drawing(mac + "size = [1720, 1200]\n" + group) as! Scene
         XCTAssertEqual(large.groups[0].w, 4, accuracy: 1e-9)
-        // Twice the laptop about the same centre: the lid's top is at −80 and the hinge at 808, so the screen's
-        // centre is at 364.
+        // Twice the laptop about the same center: the lid's top is at −80 and the hinge at 808, so the screen's
+        // center is at 364.
         XCTAssertEqual(large.groups[0].x, 560, accuracy: 1e-9)
         XCTAssertEqual(large.groups[0].y, 364, accuracy: 1e-9)
         let child = try XCTUnwrap(large.framePose(large.actors[1], 0.5)).0
@@ -455,7 +455,7 @@ final class LivenKitTests: XCTestCase {
         size = [400, 300]
         """) as! Scene
         XCTAssertEqual([d.actors[0].x, d.actors[0].y], [560, 520])
-        // A window 300 tall has a bar of 36, so its body's centre is 18 below its box's.
+        // A window 300 tall has a bar of 36, so its body's center is 18 below its box's.
         XCTAssertEqual([d.actors[1].x, d.actors[1].y], [1003, 422])
     }
 
@@ -731,9 +731,9 @@ final class LivenKitTests: XCTestCase {
         XCTAssertEqual(appears(given.actors[4]), 3)
         XCTAssertEqual(try XCTUnwrap(appears(given.actors[5])), 3.15, accuracy: 1e-12)
 
-        // A colour param reaches the shape, and a `$` no name follows is a `$`.
+        // A color param reaches the shape, and a `$` no name follows is a `$`.
         let blue = try XCTUnwrap(plain.actors[1].shape as? Block), orange = try XCTUnwrap(given.actors[1].shape as? Block)
-        guard case .color(let bluePaint) = blue.paint.fill, case .color(let orangePaint) = orange.paint.fill else { return XCTFail("not colours") }
+        guard case .color(let bluePaint) = blue.paint.fill, case .color(let orangePaint) = orange.paint.fill else { return XCTFail("not colors") }
         XCTAssertEqual(bluePaint, try plain.env.style.color("blue"))
         XCTAssertEqual(orangePaint, try given.env.style.color("orange"))
         XCTAssertEqual((plain.actors[2].shape as? Word)?.text, "$ ls")

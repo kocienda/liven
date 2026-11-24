@@ -12,7 +12,7 @@ public struct Style {
         public var pitch = 48.0
         public var lineAlpha = 0.6
         public var lineWidth = 1.0
-        /// A second colour: the ground runs from `color` at the top to this at the bottom.
+        /// A second color: the ground runs from `color` at the top to this at the bottom.
         public var to: String?
     }
     public struct Shadow {
@@ -91,11 +91,11 @@ public struct Style {
         }
     }
 
-    /// The colour a scene asked for: a palette role, or "#rrggbb" written out.
+    /// The color a scene asked for: a palette role, or "#rrggbb" written out.
     public func hex(_ role: String) throws -> String {
         if role.hasPrefix("#") { return role }
         guard let h = palette[role] else {
-            throw LivenError("no colour `\(role)` in the palette of style `\(name)` (it has: \(palette.keys.sorted().joined(separator: ", ")))")
+            throw LivenError("no color `\(role)` in the palette of style `\(name)` (it has: \(palette.keys.sorted().joined(separator: ", ")))")
         }
         return h
     }
@@ -124,7 +124,7 @@ public struct Style {
     public static let builtIn = ["liven", "tug"]
 
     /// `liven`, Liven's own look, as the keys a style file would write over this type's values: a neutral dark
-    /// ground with a dot grid, the palette's roles in the system's own colours (the same role names as `tug`, so
+    /// ground with a dot grid, the palette's roles in the system's own colors (the same role names as `tug`, so
     /// every shape and every file draws in it), a softer shadow, and the system font.
     static let liven: [String: Any] = [
         "ground": ["color": "#1c1c1e", "line": "#3a3a3c", "pattern": "dots", "pitch": 40.0, "line_alpha": 0.7, "line_width": 1.5],

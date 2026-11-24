@@ -189,7 +189,7 @@ public enum MotionPreview {
             """
     }
 
-    /// A curve as a dot travelling a faint track from left to right over one second.
+    /// A curve as a dot traveling a faint track from left to right over one second.
     public static func scene(curve: String) -> String {
         """
         size = [200, 200]

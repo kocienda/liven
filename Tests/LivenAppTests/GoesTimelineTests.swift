@@ -2,7 +2,7 @@ import LivenKit
 import XCTest
 @testable import LivenAppCore
 
-/// A scene's gos on the timeline: the moves a go makes are bars labelled with their state that select the go and do
+/// A scene's gos on the timeline: the moves a go makes are bars labeled with their state that select the go and do
 /// not drag; the go is removed and moved in time as a still is; and a rename carries a thing through every state.
 final class GoesTimelineTests: XCTestCase {
     let package = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
@@ -73,7 +73,7 @@ final class GoesTimelineTests: XCTestCase {
 
     // MARK: rows
 
-    func testAGosMovesAreLabelledWithTheirStateAndWrittenBarsKeepTheirEntries() throws {
+    func testAGosMovesAreLabeledWithTheirStateAndWrittenBarsKeepTheirEntries() throws {
         let (_, _, rows) = try scene(text)
         let a = try row("a", rows)
         XCTAssertEqual(a.bars.map(\.label), ["move", "focus 1", "done", "focus 2"])

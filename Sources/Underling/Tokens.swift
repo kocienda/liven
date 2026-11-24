@@ -1,6 +1,6 @@
-// Underling's type and colour, in one value a host may replace.
+// Underling's type and color, in one value a host may replace.
 //
-// System faces, the system's monospaced face for code, and semantic colours, at Tug's sizes and spacing with its
+// System faces, the system's monospaced face for code, and semantic colors, at Tug's sizes and spacing with its
 // pixels taken as points. A host that wants another look makes its own `UnderlingTokens` and hands it to Underling's views.
 import AppKit
 
@@ -32,7 +32,7 @@ public struct UnderlingTokens {
     public var cellLabelSize: CGFloat = 7
     public var cellLabelTracking: CGFloat = 0.18
     public var cellValueSize: CGFloat = 10
-    /// Each cell's width in the value face's zeros, so a value that changes never moves its neighbour: Tug's 18ch,
+    /// Each cell's width in the value face's zeros, so a value that changes never moves its neighbor: Tug's 18ch,
     /// 15ch and 14ch.
     public var cellWidths: (state: CGFloat, time: CGFloat, context: CGFloat) = (18, 15, 14)
     /// The space between cells, and how far a label's rule ticks down at each end.
@@ -64,7 +64,7 @@ public struct UnderlingTokens {
     /// How tall a tool call's text or diff body grows before it scrolls.
     public var bodyCap: CGFloat = 280
 
-    // MARK: Colour
+    // MARK: Color
 
     public var text: NSColor = .labelColor
     public var muted: NSColor = .secondaryLabelColor
@@ -140,7 +140,7 @@ public struct UnderlingTokens {
         let face = NSFont.monospacedDigitSystemFont(ofSize: cellZeroSize, weight: .regular)
         return ("0" as NSString).size(withAttributes: [.font: face]).width
     }
-    /// A colour for each appearance, in sRGB.
+    /// A color for each appearance, in sRGB.
     public static func appearance(dark: (CGFloat, CGFloat, CGFloat), light: (CGFloat, CGFloat, CGFloat)) -> NSColor {
         NSColor(name: nil) { appearance in
             let c = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? dark : light

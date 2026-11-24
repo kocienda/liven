@@ -62,7 +62,7 @@ public enum Arranging {
         return .success((edit, copies))
     }
 
-    /// The entries moved in the file. Forward and backward move each one place past its neighbour that is not
+    /// The entries moved in the file. Forward and backward move each one place past its neighbor that is not
     /// selected; to the front and to the back move them all to the end or the start, keeping their order.
     public static func arrange(_ order: Order, _ addresses: [SceneFile.Address], in file: SceneFile) -> Result<(Edit, [SceneFile.Address]), Placing.Refusal> {
         guard let n = entries(addresses), let count = (file.value(at: "shape") as? [Any])?.count else { return .failure(refusal(addresses)) }

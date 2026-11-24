@@ -123,7 +123,7 @@ public enum PointEditing {
         public var refs: [Ref] { subs.indices.flatMap { s in subs[s].points.indices.map { Ref(s, $0) } } }
 
         /// The points before and after one along its subpath, round the end of a closed one.
-        func neighbours(_ r: Ref) -> (before: Guides.Point?, after: Guides.Point?) {
+        func neighbors(_ r: Ref) -> (before: Guides.Point?, after: Guides.Point?) {
             let sub = subs[r.sub], n = sub.points.count
             let before = r.index > 0 ? sub.points[r.index - 1] : sub.closed && n > 1 ? sub.points[n - 1] : nil
             let after = r.index < n - 1 ? sub.points[r.index + 1] : sub.closed && n > 1 ? sub.points[0] : nil
@@ -289,7 +289,7 @@ public enum PointEditing {
         }
 
         /// A point switched between corner and smooth: a point with a handle loses both; a corner gets handles in line
-        /// along the way from the point before it to the point after, each a third of the way to its neighbour.
+        /// along the way from the point before it to the point after, each a third of the way to its neighbor.
         public func switching(_ r: Ref) -> Outline {
             var out = outline
             var p = out[r]
@@ -297,7 +297,7 @@ public enum PointEditing {
                 p.incoming = nil
                 p.outgoing = nil
             } else {
-                let (before, after) = out.neighbours(r)
+                let (before, after) = out.neighbors(r)
                 let from = before?.anchor ?? p.anchor, to = after?.anchor ?? p.anchor
                 let way = CGPoint(x: to.x - from.x, y: to.y - from.y), length = hypot(way.x, way.y)
                 guard length > 1e-9 else { return outline }

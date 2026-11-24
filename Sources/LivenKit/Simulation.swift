@@ -9,7 +9,7 @@ public enum BakeExtent: Equatable {
 }
 
 /// A bake stopped by its progress callback.
-public struct BakeCancelled: Error {}
+public struct BakeCanceled: Error {}
 
 /// The things a scene simulates, in the bake's one fixed order: shapes in file order, copies consecutive, then
 /// groups in name order. A thing moved by its acts that collides (`pushed = false`) is not among them: it is one of
@@ -186,7 +186,7 @@ extension Scene {
 
     /// Works the simulation out to `through` (the scene's end where nil, and never past it), from where it has
     /// reached, then works out every `frame` formula over the frames it now covers. `progress` is told the share
-    /// done every 64 steps and stops the bake by answering false, which throws `BakeCancelled` and publishes
+    /// done every 64 steps and stops the bake by answering false, which throws `BakeCanceled` and publishes
     /// nothing new. One bake runs at a time on a scene; a call that finds the simulation already that far returns.
     /// A scene whose `frame` formulas read `hit` or a later moment (`readsLater`) is baked to its end whatever
     /// `through` says, so a frame's value never hangs on how far the bake went.
@@ -224,7 +224,7 @@ extension Scene {
                     if (k - s.first) % every == 0 { recent = [state]; recentFrom = k } else if !recent.isEmpty { recent.append(state) }
                 }
                 if let progress, (k - from) % 64 == 63, !progress(last == from ? 1 : Double(k - from) / Double(last - from)) {
-                    throw BakeCancelled()
+                    throw BakeCanceled()
                 }
             }
             storeLock.lock()
@@ -322,10 +322,10 @@ extension Scene {
     }
 
     /// Each thing's acceleration from its flock, from the state at `k − 1`, (0, 0) for one that does not flock. A
-    /// mate's neighbours are its mates in the frame then within its `radius`: it moves away from them, the nearer the
+    /// mate's neighbors are its mates in the frame then within its `radius`: it moves away from them, the nearer the
     /// harder, `separation · 800 · Σ unit(p − q) · (1 − d / radius)`; toward their mean velocity, `alignment · 2 ·
     /// (mean v − v)`; and toward their mean place, `cohesion · 1.5 · (mean q − p)`. Pairs are taken in index order,
-    /// every pair below 32 mates and those of neighbouring cells of a grid `radius` wide above.
+    /// every pair below 32 mates and those of neighboring cells of a grid `radius` wide above.
     private func flock(_ simulation: Simulation, _ p: SimulationState) -> [(x: Double, y: Double)] {
         var out = Array(repeating: (x: 0.0, y: 0.0), count: simulation.things.count)
         for mates in simulation.flocks {

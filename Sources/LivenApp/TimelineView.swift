@@ -56,11 +56,11 @@ final class TimelineView: NSView {
     /// A double-click on empty ruler, at a time: a beat to add.
     var onAddBeat: (Double) -> Void = { _ in }
     /// A beat's or a still's name typed in its marker: the marker as it was named and the new name, or nil where
-    /// the typing was cancelled.
+    /// the typing was canceled.
     var onRenamed: (TimelineRulerView.Marker, String?) -> Void = { _, _ in }
     /// A double-click on a row's name: the thing to name anew, which the window answers with `editName(ofRow:as:)`.
     var onRenameRow: (SceneFile.Address) -> Void = { _ in }
-    /// A thing's name typed in its row: the thing and the new name, or nil where the typing was cancelled.
+    /// A thing's name typed in its row: the thing and the new name, or nil where the typing was canceled.
     var onRowRenamed: (SceneFile.Address, String?) -> Void = { _, _ in }
     /// A click on empty rows.
     var onEmpty: () -> Void = {}
@@ -116,10 +116,10 @@ final class TimelineView: NSView {
     }
     /// The last drawing's timeline, kept under the bar while the file does not read: drawn faint, and it changes
     /// nothing. The strip and the ruler still play and scrub.
-    var greyed = false {
+    var grayed = false {
         didSet {
-            for v in [names, rows] as [NSView] { v.alphaValue = greyed ? 0.4 : 1 }
-            ruler.greyed = greyed
+            for v in [names, rows] as [NSView] { v.alphaValue = grayed ? 0.4 : 1 }
+            ruler.grayed = grayed
         }
     }
     private let noteLabel = NSTextField(labelWithString: "")
@@ -539,7 +539,7 @@ final class TimelineView: NSView {
         loop.frame = NSRect(x: (folded ? w - 8 : zoom.frame.minX - 12) - 28, y: (strip - 24) / 2, width: 28, height: 24)
         endReadout.sizeToFit()
         endReadout.frame.origin = NSPoint(x: loop.frame.minX - 8 - endReadout.frame.width, y: (strip - endReadout.frame.height) / 2)
-        // The five buttons are centred on the strip, as a player's are, and kept clear of the readout at the left.
+        // The five buttons are centered on the strip, as a player's are, and kept clear of the readout at the left.
         let buttons = [toStart, back, play, forward, toEnd]
         let widths: [CGFloat] = buttons.map { $0 === play ? 36 : 30 }
         let total = widths.reduce(0, +)
@@ -650,7 +650,7 @@ extension TimelineView: NSTextFieldDelegate {
 
 /// The ruler, in two bands `TimelineHeights` places: on top the time, in seconds, frames or timecode, with ticks
 /// across the lanes and the playhead's head; under it, nearer the rows, the beats' markers, the stills' and the end's
-/// where the file says it. Both are greyed past the scene's end. A still's marker is drawn apart from a beat's: an
+/// where the file says it. Both are grayed past the scene's end. A still's marker is drawn apart from a beat's: an
 /// outlined tag in orange under a small diamond, where a beat's is a filled tag in teal. A marker drags; a
 /// double-click on a beat's or a still's names it anew, and one on empty ruler adds a beat there.
 final class TimelineRulerView: NSView {
@@ -675,7 +675,7 @@ final class TimelineRulerView: NSView {
     private enum Press {
         case none
         case scrub
-        case marker(Marker, x: CGFloat, travelled: Bool)
+        case marker(Marker, x: CGFloat, traveled: Bool)
     }
     private var pressing = Press.none
 
@@ -702,14 +702,14 @@ final class TimelineRulerView: NSView {
     var stills: [SceneSchedule.Still] = [] { didSet { if stills != oldValue { needsDisplay = true } } }
     /// The still selected, whose marker is filled.
     var selectedStill: String? { didSet { if selectedStill != oldValue { needsDisplay = true } } }
-    /// The scene's gos, earliest first: each a marker drawn as a still's, labelled with the state it goes to.
+    /// The scene's gos, earliest first: each a marker drawn as a still's, labeled with the state it goes to.
     var goes: [SceneSchedule.Go] = [] { didSet { if goes != oldValue { needsDisplay = true } } }
     /// The go selected, whose marker is filled.
     var selectedGo: Int? { didSet { if selectedGo != oldValue { needsDisplay = true } } }
     /// Whether the end is a marker, which it is where the file says `end`; else the edge is drawn plain.
     var endMarker = false { didSet { if endMarker != oldValue { needsDisplay = true } } }
     /// The markers of a drawing kept while the file does not read: drawn faint, and a press on one scrubs.
-    var greyed = false { didSet { if greyed != oldValue { needsDisplay = true } } }
+    var grayed = false { didSet { if grayed != oldValue { needsDisplay = true } } }
 
     static let beatFont = NSFont.systemFont(ofSize: NSFont.smallSystemFontSize - 2, weight: .medium)
     static let beatTint = NSColor.systemTeal
@@ -765,7 +765,7 @@ final class TimelineRulerView: NSView {
 
         NSGraphicsContext.saveGraphicsState()
         if track { NSBezierPath(roundedRect: field.insetBy(dx: 1, dy: 1), xRadius: 5, yRadius: 5).addClip() } else { field.clip() }
-        // Past the end: somewhere to drag to, greyed.
+        // Past the end: somewhere to drag to, grayed.
         let end = x(of: length)
         NSColor.quaternaryLabelColor.withAlphaComponent(0.25).setFill()
         NSRect(x: end, y: 0, width: max(field.maxX - end, 0), height: field.height).fill()
@@ -806,9 +806,9 @@ final class TimelineRulerView: NSView {
         NSRect(x: p - 0.5, y: timeFoot - 4, width: 1, height: field.height - (timeFoot - 4)).fill()
 
         // The markers, in the band under the time: the name in a tag, filled where the beat is selected, the end's
-        // in grey; and the marker's line, up through the ticks and down its band to the rows, leaving the seconds'
+        // in gray; and the marker's line, up through the ticks and down its band to the rows, leaving the seconds'
         // names clear.
-        NSGraphicsContext.current?.cgContext.setAlpha(greyed ? 0.4 : 1)
+        NSGraphicsContext.current?.cgContext.setAlpha(grayed ? 0.4 : 1)
         for m in markers() {
             var still = false
             if case .still = m.marker { still = true }
@@ -870,13 +870,13 @@ final class TimelineRulerView: NSView {
             if p.x < left || p.x > bounds.width - right { return }
             // A marker is pressed on its tag, the end over a beat and a later beat over an earlier; anywhere else the
             // ruler scrubs. A double-click is the second press's alone, and scrubs nothing.
-            let hit = greyed ? nil : markers().last(where: { $0.tag.insetBy(dx: -2, dy: -2).contains(p) })
+            let hit = grayed ? nil : markers().last(where: { $0.tag.insetBy(dx: -2, dy: -2).contains(p) })
             if event.clickCount == 2 {
-                if !greyed { onDoubleClick(hit?.marker, p.x) }
+                if !grayed { onDoubleClick(hit?.marker, p.x) }
                 return
             }
             if let hit {
-                pressing = .marker(hit.marker, x: p.x, travelled: false)
+                pressing = .marker(hit.marker, x: p.x, traveled: false)
                 onMarker(hit.marker)
                 return
             }
@@ -885,11 +885,11 @@ final class TimelineRulerView: NSView {
         switch pressing {
         case .none: return
         case .scrub: onPress(min(max(p.x, left), bounds.width - right), phase)
-        case .marker(let m, let x, var travelled):
-            if phase == .drag && !travelled && abs(p.x - x) < 3 { return }
-            if phase == .drag { travelled = true }
-            let delta = travelled ? Double(p.x - x) / (scale?.pointsPerSecond ?? 1) : 0
-            pressing = phase == .up ? .none : .marker(m, x: x, travelled: travelled)
+        case .marker(let m, let x, var traveled):
+            if phase == .drag && !traveled && abs(p.x - x) < 3 { return }
+            if phase == .drag { traveled = true }
+            let delta = traveled ? Double(p.x - x) / (scale?.pointsPerSecond ?? 1) : 0
+            pressing = phase == .up ? .none : .marker(m, x: x, traveled: traveled)
             onMarkerDrag(m, delta, event.modifierFlags, phase == .up)
         }
     }
@@ -976,7 +976,7 @@ final class TimelineNamesView: NSView {
                    from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
     }
 
-    /// The colour of a lane's line: the first of a point's, or a number's, in blue, the second in orange.
+    /// The color of a lane's line: the first of a point's, or a number's, in blue, the second in orange.
     static func lineColor(_ n: Int) -> NSColor { n == 0 ? .systemBlue : .systemOrange }
 
     /// The eye open or shut, the lock open or closed: the open ones faint, so a row that is neither reads as plain.
@@ -998,7 +998,7 @@ final class TimelineNamesView: NSView {
         let caption: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: NSFont.smallSystemFontSize - 2), .foregroundColor: NSColor.tertiaryLabelColor]
         for (i, row) in rows.enumerated() {
             let y = CGFloat(stack.top(of: i)) - offset
-            // A lane's words: its key, and a point's two lines named in their colours.
+            // A lane's words: its key, and a point's two lines named in their colors.
             for (k, graph) in (graphs[i] ?? []).enumerated() {
                 let ly = CGFloat(stack.top(of: i, lane: k)) - offset
                 guard ly + CGFloat(TimelineGraphs.height) >= 0, ly <= bounds.height else { continue }
@@ -1105,7 +1105,7 @@ final class TimelineNamesView: NSView {
 }
 
 /// The lanes, on the ruler's scale: a row per shape or group, its acts as bars on the main lane and its gates on the
-/// strip under it, over a faint band from when it arrives to when it leaves; greyed past the scene's end, with the
+/// strip under it, over a faint band from when it arrives to when it leaves; grayed past the scene's end, with the
 /// playhead's line down through them.
 final class TimelineLanesView: NSView {
     var scale: TimelineScale? {
@@ -1153,14 +1153,14 @@ final class TimelineLanesView: NSView {
     /// The bar pressed dragged to a time once the mouse has gone `slop` points, with the keys held, and whether it
     /// has come up.
     var onDrag: (Double, NSEvent.ModifierFlags, Bool) -> Void = { _, _, _ in }
-    /// The time a drag has snapped to, drawn as a line down the rows in the canvas's guide colour.
+    /// The time a drag has snapped to, drawn as a line down the rows in the canvas's guide color.
     var guide: Double? { didSet { if guide != oldValue { needsDisplay = true } } }
     /// How far the mouse goes from a press before it is a drag, in points: a click that wobbles writes nothing.
     static let slop: CGFloat = 3
     /// How near a keyframe dot a press takes it, in points.
     static let dotReach: CGFloat = 4
     /// A dot's width on the main lane and on the gating strip, and the least room between two dots drawn: one that
-    /// would crowd its neighbour is not drawn, and a bar too short for two is drawn with none.
+    /// would crowd its neighbor is not drawn, and a bar too short for two is drawn with none.
     static let dotSide: (lane: CGFloat, gate: CGFloat) = (6, 5)
     static let dotGap: CGFloat = 10
     /// Where the bar under way was pressed, and whether the mouse has gone far enough from there to be a drag.
@@ -1222,15 +1222,15 @@ final class TimelineLanesView: NSView {
                 }
                 // The acts that move it, later over earlier.
                 if let clock = row.clock {
-                    // What runs on its clock: solid on the first pass, and a third as strong, unlabelled, on each later.
-                    for (bars, alpha, labelled) in [(clock.inside, 0.85, true), (clock.ghosts, 0.85 / 3, false)] {
+                    // What runs on its clock: solid on the first pass, and a third as strong, unlabeled, on each later.
+                    for (bars, alpha, labeled) in [(clock.inside, 0.85, true), (clock.ghosts, 0.85 / 3, false)] {
                         for bar in bars {
                             guard let s = span(bar.start, bar.end) else { continue }
                             let r = NSRect(x: s.x, y: y + Self.lane.top, width: s.width, height: Self.lane.height)
                             guard r.intersects(dirtyRect) else { continue }
                             Self.tint(bar.kind).withAlphaComponent(alpha * fade).setFill()
                             NSBezierPath(roundedRect: r, xRadius: 3, yRadius: 3).fill()
-                            guard labelled else { continue }
+                            guard labeled else { continue }
                             let label = NSAttributedString(string: bar.label, attributes: [.font: font, .foregroundColor: NSColor.white])
                             let size = label.size()
                             if size.width + 8 <= r.width { label.draw(at: NSPoint(x: r.minX + 4, y: r.midY - size.height / 2)) }

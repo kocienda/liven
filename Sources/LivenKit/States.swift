@@ -70,7 +70,7 @@ extension Scene {
         /// Into `groups` or `actors`.
         var index: Int
         /// What a state's `at` is measured from: the frame or its group's origin, or for a thing placed `on` a
-        /// part, that part's centre.
+        /// part, that part's center.
         var origin: (x: Double, y: Double)
         var rest: Shown
         var states: [String: (shown: Shown, path: String)] = [:]

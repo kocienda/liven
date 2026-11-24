@@ -11,7 +11,7 @@ final class DrawTests: XCTestCase {
         try XCTUnwrap(try loadDrawing(text: "size = [400, 300]\nend = 5\n" + text, at: url) as? Scene)
     }
 
-    /// One pixel's colour as hex at `t`.
+    /// One pixel's color as hex at `t`.
     private func pixels(_ d: Drawing, _ t: Double) throws -> (Int, Int) -> String {
         let image = try d.image(at: t, panels: [])
         let w = image.width, h = image.height

@@ -1,7 +1,7 @@
 // The inspector's Arrange panes, on Keynote's layout: Position (X and Y), Size (Width and Height, or a Scale or a
 // Fit) and Rotate (the dial and Angle). Each shows what the file says in the key that holds the thing at the playhead
 // (`Measuring`), with a caption naming that key where it is not the resting one, and a typed number is set whole in
-// it. While the thing or a group it is in is in motion the three are greyed under one line saying so, as the canvas
+// it. While the thing or a group it is in is in motion the three are grayed under one line saying so, as the canvas
 // refuses the drag. Under them, for a shape: its Shadow, and the group it is In and the part it is On as plain text,
 // which are shown and not changed here; and for a shape or a group, its Clip, a pop-up of the outlines the scene
 // names. A thing's name is the Name pane's (`NamePane`), which heads its panes.
@@ -175,10 +175,10 @@ import LivenKit
     /// "Clock", for a lone group or prop's use (`Clocking`): Start, typed as seconds or a beat with an offset; Mode,
     /// Once, Loop, Ping-Pong or Hold; Span, Count (for a Loop or a Ping-Pong) and Speed. A value at its default writes
     /// no key, and the last key gone takes `clock` with it. A clock given by a formula shows its text in a Formula row,
-    /// where it is changed, and the five are greyed.
+    /// where it is changed, and the five are grayed.
     static func clockSection(_ ctx: Inspecting) -> [NSView] {
         guard let one = ctx.one, let file = ctx.file, Clocking.applies(one, in: file) else { return [] }
-        weak var held = ctx
+        weak let held = ctx
         func shown() -> Clocking.Shown {
             guard let one = held?.one, let file = held?.file else { return .none }
             return Clocking.shown(of: one, in: file)
@@ -273,7 +273,7 @@ import LivenKit
     }
 }
 
-/// A view of no size at the head of the Clock section, which greys and shows its rows as the clock is written each
+/// A view of no size at the head of the Clock section, which grays and shows its rows as the clock is written each
 /// time the panes read the file again, before any of them shows its value.
 final class ClockGate: NSView, Refreshing {
     private let apply: () -> Void

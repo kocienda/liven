@@ -112,7 +112,7 @@ final class ArrangingTests: XCTestCase {
         XCTAssertEqual(s.dx, -130)
         XCTAssertEqual(s.dy, 41)
         XCTAssertEqual(s.guides, [Snapping.Guide(.x, 0)])
-        // Its centre onto the frame's centre line, the nearer of two that are in reach.
+        // Its center onto the frame's center line, the nearer of two that are in reach.
         let c = Snapping.move(box, dx: 398, dy: -222, to: frame, reach: 6)
         XCTAssertEqual(c.dx, 400)
         XCTAssertEqual(c.dy, -220)
@@ -128,10 +128,10 @@ final class ArrangingTests: XCTestCase {
         XCTAssertEqual(p.y, 540)
         XCTAssertEqual(p.guides, [Snapping.Guide(.x, 1920), Snapping.Guide(.y, 540)])
 
-        // Other things' edges and centres are lines: three on each axis for each thing drawn but the one dragged.
+        // Other things' edges and centers are lines: three on each axis for each thing drawn but the one dragged.
         let drawn = layout.items.indices.filter { layout.items[$0].drawn && layout.items[$0].outline != nil }
         XCTAssertEqual(Snapping.lines(in: layout, except: [mac]).xs.count, 3 + 3 * (drawn.count - 1))
-        // A piece of the cable snaps to its neighbours, not to the cable's box, which holds it.
+        // A piece of the cable snaps to its neighbors, not to the cable's box, which holds it.
         let piece = try XCTUnwrap(layout.index(of: "shape[3]"))
         XCTAssertEqual(Snapping.lines(in: layout, except: [piece]).xs.count, 3 + 3 * (drawn.count - 2))
         // Dragging the cable, nothing inside it is snapped to: not its six pieces.

@@ -67,7 +67,7 @@ public struct PenPaths {
         guard raw["trace"] == nil else {
             throw LivenError("`\(address)` already traces `\(raw["trace"]!)`: a text traces one line, and \(doing) would give it its pen path's")
         }
-        // The licence first: nothing of a restricted font's outlines is read.
+        // The license first: nothing of a restricted font's outlines is read.
         try TextPaths.gate(word, h: actor.h, doing: doing, embedding: embedding)
         let letters = word.handLetters(h: actor.h)
         guard !letters.isEmpty else {

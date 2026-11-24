@@ -157,8 +157,8 @@ final class StillImageTests: XCTestCase {
         // A shape stands as it stood; the ground around it is gone.
         let d = try shadowed()
         let with = try pixels(try d.image(at: 0, scale: 1, ground: true)), without = try pixels(try d.image(at: 0, scale: 1, ground: false))
-        let centre = (150 * 400 + 200) * 4
-        XCTAssertEqual(Array(with.bytes[centre..<centre + 4]), Array(without.bytes[centre..<centre + 4]))
+        let center = (150 * 400 + 200) * 4
+        XCTAssertEqual(Array(with.bytes[center..<center + 4]), Array(without.bytes[center..<center + 4]))
         XCTAssertEqual(with.bytes[3], 255)
         XCTAssertEqual(Array(without.bytes[0..<4]), [0, 0, 0, 0])
         // The pile stands on black, which is its ground.

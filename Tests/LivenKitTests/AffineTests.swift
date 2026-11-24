@@ -2,7 +2,7 @@ import XCTest
 @testable import LivenKit
 
 /// Skew, a two-number `scale` and `pivot`: the whole transform of a shape or a group, built by one placement that
-/// drawing, clipping, travelling and anchoring all read.
+/// drawing, clipping, traveling and anchoring all read.
 final class AffineTests: XCTestCase {
     let package = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
 
@@ -70,12 +70,12 @@ final class AffineTests: XCTestCase {
         let p = Scene.Pose(x: 200, y: 150, w: 100, h: 50, tilt: 90, px: 0, py: 25)
         XCTAssertFalse(p.isPlain)
         let m = Scene.placement(p, group: false)
-        let pivot = CGPoint(x: 0, y: 25).applying(m), centre = CGPoint.zero.applying(m)
+        let pivot = CGPoint(x: 0, y: 25).applying(m), center = CGPoint.zero.applying(m)
         XCTAssertEqual(pivot.x, 200, accuracy: 1e-9)
         XCTAssertEqual(pivot.y, 150, accuracy: 1e-9)
-        // The centre was 25 above the pivot; a quarter turn clockwise (y down) puts it 25 to the right.
-        XCTAssertEqual(centre.x, 225, accuracy: 1e-9)
-        XCTAssertEqual(centre.y, 150, accuracy: 1e-9)
+        // The center was 25 above the pivot; a quarter turn clockwise (y down) puts it 25 to the right.
+        XCTAssertEqual(center.x, 225, accuracy: 1e-9)
+        XCTAssertEqual(center.y, 150, accuracy: 1e-9)
     }
 
     func testASkewOfFortyFiveLeansTheTopEdgeByHalfTheHeight() {
@@ -162,8 +162,8 @@ final class AffineTests: XCTestCase {
         XCTAssertEqual(mid.y, 150, accuracy: 0.5)
     }
 
-    func testOnAPivotedShapesBoxLandsOnTheBoxsCentre() throws {
-        // The sign's `at` is its top middle, so its box's centre is 40 below it.
+    func testOnAPivotedShapesBoxLandsOnTheBoxsCenter() throws {
+        // The sign's `at` is its top middle, so its box's center is 40 below it.
         let d = try scene(rect("id = \"sign\"\nat = [200, 100]\nsize = [120, 80]\npivot = \"top\"\n")
             + rect("on = \"sign\"\nsize = [10, 10]\n"))
         let p = try XCTUnwrap(d.framePose(d.actors[1], 0)?.0)
@@ -214,7 +214,7 @@ final class AffineTests: XCTestCase {
         XCTAssertFalse(skewed.contains(x: 110, y: 195))
     }
 
-    func testAPivotedShapesOutlineIsItsBoxAndItsRestIsTheBoxsCentre() throws {
+    func testAPivotedShapesOutlineIsItsBoxAndItsRestIsTheBoxsCenter() throws {
         let d = try scene(rect("at = [200, 200]\nsize = [100, 60]\npivot = \"bottom\"\n"))
         let o = try XCTUnwrap(d.layout(at: 0).items[0].outline)
         XCTAssertEqual([o.x, o.y], [200, 170])

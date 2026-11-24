@@ -1376,7 +1376,7 @@ public enum Bingo {
         }
     }
 
-    /// The SplitMix64 finaliser [P11].
+    /// The SplitMix64 finalizer [P11].
     static func splitmix64(_ x: UInt64) -> UInt64 {
         var z = x &+ 0x9E37_79B9_7F4A_7C15
         z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
@@ -1593,7 +1593,7 @@ public enum Bingo {
             "  land('name', k)   when its arrival ends, in seconds",
             "  leave('name', k)  when it leaves the frame",
             "  A name is quoted, a thing's `id` or a group's name; a thing may not read itself, through others or not.",
-            "  A copy may be a sum's index: `sum(k, 4, at('boid', k)) * 0.25` is where four boids' centre is.",
+            "  A copy may be a sum's index: `sum(k, 4, at('boid', k)) * 0.25` is where four boids' center is.",
             "  vel('name', k)    how fast it moves, a point in px/s",
             "  hit('a', ka, 'b', kb)       when two colliding things first touched; the scene's end + 1 if never",
             "  overlaps('a', ka, 'b', kb)  1 while their bodies overlap now, else 0",

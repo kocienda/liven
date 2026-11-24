@@ -5,7 +5,7 @@ import Foundation
 /// A strip: a stretch of a drawing's time as one picture, so motion can be looked at the way a still is. `count`
 /// frames are drawn evenly from `from` to `to`, both ends included, each with the longer side 360 px, in a grid of
 /// up to six columns for a frame that is tall or square and up to three for a wide one, each over a band that says
-/// its time, with 8 px gutters on a mid-grey sheet. With `guides`, each frame has its guides over it.
+/// its time, with 8 px gutters on a mid-gray sheet. With `guides`, each frame has its guides over it.
 public extension Drawing {
     /// The longer side of each frame in a strip, in pixels.
     static var stripCell: Double { 360 }

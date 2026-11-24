@@ -32,7 +32,7 @@ This is the first of seven arcs, in the order the user settled:
 
 **[F04] Liven's curves are out of a formula's reach.** `Curve` (`Sources/LivenKit/Curve.swift`) is what an act's `ease` names. A formula has `mix` and `clamp` and has to rebuild any easing by hand. **(verified from `CLAUDE.md` and the function list)**
 
-**[F05] There is no loop and no total.** `docs/liven.md`, "The bingo block": "there is no recursion and no loop, so every formula ends." So a formula cannot add anything up over the copies of an `each`, which is what an average place or a flock's centre is. **(verified)**
+**[F05] There is no loop and no total.** `docs/liven.md`, "The bingo block": "there is no recursion and no loop, so every formula ends." So a formula cannot add anything up over the copies of an `each`, which is what an average place or a flock's center is. **(verified)**
 
 **[F06] A new function's name is refused as a file's own.** The same section says a `let` or `fn` may not be named for "a function below", and `Bingo.reserved` is built from `functions.keys`. So every function this arc adds would stop any existing file that already defines one of that name, and `dist`, `angle` and `sign` are names a file is likely to have chosen. **(verified, from `Bingo.swift` line 856 and the reference)**
 
@@ -72,7 +72,7 @@ Angles stay in degrees and y still grows downward.
 
 ## Open Questions {#open-questions}
 
-- **Whether a reader's copy may be `sum`'s index.** `sum(k, n, at('boid', k))` is the flock's centre, and the reference refuses "a copy worked out from `t`, `pose` or a reader". `k` is none of those, so it should be allowed, with the read counted as a read of every copy in the range when loops are checked. Under `frame` a boid reading every boid is a loop and is rightly refused; the physics arc is where reading the others becomes legal. Settle the loop check's wording when writing it.
+- **Whether a reader's copy may be `sum`'s index.** `sum(k, n, at('boid', k))` is the flock's center, and the reference refuses "a copy worked out from `t`, `pose` or a reader". `k` is none of those, so it should be allowed, with the read counted as a read of every copy in the range when loops are checked. Under `frame` a boid reading every boid is a loop and is rightly refused; the physics arc is where reading the others becomes legal. Settle the loop check's wording when writing it.
 
 ---
 
@@ -80,7 +80,7 @@ Angles stay in degrees and y still grows downward.
 
 - **Loops and recursion.** `sum` is the only repetition inside a formula.
 - **Lists as a value.** They come with data, in `liven-bingo-data`.
-- **Colours and strings as values.** Not decided; outside the seven arcs.
+- **Colors and strings as values.** Not decided; outside the seven arcs.
 - **Anything about time.** Reading another moment is `liven-bingo-past`.
 
 ---

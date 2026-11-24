@@ -141,8 +141,8 @@ final class UnderlingCopyButton: NSButton {
 
     private func show(_ icon: UnderlingIcon) {
         shownIcon = icon
-        let colour = hovered ? tokens.text : tokens.muted
-        contentTintColor = colour
+        let color = hovered ? tokens.text : tokens.muted
+        contentTintColor = color
         effectiveAppearance.performAsCurrentDrawingAppearance {
             layer?.backgroundColor = (hovered ? tokens.codeBackground : NSColor.clear).cgColor
         }
@@ -151,7 +151,7 @@ final class UnderlingCopyButton: NSButton {
             imagePosition = .imageLeading
             attributedTitle = NSAttributedString(string: form.word, attributes: [
                 .font: NSFont.systemFont(ofSize: tokens.endLineSize - 1, weight: .medium),
-                .foregroundColor: colour,
+                .foregroundColor: color,
                 .kern: 0.6,
             ])
         } else {

@@ -1,5 +1,5 @@
 // A paint as the inspector shows and writes one: what `color` and `stroke` take on a `path`, a `rect` and a `disc`.
-// A paint is a colour (a palette role or `#rrggbb`), the name of a gradient the style defines, or a gradient written in
+// A paint is a color (a palette role or `#rrggbb`), the name of a gradient the style defines, or a gradient written in
 // place as a table of its stops and its angle, or radial. The paint field is a pop-up of the three, and an inline
 // gradient shows its stops, angle and radial under it; each change is one edit of the key.
 
@@ -11,7 +11,7 @@ public enum Painting {
     public enum Value: Equatable {
         /// The file says nothing: no paint where the key has no default.
         case none
-        /// A palette role or `#rrggbb`, or a word that is neither a colour nor a gradient of the style.
+        /// A palette role or `#rrggbb`, or a word that is neither a color nor a gradient of the style.
         case color(String)
         /// A gradient the style defines, by name.
         case gradient(String)
@@ -20,7 +20,7 @@ public enum Painting {
     }
 
     /// The paint a key's value is, in `style`: a word is a gradient's name where the style has a gradient of that name
-    /// and no colour, and a colour otherwise.
+    /// and no color, and a color otherwise.
     public static func read(_ value: Any?, style: Style?) -> Value {
         switch value {
         case nil: return .none
@@ -55,7 +55,7 @@ public enum Painting {
     }
 
     /// The gradient written in place when Gradient is chosen: the style's gradient a key names, copied to be changed;
-    /// from a colour the key holds, or the field's default, down to white; and else blue to white. It runs top to
+    /// from a color the key holds, or the field's default, down to white; and else blue to white. It runs top to
     /// bottom.
     public static func starting(from paint: Value, fallback: String?, style: Style?) -> Gradient {
         switch paint {
@@ -72,8 +72,8 @@ public enum Painting {
         g.stops.map { "\(FieldValue.number($0.at, places: 3)) \($0.color)" }.joined(separator: ", ")
     }
 
-    /// Typed stops: pairs of a place from 0 to 1 and a colour, apart by commas, at least two, the places in order; nil
-    /// where the text reads as no such list. A colour alone in a pair is placed evenly.
+    /// Typed stops: pairs of a place from 0 to 1 and a color, apart by commas, at least two, the places in order; nil
+    /// where the text reads as no such list. A color alone in a pair is placed evenly.
     public static func stops(_ text: String) -> [Gradient.Stop]? {
         let parts = text.split(separator: ",").map { $0.split(separator: " ").map(String.init) }
         guard parts.count >= 2 else { return nil }

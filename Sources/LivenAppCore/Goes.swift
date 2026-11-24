@@ -1,5 +1,5 @@
-// A scene's gos on the timeline: each `[[go]]` is a marker on the ruler, labelled with the state it goes to, and the
-// moves it makes are bars on the rows of the things it moves, labelled with that state. Selected, a go is removed by
+// A scene's gos on the timeline: each `[[go]]` is a marker on the ruler, labeled with the state it goes to, and the
+// moves it makes are bars on the rows of the things it moves, labeled with that state. Selected, a go is removed by
 // Delete and moved by the arrows or a drag of its marker, its `at` in the terms it is written in, as a still's is: a
 // number stays a number, and a go on a beat keeps the beat and changes the offset. Its moves are not dragged, since
 // they are where the go and the state put them: the go is moved on the ruler, and the state is changed in the text.

@@ -11,7 +11,7 @@ final class HandwriteTests: XCTestCase {
         try XCTUnwrap(try loadDrawing(text: "size = [400, 300]\nend = 6\n" + text, at: url) as? Scene)
     }
 
-    /// Red letters 100 tall, centred in the frame.
+    /// Red letters 100 tall, centered in the frame.
     private func word(_ text: String, _ keys: String, font: String = "Helvetica-Bold") -> String {
         "\n[[shape]]\nkind = \"text\"\ntext = \"\(text)\"\nfont = \"\(font)\"\ncolor = \"#ff0000\"\nshadow = false\nat = [200, 150]\nsize = [300, 100]\n\(keys)\n"
     }

@@ -34,7 +34,7 @@ This is the first of two arcs. It is everything Bingo does when a file is read. 
 
 **[F08] The assistant holds the reference in its instructions.** `Sources/LivenAppCore/ClaudeCode.swift` ends its instructions with `Reference.writing` (`docs/liven.md` from "The three layers" to "The app") and the text `liven shapes`, `curves` and `moves` print, and allows those commands by rule. What the reference does not say, the model does not know it may write. **(verified, by reading `ClaudeCode.swift` lines 159 to 198)**
 
-**[F09] Bingo was reserved for something else.** `docs/liven.md` line 1039 names Bingo as "the scripting language named after Director's Lingo, for behaviour of that kind: one shape answering another's arrival by their positions", and `briefs/liven-motion-brief.md` lists both Bingo and "giving the model code to write" as non-goals. Neither designs anything. **(verified)**
+**[F09] Bingo was reserved for something else.** `docs/liven.md` line 1039 names Bingo as "the scripting language named after Director's Lingo, for behavior of that kind: one shape answering another's arrival by their positions", and `briefs/liven-motion-brief.md` lists both Bingo and "giving the model code to write" as non-goals. Neither designs anything. **(verified)**
 
 ---
 
@@ -92,7 +92,7 @@ Angles are in degrees, as `tilt` and `spin` are, and y grows downward, as in the
 - **Handlers.** Lingo's `on mouseUp` shape, a script that runs when something happens, was considered and set aside: the user settled on formulas as "enough Bingo for now".
 - **Loops, assignment and statements.** `each` is the loop and `let` is the only binding. A language with a `repeat` that appends shapes is the generator [B02] rejects.
 - **A script file.** No `.bingo` file and no script beside a scene. Bingo is values in TOML and one `bingo` block.
-- **Strings.** An expression gives a number or a point. Choosing a colour or a kind per copy by formula is not in this arc.
+- **Strings.** An expression gives a number or a point. Choosing a color or a kind per copy by formula is not in this arc.
 - **A `bingo` block in a move file.** See [B06].
 - **Changing `beat+offset` times, or `$name` substitution.** Both stay as they are [B09] [F05].
 

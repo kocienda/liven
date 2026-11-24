@@ -63,7 +63,7 @@ final class InspectorView: NSView {
         case style(why: String?, rows: [String])
         /// Nothing selected in a prop's window: its params, with why they write nothing and the names it is built for.
         case params(why: String?, names: [String])
-        /// Format: what is selected, by kind, and whether any of it is locked, which greys every field.
+        /// Format: what is selected, by kind, and whether any of it is locked, which grays every field.
         case things([SceneLayout.Item.Kind?], locked: Bool)
         /// Acts: the acts of what is selected, by kind, and whether any of it is locked.
         case acts([SceneLayout.Item.Kind?], locked: Bool)
@@ -211,7 +211,7 @@ final class InspectorView: NSView {
         tell(selection: context.selection, layout: context.layout, document: document)
     }
 
-    /// The head shows the segment that shows and greys the ones not offered.
+    /// The head shows the segment that shows and grays the ones not offered.
     private func showHead() {
         for s in InspectorSegment.allCases { head.setEnabled(segments.offers(s), forSegment: s.rawValue) }
         head.selectedSegment = segments.shown.rawValue
@@ -251,7 +251,7 @@ final class InspectorView: NSView {
         case .things(let kinds, let locked), .acts(let kinds, let locked):
             let show = { if case .acts = showing { self.showActs(kinds) } else { self.showThings(kinds) } }
             guard locked else { return show() }
-            // A locked thing shows what it holds, greyed, and says why.
+            // A locked thing shows what it holds, grayed, and says why.
             show()
             for v in panes.arrangedSubviews { dim(v) }
             panes.insertArrangedSubview(PaneStack(nil, [paneNote("Locked: unlock it with its lock on the timeline to change it.")]), at: 0)

@@ -29,22 +29,22 @@ public struct SceneLayout {
         }
     }
 
-    /// A rect turned about its centre, in frame pixels from the top left: `tilt` is degrees, clockwise on screen.
+    /// A rect turned about its center, in frame pixels from the top left: `tilt` is degrees, clockwise on screen.
     /// Where a skew, a true scale, a pivot or an uneven group is in play, `affine` is the box's whole transform: it
-    /// takes a point of the box, about its centre, to the frame. `w` and `h` are then the box's own, before it, and
-    /// `x`, `y` and `tilt` where it puts the centre and the box's first axis.
+    /// takes a point of the box, about its center, to the frame. `w` and `h` are then the box's own, before it, and
+    /// `x`, `y` and `tilt` where it puts the center and the box's first axis.
     public struct Outline: Equatable {
         public var x: Double, y: Double, w: Double, h: Double, tilt: Double
-        /// The box's frame matrix; nil for a box placed by its centre and tilt alone.
+        /// The box's frame matrix; nil for a box placed by its center and tilt alone.
         public var affine: CGAffineTransform? = nil
-        /// The pivot's point in the box, in px from its centre: where its `at` stands. Zero with none.
+        /// The pivot's point in the box, in px from its center: where its `at` stands. Zero with none.
         public var pivot = CGPoint.zero
 
         public init(x: Double, y: Double, w: Double, h: Double, tilt: Double, affine: CGAffineTransform? = nil, pivot: CGPoint = .zero) {
             self.x = x; self.y = y; self.w = w; self.h = h; self.tilt = tilt; self.affine = affine; self.pivot = pivot
         }
 
-        /// A point of the box, about its centre, in the frame.
+        /// A point of the box, about its center, in the frame.
         public func frame(_ x: Double, _ y: Double) -> (x: Double, y: Double) {
             if let affine {
                 let q = CGPoint(x: x, y: y).applying(affine)
@@ -54,7 +54,7 @@ public struct SceneLayout {
             return (self.x + x * c - y * s, self.y + x * s + y * c)
         }
 
-        /// A point of the frame in the box, about its centre.
+        /// A point of the frame in the box, about its center.
         public func box(_ x: Double, _ y: Double) -> (x: Double, y: Double) {
             if let affine {
                 let q = CGPoint(x: x, y: y).applying(affine.inverted())
@@ -180,9 +180,9 @@ public struct SceneLayout {
 }
 
 extension Scene {
-    /// Where the shape the file writes at `address` stands at rest, before any act moves it: its box's centre, size
+    /// Where the shape the file writes at `address` stands at rest, before any act moves it: its box's center, size
     /// and tilt as its own keys give them, with an `on` resolved, in the space it is written in, which is the frame's
-    /// for a shape in no group. A pivot or a skew places the box through its whole placement, so this is its centre,
+    /// for a shape in no group. A pivot or a skew places the box through its whole placement, so this is its center,
     /// not its `at`. Nil for anything that is no shape of the file.
     public func rest(at address: SceneFile.Address) -> SceneLayout.Outline? {
         actors.first { $0.address == address }.map { a in
@@ -193,7 +193,7 @@ extension Scene {
         }
     }
 
-    /// The outline a shape's pose in the frame gives: its centre and tilt where it is plain, its whole matrix where not.
+    /// The outline a shape's pose in the frame gives: its center and tilt where it is plain, its whole matrix where not.
     func outline(of p: Pose) -> SceneLayout.Outline {
         guard !p.isPlain else { return SceneLayout.Outline(x: p.x, y: p.y, w: p.w, h: p.h, tilt: p.tilt) }
         let m = p.frameMatrix(group: false)

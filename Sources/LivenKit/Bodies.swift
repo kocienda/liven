@@ -17,7 +17,7 @@ struct BodyPair: Hashable {
     }
 }
 
-/// A body in the frame: a circle of `r` or an unturned box of half-sides `hw`, `hh`, about a centre.
+/// A body in the frame: a circle of `r` or an unturned box of half-sides `hw`, `hh`, about a center.
 struct BodyShape {
     var x: Double, y: Double
     var r: Double?
@@ -55,7 +55,7 @@ struct BodyShape {
             guard dist < r + tolerance else { return nil }
             return (vx / dist, vy / dist, r - dist)
         }
-        // The centre is inside the box: out through the nearest face.
+        // The center is inside the box: out through the nearest face.
         let left = cx - (b.x - b.hw), right = (b.x + b.hw) - cx, top = cy - (b.y - b.hh), bottom = (b.y + b.hh) - cy
         let m = min(left, right, top, bottom)
         if m == top { return (0, 1, r + top) }
@@ -89,10 +89,10 @@ extension Scene {
         return box.isNull ? nil : box
     }
 
-    /// `x`'s body with each thing posed by `pose`, and the place its pose gives it: a `body` written on it, centred
+    /// `x`'s body with each thing posed by `pose`, and the place its pose gives it: a `body` written on it, centered
     /// on its place; a `disc` a circle of half its larger side now and a `rect` an unturned box of its size now, each
-    /// centred on its outline's box; any other shape, and a group (all its shapes), a circle of half the larger side
-    /// of its bounds, centred on them. Nil while it is not in the frame, and for a group with no shape in it.
+    /// centered on its outline's box; any other shape, and a group (all its shapes), a circle of half the larger side
+    /// of its bounds, centered on them. Nil while it is not in the frame, and for a group with no shape in it.
     func body(_ x: Target, pose: (Actor) -> Pose?) -> (shape: BodyShape, place: (x: Double, y: Double))? {
         let a = actor(x)
         guard let p = pose(a) else { return nil }
@@ -263,7 +263,7 @@ extension Scene {
     }
 
     /// The pairs `i < j` of `points` worth testing, in index order: every pair below 32 points, else those sharing
-    /// a cell of a uniform grid `cell` wide, or neighbouring cells. Collide's grid is twice the largest half-extent
+    /// a cell of a uniform grid `cell` wide, or neighboring cells. Collide's grid is twice the largest half-extent
     /// wide, a flock's its `radius`.
     static func gridPairs(_ points: [(x: Double, y: Double)], cell: Double) -> [(Int, Int)] {
         let n = points.count

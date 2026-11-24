@@ -4,7 +4,7 @@
 import AppKit
 
 public enum UnderlingEntryStyler {
-    /// Styles `storage` as the grammar reads it, over a plain base of the body face and text colour.
+    /// Styles `storage` as the grammar reads it, over a plain base of the body face and text color.
     public static func apply(_ style: UnderlingEntryStyle, to storage: NSTextStorage, font: NSFont,
                              tokens: UnderlingTokens = .standard) {
         let whole = NSRange(location: 0, length: storage.length)
@@ -23,7 +23,7 @@ public enum UnderlingEntryStyler {
                 storage.addAttribute(.font, value: NSFont(descriptor: descriptor, size: face.pointSize) ?? face, range: run)
             }
         }
-        // Faces first, then colours, so a marker inside a heading keeps the heading's weight and the marker's tone.
+        // Faces first, then colors, so a marker inside a heading keeps the heading's weight and the marker's tone.
         for span in style.spans {
             guard let range = clip(span.range) else { continue }
             switch span.kind {
@@ -97,7 +97,7 @@ open class UnderlingEntryTextView: NSTextView {
         let base = font ?? tokens.entry
         let selection = selectedRanges
         UnderlingEntryStyler.apply(UnderlingEntryGrammar.style(storage.string), to: storage, font: base, tokens: tokens)
-        // Chips after the grammar, so its colours do not cover them: every provider's known names.
+        // Chips after the grammar, so its colors do not cover them: every provider's known names.
         chipRanges = []
         titledChips = []
         if layoutManager?.delegate == nil { layoutManager?.delegate = self }
@@ -414,7 +414,7 @@ public final class UnderlingEntryView: NSView {
         textView.tokens = tokens
         // A text view comes with a face of its own, so the entry's is given outright.
         textView.font = tokens.entry
-        // The caret in the text's colour, not the accent.
+        // The caret in the text's color, not the accent.
         textView.insertionPointColor = tokens.text
         textView.isRichText = false
         textView.drawsBackground = false
@@ -459,7 +459,7 @@ public final class UnderlingEntryView: NSView {
 
     @objc private func textChanged() { fit() }
 
-    /// Gives the entry new type and colour: its face and size change, and what is typed is styled again.
+    /// Gives the entry new type and color: its face and size change, and what is typed is styled again.
     public func use(_ tokens: UnderlingTokens) {
         textView.tokens = tokens
         textView.font = tokens.entry

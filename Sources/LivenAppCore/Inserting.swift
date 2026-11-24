@@ -1,5 +1,5 @@
 // Insert: a new shape of any kind, appended as the last `[[shape]]` so it draws over everything, standing at the
-// frame's centre. Its keys are written in the order `kind`, the kind's own, `at`, `size`; a colour is written even
+// frame's center. Its keys are written in the order `kind`, the kind's own, `at`, `size`; a color is written even
 // where it is the default, so the new table shows what there is to change: a `path`, a tick in a 24-unit box, is
 // given the `stroke` in `ink` it would draw with anyway. Sizes are the ones that suit a frame whose
 // shorter side is 1080, scaled by the shorter side over 1080 on any other and written whole. A scene in which
@@ -46,7 +46,7 @@ public enum Inserting {
         public var pixels: Double?
         /// For a `text`: the face it is set in, by the name its `font` takes; the style's where nil.
         public var font: String?
-        /// Where the shape stands, in the frame; the frame's centre where nil.
+        /// Where the shape stands, in the frame; the frame's center where nil.
         public var at: (x: Double, y: Double)?
 
         public init(crop: String? = nil, path: String? = nil, pixels: Double? = nil, font: String? = nil, at: (x: Double, y: Double)? = nil) {

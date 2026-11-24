@@ -38,7 +38,7 @@ This is the second of three briefs from those notes. It lands after `liven-names
 
 **[F07] What each Tug piece does, as surveyed.**
 - *Rows:* no bubbles; a 36 px icon gutter and 4 px gap, then the body; "You" and the model's label ("Opus 4.8"), 16 px semibold; a 12 px muted timestamp. Row gap 16 px.
-- *Entry styling:* GFM, no syntax character ever hidden: headings bold in a keyword colour, emphasis italic, strong bold, inline and fenced code in the mono face and a code colour, links in a string colour, quotes muted, `~~` struck through, list items hang-indented. The grammar is `tugdeck/src/lib/markdown-text-style-grammar.ts`, 237 lines.
+- *Entry styling:* GFM, no syntax character ever hidden: headings bold in a keyword color, emphasis italic, strong bold, inline and fenced code in the mono face and a code color, links in a string color, quotes muted, `~~` struck through, list items hang-indented. The grammar is `tugdeck/src/lib/markdown-text-style-grammar.ts`, 237 lines.
 - *Markdown:* paragraphs, h1–h3 at 1.25/1.15/1.05 em, lists, tables, code fences with a header (language, Copy), inline code, links, quotes with a 3 px rule, rules. Body 14 px at line height 1.6. While streaming, the text is rendered again as it grows, batched to one change a frame, only changed blocks rewritten.
 - *Wave:* three bars, each `scaleY` on a shared 960 ms loop; states running, paused, stopped (rest pose), completed, aborted. Under the in-flight reply's body.
 - *Z2:* cells of a 9 px uppercase mono label over a 12 px value: STATE (Idle, Sending, Waiting, Streaming, Working, Done, Error…), TIME (`Xm SSs`), CONTEXT (`123.4K / 200K`, caution at 75%, danger at 90%), and Tug's own JOBS and ARC.
@@ -49,7 +49,7 @@ This is the second of three briefs from those notes. It lands after `liven-names
 
 **[F08] The wave's keyframes are already in Swift.** `Sources/LivenKit/Shapes/Wave.swift` holds `period = 0.96`, the bar and gap proportions and `tracks`, the stylesheet's keyframes per bar, taken from Tug's `tug-progress-wave.css`. **(verified)**
 
-**[F09] Foundation reads markdown.** `AttributedString(markdown:)` (macOS 12 and later; the package's floor is 13) parses GitHub-flavoured markdown and marks block structure with presentation intents: paragraphs, headings, lists, quotes, code blocks with their language, tables. It is Apple's, so nothing is fetched. How it behaves on text cut off mid-construct, as a stream is, has not been tried. **(the API is known; streaming behaviour unverified)**
+**[F09] Foundation reads markdown.** `AttributedString(markdown:)` (macOS 12 and later; the package's floor is 13) parses GitHub-flavored markdown and marks block structure with presentation intents: paragraphs, headings, lists, quotes, code blocks with their language, tables. It is Apple's, so nothing is fetched. How it behaves on text cut off mid-construct, as a stream is, has not been tried. **(the API is known; streaming behavior unverified)**
 
 ---
 
@@ -57,7 +57,7 @@ This is the second of three briefs from those notes. It lands after `liven-names
 
 **[B01] The port is a target of its own named Clay, with no dependency on Liven.** The user's choice of a foundational name; Clay and not Ground, because `Style.Ground` is already a type in the engine. `Sources/Clay/` is a library product, AppKit and Foundation only, importing neither `LivenKit` nor `LivenAppCore`, with `Tests/ClayTests/`. It holds the transcript's model, the views and the logic under them. It lives in this repo until a second app wants it, and is written so that lifting it into its own package moves a folder and changes no line. Liven's own types meet it only in `LivenApp` and `LivenAppCore`.
 
-**[B02] Clay is a rewrite of behaviours, not a translation of code.** Tug's card is web technology with no native twin [F06]; what crosses is what it does and its measurements [F07]. Where Tug's sizes are px they become points. The scope is the user's list; Tug's file atoms, typeahead, attachments, dictation, themes, sticky row headers and its full scroll state machine do not cross here.
+**[B02] Clay is a rewrite of behaviors, not a translation of code.** Tug's card is web technology with no native twin [F06]; what crosses is what it does and its measurements [F07]. Where Tug's sizes are px they become points. The scope is the user's list; Tug's file atoms, typeahead, attachments, dictation, themes, sticky row headers and its full scroll state machine do not cross here.
 
 **[B03] A transcript is turns of blocks, with times and tokens.** Clay's model: a transcript is turns; a turn has the user's prompt with its time, and the reply as blocks in arrival order, each text, thinking or a tool call (name, a short target, input, result, and a state of running, done or failed), with the turn's start, end, token count and outcome (finished, failed with words, stopped). The model is `Codable`. Liven's `Exchange` and `ConnectionProgress` are replaced by it: both connections report blocks, times and usage instead of phrases [F02], [F03], and the readers' tests gain recorded streams that carry them. What the window's own status line and undo step need (`PromptUndo`) is kept.
 
@@ -77,7 +77,7 @@ This is the second of three briefs from those notes. It lands after `liven-names
 
 **[B11] The transcript follows its bottom until the user scrolls away.** New content keeps the last line in view; a scroll up by the user stops that; coming back within 60 pt of the bottom, or sending a prompt, starts it again [F07]. Tug's full state machine is not ported.
 
-**[B12] Type and colour come from one tokens value.** System fonts, the system's monospaced face for code, and semantic `NSColor`s, at Tug's sizes and spacing [F07], gathered in one struct a host may replace. This keeps Clay native in a native app and leaves a door for a theme later.
+**[B12] Type and color come from one tokens value.** System fonts, the system's monospaced face for code, and semantic `NSColor`s, at Tug's sizes and spacing [F07], gathered in one struct a host may replace. This keeps Clay native in a native app and leaves a door for a theme later.
 
 ---
 

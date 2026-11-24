@@ -59,7 +59,7 @@ final class AffinePlacingTests: XCTestCase {
         XCTAssertEqual(now.corners[0].y, 120, accuracy: 1e-9)
     }
 
-    func testTurningAPivotedShapeWritesTiltAndKeepsItsBoxsCentre() throws {
+    func testTurningAPivotedShapeWritesTiltAndKeepsItsBoxsCenter() throws {
         let text = head + sign
         let o = try outline("shape[0]", in: text)
         let written = try after(.turn(by: 90), "shape[0]", on: text)

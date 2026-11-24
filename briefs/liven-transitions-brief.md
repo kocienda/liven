@@ -1,6 +1,6 @@
 # Liven transitions: paint and opacity on a move, affine transforms, and states
 
-**Purpose:** A scene cannot change a colour, hold a partial opacity, skew or flip a thing, or turn it about anything but its centre; and to rearrange several things the writer, usually the model, writes one `move` per thing and tracks where each stands. This brief settles how a move comes to carry paint, opacity and the rest of an affine transform, and how a scene names whole pictures (`state`) and goes between them (`go`), as Keynote's Magic Move does between slides.
+**Purpose:** A scene cannot change a color, hold a partial opacity, skew or flip a thing, or turn it about anything but its center; and to rearrange several things the writer, usually the model, writes one `move` per thing and tracks where each stands. This brief settles how a move comes to carry paint, opacity and the rest of an affine transform, and how a scene names whole pictures (`state`) and goes between them (`go`), as Keynote's Magic Move does between slides.
 
 ---
 
@@ -24,7 +24,7 @@ The first two are gaps in what an act can change. The third is a question about 
 
 **[F03] Paint is read once, when the shape is made.** `Paint.init` (`Sources/LivenKit/Paint.swift`) reads `color`, `stroke` and `stroke_width` into `Fill` values and a width when `ShapeKind.make` runs, and the other kinds read their `color` the same way. `ShapeFrame` (`Sources/LivenKit/Shapes/Shape.swift`) carries no paint, so no act can change one. `#rrggbbaa` is the only partial opacity a scene can write, and it is fixed. **(verified)**
 
-**[F04] The transform is translate, rotate about the centre, and a re-layout at `w` by `h`.** `Scene.paint` calls `translateBy`, `rotate` and then `shape.draw` with the frame's `w` and `h`; `frameOutline` builds the same placement for a clip, a boolean path and a track. There is no skew, no flip and no pivot. A shape's `size` re-lays it out, so a `rect` keeps its corner radius as it grows. **(verified)**
+**[F04] The transform is translate, rotate about the center, and a re-layout at `w` by `h`.** `Scene.paint` calls `translateBy`, `rotate` and then `shape.draw` with the frame's `w` and `h`; `frameOutline` builds the same placement for a clip, a boolean path and a track. There is no skew, no flip and no pivot. A shape's `size` re-lays it out, so a `rect` keeps its corner radius as it grows. **(verified)**
 
 **[F05] A group's scale is one number.** A group's `w` and `h` both hold its scale, and `Scene.mapped(_:through:)` reads `g.w` alone. It takes three branches (untilted and unscaled, untilted, turned) so that a rigid group draws exactly the arithmetic of the same shapes placed one by one. **(verified)**
 
@@ -32,7 +32,7 @@ The first two are gaps in what an act can change. The third is a question about 
 
 **[F07] A thing's moves chain in the file's order.** `pose` walks `a.moves` as read, each starting from the `rest` the one before left. Nothing sorts them by time. **(verified)**
 
-**[F08] A named move already becomes an ordinary act when the scene is read.** `expand` in `Scene.init` calls `MotionCatalog.expand`, and the act it returns remembers its use (`MoveUse`, `SceneSchedule.Named`), so `liven check` and the timeline show a `fly` or an `exit` labelled with the move's name. A feature that writes acts at read time needs nothing new in the frame loop. **(verified)**
+**[F08] A named move already becomes an ordinary act when the scene is read.** `expand` in `Scene.init` calls `MotionCatalog.expand`, and the act it returns remembers its use (`MoveUse`, `SceneSchedule.Named`), so `liven check` and the timeline show a `fly` or an `exit` labeled with the move's name. A feature that writes acts at read time needs nothing new in the frame loop. **(verified)**
 
 **[F09] The posted Shorts' frames must not move.** `./check-frames` must print `1149 frames, 0 differ` after any change to the engine (`CLAUDE.md`, Rules). **(verified, as the project's rule; not run for this brief)**
 
@@ -48,21 +48,21 @@ The first two are gaps in what an act can change. The third is a question about 
 
 **[B01] A shape and a group take `opacity` at rest, from 0 to 1.** It multiplies the alpha the acts give, as a group's alpha already multiplies its children's. It is a new key in `shapeKeys` and `groupKeys` with a default of 1, which multiplies exactly, so a scene that does not name it draws as before [F09].
 
-**[B02] A `move` takes `opacity`, `color`, `stroke` and `stroke_width` as targets that hold.** A key left out means no change, as `to` and `size` behave [F06], and a move with only `color` is a colour change where the thing stands. The colour change belongs on `move` and not on a new act because a move is a trip to another pose, and this is the pose growing; it is also what lets a state be a pose [B11].
+**[B02] A `move` takes `opacity`, `color`, `stroke` and `stroke_width` as targets that hold.** A key left out means no change, as `to` and `size` behave [F06], and a move with only `color` is a color change where the thing stands. The color change belongs on `move` and not on a new act because a move is a trip to another pose, and this is the pose growing; it is also what lets a state be a pose [B11].
 
 **[B03] `color` on a move is for every kind that takes `color`; `stroke` and `stroke_width` are for `path`, `rect` and `disc`.** `liven check` refuses the others by kind. The paint a move has reached reaches the shape through `ShapeFrame`, since paint is otherwise fixed at reading [F03].
 
-**[B04] Colours blend in sRGB with alpha premultiplied; a gradient blends with a gradient of the same kind and as many stops.** A flat colour counts as a gradient of that one colour, so a colour and a gradient blend. A linear gradient's `angle` blends as a number. Two gradients that differ in kind (linear, radial) or in stop count are refused by `liven check`, which names both.
+**[B04] Colors blend in sRGB with alpha premultiplied; a gradient blends with a gradient of the same kind and as many stops.** A flat color counts as a gradient of that one color, so a color and a gradient blend. A linear gradient's `angle` blends as a number. Two gradients that differ in kind (linear, radial) or in stop count are refused by `liven check`, which names both.
 
 **[B05] `fade` keeps its meaning, and `fade` beside `opacity` on one move is refused.** `fade` is a fade out to nothing from a share of the trip [F02]; `opacity` is a value to arrive at. One move says one of them.
 
-**[B06] An `accent` takes `color` as a fifth peak.** A flash to a colour and back is then one line, on the accent's own wave, and like the other four it is nothing at the accent's start and end.
+**[B06] An `accent` takes `color` as a fifth peak.** A flash to a color and back is then one line, on the accent's own wave, and like the other four it is nothing at the accent's start and end.
 
 ### Affine
 
 **[B07] A shape and a group take `skew = [x, y]` in degrees, at rest and on a move; `scale` may be two numbers wherever it is one, a group's included, and a negative number flips.** These with `at` and `tilt` are a whole affine transform, written as the numbers a person thinks in.
 
-**[B08] A shape takes `pivot`: the point its tilt, scale and skew act about.** It is a named point of its box (`"top-left"`, `"bottom"` and the rest of the nine) or an offset from its centre. A group takes none: its origin is its pivot already.
+**[B08] A shape takes `pivot`: the point its tilt, scale and skew act about.** It is a named point of its box (`"top-left"`, `"bottom"` and the rest of the nine) or an offset from its center. A group takes none: its origin is its pivot already.
 
 **[B09] Each component blends alone; no matrix is ever interpolated.** A quarter turn then stays a turn mid-trip, where a blend of two matrices shrinks through the middle. A matrix is built from the numbers only to draw.
 
@@ -76,7 +76,7 @@ The first two are gaps in what an act can change. The third is a question about 
 
 **[B13] `[[go]]` takes the scene to a state: `to`, `at`, and optionally `dur`, `ease` and `stagger`.** The names `state` and `go` are the user's choice over `transition`. `dur` defaults to the style's move, as a move's does.
 
-**[B14] A `go` becomes one `move` per thing whose picture differs, when the scene is read.** It is the mechanism a named move uses [F08]: the frame loop gains nothing, `liven check` and the timeline show moves, and each remembers the state it is from, so its bar is labelled with the state's name. Every made move writes all its targets, `tilt` among them, so the default of [F06] cannot surprise a state.
+**[B14] A `go` becomes one `move` per thing whose picture differs, when the scene is read.** It is the mechanism a named move uses [F08]: the frame loop gains nothing, `liven check` and the timeline show moves, and each remembers the state it is from, so its bar is labeled with the state's name. Every made move writes all its targets, `tilt` among them, so the default of [F06] cannot surprise a state.
 
 **[B15] A made move takes its place among the thing's written moves by its start time; written moves keep the file's order among themselves.** Moves chain in order [F07], so a made move must start from where the thing stands at that time. Written moves are not re-sorted, because that could move a posted frame [F09].
 
@@ -99,7 +99,7 @@ The first two are gaps in what an act can change. The third is a question about 
 ## Open Questions {#open-questions}
 
 - **How a state names a shape inside a prop's use.** A scene knows such a shape as `<use>/<id>` (`Props.scoped`), and a slash in a TOML key must be quoted. Whether a state may name one at all, or only the use's group, wants a look at how `Props.scoped` names resolve and at what a prop's own acts would mean beside a made move.
-- **What a made move does to a thing in mid-move.** A written move and a `go` may overlap in time on one thing. The chain of [F07] gives an answer (the later one starts from the earlier one's end, so the thing jumps), and `liven check` could note it as it notes a traveller that jumps to its track. Whether a note is enough, or the overlap should be refused, is a judgment best made with a scene that does it in hand.
+- **What a made move does to a thing in mid-move.** A written move and a `go` may overlap in time on one thing. The chain of [F07] gives an answer (the later one starts from the earlier one's end, so the thing jumps), and `liven check` could note it as it notes a traveler that jumps to its track. Whether a note is enough, or the overlap should be refused, is a judgment best made with a scene that does it in hand.
 
 ---
 
@@ -109,7 +109,7 @@ The first two are gaps in what an act can change. The third is a question about 
 - **A state that changes only what it names.** Rejected for [B12]: the result would depend on the order of earlier transitions.
 - **Tweening a kind's own keys.** A `text`'s words, a `rect`'s `radius`, a `pill`'s glyph do not blend in this work [B11]. Each would be its own decision about what the middle looks like.
 - **Blending matrices.** Rejected for [B09].
-- **A new act for colour.** Rejected for [B02]: it would leave a state unable to carry paint without a second expansion.
+- **A new act for color.** Rejected for [B02]: it would leave a state unable to carry paint without a second expansion.
 - **Changing what a move with no `tilt` does.** The default of [F06] stays, since posted frames rest on it; [B14] steps round it.
 - **Editing a state on the canvas.** Choosing a state and dragging things into its picture is the natural next stage and is not in this one [B21]. Nor is a skew handle.
 - **A thing's `enter` and `leave` moves playing when a state brings it in or takes it out.** The first cut fades [B16].
@@ -120,7 +120,7 @@ The first two are gaps in what an act can change. The third is a question about 
 
 **An arc**, in three parts that land in the order of [B19], each leaving `./check-frames` at `1149 frames, 0 differ`:
 
-1. **Paint and opacity.** `opacity` at rest; the four new targets on `move` and `color` on `accent`; the blend of colours and gradients; paint through `ShapeFrame` to every kind that takes `color`; the refusals; the reference; the inspector's fields.
+1. **Paint and opacity.** `opacity` at rest; the four new targets on `move` and `color` on `accent`; the blend of colors and gradients; paint through `ShapeFrame` to every kind that takes `color`; the refusals; the reference; the inspector's fields.
 2. **Affine.** `skew`, two-number `scale` and `pivot`; the matrix path in the pose and in `mapped(_:through:)`, taken only where one is in the chain; `frameOutline`, `SceneLayout` and `Guides` following it; `tuck`; the reference; the canvas's skewed box and the Arrange pane's fields.
 3. **States.** `[state.<name>]` and `[[go]]` read and checked; the expansion into moves, placed by time; `rest`; `liven still --state` and `draw_frame`'s `state`; the schedule's label and the timeline's ruler; the reference, with a worked example the model can copy.
 

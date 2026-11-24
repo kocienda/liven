@@ -2,7 +2,7 @@
 // standard rates, `FrameRates`), the scene's end
 // and its length, and the style it is drawn in, a pop-up of the styles folder's styles that chooses one. Each
 // control is one edit (`DocumentFields`, `Styling.choose`), saved at once. For a scene the app cannot write the
-// controls are greyed under a line saying why. Under it the scene's stills are listed by name and time, where a
+// controls are grayed under a line saying why. Under it the scene's stills are listed by name and time, where a
 // click puts the playhead on one; for a pile, which has no `end` and keeps no stills, its five cells instead, each
 // with where it comes from.
 

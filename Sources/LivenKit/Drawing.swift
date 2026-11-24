@@ -1,6 +1,6 @@
 import AppKit
 
-/// One group of a still: the scene as it stands at `t`, scaled about the frame's centre line, with the height
+/// One group of a still: the scene as it stands at `t`, scaled about the frame's center line, with the height
 /// `from` of the scene set at the height `to` of the still. Several panels make a before-and-after poster.
 public struct Panel {
     public var t: Double, scale: Double, from: Double, to: Double
@@ -35,7 +35,7 @@ public protocol Drawing {
     /// True while the drawing simulates something not yet worked out to its end; false for one with no simulation.
     var needsBake: Bool { get }
     /// Works its simulation out to `through` (its end where nil), telling `progress` the share done, which stops it
-    /// by answering false (`BakeCancelled`). Nothing for a drawing with no simulation.
+    /// by answering false (`BakeCanceled`). Nothing for a drawing with no simulation.
     func bake(through: Double?, progress: ((Double) -> Bool)?) throws
     /// Simulated things times steps to its end: how big the whole bake is; 0 with no simulation.
     var bakeSize: Int { get }

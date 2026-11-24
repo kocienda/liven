@@ -59,7 +59,7 @@ enum BuiltInMoves {
 
     static let scaleUp = """
         role = "enter"
-        summary = "Grows smoothly from small to full: a calm reveal from the centre of a thing."
+        summary = "Grows smoothly from small to full: a calm reveal from the center of a thing."
         dur = 0.5
         ease = "out-quart"
 
@@ -167,7 +167,7 @@ enum BuiltInMoves {
 
     static let scaleDown = """
         role = "leave"
-        summary = "Shrinks toward its centre and fades: a tidy exit, the reverse of scale-up."
+        summary = "Shrinks toward its center and fades: a tidy exit, the reverse of scale-up."
         dur = 0.4
         ease = "in-cubic"
 
@@ -243,7 +243,7 @@ enum BuiltInMoves {
 
     static let wiggle = """
         role = "accent"
-        summary = "Rocks about its centre: playful attention, a nudge."
+        summary = "Rocks about its center: playful attention, a nudge."
         dur = 0.6
         ease = "linear"
 

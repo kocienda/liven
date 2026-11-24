@@ -243,7 +243,7 @@ public enum PropDocument {
     /// Insert offers every kind of shape in a prop, and no Prop: a prop file holds no other.
     public static let insertsProps = false
 
-    /// Insert in a prop: a new shape of `kind`, appended last, standing at the frame's centre as the prop is drawn
+    /// Insert in a prop: a new shape of `kind`, appended last, standing at the frame's center as the prop is drawn
     /// now, which it writes in the prop's space; no `end`. Nil where `Inserting.keys` gives none.
     public static func insert(_ kind: String, in file: SceneFile, layout: SceneLayout, given: Inserting.Given = Inserting.Given()) -> (Edit, SceneFile.Address)? {
         guard var keys = Inserting.keys(of: kind, width: layout.width, height: layout.height, given: given) else { return nil }

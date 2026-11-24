@@ -92,7 +92,7 @@ public struct FolderExport {
         public var skipped: [Note] = []
         public var failed: [Note] = []
         /// True when `progress` stopped the run; `unstarted` are the scenes it never reached.
-        public var cancelled = false
+        public var canceled = false
         public var unstarted: [URL] = []
 
         /// The result as lines a person reads: one per file written, passed over and failed, then the count.
@@ -106,7 +106,7 @@ public struct FolderExport {
             var total = [count(written.count, written.count == 1 ? "scene written" : "scenes written")]
             if !skipped.isEmpty { total.append(count(skipped.count, "skipped")) }
             if !failed.isEmpty { total.append(count(failed.count, "failed")) }
-            if cancelled { total.append("stopped") }
+            if canceled { total.append("stopped") }
             out.append(total.joined(separator: ", "))
             return out
         }
@@ -142,7 +142,7 @@ public struct FolderExport {
         var jobs: [Job] = [], skipped: [Note] = [], failed: [Note] = []
         var taken: [String: URL] = [:]
         let fm = FileManager.default
-        // Each file under the folder as the caller spelt it, which a listing by URL does not keep (`/private/var`).
+        // Each file under the folder as the caller spelled it, which a listing by URL does not keep (`/private/var`).
         let files = try fm.contentsOfDirectory(atPath: folder.path)
             .sorted { $0.localizedStandardCompare($1) == .orderedAscending }
             .map { folder.appendingPathComponent($0) }
@@ -208,7 +208,7 @@ public struct FolderExport {
                 try FolderExport.write(job, what: what, progress: told)
                 result.written.append(Written(scene: job.scene, files: job.outputs))
             } catch is CancellationError {
-                result.cancelled = true
+                result.canceled = true
                 result.unstarted = jobs[i...].map(\.scene)
                 break
             } catch {

@@ -1,7 +1,7 @@
-// The status bar: Tug's Z2 with three cells, centred in the bar. Each cell is its label in small spaced capitals set
-// in a bracket, a rule running out either side with a tick down at each end, over its value, bold and centred.
+// The status bar: Tug's Z2 with three cells, centered in the bar. Each cell is its label in small spaced capitals set
+// in a bracket, a rule running out either side with a tick down at each end, over its value, bold and centered.
 // CONTEXT's window is muted after its slash, and STATE's word stands between two ring-and-dot indicators. Each cell's
-// width is fixed in zeros (`UnderlingStatusCell`), so a value that changes never nudges its neighbour. While a turn runs the
+// width is fixed in zeros (`UnderlingStatusCell`), so a value that changes never nudges its neighbor. While a turn runs the
 // bar reads the transcript again each second, so TIME moves.
 import AppKit
 
@@ -99,16 +99,16 @@ public final class UnderlingStatusBarView: NSView {
             words.append(NSAttributedString(string: window, attributes: [.font: tokens.cellValue, .foregroundColor: tokens.muted]))
         }
         cells[.context]?.value.attributedStringValue = words
-        let colour: NSColor
+        let color: NSColor
         switch status.state {
-        case .idle: colour = tokens.faint
-        case .sending, .waiting, .streaming, .working: colour = tokens.accent
-        case .done: colour = tokens.good
-        case .error: colour = tokens.danger
-        case .stopped: colour = tokens.danger
+        case .idle: color = tokens.faint
+        case .sending, .waiting, .streaming, .working: color = tokens.accent
+        case .done: color = tokens.good
+        case .error: color = tokens.danger
+        case .stopped: color = tokens.danger
         }
         for indicator in [leading, trailing] {
-            indicator.colour = colour
+            indicator.color = color
             indicator.active = status.state.isActive
         }
     }
@@ -173,7 +173,7 @@ public final class UnderlingStatusBarView: NSView {
         @available(*, unavailable)
         required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
-        /// Puts an indicator at each end of the value's line, the value centred between them.
+        /// Puts an indicator at each end of the value's line, the value centered between them.
         func flank(_ start: NSView, _ end: NSView) {
             line.distribution = .equalSpacing
             line.insertArrangedSubview(start, at: 0)
@@ -232,9 +232,9 @@ public final class UnderlingStatusBarView: NSView {
         }
     }
 
-    /// A ring with a dot in it, in the state's colour; the dot pulses while a turn runs.
+    /// A ring with a dot in it, in the state's color; the dot pulses while a turn runs.
     final class IndicatorView: NSView {
-        var colour: NSColor = .tertiaryLabelColor {
+        var color: NSColor = .tertiaryLabelColor {
             didSet { needsDisplay = true }
         }
         var active = false {
@@ -282,9 +282,9 @@ public final class UnderlingStatusBarView: NSView {
         override func draw(_ dirtyRect: NSRect) {
             let ring = NSBezierPath(ovalIn: bounds.insetBy(dx: 1, dy: 1))
             ring.lineWidth = 1.5
-            colour.withAlphaComponent(0.5).setStroke()
+            color.withAlphaComponent(0.5).setStroke()
             ring.stroke()
-            colour.withAlphaComponent(phase).setFill()
+            color.withAlphaComponent(phase).setFill()
             NSBezierPath(ovalIn: bounds.insetBy(dx: 3.5, dy: 3.5)).fill()
         }
     }

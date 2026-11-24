@@ -1,7 +1,7 @@
 // The inspector's Acts pane: one row per act the thing has, in the engine's order (`Acting`). A row is a disclosure
 // triangle, the act's name with its time as written, and a button that removes it; opened, it shows the act's keys as
 // fields, a key the file does not say showing the engine's default as its placeholder. An act the thing's template
-// gives is greyed under "from template", and is not changed here. Under the rows, Add Act lists what the thing may
+// gives is grayed under "from template", and is not changed here. Under the rows, Add Act lists what the thing may
 // still take, and adds it at the playhead, with the catalog's moves in three submenus, Enter, Leave and Emphasis, a
 // library's move copied beside the scene first. A named move's use is a row of its own, its fields the move, its
 // time, length and curve and the move's params. Which rows are open is kept while the selection stands.
@@ -164,7 +164,7 @@ final class ActsList: NSStackView, Refreshing {
             return LabelRow(key.label, pop)
         }
         if key.holds == .color {
-            // A colour the act arrives at or flashes; none leaves the thing's own.
+            // A color the act arrives at or flashes; none leaves the thing's own.
             let pop = ColorChoice(width: 130, style: { [weak ctx] in ctx?.env?.style }, get: { [weak ctx] in
                 ctx?.file.map { Acting.text(key, of: row, in: $0) } ?? ""
             }, set: { [weak ctx] in ctx?.edit(Acting.set(key, to: $0, in: row, of: thing)) })

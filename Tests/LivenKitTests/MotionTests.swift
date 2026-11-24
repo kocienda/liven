@@ -95,7 +95,7 @@ final class MotionTests: XCTestCase {
         XCTAssertFalse(drawing.isStill)
     }
 
-    func testAnAccentThatChangesNothingOrIsMisspeltIsRefused() {
+    func testAnAccentThatChangesNothingOrIsMisspelledIsRefused() {
         let refusals = ["accent = { at = 1 }": "at least one of scale, by, tilt, fade",
                         "accent = { at = 1, scale = 1.2, wave = \"zig\" }": "bump or swing",
                         "accent = { at = 1, scale = 1.2, count = 1.5 }": "whole number",
@@ -109,7 +109,7 @@ final class MotionTests: XCTestCase {
 
     // MARK: named moves
 
-    /// A one-shape scene the size of a Short whose shape, at the frame's centre, has `act`.
+    /// A one-shape scene the size of a Short whose shape, at the frame's center, has `act`.
     func tall(_ act: String, beats: String = "") -> String {
         "size = [1080, 1920]\nfps = 30\nend = 4\n\(beats)\n[[shape]]\nkind = \"rect\"\ncolor = \"blue\"\nat = [540, 960]\nsize = [200, 120]\n\(act)\n"
     }
@@ -214,7 +214,7 @@ final class MotionTests: XCTestCase {
 
     // MARK: the strip and the listings
 
-    func testAStripOfATallFrameIsSixColumnsOfLabelledCells() throws {
+    func testAStripOfATallFrameIsSixColumnsOfLabeledCells() throws {
         let drawing = try loadDrawing(text: tall("enter = \"pop\""), at: url)
         let strip = try drawing.strip(from: 0, to: 1, count: 8)
         XCTAssertEqual([strip.width, strip.height], [6 * 203 + 7 * 8, 2 * (360 + 24) + 3 * 8])

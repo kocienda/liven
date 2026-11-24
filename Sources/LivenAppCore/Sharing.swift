@@ -76,20 +76,20 @@ public enum Params {
 
 public enum Sharing {
     /// The fields every one of the things has, by key and control, in the first one's order; none where any of them
-    /// is not a shape. A colour and a paint are shared as a colour, which both take.
+    /// is not a shape. A color and a paint are shared as a color, which both take.
     public static func fields(of things: [SceneFile.Address], in file: SceneFile) -> [ShapeField] {
         let each = things.map { thing -> [ShapeField] in
             guard Params.prop(of: thing, in: file) == nil, let kind = FieldValue.kind(of: thing, in: file) else { return [] }
             return ShapeFields.of(kind)
         }
         guard let first = each.first else { return [] }
-        let colours: [ShapeField.Control] = [.color, .paint]
+        let colors: [ShapeField.Control] = [.color, .paint]
         return first.compactMap { field in
             var control = field.control
             for fields in each.dropFirst() {
                 guard let other = fields.first(where: { $0.key == field.key }) else { return nil }
                 if other.control == control { continue }
-                guard colours.contains(other.control), colours.contains(control) else { return nil }
+                guard colors.contains(other.control), colors.contains(control) else { return nil }
                 control = .color
             }
             return control == field.control ? field : ShapeField(field.key, field.label, control, fallback: field.fallback, required: field.required)

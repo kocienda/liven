@@ -41,7 +41,7 @@ public struct ConnectionFailure: Error, Equatable, Sendable, CustomStringConvert
 }
 
 /// A way to reach the AI. `send` reports the reply as it arrives and returns when the request has finished, or throws
-/// a `ConnectionFailure`; cancelling the task that awaits it is Stop, which ends the request and leaves whatever was
+/// a `ConnectionFailure`; canceling the task that awaits it is Stop, which ends the request and leaves whatever was
 /// already written in the file. Words the AI did not stream but the connection has to say, such as a request it
 /// declined, are reported as text. A document holds its connection on the main thread.
 @MainActor

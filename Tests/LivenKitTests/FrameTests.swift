@@ -191,8 +191,8 @@ final class FrameTests: XCTestCase {
 
     func testATotalReadsTheCopiesOfAnEach() throws {
         let boids = disc("id = \"boid\"\neach = 4\nat = \"= [100 + i * 100, 200 + i * 20]\"")
-        // A thing outside the copies may read their centre.
-        let flock = try scene(head + boids + disc("id = \"centre\"\nframe = { at = \"= sum(k, 4, at('boid', k)) * 0.25\" }"))
+        // A thing outside the copies may read their center.
+        let flock = try scene(head + boids + disc("id = \"center\"\nframe = { at = \"= sum(k, 4, at('boid', k)) * 0.25\" }"))
         let c = try pose(flock, 4, 1)
         XCTAssertEqual(c.x, 250, accuracy: 1e-9)
         XCTAssertEqual(c.y, 230, accuracy: 1e-9)

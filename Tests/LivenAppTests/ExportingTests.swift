@@ -198,12 +198,12 @@ final class ExportingTests: XCTestCase {
         let (w, h) = try size(of: out.appendingPathComponent("small first.png"))
         XCTAssertEqual([w, h], [320, 180])
 
-        // Cancelled, a folder this call made goes; in a folder that was there, only what it wrote goes.
-        let cancelled = folder.appendingPathComponent("cancelled")
-        XCTAssertThrowsError(try Exporting.writeStills(drawing, scene: "small", options: Exporting.Options(), to: cancelled) { _, _ in false }) {
+        // Canceled, a folder this call made goes; in a folder that was there, only what it wrote goes.
+        let canceled = folder.appendingPathComponent("canceled")
+        XCTAssertThrowsError(try Exporting.writeStills(drawing, scene: "small", options: Exporting.Options(), to: canceled) { _, _ in false }) {
             XCTAssertTrue($0 is CancellationError)
         }
-        XCTAssertFalse(FileManager.default.fileExists(atPath: cancelled.path))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: canceled.path))
         XCTAssertThrowsError(try Exporting.writeStills(drawing, scene: "other", options: Exporting.Options(), to: out) { _, _ in false })
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: out.path).sorted(), ["small first.png", "small late.png"])
 

@@ -193,7 +193,7 @@ final class Document: NSDocument {
 
     private func bakeEnded(_ error: Error?, generation: Int) {
         if let error {
-            if error is BakeCancelled { return }
+            if error is BakeCanceled { return }
             guard baking.failed("\(error)", generation: generation) else { return }
             failure = "\(error)"
         } else {

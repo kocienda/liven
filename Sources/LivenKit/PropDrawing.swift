@@ -127,7 +127,7 @@ public func loadDrawing(prop url: URL, text: String? = nil, scene: URL? = nil, u
     }
     if let size { return try build(size: size, at: [size[0] / 2, size[1] / 2], end: end, bake: bake) }
 
-    // The frame fitted to the shapes at rest, in the prop's space, with the use placed so that box is centred.
+    // The frame fitted to the shapes at rest, in the prop's space, with the use placed so that box is centered.
     var lo = (x: Double.infinity, y: Double.infinity), hi = (x: -Double.infinity, y: -Double.infinity)
     for a in probe.actors {
         for c in SceneLayout.Outline(x: a.x, y: a.y, w: a.w, h: a.h, tilt: a.tilt).corners {

@@ -143,7 +143,7 @@ final class ClaudeCodeTests: XCTestCase {
         XCTAssertTrue(part.contains("### States"))
         XCTAssertTrue(part.contains("[state.") && part.contains("[[go]]"))
         XCTAssertTrue(part.contains("--state <name>"))
-        // Case, writing by hand and correcting a pen path, with its licence gate, reach both connections.
+        // Case, writing by hand and correcting a pen path, with its license gate, reach both connections.
         XCTAssertTrue(part.contains("`case` sets the letters"))
         XCTAssertTrue(part.contains("#### Writing by hand") && part.contains("pen = \"hand\""))
         XCTAssertTrue(part.contains("#### Correcting a pen path"))

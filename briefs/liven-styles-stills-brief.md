@@ -2,7 +2,7 @@
 
 # Styles and stills: choosing and editing a look, a document that is one frame, named moments, and PNG export
 
-**Purpose:** Liven.app edits what is in a scene and when, but its look is a name shown in grey: a style cannot be chosen or changed in the app, a scene that never moves still wears a timeline, no moment of a scene can be kept by name, and a frame is exported at one size with whatever ground it has. Stage 6 makes the look and the still things the app handles.
+**Purpose:** Liven.app edits what is in a scene and when, but its look is a name shown in gray: a style cannot be chosen or changed in the app, a scene that never moves still wears a timeline, no moment of a scene can be kept by name, and a frame is exported at one size with whatever ground it has. Stage 6 makes the look and the still things the app handles.
 
 ---
 
@@ -24,7 +24,7 @@ The user, opening this brief on 2026-11-20, named five things: choosing a style 
 
 **[F02] A style is five tables, and a scene overrides any key of one.** `Sources/LivenKit/Style.swift`: `ground` (color, line, pattern, pitch, line_alpha, line_width, to), `palette` (role to hex), `shadow` (dy, blur, alpha), `motion` (flight, tuck, clear, move, spin) and `type` (font). `Style.load` merges the named file over the built-in values and the scene's `[style]` table over both, so a scene's override wins whatever style is named. `Examples/chirp.toml` and two of the posted Shorts carry such overrides. **(verified)**
 
-**[F03] A palette override can add or recolour a role and cannot remove one.** The merge is `deepMerge`, key over key, and `Style.init` adds each `[palette]` key to the built-in fourteen. **(verified)**
+**[F03] A palette override can add or recolor a role and cannot remove one.** The merge is `deepMerge`, key over key, and `Style.init` adds each `[palette]` key to the built-in fourteen. **(verified)**
 
 **[F04] Styles come from one folder, and a path in a scene is read from the working directory.** The app looks a name up in `Settings.stylesFolder`, chosen in File ▸ Choose Styles Folder… and in Settings; with none, only the built-in `tug` resolves and any other name is refused. `Style.load` treats a name ending `.toml` as `URL(fileURLWithPath: name)`, which for a relative path means the process's working directory, not the scene's folder. No file of the fixture corpus or of `Examples/` names a style by path. **(verified by reading and grep; the app's working directory was not printed)**
 
@@ -58,11 +58,11 @@ The user, opening this brief on 2026-11-20, named five things: choosing a style 
 
 **[B02] Editing a look writes the scene's own `[style]` overrides, never the style file.** **(my call)** Each control writes one key, `style.palette.blue`, `style.shadow.blur`, `style.motion.flight`, `style.type.font`, as one edit through `SceneFile`. That is the mechanism the engine already has [F02], it gives live redraw and undo for nothing [F06], and it cannot change another scene: the posted Shorts' style files are edited by no control in the app. Editing a shared style in place was the alternative and is a non-goal.
 
-**[B03] The editor is a second tab of the inspector, shown while nothing is selected.** **(my call)** The inspector gains two tabs at its head, Document and Style, as Keynote's document inspector has; with a selection it shows what it shows today [F14]. The Style tab holds, in order: the style's name; Ground; Palette; Shadow; Motion; Type; and two buttons, Revert to Style and Save as New Style…. A value the scene overrides is marked, and a section's Reset removes that table's overrides. For a scene the app cannot write (a `.json` scene, a pile, a file that does not read) the controls are greyed under the line the Document pane already shows.
+**[B03] The editor is a second tab of the inspector, shown while nothing is selected.** **(my call)** The inspector gains two tabs at its head, Document and Style, as Keynote's document inspector has; with a selection it shows what it shows today [F14]. The Style tab holds, in order: the style's name; Ground; Palette; Shadow; Motion; Type; and two buttons, Revert to Style and Save as New Style…. A value the scene overrides is marked, and a section's Reset removes that table's overrides. For a scene the app cannot write (a `.json` scene, a pile, a file that does not read) the controls are grayed under the line the Document pane already shows.
 
-**[B04] What each section holds.** Palette: a row per role with a colour well and its hex, the `-dark` tone beside its role, and Add Role; a role is removed only where the scene's override added it, since an override cannot take one away [F03]. Shadow: `dy`, `blur`, `alpha`. Motion: `flight`, `tuck`, `clear`, `move` in seconds and `spin`. Type: a family pop-up and a typeface pop-up, as Keynote has, writing the face's PostScript name; a font the Mac does not have is shown by name with a warning, since the engine draws it in the bold system font without saying so [F05].
+**[B04] What each section holds.** Palette: a row per role with a color well and its hex, the `-dark` tone beside its role, and Add Role; a role is removed only where the scene's override added it, since an override cannot take one away [F03]. Shadow: `dy`, `blur`, `alpha`. Motion: `flight`, `tuck`, `clear`, `move` in seconds and `spin`. Type: a family pop-up and a typeface pop-up, as Keynote has, writing the face's PostScript name; a font the Mac does not have is shown by name with a warning, since the engine draws it in the bold system font without saying so [F05].
 
-**[B05] The ground is edited in the same tab.** **(my call)** The user's list for the editor names palette, shadow, motion and type; the ground is the fifth table of the same type [F02] and is what "background" means in the earlier brief's [B10] and in "with the background" below. Its controls are the keys the engine has: colour, a second colour for a gradient, pattern (grid, dots, plain, none), pitch, and the line's colour, alpha and width. A picture as the ground is not built: a `picture` shape at the back of the scene already is one.
+**[B05] The ground is edited in the same tab.** **(my call)** The user's list for the editor names palette, shadow, motion and type; the ground is the fifth table of the same type [F02] and is what "background" means in the earlier brief's [B10] and in "with the background" below. Its controls are the keys the engine has: color, a second color for a gradient, pattern (grid, dots, plain, none), pitch, and the line's color, alpha and width. A picture as the ground is not built: a `picture` shape at the back of the scene already is one.
 
 **[B06] Save as New Style… writes the resolved look as a new file and points the scene at it.** A save panel opens in the styles folder. The file is written fresh with every key of all five tables, under a one-line comment saying what it was saved from, so it stands alone whatever the built-in values later become. **(my call)** Then, as one edit, the scene's `style.name` is set to the new style and its overrides are removed. The test of it: the scene draws byte for byte the same frames before and after. Replacing an existing file is allowed only through the panel's own confirmation.
 
@@ -86,7 +86,7 @@ The user, opening this brief on 2026-11-20, named five things: choosing a style 
 
 **[B13] One engine call draws any moment at any scale, with or without the ground.** `LivenKit` gains a still's image at a time, a scale and a ground flag, for scenes and for the pile. Shapes are drawn as vectors at the scale, not enlarged from the 1× picture, and every shadow is multiplied by the scale so a 2× still is the 1× still with twice the pixels [F12]. At scale 1 with the ground it is the frame `writeFrame` writes today, byte for byte, and a test holds it to that.
 
-**[B14] "With the background" is the frame as the scene draws it; "transparent" leaves the ground out.** **(my call)** With the background, a ground that is clearing at that moment is exported as it stands, partly clear, because that is the frame. Transparent draws no ground at all. Where the style's pattern is `none` there is no ground to include and the choice is greyed.
+**[B14] "With the background" is the frame as the scene draws it; "transparent" leaves the ground out.** **(my call)** With the background, a ground that is clearing at that moment is exported as it stands, partly clear, because that is the frame. Transparent draws no ground at all. Where the style's pattern is `none` there is no ground to include and the choice is grayed.
 
 **[B15] A set size keeps the frame's shape.** **(my call)** The size choices are 1×, 2× and Custom; Custom takes a width or a height in pixels and the other follows, up to 16,384 a side (`CanvasSizes.largest`). A size of another shape would need a rule for cropping or padding, which nobody has asked for; Format ▸ Canvas Size changes the shape.
 
@@ -100,7 +100,7 @@ The user, opening this brief on 2026-11-20, named five things: choosing a style 
 
 **[B19] The posted Shorts' frames do not move.** The engine changes here are additive: a scale and a ground flag that default to today's drawing, a table that draws nothing, an answer about stillness, a refusal lifted from scenes that did not draw, and a style path no posted scene uses [F04]. `./check-frames` must print `1149 frames, 0 differ`.
 
-**[B20] AppKit and Core Graphics only, no sound, and `docs/liven.md` says each thing as it lands.** "A style", "A scene" (`[stills]`, a still needing no `end`), "The app" and "Stills and posters" are the sections that change, and the app's bundle carries the reference for the prompt's AI, so a prompt can mark a still or change a colour by writing the file.
+**[B20] AppKit and Core Graphics only, no sound, and `docs/liven.md` says each thing as it lands.** "A style", "A scene" (`[stills]`, a still needing no `end`), "The app" and "Stills and posters" are the sections that change, and the app's bundle carries the reference for the prompt's AI, so a prompt can mark a still or change a color by writing the file.
 
 ---
 

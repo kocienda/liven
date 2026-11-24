@@ -24,7 +24,7 @@ enum Pane {
     static let label = NSFont.systemFont(ofSize: 13)
     static let title = NSFont.systemFont(ofSize: 13, weight: .semibold)
     static let caption = NSFont.systemFont(ofSize: 11)
-    /// The sidebar's grey, under white fields and wells.
+    /// The sidebar's gray, under white fields and wells.
     static let background = NSColor(name: nil) { a in
         a.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? NSColor(white: 0.17, alpha: 1) : NSColor(white: 0.925, alpha: 1)
     }
@@ -225,7 +225,7 @@ final class SliderRow: NSView, Refreshing, Enabling {
     }
 }
 
-/// A control with its name in small type centred beneath its first `width` points.
+/// A control with its name in small type centered beneath its first `width` points.
 final class Captioned: NSView {
     init(_ caption: String, width: CGFloat, _ content: NSView) {
         super.init(frame: .zero)
@@ -265,7 +265,7 @@ final class ValueField: NSView, NSTextFieldDelegate, Refreshing, Enabling {
 
     /// The value the field last showed, which tells a change made elsewhere from one being typed.
     private var shown: CGFloat?
-    /// Whether the value shown is one the file does not say, the engine's default: it is shown greyed, as a
+    /// Whether the value shown is one the file does not say, the engine's default: it is shown grayed, as a
     /// placeholder is.
     var isDefault: () -> Bool = { false }
     /// The field emptied, where an empty field means something (the key taken away); nil where it does not, and an
@@ -349,7 +349,7 @@ final class ValueField: NSView, NSTextFieldDelegate, Refreshing, Enabling {
 
     func refresh() {
         if let text = expression() {
-            // A formula is shown as written, in the field's own colour, with nothing to step.
+            // A formula is shown as written, in the field's own color, with nothing to step.
             field.textColor = .controlTextColor
             if stepper.isEnabled { stepper.isEnabled = false }
             guard text != shownExpression else { return }
@@ -651,7 +651,7 @@ final class Beside: NSView {
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 }
 
-/// A line of small type that wraps at the pane's width: why a pane's controls are greyed, what a pane is showing.
+/// A line of small type that wraps at the pane's width: why a pane's controls are grayed, what a pane is showing.
 @MainActor func paneNote(_ s: String) -> NSTextField {
     let l = NSTextField(wrappingLabelWithString: s)
     l.font = Pane.caption
@@ -661,7 +661,7 @@ final class Beside: NSView {
     return sized(l, Pane.content, nil)
 }
 
-/// Greys every control in `view`, the way a pane that cannot write shows what it holds.
+/// Grays every control in `view`, the way a pane that cannot write shows what it holds.
 @MainActor func dim(_ view: NSView) {
     (view as? Enabling)?.isEnabled = false
     view.subviews.forEach(dim)
@@ -673,8 +673,8 @@ final class Beside: NSView {
     view.subviews.forEach(refreshAll)
 }
 
-/// A colour well at Keynote's size: the swatch opens the palette, the wheel the panel. It holds an opaque colour, since
-/// a scene's colour has no alpha.
+/// A color well at Keynote's size: the swatch opens the palette, the wheel the panel. It holds an opaque color, since
+/// a scene's color has no alpha.
 final class ColorWell: NSColorWell, Refreshing {
     private let get: () -> NSColor
     private let set: (NSColor) -> Void

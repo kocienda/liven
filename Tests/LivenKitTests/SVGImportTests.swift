@@ -24,7 +24,7 @@ final class SVGImportTests: XCTestCase {
         return try XCTUnwrap(s.first)
     }
 
-    func testEachElementIsOnePathInABoxOfItsBoundsAboutTheViewBoxsCentre() throws {
+    func testEachElementIsOnePathInABoxOfItsBoundsAboutTheViewBoxsCenter() throws {
         let rect = try one("<rect x=\"10\" y=\"20\" width=\"30\" height=\"40\" fill=\"red\"/>")
         XCTAssertEqual(rect["kind"] as? String, "path")
         XCTAssertEqual(rect["d"] as? String, "M 0 0 L 30 0 L 30 40 L 0 40 Z")
@@ -102,7 +102,7 @@ final class SVGImportTests: XCTestCase {
         </g>
         """)))
         XCTAssertEqual(s.count, 3, "nothing is written for what draws nothing")
-        XCTAssertEqual(s[0]["color"] as? String, "#0000ff80", "the group's opacity is the colour's")
+        XCTAssertEqual(s[0]["color"] as? String, "#0000ff80", "the group's opacity is the color's")
         XCTAssertEqual(s[0]["stroke"] as? String, "#00800080")
         XCTAssertEqual(s[0]["stroke_width"] as? Int, 3)
         XCTAssertNil(s[0]["cap"], "round is Liven's own default")
@@ -208,7 +208,7 @@ final class SVGImportTests: XCTestCase {
         }
     }
 
-    func testAHexColourMayCarryItsOpacity() {
+    func testAHexColorMayCarryItsOpacity() {
         XCTAssertEqual(rgb("#ff000080").alpha, 128.0 / 255, accuracy: 1e-9)
         XCTAssertEqual(rgb("#ff000080", 0.5).alpha, 64.0 / 255, accuracy: 1e-9)
         XCTAssertEqual(rgb("#ff0000").components, rgb("#ff0000ff").components)
@@ -279,7 +279,7 @@ final class SVGImportTests: XCTestCase {
                                           space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
         ctx.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
         let scale = Double(w) / d.env.width
-        // A point of the drawing, measured from its viewBox's top left, as a pixel's colour.
+        // A point of the drawing, measured from its viewBox's top left, as a pixel's color.
         func at(_ x: Double, _ y: Double) -> String {
             let px = Int(((origin.x + x - 50) * scale).rounded()), py = Int(((origin.y + y - 50) * scale).rounded())
             let i = (py * w + px) * 4

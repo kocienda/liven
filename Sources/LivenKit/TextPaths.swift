@@ -102,7 +102,7 @@ public struct TextPaths {
         guard let word = actor.shape as? Word else {
             throw LivenError("`\(address)` is a `\(actor.kind)`: Convert to Paths takes a `text`")
         }
-        // The licence first: nothing of a restricted font's outlines is read.
+        // The license first: nothing of a restricted font's outlines is read.
         try TextPaths.gate(word, h: actor.h, doing: "Convert to Paths", embedding: embedding)
         let glyphs = word.glyphs(h: actor.h)
         guard !glyphs.isEmpty else {
@@ -186,7 +186,7 @@ public struct TextPaths {
         if let note { try file.setNote(note, at: address) }
     }
 
-    /// The licence gate a conversion runs before it reads anything of the font: refused, naming the font and the
+    /// The license gate a conversion runs before it reads anything of the font: refused, naming the font and the
     /// reason, where the file of any font the text is set in restricts what may be done with its outlines.
     static func gate(_ word: Word, h: Double, doing: String, embedding: (CTFont) -> FontEmbedding) throws {
         for font in word.fonts(h: h) {

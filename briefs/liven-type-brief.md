@@ -24,11 +24,11 @@ Two things are wanted. The inspector should choose a font the way a person does,
 
 **[F03] A text shape's keys are `text`, `font`, `tracking`, `align` and the paint keys, and its size is its box's height.** `Word` in `Sources/LivenKit/Shapes/Basic.swift` reads them; `tracking` is in thousandths of the size; the letters are as tall as the box, so the shape's `size` is the type's size. There is no key for case. **(verified)**
 
-**[F04] Tracking and Align are generic rows today.** Tracking is `.number(-200...1000, step: 10, places: 0)` and Align a `.choice` pop-up, each a labelled row like any other field (`ShapeFields.swift`, lines 126 to 127). The inspector has no segmented control among its field controls (`ShapeField.Control`). **(verified for the table; that no segmented control exists among the pane's controls was read from the `Control` cases, and `PaneViews.swift` was not opened)**
+**[F04] Tracking and Align are generic rows today.** Tracking is `.number(-200...1000, step: 10, places: 0)` and Align a `.choice` pop-up, each a labeled row like any other field (`ShapeFields.swift`, lines 126 to 127). The inspector has no segmented control among its field controls (`ShapeField.Control`). **(verified for the table; that no segmented control exists among the pane's controls was read from the `Control` cases, and `PaneViews.swift` was not opened)**
 
 **[F05] Type can be written on in two ways, and neither is handwriting without work.** A `draw` on a text runs the stroke round each letter's contours and fills the letter when they are whole; `write-on` is that as a move. `trace = "<id>"` shows a shape only under another shape's line, `trace_width` wide, as far as that shape's `draw` has reached, and the line is a `path` somebody draws or the assistant writes (`Scene.clip(_:_:_:)` and `traceShape` in `Sources/LivenKit/Scene.swift`; `docs/liven.md`, "Tracing a line"). **(verified)**
 
-**[F06] The fonts brief ruled a derived centreline out.** `briefs/liven-fonts-brief.md`, Non-goals: "A centreline worked out from the font. Computing a glyph's middle line is large and unreliable where strokes join, and single-line fonts are not what Core Text hands back." This brief reverses that. **(verified)**
+**[F06] The fonts brief ruled a derived centerline out.** `briefs/liven-fonts-brief.md`, Non-goals: "A centerline worked out from the font. Computing a glyph's middle line is large and unreliable where strokes join, and single-line fonts are not what Core Text hands back." This brief reverses that. **(verified)**
 
 **[F07] The pieces a derived pen path needs are in the engine.** `Word.glyphs(h:shown:)` gives one `CGPath` a glyph in reading order; `PathMeasure` measures and trims an outline by share of its length; the trace's reveal is a clip to a stroked path (`CGPath.copy(strokingWithWidth:…)`); `Guides` draws a path's points and a move's `along` over a still (`Basic.swift`, `PathMeasure.swift`, `Scene.swift`, `Guides.swift`). **(verified by reading; nothing was run)**
 
@@ -36,7 +36,7 @@ Two things are wanted. The inspector should choose a font the way a person does,
 
 **[F09] Convert to Paths is gated on the font file's `fsType`.** `FontEmbedding` in `Sources/LivenKit/TextPaths.swift` refuses Restricted License embedding, Preview & Print as the most the file allows, and bitmap-only embedding, for every font the line is set in, before any outline is read. Drawing, `write-on` and `trace` are not gated, since they write nothing of the font into a file. **(verified)**
 
-**[F10] The posted Shorts' frames must not move.** `CLAUDE.md` requires `./check-frames` to print `1149 frames, 0 differ` after any change to the engine. A text with a colour alone is drawn by the `CTLine` route for that reason (`Word.outlined(_:)`). **(verified)**
+**[F10] The posted Shorts' frames must not move.** `CLAUDE.md` requires `./check-frames` to print `1149 frames, 0 differ` after any change to the engine. A text with a color alone is drawn by the `CTLine` route for that reason (`Word.outlined(_:)`). **(verified)**
 
 ---
 
@@ -64,7 +64,7 @@ Two things are wanted. The inspector should choose a font the way a person does,
 
 **[B11] The derived pen path can be seen and corrected.** `still --guides`, `draw_frame`'s `guides` and the canvas draw it over the text. "Convert to Pen Path" writes it out as a hidden `path` with a `draw`, and a `trace` on the text that names it, as one undo step, so a letter the heuristics got wrong is mended by editing points. `liven` gets the same as a command, as `liven outline` stands beside Convert to Paths.
 
-**[B12] Convert to Pen Path sits behind the licence gate; handwriting drawn live does not.** The user's answer: "yep. must respect licenses." A pen path is a line derived from the font's outlines, and writing it into a scene is refused wherever Convert to Paths is ([F09]), with the same words for the font and the reason. A `draw` with `pen = "hand"` renders frames and writes nothing of the font anywhere, as `write-on` and `trace` do, so it is not gated. Both connections' instructions say that a refused Convert to Pen Path is not worked round by writing the pen path by hand.
+**[B12] Convert to Pen Path sits behind the license gate; handwriting drawn live does not.** The user's answer: "yep. must respect licenses." A pen path is a line derived from the font's outlines, and writing it into a scene is refused wherever Convert to Paths is ([F09]), with the same words for the font and the reason. A `draw` with `pen = "hand"` renders frames and writes nothing of the font anywhere, as `write-on` and `trace` do, so it is not gated. Both connections' instructions say that a refused Convert to Pen Path is not worked round by writing the pen path by hand.
 
 **[B13] Text with none of the new keys draws exactly as it does today.** `case` and `pen` are read only where written. `./check-frames` at `1149 frames, 0 differ` is the proof ([F10]).
 
@@ -98,5 +98,5 @@ Two things are wanted. The inspector should choose a font the way a person does,
 2. The Font section: the family and typeface pop-ups, the size field, the case segments, Tracking and Align, with a font the catalog cannot place shown as written ([B01] to [B04]).
 3. The pen maker: middle line, strokes, order and timing, with the wipe for a glyph it cannot read, tested on recorded glyphs ([B07], [B08], [B10]).
 4. `pen = "hand"` on a `draw`, the reveal, and `handwrite` among the built-in moves, with strips of several faces looked at ([B06], [B09], and both open questions).
-5. The pen path in the guides, Convert to Pen Path in the app and from the command, behind the licence gate ([B11], [B12]).
+5. The pen path in the guides, Convert to Pen Path in the app and from the command, behind the license gate ([B11], [B12]).
 6. `docs/liven.md` and `CLAUDE.md` for all of it, and both connections' instructions.

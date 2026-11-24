@@ -14,7 +14,7 @@ final class PaintingTests: XCTestCase {
 
     private var style: Style { get throws { try XCTUnwrap(loadDrawing(text: scene, at: package.appendingPathComponent("Examples/new.toml")).env.style) } }
 
-    func testAPaintIsAColourAGradientsNameOrAGradientWrittenInPlace() throws {
+    func testAPaintIsAColorAGradientsNameOrAGradientWrittenInPlace() throws {
         let style = try style
         XCTAssertEqual(Painting.read(nil, style: style), .none)
         XCTAssertEqual(Painting.read("teal", style: style), .color("teal"))
@@ -42,7 +42,7 @@ final class PaintingTests: XCTestCase {
         XCTAssertTrue(radial.hasSuffix("stroke = { from = \"blue\", to = \"white\", angle = 90 }\ncolor = { stops = [[0, \"blue\"], [0.5, \"white\"], [1, \"violet\"]], radial = true }\n"), radial)
         XCTAssertEqual(Painting.read(try SceneFile(text: radial).value(at: "shape[0].color"), style: try style), .inline(three))
         XCTAssertNoThrow(try loadDrawing(text: radial, at: url))
-        // A colour over a gradient replaces it, and None takes the key away.
+        // A color over a gradient replaces it, and None takes the key away.
         let flat = try made(Painting.set("color", named: "Color", to: .color("teal"), of: "shape[0]"), on: radial)
         XCTAssertTrue(flat.hasSuffix("color = \"teal\"\n"), flat)
         XCTAssertEqual(try made(Painting.set("stroke", named: "Stroke", to: .none, of: "shape[0]"), on: inline), scene)
@@ -57,11 +57,11 @@ final class PaintingTests: XCTestCase {
                        Gradient(stops: [.init(at: 0, color: "blue"), .init(at: 1, color: "white")], angle: 90))
     }
 
-    func testStopsAreTypedAsPlacesAndColours() {
+    func testStopsAreTypedAsPlacesAndColors() {
         let g = Gradient(stops: [.init(at: 0, color: "blue"), .init(at: 0.25, color: "white"), .init(at: 1, color: "#ff0000")])
         XCTAssertEqual(Painting.stopsText(g), "0 blue, 0.25 white, 1 #ff0000")
         XCTAssertEqual(Painting.stops("0 blue, 0.25 white, 1 #ff0000"), g.stops)
-        // Colours alone are spread evenly.
+        // Colors alone are spread evenly.
         XCTAssertEqual(Painting.stops("blue, white, violet"), [.init(at: 0, color: "blue"), .init(at: 0.5, color: "white"), .init(at: 1, color: "violet")])
         for wrong in ["blue", "", "2 blue, 1 white", "0.5 blue, 0.2 white", "0 blue white, 1 red"] {
             XCTAssertNil(Painting.stops(wrong), wrong)

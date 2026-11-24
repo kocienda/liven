@@ -42,7 +42,7 @@ final class KindsMenu: NSObject, NSMenuDelegate {
 }
 
 /// Insert ▸ Prop's submenu, filled each time it opens: the front scene's own props, then Shared's that the scene
-/// has none of by that name. Choosing one adds a use of it at the centre of the frame. The toolbar's Prop
+/// has none of by that name. Choosing one adds a use of it at the center of the frame. The toolbar's Prop
 /// pull-down lists the same items, for its own window's scene.
 final class PropMenu: NSObject, NSMenuDelegate {
     static let shared = PropMenu()
@@ -99,7 +99,7 @@ final class PropMenu: NSObject, NSMenuDelegate {
         alert.runModal()
     }
 
-    /// A name typed into a panel, with a checkbox under it where `option` names one; nil when cancelled.
+    /// A name typed into a panel, with a checkbox under it where `option` names one; nil when canceled.
     static func name(_ message: String, detail: String, start: String, button: String, option: (title: String, enabled: Bool)? = nil) -> (name: String, option: Bool)? {
         let alert = NSAlert()
         alert.messageText = message

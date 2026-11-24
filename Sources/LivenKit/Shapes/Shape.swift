@@ -1,6 +1,6 @@
 import AppKit
 
-/// What a shape is asked to draw at one moment. The space is already moved to the shape's centre and turned to its
+/// What a shape is asked to draw at one moment. The space is already moved to the shape's center and turned to its
 /// tilt, so a shape draws itself about the origin, `w` wide and `h` tall.
 public struct ShapeFrame {
     public var w: Double, h: Double
@@ -95,7 +95,7 @@ public enum ShapeKinds {
         ShapeKind(name: "rect", summary: "a round rect, filled in `color` and stroked in `stroke` if given", keys: ["radius"] + Paint.keys) { try Block($0, $1, disc: false) },
         ShapeKind(name: "disc", summary: "an ellipse, filled in `color` and stroked in `stroke` if given", keys: Paint.keys) { try Block($0, $1, disc: true) },
         ShapeKind(name: "path", summary: "any outline, as SVG path data in `d`, written in `box` (the size where none) and scaled to the size; filled with `color` by `rule` and stroked in `stroke`, or with neither a line in `ink`; or, with `op` and `of`, the union, subtraction, intersection or exclusion of other shapes' outlines", keys: ["d", "box", "rule", "op", "of"] + Paint.keys) { try PathShape($0, $1) },
-        ShapeKind(name: "symbol", summary: "an SF Symbol by `name`, in one colour, fitted to the box", keys: ["color", "name", "weight"]) { try Symbol($0, $1) },
+        ShapeKind(name: "symbol", summary: "an SF Symbol by `name`, in one color, fitted to the box", keys: ["color", "name", "weight"]) { try Symbol($0, $1) },
         ShapeKind(name: "text", summary: "a word or a numeral as tall as the box, in the style's face or in `font` (a name `liven fonts` lists), with `tracking` in thousandths of the size between letters, `align` saying whether its place is the line's center, left or right, and `case` setting its letters `upper`, `lower` or `title` without changing `text`; filled in `color` and stroked in `stroke` if given, its letters' contours an outline a `draw` writes on letter by letter", keys: ["text", "font", "tracking", "align", "case"] + Paint.keys) { try Word($0, $1) },
         ShapeKind(name: "picture", summary: "an image file by `path`, relative to the scene file: any format ImageIO reads, such as PNG, JPEG or HEIC", keys: ["path"]) { try Picture($0, $1) },
     ]
@@ -134,7 +134,7 @@ public enum ShapeKinds {
     }
 }
 
-/// Where a line of text stands between its `left` and `right`: centred between them, or from the one or to the other.
+/// Where a line of text stands between its `left` and `right`: centered between them, or from the one or to the other.
 enum WordAlign: String, CaseIterable {
     case center, left, right
 }
@@ -160,7 +160,7 @@ enum WordCase: String, CaseIterable {
 }
 
 /// A line of text as Core Text sets it, and its width: with `kern` between its letters, the space after the last
-/// letter is not part of the width, so a tracked line is centred on its ink.
+/// letter is not part of the width, so a tracked line is centered on its ink.
 private func wordLine(_ string: String, font: NSFont, color: NSColor, kern: Double) -> (line: CTLine, width: Double) {
     var attributes: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: color]
     if kern != 0 { attributes[.kern] = kern }
@@ -178,7 +178,7 @@ private func wordStart(_ tw: Double, left: Double, right: Double, align: WordAli
     }
 }
 
-/// A line of text centred between `left` and `right` of a top-down space (or, by `align`, starting at `left` or
+/// A line of text centered between `left` and `right` of a top-down space (or, by `align`, starting at `left` or
 /// ending at `right`), the middle of its x-height on y = 0, drawn upright, with `kern` more between its letters.
 func drawWord(_ ctx: CGContext, _ string: String, font: NSFont, color: NSColor, left: Double, right: Double, size: Double, kern: Double = 0, align: WordAlign = .center) {
     let (line, tw) = wordLine(string, font: font, color: color, kern: kern)
@@ -234,7 +234,7 @@ func wordFonts(_ string: String, font: NSFont, kern: Double = 0) -> [CTFont] {
 
 /// The outlines of the line `drawWord` draws, one path a glyph in reading order, each where the line sets it in the
 /// same top-down space; `shown` keeps the first so many characters, each where it stands in the whole line, as
-/// `drawWordStart` does. A glyph with no contours, a space or a colour glyph, gives none.
+/// `drawWordStart` does. A glyph with no contours, a space or a color glyph, gives none.
 func wordOutlines(_ string: String, shown: Int? = nil, font: NSFont, left: Double, right: Double, size: Double, kern: Double = 0, align: WordAlign = .center) -> [CGPath] {
     wordGlyphs(string, shown: shown, font: font, left: left, right: right, size: size, kern: kern, align: align).compactMap { g in
         var place = g.place

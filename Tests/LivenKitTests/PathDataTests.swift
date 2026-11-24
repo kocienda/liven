@@ -54,29 +54,29 @@ final class PathDataTests: XCTestCase {
     /// A half circle of radius 10 is two quarter-turn cubics whose points all lie on the circle, ending exactly at the
     /// end written; the sweep flag says which way round, and a radius too small to reach is grown until it does.
     func testArcsAreCubicsOnTheEllipse() throws {
-        func onCircle(_ segs: [PathData.Segment], centre: CGPoint, r: Double, file: StaticString = #filePath, line: UInt = #line) {
+        func onCircle(_ segs: [PathData.Segment], center: CGPoint, r: Double, file: StaticString = #filePath, line: UInt = #line) {
             var from = p(0, 0)
             for s in segs {
                 guard case .cubic(let c1, let c2, let end) = s else { return XCTFail("not a cubic", file: file, line: line) }
                 // The curve's middle, by de Casteljau, lies on the circle within a hair.
                 let mid = p((from.x + 3 * c1.x + 3 * c2.x + end.x) / 8, (from.y + 3 * c1.y + 3 * c2.y + end.y) / 8)
-                XCTAssertEqual(hypot(mid.x - centre.x, mid.y - centre.y), r, accuracy: r * 0.001, file: file, line: line)
-                XCTAssertEqual(hypot(end.x - centre.x, end.y - centre.y), r, accuracy: 1e-9, file: file, line: line)
+                XCTAssertEqual(hypot(mid.x - center.x, mid.y - center.y), r, accuracy: r * 0.001, file: file, line: line)
+                XCTAssertEqual(hypot(end.x - center.x, end.y - center.y), r, accuracy: 1e-9, file: file, line: line)
                 from = end
             }
         }
         let down = try read("M 0 0 A 10 10 0 0 1 20 0")[0].segments
         XCTAssertEqual(down.count, 2)
         XCTAssertEqual(down.last?.end, p(20, 0))
-        onCircle(down, centre: p(10, 0), r: 10)
+        onCircle(down, center: p(10, 0), r: 10)
         // Sweep 1 runs clockwise on screen, with y down: through (10, -10).
         XCTAssertEqual(down[0].end.x, 10, accuracy: 1e-9)
         XCTAssertEqual(down[0].end.y, -10, accuracy: 1e-9)
         let up = try read("M 0 0 a 10 10 0 0 0 20 0")[0].segments
         XCTAssertEqual(up[0].end.y, 10, accuracy: 1e-9)
-        onCircle(up, centre: p(10, 0), r: 10)
+        onCircle(up, center: p(10, 0), r: 10)
         // A radius of 1 between points 20 apart is grown to 10.
-        onCircle(try read("M 0 0 A 1 1 0 0 1 20 0")[0].segments, centre: p(10, 0), r: 10)
+        onCircle(try read("M 0 0 A 1 1 0 0 1 20 0")[0].segments, center: p(10, 0), r: 10)
         // The large arc of a circle of 10 between two points 10 apart turns 300 degrees, in four pieces.
         XCTAssertEqual(try read("M 0 0 A 10 10 0 1 1 10 0")[0].segments.count, 4)
         // Flags need no separators, and a radius of 0 is a line.
@@ -126,7 +126,7 @@ final class PathDataTests: XCTestCase {
         XCTAssertEqual(try bytes(pixels), try bytes(rect))
     }
 
-    /// A box sets the aspect of a size given as one number; a path with no colour is drawn, as a line; a bad `d`
+    /// A box sets the aspect of a size given as one number; a path with no color is drawn, as a line; a bad `d`
     /// names the shape and the offset.
     func testThePathShapesBoxLineAndErrors() throws {
         let one = try XCTUnwrap(try scene("\n[[shape]]\nkind = \"path\"\nd = \"M 0 0 L 20 10\"\nbox = [20, 10]\nat = [200, 150]\nsize = 200\n") as? Scene)

@@ -11,7 +11,7 @@ protocol Outlined {
 
 /// How a shape with an outline is painted: its fill and its stroke, read from the keys `path`, `rect` and `disc`
 /// share. A fill is `color` unless `fill = false`; a stroke is `stroke`, drawn `stroke_width` wide in the shape's own
-/// pixels with `cap`, `join` and `dash`. Each of the two is a colour or a gradient (`Fill`), and a gradient spans
+/// pixels with `cap`, `join` and `dash`. Each of the two is a color or a gradient (`Fill`), and a gradient spans
 /// the shape's box. Where neither would draw anything, because there is no fill, the outline is stroked in the
 /// style's `ink`: an open path is usually a line, and `fill = false` asks for the outline alone. Every key left out
 /// is today's drawing of a `rect` and a `disc`: their fill, and no stroke.
@@ -25,7 +25,7 @@ struct Paint {
     let cap: CGLineCap
     let join: CGLineJoin
     let dash: [Double]
-    /// The fill and the stroke resolved to their colours, which a move's paint blends from.
+    /// The fill and the stroke resolved to their colors, which a move's paint blends from.
     let fillInk: Ink?
     let strokeInk: Ink?
 
@@ -79,7 +79,7 @@ struct Paint {
     }
 
     /// How far past its outline this paint can draw: nothing without a stroke, else half the stroke's width, a
-    /// square cap's corner, or a mitre's point at Core Graphics' limit of 10.
+    /// square cap's corner, or a miter's point at Core Graphics' limit of 10.
     var reach: Double {
         guard stroke != nil else { return 0 }
         return join == .miter ? width * 5 : width * 0.75

@@ -75,9 +75,9 @@
 // side; shapes and shadows are drawn at that size, not enlarged. `--no-ground` leaves the ground out, so the
 // frame is transparent wherever nothing stands. `--guides` draws over a still or each frame of a strip every path's
 // anchors as dots, its control points as smaller dots on hairlines to their anchors, and each move's `along` as a
-// hairline, in one colour no style has.
+// hairline, in one color no style has.
 //
-// An H.264 movie has no alpha: it is drawn on the style's ground colour wherever the frame would be transparent,
+// An H.264 movie has no alpha: it is drawn on the style's ground color wherever the frame would be transparent,
 // and a frame with an odd side is refused.
 //
 // `export` writes, for every `.liven`, `.toml` and `.json` directly in the folder that reads as a scene, `<scene>.mov` or

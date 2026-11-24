@@ -209,7 +209,7 @@ final class PropDocumentTests: XCTestCase {
         XCTAssertNil(acted.value(at: "end"))
         XCTAssertFalse(try scene(still).isStill)
 
-        // A new shape stands at the frame's centre, written from the prop's origin.
+        // A new shape stands at the frame's center, written from the prop's origin.
         let inScene = try scene(phone, in: PropDocument.Setting(scene: chirp, use: "shape[13]")).layout(at: 0)
         let (edit, address) = try XCTUnwrap(PropDocument.insert("rect", in: file, layout: inScene))
         XCTAssertEqual(address, "shape[9]")

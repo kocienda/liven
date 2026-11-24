@@ -137,18 +137,18 @@ final class FontTests: XCTestCase {
         XCTAssertNotEqual(try bytes(plain), try bytes(try scene(word("font = \"Courier-Bold\"\n"))))
         XCTAssertEqual(try bytes(try scene(word("font = \"Courier-Bold\"\n"))), try bytes(try scene(word("font = \"courier-bold\"\n"))))
 
-        // Centred, the line's ink is about the shape's place; tracking widens it and keeps it there.
-        let centred = try ink(plain)
-        XCTAssertEqual(Double(centred.lowerBound + centred.upperBound) / 2, 300, accuracy: 4)
+        // Centered, the line's ink is about the shape's place; tracking widens it and keeps it there.
+        let centered = try ink(plain)
+        XCTAssertEqual(Double(centered.lowerBound + centered.upperBound) / 2, 300, accuracy: 4)
         let tracked = try ink(try scene(word("tracking = 200\n")))
         // Three gaps of 200 thousandths of 60.
-        XCTAssertEqual(Double(tracked.count - centred.count), 36, accuracy: 3)
+        XCTAssertEqual(Double(tracked.count - centered.count), 36, accuracy: 3)
         XCTAssertEqual(Double(tracked.lowerBound + tracked.upperBound) / 2, 300, accuracy: 4)
 
         // `left` starts the line at the shape's place and `right` ends it there.
         let left = try ink(try scene(word("align = \"left\"\n")))
         XCTAssertEqual(Double(left.lowerBound), 300, accuracy: 6)
-        XCTAssertEqual(left.count, centred.count)
+        XCTAssertEqual(left.count, centered.count)
         let right = try ink(try scene(word("align = \"right\"\n")))
         XCTAssertEqual(Double(right.upperBound), 300, accuracy: 6)
 

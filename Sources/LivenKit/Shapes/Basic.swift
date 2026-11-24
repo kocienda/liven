@@ -98,7 +98,7 @@ struct Block: Shape, Outlined {
             return
         }
         if case .color(let fill) = paint.fill {
-            // A colour is drawn exactly as it was before a rect or a disc had a stroke, so no frame of one moves.
+            // A color is drawn exactly as it was before a rect or a disc had a stroke, so no frame of one moves.
             let rect = CGRect(x: -f.w / 2, y: -f.h / 2, width: f.w, height: f.h)
             ctx.setFillColor(fill)
             if disc {
@@ -115,7 +115,7 @@ struct Block: Shape, Outlined {
     }
 }
 
-/// An SF Symbol in one flat colour, fitted inside the box.
+/// An SF Symbol in one flat color, fitted inside the box.
 struct Symbol: Shape {
     let image: CGImage
     let fill: CGColor
@@ -140,7 +140,7 @@ struct Symbol: Shape {
     func draw(_ ctx: CGContext, _ f: ShapeFrame, _ env: Env) throws {
         let k = min(f.w / Double(image.width), f.h / Double(image.height))
         let w = Double(image.width) * k, h = Double(image.height) * k
-        // The symbol is a template: draw it, then keep the colour only where it drew.
+        // The symbol is a template: draw it, then keep the color only where it drew.
         ctx.saveGState()
         ctx.beginTransparencyLayer(in: CGRect(x: -w / 2, y: -h / 2, width: w, height: h).standardized.insetBy(dx: -2, dy: -2), auxiliaryInfo: nil)
         ctx.saveGState()
@@ -157,11 +157,11 @@ struct Symbol: Shape {
 }
 
 /// A word or a numeral, its letters as tall as the box: in the style's face, or in the face its `font` names from
-/// the scene's fonts (`FontCatalog`), with `tracking` between its letters and its place the line's centre, left
+/// the scene's fonts (`FontCatalog`), with `tracking` between its letters and its place the line's center, left
 /// or right by `align`, and in capitals, lower case or title case by `case`. Its letters' contours are an outline,
 /// in reading order, which a stroke follows and a clip, a boolean, a move `along` it and a `draw` read; `case`
 /// changes the letters before the line is set, so all of them see the cased letters. Text that asks for none of
-/// that, a colour alone, is set as a line of type exactly as it always was; with a stroke, a gradient or a `draw`
+/// that, a color alone, is set as a line of type exactly as it always was; with a stroke, a gradient or a `draw`
 /// it is painted from its outline, and a `draw` fills each letter as its contours are finished.
 struct Word: Shape, Outlined {
     /// The letters set: the file's `text` in its `case`.

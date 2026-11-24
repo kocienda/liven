@@ -377,8 +377,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             showFailure()
             tellInspector(layout)
             tellLibrary()
-            // A file that does not read keeps the last drawing's timeline, greyed, under the bar.
-            timelineView.greyed = doc.failure != nil
+            // A file that does not read keeps the last drawing's timeline, grayed, under the bar.
+            timelineView.grayed = doc.failure != nil
         }
     }
 
@@ -396,7 +396,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         showTimelineParts(of: drawing, file: doc.scene?.file)
         timelineView.endMarker = doc.isProp ? false : doc.scene?.file.map { TimelineBeats.endDrags(in: $0) } ?? false
         timelineView.note = drawing.flatMap { _ in TimelineParts.note(writable: doc.scene?.file != nil) }
-        timelineView.greyed = doc.failure != nil
+        timelineView.grayed = doc.failure != nil
         showStillness()
         tellLibrary()
         showMotionCompletion()
@@ -1468,8 +1468,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
 
     // MARK: inserting
 
-    /// Insert ▸ a kind, from the menu bar or the toolbar: a new shape at the frame's centre, last in
-    /// the file so it draws over everything, and selected. A picture is chosen first; cancelling inserts nothing.
+    /// Insert ▸ a kind, from the menu bar or the toolbar: a new shape at the frame's center, last in
+    /// the file so it draws over everything, and selected. A picture is chosen first; canceling inserts nothing.
     @objc func insertShape(_ sender: Any?) {
         let kind = (sender as? NSMenuItem)?.representedObject as? String ?? (sender as? DocumentToolbar.Button)?.kind
         guard let kind, let drawing else { return }
@@ -1535,7 +1535,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         if #available(macOS 14.0, *) { NSApp.activate() } else { NSApp.activate(ignoringOtherApps: true) }
         window?.makeKeyAndOrderFront(nil)
         guard let file = (pasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL])?.first else { return false }
-        // A prop or a picture goes where it is dropped on the frame, and to the frame's centre from anywhere else.
+        // A prop or a picture goes where it is dropped on the frame, and to the frame's center from anywhere else.
         let p = canvas.convert(point, from: nil)
         take(file, at: canvas.frameRect.contains(p) ? canvas.scenePoint(p) : nil)
         return true
@@ -1563,7 +1563,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         }
     }
 
-    /// Insert ▸ Prop: a use of the prop the item names, at the centre of the frame.
+    /// Insert ▸ Prop: a use of the prop the item names, at the center of the frame.
     @objc func insertProp(_ sender: Any?) {
         if let prop = (sender as? NSMenuItem)?.representedObject as? URL { insertProp(prop, at: nil) }
     }
@@ -1592,7 +1592,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
 
     func windowDidBecomeMain(_ notification: Notification) { showSubtitle() }
 
-    /// One use of the prop at `prop`, at a point of the frame or its centre, selected. The scene's own copy is
+    /// One use of the prop at `prop`, at a point of the frame or its center, selected. The scene's own copy is
     /// made first where it has none; where it has one of that name, that is the one used, and the bar says so.
     private func insertProp(_ prop: URL, at point: CGPoint?) {
         guard takesDrops, let scene = doc.fileURL, let file = doc.scene?.file, let drawing else { return }
@@ -1621,7 +1621,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         }
     }
 
-    /// One `picture` shape of the image at `image`, at a point of the frame or its centre, last and selected. An
+    /// One `picture` shape of the image at `image`, at a point of the frame or its center, last and selected. An
     /// image from outside the scene's folder is copied into `pictures/` beside it first; where that has a picture of
     /// the name, that is the one used, and the bar says so.
     private func insertPicture(_ image: URL, at point: CGPoint?) {
@@ -1648,7 +1648,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
 
     /// A font file taken beside the scene, into its `fonts/`, unless it is there already. A lone `text` shape
     /// selected is then set in its first face; with none selected, `insert` adds a line of text in that face at the
-    /// centre of the frame, and without it the bar says the names its faces go by.
+    /// center of the frame, and without it the bar says the names its faces go by.
     private func insertFont(_ font: URL, at point: CGPoint?, insert: Bool) {
         guard takesDrops, let scene = doc.fileURL, let file = doc.scene?.file, let drawing else { return }
         var said: String?
@@ -1681,7 +1681,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         if let said { tell(said) }
     }
 
-    /// File ▸ Import SVG…: a drawing chosen in a sheet, brought in at the centre of the frame.
+    /// File ▸ Import SVG…: a drawing chosen in a sheet, brought in at the center of the frame.
     @objc func importSVG(_ sender: Any?) {
         guard takesDrops, let scene = doc.fileURL, let window else { return }
         let panel = NSOpenPanel()
@@ -1694,7 +1694,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         }
     }
 
-    /// The SVG drawing at `svg` converted into paths, as one group of them at a point of the frame or its centre,
+    /// The SVG drawing at `svg` converted into paths, as one group of them at a point of the frame or its center,
     /// written as one undo step and selected; the bar says what was made and what could not be carried.
     private func importDrawing(_ svg: URL, at point: CGPoint?) {
         guard takesDrops, let file = doc.scene?.file, let drawing else { return }

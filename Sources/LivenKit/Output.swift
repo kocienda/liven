@@ -60,7 +60,7 @@ public enum MovieFormat: String, CaseIterable, Sendable {
 
     var fileType: AVFileType { self == .h264 ? .mp4 : .mov }
 
-    /// The writer's codec and what it is told beside the size and the colour tags. Neither new format has a control
+    /// The writer's codec and what it is told beside the size and the color tags. Neither new format has a control
     /// for its quality: these are the one quality each is written at.
     var codec: [String: Any] {
         switch self {
@@ -129,13 +129,13 @@ public struct MovieTimebase: Equatable, Sendable {
 /// A drawing as one movie: ProRes 4444 with alpha for Final Cut unless `format` says otherwise. A fade the
 /// composer would have applied (`fadeOut`) is drawn into the frames here, so the movie stands on its own.
 ///
-/// H.264 has no alpha, so its frames are drawn on the style's ground colour wherever they would be transparent:
-/// under a ground of pattern `none`, and behind a `fadeOut`, which ends on that colour. H.264 and HEVC both take
+/// H.264 has no alpha, so its frames are drawn on the style's ground color wherever they would be transparent:
+/// under a ground of pattern `none`, and behind a `fadeOut`, which ends on that color. H.264 and HEVC both take
 /// pixels two at a time, and HEVC writes a frame with an odd side one pixel short without saying so, so either
 /// refuses such a frame. Both are encoded by whatever the Mac has, and are not promised to be the same bytes twice.
 ///
 /// `progress`, when given, is called once per frame, after the frame is appended. When it answers `false` the
-/// writer is cancelled rather than finished, the movie file is removed, and `CancellationError` is thrown. With no
+/// writer is canceled rather than finished, the movie file is removed, and `CancellationError` is thrown. With no
 /// `progress` it writes the whole movie.
 public func writeMovie(_ drawing: Drawing, to url: URL, format: MovieFormat = .prores, progress: WriteProgress? = nil) throws {
     let env = drawing.env

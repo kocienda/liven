@@ -23,7 +23,7 @@ public struct TimelineRow: Equatable {
     public let bars: [TimelineBar]
     /// What gates it, on the strip under the main lane: a blink's dark spells, a line's typing.
     public let gates: [TimelineBar]
-    /// Whether it is hidden, by its own `hide` or a group's it is in: its row is greyed and nothing of it is drawn.
+    /// Whether it is hidden, by its own `hide` or a group's it is in: its row is grayed and nothing of it is drawn.
     public var hidden = false
     /// Whether it is locked, by its own `lock` or a group's: it cannot be selected or dragged.
     public var locked = false
@@ -117,10 +117,10 @@ public struct TimelineBar: Equatable {
     /// not drag, since a template is changed in the text. Nil for an act the thing writes, a key of it from a
     /// template or not.
     public var template: String? = nil
-    /// The named move the act is from: such a bar is labelled with the move's name, and stands for the use, so its
+    /// The named move the act is from: such a bar is labeled with the move's name, and stands for the use, so its
     /// part is the use's key (`enter`), not the act it became (`appear`).
     public var named: SceneSchedule.Named? = nil
-    /// The `go` that made the move, for a move a state gives: such a bar is labelled with the state's name, stands
+    /// The `go` that made the move, for a move a state gives: such a bar is labeled with the state's name, stands
     /// for the go, and does not drag, since the go and the state put it where it is.
     public var state: SceneSchedule.GoUse? = nil
 }
@@ -284,7 +284,7 @@ public enum TimelineRows {
         var ofState: [String: Int] = [:]
         for act in item.acts {
             if let state = act.state {
-                // A move a go made: labelled with its state, numbered where the thing has several bars of one state.
+                // A move a go made: labeled with its state, numbered where the thing has several bars of one state.
                 let several = item.acts.filter { $0.state?.state == state.state }.count > 1
                 ofState[state.state, default: 0] += 1
                 let label = several ? "\(state.state) \(ofState[state.state]!)" : state.state
@@ -296,7 +296,7 @@ public enum TimelineRows {
             if let last = act.address?.steps.last, case .index(let i) = last { entry = i }
             if let named = act.named { entry = named.index }
             // Numbered by the entry the file writes, as the Acts pane's row is, where the thing has several.
-            // A go's moves are labelled with their states, so they count for none of these.
+            // A go's moves are labeled with their states, so they count for none of these.
             let several = ["move", "accent", "draw"].contains(act.name) && item.acts.filter { $0.name == act.name && $0.state == nil }.count > 1
             let word = act.named?.move ?? act.name
             let label = several ? "\(word) \((entry ?? act.move ?? 0) + 1)" : word

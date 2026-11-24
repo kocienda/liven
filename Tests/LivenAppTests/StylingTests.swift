@@ -116,7 +116,7 @@ final class StylingTests: XCTestCase {
             let value = Styling.value(field, in: try look(text))
             XCTAssertEqual(value as? Double, expected as? Double, field.name)
             XCTAssertEqual(value as? String, expected as? String, field.name)
-            // And the look with nothing written holds a value for it, but for the gradient's second colour.
+            // And the look with nothing written holds a value for it, but for the gradient's second color.
             XCTAssertEqual(Styling.value(field, in: Style()) == nil, field.key == "to", field.name)
         }
     }
@@ -164,7 +164,7 @@ final class StylingTests: XCTestCase {
         XCTAssertEqual(try look(try made(Styling.set(try field(.ground, "pitch"), to: 0), on: bare)).ground.pitch, 4)
         XCTAssertEqual(try look(try made(Styling.set(try field(.motion, "clear"), to: -1), on: bare)).motion.clear, 0.01)
         XCTAssertEqual(try look(try made(Styling.set(try field(.shadow, "alpha"), to: 7), on: bare)).shadow.alpha, 1)
-        // What is no colour, no word of the list and no font writes nothing.
+        // What is no color, no word of the list and no font writes nothing.
         XCTAssertEqual(try made(Styling.set(try field(.ground, "color"), to: "blue"), on: bare), bare)
         XCTAssertEqual(try made(Styling.set(try field(.ground, "pattern"), to: "stripes"), on: bare), bare)
         XCTAssertEqual(try made(Styling.set(try field(.type, "font"), to: "  "), on: bare), bare)
@@ -173,7 +173,7 @@ final class StylingTests: XCTestCase {
         for bad in ["", "#fff", "#a1b2c3d4", "#a1b2cg", "blue"] { XCTAssertNil(Styling.hex(bad), bad) }
     }
 
-    func testTheGradientsSecondColourIsSetAndEmptiedAway() throws {
+    func testTheGradientsSecondColorIsSetAndEmptiedAway() throws {
         let to = try field(.ground, "to")
         let bare = "size = [200, 100]\n"
         let set = try made(Styling.set(to, to: "#102030"), on: bare)
@@ -247,13 +247,13 @@ final class StylingTests: XCTestCase {
         XCTAssertEqual(Styling.palette(of: more)[12].dark, "#557700")
     }
 
-    func testARoleIsRecolouredAddedAndRemovedOnlyWhereTheSceneAddedIt() throws {
+    func testARoleIsRecoloredAddedAndRemovedOnlyWhereTheSceneAddedIt() throws {
         let short = try original(language)
         XCTAssertEqual(try made(Styling.setRole("amber", to: "#F0A000"), on: short), short.replacingOccurrences(of: "amber = \"#f5b400\"", with: "amber = \"#f0a000\""))
         let added = try made(Styling.addRole("lime", "88cc00"), on: short)
         XCTAssertEqual(added, short.replacingOccurrences(of: "green = \"#2fbf5b\"\n", with: "green = \"#2fbf5b\"\nlime = \"#88cc00\"\n"))
         XCTAssertEqual(try made(Styling.setRole("blue-dark", to: "#001122"), on: "size = [9, 9]\n"), "size = [9, 9]\n\n[style]\npalette = { blue-dark = \"#001122\" }\n")
-        XCTAssertEqual(try made(Styling.addRole("lime", "green"), on: short), short, "not a colour")
+        XCTAssertEqual(try made(Styling.addRole("lime", "green"), on: short), short, "not a color")
 
         let file = try SceneFile(text: added)
         let base = Styling.base(of: file, styles: nil)
@@ -344,7 +344,7 @@ final class StylingTests: XCTestCase {
         font = "IBMPlexSans-Bold"
 
         """)
-        // Read back as a style, it is the look it was written from, the gradient's second colour included.
+        // Read back as a style, it is the look it was written from, the gradient's second color included.
         let styles = scratch.appendingPathComponent("styles")
         let scene = "[style]\nground = { to = \"#203040\", pitch = 36.5 }\nmotion = { spin = 2.25 }\npalette = { lime = \"#88cc00\", \"odd role\" = \"#010101\" }\n"
         let before = try look(scene)

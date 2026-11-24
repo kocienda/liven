@@ -34,7 +34,7 @@ public enum Gesture: Equatable {
 public enum Handle: CaseIterable, Equatable {
     case topLeft, top, topRight, right, bottomRight, bottom, bottomLeft, left, tilt
 
-    /// Where it sits on the unturned outline, from its centre, in halves of the width and the height.
+    /// Where it sits on the unturned outline, from its center, in halves of the width and the height.
     var unit: (x: Double, y: Double) {
         switch self {
         case .topLeft: return (-1, -1)
@@ -76,7 +76,7 @@ public enum Handle: CaseIterable, Equatable {
     /// The outline a sizing handle dragged to a point of the frame makes: the opposite edge or corner stays where
     /// it is. With `keepAspect` the outline keeps its proportions, as Shift does at a corner and as a thing whose
     /// size is one number always does. No side goes below a pixel. A box with an `affine` is sized along its own
-    /// edges, in its own space, and keeps its matrix about the new centre.
+    /// edges, in its own space, and keeps its matrix about the new center.
     public func resize(_ o: SceneLayout.Outline, to x: Double, _ y: Double, keepAspect: Bool) -> SceneLayout.Outline {
         let u = unit
         let p = o.affine != nil ? o.box(x, y) : Self.turned(x - o.x, y - o.y, by: -o.tilt)
@@ -89,12 +89,12 @@ public enum Handle: CaseIterable, Equatable {
             w = o.w * k
             h = o.h * k
         }
-        let centre = (x: u.x != 0 ? anchor.x + u.x * w / 2 : 0, y: u.y != 0 ? anchor.y + u.y * h / 2 : 0)
+        let center = (x: u.x != 0 ? anchor.x + u.x * w / 2 : 0, y: u.y != 0 ? anchor.y + u.y * h / 2 : 0)
         if let affine = o.affine {
-            let m = CGAffineTransform(translationX: centre.x, y: centre.y).concatenating(affine)
+            let m = CGAffineTransform(translationX: center.x, y: center.y).concatenating(affine)
             return SceneLayout.Outline(x: Double(m.tx), y: Double(m.ty), w: w, h: h, tilt: o.tilt, affine: m, pivot: o.pivot)
         }
-        let c = Self.turned(centre.x, centre.y, by: o.tilt)
+        let c = Self.turned(center.x, center.y, by: o.tilt)
         return SceneLayout.Outline(x: o.x + c.x, y: o.y + c.y, w: w, h: h, tilt: o.tilt)
     }
 
@@ -102,7 +102,7 @@ public enum Handle: CaseIterable, Equatable {
     /// `steps` to a multiple of 15, the shorter way round.
     public static func turn(_ o: SceneLayout.Outline, to x: Double, _ y: Double, steps: Bool) -> Double {
         guard x != o.x || y != o.y else { return 0 }
-        // The handle points up the outline: at tilt θ its direction from the centre is θ − 90° on screen.
+        // The handle points up the outline: at tilt θ its direction from the center is θ − 90° on screen.
         let raw = atan2(y - o.y, x - o.x) * 180 / .pi + 90
         let to = steps ? (raw / 15).rounded() * 15 : raw.rounded()
         var by = (to - o.tilt).truncatingRemainder(dividingBy: 360)
@@ -217,28 +217,28 @@ public enum Placing {
         let unit = space.affine == nil ? space.scale : 1
         let pivotValue = current(address + "pivot", file)
 
-        // What the gesture does in the frame: how far the point its place is written by moves (its centre, or for
+        // What the gesture does in the frame: how far the point its place is written by moves (its center, or for
         // a group its origin, or for a shape with a pivot the pivot, which its `at` places), its new size there, and
-        // its turn. `centred` is how far its box's centre moves, which a `corner` is written by.
+        // its turn. `centered` is how far its box's center moves, which a `corner` is written by.
         let origin = item.origin
         var moved = (x: 0.0, y: 0.0)
-        var centred = (x: 0.0, y: 0.0)
+        var centered = (x: 0.0, y: 0.0)
         var sized: SceneLayout.Outline?
         var turn = 0.0
         switch gesture {
         case .move(let dx, let dy):
             moved = (dx, dy)
-            centred = moved
+            centered = moved
         case .size(let o):
             sized = o
             if let g = origin {
                 let k = o.w / outline.w
                 moved = (o.x - k * (outline.x - g.x) - g.x, o.y - k * (outline.y - g.y) - g.y)
             } else {
-                centred = (o.x - outline.x, o.y - outline.y)
-                moved = centred
+                centered = (o.x - outline.x, o.y - outline.y)
+                moved = centered
                 if outline.affine != nil {
-                    // A named pivot is the same point of the new box; an offset one is the same pixels from its centre.
+                    // A named pivot is the same point of the new box; an offset one is the same pixels from its center.
                     let p = pivotValue is String ? Scene.pivotPoint(pivotValue, w: o.w, h: o.h) : outline.pivot
                     let now = o.frame(Double(p.x), Double(p.y)), was = outline.pivotInFrame
                     moved = (now.x - was.x, now.y - was.y)
@@ -250,7 +250,7 @@ public enum Placing {
                 let r = Handle.turned(g.x - outline.x, g.y - outline.y, by: by)
                 moved = (outline.x + r.x - g.x, outline.y + r.y - g.y)
             } else if outline.pivot != .zero {
-                // Turned about its box's centre: the pivot, and so `at`, swings about it, in the group's own space.
+                // Turned about its box's center: the pivot, and so `at`, swings about it, in the group's own space.
                 let was = outline.pivotInFrame
                 var v = CGPoint(x: was.x - outline.x, y: was.y - outline.y)
                 let spin = CGAffineTransform(rotationAngle: by * .pi / 180)
@@ -266,7 +266,7 @@ public enum Placing {
 
         var out: [(SceneFile.Address, Any)] = []
         let d = local(moved.x, moved.y)
-        let c = local(centred.x, centred.y)
+        let c = local(centered.x, centered.y)
         // The change of its size in its own space, which a `corner` is moved back by half of.
         let grown: (x: Double, y: Double) = sized.map { (($0.w - outline.w) / unit, ($0.h - outline.h) / unit) } ?? (0, 0)
 

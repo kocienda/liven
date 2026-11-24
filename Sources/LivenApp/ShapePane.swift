@@ -1,6 +1,6 @@
 // The inspector's panes for one shape: a title saying its kind, where the file writes it and the template it is
 // like, and the kind's own fields from `ShapeFields`. A field shows what the file says, the shape's or its template's;
-// a key neither says is shown at the engine's default, greyed, and is written only when it is changed. Every change is
+// a key neither says is shown at the engine's default, grayed, and is written only when it is changed. Every change is
 // written on the shape, as one edit.
 
 import AppKit
@@ -130,7 +130,7 @@ import UniformTypeIdentifiers
     /// The keys a text's Font section holds, in its order.
     static let fontKeys = ["font", "case", "tracking", "align"]
 
-    /// The panes of a kind's own fields; none for a kind with none. A text's are its text and colour, then the Font
+    /// The panes of a kind's own fields; none for a kind with none. A text's are its text and color, then the Font
     /// section, then the rest of its paint.
     static func panes(of kind: String, _ ctx: Inspecting) -> [NSView] {
         let fields = ShapeFields.of(kind)
@@ -279,7 +279,7 @@ import UniformTypeIdentifiers
         }
     }
 
-    /// A paint's rows: the pop-up of colours, the style's gradients and a gradient written in place; and, while the
+    /// A paint's rows: the pop-up of colors, the style's gradients and a gradient written in place; and, while the
     /// key holds one written in place, its stops, whether it is linear or radial, and a linear one's angle.
     private static func paint(_ field: ShapeField, _ ctx: Inspecting) -> [NSView] {
         let now = { [weak ctx] () -> Painting.Value in Painting.read(ctx?.written(field.key), style: ctx?.env?.style) }
@@ -395,7 +395,7 @@ import UniformTypeIdentifiers
         return rows
     }
 
-    /// A row of two controls, one at each end, centred on one line.
+    /// A row of two controls, one at each end, centered on one line.
     private static func ends(_ leading: NSView, _ trailing: NSView) -> NSView {
         let row = NSView()
         for v in [leading, trailing] {
@@ -415,7 +415,7 @@ import UniformTypeIdentifiers
         return sized(segments, Pane.content, nil)
     }
 
-    /// A number's field: the file's value, or the default greyed where the file says none; emptied, the key goes.
+    /// A number's field: the file's value, or the default grayed where the file says none; emptied, the key goes.
     private static func number(_ field: ShapeField, _ range: ClosedRange<Double>, step: Double, places: Int, _ ctx: Inspecting) -> ValueField {
         let value = ValueField(in: CGFloat(range.lowerBound)...CGFloat(range.upperBound), step: CGFloat(step), fraction: places, get: { [weak ctx] in
             CGFloat(FieldValue.number(ctx?.written(field.key)) ?? field.fallback.flatMap(Double.init) ?? range.lowerBound)
@@ -452,20 +452,20 @@ final class PaneButton: NSButton {
     @objc private func press(_ sender: Any?) { pressed() }
 }
 
-/// A colour, chosen by role: a pop-up of the style's palette roles, each with a swatch of its colour in the style the
-/// scene is drawn in, in name order; and under a rule, Custom…, which opens the colour panel and writes `#rrggbb`. A
+/// A color, chosen by role: a pop-up of the style's palette roles, each with a swatch of its color in the style the
+/// scene is drawn in, in name order; and under a rule, Custom…, which opens the color panel and writes `#rrggbb`. A
 /// value that is already hex shows as Custom with its swatch. There is no alpha: the engine reads none.
 final class ColorChoice: NSPopUpButton, Refreshing {
     private let style: () -> Style?
     private let get: () -> String
     private let set: (String) -> Void
-    /// Whether the colour shown is one the file does not say, the engine's default: it is shown faded.
+    /// Whether the color shown is one the file does not say, the engine's default: it is shown faded.
     var isDefault: () -> Bool = { false }
-    /// What the pop-up shows when there is no colour: the things selected have different ones, or a move leaves it.
+    /// What the pop-up shows when there is no color: the things selected have different ones, or a move leaves it.
     var emptyTitle = SeveralPane.multiple { didSet { built = []; refresh() } }
-    /// What the menu was last built from: the roles with their colours, and the value where it is no role.
+    /// What the menu was last built from: the roles with their colors, and the value where it is no role.
     private var built: [String] = []
-    /// The pop-up the colour panel writes through now.
+    /// The pop-up the color panel writes through now.
     private static weak var picking: ColorChoice?
 
     init(width: CGFloat, style: @escaping () -> Style?, get: @escaping () -> String, set: @escaping (String) -> Void) {
@@ -491,7 +491,7 @@ final class ColorChoice: NSPopUpButton, Refreshing {
         if key != built {
             built = key
             removeAllItems()
-            // No colour to show: the things selected have different ones.
+            // No color to show: the things selected have different ones.
             if now.isEmpty {
                 add(emptyTitle, value: "", hex: nil)
                 menu?.addItem(.separator())
@@ -515,7 +515,7 @@ final class ColorChoice: NSPopUpButton, Refreshing {
         menu?.addItem(item)
     }
 
-    /// A small round rect of the colour, with a hairline so white and ink both show on the menu.
+    /// A small round rect of the color, with a hairline so white and ink both show on the menu.
     private static func swatch(_ hex: String) -> NSImage {
         NSImage(size: NSSize(width: 14, height: 12), flipped: false) { rect in
             let path = NSBezierPath(roundedRect: rect.insetBy(dx: 0.5, dy: 0.5), xRadius: 2.5, yRadius: 2.5)
@@ -531,7 +531,7 @@ final class ColorChoice: NSPopUpButton, Refreshing {
     @objc private func chose(_ sender: Any?) {
         let now = get()
         guard let role = selectedItem?.representedObject as? String else {
-            // Custom…: the pop-up goes back to what the file says, and the colour panel writes from here on.
+            // Custom…: the pop-up goes back to what the file says, and the color panel writes from here on.
             refresh()
             let panel = NSColorPanel.shared
             panel.showsAlpha = false
@@ -551,7 +551,7 @@ final class ColorChoice: NSPopUpButton, Refreshing {
         set(ColorText.hex(red: Double(c.redComponent), green: Double(c.greenComponent), blue: Double(c.blueComponent)))
     }
 
-    /// A pop-up taken off the window no longer hears the colour panel.
+    /// A pop-up taken off the window no longer hears the color panel.
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
         if window == nil, Self.picking === self {
@@ -585,9 +585,9 @@ final class ShownRow: NSView, Refreshing {
     }
 }
 
-/// A paint, chosen as `ColorChoice` chooses a colour, with more under rules: None where the key has no default, the
+/// A paint, chosen as `ColorChoice` chooses a color, with more under rules: None where the key has no default, the
 /// style's gradients by name, and Gradient, which writes one in place to be changed under the pop-up. A gradient
-/// written in place shows as Gradient; Custom… opens the colour panel and writes `#rrggbb`.
+/// written in place shows as Gradient; Custom… opens the color panel and writes `#rrggbb`.
 final class PaintChoice: NSPopUpButton, Refreshing {
     private let offersNone: Bool
     private let style: () -> Style?
@@ -598,7 +598,7 @@ final class PaintChoice: NSPopUpButton, Refreshing {
     private var built: [String] = []
     private static weak var picking: PaintChoice?
 
-    /// What the items that are no colour and no gradient stand for, as their represented object.
+    /// What the items that are no color and no gradient stand for, as their represented object.
     private enum Item { static let none = "none:", inline = "inline:", custom = "custom:" }
 
     init(width: CGFloat, offersNone: Bool, style: @escaping () -> Style?, get: @escaping () -> Painting.Value, set: @escaping (Painting.Value) -> Void) {
@@ -684,7 +684,7 @@ final class PaintChoice: NSPopUpButton, Refreshing {
         case Item.none: paint = .none
         case Item.inline: paint = .inline(Gradient(stops: []))
         case Item.custom:
-            // The pop-up goes back to what the file says, and the colour panel writes from here on.
+            // The pop-up goes back to what the file says, and the color panel writes from here on.
             refresh()
             let panel = NSColorPanel.shared
             panel.showsAlpha = false
@@ -707,7 +707,7 @@ final class PaintChoice: NSPopUpButton, Refreshing {
         set(.color(ColorText.hex(red: Double(c.redComponent), green: Double(c.greenComponent), blue: Double(c.blueComponent))))
     }
 
-    /// A pop-up taken off the window no longer hears the colour panel.
+    /// A pop-up taken off the window no longer hears the color panel.
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
         if window == nil, Self.picking === self {
@@ -883,7 +883,7 @@ final class FamilyChoice: NSPopUpButton, NSMenuDelegate, Refreshing {
     }
 }
 
-/// The Font section's typeface pop-up: the shown family's faces by style name. Empty, and greyed, for the style's
+/// The Font section's typeface pop-up: the shown family's faces by style name. Empty, and grayed, for the style's
 /// face or a name the sections hold no family for.
 final class TypefaceChoice: NSPopUpButton, Refreshing {
     private let shown: () -> FontFields.Shown

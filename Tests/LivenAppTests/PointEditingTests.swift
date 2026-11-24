@@ -8,7 +8,7 @@ import XCTest
 final class PointEditingTests: XCTestCase {
     let package = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
 
-    /// A wave written in a 100 box, drawn 200 by 100 at the frame's centre: x doubles about it, y keeps its scale.
+    /// A wave written in a 100 box, drawn 200 by 100 at the frame's center: x doubles about it, y keeps its scale.
     private func scene(_ d: String = "M 0 50 C 25 0 75 100 100 50", extra: String = "") -> String {
         "size = [400, 300]\nend = 3\n\n[[shape]]\nkind = \"path\"\nid = \"wave\"\nd = \"\(d)\"\nbox = [100, 100]\nat = [200, 150]\nsize = [200, 100]\n" + extra
     }
@@ -152,7 +152,7 @@ final class PointEditingTests: XCTestCase {
         // And back: a corner again, written with lines.
         let corner = PointEditing.Target(address: wave, outline: smooth, transform: square.transform).switching(PointEditing.Ref(0, 1))
         XCTAssertEqual(corner.d, "M 0 0 L 100 0 L 100 100 Z")
-        // An open path's end has one neighbour and gets the one handle.
+        // An open path's end has one neighbor and gets the one handle.
         let end = try target(scene("M 0 0 L 100 0")).switching(PointEditing.Ref(0, 0))
         XCTAssertNil(end.subs[0].points[0].incoming)
         assertPoint(end.subs[0].points[0].outgoing, 100.0 / 3, 0)
@@ -170,7 +170,7 @@ final class PointEditingTests: XCTestCase {
 
     func testAGripSnapsToTheLinesAShapeSnapsTo() throws {
         let t = try target(scene())
-        // The start, at (100, 150), dragged to (196, 148): the frame's centre line at x = 200 is within 5.
+        // The start, at (100, 150), dragged to (196, 148): the frame's center line at x = 200 is within 5.
         let s = t.snapped(.anchor(PointEditing.Ref(0, 0)), dx: 96, dy: -2, to: (xs: [0, 200, 400], ys: [0, 150, 300]), reach: 5)
         XCTAssertEqual(s.dx, 100)
         XCTAssertEqual(s.dy, 0)

@@ -70,7 +70,7 @@ final class ActingTests: XCTestCase {
         for act in ["fly", "appear", "move", "accent", "exit"] { XCTAssertEqual(Acting.keys(of: act).first { $0.name == "scale" }?.holds, .size, act) }
         XCTAssertEqual(try Acting.value("-1, 1", for: try XCTUnwrap(Acting.keys(of: "move").first { $0.name == "scale" })) as? [Int], [-1, 1])
         XCTAssertEqual(try Acting.value("0.5", for: try XCTUnwrap(Acting.keys(of: "move").first { $0.name == "scale" })) as? Double, 0.5)
-        // A move's and an accent's colour are chosen from the palette, and a group, which draws nothing, has none.
+        // A move's and an accent's color are chosen from the palette, and a group, which draws nothing, has none.
         XCTAssertEqual(Acting.keys(of: "move").first { $0.name == "stroke" }?.holds, .color)
         XCTAssertEqual(Acting.keys(of: "accent").first { $0.name == "color" }?.holds, .color)
         XCTAssertEqual(try Acting.value("teal", for: try XCTUnwrap(Acting.keys(of: "move").first { $0.name == "color" })) as? String, "teal")
@@ -192,7 +192,7 @@ final class ActingTests: XCTestCase {
     func testADrawIsAddedToAnOutlineWithAStrokeToTrim() throws {
         let url = package.appendingPathComponent("Examples/new.toml")
         let head = "size = [1080, 1080]\nend = 4\n\n[[shape]]\n"
-        // A path with no colour is stroked in `ink` already: the draw alone is written.
+        // A path with no color is stroked in `ink` already: the draw alone is written.
         let line = head + "kind = \"path\"\nd = \"M 0 0 L 10 10\"\nat = [540, 540]\nsize = [100, 100]\n"
         let drawn = try made(Acting.add("draw", to: "shape[0]", at: 0.5, cells: []), on: line)
         XCTAssertEqual(drawn, line + "draw = { at = 0.5 }\n")
@@ -228,9 +228,9 @@ final class ActingTests: XCTestCase {
         let keys = Acting.keys(of: "move")
         let along = try XCTUnwrap(keys.first { $0.name == "along" })
         XCTAssertEqual(along.holds, .track)
-        let travelling = try made(Acting.set(along, to: "road", in: row, of: "shape[1]"), on: text)
+        let traveling = try made(Acting.set(along, to: "road", in: row, of: "shape[1]"), on: text)
         let orient = try XCTUnwrap(keys.first { $0.name == "orient" })
-        let turning = try made(Acting.set(orient, on: true, in: row, of: "shape[1]"), on: travelling)
+        let turning = try made(Acting.set(orient, on: true, in: row, of: "shape[1]"), on: traveling)
         XCTAssertTrue(turning.hasSuffix("move = { at = 1, along = \"road\", orient = true }\n"), turning)
         XCTAssertNoThrow(try loadDrawing(text: turning, at: url))
         XCTAssertEqual(Acting.text(along, of: row, in: try SceneFile(text: turning)), "road")

@@ -123,7 +123,7 @@ final class FolderExportTests: XCTestCase {
             XCTAssertEqual(result.written.map(\.scene.lastPathComponent), ["alpha.toml", "beta.toml", "delta.toml", "gamma.json"])
             XCTAssertEqual(result.failed.map(\.file.lastPathComponent), ["needs.toml"])
             XCTAssertEqual(result.skipped.count, 3)
-            XCTAssertFalse(result.cancelled)
+            XCTAssertFalse(result.canceled)
             XCTAssertEqual(seen["alpha.toml"], Array(1...6))
             XCTAssertEqual(seen["beta.toml"], [1])
             XCTAssertEqual(counts, [4])
@@ -187,7 +187,7 @@ final class FolderExportTests: XCTestCase {
             let export = try FolderExport(folder: folder, out: to, what: what)
             // Stopped on the second frame of the third scene.
             let result = export.run { p in !(p.index == 2 && p.done == 2) }
-            XCTAssertTrue(result.cancelled)
+            XCTAssertTrue(result.canceled)
             XCTAssertEqual(result.written.map(\.scene.lastPathComponent), ["alpha.toml", "beta.toml"])
             XCTAssertEqual(result.unstarted.map(\.lastPathComponent), ["delta.toml", "gamma.json"])
             XCTAssertEqual(try names(in: to), what == .frames ? ["alpha", "beta.png"] : ["alpha.mov", "beta.png"])
@@ -196,7 +196,7 @@ final class FolderExportTests: XCTestCase {
         // Stills: the scene under way leaves none of its own.
         let to = out.appendingPathComponent("stills")
         let result = try FolderExport(folder: folder, out: to, what: .stills(size: .scale(1), ground: true)).run { p in p.done < 2 }
-        XCTAssertTrue(result.cancelled)
+        XCTAssertTrue(result.canceled)
         XCTAssertEqual(try names(in: to), [])
     }
 

@@ -33,7 +33,7 @@ plug = 1.2
 chirp = 1.5
 telnet = 2.1
 
-# ---- the cable: one rigid piece, risen from below the frame. Its origin is the dock connector's centre. ----
+# ---- the cable: one rigid piece, risen from below the frame. Its origin is the dock connector's center. ----
 
 [group.cable]
 at = [1400, 862]
@@ -89,7 +89,7 @@ tip = 0.26
 at = [560, 520]
 size = [860, 600]
 
-# ---- the terminal, about the centre of the MacBook's screen wherever the MacBook stands ----
+# ---- the terminal, about the center of the MacBook's screen wherever the MacBook stands ----
 
 [group.terminal]
 on = "mac.screen"

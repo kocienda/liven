@@ -44,9 +44,9 @@ This is the first of four briefs from that review, and the one to land first: `l
 
 **[B03] An act's keyframes are its poses' times, drawn as dots in its bar.** A `fly` has two (take-off, `land`), an `appear` and each step of a `move`, `tuck` and `exit` two (start, end), a `blink` one at each change of dark and lit, a `type` two. A click on a dot puts the playhead on it and selects the act; a drag writes that time, snapping as a bar's handle does [F07], so the handles of today become dots. Dots smaller than a bar's ends at the current zoom are not drawn. This is the honest reading of "keyframes" in a scene that has acts, not keyframes [F03].
 
-**[B04] Hide is written in the scene and leaves every picture: the canvas, the app's exports and `liven`'s.** The user's choice, Director's model. A shape or group takes `hide = true`; the engine draws nothing of it, nor of anything in a hidden group, and a hidden prop's use draws nothing of the prop. It is in the file because the export, `liven render` and `liven export` read the file and must agree with the canvas. A hidden row keeps its row, its bars and its acts in the schedule, greyed; the eye in the names column writes and removes the key, one undo step each. The export sheet says how many things are hidden. The engine change moves no posted frame: no posted scene has the key, and `./check-frames` holds it.
+**[B04] Hide is written in the scene and leaves every picture: the canvas, the app's exports and `liven`'s.** The user's choice, Director's model. A shape or group takes `hide = true`; the engine draws nothing of it, nor of anything in a hidden group, and a hidden prop's use draws nothing of the prop. It is in the file because the export, `liven render` and `liven export` read the file and must agree with the canvas. A hidden row keeps its row, its bars and its acts in the schedule, grayed; the eye in the names column writes and removes the key, one undo step each. The export sheet says how many things are hidden. The engine change moves no posted frame: no posted scene has the key, and `./check-frames` holds it.
 
-**[B05] Lock is written in the scene too, and the engine ignores it.** **(my call)** A locked thing cannot be selected or dragged on the canvas or the timeline, and its inspector fields are greyed; it still draws and plays. It is a key (`lock = true`) rather than per-file memory in the app's defaults because a row's address moves with every reorder [B07] and a copy of the file should keep it, as Director's locked sprites stayed locked. The engine accepts the key and draws as if it were absent.
+**[B05] Lock is written in the scene too, and the engine ignores it.** **(my call)** A locked thing cannot be selected or dragged on the canvas or the timeline, and its inspector fields are grayed; it still draws and plays. It is a key (`lock = true`) rather than per-file memory in the app's defaults because a row's address moves with every reorder [B07] and a copy of the file should keep it, as Director's locked sprites stayed locked. The engine accepts the key and draws as if it were absent.
 
 **[B06] Onion skin ghosts the frames around the playhead while the scene is paused.** View ▸ Onion Skin turns it on for the window; a count before and after (1 to 5, default 2) and a step in frames (default 1) are app settings. The ghosts are drawn translucent, tinted one way for before and another for after, behind the current frame. They are drawn on the frame queue after the frame asked for, so scrubbing never waits on them, and none is drawn while playing [F06]. Hidden things are not ghosted [B04].
 
@@ -58,9 +58,9 @@ This is the first of four briefs from that review, and the one to land first: `l
 
 ## Non-goals {#non-goals}
 
-- **Bingo.** The language is wanted and deferred (`liven-tug-preset-brief.md` records its first case). Nothing here adds behaviour that acts and beats cannot say.
+- **Bingo.** The language is wanted and deferred (`liven-tug-preset-brief.md` records its first case). Nothing here adds behavior that acts and beats cannot say.
 - **Keyframes as a new model.** Acts stay the engine's vocabulary [B03]; no per-property keyframe tracks are added.
-- **Hide as editing state only.** Considered and rejected by the user in favour of Director's model [B04].
+- **Hide as editing state only.** Considered and rejected by the user in favor of Director's model [B04].
 - **Dragging rows into and out of groups.** Grouping stays with `in` and Arrange [B07].
 - **Settings UI for the new settings.** Ruler units and onion skin get menu items here; their place in Settings is `liven-settings-toolbar-brief.md`'s.
 

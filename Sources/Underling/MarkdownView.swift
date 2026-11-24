@@ -218,7 +218,7 @@ final class TableBlockView: NSView {
             (0..<columns).map { column in
                 let content = column < row.count ? row[column] : AttributedString()
                 let font = bold ? NSFont.systemFont(ofSize: tokens.bodySize, weight: .semibold) : tokens.body
-                let label = UnderlingLabel(UnderlingMarkdownStyle.inline(content, font: font, colour: tokens.text, tokens: tokens))
+                let label = UnderlingLabel(UnderlingMarkdownStyle.inline(content, font: font, color: tokens.text, tokens: tokens))
                 let alignment = column < table.alignments.count ? table.alignments[column] : .leading
                 label.alignment = alignment == .center ? .center : alignment == .trailing ? .right : .left
                 label.setContentCompressionResistancePriority(.defaultHigh, for: .horizontal)

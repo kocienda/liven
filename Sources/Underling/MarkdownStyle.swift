@@ -1,4 +1,4 @@
-// A block's words as AppKit draws them: the faces, colours and paragraph styles of Underling's tokens put on the lines the
+// A block's words as AppKit draws them: the faces, colors and paragraph styles of Underling's tokens put on the lines the
 // parser found, with emphasis, strong, inline code, strikethrough and links inside them.
 import AppKit
 
@@ -10,7 +10,7 @@ public enum UnderlingMarkdownStyle {
         for (index, line) in lines.enumerated() {
             if index > 0 { out.append(NSAttributedString(string: "\n")) }
             let base: NSFont = line.heading.map(tokens.heading) ?? (line.code ? tokens.bodyMono : tokens.body)
-            let colour: NSColor = line.quoted ? tokens.muted : tokens.text
+            let color: NSColor = line.quoted ? tokens.muted : tokens.text
             let style = paragraph(for: base, tokens: tokens)
             let indent = CGFloat(line.depth) * tokens.listIndent
             style.headIndent = indent
@@ -28,20 +28,20 @@ public enum UnderlingMarkdownStyle {
             } else if line.depth > 0 {
                 out.append(NSAttributedString(string: "\t", attributes: [.font: base]))
             }
-            out.append(inline(line.content, font: base, colour: colour, tokens: tokens))
+            out.append(inline(line.content, font: base, color: color, tokens: tokens))
             out.addAttribute(.paragraphStyle, value: style, range: NSRange(location: start, length: out.length - start))
         }
         return out
     }
 
-    /// Words with their inline marks, on a base face and colour.
-    public static func inline(_ content: AttributedString, font: NSFont, colour: NSColor,
+    /// Words with their inline marks, on a base face and color.
+    public static func inline(_ content: AttributedString, font: NSFont, color: NSColor,
                               tokens: UnderlingTokens = .standard) -> NSAttributedString {
         let out = NSMutableAttributedString()
         for run in content.runs {
             let text = String(content[run.range].characters).replacingOccurrences(of: "\u{2028}", with: "\n")
             var face = font
-            var attributes: [NSAttributedString.Key: Any] = [.foregroundColor: colour]
+            var attributes: [NSAttributedString.Key: Any] = [.foregroundColor: color]
             let marks = run.inlinePresentationIntent ?? []
             if marks.contains(.code) {
                 face = .monospacedSystemFont(ofSize: font.pointSize * 0.93, weight: .regular)

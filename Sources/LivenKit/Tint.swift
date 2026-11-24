@@ -1,7 +1,7 @@
 import CoreGraphics
 
-/// A paint resolved to its colours: what a move's `color` or `stroke` blends from and to. A `Fill` cannot give a
-/// gradient's colours back, and a `Gradient` holds names the style resolves only as it draws, so a blend works on
+/// A paint resolved to its colors: what a move's `color` or `stroke` blends from and to. A `Fill` cannot give a
+/// gradient's colors back, and a `Gradient` holds names the style resolves only as it draws, so a blend works on
 /// these.
 enum Ink {
     case color(CGColor)
@@ -17,7 +17,7 @@ enum Ink {
         }
     }
 
-    /// The flat colour, for a kind that draws with one.
+    /// The flat color, for a kind that draws with one.
     var flat: CGColor? {
         if case .color(let c) = self { return c }
         return nil
@@ -30,7 +30,7 @@ enum Ink {
         case .gradient(let places, let colors, let angle, let radial):
             var locations = places.map { CGFloat($0) }
             let g = CGGradient(colorsSpace: Ink.space, colors: colors as CFArray, locations: &locations)!
-            // `Gradient.draw` reads only the angle and the kind; the colours are the `CGGradient`'s.
+            // `Gradient.draw` reads only the angle and the kind; the colors are the `CGGradient`'s.
             return .gradient(Gradient(stops: places.map { Gradient.Stop(at: $0, color: "") }, angle: angle, radial: radial), g)
         }
     }
@@ -45,8 +45,8 @@ enum Ink {
     }
 
     /// `from` blended `u` of the way to `to`: `from` itself at 0 and before, `to` itself at 1 and after. A missing
-    /// `from` is `to` with nothing showing. Colours blend premultiplied in sRGB; a colour and a gradient blend as a
-    /// gradient of the colour at the other's places; two gradients blend stop for stop, and a linear one's angle.
+    /// `from` is `to` with nothing showing. Colors blend premultiplied in sRGB; a color and a gradient blend as a
+    /// gradient of the color at the other's places; two gradients blend stop for stop, and a linear one's angle.
     static func blend(from: Ink?, to: Ink, u: Double) -> Ink {
         let from = from ?? to.clear
         if u <= 0 { return from }
@@ -73,7 +73,7 @@ enum Ink {
         return nil
     }
 
-    /// Two colours blended premultiplied in sRGB; a clear colour where nothing of either shows.
+    /// Two colors blended premultiplied in sRGB; a clear color where nothing of either shows.
     static func mix(_ a: CGColor, _ b: CGColor, _ u: Double) -> CGColor {
         let x = components(a), y = components(b)
         let alpha = lerp(x[3], y[3], u)
@@ -82,7 +82,7 @@ enum Ink {
         return CGColor(srgbRed: c[0], green: c[1], blue: c[2], alpha: alpha)
     }
 
-    /// A colour's red, green, blue and alpha in sRGB.
+    /// A color's red, green, blue and alpha in sRGB.
     static func components(_ c: CGColor) -> [Double] {
         let s = c.colorSpace?.name == CGColorSpace.sRGB ? c : (c.converted(to: space, intent: .defaultIntent, options: nil) ?? c)
         let k = (s.components ?? []).map { Double($0) }
@@ -97,7 +97,7 @@ enum Ink {
 /// The paint a move or an accent has reached, over what a shape was written with: nil members are as written.
 struct Tint {
     var color: Ink? = nil
-    /// A `page`'s darker tone, which follows its colour.
+    /// A `page`'s darker tone, which follows its color.
     var dark: CGColor? = nil
     var stroke: Ink? = nil
     var strokeWidth: Double? = nil

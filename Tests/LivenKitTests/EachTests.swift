@@ -46,8 +46,8 @@ final class EachTests: XCTestCase {
         return ""
     }
 
-    /// The centres of the drawn shapes of `kind` at `t`, in draw order.
-    func centres(_ s: Scene, _ kind: String, at t: Double = 10) -> [[Double]] {
+    /// The centers of the drawn shapes of `kind` at `t`, in draw order.
+    func centers(_ s: Scene, _ kind: String, at t: Double = 10) -> [[Double]] {
         s.layout(at: t).items.filter { $0.kind == .shape(kind) }.compactMap { $0.outline.map { [$0.x, $0.y] } }
     }
 
@@ -108,7 +108,7 @@ final class EachTests: XCTestCase {
         at = ["= 3 * 40", 0]
         size = "= 10 * 2"
         """)
-        XCTAssertEqual(centres(s, "disc"), [[120, 100], [120, 0]])
+        XCTAssertEqual(centers(s, "disc"), [[120, 100], [120, 0]])
     }
 
     func testATimeMayBeAFormulaOfTheBeats() throws {
@@ -137,7 +137,7 @@ final class EachTests: XCTestCase {
     func testTheScenesBlockNamesValuesAndFunctions() throws {
         let s = try scene(head + """
         bingo = \"\"\"
-        let middle = frame_w / 2   # the frame's centre
+        let middle = frame_w / 2   # the frame's center
         fn across(k) = middle + k * 50
         \"\"\"
 
@@ -147,7 +147,7 @@ final class EachTests: XCTestCase {
         at = ["= across(1)", "= middle"]
         size = 20
         """)
-        XCTAssertEqual(centres(s, "disc"), [[250, 200]])
+        XCTAssertEqual(centers(s, "disc"), [[250, 200]])
     }
 
     func testATextThatBeginsWithEqualsIsWrittenTwice() throws {
@@ -221,7 +221,7 @@ final class EachTests: XCTestCase {
         at = [0, 0]
         with = { burst = "= 0.9 + 0.7" }
         """, props: ["dots": dots])
-        let at = centres(s, "disc")
+        let at = centers(s, "disc")
         XCTAssertEqual(at.count, 3)
         XCTAssertEqual(at[0][0], 1.6, accuracy: 1e-12, "the use's `with` reaches the prop as a number")
         XCTAssertEqual(Array(at.dropFirst()), [[11, 21], [60, 0]])
@@ -249,7 +249,7 @@ final class EachTests: XCTestCase {
         let text = head + "[beats]\nintro = 1\n\n[[shape]]\nprop = \"half\"\nat = [0, 0]\n"
         XCTAssertFalse(BingoValues.uses(try TOML.parse(text)))
         let (s, at) = try scene(text, props: ["half": prop])
-        XCTAssertEqual(centres(s, "disc"), [[200, 0]])
+        XCTAssertEqual(centers(s, "disc"), [[200, 0]])
         XCTAssertEqual(try XCTUnwrap(appears(s, "disc")), 1.1, accuracy: 1e-12, "it appears at `intro + 0.1`")
         // Drawn alone in that scene, the prop has the scene's frame and beats.
         let alone = try loadDrawing(prop: scratch.appendingPathComponent("props/half.toml"), scene: at)
@@ -298,10 +298,10 @@ final class EachTests: XCTestCase {
 
     // MARK: - each
 
-    /// The ids `on` finds: a rect placed on `id` stands at its centre.
+    /// The ids `on` finds: a rect placed on `id` stands at its center.
     func standsOn(_ text: String, _ id: String) throws -> [Double]? {
         let s = try scene(text + "\n[[shape]]\nkind = \"rect\"\ncolor = \"red\"\nsize = [1, 1]\non = \"\(id)\"\n")
-        return centres(s, "rect").last
+        return centers(s, "rect").last
     }
 
     func testEachCopiesAShapeIntoARing() throws {
@@ -327,7 +327,7 @@ final class EachTests: XCTestCase {
         XCTAssertEqual(sparks.map(\.index), (1...16).map(Double.init), "consecutive in draw order, from the written shape's place")
         XCTAssertEqual(Set(sparks.map(\.address)), ["shape[1]"], "every copy has the written entry's address")
         XCTAssertNil(s.actors[0].copy)
-        for (k, c) in centres(s, "disc").enumerated() {
+        for (k, c) in centers(s, "disc").enumerated() {
             let a = Double(k) * 22.5 * .pi / 180
             XCTAssertEqual(c[0], 200 + 100 * cos(a), accuracy: 1e-9)
             XCTAssertEqual(c[1], 200 + 100 * sin(a), accuracy: 1e-9)
@@ -350,14 +350,14 @@ final class EachTests: XCTestCase {
         at = "= [100 + 100 * i, 100]"
         move = { at = 0, stagger = 1, dur = 0.5, to = "= [100 + 100 * i, 300]" }
         """)
-        XCTAssertEqual(centres(s, "disc", at: 0.75), [[100, 300], [200, 100], [300, 100]], "copy 0 has moved; 1 and 2 wait their turn")
-        XCTAssertEqual(centres(s, "disc", at: 1.75), [[100, 300], [200, 300], [300, 100]])
-        XCTAssertEqual(centres(s, "disc", at: 3), [[100, 300], [200, 300], [300, 300]])
+        XCTAssertEqual(centers(s, "disc", at: 0.75), [[100, 300], [200, 100], [300, 100]], "copy 0 has moved; 1 and 2 wait their turn")
+        XCTAssertEqual(centers(s, "disc", at: 1.75), [[100, 300], [200, 300], [300, 100]])
+        XCTAssertEqual(centers(s, "disc", at: 3), [[100, 300], [200, 300], [300, 300]])
     }
 
     func testACopiedShapeWithNoIdHasNone() throws {
         let s = try scene(head + "[[shape]]\nkind = \"disc\"\ncolor = \"blue\"\nsize = 10\neach = 2\nat = \"= [100 + 100 * i, 100]\"\nappear = { at = 1 }\n")
-        XCTAssertEqual(centres(s, "disc"), [[100, 100], [200, 100]])
+        XCTAssertEqual(centers(s, "disc"), [[100, 100], [200, 100]])
         XCTAssertEqual(s.namingNotes, ["shape[0], a disc with acts, has no `id`"], "noted once for the shape the file writes")
     }
 
@@ -374,7 +374,7 @@ final class EachTests: XCTestCase {
         XCTAssertEqual(s.groups.map(\.name), ["burst-1", "burst-2", "burst-3"])
         XCTAssertEqual(s.groups.map(\.copy), (0..<3).map { SceneLayout.Copy(index: $0, count: 3) })
         XCTAssertEqual(Set(s.groups.map(\.address)), ["shape[0]"])
-        XCTAssertEqual(centres(s, "disc"), [[200, 200], [210, 200], [220, 200]])
+        XCTAssertEqual(centers(s, "disc"), [[200, 200], [210, 200], [220, 200]])
         XCTAssertEqual(s.actors.map(\.parent), [0, 1, 2], "each copy's group holds the prop's shapes")
 
         // With no `id`, the copies are named for the prop and their count.
@@ -400,7 +400,7 @@ final class EachTests: XCTestCase {
         at = "= [20 * (i + 1), 0]"
         """
         let (s, _) = try scene(head + "[[shape]]\nprop = \"sparks\"\nid = \"one\"\nat = [100, 100]\n", props: ["sparks": prop])
-        XCTAssertEqual(centres(s, "disc"), [[120, 100], [140, 100], [160, 100], [180, 100]])
+        XCTAssertEqual(centers(s, "disc"), [[120, 100], [140, 100], [160, 100], [180, 100]])
         XCTAssertEqual(s.actors.map(\.copy), [nil] + (0..<4).map { SceneLayout.Copy(index: $0, count: 4) })
         // The prop's own ids are its copies' ids, scoped to the use as any of its ids is.
         XCTAssertEqual(s.actors[0].clip, 2)
@@ -442,7 +442,7 @@ final class EachTests: XCTestCase {
         XCTAssertEqual(s.groups.map(\.copy), [SceneLayout.Copy(index: 0, count: 2), SceneLayout.Copy(index: 1, count: 2)])
         XCTAssertEqual(Set(s.groups.map(\.address)), ["group.ring"])
         // The inner `each` reads the group's `n` (2), so 3 copies in each; inside, `i` is the shape's own.
-        XCTAssertEqual(centres(s, "disc"), [[100, 200], [110, 200], [120, 200], [300, 200], [310, 200], [320, 200]])
+        XCTAssertEqual(centers(s, "disc"), [[100, 200], [110, 200], [120, 200], [300, 200], [310, 200], [320, 200]])
         XCTAssertEqual(s.actors.map(\.parent), [0, 0, 0, 1, 1, 1])
         XCTAssertEqual(s.actors.map(\.copy), [0, 1, 2, 0, 1, 2].map { SceneLayout.Copy(index: $0, count: 3) })
         let last = try XCTUnwrap(try standsOn(text, "spark-2-3"))
@@ -482,7 +482,7 @@ final class EachTests: XCTestCase {
         XCTAssertEqual(s.actors.map(\.kind), ["rect", "rect", "disc", "disc"])
         XCTAssertEqual(s.actors[2].clip, 0)
         XCTAssertEqual(s.actors[3].clip, 1, "the second copy's disc is clipped by the second copy's mask")
-        XCTAssertEqual(centres(s, "disc"), [[100, 200], [300, 200]])
+        XCTAssertEqual(centers(s, "disc"), [[100, 200], [300, 200]])
     }
 
     func testATraceCopiedWithAGroupNamesItsOwnCopy() throws {
@@ -663,7 +663,7 @@ final class EachTests: XCTestCase {
         XCTAssertEqual(file.values["bingo"] as? String, "# a ring\nlet r = 300\nfn odd(k) = k - 2 * floor(k / 2)\n")
         try file.set("red", at: "shape[0].color")
         XCTAssertEqual(file.text, text.replacingOccurrences(of: "color = \"blue\"", with: "color = \"red\""))
-        XCTAssertEqual(centres(try scene(text), "disc"), [[200, 200]])
+        XCTAssertEqual(centers(try scene(text), "disc"), [[200, 200]])
         XCTAssertEqual(try scene(text).layout(at: 0).items.first?.outline?.w, 30)
     }
 

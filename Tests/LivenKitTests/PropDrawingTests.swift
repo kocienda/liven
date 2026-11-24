@@ -35,7 +35,7 @@ final class PropDrawingTests: XCTestCase {
         try Data(text.utf8).write(to: url)
     }
 
-    /// A small PNG of one colour.
+    /// A small PNG of one color.
     func writePicture(to url: URL) throws {
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         let ctx = try makeCanvas(8, 8)
@@ -81,7 +81,7 @@ final class PropDrawingTests: XCTestCase {
         XCTAssertEqual(layout.items.map(\.kind), [.shape("rect"), .shape("rect"), .shape("rect"), .shape("disc"), .shape("disc"), .shape("rect"), .shape("symbol"), .shape("rect"), .shape("rect")])
         // The file's shapes are in no group a file writes, and belong to no use.
         XCTAssertTrue(layout.items.allSatisfy { $0.parent == nil && $0.use == nil && $0.drawn })
-        // The ring is at the prop's origin, which stands at the frame's centre; the earpiece 288 above it.
+        // The ring is at the prop's origin, which stands at the frame's center; the earpiece 288 above it.
         XCTAssertEqual(layout.items[0].outline, SceneLayout.Outline(x: 238, y: 408, w: 340, h: 680, tilt: 0))
         XCTAssertEqual(layout.items[2].outline, SceneLayout.Outline(x: 238, y: 120, w: 70, h: 10, tilt: 0))
         XCTAssertEqual(layout.index(of: "shape[6]"), 6)
@@ -207,7 +207,7 @@ final class PropDrawingTests: XCTestCase {
         let d = try loadDrawing(prop: still)
         XCTAssertTrue(d.isStill)
         XCTAssertEqual(d.frames, 1)
-        // The box is centred in the frame, so the origin stands 30 to its left; the sides are even.
+        // The box is centered in the frame, so the origin stands 30 to its left; the sides are even.
         XCTAssertEqual(d.env.width, 180)
         XCTAssertEqual(d.env.height, 140)
         XCTAssertEqual(d.layout(at: 0).origin, SceneLayout.Origin(x: 60, y: 70, scale: 1, tilt: 0))

@@ -130,7 +130,7 @@ final class PropSavingTests: XCTestCase {
 
     // MARK: The text
 
-    func testLooseShapesAreWrittenAboutTheCentreOfTheirBoxWithBeatsAsParams() throws {
+    func testLooseShapesAreWrittenAboutTheCenterOfTheirBoxWithBeatsAsParams() throws {
         try write(cards)
         let done = try saveHoldingFrames("cards", ["shape[0]", "shape[1]"])
         XCTAssertEqual(done.saving.text, """

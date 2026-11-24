@@ -47,7 +47,7 @@ final class ShapeFieldsTests: XCTestCase {
             let plain = try frame(scene(""))
             for field in ShapeFields.of(kind.name) {
                 guard let fallback = field.fallback else {
-                    // A path's box is its size where none is given, a path with no colour is a line in `ink`, and a
+                    // A path's box is its size where none is given, a path with no color is a line in `ink`, and a
                     // stroke and a dash are nothing until given, and a path with no `op` and `of` is the one its `d`
                     // writes, and a text with no `case` reads as typed: none has a value to show as its default.
                     let unsaid = field.control == .box || field.control == .lengths || field.control == .names || field.key == "stroke" || (kind.name == "path" && ["color", "op"].contains(field.key)) || (kind.name == "text" && field.key == "case")
@@ -70,7 +70,7 @@ final class ShapeFieldsTests: XCTestCase {
 
     func testAFieldReadsTheShapeAndThenItsTemplate() throws {
         let file = try SceneFile(text: try hello())
-        // The first block is `like = "block"`: its colour is its own, its kind and radius the template's.
+        // The first block is `like = "block"`: its color is its own, its kind and radius the template's.
         XCTAssertEqual(FieldValue.kind(of: "shape[0]", in: file), "rect")
         XCTAssertEqual(FieldValue.template(of: "shape[0]", in: file), "block")
         XCTAssertEqual(FieldValue.written("color", of: "shape[0]", in: file) as? String, "blue")
@@ -84,12 +84,12 @@ final class ShapeFieldsTests: XCTestCase {
 
     func testAFieldWritesOneValueOnTheShape() throws {
         let original = try hello()
-        // A colour the shape says: only that value changes.
+        // A color the shape says: only that value changes.
         let amber = FieldValue.set("color", named: "Color", to: "teal", of: "shape[1]")
         XCTAssertEqual(amber.name, "Color")
         XCTAssertEqual(amber.needs, ["shape[1]"])
         XCTAssertEqual(try made(amber, on: original), original.replacingOccurrences(of: "color = \"amber\"", with: "color = \"teal\""))
-        // A hex colour is written as a string.
+        // A hex color is written as a string.
         XCTAssertEqual(try made(FieldValue.set("color", named: "Color", to: ColorText.hex(red: 1, green: 0.5, blue: 0), of: "shape[1]"), on: original),
                        original.replacingOccurrences(of: "color = \"amber\"", with: "color = \"#ff8000\""))
         // A value the template gives is written on the shape, and the template keeps its own.
@@ -138,7 +138,7 @@ final class ShapeFieldsTests: XCTestCase {
         XCTAssertEqual(FieldValue.path(to: URL(fileURLWithPath: "/tmp/logo.png"), fromSceneAt: scene), "/tmp/logo.png")
     }
 
-    func testAColourIsARoleInNameOrderOrSixHexDigits() throws {
+    func testAColorIsARoleInNameOrderOrSixHexDigits() throws {
         let style = try SceneLoad.load(package.appendingPathComponent("Examples/hello.toml")).get().drawing.env.style
         XCTAssertEqual(ColorText.roles(in: style), ["amber", "blue", "gray", "green", "ink", "orange", "pink", "red", "teal", "violet", "white", "yellow"])
         XCTAssertEqual(ColorText.hex(red: 0, green: 0, blue: 0), "#000000")

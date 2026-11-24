@@ -166,10 +166,10 @@ final class FlockTests: XCTestCase {
             .replacingOccurrences(of: "2000 + 10", with: "1000 + 10")
             + birds(gap: 10, "physics = { flock = { separation = 0, alignment = 0, cohesion = 1, radius = 4000 } }")
             .replacingOccurrences(of: "2000 + 10", with: "3000 + 10"))
-        // A flock's own cohesion leaves its centre where it is, so each centre stays put unless the other pulls it.
+        // A flock's own cohesion leaves its center where it is, so each center stays put unless the other pulls it.
         for flock in [0..<40, 40..<80] {
             let c0 = try flock.map { try state(apart, $0, 0) }, c1 = try flock.map { try state(apart, $0, 360) }
-            XCTAssertEqual(c1.map(\.x).reduce(0, +) / 40, c0.map(\.x).reduce(0, +) / 40, accuracy: 1e-6, "a flock's centre is not drawn to the other's")
+            XCTAssertEqual(c1.map(\.x).reduce(0, +) / 40, c0.map(\.x).reduce(0, +) / 40, accuracy: 1e-6, "a flock's center is not drawn to the other's")
             XCTAssertLessThan(c1.map { hypot($0.x - c1[0].x, $0.y - c1[0].y) }.max()!, 200, "and its mates stay together")
         }
     }

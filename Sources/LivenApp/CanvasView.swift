@@ -26,7 +26,7 @@ final class CanvasView: NSView {
     /// A path in point editing: its anchors and handles where they stand in the frame, drawn as `--guides` draws
     /// them, and the anchors selected, filled.
     var points: (paths: [[Guides.Point]], selected: Set<PointEditing.Ref>)? { didSet { needsDisplay = true } }
-    /// The path the pen is drawing, in scene pixels, drawn as a line in the guides' colour.
+    /// The path the pen is drawing, in scene pixels, drawn as a line in the guides' color.
     var sketch: CGPath? { didSet { needsDisplay = true } }
     /// A selected text written by hand: its pen path's strokes in scene pixels, drawn as `--guides` draws them.
     var penPath: [[CGPoint]]? { didSet { needsDisplay = true } }
@@ -54,12 +54,12 @@ final class CanvasView: NSView {
     /// The side of a sizing handle, and how far the tilt handle stands above the top edge, in points.
     static let handleSide: CGFloat = 7
     static let tiltLift: CGFloat = 22
-    /// How near a line a dragged edge or centre comes before it snaps onto it, in points.
+    /// How near a line a dragged edge or center comes before it snaps onto it, in points.
     static let snapReach: CGFloat = 5
 
     override var isOpaque: Bool { true }
 
-    /// Where the frame goes: the largest rect of the scene's aspect inside the bounds, centred, on whole points.
+    /// Where the frame goes: the largest rect of the scene's aspect inside the bounds, centered, on whole points.
     var frameRect: CGRect {
         guard sceneSize.width > 0, sceneSize.height > 0, bounds.width > 0, bounds.height > 0 else { return .zero }
         let scale = min(bounds.width / sceneSize.width, bounds.height / sceneSize.height)
@@ -75,7 +75,7 @@ final class CanvasView: NSView {
         guard !r.isEmpty else { return }
         ctx.saveGState()
         ctx.clip(to: r)
-        // The checks behind a clear frame: light greys, or dark ones in the dark appearance.
+        // The checks behind a clear frame: light grays, or dark ones in the dark appearance.
         let dark = effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
         ctx.setFillColor(CGColor(gray: dark ? 0.30 : 0.86, alpha: 1))
         ctx.fill(r)

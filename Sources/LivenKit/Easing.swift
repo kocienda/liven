@@ -12,7 +12,7 @@ public func inOutCubic(_ u: Double) -> Double { let v = clamp(u); return v < 0.5
 public func outBack(_ u: Double, _ c: Double = 1.70158) -> Double { let v = clamp(u) - 1; return 1 + (c + 1) * v * v * v + c * v * v }
 public func sine(_ u: Double) -> Double { 0.5 - 0.5 * cos(.pi * clamp(u)) }
 
-/// "#rrggbb" as an sRGB colour, or "#rrggbbaa", whose last two digits are its opacity, times `alpha`.
+/// "#rrggbb" as an sRGB color, or "#rrggbbaa", whose last two digits are its opacity, times `alpha`.
 public func rgb(_ hex: String, _ alpha: CGFloat = 1) -> CGColor {
     let digits = hex.dropFirst()
     let v = UInt32(digits.prefix(6), radix: 16) ?? 0

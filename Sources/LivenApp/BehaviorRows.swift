@@ -141,7 +141,7 @@ final class BehaviorsList: NSStackView, Refreshing {
 }
 
 /// The pull-down under the behaviors' rows: every behavior the thing may use, added after its others, a behavior's
-/// summary its item's tooltip, and one that does not read greyed with why.
+/// summary its item's tooltip, and one that does not read grayed with why.
 final class AddBehavior: NSPopUpButton, Refreshing {
     private weak var ctx: Inspecting?
     private weak var list: BehaviorsList?

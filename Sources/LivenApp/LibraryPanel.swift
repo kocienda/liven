@@ -36,9 +36,9 @@ final class LibraryPanel: NSView {
 
     /// A line for the window's bar: what a copy left behind, or that there was nothing to do.
     var onNotice: (String) -> Void = { _ in }
-    /// A prop to add to the scene at the centre of its frame: a double-click on one of Shared, or Insert in Scene.
+    /// A prop to add to the scene at the center of its frame: a double-click on one of Shared, or Insert in Scene.
     var onInsert: (URL) -> Void = { _ in }
-    /// A picture to add to the scene at the centre of its frame: a double-click on one, or Insert in Scene.
+    /// A picture to add to the scene at the center of its frame: a double-click on one, or Insert in Scene.
     var onInsertPicture: (URL) -> Void = { _ in }
     /// A font to use in the scene: a double-click on one, or Insert in Scene. A lone text shape selected is set in
     /// it, and otherwise a line of text in it is added.
@@ -249,7 +249,7 @@ final class LibraryPanel: NSView {
             key = "picture \(file.path)"
             draw = { LibraryPictures.picture(file) }
         case .font:
-            // Its name in the label's colour, which the appearance decides: the well is clear behind it.
+            // Its name in the label's color, which the appearance decides: the well is clear behind it.
             let dark = effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
             let ink = CGColor(gray: dark ? 0.92 : 0.12, alpha: 1)
             key = "font \(file.path) \(dark)"
@@ -642,7 +642,7 @@ final class LibraryItemView: NSView, NSDraggingSource {
     func draggingSession(_ session: NSDraggingSession, sourceOperationMaskFor context: NSDraggingContext) -> NSDragOperation { .copy }
 }
 
-/// The rounded well a picture sits in, in the appearance's own colours.
+/// The rounded well a picture sits in, in the appearance's own colors.
 final class PictureWell: NSView {
     let picture = NSImageView()
 

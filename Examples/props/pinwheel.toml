@@ -1,6 +1,6 @@
-about = "a pinwheel: four coloured petals round a hub, turning one full circle over 1 second at an even speed, written from 0 and played on its use's clock"
+about = "a pinwheel: four colored petals round a hub, turning one full circle over 1 second at an even speed, written from 0 and played on its use's clock"
 
-# One petal is written once as a template; the four petals differ only in colour and in the quarter turn
+# One petal is written once as a template; the four petals differ only in color and in the quarter turn
 # each starts at. Every petal pivots on its inner point, which sits on the hub, and its one move turns it a
 # full circle over 1 second on a linear curve, so a use's clock can loop, ping-pong, slow or reverse it.
 
@@ -9,7 +9,7 @@ north = "pink"        # the petal that starts pointing up
 east = "yellow"       # the one that starts pointing right
 south = "teal"        # the one that starts pointing down
 west = "blue"         # the one that starts pointing left
-hub = "white"         # the hub's colour
+hub = "white"         # the hub's color
 
 [template.petal]
 kind = "path"

@@ -26,10 +26,10 @@ otherwise: `prores`, `h264` or `hevc`.
 | `h264` | `.mp4` | no | Anywhere a movie plays. |
 | `hevc` | `.mov` | yes | The small transparent movie Keynote and Safari play. |
 
-H.264 has no alpha, so its frames are drawn on the style's ground colour
+H.264 has no alpha, so its frames are drawn on the style's ground color
 (`ground.color`) wherever they would be transparent: round the shapes under a
 ground of pattern `none`, and behind a ground that clears, which ends on that
-colour. H.264 and HEVC need a frame with even sides and refuse one without;
+color. H.264 and HEVC need a frame with even sides and refuse one without;
 ProRes takes any. Neither has a setting for its quality, and neither is
 promised to be the same bytes twice, since the Mac's own encoder writes them.
 The file is written where `--movie` says, whatever its extension.
@@ -163,7 +163,7 @@ In `vids`:
 | Scene | `videos/<slug>/overture.toml` | shapes, their resting poses, their acts, the beats |
 | Bindings | made by `vid short` | the rects of the real picture the shapes end on, by name |
 
-A scene never names a hex colour or a curve. It asks for `blue` and for a
+A scene never names a hex color or a curve. It asks for `blue` and for a
 `fly`; the style decides what those are. That is where the consistency comes
 from, and why `--style paper` redraws any scene in another look.
 
@@ -176,13 +176,13 @@ the package, which is the `tug` look.
 Two looks are built in. `tug` is the Shorts' look and the one a scene that
 names no style gets, so their frames stay as posted. `liven` is the app's
 own: a near-black ground of dots at a pitch of 40, a palette of the system's
-colours, a softer shadow, and the system's bold face (`font = "system"`,
+colors, a softer shadow, and the system's bold face (`font = "system"`,
 which any style may write). A scene gets it by naming it,
 `[style] name = "liven"`, and a `liven.toml` in the styles folder is read in
 its place.
 
 ```toml
-[ground]   color, line, pattern (grid | dots | plain | none), pitch, line_alpha, line_width, to (a second colour: a gradient)
+[ground]   color, line, pattern (grid | dots | plain | none), pitch, line_alpha, line_width, to (a second color: a gradient)
 [palette]  <role> = "#rrggbb"; "<role>-dark" is the tone a page's folded corner takes
 [shadow]   dy, blur, alpha
 [motion]   flight, tuck, clear, move (seconds), spin (the take-off tilt, in resting tilts)
@@ -264,7 +264,7 @@ size = [440, 116]
 [[shape]]                  # drawn in file order, later over earlier
 like = "small"
 color = "blue"
-at = [330, 300]            # the centre at rest; or `corner = [left, top]`
+at = [330, 300]            # the center at rest; or `corner = [left, top]`
 size = [440, 116]          # or one number: a square, or a width for a shape whose content fixes its height
 tilt = -4
 fly = { land = 0.18, from = [-760, -60] }
@@ -367,7 +367,7 @@ steady.
 An `accent` is a flourish in place: a pulse, a shake, a wiggle, a hop or a
 flash. It takes any of five properties, each its peak: `scale` (its size as
 a multiple), `by` (an offset, `[x, y]`), `tilt` (degrees), `fade` (how far
-it dims, 0 to 1) and, on a shape that has a `color`, `color` (a colour it
+it dims, 0 to 1) and, on a shape that has a `color`, `color` (a color it
 flashes: a palette role or `#rrggbb`, never a gradient), and changes at
 least one of them. Its `wave` says how the
 peak is reached: `bump` goes out and back, `count` times; `swing` goes out to
@@ -393,7 +393,7 @@ again, as `to` and `tilt` do:
 
 ```toml
 move = [
-  { at = 1.0, color = "teal" },                              # recoloured where it stands
+  { at = 1.0, color = "teal" },                              # recolored where it stands
   { at = 2.0, opacity = 0.3 },                               # dimmed, and left dim
   { at = 3.0, stroke = "ink", stroke_width = 10 },           # an outline drawn in, on a rect
   { at = 4.0, opacity = 1, color = { from = "teal", to = "blue" } },
@@ -408,16 +408,16 @@ move = [
   `crop` and `picture`). On a `path`, a `rect`, a `disc` or a `text` it may be a
   gradient, by name or written inline, as their resting `color` may; on
   every other kind it is a palette role or `#rrggbb`. A `page`'s folded
-  corner follows it in the colour's darker tone. A group draws nothing and
+  corner follows it in the color's darker tone. A group draws nothing and
   takes no `color`.
 - `stroke` and `stroke_width` are on a `path`, a `rect`, a `disc` and a `text`, as at
   rest. A shape with no stroke gains one as it fades in; one with no fill
   given a `color` is filled as it fades in. A path with neither, drawn in
   the style's `ink`, blends from that ink.
 
-Two colours blend through their premultiplied sRGB values, so a colour
-blended toward a clear one fades rather than darkening on the way. A colour
-and a gradient blend as a gradient of the colour at the gradient's stops,
+Two colors blend through their premultiplied sRGB values, so a color
+blended toward a clear one fades rather than darkening on the way. A color
+and a gradient blend as a gradient of the color at the gradient's stops,
 and two gradients blend stop for stop, a linear one's `angle` with them.
 Two gradients blend only when both are linear or both radial and they have
 as many stops; `liven check` refuses a move that asks otherwise, naming the
@@ -484,10 +484,10 @@ move = [{ at = 1, dur = 0.6, d = "M 50 0 L 100 50 L 50 100 L 0 50 Z" },   # to a
         { at = 2.5, dur = 0.6, d = "M 0 0 H 100 V 100 H 0 Z" }]            # and back
 ```
 
-#### Travelling along a path
+#### Traveling along a path
 
 A `move` may give `along` in place of `to`, and the thing travels a path:
-its centre runs the path's length under the move's curve, by distance, so
+its center runs the path's length under the move's curve, by distance, so
 it keeps an even speed where the path bends tightly and does not hurry
 round a long straight. `along` is one of two things:
 
@@ -495,11 +495,11 @@ round a long straight. `along` is one of two things:
   group's for a thing in one. It is laid from where the thing stands as the
   move starts: its first point is there, wherever it is written.
 - **The `id` of a `path` or a `text` shape**, the track, which is followed where it is
-  drawn: as it moves, scales, turns or morphs, the traveller stays on it,
-  so a road drawn on screen and the car on it agree. The traveller goes to
+  drawn: as it moves, scales, turns or morphs, the traveler stays on it,
+  so a road drawn on screen and the car on it agree. The traveler goes to
   the track's start as the move begins, and `liven check` notes one that
   does not already stand there, since it jumps. A track may not itself be
-  travelling along a shape, nor be in a group that is.
+  traveling along a shape, nor be in a group that is.
 
 `orient = true` adds the path's direction to the thing's tilt, so an arrow
 or a car turns with the road, and after the move it keeps facing the way
@@ -642,9 +642,9 @@ without `trace` is refused.
 
 - `skew = [x, y]` shears it, in degrees, each between -90 and 90: `x` leans its vertical lines (the top slides left as `x` grows), `y` its horizontal ones. A skew is a true transform: a skewed `rect`'s stroke, corners and text slant with it.
 - `scale` of one number means what it always has: on a shape's move, `fly`, `appear`, `exit` or `accent` it re-lays the box (`w` and `h` multiplied, a `rect` keeping its radius), and on a group it is the group's scale. Two numbers, `scale = [x, y]`, scale each axis alone, and a negative number flips: `scale = [-1, 1]` is a mirror. On a shape a two-number scale stretches what is drawn, stroke and text included; a group takes one at rest too. A negative one-number `scale` on a shape is refused, since a box cannot be less than nothing: a flip is two numbers.
-- `pivot` is the point of a shape's box that its `at` places and that its tilt, scale and skew act about: one of `center` (where it is with none), `top-left`, `top`, `top-right`, `left`, `right`, `bottom-left`, `bottom` and `bottom-right`, or `[dx, dy]` in px from the box's centre. A named pivot stays the same point of the box through a `size` move. A group takes no pivot: it turns and scales about its origin already.
+- `pivot` is the point of a shape's box that its `at` places and that its tilt, scale and skew act about: one of `center` (where it is with none), `top-left`, `top`, `top-right`, `left`, `right`, `bottom-left`, `bottom` and `bottom-right`, or `[dx, dy]` in px from the box's center. A named pivot stays the same point of the box through a `size` move. A group takes no pivot: it turns and scales about its origin already.
 
-Since `at` places the pivot, giving a shape a pivot moves its box unless `at` moves with it; the inspector's Pivot does both, so the box stays where it was. `corner` is still the box's top-left at rest. `on` lands on a part's centre however the shape it names is pivoted, skewed or scaled. A `tuck` takes a skew to 0, a scale to 1 and the pivot to the box's centre, so it lands on its cell exactly. A path built by `op` takes neither `skew` nor `pivot`: it stands where its operands do.
+Since `at` places the pivot, giving a shape a pivot moves its box unless `at` moves with it; the inspector's Pivot does both, so the box stays where it was. `corner` is still the box's top-left at rest. `on` lands on a part's center however the shape it names is pivoted, skewed or scaled. A `tuck` takes a skew to 0, a scale to 1 and the pivot to the box's center, so it lands on its cell exactly. A path built by `op` takes neither `skew` nor `pivot`: it stands where its operands do.
 
 A move's `skew` is a target it arrives at and holds, as `opacity` is; its two-number `scale` multiplies the scale the thing stands at. Each number blends alone, so a quarter turn stays a turn through the middle of a trip.
 
@@ -693,7 +693,7 @@ move that writes a `draw` is only for a shape with a stroke, or a text.
 | `fade-in` | enter | 0.4 | | Fades in where it stands: the quietest arrival, for text and supporting things. |
 | `move-in` | enter | 0.6 | `side` (`left`, `right`, `top`, `bottom`) | Slides in from beyond an edge and settles: a thing arriving from elsewhere. |
 | `pop` | enter | 0.45 | `from` (0.5) | Grows from half its size past full and settles: a cheerful arrival for something worth noticing. |
-| `scale-up` | enter | 0.5 | `from` (0.2) | Grows smoothly from small to full: a calm reveal from the centre of a thing. |
+| `scale-up` | enter | 0.5 | `from` (0.2) | Grows smoothly from small to full: a calm reveal from the center of a thing. |
 | `drop` | enter | 0.7 | `height` (400) | Falls in from above and bounces to rest: playful, with weight. |
 | `rise` | enter | 0.6 | `distance` (120) | Drifts up a little as it fades in: a gentle entrance for captions and lists. |
 | `spin-in` | enter | 0.6 | `turn` (-180), `from` (0.3) | Turns into place as it grows: energetic, for a badge or an icon. |
@@ -702,13 +702,13 @@ move that writes a `draw` is only for a shape with a stroke, or a text.
 | `handwrite` | enter | 1.6 | | Writes its letters as a hand would, stroke by stroke, each showing under the pen's line as it passes: for a text. |
 | `fade-out` | leave | 0.4 | | Fades away where it stands: the quietest exit. |
 | `move-out` | leave | 0.5 | `side` (`right`) | Accelerates off past an edge: leaving for somewhere else. |
-| `scale-down` | leave | 0.4 | `to` (0.2) | Shrinks toward its centre and fades: a tidy exit, the reverse of scale-up. |
+| `scale-down` | leave | 0.4 | `to` (0.2) | Shrinks toward its center and fades: a tidy exit, the reverse of scale-up. |
 | `pop-out` | leave | 0.35 | `to` (1.25) | Swells a little and vanishes: a burst, for something done or dismissed. |
 | `fall` | leave | 0.7 | `turn` (25) | Drops off the bottom with a slight turn: something let go of. |
 | `draw-off` | leave | 0.6 | | Takes its stroke back from end to start: the reverse of draw-on. |
 | `pulse` | accent | 0.5 | `amount` (1.12) | Swells once and comes back: draws the eye without moving it. |
 | `shake` | accent | 0.5 | `amount` (16), `count` (4) | Shakes side to side and stills: no, wrong, or locked. |
-| `wiggle` | accent | 0.6 | `amount` (8), `count` (3) | Rocks about its centre: playful attention, a nudge. |
+| `wiggle` | accent | 0.6 | `amount` (8), `count` (3) | Rocks about its center: playful attention, a nudge. |
 | `bounce` | accent | 0.8 | `height` (40), `count` (2) | Hops in place and settles: excitement, or "over here". |
 | `flash` | accent | 0.6 | `count` (2) | Dims away and back: a soft blink to call attention. |
 
@@ -831,9 +831,9 @@ at = [560, 520]
 size = [860, 600]
 
 [group.terminal]
-on = "mac.screen"          # its origin is the centre of the laptop's screen
+on = "mac.screen"          # its origin is the center of the laptop's screen
 fit = 636                  # optional: its scale is the screen's width over 636
-at = [0, 16]               # optional, with `on`: an offset from that centre
+at = [0, 16]               # optional, with `on`: an offset from that center
 
 [[shape]]
 kind = "rect"
@@ -844,7 +844,7 @@ size = [15, 30]
 `on` is `"<id>"` or `"<id>.<part>"`. Every shape has the part `box`, its
 whole rect, which is what a bare id means; a `laptop` also has `screen` and
 a `window` has `body`, the window below its title bar. With `on`, `at` is an
-offset from the part's centre and may be left out; `corner` is not allowed
+offset from the part's center and may be left out; `corner` is not allowed
 beside it.
 
 `fit = n`, on a group, sets the group's scale to the part's width divided by
@@ -863,7 +863,7 @@ A scene may name pictures of itself, `[state.<name>]`, and go from one to anothe
 
 A state is complete: it is the scene as written with the state's entries laid over it. Going to a state takes every thing that any state names to its value in that state, which is its written value wherever the state says nothing. The scene as written is the state `rest`, which a `go` may name and no `[state.rest]` may redefine. A thing no state names is never touched by a `go`. A thing that is not in a picture has `opacity = 0` there: in the state's entry, or at rest for a thing that only some states bring in, and it fades in or out across the go.
 
-A `[[go]]` takes `to`, the state, and `at`; `dur` (the style's move when not given), `ease` (a curve, as an act's) and `stagger`, the seconds between one thing it moves and the next, are optional. A go moves only the things whose picture changes, groups first in name order and then shapes in the file's order, and each becomes a move of that thing, set among its own moves by when it starts. `liven check` lists it as `goes to <state>`, and the timeline labels its bar with the state's name. In the app each go is a marker on the ruler labelled `→ <state>`: a click on it or on a bar it made selects the go, Delete removes it, and the arrows or a drag of the marker move its `at`, in the terms it is written in. A go's bars do not drag, and the canvas does not move or size a thing while a state holds it: the go is moved on the ruler, and the state is changed in the text. Renaming a thing renames it in every state. Each move a go makes sets every number it holds, `tilt` among them, so a picture never depends on what ran before it. A thing with a move of its own between two gos is moved by the second whatever the pictures say.
+A `[[go]]` takes `to`, the state, and `at`; `dur` (the style's move when not given), `ease` (a curve, as an act's) and `stagger`, the seconds between one thing it moves and the next, are optional. A go moves only the things whose picture changes, groups first in name order and then shapes in the file's order, and each becomes a move of that thing, set among its own moves by when it starts. `liven check` lists it as `goes to <state>`, and the timeline labels its bar with the state's name. In the app each go is a marker on the ruler labeled `→ <state>`: a click on it or on a bar it made selects the go, Delete removes it, and the arrows or a drag of the marker move its `at`, in the terms it is written in. A go's bars do not drag, and the canvas does not move or size a thing while a state holds it: the go is moved on the ruler, and the state is changed in the text. Renaming a thing renames it in every state. Each move a go makes sets every number it holds, `tilt` among them, so a picture never depends on what ran before it. A thing with a move of its own between two gos is moved by the second whatever the pictures say.
 
 `Examples/states.toml` is three cards and a title. `focus` brings the middle card forward and dims the others; `done` sets the chosen card under the title in green and brings in a caption that stands at `opacity = 0` until then; the last go returns to `rest`:
 
@@ -960,7 +960,7 @@ none; `liven check` lists it as `group phone (prop phone)`.
 
 `with` sets params; a name the prop does not declare is refused. Inside the
 prop's templates and shapes, a string that is exactly `"$name"` becomes the
-param's value with its type (a number, a colour's name, a beat's name), and
+param's value with its type (a number, a color's name, a beat's name), and
 `$name` among other text is replaced by the value written out, so
 `"$lit+0.15"` is that beat or that second plus 0.15. A `$` no name follows is
 a `$`, so a terminal line `"$ ls"` is itself.
@@ -997,7 +997,7 @@ A prop can be drawn standing alone, which is how an editor shows one:
 shape at its address in the prop file (`shape[0]` onward) in the layout and
 the schedule, and the layout's `origin` saying where the prop's origin
 stands in the frame. Given a scene that uses the prop, it is drawn in that
-scene's style, size and beats with that use's `with`, at the centre of the
+scene's style, size and beats with that use's `with`, at the center of the
 frame, for the scene's `end`. Given none, it is drawn with its params'
 defaults in the built-in look, on a frame fitted to its shapes at rest. A
 use's `clock` comes with it, as its `with` does, so beside a scene the prop
@@ -1365,7 +1365,7 @@ path built by `op` from it, or a move `along` it. `land` and `leave` read
 only acts, so they make no loop. A name no thing has, `size` of a group,
 and a copy worked out from `t`, `pose` or a reader are refused there too.
 A copy may be a `sum`'s index, so `sum(k, 4, at('boid', k)) * 0.25` is four
-boids' centre. Such a read counts as one of copies 0 to `count - 1` when the
+boids' center. Such a read counts as one of copies 0 to `count - 1` when the
 copy is the index itself, else of every copy: a boid whose `frame` totals
 over every boid reads itself and is refused; a thing outside them is not.
 
@@ -1633,7 +1633,7 @@ order of the file changes nothing.
 place a step ago or a point: `(stiffness · (distance − length) · toward +
 damping · (its velocity − v)) / mass`, with a point's velocity 0. A thing
 `flock`s with the other copies of its own `each` that flock, under the same
-group: each copy within `radius` of it is a neighbour; it moves away from
+group: each copy within `radius` of it is a neighbor; it moves away from
 them, the nearer the harder (`separation · 800 · Σ unit(p − q) · (1 − d /
 radius)`), toward their mean velocity (`alignment · 2 · (mean v − v)`) and
 toward their mean place (`cohesion · 1.5 · (mean q − p)`), in px/s², and
@@ -1644,7 +1644,7 @@ toward their mean place (`cohesion · 1.5 · (mean q − p)`), in px/s², and
 (half the larger side of its size now), an unturned box of its width and
 height now for a `rect`, and for any other shape or a group a circle round
 its outline's bounds now; `body` sets a radius or a box instead. A body is
-centred on its outline's box, so it shrinks with a shrinking spark. Bodies
+centered on its outline's box, so it shrinks with a shrinking spark. Bodies
 are resolved in four passes, pair by pair in a fixed order: they are pushed
 apart, the lighter further, then their speeds toward each other bounce back
 by the larger `bounce`, and their sliding is slowed by their `friction`: a contact takes away at most `friction` times the speed its bounce turns back, and never more than the sliding speed, so a body slides the same way at any `rate`, and one at rest on a floor, closing slower than gravity adds in two steps, takes no bounce and stays at rest. Bodies are tested only at each step, so a body fast enough to cross a thin one between two steps passes through it: raise `[physics] rate`, or make the thin one thicker. A
@@ -1880,12 +1880,12 @@ does not read. A formula that breaks at some frame names its use:
 | `mark` | `state` (working, awaiting, done, background, idle, error) | a status dot, pulsing in its live states |
 | `wave` | `color` (white) | a thinking wave: three bars rising and falling on a 0.96 s loop; `size` is its width |
 | `crop` | `crop` (a rect or a name), `span`, `radius`, `grow_up` | a live piece of the capture, playing `span` while it stands |
-| `window` | `color`, `radius`, `numeral`, `ink` | a window silhouette; `numeral` is a numeral or a short glyph drawn on it in `ink` (a colour role, the style's ink by default). Part: `body`, below the title bar |
+| `window` | `color`, `radius`, `numeral`, `ink` | a window silhouette; `numeral` is a numeral or a short glyph drawn on it in `ink` (a color role, the style's ink by default). Part: `body`, below the title bar |
 | `laptop` | `color`, `screen`, `tip` | an open laptop from in front and a little above; `tip` (0.24) is the share of its height the keyboard deck takes, so a larger one tips it further toward the viewer. The lid is 0.8 of the box wide and the screen is inset 0.03 of the box's width. Part: `screen` |
 | `rect` | `radius` and the paint keys | a round rect, filled in `color` (blue); see "Paint" below |
 | `disc` | the paint keys | an ellipse, filled in `color` (blue) |
 | `path` | `d`, `box`, `rule` and the paint keys, or `op` and `of` | any outline, written as SVG path data in `d`, or built from other shapes; see "A path" below |
-| `symbol` | `name`, `color`, `weight` | an SF Symbol in one colour |
+| `symbol` | `name`, `color`, `weight` | an SF Symbol in one color |
 | `text` | `text`, `font`, `tracking`, `align` and the paint keys | a line of type as tall as the box, in the style's face or the one `font` names; see "Text and fonts" below |
 | `picture` | `path` | an image file beside the scene file, or beside the prop file for one a prop names: any format ImageIO reads, such as PNG, JPEG or HEIC |
 
@@ -2063,18 +2063,18 @@ at = [540, 960]
 size = [800, 500]
 ```
 
-A gradient is `from` and `to`, each a colour, or `stops`, a list of
-`[place, colour]` pairs with places from 0 to 1 in order. It is linear at
+A gradient is `from` and `to`, each a color, or `stops`, a list of
+`[place, color]` pairs with places from 0 to 1 in order. It is linear at
 `angle` degrees, 0 (the default) running left to right and 90 top to bottom,
-or with `radial = true` it runs from the centre out to the box's edge, an
+or with `radial = true` it runs from the center out to the box's edge, an
 ellipse the box's own shape, so a radial `disc` ends at its rim in its last
-colour. A gradient spans the shape's box, so it travels, grows and tilts with
+color. A gradient spans the shape's box, so it travels, grows and tilts with
 the shape; on a stroke it spans the same box, and the stroke shows the part of
 it the outline crosses. A name is a palette role before it is a gradient.
-Gradients are for these three kinds; the other marks keep their flat colours,
+Gradients are for these three kinds; the other marks keep their flat colors,
 and the ground keeps its own `to`.
 
-The stroke is centred on the outline, so half its width lies outside the box,
+The stroke is centered on the outline, so half its width lies outside the box,
 and it is drawn over the fill. Its width is the frame's pixels whatever a
 path's `box`. A shape with nothing to fill, a `path` with no `color` or any of
 the three with `fill = false`, and no `stroke` is stroked in the style's
@@ -2123,7 +2123,7 @@ takes what `path`, `rect` and `disc` take:
   `stroke` an outline round each letter, and either may be a gradient
   ("Paint"). `fill = false` leaves the letters hollow.
 - **`clip`, `trace`, `along` and `op`** may name a text by its `id`: a
-  picture clipped to a word, a dot travelling round its letters, a word cut
+  picture clipped to a word, a dot traveling round its letters, a word cut
   out of a rect.
 - **`draw`.** A `draw` on a text writes it: the pen runs along the letters
   in order, and each letter is filled as its contours are finished. This is
@@ -2135,7 +2135,7 @@ takes what `path`, `rect` and `disc` take:
 - **`type`** shows the first so many characters, as before, and an outlined
   text types the same way.
 
-A text with only a colour is drawn as it always was, by the Mac's text
+A text with only a color is drawn as it always was, by the Mac's text
 drawing; one with a stroke, a gradient, a `draw` or a `trace` is drawn from
 its outline.
 
@@ -2198,7 +2198,7 @@ What it writes:
 
 - A group that stands where the text stood and takes its name: the text's
   `id`, or a name made from its words (`outline-it`) where it has none. The
-  group carries the text's `at` (a `corner` as the centre it gave), `tilt`,
+  group carries the text's `at` (a `corner` as the center it gave), `tilt`,
   `in`, `on`, `clip`, `trace`, its acts, `hide`, `lock` and its note.
 - One `path` a glyph, in reading order, in the text's place among the
   `[[shape]]` entries, so the draw order holds. Each is in a box of its own
@@ -2228,7 +2228,7 @@ Convert to Paths is refused for the font Example Script (`ExampleScript-Regular`
 Nothing else is gated: a text drawn, drawn on with `draw` or `write-on`, or
 revealed with `trace` renders frames from the font and writes none of its
 outlines anywhere. A refusal is not to be worked round by writing the
-letters as `path` data by hand. A font's licence may restrict more than its
+letters as `path` data by hand. A font's license may restrict more than its
 file declares; which fonts a scene uses is its author's choice to make.
 
 #### Correcting a pen path
@@ -2260,7 +2260,7 @@ an ordinary trace ("Tracing a line"): drag the path's points, or edit its
 `d`, and the letters follow. A text that is not written by hand, one whose
 draw its template gives, and one that already has a `trace` are refused.
 
-**Convert to Pen Path sits behind the same licence gate as Convert to
+**Convert to Pen Path sits behind the same license gate as Convert to
 Paths**, since a pen path is a line worked out from the font's outlines,
 and it is refused for the same fonts in the same words. Writing by hand
 with `pen = "hand"` renders frames and writes nothing of the font, so it is
@@ -2295,19 +2295,19 @@ own elements draw nothing and are passed over.
 What it writes:
 
 - The viewBox (else the drawing's `width` and `height`) is the prop's space,
-  one unit to a pixel, and its centre is the prop's origin. Use the prop with
+  one unit to a pixel, and its center is the prop's origin. Use the prop with
   `scale` to draw it larger.
 - Each element drawn is one `path`, in drawing order, whose `box` and `size`
   are its own bounds, so its `d` is written one unit to a pixel and a
   gradient spans the element, as SVG's default does. Each has
   `shadow = false`, since nothing in an SVG casts the style's shadow.
-- Colours are hex, with the opacity of the element and its groups folded into
+- Colors are hex, with the opacity of the element and its groups folded into
   `#rrggbbaa`. SVG's defaults are written where Liven's differ: an element
   with no `fill` is filled black, and a stroke gets its width, `cap = "butt"`
   and `join = "miter"`.
 - A gradient is written in place: its stops (from the gradient its `href`
   names, where it has none), at the angle its two ends make across the
-  element. A radial one runs from the centre out; its own centre and radius
+  element. A radial one runs from the center out; its own center and radius
   are not carried.
 - A `clipPath` is a hidden `path` with an `id`, `clip-1` onward, that each
   shape it clipped names as its `clip`.
@@ -2331,7 +2331,7 @@ One overture is too particular for shapes and acts: the window pile of
 `short-layout`, where each landing nudges the windows under it and the
 losers are thrown clear. It is its own type (`Pile.swift`), and its scene
 file says `choreography = "pile"` with `lands`, `snap`, `until`, `fade`. It
-takes its colours and its canvas from the style like any other. Reach for a
+takes its colors and its canvas from the style like any other. Reach for a
 new choreography only when the acts above cannot say it. Its times are edited
 on the app's timeline ("The app"); what it does with them stays in code.
 
@@ -2441,8 +2441,8 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   spread where it is fast and bunch where it is slow, and a ring where it
   is at the playhead. Each copy an `each` makes draws its own. A thing
   moved by its acts alone draws none.
-- **Snapping and nudging.** A drag snaps to the frame's edges and centre lines
-  and to the edges and centres of everything else drawn, never to its own
+- **Snapping and nudging.** A drag snaps to the frame's edges and center lines
+  and to the edges and centers of everything else drawn, never to its own
   group or its own parts, and draws a guide on each line it meets; Command
   suspends it. A drag starts once the pointer has moved three points, so a
   click moves nothing. With a selection the arrow keys nudge it a pixel, ten
@@ -2488,8 +2488,8 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   and Prop, add a shape of any kind: Pill, Page, Mark, Wave, Crop,
   Window, Laptop, Rect, Disc, Symbol, Text, Picture, with Pill, Mark and Wave offered only while a preset that names them is installed (Presets, below). The new shape is the last
   `[[shape]]` in the file, so it draws over everything, stands at the frame's
-  centre at a size that suits the frame, and is selected. It is written with
-  its kind, the keys there are to change (a colour even where it is the
+  center at a size that suits the frame, and is selected. It is written with
+  its kind, the keys there are to change (a color even where it is the
   default), `at` and `size`. "Picture…" asks for an image and writes its path
   from the scene's folder; Crop is offered only when the scene has bindings
   with a crop to show. Insert writes no `end`: a scene of shapes with no acts
@@ -2540,9 +2540,9 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   - *The Style tab* edits the look for this scene alone: every control
     writes one key of the scene's own `[style]` overrides (`style.palette.blue`,
     `style.shadow.blur`), never the style file, so no other scene changes.
-    It holds the style's name; Ground (colour, a second colour for a
-    gradient, pattern, pitch, and the line's colour, alpha and width);
-    Palette (a row per role with a colour well and its hex, the `-dark` tone
+    It holds the style's name; Ground (color, a second color for a
+    gradient, pattern, pitch, and the line's color, alpha and width);
+    Palette (a row per role with a color well and its hex, the `-dark` tone
     beside its role, and Add Role; a role is removed only where the scene's
     override added it); Shadow; Motion; and Type, a family and a typeface,
     with a warning for a font the Mac does not have. A value the scene
@@ -2557,7 +2557,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     every key of the look as it is drawn, the whole palette with it, into
     the scene's own `[style]`, and removes `style.name`, as one edit, so the
     scene draws the same frames with no styles folder at all. An override
-    cannot say a ground has no second colour, so a scene embedded this way
+    cannot say a ground has no second color, so a scene embedded this way
     and drawn with a styles folder whose `tug.toml` gives `ground.to` takes
     that one key from it.
   - *Name:* with one shape, group or prop's use selected, the pane opens with
@@ -2572,21 +2572,21 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     saying why, and the field goes back to the name it had. A renamed
     group stays selected under its new name. One undo puts every byte back.
   - *One shape:* its kind and address, then the kind's own fields, each key
-    as the control that suits it: a pop-up of the style's colours with their
+    as the control that suits it: a pop-up of the style's colors with their
     swatches and "Custom…" for any other, a pop-up of a key's choices, a
     number with a stepper, a text field. A key the file does not say shows
     the engine's default. A value the engine refuses is not saved, and the
     bar says why. A `path` shows Path Data (`d`), Box, Fill Rule, and
     Operation and Of for one built from other shapes. The paint of a `path`,
     a `rect` or a `disc`, its Color and its Stroke, is a pop-up of the
-    style's colours, then the style's gradients by name, then Gradient, which
-    writes one in place starting from the colour there was, and Custom… for
-    any other colour; None takes away a paint the shape has no default for.
+    style's colors, then the style's gradients by name, then Gradient, which
+    writes one in place starting from the color there was, and Custom… for
+    any other color; None takes away a paint the shape has no default for.
     A gradient written in place shows its Stops (`0 blue, 0.5 white, 1
-    violet`, or colours alone, spread evenly), Linear or Radial, and a
+    violet`, or colors alone, spread evenly), Linear or Radial, and a
     linear one's Angle. Then
     Position, Size and Rotate, which write what a drag would: the key that
-    holds the number at the playhead, in its own terms. They are greyed while
+    holds the number at the playhead, in its own terms. They are grayed while
     the thing is in motion. Under them, a shape's or a group's Clip and
     Trace are each a pop-up of the scene's named paths, rects, discs and
     texts; None takes the clip or the trace away. A trace's width is the
@@ -2635,7 +2635,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     Along, a field of path data that lists the scene's named paths, and
     Orient. `draw` is offered to a `path`, a `rect` and a `disc`; added to
     one with no stroke, it writes `stroke = "ink"` with it, since a draw
-    reveals the stroke. An act the thing's template gives is shown greyed
+    reveals the stroke. An act the thing's template gives is shown grayed
     under "from template" and is changed in the template; a shape whose
     template gives its moves is given another in the text. A named move's
     use is a row too, headed by the move's name, among the acts it becomes:
@@ -2658,20 +2658,20 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   - *A group:* its name, then Position with Scale (or Fit, where it has
     `fit`), and its note; its acts are under Acts.
   - *A prop's use:* the prop's name and a field for each param its file
-    declares, the prop's default greyed in it; what is typed is written in
+    declares, the prop's default grayed in it; what is typed is written in
     `with` as a number when it reads as one and as a string otherwise. Then
     Position and note, as for a group.
   - *Several things:* how many, the fields they all have, and the Position,
     Size and Rotate numbers they all hold; Acts asks for one thing. A field whose values differ says
     "Multiple", and a value set is set on every one, as one edit. While any
-    of them is in motion the numbers are greyed under a line saying so.
+    of them is in motion the numbers are grayed under a line saying so.
 
   Typing in a field is typing: Space and the arrows go to the text, and the
   scene does not start playing.
 - **The timeline.** Under the canvas, left of the inspector, the timeline
   says when everything happens, from the engine's own schedule of the scene.
   Its top strip is the transport, as a player's is: a disclosure button and the
-  time at the left, the end's at the right, and centred between them Go to
+  time at the left, the end's at the right, and centered between them Go to
   Start, Back One Frame,
   Play or Pause, Forward One Frame and Go to End, then the loop toggle and a
   zoom slider; under it the ruler: the time on top, its ticks and labels heading
@@ -2725,12 +2725,12 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     its formula, not by its curve.
   - *Hide and lock:* a click on a row's eye writes `hide = true` on that
     thing, and another removes it; its lock writes and removes `lock = true`
-    the same way, each one undo step. A hidden row keeps its bars, greyed and
+    the same way, each one undo step. A hidden row keeps its bars, grayed and
     faded, and its thing is in no picture. A locked thing draws and plays, but
     a click on it on the canvas passes through to what is under it, its row
     and its bars refuse a click, a drag and a paste with a line saying so,
     Delete and Arrange refuse it where it was selected before it was locked,
-    and its inspector fields are greyed. A thing in a hidden or locked group is
+    and its inspector fields are grayed. A thing in a hidden or locked group is
     hidden or locked with it. The export
     sheet, and Export Folder's, says how many hidden things are left out.
   - *Selecting:* a click on a row's name selects that thing as a click on
@@ -2794,7 +2794,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     template is hatched and changed in the template, in the text; a `.json`
     scene shows its rows and is changed in
     its text, each with a line saying so; a file that does not read keeps
-    its last timeline, greyed, until it reads again.
+    its last timeline, grayed, until it reads again.
   - *A pile:* a scene with `choreography = "pile"` has a row for each of its
     windows, "window 1" to "window 6", captioned `lands[i]`, with one bar
     from its take-off, a flight of 0.42 s before it lands, to its land, and
@@ -2990,7 +2990,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   Finder, onto the canvas: it writes one use, a `[[shape]]` entry with
   `prop` and `at`, where it is dropped, last in the file so it draws over
   everything, and selects it. Dropped anywhere else in the window it goes
-  to the centre of the frame, which is also where a double-click on a prop
+  to the center of the frame, which is also where a double-click on a prop
   of "Shared", "Insert in Scene" from a prop's menu, and Insert, "Prop"
   put one. A prop is content, so the scene gets its own copy first,
   `props/<name>.toml` beside it with the pictures the prop names, and draws
@@ -3008,12 +3008,12 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   copied into `pictures/` beside the scene first, with its note; where the
   scene has a picture of that name already, that is the one used, and the
   bar says so when the two differ. A double-click on a picture and "Insert
-  in Scene" put one at the centre of the frame. Undo takes the shape out
+  in Scene" put one at the center of the frame. Undo takes the shape out
   and leaves the copy.
 - **Importing a drawing.** File, "Import SVG…" (⇧⌘I), or an SVG file
   dragged from the Finder onto the canvas, converts the drawing into paths
   and brings them into the scene as one group named after the file, its
-  origin, the drawing's centre, where it was dropped or at the centre of the
+  origin, the drawing's center, where it was dropped or at the center of the
   frame. Each shape is `in` the group, at its place in the drawing, and a
   clipping outline's `id` is named after the group, so nothing meets a name
   the scene has. It is one edit, selected, with `end` written by Insert's
@@ -3068,7 +3068,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   once and undone as in a scene. Each window showing a scene that uses the
   prop redraws as the file changes.
   - *What stands round it.* Opened from a use, the prop is drawn in that
-    scene's style, size and beats with that use's `with`, at the centre of
+    scene's style, size and beats with that use's `with`, at the center of
     the frame with none of the use's own acts; opened from "This Scene",
     with the scene's first use of it. Opened from "Shared" or the Finder
     it stands alone: its params' defaults, the built-in look, a frame
@@ -3128,7 +3128,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   what `liven render --movie`, `liven render --frames` and `liven still`
   write for the same scene, styles and bindings. Export Movie's panel has
   Format: ProRes 4444 with alpha (a `.mov`, the format until another is
-  chosen), H.264 (an `.mp4`, drawn on the style's ground colour) and HEVC
+  chosen), H.264 (an `.mp4`, drawn on the style's ground color) and HEVC
   with alpha (a `.mov`), which are `--codec prores`, `h264` and `hevc`; the
   name takes the format's extension, the format is kept for the next
   export, and a frame with an odd side is refused by the last two with the
@@ -3136,7 +3136,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   Frame's panel has Size (1×, 2×, or Custom: a width or a height in pixels,
   the other following so the frame keeps its shape, up to 16,384 a side)
   and Background, which unchecked leaves the ground out and the picture
-  transparent where nothing stands; it is greyed where the style's pattern
+  transparent where nothing stands; it is grayed where the style's pattern
   is `none`. The choices are kept for the next export. On a frame one of the
   scene's stills names, the panel offers `<scene> <name>.png` and writes the
   still at its own time. "Export Stills…" asks for a folder and writes every
@@ -3144,7 +3144,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   `liven still --still <name>` writes with the matching size and
   `--no-ground`. A scene of one frame has no movie and no folder of frames,
   so those two are disabled for it. Movie, Frames and Stills run under a
-  sheet with a bar and Cancel; a cancelled export leaves nothing behind.
+  sheet with a bar and Cancel; a canceled export leaves nothing behind.
 - **Export Folder.** File, "Export Folder…" writes every scene of a folder
   in one go, as `liven export` does. It asks for the folder of scenes, then
   for the folder to write into, with Write under it: a movie in each of the
@@ -3316,7 +3316,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     and the prompt's font, Monospaced or Proportional. Open windows follow
     at once.
   - *AI:* "Connect through" chooses how the prompt reaches the AI, one of
-    two; a status row under it says, with a coloured dot, whether that
+    two; a status row under it says, with a colored dot, whether that
     connection is ready ("Signed in · Max", "Not signed in", "No key"), the
     account in its tooltip, with the button that fixes it beside; and Test
     Connection sends a short request, showing a spinner and then a
@@ -3350,7 +3350,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     channel (`--input-format stream-json --permission-prompt-tool stdio`),
     so a call the mode cannot decide is put to you rather than denied
     unasked. It shows in the reply where the call would be, in the
-    caution colour, `needs your approval`, with the command or path in
+    caution color, `needs your approval`, with the command or path in
     full and three buttons: Allow, Deny, and Always Allow for This Scene,
     which keeps that exact command (and the one file outside the scene's
     folder it reaches, where that is why it asked) with the scene's
@@ -3382,13 +3382,13 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     after a `cd` or piped into another is refused even when its parts are
     allowed, and to name the app's styles folder with `--styles` and its
     moves folder with `--moves`. A call
-    that is refused shows in the reply as one line in the caution colour,
+    that is refused shows in the reply as one line in the caution color,
     `not allowed`, with the command and Claude Code's reason folded under
     it. Its stills go in
     the session's own pictures folder (`<tmp>/Liven/<session>/`, removed
     when the app quits), never beside the scene, and it is told to draw and
     read one before finishing whenever its change is something to be seen,
-    a pose, a direction or a colour. The app's environment's API keys and
+    a pose, a direction or a color. The app's environment's API keys and
     tokens are not passed to it, so it uses its own sign-in.
   - *Anthropic API*, with a key kept in the Keychain and nowhere else (the
     pane shows only whether one is set, with Save and Remove Key), and the
@@ -3441,7 +3441,7 @@ scale with them, so a 2× still is the 1× still with twice the pixels.
 `vids` takes `--at` and `--panel`.
 
 A `--panel` is `t,scale,from,to`: the scene as it stands at `t`, scaled about
-the frame's centre line, with its height `from` set at the still's height
+the frame's center line, with its height `from` set at the still's height
 `to`. Two panels make a before-and-after poster on one ground.
 
 A `--strip` is `from,to[,count]`: motion as one picture. It draws `count`
@@ -3449,7 +3449,7 @@ moments (8 unless given, 2 to 24) evenly from `from` to `to`, both ends
 included, each a time in seconds or a name of the scene's `[stills]`. Each
 frame is 360 px on its longer side, over its time, in rows of up to six
 for a tall or square frame and three for a wide one, with 8 px gutters on a
-mid-grey sheet. It takes none of `--at`, `--still`, `--panel`, the size
+mid-gray sheet. It takes none of `--at`, `--still`, `--panel`, the size
 options or `--no-ground`.
 
 ```bash
@@ -3494,11 +3494,11 @@ rewrites only the characters of what it touches:
 - **A changed value** is written plainly: a whole number as an integer
   (`862`), any other in the shortest form that reads back the same, a string
   in double quotes, an array as `[a, b]`, a table as `{ k = v, k = v }`. Its
-  neighbours in an array or an inline table keep their bytes, and a comment
+  neighbors in an array or an inline table keep their bytes, and a comment
   at the end of its line keeps its column while the line still fits before it.
 - **A new key** goes after its table's last key line, or before the `}` of an
   inline table; **a new element** matches its array, on the one line or on a
-  line of its own with its neighbours' indent and trailing comma; **a new
+  line of its own with its neighbors' indent and trailing comma; **a new
   shape** goes after the last one, after a blank line, with its keys in the
   order the app gives.
 - **A shape's note** is the comment lines directly above its `[[shape]]`, with

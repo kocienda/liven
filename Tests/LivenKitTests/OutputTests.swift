@@ -187,15 +187,15 @@ final class OutputTests: XCTestCase {
         return bytes
     }
 
-    /// How far two frames are apart: the mean difference of a channel, of 255, over the colour channels and over alpha.
-    func distance(_ a: [UInt8], _ b: [UInt8]) -> (colour: Double, alpha: Double) {
-        var colour = 0, alpha = 0
+    /// How far two frames are apart: the mean difference of a channel, of 255, over the color channels and over alpha.
+    func distance(_ a: [UInt8], _ b: [UInt8]) -> (color: Double, alpha: Double) {
+        var color = 0, alpha = 0
         for i in stride(from: 0, to: min(a.count, b.count), by: 4) {
-            for c in 0..<3 { colour += abs(Int(a[i + c]) - Int(b[i + c])) }
+            for c in 0..<3 { color += abs(Int(a[i + c]) - Int(b[i + c])) }
             alpha += abs(Int(a[i + 3]) - Int(b[i + 3]))
         }
         let pixels = Double(a.count / 4)
-        return (Double(colour) / (pixels * 3), Double(alpha) / pixels)
+        return (Double(color) / (pixels * 3), Double(alpha) / pixels)
     }
 
     /// The four letters of the codec a movie's video is in.
@@ -224,7 +224,7 @@ final class OutputTests: XCTestCase {
             for f in [0, 3, d.frames - 1] {
                 // Transparent where nothing stands, and the drawn frame elsewhere.
                 let far = distance(frames[f], try drawn(d, f))
-                XCTAssertLessThan(far.colour, 1, "frame \(f)")
+                XCTAssertLessThan(far.color, 1, "frame \(f)")
                 XCTAssertEqual(far.alpha, 0, "frame \(f)")
                 XCTAssertEqual(alpha(frames[f], 0, 0, width: 320), 0)
                 XCTAssertEqual(alpha(frames[f], 160, 80, width: 320), 255)
@@ -232,7 +232,7 @@ final class OutputTests: XCTestCase {
         }
     }
 
-    func testH264IsAnMP4OfTheFramesOnTheGroundColour() async throws {
+    func testH264IsAnMP4OfTheFramesOnTheGroundColor() async throws {
         let d = try small()
         XCTAssertEqual(MovieFormat.h264.fileExtension, "mp4")
         XCTAssertFalse(MovieFormat.h264.hasAlpha)
@@ -245,11 +245,11 @@ final class OutputTests: XCTestCase {
         let ground = rgb(d.env.style.ground.color)
         for f in [0, 3, d.frames - 1] {
             // The ground is of pattern `none`, so the frame is transparent round the shapes: there the movie is
-            // the ground's colour, and the whole is the drawn frame laid over it, within what the encoder loses.
+            // the ground's color, and the whole is the drawn frame laid over it, within what the encoder loses.
             let far = distance(frames[f], try drawn(d, f, under: ground))
-            XCTAssertLessThan(far.colour, 3, "frame \(f)")
+            XCTAssertLessThan(far.color, 3, "frame \(f)")
             XCTAssertEqual(far.alpha, 0, "frame \(f)")
-            XCTAssertGreaterThan(distance(frames[f], try drawn(d, f)).colour, 10, "frame \(f) is not on black")
+            XCTAssertGreaterThan(distance(frames[f], try drawn(d, f)).color, 10, "frame \(f) is not on black")
         }
         let corner = Array(frames[0][0..<3]).map(Double.init)
         let want = (ground.components ?? []).prefix(3).reversed().map { Double($0) * 255 }
@@ -268,7 +268,7 @@ final class OutputTests: XCTestCase {
         XCTAssertEqual(frames.count, d.frames)
         for f in [0, 3, d.frames - 1] {
             let far = distance(frames[f], try drawn(d, f))
-            XCTAssertLessThan(far.colour, 3, "frame \(f)")
+            XCTAssertLessThan(far.color, 3, "frame \(f)")
             XCTAssertLessThan(far.alpha, 1, "frame \(f)")
             XCTAssertEqual(alpha(frames[f], 0, 0, width: 320), 0, "clear where nothing stands")
             XCTAssertEqual(alpha(frames[f], 160, 80, width: 320), 255, "solid on the rect")

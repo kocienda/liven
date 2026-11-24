@@ -14,7 +14,7 @@ final class PaintTests: XCTestCase {
         try XCTUnwrap(try d.image(at: 0, panels: []).dataProvider?.data as Data?)
     }
 
-    /// The frame as RGBA bytes, top row first, and a reader of one pixel's colour as hex.
+    /// The frame as RGBA bytes, top row first, and a reader of one pixel's color as hex.
     private func pixels(_ d: Drawing) throws -> (Int, Int) -> String {
         let image = try d.image(at: 0, panels: [])
         let w = image.width, h = image.height
@@ -46,7 +46,7 @@ final class PaintTests: XCTestCase {
     func testAStrokeIsDrawnOnTheOutlineOverTheFill() throws {
         let px = try pixels(try scene(rect("radius = 0\ncolor = \"#ff0000\"\nstroke = \"#00ff00\"\nstroke_width = 10\n")))
         XCTAssertEqual(px(200, 150), "#ff0000")
-        // The stroke is centred on the edge, x = 100, and 10 wide.
+        // The stroke is centered on the edge, x = 100, and 10 wide.
         XCTAssertEqual(px(101, 150), "#00ff00")
         XCTAssertEqual(px(98, 150), "#00ff00")
         XCTAssertEqual(px(200, 101), "#00ff00")

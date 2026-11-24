@@ -504,7 +504,7 @@ final class PhysicsTests: XCTestCase {
 
         // A bake stopped by its progress publishes nothing.
         let long = try load(mover("physics = { from = 0.5 }"), bake: .later)
-        XCTAssertThrowsError(try long.bake(through: nil, progress: { _ in false })) { XCTAssertTrue($0 is BakeCancelled) }
+        XCTAssertThrowsError(try long.bake(through: nil, progress: { _ in false })) { XCTAssertTrue($0 is BakeCanceled) }
         XCTAssertNil(long.store)
         XCTAssertTrue(long.needsBake)
     }
@@ -800,7 +800,7 @@ final class PhysicsTests: XCTestCase {
         let inScene = try XCTUnwrap(try loadDrawing(scene: host) as? Scene)
         let alone = try loadDrawing(prop: scratch.appendingPathComponent("props/ball.toml"), scene: host, use: SceneFile.Address([.key("shape"), .index(0)]))
         XCTAssertEqual(alone.physics, inScene.physics)
-        // Drawn alone it stands at its own frame's centre, so its fall is compared, not its place.
+        // Drawn alone it stands at its own frame's center, so its fall is compared, not its place.
         let a = try XCTUnwrap(alone.store), b = try XCTUnwrap(inScene.store)
         XCTAssertEqual(a.vy, b.vy, "it falls alone as it falls in the scene")
         XCTAssertEqual(a.vx, b.vx)

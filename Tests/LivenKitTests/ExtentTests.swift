@@ -48,7 +48,7 @@ final class ExtentTests: XCTestCase {
         try assertInside("kind = \"rect\"\ncolor = \"blue\"\nsize = [300, 120]", w: 300, h: 120)
         try assertInside("kind = \"rect\"\ncolor = \"blue\"\nstroke = \"white\"\nstroke_width = 30\njoin = \"miter\"\nradius = 0\nsize = [300, 120]", w: 300, h: 120)
         try assertInside("kind = \"disc\"\ncolor = \"pink\"\nstroke = \"white\"\nstroke_width = 18\nsize = [200, 140]", w: 200, h: 140)
-        // A sharp corner's mitre reaches several widths past the outline.
+        // A sharp corner's miter reaches several widths past the outline.
         try assertInside("kind = \"path\"\nd = \"M 0 0 L 200 12 L 0 24\"\nbox = [200, 24]\nstroke = \"white\"\nstroke_width = 14\njoin = \"miter\"\ncap = \"square\"\nsize = [200, 24]", w: 200, h: 24)
         try assertInside("kind = \"path\"\nd = \"M 0 0 L 40 15 L 0 30 Z\"\nbox = [40, 30]\ncolor = \"blue\"\nsize = [120, 90]", w: 120, h: 90)
         try assertInside("kind = \"text\"\ntext = \"fjord Qyg Ålesund\"\nsize = 90", w: 600, h: 90)
@@ -57,7 +57,7 @@ final class ExtentTests: XCTestCase {
         try assertInside("kind = \"symbol\"\nname = \"checkmark.circle.fill\"\nsize = [200, 200]", w: 200, h: 200)
         try assertInside("kind = \"wave\"\nsize = 160", w: 160 * Wave.across, h: 160)
         try assertInside("kind = \"window\"\nsize = [300, 200]", w: 300, h: 200)
-        // A pill's word is centred in its room, and one too long for it runs past the capsule at both ends.
+        // A pill's word is centered in its room, and one too long for it runs past the capsule at both ends.
         try assertInside("kind = \"pill\"\nword = \"a word a good deal wider than its pill\"\nsize = [220, 80]", w: 220, h: 80)
     }
 

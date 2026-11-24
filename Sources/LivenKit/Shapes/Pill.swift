@@ -18,7 +18,7 @@ struct Pill: Shape {
         word = try t.string("word")
     }
 
-    /// The capsule, and its word where that is wider than the room it is centred in.
+    /// The capsule, and its word where that is wider than the room it is centered in.
     func extent(_ f: ShapeFrame, _ env: Env) -> CGRect? {
         let w = f.w, h = f.h
         let rect = CGRect(x: -w / 2, y: -h / 2, width: w, height: h).standardized
@@ -54,7 +54,7 @@ struct Pill: Shape {
         case nil:
             break
         }
-        // The word, centred in the room right of the glyph.
+        // The word, centered in the room right of the glyph.
         if let word {
             let size = h * 0.5
             let left = -w / 2 + h * (glyph == nil ? 0.4 : 0.9), right = w / 2 - h * 0.4

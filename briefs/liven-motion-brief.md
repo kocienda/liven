@@ -80,7 +80,7 @@ Three things are wanted: a richer vocabulary of motion, a way for the model to l
 ## Non-goals {#non-goals}
 
 - **A general keyframe track.** Arbitrary keyframes on any property would let a scene say any motion, but it is a much larger change to the language, the timeline and the inspector. Moves on acts cover the Keynote set; a track waits until something needs it.
-- **Bingo.** The scripting language `docs/liven.md` names for one shape answering another is not designed here. Nothing in this work is behaviour after the fact.
+- **Bingo.** The scripting language `docs/liven.md` names for one shape answering another is not designed here. Nothing in this work is behavior after the fact.
 - **Changing how any existing act moves by default.** Ruled out by [F07]; a better default curve for `fly`, however tempting, would move the posted Shorts' frames.
 - **Free-running spring physics.** Rejected in [B03].
 - **Completing shape names, files or anything else in the prompt.** The generic piece of [B11] could, but `!` is the only trigger this work adds.
@@ -93,7 +93,7 @@ Three things are wanted: a richer vocabulary of motion, a way for the model to l
 **An arc.** Its first steps, in the order of [B13]:
 
 1. The curves in `Sources/LivenKit/Easing.swift`, named, with the spring and the bezier, and their tests.
-2. `ease` on the five travelling acts in `Sources/LivenKit/Scene.swift`, in `liven check`, in the reference and in the Acts pane; `./check-frames`.
+2. `ease` on the five traveling acts in `Sources/LivenKit/Scene.swift`, in `liven check`, in the reference and in the Acts pane; `./check-frames`.
 3. `exit`'s `scale` and `spin`, and the `accent` act, with the schedule and the timeline showing it.
 4. The moves catalog, its format, the built-in set, and the expansion of `enter`, `leave` and `accent`; a library's `moves/` and a preset's.
 5. `liven moves`, `liven curves` and `liven still --strip`, the allowlist and the system prompt, and "Choosing motion" in `docs/liven.md`.

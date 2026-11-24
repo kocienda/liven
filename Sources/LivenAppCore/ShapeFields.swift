@@ -34,7 +34,7 @@ public struct ShapeField {
         case lengths
         /// A list of things' names, as a boolean path's `of` is.
         case names
-        /// A paint (`Painting`): a colour, a gradient the style names, or a gradient written in place. With no
+        /// A paint (`Painting`): a color, a gradient the style names, or a gradient written in place. With no
         /// default, None too, which removes the key.
         case paint
         /// A font: a face's PostScript name, chosen by family and typeface in the Font section (`FontFields`).
@@ -332,17 +332,17 @@ public enum FieldValue {
     }
 }
 
-/// A colour as a scene writes it: a role of the style's palette, or `#rrggbb`.
+/// A color as a scene writes it: a role of the style's palette, or `#rrggbb`.
 public enum ColorText {
-    /// The roles a colour field offers: the palette's names in order, without the `-dark` tones a page's fold uses.
+    /// The roles a color field offers: the palette's names in order, without the `-dark` tones a page's fold uses.
     public static func roles(in style: Style) -> [String] {
         style.palette.keys.filter { !$0.hasSuffix("-dark") }.sorted()
     }
 
-    /// Whether a colour is written as hex and not as a role.
+    /// Whether a color is written as hex and not as a role.
     public static func isHex(_ color: String) -> Bool { color.hasPrefix("#") }
 
-    /// `#rrggbb` for components from 0 to 1. A scene's colour has no alpha.
+    /// `#rrggbb` for components from 0 to 1. A scene's color has no alpha.
     public static func hex(red: Double, green: Double, blue: Double) -> String {
         let c = [red, green, blue].map { Int((min(max($0, 0), 1) * 255).rounded()) }
         return String(format: "#%02x%02x%02x", c[0], c[1], c[2])

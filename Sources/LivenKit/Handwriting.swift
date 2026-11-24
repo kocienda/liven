@@ -399,9 +399,9 @@ public enum Handwriting {
             return CGPoint(x: (Double(x) + 0.5 - Double(pad)) / scale + bounds.minX, y: (Double(y) + 0.5 - Double(pad)) / scale + bounds.minY)
         }
 
-        /// A pixel's neighbours on the middle line: the four beside it, and a diagonal only where neither of the
+        /// A pixel's neighbors on the middle line: the four beside it, and a diagonal only where neither of the
         /// two pixels between is on the line, so a corner is not a join.
-        func neighbours(_ i: Int) -> [Int] {
+        func neighbors(_ i: Int) -> [Int] {
             let x = i % w, y = i / w
             func on(_ x: Int, _ y: Int) -> Bool { x >= 0 && y >= 0 && x < w && y < h && skeleton[y * w + x] }
             var out: [Int] = []
@@ -439,7 +439,7 @@ public enum Handwriting {
             guard !on.isEmpty else { return nil }
             var degree: [Int: Int] = [:]
             var near: [Int: [Int]] = [:]
-            for i in on { near[i] = raster.neighbours(i); degree[i] = near[i]!.count }
+            for i in on { near[i] = raster.neighbors(i); degree[i] = near[i]!.count }
             func isNode(_ i: Int) -> Bool { degree[i] != 2 }
 
             // Joins next to each other are one node.

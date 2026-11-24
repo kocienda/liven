@@ -110,7 +110,7 @@ public struct Library: Equatable {
     }
 
     /// The files directly in a folder with one of the extensions, or any extension where `extensions` is nil, by
-    /// name, each under the folder as the caller spelt it; none for a folder that is not there. Hidden files are
+    /// name, each under the folder as the caller spelled it; none for a folder that is not there. Hidden files are
     /// not listed.
     static func files(in folder: URL, extensions: Set<String>?) -> [URL] {
         let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []

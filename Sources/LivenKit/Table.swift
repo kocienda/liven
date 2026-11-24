@@ -88,7 +88,7 @@ public struct Table {
         return value
     }
 
-    /// Refuse a key the reader does not know: a misspelt key is otherwise a setting silently left out.
+    /// Refuse a key the reader does not know: a misspelled key is otherwise a setting silently left out.
     public func only(_ known: [String]) throws {
         for k in values.keys.sorted() where !known.contains(k) {
             throw LivenError("\(here(k)) is not a key here (known: \(known.sorted().joined(separator: ", ")))")

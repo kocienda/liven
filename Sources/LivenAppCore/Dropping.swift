@@ -125,7 +125,7 @@ public enum Dropping {
     }
 
     /// The edit that brings the drawing at `drawing` into the scene as one group of its shapes, its origin (the
-    /// drawing's centre) at a point of the frame, named "Import SVG"; the group's address, which the window selects;
+    /// drawing's center) at a point of the frame, named "Import SVG"; the group's address, which the window selects;
     /// and the line to show. The group is named after the file, and a clipping outline's `id` after the group, so
     /// neither meets a name the scene has. `end` is written as Insert writes it, where the file has none and the
     /// scene moves.
@@ -259,7 +259,7 @@ public enum Dropping {
         }
     }
 
-    /// The edit that adds one `text` shape set in the face named `font` at a point of the frame or its centre, named
+    /// The edit that adds one `text` shape set in the face named `font` at a point of the frame or its center, named
     /// "Insert Text", and where it will be written. `until`, `frames` and `still` are the scene as it is drawn now.
     public static func use(ofFont font: String, at point: (x: Double, y: Double)?, in file: SceneFile, width: Double, height: Double,
                            until: Double, frames: Int, still: Bool) -> (Edit, SceneFile.Address)? {

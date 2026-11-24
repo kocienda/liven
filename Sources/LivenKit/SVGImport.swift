@@ -11,9 +11,9 @@ import Foundation
 /// `stroke-linejoin`, `stroke-dasharray`, `fill-rule` and `opacity` (with `fill-opacity`, `stroke-opacity` and
 /// `color`), as attributes or in an inline `style`, inherited as SVG inherits them.
 ///
-/// The viewBox is the prop's space, one unit to a pixel, its centre the prop's origin. Each element drawn is one
+/// The viewBox is the prop's space, one unit to a pixel, its center the prop's origin. Each element drawn is one
 /// `path` whose `box` and `size` are its own bounds, so its `d` is written one unit to a pixel, a gradient spans the
-/// element as SVG's default `objectBoundingBox` does, and the canvas selects it at its own outline. Colours come in as
+/// element as SVG's default `objectBoundingBox` does, and the canvas selects it at its own outline. Colors come in as
 /// hex literals, `#rrggbbaa` where an opacity is below 1; a gradient as an inline gradient, at the angle its ends
 /// make; a `clipPath` as a hidden `path` with an `id`, named by the `clip` of each shape it clipped. No shape casts the
 /// style's shadow, as nothing in an SVG does.
@@ -63,8 +63,8 @@ public struct SVGImport {
         skipped = reader.skipped.keys.sorted().map { ($0, reader.skipped[$0]!) }
 
         var file = try SceneFile(text: "about = \(try SceneFile.write("Imported from \(name)"))\n")
-        let centre = CGPoint(x: box.midX, y: box.midY)
-        entries = reader.pending.map { $0.keys(about: centre) }
+        let center = CGPoint(x: box.midX, y: box.midY)
+        entries = reader.pending.map { $0.keys(about: center) }
         for e in entries { try file.append(e, to: "shape") }
         text = file.text
         shapes = reader.pending.count
@@ -125,20 +125,20 @@ final class SVGTree: NSObject, XMLParserDelegate {
 }
 
 /// A shape waiting to be written, its outline in the viewBox's units: once every element is read, the viewBox is
-/// known (it may be the drawing's own bounds) and each shape is placed about its centre.
+/// known (it may be the drawing's own bounds) and each shape is placed about its center.
 struct SVGPending {
     var data: PathData
     /// The keys between `box` and `at`: its paint, its rule, its clip.
     var paint: [(String, Any)]
     var id: String?
 
-    func keys(about centre: CGPoint) -> [(String, Any)] {
+    func keys(about center: CGPoint) -> [(String, Any)] {
         let b = data.cgPath().boundingBoxOfPath
         let w = (b.width * 100).rounded() / 100 < 0.01 ? 1 : (b.width * 100).rounded() / 100
         let h = (b.height * 100).rounded() / 100 < 0.01 ? 1 : (b.height * 100).rounded() / 100
-        let at = [(b.midX - centre.x) * 100, (b.midY - centre.y) * 100].map { $0.rounded() / 100 }
+        let at = [(b.midX - center.x) * 100, (b.midY - center.y) * 100].map { $0.rounded() / 100 }
         // The box's top left, where `d` starts counting.
-        let shift = CGAffineTransform(translationX: -(at[0] + centre.x - w / 2), y: -(at[1] + centre.y - h / 2))
+        let shift = CGAffineTransform(translationX: -(at[0] + center.x - w / 2), y: -(at[1] + center.y - h / 2))
         var out: [(String, Any)] = [("kind", "path")]
         if let id { out.append(("id", id)) }
         out.append(("d", data.applying(shift).written))
@@ -386,7 +386,7 @@ struct Reader {
         return name
     }
 
-    /// A paint as the prop writes it: a hex colour, or an inline gradient's keys; nil for none.
+    /// A paint as the prop writes it: a hex color, or an inline gradient's keys; nil for none.
     mutating func paint(_ value: String, opacity: Double, current: String?, bounds: CGRect, ctm: CGAffineTransform) -> Any? {
         let v = value.trimmingCharacters(in: .whitespaces)
         if v.hasPrefix("url(") {
@@ -404,13 +404,13 @@ struct Reader {
         return color(v, opacity: opacity, current: current)
     }
 
-    /// A colour as `#rrggbb`, with its opacity as two more digits where it is below 1; nil for none.
+    /// A color as `#rrggbb`, with its opacity as two more digits where it is below 1; nil for none.
     mutating func color(_ value: String, opacity: Double, current: String?) -> String? {
         let v = value.trimmingCharacters(in: .whitespaces).lowercased()
         if v == "none" || v == "transparent" { return nil }
         if v == "currentcolor" { return color(current ?? "black", opacity: opacity, current: nil) }
         guard let (r, g, b, a) = Reader.rgba(v) else {
-            skip("colour `\(value)`")
+            skip("color `\(value)`")
             return Reader.hex(0, 0, 0, opacity)
         }
         let alpha = a * opacity
@@ -478,7 +478,7 @@ struct Reader {
         return keys
     }
 
-    /// A hex colour with its opacity multiplied by `o`.
+    /// A hex color with its opacity multiplied by `o`.
     func withOpacity(_ hex: String, _ o: Double) -> String {
         let digits = hex.dropFirst()
         let v = UInt32(digits.prefix(6), radix: 16) ?? 0
@@ -607,7 +607,7 @@ struct Reader {
         return out
     }
 
-    /// A CSS colour as components from 0 to 1, with its alpha; nil where it is not one.
+    /// A CSS color as components from 0 to 1, with its alpha; nil where it is not one.
     static func rgba(_ v: String) -> (Double, Double, Double, Double)? {
         if v.hasPrefix("#") {
             let h = Array(v.dropFirst())
@@ -636,7 +636,7 @@ struct Reader {
         return rgba(hex)
     }
 
-    /// CSS's named colours.
+    /// CSS's named colors.
     static let named: [String: String] = [
         "aliceblue": "#f0f8ff", "antiquewhite": "#faebd7", "aqua": "#00ffff", "aquamarine": "#7fffd4", "azure": "#f0ffff",
         "beige": "#f5f5dc", "bisque": "#ffe4c4", "black": "#000000", "blanchedalmond": "#ffebcd", "blue": "#0000ff",

@@ -18,7 +18,7 @@ public struct UnderlingEntrySpan: Equatable, Sendable {
         case marker
         /// A thematic break, `---`, drawn in the marker's tone.
         case rule
-        /// The trailing spaces of a hard break, which take a tint since spaces have no glyphs to colour.
+        /// The trailing spaces of a hard break, which take a tint since spaces have no glyphs to color.
         case hardBreak
     }
 

@@ -30,7 +30,7 @@ So the work is the complete set: drawing a path, painting it, animating it, comb
 **(verified)**
 
 **[F02] Nothing a scene draws has a stroke.**
-- `Block` (`Sources/LivenKit/Shapes/Basic.swift`) fills `rect` and `disc` with one colour.
+- `Block` (`Sources/LivenKit/Shapes/Basic.swift`) fills `rect` and `disc` with one color.
 - The strokes in the engine are all internal: the ground's grid, a tuck cell's light, `crop`'s edge, `pill`'s glyphs and `mark`'s rings.
 - No scene key sets a stroke, its width or a dash.
 
@@ -59,9 +59,9 @@ So a new kind needs Insert defaults and inspector fields, or that check fails. *
 
 **[F07] Models write SVG path data fluently.** It is the most common textual vector notation in their training. This is an inference from experience rather than a measurement here. A model writing `d` strings for a few icons and checking them with `still` would confirm it.
 
-**[F08] A gradient already exists in the engine, on the ground only.** A style's ground takes `to`, and `drawGround` (`Canvas.swift`) draws a two-colour vertical `CGGradient` from the ground's colour to it. No shape can use one. **(verified)**
+**[F08] A gradient already exists in the engine, on the ground only.** A style's ground takes `to`, and `drawGround` (`Canvas.swift`) draws a two-color vertical `CGGradient` from the ground's color to it. No shape can use one. **(verified)**
 
-**[F09] A colour is a palette role or a hex literal.** `Style.hex` (`Style.swift`) returns a value that starts with `#` as written, and otherwise looks the role up in the palette. So a scene can already hold a colour no style names, which an imported drawing needs. **(verified)**
+**[F09] A color is a palette role or a hex literal.** `Style.hex` (`Style.swift`) returns a value that starts with `#` as written, and otherwise looks the role up in the palette. So a scene can already hold a color no style names, which an imported drawing needs. **(verified)**
 
 **[F10] Core Graphics combines paths on the package's deployment target.** `Package.swift` sets `.macOS(.v13)`, and `CGPath` has `union`, `intersection`, `subtracting` and `symmetricDifference` from macOS 13. Boolean operations need no geometry code of Liven's own. **(the target is verified; the API's availability is from Apple's documentation, to be confirmed by compiling)**
 
@@ -106,19 +106,19 @@ So a new kind needs Insert defaults and inspector fields, or that check fails. *
 - A `path` with neither `color` nor `stroke` draws a stroke in the style's `ink`, since an open path is usually a line.
 - On `rect` and `disc`, every new key defaults to today's drawing, so [F06] holds.
 
-**[B04] A paint is a colour or a gradient.**
-- Wherever [B03] takes a colour (`color`, `stroke`), it takes one of three things:
-  - a colour role or hex literal, as today ([F09]);
+**[B04] A paint is a color or a gradient.**
+- Wherever [B03] takes a color (`color`, `stroke`), it takes one of three things:
+  - a color role or hex literal, as today ([F09]);
   - the name of a gradient the style defines;
   - an inline gradient table.
 - A gradient table:
-  - `from` and `to`, each a colour, or `stops = [[0, "blue"], [0.5, "white"], [1, "violet"]]` for more than two;
+  - `from` and `to`, each a color, or `stops = [[0, "blue"], [0.5, "white"], [1, "violet"]]` for more than two;
   - `angle` in degrees for a linear gradient (0 runs left to right, 90 top to bottom);
-  - `radial = true` for one from the centre out.
+  - `radial = true` for one from the center out.
 - A gradient spans the shape's box, so it travels, scales and tilts with the shape.
-- A style gains `[gradient.<name>]` tables, and a scene's `[style]` overrides may add or replace them. This keeps "what it looks like" in the style, as colours are.
+- A style gains `[gradient.<name>]` tables, and a scene's `[style]` overrides may add or replace them. This keeps "what it looks like" in the style, as colors are.
 - The precedent is the ground's `to` ([F08]); the ground keeps its keys unchanged.
-- Gradients are for `path`, `rect` and `disc`. The fixed marks keep their flat colours.
+- Gradients are for `path`, `rect` and `disc`. The fixed marks keep their flat colors.
 
 ### Animating
 
@@ -143,8 +143,8 @@ So a new kind needs Insert defaults and inspector fields, or that check fails. *
 **[B08] A `move` may travel `along` a path.**
 - `along` is path data, or the name of a `path` shape.
   - Path data is translated so its first point is where the shape stands when the move starts. It is written in the frame's pixels, or the group's for a shape in one.
-  - A named shape's outline is followed where it is drawn, so a visible track and its traveller agree. `check` notes a traveller that does not stand at the track's start.
-- The shape's centre travels by distance along the path under the move's `ease`, so speed is even where the curve is tight.
+  - A named shape's outline is followed where it is drawn, so a visible track and its traveler agree. `check` notes a traveler that does not stand at the track's start.
+- The shape's center travels by distance along the path under the move's `ease`, so speed is even where the curve is tight.
 - `orient = true` adds the path's direction to the shape's tilt, so an arrow or a car turns with the road.
 - `along` replaces `to` and `arc` on that move; giving both is an error. `scale`, `size`, `tilt`, `fade` and `gone` work with it.
 - A group's `move` takes `along` too.
@@ -161,7 +161,7 @@ So a new kind needs Insert defaults and inspector fields, or that check fails. *
 - In place of `d`, a path gives `op` and `of`: `op = "subtract"`, `of = ["ring", "bite"]`.
 - `op` is `union`, `subtract`, `intersect` or `exclude`. `of` names two or more `path`, `rect` or `disc` shapes, combined in order.
 - The operands are taken as they stand in each frame, so moving an operand animates the result. Operands are usually hidden.
-- The result is painted with this shape's paint keys and can take `draw` and `clip`. It takes no `at`, `size` or travelling act of its own, because its place is its operands'. It takes `appear` and `exit` for their fade, and `blink`.
+- The result is painted with this shape's paint keys and can take `draw` and `clip`. It takes no `at`, `size` or traveling act of its own, because its place is its operands'. It takes `appear` and `exit` for their fade, and `blink`.
 - Core Graphics does the geometry ([F10]).
 
 ### Editing by hand
@@ -190,7 +190,7 @@ So a new kind needs Insert defaults and inspector fields, or that check fails. *
 
 **[B13] The inspector shows a path's keys.**
 - A `path` pane with `d` as a text field, `box`, `rule`, and `op` and `of` for a boolean.
-- A paint section on `path`, `rect` and `disc` with the keys of [B03], where a paint control chooses a colour, a style's gradient or an inline gradient with its stops and angle.
+- A paint section on `path`, `rect` and `disc` with the keys of [B03], where a paint control chooses a color, a style's gradient or an inline gradient with its stops and angle.
 - Clip in the Arrange pane, as a pop-up of the scene's named outlines.
 - The Acts pane lists `draw`, and a `move`'s `d`, `along` and `orient` with its other keys. Add Act offers `draw`.
 
@@ -198,7 +198,7 @@ So a new kind needs Insert defaults and inspector fields, or that check fails. *
 
 **[B14] `liven still --guides` draws a path's anchors and handles over the frame.**
 - Each anchor is a dot, and each control point is a smaller dot joined to its anchor by a hairline. A move's `along` path is drawn as a hairline too.
-- Guides are drawn in a fixed contrasting colour, not a style role, since they are not part of the scene.
+- Guides are drawn in a fixed contrasting color, not a style role, since they are not part of the scene.
 - `--guides` works with `--at`, `--still` and `--strip`, and is already allowed under `still *`. `draw_frame` gains a `guides` boolean.
 - A model writing beziers blind gets them wrong; one look at the handles shows what the numbers did.
 
@@ -213,7 +213,7 @@ So a new kind needs Insert defaults and inspector fields, or that check fails. *
   - elements `svg` (its `viewBox` becomes the `box`), `g`, `path`, `rect`, `circle`, `ellipse`, `line`, `polyline`, `polygon`, `use`, `defs`, `linearGradient`, `radialGradient` and `clipPath`;
   - the `transform` attribute, flattened into each path's coordinates;
   - `fill`, `stroke`, `stroke-width`, `stroke-linecap`, `stroke-linejoin`, `stroke-dasharray`, `fill-rule` and `opacity`, as attributes or in an inline `style`.
-- Colours come in as hex literals ([F09]), gradients as inline gradients ([B04]), and a `clipPath` as a `clip` ([B09]).
+- Colors come in as hex literals ([F09]), gradients as inline gradients ([B04]), and a `clipPath` as a `clip` ([B09]).
 - What it cannot carry (text, filters, masks, images, stylesheets, animation) is listed by element and count when the import ends. Nothing is dropped silently.
 
 ### Teaching the model
@@ -227,7 +227,7 @@ So a new kind needs Insert defaults and inspector fields, or that check fails. *
 
 ## Open Questions {#open-questions}
 
-- **Does a gradient animate?** A move between two paints (a colour to a colour, or a gradient's stops shifting) is a different feature from a gradient fill. Nothing here decides it, and no act today changes a shape's colour at all. It is the user's call whether colour change belongs in this work or its own.
+- **Does a gradient animate?** A move between two paints (a color to a color, or a gradient's stops shifting) is a different feature from a gradient fill. Nothing here decides it, and no act today changes a shape's color at all. It is the user's call whether color change belongs in this work or its own.
 
 ---
 

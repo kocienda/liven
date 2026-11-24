@@ -1,4 +1,4 @@
-// The words the Settings window shows that need no window to work out: the AI connection's status row, its colour and
+// The words the Settings window shows that need no window to work out: the AI connection's status row, its color and
 // the account behind it; what Test Connection found; the titles of the pop-ups whose items are counts; and the
 // Presets row, its buttons and what Install and Remove say before and after.
 
@@ -11,7 +11,7 @@ public struct ConnectionStatus: Equatable, Sendable {
         case ready
         /// Not ready, and the user can do something about it: red.
         case needed
-        /// Not known yet, or not answering: grey.
+        /// Not known yet, or not answering: gray.
         case unknown
     }
 

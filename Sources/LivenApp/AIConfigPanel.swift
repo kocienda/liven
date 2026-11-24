@@ -334,7 +334,7 @@ final class AIConfigSheet: NSWindowController {
                               showsMode: kind == .claudeCode, unknownTakesEffort: kind == .anthropicAPI)
         let window = NSPanel(contentRect: .zero, styleMask: [.titled], backing: .buffered, defer: true)
         super.init(window: window)
-        let cancel = NSButton(title: "Cancel", target: self, action: #selector(cancelled))
+        let cancel = NSButton(title: "Cancel", target: self, action: #selector(canceled))
         cancel.keyEquivalent = "\u{1b}"
         let ok = NSButton(title: "OK", target: self, action: #selector(accepted))
         ok.keyEquivalent = "\r"
@@ -378,6 +378,6 @@ final class AIConfigSheet: NSWindowController {
         done?(value)
     }
 
-    @objc private func cancelled() { end(nil) }
+    @objc private func canceled() { end(nil) }
     @objc private func accepted() { end(panel.value) }
 }

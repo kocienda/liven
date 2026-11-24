@@ -1,5 +1,5 @@
-// Where a drag snaps: to the frame's edges and centre lines, and to the edges and centres of everything else that is
-// drawn, each axis on its own, when one of the dragged box's edges or its centre comes within reach of one. A guide is
+// Where a drag snaps: to the frame's edges and center lines, and to the edges and centers of everything else that is
+// drawn, each axis on its own, when one of the dragged box's edges or its center comes within reach of one. A guide is
 // drawn along each line a drag snapped to. What is dragged never snaps to itself, to what is inside it or to the
 // groups it is in, whose boxes it is part of.
 
@@ -42,7 +42,7 @@ public enum Snapping {
         return dragged.contains { d in mine.contains(d) || up(d).contains(i) }
     }
 
-    /// A box moved by `dx`, `dy`, snapped on each axis: the move that puts the nearest of its edges and centre on a
+    /// A box moved by `dx`, `dy`, snapped on each axis: the move that puts the nearest of its edges and center on a
     /// line within `reach`, and the guides along the lines it went to. Off reach, the move is as given.
     public static func move(_ box: CGRect, dx: Double, dy: Double, to lines: (xs: [Double], ys: [Double]), reach: Double) -> (dx: Double, dy: Double, guides: [Guide]) {
         var guides: [Guide] = []

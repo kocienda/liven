@@ -77,14 +77,14 @@ public enum AnthropicAPI {
         ],
         [
             "name": "draw_frame",
-            "description": "Draw one moment of the scene as it stands, its last change that read, and see it as an image; with `through`, draw `count` moments from `at` to `through` in one picture, each over its time, to see motion; with `state` in place of `at`, draw the scene as it stands in one of its [state.*] pictures. Changes nothing. Use it to look at your work whenever a change is something to be seen, such as a pose, a direction, a colour or a motion.",
+            "description": "Draw one moment of the scene as it stands, its last change that read, and see it as an image; with `through`, draw `count` moments from `at` to `through` in one picture, each over its time, to see motion; with `state` in place of `at`, draw the scene as it stands in one of its [state.*] pictures. Changes nothing. Use it to look at your work whenever a change is something to be seen, such as a pose, a direction, a color or a motion.",
             "input_schema": [
                 "type": "object",
                 "properties": [
                     "at": ["type": ["number", "string"], "description": "The moment: a time in seconds, or the name of one of the scene's [beats]."],
                     "through": ["type": ["number", "string"], "description": "For a strip of moments: the last, a time in seconds or a beat's name, later than `at`."],
                     "count": ["type": "integer", "minimum": 2, "maximum": 24, "description": "For a strip: how many moments, evenly from `at` to `through`; 8 when not given."],
-                    "guides": ["type": "boolean", "description": "Draw each path's anchors as dots and its control points as smaller dots on hairlines to their anchors, each move's `along` as a hairline, and the path a thing a `frame` formula or a simulation moves takes over the scene, ticked at each frame, over the frame or each frame of a strip, in a colour no style has. False when not given."],
+                    "guides": ["type": "boolean", "description": "Draw each path's anchors as dots and its control points as smaller dots on hairlines to their anchors, each move's `along` as a hairline, and the path a thing a `frame` formula or a simulation moves takes over the scene, ticked at each frame, over the frame or each frame of a strip, in a color no style has. False when not given."],
                     "state": ["type": "string", "description": "Draw the scene as it stands in this state, with no timing: every thing at rest with the state's values. `rest` is the scene as written. Give it in place of `at`; not beside `through`."],
                 ],
                 "additionalProperties": false,
@@ -178,7 +178,7 @@ public enum AnthropicAPI {
             \(ClaudeCode.withholding(withheld, choreographies: choreographies).map { "\n\($0)\n" } ?? "")
             After each change the app reads the scene with the engine and answers with the checker's summary, or with the engine's error and its line; a change that does not read is not saved, so mend it and try again.
 
-            To see a moment of the scene, call draw_frame with a time in seconds or a beat's name, and look at the image it answers with. Whenever your change is something to be seen, such as a pose, a direction or a colour, draw a frame of it and look before you finish. To see motion, give draw_frame `through` as well, and it draws eight moments (or `count`) from `at` to `through` in one picture; whenever your change is motion, draw a strip of it and look before you finish. To see one of the scene's [state.*] pictures, give draw_frame `state` with its name in place of `at`; draw each state's picture and look at it before you look at the motion between them.
+            To see a moment of the scene, call draw_frame with a time in seconds or a beat's name, and look at the image it answers with. Whenever your change is something to be seen, such as a pose, a direction or a color, draw a frame of it and look before you finish. To see motion, give draw_frame `through` as well, and it draws eight moments (or `count`) from `at` to `through` in one picture; whenever your change is motion, draw a strip of it and look before you finish. To see one of the scene's [state.*] pictures, give draw_frame `state` with its name in place of `at`; draw each state's picture and look at it before you look at the motion between them.
 
             \(ClaudeCode.guiding("give draw_frame `guides: true`"))
 

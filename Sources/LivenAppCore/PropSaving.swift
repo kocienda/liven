@@ -1,9 +1,9 @@
 // Save Selection as Prop: what is selected becomes a prop file in `props/` beside the scene, and one edit replaces
 // it in the scene with a use of that prop, so the scene draws the same frames.
 //
-// - Loose shapes, each in no group: the prop's origin is the centre of their box at rest, in whole pixels. Each
+// - Loose shapes, each in no group: the prop's origin is the center of their box at rest, in whole pixels. Each
 //   is copied as written, its note included, with `at` or `corner`, a `fly`'s `from_at` and a `move`'s `to`
-//   rewritten in the prop's space; the use says `at`, that centre. One placed `on` a part is written where it rests.
+//   rewritten in the prop's space; the use says `at`, that center. One placed `on` a part is written where it rests.
 // - One group: its shapes become the prop's as they stand, already in the group's space, and the group's own keys
 //   become the use's. The `[group.<name>]` table goes, and the use takes the group's name as its `id`, so what was
 //   placed by that name still is.
@@ -136,8 +136,8 @@ public struct PropSaving {
             if let id = placed((groups[g] as? [String: Any])?["on"]) { throw Refusal(message: "The group `\(g)` is placed on `\(id)`, and a prop's shape has no `id` to be placed on.") }
         }
 
-        // The prop's origin, for loose shapes: the centre of their box at rest, in whole pixels.
-        var centre = (x: 0.0, y: 0.0)
+        // The prop's origin, for loose shapes: the center of their box at rest, in whole pixels.
+        var center = (x: 0.0, y: 0.0)
         var rests: [Int: SceneLayout.Outline] = [:]
         if group == nil {
             var lo = (x: Double.infinity, y: Double.infinity), hi = (x: -Double.infinity, y: -Double.infinity)
@@ -149,7 +149,7 @@ public struct PropSaving {
                     hi = (max(hi.x, c.x), max(hi.y, c.y))
                 }
             }
-            centre = (((lo.x + hi.x) / 2).rounded(), ((lo.y + hi.y) / 2).rounded())
+            center = (((lo.x + hi.x) / 2).rounded(), ((lo.y + hi.y) / 2).rounded())
         }
 
         // The templates the shapes take, in the order they first do.
@@ -214,7 +214,7 @@ public struct PropSaving {
             func to(_ steps: [SceneFile.Address.Step]) -> SceneFile.Address { SceneFile.Address(base.steps + steps) }
             func shift(_ steps: [SceneFile.Address.Step], _ value: Any?) throws {
                 guard let pair = value as? [Any], pair.count == 2, let x = number(pair[0]), let y = number(pair[1]) else { return }
-                try prop.set([whole(x - centre.x), whole(y - centre.y)], at: to(steps))
+                try prop.set([whole(x - center.x), whole(y - center.y)], at: to(steps))
             }
             for time in timed(table) {
                 if beat(time.value) != nil, let s = time.value as? String { try prop.set("$" + s.trimmingCharacters(in: .whitespaces), at: to(time.steps)) }
@@ -222,7 +222,7 @@ public struct PropSaving {
             if group == nil {
                 if let rest {
                     // Placed `on` a part: written where it rests.
-                    try prop.set([whole(rest.x - centre.x), whole(rest.y - centre.y)], at: to([.key("at")]))
+                    try prop.set([whole(rest.x - center.x), whole(rest.y - center.y)], at: to([.key("at")]))
                 } else {
                     try shift([.key("at")], table["at"])
                 }
@@ -266,7 +266,7 @@ public struct PropSaving {
             }
             note = file.note(at: SceneFile.Address([.key("group"), .key(group)]))
         } else {
-            pairs.append(("at", [whole(centre.x), whole(centre.y)]))
+            pairs.append(("at", [whole(center.x), whole(center.y)]))
             if !with.isEmpty { pairs.append(("with", with)) }
         }
         let count = shapes.count, last = members.max()!

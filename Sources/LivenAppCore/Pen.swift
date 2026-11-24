@@ -52,7 +52,7 @@ public struct Pen: Equatable {
     }
 
     /// The shape's keys, in the space `origin` measures from (the frame's for a scene, the prop's for a prop drawn
-    /// alone): `d` in a box of the outline's bounds, whole pixels, at least one each way, centred where the outline
+    /// alone): `d` in a box of the outline's bounds, whole pixels, at least one each way, centered where the outline
     /// is; nil for fewer than two points.
     public func keys(in origin: SceneLayout.Origin = .frame) -> [(String, Any)]? {
         guard points.count >= 2 else { return nil }

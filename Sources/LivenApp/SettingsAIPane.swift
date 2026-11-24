@@ -1,5 +1,5 @@
 // Settings ▸ AI: which connection the prompt reaches the AI through, and under it that connection's rows on the same
-// grid. A status row, a coloured dot and a short state, with the account in its tooltip; for Claude Code where its
+// grid. A status row, a colored dot and a short state, with the account in its tooltip; for Claude Code where its
 // `claude` was found and the panel of its model, effort and mode, the defaults for new conversations; for the Anthropic
 // API the key, kept in the Keychain, and the panel of its model and effort; and Test
 // Connection, which sends one small request and says how long the reply took, or what went wrong, in one line.

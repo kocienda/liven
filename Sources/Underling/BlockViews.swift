@@ -3,7 +3,7 @@
 import AppKit
 import QuartzCore
 
-/// The dot a block's header leads with: the only colour on the header and its only signal of state.
+/// The dot a block's header leads with: the only color on the header and its only signal of state.
 final class UnderlingDotView: NSView {
     enum State: Equatable { case running, done, failed, caution, none }
 
@@ -37,16 +37,16 @@ final class UnderlingDotView: NSView {
     }
 
     override func updateLayer() {
-        let colour: NSColor
+        let color: NSColor
         switch state {
-        case .running: colour = tokens.accent
-        case .done: colour = tokens.good
-        case .failed: colour = tokens.danger
-        case .caution: colour = tokens.caution
-        case .none: colour = tokens.faint
+        case .running: color = tokens.accent
+        case .done: color = tokens.good
+        case .failed: color = tokens.danger
+        case .caution: color = tokens.caution
+        case .none: color = tokens.faint
         }
         effectiveAppearance.performAsCurrentDrawingAppearance {
-            layer?.backgroundColor = colour.cgColor
+            layer?.backgroundColor = color.cgColor
         }
     }
 
@@ -794,7 +794,7 @@ final class UnderlingDiffSheet: NSView {
 
     override func draw(_ dirtyRect: NSRect) {
         guard !lines.isEmpty else {
-            draw("No change", mark: "", at: pad, colour: tokens.muted)
+            draw("No change", mark: "", at: pad, color: tokens.muted)
             return
         }
         for (index, line) in lines.enumerated() {
@@ -805,31 +805,31 @@ final class UnderlingDiffSheet: NSView {
             case .removed:
                 tokens.danger.withAlphaComponent(0.14).setFill()
                 band.fill()
-                draw(line.text, mark: "\u{2212}", at: y, colour: tokens.text, markColour: tokens.danger)
+                draw(line.text, mark: "\u{2212}", at: y, color: tokens.text, markColor: tokens.danger)
             case .added:
                 tokens.good.withAlphaComponent(0.14).setFill()
                 band.fill()
-                draw(line.text, mark: "+", at: y, colour: tokens.text, markColour: tokens.good)
+                draw(line.text, mark: "+", at: y, color: tokens.text, markColor: tokens.good)
             case .same:
-                draw(line.text, mark: "", at: y, colour: tokens.muted)
+                draw(line.text, mark: "", at: y, color: tokens.muted)
             case .gap:
                 let words = line.skipped == 1 ? "1 unchanged line" : "\(line.skipped) unchanged lines"
-                draw("\u{22EF} \(words)", mark: "", at: y, colour: tokens.faint)
+                draw("\u{22EF} \(words)", mark: "", at: y, color: tokens.faint)
             }
         }
     }
 
-    private func draw(_ text: String, mark: String, at y: CGFloat, colour: NSColor, markColour: NSColor? = nil) {
+    private func draw(_ text: String, mark: String, at y: CGFloat, color: NSColor, markColor: NSColor? = nil) {
         let margin = font.pointSize * 1.6
         if !mark.isEmpty {
             NSString(string: mark).draw(at: NSPoint(x: pad, y: y + 1),
-                                        withAttributes: [.font: font, .foregroundColor: markColour ?? colour])
+                                        withAttributes: [.font: font, .foregroundColor: markColor ?? color])
         }
         let style = NSMutableParagraphStyle()
         style.lineBreakMode = .byTruncatingTail
         let rect = NSRect(x: pad + margin, y: y + 1, width: max(0, bounds.width - margin - 2 * pad), height: row)
         NSString(string: text).draw(with: rect, options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine],
-                                    attributes: [.font: font, .foregroundColor: colour, .paragraphStyle: style])
+                                    attributes: [.font: font, .foregroundColor: color, .paragraphStyle: style])
     }
 }
 

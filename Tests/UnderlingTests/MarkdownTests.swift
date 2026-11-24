@@ -67,7 +67,7 @@ final class MarkdownTests: XCTestCase {
         XCTAssertEqual(table.columns, 3)
     }
 
-    func testInlineMarksBecomeFacesColoursAndLinks() {
+    func testInlineMarksBecomeFacesColorsAndLinks() {
         let tokens = UnderlingTokens.standard
         let text = UnderlingMarkdownStyle.attributed(UnderlingMarkdown.blocks(reply)[1], tokens: tokens)
         let string = text.string as NSString

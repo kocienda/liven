@@ -48,7 +48,7 @@ final class StyleTextTests: XCTestCase {
         XCTAssertTrue(tug.contains("\nblue = \"#3b82f6\"\nblue-dark = \"#1d4fb8\"\n"))
         XCTAssertTrue(tug.contains("\n[shadow]\ndy = -10.0\nblur = 30.0\nalpha = 0.55\n"))
         XCTAssertTrue(tug.hasSuffix("[type]\nfont = \"IBMPlexSans-Bold\"\n"))
-        XCTAssertFalse(tug.contains("to = "), "a ground with one colour writes no `to`")
+        XCTAssertFalse(tug.contains("to = "), "a ground with one color writes no `to`")
     }
 
     func testAStyleIsNamedByAFileByALibraryNameOrByTheSceneDrawnInIt() throws {

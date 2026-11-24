@@ -1,6 +1,6 @@
 // The list a completion offers, in a panel of its own under the caret's line: rows grouped under their sections, each
 // with a small looping preview, the name in the entry's face and its one line in the muted tone, the highlighted row
-// on the selection colour. It never takes focus from the entry; the entry's keys move the highlight and accept, and a
+// on the selection color. It never takes focus from the entry; the entry's keys move the highlight and accept, and a
 // click on a row accepts it. Previews are asked of the provider once per section, name and size, off the main thread,
 // so one name under two sections draws two previews; the highlighted row loops its frames on the panel's timer, from
 // its first each time the highlight moves to it, and every other row shows the one frame its provider calls its rest.

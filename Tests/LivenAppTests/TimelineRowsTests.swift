@@ -113,7 +113,7 @@ final class TimelineRowsTests: XCTestCase {
         XCTAssertEqual(lone.bars.map(\.label), ["accent"])
     }
 
-    func testANamedMovesBarIsLabelledWithTheMoveAndStandsForItsUse() throws {
+    func testANamedMovesBarIsLabeledWithTheMoveAndStandsForItsUse() throws {
         let text = "size = [400, 400]\nend = 3\n\n[[shape]]\nkind = \"rect\"\nat = [200, 200]\nsize = [100, 60]\nenter = \"pop\"\naccent = [\"shake\", { at = 2, tilt = 5 }, { move = \"shake\", at = 2.5 }]\n"
         let row = try XCTUnwrap(try rows(text).first)
         XCTAssertEqual(row.bars.map(\.label), ["pop", "shake 1", "accent 2", "shake 3"])
@@ -187,7 +187,7 @@ final class TimelineRowsTests: XCTestCase {
         XCTAssertEqual(rows[3].gates.map(dots), [["0 1.0", "1 1.25", "2 1.75"]])
     }
 
-    func testADotThatWouldCrowdItsNeighbourIsNotShown() {
+    func testADotThatWouldCrowdItsNeighborIsNotShown() {
         let blink = TimelineBar(act: "blink", move: nil, entry: nil, label: "blink", kind: .gating, start: 1, end: 2, dark: [
             SceneSchedule.Span(start: 1, end: 1.25), SceneSchedule.Span(start: 1.75, end: 2),
         ])

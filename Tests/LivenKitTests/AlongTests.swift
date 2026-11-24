@@ -3,7 +3,7 @@ import XCTest
 
 /// A `move` that travels `along` a path: path data laid from where the thing stands, or a `path` shape followed where
 /// it is drawn; by distance under the move's curve; turned with the path by `orient`; on a group too; held where the
-/// canvas reads it; the note `check` gives a traveller off its track's start; and what it refuses.
+/// canvas reads it; the note `check` gives a traveler off its track's start; and what it refuses.
 final class AlongTests: XCTestCase {
     let package = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
     var url: URL { package.appendingPathComponent("Examples/hello.toml") }
@@ -12,7 +12,7 @@ final class AlongTests: XCTestCase {
         try XCTUnwrap(try loadDrawing(text: "size = [400, 300]\nend = 5\n" + text, at: url) as? Scene)
     }
 
-    /// A small rect, the traveller, at `at`, with `acts`.
+    /// A small rect, the traveler, at `at`, with `acts`.
     private func dot(_ acts: String, at: String = "[100, 100]") -> String {
         "\n[[shape]]\nkind = \"rect\"\nid = \"dot\"\nat = \(at)\nsize = [10, 10]\nshadow = false\n\(acts)\n"
     }
@@ -85,7 +85,7 @@ final class AlongTests: XCTestCase {
         XCTAssertEqual(end.y, 200, accuracy: 1e-6)
         XCTAssertFalse(s.summary.contains { $0.hasPrefix("note: things that jump") })
 
-        // A traveller in a group rides the track in the frame, its place written in the group's space.
+        // A traveler in a group rides the track in the frame, its place written in the group's space.
         let grouped = try scene(road + "\n[group.cart]\nat = [100, 0]\nscale = 2\n" + dot("in = \"cart\"\nmove = { at = 1, dur = 1, along = \"road\", ease = \"linear\" }", at: "[0, 75]"))
         let rider = try place(grouped, 1.5, "shape[1]")
         XCTAssertEqual(rider.x, 200, accuracy: 0.5)

@@ -54,7 +54,7 @@ public extension Style {
         return lines.joined(separator: "\n") + "\n"
     }
 
-    /// A gradient's value as TOML: a colour, a number, a flag, or its stops.
+    /// A gradient's value as TOML: a color, a number, a flag, or its stops.
     private static func value(_ v: Any) -> String {
         switch v {
         case let s as String: return quoted(s)

@@ -62,7 +62,7 @@ So what is wanted is the viewer, with no audio in it, built as the first stage o
 
 **[B09] Styles come from a folder the user chooses once; props and bindings follow the command.** My call on each, the user's to overrule. Styles: an app-wide "Styles Folder" setting, kept in the app's defaults, passed as `styles:`; with none set a scene gets the built-in look, and a scene naming a style that cannot be found says so [B08]. This stands in for the library, whose home is still the earlier brief's open question and is stage 7's. Props: `props/` beside the scene, the engine's default [F05]. Bindings: a scene that needs cells is opened leniently, as `liven check` opens it, so it draws with stand-in rects [F05], and File has "Choose Bindings…" to give the document a `.bind.json`, remembered for that file.
 
-**[B10] Export is three menu commands, each with progress and cancel.** "Export Movie…" (ProRes 4444 with alpha), "Export Frames…" (a folder of PNGs with alpha) and "Export Frame…" (the frame on screen as one PNG), the formats the engine writes today and the earlier brief's [B12]. They run off the main thread under a sheet with a progress bar and a Cancel button. For that, `writeFrames` and `writeMovie` take an optional callback, called per frame with the count done and answering whether to go on [F03]; with none given they behave as now, so `liven` and `vids` are untouched. A cancelled export removes what it wrote.
+**[B10] Export is three menu commands, each with progress and cancel.** "Export Movie…" (ProRes 4444 with alpha), "Export Frames…" (a folder of PNGs with alpha) and "Export Frame…" (the frame on screen as one PNG), the formats the engine writes today and the earlier brief's [B12]. They run off the main thread under a sheet with a progress bar and a Cancel button. For that, `writeFrames` and `writeMovie` take an optional callback, called per frame with the count done and answering whether to go on [F03]; with none given they behave as now, so `liven` and `vids` are untouched. A canceled export removes what it wrote.
 
 **[B11] The app is built the way Phraso is.** `briefs/liven-brief.md`'s [B15], now due: an executable target `LivenApp` in `Package.swift` (a target `Liven` cannot sit beside `liven`); `Scripts/bundle-app.sh` after Phraso's, giving `Liven.app`, ad hoc signed, with `--debug` and `--out`; `App/Info.plist` and `App/AppIcon.icns`; and `Liven.xcodeproj` sharing that plist and icon [F07]. The icon is drawn by Liven from a scene kept in the repo, by a shell script after Phraso's `make-icon.sh` (`liven still`, `sips`, `iconutil`); no Python.
 
@@ -85,7 +85,7 @@ So what is wanted is the viewer, with no audio in it, built as the first stage o
 - **The library, and a style or prop browser.** Stage 7's. The styles folder of [B09] is a setting, not a library.
 - **Other export formats.** H.264, HEVC and GIF remain the earlier brief's open question; the viewer exports what the engine writes [B10].
 - **SwiftUI, and Phraso's view code.** Phraso's build shape and document class are the model [B11]; its views are not copied.
-- **Notarizing, a licence and a release.** "Distributed like Tug" is still `briefs/liven-brief.md`'s open question; the bundle is ad hoc signed [B11].
+- **Notarizing, a license and a release.** "Distributed like Tug" is still `briefs/liven-brief.md`'s open question; the bundle is ad hoc signed [B11].
 - **A command-line change.** `liven`'s verbs and arguments stay as they are.
 
 ---

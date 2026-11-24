@@ -11,7 +11,7 @@ final class GuidesTests: XCTestCase {
         try XCTUnwrap(try loadDrawing(text: "size = [400, 300]\nend = 3\n" + text, at: url) as? Scene)
     }
 
-    /// A curve written in a 100 box, drawn 200 by 100 at the frame's centre: x doubles about it and y keeps its scale.
+    /// A curve written in a 100 box, drawn 200 by 100 at the frame's center: x doubles about it and y keeps its scale.
     private let curve = "\n[[shape]]\nkind = \"path\"\nid = \"wave\"\nd = \"M 0 50 C 25 0 75 100 100 50\"\nbox = [100, 100]\nat = [200, 150]\nsize = [200, 100]\n"
 
     private func assertPoint(_ p: CGPoint?, _ x: Double, _ y: Double, file: StaticString = #filePath, line: UInt = #line) {
@@ -36,7 +36,7 @@ final class GuidesTests: XCTestCase {
     }
 
     func testATiltAndAGroupPlaceThePoints() throws {
-        // Turned a quarter: the start, 100 left of the centre, is 100 above it.
+        // Turned a quarter: the start, 100 left of the center, is 100 above it.
         let turned = try scene(curve + "tilt = 90\n").guides(at: 0)
         assertPoint(turned.paths[0].subpaths[0][0].anchor, 200, 50)
         // In a group at [50, 20]: the shape's place is in the group's space.
@@ -98,7 +98,7 @@ final class GuidesTests: XCTestCase {
         return Array(data[i..<i + 3])
     }
 
-    func testTheGuidesAreDrawnOverTheFrameInTheirOwnColourAtAnyScale() throws {
+    func testTheGuidesAreDrawnOverTheFrameInTheirOwnColorAtAnyScale() throws {
         let s = try scene(curve + "stroke = \"#ffffff\"\ncolor = \"#ffffff\"\n")
         let plain = try s.image(at: 0, scale: 1, ground: true)
         let off = try s.image(at: 0, scale: 1, ground: true, guides: false)

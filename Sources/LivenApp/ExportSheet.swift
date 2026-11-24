@@ -92,7 +92,7 @@ final class ExportSheet: NSWindow {
 
 /// The Size and Background an exported frame is written with, under a save panel: 1×, 2×, or Custom with one side
 /// typed in pixels and the other following, the pixels that makes said beside it, and whether the ground is drawn,
-/// greyed where the style draws none. The panel is not accepted while the size is one that cannot be written. Made
+/// grayed where the style draws none. The panel is not accepted while the size is one that cannot be written. Made
 /// with no frame, for a folder of scenes that need not be one size, it says the size in words and leaves each
 /// scene's own limit to the export.
 final class ExportOptionsView: NSView, NSTextFieldDelegate, NSOpenSavePanelDelegate {

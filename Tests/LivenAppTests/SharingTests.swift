@@ -103,7 +103,7 @@ final class SharingTests: XCTestCase {
         let file = try SceneFile(text: original)
         XCTAssertEqual(Sharing.fields(of: ["shape[0]", "shape[8]"], in: file).map(\.key), ["color", "radius", "fill", "stroke", "stroke_width", "cap", "join", "dash"])
         XCTAssertEqual(Sharing.fields(of: ["shape[8]", "shape[7]"], in: file).map(\.key), ["color", "radius"])
-        // A rect's paint and a window's colour are shared as a colour; two rects share a paint.
+        // A rect's paint and a window's color are shared as a color; two rects share a paint.
         XCTAssertEqual(Sharing.fields(of: ["shape[0]", "shape[7]"], in: file).first { $0.key == "color" }?.control, .color)
         XCTAssertEqual(Sharing.fields(of: ["shape[0]", "shape[8]"], in: file).first { $0.key == "color" }?.control, .paint)
         XCTAssertEqual(Sharing.fields(of: ["shape[7]", "shape[6]", "shape[0]"], in: file).map(\.key), ["color"])
@@ -134,7 +134,7 @@ final class SharingTests: XCTestCase {
         for thing in ["shape[0]", "shape[6]", "shape[8]"] as [SceneFile.Address] {
             XCTAssertEqual(file.value(at: SceneFile.Address(thing.steps + [.key("color")])) as? String, "red")
         }
-        // The cable had its template's colour and gains a line; the other two had their own, which change.
+        // The cable had its template's color and gains a line; the other two had their own, which change.
         XCTAssertEqual(text.components(separatedBy: "\n").count, original.components(separatedBy: "\n").count + 1)
         XCTAssertEqual(file.value(at: "template.cable.color") as? String, "white")
         XCTAssertEqual(file.value(at: "shape[1].color") as? String, nil)

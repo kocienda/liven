@@ -51,19 +51,19 @@ final class GradientTests: XCTestCase {
         XCTAssertEqual(px(110, 130), px(290, 130))
     }
 
-    func testStopsPlaceEachColour() throws {
+    func testStopsPlaceEachColor() throws {
         let px = try pixels(try scene(shape("color = { stops = [[0, \"#ff0000\"], [0.5, \"#ffffff\"], [1, \"#0000ff\"]] }")))
         near(px(200, 150), [255, 255, 255])
         near(px(101, 150), [255, 0, 0])
         near(px(298, 150), [0, 0, 255])
     }
 
-    func testARadialGradientRunsFromTheCentreToTheEdge() throws {
+    func testARadialGradientRunsFromTheCenterToTheEdge() throws {
         let px = try pixels(try scene(shape("color = { from = \"#ffffff\", to = \"#000000\", radial = true }", kind: "disc")))
         near(px(200, 150), [255, 255, 255])
         near(px(298, 150), [0, 0, 0], within: 16)
         near(px(200, 198), [0, 0, 0], within: 16)
-        // The same distance out along the box's shape is the same colour.
+        // The same distance out along the box's shape is the same color.
         near(px(250, 150), px(150, 150), within: 2)
     }
 
@@ -81,7 +81,7 @@ final class GradientTests: XCTestCase {
         near(px(298, 150), [0, 0, 255])
     }
 
-    /// A style's gradient by name, its colours roles of the palette the scene's overrides give; the scene's own
+    /// A style's gradient by name, its colors roles of the palette the scene's overrides give; the scene's own
     /// gradient beside it, and one that replaces the style's whole.
     func testAStylesGradientIsNamedAndTheScenesOverridesAddOrReplaceThem() throws {
         let styles = FileManager.default.temporaryDirectory.appendingPathComponent("liven-gradient-\(UUID().uuidString)")
@@ -119,16 +119,16 @@ final class GradientTests: XCTestCase {
         func message(_ keys: String) -> String {
             do { _ = try scene(shape(keys)); return "" } catch { return "\(error)" }
         }
-        XCTAssertTrue(message("color = \"sunset\"").hasPrefix("`shape[0].color`: no colour or gradient `sunset` in style `tug`"), message("color = \"sunset\""))
+        XCTAssertTrue(message("color = \"sunset\"").hasPrefix("`shape[0].color`: no color or gradient `sunset` in style `tug`"), message("color = \"sunset\""))
         XCTAssertEqual(message("color = { from = \"red\" }"), "`shape[0].color.to` is missing")
         XCTAssertEqual(message("color = { from = \"red\", to = \"blue\", stops = [[0, \"red\"], [1, \"blue\"]] }"), "`shape[0].color.stops` beside `from` and `to`: a gradient gives one or the other")
         for stops in ["[[0, \"red\"]]", "[[0.5, \"red\"], [0.2, \"blue\"]]", "[[0, \"red\"], [2, \"blue\"]]", "[\"red\", \"blue\"]"] {
-            XCTAssertEqual(message("color = { stops = \(stops) }"), "`shape[0].color.stops` is a list of [place, colour] pairs, places from 0 to 1 in order, at least two", stops)
+            XCTAssertEqual(message("color = { stops = \(stops) }"), "`shape[0].color.stops` is a list of [place, color] pairs, places from 0 to 1 in order, at least two", stops)
         }
-        XCTAssertEqual(message("color = { from = \"red\", to = \"blue\", radial = true, angle = 45 }"), "`shape[0].color.angle` is for a linear gradient; a radial one runs from the centre out")
+        XCTAssertEqual(message("color = { from = \"red\", to = \"blue\", radial = true, angle = 45 }"), "`shape[0].color.angle` is for a linear gradient; a radial one runs from the center out")
         XCTAssertEqual(message("color = { from = \"red\", to = \"blue\", spin = 1 }"), "`shape[0].color.spin` is not a key here (known: angle, from, radial, stops, to)")
-        XCTAssertTrue(message("color = { from = \"red\", to = \"nope\" }").contains("no colour `nope`"))
-        XCTAssertEqual(message("color = 3"), "`shape[0].color` is a colour, a gradient's name, or a gradient table")
+        XCTAssertTrue(message("color = { from = \"red\", to = \"nope\" }").contains("no color `nope`"))
+        XCTAssertEqual(message("color = 3"), "`shape[0].color` is a color, a gradient's name, or a gradient table")
     }
 
     /// The pairs a gradient is written as read back as the same gradient.

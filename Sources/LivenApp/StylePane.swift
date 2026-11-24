@@ -2,7 +2,7 @@
 // Shadow, Motion and Type, and Revert to Style and Save as New Style…. Each control writes one key of the scene's own
 // `[style]` (`Styling`), saved at once, and never the style file. A value the scene overrides wears a dot, and its
 // row's menu puts that one back; a section's Reset removes the section's overrides. For a scene the app cannot write
-// the controls are greyed under the line the Document pane shows.
+// the controls are grayed under the line the Document pane shows.
 
 import AppKit
 import LivenAppCore
@@ -23,7 +23,7 @@ import UniformTypeIdentifiers
     }
 
     /// The tab's panes for `doc`. `why` is the reason its controls write nothing, or nil; `edit` makes and saves a
-    /// change, and `track` shows one a colour well is in the middle of.
+    /// change, and `track` shows one a color well is in the middle of.
     static func panes(_ doc: Document, why: String?, edit: @escaping (Edit) -> Void, track: @escaping (Edit) -> Void) -> [NSView] {
         guard doc.scene != nil else { return [PaneStack("Style", [paneNote(why ?? "The scene did not open.")])] }
         let writable = why == nil
@@ -332,8 +332,8 @@ final class StyleRow: NSView, Refreshing, Enabling {
     @objc private func resetChosen(_ sender: Any?) { reset() }
 }
 
-/// A colour as its hex beside a well. The field writes on Return, Tab or leaving; the well shows the colour as it
-/// is dragged and writes it once. `get` gives nil for a colour the look does not have.
+/// A color as its hex beside a well. The field writes on Return, Tab or leaving; the well shows the color as it
+/// is dragged and writes it once. `get` gives nil for a color the look does not have.
 final class ColorEntry: NSView, Refreshing {
     init(get: @escaping () -> String?, placeholder: String = "", wellWidth: CGFloat = Pane.well.width, wellStyle: NSColorWell.Style = .expanded,
          set: @escaping (String) -> Void, track: @escaping (String) -> Void) {

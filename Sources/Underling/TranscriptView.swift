@@ -4,7 +4,7 @@
 import AppKit
 
 public final class UnderlingTranscriptView: NSView {
-    /// Its type and colour. Given new ones, every row is drawn again from the transcript last shown.
+    /// Its type and color. Given new ones, every row is drawn again from the transcript last shown.
     public var tokens: UnderlingTokens {
         didSet {
             follow.slack = Double(tokens.followSlack)

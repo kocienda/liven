@@ -33,7 +33,7 @@ final class CastTests: XCTestCase {
 
     func exists(_ url: URL) -> Bool { FileManager.default.fileExists(atPath: url.path) }
 
-    /// A small image of one colour, in the format its extension names.
+    /// A small image of one color, in the format its extension names.
     @discardableResult
     func image(_ url: URL, gray: CGFloat = 0.5) throws -> URL {
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)

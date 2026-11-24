@@ -7,7 +7,7 @@
 // Liven's keys: Return makes a new line and Shift-Return (or ⌘Return) sends; Escape or ⌘. stops a request. A prompt
 // sent while a request runs waits its turn, and a plus beside the square sends it so. ⌘↑ at the start of the text and
 // ⌘↓ at its end, or ⌥↑ and ⌥↓ anywhere, walk the prompts sent before (`PromptHistory`). Under the entry is its toolbar,
-// with a chip at its centre, the connection in use in capitals over its model, effort and mode, which opens the panel
+// with a chip at its center, the connection in use in capitals over its model, effort and mode, which opens the panel
 // that sets them for the scene, and the send button at its trailing end, a square to stop while a request
 // runs. With no connection ready, the entry gives way to one line and a button to the AI settings.
 
@@ -409,8 +409,8 @@ final class PromptTextView: UnderlingEntryTextView {
     }
 }
 
-/// The prompt's buttons, round and filled as Tug's are: an arrow on the accent colour to send, a square on red to
-/// stop, a plus on the accent colour to queue.
+/// The prompt's buttons, round and filled as Tug's are: an arrow on the accent color to send, a square on red to
+/// stop, a plus on the accent color to queue.
 final class SubmitButton: NSButton {
     static let side: CGFloat = 28
     enum Kind { case send, stop, queue }

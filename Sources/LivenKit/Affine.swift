@@ -8,12 +8,12 @@ import Foundation
 extension Scene {
     /// The point of a shape's box that its `at` places and that its tilt, scale and skew act about.
     enum Pivot: Equatable {
-        /// One of the nine named points: shares of the box from its centre, each -0.5, 0 or 0.5 (y grows down).
+        /// One of the nine named points: shares of the box from its center, each -0.5, 0 or 0.5 (y grows down).
         case named(String, Double, Double)
-        /// Pixels from the box's centre, whatever its size.
+        /// Pixels from the box's center, whatever its size.
         case offset(Double, Double)
 
-        /// Where it is in a box `w` by `h`, in px from the box's centre.
+        /// Where it is in a box `w` by `h`, in px from the box's center.
         func resolve(w: Double, h: Double) -> (x: Double, y: Double) {
             switch self {
             case .named(_, let ux, let uy): return (ux * w, uy * h)
@@ -30,7 +30,7 @@ extension Scene {
     /// The nine named pivots, `center` first, for an editor to offer.
     public static var pivotNames: [String] { pivots.map(\.0) }
 
-    /// Where a `pivot` value, as a file writes it, stands in a box `w` by `h`, in px from the box's centre: zero for
+    /// Where a `pivot` value, as a file writes it, stands in a box `w` by `h`, in px from the box's center: zero for
     /// none and for a value that is no pivot.
     public static func pivotPoint(_ value: Any?, w: Double, h: Double) -> CGPoint {
         guard let value, let p = try? pivot(Table(["pivot": value], path: "")) else { return .zero }
@@ -41,7 +41,7 @@ extension Scene {
     /// A shape's `pivot`; nil where it gives none, and nil for `"center"`, which is no pivot at all.
     static func pivot(_ t: Table) throws -> Pivot? {
         guard let v = t.values["pivot"] else { return nil }
-        let refusal = LivenError("\(t.here("pivot")) is one of \(pivots.map(\.0).joined(separator: ", ")), or [dx, dy] in px from the box's centre")
+        let refusal = LivenError("\(t.here("pivot")) is one of \(pivots.map(\.0).joined(separator: ", ")), or [dx, dy] in px from the box's center")
         if let name = v as? String {
             guard let p = pivots.first(where: { $0.0 == name }) else { throw refusal }
             return p.0 == "center" ? nil : .named(p.0, p.1, p.2)
@@ -69,7 +69,7 @@ extension Scene {
         return (one, nil)
     }
 
-    /// `T(x, y) · R(tilt) · K(skew) · S · T(-pivot)`: what takes a point of the thing's box, about its centre, into
+    /// `T(x, y) · R(tilt) · K(skew) · S · T(-pivot)`: what takes a point of the thing's box, about its center, into
     /// the space it is written in. `S` is a shape's true scale `sx`, `sy`, and a group's own scale `w`, `h`.
     static func placement(_ p: Pose, group: Bool) -> CGAffineTransform {
         let rad = Double.pi / 180
@@ -98,6 +98,6 @@ extension Scene.Pose {
     /// No matrix, and none of its own true scale, skew or pivot: drawn and outlined by today's translate and turn.
     var isPlain: Bool { matrix == nil && sx == 1 && sy == 1 && skewX == 0 && skewY == 0 && px == 0 && py == 0 }
 
-    /// What takes a point of its box, about its centre, into the frame.
+    /// What takes a point of its box, about its center, into the frame.
     func frameMatrix(group: Bool) -> CGAffineTransform { matrix ?? Scene.placement(self, group: group) }
 }

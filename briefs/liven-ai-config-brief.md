@@ -53,7 +53,7 @@ The user's direction: **"We may need to bring over the Tug way of configuring th
 **[B05] One panel, the same three controls as Tug's, built in AppKit.** No SwiftUI, by the project's rule.
 - **Title:** the summary line ("Opus 5.5 · High · Auto") and one line saying what the panel applies to.
 - **Model:** a list (`NSTableView`). Each row has the display name over its description, a check on the current one, and older models folded behind a *Show Older Models* button.
-- **Effort:** a stepped `NSSlider` with tick marks at only the levels the current model supports, labelled under it, with [F09]'s description of the level beneath.
+- **Effort:** a stepped `NSSlider` with tick marks at only the levels the current model supports, labeled under it, with [F09]'s description of the level beneath.
 - **Mode:** an `NSSegmentedControl` of Default · Accept Edits · Plan · Auto · Bypass, with [F09]'s description beneath. Bypass carries a one-line warning beneath it in the caution tone while chosen.
 
 The panel's logic needs no window and lives in `LivenAppCore`, tested in `Tests/LivenAppTests/`: the catalog, folding older models, which effort levels a model supports, clamping effort down on a model change, the summary line, and the arguments each choice writes.
@@ -72,7 +72,7 @@ The panel's logic needs no window and lives in `LivenAppCore`, tested in `Tests/
 | Auto | `auto` |
 | Bypass | `bypassPermissions` |
 
-Liven's allow list ([B01]) is passed in every mode, so its own verbs never ask. Auto is the default for new conversations: it lets a reasonable call through, such as the `grep` in [F02], without a prompt, and still refuses a dangerous one. Accept Edits stays available for anyone who wants today's behaviour. Bypass is offered because Tug offers it, with the warning in [B05].
+Liven's allow list ([B01]) is passed in every mode, so its own verbs never ask. Auto is the default for new conversations: it lets a reasonable call through, such as the `grep` in [F02], without a prompt, and still refuses a dangerous one. Accept Edits stays available for anyone who wants today's behavior. Bypass is offered because Tug offers it, with the warning in [B05].
 
 **[B09] Settings ▸ AI holds the defaults for new conversations; a chip under the entry sets this scene's.**
 - **Settings ▸ AI:** under Claude Code, the panel replaces the Model pop-up, titled as Tug's is, "Defaults for new conversations. Existing ones keep their settings."

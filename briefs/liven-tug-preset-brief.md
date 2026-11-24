@@ -28,7 +28,7 @@ This is the last of four briefs from that review. It lands after `liven-score-br
 
 **[F04] `pile`'s frames are inside the frame gate.** `short-layout`'s overture is a posted Short drawn by `./check-frames`, which must print `1149 frames, 0 differ` (`CLAUDE.md`, `briefs/overture-app-brief.md` [F10]). **(verified from the docs; the gate itself is run by every arc)**
 
-**[F05] The nudge is what acts cannot say.** Every act (`fly`, `appear`, `move`, `tuck`, `exit`, `blink`, `type`) is timed on its own shape; none responds to another shape arriving. Each window's nudge is a push away from the window that just landed, by direction between their centres, decaying over 0.14 s (`Pile.pose`). The other parts have act equivalents: `fly` for the flights, `move` to a slot, `exit` for the thrown-clear, `appear` for the numerals. **(verified by reading; no rewrite was attempted)**
+**[F05] The nudge is what acts cannot say.** Every act (`fly`, `appear`, `move`, `tuck`, `exit`, `blink`, `type`) is timed on its own shape; none responds to another shape arriving. Each window's nudge is a push away from the window that just landed, by direction between their centers, decaying over 0.14 s (`Pile.pose`). The other parts have act equivalents: `fly` for the flights, `move` to a slot, `exit` for the thrown-clear, `appear` for the numerals. **(verified by reading; no rewrite was attempted)**
 
 **[F06] The timeline shows `pile` as a line, not rows.** A `choreography = "pile"` scene is a `Pile`, not a `Scene`, with no schedule; the timeline shows no rows and one line saying so, and plays and scrubs it (`briefs/liven-timeline-brief.md` [B15], [F11]). **(verified)**
 
@@ -56,7 +56,7 @@ This is the last of four briefs from that review. It lands after `liven-score-br
 
 *Settled while building it (2026-11-21):* `Pile` checks nothing about its times' order, so there is no time a drag writes that the engine refuses; the drags keep within what it draws instead (no window takes off before 0, `snap` not before 0, `until` not before `snap`, `fade` not under 0), and anything else the engine says about an edited file reaches the bar through the one edit path as every scene's edit does. A window is no thing on the canvas, so a click on its bar or its name selects that bar alone; Delete refuses ("A pile's windows and times are moved, not removed"), the arrows move it, and its markers keep their names. Without an `end`, the Document pane shows a pile no End field.
 
-**[B08] The nudge is recorded as Bingo's first case, and Bingo stays deferred.** Bingo is the language the user named after Director's Lingo. What it is for is behaviour acts and beats cannot express, and `pile`'s nudge is the first concrete instance: a shape that answers another shape's arrival, by their positions, after the fact [F05]. `docs/liven.md`'s choreography section records it as that, so the case is waiting when the language is taken up. Nothing of a language is designed or built here.
+**[B08] The nudge is recorded as Bingo's first case, and Bingo stays deferred.** Bingo is the language the user named after Director's Lingo. What it is for is behavior acts and beats cannot express, and `pile`'s nudge is the first concrete instance: a shape that answers another shape's arrival, by their positions, after the fact [F05]. `docs/liven.md`'s choreography section records it as that, so the case is waiting when the language is taken up. Nothing of a language is designed or built here.
 
 ---
 
@@ -66,7 +66,7 @@ This is the last of four briefs from that review. It lands after `liven-score-br
 - **Rewriting `pile` as shapes and acts.** Rejected [B06].
 - **Removing a kind, a look or `pile` from the engine, or changing the no-style fallback.** Rejected: it would move posted frames and break `vids` [B03].
 - **Changing `liven`'s `styles/overture` default.** It is the command's, used by `vids`, and stays [F02].
-- **Distribution, signing and a licence.** The user has set them aside; a preset makes the published app's contents a choice, which is all this brief does toward it.
+- **Distribution, signing and a license.** The user has set them aside; a preset makes the published app's contents a choice, which is all this brief does toward it.
 
 ---
 

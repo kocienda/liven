@@ -28,7 +28,7 @@ This is the second of four briefs from that review. It lands after `liven-score-
 **[F01] Settings is a toolbar tab view of two panes, laid out as a stack.** `SettingsWindowController` (`Sources/LivenApp/SettingsWindow.swift`) is an `NSTabViewController` with `tabStyle = .toolbar`, `toolbarStyle = .preference`, panes General and AI, and a window `[.titled, .closable]` with an autosaved frame. Seen in the built app on 2026-11-21:
 - the window is one fixed size, far taller than either pane, with a large empty area under each;
 - labels ("Library folder:", "Connect through:", "Path:", "Model:") stand above or beside their controls with no shared column;
-- the library is the word "None" over a Choose… button and a greyed "Use No Library";
+- the library is the word "None" over a Choose… button and a grayed "Use No Library";
 - help text is printed with literal backticks (`` `styles` ``, `` `[style] name` ``);
 - the AI pane heads its Claude Code section with "Signed in as <address> · Max" in bold;
 - the empty Path field has keyboard focus when the pane opens;
@@ -48,13 +48,13 @@ This is the second of four briefs from that review. It lands after `liven-score-
 
 **[B01] Every Settings pane is a form on a grid, sized to its content.** Each pane is an `NSGridView`: labels in the first column, right-aligned, ending in a colon; controls in the second, sharing one leading edge; a checkbox or a group of radios takes its label from its own title. The window is a fixed width (about 540 pt), not resizable, and animates to each pane's own height when its toolbar item is chosen; the window title is the pane's name, as now. Nothing has keyboard focus when the window opens. These are the conventions of the Mac's own apps' settings, and they are the things [F01] lists as missing.
 
-**[B02] Help text is small, secondary, plain, and under the control it explains.** Small system type in the secondary label colour, in the control column, wrapped to it, written as a sentence a user reads, with no code formatting and no backticks. A pane carries a line of help only where a control's effect is not plain from its label.
+**[B02] Help text is small, secondary, plain, and under the control it explains.** Small system type in the secondary label color, in the control column, wrapped to it, written as a sentence a user reads, with no code formatting and no backticks. A pane carries a line of help only where a control's effect is not plain from its label.
 
 **[B03] Settings has four panes: General, Timeline, Export and AI.** Few panes, each with several controls, rather than a pane per setting:
 - **General.** *Library:* a path pop-up (`NSPathControl`, pop-up style) showing the folder's icon and name, whose menu holds the folder, Choose…, Reveal in Finder and No Library, replacing the label and two buttons. *New scenes:* the canvas size and frame rate New writes, as pop-ups of the size table and of [B07]'s rates; the look New writes joins them when `liven-tug-preset-brief.md` gives Liven a look of its own, and its Presets row joins this pane then too.
 - **Timeline.** Ruler units (seconds, frames, timecode) and the onion skin's count and step, from `liven-score-brief.md`, kept in step with the View menu as the inspector's visibility is; and whether a drag snaps (beats, acts' ends, the playhead), Command still suspending it for one drag.
 - **Export.** The movie format a movie export starts on, and Export Folder's choice of frames or movie, the two remembered today [F02].
-- **AI.** "Connect through:" with its two radios on the grid. Under it, for the chosen connection: a status row, a coloured dot and a short state ("Signed in · Max", "Not signed in", "No key"), with the account's address in the row's tooltip, not in a heading; for Claude Code, its path as a path control showing where `claude` was found, with Choose…, and the Model pop-up; for the API, the key in a secure field with "Stored in your Keychain" beneath, and the Model pop-up. "Test Connection" shows a spinner while it runs and then, beside it, a checkmark and the time the reply took, or the error in one line.
+- **AI.** "Connect through:" with its two radios on the grid. Under it, for the chosen connection: a status row, a colored dot and a short state ("Signed in · Max", "Not signed in", "No key"), with the account's address in the row's tooltip, not in a heading; for Claude Code, its path as a path control showing where `claude` was found, with Choose…, and the Model pop-up; for the API, the key in a secure field with "Stored in your Keychain" beneath, and the Model pop-up. "Test Connection" shows a spinner while it runs and then, beside it, a checkmark and the time the reply took, or the error in one line.
 
 The panel's own toggles (inspector, library, timeline folded, its height) stay in the View menu and are not repeated in Settings: they are window state, not preferences.
 

@@ -66,7 +66,7 @@ A prop's shapes read each other by their own ids, as `in` and `on` do.
 - **What dragging a shape writes when its `at` is a formula over `pose`.** The drag could write the resting `at` the acts start from and leave the formula alone, which is what the user would expect of a spark; that needs the resting place and the formula to be two keys, where [B04] has the formula on `at` itself. Either the formula moves to a key of its own (`offset = "= fall(…)"`), or the drag stays refused as in the first arc. It decides the syntax, so it is the first thing to settle.
 - **What the timeline shows for a kept value.** It has no start and no end [F04]. A mark on the shape's row that it carries a formula may be all that is true to say.
 - **Whether `Guides` and the onion skin need anything.** Both draw from a frame at a time and should follow for free [F03], but a formula's path through space is not an `along` track and will not be drawn as one.
-- **How far reading another shape reaches.** Inside a group, across a prop's edge by `<use>/<id>`, and whether a copy of an `each` reads its neighbour (`at(i - 1)`), which is what a chain or a trail wants.
+- **How far reading another shape reaches.** Inside a group, across a prop's edge by `<use>/<id>`, and whether a copy of an `each` reads its neighbor (`at(i - 1)`), which is what a chain or a trail wants.
 
 ---
 

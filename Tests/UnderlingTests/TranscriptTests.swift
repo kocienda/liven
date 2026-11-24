@@ -14,7 +14,7 @@ final class TranscriptTests: XCTestCase {
         turn.appendText("Done.")
         turn.appendText(" It is 72 now.")
         turn.finish(.finished, at: sent.addingTimeInterval(42.3), tokens: 12_345)
-        var stopped = Turn(prompt: "And the colour", sent: sent.addingTimeInterval(60))
+        var stopped = Turn(prompt: "And the color", sent: sent.addingTimeInterval(60))
         stopped.startTool(ToolCall(id: "tool-2", name: "Bash", target: "liven check"))
         stopped.finish(.stopped, at: sent.addingTimeInterval(65))
         var failed = Turn(prompt: "Again", sent: sent.addingTimeInterval(70))
@@ -68,7 +68,7 @@ final class TranscriptTests: XCTestCase {
         transcript.begin("Make it blue", at: sent)
         for event: TurnEvent in [
             .model("claude-opus-5-5"),
-            .thinking(""), .thinking("Blue is "), .thinking("a colour."),
+            .thinking(""), .thinking("Blue is "), .thinking("a color."),
             .toolStarted(id: "t1", name: "Edit"),
             // A tool started twice, as a stream and its whole message both say, is one call.
             .toolStarted(id: "t1", name: "Edit"),
@@ -84,7 +84,7 @@ final class TranscriptTests: XCTestCase {
         let turn = transcript.turns[0]
         XCTAssertEqual(turn.model, "claude-opus-5-5")
         XCTAssertEqual(turn.blocks.map(\.kind), [
-            .thinking("Blue is a colour."),
+            .thinking("Blue is a color."),
             .tool(ToolCall(id: "t1", name: "Edit", target: "a.liven", input: #"{"file_path":"/s/a.liven"}"#, result: "saved", state: .done)),
             .text("Made it blue."),
         ])

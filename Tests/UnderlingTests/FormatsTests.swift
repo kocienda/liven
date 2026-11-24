@@ -72,11 +72,11 @@ final class FormatsTests: XCTestCase {
 
     func testTheWaveIsWhiteInTheDarkAndTheAccentInTheLight() throws {
         func resolved(_ name: NSAppearance.Name) throws -> NSColor? {
-            var colour: NSColor?
+            var color: NSColor?
             try XCTUnwrap(NSAppearance(named: name)).performAsCurrentDrawingAppearance {
-                colour = UnderlingTokens.standard.wave.usingColorSpace(.sRGB)
+                color = UnderlingTokens.standard.wave.usingColorSpace(.sRGB)
             }
-            return colour
+            return color
         }
         XCTAssertEqual(try resolved(.darkAqua), NSColor.white.usingColorSpace(.sRGB))
         var accent: NSColor?

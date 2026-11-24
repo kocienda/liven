@@ -34,7 +34,7 @@ final class SceneFileEditTests: XCTestCase {
 
     // MARK: set
 
-    func testSetReplacesALeafAndLeavesItsNeighbours() throws {
+    func testSetReplacesALeafAndLeavesItsNeighbors() throws {
         let f = try edit(chirp, "fly = { land = \"plug\", from = [0, 420], flight = 0.5 }",
                                 "fly = { land = 2.5, from = [0, 420], flight = 0.5 }") { try $0.set(2.5, at: "group.cable.fly.land") }
         XCTAssertEqual(f.value(at: "group.cable.fly.land") as? Double, 2.5)
