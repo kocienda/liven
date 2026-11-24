@@ -14,6 +14,8 @@ swift run liven check Examples/hello.toml
 swift run liven still Examples/hello.toml --out /tmp/hello.png --at 2.6
 swift run liven render Examples/hello.toml --movie /tmp/hello.mov
 swift run liven check Examples/chirp.toml            # the worked example of groups, props, anchors, blink and type
+swift run liven check Examples/props/phone.toml      # a prop file, drawn standing alone
+swift run liven still Examples/props/phone.toml --out /tmp/phone.png --at 1.1 --size 400 --with water=orange
 swift run liven render Examples/hello.toml --movie /tmp/hello.mp4 --codec h264
 ```
 
@@ -194,9 +196,54 @@ its place.
 [motion]   flight, tuck, clear, move (seconds), spin (the take-off tilt, in resting tilts)
 [type]     font (a face's PostScript name; IBM Plex Sans Bold by default, `system` for Apple's system bold)
 [gradient.<name>]  from, to | stops; angle | radial: a blend a path, rect or disc names as its color or stroke
+[drawing]  height, line, detail, edge, edge_offset, [[drawing.size]]: the widths a line, a detail line and the light edge are drawn at, by the size a thing is drawn
 ```
 
 `pattern = "none"` leaves the frames transparent wherever no shape is.
+
+`[drawing]` says how wide lines are drawn, by the height a thing is drawn
+at. A shape names a width as `stroke_width = "line"` (an outline) or
+`"detail"` (a line inside an outline), and the light edge (`edge = true`,
+under "Paint") takes its width and offset from here. The top-level values
+are the large register, at `height`; each `[[drawing.size]]` row is the
+values at a smaller height, and between two rows a value is drawn in
+proportion to the height. The built-in values are these:
+
+```toml
+[drawing]
+height = 240              # the height in px the values below are drawn at: the large register
+line = 6                  # an outline's line
+detail = 4                # a line inside an outline
+edge = 4                  # the light edge's width
+edge_offset = [3, 3.5]    # the light edge's offset, right and down, in px
+
+[[drawing.size]]          # the values at a smaller height; each row's height is below `height`
+height = 96
+line = 4
+edge = 2.5
+edge_offset = [2, 2.5]
+
+[[drawing.size]]
+height = 48
+line = 3
+edge = 2
+edge_offset = [1.5, 2]
+
+[[drawing.size]]
+height = 24
+line = 2
+edge = 1.5
+edge_offset = [1, 1.5]
+```
+
+A row may leave out `detail`, `edge` and `edge_offset`: each is then the
+row's `line` times the top-level value over the top-level `line`. A style's
+`[drawing]` overrides the built-in values key by key, and its `size` rows,
+when it gives any, replace the built-in rows whole. `liven check` refuses an
+unknown key, a value at or below 0, an `edge_offset` that is not two
+numbers, a row at or above `height`, and two rows of one height. A thing
+outside a prop is drawn at the top-level values; how a prop's size chooses
+its widths is under "Props".
 
 A scene overrides its style under `[style]`, key by key, and those overrides
 win over whatever style is named, on the command line too. A gradient is the
@@ -227,7 +274,7 @@ swift run liven style Examples/chirp.toml --style liven   # the scene's override
 ```
 
 A file of only a style's keys (`name`, `ground`, `palette`, `shadow`,
-`motion`, `type`, `gradient`) is a style; any other file is a scene. `--style` is for a
+`motion`, `type`, `gradient`, `drawing`) is a style; any other file is a scene. `--style` is for a
 scene: given with a style's name or file, it is refused.
 
 `liven take <scene> <name> --library <dir>` copies the library's prop or
@@ -964,7 +1011,7 @@ fly = { land = 0.5, from = [1000, 0], flight = 0.5 }
 The entry becomes a group and the prop's shapes as its children, where the
 entry stands, so the prop keeps its place in the draw order. Beside `prop`,
 `id` and `with`, the use takes what a group takes (`at`, `tilt`, `scale`,
-`in`, `on`, `fit`, `hide`, `lock`, `clock`, `fly`, `appear`, `move`, `accent`, `exit`, `blink`). The group is
+`in`, `on`, `fit`, `hide`, `lock`, `clock`, `fly`, `appear`, `move`, `accent`, `exit`, `blink`), and `size`, the height it is drawn at, for a prop that states its `height` ("A prop's sizes" below). The group is
 named by `id`, or `<prop>#1`, `<prop>#2`, … for the uses of a prop that give
 none; `liven check` lists it as `group phone (prop phone)`.
 
@@ -980,7 +1027,8 @@ from 0, the moment it starts, and placed in the scene with its use's
 `clock = { start = 0.9 }`, which runs everything inside from there ("Clocks"
 below); with no clock its times are the scene's. A prop's shape cannot carry `in`, `on`, `prop` or
 `tuck`, which belong to the scene that uses it, and a prop file holds only
-`about`, `params`, `template` and `shape`. `about` is the prop's note, which
+`about`, `params`, `template`, `shape`, `bingo`, and the `height`, `lines`
+and `form` of its sizes (below). `about` is the prop's note, which
 the app's Cast shows and the assistant reads; it draws nothing. A prop's
 shape may carry an `id`, which its other shapes' `clip`, `of` and `along`
 name as they would in a scene; each use has its own, which the scene knows
@@ -1014,6 +1062,148 @@ use's `clock` comes with it, as its `with` does, so beside a scene the prop
 plays on its use's clock; alone, on the frame's. A
 time that names a beat nothing supplies reads as 0 there, where a scene
 would refuse it, and the drawing's `env.missingBeats` lists it.
+
+The command draws a prop file the same way. `liven check`, `still` and
+`render` given a prop file (a `.toml` in a folder named `props`, or one
+with `[params]`) draw one use of it alone, in the built-in look unless
+`--style` names another. `--size <px>` is the use's `size`, and `--with
+<name>=<value>`, given once a param, sets its `with`: a value that reads as
+a number is one, `true` and `false` are a flag, and anything else is a
+word. A prop takes its values only by `--with` and its props folder is its
+own, so `--bind`, `--data`, `--words` and `--props` are refused for one, as
+are `--state` and `--still`, which a prop has none of; `--size` and
+`--with` are refused for a scene.
+
+```bash
+swift run liven check Examples/props/phone.toml
+swift run liven still Examples/props/phone.toml --out /tmp/phone.png --at 1.1 --with water=orange
+swift run liven check props/lock.toml --size 96 --style styles/carved.toml   # a style with an `edge` role
+```
+
+#### A prop's sizes
+
+A prop drawn small should not be its large drawing shrunk: its lines go
+hairline-thin and its details turn to noise. A prop says how it is drawn by
+size with three keys of its own. `height` is the height in its own pixels
+its full drawing is made at. `lines = "scale"` makes its lines follow the
+use's scale (the default, `"frame"`, keeps every line the width it is
+written, whatever the scale). And each `[form.<name>]` is a smaller drawing
+of the same thing, its own `height` and the height a use is `under` when it
+takes the form, with its own `[[form.<name>.shape]]`; its templates, params
+and `bingo` are the file's. A shape of any form may carry `shed_below`, the
+height a use is under when the shape is left out.
+
+```toml
+# props/lock.toml
+about = "a lock"
+height = 240              # the full form's design height, in the prop's px
+lines = "scale"           # its lines follow the use's scale (the default is "frame")
+
+[[shape]]                 # the full form: the body, drawn with an outline and the light edge
+id = "body"
+kind = "rect"
+color = "blue"
+stroke = "ink"
+stroke_width = "line"
+edge = true
+radius = 20
+at = [0, 40]
+size = [200, 160]
+
+[[shape]]                 # the shackle
+kind = "arc"
+angles = [-90, 90]
+stroke = "ink"
+stroke_width = "line"
+at = [0, -40]
+size = [120, 160]
+
+[[shape]]                 # the keyhole, a detail a small use leaves out
+kind = "disc"
+color = "ink"
+shed_below = 160
+at = [0, 30]
+size = [24, 24]
+
+[form.small]
+height = 48               # this form's design height
+under = 80                # chosen for a use under 80 px tall
+
+[[form.small.shape]]
+kind = "rect"
+color = "blue"
+stroke = "ink"
+stroke_width = "line"
+radius = 5
+at = [0, 8]
+size = [40, 32]
+
+[form.mark]
+height = 24
+under = 32
+
+[[form.mark.shape]]
+kind = "rect"
+color = "blue"
+radius = 3
+at = [0, 4]
+size = [20, 16]
+```
+
+A use asks for its height with `size`, a number of pixels:
+
+```toml
+size = [800, 400]
+
+[style.palette]
+edge = "#fff4d6"           # the light edge's color: a role `edge = true` needs
+
+[[shape]]
+prop = "lock"
+at = [200, 200]
+size = 240                # the full form, at its design height
+
+[[shape]]
+prop = "lock"
+at = [500, 200]
+size = 96                 # the full form at 0.4, its keyhole shed, its lines 4 px
+
+[[shape]]
+prop = "lock"
+at = [700, 200]
+size = 48                 # the small form, at its own height
+```
+
+The use's height is its `size`; with none, a prop that states `height` and
+a use with a one-number `scale` is `height × scale` tall. The form drawn is
+the one with the smallest `under` above that height, or the full form where
+none is; the use's scale is then its height over the form's `height` (a
+`scale` chooses a smaller form by the full form's height, and is turned into
+the form's). A use with no height known (a `fit`, or a prop with no
+`height`) is drawn in its full form with nothing shed. A `size` beside
+`scale` or `fit`, or on a prop with no `height`, is refused, as is a kept
+shape whose `clip`, `trace`, `of` or move's `along` names one `shed_below`
+left out. Standing alone with a size, a form's shapes are at their
+addresses in its table, `form.small.shape[0]` onward.
+
+The lines follow the style's `[drawing]` ("A style"). In a prop with
+`lines = "scale"` and a `height`, a shape drawn at height `H` has the
+line, edge and edge offset the style gives at `H`, and never thinner than
+its own scaled down; in one with no `height` its lines are simply scaled.
+With the built-in values, a shape with `stroke_width = "line"` and
+`edge = true` in the lock above is drawn:
+
+| Use `size` | Form | Scale | Line | Edge width | Edge offset |
+|---|---|---|---|---|---|
+| 240 | full | 1 | 6 | 4 | [3, 3.5] |
+| 96 | full | 0.4 | 4 | 2.5 | [2, 2.5] |
+| 48 | small | 1 | 3 | 2 | [1.5, 2] |
+| 24 | mark | 1 | 2 | 1.5 | [1, 1.5] |
+
+A `dash`, a `core_width` and a rect's `radius` follow the scale with the
+line. In a prop with `lines = "frame"`, the default, every line is drawn at
+the width it is written; its light edge takes the style's edge at the
+prop's height where it states one.
 
 In the app a prop is made, kept and edited without writing its file by
 hand: "Save Selection as Prop…" writes one from shapes of a scene, the
@@ -1979,6 +2169,10 @@ does not read. A formula that breaks at some frame names its use:
 | `symbol` | `name`, `color`, `weight` | an SF Symbol in one color |
 | `text` | `text`, `font`, `tracking`, `align` and the paint keys | a line of type as tall as the box, in the style's face or the one `font` names; see "Text and fonts" below |
 | `picture` | `path` | an image file beside the scene file, or beside the prop file for one a prop names: any format ImageIO reads, such as PNG, JPEG or HEIC |
+| `line` | `from`, `to` and the paint keys but `color` and `fill` | a straight line from `from` to `to`, in the space `at` is written in; see "Lines, arcs, polygons and stars" below |
+| `arc` | `angles`, `close` and the paint keys | part of the ellipse in the box, from `angles[0]` to `angles[1]` degrees clockwise from 12 o'clock, open or closed by `close` |
+| `polygon` | `sides` and the paint keys | a regular polygon of `sides` corners in the box, the first at 12 o'clock, filled in `color` (blue) |
+| `star` | `points`, `inner` and the paint keys | a star of `points` points in the box, the first at 12 o'clock, its inner corners at `inner` of the way out, filled in `color` (blue) |
 
 Every shape also takes the keys that place and time it (`at` or `corner`,
 `size`, `tilt`, `skew`, `pivot`, `opacity`, `in`, `on`, `clip`, the acts)
@@ -2067,8 +2261,8 @@ this way.
 #### A path built from other shapes
 
 In place of `d`, a path may give `op` and `of`, and its outline is built from
-other shapes' outlines: `of` names two or more `path`, `rect` or `disc` shapes
-by `id`, and `op` combines them in order, the first with the second, that with
+other shapes' outlines: `of` names two or more shapes with an outline (`liven
+shapes` lists them) by `id`, and `op` combines them in order, the first with the second, that with
 the third, and so on.
 
 | `op` | Leaves |
@@ -2106,15 +2300,18 @@ turning or morphing one animates the result; they are usually hidden, and a
 hidden one still counts. The result is painted by its own paint keys and
 takes `draw`, `clip` (and can be what another shape clips to), `appear` and
 `exit` for their fade, `blink`, `hide` and `lock`. It has no place of its own,
-since its place is its operands': `at`, `corner`, `size`, `in`, `on`, `fly`,
-`move`, `tuck` and `accent` are errors on it, a move cannot travel `along`
-it, and the canvas does not drag it. `liven check` names an `of` that names
+since its place is its operands': `at`, `corner`, `size`, `skew`, `pivot`,
+`on`, `fly`, `move`, `tuck`, `accent`, `frame` and `physics` are errors on
+it, a move cannot travel `along` it, and the canvas does not drag it. It may
+stand in a group or in a prop: with `in`, or as a prop's shape, it is drawn
+where its operands are, which stand in that group, and the group's fade and
+`hide` reach it. `liven check` names an `of` that names
 no shape, names a kind with no outline, or names the path itself, directly or
 through another path built by `op`. Core Graphics does the geometry.
 
 #### Paint
 
-`path`, `rect` and `disc` share the keys that paint an outline:
+`path`, `rect`, `disc`, `text`, `line`, `arc`, `polygon` and `star` share the keys that paint an outline:
 
 | Key | Is | Default |
 |---|---|---|
@@ -2172,6 +2369,117 @@ the three with `fill = false`, and no `stroke` is stroked in the style's
 `ink`, since an outline with no paint at all would draw nothing. With none of
 these keys a `rect` and a `disc` draw exactly as they always have: filled, with
 no outline.
+
+Three more keys draw the Carved manner's lines (`docs/carved.md`):
+
+| Key | Is | Default |
+|---|---|---|
+| `edge` | `true` draws the light edge: the outline again in the palette's `edge` color, offset right and down by the style's `edge_offset`, behind every shape of the group or prop use it is in | `false` |
+| `core` | a second, narrower line run down the stroke, in its own paint, with the stroke's cap, join and dash: a tube drawn as one shape | none |
+| `core_width` | the core's width, a number or `line` or `detail` | half the stroke's |
+
+`stroke_width` and `core_width` may name a width of the style's `[drawing]`,
+`"line"` for an outline or `"detail"` for a line inside one, in place of a
+number ("A style"). The light edge is stroked at the style's `edge` width,
+or at the shape's own stroke width where it has no fill (an open line), with
+the shape's cap and join, clipped as the shape is, faded with it and cut to
+what its `draw` has revealed. Each edge in a group or prop use is drawn just
+before that group's first shape, so no edge lies over a neighboring part,
+and the light falls from one side however the thing is turned. A shape with
+an `edge` needs the role `edge` in the palette, which the Carved styles
+give; `liven check` refuses one the palette lacks. A `core` needs a stroke
+(`liven check` refuses one on a shape with none), and a `core_width` at or
+above the stroke's.
+
+```toml
+[style.palette]
+edge = "#fff4d6"
+peony = "#e8657a"
+
+[[shape]]                  # a neck as one tube: an ink line with a peony core, and the light edge behind it
+kind = "path"
+d = "M 0 100 C 20 40 60 20 100 0"
+box = [100, 100]
+stroke = "ink"
+stroke_width = 18
+core = "peony"
+core_width = 10
+edge = true
+at = [540, 960]
+size = [300, 300]
+```
+
+#### Lines, arcs, polygons and stars
+
+Four kinds are written by numbers rather than path data. Each is an outline
+painted by the paint keys, as a `path` is, so it takes a stroke, a `draw`, an
+`edge` and a `core`, and may be clipped to, traced and combined by `op`.
+
+A `line` runs from `from` to `to`, each a point in the space `at` would be
+written in: the frame's, or its group's or prop's. It is placed by its ends,
+so `at`, `corner`, `size` and `tilt` are errors on it, as are two ends at one
+point; the engine stands it at their midpoint, its length its width and its
+direction its tilt, so a move, a `frame` formula or an act moves and turns
+it as any shape. It has no fill: it is stroked in `ink` unless its `stroke`
+says otherwise. On the canvas a line is dragged by its ends; it is not
+resized or turned there, and its ends are typed in the inspector.
+
+```toml
+[[shape]]
+kind = "line"
+from = [240, 960]
+to = [840, 760]
+stroke_width = "line"
+draw = { at = 0.5, dur = 0.8 }
+```
+
+An `arc` is part of the ellipse inscribed in its box, from `angles[0]` to
+`angles[1]` in degrees, 0 at 12 o'clock and growing clockwise; the second is
+past the first, and the sweep is at most 360. `close` leaves it open
+(`none`, the default), closes it with a `chord`, or runs it through the
+center as a `pie`. An open arc has no fill unless it gives a `color`, as a
+`path`.
+
+```toml
+[[shape]]
+kind = "arc"
+angles = [-90, 90]          # the top half, from 9 o'clock to 3
+stroke = "ink"
+at = [540, 960]
+size = [400, 400]
+
+[[shape]]
+kind = "arc"
+angles = [0, 120]
+close = "pie"
+color = "amber"
+at = [540, 1400]
+size = [300, 300]
+```
+
+A `polygon` is regular, its `sides` corners (a whole number, 3 to 64) on the
+ellipse inscribed in its box, the first at 12 o'clock. A `star` has `points`
+points (2 to 64) on that ellipse, the first at 12 o'clock, between them
+inner corners on the same ellipse scaled by `inner` (0.05 to 0.95, 0.4 by
+default). Both fill in `color`, blue by default, as a `rect` does.
+
+```toml
+[[shape]]
+kind = "polygon"
+sides = 6
+color = "teal"
+at = [340, 960]
+size = [240, 240]
+
+[[shape]]
+kind = "star"
+points = 5
+inner = 0.45
+color = "yellow"
+stroke = "ink"
+at = [740, 960]
+size = [240, 240]
+```
 
 #### Text and fonts
 

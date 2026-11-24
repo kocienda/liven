@@ -35,6 +35,10 @@ public enum Inserting {
         "symbol": ([("name", "star.fill"), ("color", "white")], .pair(240, 240)),
         "text": ([("text", "Text"), ("color", "white")], .pair(400, 120)),
         "picture": ([], .one(0)),
+        "line": ([("stroke", "ink")], .pair(300, 300)),
+        "arc": ([("angles", [-90, 90]), ("stroke", "ink")], .pair(300, 300)),
+        "polygon": ([("sides", 6), ("color", "blue")], .pair(300, 300)),
+        "star": ([("points", 5), ("color", "yellow")], .pair(300, 300)),
     ]
 
     /// What a kind needs from outside the table.
@@ -91,6 +95,10 @@ public enum Inserting {
         case "symbol": return "star"
         case "text": return "textformat"
         case "picture": return "photo"
+        case "line": return "line.diagonal"
+        case "arc": return "rainbow"
+        case "polygon": return "hexagon"
+        case "star": return "star.leadinghalf.filled"
         default: return "square"
         }
     }
@@ -123,6 +131,13 @@ public enum Inserting {
         keys += start.keys
         if kind == "text", let font = given.font { keys.append(("font", font)) }
         let at = given.at ?? (x: width / 2, y: height / 2)
+        if kind == "line" {
+            // A line is placed by its two ends, level, as long as its box is wide, about where `at` would be.
+            let half = Double(whole(150))
+            keys.append(("from", [Int((at.x - half).rounded()), Int(at.y.rounded())]))
+            keys.append(("to", [Int((at.x + half).rounded()), Int(at.y.rounded())]))
+            return keys
+        }
         keys.append(("at", [Int(at.x.rounded()), Int(at.y.rounded())]))
         keys.append(("size", size))
         return keys

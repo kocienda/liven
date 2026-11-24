@@ -101,7 +101,7 @@ final class SharingTests: XCTestCase {
 
     func testThingsShareTheFieldsTheyAllHaveByKeyAndControl() throws {
         let file = try SceneFile(text: original)
-        XCTAssertEqual(Sharing.fields(of: ["shape[0]", "shape[8]"], in: file).map(\.key), ["color", "radius", "fill", "stroke", "stroke_width", "cap", "join", "dash"])
+        XCTAssertEqual(Sharing.fields(of: ["shape[0]", "shape[8]"], in: file).map(\.key), ["color", "radius", "fill", "stroke", "stroke_width", "cap", "join", "dash", "edge", "core", "core_width"])
         XCTAssertEqual(Sharing.fields(of: ["shape[8]", "shape[7]"], in: file).map(\.key), ["color", "radius"])
         // A rect's paint and a window's color are shared as a color; two rects share a paint.
         XCTAssertEqual(Sharing.fields(of: ["shape[0]", "shape[7]"], in: file).first { $0.key == "color" }?.control, .color)

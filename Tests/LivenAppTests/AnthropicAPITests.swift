@@ -191,6 +191,24 @@ final class AnthropicAPITests: XCTestCase {
         XCTAssertEqual(tools.file.text, original)
     }
 
+    func testTheToolsSaveAPropFile() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("liven-prop-tools-\(UUID().uuidString)/props")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder.deletingLastPathComponent()) }
+        let prop = folder.appendingPathComponent("phone.toml")
+        let package = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        try FileManager.default.copyItem(at: package.appendingPathComponent("Examples/props/phone.toml"), to: prop)
+        var tools = SceneTools(file: try SceneFile(contentsOf: prop), options: OpenOptions())
+        let saved = tools.run("replace_in_scene", ["old": "water = \"blue\"", "new": "water = \"teal\""])
+        XCTAssertFalse(saved.isError, saved.answer)
+        XCTAssertTrue(saved.answer.hasPrefix("Saved. The checker reads it as:"), saved.answer)
+        XCTAssertTrue(try String(contentsOf: prop, encoding: .utf8).contains("water = \"teal\""))
+        let broken = tools.run("replace_in_scene", ["old": "[params]", "new": "wobble = 3\n\n[params]"])
+        XCTAssertTrue(broken.isError)
+        XCTAssertTrue(broken.answer.hasPrefix("Not saved: the engine refuses it"), broken.answer)
+        XCTAssertFalse(try String(contentsOf: prop, encoding: .utf8).contains("wobble"))
+    }
+
     /// A frame is drawn from the scene as the loop holds it, at a time in seconds or a beat's name, and changes nothing.
     func testDrawFrameDrawsByTimeAndByBeat() throws {
         var tools = try tools()

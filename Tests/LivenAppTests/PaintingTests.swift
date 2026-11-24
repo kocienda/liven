@@ -81,9 +81,12 @@ final class PaintingTests: XCTestCase {
     }
 
     func testThePaintFieldsAreThePaintKeys() {
-        for kind in ["path", "rect", "disc"] {
-            XCTAssertEqual(ShapeFields.of(kind).filter { $0.control == .paint }.map(\.key), ["color", "stroke"], kind)
+        // The fill's paint, the stroke's and the core's.
+        for kind in ["path", "rect", "disc", "arc", "polygon", "star"] {
+            XCTAssertEqual(ShapeFields.of(kind).filter { $0.control == .paint }.map(\.key), ["color", "stroke", "core"], kind)
         }
+        // A line has no fill.
+        XCTAssertEqual(ShapeFields.of("line").filter { $0.control == .paint }.map(\.key), ["stroke", "core"])
         XCTAssertNil(ShapeFields.of("path").first { $0.key == "color" }?.fallback)
         XCTAssertEqual(ShapeFields.of("rect").first { $0.key == "color" }?.fallback, "blue")
     }

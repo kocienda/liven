@@ -64,13 +64,19 @@ final class InsertingTests: XCTestCase {
                 case .success(let s): scene = s
                 case .failure(let f): XCTFail("\(kind.name) at \(width): \(f)\n\(text)"); continue
                 }
-                // The keys are the kind's own and the ones every shape takes, in the order kind, its own, at, size.
+                // The keys are the kind's own and the ones every shape takes, in the order kind, its own, at, size;
+                // a line's own end with its two ends, which place it.
                 let file = try XCTUnwrap(scene.file)
                 let keys = try XCTUnwrap(Inserting.keys(of: kind.name, width: Double(width), height: Double(height), given: given(kind.name))).map(\.0)
                 XCTAssertEqual(keys.first, "kind")
-                XCTAssertEqual(Array(keys.suffix(2)), ["at", "size"])
-                XCTAssertTrue(keys.dropFirst().dropLast(2).allSatisfy(kind.keys.contains), "\(kind.name): \(keys)")
-                XCTAssertEqual(file.value(at: "shape[0].at") as? [Int], [width / 2, 540])
+                if kind.name == "line" {
+                    XCTAssertEqual(Array(keys.suffix(2)), ["from", "to"])
+                    XCTAssertTrue(keys.dropFirst().allSatisfy(kind.keys.contains), "\(kind.name): \(keys)")
+                } else {
+                    XCTAssertEqual(Array(keys.suffix(2)), ["at", "size"])
+                    XCTAssertTrue(keys.dropFirst().dropLast(2).allSatisfy(kind.keys.contains), "\(kind.name): \(keys)")
+                    XCTAssertEqual(file.value(at: "shape[0].at") as? [Int], [width / 2, 540])
+                }
                 if ["mark", "wave", "crop"].contains(kind.name) {
                     // A live mark, a wave and a crop move while they stand: the scene plays, and is given its `end`.
                     XCTAssertEqual(file.value(at: "end") as? Int, 4, kind.name)
@@ -108,6 +114,18 @@ final class InsertingTests: XCTestCase {
         XCTAssertNil(Inserting.keys(of: "crop", width: 1080, height: 1080))
         XCTAssertNil(Inserting.keys(of: "picture", width: 1080, height: 1080))
         XCTAssertNil(Inserting.keys(of: "hexagon", width: 1080, height: 1080))
+    }
+
+    func testInsertingALineWritesItsEnds() throws {
+        let keys = try XCTUnwrap(Inserting.keys(of: "line", width: 1080, height: 1920, given: Inserting.Given(at: (540, 960))))
+        XCTAssertEqual(keys.map(\.0), ["kind", "stroke", "from", "to"])
+        XCTAssertEqual(keys[2].1 as? [Int], [390, 960])
+        XCTAssertEqual(keys[3].1 as? [Int], [690, 960])
+        let (text, _) = try inserted("line", on: SceneText.new(width: 1080, height: 1920), width: 1080, height: 1920)
+        XCTAssertFalse(text.contains("at = "), text)
+        let url = folder.appendingPathComponent("line.toml")
+        try text.write(to: url, atomically: true, encoding: .utf8)
+        if case .failure(let f) = SceneLoad.load(url, bindings: bindings) { XCTFail("\(f)") }
     }
 
     func testAnInsertGoesAfterTheLastShapeAndLeavesAnEndTheFileSays() throws {

@@ -35,6 +35,11 @@ public struct ShapeFrame {
     public var hand = false
     /// The paint a move or an accent has reached, over what the shape was written with; nil draws it as written.
     var tint: Tint? = nil
+    /// How many times as wide its lines are drawn as written: 1 but in a prop whose lines follow its scale.
+    public var lines = 1.0
+    /// How many times its corners' radii are drawn as written: the use's scale where the lines follow it and the
+    /// shape is built at its size in the frame, else 1.
+    public var geometry = 1.0
 }
 
 /// One kind of thing a scene can put on screen. The vocabulary is the list in `ShapeKinds`; a new mark is a new
@@ -95,6 +100,10 @@ public enum ShapeKinds {
         ShapeKind(name: "rect", summary: "a round rect, filled in `color` and stroked in `stroke` if given", keys: ["radius"] + Paint.keys) { try Block($0, $1, disc: false) },
         ShapeKind(name: "disc", summary: "an ellipse, filled in `color` and stroked in `stroke` if given", keys: Paint.keys) { try Block($0, $1, disc: true) },
         ShapeKind(name: "path", summary: "any outline, as SVG path data in `d`, written in `box` (the size where none) and scaled to the size; filled with `color` by `rule` and stroked in `stroke`, or with neither a line in `ink`; or, with `op` and `of`, the union, subtraction, intersection or exclusion of other shapes' outlines", keys: ["d", "box", "rule", "op", "of"] + Paint.keys) { try PathShape($0, $1) },
+        ShapeKind(name: "line", summary: "a straight line from `from` to `to`, in the space `at` is written in", keys: ["from", "to"] + Paint.keys.filter { $0 != "color" && $0 != "fill" }) { try LineShape($0, $1) },
+        ShapeKind(name: "arc", summary: "part of the ellipse in the box, from `angles[0]` to `angles[1]` degrees clockwise from 12 o'clock, open or closed by `close`", keys: ["angles", "close"] + Paint.keys) { try ArcShape($0, $1) },
+        ShapeKind(name: "polygon", summary: "a regular polygon of `sides` corners in the box, the first at 12 o'clock", keys: ["sides"] + Paint.keys) { try PolygonShape($0, $1) },
+        ShapeKind(name: "star", summary: "a star of `points` points in the box, the first at 12 o'clock, its inner corners at `inner` of the way out", keys: ["points", "inner"] + Paint.keys) { try StarShape($0, $1) },
         ShapeKind(name: "symbol", summary: "an SF Symbol by `name`, in one color, fitted to the box", keys: ["color", "name", "weight"]) { try Symbol($0, $1) },
         ShapeKind(name: "text", summary: "a word or a numeral as tall as the box, in the style's face or in `font` (a name `liven fonts` lists), with `tracking` in thousandths of the size between letters, `align` saying whether its place is the line's center, left or right, and `case` setting its letters `upper`, `lower` or `title` without changing `text`; filled in `color` and stroked in `stroke` if given, its letters' contours an outline a `draw` writes on letter by letter", keys: ["text", "font", "tracking", "align", "case"] + Paint.keys) { try Word($0, $1) },
         ShapeKind(name: "picture", summary: "an image file by `path`, relative to the scene file: any format ImageIO reads, such as PNG, JPEG or HEIC", keys: ["path"]) { try Picture($0, $1) },
@@ -119,7 +128,7 @@ public enum ShapeKinds {
             lines.append("         keys: \(k.keys.joined(separator: ", "))")
         }
         lines.append("every shape also takes: \(Scene.shapeKeys.joined(separator: ", "))")
-        lines.append("a group takes: \(Scene.groupKeys.joined(separator: ", ")); a prop's use takes them too, with prop, id and with")
+        lines.append("a group takes: \(Scene.groupKeys.joined(separator: ", ")); a prop's use takes them too, with prop, id, with and size")
         return lines.joined(separator: "\n")
     }
 

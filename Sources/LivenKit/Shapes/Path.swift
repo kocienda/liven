@@ -99,14 +99,14 @@ struct PathShape: Shape, Outlined {
     func extent(_ f: ShapeFrame, _ env: Env) -> CGRect? {
         let box = (f.path ?? outline(f.outline ?? data, w: f.w, h: f.h)).boundingBox
         guard !box.isNull, !box.isInfinite else { return nil }
-        let reach = (f.tint.map { paint.tinted($0) } ?? paint).reach
+        let reach = paint.at(f).reach
         return box.insetBy(dx: -reach, dy: -reach)
     }
 
     func draw(_ ctx: CGContext, _ f: ShapeFrame, _ env: Env) throws {
         // The outline is in the frame's pixels before it is stroked, so the stroke's width is too, whatever the box.
         let path = f.path ?? outline(f.outline ?? data, w: f.w, h: f.h)
-        let paint = f.tint.map { self.paint.tinted($0) } ?? self.paint
+        let paint = self.paint.at(f)
         paint.fill(ctx, path, rule: rule, w: f.w, h: f.h)
         paint.stroke(ctx, path, w: f.w, h: f.h, drawn: f.drawn)
     }

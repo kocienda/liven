@@ -83,6 +83,21 @@ final class MeasuringTests: XCTestCase {
         XCTAssertEqual(Measuring.placed("shape[3]", in: try SceneFile(text: original)).in, "cable")
     }
 
+    func testASizedUseReadsAndWritesItsHeight() throws {
+        let (text, scene) = try PlacingTests.sizedUse()
+        defer { try? FileManager.default.removeItem(at: scene.deletingLastPathComponent()) }
+        let l = try XCTUnwrap(try loadDrawing(text: text, at: scene) as? Scene).layout(at: 0)
+        var file = try SceneFile(text: text)
+        XCTAssertEqual(Measuring.reading(of: "shape[0]", in: l, file: file)?.size, .height(120))
+        XCTAssertEqual(Measuring.holder(.size, of: "shape[0]", in: l, file: file)?.key, "shape[0].size")
+        try Measuring.set(.size, to: 96, of: "shape[0]", in: l).make(&file)
+        XCTAssertEqual(changed(text, file.text), ["size = 96"])
+        // A scale typed beside it writes nothing: the use's height sets its scale.
+        var scaled = try SceneFile(text: text)
+        try Measuring.set(.scale, to: 2, of: "shape[0]", in: l).make(&scaled)
+        XCTAssertEqual(scaled.text, text)
+    }
+
     func testAGroupHasAScaleAndOneOnAPartItsOffset() throws {
         let cable = try reading("group.cable", in: original)
         XCTAssertEqual(cable, Measuring.Reading(x: 1400, y: 862, size: .scale(1), angle: 0))

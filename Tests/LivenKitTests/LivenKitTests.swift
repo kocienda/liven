@@ -173,11 +173,19 @@ final class LivenKitTests: XCTestCase {
         // A scene that names it draws in it, under its own overrides; every shape kind draws in it.
         var shapes = ""
         for (i, kind) in ShapeKinds.all.map(\.name).enumerated() where !["crop", "picture"].contains(kind) {
-            shapes += "[[shape]]\nkind = \"\(kind)\"\nat = [\(i * 60 - 300), 0]\nsize = 50\n"
+            // A line is placed by its ends; every other kind by `at` and `size`.
+            if kind == "line" {
+                shapes += "[[shape]]\nkind = \"line\"\nfrom = [\(i * 60 - 325), 0]\nto = [\(i * 60 - 275), 0]\n"
+            } else {
+                shapes += "[[shape]]\nkind = \"\(kind)\"\nat = [\(i * 60 - 300), 0]\nsize = 50\n"
+            }
             if kind == "symbol" { shapes += "name = \"star\"\n" }
             if kind == "text" { shapes += "text = \"A\"\n" }
             if kind == "mark" { shapes += "state = \"working\"\n" }
             if kind == "path" { shapes += "d = \"M 0 0 L 20 10\"\n" }
+            if kind == "arc" { shapes += "angles = [0, 180]\n" }
+            if kind == "polygon" { shapes += "sides = 5\n" }
+            if kind == "star" { shapes += "points = 5\n" }
         }
         let d = try drawing("size = [800, 200]\nend = 1\n\n[style]\nname = \"liven\"\n[style.palette]\nblue = \"#123456\"\n\n" + shapes)
         XCTAssertEqual(d.env.style.name, "liven")
@@ -814,7 +822,7 @@ final class LivenKitTests: XCTestCase {
             .contains("`prop lamp: shape[0].in` is not a key here: a prop's shape cannot have `in`, `on`, `prop` or `tuck`"))
         XCTAssertNoThrow(try self.staged(use, props: ["lamp": shape + "id = \"x\"\n"]))
         XCTAssertTrue(message { _ = try self.staged(use, props: ["lamp": "end = 2\n" + shape]) }
-            .contains("prop `lamp`: `end` is not a key here (known: about, bingo, params, shape, template)"))
+            .contains("prop `lamp`: `end` is not a key here (known: about, bingo, form, height, lines, params, shape, template)"))
         XCTAssertTrue(message { _ = try self.staged(use + "kind = \"rect\"\n", props: ["lamp": shape]) }.contains("`shape[0].kind` is not a key here"))
         XCTAssertTrue(message { _ = try self.staged(use, props: ["lamp": shape + "radius = \"big\"\n"]) }.contains("`prop lamp: shape[0].radius`"))
         XCTAssertTrue(message { _ = try self.staged(use + "id = \"g\"\n[group.g]\nat = [0, 0]\n", props: ["lamp": shape]) }

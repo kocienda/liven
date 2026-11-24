@@ -77,25 +77,31 @@ struct Block: Shape, Outlined {
     }
 
     func outline(w: Double, h: Double) -> CGPath {
+        outline(w: w, h: h, geometry: 1)
+    }
+
+    func outline(w: Double, h: Double, geometry: Double) -> CGPath {
         let rect = CGRect(x: -w / 2, y: -h / 2, width: w, height: h)
         if disc { return CGPath(ellipseIn: rect, transform: nil) }
-        let r = min(radius, w / 2, h / 2)
+        let r = min(geometry == 1 ? radius : radius * geometry, w / 2, h / 2)
         return CGPath(roundedRect: rect, cornerWidth: r, cornerHeight: r, transform: nil)
     }
 
     func extent(_ f: ShapeFrame, _ env: Env) -> CGRect? {
-        let reach = (f.tint.map { paint.tinted($0) } ?? paint).reach
+        let reach = paint.at(f).reach
         return CGRect(x: -f.w / 2, y: -f.h / 2, width: f.w, height: f.h).standardized.insetBy(dx: -reach, dy: -reach)
     }
 
     func draw(_ ctx: CGContext, _ f: ShapeFrame, _ env: Env) throws {
-        if let tint = f.tint {
+        let outline = outline(w: f.w, h: f.h, geometry: f.geometry)
+        if f.tint != nil {
             // A paint a move or an accent has reached, drawn by the shared paint path.
-            let paint = paint.tinted(tint)
-            paint.fill(ctx, outline(w: f.w, h: f.h), w: f.w, h: f.h)
-            paint.stroke(ctx, outline(w: f.w, h: f.h), w: f.w, h: f.h, drawn: f.drawn)
+            let paint = paint.at(f)
+            paint.fill(ctx, outline, w: f.w, h: f.h)
+            paint.stroke(ctx, outline, w: f.w, h: f.h, drawn: f.drawn)
             return
         }
+        let paint = paint.at(f)
         if case .color(let fill) = paint.fill {
             // A color is drawn exactly as it was before a rect or a disc had a stroke, so no frame of one moves.
             let rect = CGRect(x: -f.w / 2, y: -f.h / 2, width: f.w, height: f.h)
@@ -103,14 +109,13 @@ struct Block: Shape, Outlined {
             if disc {
                 ctx.fillEllipse(in: rect)
             } else {
-                let r = min(radius, f.w / 2, f.h / 2)
-                ctx.addPath(CGPath(roundedRect: rect, cornerWidth: r, cornerHeight: r, transform: nil))
+                ctx.addPath(outline)
                 ctx.fillPath()
             }
         } else {
-            paint.fill(ctx, outline(w: f.w, h: f.h), w: f.w, h: f.h)
+            paint.fill(ctx, outline, w: f.w, h: f.h)
         }
-        paint.stroke(ctx, outline(w: f.w, h: f.h), w: f.w, h: f.h, drawn: f.drawn)
+        paint.stroke(ctx, outline, w: f.w, h: f.h, drawn: f.drawn)
     }
 }
 
@@ -231,8 +236,8 @@ struct Word: Shape, Outlined {
         return whole
     }
 
-    /// Its paint in this frame: the one a move or an accent has reached, or its own.
-    func painted(_ f: ShapeFrame) -> Paint { f.tint.map { paint.tinted($0) } ?? paint }
+    /// Its paint in this frame: the one a move or an accent has reached, or its own, its lines at the frame's factor.
+    func painted(_ f: ShapeFrame) -> Paint { paint.at(f) }
 
     /// Whether a frame is painted from the outline: text with a stroke, a gradient or a `draw`.
     func outlined(_ f: ShapeFrame, _ paint: Paint) -> Bool {

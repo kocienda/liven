@@ -68,6 +68,11 @@ import LivenKit
         let sides = row([("Width", width), ("Height", height)])
         let scaled = row([("Scale", scale)])
         let fitted = row([("Fit", fit)])
+        let use = number(.size, in: 1...100000) { r in
+            if case .height(let h) = r.size { return h }
+            return 1
+        }
+        let heighted = row([("Size", use)])
         let sizeKey = caption()
 
         let dial = AngleDial(get: { [weak head] in CGFloat(head?.now.angle ?? 0) }, set: { [weak ctx] in ctx?.measure(.angle, Double($0)) })
@@ -88,11 +93,13 @@ import LivenKit
             case .one: one = true
             case .scale: form = 1
             case .fit: form = 2
+            case .height: form = 3
             }
             sides.isHidden = form != 0
             scaled.isHidden = form != 1
             fitted.isHidden = form != 2
-            for field in [x, y, width, scale, fit, angle] { enable(field, writes) }
+            heighted.isHidden = form != 3
+            for field in [x, y, width, scale, fit, use, angle] { enable(field, writes) }
             // A size of one number has a height the shape gives: it is shown and not typed.
             enable(height, writes && !one)
             if dial.isEnabled != writes { dial.isEnabled = writes }
@@ -102,7 +109,7 @@ import LivenKit
         }
 
         let position = PaneStack("Position", [head, row([("X", x), ("Y", y)]), placeKey])
-        let size = PaneStack("Size", [sides, scaled, fitted, sizeKey])
+        let size = PaneStack("Size", [sides, scaled, fitted, heighted, sizeKey])
         // Its skew at rest, two whole degrees, a shape's or a group's; [0, 0] writes no key.
         func skewField(_ axis: Int) -> ValueField {
             ValueField(in: -89...89, step: 1, fraction: 0, width: Pane.wideField, suffix: "°", get: { [weak ctx] in

@@ -396,9 +396,9 @@ public enum Styling {
         !k.isEmpty && k.allSatisfy { $0 == "_" || $0 == "-" || ($0.isASCII && ($0.isLetter || $0.isNumber)) } ? k : string(k)
     }
 
-    /// The text of a style file holding `style` whole: every key of all five tables, then each gradient by name,
-    /// under one comment line that says what it was saved from, so the file stands alone whatever the built-in
-    /// values later become.
+    /// The text of a style file holding `style` whole: every key of all five tables, then its drawing table and its
+    /// rows, then each gradient by name, under one comment line that says what it was saved from, so the file stands
+    /// alone whatever the built-in values later become.
     public static func text(of style: Style, named name: String, from source: String) -> String {
         var lines = ["# \(name) — saved in Liven from \(source).", ""]
         lines.append("[ground]")
@@ -418,6 +418,7 @@ public enum Styling {
                 lines.append("\(field.key) = \((v as? Double).map(number) ?? string(v as? String ?? ""))")
             }
         }
+        lines += [""] + style.drawing.lines(number)
         for name in style.gradients.keys.sorted() {
             lines += ["", "[gradient.\(key(name))]"]
             for (k, v) in style.gradients[name]!.pairs { lines.append("\(k) = \(literal(v))") }

@@ -108,10 +108,75 @@ final class BooleanTests: XCTestCase {
         XCTAssertEqual(message(pair + result("union", "[\"a\", \"made\"]")),
                        "`shape[2].of[1]` names this path itself: a path is built from other shapes")
         XCTAssertEqual(message(pair + "\n[[shape]]\nkind = \"symbol\"\nid = \"word\"\nname = \"star.fill\"\nat = [0, 0]\nsize = 20\n" + result("union", "[\"a\", \"word\"]")),
-                       "`shape[3].of[1]` names `word`, a `symbol`, which has no outline; a `path`, a `rect`, a `disc` and a `text` have one")
+                       "`shape[3].of[1]` names `word`, a `symbol`, which has no outline; a shape with an outline has one (`liven shapes`)")
         let loop = pair + result("union", "[\"a\", \"other\"]") + "\n[[shape]]\nkind = \"path\"\nid = \"other\"\nop = \"union\"\nof = [\"b\", \"made\"]\n"
         XCTAssertEqual(message(loop), "`shape[2].of` is built, through another path built by `op`, from itself")
         XCTAssertEqual(message(pair + result("union", "[\"a\", \"b\"]") + "\n[[shape]]\nkind = \"rect\"\nat = [0, 0]\nsize = [5, 5]\nmove = { at = 1, along = \"made\" }\n"),
                        "`shape[3].move.along` names `made`, a path built by `op`: a move travels along a path written with `d`")
+    }
+
+    // MARK: In a group and a prop
+
+    /// The bytes of the frame at `t`.
+    private func bytes(_ d: Drawing, _ t: Double = 0) throws -> Data {
+        try XCTUnwrap(try d.image(at: t, panels: []).dataProvider?.data as Data?)
+    }
+
+    func testAnOpPathInAGroupStandsWhereItsOperandsDo() throws {
+        // Two discs in a group scaled by half and turned 30 degrees, and the path that takes the second from the first.
+        let grouped = "\n[group.g]\nat = [300, 200]\nscale = 0.5\ntilt = 30\n"
+            + operand("a", "disc", at: "[0, 0]", size: 160, acts: "in = \"g\"")
+            + operand("b", "disc", at: "[60, 0]", size: 120, acts: "in = \"g\"")
+            + result("subtract", "[\"a\", \"b\"]", "in = \"g\"")
+        // The same discs placed in the frame by hand, where the group puts them, and the path in no group.
+        let r = 30 * Double.pi / 180
+        let bx: Double = 300 + 0.5 * (60 * cos(r)), by: Double = 200 + 0.5 * (60 * sin(r))
+        let placed = operand("a", "disc", at: "[300, 200]", size: 80, acts: "tilt = 30")
+            + operand("b", "disc", at: "[\(bx), \(by)]", size: 60, acts: "tilt = 30")
+            + result("subtract", "[\"a\", \"b\"]")
+        let inGroup = try scene(grouped), byHand = try scene(placed)
+        XCTAssertEqual(try bytes(inGroup), try bytes(byHand))
+        // And it is drawn: the first disc's far side is red, the bite out of it is the ground.
+        let px = try pixels(inGroup, 0), ground = try pixels(try scene(""), 0)
+        XCTAssertEqual(px(300 - 30, 200), red)
+        XCTAssertEqual(px(Int(bx.rounded()), Int(by.rounded())), ground(Int(bx.rounded()), Int(by.rounded())))
+    }
+
+    func testAnOpPathInAPropUse() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("liven-op-\(UUID().uuidString)").resolvingSymlinksInPath()
+        try FileManager.default.createDirectory(at: folder.appendingPathComponent("props"), withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        // Two squares that overlap in the middle; `exclude` keeps their two ends and leaves the middle out.
+        let prop = operand("a", at: "[-30, 0]") + operand("b", at: "[30, 0]") + result("exclude", "[\"a\", \"b\"]")
+        try prop.write(to: folder.appendingPathComponent("props/tile.toml"), atomically: true, encoding: .utf8)
+        let text = "size = [400, 300]\nend = 5\n\n[[shape]]\nprop = \"tile\"\nat = [100, 150]\n\n[[shape]]\nprop = \"tile\"\nat = [300, 150]\n"
+        let d = try loadDrawing(text: text, at: folder.appendingPathComponent("scene.toml"))
+        let px = try pixels(d, 0), ground = try pixels(try scene(""), 0)
+        for x in [100, 300] {
+            XCTAssertEqual(px(x - 50, 150), red, "the left end of the use at \(x)")
+            XCTAssertEqual(px(x + 50, 150), red, "the right end of the use at \(x)")
+            XCTAssertEqual(px(x, 150), ground(x, 150), "the middle of the use at \(x)")
+        }
+        // `liven check`'s summary lists the path of each use, in its use.
+        let summary = d.summary
+        for use in ["tile#1", "tile#2"] {
+            XCTAssertEqual(summary.filter { $0.hasPrefix("  path") && $0.contains("(in \(use))") }.count, 1, "\(use): \(summary)")
+        }
+    }
+
+    func testAGroupsFadeAndHideReachAnOpPath() throws {
+        let pair = operand("a", at: "[150, 150]", acts: "in = \"g\"") + operand("b", at: "[200, 150]", acts: "in = \"g\"")
+        let made = result("union", "[\"a\", \"b\"]", "in = \"g\"")
+        let fading = try scene("\n[group.g]\nat = [0, 0]\nappear = { at = 0, dur = 2, scale = 1 }\n" + pair + made)
+        let half = try pixels(fading, 1)(150, 150)
+        // Red over the ground at about half: each channel about half way from the ground's to red's.
+        let ground = try pixels(try scene(""), 0)(150, 150)
+        func channels(_ h: String) -> [Double] { [1, 3, 5].map { Double(Int(h.dropFirst($0).prefix(2), radix: 16)!) } }
+        for (got, (from, to)) in zip(channels(half), zip(channels(ground), channels(red))) where from != to {
+            XCTAssertEqual((got - from) / (to - from), 0.5, accuracy: 0.25, "faded \(half) over \(ground)")
+        }
+        XCTAssertEqual(try pixels(fading, 3)(150, 150), red)
+        let hidden = try scene("\n[group.g]\nat = [0, 0]\nhide = true\n" + pair + made)
+        XCTAssertEqual(try bytes(hidden), try bytes(try scene("")))
     }
 }

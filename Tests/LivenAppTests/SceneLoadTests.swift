@@ -34,6 +34,21 @@ final class SceneLoadTests: XCTestCase {
         }
     }
 
+    func testDrawingAPropFile() throws {
+        let phone = package.appendingPathComponent("Examples/props/phone.toml")
+        let drawn = try SceneLoad.draw(try SceneFile(contentsOf: phone), with: OpenOptions()).get()
+        XCTAssertEqual(drawn.drawing.env.width, 476)
+        XCTAssertEqual(drawn.drawing.env.height, 816)
+        // A prop has no states to draw a picture of.
+        guard case .failure(let stateless) = SceneLoad.draw(try SceneFile(contentsOf: phone), with: OpenOptions(), picture: "rest") else { return XCTFail("a prop drew a state") }
+        XCTAssertEqual(stateless.description, "a prop has no states")
+        // A prop with a key it does not hold fails in the engine's words.
+        var broken = try SceneFile(contentsOf: phone)
+        try broken.set(3, at: "wobble")
+        guard case .failure(let refused) = SceneLoad.draw(broken, with: OpenOptions()) else { return XCTFail("a broken prop drew") }
+        XCTAssertTrue(refused.description.contains("`wobble` is not a key here"), refused.description)
+    }
+
     func testAFileThatDoesNotParseSaysItsLine() throws {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("liven-app-\(UUID().uuidString).toml")
         try Data("size = [200, 100]\nend = \n".utf8).write(to: url)

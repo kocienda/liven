@@ -27,6 +27,129 @@ public struct Style {
         public var move = 0.3       // a move between two poses
         public var spin = 3.0       // a shape takes off at this many times its resting tilt
     }
+    /// The hand a look draws in: the line an outline is drawn with, the detail inside it, the light edge behind it
+    /// and the edge's offset, at `height` (the large register), and the same at smaller heights in `sizes`. Between
+    /// two heights a value is read linearly, and past the ends it holds. A style's `[drawing]` table writes over
+    /// these values key by key, and its `[[drawing.size]]` rows replace the rows here whole.
+    public struct Drawing: Equatable {
+        /// The values at a height below `Drawing.height`. A row that leaves out `detail`, `edge` or `edgeOffset` has
+        /// its line times the top-level value over the top-level line.
+        public struct Row: Equatable {
+            public var height: Double
+            public var line: Double
+            public var detail: Double?
+            public var edge: Double?
+            public var edgeOffset: [Double]?
+            public init(height: Double, line: Double, detail: Double? = nil, edge: Double? = nil, edgeOffset: [Double]? = nil) {
+                self.height = height; self.line = line; self.detail = detail; self.edge = edge; self.edgeOffset = edgeOffset
+            }
+        }
+        /// What a width is read for.
+        public enum Column { case line, detail, edge }
+
+        public var height = 240.0
+        public var line = 6.0
+        public var detail = 4.0
+        public var edge = 4.0
+        public var edgeOffset = [3.0, 3.5]
+        public var sizes = [
+            Row(height: 96, line: 4, edge: 2.5, edgeOffset: [2, 2.5]),
+            Row(height: 48, line: 3, edge: 2, edgeOffset: [1.5, 2]),
+            Row(height: 24, line: 2, edge: 1.5, edgeOffset: [1, 1.5]),
+        ]
+
+        public init() {}
+
+        /// The value of `column` at the height `h`: linear between the two heights about it, and held past the ends.
+        public func value(_ column: Column, at h: Double) -> Double {
+            read(at: h) { top, row in
+                switch column {
+                case .line: return row?.line ?? top.line
+                case .detail: return row.map { $0.detail ?? $0.line * top.detail / top.line } ?? top.detail
+                case .edge: return row.map { $0.edge ?? $0.line * top.edge / top.line } ?? top.edge
+                }
+            }
+        }
+
+        public func line(at h: Double) -> Double { value(.line, at: h) }
+        public func detail(at h: Double) -> Double { value(.detail, at: h) }
+        public func edge(at h: Double) -> Double { value(.edge, at: h) }
+
+        /// The light edge's offset at the height `h`, read component by component as `value(_:at:)` reads a width.
+        public func edgeOffset(at h: Double) -> [Double] {
+            (0..<2).map { i in
+                read(at: h) { top, row in row.map { r in (r.edgeOffset ?? top.edgeOffset.map { r.line * $0 / top.line })[i] } ?? top.edgeOffset[i] }
+            }
+        }
+
+        /// `pick` read at each height there is a value at, the top's as a nil row, then laid between the two about `h`.
+        private func read(at h: Double, _ pick: (Drawing, Row?) -> Double) -> Double {
+            let points = ([(height, pick(self, nil))] + sizes.map { ($0.height, pick(self, $0)) }).sorted { $0.0 < $1.0 }
+            guard let low = points.first, let high = points.last else { return pick(self, nil) }
+            if h <= low.0 { return low.1 }
+            if h >= high.0 { return high.1 }
+            for (a, b) in zip(points, points.dropFirst()) where h <= b.0 {
+                return a.1 + (b.1 - a.1) * (h - a.0) / (b.0 - a.0)
+            }
+            return high.1
+        }
+
+        /// This drawing with `t`, a `[drawing]` table, written over it.
+        init(_ t: Table, over base: Drawing) throws {
+            self = base
+            try t.only(["height", "line", "detail", "edge", "edge_offset", "size"])
+            height = try Drawing.positive(t, "height") ?? height
+            line = try Drawing.positive(t, "line") ?? line
+            detail = try Drawing.positive(t, "detail") ?? detail
+            edge = try Drawing.positive(t, "edge") ?? edge
+            edgeOffset = try Drawing.offset(t) ?? edgeOffset
+            if t.has("size") {
+                sizes = try t.tables("size").map { r in
+                    try r.only(["height", "line", "detail", "edge", "edge_offset"])
+                    return Row(height: try r.require("height", try Drawing.positive(r, "height")),
+                               line: try r.require("line", try Drawing.positive(r, "line")),
+                               detail: try Drawing.positive(r, "detail"), edge: try Drawing.positive(r, "edge"), edgeOffset: try Drawing.offset(r))
+                }
+            }
+            var seen: Set<Double> = []
+            for (i, row) in sizes.enumerated() {
+                let at = "`\(t.path).size[\(i)].height`"
+                guard row.height < height else {
+                    throw LivenError("\(at) is \(Drawing.shown(row.height)), not below `\(t.path).height` (\(Drawing.shown(height))): a row is a smaller size")
+                }
+                guard seen.insert(row.height).inserted else { throw LivenError("\(at) is \(Drawing.shown(row.height)), the height of another row: a size has one row") }
+            }
+        }
+
+        private static func positive(_ t: Table, _ key: String) throws -> Double? {
+            guard let v = try t.number(key) else { return nil }
+            guard v > 0 else { throw LivenError("\(t.here(key)) is more than 0, in pixels" + t.note(key)) }
+            return v
+        }
+
+        private static func offset(_ t: Table) throws -> [Double]? {
+            guard let v = try t.numbers("edge_offset", count: [2]) else { return nil }
+            guard v.allSatisfy({ $0 >= 0 }) else { throw LivenError("\(t.here("edge_offset")) is right and down in pixels, neither below 0" + t.note("edge_offset")) }
+            return v
+        }
+
+        static func shown(_ x: Double) -> String { x == x.rounded() && abs(x) < 1e15 ? String(Int(x)) : "\(x)" }
+
+        /// The table as a style file writes it: `[drawing]`, then each `[[drawing.size]]` row with what it states,
+        /// each number written by `number`.
+        public func lines(_ number: (Double) -> String) -> [String] {
+            func pair(_ p: [Double]) -> String { "[" + p.map(number).joined(separator: ", ") + "]" }
+            var out = ["[drawing]", "height = \(number(height))", "line = \(number(line))", "detail = \(number(detail))",
+                       "edge = \(number(edge))", "edge_offset = \(pair(edgeOffset))"]
+            for row in sizes {
+                out += ["", "[[drawing.size]]", "height = \(number(row.height))", "line = \(number(row.line))"]
+                if let d = row.detail { out.append("detail = \(number(d))") }
+                if let e = row.edge { out.append("edge = \(number(e))") }
+                if let o = row.edgeOffset { out.append("edge_offset = \(pair(o))") }
+            }
+            return out
+        }
+    }
 
     public var name = "tug"
     public var ground = Ground()
@@ -38,6 +161,8 @@ public struct Style {
     public var shadow = Shadow()
     public var motion = Motion()
     public var font = "IBMPlexSans-Bold"
+    /// The line, detail and light edge a thing is drawn with, by its height.
+    public var drawing = Drawing()
     /// The blends a `path`, `rect` or `disc` may name as its `color` or `stroke`, by name: `[gradient.<name>]`.
     public var gradients: [String: Gradient] = [:]
 
@@ -47,7 +172,7 @@ public struct Style {
     public internal(set) var file: URL?
 
     public init(_ t: Table) throws {
-        try t.only(["name", "ground", "palette", "shadow", "motion", "type", "gradient"])
+        try t.only(["name", "ground", "palette", "shadow", "motion", "type", "gradient", "drawing"])
         name = try t.string("name") ?? name
         if let g = try t.table("ground") {
             try g.only(["color", "line", "pattern", "pitch", "line_alpha", "line_width", "to"])
@@ -82,6 +207,9 @@ public struct Style {
         if let ty = try t.table("type") {
             try ty.only(["font"])
             font = try ty.string("font") ?? font
+        }
+        if let d = try t.table("drawing") {
+            drawing = try Drawing(d, over: drawing)
         }
         if let g = try t.table("gradient") {
             for name in g.values.keys.sorted() {

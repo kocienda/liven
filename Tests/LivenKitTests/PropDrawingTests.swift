@@ -73,6 +73,34 @@ final class PropDrawingTests: XCTestCase {
         }
     }
 
+    func testWithAndSizeReachTheProp() throws {
+        // The water lit orange: the screen's middle, once it is lit, is the orange of the look.
+        let orange = try loadDrawing(prop: phone, with: ["water": "orange"])
+        let image = try orange.image(at: orange.until, panels: [])
+        let w = image.width, h = image.height
+        var data = [UInt8](repeating: 0, count: w * h * 4)
+        let ctx = try XCTUnwrap(CGContext(data: &data, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
+                                          space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        ctx.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
+        // A quarter of the way down the screen, clear of the fish.
+        let i = ((h * 3 / 10) * w + w / 2) * 4
+        let want = try XCTUnwrap(orange.env.style.palette["orange"])
+        XCTAssertEqual(String(format: "#%02x%02x%02x", data[i], data[i + 1], data[i + 2]), want.lowercased())
+        // A name the prop does not declare is refused as a scene's use refuses it.
+        XCTAssertThrowsError(try loadDrawing(prop: phone, with: ["nope": 1])) { error in
+            XCTAssertEqual("\(error)", "`shape[0].with.nope` is not a param of the prop `phone` (it has: fish, lit, water)")
+        }
+        // At a size, a prop with a height is drawn that tall, on a frame fitted to it with room round it.
+        let prop = scratch.appendingPathComponent("props/bar.toml")
+        try FileManager.default.createDirectory(at: prop.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try "height = 240\n\n[[shape]]\nkind = \"rect\"\nat = [0, 0]\nsize = [120, 240]\nshadow = false\n".write(to: prop, atomically: true, encoding: .utf8)
+        let sized = try loadDrawing(prop: prop, size: 120)
+        let outline = try XCTUnwrap(sized.layout(at: 0).items.compactMap(\.outline).first)
+        XCTAssertEqual(outline.h, 120, accuracy: 0.5)
+        XCTAssertEqual(sized.env.height, 200, "120 tall and 40 round it")
+        XCTAssertEqual(try loadDrawing(prop: prop).env.height, 320, "240 tall and 40 round it")
+    }
+
     func testEveryShapeHasItsAddressInThePropFile() throws {
         let d = try loadDrawing(prop: phone)
         let layout = d.layout(at: d.until)
@@ -95,6 +123,42 @@ final class PropDrawingTests: XCTestCase {
         XCTAssertEqual(schedule.item(at: "shape[5]")?.acts.first?.start, 0)
         XCTAssertEqual(try XCTUnwrap(schedule.item(at: "shape[6]")?.acts.first?.start), 0.15, accuracy: 1e-9)
         XCTAssertEqual(schedule.item(at: "shape[0]")?.acts.count, 0)
+    }
+
+    func testAFormIsAddressedInItsTable() throws {
+        let url = scratch.appendingPathComponent("props/badge.toml")
+        try write("""
+        lines = "scale"
+        height = 240
+
+        [[shape]]
+        kind = "rect"
+        at = [0, 0]
+        size = [240, 240]
+
+        [form.small]
+        height = 48
+        under = 80
+
+        [[form.small.shape]]
+        kind = "disc"
+        at = [0, 0]
+        size = [48, 48]
+
+        [[form.small.shape]]
+        kind = "rect"
+        at = [0, 0]
+        size = [20, 20]
+        """, to: url)
+        let small = try loadDrawing(prop: url, size: 48).layout(at: 0)
+        XCTAssertEqual(small.items.map { $0.address?.description }, ["form.small.shape[0]", "form.small.shape[1]"])
+        XCTAssertEqual(small.items.map(\.kind), [.shape("disc"), .shape("rect")])
+        // At its own size, the full form, addressed as the file's own shapes.
+        let full = try loadDrawing(prop: url).layout(at: 0)
+        XCTAssertEqual(full.items.map { $0.address?.description }, ["shape[0]"])
+        // A use at 96 is the full form at 0.4, and the fitted frame fits it drawn so.
+        let scaled = try loadDrawing(prop: url, size: 96)
+        XCTAssertEqual(scaled.env.height, 96 + 2 * 40)
     }
 
     func testAScenesOwnLayoutIsMeasuredFromTheFrame() throws {

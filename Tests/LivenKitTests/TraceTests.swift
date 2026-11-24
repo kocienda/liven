@@ -127,7 +127,7 @@ final class TraceTests: XCTestCase {
         XCTAssertEqual(message(cover("id = \"cover\"\ntrace = \"cover\"")),
                        "`shape[0].trace` names this shape itself: a trace is another shape's line")
         XCTAssertEqual(message(cover("trace = \"star\"") + "\n[[shape]]\nkind = \"symbol\"\nid = \"star\"\nname = \"star.fill\"\nat = [200, 150]\nsize = 40\n"),
-                       "`shape[0].trace` names `star`, a `symbol`, which has no outline to trace; a `path`, a `rect`, a `disc` and a `text` have one")
+                       "`shape[0].trace` names `star`, a `symbol`, which has no outline to trace; a shape with an outline has one (`liven shapes`)")
         XCTAssertEqual(message(cover("trace_width = 20")),
                        "`shape[0].trace_width` needs `trace`: the `id` of the shape whose line it is the width of")
         XCTAssertEqual(message(cover("trace = \"line\"\ntrace_width = 0") + line()),

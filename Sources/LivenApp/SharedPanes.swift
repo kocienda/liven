@@ -133,6 +133,9 @@ import LivenKit
         case .box:
             return [entry({ FieldValue.boxText($0) }) { FieldValue.box($0) }]
 
+        case .pair(let range):
+            return [entry({ FieldValue.boxText($0) }) { typed in FieldValue.pair(typed, in: range).map { .some(FieldValue.written($0)) } }]
+
         case .span:
             return [entry({ v in FieldValue.span(v).map { $0.map { FieldValue.number($0, places: 2) }.joined(separator: ", ") } ?? "" }) { typed in
                 if typed.isEmpty { return .some(nil) }

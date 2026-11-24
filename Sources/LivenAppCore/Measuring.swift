@@ -19,6 +19,8 @@ public enum Measuring {
         case scale(Double)
         /// The width a group's children were written for, of the part the group is placed on.
         case fit(Double)
+        /// A prop use's height, which sets the scale it is drawn at.
+        case height(Double)
     }
 
     /// What the three panes show for one thing.
@@ -38,13 +40,13 @@ public enum Measuring {
 
     /// One number of the panes.
     public enum Measure: Equatable {
-        case x, y, width, height, scale, fit, angle
+        case x, y, width, height, scale, fit, size, angle
 
         /// The edit's name, which is the gesture's on the canvas.
         public var name: String {
             switch self {
             case .x, .y: return "Move"
-            case .width, .height, .scale, .fit: return "Resize"
+            case .width, .height, .scale, .fit, .size: return "Resize"
             case .angle: return "Rotate"
             }
         }
@@ -65,6 +67,8 @@ public enum Measuring {
         guard let i = layout.index(of: address), layout.isStill(i), let holders = layout.items[i].holders else { return nil }
         // A state holds it: its numbers are the state's, written in the text.
         if [holders.place, holders.size, holders.tilt].contains(where: { Placing.held($0, address) != nil }) { return nil }
+        // A line is placed by its two ends, which its own fields show.
+        if Placing.current(address + "from", file) != nil { return nil }
         let item = layout.items[i]
         let group = item.origin != nil || isGroup(item)
         func pair(_ a: SceneFile.Address) -> [Double] { Placing.numbers(Placing.current(a, file)) ?? [0, 0] }
@@ -94,7 +98,9 @@ public enum Measuring {
         switch holders.size {
         case .rest:
             if group {
-                if let fit = Placing.number(Placing.current(address + "fit", file)) {
+                if let size = Placing.number(Placing.current(address + "size", file)) {
+                    r.size = .height(size)
+                } else if let fit = Placing.number(Placing.current(address + "fit", file)) {
                     r.size = .fit(fit)
                 } else {
                     r.size = .scale(number(address + "scale", or: 1))
@@ -162,7 +168,7 @@ public enum Measuring {
                     // The height is the shape's to say; a width is written in the form the file has.
                     guard measure == .width else { return }
                     try file.set(rest ? Placing.whole(value) as Any : [Placing.whole(value)] as Any, at: at)
-                case .scale, .fit:
+                case .scale, .fit, .height:
                     return
                 }
             case .scale:
@@ -173,6 +179,10 @@ public enum Measuring {
             case .fit:
                 guard group, case .fit = now.size else { return }
                 try file.set(Placing.whole(value), at: address + "fit")
+            case .size:
+                guard group, case .height = now.size else { return }
+                try Placing.free(address + "size", file)
+                try file.set(Placing.whole(value), at: address + "size")
             case .angle:
                 let at = try key(holders.tilt, rest: "tilt", move: "tilt")
                 try Placing.free(at, file)
@@ -222,6 +232,9 @@ public enum Measuring {
             element = nil
         case .fit:
             at = address + "fit"
+            element = nil
+        case .size:
+            at = address + "size"
             element = nil
         case .angle:
             at = key(holders.tilt, rest: "tilt", move: "tilt")

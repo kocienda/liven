@@ -232,7 +232,7 @@ final class PresetsTests: XCTestCase {
         let preset = try tug()
         let settings = Settings(defaults)
         let without = settings.offering([preset])
-        XCTAssertEqual(without.offered(Inserting.shapeKinds), ["page", "crop", "window", "laptop", "rect", "disc"])
+        XCTAssertEqual(without.offered(Inserting.shapeKinds), ["page", "crop", "window", "laptop", "rect", "disc", "line", "arc", "polygon", "star"])
         XCTAssertEqual(without.offered(ShapeKinds.all.map(\.name)).count, ShapeKinds.all.count - 3)
         for kind in ["pill", "mark", "wave"] { XCTAssertFalse(without.offers(kind), kind) }
         for kind in Inserting.ownButtons { XCTAssertTrue(without.offers(kind), kind) }

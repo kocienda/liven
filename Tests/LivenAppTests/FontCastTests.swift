@@ -40,7 +40,7 @@ final class FontCastTests: XCTestCase {
 
     func testATextShapeHasFontCaseTrackingAndAlignFields() throws {
         let fields = ShapeFields.of("text")
-        XCTAssertEqual(fields.map(\.label), ["Text", "Color", "Font", "Case", "Tracking", "Align", "Fill", "Stroke", "Stroke Width", "Cap", "Join", "Dash"])
+        XCTAssertEqual(fields.map(\.label), ["Text", "Color", "Font", "Case", "Tracking", "Align", "Fill", "Stroke", "Stroke Width", "Cap", "Join", "Dash", "Edge", "Core", "Core Width"])
         XCTAssertEqual(fields[2].control, .font)
         XCTAssertNil(fields[2].fallback)
         XCTAssertEqual(fields[3].control, .choice(["upper", "lower", "title"], none: true))

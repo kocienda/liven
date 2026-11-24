@@ -261,6 +261,18 @@ import UniformTypeIdentifiers
             entry.setAccessibilityLabel(field.label)
             return [LabelRow(field.label, entry)]
 
+        case .pair(let range):
+            let entry = TextEntry(width: control, get: { [weak ctx] in
+                FieldValue.expression(ctx?.written(field.key)) ?? FieldValue.boxText(ctx?.written(field.key))
+            }, placeholder: { "two numbers" }, set: { [weak ctx] typed in
+                // a formula is written as text
+                if typed.trimmingCharacters(in: .whitespaces).hasPrefix("=") { ctx?.set(field, typed: typed); return }
+                guard let pair = FieldValue.pair(typed, in: range) else { ctx?.edit(Edit(field.label) { _ in }); return }
+                ctx?.set(field, FieldValue.written(pair))
+            })
+            entry.setAccessibilityLabel(field.label)
+            return [LabelRow(field.label, entry)]
+
         case .path:
             let entry = TextEntry(width: control, get: { [weak ctx] in FieldValue.text(ctx?.written(field.key)) },
                                   set: { [weak ctx] in ctx?.set(field, FieldValue.word($0)) })

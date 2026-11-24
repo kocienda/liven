@@ -129,6 +129,59 @@ final class PlacingTests: XCTestCase {
         assertNear(try outline("group.cable", in: text), grown, within: 1)
     }
 
+    /// A scene using the prop `bar`, 240 tall as written, at `size = 120`, in a folder of its own; its text and
+    /// where it is.
+    static func sizedUse() throws -> (text: String, url: URL) {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("liven-sized-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder.appendingPathComponent("props"), withIntermediateDirectories: true)
+        try "height = 240\n\n[[shape]]\nkind = \"rect\"\nat = [0, 0]\nsize = [120, 240]\n"
+            .write(to: folder.appendingPathComponent("props/bar.toml"), atomically: true, encoding: .utf8)
+        let text = "size = [800, 800]\n\n[[shape]]\nprop = \"bar\"\nat = [400, 400]\nsize = 120\n"
+        return (text, folder.appendingPathComponent("scene.toml"))
+    }
+
+    func testResizingASizedUseWritesItsSize() throws {
+        let (text, scene) = try Self.sizedUse()
+        defer { try? FileManager.default.removeItem(at: scene.deletingLastPathComponent()) }
+        func layout(_ text: String) throws -> SceneLayout { try XCTUnwrap(try loadDrawing(text: text, at: scene) as? Scene).layout(at: 0) }
+        let l = try layout(text)
+        let o = try XCTUnwrap(l.items[try XCTUnwrap(l.index(of: "shape[0]"))].outline)
+        XCTAssertEqual(o.h, 120, accuracy: 0.5)
+        let grown = Handle.bottomRight.resize(o, to: o.x + 1.5 * o.w, o.y + 1.5 * o.h, keepAspect: true)
+        var file = try SceneFile(text: text)
+        try Placing.edit(.size(grown), of: ["shape[0]"], in: l, file: file).get().make(&file)
+        XCTAssertTrue(file.text.contains("size = 240\n"), file.text)
+        XCTAssertFalse(file.text.contains("scale"), file.text)
+        let after = try layout(file.text)
+        XCTAssertEqual(try XCTUnwrap(after.items[try XCTUnwrap(after.index(of: "shape[0]"))].outline).h, 240, accuracy: 0.5)
+    }
+
+    // MARK: lines
+
+    static let lined = "size = [800, 800]\n\n[[shape]]\nkind = \"line\"\nfrom = [100, 100]\nto = [300, 200]\nstroke = \"ink\"\n"
+
+    func testMovingALineMovesItsEnds() throws {
+        let text = try after(.move(dx: 10.4, dy: -20), ["shape[0]"], on: Self.lined, at: 0)
+        XCTAssertEqual(changed(Self.lined, text), ["from = [110, 80]", "to = [310, 180]"])
+        // In a group drawn twice the size, a move is half as far in its space.
+        let grouped = "size = [800, 800]\n\n[group.g]\nat = [0, 0]\nscale = 2\n\n[[shape]]\nkind = \"line\"\nin = \"g\"\nfrom = [100, 100]\nto = [300, 200]\n"
+        XCTAssertEqual(changed(grouped, try after(.move(dx: 20, dy: 40), ["shape[0]"], on: grouped, at: 0)), ["from = [110, 120]", "to = [310, 220]"])
+    }
+
+    func testResizingALineIsRefused() throws {
+        let l = try layout(Self.lined, at: 0)
+        let o = try XCTUnwrap(l.items[try XCTUnwrap(l.index(of: "shape[0]"))].outline)
+        let file = try SceneFile(text: Self.lined)
+        let want = "`shape[0]` is a line placed by `from` and `to`: change them in the inspector"
+        for g in [Gesture.size(Handle.right.resize(o, to: o.x + o.w, o.y, keepAspect: false)), .turn(by: 15)] {
+            switch Placing.edit(g, of: ["shape[0]"], in: l, file: file) {
+            case .success: XCTFail("\(g) was not refused")
+            case .failure(let r): XCTAssertEqual(r.message, want)
+            }
+        }
+        XCTAssertNil(Measuring.reading(of: "shape[0]", in: l, file: file))
+    }
+
     // MARK: turning
 
     func testATurnWritesTiltOnTheShapeWhereItsTemplateGivesOne() throws {

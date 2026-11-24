@@ -15,6 +15,10 @@
 //                                             several moments of a stretch in one
 //                                             picture, each over its time; from and to are seconds or stills' names
 //     liven check  <scene>                    read it, say what is in it and what it needs
+//     liven check|still|render <prop.toml> [--size <px>] [--with <name>=<value>]…
+//                                             a prop file drawn standing alone, one use of it on a frame fitted to
+//                                             it, in the built-in look or `--style`; `--size` is the use's height
+//                                             and `--with` gives a param, read as a number, true or false, or a word
 //     liven export <folder> --out <dir> (--movie [--codec …] | --frames | --stills [--scale … | --width … |
 //                          --height …] [--no-ground])
 //                                             every scene of a folder: a movie, the frames, or the stills of each
@@ -121,6 +125,7 @@ usage: liven render <scene> (--frames <dir> | --movie <file> [--codec prores|h26
        liven still <scene> --out <png> --panel <t>,<scale>,<from>,<to>… [--style …] [--bind …] [--data …] [--words …]
        liven still <scene> --out <png> --strip <from>,<to>[,<count>] [--guides] [--style …] [--bind …] [--data …] [--words …]
        liven check <scene> [--style <s>] [--styles <dir>] [--props <dir>] [--moves <dir>] [--fonts <dir>] [--behaviors <dir>] [--bingo <dir>] [--bind <json>] [--data <name>=<file>] [--words <file>]
+       liven check|still|render <prop.toml> [the options above but --state, --still, --bind, --data, --words and --props] [--size <px>] [--with <name>=<value>]…
        liven export <folder> --out <dir> (--movie [--codec prores|h264|hevc] | --frames | --stills [--scale <n> | --width <px> | --height <px>] [--no-ground]) [--style <s>] [--styles <dir>] [--props <dir>] [--moves <dir>] [--fonts <dir>] [--behaviors <dir>] [--bingo <dir>] [--bind <json>] [--data <name>=<file>]
        liven shapes
        liven curves
@@ -164,6 +169,7 @@ var positional: [String] = []
 let kinds = ["--frames", "--movie"]
 let valued = (command == "export" ? [] : kinds) + ["--codec", "--out", "--at", "--still", "--state", "--scale", "--width", "--height", "--panel", "--strip", "--style", "--styles", "--library", "--props", "--moves", "--fonts", "--behaviors", "--bingo", "--bind", "--data", "--words"]
     + (command == "words" ? ["--find"] : []) + (command == "bingo" ? ["--eval", "--scene", "--thing", "--key"] : []) + (command == "trace" ? ["--key", "--every"] : [])
+    + (["check", "still", "render"].contains(command) ? ["--size", "--with"] : [])
 let flags = ["--no-ground"] + (command == "still" ? ["--guides"] : []) + (command == "outline" ? ["--pen"] : []) + (command == "export" ? kinds + ["--stills"] : [])
 var i = 0
 while i < args.count {
@@ -480,6 +486,34 @@ if command == "export" {
     }
 }
 let sceneURL = URL(fileURLWithPath: positional[0])
+// A prop file is drawn standing alone: one use of it, its params given by `--with`, at the height `--size` says.
+let isProp = PropFile.isProp(sceneURL)
+if isProp {
+    for flag in ["--bind", "--data", "--words", "--props"] where options[flag] != nil {
+        fail("`\(flag)` is for a scene: a prop takes its values by `--with`, and its props folder is its own", code: 2)
+    }
+    if options["--state"] != nil || options["--still"] != nil { fail("a prop has no states or stills", code: 2) }
+} else if options["--size"] != nil || options["--with"] != nil {
+    fail("--size and --with are for a prop file", code: 2)
+}
+/// The use's height `--size` gives.
+func propSize() -> Double? {
+    guard let text = options["--size"]?.last else { return nil }
+    guard let px = Double(text), px > 0, px.isFinite else { fail("--size is the height in pixels the prop is drawn at, a number above 0, not `\(text)`", code: 2) }
+    return px
+}
+/// The params `--with` gives, each `name=value`: a number where it reads as one, `true` or `false` as a flag, and
+/// anything else as a word.
+func propWith() -> [String: Any] {
+    var with: [String: Any] = [:]
+    for pair in options["--with"] ?? [] {
+        guard let eq = pair.firstIndex(of: "="), eq != pair.startIndex else { fail("--with is <name>=<value>, not `\(pair)`", code: 2) }
+        let name = String(pair[..<eq]), text = String(pair[pair.index(after: eq)...])
+        if let n = Int(text) { with[name] = n } else if let x = Double(text), x.isFinite { with[name] = x }
+        else if text == "true" || text == "false" { with[name] = text == "true" } else { with[name] = text }
+    }
+    return with
+}
 
 do {
     var bindings = Bindings()
@@ -492,7 +526,9 @@ do {
         }
     }
     // A still works its simulation out only as far as the moment it draws; everything else, the whole of it.
-    let drawing = try loadDrawing(scene: sceneURL, style: options["--style"]?.last, styles: styles, props: props, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, bindings: bindings, data: given(), words: wordsGiven, lenient: command == "check", picture: state, bake: command == "still" ? .later : .whole)
+    let drawing: Drawing = isProp
+        ? try loadDrawing(prop: sceneURL, style: options["--style"]?.last, styles: styles, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, size: propSize(), with: propWith(), bake: command == "still" ? .later : .whole)
+        : try loadDrawing(scene: sceneURL, style: options["--style"]?.last, styles: styles, props: props, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, bindings: bindings, data: given(), words: wordsGiven, lenient: command == "check", picture: state, bake: command == "still" ? .later : .whole)
     switch command {
     case "check":
         for line in drawing.summary { complain(line) }

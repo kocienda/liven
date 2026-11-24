@@ -13,7 +13,16 @@ public struct PropFile {
     /// The prop's note, its top-level `about`: one line saying what it is. Nil where it has none.
     public let about: String?
     /// The keys a prop file holds at its top level.
-    static let keys = ["about", "bingo", "params", "shape", "template"]
+    static let keys = ["about", "bingo", "form", "height", "lines", "params", "shape", "template"]
+
+    /// Whether the file at `url` is a prop rather than a scene: a `.toml` in a folder named `props`, or one whose
+    /// text has a top-level `params`. A file that does not parse is no prop.
+    public static func isProp(_ url: URL) -> Bool {
+        guard url.pathExtension.lowercased() == "toml" else { return false }
+        if url.deletingLastPathComponent().lastPathComponent == "props" { return true }
+        guard let text = try? String(contentsOf: url, encoding: .utf8), let values = try? TOML.parse(text) else { return false }
+        return values["params"] != nil
+    }
 
     /// Reads `url` as a prop, and throws where it is none: a file that does not parse, a name with a dot or a
     /// slash, or a key a prop file does not hold.
@@ -40,7 +49,8 @@ public struct PropFile {
         let params = try file.table("params")?.values ?? [:]
         let templates = try file.table("template")
         var pictures: [String] = []
-        for raw in try file.tables("shape") {
+        let formShapes = try PropFile.forms(values, name: name).flatMap { try file.table("form")?.table($0.name)?.tables("shape") ?? [] }
+        for raw in try file.tables("shape") + formShapes {
             var shape = raw.values
             if let like = try raw.string("like"), let base = try templates?.table(like) { shape = deepMerge(base.values, shape) }
             guard shape["kind"] as? String == "picture", let written = shape["path"] as? String else { continue }
@@ -53,7 +63,8 @@ public struct PropFile {
         self.about = values["about"] as? String
     }
 
-    /// Refuses a prop file's top-level key that is none of `keys`, and an `about` that is not a string.
+    /// Refuses a prop file's top-level key that is none of `keys`, an `about` that is not a string, a `height` that
+    /// is not a number above 0, `lines` other than `scale` or `frame`, and a form that is not one (`forms`).
     static func check(_ values: [String: Any], name: String) throws {
         for k in values.keys.sorted() where !keys.contains(k) {
             throw LivenError("prop `\(name)`: `\(k)` is not a key here (known: \(keys.joined(separator: ", ")))")
@@ -61,6 +72,67 @@ public struct PropFile {
         if let about = values["about"], !(about is String) {
             throw LivenError("prop `\(name)`: `about` is one line of text, in quotes")
         }
+        if let height = values["height"], !((Table.double(height) ?? 0) > 0) {
+            throw LivenError("prop `\(name)`: `height` is the height in pixels it is drawn at, a number above 0")
+        }
+        if let lines = values["lines"], !["scale", "frame"].contains(lines as? String ?? "") {
+            throw LivenError("prop `\(name)`: `lines` is `scale`, its lines following the scale it is used at, or `frame`, their width in the frame's pixels")
+        }
+        _ = try forms(values, name: name)
+    }
+
+    /// One of a prop's smaller forms: drawn in the place of its own shapes for a use under `under` px tall, designed
+    /// at `height`.
+    struct Form {
+        var name: String
+        var height: Double
+        var under: Double
+    }
+
+    /// A prop file's `[form.<name>]` tables, by name, each refused where it is not a form: a key other than
+    /// `height`, `under` and `shape`, a `height` or `under` that is not a number above 0, no shape, or a file with
+    /// forms that states no `height` of its own.
+    static func forms(_ values: [String: Any], name: String) throws -> [Form] {
+        guard let raw = values["form"] else { return [] }
+        guard let all = raw as? [String: Any] else {
+            throw LivenError("prop `\(name)`: `form` is a table of the prop's smaller forms, each `[form.<name>]`")
+        }
+        if !all.isEmpty, values["height"] == nil {
+            throw LivenError("prop `\(name)`: a prop with forms states its own `height`, the height its full form is drawn at")
+        }
+        return try all.keys.sorted().map { f in
+            let at = "form.\(f)"
+            guard !f.contains("."), let t = all[f] as? [String: Any] else {
+                throw LivenError("prop `\(name)`: `\(at)` is a form: a table of `height`, `under` and its `[[\(at).shape]]`")
+            }
+            for k in t.keys.sorted() where !["height", "under", "shape"].contains(k) {
+                throw LivenError("prop `\(name)`: `\(at).\(k)` is not a key here (known: height, shape, under)")
+            }
+            guard let height = Table.double(t["height"]), height > 0 else {
+                throw LivenError("prop `\(name)`: `\(at).height` is the height in pixels the form is drawn at, a number above 0")
+            }
+            guard let under = Table.double(t["under"]), under > 0 else {
+                throw LivenError("prop `\(name)`: `\(at).under` is the height in pixels a use is under when it takes this form, a number above 0")
+            }
+            let shapes = t["shape"] as? [Any] ?? (t["shape"] is [String: Any] ? [t["shape"]!] : [])
+            guard !shapes.isEmpty else {
+                throw LivenError("prop `\(name)`: `\(at)` has no `[[\(at).shape]]`: a form draws at least one shape")
+            }
+            return Form(name: f, height: height, under: under)
+        }
+    }
+
+    /// How a prop's lines are drawn: whether they follow the scale it is used at, and the height it is drawn at.
+    struct Lines {
+        var follows: Bool
+        var height: Double?
+    }
+
+    /// What a prop file's `lines` and `height` say; nil for a file that says neither, drawn as it always was.
+    static func lines(_ values: [String: Any]) -> Lines? {
+        let height = Table.double(values["height"])
+        let follows = values["lines"] as? String == "scale"
+        return follows || height != nil ? Lines(follows: follows, height: height) : nil
     }
 }
 
@@ -77,8 +149,8 @@ public struct PropFile {
 /// A `picture` in a prop names its file from the prop's folder, not the scene's, so a prop and its pictures are
 /// copied together and draw the same in every scene.
 enum Props {
-    /// What a use may say: the prop, a name for its group, its params, and a group's keys.
-    static let useKeys = ["prop", "id", "with"] + Scene.groupKeys
+    /// What a use may say: the prop, a name for its group, its params, the height it is drawn at, and a group's keys.
+    static let useKeys = ["prop", "id", "with", "size"] + Scene.groupKeys
     /// What a prop's shape may not say: places belong to the scene that uses it.
     static let refused = ["in", "on", "prop", "tuck"]
 
@@ -142,6 +214,11 @@ enum Props {
         var copies: [SceneLayout.Copy?] = []
         /// For a group a use made, which copy the use is of its own `each`, by the group's name.
         var groupCopies: [String: SceneLayout.Copy] = [:]
+        /// For a group a use made, how its prop's lines are drawn, by the group's name; none for a prop that says
+        /// neither `lines` nor `height`. Its `height` is the height of the form the use draws.
+        var lines: [String: PropFile.Lines] = [:]
+        /// Beside each of `shapes`, the prop's form it is a shape of; nil for the full form and the scene's own.
+        var forms: [String?] = []
     }
 
     /// `beats` are the scene's, which a prop's formulas may name whether or not the scene itself uses Bingo.
@@ -153,6 +230,7 @@ enum Props {
         guard shapes.contains(where: { $0.has("prop") }) else {
             out.shapes = shapes
             out.indices = shapes.map { _ in nil }
+            out.forms = shapes.map { _ in nil }
             out.copies = copies
             return out
         }
@@ -165,6 +243,7 @@ enum Props {
             guard let name = try use.string("prop") else {
                 out.shapes.append(use)
                 out.indices.append(nil)
+                out.forms.append(nil)
                 out.copies.append(copies[u])
                 continue
             }
@@ -276,8 +355,36 @@ enum Props {
             }
             if group.contains(".") { throw LivenError("\(use.here("id")) cannot have a dot, which `on` reads as the start of a part") }
             if out.groups[group] != nil { throw LivenError("\(use.here("id")): `\(group)` is already a group's name or another shape's `id`") }
-            out.groups[group] = Table(use.values.filter { Scene.groupKeys.contains($0.key) }, path: use.path, written: use.written)
+            // The height the use is drawn at, where the scene says it: its `size`, or a prop's `height` times a
+            // use's one-number `scale`. It chooses the form, among those whose `under` is above it the one with the
+            // smallest; none, the full form.
+            let propHeight = Table.double(files[name]!["height"])
+            let size = try use.number("size")
+            if let size {
+                guard size > 0 else { throw LivenError("\(use.here("size")) is the height in pixels the use is drawn at, a number above 0") }
+                if use.has("scale") || use.has("fit") {
+                    throw LivenError("\(use.here("size")): a use's size is its height, and it sets the scale, so it cannot stand beside `\(use.has("scale") ? "scale" : "fit")`")
+                }
+                guard propHeight != nil else {
+                    throw LivenError("\(use.here("size")): the prop `\(name)` states no `height`, so a size cannot set the scale it is drawn at")
+                }
+            }
+            let written = Table.double(use.values["scale"])
+            let drawnHeight = size ?? propHeight.flatMap { h in written.map { abs(h * $0) } }
+            let form = try drawnHeight.flatMap { h in try PropFile.forms(files[name]!, name: name).filter { $0.under > h }.min { $0.under < $1.under } }
+            let designHeight = form?.height ?? propHeight
+            var groupValues = use.values.filter { Scene.groupKeys.contains($0.key) }
+            // The scale the use is drawn at, from the height it asks for over the height its form is designed at.
+            if let size, let designHeight {
+                groupValues["scale"] = size / designHeight
+            } else if let form, let written, let propHeight {
+                groupValues["scale"] = written * propHeight / form.height
+            }
+            out.groups[group] = Table(groupValues, path: use.path, written: use.written)
             out.props[group] = name
+            var lines = PropFile.lines(files[name]!)
+            lines?.height = designHeight
+            if let lines { out.lines[group] = lines }
             if let copy = copies[u] { out.groupCopies[group] = copy }
 
             let templates = try file.table("template")
@@ -291,8 +398,9 @@ enum Props {
             }
             // The prop's shapes, each `each` copied out where it stands.
             var made: [(index: Int, place: String, values: [String: Any], written: [String: Any], copy: SceneLayout.Copy?)] = []
-            for (i, raw) in try file.tables("shape").enumerated() {
-                let place = "prop \(name): shape[\(i)]"
+            let entries = try form.map { try file.table("form")?.table($0.name)?.tables("shape") ?? [] } ?? file.tables("shape")
+            for (i, raw) in entries.enumerated() {
+                let place = "prop \(name): \(form.map { "form.\($0.name)." } ?? "")shape[\(i)]"
                 var values = raw.values
                 if let like = try raw.string("like") {
                     guard let base = try templates?.table(like) else {
@@ -342,17 +450,52 @@ enum Props {
                 if made.count > BingoValues.tablesCap { throw LivenError("prop `\(name)`: its `each` makes more than 10,000 shapes: a file makes at most 10,000") }
             }
             // The prop's own ids, copies' among them, which its shapes' `clip`, `of` and `along` may name.
-            let ids = Set(made.compactMap { $0.values["id"] as? String })
-            for m in made {
+            // A shape whose `shed_below` is above the height the use is drawn at is left out of it.
+            var kept: [(index: Int, place: String, values: [String: Any], written: [String: Any], copy: SceneLayout.Copy?)] = []
+            var shed: [String: String] = [:]
+            for var m in made {
+                if let below = m.values.removeValue(forKey: "shed_below") {
+                    guard let below = Table.double(below), below > 0 else {
+                        throw LivenError("`\(m.place).shed_below` is the height in pixels a use is under when the shape is left out of it, a number above 0")
+                    }
+                    if let h = drawnHeight, h < below {
+                        if let id = m.values["id"] as? String { shed[id] = m.place }
+                        continue
+                    }
+                }
+                kept.append(m)
+            }
+            for m in kept {
+                var named: [String] = [m.values["clip"], m.values["trace"]].compactMap { $0 as? String }
+                named += (m.values["of"] as? [Any] ?? []).compactMap { $0 as? String }
+                let moves = m.values["move"] as? [Any] ?? (m.values["move"].map { [$0] } ?? [])
+                named += moves.compactMap { ($0 as? [String: Any])?["along"] as? String }
+                if let id = named.first(where: { shed[$0] != nil }) {
+                    throw LivenError("`\(m.place)` names `\(id)`, the shape `\(shed[id]!)`, which its `shed_below` leaves out of a use \(Props.written(drawnHeight!)) px tall")
+                }
+            }
+            let ids = Set(kept.compactMap { $0.values["id"] as? String })
+            for m in kept {
                 var shape = m.values
                 // A picture a prop names is beside the prop, wherever the scene that uses it is.
                 if shape["kind"] as? String == "picture", let path = shape["path"] as? String, !path.hasPrefix("/") {
                     shape["path"] = folder.appendingPathComponent(path).path
                 }
                 shape["in"] = group
+                // A width named by the style is the style's at the height the prop is drawn at.
+                if let h = lines?.height {
+                    for key in ["stroke_width", "core_width"] {
+                        switch shape[key] as? String {
+                        case "line": shape[key] = env.style.drawing.line(at: h)
+                        case "detail": shape[key] = env.style.drawing.detail(at: h)
+                        default: break
+                        }
+                    }
+                }
                 Props.scoping(&shape, ids: ids, group: group)
                 out.shapes.append(Table(shape, path: m.place, written: m.written))
                 out.indices.append(m.index)
+                out.forms.append(form?.name)
                 out.copies.append(m.copy)
             }
         }

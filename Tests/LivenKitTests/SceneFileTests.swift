@@ -105,6 +105,23 @@ final class SceneFileTests: XCTestCase {
         XCTAssertEqual(f.value(at: "shape[0].fly.from") as? [String: Int], ["x": 3, "y": 4])
     }
 
+    func testAFormsShapesAreReadAndAddressedInItsTable() throws {
+        let text = "height = 240\n[[shape]]\nkind = \"rect\"\n\n[form.small]\nheight = 48\nunder = 80\n\n[[form.small.shape]]\nkind = \"disc\"\nat = [1, 2]\n\n[[form.small.shape]]\nkind = \"rect\"\n"
+        let values = try TOML.parse(text)
+        let small = try XCTUnwrap((values["form"] as? [String: Any])?["small"] as? [String: Any])
+        XCTAssertEqual((small["shape"] as? [Any])?.count, 2)
+        let f = try SceneFile(text: text)
+        let address = SceneFile.Address([.key("form"), .key("small"), .key("shape"), .index(0)])
+        XCTAssertEqual(address.description, "form.small.shape[0]")
+        XCTAssertEqual(try SceneFile.Address(parsing: "form.small.shape[0]"), address)
+        XCTAssertEqual(f.value(at: "form.small.shape[0].kind") as? String, "disc")
+        XCTAssertEqual(f.value(at: "form.small.shape[1].kind") as? String, "rect")
+        // An edit there leaves the rest of the file as it was.
+        var edited = f
+        try edited.set(5, at: "form.small.shape[0].at")
+        XCTAssertEqual(edited.text, text.replacingOccurrences(of: "at = [1, 2]", with: "at = 5"))
+    }
+
     func testAnAddressIsWrittenAsItIsRead() throws {
         for text in ["shape[3].fly.land", "beats.plug", "shape[0].move[1].dur", "style.ground.pattern", "palette.\"dark blue\"", "size[0]"] {
             XCTAssertEqual(try SceneFile.Address(parsing: text).description, text)

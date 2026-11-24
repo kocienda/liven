@@ -1,0 +1,69 @@
+# The Carved manner from one prop: the flamingo drawn at 320, 160 and 96 px tall. Its lines follow its size and
+# thin by the style's [drawing] table, its light edge falls beside its outlines and its neck, its neck and legs are
+# tubes with a peony core, and the 96 px one sheds the feathers of its wing.
+
+size = [1920, 1080]
+end = 1
+
+[style]                    # the Carved look by day (docs/carved.md)
+
+[style.palette]
+hide = "#d39a55"
+line = "#55300f"
+edge = "#f7dcaa"
+letter = "#55300f"
+cobalt = "#2a55c4"
+barn = "#cf3b2b"
+sun = "#f4c62e"
+leaf = "#2e9457"
+peony = "#e79ab8"
+cream = "#f6efe0"
+walnut = "#8a5630"
+coal = "#33291f"
+
+[style.ground]
+color = "#d39a55"
+pattern = "plain"
+
+[style.shadow]
+alpha = 0
+
+[style.type]
+font = "IBMPlexSerif-Bold"
+
+[template.name]
+kind = "text"
+tracking = 180
+color = "letter"
+size = [400, 22]
+
+[[shape]]
+prop = "flamingo"
+at = [480, 500]
+size = 320
+
+[[shape]]
+like = "name"
+text = "FLAMINGO"
+at = [480, 760]
+
+[[shape]]
+prop = "flamingo"
+at = [1100, 580]
+size = 160
+
+[[shape]]
+like = "name"
+text = "FLAMINGO"
+at = [1100, 760]
+
+[[shape]]
+prop = "flamingo"
+at = [1560, 620]
+size = 96
+
+[[shape]]
+like = "name"
+text = "FLAMINGO"
+at = [1560, 760]
+size = [200, 10]

@@ -24,8 +24,7 @@ public enum PropDocument {
     /// library panel.
     public static func isProp(_ url: URL, asProp: Bool = false) -> Bool {
         guard url.pathExtension.lowercased() == "toml" else { return false }
-        if asProp || url.deletingLastPathComponent().lastPathComponent == "props" { return true }
-        return (try? SceneFile(contentsOf: url))?.value(at: "params") != nil
+        return asProp || PropFile.isProp(url)
     }
 
     /// What stands round a prop while it is drawn: the scene it was opened from and which use of it there, or

@@ -21,10 +21,14 @@ import Foundation
 /// `env.missingBeats`. Where no `end` is given
 /// the drawing lasts until its last act is over and half a second more; a prop in which nothing moves is one frame.
 ///
+/// `size`, when given, is the use's `size`: the height it is drawn at, which chooses its form and sets its scale.
+/// `given` is a `with` laid over the one the host's use writes, or the use's only one when there is no host; a name
+/// the prop does not declare is refused as a scene's use refuses it.
+///
 /// `text`, when given, is drawn in the place of the file's contents, as `loadDrawing(text:at:)` draws a scene's
 /// text: an editor draws an edit this way before it is saved. The prop's name is the file's, so its pictures are
 /// still found beside `url`.
-public func loadDrawing(prop url: URL, text: String? = nil, scene: URL? = nil, use: SceneFile.Address? = nil, style styleName: String? = nil, styles: URL? = nil, moves: URL? = nil, fonts: URL? = nil, behaviors: URL? = nil, bingo: URL? = nil, bake: BakeExtent = .whole) throws -> Scene {
+public func loadDrawing(prop url: URL, text: String? = nil, scene: URL? = nil, use: SceneFile.Address? = nil, style styleName: String? = nil, styles: URL? = nil, moves: URL? = nil, fonts: URL? = nil, behaviors: URL? = nil, bingo: URL? = nil, size useSize: Double? = nil, with given: [String: Any] = [:], bake: BakeExtent = .whole) throws -> Scene {
     let name = url.deletingPathExtension().lastPathComponent
     let text = try text ?? String(contentsOf: url, encoding: .utf8)
 
@@ -104,9 +108,11 @@ public func loadDrawing(prop url: URL, text: String? = nil, scene: URL? = nil, u
         style = try Style.load(name: styleName ?? "tug", dir: styles, overrides: [:])
     }
     if let file = style.file { sources.append(file) }
+    with.merge(given) { $1 }
 
     func build(size: [Double], at: [Double], end: Any?, bake extent: BakeExtent) throws -> Scene {
         var placed: [String: Any] = ["prop": name, "at": at]
+        if let useSize { placed["size"] = useSize }
         if !with.isEmpty { placed["with"] = with }
         if let clock { placed["clock"] = clock }
         var values: [String: Any] = ["size": size, "fps": fps, "shape": [placed]]
@@ -131,12 +137,14 @@ public func loadDrawing(prop url: URL, text: String? = nil, scene: URL? = nil, u
     }
     if let size { return try build(size: size, at: [size[0] / 2, size[1] / 2], end: end, bake: bake) }
 
-    // The frame fitted to the shapes at rest, in the prop's space, with the use placed so that box is centered.
+    // The frame fitted to the shapes at rest, in the prop's space at the scale the use is drawn at, with the use
+    // placed so that box is centered.
     var lo = (x: Double.infinity, y: Double.infinity), hi = (x: -Double.infinity, y: -Double.infinity)
     for a in probe.actors {
+        let s = probe.restScale(a)
         for c in SceneLayout.Outline(x: a.x, y: a.y, w: a.w, h: a.h, tilt: a.tilt).corners {
-            lo = (min(lo.x, c.x), min(lo.y, c.y))
-            hi = (max(hi.x, c.x), max(hi.y, c.y))
+            lo = (min(lo.x, c.x * s), min(lo.y, c.y * s))
+            hi = (max(hi.x, c.x * s), max(hi.y, c.y * s))
         }
     }
     if probe.actors.isEmpty { lo = (-200, -200); hi = (200, 200) }

@@ -7,7 +7,7 @@ The drawings it was settled on are kept as reference in `spikes/drawing-manner/c
 ## The rules
 
 1. **Every line is a cut.** One dark line (`line`), 6 px on an outline and 4 to 5 px on detail inside it. No second line color, no hairlines, no gradients, no shadows.
-2. **An outline has a light edge.** The same outline is drawn first in `edge`, 4 px wide, offset by `[3, 3.5]`, so the cut seems to stand up from the hide. Only the outer outline of a thing gets it, never inner detail.
+2. **An outline has a light edge.** The same outline is drawn first in `edge`, 4 px wide, offset by `[3, 3.5]`, so the cut seems to stand up from the hide. `edge = true` on the outer outline's shape draws it, behind every part of its group, at the width and offset the style's `[drawing]` gives for the size it is drawn. Only the outer outline of a thing gets it, never inner detail.
 3. **A part is bare hide or plain paint.** Paint is flat, one color a part. A thing is never all paint: at least one part of it stays bare (`hide`). Two or three paints on one thing is the most.
 4. **Texture is tool marks struck in rows.** A mark is a small round-ended bar in `line` (or `cream` or `edge` on a dark paint), repeated with `each` in a row, a ring or a fan. Each mark is struck a little off the last: a few degrees of tilt and a pixel or two of length or place, from `rand`. Marks say hair, fringe, pleats, teeth, flame, ticks and shading. They are never used to bend an outline.
 5. **Outlines are true at rest.** Straight sides are straight, corners are even, circles are round, and nothing is tilted for charm. The quirk is in the marks, the proportions and the choice of parts.
@@ -44,8 +44,8 @@ Nothing in a drawing changes between the two but the ground and `letter`. So a d
 
 Carved was settled large, at about 240 px and up with the 6 px line, and large is its first register. Most Liven graphics are bold and illustrative, a few on screen at a time, so a member's large form is the one that must be excellent, and it is drawn and approved first. Small forms serve it and never set its limits.
 
-- **A member has up to three forms.** *Full* is the large drawing; used smaller it sheds its marks, stitches and scratches, and serves down to about 96 px. *Small* is a separate drawing for about 32 to 72 px. *Mark* is a separate drawing for about 24 px. One drawing cannot shed its way to 48 px, because the proportions change there; shrinking the large drawing is never the answer, and each form is drawn in its own pixels.
-- **The line and the edge thin by size**, the edge a little over half the line and offset by about half of it:
+- **A member has up to three forms.** *Full* is the large drawing; used smaller it sheds its marks, stitches and scratches, and serves down to about 96 px. *Small* is a separate drawing for about 32 to 72 px. *Mark* is a separate drawing for about 24 px. One drawing cannot shed its way to 48 px, because the proportions change there; shrinking the large drawing is never the answer, and each form is drawn in its own pixels. The three are one prop file: its own `[[shape]]` is the full form, at the file's `height` with `lines = "scale"`, and `[form.small]` and `[form.mark]` each give their `height`, the height a use is `under` when it takes them, and their own shapes. A use asks for its height with `size`, and the engine picks the form and sheds what each shape's `shed_below` leaves out (`docs/liven.md`, "A prop's sizes").
+- **The line and the edge thin by size**, the edge a little over half the line and offset by about half of it. These are the built-in `[drawing]` values a shape with `stroke_width = "line"` and `edge = true` is drawn at:
 
 | | Large | 96 px | 48 px | 24 px |
 |---|---|---|---|---|
@@ -102,7 +102,7 @@ From the second set of references (a chief, Lincoln in profile, Paul Bunyan, a b
 - **Marks follow the form.** Feathers are barbs off a rib, fur is short ticks along the body, and a wing or a tail is rows laid the way it grows.
 - **A plant is built from one part repeated.** A sunflower is one ribbed petal in two rings, corn is a grid of kernels between husk blades, a pine is rows of strokes off a painted trunk. A center is painted and then tooled: rings of struck marks round a bare boss, never scattered dots. Where petals are in two rings, the back ring is bare and the front one painted.
 - **A leaf has a rib and barbs.** Grass is a tuft of three blades fanned from a point, never a lone tick.
-- **A thin part is a tube.** A leg, a neck or a stem too thin for an outline is one wide cut line with a narrower line of paint down its middle, as the flamingo's neck and legs are. A bare cut line would vanish on the night ground.
+- **A thin part is a tube.** A leg, a neck or a stem too thin for an outline is one wide cut line with a narrower line of paint down its middle, as the flamingo's neck and legs are: one shape, its `stroke` the `line` and its `core` the paint, `core_width` wide. A bare cut line would vanish on the night ground.
 - **People differ by hair, clothes and stance, not by face.** The neighbor, the baker, the uncle and the kid share one head and one deadpan face; a moustache, spectacles, freckles or a cowlick is added on top.
 - **A profile is a likeness too.** Lincoln is drawn side-on, by his brow, nose, chin beard and hat.
 - **A name may run beside its thing**, down the side or along a curve, as well as under it.
@@ -136,6 +136,3 @@ From the spike's `tries/tech.liven`: code, a laptop, a robot, a chip, an algorit
 ## Known gaps in the engine
 
 - No `wobble`. It is faked by morphing `d`, which only a `path` can do.
-- A prop scaled by its use keeps `stroke_width` and `radius` in frame pixels, so a small use has fat lines. Until that changes, a Carved thing is drawn at the size it is used, or within a group whose `scale` stays near 1.
-- An `op` path is refused inside a prop or a group, so a shape with a hole is written as one `evenodd` path.
-- The edge is a second copy of the outline. A style-level edge would halve every drawing.

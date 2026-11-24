@@ -285,7 +285,7 @@ public enum Acting {
     }
 
     /// The kinds with an outline a `draw` reveals.
-    public static let outlined = ["path", "rect", "disc", "text"]
+    public static let outlined = ["path", "rect", "disc", "text", "line", "arc", "polygon", "star"]
 
     /// Whether a shape has a stroke for a `draw` to trim: one it says, its template's, or the `ink` the engine strokes a
     /// shape in when it has no fill, a `path` with no `color` or any of the three with `fill = false`. A `draw` added to a
@@ -295,7 +295,7 @@ public enum Acting {
         if FieldValue.kind(of: thing, in: file) == "text" { return true }
         if Placing.current(thing + "stroke", file) != nil { return true }
         if Placing.current(thing + "fill", file) as? Bool == false { return true }
-        return FieldValue.kind(of: thing, in: file) == "path" && Placing.current(thing + "color", file) == nil
+        return ["path", "line", "arc"].contains(FieldValue.kind(of: thing, in: file) ?? "") && Placing.current(thing + "color", file) == nil
     }
 
     /// A new act's keys written on the thing: an inline table, or after the last of a list where it has one already.

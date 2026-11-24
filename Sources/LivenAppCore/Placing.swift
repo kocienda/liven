@@ -213,6 +213,20 @@ public enum Placing {
             let v = Handle.turned(dx, dy, by: -space.tilt)
             return (v.x / space.scale, v.y / space.scale)
         }
+        // A line is placed by its two ends, which a move carries; its length and direction are those ends too, so
+        // the canvas neither resizes nor turns it.
+        if let from = numbers(current(address + "from", file)) {
+            switch gesture {
+            case .move(let dx, let dy):
+                if case .rest = holders.place {
+                    let to = numbers(current(address + "to", file)) ?? from
+                    let d = local(dx, dy)
+                    return [pair(address + "from", from, d.x, d.y), pair(address + "to", to, d.x, d.y)]
+                }
+            case .size, .turn:
+                throw Refusal(message: "`\(address)` is a line placed by `from` and `to`: change them in the inspector")
+            }
+        }
         // What a frame pixel of the box's size is in its own space: an uneven group's outline is already its own.
         let unit = space.affine == nil ? space.scale : 1
         let pivotValue = current(address + "pivot", file)
@@ -303,7 +317,10 @@ public enum Placing {
                     out.append((address + "size", [whole(w), whole(h)]))
                 }
             case (.rest, _):
-                if let fit = number(current(address + "fit", file)) {
+                if let size = number(current(address + "size", file)) {
+                    // A use drawn at a height: its height is what changes, and it sets the scale.
+                    out.append((address + "size", whole(size * k)))
+                } else if let fit = number(current(address + "fit", file)) {
                     out.append((address + "fit", whole(fit / k)))
                 } else {
                     out.append((address + "scale", scaled(current(address + "scale", file), by: k)))

@@ -173,6 +173,9 @@ public final class Scene: Drawing {
         var underClock = false
         /// The product of the `speed`s of the keyed clocks above it; a formula clock counts 1.
         var pace = 1.0
+        /// For a group a prop's use made, how the prop's lines are drawn: whether they follow the use's scale and
+        /// the height the prop is drawn at. Nil for every other thing, and for a prop that says neither.
+        var lines: PropFile.Lines? = nil
     }
     struct Pose {
         var x: Double, y: Double, w: Double, h: Double, tilt: Double, alpha = 1.0, morph = 0.0, outline: PathData? = nil
@@ -243,6 +246,10 @@ public final class Scene: Drawing {
     /// Per shape, the groups whose `echo` is drawn just before it, outermost first: each group with an echo goes
     /// before the first shape under it, in draw order, that is not hidden.
     private(set) var echoStarts: [Int: [Int]] = [:]
+    /// Per shape, the shapes whose light edge is drawn just before it, in draw order: each edged shape's edge goes
+    /// before the first shape, not hidden, of the group or prop use it is directly in, or before itself when it is in
+    /// none, so no edge lies over a neighboring part.
+    private(set) var edgeStarts: [Int: [Int]] = [:]
     /// The simulation as far as it is worked out, read through `store` under `storeLock`.
     var published: SimulationStore?
     let storeLock = NSLock()
@@ -464,7 +471,7 @@ public final class Scene: Drawing {
                 if kind == "page", let role = try m.string("color") { tint.dark = rgb(try env.style.dark(role)) }
             }
             for key in ["stroke", "stroke_width"] where m.has(key) && !outlined {
-                throw LivenError("\(m.here(key)): a `\(kind)` has no stroke; a `path`, a `rect`, a `disc` and a `text` have one")
+                throw LivenError("\(m.here(key)): a `\(kind)` has no stroke; a shape with an outline has one (`liven shapes`)")
             }
             if let s = try Fill.read(m, "stroke", env.style) { tint.stroke = try Ink(s, env.style) }
             if let w = try m.number("stroke_width") {
@@ -597,7 +604,7 @@ public final class Scene: Drawing {
             }
             guard let key = entries.first?.1 else { return [] }
             guard let outlined = shape as? Outlined else {
-                throw LivenError("\(s.here(key)): a `\(kind)` has no outline to draw; a `path`, a `rect`, a `disc` and a `text` have one")
+                throw LivenError("\(s.here(key)): a `\(kind)` has no outline to draw; a shape with an outline has one (`liven shapes`)")
             }
             // Text needs no stroke to be drawn: a `draw` writes its letters on and fills each as it is finished.
             // Nor does a shape a `trace` names: its draw times what is shown under its line, stroke or none.
@@ -704,6 +711,7 @@ public final class Scene: Drawing {
         var groupRest: [Rest] = []
         var groupNames: [String] = []
         var groupProps: [String?] = []
+        var groupLines: [PropFile.Lines?] = []
         do {
             var tables = expanded.groups
             if let read {
@@ -747,6 +755,7 @@ public final class Scene: Drawing {
                 groupRest.append(Rest(table: g, label: expanded.props[name] == nil ? "group.\(writtenName)" : g.path, kind: "", shape: nil, x: at[0], y: at[1], w: scale.two?[0] ?? scale.one ?? 1, h: scale.two?[1] ?? scale.one ?? 1, tilt: try g.number("tilt", or: 0), parent: nil, on: on, fit: fit, address: address, skewX: skew[0], skewY: skew[1], copy: read?.groupCopies[name] ?? expanded.groupCopies[name]))
                 groupNames.append(name)
                 groupProps.append(expanded.props[name])
+                groupLines.append(expanded.lines[name])
             }
         }
         func group(_ table: Table) throws -> Int? {
@@ -786,13 +795,22 @@ public final class Scene: Drawing {
             if parent != nil, s.has("tuck") { throw LivenError("\(s.here("tuck")): a shape in a group cannot `tuck`: a tuck goes to a rect of the frame") }
 
             // The resting pose. A boolean path has none of its own: its place is its operands', worked out in each
-            // frame, so it takes no key that places it and no act that moves it.
+            // frame, so it takes no key that places it and no act that moves it. It may be in a group, whose
+            // fade, hide and clip reach it (`framePose`).
             var w: Double, h: Double
+            let line = shape as? LineShape
             if (shape as? PathShape)?.op != nil {
-                for key in ["at", "corner", "size", "skew", "pivot", "in", "on", "fly", "move", "tuck", "accent", "frame", "physics"] where s.has(key) {
+                for key in ["at", "corner", "size", "skew", "pivot", "on", "fly", "move", "tuck", "accent", "frame", "physics"] where s.has(key) {
                     throw LivenError("\(s.here(key)): a path built by `op` stands where its operands do, so it takes no `\(key)`; place and move them")
                 }
                 w = 1; h = 1
+            } else if let line {
+                // A line is written by its ends: it stands at their middle, as long as they are apart, as tall as
+                // its stroke and turned their way.
+                for key in ["at", "corner", "size", "tilt"] where s.has(key) {
+                    throw LivenError("\(s.here(key)): a line is placed by `from` and `to`, so it takes no `\(key)`")
+                }
+                w = line.length; h = line.paint.width
             } else if let one = Table.double(s.values["size"]) {
                 w = one
                 h = one * (shape.aspect ?? 1)
@@ -800,12 +818,14 @@ public final class Scene: Drawing {
                 let wh = try s.require("size", try s.numbers("size", count: [2]))
                 w = wh[0]; h = wh[1]
             }
-            let tilt = try s.number("tilt", or: 0)
+            let tilt = try line?.angle ?? s.number("tilt", or: 0)
             let skew = try Scene.skew(s) ?? [0, 0]
             let pivot = try Scene.pivot(s)
             var x: Double, y: Double
             if (shape as? PathShape)?.op != nil {
                 x = 0; y = 0
+            } else if let line {
+                (x, y) = line.middle
             } else if let c = try s.numbers("corner", count: [2]) {
                 x = c[0] + w / 2; y = c[1] + h / 2
                 // `corner` is the box's top-left at rest; `at` is where its pivot then stands.
@@ -828,12 +848,14 @@ public final class Scene: Drawing {
                 ids[id] = n
             }
             // A prop's shapes are the children of its use's group: the scene file writes the use, not them. Drawn
-            // alone, the prop file is the file, and each has its own entry's address there.
+            // alone, the prop file is the file, and each has its own entry's address there: in its form's table,
+            // for a shape of one of the prop's smaller forms.
             let address: SceneFile.Address?
             if parent.flatMap({ groupProps[$0] }) == nil {
                 address = try SceneFile.Address(parsing: raw.path)
             } else {
-                address = env.alone == nil ? nil : expanded.indices[n].map { SceneFile.Address([.key("shape"), .index($0)]) }
+                let form = expanded.forms[n].map { [SceneFile.Address.Step.key("form"), .key($0)] } ?? []
+                address = env.alone == nil ? nil : expanded.indices[n].map { SceneFile.Address(form + [.key("shape"), .index($0)]) }
             }
             shapeRest.append(Rest(table: s, label: "shape[\(n)]", kind: kind.name, shape: shape, x: x, y: y, w: w, h: h, tilt: tilt, parent: parent, on: on, fit: nil, address: address, skewX: skew[0], skewY: skew[1], pivot: pivot, copy: expanded.copies[n]))
         }
@@ -958,7 +980,7 @@ public final class Scene: Drawing {
             }
             if n == own { throw LivenError("\(t.here("clip")) names this shape itself: a clip is another shape's outline") }
             guard shapeRest[n].shape is Outlined else {
-                throw LivenError("\(t.here("clip")) names `\(name)`, a `\(shapeRest[n].kind)`, which has no outline to clip to; a `path`, a `rect`, a `disc` and a `text` have one")
+                throw LivenError("\(t.here("clip")) names `\(name)`, a `\(shapeRest[n].kind)`, which has no outline to clip to; a shape with an outline has one (`liven shapes`)")
             }
             return n
         }
@@ -975,7 +997,7 @@ public final class Scene: Drawing {
             }
             if n == own { throw LivenError("\(t.here("trace")) names this shape itself: a trace is another shape's line") }
             guard let outlined = shapeRest[n].shape as? Outlined else {
-                throw LivenError("\(t.here("trace")) names `\(name)`, a `\(shapeRest[n].kind)`, which has no outline to trace; a `path`, a `rect`, a `disc` and a `text` have one")
+                throw LivenError("\(t.here("trace")) names `\(name)`, a `\(shapeRest[n].kind)`, which has no outline to trace; a shape with an outline has one (`liven shapes`)")
             }
             let width = try t.number("trace_width", or: outlined.paint.width)
             guard width > 0 else { throw LivenError("\(t.here("trace_width")) is more than 0: the line's width in pixels") }
@@ -997,7 +1019,7 @@ public final class Scene: Drawing {
                 }
                 if n == own { throw LivenError("`\(s.path).of[\(i)]` names this path itself: a path is built from other shapes") }
                 guard shapeRest[n].shape is Outlined else {
-                    throw LivenError("`\(s.path).of[\(i)]` names `\(name)`, a `\(shapeRest[n].kind)`, which has no outline; a `path`, a `rect`, a `disc` and a `text` have one")
+                    throw LivenError("`\(s.path).of[\(i)]` names `\(name)`, a `\(shapeRest[n].kind)`, which has no outline; a shape with an outline has one (`liven shapes`)")
                 }
                 return n
             }
@@ -1019,6 +1041,7 @@ public final class Scene: Drawing {
                 name: groupNames[i], shape: nil, x: r.x, y: r.y, w: r.w, h: r.h, tilt: r.tilt, index: 0, shadow: false,
                 enter: try readEnter(r.table, x: r.x, y: r.y, group: true, base: r.address), moves: try readMoves(r.table, aspect: nil, group: true, base: r.address, track: track), accents: try readAccents(r.table, group: true, base: r.address), tuck: nil, exit: try readExit(r.table, group: true, base: r.address), parent: r.parent, clip: try clipShape(r.table, own: nil), trace: try traceShape(r.table, own: nil), blink: try readBlink(r.table), prop: groupProps[i], address: r.address,
                 hide: try r.table.bool("hide"), lock: try r.table.bool("lock"), opacity: try Scene.opacity(r.table) ?? 1, skewX: r.skewX, skewY: r.skewY, copy: r.copy, frame: try Scene.readFrame(r.table, group: true), physics: try Scene.readPhysics(r.table, copy: r.copy, time: time), echo: try Scene.readEcho(r.table), clock: try Clock.read(r.table, path: r.label, time: time)))
+            groups[groups.count - 1].lines = groupLines[i]
             // A prop's use with no `id` is named for its prop and its count, `phone#1`; drawn alone it is written nowhere.
             guard r.address != nil else { continue }
             guard first(r) else { continue }
@@ -1211,6 +1234,10 @@ public final class Scene: Drawing {
         for i in groups.indices.sorted(by: { (depth($0), $0) < (depth($1), $1) }) where groups[i].echo != nil {
             guard let n = actors.indices.first(where: { isUnder($0, group: i) && !hidden(actors[$0]) }) else { continue }
             echoStarts[n, default: []].append(i)
+        }
+        for (e, a) in actors.enumerated() where (a.shape as? Outlined)?.paint.edge == true && !hidden(a) {
+            let start = a.parent.flatMap { g in actors.indices.first { isUnder($0, group: g) && !hidden(actors[$0]) } } ?? e
+            edgeStarts[start, default: []].append(e)
         }
     }
 
@@ -1634,7 +1661,7 @@ public final class Scene: Drawing {
     func frameOutline(_ n: Int, _ t: Double) -> (path: CGPath, rule: CGPathFillRule)? {
         guard let outlined = actors[n].shape as? Outlined, let (p, _) = framePose(actors[n], t) else { return nil }
         var rule = CGPathFillRule.winding
-        var path = p.path ?? outlined.outline(w: p.w, h: p.h)
+        var path = p.path ?? outlined.outline(w: p.w, h: p.h, geometry: lineScale(actors[n], p, t).geometry)
         // A line of text that is typing on gives the outline of the letters it shows.
         if let word = outlined as? Word, let shown = typed(actors[n], t), shown < word.text.count { path = word.outline(h: p.h, shown: shown) }
         if let shape = outlined as? PathShape {
@@ -1656,6 +1683,12 @@ public final class Scene: Drawing {
         guard let (l, since) = pose(a, t) else { return nil }
         guard let i = a.parent else { return (l, since) }
         guard let (g, groupSince) = framePose(groups[i], t) else { return nil }
+        // A path built by `op` stands where its operands do, already in the frame: its group adds its fade alone.
+        if (a.shape as? PathShape)?.op != nil {
+            var p = l
+            p.alpha *= g.alpha
+            return (p, groupSince == nil ? nil : since)
+        }
         return (Scene.mapped(l, through: g, group: a.shape == nil), groupSince == nil ? nil : since)
     }
 
@@ -1817,6 +1850,12 @@ public final class Scene: Drawing {
                 try paintEcho(ctx, groups[i].echo!, of: groups[i], actors.indices.filter { isUnder($0, group: i) && !hidden(actors[$0]) }, at: t, ground: ground, shadowScale: shadowScale, scale: scale)
             }
             if let echo = a.echo { try paintEcho(ctx, echo, of: a, [n], at: t, ground: ground, shadowScale: shadowScale, scale: scale) }
+            // The light edges of its group's shapes, each behind every shape of the group.
+            for e in edgeStarts[n] ?? [] {
+                ShadowGate.enterBeside()
+                defer { ShadowGate.leave() }
+                paintEdge(ctx, e, at: t)
+            }
             // What casts a shadow is drawn alone (`ShadowGate`): the style's shadow, a cell's light, and a shape
             // that is not composited, which may cast its own.
             if drawnAlone(a) { ShadowGate.enterAlone() } else { ShadowGate.enterBeside() }
@@ -1839,6 +1878,34 @@ public final class Scene: Drawing {
             }
             try paintShape(ctx, a, at: t, ground: ground, shadowScale: shadowScale, scale: scale)
         } }
+    }
+
+    /// Shape `n`'s light edge at `t`: its outline as it stands in the frame, cut to what its `draw` has revealed,
+    /// moved by the style's edge offset in the frame (the light comes from one side, however the thing is turned) and
+    /// stroked in the palette's `edge` at the style's edge width, or at its own stroke's width where it has no fill,
+    /// with its own cap and join, clipped as the shape is and faded with it. Nothing while the shape is not drawn.
+    func paintEdge(_ ctx: CGContext, _ n: Int, at t: Double) {
+        let a = actors[n]
+        guard let outlined = a.shape as? Outlined, let (p, _) = framePose(a, t), p.alpha > 0, !dark(a, t), typed(a, t) != 0 else { return }
+        let share = drawn(a, t)
+        guard share > 0, var (path, _) = frameOutline(n, t) else { return }
+        if share < 1 {
+            guard let part = PathMeasure(path).trimmed(to: share) else { return }
+            path = part
+        }
+        let paint = p.tint.map(outlined.paint.tinted) ?? outlined.paint
+        let lines = lineScale(a, p, t)
+        guard let color = try? env.style.color("edge", p.alpha) else { return }
+        ctx.saveGState()
+        defer { ctx.restoreGState() }
+        guard clip(ctx, a, t) else { return }
+        ctx.translateBy(x: lines.offset[0], y: lines.offset[1])
+        ctx.addPath(path)
+        ctx.setLineWidth(paint.fill == nil ? paint.width * lines.frame : lines.edge)
+        ctx.setLineCap(paint.cap)
+        ctx.setLineJoin(paint.join)
+        ctx.setStrokeColor(color)
+        ctx.strokePath()
     }
 
     /// Whether an actor is drawn alone under `ShadowGate`: it casts the style's shadow, lights a cell, or is a shape
@@ -1871,7 +1938,60 @@ public final class Scene: Drawing {
         var land = 0.0
         if case .fly(let e) = a.enter { land = e.land } else if case .appear(let e) = a.enter { land = e.at }
         let characters = a.shape?.characters ?? 0
-        return ShapeFrame(w: p.w, h: p.h, alpha: p.alpha, morph: p.morph, sinceLand: since, t: ownTime(a, t), land: land, gone: a.underClock ? localGone(a) : Scene.gone(a, groups: groups), restW: a.parent == nil ? a.w : a.w * restScale(a), typed: shown.flatMap { $0 < characters ? $0 : nil }, scale: scale, drawn: drawn(a, t), outline: p.outline, path: p.path, draws: !a.draws.isEmpty, hand: a.draws.contains { $0.hand }, tint: p.tint)
+        var frame = ShapeFrame(w: p.w, h: p.h, alpha: p.alpha, morph: p.morph, sinceLand: since, t: ownTime(a, t), land: land, gone: a.underClock ? localGone(a) : Scene.gone(a, groups: groups), restW: a.parent == nil ? a.w : a.w * restScale(a), typed: shown.flatMap { $0 < characters ? $0 : nil }, scale: scale, drawn: drawn(a, t), outline: p.outline, path: p.path, draws: !a.draws.isEmpty, hand: a.draws.contains { $0.hand }, tint: p.tint)
+        if a.parent.flatMap({ groups[$0].lines })?.follows == true {
+            let l = lineScale(a, p, t)
+            frame.lines = l.handed
+            frame.geometry = l.geometry
+        }
+        return frame
+    }
+
+    /// The widths a shape's lines and light edge are drawn at, at `t`, standing at `p`.
+    struct LineScale {
+        /// The factor its lines are multiplied by in the frame's pixels.
+        var frame: Double
+        /// The factor handed to the shape: `frame`, or over the use's scale where the shape is drawn through a
+        /// matrix that already scales its lines by about that.
+        var handed: Double
+        /// The factor its corners' radii are multiplied by: the use's scale where the shape is built at its size in
+        /// the frame, else 1.
+        var geometry: Double
+        /// The light edge's width and offset, in the frame's pixels.
+        var edge: Double
+        var offset: [Double]
+    }
+
+    /// How wide a shape's lines and edge are drawn at `t`. Outside a prop, or in one whose lines are in the frame's
+    /// pixels, its lines are as written and its edge the style's at the prop's height, or at the style's own. In a
+    /// prop whose lines follow its scale `s`, they are `s` times as wide; a prop that states the height `Hd` it is
+    /// drawn at holds each to the style's at the height it is drawn at, `Hd·s`, as a floor: the line by one factor,
+    /// `max(s, L(Hd·s) / L(Hd))`, that keeps the detail in proportion, and the edge's width and offset each by its own.
+    func lineScale(_ a: Actor, _ p: Pose, _ t: Double) -> LineScale {
+        let d = env.style.drawing
+        guard let g = a.parent, let lines = groups[g].lines else {
+            return LineScale(frame: 1, handed: 1, geometry: 1, edge: d.edge, offset: d.edgeOffset)
+        }
+        guard lines.follows else {
+            return LineScale(frame: 1, handed: 1, geometry: 1, edge: lines.height.map(d.edge(at:)) ?? d.edge, offset: lines.height.map(d.edgeOffset(at:)) ?? d.edgeOffset)
+        }
+        var s = 1.0
+        if let (u, _) = framePose(groups[g], t) {
+            if Scene.similarity(u) { s = u.w } else {
+                let m = u.frameMatrix(group: true)
+                s = sqrt(abs(Double(m.a * m.d - m.b * m.c)))
+            }
+        }
+        var k = s, edge = d.edge * s, offset = d.edgeOffset.map { $0 * s }
+        if let hd = lines.height {
+            let h = hd * s
+            k = max(s, d.line(at: h) / d.line(at: hd))
+            edge = max(d.edge(at: hd) * s, d.edge(at: h))
+            offset = zip(d.edgeOffset(at: hd), d.edgeOffset(at: h)).map { max($0 * s, $1) }
+        }
+        guard s > 0 else { return LineScale(frame: k, handed: k, geometry: 1, edge: edge, offset: offset) }
+        return p.matrix == nil ? LineScale(frame: k, handed: k, geometry: s, edge: edge, offset: offset)
+            : LineScale(frame: k, handed: k / s, geometry: 1, edge: edge, offset: offset)
     }
 
     /// One shape as it stands at `t`, clipped and traced as it is then: nothing while it is not in the frame, dark

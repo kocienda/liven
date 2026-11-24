@@ -167,7 +167,7 @@ final class TintTests: XCTestCase {
     func testPaintRefusals() throws {
         assertRefused(shape("mark", "state = \"done\"\nmove = { at = 1, color = \"teal\" }\n"), "a `mark` has no `color` to change")
         assertRefused("[group.card]\nat = [0, 0]\nmove = { at = 1, color = \"teal\" }\n", "a group draws nothing; give `color` to the shapes in it")
-        assertRefused(shape("pill", "move = { at = 1, stroke = \"teal\" }\n"), "a `pill` has no stroke; a `path`, a `rect`, a `disc` and a `text` have one")
+        assertRefused(shape("pill", "move = { at = 1, stroke = \"teal\" }\n"), "a `pill` has no stroke; a shape with an outline has one (`liven shapes`)")
         assertRefused(shape("pill", "move = { at = 1, stroke_width = 3 }\n"), "a `pill` has no stroke")
         assertRefused(shape("pill", "move = { at = 1, color = { from = \"red\", to = \"blue\" } }\n"), "a `pill` takes a color, not a gradient")
         assertRefused(rect("accent = { at = 1, color = { from = \"red\", to = \"blue\" } }\n"), "an accent flashes a color, not a gradient")

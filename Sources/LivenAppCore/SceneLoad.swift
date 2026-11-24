@@ -24,7 +24,8 @@ public struct LoadFailure: Error, CustomStringConvertible {
 
 public enum SceneLoad {
     /// The scene at `url`, read and drawn as `liven` would with the same arguments. A style or prop file opened as a
-    /// scene is refused here, by the engine, with the key it does not know.
+    /// scene is refused here, by the engine, with the key it does not know; a prop is drawn by `draw`, which knows
+    /// one from its place or its `params` (`PropFile.isProp`).
     /// `bake` says how far its simulation is worked out as it is read; `.later` leaves it all for `Drawing.bake`.
     public static func load(_ url: URL, styles: URL? = nil, props: URL? = nil, moves: URL? = nil, fonts: URL? = nil, behaviors: URL? = nil, bingo: URL? = nil, bindings: Bindings = Bindings(), lenient: Bool = false, bake: BakeExtent = .whole) -> Result<LoadedScene, LoadFailure> {
         do {
@@ -45,10 +46,16 @@ public enum SceneLoad {
     }
 
     /// A scene file in hand, edited and perhaps not yet saved, drawn as `open` would draw it from its own place.
-    /// With a `picture`, the scene as it stands in that state, with no timing.
+    /// With a `picture`, the scene as it stands in that state, with no timing. A prop file is drawn standing alone,
+    /// as `liven check` draws one, in the built-in look or the style it is given; it has no states for a `picture`.
     public static func draw(_ file: SceneFile, with options: OpenOptions, picture: String? = nil, bake: BakeExtent = .whole) -> Result<LoadedScene, LoadFailure> {
         guard let url = file.url else { return .failure(LoadFailure("the scene has no file to be drawn from")) }
         do {
+            if PropFile.isProp(url) {
+                if picture != nil { return .failure(LoadFailure("a prop has no states")) }
+                let drawing = try loadDrawing(prop: url, text: file.text, styles: options.styles, moves: options.moves, fonts: options.fonts, behaviors: options.behaviors, bingo: options.bingo, bake: bake)
+                return .success(LoadedScene(file: file, drawing: drawing))
+            }
             let drawing = try loadDrawing(text: file.text, at: url, styles: options.styles, moves: options.moves, fonts: options.fonts, behaviors: options.behaviors, bingo: options.bingo, bindings: try bindings(options), lenient: true, picture: picture, bake: bake)
             return .success(LoadedScene(file: file, drawing: drawing))
         } catch {

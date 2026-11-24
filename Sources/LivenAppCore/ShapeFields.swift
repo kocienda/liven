@@ -28,6 +28,8 @@ public struct ShapeField {
         case path
         /// A width and a height, both more than 0.
         case box
+        /// Two numbers of any sign within the range, as a line's ends or an arc's angles are.
+        case pair(ClosedRange<Double>)
         /// On or off, written as true or false.
         case flag
         /// A list of lengths, as a dash is.
@@ -63,7 +65,8 @@ public enum ShapeFields {
     static let radius = ShapeField.Control.number(0...10000, step: 1, places: 0)
 
     /// The paint keys `rect`, `disc` and `path` share, after the kind's own: the fill's paint (`color`, whose
-    /// default is the kind's: none for a path, which is then a line in `ink`), and the stroke's.
+    /// default is the kind's: none for a path, which is then a line in `ink`), the stroke's, and the light edge and
+    /// the core.
     static func paint(color: String?) -> [ShapeField] {
         [
             ShapeField("color", "Color", .paint, fallback: color),
@@ -73,6 +76,9 @@ public enum ShapeFields {
             ShapeField("cap", "Cap", .choice(["butt", "round", "square"], none: false), fallback: "round"),
             ShapeField("join", "Join", .choice(["miter", "round", "bevel"], none: false), fallback: "round"),
             ShapeField("dash", "Dash", .lengths),
+            ShapeField("edge", "Edge", .flag, fallback: "false"),
+            ShapeField("core", "Core", .paint),
+            ShapeField("core_width", "Core Width", .number(0.1...1000, step: 1, places: 1)),
         ]
     }
 
@@ -128,6 +134,19 @@ public enum ShapeFields {
             ShapeField("align", "Align", .choice(["center", "left", "right"], none: false), fallback: "center"),
         ] + paint(color: "white").dropFirst(),
         "picture": [ShapeField("path", "Path", .path, required: true)],
+        "line": [
+            ShapeField("from", "From", .pair(-100000...100000), required: true),
+            ShapeField("to", "To", .pair(-100000...100000), required: true),
+        ] + paint(color: nil).filter { $0.key != "color" && $0.key != "fill" },
+        "arc": [
+            ShapeField("angles", "Angles", .pair(-720...720), required: true),
+            ShapeField("close", "Close", .choice(["none", "chord", "pie"], none: false), fallback: "none"),
+        ] + paint(color: nil),
+        "polygon": [ShapeField("sides", "Sides", .number(3...64, step: 1, places: 0), required: true)] + paint(color: "blue"),
+        "star": [
+            ShapeField("points", "Points", .number(2...64, step: 1, places: 0), required: true),
+            ShapeField("inner", "Inner", .slider(0.05...0.95, step: 0.05, places: 2), fallback: "0.4"),
+        ] + paint(color: "blue"),
     ]
 
     /// The fields of a kind; none for a kind the table does not know.
@@ -275,6 +294,19 @@ public enum FieldValue {
         let parts = s.split(whereSeparator: { $0 == "," || $0 == " " }).map { Double($0) }
         guard parts.count == 2, let box = parts as? [Double], box.allSatisfy({ $0 > 0 }) else { return nil }
         return .some(box)
+    }
+
+    /// A typed pair: two numbers of any sign, apart by a comma or spaces, each within `range`; nil where it reads as
+    /// anything else.
+    public static func pair(_ typed: String, in range: ClosedRange<Double> = -.greatestFiniteMagnitude ... .greatestFiniteMagnitude) -> [Double]? {
+        let parts = typed.split(whereSeparator: { $0 == "," || $0 == " " }).map { Double($0) }
+        guard parts.count == 2, let pair = parts as? [Double], pair.allSatisfy({ $0.isFinite && range.contains($0) }) else { return nil }
+        return pair
+    }
+
+    /// Numbers as a file writes them: a whole one as an integer.
+    public static func written(_ numbers: [Double]) -> [Any] {
+        numbers.map { $0 == $0.rounded() && abs($0) < 1e15 ? Int($0) as Any : $0 }
     }
 
     /// A flag as the file has it; nil where it says none or says something else.

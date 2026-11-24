@@ -343,15 +343,42 @@ final class StylingTests: XCTestCase {
         [type]
         font = "IBMPlexSans-Bold"
 
+        [drawing]
+        height = 240
+        line = 6
+        detail = 4
+        edge = 4
+        edge_offset = [3, 3.5]
+
+        [[drawing.size]]
+        height = 96
+        line = 4
+        edge = 2.5
+        edge_offset = [2, 2.5]
+
+        [[drawing.size]]
+        height = 48
+        line = 3
+        edge = 2
+        edge_offset = [1.5, 2]
+
+        [[drawing.size]]
+        height = 24
+        line = 2
+        edge = 1.5
+        edge_offset = [1, 1.5]
+
         """)
         // Read back as a style, it is the look it was written from, the gradient's second color included.
         let styles = scratch.appendingPathComponent("styles")
-        let scene = "[style]\nground = { to = \"#203040\", pitch = 36.5 }\nmotion = { spin = 2.25 }\npalette = { lime = \"#88cc00\", \"odd role\" = \"#010101\" }\n"
+        let scene = "[style]\nground = { to = \"#203040\", pitch = 36.5 }\nmotion = { spin = 2.25 }\ndrawing = { line = 8 }\npalette = { lime = \"#88cc00\", \"odd role\" = \"#010101\" }\n"
         let before = try look(scene)
         try write(Styling.text(of: before, named: "kept", from: "scene.toml"), "styles/kept.toml")
         let after = try Style.load(name: "kept", dir: styles, overrides: [:])
         XCTAssertEqual(after.palette, before.palette)
         XCTAssertEqual(after.ground.to, "#203040")
+        XCTAssertEqual(before.drawing.line, 8)
+        XCTAssertEqual(after.drawing, before.drawing)
         for field in Styling.fields {
             XCTAssertEqual(Styling.value(field, in: after) as? Double, Styling.value(field, in: before) as? Double, field.name)
             XCTAssertEqual(Styling.value(field, in: after) as? String, Styling.value(field, in: before) as? String, field.name)
