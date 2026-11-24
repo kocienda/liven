@@ -60,7 +60,7 @@ This is the sixth of seven arcs, opened after `liven-bingo-behaviors`. It does n
 
 ## Open Questions {#open-questions}
 
-- **Whether `echo` and `ago` inside a clocked group look back in local time or scene time.** Local is the consistent answer; check it against a looping trail, where the echo of the first moment would be the last moment of the pass before.
+- **Whether `echo` and `ago` inside a clocked group look back in local time or scene time.** *Answered:* both look back in local time, along the line the thing's own time runs on at that moment, so a looping trail's echo of a pass's first moment is the last moment of the pass before, and a trail and a follower of the same number agree at any speed, backward and on a ping-pong's return; a formula clock gives the rate its formula runs at. `docs/liven.md`, "Clocks: a group's own time", says so.
 - **What a `loop` does to an act that removes its thing.** A `gone` at the end of a pass should bring the thing back at the start of the next. Confirm when writing it.
 
 ---

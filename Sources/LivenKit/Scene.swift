@@ -236,6 +236,9 @@ public final class Scene: Drawing {
     /// True when any `frame` formula, or any simulated thing's `step` formula, reads another moment with `ago` or
     /// `at_time`: only then is a pass worked out with a `MomentMemo`.
     let hasMoments: Bool
+    /// True when any `frame` formula reads `hit` or a moment that may lie later than its own (`Bingo.Kept.readsLater`):
+    /// a frame of such a scene hangs on the whole simulation, so a bake asked for through a moment bakes to the end.
+    let readsLater: Bool
     /// Per shape, the groups whose `echo` is drawn just before it, outermost first: each group with an echo goes
     /// before the first shape under it, in draw order, that is not hidden.
     private(set) var echoStarts: [Int: [Int]] = [:]
@@ -1147,6 +1150,7 @@ public final class Scene: Drawing {
         hasMoments = (groups + actors).contains { a in
             a.frame.values.contains { $0.contains(where: \.readsMoment) } || (a.simulation != nil && a.physics?.step.values.contains { $0.readsMoment } == true)
         }
+        readsLater = (groups + actors).contains { a in a.frame.values.contains { $0.contains(where: \.readsLater) } }
         var named: [String: Target] = [:]
         for (id, n) in ids { named[id] = .shape(n) }
         for (i, name) in groupNames.enumerated() { named[name] = .group(i) }
@@ -1184,6 +1188,7 @@ public final class Scene: Drawing {
         // fails at some moment is refused when the scene is read, with that moment named. With a simulation, that
         // waits for the bake, which a formula may read; a loop of reads is refused here all the same.
         if (groups + actors).contains(where: { !$0.frame.isEmpty }) { try checkReads() }
+        try checkStability()
         try checkStepReads()
         try checkPhysicsReads()
         if let simulation { anchors = simulation.things.map(springAnchors) }
@@ -1807,9 +1812,9 @@ public final class Scene: Drawing {
             if hidden(a) { continue }
             // Its echoes, and those of each group whose first shape drawn it is, behind it, each under its own gate.
             for i in echoStarts[n] ?? [] {
-                try paintEcho(ctx, groups[i].echo!, actors.indices.filter { isUnder($0, group: i) && !hidden(actors[$0]) }, at: t, ground: ground, shadowScale: shadowScale, scale: scale)
+                try paintEcho(ctx, groups[i].echo!, of: groups[i], actors.indices.filter { isUnder($0, group: i) && !hidden(actors[$0]) }, at: t, ground: ground, shadowScale: shadowScale, scale: scale)
             }
-            if let echo = a.echo { try paintEcho(ctx, echo, [n], at: t, ground: ground, shadowScale: shadowScale, scale: scale) }
+            if let echo = a.echo { try paintEcho(ctx, echo, of: a, [n], at: t, ground: ground, shadowScale: shadowScale, scale: scale) }
             // What casts a shadow is drawn alone (`ShadowGate`): the style's shadow, a cell's light, and a shape
             // that is not composited, which may cast its own.
             if drawnAlone(a) { ShadowGate.enterAlone() } else { ShadowGate.enterBeside() }
@@ -1840,16 +1845,20 @@ public final class Scene: Drawing {
         (a.tuck?.light ?? false) || (a.shape.map { a.shadow || !$0.composited } ?? false)
     }
 
-    /// The copies of an echo: the shapes `shapes` as they stood at `t − j·gap` for `j` from `count` down to 1, the
-    /// farthest first, each faded by `(count + 1 − j) / (count + 1)` with `fade`, with no style shadow, each under
-    /// the gate its own shape is drawn under.
-    func paintEcho(_ ctx: CGContext, _ echo: Echo, _ shapes: [Int], at t: Double, ground: Double, shadowScale: Double, scale: Double) throws {
+    /// The copies of an echo: the shapes `shapes` as they stood `j·gap` of `owner`'s own seconds ago, for `j` from
+    /// `count` down to 1, the farthest first, each faded by `(count + 1 − j) / (count + 1)` with `fade`, with no style
+    /// shadow, each under the gate its own shape is drawn under. Under a clock the gap is the thing's own time, looked
+    /// back through `sceneMoment` as `ago` looks, so a trail and a follower of the same number agree at any speed.
+    func paintEcho(_ ctx: CGContext, _ echo: Echo, of owner: Actor, _ shapes: [Int], at t: Double, ground: Double, shadowScale: Double, scale: Double) throws {
+        let lt = owner.underClock ? ownTime(owner, t) : t
         for j in stride(from: echo.count, through: 1, by: -1) {
             let fade = echo.fade ? Double(echo.count + 1 - j) / Double(echo.count + 1) : 1
+            let back = Double(j) * echo.gap
+            let then = owner.underClock ? sceneMoment(owner, local: lt - back, t: t, lt: lt) : t - back
             for n in shapes {
                 if drawnAlone(actors[n]) { ShadowGate.enterAlone() } else { ShadowGate.enterBeside() }
                 defer { ShadowGate.leave() }
-                try paintShape(ctx, actors[n], at: t - Double(j) * echo.gap, ground: ground, shadowScale: shadowScale, scale: scale, fade: fade, castsShadow: false)
+                try paintShape(ctx, actors[n], at: then, ground: ground, shadowScale: shadowScale, scale: scale, fade: fade, castsShadow: false)
             }
         }
     }

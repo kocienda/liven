@@ -134,7 +134,7 @@ final class ClockTests: XCTestCase {
         XCTAssertTrue(refusal(group("{ mode = \"hold\", count = 2 }")).contains("is for `loop` and `ping-pong`"))
         XCTAssertTrue(refusal(group("{ mode = \"loop\", count = 0 }")).contains("is a whole number, at least 1"))
         XCTAssertTrue(refusal(group("{ mode = \"loop\", count = 1.5 }")).contains("is a whole number, at least 1"))
-        XCTAssertTrue(refusal(group("{ span = 0 }")).contains("`group.g.clock.span` is a time above 0, the local seconds one pass plays"))
+        XCTAssertTrue(refusal(group("{ span = 0 }")).contains("`group.g.clock.span` is a time of at least 0.001, the local seconds one pass plays"))
         XCTAssertTrue(refusal(group("5")).contains("`group.g.clock` is 5: it is a table of `start`, `span`, `mode`, `count` and `speed`"))
         XCTAssertTrue(refusal("\n[group.g]\nat = [540, 540]\nclock = { mode = \"loop\" }\n" + disc())
             .contains("`group.g.clock` needs `span`: nothing inside has an act that ends, so there is no pass to repeat"))
@@ -259,6 +259,80 @@ final class ClockTests: XCTestCase {
         func alpha(_ px: Int, _ py: Int) -> UInt8 { data[(py * w + px) * 4 + 3] }
         XCTAssertEqual(alpha(540 + 98, 540), 255, "the echo at local 0.98 of the pass before")
         XCTAssertEqual(alpha(540 + 50, 540), 0)
+    }
+
+    /// A trail and a follower of the same number agree under any clock: both look back in the thing's own time, so at
+    /// speed 2, backward, on a ping-pong's return leg and under a formula clock the echo's copy stands where `ago`
+    /// says the thing stood, `0.3` of its own seconds ago.
+    func testAgoAndEchoAgreeAtEverySpeed() throws {
+        // The clock, the scene time, where the disc stood 0.3 of its own seconds ago, and where a gap in the scene's
+        // seconds would have drawn it.
+        let cases: [(clock: String, t: Double, then: Int, scene: Int)] = [
+            ("{ mode = \"loop\", span = 1, speed = 2 }", 0.3, 30, 0),
+            ("{ mode = \"once\", span = 1, speed = -1 }", 0.3, 40, 100),
+            ("{ mode = \"ping-pong\", span = 1 }", 1.3, 40, 100),
+            ("\"= t * 2\"", 0.3, 30, 0),
+        ]
+        for c in cases {
+            let s = try scene("\n[group.g]\nat = [540, 540]\nclock = \(c.clock)\n"
+                + disc("id = \"d\"\nshadow = false\necho = { count = 1, gap = 0.3, fade = false }\nmove = { at = 0, dur = 1, to = [100, 0], ease = \"linear\" }")
+                + disc("id = \"e\"\nframe = { at = \"= ago(0.3, at('d')) + [0, 200]\" }"), end: 3)
+            XCTAssertEqual(try XCTUnwrap(x(s, c.t, 1)), Double(c.then), accuracy: 1e-6, "ago under \(c.clock)")
+            let image = try s.image(at: c.t, scale: 1, ground: false)
+            let w = image.width, h = image.height
+            var data = [UInt8](repeating: 0, count: w * h * 4)
+            let ctx = try XCTUnwrap(CGContext(data: &data, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
+                                              space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+            ctx.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
+            func alpha(_ px: Int, _ py: Int) -> UInt8 { data[(py * w + px) * 4 + 3] }
+            XCTAssertEqual(alpha(540 + c.then, 540), 255, "the echo where ago reads, under \(c.clock)")
+            XCTAssertEqual(alpha(540 + c.scene, 540), 0, "no echo a gap of scene seconds back, under \(c.clock)")
+        }
+    }
+
+    /// A loop written as a formula jumps back at each seam, and a moment back from the seam is the end of the pass
+    /// before, as under a keyed loop: the slope `ago` and `echo` look back along is the formula's line, not its jump.
+    func testAgoAtAFormulaLoopsSeam() throws {
+        let s = try scene("\n[group.g]\nat = [540, 540]\nclock = \"= t - floor(t)\"\n"
+            + disc("id = \"d\"\nshadow = false\necho = { count = 1, gap = 0.3, fade = false }\nmove = { at = 0, dur = 1, to = [100, 0], ease = \"linear\" }")
+            + disc("id = \"e\"\nframe = { at = \"= ago(0.3, at('d')) + [0, 200]\" }"), end: 3)
+        for t in [1.0, 2.0, 1.5] {
+            XCTAssertEqual(try XCTUnwrap(x(s, t, 1)), t == 1.5 ? 20 : 70, accuracy: 1e-6, "ago at \(t)")
+        }
+        let image = try s.image(at: 1, scale: 1, ground: false)
+        let w = image.width, h = image.height
+        var data = [UInt8](repeating: 0, count: w * h * 4)
+        let ctx = try XCTUnwrap(CGContext(data: &data, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
+                                          space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        ctx.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
+        XCTAssertEqual(data[(540 * w + 540 + 70) * 4 + 3], 255, "the echo at the end of the pass before")
+    }
+
+    /// A span below a thousandth of a second is refused, written or taken from what is inside, and the pass
+    /// arithmetic stops nothing, whatever the span and the time.
+    func testATinySpanIsRefused() {
+        XCTAssertTrue(refusal("\n[group.g]\nat = [540, 540]\nclock = { mode = \"ping-pong\", span = 1e-19 }\n" + disc()).contains("`group.g.clock.span` is a time of at least 0.001"))
+        XCTAssertTrue(refusal("\n[group.g]\nat = [540, 540]\nclock = { mode = \"loop\" }\n" + disc("move = { at = 0, dur = 0.0005, to = [100, 0] }")).contains("a pass is at least 0.001 s, so give `span`"))
+        for mode in [Clock.Mode.loop, .pingPong] {
+            for t in [1e10, 1e300, Double.greatestFiniteMagnitude] {
+                XCTAssertTrue(clock(mode, span: 1e-19).local(t).isFinite, "\(mode) at \(t)")
+                XCTAssertTrue(clock(mode, span: 1e-19).rate(t).isFinite)
+            }
+        }
+    }
+
+    /// At real frame times, `frame / 30`, a loop's local time is the frame's whole steps past its pass's start: a
+    /// time that falls a hair short of a seam in floating point is the next pass's first moment, never the last
+    /// pass's end.
+    func testALoopsSeamAtRealFrameTimes() {
+        for (start, span) in [(0.1, 0.1), (0.1, 0.3), (0.3, 0.1), (0.3, 0.3), (0, 0.1), (0.2, 0.7)] {
+            let c = clock(.loop, start: start, span: span)
+            let s30 = Int((start * 30).rounded()), p30 = Int((span * 30).rounded())
+            for f in s30..<(s30 + 120) {
+                let want = Double((f - s30) % p30) / 30
+                XCTAssertEqual(c.local(Double(f) / 30), want, accuracy: 1e-9, "start \(start), span \(span), frame \(f)")
+            }
+        }
     }
 
     func testSceneEndUnderClocks() throws {

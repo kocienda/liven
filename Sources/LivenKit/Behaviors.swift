@@ -177,6 +177,13 @@ public struct Behavior {
     /// The keys a use may write: `use` and the params.
     var useKeys: [String] { ["use"] + names }
 
+    /// A `thing` or `place` param's name, refused where it holds a quote mark: the behavior's formulas read it as a
+    /// quoted name, `'…'`, which such a name would break.
+    static func quotable(_ value: Any, at here: String) throws {
+        guard let s = value as? String, s.contains("'") else { return }
+        throw LivenError("\(here) is `\(s)`: a thing's name a behavior reads is quoted, `'\(s)'`, so it cannot hold a `'`: rename the thing")
+    }
+
     /// `value` checked as a param of `kind`: the value as a scene writes it, a number as a `Double`, a point as two
     /// `Double`s, a name or a time as its text. `here` names it in a refusal.
     static func checked(_ value: Any, kind: Kind, at here: String) throws -> Any {
@@ -391,9 +398,11 @@ public final class BehaviorCatalog {
                     text[k] = Behavior.formulaText(v)
                 }
             case .thing:
+                try Behavior.quotable(v, at: "\(here): `\(k)`")
                 plain[k] = v
                 text[k] = "'\(v as! String)'"
             case .place:
+                try Behavior.quotable(v, at: "\(here): `\(k)`")
                 plain[k] = v
                 if let s = v as? String { text[k] = "at('\(s)')" } else { text[k] = Behavior.formulaText(v) }
             case .choice:
@@ -412,7 +421,12 @@ public final class BehaviorCatalog {
         func filled(_ s: String, formula: Bool) throws -> Any {
             guard s.contains("$") else { return s }
             let missing: (String) -> Error = { LivenError("\(here) asks for `$\($0)`, which is not a param of the behavior") }
-            return formula ? Props.written(try Props.substitute(s, text, missing: missing)) : try Props.substitute(s, plain, missing: missing)
+            // Each param once, for the one filler: typed and as text outside a formula, as Bingo text inside one.
+            let values = plain.reduce(into: [String: Filler.Value]()) { out, p in
+                out[p.key] = Filler.Value(plain: p.value, text: Props.written(p.value), formula: text[p.key] ?? Props.written(p.value))
+            }
+            let out = try Filler.fill(s, values, formula: formula, missing: missing, bare: { k, _ in missing(k) })
+            return formula ? Props.written(out) : out
         }
         func filledTree(_ any: Any) throws -> Any {
             if let d = any as? [String: Any] { return try d.mapValues(filledTree) }

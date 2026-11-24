@@ -556,6 +556,45 @@ final class PhysicsTests: XCTestCase {
         }
     }
 
+    /// A ball falling onto a floor, landing near 1.48 s, and a lamp whose opacity `formula` gives.
+    func lamp(_ formula: String) -> String {
+        "size = [1000, 1000]\nfps = 30\nend = 3\n\n[physics]\ngravity = [0, 600]\n"
+            + "\n[[shape]]\nkind = \"rect\"\nid = \"floor\"\ncolor = \"white\"\nat = [500, 900]\nsize = [1000, 40]\nphysics = { pushed = false, collide = {} }\n"
+            + "\n[[shape]]\nkind = \"disc\"\nid = \"ball\"\ncolor = \"blue\"\nat = [500, 200]\nsize = 40\nphysics = { from = 0, collide = { bounce = 0.5 } }\n"
+            + "\n[[shape]]\nkind = \"disc\"\nid = \"lamp\"\ncolor = \"red\"\nat = [100, 100]\nsize = 20\nframe = { opacity = \"\(formula)\" }\n"
+    }
+
+    /// A still at 1 s, which asks for the bake through its moment, gives the lamp the value the movie's frame 30
+    /// gives it, for a formula that reads `hit` and for one that reads a later moment with `at_time` or a negative
+    /// `ago`: such a scene bakes to its end.
+    func testAStillThatReadsLaterBakesTheWholeScene() throws {
+        for formula in ["= clamp(hit('ball', 'floor') - t, 0, 1)",
+                        "= clamp(y(at_time(2, at('ball'))) / 1000, 0, 1)",
+                        "= clamp(y(ago(-1, at('ball'))) / 1000, 0, 1)"] {
+            let text = lamp(formula)
+            let still = try load(text, bake: .through(1)), movie = try load(text)
+            XCTAssertTrue(still.readsLater, formula)
+            XCTAssertEqual(still.store?.frontier, movie.store?.frontier, "the still's bake reaches the end: \(formula)")
+            let a = try XCTUnwrap(still.run(of: .named("lamp"), key: "opacity")), b = try XCTUnwrap(movie.run(of: .named("lamp"), key: "opacity"))
+            XCTAssertEqual(a.values[30], b.values[30], "frame 30: \(formula)")
+            XCTAssertEqual(a, b, formula)
+        }
+        // The command's way: a scene read with no bake, then baked through the still's moment.
+        let later = try load(lamp("= clamp(hit('ball', 'floor') - t, 0, 1)"), bake: .later)
+        try later.bake(through: 1, progress: nil)
+        XCTAssertFalse(later.needsBake, "baked to the end")
+    }
+
+    /// A scene whose formulas read neither `hit` nor a later moment keeps the short bake.
+    func testAStillThatReadsNeitherBakesOnlyThroughItsMoment() throws {
+        for formula in ["= clamp(1 - t, 0, 1)", "= clamp(y(ago(0.5, at('ball'))) / 1000, 0, 1)", "= clamp(y(at('ball')) / 1000, 0, 1)"] {
+            let still = try load(lamp(formula), bake: .through(1))
+            XCTAssertFalse(still.readsLater, formula)
+            XCTAssertEqual(still.store?.frontier, 120, "ceil(1 · 120): \(formula)")
+            XCTAssertTrue(still.needsBake, formula)
+        }
+    }
+
     // MARK: - Forces
 
     func testGravityAndDrag() throws {

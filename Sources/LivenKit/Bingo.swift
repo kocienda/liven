@@ -76,6 +76,19 @@ public enum Bingo {
             self.offset = offset
         }
 
+        /// Whether `test` holds of it or of any expression inside it.
+        func contains(where test: (Expression) -> Bool) -> Bool {
+            if test(self) { return true }
+            switch kind {
+            case .number, .quoted, .name: return false
+            case .call(_, let args): return args.contains { $0.contains(where: test) }
+            case .point(let a, let b), .binary(_, let a, let b), .compare(_, let a, let b), .total(_, let a, let b), .moment(_, let a, let b):
+                return a.contains(where: test) || b.contains(where: test)
+            case .negate(let a): return a.contains(where: test)
+            case .choose(let c, let a, let b): return c.contains(where: test) || a.contains(where: test) || b.contains(where: test)
+            }
+        }
+
         /// Every name it reads as a value, and every function it calls, for the block's check that nothing reads itself.
         func references(names: inout Set<String>, calls: inout Set<String>) {
             switch kind {
@@ -814,6 +827,38 @@ public enum Bingo {
         /// Whether the formula works anything out as of another moment, `ago` or `at_time`, itself or through a `let`
         /// or `fn` it reads.
         var readsMoment: Bool { readsAny { _, calls in calls.contains("ago") || calls.contains("at_time") } }
+
+        /// Whether the formula's value at a moment may hang on the simulation after it: it reads `hit`, when two
+        /// things first touch in the whole scene, or works something out as of a moment that may be later than its
+        /// own, with `at_time` or an `ago` whose seconds are not a plain number of 0 or more; itself or through a `let`
+        /// or `fn` it reads. A scene with such a formula bakes to its end whatever moment is asked for.
+        var readsLater: Bool {
+            let ownHit = scope.program.functions["hit"] != nil
+            var seen = Set<String>()
+            func later(_ e: Expression) -> Bool {
+                let found = e.contains { x in
+                    switch x.kind {
+                    case .call(let f, _): return f == "hit" && !ownHit
+                    case .moment(back: false, _, _): return true
+                    case .moment(back: true, let when, _):
+                        if case .number(let s) = when.kind, s >= 0 { return false }
+                        return true
+                    default: return false
+                    }
+                }
+                if found { return true }
+                var names = Set<String>(), calls = Set<String>()
+                e.references(names: &names, calls: &calls)
+                for s in names where scope.program.lets[s] != nil && seen.insert("let " + s).inserted {
+                    if later(scope.program.lets[s]!.body) { return true }
+                }
+                for f in calls where scope.program.functions[f] != nil && seen.insert("fn " + f).inserted {
+                    if later(scope.program.functions[f]!.body) { return true }
+                }
+                return false
+            }
+            return later(expression)
+        }
 
         /// Whether the formula reads its thing's `place`, itself or through a `let` or `fn` it reads; a file's own
         /// `let place` is that `let`, not the thing's place.

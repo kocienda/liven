@@ -329,7 +329,7 @@ a quarter, and every fade an act gives multiplies with it.
 `echo` on a shape, a group or a prop's use draws the thing's earlier selves
 behind it, a trail: `echo = { count = 6, gap = 0.04, fade = true }`, each key
 optional and those its defaults. Copy `j`, from 1 nearest to `count`
-farthest, is the thing whole as it stood `j × gap` seconds before: its place,
+farthest, is the thing whole as it stood `j × gap` of its own seconds before (under a clock, the clock's seconds, as `ago` reads them): its place,
 size, angle, opacity, `draw`, typing, blink, `clip` and `trace` all as they
 were then, so it works alike for acts, `frame` formulas and physics. The
 farthest is drawn first, and with `fade` copy `j` shows at
@@ -1052,7 +1052,7 @@ With no `span`, a pass is as long as the latest end of any act inside, in the
 clock's time. A `loop`, a `ping-pong`, a `hold` and a negative `speed` need a
 span, and a clock with nothing inside that ends is refused: `` `group.spin.clock`
 needs `span`: nothing inside has an act that ends, so there is no pass to
-repeat ``. A written `span` is a number above 0.
+repeat ``. A span is at least 0.001 s, written or taken from what is inside: a shorter one is refused. A frame that falls within a millionth of a second of a pass's start is that start, so a loop's seam never shows the end of the pass before for one frame.
 
 What repeats in time is a group on a `loop` clock, never the same acts
 written out again. A spinner is one turn and a loop:
@@ -1096,8 +1096,13 @@ clock, the thing's own time, so `t - land('sibling')` means inside a prop
 what it means outside one. A `land` or `leave` read from outside a clock
 given by a formula, or one whose `speed` is 0, is refused, since its times do
 not map back to the scene's. Under a clock, `ago` and `at_time` name the
-clock's moments and wrap through a loop, and `echo` spaces a thing's earlier
-selves in the scene's seconds, what the viewer saw.
+clock's moments and wrap through a loop, and `echo`'s `gap` is in the same
+seconds: both look back along the thing's own time as it runs now, so a trail
+and a follower of the same number agree at any `speed`. At `speed = 2` a gap
+of 0.1 is 0.05 of the scene's seconds; running backward, or on a ping-pong's
+return leg, the thing's own past is the scene's future, and that is what both
+show. Under a formula clock they look back at the rate the formula runs at
+that moment.
 
 A thing that leaves under a clock that loops, holds past its leaving or runs
 backward never leaves for good, so a scene of one needs `end`.
@@ -1444,7 +1449,7 @@ Each key under `[data]` is a data name: letters, digits and `_`, not starting wi
 
 Data is strict, and `liven check` says where it is not. A plain list is all of the first item's kind; every row has exactly the first row's fields, in any order; a field is named as a `$name` can be, and its value is a number, a point `[x, y]` or a word. A list holds at most 100,000 items. A row's fields keep the order they are written in, and the first names the copy on the timeline.
 
-A CSV file is UTF-8 with a header row of field names. A cell may be quoted with `"`, a quote inside it written `""`, and a comma or a line end inside quotes is kept. Every line has as many cells as the header, and blank lines at the end are passed over. A cell that reads as a number written in digits (an optional sign, digits, one `.`, an optional exponent) is a number, and any other cell is a word, so `inf` is a word. A header with no rows is an empty list of rows.
+A CSV file is UTF-8 with a header row of field names. A cell may be quoted with `"`, a quote inside it written `""`, and a comma or a line end inside quotes is kept. Every line has as many cells as the header, and blank lines at the end are passed over. An unquoted cell is trimmed of its spaces and tabs; a quoted one keeps them. A column is numbers when every cell in it that is not empty reads as a number written in digits (an optional sign, digits, one `.`, an optional exponent), and words otherwise, so `inf` is a word and a column of `4` and `t` is two words. An empty cell in a column of numbers is refused, naming the file, its line and the field. A number keeps the text its cell wrote: a text draws `007` as `007` and `1.50` as `1.50`, and a formula reads 7 and 1.5. A header with no rows is an empty list of rows.
 
 A JSON file is an array of objects (rows), or of numbers, of two-number arrays (points), or of strings (words). `true`, `false` and `null` are refused where a field or an item is. A row's fields take the order of the first object's keys as written.
 
@@ -1471,7 +1476,7 @@ at = [0, 50]
 text = "$name"
 ```
 
-A whole-string `$score` is the value itself, a number or a point; written inside longer text it is written out, a whole number without `.0` and a point as `[x, y]`. So a label carries its unit as `text = "$score%"` or `text = "$score pts"`, and a `text` takes a number as well as a word. A value a formula works out is drawn as Bingo writes it; there is no number format yet. A `$name` that is no field of the row is refused, naming the fields it has.
+A whole-string `$score` is the value itself, a number or a point; written inside longer text it is written out, a whole number without `.0` and a point as `[x, y]`; and a CSV number is drawn in a `text`, alone or among words, as its cell wrote it. So a label carries its unit as `text = "$score%"` or `text = "$score pts"`, and a `text` takes a number as well as a word. A value a formula works out is drawn as Bingo writes it; there is no number format yet. A word from data is drawn exactly as written: a cell `=1+1` is the text `=1+1`, never a formula. A formula reads a field's number or point; a word written bare in one is refused, naming the list, its source, the row and the field, and is written into a text or a quoted name instead, as `at('$name')`. `$$` writes a `$`, so `text = "$$$score"` draws `$40`. A `$name` that is no field of the row is refused, naming the fields it has.
 
 A group copied over a list copies everything `in` it with each row, and those things read the row's fields too. An `each` inside such a group may name another list, and the fields of both reach the inner copies, the innermost winning where two share a name. The inner `each` itself is filled with the outer row first, so `each = "= $score"` counts by the row.
 
@@ -1550,7 +1555,7 @@ swift run liven render Examples/chart.liven --data team=scores.csv --movie /tmp/
 swift run liven export reports --out /tmp/out --stills --data team=week-47.csv
 ```
 
-`liven check` refuses, with the place and what would fit: an `each` naming no data, a `$name` that is no field, a row whose fields differ from the first's, a list of two kinds, a value that is no number, point or word, a CSV field that is no name or a line short of cells, a file that is missing or does not read, too many copies or items, a data name another name takes, a handed name the scene does not hold, and a list read as a value.
+`liven check` refuses, with the place and what would fit: an `each` naming no data, a `$name` that is no field, a row whose fields differ from the first's, a list of two kinds, a value that is no number, point or word, a CSV field that is no name, a line short of cells or an empty cell in a column of numbers, a word from data written bare in a formula, a file that is missing or does not read, too many copies or items, a data name another name takes, a handed name the scene does not hold, and a list read as a value.
 
 ### Physics
 
@@ -1642,7 +1647,7 @@ its outline's bounds now; `body` sets a radius or a box instead. A body is
 centred on its outline's box, so it shrinks with a shrinking spark. Bodies
 are resolved in four passes, pair by pair in a fixed order: they are pushed
 apart, the lighter further, then their speeds toward each other bounce back
-by the larger `bounce`, and their sliding is slowed by their `friction`. A
+by the larger `bounce`, and their sliding is slowed by their `friction`: a contact takes away at most `friction` times the speed its bounce turns back, and never more than the sliding speed, so a body slides the same way at any `rate`, and one at rest on a floor, closing slower than gravity adds in two steps, takes no bounce and stays at rest. Bodies are tested only at each step, so a body fast enough to cross a thin one between two steps passes through it: raise `[physics] rate`, or make the thin one thicker. A
 thing moved by its acts that collides is written `pushed = false`: it
 pushes and is never pushed, like a floor or a paddle, and takes only
 `collide` and `body`. `walls` are the frame's edges, which a colliding
@@ -1703,6 +1708,14 @@ key that names nothing it carries, or a value under `step` that is not a
 formula; `hit` of two things not both colliding, or neither simulated. A step
 formula that fails at some step stops the scene with the step it failed at:
 `` `shape[3].physics.step.velocity` is `= …`: … at t = 2.03 s (step 243) ``.
+A spring, a drag or a spring's `damping` too strong to be worked out stably at
+the scene's `rate` is refused, naming the thing and the least `rate` that
+holds it, as `` `ball.physics`: its spring is too strong to be worked out
+stably at 120 steps a second … `[physics] rate = 121` holds it ``; a heavier
+thing is held where a light one is not. A simulation that leaves the numbers,
+a place more than a million pixels outside the frame or no number at all,
+stops the scene with the thing, the moment and its likely cause, rather than
+stopping the program.
 
 **Baked once.** The simulation is worked out when the scene is read,
 `liven render`, `liven export` and `liven check` to its end, and
@@ -1751,8 +1764,11 @@ adjust what every behavior gave. `[orbit, wiggle]` is an orbit that wiggles.
 Physics is not a chain, since a thing has one simulation: the behaviors'
 `physics` tables are merged key by key, a later use over an earlier and the
 thing's own `physics` over all, except that their springs are joined (at
-most eight) and their `state` and `step` merged by name. The thing's own
-`echo` wins; else the last behavior's that has one.
+most eight), each spring whole. A table inside them, `collide`, `flock`,
+`state` or `step`, is merged key by key too, so a thing's own
+`collide = { bounce = 0.9 }` keeps the `friction` its behavior gave. A
+thing's own `physics` that is no table is refused. The thing's own `echo`
+wins; else the last behavior's that has one.
 
 **Where they are found.** A behavior is looked for in `behaviors/` beside
 the scene file first, then in the library's `behaviors/` (the app's
@@ -1795,12 +1811,30 @@ its kind: a number or a point as itself, a time as the seconds it comes to,
 a thing as `'ball'`, so a reader reads it, and a place as `[x, y]` or
 `at('ball')`. In any other value a whole `$name` is the value as the use
 gave it, so `spring = { to = "$to" }` takes the name or the point.
+A `thing` or `place` param naming a thing whose name holds a `'` is refused
+at the use, naming the param, since a name is read quoted.
 
 A behavior's formulas see their own file: its `bingo` block over the
 library's shared files, the thing's `i` and `n`, `frame_w` and `frame_h`,
 and in a `frame` formula `t`, `pose`, `place` and the readers. They do not
 see the scene's or prop's own block, nor its beats by name: a time param
 reaches them as seconds already.
+
+A behavior reads neither the scene's beats nor its data, so that a library
+file means the same in every scene. A beat or a count reaches one as a param,
+written in the thing's own scope, where the beats and the data are:
+
+```toml
+[[shape]]
+kind = "disc"
+id = "dot"
+behave = { use = "fall", from = "drop + 0.2" }                         # a beat, as a time param
+
+[[shape]]
+kind = "disc"
+id = "ring"
+behave = { use = "orbit", around = "dot", radius = "= 40 + 10 * count(team)" }  # a count of the scene's data
+```
 
 **The built-ins.** Eleven, each a file as above, which `liven behaviors`
 prints and a scene's own file of the name replaces:

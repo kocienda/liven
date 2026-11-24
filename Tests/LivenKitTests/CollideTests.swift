@@ -169,4 +169,41 @@ final class CollideTests: XCTestCase {
             }
         }
     }
+
+    /// A disc handed over at 600 px/s sliding along the bottom wall, or along a floor that pushes, at `rate` steps a
+    /// second.
+    func slider(rate: Int, floor: Bool) throws -> Scene {
+        let ground = floor ? self.floor.replacingOccurrences(of: "collide = {}", with: "collide = { friction = 0.5, bounce = 0 }") : ""
+        let y = floor ? 860 : 980
+        return try scene("size = [1000, 1000]\nfps = 30\nend = 2\n\n[physics]\ngravity = [0, 2000]\nrate = \(rate)\n\(floor ? "" : "walls = [\"bottom\"]\n")" + ground
+            + shape("disc", "[100, \(y)]", "40", "move = { at = 0, dur = 0.5, to = [400, \(y)], ease = \"linear\" }\nphysics = { from = 0.5, collide = { friction = 0.5, bounce = 0 } }"))
+    }
+
+    /// Friction acts through the push between the bodies, so a sliding body slows by `friction × gravity` a second
+    /// whatever the rate: on the bottom wall and on a floor that pushes, it goes the same way at 60 and at 240 steps
+    /// a second, about v² / (2 · friction · gravity) = 180 px past its handover at 400.
+    func testASlidingBodyGoesTheSameWayAtAnyRate() throws {
+        for floor in [false, true] {
+            let slow = try slider(rate: 60, floor: floor), fast = try slider(rate: 240, floor: floor)
+            let n = floor ? 1 : 0
+            let a = try XCTUnwrap(slow.framePose(slow.actors[n], 2)?.0), b = try XCTUnwrap(fast.framePose(fast.actors[n], 2)?.0)
+            XCTAssertEqual(a.x, b.x, accuracy: 4, "floor: \(floor)")
+            XCTAssertEqual(b.x, 580, accuracy: 10, "floor: \(floor)")
+        }
+    }
+
+    /// A ball dropped onto a floor bounces, settles and then has no speed at all: a contact that only holds weight
+    /// takes no bounce, so `vel` and a `step` formula read 0 across it.
+    func testABallAtRestHasNoSpeed() throws {
+        let s = try scene("size = [1000, 1000]\nfps = 30\nend = 6\n\n[physics]\ngravity = [0, 2000]\n" + floor
+            + shape("disc", "[500, 600]", "40", "id = \"ball\"\nphysics = { from = 0, collide = { bounce = 0.5 } }"))
+        let path = try steps(s, 0)
+        for p in path.suffix(120) {
+            XCTAssertEqual(p.vx, 0)
+            XCTAssertEqual(p.vy, 0)
+            XCTAssertEqual(p.y + 20, 880, accuracy: 0.5, "on the floor")
+        }
+        let v = try XCTUnwrap(s.simulatedVelocity(0, at: 5.5))
+        XCTAssertEqual(v.y, 0, "what `vel` reads")
+    }
 }

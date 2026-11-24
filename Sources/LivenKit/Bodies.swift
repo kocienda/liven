@@ -144,7 +144,8 @@ extension Scene {
 
     /// Part (3) of step `k`: the bodies present now, simulated things at the places the forces gave them and things
     /// that push at their acts' places, resolved in four passes over the pairs in index order and against the walls.
-    /// Each pair's first overlap is kept in `s.hits`.
+    /// Each pair's first overlap is kept in `s.hits`. A contact closing slower than `resting` holds weight rather than
+    /// strikes, so it takes no bounce and leaves no speed across it (`Scene.contact`).
     func collide(_ k: Int, _ simulation: Simulation, _ p: SimulationState, _ s: inout SimulationState) {
         let rate = simulation.rate
         let t = Double(k) / rate, before = Double(k - 1) / rate
@@ -178,6 +179,7 @@ extension Scene {
         let shapes = bodies.map(\.shape)
         let pairs = Scene.gridPairs(shapes.map { (x: $0.x, y: $0.y) }, cell: 2 * (shapes.map { max($0.hw, $0.hh) }.max() ?? 1))
         let frame = (w: env.width, h: env.height)
+        let resting = Scene.restingSpeed(simulation, scene: physics.gravity)
         for pass in 0..<4 {
             for (i, j) in pairs {
                 let wa = bodies[i].w, wb = bodies[j].w
@@ -192,22 +194,16 @@ extension Scene {
                 let rx = bodies[j].vx - bodies[i].vx, ry = bodies[j].vy - bodies[i].vy
                 let vn = rx * c.nx + ry * c.ny
                 guard vn < 0 else { continue }
-                let e = max(bodies[i].bounce, bodies[j].bounce)
-                let jn = -(1 + e) * vn / (wa + wb)
-                bodies[i].vx -= jn * wa * c.nx; bodies[i].vy -= jn * wa * c.ny
-                bodies[j].vx += jn * wb * c.nx; bodies[j].vy += jn * wb * c.ny
-                let tx = rx - vn * c.nx, ty = ry - vn * c.ny
-                let tl = (tx * tx + ty * ty).squareRoot()
-                guard tl > 0 else { continue }
-                let ux = tx / tl, uy = ty / tl
                 let mu = (bodies[i].friction * bodies[j].friction).squareRoot()
-                let jt = -mu * (rx * ux + ry * uy) / (wa + wb)
-                bodies[i].vx -= jt * wa * ux; bodies[i].vy -= jt * wa * uy
-                bodies[j].vx += jt * wb * ux; bodies[j].vy += jt * wb * uy
+                let change = Scene.contact(rx, ry, nx: c.nx, ny: c.ny, bounce: max(bodies[i].bounce, bodies[j].bounce), friction: mu, resting: resting)
+                // The change in `j`'s speed relative to `i`, shared by their weights: a body of no weight is not moved.
+                let weigh = 1 / (wa + wb)
+                bodies[i].vx -= change.x * weigh * wa; bodies[i].vy -= change.y * weigh * wa
+                bodies[j].vx += change.x * weigh * wb; bodies[j].vy += change.y * weigh * wb
             }
             for n in bodies.indices where bodies[n].sim != nil && !physics.walls.isEmpty {
                 var b = bodies[n]
-                wall(&b.shape, &b.vx, &b.vy, bounce: b.bounce, friction: b.friction, frame: frame)
+                wall(&b.shape, &b.vx, &b.vy, bounce: b.bounce, friction: b.friction, resting: resting, frame: frame)
                 bodies[n] = b
             }
         }
@@ -218,26 +214,52 @@ extension Scene {
         }
     }
 
+    /// The speed a contact closing at relative velocity (`rx`, `ry`) along the normal (`nx`, `ny`) adds to it, as
+    /// the one rule pairs and walls share. Across the contact the closing speed is turned back by `bounce`, or
+    /// stopped dead where it closes slower than `resting`, a contact that only holds weight. Along it the speed lost
+    /// is at most `friction` times the speed changed across it, Coulomb's law as a change of speed: at rest that is
+    /// `friction × gravity` a second at any `rate`, and on a bounce a share of the impact. A contact that is opening
+    /// adds nothing.
+    static func contact(_ rx: Double, _ ry: Double, nx: Double, ny: Double, bounce: Double, friction: Double, resting: Double) -> (x: Double, y: Double) {
+        let vn = rx * nx + ry * ny
+        guard vn < 0 else { return (0, 0) }
+        let e = -vn < resting ? 0 : bounce
+        let across = -(1 + e) * vn
+        var x = across * nx, y = across * ny
+        let tx = rx - vn * nx, ty = ry - vn * ny
+        let tl = (tx * tx + ty * ty).squareRoot()
+        if tl > 0 {
+            let along = min(friction * across, tl)
+            x -= along * tx / tl; y -= along * ty / tl
+        }
+        return (x, y)
+    }
+
+    /// The closing speed below which a contact holds weight rather than strikes: what the strongest gravity on any
+    /// simulated thing, played at its clock's pace, adds in two steps. Below it a body resting on another would
+    /// otherwise bounce the speed gravity gave it that step and never come to rest.
+    static func restingSpeed(_ simulation: Simulation, scene gravity: (x: Double, y: Double)) -> Double {
+        var most = 0.0
+        for thing in simulation.things {
+            let g = thing.physics.gravity ?? gravity
+            most = max(most, (g.x * g.x + g.y * g.y).squareRoot() * thing.pace * thing.pace)
+        }
+        return 2 * most / simulation.rate + 1e-9
+    }
+
     /// A body against the frame's edges `[physics] walls` names: pushed back inside, and if it was moving out, its
-    /// speed across the edge turned back by its bounce and its speed along it slowed by its friction.
-    private func wall(_ b: inout BodyShape, _ vx: inout Double, _ vy: inout Double, bounce: Double, friction: Double, frame: (w: Double, h: Double)) {
+    /// speed across the edge and along it changed by the rule pairs take (`Scene.contact`).
+    private func wall(_ b: inout BodyShape, _ vx: inout Double, _ vy: inout Double, bounce: Double, friction: Double, resting: Double, frame: (w: Double, h: Double)) {
         let walls = physics.walls
-        if walls.contains(.left), b.x - b.hw < 0 {
-            b.x = b.hw
-            if vx < 0 { vx = -bounce * vx; vy *= 1 - friction }
+        // Each wall as a body of no weight standing still, its normal from the wall into the frame.
+        func push(_ nx: Double, _ ny: Double) {
+            let c = Scene.contact(vx, vy, nx: nx, ny: ny, bounce: bounce, friction: friction, resting: resting)
+            vx += c.x; vy += c.y
         }
-        if walls.contains(.right), b.x + b.hw > frame.w {
-            b.x = frame.w - b.hw
-            if vx > 0 { vx = -bounce * vx; vy *= 1 - friction }
-        }
-        if walls.contains(.top), b.y - b.hh < 0 {
-            b.y = b.hh
-            if vy < 0 { vy = -bounce * vy; vx *= 1 - friction }
-        }
-        if walls.contains(.bottom), b.y + b.hh > frame.h {
-            b.y = frame.h - b.hh
-            if vy > 0 { vy = -bounce * vy; vx *= 1 - friction }
-        }
+        if walls.contains(.left), b.x - b.hw < 0 { b.x = b.hw; push(1, 0) }
+        if walls.contains(.right), b.x + b.hw > frame.w { b.x = frame.w - b.hw; push(-1, 0) }
+        if walls.contains(.top), b.y - b.hh < 0 { b.y = b.hh; push(0, 1) }
+        if walls.contains(.bottom), b.y + b.hh > frame.h { b.y = frame.h - b.hh; push(0, -1) }
     }
 
     /// The pairs `i < j` of `points` worth testing, in index order: every pair below 32 points, else those sharing
@@ -252,7 +274,7 @@ extension Scene {
         }
         let cell = max(cell, 1)
         var grid: [Int: [Int: [Int]]] = [:]
-        func key(_ v: Double) -> Int { Int((v / cell).rounded(.down)) }
+        func key(_ v: Double) -> Int { Simulation.whole((v / cell).rounded(.down)) }
         for (i, b) in points.enumerated() { grid[key(b.x), default: [:]][key(b.y), default: []].append(i) }
         var seen = Set<Int>()
         var out: [(Int, Int)] = []

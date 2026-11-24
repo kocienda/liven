@@ -78,19 +78,24 @@ public struct DataList: Equatable {
     public let fields: [String]
     /// The rows, each a field's name to its value; empty for a plain list.
     public let rows: [[String: Item]]
+    /// Per row, a number cell's text as its file wrote it, where that is not how the number is written (`007`,
+    /// `1.50`): a text draws the cell so, and a formula reads its value. Empty for a list with none.
+    public let texts: [[String: String]]
 
     public init(items: [Item]) {
         self.kind = items.first?.kind
         self.items = items
         self.fields = []
         self.rows = []
+        self.texts = []
     }
 
-    public init(fields: [String], rows: [[String: Item]]) {
+    public init(fields: [String], rows: [[String: Item]], texts: [[String: String]] = []) {
         self.kind = .rows
         self.items = []
         self.fields = fields
         self.rows = rows
+        self.texts = texts.allSatisfy(\.isEmpty) ? [] : texts
     }
 
     /// How many items or rows.
@@ -121,8 +126,13 @@ public struct DataList: Equatable {
 
     /// The name a copy over the `k`th item goes by: its row's first field written out, or the item's.
     public func label(at k: Int) -> String? {
-        if kind == .rows { return fields.first.flatMap { rows[k][$0]?.written } }
+        if kind == .rows { return fields.first.flatMap { text(at: k, $0) ?? rows[k][$0]?.written } }
         return items[k].written
+    }
+
+    /// The text row `k`'s field `f` was written as, where it is not how its number is written; nil otherwise.
+    public func text(at k: Int, _ f: String) -> String? {
+        texts.isEmpty ? nil : texts[k][f]
     }
 
     /// The list said in a line: `4 rows (name, score)`, `3 numbers`, `1 point`, `0 items`.
@@ -384,7 +394,9 @@ public struct SceneData {
 }
 
 /// A CSV file read as rows: UTF-8, the first line its header of field names, a cell that reads as a finite number
-/// written in digits a number and any other a word.
+/// written in digits a number and any other a word. An unquoted cell is trimmed of spaces and tabs. A column is
+/// numbers when every cell in it reads as one, and words otherwise; an empty cell in a column whose other cells are
+/// all numbers is refused. A number keeps the text its cell wrote, so `007` is drawn as `007` and read as 7.
 public enum CSVData {
     /// The rows of `text`, the file named `file` in a refusal.
     public static func parse(_ text: String, file: String) throws -> DataList {
@@ -409,17 +421,40 @@ public enum CSVData {
             guard r.cells.count == header.cells.count else {
                 throw LivenError("\(file), line \(r.line): \(r.cells.count) cell\(r.cells.count == 1 ? "" : "s"), where the header has \(header.cells.count)")
             }
-            var row: [String: DataList.Item] = [:]
-            for (f, cell) in zip(header.cells, r.cells) { row[f] = item(cell) }
-            rows.append(row)
         }
-        return DataList(fields: header.cells, rows: rows)
+        // A column is numbers when every cell reads as one; an empty cell among numbers is a gap, refused.
+        var numbers: [Bool] = []
+        for c in header.cells.indices {
+            let cells = body.map { $0.cells[c] }
+            let filled = cells.filter { !$0.isEmpty }
+            let all = !filled.isEmpty && filled.allSatisfy { number($0) != nil }
+            if all, let gap = body.first(where: { $0.cells[c].isEmpty }) {
+                throw LivenError("\(file), line \(gap.line): the field `\(header.cells[c])` is empty, in a column of numbers: write its number")
+            }
+            numbers.append(all)
+        }
+        var texts: [[String: String]] = []
+        for r in body {
+            var row: [String: DataList.Item] = [:]
+            var text: [String: String] = [:]
+            for (c, (f, cell)) in zip(header.cells, r.cells).enumerated() {
+                if numbers[c], let d = number(cell) {
+                    row[f] = .number(d)
+                    if Props.written(d) != cell { text[f] = cell }
+                } else {
+                    row[f] = .word(cell)
+                }
+            }
+            rows.append(row)
+            texts.append(text)
+        }
+        return DataList(fields: header.cells, rows: rows, texts: texts)
     }
 
-    /// A cell as an item: a number when it is a finite number written in digits, else a word.
-    static func item(_ cell: String) -> DataList.Item {
-        if isNumber(cell), let d = Double(cell), d.isFinite { return .number(d) }
-        return .word(cell)
+    /// A cell's number when it is a finite number written in digits; nil otherwise.
+    static func number(_ cell: String) -> Double? {
+        guard isNumber(cell), let d = Double(cell), d.isFinite else { return nil }
+        return d
     }
 
     /// An optional sign, digits with at most one `.`, and an optional exponent.
@@ -450,8 +485,10 @@ public enum CSVData {
         var line = 1, start = 1
         var quoted = false, wasQuoted = false
         var chars = Array(text)[...]
+        /// The cell as read: a quoted cell as it is, an unquoted one trimmed of spaces and tabs.
+        func done() -> String { wasQuoted ? cell : cell.trimmingCharacters(in: CharacterSet(charactersIn: " \t")) }
         func endRecord() {
-            cells.append(cell)
+            cells.append(done())
             out.append((cells, start))
             cells = []
             cell = ""
@@ -470,11 +507,13 @@ public enum CSVData {
             }
             switch c {
             case "\"":
+                // Spaces before a quoted cell's opening quote are not part of it.
+                if !wasQuoted, cell.allSatisfy({ $0 == " " || $0 == "\t" }) { cell = "" }
                 guard cell.isEmpty, !wasQuoted else { throw LivenError("\(file), line \(line): a quote inside a cell that is not quoted") }
                 quoted = true
                 wasQuoted = true
             case ",":
-                cells.append(cell)
+                cells.append(done())
                 cell = ""
                 wasQuoted = false
             case "\n", "\r\n", "\r":
@@ -482,6 +521,8 @@ public enum CSVData {
                 line += 1
                 start = line
             default:
+                // Spaces after a quoted cell's closing quote are not part of it.
+                if wasQuoted, c == " " || c == "\t" { continue }
                 guard !wasQuoted else { throw LivenError("\(file), line \(line): text after a quoted cell's closing quote") }
                 cell.append(c)
             }

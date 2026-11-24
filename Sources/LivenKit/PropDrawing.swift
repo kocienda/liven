@@ -82,10 +82,10 @@ public func loadDrawing(prop url: URL, text: String? = nil, scene: URL? = nil, u
             if repeats.n == 0 {
                 with = [:]
             } else {
-                if let list = repeats.list {
-                    with = try BingoValues.fill(with, fields: repeats.fields(0), from: [repeats.name ?? "the list"], at: "\(entry.path).with") as? [String: Any] ?? with
+                if repeats.list != nil {
+                    with = try BingoValues.fill(with, fields: repeats.values(0), from: ["`\(repeats.name ?? "the list")`"], at: "\(entry.path).with") as? [String: Any] ?? with
                     if let keyed = clock as? [String: Any] {
-                        clock = try BingoValues.fill(keyed, fields: list.fields(at: 0), from: [repeats.name ?? "the list"], at: "\(entry.path).clock")
+                        clock = try BingoValues.fill(keyed, fields: repeats.values(0), from: ["`\(repeats.name ?? "the list")`"], at: "\(entry.path).clock")
                     }
                 }
                 with = try BingoValues.evaluate(with, at: "\(entry.path).with", in: scope).value as? [String: Any] ?? with

@@ -28,6 +28,7 @@ final class BehaviorTests: XCTestCase {
         try behavior("grow", "summary = \"Grows.\"\n[frame]\nsize = \"= pose * 2\"\n")
         try behavior("bad", "summary = \"Breaks.\"\n[frame]\nat = \"= pose / 0\"\n")
         try behavior("tug", "summary = \"Pulled by a thing.\"\n[params]\nto = { kind = \"place\" }\nfrom = { kind = \"time\", default = 0 }\n[physics]\nfrom = \"$from\"\nspring = { to = \"$to\", stiffness = 5 }\n")
+        try behavior("rough", "summary = \"Collides roughly.\"\n[physics]\nfrom = 0\ncollide = { bounce = 0.2, friction = 0.8 }\n")
     }
 
     override func tearDownWithError() throws {
@@ -178,6 +179,30 @@ final class BehaviorTests: XCTestCase {
     func testEchoIsTakenWhereTheThingHasNone() throws {
         XCTAssertEqual(try scene(disc("behave = \"trail\"")).actors[0].echo?.count, 3)
         XCTAssertEqual(try scene(disc("behave = \"trail\"\necho = { count = 5 }")).actors[0].echo?.count, 5)
+    }
+
+    /// A thing's own `collide` is merged over its behavior's key by key: the friction the behavior gave stays under
+    /// the thing's own bounce, and a later use's table is merged over an earlier one's the same way.
+    func testABehaviorsCollideIsKeptUnderAThingsOwn() throws {
+        let s = try scene(disc("behave = \"rough\"\nphysics = { collide = { bounce = 0.9 } }"))
+        XCTAssertEqual(s.actors[0].physics?.collide, Physics.Collide(bounce: 0.9, friction: 0.8))
+        try behavior("bouncy", "summary = \"Bounces.\"\n[physics]\ncollide = { bounce = 0.7 }\n")
+        let two = try scene(disc("behave = [\"rough\", \"bouncy\"]"))
+        XCTAssertEqual(two.actors[0].physics?.collide, Physics.Collide(bounce: 0.7, friction: 0.8))
+    }
+
+    /// A `physics` on a thing with a behavior's physics that is no table is refused, never quietly dropped.
+    func testAPhysicsThatIsNoTableIsRefusedUnderABehavior() {
+        let why = refusal(disc("behave = \"rough\"\nphysics = true"))
+        XCTAssertTrue(why.contains("`shape[0].physics` is true: it is a table"), why)
+    }
+
+    /// A `thing` or `place` param holding a quote mark is refused at the use, naming the param.
+    func testANameThatCannotBeQuotedIsRefusedAtTheUse() {
+        var why = refusal(disc("behave = { use = \"track\", of = \"Ann's\" }"))
+        XCTAssertTrue(why.contains("`shape[0].behave` (track): `of` is `Ann's`: a thing's name a behavior reads is quoted"), why)
+        why = refusal(disc("behave = { use = \"orbit\", around = \"it's\" }"))
+        XCTAssertTrue(why.contains("(orbit): `around` is `it's`"), why)
     }
 
     // MARK: - Refusals

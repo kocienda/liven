@@ -98,7 +98,7 @@ final class DataTests: XCTestCase {
     }
 
     func testACSVFileWithQuotesCRLFAndABOM() throws {
-        let csv = "\u{FEFF}name,score,note\r\n\"Smith, Ann\",40,\"said \"\"hi\"\"\"\r\nRaj,-1.5e2,\"two\r\nlines\"\r\nLee,inf,7x\r\n\r\n"
+        let csv = "\u{FEFF}name,score,note\r\n\"Smith, Ann\",40,\"said \"\"hi\"\"\"\r\nRaj,-1.5e2,\"two\r\nlines\"\r\nLee,7,7x\r\n\r\n"
         try write(csv, "team.csv")
         let d = try data("[data]\nteam = { file = \"team.csv\" }\n")
         let team = try XCTUnwrap(d.lists["team"])
@@ -107,9 +107,10 @@ final class DataTests: XCTestCase {
         XCTAssertEqual(team.rows[0], ["name": .word("Smith, Ann"), "score": .number(40), "note": .word("said \"hi\"")])
         XCTAssertEqual(team.rows[1]["score"], .number(-150))
         XCTAssertEqual(team.rows[1]["note"], .word("two\nlines"))
-        // `inf` parses as a Double but is no number written in digits.
-        XCTAssertEqual(team.rows[2]["score"], .word("inf"))
+        XCTAssertEqual(team.rows[2]["score"], .number(7))
         XCTAssertEqual(team.rows[2]["note"], .word("7x"))
+        // `inf` parses as a Double but is no number written in digits, so its column is words.
+        XCTAssertEqual(try CSVData.parse("best\ninf\n", file: "best.csv").rows[0]["best"], .word("inf"))
         XCTAssertEqual(d.entries[0].source, .file(scratch.appendingPathComponent("team.csv")))
     }
 

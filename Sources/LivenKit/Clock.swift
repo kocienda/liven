@@ -48,8 +48,8 @@ struct Clock {
             clock.mode = mode
         }
         if c.has("span") {
-            guard let s = Table.double(c.values["span"]), s > 0, s.isFinite else {
-                throw LivenError("`\(path).clock.span` is a time above 0, the local seconds one pass plays")
+            guard let s = Table.double(c.values["span"]), s >= Clock.leastSpan, s.isFinite else {
+                throw LivenError("`\(path).clock.span` is a time of at least 0.001, the local seconds one pass plays")
             }
             clock.span = s
         }
@@ -74,6 +74,25 @@ struct Clock {
     /// Whether the mode or speed reads `span`: every mode but a forward `once` does.
     var needsSpan: Bool { formula == nil && (mode != .once || speed < 0) }
 
+    /// The least span a pass may have, a thousandth of a second: a shorter one repeats faster than any frame.
+    static let leastSpan = 0.001
+
+    /// How near a pass's start, in local seconds, a time is that start: a frame time a hair short of a seam, as
+    /// `0.3 / 0.1` gives, is the next pass's first moment, not the last one's end.
+    static let seam = 1e-6
+
+    /// The pass local time `e` (from `start`, past 0) falls in, from 0, and how far into it, for a span `S` above 0:
+    /// a time within `seam` of a pass's start is that start. The pass is a whole `Double`, never converted, so no
+    /// span and no time can trap.
+    static func pass(_ e: Double, _ S: Double) -> (leg: Double, x: Double) {
+        var leg = (e / S).rounded(.down)
+        if (leg + 1) * S - e <= seam { leg += 1 }
+        return (leg, max(0, e - leg * S))
+    }
+
+    /// Whether pass `leg` is odd, the return leg of a ping-pong.
+    static func odd(_ leg: Double) -> Bool { leg.truncatingRemainder(dividingBy: 2) == 1 }
+
     /// The local time at outer time `outer`, for the keyed form. `once` is unbounded on both sides, so a prop written
     /// from 0 plays its run-up before `start`; `hold` stays on the last moment; a `loop` or `ping-pong` plays its
     /// run-up as `once` does, then repeats, each ping-pong leg a pass, and after `count` passes holds the last
@@ -90,17 +109,36 @@ struct Clock {
             return dir(min(e, S))
         case .loop:
             if e < 0 || S <= 0 { return dir(e) }
-            let leg = (e / S).rounded(.down)
+            let (leg, x) = Clock.pass(e, S)
             if let c = count, leg >= Double(c) { return dir(S) }
-            return dir(e - leg * S)
+            return dir(x)
         case .pingPong:
             if e < 0 || S <= 0 { return dir(e) }
-            let leg = (e / S).rounded(.down)
+            var (leg, x) = Clock.pass(e, S)
             if let c = count, leg >= Double(c) { return dir((c - 1) % 2 == 1 ? 0 : S) }
-            var x = e - leg * S
-            if Int(leg) % 2 == 1 { x = S - x }
+            if Clock.odd(leg) { x = S - x }
             return dir(x)
         }
+    }
+
+    /// How fast local time runs at outer time `outer`, local seconds per outer second: the speed, turned on a
+    /// ping-pong's return leg; for a formula, the slope the formula gives there. A held or finished clock keeps its
+    /// speed, so a moment back from a held one is a moment back on the line it stopped on.
+    func rate(_ outer: Double) -> Double {
+        if formula != nil {
+            // A formula that jumps, as a loop written `t - floor(t)` does at each seam, has a slope on one side of the
+            // jump only: the gentler of the two one-sided slopes is the line it runs on, never the jump.
+            let h = 1e-3, now = time(outer)
+            let ahead = (time(outer + h) - now) / h, behind = (now - time(outer - h)) / h
+            let r = abs(ahead) <= abs(behind) ? ahead : behind
+            return r.isFinite ? r : 0
+        }
+        guard mode == .pingPong, let S = span, S > 0 else { return speed }
+        let e = (outer - start) * abs(speed)
+        guard e >= 0 else { return speed }
+        let leg = Clock.pass(e, S).leg
+        if let c = count, leg >= Double(c) { return speed }
+        return Clock.odd(leg) ? -speed : speed
     }
 
     /// The local time at outer time `outer`: the keyed form's `local`, or the formula worked out with `t = outer`,
@@ -237,6 +275,9 @@ struct Clock {
             if c.needsSpan, (c.span ?? 0) <= 0 {
                 throw LivenError("`\(c.path).clock` needs `span`: nothing inside has an act that ends, so there is no pass to repeat")
             }
+            if c.needsSpan, let s = c.span, s < Clock.leastSpan {
+                throw LivenError("`\(c.path).clock`'s pass is \(s) s, what is inside lasts: a pass is at least 0.001 s, so give `span`")
+            }
         }
         // A go's times are the scene's, on the ruler: under a loop its move would repeat each pass, which a state
         // never means.
@@ -299,11 +340,32 @@ extension Scene {
         return groups[i].clock.map { $0.time(own) } ?? own
     }
 
-    /// The scene time of local moment `u` for a thing that stands at local `lt` at scene time `t`: the clock's line
-    /// through now, so a moment a pass back is a scene moment a pass back. A clock that stands still maps every
-    /// moment to now. Called only for a thing under a clock.
+    /// The scene time of local moment `u` for a thing that stands at local `lt` at scene time `t`: the line local time
+    /// runs on through now, at the rate every clock above it runs at now (its speed, turned on a ping-pong's return,
+    /// or a formula's slope), so a moment a pass back is a scene moment a pass back, and on a clock running backward a
+    /// moment back is a scene moment ahead. A clock that stands still maps every moment to now. `ago` and `echo` both
+    /// look back through it. Called only for a thing under a clock.
     func sceneMoment(_ a: Actor, local u: Double, t: Double, lt: Double) -> Double {
-        a.pace == 0 ? t : t + (u - lt) / a.pace
+        let r = localRate(a, t)
+        return r == 0 ? t : t + (u - lt) / r
+    }
+
+    /// How fast `a`'s own time runs at scene time `t`, its seconds per scene second: the rates of every clock above
+    /// it, each read at the time it is handed.
+    func localRate(_ a: Actor, _ t: Double) -> Double {
+        var chain: [Int] = []
+        var up = a.parent
+        while let i = up, chain.count <= groups.count {
+            if groups[i].clock != nil { chain.append(i) }
+            up = groups[i].parent
+        }
+        var x = t, r = 1.0
+        for i in chain.reversed() {
+            let c = groups[i].clock!
+            r *= c.rate(x)
+            x = c.time(x)
+        }
+        return r
     }
 
     /// The scene time of `a`'s local time `local` on the first pass of every clock above it; nil where one is a

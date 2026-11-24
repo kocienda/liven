@@ -139,10 +139,11 @@ enum BingoValues {
 
     /// A shape's, prop use's or group's `behave`, taken out of `values` and put on the thing: each use (a name, a table
     /// with `use`, or a list of them, applied in order) expanded by the scene's catalog in the thing's `scope`. Under
-    /// `frame`, each key becomes the uses' formulas in order with the thing's own last; `physics` is merged key by key,
-    /// later uses over earlier and the thing's own over all, except that springs are joined (at most 8) and `state`
-    /// and `step` are merged by name; and `echo` is the thing's own, else the last use's that has one. Each behavior's
-    /// file is added to what the drawing was made from.
+    /// `frame`, each key becomes the uses' formulas in order with the thing's own last; `physics` is merged table by
+    /// table, later uses over earlier and the thing's own over all, so `collide`, `flock`, `state` and `step` keep the
+    /// keys a later layer did not write, except that springs are joined (at most 8), each whole; a `physics` on the
+    /// thing that is no table is refused; and `echo` is the thing's own, else the last use's that has one. Each
+    /// behavior's file is added to what the drawing was made from.
     static func keepBehaviors(_ values: inout [String: Any], at path: String, in scope: Bingo.Scope, renames: [String: String] = [:],
                               env: Env, beats: [String: Double], group: Bool) throws {
         guard let raw = values["behave"] else { return }
@@ -182,23 +183,26 @@ enum BingoValues {
             values["frame"] = frame
         }
         if !physics.isEmpty {
-            if let own = values["physics"] as? [String: Any] { physics.append(own) }
+            if let own = values["physics"] {
+                guard let table = own as? [String: Any] else {
+                    throw LivenError("`\(path).physics` is \(shown(own)): it is a table, as `physics = { from = 0, collide = { bounce = 0.9 } }`, merged over what its behaviors give")
+                }
+                physics.append(table)
+            }
+            /// `more` over `have`, table by table: a key both write as a table keeps the keys `more` did not write.
+            func merge(_ have: [String: Any], _ more: [String: Any]) -> [String: Any] {
+                var out = have
+                for (k, v) in more {
+                    if let a = out[k] as? [String: Any], let b = v as? [String: Any] { out[k] = merge(a, b) } else { out[k] = v }
+                }
+                return out
+            }
             var merged: [String: Any] = [:]
             var springs: [Any] = []
             for layer in physics {
-                for (k, v) in layer {
-                    switch k {
-                    case "spring": springs += (v as? [Any]) ?? [v]
-                    case "state", "step":
-                        if var have = merged[k] as? [String: Any], let more = v as? [String: Any] {
-                            for (n, x) in more { have[n] = x }
-                            merged[k] = have
-                        } else {
-                            merged[k] = v
-                        }
-                    default: merged[k] = v
-                    }
-                }
+                var rest = layer
+                if let v = rest.removeValue(forKey: "spring") { springs += (v as? [Any]) ?? [v] }
+                merged = merge(merged, rest)
             }
             if !springs.isEmpty {
                 guard springs.count <= 8 else {
@@ -329,6 +333,17 @@ enum BingoValues {
         /// What the `k`th copy over a list knows, each a TOML value; empty for a count.
         func fields(_ k: Int) -> [String: Any] { list?.fields(at: k) ?? [:] }
 
+        /// What the `k`th copy over a list knows, as the filler takes it, each saying where it came from: the list's
+        /// name and `source`, the row and the field. Empty for a count.
+        func values(_ k: Int, source: String? = nil) -> [String: Filler.Value] {
+            guard let list else { return [:] }
+            let named = "`\(name ?? "the list")`" + (source.map { " (\($0))" } ?? "")
+            return list.fields(at: k).reduce(into: [:]) { out, f in
+                let origin = list.kind == .rows ? "the field `\(f.key)` of row \(k + 1) of \(named)" : "item \(k + 1) of \(named)"
+                out[f.key] = .field(f.value, origin: origin, text: list.text(at: k, f.key))
+            }
+        }
+
         /// The name the `k`th copy over a list goes by; nil for a count.
         func label(_ k: Int) -> String? { list?.label(at: k) }
     }
@@ -361,14 +376,15 @@ enum BingoValues {
         return r
     }
 
-    /// `value` with each `$name` in every string, at any depth, filled from `fields`: a row's fields, or `item`.
-    /// `from` names the lists the fields came from, for the refusal of a name that is none of them.
-    static func fill(_ value: Any, fields: [String: Any], from: [String], at path: String) throws -> Any {
+    /// `value` with each `$name` in every string, at any depth, filled from `fields` through the one filler: a row's
+    /// fields, or `item`. `from` names the lists the fields came from, with their sources, for the refusal of a name
+    /// that is none of them.
+    static func fill(_ value: Any, fields: [String: Filler.Value], from: [String], at path: String) throws -> Any {
         if let s = value as? String {
             guard s.contains("$") else { return s }
-            return try Props.substitute(s, fields, missing: { run in
-                LivenError("`\(path)` asks for `$\(run)`, which is no field of \(from.map { "`\($0)`" }.joined(separator: " or ")) (it has: \(fields.keys.sorted().joined(separator: ", ")))")
-            }, write: writtenField)
+            return try Filler.fill(s, fields, drawn: Filler.drawn(path), missing: { run in
+                LivenError("`\(path)` asks for `$\(run)`, which is no field of \(from.joined(separator: " or ")): it has \(fields.keys.sorted().joined(separator: ", ")), and `$$` writes a `$`")
+            }, bare: { k, v in Filler.refusedWord(path, s, k, v) })
         }
         if let d = value as? [String: Any] {
             var out: [String: Any] = [:]
@@ -500,7 +516,12 @@ enum BingoValues {
         /// suffix the copies above it give its id, its scope, and the ids copied with those groups, renamed.
         /// `fields` are what the copies over lists around it know, the innermost winning, and `from` the lists'
         /// names, outermost first.
-        struct Context { var group: String?; var suffix = ""; var scope: Bingo.Scope; var renames: [String: String] = [:]; var fields: [String: Any] = [:]; var from: [String] = [] }
+        struct Context { var group: String?; var suffix = ""; var scope: Bingo.Scope; var renames: [String: String] = [:]; var fields: [String: Filler.Value] = [:]; var from: [String] = [] }
+        /// A list named as a refusal names it: `` `team` (from team.csv) ``.
+        func named(_ list: String?, or path: String) -> String {
+            guard let list else { return "`\(path)`" }
+            return "`\(list)`" + (env.data.entries.first { $0.name == list }.map { " (\($0.source.described))" } ?? "")
+        }
         let root = Context(group: nil, scope: scope)
 
         // Each written group's copies, each with the context its children are read in.
@@ -531,8 +552,8 @@ enum BingoValues {
                         copy = SceneLayout.Copy(index: k, count: each.n, label: each.label(k))
                         for x in inside[name] ?? [] { inner.renames[x] = x + inner.suffix }
                         if each.list != nil {
-                            inner.fields.merge(each.fields(k)) { $1 }
-                            inner.from.append(each.name ?? path)
+                            inner.fields.merge(each.values(k, source: each.name.flatMap { n in env.data.entries.first { $0.name == n }?.source.described })) { $1 }
+                            inner.from.append(named(each.name, or: path))
                         }
                     }
                     let known = name + inner.suffix
@@ -576,8 +597,8 @@ enum BingoValues {
                         scope.each = (k, each.n)
                         copy = SceneLayout.Copy(index: k, count: each.n, label: each.label(k))
                         if each.list != nil {
-                            fields.merge(each.fields(k)) { $1 }
-                            from.append(each.name ?? "\(e.path).each")
+                            fields.merge(each.values(k, source: each.name.flatMap { n in env.data.entries.first { $0.name == n }?.source.described })) { $1 }
+                            from.append(named(each.name, or: "\(e.path).each"))
                         }
                     }
                     d["each"] = nil

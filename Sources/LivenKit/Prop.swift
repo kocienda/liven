@@ -242,8 +242,13 @@ enum Props {
                     if let taken { throw LivenError("prop `\(name)`: its param `\(k)` is a list, read by its name, and `\(k)` is \(taken)") }
                 }
             }
+            // Each param as the one filler takes it, read as it is written: a use's `with` reaches the prop as
+            // written, so a formula there is worked out where the prop's value reads it, and a word escaped there
+            // with `==` stays escaped.
+            let alone = params.mapValues { Filler.Value.given($0) }
+            let withRows = params.mapValues { Filler.Value.given($0, write: BingoValues.writtenField) }
             /// `any` with each `$name` filled from the params, and from `fields` over them, a row's winning.
-            func filled(_ any: Any, at place: String, fields: [String: Any] = [:]) throws -> Any {
+            func filled(_ any: Any, at place: String, fields: [String: Filler.Value] = [:]) throws -> Any {
                 if let d = any as? [String: Any] {
                     var o: [String: Any] = [:]
                     for (k, v) in d { o[k] = try filled(v, at: "\(place).\(k)", fields: fields) }
@@ -252,14 +257,14 @@ enum Props {
                 if let a = any as? [Any] { return try a.enumerated().map { try filled($1, at: "\(place)[\($0)]", fields: fields) } }
                 guard let s = any as? String, s.contains("$") else { return any }
                 if fields.isEmpty {
-                    return try substitute(s, params) { missing in
+                    return try Filler.fill(s, alone, missing: { missing in
                         LivenError("`\(place)` asks for `$\(missing)`, which is not a param of the prop `\(name)` (it has: \(have.isEmpty ? "none" : have))")
-                    }
+                    }, bare: { k, v in Filler.refusedWord(place, s, k, v) })
                 }
-                let both = params.merging(fields) { _, row in row }
-                return try substitute(s, both, missing: { missing in
+                let both = withRows.merging(fields) { _, row in row }
+                return try Filler.fill(s, both, drawn: Filler.drawn(place), missing: { missing in
                     LivenError("`\(place)` asks for `$\(missing)`, which is no field of the row and no param of the prop `\(name)` (it has: \(both.keys.sorted().joined(separator: ", ")))")
-                }, write: BingoValues.writtenField)
+                }, bare: { k, v in Filler.refusedWord(place, s, k, v) })
             }
 
             let group: String
@@ -318,7 +323,7 @@ enum Props {
                 for k in 0..<(repeats?.n ?? 1) {
                     var d = whole
                     if let repeats, repeats.list != nil {
-                        d = try filled(rest, at: place, fields: repeats.fields(k)) as? [String: Any] ?? [:]
+                        d = try filled(rest, at: place, fields: repeats.values(k, source: "handed to the prop `\(name)`")) as? [String: Any] ?? [:]
                     }
                     var inner = scope
                     var copy: SceneLayout.Copy?
@@ -365,33 +370,11 @@ enum Props {
         kind == .rows || plain ? kind.rawValue : "a list of \(kind.rawValue)"
     }
 
-    /// `$name` in `s` answered from `params`: the whole string being one `$name` gives the value itself, typed;
-    /// otherwise each is replaced by its value as text. Where a run of name characters is no param but starts
-    /// with one, the longest such param is taken (`$water2` with a param `water`). `write` says how a value reads
-    /// inside other text.
+    /// `$name` in `s` answered from `params`, each read as it is written (`Filler.Value.given`), through the one
+    /// filler: the whole string being one `$name` gives the value itself, typed; otherwise each is replaced by its
+    /// value as text, as `write` writes it. A move's params and a picture's path are filled this way.
     static func substitute(_ s: String, _ params: [String: Any], missing: (String) -> Error, write: (Any) -> String = Props.written) throws -> Any {
-        func starts(_ c: Character) -> Bool { c == "_" || (c.isASCII && c.isLetter) }
-        func runs(_ c: Character) -> Bool { starts(c) || (c.isASCII && c.isNumber) }
-        var out = ""
-        var i = s.startIndex
-        while i < s.endIndex {
-            let c = s[i]
-            let next = s.index(after: i)
-            guard c == "$", next < s.endIndex, starts(s[next]) else {
-                out.append(c)
-                i = next
-                continue
-            }
-            var end = next
-            while end < s.endIndex, runs(s[end]) { end = s.index(after: end) }
-            let run = String(s[next..<end])
-            guard let name = params.keys.filter({ run.hasPrefix($0) }).max(by: { $0.count < $1.count }) else { throw missing(run) }
-            let value = params[name]!
-            if i == s.startIndex, end == s.endIndex, name == run { return value }
-            out += write(value)
-            i = s.index(next, offsetBy: name.count)
-        }
-        return out
+        try Filler.fill(s, params.mapValues { Filler.Value.given($0, write: write) }, missing: missing, bare: { k, _ in missing(k) })
     }
 
     /// A param's value as it reads inside other text: a whole number without `.0`.

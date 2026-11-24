@@ -35,7 +35,29 @@ struct Simulation {
 
     /// The step at or after time `t` on a grid of `rate` steps a second: a time within a hair of a step is that step.
     static func step(atOrAfter t: Double, rate: Double) -> Int {
-        Int((t * rate - 1e-9).rounded(.up))
+        whole((t * rate - 1e-9).rounded(.up))
+    }
+
+    /// `v`, already rounded, as an `Int` that cannot trap: held within ±2⁵², an infinity at that bound, NaN as 0. Every
+    /// conversion the bake makes goes through it, so a value a diverging simulation or an outlandish moment gives
+    /// stops nothing; the bake refuses such a simulation itself, by name (`checkBounded`).
+    static func whole(_ v: Double) -> Int {
+        let bound = 4_503_599_627_370_496.0
+        if v.isNaN { return 0 }
+        return Int(min(max(v, -bound), bound))
+    }
+
+    /// How far outside the frame a simulated thing may go before the bake refuses it as having left the numbers.
+    static let reach = 1_000_000.0
+
+    /// Why `p`, a simulated thing's physics, most likely sent it out of the numbers, in words for a refusal.
+    static func likelyCause(_ p: Physics) -> String {
+        if !p.step.isEmpty { return "its `step` formulas" }
+        if p.flock != nil { return "its flock" }
+        if !p.springs.isEmpty { return p.springs.count == 1 ? "its spring" : "its springs" }
+        if p.collide != nil { return "a collision" }
+        if p.drag > 0 { return "its drag" }
+        return "gravity"
     }
 
     /// The simulated things of a scene's shapes and groups, each told its index; nil where there are none.
@@ -166,11 +188,13 @@ extension Scene {
     /// reached, then works out every `frame` formula over the frames it now covers. `progress` is told the share
     /// done every 64 steps and stops the bake by answering false, which throws `BakeCancelled` and publishes
     /// nothing new. One bake runs at a time on a scene; a call that finds the simulation already that far returns.
+    /// A scene whose `frame` formulas read `hit` or a later moment (`readsLater`) is baked to its end whatever
+    /// `through` says, so a frame's value never hangs on how far the bake went.
     public func bake(through: Double? = nil, progress: ((Double) -> Bool)? = nil) throws {
         guard let simulation else { return }
         bakeLock.lock()
         defer { bakeLock.unlock() }
-        let end = min(through ?? until, until)
+        let end = readsLater ? until : min(through ?? until, until)
         let last = simulation.last(through: end)
         var s = store ?? SimulationStore(rate: simulation.rate, first: simulation.first, things: simulation.things.count,
                                          steps: simulation.last(through: until) - simulation.first + 1)
@@ -194,6 +218,7 @@ extension Scene {
                     return h
                 }
                 state = try step(k, simulation, p, history: history)
+                try checkBounded(k, simulation, state)
                 s.append(k, state)
                 if keepRecent, let every = s.every {
                     if (k - s.first) % every == 0 { recent = [state]; recentFrom = k } else if !recent.isEmpty { recent.append(state) }
@@ -208,6 +233,46 @@ extension Scene {
             storeLock.unlock()
         }
         try sweepFrames(through: end)
+    }
+
+    /// Refuses a step that sent a simulated thing out of the numbers: a place or a velocity that is not finite, or a
+    /// place farther than `Simulation.reach` outside the frame. The refusal names the thing, the moment and the force
+    /// most likely at fault.
+    func checkBounded(_ k: Int, _ simulation: Simulation, _ s: SimulationState) throws {
+        let reach = Simulation.reach
+        for (i, thing) in simulation.things.enumerated() where s.on[i] {
+            let x = s.x[i], y = s.y[i]
+            let finite = x.isFinite && y.isFinite && s.vx[i].isFinite && s.vy[i].isFinite
+            guard !finite || x < -reach || x > env.width + reach || y < -reach || y > env.height + reach else { continue }
+            let what = finite ? "it is at [\(String(format: "%.0f", x)), \(String(format: "%.0f", y))], more than a million pixels outside the frame"
+                              : "its place or velocity is no longer a number"
+            let t = Double(k) / simulation.rate
+            throw LivenError("`\(label(thing.target)).physics`: the simulation left the numbers at t = \(String(format: "%.2f", t)) s (step \(k)): \(what), most likely from \(Simulation.likelyCause(thing.physics))")
+        }
+    }
+
+    /// Refuses, when the scene is read, a simulated thing whose springs and drag cannot be stepped stably at the
+    /// scene's `rate`. The step is semi-implicit Euler, which holds a spring of stiffness `k` and damping `c` under drag
+    /// `d` only while `k / m · dt² + 2 · (d + c / m) · dt < 4`, springs summed and each scaled by the pace of the
+    /// clocks above the thing; past it the thing rings ever wider or settles somewhere false. The refusal names the
+    /// thing and the least `rate` that would hold it.
+    func checkStability() throws {
+        guard let simulation else { return }
+        let dt = 1 / simulation.rate
+        for thing in simulation.things {
+            let p = thing.physics, pace = abs(thing.pace)
+            let k = p.springs.reduce(0) { $0 + $1.stiffness } * pace * pace / p.mass
+            let g = p.drag * pace + p.springs.reduce(0) { $0 + $1.damping } * pace / p.mass
+            let measure = k * dt * dt + 2 * g * dt
+            guard measure >= 4 else { continue }
+            let forces = p.springs.isEmpty ? "its drag is" : p.drag > 0 ? "its springs and drag are" : p.springs.count == 1 ? "its spring is" : "its springs are"
+            // The longest step that holds it, `k dt² + 2 g dt = 4` solved for `dt`.
+            let longest = k > 0 ? (-g + (g * g + 4 * k).squareRoot()) / k : 2 / g
+            let least = Simulation.whole((1 / longest).rounded(.down)) + 1
+            let paced = pace != 1 ? ", played at \(String(format: "%g", pace))× under its clock" : ""
+            let fix = least <= 1000 ? "`[physics] rate = \(least)` holds it" : "no `rate` up to 1,000 holds it: lower its stiffness or drag, or raise its mass"
+            throw LivenError("`\(label(thing.target)).physics`: \(forces) too strong to be worked out stably at \(Int(simulation.rate)) steps a second\(paced) (stiffness ÷ mass × dt² + 2 × (drag + damping ÷ mass) × dt is \(String(format: "%.3g", measure)), and must stay under 4); \(fix)")
+        }
     }
 
     /// One step of the simulation, from the state at step `k − 1`: things whose handover is now take their place and
@@ -383,7 +448,7 @@ extension Scene {
             let value: Bingo.Value
             do {
                 value = try kept.evaluate(t: t, pose: pose, read: { try self.stepRead($0, for: kept, reader: a, state: p, at: before) }, strict: true, names: names, moment: { u in
-                    let m = Int((u * rate + 1e-9).rounded(.down))
+                    let m = Simulation.whole((u * rate + 1e-9).rounded(.down))
                     if m > k {
                         throw Bingo.Failure(offset: 0, expected: "a moment no later than this step: a step formula reads the simulation as it was, never ahead of it")
                     }
@@ -549,7 +614,7 @@ extension Scene {
             + actors.indices.filter { !actors[$0].frame.isEmpty }.map { Target.shape($0) }
         guard !framed.isEmpty else { return }
         let fps = env.fps
-        let count = Int((min(through, until) * fps).rounded(.up)) + 1
+        let count = Simulation.whole((min(through, until) * fps).rounded(.up)) + 1
         guard count > swept else { return }
         // Kept as they are worked out, so what the sweep finds is there to be looked at and never worked out again.
         var kept: [Target: [SweptPose?]] = [:]

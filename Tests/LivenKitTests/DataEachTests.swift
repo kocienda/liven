@@ -91,9 +91,9 @@ final class DataEachTests: XCTestCase {
     }
 
     func testAColumnOfTwoKindsIsRefusedWhenItIsRead() throws {
-        try Data("name,score\nAnn,40\nRaj,\n".utf8).write(to: scratch.appendingPathComponent("t.csv"))
         let url = scratch.appendingPathComponent("c.liven")
-        try Data("size = [64, 48]\n\n[data]\nboard = { file = \"t.csv\" }\n".utf8).write(to: url)
+        // A CSV column is one kind, so rows written in place carry the two.
+        try Data("size = [64, 48]\n\n[data]\nboard = [{ name = \"Ann\", score = 40 }, { name = \"Raj\", score = \"\" }]\n".utf8).write(to: url)
         let s = try loadDrawing(scene: url)
         XCTAssertEqual(try ValueText.eval("= count(board)", scene: s), "2")
         XCTAssertTrue(refusal { try ValueText.eval("= total(column(board, 'score'))", scene: s) }.contains("the field `score` of `board` is a number in row 0 and a word in row 1"))
@@ -137,6 +137,97 @@ final class DataEachTests: XCTestCase {
 
     func texts(_ s: Scene) -> [String] {
         s.actors.compactMap { ($0.shape as? Word)?.text }
+    }
+
+    /// A scene of `body` over `cells.csv`, its text `csv`, read as the list `cells`, in a folder of its own.
+    func overCSV(_ csv: String, _ body: String) throws -> Scene {
+        let folder = scratch.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try Data(csv.utf8).write(to: folder.appendingPathComponent("cells.csv"))
+        let url = folder.appendingPathComponent("c.liven")
+        try Data(("size = [64, 48]\n\n[data]\ncells = { file = \"cells.csv\" }\n" + body).utf8).write(to: url)
+        let drawing = try loadDrawing(scene: url)
+        return try XCTUnwrap(drawing as? Scene)
+    }
+
+    let word = "[[shape]]\neach = \"cells\"\nkind = \"text\"\ncolor = \"ink\"\nat = [1, 1]\nsize = [4, 4]\n"
+
+    /// A word from data filled into a text is that text, whatever it starts with: never read again as a formula,
+    /// alone or with other text, and a `==` it starts with keeps both signs.
+    func testAWordFromDataIsDrawnAsWritten() throws {
+        let s = try overCSV("name\n=1/0\n=1+1\n==x\n", word + "text = \"$name\"\n")
+        XCTAssertEqual(texts(s), ["=1/0", "=1+1", "==x"])
+        let mixed = try overCSV("name\n=1+1\n", word + "text = \"$name, then more\"\n")
+        XCTAssertEqual(texts(mixed), ["=1+1, then more"])
+    }
+
+    /// A word filled bare into a formula is refused, naming the list, its source, the row and the field; inside a
+    /// quoted name it is part of the name, and a number is written as a formula reads it.
+    func testAWordInAFormulaIsRefused() throws {
+        let why = refusal { try self.overCSV("name,score\nAnn,s\nRaj,t\n", self.word + "text = \"$name\"\nopacity = \"= $score / 10\"\n") }
+        XCTAssertTrue(why.contains("`$score` is the word `s`, the field `score` of row 1 of `cells` (from cells.csv),"), why)
+        XCTAssertTrue(why.contains("a formula reads a number or a point"), why)
+        let fine = try overCSV("name,score\nAnn,4\nRaj,6\n", word + "text = \"$name\"\nopacity = \"= $score / 10\"\n")
+        XCTAssertEqual(texts(fine), ["Ann", "Raj"])
+    }
+
+    /// A CSV number keeps the text its cell wrote: a text draws `007` and `1.50` as written, alone and among other
+    /// words, and a formula reads their values.
+    func testACSVNumberIsDrawnAsWrittenAndReadAsItsValue() throws {
+        let csv = "name,score\nAnn,007\nRaj,1.50\nLee,12\n"
+        let list = try CSVData.parse(csv, file: "cells.csv")
+        XCTAssertEqual(list.rows[0]["score"], .number(7))
+        XCTAssertEqual(list.rows[1]["score"], .number(1.5))
+        XCTAssertEqual(list.text(at: 0, "score"), "007")
+        XCTAssertNil(list.text(at: 2, "score"), "a number written as it reads keeps no text")
+        XCTAssertEqual(texts(try overCSV(csv, word + "text = \"$score\"\n")), ["007", "1.50", "12"])
+        XCTAssertEqual(texts(try overCSV(csv, word + "text = \"$name: $score\"\n")), ["Ann: 007", "Raj: 1.50", "Lee: 12"])
+        XCTAssertEqual(texts(try overCSV(csv, word + "text = \"= $score * 2\"\n")), ["14", "3", "24"])
+        XCTAssertEqual(try overCSV("id,name\n007,Ann\n", word + "text = \"$name\"\n").layout(at: 0).items.compactMap(\.copy?.label), ["007"])
+    }
+
+    /// An unquoted cell is trimmed of its spaces and a quoted one keeps them, so ` 4 ` is a number.
+    func testAnUntrimmedCSVCellIsTrimmed() throws {
+        let list = try CSVData.parse("name, score\n Ann , 4 \n\" Raj \" ,\t6\n", file: "cells.csv")
+        XCTAssertEqual(list.fields, ["name", "score"])
+        XCTAssertEqual(list.rows[0], ["name": .word("Ann"), "score": .number(4)])
+        XCTAssertEqual(list.rows[1], ["name": .word(" Raj "), "score": .number(6)])
+        XCTAssertTrue(list.texts.isEmpty)
+    }
+
+    /// An empty cell in a column of numbers is refused with the file, its line and the field; in a column of words
+    /// it is an empty word.
+    func testAnEmptyCellInAColumnOfNumbersIsRefused() throws {
+        let why = refusal { try CSVData.parse("name,score\nAnn,4\nRaj,\nLee,7\n", file: "cells.csv") }
+        XCTAssertTrue(why.contains("cells.csv, line 3: the field `score` is empty, in a column of numbers"), why)
+        let words = try CSVData.parse("name,score\n,4\nRaj,5\n", file: "cells.csv")
+        XCTAssertEqual(words.rows[0]["name"], .word(""))
+    }
+
+    /// A column whose cells are not all numbers is a column of words, its number-like cells among them: drawn as
+    /// written, and refused bare in a formula.
+    func testAColumnOfMixedCellsIsReadAsWords() throws {
+        let csv = "name,score\nAnn,4\nRaj,t\n"
+        let list = try CSVData.parse(csv, file: "cells.csv")
+        XCTAssertEqual(list.rows.map { $0["score"] }, [.word("4"), .word("t")])
+        XCTAssertEqual(texts(try overCSV(csv, word + "text = \"$score\"\n")), ["4", "t"])
+        let why = refusal { try self.overCSV(csv, self.word + "text = \"$name\"\nopacity = \"= $score / 10\"\n") }
+        XCTAssertTrue(why.contains("`$score` is the word `4`, the field `score` of row 1 of `cells`"), why)
+    }
+
+    /// `$$` writes a `$` under an `each` over data, in a text with a field beside it and alone.
+    func testALiteralDollarUnderAnEachOverData() throws {
+        let s = try drawn("[[shape]]\neach = \"team\"\nkind = \"text\"\ncolor = \"ink\"\nat = [1, 1]\nsize = [4, 4]\ntext = \"$name: $$$score, in $$USD\"\n")
+        XCTAssertEqual(texts(s), ["Ann: $40, in $USD", "Raj: $12, in $USD", "Lee: $27, in $USD"])
+    }
+
+    /// A use's `with` reaches its prop as written: a text it escapes with `==` stays escaped through the param.
+    func testAWordAPropIsGivenIsDrawnAsWritten() throws {
+        try FileManager.default.createDirectory(at: scratch.appendingPathComponent("props"), withIntermediateDirectories: true)
+        try Data("[params]\nlabel = \"x\"\n\n[[shape]]\nkind = \"text\"\ncolor = \"ink\"\nat = [1, 1]\nsize = [4, 4]\ntext = \"$label\"\n".utf8)
+            .write(to: scratch.appendingPathComponent("props/tag.toml"))
+        let s = try drawn("[[shape]]\nprop = \"tag\"\nat = [10, 10]\nwith = { label = \"==1+1\" }\n")
+        XCTAssertEqual(texts(s), ["=1+1"])
     }
 
     func sizes(_ s: Scene) -> [[Double]] {
@@ -273,7 +364,7 @@ final class DataEachTests: XCTestCase {
 
     func testWhatEachOverAListRefuses() throws {
         let unknown = refusal { try self.drawn("[[shape]]\neach = \"team\"\nkind = \"text\"\ncolor = \"ink\"\nat = [1, 1]\nsize = [4, 4]\ntext = \"$nmae\"\n") }
-        XCTAssertTrue(unknown.contains("asks for `$nmae`, which is no field of `team` (it has: name, score)"), unknown)
+        XCTAssertTrue(unknown.contains("asks for `$nmae`, which is no field of `team` (in the scene): it has name, score, and `$$` writes a `$`"), unknown)
         let missing = refusal { try self.drawn("[[shape]]\neach = \"teams\"\nkind = \"disc\"\ncolor = \"blue\"\nat = [1, 1]\nsize = 2\n") }
         XCTAssertEqual(missing, "`shape[0].each` is `teams`, which is no data of the scene (it has: names, none, scores, spots, team)")
         let url = scratch.appendingPathComponent("none.liven")

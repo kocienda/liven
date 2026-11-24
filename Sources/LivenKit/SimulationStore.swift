@@ -96,7 +96,7 @@ struct SimulationStore: Equatable {
     private func locate(_ t: Double) -> (k: Int, f: Double) {
         let u = t * rate
         let k = (u + 1e-9).rounded(.down)
-        return (Int(k), u - k)
+        return (Simulation.whole(k), u - k)
     }
 
     /// Place (`velocity` false) or velocity of thing `i` at step `k`, which it has.
