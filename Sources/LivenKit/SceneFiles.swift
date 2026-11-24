@@ -17,9 +17,11 @@ public enum SceneFiles {
     /// The extensions whose text is TOML.
     public static let tomlText = [own, "toml"]
 
-    /// Whether the file at `url` is named as a scene may be. A `.bind.json` is a scene's bindings, not a scene.
+    /// Whether the file at `url` is named as a scene may be. A `.bind.json` is a scene's bindings and a `.data.json`
+    /// its data, not a scene.
     public static func isScene(_ url: URL) -> Bool {
-        extensions.contains(url.pathExtension.lowercased()) && !url.lastPathComponent.lowercased().hasSuffix(".bind.json")
+        let name = url.lastPathComponent.lowercased()
+        return extensions.contains(url.pathExtension.lowercased()) && !name.hasSuffix(".bind.json") && !name.hasSuffix(".data.json")
     }
 
     /// Whether the file at `url` is TOML text: a `.liven` or a `.toml`.

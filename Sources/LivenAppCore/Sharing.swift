@@ -35,6 +35,12 @@ public enum Params {
 
     static func text(_ value: Any?) -> String {
         if let on = value as? Bool, value.map({ type(of: $0) == Bool.self }) == true { return on ? "true" : "false" }
+        // A list param's sample, which no field could show whole, is said by its size.
+        if let list = DataList.sample(value) {
+            let n = list.count
+            let word = list.kind == .rows ? "row" : list.kind == .words ? "word" : "point"
+            return "\(n) \(word)\(n == 1 ? "" : "s")"
+        }
         return FieldValue.text(value)
     }
 

@@ -305,4 +305,51 @@ final class PropDrawingTests: XCTestCase {
         let alone = try loadDrawing(prop: prop)
         XCTAssertEqual(try XCTUnwrap(alone.schedule.item(at: "shape[0]")?.acts.first).start, 0, accuracy: 1e-12)
     }
+
+    // MARK: Data
+
+    func testInItsHostItReadsTheHostsDataAndAUseWithEachIsItsFirstCopy() throws {
+        let board = scratch.appendingPathComponent("props/board.toml")
+        try write("""
+        [params]
+        rows = [{ name = "Sample", score = 1 }]
+        tag = "No."
+
+        [[shape]]
+        each = "$rows"
+        kind = "text"
+        color = "ink"
+        at = [0, "= i * 10"]
+        size = [40, 10]
+        text = "$tag $name"
+
+        """, to: board)
+        let host = scratch.appendingPathComponent("host.liven")
+        let data = """
+        size = [200, 200]
+
+        [data]
+        none = []
+
+        [[data.team]]
+        name = "Ann"
+        score = 40
+
+        [[data.team]]
+        name = "Raj"
+        score = 12
+
+
+        """
+        func texts(_ s: Scene) -> [String] { s.actors.compactMap { ($0.shape as? Word)?.text } }
+        // The use names the host's `team`, which the prop drawn there resolves.
+        try write(data + "[[shape]]\nprop = \"board\"\nat = [100, 100]\nwith = { rows = \"team\" }\n", to: host)
+        XCTAssertEqual(texts(try loadDrawing(prop: board, scene: host)), ["No. Ann", "No. Raj"])
+        // A use with `each` over `team` is drawn as its first copy, its `with` filled with the first row.
+        try write(data + "[[shape]]\nprop = \"board\"\neach = \"team\"\nat = [100, 100]\nwith = { tag = \"$name:\" }\n", to: host)
+        XCTAssertEqual(texts(try loadDrawing(prop: board, scene: host)), ["Ann: Sample"])
+        // Over an empty list there is no first copy, so the prop draws with its own defaults.
+        try write(data + "[[shape]]\nprop = \"board\"\neach = \"none\"\nat = [100, 100]\nwith = { tag = \"$name:\" }\n", to: host)
+        XCTAssertEqual(texts(try loadDrawing(prop: board, scene: host)), ["No. Sample"])
+    }
 }

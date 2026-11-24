@@ -1,0 +1,66 @@
+size = [1080, 1080]
+fps = 30
+end = 3
+
+[style]
+name = "liven"
+
+# A bar chart drawn from the scene's own data. `team` is five rows, each a name and a score; the `bar` group is
+# copied once per row by `each = "team"`, and each copy fills `$name` and `$score` from its row. A bar's height is
+# its score's share of the greatest score, so the tallest bar is 600 px whatever the scores are. The bars rise in
+# one after another. Hand the scene other scores with `liven render chart.liven --data team=scores.csv`.
+
+[[data.team]]
+name = "Ann"
+score = 42
+
+[[data.team]]
+name = "Raj"
+score = 28
+
+[[data.team]]
+name = "Lee"
+score = 35
+
+[[data.team]]
+name = "Kim"
+score = 19
+
+[[data.team]]
+name = "Bo"
+score = 31
+
+[group.bar]
+each = "team"
+at = "= [140 + i * 200, 880]"
+enter = { move = "rise", at = "= 0.2 + i * 0.15" }
+
+# The bar stands on the baseline, its bottom at the group's origin.
+[[shape]]
+kind = "rect"
+id = "column"
+in = "bar"
+color = "teal"
+shadow = false
+radius = 12
+pivot = "bottom"
+at = [0, 0]
+size = [120, "= $score / most(column(team, 'score')) * 600"]
+
+[[shape]]
+kind = "text"
+id = "name"
+in = "bar"
+color = "white"
+at = [0, 50]
+size = [160, 44]
+text = "$name"
+
+[[shape]]
+kind = "text"
+id = "score"
+in = "bar"
+color = "white"
+at = [0, "= -$score / most(column(team, 'score')) * 600 - 40"]
+size = [160, 44]
+text = "$score"

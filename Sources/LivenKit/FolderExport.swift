@@ -47,8 +47,10 @@ public struct FolderExport {
         public var bingo: URL?
         /// The bindings of a scene. With none given, the file `<scene>.bind.json` beside it where there is one.
         public var bindings: (URL) throws -> Bindings
+        /// Data handed to every scene, name by name; a scene that holds no such name is passed over, not refused.
+        public var data: GivenData
 
-        public init(style: String? = nil, styles: URL? = nil, props: URL? = nil, moves: URL? = nil, fonts: URL? = nil, behaviors: URL? = nil, bingo: URL? = nil, bindings: ((URL) throws -> Bindings)? = nil) {
+        public init(style: String? = nil, styles: URL? = nil, props: URL? = nil, moves: URL? = nil, fonts: URL? = nil, behaviors: URL? = nil, bingo: URL? = nil, bindings: ((URL) throws -> Bindings)? = nil, data: GivenData = GivenData()) {
             self.style = style
             self.styles = styles
             self.props = props
@@ -57,6 +59,7 @@ public struct FolderExport {
             self.behaviors = behaviors
             self.bingo = bingo
             self.bindings = bindings ?? FolderExport.bindingsBeside
+            self.data = GivenData(files: data.files, forAll: true)
         }
     }
 
@@ -154,7 +157,7 @@ public struct FolderExport {
             }
             let name = file.deletingPathExtension().lastPathComponent
             do {
-                let drawing = try loadDrawing(scene: file, style: reading.style, styles: reading.styles, props: reading.props, moves: reading.moves, fonts: reading.fonts, behaviors: reading.behaviors, bingo: reading.bingo, bindings: try reading.bindings(file), lenient: false)
+                let drawing = try loadDrawing(scene: file, style: reading.style, styles: reading.styles, props: reading.props, moves: reading.moves, fonts: reading.fonts, behaviors: reading.behaviors, bingo: reading.bingo, bindings: try reading.bindings(file), data: reading.data, lenient: false)
                 var outputs: [URL] = []
                 var stills: [SceneSchedule.Still] = []
                 switch what {
@@ -248,9 +251,11 @@ public struct FolderExport {
 
     /// Why a `.toml` or `.json` file is no scene, or nil for one that is: it parses, is not a `.bind.json`, has no
     /// `[params]`, and says at least one of `size`, `shape` and `choreography`. A prop of bare `[[shape]]` entries
-    /// is a scene by this, which it also is.
+    /// is a scene by this, which it also is. A `.data.json` is a scene's data, and a `.json` that is an array is data.
     public static func notAScene(_ file: URL) -> String? {
         if file.lastPathComponent.hasSuffix(".bind.json") { return "it is a scene's bindings" }
+        if file.lastPathComponent.lowercased().hasSuffix(".data.json") { return "it is a scene's data" }
+        if file.pathExtension.lowercased() == "json", let bytes = FileManager.default.contents(atPath: file.path), (try? JSONSerialization.jsonObject(with: bytes)) is [Any] { return "it is data" }
         let values: [String: Any]
         do {
             values = try sceneValues(try String(contentsOf: file, encoding: .utf8), at: file)
@@ -272,5 +277,11 @@ public struct FolderExport {
     /// one rule the command and the app both find a scene's bindings by.
     public static func bindingsFile(for scene: URL) -> URL {
         scene.deletingPathExtension().appendingPathExtension("bind.json")
+    }
+
+    /// Where a scene's data beside it is: `<scene>.data.json`, whether or not there is a file there yet. The engine
+    /// reads it wherever the scene is drawn.
+    public static func dataFile(for scene: URL) -> URL {
+        scene.deletingPathExtension().appendingPathExtension("data.json")
     }
 }

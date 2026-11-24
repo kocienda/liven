@@ -94,10 +94,25 @@ public struct TemplateCopy {
         files += carried.files
         left += carried.left
 
+        // The files `[data]` names, read from the scene's own folder, which the copy reads from its own; one named by
+        // a whole path is read from where it is, whichever scene names it.
+        var named: [String] = []
+        for case let entry as [String: Any] in (values["data"] as? [String: Any] ?? [:]).values {
+            if let path = entry["file"] as? String, !path.hasPrefix("/"), !named.contains(path) { named.append(path) }
+        }
+        let data = PropCopy.carry(named.sorted(), from: source.deletingLastPathComponent(), to: scene.deletingLastPathComponent(), whose: "the scene's data")
+        files += data.files
+        left += data.left
+
         // The bindings beside the scene, under the copy's name beside it.
         let bindings = FolderExport.bindingsFile(for: source)
         if FileManager.default.fileExists(atPath: bindings.path) {
             files.append(PropCopy.File(from: bindings, to: FolderExport.bindingsFile(for: scene)))
+        }
+        // And its data beside it, `<scene>.data.json`, the same way.
+        let beside = FolderExport.dataFile(for: source)
+        if FileManager.default.fileExists(atPath: beside.path) {
+            files.append(PropCopy.File(from: beside, to: FolderExport.dataFile(for: scene)))
         }
 
         // The style, where the copy has to name it another way or take its file along.

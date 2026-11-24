@@ -41,8 +41,11 @@ public func loadDrawing(prop url: URL, text: String? = nil, scene: URL? = nil, u
     var end: Any?
     var block: Any?
     var sources = [url]
+    // The host's data, which a use's `with` may name for a list param.
+    var data = SceneData()
     if let scene {
-        let host = try Table(sceneValues(try String(contentsOf: scene, encoding: .utf8), at: scene), path: "")
+        let hostText = try String(contentsOf: scene, encoding: .utf8)
+        let host = try Table(sceneValues(hostText, at: scene), path: "")
         style = try sceneStyle(host, at: scene, style: styleName, styles: styles)
         size = try host.numbers("size", count: [2]) ?? [1080, 1920]
         fps = try host.number("fps", or: 30)
@@ -65,15 +68,28 @@ public func loadDrawing(prop url: URL, text: String? = nil, scene: URL? = nil, u
         }
         with = try entry?.table("with")?.values ?? [:]
         clock = entry?.values["clock"]
-        // A use with `each` is drawn as its first copy: its `with` worked out in the host's names with `i = 0`.
+        data = try SceneData.read(host.values["data"], order: dataOrder(host.values, text: hostText, at: scene), folder: scene.deletingLastPathComponent(), beside: FolderExport.dataFile(for: scene), sources: &sources)
+        // A use with `each` is drawn as its first copy: its `with` worked out in the host's names with `i = 0`, and
+        // over a list, filled with the first row's fields. An empty list has no first copy, so the prop is drawn
+        // with its own defaults.
         if let entry, let each = entry.values["each"] {
             let frame = (w: size![0], h: size![1])
             let shared = try SharedBingo(folders: [scene.deletingLastPathComponent().appendingPathComponent("bingo", isDirectory: true)] + (bingo.map { [$0] } ?? [])).program()
             let (program, hostBeats, _, _) = try BingoValues.beatsAndProgram(host.values, frame: frame, shared: shared)
-            var scope = Bingo.Scope(program: program, beats: hostBeats, frame: frame)
-            let n = try BingoValues.count(each, at: "\(entry.path).each", in: scope)
-            scope.each = (0, n)
-            with = try BingoValues.evaluate(with, at: "\(entry.path).with", in: scope).value as? [String: Any] ?? with
+            var scope = Bingo.Scope(program: program, beats: hostBeats, frame: frame, lists: data.lists)
+            let repeats = try BingoValues.repeats(each, at: "\(entry.path).each", in: scope)
+            scope.each = (0, max(repeats.n, 1))
+            if repeats.n == 0 {
+                with = [:]
+            } else {
+                if let list = repeats.list {
+                    with = try BingoValues.fill(with, fields: repeats.fields(0), from: [repeats.name ?? "the list"], at: "\(entry.path).with") as? [String: Any] ?? with
+                    if let keyed = clock as? [String: Any] {
+                        clock = try BingoValues.fill(keyed, fields: list.fields(at: 0), from: [repeats.name ?? "the list"], at: "\(entry.path).clock")
+                    }
+                }
+                with = try BingoValues.evaluate(with, at: "\(entry.path).with", in: scope).value as? [String: Any] ?? with
+            }
             // A keyed clock's values worked out as the first copy's; a formula clock is carried as its text.
             if let keyed = clock as? [String: Any] {
                 clock = try BingoValues.evaluate(keyed, at: "\(entry.path).clock", in: scope).value as? [String: Any] ?? keyed
@@ -95,6 +111,7 @@ public func loadDrawing(prop url: URL, text: String? = nil, scene: URL? = nil, u
         if let block { values["bingo"] = block }
         if let physics { values["physics"] = physics }
         let env = Env(width: size[0], height: size[1], fps: fps, style: style, bindings: Bindings(), folder: url.deletingLastPathComponent(), lenient: true, props: url.deletingLastPathComponent(), moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo)
+        env.data = data
         env.alone = (name, text)
         env.movesBeside = scene?.deletingLastPathComponent()
         env.sources = sources

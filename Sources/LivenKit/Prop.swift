@@ -197,7 +197,8 @@ enum Props {
 
             var params = try file.table("params")?.values ?? [:]
             let have = params.keys.sorted().joined(separator: ", ")
-            if let with = try use.table("with") {
+            let with = try use.table("with")
+            if let with {
                 for (k, v) in with.values {
                     guard params[k] != nil else {
                         throw LivenError("\(with.here(k)) is not a param of the prop `\(name)` (it has: \(have.isEmpty ? "none" : have))")
@@ -205,17 +206,60 @@ enum Props {
                     params[k] = v
                 }
             }
-            func filled(_ any: Any, at place: String) throws -> Any {
+            // A list param, its default a sample list of rows, words or points, takes the scene's data by name or a
+            // list written in place, of the sample's kind; the prop reads it by the param's name.
+            var lists: [String: DataList] = [:]
+            for (k, sample) in try file.table("params")?.values ?? [:] {
+                guard let kind = listKind(sample) else { continue }
+                let place = with?.values[k] != nil ? with!.here(k) : "`prop \(name): params.\(k)`"
+                let path = with.map { $0.path.isEmpty ? k : "\($0.path).\(k)" } ?? "prop \(name): params.\(k)"
+                let list: DataList
+                var named = ""
+                if let s = params[k] as? String {
+                    guard let found = env.data.lists[s] else {
+                        let has = env.data.lists.keys.sorted().joined(separator: ", ")
+                        throw LivenError("\(place) is `\(s)`, which is no data of the scene (\(has.isEmpty ? "it has none" : "it has: \(has)"))")
+                    }
+                    list = found
+                    named = " names `\(s)`,"
+                } else {
+                    list = try DataList(array: params[k] as Any, path: path)
+                    named = " is"
+                }
+                if let got = list.kind, got != kind {
+                    throw LivenError("\(place)\(named) \(said(got)): the prop's `\(k)` takes \(said(kind, plain: true))")
+                }
+                lists[k] = list
+                params[k] = list.tomlValue
+            }
+            if let program = programs[name] {
+                // A list param is read by its name, so no other name of the prop may take it.
+                for k in lists.keys.sorted() {
+                    let taken: String? = Bingo.reserved.contains(k) ? "a name Bingo keeps"
+                        : program.lets[k] != nil ? "a `let` the prop reads"
+                        : program.functions[k] != nil ? "a `fn` the prop reads"
+                        : beats[k] != nil ? "a beat" : nil
+                    if let taken { throw LivenError("prop `\(name)`: its param `\(k)` is a list, read by its name, and `\(k)` is \(taken)") }
+                }
+            }
+            /// `any` with each `$name` filled from the params, and from `fields` over them, a row's winning.
+            func filled(_ any: Any, at place: String, fields: [String: Any] = [:]) throws -> Any {
                 if let d = any as? [String: Any] {
                     var o: [String: Any] = [:]
-                    for (k, v) in d { o[k] = try filled(v, at: "\(place).\(k)") }
+                    for (k, v) in d { o[k] = try filled(v, at: "\(place).\(k)", fields: fields) }
                     return o
                 }
-                if let a = any as? [Any] { return try a.enumerated().map { try filled($1, at: "\(place)[\($0)]") } }
+                if let a = any as? [Any] { return try a.enumerated().map { try filled($1, at: "\(place)[\($0)]", fields: fields) } }
                 guard let s = any as? String, s.contains("$") else { return any }
-                return try substitute(s, params) { missing in
-                    LivenError("`\(place)` asks for `$\(missing)`, which is not a param of the prop `\(name)` (it has: \(have.isEmpty ? "none" : have))")
+                if fields.isEmpty {
+                    return try substitute(s, params) { missing in
+                        LivenError("`\(place)` asks for `$\(missing)`, which is not a param of the prop `\(name)` (it has: \(have.isEmpty ? "none" : have))")
+                    }
                 }
+                let both = params.merging(fields) { _, row in row }
+                return try substitute(s, both, missing: { missing in
+                    LivenError("`\(place)` asks for `$\(missing)`, which is no field of the row and no param of the prop `\(name)` (it has: \(both.keys.sorted().joined(separator: ", ")))")
+                }, write: BingoValues.writtenField)
             }
 
             let group: String
@@ -238,7 +282,7 @@ enum Props {
                 Bingo.Scope(program: program, beats: beats, frame: (env.width, env.height), missing: env.alone == nil ? nil : { beat in
                     env.miss(beat)
                     return 0
-                })
+                }, lists: lists)
             }
             // The prop's shapes, each `each` copied out where it stands.
             var made: [(index: Int, place: String, values: [String: Any], written: [String: Any], copy: SceneLayout.Copy?)] = []
@@ -255,21 +299,32 @@ enum Props {
                 for k in refused where values[k] != nil {
                     throw LivenError("`\(place).\(k)` is not a key here: a prop's shape cannot have `in`, `on`, `prop` or `tuck`, which belong to the scene that uses it")
                 }
-                guard var shape = try filled(values, at: place) as? [String: Any] else { continue }
                 guard let scope else {
-                    made.append((i, place, shape, [:], nil))
+                    made.append((i, place, try filled(values, at: place) as? [String: Any] ?? [:], [:], nil))
                     continue
                 }
-                var each: Int?
-                if let v = shape["each"] { each = try BingoValues.count(v, at: "\(place).each", in: scope) }
-                shape["each"] = nil
-                for k in 0..<(each ?? 1) {
-                    var d = shape
+                // The `each` alone first: over a list, each copy is filled with its row's fields as well as the
+                // params, which a fill of the whole shape by the params alone would refuse.
+                var rest = values
+                let repeats = try rest.removeValue(forKey: "each").map {
+                    // `$rows` naming a list param is that list, read by its name: its fields keep the order they
+                    // were written in, which the list's value, a dictionary a row, does not.
+                    if let s = $0 as? String, s.hasPrefix("$"), lists[String(s.dropFirst())] != nil {
+                        return try BingoValues.repeats(String(s.dropFirst()), at: "\(place).each", in: scope)
+                    }
+                    return try BingoValues.repeats(try filled($0, at: "\(place).each"), at: "\(place).each", in: scope)
+                }
+                let whole = repeats?.list == nil ? try filled(rest, at: place) as? [String: Any] ?? [:] : [:]
+                for k in 0..<(repeats?.n ?? 1) {
+                    var d = whole
+                    if let repeats, repeats.list != nil {
+                        d = try filled(rest, at: place, fields: repeats.fields(k)) as? [String: Any] ?? [:]
+                    }
                     var inner = scope
                     var copy: SceneLayout.Copy?
-                    if let n = each {
-                        inner.each = (k, n)
-                        copy = SceneLayout.Copy(index: k, count: n)
+                    if let repeats {
+                        inner.each = (k, repeats.n)
+                        copy = SceneLayout.Copy(index: k, count: repeats.n, label: repeats.label(k))
                         if let id = d["id"] as? String { d["id"] = "\(id)-\(k + 1)" }
                     }
                     try BingoValues.keepBehaviors(&d, at: place, in: inner, env: env, beats: beats, group: false)
@@ -299,10 +354,22 @@ enum Props {
         return out
     }
 
+    /// What list a param's default makes it the sample of: a non-empty list of rows, words or points. Nil for any
+    /// other default, an array of numbers among them, which is a point or a size.
+    static func listKind(_ sample: Any) -> DataList.Kind? {
+        DataList.sample(sample)?.kind
+    }
+
+    /// A list's kind as a refusal says it: `rows`, or `a list of words`.
+    static func said(_ kind: DataList.Kind, plain: Bool = false) -> String {
+        kind == .rows || plain ? kind.rawValue : "a list of \(kind.rawValue)"
+    }
+
     /// `$name` in `s` answered from `params`: the whole string being one `$name` gives the value itself, typed;
     /// otherwise each is replaced by its value as text. Where a run of name characters is no param but starts
-    /// with one, the longest such param is taken (`$water2` with a param `water`).
-    static func substitute(_ s: String, _ params: [String: Any], missing: (String) -> Error) throws -> Any {
+    /// with one, the longest such param is taken (`$water2` with a param `water`). `write` says how a value reads
+    /// inside other text.
+    static func substitute(_ s: String, _ params: [String: Any], missing: (String) -> Error, write: (Any) -> String = Props.written) throws -> Any {
         func starts(_ c: Character) -> Bool { c == "_" || (c.isASCII && c.isLetter) }
         func runs(_ c: Character) -> Bool { starts(c) || (c.isASCII && c.isNumber) }
         var out = ""
@@ -321,7 +388,7 @@ enum Props {
             guard let name = params.keys.filter({ run.hasPrefix($0) }).max(by: { $0.count < $1.count }) else { throw missing(run) }
             let value = params[name]!
             if i == s.startIndex, end == s.endIndex, name == run { return value }
-            out += written(value)
+            out += write(value)
             i = s.index(next, offsetBy: name.count)
         }
         return out

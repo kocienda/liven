@@ -65,6 +65,10 @@
 //                            `--library <dir>` gives `<dir>/bingo`, and `--bingo` wins where both are given
 //     --bind <file.json>     the rects of the real picture: {"cells": {name: [x, y, w, h]}, "crops": {…},
 //                            "source": "dir/frame-%04d.png", "point": pixels-per-point}
+//     --data <name>=<file>   draw the scene's data `name` from a `.csv` or `.json` file in the place of its own;
+//                            given again for another name. The scene must hold `name` (export passes over a scene
+//                            that does not). Without it, `<scene>.data.json` beside the scene, an object of name to
+//                            list, stands in where there is one, and the scene's own `[data]` holds the rest
 //
 // A still's moment is `--at` in seconds or `--still`, a name of the scene's `[stills]`. Its size is the frame's,
 // or the frame's times `--scale`, or `--width` or `--height` in pixels with the other side following, to 16,384 a
@@ -101,21 +105,21 @@ func fail(_ message: String, code: Int32 = 1) -> Never {
 }
 
 let usage = """
-usage: liven render <scene> (--frames <dir> | --movie <file> [--codec prores|h264|hevc]) [--style <s>] [--styles <dir>] [--props <dir>] [--moves <dir>] [--fonts <dir>] [--behaviors <dir>] [--bingo <dir>] [--bind <json>]
-       liven still <scene> --out <png> [--at <t> | --still <name> | --state <name>] [--scale <n> | --width <px> | --height <px>] [--no-ground] [--guides] [--style …] [--bind …]
-       liven still <scene> --out <png> --panel <t>,<scale>,<from>,<to>… [--style …] [--bind …]
-       liven still <scene> --out <png> --strip <from>,<to>[,<count>] [--guides] [--style …] [--bind …]
-       liven check <scene> [--style <s>] [--styles <dir>] [--props <dir>] [--moves <dir>] [--fonts <dir>] [--behaviors <dir>] [--bingo <dir>] [--bind <json>]
-       liven export <folder> --out <dir> (--movie [--codec prores|h264|hevc] | --frames | --stills [--scale <n> | --width <px> | --height <px>] [--no-ground]) [--style <s>] [--styles <dir>] [--props <dir>] [--moves <dir>] [--fonts <dir>] [--behaviors <dir>] [--bingo <dir>] [--bind <json>]
+usage: liven render <scene> (--frames <dir> | --movie <file> [--codec prores|h264|hevc]) [--style <s>] [--styles <dir>] [--props <dir>] [--moves <dir>] [--fonts <dir>] [--behaviors <dir>] [--bingo <dir>] [--bind <json>] [--data <name>=<file>]
+       liven still <scene> --out <png> [--at <t> | --still <name> | --state <name>] [--scale <n> | --width <px> | --height <px>] [--no-ground] [--guides] [--style …] [--bind …] [--data …]
+       liven still <scene> --out <png> --panel <t>,<scale>,<from>,<to>… [--style …] [--bind …] [--data …]
+       liven still <scene> --out <png> --strip <from>,<to>[,<count>] [--guides] [--style …] [--bind …] [--data …]
+       liven check <scene> [--style <s>] [--styles <dir>] [--props <dir>] [--moves <dir>] [--fonts <dir>] [--behaviors <dir>] [--bingo <dir>] [--bind <json>] [--data <name>=<file>]
+       liven export <folder> --out <dir> (--movie [--codec prores|h264|hevc] | --frames | --stills [--scale <n> | --width <px> | --height <px>] [--no-ground]) [--style <s>] [--styles <dir>] [--props <dir>] [--moves <dir>] [--fonts <dir>] [--behaviors <dir>] [--bingo <dir>] [--bind <json>] [--data <name>=<file>]
        liven shapes
        liven curves
        liven bingo
-       liven bingo --eval '<formula>' [--scene <scene>] [--at <t>] [--thing <id | shape[n]>] [--key at|size|tilt|opacity] [--style …] [--bind …]
-       liven trace <scene> <id | shape[n]> [--key <key>] [--every <seconds>] [--style …] [--bind …]
+       liven bingo --eval '<formula>' [--scene <scene>] [--at <t>] [--thing <id | shape[n]>] [--key at|size|tilt|opacity] [--style …] [--bind …] [--data …]
+       liven trace <scene> <id | shape[n]> [--key <key>] [--every <seconds>] [--style …] [--bind …] [--data …]
        liven moves [<scene>] [--moves <dir>] [--library <dir>]
        liven behaviors [<scene>] [--behaviors <dir>] [--library <dir>]
        liven fonts [<scene>] [--fonts <dir>] [--library <dir>]
-       liven outline <scene> <id | shape[n]> [--pen] [--style <s>] [--styles <dir>] [--props <dir>] [--moves <dir>] [--fonts <dir>] [--behaviors <dir>] [--bingo <dir>] [--bind <json>]
+       liven outline <scene> <id | shape[n]> [--pen] [--style <s>] [--styles <dir>] [--props <dir>] [--moves <dir>] [--fonts <dir>] [--behaviors <dir>] [--bingo <dir>] [--bind <json>] [--data <name>=<file>]
        liven style [<name> | <style file> | <scene>] [--style <s>] [--styles <dir>]
        liven take <scene> <name> --library <dir>
        liven import <drawing.svg> --out <prop.toml>
@@ -145,7 +149,7 @@ var options: [String: [String]] = [:]
 var positional: [String] = []
 // `export` says what to write with a flag; `render` says where to write it.
 let kinds = ["--frames", "--movie"]
-let valued = (command == "export" ? [] : kinds) + ["--codec", "--out", "--at", "--still", "--state", "--scale", "--width", "--height", "--panel", "--strip", "--style", "--styles", "--library", "--props", "--moves", "--fonts", "--behaviors", "--bingo", "--bind"]
+let valued = (command == "export" ? [] : kinds) + ["--codec", "--out", "--at", "--still", "--state", "--scale", "--width", "--height", "--panel", "--strip", "--style", "--styles", "--library", "--props", "--moves", "--fonts", "--behaviors", "--bingo", "--bind", "--data"]
     + (command == "bingo" ? ["--eval", "--scene", "--thing", "--key"] : []) + (command == "trace" ? ["--key", "--every"] : [])
 let flags = ["--no-ground"] + (command == "still" ? ["--guides"] : []) + (command == "outline" ? ["--pen"] : []) + (command == "export" ? kinds + ["--stills"] : [])
 var i = 0
@@ -231,11 +235,25 @@ if command == "fonts" {
     exit(0)
 }
 
+/// The data handed with `--data name=file`, each a file in the place of the scene's own list of that name. With
+/// `forAll`, for every scene of a folder: a scene that holds no such name is passed over rather than refused.
+func given(forAll: Bool = false) -> GivenData {
+    var files: [String: URL] = [:]
+    for pair in options["--data"] ?? [] {
+        let parts = pair.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false)
+        guard parts.count == 2, !parts[0].isEmpty, !parts[1].isEmpty else {
+            fail("--data \(pair): it is <name>=<file>, the scene's data name and a .csv or .json file", code: 2)
+        }
+        files[String(parts[0])] = URL(fileURLWithPath: String(parts[1]))
+    }
+    return GivenData(files: files, forAll: forAll)
+}
+
 /// A scene read as `check` reads it, for the commands that read its values and draw nothing.
 func readScene(_ path: String) throws -> Drawing {
     var bindings = Bindings()
     if let bind = options["--bind"]?.last { bindings = try Bindings(json: URL(fileURLWithPath: bind)) }
-    return try loadDrawing(scene: URL(fileURLWithPath: path), style: options["--style"]?.last, styles: styles, props: props, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, bindings: bindings)
+    return try loadDrawing(scene: URL(fileURLWithPath: path), style: options["--style"]?.last, styles: styles, props: props, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, bindings: bindings, data: given())
 }
 
 /// A number of seconds an option gives, or nil where it is not given.
@@ -284,7 +302,7 @@ if command == "outline" {
         var bindings = Bindings()
         if let bind = options["--bind"]?.last { bindings = try Bindings(json: URL(fileURLWithPath: bind)) }
         func drawing(_ text: String) throws -> Drawing {
-            try loadDrawing(text: text, at: url, style: options["--style"]?.last, styles: styles, props: props, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, bindings: bindings)
+            try loadDrawing(text: text, at: url, style: options["--style"]?.last, styles: styles, props: props, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, bindings: bindings, data: given())
         }
         let shapes = (file.value(at: "shape") as? [[String: Any]]) ?? []
         let address: SceneFile.Address
@@ -316,7 +334,7 @@ if command == "outline" {
 
 // `style` prints a style's values and writes nothing.
 if command == "style" {
-    let other = ["--frames", "--movie", "--codec", "--out", "--at", "--still", "--scale", "--width", "--height", "--panel", "--strip", "--props", "--bind", "--no-ground"]
+    let other = ["--frames", "--movie", "--codec", "--out", "--at", "--still", "--scale", "--width", "--height", "--panel", "--strip", "--props", "--bind", "--data", "--no-ground"]
     if let one = other.first(where: { options[$0] != nil }) { fail("\(one) is not for style: it prints a style and draws nothing", code: 2) }
     do {
         print(try Style.resolve(positional.first, style: options["--style"]?.last, styles: styles).toml, terminator: "")
@@ -357,7 +375,7 @@ if command == "export" {
     let what: FolderExport.What = asked[0] == "--movie" ? .movie(movieFormat()) : asked[0] == "--frames" ? .frames : .stills(size: stillSize(), ground: options["--no-ground"] == nil)
     do {
         let all = try options["--bind"]?.last.map { try Bindings(json: URL(fileURLWithPath: $0)) }
-        let reading = FolderExport.Reading(style: options["--style"]?.last, styles: styles, props: props, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, bindings: all.map { all in { _ in all } })
+        let reading = FolderExport.Reading(style: options["--style"]?.last, styles: styles, props: props, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, bindings: all.map { all in { _ in all } }, data: given(forAll: true))
         let export = try FolderExport(folder: URL(fileURLWithPath: positional[0]), out: URL(fileURLWithPath: out), what: what, reading: reading)
         let result = export.run()
         for line in result.lines { print(line) }
@@ -379,7 +397,7 @@ do {
         }
     }
     // A still works its simulation out only as far as the moment it draws; everything else, the whole of it.
-    let drawing = try loadDrawing(scene: sceneURL, style: options["--style"]?.last, styles: styles, props: props, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, bindings: bindings, lenient: command == "check", picture: state, bake: command == "still" ? .later : .whole)
+    let drawing = try loadDrawing(scene: sceneURL, style: options["--style"]?.last, styles: styles, props: props, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, bindings: bindings, data: given(), lenient: command == "check", picture: state, bake: command == "still" ? .later : .whole)
     switch command {
     case "check":
         for line in drawing.summary { complain(line) }

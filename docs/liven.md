@@ -67,6 +67,12 @@ It also stands for `--moves <dir>/moves`, the library's moves, where
 where those are not given. Every command that reads a scene takes
 `--behaviors <dir>` and `--bingo <dir>`.
 
+`--data <name>=<file>` draws the scene's data `name` from a `.csv` or
+`.json` file in the place of its own, on every command that reads a scene,
+`export` among them, once for each name. `<scene>.data.json` beside a
+scene stands in for its data wherever it is drawn, and `--data` wins over
+it ("Data: each over rows", below).
+
 `liven curves` lists the curves an act's `ease` can name, each with a line
 of its character, and `liven moves [<scene>]` lists the named moves a shape
 or group can `enter`, `leave` or `accent` with: under each of the three, the
@@ -1162,7 +1168,9 @@ it, in place of the one written. Under it, `i` is the copy, from 0 to
 `n - 1`, and `n` is the count, so `turn(i / n)` steps once round a circle.
 `n` is a whole number from 1 up, or a formula giving one, worked out outside
 the copies; one `each` makes at most 1,000, and a file at most 10,000 shapes
-and groups in all.
+and groups in all. `each` may instead name a list of the scene's data,
+`each = "team"`, for one copy per row, each filling `$name` and `$score`
+from its row ("Data: each over rows", below).
 
 A written `id` names the copies `<id>-1` to `<id>-n`, so a `clip`, a `trace` or an `of`
 can name one; a use of a prop with none is counted `<prop>#<count>` per copy,
@@ -1410,6 +1418,139 @@ it; a scene with no moment keeps nothing.
 
 Under a clock, `t` and the moments `ago` and `at_time` name are the clock's
 own, and they wrap through a loop as `t` does ("Clocks", above).
+
+### Data: each over rows
+
+A scene can be drawn from data: a list of numbers, of points, of words, or of rows, each row a few named fields. The data is written once under `[data]`, or kept in a file beside the scene, and the thing it draws is written once with `each` over it. So a bar chart of five teams is one bar, copied once per team, and handing the scene other teams draws other bars with nothing else changed.
+
+**Things that differ only by their data are one thing with `each` over that data, and the numbers are never typed into shapes.** Five rects with five heights written in are five answers; one rect over five rows keeps the rule.
+
+#### The data a scene holds
+
+```toml
+[data]
+scores = [12, 40, 33, 27]                       # numbers
+spots = [[100, 200], [300, 200]]                # points
+names = ["Ann", "Raj"]                          # words
+players = { file = "leaderboard.csv" }          # a CSV with a header row, beside the scene
+results = { file = "results.json" }             # a JSON array of objects, or of numbers, points or words
+
+[[data.team]]                                   # rows
+name = "Ann"
+score = 40
+```
+
+Each key under `[data]` is a data name: letters, digits and `_`, not starting with a digit, and no name Bingo keeps (`i`, `n`, `t`, a function's), nor the file's own `let` or `fn`, nor a beat. A value is a list written in place, or `{ file = "…" }`, a `.csv` or `.json` file named relative to the scene's folder (or absolute). `[]` is an empty list.
+
+Data is strict, and `liven check` says where it is not. A plain list is all of the first item's kind; every row has exactly the first row's fields, in any order; a field is named as a `$name` can be, and its value is a number, a point `[x, y]` or a word. A list holds at most 100,000 items. A row's fields keep the order they are written in, and the first names the copy on the timeline.
+
+A CSV file is UTF-8 with a header row of field names. A cell may be quoted with `"`, a quote inside it written `""`, and a comma or a line end inside quotes is kept. Every line has as many cells as the header, and blank lines at the end are passed over. A cell that reads as a number written in digits (an optional sign, digits, one `.`, an optional exponent) is a number, and any other cell is a word, so `inf` is a word. A header with no rows is an empty list of rows.
+
+A JSON file is an array of objects (rows), or of numbers, of two-number arrays (points), or of strings (words). `true`, `false` and `null` are refused where a field or an item is. A row's fields take the order of the first object's keys as written.
+
+#### Many of one, over a list
+
+`each = "team"` on a `[[shape]]`, a prop's use or a group makes one copy per row of `team`, in place of the one written, exactly as `each = n` does with `n` the list's count, `i` from 0, ids suffixed `-1` onward, and at most 1,000 copies. An empty list makes none, so data with no rows draws nothing rather than failing. In each copy, `$score` and `$name` are that row's fields, and over a plain list `$item` is the item. They are filled in before anything else reads the copy, so a field works anywhere a value does: inside a formula, a move, a `frame` formula, a `with`, a `clock`.
+
+```toml
+[group.bar]
+each = "team"
+at = "= [140 + i * 200, 880]"
+enter = { move = "rise", at = "= 0.2 + i * 0.15" }
+
+[[shape]]
+kind = "rect"
+in = "bar"
+pivot = "bottom"
+size = [120, "= $score / most(column(team, 'score')) * 600"]
+
+[[shape]]
+kind = "text"
+in = "bar"
+at = [0, 50]
+text = "$name"
+```
+
+A whole-string `$score` is the value itself, a number or a point; written inside longer text it is written out, a whole number without `.0` and a point as `[x, y]`. So a label carries its unit as `text = "$score%"` or `text = "$score pts"`, and a `text` takes a number as well as a word. A value a formula works out is drawn as Bingo writes it; there is no number format yet. A `$name` that is no field of the row is refused, naming the fields it has.
+
+A group copied over a list copies everything `in` it with each row, and those things read the row's fields too. An `each` inside such a group may name another list, and the fields of both reach the inner copies, the innermost winning where two share a name. The inner `each` itself is filled with the outer row first, so `each = "= $score"` counts by the row.
+
+`Examples/chart.liven` is the bar chart above, its five teams under `[[data.team]]`.
+
+#### The list functions
+
+A formula reads a list by its name through six functions, and nowhere else: a list is never a value, so `team + 1` or a bare `team` is refused with what takes one. A list argument is a data name, a `column(…)` call, or a `let` whose body is one of those. A field's name is quoted, as a curve's is in `ease`.
+
+| Function | Gives | Refused |
+|---|---|---|
+| `count(list)` | the number of items or rows | — |
+| `item(list, k)` | the `k`th item from 0, a number or a point | `k` not a whole number from 0 to `count - 1`; a list of words, which reach a text as `$item`; rows, of which `column(team, 'score')` is a list of one field |
+| `total(list)` | the sum of a list of numbers; 0 for an empty list | a list not of numbers |
+| `most(list)`, `least(list)` | the greatest, the least, of a list of numbers | a list not of numbers; an empty list |
+| `column(rows, 'field')` | the list of that field of each row, numbers, points or words | not rows; no such field (naming the fields); values of two kinds |
+
+A file's own `fn` named as one of these wins, as for every built-in. So `= $score / most(column(team, 'score')) * 600` makes the tallest bar 600 px whatever the scores are, and `= total(scores) / count(scores)` is the mean.
+
+Data that changes over time is two lists and a `frame` formula; `item` works in one. A bar growing from last week's figure to this week's:
+
+```toml
+[data]
+before = [12, 30, 18]
+after = [20, 26, 34]
+
+[[shape]]
+kind = "rect"
+each = 3
+pivot = "bottom"
+at = "= [200 + i * 160, 800]"
+size = [100, 0]
+frame = { size = "= [100, mix(item(before, i), item(after, i), ease('out-cubic', clamp(t - 1, 0, 1))) * 10]" }
+```
+
+#### A prop's list
+
+A prop does not read the scene's data itself; its use hands it a list through a list param. A param whose default is a non-empty list of rows, words or points is a list param, and that default is the prop's sample, what it draws alone. A default of numbers alone is a point or a size, never a list, so a list of numbers reaches a prop as rows (`[{ v = 12 }, …]`).
+
+```toml
+# props/board.toml
+[params]
+rows = [{ name = "Sample", score = 10 }]
+color = "white"
+
+[[shape]]
+kind = "text"
+each = "$rows"
+at = [-120, "= i * 70"]
+text = "$name"
+```
+
+```toml
+# leaderboard.liven
+[data]
+players = { file = "leaderboard.csv" }
+
+[[shape]]
+prop = "board"
+with = { rows = "players" }
+```
+
+A use's `with` names the scene's data by a word, or writes a list in place; either is refused where its kind is not the sample's, or where the scene has no such data. In the prop, `each = "$rows"` runs over the list and its formulas read it by the param's name, `count(rows)`. Inside a copy a row's field wins over a param of the same name. A list param's name may not be one the prop's `bingo` block takes. `Examples/leaderboard.liven` hands `Examples/props/board.toml` the six players of `Examples/leaderboard.csv`.
+
+#### Handing a scene its data
+
+The scene's `[data]` is the sample it is designed with, and it names every list the scene reads. Two things stand in for it, name by name:
+
+- `<scene>.data.json` beside the scene, a JSON object of data names and lists, `{"team": [{"name": "Ann", "score": 40}]}`, read wherever the scene is drawn: `render`, `still`, `export` and the app all read it, and the app reloads the scene when it appears, changes or goes away.
+- `--data <name>=<file>`, a `.csv` or `.json` file relative to the current directory, on `render`, `still`, `check`, `bingo --eval`, `trace`, `outline` and `export`, given as often as there are names.
+
+A name handed in wins over the beside file's, which wins over the scene's own. A name the scene's `[data]` does not hold is refused, saying the names it has, except that `liven export --data` passes over a scene of the folder that does not hold the name, since one file is handed to them all.
+
+```bash
+swift run liven render Examples/chart.liven --data team=scores.csv --movie /tmp/chart.mov
+swift run liven export reports --out /tmp/out --stills --data team=week-47.csv
+```
+
+`liven check` refuses, with the place and what would fit: an `each` naming no data, a `$name` that is no field, a row whose fields differ from the first's, a list of two kinds, a value that is no number, point or word, a CSV field that is no name or a line short of cells, a file that is missing or does not read, too many copies or items, a data name another name takes, a handed name the scene does not hold, and a list read as a value.
 
 ### Physics
 
@@ -2188,6 +2329,8 @@ bindings; it can write rects of its own under `[cells]`.
 
 Outside `vids`, a scene's bindings are the file `<scene>.bind.json` beside it, wherever the scene is drawn: `chirp.toml`'s and `chirp.liven`'s are both `chirp.bind.json`. `liven export`, the app's Export Folder… and the app's window all read that one file (`FolderExport.bindingsFile`), so they agree by construction, and a folder of scenes carries its bindings with it. `liven render --bind` and `liven still --bind` name another file, as an explicit override.
 
+A scene's data is handed to it the same way, as `<scene>.data.json` beside it or with `--data <name>=<file>`; "Data: each over rows" says how.
+
 ## A scene's file
 
 A scene's own extension is `.liven`. Its text is TOML, exactly as a `.toml` scene's is: the extension gives the Finder a type it opens in Liven and tells apart from any other TOML file, and leaves room to change later without changing what a scene is called. A `.toml` scene reads, edits and exports as it always has and is never renamed behind anyone's back, and a `.json` scene is the engine's other reader. Only scenes take the extension: styles and props stay `.toml`, since each is found by its bare name in `styles/` and `props/`, and bindings stay `<scene>.bind.json`. Templates are scenes, so one saved now is a `.liven`, and a `.toml` template still lists. Every place that picks scenes by extension (`SceneFiles` in the engine) takes all three.
@@ -2351,7 +2494,15 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     scene that names it or is drawn in it, and otherwise only as the
     library's file of that name, which installing the Tug preset leaves), which
     writes `style.name`, with "Choose Library Folder…" as its last item, and
-    the scene's stills by name and time, where a click goes to one.
+    the scene's stills by name and time, where a click goes to one. A
+    scene with data has a Data section after the stills, one row a list:
+    its name, how many items of which kind (`5 rows`, `3 numbers`), and
+    where it came from, `in the scene`, the file's name (`team.csv`,
+    `chart.data.json`) or `handed in`. The window watches the
+    `<scene>.data.json` beside the scene whether or not it is there yet, and
+    every file `[data]` names, so the scene reloads when its data changes.
+    New from Template… and Save As… carry the files `[data]` names and the
+    `.data.json` beside the scene, renamed to the copy's own.
   - *The Style tab* edits the look for this scene alone: every control
     writes one key of the scene's own `[style]` overrides (`style.palette.blue`,
     `style.shadow.blur`), never the style file, so no other scene changes.
@@ -2650,7 +2801,9 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   writes, and the app edits it as one. On the timeline it is one row, closed
   the first time it shows, drawing the first copy's bars across the life of
   them all; its triangle opens a row a copy (`outer-spark-1` to
-  `outer-spark-16`, or `#1` onward with no `id`), and a copy's row cannot be
+  `outer-spark-16`, or `#1` onward with no `id`; a copy made over a list is
+  named by its row's first field, so the chart's bars read `Ann` to `Bo`),
+  and a copy's row cannot be
   dragged to reorder. A click on any copy on the canvas selects the written
   thing, and every copy is outlined, with no handles: a drag would move one
   copy, so it is refused in the window's bar ("`shape[2]` is drawn 16 times

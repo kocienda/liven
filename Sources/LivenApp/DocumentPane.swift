@@ -86,6 +86,23 @@ import LivenKit
         return PaneStack("Cells", gap: 4, rows + [paneNote(PileTimeline.cellsNote(cells))])
     }
 
+    /// The Data pane: a row a list the scene draws from, its name and how many of what from where (`team`,
+    /// `5 rows · in the scene`). Nil for a scene with no data.
+    static func dataPane(_ doc: Document) -> NSView? {
+        guard let drawing = doc.scene?.drawing else { return nil }
+        let listed = DataListing.rows(of: drawing)
+        guard !listed.isEmpty else { return nil }
+        let rows: [NSView] = listed.map { row in
+            let name = NSTextField(labelWithString: row.name)
+            name.font = .monospacedSystemFont(ofSize: NSFont.smallSystemFontSize, weight: .regular)
+            let detail = NSTextField(labelWithString: row.detail)
+            detail.font = Pane.caption
+            detail.textColor = .secondaryLabelColor
+            return Between(name, detail, height: 18)
+        }
+        return PaneStack("Data", gap: 4, rows)
+    }
+
     /// The scene's stills, earliest first; none for a pile or a scene that did not open.
     static func stills(_ doc: Document) -> [SceneSchedule.Still] {
         (doc.scene?.drawing as? Scene)?.schedule.stills ?? []

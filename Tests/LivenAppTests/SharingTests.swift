@@ -40,6 +40,25 @@ final class SharingTests: XCTestCase {
         XCTAssertEqual(Params.text("water", of: "shape[13]", in: file), "")
     }
 
+    func testAListParamShowsItsSampleBySizeAndAPointOrSizeAsItIs() throws {
+        let prop = try SceneFile(text: """
+        [params]
+        rows = [{ name = "A", score = 1 }, { name = "B", score = 2 }]
+        names = ["Ann"]
+        spots = [[0, 0], [10, 10], [20, 0]]
+        at = [0, 0]
+        box = [24, 48]
+
+        """)
+        let shown = Dictionary(uniqueKeysWithValues: Params.declared(in: prop).map { ($0.name, $0.fallback) })
+        XCTAssertEqual(shown["rows"], "2 rows")
+        XCTAssertEqual(shown["names"], "1 word")
+        XCTAssertEqual(shown["spots"], "3 points")
+        XCTAssertNotEqual(shown["at"], "2 points")
+        XCTAssertEqual(shown["box"], Params.declared(in: try SceneFile(text: "[params]\nbox = [24, 48]\n")).first?.fallback)
+        XCTAssertFalse(shown["box"]?.contains("point") ?? true)
+    }
+
     func testAParamIsWrittenAsANumberWhenItReadsAsOne() throws {
         XCTAssertEqual(Params.value("12") as? Int, 12)
         XCTAssertEqual(Params.value(" 2.5 ") as? Double, 2.5)

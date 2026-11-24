@@ -34,10 +34,11 @@ final class SceneBindingsTests: XCTestCase {
     func testASceneOpensWithTheBindingsBesideItAndWatchesThemComingAndGoing() throws {
         let options = Settings(defaults).options(for: scene)
         XCTAssertEqual(options.bindings, beside)
-        // Nothing beside it: the cell is unbound, drawn as the lenient stand-in, and the path is watched all the same.
+        // Nothing beside it: the cell is unbound, drawn as the lenient stand-in, and the path is watched all the same,
+        // as the scene's data beside it is.
         XCTAssertNil(try cell(options))
         let watched = Reload.watched(scene: scene, sources: nil, also: options.watched)
-        XCTAssertEqual(watched, [scene, beside])
+        XCTAssertEqual(watched, [scene, beside, FolderExport.dataFile(for: scene)])
         var detector = ChangeDetector(ChangeDetector.read(watched))
         // The file appearing is a change, seen once it has held for two readings.
         try FileManager.default.copyItem(at: elsewhere, to: beside)

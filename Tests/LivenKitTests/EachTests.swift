@@ -595,6 +595,10 @@ final class EachTests: XCTestCase {
         has("may take a function's name")
         has("sum(k, 4, at('boid', k))")
         has("each = n")
+        has("each = \"team\" names a list")
+        has("`$item`")
+        for f in ["count(list)", "item(list, k)", "total(list)", "most(list)", "least(list)", "column(rows, 'field')"] { has(f) }
+        has("lists        the scene's data")
         has("<id>-1 to <id>-n")
         has("let r = 300")
         has("fn odd(k)")

@@ -78,19 +78,23 @@ public struct OpenOptions: Equatable {
     public var behaviors: URL?
     /// The library's `bingo/`, whose programs are read after `bingo/` beside the scene.
     public var bingo: URL?
+    /// The scene's `<scene>.data.json`, whose lists stand in for the scene's own of the same names. The engine reads
+    /// it beside the scene whatever this says; it is here so the file is watched.
+    public var data: URL?
 
-    public init(styles: URL? = nil, bindings: URL? = nil, moves: URL? = nil, fonts: URL? = nil, behaviors: URL? = nil, bingo: URL? = nil) {
+    public init(styles: URL? = nil, bindings: URL? = nil, moves: URL? = nil, fonts: URL? = nil, behaviors: URL? = nil, bingo: URL? = nil, data: URL? = nil) {
         self.styles = styles
         self.bindings = bindings
         self.moves = moves
         self.fonts = fonts
         self.behaviors = behaviors
         self.bingo = bingo
+        self.data = data
     }
 
-    /// The files besides the scene's own that a change to should reload it, the bindings among them whether or not
-    /// they are there, so their appearing and their going away are both seen.
-    public var watched: [URL] { bindings.map { [$0] } ?? [] }
+    /// The files besides the scene's own that a change to should reload it, the bindings and the data beside it
+    /// among them whether or not they are there, so their appearing and their going away are both seen.
+    public var watched: [URL] { [bindings, data].compactMap { $0 } }
 }
 
 /// The app's settings, in its defaults: one library folder for every window, whose `styles/` is where styles are
@@ -140,7 +144,7 @@ public struct Settings {
     /// library's moves, fonts, behaviors and shared programs.
     public func options(for url: URL) -> OpenOptions {
         OpenOptions(styles: stylesFolder, bindings: SceneBindings.file(for: url), moves: library?.folder(.moves), fonts: library?.folder(.fonts),
-                    behaviors: library?.folder(.behaviors), bingo: library?.folder(.bingo))
+                    behaviors: library?.folder(.behaviors), bingo: library?.folder(.bingo), data: FolderExport.dataFile(for: url))
     }
 }
 

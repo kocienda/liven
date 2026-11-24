@@ -11,6 +11,8 @@ enum BingoValues {
     /// group, or a string anywhere whose first characters past its spaces are `=` (the `==` escape among them).
     static func uses(_ values: [String: Any]) -> Bool {
         if values["bingo"] != nil { return true }
+        // A scene's data is read by name, and its names are checked against the file's, in the pass.
+        if values["data"] != nil { return true }
         func repeats(_ any: Any?) -> Bool {
             if let d = any as? [String: Any] {
                 if d["each"] != nil { return true }
@@ -318,6 +320,75 @@ enum BingoValues {
         return Int(d)
     }
 
+    /// What an `each` makes: how many copies, and for one over a list, the list and the name it was read by.
+    struct Repeat {
+        var n: Int
+        var list: DataList? = nil
+        var name: String? = nil
+
+        /// What the `k`th copy over a list knows, each a TOML value; empty for a count.
+        func fields(_ k: Int) -> [String: Any] { list?.fields(at: k) ?? [:] }
+
+        /// The name the `k`th copy over a list goes by; nil for a count.
+        func label(_ k: Int) -> String? { list?.label(at: k) }
+    }
+
+    /// What an `each` makes, worked out in `scope`: a string that is no formula names a list in the scope's
+    /// `lists`, one copy an item, none for an empty list; a list (what a prop's `$rows` gives) is read as one;
+    /// anything else is a count, as `count(_:at:in:)` reads it.
+    static func repeats(_ value: Any, at path: String, in scope: Bingo.Scope) throws -> Repeat {
+        if let name = value as? String, !isExpression(name) {
+            guard let list = scope.lists[name] else {
+                if scope.lists.isEmpty {
+                    throw LivenError("`\(path)` is `\(name)`: it is a whole number from 1 up, a formula giving one, or the name of a list under `[data]`, and the scene has none")
+                }
+                throw LivenError("`\(path)` is `\(name)`, which is no data of the scene (it has: \(scope.lists.keys.sorted().joined(separator: ", ")))")
+            }
+            return try capped(Repeat(n: list.count, list: list, name: name), at: path)
+        }
+        if value is [Any] {
+            let list = try DataList(array: value, path: path)
+            return try capped(Repeat(n: list.count, list: list), at: path)
+        }
+        return Repeat(n: try count(value, at: path, in: scope))
+    }
+
+    private static func capped(_ r: Repeat, at path: String) throws -> Repeat {
+        guard r.n <= copiesCap else {
+            let what = r.list?.kind == .rows ? "rows" : "items"
+            throw LivenError("`\(path)` names `\(r.name ?? "a list")`, which has \(DataList.grouped(r.n)) \(what): one `each` makes at most 1,000 copies")
+        }
+        return r
+    }
+
+    /// `value` with each `$name` in every string, at any depth, filled from `fields`: a row's fields, or `item`.
+    /// `from` names the lists the fields came from, for the refusal of a name that is none of them.
+    static func fill(_ value: Any, fields: [String: Any], from: [String], at path: String) throws -> Any {
+        if let s = value as? String {
+            guard s.contains("$") else { return s }
+            return try Props.substitute(s, fields, missing: { run in
+                LivenError("`\(path)` asks for `$\(run)`, which is no field of \(from.map { "`\($0)`" }.joined(separator: " or ")) (it has: \(fields.keys.sorted().joined(separator: ", ")))")
+            }, write: writtenField)
+        }
+        if let d = value as? [String: Any] {
+            var out: [String: Any] = [:]
+            for (k, v) in d { out[k] = try fill(v, fields: fields, from: from, at: path.isEmpty ? k : "\(path).\(k)") }
+            return out
+        }
+        if let a = value as? [Any] {
+            return try a.enumerated().map { k, v in try fill(v, fields: fields, from: from, at: "\(path)[\(k)]") }
+        }
+        return value
+    }
+
+    /// A field's value as it reads inside other text: a whole number without `.0`, a point as `[x, y]`.
+    static func writtenField(_ value: Any) -> String {
+        if let a = value as? [Any], a.count == 2, let x = Table.double(a[0]), let y = Table.double(a[1]) {
+            return "[\(Props.written(x)), \(Props.written(y))]"
+        }
+        return Props.written(value)
+    }
+
     /// A shape's `clip`, `trace`, `of`, moves' `along` and `physics.spring.to` that name an id copied with a group,
     /// named as that copy knows it.
     static func renaming(_ values: inout [String: Any], _ renames: [String: String]) {
@@ -360,8 +431,15 @@ enum BingoValues {
             env.miss(name)
             return 0
         }
-        let scope = Bingo.Scope(program: program, beats: beats, frame: frame, missing: missing)
-
+        // A data name is read by the list functions by its name, so no other name may take it.
+        for name in env.data.lists.keys.sorted() {
+            let taken: String? = Bingo.reserved.contains(name) ? "a name Bingo keeps"
+                : program.lets[name] != nil ? "a `let` the scene reads"
+                : program.functions[name] != nil ? "a `fn` the scene reads"
+                : beats[name] != nil ? "a beat" : nil
+            if let taken { throw LivenError("`data.\(name)`: `\(name)` is \(taken)") }
+        }
+        let scope = Bingo.Scope(program: program, beats: beats, frame: frame, missing: missing, lists: env.data.lists)
         for key in ["end", "clear", "stills", "state", "go"] {
             guard let v = values[key] else { continue }
             let (worked, w) = try evaluate(v, at: key, in: scope)
@@ -420,7 +498,9 @@ enum BingoValues {
 
         /// Where a thing stands among copies: the group copy it is in (nil outside any group the pass copies), the
         /// suffix the copies above it give its id, its scope, and the ids copied with those groups, renamed.
-        struct Context { var group: String?; var suffix = ""; var scope: Bingo.Scope; var renames: [String: String] = [:] }
+        /// `fields` are what the copies over lists around it know, the innermost winning, and `from` the lists'
+        /// names, outermost first.
+        struct Context { var group: String?; var suffix = ""; var scope: Bingo.Scope; var renames: [String: String] = [:]; var fields: [String: Any] = [:]; var from: [String] = [] }
         let root = Context(group: nil, scope: scope)
 
         // Each written group's copies, each with the context its children are read in.
@@ -436,23 +516,31 @@ enum BingoValues {
             let above = try up.map { try copies(of: $0) } ?? [root]
             var out: [Context] = []
             for c in above {
-                var each: Int?
-                if let v = g["each"] { each = try count(v, at: "group.\(name).each", in: c.scope) }
-                for k in 0..<(each ?? 1) {
+                var each: Repeat?
+                let path = "group.\(name)"
+                if let v = g["each"] {
+                    let filled = c.fields.isEmpty ? v : try fill(v, fields: c.fields, from: c.from, at: "\(path).each")
+                    each = try repeats(filled, at: "\(path).each", in: c.scope)
+                }
+                for k in 0..<(each?.n ?? 1) {
                     var inner = c
                     var copy: SceneLayout.Copy?
-                    if let n = each {
+                    if let each {
                         inner.suffix += "-\(k + 1)"
-                        inner.scope.each = (k, n)
-                        copy = SceneLayout.Copy(index: k, count: n)
+                        inner.scope.each = (k, each.n)
+                        copy = SceneLayout.Copy(index: k, count: each.n, label: each.label(k))
                         for x in inside[name] ?? [] { inner.renames[x] = x + inner.suffix }
+                        if each.list != nil {
+                            inner.fields.merge(each.fields(k)) { $1 }
+                            inner.from.append(each.name ?? path)
+                        }
                     }
                     let known = name + inner.suffix
                     inner.group = known
                     var d = g
                     d["each"] = nil
+                    if !inner.fields.isEmpty { d = try fill(d, fields: inner.fields, from: inner.from, at: path) as! [String: Any] }
                     if up != nil { d["in"] = c.group }
-                    let path = "group.\(name)"
                     try keepBehaviors(&d, at: path, in: inner.scope, renames: c.renames.merging(inner.renames) { $1 }, env: env, beats: beats, group: true)
                     renaming(&d, c.renames.merging(inner.renames) { $1 })
                     try make()
@@ -474,17 +562,27 @@ enum BingoValues {
             let up = parent(e.values)
             let above = try up.map { try copies(of: $0) } ?? [root]
             for c in above {
-                var each: Int?
-                if let v = e.values["each"] { each = try count(v, at: "\(e.path).each", in: c.scope) }
-                for k in 0..<(each ?? 1) {
+                var each: Repeat?
+                if let v = e.values["each"] {
+                    let filled = c.fields.isEmpty ? v : try fill(v, fields: c.fields, from: c.from, at: "\(e.path).each")
+                    each = try repeats(filled, at: "\(e.path).each", in: c.scope)
+                }
+                for k in 0..<(each?.n ?? 1) {
                     var d = e.values
                     var scope = c.scope
                     var copy: SceneLayout.Copy?
-                    if let n = each {
-                        scope.each = (k, n)
-                        copy = SceneLayout.Copy(index: k, count: n)
+                    var fields = c.fields, from = c.from
+                    if let each {
+                        scope.each = (k, each.n)
+                        copy = SceneLayout.Copy(index: k, count: each.n, label: each.label(k))
+                        if each.list != nil {
+                            fields.merge(each.fields(k)) { $1 }
+                            from.append(each.name ?? "\(e.path).each")
+                        }
                     }
                     d["each"] = nil
+                    // A copy over a list has its row filled in before anything else reads it.
+                    if !fields.isEmpty { d = try fill(d, fields: fields, from: from, at: e.path) as! [String: Any] }
                     if up != nil { d["in"] = c.group }
                     try keepBehaviors(&d, at: e.path, in: scope, renames: c.renames, env: env, beats: beats, group: d["prop"] != nil)
                     renaming(&d, c.renames)

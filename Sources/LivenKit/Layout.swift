@@ -19,10 +19,13 @@ public struct SceneLayout {
     public struct Copy: Equatable {
         public let index: Int
         public let count: Int
+        /// For a copy over a list, the name it goes by: its row's first field written out, or its item.
+        public let label: String?
 
-        public init(index: Int, count: Int) {
+        public init(index: Int, count: Int, label: String? = nil) {
             self.index = index
             self.count = count
+            self.label = label
         }
     }
 

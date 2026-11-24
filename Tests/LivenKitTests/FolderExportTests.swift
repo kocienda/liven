@@ -83,6 +83,29 @@ final class FolderExportTests: XCTestCase {
         XCTAssertEqual(FolderExport.notAScene(folder.appendingPathComponent("props/tile.toml")), nil, "a prop of bare shapes is a scene too")
     }
 
+    func testAScenesDataAndAFileOfDataArePassedOverAndASceneIsReadWithItsDataBeside() throws {
+        try write("size = [64, 48]\n\n[data]\nscores = [1, 2]\n\n[[shape]]\nkind = \"disc\"\ncolor = \"green\"\nat = [32, 24]\nsize = 20\n", "charted.toml")
+        try write(#"{"scores": [5, 6, 7]}"#, "charted.data.json")
+        try write("[1, 2, 3]", "numbers.json")
+        let export = try FolderExport(folder: folder, out: out, what: .movie(.h264))
+        let skipped = Dictionary(uniqueKeysWithValues: export.skipped.map { ($0.file.lastPathComponent, $0.why) })
+        XCTAssertEqual(skipped["charted.data.json"], "it is a scene's data")
+        XCTAssertEqual(skipped["numbers.json"], "it is data")
+        let job = try XCTUnwrap(export.jobs.first { $0.scene.lastPathComponent == "charted.toml" })
+        XCTAssertEqual((job.drawing as? Scene)?.env.data.lists["scores"]?.count, 3)
+        XCTAssertFalse(SceneFiles.isScene(folder.appendingPathComponent("charted.data.json")))
+    }
+
+    func testDataHandedToAFolderPassesOverAScenesWithoutTheName() throws {
+        try write("size = [64, 48]\n\n[data]\nteam = [{ name = \"a\" }]\n\n[[shape]]\nkind = \"disc\"\ncolor = \"green\"\nat = [32, 24]\nsize = 20\n", "teamed.toml")
+        let csv = scratch.appendingPathComponent("handed.csv")
+        try Data("name\nHanded\nTwo\n".utf8).write(to: csv)
+        let export = try FolderExport(folder: folder, out: out, what: .movie(.h264), reading: .init(data: GivenData(files: ["team": csv])))
+        XCTAssertEqual(export.failed.map(\.file.lastPathComponent), ["needs.toml"], "a scene with no `team` is read as it is")
+        let job = try XCTUnwrap(export.jobs.first { $0.scene.lastPathComponent == "teamed.toml" })
+        XCTAssertEqual((job.drawing as? Scene)?.env.data.lists["team"]?.count, 2)
+    }
+
     func testMoviesAreWrittenInEachFormatAndTheRestGoOnPastAFailure() throws {
         for format in MovieFormat.allCases {
             let to = out.appendingPathComponent(format.rawValue)

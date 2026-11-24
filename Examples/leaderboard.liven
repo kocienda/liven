@@ -1,0 +1,18 @@
+size = [1080, 1080]
+fps = 30
+end = 3
+
+[style]
+name = "liven"
+
+# A leaderboard drawn from a CSV file. `players` is read from leaderboard.csv beside the scene, a header of
+# `name,score` and a row per player, and handed to the board prop (props/board.toml) through its list param `rows`.
+# The board draws a line per row, in the file's order. Edit the file and the board follows.
+
+[data]
+players = { file = "leaderboard.csv" }
+
+[[shape]]
+prop = "board"
+at = [540, 360]
+with = { rows = "players" }

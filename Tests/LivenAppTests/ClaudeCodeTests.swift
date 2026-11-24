@@ -129,6 +129,13 @@ final class ClaudeCodeTests: XCTestCase {
         XCTAssertTrue(part.contains("### Clocks"))
         XCTAssertTrue(part.contains("never the same acts\nwritten out again"))
         XCTAssertTrue(ClaudeCode.scripting.contains("`loop` clock"))
+        // A scene drawn from data, and the rule that things differing only by their data are one thing over it, reach
+        // both connections: the section, the listing's lines and the sentence in `scripting`.
+        XCTAssertTrue(part.contains("### Data: each over rows"))
+        XCTAssertTrue(part.contains("column(rows, 'field')"))
+        XCTAssertTrue(ClaudeCode.scripting.contains("one thing with `each` over that data"))
+        XCTAssertTrue(ClaudeCode.bingo.contains("each = \"team\" names a list"))
+        XCTAssertTrue(ClaudeCode.bingo.contains("count(list)"))
         // What a move may change beside its place reaches both connections.
         XCTAssertTrue(part.contains("#### Paint and opacity on a move"))
         XCTAssertTrue(part.contains("`opacity`, `color`, `stroke`, `stroke_width`"))

@@ -87,6 +87,9 @@ public final class Env {
     /// The files the drawing was made from, in the order they were read: the scene file, the style file it resolved
     /// (none for the built-in look), then each prop file and picture. A viewer watches these to redraw on a change.
     public internal(set) var sources: [URL] = []
+    /// The scene's data: its `[data]`, the `<scene>.data.json` beside it and what was handed in, read once by
+    /// `loadDrawing` before the scene is.
+    public internal(set) var data = SceneData()
     /// Set for a prop drawn alone (`loadDrawing(prop:)`): the prop's name, and its text, which is read in the
     /// place of the file of that name. Its shapes then take the prop file's own addresses, and a time that names
     /// a beat nothing supplies reads as 0 and is noted in `missingBeats`.

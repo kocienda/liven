@@ -366,7 +366,7 @@ public final class Scene: Drawing {
     /// the scene as written with no acts. `extent` is how far a simulation is worked out here; a picture never bakes.
     public init(_ file: Table, _ env: Env, picture: String? = nil, bake extent: BakeExtent = .whole) throws {
         self.env = env
-        try file.only(["size", "fps", "style", "beats", "stills", "template", "group", "shape", "cells", "clear", "end", "choreography", "state", "go", "bingo", "physics"])
+        try file.only(["size", "fps", "style", "beats", "stills", "template", "group", "shape", "cells", "clear", "end", "choreography", "state", "go", "bingo", "physics", "data"])
         // A file that uses Bingo has its values worked out first; one that uses none is read as it is written.
         let read = BingoValues.uses(file.values) ? try BingoValues.scene(file, env) : nil
         let t = read?.table ?? file
@@ -375,7 +375,7 @@ public final class Scene: Drawing {
         scope = read?.scope ?? {
             let written = Set(((file.values["beats"] as? [String: Any]) ?? [:]).keys)
             let shared = (try? env.sharedProgram()).flatMap { try? Bingo.Program().over($0, leaving: written) } ?? Bingo.Program()
-            return Bingo.Scope(program: shared, frame: (env.width, env.height))
+            return Bingo.Scope(program: shared, frame: (env.width, env.height), lists: env.data.lists)
         }()
         var beats: [String: Double] = [:]
         if let b = try t.table("beats") {
@@ -2000,6 +2000,7 @@ public final class Scene: Drawing {
         func s(_ x: Double) -> String { String(format: "%.2f", x) }
         var out = ["style \(env.style.name), \(Int(env.width)) × \(Int(env.height)) at \(Int(env.fps)) fps, \(frames) frames, to \(s(until)) s"]
         if !beats.isEmpty { out.append("beats: " + beats.sorted { $0.value < $1.value }.map { "\($0.key) \(s($0.value))" }.joined(separator: ", ")) }
+        for e in env.data.entries { out.append("data \(e.name): \(e.list.described), \(e.source.described)") }
         func acts(_ a: Actor) -> String {
             var acts: [String] = []
             switch a.enter {

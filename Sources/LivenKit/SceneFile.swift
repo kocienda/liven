@@ -89,6 +89,20 @@ extension SceneFile {
         var synthetic = false
     }
 
+    /// The keys of the table or inline table at `address`, in the order they are written; nil where there is none.
+    public func keys(at address: Address) -> [String]? {
+        guard let found = find(address) else { return nil }
+        switch found.place {
+        case .table(let t): return t.order
+        case .value(let v):
+            guard case .table(let entries) = v.kind else { return nil }
+            var out: [String] = []
+            for e in entries where !out.contains(e.keys[0]) { out.append(e.keys[0]) }
+            return out
+        case .tables: return nil
+        }
+    }
+
     func find(_ address: Address) -> Found? {
         var here = Found(place: .table(document.root), owner: .root, tables: [(document.root, 0)])
         for (n, step) in address.steps.enumerated() {

@@ -101,11 +101,11 @@ final class OpenOptionsTests: XCTestCase {
     func testTheSettingsKeepOneStylesFolderAndOpenEachSceneWithTheBindingsBesideIt() {
         let settings = Settings(defaults)
         let a = URL(fileURLWithPath: "/tmp/a/scene.toml"), b = URL(fileURLWithPath: "/tmp/b/scene.toml")
-        XCTAssertEqual(settings.options(for: a), OpenOptions(bindings: URL(fileURLWithPath: "/tmp/a/scene.bind.json")))
+        XCTAssertEqual(settings.options(for: a), OpenOptions(bindings: URL(fileURLWithPath: "/tmp/a/scene.bind.json"), data: URL(fileURLWithPath: "/tmp/a/scene.data.json")))
         settings.stylesFolder = URL(fileURLWithPath: "/tmp/styles", isDirectory: true)
         // Read back through a second value over the same defaults, as the next launch would.
         let again = Settings(defaults)
-        XCTAssertEqual(again.options(for: a), OpenOptions(styles: URL(fileURLWithPath: "/tmp/styles", isDirectory: true), bindings: URL(fileURLWithPath: "/tmp/a/scene.bind.json")))
+        XCTAssertEqual(again.options(for: a), OpenOptions(styles: URL(fileURLWithPath: "/tmp/styles", isDirectory: true), bindings: URL(fileURLWithPath: "/tmp/a/scene.bind.json"), data: URL(fileURLWithPath: "/tmp/a/scene.data.json")))
         XCTAssertEqual(again.options(for: b).bindings, URL(fileURLWithPath: "/tmp/b/scene.bind.json"))
         again.stylesFolder = nil
         XCTAssertNil(Settings(defaults).options(for: a).styles)

@@ -181,7 +181,13 @@ struct Word: Shape, Outlined {
     static let pen = 0.025
 
     init(_ t: Table, _ env: Env) throws {
-        asWritten = try t.require("text", try t.string("text"))
+        // A number is set as it reads, a whole one without `.0`: what `text = "$score"` gives over a row whose
+        // score is a number.
+        if let v = t.values["text"], !(v is Bool), !(v is String), let n = Table.double(v) {
+            asWritten = Props.written(n)
+        } else {
+            asWritten = try t.require("text", try t.string("text"))
+        }
         if let name = try t.string("case") {
             guard let letters = WordCase(rawValue: name) else { throw LivenError("\(t.here("case")) is one of upper, lower, title") }
             text = letters.apply(asWritten)

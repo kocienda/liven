@@ -620,14 +620,18 @@ public enum Bingo {
         /// The frame a formula under `frame` is worked out in: its time, the acts' value for its key, and how the
         /// readers reach other things. Nil when the file is read, where `t`, `pose` and the readers are refused.
         var now: Now? = nil
+        /// The lists the list functions read, by name: the scene's data, or a prop's list params. A list is never a
+        /// value; only `count`, `item`, `total`, `most`, `least` and `column` read one.
+        public var lists: [String: DataList] = [:]
 
         public init(program: Program = Program(), each: (i: Int, n: Int)? = nil, beats: [String: Double] = [:],
-                    frame: (w: Double, h: Double)? = nil, missing: ((String) -> Double?)? = nil) {
+                    frame: (w: Double, h: Double)? = nil, missing: ((String) -> Double?)? = nil, lists: [String: DataList] = [:]) {
             self.program = program
             self.each = each
             self.beats = beats
             self.frame = frame
             self.missing = missing
+            self.lists = lists
         }
 
         /// The value names in scope, sorted, as a refusal of an unknown one lists them.
@@ -905,7 +909,7 @@ public enum Bingo {
             case .name(let s):
                 return try name(s, at: e.offset)
             case .quoted:
-                throw Failure(offset: e.offset, expected: "a value: a quoted name is a thing's name, read by at, size, tilt, land or leave, or a curve's name, read by ease")
+                throw Failure(offset: e.offset, expected: "a value: a quoted name is a thing's name, read by at, size, tilt, land or leave, a field's name, read by column, or a curve's name, read by ease")
             case .point(let x, let y):
                 return try finite(.point(try number(x, "a point's x"), try number(y, "a point's y")), at: e.offset)
             case .negate(let a):
@@ -944,6 +948,9 @@ public enum Bingo {
             if let each = scope.each {
                 if s == "i" { return .number(Double(each.i)) }
                 if s == "n" { return .number(Double(each.n)) }
+            }
+            if scope.lists[s] != nil, scope.program.lets[s] == nil {
+                throw Failure(offset: offset, expected: Bingo.listRead("`\(s)`", s))
             }
             if let now = scope.now {
                 if s == "t" { return .number(now.t) }
@@ -1000,6 +1007,7 @@ public enum Bingo {
                     throw Failure(offset: offset, expected: "in `fn \(fn.signature)` (\(Program.line(fn.line, in: fn.source))): \(failure)")
                 }
             }
+            if Bingo.listFunctions.contains(f) { return try listCall(f, args, at: offset) }
             if f == "ease" { return try ease(args, at: offset) }
             if f == "sum" {
                 throw Failure(offset: offset, expected: "`sum(k, count, formula)` takes an index's name, a count and a formula, as `sum(k, n, at('boid', k))`")
@@ -1064,6 +1072,95 @@ public enum Bingo {
             s.now = then
             var inner = Context(scope: s, params: params, paramNames: paramNames, active: active)
             return try inner.value(body)
+        }
+
+        /// A list argument, read before any value is worked out, as `ease`'s curve is: a list's name, a `let` whose
+        /// body is a list argument, or a `column(rows, 'field')` call; with what it is written as, for a refusal.
+        /// Nil where `e` is none of those.
+        mutating func list(_ e: Expression) throws -> (list: DataList, said: String)? {
+            switch e.kind {
+            case .name(let s) where params[s] == nil:
+                if let l = scope.program.lets[s] {
+                    let key = "let " + s
+                    guard !active.contains(key) else { throw Failure(offset: e.offset, expected: "`let \(s)` reads itself: Bingo has no recursion") }
+                    var inner = Context(scope: scope, active: active.union([key]))
+                    guard let found = try inner.list(l.body) else { return nil }
+                    return (found.list, s)
+                }
+                return scope.lists[s].map { ($0, s) }
+            case .call("column", let args) where scope.program.functions["column"] == nil:
+                return try column(args, at: e.offset)
+            default:
+                return nil
+            }
+        }
+
+        /// `column(rows, 'field')`: the list of one field of every row.
+        mutating func column(_ args: [Expression], at offset: Int) throws -> (list: DataList, said: String) {
+            let signature = Bingo.functions["column"]!.signature
+            guard args.count == 2, case .quoted(let field) = args[1].kind else {
+                throw Failure(offset: offset, expected: "`\(signature)` takes rows and a field's name in quotes, as `column(team, 'score')`")
+            }
+            guard let (rows, said) = try list(args[0]) else {
+                throw Failure(offset: args[0].offset, expected: "`\(signature)` takes rows by their name, as `column(team, 'score')`")
+            }
+            guard rows.kind == .rows else {
+                throw Failure(offset: offset, expected: "`\(signature)` takes rows: `\(said)` is a list of \(rows.kind?.rawValue ?? "nothing")")
+            }
+            guard rows.fields.contains(field) else {
+                throw Failure(offset: offset, expected: "`\(signature)`: `\(said)` has no field `\(field)` (it has: \(rows.fields.joined(separator: ", ")))")
+            }
+            let items = rows.rows.map { $0[field]! }
+            if let first = items.first, let other = items.firstIndex(where: { $0.kind != first.kind }) {
+                throw Failure(offset: offset, expected: "`\(signature)`: the field `\(field)` of `\(said)` is \(first.said) in row 0 and \(items[other].said) in row \(other)")
+            }
+            return (DataList(items: items), "column(\(said), '\(field)')")
+        }
+
+        /// `count`, `item`, `total`, `most`, `least` and `column`: a list's own functions, whose first value is a
+        /// list, read by `list(_:)` rather than worked out.
+        mutating func listCall(_ f: String, _ args: [Expression], at offset: Int) throws -> Value {
+            let signature = Bingo.functions[f]!.signature
+            if f == "column" {
+                let (_, said) = try column(args, at: offset)
+                throw Failure(offset: offset, expected: Bingo.listRead("`\(said)`", nil))
+            }
+            let want = f == "item" ? 2 : 1
+            guard args.count == want, let (list, said) = try list(args[0]) else {
+                throw Failure(offset: offset, expected: "`\(signature)` takes a list's name, as `\(f)(team\(f == "item" ? ", 0" : ""))`, or `column(team, 'score')`")
+            }
+            func numbers() throws -> [Double] {
+                guard list.kind == .numbers || list.kind == nil else {
+                    throw Failure(offset: offset, expected: "`\(signature)` takes a list of numbers: `\(said)` is a list of \(list.kind!.rawValue)")
+                }
+                return list.items.compactMap { if case .number(let x) = $0 { return x } else { return nil } }
+            }
+            switch f {
+            case "count":
+                return .number(Double(list.count))
+            case "item":
+                switch list.kind {
+                case .words?: throw Failure(offset: offset, expected: "`\(signature)`: `\(said)` is a list of words, and a word is not a value: it reaches a text as `$item` or `$field`")
+                case .rows?: throw Failure(offset: offset, expected: "`\(signature)`: `\(said)` is rows, and a row is not a value: `column(\(said), '\(list.fields.first ?? "field")')` is a list of one field")
+                default: break
+                }
+                let k = try number(args[1], "the item `item` reads")
+                guard k >= 0, k == k.rounded(), k < Double(list.count) else {
+                    let range = list.count == 0 ? "`\(said)` is empty" : "a whole number from 0 to \(list.count - 1)"
+                    throw Failure(offset: args[1].offset, expected: "`\(signature)` takes \(range), not \(Props.written(k))")
+                }
+                switch list.items[Int(k)] {
+                case .number(let x): return .number(x)
+                case .point(let x, let y): return .point(x, y)
+                case .word: fatalError("a list of words is refused above")
+                }
+            case "total":
+                return .number(try numbers().reduce(0, +))
+            default:
+                let n = try numbers()
+                guard !n.isEmpty else { throw Failure(offset: offset, expected: "`\(signature)`: `\(said)` is empty, so it has no \(f == "most" ? "greatest" : "least")") }
+                return .number(f == "most" ? n.max()! : n.min()!)
+            }
         }
 
         /// `ease('name', f)`: the named curve's value at `f`, held from 0 to 1 as an act's time is. Its first value is
@@ -1171,6 +1268,14 @@ public enum Bingo {
     /// among them: a file's own `let` or `fn` of that name wins, so a function Liven adds later never stops a file
     /// that already chose its name.
     static var reserved: Set<String> { keywords.union(["i", "n", "pi", "frame_w", "frame_h", "t", "pose", "ago", "at_time"]).union(readers) }
+
+    /// The functions that read a list, which `Context.call` reads before any value is worked out.
+    static let listFunctions: Set<String> = ["count", "item", "total", "most", "least", "column"]
+
+    /// The refusal of a list read as a value: `what` is how it is written, `name` the name to show it read by.
+    static func listRead(_ what: String, _ name: String?) -> String {
+        "\(what) is a list: it is read by count, item, total, most, least or column, as `count(\(name ?? "team"))`"
+    }
 
     private static func numbers(_ values: [Value], _ count: Int?, _ what: String) throws -> [Double] {
         if let count, values.count != count { throw Refusal(text: "takes \(what), not \(described(values))") }
@@ -1296,6 +1401,14 @@ public enum Bingo {
             ("ease", Function(signature: "ease('name', f)", gives: "a named curve's value at `f`, held from 0 to 1; the names `liven curves` lists") { _, _ in
                 throw Refusal(text: "takes a curve's name in quotes and a number")
             }),
+            // The list functions take a list, which is not a value, so `Context.call` reads them before any value
+            // is worked out (`Context.listCall`); their rows are here for the listing and the names a refusal offers.
+            ("count", Function(signature: "count(list)", gives: "the number of items or rows of a list") { _, _ in throw Refusal(text: "takes a list's name") }),
+            ("item", Function(signature: "item(list, k)", gives: "the kth item of a list of numbers or points, from 0") { _, _ in throw Refusal(text: "takes a list's name and a number") }),
+            ("total", Function(signature: "total(list)", gives: "the sum of a list of numbers; 0 for an empty list") { _, _ in throw Refusal(text: "takes a list's name") }),
+            ("most", Function(signature: "most(list)", gives: "the greatest of a list of numbers") { _, _ in throw Refusal(text: "takes a list's name") }),
+            ("least", Function(signature: "least(list)", gives: "the least of a list of numbers") { _, _ in throw Refusal(text: "takes a list's name") }),
+            ("column", Function(signature: "column(rows, 'field')", gives: "the list of one field of every row, for the other list functions") { _, _ in throw Refusal(text: "takes rows and a field's name in quotes") }),
             one("sin", "the sine of an angle in degrees") { sine($0) },
             one("cos", "the cosine of an angle in degrees") { cosine($0) },
             one("abs", "the number without its sign") { Swift.abs($0) },
@@ -1369,7 +1482,8 @@ public enum Bingo {
 
     /// The order `liven bingo` lists the functions in, Table T02's.
     static let functionOrder = ["polar", "turn", "spread", "grid", "rand", "sin", "cos", "abs", "min", "max", "mix", "clamp", "round", "floor", "sqrt", "exp", "len",
-                                "x", "y", "angle", "unit", "dot", "dist", "smooth", "mod", "pow", "sign", "noise", "ease"]
+                                "x", "y", "angle", "unit", "dot", "dist", "smooth", "mod", "pow", "sign", "noise", "ease",
+                                "count", "item", "total", "most", "least", "column"]
 
     // MARK: - The listing
 
@@ -1397,6 +1511,7 @@ public enum Bingo {
             "  beats        the scene's beats, by name: `= snap + i * 0.05`",
             "  frame_w, frame_h   the frame's size",
             "  pi",
+            "  lists        the scene's data, by name, read by the list functions: `count(team)`, `column(team, 'score')`",
             "  t            the thing's time in seconds, in a `frame` formula: the scene's, or its group's `clock`'s",
             "  pose         what the acts give the key now, in a `frame` formula",
             "",
@@ -1412,6 +1527,9 @@ public enum Bingo {
             "",
             "each = n on a [[shape]] or a group makes n copies of it, with i from 0 to n - 1; an `id` names them",
             "  <id>-1 to <id>-n, and they take consecutive places in the draw order and in `index`.",
+            "each = \"team\" names a list under the scene's [data] and makes one copy per item or row, n the count;",
+            "  each copy's `$score` and `$name` are its row's fields, and a plain list's item is `$item`, filled before",
+            "  anything else reads the copy: `size = [40, \"= $score * 6\"]`, `text = \"$name\"`, `text = \"$score%\"`.",
             "",
             "The bingo block, a top-level string of `let` and `fn` lines, # for comments:",
             "  bingo = \"\"\"",

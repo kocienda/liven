@@ -228,7 +228,9 @@ public enum TimelineRows {
                 rows.append(top)
                 let id = hasID(item, file: file)
                 for (k, copy) in copies.enumerated() {
-                    var r = row(copy, depth: depth + 1, opens: false, file: file, name: id ? "\(named)-\(k + 1)" : "\(named) #\(k + 1)", length: schedule.length)
+                    // A copy over a list is named by its row, its first field written out, or its item.
+                    let label = copy.copy?.label ?? (id ? "\(named)-\(k + 1)" : "\(named) #\(k + 1)")
+                    var r = row(copy, depth: depth + 1, opens: false, file: file, name: label, length: schedule.length)
                     r.copy = k
                     rows.append(r)
                 }

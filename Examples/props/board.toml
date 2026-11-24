@@ -1,0 +1,29 @@
+about = "a leaderboard: one line per row of a list, its name and its score, each line arriving after the one above"
+
+# `rows` is a list param: its default, one sample row, is what the prop draws alone, and a use hands it a list of
+# rows with the same fields, `with = { rows = "players" }`, naming the scene's data.
+[params]
+rows = [{ name = "Sample", score = 10 }]
+color = "white"
+
+[[shape]]
+kind = "text"
+id = "name"
+each = "$rows"
+color = "$color"
+align = "left"
+at = [-120, "= i * 70"]
+size = [360, 50]
+text = "$name"
+enter = { move = "rise", at = "= 0.2 + i * 0.12", distance = 40 }
+
+[[shape]]
+kind = "text"
+id = "score"
+each = "$rows"
+color = "$color"
+align = "right"
+at = [180, "= i * 70"]
+size = [200, 50]
+text = "$score"
+enter = { move = "rise", at = "= 0.2 + i * 0.12", distance = 40 }
