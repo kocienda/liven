@@ -16,7 +16,7 @@ This is the fifth of five briefs. It lands last because it changes no prop's tex
 
 ## Evidence {#evidence}
 
-**[F01] The manner has already decided what wobble is.** One value of the style, the outline's displacement in pixels, 3 as drawn; zero at rest, rising with how fast the thing is moving, turning or scaling; stepped, redrawn about eight times a second and held between; applied to every outline, `rect`, `disc` and `text` included. Continuous noise "reads as jelly". (`spikes/drawing-manner/carved/manner.md`, "Wobble".) **(verified; the user agreed to this in the spike)**
+**[F01] The manner has already decided what wobble is.** One value of the style, the outline's displacement in pixels, 3 as drawn; zero at rest, rising with how fast the thing is moving, turning or scaling; stepped, redrawn about eight times a second and held between; applied to every outline, `rect`, `disc` and `text` included. Continuous noise "reads as jelly". (`docs/carved.md`, "Wobble".) **(verified; the user agreed to this in the spike)**
 
 **[F02] The spike fakes it with `d` morphs.** `carved/wobble.liven` and the rooster's body in `tries/props/rooster.toml` each list five `move` acts between hand-written variants of one outline. Only a `path` can be morphed, so a `rect`, a `disc` and a `text` cannot wobble at all today. **(verified)**
 

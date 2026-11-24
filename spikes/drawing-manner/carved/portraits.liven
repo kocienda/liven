@@ -246,7 +246,7 @@ size = 6
 in = "lincoln"
 like = "cut"
 box = [330, 400]
-d = "M 110 18 H 196 L 200 112 H 106 Z"
+d = "M 100 14 H 206 L 210 112 H 96 Z"
 color = "coal"
 at = [0, 0]
 size = [330, 400]
@@ -255,7 +255,7 @@ size = [330, 400]
 in = "lincoln"
 like = "cut"
 box = [330, 400]
-d = "M 107 90 H 199 L 200 112 H 106 Z"
+d = "M 97 90 H 209 L 210 112 H 96 Z"
 color = "barn"
 stroke_width = 5
 at = [0, 0]
@@ -265,7 +265,7 @@ size = [330, 400]
 in = "lincoln"
 like = "cut"
 box = [330, 400]
-d = "M 82 108 H 228 Q 238 116 228 126 H 82 Q 72 116 82 108 Z"
+d = "M 72 108 H 238 Q 248 116 238 126 H 72 Q 62 116 72 108 Z"
 color = "coal"
 at = [0, 0]
 size = [330, 400]
@@ -276,7 +276,7 @@ kind = "rect"
 each = 4
 radius = 2
 color = "edge"
-at = ["= -40 + i * 18", "= -148 + (rand(i, 23) - 0.5) * 8"]
+at = ["= -46 + i * 20", "= -150 + (rand(i, 23) - 0.5) * 8"]
 tilt = "= (rand(i, 24) - 0.5) * 16"
 size = [3, "= 26 + rand(i, 25) * 14"]
 

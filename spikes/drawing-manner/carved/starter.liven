@@ -1,6 +1,6 @@
 # The file to copy for a new Carved drawing. It holds the manner's templates and one small thing drawn
 # every way the manner draws: an edge, a cut outline, a bare part and a painted part, a stitch, a row of
-# marks, the star and a name. manner.md beside it has the rules. Draw by day; check by night with
+# marks, the star and a name. docs/carved.md has the rules. Draw by day; check by night with
 # `--style styles/night.toml`.
 
 size = [1920, 1080]

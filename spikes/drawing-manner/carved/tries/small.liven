@@ -2,6 +2,9 @@
 # drawn again for 96, 48 and 24 px. A small form is not the large one shrunk: it keeps the silhouette,
 # one bare part and one or two paints, and sheds marks, stitches and then the face. The line goes
 # 6 -> 4 -> 3 -> 2 px, and the light edge 4 -> 2.5 -> 2 -> 1.5 px, offset by about half the line.
+# A small face never smiles: dot eyes, brows and the smirk at 96, dot eyes and a flat mouth at 48, dot eyes alone at
+# 24. The cat keeps its head turned to us at every size, with eyes, nose and mouth down to 48 and two eyes at 24.
+# A name is drawn at 96 px, 10 px tall, and never below: at 7 px it is not reliably readable.
 
 size = [2400, 1000]
 end = 1
@@ -266,13 +269,6 @@ stroke_width = 2
 at = [0, 9]
 size = 11
 
-[[shape]]
-in = "lock-s"
-like = "name"
-text = "LOCK"
-at = [0, 38]
-size = [100, 7]
-
 # ------------------------------------------------- lock at 24: the shackle a tube, the body, a dot
 
 [[shape]]
@@ -404,7 +400,7 @@ text = "NEIGHBOR"
 at = [0, 70]
 size = [160, 10]
 
-# ------------------------------------------------- neighbor at 48: head, two eyes, one body with its elbows
+# ------------------------------------------------- neighbor at 48: head, two eyes, a flat mouth, one body with its elbows
 
 [[shape]]
 in = "neighbor-s"
@@ -454,16 +450,9 @@ size = 2.6
 [[shape]]
 in = "neighbor-s"
 like = "s"
-d = "M 21.5 17 H 25.5 L 27 15.8"
+d = "M 21.5 17 H 26.5"
 stroke_width = 1.5
 cap = "round"
-
-[[shape]]
-in = "neighbor-s"
-like = "name"
-text = "NEIGHBOR"
-at = [0, 38]
-size = [100, 7]
 
 # ------------------------------------------------- neighbor at 24: a head with hair, a body, legs; no face
 
@@ -535,38 +524,31 @@ size = 2
 prop = "cat"
 at = [1500, 330]
 
-# ------------------------------------------------- cat at 96: body, tail, bib, collar, eye
+# ------------------------------------------------- cat at 96: the large cat with less on it, drawn in 96 px: body, tail,
+# bib, collar and bell, the head turned to us with its ears, eyes, nose and level mouth; no whiskers, no coat ticks
 
 [[shape]]
 in = "cat-m"
 like = "m-edge"
-box = [400, 400]
-size = [136, 136]
-d = "M 200 330 C 120 340 80 300 96 250 C 100 236 122 236 122 252 C 114 290 150 306 200 306 Z M 244 118 L 250 78 L 276 100 L 296 98 L 318 76 L 322 116 C 336 134 330 168 304 180 C 300 200 304 250 304 330 H 196 C 150 330 130 290 140 240 C 150 190 200 160 240 156 C 236 144 238 130 244 118 Z"
+d = "M 44 89 C 17 92 4 79 10 62 C 11 58 18 58 18 63 C 15 76 27 81 44 81 Z M 60 36 C 74 36 78 46 78 62 V 89 H 42 C 27 89 21 76 24 59 C 27 44 44 37 60 36 Z M 48 20 L 48 3 L 58 10 C 62 9 67 9 71 10 L 81 3 L 81 20 C 82 30 75 37 65 37 C 54 37 47 30 48 20 Z"
 
 [[shape]]
 in = "cat-m"
 like = "m"
-box = [400, 400]
-size = [136, 136]
-d = "M 200 330 C 120 340 80 300 96 250 C 100 236 122 236 122 252 C 114 290 150 306 200 306 Z"
+d = "M 44 89 C 17 92 4 79 10 62 C 11 58 18 58 18 63 C 15 76 27 81 44 81 Z"
 color = "coal"
 
 [[shape]]
 in = "cat-m"
 like = "m"
 id = "cat-m-body"
-box = [400, 400]
-size = [136, 136]
-d = "M 244 118 L 250 78 L 276 100 L 296 98 L 318 76 L 322 116 C 336 134 330 168 304 180 C 300 200 304 250 304 330 H 196 C 150 330 130 290 140 240 C 150 190 200 160 240 156 C 236 144 238 130 244 118 Z"
+d = "M 60 36 C 74 36 78 46 78 62 V 89 H 42 C 27 89 21 76 24 59 C 27 44 44 37 60 36 Z"
 color = "coal"
 
 [[shape]]
 in = "cat-m"
 like = "m"
-box = [400, 400]
-size = [136, 136]
-d = "M 250 176 C 272 194 300 194 322 180 V 296 C 290 292 254 250 250 176 Z"
+d = "M 56 38 C 63 43 73 43 80 39 V 79 C 70 76 58 63 56 38 Z"
 color = "hide"
 stroke_width = 3
 clip = "cat-m-body"
@@ -574,19 +556,65 @@ clip = "cat-m-body"
 [[shape]]
 in = "cat-m"
 like = "m"
-box = [400, 400]
-size = [136, 136]
-d = "M 236 150 L 312 172 L 308 192 L 232 170 Z"
+d = "M 52 34 C 60 39 70 39 78 34 L 79 41 C 70 45 60 45 51 41 Z"
 color = "barn"
-stroke_width = 2.5
-clip = "cat-m-body"
+stroke_width = 3
 
 [[shape]]
 in = "cat-m"
 kind = "disc"
 color = "sun"
-at = [33.5, -24]
-size = 7.5
+stroke = "line"
+stroke_width = 2
+at = [17, -5]
+size = 6
+
+[[shape]]
+in = "cat-m"
+like = "m"
+d = "M 48 20 L 48 3 L 58 10 C 62 9 67 9 71 10 L 81 3 L 81 20 C 82 30 75 37 65 37 C 54 37 47 30 48 20 Z"
+color = "coal"
+
+[[shape]]
+in = "cat-m"
+like = "m"
+d = "M 52 16 L 52 8 L 57 12 Z M 77 16 L 77 8 L 72 12 Z"
+color = "peony"
+stroke_width = 2
+
+[[shape]]
+in = "cat-m"
+kind = "disc"
+each = 2
+color = "sun"
+stroke = "line"
+stroke_width = 2
+at = ["= 10 + i * 13", -27]
+size = 7
+
+[[shape]]
+in = "cat-m"
+kind = "rect"
+each = 2
+radius = 0.5
+color = "line"
+at = ["= 10 + i * 13", -27]
+size = [1.5, 5]
+
+[[shape]]
+in = "cat-m"
+like = "m"
+d = "M 61 26 H 68 L 64.5 30 Z"
+color = "peony"
+stroke_width = 2
+
+[[shape]]
+in = "cat-m"
+like = "m"
+d = "M 64.5 30 V 32.5 M 61 33 H 68"
+stroke = "edge"
+stroke_width = 1.5
+cap = "round"
 
 [[shape]]
 in = "cat-m"
@@ -595,98 +623,107 @@ text = "CAT"
 at = [0, 70]
 size = [160, 10]
 
-# ------------------------------------------------- cat at 48: body, tail, bib, eye
+# ------------------------------------------------- cat at 48: a new drawing: body and tail one silhouette, the bib, the
+# turned head with two dot eyes, a nose and a flat mouth; no collar
 
 [[shape]]
 in = "cat-s"
 like = "s-edge"
-box = [400, 400]
-size = [68, 68]
-d = "M 200 330 C 120 340 80 300 96 250 C 100 236 122 236 122 252 C 114 290 150 306 200 306 Z M 244 118 L 250 78 L 276 100 L 296 98 L 318 76 L 322 116 C 336 134 330 168 304 180 C 300 200 304 250 304 330 H 196 C 150 330 130 290 140 240 C 150 190 200 160 240 156 C 236 144 238 130 244 118 Z"
+d = "M 16 44 C 6 45 2 39 4 33 C 5 31 8 31 8 33 C 7 38 11 41 16 41 Z M 30 22 C 38 22 41 27 41 34 V 44 H 15 C 9 44 7 36 10 30 C 13 25 20 22 30 22 Z M 22 11 L 23 4 L 28 8 C 30 7 34 7 36 8 L 41 4 L 42 11 C 43 18 39 23 32 23 C 25 23 21 18 22 11 Z"
 
 [[shape]]
 in = "cat-s"
 like = "s"
-box = [400, 400]
-size = [68, 68]
-d = "M 200 330 C 120 340 80 300 96 250 C 100 236 122 236 122 252 C 114 290 150 306 200 306 Z"
+d = "M 16 44 C 6 45 2 39 4 33 C 5 31 8 31 8 33 C 7 38 11 41 16 41 Z"
 color = "coal"
 
 [[shape]]
 in = "cat-s"
 like = "s"
 id = "cat-s-body"
-box = [400, 400]
-size = [68, 68]
-d = "M 244 118 L 250 78 L 276 100 L 296 98 L 318 76 L 322 116 C 336 134 330 168 304 180 C 300 200 304 250 304 330 H 196 C 150 330 130 290 140 240 C 150 190 200 160 240 156 C 236 144 238 130 244 118 Z"
+d = "M 30 22 C 38 22 41 27 41 34 V 44 H 15 C 9 44 7 36 10 30 C 13 25 20 22 30 22 Z"
 color = "coal"
 
 [[shape]]
 in = "cat-s"
 like = "s"
-box = [400, 400]
-size = [68, 68]
-d = "M 250 176 C 272 194 300 194 322 180 V 296 C 290 292 254 250 250 176 Z"
+d = "M 27 23 C 32 27 37 27 41 24 V 40 C 36 38 29 33 27 23 Z"
 color = "hide"
 stroke_width = 2
 clip = "cat-s-body"
 
 [[shape]]
 in = "cat-s"
-kind = "disc"
-color = "sun"
-at = [16.8, -12]
-size = 4.5
+like = "s"
+d = "M 22 11 L 23 4 L 28 8 C 30 7 34 7 36 8 L 41 4 L 42 11 C 43 18 39 23 32 23 C 25 23 21 18 22 11 Z"
+color = "coal"
 
 [[shape]]
 in = "cat-s"
-like = "name"
-text = "CAT"
-at = [0, 38]
-size = [100, 7]
+kind = "disc"
+each = 2
+color = "sun"
+at = ["= 4 + i * 8", -10.5]
+size = 3.5
 
-# ------------------------------------------------- cat at 24: the silhouette, the bib, the eye
+[[shape]]
+in = "cat-s"
+kind = "disc"
+color = "peony"
+at = [8, -6.5]
+size = 2.5
+
+[[shape]]
+in = "cat-s"
+like = "s"
+d = "M 29.5 20 H 34.5"
+stroke = "edge"
+stroke_width = 1.5
+cap = "round"
+
+# ------------------------------------------------- cat at 24: the silhouette with its ears, the bib, two eyes
 
 [[shape]]
 in = "cat-x"
 like = "x-edge"
-box = [400, 400]
-size = [34, 34]
-d = "M 200 330 C 120 340 80 300 96 250 C 100 236 122 236 122 252 C 114 290 150 306 200 306 Z M 244 118 L 250 78 L 276 100 L 296 98 L 318 76 L 322 116 C 336 134 330 168 304 180 C 300 200 304 250 304 330 H 196 C 150 330 130 290 140 240 C 150 190 200 160 240 156 C 236 144 238 130 244 118 Z"
+d = "M 8 22 C 3 22.5 1 19.5 2 16.5 C 2.5 15.5 4 15.5 4 16.5 C 3.5 19 5.5 20.5 8 20.5 Z M 15 11.5 C 19 11.5 21 14 21 17 V 22 H 7.5 C 4.5 22 3.5 18 5 15 C 6.5 12.5 10 11.5 15 11.5 Z M 11 6 L 11.5 2 L 14.5 4.5 C 15.5 4 17.5 4 18.5 4.5 L 21.5 2 L 22 6 C 22.5 10 20 12 16.5 12 C 13 12 10.5 10 11 6 Z"
 
 [[shape]]
 in = "cat-x"
 like = "x"
-box = [400, 400]
-size = [34, 34]
-d = "M 200 330 C 120 340 80 300 96 250 C 100 236 122 236 122 252 C 114 290 150 306 200 306 Z"
+d = "M 8 22 C 3 22.5 1 19.5 2 16.5 C 2.5 15.5 4 15.5 4 16.5 C 3.5 19 5.5 20.5 8 20.5 Z"
 color = "coal"
 
 [[shape]]
 in = "cat-x"
 like = "x"
 id = "cat-x-body"
-box = [400, 400]
-size = [34, 34]
-d = "M 244 118 L 250 78 L 276 100 L 296 98 L 318 76 L 322 116 C 336 134 330 168 304 180 C 300 200 304 250 304 330 H 196 C 150 330 130 290 140 240 C 150 190 200 160 240 156 C 236 144 238 130 244 118 Z"
+d = "M 15 11.5 C 19 11.5 21 14 21 17 V 22 H 7.5 C 4.5 22 3.5 18 5 15 C 6.5 12.5 10 11.5 15 11.5 Z"
 color = "coal"
 
 [[shape]]
 in = "cat-x"
 kind = "path"
-box = [400, 400]
+box = [24, 24]
 at = [0, 0]
-size = [34, 34]
-d = "M 250 176 C 272 194 300 194 322 180 V 296 C 290 292 254 250 250 176 Z"
+size = [24, 24]
+d = "M 13.5 12 C 16 14 19 14 21 12.5 V 20 C 18 19 14.5 16.5 13.5 12 Z"
 color = "hide"
 clip = "cat-x-body"
 
 [[shape]]
 in = "cat-x"
+like = "x"
+d = "M 11 6 L 11.5 2 L 14.5 4.5 C 15.5 4 17.5 4 18.5 4.5 L 21.5 2 L 22 6 C 22.5 10 20 12 16.5 12 C 13 12 10.5 10 11 6 Z"
+color = "coal"
+
+[[shape]]
+in = "cat-x"
 kind = "disc"
+each = 2
 color = "sun"
-at = [8.4, -6]
-size = 3
+at = ["= 2.5 + i * 4", -5]
+size = 2
 
 # =================================================================== laptop, large
 
@@ -824,13 +861,6 @@ in = "laptop-s"
 like = "s"
 d = "M 3 31 H 45 L 43 38 Q 42.5 40 40.5 40 H 7.5 Q 5.5 40 5 38 Z"
 color = "hide"
-
-[[shape]]
-in = "laptop-s"
-like = "name"
-text = "LAPTOP"
-at = [0, 38]
-size = [100, 7]
 
 # ------------------------------------------------- laptop at 24: a painted screen on a bare base
 

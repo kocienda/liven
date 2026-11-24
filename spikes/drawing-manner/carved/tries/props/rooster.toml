@@ -1,4 +1,4 @@
-about = "a rooster in the Carved manner, facing right; `crow` is when it crows"
+about = "a rooster in the Carved manner, facing right, with a deadpan face; `crow` is when it crows"
 
 [params]
 crow = 99
@@ -53,7 +53,7 @@ d = "M 120 230 C 60 200 40 120 90 60 C 80 120 100 170 150 205 Z M 115 235 C 40 2
 
 [[shape]]
 like = "edge"
-d = "M 246 96 C 240 70 262 66 264 84 C 266 60 290 60 286 84 C 296 68 312 80 300 100 Z M 300 106 L 334 118 L 300 128 Z"
+d = "M 246 96 C 240 70 262 66 264 84 C 266 60 290 60 286 84 C 296 68 312 80 300 100 Z M 298 102 L 340 118 L 298 134 Z"
 
 [[shape]]
 like = "body"
@@ -106,7 +106,7 @@ color = "barn"
 
 [[shape]]
 like = "cut"
-d = "M 300 106 L 334 118 L 300 128 Z"
+d = "M 298 102 L 340 118 L 298 134 Z"
 color = "sun"
 
 # ---- body, bare
@@ -138,11 +138,26 @@ at = ["= -24 + i * 15", "= 38 + (rand(i, 5) - 0.5) * 4"]
 tilt = "= 24 + (rand(i, 6) - 0.5) * 16"
 size = [4, 16]
 
-[[shape]]                  # eye
+[[shape]]                  # the face: a dot eye under its lid, a nostril, the beak's line
 kind = "disc"
 color = "line"
 at = [78, -92]
 size = 10
+
+[[shape]]
+like = "fine"
+stroke_width = 3
+d = "M 271 100 H 285"
+
+[[shape]]
+kind = "disc"
+color = "line"
+at = [112, -89]
+size = 4
+
+[[shape]]
+like = "fine"
+d = "M 303 117 L 336 118"
 
 [[shape]]                  # hackle: a row struck down the neck
 like = "mark"

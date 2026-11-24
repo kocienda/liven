@@ -1,4 +1,4 @@
-about = "a flamingo in the Carved manner, standing on one leg in profile, facing right: peony, with a bare beak"
+about = "a flamingo in the Carved manner, standing on one leg in profile, facing right: peony, with a bare beak and a deadpan face"
 
 [params]
 
@@ -31,7 +31,7 @@ at = [3, 3.5]
 like = "cut"
 stroke = "edge"
 stroke_width = 4
-d = "M 104 216 C 130 160 210 140 258 172 C 268 200 240 232 200 234 C 160 234 130 226 104 216 Z M 290 44 L 324 62 C 328 80 318 92 308 96 L 298 70 Z"
+d = "M 104 216 C 130 160 210 140 258 172 C 268 200 240 232 200 234 C 160 234 130 226 104 216 Z M 290 44 L 324 62 C 328 80 318 92 308 96 L 298 70 Z M 256 70 C 246 56 256 36 276 34 C 298 32 308 50 302 68 C 296 82 270 84 256 70 Z"
 at = [3, 3.5]
 
 # ---- legs: one down, one folded
@@ -80,24 +80,33 @@ stroke_width = 14
 d = "M 240 190 C 304 170 304 118 264 104 C 232 92 236 58 266 54"
 
 [[shape]]
-kind = "disc"
+like = "cut"               # the head, cut over the neck's end so the two join as one
+d = "M 256 70 C 246 56 256 36 276 34 C 298 32 308 50 302 68 C 296 82 270 84 256 70 Z"
 color = "peony"
-stroke = "line"
-stroke_width = 6
-at = [76, -146]
-size = 40
+
+[[shape]]                  # the face: a dot eye under its lid, a nostril, the beak's line
+kind = "disc"
+color = "line"
+at = [84, -148]
+size = 8
 
 [[shape]]
-like = "tube"
-stroke = "peony"
-stroke_width = 14
-d = "M 250 62 L 262 56"
+like = "cut"
+fill = false
+stroke_width = 3
+d = "M 277 44 H 291"
 
 [[shape]]
 kind = "disc"
 color = "line"
-at = [80, -150]
-size = 8
+at = [111, -140]
+size = 4
+
+[[shape]]
+like = "cut"
+fill = false
+stroke_width = 4
+d = "M 302 62 L 318 82"
 
 # ---- the wing: three feathers cut the way they lie
 

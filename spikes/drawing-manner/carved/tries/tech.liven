@@ -260,7 +260,7 @@ like = "cut"
 d = "M 74 44 H 186 Q 198 44 198 56 V 112 Q 198 124 186 124 H 74 Q 62 124 62 112 V 56 Q 62 44 74 44 Z"
 color = "hide"
 
-[[shape]]                  # eyes with their lids half down, one brow plate up
+[[shape]]                  # eyes under level brow plates, each with a lid line a third down: deadpan, not grumpy
 in = "robot"
 kind = "disc"
 each = 2
@@ -275,22 +275,21 @@ in = "robot"
 kind = "disc"
 each = 2
 color = "line"
-at = ["= -27 + i * 56", -51]
+at = ["= -28 + i * 56", -54]
 size = 9
 
 [[shape]]
 in = "robot"
 like = "fine"
-d = "M 88 70 H 116 M 144 70 H 172 M 88 56 H 114 M 146 52 L 172 48"
+d = "M 88 54 H 116 M 144 54 H 172 M 90 67 H 114 M 146 67 H 170"
 
-[[shape]]                  # the grille, set a little crooked
+[[shape]]                  # the grille, set level
 in = "robot"
 kind = "rect"
 radius = 3
 color = "cream"
 stroke = "line"
 stroke_width = 4
-tilt = -5
 at = [0, -24]
 size = [58, 15]
 
@@ -298,8 +297,7 @@ size = [58, 15]
 in = "robot"
 like = "mark"
 each = 4
-at = ["= -18 + i * 12", "= -22.5 - i * 1"]
-tilt = -5
+at = ["= -18 + i * 12", -24]
 size = [3, 11]
 
 [[shape]]                  # the body, painted, with a plate and a dial
@@ -407,6 +405,12 @@ like = "name"
 text = "CHIP"
 
 # =================================================================== algorithm: a tree, and the path found through it
+
+[[shape]]                  # the plain branches carry the light edge too, so they hold by night
+in = "algorithm"
+like = "edge"
+d = "M 130 50 L 70 124 M 70 124 L 40 200 M 70 124 L 100 200 M 190 124 L 220 200"
+stroke_width = 5
 
 [[shape]]
 in = "algorithm"

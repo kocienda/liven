@@ -1,4 +1,4 @@
-about = "a dog in the Carved manner, standing in profile, facing right: bare hide, a walnut ear and saddle, a red collar"
+about = "a dog in the Carved manner, standing in profile, facing right: bare hide, a walnut ear and saddle, a red collar, a deadpan face"
 
 [params]
 
@@ -29,7 +29,7 @@ color = "line"
 like = "cut"
 stroke = "edge"
 stroke_width = 4
-d = "M 100 186 C 70 170 60 130 76 104 C 84 130 96 156 118 172 Z M 100 178 C 150 168 210 170 240 164 L 256 116 C 262 96 290 92 304 104 L 350 126 C 358 132 356 146 346 148 L 300 156 C 290 170 286 190 284 214 L 284 330 H 256 V 250 C 220 240 180 240 150 250 L 146 330 H 116 L 112 270 C 96 250 90 210 100 178 Z"
+d = "M 100 186 C 70 170 60 130 76 104 C 84 130 96 156 118 172 Z M 100 178 C 150 168 210 170 240 164 L 256 116 C 262 96 290 92 304 104 L 350 122 C 360 128 360 152 346 158 L 300 166 C 290 170 286 190 284 214 L 284 330 H 256 V 250 C 220 240 180 240 150 250 L 146 330 H 116 L 112 270 C 96 250 90 210 100 178 Z"
 at = [3, 3.5]
 
 # ---- tail and far legs
@@ -50,7 +50,7 @@ stroke_width = 5
 [[shape]]
 like = "cut"
 id = "body"
-d = "M 100 178 C 150 168 210 170 240 164 L 256 116 C 262 96 290 92 304 104 L 350 126 C 358 132 356 146 346 148 L 300 156 C 290 170 286 190 284 214 L 284 330 H 256 V 250 C 220 240 180 240 150 250 L 146 330 H 116 L 112 270 C 96 250 90 210 100 178 Z"
+d = "M 100 178 C 150 168 210 170 240 164 L 256 116 C 262 96 290 92 304 104 L 350 122 C 360 128 360 152 346 158 L 300 166 C 290 170 286 190 284 214 L 284 330 H 256 V 250 C 220 240 180 240 150 250 L 146 330 H 116 L 112 270 C 96 250 90 210 100 178 Z"
 color = "hide"
 
 [[shape]]                  # the saddle
@@ -81,7 +81,7 @@ d = "M 262 104 C 248 112 242 140 256 160 C 272 152 282 124 276 102 Z"
 color = "walnut"
 stroke_width = 5
 
-[[shape]]                  # eye, nose, mouth
+[[shape]]                  # the face: a dot eye under its lid, the nose, a drop to a level mouth
 kind = "disc"
 color = "line"
 at = [98, -84]
@@ -92,12 +92,22 @@ kind = "disc"
 color = "coal"
 stroke = "line"
 stroke_width = 3
-at = [150, -64]
+at = [150, -68]
 size = 16
 
 [[shape]]
 like = "fine"
-d = "M 344 148 L 316 144 M 256 250 V 232 M 146 252 C 150 240 150 232 146 222"
+stroke_width = 3
+d = "M 291 108 H 305"
+
+[[shape]]
+like = "fine"
+stroke_width = 3
+d = "M 350 140 V 148 M 352 148 H 322"
+
+[[shape]]
+like = "fine"
+d = "M 256 250 V 232 M 146 252 C 150 240 150 232 146 222"
 
 [[shape]]                  # coat: ticks along the chest and the rump
 like = "mark"
