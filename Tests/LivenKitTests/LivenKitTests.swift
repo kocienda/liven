@@ -161,8 +161,10 @@ final class LivenKitTests: XCTestCase {
         XCTAssertEqual(Set(liven.palette.keys), Set(tug.palette.keys))
         for role in tug.palette.keys { XCTAssertNotEqual(try liven.hex(role), try tug.hex(role), role) }
         XCTAssertEqual(liven.ground.pattern, "dots")
-        XCTAssertEqual(liven.font, Style.systemFont)
-        XCTAssertEqual(liven.type(20).fontName, NSFont.boldSystemFont(ofSize: 20).fontName)
+        // Its type is IBM Plex Sans Bold from the engine's own file, never Apple's system face.
+        XCTAssertEqual(liven.font, "IBMPlexSans-Bold")
+        XCTAssertEqual(liven.type(20).fontName, "IBMPlexSans-Bold")
+        XCTAssertNotEqual(liven.type(20).fontName, NSFont.boldSystemFont(ofSize: 20).fontName)
         // `tug` is still this type's own values, and a name that is neither is still refused.
         XCTAssertEqual(tug.font, Style().font)
         XCTAssertEqual(tug.palette, Style().palette)

@@ -127,8 +127,14 @@ swift run liven trace Examples/nudge.liven window-2 --key at
 `liven fonts [<scene>]` lists the fonts a `text` shape's `font` can name,
 under where each was found: the font files in `fonts/` beside the scene,
 then the library's `fonts/` (`--fonts <dir>`, or `--library <dir>` for
-`<dir>/fonts`), then the faces installed on the Mac. Each line is the name
-`font` takes and the name a person reads. `liven outline <scene> <shape>`
+`<dir>/fonts`), then the faces built into Liven (IBM Plex Sans, Sans
+Condensed, Serif and Mono, every weight with its italic), then the faces
+installed on the Mac. Each line is the name `font` takes and the name a
+person reads. The built-in faces are IBM's, under the SIL Open Font
+License 1.1, whose text stands beside them as `LICENSE.txt`;
+`THIRD-PARTY-NOTICES.md` names them, and the app's About panel credits
+them. A built-in file copied into a `fonts/` folder carries the license
+with it, as `IBM-Plex-LICENSE.txt`. `liven outline <scene> <shape>`
 writes a `text` shape as a group of paths in the scene file, `<shape>` its
 `id` or its address (`shape[3]`); "Converting text to paths" below says
 what it writes and when it refuses. With `--pen` it writes instead the pen
@@ -176,8 +182,8 @@ the package, which is the `tug` look.
 Two looks are built in. `tug` is the Shorts' look and the one a scene that
 names no style gets, so their frames stay as posted. `liven` is the app's
 own: a near-black ground of dots at a pitch of 40, a palette of the system's
-colors, a softer shadow, and the system's bold face (`font = "system"`,
-which any style may write). A scene gets it by naming it,
+colors, a softer shadow, and IBM Plex Sans Bold (`font =
+"IBMPlexSans-Bold"`), the same face as `tug`'s. A scene gets it by naming it,
 `[style] name = "liven"`, and a `liven.toml` in the styles folder is read in
 its place.
 
@@ -186,7 +192,7 @@ its place.
 [palette]  <role> = "#rrggbb"; "<role>-dark" is the tone a page's folded corner takes
 [shadow]   dy, blur, alpha
 [motion]   flight, tuck, clear, move (seconds), spin (the take-off tilt, in resting tilts)
-[type]     font
+[type]     font (a face's PostScript name; IBM Plex Sans Bold by default, `system` for Apple's system bold)
 [gradient.<name>]  from, to | stops; angle | radial: a blend a path, rect or disc names as its color or stroke
 ```
 
@@ -2166,7 +2172,11 @@ no outline.
 #### Text and fonts
 
 A `text` is one line of type, as tall as its box. It is set in the style's
-face (`[type] font`) unless it names its own:
+face (`[type] font`) unless it names its own. Liven's content is set in IBM
+Plex, which is built in: both built-in looks set their type in Plex Sans
+Bold, and a face that cannot be found, the style's or a fallback's, is
+drawn in Plex Sans Bold too. Apple's system face (SF) is drawn only where a
+scene or a style asks for it by name, as `system`:
 
 ```toml
 [[shape]]
@@ -2180,16 +2190,23 @@ at = [640, 200]
 size = [1000, 140]
 ```
 
-`font` is looked for in three places, the nearest first: the font files in
+`font` is looked for in four places, the nearest first: the font files in
 `fonts/` beside the scene (`.ttf`, `.otf`, `.ttc`, `.otc`), then those in
-the library's `fonts/`, then the faces installed on the Mac. It takes a
+the library's `fonts/`, then the faces built into Liven, which are IBM
+Plex Sans, Sans Condensed, Serif and Mono in every weight with its italic,
+then the faces installed on the Mac. It takes a
 face's PostScript name (`Helvetica-Bold`), which is what `liven fonts`
 lists in its first column, or a family's name (`Helvetica`), which gives
-the family's regular face, or `system` for the system's bold. A font file
+the family's regular face, or `system` for the system's bold, Apple's SF,
+which nothing draws unless it is named. The built-in regular faces are
+`IBMPlexSans`, `IBMPlexMono` and `IBMPlexSerif-Regular`, and Sans
+Condensed's faces are named `IBMPlexSansCond-…`. A font file
 in either folder is used by the scene alone and installed nowhere, so a
-scene that keeps its font in `fonts/` beside it draws the same on any Mac;
-one that names a face of the Mac's draws only where that face is. A name
-none of the three has is refused, in words that name the three.
+scene that keeps its font in `fonts/` beside it draws the same on any Mac,
+as one in a built-in face does, the copy Liven carries winning over any
+the Mac has installed; one that names a face of the Mac's draws only where
+that face is. A name none of the four has is refused, in words that name
+the four.
 
 `case` sets the letters in capitals (`upper`), in small letters (`lower`),
 or with each word's first letter a capital and the rest as typed
@@ -2699,7 +2716,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     text's fields are Text and Color, then a Font section, then Fill,
     Stroke, Stroke Width, Cap, Join and Dash as a path has them. The Font
     section holds the family pop-up at full width, each family set in
-    itself under This Scene, Shared and On This Mac, with "Style's Face"
+    itself under This Scene, Shared, Built In and On This Mac, with "Style's Face"
     first, which takes `font` away; the typeface pop-up, the chosen
     family's faces by their style names, with the size beside it, which is
     the text's box height, the same number Arrange's Size shows; the case
@@ -3114,7 +3131,8 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   Scene" into the library, and "Update from Shared", offered where Shared
   has a member of that name that differs, copies Shared's over the
   scene's. A prop carries the pictures it names, to the same place beside
-  it, and a picture its note; each asks before replacing a file that
+  it, a picture its note, and a font its note and, for a built-in IBM Plex
+  file, IBM's license; each asks before replacing a file that
   differs, listing the files. A picture a prop names by a whole path, or
   one outside the prop's folder, stays where it is, and the bar says so.
 - **Using a prop.** Drag a prop from the Cast, or a prop's `.toml` from the
@@ -3353,7 +3371,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   saying which member it is and its picture as the Cast panel draws it:
   attached through the API, a file to read through Claude Code. An `@word`
   that names no member adds nothing. Typing `&` offers the fonts in the
-  same list, under This Scene, Shared and On This Mac: each face by the
+  same list, under This Scene, Shared, Built In and On This Mac: each face by the
   name a person reads, with its family and its first letters set in it.
   The chip shows that name, and what is sent is the name `font` takes
   (`&SnellRoundhand-Bold`); a sent prompt carries a line for each face it

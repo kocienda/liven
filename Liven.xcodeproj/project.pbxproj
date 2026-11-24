@@ -24,12 +24,15 @@
 		B1000001000000000000A00E /* ShapePane.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F00E /* ShapePane.swift */; };
 		B1000001000000000000A00F /* ArrangePane.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F00F /* ArrangePane.swift */; };
 		B1000001000000000000A04D /* BehaviorRows.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F04D /* BehaviorRows.swift */; };
+		B1000001000000000000A04E /* NarrationBlockView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F04E /* NarrationBlockView.swift */; };
+		B1000001000000000000A04F /* TimelineNarrationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F04F /* TimelineNarrationView.swift */; };
 		B1000001000000000000A030 /* NotePane.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F030 /* NotePane.swift */; };
 		B1000001000000000000A031 /* ActsPane.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F031 /* ActsPane.swift */; };
 		B1000001000000000000A032 /* SharedPanes.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F032 /* SharedPanes.swift */; };
 		B1000001000000000000A033 /* StylePane.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F033 /* StylePane.swift */; };
 		B1000001000000000000A010 /* AppIcon.icns in Resources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F010 /* AppIcon.icns */; };
 		B1000001000000000000A011 /* liven.md in Resources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F013 /* liven.md */; };
+		B1000001000000000000A050 /* THIRD-PARTY-NOTICES.md in Resources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F050 /* THIRD-PARTY-NOTICES.md */; };
 		B1000001000000000000A040 /* LibraryPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F040 /* LibraryPanel.swift */; };
 		B1000001000000000000A041 /* LibraryActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F041 /* LibraryActions.swift */; };
 		B1000001000000000000A042 /* PropPanes.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F042 /* PropPanes.swift */; };
@@ -59,6 +62,8 @@
 		B1000001000000000000F00E /* ShapePane.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShapePane.swift; sourceTree = "<group>"; };
 		B1000001000000000000F00F /* ArrangePane.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArrangePane.swift; sourceTree = "<group>"; };
 		B1000001000000000000F04D /* BehaviorRows.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BehaviorRows.swift; sourceTree = "<group>"; };
+		B1000001000000000000F04E /* NarrationBlockView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NarrationBlockView.swift; sourceTree = "<group>"; };
+		B1000001000000000000F04F /* TimelineNarrationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelineNarrationView.swift; sourceTree = "<group>"; };
 		B1000001000000000000F030 /* NotePane.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotePane.swift; sourceTree = "<group>"; };
 		B1000001000000000000F031 /* ActsPane.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActsPane.swift; sourceTree = "<group>"; };
 		B1000001000000000000F032 /* SharedPanes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedPanes.swift; sourceTree = "<group>"; };
@@ -67,6 +72,7 @@
 		B1000001000000000000F011 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		B1000001000000000000F012 /* icon.toml */ = {isa = PBXFileReference; lastKnownFileType = text; path = icon.toml; sourceTree = "<group>"; };
 		B1000001000000000000F013 /* liven.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; name = liven.md; path = docs/liven.md; sourceTree = SOURCE_ROOT; };
+		B1000001000000000000F050 /* THIRD-PARTY-NOTICES.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; name = "THIRD-PARTY-NOTICES.md"; path = "THIRD-PARTY-NOTICES.md"; sourceTree = SOURCE_ROOT; };
 		B1000001000000000000F040 /* LibraryPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryPanel.swift; sourceTree = "<group>"; };
 		B1000001000000000000F041 /* LibraryActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryActions.swift; sourceTree = "<group>"; };
 		B1000001000000000000F042 /* PropPanes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PropPanes.swift; sourceTree = "<group>"; };
@@ -108,6 +114,7 @@
 				B1000001000000000000F010 /* AppIcon.icns */,
 				B1000001000000000000F012 /* icon.toml */,
 				B1000001000000000000F013 /* liven.md */,
+				B1000001000000000000F050 /* THIRD-PARTY-NOTICES.md */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -138,6 +145,8 @@
 				B1000001000000000000F00E /* ShapePane.swift */,
 				B1000001000000000000F00F /* ArrangePane.swift */,
 				B1000001000000000000F04D /* BehaviorRows.swift */,
+				B1000001000000000000F04E /* NarrationBlockView.swift */,
+				B1000001000000000000F04F /* TimelineNarrationView.swift */,
 				B1000001000000000000F030 /* NotePane.swift */,
 				B1000001000000000000F031 /* ActsPane.swift */,
 				B1000001000000000000F032 /* SharedPanes.swift */,
@@ -223,6 +232,7 @@
 			files = (
 				B1000001000000000000A010 /* AppIcon.icns in Resources */,
 				B1000001000000000000A011 /* liven.md in Resources */,
+				B1000001000000000000A050 /* THIRD-PARTY-NOTICES.md in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -275,6 +285,8 @@
 				B1000001000000000000A00E /* ShapePane.swift in Sources */,
 				B1000001000000000000A00F /* ArrangePane.swift in Sources */,
 				B1000001000000000000A04D /* BehaviorRows.swift in Sources */,
+				B1000001000000000000A04E /* NarrationBlockView.swift in Sources */,
+				B1000001000000000000A04F /* TimelineNarrationView.swift in Sources */,
 				B1000001000000000000A030 /* NotePane.swift in Sources */,
 				B1000001000000000000A031 /* ActsPane.swift in Sources */,
 				B1000001000000000000A032 /* SharedPanes.swift in Sources */,

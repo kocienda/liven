@@ -294,7 +294,7 @@ final class StylingTests: XCTestCase {
         XCTAssertEqual(bold.face, "Bold")
         XCTAssertNil(Styling.missingFont("Menlo-Bold"))
         XCTAssertNil(Styling.face(of: "NoSuchFace-Bold"))
-        XCTAssertEqual(Styling.missingFont("NoSuchFace-Bold"), "This Mac has no font named NoSuchFace-Bold. It is drawn in the bold system font.")
+        XCTAssertEqual(Styling.missingFont("NoSuchFace-Bold"), "This Mac has no font named NoSuchFace-Bold. It is drawn in IBM Plex Sans Bold.")
         XCTAssertEqual(Styling.faces(of: "No Such Family").count, 0)
     }
 

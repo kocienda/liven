@@ -31,7 +31,8 @@ public extension Drawing {
         }
         ctx.setFillColor(CGColor(srgbRed: 0.5, green: 0.5, blue: 0.5, alpha: 1))
         ctx.fill(CGRect(x: 0, y: 0, width: sheetW, height: sheetH))
-        let font = CTFontCreateUIFontForLanguage(.system, 13, nil) ?? CTFontCreateWithName("Helvetica" as CFString, 13, nil)
+        // Labels are content, drawn into the picture, so they are set in the built-in Plex Sans, not the Mac's UI face.
+        let font = FontCatalog.builtIn(postScript: "IBMPlexSans")?.font(13) as CTFont? ?? FontCatalog.fallback(13) as CTFont
         let ink = CGColor(srgbRed: 0.08, green: 0.08, blue: 0.08, alpha: 1)
 
         for k in 0..<count {

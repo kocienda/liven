@@ -257,7 +257,7 @@ public struct FileWrite: Equatable {
 /// same name beside it. Making one writes nothing; `perform` does it.
 public struct PictureCopy: Equatable {
     public let name: String
-    /// The image first, then its note file where there is one to carry.
+    /// The image first, then its note file where there is one to carry, then a built-in font's license.
     public let files: [PropCopy.File]
     /// The files it would replace whose bytes differ from what would be written: what a caller asks about first.
     public let differing: [URL]
@@ -278,20 +278,25 @@ public struct PictureCopy: Equatable {
         self.init(file: image, into: folder)
     }
 
-    /// The copy of the font file at `font` into `folder`. It throws where `font` is not a font file that is there.
+    /// The copy of the font file at `font` into `folder`. A built-in IBM Plex file carries IBM's license with it, as
+    /// `IBM-Plex-LICENSE.txt` beside it, as the SIL Open Font License asks of every copy. It throws where `font` is
+    /// not a font file that is there.
     public init(font: URL, into folder: URL) throws {
         guard Cast.isFont(font), FileManager.default.fileExists(atPath: font.path), !Cast.faces(of: font).isEmpty else {
             throw LivenError("\(font.lastPathComponent) is not a font: a font is a font file that is there and reads")
         }
-        self.init(file: font, into: folder)
+        var license: URL?
+        if FontCatalog.isBuiltIn(file: font), let own = FontCatalog.builtInLicense, FileManager.default.fileExists(atPath: own.path) { license = own }
+        self.init(file: font, into: folder, license: license)
     }
 
-    private init(file image: URL, into folder: URL) {
+    private init(file image: URL, into folder: URL, license: URL? = nil) {
         var files = [PropCopy.File(from: image, to: folder.appendingPathComponent(image.lastPathComponent))]
         let note = Cast.noteFile(of: image)
         if FileManager.default.fileExists(atPath: note.path) {
             files.append(PropCopy.File(from: note, to: folder.appendingPathComponent(note.lastPathComponent)))
         }
+        if let license { files.append(PropCopy.File(from: license, to: folder.appendingPathComponent(FontCatalog.builtInLicenseName))) }
         self.name = image.deletingPathExtension().lastPathComponent
         self.files = files
         self.differing = PropCopy.differing(files)

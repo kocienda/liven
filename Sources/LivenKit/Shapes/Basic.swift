@@ -31,11 +31,10 @@ struct Window: Shape {
         Window.paint(ctx, w: f.w, h: f.h, radius: radius, bar: bar, fill: f.tint?.color?.flat ?? fill, shadow: false)
         if let numeral {
             let size = min(f.w, f.h - bar) * 0.5
-            let font = NSFont.systemFont(ofSize: size, weight: .black)
-            let rounded = font.fontDescriptor.withDesign(.rounded).flatMap { NSFont(descriptor: $0, size: size) } ?? font
+            let font = FontCatalog.fallback(size)
             ctx.saveGState()
             ctx.translateBy(x: 0, y: bar / 2)
-            drawWord(ctx, numeral, font: rounded, color: NSColor(cgColor: ink) ?? .black, left: 0, right: 0, size: size)
+            drawWord(ctx, numeral, font: font, color: NSColor(cgColor: ink) ?? .black, left: 0, right: 0, size: size)
             ctx.restoreGState()
         }
     }
@@ -198,7 +197,7 @@ struct Word: Shape, Outlined {
         type = { env.type($0) }
         if let name = try t.string("font") {
             guard let found = env.fontCatalog.face(named: name) else {
-                throw LivenError("\(t.here("font")): no font `\(name)` in `fonts/` beside the scene, in the library's `fonts/` or on this Mac (`liven fonts` lists them)")
+                throw LivenError("\(t.here("font")): no font `\(name)` in `fonts/` beside the scene, in the library's `fonts/`, built in or on this Mac (`liven fonts` lists them)")
             }
             face = found
         } else {

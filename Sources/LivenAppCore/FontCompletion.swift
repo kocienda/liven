@@ -7,7 +7,7 @@ import Foundation
 import LivenKit
 import Underling
 
-/// The `&` provider over the scene's `fonts/`, the library's and the Mac's faces.
+/// The `&` provider over the scene's `fonts/`, the library's, the faces built in and the Mac's.
 public final class FontCompletion: UnderlingCompletionProvider {
     /// `fonts/` beside the scene; nil for a window with no scene, which offers Shared and the Mac alone.
     public let beside: URL?
@@ -27,11 +27,12 @@ public final class FontCompletion: UnderlingCompletionProvider {
         switch place {
         case .scene: return CastList.Entry.Part.scene.rawValue
         case .library: return CastList.Entry.Part.shared.rawValue
+        case .builtIn: return "Built In"
         case .mac: return "On This Mac"
         }
     }
 
-    /// The Mac's faces, read once: there are a great many, and they do not change under a window.
+    /// The built-in faces and the Mac's, read once: there are a great many, and they do not change under a window.
     private static let mac: [FontCatalog.Face] = FontCatalog().faces.filter { named($0.name) }
 
     private let lock = NSLock()
@@ -50,8 +51,8 @@ public final class FontCompletion: UnderlingCompletionProvider {
         }.joined(separator: "\n\n")
     }
 
-    /// Every face `&` may name, each PostScript name once: the scene's, Shared's, then the Mac's, a nearer place's
-    /// face standing for a later one's of the same name, as the engine finds it.
+    /// Every face `&` may name, each PostScript name once: the scene's, Shared's, the built-in, then the Mac's, a
+    /// nearer place's face standing for a later one's of the same name, as the engine finds it.
     public func faces() -> [FontCatalog.Face] {
         lock.lock()
         defer { lock.unlock() }
@@ -120,6 +121,8 @@ public enum FontMentions {
             found = "found beside the scene, in `fonts/\(file ?? "")`"
         case .library:
             found = "found in Shared, in the library's `fonts/\(file ?? "")`, where the scene finds it too; take the font beside the scene for the scene to carry it"
+        case .builtIn:
+            found = "built into Liven, so the scene draws in it on every Mac"
         case .mac:
             found = "found on this Mac, so the scene draws in it only on a Mac that has it"
         }

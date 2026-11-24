@@ -113,10 +113,12 @@ public struct Style {
 
     public func type(_ size: Double) -> NSFont {
         if font == Style.systemFont { return NSFont.boldSystemFont(ofSize: size) }
-        return NSFont(name: font, size: size) ?? NSFont.boldSystemFont(ofSize: size)
+        if let face = FontCatalog.builtIn(postScript: font) { return face.font(size) }
+        return NSFont(name: font, size: size) ?? FontCatalog.fallback(size)
     }
 
-    /// The face a style names to be set in the system's own bold.
+    /// The face a style names to be set in the system's own bold: Apple's SF, which content is set in only where a
+    /// style or a shape names it.
     public static let systemFont = "system"
 
     /// The looks built into the package, which a scene names with no file: `tug`, the values written in this type,
@@ -125,7 +127,7 @@ public struct Style {
 
     /// `liven`, Liven's own look, as the keys a style file would write over this type's values: a neutral dark
     /// ground with a dot grid, the palette's roles in the system's own colors (the same role names as `tug`, so
-    /// every shape and every file draws in it), a softer shadow, and the system font.
+    /// every shape and every file draws in it), a softer shadow, and IBM Plex Sans Bold, built in.
     static let liven: [String: Any] = [
         "ground": ["color": "#1c1c1e", "line": "#3a3a3c", "pattern": "dots", "pitch": 40.0, "line_alpha": 0.7, "line_width": 1.5],
         "palette": [
@@ -134,7 +136,7 @@ public struct Style {
             "orange": "#ff9f0a", "yellow": "#ffd60a", "teal": "#40c8e0", "violet": "#bf5af2", "pink": "#ff375f",
         ],
         "shadow": ["dy": -8.0, "blur": 24.0, "alpha": 0.4],
-        "type": ["font": systemFont],
+        "type": ["font": FontCatalog.fallbackName],
     ]
 
     /// The style a scene is drawn in: the file `<name>.toml` in `dir` (or `name` as a path), under the scene's own

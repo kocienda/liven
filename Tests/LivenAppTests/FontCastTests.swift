@@ -49,20 +49,21 @@ final class FontCastTests: XCTestCase {
         XCTAssertEqual(fields[5].control, .choice(["center", "left", "right"], none: false))
         XCTAssertEqual(fields[5].fallback, "center")
 
-        // The Font section offers the scene's families, then the library's, then the Mac's, a face carried nearer
-        // not listed again further off.
+        // The Font section offers the scene's families, then the library's, then the built-in ones, then the Mac's, a
+        // face carried nearer not listed again further off.
         try font("SF-Mono-Bold.otf", into: Cast.fontsFolder(of: scene))
         try font("SF-Mono-Regular.otf", into: library.folder(.fonts))
         try font("SF-Mono-Bold.otf", into: library.folder(.fonts))
         let sections = FontFields.sections(FontCatalog(beside: Cast.fontsFolder(of: scene), library: library.folder(.fonts)))
-        XCTAssertEqual(sections.map(\.heading), ["This Scene", "Shared", "On This Mac"])
+        XCTAssertEqual(sections.map(\.heading), ["This Scene", "Shared", "Built In", "On This Mac"])
+        XCTAssertEqual(sections[2].families.map(\.name), ["IBM Plex Mono", "IBM Plex Sans", "IBM Plex Sans Condensed", "IBM Plex Serif"])
         XCTAssertEqual(sections[0].families.map(\.name), ["SF Mono"])
         XCTAssertEqual(sections[0].families[0].faces.map(\.name), ["SFMono-Bold"])
         XCTAssertEqual(sections[1].families[0].faces.map(\.name), ["SFMono-Regular"])
         let names = sections.flatMap(\.families).flatMap(\.faces).map(\.name)
         XCTAssertTrue(names.contains("Helvetica-Bold"))
         XCTAssertEqual(names.count, Set(names.map { $0.lowercased() }).count)
-        XCTAssertEqual(FontFields.sections(nil).map(\.heading), ["On This Mac"])
+        XCTAssertEqual(FontFields.sections(nil).map(\.heading), ["Built In", "On This Mac"])
 
         // The field writes the face's name on the shape, and Insert can start a line of text in a face.
         var file = try SceneFile(text: "size = [600, 200]\n\n[[shape]]\nkind = \"text\"\ntext = \"Hi\"\nat = [300, 100]\nsize = [200, 60]\n")
@@ -149,6 +150,40 @@ final class FontCastTests: XCTestCase {
         let again = try Cast.take("SF-Mono-Bold", into: scene, library: library)
         XCTAssertTrue(again.hasPrefix("This Scene already has `SF-Mono-Bold`, a font at `fonts/SF-Mono-Bold.otf`, which is the one used; nothing was copied."))
         XCTAssertTrue(again.hasSuffix("whose `font` is `SFMono-Bold`."))
+    }
+
+    func testABuiltInPlexFileCarriesIBMsLicenseWhereverItIsCopied() throws {
+        let plex = try XCTUnwrap(FontCatalog.builtInFolder).appendingPathComponent("IBMPlexSerif-Bold.otf")
+        try FileManager.default.createDirectory(at: Cast.fontsFolder(of: scene), withIntermediateDirectories: true)
+        let own = Cast.fontsFolder(of: scene).appendingPathComponent("IBMPlexSerif-Bold.otf")
+        try FileManager.default.copyItem(at: plex, to: own)
+
+        // Add to Shared carries the license beside it, under a name of its own.
+        let add = try library.add(font: own)
+        XCTAssertEqual(add.files.map(\.to.lastPathComponent), ["IBMPlexSerif-Bold.otf", "IBM-Plex-LICENSE.txt"])
+        try add.perform()
+        let shared = library.folder(.fonts).appendingPathComponent("IBM-Plex-LICENSE.txt")
+        XCTAssertTrue(FileManager.default.contentsEqual(atPath: shared.path, andPath: try XCTUnwrap(FontCatalog.builtInLicense).path))
+        XCTAssertEqual(library.members.map(\.name), ["IBMPlexSerif-Bold"], "the license is no member")
+
+        // Taking it beside another scene carries it again.
+        let other = scratch.appendingPathComponent("other/card.liven")
+        try FileManager.default.createDirectory(at: other.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try "size = [600, 200]\n".write(to: other, atomically: true, encoding: .utf8)
+        let answer = try Cast.take("IBMPlexSerif-Bold", into: other, library: library)
+        XCTAssertTrue(answer.hasPrefix("Took the font `IBMPlexSerif-Bold` from Shared: `fonts/IBMPlexSerif-Bold.otf`, `fonts/IBM-Plex-LICENSE.txt` beside the scene."), answer)
+
+        // A font file that is not Liven's own Plex carries nothing more.
+        let mono = try font("SF-Mono-Bold.otf", into: Cast.fontsFolder(of: scene))
+        XCTAssertEqual(try library.add(font: mono).files.map(\.to.lastPathComponent), ["SF-Mono-Bold.otf"])
+    }
+
+    func testTheAboutPanelCreditsPlexAndItsLicense() throws {
+        XCTAssertEqual(AboutCredits.all, [AboutCredits.plex])
+        XCTAssertEqual(AboutCredits.plex.line, "IBM Plex, © IBM Corp., licensed under the SIL Open Font License 1.1.")
+        XCTAssertTrue(AboutCredits.plex.line.contains(AboutCredits.plex.link))
+        let license = try XCTUnwrap(AboutCredits.plex.license)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: license.path))
     }
 
     func testADroppedFontFileJoinsAPartsFonts() throws {

@@ -2,19 +2,21 @@ import AppKit
 import CoreText
 
 /// The fonts a scene may name: the font files in `fonts/` beside the scene, then those in a library's `fonts/`, then
-/// the faces installed on the Mac, an earlier place's face winning over a later one's of the same name. A font file
-/// in either folder is registered for this process alone, so nothing is installed on the Mac, and its faces are
-/// made from the file itself, so the nearest file is the one drawn whatever else the process has registered.
+/// the faces built into Liven (IBM Plex, carried in the engine's resource bundle), then the faces installed on the
+/// Mac, an earlier place's face winning over a later one's of the same name. A font file in a folder or built in is
+/// registered for this process alone, so nothing is installed on the Mac, and its faces are made from the file
+/// itself, so the nearest file is the one drawn whatever else the process or the Mac has.
 public final class FontCatalog {
     /// Where a face was found, nearest first.
     public enum Place: String, CaseIterable {
-        case scene, library, mac
+        case scene, library, builtIn, mac
 
         /// The heading `liven fonts` lists a place's faces under.
         public var heading: String {
             switch self {
             case .scene: return "beside the scene"
             case .library: return "the library"
+            case .builtIn: return "built in"
             case .mac: return "this Mac"
             }
         }
@@ -27,7 +29,7 @@ public final class FontCatalog {
         public let family: String
         public let display: String
         public let place: Place
-        /// The font file, for a face carried in a `fonts/` folder; nil for one of the Mac's.
+        /// The font file, for a face carried in a `fonts/` folder or built in; nil for one of the Mac's.
         public let file: URL?
         /// The face's style name within its family: "Regular", "Bold Italic".
         public let style: String
@@ -67,6 +69,7 @@ public final class FontCatalog {
     public init(beside: URL? = nil, library: URL? = nil) {
         self.beside = beside
         self.library = library
+        _ = FontCatalog.builtIn
         var faces: [Face] = []
         var seen: Set<String> = []
         for (folder, place) in [(beside, Place.scene), (library, Place.library)] {
@@ -83,6 +86,85 @@ public final class FontCatalog {
             }
         }
         carried = faces
+    }
+
+    /// The name of the engine's resource bundle, as SwiftPM makes it: the package's name and the target's.
+    static let bundleName = "liven_LivenKit.bundle"
+
+    /// The folder of the built-in faces, `IBMPlex` in the engine's resource bundle, which stands beside the binary
+    /// for `liven` and a test, in `Contents/Resources` for the app, and beside the executable of any package that
+    /// builds the engine. Nil where no such bundle is found, which leaves nothing built in.
+    public static let builtInFolder: URL? = {
+        var bases: [URL] = []
+        if let r = Bundle.main.resourceURL { bases.append(r) }
+        bases.append(Bundle.main.bundleURL)
+        if let exe = Bundle.main.executableURL?.resolvingSymlinksInPath() { bases.append(exe.deletingLastPathComponent()) }
+        let own = Bundle(for: FontCatalog.self)
+        if let r = own.resourceURL { bases.append(r) }
+        bases.append(own.bundleURL.deletingLastPathComponent())
+        for base in bases {
+            let bundle = base.appendingPathComponent(bundleName, isDirectory: true)
+            guard let resources = Bundle(url: bundle)?.resourceURL else { continue }
+            let folder = resources.appendingPathComponent("IBMPlex", isDirectory: true)
+            var dir: ObjCBool = false
+            if FileManager.default.fileExists(atPath: folder.path, isDirectory: &dir), dir.boolValue { return folder.standardizedFileURL }
+        }
+        return nil
+    }()
+
+    /// IBM's license for the built-in faces, the SIL Open Font License 1.1 with IBM's copyright, beside them in the
+    /// bundle. Nil where nothing is built in.
+    public static var builtInLicense: URL? { builtInFolder?.appendingPathComponent("LICENSE.txt") }
+
+    /// The name the license takes beside a built-in font file copied into a `fonts/` folder, where a `LICENSE.txt`
+    /// of its own could already stand.
+    public static let builtInLicenseName = "IBM-Plex-LICENSE.txt"
+
+    /// Whether the font file at `file` is one of the built-in faces' files: one of that name in the bundle, with the
+    /// same bytes. Such a file carries its license wherever it is copied.
+    public static func isBuiltIn(file: URL) -> Bool {
+        guard let folder = builtInFolder else { return false }
+        let own = folder.appendingPathComponent(file.lastPathComponent)
+        return FileManager.default.fileExists(atPath: own.path) && FileManager.default.contentsEqual(atPath: own.path, andPath: file.path)
+    }
+
+    /// The built-in faces, each file registered for this process once and its faces made from the file, by file
+    /// name: Plex Sans, Sans Condensed, Serif and Mono, every weight with its italic.
+    public static let builtIn: [Face] = {
+        guard let folder = builtInFolder else { return [] }
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
+        var faces: [Face] = []
+        var seen: Set<String> = []
+        for name in names.sorted() where extensions.contains((name as NSString).pathExtension.lowercased()) {
+            let file = folder.appendingPathComponent(name)
+            register(file)
+            for face in FontCatalog.faces(in: file, place: .builtIn) where seen.insert(face.name.lowercased()).inserted { faces.append(face) }
+        }
+        return faces
+    }()
+
+    /// The built-in face whose PostScript name is `name`, or the regular face of the family of that name (its first
+    /// where it has none).
+    static func builtIn(named name: String) -> Face? {
+        func same(_ a: String) -> Bool { a.caseInsensitiveCompare(name) == .orderedSame }
+        if let face = builtIn.first(where: { same($0.name) }) { return face }
+        let family = builtIn.filter { same($0.family) }
+        return family.first(where: { $0.style == "Regular" }) ?? family.first
+    }
+
+    /// The built-in face whose PostScript name is exactly `name`, by any case; never a family's.
+    static func builtIn(postScript name: String) -> Face? {
+        builtIn.first { $0.name.caseInsensitiveCompare(name) == .orderedSame }
+    }
+
+    /// The face content is set in when the face it asks for is found nowhere, and what `[type] font` is in the
+    /// `liven` look: IBM Plex Sans Bold, built in. Apple's system face is content only when a scene names `system`.
+    public static let fallbackName = "IBMPlexSans-Bold"
+
+    /// The fallback face at a size, from the engine's own file. Only where the engine's resource bundle is missing
+    /// altogether, so nothing is built in, is the system's bold drawn instead, since a frame must have some face.
+    public static func fallback(_ size: Double) -> NSFont {
+        builtIn(postScript: fallbackName)?.font(size) ?? NSFont(name: fallbackName, size: size) ?? NSFont.boldSystemFont(ofSize: size)
     }
 
     /// The faces a font file holds, read from the file and registered nowhere: what a `font` may name once the file
@@ -104,8 +186,9 @@ public final class FontCatalog {
     }
 
     /// Whether a descriptor is no face of the Mac's: one of a file this process registered from a `fonts/` folder,
-    /// since another scene's carried font is not this scene's to name, or one whose file is gone, which is a font
-    /// registered from a folder since removed (Core Text keeps those for the life of the process).
+    /// since another scene's carried font is not this scene's to name, or a built-in one, which is listed in its own
+    /// place, or one whose file is gone, which is a font registered from a folder since removed (Core Text keeps
+    /// those for the life of the process).
     private static func isCarried(_ descriptor: CTFontDescriptor) -> Bool {
         isCarried(CTFontDescriptorCopyAttribute(descriptor, kCTFontURLAttribute) as? URL)
     }
@@ -132,8 +215,8 @@ public final class FontCatalog {
     }
 
     /// The face a `font` names: a PostScript name, or a family's name, which gives the family's regular face (its
-    /// first where it has no regular). The scene's folder is asked first, then the library's, then the Mac. Nil
-    /// where none has it.
+    /// first where it has no regular). The scene's folder is asked first, then the library's, then the faces built
+    /// in, then the Mac. Nil where none has it.
     public func face(named name: String) -> Face? {
         if name == FontCatalog.system {
             var face = Face(NSFont.boldSystemFont(ofSize: 12).fontDescriptor as CTFontDescriptor, place: .mac, file: nil)
@@ -147,25 +230,29 @@ public final class FontCatalog {
             let family = faces.filter { same($0.family) }
             if let face = family.first(where: { $0.style == "Regular" }) ?? family.first { return face }
         }
+        if let face = FontCatalog.builtIn(named: name) { return face }
         return FontCatalog.installed([kCTFontNameAttribute: name])
             ?? FontCatalog.installed([kCTFontFamilyNameAttribute: name, kCTFontStyleNameAttribute: "Regular"])
             ?? FontCatalog.installed([kCTFontFamilyNameAttribute: name])
     }
 
-    /// A style's face at a size: the carried face of that name where a folder has one, else the Mac's exactly as
-    /// `Style.type` makes it, and nil where neither has it, which is drawn in the system's bold. A face the process
-    /// registered from another scene's folder is not this scene's, so it is not found.
+    /// A style's face at a size: the carried face of that name where a folder has one, else the built-in one, else
+    /// the Mac's exactly as `Style.type` makes it, and nil where none has it, which is drawn in the fallback face,
+    /// Plex Sans Bold. `system` is the system's bold, the one way a style reaches SF. A face the process registered
+    /// from another scene's folder is not this scene's, so it is not found.
     public func styleFont(_ style: Style, _ size: Double) -> NSFont? {
         if style.font == Style.systemFont { return NSFont.boldSystemFont(ofSize: size) }
         if let face = carried.first(where: { $0.name.caseInsensitiveCompare(style.font) == .orderedSame }) { return face.font(size) }
+        if let face = FontCatalog.builtIn(postScript: style.font) { return face.font(size) }
         guard let font = NSFont(name: style.font, size: size), !FontCatalog.isCarried(CTFontCopyAttribute(font as CTFont, kCTFontURLAttribute) as? URL) else { return nil }
         return font
     }
 
-    /// Every face a scene may name, each PostScript name once: the scene's, the library's, then the Mac's by family
-    /// and name. The system's own hidden faces are left out.
+    /// Every face a scene may name, each PostScript name once: the scene's, the library's, those built in, then the
+    /// Mac's by family and name. The system's own hidden faces are left out.
     public var faces: [Face] {
         var seen = Set(carried.map { $0.name.lowercased() })
+        let builtIn = FontCatalog.builtIn.filter { seen.insert($0.name.lowercased()).inserted }
         let all = CTFontCollectionCreateMatchingFontDescriptors(CTFontCollectionCreateFromAvailableFonts(nil)) as? [CTFontDescriptor] ?? []
         var mac: [Face] = []
         for d in all where !FontCatalog.isCarried(d) {
@@ -173,7 +260,7 @@ public final class FontCatalog {
             mac.append(face)
         }
         mac.sort { ($0.family.lowercased(), $0.name.lowercased()) < ($1.family.lowercased(), $1.name.lowercased()) }
-        return carried + mac
+        return carried + builtIn + mac
     }
 
     /// `liven fonts`' lines: the faces under where each was found, nearest first, each with the name a `font` takes
@@ -183,13 +270,13 @@ public final class FontCatalog {
         for place in Place.allCases {
             let here = faces.filter { $0.place == place }
             guard !here.isEmpty else { continue }
-            let folder = here.first?.file.map { "  (\($0.deletingLastPathComponent().path))" } ?? ""
+            let folder = place == .builtIn ? "" : here.first?.file.map { "  (\($0.deletingLastPathComponent().path))" } ?? ""
             lines.append(place.heading + folder)
             for face in here {
                 lines.append("  \(face.name.padding(toLength: max(34, face.name.count), withPad: " ", startingAt: 0)) \(face.display)")
             }
         }
-        lines.append("a text shape's `font` takes a name of the first column, or a family's name for its regular face, or `\(system)`; with none it is set in the style's `[type] font`")
+        lines.append("a text shape's `font` takes a name of the first column, or a family's name for its regular face, or `\(system)` for Apple's system bold, which is drawn only where it is named; with none it is set in the style's `[type] font`, IBM Plex Sans Bold (`\(fallbackName)`) unless the style says otherwise, and a style's face found nowhere is drawn in that")
         return lines
     }
 }

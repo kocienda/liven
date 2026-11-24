@@ -160,6 +160,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         reopenAll()
     }
 
+    /// Liven ▸ About Liven: the standard panel, its credits the work Liven carries that is not its own, each with
+    /// its license linked to the full text, and the notices file the app carries.
+    @objc func showAbout(_ sender: Any?) {
+        let small = NSFont.systemFont(ofSize: NSFont.smallSystemFontSize)
+        let plain: [NSAttributedString.Key: Any] = [.font: small, .foregroundColor: NSColor.labelColor]
+        let credits = NSMutableAttributedString()
+        for credit in AboutCredits.all {
+            if credits.length > 0 { credits.append(NSAttributedString(string: "\n", attributes: plain)) }
+            let line = NSMutableAttributedString(string: credit.line, attributes: plain)
+            let range = (credit.line as NSString).range(of: credit.link)
+            if let license = credit.license, range.location != NSNotFound { line.addAttribute(.link, value: license, range: range) }
+            credits.append(line)
+        }
+        if let notices = AboutCredits.notices() {
+            credits.append(NSAttributedString(string: "\n", attributes: plain))
+            let line = NSMutableAttributedString(string: "Third-party notices", attributes: plain)
+            line.addAttribute(.link, value: notices, range: NSRange(location: 0, length: line.length))
+            credits.append(line)
+        }
+        let centered = NSMutableParagraphStyle()
+        centered.alignment = .center
+        credits.addAttribute(.paragraphStyle, value: centered, range: NSRange(location: 0, length: credits.length))
+        NSApp.orderFrontStandardAboutPanel(options: [.credits: credits])
+    }
+
     /// Liven ▸ Settings…: the one settings window, General and AI.
     @objc func showSettings(_ sender: Any?) {
         SettingsWindowController.shared.show()
@@ -232,7 +257,7 @@ enum MainMenu {
 
     @MainActor private static func appMenu() -> NSMenu {
         let m = NSMenu(title: "Liven")
-        m.addItem(item("About Liven", #selector(NSApplication.orderFrontStandardAboutPanel(_:))))
+        m.addItem(item("About Liven", #selector(AppDelegate.showAbout(_:))))
         m.addItem(.separator())
         m.addItem(item("Settings…", #selector(AppDelegate.showSettings(_:)), ","))
         m.addItem(.separator())

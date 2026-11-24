@@ -376,10 +376,10 @@ public enum Styling {
         return (family, face)
     }
 
-    /// What to say under a font the Mac does not have, which the engine draws in the bold system font without a
-    /// word; nil for one it has.
+    /// What to say under a font the Mac does not have, which the engine draws in the built-in Plex Sans Bold
+    /// without a word; nil for one it has.
     public static func missingFont(_ postScript: String) -> String? {
-        face(of: postScript) == nil ? "This Mac has no font named \(postScript). It is drawn in the bold system font." : nil
+        face(of: postScript) == nil ? "This Mac has no font named \(postScript). It is drawn in IBM Plex Sans Bold." : nil
     }
 
     // MARK: Save as New Style

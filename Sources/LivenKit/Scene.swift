@@ -210,8 +210,9 @@ public final class Scene: Drawing {
     /// The names `liven check` notes as saying nothing: a shape the scene file writes that has an act but no `id`,
     /// and an `id` or group name of one or two characters. A note, never a refusal: the scene draws as it is.
     let namingNotes: [String]
-    /// What `liven check` notes of the style's face when neither a `fonts/` folder nor the Mac has it: the type set
-    /// in it is drawn in the system's bold. A note, never a refusal; a `text` shape's own `font` is refused instead.
+    /// What `liven check` notes of the style's face when no `fonts/` folder, the built-in faces nor the Mac has it:
+    /// the type set in it is drawn in the built-in Plex Sans Bold. A note, never a refusal; a `text` shape's own
+    /// `font` is refused instead.
     let fontNote: String?
     /// True for a scene in which nothing moves: no shape or group it draws, a prop's included, flies, appears,
     /// moves, tucks, exits, blinks or types, none is a shape that moves while it stands (`Shape.moves`), and the
@@ -1082,7 +1083,7 @@ public final class Scene: Drawing {
         self.namingNotes = namingNotes
         let face = env.style.font
         fontNote = env.fontCatalog.styleFont(env.style, 12) != nil ? nil
-            : "note: no font `\(face)`, the style's, in `fonts/` beside the scene, in the library's `fonts/` or on this Mac; its type is drawn in the system's bold (the scene draws as it is)"
+            : "note: no font `\(face)`, the style's, in `fonts/` beside the scene, in the library's `fonts/`, built in or on this Mac; its type is drawn in IBM Plex Sans Bold (the scene draws as it is)"
 
         // A track is followed where it is drawn, so it may not itself be finding its place from a track: neither the
         // shape nor any group it is in travels along a named shape. That also keeps a thing off a track inside it.

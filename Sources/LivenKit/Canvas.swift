@@ -78,9 +78,9 @@ public final class Env {
         }
         return program
     }
-    /// The style's face at a size, which may be a font file the scene or the library carries; the system's bold
-    /// where nothing has it.
-    func type(_ size: Double) -> NSFont { fontCatalog.styleFont(style, size) ?? NSFont.boldSystemFont(ofSize: size) }
+    /// The style's face at a size, which may be a font file the scene or the library carries; the built-in Plex Sans
+    /// Bold where nothing has it.
+    func type(_ size: Double) -> NSFont { fontCatalog.styleFont(style, size) ?? FontCatalog.fallback(size) }
     /// True for `liven check`: a cell the bindings do not have is noted, not refused.
     public let lenient: Bool
     public var needs: Set<String> = []

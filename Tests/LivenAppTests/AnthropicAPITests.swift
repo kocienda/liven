@@ -437,7 +437,8 @@ final class AnthropicAPITests: XCTestCase {
         XCTAssertTrue(lines[1].hasPrefix("  SFMono-Bold "))
         XCTAssertTrue(lines[2].hasPrefix("the library"))
         XCTAssertTrue(lines[3].hasPrefix("  SFMono-Regular "))
-        XCTAssertEqual(lines[4], "this Mac")
+        XCTAssertEqual(lines[4], "built in")
+        XCTAssertTrue(lines.contains("this Mac"))
         XCTAssertTrue(lines.contains { $0.hasPrefix("  Helvetica-Bold ") })
         XCTAssertEqual(try String(contentsOf: scene, encoding: .utf8), original)
 

@@ -94,14 +94,97 @@ final class FontTests: XCTestCase {
         XCTAssertEqual(faces.prefix(2).map(\.name), ["SFMono-Bold", "SFMono-Regular"])
         XCTAssertEqual(faces.prefix(2).map(\.place), [.scene, .library])
         XCTAssertEqual(faces.filter { $0.name == "SFMono-Bold" }.count, 1)
-        XCTAssertTrue(faces.dropFirst(2).allSatisfy { $0.place == .mac && !$0.name.hasPrefix(".") })
+        let builtIn = faces.dropFirst(2).prefix { $0.place == .builtIn }
+        XCTAssertEqual(builtIn.count, 64)
+        XCTAssertTrue(faces.dropFirst(2 + builtIn.count).allSatisfy { $0.place == .mac && !$0.name.hasPrefix(".") })
         XCTAssertTrue(faces.contains { $0.name == "Helvetica-Bold" })
         let lines = FontCatalog.text(fonts: faces)
         XCTAssertEqual(lines[0], "beside the scene  (\(beside.standardizedFileURL.path))")
         XCTAssertEqual(lines[1], "  SFMono-Bold                        SF Mono Bold")
         XCTAssertEqual(lines[2], "the library  (\(library.standardizedFileURL.path))")
-        XCTAssertEqual(lines[4], "this Mac")
+        XCTAssertEqual(lines[4], "built in")
+        XCTAssertEqual(lines[5 + builtIn.count], "this Mac")
         XCTAssertTrue(try XCTUnwrap(lines.last).contains("`font` takes a name of the first column"))
+    }
+
+    /// Every built-in face may be written out as paths, IBM's license stands beside them, and a built-in file is
+    /// known by its name and its bytes, which is what makes a copy of one carry the license.
+    func testEveryBuiltInFaceMayBeWrittenOutAsPathsAndCarriesIBMsLicense() throws {
+        let folder = try XCTUnwrap(FontCatalog.builtInFolder)
+        let files = try FileManager.default.contentsOfDirectory(atPath: folder.path).filter { $0.hasSuffix(".otf") }.sorted()
+        XCTAssertEqual(files.count, 64)
+        // The Open Font License allows outlines to be written out: each file is Installable, so Convert to Paths and
+        // Convert to Pen Path both take it.
+        for face in FontCatalog.builtIn {
+            let font = face.font(12)
+            XCTAssertNil(FontEmbedding(font: font).refusal, face.name)
+            XCTAssertEqual(FontEmbedding(font: font), .installable, face.name)
+        }
+        XCTAssertEqual(FontCatalog.builtIn.count, 64)
+        // IBM's license, unedited, beside the files.
+        let license = try String(contentsOf: try XCTUnwrap(FontCatalog.builtInLicense), encoding: .utf8)
+        XCTAssertTrue(license.hasPrefix("Copyright © 2017 IBM Corp. with Reserved Font Name \"Plex\""))
+        XCTAssertTrue(license.contains("SIL OPEN FONT LICENSE Version 1.1"))
+        // A built-in file is known by its name and its bytes, wherever it stands.
+        let scratch = FileManager.default.temporaryDirectory.appendingPathComponent("liven-builtin-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: scratch) }
+        try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
+        let copy = scratch.appendingPathComponent("IBMPlexSans-Bold.otf")
+        try FileManager.default.copyItem(at: folder.appendingPathComponent("IBMPlexSans-Bold.otf"), to: copy)
+        XCTAssertTrue(FontCatalog.isBuiltIn(file: copy))
+        let changed = scratch.appendingPathComponent("IBMPlexSans-Regular.otf")
+        try FileManager.default.copyItem(at: folder.appendingPathComponent("IBMPlexSans-Bold.otf"), to: changed)
+        XCTAssertFalse(FontCatalog.isBuiltIn(file: changed), "the name alone is not enough")
+        XCTAssertFalse(FontCatalog.isBuiltIn(file: scratch.appendingPathComponent("Nope.otf")))
+    }
+
+    /// IBM Plex is built in: its four families, every weight with its italic, found by PostScript name or by family
+    /// from the engine's own bundle, between the library and the Mac, with IBM's license beside the files.
+    func testPlexIsBuiltInBetweenTheLibraryAndTheMac() throws {
+        let folder = try XCTUnwrap(FontCatalog.builtInFolder)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: folder.appendingPathComponent("LICENSE.txt").path))
+        XCTAssertEqual(FontCatalog.builtIn.count, 64)
+        XCTAssertEqual(Set(FontCatalog.builtIn.map(\.family)), ["IBM Plex Sans", "IBM Plex Sans Condensed", "IBM Plex Serif", "IBM Plex Mono"])
+        XCTAssertTrue(FontCatalog.builtIn.allSatisfy { $0.place == .builtIn && $0.file?.deletingLastPathComponent() == folder })
+
+        let catalog = FontCatalog()
+        let mono = try XCTUnwrap(catalog.face(named: "IBMPlexMono-Bold"))
+        XCTAssertEqual(mono.place, .builtIn)
+        XCTAssertEqual(mono.font(30).fontName, "IBMPlexMono-Bold")
+        XCTAssertEqual(catalog.face(named: "IBM Plex Mono")?.name, "IBMPlexMono")
+        XCTAssertEqual(catalog.face(named: "IBM Plex Serif")?.name, "IBMPlexSerif-Regular")
+        XCTAssertEqual(catalog.face(named: "IBMPlexSansCond-SmBldItalic")?.place, .builtIn)
+
+        // A style naming a built-in face is drawn in it, from the bundle's file.
+        let style = try Style.load(name: "liven", dir: nil, overrides: ["type": ["font": "IBMPlexSerif-Bold"]])
+        let serif = try XCTUnwrap(catalog.styleFont(style, 24))
+        XCTAssertEqual(serif.fontName, "IBMPlexSerif-Bold")
+        XCTAssertEqual((CTFontCopyAttribute(serif as CTFont, kCTFontURLAttribute) as? URL)?.deletingLastPathComponent().standardizedFileURL, folder)
+    }
+
+    /// The built-in Plex beats a copy of the same face installed on the Mac, so a scene draws the same everywhere; a
+    /// scene's or a library's own file of that face beats the built-in one.
+    func testAFolderBeatsTheBuiltInPlexAndTheBuiltInPlexBeatsTheMac() throws {
+        let bundled = try XCTUnwrap(FontCatalog.builtInFolder).appendingPathComponent("IBMPlexSans-Bold.otf")
+        let installed = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Fonts/IBMPlexSans-Bold.otf")
+        let bold = try XCTUnwrap(FontCatalog().face(named: "IBMPlexSans-Bold"))
+        XCTAssertEqual(bold.place, .builtIn)
+        XCTAssertEqual(bold.file, bundled)
+        if FileManager.default.fileExists(atPath: installed.path) {
+            // The Mac has it too, and it is listed once, as built in.
+            XCTAssertEqual(FontCatalog().faces.filter { $0.name == "IBMPlexSans-Bold" }.map(\.place), [.builtIn])
+        }
+
+        for (sub, place) in [("fonts", FontCatalog.Place.scene), ("library", .library)] {
+            let dir = folder.appendingPathComponent(sub, isDirectory: true)
+            try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            try FileManager.default.copyItem(at: bundled, to: dir.appendingPathComponent("IBMPlexSans-Bold.otf"))
+            let catalog = place == .scene ? FontCatalog(beside: dir) : FontCatalog(library: dir)
+            let face = try XCTUnwrap(catalog.face(named: "IBMPlexSans-Bold"))
+            XCTAssertEqual(face.place, place)
+            XCTAssertEqual(face.file?.deletingLastPathComponent(), dir.standardizedFileURL)
+            XCTAssertEqual(catalog.faces.filter { $0.name == "IBMPlexSans-Bold" }.map(\.place), [place])
+        }
     }
 
     /// A font file beside one scene is that scene's: another scene in the same process, with no such file, does not
@@ -168,12 +251,14 @@ final class FontTests: XCTestCase {
 
     func testAFontNothingHasIsRefusedOnAShapeAndNotedForTheStyle() throws {
         let refused = message { _ = try self.scene(self.word("font = \"NoSuchFace-Bold\"\n")) }
-        XCTAssertEqual(refused, "`shape[0].font`: no font `NoSuchFace-Bold` in `fonts/` beside the scene, in the library's `fonts/` or on this Mac (`liven fonts` lists them)")
+        XCTAssertEqual(refused, "`shape[0].font`: no font `NoSuchFace-Bold` in `fonts/` beside the scene, in the library's `fonts/`, built in or on this Mac (`liven fonts` lists them)")
 
-        // The style's face is drawn in the system's bold as it always was, and `check` now says so.
+        // A style's face found nowhere is drawn in the built-in Plex Sans Bold, never Apple's system face, and
+        // `check` says so; `system` still draws SF, for a style that names it.
         let styled = try scene(word(""), head: "[style]\ntype = { font = \"NoSuchFace-Bold\" }\n")
-        XCTAssertEqual(styled.summary.last, "note: no font `NoSuchFace-Bold`, the style's, in `fonts/` beside the scene, in the library's `fonts/` or on this Mac; its type is drawn in the system's bold (the scene draws as it is)")
-        XCTAssertEqual(try bytes(styled), try bytes(try scene(word(""), head: "[style]\ntype = { font = \"system\" }\n")))
+        XCTAssertEqual(styled.summary.last, "note: no font `NoSuchFace-Bold`, the style's, in `fonts/` beside the scene, in the library's `fonts/`, built in or on this Mac; its type is drawn in IBM Plex Sans Bold (the scene draws as it is)")
+        XCTAssertEqual(try bytes(styled), try bytes(try scene(word(""), head: "[style]\ntype = { font = \"IBMPlexSans-Bold\" }\n")))
+        XCTAssertNotEqual(try bytes(styled), try bytes(try scene(word(""), head: "[style]\ntype = { font = \"system\" }\n")))
         XCTAssertFalse(try scene(word(""), head: "[style]\ntype = { font = \"system\" }\n").summary.contains { $0.contains("no font") })
         XCTAssertFalse(try scene(word(""), head: "[style]\ntype = { font = \"Helvetica-Bold\" }\n").summary.contains { $0.contains("no font") })
     }

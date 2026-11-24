@@ -142,11 +142,8 @@ final class Pile: Drawing {
         return p
     }
 
-    let numeralFont: NSFont = {
-        let base = NSFont.systemFont(ofSize: 210, weight: .black)
-        let rounded = base.fontDescriptor.withDesign(.rounded).flatMap { NSFont(descriptor: $0, size: 210) }
-        return rounded ?? base
-    }()
+    /// The numerals are set in the built-in IBM Plex Sans Bold, like every face Liven draws content in by default.
+    let numeralFont: NSFont = FontCatalog.fallback(210)
 
     func draw(_ ctx: CGContext, _ i: Int, _ p: Pose, scale: Double) {
         ctx.saveGState()

@@ -1,6 +1,6 @@
 // What the inspector's Font section reads and writes for a text shape, with no window: the families it offers under
-// This Scene, Shared and On This Mac, a family's typefaces by style name, the face a chosen family writes, what a
-// written `font` shows as, and what the size field and the case and align segments write. The file holds one
+// This Scene, Shared, Built In and On This Mac, a family's typefaces by style name, the face a chosen family writes,
+// what a written `font` shows as, and what the size field and the case and align segments write. The file holds one
 // PostScript name in `font`, as it always did; the section only shows what that name means.
 
 import CoreText
@@ -30,15 +30,16 @@ public enum FontFields {
         switch place {
         case .scene: return "This Scene"
         case .library: return "Shared"
+        case .builtIn: return "Built In"
         case .mac: return "On This Mac"
         }
     }
 
-    /// The Mac's faces, listed once: they do not change while the app runs.
+    /// The built-in faces and the Mac's, listed once: they do not change while the app runs.
     private static let installed: [FontCatalog.Face] = FontCatalog().faces
 
-    /// The families a scene may name, under This Scene, Shared and On This Mac, a place with none left out. A face
-    /// the scene's folder or the library's carries is not listed again under the Mac.
+    /// The families a scene may name, under This Scene, Shared, Built In and On This Mac, a place with none left out.
+    /// A face the scene's folder or the library's carries is not listed again as built in or under the Mac.
     public static func sections(_ catalog: FontCatalog?) -> [Section] {
         let carried = catalog?.carried ?? []
         let have = Set(carried.map { $0.name.lowercased() })

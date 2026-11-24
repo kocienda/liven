@@ -32,9 +32,9 @@ final class FontCompletionTests: XCTestCase {
         try FileManager.default.copyItem(at: from, to: folder.appendingPathComponent(file))
     }
 
-    func testTheSectionsAreThisSceneSharedAndOnThisMac() {
+    func testTheSectionsAreThisSceneSharedBuiltInAndOnThisMac() {
         XCTAssertEqual(FontCompletion(scene: nil, library: nil).trigger, "&")
-        XCTAssertEqual(FontCompletion(scene: nil, library: nil).sections, ["This Scene", "Shared", "On This Mac"])
+        XCTAssertEqual(FontCompletion(scene: nil, library: nil).sections, ["This Scene", "Shared", "Built In", "On This Mac"])
     }
 
     func testAFaceIsOfferedByItsPostScriptNameUnderWhereItWasFound() throws {
@@ -50,6 +50,9 @@ final class FontCompletionTests: XCTestCase {
         let helvetica = try XCTUnwrap(items.first { $0.name == "Helvetica-Bold" })
         XCTAssertEqual(helvetica.section, "On This Mac")
         XCTAssertEqual(helvetica.title, "Helvetica Bold")
+        // Plex is built in, and offered there rather than under the Mac that may also have it.
+        XCTAssertEqual(items.first { $0.name == "IBMPlexSans-Bold" }?.section, "Built In")
+        XCTAssertEqual(items.first { $0.name == "IBMPlexMono" }?.section, "Built In")
         // Sections in order, each name once, and none that could not be typed after `&`.
         let order = items.map { fonts.sections.firstIndex(of: $0.section)! }
         XCTAssertEqual(order, order.sorted())
