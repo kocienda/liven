@@ -1,0 +1,211 @@
+import Foundation
+@testable import LivenAppCore
+import LivenKit
+import Underling
+import XCTest
+
+final class NarratingTests: XCTestCase {
+    private var folder: URL!
+    private var scene: URL!
+
+    private static let package = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+    /// The short take the recognizer is tested on.
+    private static let take = package.appendingPathComponent("Tests/UnderlingTests/Fixtures/example.wav")
+
+    /// What the take is heard as, here: a recognizer's answer given outright, so these tests need no speech model.
+    private static let heard: Transcribing.Hear = { url in
+        Narration(source: url.path, duration: 2, locale: "en-US",
+                  words: [.init("every", 0.1, 0.4), .init("scene", 0.5, 0.9), .init("starts", 1.0, 1.4), .init("here", 1.5, 1.9)])
+    }
+
+    private static let sceneText = """
+    size = [200, 100]
+    end = 2
+
+    [[shape]]
+    kind = "rect"
+    at = [100, 50]
+    size = [40, 20]
+
+    """
+
+    override func setUpWithError() throws {
+        folder = FileManager.default.temporaryDirectory.appendingPathComponent("narrating-\(UUID().uuidString)")
+        let elsewhere = folder.appendingPathComponent("elsewhere")
+        try FileManager.default.createDirectory(at: elsewhere, withIntermediateDirectories: true)
+        scene = folder.appendingPathComponent("s.liven")
+        try Self.sceneText.write(to: scene, atomically: true, encoding: .utf8)
+    }
+
+    override func tearDownWithError() throws {
+        try? FileManager.default.removeItem(at: folder)
+    }
+
+    private func attach(script text: String, named name: String = "script.txt") throws -> Attachment {
+        let url = folder.appendingPathComponent("elsewhere").appendingPathComponent(name)
+        try text.write(to: url, atomically: true, encoding: .utf8)
+        return Attachment(kind: .text, url: url)
+    }
+
+    private func attachTake(named name: String = "take.wav") throws -> Attachment {
+        let url = folder.appendingPathComponent("elsewhere").appendingPathComponent(name)
+        if !FileManager.default.fileExists(atPath: url.path) { try FileManager.default.copyItem(at: Self.take, to: url) }
+        return Attachment(kind: .audio, url: url)
+    }
+
+    private func text(_ url: URL) -> String? { try? String(contentsOf: url, encoding: .utf8) }
+    private var words: URL { FolderExport.wordsFile(for: scene) }
+    private var script: URL { Narrating.scriptFile(for: scene) }
+
+    // MARK: A script
+
+    func testASentScriptIsCopiedNamedAndEstimatedAsOneChangeAndUndoneAsOne() async throws {
+        let change = try await Narrating.change(scene: scene, text: Self.sceneText,
+                                                attachments: [try attach(script: "Every scene starts here.")], hear: Self.heard)
+        // Worked out, nothing written.
+        XCTAssertNil(text(words))
+        XCTAssertNil(text(script))
+        XCTAssertEqual(change.settings, NarrationSettings(script: "s.script.md"))
+        XCTAssertNil(change.take)
+        XCTAssertEqual(change.files.map(\.file), [script, words])
+        XCTAssertEqual(change.report, ["4 words of s.script.md, their times estimated at 150 words a minute until a take is heard"])
+
+        try change.perform()
+        XCTAssertEqual(text(script), "Every scene starts here.")
+        let made = try Narration.load(words)
+        XCTAssertTrue(made.estimated)
+        XCTAssertEqual(made.words.map(\.text), ["Every", "scene", "starts", "here."])
+        // A scene with no `[narration]` is given one, as an inline table among its own keys.
+        XCTAssertEqual(text(scene), Self.sceneText.replacingOccurrences(of: "end = 2\n", with: "end = 2\nnarration = { script = \"s.script.md\" }\n"))
+        let settings = try NarrationSettings.read(scene: scene)
+        XCTAssertEqual(settings, NarrationSettings(script: "s.script.md"))
+        // The scene still draws, now with its narration.
+        XCTAssertNoThrow(try loadDrawing(scene: scene))
+
+        try change.undo()
+        XCTAssertEqual(text(scene), Self.sceneText)
+        XCTAssertNil(text(script))
+        XCTAssertNil(text(words))
+    }
+
+    func testASceneRefusedForWantingItsWordsIsMendedByItsNarration() async throws {
+        // A beat that quotes a narration the scene does not have yet: the scene does not read until it has one.
+        let quoting = Self.sceneText.replacingOccurrences(of: "end = 2\n", with: "end = 2\n\n[beats]\nhere = { cue = \"starts here\", on = \"here\" }\n")
+        try quoting.write(to: scene, atomically: true, encoding: .utf8)
+        XCTAssertThrowsError(try loadDrawing(scene: scene))
+        let change = try await Narrating.change(scene: scene, text: quoting, attachments: [try attach(script: "Every scene starts here.")], hear: Self.heard)
+        try change.perform()
+        let drawn = try XCTUnwrap(try loadDrawing(scene: scene) as? Scene)
+        XCTAssertEqual(drawn.schedule.beats.first { $0.name == "here" }.map { $0.time > 0 }, true, "the beat lands on its word")
+        try change.undo()
+        XCTAssertEqual(text(scene), quoting)
+    }
+
+    func testASecondScriptStandsInForTheFirstWhoseFileStaysInTheFolder() async throws {
+        let before = Self.sceneText + "\n[narration]\nscript = \"old.txt\"\nrate = 120\n"
+        try before.write(to: scene, atomically: true, encoding: .utf8)
+        try "The old words.".write(to: folder.appendingPathComponent("old.txt"), atomically: true, encoding: .utf8)
+        let change = try await Narrating.change(scene: scene, text: before, attachments: [try attach(script: "New words, spoken slowly.")],
+                                                hear: Self.heard)
+        try change.perform()
+        XCTAssertEqual(text(scene), Self.sceneText + "\n[narration]\nscript = \"s.script.md\"\nrate = 120\n")
+        XCTAssertEqual(text(folder.appendingPathComponent("old.txt")), "The old words.")
+        XCTAssertEqual(change.report, ["4 words of s.script.md, their times estimated at 120 words a minute until a take is heard"])
+        // And another after it writes over the copy, which undo puts back.
+        let next = try await Narrating.change(scene: scene, text: text(scene)!, attachments: [try attach(script: "Third.", named: "third.md")],
+                                              hear: Self.heard)
+        XCTAssertNil(next.scene, "the scene already names the copy")
+        try next.perform()
+        XCTAssertEqual(text(script), "Third.")
+        try next.undo()
+        XCTAssertEqual(text(script), "New words, spoken slowly.")
+    }
+
+    // MARK: A take
+
+    func testASentTakeIsCopiedIntoAudioAndHeardAgainstTheScenesScript() async throws {
+        let first = try await Narrating.change(scene: scene, text: Self.sceneText, attachments: [try attach(script: "Every scene starts here.")],
+                                               hear: Self.heard)
+        try first.perform()
+        let change = try await Narrating.change(scene: scene, text: text(scene)!, attachments: [try attachTake()], hear: Self.heard)
+        let copied = folder.appendingPathComponent("audio/take.wav")
+        XCTAssertEqual(change.take, NarrationChange.TakeCopy(from: folder.appendingPathComponent("elsewhere/take.wav"), to: copied, copies: true))
+        XCTAssertEqual(change.settings, NarrationSettings(audio: "audio/take.wav", script: "s.script.md"))
+        XCTAssertEqual(change.report.first, "the words of s.script.md at the times heard in audio/take.wav: 4 paired, 0 not heard, 0 heard but not in the script")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: copied.path))
+
+        try change.perform()
+        XCTAssertTrue(FileManager.default.contentsEqual(atPath: copied.path, andPath: Self.take.path))
+        let made = try Narration.load(words)
+        XCTAssertFalse(made.estimated)
+        XCTAssertEqual(made.source, "audio/take.wav")
+        XCTAssertEqual(made.words.map(\.start), [0.1, 0.5, 1.0, 1.5])
+        XCTAssertEqual(try NarrationSettings.read(scene: scene), NarrationSettings(audio: "audio/take.wav", script: "s.script.md"))
+
+        try change.undo()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: copied.path))
+        XCTAssertTrue(try Narration.load(words).estimated, "the script's estimate is back")
+        XCTAssertEqual(try NarrationSettings.read(scene: scene), NarrationSettings(script: "s.script.md"))
+    }
+
+    func testATakeOfANameAlreadyTakenGoesBesideItAndTheSameTakeIsUsedWhereItIs() async throws {
+        let audio = folder.appendingPathComponent("audio")
+        try FileManager.default.createDirectory(at: audio, withIntermediateDirectories: true)
+        try Data("another recording".utf8).write(to: audio.appendingPathComponent("take.wav"))
+        let other = try await Narrating.change(scene: scene, text: Self.sceneText, attachments: [try attachTake()], hear: Self.heard)
+        XCTAssertEqual(other.take?.to.lastPathComponent, "take 2.wav")
+        XCTAssertEqual(other.settings.audio, "audio/take 2.wav")
+        try other.perform()
+        // The same bytes again: nothing is copied, and undo leaves the copy that was there.
+        let same = try await Narrating.change(scene: scene, text: text(scene)!, attachments: [try attachTake()], hear: Self.heard)
+        XCTAssertEqual(same.take?.to.lastPathComponent, "take 2.wav")
+        XCTAssertEqual(same.take?.copies, false)
+        try same.perform()
+        try same.undo()
+        XCTAssertTrue(FileManager.default.fileExists(atPath: audio.appendingPathComponent("take 2.wav").path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: audio.appendingPathComponent("take.wav").path))
+    }
+
+    func testATakeThatCannotBeHeardMakesNothing() async throws {
+        let deaf: Transcribing.Hear = { _ in throw LivenError("no speech model") }
+        do {
+            _ = try await Narrating.change(scene: scene, text: Self.sceneText, attachments: [try attachTake()], hear: deaf)
+            XCTFail("an unheard take made words")
+        } catch let unheard as Transcribing.Unheard {
+            XCTAssertEqual(unheard.description, "audio/take.wav could not be heard: no speech model")
+        }
+        XCTAssertNil(text(words))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: folder.appendingPathComponent("audio").path))
+        XCTAssertEqual(text(scene), Self.sceneText)
+    }
+
+    func testAChangeMadeOnAFileThatChangedSinceWritesNothing() async throws {
+        let change = try await Narrating.change(scene: scene, text: Self.sceneText, attachments: [try attach(script: "Every scene starts here."), try attachTake()],
+                                                hear: Self.heard)
+        try (Self.sceneText + "# changed\n").write(to: scene, atomically: true, encoding: .utf8)
+        XCTAssertThrowsError(try change.perform())
+        XCTAssertNil(text(words))
+        XCTAssertNil(text(script))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: folder.appendingPathComponent("audio/take.wav").path))
+    }
+
+    // MARK: The words, and what is said of them
+
+    func testTheExamplesWordsAreWhatTheOneWayOfMakingWordsMakes() async throws {
+        let example = Self.package.appendingPathComponent("Examples/narration.liven")
+        let settings = try XCTUnwrap(try NarrationSettings.read(scene: example))
+        let made = try await Transcribing.make(scene: example, settings: settings, hear: Self.heard)
+        XCTAssertEqual(made.narration, try Narration.load(FolderExport.wordsFile(for: example)))
+    }
+
+    func testOnlyAScriptOrATakeSetsTheNarrationAndTheReplySaysWhatItNowIs() async throws {
+        XCTAssertFalse(Narrating.narrates([Attachment(kind: .image, name: "a.png", path: "/tmp/a.png")]))
+        XCTAssertTrue(Narrating.narrates([Attachment(kind: .image, name: "a.png", path: "/tmp/a.png"), try attachTake()]))
+        let change = try await Narrating.change(scene: scene, text: Self.sceneText,
+                                                attachments: [try attach(script: "Every scene starts here today."), try attachTake()], hear: Self.heard)
+        let report = NarrationReport.text(change).components(separatedBy: "\n\n")
+        XCTAssertEqual(report.count, 2)
+        XCTAssertEqual(report[0], "The narration is now `audio/take.wav` and `s.script.md`. Wrote `s.words.json`: the words of s.script.md at the times heard in audio/take.wav: 4 paired, 1 not heard, 0 heard but not in the script.")
+        XCTAssertTrue(report[1].hasPrefix("- not heard in the take: \"today.\", given "), report[1])
+    }
+}

@@ -158,6 +158,13 @@ public struct NarrationWords: Equatable, Sendable {
 
     /// A time as the narration's refusals and listings write it: seconds to two places.
     public static func time(_ t: Double) -> String { String(format: "%.2f s", t) }
+
+    /// The place in these words of the word the beat `name`'s cue table lands on: what its `cue`, `on` and `nth`
+    /// pick, refused as the scene refuses it.
+    public func landing(ofBeat name: String, cue: [String: Any]) throws -> Int {
+        guard let table = try Table([name: cue], path: "beats").table(name) else { throw LivenError("beats.\(name) is not a cue") }
+        return try Cues.landing(of: table, in: self).word
+    }
 }
 
 /// What a scene's `[narration]` says: the take and the script the commands make the words file from, as paths from the
@@ -234,6 +241,12 @@ enum Cues {
 
     /// The time a beat's cue lands on.
     static func time(of cue: Table, in narration: NarrationWords) throws -> Double {
+        let (word, atEnd) = try landing(of: cue, in: narration)
+        return atEnd ? narration.words[word].end : narration.words[word].start
+    }
+
+    /// The word a beat's cue lands on, by its place in the narration, and whether on its end rather than its start.
+    static func landing(of cue: Table, in narration: NarrationWords) throws -> (word: Int, atEnd: Bool) {
         try cue.only(["cue", "on", "edge", "nth"])
         guard let quote = cue.values["cue"] as? String, !NarrationWords.comparableWords(quote).isEmpty else {
             throw LivenError("\(cue.here("cue")) is the words of the narration the beat lands on, as `cue = \"comes back as a picture\"`")
@@ -283,8 +296,7 @@ enum Cues {
         }
         // The k-th compared word of the quote is the k-th narration word in the match that has a letter or digit.
         let spoken = match.words.filter { !NarrationWords.comparable(narration.words[$0].text).isEmpty }
-        let word = narration.words[spoken[at]]
-        return atEnd ? word.end : word.start
+        return (spoken[at], atEnd)
     }
 
     static func times(_ n: Int) -> String { n == 2 ? "twice" : "\(n) times" }

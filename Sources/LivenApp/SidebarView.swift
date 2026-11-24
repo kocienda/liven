@@ -119,7 +119,8 @@ private final class SidebarEdge: NSView {
 
 /// The assistant's tab: the transcript, the status bar and the entry, top to bottom.
 final class AssistantView: NSView, NSTextViewDelegate {
-    var onSend: ((String) -> Void)?
+    /// A prompt to send: what is typed, and the files attached to it.
+    var onSend: ((String, [Attachment]) -> Void)?
     var onStop: (() -> Void)?
     var onOpenSettings: (() -> Void)?
     /// The chip was pressed: the scene's AI settings, in a sheet.
@@ -155,6 +156,7 @@ final class AssistantView: NSView, NSTextViewDelegate {
     private lazy var entry = UnderlingEntryView(textView: input, tokens: text.tokens)
     private let sendButton = SubmitButton()
     private let queueButton = SubmitButton()
+    private let attachButton = NSButton()
     private let queued = NSTextField(labelWithString: "")
     private let connection = AIChip()
     private let settingsButton = NSButton(title: "AI Settings…", target: nil, action: nil)
@@ -173,6 +175,18 @@ final class AssistantView: NSView, NSTextViewDelegate {
         input.onWalk = { [weak self] back in self?.walk(back: back) ?? false }
         // The window's undo manager is the document's, one step per saved change; typing is not one.
         input.allowsUndo = false
+        // A script or a take, dropped, pasted or chosen, stands on the entry until it is sent.
+        entry.accepting = { url in await Attaching.attachment(for: url) }
+        entry.onRefused = { [weak self] url in self?.refused(url) }
+        attachButton.isBordered = false
+        attachButton.imagePosition = .imageOnly
+        attachButton.image = NSImage(systemSymbolName: "paperclip", accessibilityDescription: "Attach")?
+            .withSymbolConfiguration(.init(pointSize: 13, weight: .regular))
+        attachButton.contentTintColor = .secondaryLabelColor
+        attachButton.toolTip = "Attach a script or a take"
+        attachButton.setAccessibilityLabel("Attach a script or a take")
+        attachButton.target = self
+        attachButton.action = #selector(chooseAttachments)
         sendButton.target = self
         sendButton.action = #selector(sendOrStop)
         queueButton.kind = .queue
@@ -198,11 +212,13 @@ final class AssistantView: NSView, NSTextViewDelegate {
         let menu = NSMenu(title: "Transcript")
         menu.addItem(withTitle: "Clear Transcript…", action: #selector(DocumentWindowController.clearTranscript(_:)), keyEquivalent: "")
         transcriptView.menu = menu
+        // A script or a take shows the scene's narration as it stands now, its words corrected in place.
+        transcriptView.attachmentBody = { [weak self] attachment in self?.narrationBody(for: attachment) }
 
         let rule = NSBox()
         rule.boxType = .separator
-        for v in [transcriptView, statusBar, rule, entry, settingsButton, queued, connection, queueButton, sendButton,
-                  setUp, setUpButton] as [NSView] {
+        for v in [transcriptView, statusBar, rule, entry, attachButton, settingsButton, queued, connection, queueButton,
+                  sendButton, setUp, setUpButton] as [NSView] {
             v.translatesAutoresizingMaskIntoConstraints = false
             addSubview(v)
         }
@@ -224,9 +240,11 @@ final class AssistantView: NSView, NSTextViewDelegate {
             sendButton.centerYAnchor.constraint(equalTo: bottomAnchor, constant: -Self.toolbarHeight / 2),
             queueButton.trailingAnchor.constraint(equalTo: sendButton.leadingAnchor, constant: -8),
             queueButton.centerYAnchor.constraint(equalTo: sendButton.centerYAnchor),
-            settingsButton.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 12),
+            attachButton.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 12),
+            attachButton.centerYAnchor.constraint(equalTo: sendButton.centerYAnchor),
+            settingsButton.leadingAnchor.constraint(equalTo: attachButton.trailingAnchor, constant: 8),
             settingsButton.centerYAnchor.constraint(equalTo: sendButton.centerYAnchor),
-            queued.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 12),
+            queued.leadingAnchor.constraint(equalTo: attachButton.trailingAnchor, constant: 8),
             queued.centerYAnchor.constraint(equalTo: sendButton.centerYAnchor),
             connection.centerXAnchor.constraint(equalTo: centerXAnchor).withPriority(.defaultLow),
             connection.centerYAnchor.constraint(equalTo: sendButton.centerYAnchor),
@@ -277,6 +295,7 @@ final class AssistantView: NSView, NSTextViewDelegate {
         sendButton.isEnabled = running || ready == true
         let unready = ready == false
         entry.isHidden = unready
+        attachButton.isHidden = unready
         sendButton.isHidden = unready
         connection.isHidden = unready
         setUp.isHidden = !unready
@@ -288,6 +307,40 @@ final class AssistantView: NSView, NSTextViewDelegate {
         settingsButton.isHidden = !failed || running || unready
         queued.isHidden = !settingsButton.isHidden
         showQueueButton()
+    }
+
+    /// The scene's narration as it stands, which every narration block shows; and a correction made in one, which
+    /// answers whether it was kept.
+    var narration: (() -> NarrationBlock?)?
+    var onCorrect: ((NarrationEdit) -> Bool)?
+    /// A word clicked into in a block, and a word a drag or Shift-click reached, by place.
+    var onPickWord: ((Int) -> Void)?
+    var onReachWord: ((Int) -> Void)?
+    /// The words selected, which every block outlines.
+    var wordsSelected: ClosedRange<Int>? {
+        didSet { for view in narrationBlocks.allObjects { view.chips.selected = wordsSelected } }
+    }
+    /// The narration blocks on show, each a view of the same words file.
+    private let narrationBlocks = NSHashTable<NarrationBlockView>.weakObjects()
+
+    /// The body under a script or a take: the narration block.
+    private func narrationBody(for attachment: Attachment) -> NSView? {
+        guard attachment.kind == .text || attachment.kind == .audio else { return nil }
+        let view = NarrationBlockView(tokens: text.tokens)
+        view.onEdit = { [weak self] edit in self?.onCorrect?(edit) ?? false }
+        view.onPick = { [weak self] i in self?.onPickWord?(i) }
+        view.onReach = { [weak self] i in self?.onReachWord?(i) }
+        view.chips.selected = wordsSelected
+        view.show(narration?())
+        narrationBlocks.add(view)
+        return view
+    }
+
+    /// The scene was read again: every narration block shows the words file as it is now.
+    func narrationChanged() {
+        guard narrationBlocks.count > 0 else { return }
+        let block = narration?()
+        for view in narrationBlocks.allObjects { view.show(block) }
     }
 
     /// A prompt went: the transcript follows its bottom again.
@@ -316,15 +369,30 @@ final class AssistantView: NSView, NSTextViewDelegate {
 
     @objc private func openSettings() { onOpenSettings?() }
 
-    /// Sends what is typed; while a request runs the window queues it behind that one. With nothing typed, or no
-    /// connection, it does nothing and the draft stays.
+    @objc private func chooseAttachments() { entry.chooseAttachments() }
+
+    /// A file the prompt does not take: the sheet says what it takes.
+    private func refused(_ url: URL) {
+        guard let window else { return NSSound.beep() }
+        let alert = NSAlert()
+        alert.messageText = "This file can’t be attached."
+        alert.informativeText = Attaching.refusal(url)
+        alert.beginSheetModal(for: window)
+    }
+
+    /// Sends what is typed, with what is attached; while a request runs the window queues the words behind that one,
+    /// and a prompt with attachments is not queued but waits on the entry. Attachments go with nothing typed, and set
+    /// the narration alone. With nothing typed or attached, or no connection, it does nothing and the draft stays.
     private func send() {
         let text = input.string.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty, running || ready == true else { return }
-        history.sent(text)
-        onHistory?(history)
+        guard !text.isEmpty || !entry.attachments.isEmpty, running || ready == true else { return }
+        if running, !entry.attachments.isEmpty { return NSSound.beep() }
+        if !text.isEmpty {
+            history.sent(text)
+            onHistory?(history)
+        }
         draft = ""
-        onSend?(text)
+        onSend?(text, entry.takeAttachments())
     }
 
     /// One step through the prompts sent before, the caret left on the edge it walked toward so the same key walks

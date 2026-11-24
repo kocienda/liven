@@ -167,6 +167,39 @@ open class UnderlingEntryTextView: NSTextView {
         return resigned
     }
 
+    // MARK: Files
+
+    /// Files dropped or pasted on the text: the host takes them and says true, or says false and the text view treats
+    /// them as its own. Nil takes none.
+    public var onFiles: (([URL]) -> Bool)?
+
+    /// The file URLs a pasteboard holds, if any.
+    static func files(on board: NSPasteboard) -> [URL] {
+        (board.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL]) ?? []
+    }
+
+    open override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
+        if onFiles != nil, !Self.files(on: sender.draggingPasteboard).isEmpty { return .copy }
+        return super.draggingEntered(sender)
+    }
+
+    open override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation {
+        if onFiles != nil, !Self.files(on: sender.draggingPasteboard).isEmpty { return .copy }
+        return super.draggingUpdated(sender)
+    }
+
+    open override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
+        let files = Self.files(on: sender.draggingPasteboard)
+        if !files.isEmpty, onFiles?(files) == true { return true }
+        return super.performDragOperation(sender)
+    }
+
+    open override func paste(_ sender: Any?) {
+        let files = Self.files(on: .general)
+        if !files.isEmpty, onFiles?(files) == true { return }
+        super.paste(sender)
+    }
+
     /// Delete just after a chip removes the whole chip, as one undo step.
     open override func deleteBackward(_ sender: Any?) {
         let caret = selectedRange()
@@ -397,6 +430,17 @@ public enum UnderlingEntrySizing {
 public final class UnderlingEntryView: NSView {
     public let textView: UnderlingEntryTextView
     public let scrollView = NSScrollView()
+    /// The attachments standing on the entry, a chip each above the text.
+    let attachmentRow: UnderlingAttachmentRowView
+    public private(set) var attachments = UnderlingAttachmentList()
+    /// What the host takes, and as what: a file's attachment, or nil to refuse it. Nil takes no files at all.
+    public var accepting: ((URL) async -> Attachment?)? {
+        didSet { textView.onFiles = accepting == nil ? nil : { [weak self] urls in self?.attach(urls); return true } }
+    }
+    /// The attachments changed: one was added or taken off.
+    public var onAttachments: (() -> Void)?
+    /// A file the host refused, with its URL, so the host may say why.
+    public var onRefused: ((URL) -> Void)?
     /// The rows it stands at when empty or short.
     public var restingLines = 5 { didSet { fit() } }
     /// The share of `hostHeight` it grows to before it scrolls.
@@ -409,6 +453,7 @@ public final class UnderlingEntryView: NSView {
 
     public init(textView: UnderlingEntryTextView = UnderlingEntryTextView(), tokens: UnderlingTokens = .standard) {
         self.textView = textView
+        attachmentRow = UnderlingAttachmentRowView(tokens: tokens)
         super.init(frame: .zero)
         translatesAutoresizingMaskIntoConstraints = false
         textView.tokens = tokens
@@ -431,16 +476,21 @@ public final class UnderlingEntryView: NSView {
         scrollView.borderType = .noBorder
         scrollView.drawsBackground = false
         scrollView.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(attachmentRow)
         addSubview(scrollView)
         height = scrollView.heightAnchor.constraint(equalToConstant: restingHeight)
         height.priority = .init(750)
         NSLayoutConstraint.activate([
+            attachmentRow.leadingAnchor.constraint(equalTo: leadingAnchor),
+            attachmentRow.trailingAnchor.constraint(equalTo: trailingAnchor),
+            attachmentRow.topAnchor.constraint(equalTo: topAnchor),
             scrollView.leadingAnchor.constraint(equalTo: leadingAnchor),
             scrollView.trailingAnchor.constraint(equalTo: trailingAnchor),
-            scrollView.topAnchor.constraint(equalTo: topAnchor),
+            scrollView.topAnchor.constraint(equalTo: attachmentRow.bottomAnchor),
             scrollView.bottomAnchor.constraint(equalTo: bottomAnchor),
             height,
         ])
+        attachmentRow.onRemove = { [weak self] id in self?.removeAttachment(id) }
         NotificationCenter.default.addObserver(self, selector: #selector(textChanged),
                                                name: NSText.didChangeNotification, object: textView)
     }
@@ -465,7 +515,68 @@ public final class UnderlingEntryView: NSView {
         textView.font = tokens.entry
         textView.insertionPointColor = tokens.text
         textView.restyle()
+        attachmentRow.show(attachments.items, tokens: tokens)
         fit()
+    }
+
+    // MARK: Attachments
+
+    /// Offers files to the host, each in turn; those it takes stand on the entry as chips, in the order given.
+    public func attach(_ urls: [URL]) {
+        guard let accepting else { return }
+        Task { @MainActor [weak self] in
+            for url in urls {
+                if let attachment = await accepting(url) {
+                    self?.add(attachment)
+                } else {
+                    self?.onRefused?(url)
+                }
+            }
+        }
+    }
+
+    /// Puts an attachment on the entry, as the host made it.
+    public func add(_ attachment: Attachment) {
+        guard attachments.add(attachment) else { return }
+        showAttachments()
+    }
+
+    /// Takes the attachment with this id off.
+    public func removeAttachment(_ id: UUID) {
+        attachments.remove(id)
+        showAttachments()
+    }
+
+    /// Takes every attachment off and gives them back: what a sent prompt carries.
+    public func takeAttachments() -> [Attachment] {
+        let taken = attachments.take()
+        showAttachments()
+        return taken
+    }
+
+    /// Puts these attachments on the entry in place of those there: a draft brought back.
+    public func setAttachments(_ items: [Attachment]) {
+        attachments = UnderlingAttachmentList(items)
+        showAttachments()
+    }
+
+    /// Asks the user for files to attach, in a sheet on the entry's window.
+    public func chooseAttachments() {
+        guard accepting != nil, let window else { return }
+        let panel = NSOpenPanel()
+        panel.allowsMultipleSelection = true
+        panel.canChooseDirectories = false
+        panel.prompt = "Attach"
+        panel.beginSheetModal(for: window) { [weak self] response in
+            guard response == .OK else { return }
+            self?.attach(panel.urls)
+        }
+    }
+
+    private func showAttachments() {
+        attachmentRow.show(attachments.items, tokens: textView.tokens)
+        needsLayout = true
+        onAttachments?()
     }
 
     /// Fits the entry to its text.

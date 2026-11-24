@@ -45,12 +45,13 @@ final class DataAppTests: XCTestCase {
         XCTAssertEqual(DataListing.rows(of: try loadDrawing(scene: examples.appendingPathComponent("chart.liven"))), [DataListing.Row(name: "team", detail: "5 rows · in the scene")])
     }
 
-    func testTheDataBesideTheSceneIsWatchedWhetherOrNotItIsThere() {
+    func testTheDataAndTheWordsBesideTheSceneAreWatchedWhetherOrNotTheyAreThere() {
         let scene = scratch.appendingPathComponent("s.liven")
         let options = Settings(UserDefaults(suiteName: "liven-data-\(UUID().uuidString)")!).options(for: scene)
         XCTAssertEqual(options.data, FolderExport.dataFile(for: scene))
+        XCTAssertEqual(options.words, FolderExport.wordsFile(for: scene))
         XCTAssertFalse(FileManager.default.fileExists(atPath: FolderExport.dataFile(for: scene).path))
-        XCTAssertEqual(options.watched, [FolderExport.bindingsFile(for: scene), FolderExport.dataFile(for: scene)])
+        XCTAssertEqual(options.watched, [FolderExport.bindingsFile(for: scene), FolderExport.dataFile(for: scene), FolderExport.wordsFile(for: scene)])
         XCTAssertEqual(OpenOptions().watched, [])
     }
 

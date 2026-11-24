@@ -546,16 +546,38 @@ final class Document: NSDocument {
 
     /// Sends the prompt about this scene, with what the user is looking at, through the chosen connection. The
     /// transcript takes what comes back as it arrives; `update` is told each time it changes. However it ends, the file
-    /// it left is read and the prompt is one undo step.
-    func send(_ prompt: String, context: PromptContext, update: @escaping () -> Void) {
+    /// it left is read and the prompt is one undo step. A script or a take attached to it makes the scene's narration
+    /// first, as an undo step of its own; with nothing typed, that is all the prompt does, and the model is not asked.
+    func send(_ prompt: String, attachments: [Attachment] = [], context: PromptContext, update: @escaping () -> Void) {
         guard prompting == nil, let url = fileURL else { return }
-        transcript.begin(prompt)
+        transcript.begin(prompt, attachments: attachments)
         promptUpdate = update
+        if Narrating.narrates(attachments) {
+            narrate(attachments, at: url) { [weak self] made in
+                guard let self else { return }
+                if made, !prompt.isEmpty { return self.ask(prompt, at: url, context: context, update: update) }
+                self.endTurn(made ? .finished : .failed(self.notice ?? "The narration was not set."), at: url, update: update)
+            }
+            return update()
+        }
+        ask(prompt, at: url, context: context, update: update)
+    }
+
+    /// The turn running ended without the model: what a prompt of attachments alone, or one whose narration failed,
+    /// comes to.
+    private func endTurn(_ outcome: Outcome, at url: URL, update: @escaping () -> Void) {
+        prompting = nil
+        promptUpdate = nil
+        transcript.finish(outcome)
+        keepTranscript()
+        update()
+    }
+
+    /// The prompt put to the model through the chosen connection, in the turn already begun.
+    private func ask(_ prompt: String, at url: URL, context: PromptContext, update: @escaping () -> Void) {
         let before = PromptUndo(before: (try? String(contentsOf: url, encoding: .utf8)) ?? "")
         guard let connection else {
-            transcript.finish(.failed("No AI connection is chosen."))
-            update()
-            return
+            return endTurn(.failed("No AI connection is chosen."), at: url, update: update)
         }
         // The conversation keeps the settings it begins with, whatever the defaults become.
         if sceneAI.begin(connection.kind, defaults: aiSettings(for: connection.kind)) {
@@ -595,6 +617,147 @@ final class Document: NSDocument {
         }
         // Told only now, with the request standing, so whoever hears it sees a request under way.
         update()
+    }
+
+    // MARK: narration
+
+    /// The narration the attachments make worked out off the main thread, the take heard where there is one, then
+    /// written as one undo step, its report added to the reply; `done` is told whether it was made. Stop cancels it
+    /// before anything is written. A scene that does not read is narrated from its file as it stands, since a beat
+    /// that quotes a narration the scene does not have yet is the very thing a narration mends.
+    private func narrate(_ attachments: [Attachment], at url: URL, done: @escaping (Bool) -> Void) {
+        guard let text = failure == nil ? scene?.file?.text : try? String(contentsOf: url, encoding: .utf8) else {
+            notice = "The narration was not set: the scene file could not be read."
+            return done(false)
+        }
+        prompting = Task { [weak self] in
+            let result: Result<NarrationChange, Error>
+            do { result = .success(try await Narrating.change(scene: url, text: text, attachments: attachments)) } catch { result = .failure(error) }
+            let cancelled = Task.isCancelled
+            DispatchQueue.main.async {
+                guard let self else { return }
+                if cancelled {
+                    self.prompting = nil
+                    self.promptUpdate = nil
+                    self.transcript.finish(.stopped)
+                    self.keepTranscript()
+                    return self.changed()
+                }
+                switch result {
+                case .success(let change):
+                    guard self.narrate(change, forward: true) else { return done(false) }
+                    self.recordNarration(change, forward: true)
+                    self.transcript.apply(.text(NarrationReport.text(change) + "\n\n"))
+                    done(true)
+                case .failure(let error):
+                    self.notice = "The narration was not set: \(error)"
+                    done(false)
+                }
+            }
+        }
+    }
+
+    /// The narration's change made, or undone where `forward` is false: checked against the text this document
+    /// holds, the files written or put back, then the scene's `[narration]` saved through the edit path, the files
+    /// going back where it cannot be. Answers whether it was made, putting why not under the canvas.
+    private func narrate(_ change: NarrationChange, forward: Bool) -> Bool {
+        let sceneChange = forward ? change.scene : change.scene?.reversed
+        do {
+            // A scene that does not read is checked against its file, and written as a file is.
+            let broken = failure != nil
+            if let sceneChange, broken {
+                try sceneChange.check()
+            } else if let sceneChange, scene?.file?.text != sceneChange.before {
+                throw LivenError("\(sceneChange.file.lastPathComponent) changed since it was read; nothing was changed")
+            }
+            if forward { try change.check() }
+            try forward ? change.writeFiles() : change.removeFiles()
+            if let sceneChange {
+                do {
+                    if broken { try sceneChange.write() } else { try take(sceneChange, as: change.name, recording: false) }
+                } catch {
+                    try? forward ? change.removeFiles() : change.writeFiles()
+                    throw error
+                }
+            }
+            reload()
+            notice = nil
+            changed()
+            return true
+        } catch {
+            notice = "\(change.name): \(error)"
+            changed()
+            return false
+        }
+    }
+
+    /// The narration on this document's undo stack, as one step; undoing it is void, with a notice, where a file
+    /// changed since.
+    private func recordNarration(_ change: NarrationChange, forward: Bool) {
+        let register = { [undoer] in
+            undoer.registerUndo(withTarget: self) { doc in
+                if doc.narrate(change, forward: !forward) { doc.recordNarration(change, forward: !forward) } else { doc.clearUndo() }
+            }
+        }
+        if undoer.isUndoing || undoer.isRedoing { return register() }
+        undoer.beginUndoGrouping()
+        register()
+        undoer.setActionName(change.name)
+        undoer.endUndoGrouping()
+    }
+
+    /// What a narration block shows now: the words file beside the scene and the beats of the scene file that land on
+    /// its words, both read as they stand. Nil for a prop.
+    var narrationBlock: NarrationBlock? {
+        guard let url = fileURL, !isProp else { return nil }
+        return NarrationBlock.read(scene: url, sceneText: try? String(contentsOf: url, encoding: .utf8))
+    }
+
+    /// A word corrected in a narration block: the words file written and the scene read again, as one undo step. A
+    /// scene the correction breaks, a cue whose word is gone, shows as any broken scene does, and undo mends it.
+    /// Answers whether the file was written.
+    func correct(_ edit: NarrationEdit) -> Bool {
+        guard let url = fileURL else { return false }
+        do {
+            guard let correction = try NarrationCorrection.make(edit, wordsFile: FolderExport.wordsFile(for: url)) else { return false }
+            guard correct(correction, forward: true) else { return false }
+            recordCorrection(correction, forward: true)
+            return true
+        } catch {
+            notice = "\(edit.name): \(error)"
+            changed()
+            return false
+        }
+    }
+
+    /// A correction written, or put back where `forward` is false, and the scene read again. Answers whether it was,
+    /// putting why not under the canvas.
+    private func correct(_ correction: NarrationCorrection, forward: Bool) -> Bool {
+        do {
+            try forward ? correction.perform() : correction.undo()
+            notice = nil
+            reload()
+            return true
+        } catch {
+            notice = "\(correction.name): \(error)"
+            changed()
+            return false
+        }
+    }
+
+    /// A correction on this document's undo stack, as one step; undoing it is void, with a notice, where the words
+    /// file changed since.
+    private func recordCorrection(_ correction: NarrationCorrection, forward: Bool) {
+        let register = { [undoer] in
+            undoer.registerUndo(withTarget: self) { doc in
+                if doc.correct(correction, forward: !forward) { doc.recordCorrection(correction, forward: !forward) } else { doc.clearUndo() }
+            }
+        }
+        if undoer.isUndoing || undoer.isRedoing { return register() }
+        undoer.beginUndoGrouping()
+        register()
+        undoer.setActionName(correction.name)
+        undoer.endUndoGrouping()
     }
 
     /// Stop: the request ends; whatever it already wrote stays, and undo takes it out.

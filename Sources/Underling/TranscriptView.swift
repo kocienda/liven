@@ -19,6 +19,10 @@ public final class UnderlingTranscriptView: NSView {
     public var connectionName = "AI"
     /// The user answered a tool call's ask: the call's id, and the id of the choice they made.
     public var onChoose: ((_ tool: String, _ choice: String) -> Void)?
+    /// What the host says after an attachment's name in its header; nil, or no answer, shows the kind's word.
+    public var attachmentDetail: ((Attachment) -> String?)?
+    /// The body the host draws under an attachment's header; nil, or no answer, leaves it its header alone.
+    public var attachmentBody: ((Attachment) -> NSView?)?
 
     private let scrollView = NSScrollView()
     private let list = FlippedView()
@@ -86,6 +90,8 @@ public final class UnderlingTranscriptView: NSView {
                 let user = UnderlingRowView(role: .user, tokens: tokens)
                 let reply = UnderlingRowView(role: .reply, tokens: tokens)
                 reply.onChoose = { [weak self] tool, choice in self?.onChoose?(tool, choice) }
+                user.attachmentDetail = { [weak self] in self?.attachmentDetail?($0) }
+                user.attachmentBody = { [weak self] in self?.attachmentBody?($0) }
                 for row in [user, reply] {
                     stack.addArrangedSubview(row)
                     row.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -(tokens.listInset + 12)).isActive = true
@@ -156,9 +162,13 @@ final class UnderlingRowView: NSView {
     private(set) var wave: UnderlingWaveView?
     private(set) var endLine: UnderlingEndLineView?
     private(set) var promptFoot: UnderlingPromptFootView?
+    private(set) var attachmentBlocks: [UnderlingAttachmentBlockView] = []
     private var failure: NSTextField?
     /// The user answered a tool call's ask.
     var onChoose: ((_ tool: String, _ choice: String) -> Void)?
+    /// The host's words after an attachment's name, and its body.
+    var attachmentDetail: ((Attachment) -> String?)?
+    var attachmentBody: ((Attachment) -> NSView?)?
 
     init(role: Role, tokens: UnderlingTokens) {
         self.role = role
@@ -218,8 +228,16 @@ final class UnderlingRowView: NSView {
         let view = UnderlingMarkdownView(tokens: tokens)
         view.setText(turn.prompt)
         view.flush()
+        // A prompt sent with attachments and no words shows the attachments alone.
+        view.isHidden = turn.prompt.isEmpty
         append(view)
         prompt = view
+        for attachment in turn.attachments {
+            let block = UnderlingAttachmentBlockView(attachment, detail: attachmentDetail?(attachment) ?? nil,
+                                                     body: attachmentBody?(attachment) ?? nil, tokens: tokens)
+            append(block)
+            attachmentBlocks.append(block)
+        }
         let foot = UnderlingPromptFootView(tokens: tokens)
         foot.show(copy: UnderlingRowText.copy(turn, user: true))
         append(foot, fill: false)

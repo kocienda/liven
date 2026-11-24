@@ -14,13 +14,14 @@
 // A template whose cells are bound so makes a scene that draws its real rects, not the lenient stand-ins.
 //
 // Save As… is the same copy from a scene to another place it names: the props it uses and their pictures into
-// `props/` beside the copy, its own pictures and bindings beside it, and a style named by a path named from the new
-// place, so the copy draws as the scene did. A `.toml` scene saved as `.liven` is the same text under the new name.
+// `props/` beside the copy, its own pictures, bindings, data and narration (the words file, the take and the script)
+// beside it, and a style named by a path named from the new place, so the copy draws as the scene did. A `.toml` scene saved as `.liven` is the same text under the new name.
 //
 // Either says first which files it would replace that differ, and which things it could not carry.
 
 import Foundation
 import LivenKit
+import Underling
 
 public struct TemplateCopy {
     /// The scene file to be written.
@@ -119,6 +120,17 @@ public struct TemplateCopy {
         if FileManager.default.fileExists(atPath: words.path) {
             files.append(PropCopy.File(from: words, to: FolderExport.wordsFile(for: scene)))
         }
+        // And the take and the script `[narration]` names, and the take or script the words were made from, read from
+        // the scene's own folder as `[data]`'s files are.
+        var narrated: [String] = []
+        if let narration = values["narration"] as? [String: Any] {
+            for key in ["audio", "script"] { if let path = narration[key] as? String { narrated.append(path) } }
+        }
+        if let source = (try? Narration.load(words))?.source, !source.hasPrefix("/") { narrated.append(source) }
+        let narration = PropCopy.carry(narrated.reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } },
+                                       from: source.deletingLastPathComponent(), to: scene.deletingLastPathComponent(), whose: "the scene's narration")
+        files += narration.files
+        left += narration.left
 
         // The style, where the copy has to name it another way or take its file along.
         var text: String?

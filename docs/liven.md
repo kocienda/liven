@@ -2962,6 +2962,56 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   and a cache of up to 1 GiB per window keeps the frames just ahead of the
   playhead, so a scene too heavy to draw at its rate plays smoothly once it has
   been drawn.
+- **Playing the take.** A scene whose words were heard in a take plays the
+  take with the picture: Play starts it at the playhead's time, and the take
+  is the clock while it plays, so the frame shown is the one for the time
+  the take has played and a late frame is skipped rather than the sound
+  held. Past the take's end the clock goes on as it does with no take. A
+  scrub pauses both; a loop starts both again at the start. Settings ▸
+  Timeline ▸ Sound mutes it.
+- **A script or a take on the prompt.** A text file or a sound file (or a
+  movie's sound) dropped or pasted onto the prompt entry, or chosen with its
+  paperclip, stands as a
+  chip above the text, with its name, its kind and a button to take it off.
+  Sending it makes it the scene's narration, as one undo step: a take is
+  copied into `audio/` beside the scene (as `<name> 2` where a different
+  file has the name), a script to `<scene>.script.md`, `[narration]` names
+  them, and the words file is made as `liven transcribe` makes it. A take
+  that cannot be heard writes nothing, and the turn says why. A scene that
+  does not read because a beat quotes words it has none of yet takes its
+  narration all the same, and reads once it has. A prompt sent
+  with its attachments asks the assistant once the narration is set; with
+  nothing typed, it sets the narration and asks nothing. A second take or
+  script takes the place of the first, and the older file is left in the
+  folder.
+- **The narration block.** Under the prompt that sent it, a script or a
+  take shows the scene's narration as the words file stands now, never a
+  copy: a line with the take's name and length, or the script's and that
+  its times are estimated; Play with the take's waveform; and the words as
+  chips, a word heard and not confirmed in the caution tone and a word a
+  beat lands on marked with the beat's name. A word is corrected in place,
+  as Phraso corrects one: the first click selects the whole word and a
+  second places the caret; Return and Escape keep the edit; Delete on the
+  whole word takes it out; a chip left empty is taken out; Tab and
+  Shift-Tab go word to word; a click in the gap between two words puts one
+  in, taking the pause between them or half the word before; Return on a
+  heard word confirms it. Each correction writes the words file as one undo
+  step and the scene is read again, so a correction that takes out a word a
+  beat quotes shows the scene's refusal until it is undone.
+- **The narration lane.** With the timeline's rows open and a narration
+  beside the scene, a lane under the ruler draws the take's waveform and
+  each word at its time, a cued beat tied to its word. A beat dragged along
+  the ruler snaps to the words' starts. Carried down onto a word on the
+  lane, it is written as a cue of that word: the fewest words, up to four,
+  that the narration says once, with `on` where the quote does not start
+  with the word, or the word with `nth`; a cued beat keeps its `edge`. A
+  cued beat dropped on no word, or nudged with the arrows, stays where its
+  word is, and the bar says to drag it onto another word.
+- **Selecting words.** A click on a word, in a block or on the lane, selects
+  it and puts the playhead on its start; a drag across the words, or
+  Shift-click, selects a run of them. The words selected are outlined in
+  the accent everywhere they are shown, and kept beside the canvas's
+  selection, so a shape and a phrase can be selected at once.
 - **Editing elsewhere.** The window watches the scene and every file it was
   drawn from (its style, its props, its pictures, its bindings) and redraws
   when one changes, at the time it was showing, playing if it was. A change
@@ -3119,7 +3169,8 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   A template carries its bindings both ways: Save as Template copies
   `<scene>.bind.json` to `templates/<name>.bind.json`, and New from Template
   copies the template's to the new scene's name, so a template whose cells
-  are bound makes a scene that draws its real rects. A template is saved as
+  are bound makes a scene that draws its real rects. Its data and its
+  narration, the words file, the take and the script, travel the same way. A template is saved as
   a `.liven` (a `.json` one stays `.json`), and a scene made from one is a
   `.liven`.
 - **Save Selection as Prop.** Arrange, "Save Selection as Prop…" asks for a
@@ -3198,8 +3249,8 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   is offered once to copy that file into place, and the memory is dropped
   whatever is answered.
 - **Save As.** File, "Save As…" (⇧⌘S) copies the scene to a new name and
-  place, as a `.liven` unless a `.toml` is typed, with the props, pictures
-  and bindings it draws from, and opens the copy in the window's place. The
+  place, as a `.liven` unless a `.toml` is typed, with the props, pictures,
+  bindings, data and narration (its words file, take and script) it draws from, and opens the copy in the window's place. The
   file it came from is left as it was. A `.toml` scene opened and edited
   stays a `.toml`.
 - **Exporting.** File, "Export Movie…" (⌘E), "Export Frames…" (⇧⌘E, a
@@ -3387,8 +3438,9 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     preset folders added, each with Install or Remove (and Forget), and
     Add Preset….
   - *Timeline:* the ruler's units, the onion skin's frames each side and the
-    frames between them, and what a drag snaps to: beats, acts' starts and
-    ends, the playhead. Open windows follow at once.
+    frames between them, what a drag snaps to: beats, acts' starts and
+    ends, the playhead, and Sound, whether a take plays with the scene.
+    Open windows follow at once.
   - *Export:* the format Export Movie starts on, and what Export Folder
     writes: movies, frames or stills.
   - *Assistant:* the transcript's text size, the prompt entry's text size,

@@ -38,7 +38,7 @@ final class SceneBindingsTests: XCTestCase {
         // as the scene's data beside it is.
         XCTAssertNil(try cell(options))
         let watched = Reload.watched(scene: scene, sources: nil, also: options.watched)
-        XCTAssertEqual(watched, [scene, beside, FolderExport.dataFile(for: scene)])
+        XCTAssertEqual(watched, [scene, beside, FolderExport.dataFile(for: scene), FolderExport.wordsFile(for: scene)])
         var detector = ChangeDetector(ChangeDetector.read(watched))
         // The file appearing is a change, seen once it has held for two readings.
         try FileManager.default.copyItem(at: elsewhere, to: beside)

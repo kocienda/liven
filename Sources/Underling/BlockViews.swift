@@ -183,7 +183,7 @@ final class UnderlingFoldClip: NSView {
 }
 
 /// Lays out a header over an optional band over a fold clip, filling the view.
-private func underlingStack(_ owner: NSView, _ views: [NSView]) -> NSStackView {
+func underlingStack(_ owner: NSView, _ views: [NSView]) -> NSStackView {
     let stack = NSStackView(views: views)
     stack.orientation = .vertical
     stack.alignment = .leading
@@ -199,7 +199,7 @@ private func underlingStack(_ owner: NSView, _ views: [NSView]) -> NSStackView {
     return stack
 }
 
-private func underlingHeaderRow(_ views: [NSView]) -> NSStackView {
+func underlingHeaderRow(_ views: [NSView]) -> NSStackView {
     let row = NSStackView(views: views)
     row.orientation = .horizontal
     row.alignment = .centerY
@@ -207,7 +207,7 @@ private func underlingHeaderRow(_ views: [NSView]) -> NSStackView {
     return row
 }
 
-private func underlingSpacer() -> NSView {
+func underlingSpacer() -> NSView {
     let spacer = NSView()
     spacer.setContentHuggingPriority(.init(1), for: .horizontal)
     spacer.setContentCompressionResistancePriority(.init(1), for: .horizontal)
@@ -215,7 +215,7 @@ private func underlingSpacer() -> NSView {
 }
 
 /// The leading inset of a body and a band: past the dot, under the header's words.
-private let underlingBodyInset: CGFloat = 15
+let underlingBodyInset: CGFloat = 15
 
 // MARK: - A tool call
 

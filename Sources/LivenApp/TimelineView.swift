@@ -74,6 +74,7 @@ final class TimelineView: NSView {
     private let loop = NSButton()
     private let zoom = NSSlider()
     private let ruler = TimelineRulerView()
+    private let narrationLane = TimelineNarrationView()
     private let names = TimelineNamesView()
     private let rows = NSScrollView()
     private let lanes = TimelineLanesView()
@@ -120,6 +121,7 @@ final class TimelineView: NSView {
         didSet {
             for v in [names, rows] as [NSView] { v.alphaValue = grayed ? 0.4 : 1 }
             ruler.grayed = grayed
+            narrationLane.grayed = grayed
         }
     }
     private let noteLabel = NSTextField(labelWithString: "")
@@ -221,7 +223,7 @@ final class TimelineView: NSView {
         rows.contentView.postsBoundsChangedNotifications = true
         NotificationCenter.default.addObserver(self, selector: #selector(scrolled), name: NSView.boundsDidChangeNotification, object: rows.contentView)
 
-        for v in [strip, ruler, names, rows, boundary] as [NSView] { addSubview(v) }
+        for v in [strip, ruler, narrationLane, names, rows, boundary] as [NSView] { addSubview(v) }
 
         ruler.onPress = { [weak self] x, phase in self?.rulerPressed(x: x, phase: phase) }
         ruler.onMarker = { [weak self] marker in
@@ -307,6 +309,45 @@ final class TimelineView: NSView {
             seenFolds.formUnion(folds)
             showRows()
         }
+    }
+
+    /// The scene's narration, as the lane under the ruler draws it while the rows show; nil for none, and no lane.
+    var narration: NarrationLane? {
+        get { narrationLane.lane }
+        set {
+            let shown = narrationLane.lane != nil
+            narrationLane.lane = newValue
+            if shown != (newValue != nil) { needsLayout = true }
+        }
+    }
+
+    /// Whether the pointer is over the narration's lane, where a beat dragged from the ruler is carried onto a word.
+    var pointerOnNarration: Bool {
+        guard !narrationLane.isHidden, let window else { return false }
+        let p = narrationLane.convert(window.mouseLocationOutsideOfEventStream, from: nil)
+        return narrationLane.bounds.contains(p)
+    }
+
+    /// The word a beat's drag is over, lit on the lane; nil for none.
+    var narrationTarget: Int? {
+        get { narrationLane.target }
+        set { narrationLane.target = newValue }
+    }
+
+    /// The words selected, outlined on the lane.
+    var wordsSelected: ClosedRange<Int>? {
+        get { narrationLane.selected }
+        set { narrationLane.selected = newValue }
+    }
+
+    /// A press on the lane, on a word or on none, with or without Shift; and a drag across it reaching a word.
+    var onWordPress: ((Int?, Bool) -> Void)? {
+        get { narrationLane.onPress }
+        set { narrationLane.onPress = newValue }
+    }
+    var onWordDrag: ((Int) -> Void)? {
+        get { narrationLane.onDrag }
+        set { narrationLane.onDrag = newValue }
     }
 
     /// The scene's beats, earliest first, as markers on the ruler and faint lines down the rows.
@@ -554,7 +595,11 @@ final class TimelineView: NSView {
         let noteWidth = min(noteLabel.frame.width, max(noteRight - noteLeft, 0))
         noteLabel.frame = NSRect(x: noteRight - noteWidth, y: (strip - noteLabel.frame.height) / 2, width: noteWidth, height: noteLabel.frame.height)
         self.ruler.frame = NSRect(x: 0, y: strip, width: w, height: folded ? max(bounds.height - strip, 0) : ruler)
-        let top = strip + ruler
+        // The narration's lane stands under the ruler while the rows show and the scene has words.
+        let laneHeight: CGFloat = folded || narrationLane.lane == nil ? 0 : CGFloat(NarrationLane.height)
+        narrationLane.isHidden = laneHeight == 0
+        narrationLane.frame = NSRect(x: 0, y: strip + ruler, width: w, height: laneHeight)
+        let top = strip + ruler + laneHeight
         names.frame = NSRect(x: 0, y: top, width: Self.namesWidth, height: max(bounds.height - top, 0))
         rows.frame = NSRect(x: Self.namesWidth, y: top, width: max(w - Self.namesWidth, 0), height: max(bounds.height - top, 0))
         boundary.frame = NSRect(x: 0, y: 0, width: w, height: 4)
@@ -571,6 +616,8 @@ final class TimelineView: NSView {
         self.ruler.left = rulerLeft
         self.ruler.right = folded ? CGFloat(TimelineHeights.foldedInset) : 0
         self.ruler.track = folded
+        narrationLane.scale = s
+        narrationLane.left = rulerLeft
         showPlayhead()
     }
 
@@ -579,10 +626,13 @@ final class TimelineView: NSView {
         ruler.playhead = t
         ruler.offset = rulerOffset
         lanes.playhead = t
+        narrationLane.playhead = t
+        narrationLane.offset = rulerOffset
     }
 
     @objc private func scrolled(_ note: Notification) {
         ruler.offset = rulerOffset
+        narrationLane.offset = rulerOffset
         names.offset = verticalOffset
     }
 

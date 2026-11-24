@@ -6,7 +6,9 @@
 // drawn off the main thread into a cache around the playhead bounded by bytes (`FrameCache`): the frame the screen
 // asks for one at a time (`FrameScheduler`), and the frames ahead of the playhead several at once, one a core
 // (`fillAhead`). A frame not ready in time is skipped rather than shown late. Scrubbing and stepping always end on
-// the exact frame asked for.
+// the exact frame asked for. Where the scene has a narration's take, Play starts it at the playhead's time and the
+// take's own clock drives the frames while it plays (`SoundClock`), so the picture cannot drift from the sound; a
+// scrub pauses both, and Play starts both again from where it left them.
 //
 // An export draws on the queue the screen's frames are drawn on, so the window waits its turn behind it; it draws
 // nothing ahead and plays nothing while the export's sheet is up.
@@ -26,9 +28,11 @@
 // its room: there is nothing to play or scrub. It is back in the redraw that follows the edit giving the scene an act.
 
 import AppKit
+import AVFoundation
 import LivenAppCore
 import LivenKit
 import QuartzCore
+import Underling
 import UniformTypeIdentifiers
 
 final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMenuItemValidation {
@@ -89,6 +93,9 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     private var loop = false
     private var clock: PlayClock?
     private var clockStart: CFTimeInterval = 0
+    /// The narration's take, playing with the scene, and the take's time when Play started it.
+    private var sound: AVAudioPlayer?
+    private var soundStart: Double?
     private var timer: Timer?
     /// Space, caught before the window has it: plays and pauses wherever the keyboard is, but in text.
     private var spaceMonitor: Any?
@@ -109,6 +116,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     private var exporting: ExportSheet?
     /// What is selected on the canvas, by address; resolved again against every new drawing.
     private var selection = Selection()
+    /// The words of the narration selected in a block or on the lane, kept beside the canvas's selection.
+    private var words = WordSelection()
     /// The act or beat the timeline selected beside the things, if one is (`TimelinePicking`): dropped by any other
     /// click, and resolved again against every new drawing.
     private var part: TimelinePart?
@@ -123,6 +132,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     private var drag: Drag?
     /// Why the drag under way writes nothing (a thing in motion), shown in the bar until the next press.
     private var hint: String?
+    /// The refusal a drag under way put in the bar, taken back if the drag goes on to somewhere it may land.
+    private var dragRefusal: String?
     /// The path whose points are edited on the canvas, as it stands at the playhead, and its anchors selected; nil
     /// outside point editing (`PointEditing`).
     private var editing: PointEditing.Target?
@@ -323,7 +334,16 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             self.pause()
             self.go(to: self.timeline.frame(at: time))
         }
-        prompt.onSend = { [weak self] text in self?.sendPrompt(text) }
+        prompt.onSend = { [weak self] text, attachments in self?.sendPrompt(text, attachments: attachments) }
+        prompt.narration = { [weak self] in self?.doc.narrationBlock }
+        prompt.onCorrect = { [weak self] edit in self?.doc.correct(edit) ?? false }
+        prompt.onPickWord = { [weak self] i in self?.pressWord(i, shift: false) }
+        prompt.onReachWord = { [weak self] i in self?.reachWord(i) }
+        timelineView.onWordPress = { [weak self] i, shift in
+            guard let self else { return }
+            if let i { self.pressWord(i, shift: shift) } else if !shift { self.words.clear(); self.showWords() }
+        }
+        timelineView.onWordDrag = { [weak self] i in self?.reachWord(i) }
         prompt.onStop = { [weak self] in self?.stopPrompt() }
         prompt.onOpenSettings = { SettingsWindowController.shared.show(pane: .ai) }
         prompt.onConfigure = { [weak self] in self?.configureAI() }
@@ -368,6 +388,9 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// the time this one was showing, and show or clear the bar. One still baking leaves the window as it is, with
     /// the bake's progress in the bar; it is taken when the bake is in, and plays then if Play was pressed meanwhile.
     func documentReloaded() {
+        prompt.narrationChanged()
+        words.resolve(count: doc.narrationBlock?.narration?.words.count ?? 0)
+        showWords()
         if doc.version != shown, let new = doc.scene?.drawing, Baking.shouldInstall(new) {
             let (f, wasPlaying) = Reload.playhead(frame: playhead, playing: playing, from: timeline,
                                                   to: Timeline(fps: new.env.fps, frames: new.frames))
@@ -436,19 +459,47 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             timelineView.beats = scene.schedule.beats
             timelineView.stills = scene.schedule.stills
             timelineView.goes = scene.schedule.goes
+            timelineView.narration = doc.fileURL.flatMap { NarrationLane.read(scene: $0, file: file) }
         } else if let pile = drawing?.pileSchedule {
             timelineView.graphs = { _ in [] }
             timelineView.sceneRows = PileTimeline.rows(pile)
             timelineView.beats = PileTimeline.markers(pile)
             timelineView.stills = []
             timelineView.goes = []
+            timelineView.narration = nil
         } else {
             timelineView.graphs = { _ in [] }
             timelineView.sceneRows = []
             timelineView.beats = []
             timelineView.stills = []
             timelineView.goes = []
+            timelineView.narration = nil
         }
+    }
+
+    // MARK: the words
+
+    /// A word pressed in a block or on the lane: it alone selected, or with Shift the selection reached to it; and
+    /// without Shift the playhead put on its start.
+    private func pressWord(_ i: Int, shift: Bool) {
+        words.press(i, shift: shift)
+        showWords()
+        guard !shift, let narration = doc.narrationBlock?.narration,
+              let f = WordSelection.playhead(onWord: i, of: narration, in: timeline), drawing != nil else { return }
+        pause()
+        go(to: f)
+    }
+
+    /// A drag or Shift-click reached word `i`.
+    private func reachWord(_ i: Int) {
+        words.drag(to: i)
+        showWords()
+    }
+
+    /// The words selected, outlined in every block and on the lane.
+    private func showWords() {
+        prompt.wordsSelected = words.range
+        timelineView.wordsSelected = words.range
     }
 
     /// The times of the pile on screen; nil for a scene of shapes and acts.
@@ -1080,8 +1131,14 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
                 tell(refusal.message)
                 restoreTimeline()
             }
+            dragRefusal = refusal.message
         case .success(let edit):
             pending = edit
+            // A drag refused on its way and then let through, as a cued beat carried onto the lane is, says no more.
+            if let said = dragRefusal {
+                dragRefusal = nil
+                if hint == said { tell(nil) }
+            }
             guard let drawn = doc.preview(edit, at: timeline.time(of: playhead)) else { return }
             let time = timeline.time(of: playhead)
             if let image = try? drawn.drawing.image(at: time, panels: []) {
@@ -1119,9 +1176,11 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         case .go(let k): from = timelineView.goes.first { $0.index == k }?.time ?? 0
         case .end: from = drawing.until
         }
-        let targets = TimelineSnapping.targets(rows: timelineView.sceneRows, beats: beats.filter { marker != .beat($0.name) },
+        var targets = TimelineSnapping.targets(rows: timelineView.sceneRows, beats: beats.filter { marker != .beat($0.name) },
                                                playhead: timeline.time(of: playhead), end: marker == .end ? 0 : drawing.until, except: nil,
                                                kinds: Settings().snapping)
+        // A beat snaps to the words of the narration too.
+        if case .beat = marker, pile == nil, let lane = timelineView.narration { targets = Array(Set(targets + lane.targets)).sorted() }
         markerDrag = (marker, from, targets)
     }
 
@@ -1131,8 +1190,10 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         guard let held = markerDrag else { return }
         if ended {
             timelineView.previewLength(nil)
+            timelineView.narrationTarget = nil
             savePending()
             markerDrag = nil
+            dragRefusal = nil
             return
         }
         guard let file = doc.scene?.file else { return }
@@ -1141,7 +1202,16 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         timelineView.guide = s.guide
         switch held.marker {
         case .beat(let name):
-            if let pile { showDragged(PileTimeline.moveMarker(name, to: s.time, schedule: pile)) } else { showDragged(TimelineBeats.move(name, to: s.time, in: file)) }
+            if let pile {
+                showDragged(PileTimeline.moveMarker(name, to: s.time, schedule: pile))
+            } else if let lane = timelineView.narration {
+                // Carried down onto a word, the beat is cued on it.
+                let onLane = timelineView.pointerOnNarration
+                timelineView.narrationTarget = lane.target(at: s.time, onLane: onLane)
+                showDragged(lane.drop(name, at: s.time, onLane: onLane, in: file))
+            } else {
+                showDragged(TimelineBeats.move(name, to: s.time, in: file))
+            }
         case .still(let name): showDragged(Stills.move(name, by: s.time - held.from, in: file))
         case .go(let k): showDragged(Goes.move(k, by: s.time - held.from, in: file))
         case .end: showDragged(TimelineBeats.moveEnd(by: s.time - held.from, from: held.from, in: file))
@@ -1766,6 +1836,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         if !loop && playhead == timeline.last { go(to: 0) }
         clock = PlayClock(timeline: timeline, start: playhead, loop: loop)
         clockStart = CACurrentMediaTime()
+        startSound()
         let timer = Timer(timeInterval: Self.tick, repeats: true) { [weak self] _ in self?.advance() }
         RunLoop.main.add(timer, forMode: .common)
         self.timer = timer
@@ -1778,6 +1849,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         timer?.invalidate()
         timer = nil
         clock = nil
+        stopSound()
         updateTransport()
         // The inspector held still while the scene played: it catches up with where the playhead stopped.
         if wasPlaying {
@@ -1793,9 +1865,34 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// One look at the clock while playing.
     private func advance() {
         guard let clock else { return }
-        let (f, ended) = clock.frame(elapsed: CACurrentMediaTime() - clockStart)
+        let playing = sound?.isPlaying == true ? sound?.currentTime : nil
+        let (f, ended) = SoundClock(clock: clock, takeStart: soundStart).frame(takeTime: playing, wall: CACurrentMediaTime() - clockStart)
+        if loop, f < playhead {
+            // Round to the start again: the clock and the take begin there afresh.
+            self.clock = PlayClock(timeline: clock.timeline, start: f, loop: loop)
+            clockStart = CACurrentMediaTime()
+            go(to: f)
+            return startSound()
+        }
         if f != playhead { go(to: f) }
         if ended { pause() }
+    }
+
+    /// The narration's take started at the playhead's time, where there is one, it is not muted and the playhead is
+    /// within it; its own clock then drives the frames.
+    private func startSound() {
+        stopSound()
+        guard !Settings().narrationMuted, let url = doc.narrationBlock?.take else { return }
+        if sound?.url != url { sound = try? AVAudioPlayer(contentsOf: url) }
+        guard let sound, let t = SoundClock.takeTime(of: playhead, in: timeline, takeLength: sound.duration) else { return }
+        sound.currentTime = t
+        guard sound.play() else { return }
+        soundStart = t
+    }
+
+    private func stopSound() {
+        sound?.stop()
+        soundStart = nil
     }
 
     // MARK: the Playback menu
@@ -1810,6 +1907,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             // The clock restarts from here, under the new rule.
             self.clock = PlayClock(timeline: clock.timeline, start: playhead, loop: loop)
             clockStart = CACurrentMediaTime()
+            startSound()
         }
         updateTransport()
     }
@@ -2124,8 +2222,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         }
     }
 
-    /// A prompt sent while a request runs waits its turn behind it.
-    private func sendPrompt(_ text: String) {
+    /// A prompt sent while a request runs waits its turn behind it; one with attachments is never queued.
+    private func sendPrompt(_ text: String, attachments: [Attachment] = []) {
         if doc.isPrompting {
             queue.add(text)
             showPrompt()
@@ -2138,7 +2236,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             context.motions = MotionMentions.definitions(in: text, catalog: completion.catalog, behaviors: completion.behaviors, frame: frame)
         }
         if let fonts = fontCompletion { context.fonts = FontMentions.definitions(in: text, fonts: fonts) }
-        doc.send(text, context: context) { [weak self] in self?.showPrompt() }
+        doc.send(text, attachments: attachments, context: context) { [weak self] in self?.showPrompt() }
     }
 
     /// The prompt's completions, made again as the scene or the library changes: `!` over the scene's moves and

@@ -20,8 +20,8 @@ public struct Transcript: Codable, Equatable, Sendable {
     }
 
     /// Starts a turn for a prompt just sent.
-    public mutating func begin(_ prompt: String, at sent: Date = Date()) {
-        turns.append(Turn(prompt: prompt, sent: sent))
+    public mutating func begin(_ prompt: String, attachments: [Attachment] = [], at sent: Date = Date()) {
+        turns.append(Turn(prompt: prompt, attachments: attachments, sent: sent))
     }
 
     /// What the connection reported, taken into the turn running; nothing once it has ended.
@@ -42,6 +42,8 @@ public struct Turn: Codable, Equatable, Identifiable, Sendable {
     public var id: UUID
     /// What the user sent, as they typed it.
     public var prompt: String
+    /// The files the user attached to the prompt, in the order they were attached.
+    public var attachments: [Attachment]
     /// When the user sent it.
     public var sent: Date
     /// The reply, as blocks in the order they arrived.
@@ -61,11 +63,12 @@ public struct Turn: Codable, Equatable, Identifiable, Sendable {
     /// The model that answered, as the connection names it ("claude-opus-5-5"); nil when it names none.
     public var model: String?
 
-    public init(id: UUID = UUID(), prompt: String, sent: Date, blocks: [Block] = [], start: Date? = nil,
-                end: Date? = nil, tokens: Int? = nil, context: Int? = nil, window: Int? = nil, outcome: Outcome? = nil,
-                model: String? = nil) {
+    public init(id: UUID = UUID(), prompt: String, attachments: [Attachment] = [], sent: Date, blocks: [Block] = [],
+                start: Date? = nil, end: Date? = nil, tokens: Int? = nil, context: Int? = nil, window: Int? = nil,
+                outcome: Outcome? = nil, model: String? = nil) {
         self.id = id
         self.prompt = prompt
+        self.attachments = attachments
         self.sent = sent
         self.blocks = blocks
         self.start = start ?? sent
@@ -78,6 +81,27 @@ public struct Turn: Codable, Equatable, Identifiable, Sendable {
     }
 
     public var isRunning: Bool { outcome == nil }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, prompt, attachments, sent, blocks, start, end, tokens, context, window, outcome, model
+    }
+
+    /// A turn kept before attachments were is read with none.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(UUID.self, forKey: .id)
+        prompt = try c.decode(String.self, forKey: .prompt)
+        attachments = try c.decodeIfPresent([Attachment].self, forKey: .attachments) ?? []
+        sent = try c.decode(Date.self, forKey: .sent)
+        blocks = try c.decode([Block].self, forKey: .blocks)
+        start = try c.decode(Date.self, forKey: .start)
+        end = try c.decodeIfPresent(Date.self, forKey: .end)
+        tokens = try c.decodeIfPresent(Int.self, forKey: .tokens)
+        context = try c.decodeIfPresent(Int.self, forKey: .context)
+        window = try c.decodeIfPresent(Int.self, forKey: .window)
+        outcome = try c.decodeIfPresent(Outcome.self, forKey: .outcome)
+        model = try c.decodeIfPresent(String.self, forKey: .model)
+    }
 
     /// Whether a tool call of the turn running waits on the user's answer.
     public var isAsking: Bool {
@@ -189,6 +213,41 @@ public struct Turn: Codable, Equatable, Identifiable, Sendable {
                 blocks[index].kind = .tool(call)
             }
         }
+    }
+}
+
+/// A file the user attached to a prompt: what kind of file it is, the name it goes by, and where it is. Which kinds a
+/// host takes, and what sending one does, are the host's.
+public struct Attachment: Codable, Equatable, Identifiable, Sendable {
+    public var id: UUID
+    public var kind: Kind
+    /// The name it goes by: the file's own, as a rule.
+    public var name: String
+    /// The file's path.
+    public var path: String
+
+    public init(id: UUID = UUID(), kind: Kind, name: String, path: String) {
+        self.id = id
+        self.kind = kind
+        self.name = name
+        self.path = path
+    }
+
+    /// An attachment for the file at `url`, named by its file name.
+    public init(kind: Kind, url: URL) {
+        self.init(kind: kind, name: url.lastPathComponent, path: url.path)
+    }
+
+    public var url: URL { URL(fileURLWithPath: path) }
+
+    public enum Kind: String, Codable, Equatable, Sendable, CaseIterable {
+        /// Words: plain text or markdown.
+        case text
+        /// Sound: a recording, or the sound of a movie.
+        case audio
+        case image
+        /// Anything else.
+        case file
     }
 }
 

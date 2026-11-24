@@ -82,7 +82,12 @@ public struct OpenOptions: Equatable {
     /// it beside the scene whatever this says; it is here so the file is watched.
     public var data: URL?
 
-    public init(styles: URL? = nil, bindings: URL? = nil, moves: URL? = nil, fonts: URL? = nil, behaviors: URL? = nil, bingo: URL? = nil, data: URL? = nil) {
+    /// The scene's `<scene>.words.json`, its narration's words. The engine reads it beside the scene whatever this
+    /// says; it is here so the file is watched, and a correction or a take sent with a prompt draws the scene again.
+    public var words: URL?
+
+    public init(styles: URL? = nil, bindings: URL? = nil, moves: URL? = nil, fonts: URL? = nil, behaviors: URL? = nil, bingo: URL? = nil,
+                data: URL? = nil, words: URL? = nil) {
         self.styles = styles
         self.bindings = bindings
         self.moves = moves
@@ -90,11 +95,12 @@ public struct OpenOptions: Equatable {
         self.behaviors = behaviors
         self.bingo = bingo
         self.data = data
+        self.words = words
     }
 
-    /// The files besides the scene's own that a change to should reload it, the bindings and the data beside it
-    /// among them whether or not they are there, so their appearing and their going away are both seen.
-    public var watched: [URL] { [bindings, data].compactMap { $0 } }
+    /// The files besides the scene's own that a change to should reload it, the bindings, the data and the words
+    /// beside it among them whether or not they are there, so their appearing and their going away are both seen.
+    public var watched: [URL] { [bindings, data, words].compactMap { $0 } }
 }
 
 /// The app's settings, in its defaults: one library folder for every window, whose `styles/` is where styles are
@@ -144,7 +150,8 @@ public struct Settings {
     /// library's moves, fonts, behaviors and shared programs.
     public func options(for url: URL) -> OpenOptions {
         OpenOptions(styles: stylesFolder, bindings: SceneBindings.file(for: url), moves: library?.folder(.moves), fonts: library?.folder(.fonts),
-                    behaviors: library?.folder(.behaviors), bingo: library?.folder(.bingo), data: FolderExport.dataFile(for: url))
+                    behaviors: library?.folder(.behaviors), bingo: library?.folder(.bingo), data: FolderExport.dataFile(for: url),
+                    words: FolderExport.wordsFile(for: url))
     }
 }
 

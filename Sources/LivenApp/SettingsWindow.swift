@@ -442,8 +442,8 @@ final class GeneralPane: SettingsPane, NSPathControlDelegate {
     }
 }
 
-/// Timeline: whether a new window shows its rows, what the ruler counts in and the onion skin's ghosts, both also
-/// under View, and what a drag snaps to.
+/// Timeline: whether a new window shows its rows, whether the narration's take plays with the scene, what the ruler
+/// counts in and the onion skin's ghosts, both also under View, and what a drag snaps to.
 final class TimelinePane: SettingsPane {
     private var expanded: NSButton!
     private var units: NSPopUpButton!
@@ -453,11 +453,16 @@ final class TimelinePane: SettingsPane {
     private var beats: NSButton!
     private var acts: NSButton!
     private var playhead: NSButton!
+    private var sound: NSButton!
 
     override func build() {
         expanded = Self.checkbox("Expand the timeline in new windows", target: self, action: #selector(expandedChosen))
         row("New windows", expanded)
         help("Collapsed, the timeline shows its transport and ruler; its disclosure button or View ▸ Expand Timeline shows the rows.")
+        gap()
+        sound = Self.checkbox("Play the narration’s take with the scene", target: self, action: #selector(soundChosen))
+        row("Sound", sound)
+        help("The take leads: the scene follows its time, and a frame not drawn in time is skipped.")
         gap()
         units = Self.popUp(RulerUnits.allCases.map(\.title), target: self, action: #selector(unitsChosen))
         row("Ruler units", units)
@@ -480,6 +485,7 @@ final class TimelinePane: SettingsPane {
     override func refresh() {
         let settings = Settings()
         expanded.state = settings.timelineExpanded ? .on : .off
+        sound.state = settings.narrationMuted ? .off : .on
         units.selectItem(at: RulerUnits.allCases.firstIndex(of: settings.rulerUnits) ?? 0)
         count.selectItem(at: settings.onionCount - OnionSkin.counts.lowerBound)
         let now = SettingsText.onionSteps(including: settings.onionStep)
@@ -496,6 +502,7 @@ final class TimelinePane: SettingsPane {
     }
 
     @objc private func expandedChosen() { Settings().timelineExpanded = expanded.state == .on }
+    @objc private func soundChosen() { Settings().narrationMuted = sound.state == .off }
     @objc private func unitsChosen() { Settings().rulerUnits = RulerUnits.allCases[units.indexOfSelectedItem] }
     @objc private func countChosen() { Settings().onionCount = OnionSkin.counts.lowerBound + count.indexOfSelectedItem }
     @objc private func stepChosen() { Settings().onionStep = steps[step.indexOfSelectedItem] }

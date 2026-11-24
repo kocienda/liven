@@ -280,47 +280,24 @@ if command == "transcribe" {
         fail("\(one) is not for transcribe: it makes a scene's words file and draws nothing", code: 2)
     }
     let scene = URL(fileURLWithPath: positional[0])
-    let folder = scene.deletingLastPathComponent()
     let out = wordsGiven ?? FolderExport.wordsFile(for: scene)
     do {
         guard let settings = try NarrationSettings.read(scene: scene), settings.audio != nil || settings.script != nil else {
             fail("\(positional[0]) has nothing to make its words from: it needs a `[narration]` with `audio`, its take, `script`, its text, or both, as paths from the scene's folder")
         }
-        let script: String? = try settings.script.map { path in
-            let url = folder.appendingPathComponent(path)
-            guard FileManager.default.fileExists(atPath: url.path) else { throw LivenError("`narration.script` names \(path), which is not there") }
-            return try String(contentsOf: url, encoding: .utf8)
-        }
-        var report: [String] = []
-        let narration: Narration
-        if let audio = settings.audio {
-            let take = folder.appendingPathComponent(audio)
-            guard FileManager.default.fileExists(atPath: take.path) else { throw LivenError("`narration.audio` names \(audio), which is not there") }
-            var heard: Narration
-            do {
-                heard = try waitFor { try await Recognizer.recognize(take, status: { complain("liven: \($0)") }) }
-            } catch {
-                fail("nothing was written: \(audio) could not be heard: \(error)")
+        let made: Transcribing.Made
+        do {
+            made = try waitFor {
+                try await Transcribing.make(scene: scene, settings: settings) { take in
+                    try await Recognizer.recognize(take, status: { complain("liven: \($0)") })
+                }
             }
-            heard.source = audio
-            if let script {
-                let aligned = Narration.aligned(script: script, take: heard)
-                narration = aligned.narration
-                let paired = narration.words.count - aligned.unscripted.count - aligned.unheard.count
-                report.append("the words of \(settings.script!) at the times heard in \(audio): \(paired) paired, \(aligned.unheard.count) not heard, \(aligned.unscripted.count) heard but not in the script")
-                for w in aligned.unheard { report.append("  not heard in the take: \"\(w.text)\", given \(NarrationWords.time(w.start)) to \(NarrationWords.time(w.end))") }
-                for w in aligned.unscripted { report.append("  heard but not in the script: \"\(w.text)\" at \(NarrationWords.time(w.start)), kept and marked heard") }
-            } else {
-                narration = heard
-                report.append("\(narration.words.count) words heard in \(audio)")
-            }
-        } else {
-            narration = Narration.estimated(script: script!, rate: settings.rate ?? Narration.defaultRate, source: settings.script!)
-            report.append("\(narration.words.count) words of \(settings.script!), their times estimated at \(Int((settings.rate ?? Narration.defaultRate).rounded())) words a minute until a take is heard")
+        } catch let unheard as Transcribing.Unheard {
+            fail("nothing was written: \(unheard)")
         }
-        try narration.write(to: out)
-        print("wrote \(out.lastPathComponent): " + report[0])
-        for line in report.dropFirst() { print(line) }
+        try made.narration.write(to: out)
+        print("wrote \(out.lastPathComponent): " + made.report[0])
+        for line in made.report.dropFirst() { print(line) }
         exit(0)
     } catch {
         fail("\(error)")

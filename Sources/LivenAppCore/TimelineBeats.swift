@@ -37,8 +37,11 @@ public enum TimelineBeats {
     }
 
     /// Why the beat `name` does not move on the ruler: it is written as a formula, which a dragged number would put
-    /// a plain value in the place of. Nil for a beat of seconds.
+    /// a plain value in the place of, or as a cue, whose time is its word's. Nil for a beat of seconds.
     static func held(_ name: String, in file: SceneFile) -> Placing.Refusal? {
+        if file.value(at: address(name)) is [String: Any] {
+            return Placing.Refusal(message: "`beats.\(name)` lands on a word of the narration: drag it onto another word")
+        }
         guard let formula = FieldValue.expression(file.value(at: address(name))) else { return nil }
         return Placing.Refusal(message: "`beats.\(name)` is the formula `\(formula)`: change it in the text")
     }
