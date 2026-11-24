@@ -120,13 +120,12 @@ public struct TemplateCopy {
         if FileManager.default.fileExists(atPath: words.path) {
             files.append(PropCopy.File(from: words, to: FolderExport.wordsFile(for: scene)))
         }
-        // And the take and the script `[narration]` names, and the take or script the words were made from, read from
-        // the scene's own folder as `[data]`'s files are.
+        // And the take and the script `[narration]` names, read from the scene's own folder as `[data]`'s files are.
+        // The words file's `source` is its record of where its times came from, never a path to carry.
         var narrated: [String] = []
         if let narration = values["narration"] as? [String: Any] {
             for key in ["audio", "script"] { if let path = narration[key] as? String { narrated.append(path) } }
         }
-        if let source = (try? Narration.load(words))?.source, !source.hasPrefix("/") { narrated.append(source) }
         let narration = PropCopy.carry(narrated.reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } },
                                        from: source.deletingLastPathComponent(), to: scene.deletingLastPathComponent(), whose: "the scene's narration")
         files += narration.files

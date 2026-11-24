@@ -18,6 +18,9 @@ final class NarrationBlockTests: XCTestCase {
     also = { cue = "every scene" }
     plain = 1.0
 
+    [narration]
+    audio = "audio/take.wav"
+
     [[shape]]
     kind = "rect"
     at = [100, 50]
@@ -59,6 +62,34 @@ final class NarrationBlockTests: XCTestCase {
         try FileManager.default.createDirectory(at: audio, withIntermediateDirectories: true)
         try Data("take".utf8).write(to: audio.appendingPathComponent("take.wav"))
         XCTAssertEqual(NarrationBlock.read(scene: scene, sceneText: Self.sceneText).take?.lastPathComponent, "take.wav")
+    }
+
+    /// The take is the file `[narration].audio` names, wherever the words file's `source` says its times came from.
+    func testTheTakeIsTheOneAudioNamesNeverTheWordsFilesSource() throws {
+        let audio = folder.appendingPathComponent("audio")
+        try FileManager.default.createDirectory(at: audio, withIntermediateDirectories: true)
+        try Data("take".utf8).write(to: audio.appendingPathComponent("take.wav"))
+        var elsewhere = Self.heard
+        elsewhere.source = "/Users/someone/Desktop/first take.wav"
+        try elsewhere.write(to: words)
+        let block = NarrationBlock.read(scene: scene, sceneText: Self.sceneText)
+        XCTAssertEqual(block.take?.standardizedFileURL, audio.appendingPathComponent("take.wav").standardizedFileURL)
+        XCTAssertEqual(block.header, "/Users/someone/Desktop/first take.wav · 2s · 4 words", "the source is still the header's name")
+
+        // A source that is a file beside the scene is not the take where `audio` names none.
+        let noAudio = Self.sceneText.replacingOccurrences(of: "[narration]\naudio = \"audio/take.wav\"\n", with: "")
+        try Self.heard.write(to: words)
+        XCTAssertNil(NarrationBlock.read(scene: scene, sceneText: noAudio).take)
+        XCTAssertNil(NarrationBlock.read(scene: scene, sceneText: nil).take)
+
+        // No take where the words are estimated, or where the file `audio` names is not there.
+        var estimated = Self.heard
+        estimated.estimated = true
+        try estimated.write(to: words)
+        XCTAssertNil(NarrationBlock.read(scene: scene, sceneText: Self.sceneText).take)
+        try Self.heard.write(to: words)
+        try FileManager.default.removeItem(at: audio.appendingPathComponent("take.wav"))
+        XCTAssertNil(NarrationBlock.read(scene: scene, sceneText: Self.sceneText).take)
     }
 
     func testTwoBeatsOnAWordAreBothNamedAndACueThatLandsNowhereMarksNothing() {

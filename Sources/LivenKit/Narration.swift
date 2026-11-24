@@ -8,7 +8,9 @@
 //
 // and it is worked out to that word's time before anything reads `[beats]`, so every act that names the beat, with or
 // without an offset, follows the words. A quote matches whole consecutive words with case and punctuation ignored,
-// and must match exactly once, or `nth` picks among several. A scene with no quoting beat never opens the words file.
+// and must match exactly once, or `nth` picks among several. A hyphen or a dash inside a word divides it for comparing,
+// so `on-device` matches a quote of "on device" as well as "on-device", and `on = "device"` lands on it. A scene
+// with no quoting beat never opens the words file.
 //
 // The engine reads the words file itself and takes only each word's text, start and end, and the file's `estimated`.
 // It never writes the file: Underling's words type does, so the marks it keeps survive.
@@ -82,16 +84,26 @@ public struct NarrationWords: Equatable, Sendable {
         return NarrationWords(words: words, estimated: top["estimated"] as? Bool == true, file: url)
     }
 
-    /// A word as it is compared: its letters and digits, in lowercase, with everything else dropped.
+    /// A word as it is compared: its letters and digits, in lowercase, with everything else dropped. Underling's
+    /// `Narration.comparable` is the same rule, and a test holds the two equal.
     public static func comparable(_ word: String) -> String {
         String(String.UnicodeScalarView(word.lowercased().unicodeScalars.filter {
             CharacterSet.alphanumerics.contains($0)
         }))
     }
 
-    /// A phrase's words as they are compared, a token with no letter or digit left out.
+    /// A word as it is compared, divided at each hyphen or dash inside it: `on-device` is `on` and `device`. A part
+    /// with no letter or digit is left out, so a word with none gives no parts. An apostrophe or a slash divides
+    /// nothing. Underling's `Narration.comparableParts` is the same rule, and a test holds the two equal.
+    public static func comparableParts(_ word: String) -> [String] {
+        word.split(whereSeparator: { $0.unicodeScalars.contains { $0.properties.generalCategory == .dashPunctuation } })
+            .map { comparable(String($0)) }.filter { !$0.isEmpty }
+    }
+
+    /// A phrase's words as they are compared, each divided at its hyphens and dashes, a token with no letter or digit
+    /// left out.
     public static func comparableWords(_ phrase: String) -> [String] {
-        phrase.split(whereSeparator: { $0.isWhitespace }).map { comparable(String($0)) }.filter { !$0.isEmpty }
+        phrase.split(whereSeparator: { $0.isWhitespace }).flatMap { comparableParts(String($0)) }
     }
 
     /// The narration as lines: a line ends after a word that ends a sentence, before a pause of `pause` seconds or
@@ -123,20 +135,28 @@ public struct NarrationWords: Equatable, Sendable {
         return ".!?…".contains(mark)
     }
 
+    /// The narration's words as they are compared, a part each: the word it is a part of, and whether it is that
+    /// word's first and its last part.
+    func spokenParts() -> [(index: Int, part: String, first: Bool, last: Bool)] {
+        words.indices.flatMap { i -> [(index: Int, part: String, first: Bool, last: Bool)] in
+            let parts = NarrationWords.comparableParts(words[i].text)
+            return parts.enumerated().map { k, p in (i, p, k == 0, k == parts.count - 1) }
+        }
+    }
+
     /// Every place the phrase is spoken: its words as whole consecutive words of the narration, with case and
-    /// punctuation ignored. A narration word with no letter or digit in it is passed over. Empty for a phrase with no
-    /// word in it.
+    /// punctuation ignored and each word divided at its hyphens and dashes, so `on device` and `on-device` match
+    /// either way. A match starts at a word's first part and ends at a word's last. A narration word with no letter or
+    /// digit in it is passed over. Empty for a phrase with no word in it.
     public func find(_ phrase: String) -> [Match] {
         let quote = NarrationWords.comparableWords(phrase)
         guard !quote.isEmpty else { return [] }
-        let spoken = words.indices.compactMap { i -> (index: Int, word: String)? in
-            let c = NarrationWords.comparable(words[i].text)
-            return c.isEmpty ? nil : (i, c)
-        }
+        let spoken = spokenParts()
         guard spoken.count >= quote.count else { return [] }
         let lines = self.lines()
         var out: [Match] = []
-        for s in 0...(spoken.count - quote.count) where (0..<quote.count).allSatisfy({ spoken[s + $0].word == quote[$0] }) {
+        for s in 0...(spoken.count - quote.count) where spoken[s].first && spoken[s + quote.count - 1].last
+            && (0..<quote.count).allSatisfy({ spoken[s + $0].part == quote[$0] }) {
             let range = spoken[s].index..<(spoken[s + quote.count - 1].index + 1)
             let line = lines.first { $0.words.contains(range.lowerBound) } ?? self.line(range)
             out.append(Match(words: range, start: words[range.lowerBound].start, end: words[range.upperBound - 1].end, line: line))
@@ -150,7 +170,7 @@ public struct NarrationWords: Equatable, Sendable {
         let quote = Set(NarrationWords.comparableWords(phrase))
         let lines = self.lines()
         let scored = lines.map { line in
-            (line, Set(words[line.words].map { NarrationWords.comparable($0.text) }).intersection(quote).count)
+            (line, Set(words[line.words].flatMap { NarrationWords.comparableParts($0.text) }).intersection(quote).count)
         }
         let sharing = scored.filter { $0.1 > 0 }.sorted { $0.1 != $1.1 ? $0.1 > $1.1 : $0.0.start < $1.0.start }
         return Array((sharing.isEmpty ? lines : sharing.map(\.0)).prefix(count))
@@ -282,8 +302,10 @@ enum Cues {
         var at = 0
         if let on = cue.values["on"] {
             guard let word = on as? String else { throw LivenError("\(cue.here("on")) is a word of the quote, as a string") }
-            let wanted = NarrationWords.comparable(word)
-            guard !wanted.isEmpty, let k = quoted.firstIndex(of: wanted) else {
+            // `on` names a word of the quote; a hyphenated one is its parts in a row, and the beat lands on the first.
+            let wanted = NarrationWords.comparableParts(word)
+            guard !wanted.isEmpty, wanted.count <= quoted.count,
+                  let k = (0...(quoted.count - wanted.count)).first(where: { Array(quoted[$0..<($0 + wanted.count)]) == wanted }) else {
                 throw LivenError("\(cue.here("on")) is \"\(word)\", which is not a word of the quote \"\(quote)\"")
             }
             at = k
@@ -321,8 +343,8 @@ enum Cues {
             }
             match = matches[0]
         }
-        // The k-th compared word of the quote is the k-th narration word in the match that has a letter or digit.
-        let spoken = match.words.filter { !NarrationWords.comparable(narration.words[$0].text).isEmpty }
+        // A match is whole words, so the k-th compared part of the quote is the k-th part of the match's words.
+        let spoken = match.words.flatMap { i in NarrationWords.comparableParts(narration.words[i].text).map { _ in i } }
         return (spoken[at], atEnd)
     }
 

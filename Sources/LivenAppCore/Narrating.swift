@@ -123,8 +123,10 @@ public enum Narrating {
 
     /// The narration sending `attachments` makes for the scene at `scene`, whose text is `text`: the last take and
     /// the last script attached stand in for the scene's own, and what is not attached is kept. Refused where the
-    /// scene's `[narration]` does not read, a file it keeps is not there, or the take cannot be heard.
+    /// scene's `[narration]` does not read, a file it keeps is not there, or the take cannot be heard. `status` hears
+    /// what the recognizer says while the take is heard.
     public static func change(scene: URL, text: String, attachments: [Attachment],
+                              status: @escaping Transcribing.Status = { _ in },
                               hear: Transcribing.Hear = Transcribing.recognizer) async throws -> NarrationChange {
         var file = try SceneFile(text: text)
         let narration = file.value(at: "narration")
@@ -164,8 +166,9 @@ public enum Narrating {
             script = Transcribing.Script(text: try String(contentsOf: url, encoding: .utf8), name: path)
         }
 
-        let made = try await Transcribing.make(take: take, script: script, rate: settings.rate, hear: hear)
         let wordsFile = FolderExport.wordsFile(for: scene)
+        let made = try await Transcribing.make(take: take, script: script, rate: settings.rate,
+                                               present: Transcribing.present(at: wordsFile), status: status, hear: hear)
         guard let json = String(data: try made.narration.encoded(), encoding: .utf8) else { throw LivenError("the words did not encode") }
         let words = FileWrite(file: wordsFile, before: try? String(contentsOf: wordsFile, encoding: .utf8), after: json)
         if !words.isEmpty { files.append(words) }

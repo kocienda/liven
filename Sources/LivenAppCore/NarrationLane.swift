@@ -114,18 +114,17 @@ public struct NarrationLane: Equatable {
     /// four, starting at the word and then reaching back; `on` names the word where the quote does not start with it.
     /// Where no such quote is said once, the word with the `nth` of its places. Nil for a word with no letter or digit.
     public func quote(of i: Int) -> (cue: String, on: String?, nth: Int?)? {
-        let comparable = NarrationWords.comparable(words[i].text)
-        guard !comparable.isEmpty else { return nil }
+        // The word as `on` writes it: its compared parts, joined by a hyphen where a hyphen or a dash divides it.
+        let parts = NarrationWords.comparableParts(words[i].text)
+        guard !parts.isEmpty else { return nil }
         let narration = NarrationWords(words: words.map { NarrationWords.Word($0.text, $0.start, $0.end) })
         for length in 1...4 {
             for first in stride(from: i, through: max(0, i - length + 1), by: -1) where first + length <= words.count {
                 let range = first..<(first + length)
+                guard range.allSatisfy({ !NarrationWords.comparableParts(words[$0].text).isEmpty }) else { continue }
                 let text = range.map { Self.bare(words[$0].text) }.joined(separator: " ")
-                let spoken = NarrationWords.comparableWords(text)
-                guard spoken.count == length, spoken.first.map({ !$0.isEmpty }) == true else { continue }
-                let on = first == i ? nil : comparable
-                // `on` reads the first of the quote's words that is the word: it must be this one.
-                if let on, spoken.prefix(i - first).contains(on) { continue }
+                // `on` reads the first place in the quote the word is said, which the landing below checks is this one.
+                let on = first == i ? nil : parts.joined(separator: "-")
                 var cue: [String: Any] = ["cue": text]
                 if let on { cue["on"] = on }
                 guard narration.find(text).count == 1, (try? narration.landing(ofBeat: "b", cue: cue)) == i else { continue }

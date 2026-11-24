@@ -622,7 +622,8 @@ final class Document: NSDocument {
     // MARK: narration
 
     /// The narration the attachments make worked out off the main thread, the take heard where there is one, then
-    /// written as one undo step, its report added to the reply; `done` is told whether it was made. Stop cancels it
+    /// written as one undo step, its report added to the reply; `done` is told whether it was made. While the take is
+    /// heard, each line the recognizer says of what it is doing is the running turn's text. Stop cancels it
     /// before anything is written. A scene that does not read is narrated from its file as it stands, since a beat
     /// that quotes a narration the scene does not have yet is the very thing a narration mends.
     private func narrate(_ attachments: [Attachment], at url: URL, done: @escaping (Bool) -> Void) {
@@ -632,7 +633,13 @@ final class Document: NSDocument {
         }
         prompting = Task { [weak self] in
             let result: Result<NarrationChange, Error>
-            do { result = .success(try await Narrating.change(scene: url, text: text, attachments: attachments)) } catch { result = .failure(error) }
+            let status: Transcribing.Status = { [weak self] line in
+                DispatchQueue.main.async {
+                    guard let self, self.prompting != nil else { return }
+                    self.transcript.apply(.text(line.prefix(1).uppercased() + line.dropFirst() + "…\n\n"))
+                }
+            }
+            do { result = .success(try await Narrating.change(scene: url, text: text, attachments: attachments, status: status)) } catch { result = .failure(error) }
             let cancelled = Task.isCancelled
             DispatchQueue.main.async {
                 guard let self else { return }

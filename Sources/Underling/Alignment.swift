@@ -1,11 +1,13 @@
 // A narration from a script: its words given the times a take was heard at, or times estimated from a speaking rate.
 //
 // Both are pure functions over the words type. With a script and a take, the script's text wins and the take's times are
-// kept: the two sequences of words are aligned, word against word, as an edit distance aligns two strings, comparing
-// words with case and punctuation ignored. A script word paired with a heard word takes its times, a script word the
-// speaker dropped takes a share of the gap between its neighbors, and a heard word the script does not have is kept,
-// marked `heard`. With a script alone, each word is given an even share of a minute at the speaking rate, with a pause
-// after a comma and a longer one at a sentence's end, and the narration is marked `estimated`.
+// kept: the two sequences of words are aligned as an edit distance aligns two strings, comparing words with case and
+// punctuation ignored and each divided at its hyphens and dashes, so a script's `on-device` pairs with a take's "on" and
+// "device". A script word paired with heard words takes their times, from the first's start to the last's end, and
+// script words paired with one heard word share its span; a script word the speaker dropped takes a share of the gap
+// between its neighbors, and a heard word the script does not have is kept, marked `heard`. With a script alone, each
+// word is given an even share of a minute at the speaking rate, with a pause after a comma and a longer one at a
+// sentence's end, and the narration is marked `estimated`.
 import Foundation
 
 extension Narration {
@@ -17,6 +19,18 @@ extension Narration {
         public var unheard: [Word]
         /// Heard words the script has no partner for, kept in the narration and marked `heard`.
         public var unscripted: [Word]
+        /// For each word of the narration, the place in the script of the word it is, or nil for a heard word the
+        /// script does not have.
+        public var origins: [Int?]
+        /// The runs of script and heard words paired with one another, in the order they are spoken: a script word
+        /// heard as one word, as several, or several heard as one, each as places in the script and in the take.
+        public var runs: [Run]
+    }
+
+    /// Script words and the heard words they were paired with, directly or through each other.
+    public struct Run: Equatable, Sendable {
+        public var script: [Int]
+        public var heard: [Int]
     }
 
     /// The speaking rate an estimate uses when none is given, in words per minute.
@@ -26,25 +40,28 @@ extension Narration {
     /// The pause an estimate leaves after a word that ends a sentence.
     public static let sentencePause: Double = 0.45
 
-    /// A word as it is compared: its letters and digits, in lowercase, with everything else dropped.
+    /// A word as it is compared: its letters and digits, in lowercase, with everything else dropped. LivenKit's
+    /// `NarrationWords.comparable` is the same rule, written again because the engine imports nothing of Underling,
+    /// and a test holds the two equal.
     public static func comparable(_ word: String) -> String {
         String(String.UnicodeScalarView(word.lowercased().unicodeScalars.filter {
             CharacterSet.alphanumerics.contains($0)
         }))
     }
 
-    /// The words of a script, split at whitespace and written as the script writes them. A token with no letter or
-    /// digit in it, a dash standing alone, is not a word; its punctuation goes to the word before it.
+    /// A word as it is compared, divided at each hyphen or dash inside it: `on-device` is `on` and `device`. A part
+    /// with no letter or digit is left out, so a word with none gives no parts. An apostrophe or a slash divides
+    /// nothing. LivenKit's `NarrationWords.comparableParts` is the same rule, and a test holds the two equal.
+    public static func comparableParts(_ word: String) -> [String] {
+        word.split(whereSeparator: { $0.unicodeScalars.contains { $0.properties.generalCategory == .dashPunctuation } })
+            .map { comparable(String($0)) }.filter { !$0.isEmpty }
+    }
+
+    /// The spoken words of a script, as `spoken(script:)` reads them: headings, table rows, rules, fenced code and
+    /// HTML comments left out, the rest split at whitespace and written as the script writes them, without emphasis
+    /// marks at a word's ends.
     public static func words(ofScript script: String) -> [String] {
-        var words: [String] = []
-        for token in script.split(whereSeparator: { $0.isWhitespace }).map(String.init) {
-            if comparable(token).isEmpty {
-                if let last = words.indices.last { words[last] += token }
-            } else {
-                words.append(token)
-            }
-        }
-        return words
+        spoken(script: script).words
     }
 
     /// The script's words with the times the take heard them at.
@@ -52,14 +69,28 @@ extension Narration {
         aligned(script: words(ofScript: script), take: take)
     }
 
-    /// The script's words with the times the take heard them at.
+    /// A word's compared parts with the word each belongs to; a word with no letter or digit is one empty part, so
+    /// every word has a place in the alignment.
+    static func parts(of texts: [String]) -> (parts: [String], owner: [Int]) {
+        var parts: [String] = [], owner: [Int] = []
+        for (i, text) in texts.enumerated() {
+            let p = comparableParts(text)
+            parts += p.isEmpty ? [""] : p
+            owner += Array(repeating: i, count: max(p.count, 1))
+        }
+        return (parts, owner)
+    }
+
+    /// The script's words with the times the take heard them at. The words are aligned part against part, each word
+    /// divided at its hyphens and dashes; script and heard words linked by a pair of parts, directly or through each
+    /// other, form a run, and the run's script words share the span of its heard words in proportion to their lengths.
     public static func aligned(script: [String], take: Narration) -> Alignment {
         let heard = take.words
-        let a = script.map(comparable)
-        let b = heard.map { comparable($0.text) }
+        let (a, scriptOf) = parts(of: script)
+        let (b, heardOf) = parts(of: heard.map(\.text))
         let rows = a.count + 1, columns = b.count + 1
-        // cost[i][j]: the fewest edits that turn the first i script words into the first j heard words. A word
-        // dropped, a word added and a word misheard cost one each.
+        // cost[i][j]: the fewest edits that turn the first i script parts into the first j heard parts. A part
+        // dropped, a part added and a part misheard cost one each.
         var cost = Array(repeating: Array(repeating: 0, count: columns), count: rows)
         for i in 0..<rows { cost[i][0] = i }
         for j in 0..<columns { cost[0][j] = j }
@@ -90,30 +121,86 @@ extension Narration {
         }
         steps.reverse()
 
+        // The runs: script word s is node s and heard word h is node script.count + h, joined wherever a pair of
+        // their parts was made.
+        var root = Array(0..<(script.count + heard.count))
+        func find(_ n: Int) -> Int {
+            var n = n
+            while root[n] != n { root[n] = root[root[n]]; n = root[n] }
+            return n
+        }
+        var paired = Set<Int>()
+        for case .paired(let p, let q) in steps {
+            let s = scriptOf[p], h = script.count + heardOf[q]
+            paired.formUnion([s, h])
+            root[find(s)] = find(h)
+        }
+        // A heard word the script has no partner for, said between two heard words of one run, is inside a written
+        // word's span: it joins the run rather than standing in the narration out of time order.
+        var before: Int?
+        for h in heard.indices {
+            let node = script.count + h
+            if paired.contains(node) { before = node; continue }
+            guard let b = before, let after = (h + 1..<heard.count).first(where: { paired.contains(script.count + $0) }),
+                  find(b) == find(script.count + after) else { continue }
+            paired.insert(node)
+            root[find(node)] = find(b)
+        }
+        var runScript: [Int: [Int]] = [:], runHeard: [Int: [Int]] = [:]
+        for s in script.indices where paired.contains(s) { runScript[find(s), default: []].append(s) }
+        for h in heard.indices where paired.contains(script.count + h) { runHeard[find(script.count + h), default: []].append(h) }
+        // Each paired script word's times and break: the run's span shared among its script words by their lengths,
+        // the break of its last heard word on its last script word.
+        var spans: [Int: (start: Double, end: Double, break: Bool)] = [:]
+        for (run, ss) in runScript {
+            let hs = runHeard[run] ?? []
+            guard let first = hs.first, let last = hs.last else { continue }
+            let from = heard[first].start, to = max(from, heard[last].end)
+            let lengths = ss.map { Double(max(comparable(script[$0]).count, 1)) }
+            let total = lengths.reduce(0, +)
+            var t = from
+            for (k, s) in ss.enumerated() {
+                let end = k == ss.count - 1 ? to : t + (to - from) * lengths[k] / total
+                spans[s] = (t, end, k == ss.count - 1 && heard[last].break)
+                t = end
+            }
+        }
+
         var words: [Word] = []
         var timed: [Bool] = []
         var unheardAt: [Int] = []
         var unscripted: [Word] = []
+        var origins: [Int?] = []
+        var placed = Set<Int>()
         for step in steps {
             switch step {
-            case .paired(let s, let h):
-                words.append(Word(script[s], heard[h].start, heard[h].end, break: heard[h].break))
-                timed.append(true)
-            case .unheard(let s):
-                unheardAt.append(words.count)
-                words.append(Word(script[s], 0, 0))
-                timed.append(false)
-            case .unscripted(let h):
+            case .paired(let p, _), .unheard(let p):
+                let s = scriptOf[p]
+                guard placed.insert(s).inserted else { continue }
+                origins.append(s)
+                if let span = spans[s] {
+                    words.append(Word(script[s], span.start, span.end, break: span.break))
+                    timed.append(true)
+                } else {
+                    unheardAt.append(words.count)
+                    words.append(Word(script[s], 0, 0))
+                    timed.append(false)
+                }
+            case .unscripted(let q):
+                let h = heardOf[q]
+                guard !paired.contains(script.count + h), placed.insert(script.count + h).inserted else { continue }
                 var word = heard[h]
                 word.heard = true
                 words.append(word)
                 unscripted.append(word)
+                origins.append(nil)
                 timed.append(true)
             }
         }
         shareGaps(&words, timed: timed, end: max(take.duration, words.last.map(\.end) ?? 0))
         let narration = Narration(source: take.source, duration: take.duration, locale: take.locale, words: words)
-        return Alignment(narration: narration, unheard: unheardAt.map { words[$0] }, unscripted: unscripted)
+        let runs = runScript.map { Run(script: $0.value, heard: runHeard[$0.key] ?? []) }.sorted { ($0.heard.first ?? 0) < ($1.heard.first ?? 0) }
+        return Alignment(narration: narration, unheard: unheardAt.map { words[$0] }, unscripted: unscripted, origins: origins, runs: runs)
     }
 
     /// Gives each run of untimed words a share of the gap between the timed words either side of it, in proportion to

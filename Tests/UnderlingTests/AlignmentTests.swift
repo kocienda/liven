@@ -98,6 +98,50 @@ final class AlignmentTests: XCTestCase {
         XCTAssertEqual(Narration.comparable("“Charts,”"), "charts")
     }
 
+    // MARK: One written word, several heard, and the reverse
+
+    func testAHyphenatedScriptWordHeardAsTwoTakesTheirWholeSpan() {
+        let result = Narration.aligned(script: "Tug draws charts on-device, right here.", take: take([
+            Word("Tug", 0.1, 0.4), Word("draws", 0.5, 0.9), Word("charts", 1.0, 1.4), Word("on", 1.5, 1.7),
+            Word("device", 1.8, 2.3, break: true), Word("right", 2.4, 2.7), Word("here", 2.8, 3.0),
+        ]))
+        let words = result.narration.words
+        XCTAssertEqual(words.map(\.text), ["Tug", "draws", "charts", "on-device,", "right", "here."])
+        assertTimes(words[3], 1.5, 2.3)
+        XCTAssertTrue(words[3].break, "the last heard word's break is the written word's")
+        XCTAssertFalse(words.contains { $0.heard })
+        XCTAssertTrue(result.unheard.isEmpty)
+        XCTAssertTrue(result.unscripted.isEmpty)
+    }
+
+    func testTwoScriptWordsHeardAsOneShareItsSpanByTheirLengths() {
+        let result = Narration.aligned(script: "It runs on device, and stops.", take: take([
+            Word("It", 0.1, 0.3), Word("runs", 0.4, 0.8), Word("on-device", 1.0, 2.0, break: true), Word("and", 2.1, 2.3),
+            Word("stops", 2.4, 2.9),
+        ]))
+        let words = result.narration.words
+        XCTAssertEqual(words.map(\.text), ["It", "runs", "on", "device,", "and", "stops."])
+        assertTimes(words[2], 1.0, 1.25)
+        assertTimes(words[3], 1.25, 2.0)
+        XCTAssertEqual(words.map(\.break), [false, false, false, true, false, false])
+        XCTAssertFalse(words.contains { $0.heard })
+        XCTAssertTrue(result.unheard.isEmpty)
+        XCTAssertTrue(result.unscripted.isEmpty)
+    }
+
+    /// A word said between the heard parts of one written word falls inside its span, so it joins it.
+    func testADashedScriptWordHeardAsTwoTakesInAWordSaidBetweenThem() {
+        let result = Narration.aligned(script: "the transcript—every one", take: take([
+            Word("the", 0, 0.2), Word("transcript", 0.3, 0.9), Word("um", 1.0, 1.1), Word("every", 1.2, 1.5),
+            Word("one", 1.6, 1.9),
+        ]))
+        let words = result.narration.words
+        XCTAssertEqual(words.map(\.text), ["the", "transcript—every", "one"])
+        assertTimes(words[1], 0.3, 1.5)
+        XCTAssertTrue(result.unscripted.isEmpty)
+        XCTAssertTrue(result.unheard.isEmpty)
+    }
+
     func testTheEstimateGivesEachWordAShareOfAMinuteWithPausesAtPunctuation() {
         let narration = Narration.estimated(script: "Hello, world. Again — once", rate: 120, source: "script.md")
         let words = narration.words

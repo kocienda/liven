@@ -279,9 +279,8 @@ if command == "transcribe" {
         let made: Transcribing.Made
         do {
             made = try waitFor {
-                try await Transcribing.make(scene: scene, settings: settings) { take in
-                    try await Recognizer.recognize(take, status: { complain("liven: \($0)") })
-                }
+                try await Transcribing.make(scene: scene, settings: settings, present: Transcribing.present(at: out),
+                                            status: { complain("liven: \($0)") })
             }
         } catch let unheard as Transcribing.Unheard {
             fail("nothing was written: \(unheard)")

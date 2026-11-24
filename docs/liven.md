@@ -1587,7 +1587,7 @@ A scene with a voice over it times its beats to the words. A beat in `[beats]` m
 }
 ```
 
-Two marks are written only when true. A word's `"heard": true` says it came from the recognizer and no script confirmed it. The file's `"estimated": true` says its times were worked out from a speaking rate, not heard in a take; `liven check` notes such a scene, and the scene draws as it is. A word may also carry Phraso's `"break": true`.
+Two marks are written only when true. A word's `"heard": true` says it came from the recognizer and no script confirmed it. The file's `"estimated": true` says its times were worked out from a speaking rate, not heard in a take; `liven check` notes such a scene, and the scene draws as it is. A word may also carry Phraso's `"break": true`, a card break after it. `source` is the file's record of where its times came from, the take or the script, and is shown as its name; it is never read as a path. The take a scene plays and draws is the one `[narration].audio` names.
 
 The words file is read only by a scene that has a quoted beat. A scene with none never opens it, so a broken words file beside it changes nothing.
 
@@ -1599,7 +1599,11 @@ The words file is read only by a scene that has a quoted beat. A scene with none
 - `script`, the text the take reads: a plain text file.
 - `rate`, words per minute for an estimate, a number above 0 (150 when absent).
 
-With a take alone, the words are those heard, each marked `heard`. With a script and a take, the words are the script's, at the times they were heard. The two are aligned word against word, with case and punctuation ignored. A script word the speaker dropped shares the gap between its neighbors. A word the speaker added is kept and marked `heard`. With a script alone, each word is given an even share of a minute at `rate`, with a pause after a comma, semicolon, colon or dash and a longer one at a sentence's end, and the file is marked `estimated`. A scene can then be timed before its take is recorded, and run through `liven transcribe` again once it is.
+With a take alone, the words are those heard, each marked `heard`. With a script and a take, the words are the script's, at the times they were heard. The two are aligned word against word, with case and punctuation ignored, and a word with a hyphen or a dash in it is compared part by part: `on-device` in the script pairs with `on device` heard, and two script words heard run together as one share its time by their length. A script word the speaker dropped shares the gap between its neighbors. A word the speaker added is kept and marked `heard`. With a script alone, each word is given an even share of a minute at `rate`, with a pause after a comma, semicolon, colon or dash and a longer one at a sentence's end, and the file is marked `estimated`. A scene can then be timed before its take is recorded, and run through `liven transcribe` again once it is.
+
+A script is read as spoken prose, and is often markdown, so what is plainly not spoken is left out before its words are taken: a heading line (`#` to `######`), a table row (a line starting with `|`, or a run of lines with `|` in them that holds a separator row such as `|---|---|`), a rule (`---`, `* * *`), a fenced code block (` ``` ` or `~~~`, the fences too) and an HTML comment (`<!-- … -->`, within a line or across lines). Emphasis marks are dropped from a word's ends, so `*so*` is `so`; everything else is kept as the script writes it. A script with no spoken word in it is refused before a take is heard.
+
+Words made again keep what was done to the words already there. With a take alone, the new words are aligned against the old ones: a word somebody confirmed or corrected keeps its text at the new time, a word still marked `heard` takes what the take says now, a paired word keeps its card break, a word the take no longer says is dropped and reported, and a word only the new take says is kept, marked `heard`. With a script, the script's text wins, and only the card breaks are carried over; to keep a correction there, change the script. A words file that does not read is replaced whole.
 
 #### A beat that quotes the narration
 
@@ -1611,8 +1615,8 @@ follows = { cue = "the picture follows", on = "follows", edge = "end" }
 twice = { cue = "is yours", nth = 2 }
 ```
 
-- `cue`, the words quoted, required: whole words spoken one after another, matched with case and punctuation ignored.
-- `on`, the word of the quote the beat lands on: the quote's first word when absent.
+- `cue`, the words quoted, required: whole words spoken one after another, matched with case and punctuation ignored and a hyphenated word part by part, so `"on-device"` finds `on device` and `"on device"` finds `on-device`; a quote of `"device"` alone does not, since a quote starts and ends on whole words.
+- `on`, the word of the quote the beat lands on: the quote's first word when absent. A hyphenated word may be named whole or by one of its parts.
 - `edge`, `"start"` (the default) or `"end"`: which edge of that word.
 - `nth`, a whole number from 1: which place, when the narration speaks the quote more than once.
 
@@ -1638,7 +1642,7 @@ swift run liven words Examples/narration.liven --find "the picture follows"
 swift run liven check Examples/narration.liven --words other-take.words.json
 ```
 
-`liven transcribe <scene>` makes the words file from `[narration]` and draws nothing. It says how many words it wrote and from what; with a script and a take, how many paired, and each word not heard or not in the script, with its time. Where a take cannot be heard, because the Mac is older than macOS 26, its recognizer has no model for the language or the file holds no sound, it fails and writes nothing rather than estimate. `--words <file>` writes the words there in place of beside the scene.
+`liven transcribe <scene>` makes the words file from `[narration]` and draws nothing, keeping what the file already there holds as above. It says how many words it wrote and from what, and how many lines of the script were left out as not spoken; with a script and a take, how many paired, and each word not heard or not in the script, with its time; with a take alone over words already there, how many corrections were kept, how many words are no longer said, each with its old time, and how many are said for the first time. While a take is heard, the recognizer's lines, such as downloading its model, are printed as they come. Where a take cannot be heard, because the Mac is older than macOS 26, its recognizer has no model for the language or the file holds no sound, it fails and writes nothing rather than estimate. `--words <file>` writes the words there in place of beside the scene.
 
 `liven words <scene>` prints the narration as lines with the time each starts. A line ends at a sentence's end, a pause of 0.6 s or more, or twelve words. With `--find "<phrase>"` it prints each place the phrase is spoken, with its time and its line. Where the phrase is not spoken, it prints the nearest lines and exits 1. It reads the words file alone, so a scene whose quoted beat is refused can still be looked into.
 
@@ -2996,7 +3000,10 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   copied into `audio/` beside the scene (as `<name> 2` where a different
   file has the name), a script to `<scene>.script.md`, `[narration]` names
   them, and the words file is made as `liven transcribe` makes it. A take
-  that cannot be heard writes nothing, and the turn says why. A scene that
+  that cannot be heard writes nothing, and the turn says why. While a take
+  is heard, the recognizer's lines, such as downloading its model, are the
+  turn's text as they come. A take sent again keeps the corrections and card
+  breaks made in the block, as `liven transcribe` keeps them. A scene that
   does not read because a beat quotes words it has none of yet takes its
   narration all the same, and reads once it has. A prompt sent
   with its attachments asks the assistant once the narration is set; with
@@ -3006,7 +3013,9 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
 - **The narration block.** Under the prompt that sent it, a script or a
   take shows the scene's narration as the words file stands now, never a
   copy: a line with the take's name and length, or the script's and that
-  its times are estimated; Play with the take's waveform; and the words as
+  its times are estimated; Play with the take's waveform, the take being the
+  file `[narration].audio` names, where it is there and the times are not
+  estimated; and the words as
   chips, a word heard and not confirmed in the caution tone and a word a
   beat lands on marked with the beat's name. A word is corrected in place,
   as Phraso corrects one: the first click selects the whole word and a
@@ -3190,7 +3199,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   `<scene>.bind.json` to `templates/<name>.bind.json`, and New from Template
   copies the template's to the new scene's name, so a template whose cells
   are bound makes a scene that draws its real rects. Its data and its
-  narration, the words file, the take and the script, travel the same way. A template is saved as
+  narration, the words file and the take and the script `[narration]` names, travel the same way. A template is saved as
   a `.liven` (a `.json` one stays `.json`), and a scene made from one is a
   `.liven`.
 - **Save Selection as Prop.** Arrange, "Save Selection as Prop…" asks for a

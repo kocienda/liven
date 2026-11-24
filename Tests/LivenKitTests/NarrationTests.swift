@@ -170,6 +170,54 @@ final class NarrationTests: XCTestCase {
         XCTAssertEqual(words.lines().map(\.text), ["Tug draws charts.", "A chart comes back as a picture.", "The picture is yours, and the chart is yours."])
     }
 
+    // MARK: Hyphens and dashes
+
+    /// Spoken with a hyphen in one word and a dash in another.
+    static let hyphenated = "Tug draws charts on-device, right in the transcript—every one."
+
+    func hyphenatedWords() -> NarrationWords {
+        NarrationWords(words: NarrationTests.hyphenated.split(separator: " ").enumerated().map {
+            NarrationWords.Word(String($1), Double($0) * 0.5, Double($0) * 0.5 + 0.4)
+        })
+    }
+
+    func testAWordIsDividedAtHyphensAndDashesForComparingAndNothingElse() {
+        XCTAssertEqual(NarrationWords.comparableParts("on-device,"), ["on", "device"])
+        XCTAssertEqual(NarrationWords.comparableParts("transcript—every"), ["transcript", "every"])
+        XCTAssertEqual(NarrationWords.comparableParts("well–known"), ["well", "known"])
+        XCTAssertEqual(NarrationWords.comparableParts("don't"), ["dont"])
+        XCTAssertEqual(NarrationWords.comparableParts("and/or"), ["andor"])
+        XCTAssertEqual(NarrationWords.comparableParts("—"), [])
+        XCTAssertEqual(NarrationWords.comparableParts("-ish"), ["ish"])
+        XCTAssertEqual(NarrationWords.comparableWords("on-device, right"), ["on", "device", "right"])
+    }
+
+    func testAHyphenatedWordIsFoundQuotedAsOneWordOrTwo() {
+        let words = hyphenatedWords()
+        XCTAssertEqual(words.find("on-device").map(\.words), [3..<4])
+        XCTAssertEqual(words.find("on device").map(\.words), [3..<4])
+        XCTAssertEqual(words.find("charts on device right").map(\.words), [2..<5])
+        XCTAssertEqual(words.find("the transcript every one").map(\.words), [6..<9])
+        XCTAssertEqual(words.find("transcript").map(\.words), [], "a match is whole words: half of transcript—every is not one")
+        XCTAssertEqual(words.find("device").map(\.words), [])
+        XCTAssertEqual(words.found("ON DEVICE", name: "w").lines, ["   1.50 s  \"on-device,\"  in: Tug draws charts on-device, right in the transcript—every one."])
+        XCTAssertEqual(words.nearest("device off").map(\.text), ["Tug draws charts on-device, right in the transcript—every one."])
+    }
+
+    func testACueLandsOnAHyphenatedWordQuotedEitherWay() throws {
+        let words = NarrationTests.wordsJSON(NarrationTests.hyphenated)
+        let quoted = try scene(beats: "picture = { cue = \"charts on device\", on = \"device\" }", words: words)
+        XCTAssertEqual(quoted.beats["picture"]!, 1.5, accuracy: 1e-9)
+        let whole = try scene(beats: "picture = { cue = \"charts on-device\", on = \"on-device\", edge = \"end\" }", words: words)
+        XCTAssertEqual(whole.beats["picture"]!, 1.9, accuracy: 1e-9)
+        let after = try scene(beats: "picture = { cue = \"on device right\", on = \"right\" }", words: words)
+        XCTAssertEqual(after.beats["picture"]!, 2.0, accuracy: 1e-9)
+        let dash = try scene(beats: "picture = { cue = \"transcript every\", on = \"every\" }", words: words)
+        XCTAssertEqual(dash.beats["picture"]!, 3.5, accuracy: 1e-9)
+        XCTAssertEqual(refusal(beats: "picture = { cue = \"on device\", on = \"devices\" }", words: words),
+                       "`beats.picture.on` is \"devices\", which is not a word of the quote \"on device\"")
+    }
+
     // MARK: Unchanged
 
     /// A scene with no quoting beat never opens the words file: one that would not read lies beside it, and the scene

@@ -13,7 +13,7 @@ final class NarratingTests: XCTestCase {
     private static let take = package.appendingPathComponent("Tests/UnderlingTests/Fixtures/example.wav")
 
     /// What the take is heard as, here: a recognizer's answer given outright, so these tests need no speech model.
-    private static let heard: Transcribing.Hear = { url in
+    private static let heard: Transcribing.Hear = { url, _ in
         Narration(source: url.path, duration: 2, locale: "en-US",
                   words: [.init("every", 0.1, 0.4), .init("scene", 0.5, 0.9), .init("starts", 1.0, 1.4), .init("here", 1.5, 1.9)])
     }
@@ -148,6 +148,30 @@ final class NarratingTests: XCTestCase {
         XCTAssertEqual(try NarrationSettings.read(scene: scene), NarrationSettings(script: "s.script.md"))
     }
 
+    /// A take sent again over words a person corrected keeps the correction, and undo puts the words file back as it was.
+    func testATakeSentAgainKeepsTheCorrectionAndUndoRestoresTheWordsBefore() async throws {
+        let first = try await Narrating.change(scene: scene, text: Self.sceneText, attachments: [try attachTake()], hear: Self.heard)
+        try first.perform()
+        var corrected = try Narration.load(words)
+        for i in 0..<3 { corrected.words[i].heard = true }
+        corrected.words[3].text = "here!"
+        corrected.words[3].heard = false
+        corrected.words[1].break = true
+        try corrected.write(to: words)
+        let before = text(words)
+
+        let again = try await Narrating.change(scene: scene, text: text(scene)!, attachments: [try attachTake()], hear: Self.heard)
+        try again.perform()
+        let made = try Narration.load(words)
+        XCTAssertEqual(made.words.map(\.text), ["every", "scene", "starts", "here!"])
+        XCTAssertEqual(made.words.map(\.heard), [true, true, true, false])
+        XCTAssertEqual(made.words.map(\.break), [false, true, false, false])
+        XCTAssertEqual(again.report.first, "4 words heard in audio/take.wav, paired with the words already there: 1 confirmed or corrected kept, 0 no longer said, 0 said for the first time")
+
+        try again.undo()
+        XCTAssertEqual(text(words), before)
+    }
+
     func testATakeOfANameAlreadyTakenGoesBesideItAndTheSameTakeIsUsedWhereItIs() async throws {
         let audio = folder.appendingPathComponent("audio")
         try FileManager.default.createDirectory(at: audio, withIntermediateDirectories: true)
@@ -166,8 +190,28 @@ final class NarratingTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: audio.appendingPathComponent("take.wav").path))
     }
 
+    /// What the recognizer says while a take is heard reaches whoever sent it, line by line, in the order it was said.
+    func testWhatTheRecognizerSaysReachesTheCallerInOrder() async throws {
+        final class Said: @unchecked Sendable {
+            private let lock = NSLock()
+            private var lines: [String] = []
+            func add(_ line: String) { lock.withLock { lines.append(line) } }
+            var all: [String] { lock.withLock { lines } }
+        }
+        let said = Said()
+        let saying: Transcribing.Hear = { url, status in
+            status("downloading the speech model for en-US")
+            status("extracting the audio")
+            return try await Self.heard(url, status)
+        }
+        let change = try await Narrating.change(scene: scene, text: Self.sceneText, attachments: [try attachTake()],
+                                                status: { said.add($0) }, hear: saying)
+        XCTAssertEqual(said.all, ["downloading the speech model for en-US", "extracting the audio"])
+        XCTAssertFalse(change.files.isEmpty, "the words were made after it")
+    }
+
     func testATakeThatCannotBeHeardMakesNothing() async throws {
-        let deaf: Transcribing.Hear = { _ in throw LivenError("no speech model") }
+        let deaf: Transcribing.Hear = { _, _ in throw LivenError("no speech model") }
         do {
             _ = try await Narrating.change(scene: scene, text: Self.sceneText, attachments: [try attachTake()], hear: deaf)
             XCTFail("an unheard take made words")
@@ -196,6 +240,37 @@ final class NarratingTests: XCTestCase {
         let settings = try XCTUnwrap(try NarrationSettings.read(scene: example))
         let made = try await Transcribing.make(scene: example, settings: settings, hear: Self.heard)
         XCTAssertEqual(made.narration, try Narration.load(FolderExport.wordsFile(for: example)))
+    }
+
+    /// A markdown script's headings, tables and comments are left out, and the report's first line counts them.
+    func testAScriptsLinesLeftOutAreCountedInTheReport() async throws {
+        let script = Transcribing.Script(text: "# Charts\n\n| Time | Line |\n|---|---|\n| 0.48 | Tug draws charts |\n\nTug draws *charts*, on-device.\n<!-- a note -->\n",
+                                         name: "s.script.md")
+        let estimated = try await Transcribing.make(take: nil, script: script, rate: nil, hear: Self.heard)
+        XCTAssertEqual(estimated.narration.words.map(\.text), ["Tug", "draws", "charts,", "on-device."])
+        XCTAssertEqual(estimated.report, ["4 words of s.script.md, their times estimated at 150 words a minute until a take is heard; 5 lines of the script left out as not spoken"])
+        let take = Transcribing.Take(file: Self.take, name: "audio/take.wav")
+        let heard = try await Transcribing.make(take: take, script: script, rate: nil, hear: Self.heard)
+        XCTAssertTrue(heard.report[0].hasSuffix("; 5 lines of the script left out as not spoken"), heard.report[0])
+    }
+
+    /// A script with no spoken word is refused, before a take is heard, saying so.
+    func testAScriptWithNoSpokenTextIsRefused() async throws {
+        let never: Transcribing.Hear = { _, _ in XCTFail("the take was heard"); throw LivenError("heard") }
+        let take = Transcribing.Take(file: Self.take, name: "audio/take.wav")
+        for (text, message) in [
+            ("# Charts\n\n| a | b |\n|---|---|\n", "s.script.md holds no spoken text: its 3 lines are headings, table rows, rules, code or comments"),
+            ("```\ncode\n```", "s.script.md holds no spoken text: its 3 lines are headings, table rows, rules, code or comments"),
+            ("<!-- only a note -->", "s.script.md holds no spoken text: its one line is a heading, a table row, a rule, code or a comment"),
+            ("\n  \n", "s.script.md holds no spoken text"),
+        ] {
+            do {
+                _ = try await Transcribing.make(take: take, script: Transcribing.Script(text: text, name: "s.script.md"), rate: nil, hear: never)
+                XCTFail("\(text.debugDescription) was made")
+            } catch {
+                XCTAssertEqual("\(error)", message)
+            }
+        }
     }
 
     func testOnlyAScriptOrATakeSetsTheNarrationAndTheReplySaysWhatItNowIs() async throws {

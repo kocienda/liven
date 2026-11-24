@@ -111,6 +111,15 @@ final class NarrationLaneTests: XCTestCase {
         XCTAssertThrowsError(try dash.cue("plain", onto: 0, in: file).get())
     }
 
+    /// A hyphenated word is quoted as written, and named by `on` with its parts joined by a hyphen.
+    func testAHyphenatedWordIsQuotedAndNamedWhole() throws {
+        let texts = ["It", "runs", "on-device,", "and", "it", "runs", "on-device."]
+        let lane = NarrationLane(words: texts.enumerated().map { NarrationLane.Word(text: $1, start: Double($0), end: Double($0) + 0.5, heard: false) },
+                                 ties: [], take: nil)
+        XCTAssertEqual(lane.quote(of: 2).map { [$0.cue, $0.on ?? "-"] }, ["on-device and", "-"])
+        XCTAssertEqual(lane.quote(of: 6).map { [$0.cue, $0.on ?? "-"] }, ["and it runs on-device", "on-device"])
+    }
+
     // MARK: What a drop writes
 
     func testAPlainBeatCarriedOntoAWordIsCuedOnItAndTheSceneTimesItThere() throws {

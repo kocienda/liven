@@ -12,7 +12,8 @@ public struct NarrationBlock: Equatable {
     public let narration: Narration?
     /// The line over the words.
     public let header: String
-    /// The take to play, where the words were heard in one and it is there.
+    /// The take to play: the file the scene's `[narration].audio` names, where it is there and the words are not
+    /// estimated. The words file's `source` is its record of where its times came from and is never read as a path.
     public let take: URL?
     /// The words as chips.
     public let chips: [UnderlingWordChip]
@@ -32,11 +33,19 @@ public struct NarrationBlock: Equatable {
         }
         let folder = scene.deletingLastPathComponent()
         var take: URL?
-        if !narration.estimated {
-            let url = folder.appendingPathComponent(narration.source)
+        if !narration.estimated, let audio = audio(sceneText: sceneText) {
+            let url = folder.appendingPathComponent(audio)
             if FileManager.default.fileExists(atPath: url.path) { take = url }
         }
         return NarrationBlock(narration: narration, header: header(narration), take: take, chips: chips)
+    }
+
+    /// The take the scene's `[narration].audio` names, a path from the scene's folder; nil where it names none.
+    public static func audio(sceneText: String?) -> String? {
+        guard let sceneText, let file = try? SceneFile(text: sceneText),
+              let audio = (file.value(at: "narration") as? [String: Any])?["audio"] as? String,
+              !audio.trimmingCharacters(in: .whitespaces).isEmpty else { return nil }
+        return audio
     }
 
     /// The take's name and length, or the script's name and that its times are estimated.
