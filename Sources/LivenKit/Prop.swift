@@ -274,6 +274,7 @@ enum Props {
                     }
                     try BingoValues.keepBehaviors(&d, at: place, in: inner, env: env, beats: beats, group: false)
                     try BingoValues.keepFrame(&d, at: place, in: inner)
+                    try BingoValues.keepClock(&d, at: place, in: inner)
                     try BingoValues.keepStep(&d, at: place, in: inner)
                     let (worked, w) = try BingoValues.evaluate(d, at: place, in: inner)
                     made.append((i, place, worked as! [String: Any], w as? [String: Any] ?? [:], copy))

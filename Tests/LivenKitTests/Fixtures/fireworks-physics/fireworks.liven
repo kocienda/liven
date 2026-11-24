@@ -1,0 +1,86 @@
+size = [1080, 1080]
+fps = 30
+end = 7
+
+bingo = """
+# Where the ball rests so that, let go at `drop`, its underside meets the
+# floor's top on `thud`: a fall from rest covers half of g times the time squared.
+let floor_top = 1000
+let ball_radius = 40
+let fall = 1800 / 2 * (thud - drop) * (thud - drop)
+let ball_start = floor_top - ball_radius - fall
+"""
+
+[style]
+name = "liven"
+
+# Six fireworks, each a use of props/firework.toml: a rocket rises from the
+# bottom edge and bursts into two rings of sparks that fall and fade. The
+# sparks are a rule in the prop, each ring one shape copied round by `each`,
+# and partway through their burst the simulation takes them, so they fall
+# under gravity, slowed by drag.
+
+[[shape]]
+prop = "firework"
+id = "pink-firework"
+at = [340, 620]
+with = { color = "pink", glow = "yellow", burst = 0.9, rise = 1300 }
+
+[[shape]]
+prop = "firework"
+id = "teal-firework"
+at = [760, 480]
+with = { color = "teal", glow = "white", burst = 1.6, rise = 1440 }
+
+[[shape]]
+prop = "firework"
+id = "amber-firework"
+at = [540, 900]
+with = { color = "amber", glow = "red", burst = 2.3, rise = 1020 }
+
+[[shape]]
+prop = "firework"
+id = "violet-firework"
+at = [220, 1060]
+with = { color = "violet", glow = "teal", burst = 3.0, rise = 860 }
+
+[[shape]]
+prop = "firework"
+id = "green-firework"
+at = [860, 1000]
+with = { color = "green", glow = "yellow", burst = 3.5, rise = 920 }
+
+[[shape]]
+prop = "firework"
+id = "blue-firework"
+at = [520, 420]
+with = { color = "blue", glow = "orange", burst = 4.3, rise = 1500 }
+
+# A ball dropped at 0.5 s onto a floor along the bottom edge, simulated by
+# physics: it falls under the scene's gravity and first lands on the `thud`
+# beat. The floor is moved by nothing and pushes without being pushed.
+
+[beats]
+drop = 0.5
+thud = 1.5
+
+[physics]
+gravity = [0, 1800]
+
+[[shape]]
+kind = "rect"
+id = "floor"
+color = "#3a3a44"
+radius = 0
+at = [540, 1040]
+size = [1080, 80]
+shadow = false
+physics = { pushed = false, collide = true }
+
+[[shape]]
+kind = "disc"
+id = "ball"
+color = "orange"
+at = [140, "= ball_start"]
+size = 80
+physics = { from = "drop", collide = { bounce = 0.6, friction = 0.1 } }

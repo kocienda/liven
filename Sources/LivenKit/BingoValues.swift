@@ -209,6 +209,18 @@ enum BingoValues {
         if values["echo"] == nil, let echo { values["echo"] = echo }
     }
 
+    /// A group's or prop use's `clock` written as a formula, kept as a `Bingo.Kept` as `keepFrame` keeps `frame`:
+    /// worked out in each frame, not here. A table `clock` is left for the ordinary pass, so its `start` may be a
+    /// formula worked out once per copy.
+    static func keepClock(_ values: inout [String: Any], at path: String, in scope: Bingo.Scope, renames: [String: String] = [:]) throws {
+        guard let s = values["clock"] as? String, isExpression(s) else { return }
+        do {
+            values["clock"] = try Bingo.Kept(text: s, scope: scope, path: "\(path).clock", renames: renames)
+        } catch let failure as Bingo.Failure {
+            throw LivenError("`\(path).clock` is `\(s)`: \(failure)")
+        }
+    }
+
     /// A shape's or group's `physics.step`, taken out of `values` and put back as a table of `Bingo.Kept` formulas
     /// as `keepFrame` keeps `frame`: worked out at each step of the simulation, not here. A value under `step` that
     /// is no formula is refused, and so is a `physics.state` name the file's own `let` or `fn` already takes.
@@ -445,6 +457,7 @@ enum BingoValues {
                     renaming(&d, c.renames.merging(inner.renames) { $1 })
                     try make()
                     try keepFrame(&d, at: path, in: inner.scope, renames: c.renames.merging(inner.renames) { $1 })
+                    try keepClock(&d, at: path, in: inner.scope, renames: c.renames.merging(inner.renames) { $1 })
                     try keepStep(&d, at: path, in: inner.scope, renames: c.renames.merging(inner.renames) { $1 })
                     read.groups[known] = try table(d, at: path, in: inner.scope)
                     read.groupWritten[known] = name
@@ -478,6 +491,7 @@ enum BingoValues {
                     if let id = d["id"] as? String { d["id"] = id + c.suffix + (each == nil ? "" : "-\(k + 1)") }
                     try make()
                     try keepFrame(&d, at: e.path, in: scope, renames: c.renames)
+                    try keepClock(&d, at: e.path, in: scope, renames: c.renames)
                     try keepStep(&d, at: e.path, in: scope, renames: c.renames)
                     read.shapes.append(try table(d, at: e.path, in: scope))
                     read.copies.append(copy)

@@ -234,7 +234,9 @@ extension Scene {
             for m in a.moves {
                 guard let along = m.along else { continue }
                 let leave = m.at + a.index * m.stagger
-                let start = pose(a, leave).map { ($0.0.x, $0.0.y) } ?? (a.x, a.y)
+                // A thing under a clock starts the move at its first pass's scene time.
+                let begins = a.underClock ? firstPassScene(leave, for: a) : leave
+                let start = begins.flatMap { pose(a, $0) }.map { ($0.0.x, $0.0.y) } ?? (a.x, a.y)
                 let length: Double
                 switch along {
                 case .data(let measure): length = measure.length

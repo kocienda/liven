@@ -789,7 +789,7 @@ at = [0, 0]                # on the group's origin
 size = [340, 680]
 ```
 
-A group takes `at`, `tilt`, `scale`, `in` (or `on` and `fit`, below), `clip`, `hide` and `lock`, and the acts `fly`, `appear`,
+A group takes `at`, `tilt`, `scale`, `in` (or `on` and `fit`, below), `clip`, `hide`, `lock` and `clock` (a time of its own for what is inside it, "Clocks" below), and the acts `fly`, `appear`,
 `move`, `accent`, `exit` and `blink`. In a group's `fly`, `appear` and `move`, `scale` is the
 group's own, so its children grow about its origin; its `move` takes no
 `size`, `morph` or `stagger`. A child keeps its own acts, which run in the
@@ -948,7 +948,7 @@ fly = { land = 0.5, from = [1000, 0], flight = 0.5 }
 The entry becomes a group and the prop's shapes as its children, where the
 entry stands, so the prop keeps its place in the draw order. Beside `prop`,
 `id` and `with`, the use takes what a group takes (`at`, `tilt`, `scale`,
-`in`, `on`, `fit`, `hide`, `lock`, `fly`, `appear`, `move`, `accent`, `exit`, `blink`). The group is
+`in`, `on`, `fit`, `hide`, `lock`, `clock`, `fly`, `appear`, `move`, `accent`, `exit`, `blink`). The group is
 named by `id`, or `<prop>#1`, `<prop>#2`, … for the uses of a prop that give
 none; `liven check` lists it as `group phone (prop phone)`.
 
@@ -959,8 +959,10 @@ param's value with its type (a number, a colour's name, a beat's name), and
 `"$lit+0.15"` is that beat or that second plus 0.15. A `$` no name follows is
 a `$`, so a terminal line `"$ ls"` is itself.
 
-Times inside a prop are the scene's: seconds, or the scene's beats, usually
-handed in as a param. A prop's shape cannot carry `in`, `on`, `prop` or
+Times inside a prop are seconds, or the scene's beats. A prop is best written
+from 0, the moment it starts, and placed in the scene with its use's
+`clock = { start = 0.9 }`, which runs everything inside from there ("Clocks"
+below); with no clock its times are the scene's. A prop's shape cannot carry `in`, `on`, `prop` or
 `tuck`, which belong to the scene that uses it, and a prop file holds only
 `about`, `params`, `template` and `shape`. `about` is the prop's note, which
 the app's Cast shows and the assistant reads; it draws nothing. A prop's
@@ -992,6 +994,8 @@ stands in the frame. Given a scene that uses the prop, it is drawn in that
 scene's style, size and beats with that use's `with`, at the centre of the
 frame, for the scene's `end`. Given none, it is drawn with its params'
 defaults in the built-in look, on a frame fitted to its shapes at rest. A
+use's `clock` comes with it, as its `with` does, so beside a scene the prop
+plays on its use's clock; alone, on the frame's. A
 time that names a beat nothing supplies reads as 0 there, where a scene
 would refuse it, and the drawing's `env.missingBeats` lists it.
 
@@ -1002,6 +1006,103 @@ into a scene is copied to `props/` beside it and used there, and a prop
 opens in a window of its own, where its shapes and its params are edited as
 a scene's are. "The app" below says each. A file is taken for a prop there
 when it has `[params]` or stands in a folder named `props`.
+
+### Clocks: a group's own time
+
+A group or a prop's use may carry `clock`, a time of its own for everything
+inside it. Everything inside runs on the clock: every act's times, every
+`frame` formula's `t`, and a shape's own motion. The group's own acts, its
+place and what is outside it stay on the time the group stands in. So a prop
+is written from 0 and placed with one key:
+
+```toml
+[[shape]]
+prop = "firework"
+at = [340, 620]
+with = { color = "pink" }
+clock = { start = 0.9 }        # the prop's 0 is the scene's 0.9
+```
+
+The clock takes five keys, every one optional:
+
+| Key | Is |
+|---|---|
+| `start` | the time, in seconds or a beat with an offset (`"intro+0.5"`), at which the clock's time is 0; 0 if none |
+| `span` | the clock's seconds one pass plays; by default, to the end of the last act inside |
+| `mode` | `once` (the default), `loop`, `ping-pong` or `hold` |
+| `count` | how many passes a `loop` or `ping-pong` plays; without it, to the scene's end |
+| `speed` | the clock's seconds per second outside it, 1 by default; a negative one plays backward |
+
+A `once` runs from `start` on and keeps running past its span, so a prop
+whose rocket takes off before its 0 still plays the run-up before `start`. A
+`hold` plays one pass and stays on its last moment. A `loop` plays its span
+again and again; a `ping-pong` plays it there and back, each leg a pass. With
+`count`, a loop or a ping-pong stops after that many passes and holds the
+moment the last ended on; `count` beside a `once` or a `hold` is refused. A
+thing that leaves at the end of a pass (a `move` with `gone`, an `exit`) is
+drawn again at the next, since its time starts again.
+
+With no `span`, a pass is as long as the latest end of any act inside, in the
+clock's time. A `loop`, a `ping-pong`, a `hold` and a negative `speed` need a
+span, and a clock with nothing inside that ends is refused: `` `group.spin.clock`
+needs `span`: nothing inside has an act that ends, so there is no pass to
+repeat ``. A written `span` is a number above 0.
+
+What repeats in time is a group on a `loop` clock, never the same acts
+written out again. A spinner is one turn and a loop:
+
+```toml
+[[shape]]
+prop = "spinner"
+at = [340, 540]
+clock = { mode = "loop" }      # one turn, again and again
+
+[[shape]]
+prop = "spinner"
+at = [740, 540]
+clock = { mode = "ping-pong", speed = 0.5, start = 1 }   # out and back at half speed, from 1 s
+```
+
+`Examples/spinner.liven` is those two, and `Examples/walk.liven` a figure
+whose legs swing on a `loop` inside a group that crosses the frame on the
+scene's time.
+
+Clocks nest: a clocked group inside a clocked group runs on a time worked out
+from the outer clock's, which is worked out from the scene's.
+
+A clock may be a formula, for a remap the keys cannot say, such as time that
+eases to a stop:
+
+```toml
+clock = "= 2 * (1 - pow(1 - min(t / 2, 1), 2))"
+```
+
+It gives the clock's time outright, worked out in each frame from `t`, the
+time outside the group. It may read `t` and the file's `let`s, `fn`s and
+beats, and never a thing: no `at`, `size`, `tilt`, `land`, `leave`, `vel`,
+`hit`, `overlaps`, `pose`, `place`, `ago` or `at_time`, since a thing's time
+would then be worked out from itself.
+
+A reader reads a thing on its own clock: `at('spinner/arm')` is where the arm
+is drawn now. `land` and `leave` give a time on the reader's own clock: read
+from outside, the scene's time of the first pass; read from inside the same
+clock, the thing's own time, so `t - land('sibling')` means inside a prop
+what it means outside one. A `land` or `leave` read from outside a clock
+given by a formula, or one whose `speed` is 0, is refused, since its times do
+not map back to the scene's. Under a clock, `ago` and `at_time` name the
+clock's moments and wrap through a loop, and `echo` spaces a thing's earlier
+selves in the scene's seconds, what the viewer saw.
+
+A thing that leaves under a clock that loops, holds past its leaving or runs
+backward never leaves for good, so a scene of one needs `end`.
+
+A simulated thing may be under a `once` with a positive `speed` and no other
+clock: a simulation runs one way. Under one, its `physics.from` is in the
+clock's time and its forces are scaled to it, and a `step` formula, which
+works in the scene's seconds, is refused at a speed other than 1. Anything
+else is refused when the scene is read, naming the thing and the clock. A
+`go` may not change a thing under a clock, since a state's change is on the
+scene's time.
 
 ### Bingo
 
@@ -1078,8 +1179,9 @@ innermost `each` gives `i` and `n`, and ids take the outer suffix first, so
 `spark-2-3`.
 
 The fireworks example (`Examples/fireworks.liven` and
-`Examples/props/firework.toml`) is one firework prop used six times. Its two
-rings are two shapes with `each`, sixteen sparks and eight:
+`Examples/props/firework.toml`) is one firework prop used six times, each
+use placed by its `clock`'s `start`, so the prop's times run from its burst
+at 0. Its two rings are two shapes with `each`, sixteen sparks and eight:
 
 ```toml
 [[shape]]
@@ -1089,10 +1191,10 @@ each = 16
 color = "$color"
 size = 22
 move = [
-  { at = "$burst", dur = 0.55, to = "= outer", ease = "out-quart" },
-  { at = "$burst+0.55", dur = 1.0, scale = 0.4, fade = 0.2, gone = true, ease = "in-quad" },
+  { at = 0, dur = 0.55, to = "= outer", ease = "out-quart" },
+  { at = 0.55, dur = 1.0, scale = 0.4, fade = 0.2, gone = true, ease = "in-quad" },
 ]
-physics = { from = "$burst+0.15", gravity = [0, 1000], drag = 8 }
+physics = { from = 0.15, gravity = [0, 1000], drag = 8 }
 ```
 
 #### The bingo block
@@ -1306,6 +1408,9 @@ is worked out once and kept, so a chain of followers is worked out once
 for each thing and moment it reaches, not once for every way of reaching
 it; a scene with no moment keeps nothing.
 
+Under a clock, `t` and the moments `ago` and `at_time` name are the clock's
+own, and they wrap through a loop as `t` does ("Clocks", above).
+
 ### Physics
 
 A thing may be simulated from a moment on: from then its place is worked out
@@ -1314,6 +1419,9 @@ from its acts. So a frame is a function of its time and the file, no longer
 of its time alone. The simulation is worked out once, when the scene is read,
 and kept, so every frame is still a lookup and a scene draws the same every
 time it is drawn.
+
+A simulated thing may stand under no clock but a `once` with a positive
+`speed`, since a simulation runs one way ("Clocks", above).
 
 The scene says what its simulated things share in `[physics]`:
 

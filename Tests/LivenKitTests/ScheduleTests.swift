@@ -191,4 +191,55 @@ extension ScheduleTests {
         XCTAssertEqual(moves[0].state?.address, "go[1]")
         XCTAssertNil(moves[0].address)
     }
+
+    /// A disc in the group `g` with `keys`.
+    func kid(_ keys: String) -> String {
+        "\n[[shape]]\nkind = \"disc\"\ncolor = \"#0000ff\"\nsize = 10\nat = [0, 0]\nin = \"g\"\n\(keys)\n"
+    }
+
+    func testClockedItemTimes() throws {
+        let head = "size = [400, 400]\nfps = 30\nend = 3\n\n[group.g]\nat = [200, 200]\n"
+        let s = try scene(head + "clock = { start = 1, speed = 2 }\n" + kid("move = { at = 0.2, dur = 0.5, to = [50, 0] }"))
+        let item = try XCTUnwrap(s.schedule.item(at: "shape[0]"))
+        assertAct(item.acts.first, "move", 1.1, 1.35)
+        let map = try XCTUnwrap(item.timeMap)
+        XCTAssertEqual(map.local(1.1), 0.2, accuracy: 1e-12)
+        XCTAssertEqual(map.scene(0.7), 1.35, accuracy: 1e-12)
+        XCTAssertFalse(item.underFormula)
+        XCTAssertNil(try XCTUnwrap(s.schedule.item(at: "group.g")).timeMap, "a group's own acts run on the time outside it")
+
+        // Backward, the act's local end is drawn first, so its ends swap.
+        let back = try scene(head + "clock = { start = 1, speed = -2, span = 1 }\n" + kid("move = { at = 0.2, dur = 0.5, to = [50, 0] }"))
+        let reversed = try XCTUnwrap(back.schedule.item(at: "shape[0]"))
+        assertAct(reversed.acts.first, "move", 1.15, 1.4)
+        XCTAssertEqual(try XCTUnwrap(reversed.timeMap).local(1.15), 0.7, accuracy: 1e-12)
+
+        // A blink's dark spans go with it, latest first when it runs backward.
+        let blinking = try scene(head + "clock = { start = 1, speed = -1, span = 2 }\n" + kid("blink = { at = 0, count = 2, on = 0.5, off = 0.25 }"))
+        let dark = try XCTUnwrap(blinking.schedule.item(at: "shape[0]")?.acts.first { $0.name == "blink" }).dark
+        XCTAssertEqual(dark.map(\.start), [2, 2.75])
+        XCTAssertEqual(dark.map(\.end), [2.25, 3])
+    }
+
+    func testClockPasses() throws {
+        let head = "size = [400, 400]\nfps = 30\n"
+        let counted = try scene(head + "end = 5\n\n[group.g]\nat = [200, 200]\nclock = { mode = \"loop\", count = 3, span = 1, start = 0.5 }\n" + kid("move = { at = 0, dur = 1, to = [50, 0] }"))
+        let clock = try XCTUnwrap(counted.schedule.item(at: "group.g")?.clock)
+        XCTAssertEqual(clock.passes, [.init(start: 0.5, end: 1.5), .init(start: 1.5, end: 2.5), .init(start: 2.5, end: 3.5)])
+        XCTAssertEqual(clock.mode, "loop")
+        XCTAssertEqual(clock.inside.map { SceneSchedule.Span(start: $0.start, end: $0.end) }, [.init(start: 0.5, end: 1.5)])
+        XCTAssertEqual(clock.address, "group.g.clock")
+
+        let open = try scene(head + "end = 4.2\n\n[group.g]\nat = [200, 200]\nclock = { mode = \"loop\", span = 1, start = 0.5 }\n" + kid("move = { at = 0, dur = 1, to = [50, 0] }"))
+        XCTAssertEqual(try XCTUnwrap(open.schedule.item(at: "group.g")?.clock).passes.count, 4)
+
+        let formula = try scene(head + "end = 2\n\n[group.g]\nat = [200, 200]\nclock = \"= t / 2\"\n" + kid("move = { at = 0.2, dur = 0.5, to = [50, 0] }"))
+        let byFormula = try XCTUnwrap(formula.schedule.item(at: "group.g")?.clock)
+        XCTAssertEqual(byFormula.mode, "formula")
+        XCTAssertEqual(byFormula.passes, [])
+        let child = try XCTUnwrap(formula.schedule.item(at: "shape[0]"))
+        XCTAssertNil(child.timeMap)
+        XCTAssertTrue(child.underFormula)
+        assertAct(child.acts.first, "move", 0.2, 0.7)
+    }
 }

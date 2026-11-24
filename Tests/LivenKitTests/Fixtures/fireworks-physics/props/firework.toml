@@ -1,0 +1,74 @@
+about = "a firework: a rocket rises, bursts into a ring of sparks that fall and fade"
+
+# The sparks are a rule, not a list: two rings, each one `[[shape]]` copied round by `each`. A spark's place on
+# its ring is worked out from `i`, its copy, and `n`, the ring's count, when the file is read. A spark bursts out
+# with a move, and partway through the burst the simulation takes it at the speed the move gave it: gravity pulls
+# it down and drag slows it, while its second move shrinks and fades it.
+bingo = """
+# Whether a whole number is odd: 1 for an odd one, 0 for an even one.
+fn odd(k) = k - 2 * floor(k / 2)
+# Where a spark of the outer ring bursts to: every other spark a little short of the rest.
+let outer = polar(if odd(i) == 1 then 261 else 310, turn(i / n))
+# The inner ring, half a step round from the outer one, and smaller.
+let inner = polar(if odd(i) == 1 then 143 else 170, 22.5 + turn(i / n))
+"""
+
+[params]
+color = "pink"        # the outer sparks
+glow = "yellow"       # the inner sparks
+burst = 1.0           # the second the rocket bursts
+rise = 900            # how far below the burst the rocket starts
+
+[template.spark]
+kind = "disc"
+shadow = false
+at = [0, 0]
+
+[[shape]]
+kind = "disc"
+id = "rocket"
+color = "white"
+shadow = false
+at = [0, 0]
+size = 16
+fly = { land = "$burst", flight = 0.8, from = [0, "$rise"], fade = 0.15 }
+leave = { move = "fade-out", at = "$burst", dur = 0.06 }
+
+[[shape]]
+kind = "disc"
+id = "flash"
+color = "white"
+shadow = false
+at = [0, 0]
+size = 80
+appear = { at = "$burst", dur = 0.05, scale = 0.2 }
+leave = { move = "pop-out", at = "$burst+0.05", dur = 0.2, to = 2.5 }
+
+# The outer ring: sixteen sparks in the firework's colour, out from the burst, then falling under gravity while
+# the second move shrinks and fades them.
+[[shape]]
+like = "spark"
+id = "outer-spark"
+each = 16
+color = "$color"
+size = 22
+appear = { at = "$burst", dur = 0.06, scale = 0.3 }
+move = [
+  { at = "$burst", dur = 0.55, to = "= outer", ease = "out-quart" },
+  { at = "$burst+0.55", dur = 1.0, scale = 0.4, fade = 0.2, gone = true, ease = "in-quad" },
+]
+physics = { from = "$burst+0.15", gravity = [0, 1000], drag = 8 }
+
+# The inner ring: eight sparks in the glow colour, a beat behind the outer ones, falling the same way.
+[[shape]]
+like = "spark"
+id = "inner-spark"
+each = 8
+color = "$glow"
+size = 18
+appear = { at = "$burst+0.12", dur = 0.06, scale = 0.3 }
+move = [
+  { at = "$burst+0.12", dur = 0.55, to = "= inner", ease = "out-quart" },
+  { at = "$burst+0.67", dur = 1.0, scale = 0.4, fade = 0.2, gone = true, ease = "in-quad" },
+]
+physics = { from = "$burst+0.27", gravity = [0, 1000], drag = 8 }

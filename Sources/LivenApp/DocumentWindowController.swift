@@ -115,7 +115,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// The bar a press on the timeline holds: the act, the bar as it was pressed, which of it was taken, the time
     /// under the press, and the times it snaps to (`TimelineSnapping`). A drag of it previews `pending`, saved when
     /// the mouse comes up.
-    private var barDrag: (part: TimelinePart, bar: TimelineBar, handle: TimelineDragging.Handle, from: Double, targets: [Double])?
+    private var barDrag: (part: TimelinePart, bar: TimelineBar, handle: TimelineDragging.Handle, from: Double, targets: [Double], row: TimelineRow)?
     /// The ruler's marker a press holds: a beat or the end, its time when pressed, and the times it snaps to. A drag
     /// of it previews `pending` as a bar's does.
     private var markerDrag: (marker: TimelineRulerView.Marker, from: Double, targets: [Double])?
@@ -276,6 +276,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         timelineView.onFlag = { [weak self] row, key in self?.flag(key, of: row) }
         timelineView.onReorder = { [weak self] row, place in self?.reorder(row, to: place) }
         timelineView.onBar = { [weak self] bar, row, handle, t in self?.pressedBar(bar, on: row, handle: handle, at: t) }
+        timelineView.onClock = { [weak self] row, t in self?.pressedClock(on: row, at: t) }
         timelineView.onBarDrag = { [weak self] t, keys, ended in self?.draggedBar(to: t, snaps: !keys.contains(.command), ended: ended) }
         timelineView.onMarker = { [weak self] marker in self?.pressedMarker(marker) }
         timelineView.onMarkerDrag = { [weak self] marker, delta, keys, ended in
@@ -1013,8 +1014,23 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         let targets = TimelineSnapping.targets(rows: timelineView.sceneRows, beats: timelineView.beats, playhead: timeline.time(of: playhead),
                                                end: drawing?.until ?? 0, except: part, kinds: Settings().snapping)
         // A timeline kept from a drawing whose file does not read now, or a `.json` scene's, is not dragged.
-        barDrag = doc.failure == nil && doc.scene?.file != nil ? part.map { ($0, bar, handle, t, targets) } : nil
+        barDrag = doc.failure == nil && doc.scene?.file != nil ? part.map { ($0, bar, handle, t, targets, row) } : nil
         if let file = doc.scene?.file, let act = part?.actsRow(in: file) { inspector.showAct(act.id) }
+    }
+
+    /// A press on a clock's handle: its thing and its clock's start selected, and the handle held for a drag, which
+    /// moves the start as a bar's body moves its act, snapped as a bar's start is.
+    private func pressedClock(on row: TimelineRow, at t: Double) {
+        guard let clock = row.clock, pile == nil else { return }
+        if let refusal = TimelinePicking.locked(row) {
+            barDrag = nil
+            return tell(refusal.message)
+        }
+        picked { s, p in TimelinePicking.clock(on: row, selection: &s, part: &p) }
+        pending = nil
+        let targets = TimelineSnapping.targets(rows: timelineView.sceneRows, beats: timelineView.beats, playhead: timeline.time(of: playhead),
+                                               end: drawing?.until ?? 0, except: part, kinds: Settings().snapping)
+        barDrag = doc.failure == nil && doc.scene?.file != nil ? part.map { ($0, clock.handle, .body, t, targets, row) } : nil
     }
 
     /// The bar held dragged to a time, snapped to the scene's own times unless ⌘ is held: the edit it makes drawn at
@@ -1034,11 +1050,11 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         case .body:
             let s = TimelineSnapping.move(start: held.bar.start, end: held.bar.end, by: t - held.from, to: held.targets, within: within)
             timelineView.guide = s.guide
-            result = pile.map { PileTimeline.move(held.part, by: s.delta, schedule: $0) } ?? TimelineDragging.move(held.part, bar: held.bar, by: s.delta, in: file)
+            result = pile.map { PileTimeline.move(held.part, by: s.delta, schedule: $0) } ?? TimelineDragging.move(held.part, bar: held.bar, by: s.delta, in: file, rate: held.row.rate, map: held.row.timeMap)
         case .dot(let dot):
             let s = TimelineSnapping.time(dot.time + t - held.from, to: held.targets, within: within)
             timelineView.guide = s.guide
-            result = pile.map { PileTimeline.drag(held.part, dot: dot, to: s.time, schedule: $0) } ?? TimelineDragging.drag(held.part, bar: held.bar, dot: dot, to: s.time, in: file, catalog: drawing?.env.catalog)
+            result = pile.map { PileTimeline.drag(held.part, dot: dot, to: s.time, schedule: $0) } ?? TimelineDragging.drag(held.part, bar: held.bar, dot: dot, to: s.time, in: file, catalog: drawing?.env.catalog, rate: held.row.rate, map: held.row.timeMap)
         }
         showDragged(result)
     }

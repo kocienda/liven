@@ -12,12 +12,13 @@ import Foundation
 ///
 /// - **A scene it is used in** (`scene`): that scene's style, size, frame rate and beats, the `with` of one of its
 ///   uses of the prop (`use`, an address such as `shape[12]`; with none, its first use of this prop), and its
-///   `end`. The use is placed at the centre of the frame, with none of the use's own acts.
+///   `end`. The use is placed at the center of the frame with its `clock`, and with none of the use's own acts.
 /// - **Nothing** (`scene` nil): the params' defaults, in the built-in look or the style named, on a frame fitted
 ///   to the prop's shapes as they stand at rest with room for a shadow round them.
 ///
-/// Either way a prop's times are the scene's, so one may name a beat nothing here supplies. Such a time reads as 0
-/// seconds, where a scene would refuse it, and the beat is listed in `env.missingBeats`. Where no `end` is given
+/// Beside a scene the prop plays on its use's clock; alone, on the frame's. Either way a prop may name a beat nothing
+/// here supplies. Such a time reads as 0 seconds, where a scene would refuse it, and the beat is listed in
+/// `env.missingBeats`. Where no `end` is given
 /// the drawing lasts until its last act is over and half a second more; a prop in which nothing moves is one frame.
 ///
 /// `text`, when given, is drawn in the place of the file's contents, as `loadDrawing(text:at:)` draws a scene's
@@ -34,6 +35,8 @@ public func loadDrawing(prop url: URL, text: String? = nil, scene: URL? = nil, u
     // The host's `[physics]`, so a prop simulates under the gravity, rate and walls it does in the scene.
     var physics: Any?
     var with: [String: Any] = [:]
+    // The use's `clock`, so the prop plays on the time it plays on in the scene.
+    var clock: Any?
     // The host's `end`: a number, or for a host that uses Bingo, a formula the scene built here works out.
     var end: Any?
     var block: Any?
@@ -61,6 +64,7 @@ public func loadDrawing(prop url: URL, text: String? = nil, scene: URL? = nil, u
             entry = try entries.first { try $0.string("prop") == name }
         }
         with = try entry?.table("with")?.values ?? [:]
+        clock = entry?.values["clock"]
         // A use with `each` is drawn as its first copy: its `with` worked out in the host's names with `i = 0`.
         if let entry, let each = entry.values["each"] {
             let frame = (w: size![0], h: size![1])
@@ -70,6 +74,10 @@ public func loadDrawing(prop url: URL, text: String? = nil, scene: URL? = nil, u
             let n = try BingoValues.count(each, at: "\(entry.path).each", in: scope)
             scope.each = (0, n)
             with = try BingoValues.evaluate(with, at: "\(entry.path).with", in: scope).value as? [String: Any] ?? with
+            // A keyed clock's values worked out as the first copy's; a formula clock is carried as its text.
+            if let keyed = clock as? [String: Any] {
+                clock = try BingoValues.evaluate(keyed, at: "\(entry.path).clock", in: scope).value as? [String: Any] ?? keyed
+            }
         }
         sources.append(scene)
     } else {
@@ -80,6 +88,7 @@ public func loadDrawing(prop url: URL, text: String? = nil, scene: URL? = nil, u
     func build(size: [Double], at: [Double], end: Any?, bake extent: BakeExtent) throws -> Scene {
         var placed: [String: Any] = ["prop": name, "at": at]
         if !with.isEmpty { placed["with"] = with }
+        if let clock { placed["clock"] = clock }
         var values: [String: Any] = ["size": size, "fps": fps, "shape": [placed]]
         if !beats.isEmpty { values["beats"] = beats }
         if let end { values["end"] = end }

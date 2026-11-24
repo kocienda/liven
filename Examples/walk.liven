@@ -1,0 +1,70 @@
+size = [1080, 1080]
+fps = 30
+end = 4
+
+[style]
+name = "liven"
+
+# A walker crossing the frame. Its step is written once: two legs, each pinned at the hip, swinging forward and
+# back over a 0.8 s cycle. The `walker` group plays that cycle on a `loop` clock, so it repeats for as long as the
+# scene runs, while the `stroll` group it stands in carries it across the frame on the scene's own time.
+
+[group.stroll]
+at = [160, 560]
+move = { at = 0, dur = 4, to = [920, 560], ease = "linear" }
+
+[group.walker]
+in = "stroll"
+at = [0, 0]
+clock = { mode = "loop" }
+
+[[shape]]
+kind = "rect"
+id = "back-leg"
+in = "walker"
+color = "#5a6a8a"
+shadow = false
+radius = 8
+pivot = "top"
+at = [0, 40]
+size = [22, 120]
+tilt = 20
+move = [
+  { at = 0, dur = 0.4, tilt = -20 },
+  { at = 0.4, dur = 0.4, tilt = 20 },
+]
+
+[[shape]]
+kind = "rect"
+id = "front-leg"
+in = "walker"
+color = "#7a8ab0"
+shadow = false
+radius = 8
+pivot = "top"
+at = [0, 40]
+size = [22, 120]
+tilt = -20
+move = [
+  { at = 0, dur = 0.4, tilt = 20 },
+  { at = 0.4, dur = 0.4, tilt = -20 },
+]
+
+[[shape]]
+kind = "rect"
+id = "body"
+in = "walker"
+color = "teal"
+shadow = false
+radius = 20
+at = [0, -20]
+size = [70, 140]
+
+[[shape]]
+kind = "disc"
+id = "head"
+in = "walker"
+color = "amber"
+shadow = false
+at = [0, -125]
+size = 70

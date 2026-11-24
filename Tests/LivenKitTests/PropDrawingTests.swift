@@ -291,4 +291,18 @@ final class PropDrawingTests: XCTestCase {
         XCTAssertThrowsError(try PropFile(contentsOf: noted))
         XCTAssertThrowsError(try loadDrawing(scene: scratch.appendingPathComponent("chirp.toml")))
     }
+
+    func testAPropBesideASceneRunsOnItsUsesClock() throws {
+        let prop = scratch.appendingPathComponent("props/dot.toml")
+        try write("[[shape]]\nkind = \"disc\"\ncolor = \"#0000ff\"\nsize = 10\nat = [0, 0]\nappear = { at = 0, dur = 0.25 }\n", to: prop)
+        let host = scratch.appendingPathComponent("host.liven")
+        try write("size = [400, 400]\nfps = 30\nend = 3\n\n[[shape]]\nprop = \"dot\"\nat = [200, 200]\nclock = { start = 1 }\n", to: host)
+
+        let beside = try loadDrawing(prop: prop, scene: host)
+        XCTAssertEqual(try XCTUnwrap(beside.schedule.item(at: "shape[0]")?.acts.first).start, 1, accuracy: 1e-12)
+        XCTAssertNil(beside.framePose(beside.actors[0], 0.5), "on the use's clock the disc has not appeared at 0.5")
+
+        let alone = try loadDrawing(prop: prop)
+        XCTAssertEqual(try XCTUnwrap(alone.schedule.item(at: "shape[0]")?.acts.first).start, 0, accuracy: 1e-12)
+    }
 }

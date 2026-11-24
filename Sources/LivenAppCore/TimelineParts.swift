@@ -31,6 +31,13 @@ public enum TimelineParts {
             return Goes.remove(k, in: file)
         case .simulation:
             return .failure(Placing.Refusal(message: "Remove `physics` in the text"))
+        case .clock(let thing):
+            let at = thing + "clock"
+            guard file.value(at: at) != nil else { return .failure(Placing.Refusal(message: "`\(thing)` has no `clock`")) }
+            if Hiding.locked(thing, in: file) {
+                return .failure(Placing.Refusal(message: "`\(thing)` is locked: unlock it on the timeline to change it"))
+            }
+            return .success(Edit("Remove Clock", needs: [thing]) { try $0.remove(at: at) })
         case .act(let thing, _, _):
             switch TimelineDragging.row(part, in: file) {
             case .failure(let refusal): return .failure(refusal)
@@ -56,14 +63,17 @@ public enum TimelineParts {
         case .simulation(let thing):
             for row in rows where row.address == thing {
                 if let bar = row.bars.first(where: { $0.kind == .simulating }) {
-                    return TimelineDragging.move(part, bar: bar, by: delta, in: file)
+                    return TimelineDragging.move(part, bar: bar, by: delta, in: file, rate: row.rate, map: row.timeMap)
                 }
             }
             return .failure(Placing.Refusal(message: "This simulation is not on the timeline"))
+        case .clock(let thing):
+            let rate = rows.first { $0.address == thing }.map(\.rate) ?? 1
+            return TimelineDragging.moveClock(of: thing, by: delta, in: file, rate: rate)
         case .act:
             for row in rows {
                 if let bar = (row.bars + row.gates).first(where: { part.names($0, on: row) }) {
-                    return TimelineDragging.move(part, bar: bar, by: delta, in: file)
+                    return TimelineDragging.move(part, bar: bar, by: delta, in: file, rate: row.rate, map: row.timeMap)
                 }
             }
             return .failure(Placing.Refusal(message: "This act is not on the timeline"))

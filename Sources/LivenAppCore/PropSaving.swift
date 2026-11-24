@@ -63,7 +63,7 @@ public struct PropSaving {
         return name
     }
 
-    static let groupKeys = ["at", "tilt", "skew", "scale", "opacity", "in", "on", "fit", "fly", "appear", "enter", "move", "accent", "exit", "leave", "blink"]
+    static let groupKeys = ["at", "tilt", "skew", "scale", "opacity", "in", "on", "fit", "fly", "appear", "enter", "move", "accent", "exit", "leave", "blink", "clock"]
     /// Each act and the key of it that is a time.
     static let times = [("fly", "land"), ("appear", "at"), ("move", "at"), ("accent", "at"), ("exit", "at"), ("enter", "at"), ("leave", "at"), ("blink", "at"), ("type", "at")]
 

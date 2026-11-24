@@ -248,7 +248,7 @@ public enum ClaudeCode {
 
     /// How the AI is told to make what repeats or is worked out, the same through either connection: in the file, as
     /// Bingo, never by a program that writes the answers.
-    public static let scripting = "Never produce a scene or a prop with a script or a program of any kind. What repeats is written once with `each`, and what is worked out is written as an `=` formula in the file, so the file keeps the rule and not its answer."
+    public static let scripting = "Never produce a scene or a prop with a script or a program of any kind. What repeats is written once with `each`, and what is worked out is written as an `=` formula in the file, so the file keeps the rule and not its answer. What repeats in time is a group on a `loop` clock, never the same acts written out again."
 
     /// How the AI is told to reach for a named behavior before writing its formulas or its physics out, the same through
     /// either connection.

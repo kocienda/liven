@@ -77,11 +77,19 @@ extension Scene {
         let target = actor(x)
         switch r.what {
         case "land":
-            return .number(landing(target))
+            // On the clock the reader's `t` runs on: the scene's for a reader outside the target's clock (the first
+            // pass), the local time for one inside it.
+            guard let at = readerTime(landing(target), of: target, inParent: parent) else {
+                throw Bingo.Failure(offset: r.offset, expected: "`\(r.name)` \(readerTimeRefusal(of: target, inParent: parent))")
+            }
+            return .number(at)
         case "leave":
-            let gone = Scene.gone(target, groups: groups)
+            let gone = target.underClock ? localGone(target) : Scene.gone(target, groups: groups)
             guard gone.isFinite else { throw Bingo.Failure(offset: r.offset, expected: "`\(r.name)` never leaves") }
-            return .number(gone)
+            guard let at = readerTime(gone, of: target, inParent: parent) else {
+                throw Bingo.Failure(offset: r.offset, expected: "`\(r.name)` \(readerTimeRefusal(of: target, inParent: parent))")
+            }
+            return .number(at)
         case "size":
             if case .group = x { throw Bingo.Failure(offset: r.offset, expected: Scene.groupHasNoSize(r.name)) }
         case "vel":

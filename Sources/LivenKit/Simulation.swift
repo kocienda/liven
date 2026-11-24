@@ -20,6 +20,9 @@ struct Simulation {
         let physics: Physics
         /// The first step it may be handed over at: its `from` on the grid.
         let from: Int
+        /// How many local seconds pass in a scene second, the product of the keyed clocks' speeds above it: 1 for a
+        /// thing under no clock. Its forces are scaled by it so its motion is the local motion played that fast.
+        var pace: Double = 1
     }
     let things: [Thing]
     let rate: Double
@@ -42,7 +45,7 @@ struct Simulation {
         func add(_ a: inout Scene.Actor, _ target: Scene.Target) {
             guard let p = a.physics, p.simulated else { return }
             a.simulation = things.count
-            things.append(Thing(target: target, physics: p, from: max(0, step(atOrAfter: p.from, rate: rate))))
+            things.append(Thing(target: target, physics: p, from: max(0, step(atOrAfter: p.from, rate: rate)), pace: a.pace))
         }
         for n in actors.indices { add(&actors[n], .shape(n)) }
         for i in groups.indices { add(&groups[i], .group(i)) }
@@ -231,9 +234,15 @@ extension Scene {
                 continue
             }
             let g = thing.physics.gravity ?? physics.gravity
+            var gx = g.x, gy = g.y
+            if thing.pace != 1 {
+                // An acceleration is length over time squared: played `pace` times as fast, it is `pace²` as strong.
+                gx *= thing.pace * thing.pace; gy *= thing.pace * thing.pace
+            }
             let f = forces(i, thing, k, p)
-            var vx = p.vx[i] + (g.x + f.x + flocking[i].x) * dt, vy = p.vy[i] + (g.y + f.y + flocking[i].y) * dt
-            if let cap = thing.physics.flock?.speed {
+            var vx = p.vx[i] + (gx + f.x + flocking[i].x) * dt, vy = p.vy[i] + (gy + f.y + flocking[i].y) * dt
+            if var cap = thing.physics.flock?.speed {
+                if thing.pace != 1 { cap *= abs(thing.pace) }
                 let speed = (vx * vx + vy * vy).squareRoot()
                 if speed > cap { vx *= cap / speed; vy *= cap / speed }
             }
@@ -257,6 +266,10 @@ extension Scene {
         for mates in simulation.flocks {
             let present = mates.filter { p.on[$0] }
             guard present.count > 1, let f = simulation.things[present[0]].physics.flock else { continue }
+            // Mates share one parent, so one pace: separation and cohesion pull as accelerations, alignment as a rate.
+            let pace = simulation.things[present[0]].pace
+            let (sepK, aliK, cohK) = pace != 1 ? (f.separation * pace * pace, f.alignment * pace, f.cohesion * pace * pace)
+                                               : (f.separation, f.alignment, f.cohesion)
             let r = f.radius
             var sep = Array(repeating: (x: 0.0, y: 0.0), count: present.count)
             var vel = sep, at = sep
@@ -282,8 +295,8 @@ extension Scene {
                 let n = Double(count[a])
                 let ali = (x: vel[a].x / n - p.vx[i], y: vel[a].y / n - p.vy[i])
                 let coh = (x: at[a].x / n - p.x[i], y: at[a].y / n - p.y[i])
-                out[i] = (f.separation * 800 * sep[a].x + f.alignment * 2 * ali.x + f.cohesion * 1.5 * coh.x,
-                          f.separation * 800 * sep[a].y + f.alignment * 2 * ali.y + f.cohesion * 1.5 * coh.y)
+                out[i] = (sepK * 800 * sep[a].x + aliK * 2 * ali.x + cohK * 1.5 * coh.x,
+                          sepK * 800 * sep[a].y + aliK * 2 * ali.y + cohK * 1.5 * coh.y)
             }
         }
         return out
@@ -293,7 +306,10 @@ extension Scene {
     /// and each spring toward its target, `(stiffness · (|D| − length) · unit(D) + damping · (V − v)) / mass`.
     private func forces(_ i: Int, _ thing: Simulation.Thing, _ k: Int, _ p: SimulationState) -> (x: Double, y: Double) {
         let ph = thing.physics
-        var ax = -ph.drag * p.vx[i], ay = -ph.drag * p.vy[i]
+        // Under a clock at `pace`, a rate (drag, damping) is `pace` times as strong and a stiffness `pace²`.
+        let pace = thing.pace
+        let drag = pace != 1 ? ph.drag * pace : ph.drag
+        var ax = -drag * p.vx[i], ay = -drag * p.vy[i]
         let rate = Double(physics.rate), before = Double(k - 1) / rate
         for (n, spring) in ph.springs.enumerated() {
             var target: (x: Double, y: Double), v = (x: 0.0, y: 0.0)
@@ -310,9 +326,11 @@ extension Scene {
             }
             let dx = target.x - p.x[i], dy = target.y - p.y[i]
             let d = (dx * dx + dy * dy).squareRoot()
-            let pull = d > 0 ? spring.stiffness * (d - spring.length) / d : 0
-            ax += (pull * dx + spring.damping * (v.x - p.vx[i])) / ph.mass
-            ay += (pull * dy + spring.damping * (v.y - p.vy[i])) / ph.mass
+            let stiffness = pace != 1 ? spring.stiffness * pace * pace : spring.stiffness
+            let damping = pace != 1 ? spring.damping * pace : spring.damping
+            let pull = d > 0 ? stiffness * (d - spring.length) / d : 0
+            ax += (pull * dx + damping * (v.x - p.vx[i])) / ph.mass
+            ay += (pull * dy + damping * (v.y - p.vy[i])) / ph.mass
         }
         return (ax, ay)
     }
@@ -440,8 +458,15 @@ extension Scene {
         let target = actor(x)
         switch r.what {
         case "land", "leave":
-            // When a thing lands or leaves comes from its acts, in no space.
-            return try read(r, for: kept, reader: a, at: t)
+            // When a thing lands or leaves comes from its acts, in no space, and on the scene's clock, as a step
+            // formula's `t` is: the first pass of every clock above it.
+            guard target.underClock else { return try read(r, for: kept, reader: a, at: t) }
+            let when = r.what == "land" ? firstPassScene(landing(target), for: target) : firstLeave(target)
+            guard let when else {
+                throw Bingo.Failure(offset: r.offset, expected: "`\(r.name)` \(readerTimeRefusal(of: target, inParent: nil))")
+            }
+            guard when.isFinite else { throw Bingo.Failure(offset: r.offset, expected: "`\(r.name)` never leaves") }
+            return .number(when)
         case "size":
             if case .group = x { throw Bingo.Failure(offset: r.offset, expected: Scene.groupHasNoSize(r.name)) }
         case "vel":

@@ -33,6 +33,55 @@ public struct TimelineRow: Equatable {
     /// The keys its `frame` works out in each frame, in the order `at`, `size`, `tilt`, `opacity`: a formula has no
     /// start and no end to draw as a bar, so the row says it after the name.
     public var framed: [String] = []
+    /// For a clocked group or prop use, its clock: what runs on it, on the first pass and as ghosts on the later
+    /// ones, and the handle at its `start`. Nil for a row with no clock of its own.
+    public var clock: TimelineClock? = nil
+    /// The line from the scene's time to the thing's own time, under a keyed clock above it; nil under none.
+    public var timeMap: SceneSchedule.TimeMap? = nil
+    /// How many of its own seconds one second of the scene's is: what a drag of its bars is multiplied by. 1 under
+    /// no clock; nil under a clock given by a formula, whose bars do not drag.
+    public var rate: Double? = 1
+}
+
+/// A clock on a group's or a prop use's row, as the timeline draws it.
+public struct TimelineClock: Equatable {
+    /// Where `clock` is written: `group.<name>.clock`, or `shape[n].clock`.
+    public let address: SceneFile.Address
+    /// `once`, `loop`, `ping-pong`, `hold`, or `formula`.
+    public let mode: String
+    /// Where its handle stands: the clock's `start`, in the scene's time.
+    public let start: Double
+    /// Each pass in the scene's time, the first the one `inside` is drawn on.
+    public let passes: [SceneSchedule.Span]
+    /// Every act of what runs on it, on the first pass: drawn solid, and not dragged here, since each is its own
+    /// thing's act, which its own row drags.
+    public let inside: [TimelineBar]
+    /// The same acts on every later pass, mirrored within the pass on a ping-pong's back leg.
+    public let ghosts: [TimelineBar]
+    /// Whether its `start` has a handle to drag: not for a formula, which has no `start`.
+    public var hasHandle: Bool { mode != "formula" }
+    /// The handle as a bar of no length at `start`, which a drag moves as it moves a bar's body.
+    public var handle: TimelineBar {
+        TimelineBar(act: "clock", move: nil, entry: nil, label: "clock", kind: .moving, start: start, end: start, dark: [])
+    }
+
+    /// The ghosts of `inside` over `passes`: for pass `k ≥ 1`, each bar shifted from the first pass's start to that
+    /// pass's, or on a ping-pong's back leg (odd `k`) mirrored within it, its end standing where its start stood. A
+    /// ghost that starts at or past `length` is not drawn.
+    public static func ghosts(of inside: [TimelineBar], passes: [SceneSchedule.Span], pingPong: Bool, length: Double) -> [TimelineBar] {
+        guard let first = passes.first else { return [] }
+        var out: [TimelineBar] = []
+        for (k, pass) in passes.enumerated().dropFirst() {
+            for bar in inside {
+                let back = pingPong && k % 2 == 1
+                let a = back ? pass.start + (first.end - bar.end) : pass.start + (bar.start - first.start)
+                let b = back ? pass.start + (first.end - bar.start) : pass.start + (bar.end - first.start)
+                guard a < length else { continue }
+                out.append(TimelineBar(act: bar.act, move: nil, entry: nil, label: bar.label, kind: bar.kind, start: a, end: b, dark: []))
+            }
+        }
+        return out
+    }
 }
 
 /// One act on a row, from its start to its end.
@@ -169,17 +218,17 @@ public enum TimelineRows {
             var opens = false
             if case .group = item.kind { opens = !inside.isEmpty }
             if copies.isEmpty {
-                rows.append(row(item, depth: depth, opens: opens, file: file))
+                rows.append(row(item, depth: depth, opens: opens, file: file, length: schedule.length))
             } else {
                 // The written row draws the first copy's bars, which its keys describe, over the life of them all.
                 let named = name(item, file: file)
-                var top = row(item, depth: depth, opens: true, file: file)
+                var top = row(item, depth: depth, opens: true, file: file, length: schedule.length)
                 top.arrives = copies.map(\.arrives).min() ?? item.arrives
                 top.leaves = copies.map(\.leaves).max() ?? item.leaves
                 rows.append(top)
                 let id = hasID(item, file: file)
                 for (k, copy) in copies.enumerated() {
-                    var r = row(copy, depth: depth + 1, opens: false, file: file, name: id ? "\(named)-\(k + 1)" : "\(named) #\(k + 1)")
+                    var r = row(copy, depth: depth + 1, opens: false, file: file, name: id ? "\(named)-\(k + 1)" : "\(named) #\(k + 1)", length: schedule.length)
                     r.copy = k
                     rows.append(r)
                 }
@@ -228,7 +277,7 @@ public enum TimelineRows {
         return 0
     }
 
-    static func row(_ item: SceneSchedule.Item, depth: Int, opens: Bool, file: SceneFile?, name named: String? = nil) -> TimelineRow {
+    static func row(_ item: SceneSchedule.Item, depth: Int, opens: Bool, file: SceneFile?, name named: String? = nil, length: Double = .infinity) -> TimelineRow {
         var bars: [TimelineBar] = [], gates: [TimelineBar] = []
         var ofState: [String: Int] = [:]
         for act in item.acts {
@@ -259,8 +308,23 @@ public enum TimelineRows {
             bars.append(TimelineBar(act: "physics", move: nil, entry: nil, label: "physics", kind: .simulating,
                                     start: span.start, end: span.end, dark: []))
         }
-        return TimelineRow(address: item.address, depth: depth, name: named ?? name(item, file: file), opens: opens, parent: item.parent,
-                           arrives: item.arrives, leaves: item.leaves, bars: bars, gates: gates, hidden: item.hidden, locked: item.locked, framed: item.framed)
+        var row = TimelineRow(address: item.address, depth: depth, name: named ?? name(item, file: file), opens: opens, parent: item.parent,
+                              arrives: item.arrives, leaves: item.leaves, bars: bars, gates: gates, hidden: item.hidden, locked: item.locked, framed: item.framed)
+        row.timeMap = item.timeMap
+        row.rate = item.underFormula ? nil : item.timeMap?.rate ?? 1
+        if let c = item.clock { row.clock = clock(c, under: item.timeMap, length: length) }
+        return row
+    }
+
+    /// A schedule's clock as its row draws it: its acts on the first pass, tinted as their kinds are, and their
+    /// ghosts on the later passes; its handle at its `start`, taken to the scene's time by the clocks above it.
+    static func clock(_ c: SceneSchedule.Clock, under map: SceneSchedule.TimeMap?, length: Double) -> TimelineClock {
+        let inside = c.inside.map { act in
+            TimelineBar(act: act.name, move: nil, entry: nil, label: act.named?.move ?? act.name, kind: kind(of: act.name),
+                        start: act.start, end: act.end, dark: [])
+        }
+        return TimelineClock(address: c.address, mode: c.mode, start: map.map { $0.scene(c.start) } ?? c.start, passes: c.passes, inside: inside,
+                             ghosts: TimelineClock.ghosts(of: inside, passes: c.passes, pingPong: c.mode == "ping-pong", length: length))
     }
 
     static func kind(of act: String) -> TimelineBar.Kind {

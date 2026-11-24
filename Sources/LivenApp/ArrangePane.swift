@@ -151,7 +151,7 @@ import LivenKit
         guard shape else {
             // A group clips its shapes as a shape clips itself; a prop's use is placed and not clipped here.
             let group = ctx.one?.steps.first == .key("group")
-            return [position, size, rotate, PaneStack(nil, [opacity] + (group ? [clip, trace] : []))] + framed
+            return [position, size, rotate, PaneStack(nil, [opacity] + (group ? [clip, trace] : []))] + clockSection(ctx) + framed
         }
 
         let shadow = Check("Shadow", get: { [weak ctx] in
@@ -170,6 +170,67 @@ import LivenKit
         // A prop's shape stands in no group, so neither In nor On is shown in a prop's window.
         if ctx.document?.isProp == true { return [position, size, rotate, PaneStack(nil, [opacity, shadow, clip, trace])] + framed }
         return [position, size, rotate, PaneStack(nil, [opacity, shadow, clip, trace, placed("In") { $0.in }, placed("On") { $0.on }])] + framed
+    }
+
+    /// "Clock", for a lone group or prop's use (`Clocking`): Start, typed as seconds or a beat with an offset; Mode,
+    /// Once, Loop, Ping-Pong or Hold; Span, Count (for a Loop or a Ping-Pong) and Speed. A value at its default writes
+    /// no key, and the last key gone takes `clock` with it. A clock given by a formula shows its text in a Formula row,
+    /// where it is changed, and the five are greyed.
+    static func clockSection(_ ctx: Inspecting) -> [NSView] {
+        guard let one = ctx.one, let file = ctx.file, Clocking.applies(one, in: file) else { return [] }
+        weak var held = ctx
+        func shown() -> Clocking.Shown {
+            guard let one = held?.one, let file = held?.file else { return .none }
+            return Clocking.shown(of: one, in: file)
+        }
+        func keys() -> (start: TimelineTime?, span: Double?, mode: String?, count: Int?, speed: Double?) {
+            if case .keys(let start, let span, let mode, let count, let speed) = shown() { return (start, span, mode, count, speed) }
+            return (nil, nil, nil, nil, nil)
+        }
+        func set(_ key: String, _ value: Any?) {
+            guard let held, let one = held.one else { return }
+            held.edit(Clocking.set(key, value, of: one))
+        }
+        let start = TextEntry(width: ShapePane.control, get: {
+            guard let time = keys().start else { return "" }
+            return "\(time.written)"
+        }, placeholder: { "0" }, set: { [weak ctx] typed in
+            guard let ctx, let one = ctx.one else { return }
+            ctx.edit(Clocking.setStart(typed: typed, of: one))
+        })
+        let mode = Choices(Clocking.modeTitles, width: ShapePane.control, get: {
+            Clocking.modes.firstIndex(of: keys().mode ?? "once") ?? 0
+        }, set: { set("mode", Clocking.modes[$0]) })
+        mode.isDefault = { keys().mode == nil }
+        let span = ValueField(in: 0...100000, step: 0.1, fraction: 2, width: Pane.wideField, suffix: "s",
+                              get: { CGFloat(keys().span ?? 0) }, set: { set("span", Double($0)) })
+        span.isDefault = { keys().span == nil }
+        span.cleared = { set("span", nil) }
+        let count = ValueField(in: 1...200, step: 1, fraction: 0, width: Pane.wideField,
+                               get: { CGFloat(keys().count ?? 1) }, set: { set("count", Double($0)) })
+        count.isDefault = { keys().count == nil }
+        count.cleared = { set("count", nil) }
+        let speed = ValueField(in: -100...100, step: 0.1, fraction: 2, width: Pane.wideField,
+                               get: { CGFloat(keys().speed ?? 1) }, set: { set("speed", Double($0)) })
+        speed.isDefault = { keys().speed == nil }
+        let formula = TextEntry(width: ShapePane.control, get: {
+            if case .formula(let text) = shown() { return text }
+            return ""
+        }, set: { [weak ctx] typed in
+            guard let ctx, let one = ctx.one else { return }
+            ctx.edit(Clocking.setFormula(typed, of: one))
+        })
+        let formulaRow = LabelRow("Formula", formula)
+        let gate = ClockGate {
+            var isFormula = false
+            if case .formula = shown() { isFormula = true }
+            for field in [start, mode, span, speed] as [Enabling] where field.isEnabled == isFormula { field.isEnabled = !isFormula }
+            let counts = !isFormula && Clocking.counts(keys().mode)
+            if count.isEnabled != counts { count.isEnabled = counts }
+            formulaRow.isHidden = !isFormula
+        }
+        return [PaneStack("Clock", [gate, LabelRow("Start", start), LabelRow("Mode", mode), LabelRow("Span", span),
+                                    LabelRow("Count", count), LabelRow("Speed", speed), formulaRow])]
     }
 
     /// "In Each Frame", under the Clip: first the thing's behaviors in the order they apply (`Behaving`), each a
@@ -210,6 +271,22 @@ import LivenKit
         let behaviors = BehaviorsList(ctx)
         return [PaneStack("In Each Frame", [behaviors, AddBehavior(ctx, behaviors)] + rows + values)]
     }
+}
+
+/// A view of no size at the head of the Clock section, which greys and shows its rows as the clock is written each
+/// time the panes read the file again, before any of them shows its value.
+final class ClockGate: NSView, Refreshing {
+    private let apply: () -> Void
+
+    init(_ apply: @escaping () -> Void) {
+        self.apply = apply
+        super.init(frame: .zero)
+        sized(self, Pane.content, 0)
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    func refresh() { apply() }
 }
 
 /// A formula's value at the playhead, under its row, right-aligned as a row's value is; or, where the formula breaks

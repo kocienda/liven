@@ -11,6 +11,11 @@
 // and its start write the use's `at` (a use with none is timed as the engine reads it, from 0, or from `snap` for a
 // `leave`), and its end the use's `dur`, as its own or the move's scaled by the bar's new span over its old, so the
 // timeline need not know how the move turns its `dur` into a bar. A use written as a name becomes a table first.
+//
+// Under a clock, a thing's acts are written in its own time, so a drag of `delta` scene seconds writes `delta · rate`
+// of them, `rate` its row's, and a dot dragged to a scene time writes the time it is on the thing's own clock. A row
+// under a clock given by a formula has no rate, and its bars do not drag. The handle at a clock's `start` drags the
+// start in the terms it is written in, a beat keeping its beat.
 
 import Foundation
 import LivenKit
@@ -110,16 +115,22 @@ public enum TimelineDragging {
 
     /// A drag of the bar's body by `delta` seconds: the act's time key moved in the terms it is written in, named as
     /// the inspector names that key ("Move At", "Fly Land"). The act is kept from starting before 0.
-    public static func move(_ part: TimelinePart, bar: TimelineBar, by delta: Double, in file: SceneFile) -> Result<Edit, Placing.Refusal> {
+    /// Under a clock, `delta` is the scene's seconds, written as `delta · rate` of the thing's own, and the act is
+    /// kept from starting before its own 0; `map` is its row's line from the scene's time to its own.
+    public static func move(_ part: TimelinePart, bar: TimelineBar, by delta: Double, in file: SceneFile,
+                            rate: Double? = 1, map: SceneSchedule.TimeMap? = nil) -> Result<Edit, Placing.Refusal> {
+        if case .clock(let thing) = part { return moveClock(of: thing, by: delta, in: file, rate: rate) }
+        guard let rate else { return .failure(underFormula(part)) }
         // The bar starts where the simulation does, so it is kept from going before 0 however `from` is written.
-        if case .simulation(let thing) = part { return moveSimulation(of: thing, by: max(delta, -bar.start), in: file) }
+        if case .simulation(let thing) = part { return moveSimulation(of: thing, by: max(delta, -bar.start), in: file, rate: rate) }
         switch row(part, in: file) {
         case .failure(let refusal): return .failure(refusal)
         case .success(let (row, thing)):
             let key = Acting.timeKey(row.act)
+            let own = map.map { local(bar, $0) } ?? bar
             // Where the act's time stands: a fly's `land` is its end; every other act's `at` is at or before its start.
-            let least = -(row.act == "fly" && row.move == nil ? bar.end : bar.start)
-            let d = max(delta, least)
+            let least = -(row.act == "fly" && row.move == nil ? own.end : own.start)
+            let d = max(delta * rate, least)
             if let refusal = held([key], of: row)(file) { return .failure(refusal) }
             return .success(Edit("\(Acting.title(row.act)) \(label(key, of: row.act))", needs: [thing]) { file in
                 try moveTime(of: row, thing: thing, by: d, in: &file)
@@ -129,7 +140,9 @@ public enum TimelineDragging {
 
     /// A drag of a simulation's bar, or of its start, by `delta` seconds: the thing's `physics.from` moved in the terms
     /// it is written in, one that is not written counting as 0, and kept from going below 0.
-    public static func moveSimulation(of thing: SceneFile.Address, by delta: Double, in file: SceneFile) -> Result<Edit, Placing.Refusal> {
+    /// Under a clock, `from` is the thing's own time, so it moves by `delta · rate`.
+    public static func moveSimulation(of thing: SceneFile.Address, by delta: Double, in file: SceneFile, rate: Double? = 1) -> Result<Edit, Placing.Refusal> {
+        guard let rate else { return .failure(underFormula(thing)) }
         let physics = thing + "physics", at = physics + "from"
         guard file.value(at: physics) is [String: Any] else {
             return .failure(Placing.Refusal(message: "`\(thing)`'s `physics` is not written as a table: change it in the text"))
@@ -142,11 +155,61 @@ public enum TimelineDragging {
         guard let time = TimelineTime(said) else {
             return .failure(Placing.Refusal(message: "The `physics`'s `from` is not a time to move"))
         }
-        var d = delta
-        if case .seconds(let s) = time { d = max(delta, -s) }
+        var d = delta * rate
+        if case .seconds(let s) = time { d = max(d, -s) }
         return .success(Edit("Physics From", needs: [thing]) { file in
             try file.set(time.moved(by: d).written, at: at)
         })
+    }
+
+    /// A drag of a clock's handle by `delta` seconds: its `start` moved in the terms it is written in, a beat keeping
+    /// its beat, one that is not written counting as 0, seconds kept from going below 0. A `start` is the time of the
+    /// group the clock is on, so under a clock above it the drag is `delta · rate` of that one's. Refused for a clock
+    /// given by a formula, a locked thing, or a `start` a param or a formula holds.
+    public static func moveClock(of thing: SceneFile.Address, by delta: Double, in file: SceneFile, rate: Double? = 1) -> Result<Edit, Placing.Refusal> {
+        guard let rate else { return .failure(underFormula(thing)) }
+        let clock = thing + "clock", at = clock + "start"
+        let written = file.value(at: clock)
+        if written is String {
+            return .failure(Placing.Refusal(message: "`\(thing)`'s clock is given by a formula: change it in the text"))
+        }
+        guard written == nil || written is [String: Any] else {
+            return .failure(Placing.Refusal(message: "`\(thing)`'s `clock` is not a table: change it in the text"))
+        }
+        if Hiding.locked(thing, in: file) {
+            return .failure(Placing.Refusal(message: "`\(thing)` is locked: unlock it on the timeline to change it"))
+        }
+        do { try Placing.free(at, file) } catch let r as Placing.Refusal { return .failure(r) } catch { return .failure(Placing.Refusal(message: "\(error)")) }
+        guard let time = TimelineTime(file.value(at: at) ?? 0) else {
+            return .failure(Placing.Refusal(message: "The clock's `start` is not a time to move"))
+        }
+        var d = delta * rate
+        if case .seconds(let s) = time { d = max(d, -s) }
+        let moved = time.moved(by: d).written
+        return .success(Edit("Clock Start", needs: [thing]) { file in
+            if file.value(at: clock) == nil { try file.set(["start": moved], at: clock) } else { try file.set(moved, at: at) }
+        })
+    }
+
+    /// Why a thing under a clock given by a formula does not drag.
+    static func underFormula(_ thing: SceneFile.Address) -> Placing.Refusal {
+        Placing.Refusal(message: "`\(thing)` runs on a clock given by a formula: change its times in the text")
+    }
+
+    static func underFormula(_ part: TimelinePart) -> Placing.Refusal {
+        switch part {
+        case .act(let thing, _, _), .simulation(let thing), .clock(let thing): return underFormula(thing)
+        case .beat, .still, .go: return Placing.Refusal(message: "This runs on a clock given by a formula: change its times in the text")
+        }
+    }
+
+    /// A bar taken from the scene's time to the thing's own by `map`, its earlier time first.
+    static func local(_ bar: TimelineBar, _ map: SceneSchedule.TimeMap) -> TimelineBar {
+        let a = map.local(bar.start), b = map.local(bar.end)
+        var dark = bar.dark.map { SceneSchedule.Span(start: min(map.local($0.start), map.local($0.end)), end: max(map.local($0.start), map.local($0.end))) }
+        if map.rate < 0 { dark.reverse() }
+        return TimelineBar(act: bar.act, move: bar.move, entry: bar.entry, label: bar.label, kind: bar.kind, start: min(a, b), end: max(a, b),
+                           dark: dark, template: bar.template, named: bar.named, state: bar.state)
     }
 
     /// The act's time key moved by `delta` seconds in the terms it is written in.
@@ -204,12 +267,21 @@ public enum TimelineDragging {
     /// A drag of one of the bar's keyframe dots to `time`: that time written, the act's others kept, named as the
     /// inspector names the key that moves ("Move Duration", "Fly Flight", "Move At", "Blink Off"). `catalog` gives a
     /// named move's own `dur` where its use says none; the built-ins where none is given.
-    public static func drag(_ part: TimelinePart, bar: TimelineBar, dot: TimelineDot, to time: Double, in file: SceneFile,
-                            catalog: MotionCatalog? = nil) -> Result<Edit, Placing.Refusal> {
+    /// Under a clock, `time` is the scene's, written as the time it is on the thing's own clock through `map`.
+    public static func drag(_ part: TimelinePart, bar sceneBar: TimelineBar, dot sceneDot: TimelineDot, to sceneTime: Double, in file: SceneFile,
+                            catalog: MotionCatalog? = nil, rate: Double? = 1, map: SceneSchedule.TimeMap? = nil) -> Result<Edit, Placing.Refusal> {
+        if case .clock(let thing) = part { return moveClock(of: thing, by: sceneTime - sceneDot.time, in: file, rate: rate) }
+        guard let rate else { return .failure(underFormula(part)) }
         if case .simulation(let thing) = part {
-            guard dot.pose == .start else { return .failure(Placing.Refusal(message: "A simulation runs to its thing's end")) }
-            return moveSimulation(of: thing, by: max(time, 0) - bar.start, in: file)
+            guard sceneDot.pose == .start else { return .failure(Placing.Refusal(message: "A simulation runs to its thing's end")) }
+            return moveSimulation(of: thing, by: max(sceneTime, 0) - sceneBar.start, in: file, rate: rate)
         }
+        if let map, map.rate < 0 {
+            return .failure(Placing.Refusal(message: "This act runs backward on its clock: drag its bar, or change its times in the inspector"))
+        }
+        let bar = map.map { local(sceneBar, $0) } ?? sceneBar
+        let time = map.map { $0.local(sceneTime) } ?? sceneTime
+        let dot = map.map { TimelineDot(sceneDot.pose, at: $0.local(sceneDot.time)) } ?? sceneDot
         switch row(part, in: file) {
         case .failure(let refusal): return .failure(refusal)
         case .success(let (row, thing)):

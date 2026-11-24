@@ -13,12 +13,17 @@ import XCTest
 /// The example's sparks have since been handed to the simulation, falling under gravity with drag. The fall under a
 /// `frame` formula is held, in the same way, against the files it was made for (`Fixtures/fireworks-frame/`,
 /// copied unedited), and the example's burst and fall under gravity are tested on their own.
+///
+/// The firework prop has since lost its `burst` param: it is written from its burst at 0 and each use is placed in
+/// time by its `clock`. The example as it was, with `burst`, is kept (`Fixtures/fireworks-physics/`, copied
+/// unedited), and the clock is held to draw every frame that example drew.
 final class FireworksTests: XCTestCase {
     let package = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
     var examples: URL { package.appendingPathComponent("Examples") }
     var baked: URL { package.appendingPathComponent("Tests/LivenKitTests/Fixtures/fireworks-baked") }
     var atLoad: URL { package.appendingPathComponent("Tests/LivenKitTests/Fixtures/fireworks-load") }
     var underFrame: URL { package.appendingPathComponent("Tests/LivenKitTests/Fixtures/fireworks-frame") }
+    var withBurst: URL { package.appendingPathComponent("Tests/LivenKitTests/Fixtures/fireworks-physics") }
 
     func testTheRuleDrawsTheFireworkTheBakedSparksDraw() throws {
         let rule = try loadDrawing(prop: atLoad.appendingPathComponent("props/firework.toml"), scene: atLoad.appendingPathComponent("fireworks.liven"), use: "shape[0]")
@@ -82,6 +87,48 @@ final class FireworksTests: XCTestCase {
             let v = try XCTUnwrap(firework.simulatedVelocity(j, at: Double(k) / rate)), w = try XCTUnwrap(firework.simulatedVelocity(j, at: Double(k + 1) / rate))
             let expected = g.y - physics.drag * v.y
             XCTAssertEqual((w.y - v.y) * rate, expected, accuracy: abs(expected) * 0.01 + 1e-6, "step \(k)")
+        }
+    }
+
+    /// Every frame of the example, its fireworks placed by their clocks, is the frame the example drew when each
+    /// was placed by its `burst`: the same outlines, and pixels within one level, the rounding of `start + local`.
+    /// A rocket takes off exactly on a frame, where `t − start` and `start − flight` round apart in the last bit, so
+    /// there the two may disagree on whether it is in the frame yet; a hair either side of that frame they agree.
+    func testTheClockDrawsTheFireworkTheBurstDrew() throws {
+        let clocked = try XCTUnwrap(try loadDrawing(scene: examples.appendingPathComponent("fireworks.liven"), bake: .whole) as? Scene)
+        let burst = try XCTUnwrap(try loadDrawing(scene: withBurst.appendingPathComponent("fireworks.liven"), bake: .whole) as? Scene)
+        XCTAssertFalse(try PropFile(contentsOf: examples.appendingPathComponent("props/firework.toml")).params.contains("burst"))
+        XCTAssertTrue(try PropFile(contentsOf: withBurst.appendingPathComponent("props/firework.toml")).params.contains("burst"), "the fixture is the example as it was")
+        XCTAssertEqual(clocked.frames, burst.frames)
+        func pixels(_ image: CGImage) throws -> [UInt8] {
+            [UInt8](try XCTUnwrap(image.dataProvider?.data) as Data)
+        }
+        for k in 0...Int(7 * 30) {
+            let t = Double(k) / 30
+            let a = clocked.layout(at: t).items, b = burst.layout(at: t).items
+            XCTAssertEqual(a.count, b.count, "t = \(t)")
+            for (n, (x, y)) in zip(a, b).enumerated() {
+                if x.drawn != y.drawn || (x.outline == nil) != (y.outline == nil) {
+                    for h in [-1e-7, 1e-7] {
+                        let u = clocked.layout(at: t + h).items[n], v = burst.layout(at: t + h).items[n]
+                        XCTAssertEqual(u.drawn, v.drawn, "item \(n) at \(t) + \(h): not a tie of the last bit")
+                        XCTAssertEqual(u.outline == nil, v.outline == nil, "item \(n) at \(t) + \(h)")
+                    }
+                    continue
+                }
+                guard let p = x.outline, let q = y.outline else { continue }
+                XCTAssertEqual(p.x, q.x, accuracy: 1e-6, "item \(n) at \(t)")
+                XCTAssertEqual(p.y, q.y, accuracy: 1e-6, "item \(n) at \(t)")
+                XCTAssertEqual(p.w, q.w, accuracy: 1e-6, "item \(n) at \(t)")
+                XCTAssertEqual(p.h, q.h, accuracy: 1e-6, "item \(n) at \(t)")
+                XCTAssertEqual(p.tilt, q.tilt, accuracy: 1e-6, "item \(n) at \(t)")
+            }
+            let pa = try pixels(try clocked.image(at: t, scale: 0.5, ground: true))
+            let pb = try pixels(try burst.image(at: t, scale: 0.5, ground: true))
+            XCTAssertEqual(pa.count, pb.count)
+            var worst = 0
+            for i in pa.indices { worst = max(worst, abs(Int(pa[i]) - Int(pb[i]))) }
+            XCTAssertLessThanOrEqual(worst, 1, "pixels at \(t)")
         }
     }
 

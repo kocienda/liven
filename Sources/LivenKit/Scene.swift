@@ -167,6 +167,12 @@ public final class Scene: Drawing {
         /// Which thing it is, as a `frame` formula's reader finds it: set for every shape and group once the scene
         /// has built them, and the key a `MomentMemo` keeps its values under.
         var target: Target? = nil
+        /// For a group, its `clock`: the time everything inside it runs on. Nil for a shape and an unclocked group.
+        var clock: Clock? = nil
+        /// Whether some group above it has a clock, so its own acts run on a time worked out from the scene's.
+        var underClock = false
+        /// The product of the `speed`s of the keyed clocks above it; a formula clock counts 1.
+        var pace = 1.0
     }
     struct Pose {
         var x: Double, y: Double, w: Double, h: Double, tilt: Double, alpha = 1.0, morph = 0.0, outline: PathData? = nil
@@ -253,7 +259,7 @@ public final class Scene: Drawing {
     /// The keys every shape takes, beside its kind's own.
     public static let shapeKeys = ["kind", "like", "id", "at", "corner", "size", "tilt", "skew", "pivot", "opacity", "index", "shadow", "in", "on", "clip", "trace", "trace_width", "fly", "appear", "enter", "move", "accent", "draw", "tuck", "exit", "leave", "blink", "type", "hide", "lock", "each", "frame", "physics", "echo", "behave"]
     /// The keys a group takes, and with `prop`, `id` and `with` a prop's use.
-    public static let groupKeys = ["at", "tilt", "skew", "scale", "opacity", "in", "on", "clip", "trace", "trace_width", "fit", "fly", "appear", "enter", "move", "accent", "exit", "leave", "blink", "hide", "lock", "each", "frame", "physics", "echo", "behave"]
+    public static let groupKeys = ["at", "tilt", "skew", "scale", "opacity", "in", "on", "clip", "trace", "trace_width", "fit", "fly", "appear", "enter", "move", "accent", "exit", "leave", "blink", "hide", "lock", "each", "frame", "physics", "echo", "behave", "clock"]
     /// The keys of a shape's `frame`, in the order they are worked out; a group's has no `size`, being sized by `scale`.
     public static let frameKeys = ["at", "size", "tilt", "opacity"]
 
@@ -767,6 +773,7 @@ public final class Scene: Drawing {
             }
             let kind = try ShapeKinds.kind(try s.require("kind", try s.string("kind")))
             if s.has("fit") { throw LivenError("\(s.here("fit")): only a group can `fit`; a shape has its `size`") }
+            if s.has("clock") { throw LivenError("\(s.here("clock")): a shape takes no `clock`; put it in a group of one, which runs everything inside on the clock") }
             try s.only(Scene.shapeKeys + kind.keys)
             let shape = try kind.make(s, env)
             let on = try readOn(s)
@@ -1006,7 +1013,7 @@ public final class Scene: Drawing {
             groups.append(Actor(
                 name: groupNames[i], shape: nil, x: r.x, y: r.y, w: r.w, h: r.h, tilt: r.tilt, index: 0, shadow: false,
                 enter: try readEnter(r.table, x: r.x, y: r.y, group: true, base: r.address), moves: try readMoves(r.table, aspect: nil, group: true, base: r.address, track: track), accents: try readAccents(r.table, group: true, base: r.address), tuck: nil, exit: try readExit(r.table, group: true, base: r.address), parent: r.parent, clip: try clipShape(r.table, own: nil), trace: try traceShape(r.table, own: nil), blink: try readBlink(r.table), prop: groupProps[i], address: r.address,
-                hide: try r.table.bool("hide"), lock: try r.table.bool("lock"), opacity: try Scene.opacity(r.table) ?? 1, skewX: r.skewX, skewY: r.skewY, copy: r.copy, frame: try Scene.readFrame(r.table, group: true), physics: try Scene.readPhysics(r.table, copy: r.copy, time: time), echo: try Scene.readEcho(r.table)))
+                hide: try r.table.bool("hide"), lock: try r.table.bool("lock"), opacity: try Scene.opacity(r.table) ?? 1, skewX: r.skewX, skewY: r.skewY, copy: r.copy, frame: try Scene.readFrame(r.table, group: true), physics: try Scene.readPhysics(r.table, copy: r.copy, time: time), echo: try Scene.readEcho(r.table), clock: try Clock.read(r.table, path: r.label, time: time)))
             // A prop's use with no `id` is named for its prop and its count, `phone#1`; drawn alone it is written nowhere.
             guard r.address != nil else { continue }
             guard first(r) else { continue }
@@ -1102,6 +1109,8 @@ public final class Scene: Drawing {
 
         // What physics reads of other things: a simulated thing in no simulated group, and each spring's `to`.
         try Scene.checkPhysics(groups: &groups, actors: &actors, groupLabels: groupRest.map(\.label), shapeLabels: shapeRest.map(\.table.path), ids: ids, groupNames: groupNames)
+        // Each clock's default span, and which things run on a clock and how fast.
+        try Clock.resolve(groups: &groups, actors: &actors, groupLabels: groupRest.map(\.label), shapeLabels: shapeRest.map(\.table.path))
 
         // A picture: the scene as it stands in one state, drawn by a go to it that has finished by 0, every act
         // the file writes cleared, so the made moves reach their targets exactly.
@@ -1117,6 +1126,9 @@ public final class Scene: Drawing {
             }
             for i in groups.indices { clear(&groups[i]) }
             for n in actors.indices { clear(&actors[n]) }
+            // A picture is one frame at rest in a state: a clock would shift the made move away from it.
+            for i in groups.indices { groups[i].clock = nil; groups[i].underClock = false; groups[i].pace = 1 }
+            for n in actors.indices { actors[n].underClock = false; actors[n].pace = 1 }
             var values = t.values
             values["go"] = [["to": picture, "at": -1.0, "dur": 1.0] as [String: Any]]
             _ = try Scene.readStates(Table(values, path: ""), groups: &groups, actors: &actors, groupNames: groupNames, ids: ids,
@@ -1157,7 +1169,8 @@ public final class Scene: Drawing {
             for a in actors {
                 let gone = Scene.gone(a, groups: groups)
                 guard gone.isFinite else {
-                    throw LivenError("\(a.name) never leaves (no tuck, no exit, no move with `gone`, no blink with `stay = false`), so the scene has no end: give `end` at the top of the file")
+                    let clocked = a.underClock ? " (a thing under a clock that loops, holds past its leaving or runs backward never leaves for good)" : ""
+                    throw LivenError("\(a.name) never leaves (no tuck, no exit, no move with `gone`, no blink with `stay = false`), so the scene has no end: give `end` at the top of the file\(clocked)")
                 }
                 last = max(last, gone)
             }
@@ -1165,6 +1178,7 @@ public final class Scene: Drawing {
             if let clearAt { last = max(last, clearAt + motion.clear) }
             until = last
         }
+        try checkClockFormulas()
 
         // Every `frame` formula worked out at every frame time, here, once: drawing never throws, so a formula that
         // fails at some moment is refused when the scene is read, with that moment named. With a simulation, that
@@ -1205,12 +1219,15 @@ public final class Scene: Drawing {
         return !a.moves.isEmpty || !a.accents.isEmpty || !a.draws.isEmpty || a.tuck != nil || a.exit != nil || a.blink != nil || a.type != nil
     }
 
-    /// When an actor leaves the frame for good: the earliest leaving of its own and of every group it is in. It is
-    /// static, and handed the groups, because `init` asks it for the scene's end before the scene is whole.
+    /// When an actor leaves the frame for good: the earliest leaving of its own and of every group it is in, each
+    /// leaving taken up through every clock above it to when it has left for good, which a clock that loops, holds
+    /// past it or runs backward never reaches. It is static, and handed the groups, because `init` asks it for the
+    /// scene's end before the scene is whole.
     static func gone(_ a: Actor, groups: [Actor]) -> Double {
         var g = leaves(a)
         var up = a.parent
         while let i = up {
+            if let c = groups[i].clock { g = c.forGood(g) }
             g = min(g, leaves(groups[i]))
             up = groups[i].parent
         }
@@ -1218,7 +1235,7 @@ public final class Scene: Drawing {
     }
 
     /// When an actor's own acts take it out of the frame.
-    private static func leaves(_ a: Actor) -> Double {
+    static func leaves(_ a: Actor) -> Double {
         var g = Double.infinity
         for m in a.moves where m.gone { g = min(g, m.at + a.index * m.stagger + m.dur) }
         if let k = a.tuck { g = min(g, k.at + a.index * k.stagger + k.dur) }
@@ -1233,10 +1250,10 @@ public final class Scene: Drawing {
 
     /// True while a blink of the actor's own, or of a group it is in, has it dark: not drawn at all.
     func dark(_ a: Actor, _ t: Double) -> Bool {
-        if let b = a.blink, Scene.dark(b, t) { return true }
+        if let b = a.blink, Scene.dark(b, ownTime(a, t)) { return true }
         var up = a.parent
         while let i = up {
-            if let b = groups[i].blink, Scene.dark(b, t) { return true }
+            if let b = groups[i].blink, Scene.dark(b, ownTime(groups[i], t)) { return true }
             up = groups[i].parent
         }
         return false
@@ -1256,6 +1273,7 @@ public final class Scene: Drawing {
     /// up to them all. Nil for an actor that does not type.
     func typed(_ a: Actor, _ t: Double) -> Int? {
         guard let y = a.type, let n = a.shape?.characters else { return nil }
+        let t = ownTime(a, t)
         if t < y.at { return 0 }
         return Int(min(Double(n), floor((t - y.at) * y.cps) + 1))
     }
@@ -1266,6 +1284,7 @@ public final class Scene: Drawing {
     func drawn(_ a: Actor, _ t: Double) -> Double {
         let draws = a.draws.map { (start: $0.at + a.index * $0.stagger, draw: $0) }.sorted { $0.start < $1.start }
         guard let first = draws.first else { return 1 }
+        let t = ownTime(a, t)
         var share = first.draw.from
         for (start, d) in draws {
             guard t > start else { break }
@@ -1286,7 +1305,9 @@ public final class Scene: Drawing {
     /// `simulate` false leaves a simulated thing where its acts put it, which is how the bake hands it over.
     /// `frames` false leaves its `frame` formulas out, for a simulated thing's place by its acts, which no formula
     /// writes and which a formula reading its `vel` may itself be asking for.
-    func posed(_ a: Actor, _ t: Double, strict: Bool, simulate: Bool = true, frames: Bool = true) throws -> (Pose, Double?)? {
+    /// `now` is the scene's time; the acts are read on the thing's own, `t`, which its clocks give.
+    func posed(_ a: Actor, _ now: Double, strict: Bool, simulate: Bool = true, frames: Bool = true) throws -> (Pose, Double?)? {
+        let t = ownTime(a, now)
         var p = Pose(x: a.x, y: a.y, w: a.w, h: a.h, tilt: a.tilt, opacity: a.opacity, skewX: a.skewX, skewY: a.skewY)
         let group = a.shape == nil
         /// A two-number `scale` of `k`, `u` of the way from 1: a shape's true scale, a group's `w` and `h`.
@@ -1353,7 +1374,7 @@ public final class Scene: Drawing {
             if let tint = m.tint { after.tint = tint.over(rest.tint) }
             if let along = m.along {
                 // It ends where the path does, as the path stands when the move ends, turned to its last direction.
-                let end = travel(along, 1, from: (rest.x, rest.y), parent: a.parent, at: leave + m.dur)
+                let end = travel(along, 1, from: (rest.x, rest.y), parent: a.parent, at: a.underClock ? sceneMoment(a, local: leave + m.dur, t: now, lt: t) : leave + m.dur)
                 after.x = end.x; after.y = end.y
                 if m.orient { after.tilt = m.tilt + end.angle }
             }
@@ -1366,7 +1387,7 @@ public final class Scene: Drawing {
                 var turn = 0.0
                 if let along = m.along {
                     // By distance along the path, under the move's curve, so the speed is even where it bends.
-                    let v = travel(along, u, from: (rest.x, rest.y), parent: a.parent, at: t)
+                    let v = travel(along, u, from: (rest.x, rest.y), parent: a.parent, at: now)
                     p.x = v.x
                     p.y = v.y
                     if m.orient { turn = v.angle }
@@ -1495,15 +1516,15 @@ public final class Scene: Drawing {
         }
         // From its handover on, a simulated thing is where the simulation has it: a place in the frame, taken into
         // the space it is written in. Its acts keep everything else.
-        if simulate, let i = a.simulation, let q = simulatedPlace(i, at: t) {
-            let local = intoSpace(ofParent: a.parent, x: q.x, y: q.y, tilt: 0, w: 0, h: 0, at: t)
+        if simulate, let i = a.simulation, let q = simulatedPlace(i, at: now) {
+            let local = intoSpace(ofParent: a.parent, x: q.x, y: q.y, tilt: 0, w: 0, h: 0, at: now)
             p.x = local.x
             p.y = local.y
         }
         // The opacity it stands at, which every fade and dimming above multiplies with.
         p.alpha *= p.opacity
         // Its `frame` formulas, each given what the acts gave as `pose`.
-        if frames, !a.frame.isEmpty { try applyFrame(a, to: &p, at: t, strict: strict) }
+        if frames, !a.frame.isEmpty { try applyFrame(a, to: &p, at: now, strict: strict) }
         // The pivot, a named one at the box's size now; a tuck takes it to the centre as it lands.
         if let pivot = a.pivot {
             let (px, py) = pivot.resolve(w: p.w, h: p.h)
@@ -1514,7 +1535,7 @@ public final class Scene: Drawing {
         // A boolean path stands where its operands' combined outline is, and is as big as it: its acts give it only
         // its fade. With nothing left of the outline, it is not in the frame.
         if let path = a.shape as? PathShape, let op = path.op {
-            let combined = PathShape.combine(op, a.operands.map { frameOutline($0, t) ?? (CGMutablePath(), .winding) })
+            let combined = PathShape.combine(op, a.operands.map { frameOutline($0, now) ?? (CGMutablePath(), .winding) })
             let box = combined.boundingBoxOfPath
             guard !combined.isEmpty, !box.isNull else { return nil }
             p.x = box.midX; p.y = box.midY; p.w = box.width; p.h = box.height; p.tilt = 0
@@ -1558,9 +1579,14 @@ public final class Scene: Drawing {
     /// kind, is the next link's `pose`. `place` is what a link of a key other than `at` reads as `place`. `now` is
     /// the frame being drawn, whose values are kept in the pass's `MomentMemo` by link and whose readers read as the
     /// thing does now; not `now` is a moment's, whose readers read as a moment does.
+    /// Under a clock the formula's `t` is the thing's own time, and a moment it names is a moment on that clock,
+    /// mapped to the scene's by the clock's line, so `ago` wraps through a loop; readers and the memo stay on the
+    /// scene's time.
     func runChain(_ a: Actor, key: String, through last: Int, at t: Double, from start: Bingo.Value, place: Bingo.Value?, strict: Bool, now: Bool) throws -> Bingo.Value {
         guard let chain = a.frame[key], last >= 0 else { return start }
         let keyIndex = Scene.frameKeys.firstIndex(of: key)!
+        let lt = ownTime(a, t)
+        let clocked = a.underClock
         let memo = now ? a.target.flatMap { thing in MomentMemo.current.map { ($0, thing) } } : nil
         var value = start
         for (k, kept) in chain.prefix(last + 1).enumerated() {
@@ -1573,12 +1599,13 @@ public final class Scene: Drawing {
                 let read: (Bingo.Read) throws -> Bingo.Value = now
                     ? { try self.read($0, for: kept, reader: a, at: t) }
                     : { try self.read($0, for: kept, parent: a.parent, at: t, moment: true) }
-                got = try kept.evaluate(t: t, pose: given, place: key == "at" ? given : place, read: read, strict: strict, moment: { u in
+                got = try kept.evaluate(t: lt, pose: given, place: key == "at" ? given : place, read: read, strict: strict, moment: { w in
+                    let u = clocked ? self.sceneMoment(a, local: w, t: t, lt: lt) : w
                     let readsPlace = kept.readsPlace
                     let pose = kept.readsPose || (key == "at" && readsPlace) ? self.chainValue(a, key: key, through: k - 1, at: u) : given
                     let there: Bingo.Value? = key == "at" ? pose : (readsPlace ? self.chainValue(a, key: "at", through: Int.max, at: u) : place)
                     return (pose: pose, read: { try self.read($0, for: kept, parent: a.parent, at: u, moment: true) }, names: [:], place: there)
-                })
+                }, momentTime: clocked ? { w in self.ownTime(a, self.sceneMoment(a, local: w, t: t, lt: lt)) } : nil)
                 if let memo, let slot { memo.0.values[slot] = got }
             } catch let failure as Bingo.Failure {
                 guard strict else { continue }
@@ -1827,6 +1854,15 @@ public final class Scene: Drawing {
         }
     }
 
+    /// What a shape's kind is handed to draw itself at scene time `t`, standing at `p`: its times on its own clock, so
+    /// a `wave` or a `mark` inside a looping group starts its loop again each pass, and `Crop` reads its own leaving.
+    func shapeFrame(_ a: Actor, _ p: Pose, since: Double?, at t: Double, shown: Int?, scale: Double) -> ShapeFrame {
+        var land = 0.0
+        if case .fly(let e) = a.enter { land = e.land } else if case .appear(let e) = a.enter { land = e.at }
+        let characters = a.shape?.characters ?? 0
+        return ShapeFrame(w: p.w, h: p.h, alpha: p.alpha, morph: p.morph, sinceLand: since, t: ownTime(a, t), land: land, gone: a.underClock ? localGone(a) : Scene.gone(a, groups: groups), restW: a.parent == nil ? a.w : a.w * restScale(a), typed: shown.flatMap { $0 < characters ? $0 : nil }, scale: scale, drawn: drawn(a, t), outline: p.outline, path: p.path, draws: !a.draws.isEmpty, hand: a.draws.contains { $0.hand }, tint: p.tint)
+    }
+
     /// One shape as it stands at `t`, clipped and traced as it is then: nothing while it is not in the frame, dark
     /// or not yet typed. `fade` multiplies its alpha; `castsShadow` false draws it with no style shadow.
     func paintShape(_ ctx: CGContext, _ a: Actor, at t: Double, ground: Double, shadowScale: Double, scale: Double, fade: Double = 1, castsShadow: Bool = true) throws {
@@ -1838,9 +1874,7 @@ public final class Scene: Drawing {
         // A typing line: nothing of it before its first character, and once whole it is an untyped line.
         let shown = typed(a, t)
         if shown == 0 { return }
-        var land = 0.0
-        if case .fly(let e) = a.enter { land = e.land } else if case .appear(let e) = a.enter { land = e.at }
-        let frame = ShapeFrame(w: p.w, h: p.h, alpha: p.alpha, morph: p.morph, sinceLand: since, t: t, land: land, gone: Scene.gone(a, groups: groups), restW: a.parent == nil ? a.w : a.w * restScale(a), typed: shown.flatMap { $0 < (shape.characters ?? 0) ? $0 : nil }, scale: scale, drawn: drawn(a, t), outline: p.outline, path: p.path, draws: !a.draws.isEmpty, hand: a.draws.contains { $0.hand }, tint: p.tint)
+        let frame = shapeFrame(a, p, since: since, at: t, shown: shown, scale: scale)
         ctx.saveGState()
         if !clip(ctx, a, t) {
             ctx.restoreGState()
@@ -1950,8 +1984,9 @@ public final class Scene: Drawing {
             for m in a.moves {
                 guard let along = m.along, case .shape(_, _, let key, let name) = along else { continue }
                 let leave = m.at + a.index * m.stagger
-                guard let (p, _) = pose(a, leave) else { continue }
-                let start = travel(along, 0, from: (p.x, p.y), parent: a.parent, at: leave)
+                // A thing under a clock starts the move at its first pass's scene time.
+                guard let at = a.underClock ? firstPassScene(leave, for: a) : leave, let (p, _) = pose(a, at) else { continue }
+                let start = travel(along, 0, from: (p.x, p.y), parent: a.parent, at: at)
                 let gap = hypot(start.x - p.x, start.y - p.y)
                 if gap > 0.5 {
                     out.append("\(key) names `\(name)`, whose start is \(Int(gap.rounded())) px from where it stands as the move starts")
@@ -1984,7 +2019,7 @@ public final class Scene: Drawing {
             return acts.joined(separator: ", ")
         }
         for g in groups {
-            let notes = [g.prop.map { "prop \($0)" }, g.parent.map { "in \(groups[$0].name)" }, g.copy.map { "copy \($0.index + 1) of \($0.count)" }, g.hide ? "hide" : nil, g.lock ? "lock" : nil].compactMap { $0 }
+            let notes = [g.prop.map { "prop \($0)" }, g.parent.map { "in \(groups[$0].name)" }, g.clock?.summary, g.copy.map { "copy \($0.index + 1) of \($0.count)" }, g.hide ? "hide" : nil, g.lock ? "lock" : nil].compactMap { $0 }
             out.append("  group \(g.name)\(notes.isEmpty ? "" : " (\(notes.joined(separator: ", ")))"): \(acts(g))")
         }
         for a in actors {

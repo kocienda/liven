@@ -1,0 +1,26 @@
+about = "a spinner: an arm that turns once about a hub, written once from 0 and played on its use's clock"
+
+[params]
+color = "teal"        # the arm
+hub = "white"         # the hub
+
+# The arm is pinned at its left end to the hub's center, so it turns about the hub. One turn takes a second, at
+# an even speed, so a use on a `loop` clock turns without a hitch at the seam between passes.
+[[shape]]
+kind = "rect"
+id = "arm"
+color = "$color"
+shadow = false
+radius = 10
+pivot = "left"
+at = [0, 0]
+size = [180, 20]
+move = { at = 0, dur = 1, tilt = 360, ease = "linear" }
+
+[[shape]]
+kind = "disc"
+id = "hub"
+color = "$hub"
+shadow = false
+at = [0, 0]
+size = 40

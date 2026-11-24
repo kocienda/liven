@@ -842,15 +842,18 @@ public enum Bingo {
         /// `place` is the thing's place a `frame` formula reads as `place`, nil where it has none.
         /// `moment` makes the frame at another time, its `pose`, `read`, `names` and `place`, for `ago` and
         /// `at_time`; with none, a moment is refused.
+        /// `momentTime` is the `t` a moment's formula sees at moment `u`, for a thing on a clock whose moments wrap;
+        /// with none, it is `u`.
         func evaluate(t: Double, pose: Value?, place: Value? = nil, read: @escaping (Read) throws -> Value, strict: Bool, names: [String: Value] = [:],
-                      moment: ((Double) throws -> (pose: Value?, read: (Read) throws -> Value, names: [String: Value], place: Value?))? = nil) throws -> Value {
+                      moment: ((Double) throws -> (pose: Value?, read: (Read) throws -> Value, names: [String: Value], place: Value?))? = nil,
+                      momentTime: ((Double) -> Double)? = nil) throws -> Value {
             /// The frame at `t`, which can be made again at any other time, and that one again.
             func frame(_ t: Double, _ pose: Value?, _ read: @escaping (Read) throws -> Value, _ names: [String: Value], _ place: Value?) -> Now {
                 var now = Now(t: t, pose: pose, read: read, names: names, place: place)
                 if let moment {
                     now.moment = { u in
                         let m = try moment(u)
-                        return frame(u, m.pose, m.read, m.names, m.place)
+                        return frame(momentTime?(u) ?? u, m.pose, m.read, m.names, m.place)
                     }
                 }
                 return now
@@ -1394,7 +1397,7 @@ public enum Bingo {
             "  beats        the scene's beats, by name: `= snap + i * 0.05`",
             "  frame_w, frame_h   the frame's size",
             "  pi",
-            "  t            the scene's time in seconds, in a `frame` formula",
+            "  t            the thing's time in seconds, in a `frame` formula: the scene's, or its group's `clock`'s",
             "  pose         what the acts give the key now, in a `frame` formula",
             "",
             "Functions (angles in degrees, y grows downward):",

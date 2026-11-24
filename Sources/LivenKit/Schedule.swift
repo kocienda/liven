@@ -55,6 +55,36 @@ public struct SceneSchedule {
         }
     }
 
+    /// The line from the scene's time to a thing's own time on the first pass of every clock above it:
+    /// `local = rate · scene + offset`. The timeline draws in scene time and writes local times through it.
+    public struct TimeMap: Equatable {
+        public let rate: Double, offset: Double
+
+        public init(rate: Double, offset: Double) {
+            self.rate = rate
+            self.offset = offset
+        }
+
+        public func local(_ scene: Double) -> Double { rate * scene + offset }
+        public func scene(_ local: Double) -> Double { (local - offset) / rate }
+    }
+
+    /// A group's `clock` as the timeline draws it.
+    public struct Clock: Equatable {
+        /// `once`, `loop`, `ping-pong`, `hold`, or `formula`.
+        public let mode: String
+        /// Where the clock starts, in the group's own time, and how fast it runs; 0 and 1 for a formula.
+        public let start: Double, speed: Double
+        public let span: Double?, count: Int?
+        /// Each pass in scene time, the first the one the acts are drawn solid on; none for a formula or a clock
+        /// that stands still, and at most 200, each starting within the scene's length.
+        public let passes: [Span]
+        /// Every act of everything under it, at any depth, on the first pass, in scene time.
+        public let inside: [Act]
+        /// Where `clock` is written: `group.<name>.clock`, or `shape[n].clock` for a prop's use.
+        public let address: SceneFile.Address
+    }
+
     public struct Act: Equatable {
         /// The act's key in the file: `fly`, `appear`, `move`, `accent`, `draw`, `tuck`, `exit`, `blink` or `type`.
         public let name: String
@@ -127,6 +157,13 @@ public struct SceneSchedule {
         public var simulation: Span? = nil
         /// Where its `physics` table is written, which the simulation's bar edits; nil with no simulation.
         public var simulationAddress: SceneFile.Address? = nil
+        /// The line from scene time to its own time, under a keyed clock; nil under no clock or a formula's.
+        public var timeMap: TimeMap? = nil
+        /// Whether a clock above it is a formula, so its acts are given in its own time, which maps to no one
+        /// scene time.
+        public var underFormula = false
+        /// The clock it writes, on a clocked group's own item.
+        public var clock: Clock? = nil
     }
 
     /// The item the scene file writes at `address`.
@@ -178,24 +215,102 @@ extension Scene {
     /// first asking.
     func makeSchedule() -> SceneSchedule {
         var items: [SceneSchedule.Item] = []
-        for g in groups { if let item = scheduled(g, kind: g.prop.map { .prop(group: g.name, prop: $0) } ?? .group(g.name)) { items.append(item) } }
+        for (i, g) in groups.enumerated() { if let item = scheduled(g, kind: g.prop.map { .prop(group: g.name, prop: $0) } ?? .group(g.name), group: i) { items.append(item) } }
         for a in actors { if let item = scheduled(a, kind: .shape(a.kind)) { items.append(item) } }
         let beats = self.beats.map { SceneSchedule.Beat(name: $0.key, time: $0.value) }.sorted { ($0.time, $0.name) < ($1.time, $1.name) }
         let stills = self.stills.map { SceneSchedule.Still(name: $0.key, time: $0.value) }.sorted { ($0.time, $0.name) < ($1.time, $1.name) }
         return SceneSchedule(length: until, beats: beats, stills: stills, items: items, goes: goes)
     }
 
-    private func scheduled(_ a: Actor, kind: SceneLayout.Item.Kind) -> SceneSchedule.Item? {
+    private func scheduled(_ a: Actor, kind: SceneLayout.Item.Kind, group: Int? = nil) -> SceneSchedule.Item? {
         guard let address = a.address else { return nil }
-        var arrives = Scene.arrives(a)
+        let (map, formula) = timeMap(above: a.parent)
+        var arrives = map.map { $0.scene(Scene.arrives(a)) } ?? Scene.arrives(a)
         var up = a.parent
         while let i = up {
-            arrives = max(arrives, Scene.arrives(groups[i]))
+            let own = Scene.arrives(groups[i])
+            arrives = max(arrives, timeMap(above: groups[i].parent).map.map { $0.scene(own) } ?? own)
             up = groups[i].parent
         }
-        return SceneSchedule.Item(kind: kind, address: address, parent: a.parent.flatMap { groups[$0].address }, arrives: arrives, leaves: Scene.gone(a, groups: groups), acts: acts(a),
+        let acts = map.map { m in Scene.actList(a).map { Scene.mapped($0, m) } } ?? Scene.actList(a)
+        var item = SceneSchedule.Item(kind: kind, address: address, parent: a.parent.flatMap { groups[$0].address }, arrives: arrives, leaves: Scene.gone(a, groups: groups), acts: acts,
                                    hidden: hidden(a), locked: locked(a), copy: a.copy, inLaterCopy: inLaterCopy(a), framed: Scene.frameKeys.filter { a.frame[$0]?.isEmpty == false },
                                    simulation: simulationSpan(a), simulationAddress: a.simulation == nil ? nil : SceneFile.Address(address.steps + [.key("physics")]))
+        item.timeMap = map
+        item.underFormula = formula
+        if let c = a.clock, let group { item.clock = scheduledClock(c, of: group, at: address) }
+        return item
+    }
+
+    /// The composed first-pass line of the clocks at and above the group `p`, outermost first, and whether one of
+    /// them is a formula. Nil with no clock, under a formula and under a clock that stands still.
+    func timeMap(above p: Int?) -> (map: SceneSchedule.TimeMap?, formula: Bool) {
+        var chain: [Clock] = []
+        var up = p, steps = 0
+        while let i = up, steps <= groups.count {
+            if let c = groups[i].clock { chain.append(c) }
+            up = groups[i].parent
+            steps += 1
+        }
+        guard !chain.isEmpty else { return (nil, false) }
+        if chain.contains(where: { $0.formula != nil }) { return (nil, true) }
+        var rate = 1.0, offset = 0.0
+        for c in chain.reversed() {
+            guard let line = c.linear else { return (nil, false) }
+            rate *= line.rate
+            offset = line.rate * offset + line.offset
+        }
+        return (SceneSchedule.TimeMap(rate: rate, offset: offset), false)
+    }
+
+    /// An act's times taken to the scene's by `m`: a clock running backward plays its end first, so start and end,
+    /// and a blink's dark spans, swap.
+    static func mapped(_ act: SceneSchedule.Act, _ m: SceneSchedule.TimeMap) -> SceneSchedule.Act {
+        func span(_ s: Double, _ e: Double) -> (Double, Double) {
+            let a = m.scene(s), b = m.scene(e)
+            return m.rate < 0 ? (b, a) : (a, b)
+        }
+        let (s, e) = span(act.start, act.end)
+        var dark = act.dark.map { d -> SceneSchedule.Span in let (a, b) = span(d.start, d.end); return SceneSchedule.Span(start: a, end: b) }
+        if m.rate < 0 { dark.reverse() }
+        return SceneSchedule.Act(name: act.name, move: act.move, address: act.address, start: s, end: e, dark: dark, named: act.named, state: act.state)
+    }
+
+    /// A clocked group's clock as the timeline draws it: its passes in scene time and every act under it.
+    private func scheduledClock(_ c: Clock, of index: Int, at address: SceneFile.Address) -> SceneSchedule.Clock {
+        let (outer, outerFormula) = timeMap(above: groups[index].parent)
+        var passes: [SceneSchedule.Span] = []
+        if c.formula == nil, c.speed != 0, !outerFormula, let S = c.span, S > 0 {
+            let length = S / abs(c.speed)
+            let n: Int
+            switch c.mode {
+            case .once, .hold: n = 1
+            case .loop, .pingPong: n = c.count ?? 200
+            }
+            for k in 0..<min(n, 200) {
+                var a = c.start + Double(k) * length, b = a + length
+                if let outer { (a, b) = (outer.scene(a), outer.scene(b)); if a > b { swap(&a, &b) } }
+                if k > 0, a >= until { break }
+                passes.append(SceneSchedule.Span(start: a, end: b))
+            }
+        }
+        var inside: [SceneSchedule.Act] = []
+        func under(_ p: Int?) -> Bool {
+            var up = p, steps = 0
+            while let i = up, steps <= groups.count {
+                if i == index { return true }
+                up = groups[i].parent
+                steps += 1
+            }
+            return false
+        }
+        for t in groups.filter({ under($0.parent) }) + actors.filter({ under($0.parent) }) {
+            let m = timeMap(above: t.parent).map
+            inside += Scene.actList(t).map { act in m.map { Scene.mapped(act, $0) } ?? act }
+        }
+        return SceneSchedule.Clock(mode: c.formula != nil ? "formula" : c.mode.rawValue, start: c.formula != nil ? 0 : c.start,
+                                   speed: c.formula != nil ? 1 : c.speed, span: c.span, count: c.count, passes: passes, inside: inside,
+                                   address: SceneFile.Address(address.steps + [.key("clock")]))
     }
 
     /// When a simulated thing is moved by the simulation: from its `from` to its leaving, or the scene's end.
@@ -215,8 +330,14 @@ extension Scene {
         }
     }
 
+    /// When each of an actor's acts begins and ends, in its own time and the order `actList` gives: what a clock's
+    /// default span is read from, so the timeline's bars and the span agree.
+    static func actSpans(_ a: Actor) -> [(start: Double, end: Double)] {
+        actList(a).map { ($0.start, $0.end) }
+    }
+
     /// An actor's acts with their times, as `pose`, `holders`, `dark` and `typed` read them.
-    private func acts(_ a: Actor) -> [SceneSchedule.Act] {
+    static func actList(_ a: Actor) -> [SceneSchedule.Act] {
         typealias Act = SceneSchedule.Act
         var acts: [Act] = []
         func named(_ use: MoveUse?) -> SceneSchedule.Named? {

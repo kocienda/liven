@@ -125,6 +125,10 @@ final class ClaudeCodeTests: XCTestCase {
         XCTAssertLessThan(part.utf8.count, whole.utf8.count * 3 / 5)
         XCTAssertFalse(part.contains("## The app"))
         XCTAssertTrue(part.contains("### The shapes"))
+        // Clocks, and the rule that what repeats in time loops, reach both connections.
+        XCTAssertTrue(part.contains("### Clocks"))
+        XCTAssertTrue(part.contains("never the same acts\nwritten out again"))
+        XCTAssertTrue(ClaudeCode.scripting.contains("`loop` clock"))
         // What a move may change beside its place reaches both connections.
         XCTAssertTrue(part.contains("#### Paint and opacity on a move"))
         XCTAssertTrue(part.contains("`opacity`, `color`, `stroke`, `stroke_width`"))

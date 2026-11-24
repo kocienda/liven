@@ -315,8 +315,10 @@ extension Scene {
 
     /// What holds an actor's place at `t` by its own acts, or nil while one of them is under way. The windows are
     /// the ones `pose` moves it in: a flight to its landing, an appearance until it has grown to its size, and each
-    /// move, tuck and exit from its start to its end.
-    func actsHolders(_ a: Actor, _ t: Double) -> SceneLayout.Holders? {
+    /// move, tuck and exit from its start to its end. `now` is the scene's time; the acts are read on the thing's
+    /// own, which its clocks give, as `pose` reads them.
+    func actsHolders(_ a: Actor, _ now: Double) -> SceneLayout.Holders? {
+        let t = ownTime(a, now)
         switch a.enter {
         case .still: break
         case .fly(let e): if t >= e.land - e.flight && t < e.land { return nil }

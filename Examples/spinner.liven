@@ -1,0 +1,23 @@
+size = [1080, 1080]
+fps = 30
+end = 6
+
+[style]
+name = "liven"
+
+# Two uses of one spinner, props/spinner.toml, whose arm turns once in a second. Neither use writes a time of its
+# own: each is played on its clock. The first loops from the start, turning for as long as the scene runs. The
+# second waits a second, then plays its turn forward and back, at half speed, so each way takes two seconds.
+
+[[shape]]
+prop = "spinner"
+id = "looping"
+at = [340, 540]
+clock = { mode = "loop" }
+
+[[shape]]
+prop = "spinner"
+id = "rocking"
+at = [740, 540]
+with = { color = "amber" }
+clock = { mode = "ping-pong", speed = 0.5, start = 1 }

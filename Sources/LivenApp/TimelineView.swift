@@ -43,6 +43,8 @@ final class TimelineView: NSView {
     var onReorder: (TimelineRow, TimelineReordering.Place) -> Void = { _, _ in }
     /// A press on a bar of a row: on its body or its end's handle, at a time.
     var onBar: (TimelineBar, TimelineRow, TimelineDragging.Handle, Double) -> Void = { _, _, _, _ in }
+    /// A press on a clock's handle on a row, at a time; it is dragged through `onBarDrag`, as a bar is.
+    var onClock: (TimelineRow, Double) -> Void = { _, _ in }
     /// The bar pressed dragged, once it has gone 3 points, to a time with the keys held, and whether the mouse has
     /// come up: an end comes whether it went that far or not.
     var onBarDrag: (Double, NSEvent.ModifierFlags, Bool) -> Void = { _, _, _ in }
@@ -252,6 +254,10 @@ final class TimelineView: NSView {
         lanes.onBar = { [weak self] bar, row, handle, t in
             self?.freezeScale()
             self?.onBar(bar, row, handle, t)
+        }
+        lanes.onClock = { [weak self] row, t in
+            self?.freezeScale()
+            self?.onClock(row, t)
         }
         lanes.onDrag = { [weak self] t, keys, ended in
             self?.onBarDrag(t, keys, ended)
@@ -1142,6 +1148,8 @@ final class TimelineLanesView: NSView {
     /// A press on a bar, on its body or one of its keyframe dots, at a time; and one on empty rows.
     var onBar: (TimelineBar, TimelineRow, TimelineDragging.Handle, Double) -> Void = { _, _, _, _ in }
     var onEmpty: () -> Void = {}
+    /// A press on a clock's handle, at a time: it drags as a bar's body does, through `onDrag`.
+    var onClock: (TimelineRow, Double) -> Void = { _, _ in }
     /// The bar pressed dragged to a time once the mouse has gone `slop` points, with the keys held, and whether it
     /// has come up.
     var onDrag: (Double, NSEvent.ModifierFlags, Bool) -> Void = { _, _, _ in }
@@ -1213,6 +1221,22 @@ final class TimelineLanesView: NSView {
                     NSRect(x: band.x, y: y + 1, width: band.width, height: h - 2).fill()
                 }
                 // The acts that move it, later over earlier.
+                if let clock = row.clock {
+                    // What runs on its clock: solid on the first pass, and a third as strong, unlabelled, on each later.
+                    for (bars, alpha, labelled) in [(clock.inside, 0.85, true), (clock.ghosts, 0.85 / 3, false)] {
+                        for bar in bars {
+                            guard let s = span(bar.start, bar.end) else { continue }
+                            let r = NSRect(x: s.x, y: y + Self.lane.top, width: s.width, height: Self.lane.height)
+                            guard r.intersects(dirtyRect) else { continue }
+                            Self.tint(bar.kind).withAlphaComponent(alpha * fade).setFill()
+                            NSBezierPath(roundedRect: r, xRadius: 3, yRadius: 3).fill()
+                            guard labelled else { continue }
+                            let label = NSAttributedString(string: bar.label, attributes: [.font: font, .foregroundColor: NSColor.white])
+                            let size = label.size()
+                            if size.width + 8 <= r.width { label.draw(at: NSPoint(x: r.minX + 4, y: r.midY - size.height / 2)) }
+                        }
+                    }
+                }
                 for bar in row.bars {
                     guard let s = span(bar.start, bar.end) else { continue }
                     let r = NSRect(x: s.x, y: y + Self.lane.top, width: s.width, height: Self.lane.height)
@@ -1245,6 +1269,16 @@ final class TimelineLanesView: NSView {
                     }
                     if let s = span(gate.start, gate.end) {
                         drawDots(of: gate, in: NSRect(x: s.x, y: y + Self.gate.top, width: s.width, height: Self.gate.height), side: Self.dotSide.gate)
+                    }
+                }
+                // The handle at its clock's start, over everything on the row.
+                if let clock = row.clock, clock.hasHandle {
+                    let x = CGFloat(scale.x(of: clock.start)).rounded()
+                    let r = NSRect(x: x - 2, y: y + 1, width: 4, height: h - 3)
+                    if r.insetBy(dx: -3, dy: 0).intersects(dirtyRect) {
+                        NSColor.labelColor.withAlphaComponent(fade).setFill()
+                        NSBezierPath(roundedRect: r, xRadius: 2, yRadius: 2).fill()
+                        if part == .clock(thing: row.address) { Self.outline(r) }
                     }
                 }
             }
@@ -1403,6 +1437,12 @@ final class TimelineLanesView: NSView {
         dragging = false
         // A graph lane is read, never pressed: a press on it selects nothing and moves nothing.
         if case .lane? = stack.hit(at: Double(p.y)) { return }
+        // A clock's handle is taken before any bar under it.
+        if let scale, case .row(let i)? = stack.hit(at: Double(p.y)), rows.indices.contains(i),
+           TimelinePicking.onHandle(rows[i], at: Double(p.x), scale: scale) {
+            pressed = p
+            return onClock(rows[i], scale.time(at: Double(p.x)))
+        }
         guard let scale, let (bar, row) = bar(at: p) else { return onEmpty() }
         pressed = p
         onBar(bar, row, dot(of: bar, at: p).map { .dot($0) } ?? .body, scale.time(at: Double(p.x)))

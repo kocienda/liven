@@ -20,6 +20,8 @@ public enum TimelinePart: Equatable {
     case go(Int)
     /// The stretch the simulation moves the thing at `thing`: its `physics` bar.
     case simulation(thing: SceneFile.Address)
+    /// The `start` of the clock of the group or prop use at `thing`: the handle on its row.
+    case clock(thing: SceneFile.Address)
 
     /// The part a bar on a row is: for a named move's bar, the use (`enter`, `accent` at its entry), not the act it
     /// became.
@@ -47,6 +49,9 @@ public enum TimelinePart: Equatable {
         case .simulation(let thing):
             guard selection.addresses == [thing], let row = rows.first(where: { $0.address == thing }) else { return nil }
             return row.bars.contains { $0.kind == .simulating } ? self : nil
+        case .clock(let thing):
+            guard selection.addresses == [thing], let row = rows.first(where: { $0.address == thing }) else { return nil }
+            return row.clock?.hasHandle == true ? self : nil
         case .act(let thing, _, _):
             guard selection.addresses == [thing], let row = rows.first(where: { $0.address == thing }) else { return nil }
             return (row.bars + row.gates).contains { names($0, on: row) } ? self : nil
@@ -85,6 +90,25 @@ public enum TimelinePicking {
     /// Why a row cannot be picked: it is locked.
     public static func locked(_ row: TimelineRow) -> Placing.Refusal? {
         row.locked ? Placing.Refusal(message: "`\(row.address)` is locked: unlock it with its lock to select it") : nil
+    }
+
+    /// How near its clock's handle a press on a row takes the handle, in points.
+    public static let handleReach = 4.0
+
+    /// Whether a press at `x` on the row takes its clock's handle, which it does before any bar under it.
+    public static func onHandle(_ row: TimelineRow, at x: Double, scale: TimelineScale) -> Bool {
+        guard let clock = row.clock, clock.hasHandle else { return false }
+        return abs(scale.x(of: clock.start) - x) <= handleReach
+    }
+
+    /// A press on a clock's handle: its thing alone selected, at the level of its group, and the clock's start. A
+    /// locked row's is not, and says why; nothing changes.
+    @discardableResult
+    public static func clock(on row: TimelineRow, selection: inout Selection, part: inout TimelinePart?) -> Placing.Refusal? {
+        if let refusal = locked(row) { return refusal }
+        selection = Selection([row.address], scope: row.parent)
+        part = .clock(thing: row.address)
+        return nil
     }
 
     /// A click on a beat's marker: the beat, the things selected as they were.
