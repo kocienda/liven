@@ -1,0 +1,101 @@
+size = [1080, 1080]
+fps = 30
+end = 6
+
+[style]
+name = "liven"
+
+# Three pinwheels across the top third: one prop, written once from 0, and three clocks. Each use's clock
+# says how the pinwheel's one turn is played: eased to a stop by a formula, ping-ponged at half speed from
+# 1.5 s, or looped backward at twice the speed.
+#
+# The left one's clock is a formula: three turns' worth of the prop's time, eased out so it stops at 4 s, and
+# wrapped to the one turn the prop writes, so each whole turn starts the move again at the petals' rest.
+[[shape]]
+prop = "pinwheel"
+id = "slowing-pinwheel"
+at = [200, 200]
+clock = "= mod(3 * ease('out-cubic', t / 4), 1)"
+
+[[shape]]
+prop = "pinwheel"
+id = "ping-pong-pinwheel"
+at = [540, 200]
+with = { north = "teal", east = "pink", south = "yellow", west = "blue" }
+clock = { start = 1.5, mode = "ping-pong", speed = 0.5 }
+
+[[shape]]
+prop = "pinwheel"
+id = "backward-pinwheel"
+at = [880, 200]
+with = { north = "yellow", east = "blue", south = "pink", west = "teal" }
+clock = { mode = "loop", speed = -2 }
+
+# The walker: a group that crosses the frame from the left edge to the right over the whole scene, on the
+# scene's own time. Inside it, the legs swing one 0.8 s cycle, written once and looped by their group's clock.
+[group.walker]
+at = [-60, 960]
+move = { at = 0, dur = 6, to = [1140, 960], ease = "linear" }
+
+[group.walker-legs]
+in = "walker"
+at = [0, 0]
+clock = { mode = "loop" }
+
+[[shape]]
+kind = "rect"
+id = "back-leg"
+in = "walker-legs"
+color = "teal"
+shadow = false
+at = [0, -15]
+size = [16, 90]
+radius = 8
+pivot = "top"
+tilt = 25
+move = [
+  { at = 0, dur = 0.4, tilt = -25 },
+  { at = 0.4, dur = 0.4, tilt = 25 },
+]
+
+[[shape]]
+kind = "rect"
+id = "front-leg"
+in = "walker-legs"
+color = "blue"
+shadow = false
+at = [0, -15]
+size = [16, 90]
+radius = 8
+pivot = "top"
+tilt = -25
+move = [
+  { at = 0, dur = 0.4, tilt = 25 },
+  { at = 0.4, dur = 0.4, tilt = -25 },
+]
+
+[[shape]]
+kind = "rect"
+id = "torso"
+in = "walker"
+color = "blue"
+at = [0, -60]
+size = [36, 90]
+radius = 14
+
+[[shape]]
+kind = "disc"
+id = "head"
+in = "walker"
+color = "pink"
+at = [0, -130]
+size = 40
+
+# The burst: the firework prop, written from its burst at 0, placed in the middle with its clock starting at
+# 3 s. Its clock runs a little fast so the last sparks have faded before 4.5 s.
+[[shape]]
+prop = "firework"
+id = "burst"
+at = [540, 540]
+with = { color = "pink", glow = "yellow", rise = 700 }
+clock = { start = 3, speed = 1.2 }

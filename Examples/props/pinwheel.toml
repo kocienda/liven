@@ -1,0 +1,58 @@
+about = "a pinwheel: four coloured petals round a hub, turning one full circle over 1 second at an even speed, written from 0 and played on its use's clock"
+
+# One petal is written once as a template; the four petals differ only in colour and in the quarter turn
+# each starts at. Every petal pivots on its inner point, which sits on the hub, and its one move turns it a
+# full circle over 1 second on a linear curve, so a use's clock can loop, ping-pong, slow or reverse it.
+
+[params]
+north = "pink"        # the petal that starts pointing up
+east = "yellow"       # the one that starts pointing right
+south = "teal"        # the one that starts pointing down
+west = "blue"         # the one that starts pointing left
+hub = "white"         # the hub's colour
+
+[template.petal]
+kind = "path"
+d = "M 12 48 C 0 34, 0 24, 0 14 C 0 6, 5 0, 12 0 C 19 0, 24 6, 24 14 C 24 24, 24 34, 12 48 Z"
+box = [24, 48]
+shadow = false
+at = [0, 0]
+size = [60, 120]
+pivot = "bottom"
+move = { at = 0, dur = 1, ease = "linear" }
+
+[[shape]]
+like = "petal"
+id = "north-petal"
+color = "$north"
+tilt = 0
+move = { tilt = 360 }
+
+[[shape]]
+like = "petal"
+id = "east-petal"
+color = "$east"
+tilt = 90
+move = { tilt = 450 }
+
+[[shape]]
+like = "petal"
+id = "south-petal"
+color = "$south"
+tilt = 180
+move = { tilt = 540 }
+
+[[shape]]
+like = "petal"
+id = "west-petal"
+color = "$west"
+tilt = 270
+move = { tilt = 630 }
+
+[[shape]]
+kind = "disc"
+id = "hub"
+color = "$hub"
+shadow = false
+at = [0, 0]
+size = 28
