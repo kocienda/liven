@@ -112,4 +112,85 @@ final class DefaultStyleTests: XCTestCase {
             XCTAssertEqual(drawing.env.style.ground.color, "#1c1c1e", url.path)
         }
     }
+
+    private func castFolder() throws -> StyleFolder { try XCTUnwrap(StyleFolder.carried.first { $0.name == "default" }) }
+
+    /// `default`'s members, each prop file of its `props/`.
+    private func members() throws -> [URL] {
+        let props = try XCTUnwrap(try castFolder().props, "default has a cast")
+        let files = try FileManager.default.contentsOfDirectory(at: props, includingPropertiesForKeys: nil).filter { $0.pathExtension == "toml" }
+        XCTAssertFalse(files.isEmpty)
+        return files.sorted { $0.lastPathComponent < $1.lastPathComponent }
+    }
+
+    /// Each member of `default`'s cast is drawn in the Default manner by its text: its note says so, its full form
+    /// is 240 with `lines = "scale"`, its small and mark forms are under 80 and 32 drawn in the same 240 units, and no
+    /// piece has a line, a light edge or a shadow (every shape says `shadow = false` itself or through the template
+    /// its `like` names).
+    func testTheCastIsDrawnInTheManner() throws {
+        for url in try members() {
+            let name = url.lastPathComponent
+            let text = try String(contentsOf: url, encoding: .utf8)
+            let prop = try PropFile(contentsOf: url)
+            XCTAssertTrue(prop.about?.contains(" in the Default manner: ") == true, name)
+            XCTAssertEqual(Dictionary(uniqueKeysWithValues: prop.forms.map { ($0.name, $0.under) }), ["small": 80, "mark": 32], name)
+            XCTAssertEqual(prop.forms.map(\.height), [240, 240], name)
+            XCTAssertTrue(text.contains("\nheight = 240\nlines = \"scale\""), name)
+            XCTAssertFalse(text.contains("edge = true"), name)
+            XCTAssertFalse(text.contains("stroke ="), name)
+            // Each block's `like` and `shadow`, by its header.
+            var templates: [String: Bool] = [:]
+            var blocks: [(header: String, like: String?, flat: Bool)] = []
+            var header = ""
+            for line in text.split(separator: "\n", omittingEmptySubsequences: false) {
+                let l = line.trimmingCharacters(in: .whitespaces)
+                if l.hasPrefix("[") {
+                    header = String(l.prefix { $0 != "#" }).trimmingCharacters(in: .whitespaces)
+                    if header == "[[shape]]" || (header.hasPrefix("[[form.") && header.hasSuffix(".shape]]")) { blocks.append((header, nil, false)) }
+                    continue
+                }
+                let flat = l.hasPrefix("shadow = false")
+                if header.hasPrefix("[template.") {
+                    let t = String(header.dropFirst(10).dropLast())
+                    if flat { templates[t] = true }
+                } else if !blocks.isEmpty, header == blocks[blocks.count - 1].header {
+                    if flat { blocks[blocks.count - 1].flat = true }
+                    if l.hasPrefix("like = \"") { blocks[blocks.count - 1].like = String(l.dropFirst(8).prefix { $0 != "\"" }) }
+                }
+            }
+            XCTAssertFalse(blocks.isEmpty, name)
+            for (i, b) in blocks.enumerated() {
+                XCTAssertTrue(b.flat || b.like.map { templates[$0] == true } == true, "\(name): \(b.header) #\(i) says no `shadow = false`")
+            }
+        }
+    }
+
+    /// Every member of `default`'s cast takes its form at each size in `default`: every full-form shape at 240 and
+    /// 96, its small form's at 48 and its mark form's at 24, each with a box and drawn.
+    func testEveryMemberTakesItsFormAtEachSize() throws {
+        for url in try members() {
+            let name = url.deletingPathExtension().lastPathComponent
+            let lines = try String(contentsOf: url, encoding: .utf8).split(separator: "\n", omittingEmptySubsequences: false)
+            // A block's shapes: one, or as many as its `each` makes.
+            func count(_ header: String) -> Int {
+                var n = 0
+                var inBlock = false
+                for line in lines {
+                    if line.hasPrefix("[") { inBlock = line.hasPrefix(header); if inBlock { n += 1 }; continue }
+                    if inBlock, line.hasPrefix("each = "), let each = Int(line.dropFirst(7).prefix { $0.isNumber }) { n += each - 1 }
+                }
+                return n
+            }
+            for (size, shapes) in [(240.0, count("[[shape]]")), (96, count("[[shape]]")), (48, count("[[form.small.shape]]")), (24, count("[[form.mark.shape]]"))] {
+                let text = "size = [960, 540]\nend = 1\n[style]\nname = \"default\"\n[[shape]]\nprop = \"\(name)\"\nat = [480, 270]\nsize = \(size)\n"
+                let at = FileManager.default.temporaryDirectory.appendingPathComponent("default-cast-\(UUID().uuidString)/scene.liven")
+                let s = try XCTUnwrap(try loadDrawing(text: text, at: at) as? Scene, "\(name) at \(size)")
+                let drawn = s.actors.compactMap(\.shape)
+                XCTAssertEqual(drawn.count, shapes, "\(name) at \(size)")
+                let frame = ShapeFrame(w: 100, h: 100, alpha: 1, morph: 0, sinceLand: 0, t: 0, land: 0, gone: .infinity, restW: 100, typed: nil)
+                for shape in drawn { XCTAssertNotNil(shape.extent(frame, s.env), "\(name) at \(size) has a shape with no extent") }
+                XCTAssertNotNil(try s.image(at: 0, panels: []), "\(name) at \(size)")
+            }
+        }
+    }
 }

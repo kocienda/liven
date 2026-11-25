@@ -21,9 +21,30 @@ color = "sun"
 stroke = "line"
 stroke_width = "detail"
 
+# ---- the rig, in the prop's own space, the package's center at the origin
+
+[group.board]              # the pins, the package, its stitch and its dot
+joint = [0, 0]
+
+[group.mark]               # the star
+joint = [0, 0]
+
+[pose.lit]                 # the chip at work: its star, already sun, swells and turns an eighth
+mark = { scale = 1.4, tilt = 45 }
+
+[gesture.pulse]            # the whole chip swells and comes back
+board = { at = 0, dur = 0.5, scale = 1.08 }
+mark = { at = 0, dur = 0.5, scale = 1.08 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+board = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
 # ---- pins, five a side, bare, behind the package
 
 [[shape]]
+in = "board"
 kind = "rect"
 each = 20
 radius = 3
@@ -37,12 +58,14 @@ size = [11, 30]
 # ---- the package, painted, with the light edge, its stitch and its star
 
 [[shape]]
+in = "board"
 like = "cut"
 d = "M 70 62 H 190 Q 198 62 198 70 V 190 Q 198 198 190 198 H 70 Q 62 198 62 190 V 70 Q 62 62 70 62 Z"
 color = "coal"
 edge = true
 
 [[shape]]                  # the stitch, in sun on the coal, left out when it is drawn small
+in = "board"
 like = "cut"
 fill = false
 stroke = "sun"
@@ -53,11 +76,13 @@ shed_below = 120
 d = "M 80 80 H 180 V 180 H 80 Z"
 
 [[shape]]
+in = "mark"
 like = "star"
 at = [0, 0]
 size = [58, 58]
 
 [[shape]]
+in = "board"
 kind = "disc"
 color = "cream"
 at = [-38, -38]

@@ -5,7 +5,27 @@ lines = "scale"            # its lines follow the use's size
 
 [params]
 
+# ---- the rig, in the prop's own space: the shackle's top at -116, the body's foot at 116
+
+[group.shackle]            # the shackle, at the foot of its right leg, which it swings about
+joint = [45, -16]
+
+[pose.open]                # the shackle raised on its right leg, still in the body, its left leg swung clear
+shackle = { at = [45, -22], tilt = 20 }
+
+[gesture.shake]            # a short shake from side to side, the whole lock together
+span = 0.6
+shackle = { at = 0, dur = 0.6, by = [7, 0], wave = "swing", count = 2 }
+body = { at = 0, dur = 0.6, by = [7, 0], wave = "swing", count = 2 }
+plate = { at = 0, dur = 0.6, by = [7, 0], wave = "swing", count = 2 }
+keyhole = { at = 0, dur = 0.6, by = [7, 0], wave = "swing", count = 2 }
+slot = { at = 0, dur = 0.6, by = [7, 0], wave = "swing", count = 2 }
+rivets = { at = 0, dur = 0.6, by = [7, 0], wave = "swing", count = 2 }
+
+# ---- the shapes
+
 [[shape]]                  # the shackle, bare, with the light edge
+in = "shackle"
 kind = "path"
 box = [120, 100]
 d = "M 0 100 V 60 A 60 60 0 0 1 120 60 V 100 H 90 V 60 A 30 30 0 0 0 30 60 V 100 Z"
@@ -17,6 +37,7 @@ at = [0, -66]
 size = [120, 100]
 
 [[shape]]                  # the body, painted, with the light edge
+id = "body"
 kind = "rect"
 radius = 30
 color = "leaf"
@@ -27,6 +48,7 @@ at = [0, 46]
 size = [184, 140]
 
 [[shape]]                  # the plate and its keyhole
+id = "plate"
 kind = "disc"
 color = "sun"
 stroke = "line"
@@ -35,12 +57,14 @@ at = [0, 36]
 size = 62
 
 [[shape]]
+id = "keyhole"
 kind = "disc"
 color = "line"
 at = [0, 30]
 size = 18
 
 [[shape]]
+id = "slot"
 kind = "rect"
 radius = 2
 color = "line"
@@ -48,6 +72,7 @@ at = [0, 44]
 size = [6, 24]
 
 [[shape]]                  # the rivets, struck in a row
+id = "rivets"
 kind = "disc"
 each = 7
 color = "line"

@@ -1,0 +1,223 @@
+about = "a standing child in the Default manner: a graphite head with paper eyes, a red shirt, arms at its sides, graphite legs"
+label = "kid"
+height = 240
+lines = "scale"            # no line to follow, but a rect's radius follows the scale only with this
+
+[params]
+shirt = "red"
+
+[template.tile]
+kind = "rect"
+shadow = false
+
+[template.round]
+kind = "disc"
+shadow = false
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin. A limb is a pill whose round end
+# overlaps its neighbor's at the joint; an arm is written hanging straight down, its rest `tilt`s setting it.
+
+[group.leg-left]           # the hips, at the top of each leg's round
+joint = [-27, 63]
+
+[group.leg-right]
+joint = [27, 63]
+
+[group.arm-left]           # the shoulders, at the sleeve's top round
+joint = [-78, -15]
+tilt = 0
+
+[group.forearm-left]       # the elbows, under the sleeve's foot
+joint = [-78, 30]
+in = "arm-left"
+tilt = 0
+
+[group.hand-left]          # a socket at the forearm's round end
+joint = [-78, 66]
+in = "forearm-left"
+
+[group.arm-right]
+joint = [78, -15]
+tilt = 0
+
+[group.forearm-right]
+joint = [78, 30]
+in = "arm-right"
+tilt = 0
+
+[group.hand-right]
+joint = [78, 66]
+in = "forearm-right"
+
+[group.head]               # the neck, at the head's foot
+joint = [0, -36]
+
+[group.eyes]
+joint = [0, -80]
+in = "head"
+
+# ---- poses
+
+[pose.wave]
+arm-right = { tilt = -150 }
+forearm-right = { tilt = -30 }
+head = { tilt = -6 }
+
+[pose.hips]                # both hands on the hips, elbows out
+arm-left = { tilt = 40 }
+forearm-left = { tilt = -107 }
+arm-right = { tilt = -40 }
+forearm-right = { tilt = 107 }
+head = { tilt = 8 }
+
+# ---- gestures
+
+[gesture.blink]
+eyes = { at = 0, dur = 0.16, fade = 1 }
+
+[gesture.nod]
+head = { at = 0, dur = 0.7, by = [0, 5], count = 2 }
+
+[gesture.wave]             # the forearm's swing, on the raised arm of `wave`
+forearm-right = { at = 0, dur = 1.4, tilt = 22, wave = "swing", count = 3 }
+
+[gesture.walk]             # one step
+span = 0.8
+leg-left = { at = 0, dur = 0.8, tilt = 12, wave = "swing" }
+leg-right = { at = 0, dur = 0.8, tilt = -12, wave = "swing" }
+
+# ---- the legs
+
+[[shape]]
+id = "leg-left-pill"
+in = "leg-left"
+like = "tile"
+radius = 21
+color = "graphite"
+at = [-27, 91.5]
+size = [42, 57]
+
+[[shape]]
+id = "leg-right-pill"
+in = "leg-right"
+like = "tile"
+radius = 21
+color = "graphite"
+at = [27, 91.5]
+size = [42, 57]
+
+# ---- the forearms, behind the sleeves and the body, so a hand set on the hip tucks behind it
+
+[[shape]]
+id = "forearm-left-pill"
+in = "forearm-left"
+like = "tile"
+radius = 15
+color = "graphite"
+at = [-78, 48]
+size = [30, 66]
+
+[[shape]]
+id = "forearm-right-pill"
+in = "forearm-right"
+like = "tile"
+radius = 15
+color = "graphite"
+at = [78, 48]
+size = [30, 66]
+
+# ---- the body and the sleeves over the forearms' round ends, in the member's one signal color
+
+[[shape]]
+id = "body"
+like = "tile"
+radius = 24
+color = "$shirt"
+at = [0, 12]
+size = [114, 84]
+
+[[shape]]
+id = "sleeve-left"
+in = "arm-left"
+like = "tile"
+radius = 15
+color = "$shirt"
+at = [-78, 7.5]
+size = [30, 75]
+
+[[shape]]
+id = "sleeve-right"
+in = "arm-right"
+like = "tile"
+radius = 15
+color = "$shirt"
+at = [78, 7.5]
+size = [30, 75]
+
+# ---- the head and its eyes
+
+[[shape]]
+id = "face"
+in = "head"
+like = "round"
+color = "graphite"
+at = [0, -78]
+size = 84
+
+[[shape]]                  # the eyes, which `blink` closes
+in = "eyes"
+like = "round"
+each = 2
+color = "paper"
+at = ["= -16 + i * 32", -80]
+size = 12
+
+[form.small]               # the head, the body and two arms, parted by 12
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "round"
+color = "graphite"
+at = [0, -63]
+size = 108
+
+[[form.small.shape]]
+like = "tile"
+radius = 30
+color = "$shirt"
+at = [0, 63]
+size = [114, 108]
+
+[[form.small.shape]]
+like = "tile"
+radius = 24
+color = "$shirt"
+at = [-93, 63]
+size = [48, 108]
+
+[[form.small.shape]]
+like = "tile"
+radius = 24
+color = "$shirt"
+at = [93, 63]
+size = [48, 108]
+
+[form.mark]                # a head over a half round
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "round"
+color = "graphite"
+at = [0, -67]
+size = 100
+
+[[form.mark.shape]]
+kind = "path"
+shadow = false
+box = [234, 110]
+d = "M 0 110 A 117 110 0 0 1 234 110 Z"
+color = "$shirt"
+at = [0, 62]
+size = [234, 110]

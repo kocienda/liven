@@ -68,7 +68,8 @@ final class WobbleSceneTests: XCTestCase {
         XCTAssertEqual(brisk, 3, accuracy: 1e-12)
     }
 
-    /// The parts of a prop's use are redrawn as one thing, each by the style's value at the scale its lines are drawn.
+    /// The shapes of a prop's use are redrawn as one thing, each part of its rig as a thing of its own, each shape by the
+    /// style's value at the scale its lines are drawn.
     func testAPropsPartsStrayByTheirLines() throws {
         let s = try scene("""
             [[shape]]
@@ -85,7 +86,7 @@ final class WobbleSceneTests: XCTestCase {
             checked += 1
         }
         XCTAssertGreaterThan(checked, 3)
-        XCTAssertEqual(Set(s.actors.indices.compactMap { s.wobbleThing[$0] }).count, 1, "one thing")
+        XCTAssertEqual(Set(s.actors.indices.compactMap { s.wobbleThing[$0] }).count, 7, "the use, and each of the rooster's six parts")
     }
 
     func testATurnAndAGrowthAreMotion() throws {

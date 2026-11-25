@@ -1,4 +1,4 @@
-about = "a face in the Tooled manner, the manner's emoji: a sun disc with the deadpan face, bare eyes under their lids, one brow up and a mouth turned at one end; `paint` paints the disc"
+about = "a face in the Tooled manner, the manner's emoji: a sun disc with the deadpan face, bare eyes under their lids, one brow up and a mouth turned at one end; `paint` paints the disc; rigged to nod and blink"
 label = "face"
 height = 190               # its drawn height, the disc's, in its 200 box
 lines = "scale"            # its lines follow the use's size
@@ -8,14 +8,37 @@ paint = "sun"              # the disc's paint
 
 [template.fine]            # the face's lines
 kind = "path"
+box = [200, 200]
+size = [200, 200]
 fill = false
 stroke = "line"
 stroke_width = "detail"
 cap = "round"
 at = [0, 0]
 
+# ---- the parts, in the prop's own space, its 200 × 200 box centered on the origin
+
+[group.head]               # the whole face, which `nod` dips
+joint = [0, 0]
+
+[group.eyes]               # the dots, which `blink` closes
+joint = [0, -16]
+in = "head"
+
+# ---- gestures
+
+[gesture.blink]
+eyes = { at = 0, dur = 0.16, fade = 1 }
+
+[gesture.nod]
+head = { at = 0, dur = 0.7, by = [0, 6], count = 2 }
+
+# ---- the shapes
+
 [[shape]]                  # the disc, with the light edge
 kind = "disc"
+id = "disc"
+in = "head"
 color = "$paint"
 stroke = "line"
 stroke_width = "line"
@@ -26,6 +49,7 @@ size = 190
 [[shape]]                  # eyes, bare, each a dot under its lid
 kind = "disc"
 each = 2
+in = "head"
 color = "hide"
 stroke = "line"
 stroke_width = "detail"
@@ -35,15 +59,28 @@ size = 32
 [[shape]]
 kind = "disc"
 each = 2
+in = "eyes"
 color = "line"
 at = ["= -32 + i * 64", -16]
 size = 10
 
-[[shape]]                  # the lids, the brows, one up, and the mouth turned at one end
+[[shape]]                  # the lids
 like = "fine"
-box = [200, 200]
-size = [200, 200]
-d = "M 52 76 H 84 M 116 76 H 148 M 50 58 L 84 54 M 116 50 L 150 44 M 72 140 H 118 Q 134 140 140 126"
+id = "lids"
+in = "head"
+d = "M 52 76 H 84 M 116 76 H 148"
+
+[[shape]]                  # the brows, one up
+like = "fine"
+id = "brows"
+in = "head"
+d = "M 50 58 L 84 54 M 116 50 L 150 44"
+
+[[shape]]                  # the mouth, turned at one end
+like = "fine"
+id = "mouth"
+in = "head"
+d = "M 72 140 H 118 Q 134 140 140 126"
 
 [form.small]               # for a use under 80 px: the disc, dot eyes, brows and a flat mouth
 height = 48

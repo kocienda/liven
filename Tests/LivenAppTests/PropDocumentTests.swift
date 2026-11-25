@@ -229,9 +229,11 @@ final class PropDocumentTests: XCTestCase {
 
     // MARK: How the canvas looks at it
 
-    /// A built-in-shaped prop beside a scene, and that scene: the folder's text in `props/folder.toml`.
+    /// A built-in-shaped prop beside a scene: Tooled's folder, copied into `props/folder.toml`, a member whose small
+    /// and mark forms are drawn at 48 and 24.
     func folderProp() throws -> URL {
-        try write(try XCTUnwrap(BuiltInProps.text("folder")), to: "props/folder.toml")
+        let tooled = try XCTUnwrap(StyleFolder.carried.first { $0.name == "tooled" }?.member("folder"))
+        return try write(try String(contentsOf: tooled, encoding: .utf8), to: "props/folder.toml")
     }
 
     func height(_ result: Result<LoadedScene, LoadFailure>) throws -> Int {
@@ -263,19 +265,20 @@ final class PropDocumentTests: XCTestCase {
         XCTAssertFalse(PropDocument.showing("small", look, in: file).editable)
     }
 
-    /// Standing alone, a prop is drawn on Tooled's one ground, and there is no other ground to switch to.
-    func testAPropAloneIsDrawnOnTooledsOneGround() throws {
+    /// Standing alone, a prop is drawn on the fallback manner's one ground, Default's, and there is no other ground
+    /// to switch to.
+    func testAPropAloneIsDrawnOnTheFallbacksOneGround() throws {
         let folder = try folderProp()
         let alone = PropDocument.Setting()
         let look = PropDocument.Look()
-        XCTAssertNil(PropDocument.grounds(in: alone), "Tooled has one look")
+        XCTAssertNil(PropDocument.grounds(in: alone), "Default has one look")
         XCTAssertFalse(PropDocument.isNight(look, in: alone))
-        XCTAssertEqual(PropDocument.style(look, in: alone), "tooled")
+        XCTAssertEqual(PropDocument.style(look, in: alone), "default")
         XCTAssertEqual(PropDocument.switched(look, in: alone), look)
-        XCTAssertEqual(PropDocument.style(PropDocument.Look(night: true), in: alone), "tooled", "a night asked for is the one ground")
+        XCTAssertEqual(PropDocument.style(PropDocument.Look(night: true), in: alone), "default", "a night asked for is the one ground")
         let scene = try XCTUnwrap(try PropDocument.open(folder, in: alone, look: look).get().drawing as? Scene)
-        XCTAssertEqual(scene.env.style.name, "tooled")
-        XCTAssertEqual(scene.env.style.ground.color, "#594831")
+        XCTAssertEqual(scene.env.style.name, "default")
+        XCTAssertEqual(scene.env.style.ground.color, "#dde1e6")
     }
 
     /// Opened from a scene, the prop is drawn in the scene's style and switched to that style's twin, here a style

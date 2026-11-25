@@ -1,0 +1,151 @@
+about = "a cat in the Default manner: sitting with its head turned to us, a graphite body, head and ears, paper eyes, a red collar and a steel tail beside it"
+label = "cat"
+height = 240
+lines = "scale"            # no line to follow, but a rect's radius follows the scale only with this
+
+[params]
+
+[template.tile]
+kind = "rect"
+shadow = false
+
+[template.round]
+kind = "disc"
+shadow = false
+
+[template.ear]             # a tile with its corners cut to a point
+kind = "path"
+shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+color = "graphite"
+radius = 6
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin. The tail stands beside the
+# body, parted by the gap, and turns at its foot.
+
+[group.tail]
+joint = [-60, 108]
+
+[group.head]               # the neck, under the collar
+joint = [18, -12]
+
+[group.eyes]
+joint = [18, -60]
+in = "head"
+
+[pose.alert]               # head up, tail up
+head = { tilt = -6, at = [18, -18] }
+tail = { tilt = 14 }
+
+[gesture.blink]
+eyes = { at = 0, dur = 0.16, fade = 1 }
+
+[gesture.nod]
+head = { at = 0, dur = 0.7, by = [0, 6], count = 2 }
+
+[gesture.wag]
+tail = { at = 0, dur = 1.4, tilt = 14, wave = "swing", count = 3 }
+
+# ---- the tail, standing beside the body
+
+[[shape]]
+id = "tail-piece"
+in = "tail"
+like = "tile"
+radius = 12
+color = "steel"
+at = [-60, 60]
+size = [24, 108]
+
+# ---- the body, the collar over its top, then the head
+
+[[shape]]
+id = "body"
+like = "tile"
+radius = 57
+color = "graphite"
+at = [18, 54]
+size = [114, 132]
+
+[[shape]]
+id = "collar"
+like = "tile"
+radius = 9
+color = "red"
+at = [18, -6]
+size = [90, 18]
+
+[[shape]]
+id = "ears"
+in = "head"
+like = "ear"
+d = "M 92 44 L 94 -8 L 132 22 Z M 184 44 L 182 -8 L 144 22 Z"
+
+[[shape]]
+id = "face"
+in = "head"
+like = "round"
+color = "graphite"
+at = [18, -60]
+size = 96
+
+[[shape]]
+in = "eyes"
+like = "round"
+each = 2
+color = "paper"
+at = ["= 2 + i * 32", -62]
+size = 14
+
+[form.small]               # the body, the collar, the head and its ears, parted by 12
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "tile"
+radius = 57
+color = "graphite"
+at = [12, 63]
+size = [114, 114]
+
+[[form.small.shape]]
+like = "tile"
+radius = 12
+color = "red"
+at = [12, -12]
+size = [114, 24]
+
+[[form.small.shape]]
+like = "ear"
+d = "M 84 30 L 90 -6 L 120 18 Z M 180 30 L 174 -6 L 144 18 Z"
+
+[[form.small.shape]]
+like = "round"
+color = "graphite"
+at = [12, -66]
+size = 96
+
+[form.mark]                # a head and its ears over a half round
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "ear"
+d = "M 70 40 L 76 -4 L 112 24 Z M 170 40 L 164 -4 L 128 24 Z"
+
+[[form.mark.shape]]
+like = "round"
+color = "graphite"
+at = [0, -60]
+size = 120
+
+[[form.mark.shape]]
+kind = "path"
+shadow = false
+box = [234, 110]
+d = "M 0 110 A 117 110 0 0 1 234 110 Z"
+color = "graphite"
+at = [0, 62]
+size = [234, 110]

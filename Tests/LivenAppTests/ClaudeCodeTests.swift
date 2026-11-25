@@ -276,9 +276,12 @@ final class ClaudeCodeTests: XCTestCase {
         XCTAssertFalse(ClaudeCode.systemPrompt(scene: scene, reference: nil, checker: nil, pictures: pictures).contains("--out"))
     }
 
+    /// Tooled's manner, the subject of these tests, named by its style rather than read as the fallback.
+    var tooledManner: Manner? { Manner.of(style: "tooled", styles: nil) }
+
     /// Tooled's manner, its text `text` in place of its `manner.md`.
     func tooled(_ text: String) throws -> Manner {
-        let tooled = try XCTUnwrap(Manner.fallback)
+        let tooled = try XCTUnwrap(tooledManner)
         return Manner(name: tooled.name, rules: tooled.rules, shape: tooled.shape, text: text, folder: tooled.folder)
     }
 
@@ -288,11 +291,13 @@ final class ClaudeCodeTests: XCTestCase {
         let scene = URL(fileURLWithPath: "/tmp/s/hello.toml")
         let bare = ClaudeCode.systemPrompt(scene: scene, reference: nil, checker: nil)
         XCTAssertTrue(bare.contains(ClaudeCode.drawing(nil, own: true)))
-        let drawing = ClaudeCode.drawing(try XCTUnwrap(Manner.fallback), own: true)
+        let drawing = ClaudeCode.drawing(try XCTUnwrap(tooledManner), own: true)
         XCTAssertTrue(drawing.contains("Draw in the scene's manner"))
         // A scene in a style with its own manner is told it is in it; one in another style, that its cast falls back to it.
         XCTAssertTrue(drawing.contains("This scene is in Tooled, whose rules are given after the reference: follow them"))
-        XCTAssertTrue(ClaudeCode.drawing(try XCTUnwrap(Manner.fallback), own: false).contains("The cast falls back to Tooled"))
+        XCTAssertTrue(ClaudeCode.drawing(try XCTUnwrap(tooledManner), own: false).contains("The cast falls back to Tooled"))
+        // The fallback itself is Default, whose folder holds the fallback cast.
+        XCTAssertTrue(ClaudeCode.drawing(try XCTUnwrap(Manner.fallback), own: false).contains("The cast falls back to Default"))
         XCTAssertTrue(drawing.contains("Before drawing a thing anew, use a built-in or cast member"))
         XCTAssertTrue(drawing.contains("written as the built-in members are"))
         XCTAssertTrue(drawing.contains("Check every face by eye, drawn at the size it is used"))
@@ -504,20 +509,20 @@ final class ClaudeCodeTests: XCTestCase {
         let prop = URL(fileURLWithPath: "/tmp/c/props/robin.toml")
         let liven = URL(fileURLWithPath: "/R/liven")
         let told = ClaudeCode.propPrompt(prop: prop, reference: nil, checker: liven, pictures: URL(fileURLWithPath: "/p"),
-                                         styles: URL(fileURLWithPath: "/L/styles"), library: URL(fileURLWithPath: "/L"), manner: Manner.fallback)
+                                         styles: URL(fileURLWithPath: "/L/styles"), library: URL(fileURLWithPath: "/L"), manner: tooledManner)
         XCTAssertTrue(told.contains("The user is looking at the prop `/tmp/c/props/robin.toml` in the app: a member of the cast"))
         XCTAssertFalse(told.contains("the scene `/tmp/c/props/robin.toml`"))
-        for part in [ClaudeCode.overStarter, ClaudeCode.stillness, ClaudeCode.propNaming, ClaudeCode.propDrawing(Manner.fallback), ClaudeCode.stillLettering, ClaudeCode.stillScripting, ClaudeCode.editing("the prop")] {
+        for part in [ClaudeCode.overStarter, ClaudeCode.stillness, ClaudeCode.propNaming, ClaudeCode.propDrawing(tooledManner), ClaudeCode.stillLettering, ClaudeCode.stillScripting, ClaudeCode.editing("the prop")] {
             XCTAssertTrue(told.contains(part), part)
         }
         XCTAssertTrue(ClaudeCode.propNaming.contains("`<use>/<id>`"))
         XCTAssertTrue(ClaudeCode.stillness.contains("say that a scene is where a member moves"))
         // A member drawn over New Prop…'s starter does not keep the comments that call it a tag on a cord.
         XCTAssertTrue(ClaudeCode.overStarter.contains("rewrite the comments that describe the starter"))
-        XCTAssertTrue(NewProp.starter(named: "lamp", from: try XCTUnwrap(Manner.fallback?.starter)).contains("rewrite this comment and those beside the shapes"))
-        XCTAssertTrue(ClaudeCode.propDrawing(Manner.fallback).contains(try XCTUnwrap(Manner.fallback).rules))
-        XCTAssertTrue(ClaudeCode.propDrawing(Manner.fallback).contains("Draw and settle the full form first"))
-        XCTAssertTrue(ClaudeCode.propDrawing(Manner.fallback).contains("only when the user asks for one or says the member is meant to be used small"))
+        XCTAssertTrue(NewProp.starter(named: "lamp", from: try XCTUnwrap(tooledManner?.starter)).contains("rewrite this comment and those beside the shapes"))
+        XCTAssertTrue(ClaudeCode.propDrawing(tooledManner).contains(try XCTUnwrap(tooledManner).rules))
+        XCTAssertTrue(ClaudeCode.propDrawing(tooledManner).contains("Draw and settle the full form first"))
+        XCTAssertTrue(ClaudeCode.propDrawing(tooledManner).contains("only when the user asks for one or says the member is meant to be used small"))
         // The loop, with the commands as `liven` runs them on a prop file: its style and its height.
         XCTAssertTrue(told.contains("Work by a loop of write, draw alone, look and fix."))
         XCTAssertTrue(told.contains("draw the prop standing alone on its ground, `/R/liven still /tmp/c/props/robin.toml --style tooled --size <px> --out /p/<name>.png --styles /L/styles --fonts /L/fonts`, and look at it before you report"))
@@ -541,7 +546,7 @@ final class ClaudeCodeTests: XCTestCase {
         XCTAssertTrue(full.contains("# The reference for a prop\n\n" + Reference.prop(whole)))
         XCTAssertTrue(full.contains("# Tooled, the drawing manner\n\n" + Reference.manner(manner)))
         XCTAssertTrue(full.contains(ShapeKinds.listing))
-        XCTAssertTrue(full.contains(ClaudeCode.members(Manner.fallback)))
+        XCTAssertTrue(full.contains(ClaudeCode.members(tooledManner)))
         XCTAssertTrue(full.contains("Never read the reference from a file"))
         for heading in ["# The curves", "# The named moves", "# The behaviors", "# Bingo"] {
             XCTAssertFalse(full.contains("\n" + heading + "\n"), heading)
@@ -549,13 +554,15 @@ final class ClaudeCodeTests: XCTestCase {
     }
 
     /// The members a prop is written from are an object, a person and an animal, each whole as the cast carries it,
-    /// and the rest by name.
+    /// and the rest by name: Tooled's, the cast that has all three.
     func testThePropBranchCarriesThreeBuiltInMembersWhole() throws {
-        let members = ClaudeCode.members(Manner.fallback)
+        let members = ClaudeCode.members(tooledManner)
+        let tooled = try XCTUnwrap(StyleFolder.carried.first { $0.name == "tooled" })
         for name in ClaudeCode.examples {
-            XCTAssertTrue(members.contains(try XCTUnwrap(BuiltInProps.text(name)).trimmingCharacters(in: .whitespacesAndNewlines)), name)
+            let text = try String(contentsOf: try XCTUnwrap(tooled.member(name)), encoding: .utf8)
+            XCTAssertTrue(members.contains(text.trimmingCharacters(in: .whitespacesAndNewlines)), name)
         }
-        for name in BuiltInProps.names where !ClaudeCode.examples.contains(name) {
+        for name in StyleCast(folders: [tooled]).names where !ClaudeCode.examples.contains(name) {
             XCTAssertTrue(members.contains("`\(name)`"), name)
         }
         XCTAssertTrue(members.contains("an object, `folder`; a person, `kid`; and an animal, `cat`"))

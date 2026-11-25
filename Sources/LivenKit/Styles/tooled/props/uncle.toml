@@ -1,7 +1,11 @@
-about = "a standing older man in the Tooled manner: bald with hair at the sides, spectacles and a moustache, a vest and bow tie, a cane"
+about = "a standing older man in the Tooled manner: bald with hair at the sides, spectacles and a moustache, a vest and bow tie, a cane in his left hand; rigged to wave, set his hands on his hips, nod, blink and walk, with sockets at his hands"
 label = "uncle"
 height = 416               # its drawn height, the head's top to the shoes, in its own px
 lines = "scale"            # its lines follow the use's size
+
+# Every number is written in the prop's own space, its 300 × 480 box centered on the origin, whatever part a shape
+# is in: a part stands at its joint, and the engine moves its shapes into it. An arm is written hanging straight
+# down; its rest `tilt`s hang it a little out, the left forearm turned back so the cane stands upright.
 
 [params]
 vest = "walnut"
@@ -19,6 +23,8 @@ kind = "path"
 box = [300, 480]
 stroke = "line"
 stroke_width = "detail"
+fill = false
+cap = "round"
 at = [0, 0]
 size = [300, 480]
 
@@ -28,59 +34,167 @@ radius = 2
 color = "line"
 shed_below = 120
 
-# ---- the cane, then the arms; the light edge follows the figure's outline
-
-[[shape]]
-like = "cut"
-d = "M 62 290 H 76 V 440 H 62 Z"
-color = "sun"
-stroke_width = 5
-
-[[shape]]
-like = "cut"
-d = "M 92 170 C 68 174 62 190 62 210 L 56 296 H 84 L 94 214 Z M 208 170 C 232 174 238 190 238 210 L 244 296 H 216 L 206 214 Z"
-color = "cream"
-edge = true
-
-[[shape]]
-kind = "disc"
-each = 2
-color = "hide"
+[template.sleeve]          # an arm in its shirt sleeve: a wide cut line with cream down its middle, round at both ends
+kind = "line"
 stroke = "line"
-stroke_width = 5
-at = ["= -80 + i * 160", 62]
-size = 28
+stroke_width = 32
+core_width = 20
+core = "cream"
+cap = "round"
 
-# ---- trousers and shoes
+# ---- the parts
+
+[group.leg-left]           # the hips
+joint = [-27, 56]
+
+[group.leg-right]
+joint = [27, 56]
+
+[group.arm-left]           # the shoulders
+joint = [-56, -62]
+tilt = 18
+
+[group.forearm-left]       # the elbows, 70 down the upper arm
+joint = [-56, 8]
+in = "arm-left"
+tilt = -18
+
+[group.hand-left]          # a socket: the cane stands here
+joint = [-56, 74]
+in = "forearm-left"
+
+[group.arm-right]
+joint = [56, -62]
+tilt = -10
+
+[group.forearm-right]
+joint = [56, 8]
+in = "arm-right"
+
+[group.hand-right]
+joint = [56, 74]
+in = "forearm-right"
+
+[group.head]               # the neck
+joint = [0, -88]
+
+[group.eyes]
+joint = [0, -88]
+in = "head"
+
+# ---- poses
+
+[pose.wave]
+arm-right = { tilt = -135 }
+forearm-right = { tilt = -45 }
+head = { tilt = -4 }
+brows = { d = "M 116 72 L 140 68 M 160 68 L 184 66" }
+
+[pose.hips]                # his hands on his hips, the cane swung out with the left
+arm-left = { tilt = 40 }
+forearm-left = { tilt = -68 }
+arm-right = { tilt = -40 }
+forearm-right = { tilt = 68 }
+head = { tilt = 0 }
+brows = { d = "M 116 78 L 140 76 M 160 72 L 184 66" }
+
+# ---- gestures
+
+[gesture.blink]
+eyes = { at = 0, dur = 0.16, fade = 1 }
+
+[gesture.nod]
+head = { at = 0, dur = 0.7, by = [0, 7], count = 2 }
+
+[gesture.wave]             # the forearm's swing, on the raised arm of `wave`
+forearm-right = { at = 0, dur = 1.4, tilt = 22, wave = "swing", count = 3 }
+
+[gesture.walk]             # one step
+span = 0.8
+leg-left = { at = 0, dur = 0.8, tilt = 14, wave = "swing" }
+leg-right = { at = 0, dur = 0.8, tilt = -14, wave = "swing" }
+
+# ---- trouser legs and shoes, behind the shirt: each starts high, under its hem, so a swing opens no gap
 
 [[shape]]
 like = "cut"
-d = "M 96 300 H 204 L 210 420 H 160 L 150 336 L 140 420 H 90 Z"
+id = "trouser-left"
+in = "leg-left"
+d = "M 96 280 H 150 V 336 L 140 420 H 90 Z"
 color = "coal"
 edge = true
 
 [[shape]]
 like = "cut"
-d = "M 84 420 H 144 V 440 H 76 Q 76 424 84 420 Z M 216 420 H 156 V 440 H 224 Q 224 424 216 420 Z"
+in = "leg-left"
+d = "M 84 420 H 144 V 440 H 76 Q 76 424 84 420 Z"
 color = "walnut"
 stroke_width = 5
+edge = true
+
+[[shape]]
+like = "cut"
+id = "trouser-right"
+in = "leg-right"
+d = "M 204 280 H 150 V 336 L 160 420 H 210 Z"
+color = "coal"
+edge = true
+
+[[shape]]
+like = "cut"
+in = "leg-right"
+d = "M 216 420 H 156 V 440 H 224 Q 224 424 216 420 Z"
+color = "walnut"
+stroke_width = 5
+edge = true
+
+# ---- the cane, in front of the legs and behind the arm that holds it
+
+[[shape]]
+like = "cut"
+id = "cane"
+in = "hand-left"
+d = "M 87 304 H 101 V 442 H 87 Z"
+color = "sun"
+stroke_width = 5
+
+# ---- the upper arms, behind the shirt, so the shoulder's turn is hidden under it
+
+[[shape]]
+like = "sleeve"
+id = "sleeve-left"
+in = "arm-left"
+from = [-56, -62]
+to = [-56, 8]
+edge = true
+
+[[shape]]
+like = "sleeve"
+id = "sleeve-right"
+in = "arm-right"
+from = [56, -62]
+to = [56, 8]
 edge = true
 
 # ---- neck, shirt, vest, tie
 
 [[shape]]
 like = "cut"
+id = "neck"
 d = "M 136 140 H 164 V 176 H 136 Z"
 color = "hide"
 stroke_width = 5
 
 [[shape]]
 like = "cut"
+id = "shirt"
 d = "M 104 164 H 196 C 214 164 222 176 220 190 L 204 300 H 96 L 80 190 C 78 176 86 164 104 164 Z"
 color = "cream"
+edge = true
 
 [[shape]]
 like = "cut"
+id = "vest"
 d = "M 104 164 H 134 L 146 300 H 96 L 80 190 C 78 176 86 164 104 164 Z M 196 164 H 166 L 154 300 H 204 L 220 190 C 222 176 214 164 196 164 Z"
 color = "$vest"
 stroke_width = 5
@@ -104,15 +218,56 @@ size = 11
 
 [[shape]]                  # the bow tie
 like = "cut"
+id = "tie"
 d = "M 128 166 L 148 176 L 128 190 Z M 172 166 L 152 176 L 172 190 Z"
 color = "barn"
 stroke_width = "detail"
+
+# ---- the forearms in their sleeves and the hands, in front of the shirt; each forearm's round end overlaps its
+# upper arm's at the elbow
+
+[[shape]]
+like = "sleeve"
+id = "forearm-left-sleeve"
+in = "forearm-left"
+from = [-56, 8]
+to = [-56, 60]
+edge = true
+
+[[shape]]
+kind = "disc"
+id = "palm-left"
+in = "hand-left"
+at = [-56, 74]
+size = 28
+color = "hide"
+stroke = "line"
+stroke_width = 5
+
+[[shape]]
+like = "sleeve"
+id = "forearm-right-sleeve"
+in = "forearm-right"
+from = [56, 8]
+to = [56, 60]
+edge = true
+
+[[shape]]
+kind = "disc"
+id = "palm-right"
+in = "hand-right"
+at = [56, 74]
+size = 28
+color = "hide"
+stroke = "line"
+stroke_width = 5
 
 # ---- head: bald, with hair at the sides
 
 [[shape]]
 kind = "disc"
 each = 2
+in = "head"
 color = "hide"
 stroke = "line"
 stroke_width = 5
@@ -121,12 +276,16 @@ size = 24
 
 [[shape]]
 like = "cut"
+id = "face"
+in = "head"
 d = "M 102 60 C 102 20 198 20 198 60 V 104 C 198 134 172 152 150 152 C 128 152 102 134 102 104 Z"
 color = "hide"
 edge = true
 
 [[shape]]
 like = "cut"
+id = "hair"
+in = "head"
 d = "M 104 58 C 92 70 90 92 100 110 L 112 104 V 66 Z M 196 58 C 208 70 210 92 200 110 L 188 104 V 66 Z"
 color = "cream"
 stroke_width = 5
@@ -135,26 +294,45 @@ stroke_width = 5
 
 [[shape]]
 kind = "disc"
+id = "spectacles"
 each = 2
+in = "head"
 fill = false
 stroke = "line"
 stroke_width = "detail"
 at = ["= -20 + i * 40", -140]
 size = 30
 
-[[shape]]
+[[shape]]                  # the eyes, which `blink` closes
 kind = "disc"
 each = 2
+in = "eyes"
 color = "line"
 at = ["= -19 + i * 40", -138]
 size = 7
 
+[[shape]]                  # the spectacles' bridge, the nose and the crown's line
+like = "fine"
+id = "nose"
+in = "head"
+d = "M 145 100 H 155 M 150 106 L 145 122 H 155 M 132 46 Q 150 40 168 46"
+
 [[shape]]
 like = "fine"
-d = "M 145 100 H 155 M 121 96 H 141 M 161 96 H 181 M 116 78 L 140 76 M 160 72 L 184 66 M 150 106 L 145 122 H 155 M 132 46 Q 150 40 168 46"
+id = "lids"
+in = "head"
+d = "M 121 96 H 141 M 161 96 H 181"
+
+[[shape]]
+like = "fine"
+id = "brows"
+in = "head"
+d = "M 116 78 L 140 76 M 160 72 L 184 66"
 
 [[shape]]
 like = "cut"
+id = "moustache"
+in = "head"
 d = "M 122 132 Q 136 120 150 128 Q 164 118 180 126 Q 166 140 150 134 Q 136 142 122 132 Z"
 color = "cream"
 stroke_width = "detail"

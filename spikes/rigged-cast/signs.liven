@@ -1,0 +1,188 @@
+size = [1920, 1080]
+fps = 30
+end = 5
+
+[style]
+name = "tooled"
+
+# The signs of the built-in cast, rigged: the document, the clock, the arrow, the check, the cross, the heart and the
+# chip at 240 px, the chip going to `lit` and back, then each playing `pulse` and `shake`; then each at 96, 48 and
+# 24 px, which rest. The one file draws in `tooled` and, with `--style default`, in `default`. Drawn with
+# `--strip 1.2,4.275,4`: lit, at rest, near the pulse's peak and at the shake's first swing.
+
+# ---- at 240
+
+[[shape]]
+prop = "document"
+id = "document"
+at = [240, 200]
+size = 240
+label = true
+play = [{ gesture = "pulse", at = 3.05 }, { gesture = "shake", at = 4.2 }]
+
+[[shape]]
+prop = "clock"
+id = "clock"
+at = [600, 200]
+size = 240
+label = true
+play = [{ gesture = "pulse", at = 3.05 }, { gesture = "shake", at = 4.2 }]
+
+[[shape]]
+prop = "arrow"
+id = "arrow"
+at = [1060, 200]
+size = 240
+label = true
+play = [{ gesture = "pulse", at = 3.05 }, { gesture = "shake", at = 4.2 }]
+
+[[shape]]
+prop = "check"
+id = "check"
+at = [1560, 200]
+size = 240
+label = true
+play = [{ gesture = "pulse", at = 3.05 }, { gesture = "shake", at = 4.2 }]
+
+[[shape]]
+prop = "cross"
+id = "cross"
+at = [420, 560]
+size = 240
+label = true
+play = [{ gesture = "pulse", at = 3.05 }, { gesture = "shake", at = 4.2 }]
+
+[[shape]]
+prop = "heart"
+id = "heart"
+at = [900, 560]
+size = 240
+label = true
+play = [{ gesture = "pulse", at = 3.05 }, { gesture = "shake", at = 4.2 }]
+
+[[shape]]
+prop = "chip"
+id = "chip"
+at = [1380, 560]
+size = 240
+label = true
+play = [{ gesture = "pulse", at = 3.05 }, { gesture = "shake", at = 4.2 }]
+
+[[go]]
+use = "chip"
+to = "lit"
+at = 0.4
+dur = 0.6
+
+[[go]]
+use = "chip"
+to = "rest"
+at = 1.6
+dur = 0.6
+
+# ---- at 96, 48 and 24, resting
+
+[[shape]]
+prop = "document"
+at = [90, 920]
+size = 96
+
+[[shape]]
+prop = "document"
+at = [170, 920]
+size = 48
+
+[[shape]]
+prop = "document"
+at = [220, 920]
+size = 24
+
+[[shape]]
+prop = "clock"
+at = [360, 920]
+size = 96
+
+[[shape]]
+prop = "clock"
+at = [440, 920]
+size = 48
+
+[[shape]]
+prop = "clock"
+at = [490, 920]
+size = 24
+
+[[shape]]
+prop = "arrow"
+at = [630, 920]
+size = 96
+
+[[shape]]
+prop = "arrow"
+at = [710, 920]
+size = 48
+
+[[shape]]
+prop = "arrow"
+at = [760, 920]
+size = 24
+
+[[shape]]
+prop = "check"
+at = [900, 920]
+size = 96
+
+[[shape]]
+prop = "check"
+at = [980, 920]
+size = 48
+
+[[shape]]
+prop = "check"
+at = [1030, 920]
+size = 24
+
+[[shape]]
+prop = "cross"
+at = [1170, 920]
+size = 96
+
+[[shape]]
+prop = "cross"
+at = [1250, 920]
+size = 48
+
+[[shape]]
+prop = "cross"
+at = [1300, 920]
+size = 24
+
+[[shape]]
+prop = "heart"
+at = [1440, 920]
+size = 96
+
+[[shape]]
+prop = "heart"
+at = [1520, 920]
+size = 48
+
+[[shape]]
+prop = "heart"
+at = [1570, 920]
+size = 24
+
+[[shape]]
+prop = "chip"
+at = [1710, 920]
+size = 96
+
+[[shape]]
+prop = "chip"
+at = [1790, 920]
+size = 48
+
+[[shape]]
+prop = "chip"
+at = [1840, 920]
+size = 24

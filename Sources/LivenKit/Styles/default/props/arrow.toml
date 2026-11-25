@@ -1,0 +1,84 @@
+about = "an arrow in the Default manner: pointing right, a shaft tile and a head, parted by the gap; a use tilts it to point elsewhere, and `paint` paints it"
+label = "arrow"
+height = 240
+lines = "scale"            # no line to follow, but a rect's radius follows the scale only with this
+
+[params]
+paint = "blue"             # the arrow's paint, its one signal color
+
+[template.tile]
+kind = "rect"
+radius = 12
+shadow = false
+
+[template.cut]
+kind = "path"
+shadow = false
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
+
+[group.mark]               # the whole arrow, so a pulse swells it all
+joint = [0, 0]
+
+[gesture.pulse]            # the arrow swells and comes back
+mark = { at = 0, dur = 0.5, scale = 1.1 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+# ---- the shapes
+
+[[shape]]                  # the shaft
+in = "mark"
+like = "tile"
+color = "$paint"
+at = [-57, 0]
+size = [114, 54]
+
+[[shape]]                  # the head, a gap past the shaft
+in = "mark"
+like = "cut"
+box = [114, 174]
+d = "M 0 0 L 114 87 L 0 174 Z"
+color = "$paint"
+at = [63, 0]
+size = [114, 174]
+
+[form.small]               # the shaft and the head, the gap 12
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "tile"
+radius = 16
+color = "$paint"
+at = [-63, 0]
+size = [108, 60]
+
+[[form.small.shape]]
+like = "cut"
+box = [114, 174]
+d = "M 0 0 L 114 87 L 0 174 Z"
+color = "$paint"
+at = [57, 0]
+size = [108, 174]
+
+[form.mark]                # the shaft and the head, the gap 20
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "tile"
+radius = 20
+color = "$paint"
+at = [-75, 0]
+size = [84, 70]
+
+[[form.mark.shape]]
+like = "cut"
+box = [114, 174]
+d = "M 0 0 L 114 87 L 0 174 Z"
+color = "$paint"
+at = [43, 0]
+size = [112, 200]

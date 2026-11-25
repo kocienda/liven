@@ -1,4 +1,4 @@
-about = "a dog in the Tooled manner, standing in profile, facing right: bare hide, a walnut ear and saddle, a barn collar with a sun tag, and a deadpan face"
+about = "a dog in the Tooled manner, standing in profile, facing right: bare hide, a walnut ear and saddle, a barn collar with a sun tag, and a deadpan face; rigged to prick up, blink, nod, wag and walk"
 label = "dog"
 height = 236               # its drawn height, the head's top to the feet, in its 400 box
 lines = "scale"            # its lines follow the use's size
@@ -27,26 +27,113 @@ radius = 2
 color = "line"
 shed_below = 120
 
-# ---- tail and far legs
+# ---- the rig: each leg turns at its top under the body, the head at the neck, the tail at its root
+
+[group.leg-front-far]
+joint = [44, 46]
+
+[group.leg-back-far]
+joint = [-34, 50]
+
+[group.leg-front-near]
+joint = [70, 40]
+
+[group.leg-back-near]
+joint = [-68, 40]
+
+[group.tail]
+joint = [-90, -22]
+
+[group.head]               # the neck, under the collar
+joint = [70, -50]
+
+[group.ears]
+joint = [70, -94]
+in = "head"
+
+[group.eyes]
+joint = [98, -84]
+in = "head"
+
+[pose.alert]               # head up, tail up
+head = { tilt = -10 }
+tail = { tilt = 14 }
+
+[gesture.blink]
+eyes = { at = 0, dur = 0.16, fade = 1 }
+
+[gesture.nod]
+head = { at = 0, dur = 0.7, tilt = 7, wave = "swing", count = 2 }
+
+[gesture.wag]
+tail = { at = 0, dur = 1.2, tilt = 16, wave = "swing", count = 4 }
+
+[gesture.walk]             # one step, the legs in diagonal pairs
+span = 0.8
+leg-front-near = { at = 0, dur = 0.8, tilt = 12, wave = "swing" }
+leg-back-far = { at = 0, dur = 0.8, tilt = 12, wave = "swing" }
+leg-front-far = { at = 0, dur = 0.8, tilt = -12, wave = "swing" }
+leg-back-near = { at = 0, dur = 0.8, tilt = -12, wave = "swing" }
+
+# ---- tail and far legs, their tops under the body
 
 [[shape]]
 like = "cut"
+in = "tail"
 d = "M 100 186 C 70 170 60 130 76 104 C 84 130 96 156 118 172 Z"
 color = "hide"
 edge = true
 
 [[shape]]
 like = "cut"
-d = "M 230 236 H 258 V 322 H 230 Z M 152 240 H 180 L 176 322 H 148 Z"
+in = "leg-front-far"
+d = "M 230 236 H 258 V 322 H 230 Z"
 color = "hide"
 stroke_width = 5
+
+[[shape]]
+like = "cut"
+in = "leg-back-far"
+d = "M 152 240 H 180 L 176 322 H 148 Z"
+color = "hide"
+stroke_width = 5
+
+# ---- near legs, their tops under the body too, each with its toes
+
+[[shape]]
+like = "cut"
+in = "leg-front-near"
+d = "M 256 222 H 284 V 330 H 256 Z"
+color = "hide"
+edge = true
+
+[[shape]]
+like = "mark"
+in = "leg-front-near"
+each = 2
+at = ["= 66 + i * 10", 124]
+size = [3, 9]
+
+[[shape]]
+like = "cut"
+in = "leg-back-near"
+d = "M 115 222 H 148 L 146 330 H 116 Z"
+color = "hide"
+edge = true
+
+[[shape]]
+like = "mark"
+in = "leg-back-near"
+each = 2
+at = ["= -74 + i * 10", 124]
+size = [3, 9]
 
 # ---- body, with the saddle and the collar cut to it
 
 [[shape]]
 like = "cut"
 id = "body"
-d = "M 100 178 C 150 168 210 170 240 164 L 256 116 C 262 96 290 92 304 104 L 350 122 C 360 128 360 152 346 158 L 300 166 C 290 170 286 190 284 214 L 284 330 H 256 V 250 C 220 240 180 240 150 250 L 146 330 H 116 L 112 270 C 96 250 90 210 100 178 Z"
+d = "M 100 178 C 150 168 210 170 240 164 L 254 124 C 266 116 284 120 290 134 C 290 170 286 190 284 214 L 284 258 C 240 244 180 242 148 258 L 114 262 C 96 240 90 210 100 178 Z"
 color = "hide"
 edge = true
 
@@ -56,6 +143,13 @@ d = "M 124 160 C 160 160 200 160 226 160 C 222 204 150 214 124 160 Z"
 color = "walnut"
 stroke_width = 5
 clip = "body"
+
+[[shape]]                  # the head, cut over the neck's top
+like = "cut"
+in = "head"
+d = "M 250 128 L 256 116 C 262 96 290 92 304 104 L 350 122 C 360 128 360 152 346 158 L 300 166 C 284 168 266 162 256 152 C 248 144 246 136 250 128 Z"
+color = "hide"
+edge = true
 
 [[shape]]
 like = "cut"
@@ -74,6 +168,7 @@ size = 14
 
 [[shape]]                  # the ear, hanging
 like = "cut"
+in = "ears"
 d = "M 262 104 C 248 112 242 140 256 160 C 272 152 282 124 276 102 Z"
 color = "walnut"
 stroke_width = 5
@@ -82,12 +177,14 @@ stroke_width = 5
 
 [[shape]]
 kind = "disc"
+in = "eyes"
 color = "line"
 at = [98, -84]
 size = 9
 
 [[shape]]
 kind = "disc"
+in = "head"
 color = "coal"
 stroke = "line"
 stroke_width = 3
@@ -95,20 +192,20 @@ at = [150, -68]
 size = 16
 
 [[shape]]
+id = "lids"
 like = "fine"
+in = "head"
 stroke_width = 3
 d = "M 291 108 H 305"
 
 [[shape]]
+id = "mouth"
 like = "fine"
+in = "head"
 stroke_width = 3
 d = "M 350 140 V 148 M 352 148 H 322"
 
-[[shape]]                  # the near legs' tops, scratched into the body
-like = "fine"
-d = "M 256 250 V 232 M 146 252 C 150 240 150 232 146 222"
-
-# ---- coat: ticks along the chest and the rump, and the toes
+# ---- coat: ticks along the chest and the rump
 
 [[shape]]
 like = "mark"
@@ -123,12 +220,6 @@ each = 4
 at = ["= -86 + i * 3", "= 2 + i * 12 + (rand(i, 3) - 0.5) * 4"]
 tilt = "= 100 + (rand(i, 4) - 0.5) * 18"
 size = [3, 12]
-
-[[shape]]
-like = "mark"
-each = 4
-at = ["= mod(i, 2) * 10 + floor(i / 2) * 140 - 74", 124]
-size = [3, 9]
 
 [template.small-cut]       # the small form's outline or part, in its 48 px box
 kind = "path"

@@ -1,0 +1,97 @@
+size = [1920, 1080]
+fps = 30
+end = 6
+
+[style]
+name = "tooled"
+
+# The containers of the built-in cast, rigged: the folder and the lock at 240 px going to each pose and back and
+# playing each gesture, then each at 96, 48 and 24 px, which rest. The one file draws in `tooled` and, with
+# `--style default`, in `default`: the rig's names are the same in both.
+
+# ---- at 240
+
+[[shape]]
+prop = "folder"
+id = "folder"
+at = [630, 390]
+size = 240
+label = true
+play = { gesture = "take", at = 4.0 }
+
+[[go]]
+use = "folder"
+to = "open"
+at = 0.5
+dur = 0.6
+
+[[go]]
+use = "folder"
+to = "rest"
+at = 2.6
+dur = 0.6
+
+[[shape]]
+prop = "document"
+id = "letter"
+in = "folder/inside"
+at = [0, 0]
+size = 80
+move = [
+  { at = 0.7, dur = 0.6, to = [0, -70] },
+  { at = 2.6, dur = 0.6, to = [0, 0] },
+]
+
+[[shape]]
+prop = "lock"
+id = "lock"
+at = [1290, 390]
+size = 240
+label = true
+play = { gesture = "shake", at = 4.0 }
+
+[[go]]
+use = "lock"
+to = "open"
+at = 0.5
+dur = 0.6
+
+[[go]]
+use = "lock"
+to = "rest"
+at = 2.6
+dur = 0.6
+
+# ---- at 96, 48 and 24, resting
+
+[[shape]]
+prop = "folder"
+at = [450, 840]
+size = 96
+label = true
+
+[[shape]]
+prop = "folder"
+at = [600, 820]
+size = 48
+
+[[shape]]
+prop = "folder"
+at = [690, 820]
+size = 24
+
+[[shape]]
+prop = "lock"
+at = [1110, 840]
+size = 96
+label = true
+
+[[shape]]
+prop = "lock"
+at = [1260, 820]
+size = 48
+
+[[shape]]
+prop = "lock"
+at = [1350, 820]
+size = 24

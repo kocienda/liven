@@ -62,8 +62,9 @@ final class BuiltInPropsTests: XCTestCase {
 
     func testABuiltInIsFoundFromASceneWithNoPropsFolder() throws {
         XCTAssertFalse(FileManager.default.fileExists(atPath: scratch.appendingPathComponent("props").path))
-        let s = try scene()
-        XCTAssertEqual(s.actors.filter { $0.shape != nil }.count, 12, "the flamingo's twelve shapes, its feathers among them at 320 px")
+        // Tooled's flamingo, whose feathers are shed below 160 px; `liven`'s members are the fallback chain's, Default's first.
+        let s = try scene(style: "tooled")
+        XCTAssertEqual(s.actors.filter { $0.shape != nil }.count, 14, "Tooled's flamingo's fourteen shapes, its feathers among them at 320 px")
         // Every built-in reads as a prop file and loads in each built-in look.
         for name in BuiltInProps.names {
             let prop = try PropFile(name: name, text: try XCTUnwrap(BuiltInProps.text(name)))
@@ -154,9 +155,9 @@ final class BuiltInPropsTests: XCTestCase {
             let text = "size = [960, 540]\nend = 1\n[style]\nname = \"tooled\"\n[group.row]\nat = [480, 270]\n\(scale)\n[[shape]]\nprop = \"flamingo\"\nin = \"row\"\nat = [0, 0]\nsize = 320\n"
             return try XCTUnwrap(try loadDrawing(text: text, at: scratch.appendingPathComponent("scene.liven")) as? Scene).actors.filter { $0.shape != nil }.count
         }
-        let small = try scene(size: 48).actors.filter { $0.shape != nil }.count
-        XCTAssertEqual(try shapes(""), 12, "the full form in an unscaled group")
-        XCTAssertNotEqual(small, 12)
+        let small = try scene(style: "tooled", size: 48).actors.filter { $0.shape != nil }.count
+        XCTAssertEqual(try shapes(""), 14, "the full form in an unscaled group")
+        XCTAssertNotEqual(small, 14)
         XCTAssertEqual(try shapes("scale = 0.15"), small, "320 px in a group at 0.15 is 48 px in the frame: the small form")
     }
 
@@ -178,8 +179,8 @@ final class BuiltInPropsTests: XCTestCase {
         XCTAssertEqual(words(try scene(size: 96, use: "label = true")), ["FLAMINGO"])
         XCTAssertEqual(words(try scene(size: 95, use: "label = true")), [])
         XCTAssertEqual(words(try scene(size: 48, use: "label = true")), [])
-        // It stands under the flamingo's foot, not over it: the foot is 150 px below the prop's origin at 320 px.
-        let s = try scene(use: "label = true")
+        // It stands under Tooled's flamingo's foot, not over it: the foot is 150 px below the prop's origin at 320 px.
+        let s = try scene(style: "tooled", use: "label = true")
         let label = try XCTUnwrap(s.actors.first { $0.shape is Word })
         XCTAssertGreaterThan(label.y, 150)
         XCTAssertLessThan(label.y, 200)
@@ -192,16 +193,22 @@ final class BuiltInPropsTests: XCTestCase {
     }
 
     /// Every member loads at 96, 48 and 24 px in each built-in look, and its size picks the form the manner names:
-    /// the full form at 96, the small form (48 px tall in its own pixels) under 80 and the mark form (24) under 32.
+    /// the full form at 96, the small form under 80 and the mark form under 32, each at the height the file the look
+    /// draws gives it.
     func testEveryMemberLoadsAtEverySizeInEveryLookAndPicksItsForm() throws {
         for name in BuiltInProps.names {
-            let text = try XCTUnwrap(BuiltInProps.text(name))
-            let full = try XCTUnwrap(text.split(separator: "\n").first { $0.hasPrefix("height = ") }.flatMap { Double($0.dropFirst(9).prefix { $0.isNumber || $0 == "." }) }, name)
             for look in ["tug", "default", "tooled"] {
-                for (size, height) in [(96.0, full), (48.0, 48.0), (24.0, 24.0)] {
+                // The member the look draws: its own folder's where it has one, else the fallback chain's.
+                let file = try XCTUnwrap(StyleCast.of(look: look, styles: nil).file(named: name), "\(name) in \(look)")
+                let prop = try PropFile(contentsOf: file)
+                let full = try XCTUnwrap(prop.height, name)
+                let small = try XCTUnwrap(prop.forms.first { $0.name == "small" }?.height, name)
+                let mark = try XCTUnwrap(prop.forms.first { $0.name == "mark" }?.height, name)
+                for (size, height) in [(96.0, full), (48.0, small), (24.0, mark)] {
                     let scene = "size = [960, 540]\nend = 1\n[style]\nname = \"\(look)\"\n[[shape]]\nprop = \"\(name)\"\nat = [480, 270]\nsize = \(size)\n"
                     let s = try XCTUnwrap(try loadDrawing(text: scene, at: scratch.appendingPathComponent("scene.liven")) as? Scene, "\(name) at \(size) in \(look)")
-                    XCTAssertEqual(s.groups.compactMap { $0.lines?.height }, [height], "\(name) at \(size) in \(look)")
+                    // The use's own group, which stands in the scene; a rigged member's parts and slots stand in it.
+                    XCTAssertEqual(s.groups.filter { $0.parent == nil }.compactMap { $0.lines?.height }, [height], "\(name) at \(size) in \(look)")
                     XCTAssertFalse(s.actors.filter { $0.shape != nil }.isEmpty, "\(name) at \(size) in \(look) draws nothing")
                 }
             }

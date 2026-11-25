@@ -4,6 +4,7 @@ height = 200               # its drawn height, the frame's, in its 260 box
 lines = "scale"            # its lines follow the use's size
 
 [params]
+stand_in = 1               # the code drawn on the screen; a scene that fills `screen` sets 0
 
 [template.cut]             # an outline or a part: `color` paints it, "hide" leaves it bare
 kind = "path"
@@ -25,15 +26,43 @@ size = [260, 260]
 kind = "rect"
 radius = 3
 
+# ---- the rig, in the prop's own space, its 260 × 260 box centered on the origin
+
+[group.case]               # the frame, its buttons and the screen
+joint = [0, 0]
+
+[group.content]            # the stand-in: the struck bars and the prompt, hidden by `stand_in = 0`
+joint = [0, 0]
+
+[group.cursor]             # the cursor, which blinks
+joint = [-66, 65]
+
+[slot.screen]              # what a scene puts on the screen; nothing shows past it
+at = [0, 11]
+size = [208, 142]
+clip = "glass"
+after = "glass"
+
+[gesture.type]             # the lines of code bump in turn, top to bottom
+span = 0.9
+keywords = { at = 0, dur = 0.3, by = [0, -3], stagger = 0.15 }
+words = { at = 0, dur = 0.3, by = [0, -3], stagger = 0.15 }
+
+[gesture.blink]            # the cursor goes out and comes back
+span = 0.6
+cursor = { at = 0, dur = 0.6, fade = 1 }
+
 # ---- the frame, bare, with the light edge, and its buttons
 
 [[shape]]
+in = "case"
 like = "cut"
 d = "M 20 30 H 240 Q 252 30 252 42 V 218 Q 252 230 240 230 H 20 Q 8 230 8 218 V 42 Q 8 30 20 30 Z"
 color = "hide"
 edge = true
 
 [[shape]]
+in = "case"
 kind = "disc"
 each = 3
 color = "barn"
@@ -45,13 +74,18 @@ size = 13
 # ---- the screen, and the code on it: a keyword, then the rest of the line
 
 [[shape]]
+id = "glass"
+in = "case"
 like = "cut"
 d = "M 22 66 H 238 V 216 H 22 Z"
 color = "coal"
 stroke_width = "detail"
 
 [[shape]]
+id = "keywords"
+in = "content"
 like = "bar"
+opacity = "$stand_in"
 each = 4
 color = "sun"
 at = ["= -74 + mod(i, 3) * 16", "= -44 + i * 24"]
@@ -59,7 +93,10 @@ tilt = "= (rand(i, 2) - 0.5) * 5"
 size = [30, 7]
 
 [[shape]]
+id = "words"
+in = "content"
 like = "bar"
+opacity = "$stand_in"
 each = 4
 color = "cream"
 at = ["= -51 + mod(i, 3) * 16 + (40 + rand(i, 1) * 50) / 2", "= -44 + i * 24"]
@@ -69,12 +106,15 @@ size = ["= 40 + rand(i, 1) * 50", 7]
 # ---- the prompt and its cursor
 
 [[shape]]
+in = "content"
 like = "fine"
+opacity = "$stand_in"
 d = "M 36 186 L 48 195 L 36 204"
 stroke = "leaf"
 stroke_width = 5
 
 [[shape]]
+in = "cursor"
 like = "bar"
 color = "cream"
 at = [-66, 65]

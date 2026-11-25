@@ -4,6 +4,7 @@ height = 240               # its drawn height, the page's, in its own px
 lines = "scale"            # its lines follow the use's size
 
 [params]
+stand_in = 1              # the lines drawn on the page; a scene that fills `face` sets 0
 
 [template.cut]             # an outline or a part: `color` paints it, "hide" leaves it bare
 kind = "path"
@@ -18,27 +19,61 @@ kind = "rect"
 radius = 2
 color = "line"
 
+# ---- the rig, in the prop's own space, its 180 × 240 page centered on the origin
+
+[group.content]            # the stand-in: the writing and the signature, hidden by `stand_in = 0`
+joint = [0, 0]
+
+[group.mark]               # the seal and its marks, at the seal's center
+joint = [48, 76]
+
+[slot.face]                # what a scene writes on the page: over the page and its fold, under the seal
+at = [0, 10]
+size = [144, 150]
+after = "fold"
+
+[gesture.pulse]            # the whole page swells and comes back, each piece about the page's center
+page = { at = 0, dur = 0.5, scale = 1.08 }
+fold = { at = 0, dur = 0.5, scale = 1.08 }
+content = { at = 0, dur = 0.5, scale = 1.08 }
+mark = { at = 0, dur = 0.5, scale = 1.08, by = [3.84, 6.08] }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+page = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+fold = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+content = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+# ---- the shapes
+
 [[shape]]                  # the page, with the light edge
+id = "page"
 like = "cut"
 d = "M 18 0 H 120 L 180 60 V 222 Q 180 240 162 240 H 18 Q 0 240 0 222 V 18 Q 0 0 18 0 Z"
 color = "cream"
 edge = true
 
 [[shape]]                  # the fold, bare
+id = "fold"
 like = "cut"
 d = "M 120 0 L 180 60 H 136 Q 120 60 120 44 Z"
 color = "hide"
 stroke_width = "detail"
 
 [[shape]]                  # the writing: three cut lines
+in = "content"
 like = "cut"
+opacity = "$stand_in"
 fill = false
 cap = "round"
 stroke_width = "detail"
 d = "M 32 92 H 96 M 32 126 H 148 M 32 160 H 112"
 
 [[shape]]                  # a signature, struck as a row of marks
+in = "content"
 like = "mark"
+opacity = "$stand_in"
 each = 5
 shed_below = 120
 at = ["= -58 + i * 13", "= 96 + (rand(i, 1) - 0.5) * 4"]
@@ -46,6 +81,7 @@ tilt = "= (rand(i, 2) - 0.5) * 22"
 size = [4, 14]
 
 [[shape]]                  # the seal, and the marks struck round it
+in = "mark"
 kind = "disc"
 color = "barn"
 stroke = "line"
@@ -54,6 +90,7 @@ at = [48, 76]
 size = 46
 
 [[shape]]
+in = "mark"
 like = "mark"
 each = 8
 shed_below = 120

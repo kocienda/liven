@@ -173,18 +173,24 @@ final class NeomodStyleTests: XCTestCase {
     /// other, which loads in the look; a scene in `tooled` or `default` still draws Tooled's of the names they share.
     func testAStylesOwnMemberWinsOverTheFallbacks() throws {
         let neomod = StyleCast.of(look: "neomod", styles: nil)
-        XCTAssertEqual(neomod.folders.map(\.name), ["neomod", "tooled"], "its own, then the fallback chain's folders that hold a cast")
+        XCTAssertEqual(neomod.folders.map(\.name), ["neomod", "default", "tooled"], "its own, then the fallback chain's folders that hold a cast")
         for name in Self.cast { XCTAssertEqual(StyleFolder.holding(member: try XCTUnwrap(neomod.file(named: name)))?.name, "neomod", name) }
+        // A name neomod lacks is the fallback chain's: the first of its folders that holds the member.
+        func chainHolder(_ name: String) -> String? { StyleCast.fallback.folders.first { $0.member(name) != nil }?.name }
         for name in ["cat", "kid", "heart", "laptop"] {
-            XCTAssertEqual(StyleFolder.holding(member: try XCTUnwrap(neomod.file(named: name)))?.name, "tooled", name)
+            XCTAssertEqual(StyleFolder.holding(member: try XCTUnwrap(neomod.file(named: name)))?.name, chainHolder(name), name)
             XCTAssertFalse(try use(name, in: "neomod").actors.compactMap(\.shape).isEmpty, name)
         }
+        // Neomod's members do not leak into other looks: a look draws its own folder's member where it has one, else
+        // the fallback chain's.
         for look in ["tooled", "default", "tug"] {
             let cast = StyleCast.of(look: look, styles: nil)
             XCTAssertFalse(cast.folders.contains { $0.name == "neomod" }, look)
             for name in ["clock", "document", "folder", "lock", "robot"] {
-                XCTAssertEqual(StyleFolder.holding(member: try XCTUnwrap(cast.file(named: name)))?.name, "tooled", "\(name) in \(look)")
-                XCTAssertEqual(try use(name, in: look).actors.compactMap(\.shape).count, try use(name, in: "tooled").actors.compactMap(\.shape).count, "\(name) in \(look)")
+                let own = StyleFolder.carried.first { $0.name == look }?.member(name) != nil ? look : nil
+                let holder = try XCTUnwrap(own ?? chainHolder(name), "\(name) in \(look)")
+                XCTAssertEqual(StyleFolder.holding(member: try XCTUnwrap(cast.file(named: name)))?.name, holder, "\(name) in \(look)")
+                XCTAssertEqual(try use(name, in: look).actors.compactMap(\.shape).count, try use(name, in: holder).actors.compactMap(\.shape).count, "\(name) in \(look)")
             }
         }
         XCTAssertFalse(BuiltInProps.names.contains("rocket"), "the fallback cast is unchanged")

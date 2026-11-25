@@ -221,10 +221,12 @@ Plex Sans Condensed Bold and an engraved label, and names no `twin`.
 `default`, `liven`, Neomod and Tooled are style folders (below, "Style folders")
 carried in the engine: `default/` holds its one look, its manner
 (`manner.md`, a copy of `docs/default.md`, and `manner.toml`) and its
-`starter.toml`, and no cast yet; `liven/` holds the old look alone, withheld;
+`starter.toml`, and the built-in cast drawn in Default, first in the
+fallback chain; `liven/` holds the old look alone, withheld;
 `neomod/` holds Neomod's one look, its manner, its starter and a cast of its
 own;
-and `tooled/` holds Tooled's one look, its manner and the built-in cast.
+and `tooled/` holds Tooled's one look, its manner and the built-in cast drawn
+in Tooled, second in the chain.
 `tug` is the engine's own values and is no folder.
 
 `twin` is a top-level key any style may carry: the name of its other half,
@@ -391,14 +393,15 @@ over a carried one.
 **Its cast.** A use's prop is looked for in `props/` beside the scene,
 then in the `props/` of the folder the scene's style comes from, then in
 the cast the engine falls back to: `default`'s, then `tooled`'s, the first
-that has the name. Today `default/` has no `props/`, so a scene in any
-style draws the built-in props from `tooled/`; a style folder's own member
+that has the name. Both carry the same 21 built-in members, so a scene in a
+style with no cast of its own draws Default's, and a scene in `tooled`
+draws Tooled's from its own folder; a style folder's own member
 of a name is drawn in its place, and switching the scene's style switches
 the cast it draws from. `neomod/` has a cast of its own, nine members
 (`document`, `folder`, `chat`, `clock`, `lock`, `gear`, `person`, `robot`,
-`rocket`), which a scene in `neomod` draws in place of Tooled's of those
+`rocket`), which a scene in `neomod` draws in place of the chain's of those
 names; it is not in the chain, so no other style draws them, and a scene in
-`neomod` draws Tooled's members for every other name. Shared is not read by the engine: a member of
+`neomod` draws Default's members for every other name. Shared is not read by the engine: a member of
 Shared is taken beside the scene first (`liven take`, "Insert in Scene"),
 as before. A style that shares the built-in cast's names is drop-in for it,
 so its members should take the same params.
@@ -439,8 +442,8 @@ shape = "a prop with `height` and …"              # one clause: what a new mem
 A scene's assistant is sent its style folder's manner, or, where the folder
 has none or the style is a flat file, the manner of the cast it falls back
 to, the manner of the folder the fallback cast is drawn from, which today is
-Tooled's: so a scene in `liven` or `tug` is told Tooled's manner and draws
-Tooled's members, the two falling back together. A member is drawn alone on that manner's
+Default's: so a scene in `liven` or `tug` is told Default's manner and draws
+Default's members, the two falling back together. A member is drawn alone on that manner's
 folder's day and night looks, or on its one look where it has one, as
 Tooled does. `starter.toml` is the prop New Prop… writes,
 with `{{name}}` wherever the new member's name goes; a folder with none
@@ -1443,10 +1446,13 @@ style's cast and then the built-in props ("Style folders"); the first of the
 name wins, so a `props/clock.toml` beside the scene stands in for the
 built-in `clock`.
 
-**The built-in props.** Liven carries a cast of its own, `tooled`'s: the
-prop files in the `props/` of the carried style folder `tooled/`
-(`Sources/LivenKit/Styles/tooled/props/`), found by style as any style's
-cast is, drawn in the Tooled manner (`docs/tooled.md`):
+**The built-in props.** Liven carries a cast of its own, drawn twice: the
+prop files in the `props/` of the carried style folders `default/` and
+`tooled/` (`Sources/LivenKit/Styles/default/props/` and
+`Sources/LivenKit/Styles/tooled/props/`), found by style as any style's
+cast is, `default`'s first in the fallback chain, drawn in the Default
+manner (`docs/default.md`) and the Tooled manner (`docs/tooled.md`) with
+the same names ("The built-in cast's contract", below):
 everyday things (`document`, `folder`, `clock`, `lock`), people
 (`neighbor`, `baker`, `uncle`, `kid`), animals (`rooster`, `dog`, `cat`,
 `flamingo`), tech (`laptop`, `code`, `robot`, `chip`) and glyphs (`arrow`,
@@ -1686,6 +1692,7 @@ the same member drawn in another manner:
 | Device | `base`, `keys`, `lid`, `case`, `back` | slot `screen` | `rest` (open), `closed` | `type` |
 | Container | `back`, `tab`, `flap` | slot `inside`, between the back and the flap | `rest` (shut), `open` | `take` |
 | Sign | `board`, `mark`, `stand` | slot `face`, on the board | `rest`, `lit` | `pulse`, `shake` |
+| Animal | `head`, `eyes`, `lids`, `mouth`, `ears`, `tail`, `wing`, `leg-near`, `leg-far` (two legs in profile), `leg-front-near`, `leg-front-far`, `leg-back-near`, `leg-back-far` (four) | — | `rest`, `alert` (head up, tail up) | `blink`, `nod`, `wag` (the tail), `flap` (the wing), `walk` |
 
 `rest` is every member's picture as written. A member need not have every
 part of its kind's list, but a part it has takes its name from the list; a
@@ -1693,6 +1700,66 @@ brow, a lid or a mouth that a pose morphs by `d` may be a shape's `id` rather
 than a part. Nothing in the engine holds a member to the names: they are the
 cast's convention, and each manner's rules for drawing a rigged member are in
 its own text (`docs/tooled.md`, `docs/default.md`, `docs/neomod.md`).
+
+A part that no kind's list names takes a plain word for the thing it is: a
+clock's `hour` and `minute`, a lock's `shackle`, a robot's `antenna`, a code
+window's `cursor`, a sign's or a screen's `content`. Each member's own words
+are listed with its rig in the table below, so a scene's writer need not guess
+them.
+
+**The built-in cast's contract.** The built-in cast is drawn in more than one
+manner, and a scene switched from one style to another draws each member in
+the other's drawing. So two members of one name in two styles carry the same
+`label`, the same param names, the same part names (sockets among them), the
+same slot names, the same pose names and the same gesture names: the names a
+`with`, an `in`, a `[[go]]` with `use` and a `play` reach, which the engine
+refuses when a member lacks one. What a pose does and what a gesture moves are
+each drawing's own, as are its shapes' `id`s, the box of each slot and a
+param's default color. A scene that passes a shared role (`red`, `blue`,
+`green`, `yellow`, `pink`, `amber`, `orange`, `teal`, `violet`) to a color
+param reads in every look.
+
+**A stand-in.** A member whose slot is mostly what it is for, a document's
+`face` or a screen, draws a stand-in in it so it reads as what it is alone:
+its full form's shapes in a part named `content`, each with `opacity =
+"$stand_in"`, and a number param `stand_in`, 1 by default. A scene that fills
+the slot writes `with = { stand_in = 0 }`. A use drawn in a smaller form draws
+a slot's content at `opacity = 0`, so the small and mark forms keep their
+stand-in whatever `stand_in` says.
+
+**The built-in cast's rigs.** "Parts" are the member's parts, sockets among
+them; a word in *italics* is the member's own. "Poses" and "Gestures" list the
+names beside `rest`. Every member's `label` is its file's name.
+
+| Member | Kind | Parts | Slots | Poses | Gestures | Params |
+|---|---|---|---|---|---|---|
+| `folder` | Container | `flap` | `inside` | `open` | `take` | — |
+| `lock` | Container | *`shackle`* | — | `open` | `shake` | — |
+| `document` | Sign | `mark` (the seal), *`content`* (the lines) | `face` | — | `pulse`, `shake` | `stand_in` |
+| `clock` | Sign | `board`, *`hour`*, *`minute`* | — | — | `pulse`, `shake` | — |
+| `arrow` | Sign | `mark` | — | — | `pulse`, `shake` | `paint` |
+| `check` | Sign | `board` (the ring), `mark` | — | — | `pulse`, `shake` | `paint` |
+| `cross` | Sign | `board` (the ring), `mark` | — | — | `pulse`, `shake` | `paint` |
+| `heart` | Sign | `mark` | — | — | `pulse`, `shake` | `paint` |
+| `chip` | Sign | `board`, `mark` | — | `lit` | `pulse`, `shake` | — |
+| `laptop` | Device | `keys`, `lid`, *`content`* | `screen` | `closed` | `type` | `stand_in` |
+| `code` | Device | `case`, *`content`*, *`cursor`* | `screen` | — | `type`, `blink` | `stand_in` |
+| `kid` | Person | `head`, `eyes`, `arm-left`, `forearm-left`, `arm-right`, `forearm-right`, `leg-left`, `leg-right`, `hand-left`, `hand-right` | — | `wave`, `hips` | `blink`, `nod`, `wave`, `walk` | `shirt` |
+| `neighbor` | Person | as `kid` | — | `wave`, `hips` | `blink`, `nod`, `wave`, `walk` | `sweater` |
+| `baker` | Person | as `kid` | — | `wave`, `hips` | `blink`, `nod`, `wave`, `walk` | `dress` |
+| `uncle` | Person | as `kid`, the cane in `hand-left` | — | `wave`, `hips` | `blink`, `nod`, `wave`, `walk` | `vest` |
+| `robot` | Person | `head`, `eyes`, `arm-left`, `arm-right`, `leg-left`, `leg-right`, `hand-left`, `hand-right`, *`antenna`* | — | `wave` | `blink`, `nod`, `wave`, `walk` | — |
+| `face` | Person | `head`, `eyes` | — | — | `blink`, `nod` | `paint` |
+| `flamingo` | Animal | `head`, `eyes`, `wing`, `leg-near`, `leg-far` | — | `alert` | `blink`, `nod`, `flap` | — |
+| `rooster` | Animal | `head`, `eyes`, `wing`, `tail`, `leg-near`, `leg-far` | — | `alert` | `blink`, `nod`, `flap`, `walk` | — |
+| `dog` | Animal | `head`, `eyes`, `ears`, `tail`, `leg-front-near`, `leg-front-far`, `leg-back-near`, `leg-back-far` | — | `alert` | `blink`, `nod`, `wag`, `walk` | — |
+| `cat` | Animal | `head`, `eyes`, `tail` | — | `alert` | `blink`, `nod`, `wag` | — |
+
+A person whose `rest` already has its hands on its hips answers to `hips` all
+the same, restating rest, so a go to it from `wave` lands where it stood. A
+gesture is accents on the member's parts and shape `id`s; a slot takes none,
+so what a scene puts in a slot stays where the scene put it while the member
+plays a gesture.
 
 A socket is a part at the point a member holds something by, `hand-left` or
 `hand-right` at the palm, so it turns with the forearm it is in; a scene holds
@@ -4306,7 +4373,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   - *Its assistant* draws the member and nothing else. The sidebar's
     conversation in a prop's window is the prop's own, kept with its AI
     settings as a scene's is, and the assistant is told to draw in the
-    manner of the scene's style, or of the cast it falls back to (Tooled),
+    manner of the scene's style, or of the cast it falls back to (Default),
     from a built-in or cast member near the thing, in the built-in members'
     shape, by a loop of write, draw alone on the manner's ground, or on its
     day and its night where it has both, look and fix. It is told nothing of motion: asked for the member to

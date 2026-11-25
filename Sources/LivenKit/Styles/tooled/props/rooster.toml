@@ -1,4 +1,4 @@
-about = "a rooster in the Tooled manner, standing in profile, facing right: bare hide, a barn comb and wattle, a sun beak, a walnut wing, a tail of cobalt and barn feathers, and a deadpan face"
+about = "a rooster in the Tooled manner, standing in profile, facing right: bare hide, a barn comb and wattle, a sun beak, a walnut wing, a tail of cobalt and barn feathers, and a deadpan face; rigged to stand tall, blink, nod, flap and walk"
 label = "rooster"
 height = 296               # its drawn height, the comb's top to the feet, in its 400 box
 lines = "scale"            # its lines follow the use's size
@@ -27,81 +27,152 @@ radius = 2
 color = "line"
 shed_below = 120
 
+# ---- the rig: the tail and the wing turn at their roots, each leg at its top under the body, the head at the neck
+
+[group.tail]
+joint = [-70, 25]
+
+[group.leg-far]
+joint = [-18, 90]
+
+[group.leg-near]
+joint = [22, 88]
+
+[group.wing]
+joint = [50, 30]
+
+[group.head]               # the neck, under the hackle
+joint = [70, -50]
+
+[group.eyes]
+joint = [78, -92]
+in = "head"
+
+[pose.alert]               # head up, tail up
+head = { tilt = -10 }
+tail = { tilt = 10 }
+
+[gesture.blink]
+eyes = { at = 0, dur = 0.16, fade = 1 }
+
+[gesture.nod]
+head = { at = 0, dur = 0.7, tilt = 8, wave = "swing", count = 2 }
+
+[gesture.flap]
+wing = { at = 0, dur = 1.2, tilt = -20, wave = "swing", count = 3 }
+
+[gesture.walk]             # one step
+span = 0.8
+leg-far = { at = 0, dur = 0.8, tilt = 14, wave = "swing" }
+leg-near = { at = 0, dur = 0.8, tilt = -14, wave = "swing" }
+
 # ---- tail: three feathers, painted, each with its light edge and a rib in cream
 
 [[shape]]
 like = "cut"
+in = "tail"
 d = "M 120 230 C 60 200 40 120 90 60 C 80 120 100 170 150 205 Z"
 color = "cobalt"
 edge = true
 
 [[shape]]
 like = "cut"
+in = "tail"
 d = "M 115 235 C 40 230 10 160 40 100 C 45 160 70 200 140 215 Z"
 color = "barn"
 edge = true
 
 [[shape]]
 like = "cut"
+in = "tail"
 d = "M 115 245 C 50 270 10 230 10 180 C 30 220 70 235 135 225 Z"
 color = "cobalt"
 edge = true
 
 [[shape]]
 like = "fine"
+in = "tail"
 stroke = "cream"
 d = "M 84 96 C 80 140 96 174 128 204 M 44 132 C 50 170 74 198 112 214 M 22 204 C 44 228 76 236 110 232"
 
-# ---- legs and feet
+# ---- legs and feet, their tops under the body
 
 [[shape]]
 like = "cut"
-d = "M 176 286 H 188 V 346 H 176 Z M 216 282 H 228 V 346 H 216 Z"
+in = "leg-far"
+d = "M 176 286 H 188 V 346 H 176 Z"
 color = "sun"
 stroke_width = 5
 
 [[shape]]
 like = "cut"
-d = "M 182 342 L 212 362 H 158 Z M 222 342 L 252 362 H 198 Z"
+in = "leg-far"
+d = "M 182 342 L 212 362 H 158 Z"
 color = "sun"
 stroke_width = 5
 
-# ---- comb and beak, tucked behind the head
+[[shape]]
+like = "cut"
+in = "leg-near"
+d = "M 216 282 H 228 V 346 H 216 Z"
+color = "sun"
+stroke_width = 5
 
 [[shape]]
 like = "cut"
+in = "leg-near"
+d = "M 222 342 L 252 362 H 198 Z"
+color = "sun"
+stroke_width = 5
+
+# ---- comb and beak, tucked behind the head, and in it
+
+[[shape]]
+like = "cut"
+in = "head"
 d = "M 246 96 C 240 70 262 66 264 84 C 266 60 290 60 286 84 C 296 68 312 80 300 100 Z"
 color = "barn"
 edge = true
 
 [[shape]]
 like = "cut"
+in = "head"
 d = "M 298 102 L 340 118 L 298 134 Z"
 color = "sun"
 edge = true
 
-# ---- body, bare, with the wattle and the wing on it
+# ---- body, bare, then the head cut over the neck's top, the wattle on it, and the wing
 
 [[shape]]
 like = "cut"
-d = "M 238 120 C 238 85 300 80 304 118 C 306 140 300 160 304 190 C 312 250 270 300 200 300 C 140 300 100 260 96 210 C 130 215 190 200 215 170 C 232 150 238 140 238 120 Z"
+d = "M 242 140 C 250 128 296 128 303 138 C 303 160 300 170 304 190 C 312 250 270 300 200 300 C 140 300 100 260 96 210 C 130 215 190 200 215 170 C 230 154 238 148 242 140 Z"
 color = "hide"
 edge = true
 
 [[shape]]
 like = "cut"
+in = "head"
+d = "M 238 120 C 238 85 300 80 304 118 C 306 140 298 154 272 156 C 250 156 238 142 238 120 Z"
+color = "hide"
+edge = true
+
+[[shape]]
+like = "cut"
+in = "head"
 d = "M 300 130 C 316 138 314 168 302 168 C 290 168 290 140 300 130 Z"
 color = "barn"
 stroke_width = 5
 
 [[shape]]
 like = "cut"
+in = "wing"
 d = "M 146 226 C 176 198 240 204 252 236 C 232 272 178 278 146 226 Z"
 color = "walnut"
 stroke_width = 5
 
 [[shape]]                  # the wing's marks, in cream on the walnut
 like = "mark"
+in = "wing"
 each = 4
 color = "cream"
 at = ["= -24 + i * 15", "= 38 + (rand(i, 5) - 0.5) * 4"]
@@ -112,23 +183,29 @@ size = [4, 16]
 
 [[shape]]
 kind = "disc"
+in = "eyes"
 color = "line"
 at = [78, -92]
 size = 10
 
 [[shape]]
+id = "lids"
 like = "fine"
+in = "head"
 stroke_width = 3
 d = "M 271 100 H 285"
 
 [[shape]]
 kind = "disc"
+in = "head"
 color = "line"
 at = [112, -89]
 size = 4
 
 [[shape]]
+id = "mouth"
 like = "fine"
+in = "head"
 d = "M 303 117 L 336 118"
 
 # ---- hackle: two rows struck down the neck

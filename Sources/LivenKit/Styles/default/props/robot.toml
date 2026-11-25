@@ -1,0 +1,258 @@
+about = "a robot in the Default manner: a steel head plate with graphite eyes and a grille under an antenna with a blue tip, a steel body with a blue dial, graphite arms that swing whole from the shoulder, graphite feet"
+label = "robot"
+height = 240
+lines = "scale"            # no line to follow, but a rect's radius follows the scale only with this
+
+[params]
+
+[template.tile]
+kind = "rect"
+shadow = false
+
+[template.round]
+kind = "disc"
+shadow = false
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
+
+[group.leg-left]           # each foot turns under the body
+joint = [-30, 78]
+
+[group.leg-right]
+joint = [30, 78]
+
+[group.arm-left]           # the shoulders, at each arm's top round
+joint = [-78, -3]
+
+[group.hand-left]          # a socket at the arm's foot
+joint = [-78, 60]
+in = "arm-left"
+
+[group.arm-right]
+joint = [78, -3]
+
+[group.hand-right]
+joint = [78, 60]
+in = "arm-right"
+
+[group.head]               # the neck, at the head's foot
+joint = [0, -24]
+
+[group.eyes]
+joint = [0, -66]
+in = "head"
+
+[group.antenna]            # its foot, on the head's top
+joint = [0, -96]
+in = "head"
+
+# ---- poses
+
+[pose.wave]
+arm-right = { tilt = -150 }
+head = { tilt = -5 }
+antenna = { tilt = 12 }
+
+# ---- gestures
+
+[gesture.blink]
+eyes = { at = 0, dur = 0.16, fade = 1 }
+
+[gesture.nod]
+head = { at = 0, dur = 0.7, by = [0, 5], count = 2 }
+
+[gesture.wave]             # the raised arm's swing, on `wave`
+arm-right = { at = 0, dur = 1.4, tilt = 18, wave = "swing", count = 3 }
+
+[gesture.walk]             # one step, a foot at a time
+span = 0.8
+leg-left = { at = 0, dur = 0.8, tilt = 10, wave = "swing" }
+leg-right = { at = 0, dur = 0.8, tilt = -10, wave = "swing" }
+
+# ---- the antenna: a graphite stalk and the blue tip, the robot's one signal color
+
+[[shape]]
+id = "antenna-stalk"
+in = "antenna"
+like = "tile"
+radius = 4
+color = "graphite"
+at = [0, -103]
+size = [8, 20]
+
+[[shape]]
+id = "antenna-tip"
+in = "antenna"
+like = "round"
+color = "blue"
+at = [0, -110]
+size = 20
+
+# ---- arms and feet, behind the body
+
+[[shape]]
+id = "arm-left-pill"
+in = "arm-left"
+like = "tile"
+radius = 15
+color = "graphite"
+at = [-78, 21]
+size = [30, 78]
+
+[[shape]]
+id = "arm-right-pill"
+in = "arm-right"
+like = "tile"
+radius = 15
+color = "graphite"
+at = [78, 21]
+size = [30, 78]
+
+[[shape]]
+id = "foot-left"
+in = "leg-left"
+like = "tile"
+radius = 21
+color = "graphite"
+at = [-30, 99]
+size = [48, 42]
+
+[[shape]]
+id = "foot-right"
+in = "leg-right"
+like = "tile"
+radius = 21
+color = "graphite"
+at = [30, 99]
+size = [48, 42]
+
+# ---- the head: a steel plate, eyes and a grille
+
+[[shape]]
+id = "head-plate"
+in = "head"
+like = "tile"
+radius = 12
+color = "steel"
+at = [0, -60]
+size = [114, 72]
+
+[[shape]]                  # the eyes, which `blink` closes
+in = "eyes"
+like = "round"
+each = 2
+color = "graphite"
+at = ["= -27 + i * 54", -66]
+size = 18
+
+[[shape]]                  # the grille
+id = "mouth"
+in = "head"
+like = "tile"
+radius = 6
+color = "graphite"
+at = [0, -38]
+size = [54, 12]
+
+# ---- the body, with its dial
+
+[[shape]]
+id = "body"
+like = "tile"
+radius = 12
+color = "steel"
+at = [0, 27]
+size = [114, 90]
+
+[[shape]]
+id = "dial"
+like = "round"
+color = "blue"
+at = [27, 15]
+size = 36
+
+[[shape]]
+id = "plate"
+like = "tile"
+radius = 6
+color = "paper"
+at = [-24, 33]
+size = [42, 54]
+
+[form.small]               # the tip, the head with its eyes, the body, two arms and the feet, parted by 12
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "round"
+color = "blue"
+at = [0, -105]
+size = 30
+
+[[form.small.shape]]
+like = "tile"
+radius = 12
+color = "steel"
+at = [0, -45]
+size = [114, 66]
+
+[[form.small.shape]]
+like = "round"
+each = 2
+color = "graphite"
+at = ["= -27 + i * 54", -48]
+size = 24
+
+[[form.small.shape]]
+like = "tile"
+radius = 12
+color = "steel"
+at = [0, 42]
+size = [114, 84]
+
+[[form.small.shape]]
+like = "tile"
+radius = 15
+each = 2
+color = "graphite"
+at = ["= -84 + i * 168", 42]
+size = [30, 84]
+
+[[form.small.shape]]
+like = "tile"
+radius = 12
+each = 2
+color = "graphite"
+at = ["= -30 + i * 60", 108]
+size = [42, 24]
+
+[form.mark]                # the tip, the head with its eyes and the body, parted by 20
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "round"
+color = "blue"
+at = [0, -105]
+size = 30
+
+[[form.mark.shape]]
+like = "tile"
+radius = 16
+color = "steel"
+at = [0, -23]
+size = [174, 94]
+
+[[form.mark.shape]]
+like = "round"
+each = 2
+color = "graphite"
+at = ["= -40 + i * 80", -28]
+size = 30
+
+[[form.mark.shape]]
+like = "tile"
+radius = 16
+color = "steel"
+at = [0, 82]
+size = [174, 76]

@@ -57,11 +57,19 @@ final class MannerInstructionsTests: XCTestCase {
          "to draw it standing alone, call draw_prop with its name and `ground` `day`, then `night`, and look at both."),
     ]
 
-    /// Today's instructions as the goldens hold them: Tooled's manner text as it was, then each rewritten sentence.
+    /// Today's instructions as the goldens hold them: Tooled's manner text as it was, each member the instructions
+    /// carry whole as it was before the cast was rigged (`tooled-<name>.toml` beside the goldens, where the member
+    /// has been rigged since), then each rewritten sentence.
     func asBefore(_ text: String) throws -> String {
-        let manner = try XCTUnwrap(Manner.fallback).text
+        let manner = try XCTUnwrap(Manner.of(style: "tooled", styles: nil)).text
         let was = Reference.manner(try golden("tooled-manner.md"))
-        let then = text.replacingOccurrences(of: Reference.manner(manner), with: was)
+        var then = text.replacingOccurrences(of: Reference.manner(manner), with: was)
+        let tooled = try XCTUnwrap(StyleFolder.carried.first { $0.name == "tooled" })
+        for name in ClaudeCode.examples where FileManager.default.fileExists(atPath: fixtures.appendingPathComponent("tooled-\(name).toml").path) {
+            let now = try String(contentsOf: try XCTUnwrap(tooled.member(name)), encoding: .utf8)
+            let before = try golden("tooled-\(name).toml")
+            then = then.replacingOccurrences(of: now.trimmingCharacters(in: .whitespacesAndNewlines), with: before.trimmingCharacters(in: .whitespacesAndNewlines))
+        }
         return rewritten.reduce(then) { $0.replacingOccurrences(of: $1.0, with: $1.1) }
     }
 
@@ -70,7 +78,7 @@ final class MannerInstructionsTests: XCTestCase {
     func blocks(_ b: [[String: Any]]) -> String { b.compactMap { $0["text"] as? String }.joined(separator: "\n\n<<<block>>>\n\n") }
 
     func testATooledScenesInstructionsAreTodays() throws {
-        let tooled = try XCTUnwrap(Manner.fallback)
+        let tooled = try XCTUnwrap(Manner.of(style: "tooled", styles: nil))
         XCTAssertEqual(tooled.name, "Tooled")
         let now = [
             "system-prompt.txt": ClaudeCode.systemPrompt(scene: scene, reference: ref, checker: checker, pictures: pictures, text: reference, manner: tooled, own: true),
@@ -152,7 +160,8 @@ final class MannerInstructionsTests: XCTestCase {
     }
 
     /// A scene in `default` is told Default, its own manner (the brief's B05 gives `default` one); the guarantee the
-    /// test before this one held, that a style with no manner falls back to Tooled, is held by a `liven` scene below.
+    /// test before this one held, that a style with no manner falls back to the fallback's manner, is held by a
+    /// `liven` scene below. Its prop is written from Default's own members.
     func testADefaultSceneIsToldItsOwnManner() throws {
         let card = scratch.appendingPathComponent("card.liven")
         try write("size = [960, 540]\n[style]\nname = \"default\"\n", to: card)
@@ -163,7 +172,11 @@ final class MannerInstructionsTests: XCTestCase {
         XCTAssertTrue(told.contains("This scene is in Default, whose rules are given after the reference: follow them, "))
         XCTAssertTrue(told.contains("# Default, the drawing manner\n\n" + Reference.manner(resolved.manner.text)))
         XCTAssertTrue(told.contains("--style default --size <px>"))
-        XCTAssertTrue(ClaudeCode.members(resolved.manner).contains("The Default style carries no members yet"))
+        let members = ClaudeCode.members(resolved.manner)
+        XCTAssertTrue(members.contains("Three of the built-in members, whole: an object, `folder`; a person, `kid`; and an animal, `cat`."))
+        XCTAssertTrue(members.contains("## `folder`\n\n```toml\nabout = \"a folder in the Default manner: "))
+        XCTAssertTrue(members.contains("## `kid`\n\n```toml\nabout = \"a standing child in the Default manner: "))
+        XCTAssertTrue(members.contains("## `cat`\n\n```toml\nabout = \"a cat in the Default manner: "))
     }
 
     /// A scene in `neomod` is told Neomod, its own manner, cut before its known gaps, and checks on its own look.
@@ -186,16 +199,18 @@ final class MannerInstructionsTests: XCTestCase {
         XCTAssertFalse(members.contains("`kid`"))
     }
 
-    func testALivenSceneFallsBackToTooled() throws {
+    /// A style with no manner of its own is told the fallback's, Default's, whose folder holds the fallback cast.
+    func testALivenSceneFallsBackToDefault() throws {
         let card = scratch.appendingPathComponent("card.liven")
         try write("size = [960, 540]\n[style]\nname = \"liven\"\n", to: card)
         let resolved = try XCTUnwrap(Manner.resolve(scene: card, styles: nil))
         XCTAssertEqual(resolved.manner, Manner.fallback)
+        XCTAssertEqual(resolved.manner.name, "Default")
         XCTAssertFalse(resolved.own)
         let told = ClaudeCode.systemPrompt(scene: card, reference: ref, checker: checker, pictures: pictures, text: reference, manner: resolved.manner, own: resolved.own)
-        XCTAssertTrue(told.contains("The cast falls back to Tooled, whose rules are given after the reference: a thing drawn in Tooled follows them, "))
-        XCTAssertTrue(told.contains("# Tooled, the drawing manner\n\n" + Reference.manner(resolved.manner.text)))
-        XCTAssertTrue(told.contains("--style tooled --size <px>"))
-        XCTAssertTrue(blocks(AnthropicAPI.system(reference: reference, manner: resolved.manner, own: resolved.own)).contains("Tooled, the drawing manner the cast falls back to:"))
+        XCTAssertTrue(told.contains("The cast falls back to Default, whose rules are given after the reference: a thing drawn in Default follows them, "))
+        XCTAssertTrue(told.contains("# Default, the drawing manner\n\n" + Reference.manner(resolved.manner.text)))
+        XCTAssertTrue(told.contains("--style default --size <px>"))
+        XCTAssertTrue(blocks(AnthropicAPI.system(reference: reference, manner: resolved.manner, own: resolved.own)).contains("Default, the drawing manner the cast falls back to:"))
     }
 }

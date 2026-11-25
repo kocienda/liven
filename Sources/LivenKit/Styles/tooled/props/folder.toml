@@ -13,25 +13,50 @@ stroke_width = "line"
 at = [0, 0]
 size = [240, 190]
 
+# ---- the rig, in the prop's own space, its 240 × 190 box centered on the origin
+
+[group.flap]               # the front pocket, at its fold, the bottom edge
+joint = [0, 95]
+
+[slot.inside]              # what a scene puts in the folder: drawn over the paper, under the flap
+at = [0, 35]
+size = [200, 140]
+after = "paper"
+
+[pose.open]                # the flap folded down toward us, the inside showing
+flap = { scale = [1, 0.4] }
+
+[gesture.take]             # a bump as it takes something in
+back = { at = 0, dur = 0.4, by = [0, -10] }
+paper = { at = 0, dur = 0.4, by = [0, -10] }
+flap = { at = 0, dur = 0.4, by = [0, -10] }
+
+# ---- the shapes
+
 [[shape]]                  # the back with its tab, bare, with the light edge
 like = "cut"
+id = "back"
 d = "M 0 20 Q 0 0 20 0 H 88 L 114 28 H 220 Q 240 28 240 48 V 170 Q 240 190 220 190 H 20 Q 0 190 0 170 Z"
 color = "hide"
 edge = true
 
 [[shape]]                  # the paper inside
 like = "cut"
+id = "paper"
 d = "M 26 44 H 214 V 96 H 26 Z"
 color = "cream"
 stroke_width = "detail"
 
-[[shape]]                  # the front pocket, bare
+[[shape]]                  # the front pocket, bare: the flap
 like = "cut"
+id = "pocket"
+in = "flap"
 d = "M 0 84 Q 0 64 20 64 H 220 Q 240 64 240 84 V 170 Q 240 190 220 190 H 20 Q 0 190 0 170 Z"
 color = "hide"
 
 [[shape]]                  # its stitch, just inside
 like = "cut"
+in = "flap"
 fill = false
 stroke_width = 3
 dash = [9, 8]
@@ -41,6 +66,7 @@ d = "M 30 82 H 210 Q 220 82 220 92 V 162 Q 220 172 210 172 H 30 Q 20 172 20 162 
 
 [[shape]]                  # the plate
 like = "cut"
+in = "flap"
 d = "M 84 110 H 156 V 142 H 84 Z"
 color = "cobalt"
 stroke_width = "detail"

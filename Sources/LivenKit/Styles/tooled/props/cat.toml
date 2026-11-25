@@ -27,10 +27,36 @@ radius = 2
 color = "cream"
 shed_below = 120
 
+# ---- the rig: the tail turns at its root under the body, the head at the neck
+
+[group.tail]
+joint = [0, 118]
+
+[group.head]
+joint = [63, -28]
+
+[group.eyes]
+joint = [63, -76]
+in = "head"
+
+[pose.alert]               # head up, tail up
+head = { tilt = -6, at = [63, -34] }
+tail = { tilt = 18 }
+
+[gesture.blink]
+eyes = { at = 0, dur = 0.16, fade = 1 }
+
+[gesture.nod]
+head = { at = 0, dur = 0.7, by = [0, 6], count = 2 }
+
+[gesture.wag]
+tail = { at = 0, dur = 1.4, tilt = 14, wave = "swing", count = 3 }
+
 # ---- tail, then body, with the bib cut to it
 
 [[shape]]
 like = "cut"
+in = "tail"
 d = "M 200 330 C 120 340 80 300 96 250 C 100 236 122 236 122 252 C 114 290 150 306 200 306 Z"
 color = "coal"
 edge = true
@@ -71,18 +97,21 @@ d = "M 200 328 C 190 290 212 262 246 262 M 268 328 V 280"
 
 [[shape]]
 like = "cut"
+in = "head"
 d = "M 212 122 L 214 70 L 244 92 C 256 88 270 88 282 92 L 312 70 L 314 122 C 316 152 294 172 263 172 C 232 172 210 152 212 122 Z"
 color = "coal"
 edge = true
 
 [[shape]]                  # inside the ears
 like = "cut"
+in = "head"
 d = "M 222 106 L 223 86 L 237 97 Z M 304 106 L 303 86 L 289 97 Z"
 color = "peony"
 stroke_width = 3
 
 [[shape]]                  # eyes, each with a slit and a lid across its top
 kind = "disc"
+in = "eyes"
 each = 2
 color = "sun"
 stroke = "line"
@@ -92,6 +121,7 @@ size = 21
 
 [[shape]]
 kind = "rect"
+in = "eyes"
 each = 2
 radius = 1
 color = "line"
@@ -99,22 +129,28 @@ at = ["= 43 + i * 40", -75]
 size = [4, 14]
 
 [[shape]]
+id = "lids"
 like = "fine"
+in = "head"
 d = "M 230 113 H 256 M 270 113 H 296"
 
 [[shape]]                  # nose
 like = "cut"
+in = "head"
 d = "M 255 138 H 271 L 263 148 Z"
 color = "peony"
 stroke_width = 3
 
 [[shape]]                  # mouth: a drop from the nose and a level line
+id = "mouth"
 like = "fine"
+in = "head"
 stroke_width = 3
 d = "M 263 149 V 156 M 254 157 H 272"
 
 [[shape]]                  # whiskers, three a side
 like = "mark"
+in = "head"
 each = 6
 at = ["= 63 + (floor(i / 3) * 2 - 1) * 46", "= -50 + (mod(i, 3) - 1) * 8"]
 tilt = "= 90 + (floor(i / 3) * 2 - 1) * (mod(i, 3) - 1) * 12"
@@ -131,6 +167,7 @@ size = [3, 13]
 
 [[shape]]
 like = "mark"
+in = "tail"
 each = 4
 at = ["= -92 + i * 22", "= 86 + i * 9"]
 tilt = "= -30 + i * 14"

@@ -1,0 +1,105 @@
+size = [1920, 1080]
+fps = 30
+end = 6
+
+[style]
+name = "tooled"
+
+# The devices of the built-in cast, rigged: the laptop and the code window at 240 px, the laptop going to `closed`
+# and back, each playing its gestures; a second of each with its screen filled and its stand-in hidden; then each at
+# 96, 48 and 24 px, which rest. The one file draws in `tooled` and, with `--style default`, in `default`. Drawn with
+# `--strip 0.95,4.4,4`: mid-shut and shut, typing, and the cursor out.
+
+# ---- at 240
+
+[[shape]]
+prop = "laptop"
+id = "laptop"
+at = [420, 300]
+size = 240
+label = true
+play = [{ gesture = "type", at = 3.0 }]
+
+[[go]]
+use = "laptop"
+to = "closed"
+at = 0.6
+dur = 0.7
+
+[[go]]
+use = "laptop"
+to = "rest"
+at = 2.0
+dur = 0.7
+
+[[shape]]
+prop = "code"
+id = "code"
+at = [1140, 300]
+size = 240
+label = true
+play = [{ gesture = "type", at = 3.0 }, { gesture = "blink", at = 4.1 }]
+
+# ---- each with its screen filled
+
+[[shape]]
+prop = "laptop"
+id = "laptop-filled"
+at = [780, 300]
+size = 240
+with = { stand_in = 0 }
+
+[[shape]]
+kind = "disc"
+in = "laptop-filled/screen"
+color = "amber"
+at = [0, 0]
+size = 60
+
+[[shape]]
+prop = "code"
+id = "code-filled"
+at = [1500, 300]
+size = 240
+with = { stand_in = 0 }
+
+[[shape]]
+kind = "rect"
+in = "code-filled/screen"
+color = "teal"
+at = [0, 0]
+size = [120, 40]
+
+# ---- at 96, 48 and 24, resting
+
+[[shape]]
+prop = "laptop"
+at = [420, 820]
+size = 96
+label = true
+
+[[shape]]
+prop = "laptop"
+at = [560, 820]
+size = 48
+
+[[shape]]
+prop = "laptop"
+at = [640, 820]
+size = 24
+
+[[shape]]
+prop = "code"
+at = [1140, 820]
+size = 96
+label = true
+
+[[shape]]
+prop = "code"
+at = [1280, 820]
+size = 48
+
+[[shape]]
+prop = "code"
+at = [1360, 820]
+size = 24

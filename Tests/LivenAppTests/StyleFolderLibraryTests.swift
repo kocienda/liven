@@ -103,9 +103,11 @@ final class StyleFolderLibraryTests: XCTestCase {
         XCTAssertEqual(Inserting.props(scene: scene, library: library).last?.first { $0.name == "document" }?.file.path, document.file.path)
         // A use of `document` reads its params from ink's member.
         XCTAssertEqual(Params.source(of: "document", sceneAt: scene, styles: styles).path, document.file.path)
-        // In `tooled` the same name is tooled's.
+        // In `tooled` the same name is tooled's own member, not the fallback's.
         let tooled = try self.scene("tooled")
-        XCTAssertEqual(Cast.builtIns(besides: tooled, styles: styles).first { $0.name == "document" }?.file, BuiltInProps.file(named: "document"))
+        let tooleds = StyleFolder.carried.first { $0.name == "tooled" }?.member("document")
+        XCTAssertNotNil(tooleds)
+        XCTAssertEqual(Cast.builtIns(besides: tooled, styles: styles).first { $0.name == "document" }?.file, tooleds)
         // Taking the name answers that it is used by name.
         XCTAssertTrue(try Cast.take("document", into: try self.scene("ink"), library: library).hasPrefix("`document` is a built-in prop"))
     }

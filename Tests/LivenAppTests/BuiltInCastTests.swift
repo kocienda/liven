@@ -36,10 +36,10 @@ final class BuiltInCastTests: XCTestCase {
         XCTAssertTrue(flamingo.builtIn)
         // A carried member is a real file, in its style's cast in the engine's bundle.
         XCTAssertTrue(FileManager.default.fileExists(atPath: flamingo.file.path))
-        XCTAssertEqual(StyleFolder.holding(member: flamingo.file)?.name, "tooled")
+        XCTAssertEqual(StyleFolder.holding(member: flamingo.file)?.name, "default", "the fallback's flamingo is Default's, the first of the chain")
         XCTAssertEqual(Cast.builtInName(of: flamingo.file), "flamingo")
         XCTAssertEqual(Cast.builtInText(of: flamingo.file), BuiltInProps.text("flamingo"))
-        XCTAssertTrue(try XCTUnwrap(flamingo.note).hasPrefix("a flamingo in the Tooled manner"))
+        XCTAssertTrue(try XCTUnwrap(flamingo.note).hasPrefix("a flamingo in the Default manner"))
         // A file of the name anywhere else is not the built-in.
         XCTAssertNil(Cast.builtInName(of: project.appendingPathComponent("props/flamingo.toml")))
         XCTAssertFalse(CastMember(name: "flamingo", kind: .prop, file: project.appendingPathComponent("props/flamingo.toml")).builtIn)
@@ -61,7 +61,7 @@ final class BuiltInCastTests: XCTestCase {
             XCTAssertTrue(try XCTUnwrap(member.note, name).contains("in the Neomod manner"), name)
         }
         XCTAssertFalse(members.contains { $0.name == "gear" }, "the scene's own gear is the one it draws")
-        XCTAssertEqual(StyleFolder.holding(member: try XCTUnwrap(members.first { $0.name == "cat" }).file)?.name, "tooled")
+        XCTAssertEqual(StyleFolder.holding(member: try XCTUnwrap(members.first { $0.name == "cat" }).file)?.name, "default", "a name neomod lacks is the fallback chain's, Default's first")
         XCTAssertEqual(Set(members.map(\.name)), Set(BuiltInProps.names + ours))
 
         try write("size = [960, 540]\n[style]\nname = \"tooled\"\n", to: scene)
@@ -88,7 +88,7 @@ final class BuiltInCastTests: XCTestCase {
     func testTheCastListsLinesNameBuiltInAndItsNote() throws {
         let text = try XCTUnwrap(CastList.read(scene: scene, library: nil).text)
         XCTAssertTrue(text.contains("Built In's are the props Liven carries, which a scene uses by name with nothing to take"), text)
-        XCTAssertTrue(text.contains("\n- `flamingo`: prop, Built In; a flamingo in the Tooled manner"), text)
+        XCTAssertTrue(text.contains("\n- `flamingo`: prop, Built In; a flamingo in the Default manner"), text)
         // `@flamingo` names it, as a built-in with no path.
         let named = CastList.read(scene: scene, library: nil).named(in: "put @flamingo on the left")
         XCTAssertEqual(named.map(\.part), [.builtIn])

@@ -1,0 +1,234 @@
+about = "a rooster in the Default manner: standing in profile, facing right, a steel body and head, a red comb and wattle, a paper wing, a graphite tail, beak and legs"
+label = "rooster"
+height = 240
+lines = "scale"            # no line to follow, but a rect's radius follows the scale only with this
+
+[params]
+
+[template.tile]
+kind = "rect"
+shadow = false
+
+[template.round]
+kind = "disc"
+shadow = false
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin. The tail's feathers and the
+# legs start under the body, so a swing opens no gap.
+
+[group.tail]               # its root, under the body's back
+joint = [-60, 0]
+
+[group.leg-far]
+joint = [-18, 60]
+
+[group.leg-near]
+joint = [18, 60]
+
+[group.wing]               # its root, at the shoulder
+joint = [30, 18]
+
+[group.head]               # the neck, in the body
+joint = [36, -18]
+
+[group.eyes]
+joint = [54, -66]
+in = "head"
+
+[pose.alert]               # head up, tail up
+head = { tilt = -10 }
+tail = { tilt = 10 }
+
+[gesture.blink]
+eyes = { at = 0, dur = 0.16, fade = 1 }
+
+[gesture.nod]
+head = { at = 0, dur = 0.7, tilt = 8, wave = "swing", count = 2 }
+
+[gesture.flap]
+wing = { at = 0, dur = 1.2, tilt = -20, wave = "swing", count = 3 }
+
+[gesture.walk]             # one step
+span = 0.8
+leg-far = { at = 0, dur = 0.8, tilt = 14, wave = "swing" }
+leg-near = { at = 0, dur = 0.8, tilt = -14, wave = "swing" }
+
+# ---- the tail, three graphite feathers fanned behind the body
+
+[[shape]]
+in = "tail"
+like = "tile"
+radius = 15
+color = "graphite"
+at = [-72, -36]
+size = [30, 96]
+tilt = -18
+
+[[shape]]
+in = "tail"
+like = "tile"
+radius = 15
+color = "graphite"
+at = [-90, -18]
+size = [30, 90]
+tilt = -42
+
+[[shape]]
+in = "tail"
+like = "tile"
+radius = 15
+color = "graphite"
+at = [-96, 12]
+size = [30, 78]
+tilt = -70
+
+# ---- the legs and feet, behind the body
+
+[[shape]]
+in = "leg-far"
+like = "tile"
+radius = 6
+color = "graphite"
+at = [-18, 87]
+size = [12, 60]
+
+[[shape]]
+in = "leg-far"
+like = "tile"
+radius = 6
+color = "graphite"
+at = [-9, 114]
+size = [30, 12]
+
+[[shape]]
+in = "leg-near"
+like = "tile"
+radius = 6
+color = "graphite"
+at = [18, 87]
+size = [12, 60]
+
+[[shape]]
+in = "leg-near"
+like = "tile"
+radius = 6
+color = "graphite"
+at = [27, 114]
+size = [30, 12]
+
+# ---- the comb and beak behind the head, then the body, the head and the wattle
+
+[[shape]]
+id = "comb"
+in = "head"
+like = "round"
+each = 3
+color = "red"
+at = ["= 30 + i * 18", "= -96 - mod(i, 2) * 6"]
+size = 24
+
+[[shape]]
+id = "beak"
+in = "head"
+like = "tile"
+radius = 6
+color = "graphite"
+at = [84, -60]
+size = [30, 18]
+
+[[shape]]
+id = "body"
+like = "tile"
+radius = 54
+color = "steel"
+at = [-6, 18]
+size = [144, 108]
+
+[[shape]]
+id = "face"
+in = "head"
+like = "round"
+color = "steel"
+at = [48, -60]
+size = 66
+
+[[shape]]
+id = "wattle"
+in = "head"
+like = "tile"
+radius = 9
+color = "red"
+at = [72, -30]
+size = [18, 30]
+
+[[shape]]
+in = "eyes"
+like = "round"
+color = "graphite"
+at = [54, -66]
+size = 10
+
+# ---- the wing, a paper piece of its own on the body
+
+[[shape]]
+id = "wing-piece"
+in = "wing"
+like = "tile"
+radius = 24
+color = "paper"
+at = [-12, 24]
+size = [84, 48]
+
+[form.small]               # the tail, the body, the head and its comb, parted by 12
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "tile"
+radius = 24
+color = "graphite"
+at = [-84, -30]
+size = [48, 102]
+tilt = -30
+
+[[form.small.shape]]
+like = "tile"
+radius = 54
+color = "steel"
+at = [0, 36]
+size = [144, 108]
+
+[[form.small.shape]]
+like = "round"
+color = "red"
+at = [48, -102]
+size = 36
+
+[[form.small.shape]]
+like = "round"
+color = "steel"
+at = [48, -48]
+size = 72
+
+[form.mark]                # a body, a head and a comb
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "tile"
+radius = 57
+color = "steel"
+at = [-12, 48]
+size = [174, 114]
+
+[[form.mark.shape]]
+like = "round"
+color = "red"
+at = [48, -96]
+size = 48
+
+[[form.mark.shape]]
+like = "round"
+color = "steel"
+at = [48, -36]
+size = 84

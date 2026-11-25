@@ -1,9 +1,10 @@
-about = "a laptop in the Tooled manner: a bare case open to us, a cobalt screen with the compass star on it, and keys struck in two rows"
+about = "a laptop in the Tooled manner: seen from the front, a bare lid with a thin even bezel round a cobalt screen with the compass star on it, over a bare base drawn in perspective with a coal keyboard of struck keys, a walnut trackpad and a walnut lip"
 label = "laptop"
-height = 174               # its drawn height, the lid's top to the base's foot, in its 260 box
+height = 172               # its drawn height, the lid's top to the lip's foot, in its 260 box
 lines = "scale"            # its lines follow the use's size
 
 [params]
+stand_in = 1               # the star drawn on the screen; a scene that fills `screen` sets 0
 
 [template.cut]             # an outline or a part: `color` paints it, "hide" leaves it bare
 kind = "path"
@@ -27,39 +28,119 @@ color = "sun"
 stroke = "line"
 stroke_width = "detail"
 
-# ---- the lid, bare, its screen painted; the light edge follows the case
+# ---- the rig, in the prop's own space, its 260 × 260 box centered on the origin. Seen from the front, a lid
+# shutting is the lid foreshortened about its hinge, through edge-on, until its back lies on the base.
+
+[group.keys]
+joint = [0, 51]
+
+[group.lid]                # at the hinge, the base's top edge
+joint = [0, 38]
+
+[group.content]            # the stand-in on the screen, hidden by `stand_in = 0`
+joint = [0, -24]
+in = "lid"
+
+[slot.screen]              # what a scene puts on the screen; nothing shows past the glass
+at = [0, -24]
+size = [176, 108]
+in = "lid"
+clip = "glass"
+after = "glass"
+
+[pose.closed]              # the lid folded down until its back, the base's own outline, lies on the base
+lid = { scale = [1, -0.3065] }
+lid-back = { opacity = 1 }
+lid-back-star = { opacity = 1 }
+
+[gesture.type]             # the keys struck, twice
+span = 0.6
+keys = { at = 0, dur = 0.3, by = [0, 1.5], count = 2 }
+
+# ---- the base, bare and wider toward us, its keyboard and trackpad, and the lip under it
 
 [[shape]]
+id = "lip"
 like = "cut"
-d = "M 44 40 H 216 Q 228 40 228 52 V 168 H 32 V 52 Q 32 40 44 40 Z"
-color = "hide"
+d = "M 10 204 H 250 V 210 Q 250 216 244 216 H 16 Q 10 216 10 210 Z"
+color = "walnut"
+stroke_width = 5
 edge = true
 
 [[shape]]
+id = "base"
 like = "cut"
-d = "M 48 56 H 212 V 154 H 48 Z"
-color = "cobalt"
+radius = 3
+d = "M 34 168 H 226 L 250 206 H 10 Z"
+color = "hide"
+
+[[shape]]                  # the keyboard, and its keys struck in two rows
+in = "keys"
+like = "cut"
+radius = 2
+d = "M 44 173 H 216 L 226 190 H 34 Z"
+color = "coal"
 stroke_width = "detail"
 
 [[shape]]
-like = "star"
-at = [0, -25]
-size = [56, 56]
-
-# ---- the base, bare, with its keys
+in = "keys"
+like = "mark"
+each = 18
+color = "cream"
+at = ["= (-80 + mod(i, 9) * 20) * (1 + floor(i / 9) * 0.06)", "= 47 + floor(i / 9) * 8 + (rand(i, 1) - 0.5) * 1.5"]
+tilt = "= (rand(i, 2) - 0.5) * 10"
+size = [12, 4]
 
 [[shape]]
+id = "trackpad"
 like = "cut"
-d = "M 10 168 H 250 L 240 206 Q 238 214 228 214 H 32 Q 22 214 20 206 Z"
+radius = 2
+d = "M 104 193 H 156 L 157 202 H 103 Z"
+color = "walnut"
+stroke_width = "detail"
+
+# ---- the lid, bare, its screen painted; the light edge follows the case
+
+[[shape]]
+id = "case"
+in = "lid"
+like = "cut"
+d = "M 46 44 H 214 Q 226 44 226 56 V 168 H 34 V 56 Q 34 44 46 44 Z"
 color = "hide"
 edge = true
 
-[[shape]]
-like = "mark"
-each = 18
-at = ["= -80 + mod(i, 9) * 20", "= 50 + floor(i / 9) * 14 + (rand(i, 1) - 0.5) * 2"]
-tilt = "= (rand(i, 2) - 0.5) * 12"
-size = [12, 5]
+[[shape]]                  # the glass: painted, and the screen's outline
+id = "glass"
+in = "lid"
+like = "cut"
+radius = 3
+d = "M 42 52 H 218 V 160 H 42 Z"
+color = "cobalt"
+stroke_width = "detail"
+
+[[shape]]                  # the stand-in: the compass star on the screen
+in = "content"
+like = "star"
+opacity = "$stand_in"
+at = [0, -24]
+size = [60, 60]
+
+[[shape]]                  # the lid's back: folded to 0.3065 about the hinge, it is the base's outline
+id = "lid-back"
+in = "lid"
+like = "cut"
+radius = 3
+d = "M 10 44 H 250 L 226 168 H 34 Z"
+color = "hide"
+opacity = 0
+
+[[shape]]                  # the star on the back, which the fold squashes onto the base
+id = "lid-back-star"
+in = "lid"
+like = "star"
+at = [0, -24]
+size = [60, 60]
+opacity = 0
 
 [template.small-cut]       # the small form's outline or part, in its 48 px box
 kind = "path"
@@ -77,32 +158,38 @@ stroke_width = "line"
 at = [0, 0]
 size = [24, 24]
 
-[form.small]               # for a use under 80 px: the case, the screen with its star, the base
+[form.small]               # for a use under 80 px: the lid, the screen with its star, the base with its keyboard
 height = 48
 under = 80
 
 [[form.small.shape]]
 like = "small-cut"
-d = "M 10 9 H 38 Q 40 9 40 11 V 31 H 8 V 11 Q 8 9 10 9 Z"
+d = "M 9.5 31 H 38.5 L 44 39.5 H 4 Z"
 color = "hide"
 edge = true
 
 [[form.small.shape]]
 like = "small-cut"
-d = "M 12.5 13.5 H 35.5 V 27 H 12.5 Z"
+d = "M 11.5 33 H 36.5 L 38.5 36.5 H 9.5 Z"
+color = "coal"
+stroke_width = "detail"
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 11 7 H 37 Q 38.5 7 38.5 8.5 V 31 H 9.5 V 8.5 Q 9.5 7 11 7 Z"
+color = "hide"
+edge = true
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 11.5 9 H 36.5 V 29 H 11.5 Z"
 color = "cobalt"
 stroke_width = "detail"
 
 [[form.small.shape]]
 like = "star"
-at = [0, -3.8]
+at = [0, -5]
 size = [11, 11]
-
-[[form.small.shape]]
-like = "small-cut"
-d = "M 3 31 H 45 L 43 38 Q 42.5 40 40.5 40 H 7.5 Q 5.5 40 5 38 Z"
-color = "hide"
-edge = true
 
 [form.mark]                # for a use under 32 px: a painted screen on a bare base, a dot for the star
 height = 24
@@ -110,18 +197,18 @@ under = 32
 
 [[form.mark.shape]]
 like = "mark-cut"
-d = "M 5 4.5 H 19 V 15.5 H 5 Z"
+d = "M 5 3.5 H 19 V 15 H 5 Z"
 color = "cobalt"
 edge = true
 
 [[form.mark.shape]]
 like = "mark-cut"
-d = "M 2 15.5 H 22 L 21 19.5 H 3 Z"
+d = "M 5 15 H 19 L 22 20 H 2 Z"
 color = "hide"
 edge = true
 
 [[form.mark.shape]]
 kind = "disc"
 color = "sun"
-at = [0, -2]
+at = [0, -2.75]
 size = 3.5

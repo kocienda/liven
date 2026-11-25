@@ -1,0 +1,226 @@
+about = "a dog in the Default manner: standing in profile, facing right, a steel body, head and near legs, graphite far legs, ear, tail and nose, and a red collar"
+label = "dog"
+height = 240
+lines = "scale"            # no line to follow, but a rect's radius follows the scale only with this
+
+[params]
+
+[template.tile]
+kind = "rect"
+shadow = false
+
+[template.round]
+kind = "disc"
+shadow = false
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin. Each leg is a pill whose top
+# round is under the body, so a swing opens no gap.
+
+[group.leg-front-far]
+joint = [30, 12]
+
+[group.leg-back-far]
+joint = [-48, 12]
+
+[group.leg-front-near]
+joint = [48, 12]
+
+[group.leg-back-near]
+joint = [-66, 12]
+
+[group.tail]               # its root, at the rump
+joint = [-84, -18]
+
+[group.head]               # the neck, under the collar
+joint = [54, -24]
+
+[group.ears]
+joint = [54, -66]
+in = "head"
+
+[group.eyes]
+joint = [78, -66]
+in = "head"
+
+[pose.alert]               # head up, tail up
+head = { tilt = -10 }
+tail = { tilt = 16 }
+
+[gesture.blink]
+eyes = { at = 0, dur = 0.16, fade = 1 }
+
+[gesture.nod]
+head = { at = 0, dur = 0.7, tilt = 7, wave = "swing", count = 2 }
+
+[gesture.wag]
+tail = { at = 0, dur = 1.2, tilt = 16, wave = "swing", count = 4 }
+
+[gesture.walk]             # one step, the legs in diagonal pairs
+span = 0.8
+leg-front-near = { at = 0, dur = 0.8, tilt = 12, wave = "swing" }
+leg-back-far = { at = 0, dur = 0.8, tilt = 12, wave = "swing" }
+leg-front-far = { at = 0, dur = 0.8, tilt = -12, wave = "swing" }
+leg-back-near = { at = 0, dur = 0.8, tilt = -12, wave = "swing" }
+
+# ---- the tail and the far legs, behind the body
+
+[[shape]]
+in = "tail"
+like = "tile"
+radius = 12
+color = "graphite"
+at = [-96, -42]
+size = [24, 60]
+tilt = -30
+
+[[shape]]
+in = "leg-front-far"
+like = "tile"
+radius = 12
+color = "graphite"
+at = [30, 48]
+size = [24, 84]
+
+[[shape]]
+in = "leg-back-far"
+like = "tile"
+radius = 12
+color = "graphite"
+at = [-48, 48]
+size = [24, 84]
+
+# ---- the near legs, behind the body too
+
+[[shape]]
+in = "leg-front-near"
+like = "tile"
+radius = 12
+color = "steel"
+at = [54, 54]
+size = [24, 84]
+
+[[shape]]
+in = "leg-back-near"
+like = "tile"
+radius = 12
+color = "steel"
+at = [-72, 54]
+size = [24, 84]
+
+# ---- the body, the head over its shoulder, the collar between
+
+[[shape]]
+id = "body"
+like = "tile"
+radius = 33
+color = "steel"
+at = [-12, -6]
+size = [162, 66]
+
+[[shape]]
+id = "face"
+in = "head"
+like = "round"
+color = "steel"
+at = [66, -54]
+size = 66
+
+[[shape]]
+id = "snout"
+in = "head"
+like = "tile"
+radius = 18
+color = "steel"
+at = [90, -42]
+size = [54, 36]
+
+[[shape]]
+id = "nose"
+in = "head"
+like = "round"
+color = "graphite"
+at = [111, -48]
+size = 16
+
+[[shape]]
+id = "collar"
+in = "head"
+like = "tile"
+radius = 9
+color = "red"
+at = [40, -18]
+size = [18, 48]
+tilt = -20
+
+[[shape]]
+id = "ear"
+in = "ears"
+like = "tile"
+radius = 12
+color = "graphite"
+at = [56, -60]
+size = [24, 42]
+tilt = 10
+
+[[shape]]
+in = "eyes"
+like = "round"
+color = "graphite"
+at = [78, -66]
+size = 10
+
+[form.small]               # the body, four legs, the head and the collar, parted by 12
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "tile"
+radius = 18
+color = "steel"
+at = [-66, 54]
+size = [36, 90]
+
+[[form.small.shape]]
+like = "tile"
+radius = 18
+color = "steel"
+at = [48, 54]
+size = [36, 90]
+
+[[form.small.shape]]
+like = "tile"
+radius = 33
+color = "steel"
+at = [-12, -6]
+size = [162, 66]
+
+[[form.small.shape]]
+like = "tile"
+radius = 12
+color = "red"
+at = [60, -30]
+size = [24, 60]
+tilt = -20
+
+[[form.small.shape]]
+like = "round"
+color = "steel"
+at = [84, -66]
+size = 72
+
+[form.mark]                # a body and a head
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "tile"
+radius = 57
+color = "steel"
+at = [-24, 30]
+size = [174, 114]
+
+[[form.mark.shape]]
+like = "round"
+color = "steel"
+at = [72, -54]
+size = 84

@@ -1,7 +1,11 @@
-about = "a standing person in the Tooled manner: hair swept from a part, a deadpan face with a smirk, a sweater, hands on hips"
+about = "a standing person in the Tooled manner: hair swept from a part, a deadpan face with a smirk, a sweater, hands on hips; rigged to wave, nod, blink and walk, with sockets at its hands"
 label = "neighbor"
 height = 416               # its drawn height, the hair's top to the shoes, in its own px
 lines = "scale"            # its lines follow the use's size
+
+# Every number is written in the prop's own space, its 300 × 480 box centered on the origin, whatever part a shape
+# is in: a part stands at its joint, and the engine moves its shapes into it. An arm is written hanging straight
+# down; its rest `tilt`s set the hands on the hips.
 
 [params]
 sweater = "cobalt"
@@ -19,6 +23,8 @@ kind = "path"
 box = [300, 480]
 stroke = "line"
 stroke_width = "detail"
+fill = false
+cap = "round"
 at = [0, 0]
 size = [300, 480]
 
@@ -28,41 +34,154 @@ radius = 2
 color = "line"
 shed_below = 120
 
-# ---- arms, elbows out; the light edge follows the figure's outline
+[template.sleeve]          # an arm in its sleeve: a wide cut line with the sweater down its middle, round at both ends
+kind = "line"
+stroke = "line"
+stroke_width = 32
+core_width = 20
+core = "$sweater"
+cap = "round"
+
+# ---- the parts
+
+[group.leg-left]           # the hips
+joint = [-27, 56]
+
+[group.leg-right]
+joint = [27, 56]
+
+[group.arm-left]           # the shoulders
+joint = [-56, -62]
+tilt = 40
+
+[group.forearm-left]       # the elbows, 70 down the upper arm; the forearm turns back so the hand sits on the hip
+joint = [-56, 8]
+in = "arm-left"
+tilt = -68
+
+[group.hand-left]          # a socket: what the neighbor holds stands here
+joint = [-56, 74]
+in = "forearm-left"
+
+[group.arm-right]
+joint = [56, -62]
+tilt = -40
+
+[group.forearm-right]
+joint = [56, 8]
+in = "arm-right"
+tilt = 68
+
+[group.hand-right]
+joint = [56, 74]
+in = "forearm-right"
+
+[group.head]               # the neck
+joint = [0, -88]
+
+[group.eyes]
+joint = [0, -88]
+in = "head"
+
+# ---- poses
+
+[pose.wave]
+arm-right = { tilt = -135 }
+forearm-right = { tilt = -45 }
+head = { tilt = -4 }
+mouth = { d = "M 134 130 Q 152 146 169 128" }
+
+[pose.hips]                # rest, restated, so a go to it from `wave` lands where the neighbor stood
+arm-left = { tilt = 40 }
+forearm-left = { tilt = -68 }
+arm-right = { tilt = -40 }
+forearm-right = { tilt = 68 }
+head = { tilt = 0 }
+mouth = { d = "M 134 135 H 156 Q 165 135 169 126" }
+
+# ---- gestures
+
+[gesture.blink]
+eyes = { at = 0, dur = 0.16, fade = 1 }
+
+[gesture.nod]
+head = { at = 0, dur = 0.7, by = [0, 7], count = 2 }
+
+[gesture.wave]             # the forearm's swing, on the raised arm of `wave`
+forearm-right = { at = 0, dur = 1.4, tilt = 22, wave = "swing", count = 3 }
+
+[gesture.walk]             # one step
+span = 0.8
+leg-left = { at = 0, dur = 0.8, tilt = 14, wave = "swing" }
+leg-right = { at = 0, dur = 0.8, tilt = -14, wave = "swing" }
+
+# ---- trouser legs and shoes, behind the sweater: each starts high, under its hem, so a swing opens no gap
 
 [[shape]]
 like = "cut"
-d = "M 92 170 C 70 172 60 184 50 204 L 30 240 L 72 300 L 92 284 L 66 242 L 96 206 Z M 208 170 C 230 172 240 184 250 204 L 270 240 L 228 300 L 208 284 L 234 242 L 204 206 Z"
-color = "$sweater"
-edge = true
-
-# ---- trousers and shoes
-
-[[shape]]
-like = "cut"
-d = "M 96 300 H 204 L 210 420 H 160 L 150 336 L 140 420 H 90 Z"
+id = "trouser-left"
+in = "leg-left"
+d = "M 96 280 H 150 V 336 L 140 420 H 90 Z"
 color = "walnut"
 edge = true
 
 [[shape]]
 like = "cut"
-d = "M 84 420 H 144 V 440 H 76 Q 76 424 84 420 Z M 216 420 H 156 V 440 H 224 Q 224 424 216 420 Z"
+in = "leg-left"
+d = "M 84 420 H 144 V 440 H 76 Q 76 424 84 420 Z"
 color = "coal"
 stroke_width = 5
+edge = true
+
+[[shape]]
+like = "cut"
+id = "trouser-right"
+in = "leg-right"
+d = "M 204 280 H 150 V 336 L 160 420 H 210 Z"
+color = "walnut"
+edge = true
+
+[[shape]]
+like = "cut"
+in = "leg-right"
+d = "M 216 420 H 156 V 440 H 224 Q 224 424 216 420 Z"
+color = "coal"
+stroke_width = 5
+edge = true
+
+# ---- the upper arms, behind the sweater, so the shoulder's turn is hidden under it
+
+[[shape]]
+like = "sleeve"
+id = "sleeve-left"
+in = "arm-left"
+from = [-56, -62]
+to = [-56, 8]
+edge = true
+
+[[shape]]
+like = "sleeve"
+id = "sleeve-right"
+in = "arm-right"
+from = [56, -62]
+to = [56, 8]
 edge = true
 
 # ---- neck and sweater, wide at the shoulder
 
 [[shape]]
 like = "cut"
+id = "neck"
 d = "M 136 140 H 164 V 176 H 136 Z"
 color = "hide"
 stroke_width = 5
 
 [[shape]]
 like = "cut"
+id = "sweater"
 d = "M 104 164 H 196 C 214 164 222 176 220 190 L 204 300 H 96 L 80 190 C 78 176 86 164 104 164 Z"
 color = "$sweater"
+edge = true
 
 [[shape]]                  # the collar
 like = "fine"
@@ -100,20 +219,51 @@ stroke_width = "detail"
 at = [0, 58]
 size = [20, 18]
 
-[[shape]]                  # hands, on the hips
+# ---- the forearms in their sleeves and the hands, in front of the sweater; each forearm's round end overlaps
+# its upper arm's at the elbow
+
+[[shape]]
+like = "sleeve"
+id = "forearm-left-sleeve"
+in = "forearm-left"
+from = [-56, 8]
+to = [-56, 60]
+edge = true
+
+[[shape]]
 kind = "disc"
-each = 2
+id = "palm-left"
+in = "hand-left"
+at = [-56, 74]
+size = 28
 color = "hide"
 stroke = "line"
 stroke_width = 5
-at = ["= -68 + i * 136", 54]
+
+[[shape]]
+like = "sleeve"
+id = "forearm-right-sleeve"
+in = "forearm-right"
+from = [56, 8]
+to = [56, 60]
+edge = true
+
+[[shape]]
+kind = "disc"
+id = "palm-right"
+in = "hand-right"
+at = [56, 74]
 size = 28
+color = "hide"
+stroke = "line"
+stroke_width = 5
 
 # ---- head: ears, a jaw, hair swept from a part
 
 [[shape]]
 kind = "disc"
 each = 2
+in = "head"
 color = "hide"
 stroke = "line"
 stroke_width = 5
@@ -122,35 +272,61 @@ size = 24
 
 [[shape]]
 like = "cut"
+id = "face"
+in = "head"
 d = "M 102 60 C 102 20 198 20 198 60 V 104 C 198 134 172 152 150 152 C 128 152 102 134 102 104 Z"
 color = "hide"
 
 [[shape]]
 like = "cut"
+id = "hair"
+in = "head"
 d = "M 100 78 C 90 10 210 10 200 78 C 196 58 176 46 140 62 C 124 50 106 58 100 78 Z"
 color = "walnut"
 edge = true
 
-[[shape]]
+[[shape]]                  # the hair's marks
 like = "mark"
 each = 4
+in = "head"
 color = "cream"
 at = ["= -24 + i * 11", "= -204 + (i - 2) * (i - 2) * 2"]
 tilt = "= 50 + i * 9 + (rand(i, 5) - 0.5) * 12"
 size = [3, 14]
 
-# ---- face: lidded eyes, one brow up, a mouth turned at one end
-
-[[shape]]
+[[shape]]                  # the eyes, which `blink` closes
 kind = "disc"
 each = 2
+in = "eyes"
 color = "line"
 at = ["= -19 + i * 40", -139]
 size = 7
 
+# ---- the face's lines, one path each so a pose morphs them: lidded eyes, one brow up, a mouth turned at one end
+
 [[shape]]
 like = "fine"
-d = "M 120 96 H 141 M 161 96 H 182 M 118 86 L 140 84 M 160 80 L 184 76 M 150 98 L 144 120 H 155 M 134 135 H 156 Q 165 135 169 126"
+id = "lids"
+in = "head"
+d = "M 120 96 H 141 M 161 96 H 182"
+
+[[shape]]
+like = "fine"
+id = "brows"
+in = "head"
+d = "M 118 86 L 140 84 M 160 80 L 184 76"
+
+[[shape]]
+like = "fine"
+id = "nose"
+in = "head"
+d = "M 150 98 L 144 120 H 155"
+
+[[shape]]
+like = "fine"
+id = "mouth"
+in = "head"
+d = "M 134 135 H 156 Q 165 135 169 126"
 
 [template.small-cut]       # the small form's outline or part, in its 48 px box
 kind = "path"

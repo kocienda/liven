@@ -1,0 +1,254 @@
+import XCTest
+@testable import LivenKit
+
+/// The built-in cast's contract: a member of one name in `tooled` and in `default` carries the same label, params,
+/// parts, slots, poses and gestures, the names `docs/liven.md` lists under "The built-in cast's rigs", so one scene
+/// that moves the cast by name loads in either style.
+final class CastRigTests: XCTestCase {
+    struct Row {
+        let name: String
+        let kind: String
+        let parts: [String]
+        let slots: [String]
+        let poses: [String]
+        let gestures: [String]
+        let params: [String]
+        /// The parts no kind's list names, the member's own words.
+        let ownWords: [String]
+    }
+
+    /// The members rigged so far, in the reference's order.
+    static let rows: [Row] = [
+        Row(name: "folder", kind: "Container", parts: ["flap"], slots: ["inside"], poses: ["open"], gestures: ["take"], params: [], ownWords: []),
+        Row(name: "lock", kind: "Container", parts: ["shackle"], slots: [], poses: ["open"], gestures: ["shake"], params: [], ownWords: ["shackle"]),
+        Row(name: "document", kind: "Sign", parts: ["mark", "content"], slots: ["face"], poses: [], gestures: ["pulse", "shake"], params: ["stand_in"], ownWords: ["content"]),
+        Row(name: "clock", kind: "Sign", parts: ["board", "hour", "minute"], slots: [], poses: [], gestures: ["pulse", "shake"], params: [], ownWords: ["hour", "minute"]),
+        Row(name: "arrow", kind: "Sign", parts: ["mark"], slots: [], poses: [], gestures: ["pulse", "shake"], params: ["paint"], ownWords: []),
+        Row(name: "check", kind: "Sign", parts: ["board", "mark"], slots: [], poses: [], gestures: ["pulse", "shake"], params: ["paint"], ownWords: []),
+        Row(name: "cross", kind: "Sign", parts: ["board", "mark"], slots: [], poses: [], gestures: ["pulse", "shake"], params: ["paint"], ownWords: []),
+        Row(name: "heart", kind: "Sign", parts: ["mark"], slots: [], poses: [], gestures: ["pulse", "shake"], params: ["paint"], ownWords: []),
+        Row(name: "chip", kind: "Sign", parts: ["board", "mark"], slots: [], poses: ["lit"], gestures: ["pulse", "shake"], params: [], ownWords: []),
+        Row(name: "laptop", kind: "Device", parts: ["keys", "lid", "content"], slots: ["screen"], poses: ["closed"], gestures: ["type"], params: ["stand_in"], ownWords: ["content"]),
+        Row(name: "code", kind: "Device", parts: ["case", "content", "cursor"], slots: ["screen"], poses: [], gestures: ["type", "blink"], params: ["stand_in"], ownWords: ["content", "cursor"]),
+        Row(name: "kid", kind: "Person", parts: CastRigTests.person, slots: [], poses: ["wave", "hips"], gestures: ["blink", "nod", "wave", "walk"], params: ["shirt"], ownWords: []),
+        Row(name: "neighbor", kind: "Person", parts: CastRigTests.person, slots: [], poses: ["wave", "hips"], gestures: ["blink", "nod", "wave", "walk"], params: ["sweater"], ownWords: []),
+        Row(name: "baker", kind: "Person", parts: CastRigTests.person, slots: [], poses: ["wave", "hips"], gestures: ["blink", "nod", "wave", "walk"], params: ["dress"], ownWords: []),
+        Row(name: "uncle", kind: "Person", parts: CastRigTests.person, slots: [], poses: ["wave", "hips"], gestures: ["blink", "nod", "wave", "walk"], params: ["vest"], ownWords: []),
+        Row(name: "robot", kind: "Person", parts: ["head", "eyes", "arm-left", "arm-right", "leg-left", "leg-right", "hand-left", "hand-right", "antenna"], slots: [], poses: ["wave"], gestures: ["blink", "nod", "wave", "walk"], params: [], ownWords: ["antenna"]),
+        Row(name: "face", kind: "Person", parts: ["head", "eyes"], slots: [], poses: [], gestures: ["blink", "nod"], params: ["paint"], ownWords: []),
+        Row(name: "flamingo", kind: "Animal", parts: ["head", "eyes", "wing", "leg-near", "leg-far"], slots: [], poses: ["alert"], gestures: ["blink", "nod", "flap"], params: [], ownWords: []),
+        Row(name: "rooster", kind: "Animal", parts: ["head", "eyes", "wing", "tail", "leg-near", "leg-far"], slots: [], poses: ["alert"], gestures: ["blink", "nod", "flap", "walk"], params: [], ownWords: []),
+        Row(name: "dog", kind: "Animal", parts: ["head", "eyes", "ears", "tail", "leg-front-near", "leg-front-far", "leg-back-near", "leg-back-far"], slots: [], poses: ["alert"], gestures: ["blink", "nod", "wag", "walk"], params: [], ownWords: []),
+        Row(name: "cat", kind: "Animal", parts: ["head", "eyes", "tail"], slots: [], poses: ["alert"], gestures: ["blink", "nod", "wag"], params: [], ownWords: []),
+    ]
+
+    /// The parts of a person with arms and forearms: the kid, the neighbor, the baker and the uncle.
+    static let person = ["head", "eyes", "arm-left", "forearm-left", "arm-right", "forearm-right", "leg-left", "leg-right", "hand-left", "hand-right"]
+
+    /// The standard names by kind: parts (sockets among them) and slots.
+    static let kinds: [String: (parts: [String], slots: [String])] = [
+        "Person": (["head", "eyes", "brows", "lids", "mouth", "arm-left", "forearm-left", "arm-right", "forearm-right", "leg-left", "leg-right", "hand-left", "hand-right"], []),
+        "Device": (["base", "keys", "lid", "case", "back"], ["screen"]),
+        "Container": (["back", "tab", "flap"], ["inside"]),
+        "Sign": (["board", "mark", "stand"], ["face"]),
+        "Animal": (["head", "eyes", "lids", "mouth", "ears", "tail", "wing", "leg-near", "leg-far", "leg-front-near", "leg-front-far", "leg-back-near", "leg-back-far"], []),
+    ]
+
+    /// The two styles whose casts carry the contract.
+    static let styles = ["tooled", "default"]
+
+    private func folder(_ name: String) throws -> StyleFolder {
+        try XCTUnwrap(StyleFolder.carried.first { $0.name == name }, "the carried `\(name)` folder")
+    }
+
+    private func file(_ member: String, in style: String) throws -> URL {
+        try XCTUnwrap(try folder(style).member(member), "`\(style)` holds `\(member)`")
+    }
+
+    /// Both carried casts are Table T01's 21 members, and the built-in cast is the same 21.
+    func testBothCastsAreTheTwentyOne() throws {
+        let names = CastRigTests.rows.map(\.name).sorted()
+        XCTAssertEqual(names.count, 21)
+        for style in CastRigTests.styles {
+            XCTAssertEqual(try folder(style).members.sorted(), names, "`\(style)`'s cast is the 21")
+        }
+        XCTAssertEqual(BuiltInProps.names.sorted(), names)
+    }
+
+    func testEachMemberCarriesItsContractInBothStyles() throws {
+        for row in Self.rows {
+            for style in Self.styles {
+                let prop = try PropFile(contentsOf: try file(row.name, in: style))
+                let here = "\(row.name) in \(style)"
+                XCTAssertEqual(prop.label, row.name, here)
+                XCTAssertEqual(prop.params.sorted(), row.params.sorted(), here)
+                XCTAssertEqual(prop.parts.sorted(), row.parts.sorted(), here)
+                XCTAssertEqual(prop.slots.map(\.name).sorted(), row.slots.sorted(), here)
+                XCTAssertEqual(prop.poses.sorted(), row.poses.sorted(), here)
+                XCTAssertEqual(prop.gestures.sorted(), row.gestures.sorted(), here)
+            }
+        }
+    }
+
+    func testEveryPartIsItsKindsOrItsOwnWord() throws {
+        for row in Self.rows {
+            let kind = try XCTUnwrap(Self.kinds[row.kind], row.kind)
+            for part in row.parts {
+                XCTAssertTrue(kind.parts.contains(part) || row.ownWords.contains(part), "\(row.name)'s part `\(part)` is no \(row.kind)'s and none of its own words")
+            }
+            for word in row.ownWords { XCTAssertFalse(kind.parts.contains(word), "\(row.name)'s `\(word)` is its kind's, not its own") }
+            for slot in row.slots { XCTAssertTrue(kind.slots.contains(slot), "\(row.name)'s slot `\(slot)` is no \(row.kind)'s") }
+        }
+    }
+
+    func testEveryPoseDrawsAlone() throws {
+        for row in Self.rows {
+            for style in Self.styles {
+                let url = try file(row.name, in: style)
+                let height = try XCTUnwrap(try PropFile(contentsOf: url).height)
+                for pose in ["rest"] + row.poses {
+                    let here = "\(row.name) in \(style) at \(pose)"
+                    let s = try loadDrawing(prop: url, style: style, size: height, pose: pose)
+                    XCTAssertNotNil(try s.image(at: 0, panels: []), here)
+                }
+            }
+        }
+    }
+
+    /// One scene: every member used at `size`, each going to each of its poses and back and playing each of its
+    /// gestures, in `style`.
+    private func scene(_ style: String, size: Double) -> String {
+        var text = "size = [1920, 1080]\nfps = 30\nend = 8\n[style]\nname = \"\(style)\"\n"
+        for (i, row) in Self.rows.enumerated() {
+            let at = [160 + Double(i % 6) * 300, 220 + Double(i / 6) * 300]
+            let plays = row.gestures.enumerated().map { "{ gesture = \"\($1)\", at = \(4.0 + Double($0) * 0.8) }" }
+            text += "\n[[shape]]\nprop = \"\(row.name)\"\nid = \"\(row.name)-use\"\nat = [\(at[0]), \(at[1])]\nsize = \(size)\n"
+            if !plays.isEmpty { text += "play = [\(plays.joined(separator: ", "))]\n" }
+            for (j, pose) in row.poses.enumerated() {
+                let t = 0.2 + Double(j) * 1.6
+                text += "\n[[go]]\nuse = \"\(row.name)-use\"\nto = \"\(pose)\"\nat = \(t)\ndur = 0.5\n"
+                text += "\n[[go]]\nuse = \"\(row.name)-use\"\nto = \"rest\"\nat = \(t + 0.8)\ndur = 0.5\n"
+            }
+        }
+        return text
+    }
+
+    private func load(_ text: String) throws -> Scene {
+        let at = FileManager.default.temporaryDirectory.appendingPathComponent("cast-rig-\(UUID().uuidString)/scene.liven")
+        return try XCTUnwrap(try loadDrawing(text: text, at: at) as? Scene)
+    }
+
+    func testEveryGesturePlaysAndEveryPoseIsGoneTo() throws {
+        for style in Self.styles {
+            let s = try load(scene(style, size: 240))
+            XCTAssertEqual(s.rigNotes, [], style)
+            XCTAssertNotNil(try s.image(at: 4.2, panels: []), style)
+        }
+        // The one text, its style name alone changed, loads in the other style.
+        let text = scene("tooled", size: 240)
+        let other = text.replacingOccurrences(of: "name = \"tooled\"", with: "name = \"default\"")
+        XCTAssertNotEqual(text, other)
+        XCTAssertEqual(try load(other).rigNotes, [])
+    }
+
+    /// The shapes of a drawing that show at its start: those whose opacity there is above 0.
+    private func showing(_ s: Scene) throws -> Int {
+        try s.actors.filter { try XCTUnwrap(s.pose($0, 0)).0.opacity > 0 }.count
+    }
+
+    /// A member whose slot is mostly what it is for draws a stand-in there, which `stand_in = 0` hides at its full
+    /// form; its smaller forms keep the stand-in whatever the param says.
+    func testAStandInHidesByItsParam() throws {
+        for (member, style) in ["document", "laptop", "code"].flatMap({ m in Self.styles.map { (m, $0) } }) {
+            let url = try file(member, in: style)
+            let height = try XCTUnwrap(try PropFile(contentsOf: url).height)
+            let full = try showing(loadDrawing(prop: url, style: style, size: height))
+            let blank = try showing(loadDrawing(prop: url, style: style, size: height, with: ["stand_in": 0]))
+            XCTAssertGreaterThan(blank, 0, "\(member) in \(style)")
+            XCTAssertLessThan(blank, full, "\(member) in \(style): `stand_in = 0` hides the stand-in at the full form")
+            let small = try showing(loadDrawing(prop: url, style: style, size: 48))
+            let smallBlank = try showing(loadDrawing(prop: url, style: style, size: 48, with: ["stand_in": 0]))
+            XCTAssertEqual(smallBlank, small, "\(member) in \(style): the small form keeps its stand-in")
+        }
+        // A scene that fills the face hides the stand-in by the param.
+        let text = """
+        size = [640, 480]
+        fps = 30
+        end = 1
+        [style]
+        name = "tooled"
+
+        [[shape]]
+        prop = "document"
+        id = "doc"
+        at = [320, 240]
+        size = 240
+        with = { stand_in = 0 }
+
+        [[shape]]
+        kind = "text"
+        in = "doc/face"
+        text = "Dear Sam"
+        at = [0, 0]
+        size = 24
+        """
+        for style in Self.styles {
+            let s = try load(text.replacingOccurrences(of: "name = \"tooled\"", with: "name = \"\(style)\""))
+            XCTAssertEqual(s.rigNotes, [], style)
+            XCTAssertNotNil(try s.image(at: 0.5, panels: []), style)
+        }
+    }
+
+    /// A person holds a thing at its hand's socket: a disc held at the kid's `hand-right` rises with the hand when
+    /// the kid goes to `wave`, in each style, the kid drawn at the Tooled kid's own height in both.
+    func testAPersonHoldsAThingAtItsHand() throws {
+        for style in Self.styles {
+            let text = """
+            size = [900, 900]
+            fps = 30
+            end = 2
+            [style]
+            name = "\(style)"
+
+            [[shape]]
+            prop = "kid"
+            id = "kid-a"
+            at = [450, 450]
+            size = 436
+
+            [[shape]]
+            kind = "disc"
+            id = "lolly"
+            at = [0, 0]
+            frame = { at = "= at('kid-a/hand-right')" }
+            size = 20
+
+            [[go]]
+            use = "kid-a"
+            to = "wave"
+            at = 0.5
+            dur = 0.5
+            """
+            let s = try load(text)
+            XCTAssertEqual(s.rigNotes, [], style)
+            let lolly = try XCTUnwrap(s.run(of: .named("lolly"), key: "at"), style)
+            guard case .point(_, let before)? = lolly.value(at: 0.2), case .point(_, let raised)? = lolly.value(at: 1.5) else {
+                return XCTFail("no place for the lolly in \(style)")
+            }
+            XCTAssertLessThan(raised, before - 60, "\(style): the hand, and the lolly with it, rose")
+        }
+    }
+
+    func testTheSmallFormsRest() throws {
+        let asked = Self.rows.reduce(0) { $0 + $1.gestures.count + $1.poses.count * 2 }
+        for style in Self.styles {
+            for size in [48.0, 24.0] {
+                let s = try load(scene(style, size: size))
+                XCTAssertEqual(s.rigNotes.count, asked, "\(style) at \(size): one note for each go and each play")
+                for row in Self.rows where !row.poses.isEmpty || !row.gestures.isEmpty {
+                    XCTAssertTrue(s.rigNotes.contains { $0.contains("`\(row.name)-use`") }, "\(row.name) in \(style) at \(size)")
+                }
+            }
+        }
+    }
+}

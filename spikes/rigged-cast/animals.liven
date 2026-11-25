@@ -1,0 +1,171 @@
+size = [1920, 1080]
+fps = 30
+end = 5
+
+[style]
+name = "tooled"
+
+# The animals of the built-in cast, rigged: the flamingo, the rooster, the dog and the cat at 240 px, each going to
+# `alert` and back to rest, then flapping or wagging, then walking (the rooster and the dog), nodding and blinking;
+# then each at 96, 48 and 24 px, which rest. The one file draws in `tooled` and, with `--style default`, in
+# `default`. Drawn with `--strip 0.1,4.5,4`: at rest, alert, mid-flap or mid-wag, and mid-step with the eyes shut.
+
+# ---- flamingo
+
+[[shape]]
+prop = "flamingo"
+id = "flamingo"
+at = [240, 400]
+size = 240
+label = true
+play = [{ gesture = "flap", at = 2.6 }, { gesture = "nod", at = 4.0 }, { gesture = "blink", at = 4.45 }]
+
+[[go]]
+use = "flamingo"
+to = "alert"
+at = 0.3
+dur = 0.5
+
+[[go]]
+use = "flamingo"
+to = "rest"
+at = 2.0
+dur = 0.5
+
+[[shape]]
+prop = "flamingo"
+at = [150, 820]
+size = 96
+label = true
+
+[[shape]]
+prop = "flamingo"
+at = [260, 820]
+size = 48
+label = true
+
+[[shape]]
+prop = "flamingo"
+at = [320, 820]
+size = 24
+label = true
+
+# ---- rooster
+
+[[shape]]
+prop = "rooster"
+id = "rooster"
+at = [720, 400]
+size = 240
+label = true
+play = [{ gesture = "flap", at = 2.6 }, { gesture = "walk", at = 4.2 }, { gesture = "nod", at = 4.0 }, { gesture = "blink", at = 4.45 }]
+
+[[go]]
+use = "rooster"
+to = "alert"
+at = 0.3
+dur = 0.5
+
+[[go]]
+use = "rooster"
+to = "rest"
+at = 2.0
+dur = 0.5
+
+[[shape]]
+prop = "rooster"
+at = [630, 820]
+size = 96
+label = true
+
+[[shape]]
+prop = "rooster"
+at = [740, 820]
+size = 48
+label = true
+
+[[shape]]
+prop = "rooster"
+at = [800, 820]
+size = 24
+label = true
+
+# ---- dog
+
+[[shape]]
+prop = "dog"
+id = "dog"
+at = [1200, 400]
+size = 240
+label = true
+play = [{ gesture = "wag", at = 2.6 }, { gesture = "walk", at = 4.2 }, { gesture = "nod", at = 4.0 }, { gesture = "blink", at = 4.45 }]
+
+[[go]]
+use = "dog"
+to = "alert"
+at = 0.3
+dur = 0.5
+
+[[go]]
+use = "dog"
+to = "rest"
+at = 2.0
+dur = 0.5
+
+[[shape]]
+prop = "dog"
+at = [1110, 820]
+size = 96
+label = true
+
+[[shape]]
+prop = "dog"
+at = [1220, 820]
+size = 48
+label = true
+
+[[shape]]
+prop = "dog"
+at = [1280, 820]
+size = 24
+label = true
+
+# ---- cat
+
+[[shape]]
+prop = "cat"
+id = "cat"
+at = [1680, 400]
+size = 240
+label = true
+play = [{ gesture = "wag", at = 2.6 }, { gesture = "nod", at = 4.0 }, { gesture = "blink", at = 4.45 }]
+
+[[go]]
+use = "cat"
+to = "alert"
+at = 0.3
+dur = 0.5
+
+[[go]]
+use = "cat"
+to = "rest"
+at = 2.0
+dur = 0.5
+
+[[shape]]
+prop = "cat"
+at = [1590, 820]
+size = 96
+label = true
+
+[[shape]]
+prop = "cat"
+at = [1700, 820]
+size = 48
+label = true
+
+[[shape]]
+prop = "cat"
+at = [1760, 820]
+size = 24
+label = true

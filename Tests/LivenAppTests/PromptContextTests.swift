@@ -157,7 +157,7 @@ final class PromptContextTests: XCTestCase {
     func testBothConnectionsAreToldHowToUseTheCast() {
         let scene = URL(fileURLWithPath: "/tmp/card.liven")
         let checker = URL(fileURLWithPath: "/Applications/Liven.app/Contents/Resources/liven")
-        // A scene in a style with no manner of its own is told the fallback's, as each connection resolves it.
+        // A scene in a style with no manner of its own is told the fallback's, Default's, as each connection resolves it.
         let manner = Manner.fallback
         let code = ClaudeCode.systemPrompt(scene: scene, reference: nil, checker: checker, pictures: URL(fileURLWithPath: "/tmp/pics"), manner: manner, own: false)
         let api = AnthropicAPI.system(reference: nil, manner: manner, own: false).compactMap { $0["text"] as? String }.joined()
@@ -174,8 +174,8 @@ final class PromptContextTests: XCTestCase {
             XCTAssertTrue(said.contains("use it rather than drawing the thing anew"), said)
         }
         // Each says how it draws the member alone.
-        XCTAssertTrue(code.contains("`/Applications/Liven.app/Contents/Resources/liven still /tmp/props/<name>.toml --style tooled --size <px> --out /tmp/pics/<name>.png`, on its manner's one ground"), code)
-        XCTAssertFalse(code.contains("tooled-night"))
+        XCTAssertTrue(code.contains("`/Applications/Liven.app/Contents/Resources/liven still /tmp/props/<name>.toml --style default --size <px> --out /tmp/pics/<name>.png`, on its manner's one ground"), code)
+        XCTAssertFalse(code.contains("default-night"))
         XCTAssertTrue(api.contains("call write_member with its name and the whole prop file"))
         XCTAssertTrue(api.contains("call draw_prop with its name, which draws it on its manner's one ground, and look at it"))
     }

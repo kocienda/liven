@@ -1,0 +1,102 @@
+about = "a chip in the Default manner: a graphite package with three steel pins a side and a paper round at its middle, which lights in the signal color"
+label = "chip"
+height = 240
+lines = "scale"            # no line to follow, but a rect's radius follows the scale only with this
+
+[params]
+
+[template.tile]
+kind = "rect"
+radius = 12
+shadow = false
+
+# ---- the rig, in the prop's own space, the package's center at the origin
+
+[group.board]              # the pins and the package
+joint = [0, 0]
+
+[group.mark]               # the round at the middle
+joint = [0, 0]
+
+[pose.lit]                 # the chip at work: its round in the signal color, its one
+core = { color = "signal" }
+
+[gesture.pulse]            # the whole chip swells and comes back
+board = { at = 0, dur = 0.5, scale = 1.08 }
+mark = { at = 0, dur = 0.5, scale = 1.08 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+board = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+# ---- the shapes
+
+[[shape]]                  # the pins, three a side, a gap off the package
+in = "board"
+like = "tile"
+radius = 6
+each = 12
+color = "steel"
+at = "= polar(105, floor(i / 3) * 90) + polar((mod(i, 3) - 1) * 54, floor(i / 3) * 90 + 90)"
+size = [24, 24]
+
+[[shape]]                  # the package
+in = "board"
+like = "tile"
+color = "graphite"
+at = [0, 0]
+size = [174, 174]
+
+[[shape]]                  # the round at its middle, which lights
+id = "core"
+in = "mark"
+kind = "disc"
+color = "paper"
+shadow = false
+at = [0, 0]
+size = 54
+
+[form.small]               # two pins a side, the package and the round, the gap 12
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "tile"
+radius = 8
+each = 8
+color = "steel"
+at = "= polar(102, floor(i / 2) * 90) + polar((mod(i, 2) - 0.5) * 80, floor(i / 2) * 90 + 90)"
+size = [30, 30]
+
+[[form.small.shape]]
+like = "tile"
+radius = 16
+color = "graphite"
+at = [0, 0]
+size = [150, 150]
+
+[[form.small.shape]]
+kind = "disc"
+color = "paper"
+shadow = false
+at = [0, 0]
+size = 60
+
+[form.mark]                # the package and the round
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "tile"
+radius = 24
+color = "graphite"
+at = [0, 0]
+size = [214, 214]
+
+[[form.mark.shape]]
+kind = "disc"
+color = "paper"
+shadow = false
+at = [0, 0]
+size = 80

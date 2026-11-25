@@ -285,9 +285,9 @@ public struct Style {
     /// The blends a `path`, `rect` or `disc` may name as its `color` or `stroke`, by name: `[gradient.<name>]`.
     public var gradients: [String: Gradient] = [:]
     /// The colors every style has under its own, by role, each a role this style's palette does not have: those of
-    /// the `underlay` (the palette of the style that holds the fallback cast, today `tooled`, then the roles of the
-    /// fallback chain's other folders that are their own, today `default`'s `paper`, `steel`, `graphite` and
-    /// `signal`), but for the pair a light ground takes (`lightPair`). A role is looked up in `palette` first and here
+    /// the `underlay` (the folders of `StyleCast.underlayOrder` in turn: `tooled`'s whole palette, then `default`'s
+    /// own roles, `paper`, `steel`, `graphite` and `signal`), but for the pair a light ground takes (`lightPair`). A
+    /// role is looked up in `palette` first and here
     /// after it, so a thing drawn in those colors, a member of the fallback cast or a prop of the user's own, loads
     /// and looks right in any look, and a style's own color wins.
     public var borrowed: [String: String] {
@@ -299,16 +299,18 @@ public struct Style {
     /// Whether the ground is a light one, which takes the underlay's dark pair for `letter` and `edge`.
     private var light: Bool { Style.lightness(ground.color) >= 0.5 }
 
-    /// The roles laid under every style: the palette of the fallback cast's style folder's own look, then, for each
-    /// other folder of the fallback chain in order, each role of its own look's palette that is neither laid already
-    /// nor one of `tug`'s, the shared roles. So the fallback cast's roles are never displaced and no shared role
-    /// moves; only a role no style had before is added, at its one value whatever the ground. Read from the files
-    /// once; empty where the engine's resource bundle is not found.
+    /// The roles laid under every style: the palette of the first carried folder `StyleCast.underlayOrder` names, its
+    /// own look's, then, for each later folder it names in order, each role of its own look's palette that is
+    /// neither laid already nor one of `tug`'s, the shared roles. The order is fixed, never the fallback cast's
+    /// folder, so giving another folder a cast moves no color: the first palette's roles are never displaced and no
+    /// shared role moves; only a role no style had before is added, at its one value whatever the ground. A name the
+    /// carried folders lack is skipped. Read from the files once; empty where the engine's resource bundle is not
+    /// found.
     public static let underlay: [String: String] = {
-        let cast = StyleCast.fallbackFolder
-        var out = cast.map { $0.palette(of: $0.name) } ?? [:]
+        let folders = StyleCast.underlayFolders
+        var out = folders.first.map { $0.palette(of: $0.name) } ?? [:]
         let shared = Style().palette
-        for folder in StyleCast.chain where folder.name != cast?.name {
+        for folder in folders.dropFirst() {
             for (role, hex) in folder.palette(of: folder.name) where out[role] == nil && shared[role] == nil {
                 out[role] = hex
             }

@@ -1,0 +1,110 @@
+about = "a face in the Default manner: the manner's emoji, a round in its paint with graphite dot eyes, short pill brows, one up, and a pill mouth; `paint` paints the round"
+label = "face"
+height = 240
+lines = "scale"            # no line to follow, but a rect's radius follows the scale only with this
+
+[params]
+paint = "yellow"           # the round's paint, the face's one signal color
+
+[template.tile]
+kind = "rect"
+shadow = false
+
+[template.round]
+kind = "disc"
+shadow = false
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
+
+[group.head]               # the whole face, which `nod` dips
+joint = [0, 0]
+
+[group.eyes]               # the dots, which `blink` closes
+joint = [0, -18]
+in = "head"
+
+# ---- gestures
+
+[gesture.blink]
+eyes = { at = 0, dur = 0.16, fade = 1 }
+
+[gesture.nod]
+head = { at = 0, dur = 0.7, by = [0, 6], count = 2 }
+
+# ---- the shapes
+
+[[shape]]
+id = "disc"
+in = "head"
+like = "round"
+color = "$paint"
+at = [0, 0]
+size = 234
+
+[[shape]]
+in = "eyes"
+like = "round"
+each = 2
+color = "graphite"
+at = ["= -42 + i * 84", -18]
+size = 30
+
+[[shape]]                  # the brows, one up
+id = "brows"
+in = "head"
+like = "tile"
+each = 2
+radius = 6
+color = "graphite"
+at = ["= -42 + i * 84", "= -57 - i * 9"]
+size = [42, 12]
+
+[[shape]]
+id = "mouth"
+in = "head"
+like = "tile"
+radius = 9
+color = "graphite"
+at = [0, 54]
+size = [84, 18]
+
+[form.small]               # the round, the eyes and the mouth
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "round"
+color = "$paint"
+at = [0, 0]
+size = 234
+
+[[form.small.shape]]
+like = "round"
+each = 2
+color = "graphite"
+at = ["= -45 + i * 90", -21]
+size = 42
+
+[[form.small.shape]]
+like = "tile"
+radius = 12
+color = "graphite"
+at = [0, 57]
+size = [96, 24]
+
+[form.mark]                # the round and its eyes
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "round"
+color = "$paint"
+at = [0, 0]
+size = 234
+
+[[form.mark.shape]]
+like = "round"
+each = 2
+color = "graphite"
+at = ["= -48 + i * 96", -18]
+size = 54

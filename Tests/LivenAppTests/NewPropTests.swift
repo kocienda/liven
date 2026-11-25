@@ -6,8 +6,9 @@ import XCTest
 /// grounds.
 final class NewPropTests: XCTestCase {
     var scratch: URL!
-    /// The fallback manner's starter, `starter.toml` of its style folder.
-    var starter: String { Manner.fallback?.starter ?? "" }
+    /// Tooled's starter, `starter.toml` of its style folder, the starter these tests hold to its oracle; named by its
+    /// style, since the fallback manner is Default's.
+    var starter: String { Manner.of(style: "tooled", styles: nil)?.starter ?? "" }
 
     override func setUpWithError() throws {
         scratch = FileManager.default.temporaryDirectory.appendingPathComponent("NewPropTests-\(UUID().uuidString)", isDirectory: true)

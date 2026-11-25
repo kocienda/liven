@@ -36,13 +36,29 @@ stroke_width = "line"
 at = [0, 0]
 size = [24, 24]
 
+# ---- the rig, in the prop's own space, its 200 box centered on the origin
+
+[group.mark]               # the whole heart, so a pulse swells it all
+joint = [0, 0]
+
+[gesture.pulse]            # the heart swells and comes back, as it beats
+mark = { at = 0, dur = 0.5, scale = 1.1 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+# ---- the shapes
+
 [[shape]]                  # the heart, with the light edge
+in = "mark"
 like = "cut"
 d = "M 100 180 C 60 150 15 115 15 70 C 15 40 40 20 65 20 C 82 20 95 30 100 42 C 105 30 118 20 135 20 C 160 20 185 40 185 70 C 185 115 140 150 100 180 Z"
 color = "$paint"
 edge = true
 
 [[shape]]                  # the highlight, bare
+in = "mark"
 kind = "disc"
 color = "hide"
 stroke = "line"
@@ -51,6 +67,7 @@ at = [-40, -42]
 size = 24
 
 [[shape]]                  # marks struck down the far lobe
+in = "mark"
 like = "mark"
 each = 4
 at = ["= 44 + i * 5", "= -34 + i * 15 + (rand(i, 1) - 0.5) * 4"]

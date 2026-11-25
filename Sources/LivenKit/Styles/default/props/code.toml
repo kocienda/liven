@@ -1,0 +1,156 @@
+about = "a code window in the Default manner: a steel title bar with three paper buttons over a graphite screen of paper bars for lines of code, a blue keyword leading each, and a paper cursor"
+label = "code"
+height = 240
+lines = "scale"            # no line to follow, but a rect's radius follows the scale only with this
+
+[params]
+stand_in = 1               # the code drawn on the screen; a scene that fills `screen` sets 0
+
+[template.tile]
+kind = "rect"
+radius = 12
+shadow = false
+
+[template.bar]             # a word of code: a pill, never a letter
+kind = "rect"
+radius = 6
+shadow = false
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
+
+[group.case]               # the title bar, its buttons and the screen
+joint = [0, 0]
+
+[group.content]            # the stand-in: the lines of code, hidden by `stand_in = 0`
+joint = [0, 0]
+
+[group.cursor]             # the cursor, which blinks
+joint = [-78, 90]
+
+[slot.screen]              # what a scene puts on the screen; nothing shows past it
+at = [0, 30]
+size = [210, 150]
+clip = "glass"
+after = "glass"
+
+[gesture.type]             # the lines of code bump in turn, top to bottom
+span = 0.9
+keywords = { at = 0, dur = 0.3, by = [0, -3], stagger = 0.15 }
+words = { at = 0, dur = 0.3, by = [0, -3], stagger = 0.15 }
+
+[gesture.blink]            # the cursor goes out and comes back
+span = 0.6
+cursor = { at = 0, dur = 0.6, fade = 1 }
+
+# ---- the window
+
+[[shape]]                  # the title bar
+in = "case"
+like = "tile"
+color = "steel"
+at = [0, -90]
+size = [234, 54]
+
+[[shape]]                  # its buttons
+in = "case"
+kind = "disc"
+each = 3
+color = "paper"
+shadow = false
+at = ["= -94 + i * 24", -90]
+size = 16
+
+[[shape]]                  # the screen
+id = "glass"
+in = "case"
+like = "tile"
+color = "graphite"
+at = [0, 30]
+size = [234, 174]
+
+# ---- the code on it: a keyword, then the rest of the line
+
+[[shape]]
+id = "keywords"
+in = "content"
+like = "bar"
+opacity = "$stand_in"
+each = 4
+color = "blue"
+at = ["= -78 + mod(i, 3) * 14", "= -26 + i * 26"]
+size = [30, 12]
+
+[[shape]]
+id = "words"
+in = "content"
+like = "bar"
+opacity = "$stand_in"
+each = 4
+color = "paper"
+at = ["= -54 + mod(i, 3) * 14 + (40 + mod(i * 37, 50)) / 2", "= -26 + i * 26"]
+size = ["= 40 + mod(i * 37, 50)", 12]
+
+[[shape]]                  # the cursor
+in = "cursor"
+like = "bar"
+radius = 4
+color = "paper"
+at = [-78, 90]
+size = [14, 24]
+
+[form.small]               # the title bar, the screen and two lines of code, the gap 12
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "tile"
+radius = 16
+color = "steel"
+at = [0, -93]
+size = [234, 48]
+
+[[form.small.shape]]
+like = "tile"
+radius = 16
+color = "graphite"
+at = [0, 33]
+size = [234, 180]
+
+[[form.small.shape]]
+like = "bar"
+radius = 12
+color = "blue"
+at = [-62, 0]
+size = [60, 24]
+
+[[form.small.shape]]
+like = "bar"
+radius = 12
+color = "paper"
+at = [-18, 54]
+size = [148, 24]
+
+[form.mark]                # the screen and one line, the gap 20
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "tile"
+radius = 20
+color = "steel"
+at = [0, -97]
+size = [234, 40]
+
+[[form.mark.shape]]
+like = "tile"
+radius = 24
+color = "graphite"
+at = [0, 30]
+size = [234, 174]
+
+[[form.mark.shape]]
+like = "bar"
+radius = 18
+color = "blue"
+at = [0, 30]
+size = [140, 36]

@@ -58,15 +58,17 @@ final class StyleFolderTests: XCTestCase {
     func testBuiltInOrder() {
         XCTAssertEqual(Style.builtIn, ["default", "neomod", "tooled", "tug"])
         XCTAssertEqual(StyleFolder.carried.map(\.name), ["default", "liven", "neomod", "tooled"])
-        XCTAssertEqual(StyleCast.fallbackFolder?.name, "tooled")
+        // The fallback cast's folder is `default`'s, the first of the chain with a `props/`.
+        XCTAssertEqual(StyleCast.fallbackFolder?.name, "default")
     }
 
-    /// The roles laid under every style hold the fallback cast's one palette, whatever the ground: on a dark ground
-    /// as it is, cream names and the dim light edge.
+    /// The roles laid under every style hold Tooled's one palette, whatever the ground and whichever folder holds the
+    /// fallback cast: on a dark ground as it is, cream names and the dim light edge.
     func testUnderlayIsTooledsOnePaletteOnADarkGround() throws {
         XCTAssertFalse(Style.underlay.isEmpty)
         // Tooled's own palette, as its file writes it: a loaded look also holds `tug`'s roles its file leaves out.
-        let tooled = try XCTUnwrap(StyleCast.fallbackFolder).palette(of: "tooled")
+        let tooled = try XCTUnwrap(StyleFolder.carried.first { $0.name == "tooled" }).palette(of: "tooled")
+        XCTAssertFalse(tooled.isEmpty)
         for (role, hex) in tooled { XCTAssertEqual(Style.underlay[role], hex, role) }
         for name in ["tug", "liven"] {
             let style = try Style.load(name: name, dir: nil, overrides: [:])
@@ -81,7 +83,7 @@ final class StyleFolderTests: XCTestCase {
     /// After Tooled's palette, the underlay adds the roles that are default's own and no other style's, so a member
     /// drawn in default's neutrals and signal loads in any look; no role Tooled or `tug` has moves (the brief's B04).
     func testUnderlayAddsDefaultsOwnRolesAfterTooleds() throws {
-        let tooled = try XCTUnwrap(StyleCast.fallbackFolder).palette(of: "tooled")
+        let tooled = try XCTUnwrap(StyleFolder.carried.first { $0.name == "tooled" }).palette(of: "tooled")
         XCTAssertEqual(Set(Style.underlay.keys), Set(tooled.keys).union(["paper", "steel", "graphite", "signal"]))
         XCTAssertEqual(Style.underlay["graphite"], "#363d48")
         XCTAssertEqual(Style.underlay["paper"], "#fbfcfd")
@@ -95,7 +97,7 @@ final class StyleFolderTests: XCTestCase {
     /// folder its uses draw their members from.
     func testTheFallbackMannerIsTheFallbackCastsFolders() {
         XCTAssertEqual(Manner.fallback?.folder.name, StyleCast.fallbackFolder?.name)
-        XCTAssertEqual(Manner.fallback?.folder.name, "tooled")
+        XCTAssertEqual(Manner.fallback?.folder.name, "default", "the fallback is Default, whose folder holds the fallback cast")
     }
 
     /// On a light ground the underlay gives a dark pair, so a name and a light edge read: `letter` in the cut and
@@ -188,7 +190,7 @@ final class StyleFolderTests: XCTestCase {
         XCTAssertTrue(def.own)
         for style in ["tug", "liven"] {
             let resolved = try XCTUnwrap(Manner.resolve(style: style, styles: nil))
-            XCTAssertEqual(resolved.manner.name, "Tooled", style)
+            XCTAssertEqual(resolved.manner.name, "Default", "\(style) has no manner of its own and is told the fallback's, Default's")
             XCTAssertFalse(resolved.own, style)
         }
         let tooled = try XCTUnwrap(Manner.resolve(style: "tooled", styles: nil))

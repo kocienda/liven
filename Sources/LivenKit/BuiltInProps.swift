@@ -1,9 +1,10 @@
 import Foundation
 
-/// The props Liven carries, its built-in cast: the cast of the fallback chain (`StyleCast.fallback`), today the
-/// `tooled` style folder's `props/` in the engine's bundle, each member a prop file as a scene's `props/<name>.toml`
-/// would hold it, read by the same reader. A scene's use names one by name; a prop of that name beside the scene
-/// wins over it, and a member of the scene's own style's cast wins over the fallback's (`Props.expand`). Each is
+/// The props Liven carries, its built-in cast: the cast of the fallback chain (`StyleCast.fallback`), the `default`
+/// style folder's `props/` in the engine's bundle first and then `tooled`'s for the members `default`'s lacks, each
+/// member a prop file as a scene's `props/<name>.toml` would hold it, read by the same reader. A scene's use names
+/// one by name; a prop of that name beside the scene wins over it, and a member of the scene's own style's cast wins
+/// over the fallback's (`Props.expand`). Each is
 /// drawn in its style's manner and names its style's colors, which every style has under its own
 /// (`Style.borrowed`). Each carries its `label`, the word a use with `label = true` draws under it.
 public enum BuiltInProps {
@@ -15,7 +16,8 @@ public enum BuiltInProps {
         StyleCast.fallback.file(named: name).flatMap { try? String(contentsOf: $0, encoding: .utf8) }
     }
 
-    /// The folder of the fallback cast's files: its style folder's `props/` in the engine's bundle.
+    /// The folder of the fallback cast's first files: the `props/` of the chain's first folder with a cast, in the
+    /// engine's bundle.
     public static var folder: URL {
         StyleCast.fallbackFolder?.url.appendingPathComponent("props", isDirectory: true) ?? URL(fileURLWithPath: "props", isDirectory: true)
     }

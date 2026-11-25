@@ -1,0 +1,103 @@
+about = "a folder in the Default manner: a steel tab and back, and an amber front that folds down at its foot"
+label = "folder"
+height = 240
+lines = "scale"            # no line to follow, but a rect's radius follows the scale only with this
+
+[params]
+
+[template.tile]
+kind = "rect"
+radius = 12
+shadow = false
+
+[template.cut]
+kind = "path"
+shadow = false
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
+
+[group.flap]               # the front, at its foot, which it folds down about
+joint = [0, 87]
+
+[slot.inside]              # what a scene puts in the folder: drawn on the back, under the front
+at = [0, 30]
+size = [210, 100]
+after = "back"
+
+[pose.open]                # the front folded down toward us, the back and the inside showing
+flap = { scale = [1, 0.4] }
+
+[gesture.take]             # a bump as it takes something in
+tab = { at = 0, dur = 0.4, by = [0, -10] }
+tab-cut = { at = 0, dur = 0.4, by = [0, -10] }
+back = { at = 0, dur = 0.4, by = [0, -10] }
+flap = { at = 0, dur = 0.4, by = [0, -10] }
+
+# ---- the shapes
+
+[[shape]]                  # the tab
+id = "tab"
+like = "tile"
+color = "steel"
+at = [-60, -60]
+size = [114, 54]
+
+[[shape]]                  # its corner, cut on the diagonal
+id = "tab-cut"
+like = "cut"
+box = [54, 54]
+d = "M 0 0 L 54 54 H 0 Z"
+color = "steel"
+at = [30, -60]
+size = [54, 54]
+
+[[shape]]                  # the back, hidden behind the front at rest
+id = "back"
+like = "tile"
+color = "steel"
+at = [0, 30]
+size = [234, 114]
+
+[[shape]]                  # the front: the folder's one signal color
+id = "front"
+in = "flap"
+like = "tile"
+color = "amber"
+at = [0, 30]
+size = [234, 114]
+
+[form.small]               # the tab one piece, the gap 12
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "tile"
+radius = 16
+color = "steel"
+at = [-63, -63]
+size = [108, 48]
+
+[[form.small.shape]]
+like = "tile"
+radius = 16
+color = "amber"
+at = [0, 45]
+size = [234, 144]
+
+[form.mark]                # the tab and the front, the gap 20
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "tile"
+radius = 20
+color = "steel"
+at = [-67, -90]
+size = [100, 40]
+
+[[form.mark.shape]]
+like = "tile"
+radius = 24
+color = "amber"
+at = [0, 30]
+size = [234, 160]

@@ -164,9 +164,19 @@ public struct StyleCast {
         self.init(folders: [style.folder].compactMap { $0 } + Self.chain)
     }
 
-    /// The carried styles a style lacking a member falls back to, in order: `default`'s cast first, and while it has
-    /// none, `tooled`'s.
+    /// The carried styles a style lacking a member falls back to, in order: `default`'s cast first, and `tooled`'s
+    /// for the members `default`'s lacks.
     public static let fallbacks = ["default", "tooled"]
+
+    /// The carried folders whose palettes are laid under every style (`Style.underlay`), in order: the first whole,
+    /// then each later one's roles that are neither laid already nor one of `tug`'s shared ones. The first is the
+    /// dark-ground palette the light pair (`Style.lightPair`) reads from, whichever folder holds the fallback cast.
+    public static let underlayOrder = ["tooled", "default"]
+
+    /// The carried folders `underlayOrder` names, in its order, those not found skipped.
+    public static var underlayFolders: [StyleFolder] {
+        underlayOrder.compactMap { name in StyleFolder.carried.first { $0.name == name } }
+    }
 
     /// The carried folders of the fallback chain, in its order.
     static var chain: [StyleFolder] { fallbacks.compactMap { name in StyleFolder.carried.first { $0.name == name } } }
@@ -175,9 +185,8 @@ public struct StyleCast {
     public static let fallback = StyleCast(folders: chain)
 
     /// The carried folder of the fallback chain that holds a cast: the first of `fallbacks` with a `props/`. Its
-    /// palette is the first of the colors laid under every style (`Style.underlay`), before the chain's other
-    /// folders' own roles, so the roles a fallback member names are always there; and its manner is the fallback
-    /// manner (`Manner.fallback`).
+    /// manner is the fallback manner (`Manner.fallback`). The colors laid under every style do not follow it; they
+    /// are read in `underlayOrder`'s fixed order.
     public static var fallbackFolder: StyleFolder? { fallback.folders.first }
 
     /// The file of the member named `name`: the first folder's that holds it; nil where none does.

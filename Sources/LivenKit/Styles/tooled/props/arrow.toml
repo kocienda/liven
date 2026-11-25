@@ -36,13 +36,29 @@ stroke_width = "line"
 at = [0, 0]
 size = [24, 24]
 
+# ---- the rig, in the prop's own space, its 200 box centered on the origin
+
+[group.mark]               # the whole arrow, so a pulse swells it all
+joint = [0, 0]
+
+[gesture.pulse]            # the arrow swells and comes back
+mark = { at = 0, dur = 0.5, scale = 1.1 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+# ---- the shapes
+
 [[shape]]                  # the arrow, with the light edge
+in = "mark"
 like = "cut"
 d = "M 20 75 H 115 V 40 L 185 100 L 115 160 V 125 H 20 Z"
 color = "$paint"
 edge = true
 
 [[shape]]                  # marks struck along the shaft
+in = "mark"
 like = "mark"
 each = 4
 at = ["= -66 + i * 22", "= (rand(i, 1) - 0.5) * 6"]

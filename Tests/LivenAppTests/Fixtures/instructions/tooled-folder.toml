@@ -1,0 +1,110 @@
+about = "a folder in the Tooled manner: bare hide with a tab, a cream paper showing over its stitched front pocket and a cobalt plate"
+label = "folder"
+height = 190               # its drawn height, in its own px
+lines = "scale"            # its lines follow the use's size
+
+[params]
+
+[template.cut]             # an outline or a part: `color` paints it, "hide" leaves it bare
+kind = "path"
+box = [240, 190]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [240, 190]
+
+[[shape]]                  # the back with its tab, bare, with the light edge
+like = "cut"
+d = "M 0 20 Q 0 0 20 0 H 88 L 114 28 H 220 Q 240 28 240 48 V 170 Q 240 190 220 190 H 20 Q 0 190 0 170 Z"
+color = "hide"
+edge = true
+
+[[shape]]                  # the paper inside
+like = "cut"
+d = "M 26 44 H 214 V 96 H 26 Z"
+color = "cream"
+stroke_width = "detail"
+
+[[shape]]                  # the front pocket, bare
+like = "cut"
+d = "M 0 84 Q 0 64 20 64 H 220 Q 240 64 240 84 V 170 Q 240 190 220 190 H 20 Q 0 190 0 170 Z"
+color = "hide"
+
+[[shape]]                  # its stitch, just inside
+like = "cut"
+fill = false
+stroke_width = 3
+dash = [9, 8]
+cap = "round"
+shed_below = 120
+d = "M 30 82 H 210 Q 220 82 220 92 V 162 Q 220 172 210 172 H 30 Q 20 172 20 162 V 92 Q 20 82 30 82 Z"
+
+[[shape]]                  # the plate
+like = "cut"
+d = "M 84 110 H 156 V 142 H 84 Z"
+color = "cobalt"
+stroke_width = "detail"
+
+[template.small-cut]       # the small form's outline or part, in its 48 px box
+kind = "path"
+box = [48, 48]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [48, 48]
+
+[template.mark-cut]        # the mark form's, in its 24 px box
+kind = "path"
+box = [24, 24]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [24, 24]
+
+[form.small]               # for a use under 80 px: the back and tab, the paper, the pocket and the plate
+height = 48
+under = 80
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 3 7 Q 3 4 6 4 H 18 L 22 9 H 42 Q 45 9 45 12 V 41 Q 45 44 42 44 H 6 Q 3 44 3 41 Z"
+color = "hide"
+edge = true
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 8 13 H 40 V 20 H 8 Z"
+color = "cream"
+stroke_width = "detail"
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 3 20 Q 3 17 6 17 H 42 Q 45 17 45 20 V 41 Q 45 44 42 44 H 6 Q 3 44 3 41 Z"
+color = "hide"
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 18 27 H 30 V 34 H 18 Z"
+color = "cobalt"
+stroke_width = "detail"
+
+[form.mark]                # for a use under 32 px: the back and tab, the pocket and the plate
+height = 24
+under = 32
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 2 4 Q 2 3 3 3 H 9 L 11 5.5 H 21 Q 22 5.5 22 6.5 V 21 Q 22 22 21 22 H 3 Q 2 22 2 21 Z"
+color = "hide"
+edge = true
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 2 10.5 Q 2 9.5 3 9.5 H 21 Q 22 9.5 22 10.5 V 21 Q 22 22 21 22 H 3 Q 2 22 2 21 Z"
+color = "hide"
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 9 14 H 15 V 17.5 H 9 Z"
+color = "cobalt"
+stroke_width = "detail"

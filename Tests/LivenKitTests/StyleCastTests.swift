@@ -34,15 +34,22 @@ final class StyleCastTests: XCTestCase {
     /// How many shapes `tooled`'s own member of the name draws, alone in a scene in `tooled`.
     private func tooleds(_ name: String) throws -> Int { drawn(try scene("tooled", name)) }
 
+    /// The shapes the member `name` draws in the look of the fallback chain's first folder that holds it: what a style
+    /// lacking the member draws.
+    private func fallbacks(_ name: String) throws -> Int {
+        let holder = try XCTUnwrap(StyleCast.fallback.folders.first { $0.member(name) != nil }, "the chain holds `\(name)`")
+        return drawn(try scene(holder.name, name))
+    }
+
     func testAStylesOwnMemberWins() throws {
         XCTAssertEqual(drawn(try scene("ink")), 1, "ink's document, one disc")
         XCTAssertGreaterThan(try tooleds("document"), 1, "tooled's document, a page of shapes")
         XCTAssertEqual(StyleCast.of(look: "ink", styles: styles).file(named: "document")?.path, styles.appendingPathComponent("ink/props/document.toml").path)
-        XCTAssertEqual(StyleCast.of(look: "ink", styles: styles).folders.map(\.name), ["ink", "tooled"])
+        XCTAssertEqual(StyleCast.of(look: "ink", styles: styles).folders.map(\.name), ["ink", "default", "tooled"])
     }
 
     func testAMissingMemberFallsBack() throws {
-        XCTAssertEqual(drawn(try scene("ink", "cat")), try tooleds("cat"))
+        XCTAssertEqual(drawn(try scene("ink", "cat")), try fallbacks("cat"))
         XCTAssertEqual(StyleCast.of(look: "ink", styles: styles).file(named: "cat"), BuiltInProps.file(named: "cat"))
         XCTAssertTrue(StyleCast.of(look: "ink", styles: styles).names.contains("cat"))
     }
@@ -84,6 +91,6 @@ final class StyleCastTests: XCTestCase {
         try "[params]\n".write(to: props.appendingPathComponent("lamp.toml"), atomically: true, encoding: .utf8)
         XCTAssertNil(StyleFolder.holding(member: props.appendingPathComponent("lamp.toml")))
         XCTAssertEqual(StyleFolder.holding(member: styles.appendingPathComponent("ink/props/document.toml"))?.name, "ink")
-        XCTAssertEqual(StyleFolder.holding(member: BuiltInProps.file(named: "cat"))?.name, "tooled")
+        XCTAssertEqual(StyleFolder.holding(member: BuiltInProps.file(named: "cat"))?.name, "default", "the fallback's cat is Default's, the first of the chain")
     }
 }

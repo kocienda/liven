@@ -1,7 +1,11 @@
-about = "a standing woman in the Tooled manner: bobbed hair, a deadpan face with a smirk, a dress and a struck apron, one hand on her hip"
+about = "a standing woman in the Tooled manner: bobbed hair, a deadpan face with a smirk, a dress and a struck apron, one hand on her hip; rigged to wave, set both hands on her hips, nod, blink and walk, with sockets at her hands"
 label = "baker"
 height = 416               # its drawn height, the hair's top to the shoes, in its own px
 lines = "scale"            # its lines follow the use's size
+
+# Every number is written in the prop's own space, its 300 × 480 box centered on the origin, whatever part a shape
+# is in: a part stands at its joint, and the engine moves its shapes into it. An arm is written hanging straight
+# down; its rest `tilt`s set her left hand on her hip and let the right hang.
 
 [params]
 dress = "leaf"
@@ -19,6 +23,8 @@ kind = "path"
 box = [300, 480]
 stroke = "line"
 stroke_width = "detail"
+fill = false
+cap = "round"
 at = [0, 0]
 size = [300, 480]
 
@@ -28,55 +34,160 @@ radius = 2
 color = "line"
 shed_below = 120
 
+[template.sleeve]          # an arm in its sleeve: a wide cut line with the dress down its middle, round at both ends
+kind = "line"
+stroke = "line"
+stroke_width = 32
+core_width = 20
+core = "$dress"
+cap = "round"
+
+# ---- the parts
+
+[group.leg-left]           # the hips, under the dress
+joint = [-21, 110]
+
+[group.leg-right]
+joint = [21, 110]
+
+[group.arm-left]           # the shoulders
+joint = [-56, -62]
+tilt = 40
+
+[group.forearm-left]       # the elbows, 70 down the upper arm; her left forearm turns back to her hip
+joint = [-56, 8]
+in = "arm-left"
+tilt = -68
+
+[group.hand-left]          # a socket: what the baker holds stands here
+joint = [-56, 74]
+in = "forearm-left"
+
+[group.arm-right]          # her right arm hangs a little out
+joint = [56, -62]
+tilt = -10
+
+[group.forearm-right]
+joint = [56, 8]
+in = "arm-right"
+
+[group.hand-right]
+joint = [56, 74]
+in = "forearm-right"
+
+[group.head]               # the neck
+joint = [0, -88]
+
+[group.eyes]
+joint = [0, -88]
+in = "head"
+
+# ---- poses
+
+[pose.wave]
+arm-right = { tilt = -135 }
+forearm-right = { tilt = -45 }
+head = { tilt = -4 }
+mouth = { d = "M 166 130 Q 148 146 131 128" }
+
+[pose.hips]                # both hands on her hips
+arm-left = { tilt = 40 }
+forearm-left = { tilt = -68 }
+arm-right = { tilt = -40 }
+forearm-right = { tilt = 68 }
+head = { tilt = 6 }
+mouth = { d = "M 166 135 H 144 Q 135 135 131 126" }
+
+# ---- gestures
+
+[gesture.blink]
+eyes = { at = 0, dur = 0.16, fade = 1 }
+
+[gesture.nod]
+head = { at = 0, dur = 0.7, by = [0, 7], count = 2 }
+
+[gesture.wave]             # the forearm's swing, on the raised arm of `wave`
+forearm-right = { at = 0, dur = 1.4, tilt = 22, wave = "swing", count = 3 }
+
+[gesture.walk]             # one step
+span = 0.8
+leg-left = { at = 0, dur = 0.8, tilt = 14, wave = "swing" }
+leg-right = { at = 0, dur = 0.8, tilt = -14, wave = "swing" }
+
 # ---- hair, behind the head; the light edge follows the figure's outline
 
 [[shape]]
 like = "cut"
+id = "bob"
+in = "head"
 d = "M 92 90 C 82 8 218 8 208 90 L 214 152 H 86 Z"
 color = "coal"
 edge = true
 
-# ---- legs and shoes
+# ---- legs and shoes, behind the dress: each starts high, under its hem, so a swing opens no gap
 
 [[shape]]
 like = "cut"
-d = "M 118 376 H 140 V 426 H 118 Z M 160 376 H 182 V 426 H 160 Z"
+id = "leg-left-skin"
+in = "leg-left"
+d = "M 118 340 H 140 V 426 H 118 Z"
 color = "hide"
 stroke_width = 5
 
 [[shape]]
 like = "cut"
-d = "M 110 422 H 144 V 440 H 104 Q 104 426 110 422 Z M 190 422 H 156 V 440 H 196 Q 196 426 190 422 Z"
+in = "leg-left"
+d = "M 110 422 H 144 V 440 H 104 Q 104 426 110 422 Z"
 color = "barn"
 stroke_width = 5
 edge = true
 
-# ---- arms: one straight, one elbow out
-
 [[shape]]
-kind = "disc"
+like = "cut"
+id = "leg-right-skin"
+in = "leg-right"
+d = "M 160 340 H 182 V 426 H 160 Z"
 color = "hide"
-stroke = "line"
 stroke_width = 5
-at = [80, 62]
-size = 28
 
 [[shape]]
 like = "cut"
-d = "M 92 170 C 70 172 60 184 50 204 L 30 240 L 72 300 L 92 284 L 66 242 L 96 206 Z M 208 170 C 232 174 238 190 238 210 L 244 296 H 216 L 206 214 Z"
-color = "$dress"
+in = "leg-right"
+d = "M 190 422 H 156 V 440 H 196 Q 196 426 190 422 Z"
+color = "barn"
+stroke_width = 5
+edge = true
+
+# ---- the upper arms, behind the dress, so the shoulder's turn is hidden under it
+
+[[shape]]
+like = "sleeve"
+id = "sleeve-left"
+in = "arm-left"
+from = [-56, -62]
+to = [-56, 8]
+edge = true
+
+[[shape]]
+like = "sleeve"
+id = "sleeve-right"
+in = "arm-right"
+from = [56, -62]
+to = [56, 8]
 edge = true
 
 # ---- neck, dress, apron
 
 [[shape]]
 like = "cut"
+id = "neck"
 d = "M 136 140 H 164 V 176 H 136 Z"
 color = "hide"
 stroke_width = 5
 
 [[shape]]
 like = "cut"
+id = "dress"
 d = "M 108 164 H 192 C 208 164 216 174 216 188 L 200 262 L 236 380 H 64 L 100 262 L 84 188 C 84 174 92 164 108 164 Z"
 color = "$dress"
 edge = true
@@ -88,6 +199,7 @@ stroke = "cream"
 
 [[shape]]
 like = "cut"
+id = "apron"
 d = "M 104 262 H 196 L 212 356 H 88 Z"
 color = "cream"
 stroke_width = 5
@@ -107,46 +219,104 @@ at = ["= -42 + i * 14", "= -28 + (rand(i, 3) - 0.5) * 4"]
 tilt = "= 90 + (rand(i, 4) - 0.5) * 20"
 size = [4, 9]
 
-[[shape]]                  # the hand on the hip
+# ---- the forearms in their sleeves and the hands, in front of the dress; each forearm's round end overlaps its
+# upper arm's at the elbow
+
+[[shape]]
+like = "sleeve"
+id = "forearm-left-sleeve"
+in = "forearm-left"
+from = [-56, 8]
+to = [-56, 60]
+edge = true
+
+[[shape]]
 kind = "disc"
+id = "palm-left"
+in = "hand-left"
+at = [-56, 74]
+size = 28
 color = "hide"
 stroke = "line"
 stroke_width = 5
-at = [-66, 52]
+
+[[shape]]
+like = "sleeve"
+id = "forearm-right-sleeve"
+in = "forearm-right"
+from = [56, 8]
+to = [56, 60]
+edge = true
+
+[[shape]]
+kind = "disc"
+id = "palm-right"
+in = "hand-right"
+at = [56, 74]
 size = 28
+color = "hide"
+stroke = "line"
+stroke_width = 5
 
 # ---- head, and the fringe over it
 
 [[shape]]
 like = "cut"
+id = "face"
+in = "head"
 d = "M 102 60 C 102 20 198 20 198 60 V 104 C 198 134 172 152 150 152 C 128 152 102 134 102 104 Z"
 color = "hide"
 
 [[shape]]
 like = "cut"
+id = "fringe"
+in = "head"
 d = "M 100 82 C 92 14 208 14 200 82 C 196 62 170 56 150 60 C 130 56 104 62 100 82 Z"
 color = "coal"
 
-[[shape]]
+[[shape]]                  # the fringe's marks
 like = "mark"
 each = 5
+in = "head"
 color = "cream"
 at = ["= -28 + i * 14", "= -204 + (i - 2) * (i - 2) * 2.5"]
 tilt = "= (i - 2) * 16 + (rand(i, 5) - 0.5) * 12"
 size = [3, 14]
 
-# ---- face: lidded eyes, one brow up, the mouth turned at the other end
-
-[[shape]]
+[[shape]]                  # the eyes, which `blink` closes
 kind = "disc"
 each = 2
+in = "eyes"
 color = "line"
 at = ["= -21 + i * 40", -139]
 size = 7
 
+# ---- the face's lines, one path each so a pose morphs them: lidded eyes, one brow up, the mouth turned at the
+# other end
+
 [[shape]]
 like = "fine"
-d = "M 118 96 H 139 M 159 96 H 180 M 116 78 L 140 82 M 160 86 L 182 88 M 150 98 L 156 120 H 145 M 166 135 H 144 Q 135 135 131 126"
+id = "lids"
+in = "head"
+d = "M 118 96 H 139 M 159 96 H 180"
+
+[[shape]]
+like = "fine"
+id = "brows"
+in = "head"
+d = "M 116 78 L 140 82 M 160 86 L 182 88"
+
+[[shape]]
+like = "fine"
+id = "nose"
+in = "head"
+d = "M 150 98 L 156 120 H 145"
+
+[[shape]]
+like = "fine"
+id = "mouth"
+in = "head"
+d = "M 166 135 H 144 Q 135 135 131 126"
 
 [template.small-cut]       # the small form's outline or part, in its 48 px box
 kind = "path"
