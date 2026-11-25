@@ -101,7 +101,7 @@ enum Fill {
             let g = try Gradient(table)
             return .gradient(g, try g.cgGradient(style))
         }
-        throw LivenError("\(t.here(key)) is a color, a gradient's name, or a gradient table")
+        throw LivenError("\(t.here(key)) is a color, a gradient's name, or a gradient table" + t.note(key))
     }
 
     static func named(_ name: String, _ style: Style, at here: String) throws -> Fill {

@@ -3,7 +3,7 @@ import Foundation
 /// The text `liven bingo --eval` and `liven trace` print: one formula worked out, and a thing's values down a scene's
 /// time. Both read what the engine already holds; neither draws.
 public enum ValueText {
-    /// `formula` worked out, as its value is written: a number or a point. With a scene its block's `let`s and
+    /// `formula` worked out, as its value is written: a number, a point, or a word in quotes. With a scene its block's `let`s and
     /// `fn`s, its beats and the frame are in scope and the readers reach its things; with `thing` the formula reads
     /// as one of that thing's own, its names where the thing's are and `pose` the thing's acts' value of `key`
     /// (`at`, `size`, `tilt` or `opacity`); `at` is the scene's time, 0 where it is not given. A formula that breaks
@@ -98,7 +98,8 @@ public enum ValueText {
         return lines
     }
 
-    /// A value to two decimal places, with no trailing zeros: what a reader of a column of them needs.
+    /// A value to two decimal places, with no trailing zeros: what a reader of a column of them needs. A word is
+    /// written in quotes, as `--eval` writes it.
     public static func short(_ v: Bingo.Value) -> String {
         func n(_ d: Double) -> String {
             let r = (d * 100).rounded() / 100
@@ -107,6 +108,7 @@ public enum ValueText {
         switch v {
         case .number(let d): return n(d)
         case .point(let x, let y): return "[\(n(x)), \(n(y))]"
+        case .word: return v.description
         }
     }
 }

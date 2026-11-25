@@ -197,6 +197,9 @@ struct Word: Shape, Outlined {
         // score is a number.
         if let v = t.values["text"], !(v is Bool), !(v is String), let n = Table.double(v) {
             asWritten = Props.written(n)
+        } else if let v = t.values["text"], !(v is String), !t.note("text").isEmpty {
+            // A formula gave neither a word nor a number.
+            throw LivenError("\(t.here("text")) must be a word or a number" + t.note("text"))
         } else {
             asWritten = try t.require("text", try t.string("text"))
         }

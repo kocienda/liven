@@ -1425,7 +1425,8 @@ its `[params]` defaults do not. A whole value can be one (`at = "= …"`), or
 one element of a list (`at = ["= i * 40", 300]`). A named move's `[acts]`
 are worked out the same way, after their `$` names are filled.
 
-There are two kinds of value: a number and a point, `[x, y]`. Numbers are
+There are three kinds of value: a number, a point, `[x, y]`, and a word,
+`'text'` in quotes. Numbers are
 written `12`, `0.5`, `.5` or `1e-5`. Points add and subtract, and a point
 times or over a number is scaled; any other pairing is refused with its
 kinds (`a point cannot be multiplied by a point`). The operators are
@@ -1433,6 +1434,25 @@ kinds (`a point cannot be multiplied by a point`). The operators are
 `>=`, `==` or `!=`, takes two numbers and gives 1 or 0, and
 `if <cond> then <a> else <b>` takes the first branch for a condition that is
 not 0, working out only the branch it takes.
+
+A word is text a formula gives: `= 'disc'`, `= join('Score: ', score)`,
+`= if i == 0 then 'blue' else 'ink'`. Two words compare by `==` and `!=`
+alone, and a word adds, multiplies and orders with nothing, so `'a' + 1` is
+refused with its kinds, as is an `if` whose branches give a word and a
+number. `''` is a word with no letters, a label left blank. A word lands on
+a key that takes one, worked out when the file is read like any other value,
+so each copy of an `each` may have its own: `color`, `stroke`, `text`,
+`font`, `case`, `kind`, a draw's `pen`, an act's `ease`, and a prop's
+`with`. A key that takes a word refuses another kind, saying what the
+formula gave (`must be a word: it is written = 2, which gives a number (2)`).
+A word a formula gives is drawn as written and never read again as a
+formula, so `text = "= '=1+1'"` draws `=1+1`.
+
+A key that names a thing is written as it stands and never worked out by a
+formula: `id`, `in`, `on`, `clip`, `trace`, `prop`, an `of` entry, a move's
+`along`, and `behave`. Which thing is which has to be read before anything
+is worked out, so a formula there is refused. A quoted name inside a
+reader, as `at('ball')`, stays a thing's name and is no word.
 
 `sum(k, count, formula)` is the one repetition: it works `formula` out with
 the index `k` from 0 to `count - 1` and adds the results, numbers alone or
@@ -1545,33 +1565,45 @@ Angles are degrees, and y grows downward, so 90 degrees points down.
 | `polar(r, angle)` | numbers | the point `[r·cos angle, r·sin angle]` |
 | `turn(f)` | a number | `f × 360`, a fraction of a turn as an angle |
 | `spread(a, b)` | two numbers or two points, under `each` | `a + (b − a)·i/(n − 1)`, or `a` when `n` is 1 |
+| `stagger(gap)` | a number or a point, under `each` | `i × gap`: 0 for the first copy, a `gap` more for each after |
 | `grid(cols, gap)` | a whole `cols` from 1 up, `gap` a number or a point, under `each` | `[(i mod cols)·gx, floor(i / cols)·gy]` |
 | `rand(seed, …)` | one or more numbers | a number from 0 up to 1, the same for the same seeds on every machine and every run |
 | `sin(a)`, `cos(a)` | an angle | a number |
-| `abs`, `round`, `floor`, `sqrt`, `exp` | a number (`sqrt` one from 0 up) | a number; `round` takes halves away from zero, and `exp(x)` is e to the `x` |
+| `abs`, `round`, `floor`, `ceil`, `fract`, `sqrt`, `exp` | a number (`sqrt` one from 0 up) | a number; `round` takes halves away from zero, `ceil` is the whole number at or above, `fract(x)` is `x − floor(x)`, from 0 up to 1, and `exp(x)` is e to the `x` |
 | `len(p)` | a point | its length, `√(x² + y²)` |
 | `min`, `max` | two or more numbers | a number |
-| `mix(a, b, f)` | two numbers or two points, and a number | `a + (b − a)·f` |
+| `mix(a, b, f)` | two numbers, two points or two colors, and a number | `a + (b − a)·f`; for two colors, each a role of the style's palette or a hex color, the color `f` of the way from `a` to `b`, mixed as a move's color change mixes, as a hex word (`#rrggbb`, or `#rrggbbaa` when not opaque) |
 | `clamp(x, lo, hi)` | numbers | `x`, held from `lo` to `hi` |
+| `remap(x, a, b, c, d)` | numbers, `a` not `b` | `x` carried from the range `a…b` to `c…d`, not held to it: `remap(5, 0, 10, 100, 200)` is 150 |
 | `x(p)`, `y(p)` | a point | one of its numbers |
 | `angle(p)` | a point | its direction, 0 to the right and 90 down, so `polar(len(p), angle(p))` is `p`; 0 for `[0, 0]` |
 | `unit(p)` | a point | the point of length 1 in its direction, and `[0, 0]` for `[0, 0]` |
 | `dot(a, b)` | two points | `ax·bx + ay·by` |
 | `dist(a, b)` | two points | `len(a - b)`, how far apart they are |
 | `smooth(lo, hi, x)` | numbers | 0 at or below `lo`, 1 at or above `hi`, eased between by `3f² − 2f³` |
+| `pulse(x, start, length)` | numbers, `length` from 0 up | 1 from `start` up to but not at `start + length`, 0 elsewhere |
 | `mod(a, b)` | numbers, `b` not 0 | the remainder of `a / b`, with the sign of `b`: `mod(-1, 3)` is 2 |
 | `pow(a, b)` | numbers | `a` to the power `b`; one that is not a finite number is refused |
 | `sign(x)` | a number | -1, 0 or 1 |
 | `noise(x)`, `noise(x, seed)` | numbers | a number from -1 to 1 that changes smoothly with `x`, the same for the same arguments every run |
 | `ease('name', f)` | a curve's name in quotes and a number | the curve's value at `f`, held from 0 to 1 |
+| `join(a, b, …)` | one value or more | one word of them in order, a number or a point written as Bingo writes it: `join(i + 1, ' of ', n)` |
+| `format(x, 'name')` | a number and a format's name in quotes | `x` as a word: `count` (`1,204`), `percent` (times 100, no decimals, `42%`), `whole` (rounded, no separator), `fixed1` and `fixed2` (one and two decimals) |
 
-`spread` and `grid` read `i` and `n`, so outside an `each` they are refused.
+`spread`, `stagger` and `grid` read `i` and `n`, so outside an `each` they are refused.
 A call with the wrong count or kinds is refused with the function's
 signature.
 
 `noise(t)` wanders where `rand(t)` jumps: each whole number takes a value
 from `rand`'s hash, eased into the next. `ease` names a curve `liven curves`
 lists; a spring of its own bounce or a bezier has no spelling in a formula.
+
+`format` writes its digits with a comma for thousands and a point for
+decimals whatever the Mac's region, so a scene draws the same frames on every
+machine; a negative number starts with `-`, and one that rounds to zero has
+no sign. A color `mix` reads its roles in the scene's style, Carved's under
+its own; where no scene is read (`liven bingo --eval` without `--scene`) two
+hex colors still mix and a role is refused.
 
 #### When an expression breaks
 
@@ -1802,7 +1834,7 @@ at = [0, 50]
 text = "$name"
 ```
 
-A whole-string `$score` is the value itself, a number or a point; written inside longer text it is written out, a whole number without `.0` and a point as `[x, y]`; and a CSV number is drawn in a `text`, alone or among words, as its cell wrote it. So a label carries its unit as `text = "$score%"` or `text = "$score pts"`, and a `text` takes a number as well as a word. A value a formula works out is drawn as Bingo writes it; there is no number format yet. A word from data is drawn exactly as written: a cell `=1+1` is the text `=1+1`, never a formula. A formula reads a field's number or point; a word written bare in one is refused, naming the list, its source, the row and the field, and is written into a text or a quoted name instead, as `at('$name')`. `$$` writes a `$`, so `text = "$$$score"` draws `$40`. A `$name` that is no field of the row is refused, naming the fields it has.
+A whole-string `$score` is the value itself, a number or a point; written inside longer text it is written out, a whole number without `.0` and a point as `[x, y]`; and a CSV number is drawn in a `text`, alone or among words, as its cell wrote it. So a label carries its unit as `text = "$score%"` or `text = "$score pts"`, and a `text` takes a number as well as a word. A value a formula works out is drawn as Bingo writes it, and `format` writes a number as a label wants it: `text = "= join(format($score, 'count'), ' pts')"`. A word from data is drawn exactly as written: a cell `=1+1` is the text `=1+1`, never a formula. A formula reads a field's number or point; a word written bare in one is refused, naming the list, its source, the row and the field, and is written into a text, or in quotes, where it is the row's word as a word: `color = "= if '$team' == 'red' then 'red' else 'ink'"`, or a name a reader reads, as `at('$name')`. A word holding a `'` cannot be filled into quotes, which it would close, and is refused there. `$$` writes a `$`, so `text = "$$$score"` draws `$40`. A `$name` that is no field of the row is refused, naming the fields it has.
 
 A group copied over a list copies everything `in` it with each row, and those things read the row's fields too. An `each` inside such a group may name another list, and the fields of both reach the inner copies, the innermost winning where two share a name. The inner `each` itself is filled with the outer row first, so `each = "= $score"` counts by the row.
 

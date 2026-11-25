@@ -40,6 +40,45 @@ enum BingoValues {
         return values.contains { $0.key != "bingo" && formula($0.value) }
     }
 
+    /// A value a formula gave, as a refusal names it: its kind and the value, `a word ('big')`, `a number (3)` or
+    /// `a point ([1, 2])`; anything else as `shown` writes it.
+    static func given(_ any: Any) -> String {
+        if let s = any as? String { return "a word ('\(s)')" }
+        if let d = Table.double(any) { return "a number (\(Props.written(d)))" }
+        if let a = any as? [Any], a.count == 2, let x = Table.double(a[0]), let y = Table.double(a[1]) {
+            return "a point ([\(Props.written(x)), \(Props.written(y))])"
+        }
+        return shown(any)
+    }
+
+    /// Refuses a formula on a key of `values` that names a thing, each written as it stands: `id`, `in`, `on`,
+    /// `clip`, `trace` and `prop`, each entry of `of`, a move's `along` and a `behave` use's name. The load reads
+    /// them before any value is worked out, and the app renames what they name, which it could not do through a
+    /// formula. `each` takes a formula that gives a count, so its refusal is `count`'s, of one that gives a word.
+    static func literal(_ values: [String: Any], at path: String) throws {
+        func refuse(_ v: Any?, _ at: String, _ key: String) throws {
+            guard let s = v as? String, isExpression(s) else { return }
+            throw LivenError("`\(at)` is `\(s)`: `\(key)` names a thing and is written as it stands, never worked out by a formula")
+        }
+        for key in ["id", "in", "on", "clip", "trace", "prop"] { try refuse(values[key], "\(path).\(key)", key) }
+        if let of = values["of"] as? [Any] {
+            for (i, v) in of.enumerated() { try refuse(v, "\(path).of[\(i)]", "of") }
+        } else {
+            try refuse(values["of"], "\(path).of", "of")
+        }
+        func moves(_ m: Any?, _ at: String) throws {
+            if let t = m as? [String: Any] { try refuse(t["along"], "\(at).along", "along") }
+            if let a = m as? [Any] { for (i, t) in a.enumerated() { try moves(t, "\(at)[\(i)]") } }
+        }
+        try moves(values["move"], "\(path).move")
+        func behave(_ b: Any?, _ at: String) throws {
+            try refuse(b, at, "behave")
+            if let t = b as? [String: Any] { try refuse(t["use"], "\(at).use", "behave") }
+            if let a = b as? [Any] { for (i, u) in a.enumerated() { try behave(u, "\(at)[\(i)]") } }
+        }
+        try behave(values["behave"], "\(path).behave")
+    }
+
     /// Whether `s` is an expression: its first characters past its spaces are `=`, and not `==`.
     static func isExpression(_ s: String) -> Bool {
         let t = s.drop { $0 == " " || $0 == "\t" }
@@ -315,6 +354,9 @@ enum BingoValues {
     /// The count an `each` gives, worked out in `scope`, which is the scope outside the copies it makes.
     static func count(_ value: Any, at path: String, in scope: Bingo.Scope) throws -> Int {
         let (worked, _) = try evaluate(value, at: path, in: scope)
+        if let s = worked as? String {
+            throw LivenError("`\(path)` is \(shown(value)), which gives a word ('\(s)'): `each` names a list as it stands, as `each = \"\(s)\"`, or takes a whole number from 1 up")
+        }
         guard let d = Table.double(worked), d.isFinite, d >= 1, d == d.rounded() else {
             throw LivenError("`\(path)` is \(shown(worked)): it is a whole number from 1 up")
         }
@@ -455,7 +497,7 @@ enum BingoValues {
                 : beats[name] != nil ? "a beat" : nil
             if let taken { throw LivenError("`data.\(name)`: `\(name)` is \(taken)") }
         }
-        let scope = Bingo.Scope(program: program, beats: beats, frame: frame, missing: missing, lists: env.data.lists)
+        let scope = Bingo.Scope(program: program, beats: beats, frame: frame, missing: missing, lists: env.data.lists, style: env.style)
         for key in ["end", "clear", "stills", "state", "go"] {
             guard let v = values[key] else { continue }
             let (worked, w) = try evaluate(v, at: key, in: scope)
@@ -539,6 +581,7 @@ enum BingoValues {
             for c in above {
                 var each: Repeat?
                 let path = "group.\(name)"
+                try literal(g, at: path)
                 if let v = g["each"] {
                     let filled = c.fields.isEmpty ? v : try fill(v, fields: c.fields, from: c.from, at: "\(path).each")
                     each = try repeats(filled, at: "\(path).each", in: c.scope)
@@ -581,6 +624,7 @@ enum BingoValues {
 
         for e in entries {
             let up = parent(e.values)
+            try literal(e.values, at: e.path)
             let above = try up.map { try copies(of: $0) } ?? [root]
             for c in above {
                 var each: Repeat?

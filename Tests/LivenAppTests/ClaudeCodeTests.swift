@@ -115,14 +115,16 @@ final class ClaudeCodeTests: XCTestCase {
         XCTAssertTrue(prompt.contains(ShapeKinds.listing))
         XCTAssertTrue(prompt.contains(MotionCatalog.text().joined(separator: "\n")))
         XCTAssertTrue(prompt.contains(MotionCatalog.text(moves: MotionCatalog(folders: []).moves).joined(separator: "\n")))
-        // The reference as it stands has both headings, and the part between them is under three fifths of the file:
-        // the part for writing a scene, never the app's manual or the command's pages, which follow it.
+        // The reference as it stands has both headings, and the part between them is under two thirds of the file:
+        // the part for writing a scene, never the app's manual or the command's pages, which follow it and are well
+        // over a third of it, so a part that swept them in would be near the whole. (Bingo's words, `format`, color
+        // `mix` and the helpers took the writing part past three fifths.)
         let docs = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("docs/liven.md")
         let whole = try String(contentsOf: docs, encoding: .utf8)
         let part = Reference.writing(whole)
         XCTAssertTrue(part.hasPrefix(Reference.begins))
         XCTAssertFalse(part.contains("\n" + Reference.ends + "\n"))
-        XCTAssertLessThan(part.utf8.count, whole.utf8.count * 3 / 5)
+        XCTAssertLessThan(part.utf8.count, whole.utf8.count * 2 / 3)
         XCTAssertFalse(part.contains("## The app"))
         XCTAssertTrue(part.contains("### The shapes"))
         // Clocks, and the rule that what repeats in time loops, reach both connections.

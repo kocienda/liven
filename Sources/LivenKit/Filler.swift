@@ -6,8 +6,9 @@ import Foundation
 /// - A whole string that is one `$name` gives the value itself, typed.
 /// - In a text, a value is written as text reads it. A word from data is drawn as written: a text
 ///   it starts is escaped with `==`, so it is never read again as a formula, whatever it starts with.
-/// - In a formula, a number or a point is written as a formula reads it, and a word is refused, save inside a
-///   quoted name (`at('$name')`), where it is part of the name.
+/// - In a formula, a number or a point is written as a formula reads it, and a word is refused, save inside
+///   quotes: `'$name'` is the word as a word, and `at('$name')` a name it is part of. A word that holds a `'`
+///   would close the quotes it is filled into, so it is refused there.
 /// - `$$` is a `$`.
 ///
 /// Where a run of name characters is no value but starts with one, the longest such value is taken (`$water2`
@@ -41,12 +42,17 @@ enum Filler {
     }
 
     /// `s` with each `$name` filled from `values`. `missing` refuses a name no value has; `bare` refuses a word
-    /// written bare in a formula, given its name and value. `formula` says whether `s` is read as Bingo, a formula or
-    /// a block; nil reads it so when it starts with `=`.
+    /// written bare in a formula, given its name and value, and a value holding a `'` filled into quotes in one,
+    /// which would close them. `formula` says whether `s` is read as Bingo, a formula or a block; nil reads it so
+    /// when it starts with `=`.
     /// `drawn` says `s` is a text's `text`, which a whole `$name` fills with the value as written, so a number a CSV
     /// cell wrote `007` is drawn `007`.
     static func fill(_ s: String, _ values: [String: Value], formula: Bool? = nil, drawn: Bool = false, missing: (String) -> Error, bare: (String, Value) -> Error) throws -> Any {
         guard s.contains("$") else { return s }
+        func quote(_ name: String, _ value: Value) -> Error {
+            let from = value.origin.map { ", \($0)," } ?? ""
+            return LivenError("`$\(name)` is `\(value.text)`\(from) which holds a `'`, and in `\(s)` it is filled into quotes, which a `'` would close: a formula takes no word with a `'` in it")
+        }
         func starts(_ c: Character) -> Bool { c == "_" || (c.isASCII && c.isLetter) }
         func runs(_ c: Character) -> Bool { starts(c) || (c.isASCII && c.isNumber) }
         let formula = formula ?? BingoValues.isExpression(s)
@@ -86,6 +92,9 @@ enum Filler {
             }
             if formula {
                 if quoted || comment {
+                    if quoted, !comment, value.text.contains("'") {
+                        throw quote(name, value)
+                    }
                     out += value.text
                 } else {
                     guard let f = value.formula else { throw bare(name, value) }
@@ -116,6 +125,6 @@ enum Filler {
     /// The refusal of a word written bare in a formula: `place` is `s`, which reads `$name`.
     static func refusedWord(_ place: String, _ s: String, _ name: String, _ value: Value) -> LivenError {
         let from = value.origin.map { ", \($0)," } ?? ""
-        return LivenError("`\(place)` is `\(s)`: `$\(name)` is the word `\(value.text)`\(from) and a formula reads a number or a point: write the word into a text, or into a quoted name, as `at('$\(name)')`")
+        return LivenError("`\(place)` is `\(s)`: `$\(name)` is the word `\(value.text)`\(from) and a formula reads a word in quotes: write it `'$\(name)'`, as `if '$\(name)' == 'gold' then …`, or write it into a text")
     }
 }

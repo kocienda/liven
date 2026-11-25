@@ -166,7 +166,7 @@ final class DataEachTests: XCTestCase {
     func testAWordInAFormulaIsRefused() throws {
         let why = refusal { try self.overCSV("name,score\nAnn,s\nRaj,t\n", self.word + "text = \"$name\"\nopacity = \"= $score / 10\"\n") }
         XCTAssertTrue(why.contains("`$score` is the word `s`, the field `score` of row 1 of `cells` (from cells.csv),"), why)
-        XCTAssertTrue(why.contains("a formula reads a number or a point"), why)
+        XCTAssertTrue(why.contains("a formula reads a word in quotes: write it `'$score'`"), why)
         let fine = try overCSV("name,score\nAnn,4\nRaj,6\n", word + "text = \"$name\"\nopacity = \"= $score / 10\"\n")
         XCTAssertEqual(texts(fine), ["Ann", "Raj"])
     }
@@ -228,6 +228,105 @@ final class DataEachTests: XCTestCase {
             .write(to: scratch.appendingPathComponent("props/tag.toml"))
         let s = try drawn("[[shape]]\nprop = \"tag\"\nat = [10, 10]\nwith = { label = \"==1+1\" }\n")
         XCTAssertEqual(texts(s), ["=1+1"])
+    }
+
+    // MARK: - Words a formula gives
+
+    /// A word a formula gives lands on the keys that take one, and differs per copy: a kind, a color, a text, a
+    /// font, a case, a draw's pen and an act's ease.
+    func testAWordAFormulaGivesLandsOnTheKeysThatTakeOne() throws {
+        let s = try scene("""
+        [[shape]]
+        each = 2
+        kind = "= if mod(i, 2) == 0 then 'rect' else 'disc'"
+        color = "= if mod(i, 2) == 0 then 'blue' else 'ink'"
+        at = [1, 1]
+        size = [4, 4]
+
+        [[shape]]
+        each = 2
+        kind = "text"
+        color = "ink"
+        text = "= join('n', i + 1, ' of ', n)"
+        font = "= if i == 0 then 'IBM Plex Mono' else 'IBM Plex Serif'"
+        case = "= if i == 0 then 'upper' else 'lower'"
+        at = [1, 1]
+        size = [4, 4]
+        draw = { at = 0, dur = 1, pen = "= 'hand'" }
+        fly = { land = 0.5, from = [0, 0], ease = "= if i == 0 then 'linear' else 'out-cubic'" }
+
+        """, top: "end = 2")
+        XCTAssertEqual(s.actors.map(\.kind), ["rect", "disc", "text", "text"])
+        let style = s.env.style
+        func fill(_ k: Int) -> CGColor? {
+            guard let paint = (s.actors[k].shape as? Outlined)?.paint, case .color(let c)? = paint.fill else { return nil }
+            return c
+        }
+        XCTAssertEqual(fill(0), try style.color("blue"))
+        XCTAssertEqual(fill(1), try style.color("ink"))
+        XCTAssertEqual(texts(s), ["N1 OF 2", "n2 of 2"])
+        XCTAssertEqual((s.actors[2].shape as? Word)?.face?.family, "IBM Plex Mono")
+        XCTAssertEqual((s.actors[3].shape as? Word)?.face?.family, "IBM Plex Serif")
+        XCTAssertEqual(s.actors[2].draws.map(\.hand), [true])
+        guard case .fly(let first) = s.actors[2].enter, case .fly(let second) = s.actors[3].enter else { return XCTFail("not flights") }
+        XCTAssertEqual(first.ease, .linear)
+        XCTAssertEqual(second.ease, Curve.named("out-cubic"))
+    }
+
+    /// A word a formula gives is never read again as a formula, whatever it starts with: on a text, and handed to a
+    /// prop through `with`, where the prop works out formulas of its own; a param's word colors the copy.
+    func testAWordAFormulaGivesIsNeverReadAgain() throws {
+        let alone = try drawn("[[shape]]\nkind = \"text\"\ncolor = \"ink\"\nat = [1, 1]\nsize = [4, 4]\ntext = \"= '=1+1'\"\n")
+        XCTAssertEqual(texts(alone), ["=1+1"])
+        try FileManager.default.createDirectory(at: scratch.appendingPathComponent("props"), withIntermediateDirectories: true)
+        try Data("[params]\nlabel = \"x\"\ncolor = \"ink\"\n\n[[shape]]\nkind = \"text\"\ncolor = \"$color\"\nat = [1, 1]\nsize = [\"= 2 * 2\", 4]\ntext = \"$label\"\n".utf8)
+            .write(to: scratch.appendingPathComponent("props/tag.toml"))
+        let s = try drawn("""
+        [[shape]]
+        prop = "tag"
+        each = 2
+        at = [10, 10]
+        with = { label = "= if i == 0 then '=1+1' else join('n', i)", color = "= if i == 0 then 'blue' else 'ink'" }
+
+        """)
+        XCTAssertEqual(texts(s), ["=1+1", "n1"])
+        let words = s.actors.compactMap { $0.shape as? Word }
+        guard case .color(let blue)? = words.first?.paint.fill, case .color(let ink)? = words.last?.paint.fill else { return XCTFail("not colors") }
+        XCTAssertEqual(blue, try s.env.style.color("blue"))
+        XCTAssertEqual(ink, try s.env.style.color("ink"))
+    }
+
+    /// A key that takes text refuses a number or a point from a formula, and one that takes a number or a point
+    /// refuses a word, each naming the key, what it takes and what the formula gave; `text` takes a number.
+    func testAKeyRefusesAKindItDoesNotTake() throws {
+        let shape = "[[shape]]\nkind = \"text\"\ncolor = \"ink\"\nat = [1, 1]\nsize = [4, 4]\ntext = \"x\"\n"
+        XCTAssertEqual(refusal { try self.drawn(shape + "font = \"= 3\"\n") }, "`shape[0].font` must be a word: it is written `= 3`, which gives a number (3)")
+        XCTAssertEqual(refusal { try self.drawn(shape + "case = \"= [1, 2]\"\n") }, "`shape[0].case` must be a word: it is written `= [1, 2]`, which gives a point ([1, 2])")
+        XCTAssertEqual(refusal { try self.drawn(shape + "tilt = \"= 'x'\"\n") }, "`shape[0].tilt` must be a number: it is written `= 'x'`, which gives a word ('x')")
+        XCTAssertEqual(refusal { try self.drawn(shape + "draw = { at = 0, dur = 1, pen = \"= 3\" }\n") }, "`shape[0].draw.pen` must be a word: it is written `= 3`, which gives a number (3)")
+        XCTAssertTrue(refusal { try self.drawn(shape + "fly = { land = 1, from = [0, 0], ease = \"= 2\" }\n") }.hasSuffix(": it is written `= 2`, which gives a number (2)"))
+        XCTAssertTrue(refusal { try self.drawn(shape + "enter = { move = \"fade-in\", ease = \"= 2\" }\n") }.hasSuffix(": it is written `= 2`, which gives a number (2)"), "a named move's use says what its formula gave")
+        let block = "[[shape]]\nkind = \"rect\"\nat = [1, 1]\n"
+        XCTAssertEqual(refusal { try self.drawn(block + "size = \"= 'big'\"\n") }, "`shape[0].size` must be a list of numbers: it is written `= 'big'`, which gives a word ('big')")
+        XCTAssertEqual(refusal { try self.drawn(block + "size = [4, 4]\ncolor = \"= 3\"\n") }, "`shape[0].color` is a color, a gradient's name, or a gradient table: it is written `= 3`, which gives a number (3)")
+        XCTAssertEqual(refusal { try self.drawn("[[shape]]\nkind = \"= 3\"\nat = [1, 1]\nsize = [4, 4]\n") }, "`shape[0].kind` must be a word: it is written `= 3`, which gives a number (3)")
+        XCTAssertEqual(refusal { try self.drawn(shape.replacingOccurrences(of: "text = \"x\"", with: "text = \"= [1, 2]\"")) }, "`shape[0].text` must be a word or a number: it is written `= [1, 2]`, which gives a point ([1, 2])")
+        XCTAssertEqual(texts(try drawn(shape.replacingOccurrences(of: "text = \"x\"", with: "text = \"= 3 + 1\""))), ["4"], "a text takes a number")
+    }
+
+    /// `'$name'` reads a row's word as a word; a bare `$name` that holds one is refused, saying to quote it; a word
+    /// with a `'` in it is refused where it is filled into quotes, naming the field and the row.
+    func testARowsWordInQuotesIsAWord() throws {
+        let s = try drawn("[[shape]]\neach = \"team\"\nkind = \"text\"\nat = [1, 1]\nsize = [4, 4]\ncolor = \"= if '$name' == 'Raj' then 'blue' else 'ink'\"\ntext = \"= join('$name', ': ', $score)\"\n")
+        XCTAssertEqual(texts(s), ["Ann: 40", "Raj: 12", "Lee: 27"])
+        let words = s.actors.compactMap { $0.shape as? Word }
+        guard case .color(let raj)? = words[1].paint.fill, case .color(let ann)? = words[0].paint.fill else { return XCTFail("not colors") }
+        XCTAssertEqual(raj, try s.env.style.color("blue"))
+        XCTAssertEqual(ann, try s.env.style.color("ink"))
+        let bare = refusal { try self.drawn("[[shape]]\neach = \"team\"\nkind = \"text\"\ncolor = \"ink\"\nat = [1, 1]\nsize = [4, 4]\ntext = \"= if $name == 'Ann' then 'a' else 'b'\"\n") }
+        XCTAssertTrue(bare.contains("`$name` is the word `Ann`, the field `name` of row 1 of `team` (in the scene), and a formula reads a word in quotes: write it `'$name'`"), bare)
+        let quote = refusal { try self.overCSV("name\nAnn\nO'Neil\n", self.word + "text = \"= join('$name', '!')\"\n") }
+        XCTAssertTrue(quote.contains("`$name` is `O'Neil`, the field `name` of row 2 of `cells` (from cells.csv), which holds a `'`"), quote)
     }
 
     func sizes(_ s: Scene) -> [[Double]] {
@@ -528,6 +627,24 @@ final class DataEachTests: XCTestCase {
 
     var examples: URL {
         URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Examples")
+    }
+
+    /// `Examples/words.liven`: each tile's label is joined and formatted, its color mixed from teal to violet, and the
+    /// last tile's word chosen by an `if`; it needs nothing beside it.
+    func testTheWordsExampleWorksItsWordsOut() throws {
+        let s = try XCTUnwrap(try loadDrawing(scene: examples.appendingPathComponent("words.liven")) as? Scene)
+        XCTAssertEqual(texts(s), ["1,250", "2,500", "5,000", "10,000", "20,000",
+                                  "20% of 5", "40% of 5", "60% of 5", "80% of 5", "100% of 5",
+                                  "STEP 1", "STEP 2", "STEP 3", "STEP 4", "BEST"])
+        let style = s.env.style
+        let fills = s.actors.compactMap { a -> CGColor? in
+            guard a.kind == "rect", let paint = (a.shape as? Outlined)?.paint, case .color(let c)? = paint.fill else { return nil }
+            return c
+        }
+        XCTAssertEqual(fills.count, 5)
+        XCTAssertEqual(fills.first, try style.color("teal"))
+        XCTAssertEqual(fills.last, try style.color("violet"))
+        XCTAssertEqual(fills[2], rgb(Bingo.hexWord(Ink.mix(try style.color("teal"), try style.color("violet"), 0.5))))
     }
 
     func testTheChartsBarsAreEachScoresShareOfTheTallest() throws {

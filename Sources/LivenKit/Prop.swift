@@ -349,8 +349,19 @@ enum Props {
             // Each param as the one filler takes it, read as it is written: a use's `with` reaches the prop as
             // written, so a formula there is worked out where the prop's value reads it, and a word escaped there
             // with `==` stays escaped.
-            let alone = params.mapValues { Filler.Value.given($0) }
-            let withRows = params.mapValues { Filler.Value.given($0, write: BingoValues.writtenField) }
+            // A word a formula in the `with` gave is a word, as a data word is: in a prop that works its own
+            // formulas out it is escaped where it starts a text, so it is never read again as a formula, whatever it
+            // starts with, and a formula reads it in quotes alone. A prop that works nothing out reads nothing again.
+            var alone = params.mapValues { Filler.Value.given($0) }
+            var withRows = params.mapValues { Filler.Value.given($0, write: BingoValues.writtenField) }
+            if let with, programs[name] != nil {
+                for (k, v) in with.values where with.written[k] != nil && !(with.written[k] is [String: Any]) {
+                    guard let s = v as? String else { continue }
+                    let word = Filler.Value(plain: s, text: s, formula: nil, word: true, origin: "which \(with.here(k)) gave")
+                    alone[k] = word
+                    withRows[k] = word
+                }
+            }
             /// `any` with each `$name` filled from the params, and from `fields` over them, a row's winning.
             func filled(_ any: Any, at place: String, fields: [String: Filler.Value] = [:]) throws -> Any {
                 if let d = any as? [String: Any] {
@@ -421,7 +432,7 @@ enum Props {
                 Bingo.Scope(program: program, beats: beats, frame: (env.width, env.height), missing: env.alone == nil ? nil : { beat in
                     env.miss(beat)
                     return 0
-                }, lists: lists)
+                }, lists: lists, style: env.style)
             }
             // The prop's shapes, each `each` copied out where it stands.
             var made: [(index: Int, place: String, values: [String: Any], written: [String: Any], copy: SceneLayout.Copy?)] = []
@@ -439,6 +450,7 @@ enum Props {
                 for k in refused where values[k] != nil {
                     throw LivenError("`\(place).\(k)` is not a key here: a prop's shape cannot have `in`, `on`, `prop` or `tuck`, which belong to the scene that uses it")
                 }
+                try BingoValues.literal(values, at: place)
                 guard let scope else {
                     made.append((i, place, try filled(values, at: place) as? [String: Any] ?? [:], [:], nil))
                     continue

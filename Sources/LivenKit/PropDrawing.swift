@@ -84,7 +84,7 @@ public func loadDrawing(prop url: URL, text: String? = nil, scene: URL? = nil, u
             let frame = (w: size![0], h: size![1])
             let shared = try SharedBingo(folders: [scene.deletingLastPathComponent().appendingPathComponent("bingo", isDirectory: true)] + (bingo.map { [$0] } ?? [])).program()
             let (program, hostBeats, _, _) = try BingoValues.beatsAndProgram(host.values, frame: frame, shared: shared)
-            var scope = Bingo.Scope(program: program, beats: hostBeats, frame: frame, lists: data.lists)
+            var scope = Bingo.Scope(program: program, beats: hostBeats, frame: frame, lists: data.lists, style: style)
             let repeats = try BingoValues.repeats(each, at: "\(entry.path).each", in: scope)
             scope.each = (0, max(repeats.n, 1))
             if repeats.n == 0 {

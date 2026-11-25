@@ -14,6 +14,21 @@ final class PaintingTests: XCTestCase {
 
     private var style: Style { get throws { try XCTUnwrap(loadDrawing(text: scene, at: package.appendingPathComponent("Examples/new.toml")).env.style) } }
 
+    /// A paint or a word key whose formula gives a word reads as written in its field, and an edit of another key
+    /// leaves it as written rather than flattened to the word it gives.
+    func testAWordFormulaReadsAsWrittenAndIsKeptByAnotherEdit() throws {
+        let formula = "= mix('ink', 'blue', i / (n - 1))"
+        let font = "= if i == 0 then 'IBM Plex Mono' else 'IBM Plex Serif'"
+        let text = scene.replacingOccurrences(of: "kind = \"rect\"\n", with: "kind = \"rect\"\neach = 3\ncolor = \"\(formula)\"\nfont = \"\(font)\"\n")
+        let file = try SceneFile(text: text)
+        XCTAssertEqual(Painting.read(file.value(at: "shape[0].color"), style: try style), .color(formula))
+        XCTAssertEqual(FieldValue.text(file.value(at: "shape[0].font")), font)
+        let moved = try SceneFile(text: try made(Painting.set("stroke", named: "Stroke", to: .color("teal"), of: "shape[0]"), on: text))
+        XCTAssertEqual(moved.value(at: "shape[0].color") as? String, formula)
+        XCTAssertEqual(moved.value(at: "shape[0].font") as? String, font)
+        XCTAssertEqual(moved.value(at: "shape[0].stroke") as? String, "teal")
+    }
+
     func testAPaintIsAColorAGradientsNameOrAGradientWrittenInPlace() throws {
         let style = try style
         XCTAssertEqual(Painting.read(nil, style: style), .none)

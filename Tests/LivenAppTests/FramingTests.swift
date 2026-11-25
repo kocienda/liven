@@ -87,6 +87,7 @@ final class FramingTests: XCTestCase {
         XCTAssertNil(Framing.now("at", of: "shape[9]", drawing: drawing, at: 1, failure: nil))
         XCTAssertNil(Framing.now("at", of: "shape[0]", drawing: nil, at: 1, failure: nil))
         XCTAssertEqual(Framing.text(.point(1.234, -0.001)), "[1.23, 0]")
+        XCTAssertEqual(Framing.text(.word("blue")), "'blue'", "a word is shown in quotes, as `liven bingo --eval` prints it")
     }
 
     /// A formula that breaks the scene shows the message `liven check` prints for it, and every other row shows

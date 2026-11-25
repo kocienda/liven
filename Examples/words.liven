@@ -1,0 +1,56 @@
+size = [1080, 1080]
+fps = 30
+end = 3
+
+[style]
+name = "liven"
+
+# Words a formula gives. Five tiles are one `[group.tile]` copied by `each = 5`; each copy works its own words out
+# when the file is read. Its color runs from teal to violet by `mix`, which blends two of the palette's colors and
+# gives the hex color between them; its label is `join`ed from words and numbers, the count written by `format`
+# with a comma for thousands whatever the Mac's region, and its share as a percent. The last tile alone says
+# "best" in its own face, by an `if` that gives a word. The tiles rise in one after another, `stagger` spacing
+# their starts.
+
+[group.tile]
+each = 5
+at = "= [140 + i * 200, 540]"
+enter = { move = "rise", at = "= 0.2 + stagger(0.15)" }
+
+[[shape]]
+kind = "rect"
+in = "tile"
+color = "= mix('teal', 'violet', i / (n - 1))"
+shadow = false
+radius = 20
+at = [0, 0]
+size = [168, 320]
+
+[[shape]]
+kind = "text"
+in = "tile"
+color = "white"
+shadow = false
+at = [0, -90]
+size = [140, 40]
+text = "= format(1250 * pow(2, i), 'count')"
+
+[[shape]]
+kind = "text"
+in = "tile"
+color = "white"
+shadow = false
+at = [0, 0]
+size = [140, 28]
+text = "= join(format((i + 1) / n, 'percent'), ' of ', n)"
+
+[[shape]]
+kind = "text"
+in = "tile"
+color = "white"
+case = "upper"
+font = "= if i == n - 1 then 'IBM Plex Serif' else 'IBM Plex Sans'"
+shadow = false
+at = [0, 100]
+size = [140, 30]
+text = "= if i == n - 1 then 'best' else join('step ', i + 1)"

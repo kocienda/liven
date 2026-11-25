@@ -226,8 +226,7 @@ final class BingoTests: XCTestCase {
         XCTAssertTrue(bare.expected.contains("`ease('name', f)` takes a curve's name in quotes and a number"), bare.description)
         XCTAssertNotNil(failure("= ease('back')"))
         XCTAssertNotNil(failure("= ease('back', [1, 2])"))
-        let stray = try XCTUnwrap(failure("= 'back'"))
-        XCTAssertTrue(stray.expected.contains("or a curve's name, read by ease"), stray.description)
+        XCTAssertEqual(try value("= 'back'"), .word("back"), "a curve's name out of `ease` is a word")
 
         let own = try Bingo.Program(parsing: "fn ease(a, b) = a + b")
         XCTAssertEqual(try number("= ease(2, 3)", Bingo.Scope(program: own)), 5, "a file's own `fn ease` wins")
@@ -237,6 +236,218 @@ final class BingoTests: XCTestCase {
         let renamed = Bingo.renamingQuoted(in: "= at('back') + [ease('back', t), size('back/arm')]") { $0 == "back" ? "front" : nil }
         XCTAssertEqual(renamed, "= at('front') + [ease('back', t), size('front/arm')]")
         XCTAssertNil(Bingo.renamingQuoted(in: "= [ease('back', t), 0]") { $0 == "back" ? "front" : nil })
+    }
+
+    func testARenameLeavesAWordAlone() throws {
+        let renamed = Bingo.renamingQuoted(in: "= if at('back') == [0, 0] then 'back' else join('back', 1)") { $0 == "back" ? "front" : nil }
+        XCTAssertEqual(renamed, "= if at('front') == [0, 0] then 'back' else join('back', 1)", "only a reader's name is a thing's")
+    }
+
+    // MARK: - Words
+
+    func testAQuotedLiteralInAValuesPlaceIsAWord() throws {
+        XCTAssertEqual(try value("= 'accent'"), .word("accent"))
+        XCTAssertEqual(try value("= '#ff8800'"), .word("#ff8800"))
+        XCTAssertEqual(try value("= 'Hello there'"), .word("Hello there"))
+        XCTAssertEqual(Bingo.Value.word("ink").tomlValue as? String, "ink")
+        XCTAssertEqual(Bingo.Value.word("ink").kind, "a word")
+        XCTAssertEqual(Bingo.Value.word("ink").description, "'ink'")
+        XCTAssertEqual(try value("= if mod(i, 2) == 0 then 'accent' else 'ink'", ring(0, 4)), .word("accent"))
+        XCTAssertEqual(try value("= if mod(i, 2) == 0 then 'accent' else 'ink'", ring(1, 4)), .word("ink"))
+        XCTAssertEqual(try number("= 'a' == 'a'"), 1)
+        XCTAssertEqual(try number("= 'a' == 'b'"), 0)
+        XCTAssertEqual(try number("= 'a' != 'b'"), 1)
+        XCTAssertEqual(try value("= if 'x' == 'x' then 'yes' else 'no'"), .word("yes"))
+    }
+
+    func testJoinGivesOneWord() throws {
+        XCTAssertEqual(try value("= join('Score: ', 1204)"), .word("Score: 1204"))
+        XCTAssertEqual(try value("= join('at ', [1.5, 2], '!')"), .word("at [1.5, 2]!"))
+        XCTAssertEqual(try value("= join(i + 1, ' of ', n)", ring(2, 5)), .word("3 of 5"))
+        XCTAssertEqual(try value("= join('one')"), .word("one"))
+        let none = try XCTUnwrap(failure("= join()"))
+        XCTAssertEqual(none.expected, "`join(a, b, …)` takes one value or more, not nothing")
+        let fnScope = try Bingo.Scope(program: Bingo.Program(parsing: "fn join(a, b) = a * b"))
+        XCTAssertEqual(try number("= join(2, 3)", fnScope), 6, "a file's own `fn join` wins")
+    }
+
+    /// `format` writes a number as a word with fixed separators, whatever the Mac's region, and a negative number
+    /// with a leading `-`; its name is read in quotes, and an unknown one is refused with the five listed.
+    func testFormatWritesANumberAsAWord() throws {
+        let cases: [(String, String)] = [
+            ("format(1204, 'count')", "1,204"), ("format(1204.5, 'count')", "1,205"), ("format(999, 'count')", "999"),
+            ("format(-1234567.4, 'count')", "-1,234,567"), ("format(1000000000, 'count')", "1,000,000,000"),
+            ("format(0, 'count')", "0"), ("format(-0.4, 'count')", "0"),
+            ("format(0.42, 'percent')", "42%"), ("format(1.5, 'percent')", "150%"), ("format(-0.25, 'percent')", "-25%"),
+            ("format(0.004, 'percent')", "0%"),
+            ("format(1204.6, 'whole')", "1205"), ("format(-2.5, 'whole')", "-3"), ("format(1234567, 'whole')", "1234567"),
+            ("format(3.14159, 'fixed1')", "3.1"), ("format(2, 'fixed1')", "2.0"), ("format(1204.56, 'fixed1')", "1204.6"),
+            ("format(-0.04, 'fixed1')", "0.0"), ("format(-7.25, 'fixed1')", "-7.3"),
+            ("format(0.5, 'fixed2')", "0.50"), ("format(-1.25, 'fixed2')", "-1.25"), ("format(0.001, 'fixed2')", "0.00"),
+            ("format(12345.678, 'fixed2')", "12345.68"), ("format(0.07, 'fixed2')", "0.07"),
+        ]
+        for (formula, written) in cases {
+            XCTAssertEqual(try value("= " + formula), .word(written), formula)
+        }
+        XCTAssertEqual(try value("= join('Score: ', format(i * 1000, 'count'))", ring(2, 5)), .word("Score: 2,000"))
+        let names = "`count`, `percent`, `whole`, `fixed1`, `fixed2`"
+        XCTAssertEqual(failure("= format(1, 'money')")?.expected, "`format(x, 'name')`: no format `money` (there are: \(names))")
+        XCTAssertEqual(failure("= format(1, k)")?.expected, "`format(x, 'name')` takes a number and a format's name in quotes, as `format(score, 'count')` (the names: \(names))")
+        XCTAssertEqual(failure("= format('a', 'count')")?.expected, "`format(x, 'name')` takes a number to write, not a word ('a')")
+        XCTAssertEqual(failure("= format([1, 2], 'whole')")?.expected, "`format(x, 'name')` takes a number to write, not a point ([1, 2])")
+        XCTAssertEqual(failure("= if 1 then format(1, 'whole') else 2")?.expected, "branches of one kind for `if`: one gives a word, the other a number")
+        XCTAssertEqual(failure("= if 0 then format(1, 'whole') else 2")?.expected, "branches of one kind for `if`: one gives a number, the other a word")
+        let fnScope = try Bingo.Scope(program: Bingo.Program(parsing: "fn format(a, b) = a + b"))
+        XCTAssertEqual(try number("= format(2, 3)", fnScope), 5, "a file's own `fn format` wins")
+    }
+
+    /// `mix` of two color words is `Ink.mix` written in hex, as a move's color change mixes; two hex colors mix with
+    /// no scene, and a role needs one.
+    func testMixBlendsTwoColorWords() throws {
+        func blended(_ a: String, _ b: String, _ f: Double) -> String { Bingo.hexWord(Ink.mix(rgb(a), rgb(b), f)) }
+        XCTAssertEqual(try value("= mix('#000000', '#ffffff', 0)"), .word("#000000"))
+        XCTAssertEqual(try value("= mix('#000000', '#ffffff', 1)"), .word("#ffffff"))
+        XCTAssertEqual(try value("= mix('#000000', '#ffffff', 0.5)"), .word("#808080"))
+        XCTAssertEqual(try value("= mix('#e05a3a', '#2a6fdb', 0.3)"), .word(blended("#e05a3a", "#2a6fdb", 0.3)))
+        XCTAssertEqual(try value("= mix('#ff000000', '#ff0000ff', 0.5)"), .word("#ff000080"), "not opaque, so its alpha is written")
+        XCTAssertEqual(try value("= mix(2, 4, 0.5)"), .number(3), "two numbers mix as they did")
+        XCTAssertEqual(try value("= mix([0, 0], [2, 4], 0.5)"), .point(1, 2), "two points mix as they did")
+        XCTAssertEqual(failure("= mix('ink', '#ffffff', 0.5)")?.expected, "`mix(a, b, f)` reads the color `ink` in a scene's style, and there is none here: give a scene, or write the color in hex, as `#e05a3a`")
+        XCTAssertEqual(failure("= mix('#12', '#ffffff', 0.5)")?.expected, "`mix(a, b, f)` takes two colors and a number, and `#12` is no hex color: write it `#rrggbb` or `#rrggbbaa`")
+        XCTAssertEqual(failure("= mix('#000000', 2, 0.5)")?.expected, "`mix(a, b, f)` takes two values that go together and a number: a word cannot be mixed with a number")
+        XCTAssertEqual(failure("= mix([1, 2], '#000000', 0.5)")?.expected, "`mix(a, b, f)` takes two values that go together and a number: a word cannot be mixed with a point")
+        XCTAssertEqual(failure("= if 0 then mix('#000000', '#ffffff', 1) else 2")?.expected, "branches of one kind for `if`: one gives a number, the other a word")
+
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("liven-bingo-mix-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let url = folder.appendingPathComponent("s.liven")
+        try Data("""
+        size = [64, 48]
+
+        [[shape]]
+        each = 3
+        kind = "rect"
+        color = "= mix('ink', 'blue', i / (n - 1))"
+        at = [10, 10]
+        size = [4, 4]
+
+        """.utf8).write(to: url)
+        let s = try XCTUnwrap(try loadDrawing(scene: url) as? Scene)
+        let style = s.env.style
+        let ink = try style.hex("ink"), blue = try style.hex("blue")
+        let fills: [CGColor?] = s.actors.map {
+            guard let paint = ($0.shape as? Outlined)?.paint, case .color(let c)? = paint.fill else { return nil }
+            return c
+        }
+        XCTAssertEqual(fills, [0, 0.5, 1].map { rgb(blended(ink, blue, $0)) }, "the copies run from ink to blue")
+        XCTAssertEqual(fills.first, try style.color("ink"))
+        XCTAssertEqual(fills.last, try style.color("blue"))
+        XCTAssertEqual(try ValueText.eval("mix('ink', 'blue', 0.25)", scene: s), "'\(blended(ink, blue, 0.25))'")
+        XCTAssertThrowsError(try ValueText.eval("mix('ink', 'gold-ish', 0.25)", scene: s)) { error in
+            XCTAssertTrue("\(error)".contains("`gold-ish` is neither a color of style `\(style.name)` nor a hex color"), "\(error)")
+        }
+    }
+
+    /// The helpers, each at its edges: `remap` is not held and refuses an empty range, `fract` and `ceil` on
+    /// negatives and whole numbers, `pulse` is 1 at its start and 0 at its end, and `stagger` is refused outside an
+    /// `each`, as `spread` is.
+    func testTheHelpersAtTheirEdges() throws {
+        XCTAssertEqual(try number("= remap(5, 0, 10, 100, 200)"), 150)
+        XCTAssertEqual(try number("= remap(0, 0, 10, 100, 200)"), 100)
+        XCTAssertEqual(try number("= remap(10, 0, 10, 100, 200)"), 200)
+        XCTAssertEqual(try number("= remap(15, 0, 10, 100, 200)"), 250, "not held to the range")
+        XCTAssertEqual(try number("= remap(2, 4, 0, 0, 1)"), 0.5, "a range may run downward")
+        XCTAssertEqual(failure("= remap(1, 3, 3, 0, 1)")?.expected, "`remap(x, a, b, c, d)` takes a range `a…b` with two ends, not one: `a` and `b` are both 3")
+        XCTAssertEqual(failure("= remap(1, 2, 3)")?.expected, "`remap(x, a, b, c, d)` takes five numbers, not a number, a number, a number")
+
+        XCTAssertEqual(try number("= fract(2.25)"), 0.25)
+        XCTAssertEqual(try number("= fract(-0.25)"), 0.75, "x − floor(x), so a negative gives what is left up to 1")
+        XCTAssertEqual(try number("= fract(3)"), 0)
+        XCTAssertEqual(try number("= ceil(2.1)"), 3)
+        XCTAssertEqual(try number("= ceil(-2.9)"), -2)
+        XCTAssertEqual(try number("= ceil(4)"), 4)
+
+        XCTAssertEqual(try number("= pulse(1, 1, 2)"), 1, "1 at its start")
+        XCTAssertEqual(try number("= pulse(2.999, 1, 2)"), 1)
+        XCTAssertEqual(try number("= pulse(3, 1, 2)"), 0, "0 at its end")
+        XCTAssertEqual(try number("= pulse(0.999, 1, 2)"), 0)
+        XCTAssertEqual(try number("= pulse(1, 1, 0)"), 0, "a length of 0 is never on")
+        XCTAssertEqual(failure("= pulse(1, 1, -1)")?.expected, "`pulse(x, start, length)` takes a length from 0 up, not -1")
+
+        XCTAssertEqual(try value("= stagger(0.25)", ring(0, 4)), .number(0))
+        XCTAssertEqual(try value("= stagger(0.25)", ring(3, 4)), .number(0.75))
+        XCTAssertEqual(try value("= stagger([10, 5])", ring(2, 4)), .point(20, 10))
+        XCTAssertEqual(failure("= stagger(0.25)")?.expected, "`stagger(gap)` reads `i` and `n`: it is for a value under `each`")
+        XCTAssertEqual(failure("= spread(0, 1)")?.expected, "`spread(a, b)` reads `i` and `n`: it is for a value under `each`", "in the words `spread` uses")
+        XCTAssertEqual(failure("= stagger('a')", ring(1, 2))?.expected, "`stagger(gap)` takes one number or one point, not a word")
+
+        let own = try Bingo.Scope(program: Bingo.Program(parsing: "fn ceil(x) = x * 10"))
+        XCTAssertEqual(try number("= ceil(2.5)", own), 25, "a file's own `fn ceil` wins")
+        for name in ["remap", "fract", "ceil", "pulse", "stagger"] {
+            XCTAssertNotNil(Bingo.functions[name], name)
+            XCTAssertTrue(Bingo.functionOrder.contains(name), name)
+        }
+    }
+
+    func testAWordIsRefusedWhatItCannotDo() throws {
+        XCTAssertEqual(failure("= 'a' + 'b'")?.expected, "values that go together: a word cannot be added to a word")
+        XCTAssertEqual(failure("= 2 * 'b'")?.expected, "values that go together: a number cannot be multiplied by a word")
+        XCTAssertEqual(failure("= [1, 2] - 'b'")?.expected, "values of one kind: a word cannot be taken from a point")
+        XCTAssertEqual(failure("= -'b'")?.expected, "a number or a point to negate, not a word ('b')")
+        XCTAssertEqual(failure("= 'a' < 'b'")?.expected, "numbers for `<`: words are compared by == and != alone")
+        XCTAssertEqual(failure("= 'a' == 1")?.expected, "values of one kind for `==`: a word cannot be compared with a number")
+        XCTAssertEqual(failure("= 'a' != [1, 2]")?.expected, "values of one kind for `!=`: a word cannot be compared with a point")
+        XCTAssertEqual(failure("= 1 == 'a'")?.expected, "values of one kind for `==`: a number cannot be compared with a word")
+        XCTAssertEqual(failure("= [1, 2] < 3")?.expected, "a number for `<`, not a point ([1, 2])", "a point is refused as it was")
+        XCTAssertEqual(failure("= if 1 then 'a' else 2")?.expected, "branches of one kind for `if`: one gives a word, the other a number")
+        XCTAssertEqual(failure("= if 0 then 'a' else [1, 2]")?.expected, "branches of one kind for `if`: one gives a point, the other a word")
+        XCTAssertEqual(failure("= if 0 then join(1) else 2")?.expected, "branches of one kind for `if`: one gives a number, the other a word")
+        let named = try Bingo.Scope(program: Bingo.Program(parsing: "let k = 4"))
+        XCTAssertEqual(failure("= if 1 then 'a' else k", named)?.expected, "branches of one kind for `if`: one gives a word, the other a number")
+        XCTAssertEqual(try value("= if 1 then 'a' else 1 / 0"), .word("a"), "a refusal in the branch not taken is not this formula's")
+        XCTAssertEqual(failure("= sum(k, 2, 'a')")?.expected, "numbers alone or points alone for `sum` to add: with `k` at 0 it gives a word")
+        XCTAssertEqual(failure("= if 'a' then 1 else 2")?.expected, "a number for `if`, not a word ('a')")
+        XCTAssertEqual(failure("= round('a')")?.expected, "`round(x)` takes one number, not a word")
+        XCTAssertEqual(failure("= ['a', 1]")?.expected, "a number for a point's x, not a word ('a')")
+    }
+
+    func testAMomentTakesNoWord() throws {
+        let kept = try Bingo.Kept(text: "= ago(1, 'a')", scope: Bingo.Scope(), path: "test")
+        XCTAssertThrowsError(try kept.evaluate(t: 2, pose: nil, read: { _ in .number(0) }, strict: true, moment: { _ in (pose: nil, read: { _ in .number(0) }, names: [:], place: nil) })) { error in
+            XCTAssertTrue("\(error)".contains("a number or a point from `ago`'s formula, not a word: `ago` takes no word"), "\(error)")
+        }
+    }
+
+    /// What loading `body`, a scene of its own, refuses with.
+    func sceneRefusal(_ body: String, line: UInt = #line) -> String {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("liven-bingo-words-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        do {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            let url = folder.appendingPathComponent("s.liven")
+            try Data(("size = [64, 48]\n\n" + body).utf8).write(to: url)
+            _ = try loadDrawing(scene: url)
+            XCTFail("not refused", line: line)
+        } catch {
+            return "\(error)"
+        }
+        return ""
+    }
+
+    /// The keys that name a thing are written as they stand: a formula on one is refused, and an `each` whose
+    /// formula gives a word is told to name its list as it stands.
+    func testAKeyThatNamesAThingTakesNoFormula() {
+        let rect = "[[shape]]\nkind = \"rect\"\nat = [1, 1]\nsize = [4, 4]\n"
+        for (key, written) in [("id", "id = \"= 'box'\""), ("clip", "clip = \"= 'box'\""), ("trace", "trace = \"= 'box'\""), ("in", "in = \"= 'g'\""), ("on", "on = \"= 'g.part'\"")] {
+            XCTAssertEqual(sceneRefusal(rect + written + "\n"), "`shape[0].\(key)` is `\(written.split(separator: "\"")[1])`: `\(key)` names a thing and is written as it stands, never worked out by a formula")
+        }
+        XCTAssertEqual(sceneRefusal("[[shape]]\nprop = \"= 'tag'\"\nat = [1, 1]\n"), "`shape[0].prop` is `= 'tag'`: `prop` names a thing and is written as it stands, never worked out by a formula")
+        XCTAssertEqual(sceneRefusal("[[shape]]\nkind = \"path\"\nop = \"union\"\nof = [\"a\", \"= 'b'\"]\nat = [1, 1]\nsize = [4, 4]\n"), "`shape[0].of[1]` is `= 'b'`: `of` names a thing and is written as it stands, never worked out by a formula")
+        XCTAssertEqual(sceneRefusal(rect + "move = { at = 0, dur = 1, along = \"= 'track'\" }\n"), "`shape[0].move.along` is `= 'track'`: `along` names a thing and is written as it stands, never worked out by a formula")
+        XCTAssertEqual(sceneRefusal(rect + "behave = [\"bob\", { use = \"= 'bob'\" }]\n"), "`shape[0].behave[1].use` is `= 'bob'`: `behave` names a thing and is written as it stands, never worked out by a formula")
+        XCTAssertEqual(sceneRefusal("[group.g]\nin = \"= 'h'\"\n"), "`group.g.in` is `= 'h'`: `in` names a thing and is written as it stands, never worked out by a formula")
+        XCTAssertEqual(sceneRefusal(rect + "each = \"= 'team'\"\n"), "`shape[0].each` is `= 'team'`, which gives a word ('team'): `each` names a list as it stands, as `each = \"team\"`, or takes a whole number from 1 up")
     }
 
     func testSumTotalsAFormulaOverACount() throws {
@@ -439,6 +650,7 @@ final class BingoTests: XCTestCase {
         XCTAssertTrue(text.contains("let r = 300"))
         for part in ["frame", "pose", "at('"] { XCTAssertTrue(text.contains(part), part) }
         for part in ["physics", "step", "dt", "vel(", "hit(", "overlaps(", "along(", "heading(", "length("] { XCTAssertTrue(text.contains(part), part) }
+        for part in ["words        'text' in quotes", "format(1204, 'count')", "mix('ink', 'blue'", "a key that takes one", "if '$team' == 'red'", "`id`, `in`, `on`, `clip`"] { XCTAssertTrue(text.contains(part), part) }
         // The falling spark it ends with is a formula that reads.
         let spark = try XCTUnwrap(Bingo.listing.last?.components(separatedBy: "at = \"").last?.dropLast(3))
         XCTAssertNoThrow(try Bingo.parse(String(spark)))
@@ -497,7 +709,7 @@ final class BingoTests: XCTestCase {
         XCTAssertTrue(negative.expected.contains("whole number from 0"), negative.description)
         XCTAssertNotNil(failure("= at('x', 0.5)", framed()))
         let bare = try XCTUnwrap(failure("= 'x' + 1", framed()))
-        XCTAssertTrue(bare.expected.contains("a quoted name is a thing's name"), bare.description)
+        XCTAssertEqual(bare.expected, "values that go together: a word cannot be added to a number", "a quoted literal out of a reader's place is a word, which takes no arithmetic")
         let open = try XCTUnwrap(failure("= at('x)", framed()))
         XCTAssertEqual(open.offset, 5)
         XCTAssertEqual(open.expected, "a closing `'`")

@@ -78,5 +78,18 @@ final class ValueTextTests: XCTestCase {
         XCTAssertEqual(ValueText.short(.number(1.23456)), "1.23")
         XCTAssertEqual(ValueText.short(.number(-0.001)), "0")
         XCTAssertEqual(ValueText.short(.point(2, 3.5)), "[2, 3.5]")
+        XCTAssertEqual(ValueText.short(.word("accent")), "'accent'")
+    }
+
+    /// A word is printed in quotes; a scene that reads a thing by a quoted name reads it as before.
+    func testAWord() throws {
+        XCTAssertEqual(try ValueText.eval("= 'accent'"), "'accent'")
+        XCTAssertEqual(try ValueText.eval("join('Score: ', 1204)"), "'Score: 1204'")
+        XCTAssertEqual(try ValueText.eval("= if t > 1 then 'late' else 'early'", at: 1.5), "'late'")
+        XCTAssertTrue(refusal { try ValueText.eval("= 'a' + 1") }.contains("a word cannot be added to a number"))
+        let nudge = try example("nudge.liven")
+        XCTAssertEqual(try ValueText.eval("= if x(at('window-1')) == x(at('window-1')) then 'same' else 'other'", scene: nudge, at: 2), "'same'")
+        let place = try XCTUnwrap(nudge.run(of: .named("window-1"), key: "at")?.value(at: 2))
+        XCTAssertEqual(try ValueText.eval("= at('window-1')", scene: nudge, at: 2), place.description)
     }
 }

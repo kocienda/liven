@@ -1,29 +1,42 @@
+import CoreGraphics
 import Foundation
 
 /// Bingo, the arithmetic a value may be written in: a string that starts with `=` is an expression, worked out when
-/// the file is read. It has numbers and points (`[x, y]`), `+ - * /`, unary minus, parentheses, comparisons,
-/// `if … then … else …`, calls and names, and nothing else: no statements, no assignment, no loops and no strings.
+/// the file is read. It has numbers, points (`[x, y]`) and words (`'accent'`), `+ - * /`, unary minus, parentheses,
+/// comparisons, `if … then … else …`, calls and names, and nothing else: no statements, no assignment and no loops.
 /// A file names its own values and functions in one `bingo` block of `let` and `fn` lines (`Program`); the names a
 /// value may read beside those, `i` and `n` under an `each`, the scene's beats and the frame's size, are its `Scope`.
 public enum Bingo {
-    /// What an expression gives: a number, or a point.
+    /// What an expression gives: a number, a point, or a word. A word is a quoted literal in a value's place, or what
+    /// `join` gives; it is compared by `==` and `!=`, chosen by `if`, and takes no arithmetic.
     public enum Value: Equatable, CustomStringConvertible {
         case number(Double)
         case point(Double, Double)
+        case word(String)
 
-        /// The value as a table holds a value read from a file: a `Double`, or `[Double, Double]`.
+        /// The value as a table holds a value read from a file: a `Double`, `[Double, Double]`, or a `String`.
         public var tomlValue: Any {
             switch self {
             case .number(let d): return d
             case .point(let x, let y): return [x, y]
+            case .word(let s): return s
             }
         }
 
-        /// `a number` or `a point`, for a refusal that names what it was given.
-        var kind: String {
+        /// `a number`, `a point` or `a word`, for a refusal that names what it was given.
+        public var kind: String {
             switch self {
             case .number: return "a number"
             case .point: return "a point"
+            case .word: return "a word"
+            }
+        }
+
+        /// The value as `join` writes it into a word: a number or a point as Bingo writes it, a word as it is.
+        public var text: String {
+            switch self {
+            case .word(let s): return s
+            default: return description
             }
         }
 
@@ -31,6 +44,7 @@ public enum Bingo {
             switch self {
             case .number(let d): return Props.written(d)
             case .point(let x, let y): return "[\(Props.written(x)), \(Props.written(y))]"
+            case .word(let s): return "'\(s)'"
             }
         }
     }
@@ -53,7 +67,8 @@ public enum Bingo {
         indirect enum Kind {
             case number(Double)
             case name(String)
-            /// A thing's name in quotes, `'window-2'`: legal only as a reader's first argument.
+            /// A quoted literal, `'window-2'`: a thing's, a field's or a curve's name where a function reads a name,
+            /// and a word everywhere else.
             case quoted(String)
             case call(String, [Expression])
             case point(Expression, Expression)
@@ -183,7 +198,6 @@ public enum Bingo {
                 var j = i + 1
                 while j < chars.count, chars[j] != c, chars[j] != "\n", chars[j] != "\r" { j += 1 }
                 guard j < chars.count, chars[j] == c else { throw Failure(offset: at, expected: "a closing `\(c)`") }
-                guard j > i + 1 else { throw Failure(offset: at, expected: "a thing's name between the quotes") }
                 out.append(Token(kind: .quoted(String(chars[(i + 1)..<j])), offset: at))
                 i = j + 1
                 continue
@@ -636,15 +650,19 @@ public enum Bingo {
         /// The lists the list functions read, by name: the scene's data, or a prop's list params. A list is never a
         /// value; only `count`, `item`, `total`, `most`, `least` and `column` read one.
         public var lists: [String: DataList] = [:]
+        /// The style a color word is read in, as a paint key reads it: a role of its palette, with Carved's under it.
+        /// Nil where no scene is read, where `mix` takes hex colors alone.
+        public var style: Style? = nil
 
         public init(program: Program = Program(), each: (i: Int, n: Int)? = nil, beats: [String: Double] = [:],
-                    frame: (w: Double, h: Double)? = nil, missing: ((String) -> Double?)? = nil, lists: [String: DataList] = [:]) {
+                    frame: (w: Double, h: Double)? = nil, missing: ((String) -> Double?)? = nil, lists: [String: DataList] = [:], style: Style? = nil) {
             self.program = program
             self.each = each
             self.beats = beats
             self.frame = frame
             self.missing = missing
             self.lists = lists
+            self.style = style
         }
 
         /// The value names in scope, sorted, as a refusal of an unknown one lists them.
@@ -968,19 +986,31 @@ public enum Bingo {
                 return .number(d)
             case .name(let s):
                 return try name(s, at: e.offset)
-            case .quoted:
-                throw Failure(offset: e.offset, expected: "a value: a quoted name is a thing's name, read by at, size, tilt, land or leave, a field's name, read by column, or a curve's name, read by ease")
+            case .quoted(let s):
+                return .word(s)
             case .point(let x, let y):
                 return try finite(.point(try number(x, "a point's x"), try number(y, "a point's y")), at: e.offset)
             case .negate(let a):
                 switch try value(a) {
                 case .number(let d): return .number(-d)
                 case .point(let x, let y): return .point(-x, -y)
+                case .word(let s): throw Failure(offset: e.offset, expected: "a number or a point to negate, not a word ('\(s)')")
                 }
             case .binary(let op, let a, let b):
                 return try finite(try Bingo.arithmetic(op, try value(a), try value(b), at: e.offset), at: e.offset)
             case .compare(let op, let a, let b):
-                let l = try number(a, "`\(op)`"), r = try number(b, "`\(op)`")
+                let lv = try value(a), rv = try value(b)
+                if case .word(let l) = lv, case .word(let r) = rv {
+                    guard op == "==" || op == "!=" else {
+                        throw Failure(offset: e.offset, expected: "numbers for `\(op)`: words are compared by == and != alone")
+                    }
+                    return .number((l == r) == (op == "==") ? 1 : 0)
+                }
+                if case .word = lv, case .number = rv { throw Failure(offset: e.offset, expected: "values of one kind for `\(op)`: a word cannot be compared with a number") }
+                if case .word = lv, case .point = rv { throw Failure(offset: e.offset, expected: "values of one kind for `\(op)`: a word cannot be compared with a point") }
+                if case .word = rv { throw Failure(offset: e.offset, expected: "values of one kind for `\(op)`: \(lv.kind) cannot be compared with a word") }
+                guard case .number(let l) = lv else { throw Failure(offset: a.offset, expected: "a number for `\(op)`, not \(lv.kind) (\(lv))") }
+                guard case .number(let r) = rv else { throw Failure(offset: b.offset, expected: "a number for `\(op)`, not \(rv.kind) (\(rv))") }
                 let yes: Bool
                 switch op {
                 case "<": yes = l < r
@@ -992,13 +1022,31 @@ public enum Bingo {
                 }
                 return .number(yes ? 1 : 0)
             case .choose(let c, let a, let b):
-                return try number(c, "`if`") != 0 ? value(a) : value(b)
+                let yes = try number(c, "`if`") != 0
+                let taken = try value(yes ? a : b)
+                try sameKind(taken, other: yes ? b : a, at: e.offset)
+                return taken
             case .call(let f, let args):
                 return try finite(try call(f, args, at: e.offset), at: e.offset)
             case .total(let k, let count, let body):
                 return try finite(try total(k, count, body, at: e.offset), at: e.offset)
             case .moment(let back, let when, let body):
                 return try finite(try moment(back, when, body, at: e.offset), at: e.offset)
+            }
+        }
+
+        /// An `if`'s two branches give one kind. The branch taken was worked out; when it gave a word, the other is
+        /// worked out too, to learn its kind, and a refusal inside it is not this formula's to report; when it gave a
+        /// number or a point, the other is read for the shape of a word, so no formula that was numbers alone before
+        /// words existed is worked out further than it was.
+        mutating func sameKind(_ taken: Value, other: Expression, at offset: Int) throws {
+            if case .word = taken {
+                guard let v = try? value(other) else { return }
+                if case .word = v { return }
+                throw Failure(offset: offset, expected: "branches of one kind for `if`: one gives a word, the other \(v.kind)")
+            }
+            if Bingo.givesWord(other, scope.program) {
+                throw Failure(offset: offset, expected: "branches of one kind for `if`: one gives \(taken.kind), the other a word")
             }
         }
 
@@ -1070,6 +1118,7 @@ public enum Bingo {
             if Bingo.listFunctions.contains(f) { return try listCall(f, args, at: offset) }
             if Bingo.outlineReaders.contains(f) { return try readOutline(f, args, at: offset) }
             if f == "ease" { return try ease(args, at: offset) }
+            if f == "format" { return try format(args, at: offset) }
             if f == "sum" {
                 throw Failure(offset: offset, expected: "`sum(k, count, formula)` takes an index's name, a count and a formula, as `sum(k, n, at('boid', k))`")
             }
@@ -1101,6 +1150,9 @@ public enum Bingo {
             for j in 0..<Int(c) {
                 inner.params[k] = .number(Double(j))
                 let v = try inner.value(body)
+                if case .word = v {
+                    throw Failure(offset: offset, expected: "numbers alone or points alone for `sum` to add: with `\(k)` at \(j) it gives a word")
+                }
                 switch (out, v) {
                 case (nil, _): out = v
                 case (.number(let a)?, .number(let b)): out = .number(a + b)
@@ -1132,7 +1184,11 @@ public enum Bingo {
             var s = scope
             s.now = then
             var inner = Context(scope: s, params: params, paramNames: paramNames, active: active)
-            return try inner.value(body)
+            let v = try inner.value(body)
+            if case .word = v {
+                throw Failure(offset: offset, expected: "a number or a point from `\(form)`'s formula, not a word: `\(form)` takes no word")
+            }
+            return v
         }
 
         /// A list argument, read before any value is worked out, as `ease`'s curve is: a list's name, a `let` whose
@@ -1241,10 +1297,28 @@ public enum Bingo {
             return .number(curve.value(f))
         }
 
+        /// `format(x, 'name')`: the number `x` written as a word in the format `name` names. The name is in quotes and
+        /// read here, before any value is worked out, as `ease`'s curve is.
+        mutating func format(_ args: [Expression], at offset: Int) throws -> Value {
+            let signature = Bingo.functions["format"]!.signature
+            let names = Bingo.formats.map { "`\($0)`" }.joined(separator: ", ")
+            guard args.count == 2, case .quoted(let name) = args[1].kind else {
+                throw Failure(offset: offset, expected: "`\(signature)` takes a number and a format's name in quotes, as `format(score, 'count')` (the names: \(names))")
+            }
+            guard Bingo.formats.contains(name) else {
+                throw Failure(offset: offset, expected: "`\(signature)`: no format `\(name)` (there are: \(names))")
+            }
+            let v = try value(args[0])
+            guard case .number(let x) = v else {
+                throw Failure(offset: offset, expected: "`\(signature)` takes a number to write, not \(v.kind) (\(v))")
+            }
+            return .word(Bingo.formatted(x, name))
+        }
+
         /// A two-name reader's call, `hit('a', 'b')` or `overlaps('a', ka, 'b', kb)`, checked and handed to the frame's
         /// `read` with both things.
         mutating func readPair(_ f: String, _ args: [Expression], at offset: Int) throws -> Value {
-            guard let two = Bingo.pair(args) else {
+            guard let two = Bingo.pair(args), !two.contains(where: { $0.name.isEmpty }) else {
                 throw Failure(offset: offset, expected: "`\(f)('a', ka, 'b', kb)` takes two things' names in quotes, each with an optional copy, as `\(f)('ball', 'floor')`")
             }
             guard let now = scope.now else { throw Failure(offset: offset, expected: Bingo.readInEachFrame("`\(f)(…)`")) }
@@ -1268,7 +1342,7 @@ public enum Bingo {
 
         /// A reader's call, `at('x')` or `at('x', k)`, checked and handed to the frame's `read` (Spec S02).
         mutating func read(_ f: String, _ args: [Expression], at offset: Int) throws -> Value {
-            guard let first = args.first, case .quoted(let name) = first.kind else {
+            guard let first = args.first, case .quoted(let name) = first.kind, !name.isEmpty else {
                 throw Failure(offset: offset, expected: "`\(f)(name)` takes a thing's name in quotes first, as `\(f)('flash')`")
             }
             guard args.count <= 2 else {
@@ -1323,6 +1397,20 @@ public enum Bingo {
             } catch {
                 throw Failure(offset: offset, expected: "\(error)")
             }
+        }
+    }
+
+    /// Whether `e` is written in the shape of a word: a quoted literal, a call to the built-in `join`, or an `if`
+    /// with such a branch. Read without working anything out, for the `if` whose taken branch is not a word.
+    static func givesWord(_ e: Expression, _ program: Program) -> Bool {
+        switch e.kind {
+        case .quoted: return true
+        case .call(let f, let args):
+            guard program.functions[f] == nil else { return false }
+            if f == "join" || f == "format" { return true }
+            return f == "mix" && args.count == 3 && (givesWord(args[0], program) || givesWord(args[1], program))
+        case .choose(_, let a, let b): return givesWord(a, program) || givesWord(b, program)
+        default: return false
         }
     }
 
@@ -1425,6 +1513,71 @@ public enum Bingo {
         }
     }
 
+    /// The format names `format` takes, in the order a refusal lists them.
+    static let formats = ["count", "percent", "whole", "fixed1", "fixed2"]
+
+    /// `x` written in the format `name`, with a comma for thousands and a point for decimals whatever the Mac's
+    /// region: `count` rounded with thousands (`1,204`), `percent` times 100 rounded with a `%`, `whole` rounded
+    /// with no separator, `fixed1` and `fixed2` to one and two decimals. A negative number starts with `-`, and a
+    /// number that rounds to zero has no sign.
+    static func formatted(_ x: Double, _ name: String) -> String {
+        let value = name == "percent" ? x * 100 : x
+        let places = name == "fixed1" ? 1 : name == "fixed2" ? 2 : 0
+        var scale = 1.0
+        for _ in 0..<places { scale *= 10 }
+        let r = (abs(value) * scale).rounded(.toNearestOrAwayFromZero)
+        var digits: String
+        if r < 9e15 {
+            digits = String(Int64(r))
+        } else {
+            digits = String(format: "%.0f", r)
+        }
+        if places > 0 {
+            while digits.count <= places { digits = "0" + digits }
+            digits.insert(".", at: digits.index(digits.endIndex, offsetBy: -places))
+        }
+        if name == "count" {
+            var grouped = ""
+            for (k, c) in digits.reversed().enumerated() {
+                if k > 0, k % 3 == 0 { grouped.append(",") }
+                grouped.append(c)
+            }
+            digits = String(grouped.reversed())
+        }
+        let sign = value < 0 && r > 0 ? "-" : ""
+        return sign + digits + (name == "percent" ? "%" : "")
+    }
+
+    /// A color word as a paint key reads it: a hex color, or a role of the scope's style, Carved's under its own.
+    static func color(_ word: String, _ scope: Scope) throws -> CGColor {
+        if word.hasPrefix("#") {
+            let digits = word.dropFirst()
+            guard digits.count == 6 || digits.count == 8, digits.allSatisfy(\.isHexDigit) else {
+                throw Refusal(text: "takes two colors and a number, and `\(word)` is no hex color: write it `#rrggbb` or `#rrggbbaa`")
+            }
+            return rgb(word)
+        }
+        guard let style = scope.style else {
+            throw Refusal(text: "reads the color `\(word)` in a scene's style, and there is none here: give a scene, or write the color in hex, as `#e05a3a`")
+        }
+        guard style.has(word) else {
+            let roles = style.palette.keys.sorted().joined(separator: ", ")
+            throw Refusal(text: "takes two colors and a number, and `\(word)` is neither a color of style `\(style.name)` nor a hex color (it has: \(roles))")
+        }
+        do {
+            return rgb(try style.hex(word))
+        } catch let e as LivenError {
+            throw Refusal(text: "takes two colors and a number: \(e.description)")
+        }
+    }
+
+    /// A color written as a word: `#rrggbb`, or `#rrggbbaa` when it is not opaque.
+    static func hexWord(_ c: CGColor) -> String {
+        let k = Ink.components(c).map { Int((Swift.min(Swift.max($0, 0), 1) * 255).rounded()) }
+        let rgb = String(format: "#%02x%02x%02x", k[0], k[1], k[2])
+        return k[3] == 255 ? rgb : rgb + String(format: "%02x", k[3])
+    }
+
     /// The SplitMix64 finalizer [P11].
     static func splitmix64(_ x: UInt64) -> UInt64 {
         var z = x &+ 0x9E37_79B9_7F4A_7C15
@@ -1469,6 +1622,15 @@ public enum Bingo {
                 guard n > 1 else { return first }
                 return mix(v[0], v[1], Double(i) / Double(n - 1))!
             }),
+            ("stagger", Function(signature: "stagger(gap)", gives: "`i × gap` over the copies of an `each`: 0 for the first, then a `gap` more for each; a number or a point") { v, scope in
+                let (i, _) = try each("stagger", scope)
+                guard v.count == 1 else { throw Refusal(text: "takes one number or one point, not \(described(v))") }
+                switch v[0] {
+                case .number(let g): return .number(Double(i) * g)
+                case .point(let x, let y): return .point(Double(i) * x, Double(i) * y)
+                case .word: throw Refusal(text: "takes one number or one point, not \(described(v))")
+                }
+            }),
             ("grid", Function(signature: "grid(cols, gap)", gives: "the `i`th cell's point, `cols` to a row, `gap` a number or a point") { v, scope in
                 let (i, _) = try each("grid", scope)
                 guard v.count == 2, case .number(let cols) = v[0] else { throw Refusal(text: "takes a whole number and a number or a point, not \(described(v))") }
@@ -1477,6 +1639,7 @@ public enum Bingo {
                 switch v[1] {
                 case .number(let g): (gx, gy) = (g, g)
                 case .point(let x, let y): (gx, gy) = (x, y)
+                case .word: throw Refusal(text: "takes a whole number and a number or a point, not \(described(v))")
                 }
                 let c = Int(cols)
                 return .point(Double(i % c) * gx, Double(i / c) * gy)
@@ -1495,6 +1658,10 @@ public enum Bingo {
             ("ease", Function(signature: "ease('name', f)", gives: "a named curve's value at `f`, held from 0 to 1; the names `liven curves` lists") { _, _ in
                 throw Refusal(text: "takes a curve's name in quotes and a number")
             }),
+            // `format` takes a format's name in quotes, read as `ease`'s is (`Context.format`).
+            ("format", Function(signature: "format(x, 'name')", gives: "the number `x` as a word: `count` (1,204), `percent` (times 100, with %), `whole` (rounded), `fixed1` and `fixed2` (one and two decimals)") { _, _ in
+                throw Refusal(text: "takes a number and a format's name in quotes")
+            }),
             // The list functions take a list, which is not a value, so `Context.call` reads them before any value
             // is worked out (`Context.listCall`); their rows are here for the listing and the names a refusal offers.
             ("count", Function(signature: "count(list)", gives: "the number of items or rows of a list") { _, _ in throw Refusal(text: "takes a list's name") }),
@@ -1508,6 +1675,18 @@ public enum Bingo {
             one("abs", "the number without its sign") { Swift.abs($0) },
             one("round", "the nearest whole number, halves away from zero") { $0.rounded() },
             one("floor", "the whole number at or below") { $0.rounded(.down) },
+            one("ceil", "the whole number at or above") { $0.rounded(.up) },
+            one("fract", "the part of a number past the whole number at or below it, `x − floor(x)`, from 0 up to 1") { $0 - $0.rounded(.down) },
+            ("remap", Function(signature: "remap(x, a, b, c, d)", gives: "`x` carried from the range `a…b` to `c…d`, not held to it") { v, _ in
+                let n = try numbers(v, 5, "five numbers")
+                guard n[1] != n[2] else { throw Refusal(text: "takes a range `a…b` with two ends, not one: `a` and `b` are both \(Props.written(n[1]))") }
+                return .number(n[3] + (n[0] - n[1]) / (n[2] - n[1]) * (n[4] - n[3]))
+            }),
+            ("pulse", Function(signature: "pulse(x, start, length)", gives: "1 from `start` up to but not at `start + length`, 0 elsewhere") { v, _ in
+                let n = try numbers(v, 3, "three numbers")
+                guard n[2] >= 0 else { throw Refusal(text: "takes a length from 0 up, not \(Props.written(n[2]))") }
+                return .number(n[0] >= n[1] && n[0] < n[1] + n[2] ? 1 : 0)
+            }),
             one("sqrt", "the square root of a number from 0 up") { x in
                 guard x >= 0 else { throw Refusal(text: "takes a number from 0 up, not \(Props.written(x))") }
                 return x.squareRoot()
@@ -1560,11 +1739,26 @@ public enum Bingo {
                 guard v.count >= 2 else { throw Refusal(text: "takes two or more numbers, not \(described(v))") }
                 return .number(try numbers(v, nil, "two or more numbers").max()!)
             }),
-            ("mix", Function(signature: "mix(a, b, f)", gives: "`a + (b − a)·f`, for two numbers or two points") { v, _ in
+            ("mix", Function(signature: "mix(a, b, f)", gives: "`a + (b − a)·f`, for two numbers or two points; for two colors, a role or hex each, the color `f` of the way from `a` to `b`, as a word in hex") { v, scope in
+                if v.count == 3, case .number(let f) = v[2] {
+                    switch (v[0], v[1]) {
+                    case (.word(let a), .word(let b)):
+                        let from = try color(a, scope), to = try color(b, scope)
+                        return .word(hexWord(Ink.mix(from, to, f)))
+                    case (.word, _), (_, .word):
+                        let other = v[0].kind == "a word" ? v[1] : v[0]
+                        throw Refusal(text: "takes two values that go together and a number: a word cannot be mixed with \(other.kind)")
+                    default: break
+                    }
+                }
                 guard v.count == 3, case .number(let f) = v[2], let m = mix(v[0], v[1], f) else {
                     throw Refusal(text: "takes two numbers or two points and a number, not \(described(v))")
                 }
                 return m
+            }),
+            ("join", Function(signature: "join(a, b, …)", gives: "one word of its values in order, a number or a point written as Bingo writes it") { v, _ in
+                guard !v.isEmpty else { throw Refusal(text: "takes one value or more, not nothing") }
+                return .word(v.map(\.text).joined())
             }),
             ("clamp", Function(signature: "clamp(x, lo, hi)", gives: "`x`, held from `lo` to `hi`") { v, _ in
                 let n = try numbers(v, 3, "three numbers")
@@ -1575,9 +1769,9 @@ public enum Bingo {
     }()
 
     /// The order `liven bingo` lists the functions in, Table T02's.
-    static let functionOrder = ["polar", "turn", "spread", "grid", "rand", "sin", "cos", "abs", "min", "max", "mix", "clamp", "round", "floor", "sqrt", "exp", "len",
-                                "x", "y", "angle", "unit", "dot", "dist", "smooth", "mod", "pow", "sign", "noise", "ease",
-                                "count", "item", "total", "most", "least", "column"]
+    static let functionOrder = ["polar", "turn", "spread", "stagger", "grid", "rand", "sin", "cos", "abs", "min", "max", "mix", "clamp", "remap", "round", "floor", "ceil", "fract", "sqrt", "exp", "len",
+                                "x", "y", "angle", "unit", "dot", "dist", "smooth", "pulse", "mod", "pow", "sign", "noise", "ease",
+                                "join", "format", "count", "item", "total", "most", "least", "column"]
 
     // MARK: - The listing
 
@@ -1590,6 +1784,7 @@ public enum Bingo {
             "Grammar:",
             "  numbers      12, 0.5, .5, 1e-05",
             "  points       [x, y], which add, subtract, and scale by a number",
+            "  words        'text' in quotes, compared by == and != alone; a word is no number, so it adds to nothing",
             "  operators    + - * /, unary -, parentheses",
             "  comparisons  < <= > >= == !=, giving 1 or 0",
             "  choice       if <cond> then <a> else <b>, a cond not 0 is true",
@@ -1618,6 +1813,14 @@ public enum Bingo {
         }
         lines += [
             "  ease's first value is a curve's name in quotes, as `ease('out-cubic', t / 2)`; a spring or a bezier has no spelling here.",
+            "  format's second value is a format's name in quotes: `format(1204, 'count')` is '1,204', whatever the Mac's region.",
+            "  mix of two colors, each a role of the style's palette or a hex color, is a hex color: `mix('ink', 'blue', i / (n - 1))`.",
+            "",
+            "Words: a formula that gives a word lands on a key that takes one, worked out when the file is read, so each copy may",
+            "  have its own: `color`, `stroke`, `text`, `font`, `case`, `kind`, a draw's `pen`, an act's `ease`, a prop's `with`.",
+            "  `text = \"= join('Score: ', format(score, 'count'))\"`, `color = \"= if mod(i, 2) == 0 then 'blue' else 'ink'\"`.",
+            "  A key that names a thing is written as it stands, never by a formula: `id`, `in`, `on`, `clip`, `trace`, `prop`,",
+            "  `of`, a move's `along`, `behave`. A row's word reaches a formula in quotes: `if '$team' == 'red' then 1 else 0`.",
             "",
             "each = n on a [[shape]] or a group makes n copies of it, with i from 0 to n - 1; an `id` names them",
             "  <id>-1 to <id>-n, and they take consecutive places in the draw order and in `index`.",

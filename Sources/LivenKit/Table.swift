@@ -17,11 +17,11 @@ public struct Table {
 
     func here(_ key: String) -> String { path.isEmpty ? "`\(key)`" : "`\(path).\(key)`" }
 
-    /// What a refusal of `key` adds where its value was worked out: `: it is written <text>, which gives <value>`.
-    /// Empty where the value was written as it stands.
+    /// What a refusal of `key` adds where its value was worked out: `: it is written <text>, which gives <kind>
+    /// (<value>)`, the kind a word, a number or a point. Empty where the value was written as it stands.
     func note(_ key: String) -> String {
         guard let w = written[key], !(w is [String: Any]), !((w as? [Any])?.allSatisfy({ $0 is [String: Any] }) ?? false) else { return "" }
-        return ": it is written \(BingoValues.shown(w)), which gives \(BingoValues.shown(values[key] as Any))"
+        return ": it is written \(BingoValues.shown(w)), which gives \(BingoValues.given(values[key] as Any))"
     }
 
     public func has(_ key: String) -> Bool { values[key] != nil }
@@ -42,7 +42,7 @@ public struct Table {
 
     public func string(_ key: String) throws -> String? {
         guard let v = values[key] else { return nil }
-        guard let s = v as? String else { throw LivenError("\(here(key)) must be a string" + note(key)) }
+        guard let s = v as? String else { throw LivenError("\(here(key)) must be \(note(key).isEmpty ? "a string" : "a word")" + note(key)) }
         return s
     }
 

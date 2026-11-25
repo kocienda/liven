@@ -337,14 +337,14 @@ public final class MotionCatalog {
     /// where the use is and which move it is. `time` reads the use's `at` through the scene's beats; a `leave`
     /// with no `at` is at `snap`, and refused where there is none.
     func expand(_ use: Any, key: String, index: Int?, at path: String, address: SceneFile.Address?, frame: (w: Double, h: Double), snap: Double?,
-                time: (Table, String) throws -> Double?) throws -> (act: String, table: Table, named: MoveUse) {
+                time: (Table, String) throws -> Double?, written: [String: Any] = [:]) throws -> (act: String, table: Table, named: MoveUse) {
         let u: Table
         let name: String
         if let s = use as? String {
             u = Table([:], path: path)
             name = s
         } else if let d = use as? [String: Any], let s = d["move"] as? String {
-            u = Table(d, path: path)
+            u = Table(d, path: path, written: written)
             name = s
         } else {
             throw LivenError("`\(path)` is a move's name, or a table with `move`")
@@ -369,7 +369,14 @@ public final class MotionCatalog {
         }
         let dur = try u.number("dur", or: move.dur)
         guard dur > 0 else { throw LivenError("\(u.here("dur")) is more than 0: its seconds") }
-        if u.has("ease") { _ = try Curve.read(u.values["ease"], at: "\(path).ease") }
+        if u.has("ease") {
+            do {
+                _ = try Curve.read(u.values["ease"], at: "\(path).ease")
+            } catch let e as LivenError where !u.note("ease").isEmpty {
+                // A formula that gave no curve says what it gave.
+                throw LivenError(e.description + u.note("ease"))
+            }
+        }
         let ease = u.values["ease"] ?? move.ease ?? move.defaultEase
 
         var params = move.params

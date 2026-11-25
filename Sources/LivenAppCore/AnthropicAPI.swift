@@ -115,7 +115,7 @@ public enum AnthropicAPI {
         ],
         [
             "name": "evaluate_formula",
-            "description": "Work one Bingo formula out against the scene as it stands, its last change that read, and answer with its value, a number or a point, as `liven bingo --eval` prints it; a formula that breaks is answered with where and why, as the checker says it. The scene's `bingo` block, beats and things are in scope. Changes nothing.",
+            "description": "Work one Bingo formula out against the scene as it stands, its last change that read, and answer with its value, a number, a point or a word in quotes, as `liven bingo --eval` prints it; a formula that breaks is answered with where and why, as the checker says it. The scene's `bingo` block, beats and things are in scope. Changes nothing.",
             "input_schema": [
                 "type": "object",
                 "properties": [

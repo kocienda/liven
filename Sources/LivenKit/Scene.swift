@@ -402,7 +402,7 @@ public final class Scene: Drawing {
         scope = read?.scope ?? {
             let written = Set(((file.values["beats"] as? [String: Any]) ?? [:]).keys)
             let shared = (try? env.sharedProgram()).flatMap { try? Bingo.Program().over($0, leaving: written) } ?? Bingo.Program()
-            return Bingo.Scope(program: shared, frame: (env.width, env.height), lists: env.data.lists)
+            return Bingo.Scope(program: shared, frame: (env.width, env.height), lists: env.data.lists, style: env.style)
         }()
         var beats: [String: Double] = [:]
         if let b = try t.table("beats") {
@@ -433,13 +433,23 @@ public final class Scene: Drawing {
         let motion = env.style.motion
 
         // The acts a shape and a group share, read by one piece of code each.
-        func ease(_ t: Table) throws -> Curve? { try Curve.read(t.values["ease"], at: t.path.isEmpty ? "ease" : "\(t.path).ease") }
+        func ease(_ t: Table) throws -> Curve? {
+            do {
+                return try Curve.read(t.values["ease"], at: t.path.isEmpty ? "ease" : "\(t.path).ease")
+            } catch let e as LivenError where !t.note("ease").isEmpty {
+                // A formula that gave no curve says what it gave.
+                throw LivenError(e.description + t.note("ease"))
+            }
+        }
         /// A named move's use, worked out into a table holding the act it becomes; a folder's move file is then
         /// among the files the drawing was made from.
         func expand(_ use: Any, key: String, index: Int?, in s: Table, base: SceneFile.Address?) throws -> (table: Table, named: MoveUse) {
             let path = (s.path.isEmpty ? key : "\(s.path).\(key)") + (index.map { "[\($0)]" } ?? "")
             let address = base.map { SceneFile.Address($0.steps + [.key(key)] + (index.map { [.index($0)] } ?? [])) }
-            let e = try env.catalog.expand(use, key: key, index: index, at: path, address: address, frame: (env.width, env.height), snap: beats["snap"], time: time)
+            // What the use was written as where a formula gave one of its values, so a refusal can quote it.
+            let written = index.map { k in (s.written[key] as? [Any]).flatMap { k < $0.count ? $0[k] : nil } } ?? s.written[key]
+            let e = try env.catalog.expand(use, key: key, index: index, at: path, address: address, frame: (env.width, env.height), snap: beats["snap"], time: time,
+                                           written: written as? [String: Any] ?? [:])
             if let name = (use as? String) ?? ((use as? [String: Any])?["move"] as? String), let file = try env.catalog.move(named: name)?.source, !env.sources.contains(file) {
                 env.sources.append(file)
             }
@@ -608,10 +618,14 @@ public final class Scene: Drawing {
             case let list as [Any]: written = list.enumerated().map { ($1, $0) }
             case let one?: written = [(one, nil)]
             }
+            let worked = s.written["draw"]
             for (value, index) in written {
                 guard let d = value as? [String: Any] else { throw LivenError("\(s.here("draw")) must be a table or a list of them") }
                 let address = base.map { SceneFile.Address($0.steps + [.key("draw")] + (index.map { [.index($0)] } ?? [])) }
-                entries.append((Table(d, path: (s.path.isEmpty ? "draw" : "\(s.path).draw") + (index.map { "[\($0)]" } ?? "")), "draw", address, nil))
+                // What was written where a formula gave a value, so a refusal can quote it.
+                let w: [String: Any]?
+                if let index { w = (worked as? [Any]).flatMap { index < $0.count ? $0[index] as? [String: Any] : nil } } else { w = worked as? [String: Any] }
+                entries.append((Table(d, path: (s.path.isEmpty ? "draw" : "\(s.path).draw") + (index.map { "[\($0)]" } ?? ""), written: w ?? [:]), "draw", address, nil))
             }
             for key in ["enter", "leave"] where try drawUse(s, key) {
                 let (t, named) = try expand(s.values[key]!, key: key, index: nil, in: s, base: base)
