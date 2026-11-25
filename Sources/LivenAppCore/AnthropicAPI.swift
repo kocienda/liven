@@ -273,6 +273,8 @@ public enum AnthropicAPI {
             \(ClaudeCode.casting)
             To take a member of Shared, call take_member with its name.
             To make a member, call write_member with its name and the whole prop file, which writes `props/<name>.toml` beside the scene; to draw it standing alone, call draw_prop with its name and `ground` `day`, then `night`, and look at both.
+
+            \(ClaudeCode.arrangingStates)
             \(ClaudeCode.withholding(withheld, choreographies: choreographies).map { "\n\($0)\n" } ?? "")
             After each change the app reads the scene with the engine and answers with the checker's summary, or with the engine's error and its line; a change that does not read is not saved, so mend it and try again.
 

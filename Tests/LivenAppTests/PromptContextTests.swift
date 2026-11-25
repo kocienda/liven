@@ -31,6 +31,33 @@ final class PromptContextTests: XCTestCase {
         XCTAssertTrue(context.lines(picture: .file(file)).last!.contains("`/tmp/Liven/abc/canvas-1.png`. Read it"))
     }
 
+    /// A prompt sent while a state is chosen says which state the canvas shows, and that the frame is its picture,
+    /// in place of the playhead; at Rest nothing of a state is said.
+    func testAPromptInAStateSaysWhichStateIsShowing() {
+        let context = PromptContext(time: 0, selection: ["shape[0]"], state: "focus")
+        let lines = context.lines(picture: .attached)
+        XCTAssertFalse(lines.contains { $0.hasPrefix("The playhead") }, "\(lines)")
+        XCTAssertTrue(lines[0].hasPrefix("The canvas shows the state `focus`, chosen in the State control"), lines[0])
+        XCTAssertTrue(lines[0].contains("goes in `[state.focus]`"), lines[0])
+        XCTAssertEqual(lines.last, "The image is the canvas showing the state `focus`, drawn as the scene stands now.")
+        let file = URL(fileURLWithPath: "/tmp/Liven/abc/canvas-1.png")
+        XCTAssertTrue(context.lines(picture: .file(file)).last!.hasPrefix("A picture of the canvas showing the state `focus`"))
+        let rest = PromptContext(time: 0, selection: ["shape[0]"])
+        XCTAssertFalse(rest.lines(picture: .attached).joined().contains("state"))
+        XCTAssertNotEqual(context, rest)
+    }
+
+    func testBothConnectionsAreToldAStateCanBeArrangedOnTheCanvas() {
+        let scene = URL(fileURLWithPath: "/tmp/card.liven")
+        let checker = URL(fileURLWithPath: "/Applications/Liven.app/Contents/Resources/liven")
+        let code = ClaudeCode.systemPrompt(scene: scene, reference: nil, checker: checker, pictures: URL(fileURLWithPath: "/tmp/pics"))
+        let api = AnthropicAPI.system(reference: nil).compactMap { $0["text"] as? String }.joined()
+        for said in [code, api] {
+            XCTAssertTrue(said.contains(ClaudeCode.arrangingStates))
+            XCTAssertTrue(said.contains("arrange it on the canvas"))
+        }
+    }
+
     func testTheCastListIsOneLineAMemberOfBothKindsAndBothParts() throws {
         let scratch = FileManager.default.temporaryDirectory.appendingPathComponent("liven-cast-list-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: scratch) }

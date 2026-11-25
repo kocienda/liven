@@ -132,7 +132,7 @@ import LivenKit
             guard let ctx, let one = ctx.one, let rest = (ctx.document?.scene?.drawing as? Scene)?.rest(at: one) else { return }
             ctx.edit(Measuring.setPivot(name, of: one, rest: rest))
         }))
-        let rotate = PaneStack("Rotate", [turn, angleKey, skew] + (shape ? [pivot] : []))
+        let rotate = PaneStack("Rotate", [turn, angleKey, skew] + (shape ? [ctx.held(pivot, StateFields.allows(.pivot))] : []))
         let clip = LabelRow("Clip", NamesChoice(width: ShapePane.control, none: "None", names: { [weak ctx] in
             guard let ctx, let file = ctx.file else { return [] }
             return FieldValue.outlines(in: file, except: ctx.one)
@@ -154,11 +154,14 @@ import LivenKit
         let opacityField = ValueField(in: 0...1, step: 0.05, fraction: 2, get: opacityNow, set: setOpacity)
         opacityField.isDefault = { [weak ctx] in ctx?.written("opacity") == nil }
         let opacity = SliderRow("Opacity", field: opacityField, in: 0...1, get: opacityNow, set: setOpacity)
-        let framed = frameSection(ctx)
+        let framed = frameSection(ctx).map { ctx.held($0, StateFields.allows(.frame)) }
+        ctx.held(clip, StateFields.allows(.clip))
+        ctx.held(trace, StateFields.allows(.trace))
         guard shape else {
             // A group clips its shapes as a shape clips itself; a prop's use is placed and not clipped here.
             let group = ctx.one?.steps.first == .key("group")
-            return [position, size, rotate, PaneStack(nil, [opacity] + (group ? [clip, trace] : []))] + clockSection(ctx) + framed
+            return [position, size, rotate, PaneStack(nil, [opacity] + (group ? [clip, trace] : []))]
+                + clockSection(ctx).map { ctx.held($0, StateFields.allows(.clock)) } + framed
         }
 
         let shadow = Check("Shadow", get: { [weak ctx] in
@@ -168,6 +171,7 @@ import LivenKit
             guard let ctx, let one = ctx.one else { return }
             ctx.edit(Measuring.setShadow(on, of: one))
         })
+        ctx.held(shadow, StateFields.allows(.shadow))
         func placed(_ label: String, _ which: @escaping ((in: String?, on: String?)) -> String?) -> PlainRow {
             PlainRow(label) { [weak ctx] in
                 guard let ctx, let one = ctx.one, let file = ctx.file else { return nil }

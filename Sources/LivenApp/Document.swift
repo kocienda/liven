@@ -23,6 +23,17 @@ import UniformTypeIdentifiers
 final class Document: NSDocument {
     /// The last scene that opened. A later read that fails leaves it here, so the window keeps its picture.
     private(set) var scene: LoadedScene?
+    /// The state the canvas shows, nil for the scene in time (`StateChoice`), and that state's picture drawn from
+    /// the scene as it stands, with no timing, as `liven still --state` draws it. Both follow every new scene: a
+    /// state the file no longer writes leaves the canvas on Rest.
+    private(set) var state: String?
+    private(set) var picture: Drawing?
+    /// The scene as it stands in the chosen state for the hand: the file with the state's values on its things' own
+    /// keys (`StateEditing.shown`), drawn as it stands. Gestures are measured on it and the inspector reads it, and
+    /// an edit made from it is written into the state.
+    private(set) var shown: LoadedScene?
+    /// The file the canvas and the inspector edit: the scene's, or with a state chosen, the scene as it stands there.
+    var shownFile: SceneFile? { state == nil ? scene?.file : shown?.file }
     /// Why the file does not read as it stands now, in the engine's words; nil when it does.
     private(set) var failure: String?
     /// Counts the scenes that have opened, so a window can tell a new drawing from the one it has.
@@ -154,6 +165,43 @@ final class Document: NSDocument {
         reload()
     }
 
+    /// The canvas shows `name`'s picture, or the scene in time for nil: a name the file does not write is Rest. The
+    /// window that asked shows the outcome; the drawing in time is unchanged.
+    func choose(state name: String?) {
+        let next = isProp ? nil : StateChoice.resolved(name, in: scene?.file)
+        guard next != state else { return }
+        state = next
+        drawPicture()
+    }
+
+    /// The chosen state's picture drawn from the scene in hand; a state gone from the file, or one whose picture
+    /// does not draw, leaves the canvas on Rest.
+    private func drawPicture() {
+        state = isProp ? nil : StateChoice.resolved(state, in: scene?.file)
+        let applied = state.flatMap { s in scene?.file.map { StateEditing.shown($0, in: s, places: places) } }
+        guard let state, let file = scene?.file, let applied,
+              let drawn = try? SceneLoad.draw(file, with: options, picture: state).get(),
+              let hand = try? SceneLoad.draw(applied, with: options, picture: "rest").get() else {
+            state = nil
+            picture = nil
+            shown = nil
+            return
+        }
+        picture = drawn.drawing
+        shown = hand
+    }
+
+    /// An edit as the document makes it: with a state chosen, written into the state.
+    private func placed(_ edit: Edit) -> Edit {
+        state.map { StateEditing.redirect(edit, into: $0, places: places) } ?? edit
+    }
+
+    /// Where the scene's shapes placed by `corner` stand, which a state places by `at`.
+    private var places: [SceneFile.Address: [Double]] {
+        guard let drawn = scene?.drawing as? Scene, let file = scene?.file else { return [:] }
+        return StateEditing.places(of: drawn, in: file)
+    }
+
     /// Why an edit is refused while a prop's smaller form is shown, whose shapes are its own and read-only here.
     var formReadOnly: String? {
         look.editable ? nil : "The \(look.form) form is shown to look at: choose Full in the inspector's Form to edit the prop."
@@ -170,6 +218,7 @@ final class Document: NSDocument {
     private func adopt(_ loaded: LoadedScene) {
         scene = loaded
         failure = nil
+        drawPicture()
         version += 1
         others = ChangeDetector.read(watchedOthers)
         if loaded.drawing.needsBake {
@@ -288,14 +337,16 @@ final class Document: NSDocument {
 
     /// The edits made and saved at once, as one undo step. A change that does not draw is not saved; one the file
     /// refuses because it changed on disk is made again there if it still fits, and otherwise dropped, with a notice.
-    func perform(_ edit: Edit) {
+    /// `atRest` makes the edit as it is written even with a state chosen: the state's own commands, which write
+    /// `[state.<name>]` themselves.
+    func perform(_ edit: Edit, atRest: Bool = false) {
         guard failure == nil, let held = scene?.file else { return }
         if let formReadOnly {
             notice = formReadOnly
             return changed()
         }
         var drawn: LoadedScene?
-        let result = Editing.perform(edit, on: held) { drawn = try self.draw($0) }
+        let result = Editing.perform(atRest ? edit : placed(edit), on: held) { drawn = try self.draw($0) }
         finish(result, drawn: drawn)
     }
 
@@ -319,7 +370,9 @@ final class Document: NSDocument {
     /// simulation is baked as far as `t` first; a larger one is drawn unbaked, its simulated things where their acts
     /// put them. Nil when they do not draw.
     func preview(_ edit: Edit, at t: Double) -> LoadedScene? {
-        guard failure == nil, formReadOnly == nil, let held = scene?.file, let file = try? Editing.preview(edit, on: held) else { return nil }
+        guard failure == nil, formReadOnly == nil, let held = scene?.file, let file = try? Editing.preview(placed(edit), on: held) else { return nil }
+        // In a state, the state's picture as the edit leaves it.
+        if let state { return try? SceneLoad.draw(file, with: options, picture: state).get() }
         guard let drawn = try? draw(file) else { return nil }
         if drawn.drawing.needsBake, Baking.previewBakes(drawn.drawing) {
             do { try drawn.drawing.bake(through: t, progress: nil) } catch { return nil }

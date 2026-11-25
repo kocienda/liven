@@ -196,6 +196,7 @@ public enum ClaudeCode {
             naming,
         ]
         lines.append(casting)
+        lines.append(arrangingStates)
         lines.append(lettering)
         lines.append(drawing)
         lines.append(scripting)
@@ -396,6 +397,10 @@ public enum ClaudeCode {
 
     /// How the AI is told to name what it makes, the same through either connection.
     public static let naming = "Give every shape and group you make an `id` that says what the thing is in the scene, such as `ivory-die`, `crimson-die` or `total`: lowercase words joined by hyphens, never a letter or a number alone. A thing you find unnamed or badly named in a scene you are editing may be left as it is unless the user asks."
+
+    /// What both connections are told of the State control: the user can choose a state and arrange it on the canvas,
+    /// and a prompt sent while one is chosen names it.
+    public static let arrangingStates = "The user can choose one of the scene's `[state.*]` states in the app's State control and arrange it on the canvas: a move, a resize, a turn, a skew or a paint made there is written into `[state.<name>]`, and Rest is the scene as written. When a message says the canvas shows a state, its image is that state's picture and \"this\" means the things as the state has them; a change the user means for that state goes in its table, and a thing a state names is named by its `id`."
 
     /// How the AI is told to use the cast the prompt lists, the same through either connection: a member that fits is
     /// used, and one that no part of the cast has is made first as a prop beside the scene, by the loop a prop's own

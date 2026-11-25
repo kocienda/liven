@@ -33,6 +33,12 @@ final class CanvasView: NSView {
     /// Where the selected thing goes over the scene, when a `frame` formula or a simulation moves it: one course for
     /// each copy, drawn as `--guides` draws it.
     var courses: [Guides.Course] = [] { didSet { if courses != oldValue { needsDisplay = true } } }
+    /// Whether a state's picture is shown, not the scene in time: the frame then wears a border in the go markers'
+    /// tint, so a thing is never dragged in the belief that it moved for the whole scene.
+    var inState = false { didSet { if inState != oldValue { needsDisplay = true } } }
+    /// Whether the chosen state holds a value for the thing whose handles are drawn: the handles are then filled in
+    /// the go markers' tint, so it shows that a drag changes what the state already says of it.
+    var handlesOverridden = false { didSet { if handlesOverridden != oldValue { needsDisplay = true } } }
 
     /// A press at a point of the scene: how many clicks it is, and the keys held (Shift adds, Option adds a point in
     /// point editing); and a drag, with the keys held (Shift keeps the aspect or steps the turn, Command stops
@@ -97,6 +103,11 @@ final class CanvasView: NSView {
             if let onion { drawOnion(onion, in: r, ctx) }
         }
         ctx.restoreGState()
+        if inState {
+            ctx.setStrokeColor(TimelineRulerView.goTint.cgColor)
+            ctx.setLineWidth(3)
+            ctx.stroke(r.insetBy(dx: -1.5, dy: -1.5))
+        }
         drawSelection(ctx)
     }
 
@@ -215,7 +226,8 @@ final class CanvasView: NSView {
         }
     }
 
-    /// White squares at the corners and the middles of the edges, and a round knob on a stalk off the top edge.
+    /// White squares at the corners and the middles of the edges, a round knob on a stalk off the top edge to turn the
+    /// thing, and a diamond beside it to skew it.
     private func drawHandles(_ o: SceneLayout.Outline, _ ctx: CGContext) {
         let lift = Double(Self.tiltLift) * pixelsPerPoint
         let top = Handle.top.point(on: o, lift: lift), knob = Handle.tilt.point(on: o, lift: lift)
@@ -224,13 +236,22 @@ final class CanvasView: NSView {
         ctx.setStrokeColor(NSColor.controlAccentColor.cgColor)
         ctx.move(to: viewPoint(top.x, top.y))
         ctx.addLine(to: viewPoint(knob.x, knob.y))
+        let skew = Handle.skew.point(on: o, lift: lift)
+        ctx.move(to: viewPoint(knob.x, knob.y))
+        ctx.addLine(to: viewPoint(skew.x, skew.y))
         ctx.strokePath()
-        ctx.setFillColor(NSColor.white.cgColor)
+        ctx.setFillColor(handlesOverridden ? TimelineRulerView.goTint.cgColor : NSColor.white.cgColor)
         let side = Self.handleSide
         for h in Handle.allCases {
             let p = h.point(on: o, lift: lift), v = viewPoint(p.x, p.y)
             let box = CGRect(x: (v.x - side / 2).rounded() + 0.5, y: (v.y - side / 2).rounded() + 0.5, width: side, height: side)
-            if h == .tilt { ctx.addEllipse(in: box.insetBy(dx: -1, dy: -1)) } else { ctx.addRect(box) }
+            switch h {
+            case .tilt: ctx.addEllipse(in: box.insetBy(dx: -1, dy: -1))
+            case .skew: ctx.addLines(between: [CGPoint(x: box.midX, y: box.minY - 1), CGPoint(x: box.maxX + 1, y: box.midY),
+                                                CGPoint(x: box.midX, y: box.maxY + 1), CGPoint(x: box.minX - 1, y: box.midY)])
+                        ctx.closePath()
+            default: ctx.addRect(box)
+            }
             ctx.drawPath(using: .fillStroke)
         }
     }

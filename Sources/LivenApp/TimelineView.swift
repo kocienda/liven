@@ -55,6 +55,8 @@ final class TimelineView: NSView {
     var onMarkerDrag: (TimelineRulerView.Marker, Double, NSEvent.ModifierFlags, Bool) -> Void = { _, _, _, _ in }
     /// A double-click on empty ruler, at a time: a beat to add.
     var onAddBeat: (Double) -> Void = { _ in }
+    /// A double-click on the `k`th go's marker, which chooses the state it goes to on the canvas.
+    var onGoChosen: (Int) -> Void = { _ in }
     /// A beat's or a still's name typed in its marker: the marker as it was named and the new name, or nil where
     /// the typing was canceled.
     var onRenamed: (TimelineRulerView.Marker, String?) -> Void = { _, _ in }
@@ -242,7 +244,8 @@ final class TimelineView: NSView {
             switch marker {
             case .beat(let name)?: self.editName(of: .beat(name))
             case .still(let name)?: self.editName(of: .still(name))
-            case .end?, .go?: return
+            case .go(let k)?: self.onGoChosen(k)
+            case .end?: return
             case nil: self.onAddBeat(max(self.scale.time(at: Double(x - self.rulerLeft) + self.rulerOffset), 0))
             }
         }
@@ -438,6 +441,12 @@ final class TimelineView: NSView {
         renamingRow = address
         window?.makeFirstResponder(field)
         field.currentEditor()?.selectAll(nil)
+    }
+
+    /// The things the chosen state gives a value, whose rows carry a dot in the go markers' tint; none at Rest.
+    var overridden: Set<SceneFile.Address> {
+        get { names.overridden }
+        set { names.overridden = newValue }
     }
 
     /// What is selected: the things, and the act or beat beside them. A thing newly selected has its row shown, its
@@ -975,6 +984,8 @@ final class TimelineNamesView: NSView {
     var onEmpty: () -> Void = {}
     /// The things selected, whose rows are highlighted.
     var selected: Set<SceneFile.Address> = [] { didSet { if selected != oldValue { needsDisplay = true } } }
+    /// The things the chosen state gives a value, marked with a dot before the name.
+    var overridden: Set<SceneFile.Address> = [] { didSet { if overridden != oldValue { needsDisplay = true } } }
 
     static let indent: CGFloat = 12
     static let triangle: CGFloat = 12
@@ -1078,6 +1089,11 @@ final class TimelineNamesView: NSView {
                 disclosure.draw(withFrame: NSRect(x: x - 1, y: y + (h - 14) / 2, width: 14, height: 14), in: self)
             }
             x += Self.triangle
+            if overridden.contains(row.address) {
+                TimelineRulerView.goTint.setFill()
+                NSBezierPath(ovalIn: NSRect(x: x, y: y + h / 2 - 3, width: 6, height: 6)).fill()
+                x += 9
+            }
             let cap = NSAttributedString(string: row.caption, attributes: caption)
             let capWidth = cap.size().width
             let flags = bounds.width - 4 - 2 * Self.flag

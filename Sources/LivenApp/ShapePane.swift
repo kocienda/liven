@@ -23,7 +23,27 @@ import UniformTypeIdentifiers
     /// A thing renamed to what was typed, through the whole file; a refusal is said in the window's bar.
     var rename: (SceneFile.Address, String) -> Void = { _, _ in }
 
-    var file: SceneFile? { document?.scene?.file }
+    var file: SceneFile? { document?.shownFile }
+    /// The state the canvas shows, nil at Rest.
+    var state: String? { document?.state }
+    /// The views a state cannot change, kept disabled while it is chosen.
+    private let inert = NSHashTable<NSView>.weakObjects()
+
+    /// `view`, shown and disabled while a state is chosen when the state cannot change what it writes.
+    @discardableResult func held(_ view: NSView, _ allowed: Bool) -> NSView {
+        if state != nil, !allowed {
+            inert.add(view)
+            dim(view)
+        }
+        return view
+    }
+
+    /// Every held view disabled again, after the controls refresh.
+    func dimInert() { inert.allObjects.forEach(dim) }
+
+    /// The held views forgotten, as the panes are built anew.
+    func forgetInert() { inert.removeAllObjects() }
+
     var env: Env? { document?.scene?.drawing.env }
     /// The drawing shown, the playhead's time in it, and why the file does not read, if it does not.
     var drawing: Drawing? { document?.scene?.drawing }
@@ -135,9 +155,9 @@ import UniformTypeIdentifiers
     static func panes(of kind: String, _ ctx: Inspecting) -> [NSView] {
         let fields = ShapeFields.of(kind)
         if kind == "text", ctx.document?.isProp != true, let first = fields.firstIndex(where: { fontKeys.contains($0.key) }) {
-            let before = fields[..<first].flatMap { row($0, ctx) }
-            let after = fields[first...].filter { !fontKeys.contains($0.key) }.flatMap { row($0, ctx) }
-            return [PaneStack(nil, before), PaneStack("Font", fontSection(fields, ctx))] + (after.isEmpty ? [] : [PaneStack(nil, after)])
+            let before = fields[..<first].flatMap { held($0, ctx) }
+            let after = fields[first...].filter { !fontKeys.contains($0.key) }.flatMap { held($0, ctx) }
+            return [PaneStack(nil, before), ctx.held(PaneStack("Font", fontSection(fields, ctx)), StateFields.allows(.font))] + (after.isEmpty ? [] : [PaneStack(nil, after)])
         }
         return [ShapePane.fields(of: kind, ctx)].compactMap { $0 }
     }
@@ -146,13 +166,18 @@ import UniformTypeIdentifiers
     static func fields(of kind: String, _ ctx: Inspecting) -> NSView? {
         let fields = ShapeFields.of(kind)
         guard ctx.document?.isProp == true else {
-            let rows = fields.flatMap { row($0, ctx) }
+            let rows = fields.flatMap { held($0, ctx) }
             return rows.isEmpty ? nil : PaneStack(nil, rows)
         }
         // In a prop's window a field a param holds shows the value as written, under a menu of the params; and
         // one pull-down under the fields binds any of them.
         let rows: [NSView] = fields.map { HeldRow($0, row($0, ctx), ctx) }
         return rows.isEmpty ? nil : PaneStack(nil, rows + [LabelRow("Param", ParamPull(binding: fields, ctx))])
+    }
+
+    /// A field's rows, disabled while a state is chosen when its key is none a state holds.
+    private static func held(_ field: ShapeField, _ ctx: Inspecting) -> [NSView] {
+        row(field, ctx).map { ctx.held($0, StateFields.allows(key: field.key)) }
     }
 
     private static func row(_ field: ShapeField, _ ctx: Inspecting) -> [NSView] {

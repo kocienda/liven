@@ -20,25 +20,29 @@ public enum Gesture: Equatable {
     case size(SceneLayout.Outline)
     /// Turned by this many degrees, clockwise on screen.
     case turn(by: Double)
+    /// Skewed along its own width to this many degrees, its skew along its height kept: what the skew handle sets.
+    case skew(x: Double)
 
     public var name: String {
         switch self {
         case .move: return "Move"
         case .size: return "Resize"
         case .turn: return "Rotate"
+        case .skew: return "Skew"
         }
     }
 }
 
-/// The handles about a selected thing's outline: eight to size it, and one off the top edge to turn it.
+/// The handles about a selected thing's outline: eight to size it, one off the top edge to turn it, and one beside
+/// that to skew it.
 public enum Handle: CaseIterable, Equatable {
-    case topLeft, top, topRight, right, bottomRight, bottom, bottomLeft, left, tilt
+    case topLeft, top, topRight, right, bottomRight, bottom, bottomLeft, left, tilt, skew
 
     /// Where it sits on the unturned outline, from its center, in halves of the width and the height.
     var unit: (x: Double, y: Double) {
         switch self {
         case .topLeft: return (-1, -1)
-        case .top, .tilt: return (0, -1)
+        case .top, .tilt, .skew: return (0, -1)
         case .topRight: return (1, -1)
         case .right: return (1, 0)
         case .bottomRight: return (1, 1)
@@ -48,26 +52,30 @@ public enum Handle: CaseIterable, Equatable {
         }
     }
 
-    public var isCorner: Bool { unit.x != 0 && unit.y != 0 && self != .tilt }
+    public var isCorner: Bool { unit.x != 0 && unit.y != 0 }
+
+    /// Whether the handle sizes the outline, as all but the tilt and skew handles do.
+    public var sizes: Bool { self != .tilt && self != .skew }
 
     static func turned(_ x: Double, _ y: Double, by degrees: Double) -> (x: Double, y: Double) {
         let r = degrees * .pi / 180
         return (x * cos(r) - y * sin(r), x * sin(r) + y * cos(r))
     }
 
-    /// Where the handle is in the frame; the tilt handle stands `lift` pixels above the top edge. A skewed or
-    /// unevenly scaled box has its handles on its own edges, through its `affine`.
+    /// Where the handle is in the frame; the tilt handle stands `lift` pixels above the top edge, and the skew
+    /// handle as high, `lift` pixels to its right. A skewed or unevenly scaled box has its handles on its own edges,
+    /// through its `affine`, so the skew handle leans with the skew it sets.
     public func point(on o: SceneLayout.Outline, lift: Double) -> (x: Double, y: Double) {
         let u = unit
-        let local = (x: u.x * o.w / 2, y: u.y * o.h / 2 - (self == .tilt ? lift : 0))
+        let local = (x: u.x * o.w / 2 + (self == .skew ? lift : 0), y: u.y * o.h / 2 - (sizes ? 0 : lift))
         if o.affine != nil { return o.frame(local.x, local.y) }
         let p = Self.turned(local.x, local.y, by: o.tilt)
         return (o.x + p.x, o.y + p.y)
     }
 
-    /// The handle within `radius` pixels of a point of the frame, the tilt handle first.
+    /// The handle within `radius` pixels of a point of the frame, the tilt and skew handles first.
     public static func hit(x: Double, y: Double, on o: SceneLayout.Outline, radius: Double, lift: Double) -> Handle? {
-        ([.tilt] + allCases.filter { $0 != .tilt }).first { h in
+        ([.tilt, .skew] + allCases.filter(\.sizes)).first { h in
             let p = h.point(on: o, lift: lift)
             return abs(p.x - x) <= radius && abs(p.y - y) <= radius
         }
@@ -110,6 +118,17 @@ public enum Handle: CaseIterable, Equatable {
         if by < -180 { by += 360 }
         return by
     }
+
+    /// The skew along its width the skew handle dragged to a point sets, in whole degrees, or with `steps` a
+    /// multiple of 15, between -89 and 89: the handle follows the pointer across, leaning the box's top over its
+    /// bottom. Its height above the center, `h / 2 + lift`, is what the lean is measured against.
+    public static func skew(_ o: SceneLayout.Outline, to x: Double, _ y: Double, lift: Double, steps: Bool) -> Double {
+        // Across the box, in its own unturned axes: its skew is what moves the handle across.
+        let p = turned(x - o.x, y - o.y, by: -o.tilt)
+        let raw = atan((lift - p.x) / (o.h / 2 + lift)) * 180 / .pi
+        let to = steps ? (raw / 15).rounded() * 15 : raw.rounded()
+        return min(89, max(-89, to))
+    }
 }
 
 public enum Placing {
@@ -135,7 +154,14 @@ public enum Placing {
             return .failure(Refusal(message: "\(error)"))
         }
         let edit = Edit(gesture.name, needs: addresses) { file in
-            for (address, value) in writes { try file.set(value, at: address) }
+            for (address, value) in writes {
+                // No skew at all takes the key away, as the inspector's field does, unless a template gives one.
+                if case .key("skew")? = address.steps.last, numbers(value)?.allSatisfy({ $0 == 0 }) == true {
+                    if file.value(at: address) != nil { try file.remove(at: address) }
+                    if numbers(current(address, file))?.allSatisfy({ $0 == 0 }) != false { continue }
+                }
+                try file.set(value, at: address)
+            }
         }
         return .success(edit)
     }
@@ -223,7 +249,7 @@ public enum Placing {
                     let d = local(dx, dy)
                     return [pair(address + "from", from, d.x, d.y), pair(address + "to", to, d.x, d.y)]
                 }
-            case .size, .turn:
+            case .size, .turn, .skew:
                 throw Refusal(message: "`\(address)` is a line placed by `from` and `to`: change them in the inspector")
             }
         }
@@ -276,6 +302,9 @@ public enum Placing {
                 }
                 moved = (outline.x + Double(v.x) - was.x, outline.y + Double(v.y) - was.y)
             }
+        case .skew:
+            // A skew leans the box about its pivot and moves nothing that places it.
+            break
         }
 
         var out: [(SceneFile.Address, Any)] = []
@@ -349,6 +378,18 @@ public enum Placing {
                 throw held(holders.tilt, address)!
             }
         }
+
+        // The skew, written where the tilt is: on the thing at rest, or on the move it stands at the end of.
+        if case .skew(let kx) = gesture {
+            let target: SceneFile.Address
+            switch holders.tilt {
+            case .rest: target = address
+            case .move(_, let m): target = try own(m, of: address, file)
+            case .state: throw held(holders.tilt, address)!
+            }
+            let now = numbers(current(target + "skew", file)) ?? [0, 0]
+            out.append((target + "skew", [whole(kx), whole(now.count > 1 ? now[1] : 0)]))
+        }
         return out
     }
 
@@ -361,6 +402,7 @@ public enum Placing {
         case .move: (key, what) = ("at", "place")
         case .size: (key, what) = ("size", "size")
         case .turn: (key, what) = ("tilt", "tilt")
+        case .skew: (key, what) = ("skew", "skew")
         }
         guard item.framed[key] == false else { return nil }
         let text = (current(address + "frame", file) as? [String: Any])?[key] as? String ?? "= …"

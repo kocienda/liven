@@ -34,6 +34,8 @@ public struct PromptContext: Equatable, Sendable {
     public var narration: NarrationList?
     /// The words selected in the narration, as places in its words; none where none are.
     public var wordsSelected: ClosedRange<Int>?
+    /// The state the canvas shows, chosen in the State control; none at Rest. The frame is then the state's picture.
+    public var state: String?
 
     /// A member the sentence names, and its picture as the Cast panel draws it, a PNG; none where it does not draw.
     public struct Named: Equatable, Sendable {
@@ -67,7 +69,7 @@ public struct PromptContext: Equatable, Sendable {
     }
 
     public init(time: Double? = nil, selection: [String] = [], frame: Data? = nil, motions: [String] = [], fonts: [String] = [], cast: CastList = CastList(), named: [Named] = [],
-                narration: NarrationList? = nil, wordsSelected: ClosedRange<Int>? = nil) {
+                narration: NarrationList? = nil, wordsSelected: ClosedRange<Int>? = nil, state: String? = nil) {
         self.time = time
         self.selection = selection
         self.frame = frame
@@ -77,6 +79,7 @@ public struct PromptContext: Equatable, Sendable {
         self.named = named
         self.narration = narration
         self.wordsSelected = wordsSelected
+        self.state = state
     }
 
     /// How a frame reaches the model: in the request beside the text, or as a file it is told to read.
@@ -93,7 +96,11 @@ public struct PromptContext: Equatable, Sendable {
         // A prop's prompt is about a member at rest: it names the playhead only where the prop has a time to be at,
         // and never calls what the canvas shows a scene.
         let prop = cast.imitated
-        if let time, !prop || time != 0 { lines.append("The playhead is at \(Self.seconds(time)) s.") }
+        if let time, !prop || time != 0, state == nil { lines.append("The playhead is at \(Self.seconds(time)) s.") }
+        if let state, !prop {
+            lines.append("The canvas shows the state `\(state)`, chosen in the State control: each thing as `[state.\(state)]` sets it over the scene as written. "
+                + "A change to where a thing is or how it is painted that the request means for what the canvas shows goes in `[state.\(state)]`; one meant for the scene as written goes on the thing.")
+        }
         if selection.isEmpty {
             lines.append("Nothing is selected on the canvas.")
         } else {
@@ -111,10 +118,12 @@ public struct PromptContext: Equatable, Sendable {
         switch picture {
         case .attached:
             lines.append(prop ? "The image is the prop as its canvas shows it now, standing alone."
-                              : "The image is the canvas at the playhead, drawn as the scene stands now.")
+                              : state.map { "The image is the canvas showing the state `\($0)`, drawn as the scene stands now." }
+                              ?? "The image is the canvas at the playhead, drawn as the scene stands now.")
         case .file(let url):
             lines.append(prop ? "A picture of the prop as its canvas shows it now, standing alone, is `\(url.path)`. Read it to see what the prop draws."
-                              : "A picture of the canvas at the playhead, drawn as the scene stands now, is `\(url.path)`. Read it to see what the scene draws.")
+                              : state.map { "A picture of the canvas showing the state `\($0)`, drawn as the scene stands now, is `\(url.path)`. Read it to see what the state draws." }
+                              ?? "A picture of the canvas at the playhead, drawn as the scene stands now, is `\(url.path)`. Read it to see what the scene draws.")
         case nil:
             break
         }

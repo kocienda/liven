@@ -64,9 +64,9 @@ final class InspectorView: NSView {
         /// Nothing selected in a prop's window: its params, with why they write nothing and the names it is built for.
         case params(why: String?, names: [String])
         /// Format: what is selected, by kind, and whether any of it is locked, which grays every field.
-        case things([SceneLayout.Item.Kind?], locked: Bool)
+        case things([SceneLayout.Item.Kind?], locked: Bool, state: String?)
         /// Acts: the acts of what is selected, by kind, and whether any of it is locked.
-        case acts([SceneLayout.Item.Kind?], locked: Bool)
+        case acts([SceneLayout.Item.Kind?], locked: Bool, state: String?)
     }
 
     override init(frame: NSRect) {
@@ -190,7 +190,8 @@ final class InspectorView: NSView {
             }
         case .format, .acts:
             let locked = layout.map { l in selection.contains { l.index(of: $0).map { l.items[$0].locked } ?? false } } ?? false
-            now = segments.shown == .acts ? .acts(selection.map(kind), locked: locked) : .things(selection.map(kind), locked: locked)
+            now = segments.shown == .acts ? .acts(selection.map(kind), locked: locked, state: document.state)
+                : .things(selection.map(kind), locked: locked, state: document.state)
         }
         if now == showing {
             refreshAll(in: panes)
@@ -199,6 +200,8 @@ final class InspectorView: NSView {
             build(now)
             refreshAll(in: panes)
         }
+        // What a state cannot change stays disabled, whatever a control's own refresh made of it.
+        context.dimInert()
     }
 
     /// A segment chosen at the head: its pane built, as a change of selection builds it.
@@ -235,6 +238,7 @@ final class InspectorView: NSView {
     }
 
     private func build(_ showing: Showing) {
+        context.forgetInert()
         guard let document = context.document else { return show([]) }
         let tabs = Segments(["Document", "Style"], get: { [weak self] in self?.tab ?? 0 }, set: { [weak self] in self?.choose(tab: $0) })
         tabs.controlSize = .small
@@ -248,9 +252,14 @@ final class InspectorView: NSView {
                  + [DocumentPane.stillsPane(document) { [weak self] in self?.onGoTo($0) }, DocumentPane.dataPane(document), DocumentPane.cellsPane(document)].compactMap { $0 })
         case .style(let why, _):
             show([tabRow] + StylePane.panes(document, why: why, edit: { [weak self] in self?.edit($0) }, track: { [weak self] in self?.track($0) }))
-        case .things(let kinds, let locked), .acts(let kinds, let locked):
+        case .things(let kinds, let locked, let state), .acts(let kinds, let locked, let state):
             let show = { if case .acts = showing { self.showActs(kinds) } else { self.showThings(kinds) } }
-            guard locked else { return show() }
+            guard locked else {
+                show()
+                // In a state: what it cannot change is shown and disabled, under one line saying so.
+                if state != nil, !kinds.isEmpty { panes.insertArrangedSubview(PaneStack(nil, [paneNote(StateFields.note)]), at: 0) }
+                return
+            }
             // A locked thing shows what it holds, grayed, and says why.
             show()
             for v in panes.arrangedSubviews { dim(v) }
@@ -273,7 +282,7 @@ final class InspectorView: NSView {
         guard kinds.count == 1, kinds[0] != nil else {
             return show([selectionHead(), PaneStack(nil, [paneNote("Select one thing to see its acts.")])])
         }
-        show([selectionHead(), ActsPane.make(context)])
+        show([selectionHead(), context.held(ActsPane.make(context), StateFields.allows(.acts))])
     }
 
     /// The Format segment: the panes of what is selected, by kind, all but its acts.
@@ -281,9 +290,9 @@ final class InspectorView: NSView {
         do {
             let head = selectionHead()
             // Several things: a count, and what they share.
-            guard kinds.count == 1 else { return show([head] + SeveralPane.panes(context)) }
-            let rest = [NotePane.make(context)]
-            let name = [NamePane.make(context)].compactMap { $0 }
+            guard kinds.count == 1 else { return show([head] + SeveralPane.panes(context).map { context.held($0, StateFields.allows(.params)) }) }
+            let rest = [context.held(NotePane.make(context), StateFields.allows(.note))]
+            let name = [NamePane.make(context)].compactMap { $0 }.map { context.held($0, StateFields.allows(.name)) }
             switch kinds[0] {
             case .shape(let kind)?:
                 // One shape: its title, its name, its kind's own fields, where it stands, and its note.
@@ -298,7 +307,8 @@ final class InspectorView: NSView {
                     NSApp.sendAction(#selector(DocumentWindowController.editProp(_:)), to: nil, from: nil)
                 }
                 let builtIn = context.document?.fileURL.map { Cast.builtInName(of: Params.source(of: prop, sceneAt: $0, props: context.env?.props)) != nil } ?? false
-                show([head] + name + (builtIn ? [] : [PaneStack(nil, [sized(open, Pane.content, nil)])]) + [ParamsPane.make(prop: prop, context)].compactMap { $0 }
+                show([head] + name + (builtIn ? [] : [PaneStack(nil, [sized(open, Pane.content, nil)])])
+                     + [ParamsPane.make(prop: prop, context)].compactMap { $0 }.map { context.held($0, StateFields.allows(.params)) }
                      + ArrangePane.panes(context, shape: false) + rest)
             case nil:
                 show([head])

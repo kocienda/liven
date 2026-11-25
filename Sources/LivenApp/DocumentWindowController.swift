@@ -43,6 +43,9 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
 
     private let doc: Document
     private let canvas = CanvasView()
+    /// The State control at the canvas's head, and its height: none where the window offers no states.
+    private let stateBar = StateBar()
+    private var stateBarHeight: NSLayoutConstraint!
     private let timelineView = TimelineView()
     private let message = NSTextField(wrappingLabelWithString: "")
     private let errorBar = ErrorBar()
@@ -192,7 +195,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         let content = DropView()
         content.onOver = { [weak self] in self?.takesDrops ?? false }
         content.onDrop = { [weak self] pasteboard, point in self?.dropped(pasteboard, at: point) ?? false }
-        for v in [canvas, timelineView, message, errorBar, inspector, sidebar] as [NSView] {
+        for v in [stateBar, canvas, timelineView, message, errorBar, inspector, sidebar] as [NSView] {
             v.translatesAutoresizingMaskIntoConstraints = false
             content.addSubview(v)
         }
@@ -208,6 +211,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         timelineHeight.priority = NSLayoutConstraint.Priority(490)
         timelineLeast = timelineView.heightAnchor.constraint(greaterThanOrEqualToConstant: CGFloat(TimelineHeights.folded))
         timelineGone = timelineView.heightAnchor.constraint(equalToConstant: 0)
+        stateBarHeight = stateBar.heightAnchor.constraint(equalToConstant: 0)
         NSLayoutConstraint.activate([
             inspector.topAnchor.constraint(equalTo: content.topAnchor),
             inspector.bottomAnchor.constraint(equalTo: content.bottomAnchor),
@@ -217,9 +221,13 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             sidebar.bottomAnchor.constraint(equalTo: content.bottomAnchor),
             sidebar.leadingAnchor.constraint(equalTo: content.leadingAnchor),
             sidebarWidth,
+            stateBar.leadingAnchor.constraint(equalTo: sidebar.trailingAnchor),
+            stateBar.trailingAnchor.constraint(equalTo: inspector.leadingAnchor),
+            stateBar.topAnchor.constraint(equalTo: content.topAnchor),
+            stateBarHeight,
             canvas.leadingAnchor.constraint(equalTo: sidebar.trailingAnchor),
             canvas.trailingAnchor.constraint(equalTo: inspector.leadingAnchor),
-            canvas.topAnchor.constraint(equalTo: content.topAnchor),
+            canvas.topAnchor.constraint(equalTo: stateBar.bottomAnchor),
             canvas.bottomAnchor.constraint(equalTo: timelineView.topAnchor),
             canvas.heightAnchor.constraint(greaterThanOrEqualToConstant: Self.leastCanvas),
             timelineView.leadingAnchor.constraint(equalTo: sidebar.trailingAnchor),
@@ -242,6 +250,12 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         w.center()
 
         timelineView.onPlay = { [weak self] in self?.togglePlayback(nil) }
+        stateBar.onChoose = { [weak self] state in self?.chooseState(state) }
+        stateBar.onCommand = { [weak self] command in self?.stateCommand(command) }
+        timelineView.onGoChosen = { [weak self] k in
+            guard let self, let file = self.doc.scene?.file else { return }
+            self.chooseState(StateChoice.chosen(byGo: k, in: file))
+        }
         timelineView.onFold = { [weak self] in self?.toggleTimeline(nil) }
         // The buttons either side of Play move the playhead always: unlike the arrow keys, they never nudge the
         // selection.
@@ -414,6 +428,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         drawFailed = false
         onion.removeAll()
         canvas.onion = nil
+        stateDrawn = nil
         // A window with nothing to show while its first drawing bakes has not shown that drawing yet.
         if installed != nil || doc.scene == nil { shown = doc.version }
         showTimelineParts(of: drawing, file: doc.scene?.file)
@@ -421,6 +436,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         timelineView.note = drawing.flatMap { _ in TimelineParts.note(writable: doc.scene?.file != nil) }
         timelineView.grayed = doc.failure != nil
         showStillness()
+        showState()
         tellLibrary()
         showMotionCompletion()
         if let drawing {
@@ -561,6 +577,11 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         playhead = timeline.clamp(f)
         updateTransport()
         showSelection()
+        // A state's picture stands whatever the playhead says.
+        if let image = stateImage {
+            canvas.image = image
+            return
+        }
         let keep = Set(onionFrames)
         onion = onion.filter { keep.contains($0.key) }
         showOnion()
@@ -604,7 +625,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         switch result {
         case .success(let image):
             cache.insert(image, bytes: image.bytesPerRow * image.height, frame: f, playhead: playhead)
-            if scheduler.wanted == f {
+            if scheduler.wanted == f, stateImage == nil {
                 canvas.image = image
                 scheduler.satisfied()
             }
@@ -619,7 +640,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// The frames onion skin draws without the ground at the playhead: none while it is off, while playing, or for a
     /// still.
     private var onionFrames: [Int] {
-        guard onionSkin, !playing, drawing != nil, !isStill else { return [] }
+        guard onionSkin, !playing, drawing != nil, !isStill, doc.picture == nil else { return [] }
         let settings = Settings()
         return OnionSkin.frames(at: playhead, in: timeline, count: settings.onionCount, step: settings.onionStep)
     }
@@ -695,7 +716,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         switch result {
         case .success(let image):
             cache.insert(image, bytes: image.bytesPerRow * image.height, frame: f, playhead: playhead)
-            if show { canvas.image = image }
+            if show, stateImage == nil { canvas.image = image }
         case .failure(let error):
             drawFailed = true
             pause()
@@ -719,7 +740,122 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
 
     /// Where everything stands in the frame on screen; nil for a choreography that is code, which selects nothing.
     private var layout: SceneLayout? {
-        (drawing as? Scene)?.layout(at: timeline.time(of: playhead))
+        shownScene?.layout(at: shownTime)
+    }
+
+    /// The scene the canvas measures and the time it is measured at: in a state, the scene as it stands there at 0
+    /// (`Document.shown`), whose things a gesture moves; else the drawing in time at the playhead.
+    private var shownScene: Scene? { doc.state != nil ? doc.shown?.drawing as? Scene : drawing as? Scene }
+    private var shownTime: Double { doc.state != nil ? 0 : timeline.time(of: playhead) }
+
+    /// The chosen state's picture as drawn, kept for the document's version and the state it was drawn for.
+    private var stateDrawn: (version: Int, state: String, image: CGImage?)?
+    private var stateImage: CGImage? {
+        guard let picture = doc.picture, let state = doc.state else { return nil }
+        if let drawn = stateDrawn, drawn.version == doc.version, drawn.state == state { return drawn.image }
+        let image = try? picture.image(at: 0, panels: [])
+        stateDrawn = (doc.version, state, image)
+        return image
+    }
+
+    /// The State control and the canvas's border as the document's chosen state has them.
+    private func showState() {
+        let offered = StateChoice.offered(file: doc.scene?.file, isProp: doc.isProp, isPile: pile != nil) && drawing != nil
+        stateBarHeight.constant = offered ? StateBar.height : 0
+        stateBar.isHidden = !offered
+        stateBar.show(StateChoice.items(in: doc.scene?.file), chosen: doc.state)
+        canvas.inState = doc.state != nil
+        timelineView.overridden = overridden
+    }
+
+    /// The things the chosen state gives a value; none at Rest.
+    private var overridden: Set<SceneFile.Address> {
+        guard let state = doc.state, let file = doc.scene?.file else { return [] }
+        return StateEditing.overridden(in: file, state: state)
+    }
+
+    /// Arrange ▸ Reset to Rest: every value the chosen state gives the selected things taken out, as one undo step.
+    @objc func resetToRest(_ sender: Any?) {
+        guard let state = doc.state, !selection.isEmpty else { return NSSound.beep() }
+        perform(StateEditing.reset(selection.addresses, in: state), atRest: true)
+    }
+
+    /// The State control, a go's marker or Play chose a state, or Rest for nil: the canvas shows it.
+    private func chooseState(_ name: String?) {
+        guard name != doc.state else { return showState() }
+        if name != nil { pause() }
+        doc.choose(state: name)
+        stateDrawn = nil
+        showState()
+        if let layout { selection.resolve(in: layout) }
+        go(to: playhead)
+        // The inspector is built anew for the picture now shown: in a state, what it cannot change is disabled.
+        showSelection()
+    }
+
+    /// A command of the State control, each one edit made at Rest's address (it writes the states and gos, not a
+    /// thing's values): New State… and Rename State… ask for a name and choose the state they leave; Delete State…
+    /// asks first, saying how many gos go with it, and returns to Rest; Add Go to This State writes a go at the playhead.
+    private func stateCommand(_ command: StateBar.Command) {
+        guard doc.failure == nil, doc.scene?.file != nil, let window else { return }
+        pause()
+        tell(nil)
+        func made(_ edit: Edit) -> Bool {
+            let before = doc.version
+            perform(edit, atRest: true)
+            return doc.version != before
+        }
+        switch command {
+        case .new:
+            askStateName("New State", detail: "A picture of the scene by name. Choose it and move things to arrange it; a go on the ruler moves the scene to it.", initial: "", button: "Create") { [weak self] name in
+                guard let self, let file = self.doc.scene?.file else { return }
+                if let refusal = StateCommands.refusal(of: name, in: file) { return self.tell(refusal.message) }
+                if made(StateCommands.new(name)) { self.chooseState(name) }
+            }
+        case .rename:
+            guard let old = doc.state else { return }
+            askStateName("Rename the state \u{201C}\(old)\u{201D}", detail: "Every go to it goes to the new name.", initial: old, button: "Rename") { [weak self] name in
+                guard let self, let file = self.doc.scene?.file else { return }
+                if let refusal = StateCommands.refusal(of: name, in: file, renaming: old) { return self.tell(refusal.message) }
+                if made(StateCommands.rename(old, to: name)) { self.chooseState(name) }
+            }
+        case .delete:
+            guard let state = doc.state, let file = doc.scene?.file else { return }
+            let question = StateCommands.question(deleting: state, in: file)
+            let ask = NSAlert()
+            ask.messageText = question.message
+            ask.informativeText = question.detail
+            ask.addButton(withTitle: "Delete")
+            ask.addButton(withTitle: "Cancel")
+            ask.beginSheetModal(for: window) { [weak self] response in
+                guard response == .alertFirstButtonReturn, let self else { return }
+                self.chooseState(nil)
+                _ = made(StateCommands.delete(state))
+            }
+        case .addGo:
+            guard let state = doc.state else { return }
+            _ = made(StateCommands.addGo(to: state, at: timeline.time(of: playhead)))
+            showState()
+        }
+    }
+
+    /// A sheet asking for a state's name, trimmed, handed on where the user does not cancel.
+    private func askStateName(_ title: String, detail: String, initial: String, button: String, then: @escaping (String) -> Void) {
+        guard let window else { return }
+        let field = NSTextField(string: initial)
+        field.frame = NSRect(x: 0, y: 0, width: 220, height: 24)
+        field.placeholderString = "a name, one word"
+        let ask = NSAlert()
+        ask.messageText = title
+        ask.informativeText = detail
+        ask.addButton(withTitle: button)
+        ask.addButton(withTitle: "Cancel")
+        ask.accessoryView = field
+        ask.window.initialFirstResponder = field
+        ask.beginSheetModal(for: window) { response in
+            guard response == .alertFirstButtonReturn else { return }
+            then(field.stringValue.trimmingCharacters(in: .whitespaces))
+        }
     }
 
     private func showSelection() {
@@ -743,11 +879,12 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         canvas.points = editing.map { ($0.framed, chosen) } ?? pen.map { ($0.outline.subs.map(\.points), []) }
         canvas.sketch = pen?.outline.data.cgPath()
         canvas.penPath = selection.addresses.count == 1
-            ? (drawing as? Scene)?.penPath(selection.addresses[0], at: timeline.time(of: playhead)) : nil
+            ? shownScene?.penPath(selection.addresses[0], at: shownTime) : nil
         canvas.courses = selection.addresses.count == 1
-            ? (drawing as? Scene)?.courses(selection.addresses[0], at: timeline.time(of: playhead)) ?? [] : []
+            ? shownScene?.courses(selection.addresses[0], at: shownTime) ?? [] : []
         if editing == nil, indices.count == 1, Placing.refusal(selection.addresses[0], in: layout) == nil {
             canvas.handles = layout.items[indices[0]].outline
+            canvas.handlesOverridden = overridden.contains(selection.addresses[0])
         } else {
             canvas.handles = nil
         }
@@ -801,9 +938,9 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
 
     /// A double-click on a selected path, or Return: its points, to edit on the canvas; or why not, in the bar.
     private func enterEditing() {
-        guard editing == nil, selection.addresses.count == 1, let layout, let scene = drawing as? Scene, let file = doc.scene?.file else { return }
+        guard editing == nil, selection.addresses.count == 1, let layout, let scene = shownScene, let file = doc.shownFile else { return }
         pause()
-        switch PointEditing.target(selection.addresses[0], in: scene, layout: layout, file: file, at: timeline.time(of: playhead)) {
+        switch PointEditing.target(selection.addresses[0], in: scene, layout: layout, file: file, at: shownTime) {
         case .failure(let refusal):
             tell(refusal.message)
         case .success(let target):
@@ -825,8 +962,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// when the path can no longer be edited here.
     private func refreshEditing(_ layout: SceneLayout?) {
         guard let current = editing else { return }
-        guard let layout, let scene = drawing as? Scene, let file = doc.scene?.file, selection.addresses == [current.address] else { return leaveEditing() }
-        switch PointEditing.target(current.address, in: scene, layout: layout, file: file, at: timeline.time(of: playhead)) {
+        guard let layout, let scene = shownScene, let file = doc.shownFile, selection.addresses == [current.address] else { return leaveEditing() }
+        switch PointEditing.target(current.address, in: scene, layout: layout, file: file, at: shownTime) {
         case .failure(let refusal):
             leaveEditing()
             tell(refusal.message)
@@ -887,7 +1024,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// A press: on a handle, it sizes or turns; a double-click goes into a group; a click selects what is under it
     /// and starts moving the selection; on empty canvas it starts a rectangle.
     private func pressed(at p: CGPoint, clicks: Int, keys: NSEvent.ModifierFlags) {
-        guard let layout, let file = doc.scene?.file else { return }
+        guard let layout, let file = doc.shownFile else { return }
         pause()
         hint = nil
         pending = nil
@@ -973,6 +1110,9 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         case .handle(.tilt, let o, let l, _):
             gesture = .turn(by: Handle.turn(o, to: x, y, steps: shift))
             layout = l
+        case .handle(.skew, let o, let l, _):
+            gesture = .skew(x: Handle.skew(o, to: x, y, lift: handleLift, steps: shift))
+            layout = l
         case .handle(let h, let o, let l, let keeps):
             // A handle snaps where the outline stands upright and unskewed, so its edges are the lines it meets.
             if snaps, o.tilt == 0, o.affine == nil {
@@ -988,7 +1128,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
 
     /// The gesture's edit drawn at the playhead without saving, or the reason it writes nothing in the bar.
     private func preview(_ gesture: Gesture, from layout: SceneLayout) {
-        guard let file = doc.scene?.file else { return }
+        guard let file = doc.shownFile else { return }
         switch Placing.edit(gesture, of: selection.addresses, in: layout, file: file) {
         case .failure(let refusal):
             pending = nil
@@ -1247,6 +1387,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// it went.
     private func reorder(_ row: TimelineRow, to place: TimelineReordering.Place) {
         guard let file = doc.scene?.file, doc.failure == nil, drawing is Scene else { return }
+        if refusedInState(.order) { return }
         pause()
         switch TimelineReordering.move(row, to: place, rows: timelineView.sceneRows, in: file) {
         case .failure(let refusal):
@@ -1301,6 +1442,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// Edit ▸ Cut: Copy, and the act deleted as Delete deletes it.
     @objc func cut(_ sender: Any?) {
         guard drawing is Scene, selectedBar != nil else { return }
+        if refusedInState(.paste) { return }
         copy(sender)
         deleteSelection(sender)
     }
@@ -1309,6 +1451,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// step, with a line in the bar for the act it replaced or the reason it writes nothing.
     @objc func paste(_ sender: Any?) {
         guard let file = doc.scene?.file, doc.failure == nil, let row = pasteRow, let scene = drawing as? Scene else { return }
+        if refusedInState(.paste) { return }
         pause()
         let pasteboard = NSPasteboard.general
         let source = pasteboard.data(forType: NSPasteboard.PasteboardType(TimelineClipping.pasteboardType))
@@ -1436,7 +1579,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             }
             return true
         }
-        guard !selection.isEmpty, let layout, let file = doc.scene?.file else { return false }
+        guard !selection.isEmpty, let layout, let file = doc.shownFile else { return false }
         pause()
         let step = shift ? 10.0 : 1.0
         // In point editing the arrows move the selected points.
@@ -1468,6 +1611,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             chosen = []
             return performPoints("Delete Points", outline)
         }
+        if refusedInState(.delete) { return }
         // With an act or a beat selected on the timeline, Delete takes that and never the shape.
         if let part, let file = doc.scene?.file {
             pause()
@@ -1490,6 +1634,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
 
     @objc func duplicateSelection(_ sender: Any?) {
         guard let file = doc.scene?.file else { return }
+        if refusedInState(.duplicate) { return }
         run(Arranging.duplicate(selection.addresses, in: file))
     }
 
@@ -1497,6 +1642,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// the group selected. A font whose file restricts it is refused, and the bar says which font and why.
     @objc func convertToPaths(_ sender: Any?) {
         guard !doc.isProp, let file = doc.scene?.file, let drawing, let text = Outlining.text(selection.addresses, in: file) else { return }
+        if refusedInState(.convert) { return }
         pause()
         do {
             let (edit, group, report) = try Outlining.convert(text, in: file, drawing: drawing)
@@ -1511,6 +1657,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// refused, and the bar says which font and why.
     @objc func convertToPenPath(_ sender: Any?) {
         guard !doc.isProp, let file = doc.scene?.file, let drawing, let text = Outlining.handText(selection.addresses, in: file, drawing: drawing) else { return }
+        if refusedInState(.convert) { return }
         pause()
         do {
             let (edit, kept, report) = try Outlining.convertToPen(text, in: file, drawing: drawing)
@@ -1527,6 +1674,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
 
     private func arrange(_ order: Arranging.Order) {
         guard let file = doc.scene?.file else { return }
+        if refusedInState(.order) { return }
         if let refusal = Hiding.refusal(changing: selection.addresses, in: file) { return tell(refusal.message) }
         run(Arranging.arrange(order, selection.addresses, in: file))
     }
@@ -1558,6 +1706,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     @objc func insertShape(_ sender: Any?) {
         let kind = (sender as? NSMenuItem)?.representedObject as? String ?? (sender as? DocumentToolbar.Button)?.kind
         guard let kind, let drawing else { return }
+        if refusedInState(.insert) { return }
         if let why = Inserting.refusal(kind, bindings: drawing.env.bindings) { return tell(why) }
         switch kind {
         case "path":
@@ -1609,7 +1758,28 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// Whether the scene can take a prop, a picture or a style now: it reads, it is a file of shapes, and nothing is
     /// exporting.
     private var takesDrops: Bool {
-        doc.failure == nil && doc.scene?.file != nil && drawing is Scene && exporting == nil && !doc.isProp
+        doc.failure == nil && doc.scene?.file != nil && drawing is Scene && exporting == nil && !doc.isProp && doc.state == nil
+    }
+
+    /// The command an action gives that a state refuses (`StateFields`), or nil for one it allows.
+    private func stateCommand(_ action: Selector?) -> StateFields.Command? {
+        switch action {
+        case #selector(insertShape(_:)), #selector(insertProp(_:) as (Any?) -> Void), #selector(importSVG(_:)): return .insert
+        case #selector(deleteSelection(_:)): return .delete
+        case #selector(duplicateSelection(_:)): return .duplicate
+        case #selector(bringToFront(_:)), #selector(bringForward(_:)), #selector(sendBackward(_:)), #selector(sendToBack(_:)): return .order
+        case #selector(paste(_:)), #selector(cut(_:)): return .paste
+        case #selector(convertToPaths(_:)), #selector(convertToPenPath(_:)): return .convert
+        case #selector(saveSelectionAsProp(_:)): return .saveAsProp
+        default: return nil
+        }
+    }
+
+    /// Whether a state refuses `command`, the bar saying why where it does.
+    private func refusedInState(_ command: StateFields.Command) -> Bool {
+        guard let why = StateFields.refusal(command, in: doc.state) else { return false }
+        tell(why)
+        return true
     }
 
     /// A drop on the window: a file from the Cast or the Finder, which is a prop, a picture, a style, or something a
@@ -1650,6 +1820,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
 
     /// Insert ▸ Prop: a use of the prop the item names, at the center of the frame.
     @objc func insertProp(_ sender: Any?) {
+        if refusedInState(.insert) { return }
         if let prop = (sender as? NSMenuItem)?.representedObject as? URL { insertProp(prop, at: nil) }
     }
 
@@ -1804,6 +1975,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
 
     /// File ▸ Import SVG…: a drawing chosen in a sheet, brought in at the center of the frame.
     @objc func importSVG(_ sender: Any?) {
+        if refusedInState(.insert) { return }
         guard takesDrops, let scene = doc.fileURL, let window else { return }
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [.svg]
@@ -1852,6 +2024,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// one use of it left where the selection stood, as one edit. With Add to Shared the prop is copied to the library too.
     @objc func saveSelectionAsProp(_ sender: Any?) {
         guard let file = doc.scene?.file, let scene = drawing as? Scene, !selection.isEmpty else { return }
+        if refusedInState(.saveAsProp) { return }
         do {
             // A selection that cannot be a prop is refused before a name is asked for.
             _ = try PropSaving(named: "prop", of: selection.addresses, in: file, drawn: scene)
@@ -1877,6 +2050,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     // MARK: playing
 
     private func play() {
+        // Play shows the scene in time: a state's picture gives way to it.
+        if doc.state != nil { chooseState(nil) }
         // A drawing still baking plays once it is in.
         if doc.baking.running, doc.version != shown {
             doc.playWhenBaked()
@@ -2018,6 +2193,9 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             return !isStill
         }
         if exporting != nil { return false }
+        // A state does not add, remove or reorder things: those commands wait for Rest. Delete in point editing
+        // takes points, which a state holds in its `d`.
+        if let command = stateCommand(item.action), !(command == .delete && editing != nil), !StateFields.allows(command, in: doc.state) { return false }
         switch item.action {
         case #selector(togglePlayback(_:)):
             item.title = playing ? "Pause" : "Play"
@@ -2075,6 +2253,8 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         case #selector(convertToPenPath(_:)):
             guard doc.failure == nil, !doc.isProp, let file = doc.scene?.file else { return false }
             return Outlining.handText(selection.addresses, in: file, drawing: drawing) != nil
+        case #selector(resetToRest(_:)):
+            return doc.failure == nil && doc.state != nil && !overridden.isDisjoint(with: selection.addresses)
         case #selector(deleteSelection(_:)), #selector(duplicateSelection(_:)),
              #selector(bringToFront(_:)), #selector(bringForward(_:)), #selector(sendBackward(_:)), #selector(sendToBack(_:)):
             if item.action == #selector(deleteSelection(_:)), part != nil { return doc.failure == nil && doc.scene?.file != nil }
@@ -2341,13 +2521,18 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// (the frame the cache holds is that image), with the cast as its folders hold it now, and each member `text`
     /// names with `@` with its picture as the Cast panel draws it, and the narration as its words file holds it now,
     /// with the words selected in it. A prop's goes with the cast as members to imitate, Built In among them, and no
-    /// narration.
+    /// narration. In a state the frame is the state's picture and the state is named.
     private func promptContext(for text: String) -> PromptContext {
         let cast = doc.isProp ? CastList.imitated(library: Settings().library) : CastList.read(scene: doc.fileURL, library: Settings().library)
         let named = cast.named(in: text).map { PromptContext.Named(entry: $0, picture: memberPicture($0)) }
         let narration = NarrationList.read(scene: doc.isProp ? nil : doc.fileURL)
         guard let drawing else {
-            return PromptContext(selection: selection.addresses.map(\.description), cast: cast, named: named, narration: narration, wordsSelected: words.range)
+            return PromptContext(selection: selection.addresses.map(\.description), cast: cast, named: named, narration: narration, wordsSelected: words.range, state: doc.state)
+        }
+        // In a state the frame is the state's picture, as the canvas shows it.
+        if let state = doc.state {
+            return PromptContext(time: 0, selection: selection.addresses.map(\.description), frame: stateImage.flatMap { PromptFrame.png($0) },
+                                 cast: cast, named: named, narration: narration, wordsSelected: words.range, state: state)
         }
         let t = timeline.time(of: playhead)
         let image = cache[playhead] ?? (try? drawing.image(at: t, panels: []))
@@ -2384,11 +2569,11 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
 
     /// A change made in the inspector: saved at once as one edit, as a gesture on the canvas is. One the engine
     /// refuses leaves its reason in the bar.
-    private func perform(_ edit: Edit, copying copy: MoveCopy? = nil) {
+    private func perform(_ edit: Edit, copying copy: MoveCopy? = nil, atRest: Bool = false) {
         pause()
         tell(nil)
         let before = doc.version
-        if let copy { doc.perform(edit, copying: copy) } else { doc.perform(edit) }
+        if let copy { doc.perform(edit, copying: copy) } else { doc.perform(edit, atRest: atRest) }
         // A change that was not saved leaves the drawing as it was: its frame goes back over any preview.
         if doc.version == before {
             canvas.image = cache[playhead] ?? canvas.image

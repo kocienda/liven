@@ -961,7 +961,7 @@ A scene may name pictures of itself, `[state.<name>]`, and go from one to anothe
 
 A state is complete: it is the scene as written with the state's entries laid over it. Going to a state takes every thing that any state names to its value in that state, which is its written value wherever the state says nothing. The scene as written is the state `rest`, which a `go` may name and no `[state.rest]` may redefine. A thing no state names is never touched by a `go`. A thing that is not in a picture has `opacity = 0` there: in the state's entry, or at rest for a thing that only some states bring in, and it fades in or out across the go.
 
-A `[[go]]` takes `to`, the state, and `at`; `dur` (the style's move when not given), `ease` (a curve, as an act's) and `stagger`, the seconds between one thing it moves and the next, are optional. A go moves only the things whose picture changes, groups first in name order and then shapes in the file's order, and each becomes a move of that thing, set among its own moves by when it starts. `liven check` lists it as `goes to <state>`, and the timeline labels its bar with the state's name. In the app each go is a marker on the ruler labeled `→ <state>`: a click on it or on a bar it made selects the go, Delete removes it, and the arrows or a drag of the marker move its `at`, in the terms it is written in. A go's bars do not drag, and the canvas does not move or size a thing while a state holds it: the go is moved on the ruler, and the state is changed in the text. Renaming a thing renames it in every state. Each move a go makes sets every number it holds, `tilt` among them, so a picture never depends on what ran before it. A thing with a move of its own between two gos is moved by the second whatever the pictures say.
+A `[[go]]` takes `to`, the state, and `at`; `dur` (the style's move when not given), `ease` (a curve, as an act's) and `stagger`, the seconds between one thing it moves and the next, are optional. A go moves only the things whose picture changes, groups first in name order and then shapes in the file's order, and each becomes a move of that thing, set among its own moves by when it starts. `liven check` lists it as `goes to <state>`, and the timeline labels its bar with the state's name. In the app each go is a marker on the ruler labeled `→ <state>`: a click on it or on a bar it made selects the go, Delete removes it, and the arrows or a drag of the marker move its `at`, in the terms it is written in. A go's bars do not drag: the go is moved on the ruler, and the place a state gives a thing is changed by choosing the state in the State control and moving the thing there ("A state on the canvas", under "The app"). Renaming a thing renames it in every state. Each move a go makes sets every number it holds, `tilt` among them, so a picture never depends on what ran before it. A thing with a move of its own between two gos is moved by the second whatever the pictures say.
 
 `Examples/states.toml` is three cards and a title. `focus` brings the middle card forward and dims the others; `done` sets the chosen card under the title in green and brings in a caption that stands at `opacity = 0` until then; the last go returns to `rest`:
 
@@ -3068,9 +3068,12 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   wherever its addresses still mean something.
 - **Moving, sizing and tilting.** Drag a selection to move it; with one thing
   selected, eight handles size it (Shift keeps the aspect at a corner) and the
-  knob above it tilts it, in whole degrees, or steps of 15 with Shift. A
+  knob above it tilts it, in whole degrees, or steps of 15 with Shift; the
+  diamond beside the knob skews it across its width, in whole degrees up to 89
+  either way, or steps of 15 with Shift, keeping its skew along its height, and
+  back to none takes `skew` away as the inspector's Skew field does. A
   gesture writes the key that holds what was dragged, in that key's own terms:
-  `at` or `corner` for a shape at rest, `size` in the form it has, `tilt`; the
+  `at` or `corner` for a shape at rest, `size` in the form it has, `tilt`, `skew`; the
   `move` it stands at the end of at the playhead, if it does; a group's own
   `at`, `scale` or `fit`; a child in its group's space, and a thing placed
   `on` a part as its offset. A key that came from a template is written on the
@@ -3079,6 +3082,32 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   only when the formula reads `pose`, which moves with what the drag writes;
   one that does not is refused, the bar quoting the formula and pointing to
   the inspector.
+- **A state on the canvas.** A scene with a `[state.<name>]` shows the State
+  control at the head of the canvas: Rest, the scene as written, then each
+  state in the file's order. Choosing a state draws the canvas as the state's
+  picture, under a band naming it and with a colored border, and leaves the
+  timeline where it was; a double-click on a go's marker chooses the state it
+  goes to, and Rest or Play goes back to the scene in time. A thing the state
+  gives a value has its handles filled and a dot on its timeline row, and
+  Arrange ▸ Reset to Rest takes out every value the state gives the selected
+  things. In a state a move, a resize, a turn, a skew, or a position,
+  size, angle, opacity or paint typed in the inspector is written into
+  `[state.<name>]` rather than on the thing: each key the gesture changes, as
+  the thing's own value under that state's name, and an override that comes
+  back to what the scene writes is taken out. A shape with no `id` is given
+  one, `<kind>-<n>`, so the state can name it. Only where a thing is and how
+  it is painted changes in a state: the inspector's other fields, its Acts and
+  Note, and every command that adds, removes or reorders things (Insert,
+  Paste, Delete, Duplicate, Arrange, Convert to Paths, Save Selection as
+  Prop… and a drop) are held until Rest, and the bar says why. The control's
+  menu holds New State…, which writes an empty `[state.<name>]` after the
+  last state and chooses it, refusing `rest` and a name taken; Rename State…,
+  which carries the new name through every `[[go]]` to it; Delete State…,
+  which asks first, saying how many gos go with it, and takes out the state
+  and those gos; and Add Go to This State, which writes a `[[go]]` to the
+  chosen state at the playhead. Each is one undo step. A prompt sent while a
+  state is chosen says which state the canvas shows, and its frame is the
+  state's picture.
 - **A thing's path.** With one thing selected whose `frame` formula writes
   its `at`, or that is simulated, the canvas draws the path it takes over
   the whole scene, as `--guides` draws it: a hairline through where it

@@ -401,6 +401,8 @@ enum MainMenu {
         m.addItem(item("Send Backward", #selector(DocumentWindowController.sendBackward(_:)), "b", [.command, .shift, .option]))
         m.addItem(item("Send to Back", #selector(DocumentWindowController.sendToBack(_:)), "b", [.command, .shift]))
         m.addItem(.separator())
+        m.addItem(item("Reset to Rest", #selector(DocumentWindowController.resetToRest(_:))))
+        m.addItem(.separator())
         m.addItem(item("Save Selection as Prop…", #selector(DocumentWindowController.saveSelectionAsProp(_:))))
         return m
     }
