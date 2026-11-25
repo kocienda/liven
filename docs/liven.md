@@ -198,7 +198,9 @@ differ in the ground, `letter` and `edge` alone: by day a plain warm hide
 ground with brown names and a light edge, by night `liven`'s dark dotted
 ground with cream names and a dimmer edge, so the same drawings read as
 cuts into the hide or as pieces of hide lying on the dark. Each names the
-other as its `twin`.
+other as its `twin`. The pair was first named `carved` and `carved-night`,
+and a scene that still names either draws in `tooled` or `tooled-night`,
+unless the styles folder has a file of the old name.
 
 `twin` is a top-level key any style may carry: the name of its other half,
 the night of a day look or the day of a night one. The app switches a

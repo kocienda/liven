@@ -43,6 +43,22 @@ final class TooledStyleTests: XCTestCase {
         for name in ["liven", "tug"] { XCTAssertEqual(try Style.load(name: name, dir: nil, overrides: [:]).drawing.wobble, 0, name) }
     }
 
+    /// A scene written when the looks were Carved's still draws: `carved` and `carved-night` load as `tooled` and
+    /// `tooled-night`, by those names so the twin switch still finds its other half, and are never offered.
+    func testTheFormerCarvedNamesLoadAsTooled() throws {
+        for (old, new) in ["carved": "tooled", "carved-night": "tooled-night"] {
+            let style = try Style.load(name: old, dir: nil, overrides: [:])
+            XCTAssertEqual(style.name, new)
+            XCTAssertEqual(style.palette, try Style.load(name: new, dir: nil, overrides: [:]).palette, old)
+        }
+        XCTAssertFalse(Style.builtIn.contains("carved"))
+        // A styles folder's own `carved.toml` is still the file it names.
+        try "[palette]\nink = \"#123456\"\n".write(to: scratch.appendingPathComponent("carved.toml"), atomically: true, encoding: .utf8)
+        let own = try Style.load(name: "carved", dir: scratch, overrides: [:])
+        XCTAssertEqual(own.name, "carved")
+        XCTAssertEqual(own.palette["ink"], "#123456")
+    }
+
     /// Nothing changes between the two but the ground, `letter` and `edge`, the light edge dimmed by night.
     func testThePairDiffersOnlyInTheGroundLetterAndEdge() throws {
         let day = try Style.load(name: "tooled", dir: nil, overrides: [:])

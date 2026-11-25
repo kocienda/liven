@@ -317,6 +317,11 @@ public struct Style {
     /// The keys each built-in look but `tug` writes over this type's values, by name.
     static let builtInValues: [String: [String: Any]] = ["liven": liven, "tooled": tooled, "tooled-night": tooledNight]
 
+    /// The names Tooled's looks were first given, when the manner was called Carved, each the look it became: a
+    /// scene or a command that still names one, with no file of that name to read, draws in the look by its new
+    /// name. Never offered, never listed.
+    static let formerNames = ["carved": "tooled", "carved-night": "tooled-night"]
+
     /// `liven`, Liven's own look, as the keys a style file would write over this type's values: a neutral dark
     /// ground with a dot grid, the palette's roles in the system's own colors (the same role names as `tug`, so
     /// every shape and every file draws in it), a softer shadow, and IBM Plex Sans Bold, built in.
@@ -381,8 +386,9 @@ public struct Style {
 
     /// The style a scene is drawn in: the file `<name>.toml` in `dir` (or `name` as a path), under the scene's own
     /// `[style]` overrides. With no file to read, the name `tug` is the values written in this type and another
-    /// built-in's name (`liven`, `tooled`, `tooled-night`) is that look. A path that is not absolute is read from
-    /// `folder` (a scene's own, for a path the scene writes), or with none from the working directory.
+    /// built-in's name (`liven`, `tooled`, `tooled-night`, or a former name in `formerNames`) is that look. A path
+    /// that is not absolute is read from `folder` (a scene's own, for a path the scene writes), or with none from
+    /// the working directory.
     public static func load(name: String, dir: URL?, overrides: [String: Any], folder: URL? = nil) throws -> Style {
         var file: URL?
         if name.hasSuffix(".toml") { file = folder.map { URL(fileURLWithPath: name, relativeTo: $0).standardizedFileURL } ?? URL(fileURLWithPath: name) }
@@ -390,8 +396,8 @@ public struct Style {
         var values: [String: Any] = ["name": name]
         if let file, FileManager.default.fileExists(atPath: file.path) {
             values = deepMerge(values, try TOML.parse(try String(contentsOf: file, encoding: .utf8)))
-        } else if let builtIn = builtInValues[name] {
-            values = deepMerge(values, builtIn)
+        } else if let builtIn = builtInValues[formerNames[name] ?? name] {
+            values = deepMerge(["name": formerNames[name] ?? name], builtIn)
         } else if name != "tug" {
             throw LivenError("no style `\(name)`" + (file.map { " (looked for \($0.path))" } ?? " (no styles folder given)"))
         }
