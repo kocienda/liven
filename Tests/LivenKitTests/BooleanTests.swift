@@ -86,6 +86,20 @@ final class BooleanTests: XCTestCase {
         XCTAssertEqual(clipped(300, 150), ground(300, 150))
     }
 
+    func testARadiusRoundsTheCombinedOutlinesCorners() throws {
+        // `a` covers x 100 to 200 and `b` x 150 to 250, both y 100 to 200; their union's top left corner is (100, 100).
+        let pair = operand("a", at: "[150, 150]") + operand("b", at: "[200, 150]")
+        let sharp = try pixels(try scene(pair + result("union", "[\"a\", \"b\"]")), 0)
+        let round = try pixels(try scene(pair + result("union", "[\"a\", \"b\"]", "radius = 20")), 0)
+        let ground = try pixels(try scene(""), 0)
+        XCTAssertEqual(sharp(103, 103), red)
+        XCTAssertEqual(round(103, 103), ground(103, 103))
+        XCTAssertEqual(round(110, 110), red)
+        XCTAssertEqual(round(200, 150), red)
+        // The notch where the two squares' edges meet is not a corner of the union: its edges run straight on.
+        XCTAssertEqual(round(175, 103), red)
+    }
+
     func testWhatABooleanPathRefuses() {
         func message(_ text: String) -> String {
             do { _ = try scene(text); return "" } catch { return "\(error)" }

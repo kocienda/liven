@@ -103,6 +103,55 @@ final class FiguresTests: XCTestCase {
         XCTAssertTrue(message(boxed("star", "points = 4\ninner = 1")).hasPrefix("`shape[0].inner` is how far out its inner corners are"))
     }
 
+    func testARadiusRoundsAPolygonsAndAStarsCorners() throws {
+        // A square on its corner, its top corner at (200, 50): rounded by 30, the arc's top is 30·(√2 − 1)·√2 ≈ 12
+        // below it, so (200, 58) is outside and (200, 66) still in.
+        let sharp = try pixels(try scene(boxed("polygon", "sides = 4\ncolor = \"#0000ff\""))).px
+        let round = try pixels(try scene(boxed("polygon", "sides = 4\nradius = 30\ncolor = \"#0000ff\""))).px
+        XCTAssertEqual(sharp(200, 58), blue)
+        XCTAssertEqual(round(200, 58), white)
+        XCTAssertEqual(round(200, 66), blue)
+        XCTAssertEqual(round(200, 150), blue)
+        // A star's point is sharp, so its reach is held to half its side: its top drawn back by about 34 px.
+        let star = try pixels(try scene(boxed("star", "points = 4\ninner = 0.25\nradius = 10\ncolor = \"#0000ff\""))).px
+        XCTAssertEqual(star(200, 70), white)
+        XCTAssertEqual(star(200, 95), blue)
+        XCTAssertEqual(star(200, 150), blue)
+        // Its outline holds the arcs, inside the sharp one.
+        let d = try XCTUnwrap(try scene(boxed("polygon", "sides = 5\nradius = 20\ncolor = \"#0000ff\"")) as? Scene)
+        let (path, _) = try XCTUnwrap(d.frameOutline(0, 0))
+        var cubics = 0
+        path.applyWithBlock { if $0.pointee.type == .addCurveToPoint { cubics += 1 } }
+        XCTAssertGreaterThanOrEqual(cubics, 5)
+        let (written, _) = try XCTUnwrap(try XCTUnwrap(try scene(boxed("polygon", "sides = 5\ncolor = \"#0000ff\"")) as? Scene).frameOutline(0, 0))
+        XCTAssertTrue(written.boundingBox.insetBy(dx: -1e-6, dy: -1e-6).contains(path.boundingBox))
+        XCTAssertLessThan(path.boundingBox.height, written.boundingBox.height)
+    }
+
+    func testARadiusOfNoneOrZeroDrawsAsBefore() throws {
+        for (kind, keys) in [("polygon", "sides = 6"), ("star", "points = 5"), ("path", "d = \"M 0 0 H 100 V 100 Z\"\nbox = [100, 100]\ncolor = \"#0000ff\"")] {
+            let before = try pixels(try scene(boxed(kind, keys + "\nedge = true")), at: 1).all
+            let zero = try pixels(try scene(boxed(kind, keys + "\nedge = true\nradius = 0")), at: 1).all
+            XCTAssertEqual(before, zero, kind)
+        }
+    }
+
+    func testAClipByARoundedPolygonClipsToTheRoundedOutline() throws {
+        let rect = shape("rect", "at = [200, 150]\nsize = [400, 300]\nradius = 0\ncolor = \"#ff0000\"\nclip = \"p\"")
+        let sharp = try pixels(try scene(boxed("polygon", "id = \"p\"\nsides = 4\nhide = true") + rect)).px
+        let round = try pixels(try scene(boxed("polygon", "id = \"p\"\nsides = 4\nradius = 30\nhide = true") + rect)).px
+        XCTAssertEqual(sharp(200, 58), red)
+        XCTAssertEqual(round(200, 58), white)
+        XCTAssertEqual(round(200, 150), red)
+    }
+
+    func testANegativeRadiusIsRefused() {
+        for (kind, keys) in [("polygon", "sides = 4"), ("star", "points = 4"), ("path", "d = \"M 0 0 H 10 V 10 Z\"")] {
+            XCTAssertTrue(message(boxed(kind, keys + "\nradius = -2")).hasPrefix("`shape[0].radius` is how far each corner is rounded, in pixels, 0 or more"), kind)
+        }
+        XCTAssertTrue(message(boxed("arc", "angles = [0, 90]\nradius = 4")).contains("`shape[0].radius` is not a key here"))
+    }
+
     func testTheKindsTakeEdgeDrawAndClip() throws {
         // A star's edge: its right point is at (300, 150), and its edge, a round join there, stands offset by
         // (3, 3.5): the pixel whose center is (303.5, 153.5) is in its middle.

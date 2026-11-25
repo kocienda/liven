@@ -76,6 +76,28 @@ final class LineScaleTests: XCTestCase {
         XCTAssertFalse(corner.dark(153 * corner.scale, 103 * corner.scale))
         let framed = try dark(try scene(prop: rect.replacingOccurrences(of: "lines = \"scale\"", with: ""), use: "scale = 0.5\n"))
         XCTAssertFalse(framed.dark(158 * framed.scale, 108 * framed.scale))
+        // A polygon's radius keeps its shape the same way: a square on its corner, 200 across in the prop and 100 in
+        // the frame, its top corner at (200, 100). A radius of 40 at half scale is 20, whose arc tops out near 108;
+        // one of 40 in the frame's pixels near 117.
+        let polygon = "lines = \"scale\"\n[[shape]]\nkind = \"polygon\"\nsides = 4\nat = [0, 0]\nsize = [200, 200]\nradius = 40\ncolor = \"#000000\"\nshadow = false\n"
+        let rounded = try dark(try scene(prop: polygon, use: "scale = 0.5\n"))
+        XCTAssertTrue(rounded.dark(200 * rounded.scale, 112 * rounded.scale))
+        XCTAssertFalse(rounded.dark(200 * rounded.scale, 105 * rounded.scale))
+        let flat = try dark(try scene(prop: polygon.replacingOccurrences(of: "lines = \"scale\"", with: ""), use: "scale = 0.5\n"))
+        XCTAssertFalse(flat.dark(200 * flat.scale, 112 * flat.scale))
+    }
+
+    func testAMoveAlongARoundedPathTravelsTheOutlineDrawn() throws {
+        // A square 200 across with a radius of 80, drawn at half scale: its corners are 40 in the frame, and the
+        // rounded outline starts where its closing corner's arc ends, 40 along the top of a 100 px square, which is
+        // (-20, -100) about the center in the prop's space. A track rounded by 80 in the frame's pixels would be held
+        // to half the side and start at the top's middle, (0, -100).
+        let prop = "lines = \"scale\"\n[[shape]]\nkind = \"path\"\nid = \"track\"\nd = \"M 0 0 H 200 V 200 H 0 Z\"\nbox = [200, 200]\nradius = 80\nstroke = \"#000000\"\nat = [0, 0]\nsize = [200, 200]\n[[shape]]\nkind = \"disc\"\nid = \"dot\"\nsize = [10, 10]\nat = [0, 0]\nmove = { at = 0, dur = 1, along = \"track\", ease = \"linear\" }\n"
+        let s = try scene(prop: prop, use: "id = \"half\"\nscale = 0.5\n")
+        let run = try XCTUnwrap(s.run(of: .named("half/dot"), key: "at"))
+        guard case .point(let x, let y)? = run.values.last ?? nil else { return XCTFail("\(run.values.last as Any)") }
+        XCTAssertEqual(x, -20, accuracy: 0.01)
+        XCTAssertEqual(y, -100, accuracy: 0.01)
     }
 
     func testTheFloorHolds() throws {

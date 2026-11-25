@@ -104,6 +104,23 @@ final class MorphTests: XCTestCase {
         XCTAssertEqual(back(247, 197), red)
     }
 
+    func testAMorphingPathWithARadiusIsRoundedInEachFrame() throws {
+        let diamond = "M 50 0 L 100 50 L 50 100 L 0 50 Z"
+        let s = try scene("radius = 20\nmove = { at = 1, dur = 1, d = \"\(diamond)\", ease = \"linear\" }")
+        let sharp = try scene("move = { at = 1, dur = 1, d = \"\(diamond)\", ease = \"linear\" }")
+        let ground = try pixels(try loadDrawing(text: "size = [400, 300]\n", at: url), 0)
+        // It morphs through every frame.
+        for i in 0...40 { _ = try s.image(at: Double(i) / 10, panels: []) }
+        // At the start the square's corner (150, 100) is rounded off.
+        XCTAssertEqual(try pixels(s, 0.5)(152, 102), ground(152, 102))
+        XCTAssertEqual(try pixels(sharp, 0.5)(152, 102), "#ff0000")
+        // Halfway, a square turned on corners (175, 100), (250, 125), (225, 200), (150, 175): 4 px in from its top
+        // corner it is filled when sharp and rounded off with a radius.
+        XCTAssertEqual(try pixels(sharp, 1.5)(177, 104), "#ff0000")
+        XCTAssertEqual(try pixels(s, 1.5)(177, 104), ground(177, 104))
+        XCTAssertEqual(try pixels(s, 1.5)(200, 150), "#ff0000")
+    }
+
     func testAMorphWithFewerSegmentsSplitsAndStillLands() throws {
         // A triangle of three sides becomes the five-sided square written with a midpoint on its top.
         let s = try loadDrawing(text: """

@@ -1,0 +1,91 @@
+# Rounded corners: `radius` on a polygon, a star and a path, each corner between two straight segments an arc
+# tangent to both. A soft triangle and a star badge stand on the left; a tag, written as path data, has its four
+# corners and its point rounded alike; a square becomes a diamond and keeps its soft corners through the morph;
+# and two squares made one by `op` are rounded as the one outline they make, not each on its own.
+
+size = [1920, 1080]
+end = 4
+
+[style]
+name = "carved"
+
+[[shape]]
+kind = "polygon"
+id = "soft-triangle"
+sides = 3
+radius = 36                # a soft triangle
+color = "sun"
+stroke = "line"
+stroke_width = "line"
+at = [300, 380]
+size = [320, 320]
+appear = { at = 0, dur = 0.4 }
+
+[[shape]]
+kind = "star"
+id = "badge"
+points = 6
+inner = 0.6
+radius = 14                # a badge: its points and its inner corners rounded by the same rule
+color = "barn"
+stroke = "line"
+stroke_width = "line"
+at = [300, 780]
+size = [320, 320]
+appear = { at = 0.2, dur = 0.4 }
+
+[[shape]]
+kind = "path"
+id = "tag"
+d = "M 0 12 L 12 0 H 40 V 24 H 12 Z"
+box = [40, 24]
+radius = 18                # a tag: its four corners and its point rounded alike
+color = "cream"
+stroke = "line"
+stroke_width = "line"
+at = [860, 380]
+size = [440, 264]
+appear = { at = 0.4, dur = 0.4 }
+
+[[shape]]
+kind = "path"
+id = "square-to-diamond"
+d = "M 0 0 H 100 V 100 H 0 Z"
+box = [100, 100]
+radius = 30                # rounded in each frame of the morph, after the blend
+color = "cobalt"
+stroke = "line"
+stroke_width = "line"
+at = [860, 780]
+size = [260, 260]
+appear = { at = 0.6, dur = 0.4 }
+move = { at = 1.4, dur = 1.2, d = "M 50 0 L 100 50 L 50 100 L 0 50 Z", ease = "in-out-cubic" }
+
+# Two hidden squares, overlapping, and the one outline their union makes, its six corners rounded.
+
+[[shape]]
+kind = "rect"
+id = "left"
+radius = 0
+at = [1400, 520]
+size = [300, 300]
+hide = true
+
+[[shape]]
+kind = "rect"
+id = "right"
+radius = 0
+at = [1600, 720]
+size = [300, 300]
+hide = true
+
+[[shape]]
+kind = "path"
+id = "pair"
+op = "union"
+of = ["left", "right"]
+radius = 40
+color = "leaf"
+stroke = "line"
+stroke_width = "line"
+appear = { at = 0.8, dur = 0.4 }

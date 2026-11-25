@@ -2252,14 +2252,14 @@ does not read. A formula that breaks at some frame names its use:
 | `laptop` | `color`, `screen`, `tip` | an open laptop from in front and a little above; `tip` (0.24) is the share of its height the keyboard deck takes, so a larger one tips it further toward the viewer. The lid is 0.8 of the box wide and the screen is inset 0.03 of the box's width. Part: `screen` |
 | `rect` | `radius` and the paint keys | a round rect, filled in `color` (blue); see "Paint" below |
 | `disc` | the paint keys | an ellipse, filled in `color` (blue) |
-| `path` | `d`, `box`, `rule` and the paint keys, or `op` and `of` | any outline, written as SVG path data in `d`, or built from other shapes; see "A path" below |
+| `path` | `d`, `box`, `rule`, `radius` and the paint keys, or `op` and `of` | any outline, written as SVG path data in `d`, or built from other shapes; `radius` rounds its straight corners; see "A path" and "Rounded corners" below |
 | `symbol` | `name`, `color`, `weight` | an SF Symbol in one color |
 | `text` | `text`, `font`, `tracking`, `align` and the paint keys | a line of type as tall as the box, in the style's face or the one `font` names; see "Text and fonts" below |
 | `picture` | `path` | an image file beside the scene file, or beside the prop file for one a prop names: any format ImageIO reads, such as PNG, JPEG or HEIC |
 | `line` | `from`, `to` and the paint keys but `color` and `fill` | a straight line from `from` to `to`, in the space `at` is written in; see "Lines, arcs, polygons and stars" below |
 | `arc` | `angles`, `close` and the paint keys | part of the ellipse in the box, from `angles[0]` to `angles[1]` degrees clockwise from 12 o'clock, open or closed by `close` |
-| `polygon` | `sides` and the paint keys | a regular polygon of `sides` corners in the box, the first at 12 o'clock, filled in `color` (blue) |
-| `star` | `points`, `inner` and the paint keys | a star of `points` points in the box, the first at 12 o'clock, its inner corners at `inner` of the way out, filled in `color` (blue) |
+| `polygon` | `sides`, `radius` and the paint keys | a regular polygon of `sides` corners in the box, the first at 12 o'clock, filled in `color` (blue), its corners rounded by `radius` |
+| `star` | `points`, `inner`, `radius` and the paint keys | a star of `points` points in the box, the first at 12 o'clock, its inner corners at `inner` of the way out, filled in `color` (blue), its points and inner corners rounded by `radius` |
 
 Every shape also takes the keys that place and time it (`at` or `corner`,
 `size`, `tilt`, `skew`, `pivot`, `opacity`, `in`, `on`, `clip`, the acts)
@@ -2398,7 +2398,9 @@ stand in a group or in a prop: with `in`, or as a prop's shape, it is drawn
 where its operands are, which stand in that group, and the group's fade and
 `hide` reach it. `liven check` names an `of` that names
 no shape, names a kind with no outline, or names the path itself, directly or
-through another path built by `op`. Core Graphics does the geometry.
+through another path built by `op`. Core Graphics does the geometry. A
+`radius` on the result rounds the straight corners of the combined outline,
+in the pixels of the space the path is written in (see "Rounded corners").
 
 #### Paint
 
@@ -2571,6 +2573,59 @@ stroke = "ink"
 at = [740, 960]
 size = [240, 240]
 ```
+
+#### Rounded corners
+
+A `polygon`, a `star` and a `path` take `radius`, in pixels, 0 by default,
+which rounds every corner where two straight segments meet into an arc of a
+circle tangent to both, as a `rect`'s `radius` rounds its corners. A star's
+inner corners are rounded by the same rule as its points. The rounded
+outline is the shape's outline for everything that reads one: its fill and
+its stroke, a `clip` or a `trace` that names it, an `op` that takes it, a
+move that travels `along` it, a `draw`, the light `edge` and the wobble.
+
+```toml
+[[shape]]
+kind = "polygon"
+sides = 3
+radius = 24            # a soft triangle
+color = "amber"
+at = [340, 960]
+size = [240, 240]
+
+[[shape]]
+kind = "path"
+d = "M 0 12 L 12 0 H 40 V 24 H 12 Z"
+box = [40, 24]
+radius = 10            # a tag: its four corners and its point rounded alike
+color = "teal"
+at = [740, 960]
+size = [400, 240]
+```
+
+- **Held to what the corner has room for.** The arc at a corner runs back
+  along each side; that reach is held to half the shorter of the two sides,
+  so neighboring corners never overlap, and where it is held the corner takes
+  the radius that reach gives. At a right angle the reach is the radius
+  itself, which is a `rect`'s hold to half its box; a star's sharp point is
+  held well before its radius, so a large radius softens it rather than
+  cutting it off.
+- **A join with a curve is left as written.** On a `path`, only a corner
+  between two straight segments is rounded: where a curve meets a line, or
+  another curve, the join is the one the path draws. A curve drawn straight,
+  its control points on the line between its ends, counts as a straight
+  segment. An open path's two ends are not corners; a closed path's closing
+  corner is one.
+- **An `op` path rounds the combined outline**, the corners the operands make
+  together, not each operand's.
+- **A morph is rounded in each frame.** A move's `d` pairs and blends the path
+  data as written, and the blended outline is rounded, so a square with a
+  radius becomes a diamond with the same soft corners.
+- **It scales with a prop's use** as a `rect`'s does: in a prop whose lines
+  follow its scale (`lines = "scale"`), a radius of 40 drawn at half size is
+  20, and the corners keep their shape.
+- **It is the kind's own key.** A move and a state cannot change it, and a
+  radius below 0 is an error.
 
 #### Text and fonts
 

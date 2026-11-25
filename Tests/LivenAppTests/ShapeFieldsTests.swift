@@ -67,7 +67,7 @@ final class ShapeFieldsTests: XCTestCase {
                 drawn += 1
             }
         }
-        XCTAssertEqual(drawn, 61)
+        XCTAssertEqual(drawn, 64)
         // And the crop's two, which are not drawn, are the ones its `init` gives.
         XCTAssertEqual(ShapeFields.of("crop").compactMap(\.fallback), ["16", "0"])
     }

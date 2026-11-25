@@ -13,14 +13,14 @@ extension Figure {
     var written: Tint { Tint(color: paint.fillInk, stroke: paint.strokeInk, strokeWidth: paint.width) }
 
     func extent(_ f: ShapeFrame, _ env: Env) -> CGRect? {
-        let box = (f.path ?? outline(w: f.w, h: f.h)).boundingBox
+        let box = (f.path ?? outline(w: f.w, h: f.h, geometry: f.geometry)).boundingBox
         guard !box.isNull, !box.isInfinite else { return nil }
         let reach = paint.at(f).reach + (f.wobble?.amplitude ?? 0)
         return box.insetBy(dx: -reach, dy: -reach)
     }
 
     func draw(_ ctx: CGContext, _ f: ShapeFrame, _ env: Env) throws {
-        let base = f.path ?? outline(w: f.w, h: f.h)
+        let base = f.path ?? outline(w: f.w, h: f.h, geometry: f.geometry)
         let path = f.wobble.map { $0.displace(base) } ?? base
         let paint = self.paint.at(f)
         paint.fill(ctx, path, rule: .winding, w: f.w, h: f.h)
@@ -106,29 +106,35 @@ struct ArcShape: Figure {
     }
 }
 
-/// A regular polygon of `sides` corners on the ellipse inscribed in the box, the first at 12 o'clock.
+/// A regular polygon of `sides` corners on the ellipse inscribed in the box, the first at 12 o'clock, each corner
+/// rounded by `radius` (`Corners`).
 struct PolygonShape: Figure {
     let sides: Int
+    let radius: Double
     let paint: Paint
 
     init(_ t: Table, _ env: Env) throws {
         sides = try whole(t, "sides", 3...64, what: "how many corners it has")
+        radius = try Corners.radius(t)
         paint = try Paint(t, env, color: "blue")
     }
 
-    func outline(w: Double, h: Double) -> CGPath {
+    func outline(w: Double, h: Double) -> CGPath { outline(w: w, h: h, geometry: 1) }
+
+    func outline(w: Double, h: Double, geometry: Double) -> CGPath {
         let p = CGMutablePath()
         p.addLines(between: (0..<sides).map { onEllipse(360 * Double($0) / Double(sides), w: w, h: h) })
         p.closeSubpath()
-        return p
+        return Corners.rounded(p, radius: radius * geometry)
     }
 }
 
 /// A star of `points` points on the ellipse inscribed in the box, the first at 12 o'clock, its inner corners on
-/// the same ellipse scaled by `inner`.
+/// the same ellipse scaled by `inner`; its points and its inner corners rounded alike by `radius` (`Corners`).
 struct StarShape: Figure {
     let points: Int
     let inner: Double
+    let radius: Double
     let paint: Paint
 
     init(_ t: Table, _ env: Env) throws {
@@ -137,14 +143,17 @@ struct StarShape: Figure {
         guard (0.05...0.95).contains(inner) else {
             throw LivenError("\(t.here("inner")) is how far out its inner corners are, from 0.05 to 0.95 of the way" + t.note("inner"))
         }
+        radius = try Corners.radius(t)
         paint = try Paint(t, env, color: "blue")
     }
 
-    func outline(w: Double, h: Double) -> CGPath {
+    func outline(w: Double, h: Double) -> CGPath { outline(w: w, h: h, geometry: 1) }
+
+    func outline(w: Double, h: Double, geometry: Double) -> CGPath {
         let p = CGMutablePath()
         let step = 180 / Double(points)
         p.addLines(between: (0..<(2 * points)).map { onEllipse(step * Double($0), w: w, h: h, $0.isMultiple(of: 2) ? 1 : inner) })
         p.closeSubpath()
-        return p
+        return Corners.rounded(p, radius: radius * geometry)
     }
 }

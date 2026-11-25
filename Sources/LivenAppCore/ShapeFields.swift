@@ -119,6 +119,7 @@ public enum ShapeFields {
             ShapeField("rule", "Fill Rule", .choice(["nonzero", "evenodd"], none: false), fallback: "nonzero"),
             ShapeField("op", "Operation", .choice(["union", "subtract", "intersect", "exclude"], none: true)),
             ShapeField("of", "Of", .names),
+            ShapeField("radius", "Radius", radius, fallback: "0"),
         ] + paint(color: nil),
         "symbol": [
             ShapeField("name", "Name", .word, required: true),
@@ -142,10 +143,14 @@ public enum ShapeFields {
             ShapeField("angles", "Angles", .pair(-720...720), required: true),
             ShapeField("close", "Close", .choice(["none", "chord", "pie"], none: false), fallback: "none"),
         ] + paint(color: nil),
-        "polygon": [ShapeField("sides", "Sides", .number(3...64, step: 1, places: 0), required: true)] + paint(color: "blue"),
+        "polygon": [
+            ShapeField("sides", "Sides", .number(3...64, step: 1, places: 0), required: true),
+            ShapeField("radius", "Radius", radius, fallback: "0"),
+        ] + paint(color: "blue"),
         "star": [
             ShapeField("points", "Points", .number(2...64, step: 1, places: 0), required: true),
             ShapeField("inner", "Inner", .slider(0.05...0.95, step: 0.05, places: 2), fallback: "0.4"),
+            ShapeField("radius", "Radius", radius, fallback: "0"),
         ] + paint(color: "blue"),
     ]
 

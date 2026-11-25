@@ -1617,7 +1617,9 @@ public final class Scene: Drawing {
         // A boolean path stands where its operands' combined outline is, and is as big as it: its acts give it only
         // its fade. With nothing left of the outline, it is not in the frame.
         if let path = a.shape as? PathShape, let op = path.op {
-            let combined = PathShape.combine(op, a.operands.map { frameOutline($0, now) ?? (CGMutablePath(), .winding) })
+            var combined = PathShape.combine(op, a.operands.map { frameOutline($0, now) ?? (CGMutablePath(), .winding) })
+            // Its corners are the combined outline's, rounded in the frame's pixels at the scale its group stands at.
+            if path.radius > 0 { combined = Corners.rounded(combined, radius: path.radius * (a.parent.map { frameScale(ofGroup: $0, at: now) } ?? 1)) }
             let box = combined.boundingBoxOfPath
             guard !combined.isEmpty, !box.isNull else { return nil }
             p.x = box.midX; p.y = box.midY; p.w = box.width; p.h = box.height; p.tilt = 0
@@ -1714,7 +1716,7 @@ public final class Scene: Drawing {
         if let word = outlined as? Word, let shown = typed(actors[n], t), shown < word.text.count { path = word.outline(h: p.h, shown: shown) }
         if let shape = outlined as? PathShape {
             rule = shape.op == nil ? shape.rule : .winding
-            if let o = p.outline { path = shape.outline(o, w: p.w, h: p.h) }
+            if let o = p.outline { path = shape.outline(o, w: p.w, h: p.h, geometry: lineScale(actors[n], p, t).geometry) }
         }
         // Bent by the hand its body is drawn by, before it is placed, so its edge, a clip and a trace bend as it does.
         if wobbled, let hand = wobble(n, at: t, memo: memo) { path = hand.displace(path) }
@@ -1811,7 +1813,8 @@ public final class Scene: Drawing {
             let p = framePose(track, t)?.0 ?? restFrame(track)
             var measure = rest
             if let path = track.shape as? PathShape, p.outline != nil || p.w != track.w || p.h != track.h {
-                measure = PathMeasure(path.outline(p.outline ?? path.data, w: p.w, h: p.h))
+                // Its corners rounded at the scale its outline is drawn at, so the track is the outline drawn.
+                measure = PathMeasure(path.outline(p.outline ?? path.data, w: p.w, h: p.h, geometry: lineScale(track, p, t).geometry))
             }
             if let word = track.shape as? Word, p.h != track.h { measure = PathMeasure(word.outline(w: p.w, h: p.h)) }
             let (q, angle) = measure.locate(share * measure.length)
@@ -2086,6 +2089,15 @@ public final class Scene: Drawing {
         var tone: Double
     }
 
+    /// How many times its own size group `g` stands in the frame at `t`: its width's scale where it is a similarity,
+    /// else the square root of its matrix's area; 1 while it is not in the frame.
+    func frameScale(ofGroup g: Int, at t: Double) -> Double {
+        guard let (u, _) = framePose(groups[g], t) else { return 1 }
+        if Scene.similarity(u) { return u.w }
+        let m = u.frameMatrix(group: true)
+        return sqrt(abs(Double(m.a * m.d - m.b * m.c)))
+    }
+
     /// How wide a shape's lines and edge are drawn at `t`. Outside a prop, or in one whose lines are in the frame's
     /// pixels, its lines are as written and its edge the style's at the prop's height, or at the style's own. In a
     /// prop whose lines follow its scale `s`, they are `s` times as wide; a prop that states the height `Hd` it is
@@ -2103,13 +2115,7 @@ public final class Scene: Drawing {
         guard lines.follows else {
             return LineScale(frame: 1, handed: 1, geometry: 1, edge: lines.height.map(d.edge(at:)) ?? d.edge, offset: lines.height.map(d.edgeOffset(at:)) ?? d.edgeOffset, tone: lines.height.map(d.edgeTone(at:)) ?? d.edgeTone)
         }
-        var s = 1.0
-        if let (u, _) = framePose(groups[g], t) {
-            if Scene.similarity(u) { s = u.w } else {
-                let m = u.frameMatrix(group: true)
-                s = sqrt(abs(Double(m.a * m.d - m.b * m.c)))
-            }
-        }
+        let s = frameScale(ofGroup: g, at: t)
         var k = s, edge = d.edge * s, offset = d.edgeOffset.map { $0 * s }, tone = d.edgeTone
         if let hd = lines.height {
             let h = hd * s, r = min(hd, d.height)

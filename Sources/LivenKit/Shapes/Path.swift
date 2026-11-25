@@ -13,6 +13,9 @@ struct PathShape: Shape, Outlined {
     let boxGiven: Bool
     let rule: CGPathFillRule
     let paint: Paint
+    /// How far each corner between two straight segments is rounded, in pixels (`Corners`); 0 is as written. A path
+    /// built by `op` rounds the combined outline's, and a morphing one its outline in each frame.
+    let radius: Double
     /// For a path built from other shapes in place of `d`: how their outlines combine, and their `id`s in order.
     let op: Op?
     let of: [String]
@@ -62,6 +65,7 @@ struct PathShape: Shape, Outlined {
         case "evenodd": rule = .evenOdd
         case let other: throw LivenError("\(t.here("rule")) is nonzero or evenodd, not `\(other)`")
         }
+        radius = try Corners.radius(t)
         paint = try Paint(t, env, color: nil)
     }
 
@@ -70,11 +74,15 @@ struct PathShape: Shape, Outlined {
     /// The outline about the shape's origin when it is `w` by `h`.
     func outline(w: Double, h: Double) -> CGPath { outline(data, w: w, h: h) }
 
-    /// `data`, written in the box, about the shape's origin when it is `w` by `h`.
-    func outline(_ data: PathData, w: Double, h: Double) -> CGPath {
+    func outline(w: Double, h: Double, geometry: Double) -> CGPath { outline(data, w: w, h: h, geometry: geometry) }
+
+    /// `data`, written in the box, about the shape's origin when it is `w` by `h`, its straight corners rounded by
+    /// `radius` times `geometry` in the frame's pixels. A morph hands its blended data here, so the morph pairs the
+    /// data as written and the rounding follows it.
+    func outline(_ data: PathData, w: Double, h: Double, geometry: Double = 1) -> CGPath {
         guard box.width > 0, box.height > 0 else { return CGMutablePath() }
         let t = CGAffineTransform(translationX: -w / 2, y: -h / 2).scaledBy(x: w / box.width, y: h / box.height)
-        return data.cgPath(t)
+        return Corners.rounded(data.cgPath(t), radius: radius * geometry)
     }
 
     /// The outlines combined by `op`, each with the next in order: the first is what the rest are taken from, kept
@@ -97,7 +105,7 @@ struct PathShape: Shape, Outlined {
     }
 
     func extent(_ f: ShapeFrame, _ env: Env) -> CGRect? {
-        let box = (f.path ?? outline(f.outline ?? data, w: f.w, h: f.h)).boundingBox
+        let box = (f.path ?? outline(f.outline ?? data, w: f.w, h: f.h, geometry: f.geometry)).boundingBox
         guard !box.isNull, !box.isInfinite else { return nil }
         // A bent outline strays no farther than its amplitude from the outline as written.
         let reach = paint.at(f).reach + (f.wobble?.amplitude ?? 0)
@@ -106,7 +114,7 @@ struct PathShape: Shape, Outlined {
 
     func draw(_ ctx: CGContext, _ f: ShapeFrame, _ env: Env) throws {
         // The outline is in the frame's pixels before it is stroked, so the stroke's width is too, whatever the box.
-        let base = f.path ?? outline(f.outline ?? data, w: f.w, h: f.h)
+        let base = f.path ?? outline(f.outline ?? data, w: f.w, h: f.h, geometry: f.geometry)
         let path = f.wobble.map { $0.displace(base) } ?? base
         let paint = self.paint.at(f)
         paint.fill(ctx, path, rule: rule, w: f.w, h: f.h)
