@@ -125,9 +125,10 @@ final class BehaviorCatalogTests: XCTestCase {
             XCTAssertEqual(lines[first], b.name.padding(toLength: 14, withPad: " ", startingAt: 0) + b.summary, "a built-in names no folder")
             XCTAssertTrue(lines[first + 1].hasPrefix("              params: "), b.name)
         }
-        XCTAssertEqual(lines.filter { !$0.hasPrefix(" ") && !$0.hasPrefix("use:") }.count, 11)
+        XCTAssertEqual(lines.filter { !$0.hasPrefix(" ") && !$0.hasPrefix("use:") }.count, 12)
         XCTAssertTrue(lines.contains("              params: around (place, required), period (4), phase (0), radius (120)"), "\(lines)")
         XCTAssertTrue(lines.contains("              params: from (time, 0), gravity ([0, 1500])"), "\(lines)")
+        XCTAssertTrue(lines.contains("              params: face (no: no, yes), speed (0), start (0), thing (thing, required), turns (0.25)"), "\(lines)")
         XCTAssertTrue(lines.last!.hasPrefix("use: behave = \"wiggle\""))
     }
 }

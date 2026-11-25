@@ -1,0 +1,60 @@
+size = [1080, 1080]
+fps = 30
+end = 8
+
+[style]
+name = "liven"
+
+# Things riding other things' outlines. The ring is a stroked disc and the
+# rail a line; nothing about either says "track": a `frame` formula reads
+# `along` for a point on an outline, `heading` for the direction it runs
+# there, and `length` for how long it is, each as the outline stands in this
+# frame and in the space `at` answers in.
+#
+# The square rides the ring with the `ride` behavior, a turn every four
+# seconds, facing along it; the ring is closed, so it goes round and round.
+# The dot rides the rail with `ride` at 120 px a second; the rail is open, so
+# it stops at the end. The triangle rides the ring by the bare formulas, a
+# share of the outline that grows with `t`, half a turn behind the square.
+
+[[shape]]
+kind = "disc"
+id = "ring"
+color = "#00000000"
+stroke = "gray"
+stroke_width = 4
+at = [540, 460]
+size = 640
+
+[[shape]]
+kind = "line"
+id = "rail"
+from = [140, 960]
+to = [940, 960]
+stroke = "gray"
+stroke_width = 4
+
+[[shape]]
+kind = "rect"
+id = "rider"
+color = "blue"
+at = [540, 460]
+size = 70
+behave = { use = "ride", thing = "ring", turns = 0.25, face = "yes" }
+
+[[shape]]
+kind = "disc"
+id = "runner"
+color = "teal"
+at = [140, 960]
+size = 50
+behave = { use = "ride", thing = "rail", speed = 120 }
+
+[[shape]]
+kind = "polygon"
+id = "chaser"
+color = "amber"
+sides = 3
+at = [540, 460]
+size = 70
+frame = { at = "= along('ring', 0.5 + t / 4)", tilt = "= heading('ring', 0.5 + t / 4)" }

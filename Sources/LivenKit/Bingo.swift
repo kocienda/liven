@@ -419,7 +419,7 @@ public enum Bingo {
                 guard j >= 1, let reader = tokens[j - 1].name else { continue }
                 // A reader's first value is a name; a two-name reader's every quoted value is one.
                 let first = j == k - 1
-                guard ((Bingo.readers.contains(reader) || reader == "vel") && first) || Bingo.pairReaders.contains(reader),
+                guard ((Bingo.readers.contains(reader) || reader == "vel" || Bingo.outlineReaders.contains(reader)) && first) || Bingo.pairReaders.contains(reader),
                       let new = name(q), new != q else { continue }
                 chars.replaceSubrange((t.offset + 1)..<(t.offset + 1 + q.count), with: Array(new))
                 changed = true
@@ -697,6 +697,9 @@ public enum Bingo {
         /// The second thing a two-name reader reads, `hit` or `overlaps`, and its copy.
         var second: String? = nil
         var secondCopy: Int? = nil
+        /// The share of the outline an `along` or `heading` reads, as written: a closed outline wraps it, an open one
+        /// holds it from 0 to 1.
+        var share: Double? = nil
     }
 
     /// The five readers, each `reader(name)` or `reader(name, k)`.
@@ -706,6 +709,14 @@ public enum Bingo {
     /// `overlaps` read two things, each a quoted name with an optional copy.
     static let bodyReaders: Set<String> = ["vel", "hit", "overlaps"]
     static let pairReaders: Set<String> = ["hit", "overlaps"]
+
+    /// The readers of an outline, `along('name', f)`, `heading('name', f)` and `length('name')`, each with an optional
+    /// copy last. Like `vel`, a file's own `let` or `fn` of the same name replaces them, so a scene that chose the
+    /// name `length` before Liven had the reader keeps its own.
+    static let outlineReaders: Set<String> = ["along", "heading", "length"]
+
+    /// Where an outline reader's copy is written among its values: after the share, or after the name for `length`.
+    static func outlineCopyIndex(_ f: String) -> Int { f == "length" ? 1 : 2 }
 
     /// The two things a two-name reader's values name, each its quoted name and its copy's expression, as
     /// `hit('a', ka, 'b', kb)` writes them; nil where they are not two quoted names each with at most one copy.
@@ -792,6 +803,10 @@ public enum Bingo {
                     }
                     if Bingo.readers.contains(f) || (f == "vel" && scope.program.functions[f] == nil), let first = args.first, case .quoted(let name) = first.kind {
                         let copy = args.count > 1 ? args[1] : nil
+                        out.append((f, name, copy, over(copy), e.offset, moment))
+                    } else if Bingo.outlineReaders.contains(f), scope.program.functions[f] == nil, let first = args.first, case .quoted(let name) = first.kind {
+                        let k = Bingo.outlineCopyIndex(f)
+                        let copy = args.count > k ? args[k] : nil
                         out.append((f, name, copy, over(copy), e.offset, moment))
                     } else if Bingo.pairReaders.contains(f), scope.program.functions[f] == nil, let two = Bingo.pair(args) {
                         // Both things, one entry each and next to each other, so a check of the pair finds them together.
@@ -1053,6 +1068,7 @@ public enum Bingo {
                 }
             }
             if Bingo.listFunctions.contains(f) { return try listCall(f, args, at: offset) }
+            if Bingo.outlineReaders.contains(f) { return try readOutline(f, args, at: offset) }
             if f == "ease" { return try ease(args, at: offset) }
             if f == "sum" {
                 throw Failure(offset: offset, expected: "`sum(k, count, formula)` takes an index's name, a count and a formula, as `sum(k, n, at('boid', k))`")
@@ -1269,6 +1285,39 @@ public enum Bingo {
             }
             do {
                 return try now.read(Read(what: f, name: name, copy: copy, offset: offset))
+            } catch let failure as Failure {
+                throw Failure(offset: offset, expected: failure.expected)
+            } catch {
+                throw Failure(offset: offset, expected: "\(error)")
+            }
+        }
+
+        /// An outline reader's call, `along('track', f)`, `heading('track', f, k)` or `length('track')`, checked and
+        /// handed to the frame's `read` with its share.
+        mutating func readOutline(_ f: String, _ args: [Expression], at offset: Int) throws -> Value {
+            let shape = f == "length" ? "`length(name)` takes a thing's name in quotes and at most a copy, as `length('track')`"
+                : "`\(f)(name, f)` takes a thing's name in quotes, a share of its outline and at most a copy, as `\(f)('track', t / 4)`"
+            let k = Bingo.outlineCopyIndex(f)
+            guard let first = args.first, case .quoted(let name) = first.kind, args.count >= k, args.count <= k + 1 else {
+                throw Failure(offset: offset, expected: shape)
+            }
+            guard let now = scope.now else { throw Failure(offset: offset, expected: Bingo.readInEachFrame("`\(f)(…)`")) }
+            var share: Double?
+            if f != "length" {
+                let s = try number(args[1], "the share of the outline `\(f)` reads")
+                guard s.isFinite else { throw Failure(offset: args[1].offset, expected: "a share of the outline that is a number, not \(Props.written(s))") }
+                share = s
+            }
+            var copy: Int?
+            if args.count == k + 1 {
+                let c = try number(args[k], "the copy `\(f)` reads")
+                guard c >= 0, c == c.rounded() else {
+                    throw Failure(offset: args[k].offset, expected: "a copy that is a whole number from 0, not \(Props.written(c))")
+                }
+                copy = Int(c)
+            }
+            do {
+                return try now.read(Read(what: f, name: name, copy: copy, offset: offset, share: share))
             } catch let failure as Failure {
                 throw Failure(offset: offset, expected: failure.expected)
             } catch {
@@ -1597,6 +1646,9 @@ public enum Bingo {
             "  vel('name', k)    how fast it moves, a point in px/s",
             "  hit('a', ka, 'b', kb)       when two colliding things first touched; the scene's end + 1 if never",
             "  overlaps('a', ka, 'b', kb)  1 while their bodies overlap now, else 0",
+            "  along('name', f, k)    the point a share f of the way along its outline, in the reader's space; f wraps round a closed outline",
+            "  heading('name', f, k)  the direction its outline runs there, in degrees, as `tilt` takes it",
+            "  length('name', k)      its outline's length in px: `along('track', t * 120 / length('track'))` goes 120 px a second",
             "  ago(0.2, at('leader'))      where the leader stood 0.2 s ago: a follower; a thing may read its own past only if simulated",
             "  echo = { count = 6, gap = 0.04, fade = true } on a [[shape]] or a group draws its earlier selves behind it",
             "",

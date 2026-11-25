@@ -1720,9 +1720,14 @@ public final class Scene: Drawing {
         }
         // Bent by the hand its body is drawn by, before it is placed, so its edge, a clip and a trace bend as it does.
         if wobbled, let hand = wobble(n, at: t, memo: memo) { path = hand.displace(path) }
-        var place = p.isPlain ? CGAffineTransform(translationX: p.x, y: p.y).rotated(by: p.tilt * .pi / 180) : p.frameMatrix(group: false)
-        guard let placed = path.copy(using: &place) else { return nil }
+        guard let placed = Scene.placed(path, by: p) else { return nil }
         return (placed, rule)
+    }
+
+    /// An outline about its box's center, placed in the frame as a shape at `p` is drawn.
+    static func placed(_ path: CGPath, by p: Pose) -> CGPath? {
+        var place = p.isPlain ? CGAffineTransform(translationX: p.x, y: p.y).rotated(by: p.tilt * .pi / 180) : p.frameMatrix(group: false)
+        return path.copy(using: &place)
     }
 
     /// Where an actor is in the frame at `t`: its pose in its group's space, mapped through the group's pose in the

@@ -39,7 +39,7 @@ final class BuiltInBehaviorTests: XCTestCase {
     }
 
     func testEveryBuiltInReads() {
-        XCTAssertEqual(BehaviorCatalog.builtIn.map(\.name), ["orbit", "follow", "look-at", "wiggle", "drift", "bob", "ripple", "fall", "bounce", "spring-to", "flock"])
+        XCTAssertEqual(BehaviorCatalog.builtIn.map(\.name), ["orbit", "follow", "look-at", "wiggle", "drift", "bob", "ripple", "ride", "fall", "bounce", "spring-to", "flock"])
     }
 
     func testOrbitKeepsItsRadius() throws {
@@ -106,6 +106,56 @@ final class BuiltInBehaviorTests: XCTestCase {
         let ys = try points(s, "pebble").map(\.y)
         for k in 0...45 { XCTAssertEqual(ys[k], 300, accuracy: 1e-9, "still at frame \(k)") }
         XCTAssertGreaterThan(ys[46...].map { abs($0 - 300) }.max()!, 5, "moves once the wave arrives")
+    }
+
+    /// A ring of radius 200 about (500, 500), whose outline starts at its right and runs down first, and a line from
+    /// (100, 900) to (900, 900).
+    let tracks = """
+
+        [[shape]]
+        kind = "disc"
+        id = "ring"
+        at = [500, 500]
+        size = 400
+
+        [[shape]]
+        kind = "line"
+        id = "rail"
+        from = [100, 900]
+        to = [900, 900]
+        stroke = "ink"
+
+        """
+
+    func testRideGoesRoundAClosedTrackAtItsTurns() throws {
+        let s = try scene(head + tracks + disc("car", "behave = { use = \"ride\", thing = \"ring\", turns = 0.5 }"))
+        let cars = try points(s, "car")
+        for p in cars { XCTAssertEqual(hypot(p.x - 500, p.y - 500), 200, accuracy: 0.1, "on the ring") }
+        // Half a turn a second: at its start, the right; a second on, the left; two seconds on, the right again.
+        XCTAssertEqual(cars[0].x, 700, accuracy: 0.01)
+        XCTAssertEqual(cars[30].x, 300, accuracy: 0.1)
+        XCTAssertEqual(cars[60].x, 700, accuracy: 0.1, "a closed track wraps")
+        XCTAssertEqual(cars[15].y, 700, accuracy: 0.1, "a quarter turn on, at the bottom")
+        XCTAssertEqual(try numbers(s, "car", "tilt").first, 0, "it does not turn unless asked")
+    }
+
+    func testRideRunsAnOpenTrackAtItsSpeedAndStopsAtItsEnd() throws {
+        let s = try scene(head + tracks + disc("car", "behave = { use = \"ride\", thing = \"rail\", speed = 400, start = 0.25 }"))
+        let cars = try points(s, "car")
+        XCTAssertEqual(cars[0].x, 300, accuracy: 1e-6, "starting a quarter of the way along")
+        XCTAssertEqual(cars[30].x, 700, accuracy: 1e-6, "400 px a second")
+        XCTAssertEqual(cars[45].x, 900, accuracy: 1e-6, "held at the end")
+        XCTAssertEqual(cars[120].x, 900, accuracy: 1e-6)
+        XCTAssertTrue(cars.allSatisfy { abs($0.y - 900) < 1e-6 })
+    }
+
+    func testRideFacesAlongItsTrackWhenAsked() throws {
+        let s = try scene(head + tracks + disc("car", "behave = { use = \"ride\", thing = \"ring\", turns = 0.25, face = \"yes\" }"))
+        let tilts = try numbers(s, "car", "tilt")
+        XCTAssertEqual(tilts[0], 90, accuracy: 0.5, "heading down at the ring's right")
+        XCTAssertEqual(tilts[60], -90, accuracy: 0.5, "and up at its left")
+        let rail = try scene(head + tracks + disc("car", "behave = { use = \"ride\", thing = \"rail\", speed = 100, face = \"yes\" }"))
+        XCTAssertTrue(try numbers(rail, "car", "tilt").allSatisfy { abs($0) < 1e-9 }, "a line to the right faces right")
     }
 
     func testFallDropsFromItsMoment() throws {

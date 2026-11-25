@@ -100,6 +100,28 @@ enum BuiltInBehaviors {
         at = "= pose - [0, $height * wave(t - land($of) - dist(at($of), place) / $speed)]"
         """
 
+    /// A train on a track, a planet on its orbit, a bead on a wire: a thing riding another's outline. A closed outline
+    /// is ridden round for good, and an open one is ridden to its end and held there.
+    static let ride = """
+        summary = "Rides a thing's outline, at a speed in px a second or in turns a second, facing along it if asked."
+        bingo = "let share = $start + t * (if $speed != 0 then $speed / length($thing) else $turns)"
+
+        [params]
+        thing = { kind = "thing" }
+        speed = 0
+        turns = 0.25
+        start = 0
+        face = "no"
+
+        [choices.face]
+        yes = { facing = 1 }
+        no = { facing = 0 }
+
+        [frame]
+        at = "= along($thing, share)"
+        tilt = "= if $facing > 0 then heading($thing, share) else pose"
+        """
+
     /// A dropped thing: its acts hold it until `from`, and then it falls.
     static let fall = """
         summary = "Drops under gravity from a moment on."
@@ -164,6 +186,6 @@ enum BuiltInBehaviors {
 
     static let texts: [(name: String, text: String)] = [
         ("orbit", orbit), ("follow", follow), ("look-at", lookAt), ("wiggle", wiggle), ("drift", drift), ("bob", bob),
-        ("ripple", ripple), ("fall", fall), ("bounce", bounce), ("spring-to", springTo), ("flock", flock),
+        ("ripple", ripple), ("ride", ride), ("fall", fall), ("bounce", bounce), ("spring-to", springTo), ("flock", flock),
     ]
 }

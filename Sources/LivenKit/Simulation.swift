@@ -521,6 +521,8 @@ extension Scene {
             throw Bingo.Failure(offset: r.offset, expected: unknown(r.name, for: kept))
         }
         let target = actor(x)
+        // An outline in the frame's space, as a step formula reads every place.
+        if Bingo.outlineReaders.contains(r.what) { return try outlineValue(r, x, parent: nil, at: t) }
         switch r.what {
         case "land", "leave":
             // When a thing lands or leaves comes from its acts, in no space, and on the scene's clock, as a step

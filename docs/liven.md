@@ -1669,6 +1669,45 @@ shows each formula's value at the playhead, the timeline graphs it, and
 the canvas draws the selected thing's path ("The app", below). There is no
 console in the app for typing a formula to try: that is `--eval`'s.
 
+#### Riding an outline: along, heading and length
+
+Three more readers read the outline of a thing that has one, a `path`,
+`rect`, `disc`, `text`, `line`, `arc`, `polygon` or `star`, as it stands in
+this frame: placed, sized, tilted, morphed and rounded. Each takes the
+thing's name in quotes and an optional copy number, as `at` does:
+
+| Reader | Gives |
+|---|---|
+| `along('name', f, k)` | the point a share `f` of the way along its outline, a point |
+| `heading('name', f, k)` | the direction the outline runs there, in degrees, 0 to the right and 90 down, as `angle` gives it |
+| `length('name', k)` | the outline's length in px |
+
+`f` is a share of the whole length. On a closed outline it wraps, so
+`along('ring', t)` goes round once a second for good; on an open one it is
+held from 0 to 1, so a rider stops at the end. An outline of several
+subpaths is measured end to end in the order written, as a `draw` reveals
+it. The point comes back in the space `at('name')` answers in, so `along`
+and `at` mix in one formula, and `heading` is an angle as `tilt` takes it.
+
+A thing rides a track a turn every four seconds, facing along it:
+
+```toml
+frame = { at = "= along('track', t / 4)", tilt = "= heading('track', t / 4)" }
+```
+
+and at 120 px a second, whatever the track's length, with
+`along('track', t * 120 / length('track'))`. The built-in behavior `ride`
+is these formulas with a speed or a rate of turns, a start and a choice of
+facing ("Behaviors", below).
+
+They are readers with the readers' rules: written wherever `at` may be,
+looked through by `ago` and `at_time`, and refused in a loop when the
+scene is read. A name that gives no outline is refused, saying which kinds
+do: a group and a prop's use have none, and a shape inside a prop's use is
+read as `'<use>/<id>'`. `Examples/ride.liven` has a square and a triangle
+riding a ring, one by `ride` and one by the formulas, and a dot running a
+line at 120 px a second.
+
 #### Another moment: ago and at_time
 
 `ago(seconds, formula)` works `formula` out as of `seconds` before the
@@ -2204,7 +2243,7 @@ id = "ring"
 behave = { use = "orbit", around = "dot", radius = "= 40 + 10 * count(team)" }  # a count of the scene's data
 ```
 
-**The built-ins.** Eleven, each a file as above, which `liven behaviors`
+**The built-ins.** Twelve, each a file as above, which `liven behaviors`
 prints and a scene's own file of the name replaces:
 
 | Name | What it does | Params, with defaults |
@@ -2216,15 +2255,17 @@ prints and a scene's own file of the name replaces:
 | `drift` | Wanders slowly about where it stands, turning a little. | `distance` 60, `turn` 8, `speed` 0.25, `seed` 0 |
 | `bob` | Rises and falls on a loop. | `height` 20, `period` 1, `phase` 0 |
 | `ripple` | Bobs once as a wave from a thing passes it, the wave leaving when the thing lands. | `of` (thing, required), `height` 24, `speed` 600, `period` 0.5, `decay` 4 |
+| `ride` | Rides a thing's outline, at a speed in px a second or in turns a second, facing along it if asked. | `thing` (thing, required), `speed` 0, `turns` 0.25, `start` 0, `face` `"no"` or `"yes"` |
 | `fall` | Drops under gravity from a moment on. | `from` (time) 0, `gravity` [0, 1500] |
 | `bounce` | Drops under gravity and bounces off what it meets. | `from` (time) 0, `gravity` [0, 1500], `bounce` 0.7, `friction` 0.1 |
 | `spring-to` | Is pulled to a point or a thing by a spring. | `to` (place, required), `from` (time) 0, `stiffness` 50, `damping` 5, `length` 0 |
 | `flock` | Moves with its fellow copies: apart, aligned and together. | `from` (time) 0, `radius` 120, `separation` 1, `alignment` 1, `cohesion` 1, `speed` 200 |
 
-The first seven write `frame` formulas; the last four write `physics`, so
+The first eight write `frame` formulas; the last four write `physics`, so
 they need nothing else of the scene but, for `bounce`, something to meet:
 `[physics] walls = true` makes the frame's edges solid. `Examples/behaviors.liven`
-and `Examples/behaviors-physics.liven` use every one.
+and `Examples/behaviors-physics.liven` use every one but `ride`, which
+`Examples/ride.liven` uses.
 
 **What is refused**, naming the use and the behavior, as
 `` `shape[2].behave[0]` (follow) needs `of` ``: a behavior no folder has,

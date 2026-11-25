@@ -1,8 +1,8 @@
 import CoreGraphics
 import Foundation
 
-/// What a `frame` formula's readers give, `at`, `size`, `tilt`, `land` and `leave`, and the check, made when the
-/// scene is read, that no thing's pose is worked out from its own.
+/// What a `frame` formula's readers give, `at`, `size`, `tilt`, `land` and `leave`, and `along`, `heading` and
+/// `length` of an outline, and the check, made when the scene is read, that no thing's pose is worked out from its own.
 extension Scene {
     func actor(_ x: Target) -> Actor {
         switch x {
@@ -75,6 +75,7 @@ extension Scene {
             throw Bingo.Failure(offset: r.offset, expected: unknown(r.name, for: kept))
         }
         let target = actor(x)
+        if Bingo.outlineReaders.contains(r.what) { return try outlineValue(r, x, parent: parent, at: t) }
         switch r.what {
         case "land":
             // On the clock the reader's `t` runs on: the scene's for a reader outside the target's clock (the first
@@ -171,6 +172,46 @@ extension Scene {
         "`\(name)` is a group, which has no size: it is sized by `scale`"
     }
 
+    /// The refusal of an outline reader's thing that gives no outline: a group, a prop's use, or a kind that is not
+    /// drawn by one. `kind` is nil for a group.
+    static func hasNoOutline(_ what: String, _ name: String, kind: String?) -> String {
+        let thing = kind.map { "a `\($0)`" } ?? "a group or a prop's use"
+        return "`\(what)('\(name)', …)`: `\(name)` is \(thing), which has no outline: a `path`, `rect`, `disc`, `text`, `line`, `arc`, `polygon` or `star` has one, and a shape inside a prop's use is read as `<use>/<id>`"
+    }
+
+    /// Whether `x` gives an outline an outline reader can measure, the refusal's words where it does not.
+    func outlineRefusal(_ what: String, _ name: String, _ x: Target) -> String? {
+        guard case .shape(let n) = x else { return Scene.hasNoOutline(what, name, kind: nil) }
+        return actors[n].shape is Outlined ? nil : Scene.hasNoOutline(what, name, kind: actors[n].kind)
+    }
+
+    /// Shape `n`'s outline in the frame at `t`, measured along its length: as it is drawn then (placed, sized,
+    /// tilted, morphed, a typing text's letters so far), or as it stands at rest while it is not in the frame.
+    func outlineMeasure(_ n: Int, at t: Double) -> PathMeasure {
+        if let o = frameOutline(n, t) { return PathMeasure(o.path) }
+        let a = actors[n], p = restFrame(a)
+        guard let outlined = a.shape as? Outlined else { return PathMeasure(CGMutablePath()) }
+        let path = outlined.outline(w: p.w, h: p.h, geometry: lineScale(a, p, t).geometry)
+        return PathMeasure(Scene.placed(path, by: p) ?? path)
+    }
+
+    /// `along`, `heading` or `length` of `x`'s outline at `t`. A share wraps on an outline whose every subpath is
+    /// closed and is held from 0 to 1 on any other, its subpaths run end to end in the order written; the point and
+    /// the direction are taken into the space of the group `parent` as `at` and `tilt` are, the direction in degrees,
+    /// 0 to the right and 90 down. The length is the outline's in the frame, in px.
+    func outlineValue(_ r: Bingo.Read, _ x: Target, parent: Int?, at t: Double) throws -> Bingo.Value {
+        if let refusal = outlineRefusal(r.what, r.name, x) { throw Bingo.Failure(offset: r.offset, expected: refusal) }
+        guard case .shape(let n) = x else { return .number(0) }
+        let measure = outlineMeasure(n, at: t)
+        if r.what == "length" { return .number(measure.length) }
+        var f = r.share ?? 0
+        let closed = !measure.subpaths.isEmpty && measure.subpaths.allSatisfy(\.closed)
+        f = closed ? f - f.rounded(.down) : min(max(f, 0), 1)
+        let (q, angle) = measure.locate(f * measure.length)
+        let s = intoSpace(ofParent: parent, x: Double(q.x), y: Double(q.y), tilt: angle * 180 / .pi, w: 0, h: 0, at: t)
+        return r.what == "along" ? .point(s.x, s.y) : .number(s.tilt)
+    }
+
     /// How fast `x` moves at `t` in the frame, in px/s: a simulated thing handed over by then from the bake, any
     /// other as `movingVelocity` has it.
     func velocity(_ x: Target, at t: Double) -> (x: Double, y: Double) {
@@ -213,6 +254,9 @@ extension Scene {
         let targets = (0..<reached).compactMap { lookup(name, copy: $0, for: kept).thing }
         if what == "size", targets.contains(where: { if case .group = $0 { return true } else { return false } }) {
             throw LivenError("`\(kept.path)`: `size('\(name)', …)`: \(Scene.groupHasNoSize(name))")
+        }
+        if Bingo.outlineReaders.contains(what), let refusal = targets.lazy.compactMap({ self.outlineRefusal(what, name, $0) }).first {
+            throw LivenError("`\(kept.path)`: \(refusal)")
         }
         return targets
     }
@@ -259,6 +303,9 @@ extension Scene {
         }
         if r.what == "size", case .group = target {
             throw LivenError("`\(kept.path)`: `size('\(r.name)')`: \(Scene.groupHasNoSize(r.name))")
+        }
+        if Bingo.outlineReaders.contains(r.what), let refusal = outlineRefusal(r.what, r.name, target) {
+            throw LivenError("`\(kept.path)`: \(refusal)")
         }
         return [target]
     }

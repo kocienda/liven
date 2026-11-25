@@ -134,7 +134,8 @@ public enum MotionPreview {
     /// A behavior on a rounded square in the middle, three seconds long, with the frame's edges solid for one that
     /// works by physics: a gray mark flies in to the top left, lands at the hold's end and then moves across, and
     /// every thing or place the behavior requires names it, so `orbit` circles it, `follow` trails it and `ripple`
-    /// rises as its landing's wave arrives. `flock` is eight small discs instead, and no mark.
+    /// rises as its landing's wave arrives. `flock` is eight small discs instead, and no mark; `ride` is the square riding
+    /// a faint ring, facing along it.
     public static func scene(for behavior: Behavior) -> String {
         let head = """
             size = [200, 200]
@@ -159,6 +160,28 @@ public enum MotionPreview {
                 size = 16
                 at = "= [60 + 20 * i, 80 + 30 * mod(i, 2)]"
                 behave = "flock"
+
+                """
+        }
+        if behavior.name == "ride" {
+            return head + """
+
+                [[shape]]
+                kind = "disc"
+                id = "track"
+                color = "#00000000"
+                stroke = "gray"
+                stroke_width = 3
+                size = 130
+                at = [100, 100]
+
+                [[shape]]
+                kind = "rect"
+                color = "blue"
+                radius = 8
+                size = [40, 28]
+                at = [100, 100]
+                behave = { use = "ride", thing = "track", turns = 0.5, face = "yes" }
 
                 """
         }
