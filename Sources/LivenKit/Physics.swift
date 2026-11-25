@@ -73,6 +73,8 @@ struct Physics {
     }
 
     var from = 0.0
+    /// When the simulation lets it go, handing it back to its acts; nil keeps it simulated to the scene's end.
+    var until: Double? = nil
     var mass = 1.0
     /// Its own gravity, replacing the scene's; nil takes the scene's.
     var gravity: (x: Double, y: Double)? = nil
@@ -91,13 +93,13 @@ struct Physics {
     /// True for a thing the simulation moves from `from` on.
     var simulated: Bool { pushed }
 
-    static let keys = ["from", "mass", "gravity", "drag", "spring", "collide", "body", "flock", "pushed", "state", "step"]
+    static let keys = ["from", "until", "mass", "gravity", "drag", "spring", "collide", "body", "flock", "pushed", "state", "step"]
     /// The names a step formula gives beside a thing's `state`, which no `state` name may take.
     static let stepNames: Set<String> = ["dt", "place", "velocity"]
     /// The readers of bodies, which a `state` name may not take either.
     static let bodyReaders: Set<String> = ["vel", "hit", "overlaps"]
 
-    /// The thing's `physics`, or nil where it has none. `time` reads `from` as an act's time is read.
+    /// The thing's `physics`, or nil where it has none. `time` reads `from` and `until` as an act's time is read.
     static func read(_ owner: Table, time: (Table, String) throws -> Double?) throws -> Physics? {
         guard owner.has("physics") else { return nil }
         guard let t = try? owner.table("physics") else {
@@ -115,6 +117,13 @@ struct Physics {
             }
         }
         if t.has("from") { p.from = try t.require("from", try time(t, "from")) }
+        if t.has("until") {
+            let u = try t.require("until", try time(t, "until"))
+            guard u > p.from else {
+                throw LivenError("\(t.here("until")) is \(Props.written(u)) s, at or before `from` (\(Props.written(p.from)) s): a thing is handed back to its acts after the simulation takes it")
+            }
+            p.until = u
+        }
         if let m = try t.number("mass") {
             guard m > 0 else { throw LivenError("\(t.here("mass")) is more than 0") }
             p.mass = m

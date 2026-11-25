@@ -152,8 +152,8 @@ public struct SceneSchedule {
         public var inLaterCopy = false
         /// The keys its `frame` works out in each frame, in the order `at`, `size`, `tilt`, `opacity`.
         public var framed: [String] = []
-        /// When the simulation moves it: from its `physics.from` to its leaving, or the scene's end; nil for a thing
-        /// that is not simulated.
+        /// When the simulation moves it: from its `physics.from` to its `until`, its leaving, or the scene's end,
+        /// whichever comes first; nil for a thing that is not simulated.
         public var simulation: Span? = nil
         /// Where its `physics` table is written, which the simulation's bar edits; nil with no simulation.
         public var simulationAddress: SceneFile.Address? = nil
@@ -313,11 +313,12 @@ extension Scene {
                                    address: SceneFile.Address(address.steps + [.key("clock")]))
     }
 
-    /// When a simulated thing is moved by the simulation: from its `from` to its leaving, or the scene's end.
+    /// When a simulated thing is moved by the simulation: from its `from` to its `until`, its leaving, or the scene's
+    /// end, whichever comes first.
     private func simulationSpan(_ a: Actor) -> SceneSchedule.Span? {
         guard a.simulation != nil, let p = a.physics else { return nil }
         let start = max(0, p.from)
-        return SceneSchedule.Span(start: start, end: max(start, min(Scene.gone(a, groups: groups), until)))
+        return SceneSchedule.Span(start: start, end: max(start, min(Scene.gone(a, groups: groups), until, p.until ?? .infinity)))
     }
 
     /// When an actor's own arrival first has it in the frame: a flight's take-off, the point an appearance is first

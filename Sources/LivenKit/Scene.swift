@@ -267,6 +267,9 @@ public final class Scene: Drawing {
     let storeLock = NSLock()
     /// A checkpointed store's segments re-stepped for lookups, the most recently read last; under `storeLock`.
     var segments: [(c: Int, states: [SimulationState])] = []
+    /// Per simulated thing let go by the bake so far, where it lay in the frame then; under `storeLock`. The bake
+    /// writes it the step it lets a thing go, so its acts read it before the store is published.
+    var laid: [Int: (x: Double, y: Double)] = [:]
     /// Per simulated thing, each spring's point anchor in the frame, from the thing's own space through its parent
     /// at rest; nil for a spring to a thing. Set once the scene is read.
     var anchors: [[(x: Double, y: Double)?]] = []
@@ -1390,7 +1393,11 @@ public final class Scene: Drawing {
     /// `now` is the scene's time; the acts are read on the thing's own, `t`, which its clocks give.
     func posed(_ a: Actor, _ now: Double, strict: Bool, simulate: Bool = true, frames: Bool = true) throws -> (Pose, Double?)? {
         let t = ownTime(a, now)
-        var p = Pose(x: a.x, y: a.y, w: a.w, h: a.h, tilt: a.tilt, opacity: a.opacity, skewX: a.skewX, skewY: a.skewY)
+        // Once a simulated thing is let go, it is handed back to its acts where it lay: that place, taken into the
+        // space it is written in as it stood then, stands in for its written place, and a move that began before
+        // its `until` gives the place nothing, since the simulation owned the place then.
+        let back = handedBack(a, at: now)
+        var p = Pose(x: back?.x ?? a.x, y: back?.y ?? a.y, w: a.w, h: a.h, tilt: a.tilt, opacity: a.opacity, skewX: a.skewX, skewY: a.skewY)
         let group = a.shape == nil
         /// A two-number `scale` of `k`, `u` of the way from 1: a shape's true scale, a group's `w` and `h`.
         func stretch(_ k: [Double], _ u: Double, from base: Pose) {
@@ -1438,9 +1445,10 @@ public final class Scene: Drawing {
 
         // `rest` is where the actor stands once every move so far has run its course: the next act starts from it.
         let written = (a.shape as? Tintable)?.written
-        var rest = Pose(x: a.x, y: a.y, w: a.w, h: a.h, tilt: a.tilt, opacity: a.opacity, skewX: a.skewX, skewY: a.skewY)
+        var rest = Pose(x: back?.x ?? a.x, y: back?.y ?? a.y, w: a.w, h: a.h, tilt: a.tilt, opacity: a.opacity, skewX: a.skewX, skewY: a.skewY)
         for m in a.moves {
             let leave = m.at + a.index * m.stagger
+            let owned = back.map { leave < $0.local - 1e-9 } ?? false
             var after = rest
             if let to = m.to { after.x = to[0]; after.y = to[1] }
             if let size = m.size { after.w = size[0]; after.h = size[1] } else if let k = m.scale { after.w = rest.w * k; after.h = rest.h * k }
@@ -1460,6 +1468,7 @@ public final class Scene: Drawing {
                 after.x = end.x; after.y = end.y
                 if m.orient { after.tilt = m.tilt + end.angle }
             }
+            if owned { after.x = rest.x; after.y = rest.y }
             if m.morph { after.morph = 1 }
             if t > leave {
                 if m.gone && t >= leave + m.dur { return nil }
@@ -1467,7 +1476,10 @@ public final class Scene: Drawing {
                 // With an `ease`, it is the move's one curve: the throw's travel follows it too.
                 let u = m.ease?.value(raw) ?? inOutCubic(raw)
                 var turn = 0.0
-                if let along = m.along {
+                if owned {
+                    // Its place was the simulation's while it ran; what else it moves, it still moves.
+                    if let along = m.along, m.orient { turn = travel(along, u, from: (rest.x, rest.y), parent: a.parent, at: now).angle }
+                } else if let along = m.along {
                     // By distance along the path, under the move's curve, so the speed is even where it bends.
                     let v = travel(along, u, from: (rest.x, rest.y), parent: a.parent, at: now)
                     p.x = v.x
@@ -1596,8 +1608,8 @@ public final class Scene: Drawing {
             if c.fade != 0 { p.alpha *= clamp(1 - c.fade * w) }
             if let color = c.color { p.tint = Tint.blend(from: p.tint, written: written, to: color, u: min(1, abs(w))) }
         }
-        // From its handover on, a simulated thing is where the simulation has it: a place in the frame, taken into
-        // the space it is written in. Its acts keep everything else.
+        // From its handover to its `until`, a simulated thing is where the simulation has it: a place in the frame,
+        // taken into the space it is written in. Its acts keep everything else.
         if simulate, let i = a.simulation, let q = simulatedPlace(i, at: now) {
             let local = intoSpace(ofParent: a.parent, x: q.x, y: q.y, tilt: 0, w: 0, h: 0, at: now)
             p.x = local.x

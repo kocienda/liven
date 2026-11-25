@@ -309,10 +309,16 @@ struct Clock {
             if let from = groups[i].physics?.from, let s = Scene.firstPassScene(from, for: groups[i], groups: groups) {
                 groups[i].physics!.from = s
             }
+            if let until = groups[i].physics?.until, let s = Scene.firstPassScene(until, for: groups[i], groups: groups) {
+                groups[i].physics!.until = s
+            }
         }
         for n in actors.indices where actors[n].underClock && actors[n].physics?.simulated == true {
             if let from = actors[n].physics?.from, let s = Scene.firstPassScene(from, for: actors[n], groups: groups) {
                 actors[n].physics!.from = s
+            }
+            if let until = actors[n].physics?.until, let s = Scene.firstPassScene(until, for: actors[n], groups: groups) {
+                actors[n].physics!.until = s
             }
         }
     }

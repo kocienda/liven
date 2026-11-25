@@ -390,7 +390,7 @@ public final class BehaviorCatalog {
                 plain[k] = v
                 text[k] = Behavior.formulaText(v)
             case .time:
-                // Outside a formula a time stays as written, for `physics.from`, which reads beats itself.
+                // Outside a formula a time stays as written, for `physics.from` and `until`, which read beats themselves.
                 plain[k] = raw
                 if let s = v as? String {
                     text[k] = Props.written(try Scene.seconds(s, beats: beats, env: env, at: "\(here): `\(k)`"))

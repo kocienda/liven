@@ -5,6 +5,9 @@ import Foundation
 struct SimulationState: Equatable {
     /// Per thing, whether it has been handed over.
     var on: [Bool]
+    /// Per thing, whether it has been let go at its `until`: still `on`, at rest where it lay, and in no part of a
+    /// step again.
+    var off: [Bool]
     /// Per thing, its place and velocity in the frame's pixels and pixels a second; 0 before its handover.
     var x: [Double], y: [Double], vx: [Double], vy: [Double]
     /// Per thing, its own `state` values by name; empty before its handover.
@@ -15,6 +18,7 @@ struct SimulationState: Equatable {
     /// The state before any step: nothing handed over.
     init(things: Int) {
         on = Array(repeating: false, count: things)
+        off = on
         x = Array(repeating: 0, count: things)
         y = x; vx = x; vy = x
         values = Array(repeating: [:], count: things)
@@ -42,6 +46,8 @@ struct SimulationStore: Equatable {
     var frontier: Int
     /// Per thing, the step it was handed over at; nil while it has not been.
     var start: [Int?]
+    /// Per thing, the step it was let go at, the last it keeps; nil while it has not been.
+    var end: [Int?]
     /// Dense: per thing, its place and velocity at each step from `start`.
     var x: [[Double]], y: [[Double]], vx: [[Double]], vy: [[Double]]
     /// Dense: per thing with `state` values, those values at each step from `start`; empty for one with none.
@@ -59,6 +65,7 @@ struct SimulationStore: Equatable {
         self.first = first
         frontier = first - 1
         start = Array(repeating: nil, count: things)
+        end = start
         x = Array(repeating: [], count: things)
         y = x; vx = x; vy = x
         values = Array(repeating: [], count: things)
@@ -67,10 +74,12 @@ struct SimulationStore: Equatable {
         last = SimulationState(things: things)
     }
 
-    /// Keeps step `k`'s state, the step after the frontier.
+    /// Keeps step `k`'s state, the step after the frontier. A thing let go is kept as far as the step it was let go
+    /// at and no further, since it stays there.
     mutating func append(_ k: Int, _ state: SimulationState) {
-        for i in state.on.indices where state.on[i] {
+        for i in state.on.indices where state.on[i] && end[i] == nil {
             if start[i] == nil { start[i] = k }
+            if state.off[i] { end[i] = k }
             if every == nil {
                 x[i].append(state.x[i]); y[i].append(state.y[i])
                 vx[i].append(state.vx[i]); vy[i].append(state.vy[i])
@@ -102,7 +111,7 @@ struct SimulationStore: Equatable {
     /// Place (`velocity` false) or velocity of thing `i` at step `k`, which it has.
     private func values(_ i: Int, _ k: Int, velocity: Bool, _ segment: (Int) -> SimulationState) -> (Double, Double) {
         if every == nil {
-            let j = k - start[i]!
+            let j = kept(i, k) - start[i]!
             return velocity ? (vx[i][j], vy[i][j]) : (x[i][j], y[i][j])
         }
         let s = k == frontier ? last : segment(k)
@@ -130,9 +139,12 @@ struct SimulationStore: Equatable {
 
     /// Thing `i`'s place and velocity at step `k`, which it has, in a dense store.
     func state(_ i: Int, step k: Int) -> (x: Double, y: Double, vx: Double, vy: Double) {
-        let j = k - start[i]!
+        let j = kept(i, k) - start[i]!
         return (x[i][j], y[i][j], vx[i][j], vy[i][j])
     }
+
+    /// The step a dense store keeps thing `i`'s values at for step `k`: `k`, or the step it was let go at past it.
+    private func kept(_ i: Int, _ k: Int) -> Int { end[i].map { min(k, $0) } ?? k }
 
     /// Thing `i`'s `state` values at `t`: those of the step at or before it, the frontier's past it; nil before its
     /// handover. A value is a step's and is never drawn between two.
@@ -140,7 +152,7 @@ struct SimulationStore: Equatable {
         guard let s = start[i], frontier >= s else { return nil }
         let k = min(locate(t).k, frontier)
         if k < s { return nil }
-        if every == nil { return values[i].isEmpty ? [:] : values[i][k - s] }
+        if every == nil { return values[i].isEmpty ? [:] : values[i][kept(i, k) - s] }
         return (k == frontier ? last : segment(k)).values[i]
     }
 
@@ -154,8 +166,9 @@ struct SimulationStore: Equatable {
         var out = SimulationState(things: start.count)
         for i in start.indices {
             guard let s = start[i], m >= s else { continue }
-            let j = m - s
+            let j = kept(i, m) - s
             out.on[i] = true
+            out.off[i] = end[i].map { m >= $0 } ?? false
             out.x[i] = x[i][j]; out.y[i] = y[i][j]
             out.vx[i] = vx[i][j]; out.vy[i] = vy[i][j]
             if !values[i].isEmpty { out.values[i] = values[i][j] }

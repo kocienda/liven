@@ -43,10 +43,11 @@ public enum Framing {
 
     /// A simulated thing's values at `t`, under its formulas: its place and velocity in the frame's space, then each
     /// `state` value by its name, `—` before its handover or where the bake has not reached. Empty for a thing not
-    /// simulated, and while the scene does not read.
+    /// simulated, from its `until` on, when the simulation has let it go, and while the scene does not read.
     public static func simulated(_ address: SceneFile.Address, drawing: Drawing?, at t: Double, failure: String?) -> [(label: String, text: String)] {
         let thing = RunThing.address(address, copy: nil)
         guard failure == nil, let drawing, let keys = drawing.runKeys(of: thing), keys.simulated else { return [] }
+        if let until = keys.until, t >= until - 1e-9 { return [] }
         return (Scene.simulatedKeys + keys.states).map { key in
             let label = key == "place" ? "Place" : key == "velocity" ? "Velocity" : key
             return (label, drawing.run(of: thing, key: key)?.value(at: t).map(text) ?? "—")

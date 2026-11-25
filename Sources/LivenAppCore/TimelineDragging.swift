@@ -139,9 +139,10 @@ public enum TimelineDragging {
     }
 
     /// A drag of a simulation's bar, or of its start, by `delta` seconds: the thing's `physics.from` moved in the terms
-    /// it is written in, one that is not written counting as 0, and kept from going below 0.
+    /// it is written in, one that is not written counting as 0, and kept from going below 0. A drag of the bar's body
+    /// moves its `until` with it, where it has one; a drag of its start leaves `until` where it is.
     /// Under a clock, `from` is the thing's own time, so it moves by `delta · rate`.
-    public static func moveSimulation(of thing: SceneFile.Address, by delta: Double, in file: SceneFile, rate: Double? = 1) -> Result<Edit, Placing.Refusal> {
+    public static func moveSimulation(of thing: SceneFile.Address, by delta: Double, in file: SceneFile, rate: Double? = 1, body: Bool = true) -> Result<Edit, Placing.Refusal> {
         guard let rate else { return .failure(underFormula(thing)) }
         let physics = thing + "physics", at = physics + "from"
         guard file.value(at: physics) is [String: Any] else {
@@ -157,8 +158,39 @@ public enum TimelineDragging {
         }
         var d = delta * rate
         if case .seconds(let s) = time { d = max(d, -s) }
-        return .success(Edit("Physics From", needs: [thing]) { file in
+        let end = physics + "until"
+        var until: TimelineTime? = nil
+        if body, let said = file.value(at: end) {
+            do { try Placing.free(end, file) } catch let r as Placing.Refusal { return .failure(r) } catch { return .failure(Placing.Refusal(message: "\(error)")) }
+            guard let u = TimelineTime(said) else { return .failure(Placing.Refusal(message: "The `physics`'s `until` is not a time to move")) }
+            until = u
+        }
+        return .success(Edit(until == nil ? "Physics From" : "Physics", needs: [thing]) { file in
             try file.set(time.moved(by: d).written, at: at)
+            if let until { try file.set(until.moved(by: d).written, at: end) }
+        })
+    }
+
+    /// A drag of a simulation's end to `time`, the scene's: its `physics.until` moved in the terms it is written in, a
+    /// beat keeping its beat, and held at least a hundredth of a second after the bar's start, its `from`. Refused for a
+    /// thing with no `until`, which is simulated to its end, and for an `until` a param or a formula holds.
+    /// Under a clock, `until` is the thing's own time, so it moves by `delta · rate`.
+    public static func moveUntil(of thing: SceneFile.Address, bar: TimelineBar, to time: Double, in file: SceneFile, rate: Double? = 1) -> Result<Edit, Placing.Refusal> {
+        guard let rate else { return .failure(underFormula(thing)) }
+        let physics = thing + "physics", at = physics + "until"
+        guard file.value(at: physics) is [String: Any], let said = file.value(at: at) else {
+            return .failure(Placing.Refusal(message: "A simulation runs to its thing's end"))
+        }
+        if Hiding.locked(thing, in: file) {
+            return .failure(Placing.Refusal(message: "`\(thing)` is locked: unlock it on the timeline to change it"))
+        }
+        do { try Placing.free(at, file) } catch let r as Placing.Refusal { return .failure(r) } catch { return .failure(Placing.Refusal(message: "\(error)")) }
+        guard let until = TimelineTime(said) else {
+            return .failure(Placing.Refusal(message: "The `physics`'s `until` is not a time to move"))
+        }
+        let d = (max(time, bar.start + 0.01) - bar.end) * rate
+        return .success(Edit("Physics Until", needs: [thing]) { file in
+            try file.set(until.moved(by: d).written, at: at)
         })
     }
 
@@ -273,8 +305,12 @@ public enum TimelineDragging {
         if case .clock(let thing) = part { return moveClock(of: thing, by: sceneTime - sceneDot.time, in: file, rate: rate) }
         guard let rate else { return .failure(underFormula(part)) }
         if case .simulation(let thing) = part {
+            if sceneDot.pose == .end { return moveUntil(of: thing, bar: sceneBar, to: sceneTime, in: file, rate: rate) }
             guard sceneDot.pose == .start else { return .failure(Placing.Refusal(message: "A simulation runs to its thing's end")) }
-            return moveSimulation(of: thing, by: max(sceneTime, 0) - sceneBar.start, in: file, rate: rate)
+            // Its start is held before its end where it has an `until`, as its end is held after its start.
+            var to = max(sceneTime, 0)
+            if file.value(at: thing + "physics" + "until") != nil { to = min(to, sceneBar.end - 0.01) }
+            return moveSimulation(of: thing, by: to - sceneBar.start, in: file, rate: rate, body: false)
         }
         if let map, map.rate < 0 {
             return .failure(Placing.Refusal(message: "This act runs backward on its clock: drag its bar, or change its times in the inspector"))

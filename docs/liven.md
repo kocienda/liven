@@ -1998,6 +1998,7 @@ physics = { state = { heat = 0 }, step = { heat = "= heat + dt", velocity = "= p
 | Key | Value | Default |
 |---|---|---|
 | `from` | when the simulation takes it: seconds, a beat, or a beat and an offset | 0 |
+| `until` | when the simulation hands it back to its acts: seconds, a beat, or a beat and an offset, after `from` | none: to its end |
 | `mass` | a number above 0 | 1 |
 | `gravity` | a point in px/s², in place of the scene's | the scene's |
 | `drag` | a number from 0, per second | 0 |
@@ -2017,6 +2018,20 @@ step before. From then it owns the thing's place, an `exit`'s or an
 draw, blink, typing and leaving, so a spark can fade and be `gone`. A move
 with `gone = true` still takes it out of the frame, which is how a particle
 ends.
+
+**Handing it back.** With `until`, the simulation lets the thing go at the
+first step at or after that moment, and its acts own it again from there.
+It is at rest where the bake left it: its velocity is dropped, so `vel`
+reads `[0, 0]`; it is no longer a body, so nothing collides with it,
+`overlaps` reads 0 and a ball still falling passes through it; and the bake
+works it out no further, so a scene whose simulated things all have an
+`until` is baked only to the last of them. Its acts carry on from where it
+lay: an `exit`, an `accent` or a `move` that starts after `until` moves it
+from that place, a `move`'s `to` taking it from there to the place it
+names. A touch it made before `until` is kept, so `hit` still answers.
+`until` is written, never found: to hand a thing back once it settles, read
+when it settles with `liven trace` or the graph lane under its row in the
+app, and write that moment, a beat or a time, as its `until`.
 
 **The steps.** Step `k` is at `k / rate` seconds exactly, counted from 0,
 and every simulated place is in the frame's pixels, so things in different
@@ -2110,7 +2125,7 @@ a copy's `frame` may read its mates'.
 of the wrong kind or out of its range; `pushed = false` with anything but
 `collide` and `body`, or without `collide`; a simulated thing in a simulated
 group, at any depth; a spring's `to` naming no thing, or itself; `frame.at`
-or `tuck` on a simulated thing, whose place is the simulation's; a `step`
+or `tuck` on a simulated thing, whose place is the simulation's; an `until` at or before its `from`; a `step`
 key that names nothing it carries, or a value under `step` that is not a
 formula; `hit` of two things not both colliding, or neither simulated. A step
 formula that fails at some step stops the scene with the step it failed at:
@@ -3218,7 +3233,8 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     it in red, with the offset and what was expected, and the others show
     no value until the scene reads again. A simulated thing shows, under
     its formulas, its Place, its Velocity and each of its states at the
-    playhead, `—` before its handover or past what the bake has reached.
+    playhead, `—` before its handover or past what the bake has reached,
+    and none of them from its `until` on, where its acts hold it again.
     A
     text's fields are Text and Color, then a Font section, then Fill,
     Stroke, Stroke Width, Cap, Join and Dash as a path has them. The Font
@@ -3478,9 +3494,11 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   the drag ends. A drag of a simulated thing moves where it starts, never where
   it is at the playhead: it writes the key that held its place when the
   simulation took it. Its row on the timeline has a `physics` bar from its
-  `from` to its end, whose body and start drag `from`, in the terms it is
-  written in; its end does not drag, and Delete on it says to remove `physics`
-  in the text.
+  `from` to its `until`, or to its end where it has none. The bar's start
+  drags `from` and its end drags `until`, each in the terms it is written in,
+  a beat kept a beat, and its body drags both; an end with no `until` does not
+  drag, nor one a formula or a param gives, and Delete on the bar says to
+  remove `physics` in the text.
 
 - **Playing.** Space plays and pauses, ⌘L loops, ← and → step a frame, Home
   and End go to the ends, and the ruler goes anywhere. Playback follows the

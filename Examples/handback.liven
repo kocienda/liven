@@ -1,0 +1,35 @@
+size = [1080, 1080]
+fps = 30
+end = 5
+
+[style]
+name = "liven"
+
+# A ball handed back to its acts. It falls from the start onto a floor that
+# takes no bounce and comes to rest there; at `until` the simulation lets it
+# go, so from 2.5 s it is no longer a body, its velocity is dropped and it
+# stands where the bake left it. Its `exit` then carries it off to the right
+# from that place, as an exit carries any thing at rest.
+
+[beats]
+rest = 2.5
+
+[physics]
+gravity = [0, 1800]
+
+[[shape]]
+kind = "rect"
+id = "floor"
+color = "teal"
+at = [540, 900]
+size = [900, 40]
+physics = { pushed = false, collide = { bounce = 0 } }
+
+[[shape]]
+kind = "disc"
+id = "ball"
+color = "amber"
+at = [540, 240]
+size = 120
+physics = { from = 0, until = "rest", collide = { bounce = 0, friction = 0.2 } }
+exit = { at = 3, dur = 1.2, by = [900, 0], fade = false }

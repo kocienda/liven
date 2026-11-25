@@ -485,6 +485,17 @@ final class PhysicsTests: XCTestCase {
         let anchor = try place(spring, 0, 8), weight = try place(spring, 1, 8)
         XCTAssertEqual(weight.x, anchor.x, accuracy: 2)
         XCTAssertEqual(weight.y, anchor.y + 240 + 800.0 / 30, accuracy: 2)
+
+        // The ball rests on the floor, its top edge at 880 less its radius, is let go at 2.5 s and carried off by
+        // its exit from where it lay.
+        let handback = try example("handback.liven")
+        let lay = try place(handback, 1, 2.5)
+        XCTAssertEqual(lay.y, 820, accuracy: 0.5)
+        XCTAssertEqual(try place(handback, 1, 2.9).x, lay.x, accuracy: 1e-9, "at rest until its exit")
+        let off = try place(handback, 1, 3.6)
+        XCTAssertGreaterThan(off.x, lay.x + 50, "its exit carries it")
+        XCTAssertEqual(off.y, lay.y, accuracy: 1e-9)
+        XCTAssertEqual(handback.store?.frontier, 300, "baked only to its `until`")
     }
 
     func testLaterBakesNothingUntilAsked() throws {
@@ -784,6 +795,202 @@ final class PhysicsTests: XCTestCase {
         let size = refusal(head + disc("id = \"ball\"\nphysics = { from = 0, collide = true }\nframe = { size = \"= pose * (1 + 0 * x(at('other')))\" }")
             + disc("id = \"other\"\nphysics = { from = 0 }"))
         XCTAssertTrue(size.contains("`ball` collides and its size reads `other`, which is simulated"), size)
+    }
+
+    // MARK: - Handed back at `until`
+
+    func testUntilIsRefusedWhereItSaysNothing() {
+        func refused(_ text: String, _ words: [String], line: UInt = #line) {
+            let message = refusal(text, line: line)
+            for w in words { XCTAssertTrue(message.contains(w), "\(message) lacks \(w)", line: line) }
+        }
+        refused(head + disc("physics = { from = 1, until = 0.5 }"), ["`shape[0].physics.until` is 0.5 s, at or before `from` (1 s)"])
+        refused(head + disc("physics = { from = \"drop\", until = 0.5 }"), ["`shape[0].physics.until` is 0.5 s, at or before `from` (0.5 s)"])
+        refused(head + disc("physics = { until = 0 }"), ["`shape[0].physics.until` is 0 s, at or before `from` (0 s)"])
+        refused(head + disc("physics = { until = \"later\" }"), ["`shape[0].physics.until`", "`later`"])
+        refused(head + disc("physics = { pushed = false, collide = true, until = 2 }"), ["`shape[0].physics.until` beside `pushed = false`"])
+    }
+
+    func testUntilIsAValueEachCopyGives() throws {
+        let s = try load(head + disc("each = 3\nphysics = { from = 0, until = \"= 1 + 0.5 * i\", gravity = [0, 100] }"))
+        let simulation = try XCTUnwrap(s.simulation)
+        XCTAssertEqual(simulation.things.map(\.until), [120, 180, 240], "each copy let go at its own moment, on the grid")
+        XCTAssertEqual(simulation.settled, 240)
+        // A beat, as `from` takes one.
+        let beat = try load(head + disc("physics = { from = 0, until = \"drop+1\" }"))
+        XCTAssertEqual(beat.simulation?.things[0].until, 180)
+    }
+
+    func testABallLetGoIsPassedThrough() throws {
+        func headOn(_ left: String) -> String {
+            "size = [1000, 1000]\nfps = 30\nend = 5\n"
+                + "\n[[shape]]\nkind = \"disc\"\ncolor = \"blue\"\nat = [200, 500]\nsize = 40\nid = \"left\"\nmove = { at = 0, dur = 1, to = [300, 500], ease = \"linear\" }\nphysics = { from = 0.5, collide = { bounce = 1 }\(left) }\n"
+                + "\n[[shape]]\nkind = \"disc\"\ncolor = \"blue\"\nat = [800, 500]\nsize = 40\nid = \"right\"\nmove = { at = 0, dur = 1, to = [700, 500], ease = \"linear\" }\nphysics = { from = 0.5, collide = { bounce = 1 } }\n"
+        }
+        let bounced = try load(headOn(""))
+        XCTAssertEqual(try XCTUnwrap(bounced.simulatedVelocity(1, at: 4.5)).x, 100, accuracy: 1, "with no `until` they bounce")
+        let s = try load(headOn(", until = 1"))
+        let store = try XCTUnwrap(s.store)
+        XCTAssertEqual(store.end[0], 120)
+        let lay = try XCTUnwrap(s.store?.place(0, at: 1))
+        for t in [1.5, 3.0, 4.5] {
+            let p = try place(s, 0, t)
+            XCTAssertEqual(p.x, lay.x, "where it was let go, at \(t)")
+            XCTAssertEqual(p.y, lay.y)
+        }
+        XCTAssertEqual(try XCTUnwrap(s.simulatedVelocity(0, at: 3)).x, 0, "at rest once let go")
+        let right = try XCTUnwrap(s.simulatedVelocity(1, at: 4.5))
+        XCTAssertEqual(right.x, -100, accuracy: 1e-6, "the other ball runs on through where the first lay")
+        XCTAssertLessThan(try XCTUnwrap(s.simulatedPlace(1, at: 4.9)).x, lay.x + 40, "past the place they would have touched")
+        XCTAssertNil(store.last.hits[BodyPair(.shape(0), .shape(1))], "no touch with a thing let go")
+    }
+
+    func testAStepStateStopsAtUntil() throws {
+        let s = try load(head + disc("physics = { from = 0, until = 1, state = { heat = 0 }, step = { heat = \"= heat + dt\" } }"))
+        let store = try XCTUnwrap(s.store)
+        guard case .number(let at1)? = store.stateValues(0, at: 1)?["heat"],
+              case .number(let later)? = store.stateValues(0, at: 2.5)?["heat"],
+              case .number(let last)? = store.last.values[0]["heat"] else { return XCTFail("no heat kept") }
+        XCTAssertEqual(at1, 119.0 / 120, accuracy: 1e-9, "stepped at every step before its `until`, none at it")
+        XCTAssertEqual(later, at1)
+        XCTAssertEqual(last, at1)
+    }
+
+    func testATouchBeforeUntilIsStillKept() throws {
+        let floor = "\n[[shape]]\nkind = \"rect\"\nid = \"floor\"\ncolor = \"white\"\nat = [500, 900]\nsize = [1000, 40]\nphysics = { pushed = false, collide = { bounce = 0 } }\n"
+        let ball = disc("id = \"ball\"\nphysics = { from = 0, until = 3, collide = { bounce = 0 } }")
+        let s = try load("size = [1000, 1000]\nfps = 30\nend = 4\n\n[physics]\ngravity = [0, 1000]\n" + ball + floor)
+        let k = try XCTUnwrap(s.store?.last.hits[BodyPair(.shape(0), .shape(1))], "the touch before its `until` is kept")
+        XCTAssertLessThan(k, 360)
+        let rest = try place(s, 0, 3.5)
+        XCTAssertEqual(rest.y + 20, 880, accuracy: 1, "where it lay on the floor")
+    }
+
+    func testASceneLetGoEarlyBakesLess() throws {
+        let things = disc("physics = { from = 0, gravity = [0, 100] }") + disc("physics = { from = 0.5, gravity = [0, 100] }")
+        let always = try load(head + things)
+        let early = try load(head + things.replacingOccurrences(of: "gravity = [0, 100] }", with: "gravity = [0, 100], until = 1.25 }"))
+        XCTAssertEqual(always.store?.frontier, 360)
+        XCTAssertEqual(early.store?.frontier, 150, "the bake stops at the last `until`")
+        XCTAssertEqual(early.bakeSize, 2 * 151)
+        XCTAssertLessThan(early.bakeSize, always.bakeSize)
+        XCTAssertFalse(early.needsBake)
+        XCTAssertEqual(early.bakedUntil, .infinity, "all of it is worked out")
+        for t in [0.5, 1.0, 1.24] {
+            XCTAssertEqual(early.simulatedPlace(0, at: t)?.y, always.simulatedPlace(0, at: t)?.y, "the same fall before `until`, at \(t)")
+        }
+        XCTAssertEqual(try place(early, 1, 2.9).y, try XCTUnwrap(early.store?.place(1, at: 1.25)).y)
+        // One thing with no `until` keeps the bake going to the end.
+        let one = try load(head + disc("physics = { from = 0, gravity = [0, 100], until = 1 }") + disc("physics = { from = 0, gravity = [0, 100] }"))
+        XCTAssertEqual(one.store?.frontier, 360)
+        XCTAssertEqual(one.store?.end[0], 120)
+        XCTAssertNil(one.store?.end[1])
+    }
+
+    func testALetGoThingCheckpointedGivesTheDensePlaces() throws {
+        let text = mover("physics = { from = 0.37, until = 1.7, gravity = [30, 400], state = { heat = 0 }, step = { heat = \"= heat + dt\" } }", head: "size = [4000, 1000]\nfps = 30\nend = 3\n")
+            + disc("physics = { from = 0, gravity = [0, 50] }")
+        let dense = try load(text)
+        XCTAssertNil(try XCTUnwrap(dense.store).every)
+        let limit = SimulationStore.denseLimit
+        SimulationStore.denseLimit = 100
+        defer { SimulationStore.denseLimit = limit }
+        let checked = try load(text)
+        let store = try XCTUnwrap(checked.store)
+        XCTAssertNotNil(store.every)
+        XCTAssertEqual(store.end[0], dense.store?.end[0])
+        for j in 0...90 {
+            let t = Double(j) / 30
+            for i in 0...1 {
+                let a = dense.simulatedPlace(i, at: t), b = checked.simulatedPlace(i, at: t)
+                XCTAssertEqual(a?.x, b?.x, "thing \(i) at \(t)")
+                XCTAssertEqual(a?.y, b?.y, "thing \(i) at \(t)")
+                let v = dense.simulatedVelocity(i, at: t), w = checked.simulatedVelocity(i, at: t)
+                XCTAssertEqual(v?.x, w?.x, "thing \(i) at \(t)")
+                XCTAssertEqual(v?.y, w?.y, "thing \(i) at \(t)")
+                let p = dense.framePose(dense.actors[i], t)?.0, q = checked.framePose(checked.actors[i], t)?.0
+                XCTAssertEqual(p?.x, q?.x, "thing \(i) posed at \(t)")
+                XCTAssertEqual(p?.y, q?.y, "thing \(i) posed at \(t)")
+            }
+            let h = dense.store!.stateValues(0, at: t), g = store.stateValues(0, at: t, segment: { checked.state(at: $0, in: store) })
+            XCTAssertEqual(h, g, "heat at \(t)")
+        }
+    }
+
+    /// A ball dropped onto a floor that holds it, let go at 2.5 s, once it lies still, with `acts` beside.
+    func settled(_ acts: String, end: Double = 5) -> String {
+        "size = [1000, 1000]\nfps = 30\nend = \(Props.written(end))\n\n[physics]\ngravity = [0, 1000]\n"
+            + disc("id = \"ball\"\nphysics = { from = 0, until = 2.5, collide = { bounce = 0 } }\n\(acts)")
+            + "\n[[shape]]\nkind = \"rect\"\nid = \"floor\"\ncolor = \"white\"\nat = [500, 900]\nsize = [1000, 40]\nphysics = { pushed = false, collide = { bounce = 0 } }\n"
+            + "\n[[shape]]\nkind = \"disc\"\nid = \"marker\"\ncolor = \"red\"\nat = [900, 100]\nsize = 10\nframe = { opacity = \"= overlaps('ball', 'floor')\" }\n"
+    }
+
+    func testALetGoBallIsCarriedOffByItsExit() throws {
+        let s = try load(settled("move = { at = 0, dur = 0.2, to = [900, 200], tilt = 30 }\nexit = { at = 3, dur = 1, by = [400, 0], ease = \"linear\", fade = false }"))
+        let lay = try XCTUnwrap(s.store?.place(0, at: 2.5))
+        XCTAssertEqual(lay.y + 20, 880, accuracy: 1, "it settled on the floor")
+        XCTAssertEqual(lay.x, 100, accuracy: 1e-9, "the move to the right gave the simulation's place nothing")
+        let before = try place(s, 0, 2), sim = try XCTUnwrap(s.simulatedPlace(0, at: 2))
+        XCTAssertEqual(before.x, sim.x)
+        XCTAssertEqual(before.y, sim.y, "before `until` the simulation has it")
+        for (t, dx) in [(2.5, 0.0), (2.9, 0.0), (3.25, 100.0), (3.5, 200.0), (3.9, 360.0)] {
+            let p = try XCTUnwrap(s.framePose(s.actors[0], t)?.0)
+            XCTAssertEqual(p.x, lay.x + dx, accuracy: 1e-9, "the exit's `by` from where it lay, at \(t)")
+            XCTAssertEqual(p.y, lay.y, accuracy: 1e-9)
+            XCTAssertEqual(p.tilt, 30, accuracy: 1e-9, "a move before `until` still gives its tilt, at \(t)")
+        }
+        XCTAssertNil(s.framePose(s.actors[0], 4.1), "gone once its exit ends")
+        // Lying on the floor it overlaps it; let go, it is no body.
+        XCTAssertEqual(try XCTUnwrap(s.framePose(s.actors[2], 2.4)?.0).alpha, 1, accuracy: 1e-9)
+        XCTAssertEqual(try XCTUnwrap(s.framePose(s.actors[2], 2.6)?.0).alpha, 0, accuracy: 1e-9)
+    }
+
+    func testALetGoBallIsCarriedOffByAMove() throws {
+        let s = try load(settled("move = [{ at = 0, dur = 0.2, to = [900, 200] }, { at = 3, dur = 1, to = [800, 300], ease = \"linear\" }]"))
+        let lay = try XCTUnwrap(s.store?.place(0, at: 2.5))
+        let mid = try place(s, 0, 3.5), end = try place(s, 0, 4.5)
+        XCTAssertEqual(mid.x, (lay.x + 800) / 2, accuracy: 1e-9, "from where it lay toward the move's `to`")
+        XCTAssertEqual(mid.y, (lay.y + 300) / 2, accuracy: 1e-9)
+        XCTAssertEqual(end.x, 800, accuracy: 1e-9)
+        XCTAssertEqual(end.y, 300, accuracy: 1e-9)
+        XCTAssertEqual(try place(s, 0, 2.9).x, lay.x, accuracy: 1e-9, "at rest between its `until` and the move")
+    }
+
+    func testAStillAfterUntilIsTheMoviesFrame() throws {
+        // A second thing simulated to the end keeps the whole bake going past where the still's stops.
+        let text = settled("exit = { at = 3, dur = 1, by = [400, 0], fade = false }") + disc("physics = { from = 0, gravity = [0, 10] }")
+        let whole = try load(text), part = try load(text, bake: .through(3.5))
+        XCTAssertEqual(try XCTUnwrap(part.store).frontier, 420)
+        XCTAssertEqual(try XCTUnwrap(whole.store).frontier, 600)
+        for t in [2.6, 3.5] {
+            let a = try whole.image(at: t, panels: []).dataProvider?.data as Data?
+            let b = try part.image(at: t, panels: []).dataProvider?.data as Data?
+            XCTAssertNotNil(a)
+            XCTAssertEqual(a, b, "the still at \(t) is the movie's frame")
+        }
+    }
+
+    func testVelAndTheTraceAcrossUntil() throws {
+        let at = scratch.appendingPathComponent("s.liven")
+        try Data(settled("exit = { at = 3, dur = 1, by = [400, 0], ease = \"linear\", fade = false }").utf8).write(to: at)
+        let d = try loadDrawing(scene: at)
+        let s = try XCTUnwrap(d as? Scene)
+        let falling = s.velocity(.shape(0), at: 1)
+        XCTAssertGreaterThan(falling.y, 100, "falling before it lands")
+        for t in [2.5, 2.6, 3.5] {
+            let v = s.velocity(.shape(0), at: t)
+            XCTAssertEqual(v.x, 0, "`vel` at \(t)")
+            XCTAssertEqual(v.y, 0, "`vel` at \(t)")
+            XCTAssertEqual(d.run(of: .named("ball"), key: "velocity")?.value(at: t), .point(0, 0), "the run's velocity at \(t)")
+        }
+        let lay = try XCTUnwrap(s.store?.place(0, at: 2.5))
+        XCTAssertEqual(d.run(of: .named("ball"), key: "place")?.value(at: 3.5), .point(lay.x + 200, lay.y), "the run's place follows the exit")
+        let lines = try ValueText.trace(d, thing: "ball", every: 0.5)
+        let row = { (t: String) in try XCTUnwrap(lines.first { $0.hasPrefix(t + "  ") }, t) }
+        let resting = try row("2.50"), carried = try row("3.50")
+        XCTAssertTrue(resting.hasSuffix("velocity [0, 0]"), resting)
+        XCTAssertTrue(carried.contains("place \(Bingo.Value.point(lay.x + 200, lay.y))  velocity [0, 0]"), carried)
+        XCTAssertTrue(lines.contains { $0.hasPrefix("hit floor at ") }, "the touch before `until` is still told")
     }
 
     func testHandoverOnTheGrid() throws {

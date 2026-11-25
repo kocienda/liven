@@ -108,6 +108,53 @@ final class PhysicsEditingTests: XCTestCase {
         XCTAssertEqual(removal.message, "Remove `physics` in the text")
     }
 
+    func testTheBarEndsAtUntilAndItsEndDrags() throws {
+        let text = ball(from: "0.5, until = 2")
+        let rows = TimelineRows.make(try scene(text).schedule, file: try SceneFile(text: text))
+        let row = try XCTUnwrap(rows.first { $0.address == shape })
+        let bar = try XCTUnwrap(row.bars.first { $0.kind == .simulating })
+        XCTAssertEqual(bar.start, 0.5, accuracy: 1e-9)
+        XCTAssertEqual(bar.end, 2, accuracy: 1e-9, "it ends where the simulation lets it go")
+        let part = TimelinePart.of(bar, on: row)
+        func dragged(_ dot: TimelineDot.Pose, to t: Double, _ text: String) throws -> SceneFile {
+            try applied(TimelineDragging.drag(part, bar: bar, dot: TimelineDot(dot, at: dot == .end ? bar.end : bar.start), to: t, in: try SceneFile(text: text)), to: text)
+        }
+        XCTAssertEqual(try dragged(.end, to: 2.5, text).value(at: "shape[0].physics.until") as? Double, 2.5, "its end writes `until`")
+        XCTAssertEqual(try dragged(.end, to: 0.2, text).value(at: "shape[0].physics.until") as? Double, 0.51, "held after its `from`")
+        XCTAssertEqual(try dragged(.start, to: 3, text).value(at: "shape[0].physics.from") as? Double, 1.99, "its start is held before its end")
+        XCTAssertEqual(try dragged(.start, to: 1, text).value(at: "shape[0].physics.until") as? Int, 2, "a drag of its start leaves `until` where it is")
+        let moved = try applied(TimelineDragging.move(part, bar: bar, by: 0.25, in: try SceneFile(text: text)), to: text)
+        XCTAssertEqual(moved.value(at: "shape[0].physics.from") as? Double, 0.75)
+        XCTAssertEqual(moved.value(at: "shape[0].physics.until") as? Double, 2.25, "the bar's body moves both its ends")
+
+        let beat = ball(from: "0.5, until = \"drop+1\"")
+        let beatRow = try XCTUnwrap(TimelineRows.make(try scene(beat).schedule, file: try SceneFile(text: beat)).first { $0.address == shape })
+        let beatBar = try XCTUnwrap(beatRow.bars.first { $0.kind == .simulating })
+        XCTAssertEqual(beatBar.end, 1.5, accuracy: 1e-9)
+        let onBeat = try applied(TimelineDragging.drag(part, bar: beatBar, dot: TimelineDot(.end, at: beatBar.end), to: 2, in: try SceneFile(text: beat)), to: beat)
+        XCTAssertEqual(onBeat.value(at: "shape[0].physics.until") as? String, "drop+1.5", "a beat keeps its beat")
+        let formula = ball(from: "0.5, until = \"= 1 + 1\"")
+        guard case .failure(let held) = TimelineDragging.drag(part, bar: bar, dot: TimelineDot(.end, at: bar.end), to: 2.5, in: try SceneFile(text: formula)) else {
+            return XCTFail("dragged an `until` a formula gives")
+        }
+        XCTAssertFalse(held.message.isEmpty)
+        // With no `until` it is simulated to its end, and its end does not drag.
+        guard case .failure(let end) = TimelineDragging.drag(part, bar: bar, dot: TimelineDot(.end, at: bar.end), to: 2, in: try SceneFile(text: ball())) else {
+            return XCTFail("dragged the end of a simulation with no `until`")
+        }
+        XCTAssertEqual(end.message, "A simulation runs to its thing's end")
+    }
+
+    func testThePaneShowsTheSimulationUntilItLetsGo() throws {
+        let d = try loadDrawing(text: ball(from: "0.5, until = 2"), at: url)
+        let before = Framing.simulated(shape, drawing: d, at: 1, failure: nil)
+        XCTAssertEqual(before.map(\.label), ["Place", "Velocity"])
+        XCTAssertNotEqual(before[0].text, "—")
+        XCTAssertTrue(Framing.simulated(shape, drawing: d, at: 2, failure: nil).isEmpty, "none once it is let go")
+        XCTAssertTrue(Framing.simulated(shape, drawing: d, at: 2.5, failure: nil).isEmpty)
+        XCTAssertEqual(Framing.simulated(shape, drawing: try loadDrawing(text: ball(), at: url), at: 2.5, failure: nil).count, 2, "a thing with no `until` shows them to the end")
+    }
+
     func testARenameCarriesPhysicsNames() throws {
         let text = """
         size = [1000, 1000]

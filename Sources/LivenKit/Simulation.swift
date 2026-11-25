@@ -20,6 +20,9 @@ struct Simulation {
         let physics: Physics
         /// The first step it may be handed over at: its `from` on the grid.
         let from: Int
+        /// The step it is let go at, handed back to its acts: its `until` on the grid, always after `from`; nil for a
+        /// thing simulated to the scene's end.
+        var until: Int? = nil
         /// How many local seconds pass in a scene second, the product of the keyed clocks' speeds above it: 1 for a
         /// thing under no clock. Its forces are scaled by it so its motion is the local motion played that fast.
         var pace: Double = 1
@@ -67,7 +70,10 @@ struct Simulation {
         func add(_ a: inout Scene.Actor, _ target: Scene.Target) {
             guard let p = a.physics, p.simulated else { return }
             a.simulation = things.count
-            things.append(Thing(target: target, physics: p, from: max(0, step(atOrAfter: p.from, rate: rate)), pace: a.pace))
+            let from = max(0, step(atOrAfter: p.from, rate: rate))
+            var thing = Thing(target: target, physics: p, from: from, pace: a.pace)
+            if let u = p.until { thing.until = max(from + 1, step(atOrAfter: u, rate: rate)) }
+            things.append(thing)
         }
         for n in actors.indices { add(&actors[n], .shape(n)) }
         for i in groups.indices { add(&groups[i], .group(i)) }
@@ -105,9 +111,24 @@ struct Simulation {
         return simulation
     }
 
-    /// The first step of the bake, and the last it needs to reach `t`.
+    /// The first step of the bake, and the last it needs to reach `t`: never past the latest `until` when every thing
+    /// has one, since nothing is stepped after it.
     var first: Int { things.map(\.from).min()! }
-    func last(through t: Double) -> Int { max(first, Simulation.step(atOrAfter: t, rate: rate)) }
+    func last(through t: Double) -> Int {
+        let k = max(first, Simulation.step(atOrAfter: t, rate: rate))
+        guard let settled else { return k }
+        return min(k, settled)
+    }
+
+    /// The step the last thing is let go at, when every thing has an `until`; nil while any is simulated to the end.
+    var settled: Int? {
+        var latest = Int.min
+        for thing in things {
+            guard let u = thing.until else { return nil }
+            latest = max(latest, u)
+        }
+        return latest
+    }
 }
 
 extension Scene {
@@ -118,16 +139,44 @@ extension Scene {
         return published
     }
 
-    /// Where simulated thing `i` is in the frame at `t`; nil while its acts hold it or the bake has not reached it.
+    /// Where simulated thing `i` is in the frame at `t`; nil while its acts hold it, before its handover or from its
+    /// `until` on, or the bake has not reached it.
     func simulatedPlace(_ i: Int, at t: Double) -> (x: Double, y: Double)? {
-        guard let s = store else { return nil }
+        guard let s = store, !letGo(i, at: t) else { return nil }
         return s.place(i, at: t, segment: { self.state(at: $0, in: s) })
     }
 
-    /// How fast simulated thing `i` moves at `t`; nil while its acts hold it or the bake has not reached it.
+    /// How fast simulated thing `i` moves at `t`; nil before its handover or before the bake has reached it, and
+    /// (0, 0) from its `until` on, since a thing let go is handed back at rest.
     func simulatedVelocity(_ i: Int, at t: Double) -> (x: Double, y: Double)? {
         guard let s = store else { return nil }
+        if letGo(i, at: t) { return s.start[i] == nil ? nil : (0, 0) }
         return s.velocity(i, at: t, segment: { self.state(at: $0, in: s) })
+    }
+
+    /// When simulated thing `i` is let go, in the scene's time; nil for one simulated to the end.
+    func letGoTime(of i: Int) -> Double? {
+        guard let simulation, let u = simulation.things[i].until else { return nil }
+        return Double(u) / simulation.rate
+    }
+
+    /// True from simulated thing `i`'s `until` on.
+    func letGo(_ i: Int, at t: Double) -> Bool {
+        guard let u = letGoTime(of: i) else { return false }
+        return t >= u - 1e-9
+    }
+
+    /// Where `a`, let go by `now`, lay when it was, in the space it is written in as that space stood then, and its
+    /// `until` on its own clock; nil for a thing not simulated, not yet let go, never handed over, or let go where
+    /// the bake has not reached.
+    func handedBack(_ a: Actor, at now: Double) -> (x: Double, y: Double, local: Double)? {
+        guard let i = a.simulation, let u = letGoTime(of: i), now >= u - 1e-9 else { return nil }
+        storeLock.lock()
+        let q = laid[i]
+        storeLock.unlock()
+        guard let q else { return nil }
+        let l = intoSpace(ofParent: a.parent, x: q.x, y: q.y, tilt: 0, w: 0, h: 0, at: u)
+        return (l.x, l.y, ownTime(a, u))
     }
 
     /// The whole state at step `k` of a checkpointed store: from the segment holding it, re-stepped from the
@@ -219,6 +268,11 @@ extension Scene {
                 }
                 state = try step(k, simulation, p, history: history)
                 try checkBounded(k, simulation, state)
+                for i in state.off.indices where state.off[i] && !p.off[i] {
+                    storeLock.lock()
+                    laid[i] = (state.x[i], state.y[i])
+                    storeLock.unlock()
+                }
                 s.append(k, state)
                 if keepRecent, let every = s.every {
                     if (k - s.first) % every == 0 { recent = [state]; recentFrom = k } else if !recent.isEmpty { recent.append(state) }
@@ -240,7 +294,7 @@ extension Scene {
     /// most likely at fault.
     func checkBounded(_ k: Int, _ simulation: Simulation, _ s: SimulationState) throws {
         let reach = Simulation.reach
-        for (i, thing) in simulation.things.enumerated() where s.on[i] {
+        for (i, thing) in simulation.things.enumerated() where s.on[i] && !s.off[i] {
             let x = s.x[i], y = s.y[i]
             let finite = x.isFinite && y.isFinite && s.vx[i].isFinite && s.vy[i].isFinite
             guard !finite || x < -reach || x > env.width + reach || y < -reach || y > env.height + reach else { continue }
@@ -276,7 +330,8 @@ extension Scene {
     }
 
     /// One step of the simulation, from the state at step `k − 1`: things whose handover is now take their place and
-    /// velocity from their acts and skip the rest; every other simulated thing moves under its forces, its velocity
+    /// velocity from their acts and skip the rest; a thing whose `until` is now is let go, at rest where it lay, and
+    /// from then on is in no part of a step; every other simulated thing moves under its forces, its velocity
     /// first; the colliding bodies are resolved; and then each thing's `step` formulas replace the values they name,
     /// each worked out from the state at `k − 1`. Pure over the state and `k`, so a checkpoint re-stepped gives the
     /// bake's bits.
@@ -289,13 +344,20 @@ extension Scene {
         let flocking = flock(simulation, p)
         for (i, thing) in simulation.things.enumerated() {
             if !p.on[i] {
-                guard k >= thing.from, let here = actsPlace(actor(thing.target), t) else { continue }
+                guard k >= thing.from, k < thing.until ?? Int.max, let here = actsPlace(actor(thing.target), t) else { continue }
                 var v = (x: 0.0, y: 0.0)
                 if let was = actsPlace(actor(thing.target), before) { v = ((here.x - was.x) * rate, (here.y - was.y) * rate) }
                 s.on[i] = true
                 s.x[i] = here.x; s.y[i] = here.y
                 s.vx[i] = v.x; s.vy[i] = v.y
                 s.values[i] = thing.physics.state
+                continue
+            }
+            if p.off[i] { continue }
+            if let u = thing.until, k >= u {
+                // Let go: where the step before left it, and still.
+                s.off[i] = true
+                s.vx[i] = 0; s.vy[i] = 0
                 continue
             }
             let g = thing.physics.gravity ?? physics.gravity
@@ -315,7 +377,7 @@ extension Scene {
             s.vx[i] = vx; s.vy[i] = vy
         }
         collide(k, simulation, p, &s)
-        for (i, thing) in simulation.things.enumerated() where p.on[i] && !thing.physics.step.isEmpty {
+        for (i, thing) in simulation.things.enumerated() where p.on[i] && !s.off[i] && !thing.physics.step.isEmpty {
             try applySteps(i, thing, k, p, &s, history: history)
         }
         return s
@@ -329,7 +391,7 @@ extension Scene {
     private func flock(_ simulation: Simulation, _ p: SimulationState) -> [(x: Double, y: Double)] {
         var out = Array(repeating: (x: 0.0, y: 0.0), count: simulation.things.count)
         for mates in simulation.flocks {
-            let present = mates.filter { p.on[$0] }
+            let present = mates.filter { p.on[$0] && !p.off[$0] }
             guard present.count > 1, let f = simulation.things[present[0]].physics.flock else { continue }
             // Mates share one parent, so one pace: separation and cohesion pull as accelerations, alignment as a rate.
             let pace = simulation.things[present[0]].pace
@@ -380,7 +442,7 @@ extension Scene {
             var target: (x: Double, y: Double), v = (x: 0.0, y: 0.0)
             if let to = spring.target {
                 target = bakePlace(to, p, before)
-                if let j = actor(to).simulation, p.on[j] {
+                if let j = actor(to).simulation, p.on[j], !p.off[j] {
                     v = (p.vx[j], p.vy[j])
                 } else {
                     let was = bakePlace(to, p, Double(k - 2) / rate)
@@ -401,11 +463,12 @@ extension Scene {
     }
 
     /// Where `x` is in the frame at `t`, a time of the step before, as the bake reads it: a simulated thing handed
-    /// over by then from the state, anything else as its acts put it, at rest while it is not in the frame. `p` is
-    /// the state at the step before `t`'s step or at it; a simulated thing's own place is read only from the state.
+    /// over by then and not let go from the state, anything else as its acts put it, at rest while it is not in the
+    /// frame; a thing let go is where it lay until its `until`, then as its acts move it from there. `p` is the state
+    /// at the step before `t`'s step or at it; a simulated thing's own place is read only from the state.
     private func bakePlace(_ x: Target, _ p: SimulationState, _ t: Double) -> (x: Double, y: Double) {
         let a = actor(x)
-        if let j = a.simulation, p.on[j] { return (p.x[j], p.y[j]) }
+        if let j = a.simulation, p.on[j], !p.off[j] || !letGo(j, at: t) { return (p.x[j], p.y[j]) }
         let q = (a.simulation != nil ? actsFramePose(a, t) : framePose(a, t)?.0) ?? restFrame(a)
         return (q.x, q.y)
     }

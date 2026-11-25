@@ -303,12 +303,13 @@ extension Scene {
     }
 
     /// What holds an actor's place, size and tilt for a gesture at `t`, or nil where the gesture is refused. A simulated
-    /// thing at or after its handover is where the simulation has it, so its place is held by what held it then, and its
-    /// size and tilt, which its acts still own, by what holds them at `t`; nil if an act is under way at either moment.
+    /// thing from its handover to its `until` is where the simulation has it, so its place is held by what held it
+    /// then, and its size and tilt, which its acts still own, by what holds them at `t`; nil if an act is under way at
+    /// either moment. Let go, it is its acts' again, held by what holds it at `t`.
     func holders(_ a: Actor, _ t: Double) -> SceneLayout.Holders? {
         if let i = a.simulation {
             let handover = handoverTime(of: i)
-            if t >= handover {
+            if t >= handover, !letGo(i, at: t) {
                 guard let then = actsHolders(a, handover), let now = actsHolders(a, t) else { return nil }
                 return SceneLayout.Holders(place: then.place, size: now.size, tilt: now.tilt)
             }

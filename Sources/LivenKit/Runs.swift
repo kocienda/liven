@@ -54,6 +54,8 @@ public struct RunKeys: Equatable {
     public let states: [String]
     /// Its touches, earliest first, as far as the bake has reached.
     public let hits: [RunHit]
+    /// When the simulation lets it go, in the scene's time; nil for a thing simulated to the end or not at all.
+    public var until: Double? = nil
 
     public init(formulas: [String], simulated: Bool, states: [String], hits: [RunHit]) {
         self.formulas = formulas
@@ -122,7 +124,9 @@ extension Scene {
             guard pair.a == x || pair.b == x else { return nil }
             return RunHit(with: label(pair.a == x ? pair.b : pair.a), at: Double(k) / rate)
         }.sorted { ($0.at, $0.with) < ($1.at, $1.with) }
-        return RunKeys(formulas: formulas, simulated: true, states: states, hits: hits)
+        var keys = RunKeys(formulas: formulas, simulated: true, states: states, hits: hits)
+        keys.until = letGoTime(of: i)
+        return keys
     }
 
     /// `thing`'s `key` at every frame of the scene: a pose key (`at`, `size`, `tilt`, `opacity`) as the thing stands
@@ -164,6 +168,8 @@ extension Scene {
         case "place":
             return ValueRun(key: key, fps: fps, values: times.map { t in
                 guard t <= bakedUntil + 1e-9 else { return nil }
+                // Let go, it is where its acts have it from where it lay.
+                if letGo(i, at: t) { return framePose(a, t).map { .point($0.0.x, $0.0.y) } }
                 return simulatedPlace(i, at: t).map { .point($0.x, $0.y) }
             })
         case "velocity":
@@ -181,10 +187,12 @@ extension Scene {
         }
     }
 
-    /// The last moment the bake has worked out; before the first step while none is.
+    /// The last moment the bake has worked out, without end once it is all worked out; before the first step while
+    /// none is.
     var bakedUntil: Double {
         guard let simulation else { return .infinity }
         guard let s = store else { return -.infinity }
+        if s.frontier >= simulation.last(through: until) { return .infinity }
         return Double(s.frontier) / simulation.rate
     }
 }

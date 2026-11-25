@@ -159,8 +159,9 @@ extension Scene {
         }
         var bodies: [Live] = []
         for (i, thing) in simulation.things.enumerated() {
-            // A thing handed over at this step takes its acts' place and nothing else this step.
-            guard let c = thing.physics.collide, p.on[i], s.on[i] else { continue }
+            // A thing handed over at this step takes its acts' place and nothing else this step, and one let go is no
+            // body from the step it is let go at.
+            guard let c = thing.physics.collide, p.on[i], s.on[i], !s.off[i] else { continue }
             guard let (shape, place) = body(thing.target, pose: { self.actsChainPose($0, before) }) else { continue }
             var b = shape
             let offset = (x: shape.x - place.x, y: shape.y - place.y)
@@ -312,10 +313,12 @@ extension Scene {
         return until + 1
     }
 
-    /// `hit` and `overlaps` as a `frame` formula reads them at `t`: the bake's record, and both bodies as they stand.
+    /// `hit` and `overlaps` as a `frame` formula reads them at `t`: the bake's record, and both bodies as they stand,
+    /// a simulated thing let go by then being no body.
     func readPair(_ r: Bingo.Read, for kept: Bingo.Kept, at t: Double) throws -> Bingo.Value {
         let (x, y) = try pairTargets(r, for: kept)
         if r.what == "hit" { return .number(hitTime(x, y, in: store?.last.hits ?? [:])) }
+        for z in [x, y] { if let j = actor(z).simulation, letGo(j, at: t) { return .number(0) } }
         guard let a = body(x, pose: { self.framePose($0, t)?.0 }), let b = body(y, pose: { self.framePose($0, t)?.0 }) else { return .number(0) }
         return .number(BodyShape.contact(a.shape, b.shape, tolerance: 1e-6) == nil ? 0 : 1)
     }
