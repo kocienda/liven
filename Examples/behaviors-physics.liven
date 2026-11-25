@@ -3,7 +3,7 @@ fps = 30
 end = 6
 
 [style]
-name = "default"
+name = "liven"
 
 # The built-in behaviors that work by physics, each put on a thing with
 # `behave` and a few params rather than a `physics` table written out. A

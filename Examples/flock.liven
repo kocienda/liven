@@ -3,7 +3,7 @@ fps = 30
 end = 8
 
 [style]
-name = "default"
+name = "liven"
 
 # Forty boids, one shape copied by `each`. They start packed together at the
 # left, each set off to the right by a short move, a little up or down, and

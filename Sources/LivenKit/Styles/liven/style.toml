@@ -1,0 +1,37 @@
+# liven — the look Liven first drew in, carried so a scene that names `liven` draws as it did: a neutral dark
+# ground with a dot grid, the system's colors (the same role names as `tug`, so every shape and every file draws in
+# it), a softer shadow and IBM Plex Sans Bold. It is loaded by its name and never offered (`Style.withheld`); New
+# writes `default`.
+# A key left out takes the value built into the package (the `tug` look).
+
+[ground]
+color = "#1c1c1e"
+line = "#3a3a3c"
+pattern = "dots"
+pitch = 40.0
+line_alpha = 0.7
+line_width = 1.5
+
+[palette]
+blue = "#0a84ff"
+blue-dark = "#0060c7"
+amber = "#ffb340"
+amber-dark = "#b87800"
+green = "#30d158"
+red = "#ff453a"
+gray = "#aeaeb2"
+white = "#f5f5f7"
+ink = "#1c1c1e"
+orange = "#ff9f0a"
+yellow = "#ffd60a"
+teal = "#40c8e0"
+violet = "#bf5af2"
+pink = "#ff375f"
+
+[shadow]
+dy = -8.0
+blur = 24.0
+alpha = 0.4
+
+[type]
+font = "IBMPlexSans-Bold"

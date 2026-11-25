@@ -108,14 +108,14 @@ final class StylingTests: XCTestCase {
         XCTAssertNil(Styling.twins(in: try SceneFile(text: "size = [100, 100]\n"), styles: nil))
     }
 
-    /// A scene that names `liven`, `default`'s first name, loads in `default` and keeps the name it wrote until
-    /// another style is chosen; choosing `default` writes it.
+    /// A scene that names `liven`, the old look, carried and never offered, loads in it under that name and keeps
+    /// the name it wrote until another style is chosen; choosing `default` writes it.
     func testASceneNamingLivenLoadsAndKeepsItsName() throws {
         let text = "size = [100, 100]\n[style]\nname = \"liven\"\n"
         var file = try SceneFile(text: text)
         XCTAssertEqual(Styling.current(in: file), "liven")
         let drawing = try loadDrawing(text: text, at: scratch.appendingPathComponent("old.liven"), styles: nil)
-        XCTAssertEqual(drawing.env.style.name, "default")
+        XCTAssertEqual(drawing.env.style.name, "liven")
         try Styling.choose("default").make(&file)
         XCTAssertEqual(Styling.current(in: file), "default")
         XCTAssertEqual(file.text, "size = [100, 100]\n[style]\nname = \"default\"\n")

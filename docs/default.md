@@ -1,0 +1,99 @@
+# Default: Liven's own drawing manner
+
+Default is the manner of the look a new scene is drawn in. It is neutral and technical: clean geometry and flat color, the opposite of Tooled's warm hand. Nothing in it is struck, stitched, cut or wobbled. A thing is a few flat pieces parted by an even gap of ground, and the gap is the only line it draws. It asks for nothing the engine does not have, and because every part that moves is already a piece of its own, its things are drawn to be rigged.
+
+Default is in the product as the style folder `default/` the engine carries (`docs/liven.md`, "Style folders"): its one look `default`, this text as its `manner.md`, its `manner.toml`, and its `starter.toml`, the tag New Prop… writes in a scene in it. It has no cast yet, so a scene in `default` draws the built-in members, which are Tooled's (`docs/tooled.md`), and a new member is drawn in this manner from the rules here. The assistant is sent this text for a scene in `default`. The drawings the manner was settled on are kept as reference in `spikes/drawing-manner/default/`: `sheet.liven` (eight things at 240 px), `sizes.liven` (each in its three forms), `motion.liven` (six things moving by their own parts) and their props. Nothing in Liven reads from the spike; the rules are all here.
+
+## The rules
+
+1. **A thing is a few flat pieces.** Each piece is a square or rounded tile, a round, a half or quarter round, a pill, or a tile with a corner cut on the diagonal. At 240 px a piece measures 54, 114, 174 or 234 px across: whole cells of the 60 px grid less the gap. A tile's corner radius is 12, a dot or a pill is fully round, and a speech bubble is rounder (56).
+2. **The gap is the only line.** Between any two pieces there is an even 6 px of ground at 240 px. The gap draws the parts, so there is no outline. On screen a gap is never less than 2 px: a small form widens its gaps in its own units to keep them (see "Sizes").
+3. **One grid.** The ground is ruled faintly at 60 px, and a thing stands with its gaps on the ground's lines, so the ground and the drawing share one grid. In a 1920 by 1080 frame that puts a 240 px thing's center at 30 past a multiple of 60.
+4. **Mostly neutral, one signal color.** A thing is drawn in `paper`, `steel` and `graphite` and carries one signal color, the part that says what it is for: the hour gone by on a clock, the keyhole of a lock, the hub of a gear, the last line of a document. A flame is the one second color allowed, since a flame is its own signal.
+5. **No line, no light edge, no shadow.** No piece has a stroke. Nothing has `edge = true`. Every piece says `shadow = false`, so it stays flat in a style that casts one.
+6. **True moving and at rest.** The style's wobble is 0. Pieces stay flat and true while they move: the even gap is what keeps a moving part legible against the parts that stand still, and a bent outline would blur it.
+7. **A moving part is a piece of its own.** Anything that moves is its own shape or group, pivoting where it would turn, with an `id` that names it (see "Rigging").
+
+## The palette
+
+| Name | Value | Used for |
+|---|---|---|
+| `paper` | `#fbfcfd` | the light neutral: sheets, faces, a rocket's body |
+| `steel` | `#9ca5b1` | the middle neutral: frames, tabs, fins, metal |
+| `graphite` | `#363d48` | the dark neutral: bodies, marks, hands, heads |
+| `letter` | `#363d48` | names and titles |
+| `signal` | `#2f6bd8` | the house accent, the same as `blue` |
+| `blue` | `#2f6bd8` | a signal color |
+| `blue-dark` | `#2252a8` | the darker blue |
+| `teal` | `#1a9e9a` | a signal color |
+| `green` | `#2a9a5c` | a signal color |
+| `amber` | `#f0a531` | a signal color |
+| `amber-dark` | `#b97a17` | the darker amber |
+| `yellow` | `#f2c530` | a signal color |
+| `orange` | `#e8722c` | a signal color; a flame |
+| `red` | `#dd4338` | a signal color |
+| `pink` | `#de5682` | a signal color |
+| `violet` | `#7457d8` | a signal color |
+| `white` | `#fbfcfd` | the shared role, mapped onto `paper` |
+| `gray` | `#9ca5b1` | the shared role, mapped onto `steel` |
+| `ink` | `#363d48` | the shared role, mapped onto `graphite` |
+
+One signal color to a thing, from the signal colors; the shared roles every scene names are mapped onto the neutrals, so a scene written for another look still draws in this one.
+
+## One ground
+
+Default has one look, the built-in style `default`: a cool light gray ground, `#dde1e6`, ruled at 60 px in `#cdd2d9`. Nothing casts a shadow, and type is set in IBM Plex Sans Bold. It has no twin, so there is nothing to switch to.
+
+The look `default` held before it was redrawn, a dark ground of dots in the system's colors, is the carried look `liven`. A scene that names `liven` draws in it as it did; it is loaded by that name and never offered, and New writes `default`.
+
+Default's own roles, `paper`, `steel`, `graphite` and `signal`, are laid under every style's own, after Tooled's palette, so a member drawn in them loads in any look. A style's own role of the name still wins.
+
+## Sizes
+
+Default was settled at 240 px, and that is its first register. A member has up to three forms, each drawn in the full form's 240 units, so a form is a redrawing rather than a scaling:
+
+- **Full**, at 96 px and up: every piece, the 6 unit gap, the name under it.
+- **Small**, under 80 px, drawn at 48: pieces parted by 12 units, the fussiest pieces shed or merged. A document's fold and top strip become one sheet, a folder's tab one piece, a clock keeps one hand, a lock's keyhole is a round, a gear's hub shrinks so ground still rings it.
+- **Mark**, under 32 px, drawn at 24: pieces parted by 20 units, one or two pieces and the signal color. A document is a sheet and one blue line, a chat a bubble and its tail, a clock four quarters whose gaps are the hands, a gear a wheel whose hole is its hub, a person a head over a half round.
+
+**The gap is held in pixels, never below 2, and the smaller the thing, the fewer its pieces.**
+
+| | Large | 96 px | 48 px | 24 px |
+|---|---|---|---|---|
+| Gap | 6 px | 2.4 px | 2.4 px (12 units) | 2 px (20 units) |
+| Pieces | every piece | every piece | the fussiest shed or merged | one or two, and the signal |
+| Name | 19 px | 10 px | none | none |
+
+A prop file says it as Tooled's do (`docs/liven.md`, "A prop's sizes"): its own `[[shape]]` is the full form, with `height = 240` and `lines = "scale"`, and `[form.small]` with `under = 80` and `[form.mark]` with `under = 32` each give their own shapes, drawn in the same 240 units. A use asks for its height with `size`, and the engine picks the form. `lines = "scale"` is needed though the manner has no line, because a tile's radius follows the use's size only with it (see "Known gaps in the engine").
+
+## The label
+
+A thing carries its name under it at 96 px and up, as `label = true` on a use draws it: the prop's `label` word in capitals, tracked 160, in `letter`, 19 px tall at 240 px and 10 px at 96, read linearly between, and set in the style's face, IBM Plex Sans Bold. Below 96 px there is no name.
+
+## Faces
+
+Titles are set in IBM Plex Sans Bold, the style's face. A scene may set a technical caption in IBM Plex Mono Medium (`font = "IBMPlexMono-Medm"`), in capitals and tracked 160, as the sheets the manner was settled on set their names.
+
+## Rigging
+
+Each moving part is a separate shape or group with its pivot where it turns: a clock's hands at its center, a lock's shackle at its foot, a person's arm at the shoulder, a rocket's flame where it leaves the body, a folder's front at its hinge. Each carries an `id` that names it, so a scene's acts and formulas can reach it as `<use>/<id>`. The pieces-and-gaps manner makes this natural: a part that moves is already a piece of its own, parted from the rest by ground.
+
+## What Default does not do
+
+- No outlines or strokes, and no light edge.
+- No shadows, gradients, glows or blurs.
+- No texture and no struck marks.
+- No wobble, moving or at rest.
+- No more than one signal color to a thing, but a flame.
+- No tilted or bent pieces in a still.
+
+## Known gaps in the engine
+
+Each is something the manner wants and the engine does not give. Each is listed here, not worked round.
+
+- **A rect's radius scales only under `lines = "scale"`.** A prop with no line still has to say `lines = "scale"` for its rounded tiles to shrink with it; without it a small form's radius stays in frame pixels and its pieces come out as round blobs. The radius rides on the line, a key named for something this manner does not have.
+- **The `[drawing]` table describes only a line.** Its line, detail, edge, offset and tone mean nothing to a manner with no line, so `default` writes only its `height` and its `wobble` there. A manner whose one stroke is the gap has no row in the table to describe it.
+- **A prop's label is set in the style's one face.** `label = true` draws the name in `[type] font`; a style's `[label]` sets its case, tracking, color and sizes, but not its face. So a prop's own name cannot be set in Plex Mono, as the sheets set names, without making Mono the face of every title too.
+- **The ground's grid has no origin.** Its lines fall at 30 past every multiple of 60 in a 1920 by 1080 frame, and a ground cannot say where its grid starts, so placing a thing with its gaps on the grid is the scene's job, and differs by frame size.
+- **Default's roles have no dark-ground pair.** They are laid under every style at their one light-ground value, so on a dark ground a member's `graphite` sinks into the ground. A member in this manner reads best on a light ground. A prop opened in the app by itself, from no scene, is shown on Tooled's ground, where it sinks the same way.
+- **A role wins over a gradient of the same name.** A style's gradient named `paper`, `steel`, `graphite` or `signal` now paints that role's flat color, since the role is laid under every style and a color is looked up before a gradient.

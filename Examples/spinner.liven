@@ -3,7 +3,7 @@ fps = 30
 end = 6
 
 [style]
-name = "default"
+name = "liven"
 
 # Two uses of one spinner, props/spinner.toml, whose arm turns once in a second. Neither use writes a time of its
 # own: each is played on its clock. The first loops from the start, turning for as long as the scene runs. The

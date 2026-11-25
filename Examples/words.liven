@@ -3,7 +3,7 @@ fps = 30
 end = 3
 
 [style]
-name = "default"
+name = "liven"
 
 # Words a formula gives. Five tiles are one `[group.tile]` copied by `each = 5`; each copy works its own words out
 # when the file is read. Its color runs from teal to violet by `mix`, which blends two of the palette's colors and

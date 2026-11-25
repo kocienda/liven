@@ -85,8 +85,8 @@ public final class MotionCompletion: UnderlingCompletionProvider {
     }
 }
 
-/// The little scenes a preview is drawn from: 200 points square in the `default` style, the motion starting after a
-/// short hold and holding again at its end.
+/// The little scenes a preview is drawn from: 200 points square in the `liven` style, the dark look they were composed
+/// on, the motion starting after a short hold and holding again at its end.
 public enum MotionPreview {
     public static let side = 200.0
     /// The hold before the motion and after it.
@@ -121,7 +121,7 @@ public enum MotionPreview {
             end = \(MotionCompletion.seconds(end))
 
             [style]
-            name = "default"
+            name = "liven"
 
             [[shape]]
             \(thing)
@@ -143,7 +143,7 @@ public enum MotionPreview {
             end = 3
 
             [style]
-            name = "default"
+            name = "liven"
 
             [physics]
             walls = true
@@ -220,7 +220,7 @@ public enum MotionPreview {
         end = \(MotionCompletion.seconds(hold + 1 + hold))
 
         [style]
-        name = "default"
+        name = "liven"
 
         [[shape]]
         kind = "rect"

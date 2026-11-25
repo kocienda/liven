@@ -109,8 +109,11 @@ final class BuiltInPropsTests: XCTestCase {
         }
         let own = try scene(more: "[style.palette]\npeony = \"#00ff00\"\n")
         XCTAssertEqual(try own.env.style.hex("peony"), "#00ff00")
-        // In Tooled itself there is nothing to borrow.
-        XCTAssertTrue(try scene(style: "tooled").env.style.borrowed.isEmpty)
+        // Tooled borrows none of its own roles, only default's own four, which it lacks (the brief's B04 reverses
+        // "in Tooled there is nothing to borrow").
+        let tooled = try scene(style: "tooled").env.style
+        XCTAssertEqual(Set(tooled.borrowed.keys), ["paper", "steel", "graphite", "signal"])
+        XCTAssertTrue(Set(tooled.borrowed.keys).isDisjoint(with: tooled.palette.keys))
     }
 
     /// A prop of the user's own drawn in Tooled's colors loads in any look, with no built-in beside it: the colors
@@ -129,7 +132,7 @@ final class BuiltInPropsTests: XCTestCase {
         try "[params]\n[[shape]]\nkind = \"disc\"\ncolor = \"mauve\"\nat = [0, 0]\nsize = 40\n"
             .write(to: props.appendingPathComponent("spot.toml"), atomically: true, encoding: .utf8)
         let said = message { _ = try loadDrawing(text: text, at: self.scratch.appendingPathComponent("scene.liven")) }
-        XCTAssertTrue(said.contains("no color or gradient `mauve` in style `default`"), said)
+        XCTAssertTrue(said.contains("no color or gradient `mauve` in style `liven`"), said)
     }
 
     /// A copy of a built-in member beside the scene, edited, still draws in a look without Tooled's colors.

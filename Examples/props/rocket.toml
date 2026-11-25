@@ -1,0 +1,133 @@
+# A rocket in the default manner: a signal nose, a paper body with a graphite window, steel fins, an amber flame.
+about = "a rocket"
+label = "rocket"
+height = 240
+lines = "scale"          # no line to follow, but a rect's radius follows the scale only with this
+
+[template.tile]
+kind = "rect"
+radius = 12
+shadow = false
+
+[template.cut]
+kind = "path"
+shadow = false
+
+[template.nose]
+kind = "path"
+box = [114, 54]
+d = "M 0 54 A 57 54 0 0 1 114 54 Z"
+color = "red"
+shadow = false
+size = [114, 54]
+
+[template.fin-left]
+kind = "path"
+box = [54, 54]
+d = "M 54 0 V 54 H 0 Z"
+color = "steel"
+shadow = false
+size = [54, 54]
+
+[template.fin-right]
+kind = "path"
+box = [54, 54]
+d = "M 0 0 L 54 54 H 0 Z"
+color = "steel"
+shadow = false
+size = [54, 54]
+
+[[shape]]
+like = "nose"
+at = [0, -90]
+
+[[shape]]
+like = "tile"
+color = "paper"
+at = [0, 0]
+size = [114, 114]
+
+[[shape]]
+kind = "disc"
+shadow = false
+color = "graphite"
+at = [0, -8]
+size = 54
+
+[[shape]]
+like = "fin-left"
+at = [-90, 30]
+
+[[shape]]
+like = "fin-right"
+at = [90, 30]
+
+[[shape]]
+id = "flame"
+like = "cut"
+box = [54, 54]
+d = "M 0 0 H 54 A 27 54 0 0 1 0 0 Z"
+color = "amber"
+at = [0, 90]
+size = [54, 54]
+
+[form.small]               # every piece kept, parted by 12, the window larger
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "nose"
+at = [0, -96]
+
+[[form.small.shape]]
+like = "tile"
+radius = 16
+color = "paper"
+at = [0, 0]
+size = [114, 114]
+
+[[form.small.shape]]
+kind = "disc"
+shadow = false
+color = "graphite"
+at = [0, 0]
+size = 60
+
+[[form.small.shape]]
+like = "fin-left"
+at = [-96, 30]
+
+[[form.small.shape]]
+like = "fin-right"
+at = [96, 30]
+
+[[form.small.shape]]
+like = "cut"
+box = [54, 54]
+d = "M 0 0 H 54 A 27 54 0 0 1 0 0 Z"
+color = "amber"
+at = [0, 96]
+size = [54, 54]
+
+[form.mark]                # nose, body and fins; window and flame go
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "nose"
+at = [0, -104]
+
+[[form.mark.shape]]
+like = "tile"
+radius = 18
+color = "paper"
+at = [0, 0]
+size = [114, 114]
+
+[[form.mark.shape]]
+like = "fin-left"
+at = [-104, 40]
+
+[[form.mark.shape]]
+like = "fin-right"
+at = [104, 40]

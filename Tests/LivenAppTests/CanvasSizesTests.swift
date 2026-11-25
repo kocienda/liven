@@ -82,7 +82,7 @@ final class CanvasSizesTests: XCTestCase {
         let defaults = try XCTUnwrap(UserDefaults(suiteName: "new-scene-\(UUID().uuidString)"))
         defaults.set("liven", forKey: "NewSceneStyle")
         let settings = Settings(defaults)
-        XCTAssertEqual(settings.newSceneStyle, "default", "`liven` is `default`'s first name")
+        XCTAssertEqual(settings.newSceneStyle, "default", "New never writes `liven`, the old look, so a stored one reads as `default`")
         XCTAssertEqual(SceneText.new(width: 100, height: 100, settings: settings), "size = [100, 100]\nfps = 30\n\n[style]\nname = \"default\"\n")
     }
 

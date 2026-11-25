@@ -3,7 +3,7 @@ fps = 30
 end = 3
 
 [style]
-name = "default"
+name = "liven"
 
 # A bar chart drawn from the scene's own data. `team` is five rows, each a name and a score; the `bar` group is
 # copied once per row by `each = "team"`, and each copy fills `$name` and `$score` from its row. A bar's height is

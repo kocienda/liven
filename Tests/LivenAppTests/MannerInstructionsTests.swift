@@ -151,9 +151,24 @@ final class MannerInstructionsTests: XCTestCase {
         XCTAssertTrue(blocks(AnthropicAPI.propSystem(reference: reference, manner: manner)).contains("call it again with `ground` `night`"))
     }
 
-    func testADefaultSceneFallsBackToTooled() throws {
+    /// A scene in `default` is told Default, its own manner (the brief's B05 gives `default` one); the guarantee the
+    /// test before this one held, that a style with no manner falls back to Tooled, is held by a `liven` scene below.
+    func testADefaultSceneIsToldItsOwnManner() throws {
         let card = scratch.appendingPathComponent("card.liven")
         try write("size = [960, 540]\n[style]\nname = \"default\"\n", to: card)
+        let resolved = try XCTUnwrap(Manner.resolve(scene: card, styles: nil))
+        XCTAssertEqual(resolved.manner.name, "Default")
+        XCTAssertTrue(resolved.own)
+        let told = ClaudeCode.systemPrompt(scene: card, reference: ref, checker: checker, pictures: pictures, text: reference, manner: resolved.manner, own: resolved.own)
+        XCTAssertTrue(told.contains("This scene is in Default, whose rules are given after the reference: follow them, "))
+        XCTAssertTrue(told.contains("# Default, the drawing manner\n\n" + Reference.manner(resolved.manner.text)))
+        XCTAssertTrue(told.contains("--style default --size <px>"))
+        XCTAssertTrue(ClaudeCode.members(resolved.manner).contains("The Default style carries no members yet"))
+    }
+
+    func testALivenSceneFallsBackToTooled() throws {
+        let card = scratch.appendingPathComponent("card.liven")
+        try write("size = [960, 540]\n[style]\nname = \"liven\"\n", to: card)
         let resolved = try XCTUnwrap(Manner.resolve(scene: card, styles: nil))
         XCTAssertEqual(resolved.manner, Manner.fallback)
         XCTAssertFalse(resolved.own)

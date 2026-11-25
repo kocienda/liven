@@ -285,10 +285,11 @@ public struct Style {
     /// The blends a `path`, `rect` or `disc` may name as its `color` or `stroke`, by name: `[gradient.<name>]`.
     public var gradients: [String: Gradient] = [:]
     /// The colors every style has under its own, by role, each a role this style's palette does not have: those of
-    /// the style that holds the fallback cast (`StyleCast.fallbackFolder`, today `tooled`), its one palette
-    /// (`underlay`), but for the pair a light ground takes (`lightPair`). A role is looked up in `palette` first and
-    /// here after it, so a thing drawn in the fallback cast's colors, a member of it or a prop of the user's own,
-    /// loads and looks right in any look, and a style's own color wins.
+    /// the `underlay` (the palette of the style that holds the fallback cast, today `tooled`, then the roles of the
+    /// fallback chain's other folders that are their own, today `default`'s `paper`, `steel`, `graphite` and
+    /// `signal`), but for the pair a light ground takes (`lightPair`). A role is looked up in `palette` first and here
+    /// after it, so a thing drawn in those colors, a member of the fallback cast or a prop of the user's own, loads
+    /// and looks right in any look, and a style's own color wins.
     public var borrowed: [String: String] {
         var out: [String: String] = [:]
         for role in Style.underlay.keys where palette[role] == nil { out[role] = underlaid(role) }
@@ -298,9 +299,22 @@ public struct Style {
     /// Whether the ground is a light one, which takes the underlay's dark pair for `letter` and `edge`.
     private var light: Bool { Style.lightness(ground.color) >= 0.5 }
 
-    /// The roles laid under every style: the palette of the fallback cast's style folder's own look, read from its
-    /// file once. Empty where the engine's resource bundle is not found.
-    public static let underlay: [String: String] = StyleCast.fallbackFolder.map { $0.palette(of: $0.name) } ?? [:]
+    /// The roles laid under every style: the palette of the fallback cast's style folder's own look, then, for each
+    /// other folder of the fallback chain in order, each role of its own look's palette that is neither laid already
+    /// nor one of `tug`'s, the shared roles. So the fallback cast's roles are never displaced and no shared role
+    /// moves; only a role no style had before is added, at its one value whatever the ground. Read from the files
+    /// once; empty where the engine's resource bundle is not found.
+    public static let underlay: [String: String] = {
+        let cast = StyleCast.fallbackFolder
+        var out = cast.map { $0.palette(of: $0.name) } ?? [:]
+        let shared = Style().palette
+        for folder in StyleCast.chain where folder.name != cast?.name {
+            for (role, hex) in folder.palette(of: folder.name) where out[role] == nil && shared[role] == nil {
+                out[role] = hex
+            }
+        }
+        return out
+    }()
 
     /// The roles a light ground reads from other roles of the underlay, so a name and a light edge stay readable on
     /// it: `letter` in the underlay's cut, `line`, and `edge` in its `cream`. The underlay is drawn for a dark ground.
@@ -418,14 +432,18 @@ public struct Style {
 
     /// The looks built into the package, which a scene names with no file: the looks of the carried style folders
     /// in the engine's bundle (`StyleFolder.carried`), `default` first and each folder's own look before its night
-    /// look, then `tug`, the values written in this type. Today `default`, `tooled` and `tug`.
-    public static let builtIn = StyleFolder.carried.flatMap(\.looks) + ["tug"]
+    /// look, less those `withheld`, then `tug`, the values written in this type. Today `default`, `tooled` and `tug`.
+    public static let builtIn = StyleFolder.carried.flatMap(\.looks).filter { !withheld.contains($0) } + ["tug"]
+
+    /// The carried looks loaded by name and never offered: `liven`, the look `default` was before it was redrawn.
+    /// A scene that names one draws in it; no list of looks to choose from names it.
+    public static let withheld: Set<String> = ["liven"]
 
     /// The names the carried looks were once given, each the look it is now: `carved`, from when Tooled was called
-    /// Carved, `tooled-night` and `carved-night`, from when Tooled had a night look, both now its one look, and
-    /// `liven`, `default`'s first name. A scene or a command that still names one, with no file of that name to
-    /// read, draws in the look it is now. Never offered, never listed.
-    static let formerNames = ["carved": "tooled", "carved-night": "tooled", "tooled-night": "tooled", "liven": "default"]
+    /// Carved, and `tooled-night` and `carved-night`, from when Tooled had a night look, both now its one look. A
+    /// scene or a command that still names one, with no file of that name to read, draws in the look it is now.
+    /// Never offered, never listed.
+    static let formerNames = ["carved": "tooled", "carved-night": "tooled", "tooled-night": "tooled"]
 
     /// The style a scene is drawn in, under the scene's own `[style]` overrides, its name `name` read in order:
     /// `name` as a path to a style file when it ends in `.toml` (read from `folder`, a scene's own, when it is not

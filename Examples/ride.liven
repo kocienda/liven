@@ -3,7 +3,7 @@ fps = 30
 end = 8
 
 [style]
-name = "default"
+name = "liven"
 
 # Things riding other things' outlines. The ring is a stroked disc and the
 # rail a line; nothing about either says "track": a `frame` formula reads

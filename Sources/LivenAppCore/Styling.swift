@@ -127,9 +127,10 @@ public enum Styling {
     // MARK: Choosing a style
 
     /// The looks the pop-up offers as built in: `default` first, then Tooled's one, `tooled`, and `tug`, the engine's
-    /// fallback, only to a scene that names it or is drawn in it (`current`). A former name, `liven` (`default`'s
-    /// first) or `tooled-night` (Tooled's night look, now its one look), is never offered; a scene that names one
-    /// still loads in the look it is now and keeps its name until another is chosen.
+    /// fallback, only to a scene that names it or is drawn in it (`current`). A former name, such as `tooled-night`
+    /// (Tooled's night look, now its one look), is never offered, and nor is `liven`, the old look, which is carried
+    /// but withheld (`Style.withheld`); a scene that names either still loads and keeps its name until another is
+    /// chosen.
     public static func builtIn(current: String? = nil) -> [String] {
         Style.builtIn.filter { $0 != "tug" || $0 == current }
     }

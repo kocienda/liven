@@ -12,7 +12,7 @@ let ball_start = floor_top - ball_radius - fall
 """
 
 [style]
-name = "default"
+name = "liven"
 
 # Six fireworks, each a use of props/firework.toml: a rocket rises from the
 # bottom edge and bursts into two rings of sparks that fall and fade. The

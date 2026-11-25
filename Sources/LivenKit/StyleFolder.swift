@@ -175,8 +175,9 @@ public struct StyleCast {
     public static let fallback = StyleCast(folders: chain)
 
     /// The carried folder of the fallback chain that holds a cast: the first of `fallbacks` with a `props/`. Its
-    /// palettes are the colors laid under every style (`Style.borrowed`), so the roles a fallback member names are
-    /// always there.
+    /// palette is the first of the colors laid under every style (`Style.underlay`), before the chain's other
+    /// folders' own roles, so the roles a fallback member names are always there; and its manner is the fallback
+    /// manner (`Manner.fallback`).
     public static var fallbackFolder: StyleFolder? { fallback.folders.first }
 
     /// The file of the member named `name`: the first folder's that holds it; nil where none does.
@@ -249,7 +250,8 @@ public struct Manner: Equatable {
 
     /// The manner of the look named `style`, read with `styles` the styles folder (and `folder` the scene's, for a
     /// style named by a path), and whether it is the look's own folder's: its folder's manner where it has one, and
-    /// otherwise the first of the fallback chain's folders that has one. Nil where none has.
+    /// otherwise the fallback manner (`fallback`), the manner of the folder the fallback cast is drawn from. Nil
+    /// where none has.
     public static func resolve(style: String, styles: URL?, folder: URL? = nil) -> (manner: Manner, own: Bool)? {
         let own = (try? Style.load(name: style, dir: styles, overrides: [:], folder: folder))?.folder
         if let own, let manner = Manner(folder: own) { return (manner, true) }
@@ -269,6 +271,10 @@ public struct Manner: Equatable {
         resolve(style: style, styles: styles, folder: folder)?.manner
     }
 
-    /// The manner of the fallback chain: the first of its folders that has one.
-    public static var fallback: Manner? { StyleCast.chain.lazy.compactMap { Manner(folder: $0) }.first }
+    /// The manner of the fallback chain: that of the folder the fallback cast is drawn from
+    /// (`StyleCast.fallbackFolder`), else the first of the chain's folders that has one. The manner and the cast
+    /// fall back together, so a style with no manner of its own is told the manner of the members its uses draw.
+    public static var fallback: Manner? {
+        StyleCast.fallbackFolder.flatMap(Manner.init(folder:)) ?? StyleCast.chain.lazy.compactMap { Manner(folder: $0) }.first
+    }
 }

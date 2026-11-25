@@ -183,12 +183,20 @@ the package, which is the `tug` look.
 
 Four looks are built in. `tug` is the Shorts' look and the one a scene that
 names no style gets, so their frames stay as posted. `default` is the app's
-own: a near-black ground of dots at a pitch of 40, a palette of the system's
-colors, a softer shadow, and IBM Plex Sans Bold (`font =
-"IBMPlexSans-Bold"`), the same face as `tug`'s. A scene gets it by naming it,
-`[style] name = "default"`, and a `default.toml` in the styles folder is read
-in its place. It was first named `liven`, and a scene that still names
-`liven` draws in `default`, unless the styles folder has a `liven.toml`.
+own and the look New writes: a cool light gray ground, `#dde1e6`, ruled
+faintly at 60 px in `#cdd2d9`, a palette of three neutrals (`paper`,
+`steel`, `graphite`) and the signal colors, with the common role names
+mapped onto the neutrals, no shadow, IBM Plex Sans Bold (`font =
+"IBMPlexSans-Bold"`), the same face as `tug`'s, and no `twin`. Its manner is
+Default (`docs/default.md`): flat pieces parted by an even gap of ground. A
+scene gets it by naming it, `[style] name = "default"`, and a `default.toml`
+in the styles folder is read in its place.
+
+`liven` is the look `default` was before it was redrawn: a near-black ground
+of dots at a pitch of 40, a palette of the system's colors and a softer
+shadow. It is carried so a scene that names it draws as it did, and the
+examples drawn for that dark ground name it. It is loaded by name and never
+offered (`Style.withheld`): neither the app's style pop-up nor New lists it.
 
 `tooled` is Tooled, Liven's drawing manner (`docs/tooled.md`), in its one
 look: a plain dark hide ground, `#594831`, on which every thing reads as a
@@ -201,10 +209,12 @@ had a night look, `tooled-night`, first `carved-night`; a scene that still
 names any of the three draws in `tooled`, unless the styles folder has a
 file of the old name.
 
-`default` and Tooled are style folders (below, "Style folders") carried in
-the engine: `tooled/` holds Tooled's one look, its manner and the
-built-in cast, and `default/` its one look. `tug` is the engine's own
-values and is no folder.
+`default`, `liven` and Tooled are style folders (below, "Style folders")
+carried in the engine: `default/` holds its one look, its manner
+(`manner.md`, a copy of `docs/default.md`, and `manner.toml`) and its
+`starter.toml`, and no cast yet; `liven/` holds the old look alone, withheld;
+and `tooled/` holds Tooled's one look, its manner and the built-in cast.
+`tug` is the engine's own values and is no folder.
 
 `twin` is a top-level key any style may carry: the name of its other half,
 the night of a day look or the day of a night one. The app switches a
@@ -216,7 +226,7 @@ key and draws nothing by it.
 ```toml
 twin       the name of the style's other half, which the app switches to (optional)
 [ground]   color, line, pattern (grid | dots | plain | none), pitch, line_alpha, line_width, to (a second color: a gradient)
-[palette]  <role> = "#rrggbb"; "<role>-dark" is the tone a page's folded corner takes; Tooled's palette stands under every palette (on a light ground, `letter` from its `line` and `edge` from its `cream`)
+[palette]  <role> = "#rrggbb"; "<role>-dark" is the tone a page's folded corner takes; Tooled's palette stands under every palette (on a light ground, `letter` from its `line` and `edge` from its `cream`), then `default`'s `paper`, `steel`, `graphite` and `signal`
 [shadow]   dy, blur, alpha
 [motion]   flight, tuck, clear, move (seconds), spin (the take-off tilt, in resting tilts)
 [type]     font (a face's PostScript name; IBM Plex Sans Bold by default, `system` for Apple's system bold)
@@ -363,7 +373,7 @@ draws it on both.
 A style's name is looked up in this order: a path ending `.toml`; the
 styles folder's `<name>.toml`; its folder `<name>/` (or, for
 `<name>-night`, that folder's `style-night.toml`); the folders the engine
-carries; a former name (`carved`, `tooled-night`, `carved-night`, `liven`); and last `tug`.
+carries; a former name (`carved`, `tooled-night`, `carved-night`); and last `tug`.
 So a flat file of a name wins over a folder of it, and a library's folder
 over a carried one.
 
@@ -413,7 +423,9 @@ shape = "a prop with `height` and …"              # one clause: what a new mem
 
 A scene's assistant is sent its style folder's manner, or, where the folder
 has none or the style is a flat file, the manner of the cast it falls back
-to, which today is Tooled's. A member is drawn alone on that manner's
+to, the manner of the folder the fallback cast is drawn from, which today is
+Tooled's: so a scene in `liven` or `tug` is told Tooled's manner and draws
+Tooled's members, the two falling back together. A member is drawn alone on that manner's
 folder's day and night looks, or on its one look where it has one, as
 Tooled does. `starter.toml` is the prop New Prop… writes,
 with `{{name}}` wherever the new member's name goes; a folder with none
@@ -1205,7 +1217,12 @@ scene. Tooled's roles (`hide`, `line`, `edge`, `letter`, `cobalt`, `barn`,
 palette, beside the style's own rather than in it: a role the style lacks is
 read from Tooled's, and a role the style does define wins. The borrowed
 `letter` and `edge` are the night's on a dark ground and the day's on a
-light one. A color neither the style nor Tooled has is refused as ever.
+light one. After Tooled's come the roles of the chain's other folders that
+`tug`'s palette does not already have, today `default`'s `paper`, `steel`,
+`graphite` and `signal`, so a member drawn in the Default manner loads in
+any look too. They have one value on any ground, their light one, so on a
+dark ground `graphite` sinks into it. A color neither the style nor those
+palettes have is refused as ever.
 
 **A member's name.** A prop may carry a top-level `label`, the word it is
 known by (the built-ins carry theirs, `label = "clock"`), and a
@@ -3335,7 +3352,8 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     scene's length under it, the style as a pop-up of the styles folder's
     styles (`default · built-in` and `tooled · built-in` first, each where
     the folder has no file of that
-    name, then each look of every style folder in it; the engine's fourth
+    name, then each look of every style folder in it; `liven`, the old
+    `default`, is never listed, and the engine's own
     look, `tug`, is listed as built in only for a
     scene that names it or is drawn in it, and otherwise only as the
     library's file of that name, which installing the Tug preset leaves), which

@@ -3,7 +3,7 @@ fps = 30
 end = 6
 
 [style]
-name = "default"
+name = "liven"
 
 # The built-in behaviors that work by formulas, each put on a thing with
 # `behave` and a few params rather than written out. A moon orbits the sun,

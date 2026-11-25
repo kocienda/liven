@@ -8,7 +8,7 @@ fn width(p) = p / most(column(airports, 'passengers')) * 700
 """
 
 [style]
-name = "default"
+name = "liven"
 
 [data]
 airports = { file = "airports.csv" }

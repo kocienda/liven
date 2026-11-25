@@ -156,8 +156,9 @@ final class LivenKitTests: XCTestCase {
     func testTheLivenLookIsBuiltInWithEveryRoleOfTugsPalette() throws {
         let liven = try Style.load(name: "liven", dir: nil, overrides: [:])
         let tug = try Style.load(name: "tug", dir: nil, overrides: [:])
-        // `liven` is `default`'s first name, and loads as `default`.
-        XCTAssertEqual(liven.name, "default")
+        // `liven` is the old look, carried under its own name (the brief's B03 reverses its being `default`'s
+        // first name).
+        XCTAssertEqual(liven.name, "liven")
         XCTAssertNil(liven.file)
         XCTAssertEqual(Set(liven.palette.keys), Set(tug.palette.keys))
         for role in tug.palette.keys { XCTAssertNotEqual(try liven.hex(role), try tug.hex(role), role) }
@@ -189,7 +190,7 @@ final class LivenKitTests: XCTestCase {
             if kind == "star" { shapes += "points = 5\n" }
         }
         let d = try drawing("size = [800, 200]\nend = 1\n\n[style]\nname = \"liven\"\n[style.palette]\nblue = \"#123456\"\n\n" + shapes)
-        XCTAssertEqual(d.env.style.name, "default")
+        XCTAssertEqual(d.env.style.name, "liven")
         XCTAssertEqual(try d.env.style.hex("blue"), "#123456")
         XCTAssertEqual(try d.env.style.hex("green"), try liven.hex("green"))
         XCTAssertEqual(d.env.style.ground.color, liven.ground.color)
