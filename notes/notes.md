@@ -1,3 +1,10 @@
+## Bugs
+
+When I activate liven, When it wasn't active and there are no open windows, it must offer the OS open file dialogue.
+
+Cast members, especially full size cast members, must be scalable so that they can appeal larger than their drawn size, if that's necessary for any particular usage.
+
+
 ## Changes
 
 - We need to rename the `carved` atyle to `tooled`, since carves is a bit of a misnomer.
