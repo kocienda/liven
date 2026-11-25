@@ -39,10 +39,11 @@ public enum StateChoice {
         return chosen
     }
 
-    /// What a double-click on the `k`th go's marker chooses: the state it goes to, nil for a go to `rest` or one the
-    /// file does not write.
+    /// What a double-click on the `k`th go's marker chooses: the state it goes to, nil for a go to `rest`, a go to
+    /// a use's pose, which is the prop's and no state of the scene, or one the file does not write.
     public static func chosen(byGo k: Int, in file: SceneFile) -> String? {
-        resolved(Goes.state(of: k, in: file), in: file)
+        if let at = Goes.address(k, in: file), file.value(at: at + "use") != nil { return nil }
+        return resolved(Goes.state(of: k, in: file), in: file)
     }
 
     /// What the band at the canvas's head says while a state is chosen.

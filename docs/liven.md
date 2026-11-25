@@ -496,6 +496,27 @@ move = { at = "sessions", to = [540, 600], scale = 1.35, fade = 0.45, gone = tru
 tuck = { cell = "atoms.session" }
 ```
 
+A template may itself be `like` another, and a shape that takes it takes the
+whole chain: each template's keys laid over the one it is like, table merged
+into table, and the shape's own over all of them. So the one cut every part
+of a thing shares is written once, and each part's template says only what
+it adds:
+
+```toml
+[template.cut]
+kind = "rect"
+color = "slate"
+radius = 6
+
+[template.flap]
+like = "cut"
+size = [200, 60]
+```
+
+A template's `like` that names no template, and a chain that comes back to
+a template it has passed (`template.a` is like itself, `a → b → a`), are
+refused. A prop's templates chain the same way.
+
 A scene with no `[[shape]]` is its ground alone, one frame long unless it
 gives `end`: the app's File ▸ New writes one, `size` and `fps` and nothing
 else.
@@ -1090,7 +1111,7 @@ A scene may name pictures of itself, `[state.<name>]`, and go from one to anothe
 
 A state is complete: it is the scene as written with the state's entries laid over it. Going to a state takes every thing that any state names to its value in that state, which is its written value wherever the state says nothing. The scene as written is the state `rest`, which a `go` may name and no `[state.rest]` may redefine. A thing no state names is never touched by a `go`. A thing that is not in a picture has `opacity = 0` there: in the state's entry, or at rest for a thing that only some states bring in, and it fades in or out across the go.
 
-A `[[go]]` takes `to`, the state, and `at`; `dur` (the style's move when not given), `ease` (a curve, as an act's) and `stagger`, the seconds between one thing it moves and the next, are optional. A go moves only the things whose picture changes, groups first in name order and then shapes in the file's order, and each becomes a move of that thing, set among its own moves by when it starts. `liven check` lists it as `goes to <state>`, and the timeline labels its bar with the state's name. In the app each go is a marker on the ruler labeled `→ <state>`: a click on it or on a bar it made selects the go, Delete removes it, and the arrows or a drag of the marker move its `at`, in the terms it is written in. A go's bars do not drag: the go is moved on the ruler, and the place a state gives a thing is changed by choosing the state in the State control and moving the thing there ("A state on the canvas", under "The app"). Renaming a thing renames it in every state. Each move a go makes sets every number it holds, `tilt` among them, so a picture never depends on what ran before it. A thing with a move of its own between two gos is moved by the second whatever the pictures say.
+A `[[go]]` takes `to`, the state, and `at`; `use`, naming a prop's use, makes it a go to one of that use's poses instead ("A prop's poses", under "Props"); `dur` (the style's move when not given), `ease` (a curve, as an act's) and `stagger`, the seconds between one thing it moves and the next, are optional. A go moves only the things whose picture changes, groups first in name order and then shapes in the file's order, and each becomes a move of that thing, set among its own moves by when it starts. `liven check` lists it as `goes to <state>`, and the timeline labels its bar with the state's name. In the app each go is a marker on the ruler labeled `→ <state>`, or `→ <use>: <pose>` for a use's go: a click on it or on a bar it made selects the go, Delete removes it, and the arrows or a drag of the marker move its `at`, in the terms it is written in. A go's bars do not drag: the go is moved on the ruler, and the place a state gives a thing is changed by choosing the state in the State control and moving the thing there ("A state on the canvas", under "The app"). Renaming a thing renames it in every state. Each move a go makes sets every number it holds, `tilt` among them, so a picture never depends on what ran before it. A thing with a move of its own between two gos is moved by the second whatever the pictures say.
 
 `Examples/states.toml` is three cards and a title. `focus` brings the middle card forward and dims the others; `done` sets the chosen card under the title in green and brings in a caption that stands at `opacity = 0` until then; the last go returns to `rest`:
 
@@ -1155,7 +1176,7 @@ about = "an original iPhone"  # optional: the prop's note, one line saying what 
 lit = 0
 water = "blue"
 
-[template.part]               # optional: templates for this file's shapes
+[template.part]               # optional: templates for this file's shapes, which may be `like` another
 shadow = false
 
 [[shape]]
@@ -1195,14 +1216,226 @@ a `$`, so a terminal line `"$ ls"` is itself.
 Times inside a prop are seconds, or the scene's beats. A prop is best written
 from 0, the moment it starts, and placed in the scene with its use's
 `clock = { start = 0.9 }`, which runs everything inside from there ("Clocks"
-below); with no clock its times are the scene's. A prop's shape cannot carry `in`, `on`, `prop` or
-`tuck`, which belong to the scene that uses it, and a prop file holds only
-`about`, `params`, `template`, `shape`, `bingo`, and the `height`, `lines`
+below); with no clock its times are the scene's. A prop's shape cannot carry `on`, `prop` or
+`tuck`, which belong to the scene that uses it, and its `in` names one of the
+prop's own parts (below). A prop file holds only `about`, `params`,
+`template`, `shape`, `group` (its parts), `pose`, `slot`, `gesture`, `bingo`, and the `height`, `lines`
 and `form` of its sizes (below). `about` is the prop's note, which
 the app's Cast shows and the assistant reads; it draws nothing. A prop's
 shape may carry an `id`, which its other shapes' `clip`, `of` and `along`
 name as they would in a scene; each use has its own, which the scene knows
 as `<use>/<id>` (`phone#1/screen`), so two uses never share one.
+
+**A prop's parts.** A part is a thing of the member that moves on its own: an
+arm, a lid, a flap. It is a `[group.<name>]` of the prop file, and every use
+makes it a group of its own, `<use>/<name>` (`kid-a/arm-right`), in the use's
+group, which a scene's state, a `frame` formula's `at('kid-a/hand-right')`
+and anything a scene names a group by reach. A part stands at its `joint`,
+the point it turns, scales and skews about, written in the prop's own space
+(`[0, 0]` if it says none), and may be `in` another part, so a hand turns
+with the forearm it is on. A prop shape that says `in = "<part>"` is drawn in
+that part, and every number of it is still written where it is drawn in the
+prop's space: the engine stands the part at its joint and moves the shape's
+place into the part's space, so a member's numbers read as one drawing,
+whichever part each shape is in.
+
+```toml
+[group.arm-right]             # turns at the shoulder
+joint = [60, -40]
+
+[group.forearm-right]         # turns at the elbow, and with the arm
+joint = [96, -40]
+in = "arm-right"
+
+[[shape]]
+kind = "rect"
+size = [36, 12]
+at = [78, -40]                # in the prop's space, as if there were no parts
+in = "arm-right"
+
+[[shape]]
+kind = "disc"
+size = 14
+at = [120, -40]
+in = "forearm-right"
+```
+
+A part takes a group's keys but `at`, which its joint is, and `on`, `fit`
+and `each`: its `tilt`, `scale`, `opacity` and `hide`, its acts and its
+`frame` formulas. A move's `to` for a part is where its joint goes, in the
+prop's space. A `frame` formula on a shape in a part answers in the part's
+own space, the joint at its origin, as a formula always answers in its
+thing's group's space. A part's name is lowercase letters, digits and
+hyphens, starting with a letter, and is one of the prop's names with its
+shapes' ids, so no shape's `id` may take it; `order` and `span` are kept.
+A part's `in` that names no part, a part inside itself and an `at` on a part
+are refused. A shape of a smaller form (`[form.<name>]`) has no parts and may
+not say `in`; a use drawn in one still makes its parts' groups, empty, so
+every name a scene writes is there.
+
+**A prop's poses.** A pose is a picture of the member, `[pose.<name>]`, as a
+state is a picture of a scene: a table keyed by a part or a shape's `id`, each
+entry holding what a state takes, a part's `at`, `scale`, `tilt`, `skew` and
+`opacity`, and a shape's as well its `size`, paint and `d`. Its numbers are
+written in the prop's own space, as everything in the file is: a part's `at` is
+where its joint goes, and a shape's `at` where it goes, whatever part it is in.
+`rest` is the member as written, which no pose redefines. A pose's name is a
+part's kind of name, lowercase letters, digits and hyphens, and an entry that
+names no part and no shape's `id` is refused, as is a key a state would refuse.
+
+A scene takes one use to a pose with a `[[go]]` that names the use, `use =
+"<use>"`, and the pose as its `to`, with `at`, `dur`, `ease` and `stagger` as a
+scene's go takes them. It moves that use's things alone, each that any of its
+poses names to its value in the pose, or its written value where the pose says
+nothing; `to = "rest"` takes every one back. So two folders open and shut on
+their own, with no state for each pairing of them:
+
+```toml
+# props/folder.toml
+[group.flap]                  # hinged at the top edge
+joint = [0, -20]
+
+[pose.open]
+order = ["flap", "sheet"]     # the flap opens first, and shuts last
+flap = { tilt = -60 }
+sheet = { at = [0, -30] }
+
+# the scene
+[[go]]
+use = "folder-b"
+to = "open"
+at = 1
+stagger = 0.15
+
+[[go]]
+use = "folder-b"
+to = "rest"
+at = 2.5
+stagger = 0.15
+```
+
+`order` lists the pose's entries a go to it moves first, in that order; the
+rest follow, parts and then shapes as a scene's go takes them. A go back to
+`rest` takes the order of the pose the use's last go went to, reversed, so the
+sheet goes back in before the flap shuts. A go with `use` names a use whose prop
+has poses and one of its poses or `rest`; anything else is refused with what
+there is. A scene's go without `use` never moves a thing only a pose names; a
+thing a scene's state and a use's pose both name is one thing, and each go moves
+it from where the last left it. A use drawn in a smaller form rests: a go to one
+of its poses moves nothing, and `liven check` notes it. A pose, like a state,
+may not move a thing under a clock (`liven check` refuses it). `liven still
+<prop> --state <pose>` draws a prop standing alone in a pose, and `check` and
+`render` take it too.
+
+**A prop's slots.** A slot is a place in the member that a scene fills: the
+laptop's screen, the inside of a folder between its back and its flap. It is a
+`[slot.<name>]` of the prop file with `at`, its center in the prop's space, and
+`size`, the box the content is drawn for, `[w, h]`; it may be `in` a part, so
+it turns with the lid it is on, `clip` the content by one of the prop's shapes
+named by `id`, and stand `after` or `before` one of them in the member's draw
+order (one, not both; with neither, after the member's last shape). Every use
+makes it a group of its own, `<use>/<name>`, and a scene puts content in it by
+naming that group as `in`: a shape, a group of the scene's, or another prop's
+use. Whatever reaches the slot through its `in`, however many groups up, is
+drawn at the slot's place among the member's shapes, wherever the scene writes
+it; two things in one slot are drawn in the order the scene writes them.
+
+```toml
+# props/laptop.toml
+[slot.screen]
+at = [0, -40]
+size = [160, 100]
+in = "lid"                    # the screen turns with the lid
+clip = "glass"                # nothing shows past the glass
+after = "glass"
+
+# props/folder.toml
+[slot.inside]
+at = [0, 0]
+size = [80, 100]
+after = "back"                # drawn on the back, under the flap
+
+# the scene
+[[shape]]
+prop = "document"
+id = "letter"
+at = [0, 0]
+scale = 0.4
+in = "folder-a/inside"        # drawn between folder-a's back and its flap
+```
+
+A slot's content stays the scene's: its `id`, its address and its acts are its
+own, and `on`, `clip` and every name the scene writes reach it where it is
+drawn. A thing a scene puts `in` a part rather than a slot is moved with the
+part and drawn where the scene writes it, above or below the whole member. A
+use drawn in a smaller form keeps its slots' groups, drawn at `opacity = 0`, so
+the content of a slot rests unseen with it. A slot's name is a part's kind of
+name and no other name of the prop; a slot with both `after` and `before`, an
+`after`, `before` or `clip` that names no shape's `id`, and a thing drawn in a
+slot of a member it holds itself are refused.
+
+A socket, the point a member holds something by (`hand-left`, `hand-right`),
+needs nothing of its own: it is a part, or a shape with an `id`, at the point.
+A scene holds a lolly in the kid's hand by putting it `in = "kid-a/hand-right"`,
+so it turns with the hand, or reads the point with `at('kid-a/hand-right')`. A
+socket that must be drawn among the member's parts, behind the fingers and in
+front of the palm, is a slot with no `clip`.
+
+**A prop's gestures.** A gesture is a movement the member knows, written once
+and played by any use: a nod, a wave, a step. It is a `[gesture.<name>]` of the
+prop file, keyed by a part or a shape's `id`, each entry one accent or a list of
+them, with `at` in seconds from the gesture's start and every other key an
+accent takes (`dur`, `tilt`, `by`, `scale`, `fade`, `color`, `wave`, `count`,
+`decay`). A use plays it with `play`, one table or a list: `gesture`, its
+name; `at`, the time it starts, in seconds or a beat as an act's time is; and
+`count`, how many times, from 1 to 100 (1 when not given), each `span` seconds
+after the last. A gesture's `span` is its own where it says one, else the
+latest end among its accents.
+
+```toml
+# props/kid.toml
+[gesture.nod]
+head = { at = 0, dur = 0.5, tilt = 8 }
+
+[gesture.wave]
+span = 0.6
+hand = { at = 0, dur = 0.6, tilt = 20, wave = "swing" }
+
+[gesture.walk]
+span = 0.8
+leg-left = { at = 0, dur = 0.8, tilt = 25, wave = "swing" }
+leg-right = { at = 0.4, dur = 0.8, tilt = 25, wave = "swing" }
+
+# the scene
+[[shape]]
+prop = "kid"
+id = "kid-a"
+at = [200, 300]
+play = [
+  { gesture = "nod", at = "hello" },
+  { gesture = "walk", at = 2, count = 4 },
+  { gesture = "wave", at = 5.5, count = 3 },   # the hand waves on the raised arm
+]
+
+[[go]]
+use = "kid-a"
+to = "wave"                   # the pose that raises the arm
+at = 5
+```
+
+Each play puts the gesture's accents on the use's things at the play's time, a
+copy for each `count`, after the accents the prop wrote there, so `liven check`
+lists them as the thing's `accents` and the timeline draws each one. An accent
+moves a thing about wherever it stands, so a gesture plays on any pose: the
+hand of the pose `wave` swings about the raised arm, and a nod nods the head
+however it is turned. A gesture holds accents alone, no `move`, `fly` or named
+move: a named move is the scene's `accent = "<move>"` on the use, as before. It
+needs no clock, so a gesture repeated by `count` plays on a posed part, which a
+looped clock may not. A play's `at` is in the time the use runs on, the scene's
+or its clock's. A play naming no gesture of the prop, a `count` outside 1 to
+100, an entry naming no part and no shape's `id`, an accent's `at` below 0 and
+more than 10,000 accents made by one use's plays are refused. A use drawn in a
+smaller form rests: its plays move nothing, and `liven check` notes each.
 
 Props are looked for in `props/` beside the scene file, or in the folder
 given as `--props <dir>` (`props:` to `loadDrawing`), then among the
@@ -1437,6 +1670,37 @@ into a scene is copied to `props/` beside it and used there, and a prop
 opens in a window of its own, where its shapes and its params are edited as
 a scene's are. "The app" below says each. A file is taken for a prop there
 when it has `[params]` or stands in a folder named `props`.
+
+**Rigging a member.** A member is rigged in its prop file once, and every use
+of it is moved by name: its parts (`[group.<name>]`, each at its `joint`), its
+poses, its gestures and its slots, the four sections above. `liven check` on a
+prop file prints its rig on one line after its summary, as `rig: parts flap;
+poses open; gestures take; slots inside (200 × 140)`, so a scene's writer reads
+what a member offers without opening it. The names are standard by the kind of
+thing a member is, so a scene written for one person works for another, and for
+the same member drawn in another manner:
+
+| Kind | Parts | Slots and sockets | Poses | Gestures |
+|---|---|---|---|---|
+| Person | `head`, `eyes`, `brows`, `lids`, `mouth`, `arm-left`, `forearm-left`, `arm-right`, `forearm-right`, `leg-left`, `leg-right` | sockets `hand-left`, `hand-right` | `rest`, `wave`, `hips` | `blink`, `nod`, `wave`, `walk` |
+| Device | `base`, `keys`, `lid`, `case`, `back` | slot `screen` | `rest` (open), `closed` | `type` |
+| Container | `back`, `tab`, `flap` | slot `inside`, between the back and the flap | `rest` (shut), `open` | `take` |
+| Sign | `board`, `mark`, `stand` | slot `face`, on the board | `rest`, `lit` | `pulse`, `shake` |
+
+`rest` is every member's picture as written. A member need not have every
+part of its kind's list, but a part it has takes its name from the list; a
+brow, a lid or a mouth that a pose morphs by `d` may be a shape's `id` rather
+than a part. Nothing in the engine holds a member to the names: they are the
+cast's convention, and each manner's rules for drawing a rigged member are in
+its own text (`docs/tooled.md`, `docs/default.md`, `docs/neomod.md`).
+
+A socket is a part at the point a member holds something by, `hand-left` or
+`hand-right` at the palm, so it turns with the forearm it is in; a scene holds
+a thing there by `frame = { at = "= at('kid-a/hand-right')" }`, or by putting
+it `in` the part. `Examples/rig.liven` is two rigged kids in different poses,
+one nodding with a lolly at its right hand's socket and one walking, and a
+folder that opens with a document in its inside, from `props/rig-kid.toml` and
+`props/rig-folder.toml`.
 
 ### Clocks: a group's own time
 

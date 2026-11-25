@@ -1,0 +1,74 @@
+about = "the built-in folder rigged: a flap that opens at its fold, and an inside a scene fills"
+label = "folder"
+
+# Every number is written in the prop's own space, its 240 × 190 box centered on the origin. The flap opens at its
+# fold, the bottom edge, leaning toward us.
+
+[template.cut]
+kind = "path"
+box = [240, 190]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [240, 190]
+
+# ---- the parts
+
+[group.flap]                   # the fold
+joint = [0, 95]
+
+# ---- the inside: drawn on the back, under the flap
+
+[slot.inside]
+at = [0, 35]
+size = [200, 140]
+after = "back"
+
+# ---- poses and gestures
+
+[pose.open]
+flap = { scale = [1, 0.4] }
+
+[gesture.take]                 # a bump as it takes something back
+tab = { at = 0, dur = 0.4, by = [0, -10] }
+back = { at = 0, dur = 0.4, by = [0, -10] }
+flap = { at = 0, dur = 0.4, by = [0, -10] }
+
+# ---- the shapes
+
+[[shape]]                      # the tab, behind the back, its foot tucked under the back's top
+like = "cut"
+id = "tab"
+d = "M 0 44 V 20 Q 0 0 20 0 H 88 L 114 28 V 44 Z"
+color = "hide"
+edge = true
+
+[[shape]]
+like = "cut"
+id = "back"
+d = "M 0 48 Q 0 28 20 28 H 220 Q 240 28 240 48 V 170 Q 240 190 220 190 H 20 Q 0 190 0 170 Z"
+color = "hide"
+edge = true
+
+[[shape]]                      # the flap's face, bare
+like = "cut"
+id = "pocket"
+in = "flap"
+d = "M 0 84 Q 0 64 20 64 H 220 Q 240 64 240 84 V 170 Q 240 190 220 190 H 20 Q 0 190 0 170 Z"
+color = "hide"
+
+[[shape]]
+like = "cut"
+in = "flap"
+fill = false
+stroke_width = 3
+dash = [9, 8]
+cap = "round"
+d = "M 30 82 H 210 Q 220 82 220 92 V 162 Q 220 172 210 172 H 30 Q 20 172 20 162 V 92 Q 20 82 30 82 Z"
+
+[[shape]]
+like = "cut"
+in = "flap"
+d = "M 84 110 H 156 V 142 H 84 Z"
+color = "cobalt"
+stroke_width = "detail"

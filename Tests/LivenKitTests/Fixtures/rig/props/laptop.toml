@@ -1,0 +1,105 @@
+about = "the built-in laptop rigged: a base whose keys type, and a lid on a hinge that shuts, its screen a slot"
+label = "laptop"
+
+# Every number is written in the prop's own space, its 260 × 260 box centered on the origin. Seen from the front, a
+# lid shutting is the lid foreshortened about its hinge, through edge-on, until its back lies over the keys.
+
+[template.cut]
+kind = "path"
+box = [260, 260]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [260, 260]
+
+[template.key]                 # one struck key
+kind = "rect"
+each = 18
+radius = 2
+color = "line"
+at = ["= -80 + mod(i, 9) * 20", "= 50 + floor(i / 9) * 14 + (rand(i, 1) - 0.5) * 2"]
+tilt = "= (rand(i, 2) - 0.5) * 12"
+size = [12, 5]
+
+[template.star]
+kind = "path"
+box = [60, 60]
+d = "M 30 0 L 37 23 L 60 30 L 37 37 L 30 60 L 23 37 L 0 30 L 23 23 Z"
+color = "sun"
+stroke = "line"
+stroke_width = "detail"
+
+# ---- the parts
+
+[group.keys]
+joint = [0, 0]
+
+[group.lid]                    # the hinge
+joint = [0, 38]
+
+# ---- the screen, which a scene fills; nothing shows past the glass
+
+[slot.screen]
+at = [0, -25]
+size = [164, 98]
+in = "lid"
+clip = "glass"
+after = "glass"
+
+# ---- poses
+
+[pose.closed]                  # its back lying over the keys; the back shows as the lid comes down
+lid = { scale = [1, -0.36] }
+lid-back = { opacity = 1 }
+lid-back-star = { opacity = 1 }
+
+# ---- gestures
+
+[gesture.type]
+span = 0.6
+keys = { at = 0, dur = 0.3, by = [0, 1.5], count = 2 }
+
+# ---- the shapes
+
+[[shape]]                      # the base
+like = "cut"
+id = "base"
+d = "M 10 168 H 250 L 240 206 Q 238 214 228 214 H 32 Q 22 214 20 206 Z"
+color = "hide"
+edge = true
+
+[[shape]]
+like = "key"
+in = "keys"
+
+[[shape]]                      # the lid's case, bare
+like = "cut"
+id = "case"
+in = "lid"
+d = "M 44 40 H 216 Q 228 40 228 52 V 168 H 32 V 52 Q 32 40 44 40 Z"
+color = "hide"
+edge = true
+
+[[shape]]                      # the glass: painted, and the screen's outline
+like = "cut"
+id = "glass"
+in = "lid"
+d = "M 48 56 H 212 V 154 H 48 Z"
+color = "cobalt"
+stroke_width = "detail"
+
+[[shape]]                      # the lid's back, over the keys when the lid is shut
+like = "cut"
+id = "lid-back"
+in = "lid"
+d = "M 44 40 H 216 Q 228 40 228 52 V 168 H 32 V 52 Q 32 40 44 40 Z"
+color = "hide"
+opacity = 0
+
+[[shape]]
+like = "star"
+id = "lid-back-star"
+in = "lid"
+at = [0, -26]
+size = [56, 56]
+opacity = 0

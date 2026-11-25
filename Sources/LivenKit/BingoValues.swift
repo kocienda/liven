@@ -522,7 +522,8 @@ enum BingoValues {
         let templates = values["template"] as? [String: Any]
         let entries = try top.tables("shape").map { raw -> Table in
             var d = raw.values
-            if d["prop"] == nil, let like = d["like"] as? String, let base = templates?[like] as? [String: Any] {
+            if d["prop"] == nil, let like = d["like"] as? String,
+               let base = try? Templates.resolve(like, in: templates.map { Table($0, path: "template") }, missing: { LivenError("") }) {
                 d = deepMerge(base, d)
                 d["like"] = nil
             }

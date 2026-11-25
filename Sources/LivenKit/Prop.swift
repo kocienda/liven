@@ -18,8 +18,18 @@ public struct PropFile {
     public let height: Double?
     /// Its smaller forms, `[form.<name>]`, by name in order.
     public let forms: [Form]
+    /// Its rig: its parts, `[group.<name>]`, its poses, its gestures and its slots, each by name in order.
+    public let parts: [String]
+    public let poses: [String]
+    public let gestures: [String]
+    public let slots: [Slot]
+    /// One of a prop's slots: its name and the box, `[w, h]`, a scene's content is drawn for.
+    public struct Slot: Equatable {
+        public let name: String
+        public let size: [Double]
+    }
     /// The keys a prop file holds at its top level.
-    static let keys = ["about", "bingo", "form", "height", "label", "lines", "params", "shape", "template"]
+    static let keys = ["about", "bingo", "form", "gesture", "group", "height", "label", "lines", "params", "pose", "shape", "slot", "template"]
 
     /// Whether the file at `url` is a prop rather than a scene: a `.toml` in a folder named `props`, or one whose
     /// text has a top-level `params`. A file that does not parse is no prop.
@@ -59,7 +69,9 @@ public struct PropFile {
         let formShapes = try forms.flatMap { try file.table("form")?.table($0.name)?.tables("shape") ?? [] }
         for raw in try file.tables("shape") + formShapes {
             var shape = raw.values
-            if let like = try raw.string("like"), let base = try templates?.table(like) { shape = deepMerge(base.values, shape) }
+            if let like = try raw.string("like"), let base = try? Templates.resolve(like, in: templates, missing: { LivenError("") }) {
+                shape = deepMerge(base, shape)
+            }
             guard shape["kind"] as? String == "picture", let written = shape["path"] as? String else { continue }
             let path = (try? Props.substitute(written, params) { LivenError("no param `\($0)`") }) as? String ?? written
             if !pictures.contains(path) { pictures.append(path) }
@@ -71,6 +83,28 @@ public struct PropFile {
         self.label = values["label"] as? String
         self.height = Table.double(values["height"])
         self.forms = forms
+        func names(_ key: String) -> [String] { (values[key] as? [String: Any])?.keys.sorted() ?? [] }
+        self.parts = names("group")
+        self.poses = names("pose")
+        self.gestures = names("gesture")
+        self.slots = names("slot").map { name in
+            let size = ((values["slot"] as? [String: Any])?[name] as? [String: Any])?["size"] as? [Any] ?? []
+            return Slot(name: name, size: size.compactMap { Table.double($0) })
+        }
+    }
+
+    /// The line `liven check` prints of a prop's rig, each kind it has named in turn: `rig: parts head, arm-left;
+    /// poses wave; gestures nod; slots screen (164 × 98)`. Nil for a prop with no rig.
+    public var rigLine: String? {
+        func n(_ x: Double) -> String { x == x.rounded() ? String(Int(x)) : String(x) }
+        var kinds: [String] = []
+        if !parts.isEmpty { kinds.append("parts " + parts.joined(separator: ", ")) }
+        if !poses.isEmpty { kinds.append("poses " + poses.joined(separator: ", ")) }
+        if !gestures.isEmpty { kinds.append("gestures " + gestures.joined(separator: ", ")) }
+        if !slots.isEmpty {
+            kinds.append("slots " + slots.map { s in s.size.count == 2 ? "\(s.name) (\(n(s.size[0])) × \(n(s.size[1])))" : s.name }.joined(separator: ", "))
+        }
+        return kinds.isEmpty ? nil : "rig: " + kinds.joined(separator: "; ")
     }
 
     /// Refuses a prop file's top-level key that is none of `keys`, an `about` that is not a string, a `height` that
@@ -168,9 +202,9 @@ public struct PropFile {
 enum Props {
     /// What a use may say: the prop, a name for its group, its params, the height it is drawn at, whether its label
     /// is drawn under it, and a group's keys.
-    static let useKeys = ["prop", "id", "with", "size", "label"] + Scene.groupKeys
-    /// What a prop's shape may not say: places belong to the scene that uses it.
-    static let refused = ["in", "on", "prop", "tuck"]
+    static let useKeys = ["prop", "id", "with", "size", "label", "play"] + Scene.groupKeys
+    /// What a prop's shape may not say: places belong to the scene that uses it. Its `in` names one of its parts.
+    static let refused = ["on", "prop", "tuck"]
 
     /// A prop's own `id`, as the scene knows it: the use's name, a slash, and the id, so every use has its own.
     static func scoped(_ id: String, in group: String) -> String { "\(group)/\(id)" }
@@ -237,6 +271,12 @@ enum Props {
         var lines: [String: PropFile.Lines] = [:]
         /// Beside each of `shapes`, the prop's form it is a shape of; nil for the full form and the scene's own.
         var forms: [String?] = []
+        /// For each group a use's rig made, a part's, by the group's name: whose use it is and what it is.
+        var rigs: [String: Rig] = [:]
+        /// Each use's poses, for a use whose prop has any.
+        var poses: [UsePoses] = []
+        /// The plays asked of uses drawn in a smaller form, which rests: one line each for `liven check`'s note.
+        var notes: [String] = []
     }
 
     /// `beats` are the scene's, which a prop's formulas may name whether or not the scene itself uses Bingo.
@@ -262,8 +302,12 @@ enum Props {
         // For each prop file that uses Bingo, its own `bingo` block, read once: a prop's names are its own.
         var programs: [String: Bingo.Program] = [:]
         var uses: [String: Int] = [:]
+        // Each scene entry is a block of the output: a scene's shape its one entry, a use its prop's shapes, label
+        // and the places of its slots. A block whose `in` reaches a slot is drawn at that slot's place (`reorder`).
+        var blocks: [Block] = []
         for (u, use) in shapes.enumerated() {
             guard let name = try use.string("prop") else {
+                blocks.append(Block(items: [.entry(out.shapes.count)], within: try use.string("in"), path: use.path))
                 out.shapes.append(use)
                 out.indices.append(nil)
                 out.forms.append(nil)
@@ -395,6 +439,7 @@ enum Props {
             }
             if group.contains(".") { throw LivenError("\(use.here("id")) cannot have a dot, which `on` reads as the start of a part") }
             if out.groups[group] != nil { throw LivenError("\(use.here("id")): `\(group)` is already a group's name or another shape's `id`") }
+            var block = Block(items: [], within: try use.string("in"), path: use.path)
             // The height the use is drawn at in the frame, where the scene says it: its `size`, or a prop's `height`
             // times a use's one-number `scale`, times the scale of every group it is in as each stands at rest. It
             // chooses the form, among those whose `under` is above it the one with the smallest; none, the full form.
@@ -438,6 +483,42 @@ enum Props {
                     return 0
                 }, lists: lists, style: env.style)
             }
+            // The prop's parts: each a group of the use's, `<use>/<part>`, standing at its joint in the part it is
+            // in, or in the use. Made in every form, so every address a scene writes resolves; in a smaller form
+            // nothing is in them.
+            let fullIds = Set(try file.tables("shape").compactMap { try $0.string("id") })
+            let parts = try Props.parts(of: file, name: name, taken: fullIds)
+            let partNames = parts.map(\.name)
+            let posesWritten = try Props.poses(of: file, name: name, parts: partNames, ids: fullIds)
+            let slots = try Props.slots(of: file, name: name, parts: partNames, ids: fullIds)
+            let gesturesWritten = try Props.gestures(of: file, name: name, parts: partNames, ids: fullIds)
+            // The part each full-form shape with an `id` is in, which its pose entries' numbers are moved by.
+            var shapeParts: [String: String] = [:]
+            for raw in try file.tables("shape") {
+                guard let id = try raw.string("id") else { continue }
+                var values = raw.values
+                if let like = try raw.string("like"), let base = try? Templates.resolve(like, in: templates, missing: { LivenError("") }) { values = deepMerge(base, values) }
+                if let part = values["in"] as? String { shapeParts[id] = part }
+            }
+            var joints: [String: [Double]] = [:]
+            var partTables: [(part: Part, values: [String: Any], written: [String: Any])] = []
+            for p in parts {
+                let place = p.table.path
+                try BingoValues.literal(p.table.values, at: place)
+                var d = try filled(p.table.values, at: place) as? [String: Any] ?? [:]
+                var w: [String: Any] = [:]
+                if let scope {
+                    try BingoValues.keepBehaviors(&d, at: place, in: scope, env: env, beats: beats, group: true)
+                    try BingoValues.keepFrame(&d, at: place, in: scope)
+                    try BingoValues.keepClock(&d, at: place, in: scope)
+                    try BingoValues.keepStep(&d, at: place, in: scope)
+                    let (worked, written) = try BingoValues.evaluate(d, at: place, in: scope)
+                    d = worked as! [String: Any]
+                    w = written as? [String: Any] ?? [:]
+                }
+                joints[p.name] = try Props.joint(d, at: place)
+                partTables.append((p, d, w))
+            }
             // The prop's shapes, each `each` copied out where it stands.
             var made: [(index: Int, place: String, values: [String: Any], written: [String: Any], copy: SceneLayout.Copy?)] = []
             let entries = try form.map { try file.table("form")?.table($0.name)?.tables("shape") ?? [] } ?? file.tables("shape")
@@ -445,14 +526,20 @@ enum Props {
                 let place = "prop \(name): \(form.map { "form.\($0.name)." } ?? "")shape[\(i)]"
                 var values = raw.values
                 if let like = try raw.string("like") {
-                    guard let base = try templates?.table(like) else {
-                        throw LivenError("`\(place).like` names the template `\(like)`, which the prop's `[template]` does not have")
+                    let base = try Templates.resolve(like, in: templates) {
+                        LivenError("`\(place).like` names the template `\(like)`, which the prop's `[template]` does not have")
                     }
-                    values = deepMerge(base.values, values)
+                    values = deepMerge(base, values)
                     values["like"] = nil
                 }
                 for k in refused where values[k] != nil {
-                    throw LivenError("`\(place).\(k)` is not a key here: a prop's shape cannot have `in`, `on`, `prop` or `tuck`, which belong to the scene that uses it")
+                    throw LivenError("`\(place).\(k)` is not a key here: a prop's shape cannot have `on`, `prop` or `tuck`, which belong to the scene that uses it")
+                }
+                if let part = values["in"] {
+                    if form != nil { throw LivenError("`\(place).in`: a form has no parts; its shapes stand in the use") }
+                    guard let part = part as? String, partNames.contains(part) else {
+                        throw LivenError("`\(place).in` names `\(part)`, which is no part of the prop `\(name)` (\(partNames.isEmpty ? "it has none" : "its parts: \(partNames.joined(separator: ", "))"))")
+                    }
                 }
                 try BingoValues.literal(values, at: place)
                 guard let scope else {
@@ -518,13 +605,134 @@ enum Props {
                 }
             }
             let ids = Set(kept.compactMap { $0.values["id"] as? String })
+            // A part's own keys are its group's; its joint is where it stands in the part it is in, and its moves'
+            // `to` are written in the prop's space, as its joint is.
+            let names = ids.union(partNames)
+            // The use's plays: each copies its gesture's accents onto the things they move, at the play's time and
+            // `count` times a span apart, after the accents the prop wrote there. A smaller form rests, so its plays
+            // are noted and dropped.
+            var played: [String: [[String: Any]]] = [:]
+            if let play = use.values["play"] {
+                let list: [Any] = play as? [Any] ?? [play]
+                let known = gesturesWritten.map(\.name)
+                var made = 0
+                for (i, p) in list.enumerated() {
+                    let here = play is [Any] ? "\(use.path).play[\(i)]" : "\(use.path).play"
+                    guard let d = p as? [String: Any] else {
+                        throw LivenError("`\(here)` is a table of `gesture`, `at` and `count`, or a list of them")
+                    }
+                    let c = Table(d, path: here)
+                    try c.only(["gesture", "at", "count"])
+                    guard let g = try c.string("gesture") else { throw LivenError("`\(here)` needs `gesture`, the name of one of the prop's gestures") }
+                    guard let written = gesturesWritten.first(where: { $0.name == g }) else {
+                        throw LivenError("\(c.here("gesture")) names `\(g)`, which is no gesture of the prop `\(name)` (\(known.isEmpty ? "it has none" : "there are: \(known.joined(separator: ", "))"))")
+                    }
+                    let count = try c.number("count", or: 1)
+                    guard count == count.rounded(), (1...100).contains(count) else { throw LivenError("\(c.here("count")) is a whole number from 1 to 100") }
+                    let at: Double
+                    if let s = d["at"] as? String {
+                        at = try Scene.seconds(s, beats: beats, env: env, at: c.here("at"))
+                    } else {
+                        at = try c.require("at", try c.number("at"))
+                    }
+                    if let form {
+                        out.notes.append("`\(here)`: `\(group)` is drawn in its `\(form.name)` form, so its play of `\(g)` moves nothing")
+                        continue
+                    }
+                    let place = written.table.path
+                    try BingoValues.literal(written.table.values, at: place)
+                    var v = try filled(written.table.values, at: place) as? [String: Any] ?? [:]
+                    if let scope { v = try BingoValues.evaluate(v, at: place, in: scope).value as? [String: Any] ?? v }
+                    let (accents, span) = try Props.gestureAccents(v, at: place, move: env.style.motion.move, parts: Set(partNames))
+                    for k in 0..<Int(count) {
+                        for thing in accents.keys.sorted() {
+                            for a in accents[thing]! {
+                                var a = a
+                                a["at"] = at + Double(k) * span + (Table.double(a["at"]) ?? 0)
+                                played[thing, default: []].append(a)
+                            }
+                        }
+                    }
+                    made += Int(count) * accents.values.reduce(0) { $0 + $1.count }
+                    if made > 10_000 { throw LivenError("\(use.here("play")) makes more than 10,000 accents: a use's plays make at most 10,000") }
+                }
+            }
+            for (p, values, written) in partTables {
+                let up = p.parent.flatMap { joints[$0] } ?? [0, 0]
+                let j = joints[p.name]!
+                var g = Props.shifted(values, by: up, shape: false)
+                g["joint"] = nil
+                g["at"] = [j[0] - up[0], j[1] - up[1]]
+                g["in"] = p.parent.map { Props.scoped($0, in: group) } ?? group
+                if let more = played[p.name] { g["accent"] = Props.appended(g["accent"], more) }
+                Props.scoping(&g, ids: names, group: group)
+                let partGroup = Props.scoped(p.name, in: group)
+                if out.groups[partGroup] != nil { throw LivenError("`\(p.table.path)`: `\(partGroup)` is already a group's name or another shape's `id`") }
+                out.groups[partGroup] = Table(g, path: p.table.path, written: written)
+                out.rigs[partGroup] = Rig(use: group, prop: name, role: .part(p.name))
+                if let lines { out.lines[partGroup] = lines }
+            }
+            // The use's poses: each entry filled and worked out as the thing it names is, and moved into the space
+            // that thing's `at` is written in. A smaller form rests, so its poses keep their names and nothing else;
+            // a shape `shed_below` leaves out is not posed.
+            if !posesWritten.isEmpty {
+                var poses: [String: UsePoses.Pose] = [:]
+                for (pose, t) in posesWritten {
+                    var entries: [String: Table] = [:]
+                    let order = (t.values["order"] as? [String] ?? []).filter { partNames.contains($0) || ids.contains($0) }
+                    for key in t.values.keys.sorted() where key != "order" && form == nil && (partNames.contains(key) || ids.contains(key)) {
+                        let place = "\(t.path).\(key)"
+                        let raw = t.values[key] as? [String: Any] ?? [:]
+                        try BingoValues.literal(raw, at: place)
+                        var v = try filled(raw, at: place) as? [String: Any] ?? [:]
+                        if let scope { v = try BingoValues.evaluate(v, at: place, in: scope).value as? [String: Any] ?? v }
+                        if let part = parts.first(where: { $0.name == key }) {
+                            v = Props.shifted(v, by: part.parent.flatMap { joints[$0] } ?? [0, 0], shape: false)
+                        } else if let part = shapeParts[key] {
+                            v = Props.shifted(v, by: joints[part]!, shape: true)
+                        }
+                        entries[Props.scoped(key, in: group)] = Table(v, path: place)
+                    }
+                    poses[pose] = UsePoses.Pose(entries: entries, order: form == nil ? order.map { Props.scoped($0, in: group) } : [])
+                }
+                out.poses.append(UsePoses(use: group, prop: name, form: form?.name, poses: poses))
+            }
+            // The prop's slots: each a group of the use's at its place, in its part or the use, clipped by one of the
+            // prop's shapes where it says so. In a smaller form it is there and shows nothing.
+            for s in slots {
+                for id in [s.clip, s.after, s.before].compactMap({ $0 }) where form == nil && shed[id] != nil {
+                    throw LivenError("`\(s.table.path)` names `\(id)`, the shape `\(shed[id]!)`, which its `shed_below` leaves out of a use \(Props.written(drawnHeight!)) px tall")
+                }
+                let j = s.part.flatMap { joints[$0] } ?? [0, 0]
+                var g: [String: Any] = ["at": [s.at[0] - j[0], s.at[1] - j[1]], "in": s.part.map { Props.scoped($0, in: group) } ?? group]
+                if form != nil { g["opacity"] = 0.0 } else if let clip = s.clip { g["clip"] = Props.scoped(clip, in: group) }
+                let slotGroup = Props.scoped(s.name, in: group)
+                if out.groups[slotGroup] != nil { throw LivenError("`\(s.table.path)`: `\(slotGroup)` is already a group's name or another shape's `id`") }
+                out.groups[slotGroup] = Table(g, path: s.table.path)
+                out.rigs[slotGroup] = Rig(use: group, prop: name, role: .slot(s.name))
+            }
+            // Where each slot stands among the use's shapes: just after or before the shape it names, else after
+            // the last; a smaller form's, after its last.
+            var placed: Set<String> = []
+            func place(_ s: Slot) {
+                block.items.append(.slot(Props.scoped(s.name, in: group)))
+                placed.insert(s.name)
+            }
             for m in kept {
                 var shape = m.values
+                let id = form == nil ? m.values["id"] as? String : nil
+                for s in slots where id != nil && s.before == id && !placed.contains(s.name) { place(s) }
                 // A picture a prop names is beside the prop, wherever the scene that uses it is.
                 if shape["kind"] as? String == "picture", let path = shape["path"] as? String, !path.hasPrefix("/") {
                     shape["path"] = folder.appendingPathComponent(path).path
                 }
-                shape["in"] = group
+                // A shape in a part stands in the part's space, its joint at the origin; written in the prop's.
+                if let part = shape["in"] as? String {
+                    shape = Props.shifted(shape, by: joints[part]!, shape: true)
+                    shape["in"] = Props.scoped(part, in: group)
+                } else {
+                    shape["in"] = group
+                }
                 // A width named by the style is the style's at the height the prop is drawn at.
                 if let h = lines?.height {
                     for key in ["stroke_width", "core_width"] {
@@ -535,12 +743,16 @@ enum Props {
                         }
                     }
                 }
-                Props.scoping(&shape, ids: ids, group: group)
+                Props.scoping(&shape, ids: names, group: group)
+                if let id = m.values["id"] as? String, let more = played[id] { shape["accent"] = Props.appended(shape["accent"], more) }
+                block.items.append(.entry(out.shapes.count))
                 out.shapes.append(Table(shape, path: m.place, written: m.written))
                 out.indices.append(m.index)
                 out.forms.append(form?.name)
                 out.copies.append(m.copy)
+                for s in slots where id != nil && s.after == id && !placed.contains(s.name) { place(s) }
             }
+            for s in slots where !placed.contains(s.name) { place(s) }
             // The prop's name under it, where the use asks for it and is drawn 96 px tall or more.
             if labeled {
                 guard let word = files[name]!["label"] as? String else {
@@ -550,12 +762,16 @@ enum Props {
                     let scale = (Table.double(groupValues["scale"]).map(abs) ?? 1) * outer
                     out.shapes.append(Table(Props.label(word, drawn: drawnHeight, scale: scale, below: kept.map(\.values), style: env.style, group: group),
                                             path: "\(use.path).label"))
+                    block.items.append(.entry(out.shapes.count - 1))
                     out.indices.append(nil)
                     out.forms.append(form?.name)
                     out.copies.append(nil)
                 }
             }
+            blocks.append(block)
         }
+        if !out.rigs.values.contains(where: \.isSlot) { return out }
+        try Props.reorder(&out, blocks: blocks, groups: groups)
         return out
     }
 

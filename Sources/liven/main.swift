@@ -126,7 +126,7 @@ usage: liven render <scene> (--frames <dir> | --movie <file> [--codec prores|h26
        liven still <scene> --out <png> --panel <t>,<scale>,<from>,<to>… [--style …] [--bind …] [--data …] [--words …]
        liven still <scene> --out <png> --strip <from>,<to>[,<count>] [--guides] [--style …] [--bind …] [--data …] [--words …]
        liven check <scene> [--style <s>] [--styles <dir>] [--props <dir>] [--moves <dir>] [--fonts <dir>] [--behaviors <dir>] [--bingo <dir>] [--bind <json>] [--data <name>=<file>] [--words <file>]
-       liven check|still|render <prop.toml>|<built-in prop> [the options above but --state, --still, --bind, --data, --words and --props] [--size <px>] [--with <name>=<value>]…
+       liven check|still|render <prop.toml>|<built-in prop> [the options above but --still, --bind, --data, --words and --props] [--size <px>] [--with <name>=<value>]… [--state <pose>]
        liven export <folder> --out <dir> (--movie [--codec prores|h264|hevc] | --frames | --stills [--scale <n> | --width <px> | --height <px>] [--no-ground]) [--style <s>] [--styles <dir>] [--props <dir>] [--moves <dir>] [--fonts <dir>] [--behaviors <dir>] [--bingo <dir>] [--bind <json>] [--data <name>=<file>]
        liven shapes
        liven curves
@@ -497,7 +497,8 @@ if isProp {
     for flag in ["--bind", "--data", "--words", "--props"] where options[flag] != nil {
         fail("`\(flag)` is for a scene: a prop takes its values by `--with`, and its props folder is its own", code: 2)
     }
-    if options["--state"] != nil || options["--still"] != nil { fail("a prop has no states or stills", code: 2) }
+    // A prop's `--state` is one of its poses, which it is drawn standing in; it keeps no stills.
+    if options["--still"] != nil { fail("a prop has no stills: draw it at a time with --at, or in one of its poses with --state", code: 2) }
 } else if options["--size"] != nil || options["--with"] != nil {
     fail("--size and --with are for a prop file", code: 2)
 }
@@ -525,18 +526,19 @@ do {
     if let bind = options["--bind"]?.last { bindings = try Bindings(json: URL(fileURLWithPath: bind)) }
     let state = options["--state"]?.last
     if state != nil {
-        if command != "still" { fail("--state is for still: it draws the scene as it stands in one state", code: 2) }
+        if command != "still", !isProp { fail("--state is for still: it draws the scene as it stands in one state", code: 2) }
         if let one = ["--at", "--still", "--strip", "--panel"].first(where: { options[$0] != nil }) {
             fail("\(one) is not for --state: a state is a picture with no timing", code: 2)
         }
     }
     // A still works its simulation out only as far as the moment it draws; everything else, the whole of it.
     let drawing: Drawing = isProp
-        ? try loadDrawing(prop: builtInProp ?? sceneURL, style: options["--style"]?.last, styles: styles, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, size: propSize(), with: propWith(), bake: command == "still" ? .later : .whole)
+        ? try loadDrawing(prop: builtInProp ?? sceneURL, style: options["--style"]?.last, styles: styles, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, size: propSize(), with: propWith(), pose: state, bake: command == "still" ? .later : .whole)
         : try loadDrawing(scene: sceneURL, style: options["--style"]?.last, styles: styles, props: props, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, bindings: bindings, data: given(), words: wordsGiven, lenient: command == "check", picture: state, bake: command == "still" ? .later : .whole)
     switch command {
     case "check":
         for line in drawing.summary { complain(line) }
+        if isProp, let rig = try? PropFile(contentsOf: builtInProp ?? sceneURL).rigLine { complain(rig) }
         print(drawing.report)
     case "render":
         if let dir = options["--frames"]?.last {

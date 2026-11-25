@@ -114,6 +114,15 @@ Each moving part is a separate shape with its pivot where it turns: a clock's ne
 
 The hard shadow follows each moving part, since a part is its own shape.
 
+A member that moves is rigged in its prop file: its parts, `[group.<name>]` each with the `joint` it turns about, its poses, its gestures and its slots (`docs/liven.md`, "Rigging a member"). A rigged member is drawn to these rules:
+
+1. Each part that moves is its own shape or group, never one path with another.
+2. A limb is a part with round ends, or a part that overlaps its neighbor at a round joint, so a turn opens no gap; the overlap is a rule of draw order as much as of shape.
+3. A face's brows, lids and mouth are single paths, so a pose morphs them.
+4. A part seen hinged from the front is drawn foreshortened, with few lines running across the fold, or its outline morphed by `d`.
+5. Neomod has no light edge: a part is told from what lies behind it by its enamel's color, and by the hard shadow it casts as it moves.
+6. The full form is rigged; the small and mark forms rest.
+
 ## What Neomod does not do
 
 - No outline and no light edge. Nothing is drawn in line but a tube of light.

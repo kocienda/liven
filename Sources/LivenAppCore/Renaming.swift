@@ -123,7 +123,8 @@ public enum Renaming {
 
     /// Every `in = "<old>"`, `clip = "<old>"`, a move's `along = "<old>"`, and `on = "<old>"` or `"<old>.<part>"`
     /// of the shapes, the groups and the templates, and every key `<old>` of a `[state.<name>]` table, with the
-    /// `<old>/<id>` keys that name a prop's shapes by its use, written with the new name.
+    /// `<old>/<id>` keys that name a prop's shapes by its use, written with the new name; and a reference to
+    /// `"<old>/<name>"`, a part or shape of a use's prop (`in = "kid-a/hand"`), and a `[[go]]`'s `use = "<old>"`.
     static func carry(_ old: String, to new: String, in file: inout SceneFile, behaviors: BehaviorCatalog = BehaviorCatalog(folders: [])) throws {
         // A state names its things by key: a key renamed in place, or one written under its own header everywhere.
         let states = file.values["state"] as? [String: Any] ?? [:]
@@ -135,7 +136,15 @@ public enum Renaming {
                 do { try file.rename(at: at, to: renamed) } catch { try file.renameEverywhere(at: at, to: renamed) }
             }
         }
-        try carry(in: &file, behaviors: behaviors) { $0 == old ? new : nil }
+        // A go to one of a use's poses names the use.
+        if let gos = file.values["go"] as? [Any] {
+            for (k, g) in gos.enumerated() where (g as? [String: Any])?["use"] as? String == old {
+                try file.set(new, at: SceneFile.Address([.key("go"), .index(k), .key("use")]))
+            }
+        } else if (file.values["go"] as? [String: Any])?["use"] as? String == old {
+            try file.set(new, at: SceneFile.Address([.key("go"), .key("use")]))
+        }
+        try carry(in: &file, behaviors: behaviors) { $0 == old ? new : $0.hasPrefix(old + "/") ? new + $0.dropFirst(old.count) : nil }
     }
 
     /// Every reference `renamed` gives a new name for, written with it: `in`, `clip`, an `of` entry, a move's

@@ -12,24 +12,30 @@ extension SceneSchedule {
         public let go: Int
         public let state: String
         public let address: SceneFile.Address
+        /// The use whose pose it goes to, for a go that names one.
+        public let use: String?
 
-        public init(go: Int, state: String, address: SceneFile.Address) {
+        public init(go: Int, state: String, address: SceneFile.Address, use: String? = nil) {
             self.go = go
             self.state = state
             self.address = address
+            self.use = use
         }
     }
 
-    /// A `go` on the ruler: its place among the gos, the state it goes to, and when.
+    /// A `go` on the ruler: its place among the gos, the state it goes to (a use's pose, for a go that names a use),
+    /// and when.
     public struct Go: Equatable {
         public let index: Int
         public let state: String
         public let time: Double
+        public let use: String?
 
-        public init(index: Int, state: String, time: Double) {
+        public init(index: Int, state: String, time: Double, use: String? = nil) {
             self.index = index
             self.state = state
             self.time = time
+            self.use = use
         }
     }
 }
@@ -74,6 +80,10 @@ extension Scene {
         var origin: (x: Double, y: Double)
         var rest: Shown
         var states: [String: (shown: Shown, path: String)] = [:]
+        /// The use whose member it is a part or shape of, where one of the use's poses names it.
+        var use: String? = nil
+        /// Its picture in each of its use's poses that names it, by pose.
+        var poses: [String: (shown: Shown, path: String)] = [:]
         /// The paint keys some state gives it, and whether one gives `d`: only those its made moves carry.
         var paint: Set<String> = []
         var morphs = false
@@ -92,11 +102,14 @@ extension Scene {
     static let stateShapeKeys = ["at", "size", "scale", "tilt", "skew", "opacity", "color", "stroke", "stroke_width", "d"]
     static let stateGroupKeys = ["at", "scale", "tilt", "skew", "opacity"]
 
-    /// Reads `[state.*]` and `[[go]]`, makes each go's moves and merges them into the things' moves by start time.
-    /// Returns the gos for the ruler and the notes of made moves that start while another move of the thing runs.
+    /// Reads `[state.*]`, each use's poses and `[[go]]`, makes each go's moves and merges them into the things'
+    /// moves by start time. A go that names a `use` takes that use's things to one of its poses or `rest`; a go that
+    /// names none, the scene's things to one of its states. Returns the gos for the ruler, the notes of made moves
+    /// that start while another move of the thing runs, and the notes of gos asked of a use drawn in a smaller form,
+    /// which are dropped.
     static func readStates(_ t: Table, groups: inout [Actor], actors: inout [Actor], groupNames: [String], ids: [String: Int],
                            groupOrigins: [(x: Double, y: Double)], shapeOrigins: [(x: Double, y: Double)],
-                           _ r: StateReading) throws -> (goes: [SceneSchedule.Go], notes: [String]) {
+                           poses uses: [Props.UsePoses] = [], _ r: StateReading) throws -> (goes: [SceneSchedule.Go], notes: [String], rigNotes: [String]) {
         // The things, by name, in the order a go moves them: groups as `groups` keeps them, then shapes in the file's order.
         var things: [Thing] = []
         var byName: [String: Int] = [:]
@@ -141,20 +154,55 @@ extension Scene {
             }
         }
 
+        // Each use's poses, a domain of its own: a thing one names is its use's, and a thing a scene state names
+        // as well keeps one picture it was left at, so each go starts where the last left it.
+        for u in uses where u.form == nil {
+            for pose in u.poses.keys.sorted() {
+                for (key, entry) in u.poses[pose]!.entries.sorted(by: { $0.key < $1.key }) {
+                    let k = try thing(key, at: "`\(entry.path)`")
+                    things[k].use = u.use
+                    var shown = things[k].rest
+                    try read(entry, into: &shown, thing: &things[k], groups: groups, actors: actors, r)
+                    things[k].poses[pose] = (shown, entry.path)
+                }
+            }
+        }
+
         // The gos, earliest first, ties in the file's order.
-        struct GoRead { var index: Int, state: String, at: Double, dur: Double, ease: Curve?, stagger: Double, address: SceneFile.Address, path: String }
+        struct GoRead { var index: Int, state: String, at: Double, dur: Double, ease: Curve?, stagger: Double, address: SceneFile.Address, path: String, use: String? }
         var gos: [GoRead] = []
+        var rigNotes: [String] = []
+        let posed = uses.filter { !$0.poses.isEmpty }
         for (k, g) in try t.tables("go").enumerated() {
-            try g.only(["to", "at", "dur", "ease", "stagger"])
-            let known = (stateNames + ["rest"]).joined(separator: ", ")
-            guard let to = try g.string("to") else { throw LivenError("`\(g.path)` needs `to`, the state it goes to (there are: \(known))") }
-            guard to == "rest" || stateNames.contains(to) else { throw LivenError("\(g.here("to")) names `\(to)`, which is no state (there are: \(known))") }
+            try g.only(["to", "at", "dur", "ease", "stagger", "use"])
+            let use = try g.string("use")
+            var owner: Props.UsePoses?
+            if let use {
+                guard let u = posed.first(where: { $0.use == use }) else {
+                    let there = posed.map(\.use).sorted()
+                    throw LivenError("\(g.here("use")) names `\(use)`, which is no use of a prop with poses" + (there.isEmpty ? "" : " (there are: \(there.joined(separator: ", ")))"))
+                }
+                owner = u
+            }
+            let known = owner?.known ?? (stateNames + ["rest"]).joined(separator: ", ")
+            guard let to = try g.string("to") else { throw LivenError("`\(g.path)` needs `to`, the \(owner == nil ? "state" : "pose") it goes to (there are: \(known))") }
+            if let owner {
+                guard to == "rest" || owner.poses[to] != nil else { throw LivenError("\(g.here("to")) names `\(to)`, which is no pose of `\(owner.use)`, a use of the prop `\(owner.prop)` (there are: \(known))") }
+            } else {
+                guard to == "rest" || stateNames.contains(to) else { throw LivenError("\(g.here("to")) names `\(to)`, which is no state (there are: \(known))") }
+            }
             let dur = try g.number("dur", or: r.dur)
             guard dur > 0 else { throw LivenError("\(g.here("dur")) is more than 0: its seconds") }
             let stagger = try g.number("stagger", or: 0)
             guard stagger >= 0 else { throw LivenError("\(g.here("stagger")) is 0 or more: the seconds between one thing it moves and the next") }
-            gos.append(GoRead(index: k, state: to, at: try g.require("at", try r.time(g, "at")), dur: dur, ease: try r.ease(g), stagger: stagger,
-                              address: try SceneFile.Address(parsing: g.path), path: g.path))
+            let at = try g.require("at", try r.time(g, "at"))
+            // A smaller form rests: the go moves nothing, and says so.
+            if let owner, let form = owner.form {
+                rigNotes.append("`\(g.path)`: `\(owner.use)` is drawn in its `\(form)` form, so its go to `\(to)` moves nothing")
+                continue
+            }
+            gos.append(GoRead(index: k, state: to, at: at, dur: dur, ease: try r.ease(g), stagger: stagger,
+                              address: try SceneFile.Address(parsing: g.path), path: g.path, use: use))
         }
         gos.sort { ($0.at, $0.index) < ($1.at, $1.index) }
 
@@ -167,11 +215,28 @@ extension Scene {
             let x = things[a], y = things[b]
             return x.group != y.group ? x.group : x.index < y.index
         }
+        // The pose each use's last go went to, whose `order` a go back to `rest` takes reversed.
+        var lastPose: [String: String] = [:]
         for go in gos {
+            // A use's go moves the things its poses name, the pose's `order` first; a go to `rest`, the order of the
+            // pose it leaves, reversed. A scene's go moves the things its states name.
+            var moving: [Int]
+            if let use = go.use {
+                let pose = uses.first { $0.use == use }!
+                let first: [String] = go.state == "rest"
+                    ? lastPose[use].flatMap { pose.poses[$0]?.order.reversed() } ?? []
+                    : pose.poses[go.state]?.order ?? []
+                let led = first.compactMap { byName[$0] }
+                moving = led + order.filter { things[$0].use == use && !things[$0].poses.isEmpty && !led.contains($0) }
+                lastPose[use] = go.state
+            } else {
+                moving = order.filter { !things[$0].states.isEmpty }
+            }
             var k = 0
-            for i in order {
+            for i in moving {
                 let th = things[i]
-                let shown = go.state == "rest" ? th.rest : th.states[go.state]?.shown ?? th.rest
+                let target = go.use == nil ? th.states[go.state] : th.poses[go.state]
+                let shown = go.state == "rest" ? th.rest : target?.shown ?? th.rest
                 let actor = th.group ? groups[th.index] : actors[th.index]
                 let written = actor.moves.contains { start($0, actor) > lastMade[i] && start($0, actor) <= go.at }
                 guard shown.picture != left[i] || written else { continue }
@@ -179,12 +244,12 @@ extension Scene {
                              to: [shown.picture.at[0] + th.origin.x, shown.picture.at[1] + th.origin.y], size: shown.picture.size, scale: nil,
                              tilt: shown.picture.tilt, morph: false, fade: nil, gone: false, opacity: shown.picture.opacity, skew: shown.picture.skew, arc: 0, ease: go.ease)
                 m.scaleTo = shown.picture.scale
-                m.state = SceneSchedule.GoUse(go: go.index, state: go.state, address: go.address)
-                m.path = go.state == "rest" ? go.path : th.states[go.state]?.path ?? go.path
+                m.state = SceneSchedule.GoUse(go: go.index, state: go.state, address: go.address, use: go.use)
+                m.path = go.state == "rest" ? go.path : target?.path ?? go.path
                 if !th.paint.isEmpty {
                     // A paint the target lacks (a stroke a state adds to a shape written without one) is that
                     // paint with nothing of it showing.
-                    func any(_ key: KeyPath<Tint, Ink?>) -> Ink? { th.states.values.lazy.compactMap { $0.shown.tint[keyPath: key] }.first }
+                    func any(_ key: KeyPath<Tint, Ink?>) -> Ink? { (Array(th.states.values) + Array(th.poses.values)).lazy.compactMap { $0.shown.tint[keyPath: key] }.first }
                     var tint = Tint()
                     if th.paint.contains("color") {
                         tint.color = shown.tint.color ?? any(\.color)?.clear
@@ -220,13 +285,14 @@ extension Scene {
                     return os < s + m.dur && s < os + o.dur
                 }.map(\.element)
                 func at(_ x: Double) -> String { String(format: "%.2f", x) }
-                let made = "`\(use.address)` (to `\(use.state)`)"
+                func named(_ u: SceneSchedule.GoUse) -> String { u.use.map { "`\($0)`'s go to `\(u.state)`" } ?? "`\(u.address)` (to `\(u.state)`)" }
+                let made = named(use)
                 // The one of the two that starts while the other runs is the one that jumps: the made move, where the
                 // other started at or before it; a written move that starts later, from the made move's side, since a
                 // later made move is noted from its own.
                 if let other = overlapping.first(where: { start($0, a) <= s }) {
                     let os = start(other, a)
-                    let what = other.state.map { "`\($0.address)` (to `\($0.state)`)" } ?? "its move \(other.address.map { "`\($0)`" } ?? "`\(other.path)`")"
+                    let what = other.state.map(named) ?? "its move \(other.address.map { "`\($0)`" } ?? "`\(other.path)`")"
                     notes.append("`\(th.name)`: \(made) starts at \(at(s)) while \(what) runs from \(at(os)) to \(at(os + other.dur)), so it jumps to where that move leaves it")
                 } else if let other = overlapping.first(where: { $0.state == nil }) {
                     let os = start(other, a)
@@ -235,7 +301,7 @@ extension Scene {
                 }
             }
         }
-        return (gos.map { SceneSchedule.Go(index: $0.index, state: $0.state, time: $0.at) }, notes)
+        return (gos.map { SceneSchedule.Go(index: $0.index, state: $0.state, time: $0.at, use: $0.use) }, notes, rigNotes)
     }
 
     /// A state's entry for one thing, laid over its picture at rest.

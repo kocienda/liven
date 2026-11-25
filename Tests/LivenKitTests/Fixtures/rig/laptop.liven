@@ -1,0 +1,87 @@
+size = [1280, 720]
+fps = 30
+end = 7
+
+[style]
+name = "tooled"
+
+# Two rigged laptops typing a line on their screens, which shut and open again one after the other.
+
+[[shape]]
+prop = "laptop"
+id = "lap-a"
+at = [340, 400]
+scale = 1.7
+play = { gesture = "type", at = 0.8, count = 2 }
+
+[[shape]]
+prop = "laptop"
+id = "lap-b"
+at = [940, 400]
+scale = 1.7
+play = { gesture = "type", at = 1.4, count = 2 }
+
+[[go]]
+use = "lap-a"
+to = "closed"
+at = 3.0
+dur = 0.6
+
+[[go]]
+use = "lap-a"
+to = "rest"
+at = 4.6
+dur = 0.6
+
+[[go]]
+use = "lap-b"
+to = "closed"
+at = 4.0
+dur = 0.6
+
+[[go]]
+use = "lap-b"
+to = "rest"
+at = 5.6
+dur = 0.6
+
+# ---- what each screen shows
+
+[template.typed]
+kind = "text"
+text = "hello, world"
+font = "IBMPlexMono-Bold"
+color = "cream"
+shadow = false
+at = [-6, -22]
+size = [128, 16]
+type = { at = 0.8, dur = 1.2 }
+
+[template.ball]                # a thing that moves on the screen, through the shut
+kind = "disc"
+color = "sun"
+stroke = "line"
+stroke_width = "detail"
+at = [-56, 22]
+size = 16
+move = { at = 0.4, dur = 1, to = [56, 22], ease = "in-out-quad" }
+
+[[shape]]
+like = "typed"
+id = "typed-a"
+in = "lap-a/screen"
+
+[[shape]]
+like = "ball"
+id = "ball-a"
+in = "lap-a/screen"
+
+[[shape]]
+like = "typed"
+id = "typed-b"
+in = "lap-b/screen"
+
+[[shape]]
+like = "ball"
+id = "ball-b"
+in = "lap-b/screen"

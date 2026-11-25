@@ -96,6 +96,36 @@ public struct Table {
     }
 }
 
+/// A file's `[template]` tables, which a shape takes with `like`, and a template may itself be `like` another.
+enum Templates {
+    /// The template `name` of `templates`, with each `like` up its chain laid under it, the nearer template winning
+    /// key by key (`deepMerge`), and no `like` left in what it gives. `missing` is the refusal of a shape's `like`
+    /// that names no template; a template's `like` that names none, and a chain that comes back to a template it has
+    /// passed, are refused here, the chain named.
+    static func resolve(_ name: String, in templates: Table?, missing: () -> LivenError) throws -> [String: Any] {
+        var chain: [String] = []
+        var layers: [[String: Any]] = []
+        var next: String? = name
+        while let current = next {
+            if chain.contains(current) {
+                let at = templates?.path ?? "template"
+                throw LivenError("`\(at).\(chain[0])` is like itself (\((chain + [current]).joined(separator: " → ")))")
+            }
+            guard let table = try templates?.table(current) else {
+                guard let last = chain.last else { throw missing() }
+                throw LivenError("`\(templates!.path).\(last).like` names the template `\(current)`, which `[template]` does not have")
+            }
+            chain.append(current)
+            layers.append(table.values)
+            next = try table.string("like")
+        }
+        var out: [String: Any] = [:]
+        for layer in layers.reversed() { out = deepMerge(out, layer) }
+        out["like"] = nil
+        return out
+    }
+}
+
 /// `over` laid on `base`, table by table: a key in `over` wins, and two tables under one key are merged the same way.
 public func deepMerge(_ base: [String: Any], _ over: [String: Any]) -> [String: Any] {
     var out = base

@@ -23,8 +23,8 @@ public enum Goes {
         address(k, in: file).flatMap { file.value(at: $0 + "to") as? String }
     }
 
-    /// What a marker says: `→ focus`.
-    public static func label(_ go: SceneSchedule.Go) -> String { "\u{2192} \(go.state)" }
+    /// What a marker says: `→ focus`, or for a go to a use's pose, `→ folder-b: open`.
+    public static func label(_ go: SceneSchedule.Go) -> String { "\u{2192} \(go.use.map { "\($0): " } ?? "")\(go.state)" }
 
     /// Why a move a go made does not drag: the go and its state put it where it is, so the go is moved on the ruler
     /// and the place in the state, by choosing it and moving the thing on the canvas.

@@ -71,6 +71,7 @@ In the engine as the style's `[drawing] wobble` (`docs/liven.md`, "A style"), 3 
 - It is zero for a thing at rest and rises with how fast the thing is moving, turning or scaling, so a `fly`, a wiggle or any accent gets it without asking.
 - It is stepped: redrawn about eight times a second and held between. Continuous noise reads as jelly.
 - It applies to every outline, `rect`, `disc` and `text` included.
+- A member with parts bends part by part: a turning forearm is redrawn while the body it hangs from stays true, and the whole member bends when it all moves. What a scene draws in a member's slot bends by its own motion, so a ball rolling across a laptop's screen leaves the case true.
 
 ## Likenesses
 
@@ -131,6 +132,17 @@ From the built-ins `arrow`, `check`, `cross`, `heart` and `face`, which are the 
 - **A sign is one silhouette with the light edge.** An arrow is its bare shape, marks struck along the shaft, pointing right and tilted by the scene that uses it. A check and a cross are tubes, a cut line with paint down its middle, leaf for yes and barn for no, set in a bare ring, which is the frame a sign stands in.
 - **An emoji is a thing, not a glyph.** A heart is a painted heart with a bare highlight and marks down one lobe. A face is the deadpan face on a sun disc, with bare eyes under their lids, one brow up and the mouth turned at one end. Nothing in Tooled grins, winks or weeps: a feeling is said by the brows, the lids and the mouth's one turned end.
 - **Each takes its paint through `paint`**, so a scene writes `with = { paint = "cobalt" }` rather than a new prop. A new sign is made the same way: one silhouette, one bare part, one paint, a ring where it is a sign, and its small and mark forms drawn in their own pixels.
+
+## Rigging
+
+A member that moves is rigged in its prop file: its parts, `[group.<name>]` each with the `joint` it turns about, its poses, its gestures and its slots (`docs/liven.md`, "Rigging a member"). A rigged member is drawn to these rules:
+
+1. **Each part that moves is its own shape or group**, never one path with another. An arm that waves is not a subpath of the shirt.
+2. **A limb is a tube with round caps, or a part that overlaps its neighbor at a round joint**, so a turn opens no gap. The overlap is a rule of draw order as much as of shape: a sleeve starts under the shirt and a leg under the shorts, and a forearm's round end lies over its sleeve's at the elbow.
+3. **A face's brows, lids and mouth are single paths**, each with an `id`, so a pose morphs them by `d`.
+4. **A part seen hinged from the front is drawn foreshortened.** A lid or a flap that folds toward us is drawn with few lines running across the fold, so a two-number `scale` squashes it cleanly, or its outline is morphed by `d`.
+5. **The light edge is drawn per part**, before the part's first shape, so each part that carries one is drawn on what lies behind it, never flush with it: a raised forearm's edge lands on the shirt, which parts the two.
+6. **The full form is rigged; the small and mark forms rest.** A use drawn small keeps its parts' names, so a scene's gos and plays still name them, and moves nothing.
 
 ## What Tooled does not do
 

@@ -230,7 +230,10 @@ extension Scene {
                 outline = self.outline(of: p)
                 drawn = !hidden(a) && p.alpha > 0 && !dark(a, t) && typed(a, t) != 0
             }
-            let use = a.parent.flatMap { groups[$0].prop == nil ? nil : $0 }
+            // A shape the prop file wrote is its use's, in a part of it or in the use itself; a scene's own shape is
+            // the scene's, held in a part or a slot of a use or not.
+            var use = a.ofProp ? a.parent : nil
+            while let g = use, groups[g].prop == nil { use = groups[g].parent }
             shapeItems.append(SceneLayout.Item(
                 kind: .shape(a.kind), address: a.address, parent: a.parent, use: use,
                 outline: outline, drawn: drawn, holders: holders(a, t), origin: nil, hidden: hidden(a), locked: locked(a), copy: a.copy, copied: copied(a), framed: a.frame.mapValues(Scene.chainReadsPose)))

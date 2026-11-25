@@ -1,0 +1,87 @@
+size = [1280, 760]
+fps = 30
+end = 10
+
+[style]
+name = "tooled"
+
+# Two rigged kids. kid-a waves, puts its hands on its hips and walks off, holding a lolly; kid-b nods and blinks.
+
+[[shape]]
+prop = "kid"
+id = "kid-a"
+at = [400, 400]
+scale = 1.25
+move = { at = 6.4, dur = 3.2, to = [760, 400], ease = "linear" }
+play = [
+  { gesture = "nod", at = 1 },
+  { gesture = "wave", at = 2.8 },
+  { gesture = "blink", at = 2.5 },
+  { gesture = "walk", at = 6.4, count = 4 },
+]
+
+[[shape]]
+prop = "kid"
+id = "kid-b"
+at = [1000, 400]
+scale = 1.25
+with = { shirt = "cobalt" }
+play = [
+  { gesture = "nod", at = 3 },
+  { gesture = "blink", at = 2.5, count = 3 },
+]
+
+[[go]]
+use = "kid-a"
+to = "wave"
+at = 2.0
+dur = 0.6
+ease = "back"
+
+[[go]]
+use = "kid-a"
+to = "hips"
+at = 4.4
+dur = 0.5
+
+[[go]]
+use = "kid-a"
+to = "rest"
+at = 5.6
+dur = 0.6
+
+[[go]]
+use = "kid-b"
+to = "hips"
+at = 1.5
+dur = 0.5
+
+# ---- the lolly, held at kid-a's right hand whatever the pose
+
+[group.lolly]
+at = [0, 0]
+tilt = 24
+frame = { at = "= at('kid-a/hand-right')" }
+
+[[shape]]
+kind = "line"
+id = "lolly-stick"
+in = "lolly"
+from = [0, 0]
+to = [0, -62]
+stroke = "line"
+stroke_width = 9
+core = "cream"
+core_width = 3
+cap = "round"
+
+[[shape]]
+kind = "disc"
+id = "lolly-candy"
+in = "lolly"
+at = [0, -80]
+size = 40
+color = "peony"
+stroke = "line"
+stroke_width = "line"
+edge = true

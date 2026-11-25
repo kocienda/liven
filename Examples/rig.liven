@@ -1,0 +1,116 @@
+size = [1280, 720]
+fps = 30
+end = 8
+
+[style]
+name = "tooled"
+
+# Rigged members (`props/rig-kid.toml`, `props/rig-folder.toml`): each says its parts, poses, gestures and slots
+# once, and every use is moved by name. Two kids in different poses, one nodding and one walking, one holding a
+# lolly at its right hand's socket; a folder that opens with a document in its inside.
+
+[[shape]]
+prop = "rig-kid"
+id = "kid-a"
+at = [260, 420]
+size = 300
+play = [
+  { gesture = "nod", at = 1.0 },
+  { gesture = "wave", at = 2.6 },
+  { gesture = "blink", at = 4.5 },
+]
+
+[[shape]]
+prop = "rig-kid"
+id = "kid-b"
+at = [560, 420]
+size = 300
+with = { shirt = "cobalt" }
+move = { at = 4.0, dur = 3.2, to = [780, 420], ease = "linear" }
+play = { gesture = "walk", at = 4.0, count = 4 }
+
+[[go]]
+use = "kid-a"
+to = "wave"
+at = 2.0
+dur = 0.6
+ease = "back"
+
+[[go]]
+use = "kid-a"
+to = "rest"
+at = 6.4
+dur = 0.6
+
+[[go]]
+use = "kid-b"
+to = "hips"
+at = 1.2
+dur = 0.5
+
+[[go]]
+use = "kid-b"
+to = "rest"
+at = 3.4
+dur = 0.5
+
+# ---- kid-a's lolly, at its right hand whatever the pose
+
+[group.lolly]
+at = [0, 0]
+tilt = 24
+scale = 0.69
+frame = { at = "= at('kid-a/hand-right')" }
+
+[[shape]]
+kind = "line"
+in = "lolly"
+from = [0, 0]
+to = [0, -62]
+stroke = "line"
+stroke_width = 9
+core = "cream"
+core_width = 3
+cap = "round"
+
+[[shape]]
+kind = "disc"
+in = "lolly"
+at = [0, -80]
+size = 40
+color = "peony"
+stroke = "line"
+stroke_width = "line"
+edge = true
+
+# ---- the folder, opening with a document in its inside
+
+[[shape]]
+prop = "rig-folder"
+id = "folder"
+at = [1070, 380]
+scale = 1.2
+play = { gesture = "take", at = 6.2 }
+
+[[go]]
+use = "folder"
+to = "open"
+at = 1.0
+dur = 0.7
+
+[[go]]
+use = "folder"
+to = "rest"
+at = 5.4
+dur = 0.6
+
+[[shape]]
+prop = "document"
+id = "letter"
+in = "folder/inside"
+at = [0, 0]
+size = 110
+move = [
+  { at = 1.2, dur = 0.7, to = [0, -80] },
+  { at = 5.4, dur = 0.6, to = [0, 0] },
+]

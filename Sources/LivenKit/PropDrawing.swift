@@ -28,7 +28,10 @@ import Foundation
 /// `text`, when given, is drawn in the place of the file's contents, as `loadDrawing(text:at:)` draws a scene's
 /// text: an editor draws an edit this way before it is saved. The prop's name is the file's, so its pictures are
 /// still found beside `url`.
-public func loadDrawing(prop url: URL, text: String? = nil, scene: URL? = nil, use: SceneFile.Address? = nil, style styleName: String? = nil, styles: URL? = nil, moves: URL? = nil, fonts: URL? = nil, behaviors: URL? = nil, bingo: URL? = nil, size useSize: Double? = nil, with given: [String: Any] = [:], bake: BakeExtent = .whole) throws -> Scene {
+///
+/// `pose`, when given, is one of the prop's `[pose.<name>]` or `rest`: the member is drawn standing in it, one
+/// frame with no acts, as a scene is drawn in a state. A name the prop has no pose of is refused, its poses listed.
+public func loadDrawing(prop url: URL, text: String? = nil, scene: URL? = nil, use: SceneFile.Address? = nil, style styleName: String? = nil, styles: URL? = nil, moves: URL? = nil, fonts: URL? = nil, behaviors: URL? = nil, bingo: URL? = nil, size useSize: Double? = nil, with given: [String: Any] = [:], pose: String? = nil, bake: BakeExtent = .whole) throws -> Scene {
     let name = url.deletingPathExtension().lastPathComponent
     let text = try text ?? String(contentsOf: url, encoding: .utf8)
 
@@ -125,7 +128,7 @@ public func loadDrawing(prop url: URL, text: String? = nil, scene: URL? = nil, u
         env.alone = (name, text)
         env.movesBeside = scene?.deletingLastPathComponent()
         env.sources = sources
-        return try Scene(Table(values, path: ""), env, bake: extent)
+        return try Scene(Table(values, path: ""), env, picture: pose, bake: extent)
     }
 
     // Once to see what the prop holds: where its shapes rest, and when its last act is over. A written `end` keeps

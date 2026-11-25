@@ -305,6 +305,51 @@ final class RenamingTests: XCTestCase {
         XCTAssertEqual(try String(contentsOf: scene, encoding: .utf8), text)
     }
 
+    /// A use whose prop has parts and poses: a go to one of its poses names the use, and a scene's thing put `in`
+    /// one of its parts names the use's part as `<use>/<part>`; both take the new name.
+    func testAUseIsRenamedWithItsGosAndThePartsThingsAreIn() throws {
+        try Data("""
+            [group.inside]
+            joint = [0, 0]
+
+            [pose.open]
+            inside = { tilt = 20 }
+
+            [[shape]]
+            kind = "rect"
+            size = [60, 40]
+            at = [0, 0]
+            in = "inside"
+
+            """.utf8).write(to: folder.appendingPathComponent("props/folder.toml"))
+        let text = """
+            size = [800, 600]
+            end = 2
+
+            [[go]]
+            use = "folder-b"
+            to = "open"
+            at = 1
+
+            [[shape]]
+            prop = "folder"
+            id = "folder-b"
+            at = [400, 300]
+
+            [[shape]]
+            kind = "disc"
+            size = 10
+            at = [0, 0]
+            in = "folder-b/inside"
+
+            """
+        try Data(text.utf8).write(to: scene)
+        let (file, step) = try renamed("shape[0]", to: "folder-red")
+        XCTAssertEqual(try String(contentsOf: scene, encoding: .utf8), text.replacingOccurrences(of: "folder-b", with: "folder-red"))
+        guard case .saved(_, _) = Editing.undo(step, on: file, check: draws) else { return XCTFail("not undone") }
+        XCTAssertEqual(try String(contentsOf: scene, encoding: .utf8), text)
+    }
+
     /// A thing named for a curve: its rename carries every reader that names it, and no `ease` that names the curve.
     func testARenameLeavesAnEasesCurveAlone() throws {
         let text = #"""

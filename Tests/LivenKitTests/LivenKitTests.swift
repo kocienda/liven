@@ -819,12 +819,15 @@ final class LivenKitTests: XCTestCase {
             .contains("`shape[0].with.lid` is not a param of the prop `lamp` (it has: glass, lit)"))
         XCTAssertTrue(message { _ = try self.staged(use, props: ["lamp": "[params]\nlit = 1\n" + shape + "color = \"$tint\"\n"]) }
             .contains("`prop lamp: shape[0].color` asks for `$tint`, which is not a param of the prop `lamp` (it has: lit)"))
-        // A prop's shape may name itself, its `id` its own in each use; where it stands belongs to the scene.
+        // A prop's shape may name itself, its `id` its own in each use; where it stands belongs to the scene, but
+        // for the part of its own rig it is `in`.
+        XCTAssertTrue(message { _ = try self.staged(use, props: ["lamp": shape + "on = \"x\"\n"]) }
+            .contains("`prop lamp: shape[0].on` is not a key here: a prop's shape cannot have `on`, `prop` or `tuck`"))
         XCTAssertTrue(message { _ = try self.staged(use, props: ["lamp": shape + "in = \"x\"\n"]) }
-            .contains("`prop lamp: shape[0].in` is not a key here: a prop's shape cannot have `in`, `on`, `prop` or `tuck`"))
+            .contains("`prop lamp: shape[0].in` names `x`, which is no part of the prop `lamp` (it has none)"))
         XCTAssertNoThrow(try self.staged(use, props: ["lamp": shape + "id = \"x\"\n"]))
         XCTAssertTrue(message { _ = try self.staged(use, props: ["lamp": "end = 2\n" + shape]) }
-            .contains("prop `lamp`: `end` is not a key here (known: about, bingo, form, height, label, lines, params, shape, template)"))
+            .contains("prop `lamp`: `end` is not a key here (known: about, bingo, form, gesture, group, height, label, lines, params, pose, shape, slot, template)"))
         XCTAssertTrue(message { _ = try self.staged(use + "kind = \"rect\"\n", props: ["lamp": shape]) }.contains("`shape[0].kind` is not a key here"))
         XCTAssertTrue(message { _ = try self.staged(use, props: ["lamp": shape + "radius = \"big\"\n"]) }.contains("`prop lamp: shape[0].radius`"))
         XCTAssertTrue(message { _ = try self.staged(use + "id = \"g\"\n[group.g]\nat = [0, 0]\n", props: ["lamp": shape]) }

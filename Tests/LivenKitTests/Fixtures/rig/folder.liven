@@ -1,0 +1,69 @@
+size = [1280, 720]
+fps = 30
+end = 7
+
+[style]
+name = "tooled"
+
+# Two rigged folders, each with a document in its inside, which rises as its flap opens and drops back as it shuts.
+# Each folder opens and shuts on its own, with no scene state for each pairing of the two.
+
+[[shape]]
+prop = "folder"
+id = "folder-a"
+at = [400, 420]
+scale = 1.4
+play = { gesture = "take", at = 4.35 }
+
+[[shape]]
+prop = "folder"
+id = "folder-b"
+at = [880, 420]
+scale = 1.4
+play = { gesture = "take", at = 5.75 }
+
+[[go]]
+use = "folder-a"
+to = "open"
+at = 1.0
+dur = 0.7
+
+[[go]]
+use = "folder-b"
+to = "open"
+at = 2.4
+dur = 0.7
+
+[[go]]
+use = "folder-a"
+to = "rest"
+at = 3.6
+dur = 0.6
+
+[[go]]
+use = "folder-b"
+to = "rest"
+at = 5.0
+dur = 0.6
+
+[[shape]]                      # drawn between folder-a's back and its flap
+prop = "document"
+id = "sheet-a"
+in = "folder-a/inside"
+at = [0, 0]
+size = 120
+move = [
+  { at = 1.2, dur = 0.7, to = [0, -90] },
+  { at = 3.6, dur = 0.6, to = [0, 0] },
+]
+
+[[shape]]
+prop = "document"
+id = "sheet-b"
+in = "folder-b/inside"
+at = [0, 0]
+size = 120
+move = [
+  { at = 2.6, dur = 0.7, to = [0, -90] },
+  { at = 5.0, dur = 0.6, to = [0, 0] },
+]

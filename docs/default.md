@@ -78,6 +78,15 @@ Titles are set in IBM Plex Sans Bold, the style's face. A scene may set a techni
 
 Each moving part is a separate shape or group with its pivot where it turns: a clock's hands at its center, a lock's shackle at its foot, a person's arm at the shoulder, a rocket's flame where it leaves the body, a folder's front at its hinge. Each carries an `id` that names it, so a scene's acts and formulas can reach it as `<use>/<id>`. The pieces-and-gaps manner makes this natural: a part that moves is already a piece of its own, parted from the rest by ground.
 
+A member that moves is rigged in its prop file: its parts, `[group.<name>]` each with the `joint` it turns about, its poses, its gestures and its slots (`docs/liven.md`, "Rigging a member"). A rigged member is drawn to these rules:
+
+1. Each part that moves is its own piece, never one path with another.
+2. A limb is a piece with round ends, or a piece that overlaps its neighbor at a round joint, so a turn opens no gap; the overlap is a rule of draw order as much as of shape.
+3. A face's brows, lids and mouth are single paths, so a pose morphs them.
+4. A part seen hinged from the front is drawn foreshortened, with few lines running across the fold, or its outline morphed by `d`.
+5. Default has no light edge: a part is told from what lies behind it as every piece is, by the gap of ground around it.
+6. The full form is rigged; the small and mark forms rest.
+
 ## What Default does not do
 
 - No outlines or strokes, and no light edge.

@@ -212,4 +212,38 @@ final class MeasuringTests: XCTestCase {
         XCTAssertNoThrow(try loadDrawing(text: clear, at: url))
         XCTAssertEqual(try made(1, "shape[6]", original), original)
     }
+
+    /// A shape in a part of a prop drawn alone is written in the prop's space, where the part's joint is too: a drag
+    /// and a typed place both land there, whatever the joint.
+    func testAShapeInAPartIsDraggedAndTypedInThePropsSpace() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("liven-measure-\(UUID().uuidString)/props")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder.deletingLastPathComponent()) }
+        let prop = folder.appendingPathComponent("kid.toml")
+        try Data("""
+        [group.arm]
+        joint = [40, -20]
+
+        [group.hand]
+        joint = [60, 10]
+        in = "arm"
+
+        [[shape]]
+        kind = "rect"
+        size = [20, 10]
+        at = [70, 20]
+        in = "hand"
+        """.utf8).write(to: prop)
+        let file = try SceneFile(contentsOf: prop)
+        let layout = try loadDrawing(prop: prop).layout(at: 0)
+        XCTAssertEqual(Measuring.reading(of: "shape[0]", in: layout, file: file)?.x, 70)
+        XCTAssertEqual(Measuring.reading(of: "shape[0]", in: layout, file: file)?.y, 20)
+        let edit = try Placing.edit(.move(dx: 10, dy: 5), of: ["shape[0]"], in: layout, file: file).get()
+        var moved = file
+        try edit.make(&moved)
+        XCTAssertEqual(moved.value(at: "shape[0].at") as? [Int], [80, 25])
+        var typed = file
+        try Measuring.set(.x, to: 90, of: "shape[0]", in: layout).make(&typed)
+        XCTAssertEqual(typed.value(at: "shape[0].at") as? [Int], [90, 20])
+    }
 }
