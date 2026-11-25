@@ -1,0 +1,66 @@
+# The Tooled cast by size: all twenty-one built-in members at 96 px (the full form, with its name), 48 px (the
+# small form) and 24 px (the mark), drawn from their shipped files. The candidate by default; today's look with
+# `--style tooled`:
+#   liven still tooled-ground/sizes.liven --out out/tooled-ground-sizes.png
+#   liven still tooled-ground/sizes.liven --style tooled --out out/tooled-ground-sizes-tooled.png
+
+size = [2600, 1100]
+
+[style]
+name = "styles/tooled-ground.toml"
+
+[data]
+cast = ["arrow", "check", "cross", "heart", "clock", "document", "folder",
+        "lock", "laptop", "code", "chip", "robot", "face", "baker",
+        "kid", "neighbor", "uncle", "cat", "dog", "rooster", "flamingo"]
+
+[template.caption]
+kind = "text"
+case = "upper"
+tracking = 160
+align = "left"
+color = "letter"
+size = [400, 18]
+
+[[shape]]
+kind = "text"
+text = "Tooled by size"
+align = "left"
+color = "letter"
+at = [110, 90]
+size = [1200, 64]
+
+[[shape]]
+like = "caption"
+text = "96 px  full"
+at = [110, 200]
+
+[[shape]]
+like = "caption"
+text = "48 px  small"
+at = [110, 780]
+
+[[shape]]
+like = "caption"
+text = "24 px  mark"
+at = [110, 960]
+
+# the full forms in two rows of eleven and ten, the names under them
+[[shape]]
+each = "cast"
+prop = "$item"
+label = true
+size = 96
+at = "= [180, 330] + grid(11, [222, 240])"
+
+[[shape]]
+each = "cast"
+prop = "$item"
+size = 48
+at = "= [140 + i * 112, 860]"
+
+[[shape]]
+each = "cast"
+prop = "$item"
+size = 24
+at = "= [140 + i * 112, 1020]"

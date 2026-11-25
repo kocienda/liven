@@ -1,0 +1,29 @@
+# The Tooled cast's full forms: all twenty-one built-in members at 240 px, each with its name, drawn from its
+# shipped file. The candidate by default; today's look with `--style tooled`:
+#   liven still tooled-ground/cast.liven --out out/tooled-ground-cast.png
+#   liven still tooled-ground/cast.liven --style tooled --out out/tooled-ground-cast-tooled.png
+
+size = [2600, 1420]
+
+[style]
+name = "styles/tooled-ground.toml"
+
+[data]
+cast = ["arrow", "check", "cross", "heart", "clock", "document", "folder",
+        "lock", "laptop", "code", "chip", "robot", "face", "baker",
+        "kid", "neighbor", "uncle", "cat", "dog", "rooster", "flamingo"]
+
+[[shape]]
+kind = "text"
+text = "Tooled, the cast"
+align = "left"
+color = "letter"
+at = [110, 90]
+size = [1200, 64]
+
+[[shape]]
+each = "cast"
+prop = "$item"
+label = true
+size = 240
+at = "= [280, 420] + grid(7, [340, 400])"

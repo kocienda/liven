@@ -1,0 +1,34 @@
+# The Tooled cast's people, large enough to judge skin, hair and clothes against the ground: the baker, the kid,
+# the neighbor and the uncle at 560 px, and the face at 360. The candidate by default; today's look with
+# `--style tooled`:
+#   liven still tooled-ground/people.liven --out out/tooled-ground-people.png
+#   liven still tooled-ground/people.liven --style tooled --out out/tooled-ground-people-tooled.png
+
+size = [2400, 1080]
+
+[style]
+name = "styles/tooled-ground.toml"
+
+[data]
+people = ["baker", "kid", "neighbor", "uncle"]
+
+[[shape]]
+kind = "text"
+text = "Tooled, the people"
+align = "left"
+color = "letter"
+at = [110, 90]
+size = [1200, 64]
+
+[[shape]]
+each = "people"
+prop = "$item"
+label = true
+size = 560
+at = "= [300 + i * 440, 560]"
+
+[[shape]]
+prop = "face"
+label = true
+size = 360
+at = [2040, 560]

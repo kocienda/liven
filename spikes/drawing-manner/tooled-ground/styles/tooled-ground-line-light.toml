@@ -1,0 +1,89 @@
+# tooled-ground-line-light — a variant of the candidate (`tooled-ground.toml`) with the cut `line` lightened
+# from the candidate's `#2a1708` to `#8a5a32`, for the open question of whether the cut changes color. Names
+# are in `letter` either way. Every other value is the candidate's.
+
+[ground]
+color = "#594831"
+pattern = "plain"
+
+# The candidate's palette, rebalanced for the dark ground, with the one value this variant moves. The roles
+# every shape and file names that have a paint of Tooled's are that paint, each dark tone the paint at 70%; the
+# rest keep `tug`'s.
+[palette]
+hide = "#d39a55"
+line = "#8a5a32"
+edge = "#b48c5a"
+letter = "#f6efe0"
+cobalt = "#4a78f0"
+barn = "#ec4a36"
+sun = "#ffd23c"
+leaf = "#3cbf6e"
+peony = "#f5a8c8"
+cream = "#fbf4e6"
+walnut = "#a65a2c"
+coal = "#1e1914"
+blue = "#4a78f0"
+blue-dark = "#3454a8"
+amber = "#ffd23c"
+amber-dark = "#b3932a"
+yellow = "#ffd23c"
+red = "#ec4a36"
+green = "#3cbf6e"
+pink = "#f5a8c8"
+white = "#fbf4e6"
+ink = "#1e1914"
+
+[shadow]
+alpha = 0.0
+
+[type]
+font = "IBMPlexSerif-Bold"
+
+# Tooled's hand at each height (`manner.md`, "Sizes"): the 6 px line at 240 px, thinning to 1 px at 24, the light
+# edge a little over half the line, offset by about half of it, and dimmer as the thing shrinks, each row's tone
+# a step below the shipped one.
+[drawing]
+height = 240.0
+line = 6.0
+detail = 4.0
+edge = 4.0
+edge_offset = [3.0, 3.5]
+edge_tone = 0.85
+wobble = 3.0
+
+[[drawing.size]]
+height = 96.0
+line = 4.0
+edge = 2.5
+edge_offset = [2.0, 2.5]
+edge_tone = 0.75
+
+[[drawing.size]]
+height = 48.0
+line = 1.5
+edge = 1.0
+edge_offset = [0.75, 1.0]
+edge_tone = 0.65
+
+[[drawing.size]]
+height = 24.0
+line = 1.0
+edge = 0.75
+edge_offset = [0.5, 0.75]
+edge_tone = 0.55
+
+# A use's label: its prop's `label` word, set in capitals, tracked wide and painted in `letter`, left out below 96
+# px, its type 19 px tall at 240 px and up and 10 px at 96, read linearly between.
+[label]
+case = "upper"
+tracking = 180
+color = "letter"
+least = 96
+
+[[label.size]]
+height = 240
+type = 19
+
+[[label.size]]
+height = 96
+type = 10

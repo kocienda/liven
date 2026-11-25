@@ -1,0 +1,89 @@
+# Tooled's wobble on the candidate ground: `Examples/wobble.liven` drawn through the spike's style, the
+# built-in cast in motion, each outline redrawn by a hand while its thing moves and true again at rest. The
+# candidate by default; today's look with `--style tooled`. A strip:
+#   liven still tooled-ground/motion.liven --strip 0,4.5,10 --out out/tooled-ground-motion.png
+#   liven still tooled-ground/motion.liven --strip 0,4.5,10 --style tooled --out out/tooled-ground-motion-tooled.png
+
+size = [1920, 1080]
+end = 6
+
+[style]
+name = "styles/tooled-ground.toml"
+
+[template.name]
+kind = "text"
+font = "IBMPlexSerif-Bold"
+color = "letter"
+size = [520, 64]
+
+# ---- the cast
+
+[[shape]]
+prop = "rooster"
+id = "rooster"
+size = 240
+at = [330, 360]
+fly = { land = 1.4, from = [-700, -120], flight = 1.2 }
+
+[[shape]]
+prop = "dog"
+id = "dog"
+size = 200
+at = [780, 360]
+accent = { move = "wiggle", at = 1.0, dur = 1.2, amount = 10, count = 4 }
+
+[[shape]]
+prop = "arrow"
+id = "arrow"
+size = 160
+at = [1180, 360]
+move = { at = 1.2, dur = 1.6, tilt = 360 }
+
+[[shape]]
+prop = "cat"
+id = "cat"
+size = 200
+at = [1580, 360]
+enter = { move = "drop", at = 2.0, dur = 0.9 }
+
+# ---- plain shapes drawn in the manner
+
+[[shape]]
+id = "card"
+kind = "rect"
+at = [260, 660]
+size = [180, 120]
+radius = 18
+color = "cobalt"
+stroke = "line"
+stroke_width = "line"
+edge = true
+move = { at = 1.6, dur = 1.8, to = [900, 660] }
+
+[[shape]]
+id = "ball"
+kind = "disc"
+at = [1660, 660]
+size = 120
+color = "sun"
+stroke = "line"
+stroke_width = "line"
+edge = true
+move = { at = 1.8, dur = 1.8, to = [1100, 660] }
+
+# ---- two names: the upper wobbles, the lower is kept true
+
+[[shape]]
+like = "name"
+id = "redrawn"
+text = "redrawn by hand"
+at = [-300, 860]
+move = { at = 2.2, dur = 2.0, to = [960, 860] }
+
+[[shape]]
+like = "name"
+id = "true"
+text = "kept true"
+at = [2220, 960]
+wobble = false
+move = { at = 2.2, dur = 2.0, to = [960, 960] }
