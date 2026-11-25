@@ -508,7 +508,8 @@ public enum ClaudeCode {
         temporary.appendingPathComponent("Liven", isDirectory: true).appendingPathComponent(session.uuidString.lowercased(), isDirectory: true)
     }
 
-    /// Removes every session's frames: the app does so when it quits.
+    /// Removes every session's frames, those of any other Liven running among them: nothing in the app calls it, since
+    /// a quitting app discards its own documents' sessions alone (`Document.discardPictures`).
     public static func discardAllPictures(in temporary: URL = FileManager.default.temporaryDirectory) {
         try? FileManager.default.removeItem(at: temporary.appendingPathComponent("Liven", isDirectory: true))
     }

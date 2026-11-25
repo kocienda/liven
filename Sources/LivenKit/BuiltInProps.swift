@@ -4,7 +4,7 @@ import Foundation
 /// read by the same reader. They are text rather than Swift so that a member is data wherever it comes from, and so
 /// each is an example a prop is written from. A scene's use names one by name; a prop of that name beside the scene
 /// wins over it (`Props.expand`). Each is drawn in the Carved manner (`docs/carved.md`) and names Carved's colors,
-/// which a scene whose style lacks them borrows (`Style.borrowCarved`). Each carries its `label`, the word a use with
+/// which every style has under its own (`Style.borrowed`). Each carries its `label`, the word a use with
 /// `label = true` draws under it.
 public enum BuiltInProps {
     /// The members by name.
@@ -37,6 +37,25 @@ public enum BuiltInProps {
 
     /// The text of the member named `name`; nil for a name no member has.
     public static func text(_ name: String) -> String? { all[name] }
+
+    /// Where a member's stand-in file is: a folder that is never on disk, so nothing is found beside it. A member
+    /// has no file, and whatever lists props by file names one by its stand-in; the engine's own readers of a prop
+    /// file, `PropFile(contentsOf:)` and `loadDrawing(prop:)`, read a stand-in as the member's text, so a caller
+    /// handed a prop's file need not know which kind it holds.
+    public static let standIns = URL(fileURLWithPath: "/Liven Built In/props", isDirectory: true)
+
+    /// The stand-in file of the member named `name`.
+    public static func file(named name: String) -> URL { standIns.appendingPathComponent(name).appendingPathExtension("toml") }
+
+    /// The member a stand-in file is of; nil for any other file.
+    public static func name(of file: URL) -> String? {
+        guard file.deletingLastPathComponent().standardizedFileURL.path == standIns.standardizedFileURL.path else { return nil }
+        let name = file.deletingPathExtension().lastPathComponent
+        return all[name] == nil ? nil : name
+    }
+
+    /// A member's text, from its stand-in file; nil for any other file.
+    public static func text(of file: URL) -> String? { name(of: file).flatMap(text) }
 
     static let document = """
         about = "a document in the Carved manner: a cream page with a bare folded corner, three lines of writing cut into it and a barn-red seal"

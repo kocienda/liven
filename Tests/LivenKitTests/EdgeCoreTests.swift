@@ -101,11 +101,16 @@ final class EdgeCoreTests: XCTestCase {
         XCTAssertTrue((30...225).contains(green), "faded edge \(fading)")
     }
 
-    func testAStyleWithNoEdgeColorRefusesEdge() {
+    /// Carved's colors stand under every style's own, so a style that names no `edge` draws the light edge in
+    /// Carved's for its ground. (Before, such a style refused `edge = true`; the rule was reversed so that a thing
+    /// drawn in the manner loads in any look.)
+    func testAStyleWithNoEdgeColorDrawsCarvedsEdge() throws {
         let tug = "size = [400, 300]\n"
         XCTAssertTrue(message { _ = try self.scene(self.disc(edge: false).replacingOccurrences(of: "stroke = \"line\"", with: "stroke = \"ink\""), style: tug) }.isEmpty)
-        let refusal = message { _ = try self.scene(self.disc(edge: true).replacingOccurrences(of: "stroke = \"line\"", with: "stroke = \"ink\""), style: tug) }
-        XCTAssertTrue(refusal.contains("no color `edge`"), refusal)
+        let edged = try scene(disc(edge: true).replacingOccurrences(of: "stroke = \"line\"", with: "stroke = \"ink\""), style: tug)
+        XCTAssertNil(edged.env.style.palette["edge"], "the style's own palette has none")
+        let night = Style.lightness(edged.env.style.ground.color) < 0.5
+        XCTAssertEqual(try edged.env.style.hex("edge"), night ? "#9a7448" : "#f7dcaa")
     }
 
     private func tube(_ keys: String) -> String {

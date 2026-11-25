@@ -194,9 +194,23 @@ public struct Style {
     public var drawing = Drawing()
     /// The blends a `path`, `rect` or `disc` may name as its `color` or `stroke`, by name: `[gradient.<name>]`.
     public var gradients: [String: Gradient] = [:]
-    /// The colors a built-in prop brings where the style lacks them: Carved's, by role, each a role this style's
-    /// palette does not have. A role is looked up in `palette` first and here after it; a style's own wins.
-    public internal(set) var borrowed: [String: String] = [:]
+    /// The colors every style has under its own: Carved's, by role, each a role this style's palette does not have.
+    /// A role is looked up in `palette` first and here after it, so a thing drawn in Carved's colors, a built-in
+    /// member or a prop of the user's own, loads and looks right in any look, and a style's own color wins.
+    /// `letter` and `edge` are the day's on a light ground and the night's on a dark one.
+    public var borrowed: [String: String] {
+        (night ? Style.carvedNightRoles : Style.carvedDayRoles).filter { palette[$0.key] == nil }
+    }
+
+    /// Whether the ground is a dark one, which takes the night's `letter` and `edge`.
+    private var night: Bool { Style.lightness(ground.color) < 0.5 }
+    private static let carvedDayRoles = carvedPalette(night: false).compactMapValues { $0 as? String }
+    private static let carvedNightRoles = carvedPalette(night: true).compactMapValues { $0 as? String }
+
+    /// Carved's color for `role`, as this style's ground takes it; nil for a role Carved has none of.
+    private func carved(_ role: String) -> String? {
+        (night ? Style.carvedNightRoles : Style.carvedDayRoles)[role]
+    }
 
     public init() {}
 
@@ -258,23 +272,14 @@ public struct Style {
     /// The color a scene asked for: a palette role, or "#rrggbb" written out.
     public func hex(_ role: String) throws -> String {
         if role.hasPrefix("#") { return role }
-        guard let h = palette[role] ?? borrowed[role] else {
+        guard let h = palette[role] ?? carved(role) else {
             throw LivenError("no color `\(role)` in the palette of style `\(name)` (it has: \(palette.keys.sorted().joined(separator: ", ")))")
         }
         return h
     }
 
-    /// Whether `role` names a color here: the palette's, or one a built-in prop brought.
-    public func has(_ role: String) -> Bool { palette[role] != nil || borrowed[role] != nil }
-
-    /// Carved's colors laid under this style, for a built-in prop drawn in it: each role of Carved's palette the
-    /// palette lacks is borrowed, so a member loads and looks right in any look. `letter` and `edge` are the day's on
-    /// a light ground and the night's on a dark one.
-    mutating func borrowCarved() {
-        for (role, value) in Style.carvedPalette(night: Style.lightness(ground.color) < 0.5) where palette[role] == nil {
-            borrowed[role] = value as? String
-        }
-    }
+    /// Whether `role` names a color here: the palette's, or one of Carved's under it.
+    public func has(_ role: String) -> Bool { palette[role] != nil || carved(role) != nil }
 
     /// How light a color written as hex is, from 0 to 1, by the eye's weights; a color that is not hex is 0.
     public static func lightness(_ hex: String) -> Double {
@@ -288,7 +293,7 @@ public struct Style {
 
     /// The darker tone that goes with a role: `<role>-dark` from the palette, or the role at 70%.
     public func dark(_ role: String) throws -> String {
-        if let h = palette["\(role)-dark"] ?? borrowed["\(role)-dark"] { return h }
+        if let h = palette["\(role)-dark"] ?? carved("\(role)-dark") { return h }
         let digits = try hex(role).dropFirst()
         let v = UInt32(digits.prefix(6), radix: 16) ?? 0
         let c = [(v >> 16) & 255, (v >> 8) & 255, v & 255].map { Int(Double($0) * 0.7) }

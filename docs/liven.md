@@ -210,7 +210,7 @@ key and draws nothing by it.
 ```toml
 twin       the name of the style's other half, which the app switches to (optional)
 [ground]   color, line, pattern (grid | dots | plain | none), pitch, line_alpha, line_width, to (a second color: a gradient)
-[palette]  <role> = "#rrggbb"; "<role>-dark" is the tone a page's folded corner takes
+[palette]  <role> = "#rrggbb"; "<role>-dark" is the tone a page's folded corner takes; Carved's roles stand under every palette
 [shadow]   dy, blur, alpha
 [motion]   flight, tuck, clear, move (seconds), spin (the take-off tilt, in resting tilts)
 [type]     font (a face's PostScript name; IBM Plex Sans Bold by default, `system` for Apple's system bold)
@@ -273,9 +273,13 @@ its widths is under "Props".
 `wobble` is a hand's redrawing, in motion only. While a thing moves, turns
 or scales, every outline it draws, its light edge and its core with it, is
 bent by up to `wobble` pixels, the more the faster it goes, and redrawn about
-eight times a second, held between. At rest the outline is true. The bend is
+eight times a second, held between. At rest the outline is true. A long
+side bends along its length, a `rect`'s or a `line`'s as a path's does: an
+outline is cut into pieces no longer than 16 px before it is bent. The bend is
 worked out from the frame's time alone, so a scene draws the same on every
-render. It is one value of the look, stated at `height` and scaled as a line
+render, and each shape's bend is its own by its `id`, or with none by the
+group or prop use it is in and its place there, so a shape added elsewhere in
+the file leaves it as it was. It is one value of the look, stated at `height` and scaled as a line
 is, so a row takes none. `carved` and `carved-night` set 3; every other
 built-in look sets 0, which is none.
 
@@ -1090,20 +1094,21 @@ at its `height`, a `[form.small]` for 48 px and a `[form.mark]` for 24
 ("A prop's sizes"), and the glyphs are the examples a new sign or emoji is
 made from.
 
-A built-in member draws in any style. Where a scene uses one and its style
-lacks a color the member names, the scene borrows that role from Carved's
-palette, beside the style's own rather than in it, so the member loads and
-looks right in a `liven` or `tug` scene; a role the style does define wins.
-The borrowed `letter` and `edge` are the night's on a dark ground and the
-day's on a light one. The borrow is the scene's: a shape of your own naming
-`cobalt` in a scene that uses a built-in member draws, and in a scene with
-none it is refused as any color the palette lacks is.
+A thing drawn in Carved's colors draws in any style: a built-in member, a
+prop of your own, a copy of a built-in you have changed, or a shape in the
+scene. Carved's roles (`hide`, `line`, `edge`, `letter`, `cobalt`, `barn`,
+`sun`, `leaf`, `peony`, `cream`, `walnut`, `coal`) stand under every style's
+palette, beside the style's own rather than in it: a role the style lacks is
+read from Carved's, and a role the style does define wins. The borrowed
+`letter` and `edge` are the night's on a dark ground and the day's on a
+light one. A color neither the style nor Carved has is refused as ever.
 
 **A member's name.** A prop may carry a top-level `label`, the word it is
 known by (the built-ins carry theirs, `label = "clock"`), and a
 use asks for it with `label = true`: the word is drawn in capitals, tracked
 wide, in the style's face and its `letter` color, centered under the lowest
-point the prop's shapes reach. It is 19 px tall at a use 240 px tall and
+point the prop's shapes reach at rest: a path's lowest point, a line's lower
+end and any other shape's box, each as its `tilt` turns it. It is 19 px tall at a use 240 px tall and
 up, 10 px at 96, read linearly between, and left out below 96, where it
 could not be read. A use that does not ask draws no name; a prop with no
 `label` has none to draw, and `label = true` on it is refused.
@@ -1246,7 +1251,12 @@ size = 48                 # the small form, at its own height
 ```
 
 The use's height is its `size`; with none, a prop that states `height` and
-a use with a one-number `scale` is `height × scale` tall. The form drawn is
+a use with a one-number `scale` is `height × scale` tall. A use inside a
+group is drawn at that height times the group's `scale` as the file writes
+it, and so on up through every group it is in (a two-number scale counts as
+the one scale of the same area; a group's `fit` and a scale its acts reach
+count as 1), and that height in the frame is the one that chooses the form,
+sheds by `shed_below` and sizes a name. The form drawn is
 the one with the smallest `under` above that height, or the full form where
 none is; the use's scale is then its height over the form's `height` (a
 `scale` chooses a smaller form by the full form's height, and is turned into
@@ -2466,9 +2476,9 @@ or at the shape's own stroke width where it has no fill (an open line), with
 the shape's cap and join, clipped as the shape is, faded with it and cut to
 what its `draw` has revealed. Each edge in a group or prop use is drawn just
 before that group's first shape, so no edge lies over a neighboring part,
-and the light falls from one side however the thing is turned. A shape with
-an `edge` needs the role `edge` in the palette, which the Carved styles
-give; `liven check` refuses one the palette lacks. A `core` needs a stroke
+and the light falls from one side however the thing is turned. An `edge`
+is drawn in the role `edge`: the style's own, or Carved's under it, the
+day's on a light ground and the night's on a dark one. A `core` needs a stroke
 (`liven check` refuses one on a shape with none), and a `core_width` at or
 above the stroke's.
 

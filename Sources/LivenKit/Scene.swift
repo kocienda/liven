@@ -258,6 +258,10 @@ public final class Scene: Drawing {
     private(set) var wobbleThing: [Int: Target] = [:]
     /// Per thing a hand redraws, every shape under it, hidden or not, whose motion sets how far its outlines stray.
     private(set) var wobbleMembers: [Target: [Int]] = [:]
+    /// Per shape, the number its hand is seeded by, which stays the same while the file is edited round it: its
+    /// `id` where it has one, else the name of the group or prop use it is in and its place among that group's
+    /// shapes, else its place in the file.
+    private(set) var wobbleSeed: [Int: Double] = [:]
     /// The simulation as far as it is worked out, read through `store` under `storeLock`.
     var published: SimulationStore?
     let storeLock = NSLock()
@@ -712,7 +716,8 @@ public final class Scene: Drawing {
         // A prop's use becomes a group and the prop's shapes, where the use stood.
         // A file read through Bingo's pass has its `each` copied out there: what it gives is what is read.
         let written = try read.map { $0.shapes } ?? t.tables("shape")
-        let expanded = try Props.expand(written, copies: read?.copies ?? [], env: env, beats: beats)
+        let ownGroups = try read.map { $0.groups.mapValues(\.values) } ?? (t.table("group")?.values.compactMapValues { $0 as? [String: Any] } ?? [:])
+        let expanded = try Props.expand(written, copies: read?.copies ?? [], groups: ownGroups, env: env, beats: beats)
 
         // The groups, in name order (those written under `[group]` and those the props' uses made), and then
         // which is in which.
@@ -1256,6 +1261,24 @@ public final class Scene: Drawing {
                     up = groups[g].parent
                 }
                 wobbleThing[n] = thing
+            }
+            // A seed from a name, by FNV-1a, the same on every machine and run; 32 bits, so a rank beside it is exact.
+            func named(_ name: String) -> Double {
+                var h: UInt32 = 2_166_136_261
+                for byte in name.utf8 { h = (h ^ UInt32(byte)) &* 16_777_619 }
+                return Double(h)
+            }
+            let idOf = Dictionary(ids.map { ($0.value, $0.key) }, uniquingKeysWith: { a, _ in a })
+            var ranks: [Int: Int] = [:]
+            for n in actors.indices {
+                if let id = idOf[n] {
+                    wobbleSeed[n] = named(id)
+                } else if let g = actors[n].parent {
+                    ranks[g, default: 0] += 1
+                    wobbleSeed[n] = named(groups[g].name) * 4096 + Double(ranks[g]!)
+                } else {
+                    wobbleSeed[n] = Double(n)
+                }
             }
             for thing in Set(wobbleThing.values) {
                 switch thing {
@@ -1993,14 +2016,14 @@ public final class Scene: Drawing {
         let value = env.style.drawing.wobble
         guard value > 0, actors[n].shape is Outlined, let thing = wobbleThing[n], actors[n].wobble, !above(actors[n]).contains(where: { !groups[$0].wobble }) else { return nil }
         let step = Wobble.step(at: t, fps: env.fps)
-        guard let (p, _) = framePose(actors[n], t) else { return Wobble(amplitude: 0, seed: Double(n), step: Double(step)) }
+        guard let (p, _) = framePose(actors[n], t) else { return Wobble(amplitude: 0, seed: wobbleSeed[n] ?? Double(n), step: Double(step)) }
         let key = WobbleMemo.Key(thing: thing, t: t)
         let amount: Double
         if let kept = memo?.amounts[key] { amount = kept } else {
             amount = wobbleAmount(thing, at: t)
             memo?.amounts[key] = amount
         }
-        return Wobble(amplitude: amount == 0 ? 0 : value * amount * lineScale(actors[n], p, t).handed, seed: Double(n), step: Double(step))
+        return Wobble(amplitude: amount == 0 ? 0 : value * amount * lineScale(actors[n], p, t).handed, seed: wobbleSeed[n] ?? Double(n), step: Double(step))
     }
 
     /// How much a thing is moving at `t`, from 0 to 1: the briskest of its shapes' speed, turn and change of size

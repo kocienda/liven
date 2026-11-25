@@ -97,10 +97,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if NSApp.appearance?.name != wanted?.name { NSApp.appearance = wanted }
     }
 
-    /// Each open scene's transcript is kept, its pictures copied in; then the frames sent with prompts go with the app.
+    /// Each open scene's transcript is kept, its pictures copied in; then the frames its own prompts were sent with
+    /// go with the app. Only this app's sessions are discarded: another Liven running beside it keeps its own, whose
+    /// assistant may be drawing into them now.
     func applicationWillTerminate(_ note: Notification) {
-        for case let document as Document in NSDocumentController.shared.documents { document.keepTranscript() }
-        ClaudeCode.discardAllPictures()
+        for case let document as Document in NSDocumentController.shared.documents {
+            document.keepTranscript()
+            document.discardPictures()
+        }
     }
 
     /// Launched with no file to open: it asks for a scene to open (File ▸ New is beside it, under its own panel).

@@ -38,7 +38,8 @@ public struct PropFile {
             throw LivenError("\(url.lastPathComponent) is not a prop: a prop is `<name>.toml`, its name with no dot")
         }
         let text: String
-        do { text = try String(contentsOf: url, encoding: .utf8) } catch { throw LivenError("prop `\(name)` (\(url.path)): \(error)") }
+        // A built-in member's stand-in file is read as the member's text.
+        do { text = try BuiltInProps.text(of: url) ?? String(contentsOf: url, encoding: .utf8) } catch { throw LivenError("prop `\(name)` (\(url.path)): \(error)") }
         try self.init(name: name, text: text, at: url.path)
     }
 
@@ -242,7 +243,10 @@ enum Props {
     /// `beats` are the scene's, which a prop's formulas may name whether or not the scene itself uses Bingo.
     /// `copies` is beside `shapes` (or empty, for none): which copy each is of its own `each`, which the scene's
     /// pass has already copied out, so a use's copies arrive here as uses of their own.
-    static func expand(_ shapes: [Table], copies: [SceneLayout.Copy?] = [], env: Env, beats: [String: Double] = [:]) throws -> Expanded {
+    ///
+    /// `groups` are the scene's own groups by name, as written: a use inside one that is scaled is drawn that much
+    /// smaller or larger, which counts toward the height that chooses its form.
+    static func expand(_ shapes: [Table], copies: [SceneLayout.Copy?] = [], groups: [String: [String: Any]] = [:], env: Env, beats: [String: Double] = [:]) throws -> Expanded {
         var out = Expanded()
         let copies = copies.isEmpty ? shapes.map { _ in nil } : copies
         guard shapes.contains(where: { $0.has("prop") }) else {
@@ -275,16 +279,12 @@ enum Props {
                 let text: String
                 if let alone = env.alone, alone.name == name {
                     text = alone.text
-                    // A member drawn alone as Liven carries it brings Carved's colors as its use in a scene does.
-                    if BuiltInProps.text(name) == alone.text { env.style.borrowCarved() }
                 } else if let read = try? String(contentsOf: url, encoding: .utf8) {
                     text = read
                     env.sources.append(url)
                 } else if let builtIn = BuiltInProps.text(name) {
-                    // The scene's own of the name wins; with none, the member Liven carries, in Carved's colors
-                    // where the scene's style has none of its own.
+                    // The scene's own of the name wins; with none, the member Liven carries.
                     text = builtIn
-                    env.style.borrowCarved()
                 } else {
                     throw LivenError("\(use.here("prop")): no prop `\(name)` (looked for \(url.path), and among the built-in props: \(BuiltInProps.names.joined(separator: ", ")))")
                 }
@@ -380,9 +380,9 @@ enum Props {
             }
             if group.contains(".") { throw LivenError("\(use.here("id")) cannot have a dot, which `on` reads as the start of a part") }
             if out.groups[group] != nil { throw LivenError("\(use.here("id")): `\(group)` is already a group's name or another shape's `id`") }
-            // The height the use is drawn at, where the scene says it: its `size`, or a prop's `height` times a
-            // use's one-number `scale`. It chooses the form, among those whose `under` is above it the one with the
-            // smallest; none, the full form.
+            // The height the use is drawn at in the frame, where the scene says it: its `size`, or a prop's `height`
+            // times a use's one-number `scale`, times the scale of every group it is in as each stands at rest. It
+            // chooses the form, among those whose `under` is above it the one with the smallest; none, the full form.
             let propHeight = Table.double(files[name]!["height"])
             let size = try use.number("size")
             if let size {
@@ -395,15 +395,17 @@ enum Props {
                 }
             }
             let written = Table.double(use.values["scale"])
-            let drawnHeight = size ?? propHeight.flatMap { h in written.map { abs(h * $0) } }
+            let outer = Props.outerScale(of: use.values, in: groups)
+            let own = size ?? propHeight.flatMap { h in (written ?? (outer == 1 ? nil : 1)).map { abs(h * $0) } }
+            let drawnHeight = own.map { $0 * outer }
             let form = try drawnHeight.flatMap { h in try PropFile.forms(files[name]!, name: name).filter { $0.under > h }.min { $0.under < $1.under } }
             let designHeight = form?.height ?? propHeight
             var groupValues = use.values.filter { Scene.groupKeys.contains($0.key) }
             // The scale the use is drawn at, from the height it asks for over the height its form is designed at.
             if let size, let designHeight {
                 groupValues["scale"] = size / designHeight
-            } else if let form, let written, let propHeight {
-                groupValues["scale"] = written * propHeight / form.height
+            } else if let form, let propHeight {
+                groupValues["scale"] = (written ?? 1) * propHeight / form.height
             }
             out.groups[group] = Table(groupValues, path: use.path, written: use.written)
             out.props[group] = name
@@ -529,7 +531,7 @@ enum Props {
                     throw LivenError("\(use.here("label")): the prop `\(name)` carries no `label`, the word a use's `label = true` draws")
                 }
                 if drawnHeight.map({ $0 >= Props.labelLeast }) ?? true {
-                    let scale = Table.double(groupValues["scale"]).map(abs) ?? 1
+                    let scale = (Table.double(groupValues["scale"]).map(abs) ?? 1) * outer
                     out.shapes.append(Table(Props.label(word, drawn: drawnHeight, scale: scale, below: kept.map(\.values), style: env.style, group: group),
                                             path: "\(use.path).label"))
                     out.indices.append(nil)
@@ -544,6 +546,62 @@ enum Props {
     /// The least height a use's label is drawn at: below it a member's name is too small to read, so it is left out.
     static let labelLeast = 96.0
 
+    /// How many times its written size a thing is drawn for the groups it is in: the product of the scales of the
+    /// scene's groups up its `in` chain, as each is written, a two-number scale counting as the scale of the same
+    /// area. A group sized by `fit`, or scaled by its acts, counts 1: only what the file says at rest is read.
+    static func outerScale(of values: [String: Any], in groups: [String: [String: Any]]) -> Double {
+        var k = 1.0, up = values["in"] as? String, seen: Set<String> = []
+        while let name = up, let g = groups[name], seen.insert(name).inserted {
+            if let one = Table.double(g["scale"]) {
+                k *= abs(one)
+            } else if let two = g["scale"] as? [Any], two.count == 2, let a = Table.double(two[0]), let b = Table.double(two[1]) {
+                k *= abs(a * b).squareRoot()
+            }
+            up = g["in"] as? String
+        }
+        return k > 0 ? k : 1
+    }
+
+    /// The lowest point a shape of a prop reaches at rest, in the prop's space, from what it writes: a line's lower
+    /// end, a path's lowest anchor or handle, and any other shape's box, each turned by its `tilt`. Nil for a shape
+    /// that says too little to place, as one built by `op` does.
+    static func lowest(_ s: [String: Any]) -> Double? {
+        func pair(_ v: Any?) -> (Double, Double)? {
+            guard let p = v as? [Any], p.count == 2, let a = Table.double(p[0]), let b = Table.double(p[1]) else { return nil }
+            return (a, b)
+        }
+        let reach = (Table.double(s["stroke_width"]) ?? 0) / 2
+        if s["kind"] as? String == "line" {
+            guard let from = pair(s["from"]), let to = pair(s["to"]) else { return nil }
+            return max(from.1, to.1) + reach
+        }
+        guard let (w, h) = pair(s["size"]) ?? Table.double(s["size"]).map({ ($0, $0) }) else { return nil }
+        let center: (Double, Double)
+        if let at = pair(s["at"]) { center = at } else if let c = pair(s["corner"]) { center = (c.0 + w / 2, c.1 + h / 2) } else { return nil }
+        let r = (Table.double(s["tilt"]) ?? 0) * .pi / 180
+        /// A point of the shape's box, about its center, in the prop's space: how far down it stands.
+        func down(_ x: Double, _ y: Double) -> Double { center.1 + x * sin(r) + y * cos(r) }
+        // A path's own points, mapped from its box to its size: the lowest a control or an end reaches.
+        if s["kind"] as? String == "path", let d = s["d"] as? String, let path = try? PathData(parsing: d) {
+            let (bw, bh) = pair(s["box"]) ?? (w, h)
+            guard bw > 0, bh > 0 else { return nil }
+            var low = -Double.infinity
+            func take(_ p: CGPoint) { low = max(low, down((Double(p.x) - bw / 2) * w / bw, (Double(p.y) - bh / 2) * h / bh)) }
+            for sub in path.subpaths {
+                take(sub.start)
+                for seg in sub.segments {
+                    switch seg {
+                    case .line(let p): take(p)
+                    case .quad(let c, let p): take(c); take(p)
+                    case .cubic(let c1, let c2, let p): take(c1); take(c2); take(p)
+                    }
+                }
+            }
+            if low.isFinite { return low }
+        }
+        return [(-1.0, -1.0), (1, -1), (1, 1), (-1, 1)].map { down($0.0 * w / 2, $0.1 * h / 2) }.max()
+    }
+
     /// A use's label: the prop's word in capitals, tracked wide, in `letter`, centered under the lowest point its
     /// shapes reach: a path's lowest point, and any other shape's box. Its type is 19 px tall in the frame at 240 px
     /// and up and 10 px at 96, read linearly between (`docs/carved.md`, "Sizes"), stands its own height below that
@@ -553,34 +611,9 @@ enum Props {
         let px = h >= 240 ? 19 : h <= 96 ? 10 : 10 + 9 * (h - 96) / 144
         let tall = px / max(scale, 0.0001)
         var bottom = 0.0
-        for s in shapes {
-            guard let at = s["at"] as? [Any], at.count == 2, let y = Table.double(at[1]) else { continue }
-            let size = s["size"] as? [Any]
-            let tall = size.flatMap { $0.count == 2 ? Table.double($0[1]) : nil } ?? Table.double(s["size"]) ?? 0
-            // A path's own points, mapped from its box to its size: the lowest a control or an end reaches.
-            if s["kind"] as? String == "path", let d = s["d"] as? String, let path = try? PathData(parsing: d),
-               let box = s["box"] as? [Any], box.count == 2, let boxTall = Table.double(box[1]), boxTall > 0 {
-                var low = -Double.infinity
-                for sub in path.subpaths {
-                    low = max(low, Double(sub.start.y))
-                    for seg in sub.segments {
-                        switch seg {
-                        case .line(let p): low = max(low, Double(p.y))
-                        case .quad(let c, let p): low = max(low, Double(c.y), Double(p.y))
-                        case .cubic(let c1, let c2, let p): low = max(low, Double(c1.y), Double(c2.y), Double(p.y))
-                        }
-                    }
-                }
-                if low.isFinite {
-                    bottom = max(bottom, y + (low - boxTall / 2) * tall / boxTall)
-                    continue
-                }
-            }
-            bottom = max(bottom, y + tall / 2)
-        }
-        // The day's brown or the night's cream, from the palette or the colors a built-in brought; a style with
-        // neither names its letters in its own ink or white, whichever reads on its ground.
-        let color = style.has("letter") ? "letter" : Style.lightness(style.ground.color) < 0.5 ? "white" : "ink"
+        for s in shapes { bottom = max(bottom, Props.lowest(s) ?? 0) }
+        // The day's brown or the night's cream: the style's own `letter`, or Carved's under it.
+        let color = "letter"
         return ["kind": "text", "text": word.uppercased(), "color": color, "tracking": 180, "in": group,
                 "at": [0, bottom + tall + tall / 2], "size": [tall * 24, tall]]
     }

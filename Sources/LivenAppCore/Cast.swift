@@ -121,21 +121,18 @@ public enum Cast {
 
     // MARK: Built In
 
-    /// Where a built-in prop's stand-in file is: a folder that is never on disk, so nothing is found beside it.
-    public static let builtInFolder = URL(fileURLWithPath: "/Liven Built In/props", isDirectory: true)
+    /// Where a built-in prop's stand-in file is: the engine's (`BuiltInProps.standIns`), whose own readers of a prop
+    /// file read a stand-in as the member's text.
+    public static let builtInFolder = BuiltInProps.standIns
 
     /// The stand-in file of the built-in prop named `name`.
-    public static func builtInFile(named name: String) -> URL { builtInFolder.appendingPathComponent(name).appendingPathExtension("toml") }
+    public static func builtInFile(named name: String) -> URL { BuiltInProps.file(named: name) }
 
     /// The built-in prop a stand-in file is of; nil for any other file.
-    public static func builtInName(of file: URL) -> String? {
-        guard file.deletingLastPathComponent().standardizedFileURL.path == builtInFolder.standardizedFileURL.path else { return nil }
-        let name = file.deletingPathExtension().lastPathComponent
-        return BuiltInProps.text(name) == nil ? nil : name
-    }
+    public static func builtInName(of file: URL) -> String? { BuiltInProps.name(of: file) }
 
     /// A built-in prop's text, from its stand-in file; nil for any other file.
-    public static func builtInText(of file: URL) -> String? { builtInName(of: file).flatMap(BuiltInProps.text) }
+    public static func builtInText(of file: URL) -> String? { BuiltInProps.text(of: file) }
 
     /// "Built In": the props Liven carries, by name, less those `scene` has a prop of its own of the same name for,
     /// which is the one its uses draw.
@@ -214,11 +211,7 @@ public enum Cast {
         let about: String?
         switch member.kind {
         case .prop:
-            if let text = builtInText(of: member.file) {
-                about = (try? PropFile(name: member.name, text: text))?.about
-            } else {
-                about = (try? PropFile(contentsOf: member.file))?.about
-            }
+            about = (try? PropFile(contentsOf: member.file))?.about
         case .picture, .font: about = (try? SceneFile(contentsOf: member.noteFile))?.value(at: "about") as? String
         }
         return about.flatMap(tidy)

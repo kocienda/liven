@@ -1053,14 +1053,20 @@ final class Document: NSDocument {
         return super.validateMenuItem(item)
     }
 
+    /// Removes the frames this document's conversations were sent with, through either connection: when it closes,
+    /// and when the app quits.
+    func discardPictures() {
+        claudeCodeMade?.discardPictures()
+        apiMade?.discardPictures()
+    }
+
     override func close() {
         bakeStop?.stop()
         baking.cancel()
         denyAsking(ClaudeCode.stopped)
         prompting?.cancel()
         keepTranscript()
-        claudeCodeMade?.discardPictures()
-        apiMade?.discardPictures()
+        discardPictures()
         watcher?.stop()
         watcher = nil
         undoer.removeAllActions()

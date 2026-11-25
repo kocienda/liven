@@ -83,7 +83,6 @@ final class BuiltInPropsTests: XCTestCase {
             .write(to: props.appendingPathComponent("flamingo.toml"), atomically: true, encoding: .utf8)
         let s = try scene(size: 100)
         XCTAssertEqual(s.actors.filter { $0.shape != nil }.count, 1)
-        XCTAssertNil(s.env.style.borrowed["hide"], "the scene's own prop brings no colors")
     }
 
     func testAMissNamesBothPlaces() {
@@ -95,7 +94,7 @@ final class BuiltInPropsTests: XCTestCase {
         XCTAssertTrue(said.contains("flamingo, folder, heart, kid, laptop, lock"), said)
     }
 
-    /// In a look without Carved's colors, a built-in takes them; a style's own color wins.
+    /// In a look without Carved's colors, a built-in takes them from under the style; a style's own color wins.
     func testABuiltInBorrowsCarvedsColorsAndTheStylesOwnWin() throws {
         for look in ["liven", "tug"] {
             let s = try scene(style: look)
@@ -114,14 +113,58 @@ final class BuiltInPropsTests: XCTestCase {
         XCTAssertTrue(try scene(style: "carved").env.style.borrowed.isEmpty)
     }
 
-    func testAUserPropsMissingColorIsStillRefused() throws {
+    /// A prop of the user's own drawn in Carved's colors loads in any look, with no built-in beside it: the colors
+    /// are every style's, under its own. (Before, such a prop was refused unless the scene also used a built-in
+    /// member; the rule was reversed, since New Prop… and the assistant write members in these colors.) A color
+    /// neither the style nor Carved has is refused as ever.
+    func testAUserPropInCarvedsColorsDrawsInAnyLookAndAnUnknownColorIsRefused() throws {
         let props = scratch.appendingPathComponent("props")
         try FileManager.default.createDirectory(at: props, withIntermediateDirectories: true)
         try "[params]\n[[shape]]\nkind = \"disc\"\ncolor = \"hide\"\nat = [0, 0]\nsize = 40\n"
             .write(to: props.appendingPathComponent("spot.toml"), atomically: true, encoding: .utf8)
         let text = "size = [400, 400]\nend = 1\n[style]\nname = \"liven\"\n[[shape]]\nprop = \"spot\"\nat = [200, 200]\n"
+        let drawn = try XCTUnwrap(try loadDrawing(text: text, at: scratch.appendingPathComponent("scene.liven")) as? Scene)
+        XCTAssertEqual(try drawn.env.style.hex("hide"), "#d39a55")
+        XCTAssertNil(drawn.env.style.palette["hide"], "a borrowed color is not the palette's")
+        try "[params]\n[[shape]]\nkind = \"disc\"\ncolor = \"mauve\"\nat = [0, 0]\nsize = 40\n"
+            .write(to: props.appendingPathComponent("spot.toml"), atomically: true, encoding: .utf8)
         let said = message { _ = try loadDrawing(text: text, at: self.scratch.appendingPathComponent("scene.liven")) }
-        XCTAssertTrue(said.contains("no color or gradient `hide` in style `liven`"), said)
+        XCTAssertTrue(said.contains("no color or gradient `mauve` in style `liven`"), said)
+    }
+
+    /// A copy of a built-in member beside the scene, edited, still draws in a look without Carved's colors.
+    func testAnEditedCopyOfABuiltInDrawsInAnyLook() throws {
+        let props = scratch.appendingPathComponent("props")
+        try FileManager.default.createDirectory(at: props, withIntermediateDirectories: true)
+        let edited = try XCTUnwrap(BuiltInProps.text("lock")) + "\n# edited\n"
+        try edited.write(to: props.appendingPathComponent("lock.toml"), atomically: true, encoding: .utf8)
+        for look in ["liven", "tug", "carved"] {
+            let text = "size = [400, 400]\nend = 1\n[style]\nname = \"\(look)\"\n[[shape]]\nprop = \"lock\"\nat = [200, 200]\n"
+            XCTAssertNoThrow(try loadDrawing(text: text, at: scratch.appendingPathComponent("scene.liven")), look)
+            XCTAssertNoThrow(try loadDrawing(prop: props.appendingPathComponent("lock.toml"), style: look), "alone in \(look)")
+        }
+    }
+
+    /// A use inside a scaled group is drawn that much smaller, which counts toward the form it takes.
+    func testAUseInAScaledGroupTakesTheFormOfTheHeightItIsDrawnAt() throws {
+        func shapes(_ scale: String) throws -> Int {
+            let text = "size = [960, 540]\nend = 1\n[style]\nname = \"carved\"\n[group.row]\nat = [480, 270]\n\(scale)\n[[shape]]\nprop = \"flamingo\"\nin = \"row\"\nat = [0, 0]\nsize = 320\n"
+            return try XCTUnwrap(try loadDrawing(text: text, at: scratch.appendingPathComponent("scene.liven")) as? Scene).actors.filter { $0.shape != nil }.count
+        }
+        let small = try scene(size: 48).actors.filter { $0.shape != nil }.count
+        XCTAssertEqual(try shapes(""), 12, "the full form in an unscaled group")
+        XCTAssertNotEqual(small, 12)
+        XCTAssertEqual(try shapes("scale = 0.15"), small, "320 px in a group at 0.15 is 48 px in the frame: the small form")
+    }
+
+    /// The stand-in file of a built-in member reads as the member through the engine's own readers of a prop file.
+    func testAStandInFileReadsAsTheMember() throws {
+        let file = BuiltInProps.file(named: "clock")
+        XCTAssertEqual(BuiltInProps.name(of: file), "clock")
+        XCTAssertNil(BuiltInProps.name(of: scratch.appendingPathComponent("props/clock.toml")))
+        XCTAssertNil(BuiltInProps.name(of: BuiltInProps.standIns.appendingPathComponent("unicorn.toml")))
+        XCTAssertEqual(try PropFile(contentsOf: file).label, "clock")
+        XCTAssertNoThrow(try loadDrawing(prop: file))
     }
 
     /// The name is drawn under a use that asks for it at 96 px and up, in capitals, in `letter`, and never below.

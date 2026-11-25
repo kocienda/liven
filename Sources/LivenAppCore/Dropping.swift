@@ -71,7 +71,7 @@ public enum Dropping {
     /// until its last act is over and half a second more. It throws where the prop does not draw there. A built-in's
     /// stand-in file is drawn from its text.
     public static func motion(of prop: URL, in scene: URL, styles: URL?, behaviors: URL? = nil, bingo: URL? = nil) throws -> Double? {
-        let alone = try loadDrawing(prop: prop, text: Cast.builtInText(of: prop), scene: scene, styles: styles, behaviors: behaviors, bingo: bingo)
+        let alone = try loadDrawing(prop: prop, scene: scene, styles: styles, behaviors: behaviors, bingo: bingo)
         return alone.isStill ? nil : alone.until
     }
 

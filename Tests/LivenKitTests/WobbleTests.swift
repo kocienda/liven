@@ -54,7 +54,8 @@ final class WobbleTests: XCTestCase {
     func testNoPointStraysPastTheAmplitude() {
         let hand = Wobble(amplitude: 3, seed: 5, step: 2)
         for path in [roundedRect, blob, glyph] {
-            let before = elements(path), after = elements(hand.displace(path))
+            // The outline is cut into short pieces before it is bent, and each point of those is what moves.
+            let before = elements(Wobble.split(path)), after = elements(hand.displace(path))
             XCTAssertEqual(before.count, after.count)
             var moved = false
             for (a, b) in zip(before, after) {
@@ -99,14 +100,16 @@ final class WobbleTests: XCTestCase {
     }
 
     /// Each handle moves with the anchor it belongs to, so the handle's direction, and so a corner's angle, is kept.
+    /// The curve and the line are each shorter than a piece, so neither is cut before it is bent.
     func testHandlesMoveWithTheirAnchors() {
         let p = CGMutablePath()
         p.move(to: CGPoint(x: 0, y: 0))
-        p.addCurve(to: CGPoint(x: 100, y: 0), control1: CGPoint(x: 20, y: 40), control2: CGPoint(x: 80, y: 40))
-        p.addLine(to: CGPoint(x: 100, y: 100))
+        p.addCurve(to: CGPoint(x: 10, y: 0), control1: CGPoint(x: 2, y: 4), control2: CGPoint(x: 8, y: 4))
+        p.addLine(to: CGPoint(x: 10, y: 10))
         let hand = Wobble(amplitude: 5, seed: 2, step: 3)
         let before = elements(p), after = elements(hand.displace(p))
-        let start = hand.offset(CGPoint(x: 0, y: 0)), end = hand.offset(CGPoint(x: 100, y: 0))
+        XCTAssertEqual(before.count, after.count, "nothing this short is cut")
+        let start = hand.offset(CGPoint(x: 0, y: 0)), end = hand.offset(CGPoint(x: 10, y: 0))
         func moved(_ a: CGPoint, _ b: CGPoint) -> CGVector { CGVector(dx: b.x - a.x, dy: b.y - a.y) }
         func near(_ a: CGVector, _ b: CGVector, _ line: UInt = #line) {
             XCTAssertEqual(a.dx, b.dx, accuracy: 1e-9, line: line)
@@ -118,8 +121,41 @@ final class WobbleTests: XCTestCase {
         near(moved(curve.0[2], curve.1[2]), end)
         // The handle into the corner and the line out of it keep their directions relative to the moved anchor.
         let handle = CGVector(dx: curve.1[1].x - curve.1[2].x, dy: curve.1[1].y - curve.1[2].y)
-        XCTAssertEqual(handle.dx, -20, accuracy: 1e-9)
-        XCTAssertEqual(handle.dy, 40, accuracy: 1e-9)
+        XCTAssertEqual(handle.dx, -2, accuracy: 1e-9)
+        XCTAssertEqual(handle.dy, 4, accuracy: 1e-9)
+    }
+
+    /// A long straight side is cut into pieces no longer than `Wobble.piece` and bends along its length, so a rect
+    /// or a line is redrawn by a hand and does not only move at its corners.
+    func testALongLineBendsAlongItsLength() {
+        let p = CGMutablePath()
+        p.move(to: CGPoint(x: 0, y: 0))
+        p.addLine(to: CGPoint(x: 400, y: 0))
+        let cut = elements(Wobble.split(p))
+        XCTAssertEqual(cut.count, 1 + Int((400 / Wobble.piece).rounded(.up)))
+        for (i, e) in cut.dropFirst().enumerated() {
+            XCTAssertEqual(Double(e.1.last!.x), 400 * Double(i + 1) / Double(cut.count - 1), accuracy: 1e-9)
+            for point in e.1 { XCTAssertEqual(Double(point.y), 0, accuracy: 1e-12, "a cut line is the same line") }
+        }
+        let bent = elements(Wobble(amplitude: 3, seed: 5, step: 2).displace(p)).map { $0.1.last! }
+        // The bent points do not lie on one straight line between the bent ends.
+        let a = bent.first!, b = bent.last!
+        let off = bent.map { q in abs(Double((b.x - a.x) * (q.y - a.y) - (b.y - a.y) * (q.x - a.x))) / Double(hypot(b.x - a.x, b.y - a.y)) }
+        XCTAssertGreaterThan(off.max() ?? 0, 0.5)
+    }
+
+    /// A cut curve is the same curve: its pieces end on it, and a closed outline's closing side is cut as a line is.
+    func testACutCurveIsTheSameCurve() {
+        let p = CGMutablePath()
+        p.move(to: CGPoint(x: 0, y: 0))
+        p.addCurve(to: CGPoint(x: 300, y: 0), control1: CGPoint(x: 100, y: 200), control2: CGPoint(x: 200, y: 200))
+        p.closeSubpath()
+        let cut = Wobble.split(p)
+        XCTAssertGreaterThan(elements(cut).count, 20)
+        // Every anchor of the cut outline lies on the outline as written, and the two enclose the same area.
+        let hairline = p.copy(strokingWithWidth: 0.5, lineCap: .round, lineJoin: .round, miterLimit: 10)
+        for e in elements(cut) where !e.1.isEmpty { XCTAssertTrue(hairline.contains(e.1.last!), "\(e.1.last!)") }
+        XCTAssertEqual(Double(cut.boundingBoxOfPath.height), Double(p.boundingBoxOfPath.height), accuracy: 1e-6)
     }
 
     func testRedrawsAreHeldForWholeFrames() {
