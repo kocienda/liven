@@ -30,7 +30,7 @@ import Foundation
 /// still found beside `url`.
 public func loadDrawing(prop url: URL, text: String? = nil, scene: URL? = nil, use: SceneFile.Address? = nil, style styleName: String? = nil, styles: URL? = nil, moves: URL? = nil, fonts: URL? = nil, behaviors: URL? = nil, bingo: URL? = nil, size useSize: Double? = nil, with given: [String: Any] = [:], bake: BakeExtent = .whole) throws -> Scene {
     let name = url.deletingPathExtension().lastPathComponent
-    let text = try text ?? BuiltInProps.text(of: url) ?? String(contentsOf: url, encoding: .utf8)
+    let text = try text ?? String(contentsOf: url, encoding: .utf8)
 
     var style: Style
     var size: [Double]?

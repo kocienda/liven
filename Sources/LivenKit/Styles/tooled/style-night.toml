@@ -1,0 +1,92 @@
+# tooled-night — Tooled by night: the same drawings as pieces of hide lying on Liven's dark dotted ground, with
+# cream names and a dimmed light edge. Only the ground, `letter` and `edge` differ from `tooled`, its twin
+# (`style.toml` beside this file).
+
+twin = "tooled"
+
+[ground]
+color = "#1c1c1e"
+line = "#3a3a3c"
+pattern = "dots"
+pitch = 40.0
+line_alpha = 0.7
+line_width = 1.5
+
+# Tooled's palette, as by day but for `letter`, cream on the dark ground, and `edge`, dimmed so it separates a
+# thing from the ground without glaring.
+[palette]
+hide = "#d39a55"
+line = "#55300f"
+edge = "#9a7448"
+letter = "#f6efe0"
+cobalt = "#2a55c4"
+barn = "#cf3b2b"
+sun = "#f4c62e"
+leaf = "#2e9457"
+peony = "#e79ab8"
+cream = "#f6efe0"
+walnut = "#8a5630"
+coal = "#33291f"
+blue = "#2a55c4"
+blue-dark = "#1d3b89"
+amber = "#f4c62e"
+amber-dark = "#aa8a20"
+yellow = "#f4c62e"
+red = "#cf3b2b"
+green = "#2e9457"
+pink = "#e79ab8"
+white = "#f6efe0"
+ink = "#33291f"
+
+[shadow]
+alpha = 0.0
+
+[type]
+font = "IBMPlexSerif-Bold"
+
+# Tooled's hand at each height, the same as by day.
+[drawing]
+height = 240.0
+line = 6.0
+detail = 4.0
+edge = 4.0
+edge_offset = [3.0, 3.5]
+edge_tone = 1.0
+wobble = 3.0
+
+[[drawing.size]]
+height = 96.0
+line = 4.0
+edge = 2.5
+edge_offset = [2.0, 2.5]
+edge_tone = 0.85
+
+[[drawing.size]]
+height = 48.0
+line = 1.5
+edge = 1.0
+edge_offset = [0.75, 1.0]
+edge_tone = 0.7
+
+[[drawing.size]]
+height = 24.0
+line = 1.0
+edge = 0.75
+edge_offset = [0.5, 0.75]
+edge_tone = 0.6
+
+# A use's label: its prop's `label` word, set in capitals, tracked wide and painted in `letter`, left out below 96
+# px, its type 19 px tall at 240 px and up and 10 px at 96, read linearly between.
+[label]
+case = "upper"
+tracking = 180
+color = "letter"
+least = 96
+
+[[label.size]]
+height = 240
+type = 19
+
+[[label.size]]
+height = 96
+type = 10

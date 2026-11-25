@@ -53,14 +53,21 @@ final class AnthropicAPITests: XCTestCase {
         }
     }
 
+    /// Tooled's manner, its text `text` in place of its `manner.md`.
+    func tooled(_ text: String) throws -> Manner {
+        let tooled = try XCTUnwrap(Manner.fallback)
+        return Manner(name: tooled.name, rules: tooled.rules, shape: tooled.shape, text: text, folder: tooled.folder)
+    }
+
     /// The manner's rules for drawing a thing follow the reference in its cached block, cut before what the engine
     /// lacks; with none, the block ends on the reference as before.
     func testTheMannerFollowsTheReferenceInItsBlock() throws {
-        let manner = "# Tooled\n\n## The rules\n\nevery line is a cut\n\n## Known gaps in the engine\n\n- No `wobble`.\n"
+        let manner = try tooled("# Tooled\n\n## The rules\n\nevery line is a cut\n\n## Known gaps in the engine\n\n- No `wobble`.\n")
         let system = AnthropicAPI.system(reference: "# Liven", manner: manner)
         XCTAssertEqual(system.count, 3)
         let first = try XCTUnwrap(system[0]["text"] as? String)
-        XCTAssertTrue(first.hasPrefix("The reference for Liven's scene and style files:\n\n# Liven\n\nTooled, Liven's drawing manner"))
+        XCTAssertTrue(first.hasPrefix("The reference for Liven's scene and style files:\n\n# Liven\n\nTooled, the drawing manner of the scene's style:"))
+        XCTAssertTrue((AnthropicAPI.system(reference: "# Liven", manner: manner, own: false)[0]["text"] as? String)?.contains("\n\nTooled, the drawing manner the cast falls back to:") == true)
         XCTAssertTrue(first.hasSuffix("## The rules\n\nevery line is a cut"))
         XCTAssertFalse(first.contains("No `wobble`"))
         XCTAssertTrue((AnthropicAPI.system(reference: "# Liven")[0]["text"] as? String)?.hasSuffix("# Liven") == true)
@@ -71,7 +78,7 @@ final class AnthropicAPITests: XCTestCase {
     /// members whole, then that its job is to draw the member and nothing else, by the loop of drawing alone on both
     /// grounds with its own tools; nothing of motion, the cast or taking. The scene's request is unchanged by it.
     func testThePropSystemSaysToDrawTheMemberAndNothingElse() throws {
-        let manner = "# Tooled\n\n## The rules\n\nevery line is a cut\n\n## Known gaps in the engine\n\n- No `wobble`.\n"
+        let manner = try tooled("# Tooled\n\n## The rules\n\nevery line is a cut\n\n## Known gaps in the engine\n\n- No `wobble`.\n")
         let reference = "# Liven\n\n### Names\n\nids\n\n### Props\n\nprops\n\n### Clocks: a group's own time\n\nclocks\n\n### The shapes\n\nshapes\n\n#### Writing by hand\n\npen\n"
         let system = AnthropicAPI.propSystem(reference: reference, manner: manner, withheld: ["pill"])
         XCTAssertEqual(system.count, 3)
@@ -80,12 +87,12 @@ final class AnthropicAPITests: XCTestCase {
         XCTAssertFalse(first.contains("clocks") || first.contains("pen\n"))
         XCTAssertTrue(first.hasSuffix("## The rules\n\nevery line is a cut"))
         let second = try XCTUnwrap(system[1]["text"] as? String)
-        XCTAssertTrue(second.contains(ShapeKinds.listing) && second.contains(ClaudeCode.members))
+        XCTAssertTrue(second.contains(ShapeKinds.listing) && second.contains(ClaudeCode.members(manner)))
         let told = try XCTUnwrap(system[2]["text"] as? String)
         XCTAssertNotNil(system[2]["cache_control"])
         XCTAssertTrue(told.contains("The user is looking at a prop in the app: a member of the cast"))
         XCTAssertTrue(told.contains("gives the prop file's path"))
-        for part in [ClaudeCode.overStarter, ClaudeCode.stillness, ClaudeCode.propNaming, ClaudeCode.propDrawing, ClaudeCode.stillLettering, ClaudeCode.stillScripting,
+        for part in [ClaudeCode.overStarter, ClaudeCode.stillness, ClaudeCode.propNaming, ClaudeCode.propDrawing(manner), ClaudeCode.stillLettering, ClaudeCode.stillScripting,
                      ClaudeCode.propGuiding("give draw_prop `guides: true`"), try XCTUnwrap(ClaudeCode.withholding(["pill"]))] {
             XCTAssertTrue(told.contains(part), part)
         }
@@ -100,7 +107,7 @@ final class AnthropicAPITests: XCTestCase {
         // The scene's request says none of it.
         let scene = try XCTUnwrap(AnthropicAPI.system(reference: nil).last?["text"] as? String)
         XCTAssertFalse(scene.contains(ClaudeCode.stillness))
-        XCTAssertTrue(scene.contains(ClaudeCode.lettering) && scene.contains(ClaudeCode.drawing) && scene.contains(ClaudeCode.scripting))
+        XCTAssertTrue(scene.contains(ClaudeCode.lettering) && scene.contains(ClaudeCode.drawing(nil, own: true)) && scene.contains(ClaudeCode.scripting))
     }
 
     /// A prop beside a scene in a `props/` folder, with a small form, for the prop's tools.
@@ -265,7 +272,7 @@ final class AnthropicAPITests: XCTestCase {
         let told = try XCTUnwrap(system[2]["text"] as? String)
         XCTAssertTrue(told.contains(ClaudeCode.naming))
         XCTAssertTrue(told.contains(ClaudeCode.lettering))
-        XCTAssertTrue(told.contains(ClaudeCode.drawing))
+        XCTAssertTrue(told.contains(ClaudeCode.drawing(nil, own: true)))
         XCTAssertTrue(told.contains("call draw_frame"))
         XCTAssertTrue(told.contains("call take_member with its name"))
         XCTAssertTrue(told.contains("To find a face the user has not named, call list_fonts"))

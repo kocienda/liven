@@ -1,0 +1,132 @@
+about = "a document in the Tooled manner: a cream page with a bare folded corner, three lines of writing cut into it and a barn-red seal"
+label = "document"
+height = 240               # its drawn height, the page's, in its own px
+lines = "scale"            # its lines follow the use's size
+
+[params]
+
+[template.cut]             # an outline or a part: `color` paints it, "hide" leaves it bare
+kind = "path"
+box = [180, 240]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [180, 240]
+
+[template.mark]            # one struck mark, repeated with `each` and set a little off with `rand`
+kind = "rect"
+radius = 2
+color = "line"
+
+[[shape]]                  # the page, with the light edge
+like = "cut"
+d = "M 18 0 H 120 L 180 60 V 222 Q 180 240 162 240 H 18 Q 0 240 0 222 V 18 Q 0 0 18 0 Z"
+color = "cream"
+edge = true
+
+[[shape]]                  # the fold, bare
+like = "cut"
+d = "M 120 0 L 180 60 H 136 Q 120 60 120 44 Z"
+color = "hide"
+stroke_width = "detail"
+
+[[shape]]                  # the writing: three cut lines
+like = "cut"
+fill = false
+cap = "round"
+stroke_width = "detail"
+d = "M 32 92 H 96 M 32 126 H 148 M 32 160 H 112"
+
+[[shape]]                  # a signature, struck as a row of marks
+like = "mark"
+each = 5
+shed_below = 120
+at = ["= -58 + i * 13", "= 96 + (rand(i, 1) - 0.5) * 4"]
+tilt = "= (rand(i, 2) - 0.5) * 22"
+size = [4, 14]
+
+[[shape]]                  # the seal, and the marks struck round it
+kind = "disc"
+color = "barn"
+stroke = "line"
+stroke_width = "detail"
+at = [48, 76]
+size = 46
+
+[[shape]]
+like = "mark"
+each = 8
+shed_below = 120
+at = "= [48, 76] + polar(13, i * 45)"
+tilt = "= i * 45 + 90"
+size = [3, 9]
+
+[template.small-cut]       # the small form's outline or part, in its 48 px box
+kind = "path"
+box = [48, 48]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [48, 48]
+
+[template.mark-cut]        # the mark form's, in its 24 px box
+kind = "path"
+box = [24, 24]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [24, 24]
+
+[form.small]               # for a use under 80 px: the page, its fold, two lines and the seal
+height = 48
+under = 80
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 11 3 H 27 L 37 13 V 45 H 11 Z"
+color = "cream"
+edge = true
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 27 3 L 37 13 H 27 Z"
+color = "hide"
+stroke_width = "detail"
+
+[[form.small.shape]]
+like = "small-cut"
+fill = false
+cap = "round"
+stroke_width = "detail"
+d = "M 16 22 H 30 M 16 29 H 26"
+
+[[form.small.shape]]
+kind = "disc"
+color = "barn"
+stroke = "line"
+stroke_width = "detail"
+at = [6, 12]
+size = 9
+
+[form.mark]                # for a use under 32 px: the page, its fold and one line
+height = 24
+under = 32
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 6 2 H 14 L 18 6 V 22 H 6 Z"
+color = "cream"
+edge = true
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 14 2 L 18 6 H 14 Z"
+color = "hide"
+stroke_width = "detail"
+
+[[form.mark.shape]]
+like = "mark-cut"
+fill = false
+cap = "round"
+stroke_width = "detail"
+d = "M 9 12 H 15"

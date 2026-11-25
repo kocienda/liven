@@ -1,0 +1,76 @@
+about = "a check in the Tooled manner, the sign for yes: a tube of leaf paint in a bare ring; `paint` paints the tube"
+label = "check"
+height = 190               # its drawn height, the ring's, in its 200 box
+lines = "scale"            # its lines follow the use's size
+
+[params]
+paint = "leaf"             # the tube's paint
+
+[template.tube]            # a thin part: a wide cut line with paint down its middle
+kind = "path"
+fill = false
+cap = "round"
+stroke = "line"
+at = [0, 0]
+
+[[shape]]                  # the ring, bare, with the light edge
+kind = "disc"
+color = "hide"
+stroke = "line"
+stroke_width = "line"
+edge = true
+at = [0, 0]
+size = 190
+
+[[shape]]                  # the check, a tube
+like = "tube"
+box = [200, 200]
+size = [200, 200]
+stroke_width = 26
+core = "$paint"
+core_width = 12
+d = "M 55 102 L 88 135 L 148 65"
+
+[form.small]               # for a use under 80 px: the ring and the tube
+height = 48
+under = 80
+
+[[form.small.shape]]
+kind = "disc"
+color = "hide"
+stroke = "line"
+stroke_width = "line"
+edge = true
+at = [0, 0]
+size = 44
+
+[[form.small.shape]]
+like = "tube"
+box = [48, 48]
+size = [48, 48]
+stroke_width = 5
+core = "$paint"
+core_width = 2.5
+d = "M 13 24.5 L 21 32.5 L 35 16"
+
+[form.mark]                # for a use under 32 px
+height = 24
+under = 32
+
+[[form.mark.shape]]
+kind = "disc"
+color = "hide"
+stroke = "line"
+stroke_width = "line"
+edge = true
+at = [0, 0]
+size = 22
+
+[[form.mark.shape]]
+like = "tube"
+box = [24, 24]
+size = [24, 24]
+stroke_width = 3
+core = "$paint"
+core_width = 1.5
+d = "M 6.5 12.5 L 10.5 16.5 L 17.5 8"

@@ -3,7 +3,7 @@ fps = 30
 end = 5
 
 [style]
-name = "liven"
+name = "default"
 
 # A ball handed back to its acts. It falls from the start onto a floor that
 # takes no bounce and comes to rest there; at `until` the simulation lets it

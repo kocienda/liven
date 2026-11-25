@@ -1,0 +1,120 @@
+about = "a padlock in the Tooled manner: a bare shackle over a leaf-green body, a sun plate with a keyhole, and a row of rivets"
+label = "lock"
+height = 232               # its drawn height, the shackle's top to the body's foot, in its own px
+lines = "scale"            # its lines follow the use's size
+
+[params]
+
+[[shape]]                  # the shackle, bare, with the light edge
+kind = "path"
+box = [120, 100]
+d = "M 0 100 V 60 A 60 60 0 0 1 120 60 V 100 H 90 V 60 A 30 30 0 0 0 30 60 V 100 Z"
+color = "hide"
+stroke = "line"
+stroke_width = "line"
+edge = true
+at = [0, -66]
+size = [120, 100]
+
+[[shape]]                  # the body, painted, with the light edge
+kind = "rect"
+radius = 30
+color = "leaf"
+stroke = "line"
+stroke_width = "line"
+edge = true
+at = [0, 46]
+size = [184, 140]
+
+[[shape]]                  # the plate and its keyhole
+kind = "disc"
+color = "sun"
+stroke = "line"
+stroke_width = "detail"
+at = [0, 36]
+size = 62
+
+[[shape]]
+kind = "disc"
+color = "line"
+at = [0, 30]
+size = 18
+
+[[shape]]
+kind = "rect"
+radius = 2
+color = "line"
+at = [0, 44]
+size = [6, 24]
+
+[[shape]]                  # the rivets, struck in a row
+kind = "disc"
+each = 7
+color = "line"
+shed_below = 120
+at = ["= -60 + i * 20", 96]
+size = 8
+
+[template.small-cut]       # the small form's outline or part, in its 48 px box
+kind = "path"
+box = [48, 48]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [48, 48]
+
+[template.mark-cut]        # the mark form's, in its 24 px box
+kind = "path"
+box = [24, 24]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [24, 24]
+
+[form.small]               # for a use under 80 px: the shackle, the body and the plate
+height = 48
+under = 80
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 14 23 V 15 A 10 10 0 0 1 34 15 V 23 H 28.5 V 15 A 4.5 4.5 0 0 0 19.5 15 V 23 Z"
+color = "hide"
+edge = true
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 11 21 H 37 Q 42 21 42 26 V 40 Q 42 45 37 45 H 11 Q 6 45 6 40 V 26 Q 6 21 11 21 Z"
+color = "leaf"
+edge = true
+
+[[form.small.shape]]
+kind = "disc"
+color = "sun"
+stroke = "line"
+stroke_width = "detail"
+at = [0, 9]
+size = 11
+
+[form.mark]                # for a use under 32 px: the shackle a bare tube, the body and a dot
+height = 24
+under = 32
+
+[[form.mark.shape]]
+like = "mark-cut"
+fill = false
+stroke_width = 4
+core = "hide"
+core_width = 1.5
+d = "M 8 12 V 7.5 A 4 4 0 0 1 16 7.5 V 12"
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 5 11 H 19 Q 21 11 21 13 V 20 Q 21 22 19 22 H 5 Q 3 22 3 20 V 13 Q 3 11 5 11 Z"
+color = "leaf"
+edge = true
+
+[[form.mark.shape]]
+kind = "disc"
+color = "sun"
+at = [0, 4.5]
+size = 4.5

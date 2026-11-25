@@ -184,21 +184,22 @@ public enum Inserting {
 // MARK: Insert ▸ Prop
 
 public extension Inserting {
-    /// A prop Insert ▸ Prop offers: its name and the file a use of it is taken from, a built-in's stand-in file
-    /// (`Cast.builtInFile(named:)`) for one Liven carries.
+    /// A prop Insert ▸ Prop offers: its name and the file a use of it is taken from, a member's file in its style's
+    /// cast for one of Built In.
     struct PropChoice: Equatable {
         public let name: String
         public let file: URL
     }
 
     /// Insert ▸ Prop's props in its three parts, each in its own run and none empty: the scene's own, then Shared's
-    /// the scene has none of by name, then the built-ins the scene has none of by name, as the Cast lists them.
-    static func props(scene: URL?, library: Library?) -> [[PropChoice]] {
+    /// the scene has none of by name, then the cast of the scene's style, read with `styles` (the library's `styles/`
+    /// where none is given), the scene has none of by name, as the Cast lists them.
+    static func props(scene: URL?, library: Library?, styles: URL? = nil) -> [[PropChoice]] {
         let own = scene.map { Library.props(of: $0) } ?? []
         let shared = (library?.props ?? []).filter { prop in !own.contains { $0.name == prop.name } }
         let parts = [own.map { PropChoice(name: $0.name, file: $0.file) },
                      shared.map { PropChoice(name: $0.name, file: $0.file) },
-                     Cast.builtIns(besides: scene).map { PropChoice(name: $0.name, file: $0.file) }]
+                     Cast.builtIns(besides: scene, styles: styles ?? library?.folder(.styles)).map { PropChoice(name: $0.name, file: $0.file) }]
         return parts.filter { !$0.isEmpty }
     }
 }

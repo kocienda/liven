@@ -1,0 +1,122 @@
+import Foundation
+import LivenAppCore
+import LivenKit
+import XCTest
+
+/// The instructions both connections send are composed from the scene's manner: its style folder's, or the fallback's.
+/// A Tooled scene's are the instructions sent before the manner was the style's, but for the sentences that named
+/// Tooled's looks, which `Fixtures/instructions/` holds as they were; a style with a manner of its own speaks for
+/// itself; and with no manner, nothing names one.
+final class MannerInstructionsTests: XCTestCase {
+    let fixtures = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("Fixtures/instructions")
+    let reference = "## The three layers\n\nA scene, a style and props.\n\n### Names\n\nEvery thing has a name.\n\n### Clocks: a group's own time\n\nClocks.\n\n### The shapes\n\nThe shapes.\n\n#### Writing by hand\n\nBy hand.\n\n## The app\n\nThe app."
+    let scene = URL(fileURLWithPath: "/fixed/project/card.liven"), prop = URL(fileURLWithPath: "/fixed/project/props/lamp.toml")
+    let ref = URL(fileURLWithPath: "/fixed/liven.md"), checker = URL(fileURLWithPath: "/fixed/liven"), pictures = URL(fileURLWithPath: "/fixed/pictures", isDirectory: true)
+    var scratch: URL!
+
+    override func setUpWithError() throws {
+        scratch = FileManager.default.temporaryDirectory.appendingPathComponent("liven-manner-\(UUID().uuidString)", isDirectory: true).resolvingSymlinksInPath()
+        try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
+    }
+
+    override func tearDownWithError() throws {
+        try? FileManager.default.removeItem(at: scratch)
+    }
+
+    func write(_ text: String, to url: URL) throws {
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try text.write(to: url, atomically: true, encoding: .utf8)
+    }
+
+    /// The sentences that were rewritten on purpose, each as it reads now and as the goldens hold it.
+    let rewritten = [
+        ("Draw in the scene's manner, the look its style gives everything on screen. This scene is in Tooled, whose rules are given after the reference: follow them, ",
+         "Draw in the scene's manner, the look its style gives everything on screen. A scene in `tooled` or `tooled-night` is in Tooled, Liven's drawing manner, whose rules are given after the reference: follow them, "),
+        ("each style sets its type in the face its `[type]` names, which `liven style <name>` prints",
+         "the `liven` look sets its type in `IBMPlexSans-Bold` and the `tooled` and `tooled-night` looks in `IBMPlexSerif-Bold`"),
+        ("Tooled, the drawing manner of the scene's style:", "Tooled, Liven's drawing manner, which the `tooled` and `tooled-night` styles draw in:"),
+        ("Tooled, the drawing manner this member is drawn in:", "Tooled, Liven's drawing manner, which every member of the cast is drawn in:"),
+        ("prints a style by name, such as `default`.", "prints a style by name, such as `liven`."),
+        ("Tooled is in the product as the style folder `tooled/` the engine carries (`docs/liven.md`, \"Style folders\"): its looks `tooled` and `tooled-night`, each the other's `twin`, this text as its `manner.md`, and in its `props/` the manner's first cast, the built-in props (`docs/liven.md`, \"Props\"):",
+         "Tooled is in the product. The styles `tooled` and `tooled-night` are built into the engine (`docs/liven.md`, \"A style\"), each the other's `twin`, and the manner's first cast ships as the built-in props (`docs/liven.md`, \"Props\"):"),
+        ("A new drawing is written as they are, and the assistant is sent this text for a scene in Tooled and for any scene whose style has no manner of its own.",
+         "A new drawing is written as they are, and the product carries this text beside the reference for the assistant."),
+    ]
+
+    func asBefore(_ text: String) -> String { rewritten.reduce(text) { $0.replacingOccurrences(of: $1.0, with: $1.1) } }
+
+    func golden(_ name: String) throws -> String { try String(contentsOf: fixtures.appendingPathComponent(name), encoding: .utf8) }
+
+    func blocks(_ b: [[String: Any]]) -> String { b.compactMap { $0["text"] as? String }.joined(separator: "\n\n<<<block>>>\n\n") }
+
+    func testATooledScenesInstructionsAreTodays() throws {
+        let tooled = try XCTUnwrap(Manner.fallback)
+        XCTAssertEqual(tooled.name, "Tooled")
+        let now = [
+            "system-prompt.txt": ClaudeCode.systemPrompt(scene: scene, reference: ref, checker: checker, pictures: pictures, text: reference, manner: tooled, own: true),
+            "prop-prompt.txt": ClaudeCode.propPrompt(prop: prop, reference: ref, checker: checker, pictures: pictures, text: reference, manner: tooled),
+            "api-system.txt": blocks(AnthropicAPI.system(reference: reference, manner: tooled, own: true)),
+            "api-prop-system.txt": blocks(AnthropicAPI.propSystem(reference: reference, manner: tooled)),
+        ]
+        for (name, text) in now {
+            XCTAssertNotEqual(text, try golden(name), "\(name): a rewritten sentence is in it")
+            XCTAssertEqual(asBefore(text), try golden(name), name)
+        }
+    }
+
+    func testNoMannerNamesNoTooled() throws {
+        let scene = ClaudeCode.systemPrompt(scene: self.scene, reference: ref, checker: checker, pictures: pictures)
+        let prop = ClaudeCode.propPrompt(prop: self.prop, reference: ref, checker: checker, pictures: pictures)
+        for (name, text) in [("scene", scene), ("prop", prop)] {
+            XCTAssertFalse(text.contains("Tooled"), name)
+            XCTAssertFalse(text.contains("--style tooled"), name)
+            XCTAssertFalse(text.contains("the drawing manner\n"), name)
+        }
+        XCTAssertTrue(scene.contains(ClaudeCode.drawing(nil, own: true)))
+        XCTAssertTrue(prop.contains(ClaudeCode.propDrawing(nil)))
+        XCTAssertTrue(scene.contains("--style tug --size <px>"))
+    }
+
+    func testAStyleWithItsOwnMannerSpeaksForItself() throws {
+        let styles = scratch.appendingPathComponent("styles", isDirectory: true)
+        try write("[ground]\ncolor = \"#f4f1ea\"\n", to: styles.appendingPathComponent("ink/style.toml"))
+        try write("name = \"Ink\"\nrules = \"with every line one stroke of the brush\"\nshape = \"a prop of `path` shapes alone\"\n", to: styles.appendingPathComponent("ink/manner.toml"))
+        try write("# Ink\n\n## The rules\n\nOne stroke of the brush.\n", to: styles.appendingPathComponent("ink/manner.md"))
+        let card = scratch.appendingPathComponent("card.liven")
+        try write("size = [960, 540]\n[style]\nname = \"ink\"\n", to: card)
+        let resolved = try XCTUnwrap(Manner.resolve(scene: card, styles: styles))
+        XCTAssertEqual(resolved.manner.name, "Ink")
+        XCTAssertTrue(resolved.own)
+        XCTAssertEqual(resolved.manner.day, "ink")
+        XCTAssertEqual(resolved.manner.night, "ink", "one look is both grounds")
+        let told = ClaudeCode.systemPrompt(scene: card, reference: ref, checker: checker, pictures: pictures, text: reference, manner: resolved.manner, own: resolved.own)
+        XCTAssertTrue(told.contains("This scene is in Ink, whose rules are given after the reference: follow them, with every line one stroke of the brush."))
+        XCTAssertTrue(told.contains("# Ink, the drawing manner\n\n# Ink\n\n## The rules\n\nOne stroke of the brush."))
+        XCTAssertTrue(told.contains("write it in the Ink manner"))
+        XCTAssertTrue(told.contains("--style ink --size <px> --out /fixed/pictures/<name>-day.png"))
+        XCTAssertTrue(told.contains("the same with `--style ink` and `<name>-night.png`"))
+        XCTAssertFalse(told.contains("tooled"))
+        XCTAssertFalse(told.contains("Tooled"))
+        let api = blocks(AnthropicAPI.system(reference: reference, manner: resolved.manner, own: resolved.own))
+        XCTAssertTrue(api.contains("Ink, the drawing manner of the scene's style:"))
+        XCTAssertFalse(api.contains("Tooled"))
+        // Ink carries no cast, so a prop drawn in it is told there are no members to write from, not an empty list.
+        XCTAssertEqual(ClaudeCode.members(resolved.manner), "# The built-in members\n\nThe Ink style carries no members yet: write a prop from the reference and Ink's rules alone.")
+        let api2 = blocks(AnthropicAPI.propSystem(reference: reference, manner: resolved.manner))
+        XCTAssertFalse(api2.contains("whole: ."))
+        XCTAssertFalse(api2.contains("the same way: ."))
+    }
+
+    func testADefaultSceneFallsBackToTooled() throws {
+        let card = scratch.appendingPathComponent("card.liven")
+        try write("size = [960, 540]\n[style]\nname = \"default\"\n", to: card)
+        let resolved = try XCTUnwrap(Manner.resolve(scene: card, styles: nil))
+        XCTAssertEqual(resolved.manner, Manner.fallback)
+        XCTAssertFalse(resolved.own)
+        let told = ClaudeCode.systemPrompt(scene: card, reference: ref, checker: checker, pictures: pictures, text: reference, manner: resolved.manner, own: resolved.own)
+        XCTAssertTrue(told.contains("The cast falls back to Tooled, whose rules are given after the reference: a thing drawn in Tooled follows them, "))
+        XCTAssertTrue(told.contains("# Tooled, the drawing manner\n\n" + Reference.manner(resolved.manner.text)))
+        XCTAssertTrue(told.contains("--style tooled --size <px>"))
+        XCTAssertTrue(blocks(AnthropicAPI.system(reference: reference, manner: resolved.manner, own: resolved.own)).contains("Tooled, the drawing manner the cast falls back to:"))
+    }
+}

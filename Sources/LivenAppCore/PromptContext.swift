@@ -222,12 +222,13 @@ public struct CastList: Equatable, Sendable {
         return cast
     }
 
-    /// The cast of `scene`, where there is one, and of `library`, read from their folders now, then the props Liven
-    /// carries that the scene has none of its own of by name.
-    public static func read(scene: URL?, library: Library?) -> CastList {
+    /// The cast of `scene`, where there is one, and of `library`, read from their folders now, then the cast of the
+    /// scene's style, read with `styles` (the library's `styles/` where none is given), that the scene has none of its
+    /// own of by name.
+    public static func read(scene: URL?, library: Library?, styles: URL? = nil) -> CastList {
         let own = scene.map(Cast.members(of:)) ?? []
         let shared = library?.members ?? []
-        let builtIn = Cast.builtIns(besides: scene)
+        let builtIn = Cast.builtIns(besides: scene, styles: styles ?? library?.folder(.styles))
         return CastList(own.map { entry($0, .scene, scene: scene) } + shared.map { entry($0, .shared, scene: nil) }
             + builtIn.map { entry($0, .builtIn, scene: nil) })
     }

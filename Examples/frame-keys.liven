@@ -7,7 +7,7 @@ fn progress(time) = clamp((time - 0.5) / 3, 0, 1)
 """
 
 [style]
-name = "liven"
+name = "default"
 
 # The keys a `frame` formula sets beside place, size, angle and opacity. A counter's `text` ticks up to 1,000 by
 # `format`, its line set again in each frame; a line under it grows by its `draw`, the share of it drawn; and a disc's

@@ -1832,7 +1832,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     private var propOfSelection: (file: URL, use: SceneFile.Address)? {
         guard !doc.isProp, selection.addresses.count == 1, let scene = doc.fileURL, let file = doc.scene?.file,
               let name = Params.prop(of: selection.addresses[0], in: file) else { return nil }
-        let source = Params.source(of: name, sceneAt: scene, props: drawing?.env.props)
+        let source = Params.source(of: name, sceneAt: scene, props: drawing?.env.props, styles: Settings().stylesFolder)
         return Cast.builtInName(of: source) == nil ? (source, selection.addresses[0]) : nil
     }
 
@@ -2523,7 +2523,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// with the words selected in it. A prop's goes with the cast as members to imitate, Built In among them, and no
     /// narration. In a state the frame is the state's picture and the state is named.
     private func promptContext(for text: String) -> PromptContext {
-        let cast = doc.isProp ? CastList.imitated(library: Settings().library) : CastList.read(scene: doc.fileURL, library: Settings().library)
+        let cast = doc.isProp ? CastList.imitated(library: Settings().library) : CastList.read(scene: doc.fileURL, library: Settings().library, styles: Settings().stylesFolder)
         let named = cast.named(in: text).map { PromptContext.Named(entry: $0, picture: memberPicture($0)) }
         let narration = NarrationList.read(scene: doc.isProp ? nil : doc.fileURL)
         guard let drawing else {
@@ -2541,13 +2541,13 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     }
 
     /// A named member's picture as the Cast panel draws it: a prop in the scene's style, or in a prop's prompt in
-    /// Tooled, the manner every member is drawn in; a picture as its image reads, as a PNG.
+    /// the day look of the fallback manner; a picture as its image reads, as a PNG.
     private func memberPicture(_ entry: CastList.Entry) -> Data? {
         guard let file = entry.file else { return nil }
         let image: CGImage?
         switch entry.kind {
         case .prop:
-            let style = doc.isProp ? "tooled" : doc.scene?.file.map { Styling.current(in: $0) }
+            let style = doc.isProp ? Manner.fallback?.day : doc.scene?.file.map { Styling.current(in: $0) }
             let settings = Settings()
             image = LibraryPictures.prop(file, style: style, styles: settings.stylesFolder, behaviors: settings.library?.folder(.behaviors), bingo: settings.library?.folder(.bingo))
         case .picture:

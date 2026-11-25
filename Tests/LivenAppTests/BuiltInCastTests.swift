@@ -28,13 +28,15 @@ final class BuiltInCastTests: XCTestCase {
         try text.write(to: url, atomically: true, encoding: .utf8)
     }
 
-    func testTheBuiltInsAreMembersWithTheirNotesAndNoFileOnDisk() throws {
+    func testTheBuiltInsAreMembersWithTheirNotesAndTheirStylesFiles() throws {
         let members = Cast.builtIns(besides: scene)
         XCTAssertEqual(members.map(\.name), BuiltInProps.names)
         let flamingo = try XCTUnwrap(members.first { $0.name == "flamingo" })
         XCTAssertEqual(flamingo.kind, .prop)
         XCTAssertTrue(flamingo.builtIn)
-        XCTAssertFalse(FileManager.default.fileExists(atPath: flamingo.file.path))
+        // A carried member is a real file, in its style's cast in the engine's bundle.
+        XCTAssertTrue(FileManager.default.fileExists(atPath: flamingo.file.path))
+        XCTAssertEqual(StyleFolder.holding(member: flamingo.file)?.name, "tooled")
         XCTAssertEqual(Cast.builtInName(of: flamingo.file), "flamingo")
         XCTAssertEqual(Cast.builtInText(of: flamingo.file), BuiltInProps.text("flamingo"))
         XCTAssertTrue(try XCTUnwrap(flamingo.note).hasPrefix("a flamingo in the Tooled manner"))
@@ -115,12 +117,12 @@ final class BuiltInCastTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: project.appendingPathComponent("props").path))
     }
 
-    /// A built-in dragged from the Cast onto the canvas is its stand-in file, which is a prop though no disk holds it.
+    /// A built-in dragged from the Cast onto the canvas is its file in its style's cast, a prop.
     func testABuiltInsStandInFileDroppedOnASceneIsAProp() {
         let cat = Cast.builtInFile(named: "cat")
         XCTAssertEqual(Dropping.read(cat, library: nil), .prop(cat))
         // A name Liven carries nothing of is no built-in, and is refused as a file that does not read.
-        let none = Cast.builtInFolder.appendingPathComponent("unicorn.toml")
+        let none = BuiltInProps.folder.appendingPathComponent("unicorn.toml")
         guard case .refused = Dropping.read(none, library: nil) else { return XCTFail("a file that is not there was taken") }
     }
 
@@ -150,7 +152,7 @@ final class BuiltInCastTests: XCTestCase {
     }
 
     func testBothConnectionsAreToldABuiltInIsUsedByName() {
-        XCTAssertTrue(ClaudeCode.casting.contains("A member of Built In is a prop Liven carries"))
-        XCTAssertTrue(ClaudeCode.casting.contains("`label = true`"))
+        XCTAssertTrue(ClaudeCode.casting(Manner.fallback).contains("A member of Built In is a prop Liven carries"))
+        XCTAssertTrue(ClaudeCode.casting(Manner.fallback).contains("`label = true`"))
     }
 }

@@ -663,11 +663,11 @@ final class Document: NSDocument {
         let presenter = ToolPresenter(place: ToolPresenter.Place(scene: url, checker: Carried.checker(),
                                                                  pictures: connection.picturesFolder, prop: isProp))
         // A prop's request is told only to draw it, with the prop's tools.
-        let prop = isProp
+        let prop = isProp, setting = self.prop?.scene
         prompting = Task { [weak self] in
             let outcome: Outcome
             do {
-                try await connection.send(PromptRequest(prompt: prompt, scene: url, context: context, prop: prop)) { event in
+                try await connection.send(PromptRequest(prompt: prompt, scene: url, context: context, prop: prop, setting: setting)) { event in
                     DispatchQueue.main.async {
                         for each in presenter.take(event) { self?.transcript.apply(each) }
                         update()

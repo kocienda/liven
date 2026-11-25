@@ -276,24 +276,32 @@ final class ClaudeCodeTests: XCTestCase {
         XCTAssertFalse(ClaudeCode.systemPrompt(scene: scene, reference: nil, checker: nil, pictures: pictures).contains("--out"))
     }
 
-    /// Every prompt says to draw in the scene's manner, by Tooled's rules in a Tooled scene, from a member before
-    /// anew, and to check a face by eye; with the manner's text, its rules are given after the reference, cut before
-    /// what the engine lacks.
+    /// Tooled's manner, its text `text` in place of its `manner.md`.
+    func tooled(_ text: String) throws -> Manner {
+        let tooled = try XCTUnwrap(Manner.fallback)
+        return Manner(name: tooled.name, rules: tooled.rules, shape: tooled.shape, text: text, folder: tooled.folder)
+    }
+
+    /// Every prompt says to draw in the scene's manner, by its rules, from a member before anew, and to check a face
+    /// by eye; with the manner's text, its rules are given after the reference, cut before what the engine lacks.
     func testTheSystemPromptSaysHowAThingIsDrawnAndCarriesTheManner() throws {
         let scene = URL(fileURLWithPath: "/tmp/s/hello.toml")
         let bare = ClaudeCode.systemPrompt(scene: scene, reference: nil, checker: nil)
-        XCTAssertTrue(bare.contains(ClaudeCode.drawing))
-        XCTAssertTrue(ClaudeCode.drawing.contains("Draw in the scene's manner"))
-        XCTAssertTrue(ClaudeCode.drawing.contains("A scene in `tooled` or `tooled-night` is in Tooled"))
-        XCTAssertTrue(ClaudeCode.drawing.contains("Before drawing a thing anew, use a built-in or cast member"))
-        XCTAssertTrue(ClaudeCode.drawing.contains("written as the built-in members are"))
-        XCTAssertTrue(ClaudeCode.drawing.contains("Check every face by eye, drawn at the size it is used"))
+        XCTAssertTrue(bare.contains(ClaudeCode.drawing(nil, own: true)))
+        let drawing = ClaudeCode.drawing(try XCTUnwrap(Manner.fallback), own: true)
+        XCTAssertTrue(drawing.contains("Draw in the scene's manner"))
+        // A scene in a style with its own manner is told it is in it; one in another style, that its cast falls back to it.
+        XCTAssertTrue(drawing.contains("This scene is in Tooled, whose rules are given after the reference: follow them"))
+        XCTAssertTrue(ClaudeCode.drawing(try XCTUnwrap(Manner.fallback), own: false).contains("The cast falls back to Tooled"))
+        XCTAssertTrue(drawing.contains("Before drawing a thing anew, use a built-in or cast member"))
+        XCTAssertTrue(drawing.contains("written as the built-in members are"))
+        XCTAssertTrue(drawing.contains("Check every face by eye, drawn at the size it is used"))
         XCTAssertFalse(bare.contains("# Tooled, the drawing manner"))
         let manner = "# Tooled\n\n## The rules\n\nevery line is a cut\n\n## Known gaps in the engine\n\n- No `wobble`.\n"
         XCTAssertEqual(Reference.manner(manner), "# Tooled\n\n## The rules\n\nevery line is a cut")
         XCTAssertEqual(Reference.manner("no heading"), "no heading")
         let text = "# Liven\n\n## The three layers\n\na scene says\n\n## The app\n\nthe window\n"
-        let carried = ClaudeCode.systemPrompt(scene: scene, reference: URL(fileURLWithPath: "/R/liven.md"), checker: nil, text: text, manner: manner)
+        let carried = ClaudeCode.systemPrompt(scene: scene, reference: URL(fileURLWithPath: "/R/liven.md"), checker: nil, text: text, manner: try tooled(manner))
         XCTAssertTrue(carried.contains("# Tooled, the drawing manner\n\n# Tooled\n\n## The rules\n\nevery line is a cut\n\n# The kinds of shape"))
         XCTAssertFalse(carried.contains("No `wobble`"))
         // The manner as it stands has the heading, and what is cut is the one part a thing is not drawn from.
@@ -305,8 +313,8 @@ final class ClaudeCodeTests: XCTestCase {
         XCTAssertTrue(part.contains("## The rules"))
         XCTAssertTrue(part.contains("## Glyphs and emoji"))
         XCTAssertTrue(part.contains("## What Tooled does not do"))
-        // The lettering instruction names the face each look the app offers sets; `tug` is withheld from it, so it is not named.
-        XCTAssertTrue(ClaudeCode.lettering.contains("the `liven` look sets its type in `IBMPlexSans-Bold` and the `tooled` and `tooled-night` looks in `IBMPlexSerif-Bold`"))
+        // The lettering instruction says each style names its face, which `liven style` prints; it names no look.
+        XCTAssertTrue(ClaudeCode.lettering.contains("each style sets its type in the face its `[type]` names, which `liven style <name>` prints"))
         XCTAssertFalse(ClaudeCode.lettering.contains("`tug`"))
     }
 
@@ -331,7 +339,7 @@ final class ClaudeCodeTests: XCTestCase {
         XCTAssertTrue(drawn.contains("run `/R/liven check /tmp/s/hello.toml --styles /L/styles --moves /L/moves --fonts /L/fonts` and fix"))
         XCTAssertTrue(drawn.contains("--at <seconds> --out /p/<name>.png --styles /L/styles --moves /L/moves --fonts /L/fonts` and read the PNG"))
         XCTAssertTrue(drawn.contains("--strip <from>,<to>,8 --out /p/<name>.png --styles /L/styles --moves /L/moves --fonts /L/fonts` draws eight"))
-        XCTAssertTrue(ClaudeCode.casting.contains("a font with a `text` shape whose `font` is one of the faces its line names"))
+        XCTAssertTrue(ClaudeCode.casting(nil).contains("a font with a `text` shape whose `font` is one of the faces its line names"))
         // The conversion itself is the user's: no rule allows the command.
         XCTAssertFalse(ClaudeCode.arguments(session: UUID(), resuming: false, systemPrompt: "S", checker: liven).joined(separator: " ").contains("outline"))
     }
@@ -446,10 +454,8 @@ final class ClaudeCodeTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: app.deletingLastPathComponent()) }
         let empty = try XCTUnwrap(Bundle(url: app))
         XCTAssertNil(Carried.reference(in: empty))
-        XCTAssertNil(Carried.manner(in: empty))
         XCTAssertNil(Carried.checker(in: empty))
         try Data("# Liven\n".utf8).write(to: resources.appendingPathComponent("liven.md"))
-        try Data("# Tooled\n".utf8).write(to: resources.appendingPathComponent("tooled.md"))
         let checker = resources.appendingPathComponent("liven")
         try Data("#!/bin/sh\n".utf8).write(to: checker)
         // A checker that does not run is not offered to the AI.
@@ -458,7 +464,6 @@ final class ClaudeCodeTests: XCTestCase {
         try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: checker.path)
         let carrying = try XCTUnwrap(Bundle(url: app))
         XCTAssertEqual(Carried.reference(in: carrying)?.lastPathComponent, "liven.md")
-        XCTAssertEqual(Carried.manner(in: carrying)?.lastPathComponent, "tooled.md")
         XCTAssertEqual(Carried.checker(in: carrying)?.standardizedFileURL, checker.standardizedFileURL)
     }
 
@@ -499,20 +504,20 @@ final class ClaudeCodeTests: XCTestCase {
         let prop = URL(fileURLWithPath: "/tmp/c/props/robin.toml")
         let liven = URL(fileURLWithPath: "/R/liven")
         let told = ClaudeCode.propPrompt(prop: prop, reference: nil, checker: liven, pictures: URL(fileURLWithPath: "/p"),
-                                         styles: URL(fileURLWithPath: "/L/styles"), library: URL(fileURLWithPath: "/L"))
+                                         styles: URL(fileURLWithPath: "/L/styles"), library: URL(fileURLWithPath: "/L"), manner: Manner.fallback)
         XCTAssertTrue(told.contains("The user is looking at the prop `/tmp/c/props/robin.toml` in the app: a member of the cast"))
         XCTAssertFalse(told.contains("the scene `/tmp/c/props/robin.toml`"))
-        for part in [ClaudeCode.overStarter, ClaudeCode.stillness, ClaudeCode.propNaming, ClaudeCode.propDrawing, ClaudeCode.stillLettering, ClaudeCode.stillScripting, ClaudeCode.editing("the prop")] {
+        for part in [ClaudeCode.overStarter, ClaudeCode.stillness, ClaudeCode.propNaming, ClaudeCode.propDrawing(Manner.fallback), ClaudeCode.stillLettering, ClaudeCode.stillScripting, ClaudeCode.editing("the prop")] {
             XCTAssertTrue(told.contains(part), part)
         }
         XCTAssertTrue(ClaudeCode.propNaming.contains("`<use>/<id>`"))
         XCTAssertTrue(ClaudeCode.stillness.contains("say that a scene is where a member moves"))
         // A member drawn over New Prop…'s starter does not keep the comments that call it a tag on a cord.
         XCTAssertTrue(ClaudeCode.overStarter.contains("rewrite the comments that describe the starter"))
-        XCTAssertTrue(NewProp.starter(named: "lamp").contains("rewrite this comment and those beside the shapes"))
-        XCTAssertTrue(ClaudeCode.propDrawing.contains(ClaudeCode.tooledRules))
-        XCTAssertTrue(ClaudeCode.propDrawing.contains("Draw and settle the full form first"))
-        XCTAssertTrue(ClaudeCode.propDrawing.contains("only when the user asks for one or says the member is meant to be used small"))
+        XCTAssertTrue(NewProp.starter(named: "lamp", from: try XCTUnwrap(Manner.fallback?.starter)).contains("rewrite this comment and those beside the shapes"))
+        XCTAssertTrue(ClaudeCode.propDrawing(Manner.fallback).contains(try XCTUnwrap(Manner.fallback).rules))
+        XCTAssertTrue(ClaudeCode.propDrawing(Manner.fallback).contains("Draw and settle the full form first"))
+        XCTAssertTrue(ClaudeCode.propDrawing(Manner.fallback).contains("only when the user asks for one or says the member is meant to be used small"))
         // The loop, with the commands as `liven` runs them on a prop file: its style and its height.
         XCTAssertTrue(told.contains("Work by a loop of write, draw alone, look and fix."))
         XCTAssertTrue(told.contains("`/R/liven still /tmp/c/props/robin.toml --style tooled --size <px> --out /p/<name>-day.png --styles /L/styles --fonts /L/fonts`"))
@@ -531,11 +536,11 @@ final class ClaudeCodeTests: XCTestCase {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         let whole = try String(contentsOf: root.appendingPathComponent("docs/liven.md"), encoding: .utf8)
         let manner = try String(contentsOf: root.appendingPathComponent("docs/tooled.md"), encoding: .utf8)
-        let full = ClaudeCode.propPrompt(prop: prop, reference: URL(fileURLWithPath: "/R/liven.md"), checker: liven, pictures: URL(fileURLWithPath: "/p"), text: whole, manner: manner)
+        let full = ClaudeCode.propPrompt(prop: prop, reference: URL(fileURLWithPath: "/R/liven.md"), checker: liven, pictures: URL(fileURLWithPath: "/p"), text: whole, manner: try tooled(manner))
         XCTAssertTrue(full.contains("# The reference for a prop\n\n" + Reference.prop(whole)))
         XCTAssertTrue(full.contains("# Tooled, the drawing manner\n\n" + Reference.manner(manner)))
         XCTAssertTrue(full.contains(ShapeKinds.listing))
-        XCTAssertTrue(full.contains(ClaudeCode.members))
+        XCTAssertTrue(full.contains(ClaudeCode.members(Manner.fallback)))
         XCTAssertTrue(full.contains("Never read the reference from a file"))
         for heading in ["# The curves", "# The named moves", "# The behaviors", "# Bingo"] {
             XCTAssertFalse(full.contains("\n" + heading + "\n"), heading)
@@ -545,7 +550,7 @@ final class ClaudeCodeTests: XCTestCase {
     /// The members a prop is written from are an object, a person and an animal, each whole as the cast carries it,
     /// and the rest by name.
     func testThePropBranchCarriesThreeBuiltInMembersWhole() throws {
-        let members = ClaudeCode.members
+        let members = ClaudeCode.members(Manner.fallback)
         for name in ClaudeCode.examples {
             XCTAssertTrue(members.contains(try XCTUnwrap(BuiltInProps.text(name)).trimmingCharacters(in: .whitespacesAndNewlines)), name)
         }

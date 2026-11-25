@@ -88,28 +88,14 @@ public final class FontCatalog {
         carried = faces
     }
 
-    /// The name of the engine's resource bundle, as SwiftPM makes it: the package's name and the target's.
-    static let bundleName = "liven_LivenKit.bundle"
-
     /// The folder of the built-in faces, `IBMPlex` in the engine's resource bundle, which stands beside the binary
     /// for `liven` and a test, in `Contents/Resources` for the app, and beside the executable of any package that
-    /// builds the engine. Nil where no such bundle is found, which leaves nothing built in.
+    /// builds the engine (`EngineBundle`). Nil where no such bundle is found, which leaves nothing built in.
     public static let builtInFolder: URL? = {
-        var bases: [URL] = []
-        if let r = Bundle.main.resourceURL { bases.append(r) }
-        bases.append(Bundle.main.bundleURL)
-        if let exe = Bundle.main.executableURL?.resolvingSymlinksInPath() { bases.append(exe.deletingLastPathComponent()) }
-        let own = Bundle(for: FontCatalog.self)
-        if let r = own.resourceURL { bases.append(r) }
-        bases.append(own.bundleURL.deletingLastPathComponent())
-        for base in bases {
-            let bundle = base.appendingPathComponent(bundleName, isDirectory: true)
-            guard let resources = Bundle(url: bundle)?.resourceURL else { continue }
-            let folder = resources.appendingPathComponent("IBMPlex", isDirectory: true)
-            var dir: ObjCBool = false
-            if FileManager.default.fileExists(atPath: folder.path, isDirectory: &dir), dir.boolValue { return folder.standardizedFileURL }
-        }
-        return nil
+        guard let folder = EngineBundle.resources?.appendingPathComponent("IBMPlex", isDirectory: true) else { return nil }
+        var dir: ObjCBool = false
+        guard FileManager.default.fileExists(atPath: folder.path, isDirectory: &dir), dir.boolValue else { return nil }
+        return folder.standardizedFileURL
     }()
 
     /// IBM's license for the built-in faces, the SIL Open Font License 1.1 with IBM's copyright, beside them in the
@@ -158,7 +144,7 @@ public final class FontCatalog {
     }
 
     /// The face content is set in when the face it asks for is found nowhere, and what `[type] font` is in the
-    /// `liven` look: IBM Plex Sans Bold, built in. Apple's system face is content only when a scene names `system`.
+    /// `default` look: IBM Plex Sans Bold, built in. Apple's system face is content only when a scene names `system`.
     public static let fallbackName = "IBMPlexSans-Bold"
 
     /// The fallback face at a size, from the engine's own file. Only where the engine's resource bundle is missing

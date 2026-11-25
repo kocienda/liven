@@ -1,0 +1,295 @@
+about = "a robot in the Tooled manner: plates and bolts, a bare head with the deadpan face and a grille, a cobalt body with a cream plate and a sun dial, an antenna with a barn tip"
+label = "robot"
+height = 237               # its drawn height, the antenna's tip to the feet, in its 260 box
+lines = "scale"            # its lines follow the use's size
+
+[params]
+
+[template.cut]             # an outline or a part: `color` paints it, "hide" leaves it bare
+kind = "path"
+box = [260, 260]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [260, 260]
+
+[template.fine]            # detail inside an outline, and the face's lines
+kind = "path"
+box = [260, 260]
+stroke = "line"
+stroke_width = "detail"
+at = [0, 0]
+size = [260, 260]
+
+[template.mark]            # one struck mark, repeated with `each`, left out when it is drawn small
+kind = "rect"
+radius = 2
+color = "line"
+shed_below = 120
+
+# ---- the antenna, and the bolts for ears
+
+[[shape]]
+like = "fine"
+d = "M 130 20 V 44"
+stroke_width = 5
+
+[[shape]]
+kind = "disc"
+color = "barn"
+stroke = "line"
+stroke_width = "detail"
+at = [0, -114]
+size = 18
+
+[[shape]]
+kind = "disc"
+each = 2
+color = "sun"
+stroke = "line"
+stroke_width = "detail"
+at = ["= -70 + i * 140", -46]
+size = 22
+
+# ---- arms and feet; the light edge follows the head, the body and the arms
+
+[[shape]]
+like = "cut"
+d = "M 26 140 H 46 V 204 H 26 Z M 214 140 H 234 V 204 H 214 Z"
+color = "hide"
+stroke_width = 5
+edge = true
+
+[[shape]]
+like = "cut"
+d = "M 78 222 H 112 V 244 H 78 Z M 148 222 H 182 V 244 H 148 Z"
+color = "coal"
+stroke_width = 5
+
+# ---- the head, bare: eyes under level brow plates, each with a lid line a third down, and the grille
+
+[[shape]]
+like = "cut"
+d = "M 74 44 H 186 Q 198 44 198 56 V 112 Q 198 124 186 124 H 74 Q 62 124 62 112 V 56 Q 62 44 74 44 Z"
+color = "hide"
+edge = true
+
+[[shape]]
+kind = "disc"
+each = 2
+color = "cream"
+stroke = "line"
+stroke_width = "detail"
+at = ["= -28 + i * 56", -54]
+size = 28
+
+[[shape]]
+kind = "disc"
+each = 2
+color = "line"
+at = ["= -28 + i * 56", -54]
+size = 9
+
+[[shape]]
+like = "fine"
+d = "M 88 54 H 116 M 144 54 H 172 M 90 67 H 114 M 146 67 H 170"
+
+[[shape]]
+kind = "rect"
+radius = 3
+color = "cream"
+stroke = "line"
+stroke_width = "detail"
+at = [0, -24]
+size = [58, 15]
+
+[[shape]]
+like = "mark"
+each = 4
+at = ["= -18 + i * 12", -24]
+size = [3, 11]
+
+# ---- the body, painted, with a plate, a dial and two bolts
+
+[[shape]]
+like = "cut"
+d = "M 66 132 H 194 Q 206 132 206 144 V 214 Q 206 226 194 226 H 66 Q 54 226 54 214 V 144 Q 54 132 66 132 Z"
+color = "cobalt"
+edge = true
+
+[[shape]]
+like = "cut"
+d = "M 72 150 H 138 V 206 H 72 Z"
+color = "cream"
+stroke_width = "detail"
+
+[[shape]]
+like = "mark"
+each = 5
+at = ["= -48 + i * 11", "= 48 + (rand(i, 1) - 0.5) * 6"]
+tilt = "= (rand(i, 2) - 0.5) * 20"
+size = [4, "= 22 + rand(i, 3) * 16"]
+
+[[shape]]
+kind = "disc"
+color = "sun"
+stroke = "line"
+stroke_width = "detail"
+at = [42, 34]
+size = 34
+
+[[shape]]                  # the dial's needle
+like = "mark"
+tilt = 35
+at = [45, 30]
+size = [4, 14]
+
+[[shape]]
+kind = "disc"
+each = 2
+color = "barn"
+stroke = "line"
+stroke_width = 3
+at = ["= 30 + i * 24", 72]
+size = 12
+
+[template.small-cut]       # the small form's outline or part, in its 48 px box
+kind = "path"
+box = [48, 48]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [48, 48]
+
+[template.mark-cut]        # the mark form's, in its 24 px box
+kind = "path"
+box = [24, 24]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [24, 24]
+
+[form.small]               # for a use under 80 px: the head with its eyes and grille, the body with its plate, the arms, the feet and the antenna
+height = 48
+under = 80
+
+[[form.small.shape]]
+like = "small-cut"
+fill = false
+stroke_width = "detail"
+d = "M 24 3 V 8"
+
+[[form.small.shape]]
+kind = "disc"
+color = "line"
+at = [0, -21]
+size = 3.5
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 5 28 H 9 V 39 H 5 Z M 39 28 H 43 V 39 H 39 Z"
+color = "hide"
+stroke_width = "detail"
+edge = true
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 14 43 H 21 V 47 H 14 Z M 27 43 H 34 V 47 H 27 Z"
+color = "coal"
+stroke_width = "detail"
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 14 8 H 34 Q 36 8 36 10 V 22 Q 36 24 34 24 H 14 Q 12 24 12 22 V 10 Q 12 8 14 8 Z"
+color = "hide"
+edge = true
+
+[[form.small.shape]]
+kind = "disc"
+each = 2
+color = "cream"
+stroke = "line"
+stroke_width = "detail"
+at = ["= -5 + i * 10", -9]
+size = 6
+
+[[form.small.shape]]
+kind = "disc"
+each = 2
+color = "line"
+at = ["= -5 + i * 10", -9]
+size = 2
+
+[[form.small.shape]]
+kind = "rect"
+radius = 1
+color = "cream"
+stroke = "line"
+stroke_width = "detail"
+at = [0, -3]
+size = [11, 3]
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 12 26 H 36 Q 38 26 38 28 V 42 Q 38 44 36 44 H 12 Q 10 44 10 42 V 28 Q 10 26 12 26 Z"
+color = "cobalt"
+edge = true
+
+[[form.small.shape]]
+kind = "rect"
+radius = 1
+color = "cream"
+stroke = "line"
+stroke_width = "detail"
+at = [-4, 11]
+size = [10, 10]
+
+[[form.small.shape]]
+kind = "disc"
+color = "cream"
+stroke = "line"
+stroke_width = "detail"
+at = [7, 11]
+size = 6
+
+[form.mark]                # for a use under 32 px: the head with dot eyes, the body, the arms and the antenna
+height = 24
+under = 32
+
+[[form.mark.shape]]
+like = "mark-cut"
+fill = false
+stroke_width = 1
+d = "M 12 2 V 4"
+
+[[form.mark.shape]]
+kind = "disc"
+color = "line"
+at = [0, -10.5]
+size = 2
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 2.5 14 H 4.5 V 19.5 H 2.5 Z M 19.5 14 H 21.5 V 19.5 H 19.5 Z"
+color = "hide"
+stroke_width = 0.75
+edge = true
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 7 4 H 17 Q 18 4 18 5 V 11 Q 18 12 17 12 H 7 Q 6 12 6 11 V 5 Q 6 4 7 4 Z"
+color = "hide"
+edge = true
+
+[[form.mark.shape]]
+kind = "disc"
+each = 2
+color = "line"
+at = ["= -2.5 + i * 5", -4]
+size = 2
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 6 13 H 18 Q 19 13 19 14 V 21 Q 19 22 18 22 H 6 Q 5 22 5 21 V 14 Q 5 13 6 13 Z"
+color = "cobalt"
+edge = true

@@ -487,8 +487,10 @@ if command == "export" {
     }
 }
 let sceneURL = URL(fileURLWithPath: positional[0])
-// A built-in prop is named by its name where no file has that name, and drawn as a prop file is.
-let builtInProp = FileManager.default.fileExists(atPath: sceneURL.path) ? nil : BuiltInProps.text(positional[0])
+// A member of a style's cast is named by its name where no file has that name: the member of the cast of the look
+// `--style` names (`tug` with none), else of the fallback's, drawn as its prop file is.
+let builtInProp = FileManager.default.fileExists(atPath: sceneURL.path) || positional[0].contains("/") || positional[0].contains(".") ? nil
+    : StyleCast.of(look: options["--style"]?.last ?? "tug", styles: styles).file(named: positional[0])
 // A prop file is drawn standing alone: one use of it, its params given by `--with`, at the height `--size` says.
 let isProp = builtInProp != nil || PropFile.isProp(sceneURL)
 if isProp {
@@ -530,7 +532,7 @@ do {
     }
     // A still works its simulation out only as far as the moment it draws; everything else, the whole of it.
     let drawing: Drawing = isProp
-        ? try loadDrawing(prop: builtInProp == nil ? sceneURL : URL(fileURLWithPath: "\(positional[0]).toml"), text: builtInProp, style: options["--style"]?.last, styles: styles, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, size: propSize(), with: propWith(), bake: command == "still" ? .later : .whole)
+        ? try loadDrawing(prop: builtInProp ?? sceneURL, style: options["--style"]?.last, styles: styles, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, size: propSize(), with: propWith(), bake: command == "still" ? .later : .whole)
         : try loadDrawing(scene: sceneURL, style: options["--style"]?.last, styles: styles, props: props, moves: moves, fonts: fonts, behaviors: behaviors, bingo: bingo, bindings: bindings, data: given(), words: wordsGiven, lenient: command == "check", picture: state, bake: command == "still" ? .later : .whole)
     switch command {
     case "check":

@@ -182,12 +182,13 @@ second one. Every key is optional: one left out takes the value built into
 the package, which is the `tug` look.
 
 Four looks are built in. `tug` is the Shorts' look and the one a scene that
-names no style gets, so their frames stay as posted. `liven` is the app's
+names no style gets, so their frames stay as posted. `default` is the app's
 own: a near-black ground of dots at a pitch of 40, a palette of the system's
 colors, a softer shadow, and IBM Plex Sans Bold (`font =
 "IBMPlexSans-Bold"`), the same face as `tug`'s. A scene gets it by naming it,
-`[style] name = "liven"`, and a `liven.toml` in the styles folder is read in
-its place.
+`[style] name = "default"`, and a `default.toml` in the styles folder is read
+in its place. It was first named `liven`, and a scene that still names
+`liven` draws in `default`, unless the styles folder has a `liven.toml`.
 
 `tooled` and `tooled-night` are Tooled, Liven's drawing manner
 (`docs/tooled.md`), by day and by night. Both carry the manner's palette
@@ -195,12 +196,17 @@ its place.
 role names mapped onto them so a scene written for another look draws in
 its colors), its `[drawing]` table, no shadow and IBM Plex Serif Bold. They
 differ in the ground, `letter` and `edge` alone: by day a plain warm hide
-ground with brown names and a light edge, by night `liven`'s dark dotted
+ground with brown names and a light edge, by night `default`'s dark dotted
 ground with cream names and a dimmer edge, so the same drawings read as
 cuts into the hide or as pieces of hide lying on the dark. Each names the
 other as its `twin`. The pair was first named `carved` and `carved-night`,
 and a scene that still names either draws in `tooled` or `tooled-night`,
 unless the styles folder has a file of the old name.
+
+`default` and Tooled are style folders (below, "Style folders") carried in
+the engine: `tooled/` holds both of Tooled's looks, its manner and the
+built-in cast, and `default/` its one look. `tug` is the engine's own
+values and is no folder.
 
 `twin` is a top-level key any style may carry: the name of its other half,
 the night of a day look or the day of a night one. The app switches a
@@ -218,6 +224,7 @@ twin       the name of the style's other half, which the app switches to (option
 [type]     font (a face's PostScript name; IBM Plex Sans Bold by default, `system` for Apple's system bold)
 [gradient.<name>]  from, to | stops; angle | radial: a blend a path, rect or disc names as its color or stroke
 [drawing]  height, line, detail, edge, edge_offset, edge_tone, wobble, [[drawing.size]]: the widths a line, a detail line and the light edge are drawn at, and the edge's opacity, by the size a thing is drawn, and how far a moving outline strays
+[label]    case, tracking, color, least, [[label.size]]: how a prop's name is drawn under a use that asks for it ("Style folders")
 ```
 
 `pattern = "none"` leaves the frames transparent wherever no shape is.
@@ -306,15 +313,15 @@ engine:
 
 ```bash
 swift run liven style                          # the built-in `tug`
-swift run liven style liven                    # a built-in, or a style of the library by name
+swift run liven style default                  # a built-in, or a style of the library by name
 swift run liven style paper --library <dir>    # `<dir>/styles/paper.toml`; `--styles <dir>` names the folder itself
 swift run liven style styles/paper.toml        # a style file
 swift run liven style Examples/chirp.toml      # the style a scene is drawn in, its `[style]` overrides applied
-swift run liven style Examples/chirp.toml --style liven   # the scene's overrides over another style
+swift run liven style Examples/chirp.toml --style default   # the scene's overrides over another style
 ```
 
 A file of only a style's keys (`name`, `ground`, `palette`, `shadow`,
-`motion`, `type`, `gradient`, `drawing`) is a style; any other file is a scene. `--style` is for a
+`motion`, `type`, `gradient`, `drawing`, `label`, `twin`) is a style; any other file is a scene. `--style` is for a
 scene: given with a style's name or file, it is refused.
 
 `liven take <scene> <name> --library <dir>` copies the library's prop or
@@ -329,6 +336,100 @@ command the assistant takes a member with, and names `--library` once.
 ```sh
 swift run liven take Examples/chirp.toml badge --library ~/Liven
 ```
+
+### Style folders
+
+A style may be a folder rather than one file: its looks, the cast drawn in
+them, and the manner an assistant draws new members by, kept together. A
+folder is a style folder when it holds `style.toml`:
+
+```text
+ink/
+  style.toml          the look `ink`
+  style-night.toml    the look `ink-night` (optional)
+  manner.md           the manner's text, sent to the assistant (optional)
+  manner.toml         its name and two sentences (optional, with manner.md)
+  starter.toml        what New Prop… writes (optional)
+  props/              the style's cast (optional)
+```
+
+Each look file is a style file, as above, named by its folder: `style.toml`
+is the look `<folder>` and `style-night.toml` the look `<folder>-night`,
+whatever `name` the file writes. A scene names a look as it names any
+style, `[style] name = "ink-night"`, and each look writes its own `twin`, so
+`ink`'s `style.toml` says `twin = "ink-night"` for the app's Day and Night
+switch. When a member is drawn alone, its day is the folder's look with the
+lighter ground and its night the one with the darker; a folder of one look
+draws it on both.
+
+A style's name is looked up in this order: a path ending `.toml`; the
+styles folder's `<name>.toml`; its folder `<name>/` (or, for
+`<name>-night`, that folder's `style-night.toml`); the folders the engine
+carries; a former name (`carved`, `carved-night`, `liven`); and last `tug`.
+So a flat file of a name wins over a folder of it, and a library's folder
+over a carried one.
+
+**Its cast.** A use's prop is looked for in `props/` beside the scene,
+then in the `props/` of the folder the scene's style comes from, then in
+the cast the engine falls back to: `default`'s, then `tooled`'s, the first
+that has the name. Today `default/` has no `props/`, so a scene in any
+style draws the built-in props from `tooled/`; a style folder's own member
+of a name is drawn in its place, and switching the scene's style switches
+the cast it draws from. Shared is not read by the engine: a member of
+Shared is taken beside the scene first (`liven take`, "Insert in Scene"),
+as before. A style that shares the built-in cast's names is drop-in for it,
+so its members should take the same params.
+
+**Its label.** `[label]` says how a member's name is drawn under a use with
+`label = true` ("Props"). Left out, it is the rule Liven has always drawn
+by, which Tooled's look files write out:
+
+```toml
+[label]
+case = "upper"        # upper | lower | title | none
+tracking = 180
+color = "letter"      # a role or a hex
+least = 96            # no label below this drawn height
+
+[[label.size]]        # the type's height by the use's drawn height, read
+height = 240          # linearly between rows and held past the ends
+type = 19
+[[label.size]]
+height = 96
+type = 10
+```
+
+`[[label.size]]` rows, when given, replace the default rows whole.
+`liven check` refuses a `case` not one of the four, a `tracking` that is
+not a number, a `least` below 0, a row's `height` or `type` at or below 0,
+two rows of one height, and an empty list.
+
+**Its manner.** `manner.md` is the text an assistant draws by, and
+`manner.toml` names it in three strings:
+
+```toml
+name = "Tooled"
+rules = "with every line a cut in `line`, …"      # one clause: what every drawing follows
+shape = "a prop with `height` and …"              # one clause: what a new member is written as
+```
+
+A scene's assistant is sent its style folder's manner, or, where the folder
+has none or the style is a flat file, the manner of the cast it falls back
+to, which today is Tooled's. A member is drawn alone on that manner's
+folder's day and night looks. `starter.toml` is the prop New Prop… writes,
+with `{{name}}` wherever the new member's name goes; a folder with none
+takes the fallback's.
+
+**Installing one.** A preset brings a style folder under its `styles/`, and
+installing it copies the folder whole into the library's `styles/`, where
+the app's style pop-up offers each of its looks. The library's own
+`props/` stays Shared, apart from any style.
+
+**What a folder can say.** A style folder is assets alone: everything in it
+is a style file, a prop or text, so it can ask for anything those and the
+engine's drawing keys can say, and nothing more. A manner that needs a way
+of drawing the engine does not have, a brush or a texture it cannot make
+from shapes, still needs that added to the engine first.
 
 ## A scene
 
@@ -1079,12 +1180,14 @@ as `<use>/<id>` (`phone#1/screen`), so two uses never share one.
 
 Props are looked for in `props/` beside the scene file, or in the folder
 given as `--props <dir>` (`props:` to `loadDrawing`), then among the
-built-in props; the first of the name wins, so a `props/clock.toml` beside
-the scene stands in for the built-in `clock`.
+style's cast and then the built-in props ("Style folders"); the first of the
+name wins, so a `props/clock.toml` beside the scene stands in for the
+built-in `clock`.
 
-**The built-in props.** Liven carries a cast of its own, prop files as text
-in the engine (`Sources/LivenKit/BuiltInProps.swift`), as the built-in
-moves and behaviors are, drawn in the Tooled manner (`docs/tooled.md`):
+**The built-in props.** Liven carries a cast of its own, `tooled`'s: the
+prop files in the `props/` of the carried style folder `tooled/`
+(`Sources/LivenKit/Styles/tooled/props/`), found by style as any style's
+cast is, drawn in the Tooled manner (`docs/tooled.md`):
 everyday things (`document`, `folder`, `clock`, `lock`), people
 (`neighbor`, `baker`, `uncle`, `kid`), animals (`rooster`, `dog`, `cat`,
 `flamingo`), tech (`laptop`, `code`, `robot`, `chip`) and glyphs (`arrow`,
@@ -1112,7 +1215,9 @@ wide, in the style's face and its `letter` color, centered under the lowest
 point the prop's shapes reach at rest: a path's lowest point, a line's lower
 end and any other shape's box, each as its `tilt` turns it. It is 19 px tall at a use 240 px tall and
 up, 10 px at 96, read linearly between, and left out below 96, where it
-could not be read. A use that does not ask draws no name; a prop with no
+could not be read. That is the rule a style draws by when it writes no
+`[label]` table, and a style's table changes it ("Style folders"). A use
+that does not ask draws no name; a prop with no
 `label` has none to draw, and `label = true` on it is refused.
 
 A `picture` in a prop names its file from the prop's own folder, not the
@@ -2751,7 +2856,7 @@ size = [400, 240]
 
 A `text` is one line of type, as tall as its box. It is set in the style's
 face (`[type] font`) unless it names its own. Liven's content is set in IBM
-Plex, which is built in: the `tug` and `liven` looks set their type in Plex
+Plex, which is built in: the `tug` and `default` looks set their type in Plex
 Sans Bold and the `tooled` and `tooled-night` looks in Plex Serif Bold, and
 a face that cannot be found, the style's or a fallback's, is drawn in Plex
 Sans Bold. Apple's system face (SF) is drawn only where a
@@ -3078,7 +3183,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   holding `size` and `fps` and opens it on an empty canvas; the size it starts
   on and the rate it writes are Settings' New scenes, Vertical HD at 30 fps
   until they are changed. It writes `[style] name` too, the look Settings'
-  New scenes names, `liven` until that is changed; a template that names no
+  New scenes names, `default` until that is changed; a template that names no
   style is copied with `tug` written, so it keeps the look it was made in.
   Format, "Canvas Size…" sets `size` on an open scene;
   the shapes stay where they are written.
@@ -3229,9 +3334,10 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     file's other rate shown as one more item marked as the file's, so opening
     a file never changes it), `end` with the
     scene's length under it, the style as a pop-up of the styles folder's
-    styles (`liven · built-in`, `tooled · built-in` and `tooled-night ·
+    styles (`default · built-in`, `tooled · built-in` and `tooled-night ·
     built-in` first, each where the folder has no file of that
-    name; the engine's fourth look, `tug`, is listed as built in only for a
+    name, then each look of every style folder in it; the engine's fourth
+    look, `tug`, is listed as built in only for a
     scene that names it or is drawn in it, and otherwise only as the
     library's file of that name, which installing the Tug preset leaves), which
     writes `style.name`, with "Choose Library Folder…" as its last item, and
@@ -3889,7 +3995,8 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     scenes beside `props/`) use it.
   - *Day and Night, and each form.* The prop's inspector has a View section
     with Light, Day or Night, and Form, Full, Small or Mark. A prop opened
-    alone is drawn in `tooled` or `tooled-night`; one opened from a scene
+    alone is drawn on the day and night looks of the fallback manner's
+    folder, today `tooled` and `tooled-night`; one opened from a scene
     switches between that scene's style and its twin, as View, "Switch to
     Night" (⌥⌘N) and the toolbar's item do for a scene. A form is drawn at
     the size a scene would draw it, so the member looks as it will when
@@ -3899,7 +4006,8 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     is open.
   - *Its assistant* draws the member and nothing else. The sidebar's
     conversation in a prop's window is the prop's own, kept with its AI
-    settings as a scene's is, and the assistant is told to draw in Tooled
+    settings as a scene's is, and the assistant is told to draw in the
+    manner of the scene's style, or of the cast it falls back to (Tooled),
     from a built-in or cast member near the thing, in the built-in members'
     shape, by a loop of write, draw alone on the day and the night ground,
     look and fix. It is told nothing of motion: asked for the member to
@@ -4267,10 +4375,11 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   On first use the app chooses Claude Code if it is installed and signed in,
   else the API if a key is set; with neither, the assistant says "Set up an
   AI connection to use the prompt" beside a button to the AI pane. The app
-  carries this reference (`liven.md`), Tooled's text (`tooled.md`) and the
-  `liven` command in its resources, and both connections are given the
-  reference's part on writing a scene and the manner's rules for drawing a
-  thing, told to check with the command, and told to give every shape and
+  carries this reference (`liven.md`), the engine's bundle with the carried
+  style folders and the `liven` command in its resources, and both
+  connections are given the reference's part on writing a scene and the
+  rules of the scene's manner ("Style folders") for drawing a thing, told
+  to check with the command, and told to give every shape and
   group they make an `id` that says what it is (see "Names").
 
 ## Stills and posters

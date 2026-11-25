@@ -126,15 +126,18 @@ public enum Styling {
 
     // MARK: Choosing a style
 
-    /// The looks the pop-up offers as built in: `liven` and Tooled's two, `tooled` and `tooled-night`, and `tug`,
-    /// the engine's fallback, only to a scene that names it or is drawn in it (`current`).
+    /// The looks the pop-up offers as built in: `default` first, then Tooled's two, `tooled` and `tooled-night`, and
+    /// `tug`, the engine's fallback, only to a scene that names it or is drawn in it (`current`). `liven`, `default`'s
+    /// first name, is never offered; a scene that names it still loads in `default` and keeps its name until another
+    /// is chosen.
     public static func builtIn(current: String? = nil) -> [String] {
         Style.builtIn.filter { $0 != "tug" || $0 == current }
     }
 
-    /// The styles the pop-up offers: every `<name>.toml` of the styles folder that reads as a style, by name, and
-    /// first the looks built into the engine that it offers (`builtIn(current:)`), each where the folder has no file
-    /// of its name or there is no folder. `current` is the style the scene names or is drawn in.
+    /// The styles the pop-up offers: every `<name>.toml` of the styles folder that reads as a style, by name, then
+    /// each look of every style folder in it (`ink`, `ink-night`) a flat file has not already offered, and first the
+    /// looks built into the engine that it offers (`builtIn(current:)`), each where the folder has no look of its
+    /// name or there is no folder. `current` is the style the scene names or is drawn in.
     public static func choices(in folder: URL?, current: String? = nil) -> [StyleChoice] {
         var found: [StyleChoice] = []
         if let folder, let names = try? FileManager.default.contentsOfDirectory(atPath: folder.path) {
@@ -142,6 +145,12 @@ public enum Styling {
                 let name = String(file.dropLast(5))
                 guard !name.isEmpty, (try? Style.load(name: name, dir: folder, overrides: [:])) != nil else { continue }
                 found.append(StyleChoice(name: name, title: name, file: folder.appendingPathComponent(file)))
+            }
+        }
+        for styleFolder in StyleFolder.folders(in: folder) {
+            for look in styleFolder.looks where !found.contains(where: { $0.name == look }) {
+                guard let file = styleFolder.file(ofLook: look), (try? Style.load(name: look, dir: folder, overrides: [:])) != nil else { continue }
+                found.append(StyleChoice(name: look, title: look, file: file))
             }
         }
         let builtIn = builtIn(current: current).filter { name in !found.contains { $0.name == name } }
@@ -496,12 +505,17 @@ public enum Styling {
     }
 
     /// What the scene writes as `style.name` for a style saved at `saved`: its bare name where it is in the styles
+    /// folder, its look's name (`ink`, `ink-night`) where it is a look file of a style folder standing in the styles
     /// folder, and otherwise a path ending `.toml`, relative to the scene's folder where the two share one above
     /// the disk's root, and whole where they do not.
     public static func reference(to saved: URL, from scene: URL, styles: URL?) -> String {
         let file = saved.standardizedFileURL
         if let styles, file.deletingLastPathComponent().path == styles.standardizedFileURL.path, file.pathExtension == "toml" {
             return file.deletingPathExtension().lastPathComponent
+        }
+        if let styles, let held = StyleFolder.holding(look: file),
+           held.url.deletingLastPathComponent().path == styles.standardizedFileURL.path, let look = held.look(ofFile: file) {
+            return look
         }
         let to = file.pathComponents, from = scene.standardizedFileURL.deletingLastPathComponent().pathComponents
         var shared = 0

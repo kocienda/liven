@@ -52,7 +52,7 @@ public struct TemplateCopy {
     /// write (nil to leave it) and a file to copy, or throws nothing and lists why it cannot in `left`.
     /// `unnamed` is the style a TOML copy names where the source names none, so it does not lean on the fallback.
     init(of source: URL, to scene: URL, propsFrom: URL, propsTo: URL,
-         unnamed: String? = nil,
+         unnamed: String? = nil, styles: URL? = nil,
          style: (_ named: String, _ file: URL?) -> (name: String?, copy: PropCopy.File?, left: String?)) throws {
         if let why = FolderExport.notAScene(source) { throw LivenError("\(source.lastPathComponent) is no scene: \(why)") }
         let toml = SceneFiles.isTOML(source)
@@ -72,11 +72,13 @@ public struct TemplateCopy {
         for shape in shapes {
             if let name = shape["prop"] as? String, !props.contains(name) { props.append(name) }
         }
+        let cast = StyleCast.of(scene: source, styles: styles)
         for name in props {
             let prop = propsFrom.appendingPathComponent("\(name).toml")
             guard FileManager.default.fileExists(atPath: prop.path) else {
-                // A built-in is used by name wherever the copy goes: there is nothing to carry.
-                if BuiltInProps.text(name) != nil { continue }
+                // A member of the style's cast, or of the fallback's, is used by name wherever the copy goes: there
+                // is nothing to carry.
+                if cast.file(named: name) != nil || StyleCast.fallback.file(named: name) != nil { continue }
                 left.append("the prop `\(name)` is not there (looked for \(prop.path))")
                 continue
             }
@@ -175,7 +177,7 @@ public extension TemplateCopy {
     /// named by a path that is not whole is named from the new place: by its bare name where it is in `styles`, the
     /// folder the scene is drawn with, and otherwise by a path from the copy's folder.
     static func saveAs(_ source: URL, to scene: URL, styles: URL?) throws -> TemplateCopy {
-        try TemplateCopy(of: source, to: scene, propsFrom: Library.propsFolder(of: source), propsTo: Library.propsFolder(of: scene)) { named, file in
+        try TemplateCopy(of: source, to: scene, propsFrom: Library.propsFolder(of: source), propsTo: Library.propsFolder(of: scene), styles: styles) { named, file in
             guard let file, !named.hasPrefix("/") else { return (nil, nil, nil) }
             return (Styling.reference(to: file, from: scene, styles: styles), nil, nil)
         }
@@ -204,7 +206,7 @@ public extension Library {
     /// did and does not lean on the fallback.
     func newScene(from template: URL, at scene: URL) throws -> TemplateCopy {
         let styles = folder(.styles)
-        return try TemplateCopy(of: template, to: scene, propsFrom: folder(.props), propsTo: Library.propsFolder(of: scene), unnamed: "tug") { named, file in
+        return try TemplateCopy(of: template, to: scene, propsFrom: folder(.props), propsTo: Library.propsFolder(of: scene), unnamed: "tug", styles: styles) { named, file in
             guard let file, !named.hasPrefix("/") else { return (nil, nil, nil) }
             return (Styling.reference(to: file, from: scene, styles: styles), nil, nil)
         }
@@ -223,7 +225,7 @@ public extension Library {
     /// path, or one read from `styles`, the folder the scene is drawn with, where that is not the library's.
     func saveTemplate(of scene: URL, named name: String, styles: URL?) throws -> TemplateCopy {
         let own = folder(.styles)
-        return try TemplateCopy(of: scene, to: template(named: name, of: scene), propsFrom: Library.propsFolder(of: scene), propsTo: folder(.props)) { named, file in
+        return try TemplateCopy(of: scene, to: template(named: name, of: scene), propsFrom: Library.propsFolder(of: scene), propsTo: folder(.props), styles: styles) { named, file in
             let bare = (file?.deletingPathExtension().lastPathComponent ?? named)
             let source = file ?? styles?.appendingPathComponent("\(named).toml")
             let to = own.appendingPathComponent("\(bare).toml")

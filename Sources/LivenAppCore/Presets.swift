@@ -1,5 +1,6 @@
 // A preset: a named bundle in a folder the user adds in Settings, laid out as the library is (`styles/`, `props/`,
-// `templates/`, `moves/`, `behaviors/` and `bingo/`), with a manifest, `preset.toml`, naming it and the shape kinds and choreographies it brings. The app
+// `templates/`, `moves/`, `behaviors/` and `bingo/`, a style either a flat `styles/<name>.toml` or a style folder
+// `styles/<name>/`, which installs and is removed whole), with a manifest, `preset.toml`, naming it and the shape kinds and choreographies it brings. The app
 // carries none; it remembers the folders added. Kinds and choreographies are Swift and cannot travel in a folder, so
 // a preset carries their names alone: the engine draws every one of them whether a preset is installed or not, and
 // what the app offers follows the presets that are. Install copies the preset's files into the library, saying first

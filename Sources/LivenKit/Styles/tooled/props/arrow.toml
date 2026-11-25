@@ -1,0 +1,70 @@
+about = "an arrow in the Tooled manner, pointing right: its bare silhouette with marks struck along the shaft; a use tilts it to point elsewhere, and `paint` paints it"
+label = "arrow"
+height = 120               # its drawn height, the head's, in its 200 box
+lines = "scale"            # its lines follow the use's size
+
+[params]
+paint = "hide"             # the arrow's paint; "hide" leaves it bare
+
+[template.cut]             # an outline or a part: `color` paints it, "hide" leaves it bare
+kind = "path"
+box = [200, 200]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [200, 200]
+
+[template.mark]            # one struck mark, repeated with `each`, left out when it is drawn small
+kind = "rect"
+radius = 2
+color = "line"
+shed_below = 120
+
+[template.small-cut]       # the small form's outline, in its 48 px box
+kind = "path"
+box = [48, 48]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [48, 48]
+
+[template.mark-cut]        # the mark form's, in its 24 px box
+kind = "path"
+box = [24, 24]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [24, 24]
+
+[[shape]]                  # the arrow, with the light edge
+like = "cut"
+d = "M 20 75 H 115 V 40 L 185 100 L 115 160 V 125 H 20 Z"
+color = "$paint"
+edge = true
+
+[[shape]]                  # marks struck along the shaft
+like = "mark"
+each = 4
+at = ["= -66 + i * 22", "= (rand(i, 1) - 0.5) * 6"]
+tilt = "= (rand(i, 2) - 0.5) * 16"
+size = [4, 22]
+
+[form.small]               # for a use under 80 px: the silhouette alone
+height = 48
+under = 80
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 5 18 H 28 V 9 L 44 24 L 28 39 V 30 H 5 Z"
+color = "$paint"
+edge = true
+
+[form.mark]                # for a use under 32 px
+height = 24
+under = 32
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 2.5 9 H 14 V 4.5 L 22 12 L 14 19.5 V 15 H 2.5 Z"
+color = "$paint"
+edge = true

@@ -1,7 +1,9 @@
 // The library: one folder the user chooses, holding `styles/`, `props/`, `pictures/`, `fonts/`, `templates/`, `moves/`,
 // `behaviors/` and `bingo/` (the shared `<name>.bingo` programs every scene's formulas may call), and what the app does
 // with it that needs no window. What each section lists is what the folders hold; nothing is made until something
-// is saved into it. A style is named from the library, so one change restyles every scene. A prop is content: a
+// is saved into it. A style is named from the library, so one change restyles every scene: a flat
+// `styles/<name>.toml`, or a style folder kept whole, `styles/<name>/` with its `style.toml`, its `style-night.toml`
+// and its cast in `props/`, which a scene in that style draws its Built In from. A prop is content: a
 // scene that takes one gets its own copy in `props/` beside it, with the pictures the prop names, so the scene
 // draws anywhere and a later change to the library's original does not move it. The two copies change only when
 // asked: Add to Shared copies a scene's prop out, Update from Shared copies the library's in, and either says
@@ -63,7 +65,7 @@ public struct Library: Equatable {
     public var props: [Item] { Library.props(in: folder(.props)) }
 
     /// The library's styles, as the Style pop-up lists them: every `<name>.toml` of `styles/` that reads as a style,
-    /// and each look built into the engine where no file has its name.
+    /// each look of a style folder there, and each look built into the engine where neither has its name.
     public var styles: [StyleChoice] { Styling.choices(in: folder(.styles)) }
 
     /// The library's templates: every `.liven`, `.toml` and `.json` of `templates/` that reads as a scene, by name.
@@ -260,7 +262,7 @@ public extension Library {
 
     /// What using the prop at `prop` in `scene` takes: nothing where it is already the scene's own file, the
     /// scene's own where it has one of that name, and otherwise a copy into `props/` beside the scene, or for a
-    /// built-in's stand-in file, nothing: the use names it.
+    /// member of a style's cast, Built In, nothing: the use names it.
     static func take(_ prop: URL, into scene: URL) throws -> Taking {
         if let name = Cast.builtInName(of: prop) {
             let own = propsFolder(of: scene).appendingPathComponent(prop.lastPathComponent)

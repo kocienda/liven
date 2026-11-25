@@ -1,0 +1,135 @@
+about = "a clock in the Tooled manner: a cobalt rim struck with a ring of cream and barn marks round a bare face, two cut hands and a sun star at their pivot"
+label = "clock"
+height = 224               # its drawn height, the rim's, in its own px
+lines = "scale"            # its lines follow the use's size
+
+[params]
+
+[template.tick]            # one struck mark of the ring, set a little off its place with `rand`
+kind = "rect"
+each = 12
+radius = 3
+shed_below = 120
+size = [10, 22]
+
+[[shape]]                  # the rim, painted, with the light edge
+kind = "disc"
+color = "cobalt"
+stroke = "line"
+stroke_width = "line"
+edge = true
+at = [0, 0]
+size = 224
+
+[[shape]]                  # the ring of marks: cream on the hours, barn between
+like = "tick"
+color = "cream"
+at = "= polar(92, i * 30)"
+tilt = "= i * 30 + 90 + (rand(i, 6) - 0.5) * 12"
+
+[[shape]]
+like = "tick"
+color = "barn"
+at = "= polar(92, i * 30 + 15)"
+tilt = "= i * 30 + 105 + (rand(i, 7) - 0.5) * 12"
+
+[[shape]]                  # the face, bare
+kind = "disc"
+color = "hide"
+stroke = "line"
+stroke_width = "detail"
+at = [0, 0]
+size = 152
+
+[[shape]]                  # the hands
+kind = "path"
+box = [220, 220]
+fill = false
+stroke = "line"
+stroke_width = "line"
+cap = "round"
+d = "M 110 110 V 54 M 110 110 L 152 135"
+at = [0, 0]
+size = [220, 220]
+
+[[shape]]                  # the star at their pivot
+kind = "path"
+box = [60, 60]
+d = "M 30 0 L 37 23 L 60 30 L 37 37 L 30 60 L 23 37 L 0 30 L 23 23 Z"
+color = "sun"
+stroke = "line"
+stroke_width = "detail"
+at = [0, 0]
+size = [54, 54]
+
+[template.hands]           # the hands of a smaller form, in its own box
+kind = "path"
+fill = false
+stroke = "line"
+stroke_width = "detail"
+cap = "round"
+at = [0, 0]
+
+[form.small]               # for a use under 80 px: the rim, the face, the hands and the star
+height = 48
+under = 80
+
+[[form.small.shape]]
+kind = "disc"
+color = "cobalt"
+stroke = "line"
+stroke_width = "line"
+edge = true
+at = [0, 0]
+size = 44
+
+[[form.small.shape]]
+kind = "disc"
+color = "hide"
+stroke = "line"
+stroke_width = "detail"
+at = [0, 0]
+size = 30
+
+[[form.small.shape]]
+like = "hands"
+box = [48, 48]
+size = [48, 48]
+d = "M 24 24 V 13 M 24 24 L 32 29"
+
+[[form.small.shape]]
+kind = "path"
+box = [60, 60]
+d = "M 30 0 L 37 23 L 60 30 L 37 37 L 30 60 L 23 37 L 0 30 L 23 23 Z"
+color = "sun"
+stroke = "line"
+stroke_width = "detail"
+at = [0, 0]
+size = [12, 12]
+
+[form.mark]                # for a use under 32 px: the rim, the face and the hands
+height = 24
+under = 32
+
+[[form.mark.shape]]
+kind = "disc"
+color = "cobalt"
+stroke = "line"
+stroke_width = "line"
+edge = true
+at = [0, 0]
+size = 22
+
+[[form.mark.shape]]
+kind = "disc"
+color = "hide"
+stroke = "line"
+stroke_width = "detail"
+at = [0, 0]
+size = 14
+
+[[form.mark.shape]]
+like = "hands"
+box = [24, 24]
+size = [24, 24]
+d = "M 12 12 V 6.5 M 12 12 L 16 14.5"

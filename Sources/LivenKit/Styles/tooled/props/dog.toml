@@ -1,0 +1,221 @@
+about = "a dog in the Tooled manner, standing in profile, facing right: bare hide, a walnut ear and saddle, a barn collar with a sun tag, and a deadpan face"
+label = "dog"
+height = 236               # its drawn height, the head's top to the feet, in its 400 box
+lines = "scale"            # its lines follow the use's size
+
+[params]
+
+[template.cut]             # an outline or a part: `color` paints it, "hide" leaves it bare
+kind = "path"
+box = [400, 400]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [400, 400]
+
+[template.fine]            # detail inside an outline, and the face's lines
+kind = "path"
+box = [400, 400]
+stroke = "line"
+stroke_width = "detail"
+at = [0, 0]
+size = [400, 400]
+
+[template.mark]            # a scratch of the coat, left out when it is drawn small
+kind = "rect"
+radius = 2
+color = "line"
+shed_below = 120
+
+# ---- tail and far legs
+
+[[shape]]
+like = "cut"
+d = "M 100 186 C 70 170 60 130 76 104 C 84 130 96 156 118 172 Z"
+color = "hide"
+edge = true
+
+[[shape]]
+like = "cut"
+d = "M 230 236 H 258 V 322 H 230 Z M 152 240 H 180 L 176 322 H 148 Z"
+color = "hide"
+stroke_width = 5
+
+# ---- body, with the saddle and the collar cut to it
+
+[[shape]]
+like = "cut"
+id = "body"
+d = "M 100 178 C 150 168 210 170 240 164 L 256 116 C 262 96 290 92 304 104 L 350 122 C 360 128 360 152 346 158 L 300 166 C 290 170 286 190 284 214 L 284 330 H 256 V 250 C 220 240 180 240 150 250 L 146 330 H 116 L 112 270 C 96 250 90 210 100 178 Z"
+color = "hide"
+edge = true
+
+[[shape]]
+like = "cut"
+d = "M 124 160 C 160 160 200 160 226 160 C 222 204 150 214 124 160 Z"
+color = "walnut"
+stroke_width = 5
+clip = "body"
+
+[[shape]]
+like = "cut"
+d = "M 240 138 L 300 162 L 294 180 L 234 156 Z"
+color = "barn"
+stroke_width = 5
+clip = "body"
+
+[[shape]]                  # the tag
+kind = "disc"
+color = "sun"
+stroke = "line"
+stroke_width = 3
+at = [90, -14]
+size = 14
+
+[[shape]]                  # the ear, hanging
+like = "cut"
+d = "M 262 104 C 248 112 242 140 256 160 C 272 152 282 124 276 102 Z"
+color = "walnut"
+stroke_width = 5
+
+# ---- the face: a dot eye under its lid, the nose, a drop to a level mouth
+
+[[shape]]
+kind = "disc"
+color = "line"
+at = [98, -84]
+size = 9
+
+[[shape]]
+kind = "disc"
+color = "coal"
+stroke = "line"
+stroke_width = 3
+at = [150, -68]
+size = 16
+
+[[shape]]
+like = "fine"
+stroke_width = 3
+d = "M 291 108 H 305"
+
+[[shape]]
+like = "fine"
+stroke_width = 3
+d = "M 350 140 V 148 M 352 148 H 322"
+
+[[shape]]                  # the near legs' tops, scratched into the body
+like = "fine"
+d = "M 256 250 V 232 M 146 252 C 150 240 150 232 146 222"
+
+# ---- coat: ticks along the chest and the rump, and the toes
+
+[[shape]]
+like = "mark"
+each = 4
+at = ["= 70 + i * 2", "= 6 + i * 12 + (rand(i, 1) - 0.5) * 4"]
+tilt = "= 72 + (rand(i, 2) - 0.5) * 18"
+size = [3, 12]
+
+[[shape]]
+like = "mark"
+each = 4
+at = ["= -86 + i * 3", "= 2 + i * 12 + (rand(i, 3) - 0.5) * 4"]
+tilt = "= 100 + (rand(i, 4) - 0.5) * 18"
+size = [3, 12]
+
+[[shape]]
+like = "mark"
+each = 4
+at = ["= mod(i, 2) * 10 + floor(i / 2) * 140 - 74", 124]
+size = [3, 9]
+
+[template.small-cut]       # the small form's outline or part, in its 48 px box
+kind = "path"
+box = [48, 48]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [48, 48]
+
+[template.mark-cut]        # the mark form's, in its 24 px box
+kind = "path"
+box = [24, 24]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [24, 24]
+
+[form.small]               # for a use under 80 px: the tail, the body one silhouette, the saddle, the ear and the collar, a dot eye and the nose
+height = 48
+under = 80
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 12 22 C 8 20 7 15 9 12 C 10 15 11.5 18 14 20 Z"
+color = "hide"
+edge = true
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 12 21 C 18 20 25 20 29 19.5 L 31 14 C 31.5 11.5 35 11 36.5 12 L 42 14.5 C 43 15 43 18 41.5 19 L 36 20 C 34.5 20.5 34 23 34 26 V 40 H 30.5 V 30 C 26 29 22 29 18 30 L 17.5 40 H 14 L 13.5 32 C 11.5 30 11 25 12 21 Z"
+color = "hide"
+edge = true
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 15 19 C 19 19 24 19 27 19 C 26.5 24 18 26 15 19 Z"
+color = "walnut"
+stroke_width = "detail"
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 29 16.5 L 36 19.5 L 35.3 21.5 L 28.3 18.5 Z"
+color = "barn"
+stroke_width = "detail"
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 31.5 12.5 C 30 13.5 29 17 30.5 19 C 32.5 18 34 14.5 33 12 Z"
+color = "walnut"
+stroke_width = "detail"
+
+[[form.small.shape]]
+kind = "disc"
+color = "line"
+at = [11.5, -10]
+size = 2
+
+[[form.small.shape]]
+kind = "disc"
+color = "coal"
+at = [17.5, -8.5]
+size = 2.5
+
+[form.mark]                # for a use under 32 px: the tail, the body one silhouette, the ear and a dot eye
+height = 24
+under = 32
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 6 10.5 C 4 9.5 3.5 7 4.5 5.5 C 5 7 6 8.5 7 9.5 Z"
+color = "hide"
+edge = true
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 6 10.5 C 9 10 12.5 10 14.5 9.75 L 15.5 7 C 15.75 5.75 17.5 5.5 18.25 6 L 21 7.25 C 21.5 7.5 21.5 9 20.75 9.5 L 18 10 C 17.25 10.25 17 11.5 17 13 V 20 H 15.25 V 15 C 13 14.5 11 14.5 9 15 L 8.75 20 H 7 L 6.75 16 C 5.75 15 5.5 12.5 6 10.5 Z"
+color = "hide"
+edge = true
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 15.75 6.25 C 15 6.75 14.5 8.5 15.25 9.5 C 16.25 9 17 7.25 16.5 6 Z"
+color = "walnut"
+stroke_width = 0.75
+
+[[form.mark.shape]]
+kind = "disc"
+color = "line"
+at = [5.5, -5]
+size = 1.5

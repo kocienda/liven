@@ -1,8 +1,9 @@
 import AppKit
 
 /// The look every scene is drawn in: the ground, the palette, the shadow, the timing and the type. A style is a TOML
-/// file (`styles/overture/<name>.toml` in vids); a scene names one and may override any key of it under `[style]`.
-/// The values written here are the ones a style file leaves out.
+/// file (`styles/overture/<name>.toml` in vids) or a look of a style folder (`StyleFolder`), as the carried looks
+/// are, files in the engine's bundle; a scene names one and may override any key of it under `[style]`. The values
+/// written here are `tug`'s, and the ones a style file leaves out.
 public struct Style {
     public struct Ground {
         public var color = "#16181c"
@@ -177,6 +178,93 @@ public struct Style {
         }
     }
 
+    /// A use's label, `[label]`: how the prop's `label` word is set (`case`), its tracking, the role or hex it is
+    /// painted in, the least drawn height a label is drawn at, and the type's height in the frame by the use's drawn
+    /// height, its rows read linearly between and held past the ends, as `[drawing]`'s are.
+    public struct Label: Equatable {
+        /// How the word is set: in capitals, small letters, title case, or as written.
+        public enum Case: String, Equatable, CaseIterable { case upper, lower, title, none }
+
+        public var wordCase = Case.upper
+        public var tracking = 180.0
+        public var color = "letter"
+        public var least = 96.0
+        /// The type's height by the drawn height, `(height, type)`.
+        public var sizes: [(height: Double, type: Double)] = [(240, 19), (96, 10)]
+
+        public init() {}
+
+        public static func == (a: Label, b: Label) -> Bool {
+            a.wordCase == b.wordCase && a.tracking == b.tracking && a.color == b.color && a.least == b.least
+                && a.sizes.map(\.height) == b.sizes.map(\.height) && a.sizes.map(\.type) == b.sizes.map(\.type)
+        }
+
+        /// The type's height in the frame for a use drawn `h` tall.
+        public func type(at h: Double) -> Double {
+            let points = sizes.sorted { $0.height < $1.height }
+            guard let low = points.first, let high = points.last else { return 10 }
+            if h <= low.height { return low.type }
+            if h >= high.height { return high.type }
+            for (a, b) in zip(points, points.dropFirst()) where h <= b.height {
+                return a.type + (b.type - a.type) * (h - a.height) / (b.height - a.height)
+            }
+            return high.type
+        }
+
+        /// The word as the label sets it.
+        public func set(_ word: String) -> String {
+            switch wordCase {
+            case .upper: return word.uppercased()
+            case .lower: return WordCase.lower.apply(word)
+            case .title: return WordCase.title.apply(word)
+            case .none: return word
+            }
+        }
+
+        /// This label with `t`, a `[label]` table, written over it.
+        init(_ t: Table, over base: Label) throws {
+            self = base
+            try t.only(["case", "tracking", "color", "least", "size"])
+            if let c = try t.string("case") {
+                guard let read = Case(rawValue: c) else {
+                    throw LivenError("\(t.here("case")) is how the label's word is set: one of upper, lower, title and none, not `\(c)`")
+                }
+                wordCase = read
+            }
+            tracking = try t.number("tracking") ?? tracking
+            color = try t.string("color") ?? color
+            if let l = try t.number("least") {
+                guard l >= 0 else { throw LivenError("\(t.here("least")) is the least drawn height a label is drawn at, in pixels, not below 0") }
+                least = l
+            }
+            if t.has("size") {
+                let rows = try t.tables("size")
+                guard !rows.isEmpty else { throw LivenError("\(t.here("size")) holds at least one row, a `height` and its `type`") }
+                var seen: Set<Double> = []
+                sizes = try rows.enumerated().map { i, r in
+                    try r.only(["height", "type"])
+                    func positive(_ key: String) throws -> Double {
+                        let v = try r.require(key, try r.number(key))
+                        guard v > 0 else { throw LivenError("\(r.here(key)) is more than 0, in pixels") }
+                        return v
+                    }
+                    let height = try positive("height"), type = try positive("type")
+                    guard seen.insert(height).inserted else {
+                        throw LivenError("`\(t.path).size[\(i)].height` is \(Drawing.shown(height)), the height of another row: a size has one row")
+                    }
+                    return (height, type)
+                }
+            }
+        }
+
+        /// The table as a style file writes it: `[label]` and each `[[label.size]]` row, each number by `number`.
+        public func lines(_ number: (Double) -> String) -> [String] {
+            var out = ["[label]", "case = \"\(wordCase.rawValue)\"", "tracking = \(number(tracking))", "color = \"\(color)\"", "least = \(number(least))"]
+            for row in sizes { out += ["", "[[label.size]]", "height = \(number(row.height))", "type = \(number(row.type))"] }
+            return out
+        }
+    }
+
     public var name = "tug"
     /// The style's other half, by name: the night of a day look or the day of a night one, which the app switches
     /// to in one gesture. A style names its twin with a top-level `twin`; none names no twin.
@@ -192,33 +280,41 @@ public struct Style {
     public var font = "IBMPlexSans-Bold"
     /// The line, detail and light edge a thing is drawn with, by its height.
     public var drawing = Drawing()
+    /// How a use's label is drawn: `[label]`.
+    public var label = Label()
     /// The blends a `path`, `rect` or `disc` may name as its `color` or `stroke`, by name: `[gradient.<name>]`.
     public var gradients: [String: Gradient] = [:]
-    /// The colors every style has under its own: Tooled's, by role, each a role this style's palette does not have.
-    /// A role is looked up in `palette` first and here after it, so a thing drawn in Tooled's colors, a built-in
-    /// member or a prop of the user's own, loads and looks right in any look, and a style's own color wins.
-    /// `letter` and `edge` are the day's on a light ground and the night's on a dark one.
+    /// The colors every style has under its own, by role, each a role this style's palette does not have: those of
+    /// the style that holds the fallback cast (`StyleCast.fallbackFolder`, today `tooled`), its day look's on a light
+    /// ground and its night look's on a dark one. A role is looked up in `palette` first and here after it, so a
+    /// thing drawn in the fallback cast's colors, a member of it or a prop of the user's own, loads and looks right
+    /// in any look, and a style's own color wins.
     public var borrowed: [String: String] {
-        (night ? Style.tooledNightRoles : Style.tooledDayRoles).filter { palette[$0.key] == nil }
+        Style.underlay(night: night).filter { palette[$0.key] == nil }
     }
 
-    /// Whether the ground is a dark one, which takes the night's `letter` and `edge`.
+    /// Whether the ground is a dark one, which takes the night look's roles.
     private var night: Bool { Style.lightness(ground.color) < 0.5 }
-    private static let tooledDayRoles = tooledPalette(night: false).compactMapValues { $0 as? String }
-    private static let tooledNightRoles = tooledPalette(night: true).compactMapValues { $0 as? String }
+    private static let underlayDay = StyleCast.fallbackFolder.map { $0.palette(of: $0.day) } ?? [:]
+    private static let underlayNight = StyleCast.fallbackFolder.map { $0.palette(of: $0.night) } ?? [:]
 
-    /// Tooled's color for `role`, as this style's ground takes it; nil for a role Tooled has none of.
-    private func tooled(_ role: String) -> String? {
-        (night ? Style.tooledNightRoles : Style.tooledDayRoles)[role]
-    }
+    /// The roles laid under every style on a dark ground (`night`) or a light one: the palette of the fallback cast's
+    /// night or day look, read from its file once. Empty where the engine's resource bundle is not found.
+    public static func underlay(night: Bool) -> [String: String] { night ? underlayNight : underlayDay }
+
+    /// The underlay's color for `role`, as this style's ground takes it; nil for a role it has none of.
+    private func underlaid(_ role: String) -> String? { Style.underlay(night: night)[role] }
 
     public init() {}
 
-    /// The file this style was read from; none for the built-in look.
+    /// The file this style was read from; none for `tug` and for a look carried in the engine's bundle.
     public internal(set) var file: URL?
 
+    /// The style folder this look was read from: a carried one or a library's; none for a flat style file and `tug`.
+    public internal(set) var folder: StyleFolder?
+
     public init(_ t: Table) throws {
-        try t.only(["name", "twin", "ground", "palette", "shadow", "motion", "type", "gradient", "drawing"])
+        try t.only(["name", "twin", "ground", "palette", "shadow", "motion", "type", "gradient", "drawing", "label"])
         name = try t.string("name") ?? name
         twin = try t.string("twin")
         if let twin, twin == name {
@@ -261,6 +357,9 @@ public struct Style {
         if let d = try t.table("drawing") {
             drawing = try Drawing(d, over: drawing)
         }
+        if let l = try t.table("label") {
+            label = try Label(l, over: label)
+        }
         if let g = try t.table("gradient") {
             for name in g.values.keys.sorted() {
                 guard let table = try g.table(name) else { continue }
@@ -272,14 +371,14 @@ public struct Style {
     /// The color a scene asked for: a palette role, or "#rrggbb" written out.
     public func hex(_ role: String) throws -> String {
         if role.hasPrefix("#") { return role }
-        guard let h = palette[role] ?? tooled(role) else {
+        guard let h = palette[role] ?? underlaid(role) else {
             throw LivenError("no color `\(role)` in the palette of style `\(name)` (it has: \(palette.keys.sorted().joined(separator: ", ")))")
         }
         return h
     }
 
-    /// Whether `role` names a color here: the palette's, or one of Tooled's under it.
-    public func has(_ role: String) -> Bool { palette[role] != nil || tooled(role) != nil }
+    /// Whether `role` names a color here: the palette's, or one of the underlay's under it.
+    public func has(_ role: String) -> Bool { palette[role] != nil || underlaid(role) != nil }
 
     /// How light a color written as hex is, from 0 to 1, by the eye's weights; a color that is not hex is 0.
     public static func lightness(_ hex: String) -> Double {
@@ -293,7 +392,7 @@ public struct Style {
 
     /// The darker tone that goes with a role: `<role>-dark` from the palette, or the role at 70%.
     public func dark(_ role: String) throws -> String {
-        if let h = palette["\(role)-dark"] ?? tooled("\(role)-dark") { return h }
+        if let h = palette["\(role)-dark"] ?? underlaid("\(role)-dark") { return h }
         let digits = try hex(role).dropFirst()
         let v = UInt32(digits.prefix(6), radix: 16) ?? 0
         let c = [(v >> 16) & 255, (v >> 8) & 255, v & 255].map { Int(Double($0) * 0.7) }
@@ -310,96 +409,55 @@ public struct Style {
     /// style or a shape names it.
     public static let systemFont = "system"
 
-    /// The looks built into the package, which a scene names with no file: `tug`, the values written in this type,
-    /// `liven`, Liven's own, and Tooled's two, `tooled` by day and `tooled-night`.
-    public static let builtIn = ["liven", "tooled", "tooled-night", "tug"]
+    /// The looks built into the package, which a scene names with no file: the looks of the carried style folders
+    /// in the engine's bundle (`StyleFolder.carried`), `default` first and each folder's own look before its night
+    /// look, then `tug`, the values written in this type. Today `default`, `tooled`, `tooled-night` and `tug`.
+    public static let builtIn = StyleFolder.carried.flatMap(\.looks) + ["tug"]
 
-    /// The keys each built-in look but `tug` writes over this type's values, by name.
-    static let builtInValues: [String: [String: Any]] = ["liven": liven, "tooled": tooled, "tooled-night": tooledNight]
+    /// The names the carried looks were first given, each the look it became: `carved` and `carved-night`, from
+    /// when Tooled was called Carved, and `liven`, `default`'s first name. A scene or a command that still names
+    /// one, with no file of that name to read, draws in the look by its new name. Never offered, never listed.
+    static let formerNames = ["carved": "tooled", "carved-night": "tooled-night", "liven": "default"]
 
-    /// The names Tooled's looks were first given, when the manner was called Carved, each the look it became: a
-    /// scene or a command that still names one, with no file of that name to read, draws in the look by its new
-    /// name. Never offered, never listed.
-    static let formerNames = ["carved": "tooled", "carved-night": "tooled-night"]
-
-    /// `liven`, Liven's own look, as the keys a style file would write over this type's values: a neutral dark
-    /// ground with a dot grid, the palette's roles in the system's own colors (the same role names as `tug`, so
-    /// every shape and every file draws in it), a softer shadow, and IBM Plex Sans Bold, built in.
-    static let liven: [String: Any] = [
-        "ground": ["color": "#1c1c1e", "line": "#3a3a3c", "pattern": "dots", "pitch": 40.0, "line_alpha": 0.7, "line_width": 1.5],
-        "palette": [
-            "blue": "#0a84ff", "blue-dark": "#0060c7", "amber": "#ffb340", "amber-dark": "#b87800", "green": "#30d158",
-            "red": "#ff453a", "gray": "#aeaeb2", "white": "#f5f5f7", "ink": "#1c1c1e",
-            "orange": "#ff9f0a", "yellow": "#ffd60a", "teal": "#40c8e0", "violet": "#bf5af2", "pink": "#ff375f",
-        ],
-        "shadow": ["dy": -8.0, "blur": 24.0, "alpha": 0.4],
-        "type": ["font": FontCatalog.fallbackName],
-    ]
-
-    /// Tooled's palette (`docs/tooled.md`, "The palette"), the same by day and by night but for `letter`, the names,
-    /// and `edge`, the light edge beside an outline, which by night is dimmed so it separates a thing from the dark
-    /// ground without glaring: the bare hide, the cut and its light edge, and the eight paints. The roles every shape
-    /// and file names that have a paint of Tooled's are that paint, each dark tone the paint at 70%, so a scene
-    /// written for another look draws in Tooled's colors; the rest keep `tug`'s.
-    static func tooledPalette(night: Bool) -> [String: Any] {
-        [
-            "hide": "#d39a55", "line": "#55300f", "edge": night ? "#9a7448" : "#f7dcaa", "letter": night ? "#f6efe0" : "#55300f",
-            "cobalt": "#2a55c4", "barn": "#cf3b2b", "sun": "#f4c62e", "leaf": "#2e9457",
-            "peony": "#e79ab8", "cream": "#f6efe0", "walnut": "#8a5630", "coal": "#33291f",
-            "blue": "#2a55c4", "blue-dark": "#1d3b89", "amber": "#f4c62e", "amber-dark": "#aa8a20", "yellow": "#f4c62e",
-            "red": "#cf3b2b", "green": "#2e9457", "pink": "#e79ab8", "white": "#f6efe0", "ink": "#33291f",
-        ]
-    }
-
-    /// Tooled's hand at each height (`docs/tooled.md`, "Sizes"): the 6 px line at 240 px, thinning to 1 px at 24,
-    /// the light edge a little over half the line, offset by about half of it, and dimmer as the thing shrinks.
-    private static let tooledDrawing: [String: Any] = [
-        "height": 240.0, "line": 6.0, "detail": 4.0, "edge": 4.0, "edge_offset": [3.0, 3.5], "edge_tone": 1.0, "wobble": 3.0,
-        "size": [
-            ["height": 96.0, "line": 4.0, "edge": 2.5, "edge_offset": [2.0, 2.5], "edge_tone": 0.85],
-            ["height": 48.0, "line": 1.5, "edge": 1.0, "edge_offset": [0.75, 1.0], "edge_tone": 0.7],
-            ["height": 24.0, "line": 1.0, "edge": 0.75, "edge_offset": [0.5, 0.75], "edge_tone": 0.6],
-        ] as [Any],
-    ]
-
-    /// `tooled`, Tooled by day: every thing cut into one plain warm ground the color of `hide`, names in the cut's
-    /// brown, no shadow, and IBM Plex Serif Bold. Its twin is `tooled-night`.
-    static let tooled: [String: Any] = [
-        "twin": "tooled-night",
-        "ground": ["color": "#d39a55", "pattern": "plain"],
-        "palette": tooledPalette(night: false),
-        "shadow": ["alpha": 0.0],
-        "type": ["font": "IBMPlexSerif-Bold"],
-        "drawing": tooledDrawing,
-    ]
-
-    /// `tooled-night`, Tooled by night: the same drawings as pieces of hide lying on Liven's dark dotted ground, with
-    /// cream names and a dimmed light edge. Only the ground, `letter` and `edge` differ from `tooled`, its twin.
-    static let tooledNight: [String: Any] = [
-        "twin": "tooled",
-        "ground": ["color": "#1c1c1e", "line": "#3a3a3c", "pattern": "dots", "pitch": 40.0, "line_alpha": 0.7, "line_width": 1.5],
-        "palette": tooledPalette(night: true),
-        "shadow": ["alpha": 0.0],
-        "type": ["font": "IBMPlexSerif-Bold"],
-        "drawing": tooledDrawing,
-    ]
-
-    /// The style a scene is drawn in: the file `<name>.toml` in `dir` (or `name` as a path), under the scene's own
-    /// `[style]` overrides. With no file to read, the name `tug` is the values written in this type and another
-    /// built-in's name (`liven`, `tooled`, `tooled-night`, or a former name in `formerNames`) is that look. A path
-    /// that is not absolute is read from `folder` (a scene's own, for a path the scene writes), or with none from
-    /// the working directory.
+    /// The style a scene is drawn in, under the scene's own `[style]` overrides, its name `name` read in order:
+    /// `name` as a path to a style file when it ends in `.toml` (read from `folder`, a scene's own, when it is not
+    /// absolute, or else from the working directory); the flat file `<name>.toml` in `dir`; a style folder in `dir`
+    /// that holds the look (`<name>/style.toml`, or `<name less -night>/style-night.toml`); the same in the carried
+    /// folders of the engine's bundle; a former name in `formerNames`, as the carried look it became; and `tug`,
+    /// the values written in this type. A flat file's own `name` key wins over `name`; a folder's look is named by
+    /// its folder, `<folder>` or `<folder>-night`, whatever its file says.
     public static func load(name: String, dir: URL?, overrides: [String: Any], folder: URL? = nil) throws -> Style {
         var file: URL?
-        if name.hasSuffix(".toml") { file = folder.map { URL(fileURLWithPath: name, relativeTo: $0).standardizedFileURL } ?? URL(fileURLWithPath: name) }
-        else if let dir { file = dir.appendingPathComponent("\(name).toml") }
+        var lookFolder: StyleFolder?
         var values: [String: Any] = ["name": name]
-        if let file, FileManager.default.fileExists(atPath: file.path) {
-            values = deepMerge(values, try TOML.parse(try String(contentsOf: file, encoding: .utf8)))
-        } else if let builtIn = builtInValues[formerNames[name] ?? name] {
-            values = deepMerge(["name": formerNames[name] ?? name], builtIn)
+        func read(_ url: URL) throws -> [String: Any] { try TOML.parse(try String(contentsOf: url, encoding: .utf8)) }
+        func readLook(_ found: (folder: StyleFolder, file: URL), named look: String) throws {
+            values = deepMerge(try read(found.file), ["name": look])
+            lookFolder = found.folder
+        }
+        if name.hasSuffix(".toml") {
+            let path = folder.map { URL(fileURLWithPath: name, relativeTo: $0).standardizedFileURL } ?? URL(fileURLWithPath: name)
+            guard FileManager.default.fileExists(atPath: path.path) else { throw LivenError("no style `\(name)` (looked for \(path.path))") }
+            file = path
+            if let held = StyleFolder.holding(look: path), let look = held.look(ofFile: path) {
+                try readLook((held, path), named: look)
+            } else {
+                values = deepMerge(values, try read(path))
+            }
+        } else if let dir, FileManager.default.fileExists(atPath: dir.appendingPathComponent("\(name).toml").path) {
+            file = dir.appendingPathComponent("\(name).toml")
+            values = deepMerge(values, try read(file!))
+        } else if let found = StyleFolder.find(look: name, in: dir) {
+            file = found.file
+            try readLook(found, named: name)
+        } else if let found = StyleFolder.find(look: name, in: StyleFolder.carriedRoot) {
+            try readLook(found, named: name)
+        } else if let new = formerNames[name], let found = StyleFolder.find(look: new, in: StyleFolder.carriedRoot) {
+            try readLook(found, named: new)
         } else if name != "tug" {
-            throw LivenError("no style `\(name)`" + (file.map { " (looked for \($0.path))" } ?? " (no styles folder given)"))
+            let looked = dir.map { " (looked for \($0.appendingPathComponent("\(name).toml").path))" } ?? " (no styles folder given)"
+            let bundle = StyleFolder.carriedRoot == nil ? "; the engine's resource bundle, \(EngineBundle.name), was not found" : ""
+            throw LivenError("no style `\(name)`" + looked + bundle)
         }
         var over = overrides
         over["name"] = nil
@@ -412,7 +470,8 @@ public struct Style {
             over["gradient"] = nil
         }
         var style = try Style(Table(deepMerge(values, over), path: "style"))
-        style.file = file.flatMap { FileManager.default.fileExists(atPath: $0.path) ? $0 : nil }
+        style.file = file
+        style.folder = lookFolder
         return style
     }
 }

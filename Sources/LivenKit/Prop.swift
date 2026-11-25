@@ -38,8 +38,7 @@ public struct PropFile {
             throw LivenError("\(url.lastPathComponent) is not a prop: a prop is `<name>.toml`, its name with no dot")
         }
         let text: String
-        // A built-in member's stand-in file is read as the member's text.
-        do { text = try BuiltInProps.text(of: url) ?? String(contentsOf: url, encoding: .utf8) } catch { throw LivenError("prop `\(name)` (\(url.path)): \(error)") }
+        do { text = try String(contentsOf: url, encoding: .utf8) } catch { throw LivenError("prop `\(name)` (\(url.path)): \(error)") }
         try self.init(name: name, text: text, at: url.path)
     }
 
@@ -257,6 +256,8 @@ enum Props {
             return out
         }
         let folder = env.props ?? env.folder.appendingPathComponent("props")
+        // The cast a use's member is found in after the scene's own: the style's, then the fallback chain's.
+        let cast = StyleCast(style: env.style)
         var files: [String: [String: Any]] = [:]
         // For each prop file that uses Bingo, its own `bingo` block, read once: a prop's names are its own.
         var programs: [String: Bingo.Program] = [:]
@@ -282,11 +283,14 @@ enum Props {
                 } else if let read = try? String(contentsOf: url, encoding: .utf8) {
                     text = read
                     env.sources.append(url)
-                } else if let builtIn = BuiltInProps.text(name) {
-                    // The scene's own of the name wins; with none, the member Liven carries.
-                    text = builtIn
+                } else if let member = cast.file(named: name), let read = try? String(contentsOf: member, encoding: .utf8) {
+                    // The scene's own of the name wins; with none, the member of the scene's style's cast, else of
+                    // the fallback's. A member of a library's style is a source the app watches, as a prop beside the
+                    // scene is; one carried in the engine's bundle is not, as a carried look has no file.
+                    text = read
+                    if !StyleFolder.isCarried(member) { env.sources.append(member) }
                 } else {
-                    throw LivenError("\(use.here("prop")): no prop `\(name)` (looked for \(url.path), and among the built-in props: \(BuiltInProps.names.joined(separator: ", ")))")
+                    throw LivenError("\(use.here("prop")): no prop `\(name)` (looked for \(url.path), and in the cast of style `\(env.style.name)` and its fallbacks: \(cast.names.joined(separator: ", ")))")
                 }
                 let values: [String: Any]
                 do { values = try TOML.parse(text) } catch { throw LivenError("prop `\(name)` (\(url.path)): \(error)") }
@@ -542,7 +546,7 @@ enum Props {
                 guard let word = files[name]!["label"] as? String else {
                     throw LivenError("\(use.here("label")): the prop `\(name)` carries no `label`, the word a use's `label = true` draws")
                 }
-                if drawnHeight.map({ $0 >= Props.labelLeast }) ?? true {
+                if drawnHeight.map({ $0 >= env.style.label.least }) ?? true {
                     let scale = (Table.double(groupValues["scale"]).map(abs) ?? 1) * outer
                     out.shapes.append(Table(Props.label(word, drawn: drawnHeight, scale: scale, below: kept.map(\.values), style: env.style, group: group),
                                             path: "\(use.path).label"))
@@ -554,9 +558,6 @@ enum Props {
         }
         return out
     }
-
-    /// The least height a use's label is drawn at: below it a member's name is too small to read, so it is left out.
-    static let labelLeast = 96.0
 
     /// How many times its written size a thing is drawn for the groups it is in: the product of the scales of the
     /// scene's groups up its `in` chain, as each is written, a two-number scale counting as the scale of the same
@@ -614,19 +615,18 @@ enum Props {
         return [(-1.0, -1.0), (1, -1), (1, 1), (-1, 1)].map { down($0.0 * w / 2, $0.1 * h / 2) }.max()
     }
 
-    /// A use's label: the prop's word in capitals, tracked wide, in `letter`, centered under the lowest point its
-    /// shapes reach: a path's lowest point, and any other shape's box. Its type is 19 px tall in the frame at 240 px
-    /// and up and 10 px at 96, read linearly between (`docs/tooled.md`, "Sizes"), stands its own height below that
-    /// point, and is written in the prop's space at `scale`, the scale the use is drawn at.
+    /// A use's label: the prop's word set, tracked and painted as the style's `[label]` says (by default in capitals,
+    /// tracked wide, in `letter`), centered under the lowest point its shapes reach: a path's lowest point, and any
+    /// other shape's box. Its type's height in the frame is read from `[label]`'s rows by the use's drawn height (by
+    /// default 19 px at 240 px and up and 10 px at 96, read linearly between), stands its own height below that point,
+    /// and is written in the prop's space at `scale`, the scale the use is drawn at.
     static func label(_ word: String, drawn: Double?, scale: Double, below shapes: [[String: Any]], style: Style, group: String) -> [String: Any] {
-        let h = drawn ?? 240
-        let px = h >= 240 ? 19 : h <= 96 ? 10 : 10 + 9 * (h - 96) / 144
+        let rule = style.label
+        let px = rule.type(at: drawn ?? 240)
         let tall = px / max(scale, 0.0001)
         var bottom = 0.0
         for s in shapes { bottom = max(bottom, Props.lowest(s) ?? 0) }
-        // The day's brown or the night's cream: the style's own `letter`, or Tooled's under it.
-        let color = "letter"
-        return ["kind": "text", "text": word.uppercased(), "color": color, "tracking": 180, "in": group,
+        return ["kind": "text", "text": rule.set(word), "color": rule.color, "tracking": rule.tracking, "in": group,
                 "at": [0, bottom + tall + tall / 2], "size": [tall * 24, tall]]
     }
 

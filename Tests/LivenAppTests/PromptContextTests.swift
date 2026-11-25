@@ -157,12 +157,14 @@ final class PromptContextTests: XCTestCase {
     func testBothConnectionsAreToldHowToUseTheCast() {
         let scene = URL(fileURLWithPath: "/tmp/card.liven")
         let checker = URL(fileURLWithPath: "/Applications/Liven.app/Contents/Resources/liven")
-        let code = ClaudeCode.systemPrompt(scene: scene, reference: nil, checker: checker, pictures: URL(fileURLWithPath: "/tmp/pics"))
-        let api = AnthropicAPI.system(reference: nil).compactMap { $0["text"] as? String }.joined()
+        // A scene in a style with no manner of its own is told the fallback's, as each connection resolves it.
+        let manner = Manner.fallback
+        let code = ClaudeCode.systemPrompt(scene: scene, reference: nil, checker: checker, pictures: URL(fileURLWithPath: "/tmp/pics"), manner: manner, own: false)
+        let api = AnthropicAPI.system(reference: nil, manner: manner, own: false).compactMap { $0["text"] as? String }.joined()
         for said in [code, api] {
             // One sentence through both: a member no part of the cast has is made first as a prop beside the scene,
             // drawn alone on both grounds, and only then used and animated, never drawn as shapes in the scene.
-            XCTAssertTrue(said.contains(ClaudeCode.casting), said)
+            XCTAssertTrue(said.contains(ClaudeCode.casting(manner)), said)
             XCTAssertTrue(said.contains("make it first, as `props/<name>.toml` beside the scene, and never as shapes drawn in the scene"))
             XCTAssertTrue(said.contains("draw it standing alone on the day and the night ground"))
             XCTAssertTrue(said.contains("Only then use it in the scene by name and animate it there."))

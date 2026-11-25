@@ -27,18 +27,17 @@ public enum Params {
         (props ?? scene.deletingLastPathComponent().appendingPathComponent("props")).appendingPathComponent(prop + ".toml")
     }
 
-    /// Where a use's prop is read from, as the engine finds it: its file where there is one, and with none the
-    /// stand-in file of the built-in prop of that name (`Cast.builtInFile(named:)`).
-    public static func source(of prop: String, sceneAt scene: URL, props: URL? = nil) -> URL {
+    /// Where a use's prop is read from, as the engine finds it: its file where there is one, and with none the file
+    /// of the member of that name in the cast of the scene's style (`Cast.styleCast(of:styles:)`), read with `styles`
+    /// the styles folder.
+    public static func source(of prop: String, sceneAt scene: URL, props: URL? = nil, styles: URL? = nil) -> URL {
         let own = file(of: prop, sceneAt: scene, props: props)
-        if !FileManager.default.fileExists(atPath: own.path), BuiltInProps.text(prop) != nil { return Cast.builtInFile(named: prop) }
+        if !FileManager.default.fileExists(atPath: own.path), let member = Cast.styleCast(of: scene, styles: styles).file(named: prop) { return member }
         return own
     }
 
-    /// The prop at `source` read: a built-in's text from its stand-in file, and any other file as it stands.
-    public static func read(_ source: URL) throws -> SceneFile {
-        try Cast.builtInText(of: source).map { try SceneFile(text: $0) } ?? SceneFile(contentsOf: source)
-    }
+    /// The prop at `source` read, a member of a style's cast as any other file.
+    public static func read(_ source: URL) throws -> SceneFile { try SceneFile(contentsOf: source) }
 
     /// The params a prop file declares, by name.
     public static func declared(in prop: SceneFile) -> [Param] {

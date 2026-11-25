@@ -24,8 +24,9 @@ let package = Package(
     ],
     targets: [
         .target(name: "Underling"),
-        // IBM Plex, the content face built in: its static OTFs and IBM's license, copied as they are published.
-        .target(name: "LivenKit", resources: [.copy("Fonts/IBMPlex")]),
+        // IBM Plex, the content face built in: its static OTFs and IBM's license, copied as they are published; and
+        // the carried styles, each a folder of its looks, its manner, its starter and its cast, as files.
+        .target(name: "LivenKit", resources: [.copy("Fonts/IBMPlex"), .copy("Styles")]),
         .executableTarget(name: "liven", dependencies: ["Underling", "LivenKit", "LivenAppCore"]),
         .target(name: "LivenAppCore", dependencies: ["Underling", "LivenKit"]),
         .executableTarget(name: "LivenApp", dependencies: ["Underling", "LivenKit", "LivenAppCore"]),

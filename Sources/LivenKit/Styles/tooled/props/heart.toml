@@ -1,0 +1,92 @@
+about = "a heart in the Tooled manner, an emoji: a barn heart with a bare highlight and marks struck down one lobe; `paint` paints it"
+label = "heart"
+height = 160               # its drawn height, in its 200 box
+lines = "scale"            # its lines follow the use's size
+
+[params]
+paint = "barn"             # the heart's paint
+
+[template.cut]             # an outline or a part: `color` paints it, "hide" leaves it bare
+kind = "path"
+box = [200, 200]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [200, 200]
+
+[template.mark]            # one struck mark, repeated with `each`, in cream on the paint, left out when it is drawn small
+kind = "rect"
+radius = 2
+color = "cream"
+shed_below = 120
+
+[template.small-cut]       # the small form's outline or part, in its 48 px box
+kind = "path"
+box = [48, 48]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [48, 48]
+
+[template.mark-cut]        # the mark form's, in its 24 px box
+kind = "path"
+box = [24, 24]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [24, 24]
+
+[[shape]]                  # the heart, with the light edge
+like = "cut"
+d = "M 100 180 C 60 150 15 115 15 70 C 15 40 40 20 65 20 C 82 20 95 30 100 42 C 105 30 118 20 135 20 C 160 20 185 40 185 70 C 185 115 140 150 100 180 Z"
+color = "$paint"
+edge = true
+
+[[shape]]                  # the highlight, bare
+kind = "disc"
+color = "hide"
+stroke = "line"
+stroke_width = "detail"
+at = [-40, -42]
+size = 24
+
+[[shape]]                  # marks struck down the far lobe
+like = "mark"
+each = 4
+at = ["= 44 + i * 5", "= -34 + i * 15 + (rand(i, 1) - 0.5) * 4"]
+tilt = "= 34 + (rand(i, 2) - 0.5) * 16"
+size = [4, 16]
+
+[form.small]               # for a use under 80 px: the heart and its highlight
+height = 48
+under = 80
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 24 43 C 14 36 4 27 4 17 C 4 10 10 5 16 5 C 20 5 23 7.5 24 10 C 25 7.5 28 5 32 5 C 38 5 44 10 44 17 C 44 27 34 36 24 43 Z"
+color = "$paint"
+edge = true
+
+[[form.small.shape]]
+kind = "disc"
+color = "hide"
+stroke = "line"
+stroke_width = "detail"
+at = [-9, -10]
+size = 5
+
+[form.mark]                # for a use under 32 px
+height = 24
+under = 32
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 12 21.5 C 7 18 2 13.5 2 8.5 C 2 5 5 2.5 8 2.5 C 10 2.5 11.5 3.75 12 5 C 12.5 3.75 14 2.5 16 2.5 C 19 2.5 22 5 22 8.5 C 22 13.5 17 18 12 21.5 Z"
+color = "$paint"
+edge = true
+
+[[form.mark.shape]]
+kind = "disc"
+color = "hide"
+at = [-4.5, -5]
+size = 2.5

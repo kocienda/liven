@@ -16,7 +16,7 @@ import LivenKit
     /// The pane of a prop's params; nil for a prop that declares none.
     static func make(prop: String, _ ctx: Inspecting) -> NSView? {
         guard let scene = ctx.document?.fileURL else { return nil }
-        let at = Params.source(of: prop, sceneAt: scene, props: ctx.env?.props)
+        let at = Params.source(of: prop, sceneAt: scene, props: ctx.env?.props, styles: Settings().stylesFolder)
         guard let file = try? Params.read(at) else {
             return PaneStack("Params", [paneNote("`\(at.lastPathComponent)` does not read, so its params are not shown.")])
         }

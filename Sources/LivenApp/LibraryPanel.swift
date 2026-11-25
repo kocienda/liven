@@ -1,7 +1,8 @@
 // The Cast, the sidebar's second tab: the members a scene can put on screen, props, pictures and fonts, in three parts.
 // "This Scene" is what stands beside the open scene (`Cast.members(of:)`); "Shared" is the library folder's
-// (`Library.members`); "Built In" is the props Liven carries, less any This Scene has its own of by name
-// (`Cast.builtIns(besides:)`), which a use names with nothing copied, and whose menu offers Insert in Scene alone.
+// (`Library.members`); "Built In" is the cast of the scene's style, its style folder's `props/` and then the
+// fallback styles' Liven carries, less any This Scene has its own of by name (`Cast.builtIns(besides:styles:)`),
+// which a use names with nothing copied, and whose menu offers Insert in Scene alone.
 // Each member is a picture, drawn by `LibraryPictures`, over its name and its note. The panel
 // holds no state of its own: what it shows is what the folders hold, read again whenever one of them changes, so a
 // file a person or a model adds appears. With no library folder chosen, Shared says so beside a Choose… button.
@@ -157,7 +158,7 @@ final class LibraryPanel: NSView {
                                note("No library folder is chosen. A library holds the props, pictures and fonts every scene can use.", width: Self.width), choose]),
                 above: 10)
         }
-        let builtIns = Cast.builtIns(besides: scene)
+        let builtIns = Cast.builtIns(besides: scene, styles: Settings().stylesFolder)
         if !builtIns.isEmpty {
             add(part(.builtIn, [head(Part.builtIn.title), grid(builtIns.map { item($0, .builtIn) }, none: "")]), above: 10)
         }

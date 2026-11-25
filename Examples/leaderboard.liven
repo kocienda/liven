@@ -3,7 +3,7 @@ fps = 30
 end = 3
 
 [style]
-name = "liven"
+name = "default"
 
 # A leaderboard drawn from a CSV file. `players` is read from leaderboard.csv beside the scene, a header of
 # `name,score` and a row per player, and handed to the board prop (props/board.toml) through its list param `rows`.

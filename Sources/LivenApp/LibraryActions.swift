@@ -57,7 +57,7 @@ final class PropMenu: NSObject, NSMenuDelegate {
     /// of, a separator between each run; or "No Props".
     static func items(for scene: URL?) -> [NSMenuItem] {
         let menu = NSMenu()
-        for (i, props) in Inserting.props(scene: scene, library: Settings().library).enumerated() {
+        for (i, props) in Inserting.props(scene: scene, library: Settings().library, styles: Settings().stylesFolder).enumerated() {
             if i > 0 { menu.addItem(.separator()) }
             for prop in props {
                 let item = NSMenuItem(title: prop.name, action: #selector(DocumentWindowController.insertProp(_:)), keyEquivalent: "")
@@ -159,12 +159,18 @@ extension AppDelegate {
     /// New Prop… into `props`, the folder of the Cast's part named `part`: a name asked for, asked again with the
     /// reason where it is refused, then the starter written and opened, drawn in `scene` where it is the scene's own.
     func newProp(in props: URL, scene: URL?, part: String) {
+        // The starter of the manner the scene draws in, its style folder's or the fallback's.
+        let manner = Manner.resolve(scene: scene, styles: Settings().stylesFolder)?.manner
+        guard let starter = manner?.starter else {
+            NSSound.beep()
+            return
+        }
         var start = ""
-        var detail = "A starter in the Tooled manner is written into \(part)'s `props` folder and opened, to draw over by hand or with its assistant."
+        var detail = "A starter in the \(manner!.name) manner is written into \(part)'s `props` folder and opened, to draw over by hand or with its assistant."
         while true {
             guard let typed = Asking.name("New Prop in \(part)", detail: detail, start: start, button: "Create")?.name else { return }
             do {
-                let file = try NewProp.write(named: typed, in: props)
+                let file = try NewProp.write(named: typed, in: props, starter: starter)
                 openProp(file, in: PropDocument.Setting(scene: scene))
                 return
             } catch {

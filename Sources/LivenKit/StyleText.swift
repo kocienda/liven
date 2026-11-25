@@ -5,7 +5,7 @@ import Foundation
 /// a style file, or the style a scene is drawn in, its `[style]` overrides applied.
 public extension Style {
     /// The keys a style file may write at its top level, and so the keys that tell a style file from a scene.
-    static let fileKeys: Set<String> = ["name", "twin", "ground", "palette", "shadow", "motion", "type", "gradient", "drawing"]
+    static let fileKeys: Set<String> = ["name", "twin", "ground", "palette", "shadow", "motion", "type", "gradient", "drawing", "label"]
 
     /// The style `argument` names. With none, the style `style` names, else `tug`. A file that holds only a style's
     /// keys is that style; any other file is a scene, and the style is the one it is drawn in, or `style` in its place
@@ -22,15 +22,20 @@ public extension Style {
         if Set(values.keys).isSubset(of: fileKeys) {
             if style != nil { throw LivenError("--style is for a scene: `\(argument)` is a style file") }
             var named = values
-            named["name"] = named["name"] ?? url.deletingPathExtension().lastPathComponent
+            // A style folder's look is named by its folder, as `load` names it; a flat file by its own `name`, else
+            // by the file's.
+            let held = StyleFolder.holding(look: url)
+            if let look = held?.look(ofFile: url) { named["name"] = look }
+            else { named["name"] = named["name"] ?? url.deletingPathExtension().lastPathComponent }
             var read = try Style(Table(named, path: "style"))
             read.file = url
+            read.folder = held
             return read
         }
         return try sceneStyle(Table(values, path: ""), at: url, style: style, styles: styles)
     }
 
-    /// The style as TOML: its name and its twin, then its ground, palette, shadow, motion, type and drawing, each
+    /// The style as TOML: its name and its twin, then its ground, palette, shadow, motion, type, drawing and label, each
     /// value written out, and its gradients by name.
     var toml: String {
         var lines = ["name = \(Self.quoted(name))"]
@@ -50,6 +55,7 @@ public extension Style {
                   "move = \(motion.move)", "spin = \(motion.spin)"]
         lines += ["", "[type]", "font = \(Self.quoted(font))"]
         lines += [""] + drawing.lines { "\($0)" }
+        lines += [""] + label.lines { "\($0)" }
         for name in gradients.keys.sorted() {
             lines += ["", "[gradient.\(Self.key(name))]"]
             for (k, v) in gradients[name]!.pairs { lines.append("\(k) = \(Self.value(v))") }

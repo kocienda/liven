@@ -1,0 +1,243 @@
+about = "a cat in the Tooled manner, sitting side-on with its head turned to us: coal, with a bare bib, a barn collar with a sun bell, and a deadpan face"
+label = "cat"
+height = 264               # its drawn height, the ears' tips to the tail's underside, in its 400 box
+lines = "scale"            # its lines follow the use's size
+
+[params]
+
+[template.cut]             # an outline or a part: `color` paints it, "hide" leaves it bare
+kind = "path"
+box = [400, 400]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [400, 400]
+
+[template.fine]            # detail scratched into the coal, in cream, and the face's lines
+kind = "path"
+box = [400, 400]
+stroke = "cream"
+stroke_width = "detail"
+at = [0, 0]
+size = [400, 400]
+
+[template.mark]            # a scratch of the coat, in cream on the coal, left out when it is drawn small
+kind = "rect"
+radius = 2
+color = "cream"
+shed_below = 120
+
+# ---- tail, then body, with the bib cut to it
+
+[[shape]]
+like = "cut"
+d = "M 200 330 C 120 340 80 300 96 250 C 100 236 122 236 122 252 C 114 290 150 306 200 306 Z"
+color = "coal"
+edge = true
+
+[[shape]]
+like = "cut"
+id = "body"
+d = "M 250 170 C 290 170 304 200 304 250 V 330 H 196 C 150 330 130 290 140 240 C 150 195 200 172 250 170 Z"
+color = "coal"
+edge = true
+
+[[shape]]
+like = "cut"
+d = "M 236 176 C 258 192 288 192 310 180 V 300 C 280 292 244 252 236 176 Z"
+color = "hide"
+stroke_width = 5
+clip = "body"
+
+[[shape]]                  # the collar, and its bell
+like = "cut"
+d = "M 226 164 C 250 180 280 180 302 164 L 304 184 C 280 198 248 198 224 184 Z"
+color = "barn"
+stroke_width = 5
+
+[[shape]]
+kind = "disc"
+color = "sun"
+stroke = "line"
+stroke_width = 3
+at = [64, -4]
+size = 15
+
+[[shape]]                  # the haunch and the leg, scratched into the coal
+like = "fine"
+d = "M 200 328 C 190 290 212 262 246 262 M 268 328 V 280"
+
+# ---- the head, turned to us: two ears, two eyes, a nose, a level mouth
+
+[[shape]]
+like = "cut"
+d = "M 212 122 L 214 70 L 244 92 C 256 88 270 88 282 92 L 312 70 L 314 122 C 316 152 294 172 263 172 C 232 172 210 152 212 122 Z"
+color = "coal"
+edge = true
+
+[[shape]]                  # inside the ears
+like = "cut"
+d = "M 222 106 L 223 86 L 237 97 Z M 304 106 L 303 86 L 289 97 Z"
+color = "peony"
+stroke_width = 3
+
+[[shape]]                  # eyes, each with a slit and a lid across its top
+kind = "disc"
+each = 2
+color = "sun"
+stroke = "line"
+stroke_width = 3
+at = ["= 43 + i * 40", -76]
+size = 21
+
+[[shape]]
+kind = "rect"
+each = 2
+radius = 1
+color = "line"
+at = ["= 43 + i * 40", -75]
+size = [4, 14]
+
+[[shape]]
+like = "fine"
+d = "M 230 113 H 256 M 270 113 H 296"
+
+[[shape]]                  # nose
+like = "cut"
+d = "M 255 138 H 271 L 263 148 Z"
+color = "peony"
+stroke_width = 3
+
+[[shape]]                  # mouth: a drop from the nose and a level line
+like = "fine"
+stroke_width = 3
+d = "M 263 149 V 156 M 254 157 H 272"
+
+[[shape]]                  # whiskers, three a side
+like = "mark"
+each = 6
+at = ["= 63 + (floor(i / 3) * 2 - 1) * 46", "= -50 + (mod(i, 3) - 1) * 8"]
+tilt = "= 90 + (floor(i / 3) * 2 - 1) * (mod(i, 3) - 1) * 12"
+size = [3, 34]
+
+# ---- coat: ticks down the back, and round the tail
+
+[[shape]]
+like = "mark"
+each = 5
+at = ["= -44 + i * 15", "= 36 - i * 14 + (rand(i, 1) - 0.5) * 4"]
+tilt = "= 48 + (rand(i, 2) - 0.5) * 18"
+size = [3, 13]
+
+[[shape]]
+like = "mark"
+each = 4
+at = ["= -92 + i * 22", "= 86 + i * 9"]
+tilt = "= -30 + i * 14"
+size = [3, 11]
+
+[template.small-cut]       # the small form's outline or part, in its 48 px box
+kind = "path"
+box = [48, 48]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [48, 48]
+
+[template.mark-cut]        # the mark form's, in its 24 px box
+kind = "path"
+box = [24, 24]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [24, 24]
+
+[form.small]               # for a use under 80 px: the tail, the body with its bib, the turned head with two eyes, a nose and a flat mouth
+height = 48
+under = 80
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 16 44 C 6 45 2 39 4 33 C 5 31 8 31 8 33 C 7 38 11 41 16 41 Z"
+color = "coal"
+edge = true
+
+[[form.small.shape]]
+like = "small-cut"
+id = "body"
+d = "M 30 22 C 38 22 41 27 41 34 V 44 H 15 C 9 44 7 36 10 30 C 13 25 20 22 30 22 Z"
+color = "coal"
+edge = true
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 27 23 C 32 27 37 27 41 24 V 40 C 36 38 29 33 27 23 Z"
+color = "hide"
+stroke_width = "detail"
+clip = "body"
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 22 11 L 23 4 L 28 8 C 30 7 34 7 36 8 L 41 4 L 42 11 C 43 18 39 23 32 23 C 25 23 21 18 22 11 Z"
+color = "coal"
+edge = true
+
+[[form.small.shape]]
+kind = "disc"
+each = 2
+color = "sun"
+at = ["= 4 + i * 8", -10.5]
+size = 3.5
+
+[[form.small.shape]]
+kind = "disc"
+color = "peony"
+at = [8, -6.5]
+size = 2.5
+
+[[form.small.shape]]
+like = "small-cut"
+fill = false
+stroke = "cream"
+stroke_width = 1
+cap = "round"
+d = "M 29.5 20 H 34.5"
+
+[form.mark]                # for a use under 32 px: the silhouette with its ears, the bib and two eyes
+height = 24
+under = 32
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 8 22 C 3 22.5 1 19.5 2 16.5 C 2.5 15.5 4 15.5 4 16.5 C 3.5 19 5.5 20.5 8 20.5 Z"
+color = "coal"
+edge = true
+
+[[form.mark.shape]]
+like = "mark-cut"
+id = "body"
+d = "M 15 11.5 C 19 11.5 21 14 21 17 V 22 H 7.5 C 4.5 22 3.5 18 5 15 C 6.5 12.5 10 11.5 15 11.5 Z"
+color = "coal"
+edge = true
+
+[[form.mark.shape]]
+kind = "path"
+box = [24, 24]
+at = [0, 0]
+size = [24, 24]
+d = "M 13.5 12 C 16 14 19 14 21 12.5 V 20 C 18 19 14.5 16.5 13.5 12 Z"
+color = "hide"
+clip = "body"
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 11 6 L 11.5 2 L 14.5 4.5 C 15.5 4 17.5 4 18.5 4.5 L 21.5 2 L 22 6 C 22.5 10 20 12 16.5 12 C 13 12 10.5 10 11 6 Z"
+color = "coal"
+edge = true
+
+[[form.mark.shape]]
+kind = "disc"
+each = 2
+color = "sun"
+at = ["= 2.5 + i * 4", -5]
+size = 2

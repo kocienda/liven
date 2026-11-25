@@ -156,7 +156,8 @@ final class LivenKitTests: XCTestCase {
     func testTheLivenLookIsBuiltInWithEveryRoleOfTugsPalette() throws {
         let liven = try Style.load(name: "liven", dir: nil, overrides: [:])
         let tug = try Style.load(name: "tug", dir: nil, overrides: [:])
-        XCTAssertEqual(liven.name, "liven")
+        // `liven` is `default`'s first name, and loads as `default`.
+        XCTAssertEqual(liven.name, "default")
         XCTAssertNil(liven.file)
         XCTAssertEqual(Set(liven.palette.keys), Set(tug.palette.keys))
         for role in tug.palette.keys { XCTAssertNotEqual(try liven.hex(role), try tug.hex(role), role) }
@@ -188,7 +189,7 @@ final class LivenKitTests: XCTestCase {
             if kind == "star" { shapes += "points = 5\n" }
         }
         let d = try drawing("size = [800, 200]\nend = 1\n\n[style]\nname = \"liven\"\n[style.palette]\nblue = \"#123456\"\n\n" + shapes)
-        XCTAssertEqual(d.env.style.name, "liven")
+        XCTAssertEqual(d.env.style.name, "default")
         XCTAssertEqual(try d.env.style.hex("blue"), "#123456")
         XCTAssertEqual(try d.env.style.hex("green"), try liven.hex("green"))
         XCTAssertEqual(d.env.style.ground.color, liven.ground.color)
@@ -812,7 +813,7 @@ final class LivenKitTests: XCTestCase {
         let shape = "[[shape]]\nkind = \"rect\"\nat = [0, 0]\nsize = [1, 1]\n"
         let none = message { _ = try self.staged(use, props: ["other": self.lamp]) }
         XCTAssertTrue(none.contains("`shape[0].prop`: no prop `lamp` (looked for /"), none)
-        XCTAssertTrue(none.contains("/props/lamp.toml, and among the built-in props: "), none)
+        XCTAssertTrue(none.contains("/props/lamp.toml, and in the cast of style `tug` and its fallbacks: "), none)
         XCTAssertTrue(message { _ = try self.staged(use + "with = { lid = 2 }\n", props: ["lamp": self.lamp]) }
             .contains("`shape[0].with.lid` is not a param of the prop `lamp` (it has: glass, lit)"))
         XCTAssertTrue(message { _ = try self.staged(use, props: ["lamp": "[params]\nlit = 1\n" + shape + "color = \"$tint\"\n"]) }

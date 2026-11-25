@@ -90,7 +90,7 @@ public enum PropDocument {
     /// on and the form it is drawn in, kept by the document for the session.
     public struct Look: Equatable {
         /// True for the night ground and false for the day; nil for the ground the setting draws on, which is the
-        /// scene's own style, or Tooled's day for a prop standing alone.
+        /// scene's own style, or the fallback manner's day for a prop standing alone.
         public var night: Bool?
         /// The form drawn: `full`, the prop at its own height, or the name of one of its `[form.<name>]` tables.
         public var form: String
@@ -121,11 +121,12 @@ public enum PropDocument {
         return ((try? PropFile(name: "prop", text: file.text).forms) ?? []).first { $0.name == form }?.shown
     }
 
-    /// The ground's two halves: Tooled's day and night for a prop standing alone, or the style of the scene it was
-    /// opened from and that style's twin. Nil for a scene whose style names no twin that can be found.
+    /// The ground's two halves: the fallback manner's day and night for a prop standing alone (`Manner.fallback`), or
+    /// the style of the scene it was opened from and that style's twin. Nil for a scene whose style names no twin
+    /// that can be found, and for a prop standing alone where no manner is found.
     public static func grounds(in setting: Setting) -> Styling.Twins? {
         guard let scene = setting.scene, FolderExport.notAScene(scene) == nil else {
-            return Styling.Twins(current: "tooled", twin: "tooled-night", currentIsDay: true)
+            return Manner.fallback.map { Styling.Twins(current: $0.day, twin: $0.night, currentIsDay: true) }
         }
         guard let file = try? SceneFile(contentsOf: scene) else { return nil }
         return Styling.twins(in: file, styles: setting.styles)
@@ -154,11 +155,11 @@ public enum PropDocument {
     }
 
     /// The style the prop is drawn in for `look`: nil for the scene's own, its twin's name where the night or the
-    /// day asked for is the other half, and Tooled's day or night for a prop standing alone. A twin the scene names
+    /// day asked for is the other half, and the fallback manner's day or night for a prop standing alone. A twin the scene names
     /// by a path is given from the scene's folder, since the drawing then reads it by that name alone.
     public static func style(_ look: Look, in setting: Setting) -> String? {
         guard let scene = setting.scene, FolderExport.notAScene(scene) == nil else {
-            return isNight(look, in: setting) ? "tooled-night" : "tooled"
+            return Manner.fallback.map { isNight(look, in: setting) ? $0.night : $0.day }
         }
         guard let pair = grounds(in: setting), isNight(look, in: setting) == pair.currentIsDay else { return nil }
         guard pair.twin.hasSuffix(".toml") else { return pair.twin }

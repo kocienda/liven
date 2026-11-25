@@ -2,7 +2,7 @@
 
 Tooled is how Liven draws its own things. It is a riff on tooled leather from the 1970s: a mood, never a copy. It is meant to be simple for simple things, iconic when it needs to be, and able to carry detail, such as a portrait, without changing its rules.
 
-Tooled is in the product. The styles `tooled` and `tooled-night` are built into the engine (`docs/liven.md`, "A style"), each the other's `twin`, and the manner's first cast ships as the built-in props (`docs/liven.md`, "Props"): `document`, `folder`, `clock`, `lock`, `neighbor`, `baker`, `uncle`, `kid`, `rooster`, `dog`, `cat`, `flamingo`, `laptop`, `code`, `robot`, `chip`, `arrow`, `check`, `cross`, `heart` and `face`, each with its full, small and mark forms. A new drawing is written as they are, and the product carries this text beside the reference for the assistant. The drawings the manner was settled on are kept as reference in `spikes/drawing-manner/carved/`: `sheet.liven` (eight everyday things), `portraits.liven` (three likenesses), `wobble.liven` (a bubble the style's wobble redraws in motion, beside one kept true), the sheets under `tries/` (animals, people, things at work, a morning scene) and `tries/small.liven`, the size study. Nothing in Liven reads from the spike; the rules are all here, and the spike may go.
+Tooled is in the product as the style folder `tooled/` the engine carries (`docs/liven.md`, "Style folders"): its looks `tooled` and `tooled-night`, each the other's `twin`, this text as its `manner.md`, and in its `props/` the manner's first cast, the built-in props (`docs/liven.md`, "Props"): `document`, `folder`, `clock`, `lock`, `neighbor`, `baker`, `uncle`, `kid`, `rooster`, `dog`, `cat`, `flamingo`, `laptop`, `code`, `robot`, `chip`, `arrow`, `check`, `cross`, `heart` and `face`, each with its full, small and mark forms. A new drawing is written as they are, and the assistant is sent this text for a scene in Tooled and for any scene whose style has no manner of its own. The drawings the manner was settled on are kept as reference in `spikes/drawing-manner/carved/`: `sheet.liven` (eight everyday things), `portraits.liven` (three likenesses), `wobble.liven` (a bubble the style's wobble redraws in motion, beside one kept true), the sheets under `tries/` (animals, people, things at work, a morning scene) and `tries/small.liven`, the size study. Nothing in Liven reads from the spike; the rules are all here, and the spike may go.
 
 ## The rules
 
@@ -144,4 +144,4 @@ From the built-ins `arrow`, `check`, `cross`, `heart` and `face`, which are the 
 
 ## Known gaps in the engine
 
-None is known. A gap found later is listed here.
+None is known. A gap found later is listed here. Tooled, like any style folder, asks only for what a style file, a prop and the engine's drawing keys can say; a way of drawing the engine lacks needs adding to the engine before a manner can use it.

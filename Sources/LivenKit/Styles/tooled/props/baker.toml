@@ -1,0 +1,260 @@
+about = "a standing woman in the Tooled manner: bobbed hair, a deadpan face with a smirk, a dress and a struck apron, one hand on her hip"
+label = "baker"
+height = 416               # its drawn height, the hair's top to the shoes, in its own px
+lines = "scale"            # its lines follow the use's size
+
+[params]
+dress = "leaf"
+
+[template.cut]             # an outline or a part: `color` paints it, "hide" leaves it bare
+kind = "path"
+box = [300, 480]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [300, 480]
+
+[template.fine]            # detail inside an outline, and the face's lines
+kind = "path"
+box = [300, 480]
+stroke = "line"
+stroke_width = "detail"
+at = [0, 0]
+size = [300, 480]
+
+[template.mark]            # one struck mark, repeated with `each` and set a little off with `rand`
+kind = "rect"
+radius = 2
+color = "line"
+shed_below = 120
+
+# ---- hair, behind the head; the light edge follows the figure's outline
+
+[[shape]]
+like = "cut"
+d = "M 92 90 C 82 8 218 8 208 90 L 214 152 H 86 Z"
+color = "coal"
+edge = true
+
+# ---- legs and shoes
+
+[[shape]]
+like = "cut"
+d = "M 118 376 H 140 V 426 H 118 Z M 160 376 H 182 V 426 H 160 Z"
+color = "hide"
+stroke_width = 5
+
+[[shape]]
+like = "cut"
+d = "M 110 422 H 144 V 440 H 104 Q 104 426 110 422 Z M 190 422 H 156 V 440 H 196 Q 196 426 190 422 Z"
+color = "barn"
+stroke_width = 5
+edge = true
+
+# ---- arms: one straight, one elbow out
+
+[[shape]]
+kind = "disc"
+color = "hide"
+stroke = "line"
+stroke_width = 5
+at = [80, 62]
+size = 28
+
+[[shape]]
+like = "cut"
+d = "M 92 170 C 70 172 60 184 50 204 L 30 240 L 72 300 L 92 284 L 66 242 L 96 206 Z M 208 170 C 232 174 238 190 238 210 L 244 296 H 216 L 206 214 Z"
+color = "$dress"
+edge = true
+
+# ---- neck, dress, apron
+
+[[shape]]
+like = "cut"
+d = "M 136 140 H 164 V 176 H 136 Z"
+color = "hide"
+stroke_width = 5
+
+[[shape]]
+like = "cut"
+d = "M 108 164 H 192 C 208 164 216 174 216 188 L 200 262 L 236 380 H 64 L 100 262 L 84 188 C 84 174 92 164 108 164 Z"
+color = "$dress"
+edge = true
+
+[[shape]]                  # the collar
+like = "fine"
+d = "M 128 165 Q 150 188 172 165"
+stroke = "cream"
+
+[[shape]]
+like = "cut"
+d = "M 104 262 H 196 L 212 356 H 88 Z"
+color = "cream"
+stroke_width = 5
+
+[[shape]]                  # the apron's hem, struck
+like = "mark"
+each = 8
+at = ["= -49 + i * 14", "= 100 + (rand(i, 1) - 0.5) * 4"]
+tilt = "= (rand(i, 2) - 0.5) * 24"
+size = [4, 14]
+
+[[shape]]                  # a row across the bodice
+like = "mark"
+each = 7
+color = "sun"
+at = ["= -42 + i * 14", "= -28 + (rand(i, 3) - 0.5) * 4"]
+tilt = "= 90 + (rand(i, 4) - 0.5) * 20"
+size = [4, 9]
+
+[[shape]]                  # the hand on the hip
+kind = "disc"
+color = "hide"
+stroke = "line"
+stroke_width = 5
+at = [-66, 52]
+size = 28
+
+# ---- head, and the fringe over it
+
+[[shape]]
+like = "cut"
+d = "M 102 60 C 102 20 198 20 198 60 V 104 C 198 134 172 152 150 152 C 128 152 102 134 102 104 Z"
+color = "hide"
+
+[[shape]]
+like = "cut"
+d = "M 100 82 C 92 14 208 14 200 82 C 196 62 170 56 150 60 C 130 56 104 62 100 82 Z"
+color = "coal"
+
+[[shape]]
+like = "mark"
+each = 5
+color = "cream"
+at = ["= -28 + i * 14", "= -204 + (i - 2) * (i - 2) * 2.5"]
+tilt = "= (i - 2) * 16 + (rand(i, 5) - 0.5) * 12"
+size = [3, 14]
+
+# ---- face: lidded eyes, one brow up, the mouth turned at the other end
+
+[[shape]]
+kind = "disc"
+each = 2
+color = "line"
+at = ["= -21 + i * 40", -139]
+size = 7
+
+[[shape]]
+like = "fine"
+d = "M 118 96 H 139 M 159 96 H 180 M 116 78 L 140 82 M 160 86 L 182 88 M 150 98 L 156 120 H 145 M 166 135 H 144 Q 135 135 131 126"
+
+[template.small-cut]       # the small form's outline or part, in its 48 px box
+kind = "path"
+box = [48, 48]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [48, 48]
+
+[template.mark-cut]        # the mark form's, in its 24 px box
+kind = "path"
+box = [24, 24]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [24, 24]
+
+[form.small]               # for a use under 80 px: a large head with the bob, the dress one silhouette with its apron, dot eyes and a flat mouth
+height = 48
+under = 80
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 19 40 H 22.5 V 46 H 19 Z M 25.5 40 H 29 V 46 H 25.5 Z"
+color = "hide"
+stroke_width = "detail"
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 18 44 H 23 V 46.5 H 18 Z M 25 44 H 30 V 46.5 H 25 Z"
+color = "barn"
+stroke_width = "detail"
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 15 8 C 15 2 33 2 33 8 V 22 H 29 V 12 H 19 V 22 H 15 Z"
+color = "coal"
+edge = true
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 18 22 H 30 L 34 24 L 38 31 L 33 34 L 32 30 L 36 42 H 12 L 16 30 L 15 34 L 10 31 L 14 24 Z"
+color = "$dress"
+edge = true
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 18 32 H 30 L 32 42 H 16 Z"
+color = "cream"
+stroke_width = "detail"
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 16 8 C 16 2 32 2 32 8 V 13 C 32 18 28 21 24 21 C 20 21 16 18 16 13 Z"
+color = "hide"
+edge = true
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 15.5 9.5 C 14.5 0.5 33.5 0.5 32.5 9.5 C 29 6 26 6.5 24 7.5 C 21 6 18 6.5 15.5 9.5 Z"
+color = "coal"
+stroke_width = "detail"
+
+[[form.small.shape]]
+kind = "disc"
+each = 2
+color = "line"
+at = ["= -3.2 + i * 6.4", -11]
+size = 2.6
+
+[[form.small.shape]]
+like = "small-cut"
+fill = false
+stroke_width = 1
+cap = "round"
+d = "M 21.5 17 H 26.5"
+
+[form.mark]                # for a use under 32 px: a bust, which keeps the bob and the eyes
+height = 24
+under = 32
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 6 6 C 6 1.5 18 1.5 18 6 V 17 H 6 Z"
+color = "coal"
+edge = true
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 3 23 V 20 C 3 17 6 15.5 9 15.5 H 15 C 18 15.5 21 17 21 20 V 23 Z"
+color = "$dress"
+edge = true
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 7 6 C 7 1.5 17 1.5 17 6 V 10 C 17 13.5 14.5 16 12 16 C 9.5 16 7 13.5 7 10 Z"
+color = "hide"
+edge = true
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 6.5 6.5 C 6 0.5 18 0.5 17.5 6.5 C 15 4.5 9 4.5 6.5 6.5 Z"
+color = "coal"
+stroke_width = "detail"
+
+[[form.mark.shape]]
+kind = "disc"
+each = 2
+color = "line"
+at = ["= -2.2 + i * 4.4", -2]
+size = 2

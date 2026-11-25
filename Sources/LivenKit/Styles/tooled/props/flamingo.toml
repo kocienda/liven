@@ -1,0 +1,236 @@
+about = "a flamingo in the Tooled manner, standing on one leg in profile, facing right: peony, with a bare beak and a deadpan face"
+label = "flamingo"
+height = 320               # its drawn height, from the head's top to the foot, in its 400 box
+lines = "scale"            # its lines follow the use's size
+
+[params]
+
+[template.cut]
+kind = "path"
+box = [400, 400]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [400, 400]
+
+[template.fine]            # detail inside an outline, and the face's lines
+kind = "path"
+box = [400, 400]
+stroke = "line"
+stroke_width = "detail"
+at = [0, 0]
+size = [400, 400]
+
+[template.tube]            # a thin part: a wide cut line with paint down its middle
+kind = "path"
+box = [400, 400]
+fill = false
+cap = "round"
+at = [0, 0]
+size = [400, 400]
+
+# ---- legs: one down, one folded
+
+[[shape]]
+like = "tube"
+stroke = "line"
+stroke_width = 13
+core = "peony"
+core_width = 5
+d = "M 192 230 V 350 H 220 M 214 230 L 240 284 L 204 300"
+
+# ---- neck, body, head
+
+[[shape]]
+like = "tube"
+stroke = "line"
+stroke_width = 26
+core = "peony"
+core_width = 14
+edge = true
+d = "M 246 186 C 304 170 304 118 264 104 C 232 92 236 58 266 54"
+
+[[shape]]                  # the beak, bare, with its dark tip
+like = "cut"
+d = "M 290 44 L 324 62 C 328 80 318 92 308 96 L 298 70 Z"
+color = "hide"
+stroke_width = 5
+edge = true
+
+[[shape]]
+like = "cut"
+d = "M 322 70 C 328 80 318 92 308 96 L 304 82 Z"
+color = "coal"
+stroke_width = "detail"
+
+[[shape]]
+like = "cut"
+d = "M 104 216 C 130 160 210 140 258 172 C 268 200 240 232 200 234 C 160 234 130 226 104 216 Z"
+color = "peony"
+edge = true
+
+[[shape]]                  # the neck's join: its paint over the body's cut, so the two read as one
+like = "tube"
+stroke = "peony"
+stroke_width = 14
+d = "M 240 190 C 304 170 304 118 264 104"
+
+[[shape]]
+like = "cut"               # the head, cut over the neck's end so the two join as one
+d = "M 256 70 C 246 56 256 36 276 34 C 298 32 308 50 302 68 C 296 82 270 84 256 70 Z"
+color = "peony"
+edge = true
+
+[[shape]]                  # the face: a dot eye under its lid, a nostril, the beak's line
+kind = "disc"
+color = "line"
+at = [84, -148]
+size = 8
+
+[[shape]]
+like = "fine"
+stroke_width = 3
+d = "M 277 44 H 291"
+
+[[shape]]
+kind = "disc"
+color = "line"
+at = [111, -140]
+size = 4
+
+[[shape]]
+like = "fine"
+d = "M 302 62 L 318 82"
+
+# ---- the wing: three feathers cut the way they lie, shed when it is drawn small
+
+[[shape]]
+id = "feathers"
+like = "fine"
+shed_below = 160
+d = "M 132 206 C 166 186 206 180 244 186 M 146 216 C 176 202 208 198 238 202 M 168 224 C 190 216 210 214 230 216"
+
+[template.small-cut]       # the small form's outline or part, in its 48 px box
+kind = "path"
+box = [48, 48]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [48, 48]
+
+[template.small-tube]      # the small form's thin part, a cut line with paint down its middle
+kind = "path"
+box = [48, 48]
+fill = false
+cap = "round"
+stroke = "line"
+at = [0, 0]
+size = [48, 48]
+
+[template.mark-cut]        # the mark form's, in its 24 px box
+kind = "path"
+box = [24, 24]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [24, 24]
+
+[template.mark-tube]
+kind = "path"
+box = [24, 24]
+fill = false
+cap = "round"
+stroke = "line"
+at = [0, 0]
+size = [24, 24]
+
+[form.small]               # for a use under 80 px: one leg, the body, the neck, the head and the bare beak, a dot eye
+height = 48
+under = 80
+
+[[form.small.shape]]
+like = "small-tube"
+stroke_width = 3
+core = "peony"
+core_width = 1.5
+d = "M 23 28 V 42 H 26"
+
+[[form.small.shape]]
+like = "small-tube"
+stroke_width = 5
+core = "peony"
+core_width = 2.5
+edge = true
+d = "M 29 22 C 36 20 36 14 31 12.5 C 27 11 27.5 7 31 6.5"
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 34.5 5 L 39 7.5 C 39.5 9.5 38.5 11 37 11.5 L 35.5 8.5 Z"
+color = "hide"
+stroke_width = "detail"
+edge = true
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 12.5 26 C 15.5 19 25 17 31 21 C 32 24 29 28 24 28 C 19 28 15.5 27 12.5 26 Z"
+color = "peony"
+edge = true
+
+[[form.small.shape]]
+like = "small-tube"
+stroke = "peony"
+stroke_width = 3
+d = "M 28 22 C 36 20 36 14 31 12.5"
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 30 8.5 C 29 6.5 30 4.5 32.5 4 C 35 4 36.5 6 35.5 8 C 35 9.5 32 10 30 8.5 Z"
+color = "peony"
+edge = true
+
+[[form.small.shape]]
+kind = "disc"
+color = "line"
+at = [9, -18]
+size = 1.8
+
+[form.mark]                # for a use under 32 px: the body, the neck, the head, the bare beak and one leg
+height = 24
+under = 32
+
+[[form.mark.shape]]
+like = "mark-tube"
+stroke_width = 1
+d = "M 11.5 14 V 21 H 13"
+
+[[form.mark.shape]]
+like = "mark-tube"
+stroke_width = 3
+core = "peony"
+core_width = 1.5
+edge = true
+d = "M 14.5 11 C 18 10 18 7 15.5 6.25 C 13.5 5.5 13.75 3.5 15.5 3.25"
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 17.25 2.5 L 19.5 3.75 C 19.75 4.75 19.25 5.5 18.5 5.75 L 17.75 4.25 Z"
+color = "hide"
+stroke_width = 0.75
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 6 13 C 7.5 9.5 12.5 8.5 15.5 10.5 C 16 12 14.5 14 12 14 C 9.5 14 7.5 13.5 6 13 Z"
+color = "peony"
+edge = true
+
+[[form.mark.shape]]
+like = "mark-tube"
+stroke = "peony"
+stroke_width = 1
+d = "M 14 11 C 18 10 18 7 15.5 6.25"
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 15 4.25 C 14.5 3.25 15 2.25 16.25 2 C 17.5 2 18.25 3 17.75 4 C 17.5 4.75 16 5 15 4.25 Z"
+color = "peony"
+edge = true

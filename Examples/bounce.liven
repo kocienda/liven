@@ -3,7 +3,7 @@ fps = 30
 end = 6
 
 [style]
-name = "liven"
+name = "default"
 
 # Eight balls dropped together onto a moving paddle and a floor that rises.
 # The balls are one shape copied by `each`, simulated from the start: gravity

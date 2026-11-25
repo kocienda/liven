@@ -341,7 +341,7 @@ final class DroppingTests: XCTestCase {
         // The template names the style by its bare name and is otherwise the scene as written; the scene is not touched.
         XCTAssertEqual(try read(template), try read(scene).replacingOccurrences(of: "looks/paper.toml", with: "paper"))
         XCTAssertEqual(library.templates.map(\.name), ["Card"])
-        XCTAssertEqual(library.styles.map(\.name), ["liven", "tooled", "tooled-night", "paper"])
+        XCTAssertEqual(library.styles.map(\.name), ["default", "tooled", "tooled-night", "paper"])
         let drawn = try loadDrawing(scene: template, styles: library.folder(.styles), props: library.folder(.props), lenient: false)
         try assertSameFrames(before, drawn)
 

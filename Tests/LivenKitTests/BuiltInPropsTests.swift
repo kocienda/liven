@@ -90,7 +90,7 @@ final class BuiltInPropsTests: XCTestCase {
         let said = message { _ = try loadDrawing(text: text, at: self.scratch.appendingPathComponent("scene.liven")) }
         XCTAssertTrue(said.contains("no prop `unicorn`"), said)
         XCTAssertTrue(said.contains(scratch.appendingPathComponent("props/unicorn.toml").path), said)
-        XCTAssertTrue(said.contains("among the built-in props: " + BuiltInProps.names.joined(separator: ", ")), said)
+        XCTAssertTrue(said.contains("and in the cast of style `tug` and its fallbacks: " + BuiltInProps.names.joined(separator: ", ")), said)
         XCTAssertTrue(said.contains("flamingo, folder, heart, kid, laptop, lock"), said)
     }
 
@@ -129,7 +129,7 @@ final class BuiltInPropsTests: XCTestCase {
         try "[params]\n[[shape]]\nkind = \"disc\"\ncolor = \"mauve\"\nat = [0, 0]\nsize = 40\n"
             .write(to: props.appendingPathComponent("spot.toml"), atomically: true, encoding: .utf8)
         let said = message { _ = try loadDrawing(text: text, at: self.scratch.appendingPathComponent("scene.liven")) }
-        XCTAssertTrue(said.contains("no color or gradient `mauve` in style `liven`"), said)
+        XCTAssertTrue(said.contains("no color or gradient `mauve` in style `default`"), said)
     }
 
     /// A copy of a built-in member beside the scene, edited, still draws in a look without Tooled's colors.
@@ -157,12 +157,13 @@ final class BuiltInPropsTests: XCTestCase {
         XCTAssertEqual(try shapes("scale = 0.15"), small, "320 px in a group at 0.15 is 48 px in the frame: the small form")
     }
 
-    /// The stand-in file of a built-in member reads as the member through the engine's own readers of a prop file.
-    func testAStandInFileReadsAsTheMember() throws {
+    /// A built-in member's file, in its style's cast in the engine's bundle, reads as the member through the engine's
+    /// own readers of a prop file; a file of the same name beside a scene is no member.
+    func testAMemberFileReadsAsTheMember() throws {
         let file = BuiltInProps.file(named: "clock")
         XCTAssertEqual(BuiltInProps.name(of: file), "clock")
         XCTAssertNil(BuiltInProps.name(of: scratch.appendingPathComponent("props/clock.toml")))
-        XCTAssertNil(BuiltInProps.name(of: BuiltInProps.standIns.appendingPathComponent("unicorn.toml")))
+        XCTAssertNil(BuiltInProps.name(of: BuiltInProps.folder.appendingPathComponent("unicorn.toml")))
         XCTAssertEqual(try PropFile(contentsOf: file).label, "clock")
         XCTAssertNoThrow(try loadDrawing(prop: file))
     }
@@ -193,7 +194,7 @@ final class BuiltInPropsTests: XCTestCase {
         for name in BuiltInProps.names {
             let text = try XCTUnwrap(BuiltInProps.text(name))
             let full = try XCTUnwrap(text.split(separator: "\n").first { $0.hasPrefix("height = ") }.flatMap { Double($0.dropFirst(9).prefix { $0.isNumber || $0 == "." }) }, name)
-            for look in ["tug", "liven", "tooled", "tooled-night"] {
+            for look in ["tug", "default", "tooled", "tooled-night"] {
                 for (size, height) in [(96.0, full), (48.0, 48.0), (24.0, 24.0)] {
                     let scene = "size = [960, 540]\nend = 1\n[style]\nname = \"\(look)\"\n[[shape]]\nprop = \"\(name)\"\nat = [480, 270]\nsize = \(size)\n"
                     let s = try XCTUnwrap(try loadDrawing(text: scene, at: scratch.appendingPathComponent("scene.liven")) as? Scene, "\(name) at \(size) in \(look)")

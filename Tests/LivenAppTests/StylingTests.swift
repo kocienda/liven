@@ -50,15 +50,15 @@ final class StylingTests: XCTestCase {
     // MARK: Choosing
 
     func testTheStylesAFolderOffers() throws {
-        let looks = ["liven · built-in", "tooled · built-in", "tooled-night · built-in"]
-        XCTAssertEqual(Styling.choices(in: nil), [StyleChoice(name: "liven", title: "liven · built-in", file: nil),
+        let looks = ["default · built-in", "tooled · built-in", "tooled-night · built-in"]
+        XCTAssertEqual(Styling.choices(in: nil), [StyleChoice(name: "default", title: "default · built-in", file: nil),
                                                   StyleChoice(name: "tooled", title: "tooled · built-in", file: nil),
                                                   StyleChoice(name: "tooled-night", title: "tooled-night · built-in", file: nil)])
         XCTAssertEqual(Styling.choices(in: scratch.appendingPathComponent("none")).map(\.title), looks)
         // The engine's fallback is offered as built in only to a scene that names it or is drawn in it.
         XCTAssertEqual(Styling.choices(in: nil, current: "tug").map(\.title), looks + ["tug · built-in"])
-        XCTAssertEqual(Styling.choices(in: nil, current: "liven").map(\.name), ["liven", "tooled", "tooled-night"])
-        XCTAssertEqual(Styling.builtIn(), ["liven", "tooled", "tooled-night"])
+        XCTAssertEqual(Styling.choices(in: nil, current: "liven").map(\.name), ["default", "tooled", "tooled-night"])
+        XCTAssertEqual(Styling.builtIn(), ["default", "tooled", "tooled-night"])
 
         let styles = scratch.appendingPathComponent("styles")
         let paperFile = try write(try original(paper), "styles/paper.toml")
@@ -68,7 +68,7 @@ final class StylingTests: XCTestCase {
         try write("notes", "styles/readme.txt")
         let offered = Styling.choices(in: styles)
         XCTAssertEqual(offered.map(\.title), looks + ["Flat", "paper"])
-        XCTAssertEqual(offered.map(\.name), ["liven", "tooled", "tooled-night", "Flat", "paper"])
+        XCTAssertEqual(offered.map(\.name), ["default", "tooled", "tooled-night", "Flat", "paper"])
         XCTAssertEqual(offered.last?.file?.path, paperFile.path)
         XCTAssertNil(offered.first?.file)
 
@@ -95,6 +95,19 @@ final class StylingTests: XCTestCase {
             XCTAssertNil(Styling.switchToTwin(in: file, styles: nil), name)
         }
         XCTAssertNil(Styling.twins(in: try SceneFile(text: "size = [100, 100]\n"), styles: nil))
+    }
+
+    /// A scene that names `liven`, `default`'s first name, loads in `default` and keeps the name it wrote until
+    /// another style is chosen; choosing `default` writes it.
+    func testASceneNamingLivenLoadsAndKeepsItsName() throws {
+        let text = "size = [100, 100]\n[style]\nname = \"liven\"\n"
+        var file = try SceneFile(text: text)
+        XCTAssertEqual(Styling.current(in: file), "liven")
+        let drawing = try loadDrawing(text: text, at: scratch.appendingPathComponent("old.liven"), styles: nil)
+        XCTAssertEqual(drawing.env.style.name, "default")
+        try Styling.choose("default").make(&file)
+        XCTAssertEqual(Styling.current(in: file), "default")
+        XCTAssertEqual(file.text, "size = [100, 100]\n[style]\nname = \"default\"\n")
     }
 
     func testAUserPairOfStyleFilesIsFoundInTheStylesFolderAndBesideEachOther() throws {

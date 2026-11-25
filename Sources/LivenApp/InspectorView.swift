@@ -306,7 +306,7 @@ final class InspectorView: NSView {
                 let open = LiveButton("Edit Prop", small: false, enabled: { true }) {
                     NSApp.sendAction(#selector(DocumentWindowController.editProp(_:)), to: nil, from: nil)
                 }
-                let builtIn = context.document?.fileURL.map { Cast.builtInName(of: Params.source(of: prop, sceneAt: $0, props: context.env?.props)) != nil } ?? false
+                let builtIn = context.document?.fileURL.map { Cast.builtInName(of: Params.source(of: prop, sceneAt: $0, props: context.env?.props, styles: Settings().stylesFolder)) != nil } ?? false
                 show([head] + name + (builtIn ? [] : [PaneStack(nil, [sized(open, Pane.content, nil)])])
                      + [ParamsPane.make(prop: prop, context)].compactMap { $0 }.map { context.held($0, StateFields.allows(.params)) }
                      + ArrangePane.panes(context, shape: false) + rest)

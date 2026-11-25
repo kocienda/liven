@@ -14,12 +14,10 @@ public enum LibraryPictures {
 
     /// A prop standing alone with its params' defaults, on a frame fitted to its shapes, as it stands once its
     /// acts are over. `style` is the style the open scene names; a prop that does not draw in it (a style named
-    /// by a path, which only the scene's folder finds) is drawn in the built-in look. A built-in's stand-in file
-    /// (`Cast.builtInFile(named:)`) is drawn from its text. Nil where it does not draw.
+    /// by a path, which only the scene's folder finds) is drawn in the built-in look. Nil where it does not draw.
     public static func prop(_ file: URL, style: String? = nil, styles: URL? = nil, behaviors: URL? = nil, bingo: URL? = nil) -> CGImage? {
-        let text = Cast.builtInText(of: file)
-        let named = style.flatMap { try? loadDrawing(prop: file, text: text, style: $0, styles: styles, behaviors: behaviors, bingo: bingo) }
-        guard let drawing = named ?? (try? loadDrawing(prop: file, text: text, behaviors: behaviors, bingo: bingo)) else { return nil }
+        let named = style.flatMap { try? loadDrawing(prop: file, style: $0, styles: styles, behaviors: behaviors, bingo: bingo) }
+        guard let drawing = named ?? (try? loadDrawing(prop: file, behaviors: behaviors, bingo: bingo)) else { return nil }
         return picture(of: drawing, at: drawing.until)
     }
 

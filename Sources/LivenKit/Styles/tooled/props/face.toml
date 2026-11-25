@@ -1,0 +1,92 @@
+about = "a face in the Tooled manner, the manner's emoji: a sun disc with the deadpan face, bare eyes under their lids, one brow up and a mouth turned at one end; `paint` paints the disc"
+label = "face"
+height = 190               # its drawn height, the disc's, in its 200 box
+lines = "scale"            # its lines follow the use's size
+
+[params]
+paint = "sun"              # the disc's paint
+
+[template.fine]            # the face's lines
+kind = "path"
+fill = false
+stroke = "line"
+stroke_width = "detail"
+cap = "round"
+at = [0, 0]
+
+[[shape]]                  # the disc, with the light edge
+kind = "disc"
+color = "$paint"
+stroke = "line"
+stroke_width = "line"
+edge = true
+at = [0, 0]
+size = 190
+
+[[shape]]                  # eyes, bare, each a dot under its lid
+kind = "disc"
+each = 2
+color = "hide"
+stroke = "line"
+stroke_width = "detail"
+at = ["= -32 + i * 64", -18]
+size = 32
+
+[[shape]]
+kind = "disc"
+each = 2
+color = "line"
+at = ["= -32 + i * 64", -16]
+size = 10
+
+[[shape]]                  # the lids, the brows, one up, and the mouth turned at one end
+like = "fine"
+box = [200, 200]
+size = [200, 200]
+d = "M 52 76 H 84 M 116 76 H 148 M 50 58 L 84 54 M 116 50 L 150 44 M 72 140 H 118 Q 134 140 140 126"
+
+[form.small]               # for a use under 80 px: the disc, dot eyes, brows and a flat mouth
+height = 48
+under = 80
+
+[[form.small.shape]]
+kind = "disc"
+color = "$paint"
+stroke = "line"
+stroke_width = "line"
+edge = true
+at = [0, 0]
+size = 44
+
+[[form.small.shape]]
+kind = "disc"
+each = 2
+color = "line"
+at = ["= -7 + i * 14", -5]
+size = 4
+
+[[form.small.shape]]
+like = "fine"
+box = [48, 48]
+size = [48, 48]
+d = "M 13 14 H 20 M 28 13 L 35 11.5 M 17 32 H 31"
+
+[form.mark]                # for a use under 32 px: the disc and two dot eyes
+height = 24
+under = 32
+
+[[form.mark.shape]]
+kind = "disc"
+color = "$paint"
+stroke = "line"
+stroke_width = "line"
+edge = true
+at = [0, 0]
+size = 22
+
+[[form.mark.shape]]
+kind = "disc"
+each = 2
+color = "line"
+at = ["= -3.5 + i * 7", -2.5]
+size = 2.2

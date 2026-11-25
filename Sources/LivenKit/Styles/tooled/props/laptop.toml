@@ -1,0 +1,127 @@
+about = "a laptop in the Tooled manner: a bare case open to us, a cobalt screen with the compass star on it, and keys struck in two rows"
+label = "laptop"
+height = 174               # its drawn height, the lid's top to the base's foot, in its 260 box
+lines = "scale"            # its lines follow the use's size
+
+[params]
+
+[template.cut]             # an outline or a part: `color` paints it, "hide" leaves it bare
+kind = "path"
+box = [260, 260]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [260, 260]
+
+[template.mark]            # one struck mark, repeated with `each`, left out when it is drawn small
+kind = "rect"
+radius = 2
+color = "line"
+shed_below = 120
+
+[template.star]            # the compass star, the manner's one ornament
+kind = "path"
+box = [60, 60]
+d = "M 30 0 L 37 23 L 60 30 L 37 37 L 30 60 L 23 37 L 0 30 L 23 23 Z"
+color = "sun"
+stroke = "line"
+stroke_width = "detail"
+
+# ---- the lid, bare, its screen painted; the light edge follows the case
+
+[[shape]]
+like = "cut"
+d = "M 44 40 H 216 Q 228 40 228 52 V 168 H 32 V 52 Q 32 40 44 40 Z"
+color = "hide"
+edge = true
+
+[[shape]]
+like = "cut"
+d = "M 48 56 H 212 V 154 H 48 Z"
+color = "cobalt"
+stroke_width = "detail"
+
+[[shape]]
+like = "star"
+at = [0, -25]
+size = [56, 56]
+
+# ---- the base, bare, with its keys
+
+[[shape]]
+like = "cut"
+d = "M 10 168 H 250 L 240 206 Q 238 214 228 214 H 32 Q 22 214 20 206 Z"
+color = "hide"
+edge = true
+
+[[shape]]
+like = "mark"
+each = 18
+at = ["= -80 + mod(i, 9) * 20", "= 50 + floor(i / 9) * 14 + (rand(i, 1) - 0.5) * 2"]
+tilt = "= (rand(i, 2) - 0.5) * 12"
+size = [12, 5]
+
+[template.small-cut]       # the small form's outline or part, in its 48 px box
+kind = "path"
+box = [48, 48]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [48, 48]
+
+[template.mark-cut]        # the mark form's, in its 24 px box
+kind = "path"
+box = [24, 24]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [24, 24]
+
+[form.small]               # for a use under 80 px: the case, the screen with its star, the base
+height = 48
+under = 80
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 10 9 H 38 Q 40 9 40 11 V 31 H 8 V 11 Q 8 9 10 9 Z"
+color = "hide"
+edge = true
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 12.5 13.5 H 35.5 V 27 H 12.5 Z"
+color = "cobalt"
+stroke_width = "detail"
+
+[[form.small.shape]]
+like = "star"
+at = [0, -3.8]
+size = [11, 11]
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 3 31 H 45 L 43 38 Q 42.5 40 40.5 40 H 7.5 Q 5.5 40 5 38 Z"
+color = "hide"
+edge = true
+
+[form.mark]                # for a use under 32 px: a painted screen on a bare base, a dot for the star
+height = 24
+under = 32
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 5 4.5 H 19 V 15.5 H 5 Z"
+color = "cobalt"
+edge = true
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 2 15.5 H 22 L 21 19.5 H 3 Z"
+color = "hide"
+edge = true
+
+[[form.mark.shape]]
+kind = "disc"
+color = "sun"
+at = [0, -2]
+size = 3.5

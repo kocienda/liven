@@ -1,0 +1,141 @@
+about = "a chip in the Tooled manner: a coal package with five bare pins a side, a stitch in sun just inside its edge, the compass star at its middle and a cream dot at its first pin"
+label = "chip"
+height = 186               # its drawn height, pin tip to pin tip, in its 260 box
+lines = "scale"            # its lines follow the use's size
+
+[params]
+
+[template.cut]             # an outline or a part: `color` paints it, "hide" leaves it bare
+kind = "path"
+box = [260, 260]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [260, 260]
+
+[template.star]            # the compass star, the manner's one ornament
+kind = "path"
+box = [60, 60]
+d = "M 30 0 L 37 23 L 60 30 L 37 37 L 30 60 L 23 37 L 0 30 L 23 23 Z"
+color = "sun"
+stroke = "line"
+stroke_width = "detail"
+
+# ---- pins, five a side, bare, behind the package
+
+[[shape]]
+kind = "rect"
+each = 20
+radius = 3
+color = "hide"
+stroke = "line"
+stroke_width = "detail"
+at = "= polar(78, floor(i / 5) * 90) + polar((mod(i, 5) - 2) * 22, floor(i / 5) * 90 + 90)"
+tilt = "= floor(i / 5) * 90 + 90"
+size = [11, 30]
+
+# ---- the package, painted, with the light edge, its stitch and its star
+
+[[shape]]
+like = "cut"
+d = "M 70 62 H 190 Q 198 62 198 70 V 190 Q 198 198 190 198 H 70 Q 62 198 62 190 V 70 Q 62 62 70 62 Z"
+color = "coal"
+edge = true
+
+[[shape]]                  # the stitch, in sun on the coal, left out when it is drawn small
+like = "cut"
+fill = false
+stroke = "sun"
+stroke_width = 3
+dash = [9, 8]
+cap = "round"
+shed_below = 120
+d = "M 80 80 H 180 V 180 H 80 Z"
+
+[[shape]]
+like = "star"
+at = [0, 0]
+size = [58, 58]
+
+[[shape]]
+kind = "disc"
+color = "cream"
+at = [-38, -38]
+size = 9
+
+[template.small-cut]       # the small form's outline or part, in its 48 px box
+kind = "path"
+box = [48, 48]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [48, 48]
+
+[template.mark-cut]        # the mark form's, in its 24 px box
+kind = "path"
+box = [24, 24]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [24, 24]
+
+[form.small]               # for a use under 80 px: three pins a side, the package, the star and the dot
+height = 48
+under = 80
+
+[[form.small.shape]]
+kind = "rect"
+each = 12
+radius = 1
+color = "hide"
+stroke = "line"
+stroke_width = "detail"
+at = "= polar(19, floor(i / 3) * 90) + polar((mod(i, 3) - 1) * 9, floor(i / 3) * 90 + 90)"
+tilt = "= floor(i / 3) * 90 + 90"
+size = [4, 8]
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 11 10 H 37 Q 39 10 39 12 V 36 Q 39 38 37 38 H 11 Q 9 38 9 36 V 12 Q 9 10 11 10 Z"
+color = "coal"
+edge = true
+
+[[form.small.shape]]
+like = "star"
+at = [0, 0]
+size = [14, 14]
+
+[[form.small.shape]]
+kind = "disc"
+color = "cream"
+at = [-9, -9]
+size = 2.5
+
+[form.mark]                # for a use under 32 px: two pins a side, the package and the star
+height = 24
+under = 32
+
+[[form.mark.shape]]
+kind = "rect"
+each = 8
+radius = 0.5
+color = "hide"
+stroke = "line"
+stroke_width = 0.75
+at = "= polar(9.5, floor(i / 2) * 90) + polar((mod(i, 2) - 0.5) * 5, floor(i / 2) * 90 + 90)"
+tilt = "= floor(i / 2) * 90 + 90"
+size = [2, 4]
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 6 5 H 18 Q 19 5 19 6 V 18 Q 19 19 18 19 H 6 Q 5 19 5 18 V 6 Q 5 5 6 5 Z"
+color = "coal"
+edge = true
+
+[[form.mark.shape]]
+kind = "path"
+box = [60, 60]
+d = "M 30 0 L 37 23 L 60 30 L 37 37 L 30 60 L 23 37 L 0 30 L 23 23 Z"
+color = "sun"
+at = [0, 0]
+size = [8, 8]

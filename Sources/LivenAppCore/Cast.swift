@@ -2,10 +2,11 @@
 // beside the scene file: the props of `props/`, the pictures of `pictures/`, with any picture its shapes already
 // name from elsewhere in its folder, so an existing scene's pictures are members without being moved, and the font
 // files of `fonts/`. "Shared" is the library's `props/`, `pictures/` and `fonts/`, which every scene sees. A
-// member's name is its file's name without the extension. "Built In" is the props Liven carries (`BuiltInProps`),
-// which a scene uses by name with nothing copied, less any a prop of This Scene's of that name stands in for, as it
-// does in the engine. A built-in has no file on disk: its `file` is a stand-in under `Cast.builtInFolder`, which
-// `builtInText(of:)` turns back into its text. A picture is any image file ImageIO reads, kept as it is;
+// member's name is its file's name without the extension. "Built In" is the cast of the scene's style (`StyleCast`):
+// the members of its style folder's `props/`, then those of the fallback styles Liven carries, which a scene uses by
+// name with nothing copied, less any a prop of This Scene's of that name stands in for, as it does in the engine.
+// Each is a real file, in the engine's bundle or in a library's `styles/<style>/props/`. A picture is any image file
+// ImageIO reads, kept as it is;
 // the engine draws it with a `picture` shape whose `path` names it, as ever. A font is a font file, kept as it is;
 // a `text` shape's `font` names one of the faces it holds, by the face's own name.
 //
@@ -33,7 +34,7 @@ public struct CastMember: Equatable {
         self.file = file
     }
 
-    /// Whether it is one of the props Liven carries, which has no file on disk.
+    /// Whether it is a member of a style's cast, Built In: a file of a style folder's `props/`.
     public var builtIn: Bool { Cast.builtInName(of: file) != nil }
 
     /// The file the note is kept in: the prop file itself, or `<name>.toml` beside a picture or a font.
@@ -121,24 +122,32 @@ public enum Cast {
 
     // MARK: Built In
 
-    /// Where a built-in prop's stand-in file is: the engine's (`BuiltInProps.standIns`), whose own readers of a prop
-    /// file read a stand-in as the member's text.
-    public static let builtInFolder = BuiltInProps.standIns
+    /// The style cast a scene's uses draw from: its style's, read with `styles` the styles folder, then the fallback
+    /// chain's; with no scene, the fallback chain's alone.
+    public static func styleCast(of scene: URL?, styles: URL?) -> StyleCast {
+        scene.map { StyleCast.of(scene: $0, styles: styles) } ?? StyleCast.fallback
+    }
 
-    /// The stand-in file of the built-in prop named `name`.
-    public static func builtInFile(named name: String) -> URL { BuiltInProps.file(named: name) }
+    /// The file of the Built In member named `name` in the cast of `scene`'s style; for a name it has none of, where
+    /// the fallback's would stand, a file that is not there.
+    public static func builtInFile(named name: String, scene: URL? = nil, styles: URL? = nil) -> URL {
+        styleCast(of: scene, styles: styles).file(named: name) ?? BuiltInProps.file(named: name)
+    }
 
-    /// The built-in prop a stand-in file is of; nil for any other file.
+    /// The Built In member a file is, by name: a file of a style folder's `props/`; nil for any other file.
     public static func builtInName(of file: URL) -> String? { BuiltInProps.name(of: file) }
 
-    /// A built-in prop's text, from its stand-in file; nil for any other file.
+    /// A Built In member's text, read from its file; nil for any other file.
     public static func builtInText(of file: URL) -> String? { BuiltInProps.text(of: file) }
 
-    /// "Built In": the props Liven carries, by name, less those `scene` has a prop of its own of the same name for,
-    /// which is the one its uses draw.
-    public static func builtIns(besides scene: URL?) -> [CastMember] {
+    /// "Built In": the cast of `scene`'s style by name, each its file, less those `scene` has a prop of its own of the
+    /// same name for, which is the one its uses draw.
+    public static func builtIns(besides scene: URL?, styles: URL? = nil) -> [CastMember] {
         let own = Set(scene.map { props(of: $0).map(\.name) } ?? [])
-        return BuiltInProps.names.filter { !own.contains($0) }.map { CastMember(name: $0, kind: .prop, file: builtInFile(named: $0)) }
+        let cast = styleCast(of: scene, styles: styles)
+        return cast.names.filter { !own.contains($0) }.compactMap { name in
+            cast.file(named: name).map { CastMember(name: name, kind: .prop, file: $0) }
+        }
     }
 
     // MARK: Uses
@@ -512,7 +521,7 @@ public extension Cast {
     /// A name Shared has none of but Liven carries as a built-in prop is answered with how to use it by name, with
     /// nothing copied. Refused, with nothing written, where neither has a member of that name, or where a file the
     /// copy carries would replace a different one beside the scene.
-    static func take(_ typed: String, into scene: URL, library: Library?) throws -> String {
+    static func take(_ typed: String, into scene: URL, library: Library?, styles: URL? = nil) throws -> String {
         let name = try Cast.name(typed)
         func shown(_ file: URL) -> String { FieldValue.path(to: file, fromSceneAt: scene) }
         func use(_ member: CastMember) -> String {
@@ -532,8 +541,8 @@ public extension Cast {
             }
             return answer + " " + use(own)
         }
-        if shared == nil, BuiltInProps.text(name) != nil {
-            return "`\(name)` is a built-in prop, which Liven carries: there is nothing to take, and nothing was copied. " + use(CastMember(name: name, kind: .prop, file: builtInFile(named: name)))
+        if shared == nil, let file = styleCast(of: scene, styles: styles ?? library?.folder(.styles)).file(named: name) {
+            return "`\(name)` is a built-in prop, which Liven carries: there is nothing to take, and nothing was copied. " + use(CastMember(name: name, kind: .prop, file: file))
         }
         guard let shared else {
             throw LivenError(library == nil ? "there is no library, so Shared has no `\(name)`" : "Shared has no member named `\(name)`")

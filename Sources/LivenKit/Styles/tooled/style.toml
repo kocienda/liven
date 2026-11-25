@@ -1,0 +1,91 @@
+# tooled — Tooled by day: every thing cut into one plain warm ground the color of `hide`, names in the cut's
+# brown, no shadow, and IBM Plex Serif Bold. Its twin is `tooled-night` (`style-night.toml` beside this file).
+# The manner it draws in is `manner.md` beside it.
+
+twin = "tooled-night"
+
+[ground]
+color = "#d39a55"
+pattern = "plain"
+
+# Tooled's palette (`manner.md`, "The palette"), the same by day and by night but for `letter`, the names, and
+# `edge`, the light edge beside an outline: the bare hide, the cut and its light edge, and the eight paints. The
+# roles every shape and file names that have a paint of Tooled's are that paint, each dark tone the paint at 70%,
+# so a scene written for another look draws in Tooled's colors; the rest keep `tug`'s.
+[palette]
+hide = "#d39a55"
+line = "#55300f"
+edge = "#f7dcaa"
+letter = "#55300f"
+cobalt = "#2a55c4"
+barn = "#cf3b2b"
+sun = "#f4c62e"
+leaf = "#2e9457"
+peony = "#e79ab8"
+cream = "#f6efe0"
+walnut = "#8a5630"
+coal = "#33291f"
+blue = "#2a55c4"
+blue-dark = "#1d3b89"
+amber = "#f4c62e"
+amber-dark = "#aa8a20"
+yellow = "#f4c62e"
+red = "#cf3b2b"
+green = "#2e9457"
+pink = "#e79ab8"
+white = "#f6efe0"
+ink = "#33291f"
+
+[shadow]
+alpha = 0.0
+
+[type]
+font = "IBMPlexSerif-Bold"
+
+# Tooled's hand at each height (`manner.md`, "Sizes"): the 6 px line at 240 px, thinning to 1 px at 24, the light
+# edge a little over half the line, offset by about half of it, and dimmer as the thing shrinks.
+[drawing]
+height = 240.0
+line = 6.0
+detail = 4.0
+edge = 4.0
+edge_offset = [3.0, 3.5]
+edge_tone = 1.0
+wobble = 3.0
+
+[[drawing.size]]
+height = 96.0
+line = 4.0
+edge = 2.5
+edge_offset = [2.0, 2.5]
+edge_tone = 0.85
+
+[[drawing.size]]
+height = 48.0
+line = 1.5
+edge = 1.0
+edge_offset = [0.75, 1.0]
+edge_tone = 0.7
+
+[[drawing.size]]
+height = 24.0
+line = 1.0
+edge = 0.75
+edge_offset = [0.5, 0.75]
+edge_tone = 0.6
+
+# A use's label: its prop's `label` word, set in capitals, tracked wide and painted in `letter`, left out below 96
+# px, its type 19 px tall at 240 px and up and 10 px at 96, read linearly between.
+[label]
+case = "upper"
+tracking = 180
+color = "letter"
+least = 96
+
+[[label.size]]
+height = 240
+type = 19
+
+[[label.size]]
+height = 96
+type = 10

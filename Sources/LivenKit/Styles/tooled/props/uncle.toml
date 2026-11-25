@@ -1,0 +1,263 @@
+about = "a standing older man in the Tooled manner: bald with hair at the sides, spectacles and a moustache, a vest and bow tie, a cane"
+label = "uncle"
+height = 416               # its drawn height, the head's top to the shoes, in its own px
+lines = "scale"            # its lines follow the use's size
+
+[params]
+vest = "walnut"
+
+[template.cut]             # an outline or a part: `color` paints it, "hide" leaves it bare
+kind = "path"
+box = [300, 480]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [300, 480]
+
+[template.fine]            # detail inside an outline, and the face's lines
+kind = "path"
+box = [300, 480]
+stroke = "line"
+stroke_width = "detail"
+at = [0, 0]
+size = [300, 480]
+
+[template.mark]            # one struck mark, repeated with `each` and set a little off with `rand`
+kind = "rect"
+radius = 2
+color = "line"
+shed_below = 120
+
+# ---- the cane, then the arms; the light edge follows the figure's outline
+
+[[shape]]
+like = "cut"
+d = "M 62 290 H 76 V 440 H 62 Z"
+color = "sun"
+stroke_width = 5
+
+[[shape]]
+like = "cut"
+d = "M 92 170 C 68 174 62 190 62 210 L 56 296 H 84 L 94 214 Z M 208 170 C 232 174 238 190 238 210 L 244 296 H 216 L 206 214 Z"
+color = "cream"
+edge = true
+
+[[shape]]
+kind = "disc"
+each = 2
+color = "hide"
+stroke = "line"
+stroke_width = 5
+at = ["= -80 + i * 160", 62]
+size = 28
+
+# ---- trousers and shoes
+
+[[shape]]
+like = "cut"
+d = "M 96 300 H 204 L 210 420 H 160 L 150 336 L 140 420 H 90 Z"
+color = "coal"
+edge = true
+
+[[shape]]
+like = "cut"
+d = "M 84 420 H 144 V 440 H 76 Q 76 424 84 420 Z M 216 420 H 156 V 440 H 224 Q 224 424 216 420 Z"
+color = "walnut"
+stroke_width = 5
+edge = true
+
+# ---- neck, shirt, vest, tie
+
+[[shape]]
+like = "cut"
+d = "M 136 140 H 164 V 176 H 136 Z"
+color = "hide"
+stroke_width = 5
+
+[[shape]]
+like = "cut"
+d = "M 104 164 H 196 C 214 164 222 176 220 190 L 204 300 H 96 L 80 190 C 78 176 86 164 104 164 Z"
+color = "cream"
+
+[[shape]]
+like = "cut"
+d = "M 104 164 H 134 L 146 300 H 96 L 80 190 C 78 176 86 164 104 164 Z M 196 164 H 166 L 154 300 H 204 L 220 190 C 222 176 214 164 196 164 Z"
+color = "$vest"
+stroke_width = 5
+
+[[shape]]                  # the vest's pockets, struck
+like = "mark"
+each = 8
+color = "cream"
+at = ["= -44 + mod(i, 4) * 7 + floor(i / 4) * 66", "= 30 + (rand(i, 1) - 0.5) * 4"]
+tilt = "= (rand(i, 2) - 0.5) * 20"
+size = [3, 12]
+
+[[shape]]                  # the shirt's buttons
+kind = "disc"
+each = 3
+color = "sun"
+stroke = "line"
+stroke_width = 3
+at = [0, "= -30 + i * 30"]
+size = 11
+
+[[shape]]                  # the bow tie
+like = "cut"
+d = "M 128 166 L 148 176 L 128 190 Z M 172 166 L 152 176 L 172 190 Z"
+color = "barn"
+stroke_width = "detail"
+
+# ---- head: bald, with hair at the sides
+
+[[shape]]
+kind = "disc"
+each = 2
+color = "hide"
+stroke = "line"
+stroke_width = 5
+at = ["= -51 + i * 102", -142]
+size = 24
+
+[[shape]]
+like = "cut"
+d = "M 102 60 C 102 20 198 20 198 60 V 104 C 198 134 172 152 150 152 C 128 152 102 134 102 104 Z"
+color = "hide"
+edge = true
+
+[[shape]]
+like = "cut"
+d = "M 104 58 C 92 70 90 92 100 110 L 112 104 V 66 Z M 196 58 C 208 70 210 92 200 110 L 188 104 V 66 Z"
+color = "cream"
+stroke_width = 5
+
+# ---- face: spectacles, a brow up, a moustache set crooked
+
+[[shape]]
+kind = "disc"
+each = 2
+fill = false
+stroke = "line"
+stroke_width = "detail"
+at = ["= -20 + i * 40", -140]
+size = 30
+
+[[shape]]
+kind = "disc"
+each = 2
+color = "line"
+at = ["= -19 + i * 40", -138]
+size = 7
+
+[[shape]]
+like = "fine"
+d = "M 145 100 H 155 M 121 96 H 141 M 161 96 H 181 M 116 78 L 140 76 M 160 72 L 184 66 M 150 106 L 145 122 H 155 M 132 46 Q 150 40 168 46"
+
+[[shape]]
+like = "cut"
+d = "M 122 132 Q 136 120 150 128 Q 164 118 180 126 Q 166 140 150 134 Q 136 142 122 132 Z"
+color = "cream"
+stroke_width = "detail"
+
+[template.small-cut]       # the small form's outline or part, in its 48 px box
+kind = "path"
+box = [48, 48]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [48, 48]
+
+[template.mark-cut]        # the mark form's, in its 24 px box
+kind = "path"
+box = [24, 24]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [24, 24]
+
+[form.small]               # for a use under 80 px: a large bald head with its side hair and spectacles, the shirt and vest one silhouette, dot eyes and a flat mouth
+height = 48
+under = 80
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 17 35 H 31 L 32 46 H 25.5 L 24 38 L 22.5 46 H 16 Z"
+color = "coal"
+edge = true
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 17 22 H 31 C 34 22 36 24 36 27 V 36 H 32 V 34 L 31 36 H 17 L 16 34 V 36 H 12 V 27 C 12 24 14 22 17 22 Z"
+color = "cream"
+edge = true
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 18 22 H 30 L 31 36 H 17 Z"
+color = "$vest"
+stroke_width = "detail"
+
+[[form.small.shape]]
+kind = "disc"
+each = 2
+color = "cream"
+stroke = "line"
+stroke_width = "detail"
+at = ["= -8 + i * 16", -11]
+size = 5
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 16 8 C 16 2 32 2 32 8 V 13 C 32 18 28 21 24 21 C 20 21 16 18 16 13 Z"
+color = "hide"
+edge = true
+
+[[form.small.shape]]
+like = "small-cut"
+fill = false
+stroke_width = 1
+d = "M 17.7 13 A 2.8 2.8 0 1 0 23.3 13 A 2.8 2.8 0 1 0 17.7 13 Z M 24.7 13 A 2.8 2.8 0 1 0 30.3 13 A 2.8 2.8 0 1 0 24.7 13 Z M 23.3 13 H 24.7"
+
+[[form.small.shape]]
+kind = "disc"
+each = 2
+color = "line"
+at = ["= -3.5 + i * 7", -11]
+size = 2
+
+[[form.small.shape]]
+like = "small-cut"
+fill = false
+stroke_width = 1
+cap = "round"
+d = "M 21.5 18 H 26.5"
+
+[form.mark]                # for a use under 32 px: a bust, which keeps the side hair and the eyes
+height = 24
+under = 32
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 3 23 V 20 C 3 17 6 15.5 9 15.5 H 15 C 18 15.5 21 17 21 20 V 23 Z"
+color = "$vest"
+edge = true
+
+[[form.mark.shape]]
+kind = "disc"
+each = 2
+color = "cream"
+at = ["= -5 + i * 10", -4]
+size = 3
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 7 6 C 7 1.5 17 1.5 17 6 V 10 C 17 13.5 14.5 16 12 16 C 9.5 16 7 13.5 7 10 Z"
+color = "hide"
+edge = true
+
+[[form.mark.shape]]
+kind = "disc"
+each = 2
+color = "line"
+at = ["= -2.2 + i * 4.4", -3]
+size = 2

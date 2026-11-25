@@ -131,7 +131,7 @@ final class LibraryTests: XCTestCase {
     func testAnEmptyLibraryListsNothingAndMakesNothing() throws {
         XCTAssertEqual(library.props, [])
         XCTAssertEqual(library.templates, [])
-        XCTAssertEqual(library.styles, [StyleChoice(name: "liven", title: "liven · built-in", file: nil),
+        XCTAssertEqual(library.styles, [StyleChoice(name: "default", title: "default · built-in", file: nil),
                                         StyleChoice(name: "tooled", title: "tooled · built-in", file: nil),
                                         StyleChoice(name: "tooled-night", title: "tooled-night · built-in", file: nil)])
         XCTAssertEqual(Library.props(of: scene), [])
@@ -160,7 +160,7 @@ final class LibraryTests: XCTestCase {
 
         try write("[ground]\npattern = \"plain\"\n", to: styles.appendingPathComponent("chalk.toml"))
         try write("[ground]\npattern = \"wavy\"\n", to: styles.appendingPathComponent("broken.toml"))
-        XCTAssertEqual(library.styles.map(\.title), ["liven · built-in", "tooled · built-in", "tooled-night · built-in", "chalk"])
+        XCTAssertEqual(library.styles.map(\.title), ["default · built-in", "tooled · built-in", "tooled-night · built-in", "chalk"])
 
         try FileManager.default.createDirectory(at: templates, withIntermediateDirectories: true)
         try FileManager.default.copyItem(at: package.appendingPathComponent("Examples/hello.toml"), to: templates.appendingPathComponent("hello.toml"))

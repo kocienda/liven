@@ -1,0 +1,76 @@
+about = "a cross in the Tooled manner, the sign for no: a tube of barn paint in a bare ring; `paint` paints the tube"
+label = "cross"
+height = 190               # its drawn height, the ring's, in its 200 box
+lines = "scale"            # its lines follow the use's size
+
+[params]
+paint = "barn"             # the tube's paint
+
+[template.tube]            # a thin part: a wide cut line with paint down its middle
+kind = "path"
+fill = false
+cap = "round"
+stroke = "line"
+at = [0, 0]
+
+[[shape]]                  # the ring, bare, with the light edge
+kind = "disc"
+color = "hide"
+stroke = "line"
+stroke_width = "line"
+edge = true
+at = [0, 0]
+size = 190
+
+[[shape]]                  # the cross, two tubes
+like = "tube"
+box = [200, 200]
+size = [200, 200]
+stroke_width = 26
+core = "$paint"
+core_width = 12
+d = "M 65 65 L 135 135 M 135 65 L 65 135"
+
+[form.small]               # for a use under 80 px: the ring and the tubes
+height = 48
+under = 80
+
+[[form.small.shape]]
+kind = "disc"
+color = "hide"
+stroke = "line"
+stroke_width = "line"
+edge = true
+at = [0, 0]
+size = 44
+
+[[form.small.shape]]
+like = "tube"
+box = [48, 48]
+size = [48, 48]
+stroke_width = 5
+core = "$paint"
+core_width = 2.5
+d = "M 15 15 L 33 33 M 33 15 L 15 33"
+
+[form.mark]                # for a use under 32 px
+height = 24
+under = 32
+
+[[form.mark.shape]]
+kind = "disc"
+color = "hide"
+stroke = "line"
+stroke_width = "line"
+edge = true
+at = [0, 0]
+size = 22
+
+[[form.mark.shape]]
+like = "tube"
+box = [24, 24]
+size = [24, 24]
+stroke_width = 3
+core = "$paint"
+core_width = 1.5
+d = "M 7.5 7.5 L 16.5 16.5 M 16.5 7.5 L 7.5 16.5"
