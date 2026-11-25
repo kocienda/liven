@@ -48,13 +48,17 @@ The user asked: "I want to run a spike to add a *third* built-in style that I wa
 
 **[B08] The spike draws no cast.** `neomod` ships with the cast of the fallback chain until its own is drawn ([F03]); `briefs/liven-rigged-cast-brief.md` lists a third style's cast as a non-goal, and that stands until the user says otherwise.
 
+**[B09] A ground is one flat color, never a gradient.** The user's rule, given on 2026-11-25 on seeing the first dusk ground ("*PLEASE* no gradients in the background"). It holds for the look's one ground.
+
+**[B10] The spike draws in the treatment "panel and sign", on one ground.** Of the three tries (`spikes/drawing-manner/neomod/notes.md`, "The three tries"), the hardware of the panels in a sign's shapes with one part lit is the one the sheets are drawn in, the other two left on the tries sheet for the user to point at. `neomod` is one look, the panel ground: a dusk ground was drawn beside it as a `twin` and dropped on 2026-11-25 at the user's word ("We *do not* need a dusk version of the neomod style. Only one variant per style is required. Drop dusk.").
+
 ---
 
 ## Calls you have not seen {#unseen-calls}
 
 - The spike's folder is `spikes/drawing-manner/neomod/`, and its eight things are the eight of the Tiles and `default` sheets (document, folder, chat, clock, lock, gear, person, rocket), so the three manners read against each other; name others if wanted.
 - The mood board's images are kept out of the repository, described in the spike's notes instead, since they are other people's work; say if they should be kept in the spike's folder.
-- `neomod` starts as one look, as Tooled is becoming; a night twin is drawn only if the board or the user asks for one.
+- `neomod` starts as one look, as Tooled is becoming; no night or dusk twin is drawn: one variant per style is the user's rule.
 - The manner's text will be `docs/neomod.md`, beside `docs/tooled.md`.
 
 ---

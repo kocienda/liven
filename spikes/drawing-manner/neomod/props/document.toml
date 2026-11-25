@@ -1,0 +1,153 @@
+# A document in the neomod manner: a cream sheet cut on a tilt, a navy nameplate with a lit lamp, engraved
+# lines, the last a signal.
+about = "a document"
+label = "document"
+height = 240
+lines = "scale"
+
+[template.flat]
+kind = "rect"
+shadow = false
+
+[template.sheet]           # the sheet, in every form
+kind = "path"
+box = [180, 230]
+d = "M 0 14 L 180 0 L 172 230 L 8 222 Z"
+radius = 10
+color = "cream"
+
+[template.lamp]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = true }
+
+[template.halo]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#f2b33277"], [1, "#f2b33200"]], radial = true }
+
+[[shape]]
+like = "sheet"
+at = [0, 0]
+size = [180, 230]
+
+[[shape]]                  # the nameplate
+like = "flat"
+radius = 6
+color = "hood"
+at = [-12, -70]
+size = [128, 34]
+
+[[shape]]
+like = "halo"
+at = [-56, -70]
+size = 50
+
+[[shape]]
+like = "lamp"
+at = [-56, -70]
+size = 16
+
+[[shape]]
+like = "flat"
+radius = 3
+color = "cream"
+at = [6, -70]
+size = [66, 6]
+
+[[shape]]
+id = "line-1"
+like = "flat"
+radius = 5
+color = "hood"
+at = [0, -28]
+size = [136, 10]
+
+[[shape]]
+id = "line-2"
+like = "flat"
+radius = 5
+color = "hood"
+at = [0, 0]
+size = [136, 10]
+
+[[shape]]
+id = "line-3"
+like = "flat"
+radius = 5
+color = "hood"
+at = [0, 28]
+size = [136, 10]
+
+[[shape]]
+id = "line-4"
+like = "flat"
+radius = 5
+color = "orange"
+at = [-24, 56]
+size = [88, 10]
+
+[form.small]               # the sheet, a heavier nameplate and lamp, two lines
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "sheet"
+shadow = false
+at = [0, 0]
+size = [180, 230]
+
+[[form.small.shape]]
+like = "flat"
+radius = 9
+color = "hood"
+at = [0, -62]
+size = [146, 54]
+
+[[form.small.shape]]
+like = "lamp"
+at = [-42, -62]
+size = 32
+
+[[form.small.shape]]
+like = "flat"
+radius = 11
+color = "hood"
+at = [0, 6]
+size = [132, 22]
+
+[[form.small.shape]]
+like = "flat"
+radius = 11
+color = "orange"
+at = [-24, 54]
+size = [84, 22]
+
+[form.mark]                # the sheet, a navy band with the lamp, one signal line
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "sheet"
+shadow = false
+at = [0, 0]
+size = [188, 236]
+
+[[form.mark.shape]]
+like = "flat"
+radius = 14
+color = "hood"
+at = [0, -50]
+size = [146, 76]
+
+[[form.mark.shape]]
+like = "lamp"
+at = [-30, -50]
+size = 48
+
+[[form.mark.shape]]
+like = "flat"
+radius = 17
+color = "orange"
+at = [-12, 52]
+size = [112, 34]

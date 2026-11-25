@@ -1,0 +1,53 @@
+# The neomod look, a first draft: its one ground is the slate blue enamel of a 1950s console, with things
+# standing on it as hardware does, cream and putty plates, black bezels, bright caps, each casting one hard
+# shadow straight down. Light is a tube or a lamp: a bright core in a color with a soft halo round it.
+
+name = "neomod"
+
+[ground]
+color = "#5f7b86"
+pattern = "plain"
+
+[palette]
+# the enamels and plastics of the panels
+panel = "#5f7b86"          # the slate blue enamel, the ground's own color
+hood = "#283846"           # the dark navy of a hood or a sign's board
+plate = "#d9d2bd"          # putty: a faceplate
+cream = "#f7ecd7"          # a keycap, a dial's face
+steel = "#8d8e88"          # a gray keycap, a screw head, bare metal
+black = "#1d1b18"          # a bezel, a black toggle cap
+brass = "#c9a24a"          # a hub, a terminal
+# the caps and lit buttons, one or two to a thing
+orange = "#f89a2b"
+red = "#e2262c"
+amber = "#f2b332"
+yellow = "#e9c531"
+green = "#3a8a58"
+navy = "#2b3f63"
+# the signs: boards and tubes
+maroon = "#4b1a38"
+pink = "#ff5d86"
+turquoise = "#3fd0c2"
+blue = "#1f5f9c"
+# names, engraved white capitals
+letter = "#f4efe2"
+# the shared roles every scene names
+white = "#f7ecd7"
+gray = "#8d8e88"
+ink = "#1d1b18"
+
+[shadow]                   # one hard cast shadow, straight down
+dy = -6
+blur = 0
+alpha = 0.28
+
+[type]
+font = "IBMPlexSansCond-Bold"
+
+[drawing]
+wobble = 0
+
+[label]                    # a prop's name: engraved, small white capitals
+case = "upper"
+tracking = 240
+color = "letter"

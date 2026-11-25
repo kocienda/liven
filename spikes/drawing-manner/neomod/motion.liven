@@ -1,0 +1,704 @@
+# The neomod manner moving: six of the sheet's things, each moving by its own parts and nothing else.
+# A part turns about its own pivot (the clock's needles, the gear, the robot's arm), slides along its own
+# line (the lock's shackle) or swells from where it leaves the body (the rocket's flame). And a light is a
+# part that moves too: it comes on and goes out. The clock's bulbs come on along their row, the chat's one
+# after another, the lock's keyhole goes dark while the shackle is up, and the robot blinks.
+# The pieces stay true while they move: the style's wobble is 0, so nothing is bent.
+#
+# A strip: liven still neomod/motion.liven --strip 0,4,8 --out out/neomod-motion.png
+
+size = [1920, 1080]
+fps = 30
+end = 4
+
+[style]
+name = "styles/neomod.toml"
+
+[template.flat]            # a piece that casts no shadow
+kind = "rect"
+shadow = false
+
+[template.cut]
+kind = "path"
+shadow = false
+
+[template.dot]
+kind = "disc"
+shadow = false
+
+[template.name]            # a thing's name, engraved
+kind = "text"
+font = "IBMPlexSans-Medm"
+case = "upper"
+tracking = 240
+color = "letter"
+shadow = false
+size = [300, 15]
+
+[template.screw]
+kind = "disc"
+color = "plate"
+shadow = false
+size = 13
+
+[template.slot]
+kind = "rect"
+color = "black"
+shadow = false
+size = [10, 2.5]
+tilt = 35
+
+[template.lamp]            # an amber lamp, lit: a hot center in its color
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = true }
+
+[template.halo]            # the light round an amber lamp
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#f2b33277"], [1, "#f2b33200"]], radial = true }
+
+[template.unlit]           # the same lamp, out: its glass, dark
+kind = "disc"
+shadow = false
+color = "#6e5220"
+
+[group.clock]
+at = [480, 462]
+scale = 0.8
+[group.lock]
+at = [960, 450]
+[group.gear]
+at = [1440, 450]
+frame = { tilt = "= 45 * t" }                      # a tooth a second
+[group.person]
+at = [480, 818]
+[group.rocket]
+at = [960, 786]
+scale = 0.8
+[group.chat]
+at = [1440, 810]
+
+[group.chat-dots]
+in = "chat"
+at = [0, -14]
+[group.clock-minute]
+in = "clock"
+at = [0, 18]
+frame = { tilt = "= 60 + turn(t / 4)" }            # once round in the scene
+[group.clock-hour]
+in = "clock"
+at = [0, 18]
+frame = { tilt = "= -60 + turn(t / 48)" }
+[group.lock-shackle]
+in = "lock"
+at = [0, -14]              # its foot, where it sits in the body
+frame = { at = "= [0, -14 - 30 * (smooth(0.4, 0.8, t) - smooth(2.6, 3.0, t))]" }   # lifts clear, then shuts
+[group.person-arm-left]
+in = "person"
+at = [-72, -4]             # the shoulder
+tilt = 12
+[group.person-arm-right]
+in = "person"
+at = [72, -4]
+frame = { tilt = "= -12 - (118 + 16 * sin(t * 720)) * (smooth(0.3, 0.8, t) - smooth(3.0, 3.5, t))" }   # raised, waving
+[group.rocket-flame]
+in = "rocket"
+at = [0, 110]              # where it leaves the engine's bell
+frame = { scale = "= 0.85 + 0.2 * sin(t * 1440)" } # flickers from the bell
+
+[[shape]]
+kind = "text"
+text = "Neomod in motion"
+align = "left"
+color = "letter"
+shadow = false
+at = [110, 112]
+size = [900, 64]
+
+[[shape]]
+kind = "text"
+text = "each thing moves by its own parts, and its light comes on and goes out; no wobble"
+font = "IBMPlexSans"
+align = "left"
+color = "letter"
+opacity = 0.75
+shadow = false
+at = [110, 180]
+size = [1500, 30]
+
+# ---- chat: a maroon bubble cut as a sign's board, a spark behind its corner, three bulbs lit
+
+[[shape]]                  # the spark, enamel
+in = "chat"
+kind = "star"
+points = 4
+inner = 0.26
+color = "orange"
+at = [98, -106]
+size = [76, 76]
+
+[[shape]]
+in = "chat"
+kind = "path"
+box = [230, 190]
+d = "M 14 20 L 230 0 L 216 150 L 96 150 L 50 190 L 58 150 L 0 150 Z"
+radius = 16
+color = "maroon"
+at = [0, 6]
+size = [230, 190]
+
+[[shape]]                  # the bulbs, out
+in = "chat-dots"
+like = "unlit"
+each = 3
+at = ["= -56 + i * 56", 0]
+size = 26
+
+[[shape]]                  # each comes on after the one before, as someone typing, then all go out
+in = "chat-dots"
+like = "halo"
+each = 3
+at = ["= -56 + i * 56", 0]
+size = 76
+frame = { opacity = "= smooth(0.5 + i * 0.6, 0.65 + i * 0.6, t) - smooth(3.2, 3.5, t)" }
+
+[[shape]]
+in = "chat-dots"
+like = "lamp"
+each = 3
+at = ["= -56 + i * 56", 0]
+size = 26
+frame = { opacity = "= smooth(0.5 + i * 0.6, 0.65 + i * 0.6, t) - smooth(3.2, 3.5, t)" }
+
+
+[[shape]]
+like = "name"
+text = "chat"
+at = [1440, 972]
+
+# ---- clock: a gauge on a navy plate cut as a sign's board, a starburst behind its corner, bulbs along its top
+
+[[shape]]                  # the starburst, enamel
+in = "clock"
+kind = "star"
+points = 8
+inner = 0.36
+color = "orange"
+at = [126, -128]
+size = [96, 96]
+
+[[shape]]                  # the plate
+in = "clock"
+kind = "path"
+box = [300, 290]
+d = "M 10 34 L 290 0 L 270 290 L 30 266 Z"
+radius = 16
+color = "hood"
+at = [0, 0]
+size = [290, 280]
+
+[[shape]]
+in = "clock"
+like = "screw"
+at = [-94, 98]
+size = 15
+[[shape]]
+in = "clock"
+like = "slot"
+at = [-94, 98]
+[[shape]]
+in = "clock"
+like = "screw"
+at = [96, 106]
+size = 15
+[[shape]]
+in = "clock"
+like = "slot"
+at = [96, 106]
+tilt = -30
+
+[[shape]]                  # the bulbs, out
+in = "clock"
+kind = "line"
+from = [-116, -96]
+to = [120, -124]
+stroke = "#6e5220"
+stroke_width = 9
+dash = [0.1, 23.6]
+shadow = false
+
+[[shape]]                  # the bulbs' light
+in = "clock"
+kind = "line"
+from = [-116, -96]
+to = [120, -124]
+stroke = "#f2b33240"
+stroke_width = 22
+dash = [0.1, 23.6]
+shadow = false
+frame = { draw = "= smooth(0.3, 1.8, t)" }         # the row comes on from its left end
+
+[[shape]]                  # the bulbs
+in = "clock"
+kind = "line"
+from = [-116, -96]
+to = [120, -124]
+stroke = "amber"
+stroke_width = 9
+core = "#fff3cf"
+core_width = 4
+dash = [0.1, 23.6]
+shadow = false
+frame = { draw = "= smooth(0.3, 1.8, t)" }
+
+[[shape]]                  # the bezel
+in = "clock"
+kind = "disc"
+color = "black"
+at = [0, 18]
+size = 204
+
+[[shape]]                  # the face
+in = "clock"
+like = "dot"
+color = "cream"
+at = [0, 18]
+size = 174
+
+[[shape]]                  # the hours
+in = "clock"
+like = "cut"
+box = [200, 200]
+d = "M 100 22 L 100 6 M 139 32.45 L 147 18.59 M 167.55 61 L 181.41 53 M 178 100 L 194 100 M 167.55 139 L 181.41 147 M 139 167.55 L 147 181.41 M 100 178 L 100 194 M 61 167.55 L 53 181.41 M 32.45 139 L 18.59 147 M 22 100 L 6 100 M 32.45 61 L 18.59 53 M 61 32.45 L 53 18.59"
+stroke = "black"
+stroke_width = 4
+cap = "butt"
+at = [0, 18]
+size = [158, 158]
+
+[[shape]]                  # the hour gone by, enamel
+in = "clock"
+kind = "arc"
+angles = [0, 60]
+stroke = "orange"
+stroke_width = 8
+cap = "butt"
+shadow = false
+at = [0, 18]
+size = [104, 104]
+
+[[shape]]                  # the hour hand
+in = "clock-hour"
+kind = "path"
+box = [12, 56]
+d = "M 6 0 L 12 56 H 0 Z"
+color = "black"
+at = [0, -24]
+size = [12, 56]
+
+[[shape]]                  # the minute hand
+in = "clock-minute"
+kind = "path"
+box = [10, 78]
+d = "M 5 0 L 10 78 H 0 Z"
+color = "red"
+at = [0, -33]
+size = [10, 78]
+
+[[shape]]
+in = "clock"
+kind = "disc"
+color = "brass"
+at = [0, 18]
+size = 24
+
+[[shape]]
+in = "clock"
+like = "dot"
+color = "black"
+at = [0, 18]
+size = 8
+
+[[shape]]
+like = "name"
+text = "clock"
+at = [480, 612]
+
+# ---- padlock: a steel shackle that lifts, a navy body cut on a tilt, its keyhole lit
+
+[[shape]]
+in = "lock-shackle"
+kind = "path"
+box = [120, 100]
+d = "M 0 100 V 60 A 60 60 0 0 1 120 60 V 100 H 86 V 60 A 26 26 0 0 0 34 60 V 100 Z"
+color = "steel"
+at = [0, -43]
+size = [120, 100]
+
+[[shape]]
+in = "lock"
+kind = "path"
+box = [180, 136]
+d = "M 0 10 L 180 0 L 174 136 L 6 136 Z"
+radius = 14
+color = "hood"
+at = [0, 52]
+size = [180, 136]
+
+[[shape]]                  # the keyhole, out
+in = "lock"
+like = "unlit"
+at = [0, 38]
+size = 36
+
+[[shape]]
+in = "lock"
+like = "flat"
+radius = 4
+color = "#6e5220"
+at = [0, 62]
+size = [13, 36]
+
+[[shape]]
+in = "lock"
+like = "halo"
+at = [0, 48]
+size = 110
+frame = { opacity = "= 1 - (smooth(0.4, 0.8, t) - smooth(2.6, 3.0, t))" }   # lit only while it is shut
+
+[[shape]]
+in = "lock"
+like = "lamp"
+at = [0, 38]
+size = 36
+frame = { opacity = "= 1 - (smooth(0.4, 0.8, t) - smooth(2.6, 3.0, t))" }
+
+[[shape]]
+in = "lock"
+like = "flat"
+radius = 4
+color = "amber"
+at = [0, 62]
+size = [13, 36]
+frame = { opacity = "= 1 - (smooth(0.4, 0.8, t) - smooth(2.6, 3.0, t))" }
+
+[[shape]]
+in = "lock"
+like = "screw"
+at = [-68, 104]
+[[shape]]
+in = "lock"
+like = "slot"
+at = [-68, 104]
+[[shape]]
+in = "lock"
+like = "screw"
+at = [68, 104]
+[[shape]]
+in = "lock"
+like = "slot"
+at = [68, 104]
+tilt = -20
+
+[[shape]]
+like = "name"
+text = "lock"
+at = [960, 612]
+
+# ---- gear: a putty wheel that turns as one, a black hub with a red lamp in it
+
+[[shape]]
+in = "gear"
+kind = "path"
+box = [220, 220]
+rule = "evenodd"
+d = "M 191.5 89.7 L 218.6 92.8 L 218.6 127.2 L 191.5 130.3 A 84 84 0 0 1 182.0 153.3 L 199.0 174.7 L 174.7 199.0 L 153.3 182.0 A 84 84 0 0 1 130.3 191.5 L 127.2 218.6 L 92.8 218.6 L 89.7 191.5 A 84 84 0 0 1 66.7 182.0 L 45.3 199.0 L 21.0 174.7 L 38.0 153.3 A 84 84 0 0 1 28.5 130.3 L 1.4 127.2 L 1.4 92.8 L 28.5 89.7 A 84 84 0 0 1 38.0 66.7 L 21.0 45.3 L 45.3 21.0 L 66.7 38.0 A 84 84 0 0 1 89.7 28.5 L 92.8 1.4 L 127.2 1.4 L 130.3 28.5 A 84 84 0 0 1 153.3 38.0 L 174.7 21.0 L 199.0 45.3 L 182.0 66.7 A 84 84 0 0 1 191.5 89.7 Z M 150 110 A 40 40 0 1 0 70 110 A 40 40 0 1 0 150 110 Z"
+color = "plate"
+at = [0, 0]
+size = [228, 228]
+
+[[shape]]                  # the hub
+in = "gear"
+kind = "disc"
+color = "black"
+at = [0, 0]
+size = 100
+
+[[shape]]
+in = "gear"
+like = "dot"
+color = { stops = [[0, "#ff5a4a77"], [1, "#ff5a4a00"]], radial = true }
+at = [0, 0]
+size = 98
+
+[[shape]]
+in = "gear"
+like = "dot"
+color = { stops = [[0, "#ffe1d8"], [0.5, "#f0453a"], [1, "#b81f24"]], radial = true }
+at = [0, 0]
+size = 42
+
+[[shape]]
+like = "name"
+text = "gear"
+at = [1440, 612]
+
+# ---- person: a robot, since the board's tech has character: a cream helmet with two lamps for eyes on a
+# navy visor, a blue coverall with a number plate, steel arms that swing at the shoulder
+
+[[shape]]                  # the left arm
+in = "person-arm-left"
+kind = "rect"
+radius = 11
+color = "steel"
+at = [0, 38]
+size = [22, 86]
+
+[[shape]]
+in = "person-arm-left"
+kind = "disc"
+color = "black"
+at = [0, 84]
+size = 28
+
+[[shape]]                  # the right arm
+in = "person-arm-right"
+kind = "rect"
+radius = 11
+color = "steel"
+at = [0, 38]
+size = [22, 86]
+
+[[shape]]
+in = "person-arm-right"
+kind = "disc"
+color = "black"
+at = [0, 84]
+size = 28
+
+[[shape]]                  # the antenna and its cap
+in = "person"
+kind = "line"
+from = [0, -112]
+to = [0, -126]
+stroke = "steel"
+stroke_width = 4
+shadow = false
+
+[[shape]]
+in = "person"
+like = "dot"
+color = "red"
+at = [0, -128]
+size = 12
+
+[[shape]]                  # the neck
+in = "person"
+like = "flat"
+color = "steel"
+at = [0, -28]
+size = [28, 16]
+
+[[shape]]                  # the coverall
+in = "person"
+kind = "path"
+box = [150, 120]
+d = "M 14 0 H 136 L 150 120 H 0 Z"
+radius = 14
+color = "blue"
+at = [0, 38]
+size = [150, 120]
+
+[[shape]]                  # the number plate
+in = "person"
+like = "flat"
+radius = 4
+color = "plate"
+at = [0, 34]
+size = [46, 28]
+
+[[shape]]
+in = "person"
+like = "flat"
+radius = 2
+color = "black"
+at = [0, 34]
+size = [26, 5]
+
+[[shape]]                  # the helmet
+in = "person"
+kind = "rect"
+radius = 24
+color = "cream"
+at = [0, -72]
+size = [100, 82]
+
+[[shape]]                  # the visor
+in = "person"
+like = "flat"
+radius = 14
+color = "hood"
+at = [0, -74]
+size = [80, 32]
+
+[[shape]]
+in = "person"
+like = "halo"
+at = [-19, -74]
+size = 48
+frame = { opacity = "= 1 - (smooth(1.9, 1.95, t) - smooth(2.1, 2.15, t))" }   # a blink
+[[shape]]
+in = "person"
+like = "lamp"
+at = [-19, -74]
+size = 18
+frame = { opacity = "= 1 - (smooth(1.9, 1.95, t) - smooth(2.1, 2.15, t))" }
+
+[[shape]]
+in = "person"
+like = "halo"
+at = [19, -74]
+size = 48
+frame = { opacity = "= 1 - (smooth(1.9, 1.95, t) - smooth(2.1, 2.15, t))" }
+[[shape]]
+in = "person"
+like = "lamp"
+at = [19, -74]
+size = 18
+frame = { opacity = "= 1 - (smooth(1.9, 1.95, t) - smooth(2.1, 2.15, t))" }
+
+[[shape]]
+like = "name"
+text = "person"
+at = [480, 972]
+
+# ---- rocket: a cream hull with an orange cap for a nose, a sign's swept fins, its porthole a lit lamp, its
+# flame a tube
+
+[[shape]]                  # the left fin, swept
+in = "rocket"
+kind = "path"
+box = [72, 116]
+d = "M 72 0 L 72 66 L 0 116 C 8 64 34 22 72 0 Z"
+color = "hood"
+at = [-86, 62]
+size = [72, 116]
+
+[[shape]]                  # the right fin
+in = "rocket"
+kind = "path"
+box = [72, 116]
+d = "M 0 0 L 0 66 L 72 116 C 64 64 38 22 0 0 Z"
+color = "hood"
+at = [86, 62]
+size = [72, 116]
+
+[[shape]]                  # the flame: its light twice, then two tubes
+in = "rocket-flame"
+like = "cut"
+box = [52, 70]
+d = "M 3 0 C 3 34 18 52 26 70 C 34 52 49 34 49 0"
+stroke = "#ff5d8622"
+stroke_width = 42
+at = [0, 35]
+size = [52, 70]
+
+[[shape]]
+in = "rocket-flame"
+like = "cut"
+box = [52, 70]
+d = "M 3 0 C 3 34 18 52 26 70 C 34 52 49 34 49 0"
+stroke = "#ff5d8648"
+stroke_width = 22
+at = [0, 35]
+size = [52, 70]
+
+[[shape]]
+in = "rocket-flame"
+like = "cut"
+box = [52, 70]
+d = "M 3 0 C 3 34 18 52 26 70 C 34 52 49 34 49 0"
+stroke = "pink"
+stroke_width = 7
+core = "#fff0f4"
+core_width = 2.5
+at = [0, 35]
+size = [52, 70]
+
+[[shape]]
+in = "rocket-flame"
+like = "cut"
+box = [52, 70]
+d = "M 3 0 C 3 34 18 52 26 70 C 34 52 49 34 49 0"
+stroke = "amber"
+stroke_width = 5
+core = "#fff3cf"
+core_width = 2
+at = [0, 17]
+size = [22, 34]
+
+[[shape]]                  # the engine's bell
+in = "rocket"
+kind = "rect"
+radius = 3
+color = "steel"
+at = [0, 102]
+size = [62, 16]
+
+[[shape]]                  # the hull
+in = "rocket"
+kind = "path"
+box = [100, 140]
+d = "M 10 0 H 90 C 97 25 100 50 100 76 V 140 H 0 V 76 C 0 50 3 25 10 0 Z"
+color = "cream"
+at = [0, 24]
+size = [100, 140]
+
+[[shape]]                  # the nose, a cap
+in = "rocket"
+kind = "path"
+box = [100, 64]
+d = "M 50 0 C 70 22 84 42 90 64 H 10 C 16 42 30 22 50 0 Z"
+color = "orange"
+at = [0, -82]
+size = [100, 64]
+
+[[shape]]                  # the porthole: a bezel, a lit lamp and its light
+in = "rocket"
+kind = "disc"
+color = "black"
+at = [0, -8]
+size = 46
+
+[[shape]]
+in = "rocket"
+like = "lamp"
+at = [0, -8]
+size = 32
+
+[[shape]]
+in = "rocket"
+like = "dot"
+color = { stops = [[0, "#f2b33200"], [0.34, "#f2b33200"], [0.36, "#f2b33266"], [1, "#f2b33200"]], radial = true }
+at = [0, -8]
+size = 96
+
+[[shape]]
+in = "rocket"
+like = "dot"
+color = "steel"
+at = [-34, 78]
+size = 7
+
+[[shape]]
+in = "rocket"
+like = "dot"
+color = "steel"
+at = [34, 78]
+size = 7
+
+[[shape]]
+like = "name"
+text = "rocket"
+at = [960, 972]

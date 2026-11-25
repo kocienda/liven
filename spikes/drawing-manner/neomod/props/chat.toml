@@ -1,0 +1,116 @@
+# A chat in the neomod manner: a maroon bubble cut as a sign's board, a spark behind its corner, and three
+# bulbs, lit.
+about = "a chat bubble"
+label = "chat"
+height = 240
+lines = "scale"
+
+[template.bubble]
+kind = "path"
+box = [230, 190]
+d = "M 14 20 L 230 0 L 216 150 L 96 150 L 50 190 L 58 150 L 0 150 Z"
+radius = 16
+color = "maroon"
+
+[template.lamp]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = true }
+
+[template.halo]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#f2b33277"], [1, "#f2b33200"]], radial = true }
+
+[[shape]]                  # the spark, enamel
+kind = "star"
+points = 4
+inner = 0.26
+color = "orange"
+shed_below = 80
+at = [96, -92]
+size = [56, 56]
+
+[[shape]]
+like = "bubble"
+at = [0, 12]
+size = [230, 190]
+
+[[shape]]
+like = "halo"
+at = [-56, -8]
+size = 76
+[[shape]]
+id = "dot-1"
+like = "lamp"
+at = [-56, -8]
+size = 26
+
+[[shape]]
+like = "halo"
+at = [0, -8]
+size = 76
+[[shape]]
+id = "dot-2"
+like = "lamp"
+at = [0, -8]
+size = 26
+
+[[shape]]
+like = "halo"
+at = [56, -8]
+size = 76
+[[shape]]
+id = "dot-3"
+like = "lamp"
+at = [56, -8]
+size = 26
+
+[form.small]               # the bubble and three larger bulbs
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "bubble"
+shadow = false
+at = [0, 12]
+size = [230, 190]
+
+[[form.small.shape]]
+id = "dot-1"
+like = "lamp"
+at = [-58, -8]
+size = 38
+[[form.small.shape]]
+id = "dot-2"
+like = "lamp"
+at = [0, -8]
+size = 38
+[[form.small.shape]]
+id = "dot-3"
+like = "lamp"
+at = [58, -8]
+size = 38
+
+[form.mark]                # the bubble and three bulbs, as large as they go
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "bubble"
+shadow = false
+at = [0, 12]
+size = [236, 200]
+
+[[form.mark.shape]]
+like = "lamp"
+at = [-62, -8]
+size = 48
+[[form.mark.shape]]
+like = "lamp"
+at = [0, -8]
+size = 48
+[[form.mark.shape]]
+like = "lamp"
+at = [62, -8]
+size = 48

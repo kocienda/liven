@@ -1,0 +1,135 @@
+# Neomod beside the fallback cast: this folder's props next to built-in members no neomod prop stands in
+# for (laptop, cat, robot, baker, heart, dog), which a scene in this look would draw from the fallback
+# chain in the Tooled manner, their colors laid under this palette. The sheet is here to answer one
+# question by eye: does the fallback cast look wrong enough beside neomod to matter?
+#
+# The cast shadow is set to what each row's size wants, as sizes.liven does, since it does not follow size.
+
+size = [1920, 1080]
+
+[style]
+name = "styles/neomod.toml"
+
+[style.shadow]
+dy = -5
+
+[data]
+big = [
+  { name = "clock", from = "neomod" },
+  { name = "laptop", from = "fallback" },
+  { name = "rocket", from = "neomod" },
+  { name = "cat", from = "fallback" },
+]
+mid = [
+  { name = "robot", from = "fallback" },
+  { name = "person", from = "neomod" },
+  { name = "baker", from = "fallback" },
+  { name = "chat", from = "neomod" },
+]
+small = [
+  { name = "lock", from = "neomod" },
+  { name = "heart", from = "fallback" },
+  { name = "gear", from = "neomod" },
+  { name = "dog", from = "fallback" },
+  { name = "folder", from = "neomod" },
+  { name = "chip", from = "fallback" },
+]
+
+[template.caption]
+kind = "text"
+font = "IBMPlexSans-Medm"
+case = "upper"
+tracking = 240
+color = "letter"
+shadow = false
+size = [320, 13]
+
+[template.source]
+kind = "text"
+font = "IBMPlexSans"
+case = "upper"
+tracking = 240
+color = "letter"
+opacity = 0.6
+shadow = false
+size = [320, 11]
+
+[[shape]]
+kind = "text"
+text = "Neomod beside the fallback cast"
+align = "left"
+color = "letter"
+shadow = false
+at = [110, 112]
+size = [1200, 64]
+
+[[shape]]
+kind = "text"
+text = "this folder's props next to built-in members drawn in the Tooled manner, as a neomod scene would get them"
+font = "IBMPlexSans"
+align = "left"
+color = "letter"
+opacity = 0.75
+shadow = false
+at = [110, 180]
+size = [1600, 30]
+
+# ---- 200 px
+
+[[shape]]
+each = "big"
+prop = "$name"
+at = ["= 330 + i * 420", 390]
+size = 200
+
+[[shape]]
+each = "big"
+like = "caption"
+text = "$name"
+at = ["= 330 + i * 420", 520]
+
+[[shape]]
+each = "big"
+like = "source"
+text = "$from"
+at = ["= 330 + i * 420", 544]
+
+[[shape]]
+each = "mid"
+prop = "$name"
+at = ["= 330 + i * 420", 690]
+size = 200
+
+[[shape]]
+each = "mid"
+like = "caption"
+text = "$name"
+at = ["= 330 + i * 420", 820]
+
+[[shape]]
+each = "mid"
+like = "source"
+text = "$from"
+at = ["= 330 + i * 420", 844]
+
+# ---- 96 px
+
+[[shape]]
+each = "small"
+prop = "$name"
+at = ["= 330 + i * 252", 940]
+size = 96
+
+[[shape]]
+each = "small"
+like = "caption"
+text = "$name"
+at = ["= 330 + i * 252", 1010]
+size = [240, 10]
+
+[[shape]]
+each = "small"
+like = "source"
+text = "$from"
+at = ["= 330 + i * 252", 1030]
+size = [240, 9]

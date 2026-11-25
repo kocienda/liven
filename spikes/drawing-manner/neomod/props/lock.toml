@@ -1,0 +1,124 @@
+# A lock in the neomod manner: a steel shackle that lifts, a navy body cut on a tilt, its keyhole lit.
+about = "a lock"
+label = "lock"
+height = 240
+lines = "scale"
+
+[template.flat]
+kind = "rect"
+shadow = false
+
+[template.shackle]
+kind = "path"
+box = [120, 100]
+d = "M 0 100 V 60 A 60 60 0 0 1 120 60 V 100 H 86 V 60 A 26 26 0 0 0 34 60 V 100 Z"
+color = "steel"
+
+[template.body]
+kind = "path"
+box = [180, 136]
+d = "M 0 10 L 180 0 L 174 136 L 6 136 Z"
+radius = 14
+color = "hood"
+
+[template.lamp]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = true }
+
+[[shape]]
+id = "shackle"
+like = "shackle"
+at = [0, -57]
+size = [120, 100]
+
+[[shape]]
+like = "body"
+at = [0, 52]
+size = [180, 136]
+
+[[shape]]                  # the keyhole's light
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#f2b33277"], [1, "#f2b33200"]], radial = true }
+at = [0, 48]
+size = 110
+
+[[shape]]
+like = "lamp"
+at = [0, 38]
+size = 36
+
+[[shape]]
+like = "flat"
+radius = 4
+color = "amber"
+at = [0, 62]
+size = [13, 36]
+
+[[shape]]
+kind = "disc"
+shadow = false
+color = "plate"
+shed_below = 160
+at = [-68, 104]
+size = 12
+
+[[shape]]
+kind = "disc"
+shadow = false
+color = "plate"
+shed_below = 160
+at = [68, 104]
+size = 12
+
+[form.small]               # the shackle, the body, a larger keyhole
+height = 240
+under = 80
+
+[[form.small.shape]]
+id = "shackle"
+like = "shackle"
+shadow = false
+at = [0, -57]
+size = [120, 100]
+
+[[form.small.shape]]
+like = "body"
+shadow = false
+at = [0, 52]
+size = [180, 136]
+
+[[form.small.shape]]
+like = "lamp"
+at = [0, 36]
+size = 50
+
+[[form.small.shape]]
+like = "flat"
+radius = 6
+color = "amber"
+at = [0, 66]
+size = [20, 40]
+
+[form.mark]                # the shackle, the body, the keyhole a round lamp
+height = 240
+under = 32
+
+[[form.mark.shape]]
+id = "shackle"
+like = "shackle"
+shadow = false
+at = [0, -57]
+size = [128, 104]
+
+[[form.mark.shape]]
+like = "body"
+shadow = false
+at = [0, 52]
+size = [188, 138]
+
+[[form.mark.shape]]
+like = "lamp"
+at = [0, 52]
+size = 70

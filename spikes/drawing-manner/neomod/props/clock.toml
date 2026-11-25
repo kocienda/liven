@@ -1,0 +1,241 @@
+# A clock in the neomod manner: a gauge on a navy plate cut as a sign's board, a starburst behind its corner
+# and a row of bulbs, lit, along its top. The hands are needles that turn about the hub.
+about = "a clock"
+label = "clock"
+height = 240
+lines = "scale"
+
+[template.flat]
+kind = "rect"
+shadow = false
+
+[template.cut]
+kind = "path"
+shadow = false
+
+[template.dot]
+kind = "disc"
+shadow = false
+
+[template.plate]           # the board, in every form
+kind = "path"
+box = [300, 290]
+d = "M 10 34 L 290 0 L 270 290 L 30 266 Z"
+radius = 13
+color = "hood"
+
+[template.lamp]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = true }
+
+[[shape]]                  # the starburst, enamel
+kind = "star"
+points = 8
+inner = 0.36
+color = "orange"
+at = [96, -86]
+size = [66, 66]
+
+[[shape]]
+like = "plate"
+at = [0, 6]
+size = [232, 224]
+
+[[shape]]
+like = "dot"
+color = "plate"
+shed_below = 160
+at = [-76, 84]
+size = 12
+
+[[shape]]
+like = "dot"
+color = "plate"
+shed_below = 160
+at = [78, 90]
+size = 12
+
+[[shape]]                  # the bulbs' light
+kind = "line"
+from = [-92, -68]
+to = [94, -90]
+stroke = "#f2b33240"
+stroke_width = 18
+dash = [0.1, 18.6]
+shadow = false
+
+[[shape]]                  # the bulbs
+kind = "line"
+from = [-92, -68]
+to = [94, -90]
+stroke = "amber"
+stroke_width = 8
+core = "#fff3cf"
+core_width = 3.5
+dash = [0.1, 18.6]
+shadow = false
+
+[[shape]]                  # the bezel
+kind = "disc"
+color = "black"
+at = [0, 20]
+size = 164
+
+[[shape]]                  # the face
+like = "dot"
+color = "cream"
+at = [0, 20]
+size = 140
+
+[[shape]]                  # the hours
+like = "cut"
+box = [200, 200]
+d = "M 100 22 L 100 6 M 139 32.45 L 147 18.59 M 167.55 61 L 181.41 53 M 178 100 L 194 100 M 167.55 139 L 181.41 147 M 139 167.55 L 147 181.41 M 100 178 L 100 194 M 61 167.55 L 53 181.41 M 32.45 139 L 18.59 147 M 22 100 L 6 100 M 32.45 61 L 18.59 53 M 61 32.45 L 53 18.59"
+stroke = "black"
+stroke_width = 3.5
+cap = "butt"
+at = [0, 20]
+size = [126, 126]
+
+[[shape]]                  # the hour gone by, enamel
+kind = "arc"
+angles = [0, 60]
+stroke = "orange"
+stroke_width = 7
+cap = "butt"
+shadow = false
+at = [0, 20]
+size = [84, 84]
+
+[[shape]]
+id = "hour"
+kind = "path"
+box = [12, 56]
+d = "M 6 0 L 12 56 H 0 Z"
+color = "black"
+pivot = "bottom"
+tilt = -60
+at = [0, 20]
+size = [10, 45]
+
+[[shape]]
+id = "minute"
+kind = "path"
+box = [10, 78]
+d = "M 5 0 L 10 78 H 0 Z"
+color = "red"
+pivot = "bottom"
+tilt = 60
+at = [0, 20]
+size = [8, 62]
+
+[[shape]]
+kind = "disc"
+color = "brass"
+at = [0, 20]
+size = 20
+
+[[shape]]
+like = "dot"
+color = "black"
+at = [0, 20]
+size = 6
+
+[form.small]               # the plate, four bulbs, the dial and two heavier hands; no hours, no screws
+height = 240
+under = 80
+
+[[form.small.shape]]
+kind = "star"
+points = 8
+inner = 0.4
+color = "orange"
+shadow = false
+at = [94, -84]
+size = [76, 76]
+
+[[form.small.shape]]
+like = "plate"
+shadow = false
+at = [0, 6]
+size = [232, 224]
+
+[[form.small.shape]]
+kind = "line"
+from = [-84, -66]
+to = [86, -86]
+stroke = "amber"
+stroke_width = 20
+core = "#fff3cf"
+core_width = 9
+dash = [0.1, 56.9]
+shadow = false
+
+[[form.small.shape]]
+like = "dot"
+color = "black"
+at = [0, 24]
+size = 168
+
+[[form.small.shape]]
+like = "dot"
+color = "cream"
+at = [0, 24]
+size = 132
+
+[[form.small.shape]]
+id = "hour"
+like = "flat"
+radius = 7
+color = "black"
+pivot = "bottom"
+tilt = -60
+at = [0, 24]
+size = [14, 44]
+
+[[form.small.shape]]
+id = "minute"
+like = "flat"
+radius = 6
+color = "red"
+pivot = "bottom"
+tilt = 60
+at = [0, 24]
+size = [12, 58]
+
+[[form.small.shape]]
+like = "dot"
+color = "black"
+at = [0, 24]
+size = 22
+
+[form.mark]                # the plate, the face, two hands as one stroke, one bulb
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "plate"
+shadow = false
+at = [0, 0]
+size = [240, 232]
+
+[[form.mark.shape]]
+like = "dot"
+color = "cream"
+at = [8, 22]
+size = 150
+
+[[form.mark.shape]]
+like = "cut"
+box = [100, 100]
+d = "M 50 14 L 50 52 L 82 52"
+stroke = "black"
+stroke_width = 22
+at = [8, 22]
+size = [100, 100]
+
+[[form.mark.shape]]
+like = "lamp"
+at = [-72, -68]
+size = 50

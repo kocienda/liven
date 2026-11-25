@@ -1,0 +1,126 @@
+# A folder in the neomod manner: a navy back with its tab, a putty front cut on a tilt that opens on its
+# hinge, and a lit green button on its label.
+about = "a folder"
+label = "folder"
+height = 240
+lines = "scale"
+
+[template.flat]
+kind = "rect"
+shadow = false
+
+[template.back]
+kind = "path"
+box = [230, 170]
+d = "M 0 20 Q 0 8 12 8 H 84 L 104 30 H 218 Q 230 30 230 42 V 170 H 0 Z"
+color = "hood"
+
+[template.front]
+kind = "path"
+box = [230, 138]
+d = "M 0 10 L 230 0 L 224 138 L 6 138 Z"
+radius = 12
+color = "plate"
+pivot = "bottom"
+
+[template.button]          # the green button, lit
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#e9ffe9"], [0.6, "#5fd08a"], [1, "#3a8a58"]], radial = true }
+
+[[shape]]
+like = "back"
+at = [0, -3]
+size = [230, 164]
+
+[[shape]]
+id = "front"
+like = "front"
+at = [0, 85]               # its hinge, the bottom edge
+size = [230, 138]
+
+[[shape]]                  # the label's plate
+like = "flat"
+radius = 5
+color = "hood"
+at = [-42, 13]
+size = [108, 34]
+
+[[shape]]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#5fd08a88"], [1, "#5fd08a00"]], radial = true }
+at = [-78, 13]
+size = 50
+
+[[shape]]
+like = "flat"
+radius = 3
+color = { stops = [[0, "#e9ffe9"], [0.6, "#5fd08a"], [1, "#3a8a58"]], radial = true }
+at = [-78, 13]
+size = [16, 16]
+
+[[shape]]
+like = "flat"
+radius = 3
+color = "cream"
+at = [-30, 13]
+size = [54, 6]
+
+[form.small]               # the back, the front, a heavier label and button
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "back"
+shadow = false
+at = [0, -3]
+size = [230, 164]
+
+[[form.small.shape]]
+id = "front"
+like = "front"
+shadow = false
+at = [0, 85]
+size = [230, 134]
+
+[[form.small.shape]]
+like = "flat"
+radius = 9
+color = "hood"
+at = [-34, 18]
+size = [126, 54]
+
+[[form.small.shape]]
+like = "button"
+at = [-68, 18]
+size = 32
+
+[form.mark]                # the back, the front, the button on a navy round
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "back"
+shadow = false
+at = [0, -3]
+size = [234, 170]
+
+[[form.mark.shape]]
+id = "front"
+like = "front"
+shadow = false
+at = [0, 88]
+size = [234, 126]
+
+[[form.mark.shape]]
+kind = "disc"
+shadow = false
+color = "hood"
+at = [-46, 24]
+size = 84
+
+[[form.mark.shape]]
+like = "button"
+at = [-46, 24]
+size = 50

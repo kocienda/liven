@@ -1,0 +1,979 @@
+# Neomod, the tries: a clock (as a gauge) and a rocket, each drawn three ways from the mood board, to choose
+# a direction from.
+#
+#   A  panel hardware alone: plates, bezels, caps and needles, each casting one hard shadow
+#   B  sign shapes and tubes alone: a board in a sign's shape, tubes with a bright core and a halo, bulbs
+#   C  the two together: hardware in a sign's shapes, with one or two things lit
+#
+# A tube is one stroke with a `core`; its halo is the same outline twice more under it, wider and nearly
+# clear. A lamp's halo is a disc of a radial gradient that ends clear. A row of bulbs is a line dashed into
+# dots. Every part that would move is a group of its own, turning where it would turn.
+
+size = [1920, 1080]
+
+[style]
+name = "styles/neomod.toml"
+
+[template.flat]            # a piece that casts no shadow
+kind = "rect"
+shadow = false
+
+[template.cut]
+kind = "path"
+shadow = false
+
+[template.dot]
+kind = "disc"
+shadow = false
+
+[template.name]            # a thing's name, engraved: small white capitals in a plain sans
+kind = "text"
+font = "IBMPlexSans-Medm"
+case = "upper"
+tracking = 240
+color = "letter"
+shadow = false
+size = [300, 15]
+
+[template.head]
+kind = "text"
+font = "IBMPlexSansCond-Bold"
+color = "letter"
+shadow = false
+size = [520, 40]
+
+[template.note]
+kind = "text"
+font = "IBMPlexSans"
+color = "letter"
+opacity = 0.75
+shadow = false
+size = [520, 20]
+
+[template.screw]
+kind = "disc"
+color = "steel"
+shadow = false
+size = 15
+
+[template.slot]
+kind = "rect"
+color = "black"
+shadow = false
+size = [11, 2.5]
+tilt = 35
+
+[group.a-clock]
+at = [400, 470]
+[group.a-rocket]
+at = [400, 846]
+[group.b-clock]
+at = [960, 470]
+[group.b-rocket]
+at = [960, 846]
+[group.c-clock]
+at = [1520, 470]
+[group.c-rocket]
+at = [1520, 846]
+
+# the moving parts
+[group.a-minute]
+in = "a-clock"
+at = [0, 0]
+tilt = 60
+[group.a-hour]
+in = "a-clock"
+at = [0, 0]
+tilt = -60
+[group.a-flame]
+in = "a-rocket"
+at = [0, 110]
+[group.b-minute]
+in = "b-clock"
+at = [0, 6]
+tilt = 60
+[group.b-hour]
+in = "b-clock"
+at = [0, 6]
+tilt = -60
+[group.b-ship]
+in = "b-rocket"
+at = [0, 0]
+tilt = 32
+[group.b-flame]
+in = "b-ship"
+at = [0, 96]
+[group.c-minute]
+in = "c-clock"
+at = [0, 18]
+tilt = 60
+[group.c-hour]
+in = "c-clock"
+at = [0, 18]
+tilt = -60
+[group.c-flame]
+in = "c-rocket"
+at = [0, 110]
+
+# ---- the sheet's words
+
+[[shape]]
+kind = "text"
+text = "Neomod: three tries"
+align = "left"
+color = "letter"
+shadow = false
+at = [110, 96]
+size = [900, 60]
+
+[[shape]]
+like = "note"
+text = "a clock and a rocket, three ways, from the mood board: point at one"
+align = "left"
+at = [110, 150]
+size = [1400, 24]
+
+[[shape]]
+like = "head"
+text = "A  Panel"
+at = [400, 226]
+
+[[shape]]
+like = "note"
+text = "hardware alone: plates, bezels, caps, hard shadows"
+at = [400, 262]
+
+[[shape]]
+like = "head"
+text = "B  Sign"
+at = [960, 226]
+
+[[shape]]
+like = "note"
+text = "sign shapes and tubes alone: a board, bulbs, glow"
+at = [960, 262]
+
+[[shape]]
+like = "head"
+text = "C  Panel and sign"
+at = [1520, 226]
+
+[[shape]]
+like = "note"
+text = "hardware in a sign's shapes, with one thing lit"
+at = [1520, 262]
+
+# ==== A: panel hardware ====
+
+# ---- A clock: a gauge on a putty plate, screwed down at its corners
+
+[[shape]]
+in = "a-clock"
+kind = "rect"
+radius = 14
+color = "plate"
+at = [0, 0]
+size = [270, 270]
+
+[[shape]]
+in = "a-clock"
+like = "screw"
+at = [-114, -114]
+[[shape]]
+in = "a-clock"
+like = "slot"
+at = [-114, -114]
+[[shape]]
+in = "a-clock"
+like = "screw"
+at = [114, -114]
+[[shape]]
+in = "a-clock"
+like = "slot"
+at = [114, -114]
+tilt = -20
+[[shape]]
+in = "a-clock"
+like = "screw"
+at = [-114, 114]
+[[shape]]
+in = "a-clock"
+like = "slot"
+at = [-114, 114]
+tilt = 70
+[[shape]]
+in = "a-clock"
+like = "screw"
+at = [114, 114]
+[[shape]]
+in = "a-clock"
+like = "slot"
+at = [114, 114]
+tilt = 10
+
+[[shape]]                  # the bezel
+in = "a-clock"
+kind = "disc"
+color = "black"
+at = [0, 0]
+size = 224
+
+[[shape]]                  # the face
+in = "a-clock"
+like = "dot"
+color = "cream"
+at = [0, 0]
+size = 190
+
+[[shape]]                  # the outer scale, as the board's gauge has
+in = "a-clock"
+kind = "arc"
+angles = [-135, 135]
+stroke = "orange"
+stroke_width = 4
+cap = "butt"
+shadow = false
+at = [0, 0]
+size = [176, 176]
+
+[[shape]]                  # the hours
+in = "a-clock"
+like = "cut"
+box = [200, 200]
+d = "M 100 22 L 100 6 M 139 32.45 L 147 18.59 M 167.55 61 L 181.41 53 M 178 100 L 194 100 M 167.55 139 L 181.41 147 M 139 167.55 L 147 181.41 M 100 178 L 100 194 M 61 167.55 L 53 181.41 M 32.45 139 L 18.59 147 M 22 100 L 6 100 M 32.45 61 L 18.59 53 M 61 32.45 L 53 18.59"
+stroke = "black"
+stroke_width = 4
+cap = "butt"
+at = [0, 0]
+size = [160, 160]
+
+[[shape]]                  # the hour hand, a black needle
+in = "a-hour"
+kind = "path"
+box = [12, 62]
+d = "M 6 0 L 12 62 H 0 Z"
+color = "black"
+at = [0, -27]
+size = [12, 62]
+
+[[shape]]                  # the minute hand, a red needle
+in = "a-minute"
+kind = "path"
+box = [10, 86]
+d = "M 5 0 L 10 86 H 0 Z"
+color = "red"
+at = [0, -37]
+size = [10, 86]
+
+[[shape]]                  # the hub
+in = "a-clock"
+kind = "disc"
+color = "brass"
+at = [0, 0]
+size = 26
+
+[[shape]]
+in = "a-clock"
+like = "dot"
+color = "black"
+at = [0, 0]
+size = 8
+
+[[shape]]
+in = "a-clock"
+like = "name"
+text = "clock"
+at = [0, 160]
+
+# ---- A rocket: built as a console's parts are, a cream hull, an orange cap, black fins, a jack for a porthole
+
+[[shape]]                  # the left fin
+in = "a-rocket"
+kind = "path"
+box = [50, 90]
+d = "M 50 0 L 50 60 L 0 90 C 6 50 22 18 50 0 Z"
+color = "black"
+at = [-77, 54]
+size = [50, 90]
+
+[[shape]]                  # the right fin
+in = "a-rocket"
+kind = "path"
+box = [50, 90]
+d = "M 0 0 L 0 60 L 50 90 C 44 50 28 18 0 0 Z"
+color = "black"
+at = [77, 54]
+size = [50, 90]
+
+[[shape]]                  # the flame
+in = "a-flame"
+like = "cut"
+box = [44, 64]
+d = "M 0 0 H 44 C 44 30 30 48 22 64 C 14 48 0 30 0 0 Z"
+color = "orange"
+at = [0, 32]
+size = [44, 64]
+
+[[shape]]
+in = "a-flame"
+like = "cut"
+box = [44, 64]
+d = "M 0 0 H 44 C 44 30 30 48 22 64 C 14 48 0 30 0 0 Z"
+color = "yellow"
+at = [0, 18]
+size = [22, 36]
+
+[[shape]]                  # the engine's bell
+in = "a-rocket"
+kind = "rect"
+radius = 3
+color = "steel"
+at = [0, 102]
+size = [62, 16]
+
+[[shape]]                  # the hull
+in = "a-rocket"
+kind = "path"
+box = [100, 140]
+d = "M 10 0 H 90 C 97 25 100 50 100 76 V 140 H 0 V 76 C 0 50 3 25 10 0 Z"
+color = "cream"
+at = [0, 24]
+size = [100, 140]
+
+[[shape]]                  # the nose, a cap
+in = "a-rocket"
+kind = "path"
+box = [100, 64]
+d = "M 50 0 C 70 22 84 42 90 64 H 10 C 16 42 30 22 50 0 Z"
+color = "orange"
+at = [0, -82]
+size = [100, 64]
+
+[[shape]]                  # the porthole
+in = "a-rocket"
+kind = "disc"
+color = "black"
+at = [0, -8]
+size = 46
+
+[[shape]]
+in = "a-rocket"
+like = "dot"
+color = "navy"
+at = [0, -8]
+size = 30
+
+[[shape]]
+in = "a-rocket"
+like = "dot"
+color = "steel"
+at = [-34, 78]
+size = 7
+
+[[shape]]
+in = "a-rocket"
+like = "dot"
+color = "steel"
+at = [34, 78]
+size = 7
+
+[[shape]]
+in = "a-rocket"
+like = "name"
+text = "rocket"
+at = [0, 196]
+
+# ==== B: sign shapes and tubes ====
+
+# ---- B clock: a sign's board with bulbs round it, the dial and its hands in tubes, a starburst on a stalk
+
+[[shape]]                  # the stalk
+in = "b-clock"
+kind = "line"
+from = [108, -108]
+to = [148, -168]
+stroke = "steel"
+stroke_width = 5
+shadow = false
+
+[[shape]]                  # the starburst's halo
+in = "b-clock"
+like = "dot"
+color = { stops = [[0, "#f2b33288"], [1, "#f2b33200"]], radial = true }
+at = [148, -168]
+size = 150
+
+[[shape]]
+in = "b-clock"
+kind = "star"
+points = 8
+inner = 0.34
+color = "amber"
+shadow = false
+at = [148, -168]
+size = [78, 78]
+
+[[shape]]                  # the board
+in = "b-clock"
+kind = "path"
+box = [300, 290]
+d = "M 20 30 L 280 0 L 250 290 L 50 260 Z"
+radius = 18
+color = "maroon"
+at = [0, 0]
+size = [290, 280]
+
+[[shape]]                  # the bulbs' halo
+in = "b-clock"
+like = "cut"
+box = [300, 290]
+d = "M 38 46 L 262 20 L 236 270 L 64 244 Z"
+radius = 10
+stroke = "#f2b3323a"
+stroke_width = 20
+dash = [0.1, 21.9]
+at = [0, 0]
+size = [290, 280]
+
+[[shape]]                  # the bulbs
+in = "b-clock"
+like = "cut"
+box = [300, 290]
+d = "M 38 46 L 262 20 L 236 270 L 64 244 Z"
+radius = 10
+stroke = "amber"
+stroke_width = 8
+core = "#fff3cf"
+core_width = 3.5
+dash = [0.1, 21.9]
+at = [0, 0]
+size = [290, 280]
+
+[[shape]]                  # the dial's halo, wide then narrow
+in = "b-clock"
+like = "dot"
+fill = false
+stroke = "#3fd0c21e"
+stroke_width = 42
+at = [0, 6]
+size = 172
+
+[[shape]]
+in = "b-clock"
+like = "dot"
+fill = false
+stroke = "#3fd0c240"
+stroke_width = 22
+at = [0, 6]
+size = 172
+
+[[shape]]                  # the dial, a tube
+in = "b-clock"
+like = "dot"
+fill = false
+stroke = "turquoise"
+stroke_width = 7
+core = "#eafffb"
+core_width = 2.5
+at = [0, 6]
+size = 172
+
+[[shape]]                  # the quarters
+in = "b-clock"
+like = "dot"
+color = "turquoise"
+at = [0, -56]
+size = 9
+[[shape]]
+in = "b-clock"
+like = "dot"
+color = "turquoise"
+at = [62, 6]
+size = 9
+[[shape]]
+in = "b-clock"
+like = "dot"
+color = "turquoise"
+at = [0, 68]
+size = 9
+[[shape]]
+in = "b-clock"
+like = "dot"
+color = "turquoise"
+at = [-62, 6]
+size = 9
+
+[[shape]]                  # the hour hand: halo, then tube
+in = "b-hour"
+kind = "line"
+from = [0, 0]
+to = [0, -38]
+stroke = "#ff5d8640"
+stroke_width = 24
+shadow = false
+
+[[shape]]
+in = "b-hour"
+kind = "line"
+from = [0, 0]
+to = [0, -38]
+stroke = "pink"
+stroke_width = 7
+core = "#fff0f4"
+core_width = 2.5
+shadow = false
+
+[[shape]]                  # the minute hand
+in = "b-minute"
+kind = "line"
+from = [0, 0]
+to = [0, -60]
+stroke = "#ff5d8640"
+stroke_width = 24
+shadow = false
+
+[[shape]]
+in = "b-minute"
+kind = "line"
+from = [0, 0]
+to = [0, -60]
+stroke = "pink"
+stroke_width = 7
+core = "#fff0f4"
+core_width = 2.5
+shadow = false
+
+[[shape]]
+in = "b-clock"
+like = "name"
+text = "clock"
+at = [0, 160]
+
+# ---- B rocket: a board, and the rocket in tubes climbing across it, with two sparks
+
+[[shape]]                  # the board
+in = "b-rocket"
+kind = "path"
+box = [300, 260]
+d = "M 40 20 L 300 0 L 260 240 L 0 260 Z"
+radius = 20
+color = "hood"
+at = [0, 0]
+size = [300, 250]
+
+[[shape]]                  # the flame: halo, then tube
+in = "b-flame"
+like = "cut"
+box = [40, 50]
+d = "M 2 0 C 2 24 14 38 20 50 C 26 38 38 24 38 0"
+stroke = "#f2b33240"
+stroke_width = 22
+at = [0, 25]
+size = [40, 50]
+
+[[shape]]
+in = "b-flame"
+like = "cut"
+box = [40, 50]
+d = "M 2 0 C 2 24 14 38 20 50 C 26 38 38 24 38 0"
+stroke = "amber"
+stroke_width = 6
+core = "#fff3cf"
+core_width = 2.5
+at = [0, 25]
+size = [40, 50]
+
+[[shape]]                  # the fins: halo, then tubes
+in = "b-ship"
+like = "cut"
+box = [150, 70]
+d = "M 38 0 C 14 14 0 40 0 70 L 38 48 M 112 0 C 136 14 150 40 150 70 L 112 48"
+stroke = "#3fd0c240"
+stroke_width = 22
+at = [0, 56]
+size = [150, 70]
+
+[[shape]]
+in = "b-ship"
+like = "cut"
+box = [150, 70]
+d = "M 38 0 C 14 14 0 40 0 70 L 38 48 M 112 0 C 136 14 150 40 150 70 L 112 48"
+stroke = "turquoise"
+stroke_width = 6
+core = "#eafffb"
+core_width = 2.5
+at = [0, 56]
+size = [150, 70]
+
+[[shape]]                  # the hull: halos, then tube
+in = "b-ship"
+like = "cut"
+box = [74, 170]
+d = "M 37 0 C 64 38 74 80 74 122 V 170 H 0 V 122 C 0 80 10 38 37 0 Z"
+stroke = "#ff5d861e"
+stroke_width = 42
+at = [0, 0]
+size = [74, 170]
+
+[[shape]]
+in = "b-ship"
+like = "cut"
+box = [74, 170]
+d = "M 37 0 C 64 38 74 80 74 122 V 170 H 0 V 122 C 0 80 10 38 37 0 Z"
+stroke = "#ff5d8640"
+stroke_width = 22
+at = [0, 0]
+size = [74, 170]
+
+[[shape]]
+in = "b-ship"
+like = "cut"
+box = [74, 170]
+d = "M 37 0 C 64 38 74 80 74 122 V 170 H 0 V 122 C 0 80 10 38 37 0 Z"
+stroke = "pink"
+stroke_width = 7
+core = "#fff0f4"
+core_width = 2.5
+at = [0, 0]
+size = [74, 170]
+
+[[shape]]                  # the porthole
+in = "b-ship"
+like = "dot"
+fill = false
+stroke = "#3fd0c240"
+stroke_width = 20
+at = [0, -14]
+size = 30
+
+[[shape]]
+in = "b-ship"
+like = "dot"
+fill = false
+stroke = "turquoise"
+stroke_width = 6
+core = "#eafffb"
+core_width = 2.5
+at = [0, -14]
+size = 30
+
+[[shape]]                  # two sparks
+in = "b-rocket"
+like = "dot"
+color = { stops = [[0, "#f2b33288"], [1, "#f2b33200"]], radial = true }
+at = [-96, -62]
+size = 90
+
+[[shape]]
+in = "b-rocket"
+kind = "star"
+points = 4
+inner = 0.24
+color = "amber"
+shadow = false
+at = [-96, -62]
+size = [46, 46]
+
+[[shape]]
+in = "b-rocket"
+kind = "star"
+points = 4
+inner = 0.24
+color = "amber"
+shadow = false
+at = [96, 78]
+size = [26, 26]
+
+[[shape]]
+in = "b-rocket"
+like = "name"
+text = "rocket"
+at = [0, 196]
+
+# ==== C: panel and sign together ====
+
+# ---- C clock: the gauge on a navy plate cut in a sign's shape, a starburst behind its corner, a row of
+# bulbs along its top, the one thing lit
+
+[[shape]]                  # the starburst, enamel, behind the plate's corner
+in = "c-clock"
+kind = "star"
+points = 8
+inner = 0.36
+color = "orange"
+at = [126, -128]
+size = [96, 96]
+
+[[shape]]                  # the plate
+in = "c-clock"
+kind = "path"
+box = [300, 290]
+d = "M 10 34 L 290 0 L 270 290 L 30 266 Z"
+radius = 16
+color = "hood"
+at = [0, 0]
+size = [290, 280]
+
+[[shape]]
+in = "c-clock"
+like = "screw"
+color = "plate"
+at = [-94, 98]
+[[shape]]
+in = "c-clock"
+like = "slot"
+at = [-94, 98]
+[[shape]]
+in = "c-clock"
+like = "screw"
+color = "plate"
+at = [96, 106]
+[[shape]]
+in = "c-clock"
+like = "slot"
+at = [96, 106]
+tilt = -30
+
+[[shape]]                  # the bulbs' halo
+in = "c-clock"
+kind = "line"
+from = [-116, -96]
+to = [120, -124]
+stroke = "#f2b33240"
+stroke_width = 22
+dash = [0.1, 23.6]
+shadow = false
+
+[[shape]]                  # the bulbs
+in = "c-clock"
+kind = "line"
+from = [-116, -96]
+to = [120, -124]
+stroke = "amber"
+stroke_width = 9
+core = "#fff3cf"
+core_width = 4
+dash = [0.1, 23.6]
+shadow = false
+
+[[shape]]                  # the bezel
+in = "c-clock"
+kind = "disc"
+color = "black"
+at = [0, 18]
+size = 204
+
+[[shape]]                  # the face
+in = "c-clock"
+like = "dot"
+color = "cream"
+at = [0, 18]
+size = 174
+
+[[shape]]                  # the hours
+in = "c-clock"
+like = "cut"
+box = [200, 200]
+d = "M 100 22 L 100 6 M 139 32.45 L 147 18.59 M 167.55 61 L 181.41 53 M 178 100 L 194 100 M 167.55 139 L 181.41 147 M 139 167.55 L 147 181.41 M 100 178 L 100 194 M 61 167.55 L 53 181.41 M 32.45 139 L 18.59 147 M 22 100 L 6 100 M 32.45 61 L 18.59 53 M 61 32.45 L 53 18.59"
+stroke = "black"
+stroke_width = 4
+cap = "butt"
+at = [0, 18]
+size = [158, 158]
+
+[[shape]]                  # the hour gone by, enamel: a light does not read on a cream face
+in = "c-clock"
+kind = "arc"
+angles = [0, 60]
+stroke = "orange"
+stroke_width = 8
+cap = "butt"
+shadow = false
+at = [0, 18]
+size = [104, 104]
+
+[[shape]]                  # the hour hand
+in = "c-hour"
+kind = "path"
+box = [12, 56]
+d = "M 6 0 L 12 56 H 0 Z"
+color = "black"
+at = [0, -24]
+size = [12, 56]
+
+[[shape]]                  # the minute hand
+in = "c-minute"
+kind = "path"
+box = [10, 78]
+d = "M 5 0 L 10 78 H 0 Z"
+color = "red"
+at = [0, -33]
+size = [10, 78]
+
+[[shape]]
+in = "c-clock"
+kind = "disc"
+color = "brass"
+at = [0, 18]
+size = 24
+
+[[shape]]
+in = "c-clock"
+like = "dot"
+color = "black"
+at = [0, 18]
+size = 8
+
+[[shape]]
+in = "c-clock"
+like = "name"
+text = "clock"
+at = [0, 160]
+
+# ---- C rocket: the hardware rocket with a sign's swept fins, its porthole a lit lamp, its flame a tube
+
+[[shape]]                  # a spark
+in = "c-rocket"
+like = "dot"
+color = { stops = [[0, "#f2b33288"], [1, "#f2b33200"]], radial = true }
+at = [92, -96]
+size = 96
+
+[[shape]]
+in = "c-rocket"
+kind = "star"
+points = 4
+inner = 0.24
+color = "amber"
+shadow = false
+at = [92, -96]
+size = [48, 48]
+
+[[shape]]                  # the left fin, swept
+in = "c-rocket"
+kind = "path"
+box = [72, 116]
+d = "M 72 0 L 72 66 L 0 116 C 8 64 34 22 72 0 Z"
+color = "hood"
+at = [-86, 62]
+size = [72, 116]
+
+[[shape]]                  # the right fin
+in = "c-rocket"
+kind = "path"
+box = [72, 116]
+d = "M 0 0 L 0 66 L 72 116 C 64 64 38 22 0 0 Z"
+color = "hood"
+at = [86, 62]
+size = [72, 116]
+
+[[shape]]                  # the flame: halos, then two tubes
+in = "c-flame"
+like = "cut"
+box = [52, 70]
+d = "M 3 0 C 3 34 18 52 26 70 C 34 52 49 34 49 0"
+stroke = "#ff5d8622"
+stroke_width = 42
+at = [0, 35]
+size = [52, 70]
+
+[[shape]]
+in = "c-flame"
+like = "cut"
+box = [52, 70]
+d = "M 3 0 C 3 34 18 52 26 70 C 34 52 49 34 49 0"
+stroke = "#ff5d8648"
+stroke_width = 22
+at = [0, 35]
+size = [52, 70]
+
+[[shape]]
+in = "c-flame"
+like = "cut"
+box = [52, 70]
+d = "M 3 0 C 3 34 18 52 26 70 C 34 52 49 34 49 0"
+stroke = "pink"
+stroke_width = 7
+core = "#fff0f4"
+core_width = 2.5
+at = [0, 35]
+size = [52, 70]
+
+[[shape]]
+in = "c-flame"
+like = "cut"
+box = [52, 70]
+d = "M 3 0 C 3 34 18 52 26 70 C 34 52 49 34 49 0"
+stroke = "amber"
+stroke_width = 5
+core = "#fff3cf"
+core_width = 2
+at = [0, 17]
+size = [22, 34]
+
+[[shape]]                  # the engine's bell
+in = "c-rocket"
+kind = "rect"
+radius = 3
+color = "steel"
+at = [0, 102]
+size = [62, 16]
+
+[[shape]]                  # the hull
+in = "c-rocket"
+kind = "path"
+box = [100, 140]
+d = "M 10 0 H 90 C 97 25 100 50 100 76 V 140 H 0 V 76 C 0 50 3 25 10 0 Z"
+color = "cream"
+at = [0, 24]
+size = [100, 140]
+
+[[shape]]                  # the nose, a cap
+in = "c-rocket"
+kind = "path"
+box = [100, 64]
+d = "M 50 0 C 70 22 84 42 90 64 H 10 C 16 42 30 22 50 0 Z"
+color = "orange"
+at = [0, -82]
+size = [100, 64]
+
+[[shape]]                  # the porthole: a bezel, a lit lamp and its halo
+in = "c-rocket"
+kind = "disc"
+color = "black"
+at = [0, -8]
+size = 46
+
+[[shape]]
+in = "c-rocket"
+like = "dot"
+color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = true }
+at = [0, -8]
+size = 32
+
+[[shape]]
+in = "c-rocket"
+like = "dot"
+color = { stops = [[0, "#f2b33200"], [0.34, "#f2b33200"], [0.36, "#f2b33266"], [1, "#f2b33200"]], radial = true }
+at = [0, -8]
+size = 96
+
+[[shape]]
+in = "c-rocket"
+like = "dot"
+color = "steel"
+at = [-34, 78]
+size = 7
+
+[[shape]]
+in = "c-rocket"
+like = "dot"
+color = "steel"
+at = [34, 78]
+size = 7
+
+[[shape]]
+in = "c-rocket"
+like = "name"
+text = "rocket"
+at = [0, 196]

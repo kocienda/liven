@@ -1,0 +1,223 @@
+# A person in the neomod manner, a robot: a cream helmet with two lamps for eyes on a navy visor, a blue
+# coverall with a number plate, steel arms that swing at the shoulder.
+about = "a person, as a robot"
+label = "person"
+height = 240
+lines = "scale"
+
+[template.flat]
+kind = "rect"
+shadow = false
+
+[template.dot]
+kind = "disc"
+shadow = false
+
+[template.arm]
+kind = "rect"
+radius = 11
+color = "steel"
+pivot = "top"
+
+[template.coverall]
+kind = "path"
+box = [150, 120]
+d = "M 14 0 H 136 L 150 120 H 0 Z"
+radius = 14
+color = "blue"
+
+[template.lamp]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = true }
+
+[template.halo]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#f2b33277"], [1, "#f2b33200"]], radial = true }
+
+[[shape]]
+id = "arm-left"
+like = "arm"
+tilt = 12
+at = [-72, 10]             # the shoulder
+size = [22, 90]
+
+[[shape]]
+id = "arm-right"
+like = "arm"
+tilt = -12
+at = [72, 10]
+size = [22, 90]
+
+[[shape]]                  # the hands
+kind = "disc"
+color = "black"
+shed_below = 160
+at = [-90, 96]
+size = 28
+
+[[shape]]
+kind = "disc"
+color = "black"
+shed_below = 160
+at = [90, 96]
+size = 28
+
+[[shape]]                  # the antenna and its cap
+kind = "line"
+from = [0, -96]
+to = [0, -110]
+stroke = "steel"
+stroke_width = 4
+shadow = false
+
+[[shape]]
+like = "dot"
+color = "red"
+at = [0, -112]
+size = 12
+
+[[shape]]                  # the neck
+like = "flat"
+color = "steel"
+at = [0, -12]
+size = [28, 16]
+
+[[shape]]
+like = "coverall"
+at = [0, 54]
+size = [150, 120]
+
+[[shape]]                  # the number plate
+like = "flat"
+radius = 4
+color = "plate"
+at = [0, 50]
+size = [46, 28]
+
+[[shape]]
+like = "flat"
+radius = 2
+color = "black"
+shed_below = 160
+at = [0, 50]
+size = [26, 5]
+
+[[shape]]                  # the helmet
+kind = "rect"
+radius = 24
+color = "cream"
+at = [0, -56]
+size = [100, 82]
+
+[[shape]]                  # the visor
+like = "flat"
+radius = 14
+color = "hood"
+at = [0, -58]
+size = [80, 32]
+
+[[shape]]
+like = "halo"
+at = [-19, -58]
+size = 48
+[[shape]]
+like = "lamp"
+at = [-19, -58]
+size = 18
+
+[[shape]]
+like = "halo"
+at = [19, -58]
+size = 48
+[[shape]]
+like = "lamp"
+at = [19, -58]
+size = 18
+
+[form.small]               # a larger helmet and eyes, the coverall, the arms; no antenna, plate or hands
+height = 240
+under = 80
+
+[[form.small.shape]]
+id = "arm-left"
+like = "arm"
+shadow = false
+radius = 13
+tilt = 12
+at = [-76, 26]
+size = [26, 84]
+
+[[form.small.shape]]
+id = "arm-right"
+like = "arm"
+shadow = false
+radius = 13
+tilt = -12
+at = [76, 26]
+size = [26, 84]
+
+[[form.small.shape]]
+like = "coverall"
+shadow = false
+at = [0, 66]
+size = [150, 104]
+
+[[form.small.shape]]
+like = "flat"
+radius = 30
+color = "cream"
+at = [0, -56]
+size = [128, 104]
+
+[[form.small.shape]]
+like = "flat"
+radius = 20
+color = "hood"
+at = [0, -58]
+size = [104, 44]
+
+[[form.small.shape]]
+like = "lamp"
+at = [-25, -58]
+size = 30
+
+[[form.small.shape]]
+like = "lamp"
+at = [25, -58]
+size = 30
+
+[form.mark]                # a helmet with two eyes over the coverall
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "coverall"
+shadow = false
+at = [0, 76]
+size = [170, 88]
+
+[[form.mark.shape]]
+like = "flat"
+radius = 36
+color = "cream"
+at = [0, -44]
+size = [156, 124]
+
+[[form.mark.shape]]
+like = "flat"
+radius = 26
+color = "hood"
+at = [0, -46]
+size = [128, 56]
+
+[[form.mark.shape]]
+like = "lamp"
+at = [-31, -46]
+size = 40
+
+[[form.mark.shape]]
+like = "lamp"
+at = [31, -46]
+size = 40

@@ -1,0 +1,96 @@
+# The neomod manner by size: the eight things of the sheet as props (props/ beside this file), each used at
+# 96, 48 and 24 px. At 96 a use draws the full form at 0.4, its screws, rivets and slots shed, and its name
+# under it; at 48 the small form, the body, one or two parts and a larger lamp, with no halo and no cast
+# shadow; at 24 the mark, the body's silhouette and the lit part as large as it goes. The lit part is held
+# in pixels: the smaller the thing, the larger its lamp in the thing's own units.
+#
+# Two things here stand in for what the engine does not do, and the notes list both as gaps. The cast shadow
+# is the style's one offset whatever a thing's size, so this sheet sets it to 2.5 px, what 6 px at 240 comes
+# to at 96. And a prop's own name (`label = true`) casts that shadow too, so the names are the sheet's text.
+
+size = [1920, 1080]
+
+[style]
+name = "styles/neomod.toml"
+
+[style.shadow]
+dy = -2.5
+
+[data]
+things = ["document", "folder", "chat", "clock", "lock", "gear", "person", "rocket"]
+
+[template.caption]
+kind = "text"
+font = "IBMPlexSans-Medm"
+case = "upper"
+tracking = 240
+align = "left"
+color = "letter"
+opacity = 0.75
+shadow = false
+size = [400, 15]
+
+[[shape]]
+kind = "text"
+text = "Neomod by size"
+align = "left"
+color = "letter"
+shadow = false
+at = [110, 112]
+size = [900, 64]
+
+[[shape]]
+kind = "text"
+text = "full form at 96, small form at 48, mark at 24; the lit part is held in pixels as the parts shed"
+font = "IBMPlexSans"
+align = "left"
+color = "letter"
+opacity = 0.75
+shadow = false
+at = [110, 180]
+size = [1500, 30]
+
+[[shape]]
+like = "caption"
+text = "96 px  full"
+at = [110, 322]
+
+[[shape]]
+like = "caption"
+text = "48 px  small"
+at = [110, 621]
+
+[[shape]]
+like = "caption"
+text = "24 px  mark"
+at = [110, 831]
+
+[[shape]]
+each = "things"
+prop = "$item"
+at = ["= 520 + i * 180", 330]
+size = 96
+
+[[shape]]
+each = "things"
+kind = "text"
+text = "$item"
+font = "IBMPlexSans-Medm"
+case = "upper"
+tracking = 240
+color = "letter"
+shadow = false
+at = ["= 520 + i * 180", 402]
+size = [170, 9]
+
+[[shape]]
+each = "things"
+prop = "$item"
+at = ["= 520 + i * 180", 630]
+size = 48
+
+[[shape]]
+each = "things"
+prop = "$item"
+at = ["= 520 + i * 180", 840]
+size = 24
