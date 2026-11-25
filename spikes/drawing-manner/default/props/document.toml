@@ -1,0 +1,103 @@
+# A document in the default manner. Every form is drawn in the full form's 240 px units; a small form widens
+# the gap to 12 (2.4 px at 48) and sheds pieces, a mark widens it to 20 (2 px at 24) and keeps one or two.
+about = "a document"
+label = "document"
+height = 240
+lines = "scale"          # no line to follow, but a rect's radius follows the scale only with this
+
+[template.tile]
+kind = "rect"
+radius = 12
+shadow = false
+
+[template.cut]
+kind = "path"
+shadow = false
+
+[[shape]]
+like = "tile"
+color = "paper"
+at = [-30, -90]
+size = [114, 54]
+
+[[shape]]
+id = "corner"
+like = "cut"
+box = [54, 54]
+d = "M 0 0 L 54 54 H 12 Q 0 54 0 42 Z"
+color = "steel"
+at = [60, -90]
+size = [54, 54]
+
+[[shape]]
+like = "tile"
+color = "paper"
+at = [0, 30]
+size = [174, 174]
+
+[[shape]]
+id = "line-1"
+like = "tile"
+radius = 7
+color = "graphite"
+at = [0, -12]
+size = [126, 14]
+
+[[shape]]
+id = "line-2"
+like = "tile"
+radius = 7
+color = "graphite"
+at = [0, 28]
+size = [126, 14]
+
+[[shape]]
+id = "line-3"
+like = "tile"
+radius = 7
+color = "blue"
+at = [-22, 68]
+size = [82, 14]
+
+[form.small]               # one sheet, the fold gone; two lines, thicker
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "tile"
+radius = 20
+color = "paper"
+at = [0, 0]
+size = [174, 234]
+
+[[form.small.shape]]
+like = "tile"
+radius = 12
+color = "graphite"
+at = [0, -24]
+size = [114, 24]
+
+[[form.small.shape]]
+like = "tile"
+radius = 12
+color = "blue"
+at = [-20, 30]
+size = [74, 24]
+
+[form.mark]                # the sheet and its one signal line
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "tile"
+radius = 24
+color = "paper"
+at = [0, 0]
+size = [174, 234]
+
+[[form.mark.shape]]
+like = "tile"
+radius = 18
+color = "blue"
+at = [0, 0]
+size = [104, 36]

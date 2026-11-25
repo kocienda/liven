@@ -1,0 +1,90 @@
+# A person in the default manner: a graphite head, a signal body and two arms, each its own pill.
+about = "a person"
+label = "person"
+height = 240
+lines = "scale"          # no line to follow, but a rect's radius follows the scale only with this
+
+[template.tile]
+kind = "rect"
+shadow = false
+
+[template.head]
+kind = "disc"
+color = "graphite"
+shadow = false
+
+[[shape]]
+like = "head"
+at = [0, -60]
+size = 114
+
+[[shape]]
+like = "tile"
+radius = 30
+color = "violet"
+at = [0, 60]
+size = [114, 114]
+
+[[shape]]
+id = "arm-left"
+like = "tile"
+radius = 27
+color = "violet"
+at = [-90, 60]
+size = [54, 114]
+
+[[shape]]
+id = "arm-right"
+like = "tile"
+radius = 27
+color = "violet"
+at = [90, 60]
+size = [54, 114]
+
+[form.small]               # the same four pieces, parted by 12
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "head"
+at = [0, -63]
+size = 108
+
+[[form.small.shape]]
+like = "tile"
+radius = 30
+color = "violet"
+at = [0, 63]
+size = [114, 108]
+
+[[form.small.shape]]
+like = "tile"
+radius = 24
+color = "violet"
+at = [-93, 63]
+size = [48, 108]
+
+[[form.small.shape]]
+like = "tile"
+radius = 24
+color = "violet"
+at = [93, 63]
+size = [48, 108]
+
+[form.mark]                # a head over a half round, as Tiles drew it
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "head"
+at = [0, -67]
+size = 100
+
+[[form.mark.shape]]
+kind = "path"
+shadow = false
+box = [234, 110]
+d = "M 0 110 A 117 110 0 0 1 234 110 Z"
+color = "violet"
+at = [0, 62]
+size = [234, 110]

@@ -1,0 +1,84 @@
+# A padlock in the default manner: a steel shackle, a graphite body, a signal keyhole.
+about = "a padlock"
+label = "lock"
+height = 240
+lines = "scale"          # no line to follow, but a rect's radius follows the scale only with this
+
+[template.tile]
+kind = "rect"
+radius = 12
+shadow = false
+
+[template.shackle]
+kind = "path"
+box = [120, 100]
+d = "M 0 100 V 60 A 60 60 0 0 1 120 60 V 100 H 86 V 60 A 26 26 0 0 0 34 60 V 100 Z"
+color = "steel"
+shadow = false
+
+[[shape]]
+id = "shackle"
+like = "shackle"
+at = [0, -67]
+size = [120, 100]
+
+[[shape]]
+like = "tile"
+color = "graphite"
+at = [0, 53]
+size = [174, 134]
+
+[[shape]]
+id = "keyhole"
+kind = "disc"
+shadow = false
+color = "green"
+at = [0, 40]
+size = 40
+
+[[shape]]
+like = "tile"
+radius = 5
+color = "green"
+at = [0, 68]
+size = [16, 44]
+
+[form.small]               # the shackle lifted clear by 12, the keyhole one round
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "shackle"
+at = [0, -67]
+size = [120, 100]
+
+[[form.small.shape]]
+like = "tile"
+radius = 16
+color = "graphite"
+at = [0, 59]
+size = [174, 122]
+
+[[form.small.shape]]
+kind = "disc"
+shadow = false
+color = "green"
+at = [0, 56]
+size = 48
+
+[form.mark]                # shackle and body; the keyhole goes
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "shackle"
+d = "M 0 100 V 60 A 60 60 0 0 1 120 60 V 100 H 92 V 60 A 32 32 0 0 0 28 60 V 100 Z"
+at = [0, -72]
+size = [120, 100]
+
+[[form.mark.shape]]
+like = "tile"
+radius = 20
+color = "graphite"
+at = [0, 62]
+size = [190, 128]
