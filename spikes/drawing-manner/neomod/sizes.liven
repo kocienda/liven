@@ -1,5 +1,5 @@
-# The neomod manner by size: the eight things of the sheet as props (props/ beside this file), each used at
-# 96, 48 and 24 px. At 96 a use draws the full form at 0.4, its screws, rivets and slots shed, and its name
+# The neomod manner by size: the nine things of the sheet as props (props/ beside this file), each used at
+# 96, 48 and 24 px. At 96 a use draws the full form at 0.4, its fussiest parts shed, and its name
 # under it; at 48 the small form, the body, one or two parts and a larger lamp, with no halo and no cast
 # shadow; at 24 the mark, the body's silhouette and the lit part as large as it goes. The lit part is held
 # in pixels: the smaller the thing, the larger its lamp in the thing's own units.
@@ -17,7 +17,7 @@ name = "styles/neomod.toml"
 dy = -2.5
 
 [data]
-things = ["document", "folder", "chat", "clock", "lock", "gear", "person", "rocket"]
+things = ["document", "folder", "chat", "clock", "lock", "gear", "person", "robot", "rocket"]
 
 [template.caption]
 kind = "text"
@@ -68,7 +68,7 @@ at = [110, 831]
 [[shape]]
 each = "things"
 prop = "$item"
-at = ["= 520 + i * 180", 330]
+at = ["= 500 + i * 165", 330]
 size = 96
 
 [[shape]]
@@ -80,17 +80,17 @@ case = "upper"
 tracking = 240
 color = "letter"
 shadow = false
-at = ["= 520 + i * 180", 402]
+at = ["= 500 + i * 165", 402]
 size = [170, 9]
 
 [[shape]]
 each = "things"
 prop = "$item"
-at = ["= 520 + i * 180", 630]
+at = ["= 500 + i * 165", 630]
 size = 48
 
 [[shape]]
 each = "things"
 prop = "$item"
-at = ["= 520 + i * 180", 840]
+at = ["= 500 + i * 165", 840]
 size = 24

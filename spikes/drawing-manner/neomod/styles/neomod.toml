@@ -31,6 +31,8 @@ turquoise = "#3fd0c2"
 blue = "#1f5f9c"
 # names, engraved white capitals
 letter = "#f4efe2"
+# a person's skin, one warm tone
+skin = "#d99a6c"
 # the shared roles every scene names
 white = "#f7ecd7"
 gray = "#8d8e88"

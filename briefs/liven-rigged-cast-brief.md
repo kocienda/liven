@@ -82,7 +82,7 @@ And on order: "we can list the inventory now, but we should wait for the rigging
 
 - **Drawing any member before the rig exists.** The user ruled it out.
 - **Logos, trademarks and named products** ([B05]).
-- **A third style's cast.** A style that lacks a member falls back to `default`'s.
+- **A third style's cast.** A style that lacks a member falls back to `default`'s. The one exception is `neomod`, which gets a small cast of its own before it is offered (`briefs/liven-neomod-manner-brief.md`, [B08], the user's decision on 2026-11-25); that cast is drawn under the neomod brief, not this one.
 - **Likenesses of public figures.** Tooled's portraits stay a manner's own matter.
 
 ---

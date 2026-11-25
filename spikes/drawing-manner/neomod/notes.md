@@ -2,10 +2,13 @@
 
 A first draft of the `neomod` look, drawn to be looked at, changed and approved. These notes give the reading of the mood board, what each sheet tries, the rules as the drawings now stand, what the drawings suggest for the brief's three open questions, what the look does not do, and what the engine could not draw. They are the material the rules are approved from, not the rules: `docs/neomod.md` and the shipped style folder are written after approval.
 
-Two calls in these drawings are the user's to confirm or turn down:
+The first round was reviewed on 2026-11-25, and the second round redraws it to the user's answers (`briefs/liven-neomod-manner-brief.md`, [B11] to [B13]):
 
-- **The treatment.** Of three tries, the sheets are drawn in "panel and sign" (C). The other two are still on the tries sheet.
-- **The person is a robot.** It could instead be a plain figure with a lit badge.
+- **The treatment** sits between panel (A) and panel and sign (C), about 60 to C and 40 to A. The first round was drawn in C; the second keeps C's tilted bodies, lit parts and sign shapes and gives A's hardware more weight: a lamp sits in a bezel or on a clip, and the halos are smaller. A third pass, at the user's word, cut what the second had added for its own sake: the screws and rivets, the clock's row of bulbs and its enamel hour arc, and the gear's separate pilot lamp.
+- **The person is drawn twice**: a plain figure, a console operator with a lit badge, and the robot, now a member of its own.
+- **Three drawings changed.** The gear's red lamp in a black hub read as a famous film's computer; its center is now a green lamp, lit, on a navy hub. The chat's spark is gone, and the clock's starburst, the sheet's one, is now the clock's lit part, standing on its plate's dark corner in place of the row of bulbs. The lock's glow is cut to about half its reach. The document is a sheet clipped to a board, and the folder's front is cut on a bolder tilt; both lean as a sign's board does.
+
+The first round's pictures are kept beside the second's in `out/` as `neomod-r1.png`, `neomod-sizes-r1.png`, `neomod-beside-r1.png` and `neomod-motion-r1.png`, untracked as every picture is; the first round's files are in the repository's history.
 
 ## The mood board
 
@@ -60,10 +63,10 @@ Each is drawn from `spikes/drawing-manner/` with the `liven` this checkout build
 | Sheet | Pictures | What it tries |
 |---|---|---|
 | `tries.liven` | `neomod-tries.png` | A clock (as a gauge) and a rocket drawn three ways, to choose a direction from. |
-| `sheet.liven` | `neomod.png` | The eight things (document, folder, chat, clock, lock, gear, person, rocket) at 240 px in treatment C, a name under each. Every part that could move is its own group, turning where it would turn. |
-| `sizes.liven` | `neomod-sizes.png` | The eight things as props (`props/`), each with a full form, a small form and a mark, used at 96, 48 and 24 px. |
-| `motion.liven` | `neomod-motion.png` (a strip, `--strip 0,4,8`), `neomod-motion.mov` | Six of the things moving by their own parts for four seconds. |
-| `beside.liven` | `neomod-beside.png` | This folder's props next to built-in members drawn in the Tooled manner, as a `neomod` scene gets them from the fallback chain. |
+| `sheet.liven` | `neomod.png` | The nine things (document, folder, chat, clock, lock, gear, person, robot, rocket) at 240 px, a name under each. Each is its prop in `props/`, so the sheet and the size study show one drawing; every part that could move is its own shape with a pivot where it turns. |
+| `sizes.liven` | `neomod-sizes.png` | The nine things as props (`props/`), each with a full form, a small form and a mark, used at 96, 48 and 24 px. |
+| `motion.liven` | `neomod-motion.png` (a strip, `--strip 0,4,8`), `neomod-motion.mov` | Six of the things moving by their own parts for four seconds: the clock, lock, gear, robot, rocket and chat. The gear and chat are redrawn as in the second round; the rest are the first round's, drawn in the scene. |
+| `beside.liven` | `neomod-beside.png` | This folder's props next to built-in members drawn in the Tooled manner, as a `neomod` scene gets them from the fallback chain: the kid and the baker beside the person. |
 
 `out/default.png` and `out/tooled.png` are the same eight things drawn from their own spikes, for comparison.
 
@@ -86,9 +89,9 @@ Each is drawn from `spikes/drawing-manner/` with the `liven` this checkout build
 **Shapes.** A thing is a few solid parts fixed onto a body.
 
 - **A body is cut on a tilt.** The main part of a thing, a sheet, a folder's front, a bubble, a plate, a lock's body, has a top edge that falls or rises a few degrees and sides that lean, as a sign's board does, with corners rounded 10 to 16 px at 240. Nothing that could be a rectangle is one. Round things stay round.
-- **A starburst or a spark, enamel, behind a corner.** On the clock and the chat only. More than two on a sheet of eight and it becomes the look's tic.
-- **Hardware details, sparingly.** A screw head at two corners of a plate, a rivet, a bezel round a lamp or a dial.
-- **A figure is hardware too.** The person is a robot: a cream helmet with two lamps for eyes in a navy visor, a coverall with a number plate, steel arms. No drawn face, no skin.
+- **A starburst, lit, on a corner.** One at most on a sheet, the clock's, standing on its plate's dark corner as the clock's one lit part. The first round's two enamel ones read as the look's tic.
+- **Hardware only where it does something.** A lamp sits in a black bezel or on a clip, and a dial has its bezel: the panel's share of the treatment. No screw, rivet or row of bulbs is added for its own sake; the user cut them on seeing the second round, and the things read cleaner for it.
+- **Two figures.** The person is a console operator of the period: a maroon jacket cut wide at the shoulder, a cream shirt's V and a black tie, navy slacks, hair in one swept piece, skin in one warm tone, and no drawn face. The robot is a cream helmet with two lamps for eyes in a navy visor, a coverall with a number plate, steel arms, and no skin.
 
 **Line.** None. A part is told from the part under it by its own color and by the hard shadow it casts. The only line is a tube of light.
 
@@ -106,26 +109,28 @@ Each is drawn from `spikes/drawing-manner/` with the `liven` this checkout build
 | `orange`, `red` | `#f89a2b`, `#e2262c` | caps: a nose, a last line, a needle, an antenna's tip, a starburst |
 | `amber`, `green`, `pink`, `turquoise` | `#f2b332`, `#3a8a58`, `#ff5d86`, `#3fd0c2` | light: a lamp, a lit button, a tube; a lamp's gradient writes its color as hex, so the folder's button is `green` by value, not by role |
 | `letter` | `#f4efe2` | names and titles, engraved white |
+| `skin` | `#d99a6c` | a person's skin, one warm tone |
 | `panel`, `yellow`, `navy` | | in the palette, not used by the sheets in treatment C: `yellow` and `navy` are on the tries sheet only, as `turquoise` is, and `panel` is the ground's own color |
 | `white`, `gray`, `ink` | | the shared roles every scene names, mapped onto `cream`, `steel` and `black` |
 
 **Ground.** One look and one ground: plain slate blue enamel (`#5f7b86`), the panel itself. A style needs one variant only, and a dusk ground drawn early in the spike was dropped at the user's word. **A ground is one flat color, never a gradient**, also the user's rule. The look casts one hard shadow, straight down 6 px at 240 with no blur, at alpha 0.28. The ground is a middle tone, so a lamp does not show as light against it: that is why a lit part always sits on a dark part of its own thing.
 
-**Light.** One part of a thing is lit, and it is the thing's signal, the part that says what it is for or that it is on: the document's lamp on its nameplate, the folder's green button, the chat's three bulbs, the clock's row of bulbs, the lock's keyhole, the gear's red lamp in its hub, the robot's eyes, the rocket's porthole and flame.
+**Light.** One part of a thing is lit, and it is the thing's signal, the part that says what it is for or that it is on: the document's lamp on its clip, the folder's green button, the chat's three bulbs, the clock's starburst, the lock's keyhole, the gear's green center, the person's badge, the robot's eyes, the rocket's porthole and flame.
 
 - **A light reads only against something darker than it.** The clock's hour gone by was first a lit tube on the cream face and was a peach smear; it is now flat enamel. Where a body is light, its lamp stands on a small navy plate.
 - **A tube** is one stroke with a `core`: the color, and a narrower near-white line down it. Its halo is the same outline drawn again under it, wider and nearly clear (`#rrggbbaa`), once or twice.
 - **A lamp** is a disc of a radial gradient, a hot near-white center in its color, and its halo a larger disc of a radial gradient that ends clear.
-- **A row of bulbs** is a line dashed into dots (`dash = [0.1, gap]` with round caps), with a `core` for each bulb's hot center and a wider dotted line under it for the halo.
+- **A lit shape** is any outline painted with a lamp's radial gradient, as the clock's starburst is, over a halo disc.
+- **A row of bulbs**, which no drawing now uses, is a line dashed into dots (`dash = [0.1, gap]` with round caps), with a `core` for each bulb's hot center and a wider dotted line under it for the halo.
 - **A lamp that is out is still there**: its glass drawn dark (`#6e5220` for amber) where the lit lamp was.
 
 **Faces.** Titles in IBM Plex Sans Condensed Bold, the style's face, for the signs' block capitals. Names under things in IBM Plex Sans Medium capitals tracked 240, small and white: the panels' engraved labels.
 
 **Forms by size.** Every form is drawn in the full form's 240 units, so a form is a redrawing and not a scaling.
 
-- **Full**, 96 px and up: every part, every lamp with its halo, the cast shadows, the name under it. Below 160 px the fussiest hardware is shed: screw heads, rivets, the robot's hands, the engraving on its number plate.
-- **Small**, under 80 (drawn at 48): the body, one or two parts and the lit part, larger. No halo, no cast shadow, no starburst but the clock's, no screws. The document keeps its nameplate and two lines; the clock loses its hours and keeps two heavier hands and four bulbs; the lock's keyhole grows; the robot loses its antenna and plate; the rocket's flame is one heavier tube.
-- **Mark**, under 32 (drawn at 24): the body's silhouette and the lit part as large as it goes. The document is a sheet, a navy band with a lamp and one orange line; the folder its two parts and a green lamp on a navy round; the chat a bubble and three bulbs; the clock a plate, a face, two hands as one stroke and one bulb; the lock a body and a round lamp; the gear a wheel, a hub and a lamp; the robot a helmet with two eyes over a coverall; the rocket fins, hull, nose, a lamp and a lit drop for a flame.
+- **Full**, 96 px and up: every part, every lamp with its halo, the cast shadows, the name under it. Below 160 px the fussiest parts are shed: the robot's hands, the engraving on its number plate.
+- **Small**, under 80 (drawn at 48): the body, one or two parts and the lit part, larger. No halo, no cast shadow. The document keeps its clip and lamp and two lines; the gear's green center grows; the person loses the tie and hands and the badge grows; the clock loses its hours and keeps two heavier hands and a larger starburst; the lock's keyhole grows; the robot loses its antenna and plate; the rocket's flame is one heavier tube.
+- **Mark**, under 32 (drawn at 24): the body's silhouette and the lit part as large as it goes. The document is a cream board, the clip with its lamp and one orange line; the folder its two parts and a green lamp on a navy round; the chat a bubble and three bulbs; the clock a plate, a face, two hands as one stroke and the starburst; the lock a body and a round lamp; the gear a wheel, a navy hub and a green lamp; the person a head and hair over the jacket and its badge; the robot a helmet with two eyes over a coverall; the rocket fins, hull, nose, a lamp and a lit drop for a flame.
 
 The rule the forms suggest: **the lit part is held in pixels, never under about 4 px across, and the smaller the thing, the fewer its parts.** The tilt of a body survives to 24 px and is worth keeping: it is what still says `neomod` when nothing else is left. A halo does not survive below 96 px, and a hard shadow does not either, where it reads as a smudge under the thing. The shadow wants to shrink with the thing: 6 px at 240, 2.5 at 96, none below.
 
@@ -133,12 +138,12 @@ The rule the forms suggest: **the lit part is held in pixels, never under about 
 
 **Wobble.** 0. One frame of the motion study was drawn with Tooled's value (3.0) to see: the plate's straight cuts, the helmet and the gear's teeth all bend, and the things read as soft clay, not as enamel and steel. Hardware stays true while it moves. The manner has no line, so `wobble` is the only key its `[drawing]` sets.
 
-**Rigging and motion.** A thing's moving parts are separate shapes or groups, each pivoting where it would turn: the clock's needles at the hub, the shackle at its foot, an arm at the shoulder, the flame at the engine's bell, the folder's front at its hinge. In `motion.liven` six things move by those parts and nothing else:
+**Rigging and motion.** A thing's moving parts are separate shapes or groups, each pivoting where it would turn: the clock's needles at the hub, the shackle at its foot, an arm at the shoulder, the flame at the engine's bell, the folder's front at its hinge, the gear's wheel and hub about the center. In `motion.liven` six things move by those parts and nothing else:
 
 - **A part turns about its own pivot**: the needles, the gear as one wheel, the robot's waving arm.
 - **A part slides along its own line**: the lock's shackle lifts out of the body and drops back.
 - **A part swells from where it leaves the body**: the rocket's flame flickers by its scale.
-- **A light comes on and goes out.** This is the motion the look has that `default` and Tooled do not. The clock's bulbs come on along their row, the chat's three one after another as someone typing, the lock's keyhole goes dark while the shackle is up, and the robot blinks. What gives a moving thing life here is its light, not a bent outline.
+- **A light comes on and goes out.** This is the motion the look has that `default` and Tooled do not. The clock's starburst comes on and breathes, the gear's green center glows as it turns, the chat's three one after another as someone typing, the lock's keyhole goes dark while the shackle is up, and the robot blinks. What gives a moving thing life here is its light, not a bent outline.
 
 The hard shadow follows each moving part, since a part is its own shape: the raised arm and the lifted shackle cast their own.
 
@@ -148,7 +153,7 @@ The hard shadow follows each moving part, since a part is its own shape: the rai
 
 **How do its roles load in other looks?** They do not, the same gap `default` has. `hood`, `plate`, `cream`, `maroon` and the rest are this palette's own, so `props/` here checks only with `--style` naming a `neomod` look. The spike adds nothing to the decision, roles laid under every style or a prop that names its look, which belongs to the arc that fills in `default`'s folder. One thing it does add: a `neomod` prop's halos are hex with an alpha, not roles, so a halo would not follow whatever palette the roles came from.
 
-**Does the fallback cast look wrong enough to matter?** Yes, for anything a scene shows at size. `beside.liven` puts the two side by side, and the fallback members are another manner entirely: warm tan leather with a brown outline, a light edge, stitching and drawn faces, next to cool enamels with no line and a lamp. The two robots, the fallback's and this folder's, make the point in one glance, and the baker and the cat are further still. They share only the hard shadow, which the style gives to both. The members that are closest to glyphs jar least: at 96 px the heart and the chip pass as stickers on the panel, and at mark size the difference would matter little. What the drawings suggest: a `neomod` scene can borrow a glyph from the fallback chain, but a thing or a figure shown at 96 px or more wants a `neomod` drawing, so a small `neomod` cast, at least the things a scene is most likely to name and one figure, would have to join the cast brief before the look is offered. The user decides.
+**Does the fallback cast look wrong enough to matter?** Yes, for anything a scene shows at size. `beside.liven` puts the two side by side, and the fallback members are another manner entirely: warm tan leather with a brown outline, a light edge, stitching and drawn faces, next to cool enamels with no line and a lamp. In the first round the two robots, the fallback's and this folder's, made the point in one glance, and the baker and the cat are further still. They share only the hard shadow, which the style gives to both. The members that are closest to glyphs jar least: at 96 px the heart and the chip pass as stickers on the panel, and at mark size the difference would matter little. What the drawings suggest: a `neomod` scene can borrow a glyph from the fallback chain, but a thing or a figure shown at 96 px or more wants a `neomod` drawing. **The user decided on 2026-11-25:** `neomod` is not offered until it has a small cast of its own ([B08]). In the second round the fallback robot is off the sheet, since `props/robot.toml` now stands in for it, and the kid stands beside the person and the baker: the two people of the fallback cast against this one make the same point.
 
 ## What neomod does not do
 
@@ -157,11 +162,11 @@ The hard shadow follows each moving part, since a part is its own shape: the rai
 - **No gradient ground.** A ground is one flat color. Gradients are for a lamp and its halo only.
 - **No print effects.** No grain, no overprint, no color off its register.
 - **No lettering from a sign.** No script, no letters on discs; names are engraved capitals.
-- **No drawn face.** A figure's face is hardware: lamps in a visor.
+- **No drawn face.** A robot's face is hardware, lamps in a visor; a person's face is left plain.
 - **No light on a light part.** A lamp or a tube sits on something dark, or it is not lit.
-- **No more than one lit part to a thing** (the rocket's porthole and flame are the one exception, as a flame is its own signal), and no more than a starburst or two to a sheet.
+- **No more than one lit part to a thing** (the rocket's porthole and flame are the one exception, as a flame is its own signal), and no more than one starburst to a sheet.
 - **No rectangle where a tilt will do**, and no tile under every thing: a thing has its own silhouette.
-- **No cast of its own yet.** The eight things here are the spike's; everything else comes from the fallback chain ([B08]).
+- **No cast of its own yet.** The nine things here are the spike's; everything else comes from the fallback chain until the small cast of [B08] is drawn.
 
 ## Gaps in the engine
 

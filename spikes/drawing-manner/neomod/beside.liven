@@ -1,5 +1,5 @@
 # Neomod beside the fallback cast: this folder's props next to built-in members no neomod prop stands in
-# for (laptop, cat, robot, baker, heart, dog), which a scene in this look would draw from the fallback
+# for (laptop, cat, kid, baker, heart, dog), which a scene in this look would draw from the fallback
 # chain in the Tooled manner, their colors laid under this palette. The sheet is here to answer one
 # question by eye: does the fallback cast look wrong enough beside neomod to matter?
 #
@@ -21,7 +21,7 @@ big = [
   { name = "cat", from = "fallback" },
 ]
 mid = [
-  { name = "robot", from = "fallback" },
+  { name = "kid", from = "fallback" },
   { name = "person", from = "neomod" },
   { name = "baker", from = "fallback" },
   { name = "chat", from = "neomod" },

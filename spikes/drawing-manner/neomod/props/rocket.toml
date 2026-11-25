@@ -123,20 +123,6 @@ color = { stops = [[0, "#f2b33200"], [0.34, "#f2b33200"], [0.36, "#f2b33266"], [
 at = [0, -32]
 size = 77
 
-[[shape]]
-like = "dot"
-color = "steel"
-shed_below = 160
-at = [-27, 36]
-size = 6
-
-[[shape]]
-like = "dot"
-color = "steel"
-shed_below = 160
-at = [27, 36]
-size = 6
-
 [form.small]               # fins, hull, nose, a larger porthole, the flame one heavier tube
 height = 240
 under = 80

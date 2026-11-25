@@ -1,4 +1,5 @@
-# A gear in the neomod manner: a putty wheel, a black hub and a red lamp, lit, in it.
+# A gear in the neomod manner: a putty wheel on a navy hub, and at its center a green lamp, lit, that says
+# the machine is running.
 about = "a gear"
 label = "gear"
 height = 240
@@ -15,10 +16,10 @@ color = "plate"
 kind = "disc"
 shadow = false
 
-[template.lamp]            # the red lamp, lit
+[template.lamp]            # the green lamp at the center, lit
 kind = "disc"
 shadow = false
-color = { stops = [[0, "#ffe1d8"], [0.5, "#f0453a"], [1, "#b81f24"]], radial = true }
+color = { stops = [[0, "#e9ffe9"], [0.6, "#5fd08a"], [1, "#3a8a58"]], radial = true }
 
 [[shape]]
 id = "wheel"
@@ -28,20 +29,20 @@ size = [228, 228]
 
 [[shape]]
 kind = "disc"
-color = "black"
+color = "hood"
 at = [0, 0]
 size = 100
 
-[[shape]]
+[[shape]]                  # its light, within the hub
 like = "dot"
-color = { stops = [[0, "#ff5a4a77"], [1, "#ff5a4a00"]], radial = true }
+color = { stops = [[0, "#5fd08a88"], [1, "#5fd08a00"]], radial = true }
 at = [0, 0]
-size = 98
+size = 84
 
 [[shape]]
 like = "lamp"
 at = [0, 0]
-size = 42
+size = 40
 
 [form.small]               # the wheel, a larger hub and lamp
 height = 240
@@ -56,14 +57,14 @@ size = [232, 232]
 
 [[form.small.shape]]
 like = "dot"
-color = "black"
+color = "hood"
 at = [0, 0]
 size = 112
 
 [[form.small.shape]]
 like = "lamp"
 at = [0, 0]
-size = 58
+size = 56
 
 [form.mark]                # the wheel, the hub, the lamp as large as it goes
 height = 240
@@ -78,11 +79,11 @@ size = [236, 236]
 
 [[form.mark.shape]]
 like = "dot"
-color = "black"
+color = "hood"
 at = [0, 0]
 size = 124
 
 [[form.mark.shape]]
 like = "lamp"
 at = [0, 0]
-size = 76
+size = 60

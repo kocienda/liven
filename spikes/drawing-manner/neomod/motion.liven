@@ -70,6 +70,9 @@ scale = 0.8
 at = [960, 450]
 [group.gear]
 at = [1440, 450]
+[group.gear-wheel]         # the wheel, its hub and boss turn; the pilot lamp beside the boss stays put
+at = [0, 0]
+in = "gear"
 frame = { tilt = "= 45 * t" }                      # a tooth a second
 [group.person]
 at = [480, 818]
@@ -127,16 +130,7 @@ shadow = false
 at = [110, 180]
 size = [1500, 30]
 
-# ---- chat: a maroon bubble cut as a sign's board, a spark behind its corner, three bulbs lit
-
-[[shape]]                  # the spark, enamel
-in = "chat"
-kind = "star"
-points = 4
-inner = 0.26
-color = "orange"
-at = [98, -106]
-size = [76, 76]
+# ---- chat: a maroon bubble cut as a sign's board, three bulbs lit in bezels
 
 [[shape]]
 in = "chat"
@@ -147,6 +141,14 @@ radius = 16
 color = "maroon"
 at = [0, 6]
 size = [230, 190]
+
+[[shape]]                  # the bezels
+in = "chat-dots"
+kind = "disc"
+color = "black"
+each = 3
+at = ["= -56 + i * 56", 0]
+size = 40
 
 [[shape]]                  # the bulbs, out
 in = "chat-dots"
@@ -177,16 +179,7 @@ like = "name"
 text = "chat"
 at = [1440, 972]
 
-# ---- clock: a gauge on a navy plate cut as a sign's board, a starburst behind its corner, bulbs along its top
-
-[[shape]]                  # the starburst, enamel
-in = "clock"
-kind = "star"
-points = 8
-inner = 0.36
-color = "orange"
-at = [126, -128]
-size = [96, 96]
+# ---- clock: a gauge on a navy plate cut as a sign's board, and a starburst on its corner that lights
 
 [[shape]]                  # the plate
 in = "clock"
@@ -198,59 +191,33 @@ color = "hood"
 at = [0, 0]
 size = [290, 280]
 
-[[shape]]
+[[shape]]                  # the starburst, out: its glass, dark
 in = "clock"
-like = "screw"
-at = [-94, 98]
-size = 15
-[[shape]]
-in = "clock"
-like = "slot"
-at = [-94, 98]
-[[shape]]
-in = "clock"
-like = "screw"
-at = [96, 106]
-size = 15
-[[shape]]
-in = "clock"
-like = "slot"
-at = [96, 106]
-tilt = -30
+kind = "star"
+points = 8
+inner = 0.36
+color = "#6e5220"
+at = [122, -122]
+size = [88, 88]
 
-[[shape]]                  # the bulbs, out
+[[shape]]                  # its light, which comes on and stays, breathing a little
 in = "clock"
-kind = "line"
-from = [-116, -96]
-to = [120, -124]
-stroke = "#6e5220"
-stroke_width = 9
-dash = [0.1, 23.6]
-shadow = false
+like = "dot"
+color = { stops = [[0, "#f2b33288"], [1, "#f2b33200"]], radial = true }
+at = [122, -122]
+size = 150
+frame = { opacity = "= smooth(0.3, 0.8, t) * (0.8 + 0.2 * sin(t * 270))" }
 
-[[shape]]                  # the bulbs' light
+[[shape]]                  # the starburst, lit
 in = "clock"
-kind = "line"
-from = [-116, -96]
-to = [120, -124]
-stroke = "#f2b33240"
-stroke_width = 22
-dash = [0.1, 23.6]
+kind = "star"
+points = 8
+inner = 0.36
 shadow = false
-frame = { draw = "= smooth(0.3, 1.8, t)" }         # the row comes on from its left end
-
-[[shape]]                  # the bulbs
-in = "clock"
-kind = "line"
-from = [-116, -96]
-to = [120, -124]
-stroke = "amber"
-stroke_width = 9
-core = "#fff3cf"
-core_width = 4
-dash = [0.1, 23.6]
-shadow = false
-frame = { draw = "= smooth(0.3, 1.8, t)" }
+color = { stops = [[0, "#fff3cf"], [0.45, "#f2b332"], [1, "#e58a1c"]], radial = true }
+at = [122, -122]
+size = [88, 88]
+frame = { opacity = "= smooth(0.3, 0.8, t)" }
 
 [[shape]]                  # the bezel
 in = "clock"
@@ -276,17 +243,6 @@ stroke_width = 4
 cap = "butt"
 at = [0, 18]
 size = [158, 158]
-
-[[shape]]                  # the hour gone by, enamel
-in = "clock"
-kind = "arc"
-angles = [0, 60]
-stroke = "orange"
-stroke_width = 8
-cap = "butt"
-shadow = false
-at = [0, 18]
-size = [104, 104]
 
 [[shape]]                  # the hour hand
 in = "clock-hour"
@@ -364,7 +320,7 @@ size = [13, 36]
 in = "lock"
 like = "halo"
 at = [0, 48]
-size = 110
+size = 64
 frame = { opacity = "= 1 - (smooth(0.4, 0.8, t) - smooth(2.6, 3.0, t))" }   # lit only while it is shut
 
 [[shape]]
@@ -384,32 +340,14 @@ size = [13, 36]
 frame = { opacity = "= 1 - (smooth(0.4, 0.8, t) - smooth(2.6, 3.0, t))" }
 
 [[shape]]
-in = "lock"
-like = "screw"
-at = [-68, 104]
-[[shape]]
-in = "lock"
-like = "slot"
-at = [-68, 104]
-[[shape]]
-in = "lock"
-like = "screw"
-at = [68, 104]
-[[shape]]
-in = "lock"
-like = "slot"
-at = [68, 104]
-tilt = -20
-
-[[shape]]
 like = "name"
 text = "lock"
 at = [960, 612]
 
-# ---- gear: a putty wheel that turns as one, a black hub with a red lamp in it
+# ---- gear: a putty wheel that turns on a navy hub, its center a green lamp, lit
 
 [[shape]]
-in = "gear"
+in = "gear-wheel"
 kind = "path"
 box = [220, 220]
 rule = "evenodd"
@@ -419,32 +357,32 @@ at = [0, 0]
 size = [228, 228]
 
 [[shape]]                  # the hub
-in = "gear"
+in = "gear-wheel"
 kind = "disc"
-color = "black"
+color = "hood"
 at = [0, 0]
 size = 100
 
-[[shape]]
-in = "gear"
+[[shape]]                  # its light, within the hub
+in = "gear-wheel"
 like = "dot"
-color = { stops = [[0, "#ff5a4a77"], [1, "#ff5a4a00"]], radial = true }
+color = { stops = [[0, "#5fd08a88"], [1, "#5fd08a00"]], radial = true }
 at = [0, 0]
-size = 98
+size = 84
 
-[[shape]]
-in = "gear"
+[[shape]]                  # the center, a green lamp, lit
+in = "gear-wheel"
 like = "dot"
-color = { stops = [[0, "#ffe1d8"], [0.5, "#f0453a"], [1, "#b81f24"]], radial = true }
+color = { stops = [[0, "#e9ffe9"], [0.6, "#5fd08a"], [1, "#3a8a58"]], radial = true }
 at = [0, 0]
-size = 42
+size = 40
 
 [[shape]]
 like = "name"
 text = "gear"
 at = [1440, 612]
 
-# ---- person: a robot, since the board's tech has character: a cream helmet with two lamps for eyes on a
+# ---- robot, since the board's tech has character: a cream helmet with two lamps for eyes on a
 # navy visor, a blue coverall with a number plate, steel arms that swing at the shoulder
 
 [[shape]]                  # the left arm
@@ -570,7 +508,7 @@ frame = { opacity = "= 1 - (smooth(1.9, 1.95, t) - smooth(2.1, 2.15, t))" }
 
 [[shape]]
 like = "name"
-text = "person"
+text = "robot"
 at = [480, 972]
 
 # ---- rocket: a cream hull with an orange cap for a nose, a sign's swept fins, its porthole a lit lamp, its
@@ -683,20 +621,6 @@ like = "dot"
 color = { stops = [[0, "#f2b33200"], [0.34, "#f2b33200"], [0.36, "#f2b33266"], [1, "#f2b33200"]], radial = true }
 at = [0, -8]
 size = 96
-
-[[shape]]
-in = "rocket"
-like = "dot"
-color = "steel"
-at = [-34, 78]
-size = 7
-
-[[shape]]
-in = "rocket"
-like = "dot"
-color = "steel"
-at = [34, 78]
-size = 7
 
 [[shape]]
 like = "name"
