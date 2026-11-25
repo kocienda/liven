@@ -1,0 +1,512 @@
+size = [1280, 760]
+fps = 30
+end = 10
+
+[style]
+name = "tooled"
+
+# The rigged kid of `kid.liven`, with its light edge drawn the other way: once, under the whole member, as the
+# unrigged prop draws it. The engine draws a shape's edge before the first shape of its own group, so in a rig
+# each part's edge lands on whatever is behind that part. To put every edge under the whole kid, each outline
+# that carries one is written twice: an edge carrier at the top of the file, in its part, with `edge = true`, so it
+# is the first shape of its part and its edge is drawn before anything of the kid; and the shape itself, after,
+# with no edge. Twelve outlines are written twice, and while the kid moves the carrier's wobble (seeded by its
+# own id) is not the shape's.
+
+[template.cut]                 # an outline in the prop's box
+kind = "path"
+box = [300, 480]
+stroke = "line"
+stroke_width = "line"
+size = [300, 480]
+
+[template.fine]                # detail inside an outline, and the face's lines
+kind = "path"
+box = [300, 480]
+stroke = "line"
+stroke_width = "detail"
+fill = false
+cap = "round"
+size = [300, 480]
+
+[template.tube]                # a limb: a wide cut line with paint down its middle, round at both ends
+kind = "line"
+stroke = "line"
+stroke_width = 26
+core_width = 14
+cap = "round"
+
+# ---- the rig
+
+[group.kid]
+at = [500, 400]
+scale = 1.25
+move = { at = 6.4, dur = 3.2, to = [860, 400], ease = "linear" }
+
+[group.stride]                 # the walk: one 0.8 s step, looped four times from 6.4 s
+in = "kid"
+at = [0, 0]
+clock = { mode = "loop", span = 0.8, start = 6.4, count = 4 }
+
+[group.leg-left]               # the hip, box (118, 300)
+in = "stride"
+at = [-32, 60]
+move = [
+  { at = 0, dur = 0.2, tilt = 14 },
+  { at = 0.2, dur = 0.4, tilt = -14 },
+  { at = 0.6, dur = 0.2, tilt = 0 },
+]
+
+[group.leg-right]              # box (182, 300)
+in = "stride"
+at = [32, 60]
+move = [
+  { at = 0, dur = 0.2, tilt = -14 },
+  { at = 0.2, dur = 0.4, tilt = 14 },
+  { at = 0.6, dur = 0.2, tilt = 0 },
+]
+
+[group.arm-left]               # the shoulder, box (94, 178); hangs a little out
+in = "kid"
+at = [-56, -62]
+tilt = 12
+
+[group.forearm-left]           # the elbow, 50 down the upper arm
+in = "arm-left"
+at = [0, 50]
+tilt = -6
+
+[group.arm-right]
+in = "kid"
+at = [56, -62]
+tilt = -12
+
+[group.forearm-right]
+in = "arm-right"
+at = [0, 50]
+tilt = 6
+accent = { at = 2.8, dur = 1.4, tilt = 22, wave = "swing", count = 3 }   # the wave, in the wave pose
+
+[group.head]                   # the neck, box (150, 152)
+in = "kid"
+at = [0, -88]
+accent = { at = 1.0, dur = 0.7, by = [0, 7], count = 2 }                  # a nod
+
+[group.eyes]                   # a blink every 3 s, at 2.5 s into each pass
+in = "head"
+at = [0, 0]
+clock = { mode = "loop", span = 3 }
+
+[group.lolly]                  # the socket: it stands on the right hand in every frame, whatever the pose
+in = "kid"
+at = [0, 0]
+tilt = 24
+frame = { at = "= at('hand-right')" }
+
+# ---- poses
+
+[state.wave]
+arm-right = { tilt = -135 }
+forearm-right = { tilt = -45 }
+head = { tilt = -4 }
+brows = { d = "M 118 80 L 140 77 M 160 76 L 184 73" }
+lids = { d = "M 120 98 H 141 M 161 98 H 182" }
+mouth = { d = "M 130 128 Q 150 146 170 128" }
+
+[state.hips]
+arm-left = { tilt = 55 }
+forearm-left = { tilt = -95 }
+arm-right = { tilt = -55 }
+forearm-right = { tilt = 95 }
+head = { tilt = 8 }
+brows = { d = "M 118 88 L 140 88 M 160 70 L 184 64" }
+lids = { d = "M 120 92 H 141 M 161 92 H 182" }
+mouth = { d = "M 136 136 H 150 Q 158 136 166 136" }
+
+[[go]]
+to = "wave"
+at = 2.0
+dur = 0.6
+ease = "back"
+
+[[go]]
+to = "hips"
+at = 4.4
+dur = 0.5
+
+[[go]]
+to = "rest"
+at = 5.6
+dur = 0.6
+
+# ---- edge carriers: one per outline that carries the light edge, in its part, before every shape of the kid
+
+[template.carrier]
+kind = "path"
+box = [300, 480]
+stroke = "line"
+stroke_width = "line"
+size = [300, 480]
+color = "hide"
+edge = true
+
+[[shape]]
+like = "carrier"
+id = "leg-left-edge"
+in = "leg-left"
+at = [32, -60]
+d = "M 104 296 H 132 V 422 H 104 Z"
+stroke_width = 5
+
+[[shape]]
+like = "carrier"
+id = "shoe-left-edge"
+in = "leg-left"
+at = [32, -60]
+d = "M 92 420 H 138 V 440 H 84 Q 84 424 92 420 Z"
+stroke_width = 5
+
+[[shape]]
+like = "carrier"
+id = "leg-right-edge"
+in = "leg-right"
+at = [-32, -60]
+d = "M 168 296 H 196 V 422 H 168 Z"
+stroke_width = 5
+
+[[shape]]
+like = "carrier"
+id = "shoe-right-edge"
+in = "leg-right"
+at = [-32, -60]
+d = "M 208 420 H 162 V 440 H 216 Q 216 424 208 420 Z"
+stroke_width = 5
+
+[[shape]]
+like = "tube"
+id = "sleeve-left-edge"
+in = "arm-left"
+from = [0, 0]
+to = [0, 50]
+core = "barn"
+edge = true
+
+[[shape]]
+like = "tube"
+id = "sleeve-right-edge"
+in = "arm-right"
+from = [0, 0]
+to = [0, 50]
+core = "barn"
+edge = true
+
+[[shape]]
+like = "carrier"
+id = "shorts-edge"
+in = "kid"
+at = [0, 0]
+d = "M 96 262 H 204 L 208 330 H 158 L 150 300 L 142 330 H 92 Z"
+
+[[shape]]
+like = "carrier"
+id = "shirt-edge"
+in = "kid"
+at = [0, 0]
+d = "M 108 164 H 192 C 208 164 214 174 212 188 L 204 266 H 96 L 88 188 C 86 174 92 164 108 164 Z"
+
+[[shape]]
+kind = "disc"
+id = "lolly-candy-edge"
+in = "lolly"
+at = [0, -80]
+size = 40
+color = "peony"
+stroke = "line"
+stroke_width = "line"
+edge = true
+
+[[shape]]
+like = "tube"
+id = "forearm-left-edge"
+in = "forearm-left"
+from = [0, 0]
+to = [0, 40]
+core = "hide"
+edge = true
+
+[[shape]]
+like = "tube"
+id = "forearm-right-edge"
+in = "forearm-right"
+from = [0, 0]
+to = [0, 40]
+core = "hide"
+edge = true
+
+[[shape]]
+like = "carrier"
+id = "hair-edge"
+in = "head"
+at = [0, 88]
+d = "M 100 78 C 90 10 210 10 200 78 C 190 60 170 62 160 70 C 150 56 120 56 100 78 Z M 146 24 C 142 4 162 -4 174 8 C 162 10 158 18 160 28 Z"
+
+# ---- legs, behind the shorts: each leg starts high, under the shorts, so a swing opens no gap at the hip
+
+[[shape]]
+like = "cut"
+id = "leg-left-skin"
+in = "leg-left"
+at = [32, -60]
+d = "M 104 296 H 132 V 422 H 104 Z"
+color = "hide"
+stroke_width = 5
+
+[[shape]]
+like = "cut"
+in = "leg-left"
+at = [32, -60]
+d = "M 104 392 H 132 V 422 H 104 Z"
+color = "cream"
+stroke_width = 5
+
+[[shape]]
+like = "cut"
+in = "leg-left"
+at = [32, -60]
+d = "M 92 420 H 138 V 440 H 84 Q 84 424 92 420 Z"
+color = "coal"
+stroke_width = 5
+
+[[shape]]
+like = "cut"
+id = "leg-right-skin"
+in = "leg-right"
+at = [-32, -60]
+d = "M 168 296 H 196 V 422 H 168 Z"
+color = "hide"
+stroke_width = 5
+
+[[shape]]
+like = "cut"
+in = "leg-right"
+at = [-32, -60]
+d = "M 168 392 H 196 V 422 H 168 Z"
+color = "cream"
+stroke_width = 5
+
+[[shape]]
+like = "cut"
+in = "leg-right"
+at = [-32, -60]
+d = "M 208 420 H 162 V 440 H 216 Q 216 424 208 420 Z"
+color = "coal"
+stroke_width = 5
+
+# ---- the upper arms, sleeves behind the shirt, so the shoulder's turn is hidden under it
+
+[[shape]]
+like = "tube"
+id = "sleeve-left"
+in = "arm-left"
+from = [0, 0]
+to = [0, 50]
+core = "barn"
+
+[[shape]]
+like = "tube"
+id = "sleeve-right"
+in = "arm-right"
+from = [0, 0]
+to = [0, 50]
+core = "barn"
+
+# ---- shorts, neck, shirt
+
+[[shape]]
+like = "cut"
+id = "shorts"
+in = "kid"
+at = [0, 0]
+d = "M 96 262 H 204 L 208 330 H 158 L 150 300 L 142 330 H 92 Z"
+color = "cobalt"
+
+[[shape]]
+like = "cut"
+id = "neck"
+in = "kid"
+at = [0, 0]
+d = "M 136 140 H 164 V 176 H 136 Z"
+color = "hide"
+stroke_width = 5
+
+[[shape]]
+like = "cut"
+id = "shirt"
+in = "kid"
+at = [0, 0]
+d = "M 108 164 H 192 C 208 164 214 174 212 188 L 204 266 H 96 L 88 188 C 86 174 92 164 108 164 Z"
+color = "barn"
+
+[[shape]]                      # stripes, and the collar
+like = "fine"
+id = "stripes"
+in = "kid"
+at = [0, 0]
+d = "M 90 196 H 210 M 92 220 H 208 M 94 244 H 206 M 128 165 Q 150 186 172 165"
+stroke = "cream"
+
+# ---- the lolly, between the shirt and the right forearm: scene content set among a member's parts
+
+[[shape]]
+kind = "line"
+id = "lolly-stick"
+in = "lolly"
+from = [0, 0]
+to = [0, -62]
+stroke = "line"
+stroke_width = 9
+core = "cream"
+core_width = 3
+cap = "round"
+
+[[shape]]
+kind = "disc"
+id = "lolly-candy"
+in = "lolly"
+at = [0, -80]
+size = 40
+color = "peony"
+stroke = "line"
+stroke_width = "line"
+
+[[shape]]
+like = "fine"
+in = "lolly"
+box = [40, 40]
+at = [0, -80]
+size = [40, 40]
+d = "M 20 20 C 26 16 26 10 20 9 C 12 8 9 16 11 22 C 14 30 26 31 30 24"
+
+# ---- the forearms and hands, in front of the shirt; each forearm's round end overlaps its sleeve's at the elbow
+
+[[shape]]
+like = "tube"
+id = "forearm-left-skin"
+in = "forearm-left"
+from = [0, 0]
+to = [0, 40]
+core = "hide"
+
+[[shape]]
+kind = "disc"
+id = "hand-left"
+in = "forearm-left"
+at = [0, 50]
+size = 26
+color = "hide"
+stroke = "line"
+stroke_width = 5
+
+[[shape]]
+like = "tube"
+id = "forearm-right-skin"
+in = "forearm-right"
+from = [0, 0]
+to = [0, 40]
+core = "hide"
+
+[[shape]]
+kind = "disc"
+id = "hand-right"
+in = "forearm-right"
+at = [0, 50]
+size = 26
+color = "hide"
+stroke = "line"
+stroke_width = 5
+
+# ---- head: ears, a jaw, a cowlick; every path at [0, 88], minus the neck
+
+[[shape]]
+kind = "disc"
+each = 2
+in = "head"
+color = "hide"
+stroke = "line"
+stroke_width = 5
+at = ["= -51 + i * 102", -54]
+size = 24
+
+[[shape]]
+like = "cut"
+id = "face"
+in = "head"
+at = [0, 88]
+d = "M 102 60 C 102 20 198 20 198 60 V 104 C 198 134 172 152 150 152 C 128 152 102 134 102 104 Z"
+color = "hide"
+
+[[shape]]
+like = "cut"
+id = "hair"
+in = "head"
+at = [0, 88]
+d = "M 100 78 C 90 10 210 10 200 78 C 190 60 170 62 160 70 C 150 56 120 56 100 78 Z M 146 24 C 142 4 162 -4 174 8 C 162 10 158 18 160 28 Z"
+color = "sun"
+
+[[shape]]                      # the hair's marks
+kind = "rect"
+each = 4
+in = "head"
+radius = 2
+color = "line"
+at = ["= -26 + i * 14", "= -116 + (i - 2) * (i - 2) * 2"]
+tilt = "= -40 + i * 14 + (rand(i, 5) - 0.5) * 12"
+size = [3, 13]
+
+[[shape]]                      # freckles
+kind = "disc"
+each = 6
+in = "head"
+color = "line"
+at = ["= -36 + mod(i, 3) * 8 + floor(i / 3) * 56", "= -34 + mod(i, 2) * 6"]
+size = 4
+
+[[shape]]                      # the eyes, dark for 0.14 s once a pass: the blink
+kind = "disc"
+each = 2
+id = "eye"
+in = "eyes"
+color = "line"
+at = ["= -19 + i * 40", -51]
+size = 7
+blink = { at = 2.5, off = 0.14, on = 0.36, count = 1 }
+
+# ---- the face's lines, one path each so a pose morphs them
+
+[[shape]]
+like = "fine"
+id = "lids"
+in = "head"
+at = [0, 88]
+d = "M 120 96 H 141 M 161 96 H 182"
+
+[[shape]]
+like = "fine"
+id = "brows"
+in = "head"
+at = [0, 88]
+d = "M 118 86 L 140 84 M 160 80 L 184 76"
+
+[[shape]]
+like = "fine"
+id = "nose"
+in = "head"
+at = [0, 88]
+d = "M 150 100 L 146 116 H 154"
+
+[[shape]]
+like = "fine"
+id = "mouth"
+in = "head"
+at = [0, 88]
+d = "M 134 135 H 156 Q 165 135 169 126"

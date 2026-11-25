@@ -1,0 +1,207 @@
+size = [1280, 720]
+fps = 30
+end = 7
+
+[style]
+name = "tooled"
+
+# The built-in `folder` (Sources/LivenKit/Styles/tooled/props/folder.toml) rigged by hand, twice: a back, a tab behind
+# it, and a front flap that opens at its fold, the bottom edge, leaning toward us (a two-number scale on the flap
+# group, its origin on the fold). Its inside is a slot: a use of the built-in `document`, set in the file between
+# the back and the flap, so it passes in front of the back and behind the flap as it rises and drops.
+#
+#   folder-a ─ flap-a          origin on the fold, box (120, 190)
+#            ─ sheet-a         the document's use, a group of its own
+#
+# Poses are states. A state is a picture of the whole scene, so a go to one folder's pose takes every thing any
+# state names, the other folder's parts too, to that picture: two folders in their own poses need a state for each
+# combination, `a_open` (a open, b shut), `both_open` and `b_open`, with `rest` both shut. The gesture is the
+# built-in `bounce` move on the folder as it takes the document back.
+#
+# Paths keep the prop's 240 × 190 box, whose center is the folder's origin; a path on the flap stands at minus the
+# fold, [0, -95].
+
+[template.cut]
+kind = "path"
+box = [240, 190]
+stroke = "line"
+stroke_width = "line"
+size = [240, 190]
+
+[template.tab]                 # the tab, behind the back, its foot tucked under the back's top
+kind = "path"
+box = [240, 190]
+stroke = "line"
+stroke_width = "line"
+size = [240, 190]
+at = [0, 0]
+d = "M 0 44 V 20 Q 0 0 20 0 H 88 L 114 28 V 44 Z"
+color = "hide"
+edge = true
+
+[template.back]
+kind = "path"
+box = [240, 190]
+stroke = "line"
+stroke_width = "line"
+size = [240, 190]
+at = [0, 0]
+d = "M 0 48 Q 0 28 20 28 H 220 Q 240 28 240 48 V 170 Q 240 190 220 190 H 20 Q 0 190 0 170 Z"
+color = "hide"
+edge = true
+
+[template.pocket]              # the flap's face, bare
+kind = "path"
+box = [240, 190]
+stroke = "line"
+stroke_width = "line"
+size = [240, 190]
+at = [0, -95]
+d = "M 0 84 Q 0 64 20 64 H 220 Q 240 64 240 84 V 170 Q 240 190 220 190 H 20 Q 0 190 0 170 Z"
+color = "hide"
+
+[template.stitch]
+kind = "path"
+box = [240, 190]
+stroke = "line"
+size = [240, 190]
+at = [0, -95]
+fill = false
+stroke_width = 3
+dash = [9, 8]
+cap = "round"
+d = "M 30 82 H 210 Q 220 82 220 92 V 162 Q 220 172 210 172 H 30 Q 20 172 20 162 V 92 Q 20 82 30 82 Z"
+
+[template.plate]
+kind = "path"
+box = [240, 190]
+stroke = "line"
+size = [240, 190]
+at = [0, -95]
+d = "M 84 110 H 156 V 142 H 84 Z"
+color = "cobalt"
+stroke_width = "detail"
+
+# ---- the rig, twice
+
+[group.folder-a]
+at = [400, 420]
+scale = 1.4
+accent = { move = "bounce", at = 4.35, height = 14, count = 1 }   # it takes the document back
+
+[group.flap-a]                 # the fold
+in = "folder-a"
+at = [0, 95]
+
+[group.folder-b]
+at = [880, 420]
+scale = 1.4
+accent = { move = "bounce", at = 5.75, height = 14, count = 1 }
+
+[group.flap-b]
+in = "folder-b"
+at = [0, 95]
+
+# ---- poses: every combination of two folders' two poses is a state of its own
+
+[state.a_open]
+flap-a = { scale = [1, 0.4] }
+sheet-a = { at = [0, -55] }
+
+[state.both_open]
+flap-a = { scale = [1, 0.4] }
+sheet-a = { at = [0, -55] }
+flap-b = { scale = [1, 0.4] }
+sheet-b = { at = [0, -55] }
+
+[state.b_open]
+flap-b = { scale = [1, 0.4] }
+sheet-b = { at = [0, -55] }
+
+[[go]]                         # a opens; b, which no state yet moved, stays shut
+to = "a_open"
+at = 1.0
+dur = 0.7
+stagger = 0.2
+
+[[go]]                         # b opens; a must be named open again or it would shut
+to = "both_open"
+at = 2.4
+dur = 0.7
+stagger = 0.2
+
+[[go]]                         # a shuts while b stays open
+to = "b_open"
+at = 3.6
+dur = 0.6
+stagger = 0.2
+
+[[go]]                         # b shuts
+to = "rest"
+at = 5.0
+dur = 0.6
+stagger = 0.2
+
+# ---- folder a: tab, back, the document, the flap
+
+[[shape]]
+like = "tab"
+id = "tab-a"
+in = "folder-a"
+
+[[shape]]
+like = "back"
+id = "back-a"
+in = "folder-a"
+
+[[shape]]                      # the slot's content: a use of the built-in document, between the back and the flap
+prop = "document"
+id = "sheet-a"
+in = "folder-a"
+at = [0, 35]
+size = 120
+
+[[shape]]
+like = "pocket"
+id = "pocket-a"
+in = "flap-a"
+
+[[shape]]
+like = "stitch"
+in = "flap-a"
+
+[[shape]]
+like = "plate"
+in = "flap-a"
+
+# ---- folder b
+
+[[shape]]
+like = "tab"
+id = "tab-b"
+in = "folder-b"
+
+[[shape]]
+like = "back"
+id = "back-b"
+in = "folder-b"
+
+[[shape]]
+prop = "document"
+id = "sheet-b"
+in = "folder-b"
+at = [0, 35]
+size = 120
+
+[[shape]]
+like = "pocket"
+id = "pocket-b"
+in = "flap-b"
+
+[[shape]]
+like = "stitch"
+in = "flap-b"
+
+[[shape]]
+like = "plate"
+in = "flap-b"

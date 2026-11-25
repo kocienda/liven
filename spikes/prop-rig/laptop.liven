@@ -1,0 +1,303 @@
+size = [1280, 720]
+fps = 30
+end = 7
+
+
+# The built-in `laptop` (Sources/LivenKit/Styles/tooled/props/laptop.toml) rigged twice by hand: a base, and a lid on a
+# hinge whose screen is a slot. Seen from the front, a lid closing is the lid foreshortened about its hinge, through
+# edge-on, and then its back lying over the keys: a two-number `scale` on the lid group, from [1, 1] to [1, -0.36].
+#
+#   laptop ─ keys (a loop clock: the typing)                 the base, its keys
+#          ─ lid ─ slot (clipped to `screen`) ─ ball-track   origin at the hinge; the slot at the screen's center
+#
+# The left laptop is posed by states, `open` and `closed`, reached by `[[go]]`. The flip at edge-on cannot be one
+# go: a state blends every value across its move, so the lid's back would fade in while the screen still faces us.
+# So a close is two gos, to `shutting` (edge-on, back hidden) and then `closed`, and an open is two more, through
+# `opening` (edge-on, back shown). The right laptop is the same rig with no state at all: one number, `open` in
+# the `bingo` block, from 1 to 0 and back, sets the lid's scale and switches its back on at the crossing.
+#
+# Every path keeps the prop's 260 × 260 box, whose center is the laptop's origin; a path in the lid stands at minus
+# the hinge, [0, -38].
+
+bingo = """
+# The dial: how far the right laptop's lid is open, 1 open and 0 shut, closing from 3.0 s and opening from 4.6 s.
+let open = 1 - ease('in-out-cubic', clamp((t - 3.0) / 0.6, 0, 1)) + ease('in-out-cubic', clamp((t - 4.6) / 0.6, 0, 1))
+# The lid's height as a share of itself: 1 open, -0.36 shut, its back lying over the keys.
+let lid_y = mix(-0.36, 1, open)
+"""
+
+[style]
+name = "tooled"
+
+[template.cut]
+kind = "path"
+box = [260, 260]
+stroke = "line"
+stroke_width = "line"
+size = [260, 260]
+
+[template.key]                 # one struck key; it flashes cream when it is typed
+kind = "rect"
+each = 18
+radius = 2
+color = "line"
+at = ["= -80 + mod(i, 9) * 20", "= 50 + floor(i / 9) * 14 + (rand(i, 1) - 0.5) * 2"]
+tilt = "= (rand(i, 2) - 0.5) * 12"
+size = [12, 5]
+accent = { at = "= rand(i, 7) * 0.45", dur = 0.15, color = "cream", by = [0, 1.5] }
+
+[template.star]
+kind = "path"
+box = [60, 60]
+d = "M 30 0 L 37 23 L 60 30 L 37 37 L 30 60 L 23 37 L 0 30 L 23 23 Z"
+color = "sun"
+stroke = "line"
+stroke_width = "detail"
+
+[template.typed]               # the line the slot shows
+kind = "text"
+text = "hello, world"
+font = "IBMPlexMono-Bold"
+color = "cream"
+shadow = false
+at = [-6, -22]
+size = [128, 16]
+type = { at = 0.8, dur = 1.2 }
+
+[template.ball]                # a thing that moves on the screen, through the close
+kind = "disc"
+color = "sun"
+stroke = "line"
+stroke_width = "detail"
+at = [-56, 22]
+size = 16
+move = { at = 0, dur = 1, to = [56, 22], ease = "in-out-quad" }
+
+# ================================================================ the left laptop, posed by states
+
+[group.laptop]
+at = [340, 400]
+scale = 1.7
+
+[group.keys]
+in = "laptop"
+at = [0, 0]
+clock = { mode = "loop", span = 0.6, start = 0.8, count = 2 }
+
+[group.lid]                    # the hinge, box (130, 168)
+in = "laptop"
+at = [0, 38]
+
+[group.slot]                   # the screen's center, box (130, 105); everything in it is clipped to the screen
+in = "lid"
+at = [0, -63]
+clip = "screen"
+
+[group.ball-track]
+in = "slot"
+at = [0, 0]
+clock = { mode = "ping-pong", span = 1, start = 0.4 }
+
+[state.open]
+lid = { scale = [1, 1] }
+
+[state.shutting]
+lid = { scale = [1, 0.02] }
+
+[state.closed]
+lid = { scale = [1, -0.36] }
+lid-back = { opacity = 1 }
+lid-back-star = { opacity = 1 }
+
+[state.opening]
+lid = { scale = [1, 0.02] }
+lid-back = { opacity = 1 }
+lid-back-star = { opacity = 1 }
+
+[[go]]
+to = "shutting"
+at = 3.0
+dur = 0.3
+ease = "in-quad"
+
+[[go]]
+to = "closed"
+at = 3.3
+dur = 0.3
+ease = "out-quad"
+
+[[go]]
+to = "opening"
+at = 4.6
+dur = 0.3
+ease = "in-quad"
+
+[[go]]
+to = "open"
+at = 4.9
+dur = 0.3
+ease = "out-quad"
+
+[[shape]]                      # the base
+like = "cut"
+id = "base"
+in = "laptop"
+at = [0, 0]
+d = "M 10 168 H 250 L 240 206 Q 238 214 228 214 H 32 Q 22 214 20 206 Z"
+color = "hide"
+edge = true
+
+[[shape]]
+like = "key"
+id = "key"
+in = "keys"
+
+[[shape]]                      # the lid's case, bare
+like = "cut"
+id = "case"
+in = "lid"
+at = [0, -38]
+d = "M 44 40 H 216 Q 228 40 228 52 V 168 H 32 V 52 Q 32 40 44 40 Z"
+color = "hide"
+edge = true
+
+[[shape]]                      # the screen: painted, and the slot's outline
+like = "cut"
+id = "screen"
+in = "lid"
+at = [0, -38]
+d = "M 48 56 H 212 V 154 H 48 Z"
+color = "cobalt"
+stroke_width = "detail"
+
+[[shape]]
+like = "typed"
+id = "typed"
+in = "slot"
+
+[[shape]]                      # the cursor after the line
+kind = "rect"
+id = "cursor"
+in = "slot"
+color = "cream"
+shadow = false
+at = [64, -22]
+size = [7, 14]
+blink = { at = 2.0, off = 0.35, on = 0.35, count = 12 }
+
+[[shape]]
+like = "ball"
+id = "ball"
+in = "ball-track"
+
+[[shape]]                      # the lid's back, over the keys when the lid is shut
+like = "cut"
+id = "lid-back"
+in = "lid"
+at = [0, -38]
+d = "M 44 40 H 216 Q 228 40 228 52 V 168 H 32 V 52 Q 32 40 44 40 Z"
+color = "hide"
+opacity = 0
+
+[[shape]]
+like = "star"
+id = "lid-back-star"
+in = "lid"
+at = [0, -64]
+size = [56, 56]
+opacity = 0
+
+# ================================================================ the right laptop, the same rig on one dial
+
+[group.laptop-dial]
+at = [940, 400]
+scale = 1.7
+
+[group.keys-dial]
+in = "laptop-dial"
+at = [0, 0]
+clock = { mode = "loop", span = 0.6, start = 0.8, count = 2 }
+
+[group.lid-dial]
+in = "laptop-dial"
+at = [0, 38]
+frame = { scale = "= [1, lid_y]" }
+
+[group.slot-dial]
+in = "lid-dial"
+at = [0, -63]
+clip = "screen-dial"
+
+[group.ball-track-dial]
+in = "slot-dial"
+at = [0, 0]
+clock = { mode = "ping-pong", span = 1, start = 0.4 }
+
+[[shape]]
+like = "cut"
+id = "base-dial"
+in = "laptop-dial"
+at = [0, 0]
+d = "M 10 168 H 250 L 240 206 Q 238 214 228 214 H 32 Q 22 214 20 206 Z"
+color = "hide"
+edge = true
+
+[[shape]]
+like = "key"
+id = "key-dial"
+in = "keys-dial"
+
+[[shape]]
+like = "cut"
+id = "case-dial"
+in = "lid-dial"
+at = [0, -38]
+d = "M 44 40 H 216 Q 228 40 228 52 V 168 H 32 V 52 Q 32 40 44 40 Z"
+color = "hide"
+edge = true
+
+[[shape]]
+like = "cut"
+id = "screen-dial"
+in = "lid-dial"
+at = [0, -38]
+d = "M 48 56 H 212 V 154 H 48 Z"
+color = "cobalt"
+stroke_width = "detail"
+
+[[shape]]
+like = "typed"
+id = "typed-dial"
+in = "slot-dial"
+
+[[shape]]
+kind = "rect"
+id = "cursor-dial"
+in = "slot-dial"
+color = "cream"
+shadow = false
+at = [64, -22]
+size = [7, 14]
+blink = { at = 2.0, off = 0.35, on = 0.35, count = 12 }
+
+[[shape]]
+like = "ball"
+id = "ball-dial"
+in = "ball-track-dial"
+
+[[shape]]
+like = "cut"
+id = "lid-back-dial"
+in = "lid-dial"
+at = [0, -38]
+d = "M 44 40 H 216 Q 228 40 228 52 V 168 H 32 V 52 Q 32 40 44 40 Z"
+color = "hide"
+frame = { opacity = "= if lid_y < 0 then 1 else 0" }
+
+[[shape]]
+like = "star"
+id = "lid-back-star-dial"
+in = "lid-dial"
+at = [0, -64]
+size = [56, 56]
+frame = { opacity = "= if lid_y < 0 then 1 else 0" }
