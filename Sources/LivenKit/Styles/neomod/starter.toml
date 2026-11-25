@@ -1,0 +1,119 @@
+# A starter in the neomod manner (docs/neomod.md): a plate, one small thing drawn every way the manner draws, to be
+# drawn over. Keep the ways the member needs and cut the rest, and once the member is drawn, rewrite this comment
+# and those beside the shapes to say what it is. Build it of a few solid enamel parts on a body cut on a tilt, no
+# line, each part told by its own color and the look's hard shadow, with one part lit and that part on something
+# darker than it; draw nothing for its own sake, and give every part that moves a shape of its own. Draw the full
+# form first, check it on neomod's ground at the size it is used, and keep the `[form.small]` and `[form.mark]`
+# only when the member is used that small, each drawn in these 240 units with no halo and no cast shadow.
+
+about = "{{name}}: a new member in the neomod manner, a starter to draw over"
+label = "{{name}}"
+height = 240               # its drawn height, in its own px: a use's `size` scales it from this
+lines = "scale"            # no line to follow, but a corner's radius follows the use's size only with this
+
+[params]
+
+[template.plate]           # the body, cut on a tilt as a sign's board is: no rectangle where a tilt will do
+kind = "path"
+box = [200, 150]
+d = "M 0 14 L 200 0 L 192 150 L 8 144 Z"
+radius = 12
+color = "plate"
+
+[template.pad]             # the dark part the lamp sits on, since a light reads only against something darker
+kind = "rect"
+radius = 10
+color = "hood"
+tilt = -4
+
+[template.lamp]            # the one lit part: a disc of a radial gradient, a hot center in its color
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = true }
+
+[template.halo]            # the lamp's halo, close to it, ending clear
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#f2b33266"], [1, "#f2b33200"]], radial = true }
+
+[template.lever]           # a part that moves, its own shape, pivoting at its foot
+kind = "rect"
+radius = 8
+color = "steel"
+
+[[shape]]                  # the lever, its foot behind the plate's top edge, turning there
+id = "lever"
+like = "lever"
+at = [-56, -54]          # with a bottom pivot, `at` is the foot
+size = [18, 64]
+pivot = "bottom"
+
+[[shape]]
+id = "plate"
+like = "plate"
+at = [0, 0]
+size = [200, 150]
+
+[[shape]]
+id = "pad"
+like = "pad"
+at = [40, -6]
+size = [76, 76]
+
+[[shape]]
+id = "halo"
+like = "halo"
+at = [40, -6]
+size = 74
+
+[[shape]]
+id = "lamp"
+like = "lamp"
+at = [40, -6]
+size = 36
+
+[[shape]]                  # an engraved line, flat enamel, no light
+id = "line"
+kind = "rect"
+shadow = false
+radius = 5
+color = "hood"
+tilt = -4
+at = [-46, 40]
+size = [64, 10]
+
+[form.small]               # the plate, the pad and a larger lamp: no lever, no line, no halo, no cast shadow
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "plate"
+shadow = false
+at = [0, 0]
+size = [200, 150]
+
+[[form.small.shape]]
+like = "pad"
+shadow = false
+at = [36, -4]
+size = [96, 96]
+
+[[form.small.shape]]
+like = "lamp"
+at = [36, -4]
+size = 56
+
+[form.mark]                # the plate's silhouette and the lamp as large as it goes
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "plate"
+shadow = false
+at = [0, 0]
+size = [200, 150]
+
+[[form.mark.shape]]
+like = "lamp"
+at = [30, -4]
+size = 84

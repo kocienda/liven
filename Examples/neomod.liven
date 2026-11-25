@@ -1,0 +1,101 @@
+# The neomod manner from three of its cast: the lock, the clock and the robot at 240, 48 and 24 px, on the
+# slate ground. At 240 each is its full form, solid enamel parts with one hard shadow straight down and its
+# name under it; at 48 the small form, the body, a part or two and a larger lamp, with no cast shadow; at 24
+# the mark, the silhouette and the lit part as large as it goes. And one light comes on: a pilot lamp on its
+# dark pad, its glass dark, then lit with its halo over the first second (docs/neomod.md).
+#
+# The three are chosen from the nine that no prop beside this file shadows: `props/` here holds Default's
+# rocket and gear, which a use would draw in place of Neomod's.
+
+size = [1920, 1080]
+fps = 30
+end = 2
+
+[style]
+name = "neomod"
+
+[[shape]]
+prop = "lock"
+at = [360, 500]
+size = 240
+label = true
+
+[[shape]]
+prop = "clock"
+at = [720, 500]
+size = 240
+label = true
+
+[[shape]]
+prop = "robot"
+at = [1080, 500]
+size = 240
+label = true
+
+[[shape]]
+prop = "lock"
+at = [1440, 380]
+size = 48
+
+[[shape]]
+prop = "lock"
+at = [1580, 380]
+size = 24
+
+[[shape]]
+prop = "clock"
+at = [1440, 500]
+size = 48
+
+[[shape]]
+prop = "clock"
+at = [1580, 500]
+size = 24
+
+[[shape]]
+prop = "robot"
+at = [1440, 620]
+size = 48
+
+[[shape]]
+prop = "robot"
+at = [1580, 620]
+size = 24
+
+# The pilot lamp: a pad darker than the light, the glass dark while it is out, and the lamp and its halo
+# over it, coming on between 0.4 and 1 s.
+
+[[shape]]
+id = "pad"
+kind = "rect"
+color = "hood"
+radius = 10
+tilt = -4
+at = [960, 870]
+size = [76, 76]
+
+[[shape]]
+id = "glass"
+kind = "disc"
+shadow = false
+color = "#6e5220"
+at = [960, 870]
+size = 36
+
+[[shape]]
+id = "halo"
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#f2b33277"], [1, "#f2b33200"]], radial = true }
+at = [960, 870]
+size = 74
+frame = { opacity = "= smooth(0.4, 1.0, t)" }
+
+[[shape]]
+id = "lamp"
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = true }
+at = [960, 870]
+size = 36
+frame = { opacity = "= smooth(0.4, 1.0, t)" }

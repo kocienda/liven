@@ -1,0 +1,66 @@
+# neomod — Neomod's one look: the slate blue enamel of a 1950s console panel for its one flat ground, with every
+# thing standing on it as hardware does, cream and putty plates, black bezels and bright caps, each part casting
+# one hard shadow straight down, no line, and one part of each thing lit. Titles in IBM Plex Sans Condensed Bold.
+# It has no twin. The manner it draws in is `manner.md` beside it.
+
+[ground]
+color = "#5f7b86"
+pattern = "plain"
+
+# Neomod's palette (`manner.md`, "The palette"): a few enamels for bodies, caps in small parts, the lights, the
+# boards of a sign, `letter` for the engraved names and one warm skin. The shared roles every scene names are
+# mapped onto the enamels. A lamp's gradient and a halo are written in hex where they are drawn, not as roles.
+[palette]
+panel = "#5f7b86"          # the slate blue enamel, the ground's own color; never painted with by name
+hood = "#283846"           # dark navy: a board, a nameplate, fins, whatever a lamp sits on
+plate = "#d9d2bd"          # putty: a faceplate, a board, a folder's front, a gear
+cream = "#f7ecd7"          # the light enamel: a sheet, a dial's face, a hull, a helmet
+steel = "#8d8e88"          # bare metal: a shackle, an arm
+black = "#1d1b18"          # a bezel, a hub, a hand, a clip
+brass = "#c9a24a"          # a hub, a terminal
+orange = "#f89a2b"         # a cap: a nose, a last line, a needle
+red = "#e2262c"            # a cap: a needle, an antenna's tip
+amber = "#f2b332"          # light: a lamp, a bulb
+yellow = "#e9c531"         # a cap
+green = "#3a8a58"          # light: a lit button, a lamp
+navy = "#2b3f63"           # a second dark navy
+maroon = "#4b1a38"         # a second board color, for a thing whose body is a sign; a jacket
+pink = "#ff5d86"           # light: a tube
+turquoise = "#3fd0c2"      # light: a tube
+blue = "#1f5f9c"           # a second board color
+letter = "#f4efe2"         # names and titles, engraved white
+skin = "#d99a6c"           # a person's skin, one warm tone
+white = "#f7ecd7"          # the shared roles, mapped onto cream, steel and black
+gray = "#8d8e88"
+ink = "#1d1b18"
+
+[shadow]                   # one hard cast shadow, straight down 6 px at 240, no blur
+dy = -6
+blur = 0
+alpha = 0.28
+
+[type]
+font = "IBMPlexSansCond-Bold"
+
+# The manner draws no line and no light edge, so only its height and its wobble are written: hardware stays true
+# moving and at rest (`manner.md`, "Wobble").
+[drawing]
+height = 240.0
+wobble = 0.0
+
+# A use's label: its prop's `label` word in capitals, tracked 240, in `letter`, left out below 96 px, its type
+# 19 px tall at 240 px and up and 10 px at 96, read linearly between. It is set in the style's one face and casts
+# the style's shadow (`manner.md`, "Known gaps in the engine").
+[label]
+case = "upper"
+tracking = 240
+color = "letter"
+least = 96
+
+[[label.size]]
+height = 240
+type = 19
+
+[[label.size]]
+height = 96
+type = 10

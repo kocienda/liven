@@ -132,6 +132,7 @@ final class LibraryTests: XCTestCase {
         XCTAssertEqual(library.props, [])
         XCTAssertEqual(library.templates, [])
         XCTAssertEqual(library.styles, [StyleChoice(name: "default", title: "default · built-in", file: nil),
+                                        StyleChoice(name: "neomod", title: "neomod · built-in", file: nil),
                                         StyleChoice(name: "tooled", title: "tooled · built-in", file: nil)])
         XCTAssertEqual(Library.props(of: scene), [])
         XCTAssertFalse(exists(library.folder))
@@ -159,7 +160,7 @@ final class LibraryTests: XCTestCase {
 
         try write("[ground]\npattern = \"plain\"\n", to: styles.appendingPathComponent("chalk.toml"))
         try write("[ground]\npattern = \"wavy\"\n", to: styles.appendingPathComponent("broken.toml"))
-        XCTAssertEqual(library.styles.map(\.title), ["default · built-in", "tooled · built-in", "chalk"])
+        XCTAssertEqual(library.styles.map(\.title), ["default · built-in", "neomod · built-in", "tooled · built-in", "chalk"])
 
         try FileManager.default.createDirectory(at: templates, withIntermediateDirectories: true)
         try FileManager.default.copyItem(at: package.appendingPathComponent("Examples/hello.toml"), to: templates.appendingPathComponent("hello.toml"))

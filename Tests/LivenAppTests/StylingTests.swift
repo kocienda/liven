@@ -58,16 +58,17 @@ final class StylingTests: XCTestCase {
     // MARK: Choosing
 
     func testTheStylesAFolderOffers() throws {
-        let looks = ["default · built-in", "tooled · built-in"]
+        let looks = ["default · built-in", "neomod · built-in", "tooled · built-in"]
         XCTAssertEqual(Styling.choices(in: nil), [StyleChoice(name: "default", title: "default · built-in", file: nil),
+                                                  StyleChoice(name: "neomod", title: "neomod · built-in", file: nil),
                                                   StyleChoice(name: "tooled", title: "tooled · built-in", file: nil)])
         XCTAssertEqual(Styling.choices(in: scratch.appendingPathComponent("none")).map(\.title), looks)
         // The engine's fallback is offered as built in only to a scene that names it or is drawn in it.
         XCTAssertEqual(Styling.choices(in: nil, current: "tug").map(\.title), looks + ["tug · built-in"])
         // A former name is never offered, even to a scene that names it.
-        XCTAssertEqual(Styling.choices(in: nil, current: "liven").map(\.name), ["default", "tooled"])
-        XCTAssertEqual(Styling.choices(in: nil, current: "tooled-night").map(\.name), ["default", "tooled"])
-        XCTAssertEqual(Styling.builtIn(), ["default", "tooled"])
+        XCTAssertEqual(Styling.choices(in: nil, current: "liven").map(\.name), ["default", "neomod", "tooled"])
+        XCTAssertEqual(Styling.choices(in: nil, current: "tooled-night").map(\.name), ["default", "neomod", "tooled"])
+        XCTAssertEqual(Styling.builtIn(), ["default", "neomod", "tooled"])
 
         let styles = scratch.appendingPathComponent("styles")
         let paperFile = try write(try original(paper), "styles/paper.toml")
@@ -77,12 +78,12 @@ final class StylingTests: XCTestCase {
         try write("notes", "styles/readme.txt")
         let offered = Styling.choices(in: styles)
         XCTAssertEqual(offered.map(\.title), looks + ["Flat", "paper"])
-        XCTAssertEqual(offered.map(\.name), ["default", "tooled", "Flat", "paper"])
+        XCTAssertEqual(offered.map(\.name), ["default", "neomod", "tooled", "Flat", "paper"])
         XCTAssertEqual(offered.last?.file?.path, paperFile.path)
         XCTAssertNil(offered.first?.file)
 
         // With a `tug.toml`, as an installed preset leaves, the folder's own is offered, to every scene, and only
-        // `default` and Tooled's one are called built-in.
+        // `default`, Neomod's one and Tooled's one are called built-in.
         try write("[shadow]\nblur = 31\n", "styles/tug.toml")
         XCTAssertEqual(Styling.choices(in: styles).map(\.title), looks + ["Flat", "paper", "tug"])
         XCTAssertEqual(Styling.choices(in: styles, current: "tug").map(\.title), looks + ["Flat", "paper", "tug"])

@@ -181,7 +181,7 @@ from, and why `--style paper` redraws any scene in another look.
 second one. Every key is optional: one left out takes the value built into
 the package, which is the `tug` look.
 
-Four looks are built in. `tug` is the Shorts' look and the one a scene that
+Five looks are built in. `tug` is the Shorts' look and the one a scene that
 names no style gets, so their frames stay as posted. `default` is the app's
 own and the look New writes: a cool light gray ground, `#dde1e6`, ruled
 faintly at 60 px in `#cdd2d9`, a palette of three neutrals (`paper`,
@@ -209,10 +209,21 @@ had a night look, `tooled-night`, first `carved-night`; a scene that still
 names any of the three draws in `tooled`, unless the styles folder has a
 file of the old name.
 
-`default`, `liven` and Tooled are style folders (below, "Style folders")
+`neomod` is Neomod (`docs/neomod.md`), in its one look: the slate blue
+enamel of a 1950s console panel, `#5f7b86`, plain, on which every thing
+stands as hardware does, a few solid enamel parts on a body cut on a tilt,
+no line, one hard shadow straight down (`dy = -6`, no blur) and one part of
+each thing lit. It carries the manner's palette (`panel`, `hood`, `plate`,
+`cream`, `steel`, `black`, `brass`, the caps, the lights and `letter`, with
+`white`, `gray` and `ink` mapped onto cream, steel and black), wobble 0, IBM
+Plex Sans Condensed Bold and an engraved label, and names no `twin`.
+
+`default`, `liven`, Neomod and Tooled are style folders (below, "Style folders")
 carried in the engine: `default/` holds its one look, its manner
 (`manner.md`, a copy of `docs/default.md`, and `manner.toml`) and its
 `starter.toml`, and no cast yet; `liven/` holds the old look alone, withheld;
+`neomod/` holds Neomod's one look, its manner, its starter and a cast of its
+own;
 and `tooled/` holds Tooled's one look, its manner and the built-in cast.
 `tug` is the engine's own values and is no folder.
 
@@ -383,7 +394,11 @@ the cast the engine falls back to: `default`'s, then `tooled`'s, the first
 that has the name. Today `default/` has no `props/`, so a scene in any
 style draws the built-in props from `tooled/`; a style folder's own member
 of a name is drawn in its place, and switching the scene's style switches
-the cast it draws from. Shared is not read by the engine: a member of
+the cast it draws from. `neomod/` has a cast of its own, nine members
+(`document`, `folder`, `chat`, `clock`, `lock`, `gear`, `person`, `robot`,
+`rocket`), which a scene in `neomod` draws in place of Tooled's of those
+names; it is not in the chain, so no other style draws them, and a scene in
+`neomod` draws Tooled's members for every other name. Shared is not read by the engine: a member of
 Shared is taken beside the scene first (`liven take`, "Insert in Scene"),
 as before. A style that shares the built-in cast's names is drop-in for it,
 so its members should take the same params.
@@ -3350,7 +3365,8 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     file's other rate shown as one more item marked as the file's, so opening
     a file never changes it), `end` with the
     scene's length under it, the style as a pop-up of the styles folder's
-    styles (`default · built-in` and `tooled · built-in` first, each where
+    styles (`default · built-in`, `neomod · built-in` and `tooled · built-in`
+    first, each where
     the folder has no file of that
     name, then each look of every style folder in it; `liven`, the old
     `default`, is never listed, and the engine's own

@@ -1,0 +1,143 @@
+# Neomod: Liven's mid-century manner
+
+Neomod is a riff on the hardware of the 1950s and 1960s: the control panel of a console, enameled and screwed down, in the shapes of a roadside sign, with one part of each thing lit. It is optimistic, solid and a little showy. Beside the other two manners it is plainly a third: Tooled is a line on the ground, Default is flat pieces parted by gaps, and Neomod is solid parts with weight and a light. It is a mood, never a copy: it takes the period's register and no sign's lettering, no designer's or studio's drawings, characters or marks, and nothing that reads as a film's or a studio's own.
+
+Neomod is in the product as the style folder `neomod/` the engine carries (`docs/liven.md`, "Style folders"): its one look `neomod`, this text as its `manner.md`, its `manner.toml`, its `starter.toml`, the plate New Prop… writes in a scene in it, and in its `props/` a small cast of its own: `document`, `folder`, `chat`, `clock`, `lock`, `gear`, `person`, `robot` and `rocket`, each with its full, small and mark forms. A scene in `neomod` draws these for those names and the fallback chain's members, which are Default's and Tooled's, for every other; a new member is drawn in this manner from the rules here, and the assistant is sent this text for a scene in `neomod`. The drawings the manner was settled on are kept as reference in `spikes/drawing-manner/neomod/`: `sheet.liven` (the nine things at 240 px), `sizes.liven` (each in its three forms), `motion.liven` (six things moving by their own parts), `tries.liven`, `beside.liven` and their props. Nothing in Liven reads from the spike; the rules are all here.
+
+## The rules
+
+1. **A thing is a few solid parts fixed onto a body.** Each part is a simple solid in its own enamel: a plate, a disc, a rounded bar, a cap. Simplify to the parts that say what the thing is.
+2. **A body is cut on a tilt.** The main part of a thing, a sheet, a folder's front, a bubble, a plate, a lock's body, has a top edge that falls or rises a few degrees and sides that lean, as a sign's board does, with its corners rounded 10 to 16 px at 240. Nothing that could be a rectangle is one. Round things stay round.
+3. **No line.** A part is told from the part under it by its own color and by the hard shadow it casts. The only line in the manner is a tube of light.
+4. **One part of a thing is lit.** It is the thing's signal, the part that says what it is for or that it is on: a document's lamp on its clip, a folder's green button, a chat's three bulbs, a clock's starburst, a lock's keyhole, a gear's green center, a person's badge, a robot's eyes, a rocket's porthole and flame. A flame is the one second light allowed, since a flame is its own signal.
+5. **A light reads only against something darker than it.** A lamp or a tube sits on a dark part of its own thing, a navy plate, a black bezel or a clip. Where a body is light, its lamp stands on a small `hood` plate of its own. A light on a light part is not lit; it is drawn as flat enamel instead.
+6. **Hardware only where it does something.** A lamp sits in a black bezel or on a clip, and a dial has its bezel: that is the panel's share of a thing. No screw, rivet or row of bulbs is added as texture, and a halo stays close to its lamp. Nothing is drawn for its own sake.
+7. **A starburst, lit, at most one to a sheet.** Where one is drawn it is part of the thing's shape and is its lit part, as the clock's stands on its plate's dark corner; it is never an ornament added beside a thing.
+8. **True moving and at rest.** The style's wobble is 0. Enamel and steel stay true while they move; a bent outline would read as soft clay.
+9. **A moving part is a shape of its own.** Anything that moves is its own shape with its pivot where it turns, with an `id` that names it (see "Rigging").
+
+## The palette
+
+A few enamels for bodies, and color in small parts.
+
+| Name | Value | Used for |
+|---|---|---|
+| `panel` | `#5f7b86` | the slate blue enamel of the ground; a drawing never paints with it |
+| `cream` | `#f7ecd7` | the light enamel: a sheet, a dial's face, a hull, a helmet |
+| `plate` | `#d9d2bd` | putty: a faceplate, a board, a folder's front, a gear |
+| `steel` | `#8d8e88` | bare metal: a shackle, an arm |
+| `hood` | `#283846` | dark navy: a board, a nameplate, fins, whatever a lamp sits on |
+| `black` | `#1d1b18` | a bezel, a hub, a hand, a clip |
+| `brass` | `#c9a24a` | a hub, a terminal |
+| `maroon` | `#4b1a38` | a second board color, for a thing whose body is a sign; a jacket |
+| `blue` | `#1f5f9c` | a second board color, for a thing whose body is a sign |
+| `navy` | `#2b3f63` | a second dark navy |
+| `orange` | `#f89a2b` | a cap: a nose, a last line, a needle |
+| `red` | `#e2262c` | a cap: a needle, an antenna's tip |
+| `yellow` | `#e9c531` | a cap |
+| `amber` | `#f2b332` | light: a lamp, a bulb |
+| `green` | `#3a8a58` | light: a lit button, a lamp |
+| `pink` | `#ff5d86` | light: a tube |
+| `turquoise` | `#3fd0c2` | light: a tube |
+| `letter` | `#f4efe2` | names and titles, engraved white |
+| `skin` | `#d99a6c` | a person's skin, one warm tone |
+| `white` | `#f7ecd7` | the shared role, mapped onto `cream` |
+| `gray` | `#8d8e88` | the shared role, mapped onto `steel` |
+| `ink` | `#1d1b18` | the shared role, mapped onto `black` |
+
+A light's gradient and its halo are written as hex, not as roles (see "Light" and "Known gaps in the engine"). The shared roles every scene names are mapped onto the enamels, so a scene written for another look still draws in this one.
+
+## One ground and its shadow
+
+Neomod has one look, the built-in style `neomod`: a plain slate blue enamel ground, `#5f7b86`, the panel itself, one flat color with no pattern. It has no twin, so there is nothing to switch to.
+
+The look casts one hard shadow, straight down 6 px at 240 with no blur, at alpha 0.28 (`[shadow]` with `dy = -6`, `blur = 0` and `alpha = 0.28`). Every solid part throws it, and a part that moves throws its own as it moves.
+
+The ground is a middle tone, so a lamp does not show as light against it: that is why a lit part always sits on a dark part of its own thing.
+
+## Light
+
+Light is the manner's one effect, and every kind is made from a stroke's `core`, clear colors and radial gradients.
+
+- **A lamp** is a `disc` of a radial gradient, a hot near-white center in its color: amber is `{ stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = true }`, green `{ stops = [[0, "#e9ffe9"], [0.6, "#5fd08a"], [1, "#3a8a58"]], radial = true }`. Its halo is a larger disc of a radial gradient that ends clear, `{ stops = [[0, "#f2b33266"], [1, "#f2b33200"]], radial = true }`, and both say `shadow = false`.
+- **A tube** is one stroke with a `core`: the color, and a narrower near-white line down it (`#fff0f4` in pink, `#fff3cf` in amber). Its halo is the same outline drawn again under it, wider and nearly clear (`#rrggbbaa`), once or twice.
+- **A lit shape** is any outline painted with a lamp's radial gradient, as the clock's starburst is, over a halo disc.
+- **A row of bulbs** is a line dashed into dots (`dash = [0.1, gap]` with round caps), with a `core` for each bulb's hot center and a wider dotted line under it for the halo. It is a light, never texture, and is drawn only where it is a thing's one lit part.
+- **A lamp that is out is still there.** Its glass is drawn dark where the lit lamp was, `#6e5220` for amber, and the lamp and its halo stand over it.
+
+## Shapes
+
+- **A body is a `path` cut on a tilt**, its corners rounded by `radius`, standing on a board or plate of the same cut where the thing has one: a document is a cream sheet clipped to a putty board, a folder's front is cut on a bold tilt over its back, a chat is a tilted bubble.
+- **A dial has its bezel**, a black ring round a cream face; hands are black, a needle may be a cap color.
+- **Two figures.** A person is a console operator of the period: a maroon jacket cut wide at the shoulder, a cream shirt's V and a black tie, navy slacks, hair in one swept piece, skin in one warm tone, no drawn face, and a lit badge. A robot is a cream helmet with two lamps for eyes in a navy visor, a coverall with a number plate, steel arms, and no skin. A robot's face is hardware; a person's face is left plain.
+
+## Faces
+
+Titles are set in IBM Plex Sans Condensed Bold, the style's face (`[type] font = "IBMPlexSansCond-Bold"`), for the signs' block capitals. Names under things are small engraved capitals, white, widely spaced: IBM Plex Sans Medium capitals tracked 240 where a scene sets them as its own text.
+
+## Sizes
+
+Neomod was settled at 240 px, and that is its first register. A member has up to three forms, each drawn in the full form's 240 units, so a form is a redrawing rather than a scaling:
+
+- **Full**, at 96 px and up: every part, every lamp with its halo, the cast shadows, the name under it. Below 160 px the fussiest parts are shed with `shed_below`, as a robot's hands and the engraving on its number plate are.
+- **Small**, under 80 px, drawn at 48: the body, one or two parts and the lit part, larger. No halo and no cast shadow. A document keeps its clip and lamp and two lines; a gear's green center grows; a person loses the tie and hands and the badge grows; a clock loses its hours and keeps two heavier hands and a larger starburst; a lock's keyhole grows; a robot loses its antenna and plate; a rocket's flame is one heavier tube.
+- **Mark**, under 32 px, drawn at 24: the body's silhouette and the lit part as large as it goes. A document is a cream board, the clip with its lamp and one orange line; a folder its two parts and a green lamp on a navy round; a chat a bubble and three bulbs; a clock a plate, a face, two hands as one stroke and the starburst; a lock a body and a round lamp; a gear a wheel, a navy hub and a green lamp; a person a head and hair over the jacket and its badge; a robot a helmet with two eyes over a coverall; a rocket fins, hull, nose, a lamp and a lit drop for a flame.
+
+**The lit part is held in pixels, never under about 4 px across, and the smaller the thing, the fewer its parts.** The tilt of a body survives to 24 px and is kept: it is what still says Neomod when nothing else is left.
+
+| | Large | 96 px | 48 px | 24 px |
+|---|---|---|---|---|
+| Parts | every part | every part, the fussiest shed below 160 | the body, one or two parts, the lit part larger | the silhouette and the lit part |
+| Halo | yes | yes | none | none |
+| Cast shadow | 6 px | 2.5 px wanted | none | none |
+| Lit part | as drawn | as drawn | larger | as large as it goes, at least 4 px |
+| Name | 19 px | 10 px | none | none |
+
+A prop file says it as Default's and Tooled's do (`docs/liven.md`, "A prop's sizes"): its own `[[shape]]` is the full form, with `height = 240` and `lines = "scale"`, and `[form.small]` with `under = 80` and `[form.mark]` with `under = 32` each give their own shapes, drawn in the same 240 units. A use asks for its height with `size`, and the engine picks the form. `lines = "scale"` is needed though the manner has no line, because a corner's radius follows the use's size only with it. A small form and a mark say `shadow = false` on every shape, since the shadow does not shrink with the thing (see "Known gaps in the engine").
+
+## The label
+
+A thing carries its name under it at 96 px and up, as `label = true` on a use draws it: the prop's `label` word in capitals, tracked 240, in `letter`, as the look's `[label]` says (`case = "upper"`, `tracking = 240`, `color = "letter"`). Below 96 px there is no name.
+
+## Wobble
+
+0, the style's `[drawing] wobble`, which is the only key Neomod's `[drawing]` sets, since the manner has no line. Hardware stays true while it moves: what gives a moving thing life here is its light, not a bent outline.
+
+## Rigging and motion
+
+Each moving part is a separate shape with its pivot where it turns: a clock's needles at the hub, a lock's shackle at its foot, an arm at the shoulder, a rocket's flame at the engine's bell, a folder's front at its hinge, a gear's wheel and hub about the center. Each carries an `id` that names it, so a scene's acts and formulas can reach it as `<use>/<id>`. A thing moves by those parts and nothing else:
+
+- **A part turns about its own pivot**: the needles, the gear as one wheel, a robot's waving arm.
+- **A part slides along its own line**: a lock's shackle lifts out of the body and drops back.
+- **A part swells from where it leaves the body**: a rocket's flame flickers by its scale.
+- **A light comes on and goes out.** This is the motion Neomod has that Default and Tooled do not. A clock's starburst comes on and breathes, a gear's green center glows as it turns, a chat's three bulbs light one after another as someone typing, a lock's keyhole goes dark while the shackle is up, and a robot blinks. A light goes out by the `opacity` of the lamp and its halo over the dark glass beneath them.
+
+The hard shadow follows each moving part, since a part is its own shape.
+
+## What Neomod does not do
+
+- No outline and no light edge. Nothing is drawn in line but a tube of light.
+- No wobble, no stitching, nothing made by hand. Every edge is true.
+- No gradient ground. A ground is one flat color; gradients are for a lamp and its halo only.
+- No print effects: no grain, no overprint, no color off its register.
+- No lettering from a sign: no script, no letters on discs. Names are engraved capitals.
+- No drawn face. A robot's face is lamps in a visor; a person's face is left plain.
+- No light on a light part. A lamp or a tube sits on something dark, or it is not lit.
+- No more than one lit part to a thing but a flame, and no more than one starburst to a sheet.
+- No rectangle where a tilt will do, and no tile under every thing: a thing has its own silhouette.
+- No screws, rivets or rows of bulbs added as texture, and no halo that reaches far from its lamp.
+
+## Known gaps in the engine
+
+Each is something the manner wants and the engine does not give. Each is listed here, not worked round.
+
+- **No glow.** Nothing blurs a shape or a line. A halo is stacked clear strokes, which shows as steps at 240 px and costs two or three shapes a tube. A radial gradient is a smooth halo only for a disc.
+- **A shadow falls straight down.** `[shadow]` has `dy`, `blur` and `alpha` and no `dx`, so the raking shadow of hardware lit from one side is drawn falling straight down. It is also one black for every part and ground.
+- **A halo is a color written out.** A clear color is `#rrggbbaa` and cannot be a palette role, so every halo and every lamp's gradient names its color again as hex, and would not follow a change to the palette.
+- **The cast shadow does not follow a thing's size.** `[shadow] dy` is one offset in frame pixels, so a member drawn at 96 px casts the 6 px shadow of a 240 px thing, two and a half times too deep, and a small form and a mark turn their shadows off shape by shape with `shadow = false`. The `[drawing]` table, which gives a line its width by size, has no row for a shadow.
+- **A prop's name casts the style's shadow.** `label = true` draws the name as a shape that takes the style's shadow, so in a look with a hard shadow every name is doubled. A `[label]` has no `shadow` key.
+- **A prop's name is set in the style's one face.** `[label]` sets case, tracking and color, not a face, so a prop's own name is set in Plex Sans Condensed Bold, not the engraved Plex Sans Medium, without making Medium the face of every title too.
+- **A prop has no groups.** In a scene a moving part made of several shapes is a group that turns at its origin. A prop's shapes are flat: each part that turns is one shape with a `pivot`, so a robot's hands, a folder's label and a flame's halo do not belong to the part they would move with.
+- **A light has no off.** A lamp going out is a dark glass drawn under the lit lamp, and the lamp, its halo and anything else it lights each carry the same `opacity` formula. In a scene a group could carry the formula once; in a prop, which has no groups, it cannot. A row of bulbs dashed from one line comes on only in order along the line, by `draw`; one bulb of the row cannot be lit alone.
+- **A member in this manner loads only in a look that has its roles.** `hood`, `plate`, `black`, `brass`, `maroon` and the rest are this palette's own and are not laid under other styles, so Neomod's cast is drawn only by a scene in `neomod`, and a member checks only with `--style neomod`.
+- **A rect's or a path's radius scales only under `lines = "scale"`.** A prop with no line still has to say it for its rounded corners to shrink with it.

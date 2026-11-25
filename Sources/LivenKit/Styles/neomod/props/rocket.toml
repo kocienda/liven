@@ -1,0 +1,223 @@
+# A rocket in the neomod manner: a cream hull with an orange cap for a nose, a sign's swept fins, its
+# porthole a lit lamp and its flame a tube.
+about = "a rocket in the Neomod manner: a cream hull with an orange nose and a sign's swept fins, its porthole a lit lamp and its flame a tube"
+label = "rocket"
+height = 240
+lines = "scale"
+
+[template.dot]
+kind = "disc"
+shadow = false
+
+[template.fin-left]
+kind = "path"
+box = [72, 116]
+d = "M 72 0 L 72 66 L 0 116 C 8 64 34 22 72 0 Z"
+color = "hood"
+
+[template.fin-right]
+kind = "path"
+box = [72, 116]
+d = "M 0 0 L 0 66 L 72 116 C 64 64 38 22 0 0 Z"
+color = "hood"
+
+[template.hull]
+kind = "path"
+box = [100, 140]
+d = "M 10 0 H 90 C 97 25 100 50 100 76 V 140 H 0 V 76 C 0 50 3 25 10 0 Z"
+color = "cream"
+
+[template.nose]
+kind = "path"
+box = [100, 64]
+d = "M 50 0 C 70 22 84 42 90 64 H 10 C 16 42 30 22 50 0 Z"
+color = "orange"
+
+[template.flame]           # the flame's tube, hung from where it leaves the bell
+kind = "path"
+box = [52, 70]
+d = "M 3 0 C 3 34 18 52 26 70 C 34 52 49 34 49 0"
+shadow = false
+pivot = "top"
+
+[template.lamp]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = true }
+
+[[shape]]
+like = "fin-left"
+at = [-69, 24]
+size = [58, 93]
+
+[[shape]]
+like = "fin-right"
+at = [69, 24]
+size = [58, 93]
+
+[[shape]]                  # the flame: its light twice, then two tubes
+like = "flame"
+stroke = "#ff5d8622"
+stroke_width = 34
+at = [0, 62]
+size = [42, 56]
+
+[[shape]]
+like = "flame"
+stroke = "#ff5d8648"
+stroke_width = 18
+at = [0, 62]
+size = [42, 56]
+
+[[shape]]
+id = "flame"
+like = "flame"
+stroke = "pink"
+stroke_width = 6
+core = "#fff0f4"
+core_width = 2
+at = [0, 62]
+size = [42, 56]
+
+[[shape]]
+id = "flame-inner"
+like = "flame"
+stroke = "amber"
+stroke_width = 4
+core = "#fff3cf"
+core_width = 1.6
+at = [0, 62]
+size = [18, 27]
+
+[[shape]]                  # the engine's bell
+kind = "rect"
+radius = 2
+color = "steel"
+at = [0, 56]
+size = [50, 13]
+
+[[shape]]
+like = "hull"
+at = [0, -7]
+size = [80, 112]
+
+[[shape]]
+like = "nose"
+at = [0, -92]
+size = [80, 51]
+
+[[shape]]                  # the porthole: a bezel, a lit lamp and its light
+kind = "disc"
+color = "black"
+at = [0, -32]
+size = 37
+
+[[shape]]
+like = "lamp"
+at = [0, -32]
+size = 26
+
+[[shape]]
+like = "dot"
+color = { stops = [[0, "#f2b33200"], [0.34, "#f2b33200"], [0.36, "#f2b33266"], [1, "#f2b33200"]], radial = true }
+at = [0, -32]
+size = 77
+
+[form.small]               # fins, hull, nose, a larger porthole, the flame one heavier tube
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "fin-left"
+shadow = false
+at = [-69, 24]
+size = [58, 93]
+
+[[form.small.shape]]
+like = "fin-right"
+shadow = false
+at = [69, 24]
+size = [58, 93]
+
+[[form.small.shape]]
+id = "flame"
+like = "flame"
+stroke = "pink"
+stroke_width = 13
+core = "#fff0f4"
+core_width = 5
+at = [0, 58]
+size = [40, 56]
+
+[[form.small.shape]]
+like = "hull"
+shadow = false
+at = [0, -7]
+size = [80, 112]
+
+[[form.small.shape]]
+like = "nose"
+shadow = false
+at = [0, -92]
+size = [80, 51]
+
+[[form.small.shape]]
+like = "dot"
+color = "black"
+at = [0, -28]
+size = 50
+
+[[form.small.shape]]
+like = "lamp"
+at = [0, -28]
+size = 34
+
+[form.mark]                # fins, hull, nose, the porthole a lamp, the flame a lit drop
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "fin-left"
+shadow = false
+at = [-72, 26]
+size = [62, 96]
+
+[[form.mark.shape]]
+like = "fin-right"
+shadow = false
+at = [72, 26]
+size = [62, 96]
+
+[[form.mark.shape]]
+id = "flame"
+kind = "path"
+box = [44, 64]
+d = "M 0 0 H 44 C 44 30 30 48 22 64 C 14 48 0 30 0 0 Z"
+color = "pink"
+shadow = false
+pivot = "top"
+at = [0, 56]
+size = [46, 62]
+
+[[form.mark.shape]]
+like = "hull"
+shadow = false
+at = [0, -7]
+size = [88, 114]
+
+[[form.mark.shape]]
+like = "nose"
+shadow = false
+at = [0, -92]
+size = [88, 54]
+
+[[form.mark.shape]]
+like = "dot"
+color = "black"
+at = [0, -24]
+size = 62
+
+[[form.mark.shape]]
+like = "lamp"
+at = [0, -24]
+size = 44

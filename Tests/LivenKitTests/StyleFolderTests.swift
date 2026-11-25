@@ -56,8 +56,8 @@ final class StyleFolderTests: XCTestCase {
     }
 
     func testBuiltInOrder() {
-        XCTAssertEqual(Style.builtIn, ["default", "tooled", "tug"])
-        XCTAssertEqual(StyleFolder.carried.map(\.name), ["default", "liven", "tooled"])
+        XCTAssertEqual(Style.builtIn, ["default", "neomod", "tooled", "tug"])
+        XCTAssertEqual(StyleFolder.carried.map(\.name), ["default", "liven", "neomod", "tooled"])
         XCTAssertEqual(StyleCast.fallbackFolder?.name, "tooled")
     }
 

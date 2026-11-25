@@ -1,0 +1,138 @@
+# A chat in the neomod manner: a maroon bubble cut as a sign's board, and three bulbs, lit, each set in a
+# black bezel as a panel's lamps are.
+about = "a chat bubble in the Neomod manner: a maroon bubble cut as a sign's board, with three amber bulbs lit in black bezels"
+label = "chat"
+height = 240
+lines = "scale"
+
+[template.bubble]
+kind = "path"
+box = [236, 196]
+d = "M 14 22 L 236 0 L 222 154 L 100 154 L 52 196 L 60 154 L 0 154 Z"
+radius = 16
+color = "maroon"
+
+[template.bezel]
+kind = "disc"
+color = "black"
+
+[template.lamp]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = true }
+
+[template.halo]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#f2b33255"], [1, "#f2b33200"]], radial = true }
+
+[[shape]]
+like = "bubble"
+at = [0, 2]
+size = [236, 196]
+
+[[shape]]
+like = "bezel"
+at = [-58, -10]
+size = 40
+[[shape]]
+like = "halo"
+at = [-58, -10]
+size = 56
+[[shape]]
+id = "dot-1"
+like = "lamp"
+at = [-58, -10]
+size = 24
+
+[[shape]]
+like = "bezel"
+at = [0, -14]
+size = 40
+[[shape]]
+like = "halo"
+at = [0, -14]
+size = 56
+[[shape]]
+id = "dot-2"
+like = "lamp"
+at = [0, -14]
+size = 24
+
+[[shape]]
+like = "bezel"
+at = [58, -18]
+size = 40
+[[shape]]
+like = "halo"
+at = [58, -18]
+size = 56
+[[shape]]
+id = "dot-3"
+like = "lamp"
+at = [58, -18]
+size = 24
+
+[form.small]               # the bubble and three larger bulbs in their bezels
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "bubble"
+shadow = false
+at = [0, 2]
+size = [236, 196]
+
+[[form.small.shape]]
+like = "bezel"
+shadow = false
+at = [-60, -10]
+size = 52
+[[form.small.shape]]
+id = "dot-1"
+like = "lamp"
+at = [-60, -10]
+size = 36
+[[form.small.shape]]
+like = "bezel"
+shadow = false
+at = [0, -14]
+size = 52
+[[form.small.shape]]
+id = "dot-2"
+like = "lamp"
+at = [0, -14]
+size = 36
+[[form.small.shape]]
+like = "bezel"
+shadow = false
+at = [60, -18]
+size = 52
+[[form.small.shape]]
+id = "dot-3"
+like = "lamp"
+at = [60, -18]
+size = 36
+
+[form.mark]                # the bubble and three bulbs, as large as they go
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "bubble"
+shadow = false
+at = [0, 6]
+size = [240, 204]
+
+[[form.mark.shape]]
+like = "lamp"
+at = [-62, -10]
+size = 48
+[[form.mark.shape]]
+like = "lamp"
+at = [0, -14]
+size = 48
+[[form.mark.shape]]
+like = "lamp"
+at = [62, -18]
+size = 48

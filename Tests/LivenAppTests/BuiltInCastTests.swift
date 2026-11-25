@@ -45,6 +45,30 @@ final class BuiltInCastTests: XCTestCase {
         XCTAssertFalse(CastMember(name: "flamingo", kind: .prop, file: project.appendingPathComponent("props/flamingo.toml")).builtIn)
     }
 
+    /// In a scene drawn in `neomod`, Built In lists Neomod's nine members as its files and the fallback chain's for
+    /// every other name, less a prop the scene has its own of; a scene in another look lists the fallback's alone.
+    func testANeomodSceneListsNeomodsMembers() throws {
+        try write("size = [960, 540]\n[style]\nname = \"neomod\"\n", to: scene)
+        try write(prop, to: project.appendingPathComponent("props/gear.toml"))
+        let members = Cast.builtIns(besides: scene)
+        let ours = ["chat", "clock", "document", "folder", "lock", "person", "robot", "rocket"]
+        for name in ours {
+            let member = try XCTUnwrap(members.first { $0.name == name }, name)
+            XCTAssertEqual(StyleFolder.holding(member: member.file)?.name, "neomod", name)
+            XCTAssertTrue(member.builtIn, name)
+            XCTAssertEqual(Cast.builtInName(of: member.file), name)
+            XCTAssertEqual(Cast.builtInFile(named: name, scene: scene), member.file)
+            XCTAssertTrue(try XCTUnwrap(member.note, name).contains("in the Neomod manner"), name)
+        }
+        XCTAssertFalse(members.contains { $0.name == "gear" }, "the scene's own gear is the one it draws")
+        XCTAssertEqual(StyleFolder.holding(member: try XCTUnwrap(members.first { $0.name == "cat" }).file)?.name, "tooled")
+        XCTAssertEqual(Set(members.map(\.name)), Set(BuiltInProps.names + ours))
+
+        try write("size = [960, 540]\n[style]\nname = \"tooled\"\n", to: scene)
+        XCTAssertEqual(Cast.builtIns(besides: scene).map(\.name), BuiltInProps.names)
+        XCTAssertEqual(StyleFolder.holding(member: Cast.builtInFile(named: "clock", scene: scene))?.name, "tooled")
+    }
+
     /// The three parts in order, and a scene's own prop of a built-in's name listed under This Scene alone.
     func testTheCastListsThreePartsInOrderAndTheScenesOwnOnce() throws {
         try write(prop, to: project.appendingPathComponent("props/lamp.toml"))

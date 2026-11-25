@@ -18,6 +18,19 @@ final class NewPropTests: XCTestCase {
         try? FileManager.default.removeItem(at: scratch)
     }
 
+    /// In a scene drawn in `neomod`, New Prop… writes Neomod's starter, not the fallback's.
+    func testANeomodSceneWritesNeomodsStarter() throws {
+        let scene = scratch.appendingPathComponent("panel.liven")
+        try Data("size = [960, 540]\n[style]\nname = \"neomod\"\n".utf8).write(to: scene)
+        let carried = try XCTUnwrap(StyleFolder.carried.first { $0.name == "neomod" })
+        let neomods = try String(contentsOf: carried.url.appendingPathComponent("starter.toml"), encoding: .utf8)
+        XCTAssertEqual(NewProp.starter(scene: scene, styles: nil), neomods)
+        XCTAssertNotEqual(neomods, starter)
+        let file = try NewProp.write(named: "lamp", in: Library.propsFolder(of: scene), starter: neomods)
+        XCTAssertTrue(try String(contentsOf: file, encoding: .utf8).contains("label = \"lamp\""))
+        XCTAssertNotNil(try loadDrawing(prop: file, style: "neomod").image(at: 0, panels: []))
+    }
+
     /// From the File menu it writes beside a saved scene, else into Shared, and nowhere with neither.
     func testTheFileMenuWritesBesideTheSceneElseIntoShared() {
         let scene = scratch.appendingPathComponent("show.liven")

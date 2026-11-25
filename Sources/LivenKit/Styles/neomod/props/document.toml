@@ -1,0 +1,169 @@
+# A document in the neomod manner: a cream sheet on a putty board, the two cut on a bold tilt as a sign's
+# board is, held by a black clip at its head. The clip carries the one lit part, an amber lamp;
+# the lines are engraved, the last a signal.
+about = "a document in the Neomod manner: a cream sheet on a tilted putty board, held by a black clip that carries a lit amber lamp"
+label = "document"
+height = 240
+lines = "scale"
+
+[template.flat]
+kind = "rect"
+shadow = false
+
+[template.board]           # the board, in every form
+kind = "path"
+box = [192, 236]
+d = "M 0 18 L 192 0 L 182 236 L 10 228 Z"
+radius = 10
+color = "plate"
+
+[template.sheet]
+kind = "path"
+box = [160, 196]
+d = "M 0 15 L 160 0 L 153 196 L 7 190 Z"
+radius = 6
+color = "cream"
+shadow = false
+
+[template.clip]
+kind = "rect"
+radius = 8
+color = "black"
+tilt = -5.3
+
+[template.lamp]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = true }
+
+[template.halo]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#f2b33266"], [1, "#f2b33200"]], radial = true }
+
+[template.line]
+kind = "rect"
+shadow = false
+radius = 5
+color = "hood"
+tilt = -4
+
+[[shape]]
+like = "board"
+at = [0, 0]
+size = [192, 236]
+
+[[shape]]
+like = "sheet"
+at = [0, 12]
+size = [160, 196]
+
+[[shape]]
+id = "line-1"
+like = "line"
+at = [0, -38]
+size = [124, 10]
+
+[[shape]]
+id = "line-2"
+like = "line"
+at = [0, -10]
+size = [124, 10]
+
+[[shape]]
+id = "line-3"
+like = "line"
+at = [0, 18]
+size = [124, 10]
+
+[[shape]]
+id = "line-4"
+like = "line"
+color = "orange"
+at = [-20, 48]
+size = [82, 10]
+
+[[shape]]                  # the clip
+like = "clip"
+at = [0, -106]
+size = [108, 34]
+
+[[shape]]
+like = "halo"
+at = [0, -106]
+size = 40
+
+[[shape]]
+like = "lamp"
+at = [0, -106]
+size = 16
+
+[form.small]               # the board, the sheet, a larger clip and lamp, two lines
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "board"
+shadow = false
+at = [0, 0]
+size = [192, 236]
+
+[[form.small.shape]]
+like = "sheet"
+at = [0, 14]
+size = [160, 196]
+
+[[form.small.shape]]
+like = "line"
+radius = 10
+at = [0, -14]
+size = [124, 22]
+
+[[form.small.shape]]
+like = "line"
+radius = 10
+color = "orange"
+at = [-16, 36]
+size = [90, 22]
+
+[[form.small.shape]]
+like = "clip"
+shadow = false
+radius = 12
+at = [0, -100]
+size = [128, 48]
+
+[[form.small.shape]]
+like = "lamp"
+at = [0, -100]
+size = 28
+
+[form.mark]                # the board, the clip and its lamp, one signal line
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "board"
+shadow = false
+color = "cream"
+at = [0, 0]
+size = [196, 238]
+
+[[form.mark.shape]]
+like = "line"
+radius = 16
+color = "orange"
+at = [0, 30]
+size = [128, 34]
+
+[[form.mark.shape]]
+like = "clip"
+shadow = false
+radius = 16
+at = [0, -90]
+size = [150, 66]
+
+[[form.mark.shape]]
+like = "lamp"
+at = [0, -90]
+size = 46

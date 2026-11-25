@@ -1,0 +1,5 @@
+# What the assistant's instructions say of Neomod in a sentence, beside the whole of `manner.md`: the manner's name,
+# its rules as one clause, and the shape a member drawn anew in it is written in.
+name = "Neomod"
+rules = "with every thing a few solid enamel parts fixed onto a body cut on a tilt, no line and no light edge, each part told by its own color and the look's hard shadow, one part of a thing lit and always on a darker part of its own, hardware only where it does something, nothing drawn for its own sake, parts true moving and at rest, and each moving part a shape of its own"
+shape = "a prop with `height = 240` and `lines = \"scale\"`, its body a tilted `path` with a `radius`, its parts from `rect`, `disc`, `path` and the figures with no stroke, its lit part a disc or outline of a radial gradient over a halo that ends clear, each with `shadow = false`, and a `[form.small]` under 80 and a `[form.mark]` under 32 where it is used small, each drawn in the full form's 240 units with every shape `shadow = false`"

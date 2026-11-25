@@ -4,6 +4,8 @@
 
 This is inserted ahead of `briefs/liven-prop-rig-brief.md` and `briefs/liven-rigged-cast-brief.md`, beside `briefs/liven-tooled-one-look-brief.md`: the styles are refined before the rig and the cast are built on them.
 
+**Landed, 2026-11-25.** `neomod` ships as the third built-in style: `docs/neomod.md` is its manner, `Sources/LivenKit/Styles/neomod/` carries its one look, the manner, a starter and a cast of nine, and `Examples/neomod.liven` shows it. The folder is found, loaded and offered with no code naming it, as [F02] expected; only doc comments and the tests' lists of looks changed. The open questions below were settled by the calls the arc was opened on, each written under its question.
+
 ---
 
 ## Purpose {#purpose}
@@ -77,8 +79,11 @@ The user asked: "I want to run a spike to add a *third* built-in style that I wa
 ## Open Questions {#open-questions}
 
 - **Whether the period's print effects are within the engine's reach** ([F05]). Overprinted color, paint off its line and paper grain are much of the look in many references. If the board leans on them, the spike either finds them in gradients and offset shapes or lists them as engine work, and the user decides whether `neomod` waits for that.
+  - *Settled: it did not arise.* The treatment the user chose ([B11]) is enamel hardware, solid parts with one hard shadow and a lit lamp, drawn with what the engine has; no sheet leaned on overprint, misregistration or grain, and the manner's "Known gaps in the engine" lists only what the drawings met.
 - **How its roles load in other looks** ([F04]). The same gap `default` has. It is one decision for both styles, roles laid under every style or a prop that names its look, and belongs to the arc that fills in `default`'s folder; `neomod` takes whatever that settles.
+  - *Settled for now: `neomod` is not in the fallback chain.* `StyleCast.fallbacks` stays `default`, `tooled`, so neomod's roles load only in its own look and its members draw only in a `neomod` scene; a `neomod` member opened in another look fails on its roles, which `docs/neomod.md` lists as a gap. A scene in `neomod` draws Tooled's members for every name its own cast lacks, since Tooled's roles stand under every palette.
 - **Which members the small cast holds** ([B08]). At least the eight of the sheets and the two figures of [B12]; which of the fallback cast's members beyond them a `neomod` scene is likely to name is settled when that arc opens.
+  - *Settled: the spike's nine.* document, folder, chat, clock, lock, gear, person, robot and rocket, each copied from `spikes/drawing-manner/neomod/props/` as the second round left it, with its full form at 240 and its small and mark forms; nothing was redrawn, and no member of the fallback cast beyond them was added.
 
 ---
 
@@ -91,5 +96,7 @@ The user asked: "I want to run a spike to add a *third* built-in style that I wa
 ---
 
 ## Exit {#exit}
+
+**Done.** The arc this exit names has landed (see the note under the title). As written before it:
 
 **A design spike.** `spikes/drawing-manner/neomod/`, begun when the user supplies the mood board: the reading of the board, the sheets of [B04] and their looks, and notes of the draft rules and the engine's gaps, shown and changed until approved. The first spike was reviewed on 2026-11-25 ([B11], [B12], [B13]). Next is a second drawing round in the same folder, redrawing the sheets in [B11]'s treatment with [B13]'s changes and [B12]'s two figures, for approval. Then an arc writes `docs/neomod.md` and `Sources/LivenKit/Styles/neomod/` in the layout of [F01] with the small cast of [B08] in its `props/`, confirms the folder is found and offered as [F02] expects, and prints `1149 frames, 0 differ` from `./check-frames`.

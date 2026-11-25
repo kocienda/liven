@@ -166,6 +166,26 @@ final class MannerInstructionsTests: XCTestCase {
         XCTAssertTrue(ClaudeCode.members(resolved.manner).contains("The Default style carries no members yet"))
     }
 
+    /// A scene in `neomod` is told Neomod, its own manner, cut before its known gaps, and checks on its own look.
+    func testANeomodSceneIsToldItsOwnManner() throws {
+        let card = scratch.appendingPathComponent("card.liven")
+        try write("size = [960, 540]\n[style]\nname = \"neomod\"\n", to: card)
+        let resolved = try XCTUnwrap(Manner.resolve(scene: card, styles: nil))
+        XCTAssertEqual(resolved.manner.name, "Neomod")
+        XCTAssertTrue(resolved.own)
+        let told = ClaudeCode.systemPrompt(scene: card, reference: ref, checker: checker, pictures: pictures, text: reference, manner: resolved.manner, own: resolved.own)
+        XCTAssertTrue(told.contains("This scene is in Neomod, whose rules are given after the reference: follow them, "))
+        XCTAssertTrue(told.contains("# Neomod, the drawing manner\n\n" + Reference.manner(resolved.manner.text)))
+        XCTAssertTrue(told.contains("--style neomod --size <px>"))
+        XCTAssertFalse(Reference.manner(resolved.manner.text).contains("## Known gaps in the engine"))
+        // Its prop is written from its own members: the folder whole, the rest by name.
+        let members = ClaudeCode.members(resolved.manner)
+        XCTAssertTrue(members.contains("Of the built-in members, whole: `folder`."))
+        XCTAssertTrue(members.contains("## `folder`\n\n```toml\n# A folder in the neomod manner"))
+        XCTAssertTrue(members.contains("`robot`"))
+        XCTAssertFalse(members.contains("`kid`"))
+    }
+
     func testALivenSceneFallsBackToTooled() throws {
         let card = scratch.appendingPathComponent("card.liven")
         try write("size = [960, 540]\n[style]\nname = \"liven\"\n", to: card)

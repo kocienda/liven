@@ -88,7 +88,7 @@ final class ExtentTests: XCTestCase {
 
     /// Every frame of a scene drawn on many threads at once is the frame drawn alone.
     func testFramesDrawnAtOnceAreTheFramesDrawnOneAtATime() throws {
-        for name in ["bounce.liven", "fireworks.liven", "chirp.toml", "beads.liven", "spinner.liven", "walk.liven", "chart.liven", "leaderboard.liven", "narration.liven", "tooled.liven", "default.liven", "wobble.liven", "corners.liven", "ride.liven", "words.liven", "frame-keys.liven"] {
+        for name in ["bounce.liven", "fireworks.liven", "chirp.toml", "beads.liven", "spinner.liven", "walk.liven", "chart.liven", "leaderboard.liven", "narration.liven", "tooled.liven", "default.liven", "neomod.liven", "wobble.liven", "corners.liven", "ride.liven", "words.liven", "frame-keys.liven"] {
             let drawing = try loadDrawing(scene: package.appendingPathComponent("Examples").appendingPathComponent(name))
             let frames = stride(from: 0, to: drawing.frames, by: max(1, drawing.frames / 24)).map { Double($0) / drawing.env.fps }
             // Each frame three times over, so the same moment is also drawn by two threads together.

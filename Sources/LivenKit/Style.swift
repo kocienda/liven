@@ -432,7 +432,8 @@ public struct Style {
 
     /// The looks built into the package, which a scene names with no file: the looks of the carried style folders
     /// in the engine's bundle (`StyleFolder.carried`), `default` first and each folder's own look before its night
-    /// look, less those `withheld`, then `tug`, the values written in this type. Today `default`, `tooled` and `tug`.
+    /// look, less those `withheld`, then `tug`, the values written in this type. Today `default`, `neomod`, `tooled`
+    /// and `tug`.
     public static let builtIn = StyleFolder.carried.flatMap(\.looks).filter { !withheld.contains($0) } + ["tug"]
 
     /// The carried looks loaded by name and never offered: `liven`, the look `default` was before it was redrawn.
