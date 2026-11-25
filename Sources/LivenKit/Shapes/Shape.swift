@@ -43,6 +43,9 @@ public struct ShapeFrame {
     /// How many times its corners' radii are drawn as written: the use's scale where the lines follow it and the
     /// shape is built at its size in the frame, else 1.
     public var geometry = 1.0
+    /// Under a group that stretches what is in it: what takes the frame back into the space the shape's own lines
+    /// are measured in (`Paint.lineSpace`). Nil for every other shape.
+    var lineSpace: CGAffineTransform? = nil
 }
 
 /// One kind of thing a scene can put on screen. The vocabulary is the list in `ShapeKinds`; a new mark is a new

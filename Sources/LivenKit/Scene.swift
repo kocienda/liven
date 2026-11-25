@@ -197,6 +197,9 @@ public final class Scene: Drawing {
         /// The whole transform from the box, about its center, into the frame, where a group above it is not a
         /// similarity; nil wherever one scale and one turn carry it, which is every scene with no skew or flip.
         var matrix: CGAffineTransform? = nil
+        /// Beside `matrix`, a shape's own placement in its group: its true scale, skew and turn, which stretch its
+        /// lines as they do with no group above it.
+        var own: CGAffineTransform? = nil
         /// What the `frame` formulas gave the keys beyond place, size, tilt and opacity this frame, by key; empty for
         /// a thing with none of them.
         var framed: [String: Bingo.Value] = [:]
@@ -1850,6 +1853,7 @@ public final class Scene: Drawing {
         guard l.matrix == nil, similarity(g) else {
             let m = l.frameMatrix(group: group).concatenating(g.frameMatrix(group: true))
             p.matrix = m
+            if !group, l.matrix == nil { p.own = Scene.placement(l, group: false) }
             p.x = Double(m.tx)
             p.y = Double(m.ty)
             p.tilt = atan2(Double(m.b), Double(m.a)) * 180 / .pi
@@ -2089,9 +2093,15 @@ public final class Scene: Drawing {
         if case .fly(let e) = a.enter { land = e.land } else if case .appear(let e) = a.enter { land = e.at }
         let characters = a.shape?.characters ?? 0
         var frame = ShapeFrame(w: p.w, h: p.h, alpha: p.alpha, morph: p.morph, sinceLand: since, t: ownTime(a, t), land: land, gone: a.underClock ? localGone(a) : Scene.gone(a, groups: groups), restW: a.parent == nil ? a.w : a.w * restScale(a), typed: shown.flatMap { $0 < characters ? $0 : nil }, scale: scale, drawn: drawn(a, t, pose: p), outline: p.outline, path: p.path, draws: !a.draws.isEmpty || a.frame["draw"] != nil, hand: a.draws.contains { $0.hand }, tint: p.tint)
+        // Under a group that stretches what is in it, the outline goes through the whole transform and the line
+        // through the shape's own alone, so a line keeps its width however its group is scaled, flipped or skewed.
+        if let m = p.matrix, let own = p.own, abs(Double(m.a * m.d - m.b * m.c)) > 1e-12 {
+            frame.lineSpace = own.concatenating(m.inverted())
+        }
         if a.parent.flatMap({ groups[$0].lines })?.follows == true {
             let l = lineScale(a, p, t)
-            frame.lines = l.handed
+            // `handed` takes out the scale a matrix gave the lines, which it no longer gives them.
+            frame.lines = frame.lineSpace == nil ? l.handed : l.frame
             frame.geometry = l.geometry
         }
         if case .shape(let n)? = a.target { frame.wobble = wobble(n, at: t, memo: memo) }

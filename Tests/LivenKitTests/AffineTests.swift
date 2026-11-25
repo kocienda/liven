@@ -109,6 +109,32 @@ final class AffineTests: XCTestCase {
         XCTAssertEqual(mirrored.at(260, 150), ground)
     }
 
+    /// A group that stretches what is in it stretches an outline and not its line: the side of a box in a group
+    /// scaled `[1, 0.5]` under a group scaled 2 is the 6 px it was written, as it is under the 2 alone.
+    func testALineKeepsItsWidthInAGroupScaledUnevenly() throws {
+        let box = "\n[[shape]]\nkind = \"rect\"\nradius = 0\ncolor = \"#ffffff\"\nstroke = \"#000000\"\nstroke_width = 6\njoin = \"miter\"\nshadow = false\nin = \"lid\"\nat = [0, 0]\n"
+        let groups = "[group.outer]\nat = [200, 150]\nscale = 2\n[group.lid]\nin = \"outer\"\nat = [0, 0]\nscale = [1, 0.5]\n"
+        let p = try picture(try scene(groups + box + "size = [100, 100]\n"))
+        // The box is 200 by 100 in the frame, its left side at 100 and its top at 100.
+        XCTAssertEqual(p.at(98, 150), black)
+        XCTAssertEqual(p.at(101, 150), black)
+        XCTAssertNotEqual(p.at(95, 150), black)
+        XCTAssertNotEqual(p.at(105, 150), black)
+        XCTAssertEqual(p.at(200, 98), black)
+        XCTAssertEqual(p.at(200, 101), black)
+        XCTAssertNotEqual(p.at(200, 95), black)
+        XCTAssertNotEqual(p.at(200, 105), black)
+        // A shape's own two-number scale still stretches its line: twice as wide across, and as written down,
+        // which the group's 0.5 no longer halves.
+        let own = try picture(try scene("end = 1\n[group.lid]\nat = [200, 150]\nscale = [1, 0.5]\n" + box + "size = [50, 100]\nframe = { scale = \"= [2, 1]\" }\n"))
+        XCTAssertEqual(own.at(145, 150), black)
+        XCTAssertEqual(own.at(154, 150), black)
+        XCTAssertNotEqual(own.at(142, 150), black)
+        XCTAssertEqual(own.at(200, 123), black)
+        XCTAssertEqual(own.at(200, 126), black)
+        XCTAssertNotEqual(own.at(200, 121), black)
+    }
+
     func testTextInAGroupScaledTwiceAcrossIsTwiceAsWide() throws {
         let ground = try picture(try scene("")).at(5, 5)
         let text = "\n[[shape]]\nkind = \"text\"\ntext = \"hi\"\nin = \"label\"\nshadow = false\nat = [0, 0]\nsize = [60, 40]\n"

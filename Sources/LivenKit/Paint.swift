@@ -44,6 +44,11 @@ struct Paint {
     /// The fill and the stroke resolved to their colors, which a move's paint blends from.
     let fillInk: Ink?
     let strokeInk: Ink?
+    /// Under a group that stretches what is in it (a two-number scale, a flip or a skew): what takes the frame's
+    /// pixels back into the space this shape's own lines are measured in, concatenated between adding the outline
+    /// and stroking it, so the outline is stretched and the line is not. Nil wherever one scale and one turn carry
+    /// the shape, which draws as it always has.
+    var lineSpace: CGAffineTransform? = nil
 
     /// `color` is the fill where the scene gives none: `blue` for a `rect` or a `disc`, nil for a `path`.
     init(_ t: Table, _ env: Env, color fallback: String?) throws {
@@ -130,13 +135,24 @@ struct Paint {
 
     /// The paint a shape draws with in the frame `f`: the paint a move or an accent has reached, or its own, with
     /// its lines at the frame's line factor.
-    func at(_ f: ShapeFrame) -> Paint { (f.tint.map(tinted) ?? self).lined(f.lines) }
+    func at(_ f: ShapeFrame) -> Paint {
+        var paint = (f.tint.map(tinted) ?? self).lined(f.lines)
+        paint.lineSpace = f.lineSpace
+        return paint
+    }
 
     /// How far past its outline this paint can draw: nothing without a stroke, else half the stroke's width, a
     /// square cap's corner, or a miter's point at Core Graphics' limit of 10.
     var reach: Double {
         guard stroke != nil else { return 0 }
-        return join == .miter ? width * 5 : width * 0.75
+        return (join == .miter ? width * 5 : width * 0.75) * (lineSpace.map(Paint.stretch) ?? 1)
+    }
+
+    /// The most a transform lengthens anything: the larger of its two singular values.
+    static func stretch(_ m: CGAffineTransform) -> Double {
+        let a = Double(m.a), b = Double(m.b), c = Double(m.c), d = Double(m.d)
+        let s = a * a + b * b + c * c + d * d, det = a * d - b * c
+        return ((s + (max(0, s * s - 4 * det * det)).squareRoot()) / 2).squareRoot()
     }
 
     /// Fills `path` by `rule`, where the shape has a fill. A gradient spans the box `w` by `h` about the origin.
@@ -166,6 +182,8 @@ struct Paint {
     private func line(_ ctx: CGContext, _ path: CGPath, _ ink: Fill, width: Double, w: Double, h: Double) {
         ctx.saveGState()
         ctx.addPath(path)
+        // The outline is in the context now, placed by the whole transform; the line is measured in the shape's own.
+        if let lineSpace { ctx.concatenate(lineSpace) }
         ctx.setLineWidth(width)
         ctx.setLineCap(cap)
         ctx.setLineJoin(join)
@@ -176,6 +194,8 @@ struct Paint {
             ctx.strokePath()
         case .gradient:
             ctx.replacePathWithStrokedPath()
+            // The gradient spans the shape's box, in the space the shape is drawn in.
+            if let lineSpace { ctx.concatenate(lineSpace.inverted()) }
             ink.fillAdded(ctx, rule: .winding, w: w, h: h)
         }
         ctx.restoreGState()
