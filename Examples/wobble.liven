@@ -1,4 +1,4 @@
-# Carved's wobble: the built-in cast in motion, each outline redrawn by a hand about eight times a second
+# Tooled's wobble: the built-in cast in motion, each outline redrawn by a hand about eight times a second
 # while its thing moves, the more the faster it goes, and true again when it comes to rest. The rooster flies
 # in and lands, the dog wiggles where it stands, the arrow turns once round, the cat drops in and bounces, a
 # card and a ball slide across, and two names cross the frame: the upper one wobbles, the lower one says
@@ -8,7 +8,7 @@ size = [1920, 1080]
 end = 6
 
 [style]
-name = "carved"            # [drawing] wobble = 3; try `--style carved-night` for the other ground
+name = "tooled"            # [drawing] wobble = 3; try `--style tooled-night` for the other ground
 
 [template.name]
 kind = "text"

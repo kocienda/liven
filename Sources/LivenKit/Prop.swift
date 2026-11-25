@@ -616,7 +616,7 @@ enum Props {
 
     /// A use's label: the prop's word in capitals, tracked wide, in `letter`, centered under the lowest point its
     /// shapes reach: a path's lowest point, and any other shape's box. Its type is 19 px tall in the frame at 240 px
-    /// and up and 10 px at 96, read linearly between (`docs/carved.md`, "Sizes"), stands its own height below that
+    /// and up and 10 px at 96, read linearly between (`docs/tooled.md`, "Sizes"), stands its own height below that
     /// point, and is written in the prop's space at `scale`, the scale the use is drawn at.
     static func label(_ word: String, drawn: Double?, scale: Double, below shapes: [[String: Any]], style: Style, group: String) -> [String: Any] {
         let h = drawn ?? 240
@@ -624,7 +624,7 @@ enum Props {
         let tall = px / max(scale, 0.0001)
         var bottom = 0.0
         for s in shapes { bottom = max(bottom, Props.lowest(s) ?? 0) }
-        // The day's brown or the night's cream: the style's own `letter`, or Carved's under it.
+        // The day's brown or the night's cream: the style's own `letter`, or Tooled's under it.
         let color = "letter"
         return ["kind": "text", "text": word.uppercased(), "color": color, "tracking": 180, "in": group,
                 "at": [0, bottom + tall + tall / 2], "size": [tall * 24, tall]]

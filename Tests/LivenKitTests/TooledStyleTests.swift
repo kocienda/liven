@@ -1,13 +1,13 @@
 import XCTest
 @testable import LivenKit
 
-/// Carved's two built-in looks, `carved` by day and `carved-night`, and a style's twin, the other half it names.
-final class CarvedStyleTests: XCTestCase {
+/// Tooled's two built-in looks, `tooled` by day and `tooled-night`, and a style's twin, the other half it names.
+final class TooledStyleTests: XCTestCase {
     let package = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
     var scratch: URL!
 
     override func setUpWithError() throws {
-        scratch = FileManager.default.temporaryDirectory.appendingPathComponent("liven-carved-\(UUID().uuidString)").resolvingSymlinksInPath()
+        scratch = FileManager.default.temporaryDirectory.appendingPathComponent("liven-tooled-\(UUID().uuidString)").resolvingSymlinksInPath()
         try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
     }
 
@@ -19,8 +19,8 @@ final class CarvedStyleTests: XCTestCase {
         do { try body(); return "" } catch { return "\(error)" }
     }
 
-    func testBothLooksLoadWithCarvedsHandTypeAndNoShadow() throws {
-        for name in ["carved", "carved-night"] {
+    func testBothLooksLoadWithTooledsHandTypeAndNoShadow() throws {
+        for name in ["tooled", "tooled-night"] {
             let style = try Style.load(name: name, dir: nil, overrides: [:])
             XCTAssertEqual(style.name, name)
             XCTAssertEqual(style.font, "IBMPlexSerif-Bold", name)
@@ -33,20 +33,20 @@ final class CarvedStyleTests: XCTestCase {
             for role in ["hide", "line", "edge", "letter", "cobalt", "barn", "sun", "leaf", "peony", "cream", "walnut", "coal"] {
                 XCTAssertNotNil(style.palette[role], "\(name) lacks \(role)")
             }
-            // The roles a scene written for another look names are drawn in Carved's paints.
+            // The roles a scene written for another look names are drawn in Tooled's paints.
             XCTAssertEqual(style.palette["blue"], style.palette["cobalt"])
             XCTAssertEqual(style.palette["red"], style.palette["barn"])
         }
-        XCTAssertTrue(Style.builtIn.contains("carved"))
-        XCTAssertTrue(Style.builtIn.contains("carved-night"))
-        // Only Carved draws by a hand that strays in motion.
+        XCTAssertTrue(Style.builtIn.contains("tooled"))
+        XCTAssertTrue(Style.builtIn.contains("tooled-night"))
+        // Only Tooled draws by a hand that strays in motion.
         for name in ["liven", "tug"] { XCTAssertEqual(try Style.load(name: name, dir: nil, overrides: [:]).drawing.wobble, 0, name) }
     }
 
     /// Nothing changes between the two but the ground, `letter` and `edge`, the light edge dimmed by night.
     func testThePairDiffersOnlyInTheGroundLetterAndEdge() throws {
-        let day = try Style.load(name: "carved", dir: nil, overrides: [:])
-        let night = try Style.load(name: "carved-night", dir: nil, overrides: [:])
+        let day = try Style.load(name: "tooled", dir: nil, overrides: [:])
+        let night = try Style.load(name: "tooled-night", dir: nil, overrides: [:])
         var dayPalette = day.palette, nightPalette = night.palette
         XCTAssertEqual(dayPalette.removeValue(forKey: "letter"), "#55300f")
         XCTAssertEqual(nightPalette.removeValue(forKey: "letter"), "#f6efe0")
@@ -64,11 +64,11 @@ final class CarvedStyleTests: XCTestCase {
         XCTAssertEqual(day.shadow.alpha, night.shadow.alpha)
     }
 
-    /// A scene in each shows its ground, and the Carved prop of the examples draws in both.
+    /// A scene in each shows its ground, and the Tooled prop of the examples draws in both.
     func testASceneDrawsInEach() throws {
-        for (name, ground) in [("carved", (0xd3, 0x9a, 0x55)), ("carved-night", (0x1c, 0x1c, 0x1e))] {
+        for (name, ground) in [("tooled", (0xd3, 0x9a, 0x55)), ("tooled-night", (0x1c, 0x1c, 0x1e))] {
             let text = "size = [800, 600]\nend = 1\n[style]\nname = \"\(name)\"\n\n[[shape]]\nprop = \"flamingo\"\nat = [400, 300]\nsize = 320\n"
-            let drawing = try loadDrawing(text: text, at: package.appendingPathComponent("Examples/carved-test.liven"))
+            let drawing = try loadDrawing(text: text, at: package.appendingPathComponent("Examples/tooled-test.liven"))
             XCTAssertEqual(drawing.env.style.name, name)
             let image = try drawing.image(at: 0, scale: 0.25, ground: true)
             let w = image.width, h = image.height
@@ -84,16 +84,16 @@ final class CarvedStyleTests: XCTestCase {
     }
 
     func testTheTwinsNameEachOtherAndATwinReadsBackFromItsText() throws {
-        let day = try Style.load(name: "carved", dir: nil, overrides: [:])
-        let night = try Style.load(name: "carved-night", dir: nil, overrides: [:])
-        XCTAssertEqual(day.twin, "carved-night")
-        XCTAssertEqual(night.twin, "carved")
+        let day = try Style.load(name: "tooled", dir: nil, overrides: [:])
+        let night = try Style.load(name: "tooled-night", dir: nil, overrides: [:])
+        XCTAssertEqual(day.twin, "tooled-night")
+        XCTAssertEqual(night.twin, "tooled")
         XCTAssertNil(try Style.load(name: "liven", dir: nil, overrides: [:]).twin)
         XCTAssertNil(try Style.load(name: "tug", dir: nil, overrides: [:]).twin)
-        XCTAssertTrue(day.toml.hasPrefix("name = \"carved\"\ntwin = \"carved-night\"\n\n[ground]\n"))
+        XCTAssertTrue(day.toml.hasPrefix("name = \"tooled\"\ntwin = \"tooled-night\"\n\n[ground]\n"))
         XCTAssertFalse(try Style.load(name: "liven", dir: nil, overrides: [:]).toml.contains("twin = "))
         let back = try Style(Table(try TOML.parse(day.toml), path: "style"))
-        XCTAssertEqual(back.twin, "carved-night")
+        XCTAssertEqual(back.twin, "tooled-night")
     }
 
     /// A user's own pair of style files names each other the same way; a style that names itself is refused.

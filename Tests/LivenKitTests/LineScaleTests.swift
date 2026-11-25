@@ -261,11 +261,11 @@ final class LineScaleTests: XCTestCase {
         }
     }
 
-    /// The Carved example, one flamingo prop at 320, 160 and 96 px: it loads, its three uses are laid out, and the
+    /// The Tooled example, one flamingo prop at 320, 160 and 96 px: it loads, its three uses are laid out, and the
     /// wing's feathers are drawn in the two larger and shed from the 96 px one.
-    func testTheCarvedExampleDraws() throws {
+    func testTheTooledExampleDraws() throws {
         let package = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        let drawing = try loadDrawing(scene: package.appendingPathComponent("Examples/carved.liven"))
+        let drawing = try loadDrawing(scene: package.appendingPathComponent("Examples/tooled.liven"))
         let scene = try XCTUnwrap(drawing as? Scene)
         let layout = scene.layout(at: scene.until)
         let uses = layout.items.indices.filter { if case .prop(_, "flamingo") = layout.items[$0].kind { return true }; return false }

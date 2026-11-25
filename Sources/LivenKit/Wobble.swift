@@ -3,7 +3,7 @@ import Foundation
 
 /// One shape's hand in one frame: how far its outline strays, which shape it is, and which redraw the frame is in.
 ///
-/// Carved draws an outline true at rest and redrawn by a hand while its thing moves (`docs/carved.md`, "Wobble").
+/// Tooled draws an outline true at rest and redrawn by a hand while its thing moves (`docs/tooled.md`, "Wobble").
 /// The bend is a smooth field of position in the shape's own space, seeded by the shape and the redraw, so every
 /// path made from one outline (its body, its light edge, a clip that names it, a text whole or glyph by glyph) is
 /// bent the same, and the bend is held while the thing travels within a redraw. Nothing here reads the clock, the

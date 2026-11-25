@@ -2,7 +2,7 @@ import LivenAppCore
 import LivenKit
 import XCTest
 
-/// New Prop…: where it writes, the name it refuses, and the starter it writes, which draws on both of Carved's
+/// New Prop…: where it writes, the name it refuses, and the starter it writes, which draws on both of Tooled's
 /// grounds.
 final class NewPropTests: XCTestCase {
     var scratch: URL!
@@ -60,7 +60,7 @@ final class NewPropTests: XCTestCase {
     /// Read through `loadDrawing(prop:)`, it draws on the day and the night ground, and at 100 px its marks are shed.
     func testTheStarterDrawsOnBothGroundsAndShedsItsMarksSmall() throws {
         let file = try NewProp.write(named: "lamp", in: scratch.appendingPathComponent("props", isDirectory: true))
-        for style in ["carved", "carved-night"] {
+        for style in ["tooled", "tooled-night"] {
             let s = try loadDrawing(prop: file, style: style)
             XCTAssertNotNil(try s.image(at: 0, panels: []), style)
             let full = s.layout(at: 0).items.count

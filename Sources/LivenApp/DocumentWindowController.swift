@@ -2541,13 +2541,13 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     }
 
     /// A named member's picture as the Cast panel draws it: a prop in the scene's style, or in a prop's prompt in
-    /// Carved, the manner every member is drawn in; a picture as its image reads, as a PNG.
+    /// Tooled, the manner every member is drawn in; a picture as its image reads, as a PNG.
     private func memberPicture(_ entry: CastList.Entry) -> Data? {
         guard let file = entry.file else { return nil }
         let image: CGImage?
         switch entry.kind {
         case .prop:
-            let style = doc.isProp ? "carved" : doc.scene?.file.map { Styling.current(in: $0) }
+            let style = doc.isProp ? "tooled" : doc.scene?.file.map { Styling.current(in: $0) }
             let settings = Settings()
             image = LibraryPictures.prop(file, style: style, styles: settings.stylesFolder, behaviors: settings.library?.folder(.behaviors), bingo: settings.library?.folder(.bingo))
         case .picture:

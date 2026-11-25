@@ -14,7 +14,7 @@ final class DrawingTableTests: XCTestCase {
         do { try body(); return "" } catch { return "\(error)" }
     }
 
-    /// The built-in values are the sizes the Carved manner settled on, at 240, 96, 48 and 24 px.
+    /// The built-in values are the sizes the Tooled manner settled on, at 240, 96, 48 and 24 px.
     func testBuiltInValuesAreTheSizesTable() {
         let d = Style().drawing
         for (h, line, edge, offset, tone) in [(240.0, 6.0, 4.0, [3.0, 3.5], 1.0), (96.0, 4.0, 2.5, [2.0, 2.5], 0.85), (48.0, 1.5, 1.0, [0.75, 1.0], 0.7), (24.0, 1.0, 0.75, [0.5, 0.75], 0.6)] as [(Double, Double, Double, [Double], Double)] {

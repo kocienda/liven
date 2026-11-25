@@ -160,7 +160,7 @@ extension AppDelegate {
     /// reason where it is refused, then the starter written and opened, drawn in `scene` where it is the scene's own.
     func newProp(in props: URL, scene: URL?, part: String) {
         var start = ""
-        var detail = "A starter in the Carved manner is written into \(part)'s `props` folder and opened, to draw over by hand or with its assistant."
+        var detail = "A starter in the Tooled manner is written into \(part)'s `props` folder and opened, to draw over by hand or with its assistant."
         while true {
             guard let typed = Asking.name("New Prop in \(part)", detail: detail, start: start, button: "Create")?.name else { return }
             do {

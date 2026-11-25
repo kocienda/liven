@@ -56,22 +56,22 @@ final class AnthropicAPITests: XCTestCase {
     /// The manner's rules for drawing a thing follow the reference in its cached block, cut before what the engine
     /// lacks; with none, the block ends on the reference as before.
     func testTheMannerFollowsTheReferenceInItsBlock() throws {
-        let manner = "# Carved\n\n## The rules\n\nevery line is a cut\n\n## Known gaps in the engine\n\n- No `wobble`.\n"
+        let manner = "# Tooled\n\n## The rules\n\nevery line is a cut\n\n## Known gaps in the engine\n\n- No `wobble`.\n"
         let system = AnthropicAPI.system(reference: "# Liven", manner: manner)
         XCTAssertEqual(system.count, 3)
         let first = try XCTUnwrap(system[0]["text"] as? String)
-        XCTAssertTrue(first.hasPrefix("The reference for Liven's scene and style files:\n\n# Liven\n\nCarved, Liven's drawing manner"))
+        XCTAssertTrue(first.hasPrefix("The reference for Liven's scene and style files:\n\n# Liven\n\nTooled, Liven's drawing manner"))
         XCTAssertTrue(first.hasSuffix("## The rules\n\nevery line is a cut"))
         XCTAssertFalse(first.contains("No `wobble`"))
         XCTAssertTrue((AnthropicAPI.system(reference: "# Liven")[0]["text"] as? String)?.hasSuffix("# Liven") == true)
-        XCTAssertTrue((AnthropicAPI.system(reference: nil, manner: manner).first?["text"] as? String)?.contains("Carved") == false)
+        XCTAssertTrue((AnthropicAPI.system(reference: nil, manner: manner).first?["text"] as? String)?.contains("Tooled") == false)
     }
 
-    /// A prop's request is told the part of the reference a prop is drawn from, Carved, the kinds of shape and three
+    /// A prop's request is told the part of the reference a prop is drawn from, Tooled, the kinds of shape and three
     /// members whole, then that its job is to draw the member and nothing else, by the loop of drawing alone on both
     /// grounds with its own tools; nothing of motion, the cast or taking. The scene's request is unchanged by it.
     func testThePropSystemSaysToDrawTheMemberAndNothingElse() throws {
-        let manner = "# Carved\n\n## The rules\n\nevery line is a cut\n\n## Known gaps in the engine\n\n- No `wobble`.\n"
+        let manner = "# Tooled\n\n## The rules\n\nevery line is a cut\n\n## Known gaps in the engine\n\n- No `wobble`.\n"
         let reference = "# Liven\n\n### Names\n\nids\n\n### Props\n\nprops\n\n### Clocks: a group's own time\n\nclocks\n\n### The shapes\n\nshapes\n\n#### Writing by hand\n\npen\n"
         let system = AnthropicAPI.propSystem(reference: reference, manner: manner, withheld: ["pill"])
         XCTAssertEqual(system.count, 3)

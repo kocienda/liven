@@ -178,7 +178,7 @@ public enum ClaudeCode {
     /// given whole at the end with the kinds of shape, the curves, `catalog`'s moves and `behaviorCatalog`'s behaviors,
     /// the very text `liven shapes`, `curves`, `moves` and `behaviors` print: the reference is far past what one read of a file holds, so a run told only where
     /// it is spends its first calls finding out what a scene is, and one that holds it writes the scene at once.
-    /// `manner` is Carved's text (`Carried.manner`), whose rules for drawing a thing (`Reference.manner`) follow the
+    /// `manner` is Tooled's text (`Carried.manner`), whose rules for drawing a thing (`Reference.manner`) follow the
     /// reference, so a run draws in the manner without first reading how.
     public static func systemPrompt(scene: URL, reference: URL?, checker: URL?, pictures: URL? = nil, styles: URL? = nil, moves: URL? = nil,
                                     behaviors: URL? = nil, bingo: URL? = nil,
@@ -224,7 +224,7 @@ public enum ClaudeCode {
             lines.append("To see a moment of the scene, draw it with `\(checker.path) still \(scene.path) --at <seconds> --out \(pictures.path)/<name>.png\(lookup)\(fonts)` and read the PNG. Draw stills only into `\(pictures.path)`, never beside the scene. Whenever your change is something to be seen, such as a pose, a direction or a color, draw a still of it and read it before you finish. To see motion, `\(checker.path) still \(scene.path) --strip <from>,<to>,8 --out \(pictures.path)/<name>.png\(lookup)\(fonts)` draws eight moments of a stretch of time in one picture, each over its time; whenever your change is motion, draw a strip of it and read it before you finish. To see one of the scene's `[state.*]` pictures, `\(checker.path) still \(scene.path) --out \(pictures.path)/<name>.png --state <name>\(lookup)\(fonts)` draws the scene as it stands in that state, with no timing; draw each state's picture and read it before you look at the motion between them.")
             lines.append(guiding("add `--guides` to the still or the strip"))
             let props = scene.deletingLastPathComponent().appendingPathComponent("props").path
-            lines.append("To draw a member you are making standing alone, run `\(checker.path) still \(props)/<name>.toml --style carved --size <px> --out \(pictures.path)/<name>-day.png\(lookup)\(fonts)` for the day ground and the same with `--style carved-night` and `<name>-night.png` for the night, `--size` the prop's own `height`, and read both PNGs. Check it with `\(checker.path) check \(props)/<name>.toml --style carved --size <px>\(lookup)\(fonts)`.")
+            lines.append("To draw a member you are making standing alone, run `\(checker.path) still \(props)/<name>.toml --style tooled --size <px> --out \(pictures.path)/<name>-day.png\(lookup)\(fonts)` for the day ground and the same with `--style tooled-night` and `<name>-night.png` for the night, `--size` the prop's own `height`, and read both PNGs. Check it with `\(checker.path) check \(props)/<name>.toml --style tooled --size <px>\(lookup)\(fonts)`.")
         }
         if let checker {
             lines.append(reading(formula: "`\(checker.path) bingo --eval '<formula>' --scene \(scene.path) --at <seconds> [--thing <name>]\(lookup)\(fonts)`",
@@ -236,7 +236,7 @@ public enum ClaudeCode {
         lines.append("Finish with one or two sentences saying what you changed.")
         if let text {
             lines.append("# The reference for a scene and a style\n\n" + Reference.writing(text))
-            if let manner { lines.append("# Carved, the drawing manner\n\n" + Reference.manner(manner)) }
+            if let manner { lines.append("# Tooled, the drawing manner\n\n" + Reference.manner(manner)) }
             lines.append("# The kinds of shape\n\nWhat `liven shapes` prints:\n\n" + ShapeKinds.listing)
             lines.append(ClaudeCode.bingo)
             lines.append("# The curves\n\nThe curves an act's `ease` can name, as `liven curves` prints them:\n\n" + MotionCatalog.text().joined(separator: "\n"))
@@ -252,7 +252,7 @@ public enum ClaudeCode {
     /// behaviors, curves or pacing, no cast to use and no `take`. `prop` is the prop file; `styles` and `library` are
     /// named in the commands as `systemPrompt` names them, so a command finds the styles and fonts the app does.
     /// `text` is the reference's text, whose part a prop is drawn from (`Reference.prop`) is given whole at the end,
-    /// with Carved's rules (`manner`), the kinds of shape and three built-in members as examples (`members`).
+    /// with Tooled's rules (`manner`), the kinds of shape and three built-in members as examples (`members`).
     public static func propPrompt(prop: URL, reference: URL?, checker: URL?, pictures: URL? = nil, styles: URL? = nil,
                                   former: [URL] = [], withheld: [String] = [], library: URL? = nil,
                                   text: String? = nil, manner: String? = nil) -> String {
@@ -275,18 +275,18 @@ public enum ClaudeCode {
         }
         if text != nil {
             let app = reference.map { " The file `\($0.path)` holds the whole reference and goes on to say how the app itself is used, under \"The app\"; read that part, and only that part, when the user asks about the app." } ?? ""
-            lines.append("You already hold everything a prop can say: the part of the reference a prop is drawn from is given at the end of these instructions, and after it Carved's rules, the kinds of shape and three of the built-in members whole. Draw from them at once. Never read the reference from a file, and never run a command to learn what is given here.\(app)")
+            lines.append("You already hold everything a prop can say: the part of the reference a prop is drawn from is given at the end of these instructions, and after it Tooled's rules, the kinds of shape and three of the built-in members whole. Draw from them at once. Never read the reference from a file, and never run a command to learn what is given here.\(app)")
         } else if let reference {
             lines.append("The reference for Liven's files is `\(reference.path)`. Read its parts on props and on the shapes before you change the prop.")
         }
         if let checker {
-            lines.append("Run `\(checker.path)` by its full path, one command per call: never after `cd`, never piped into another command and never chained with `;`, `&&` or `|`, because a chained command is refused even when each part of it is allowed. `\(checker.path) shapes` lists the kinds of shape and the keys each takes. `\(checker.path) style carved\(lookup)` prints Carved's day look, its palette's colors among them, and `\(checker.path) style carved-night\(lookup)` its night look. `\(checker.path) fonts \(prop.path)\(fonts)` lists the fonts a `text` shape's `font` can name; it is long, so run it only when you need a face the user has not named. Read the reference and these commands' output for what a prop can say, never the engine's source.")
-            lines.append("Before you finish, run `\(checker.path) check \(prop.path) --style carved --size <px>\(lookup)\(fonts)`, `--size` the prop's own `height`, and fix whatever it reports.")
+            lines.append("Run `\(checker.path)` by its full path, one command per call: never after `cd`, never piped into another command and never chained with `;`, `&&` or `|`, because a chained command is refused even when each part of it is allowed. `\(checker.path) shapes` lists the kinds of shape and the keys each takes. `\(checker.path) style tooled\(lookup)` prints Tooled's day look, its palette's colors among them, and `\(checker.path) style tooled-night\(lookup)` its night look. `\(checker.path) fonts \(prop.path)\(fonts)` lists the fonts a `text` shape's `font` can name; it is long, so run it only when you need a face the user has not named. Read the reference and these commands' output for what a prop can say, never the engine's source.")
+            lines.append("Before you finish, run `\(checker.path) check \(prop.path) --style tooled --size <px>\(lookup)\(fonts)`, `--size` the prop's own `height`, and fix whatever it reports.")
         }
         if let checker, let pictures {
             let still = "\(checker.path) still \(prop.path)"
-            lines.append(drawingLoop(day: "`\(still) --style carved --size <px> --out \(pictures.path)/<name>-day.png\(lookup)\(fonts)`",
-                                     night: "`\(still) --style carved-night --size <px> --out \(pictures.path)/<name>-night.png\(lookup)\(fonts)`",
+            lines.append(drawingLoop(day: "`\(still) --style tooled --size <px> --out \(pictures.path)/<name>-day.png\(lookup)\(fonts)`",
+                                     night: "`\(still) --style tooled-night --size <px> --out \(pictures.path)/<name>-night.png\(lookup)\(fonts)`",
                                      form: "with `--size` that form's own `height`, which is under the height its `under` names, so the use takes that form"))
             lines.append("`--size` is the height in pixels the prop is drawn at: its own `height` for the full form. Read each PNG you draw. Draw stills only into `\(pictures.path)`, never beside the prop.")
             lines.append(propGuiding("add `--guides` to the still"))
@@ -294,7 +294,7 @@ public enum ClaudeCode {
         lines.append("Finish with one or two sentences saying what you drew or changed.")
         if let text {
             lines.append("# The reference for a prop\n\n" + Reference.prop(text))
-            if let manner { lines.append("# Carved, the drawing manner\n\n" + Reference.manner(manner)) }
+            if let manner { lines.append("# Tooled, the drawing manner\n\n" + Reference.manner(manner)) }
             lines.append("# The kinds of shape\n\nWhat `liven shapes` prints:\n\n" + ShapeKinds.listing)
             lines.append(members)
         }
@@ -311,14 +311,14 @@ public enum ClaudeCode {
     /// How a prop's assistant is told to name the prop's parts, which a scene reaches by them.
     public static let propNaming = "Give every shape you make in the prop an `id` that says what the part is, such as `beak`, `left-wing` or `tail-feathers`: lowercase words joined by hyphens, never a letter or a number alone. A scene that uses the prop knows each part as `<use>/<id>`, so a part's name is how a scene reaches it. A part you find unnamed or badly named may be left as it is unless the user asks."
 
-    /// How a prop's assistant is told to draw: in Carved, from a member near it, in the built-in members' shape, the
+    /// How a prop's assistant is told to draw: in Tooled, from a member near it, in the built-in members' shape, the
     /// full form first and the small forms only when they are wanted.
-    public static let propDrawing = "Draw the prop in Carved, Liven's drawing manner, whose rules are given after the reference: follow them, " + carvedRules + ". Where a built-in or cast member is the thing or near it, start from its shape rather than anew. Write the prop as the built-in members are, three of which are given whole at the end of these instructions: " + builtInShape + ". Draw and settle the full form first, at its own `height`; draw a `[form.small]` or a `[form.mark]` only when the user asks for one or says the member is meant to be used small."
+    public static let propDrawing = "Draw the prop in Tooled, Liven's drawing manner, whose rules are given after the reference: follow them, " + tooledRules + ". Where a built-in or cast member is the thing or near it, start from its shape rather than anew. Write the prop as the built-in members are, three of which are given whole at the end of these instructions: " + builtInShape + ". Draw and settle the full form first, at its own `height`; draw a `[form.small]` or a `[form.mark]` only when the user asks for one or says the member is meant to be used small."
 
     /// The loop a prop's assistant works by, the same through either connection but for how it draws: `day` and
     /// `night` draw the prop alone on each ground, and `form` says how a small form is drawn at its own size.
     public static func drawingLoop(day: String, night: String, form: String) -> String {
-        "Work by a loop of write, draw alone, look and fix. After every change, draw the prop standing alone on the day ground, \(day), and on the night ground, \(night), and look at both before you report; fix what fails, and draw both again. Check each drawing against Carved's rules and its list of what Carved does not do, and check every face by eye at the size it is used. Where the prop has a small or a mark form, draw each form at its own size as well, \(form), and look at it as you look at the full form. Report only when every drawing passes."
+        "Work by a loop of write, draw alone, look and fix. After every change, draw the prop standing alone on the day ground, \(day), and on the night ground, \(night), and look at both before you report; fix what fails, and draw both again. Check each drawing against Tooled's rules and its list of what Tooled does not do, and check every face by eye at the size it is used. Where the prop has a small or a mark form, draw each form at its own size as well, \(form), and look at it as you look at the full form. Report only when every drawing passes."
     }
 
     /// How a prop's assistant is told to look at a path it wrote: `guiding` without what moves.
@@ -408,7 +408,7 @@ public enum ClaudeCode {
     public static let casting = "Each message lists the cast: the props, pictures and fonts the scene can use by name. Where a member fits what the user asks for, use it rather than drawing the thing anew. A prop is used with a `[[shape]]` entry naming it in `prop`, with `at` and any params in `with`; a picture with a `picture` shape whose `path` names its file; a font with a `text` shape whose `font` is one of the faces its line names. A member of Shared stands in the library, not beside the scene: take it before you use it, and use it as the answer says; a font of Shared's draws from the library as it is, and is taken for the scene to carry it. A member of Built In is a prop Liven carries: never take it or write a file for it, but use it by name in `prop` as it is, in any style, since it brings the colors it needs; give its use `label = true` to draw its name under it, which shows at 96 px and up. A prop beside the scene of the same name is used in its place. " + makingMembers
 
     /// How a scene's assistant makes a member no part of the cast has: as a prop first, drawn alone, then used.
-    static let makingMembers = "When what the user asks for needs a member that This Scene, Shared and Built In do not have, make it first, as `props/<name>.toml` beside the scene, and never as shapes drawn in the scene: write it in the Carved manner as the built-in members are written, a `[[shape]]` list with an `about`, a `label`, a `height` and `lines = \"scale\"` and no acts, then draw it standing alone on the day and the night ground, look at both, and fix what fails until both pass. Only then use it in the scene by name and animate it there. Keep the two apart: the prop file holds the member at rest, and the scene holds where it stands and how it moves."
+    static let makingMembers = "When what the user asks for needs a member that This Scene, Shared and Built In do not have, make it first, as `props/<name>.toml` beside the scene, and never as shapes drawn in the scene: write it in the Tooled manner as the built-in members are written, a `[[shape]]` list with an `about`, a `label`, a `height` and `lines = \"scale\"` and no acts, then draw it standing alone on the day and the night ground, look at both, and fix what fails until both pass. Only then use it in the scene by name and animate it there. Keep the two apart: the prop file holds the member at rest, and the scene holds where it stands and how it moves."
 
     /// How the AI is told to set type, the same through either connection: what `font`, `case` and a draw's `pen`
     /// take, and that a font's outlines, or a pen path worked out from them, are written out only by Convert to Paths
@@ -420,7 +420,7 @@ public enum ClaudeCode {
     public static let stillLettering = setting + " " + converting
 
     /// What `font` and `case` take.
-    static let setting = "A `text` shape's `font` takes a face's PostScript name, such as `IBMPlexSerif-Bold`, or a family's name for its regular face; with none it is set in the style's face. Liven's type is IBM Plex, built in and the same on every Mac: Plex Sans, Sans Condensed, Serif and Mono, every weight with its italic, the regular faces named `IBMPlexSans`, `IBMPlexMono` and `IBMPlexSerif-Regular` and Sans Condensed's `IBMPlexSansCond-…`; the `liven` look sets its type in `IBMPlexSans-Bold` and the `carved` and `carved-night` looks in `IBMPlexSerif-Bold`, and a face found nowhere is drawn in `IBMPlexSans-Bold`. Apple's system face, SF, is never content unless the user asks for it: then, and only then, write `font = \"system\"`. A font the user names with `&` comes with a line saying what it is and where it was found: write that name, exactly. `case` takes `upper`, `lower` or `title` and sets the letters so without changing `text`; with none they read as typed."
+    static let setting = "A `text` shape's `font` takes a face's PostScript name, such as `IBMPlexSerif-Bold`, or a family's name for its regular face; with none it is set in the style's face. Liven's type is IBM Plex, built in and the same on every Mac: Plex Sans, Sans Condensed, Serif and Mono, every weight with its italic, the regular faces named `IBMPlexSans`, `IBMPlexMono` and `IBMPlexSerif-Regular` and Sans Condensed's `IBMPlexSansCond-…`; the `liven` look sets its type in `IBMPlexSans-Bold` and the `tooled` and `tooled-night` looks in `IBMPlexSerif-Bold`, and a face found nowhere is drawn in `IBMPlexSans-Bold`. Apple's system face, SF, is never content unless the user asks for it: then, and only then, write `font = \"system\"`. A font the user names with `&` comes with a line saying what it is and where it was found: write that name, exactly. `case` takes `upper`, `lower` or `title` and sets the letters so without changing `text`; with none they read as typed."
 
     /// How type is written on or by hand, which is motion.
     static let lettersInMotion = "To write type on or reveal it as handwriting, keep it a `text` shape and give it `draw`, `enter = \"write-on\"`, `enter = \"handwrite\"` or `trace`: all of them draw from the font as it is. `pen` takes only `hand`, on a `text`'s `draw` (`draw = { at = 1, dur = 2, pen = \"hand\" }`): the letters are written stroke by stroke as a hand would, with no pen path to write, and `enter = \"handwrite\"` is that as a move."
@@ -431,17 +431,17 @@ public enum ClaudeCode {
     /// That a hand-written text's pen path is written out only by Convert to Pen Path, never by hand.
     static let penPaths = "Writing a hand-written text's pen path out as a hidden `path` it traces is Convert to Pen Path in the Edit menu, or `liven outline --pen`, also the user's to run and refused for the same fonts. When Convert to Pen Path is refused, say so and leave the text written by hand as it is. Never work round that refusal by writing the pen path as `path` data yourself."
 
-    /// How the AI is told to draw a thing, the same through either connection: in the scene's manner, by Carved's
+    /// How the AI is told to draw a thing, the same through either connection: in the scene's manner, by Tooled's
     /// rules where the scene is in it, from a member before anew, in the built-in members' shape, and checked by eye.
-    public static let drawing = drawingLead + carvedRules + ". Before drawing a thing anew, use a built-in or cast member that is the thing or near it. A thing drawn anew in Carved is written as the built-in members are: " + builtInShape + ". " + checkingFaces
+    public static let drawing = drawingLead + tooledRules + ". Before drawing a thing anew, use a built-in or cast member that is the thing or near it. A thing drawn anew in Tooled is written as the built-in members are: " + builtInShape + ". " + checkingFaces
 
-    /// The manner a scene draws in, and that a Carved scene follows Carved's rules.
-    static let drawingLead = "Draw in the scene's manner, the look its style gives everything on screen. A scene in `carved` or `carved-night` is in Carved, Liven's drawing manner, whose rules are given after the reference: follow them, "
+    /// The manner a scene draws in, and that a Tooled scene follows Tooled's rules.
+    static let drawingLead = "Draw in the scene's manner, the look its style gives everything on screen. A scene in `tooled` or `tooled-night` is in Tooled, Liven's drawing manner, whose rules are given after the reference: follow them, "
 
-    /// Carved's rules, as a clause.
-    public static let carvedRules = "with every line a cut in `line`, the outer outline carrying `edge = true`, parts bare `hide` or one flat paint, texture as marks struck in rows, outlines true at rest, and no put-on cheer"
+    /// Tooled's rules, as a clause.
+    public static let tooledRules = "with every line a cut in `line`, the outer outline carrying `edge = true`, parts bare `hide` or one flat paint, texture as marks struck in rows, outlines true at rest, and no put-on cheer"
 
-    /// The shape a prop drawn in Carved takes, the built-in members', as a clause.
+    /// The shape a prop drawn in Tooled takes, the built-in members', as a clause.
     static let builtInShape = "a prop with `height` and `lines = \"scale\"`, its shapes from `path`, `rect`, `disc` and the figures with `stroke_width = \"line\"` or `\"detail\"`, its marks shed by `shed_below`, and a `[form.small]` and `[form.mark]` where it is used small"
 
     /// That every face is checked by eye at the size it is used.
@@ -548,7 +548,7 @@ public enum Reference {
     /// The heading of the manner's part a thing is not drawn from: what the engine does not yet do.
     public static let gaps = "## Known gaps in the engine"
 
-    /// The part of Carved's text (`docs/carved.md`) a thing is drawn from: the whole of it before "Known gaps in the
+    /// The part of Tooled's text (`docs/tooled.md`) a thing is drawn from: the whole of it before "Known gaps in the
     /// engine", which says what the engine lacks and nothing a drawing is made by. The whole text when the heading
     /// is not found.
     public static func manner(_ text: String) -> String {
@@ -579,7 +579,7 @@ public enum Reference {
     }
 }
 
-/// What `Liven.app` carries for the AI in its `Contents/Resources`: the reference for a scene and a style, Carved's
+/// What `Liven.app` carries for the AI in its `Contents/Resources`: the reference for a scene and a style, Tooled's
 /// text, and the `liven` command that checks one. None is there when the app runs unbundled, from `swift run`.
 public enum Carried {
     public static func reference(in bundle: Bundle = .main) -> URL? {
@@ -587,9 +587,9 @@ public enum Carried {
         return url
     }
 
-    /// Carved's text, `docs/carved.md`, carried beside the reference.
+    /// Tooled's text, `docs/tooled.md`, carried beside the reference.
     public static func manner(in bundle: Bundle = .main) -> URL? {
-        guard let url = bundle.resourceURL?.appendingPathComponent("carved.md"), FileManager.default.fileExists(atPath: url.path) else { return nil }
+        guard let url = bundle.resourceURL?.appendingPathComponent("tooled.md"), FileManager.default.fileExists(atPath: url.path) else { return nil }
         return url
     }
 

@@ -194,22 +194,22 @@ public struct Style {
     public var drawing = Drawing()
     /// The blends a `path`, `rect` or `disc` may name as its `color` or `stroke`, by name: `[gradient.<name>]`.
     public var gradients: [String: Gradient] = [:]
-    /// The colors every style has under its own: Carved's, by role, each a role this style's palette does not have.
-    /// A role is looked up in `palette` first and here after it, so a thing drawn in Carved's colors, a built-in
+    /// The colors every style has under its own: Tooled's, by role, each a role this style's palette does not have.
+    /// A role is looked up in `palette` first and here after it, so a thing drawn in Tooled's colors, a built-in
     /// member or a prop of the user's own, loads and looks right in any look, and a style's own color wins.
     /// `letter` and `edge` are the day's on a light ground and the night's on a dark one.
     public var borrowed: [String: String] {
-        (night ? Style.carvedNightRoles : Style.carvedDayRoles).filter { palette[$0.key] == nil }
+        (night ? Style.tooledNightRoles : Style.tooledDayRoles).filter { palette[$0.key] == nil }
     }
 
     /// Whether the ground is a dark one, which takes the night's `letter` and `edge`.
     private var night: Bool { Style.lightness(ground.color) < 0.5 }
-    private static let carvedDayRoles = carvedPalette(night: false).compactMapValues { $0 as? String }
-    private static let carvedNightRoles = carvedPalette(night: true).compactMapValues { $0 as? String }
+    private static let tooledDayRoles = tooledPalette(night: false).compactMapValues { $0 as? String }
+    private static let tooledNightRoles = tooledPalette(night: true).compactMapValues { $0 as? String }
 
-    /// Carved's color for `role`, as this style's ground takes it; nil for a role Carved has none of.
-    private func carved(_ role: String) -> String? {
-        (night ? Style.carvedNightRoles : Style.carvedDayRoles)[role]
+    /// Tooled's color for `role`, as this style's ground takes it; nil for a role Tooled has none of.
+    private func tooled(_ role: String) -> String? {
+        (night ? Style.tooledNightRoles : Style.tooledDayRoles)[role]
     }
 
     public init() {}
@@ -272,14 +272,14 @@ public struct Style {
     /// The color a scene asked for: a palette role, or "#rrggbb" written out.
     public func hex(_ role: String) throws -> String {
         if role.hasPrefix("#") { return role }
-        guard let h = palette[role] ?? carved(role) else {
+        guard let h = palette[role] ?? tooled(role) else {
             throw LivenError("no color `\(role)` in the palette of style `\(name)` (it has: \(palette.keys.sorted().joined(separator: ", ")))")
         }
         return h
     }
 
-    /// Whether `role` names a color here: the palette's, or one of Carved's under it.
-    public func has(_ role: String) -> Bool { palette[role] != nil || carved(role) != nil }
+    /// Whether `role` names a color here: the palette's, or one of Tooled's under it.
+    public func has(_ role: String) -> Bool { palette[role] != nil || tooled(role) != nil }
 
     /// How light a color written as hex is, from 0 to 1, by the eye's weights; a color that is not hex is 0.
     public static func lightness(_ hex: String) -> Double {
@@ -293,7 +293,7 @@ public struct Style {
 
     /// The darker tone that goes with a role: `<role>-dark` from the palette, or the role at 70%.
     public func dark(_ role: String) throws -> String {
-        if let h = palette["\(role)-dark"] ?? carved("\(role)-dark") { return h }
+        if let h = palette["\(role)-dark"] ?? tooled("\(role)-dark") { return h }
         let digits = try hex(role).dropFirst()
         let v = UInt32(digits.prefix(6), radix: 16) ?? 0
         let c = [(v >> 16) & 255, (v >> 8) & 255, v & 255].map { Int(Double($0) * 0.7) }
@@ -311,11 +311,11 @@ public struct Style {
     public static let systemFont = "system"
 
     /// The looks built into the package, which a scene names with no file: `tug`, the values written in this type,
-    /// `liven`, Liven's own, and Carved's two, `carved` by day and `carved-night`.
-    public static let builtIn = ["liven", "carved", "carved-night", "tug"]
+    /// `liven`, Liven's own, and Tooled's two, `tooled` by day and `tooled-night`.
+    public static let builtIn = ["liven", "tooled", "tooled-night", "tug"]
 
     /// The keys each built-in look but `tug` writes over this type's values, by name.
-    static let builtInValues: [String: [String: Any]] = ["liven": liven, "carved": carved, "carved-night": carvedNight]
+    static let builtInValues: [String: [String: Any]] = ["liven": liven, "tooled": tooled, "tooled-night": tooledNight]
 
     /// `liven`, Liven's own look, as the keys a style file would write over this type's values: a neutral dark
     /// ground with a dot grid, the palette's roles in the system's own colors (the same role names as `tug`, so
@@ -331,12 +331,12 @@ public struct Style {
         "type": ["font": FontCatalog.fallbackName],
     ]
 
-    /// Carved's palette (`docs/carved.md`, "The palette"), the same by day and by night but for `letter`, the names,
+    /// Tooled's palette (`docs/tooled.md`, "The palette"), the same by day and by night but for `letter`, the names,
     /// and `edge`, the light edge beside an outline, which by night is dimmed so it separates a thing from the dark
     /// ground without glaring: the bare hide, the cut and its light edge, and the eight paints. The roles every shape
-    /// and file names that have a paint of Carved's are that paint, each dark tone the paint at 70%, so a scene
-    /// written for another look draws in Carved's colors; the rest keep `tug`'s.
-    static func carvedPalette(night: Bool) -> [String: Any] {
+    /// and file names that have a paint of Tooled's are that paint, each dark tone the paint at 70%, so a scene
+    /// written for another look draws in Tooled's colors; the rest keep `tug`'s.
+    static func tooledPalette(night: Bool) -> [String: Any] {
         [
             "hide": "#d39a55", "line": "#55300f", "edge": night ? "#9a7448" : "#f7dcaa", "letter": night ? "#f6efe0" : "#55300f",
             "cobalt": "#2a55c4", "barn": "#cf3b2b", "sun": "#f4c62e", "leaf": "#2e9457",
@@ -346,9 +346,9 @@ public struct Style {
         ]
     }
 
-    /// Carved's hand at each height (`docs/carved.md`, "Sizes"): the 6 px line at 240 px, thinning to 1 px at 24,
+    /// Tooled's hand at each height (`docs/tooled.md`, "Sizes"): the 6 px line at 240 px, thinning to 1 px at 24,
     /// the light edge a little over half the line, offset by about half of it, and dimmer as the thing shrinks.
-    private static let carvedDrawing: [String: Any] = [
+    private static let tooledDrawing: [String: Any] = [
         "height": 240.0, "line": 6.0, "detail": 4.0, "edge": 4.0, "edge_offset": [3.0, 3.5], "edge_tone": 1.0, "wobble": 3.0,
         "size": [
             ["height": 96.0, "line": 4.0, "edge": 2.5, "edge_offset": [2.0, 2.5], "edge_tone": 0.85],
@@ -357,31 +357,31 @@ public struct Style {
         ] as [Any],
     ]
 
-    /// `carved`, Carved by day: every thing cut into one plain warm ground the color of `hide`, names in the cut's
-    /// brown, no shadow, and IBM Plex Serif Bold. Its twin is `carved-night`.
-    static let carved: [String: Any] = [
-        "twin": "carved-night",
+    /// `tooled`, Tooled by day: every thing cut into one plain warm ground the color of `hide`, names in the cut's
+    /// brown, no shadow, and IBM Plex Serif Bold. Its twin is `tooled-night`.
+    static let tooled: [String: Any] = [
+        "twin": "tooled-night",
         "ground": ["color": "#d39a55", "pattern": "plain"],
-        "palette": carvedPalette(night: false),
+        "palette": tooledPalette(night: false),
         "shadow": ["alpha": 0.0],
         "type": ["font": "IBMPlexSerif-Bold"],
-        "drawing": carvedDrawing,
+        "drawing": tooledDrawing,
     ]
 
-    /// `carved-night`, Carved by night: the same drawings as pieces of hide lying on Liven's dark dotted ground, with
-    /// cream names and a dimmed light edge. Only the ground, `letter` and `edge` differ from `carved`, its twin.
-    static let carvedNight: [String: Any] = [
-        "twin": "carved",
+    /// `tooled-night`, Tooled by night: the same drawings as pieces of hide lying on Liven's dark dotted ground, with
+    /// cream names and a dimmed light edge. Only the ground, `letter` and `edge` differ from `tooled`, its twin.
+    static let tooledNight: [String: Any] = [
+        "twin": "tooled",
         "ground": ["color": "#1c1c1e", "line": "#3a3a3c", "pattern": "dots", "pitch": 40.0, "line_alpha": 0.7, "line_width": 1.5],
-        "palette": carvedPalette(night: true),
+        "palette": tooledPalette(night: true),
         "shadow": ["alpha": 0.0],
         "type": ["font": "IBMPlexSerif-Bold"],
-        "drawing": carvedDrawing,
+        "drawing": tooledDrawing,
     ]
 
     /// The style a scene is drawn in: the file `<name>.toml` in `dir` (or `name` as a path), under the scene's own
     /// `[style]` overrides. With no file to read, the name `tug` is the values written in this type and another
-    /// built-in's name (`liven`, `carved`, `carved-night`) is that look. A path that is not absolute is read from
+    /// built-in's name (`liven`, `tooled`, `tooled-night`) is that look. A path that is not absolute is read from
     /// `folder` (a scene's own, for a path the scene writes), or with none from the working directory.
     public static func load(name: String, dir: URL?, overrides: [String: Any], folder: URL? = nil) throws -> Style {
         var file: URL?

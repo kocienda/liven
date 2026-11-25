@@ -6,7 +6,7 @@ import XCTest
 final class EdgeCoreTests: XCTestCase {
     let package = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
 
-    /// A plain white ground and the roles a Carved style gives: `line` black, `edge` red.
+    /// A plain white ground and the roles a Tooled style gives: `line` black, `edge` red.
     let look = "size = [400, 300]\nend = 3\n[style]\nground = { color = \"#ffffff\", pattern = \"plain\" }\npalette = { line = \"#000000\", edge = \"#ff0000\" }\n"
 
     private func scene(_ body: String, style: String? = nil) throws -> Drawing {
@@ -101,10 +101,10 @@ final class EdgeCoreTests: XCTestCase {
         XCTAssertTrue((30...225).contains(green), "faded edge \(fading)")
     }
 
-    /// Carved's colors stand under every style's own, so a style that names no `edge` draws the light edge in
-    /// Carved's for its ground. (Before, such a style refused `edge = true`; the rule was reversed so that a thing
+    /// Tooled's colors stand under every style's own, so a style that names no `edge` draws the light edge in
+    /// Tooled's for its ground. (Before, such a style refused `edge = true`; the rule was reversed so that a thing
     /// drawn in the manner loads in any look.)
-    func testAStyleWithNoEdgeColorDrawsCarvedsEdge() throws {
+    func testAStyleWithNoEdgeColorDrawsTooledsEdge() throws {
         let tug = "size = [400, 300]\n"
         XCTAssertTrue(message { _ = try self.scene(self.disc(edge: false).replacingOccurrences(of: "stroke = \"line\"", with: "stroke = \"ink\""), style: tug) }.isEmpty)
         let edged = try scene(disc(edge: true).replacingOccurrences(of: "stroke = \"line\"", with: "stroke = \"ink\""), style: tug)

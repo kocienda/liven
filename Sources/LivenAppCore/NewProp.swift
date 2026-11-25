@@ -1,4 +1,4 @@
-// New Prop…: a member of the cast begun from a name. It writes a short starter prop in the Carved manner into a
+// New Prop…: a member of the cast begun from a name. It writes a short starter prop in the Tooled manner into a
 // part's `props/` and nothing else; the window opens it as a document, as Edit Prop does, and the drawing is
 // made there, by hand or through the prop's own assistant. The starter is written as the built-in members are, so
 // what the user and the assistant draw over is already the shape a finished member takes.
@@ -43,13 +43,13 @@ public enum NewProp {
     public static func starter(named name: String) -> String {
         let label = name.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"")
         return """
-            # A starter in the Carved manner (docs/carved.md): a tag on a cord, one small thing drawn every way the
+            # A starter in the Tooled manner (docs/tooled.md): a tag on a cord, one small thing drawn every way the
             # manner draws, to be drawn over. Keep the ways the member needs and cut the rest, and once the member is
             # drawn, rewrite this comment and those beside the shapes to say what it is. Draw the full form first,
             # check it on the day and the night ground at the size it is used, and add a `[form.small]` and a
             # `[form.mark]` only when the member is used that small, as the built-in members do.
 
-            about = "\(label): a new member in the Carved manner, a starter to draw over"
+            about = "\(label): a new member in the Tooled manner, a starter to draw over"
             label = "\(label)"
             height = 240               # its drawn height, in its own px: a use's `size` scales it from this
             lines = "scale"            # its lines follow the use's size, by the style's [drawing] table

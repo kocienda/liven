@@ -1,7 +1,7 @@
 import XCTest
 @testable import LivenKit
 
-/// The props Liven carries: found by name after the scene's own, drawn in Carved's colors in any look, and their
+/// The props Liven carries: found by name after the scene's own, drawn in Tooled's colors in any look, and their
 /// name drawn under a use that asks for it.
 final class BuiltInPropsTests: XCTestCase {
     var scratch: URL!
@@ -94,8 +94,8 @@ final class BuiltInPropsTests: XCTestCase {
         XCTAssertTrue(said.contains("flamingo, folder, heart, kid, laptop, lock"), said)
     }
 
-    /// In a look without Carved's colors, a built-in takes them from under the style; a style's own color wins.
-    func testABuiltInBorrowsCarvedsColorsAndTheStylesOwnWin() throws {
+    /// In a look without Tooled's colors, a built-in takes them from under the style; a style's own color wins.
+    func testABuiltInBorrowsTooledsColorsAndTheStylesOwnWin() throws {
         for look in ["liven", "tug"] {
             let s = try scene(style: look)
             XCTAssertEqual(try s.env.style.hex("hide"), "#d39a55", look)
@@ -109,15 +109,15 @@ final class BuiltInPropsTests: XCTestCase {
         }
         let own = try scene(more: "[style.palette]\npeony = \"#00ff00\"\n")
         XCTAssertEqual(try own.env.style.hex("peony"), "#00ff00")
-        // In Carved itself there is nothing to borrow.
-        XCTAssertTrue(try scene(style: "carved").env.style.borrowed.isEmpty)
+        // In Tooled itself there is nothing to borrow.
+        XCTAssertTrue(try scene(style: "tooled").env.style.borrowed.isEmpty)
     }
 
-    /// A prop of the user's own drawn in Carved's colors loads in any look, with no built-in beside it: the colors
+    /// A prop of the user's own drawn in Tooled's colors loads in any look, with no built-in beside it: the colors
     /// are every style's, under its own. (Before, such a prop was refused unless the scene also used a built-in
     /// member; the rule was reversed, since New Prop… and the assistant write members in these colors.) A color
-    /// neither the style nor Carved has is refused as ever.
-    func testAUserPropInCarvedsColorsDrawsInAnyLookAndAnUnknownColorIsRefused() throws {
+    /// neither the style nor Tooled has is refused as ever.
+    func testAUserPropInTooledsColorsDrawsInAnyLookAndAnUnknownColorIsRefused() throws {
         let props = scratch.appendingPathComponent("props")
         try FileManager.default.createDirectory(at: props, withIntermediateDirectories: true)
         try "[params]\n[[shape]]\nkind = \"disc\"\ncolor = \"hide\"\nat = [0, 0]\nsize = 40\n"
@@ -132,13 +132,13 @@ final class BuiltInPropsTests: XCTestCase {
         XCTAssertTrue(said.contains("no color or gradient `mauve` in style `liven`"), said)
     }
 
-    /// A copy of a built-in member beside the scene, edited, still draws in a look without Carved's colors.
+    /// A copy of a built-in member beside the scene, edited, still draws in a look without Tooled's colors.
     func testAnEditedCopyOfABuiltInDrawsInAnyLook() throws {
         let props = scratch.appendingPathComponent("props")
         try FileManager.default.createDirectory(at: props, withIntermediateDirectories: true)
         let edited = try XCTUnwrap(BuiltInProps.text("lock")) + "\n# edited\n"
         try edited.write(to: props.appendingPathComponent("lock.toml"), atomically: true, encoding: .utf8)
-        for look in ["liven", "tug", "carved"] {
+        for look in ["liven", "tug", "tooled"] {
             let text = "size = [400, 400]\nend = 1\n[style]\nname = \"\(look)\"\n[[shape]]\nprop = \"lock\"\nat = [200, 200]\n"
             XCTAssertNoThrow(try loadDrawing(text: text, at: scratch.appendingPathComponent("scene.liven")), look)
             XCTAssertNoThrow(try loadDrawing(prop: props.appendingPathComponent("lock.toml"), style: look), "alone in \(look)")
@@ -148,7 +148,7 @@ final class BuiltInPropsTests: XCTestCase {
     /// A use inside a scaled group is drawn that much smaller, which counts toward the form it takes.
     func testAUseInAScaledGroupTakesTheFormOfTheHeightItIsDrawnAt() throws {
         func shapes(_ scale: String) throws -> Int {
-            let text = "size = [960, 540]\nend = 1\n[style]\nname = \"carved\"\n[group.row]\nat = [480, 270]\n\(scale)\n[[shape]]\nprop = \"flamingo\"\nin = \"row\"\nat = [0, 0]\nsize = 320\n"
+            let text = "size = [960, 540]\nend = 1\n[style]\nname = \"tooled\"\n[group.row]\nat = [480, 270]\n\(scale)\n[[shape]]\nprop = \"flamingo\"\nin = \"row\"\nat = [0, 0]\nsize = 320\n"
             return try XCTUnwrap(try loadDrawing(text: text, at: scratch.appendingPathComponent("scene.liven")) as? Scene).actors.filter { $0.shape != nil }.count
         }
         let small = try scene(size: 48).actors.filter { $0.shape != nil }.count
@@ -193,7 +193,7 @@ final class BuiltInPropsTests: XCTestCase {
         for name in BuiltInProps.names {
             let text = try XCTUnwrap(BuiltInProps.text(name))
             let full = try XCTUnwrap(text.split(separator: "\n").first { $0.hasPrefix("height = ") }.flatMap { Double($0.dropFirst(9).prefix { $0.isNumber || $0 == "." }) }, name)
-            for look in ["tug", "liven", "carved", "carved-night"] {
+            for look in ["tug", "liven", "tooled", "tooled-night"] {
                 for (size, height) in [(96.0, full), (48.0, 48.0), (24.0, 24.0)] {
                     let scene = "size = [960, 540]\nend = 1\n[style]\nname = \"\(look)\"\n[[shape]]\nprop = \"\(name)\"\nat = [480, 270]\nsize = \(size)\n"
                     let s = try XCTUnwrap(try loadDrawing(text: scene, at: scratch.appendingPathComponent("scene.liven")) as? Scene, "\(name) at \(size) in \(look)")

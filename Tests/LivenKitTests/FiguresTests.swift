@@ -6,7 +6,7 @@ import XCTest
 final class FiguresTests: XCTestCase {
     let package = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
 
-    /// A white ground and the roles a Carved style gives: `ink` black, `edge` red.
+    /// A white ground and the roles a Tooled style gives: `ink` black, `edge` red.
     let look = "size = [400, 300]\nend = 3\n[style]\nground = { color = \"#ffffff\", pattern = \"plain\" }\npalette = { ink = \"#000000\", edge = \"#ff0000\" }\n"
     let white = "#ffffff", black = "#000000", blue = "#0000ff", red = "#ff0000"
 

@@ -7,7 +7,7 @@ size = [1920, 1080]
 end = 4
 
 [style]
-name = "carved"
+name = "tooled"
 
 [[shape]]
 kind = "polygon"

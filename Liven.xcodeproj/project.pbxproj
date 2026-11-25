@@ -33,7 +33,7 @@
 		B1000001000000000000A033 /* StylePane.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F033 /* StylePane.swift */; };
 		B1000001000000000000A010 /* AppIcon.icns in Resources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F010 /* AppIcon.icns */; };
 		B1000001000000000000A011 /* liven.md in Resources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F013 /* liven.md */; };
-		B1000001000000000000A012 /* carved.md in Resources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F014 /* carved.md */; };
+		B1000001000000000000A012 /* tooled.md in Resources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F014 /* tooled.md */; };
 		B1000001000000000000A050 /* THIRD-PARTY-NOTICES.md in Resources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F050 /* THIRD-PARTY-NOTICES.md */; };
 		B1000001000000000000A040 /* LibraryPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F040 /* LibraryPanel.swift */; };
 		B1000001000000000000A041 /* LibraryActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F041 /* LibraryActions.swift */; };
@@ -75,7 +75,7 @@
 		B1000001000000000000F011 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		B1000001000000000000F012 /* icon.toml */ = {isa = PBXFileReference; lastKnownFileType = text; path = icon.toml; sourceTree = "<group>"; };
 		B1000001000000000000F013 /* liven.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; name = liven.md; path = docs/liven.md; sourceTree = SOURCE_ROOT; };
-		B1000001000000000000F014 /* carved.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; name = carved.md; path = docs/carved.md; sourceTree = SOURCE_ROOT; };
+		B1000001000000000000F014 /* tooled.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; name = tooled.md; path = docs/tooled.md; sourceTree = SOURCE_ROOT; };
 		B1000001000000000000F050 /* THIRD-PARTY-NOTICES.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; name = "THIRD-PARTY-NOTICES.md"; path = "THIRD-PARTY-NOTICES.md"; sourceTree = SOURCE_ROOT; };
 		B1000001000000000000F040 /* LibraryPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryPanel.swift; sourceTree = "<group>"; };
 		B1000001000000000000F041 /* LibraryActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryActions.swift; sourceTree = "<group>"; };
@@ -118,7 +118,7 @@
 				B1000001000000000000F010 /* AppIcon.icns */,
 				B1000001000000000000F012 /* icon.toml */,
 				B1000001000000000000F013 /* liven.md */,
-				B1000001000000000000F014 /* carved.md */,
+				B1000001000000000000F014 /* tooled.md */,
 				B1000001000000000000F050 /* THIRD-PARTY-NOTICES.md */,
 			);
 			path = App;
@@ -238,7 +238,7 @@
 			files = (
 				B1000001000000000000A010 /* AppIcon.icns in Resources */,
 				B1000001000000000000A011 /* liven.md in Resources */,
-				B1000001000000000000A012 /* carved.md in Resources */,
+				B1000001000000000000A012 /* tooled.md in Resources */,
 				B1000001000000000000A050 /* THIRD-PARTY-NOTICES.md in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

@@ -172,8 +172,8 @@ final class PromptContextTests: XCTestCase {
             XCTAssertTrue(said.contains("use it rather than drawing the thing anew"), said)
         }
         // Each says how it draws the member alone.
-        XCTAssertTrue(code.contains("`/Applications/Liven.app/Contents/Resources/liven still /tmp/props/<name>.toml --style carved --size <px> --out /tmp/pics/<name>-day.png`"), code)
-        XCTAssertTrue(code.contains("`--style carved-night`"))
+        XCTAssertTrue(code.contains("`/Applications/Liven.app/Contents/Resources/liven still /tmp/props/<name>.toml --style tooled --size <px> --out /tmp/pics/<name>-day.png`"), code)
+        XCTAssertTrue(code.contains("`--style tooled-night`"))
         XCTAssertTrue(api.contains("call write_member with its name and the whole prop file"))
         XCTAssertTrue(api.contains("call draw_prop with its name and `ground` `day`, then `night`"))
     }

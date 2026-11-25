@@ -1,8 +1,8 @@
-# Carved: Liven's drawing manner
+# Tooled: Liven's drawing manner
 
-Carved is how Liven draws its own things. It is a riff on leather carvings from the 1970s: a mood, never a copy. It is meant to be simple for simple things, iconic when it needs to be, and able to carry detail, such as a portrait, without changing its rules.
+Tooled is how Liven draws its own things. It is a riff on tooled leather from the 1970s: a mood, never a copy. It is meant to be simple for simple things, iconic when it needs to be, and able to carry detail, such as a portrait, without changing its rules.
 
-Carved is in the product. The styles `carved` and `carved-night` are built into the engine (`docs/liven.md`, "A style"), each the other's `twin`, and the manner's first cast ships as the built-in props (`docs/liven.md`, "Props"): `document`, `folder`, `clock`, `lock`, `neighbor`, `baker`, `uncle`, `kid`, `rooster`, `dog`, `cat`, `flamingo`, `laptop`, `code`, `robot`, `chip`, `arrow`, `check`, `cross`, `heart` and `face`, each with its full, small and mark forms. A new drawing is written as they are, and the product carries this text beside the reference for the assistant. The drawings the manner was settled on are kept as reference in `spikes/drawing-manner/carved/`: `sheet.liven` (eight everyday things), `portraits.liven` (three likenesses), `wobble.liven` (a bubble the style's wobble redraws in motion, beside one kept true), the sheets under `tries/` (animals, people, things at work, a morning scene) and `tries/small.liven`, the size study. Nothing in Liven reads from the spike; the rules are all here, and the spike may go.
+Tooled is in the product. The styles `tooled` and `tooled-night` are built into the engine (`docs/liven.md`, "A style"), each the other's `twin`, and the manner's first cast ships as the built-in props (`docs/liven.md`, "Props"): `document`, `folder`, `clock`, `lock`, `neighbor`, `baker`, `uncle`, `kid`, `rooster`, `dog`, `cat`, `flamingo`, `laptop`, `code`, `robot`, `chip`, `arrow`, `check`, `cross`, `heart` and `face`, each with its full, small and mark forms. A new drawing is written as they are, and the product carries this text beside the reference for the assistant. The drawings the manner was settled on are kept as reference in `spikes/drawing-manner/carved/`: `sheet.liven` (eight everyday things), `portraits.liven` (three likenesses), `wobble.liven` (a bubble the style's wobble redraws in motion, beside one kept true), the sheets under `tries/` (animals, people, things at work, a morning scene) and `tries/small.liven`, the size study. Nothing in Liven reads from the spike; the rules are all here, and the spike may go.
 
 ## The rules
 
@@ -35,14 +35,14 @@ Carved is in the product. The styles `carved` and `carved-night` are built into 
 
 ## Two grounds, one drawing
 
-- **Day**: a plain warm hide ground, `#d39a55`, the color of `hide` itself. Things read as carved into it.
+- **Day**: a plain warm hide ground, `#d39a55`, the color of `hide` itself. Things read as tooled into it.
 - **Night**: Liven's dark dotted ground, `#1c1c1e` with dots in `#3a3a3c` at a 40 px pitch. The same things read as pieces of hide lying on it.
 
-Nothing in a drawing changes between the two but the ground, `letter` and `edge`. The light edge that stands a cut up from the day's hide would glare on the dark ground, so by night it is a dimmer tan that still lifts a thing off the ground. Because `edge` changes, it is only ever the light edge: a mark or a scratch on dark paint is `cream`, which is the same on both. A drawing never paints with the ground's color by name; a bare part says `hide`. Neither ground casts a shadow, and both set type in IBM Plex Serif Bold. The two are the built-in styles `carved` and `carved-night`, each naming the other as its `twin`, which the app switches between in one gesture; a scene borrows `letter` and `edge` from the pair that suits its ground where its own style lacks them.
+Nothing in a drawing changes between the two but the ground, `letter` and `edge`. The light edge that stands a cut up from the day's hide would glare on the dark ground, so by night it is a dimmer tan that still lifts a thing off the ground. Because `edge` changes, it is only ever the light edge: a mark or a scratch on dark paint is `cream`, which is the same on both. A drawing never paints with the ground's color by name; a bare part says `hide`. Neither ground casts a shadow, and both set type in IBM Plex Serif Bold. The two are the built-in styles `tooled` and `tooled-night`, each naming the other as its `twin`, which the app switches between in one gesture; a scene borrows `letter` and `edge` from the pair that suits its ground where its own style lacks them.
 
 ## Sizes
 
-Carved was settled large, at about 240 px and up with the 6 px line, and large is its first register. Most Liven graphics are bold and illustrative, a few on screen at a time, so a member's large form is the one that must be excellent, and it is drawn and approved first. Small forms serve it and never set its limits.
+Tooled was settled large, at about 240 px and up with the 6 px line, and large is its first register. Most Liven graphics are bold and illustrative, a few on screen at a time, so a member's large form is the one that must be excellent, and it is drawn and approved first. Small forms serve it and never set its limits.
 
 - **A member has up to three forms.** *Full* is the large drawing; used smaller it sheds its marks, stitches and scratches, and serves down to about 96 px. *Small* is a separate drawing for about 32 to 72 px. *Mark* is a separate drawing for about 24 px. One drawing cannot shed its way to 48 px, because the proportions change there; shrinking the large drawing is never the answer, and each form is drawn in its own pixels. The three are one prop file: its own `[[shape]]` is the full form, at the file's `height` with `lines = "scale"`, and `[form.small]` and `[form.mark]` each give their `height`, the height a use is `under` when it takes them, and their own shapes. A use asks for its height with `size`, and the engine picks the form and sheds what each shape's `shed_below` leaves out (`docs/liven.md`, "A prop's sizes").
 - **The line and the edge thin by size**, faster than the thing does, so a small form's line is near the proportion the large form's is: the edge a little over half the line and offset by about half of it. These are the built-in `[drawing]` values a shape with `stroke_width = "line"` and `edge = true` is drawn at:
@@ -66,7 +66,7 @@ Carved was settled large, at about 240 px and up with the 6 px line, and large i
 
 ## Wobble
 
-In the engine as the style's `[drawing] wobble` (`docs/liven.md`, "A style"), 3 in `carved` and `carved-night` and 0 elsewhere; `wobble = false` on a shape, a group or a prop's use keeps that thing true.
+In the engine as the style's `[drawing] wobble` (`docs/liven.md`, "A style"), 3 in `tooled` and `tooled-night` and 0 elsewhere; `wobble = false` on a shape, a group or a prop's use keeps that thing true.
 
 - It is one value of the style, the outline's displacement in pixels, so a whole look has one hand. 3 is the value drawn.
 - It is zero for a thing at rest and rises with how fast the thing is moving, turning or scaling, so a `fly`, a wiggle or any accent gets it without asking.
@@ -130,10 +130,10 @@ The built-ins `laptop`, `code`, `robot` and `chip` are these, drawn from the spi
 From the built-ins `arrow`, `check`, `cross`, `heart` and `face`, which are the examples a new sign or emoji is made from.
 
 - **A sign is one silhouette with the light edge.** An arrow is its bare shape, marks struck along the shaft, pointing right and tilted by the scene that uses it. A check and a cross are tubes, a cut line with paint down its middle, leaf for yes and barn for no, set in a bare ring, which is the frame a sign stands in.
-- **An emoji is a thing, not a glyph.** A heart is a painted heart with a bare highlight and marks down one lobe. A face is the deadpan face on a sun disc, with bare eyes under their lids, one brow up and the mouth turned at one end. Nothing in Carved grins, winks or weeps: a feeling is said by the brows, the lids and the mouth's one turned end.
+- **An emoji is a thing, not a glyph.** A heart is a painted heart with a bare highlight and marks down one lobe. A face is the deadpan face on a sun disc, with bare eyes under their lids, one brow up and the mouth turned at one end. Nothing in Tooled grins, winks or weeps: a feeling is said by the brows, the lids and the mouth's one turned end.
 - **Each takes its paint through `paint`**, so a scene writes `with = { paint = "cobalt" }` rather than a new prop. A new sign is made the same way: one silhouette, one bare part, one paint, a ring where it is a sign, and its small and mark forms drawn in their own pixels.
 
-## What Carved does not do
+## What Tooled does not do
 
 - No gradients, glows, drop shadows, blurs or highlights.
 - No all-paint things and no outline-only things.

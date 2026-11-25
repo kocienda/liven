@@ -263,16 +263,16 @@ final class PropDocumentTests: XCTestCase {
         XCTAssertFalse(PropDocument.showing("small", look, in: file).editable)
     }
 
-    /// Standing alone, a prop is drawn on Carved's day and switched to its night.
-    func testAPropAloneIsDrawnOnCarvedsDayAndSwitchesToItsNight() throws {
+    /// Standing alone, a prop is drawn on Tooled's day and switched to its night.
+    func testAPropAloneIsDrawnOnTooledsDayAndSwitchesToItsNight() throws {
         let folder = try folderProp()
         let alone = PropDocument.Setting()
         let day = PropDocument.Look()
         XCTAssertFalse(PropDocument.isNight(day, in: alone))
-        XCTAssertEqual(PropDocument.style(day, in: alone), "carved")
+        XCTAssertEqual(PropDocument.style(day, in: alone), "tooled")
         let night = PropDocument.switched(day, in: alone)
         XCTAssertTrue(PropDocument.isNight(night, in: alone))
-        XCTAssertEqual(PropDocument.style(night, in: alone), "carved-night")
+        XCTAssertEqual(PropDocument.style(night, in: alone), "tooled-night")
         XCTAssertEqual(PropDocument.switched(night, in: alone).night, false)
 
         func letter(_ look: PropDocument.Look) throws -> String {
@@ -286,15 +286,15 @@ final class PropDocumentTests: XCTestCase {
     /// style has no twin has nothing to switch to.
     func testAPropFromASceneSwitchesBetweenTheScenesStyleAndItsTwin() throws {
         try folderProp()
-        let scene = try write("size = [400, 300]\n\n[style]\nname = \"carved-night\"\n\n[[shape]]\nprop = \"folder\"\nat = [200, 150]\n", to: "night.liven")
+        let scene = try write("size = [400, 300]\n\n[style]\nname = \"tooled-night\"\n\n[[shape]]\nprop = \"folder\"\nat = [200, 150]\n", to: "night.liven")
         let setting = PropDocument.Setting(scene: scene)
         let look = PropDocument.Look()
-        XCTAssertEqual(PropDocument.grounds(in: setting)?.day, "carved")
+        XCTAssertEqual(PropDocument.grounds(in: setting)?.day, "tooled")
         XCTAssertTrue(PropDocument.isNight(look, in: setting))
         XCTAssertNil(PropDocument.style(look, in: setting), "the scene's own style, overrides and all")
         let day = PropDocument.switched(look, in: setting)
         XCTAssertFalse(PropDocument.isNight(day, in: setting))
-        XCTAssertEqual(PropDocument.style(day, in: setting), "carved")
+        XCTAssertEqual(PropDocument.style(day, in: setting), "tooled")
         XCTAssertNoThrow(try PropDocument.open(scratch.appendingPathComponent("props/folder.toml"), in: setting, look: day).get())
 
         let plain = PropDocument.Setting(scene: chirp)

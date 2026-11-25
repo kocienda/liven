@@ -1,11 +1,11 @@
-# The Carved manner from one prop: the flamingo drawn at 320, 160 and 96 px tall. Its lines follow its size and
+# The Tooled manner from one prop: the flamingo drawn at 320, 160 and 96 px tall. Its lines follow its size and
 # thin by the style's [drawing] table, its light edge falls beside its outlines and its neck, its neck and legs are
 # tubes with a peony core, and the 96 px one sheds the feathers of its wing.
 
 size = [1920, 1080]
 end = 1
 
-[style]                    # the Carved look by day (docs/carved.md)
+[style]                    # the Tooled look by day (docs/tooled.md)
 
 [style.palette]
 hide = "#d39a55"

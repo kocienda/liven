@@ -156,7 +156,7 @@ public enum AnthropicAPI {
         ],
         [
             "name": "write_member",
-            "description": "Write a member of the cast as a whole prop file, `props/<name>.toml` beside the scene, in place of any prop file of that name there. Use it to make a member no part of the cast has, before the scene uses it. The app reads the prop with the Liven engine, standing alone in Carved's day look, and answers with the checker's summary, or with the engine's error and its line, in which case nothing was saved. The scene file is not changed.",
+            "description": "Write a member of the cast as a whole prop file, `props/<name>.toml` beside the scene, in place of any prop file of that name there. Use it to make a member no part of the cast has, before the scene uses it. The app reads the prop with the Liven engine, standing alone in Tooled's day look, and answers with the checker's summary, or with the engine's error and its line, in which case nothing was saved. The scene file is not changed.",
             "input_schema": [
                 "type": "object",
                 "properties": [
@@ -175,7 +175,7 @@ public enum AnthropicAPI {
                 "type": "object",
                 "properties": [
                     "name": ["type": "string", "description": "The prop's name, its file's name in `props/` beside the scene without `.toml`."],
-                    "ground": ["type": "string", "enum": ["day", "night"], "description": "The ground: `day` draws it in Carved's day look, `carved`, and `night` in its night look, `carved-night`. `day` when not given."],
+                    "ground": ["type": "string", "enum": ["day", "night"], "description": "The ground: `day` draws it in Tooled's day look, `tooled`, and `night` in its night look, `tooled-night`. `day` when not given."],
                     "size": ["type": "number", "exclusiveMinimum": 0, "description": "The height in pixels to draw it at, which chooses the form a use of that height takes. The prop's own `height` when not given."],
                     "form": ["type": "string", "description": "A form to draw at its own size: `full`, or the name of one of the prop's `[form.<name>]` tables, such as `small` or `mark`. Not beside `size`."],
                     "guides": ["type": "boolean", "description": "Draw each path's anchors as dots and its control points as smaller dots on hairlines to their anchors, in a color no style has. False when not given."],
@@ -221,7 +221,7 @@ public enum AnthropicAPI {
             "input_schema": [
                 "type": "object",
                 "properties": [
-                    "ground": ["type": "string", "enum": ["day", "night"], "description": "The ground: `day` draws it in Carved's day look, `carved`, and `night` in its night look, `carved-night`. `day` when not given."],
+                    "ground": ["type": "string", "enum": ["day", "night"], "description": "The ground: `day` draws it in Tooled's day look, `tooled`, and `night` in its night look, `tooled-night`. `day` when not given."],
                     "size": ["type": "number", "exclusiveMinimum": 0, "description": "The height in pixels to draw it at, which chooses the form a use of that height takes. The prop's own `height` when not given."],
                     "form": ["type": "string", "description": "A form to draw at its own size: `full`, or the name of one of the prop's `[form.<name>]` tables, such as `small` or `mark`. Not beside `size`."],
                     "guides": ["type": "boolean", "description": "Draw each path's anchors as dots and its control points as smaller dots on hairlines to their anchors, in a color no style has. False when not given."],
@@ -233,7 +233,7 @@ public enum AnthropicAPI {
         tools.first { $0["name"] as? String == "list_fonts" }!,
     ]
 
-    /// What the model is told, the reference first, with Carved's rules for drawing a thing (`manner`, cut as
+    /// What the model is told, the reference first, with Tooled's rules for drawing a thing (`manner`, cut as
     /// `Reference.manner` cuts it) after it, then the curves and moves `catalog` holds, the behaviors
     /// `behaviors` holds and Bingo, the very text `liven curves`, `liven moves`, `liven behaviors` and `liven bingo` print: all are the same on every request, so they are cached.
     /// `withheld` is the kinds of shape the app does not offer (`Offering.withheld`), which it is told not to use, and
@@ -244,7 +244,7 @@ public enum AnthropicAPI {
         var blocks: [[String: Any]] = []
         if let reference {
             var text = "The reference for Liven's scene and style files:\n\n" + reference
-            if let manner { text += "\n\nCarved, Liven's drawing manner, which the `carved` and `carved-night` styles draw in:\n\n" + Reference.manner(manner) }
+            if let manner { text += "\n\nTooled, Liven's drawing manner, which the `tooled` and `tooled-night` styles draw in:\n\n" + Reference.manner(manner) }
             blocks.append(["type": "text", "text": text])
         }
         let motion = ["The curves an act's `ease` can name:"] + MotionCatalog.text() + ["", "The named moves a shape or group can `enter`, `leave` or `accent` with:"] + MotionCatalog.text(moves: catalog.moves)
@@ -293,7 +293,7 @@ public enum AnthropicAPI {
     }
 
     /// What the model is told when the document is a prop, a member of the cast drawn standing alone: the part of
-    /// the reference a prop is drawn from (`Reference.prop`), Carved's rules (`manner`), the kinds of shape and three
+    /// the reference a prop is drawn from (`Reference.prop`), Tooled's rules (`manner`), the kinds of shape and three
     /// built-in members whole, then that the job is to draw the member and nothing else, by the loop of write, draw
     /// alone on both grounds, look and fix. Nothing of acts, beats, narration, moves, behaviors, curves, Bingo's
     /// motion or pacing, and no cast to use or take. The prop's tools are `replace_in_prop`, `write_prop`,
@@ -302,7 +302,7 @@ public enum AnthropicAPI {
         var blocks: [[String: Any]] = []
         if let reference {
             var text = "The part of the reference for Liven's files that a prop is drawn from:\n\n" + Reference.prop(reference)
-            if let manner { text += "\n\nCarved, Liven's drawing manner, which every member of the cast is drawn in:\n\n" + Reference.manner(manner) }
+            if let manner { text += "\n\nTooled, Liven's drawing manner, which every member of the cast is drawn in:\n\n" + Reference.manner(manner) }
             blocks.append(["type": "text", "text": text])
         }
         blocks.append(["type": "text", "text": "The kinds of shape:\n\n" + ShapeKinds.listing + "\n\n" + ClaudeCode.members])
@@ -750,7 +750,7 @@ public struct SceneTools {
     }
 
     /// The prop standing alone, as the loop holds it, on the day or the night ground, at a height or in a form, as a
-    /// modest PNG; as `liven still <prop> --style carved|carved-night --size <px>` draws it.
+    /// modest PNG; as `liven still <prop> --style tooled|tooled-night --size <px>` draws it.
     func drawProp(_ input: [String: Any]) -> (answer: String, isError: Bool, picture: Data?) {
         guard let url = file.url else { return ("Not drawn: the prop has not been saved to a file.", true, nil) }
         return drawProp(input, url: url, text: file.text, called: "The prop")
@@ -784,7 +784,7 @@ public struct SceneTools {
         }
     }
 
-    /// A member written whole as `props/<name>.toml` beside the scene, once it reads standing alone in Carved's day
+    /// A member written whole as `props/<name>.toml` beside the scene, once it reads standing alone in Tooled's day
     /// look; the scene file is not changed.
     func writeMember(_ input: [String: Any]) -> (answer: String, isError: Bool, picture: Data?) {
         let url: URL
@@ -795,7 +795,7 @@ public struct SceneTools {
         guard let text = input["text"] as? String else { return ("write_member takes `text`, the whole prop file.", true, nil) }
         let summary: [String]
         do {
-            let drawing = try loadDrawing(prop: url, text: text, style: "carved", styles: options.styles, moves: options.moves, fonts: options.fonts,
+            let drawing = try loadDrawing(prop: url, text: text, style: "tooled", styles: options.styles, moves: options.moves, fonts: options.fonts,
                                           behaviors: options.behaviors, bingo: options.bingo)
             summary = drawing.summary + [drawing.report]
         } catch {
@@ -839,7 +839,7 @@ public struct SceneTools {
             size = n.doubleValue
             said = "\(PromptContext.seconds(n.doubleValue)) px tall"
         }
-        let style = groundName == "night" ? "carved-night" : "carved"
+        let style = groundName == "night" ? "tooled-night" : "tooled"
         let drawing: Scene
         do {
             drawing = try loadDrawing(prop: url, text: text, style: style, styles: options.styles, moves: options.moves, fonts: options.fonts,
@@ -877,10 +877,10 @@ public struct SceneTools {
         do { try next.setText(text) } catch { return ("Not saved: \(error)", true) }
         let summary: [String]
         if prop, let url = next.url {
-            // A prop is checked as `liven check <prop> --style carved` checks it: standing alone, in the manner every
+            // A prop is checked as `liven check <prop> --style tooled` checks it: standing alone, in the manner every
             // member is drawn in, whose colors the default look lacks.
             do {
-                let drawing = try loadDrawing(prop: url, text: next.text, style: "carved", styles: options.styles, moves: options.moves, fonts: options.fonts,
+                let drawing = try loadDrawing(prop: url, text: next.text, style: "tooled", styles: options.styles, moves: options.moves, fonts: options.fonts,
                                               behaviors: options.behaviors, bingo: options.bingo)
                 summary = drawing.summary + [drawing.report]
             } catch {
@@ -1092,11 +1092,11 @@ public final class AnthropicAPIConnection: Connection {
         do { file = try SceneFile(contentsOf: request.scene) } catch { throw ConnectionFailure("The \(request.prop ? "prop" : "scene") does not read, so the AI cannot change it: \(error)") }
         var tools = SceneTools(file: file, options: settings.options(for: request.scene), library: settings.library, prop: request.prop)
         let text = reference.flatMap { try? String(contentsOf: $0, encoding: .utf8) }
-        let carved = manner.flatMap { try? String(contentsOf: $0, encoding: .utf8) }
+        let tooled = manner.flatMap { try? String(contentsOf: $0, encoding: .utf8) }
         let ai = scene ?? settings.apiDefaults
         let system = request.prop
-            ? AnthropicAPI.propSystem(reference: text, manner: carved, withheld: settings.offering().withheld)
-            : AnthropicAPI.system(reference: text, manner: carved, catalog: MotionCatalog(folders: [Library.movesFolder(of: request.scene)] + (settings.library.map { [$0.folder(.moves)] } ?? [])),
+            ? AnthropicAPI.propSystem(reference: text, manner: tooled, withheld: settings.offering().withheld)
+            : AnthropicAPI.system(reference: text, manner: tooled, catalog: MotionCatalog(folders: [Library.movesFolder(of: request.scene)] + (settings.library.map { [$0.folder(.moves)] } ?? [])),
                                   behaviors: BehaviorCatalog(folders: [Library.behaviorsFolder(of: request.scene)] + (settings.library.map { [$0.folder(.behaviors)] } ?? [])),
                                   withheld: settings.offering().withheld, choreographies: settings.offering().withheldChoreographies)
         var loop = ToolLoop(history: history, model: ai.model, effort: ai.requestEffort(in: settings.apiModels)?.rawValue, system: system)

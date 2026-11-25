@@ -3,7 +3,7 @@ import Foundation
 /// The props Liven carries, its built-in cast: each a whole prop file as a scene's `props/<name>.toml` would hold it,
 /// read by the same reader. They are text rather than Swift so that a member is data wherever it comes from, and so
 /// each is an example a prop is written from. A scene's use names one by name; a prop of that name beside the scene
-/// wins over it (`Props.expand`). Each is drawn in the Carved manner (`docs/carved.md`) and names Carved's colors,
+/// wins over it (`Props.expand`). Each is drawn in the Tooled manner (`docs/tooled.md`) and names Tooled's colors,
 /// which every style has under its own (`Style.borrowed`). Each carries its `label`, the word a use with
 /// `label = true` draws under it.
 public enum BuiltInProps {
@@ -58,7 +58,7 @@ public enum BuiltInProps {
     public static func text(of file: URL) -> String? { name(of: file).flatMap(text) }
 
     static let document = """
-        about = "a document in the Carved manner: a cream page with a bare folded corner, three lines of writing cut into it and a barn-red seal"
+        about = "a document in the Tooled manner: a cream page with a bare folded corner, three lines of writing cut into it and a barn-red seal"
         label = "document"
         height = 240               # its drawn height, the page's, in its own px
         lines = "scale"            # its lines follow the use's size
@@ -193,7 +193,7 @@ public enum BuiltInProps {
         """
 
     static let folder = """
-        about = "a folder in the Carved manner: bare hide with a tab, a cream paper showing over its stitched front pocket and a cobalt plate"
+        about = "a folder in the Tooled manner: bare hide with a tab, a cream paper showing over its stitched front pocket and a cobalt plate"
         label = "folder"
         height = 190               # its drawn height, in its own px
         lines = "scale"            # its lines follow the use's size
@@ -306,7 +306,7 @@ public enum BuiltInProps {
         """
 
     static let clock = """
-        about = "a clock in the Carved manner: a cobalt rim struck with a ring of cream and barn marks round a bare face, two cut hands and a sun star at their pivot"
+        about = "a clock in the Tooled manner: a cobalt rim struck with a ring of cream and barn marks round a bare face, two cut hands and a sun star at their pivot"
         label = "clock"
         height = 224               # its drawn height, the rim's, in its own px
         lines = "scale"            # its lines follow the use's size
@@ -444,7 +444,7 @@ public enum BuiltInProps {
         """
 
     static let lock = """
-        about = "a padlock in the Carved manner: a bare shackle over a leaf-green body, a sun plate with a keyhole, and a row of rivets"
+        about = "a padlock in the Tooled manner: a bare shackle over a leaf-green body, a sun plate with a keyhole, and a row of rivets"
         label = "lock"
         height = 232               # its drawn height, the shackle's top to the body's foot, in its own px
         lines = "scale"            # its lines follow the use's size
@@ -567,10 +567,10 @@ public enum BuiltInProps {
         """
 
     // The four people share one head and one deadpan face: a jaw and ears, lidded eyes, one brow up and a mouth
-    // turned at one end. What tells them apart is hair, clothes and how they stand (`docs/carved.md`).
+    // turned at one end. What tells them apart is hair, clothes and how they stand (`docs/tooled.md`).
 
     static let neighbor = """
-        about = "a standing person in the Carved manner: hair swept from a part, a deadpan face with a smirk, a sweater, hands on hips"
+        about = "a standing person in the Tooled manner: hair swept from a part, a deadpan face with a smirk, a sweater, hands on hips"
         label = "neighbor"
         height = 416               # its drawn height, the hair's top to the shoes, in its own px
         lines = "scale"            # its lines follow the use's size
@@ -819,7 +819,7 @@ public enum BuiltInProps {
         """
 
     static let baker = """
-        about = "a standing woman in the Carved manner: bobbed hair, a deadpan face with a smirk, a dress and a struck apron, one hand on her hip"
+        about = "a standing woman in the Tooled manner: bobbed hair, a deadpan face with a smirk, a dress and a struck apron, one hand on her hip"
         label = "baker"
         height = 416               # its drawn height, the hair's top to the shoes, in its own px
         lines = "scale"            # its lines follow the use's size
@@ -1082,7 +1082,7 @@ public enum BuiltInProps {
         """
 
     static let uncle = """
-        about = "a standing older man in the Carved manner: bald with hair at the sides, spectacles and a moustache, a vest and bow tie, a cane"
+        about = "a standing older man in the Tooled manner: bald with hair at the sides, spectacles and a moustache, a vest and bow tie, a cane"
         label = "uncle"
         height = 416               # its drawn height, the head's top to the shoes, in its own px
         lines = "scale"            # its lines follow the use's size
@@ -1348,7 +1348,7 @@ public enum BuiltInProps {
         """
 
     static let kid = """
-        about = "a standing child in the Carved manner: a sun cowlick, freckles, a deadpan face with a smirk, a striped shirt and shorts, hands in pockets"
+        about = "a standing child in the Tooled manner: a sun cowlick, freckles, a deadpan face with a smirk, a striped shirt and shorts, hands in pockets"
         label = "kid"
         height = 436               # its drawn height, the cowlick's top to the shoes, in its own px
         lines = "scale"            # its lines follow the use's size
@@ -1592,7 +1592,7 @@ public enum BuiltInProps {
         """
 
     static let flamingo = """
-        about = "a flamingo in the Carved manner, standing on one leg in profile, facing right: peony, with a bare beak and a deadpan face"
+        about = "a flamingo in the Tooled manner, standing on one leg in profile, facing right: peony, with a bare beak and a deadpan face"
         label = "flamingo"
         height = 320               # its drawn height, from the head's top to the foot, in its 400 box
         lines = "scale"            # its lines follow the use's size
@@ -1831,7 +1831,7 @@ public enum BuiltInProps {
         """
 
     static let rooster = """
-        about = "a rooster in the Carved manner, standing in profile, facing right: bare hide, a barn comb and wattle, a sun beak, a walnut wing, a tail of cobalt and barn feathers, and a deadpan face"
+        about = "a rooster in the Tooled manner, standing in profile, facing right: bare hide, a barn comb and wattle, a sun beak, a walnut wing, a tail of cobalt and barn feathers, and a deadpan face"
         label = "rooster"
         height = 296               # its drawn height, the comb's top to the feet, in its 400 box
         lines = "scale"            # its lines follow the use's size
@@ -2081,7 +2081,7 @@ public enum BuiltInProps {
         """
 
     static let dog = """
-        about = "a dog in the Carved manner, standing in profile, facing right: bare hide, a walnut ear and saddle, a barn collar with a sun tag, and a deadpan face"
+        about = "a dog in the Tooled manner, standing in profile, facing right: bare hide, a walnut ear and saddle, a barn collar with a sun tag, and a deadpan face"
         label = "dog"
         height = 236               # its drawn height, the head's top to the feet, in its 400 box
         lines = "scale"            # its lines follow the use's size
@@ -2305,7 +2305,7 @@ public enum BuiltInProps {
         """
 
     static let cat = """
-        about = "a cat in the Carved manner, sitting side-on with its head turned to us: coal, with a bare bib, a barn collar with a sun bell, and a deadpan face"
+        about = "a cat in the Tooled manner, sitting side-on with its head turned to us: coal, with a bare bib, a barn collar with a sun bell, and a deadpan face"
         label = "cat"
         height = 264               # its drawn height, the ears' tips to the tail's underside, in its 400 box
         lines = "scale"            # its lines follow the use's size
@@ -2551,7 +2551,7 @@ public enum BuiltInProps {
         """
 
     static let laptop = """
-        about = "a laptop in the Carved manner: a bare case open to us, a cobalt screen with the compass star on it, and keys struck in two rows"
+        about = "a laptop in the Tooled manner: a bare case open to us, a cobalt screen with the compass star on it, and keys struck in two rows"
         label = "laptop"
         height = 174               # its drawn height, the lid's top to the base's foot, in its 260 box
         lines = "scale"            # its lines follow the use's size
@@ -2681,7 +2681,7 @@ public enum BuiltInProps {
         """
 
     static let code = """
-        about = "a code window in the Carved manner: a bare frame with three barn buttons, a coal screen of struck bars for lines of code, a sun keyword leading each, and a leaf prompt with its cursor"
+        about = "a code window in the Tooled manner: a bare frame with three barn buttons, a coal screen of struck bars for lines of code, a sun keyword leading each, and a leaf prompt with its cursor"
         label = "code"
         height = 200               # its drawn height, the frame's, in its 260 box
         lines = "scale"            # its lines follow the use's size
@@ -2837,7 +2837,7 @@ public enum BuiltInProps {
         """
 
     static let robot = """
-        about = "a robot in the Carved manner: plates and bolts, a bare head with the deadpan face and a grille, a cobalt body with a cream plate and a sun dial, an antenna with a barn tip"
+        about = "a robot in the Tooled manner: plates and bolts, a bare head with the deadpan face and a grille, a cobalt body with a cream plate and a sun dial, an antenna with a barn tip"
         label = "robot"
         height = 237               # its drawn height, the antenna's tip to the feet, in its 260 box
         lines = "scale"            # its lines follow the use's size
@@ -3135,7 +3135,7 @@ public enum BuiltInProps {
         """
 
     static let chip = """
-        about = "a chip in the Carved manner: a coal package with five bare pins a side, a stitch in sun just inside its edge, the compass star at its middle and a cream dot at its first pin"
+        about = "a chip in the Tooled manner: a coal package with five bare pins a side, a stitch in sun just inside its edge, the compass star at its middle and a cream dot at its first pin"
         label = "chip"
         height = 186               # its drawn height, pin tip to pin tip, in its 260 box
         lines = "scale"            # its lines follow the use's size
@@ -3282,7 +3282,7 @@ public enum BuiltInProps {
     // Each takes its paint through `paint`, a scene's `with = { paint = "cobalt" }`.
 
     static let arrow = """
-        about = "an arrow in the Carved manner, pointing right: its bare silhouette with marks struck along the shaft; a use tilts it to point elsewhere, and `paint` paints it"
+        about = "an arrow in the Tooled manner, pointing right: its bare silhouette with marks struck along the shaft; a use tilts it to point elsewhere, and `paint` paints it"
         label = "arrow"
         height = 120               # its drawn height, the head's, in its 200 box
         lines = "scale"            # its lines follow the use's size
@@ -3355,7 +3355,7 @@ public enum BuiltInProps {
         """
 
     static let check = """
-        about = "a check in the Carved manner, the sign for yes: a tube of leaf paint in a bare ring; `paint` paints the tube"
+        about = "a check in the Tooled manner, the sign for yes: a tube of leaf paint in a bare ring; `paint` paints the tube"
         label = "check"
         height = 190               # its drawn height, the ring's, in its 200 box
         lines = "scale"            # its lines follow the use's size
@@ -3434,7 +3434,7 @@ public enum BuiltInProps {
         """
 
     static let cross = """
-        about = "a cross in the Carved manner, the sign for no: a tube of barn paint in a bare ring; `paint` paints the tube"
+        about = "a cross in the Tooled manner, the sign for no: a tube of barn paint in a bare ring; `paint` paints the tube"
         label = "cross"
         height = 190               # its drawn height, the ring's, in its 200 box
         lines = "scale"            # its lines follow the use's size
@@ -3513,7 +3513,7 @@ public enum BuiltInProps {
         """
 
     static let heart = """
-        about = "a heart in the Carved manner, an emoji: a barn heart with a bare highlight and marks struck down one lobe; `paint` paints it"
+        about = "a heart in the Tooled manner, an emoji: a barn heart with a bare highlight and marks struck down one lobe; `paint` paints it"
         label = "heart"
         height = 160               # its drawn height, in its 200 box
         lines = "scale"            # its lines follow the use's size
@@ -3608,7 +3608,7 @@ public enum BuiltInProps {
         """
 
     static let face = """
-        about = "a face in the Carved manner, the manner's emoji: a sun disc with the deadpan face, bare eyes under their lids, one brow up and a mouth turned at one end; `paint` paints the disc"
+        about = "a face in the Tooled manner, the manner's emoji: a sun disc with the deadpan face, bare eyes under their lids, one brow up and a mouth turned at one end; `paint` paints the disc"
         label = "face"
         height = 190               # its drawn height, the disc's, in its 200 box
         lines = "scale"            # its lines follow the use's size

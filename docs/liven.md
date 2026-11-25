@@ -189,8 +189,8 @@ colors, a softer shadow, and IBM Plex Sans Bold (`font =
 `[style] name = "liven"`, and a `liven.toml` in the styles folder is read in
 its place.
 
-`carved` and `carved-night` are Carved, Liven's drawing manner
-(`docs/carved.md`), by day and by night. Both carry the manner's palette
+`tooled` and `tooled-night` are Tooled, Liven's drawing manner
+(`docs/tooled.md`), by day and by night. Both carry the manner's palette
 (`hide`, `line`, `edge`, `letter` and its eight paints, with the common
 role names mapped onto them so a scene written for another look draws in
 its colors), its `[drawing]` table, no shadow and IBM Plex Serif Bold. They
@@ -210,7 +210,7 @@ key and draws nothing by it.
 ```toml
 twin       the name of the style's other half, which the app switches to (optional)
 [ground]   color, line, pattern (grid | dots | plain | none), pitch, line_alpha, line_width, to (a second color: a gradient)
-[palette]  <role> = "#rrggbb"; "<role>-dark" is the tone a page's folded corner takes; Carved's roles stand under every palette
+[palette]  <role> = "#rrggbb"; "<role>-dark" is the tone a page's folded corner takes; Tooled's roles stand under every palette
 [shadow]   dy, blur, alpha
 [motion]   flight, tuck, clear, move (seconds), spin (the take-off tilt, in resting tilts)
 [type]     font (a face's PostScript name; IBM Plex Sans Bold by default, `system` for Apple's system bold)
@@ -280,7 +280,7 @@ worked out from the frame's time alone, so a scene draws the same on every
 render, and each shape's bend is its own by its `id`, or with none by the
 group or prop use it is in and its place there, so a shape added elsewhere in
 the file leaves it as it was. It is one value of the look, stated at `height` and scaled as a line
-is, so a row takes none. `carved` and `carved-night` set 3; every other
+is, so a row takes none. `tooled` and `tooled-night` set 3; every other
 built-in look sets 0, which is none.
 
 A scene overrides its style under `[style]`, key by key, and those overrides
@@ -1082,7 +1082,7 @@ the scene stands in for the built-in `clock`.
 
 **The built-in props.** Liven carries a cast of its own, prop files as text
 in the engine (`Sources/LivenKit/BuiltInProps.swift`), as the built-in
-moves and behaviors are, drawn in the Carved manner (`docs/carved.md`):
+moves and behaviors are, drawn in the Tooled manner (`docs/tooled.md`):
 everyday things (`document`, `folder`, `clock`, `lock`), people
 (`neighbor`, `baker`, `uncle`, `kid`), animals (`rooster`, `dog`, `cat`,
 `flamingo`), tech (`laptop`, `code`, `robot`, `chip`) and glyphs (`arrow`,
@@ -1094,14 +1094,14 @@ at its `height`, a `[form.small]` for 48 px and a `[form.mark]` for 24
 ("A prop's sizes"), and the glyphs are the examples a new sign or emoji is
 made from.
 
-A thing drawn in Carved's colors draws in any style: a built-in member, a
+A thing drawn in Tooled's colors draws in any style: a built-in member, a
 prop of your own, a copy of a built-in you have changed, or a shape in the
-scene. Carved's roles (`hide`, `line`, `edge`, `letter`, `cobalt`, `barn`,
+scene. Tooled's roles (`hide`, `line`, `edge`, `letter`, `cobalt`, `barn`,
 `sun`, `leaf`, `peony`, `cream`, `walnut`, `coal`) stand under every style's
 palette, beside the style's own rather than in it: a role the style lacks is
-read from Carved's, and a role the style does define wins. The borrowed
+read from Tooled's, and a role the style does define wins. The borrowed
 `letter` and `edge` are the night's on a dark ground and the day's on a
-light one. A color neither the style nor Carved has is refused as ever.
+light one. A color neither the style nor Tooled has is refused as ever.
 
 **A member's name.** A prop may carry a top-level `label`, the word it is
 known by (the built-ins carry theirs, `label = "clock"`), and a
@@ -1153,7 +1153,7 @@ are `--state` and `--still`, which a prop has none of; `--size` and
 ```bash
 swift run liven check Examples/props/phone.toml
 swift run liven still Examples/props/phone.toml --out /tmp/phone.png --at 1.1 --with water=orange
-swift run liven check props/lock.toml --size 96 --style styles/carved.toml   # a style with an `edge` role
+swift run liven check props/lock.toml --size 96 --style styles/tooled.toml   # a style with an `edge` role
 ```
 
 #### A prop's sizes
@@ -1601,7 +1601,7 @@ lists; a spring of its own bounce or a bezier has no spelling in a formula.
 `format` writes its digits with a comma for thousands and a point for
 decimals whatever the Mac's region, so a scene draws the same frames on every
 machine; a negative number starts with `-`, and one that rounds to zero has
-no sign. A color `mix` reads its roles in the scene's style, Carved's under
+no sign. A color `mix` reads its roles in the scene's style, Tooled's under
 its own; where no scene is read (`liven bingo --eval` without `--scene`) two
 hex colors still mix and a role is refused.
 
@@ -2581,7 +2581,7 @@ the three with `fill = false`, and no `stroke` is stroked in the style's
 these keys a `rect` and a `disc` draw exactly as they always have: filled, with
 no outline.
 
-Three more keys draw the Carved manner's lines (`docs/carved.md`):
+Three more keys draw the Tooled manner's lines (`docs/tooled.md`):
 
 | Key | Is | Default |
 |---|---|---|
@@ -2597,7 +2597,7 @@ the shape's cap and join, clipped as the shape is, faded with it and cut to
 what its `draw` has revealed. Each edge in a group or prop use is drawn just
 before that group's first shape, so no edge lies over a neighboring part,
 and the light falls from one side however the thing is turned. An `edge`
-is drawn in the role `edge`: the style's own, or Carved's under it, the
+is drawn in the role `edge`: the style's own, or Tooled's under it, the
 day's on a light ground and the night's on a dark one. A `core` needs a stroke
 (`liven check` refuses one on a shape with none), and a `core_width` at or
 above the stroke's.
@@ -2750,7 +2750,7 @@ size = [400, 240]
 A `text` is one line of type, as tall as its box. It is set in the style's
 face (`[type] font`) unless it names its own. Liven's content is set in IBM
 Plex, which is built in: the `tug` and `liven` looks set their type in Plex
-Sans Bold and the `carved` and `carved-night` looks in Plex Serif Bold, and
+Sans Bold and the `tooled` and `tooled-night` looks in Plex Serif Bold, and
 a face that cannot be found, the style's or a fallback's, is drawn in Plex
 Sans Bold. Apple's system face (SF) is drawn only where a
 scene or a style asks for it by name, as `system`:
@@ -3227,7 +3227,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     file's other rate shown as one more item marked as the file's, so opening
     a file never changes it), `end` with the
     scene's length under it, the style as a pop-up of the styles folder's
-    styles (`liven · built-in`, `carved · built-in` and `carved-night ·
+    styles (`liven · built-in`, `tooled · built-in` and `tooled-night ·
     built-in` first, each where the folder has no file of that
     name; the engine's fourth look, `tug`, is listed as built in only for a
     scene that names it or is drawn in it, and otherwise only as the
@@ -3848,7 +3848,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     scene's style, size and beats with that use's `with`, at the center of
     the frame with none of the use's own acts; opened from "This Scene",
     with the scene's first use of it. Opened from "Shared" or the Finder
-    it stands alone: its params' defaults, Carved's day ground, a frame
+    it stands alone: its params' defaults, Tooled's day ground, a frame
     fitted to its shapes. A time naming a beat nothing there supplies reads
     as 0, and the bar says which beats.
   - *Params.* With nothing selected the inspector shows Params: each name
@@ -3887,7 +3887,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     scenes beside `props/`) use it.
   - *Day and Night, and each form.* The prop's inspector has a View section
     with Light, Day or Night, and Form, Full, Small or Mark. A prop opened
-    alone is drawn in `carved` or `carved-night`; one opened from a scene
+    alone is drawn in `tooled` or `tooled-night`; one opened from a scene
     switches between that scene's style and its twin, as View, "Switch to
     Night" (⌥⌘N) and the toolbar's item do for a scene. A form is drawn at
     the size a scene would draw it, so the member looks as it will when
@@ -3897,18 +3897,18 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     is open.
   - *Its assistant* draws the member and nothing else. The sidebar's
     conversation in a prop's window is the prop's own, kept with its AI
-    settings as a scene's is, and the assistant is told to draw in Carved
+    settings as a scene's is, and the assistant is told to draw in Tooled
     from a built-in or cast member near the thing, in the built-in members'
     shape, by a loop of write, draw alone on the day and the night ground,
     look and fix. It is told nothing of motion: asked for the member to
     move, it says a scene is where a member moves and draws it at rest. It
     checks the prop with `liven check` and draws it with `liven still
-    --style carved|carved-night`, which its window shows as Check and Draw
+    --style tooled|tooled-night`, which its window shows as Check and Draw
     prop. Over a starter from New Prop it rewrites the starter's comments to
     say what the member is.
 - **New Prop.** File, "New Prop…", or the plus at the head of "This Scene"
   or "Shared" in the panel, asks for a name and writes a starter prop in
-  the Carved manner as `props/<name>.toml` in that part, beside the scene
+  the Tooled manner as `props/<name>.toml` in that part, beside the scene
   in front from the File menu or into Shared where no saved scene is in
   front, then opens it as a prop's window. The starter is a tag on a cord,
   one small thing drawn every way the manner draws, each way said in a
@@ -4265,7 +4265,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   On first use the app chooses Claude Code if it is installed and signed in,
   else the API if a key is set; with neither, the assistant says "Set up an
   AI connection to use the prompt" beside a button to the AI pane. The app
-  carries this reference (`liven.md`), Carved's text (`carved.md`) and the
+  carries this reference (`liven.md`), Tooled's text (`tooled.md`) and the
   `liven` command in its resources, and both connections are given the
   reference's part on writing a scene and the manner's rules for drawing a
   thing, told to check with the command, and told to give every shape and

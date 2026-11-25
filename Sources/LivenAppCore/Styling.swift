@@ -126,7 +126,7 @@ public enum Styling {
 
     // MARK: Choosing a style
 
-    /// The looks the pop-up offers as built in: `liven` and Carved's two, `carved` and `carved-night`, and `tug`,
+    /// The looks the pop-up offers as built in: `liven` and Tooled's two, `tooled` and `tooled-night`, and `tug`,
     /// the engine's fallback, only to a scene that names it or is drawn in it (`current`).
     public static func builtIn(current: String? = nil) -> [String] {
         Style.builtIn.filter { $0 != "tug" || $0 == current }
