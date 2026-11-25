@@ -47,6 +47,8 @@ final class StyleFolderTests: XCTestCase {
         XCTAssertEqual(folder.looks, ["ink", "ink-night"])
         XCTAssertEqual(folder.day, "ink")
         XCTAssertEqual(folder.night, "ink-night")
+        XCTAssertEqual(try Style.load(name: "ink", dir: dir, overrides: [:]).twin, "ink-night")
+        XCTAssertEqual(try Style.load(name: "ink-night", dir: dir, overrides: [:]).twin, "ink")
         try "[ground]\ncolor = \"#ff0000\"\n".write(to: dir.appendingPathComponent("ink.toml"), atomically: true, encoding: .utf8)
         let flat = try Style.load(name: "ink", dir: dir, overrides: [:])
         XCTAssertEqual(flat.ground.color, "#ff0000")
@@ -54,19 +56,54 @@ final class StyleFolderTests: XCTestCase {
     }
 
     func testBuiltInOrder() {
-        XCTAssertEqual(Style.builtIn, ["default", "tooled", "tooled-night", "tug"])
+        XCTAssertEqual(Style.builtIn, ["default", "tooled", "tug"])
         XCTAssertEqual(StyleFolder.carried.map(\.name), ["default", "tooled"])
         XCTAssertEqual(StyleCast.fallbackFolder?.name, "tooled")
     }
 
-    /// The roles laid under every style are the fallback cast's, its night look's on `tug`'s dark ground.
-    func testUnderlayIsTooledsPalette() throws {
-        let tug = try Style.load(name: "tug", dir: nil, overrides: [:])
-        XCTAssertEqual(try tug.hex("hide"), "#d39a55")
-        XCTAssertEqual(try tug.hex("letter"), "#f6efe0")
-        XCTAssertEqual(Style.underlay(night: false)["letter"], "#55300f")
-        XCTAssertEqual(Style.underlay(night: false)["edge"], "#f7dcaa")
-        XCTAssertEqual(Style.underlay(night: true)["edge"], "#9a7448")
+    /// The roles laid under every style are the fallback cast's one palette, whatever the ground: on a dark ground
+    /// as it is, cream names and the dim light edge.
+    func testUnderlayIsTooledsOnePaletteOnADarkGround() throws {
+        let tooled = try Style.load(name: "tooled", dir: nil, overrides: [:])
+        XCTAssertFalse(Style.underlay.isEmpty)
+        for (role, hex) in Style.underlay { XCTAssertEqual(tooled.palette[role], hex, role) }
+        for name in ["tug", "default"] {
+            let style = try Style.load(name: name, dir: nil, overrides: [:])
+            XCTAssertLessThan(Style.lightness(style.ground.color), 0.5, name)
+            XCTAssertEqual(try style.hex("hide"), "#d39a55", name)
+            XCTAssertEqual(try style.hex("letter"), "#f6efe0", name)
+            XCTAssertEqual(try style.hex("edge"), "#b48c5a", name)
+            XCTAssertEqual(try style.hex("cobalt"), "#4a78f0", name)
+        }
+    }
+
+    /// On a light ground the underlay gives a dark pair, so a name and a light edge read: `letter` in the cut and
+    /// `edge` in cream. Every other role is the underlay's own, and a style's own `letter` or `edge` still wins.
+    func testALightGroundBorrowsTheDarkPair() throws {
+        let light = try Style(Table(try TOML.parse("[ground]\ncolor = \"#f4f1ea\"\n"), path: "style"))
+        XCTAssertGreaterThanOrEqual(Style.lightness(light.ground.color), 0.5)
+        XCTAssertEqual(try light.hex("letter"), "#2a1708")
+        XCTAssertEqual(try light.hex("edge"), "#fbf4e6")
+        XCTAssertEqual(light.borrowed["letter"], "#2a1708")
+        XCTAssertEqual(light.borrowed["edge"], "#fbf4e6")
+        let dark = try Style.load(name: "tug", dir: nil, overrides: [:])
+        for role in Style.underlay.keys where Style.lightPair[role] == nil && light.palette[role] == nil && dark.palette[role] == nil {
+            XCTAssertEqual(try light.hex(role), try dark.hex(role), role)
+        }
+        let own = try Style(Table(try TOML.parse("[ground]\ncolor = \"#f4f1ea\"\n[palette]\nletter = \"#112233\"\nedge = \"#445566\"\n"), path: "style"))
+        XCTAssertEqual(try own.hex("letter"), "#112233")
+        XCTAssertEqual(try own.hex("edge"), "#445566")
+        XCTAssertNil(own.borrowed["letter"])
+    }
+
+    /// `paper`, the one light style the presets carry, says no `letter` or `edge` of its own, so it takes the pair.
+    func testPaperTakesTheDarkPair() throws {
+        let presets = root.appendingPathComponent("Presets/tug/styles", isDirectory: true)
+        let paper = try Style.load(name: "paper", dir: presets, overrides: [:])
+        XCTAssertNil(paper.palette["letter"])
+        XCTAssertNil(paper.palette["edge"])
+        XCTAssertEqual(try paper.hex("letter"), "#2a1708")
+        XCTAssertEqual(try paper.hex("edge"), "#fbf4e6")
     }
 
     func testMannerIsTheDocsCopy() throws {

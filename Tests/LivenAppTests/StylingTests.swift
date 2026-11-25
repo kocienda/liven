@@ -39,6 +39,14 @@ final class StylingTests: XCTestCase {
         try loadDrawing(text: text, at: scratch.appendingPathComponent("scene.toml"), styles: styles, lenient: true).env.style
     }
 
+    /// A styles folder holding the style folder `ink`, two looks that are each other's twin: `ink` on a light plain
+    /// ground and `ink-night` on a dark dotted one.
+    private func inkFolder() throws -> URL {
+        try write("twin = \"ink-night\"\n[ground]\ncolor = \"#f0f0f0\"\npattern = \"plain\"\n", "styles/ink/style.toml")
+        try write("twin = \"ink\"\n[ground]\ncolor = \"#101010\"\npattern = \"dots\"\n", "styles/ink/style-night.toml")
+        return scratch.appendingPathComponent("styles")
+    }
+
     private func field(_ section: StyleSection, _ key: String) throws -> StyleField {
         try XCTUnwrap(Styling.field(section, key))
     }
@@ -50,15 +58,16 @@ final class StylingTests: XCTestCase {
     // MARK: Choosing
 
     func testTheStylesAFolderOffers() throws {
-        let looks = ["default · built-in", "tooled · built-in", "tooled-night · built-in"]
+        let looks = ["default · built-in", "tooled · built-in"]
         XCTAssertEqual(Styling.choices(in: nil), [StyleChoice(name: "default", title: "default · built-in", file: nil),
-                                                  StyleChoice(name: "tooled", title: "tooled · built-in", file: nil),
-                                                  StyleChoice(name: "tooled-night", title: "tooled-night · built-in", file: nil)])
+                                                  StyleChoice(name: "tooled", title: "tooled · built-in", file: nil)])
         XCTAssertEqual(Styling.choices(in: scratch.appendingPathComponent("none")).map(\.title), looks)
         // The engine's fallback is offered as built in only to a scene that names it or is drawn in it.
         XCTAssertEqual(Styling.choices(in: nil, current: "tug").map(\.title), looks + ["tug · built-in"])
-        XCTAssertEqual(Styling.choices(in: nil, current: "liven").map(\.name), ["default", "tooled", "tooled-night"])
-        XCTAssertEqual(Styling.builtIn(), ["default", "tooled", "tooled-night"])
+        // A former name is never offered, even to a scene that names it.
+        XCTAssertEqual(Styling.choices(in: nil, current: "liven").map(\.name), ["default", "tooled"])
+        XCTAssertEqual(Styling.choices(in: nil, current: "tooled-night").map(\.name), ["default", "tooled"])
+        XCTAssertEqual(Styling.builtIn(), ["default", "tooled"])
 
         let styles = scratch.appendingPathComponent("styles")
         let paperFile = try write(try original(paper), "styles/paper.toml")
@@ -68,12 +77,12 @@ final class StylingTests: XCTestCase {
         try write("notes", "styles/readme.txt")
         let offered = Styling.choices(in: styles)
         XCTAssertEqual(offered.map(\.title), looks + ["Flat", "paper"])
-        XCTAssertEqual(offered.map(\.name), ["default", "tooled", "tooled-night", "Flat", "paper"])
+        XCTAssertEqual(offered.map(\.name), ["default", "tooled", "Flat", "paper"])
         XCTAssertEqual(offered.last?.file?.path, paperFile.path)
         XCTAssertNil(offered.first?.file)
 
         // With a `tug.toml`, as an installed preset leaves, the folder's own is offered, to every scene, and only
-        // `liven` and Tooled's two are called built-in.
+        // `default` and Tooled's one are called built-in.
         try write("[shadow]\nblur = 31\n", "styles/tug.toml")
         XCTAssertEqual(Styling.choices(in: styles).map(\.title), looks + ["Flat", "paper", "tug"])
         XCTAssertEqual(Styling.choices(in: styles, current: "tug").map(\.title), looks + ["Flat", "paper", "tug"])
@@ -81,15 +90,17 @@ final class StylingTests: XCTestCase {
 
     // MARK: Day and night
 
-    func testABuiltInsTwinIsFoundAndTheDayIsTheLighterGround() throws {
-        let day = try XCTUnwrap(Styling.twins(in: try SceneFile(text: "size = [100, 100]\n[style]\nname = \"tooled\"\n"), styles: nil))
-        XCTAssertEqual(day, Styling.Twins(current: "tooled", twin: "tooled-night", currentIsDay: true))
-        let night = try XCTUnwrap(Styling.twins(in: try SceneFile(text: "size = [100, 100]\n[style]\nname = \"tooled-night\"\n"), styles: nil))
-        XCTAssertEqual(night.day, "tooled")
-        XCTAssertEqual(night.night, "tooled-night")
+    /// A style folder's two looks are twins, the day the lighter ground; Tooled has one look, and so no twin.
+    func testAFoldersTwinIsFoundAndTheDayIsTheLighterGround() throws {
+        let styles = try inkFolder()
+        let day = try XCTUnwrap(Styling.twins(in: try SceneFile(text: "size = [100, 100]\n[style]\nname = \"ink\"\n"), styles: styles))
+        XCTAssertEqual(day, Styling.Twins(current: "ink", twin: "ink-night", currentIsDay: true))
+        let night = try XCTUnwrap(Styling.twins(in: try SceneFile(text: "size = [100, 100]\n[style]\nname = \"ink-night\"\n"), styles: styles))
+        XCTAssertEqual(night.day, "ink")
+        XCTAssertEqual(night.night, "ink-night")
         XCTAssertFalse(night.currentIsDay)
-        // `liven`, `tug` and a style with no twin have none, and so no switch.
-        for name in ["liven", "tug"] {
+        // `liven`, `tug`, Tooled and its former night name have none, and so no switch.
+        for name in ["liven", "tug", "tooled", "tooled-night"] {
             let file = try SceneFile(text: "size = [100, 100]\n[style]\nname = \"\(name)\"\n")
             XCTAssertNil(Styling.twins(in: file, styles: nil), name)
             XCTAssertNil(Styling.switchToTwin(in: file, styles: nil), name)
@@ -130,24 +141,25 @@ final class StylingTests: XCTestCase {
 
     /// The switch writes `style.name` alone, keeps the scene's overrides, and is one edit, undone as one.
     func testTheSwitchWritesTheNameAndKeepsTheOverrides() throws {
-        let text = "size = [100, 100]\n\n[style]\nname = \"tooled\"\nshadow.blur = 7\n\n[style.palette]\nhide = \"#c08040\"\n"
+        let styles = try inkFolder()
+        let text = "size = [100, 100]\n\n[style]\nname = \"ink\"\nshadow.blur = 7\n\n[style.palette]\nhide = \"#c08040\"\n"
         let file = try SceneFile(text: text)
-        let edit = try XCTUnwrap(Styling.switchToTwin(in: file, styles: nil))
+        let edit = try XCTUnwrap(Styling.switchToTwin(in: file, styles: styles))
         XCTAssertEqual(edit.name, "Switch to Night")
         let after = try made(edit, on: text)
-        XCTAssertEqual(after, text.replacingOccurrences(of: "name = \"tooled\"", with: "name = \"tooled-night\""))
-        let drawn = try look(after)
-        XCTAssertEqual(drawn.name, "tooled-night")
+        XCTAssertEqual(after, text.replacingOccurrences(of: "name = \"ink\"", with: "name = \"ink-night\""))
+        let drawn = try look(after, styles: styles)
+        XCTAssertEqual(drawn.name, "ink-night")
         XCTAssertEqual(drawn.shadow.blur, 7)
         XCTAssertEqual(drawn.palette["hide"], "#c08040")
         XCTAssertEqual(drawn.ground.pattern, "dots")
         // And back, to the text as it was.
-        let back = try XCTUnwrap(Styling.switchToTwin(in: try SceneFile(text: after), styles: nil))
+        let back = try XCTUnwrap(Styling.switchToTwin(in: try SceneFile(text: after), styles: styles))
         XCTAssertEqual(back.name, "Switch to Day")
         XCTAssertEqual(try made(back, on: after), text)
         // Asking for the half the scene is in already writes nothing.
-        XCTAssertNil(Styling.switchTo(day: true, in: file, styles: nil))
-        XCTAssertNotNil(Styling.switchTo(day: false, in: file, styles: nil))
+        XCTAssertNil(Styling.switchTo(day: true, in: file, styles: styles))
+        XCTAssertNotNil(Styling.switchTo(day: false, in: file, styles: styles))
     }
 
     func testChoosingWritesTheNameAndNothingElse() throws {

@@ -163,10 +163,10 @@ final class PromptContextTests: XCTestCase {
         let api = AnthropicAPI.system(reference: nil, manner: manner, own: false).compactMap { $0["text"] as? String }.joined()
         for said in [code, api] {
             // One sentence through both: a member no part of the cast has is made first as a prop beside the scene,
-            // drawn alone on both grounds, and only then used and animated, never drawn as shapes in the scene.
+            // drawn alone on its manner's one ground, and only then used and animated, never drawn as shapes in the scene.
             XCTAssertTrue(said.contains(ClaudeCode.casting(manner)), said)
             XCTAssertTrue(said.contains("make it first, as `props/<name>.toml` beside the scene, and never as shapes drawn in the scene"))
-            XCTAssertTrue(said.contains("draw it standing alone on the day and the night ground"))
+            XCTAssertTrue(said.contains("draw it standing alone on its manner's ground, look at it"))
             XCTAssertTrue(said.contains("Only then use it in the scene by name and animate it there."))
             XCTAssertFalse(said.contains("drawn as shapes in the scene."))
             XCTAssertTrue(said.contains("naming it in `prop`"), said)
@@ -174,10 +174,10 @@ final class PromptContextTests: XCTestCase {
             XCTAssertTrue(said.contains("use it rather than drawing the thing anew"), said)
         }
         // Each says how it draws the member alone.
-        XCTAssertTrue(code.contains("`/Applications/Liven.app/Contents/Resources/liven still /tmp/props/<name>.toml --style tooled --size <px> --out /tmp/pics/<name>-day.png`"), code)
-        XCTAssertTrue(code.contains("`--style tooled-night`"))
+        XCTAssertTrue(code.contains("`/Applications/Liven.app/Contents/Resources/liven still /tmp/props/<name>.toml --style tooled --size <px> --out /tmp/pics/<name>.png`, on its manner's one ground"), code)
+        XCTAssertFalse(code.contains("tooled-night"))
         XCTAssertTrue(api.contains("call write_member with its name and the whole prop file"))
-        XCTAssertTrue(api.contains("call draw_prop with its name and `ground` `day`, then `night`"))
+        XCTAssertTrue(api.contains("call draw_prop with its name, which draws it on its manner's one ground, and look at it"))
     }
 
     func testTheFrameIsScaledToAModestSize() {

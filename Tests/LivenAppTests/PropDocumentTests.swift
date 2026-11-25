@@ -263,44 +263,45 @@ final class PropDocumentTests: XCTestCase {
         XCTAssertFalse(PropDocument.showing("small", look, in: file).editable)
     }
 
-    /// Standing alone, a prop is drawn on Tooled's day and switched to its night.
-    func testAPropAloneIsDrawnOnTooledsDayAndSwitchesToItsNight() throws {
+    /// Standing alone, a prop is drawn on Tooled's one ground, and there is no other ground to switch to.
+    func testAPropAloneIsDrawnOnTooledsOneGround() throws {
         let folder = try folderProp()
         let alone = PropDocument.Setting()
-        let day = PropDocument.Look()
-        XCTAssertFalse(PropDocument.isNight(day, in: alone))
-        XCTAssertEqual(PropDocument.style(day, in: alone), "tooled")
-        let night = PropDocument.switched(day, in: alone)
-        XCTAssertTrue(PropDocument.isNight(night, in: alone))
-        XCTAssertEqual(PropDocument.style(night, in: alone), "tooled-night")
-        XCTAssertEqual(PropDocument.switched(night, in: alone).night, false)
-
-        func letter(_ look: PropDocument.Look) throws -> String {
-            let scene = try XCTUnwrap(try PropDocument.open(folder, in: alone, look: look).get().drawing as? Scene)
-            return try scene.env.style.hex("letter")
-        }
-        XCTAssertNotEqual(try letter(day), try letter(night))
+        let look = PropDocument.Look()
+        XCTAssertNil(PropDocument.grounds(in: alone), "Tooled has one look")
+        XCTAssertFalse(PropDocument.isNight(look, in: alone))
+        XCTAssertEqual(PropDocument.style(look, in: alone), "tooled")
+        XCTAssertEqual(PropDocument.switched(look, in: alone), look)
+        XCTAssertEqual(PropDocument.style(PropDocument.Look(night: true), in: alone), "tooled", "a night asked for is the one ground")
+        let scene = try XCTUnwrap(try PropDocument.open(folder, in: alone, look: look).get().drawing as? Scene)
+        XCTAssertEqual(scene.env.style.name, "tooled")
+        XCTAssertEqual(scene.env.style.ground.color, "#594831")
     }
 
-    /// Opened from a scene, the prop is drawn in the scene's style and switched to that style's twin; a scene whose
-    /// style has no twin has nothing to switch to.
+    /// Opened from a scene, the prop is drawn in the scene's style and switched to that style's twin, here a style
+    /// folder's two looks; a scene whose style has no twin, `tug` or Tooled, has nothing to switch to.
     func testAPropFromASceneSwitchesBetweenTheScenesStyleAndItsTwin() throws {
         try folderProp()
-        let scene = try write("size = [400, 300]\n\n[style]\nname = \"tooled-night\"\n\n[[shape]]\nprop = \"folder\"\nat = [200, 150]\n", to: "night.liven")
-        let setting = PropDocument.Setting(scene: scene)
+        _ = try write("twin = \"ink-night\"\n[ground]\ncolor = \"#f0f0f0\"\n", to: "styles/ink/style.toml")
+        _ = try write("twin = \"ink\"\n[ground]\ncolor = \"#101010\"\n", to: "styles/ink/style-night.toml")
+        let styles = scratch.appendingPathComponent("styles")
+        let scene = try write("size = [400, 300]\n\n[style]\nname = \"ink-night\"\n\n[[shape]]\nprop = \"folder\"\nat = [200, 150]\n", to: "night.liven")
+        let setting = PropDocument.Setting(scene: scene, styles: styles)
         let look = PropDocument.Look()
-        XCTAssertEqual(PropDocument.grounds(in: setting)?.day, "tooled")
+        XCTAssertEqual(PropDocument.grounds(in: setting)?.day, "ink")
         XCTAssertTrue(PropDocument.isNight(look, in: setting))
         XCTAssertNil(PropDocument.style(look, in: setting), "the scene's own style, overrides and all")
         let day = PropDocument.switched(look, in: setting)
         XCTAssertFalse(PropDocument.isNight(day, in: setting))
-        XCTAssertEqual(PropDocument.style(day, in: setting), "tooled")
+        XCTAssertEqual(PropDocument.style(day, in: setting), "ink")
         XCTAssertNoThrow(try PropDocument.open(scratch.appendingPathComponent("props/folder.toml"), in: setting, look: day).get())
 
         let plain = PropDocument.Setting(scene: chirp)
         XCTAssertNil(PropDocument.grounds(in: plain))
         XCTAssertEqual(PropDocument.switched(look, in: plain), look)
         XCTAssertNil(PropDocument.style(PropDocument.Look(night: true), in: plain))
+        let tooled = try write("size = [400, 300]\n\n[style]\nname = \"tooled\"\n", to: "tooled.liven")
+        XCTAssertNil(PropDocument.grounds(in: PropDocument.Setting(scene: tooled)))
     }
 
     /// Neither the ground nor the form writes a byte of the prop file.

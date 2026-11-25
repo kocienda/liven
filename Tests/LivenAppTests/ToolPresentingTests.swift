@@ -51,9 +51,9 @@ final class ToolPresentingTests: XCTestCase {
         XCTAssertEqual(present("Read", ["file_path": prop.path])?.title, "Read prop")
         XCTAssertEqual(present("Edit", ["file_path": prop.path])?.title, "Edit prop")
         XCTAssertEqual(present("Write", ["file_path": prop.path, "content": "b\n"])?.title, "Write prop")
-        let still = present("Bash", ["command": "\(checker.path) still \(prop.path) --style tooled-night --size 240 --out /tmp/p/lamp-night.png"])
+        let still = present("Bash", ["command": "\(checker.path) still \(prop.path) --style tooled --size 240 --out /tmp/p/lamp.png"])
         XCTAssertEqual(still?.title, "Draw prop")
-        XCTAssertEqual(still?.body, .image(path: "/tmp/p/lamp-night.png"))
+        XCTAssertEqual(still?.body, .image(path: "/tmp/p/lamp.png"))
         // In a scene's conversation a still of a member beside it is the prop drawn too, and names the member; a
         // still of the scene is a frame as it was.
         let beside = ToolPresenting.Place(scene: URL(fileURLWithPath: "/work/Scenes/card.liven"), checker: checker, pictures: URL(fileURLWithPath: "/tmp/p"))

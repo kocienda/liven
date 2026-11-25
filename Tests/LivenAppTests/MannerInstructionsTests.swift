@@ -5,7 +5,8 @@ import XCTest
 
 /// The instructions both connections send are composed from the scene's manner: its style folder's, or the fallback's.
 /// A Tooled scene's are the instructions sent before the manner was the style's, but for the sentences that named
-/// Tooled's looks, which `Fixtures/instructions/` holds as they were; a style with a manner of its own speaks for
+/// Tooled's looks and for Tooled's manner text, which `Fixtures/instructions/` holds as they were, the manner as
+/// `tooled-manner.md`, from before Tooled had one look; a style with a manner of its own speaks for
 /// itself; and with no manner, nothing names one.
 final class MannerInstructionsTests: XCTestCase {
     let fixtures = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("Fixtures/instructions")
@@ -41,9 +42,28 @@ final class MannerInstructionsTests: XCTestCase {
          "Tooled is in the product. The styles `tooled` and `tooled-night` are built into the engine (`docs/liven.md`, \"A style\"), each the other's `twin`, and the manner's first cast ships as the built-in props (`docs/liven.md`, \"Props\"):"),
         ("A new drawing is written as they are, and the assistant is sent this text for a scene in Tooled and for any scene whose style has no manner of its own.",
          "A new drawing is written as they are, and the product carries this text beside the reference for the assistant."),
+        // Tooled has one look, so a member is drawn alone on its one ground; the goldens hold the two it had.
+        ("/fixed/pictures/<name>.png`, on its manner's one ground, `--size` the prop's own `height`, and read the PNG.",
+         "/fixed/pictures/<name>-day.png` for the day ground and the same with `--style tooled-night` and `<name>-night.png` for the night, `--size` the prop's own `height`, and read both PNGs."),
+        ("then draw it standing alone on its manner's ground, look at it, and fix what fails until it passes.",
+         "then draw it standing alone on the day and the night ground, look at both, and fix what fails until both pass."),
+        ("After every change, draw the prop standing alone on its ground, call draw_prop with `ground` `day`, and look at it before you report; fix what fails, and draw it again.",
+         "After every change, draw the prop standing alone on the day ground, call draw_prop with `ground` `day`, and on the night ground, call it again with `ground` `night`, and look at both before you report; fix what fails, and draw both again."),
+        ("After every change, draw the prop standing alone on its ground, `/fixed/liven still /fixed/project/props/lamp.toml --style tooled --size <px> --out /fixed/pictures/<name>.png`, and look at it before you report; fix what fails, and draw it again.",
+         "After every change, draw the prop standing alone on the day ground, `/fixed/liven still /fixed/project/props/lamp.toml --style tooled --size <px> --out /fixed/pictures/<name>-day.png`, and on the night ground, `/fixed/liven still /fixed/project/props/lamp.toml --style tooled-night --size <px> --out /fixed/pictures/<name>-night.png`, and look at both before you report; fix what fails, and draw both again."),
+        ("`/fixed/liven style tooled` prints Tooled's look, its palette's colors among them.",
+         "`/fixed/liven style tooled` prints Tooled's day look, its palette's colors among them, and `/fixed/liven style tooled-night` its night look."),
+        ("to draw it standing alone, call draw_prop with its name, which draws it on its manner's one ground, and look at it.",
+         "to draw it standing alone, call draw_prop with its name and `ground` `day`, then `night`, and look at both."),
     ]
 
-    func asBefore(_ text: String) -> String { rewritten.reduce(text) { $0.replacingOccurrences(of: $1.0, with: $1.1) } }
+    /// Today's instructions as the goldens hold them: Tooled's manner text as it was, then each rewritten sentence.
+    func asBefore(_ text: String) throws -> String {
+        let manner = try XCTUnwrap(Manner.fallback).text
+        let was = Reference.manner(try golden("tooled-manner.md"))
+        let then = text.replacingOccurrences(of: Reference.manner(manner), with: was)
+        return rewritten.reduce(then) { $0.replacingOccurrences(of: $1.0, with: $1.1) }
+    }
 
     func golden(_ name: String) throws -> String { try String(contentsOf: fixtures.appendingPathComponent(name), encoding: .utf8) }
 
@@ -60,7 +80,7 @@ final class MannerInstructionsTests: XCTestCase {
         ]
         for (name, text) in now {
             XCTAssertNotEqual(text, try golden(name), "\(name): a rewritten sentence is in it")
-            XCTAssertEqual(asBefore(text), try golden(name), name)
+            XCTAssertEqual(try asBefore(text), try golden(name), name)
         }
     }
 
@@ -89,12 +109,13 @@ final class MannerInstructionsTests: XCTestCase {
         XCTAssertTrue(resolved.own)
         XCTAssertEqual(resolved.manner.day, "ink")
         XCTAssertEqual(resolved.manner.night, "ink", "one look is both grounds")
+        XCTAssertFalse(resolved.manner.twoGrounds)
         let told = ClaudeCode.systemPrompt(scene: card, reference: ref, checker: checker, pictures: pictures, text: reference, manner: resolved.manner, own: resolved.own)
         XCTAssertTrue(told.contains("This scene is in Ink, whose rules are given after the reference: follow them, with every line one stroke of the brush."))
         XCTAssertTrue(told.contains("# Ink, the drawing manner\n\n# Ink\n\n## The rules\n\nOne stroke of the brush."))
         XCTAssertTrue(told.contains("write it in the Ink manner"))
-        XCTAssertTrue(told.contains("--style ink --size <px> --out /fixed/pictures/<name>-day.png"))
-        XCTAssertTrue(told.contains("the same with `--style ink` and `<name>-night.png`"))
+        XCTAssertTrue(told.contains("--style ink --size <px> --out /fixed/pictures/<name>.png`, on its manner's one ground"))
+        XCTAssertFalse(told.contains("<name>-night.png"))
         XCTAssertFalse(told.contains("tooled"))
         XCTAssertFalse(told.contains("Tooled"))
         let api = blocks(AnthropicAPI.system(reference: reference, manner: resolved.manner, own: resolved.own))
@@ -105,6 +126,29 @@ final class MannerInstructionsTests: XCTestCase {
         let api2 = blocks(AnthropicAPI.propSystem(reference: reference, manner: resolved.manner))
         XCTAssertFalse(api2.contains("whole: ."))
         XCTAssertFalse(api2.contains("the same way: ."))
+    }
+
+    /// A manner whose style folder has a day and a night look draws a member alone on both, through both connections.
+    func testAMannerWithTwoLooksDrawsAMemberOnBothGrounds() throws {
+        let styles = scratch.appendingPathComponent("styles", isDirectory: true)
+        try write("twin = \"ink-night\"\n[ground]\ncolor = \"#f4f1ea\"\n", to: styles.appendingPathComponent("ink/style.toml"))
+        try write("twin = \"ink\"\n[ground]\ncolor = \"#101010\"\n", to: styles.appendingPathComponent("ink/style-night.toml"))
+        try write("name = \"Ink\"\nrules = \"with every line one stroke of the brush\"\nshape = \"a prop of `path` shapes alone\"\n", to: styles.appendingPathComponent("ink/manner.toml"))
+        try write("# Ink\n\n## The rules\n\nOne stroke of the brush.\n", to: styles.appendingPathComponent("ink/manner.md"))
+        let card = scratch.appendingPathComponent("card.liven")
+        try write("size = [960, 540]\n[style]\nname = \"ink\"\n", to: card)
+        let manner = try XCTUnwrap(Manner.resolve(scene: card, styles: styles)).manner
+        XCTAssertTrue(manner.twoGrounds)
+        XCTAssertEqual(manner.day, "ink")
+        XCTAssertEqual(manner.night, "ink-night")
+        let told = ClaudeCode.systemPrompt(scene: card, reference: ref, checker: checker, pictures: pictures, text: reference, manner: manner, own: true)
+        XCTAssertTrue(told.contains("--style ink --size <px> --out /fixed/pictures/<name>-day.png` for the day ground and the same with `--style ink-night` and `<name>-night.png` for the night"))
+        XCTAssertTrue(told.contains("draw it standing alone on the day and the night ground, look at both"))
+        let prop = ClaudeCode.propPrompt(prop: self.prop, reference: ref, checker: checker, pictures: pictures, text: reference, manner: manner)
+        XCTAssertTrue(prop.contains("and on the night ground, `/fixed/liven still /fixed/project/props/lamp.toml --style ink-night --size <px> --out /fixed/pictures/<name>-night.png`"))
+        XCTAssertTrue(prop.contains("prints Ink's day look, its palette's colors among them, and `/fixed/liven style ink-night` its night look."))
+        XCTAssertTrue(blocks(AnthropicAPI.system(reference: reference, manner: manner, own: true)).contains("call draw_prop with its name and `ground` `day`, then `night`, and look at both."))
+        XCTAssertTrue(blocks(AnthropicAPI.propSystem(reference: reference, manner: manner)).contains("call it again with `ground` `night`"))
     }
 
     func testADefaultSceneFallsBackToTooled() throws {

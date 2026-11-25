@@ -190,21 +190,19 @@ colors, a softer shadow, and IBM Plex Sans Bold (`font =
 in its place. It was first named `liven`, and a scene that still names
 `liven` draws in `default`, unless the styles folder has a `liven.toml`.
 
-`tooled` and `tooled-night` are Tooled, Liven's drawing manner
-(`docs/tooled.md`), by day and by night. Both carry the manner's palette
-(`hide`, `line`, `edge`, `letter` and its eight paints, with the common
-role names mapped onto them so a scene written for another look draws in
-its colors), its `[drawing]` table, no shadow and IBM Plex Serif Bold. They
-differ in the ground, `letter` and `edge` alone: by day a plain warm hide
-ground with brown names and a light edge, by night `default`'s dark dotted
-ground with cream names and a dimmer edge, so the same drawings read as
-cuts into the hide or as pieces of hide lying on the dark. Each names the
-other as its `twin`. The pair was first named `carved` and `carved-night`,
-and a scene that still names either draws in `tooled` or `tooled-night`,
-unless the styles folder has a file of the old name.
+`tooled` is Tooled, Liven's drawing manner (`docs/tooled.md`), in its one
+look: a plain dark hide ground, `#594831`, on which every thing reads as a
+bold, bright piece of hide, with cream names and a dim light edge. It
+carries the manner's palette (`hide`, `line`, `edge`, `letter` and its eight
+paints, with the common role names mapped onto them so a scene written for
+another look draws in its colors), its `[drawing]` table, no shadow and IBM
+Plex Serif Bold, and names no `twin`. It was first named `carved`, and once
+had a night look, `tooled-night`, first `carved-night`; a scene that still
+names any of the three draws in `tooled`, unless the styles folder has a
+file of the old name.
 
 `default` and Tooled are style folders (below, "Style folders") carried in
-the engine: `tooled/` holds both of Tooled's looks, its manner and the
+the engine: `tooled/` holds Tooled's one look, its manner and the
 built-in cast, and `default/` its one look. `tug` is the engine's own
 values and is no folder.
 
@@ -212,13 +210,13 @@ values and is no folder.
 the night of a day look or the day of a night one. The app switches a
 scene between a style and its twin in one gesture ("The app"), so a pair of
 your own, `dawn.toml` with `twin = "dusk"` and `dusk.toml` with `twin =
-"dawn"`, gets the same switch the built-in pair has. The engine reads the
+"dawn"`, gets the switch, as a style folder's day and night looks do. The engine reads the
 key and draws nothing by it.
 
 ```toml
 twin       the name of the style's other half, which the app switches to (optional)
 [ground]   color, line, pattern (grid | dots | plain | none), pitch, line_alpha, line_width, to (a second color: a gradient)
-[palette]  <role> = "#rrggbb"; "<role>-dark" is the tone a page's folded corner takes; Tooled's roles stand under every palette
+[palette]  <role> = "#rrggbb"; "<role>-dark" is the tone a page's folded corner takes; Tooled's palette stands under every palette (on a light ground, `letter` from its `line` and `edge` from its `cream`)
 [shadow]   dy, blur, alpha
 [motion]   flight, tuck, clear, move (seconds), spin (the take-off tilt, in resting tilts)
 [type]     font (a face's PostScript name; IBM Plex Sans Bold by default, `system` for Apple's system bold)
@@ -289,7 +287,7 @@ worked out from the frame's time alone, so a scene draws the same on every
 render, and each shape's bend is its own by its `id`, or with none by the
 group or prop use it is in and its place there, so a shape added elsewhere in
 the file leaves it as it was. It is one value of the look, stated at `height` and scaled as a line
-is, so a row takes none. `tooled` and `tooled-night` set 3; every other
+is, so a row takes none. `tooled` sets 3; every other
 built-in look sets 0, which is none.
 
 A scene overrides its style under `[style]`, key by key, and those overrides
@@ -365,7 +363,7 @@ draws it on both.
 A style's name is looked up in this order: a path ending `.toml`; the
 styles folder's `<name>.toml`; its folder `<name>/` (or, for
 `<name>-night`, that folder's `style-night.toml`); the folders the engine
-carries; a former name (`carved`, `carved-night`, `liven`); and last `tug`.
+carries; a former name (`carved`, `tooled-night`, `carved-night`, `liven`); and last `tug`.
 So a flat file of a name wins over a folder of it, and a library's folder
 over a carried one.
 
@@ -416,7 +414,8 @@ shape = "a prop with `height` and …"              # one clause: what a new mem
 A scene's assistant is sent its style folder's manner, or, where the folder
 has none or the style is a flat file, the manner of the cast it falls back
 to, which today is Tooled's. A member is drawn alone on that manner's
-folder's day and night looks. `starter.toml` is the prop New Prop… writes,
+folder's day and night looks, or on its one look where it has one, as
+Tooled does. `starter.toml` is the prop New Prop… writes,
 with `{{name}}` wherever the new member's name goes; a folder with none
 takes the fallback's.
 
@@ -2857,7 +2856,7 @@ size = [400, 240]
 A `text` is one line of type, as tall as its box. It is set in the style's
 face (`[type] font`) unless it names its own. Liven's content is set in IBM
 Plex, which is built in: the `tug` and `default` looks set their type in Plex
-Sans Bold and the `tooled` and `tooled-night` looks in Plex Serif Bold, and
+Sans Bold and the `tooled` look in Plex Serif Bold, and
 a face that cannot be found, the style's or a fallback's, is drawn in Plex
 Sans Bold. Apple's system face (SF) is drawn only where a
 scene or a style asks for it by name, as `system`:
@@ -3334,8 +3333,8 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     file's other rate shown as one more item marked as the file's, so opening
     a file never changes it), `end` with the
     scene's length under it, the style as a pop-up of the styles folder's
-    styles (`default · built-in`, `tooled · built-in` and `tooled-night ·
-    built-in` first, each where the folder has no file of that
+    styles (`default · built-in` and `tooled · built-in` first, each where
+    the folder has no file of that
     name, then each look of every style folder in it; the engine's fourth
     look, `tug`, is listed as built in only for a
     scene that names it or is drawn in it, and otherwise only as the
@@ -3956,7 +3955,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     scene's style, size and beats with that use's `with`, at the center of
     the frame with none of the use's own acts; opened from "This Scene",
     with the scene's first use of it. Opened from "Shared" or the Finder
-    it stands alone: its params' defaults, Tooled's day ground, a frame
+    it stands alone: its params' defaults, Tooled's one ground, a frame
     fitted to its shapes. A time naming a beat nothing there supplies reads
     as 0, and the bar says which beats.
   - *Params.* With nothing selected the inspector shows Params: each name
@@ -3994,11 +3993,13 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   - *Its subtitle* says it is a prop and how many scenes of its folder (the
     scenes beside `props/`) use it.
   - *Day and Night, and each form.* The prop's inspector has a View section
-    with Light, Day or Night, and Form, Full, Small or Mark. A prop opened
-    alone is drawn on the day and night looks of the fallback manner's
-    folder, today `tooled` and `tooled-night`; one opened from a scene
-    switches between that scene's style and its twin, as View, "Switch to
-    Night" (⌥⌘N) and the toolbar's item do for a scene. A form is drawn at
+    with Form, Full, Small or Mark, and Light, Day or Night, where there are
+    two grounds to choose between. A prop opened alone is drawn in the
+    fallback manner's folder, today Tooled, on its one ground `tooled`, with
+    no Light to choose; a manner whose folder has a day and a night look
+    gets both. One opened from a scene whose style names a twin switches
+    between that style and its twin, as View, "Switch to Night" (⌥⌘N) and
+    the toolbar's item do for a scene. A form is drawn at
     the size a scene would draw it, so the member looks as it will when
     used; a form the prop does not have is greyed out, and while Small or
     Mark is shown every edit is refused and the pane says to choose Full.
@@ -4009,11 +4010,11 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     settings as a scene's is, and the assistant is told to draw in the
     manner of the scene's style, or of the cast it falls back to (Tooled),
     from a built-in or cast member near the thing, in the built-in members'
-    shape, by a loop of write, draw alone on the day and the night ground,
-    look and fix. It is told nothing of motion: asked for the member to
+    shape, by a loop of write, draw alone on the manner's ground, or on its
+    day and its night where it has both, look and fix. It is told nothing of motion: asked for the member to
     move, it says a scene is where a member moves and draws it at rest. It
     checks the prop with `liven check` and draws it with `liven still
-    --style tooled|tooled-night`, which its window shows as Check and Draw
+    --style tooled`, which its window shows as Check and Draw
     prop. Over a starter from New Prop it rewrites the starter's comments to
     say what the member is.
 - **New Prop.** File, "New Prop…", or the plus at the head of "This Scene"

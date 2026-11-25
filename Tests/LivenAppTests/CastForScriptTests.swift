@@ -66,7 +66,7 @@ final class CastForScriptTests: XCTestCase {
         XCTAssertTrue(told.contains("Draw nothing yet"))
         XCTAssertTrue(told.contains("When I confirm the list"))
         XCTAssertTrue(told.contains("one at a time"))
-        XCTAssertTrue(told.contains("draw it alone on the day and the night ground"))
+        XCTAssertTrue(told.contains("draw it alone on the ground of the scene's manner, and on each where the manner has a day and a night"))
         XCTAssertTrue(told.contains("Never change the scene's own file in this job"))
         XCTAssertEqual(CastForScript.title, "Make Cast for Script…")
     }

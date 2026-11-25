@@ -1,7 +1,7 @@
 # A starter in the Tooled manner (docs/tooled.md): a tag on a cord, one small thing drawn every way the
 # manner draws, to be drawn over. Keep the ways the member needs and cut the rest, and once the member is
 # drawn, rewrite this comment and those beside the shapes to say what it is. Draw the full form first,
-# check it on the day and the night ground at the size it is used, and add a `[form.small]` and a
+# check it on Tooled's ground at the size it is used, and add a `[form.small]` and a
 # `[form.mark]` only when the member is used that small, as the built-in members do.
 
 about = "{{name}}: a new member in the Tooled manner, a starter to draw over"

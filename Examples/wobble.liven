@@ -8,7 +8,7 @@ size = [1920, 1080]
 end = 6
 
 [style]
-name = "tooled"            # [drawing] wobble = 3; try `--style tooled-night` for the other ground
+name = "tooled"            # [drawing] wobble = 3, on Tooled's one dark hide ground
 
 [template.name]
 kind = "text"

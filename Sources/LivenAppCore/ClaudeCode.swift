@@ -226,7 +226,11 @@ public enum ClaudeCode {
             lines.append(guiding("add `--guides` to the still or the strip"))
             let props = scene.deletingLastPathComponent().appendingPathComponent("props").path
             let (day, night) = grounds(manner)
-            lines.append("To draw a member you are making standing alone, run `\(checker.path) still \(props)/<name>.toml --style \(day) --size <px> --out \(pictures.path)/<name>-day.png\(lookup)\(fonts)` for the day ground and the same with `--style \(night)` and `<name>-night.png` for the night, `--size` the prop's own `height`, and read both PNGs. Check it with `\(checker.path) check \(props)/<name>.toml --style \(day) --size <px>\(lookup)\(fonts)`.")
+            if twoGrounds(manner) {
+                lines.append("To draw a member you are making standing alone, run `\(checker.path) still \(props)/<name>.toml --style \(day) --size <px> --out \(pictures.path)/<name>-day.png\(lookup)\(fonts)` for the day ground and the same with `--style \(night)` and `<name>-night.png` for the night, `--size` the prop's own `height`, and read both PNGs. Check it with `\(checker.path) check \(props)/<name>.toml --style \(day) --size <px>\(lookup)\(fonts)`.")
+            } else {
+                lines.append("To draw a member you are making standing alone, run `\(checker.path) still \(props)/<name>.toml --style \(day) --size <px> --out \(pictures.path)/<name>.png\(lookup)\(fonts)`, on its manner's one ground, `--size` the prop's own `height`, and read the PNG. Check it with `\(checker.path) check \(props)/<name>.toml --style \(day) --size <px>\(lookup)\(fonts)`.")
+            }
         }
         if let checker {
             lines.append(reading(formula: "`\(checker.path) bingo --eval '<formula>' --scene \(scene.path) --at <seconds> [--thing <name>]\(lookup)\(fonts)`",
@@ -249,7 +253,7 @@ public enum ClaudeCode {
     }
 
     /// What Claude Code is told when the document is a prop, a member of the cast drawn standing alone: that the job
-    /// is to draw it and nothing else, by the loop of write, draw alone on both grounds, look and fix. It carries the
+    /// is to draw it and nothing else, by the loop of write, draw alone on its manner's grounds, look and fix. It carries the
     /// naming, drawing, lettering and scripting a prop needs and nothing of motion: no acts, beats, narration, moves,
     /// behaviors, curves or pacing, no cast to use and no `take`. `prop` is the prop file; `styles` and `library` are
     /// named in the commands as `systemPrompt` names them, so a command finds the styles and fonts the app does.
@@ -284,13 +288,17 @@ public enum ClaudeCode {
             lines.append("The reference for Liven's files is `\(reference.path)`. Read its parts on props and on the shapes before you change the prop.")
         }
         if let checker {
-            lines.append("Run `\(checker.path)` by its full path, one command per call: never after `cd`, never piped into another command and never chained with `;`, `&&` or `|`, because a chained command is refused even when each part of it is allowed. `\(checker.path) shapes` lists the kinds of shape and the keys each takes. `\(checker.path) style \(day)\(lookup)` prints \(manner.map { "\($0.name)'s" } ?? "the") day look, its palette's colors among them, and `\(checker.path) style \(night)\(lookup)` its night look. `\(checker.path) fonts \(prop.path)\(fonts)` lists the fonts a `text` shape's `font` can name; it is long, so run it only when you need a face the user has not named. Read the reference and these commands' output for what a prop can say, never the engine's source.")
+            let looks = twoGrounds(manner)
+                ? "`\(checker.path) style \(day)\(lookup)` prints \(manner.map { "\($0.name)'s" } ?? "the") day look, its palette's colors among them, and `\(checker.path) style \(night)\(lookup)` its night look."
+                : "`\(checker.path) style \(day)\(lookup)` prints \(manner.map { "\($0.name)'s" } ?? "the") look, its palette's colors among them."
+            lines.append("Run `\(checker.path)` by its full path, one command per call: never after `cd`, never piped into another command and never chained with `;`, `&&` or `|`, because a chained command is refused even when each part of it is allowed. `\(checker.path) shapes` lists the kinds of shape and the keys each takes. \(looks) `\(checker.path) fonts \(prop.path)\(fonts)` lists the fonts a `text` shape's `font` can name; it is long, so run it only when you need a face the user has not named. Read the reference and these commands' output for what a prop can say, never the engine's source.")
             lines.append("Before you finish, run `\(checker.path) check \(prop.path) --style \(day) --size <px>\(lookup)\(fonts)`, `--size` the prop's own `height`, and fix whatever it reports.")
         }
         if let checker, let pictures {
             let still = "\(checker.path) still \(prop.path)"
-            lines.append(drawingLoop(day: "`\(still) --style \(day) --size <px> --out \(pictures.path)/<name>-day.png\(lookup)\(fonts)`",
-                                     night: "`\(still) --style \(night) --size <px> --out \(pictures.path)/<name>-night.png\(lookup)\(fonts)`",
+            let two = twoGrounds(manner)
+            lines.append(drawingLoop(day: "`\(still) --style \(day) --size <px> --out \(pictures.path)/<name>\(two ? "-day" : "").png\(lookup)\(fonts)`",
+                                     night: two ? "`\(still) --style \(night) --size <px> --out \(pictures.path)/<name>-night.png\(lookup)\(fonts)`" : nil,
                                      form: "with `--size` that form's own `height`, which is under the height its `under` names, so the use takes that form",
                                      manner: manner))
             lines.append("`--size` is the height in pixels the prop is drawn at: its own `height` for the full form. Read each PNG you draw. Draw stills only into `\(pictures.path)`, never beside the prop.")
@@ -328,12 +336,18 @@ public enum ClaudeCode {
     /// The day and night looks a member is drawn on alone: the manner's, or `tug` for both with none.
     static func grounds(_ manner: Manner?) -> (day: String, night: String) { (manner?.day ?? "tug", manner?.night ?? "tug") }
 
+    /// Whether a member is drawn alone on two grounds, a day and a night: where the manner's style folder has two
+    /// looks. Tooled has one, and with no manner there is `tug` alone.
+    static func twoGrounds(_ manner: Manner?) -> Bool { manner?.twoGrounds ?? false }
+
     /// The loop a prop's assistant works by, the same through either connection but for how it draws: `day` and
-    /// `night` draw the prop alone on each ground, and `form` says how a small form is drawn at its own size. Each
-    /// drawing is checked against `manner`'s rules.
-    public static func drawingLoop(day: String, night: String, form: String, manner: Manner?) -> String {
+    /// `night` draw the prop alone on each ground, or `day` alone on the manner's one ground where `night` is nil,
+    /// and `form` says how a small form is drawn at its own size. Each drawing is checked against `manner`'s rules.
+    public static func drawingLoop(day: String, night: String?, form: String, manner: Manner?) -> String {
         let against = manner.map { "Check each drawing against \($0.name)'s rules and its list of what \($0.name) does not do, and check every face" } ?? "Check every face"
-        return "Work by a loop of write, draw alone, look and fix. After every change, draw the prop standing alone on the day ground, \(day), and on the night ground, \(night), and look at both before you report; fix what fails, and draw both again. \(against) by eye at the size it is used. Where the prop has a small or a mark form, draw each form at its own size as well, \(form), and look at it as you look at the full form. Report only when every drawing passes."
+        let drawing = night.map { "draw the prop standing alone on the day ground, \(day), and on the night ground, \($0), and look at both before you report; fix what fails, and draw both again." }
+            ?? "draw the prop standing alone on its ground, \(day), and look at it before you report; fix what fails, and draw it again."
+        return "Work by a loop of write, draw alone, look and fix. After every change, \(drawing) \(against) by eye at the size it is used. Where the prop has a small or a mark form, draw each form at its own size as well, \(form), and look at it as you look at the full form. Report only when every drawing passes."
     }
 
     /// How a prop's assistant is told to look at a path it wrote: `guiding` without what moves.
@@ -443,8 +457,11 @@ public enum ClaudeCode {
 
     /// How a scene's assistant makes a member no part of the cast has: as a prop first, drawn alone, then used.
     static func makingMembers(_ manner: Manner?) -> String {
-        let manner = manner.map { "the \($0.name) manner" } ?? "the scene's manner"
-        return "When what the user asks for needs a member that This Scene, Shared and Built In do not have, make it first, as `props/<name>.toml` beside the scene, and never as shapes drawn in the scene: write it in \(manner) as the built-in members are written, a `[[shape]]` list with an `about`, a `label`, a `height` and `lines = \"scale\"` and no acts, then draw it standing alone on the day and the night ground, look at both, and fix what fails until both pass. Only then use it in the scene by name and animate it there. Keep the two apart: the prop file holds the member at rest, and the scene holds where it stands and how it moves."
+        let drawn = twoGrounds(manner)
+            ? "draw it standing alone on the day and the night ground, look at both, and fix what fails until both pass"
+            : "draw it standing alone on its manner's ground, look at it, and fix what fails until it passes"
+        let named = manner.map { "the \($0.name) manner" } ?? "the scene's manner"
+        return "When what the user asks for needs a member that This Scene, Shared and Built In do not have, make it first, as `props/<name>.toml` beside the scene, and never as shapes drawn in the scene: write it in \(named) as the built-in members are written, a `[[shape]]` list with an `about`, a `label`, a `height` and `lines = \"scale\"` and no acts, then \(drawn). Only then use it in the scene by name and animate it there. Keep the two apart: the prop file holds the member at rest, and the scene holds where it stands and how it moves."
     }
 
     /// How the AI is told to set type, the same through either connection: what `font`, `case` and a draw's `pen`

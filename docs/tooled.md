@@ -2,13 +2,13 @@
 
 Tooled is how Liven draws its own things. It is a riff on tooled leather from the 1970s: a mood, never a copy. It is meant to be simple for simple things, iconic when it needs to be, and able to carry detail, such as a portrait, without changing its rules.
 
-Tooled is in the product as the style folder `tooled/` the engine carries (`docs/liven.md`, "Style folders"): its looks `tooled` and `tooled-night`, each the other's `twin`, this text as its `manner.md`, and in its `props/` the manner's first cast, the built-in props (`docs/liven.md`, "Props"): `document`, `folder`, `clock`, `lock`, `neighbor`, `baker`, `uncle`, `kid`, `rooster`, `dog`, `cat`, `flamingo`, `laptop`, `code`, `robot`, `chip`, `arrow`, `check`, `cross`, `heart` and `face`, each with its full, small and mark forms. A new drawing is written as they are, and the assistant is sent this text for a scene in Tooled and for any scene whose style has no manner of its own. The drawings the manner was settled on are kept as reference in `spikes/drawing-manner/carved/`: `sheet.liven` (eight everyday things), `portraits.liven` (three likenesses), `wobble.liven` (a bubble the style's wobble redraws in motion, beside one kept true), the sheets under `tries/` (animals, people, things at work, a morning scene) and `tries/small.liven`, the size study. Nothing in Liven reads from the spike; the rules are all here, and the spike may go.
+Tooled is in the product as the style folder `tooled/` the engine carries (`docs/liven.md`, "Style folders"): its one look `tooled`, this text as its `manner.md`, and in its `props/` the manner's first cast, the built-in props (`docs/liven.md`, "Props"): `document`, `folder`, `clock`, `lock`, `neighbor`, `baker`, `uncle`, `kid`, `rooster`, `dog`, `cat`, `flamingo`, `laptop`, `code`, `robot`, `chip`, `arrow`, `check`, `cross`, `heart` and `face`, each with its full, small and mark forms. A new drawing is written as they are, and the assistant is sent this text for a scene in Tooled and for any scene whose style has no manner of its own. The drawings the manner was settled on are kept as reference in `spikes/drawing-manner/carved/`: `sheet.liven` (eight everyday things), `portraits.liven` (three likenesses), `wobble.liven` (a bubble the style's wobble redraws in motion, beside one kept true), the sheets under `tries/` (animals, people, things at work, a morning scene) and `tries/small.liven`, the size study. Nothing in Liven reads from the spike; the rules are all here, and the spike may go.
 
 ## The rules
 
 1. **Every line is a cut.** One dark line (`line`), 6 px on an outline and 4 to 5 px on detail inside it. No second line color, no hairlines, no gradients, no shadows.
 2. **An outline has a light edge.** The same outline is drawn first in `edge`, 4 px wide, offset by `[3, 3.5]`, so the cut seems to stand up from the hide. `edge = true` on the outer outline's shape draws it, behind every part of its group, at the width and offset the style's `[drawing]` gives for the size it is drawn. Only the outer outline of a thing gets it, never inner detail.
-3. **A part is bare hide or plain paint.** Paint is flat, one color a part. A thing is never all paint: at least one part of it stays bare (`hide`). Two or three paints on one thing is the most.
+3. **A part is bare hide or plain paint.** Paint is flat, one color a part. A thing is never all paint: at least one part of it stays bare (`hide`), a tan piece that reads lighter than the dark ground it lies on. Two or three paints on one thing is the most.
 4. **Texture is tool marks struck in rows.** A mark is a small round-ended bar in `line` (or `cream` on a dark paint), repeated with `each` in a row, a ring or a fan. Each mark is struck a little off the last: a few degrees of tilt and a pixel or two of length or place, from `rand`. Marks say hair, fringe, pleats, teeth, flame, ticks and shading. They are never used to bend an outline.
 5. **Outlines are true at rest.** Straight sides are straight, corners are even, circles are round, and nothing is tilted for charm. The quirk is in the marks, the proportions and the choice of parts.
 6. **Wobble belongs to motion.** While a thing moves, even in a small wiggle, its outline may be redrawn a few times a second, a hand redrawing it, and it is true again when it comes to rest. `wobble` is a value of the style, zero at rest. See "Wobble" below.
@@ -20,25 +20,24 @@ Tooled is in the product as the style folder `tooled/` the engine carries (`docs
 
 | Name | Value | Used for |
 |---|---|---|
-| `hide` | `#d39a55` | the bare part of every thing, and the day ground |
-| `line` | `#55300f` | every cut and every mark |
-| `edge` | `#f7dcaa` by day, `#9a7448` by night | the light edge beside an outline, and nothing else |
-| `letter` | `#55300f` by day, `#f6efe0` by night | names and titles |
-| `cobalt` | `#2a55c4` | paint |
-| `barn` | `#cf3b2b` | paint |
-| `sun` | `#f4c62e` | paint; buttons, plates, stars |
-| `leaf` | `#2e9457` | paint |
-| `peony` | `#e79ab8` | paint |
-| `cream` | `#f6efe0` | paint; paper, cloth, marks and scratches on dark paint |
-| `walnut` | `#8a5630` | paint; hair, wood |
-| `coal` | `#33291f` | paint; the darkest cloth. Lines on it are scratched in `cream` |
+| `hide` | `#d39a55` | the bare part of every thing |
+| `line` | `#2a1708` | every cut and every mark, darker than the ground |
+| `edge` | `#b48c5a` | the light edge beside an outline, and nothing else |
+| `letter` | `#f6efe0` | names and titles |
+| `cobalt` | `#4a78f0` | paint |
+| `barn` | `#ec4a36` | paint |
+| `sun` | `#ffd23c` | paint; buttons, plates, stars |
+| `leaf` | `#3cbf6e` | paint |
+| `peony` | `#f5a8c8` | paint |
+| `cream` | `#fbf4e6` | paint; paper, cloth, marks and scratches on dark paint |
+| `walnut` | `#a65a2c` | paint; hair, wood |
+| `coal` | `#1e1914` | paint; the darkest cloth, below the ground. Lines on it are scratched in `cream` |
 
-## Two grounds, one drawing
+## One ground
 
-- **Day**: a plain warm hide ground, `#d39a55`, the color of `hide` itself. Things read as tooled into it.
-- **Night**: Liven's dark dotted ground, `#1c1c1e` with dots in `#3a3a3c` at a 40 px pitch. The same things read as pieces of hide lying on it.
+Tooled has one look, the built-in style `tooled`: a plain dark hide ground, `#594831`, hsb(34, 45, 35), with no pattern. Every thing reads as a bold, bright piece of hide lying on it: the bare hide is a lighter tan than the ground, the paints are bright against it, the cut is darker than the ground so it reads against both, and the names are set in `letter`, a cream. The light edge is a dim tan that lifts a thing off the ground without glaring; it is only ever the light edge, and a mark or a scratch on dark paint is `cream`. A drawing never paints with the ground's color by name; a bare part says `hide`. The ground casts no shadow, and type is set in IBM Plex Serif Bold.
 
-Nothing in a drawing changes between the two but the ground, `letter` and `edge`. The light edge that stands a cut up from the day's hide would glare on the dark ground, so by night it is a dimmer tan that still lifts a thing off the ground. Because `edge` changes, it is only ever the light edge: a mark or a scratch on dark paint is `cream`, which is the same on both. A drawing never paints with the ground's color by name; a bare part says `hide`. Neither ground casts a shadow, and both set type in IBM Plex Serif Bold. The two are the built-in styles `tooled` and `tooled-night`, each naming the other as its `twin`, which the app switches between in one gesture; a scene borrows `letter` and `edge` from the pair that suits its ground where its own style lacks them.
+Tooled has no twin, so there is nothing to switch to. A scene that names `tooled-night` or `carved-night`, the names of the night look it once had, is drawn in `tooled`. Tooled's palette is laid under every style's own, so a member drawn in it loads in any look; on a light ground, a style that says no `letter` or `edge` of its own takes a dark pair instead, `letter` from Tooled's `line` and `edge` from its `cream`.
 
 ## Sizes
 
@@ -51,7 +50,7 @@ Tooled was settled large, at about 240 px and up with the 6 px line, and large i
 |---|---|---|---|---|
 | Line | 6 px | 4 px | 1.5 px | 1 px |
 | Light edge | 4 px at `[3, 3.5]` | 2.5 px at `[2, 2.5]` | 1 px at `[0.75, 1]` | 0.75 px at `[0.5, 0.75]` |
-| Edge tone | 1 | 0.85 | 0.7 | 0.6 |
+| Edge tone | 0.85 | 0.75 | 0.65 | 0.55 |
 | Marks | rows | one short row | none | none |
 | Stitches and scratches | yes | none | none | none |
 | Paints | two or three | two | one or two | one, plus one bare part |
@@ -61,12 +60,12 @@ Tooled was settled large, at about 240 px and up with the 6 px line, and large i
 - **What a small form keeps.** The silhouette, one bare part, and one or two paints. It drops marks and stitches first, then inner detail, then the face. A thing is never all paint at any size.
 - **A person's head grows as the figure shrinks.** At 48 px the head is a third of the height and the arms and torso are one silhouette. At mark size a person is a bust, which keeps the eyes and the hair; a full figure at 24 px is a blob.
 - **A small face never smiles.** At 96 px a face has dot eyes, brow strokes and the smirk. At 48 px it has dot eyes and a flat mouth, or no mouth: the turned end is dropped, because a 5 px mouth cannot say "smirk" and reads as a smile. At 24 px it has dot eyes only.
-- **The light edge matters more as a thing shrinks, and is dimmer.** By night it is what separates a coal thing from the dark ground at 24 px, so a small form always carries it; by day a thin bright edge reads hot, so its tone, the opacity it is drawn at, falls with the size (`edge_tone` in the style's `[drawing]`).
+- **The light edge matters more as a thing shrinks, and is dimmer.** It is what separates a coal thing from the dark ground at 24 px, so a small form always carries it; a thin edge drawn at full strength reads hot, so its tone, the opacity it is drawn at, falls with the size (`edge_tone` in the style's `[drawing]`).
 - **A name is drawn at 96 px and above, never below.** At 96 px it is 10 px tall; 7 px is not reliably readable.
 
 ## Wobble
 
-In the engine as the style's `[drawing] wobble` (`docs/liven.md`, "A style"), 3 in `tooled` and `tooled-night` and 0 elsewhere; `wobble = false` on a shape, a group or a prop's use keeps that thing true.
+In the engine as the style's `[drawing] wobble` (`docs/liven.md`, "A style"), 3 in `tooled` and 0 elsewhere; `wobble = false` on a shape, a group or a prop's use keeps that thing true.
 
 - It is one value of the style, the outline's displacement in pixels, so a whole look has one hand. 3 is the value drawn.
 - It is zero for a thing at rest and rises with how fast the thing is moving, turning or scaling, so a `fly`, a wiggle or any accent gets it without asking.
@@ -103,7 +102,7 @@ From the second set of references (a chief, Lincoln in profile, Paul Bunyan, a b
 - **Marks follow the form.** Feathers are barbs off a rib, fur is short ticks along the body, and a wing or a tail is rows laid the way it grows.
 - **A plant is built from one part repeated.** A sunflower is one ribbed petal in two rings, corn is a grid of kernels between husk blades, a pine is rows of strokes off a painted trunk. A center is painted and then tooled: rings of struck marks round a bare boss, never scattered dots. Where petals are in two rings, the back ring is bare and the front one painted.
 - **A leaf has a rib and barbs.** Grass is a tuft of three blades fanned from a point, never a lone tick.
-- **A thin part is a tube.** A leg, a neck or a stem too thin for an outline is one wide cut line with a narrower line of paint down its middle, as the flamingo's neck and legs are: one shape, its `stroke` the `line` and its `core` the paint, `core_width` wide. A bare cut line would vanish on the night ground.
+- **A thin part is a tube.** A leg, a neck or a stem too thin for an outline is one wide cut line with a narrower line of paint down its middle, as the flamingo's neck and legs are: one shape, its `stroke` the `line` and its `core` the paint, `core_width` wide. A bare cut line would vanish on the dark ground.
 - **People differ by hair, clothes and stance, not by face.** The neighbor, the baker, the uncle and the kid share one head and one deadpan face; a moustache, spectacles, freckles or a cowlick is added on top.
 - **A profile is a likeness too.** Lincoln is drawn side-on, by his brow, nose, chin beard and hat.
 - **A name may run beside its thing**, down the side or along a curve, as well as under it.

@@ -98,7 +98,9 @@ final class AnthropicAPITests: XCTestCase {
         }
         XCTAssertTrue(told.contains("replace_in_prop") && told.contains("write_prop"))
         XCTAssertTrue(told.contains("Work by a loop of write, draw alone, look and fix."))
-        XCTAssertTrue(told.contains("call draw_prop with `ground` `day`") && told.contains("call it again with `ground` `night`"))
+        // Tooled has one look, so the loop draws the prop on its one ground.
+        XCTAssertTrue(told.contains("draw the prop standing alone on its ground, call draw_prop with `ground` `day`, and look at it before you report"))
+        XCTAssertFalse(told.contains("call it again with `ground` `night`"))
         XCTAssertTrue(told.contains("call draw_prop with `form` `small` or `mark`"))
         for word in ["scene file", "replace_in_scene", "write_scene", "draw_frame", "narration", "[beats]", "behave", "behavior", "named move", "`enter",
                      "curve", "Bingo", "pacing", "Each message lists the cast", "take_member", "Shared", "write-on", "handwrite", "evaluate_formula", "trace_values"] {
@@ -161,25 +163,26 @@ final class AnthropicAPITests: XCTestCase {
         XCTAssertTrue((AnthropicAPI.userTurn(prompt: "p", scene: scene, text: "") ["content"] as? [[String: Any]])?.last?["text"] as? String == "The scene file is `\(scene.path)`. It holds:\n\n(The file is empty.)\n\nNothing is selected on the canvas.\n\np")
     }
 
-    /// The prop's tools draw it alone on each ground and in each form, write it and check it, and refuse the scene's.
+    /// The prop's tools draw it alone on its manner's ground and in each form, write it and check it, and refuse the
+    /// scene's. Tooled has one look, so a night asked for is its one ground.
     func testThePropsToolsDrawWriteAndRefuseTheScenes() throws {
         let prop = try propFile()
         var tools = SceneTools(file: try SceneFile(contentsOf: prop), options: OpenOptions(), prop: true)
         let day = tools.run("draw_prop", [:])
         XCTAssertFalse(day.isError, day.answer)
-        XCTAssertEqual(day.answer, "The prop on the day ground, at its own height:")
+        XCTAssertEqual(day.answer, "The prop on its manner's one ground, at its own height:")
         let night = tools.run("draw_prop", ["ground": "night"])
         XCTAssertFalse(night.isError, night.answer)
         XCTAssertNotNil(day.picture)
-        XCTAssertNotEqual(day.picture, night.picture)
+        XCTAssertEqual(day.picture, night.picture)
         let small = tools.run("draw_prop", ["form": "small"])
-        XCTAssertEqual(small.answer, "The prop on the day ground, in its `small` form, 30 px tall:")
+        XCTAssertEqual(small.answer, "The prop on its manner's one ground, in its `small` form, 30 px tall:")
         XCTAssertNotEqual(small.picture, day.picture)
-        XCTAssertEqual(tools.run("draw_prop", ["form": "full"]).answer, "The prop on the day ground, in its full form, 100 px tall:")
+        XCTAssertEqual(tools.run("draw_prop", ["form": "full"]).answer, "The prop on its manner's one ground, in its full form, 100 px tall:")
         XCTAssertEqual(tools.run("draw_prop", ["form": "mark"]).answer, "The prop has no form `mark`; its forms are `full`, `small`.")
         XCTAssertTrue(tools.run("draw_prop", ["form": "small", "size": 40]).isError)
         XCTAssertTrue(tools.run("draw_prop", ["ground": "dusk"]).isError)
-        XCTAssertEqual(tools.run("draw_prop", ["size": 60]).answer, "The prop on the day ground, 60 px tall:")
+        XCTAssertEqual(tools.run("draw_prop", ["size": 60]).answer, "The prop on its manner's one ground, 60 px tall:")
         // A scene's tools are not the prop's.
         for name in ["replace_in_scene", "write_scene", "draw_frame", "take_member", "read_narration", "write_member"] {
             XCTAssertEqual(tools.run(name, [:]).answer, "There is no tool `\(name)`.", name)
@@ -216,9 +219,9 @@ final class AnthropicAPITests: XCTestCase {
         XCTAssertEqual(try String(contentsOf: scene, encoding: .utf8), sceneText, "the scene file is not changed")
 
         let day = tools.run("draw_prop", ["name": "crate"])
-        XCTAssertEqual(day.answer, "The prop `crate` on the day ground, at its own height:")
+        XCTAssertEqual(day.answer, "The prop `crate` on its manner's one ground, at its own height:")
         let night = tools.run("draw_prop", ["name": "crate", "ground": "night", "form": "small"])
-        XCTAssertEqual(night.answer, "The prop `crate` on the night ground, in its `small` form, 48 px tall:")
+        XCTAssertEqual(night.answer, "The prop `crate` on its manner's one ground, in its `small` form, 48 px tall:")
         XCTAssertNotNil(day.picture)
         XCTAssertNotEqual(day.picture, night.picture)
 

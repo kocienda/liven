@@ -498,7 +498,7 @@ final class ClaudeCodeTests: XCTestCase {
 
     /// A prop's assistant is told it looks at a prop, never a scene, and that its job is to draw the member and
     /// nothing else: the naming a prop's parts take, Tooled, the lettering and scripting of a thing at rest, the loop
-    /// of drawing alone on both grounds with the commands as they run, and how it answers a request to animate. It is
+    /// of drawing alone on its manner's one ground with the commands as they run, and how it answers a request to animate. It is
     /// told nothing of motion, the cast or `take`.
     func testThePropBranchSaysToDrawTheMemberAndNothingElse() throws {
         let prop = URL(fileURLWithPath: "/tmp/c/props/robin.toml")
@@ -520,8 +520,9 @@ final class ClaudeCodeTests: XCTestCase {
         XCTAssertTrue(ClaudeCode.propDrawing(Manner.fallback).contains("only when the user asks for one or says the member is meant to be used small"))
         // The loop, with the commands as `liven` runs them on a prop file: its style and its height.
         XCTAssertTrue(told.contains("Work by a loop of write, draw alone, look and fix."))
-        XCTAssertTrue(told.contains("`/R/liven still /tmp/c/props/robin.toml --style tooled --size <px> --out /p/<name>-day.png --styles /L/styles --fonts /L/fonts`"))
-        XCTAssertTrue(told.contains("`/R/liven still /tmp/c/props/robin.toml --style tooled-night --size <px> --out /p/<name>-night.png --styles /L/styles --fonts /L/fonts`"))
+        XCTAssertTrue(told.contains("draw the prop standing alone on its ground, `/R/liven still /tmp/c/props/robin.toml --style tooled --size <px> --out /p/<name>.png --styles /L/styles --fonts /L/fonts`, and look at it before you report"))
+        XCTAssertFalse(told.contains("night"), "Tooled has one look")
+        XCTAssertTrue(told.contains("`/R/liven style tooled --styles /L/styles` prints Tooled's look, its palette's colors among them."))
         XCTAssertTrue(told.contains("`/R/liven check /tmp/c/props/robin.toml --style tooled --size <px> --styles /L/styles --fonts /L/fonts`"))
         XCTAssertTrue(told.contains("its list of what Tooled does not do"))
         XCTAssertTrue(told.contains("check every face by eye at the size it is used"))

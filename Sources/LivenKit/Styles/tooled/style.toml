@@ -1,40 +1,39 @@
-# tooled — Tooled by day: every thing cut into one plain warm ground the color of `hide`, names in the cut's
-# brown, no shadow, and IBM Plex Serif Bold. Its twin is `tooled-night` (`style-night.toml` beside this file).
-# The manner it draws in is `manner.md` beside it.
-
-twin = "tooled-night"
+# tooled — Tooled's one look: every thing a bold, bright piece of hide on one plain dark hide ground,
+# hsb(34, 45, 35), names in cream, no shadow, and IBM Plex Serif Bold. It has no twin. The manner it draws in is
+# `manner.md` beside it.
 
 [ground]
-color = "#d39a55"
+color = "#594831"
 pattern = "plain"
 
-# Tooled's palette (`manner.md`, "The palette"), the same by day and by night but for `letter`, the names, and
-# `edge`, the light edge beside an outline: the bare hide, the cut and its light edge, and the eight paints. The
-# roles every shape and file names that have a paint of Tooled's are that paint, each dark tone the paint at 70%,
-# so a scene written for another look draws in Tooled's colors; the rest keep `tug`'s.
+# Tooled's palette (`manner.md`, "The palette"), bold and bright against the dark ground: the bare hide, the
+# cut, dark enough to read against the ground as well as against the paints, its light edge, dimmed, `letter`,
+# the names, and the eight paints, coal sitting below the ground rather than in it. The roles every shape and
+# file names that have a paint of Tooled's are that paint, each dark tone the paint at 70%, so a scene written
+# for another look draws in Tooled's colors; the rest keep `tug`'s. This palette is laid under every style's own.
 [palette]
 hide = "#d39a55"
-line = "#55300f"
-edge = "#f7dcaa"
-letter = "#55300f"
-cobalt = "#2a55c4"
-barn = "#cf3b2b"
-sun = "#f4c62e"
-leaf = "#2e9457"
-peony = "#e79ab8"
-cream = "#f6efe0"
-walnut = "#8a5630"
-coal = "#33291f"
-blue = "#2a55c4"
-blue-dark = "#1d3b89"
-amber = "#f4c62e"
-amber-dark = "#aa8a20"
-yellow = "#f4c62e"
-red = "#cf3b2b"
-green = "#2e9457"
-pink = "#e79ab8"
-white = "#f6efe0"
-ink = "#33291f"
+line = "#2a1708"
+edge = "#b48c5a"
+letter = "#f6efe0"
+cobalt = "#4a78f0"
+barn = "#ec4a36"
+sun = "#ffd23c"
+leaf = "#3cbf6e"
+peony = "#f5a8c8"
+cream = "#fbf4e6"
+walnut = "#a65a2c"
+coal = "#1e1914"
+blue = "#4a78f0"
+blue-dark = "#3454a8"
+amber = "#ffd23c"
+amber-dark = "#b3932a"
+yellow = "#ffd23c"
+red = "#ec4a36"
+green = "#3cbf6e"
+pink = "#f5a8c8"
+white = "#fbf4e6"
+ink = "#1e1914"
 
 [shadow]
 alpha = 0.0
@@ -50,7 +49,7 @@ line = 6.0
 detail = 4.0
 edge = 4.0
 edge_offset = [3.0, 3.5]
-edge_tone = 1.0
+edge_tone = 0.85
 wobble = 3.0
 
 [[drawing.size]]
@@ -58,21 +57,21 @@ height = 96.0
 line = 4.0
 edge = 2.5
 edge_offset = [2.0, 2.5]
-edge_tone = 0.85
+edge_tone = 0.75
 
 [[drawing.size]]
 height = 48.0
 line = 1.5
 edge = 1.0
 edge_offset = [0.75, 1.0]
-edge_tone = 0.7
+edge_tone = 0.65
 
 [[drawing.size]]
 height = 24.0
 line = 1.0
 edge = 0.75
 edge_offset = [0.5, 0.75]
-edge_tone = 0.6
+edge_tone = 0.55
 
 # A use's label: its prop's `label` word, set in capitals, tracked wide and painted in `letter`, left out below 96
 # px, its type 19 px tall at 240 px and up and 10 px at 96, read linearly between.

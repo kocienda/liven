@@ -27,10 +27,8 @@ final class LabelRuleTests: XCTestCase {
         XCTAssertEqual(rule.tracking, 180)
         XCTAssertEqual(rule.color, "letter")
         XCTAssertEqual(rule.least, 96)
-        // Tooled's look files write the default out.
-        for look in ["tooled", "tooled-night"] {
-            XCTAssertEqual(try Style.load(name: look, dir: nil, overrides: [:]).label, rule, look)
-        }
+        // Tooled's look file writes the default out.
+        XCTAssertEqual(try Style.load(name: "tooled", dir: nil, overrides: [:]).label, rule)
     }
 
     func testAStylesTableChangesTheLabel() throws {

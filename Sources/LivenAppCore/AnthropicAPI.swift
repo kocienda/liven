@@ -170,12 +170,12 @@ public enum AnthropicAPI {
         ],
         [
             "name": "draw_prop",
-            "description": "Draw a prop beside the scene, `props/<name>.toml`, standing alone on the day or the night ground, and see it as an image. Changes nothing. Draw a member you make on both grounds after every change to it, and look before you use it.",
+            "description": "Draw a prop beside the scene, `props/<name>.toml`, standing alone on a ground of the scene's manner, and see it as an image. Changes nothing. Draw a member you make on each of the manner's grounds after every change to it, and look before you use it.",
             "input_schema": [
                 "type": "object",
                 "properties": [
                     "name": ["type": "string", "description": "The prop's name, its file's name in `props/` beside the scene without `.toml`."],
-                    "ground": ["type": "string", "enum": ["day", "night"], "description": "The ground: `day` draws it in the day look of the scene's manner, and `night` in its night look. `day` when not given."],
+                    "ground": ["type": "string", "enum": ["day", "night"], "description": "The ground: `day` draws it in the day look of the scene's manner, and `night` in its night look; a manner with one look, as Tooled has, draws both on its one ground. `day` when not given."],
                     "size": ["type": "number", "exclusiveMinimum": 0, "description": "The height in pixels to draw it at, which chooses the form a use of that height takes. The prop's own `height` when not given."],
                     "form": ["type": "string", "description": "A form to draw at its own size: `full`, or the name of one of the prop's `[form.<name>]` tables, such as `small` or `mark`. Not beside `size`."],
                     "guides": ["type": "boolean", "description": "Draw each path's anchors as dots and its control points as smaller dots on hairlines to their anchors, in a color no style has. False when not given."],
@@ -217,11 +217,11 @@ public enum AnthropicAPI {
         ],
         [
             "name": "draw_prop",
-            "description": "Draw the prop as it stands, its last change that read, standing alone on the day or the night ground, and see it as an image. Changes nothing. Draw it on both grounds after every change, and look before you report.",
+            "description": "Draw the prop as it stands, its last change that read, standing alone on a ground of the scene's manner, and see it as an image. Changes nothing. Draw it on each of the manner's grounds after every change, and look before you report.",
             "input_schema": [
                 "type": "object",
                 "properties": [
-                    "ground": ["type": "string", "enum": ["day", "night"], "description": "The ground: `day` draws it in the day look of the scene's manner, and `night` in its night look. `day` when not given."],
+                    "ground": ["type": "string", "enum": ["day", "night"], "description": "The ground: `day` draws it in the day look of the scene's manner, and `night` in its night look; a manner with one look, as Tooled has, draws both on its one ground. `day` when not given."],
                     "size": ["type": "number", "exclusiveMinimum": 0, "description": "The height in pixels to draw it at, which chooses the form a use of that height takes. The prop's own `height` when not given."],
                     "form": ["type": "string", "description": "A form to draw at its own size: `full`, or the name of one of the prop's `[form.<name>]` tables, such as `small` or `mark`. Not beside `size`."],
                     "guides": ["type": "boolean", "description": "Draw each path's anchors as dots and its control points as smaller dots on hairlines to their anchors, in a color no style has. False when not given."],
@@ -275,7 +275,7 @@ public enum AnthropicAPI {
 
             \(ClaudeCode.casting(manner))
             To take a member of Shared, call take_member with its name.
-            To make a member, call write_member with its name and the whole prop file, which writes `props/<name>.toml` beside the scene; to draw it standing alone, call draw_prop with its name and `ground` `day`, then `night`, and look at both.
+            To make a member, call write_member with its name and the whole prop file, which writes `props/<name>.toml` beside the scene; to draw it standing alone, \(manner?.twoGrounds == true ? "call draw_prop with its name and `ground` `day`, then `night`, and look at both" : "call draw_prop with its name, which draws it on its manner's one ground, and look at it").
 
             \(ClaudeCode.arrangingStates)
             \(ClaudeCode.withholding(withheld, choreographies: choreographies).map { "\n\($0)\n" } ?? "")
@@ -298,7 +298,7 @@ public enum AnthropicAPI {
     /// What the model is told when the document is a prop, a member of the cast drawn standing alone: the part of
     /// the reference a prop is drawn from (`Reference.prop`), the manner's rules (`manner`), the kinds of shape and three
     /// built-in members whole, then that the job is to draw the member and nothing else, by the loop of write, draw
-    /// alone on both grounds, look and fix. Nothing of acts, beats, narration, moves, behaviors, curves, Bingo's
+    /// alone on its manner's grounds, look and fix. Nothing of acts, beats, narration, moves, behaviors, curves, Bingo's
     /// motion or pacing, and no cast to use or take. The prop's tools are `replace_in_prop`, `write_prop`,
     /// `draw_prop` and `list_fonts`. `withheld` is the kinds of shape the app does not offer.
     public static func propSystem(reference: String?, manner: Manner? = nil, withheld: [String] = []) -> [[String: Any]] {
@@ -328,7 +328,7 @@ public enum AnthropicAPI {
             \(ClaudeCode.withholding(withheld).map { "\n\($0)\n" } ?? "")
             After each change the app reads the prop with the engine, drawn standing alone, and answers with the checker's summary, or with the engine's error and its line; a change that does not read is not saved, so mend it and try again.
 
-            \(ClaudeCode.drawingLoop(day: "call draw_prop with `ground` `day`", night: "call it again with `ground` `night`", form: "call draw_prop with `form` `small` or `mark`, which draws that form at its own height", manner: manner))
+            \(ClaudeCode.drawingLoop(day: "call draw_prop with `ground` `day`", night: manner?.twoGrounds == true ? "call it again with `ground` `night`" : nil, form: "call draw_prop with `form` `small` or `mark`, which draws that form at its own height", manner: manner))
 
             \(ClaudeCode.propGuiding("give draw_prop `guides: true`"))
 
@@ -568,8 +568,10 @@ public struct SceneTools {
     let library: Library?
     /// Whether the file is a prop, which takes the prop's tools (`AnthropicAPI.propTools`) and no other.
     public let prop: Bool
-    /// The looks a member is drawn and checked on alone, by day and by night: the manner's (`Manner.day`, `night`).
+    /// The looks a member is drawn and checked on alone, by day and by night: the manner's (`Manner.day`, `night`),
+    /// the one look for both where the manner has one (`twoGrounds`).
     public var day = Manner.fallback?.day ?? "tug", night = Manner.fallback?.night ?? "tug"
+    public var twoGrounds = Manner.fallback?.twoGrounds ?? false
 
     public init(file: SceneFile, options: OpenOptions, library: Library? = nil, prop: Bool = false) {
         self.file = file
@@ -755,7 +757,8 @@ public struct SceneTools {
     }
 
     /// The prop standing alone, as the loop holds it, on the day or the night ground, at a height or in a form, as a
-    /// modest PNG; as `liven still <prop> --style <day>|<night> --size <px>` draws it, the manner's two looks.
+    /// modest PNG; as `liven still <prop> --style <day>|<night> --size <px>` draws it, the manner's two looks, or
+    /// its one look for both where it has one.
     func drawProp(_ input: [String: Any]) -> (answer: String, isError: Bool, picture: Data?) {
         guard let url = file.url else { return ("Not drawn: the prop has not been saved to a file.", true, nil) }
         return drawProp(input, url: url, text: file.text, called: "The prop")
@@ -856,7 +859,7 @@ public struct SceneTools {
         guard let image = try? (guides ? drawing.image(at: 0, scale: 1, ground: true, guides: true) : drawing.image(at: 0, panels: [])), let png = PromptFrame.png(image) else {
             return ("Not drawn: the prop could not be drawn.", true, nil)
         }
-        return ("\(called) on the \(groundName) ground, \(said):", false, png)
+        return ("\(called) \(twoGrounds ? "on the \(groundName) ground" : "on its manner's one ground"), \(said):", false, png)
     }
 
     /// A call that changes the scene, carried out.
@@ -1098,7 +1101,7 @@ public final class AnthropicAPIConnection: Connection {
         // The manner the scene's style draws in, or for a prop the manner of the scene it was opened from: its own
         // or the fallback's, read this turn, with the looks a member is drawn on alone.
         let resolved = Manner.resolve(scene: request.prop ? request.setting : request.scene, styles: settings.stylesFolder)
-        if let manner = resolved?.manner { (tools.day, tools.night) = (manner.day, manner.night) }
+        if let manner = resolved?.manner { (tools.day, tools.night, tools.twoGrounds) = (manner.day, manner.night, manner.twoGrounds) }
         let ai = scene ?? settings.apiDefaults
         let system = request.prop
             ? AnthropicAPI.propSystem(reference: text, manner: resolved?.manner, withheld: settings.offering().withheld)

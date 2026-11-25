@@ -68,10 +68,11 @@ final class NewPropTests: XCTestCase {
         XCTAssertEqual(try SceneFile(text: NewProp.starter(named: "say \"hi\"", from: starter)).values["label"] as? String, "say \"hi\"")
     }
 
-    /// Read through `loadDrawing(prop:)`, it draws on the day and the night ground, and at 100 px its marks are shed.
-    func testTheStarterDrawsOnBothGroundsAndShedsItsMarksSmall() throws {
+    /// Read through `loadDrawing(prop:)`, it draws on Tooled's ground, and in `tug`'s, and at 100 px its marks are
+    /// shed.
+    func testTheStarterDrawsAndShedsItsMarksSmall() throws {
         let file = try NewProp.write(named: "lamp", in: scratch.appendingPathComponent("props", isDirectory: true), starter: starter)
-        for style in ["tooled", "tooled-night"] {
+        for style in ["tooled", "tug"] {
             let s = try loadDrawing(prop: file, style: style)
             XCTAssertNotNil(try s.image(at: 0, panels: []), style)
             let full = s.layout(at: 0).items.count
@@ -88,7 +89,7 @@ final class NewPropTests: XCTestCase {
             # A starter in the Tooled manner (docs/tooled.md): a tag on a cord, one small thing drawn every way the
             # manner draws, to be drawn over. Keep the ways the member needs and cut the rest, and once the member is
             # drawn, rewrite this comment and those beside the shapes to say what it is. Draw the full form first,
-            # check it on the day and the night ground at the size it is used, and add a `[form.small]` and a
+            # check it on Tooled's ground at the size it is used, and add a `[form.small]` and a
             # `[form.mark]` only when the member is used that small, as the built-in members do.
 
             about = "\(label): a new member in the Tooled manner, a starter to draw over"

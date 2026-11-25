@@ -71,7 +71,7 @@ public enum CastForScript {
 
         The script is \(script.source.named). Read it and list the things it names that a scene of it would show: the objects, the people and the animals, one line each, named as a member of the cast is named (lowercase words joined by hyphens). Mark each as already in the cast or missing. The cast as it stands is listed with this message in its three parts, This Scene, Shared and Built In; a thing one of them has by name or plainly as another name is in the cast, say which part, and anything else is missing. Draw nothing yet, and change nothing: answer with the list and stop.
 
-        When I confirm the list, or confirm it with changes, make each missing member as its own prop beside the scene, in `props/`, one at a time: draw it alone on the day and the night ground, look at it, fix it, and finish it before the next is begun. Never change the scene's own file in this job; the members go beside it, and I will use them in the scene myself.
+        When I confirm the list, or confirm it with changes, make each missing member as its own prop beside the scene, in `props/`, one at a time: draw it alone on the ground of the scene's manner, and on each where the manner has a day and a night, look at it, fix it, and finish it before the next is begun. Never change the scene's own file in this job; the members go beside it, and I will use them in the scene myself.
 
         The script:
 

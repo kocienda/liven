@@ -57,7 +57,7 @@ And on order: "we can list the inventory now, but we should wait for the rigging
 | Hands and people (5) | waving hand, thumbs up, bust, crowd, person at a desk |
 | Media and everyday (8) | play button, music note, clapperboard, sun, moon, lightning bolt, flame, coffee cup |
 
-**[B08] The 100 land in batches by group.** Conversation, devices, interface and files come first, since tech is what the user asked for most. Each batch is drawn, looked at alone on both grounds of both styles, and approved before the next.
+**[B08] The 100 land in batches by group.** Conversation, devices, interface and files come first, since tech is what the user asked for most. Each batch is drawn, looked at alone on each style's ground, and approved before the next.
 
 **[B09] The large form is approved first.** As `docs/tooled.md`, "Sizes", says for Tooled: the full form must be excellent and the small and mark forms serve it. The same holds in `default`.
 
@@ -89,4 +89,4 @@ And on order: "we can list the inventory now, but we should wait for the rigging
 
 ## Exit {#exit}
 
-**Arcs, one a batch.** The first redraws the 21 rigged in `tooled` and draws them in `default` ([B01]). Each after it is one group of [B07] in both styles, in the order of [B08]. Every batch ends with each member drawn alone at its three forms on both grounds of both styles and looked at, the cast's tests extended to the new names, and `./check-frames` printing `1149 frames, 0 differ`.
+**Arcs, one a batch.** The first redraws the 21 rigged in `tooled` and draws them in `default` ([B01]). Each after it is one group of [B07] in both styles, in the order of [B08]. Every batch ends with each member drawn alone at its three forms on each style's ground and looked at, the cast's tests extended to the new names, and `./check-frames` printing `1149 frames, 0 differ`.

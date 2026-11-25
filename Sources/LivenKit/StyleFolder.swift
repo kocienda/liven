@@ -215,6 +215,9 @@ public struct Manner: Equatable {
     /// The look a member is drawn on alone by day, and by night: the folder's lightest and darkest.
     public var day: String { folder.day }
     public var night: String { folder.night }
+    /// Whether a member is drawn alone on two grounds: where the folder holds two looks. A manner with one look,
+    /// as Tooled's, draws a member on its one ground, which is both `day` and `night`.
+    public var twoGrounds: Bool { folder.looks.count > 1 }
 
     /// The starter New Prop… writes for a member of this manner, `starter.toml` with `{{name}}` where the name goes;
     /// nil where the folder has none.

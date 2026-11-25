@@ -99,9 +99,9 @@ final class BuiltInPropsTests: XCTestCase {
         for look in ["liven", "tug"] {
             let s = try scene(style: look)
             XCTAssertEqual(try s.env.style.hex("hide"), "#d39a55", look)
-            XCTAssertEqual(try s.env.style.hex("peony"), "#e79ab8", look)
-            // On a dark ground the borrowed letters are the night's cream, and the light edge the night's.
-            XCTAssertEqual(try s.env.style.hex("edge"), "#9a7448", look)
+            XCTAssertEqual(try s.env.style.hex("peony"), "#f5a8c8", look)
+            // On a dark ground the borrowed letters are Tooled's cream, and the light edge Tooled's.
+            XCTAssertEqual(try s.env.style.hex("edge"), "#b48c5a", look)
             XCTAssertEqual(try s.env.style.hex("letter"), "#f6efe0", look)
             // The look's own roles are not touched.
             XCTAssertEqual(try s.env.style.hex("blue"), try Style.load(name: look, dir: nil, overrides: [:]).hex("blue"), look)
@@ -194,7 +194,7 @@ final class BuiltInPropsTests: XCTestCase {
         for name in BuiltInProps.names {
             let text = try XCTUnwrap(BuiltInProps.text(name))
             let full = try XCTUnwrap(text.split(separator: "\n").first { $0.hasPrefix("height = ") }.flatMap { Double($0.dropFirst(9).prefix { $0.isNumber || $0 == "." }) }, name)
-            for look in ["tug", "default", "tooled", "tooled-night"] {
+            for look in ["tug", "default", "tooled"] {
                 for (size, height) in [(96.0, full), (48.0, 48.0), (24.0, 24.0)] {
                     let scene = "size = [960, 540]\nend = 1\n[style]\nname = \"\(look)\"\n[[shape]]\nprop = \"\(name)\"\nat = [480, 270]\nsize = \(size)\n"
                     let s = try XCTUnwrap(try loadDrawing(text: scene, at: scratch.appendingPathComponent("scene.liven")) as? Scene, "\(name) at \(size) in \(look)")
