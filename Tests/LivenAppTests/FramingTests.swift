@@ -18,9 +18,10 @@ final class FramingTests: XCTestCase {
     }
 
     func testTheKeysAndTheirWords() {
-        XCTAssertEqual(Framing.keys(group: false), ["at", "size", "tilt", "opacity"])
-        XCTAssertEqual(Framing.keys(group: true), ["at", "tilt", "opacity"])
-        XCTAssertEqual(Framing.keys(group: false).map(Framing.label), ["Position", "Size", "Angle", "Opacity"])
+        XCTAssertEqual(Framing.keys(group: true), ["at", "tilt", "opacity", "scale", "skew"])
+        XCTAssertEqual(Framing.keys(group: false, kind: "rect"), ["at", "size", "tilt", "opacity", "scale", "skew", "color", "stroke", "stroke_width", "radius", "draw"])
+        XCTAssertEqual(Framing.keys(group: false, kind: "text").map(Framing.label), ["Position", "Size", "Angle", "Opacity", "Scale", "Skew", "Color", "Stroke", "Stroke Width", "Drawn", "Text"])
+        XCTAssertEqual(Framing.keys(group: false, kind: "line"), ["at", "size", "tilt", "opacity", "scale", "skew", "stroke", "stroke_width", "draw"])
     }
 
     func testTheFormulasAreListedInOrderAndFromATemplate() throws {
@@ -31,6 +32,20 @@ final class FramingTests: XCTestCase {
             XCTAssertEqual(Framing.formulas(of: "shape[1]", file: file).map(\.key), ["opacity"])
             XCTAssertEqual(Framing.formulas(of: "shape[1]", file: file).map(\.text), ["= 0.5"])
         }
+    }
+
+    /// The new keys are listed for the kinds that take them, a template's kind among them, each with its value now.
+    func testTheNewKeysAreListedWithTheirValues() throws {
+        let text = head + "[template.label]\nkind = \"text\"\nsize = 40\n\n[[shape]]\nkind = \"rect\"\nat = [100, 100]\nsize = 40\nframe = { radius = \"= t * 4\", color = '= \"red\"', scale = \"= 1 + t\" }\n\n[[shape]]\nlike = \"label\"\ntext = \"0\"\nat = [300, 300]\nframe = { text = \"= floor(t)\" }\n"
+        let file = try SceneFile(text: text)
+        XCTAssertEqual(Framing.formulas(of: "shape[0]", file: file).map(\.key), ["scale", "color", "radius"])
+        XCTAssertEqual(Framing.formulas(of: "shape[1]", file: file).map(\.key), ["text"], "the text's kind is its template's")
+        let drawing = try loadDrawing(text: text, at: URL(fileURLWithPath: "/tmp/framing.liven"))
+        XCTAssertEqual(Framing.now("radius", of: "shape[0]", drawing: drawing, at: 1, failure: nil), .value("4"))
+        XCTAssertEqual(Framing.now("color", of: "shape[0]", drawing: drawing, at: 1, failure: nil), .value("'red'"))
+        XCTAssertEqual(Framing.now("text", of: "shape[1]", drawing: drawing, at: 2.5, failure: nil), .value("'2'"))
+        let typed = try typed("= t * 2", "radius", in: text)
+        XCTAssertEqual(typed.value(at: "shape[0].frame.radius") as? String, "= t * 2")
     }
 
     /// A shape's own `frame` and its template's are merged by the scene key by key, so the pane lists both.

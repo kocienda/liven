@@ -122,7 +122,7 @@ public enum AnthropicAPI {
                     "formula": ["type": "string", "description": "The formula, as a scene writes it after `=`, such as `at('ball', 2)` or `hit('ball', 0, 'floor')`."],
                     "at": ["type": "number", "description": "The scene's time, in seconds, that `t` and the readers read; 0 when not given."],
                     "thing": ["type": "string", "description": "A shape's `id` or a group's name: the formula is worked out as one of that thing's own, with `pose` its acts' value of `key`."],
-                    "key": ["type": "string", "enum": ["at", "size", "tilt", "opacity"], "description": "Which of the thing's values `pose` is; `at` when not given."],
+                    "key": ["type": "string", "enum": Scene.frameKeys, "description": "Which of the thing's values `pose` is, a `frame` key its kind takes; `at` when not given."],
                 ],
                 "required": ["formula"],
                 "additionalProperties": false,
@@ -136,7 +136,7 @@ public enum AnthropicAPI {
                 "type": "object",
                 "properties": [
                     "thing": ["type": "string", "description": "A shape's `id`, a group's name, or where the file writes it, as `shape[3]`."],
-                    "key": ["type": "string", "description": "One value to trace: `at`, `size`, `tilt`, `opacity`, `place`, `velocity` or a state's name. Every value the thing has when not given."],
+                    "key": ["type": "string", "description": "One value to trace: a `frame` key (`at`, `size`, `tilt`, `opacity`, `scale`, `skew`, `color`, `stroke`, `stroke_width`, `radius`, `draw`, `text`), `place`, `velocity` or a state's name. Every value the thing has when not given."],
                     "every": ["type": "number", "exclusiveMinimum": 0, "description": "Seconds between lines; 0.25 when not given."],
                 ],
                 "required": ["thing"],

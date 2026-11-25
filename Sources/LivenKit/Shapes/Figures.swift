@@ -110,7 +110,7 @@ struct ArcShape: Figure {
 /// rounded by `radius` (`Corners`).
 struct PolygonShape: Figure {
     let sides: Int
-    let radius: Double
+    var radius: Double
     let paint: Paint
 
     init(_ t: Table, _ env: Env) throws {
@@ -134,7 +134,7 @@ struct PolygonShape: Figure {
 struct StarShape: Figure {
     let points: Int
     let inner: Double
-    let radius: Double
+    var radius: Double
     let paint: Paint
 
     init(_ t: Table, _ env: Env) throws {

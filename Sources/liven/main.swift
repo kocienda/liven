@@ -27,7 +27,7 @@
 //     liven curves                            the curves an act's `ease` can name
 //     liven bingo                             Bingo: the `=` values, `each` and the `bingo` block a scene or prop
 //                                             is worked out with when it is read
-//     liven bingo --eval '<formula>' [--scene <scene>] [--at <t>] [--thing <name>] [--key at|size|tilt|opacity]
+//     liven bingo --eval '<formula>' [--scene <scene>] [--at <t>] [--thing <name>] [--key <frame key>]
 //                                             one formula worked out, its value printed: with a scene, its block,
 //                                             beats and things in scope; `--at` the time (0 where not given);
 //                                             `--thing` reads as that thing's own, `pose` its acts' value of `--key`
@@ -131,7 +131,7 @@ usage: liven render <scene> (--frames <dir> | --movie <file> [--codec prores|h26
        liven shapes
        liven curves
        liven bingo
-       liven bingo --eval '<formula>' [--scene <scene>] [--at <t>] [--thing <id | shape[n]>] [--key at|size|tilt|opacity] [--style …] [--bind …] [--data …] [--words …]
+       liven bingo --eval '<formula>' [--scene <scene>] [--at <t>] [--thing <id | shape[n]>] [--key <frame key>] [--style …] [--bind …] [--data …] [--words …]
        liven trace <scene> <id | shape[n]> [--key <key>] [--every <seconds>] [--style …] [--bind …] [--data …] [--words …]
        liven moves [<scene>] [--moves <dir>] [--library <dir>]
        liven behaviors [<scene>] [--behaviors <dir>] [--library <dir>]

@@ -69,7 +69,7 @@ final class ValueTextTests: XCTestCase {
         XCTAssertEqual(window[1], "0.00  at —", "not in the frame before it flies in")
         XCTAssertEqual(window[3], "1.00  at [760, 1330]")
 
-        XCTAssertEqual(refusal { try ValueText.trace(bounce, thing: "ball-3", key: "fish") }, "`ball-3` has no `fish` to trace (it has: at, size, tilt, opacity, place, velocity)")
+        XCTAssertEqual(refusal { try ValueText.trace(bounce, thing: "ball-3", key: "fish") }, "`ball-3` has no `fish` to trace (it has: at, size, tilt, opacity, scale, skew, color, stroke, stroke_width, draw, place, velocity)")
         XCTAssertTrue(refusal { try ValueText.trace(bounce, thing: "ball-3", every: 0) }.contains("above 0"))
         XCTAssertTrue(refusal { try ValueText.trace(bounce, thing: "ball-3", every: 0.0001) }.contains("at most 10,000"))
     }

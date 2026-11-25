@@ -6,7 +6,7 @@ public enum ValueText {
     /// `formula` worked out, as its value is written: a number, a point, or a word in quotes. With a scene its block's `let`s and
     /// `fn`s, its beats and the frame are in scope and the readers reach its things; with `thing` the formula reads
     /// as one of that thing's own, its names where the thing's are and `pose` the thing's acts' value of `key`
-    /// (`at`, `size`, `tilt` or `opacity`); `at` is the scene's time, 0 where it is not given. A formula that breaks
+    /// (a `frame` key the thing takes); `at` is the scene's time, 0 where it is not given. A formula that breaks
     /// is refused as `liven check` refuses one, with where it breaks and what was expected there.
     public static func eval(_ formula: String, scene drawing: Drawing? = nil, at: Double? = nil, thing: String? = nil, key: String = "at") throws -> String {
         let text = formula.trimmingCharacters(in: .whitespaces).hasPrefix("=") ? formula : "= " + formula
@@ -43,7 +43,11 @@ public enum ValueText {
             var place: Bingo.Value? = nil
             if let a {
                 guard key != "size" || a.shape != nil else { throw LivenError("`\(thing!)` is a group, which has no `size`: it is sized by `scale`") }
-                if let p = (try? scene.posed(a, t, strict: false, frames: false)) ?? nil { pose = SweptPose(p.0).value(key) }
+                let takes = Scene.frameKeys(group: a.shape == nil, kind: a.shape == nil ? nil : a.kind)
+                guard takes.contains(key) else {
+                    throw LivenError("`\(thing!)` is \(a.shape == nil ? "a group" : "a `\(a.kind)`"), which has no `\(key)` a formula sets: its `frame` takes \(takes.joined(separator: ", "))")
+                }
+                if let p = (try? scene.posed(a, t, strict: false, frames: false)) ?? nil { pose = scene.given(a, key: key, in: p.0, at: t) }
                 // `place` as `applyFrame` gives it: an `at` formula's own `pose`, else where the thing's `at` chain puts it.
                 if key == "at" {
                     place = pose
@@ -79,10 +83,12 @@ public enum ValueText {
         var runs: [ValueRun] = []
         for k in keys {
             guard let run = scene.run(x, key: k) else {
-                let has = Array(Set(Scene.frameKeys + shown.keys)).sorted { a, b in
+                let a = scene.actor(x)
+                let takes = Scene.frameKeys(group: a.shape == nil, kind: a.shape == nil ? nil : a.kind)
+                let has = Array(Set(takes + shown.keys)).sorted { a, b in
                     let order = Scene.frameKeys + Scene.simulatedKeys + shown.states
                     return (order.firstIndex(of: a) ?? .max, a) < (order.firstIndex(of: b) ?? .max, b)
-                }.filter { $0 != "size" || scene.actor(x).shape != nil }
+                }
                 throw LivenError("`\(label)` has no `\(k)` to trace (it has: \(has.joined(separator: ", ")))")
             }
             runs.append(run)

@@ -1628,21 +1628,51 @@ out anew in every frame is written under `frame`, below.
 #### In each frame: frame
 
 A `[[shape]]`, a prop's use or a group may carry `frame`, a table of
-formulas worked out in every frame: `at`, `size`, `tilt` and `opacity`. A
-group is sized by `scale`, so its `frame` takes no `size`. Each formula
-gives the key's value in that frame, after every act, so it decides the
-thing's place, size, angle or opacity outright; a group's carries its
-children with it. A value under `frame` must be a formula.
+formulas worked out in every frame: `at`, `size`, `tilt` and `opacity`,
+and beside them `scale`, `skew`, `color`, `stroke`, `stroke_width`,
+`radius`, `draw` and `text` where the thing's kind has them (the table
+below). A group is sized by `scale`, so its `frame` takes no `size`. Each
+formula gives the key's value in that frame, after every act, so it
+decides the thing's place, size, angle, opacity or paint outright; a
+group's carries its children with it. A value under `frame` must be a
+formula.
 
 Two names are known only here. `t` is the scene's time in seconds, and
 `pose` is what the acts give the key now: a point for `at` and `size`, a
-number for `tilt` and `opacity`. A formula over `pose` keeps the acts and
+number for `tilt` and `opacity`, and for the other keys what the table
+says. A formula over `pose` keeps the acts and
 adds to them. This one bobs a thing up and down about wherever its acts
 put it, twenty pixels each way, once a second:
 
 ```toml
 frame = { at = "= pose + [0, 20 * sin(t * 360)]" }
 ```
+
+The other keys set what a move sets, and the frame a formula draws is the
+frame a move that reached the same value draws:
+
+| Key | Taken by | Gives | `pose` | For example |
+|---|---|---|---|---|
+| `scale` | every shape and group | a number for both axes, or a point, as a move's `scale` | a shape's true scale `[sx, sy]`; a group's scale | `scale = "= 1 + 0.1 * sin(t * 360)"` |
+| `skew` | every shape and group | a point in degrees, as `skew` | its skew | `skew = "= [10 * sin(t * 180), 0]"` |
+| `color` | a kind with a `color` | a color word: a role of the palette, `#rrggbb`, `#rrggbbaa` or a `mix` of two | the color its moves reached, else its own; a gradient's first color | `color = '= mix("teal", "violet", t / 3)'` |
+| `stroke` | a kind with an outline | a color word, as `color` | its stroke, as `color` | `stroke = '= if t < 1 then "teal" else "violet"'` |
+| `stroke_width` | a kind with an outline | a number of px, held to 0 and up; 0 draws no stroke | its width, a move's where one changed it, else 0 | `stroke_width = "= 4 + 2 * sin(t * 360)"` |
+| `radius` | `rect`, `polygon`, `star`, `path` | a number of px, held to 0 and up, in place of its `radius` | its `radius` as written | `radius = "= pose + 10 * t"` |
+| `draw` | a kind with an outline | the share of its outline drawn, held from 0 to 1, in place of what its `draw` acts reveal | the share its `draw` acts have revealed; 1 with none | `draw = "= t / 2"` |
+| `text` | `text` | a word, or a number written as Bingo writes it, set as the line in this frame | the `text` as written | `text = "= format(t * 1000, 'count')"` |
+
+A word for `color` or `stroke` that names no color is refused when the
+scene is read; so is a key the thing's kind does not have, naming the kind
+and the keys its `frame` takes: `text` on a `rect`, `radius` on a `disc`.
+A text's line is set in its `case` and measured as it stands in each
+frame. A text whose `frame` sets its `text` takes no `type`, no `draw`
+and no `frame.draw`, which reveal the letters of one fixed line, and
+Convert to Paths and Convert to Pen Path refuse it for the same reason. A
+behavior's `frame` may set any of these keys, chained through `pose` as
+the old four are, and an `echo` draws each earlier self with what its
+formulas gave then. `Examples/frame-keys.liven` counts up, grows a line and
+turns a color by them.
 
 `place` is the thing's own place this frame. In an `at` formula it is the
 `pose`; in a `size`, `tilt` or `opacity` formula it is where the thing

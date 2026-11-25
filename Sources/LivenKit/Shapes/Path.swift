@@ -15,7 +15,7 @@ struct PathShape: Shape, Outlined {
     let paint: Paint
     /// How far each corner between two straight segments is rounded, in pixels (`Corners`); 0 is as written. A path
     /// built by `op` rounds the combined outline's, and a morphing one its outline in each frame.
-    let radius: Double
+    var radius: Double
     /// For a path built from other shapes in place of `d`: how their outlines combine, and their `id`s in order.
     let op: Op?
     let of: [String]

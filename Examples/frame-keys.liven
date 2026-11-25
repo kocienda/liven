@@ -1,0 +1,44 @@
+size = [1080, 1080]
+fps = 30
+end = 4
+bingo = """
+# How far along the count is at `time`: nothing for the first half second, then all of it over three.
+fn progress(time) = clamp((time - 0.5) / 3, 0, 1)
+"""
+
+[style]
+name = "liven"
+
+# The keys a `frame` formula sets beside place, size, angle and opacity. A counter's `text` ticks up to 1,000 by
+# `format`, its line set again in each frame; a line under it grows by its `draw`, the share of it drawn; and a disc's
+# `color` follows the same value from teal to violet by `mix`, its `scale` swelling with it. One `fn` gives the value
+# all three read, so they move together.
+
+[[shape]]
+kind = "text"
+id = "counter"
+color = "white"
+shadow = false
+at = [540, 380]
+size = 160
+text = "0"
+frame = { text = "= format(round(progress(t) * 1000), 'count')" }
+
+[[shape]]
+kind = "line"
+id = "bar"
+from = [240, 520]
+to = [840, 520]
+stroke = "teal"
+stroke_width = 16
+shadow = false
+frame = { draw = "= progress(t)" }
+
+[[shape]]
+kind = "disc"
+id = "dot"
+at = [540, 760]
+size = 160
+color = "teal"
+shadow = false
+frame = { color = "= mix('teal', 'violet', progress(t))", scale = "= 0.6 + 0.4 * progress(t)" }

@@ -60,8 +60,18 @@ public struct TimelineGraph: Equatable {
         label = TimelineGraphs.label(key)
         fps = run.fps
         values = run.values
-        let point = run.values.contains { if case .point? = $0 { return true } else { return false } }
-        if point {
+        // A scale is two lines, its x and its y, even where a formula gives it as one number for both.
+        let point = key == "scale" || run.values.contains { if case .point? = $0 { return true } else { return false } }
+        if key == "scale" {
+            let pair = run.values.map { v -> (Double, Double)? in
+                switch v {
+                case .point(let x, let y)?: return (x, y)
+                case .number(let k)?: return (k, k)
+                default: return nil
+                }
+            }
+            lines = [Line(name: "x", values: pair.map { $0?.0 }), Line(name: "y", values: pair.map { $0?.1 })]
+        } else if point {
             lines = [
                 Line(name: "x", values: run.values.map { if case .point(let x, _)? = $0 { return x } else { return nil } }),
                 Line(name: "y", values: run.values.map { if case .point(_, let y)? = $0 { return y } else { return nil } }),
@@ -114,11 +124,15 @@ public enum TimelineGraphs {
     static func thing(_ row: TimelineRow) -> RunThing { .address(row.address, copy: row.copy) }
 
     /// The keys a row graphs: its `frame` formulas' keys, then a simulated thing's place, velocity and states. Empty
-    /// for a thing moved only by its acts, whose row opens no lane.
+    /// for a thing moved only by its acts, whose row opens no lane. A color and a text are words, not a line on a
+    /// scale, so they open none: In Each Frame shows their value at the playhead.
     public static func keys(of row: TimelineRow, in drawing: Drawing?) -> [String] {
         guard let keys = drawing?.runKeys(of: thing(row)), !keys.isEmpty else { return [] }
-        return keys.keys
+        return keys.keys.filter { !unlined.contains($0) }
     }
+
+    /// The `frame` keys whose values are words, which no lane draws.
+    public static let unlined: Set<String> = ["color", "stroke", "text"]
 
     /// A row's lanes, one a key, from the drawing's runs: nothing is worked out a second time.
     public static func graphs(of row: TimelineRow, in drawing: Drawing?) -> [TimelineGraph] {

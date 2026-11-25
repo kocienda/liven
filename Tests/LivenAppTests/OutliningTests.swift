@@ -56,6 +56,20 @@ final class OutliningTests: XCTestCase {
         XCTAssertEqual(try String(contentsOf: url, encoding: .utf8), text)
     }
 
+    func testATextWhoseLineRunsByFormulaIsRefusedAsTheEngineRefusesIt() throws {
+        let counting = "size = [800, 300]\nend = 3\n\n[[shape]]\nkind = \"text\"\nid = \"count\"\ntext = \"0\"\nat = [400, 150]\nsize = 120\nframe = { text = \"= floor(t * 10)\" }\n"
+        try counting.write(to: url, atomically: true, encoding: .utf8)
+        let held = try SceneFile(contentsOf: url)
+        let drawing = try SceneLoad.draw(held, with: OpenOptions()).get().drawing
+        XCTAssertEqual(Outlining.text(["shape[0]"], in: held), "shape[0]", "the command takes it, and the engine says why it is refused")
+        XCTAssertThrowsError(try Outlining.convert("shape[0]", in: held, drawing: drawing)) { error in
+            XCTAssertEqual("\(error)", "`shape[0]` sets its line again in each frame by its `frame.text`: Convert to Paths writes the letters of one fixed line, and this text has none")
+        }
+        XCTAssertThrowsError(try Outlining.convertToPen("shape[0]", in: held, drawing: drawing)) { error in
+            XCTAssertEqual("\(error)", "`shape[0]` sets its line again in each frame by its `frame.text`: \(Outlining.penName) writes the letters of one fixed line, and this text has none")
+        }
+    }
+
     func testATextByItsTemplateIsConvertedWithTheTemplatesKeys() throws {
         let held = try SceneFile(contentsOf: url)
         let drawing = try SceneLoad.draw(held, with: OpenOptions()).get().drawing

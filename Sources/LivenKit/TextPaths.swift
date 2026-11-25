@@ -102,6 +102,7 @@ public struct TextPaths {
         guard let word = actor.shape as? Word else {
             throw LivenError("`\(address)` is a `\(actor.kind)`: Convert to Paths takes a `text`")
         }
+        if let why = Scene.framedTextRefusal(actor, address: address, doing: "Convert to Paths") { throw LivenError(why) }
         // The license first: nothing of a restricted font's outlines is read.
         try TextPaths.gate(word, h: actor.h, doing: "Convert to Paths", embedding: embedding)
         let glyphs = word.glyphs(h: actor.h)

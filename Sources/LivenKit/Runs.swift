@@ -46,7 +46,7 @@ public struct RunHit: Equatable {
 /// What there is to show of a thing: the keys its `frame` formulas write, in the order they are worked out; for a
 /// simulated thing its place, its velocity and its `state` names; and the touches the bake recorded.
 public struct RunKeys: Equatable {
-    /// The keys of its `frame` formulas, of `at`, `size`, `tilt` and `opacity`.
+    /// The keys of its `frame` formulas, in the order they are worked out.
     public let formulas: [String]
     /// True for a thing the scene simulates.
     public let simulated: Bool
@@ -74,18 +74,22 @@ public struct RunKeys: Equatable {
 /// One frame's pose as the load's sweep of the `frame` formulas found it, kept so it is never worked out again.
 struct SweptPose {
     let x: Double, y: Double, w: Double, h: Double, tilt: Double, alpha: Double
+    /// What the formulas gave the keys beyond place, size, tilt and opacity.
+    let framed: [String: Bingo.Value]
 
     init(_ p: Scene.Pose) {
-        x = p.x; y = p.y; w = p.w; h = p.h; tilt = p.tilt; alpha = p.alpha
+        x = p.x; y = p.y; w = p.w; h = p.h; tilt = p.tilt; alpha = p.alpha; framed = p.framed
     }
 
-    /// The value of a pose key: `at` and `size` points, `tilt` and `opacity` numbers.
-    func value(_ key: String) -> Bingo.Value {
+    /// The value of a key: `at` and `size` points, `tilt` and `opacity` numbers, and any other what its formula
+    /// gave, nil where it has none.
+    func value(_ key: String) -> Bingo.Value? {
         switch key {
         case "at": return .point(x, y)
         case "size": return .point(w, h)
         case "tilt": return .number(tilt)
-        default: return .number(alpha)
+        case "opacity": return .number(alpha)
+        default: return framed[key]
         }
     }
 }
@@ -129,11 +133,11 @@ extension Scene {
         return keys
     }
 
-    /// `thing`'s `key` at every frame of the scene: a pose key (`at`, `size`, `tilt`, `opacity`) as the thing stands
-    /// in the space it is written in, and a simulated thing's `place`, `velocity` or a `state` name. A thing with a
-    /// `frame` formula reads what the load's sweep kept, a simulated one what the bake keeps, and any other is posed
-    /// by its acts; none is worked out a second time. A frame the sweep or the bake has not reached is nil. Nil for
-    /// a thing the scene does not have, or a key it has no value for.
+    /// `thing`'s `key` at every frame of the scene: a `frame` key the thing takes as it stands in the space it is
+    /// written in, and a simulated thing's `place`, `velocity` or a `state` name. A thing with a `frame` formula
+    /// reads what the load's sweep kept, a simulated one what the bake keeps, and any other is posed by its acts;
+    /// none is worked out a second time. A frame the sweep or the bake has not reached is nil. Nil for a thing the
+    /// scene does not have, or a key it has no value for.
     public func run(of thing: RunThing, key: String) -> ValueRun? {
         guard let x = target(thing) else { return nil }
         return run(x, key: key)
@@ -146,8 +150,9 @@ extension Scene {
         let count = frames
         let times = (0..<count).map { Double($0) / fps }
         if Scene.frameKeys.contains(key) {
-            if key == "size", case .group = x { return nil }
-            if !a.frame.isEmpty {
+            guard Scene.frameKeys(group: a.shape == nil, kind: a.shape == nil ? nil : a.kind).contains(key) else { return nil }
+            // The sweep kept a key the formulas set, and the pose the formulas left; any other key is its acts'.
+            if a.frame[key] != nil || (!a.frame.isEmpty && Scene.poseFrameKeys.contains(key)) {
                 storeLock.lock()
                 let kept = sweptPoses[x] ?? []
                 storeLock.unlock()
@@ -159,7 +164,7 @@ extension Scene {
             let reached = a.simulation == nil ? Double.infinity : bakedUntil
             let values = times.map { t -> Bingo.Value? in
                 guard t <= reached + 1e-9, let p = pose(a, t)?.0 else { return nil }
-                return SweptPose(p).value(key)
+                return given(a, key: key, in: p, at: t)
             }
             return ValueRun(key: key, fps: fps, values: values)
         }

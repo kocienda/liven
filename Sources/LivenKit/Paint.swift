@@ -151,7 +151,8 @@ struct Paint {
     /// the share of the outline's length a `draw` has revealed, from its start: 1, the whole, draws it untouched.
     /// A core is run down the same part of the outline after it, with the same cap, join and dash.
     func stroke(_ ctx: CGContext, _ path: CGPath, w: Double, h: Double, drawn: Double = 1) {
-        guard let stroke else { return }
+        // A width a formula has held to 0 draws nothing, where Core Graphics would draw its thinnest line.
+        guard let stroke, width > 0 else { return }
         var path = path
         if drawn < 1 {
             guard let part = PathMeasure(path).trimmed(to: drawn) else { return }

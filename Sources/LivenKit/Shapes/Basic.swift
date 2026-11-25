@@ -67,7 +67,8 @@ struct Window: Shape {
 /// `color` and has no stroke, as it always was.
 struct Block: Shape, Outlined {
     let paint: Paint
-    let radius: Double
+    /// Its corners' radius; a `frame.radius` formula's value stands in for it in each frame (`Scene.withRadius`).
+    var radius: Double
     let disc: Bool
 
     init(_ t: Table, _ env: Env, disc: Bool) throws {
@@ -176,8 +177,8 @@ struct Symbol: Shape {
 /// that, a color alone, is set as a line of type exactly as it always was; with a stroke, a gradient or a `draw`
 /// it is painted from its outline, and a `draw` fills each letter as its contours are finished.
 struct Word: Shape, Outlined {
-    /// The letters set: the file's `text` in its `case`.
-    let text: String
+    /// The letters set: the file's `text` in its `case`, or a `frame.text` formula's in this frame.
+    var text: String
     /// The `text` as the file writes it.
     let asWritten: String
     let paint: Paint
@@ -186,6 +187,8 @@ struct Word: Shape, Outlined {
     /// More space between letters, in thousandths of the size.
     let tracking: Double
     let align: WordAlign
+    /// Its `case`, which a `frame.text` formula's line is set in too.
+    let letters: WordCase?
     /// The style's face at a size, for text that names no `font`.
     let type: (Double) -> NSFont
 
@@ -205,8 +208,10 @@ struct Word: Shape, Outlined {
         }
         if let name = try t.string("case") {
             guard let letters = WordCase(rawValue: name) else { throw LivenError("\(t.here("case")) is one of upper, lower, title") }
+            self.letters = letters
             text = letters.apply(asWritten)
         } else {
+            letters = nil
             text = asWritten
         }
         paint = try Paint(t, env, color: "white")
@@ -226,6 +231,13 @@ struct Word: Shape, Outlined {
     }
 
     var characters: Int? { text.count }
+
+    /// The text with `line` set in place of its own, in its `case`: what a `frame.text` formula draws.
+    func setting(_ line: String) -> Word {
+        var w = self
+        w.text = letters?.apply(line) ?? line
+        return w
+    }
 
     /// The glyphs' outlines when the letters are `h` tall, one path a glyph in reading order; `shown` keeps the
     /// first so many characters, for a line that is typing on.

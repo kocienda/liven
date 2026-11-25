@@ -90,7 +90,7 @@ final class FrameTests: XCTestCase {
         let groupSize = refusal(head + "\n[group.box]\nat = [500, 500]\nframe = { size = \"= pose\" }\n" + disc("in = \"box\"\nat = [0, 0]"))
         XCTAssertTrue(groupSize.contains("`group.box.frame.size`: a group is sized by `scale`"), groupSize)
         let spin = refusal(head + disc("frame = { spin = \"= t\" }"))
-        XCTAssertTrue(spin.contains("`shape[0].frame.spin` is not a key of `frame`: it takes at, size, tilt, opacity"), spin)
+        XCTAssertTrue(spin.contains("`shape[0].frame.spin` is not a key of `frame`: it takes at, size, tilt, opacity, scale, skew, color, stroke, stroke_width, draw"), spin)
         let plain = refusal(head + disc("frame = { at = [1, 2] }"))
         XCTAssertTrue(plain.contains("`shape[0].frame.at` is [1, 2]: a value under `frame` is a formula"), plain)
         let operands = disc("id = \"a\"") + disc("id = \"b\"")

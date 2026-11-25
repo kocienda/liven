@@ -6,9 +6,18 @@ import Foundation
 import LivenKit
 
 public enum Framing {
-    /// The keys a `frame` takes, in the order they are shown: a group is sized by `scale`, so it has no `size`.
-    public static func keys(group: Bool) -> [String] {
-        group ? Scene.frameKeys.filter { $0 != "size" } : Scene.frameKeys
+    /// The keys In Each Frame shows, in the order they are shown: the `frame` keys a group takes, or a shape of
+    /// `kind`, as the engine reads them. A group is sized by `scale`, so it has no `size`.
+    public static func keys(group: Bool, kind: String? = nil) -> [String] {
+        Scene.frameKeys(group: group, kind: group ? nil : kind)
+    }
+
+    /// The kind of the shape at `address`: its own `kind`, or its template's where it is `like` one; nil for a group.
+    public static func kind(of address: SceneFile.Address, file: SceneFile) -> String? {
+        guard address.steps.first != .key("group"), let shape = file.value(at: address) as? [String: Any] else { return nil }
+        if let kind = shape["kind"] as? String { return kind }
+        guard let like = shape["like"] as? String else { return nil }
+        return file.value(at: SceneFile.Address([.key("template"), .key(like), .key("kind")])) as? String
     }
 
     /// A key's label in the pane, in the words the Arrange panes use.
@@ -18,6 +27,14 @@ public enum Framing {
         case "size": return "Size"
         case "tilt": return "Angle"
         case "opacity": return "Opacity"
+        case "scale": return "Scale"
+        case "skew": return "Skew"
+        case "color": return "Color"
+        case "stroke": return "Stroke"
+        case "stroke_width": return "Stroke Width"
+        case "radius": return "Radius"
+        case "draw": return "Drawn"
+        case "text": return "Text"
         default: return key
         }
     }
@@ -63,7 +80,7 @@ public enum Framing {
     /// for a shape that is `like` a template, the template's where it writes none, as the scene merges the two.
     public static func formulas(of address: SceneFile.Address, file: SceneFile) -> [(key: String, text: String)] {
         let group = address.steps.first == .key("group")
-        return keys(group: group).compactMap { key in (Placing.current(address + "frame" + key, file) as? String).map { (key, $0) } }
+        return keys(group: group, kind: kind(of: address, file: file)).compactMap { key in (Placing.current(address + "frame" + key, file) as? String).map { (key, $0) } }
     }
 
     /// The edit text typed for `key` makes, written on the thing's own entry: a formula sets it, and empty text

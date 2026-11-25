@@ -39,6 +39,23 @@ final class TimelineGraphsTests: XCTestCase {
         XCTAssertEqual(TimelineGraphs.graphs(of: ball, in: nil), [])
     }
 
+    /// Each numeric new key opens a lane, `scale` and `skew` two lines each, a scale given as one number among them;
+    /// a color and a text open none.
+    func testTheNewKeysLanes() throws {
+        let text = "size = [1000, 1000]\nfps = 10\nend = 2\n\n[[shape]]\nkind = \"rect\"\nat = [100, 100]\nsize = 40\nframe = { scale = \"= 1 + t\", skew = \"= [t * 10, 0]\", color = '= \"red\"', draw = \"= t / 2\" }\n\n[[shape]]\nkind = \"text\"\ntext = \"0\"\nat = [300, 300]\nsize = 40\nframe = { text = \"= floor(t)\" }\n"
+        let drawing = try loadDrawing(text: text, at: URL(fileURLWithPath: "/tmp/graphs.liven"))
+        let all = try rows(drawing)
+        let rect = try XCTUnwrap(all.first { $0.address == "shape[0]" })
+        XCTAssertEqual(TimelineGraphs.keys(of: rect, in: drawing), ["scale", "skew", "draw"])
+        let graphs = TimelineGraphs.graphs(of: rect, in: drawing)
+        XCTAssertEqual(graphs.map(\.label), ["Scale", "Skew", "Drawn"])
+        XCTAssertEqual(graphs.map { $0.lines.map(\.name) }, [["x", "y"], ["x", "y"], [""]])
+        XCTAssertEqual(graphs[0].lines[1].values[10], 2, "one number is both its x and its y")
+        XCTAssertEqual(graphs[2].lines[0].greatest?.value, 1)
+        let word = try XCTUnwrap(all.first { $0.address == "shape[1]" })
+        XCTAssertEqual(TimelineGraphs.keys(of: word, in: drawing), [])
+    }
+
     /// A line stands at its greatest at the lane's top and its least at its foot, inside the pad; one that never
     /// changes stands at the middle.
     func testALineIsScaledToItsOwnRange() throws {

@@ -40,7 +40,7 @@ final class RunsTests: XCTestCase {
                 XCTAssertEqual(run.fps, 30)
                 for (k, value) in run.values.enumerated() {
                     let p = s.pose(s.actors[w - 1], Double(k) / 30)?.0
-                    XCTAssertEqual(value, p.map { SweptPose($0).value(key) }, "window-\(w).\(key) at frame \(k)")
+                    XCTAssertEqual(value, p.flatMap { SweptPose($0).value(key) }, "window-\(w).\(key) at frame \(k)")
                 }
             }
         }

@@ -117,15 +117,10 @@ extension Scene {
     }
 
     /// The acts' value of `a`'s `key` at `t`, as a `frame` formula's `pose` reads it, its formulas left out: while it
-    /// is not in the frame then, its written `at`, `size`, `tilt` or `opacity`.
+    /// is not in the frame then, its value where it is written.
     func actsValue(_ a: Actor, key: String, at t: Double) -> Bingo.Value {
-        if let p = (try? posed(a, t, strict: false, frames: false)) ?? nil { return SweptPose(p.0).value(key) }
-        switch key {
-        case "at": return .point(a.x, a.y)
-        case "size": return .point(a.w, a.h)
-        case "tilt": return .number(a.tilt)
-        default: return .number(a.opacity)
-        }
+        let p = ((try? posed(a, t, strict: false, frames: false)) ?? nil)?.0 ?? Scene.writtenPose(a)
+        return given(a, key: key, in: p, at: t)
     }
 
     /// `a`'s `key` at `t` as a moment reads it: the acts' value then, fed through the key's chain up to its link

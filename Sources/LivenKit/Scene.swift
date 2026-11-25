@@ -197,6 +197,16 @@ public final class Scene: Drawing {
         /// The whole transform from the box, about its center, into the frame, where a group above it is not a
         /// similarity; nil wherever one scale and one turn carry it, which is every scene with no skew or flip.
         var matrix: CGAffineTransform? = nil
+        /// What the `frame` formulas gave the keys beyond place, size, tilt and opacity this frame, by key; empty for
+        /// a thing with none of them.
+        var framed: [String: Bingo.Value] = [:]
+        /// A `frame.radius` formula's corner radius, in place of the shape's own; nil where none gives one.
+        var radius: Double? = nil
+        /// A `frame.draw` formula's share of the outline, in place of what its `draw` acts have revealed; nil where
+        /// none gives one.
+        var draw: Double? = nil
+        /// A `frame.text` formula's line, in place of the text's own; nil where none gives one.
+        var text: String? = nil
     }
 
     public let env: Env
@@ -286,14 +296,12 @@ public final class Scene: Drawing {
     public static let shapeKeys = ["kind", "like", "id", "at", "corner", "size", "tilt", "skew", "pivot", "opacity", "index", "shadow", "in", "on", "clip", "trace", "trace_width", "fly", "appear", "enter", "move", "accent", "draw", "tuck", "exit", "leave", "blink", "type", "hide", "lock", "wobble", "each", "frame", "physics", "echo", "behave"]
     /// The keys a group takes, and with `prop`, `id` and `with` a prop's use.
     public static let groupKeys = ["at", "tilt", "skew", "scale", "opacity", "in", "on", "clip", "trace", "trace_width", "fit", "fly", "appear", "enter", "move", "accent", "exit", "leave", "blink", "hide", "lock", "wobble", "each", "frame", "physics", "echo", "behave", "clock"]
-    /// The keys of a shape's `frame`, in the order they are worked out; a group's has no `size`, being sized by `scale`.
-    public static let frameKeys = ["at", "size", "tilt", "opacity"]
 
     /// A shape's or group's `frame`: its formulas, kept by the load's pass, by key, each key a chain of one formula or
-    /// more. Empty where it has none.
-    static func readFrame(_ t: Table, group: Bool) throws -> [String: [Bingo.Kept]] {
+    /// more. Empty where it has none. `kind` is a shape's; a key the group or the kind does not take is refused.
+    static func readFrame(_ t: Table, group: Bool, kind: String? = nil) throws -> [String: [Bingo.Kept]] {
         guard let raw = t.values["frame"] else { return [:] }
-        let allowed = group ? frameKeys.filter { $0 != "size" } : frameKeys
+        let allowed = frameKeys(group: group, kind: kind)
         guard let table = raw as? [String: Any] else {
             throw LivenError("\(t.here("frame")) is \(BingoValues.shown(raw)): it is a table of formulas worked out in each frame, as `frame = { at = \"= pose + [0, t * 10]\" }`")
         }
@@ -304,6 +312,10 @@ public final class Scene: Drawing {
             }
             guard frameKeys.contains(k) else {
                 throw LivenError("\(t.here("frame.\(k)")) is not a key of `frame`: it takes \(allowed.joined(separator: ", "))")
+            }
+            guard allowed.contains(k) else {
+                let what = group ? "a group" : "a `\(kind ?? "shape")`"
+                throw LivenError("\(t.here("frame.\(k)")): \(what) has no `\(k)` a formula sets, so its `frame` takes \(allowed.joined(separator: ", "))")
             }
             let chain = (table[k] as? Bingo.Kept).map { [$0] } ?? (table[k] as? [Any])?.compactMap { $0 as? Bingo.Kept }
             guard let chain, !chain.isEmpty, chain.count == ((table[k] as? [Any])?.count ?? 1) else {
@@ -1109,7 +1121,8 @@ public final class Scene: Drawing {
                 name: "\(r.kind) \(n + 1)", shape: shape, x: r.x, y: r.y, w: r.w, h: r.h, tilt: r.tilt,
                 index: try s.number("index", or: Double(n)), shadow: try s.bool("shadow", or: true),
                 enter: enter, moves: moves, accents: try readAccents(s, group: false, base: r.address, shape: shape, kind: r.kind), draws: try readDraws(s, shape: shape, kind: r.kind, base: r.address, traced: traced.contains(n)), tuck: tuck, exit: exit, parent: r.parent, clip: try clipShape(s, own: n), trace: try traceShape(s, own: n), operands: try operands(s, shape, own: n), blink: try readBlink(s), type: try readType(s, characters: shape.characters), address: r.address, kind: r.kind,
-                hide: try s.bool("hide"), lock: try s.bool("lock"), wobble: try s.bool("wobble", or: true), opacity: try Scene.opacity(s) ?? 1, skewX: r.skewX, skewY: r.skewY, pivot: r.pivot, copy: r.copy, frame: try Scene.readFrame(s, group: false), physics: try Scene.readPhysics(s, copy: r.copy, time: time), echo: try Scene.readEcho(s)))
+                hide: try s.bool("hide"), lock: try s.bool("lock"), wobble: try s.bool("wobble", or: true), opacity: try Scene.opacity(s) ?? 1, skewX: r.skewX, skewY: r.skewY, pivot: r.pivot, copy: r.copy, frame: try Scene.readFrame(s, group: false, kind: r.kind), physics: try Scene.readPhysics(s, copy: r.copy, time: time), echo: try Scene.readEcho(s)))
+            try Scene.checkFramedText(actors[actors.count - 1], s)
             // A prop's shapes are the prop file's to name, and take no `id` in the scene.
             if r.address != nil, r.parent.flatMap({ groupProps[$0] }) == nil, first(r) {
                 if let id = try s.string("id") {
@@ -1379,8 +1392,10 @@ public final class Scene: Drawing {
 
     /// How much of an actor's stroke is drawn at `t`, as a share of its outline's length from its start: 1 with no
     /// `draw`. Before its first draw it stands at that draw's `from`, so a stroke drawn on from 0 is not there; in a
-    /// draw its end runs from `from` to `to` on the draw's curve; after one it holds at its `to`.
-    func drawn(_ a: Actor, _ t: Double) -> Double {
+    /// draw its end runs from `from` to `to` on the draw's curve; after one it holds at its `to`. A `frame.draw`
+    /// formula's share, in the pose `p` it stands at, stands in for all of it.
+    func drawn(_ a: Actor, _ t: Double, pose p: Pose? = nil) -> Double {
+        if let d = p?.draw { return d }
         let draws = a.draws.map { (start: $0.at + a.index * $0.stagger, draw: $0) }.sorted { $0.start < $1.start }
         guard let first = draws.first else { return 1 }
         let t = ownTime(a, t)
@@ -1655,34 +1670,83 @@ public final class Scene: Drawing {
         return (p, since)
     }
 
-    /// The `frame` formulas of `a` worked out at `t` over `p`, the pose its acts give: `at`, `size`, `tilt` and
-    /// `opacity` in that order, each key's chain in order, its first link given that pose's value for the key as
-    /// `pose` and each later link the value the link before it gave. A formula reads `place`: in an `at` chain its own
+    /// The `frame` formulas of `a` worked out at `t` over `p`, the pose its acts give: each key in `Scene.frameKeys`'
+    /// order, each key's chain in order, its first link given that pose's value for the key as `pose` (`given`) and
+    /// each later link the value the link before it gave. A key beyond place, size, tilt and opacity is kept in the
+    /// pose's `framed`. A formula reads `place`: in an `at` chain its own
     /// `pose`, and in the others where the `at` chain has put the thing. A failure, or a value of the wrong kind,
     /// throws when strict and, when not, leaves the value the link was given and goes on to the next.
     /// A formula's `ago` and `at_time` read the scene as it stood at their moment: `pose` the chain's value before
     /// that link then, and every reader at that time, in the space of `a`'s group as it stood then.
     func applyFrame(_ a: Actor, to p: inout Pose, at t: Double, strict: Bool) throws {
         let acts = p
+        let group = a.shape == nil
         var place = Bingo.Value.point(acts.x, acts.y)
         for key in Scene.frameKeys {
             guard let chain = a.frame[key], !chain.isEmpty else { continue }
-            let given: Bingo.Value
-            switch key {
-            case "at": given = .point(acts.x, acts.y)
-            case "size": given = .point(acts.w, acts.h)
-            case "tilt": given = .number(acts.tilt)
-            default: given = .number(acts.alpha)
-            }
-            let value = try runChain(a, key: key, through: chain.count - 1, at: t, from: given, place: place, strict: strict, now: true)
+            let value = try runChain(a, key: key, through: chain.count - 1, at: t, from: given(a, key: key, in: acts, at: t), place: place, strict: strict, now: true)
             switch (key, value) {
             case ("at", .point(let x, let y)): p.x = x; p.y = y; place = value
             case ("size", .point(let w, let h)): p.w = w; p.h = h
             case ("tilt", .number(let d)): p.tilt = d
             case ("opacity", .number(let d)): p.alpha = clamp(d)
-            default: break
+            case ("at", _), ("size", _), ("tilt", _), ("opacity", _): break
+            // Where a move's value for each goes: a shape's true scale, a group's box; the skew; the tint.
+            case ("scale", .number(let k)):
+                if group { p.w = k; p.h = k } else { p.sx = k; p.sy = k }
+                p.framed[key] = value
+            case ("scale", .point(let x, let y)):
+                if group { p.w = x; p.h = y } else { p.sx = x; p.sy = y }
+                p.framed[key] = value
+            case ("skew", .point(let x, let y)):
+                p.skewX = x; p.skewY = y
+                p.framed[key] = value
+            case ("color", .word(let word)), ("stroke", .word(let word)):
+                guard let c = try frameColor(word, kept: chain.last!, key: key, strict: strict) else { continue }
+                var tint = p.tint ?? Tint()
+                if key == "color" {
+                    tint.color = .color(c)
+                    // A page's darker tone follows its color, as a move's does.
+                    if a.kind == "page" { tint.dark = rgb(try env.style.dark(word)) }
+                } else {
+                    tint.stroke = .color(c)
+                }
+                p.tint = tint
+                p.framed[key] = value
+            case ("stroke_width", .number(let d)):
+                var tint = p.tint ?? Tint()
+                tint.strokeWidth = max(0, d)
+                p.tint = tint
+                p.framed[key] = .number(max(0, d))
+            case ("radius", .number(let d)):
+                p.radius = max(0, d)
+                p.framed[key] = .number(max(0, d))
+            case ("draw", .number(let d)):
+                p.draw = clamp(d)
+                p.framed[key] = .number(clamp(d))
+            // A word as it is, a number as Bingo writes it.
+            case ("text", .word(let s)):
+                p.text = s
+                p.framed[key] = value
+            case ("text", .number):
+                p.text = value.text
+                p.framed[key] = .word(value.text)
+            default: p.framed[key] = value
             }
         }
+    }
+
+    /// The color a `frame.color` or `frame.stroke` formula's word names: a role of the style's palette, or `#rrggbb`
+    /// or `#rrggbbaa`, which `mix` gives. Any other word throws when strict and, when not, is nil: the paint stays
+    /// what the acts gave.
+    func frameColor(_ word: String, kept: Bingo.Kept, key: String, strict: Bool) throws -> CGColor? {
+        let digits = word.dropFirst()
+        let hex = word.hasPrefix("#") && (digits.count == 6 || digits.count == 8) && digits.allSatisfy(\.isHexDigit)
+        guard hex || (!word.hasPrefix("#") && env.style.has(word)) else {
+            guard strict else { return nil }
+            throw LivenError("`\(kept.path)` is `\(kept.text)`: a color for `frame.\(key)` is a role of the palette, `#rrggbb` or `#rrggbbaa`, or a `mix` of two, not '\(word)'")
+        }
+        return try env.style.color(word)
     }
 
     /// `a`'s `key` chain worked out at `t` from `start` through its link `last`: each link's value, of the right
@@ -1695,6 +1759,7 @@ public final class Scene: Drawing {
     func runChain(_ a: Actor, key: String, through last: Int, at t: Double, from start: Bingo.Value, place: Bingo.Value?, strict: Bool, now: Bool) throws -> Bingo.Value {
         guard let chain = a.frame[key], last >= 0 else { return start }
         let keyIndex = Scene.frameKeys.firstIndex(of: key)!
+        let spec = Scene.frameKeyTable[keyIndex]
         let lt = ownTime(a, t)
         let clocked = a.underClock
         let memo = now ? a.target.flatMap { thing in MomentMemo.current.map { ($0, thing) } } : nil
@@ -1721,12 +1786,11 @@ public final class Scene: Drawing {
                 guard strict else { continue }
                 throw LivenError("`\(kept.path)` is `\(kept.text)`: \(failure)")
             } }
-            switch (key, got) {
-            case ("at", .point), ("size", .point), ("tilt", .number), ("opacity", .number): value = got
-            default:
+            if spec.value.accepts(got) {
+                value = got
+            } else {
                 guard strict else { continue }
-                let wanted = key == "at" || key == "size" ? "a point" : "a number"
-                throw LivenError("`\(kept.path)` is `\(kept.text)`: \(wanted) for `frame.\(key)`, not \(got.kind) (\(got))")
+                throw LivenError("`\(kept.path)` is `\(kept.text)`: \(spec.value.wanted) for `frame.\(key)`, not \(got.kind) (\(got))")
             }
         }
         return value
@@ -1735,7 +1799,7 @@ public final class Scene: Drawing {
     /// A shape's outline in the frame at `t`, as it stands then, and the rule it is filled by; nil while it is not in
     /// the frame. A morphing path's is its outline now, and a boolean path's what its operands make.
     func frameOutline(_ n: Int, _ t: Double, wobbled: Bool = false, memo: WobbleMemo? = nil) -> (path: CGPath, rule: CGPathFillRule)? {
-        guard let outlined = actors[n].shape as? Outlined, let (p, _) = framePose(actors[n], t) else { return nil }
+        guard actors[n].shape is Outlined, let (p, _) = framePose(actors[n], t), let outlined = framedShape(actors[n], p) as? Outlined else { return nil }
         var rule = CGPathFillRule.winding
         var path = p.path ?? outlined.outline(w: p.w, h: p.h, geometry: lineScale(actors[n], p, t).geometry)
         // A line of text that is typing on gives the outline of the letters it shows.
@@ -1973,7 +2037,7 @@ public final class Scene: Drawing {
     func paintEdge(_ ctx: CGContext, _ n: Int, at t: Double, memo: WobbleMemo? = nil) {
         let a = actors[n]
         guard let outlined = a.shape as? Outlined, let (p, _) = framePose(a, t), p.alpha > 0, !dark(a, t), typed(a, t) != 0 else { return }
-        let share = drawn(a, t)
+        let share = drawn(a, t, pose: p)
         guard share > 0, var (path, _) = frameOutline(n, t, wobbled: true, memo: memo) else { return }
         if share < 1 {
             guard let part = PathMeasure(path).trimmed(to: share) else { return }
@@ -2024,7 +2088,7 @@ public final class Scene: Drawing {
         var land = 0.0
         if case .fly(let e) = a.enter { land = e.land } else if case .appear(let e) = a.enter { land = e.at }
         let characters = a.shape?.characters ?? 0
-        var frame = ShapeFrame(w: p.w, h: p.h, alpha: p.alpha, morph: p.morph, sinceLand: since, t: ownTime(a, t), land: land, gone: a.underClock ? localGone(a) : Scene.gone(a, groups: groups), restW: a.parent == nil ? a.w : a.w * restScale(a), typed: shown.flatMap { $0 < characters ? $0 : nil }, scale: scale, drawn: drawn(a, t), outline: p.outline, path: p.path, draws: !a.draws.isEmpty, hand: a.draws.contains { $0.hand }, tint: p.tint)
+        var frame = ShapeFrame(w: p.w, h: p.h, alpha: p.alpha, morph: p.morph, sinceLand: since, t: ownTime(a, t), land: land, gone: a.underClock ? localGone(a) : Scene.gone(a, groups: groups), restW: a.parent == nil ? a.w : a.w * restScale(a), typed: shown.flatMap { $0 < characters ? $0 : nil }, scale: scale, drawn: drawn(a, t, pose: p), outline: p.outline, path: p.path, draws: !a.draws.isEmpty || a.frame["draw"] != nil, hand: a.draws.contains { $0.hand }, tint: p.tint)
         if a.parent.flatMap({ groups[$0].lines })?.follows == true {
             let l = lineScale(a, p, t)
             frame.lines = l.handed
@@ -2164,7 +2228,7 @@ public final class Scene: Drawing {
     /// or not yet typed. `fade` multiplies its alpha; `castsShadow` false draws it with no style shadow.
     func paintShape(_ ctx: CGContext, _ a: Actor, at t: Double, ground: Double, shadowScale: Double, scale: Double, fade: Double = 1, castsShadow: Bool = true, memo: WobbleMemo? = nil) throws {
         let shadow = env.style.shadow
-        guard let shape = a.shape, let (posed, since) = a.parent == nil ? pose(a, t) : framePose(a, t) else { return }
+        guard let (posed, since) = a.parent == nil ? pose(a, t) : framePose(a, t), let shape = framedShape(a, posed) else { return }
         var p = posed
         if fade != 1 { p.alpha *= fade }
         if a.blink != nil || a.parent != nil, dark(a, t) { return }
@@ -2233,7 +2297,8 @@ public final class Scene: Drawing {
             ctx.clip(using: rule)
         }
         for (n, width) in lines {
-            let share = drawn(actors[n], t)
+            // A traced shape whose share a formula gives is posed for it; any other's is its acts'.
+            let share = drawn(actors[n], t, pose: actors[n].frame["draw"] == nil ? nil : framePose(actors[n], t)?.0)
             guard share > 0, var (path, _) = frameOutline(n, t, wobbled: true, memo: memo) else { return false }
             if share < 1 {
                 guard let part = PathMeasure(path).trimmed(to: share) else { return false }

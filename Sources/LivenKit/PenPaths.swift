@@ -54,6 +54,7 @@ public struct PenPaths {
         guard let word = actor.shape as? Word else {
             throw LivenError("`\(address)` is a `\(actor.kind)`: \(doing) takes a `text`")
         }
+        if let why = Scene.framedTextRefusal(actor, address: address, doing: doing) { throw LivenError(why) }
         guard !actor.draws.isEmpty, actor.draws.allSatisfy(\.hand) else {
             throw LivenError("`\(address)` is not written by hand: \(doing) takes a `text` whose `draw` has `pen = \"hand\"`, or `enter = \"handwrite\"`")
         }
