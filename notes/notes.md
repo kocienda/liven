@@ -1,3 +1,19 @@
+## Changes
+
+- We need to rename the `carved` atyle to `tooled`, since carves is a bit of a misnomer.
+- We need a better default/built-in style that matches `tooled` in its completness and complexity, which we should call `default`, not `liven`
+- How does the `tooled` style exist in the app now. Ideally, it would be *external* to the core of the app, such that we could author a whole new style and distribute it as *assets* rather than as some combination of assets and code.
+- Can we create cast members and shapes such that they will be *easy to animate*? What would that be like How would we go about that? What engine support would we need? How would we need to design and implement cast members differently?
+- We need a more complete inventory of cast members that we can add to the `tooled` and `default` styles
+    - more complete *tech* assets:
+    - general computing devices
+    - gadgets, hardware, and software for the Mac ecosystem
+    
+
+
+
+
+
 I'll read what the repo says is unfinished before answering: the notes, the briefs, and how symbols, props and Bingo stand today.
 
 I say yes to all three, and I think the first two are one piece of work. I read the notes, the briefs' deferred items, `liven shapes`, `liven bingo`, `liven style liven`, and the assistant's instructions in `ClaudeCode.swift`.
