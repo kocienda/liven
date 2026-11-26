@@ -121,6 +121,11 @@ final class Document: NSDocument {
     /// Reading never fails the open: a file the engine refuses opens a window that says why, and stays open.
     override func read(from url: URL, ofType typeName: String) throws {
         load(url)
+        // A scene New made and nobody has saved yet: AppKit asks where to save it on Save and on close.
+        if Drafts().contains(url), !isDraft {
+            isDraft = true
+            updateChangeCount(.changeDone)
+        }
         if transcript.turns.isEmpty {
             transcript = transcripts.load(for: url)
             kept = transcripts.loadConversation(for: url)
@@ -1028,6 +1033,8 @@ final class Document: NSDocument {
     /// window's place. The scene file it was is left as it is: a `.toml` is never renamed behind the user's back.
     @objc func saveSceneAs(_ sender: Any?) {
         guard let url = fileURL, !isProp, failure == nil else { return }
+        // An untitled scene is saved where the panel says and stays in this window, as Save does.
+        if isDraft { return save(sender) }
         let offered = TemplateCopy.saveAsExtensions(of: url)
         let panel = NSSavePanel()
         panel.title = "Save As"
@@ -1095,6 +1102,8 @@ final class Document: NSDocument {
     }
 
     override func validateMenuItem(_ item: NSMenuItem) -> Bool {
+        // Save is for an untitled scene alone: every other is saved as it is edited.
+        if item.action == #selector(save(_:)) { return isDraft && failure == nil && prompting == nil }
         // A prop has no bindings and no size of its own: both are the scene's it is drawn in.
         if isProp, item.action == #selector(chooseBindings(_:)) || item.action == #selector(removeBindings(_:)) || item.action == #selector(chooseCanvasSize(_:)) || item.action == #selector(saveSceneAs(_:)) { return false }
         // Not while a prompt runs: the copy would catch the scene part way through its edit, and the run would go on
@@ -1123,12 +1132,60 @@ final class Document: NSDocument {
         watcher?.stop()
         watcher = nil
         undoer.removeAllActions()
+        // An untitled scene closed without saving is gone, with what was kept for it.
+        if isDraft, let url = fileURL {
+            transcripts.clear(for: url)
+            Drafts().remove(url)
+        }
         super.close()
     }
 
-    /// AppKit never saves the document: every change is written through `SceneFile`.
+    /// AppKit never saves the document: every change is written through `SceneFile`. Its one save is an untitled
+    /// scene's, below.
     override func data(ofType typeName: String) throws -> Data {
         throw LivenError("Liven writes a scene through its edits, not through Save")
+    }
+
+    /// The untitled scene's Save panel offers what Save As… offers: `.liven`, or `.toml` typed.
+    override func prepareSavePanel(_ savePanel: NSSavePanel) -> Bool {
+        guard let url = fileURL else { return true }
+        savePanel.allowedContentTypes = TemplateCopy.saveAsExtensions(of: url).map(UTType.scene)
+        savePanel.nameFieldStringValue = url.deletingPathExtension().lastPathComponent + "." + TemplateCopy.saveAsExtensions(of: url)[0]
+        return true
+    }
+
+    /// An untitled scene saved, from Save or from the close or quit that asked: its file copied where the panel
+    /// says with what is beside it, as Save As… copies it, its transcript with it, and the draft removed; the
+    /// document then goes on at its new place. Nothing else is saved this way.
+    override func save(to url: URL, ofType typeName: String, for saveOperation: NSDocument.SaveOperationType,
+                       completionHandler: @escaping (Error?) -> Void) {
+        guard isDraft, let from = fileURL else { return completionHandler(LivenError("Liven writes a scene through its edits, not through Save")) }
+        let to = TemplateCopy.saveAsTarget(url, from: from)
+        do {
+            let copy = try TemplateCopy.saveAs(from, to: to, styles: options.styles)
+            // The save panel has already asked about the scene file it named.
+            let differing = copy.differing.filter { $0.standardizedFileURL != url.standardizedFileURL }
+            guard Asking.replace("Replace what is beside the new scene?", differing) else {
+                return completionHandler(CocoaError(.userCancelled))
+            }
+            try copy.perform()
+            keepTranscript()
+            TranscriptStore().clear(for: to)
+            try? transcripts.copy(from: from, to: to)
+            if !copy.left.isEmpty {
+                Asking.say("The scene was saved without some of what it uses.", copy.left.joined(separator: "\n"))
+            }
+        } catch {
+            return completionHandler(error)
+        }
+        transcripts.clear(for: from)
+        Drafts().remove(from)
+        fileURL = to
+        fileType = typeName
+        isDraft = false
+        updateChangeCount(.changeCleared)
+        reload()
+        completionHandler(nil)
     }
 }
 

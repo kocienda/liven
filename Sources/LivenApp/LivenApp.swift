@@ -9,7 +9,7 @@ import UniformTypeIdentifiers
 
 /// The document controller: AppKit's, with a New Document… button on every Open panel, the one the app shows when it
 /// opens with nothing to open as well as File ▸ Open…'s. The button closes the panel and makes a new scene as File ▸
-/// New does.
+/// New does, untitled.
 final class LivenDocumentController: NSDocumentController {
     override func runModalOpenPanel(_ openPanel: NSOpenPanel, forTypes types: [String]?) -> Int {
         let chooser = NewChooser(openPanel)
@@ -39,7 +39,7 @@ final class LivenDocumentController: NSDocumentController {
 
         init(_ panel: NSOpenPanel) {
             self.panel = panel
-            let button = NSButton(title: "New Document…", target: nil, action: nil)
+            let button = NSButton(title: "New Document", target: nil, action: nil)
             button.bezelStyle = .push
             let row = NSStackView(views: [button])
             row.edgeInsets = NSEdgeInsets(top: 8, left: 12, bottom: 8, right: 12)
@@ -54,7 +54,7 @@ final class LivenDocumentController: NSDocumentController {
             panel?.cancel(nil)
         }
 
-        /// Once the panel has gone: New, if it was chosen, so New's own panel is not run inside the Open panel.
+        /// Once the panel has gone: New, if it was chosen, so the new window does not open under the Open panel.
         func finish() {
             guard chosen else { return }
             DispatchQueue.main.async { NSApp.sendAction(#selector(AppDelegate.newScene(_:)), to: nil, from: nil) }
@@ -117,32 +117,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool { !hasVisibleWindows }
 
-    /// File ▸ New: a scene file at a size from the table, starting on the size Settings gives new scenes and at its
-    /// rate, saved where the panel says before it opens, since the app edits files and an untitled document has none.
-    /// It holds its size and rate and nothing else.
+    /// File ▸ New: an untitled scene at the size and rate Settings gives new scenes, opened at once with no panel.
+    /// It holds its size and rate and nothing else; Format ▸ Canvas Size… changes the size, and Save names it.
     @objc func newScene(_ sender: Any?) {
-        let panel = NSSavePanel()
-        panel.title = "New Scene"
-        panel.prompt = "Create"
-        panel.nameFieldStringValue = "Untitled.\(SceneFiles.own)"
-        panel.allowedContentTypes = [.livenScene]
         let settings = Settings()
-        let picker = SizePicker(width: settings.newSceneSize.width, height: settings.newSceneSize.height)
-        panel.accessoryView = picker
-        // The panel keeps its delegate weakly.
-        let check = SizeCheck(picker)
-        panel.delegate = check
-        let response = withExtendedLifetime(check) { panel.runModal() }
-        guard response == .OK, let url = panel.url else { return }
+        let size = settings.newSceneSize
+        openDraft(SceneText.new(width: size.width, height: size.height, settings: settings))
+    }
+
+    /// A new untitled scene holding `text`, written where drafts are kept (`Drafts`) and opened as a draft, named
+    /// after no open document.
+    func openDraft(_ text: String, ext: String = SceneFiles.own) {
+        let taken = NSDocumentController.shared.documents.compactMap(\.displayName)
+        let url: URL
         do {
-            try SceneText.new(width: picker.width, height: picker.height, settings: settings).write(to: url, atomically: true, encoding: .utf8)
+            url = try Drafts().make(text, name: Drafts.name(taken: taken), ext: ext)
         } catch {
             NSAlert(error: error).runModal()
             return
         }
-        // A new scene starts blank: what was kept for a scene that stood at this path before (its transcript, its
-        // Claude Code session, its AI settings) is forgotten, or the new scene would open on another's conversation.
-        TranscriptStore().clear(for: url)
         NSDocumentController.shared.openDocument(withContentsOf: url, display: true) { _, _, error in
             if let error { NSAlert(error: error).runModal() }
         }
@@ -280,11 +273,12 @@ enum MainMenu {
 
     private static func fileMenu() -> NSMenu {
         let m = NSMenu(title: "File")
-        m.addItem(item("New…", #selector(AppDelegate.newScene(_:)), "n"))
+        m.addItem(item("New", #selector(AppDelegate.newScene(_:)), "n"))
         m.addItem(item("New from Template…", #selector(AppDelegate.newFromTemplate(_:)), "n", [.command, .shift]))
         m.addItem(item("New Prop…", #selector(AppDelegate.newProp(_:))))
         m.addItem(item(CastForScript.title, #selector(DocumentWindowController.makeCastForScript(_:))))
         m.addItem(item("Open…", #selector(NSDocumentController.openDocument(_:)), "o"))
+        m.addItem(item("Save…", #selector(NSDocument.save(_:)), "s"))
         m.addItem(item("Save As…", #selector(Document.saveSceneAs(_:)), "s", [.command, .shift]))
         // Open Recent is not built here: AppKit puts its own in after Open… for a document-based app.
         m.addItem(.separator())
@@ -447,15 +441,5 @@ enum MainMenu {
 
     private static func helpMenu() -> NSMenu {
         NSMenu(title: "Help")
-    }
-}
-
-/// Keeps the new scene's panel open while its size is not one a canvas can be, saying why.
-final class SizeCheck: NSObject, NSOpenSavePanelDelegate {
-    let picker: SizePicker
-    init(_ picker: SizePicker) { self.picker = picker }
-
-    func panel(_ sender: Any, validate url: URL) throws {
-        if let refusal = picker.refusal { throw LivenError(refusal) }
     }
 }
