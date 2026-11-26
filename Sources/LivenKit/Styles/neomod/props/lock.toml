@@ -1,5 +1,6 @@
 # A lock in the neomod manner: a steel shackle that lifts, a navy body cut on a tilt, its keyhole lit.
 about = "a lock in the Neomod manner: a steel shackle that lifts and a navy body cut on a tilt, its keyhole lit"
+category = "things"
 label = "lock"
 height = 240
 lines = "scale"

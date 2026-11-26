@@ -14,6 +14,7 @@
 # (0, -46). An arm is written hanging straight down and its rest `tilt`s hang it ten degrees out; the arms stand
 # behind the jacket. `walk` steps toward the right: a leg swings back planted and comes forward with its knee bent.
 about = "a standing person in the Neomod manner: a console operator in a maroon jacket, cream shirt and black tie, the shared deadpan face, a lit badge"
+category = "people"
 label = "dude"
 height = 240
 lines = "scale"

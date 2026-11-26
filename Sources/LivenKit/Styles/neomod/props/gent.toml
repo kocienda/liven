@@ -1,14 +1,16 @@
 # The gent in Neomod: the lady's pair, a grown man in a green shirt cut on the tilt, its collar points open at the
 # neck and its sleeves rolled to the elbow over bare forearms, a black belt, navy trousers and black shoes, short
-# brass hair and a short brass beard round the shared face. His lit part is a pocket: an amber lamp on a navy plate
-# at the breast. He stands with his arms hanging easy.
+# maroon hair and a full maroon beard, dark on either skin: sideburns down from the hair, the cheeks and jaw
+# covered, a moustache over a window of skin round the mouth. His lit part is a pocket: an amber lamp on a navy
+# plate at the breast. He stands with his arms hanging easy.
 #
 # The same joints as the dude: the shoulders at (±54, -36), the elbows at (±54, 0), the hands' sockets at
 # (±54, 42), the hips at (±15, 62), the knees at (±15, 88), the ankles at (±15, 110), the neck at (0, -46).
 #
 # Its skin, wherever it shows, is the `skin` param: the style's `skin`, or `skin-gray` or `skin-yellow` by a use's
 # `with`, never a flesh color.
-about = "a standing man in the Neomod manner: a green shirt with rolled sleeves and a lit pocket, navy trousers, short brass hair and a short beard"
+about = "a standing man in the Neomod manner: a green shirt with rolled sleeves and a lit pocket, navy trousers, short maroon hair and a full maroon beard"
+category = "people"
 label = "gent"
 height = 240
 lines = "scale"
@@ -195,7 +197,8 @@ color = "black"
 at = [18, 114]
 size = [32, 12]
 
-# ---- the arms, behind the shirt: bare forearms, the sleeve rolled to the elbow over the forearm's round end
+# ---- the arms, behind the shirt: bare forearms, the sleeve rolled to the elbow over the forearm's round end, its
+# roll a slim band a pixel proud of the sleeve, no bulge at the elbow
 
 [[shape]]
 id = "forearm-left-piece"
@@ -226,10 +229,10 @@ size = [24, 50]
 id = "cuff-left"
 in = "arm-left"
 like = "limb"
-radius = 6
+radius = 4
 color = "$shirt"
-at = [-54, 2]
-size = [28, 12]
+at = [-54, 1]
+size = [26, 8]
 
 [[shape]]
 id = "forearm-right-piece"
@@ -260,10 +263,10 @@ size = [24, 50]
 id = "cuff-right"
 in = "arm-right"
 like = "limb"
-radius = 6
+radius = 4
 color = "$shirt"
-at = [54, 2]
-size = [28, 12]
+at = [54, 1]
+size = [26, 8]
 
 # ---- the shirt, its open neck and collar points, the belt, and the lit pocket
 
@@ -317,7 +320,8 @@ like = "lamp"
 at = [-30, -10]
 size = 12
 
-# ---- the head: the shared face, short hair, the beard round the jaw
+# ---- the head: the shared face, short hair, the beard over the cheeks and jaw with a window for the mouth (its
+# second subpath, wound the other way), the moustache along the window's top
 
 [[shape]]
 id = "neck"
@@ -342,7 +346,7 @@ in = "head"
 kind = "path"
 box = [62, 26]
 d = "M 0 26 Q 0 0 31 0 Q 62 0 62 26 Q 46 14 31 16 Q 14 14 0 26 Z"
-color = "brass"
+color = "maroon"
 at = [0, -106]
 size = [62, 26]
 
@@ -350,8 +354,8 @@ size = [62, 26]
 id = "beard"
 like = "cut"
 in = "head"
-d = "M 92 34 H 97 L 100 60 Q 104 69 120 69 Q 136 69 140 60 L 143 34 H 148 V 50 Q 148 79 120 79 Q 92 79 92 50 Z"
-color = "brass"
+d = "M 92 26 H 95 L 96 42 Q 100 51 110 51.5 Q 120 50 130 51.5 Q 140 51 144 42 L 145 26 H 148 V 48 Q 148 76 120 76 Q 92 76 92 48 Z M 109 57 Q 109 65.5 116 65.5 H 128 Q 136 65.5 136 58 Q 136 55.5 133 55.5 H 112 Q 109 55.5 109 57 Z"
+color = "maroon"
 
 [[shape]]
 id = "eye"
@@ -381,8 +385,8 @@ color = "black"
 id = "moustache"
 like = "cut"
 in = "head"
-d = "M 107 54 Q 120 49 133 54 L 132 57 Q 120 54 108 57 Z"
-color = "brass"
+d = "M 106 51 Q 120 48.5 134 51 L 136 56.5 Q 120 53.5 104 56.5 Z"
+color = "maroon"
 
 [[shape]]
 id = "mouth"
@@ -439,7 +443,7 @@ kind = "path"
 shadow = false
 box = [66, 30]
 d = "M 0 0 H 12 Q 14 16 33 16 Q 52 16 54 0 H 66 Q 66 30 33 30 Q 0 30 0 0 Z"
-color = "brass"
+color = "maroon"
 at = [0, -55]
 size = [66, 30]
 
@@ -447,7 +451,7 @@ size = [66, 30]
 kind = "rect"
 shadow = false
 radius = 14
-color = "brass"
+color = "maroon"
 at = [0, -108]
 size = [74, 26]
 
@@ -488,7 +492,7 @@ kind = "path"
 shadow = false
 box = [86, 36]
 d = "M 0 0 H 16 Q 18 18 43 18 Q 68 18 70 0 H 86 Q 86 36 43 36 Q 0 36 0 0 Z"
-color = "brass"
+color = "maroon"
 at = [0, -24]
 size = [86, 36]
 
@@ -496,6 +500,6 @@ size = [86, 36]
 kind = "rect"
 shadow = false
 radius = 16
-color = "brass"
+color = "maroon"
 at = [0, -96]
 size = [96, 30]

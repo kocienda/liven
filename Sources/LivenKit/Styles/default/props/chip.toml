@@ -1,4 +1,5 @@
 about = "a chip in the Default manner: a graphite package with three steel pins a side and a paper round at its middle, which lights in the signal color"
+category = "tech"
 label = "chip"
 height = 240
 lines = "scale"            # no line to follow, but a rect's radius follows the scale only with this

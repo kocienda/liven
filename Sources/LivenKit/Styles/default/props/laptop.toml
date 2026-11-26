@@ -1,4 +1,5 @@
 about = "a laptop in the Default manner: seen from the front, a paper lid with a thin even bezel round a blue screen, over a steel base drawn in perspective with a graphite keyboard, a paper trackpad and a steel lip"
+category = "tech"
 label = "laptop"
 height = 240
 lines = "scale"            # no line to follow, but a rect's radius follows the scale only with this

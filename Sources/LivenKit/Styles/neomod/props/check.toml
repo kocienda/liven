@@ -1,6 +1,7 @@
 # A check in the neomod manner: the sign for yes, a lit tube bent into a check on a navy board cut on a tilt, as a
 # console's lit legend is. `paint` paints the tube.
 about = "a check in the Neomod manner: the sign for yes, a lit green tube bent into a check on a navy board cut on a tilt; `paint` paints the tube"
+category = "signs"
 label = "check"
 height = 240
 lines = "scale"

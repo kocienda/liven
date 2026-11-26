@@ -1,4 +1,5 @@
 about = "a folder in the Default manner: a steel tab and back, and an amber front that folds down at its foot"
+category = "things"
 label = "folder"
 height = 240
 lines = "scale"            # no line to follow, but a rect's radius follows the scale only with this

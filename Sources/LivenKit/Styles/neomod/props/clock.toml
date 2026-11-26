@@ -1,6 +1,7 @@
 # A clock in the neomod manner: a gauge on a navy plate cut as a sign's board, and a starburst behind its
 # corner, lit. The hands are needles that turn about the hub.
 about = "a clock in the Neomod manner: a gauge on a navy plate cut as a sign's board, its needles turning about the hub and a lit starburst on the plate's corner"
+category = "things"
 label = "clock"
 height = 240
 lines = "scale"

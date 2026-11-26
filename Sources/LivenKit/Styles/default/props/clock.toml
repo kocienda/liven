@@ -1,4 +1,5 @@
 about = "a clock in the Default manner: four quarter rounds, the hour gone by in red, and two paper hands"
+category = "things"
 label = "clock"
 height = 240
 lines = "scale"            # no line to follow, but a rect's radius follows the scale only with this

@@ -1237,10 +1237,13 @@ from 0, the moment it starts, and placed in the scene with its use's
 `clock = { start = 0.9 }`, which runs everything inside from there ("Clocks"
 below); with no clock its times are the scene's. A prop's shape cannot carry `on`, `prop` or
 `tuck`, which belong to the scene that uses it, and its `in` names one of the
-prop's own parts (below). A prop file holds only `about`, `params`,
+prop's own parts (below). A prop file holds only `about`, `category`, `params`,
 `template`, `shape`, `group` (its parts), `pose`, `slot`, `gesture`, `bingo`, and the `height`, `lines`
 and `form` of its sizes (below). `about` is the prop's note, which
-the app's Cast shows and the assistant reads; it draws nothing. A prop's
+the app's Cast shows and the assistant reads; it draws nothing. `category`
+is one word the app's Cast groups it under, as `category = "people"`; the
+built-in cast's are `people`, `animals`, `things`, `tech` and `signs`, and
+a prop may write any other word. It draws nothing either. A prop's
 shape may carry an `id`, which its other shapes' `clip`, `of` and `along`
 name as they would in a scene; each use has its own, which the scene knows
 as `<use>/<id>` (`phone#1/screen`), so two uses never share one.
@@ -4287,6 +4290,16 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   when a file is added, removed or changed. With no library chosen, Shared
   says so beside a "Choose…" button. Styles and templates are not cast:
   the Style pop-up and File's template items are where they are used.
+- **Finding a member.** At the panel's head are a search box and a
+  control of two segments. The control arranges each part's members "By
+  Name", one run in alphabetical order, or "By Category", under a head for
+  each category that has any: People, Animals, Things, Tech and Signs,
+  the built-in cast's, then any other word a prop's `category` writes,
+  then Other for a prop that writes none, then Pictures and Fonts. The
+  choice is kept. The search box narrows every part as it is typed in: a
+  member stays where each word typed is in its name, its category or its
+  note, those whose name starts with it first, and a part with none left
+  is not shown.
 - **Adding a picture.** An image file dropped on a part of the panel joins
   it, copied into that part's `pictures/`; one of that name that differs
   is asked about first.

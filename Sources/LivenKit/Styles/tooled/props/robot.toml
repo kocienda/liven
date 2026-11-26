@@ -1,4 +1,5 @@
 about = "a robot in the Tooled manner: plates and bolts, a bare head with the deadpan face and a grille, a cobalt body with a cream plate and a sun dial, an antenna with a barn tip; rigged to wave an arm, nod, blink and walk, with sockets at its hands"
+category = "tech"
 label = "robot"
 height = 268               # its own px that stand for the 240 px box every cast shares
 drawn = 240                # the height a use is drawn at when it gives no size

@@ -7,6 +7,7 @@
 # flamingo's. The legs and the neck are drawn behind the body; the eye's ring and lamp are the eyes part, which
 # `blink` closes.
 about = "a flamingo in the Neomod manner: in profile, all pink, the wing over the belly, an S neck, a bent cream beak, one leg folded, a lit amber eye"
+category = "animals"
 label = "flamingo"
 height = 240
 lines = "scale"

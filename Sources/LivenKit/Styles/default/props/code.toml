@@ -1,4 +1,5 @@
 about = "a code window in the Default manner: a steel title bar with three paper buttons over a graphite screen of paper bars for lines of code, a blue keyword leading each, and a paper cursor"
+category = "tech"
 label = "code"
 height = 240
 lines = "scale"            # no line to follow, but a rect's radius follows the scale only with this

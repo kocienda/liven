@@ -2,6 +2,7 @@
 # board is, held by a black clip at its head. The clip carries the one lit part, an amber lamp;
 # the lines are engraved, the last a signal.
 about = "a document in the Neomod manner: a cream sheet on a tilted putty board, held by a black clip that carries a lit amber lamp"
+category = "things"
 label = "document"
 height = 240
 lines = "scale"

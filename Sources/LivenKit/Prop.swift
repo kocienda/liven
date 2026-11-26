@@ -14,6 +14,9 @@ public struct PropFile {
     public let about: String?
     /// The word a use with `label = true` draws under the prop, its top-level `label`. Nil where it has none.
     public let label: String?
+    /// The category a list of props groups it under, its top-level `category`: one word, as `people`. Nil where it
+    /// has none.
+    public let category: String?
     /// The height its full form is drawn at, its top-level `height`. Nil where it states none.
     public let height: Double?
     /// The height a use that gives no `size` is drawn at, its top-level `drawn`. Nil where it states none, and
@@ -32,7 +35,7 @@ public struct PropFile {
         public let size: [Double]
     }
     /// The keys a prop file holds at its top level.
-    static let keys = ["about", "bingo", "drawn", "form", "gesture", "group", "height", "label", "lines", "params", "pose", "shape", "slot", "template"]
+    static let keys = ["about", "bingo", "category", "drawn", "form", "gesture", "group", "height", "label", "lines", "params", "pose", "shape", "slot", "template"]
 
     /// Whether the file at `url` is a prop rather than a scene: a `.toml` in a folder named `props`, or one whose
     /// text has a top-level `params`. A file that does not parse is no prop.
@@ -84,6 +87,7 @@ public struct PropFile {
         self.pictures = pictures
         self.about = values["about"] as? String
         self.label = values["label"] as? String
+        self.category = values["category"] as? String
         self.height = Table.double(values["height"])
         self.drawn = Table.double(values["drawn"])
         self.forms = forms
@@ -119,6 +123,9 @@ public struct PropFile {
         }
         if let about = values["about"], !(about is String) {
             throw LivenError("prop `\(name)`: `about` is one line of text, in quotes")
+        }
+        if let category = values["category"], !((category as? String).map { !$0.isEmpty } ?? false) {
+            throw LivenError("prop `\(name)`: `category` is the word a list of props groups it under, in quotes")
         }
         if let label = values["label"], !((label as? String).map { !$0.isEmpty } ?? false) {
             throw LivenError("prop `\(name)`: `label` is the word a use with `label = true` draws under it, in quotes")

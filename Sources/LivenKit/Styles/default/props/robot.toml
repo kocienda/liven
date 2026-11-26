@@ -1,4 +1,5 @@
 about = "a robot in the Default manner: a steel head plate with graphite eyes and a grille under an antenna with a blue tip, a steel body with a blue dial, graphite arms that swing whole from the shoulder, graphite feet"
+category = "tech"
 label = "robot"
 height = 240
 lines = "scale"            # no line to follow, but a rect's radius follows the scale only with this

@@ -1,4 +1,5 @@
 about = "a heart in the Tooled manner, an emoji: a barn heart with a bare highlight and marks struck down one lobe; `paint` paints it"
+category = "signs"
 label = "heart"
 height = 262               # its own px that stand for the 240 px box every cast shares
 drawn = 240                # the height a use is drawn at when it gives no size

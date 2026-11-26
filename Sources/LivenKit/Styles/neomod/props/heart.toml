@@ -1,6 +1,7 @@
 # A heart in the neomod manner: a navy heart cut as a sign's board, tipped a few degrees, and on it a lit tube
 # bent round its outline. `paint` paints the tube.
 about = "a heart in the Neomod manner: a navy heart cut as a sign's board, tipped a few degrees, with a lit pink tube bent round its outline; `paint` paints the tube"
+category = "signs"
 label = "heart"
 height = 240
 lines = "scale"

@@ -1,4 +1,5 @@
 about = "a standing person in the Tooled manner: hair cut to the jaw and parted at one side, a deadpan face with a smirk, a crew-neck pullover and trousers, arms hung easy; rigged to wave, set its hands on its hips, nod, blink and walk, with sockets at its hands"
+category = "people"
 label = "adult"
 height = 450               # its own px that stand for the 240 px box every cast shares
 drawn = 240                # the height a use is drawn at when it gives no size

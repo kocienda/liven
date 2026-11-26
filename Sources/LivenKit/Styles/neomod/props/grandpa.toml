@@ -1,5 +1,5 @@
 # The grandpa in Neomod: a brass vest over a cream shirt and its cream sleeves, a black bow tie, steel trousers and
-# black shoes, a navy flat cap with its brim, steel at the temples and a steel moustache over the shared face. His
+# black shoes, a navy flat cap with its brim, cream at the temples, cream brows and a full cream moustache, light on either skin, over the shared face. His
 # lit part is a pocket watch: a black case at the vest's pocket with an amber lamp for its face. He stands with
 # the right hand on the hip, a black cane in the left, the head tipped.
 #
@@ -9,7 +9,8 @@
 #
 # Its skin, wherever it shows, is the `skin` param: the style's `skin`, or `skin-gray` or `skin-yellow` by a use's
 # `with`, never a flesh color.
-about = "a standing older man in the Neomod manner: a brass vest over a cream shirt, a bow tie, a flat cap, a moustache, a cane, a lit pocket watch"
+about = "a standing older man in the Neomod manner: a brass vest over a cream shirt, a bow tie, a flat cap, a full cream moustache, a cane, a lit pocket watch"
+category = "people"
 label = "grandpa"
 height = 240
 lines = "scale"
@@ -307,7 +308,7 @@ like = "lamp"
 at = [30, 10]
 size = 13
 
-# ---- the head: the shared face, steel temples and moustache, the flat cap
+# ---- the head: the shared face, cream temples, brows and moustache, the flat cap
 
 [[shape]]
 id = "neck"
@@ -331,7 +332,7 @@ id = "temples"
 like = "cut"
 in = "head"
 d = "M 92 22 H 98 V 44 Q 94 42 92 38 Z M 142 22 H 148 V 38 Q 146 42 142 44 Z"
-color = "steel"
+color = "cream"
 
 [[shape]]
 id = "cap"
@@ -364,14 +365,14 @@ id = "brows"
 like = "cut"
 in = "head"
 d = "M 101 37 L 115 36 L 115 33 L 101 34 Z M 125 33 L 139 30 L 139 27 L 125 30 Z"
-color = "steel"
+color = "cream"
 
 [[shape]]
 id = "moustache"
 like = "cut"
 in = "head"
-d = "M 106 54 Q 120 48 134 54 L 133 58 Q 120 54 107 58 Z"
-color = "steel"
+d = "M 120 51 Q 128 47 135 52 Q 139 55 138 61 Q 130 55 120 57 Q 110 55 102 61 Q 101 55 105 52 Q 112 47 120 51 Z"
+color = "cream"
 
 [[shape]]
 id = "mouth"

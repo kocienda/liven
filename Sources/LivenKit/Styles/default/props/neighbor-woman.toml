@@ -1,4 +1,5 @@
 about = "a standing woman in the Default manner: a round curly hairdo, the shared deadpan face, a blouse tucked into a skirt, hands on hips, feet apart"
+category = "people"
 label = "neighbor-woman"
 height = 240
 lines = "scale"
@@ -185,7 +186,7 @@ color = "graphite"
 id = "forearm-left-piece"
 in = "forearm-left"
 like = "cut"
-d = "M 71 142 H 89 L 88 194 H 72 Z"
+d = "M 71 148 A 9 9 0 0 1 89 148 L 88 194 H 72 Z"
 radius = 6
 color = "$blouse"
 
@@ -199,7 +200,7 @@ at = [-40, 76]
 id = "forearm-right-piece"
 in = "forearm-right"
 like = "cut"
-d = "M 151 142 H 169 L 168 194 H 152 Z"
+d = "M 151 148 A 9 9 0 0 1 169 148 L 168 194 H 152 Z"
 radius = 6
 color = "$blouse"
 
@@ -229,7 +230,7 @@ color = "$blouse"
 id = "sleeve-left"
 in = "arm-left"
 like = "cut"
-d = "M 67 102 C 67 94 73 88 81 88 C 89 88 94 94 94 102 L 91 152 H 70 Z"
+d = "M 67 102 C 67 94 73 88 81 88 C 89 88 94 94 94 102 L 89 148 A 9 9 0 0 1 71 148 Z"
 radius = 4
 color = "$blouse"
 
@@ -237,7 +238,7 @@ color = "$blouse"
 id = "sleeve-right"
 in = "arm-right"
 like = "cut"
-d = "M 173 102 C 173 94 167 88 159 88 C 151 88 146 94 146 102 L 149 152 H 170 Z"
+d = "M 173 102 C 173 94 167 88 159 88 C 151 88 146 94 146 102 L 151 148 A 9 9 0 0 0 169 148 Z"
 radius = 4
 color = "$blouse"
 

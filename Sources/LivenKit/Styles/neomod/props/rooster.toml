@@ -8,6 +8,7 @@
 # rooster's. The tail, the legs and the neck are drawn behind the body; the eye's ring and lamp are the eyes part,
 # which `blink` closes.
 about = "a rooster in the Neomod manner: in profile, a cream body, a maroon wing, black sickle feathers, a red comb, a lit amber eye in a black ring"
+category = "animals"
 label = "rooster"
 height = 240
 lines = "scale"

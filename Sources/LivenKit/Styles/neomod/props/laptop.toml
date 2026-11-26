@@ -2,6 +2,7 @@
 # in turquoise, over a steel base wider toward us with a black keyboard. The lines are the stand-in a scene's own
 # screen replaces; closed, the lid folds down about its hinge until its back lies on the base.
 about = "a laptop in the Neomod manner: seen from the front, a putty lid cut on a tilt round a navy screen with lines lit in turquoise, over a steel base with a black keyboard"
+category = "tech"
 label = "laptop"
 height = 240
 lines = "scale"

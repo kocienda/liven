@@ -1,4 +1,5 @@
 about = "a face in the Tooled manner, the manner's emoji: a sun disc with the deadpan face, bare eyes under their lids, one brow up and a mouth turned at one end; `paint` paints the disc; rigged to nod and blink"
+category = "signs"
 label = "face"
 height = 232               # its own px that stand for the 240 px box every cast shares
 drawn = 240                # the height a use is drawn at when it gives no size

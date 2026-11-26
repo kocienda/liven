@@ -1,4 +1,5 @@
 about = "a cross in the Default manner: the sign for no, two red pills crossed on a graphite round; `paint` paints the pills"
+category = "signs"
 label = "cross"
 height = 240
 lines = "scale"            # no line to follow, but a rect's radius follows the scale only with this

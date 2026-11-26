@@ -1,4 +1,5 @@
 about = "an arrow in the Default manner: pointing right, a shaft tile and a head, parted by the gap; a use tilts it to point elsewhere, and `paint` paints it"
+category = "signs"
 label = "arrow"
 height = 240
 lines = "scale"            # no line to follow, but a rect's radius follows the scale only with this

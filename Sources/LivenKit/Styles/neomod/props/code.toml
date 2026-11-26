@@ -2,6 +2,7 @@
 # turquoise as a terminal's are and an amber block for a cursor. The lines are the stand-in a scene's own screen
 # replaces.
 about = "a code console in the Neomod manner: a putty case cut on a tilt round a navy screen, with lines of code lit in turquoise and an amber block cursor"
+category = "tech"
 label = "code"
 height = 240
 lines = "scale"

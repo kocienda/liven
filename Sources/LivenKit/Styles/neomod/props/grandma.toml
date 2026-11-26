@@ -1,5 +1,5 @@
 # The grandma in Neomod: grandpa's pair, a steel cardigan open over a cream blouse, a long maroon skirt to the
-# ankle and black shoes, cream hair drawn up into a bun and black spectacles over the shared face. Her lit part is
+# ankle and black shoes, cream hair drawn up into a bun, cream brows and black spectacles over the shared face. Her lit part is
 # the clasp of her handbag: an amber lamp on the black bag she carries in her left hand. She stands with both arms
 # hanging, the bag at her side, the head tipped.
 #
@@ -10,6 +10,7 @@
 # Its skin, wherever it shows, is the `skin` param: the style's `skin`, or `skin-gray` or `skin-yellow` by a use's
 # `with`, never a flesh color.
 about = "a standing older woman in the Neomod manner: a steel cardigan over a cream blouse, a long maroon skirt, cream hair in a bun, spectacles, a handbag with a lit clasp"
+category = "people"
 label = "grandma"
 height = 240
 lines = "scale"
@@ -371,7 +372,7 @@ id = "brows"
 like = "cut"
 in = "head"
 d = "M 101 31 L 115 30 L 115 27 L 101 28 Z M 125 27 L 139 24 L 139 21 L 125 24 Z"
-color = "steel"
+color = "cream"
 
 [[shape]]
 id = "mouth"

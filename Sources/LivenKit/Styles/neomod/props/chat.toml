@@ -1,6 +1,7 @@
 # A chat in the neomod manner: a maroon bubble cut as a sign's board, and three bulbs, lit, each set in a
 # black bezel as a panel's lamps are.
 about = "a chat bubble in the Neomod manner: a maroon bubble cut as a sign's board, with three amber bulbs lit in black bezels"
+category = "tech"
 label = "chat"
 height = 240
 lines = "scale"

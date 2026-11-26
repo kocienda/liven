@@ -8,6 +8,7 @@
 # each leg at its top inside the body, the tail at the rump, the head at the neck's foot inside the chest, the ear
 # and the eyes on the head. The legs, the tail and the neck are drawn behind the body, so a turn opens no gap.
 about = "a dog in the Neomod manner: in profile, a putty body, a dropped steel ear, a black collar with a lit amber tag, tail up, a plain face"
+category = "animals"
 label = "dog"
 height = 240
 lines = "scale"

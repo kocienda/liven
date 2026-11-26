@@ -1,4 +1,5 @@
 about = "a standing older man in the Default manner: a flat cap, white hair and moustache, a vest and bow tie, a cane in his left hand, the other on his hip"
+category = "people"
 label = "grandpa"
 height = 240
 lines = "scale"
@@ -193,7 +194,7 @@ color = "steel"
 id = "forearm-left-piece"
 in = "forearm-left"
 like = "cut"
-d = "M 70 142 H 90 L 88 192 H 72 Z"
+d = "M 70 148 A 10 10 0 0 1 90 148 L 88 192 H 72 Z"
 radius = 6
 color = "paper"
 
@@ -207,7 +208,7 @@ at = [-40, 77]
 id = "forearm-right-piece"
 in = "forearm-right"
 like = "cut"
-d = "M 150 142 H 170 L 168 192 H 152 Z"
+d = "M 150 148 A 10 10 0 0 1 170 148 L 168 192 H 152 Z"
 radius = 6
 color = "paper"
 
@@ -244,7 +245,7 @@ color = "graphite"
 id = "sleeve-left"
 in = "arm-left"
 like = "cut"
-d = "M 66 102 C 66 94 72 88 80 88 C 88 88 94 94 94 102 L 91 152 H 69 Z"
+d = "M 66 102 C 66 94 72 88 80 88 C 88 88 94 94 94 102 L 90 148 A 10 10 0 0 1 70 148 Z"
 radius = 4
 color = "paper"
 
@@ -252,7 +253,7 @@ color = "paper"
 id = "sleeve-right"
 in = "arm-right"
 like = "cut"
-d = "M 174 102 C 174 94 168 88 160 88 C 152 88 146 94 146 102 L 149 152 H 171 Z"
+d = "M 174 102 C 174 94 168 88 160 88 C 152 88 146 94 146 102 L 150 148 A 10 10 0 0 0 170 148 Z"
 radius = 4
 color = "paper"
 

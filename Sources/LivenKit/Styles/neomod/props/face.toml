@@ -1,6 +1,7 @@
 # A face in the neomod manner: the emoji, a round in its enamel with two lamps for eyes, each in a black bezel over
 # its dark glass, and a black smile. `paint` paints the round; the eyes are its one lit part, and a blink puts them out.
 about = "a face in the Neomod manner: the emoji, a yellow round with two amber lamps for eyes in black bezels and a black smile; `paint` paints the round"
+category = "signs"
 label = "face"
 height = 240
 lines = "scale"

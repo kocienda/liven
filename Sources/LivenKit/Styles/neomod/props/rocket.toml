@@ -1,6 +1,7 @@
 # A rocket in the neomod manner: a cream hull with an orange cap for a nose, a sign's swept fins, its
 # porthole a lit lamp and its flame a tube.
 about = "a rocket in the Neomod manner: a cream hull with an orange nose and a sign's swept fins, its porthole a lit lamp and its flame a tube"
+category = "things"
 label = "rocket"
 height = 240
 lines = "scale"

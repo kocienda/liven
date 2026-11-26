@@ -1,6 +1,7 @@
 # A gear in the neomod manner: a putty wheel on a navy hub, and at its center a green lamp, lit, that says
 # the machine is running.
 about = "a gear in the Neomod manner: a putty wheel on a navy hub with a lit green lamp at its center"
+category = "tech"
 label = "gear"
 height = 240
 lines = "scale"

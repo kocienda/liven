@@ -1,4 +1,5 @@
 about = "a standing man in the Default manner: short hair and a short beard, the shared deadpan face, a collared shirt with its sleeves rolled, trousers, arms hung easy"
+category = "people"
 label = "gent"
 height = 240
 lines = "scale"
@@ -12,7 +13,8 @@ lines = "scale"
 # Every number is in the prop's own 240 × 240 box centered on the origin, the joints the neighbor-man's: the
 # shoulders at (±40, -20), the elbows 48 below, the hands' sockets 42 below that, the hips at (±15, 40), the knees
 # at (±15, 72), the ankles at (±15, 106), the neck at (0, -36). An arm is written hanging straight down and its rest
-# `tilt`s set it; the rolled cuff rides with the upper arm, over the forearm's round end. A leg is a thigh, a shin
+# `tilt`s set it; the rolled cuff, a thin band no wider than the sleeve, rides with the upper arm just above the
+# elbow, and the forearm ends in a round about the elbow itself, so a bend turns it under the band. A leg is a thigh, a shin
 # and a foot: the thigh runs up under the shirt's hem, the thigh and the shin end in the same round at the knee,
 # so a bend opens no gap, and the shoe turns at the ankle. `walk` steps toward the right: a leg swings back
 # planted, its foot kept level, and comes forward with its knee bent.
@@ -189,7 +191,7 @@ color = "graphite"
 id = "forearm-left-piece"
 in = "forearm-left"
 like = "cut"
-d = "M 71 140 H 89 L 88 192 H 72 Z"
+d = "M 71 148 A 9 9 0 0 1 89 148 L 88 192 H 72 Z"
 radius = 7
 color = "$skin"
 
@@ -203,7 +205,7 @@ at = [-40, 77]
 id = "forearm-right-piece"
 in = "forearm-right"
 like = "cut"
-d = "M 151 140 H 169 L 168 192 H 152 Z"
+d = "M 151 148 A 9 9 0 0 1 169 148 L 168 192 H 152 Z"
 radius = 7
 color = "$skin"
 
@@ -241,7 +243,7 @@ color = "$shirt"
 id = "sleeve-left"
 in = "arm-left"
 like = "cut"
-d = "M 66 102 C 66 94 72 88 80 88 C 88 88 94 94 94 102 L 93 128 H 67 Z"
+d = "M 66 102 C 66 94 72 88 80 88 C 88 88 94 94 94 102 L 91 131 H 69 Z"
 radius = 4
 color = "$shirt"
 
@@ -249,15 +251,15 @@ color = "$shirt"
 id = "cuff-left"
 in = "arm-left"
 like = "cut"
-d = "M 67 134 H 93 V 146 H 67 Z"
-radius = 4
+d = "M 69 134 H 91 V 141 H 69 Z"
+radius = 3
 color = "$shirt"
 
 [[shape]]
 id = "sleeve-right"
 in = "arm-right"
 like = "cut"
-d = "M 174 102 C 174 94 168 88 160 88 C 152 88 146 94 146 102 L 147 128 H 173 Z"
+d = "M 174 102 C 174 94 168 88 160 88 C 152 88 146 94 146 102 L 149 131 H 171 Z"
 radius = 4
 color = "$shirt"
 
@@ -265,8 +267,8 @@ color = "$shirt"
 id = "cuff-right"
 in = "arm-right"
 like = "cut"
-d = "M 147 134 H 173 V 146 H 147 Z"
-radius = 4
+d = "M 149 134 H 171 V 141 H 149 Z"
+radius = 3
 color = "$shirt"
 
 # ---- the head: the shared head and face, with short hair and a short beard

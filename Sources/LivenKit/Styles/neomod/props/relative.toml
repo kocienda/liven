@@ -10,6 +10,7 @@
 # Its skin, wherever it shows, is the `skin` param: the style's `skin`, or `skin-gray` or `skin-yellow` by a use's
 # `with`, never a flesh color.
 about = "a standing middle-aged person in the Neomod manner: an open putty overcoat over a navy shirt with a lit pin, a red scarf, wavy black hair, one hand on the hip"
+category = "people"
 label = "relative"
 height = 240
 lines = "scale"

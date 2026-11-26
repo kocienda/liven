@@ -2,6 +2,7 @@
 # sign's board is, the front wider at its top, opening on its hinge. A navy label
 # plate on the front carries the one lit part, a green button.
 about = "a folder in the Neomod manner: a navy back and a putty front cut on a bold tilt, opening on its hinge, a lit green button on its label plate"
+category = "things"
 label = "folder"
 height = 240
 lines = "scale"

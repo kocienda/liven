@@ -1,4 +1,5 @@
 about = "a standing child in the Default manner: a mop of hair, the shared deadpan face, a hoodie with a pocket, trousers and sneakers, arms hung out a little"
+category = "people"
 label = "kid"
 height = 240
 lines = "scale"
@@ -195,7 +196,7 @@ color = "paper"
 id = "forearm-left-piece"
 in = "forearm-left"
 like = "cut"
-d = "M 79 162 H 97 L 95 194 H 81 Z"
+d = "M 79 170 A 9 9 0 0 1 97 170 L 95 194 H 81 Z"
 radius = 6
 color = "$hoodie"
 
@@ -209,7 +210,7 @@ at = [-32, 81]
 id = "forearm-right-piece"
 in = "forearm-right"
 like = "cut"
-d = "M 143 162 H 161 L 159 194 H 145 Z"
+d = "M 143 170 A 9 9 0 0 1 161 170 L 159 194 H 145 Z"
 radius = 6
 color = "$hoodie"
 
@@ -241,7 +242,7 @@ color = "paper"
 id = "sleeve-left"
 in = "arm-left"
 like = "cut"
-d = "M 76 140 C 76 133 81 128 88 128 C 95 128 100 133 100 140 L 98 172 H 78 Z"
+d = "M 76 140 C 76 133 81 128 88 128 C 95 128 100 133 100 140 L 97 170 A 9 9 0 0 1 79 170 Z"
 radius = 4
 color = "$hoodie"
 
@@ -249,7 +250,7 @@ color = "$hoodie"
 id = "sleeve-right"
 in = "arm-right"
 like = "cut"
-d = "M 164 140 C 164 133 159 128 152 128 C 145 128 140 133 140 140 L 142 172 H 162 Z"
+d = "M 164 140 C 164 133 159 128 152 128 C 145 128 140 133 140 140 L 143 170 A 9 9 0 0 0 161 170 Z"
 radius = 4
 color = "$hoodie"
 

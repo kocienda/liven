@@ -11,6 +11,7 @@
 # Its skin, wherever it shows, is the `skin` param: the style's `skin`, or `skin-gray` or `skin-yellow` by a use's
 # `with`, never a flesh color.
 about = "a standing person, a neighbor, in the Neomod manner: navy overalls with a lit bib over a cream shirt, a red cap, hands on the hips"
+category = "people"
 label = "neighbor"
 height = 240
 lines = "scale"

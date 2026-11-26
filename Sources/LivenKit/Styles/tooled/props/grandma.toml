@@ -1,4 +1,5 @@
 about = "a standing older woman in the Tooled manner: white hair in a bun, spectacles, a deadpan face with a smirk, a buttoned cardigan over a blouse and a long skirt, a handbag in her left hand; rigged to wave, set her hands on her hips, nod, blink and walk, with sockets at her hands"
+category = "people"
 label = "grandma"
 height = 450               # its own px that stand for the 240 px box every cast shares
 drawn = 240                # the height a use is drawn at when it gives no size

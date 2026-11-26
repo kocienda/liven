@@ -11,6 +11,7 @@
 # Its skin, wherever it shows, is the `skin` param: the style's `skin`, or `skin-gray` or `skin-yellow` by a use's
 # `with`, never a flesh color.
 about = "a standing girl in the Neomod manner: the shared head on a small body, a red dress with a cream collar and a lit toy brooch, black pigtails"
+category = "people"
 label = "girl"
 height = 240
 lines = "scale"

@@ -1,6 +1,7 @@
 # A chip in the neomod manner: a navy package cut on a tilt with three brass pins a side, and at its middle a green
 # lamp in a black bezel, lit, that says it is running. Pose `lit` is the chip at work, its lamp at full with its light.
 about = "a chip in the Neomod manner: a navy package cut on a tilt with three brass pins a side and a green lamp lit in a black bezel at its middle"
+category = "tech"
 label = "chip"
 height = 240
 lines = "scale"

@@ -1,4 +1,5 @@
 about = "a standing man in the Tooled manner: short hair, a short beard and moustache, a deadpan face with a smirk, a collared shirt with its sleeves rolled, a belt and trousers, arms hung easy; rigged to wave, set his hands on his hips, nod, blink and walk, with sockets at his hands"
+category = "people"
 label = "gent"
 height = 450               # its own px that stand for the 240 px box every cast shares
 drawn = 240                # the height a use is drawn at when it gives no size
@@ -66,13 +67,28 @@ core_width = 16
 core = "$skin"
 cap = "round"
 
-[template.cuff]            # the rolled cuff at the elbow, a short tube of the shirt over the forearm's top
+[template.cuff]            # the rolled cuff at the elbow: the sleeve's own round end, no wider than the sleeve,
+kind = "path"              # drawn again over the forearm's top, so the bare forearm comes out from under it:
+box = [300, 480]           # its paint first, with no line,
+color = "$shirt"
+at = [0, 0]
+size = [300, 480]
+
+[template.cuff-cut]        # then its cut line, open at the top, where it runs on into the sleeve's own
+kind = "path"
+box = [300, 480]
+stroke = "line"
+stroke_width = 6
+fill = false
+cap = "butt"
+at = [0, 0]
+size = [300, 480]
+
+[template.roll]            # the roll's fold, one detail line across the sleeve above its end
 kind = "line"
 stroke = "line"
-stroke_width = 36
-core_width = 24
-core = "$shirt"
-cap = "round"
+stroke_width = "detail"
+cap = "butt"
 
 [template.trouser-cut]     # a leg in its trousers, a tube in two shapes so the knee shows no line at rest: the
 kind = "line"              # cut line of a thigh and of its shin first, round at both ends,
@@ -335,8 +351,9 @@ stroke_width = "detail"
 at = [0, 56]
 size = [20, 18]
 
-# ---- the forearms bare, each with its rolled cuff at the elbow, and the hands, in front of the shirt; each
-# forearm's round end overlaps its upper arm's at the elbow
+# ---- the forearms bare, and the hands, in front of the shirt; each forearm's round end overlaps its upper arm's
+# at the elbow, and the rolled cuff, which rides with the upper arm, is the sleeve's end drawn over it with one
+# fold line, so the arm is one limb of one width and a bend turns the forearm under the cuff
 
 [[shape]]
 like = "forearm"
@@ -349,9 +366,21 @@ edge = true
 [[shape]]
 like = "cuff"
 id = "cuff-left"
-in = "forearm-left"
-from = [-56, 6]
-to = [-56, 16]
+in = "arm-left"
+d = "M 84 233 V 248 A 10 10 0 0 0 104 248 V 233 Z"
+
+[[shape]]
+like = "cuff-cut"
+id = "cuff-left-cut"
+in = "arm-left"
+d = "M 81 233 V 248 A 13 13 0 0 0 107 248 V 233"
+
+[[shape]]
+like = "roll"
+id = "roll-left"
+in = "arm-left"
+from = [-66, 8]
+to = [-46, 8]
 
 [[shape]]
 kind = "disc"
@@ -374,9 +403,21 @@ edge = true
 [[shape]]
 like = "cuff"
 id = "cuff-right"
-in = "forearm-right"
-from = [56, 6]
-to = [56, 16]
+in = "arm-right"
+d = "M 196 233 V 248 A 10 10 0 0 0 216 248 V 233 Z"
+
+[[shape]]
+like = "cuff-cut"
+id = "cuff-right-cut"
+in = "arm-right"
+d = "M 193 233 V 248 A 13 13 0 0 0 219 248 V 233"
+
+[[shape]]
+like = "roll"
+id = "roll-right"
+in = "arm-right"
+from = [46, 8]
+to = [66, 8]
 
 [[shape]]
 kind = "disc"

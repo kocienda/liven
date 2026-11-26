@@ -9,6 +9,7 @@
 # Its skin, wherever it shows, is the `skin` param: the style's `skin`, or `skin-gray` or `skin-yellow` by a use's
 # `with`, never a flesh color.
 about = "a standing young woman in the Neomod manner: a yellow sweater with a lit pendant, slim navy trousers, a maroon ponytail, a hand on the hip"
+category = "people"
 label = "gal"
 height = 240
 lines = "scale"

@@ -1,4 +1,5 @@
 about = "a padlock in the Default manner: a steel shackle over a graphite body, and a green keyhole"
+category = "things"
 label = "lock"
 height = 240
 lines = "scale"            # no line to follow, but a rect's radius follows the scale only with this

@@ -1,4 +1,5 @@
 about = "an arrow in the Tooled manner, pointing right: its bare silhouette with marks struck along the shaft; a use tilts it to point elsewhere, and `paint` paints it"
+category = "signs"
 label = "arrow"
 height = 194               # its own px that stand for the 240 px box every cast shares
 drawn = 240                # the height a use is drawn at when it gives no size

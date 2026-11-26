@@ -6,6 +6,7 @@
 # hand's socket at (±72, 96), and its rest `tilt` hangs it twelve degrees out; the hips at (±30, 66), the knees at
 # (±30, 90), the ankles at (±30, 108). `walk` steps toward the right.
 about = "a robot in the Neomod manner: a cream helmet with two lit lamps for eyes in a navy visor, a blue coverall with a number plate and steel arms"
+category = "tech"
 label = "robot"
 height = 240
 lines = "scale"

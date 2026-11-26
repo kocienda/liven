@@ -10,6 +10,7 @@
 # Its skin, wherever it shows, is the `skin` param: the style's `skin`, or `skin-gray` or `skin-yellow` by a use's
 # `with`, never a flesh color.
 about = "a standing boy in the Neomod manner: the shared head on a small body, a blue tee with a lit toy badge, navy shorts, brass hair, hands on the hips"
+category = "people"
 label = "boy"
 height = 240
 lines = "scale"

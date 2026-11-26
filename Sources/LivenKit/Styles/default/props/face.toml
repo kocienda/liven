@@ -1,4 +1,5 @@
 about = "a face in the Default manner: the manner's emoji, a round in its paint with graphite dot eyes, short pill brows, one up, and a pill mouth; `paint` paints the round"
+category = "signs"
 label = "face"
 height = 240
 lines = "scale"            # no line to follow, but a rect's radius follows the scale only with this

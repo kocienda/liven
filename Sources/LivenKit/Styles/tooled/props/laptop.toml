@@ -1,4 +1,5 @@
 about = "a laptop in the Tooled manner: seen from the front, a bare lid with a thin even bezel round a cobalt screen with the compass star on it, over a bare base drawn in perspective with a coal keyboard of struck keys, a walnut trackpad and a walnut lip"
+category = "tech"
 label = "laptop"
 height = 290               # its own px that stand for the 240 px box every cast shares
 drawn = 240                # the height a use is drawn at when it gives no size

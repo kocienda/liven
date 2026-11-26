@@ -7,6 +7,9 @@
 // holds no state of its own: what it shows is what the folders hold, read again whenever one of them changes, so a
 // file a person or a model adds appears. With no library folder chosen, Shared says so beside a Choose… button.
 //
+// At its head are a search box and the arrangement's control (`CastListing`): each part's members by name in one
+// run, or under a head for each category, and in either less those the search leaves out as it is typed.
+//
 // An image dropped on a part joins it, copied into that part's `pictures/`, and a font file into its `fonts/`. A
 // font's picture is its name in its own face. A member's menu inserts it in the scene,
 // edits its note, and for one of This Scene copies it to Shared or updates it from there, asking before replacing a
@@ -57,6 +60,11 @@ final class LibraryPanel: NSView {
     private let scroll = NSScrollView()
     private let column = FlippedView()
     private let sections = NSStackView()
+    /// The search box and the arrangement's control, at the panel's head above what scrolls.
+    private let search = NSSearchField()
+    private let arrange = NSSegmentedControl()
+    /// The parts as last read from their folders, which a search and the arrangement lay out again without reading.
+    private var read: [(part: Part, members: [CastListing.Listed])] = []
     private var scene: URL?
     private var style: String?
     /// The library as last listed, to tell when the setting has moved.
@@ -86,8 +94,36 @@ final class LibraryPanel: NSView {
         scroll.autohidesScrollers = true
         for v in [scroll, column, sections] as [NSView] { v.translatesAutoresizingMaskIntoConstraints = false }
         addSubview(scroll)
+        search.placeholderString = "Search"
+        search.controlSize = .small
+        search.font = .systemFont(ofSize: NSFont.systemFontSize(for: .small))
+        search.sendsSearchStringImmediately = true
+        search.sendsWholeSearchString = false
+        search.target = self
+        search.action = #selector(searched(_:))
+        search.setAccessibilityLabel("Search Cast")
+        arrange.segmentCount = CastListing.Arrangement.allCases.count
+        arrange.trackingMode = .selectOne
+        arrange.controlSize = .small
+        arrange.segmentStyle = .rounded
+        for (i, arrangement) in CastListing.Arrangement.allCases.enumerated() {
+            arrange.setImage(NSImage(systemSymbolName: arrangement == .name ? "textformat.abc" : "square.grid.2x2", accessibilityDescription: arrangement.title), forSegment: i)
+            arrange.setToolTip(arrangement.title, forSegment: i)
+        }
+        arrange.selectedSegment = CastListing.Arrangement.allCases.firstIndex(of: CastListing.arrangement) ?? 0
+        arrange.target = self
+        arrange.action = #selector(arranged(_:))
+        arrange.setAccessibilityLabel("Arrange Cast")
+        arrange.setContentHuggingPriority(.required, for: .horizontal)
+        let head = NSStackView(views: [search, arrange])
+        head.spacing = 6
+        head.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(head)
         NSLayoutConstraint.activate([
-            scroll.topAnchor.constraint(equalTo: topAnchor),
+            head.topAnchor.constraint(equalTo: topAnchor, constant: 8),
+            head.leadingAnchor.constraint(equalTo: leadingAnchor, constant: Self.margin),
+            head.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -Self.margin),
+            scroll.topAnchor.constraint(equalTo: head.bottomAnchor, constant: 6),
             scroll.leadingAnchor.constraint(equalTo: leadingAnchor),
             scroll.trailingAnchor.constraint(equalTo: trailingAnchor),
             scroll.bottomAnchor.constraint(equalTo: bottomAnchor),
@@ -131,41 +167,79 @@ final class LibraryPanel: NSView {
 
     // MARK: listing
 
-    /// Reads the folders and builds the two parts from what they hold.
+    /// Reads the folders, and lays the parts out from what they hold.
     private func list() {
         library = Settings().library
         listed = true
-        wells = [:]
-        parts = []
-        sections.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        read = []
         var files: [URL] = []
 
         if let scene {
             let members = Cast.members(of: scene)
             files += members.flatMap(Self.files)
-            add(part(.scene, [withNewProp(.scene), grid(members.map { item($0, .scene) },
-                                                           none: "Nothing beside this scene yet. Drop an image here to add a picture, or a font file to add a font.")]))
+            read.append((.scene, CastListing.read(members)))
         }
         if let library {
             let members = library.members
             files += members.flatMap(Self.files)
-            add(part(.shared, [withNewProp(.shared), grid(members.map { item($0, .shared) },
-                                                             none: "Nothing shared yet. Drop an image or a font file here, or add a member of This Scene from its menu.")]),
-                above: 10)
-        } else {
-            let choose = NSButton(title: "Choose…", target: nil, action: #selector(AppDelegate.chooseLibraryFolder(_:)))
-            add(part(.shared, [head(Part.shared.title),
-                               note("No library folder is chosen. A library holds the props, pictures and fonts every scene can use.", width: Self.width), choose]),
-                above: 10)
+            read.append((.shared, CastListing.read(members)))
         }
         let builtIns = Cast.builtIns(besides: scene, styles: Settings().stylesFolder)
-        if !builtIns.isEmpty {
-            add(part(.builtIn, [head(Part.builtIn.title), grid(builtIns.map { item($0, .builtIn) }, none: "")]), above: 10)
-        }
+        if !builtIns.isEmpty { read.append((.builtIn, CastListing.read(builtIns))) }
+        layOut()
 
         let folders = library?.watched(scene: scene) ?? scene.map { [Library.propsFolder(of: $0), Cast.picturesFolder(of: $0), Cast.fontsFolder(of: $0)] } ?? []
         let watched = folders + files
         if let watcher { watcher.watch(watched) } else { watcher = PathWatcher(watched) { [weak self] in self?.filesChanged() } }
+    }
+
+    /// Builds the parts from what was last read: each part's members in the arrangement chosen, less those the
+    /// search leaves out. While a search is typed, a part with no member left is not shown, and one line says so
+    /// where none of them has any.
+    private func layOut() {
+        wells = [:]
+        parts = []
+        sections.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        let typed = search.stringValue.trimmingCharacters(in: .whitespaces)
+        let arrangement = CastListing.arrangement
+        for (part, members) in read {
+            let groups = CastListing.groups(members, arrangement: arrangement, search: typed)
+            if groups.isEmpty, !typed.isEmpty { continue }
+            let none = part == .scene ? "Nothing beside this scene yet. Drop an image here to add a picture, or a font file to add a font."
+                : "Nothing shared yet. Drop an image or a font file here, or add a member of This Scene from its menu."
+            var views: [NSView] = [part == .builtIn ? head(part.title) : withNewProp(part)]
+            if groups.isEmpty { views.append(note(none, width: Self.width)) }
+            for group in groups {
+                if let title = group.title { views.append(subhead(title)) }
+                views.append(grid(group.members.map { item($0, part) }, none: none))
+            }
+            add(self.part(part, views), above: 10)
+        }
+        if library == nil, typed.isEmpty {
+            let choose = NSButton(title: "Choose…", target: nil, action: #selector(AppDelegate.chooseLibraryFolder(_:)))
+            let shared = self.part(.shared, [head(Part.shared.title),
+                                             note("No library folder is chosen. A library holds the props, pictures and fonts every scene can use.", width: Self.width), choose])
+            // Shared stands under This Scene, above Built In.
+            let at = sections.arrangedSubviews.count - (read.contains { $0.part == .builtIn } ? 1 : 0)
+            sections.insertArrangedSubview(shared, at: max(0, at))
+            sections.setCustomSpacing(10, after: shared)
+        }
+        if sections.arrangedSubviews.isEmpty { add(note("No member of the cast matches “\(typed)”.", width: Self.width)) }
+    }
+
+    /// What is typed in the search box: the parts laid out again, from the top.
+    @objc private func searched(_ sender: NSSearchField) {
+        layOut()
+        scroll.contentView.scroll(to: .zero)
+        scroll.reflectScrolledClipView(scroll.contentView)
+    }
+
+    /// The arrangement chosen: kept, and the parts laid out again.
+    @objc private func arranged(_ sender: NSSegmentedControl) {
+        let all = CastListing.Arrangement.allCases
+        guard all.indices.contains(sender.selectedSegment) else { return }
+        CastListing.arrangement = all[sender.selectedSegment]
+        layOut()
     }
 
     /// The files a member is read from: itself, and a picture's note file where it has one.
@@ -200,6 +274,14 @@ final class LibraryPanel: NSView {
     private func head(_ title: String) -> NSTextField {
         let l = NSTextField(labelWithString: title)
         l.font = .systemFont(ofSize: NSFont.systemFontSize(for: .small), weight: .semibold)
+        return l
+    }
+
+    /// A group's head within a part: its category's title.
+    private func subhead(_ title: String) -> NSTextField {
+        let l = NSTextField(labelWithString: title)
+        l.font = .systemFont(ofSize: NSFont.systemFontSize(for: .mini), weight: .medium)
+        l.textColor = .secondaryLabelColor
         return l
     }
 
@@ -255,8 +337,8 @@ final class LibraryPanel: NSView {
         return rows
     }
 
-    private func item(_ member: CastMember, _ part: Part) -> LibraryItemView {
-        let view = LibraryItemView(member: member, part: part)
+    private func item(_ listed: CastListing.Listed, _ part: Part) -> LibraryItemView {
+        let view = LibraryItemView(member: listed.member, note: listed.note, part: part)
         view.onMenu = { [weak self] item in self?.menu(for: item) }
         view.onOpen = { [weak self] item in
             switch (item.member.kind, item.part) {
@@ -620,11 +702,10 @@ final class LibraryItemView: NSView, NSDraggingSource {
 
     private let well = PictureWell()
 
-    init(member: CastMember, part: LibraryPanel.Part) {
+    init(member: CastMember, note: String?, part: LibraryPanel.Part) {
         self.member = member
         self.part = part
         super.init(frame: .zero)
-        let note = member.note
         let label = NSTextField(labelWithString: member.name)
         label.font = .systemFont(ofSize: NSFont.systemFontSize(for: .mini))
         label.alignment = .center

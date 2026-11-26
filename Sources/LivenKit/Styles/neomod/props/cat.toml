@@ -7,6 +7,7 @@
 # The head turns at its neck on the shoulders, the eyes are a part of their own, which `blink` closes, lamps and
 # all, and the tail turns at its root under the haunch.
 about = "a seated cat in the Neomod manner: its head turned to us, a black body, two lit green eyes, cream brows, a curled tail"
+category = "animals"
 label = "cat"
 height = 240
 lines = "scale"

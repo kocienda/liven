@@ -1,4 +1,5 @@
 about = "a heart in the Default manner: an emoji, a red square turned on its point with a round on each upper side, one piece; `paint` paints it"
+category = "signs"
 label = "heart"
 height = 240
 lines = "scale"            # no line to follow, but a rect's radius follows the scale only with this

@@ -1,4 +1,5 @@
 about = "a check in the Default manner: the sign for yes, two green pills meeting at a round end on a graphite round; `paint` paints the pills"
+category = "signs"
 label = "check"
 height = 240
 lines = "scale"            # no line to follow, but a rect's radius follows the scale only with this

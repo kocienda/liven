@@ -1,6 +1,6 @@
 # The elder in Neomod: an older person at the grandparents' level who reads as neither a man nor a woman, on the
 # dude's body and head. A green knit sweater cut wide at the shoulder with one navy diamond knitted into its
-# chest, a cream shirt's edge at its round neck, navy trousers and black shoes, short cream hair, steel brows and
+# chest, a cream shirt's edge at its round neck, navy trousers and black shoes, short cream hair, cream brows and
 # square black spectacles over the shared face. Its lit part is an amber lamp at the diamond's middle. It stands
 # with the right hand on the hip, a brass walking stick with a black tip in the left, the head tipped.
 #
@@ -11,6 +11,7 @@
 # Its skin, wherever it shows, is the `skin` param: the style's `skin`, or `skin-gray` or `skin-yellow` by a use's
 # `with`, never a flesh color.
 about = "a standing older person in the Neomod manner: a green knit sweater with a lit navy diamond, short cream hair, spectacles, a walking stick"
+category = "people"
 label = "elder"
 height = 240
 lines = "scale"
@@ -315,7 +316,7 @@ like = "lamp"
 at = [-28, 6]
 size = 12
 
-# ---- the head: the shared face, short cream hair, steel brows, square spectacles
+# ---- the head: the shared face, short cream hair, cream brows, square spectacles
 
 [[shape]]
 id = "neck"
@@ -373,7 +374,7 @@ id = "brows"
 like = "cut"
 in = "head"
 d = "M 101 32 L 115 31 L 115 28 L 101 29 Z M 125 28 L 139 25 L 139 22 L 125 25 Z"
-color = "steel"
+color = "cream"
 
 [[shape]]
 id = "mouth"

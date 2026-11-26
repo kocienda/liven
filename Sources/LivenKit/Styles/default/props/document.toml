@@ -1,4 +1,5 @@
 about = "a document in the Default manner: a paper sheet with a steel corner folded, three graphite lines and a blue seal"
+category = "things"
 label = "document"
 height = 240
 lines = "scale"            # no line to follow, but a rect's radius follows the scale only with this

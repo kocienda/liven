@@ -1,4 +1,5 @@
 about = "a standing older person in the Tooled manner: short white hair, spectacles, a deadpan face with a smirk, a knit sweater and trousers, a walking stick in its left hand; rigged to wave, set its hands on its hips, nod, blink and walk, with sockets at its hands"
+category = "people"
 label = "elder"
 height = 450               # its own px that stand for the 240 px box every cast shares
 drawn = 240                # the height a use is drawn at when it gives no size
