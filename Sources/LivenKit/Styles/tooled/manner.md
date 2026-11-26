@@ -2,7 +2,7 @@
 
 Tooled is how Liven draws its own things. It is a riff on tooled leather from the 1970s: a mood, never a copy. It is meant to be simple for simple things, iconic when it needs to be, and able to carry detail, such as a portrait, without changing its rules.
 
-Tooled is in the product as the style folder `tooled/` the engine carries (`docs/liven.md`, "Style folders"): its one look `tooled`, this text as its `manner.md`, and in its `props/` the manner's first cast, the built-in props (`docs/liven.md`, "Props"): `document`, `folder`, `clock`, `lock`, the fifteen people (`boy`, `girl`, `kid`, `dude`, `gal`, `adult`, `gent`, `lady`, `relative`, `grandpa`, `grandma`, `elder`, `neighbor-man`, `neighbor-woman` and `neighbor`), `rooster`, `dog`, `cat`, `flamingo`, `laptop`, `code`, `robot`, `chip`, `arrow`, `check`, `cross`, `heart` and `face`, each with its full, small and mark forms, and each rigged to the cast's table in `docs/liven.md` ("Rigging a member"), the same names as Default's drawing of it. A new drawing is written as they are, and the assistant is sent this text for a scene in Tooled; a scene whose style has no manner of its own is sent Default's. The drawings the manner was settled on are kept as reference in `spikes/drawing-manner/carved/`: `sheet.liven` (eight everyday things), `portraits.liven` (three likenesses), `wobble.liven` (a bubble the style's wobble redraws in motion, beside one kept true), the sheets under `tries/` (animals, people, things at work, a morning scene) and `tries/small.liven`, the size study. Nothing in Liven reads from the spike; the rules are all here, and the spike may go.
+Tooled is in the product as the style folder `tooled/` the engine carries (`docs/liven.md`, "Style folders"): its one look `tooled`, this text as its `manner.md`, and in its `props/` the manner's first cast, the built-in cast members (`docs/liven.md`, "Cast members"): `document`, `folder`, `clock`, `lock`, the fifteen people (`boy`, `girl`, `kid`, `dude`, `gal`, `adult`, `gent`, `lady`, `relative`, `grandpa`, `grandma`, `elder`, `neighbor-man`, `neighbor-woman` and `neighbor`), `rooster`, `dog`, `cat`, `flamingo`, `laptop`, `code`, `robot`, `chip`, `arrow`, `check`, `cross`, `heart` and `face`, each with its full, small and mark forms, and each rigged to the cast's table in `docs/liven.md` ("Rigging a member"), the same names as Default's drawing of it. A new drawing is written as they are, and the assistant is sent this text for a scene in Tooled; a scene whose style has no manner of its own is sent Default's. The drawings the manner was settled on are kept as reference in `spikes/drawing-manner/carved/`: `sheet.liven` (eight everyday things), `portraits.liven` (three likenesses), `wobble.liven` (a bubble the style's wobble redraws in motion, beside one kept true), the sheets under `tries/` (animals, people, things at work, a morning scene) and `tries/small.liven`, the size study. Nothing in Liven reads from the spike; the rules are all here, and the spike may go.
 
 ## The rules
 
@@ -34,7 +34,7 @@ Tooled is in the product as the style folder `tooled/` the engine carries (`docs
 | `coal` | `#1e1914` | paint; the darkest cloth, below the ground. Lines on it are scratched in `cream` |
 | `skin-gray` | `#9ca5b1` | a person's skin in gray, Default's `steel` |
 | `skin-yellow` | `#f0b43a` | a person's skin in yellow, an emoji's with no skin tone, deeper than `sun` so a sun cowlick reads on a face |
-| `skin` | `#f0b43a` | the skin a person takes unless a use says otherwise: the yellow |
+| `skin` | `#f0b43a` | the skin a person takes unless a sprite says otherwise: the yellow |
 
 ## One ground
 
@@ -46,7 +46,7 @@ Tooled has no twin, so there is nothing to switch to. A scene that names `tooled
 
 Tooled was settled large, at about 240 px and up with the 6 px line, and large is its first register. Most Liven graphics are bold and illustrative, a few on screen at a time, so a member's large form is the one that must be excellent, and it is drawn and approved first. Small forms serve it and never set its limits.
 
-- **A member has up to three forms.** *Full* is the large drawing; used smaller it sheds its marks, stitches and scratches, and serves down to about 96 px. *Small* is a separate drawing for about 32 to 72 px. *Mark* is a separate drawing for about 24 px. One drawing cannot shed its way to 48 px, because the proportions change there; shrinking the large drawing is never the answer, and each form is drawn in its own pixels. The three are one prop file: its own `[[shape]]` is the full form, at the file's `height` with `lines = "scale"`, the `height` the pixels of its own space that stand for the 240 px box every cast shares and `drawn = 240` the height a use with no `size` is drawn at, so a member is the size its Default and Neomod namesakes are, and `[form.small]` and `[form.mark]` each give their `height`, the height a use is `under` when it takes them, and their own shapes. A use asks for its height with `size`, and the engine picks the form and sheds what each shape's `shed_below` leaves out (`docs/liven.md`, "A prop's sizes").
+- **A member has up to three forms.** *Full* is the large drawing; used smaller it sheds its marks, stitches and scratches, and serves down to about 96 px. *Small* is a separate drawing for about 32 to 72 px. *Mark* is a separate drawing for about 24 px. One drawing cannot shed its way to 48 px, because the proportions change there; shrinking the large drawing is never the answer, and each form is drawn in its own pixels. The three are one cast member's file: its own `[[shape]]` is the full form, at the file's `height` with `lines = "scale"`, the `height` the pixels of its own space that stand for the 240 px box every cast shares and `drawn = 240` the height a sprite with no `size` is drawn at, so a member is the size its Default and Neomod namesakes are, and `[form.small]` and `[form.mark]` each give their `height`, the height a sprite is `under` when it takes them, and their own shapes. A sprite asks for its height with `size`, and the engine picks the form and sheds what each shape's `shed_below` leaves out (`docs/liven.md`, "A cast member's sizes").
 - **The line and the edge thin by size**, faster than the thing does, so a small form's line is near the proportion the large form's is: the edge a little over half the line and offset by about half of it. These are the built-in `[drawing]` values a shape with `stroke_width = "line"` and `edge = true` is drawn at:
 
 | | Large | 96 px | 48 px | 24 px |
@@ -68,7 +68,7 @@ Tooled was settled large, at about 240 px and up with the 6 px line, and large i
 
 ## Wobble
 
-In the engine as the style's `[drawing] wobble` (`docs/liven.md`, "A style"), 3 in `tooled` and 0 elsewhere; `wobble = false` on a shape, a group or a prop's use keeps that thing true.
+In the engine as the style's `[drawing] wobble` (`docs/liven.md`, "A style"), 3 in `tooled` and 0 elsewhere; `wobble = false` on a shape, a group or a sprite keeps that thing true.
 
 - It is one value of the style, the outline's displacement in pixels, so a whole look has one hand. 3 is the value drawn.
 - It is zero for a thing at rest and rises with how fast the thing is moving, turning or scaling, so a `fly`, a wiggle or any accent gets it without asking.
@@ -108,7 +108,7 @@ From the second set of references (a chief, Lincoln in profile, Paul Bunyan, a b
 - **A leaf has a rib and barbs.** Grass is a tuft of three blades fanned from a point, never a lone tick.
 - **A thin part is a tube.** A leg, a neck or a stem too thin for an outline is one wide cut line with a narrower line of paint down its middle, as the flamingo's neck and legs are: one shape, its `stroke` the `line` and its `core` the paint, `core_width` wide. A bare cut line would vanish on the dark ground.
 - **People differ by hair, clothes and stance, not by face.** The cast's fifteen people, five pairs of a man and a woman (the `boy` and `girl`, the `dude` and `gal`, the `gent` and `lady`, the `grandpa` and `grandma`, the `neighbor-man` and `neighbor-woman`) and five drawn as neither, one at each age, with no beard, dress or skirt (the `kid` in a `leaf` hoodie, the `adult` in a `cobalt` pullover and `cream` trousers, the `relative` in a `walnut` overcoat and a `barn` scarf, the `elder` in a `barn` sweater with spectacles and a stick, the `neighbor` in `leaf` overalls and a `barn` cap), share one head and one deadpan face; a moustache, a beard, spectacles, freckles, a cowlick, pigtails, a ponytail, a bun or curls is added on top. The dude is a man in a `barn` jacket cut long, a `cream` shirt's V, a `coal` tie and slacks.
-- **Skin is yellow or gray, and a use chooses.** No person has a flesh color, and no person's skin is bare `hide`. Every person takes its skin through its `skin` param, `skin = "skin"` in `[params]`, and paints its face, ears, neck, hands, bare legs and the core of a bare arm's tube `$skin`. The palette's `skin` is the yellow, `skin-yellow`; a use asks for the gray with `with = { skin = "skin-gray" }`, and a scene changes all its people at once by setting `skin` in its `[style]` overrides. The three roles are laid under every style, so a person loads in any look.
+- **Skin is yellow or gray, and a sprite chooses.** No person has a flesh color, and no person's skin is bare `hide`. Every person takes its skin through its `skin` param, `skin = "skin"` in `[params]`, and paints its face, ears, neck, hands, bare legs and the core of a bare arm's tube `$skin`. The palette's `skin` is the yellow, `skin-yellow`; a sprite asks for the gray with `with = { skin = "skin-gray" }`, and a scene changes all its people at once by setting `skin` in its `[style]` overrides. The three roles are laid under every style, so a person loads in any look.
 - **A profile is a likeness too.** Lincoln is drawn side-on, by his brow, nose, chin beard and hat.
 - **A name may run beside its thing**, down the side or along a curve, as well as under it.
 
@@ -135,18 +135,18 @@ From the built-ins `arrow`, `check`, `cross`, `heart` and `face`, which are the 
 
 - **A sign is one silhouette with the light edge.** An arrow is its bare shape, marks struck along the shaft, pointing right and tilted by the scene that uses it. A check and a cross are tubes, a cut line with paint down its middle, leaf for yes and barn for no, set in a bare ring, which is the frame a sign stands in.
 - **An emoji is a thing, not a glyph.** A heart is a painted heart with a bare highlight and marks down one lobe. A face is the deadpan face on a sun disc, with bare eyes under their lids, one brow up and the mouth turned at one end. Nothing in Tooled grins, winks or weeps: a feeling is said by the brows, the lids and the mouth's one turned end.
-- **Each takes its paint through `paint`**, so a scene writes `with = { paint = "cobalt" }` rather than a new prop. A new sign is made the same way: one silhouette, one bare part, one paint, a ring where it is a sign, and its small and mark forms drawn in their own pixels.
+- **Each takes its paint through `paint`**, so a scene writes `with = { paint = "cobalt" }` rather than a new cast member. A new sign is made the same way: one silhouette, one bare part, one paint, a ring where it is a sign, and its small and mark forms drawn in their own pixels.
 
 ## Rigging
 
-A member that moves is rigged in its prop file: its parts, `[group.<name>]` each with the `joint` it turns about, its poses, its gestures and its slots (`docs/liven.md`, "Rigging a member"). A rigged member is drawn to these rules:
+A member that moves is rigged in its file: its parts, `[group.<name>]` each with the `joint` it turns about, its poses, its gestures and its slots (`docs/liven.md`, "Rigging a member"). A rigged member is drawn to these rules:
 
 1. **Each part that moves is its own shape or group**, never one path with another. An arm that waves is not a subpath of the shirt.
 2. **A limb is a tube with round caps, or a part that overlaps its neighbor at a round joint**, so a turn opens no gap. The overlap is a rule of draw order as much as of shape: a sleeve starts under the shirt and a leg under the shorts, and a forearm's round end lies over its sleeve's at the elbow.
 3. **A face's brows, lids and mouth are single paths**, each with an `id`, so a pose morphs them by `d`.
 4. **A part seen hinged from the front is drawn foreshortened.** A lid or a flap that folds toward us is drawn with few lines running across the fold, so a two-number `scale` squashes it cleanly, or its outline is morphed by `d`.
 5. **The light edge is drawn per part**, before the part's first shape, so each part that carries one is drawn on what lies behind it, never flush with it: a raised forearm's edge lands on the shirt, which parts the two.
-6. **The full form is rigged; the small and mark forms rest.** A use drawn small keeps its parts' names, so a scene's gos and plays still name them, and moves nothing.
+6. **The full form is rigged; the small and mark forms rest.** A sprite drawn small keeps its parts' names, so a scene's gos and plays still name them, and moves nothing.
 7. **A limb bends wherever a real one does.** A person's arm is an upper arm at the shoulder, a forearm at the elbow and a hand at the wrist; its leg is a thigh at the hip, a shin at the knee and a foot at the ankle, the shoe the foot's. An animal's leg is a thigh at the hip and a shin at the joint mid-leg, which holds the paw or the toes. A member is never given a limb in one stiff piece.
 8. **`walk` is one stride.** A leg goes back planted with its foot level, and comes forward with its knee bent, the other leg half a stride behind. A person steps toward the right and an animal the way it faces; an arm that rests on a hip or holds a thing does not swing.
 
@@ -161,4 +161,4 @@ A member that moves is rigged in its prop file: its parts, `[group.<name>]` each
 
 ## Known gaps in the engine
 
-None is known. A gap found later is listed here. Tooled, like any style folder, asks only for what a style file, a prop and the engine's drawing keys can say; a way of drawing the engine lacks needs adding to the engine before a manner can use it.
+None is known. A gap found later is listed here. Tooled, like any style folder, asks only for what a style file, a cast member and the engine's drawing keys can say; a way of drawing the engine lacks needs adding to the engine before a manner can use it.

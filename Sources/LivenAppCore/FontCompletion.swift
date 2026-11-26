@@ -25,9 +25,9 @@ public final class FontCompletion: UnderlingCompletionProvider {
     /// The heading a place's faces are listed under.
     public static func section(_ place: FontCatalog.Place) -> String {
         switch place {
-        case .scene: return CastList.Entry.Part.scene.rawValue
-        case .library: return CastList.Entry.Part.shared.rawValue
-        case .builtIn: return "Built In"
+        case .scene: return Cast.internalPart
+        case .library: return Cast.externalPart
+        case .builtIn: return Cast.builtInPart
         case .mac: return "On This Mac"
         }
     }

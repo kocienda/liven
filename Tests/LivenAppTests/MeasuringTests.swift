@@ -164,7 +164,7 @@ final class MeasuringTests: XCTestCase {
         XCTAssertEqual([r.x, r.y], [10, 20])
         var file = try SceneFile(text: given)
         XCTAssertThrowsError(try Measuring.set(.x, to: 1, of: "shape[3]", in: try layout(given)).make(&file)) { error in
-            XCTAssertEqual("\(error)", "`shape[3]` stands at the end of a move its template gives: the canvas writes the shape, not the template")
+            XCTAssertEqual("\(error)", "`shape[3]` stands at the end of a move its template gives: the Stage writes the shape, not the template")
         }
     }
 

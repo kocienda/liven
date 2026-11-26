@@ -58,7 +58,7 @@ public struct PropSaving {
     public static func name(_ typed: String) throws -> String {
         let name = typed.trimmingCharacters(in: .whitespaces)
         guard !name.isEmpty, !name.contains("."), !name.contains("/") else {
-            throw Refusal(message: "A prop's name is its file's name without `.toml`: some letters, with no dot and no slash.")
+            throw Refusal(message: "A cast member's name is its file's name without `.toml`: some letters, with no dot and no slash.")
         }
         return name
     }
@@ -91,20 +91,20 @@ public struct PropSaving {
             } else if a.steps.count == 2, case .key("group") = a.steps[0], case .key(let g) = a.steps[1], groups[g] != nil, group == nil {
                 group = g
             } else {
-                throw Refusal(message: "A prop is saved from shapes that are in no group, or from one group by itself.")
+                throw Refusal(message: "A cast member is saved from shapes that are in no group, or from one group by itself.")
             }
         }
         var members: [Int]
         if let group {
-            guard picked.isEmpty else { throw Refusal(message: "A prop is saved from shapes that are in no group, or from one group by itself.") }
+            guard picked.isEmpty else { throw Refusal(message: "A cast member is saved from shapes that are in no group, or from one group by itself.") }
             if groups.contains(where: { ($0.value as? [String: Any])?["in"] as? String == group }) {
-                throw Refusal(message: "The group `\(group)` has a group inside it, and a prop file holds no group.")
+                throw Refusal(message: "The group `\(group)` has a group inside it, and a cast member's file holds no group.")
             }
             members = shapes.indices.filter { merged($0)["in"] as? String == group }
             guard !members.isEmpty else { throw Refusal(message: "The group `\(group)` has no shapes to save.") }
         } else {
             members = picked.sorted()
-            guard !members.isEmpty else { throw Refusal(message: "Nothing is selected to save as a prop.") }
+            guard !members.isEmpty else { throw Refusal(message: "Nothing is selected to save as a cast member.") }
             if let i = members.first(where: { merged($0)["in"] != nil }) {
                 throw Refusal(message: "`\(address(i))` is in the group `\(merged(i)["in"] as? String ?? "")`. Select the group to save it whole.")
             }
@@ -120,9 +120,9 @@ public struct PropSaving {
         var ids: [String] = []
         for i in members {
             let shape = merged(i)
-            if shape["prop"] != nil { throw Refusal(message: "`\(address(i))` is a prop's use, and a prop file holds no prop.") }
-            if shape["tuck"] != nil { throw Refusal(message: "`\(address(i))` has a `tuck`, which goes to a cell of the scene's picture and cannot be in a prop.") }
-            if let text = dollar(shape) { throw Refusal(message: "`\(address(i))` says \"\(text)\", and in a prop a `$` before a letter names a param.") }
+            if shape["prop"] != nil { throw Refusal(message: "`\(address(i))` is a sprite of a cast member, and a cast member's file holds no other.") }
+            if shape["tuck"] != nil { throw Refusal(message: "`\(address(i))` has a `tuck`, which goes to a cell of the scene's picture and cannot be in a cast member.") }
+            if let text = dollar(shape) { throw Refusal(message: "`\(address(i))` says \"\(text)\", and in a cast member a `$` before a letter names a param.") }
             if let id = shape["id"] as? String { ids.append(id) }
         }
         func placed(_ on: Any?) -> String? {
@@ -130,10 +130,10 @@ public struct PropSaving {
             return ids.first { on == $0 || on.hasPrefix($0 + ".") }
         }
         for i in shapes.indices where !members.contains(i) {
-            if let id = placed(merged(i)["on"]) { throw Refusal(message: "`\(address(i))` is placed on `\(id)`, which is not selected with it, and a prop's shape has no `id` to be placed on.") }
+            if let id = placed(merged(i)["on"]) { throw Refusal(message: "`\(address(i))` is placed on `\(id)`, which is not selected with it, and a cast member's shape has no `id` to be placed on.") }
         }
         for g in groups.keys.sorted() {
-            if let id = placed((groups[g] as? [String: Any])?["on"]) { throw Refusal(message: "The group `\(g)` is placed on `\(id)`, and a prop's shape has no `id` to be placed on.") }
+            if let id = placed((groups[g] as? [String: Any])?["on"]) { throw Refusal(message: "The group `\(g)` is placed on `\(id)`, and a cast member's shape has no `id` to be placed on.") }
         }
 
         // The prop's origin, for loose shapes: the center of their box at rest, in whole pixels.
@@ -188,7 +188,7 @@ public struct PropSaving {
         named.sort()
         for b in named {
             guard let first = b.first, first == "_" || (first.isASCII && first.isLetter), b.allSatisfy({ $0 == "_" || ($0.isASCII && ($0.isLetter || $0.isNumber)) }) else {
-                throw Refusal(message: "The beat `\(b)` cannot be a param's name, which is letters, digits and `_`. Rename the beat first.")
+                throw Refusal(message: "The marker `\(b)` cannot be a param's name, which is letters, digits and `_`. Rename the marker first.")
             }
         }
 
@@ -243,7 +243,7 @@ public struct PropSaving {
             try rewrite(shapes[i], at: address(k), rest: merged(i)["on"] != nil ? rests[i] : nil)
         }
         // What was written must read as a prop before the scene is told to use it.
-        do { _ = try PropFile(name: name, text: prop.text) } catch { throw Refusal(message: "The selection does not make a prop: \(error)") }
+        do { _ = try PropFile(name: name, text: prop.text) } catch { throw Refusal(message: "The selection does not make a cast member: \(error)") }
 
         // The pictures the saved shapes name beside the scene.
         var paths: [String] = []
@@ -273,7 +273,7 @@ public struct PropSaving {
         let gone = members
         let removed = group
         let made = pairs
-        self.edit = Edit("Save Selection as Prop", needs: selection) { file in
+        self.edit = Edit("Save Selection as Cast Member", needs: selection) { file in
             try file.append(made, to: "shape")
             try file.move(SceneFile.Address([.key("shape"), .index(count)]), to: last + 1)
             if let note { try file.setNote(note, at: SceneFile.Address([.key("shape"), .index(last + 1)])) }
@@ -282,7 +282,7 @@ public struct PropSaving {
         }
         self.use = address(last + 1 - members.count)
         self.notice = last - members.min()! + 1 == members.count ? nil
-            : "Shapes that are not in the prop stood between its shapes, so the draw order changed: the prop draws where its last shape did."
+            : "Shapes that are not in the cast member stood between its shapes, so the draw order changed: its sprite draws where its last shape did."
         self.name = name
         self.file = folder.appendingPathComponent("\(name).toml")
         self.text = prop.text

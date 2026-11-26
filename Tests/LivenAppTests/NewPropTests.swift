@@ -54,7 +54,7 @@ final class NewPropTests: XCTestCase {
         XCTAssertEqual(lamp, props.appendingPathComponent("lamp.toml"))
         try Data("label = \"mine\"\n".utf8).write(to: lamp)
         XCTAssertThrowsError(try NewProp.write(named: "lamp", in: props, starter: starter)) { error in
-            XCTAssertEqual("\(error)", "There is a prop named `lamp` there already. Choose another name, or open that one with Edit Prop.")
+            XCTAssertEqual("\(error)", "There is a cast member named `lamp` there already. Choose another name, or open that one with Edit Cast Member.")
         }
         XCTAssertEqual(try String(contentsOf: lamp, encoding: .utf8), "label = \"mine\"\n", "the one there is left as it was")
     }

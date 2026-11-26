@@ -82,8 +82,8 @@ public enum AnthropicAPI {
             "input_schema": [
                 "type": "object",
                 "properties": [
-                    "at": ["type": ["number", "string"], "description": "The moment: a time in seconds, or the name of one of the scene's [beats]."],
-                    "through": ["type": ["number", "string"], "description": "For a strip of moments: the last, a time in seconds or a beat's name, later than `at`."],
+                    "at": ["type": ["number", "string"], "description": "The moment: a time in seconds, or the name of one of the scene's markers, the keys of its `[beats]`."],
+                    "through": ["type": ["number", "string"], "description": "For a strip of moments: the last, a time in seconds or a marker's name, later than `at`."],
                     "count": ["type": "integer", "minimum": 2, "maximum": 24, "description": "For a strip: how many moments, evenly from `at` to `through`; 8 when not given."],
                     "guides": ["type": "boolean", "description": "Draw each path's anchors as dots and its control points as smaller dots on hairlines to their anchors, each move's `along` as a hairline, and the path a thing a `frame` formula or a simulation moves takes over the scene, ticked at each frame, over the frame or each frame of a strip, in a color no style has. False when not given."],
                     "state": ["type": "string", "description": "Draw the scene as it stands in this state, with no timing: every thing at rest with the state's values. `rest` is the scene as written. Give it in place of `at`; not beside `through`."],
@@ -94,7 +94,7 @@ public enum AnthropicAPI {
         ],
         [
             "name": "take_member",
-            "description": "Take a member of Shared, a prop, a picture or a font of the library's, beside the scene, so the scene can use it: it is copied with the files it carries. Where the scene already has a member of that name, that one is used and nothing is copied. Changes nothing in the scene file; the answer says how to use the member.",
+            "description": "Take a member of the External Cast, a cast member, a picture or a font of the library's, beside the scene, so the scene can use it: it is copied with the files it carries. Where the scene already has a member of that name, that one is used and nothing is copied. Changes nothing in the scene file; the answer says how to use the member.",
             "input_schema": [
                 "type": "object",
                 "properties": ["name": ["type": "string", "description": "The member's name, as the cast lists it."]],
@@ -115,7 +115,7 @@ public enum AnthropicAPI {
         ],
         [
             "name": "evaluate_formula",
-            "description": "Work one Bingo formula out against the scene as it stands, its last change that read, and answer with its value, a number, a point or a word in quotes, as `liven bingo --eval` prints it; a formula that breaks is answered with where and why, as the checker says it. The scene's `bingo` block, beats and things are in scope. Changes nothing.",
+            "description": "Work one Bingo formula out against the scene as it stands, its last change that read, and answer with its value, a number, a point or a word in quotes, as `liven bingo --eval` prints it; a formula that breaks is answered with where and why, as the checker says it. The scene's `bingo` block, markers and things are in scope. Changes nothing.",
             "input_schema": [
                 "type": "object",
                 "properties": [
@@ -156,12 +156,12 @@ public enum AnthropicAPI {
         ],
         [
             "name": "write_member",
-            "description": "Write a member of the cast as a whole prop file, `props/<name>.toml` beside the scene, in place of any prop file of that name there. Use it to make a member no part of the cast has, before the scene uses it. The app reads the prop with the Liven engine, standing alone in the day look of the scene's manner, and answers with the checker's summary, or with the engine's error and its line, in which case nothing was saved. The scene file is not changed.",
+            "description": "Write a member of the cast as a whole file, `props/<name>.toml` beside the scene, in place of any cast member's file of that name there. Use it to make a member no part of the cast has, before the scene uses it. The app reads the cast member with the Liven engine, standing alone in the day look of the scene's manner, and answers with the checker's summary, or with the engine's error and its line, in which case nothing was saved. The scene file is not changed.",
             "input_schema": [
                 "type": "object",
                 "properties": [
                     "name": ["type": "string", "description": "The member's name, its file's name without `.toml`: lowercase words joined by hyphens, with no dot and no slash."],
-                    "text": ["type": "string", "description": "The whole prop file."],
+                    "text": ["type": "string", "description": "The cast member's whole file."],
                 ],
                 "required": ["name", "text"],
                 "additionalProperties": false,
@@ -170,14 +170,14 @@ public enum AnthropicAPI {
         ],
         [
             "name": "draw_prop",
-            "description": "Draw a prop beside the scene, `props/<name>.toml`, standing alone on a ground of the scene's manner, and see it as an image. Changes nothing. Draw a member you make on each of the manner's grounds after every change to it, and look before you use it.",
+            "description": "Draw a cast member beside the scene, `props/<name>.toml`, standing alone on a ground of the scene's manner, and see it as an image. Changes nothing. Draw a member you make on each of the manner's grounds after every change to it, and look before you use it.",
             "input_schema": [
                 "type": "object",
                 "properties": [
-                    "name": ["type": "string", "description": "The prop's name, its file's name in `props/` beside the scene without `.toml`."],
+                    "name": ["type": "string", "description": "The cast member's name, its file's name in `props/` beside the scene without `.toml`."],
                     "ground": ["type": "string", "enum": ["day", "night"], "description": "The ground: `day` draws it in the day look of the scene's manner, and `night` in its night look; a manner with one look, as Tooled has, draws both on its one ground. `day` when not given."],
-                    "size": ["type": "number", "exclusiveMinimum": 0, "description": "The height in pixels to draw it at, which chooses the form a use of that height takes. The prop's own `height` when not given."],
-                    "form": ["type": "string", "description": "A form to draw at its own size: `full`, or the name of one of the prop's `[form.<name>]` tables, such as `small` or `mark`. Not beside `size`."],
+                    "size": ["type": "number", "exclusiveMinimum": 0, "description": "The height in pixels to draw it at, which chooses the form a sprite of that height takes. The cast member's own `height` when not given."],
+                    "form": ["type": "string", "description": "A form to draw at its own size: `full`, or the name of one of the cast member's `[form.<name>]` tables, such as `small` or `mark`. Not beside `size`."],
                     "guides": ["type": "boolean", "description": "Draw each path's anchors as dots and its control points as smaller dots on hairlines to their anchors, in a color no style has. False when not given."],
                 ],
                 "required": ["name"],
@@ -192,7 +192,7 @@ public enum AnthropicAPI {
     public static let propTools: [[String: Any]] = [
         [
             "name": "replace_in_prop",
-            "description": "Replace one exact stretch of the prop file's text with new text. `old` must appear in the file exactly once, character for character, including indentation; include enough of the surrounding lines to make it unique. The app applies the change, reads the prop with the Liven engine, drawn standing alone, and answers with the checker's summary, or with the engine's error and its line, in which case nothing was saved.",
+            "description": "Replace one exact stretch of the member's file's text with new text. `old` must appear in the file exactly once, character for character, including indentation; include enough of the surrounding lines to make it unique. The app applies the change, reads the cast member with the Liven engine, drawn standing alone, and answers with the checker's summary, or with the engine's error and its line, in which case nothing was saved.",
             "input_schema": [
                 "type": "object",
                 "properties": [
@@ -206,7 +206,7 @@ public enum AnthropicAPI {
         ],
         [
             "name": "write_prop",
-            "description": "Write the whole prop file, in place of what it holds. Use it for a new member or a change to most of the file; for a change to part of it, use replace_in_prop. The app reads the prop with the Liven engine, drawn standing alone, and answers with the checker's summary, or with the engine's error and its line, in which case nothing was saved.",
+            "description": "Write the cast member's whole file, in place of what it holds. Use it for a new member or a change to most of the file; for a change to part of it, use replace_in_prop. The app reads the cast member with the Liven engine, drawn standing alone, and answers with the checker's summary, or with the engine's error and its line, in which case nothing was saved.",
             "input_schema": [
                 "type": "object",
                 "properties": ["text": ["type": "string", "description": "The whole file."]],
@@ -217,13 +217,13 @@ public enum AnthropicAPI {
         ],
         [
             "name": "draw_prop",
-            "description": "Draw the prop as it stands, its last change that read, standing alone on a ground of the scene's manner, and see it as an image. Changes nothing. Draw it on each of the manner's grounds after every change, and look before you report.",
+            "description": "Draw the cast member as it stands, its last change that read, standing alone on a ground of the scene's manner, and see it as an image. Changes nothing. Draw it on each of the manner's grounds after every change, and look before you report.",
             "input_schema": [
                 "type": "object",
                 "properties": [
                     "ground": ["type": "string", "enum": ["day", "night"], "description": "The ground: `day` draws it in the day look of the scene's manner, and `night` in its night look; a manner with one look, as Tooled has, draws both on its one ground. `day` when not given."],
-                    "size": ["type": "number", "exclusiveMinimum": 0, "description": "The height in pixels to draw it at, which chooses the form a use of that height takes. The prop's own `height` when not given."],
-                    "form": ["type": "string", "description": "A form to draw at its own size: `full`, or the name of one of the prop's `[form.<name>]` tables, such as `small` or `mark`. Not beside `size`."],
+                    "size": ["type": "number", "exclusiveMinimum": 0, "description": "The height in pixels to draw it at, which chooses the form a sprite of that height takes. The cast member's own `height` when not given."],
+                    "form": ["type": "string", "description": "A form to draw at its own size: `full`, or the name of one of the cast member's `[form.<name>]` tables, such as `small` or `mark`. Not beside `size`."],
                     "guides": ["type": "boolean", "description": "Draw each path's anchors as dots and its control points as smaller dots on hairlines to their anchors, in a color no style has. False when not given."],
                 ],
                 "additionalProperties": false,
@@ -251,7 +251,7 @@ public enum AnthropicAPI {
             blocks.append(["type": "text", "text": text])
         }
         let motion = ["The curves an act's `ease` can name:"] + MotionCatalog.text() + ["", "The named moves a shape or group can `enter`, `leave` or `accent` with:"] + MotionCatalog.text(moves: catalog.moves)
-            + ["", "The behaviors a shape, prop use or group can `behave` by:"] + BehaviorCatalog.text(behaviors: behaviors.entries)
+            + ["", "The behaviors a shape, sprite or group can `behave` by:"] + BehaviorCatalog.text(behaviors: behaviors.entries)
             + ["", ClaudeCode.bingo]
         blocks.append(["type": "text", "text": motion.joined(separator: "\n")])
         blocks.append(["type": "text", "text": """
@@ -274,20 +274,20 @@ public enum AnthropicAPI {
             \(ClaudeCode.behaving)
 
             \(ClaudeCode.casting(manner))
-            To take a member of Shared, call take_member with its name.
-            To make a member, call write_member with its name and the whole prop file, which writes `props/<name>.toml` beside the scene; to draw it standing alone, \(manner?.twoGrounds == true ? "call draw_prop with its name and `ground` `day`, then `night`, and look at both" : "call draw_prop with its name, which draws it on its manner's one ground, and look at it").
+            To take a member of the External Cast, call take_member with its name.
+            To make a member, call write_member with its name and the cast member's whole file, which writes `props/<name>.toml` beside the scene; to draw it standing alone, \(manner?.twoGrounds == true ? "call draw_prop with its name and `ground` `day`, then `night`, and look at both" : "call draw_prop with its name, which draws it on its manner's one ground, and look at it").
 
             \(ClaudeCode.arrangingStates)
             \(ClaudeCode.withholding(withheld, choreographies: choreographies).map { "\n\($0)\n" } ?? "")
             After each change the app reads the scene with the engine and answers with the checker's summary, or with the engine's error and its line; a change that does not read is not saved, so mend it and try again.
 
-            To see a moment of the scene, call draw_frame with a time in seconds or a beat's name, and look at the image it answers with. Whenever your change is something to be seen, such as a pose, a direction or a color, draw a frame of it and look before you finish. To see motion, give draw_frame `through` as well, and it draws eight moments (or `count`) from `at` to `through` in one picture; whenever your change is motion, draw a strip of it and look before you finish. To see one of the scene's [state.*] pictures, give draw_frame `state` with its name in place of `at`; draw each state's picture and look at it before you look at the motion between them.
+            To see a moment of the scene, call draw_frame with a time in seconds or a marker's name, and look at the image it answers with. Whenever your change is something to be seen, such as a pose, a direction or a color, draw a frame of it and look before you finish. To see motion, give draw_frame `through` as well, and it draws eight moments (or `count`) from `at` to `through` in one picture; whenever your change is motion, draw a strip of it and look before you finish. To see one of the scene's [state.*] pictures, give draw_frame `state` with its name in place of `at`; draw each state's picture and look at it before you look at the motion between them.
 
             \(ClaudeCode.guiding("give draw_frame `guides: true`"))
 
             \(ClaudeCode.reading(formula: "call evaluate_formula with the formula, `at` and, to read as a thing's own, `thing`", trace: "call trace_values with the thing's name"))
 
-            \(ClaudeCode.pacing(words: "call read_narration", find: "call read_narration with the phrase", check: "read the checker's summary each change answers with, its beats among it", trace: "call trace_values with the thing's name"))
+            \(ClaudeCode.pacing(words: "call read_narration", find: "call read_narration with the phrase", check: "read the checker's summary each change answers with, its markers among it", trace: "call trace_values with the thing's name"))
 
             When the scene does what was asked, finish with one or two sentences saying what you changed.
             """])
@@ -304,17 +304,19 @@ public enum AnthropicAPI {
     public static func propSystem(reference: String?, manner: Manner? = nil, withheld: [String] = []) -> [[String: Any]] {
         var blocks: [[String: Any]] = []
         if let reference {
-            var text = "The part of the reference for Liven's files that a prop is drawn from:\n\n" + Reference.prop(reference)
+            var text = "The part of the reference for Liven's files that a cast member is drawn from:\n\n" + Reference.prop(reference)
             if let manner { text += "\n\n\(manner.name), the drawing manner this member is drawn in:\n\n" + Reference.manner(manner.text) }
             blocks.append(["type": "text", "text": text])
         }
         blocks.append(["type": "text", "text": "The kinds of shape:\n\n" + ShapeKinds.listing + "\n\n" + ClaudeCode.members(manner)])
         blocks.append(["type": "text", "text": """
-            You are working inside Liven, a macOS app that draws full-frame graphics from files written in TOML. The user is looking at a prop in the app: a member of the cast, drawn standing alone, which the app redraws each time the file is saved. Your job is to draw this member and nothing else.
+            You are working inside Liven, a macOS app that draws full-frame graphics from files written in TOML. The user is looking at a cast member in the app: a member of the cast, drawn standing alone, which the app redraws each time the file is saved. Your job is to draw this member and nothing else.
 
-            Each message from the user gives the prop file's path and its text as it stands, then what they want. Change the prop to do it, only with the two tools that change it: replace_in_prop for part of the file, write_prop for the whole of it. \(ClaudeCode.overStarter), and keep it a prop the engine reads.
+            Each message from the user gives the member's file's path and its text as it stands, then what they want. Change the cast member to do it, only with the two tools that change it: replace_in_prop for part of the file, write_prop for the whole of it. \(ClaudeCode.overStarter), and keep it a cast member the engine reads.
 
             \(ClaudeCode.stillness)
+
+            \(ClaudeCode.olderMemberWords)
 
             \(ClaudeCode.propNaming)
 
@@ -326,7 +328,7 @@ public enum AnthropicAPI {
 
             \(ClaudeCode.stillScripting)
             \(ClaudeCode.withholding(withheld).map { "\n\($0)\n" } ?? "")
-            After each change the app reads the prop with the engine, drawn standing alone, and answers with the checker's summary, or with the engine's error and its line; a change that does not read is not saved, so mend it and try again.
+            After each change the app reads the cast member with the engine, drawn standing alone, and answers with the checker's summary, or with the engine's error and its line; a change that does not read is not saved, so mend it and try again.
 
             \(ClaudeCode.drawingLoop(day: "call draw_prop with `ground` `day`", night: manner?.twoGrounds == true ? "call it again with `ground` `night`" : nil, form: "call draw_prop with `form` `small` or `mark`, which draws that form at its own height", manner: manner))
 
@@ -368,7 +370,7 @@ public enum AnthropicAPI {
         if let frame = context.frame { _ = image(frame) }
         let members = context.named.map { $0.picture.map { PromptContext.MemberPicture.image(image($0)) } }
         let asked = context.text(before: prompt, picture: context.frame == nil ? nil : .attached, members: members)
-        content.append(["type": "text", "text": "The \(prop ? "prop" : "scene") file is `\(scene.path)`. It holds:\n\n\(shown)\n\n\(asked)"])
+        content.append(["type": "text", "text": "The \(prop ? "member's" : "scene") file is `\(scene.path)`. It holds:\n\n\(shown)\n\n\(asked)"])
         return ["role": "user", "content": content]
     }
 
@@ -716,13 +718,13 @@ public struct SceneTools {
                     said = "\(PromptContext.seconds(t)) s"
                 } else if let beat = beats.first(where: { $0.name == name }) {
                     t = beat.time
-                    said = "the beat `\(name)`, \(PromptContext.seconds(t)) s"
+                    said = "the marker `\(name)`, \(PromptContext.seconds(t)) s"
                 } else {
                     let names = beats.map { "`\($0.name)`" }.joined(separator: ", ")
-                    return .failure(Refused("There is no beat `\(name)`; " + (names.isEmpty ? "the scene has no [beats]. Give a time in seconds." : "its beats are \(names).")))
+                    return .failure(Refused("There is no marker `\(name)`; " + (names.isEmpty ? "the scene has no `[beats]`. Give a time in seconds." : "its markers are \(names).")))
                 }
             } else {
-                return .failure(Refused("draw_frame takes `\(key)`, a time in seconds or the name of a beat."))
+                return .failure(Refused("draw_frame takes `\(key)`, a time in seconds or the name of a marker."))
             }
             guard t.isFinite, t >= 0, t <= drawing.until else {
                 return .failure(Refused("\(PromptContext.seconds(t)) s is outside the scene, which runs from 0 to \(PromptContext.seconds(drawing.until)) s."))
@@ -760,8 +762,8 @@ public struct SceneTools {
     /// modest PNG; as `liven still <prop> --style <day>|<night> --size <px>` draws it, the manner's two looks, or
     /// its one look for both where it has one.
     func drawProp(_ input: [String: Any]) -> (answer: String, isError: Bool, picture: Data?) {
-        guard let url = file.url else { return ("Not drawn: the prop has not been saved to a file.", true, nil) }
-        return drawProp(input, url: url, text: file.text, called: "The prop")
+        guard let url = file.url else { return ("Not drawn: the cast member has not been saved to a file.", true, nil) }
+        return drawProp(input, url: url, text: file.text, called: "The cast member")
     }
 
     /// The prop `props/<name>.toml` beside the scene, drawn standing alone as `drawProp` draws the prop document's.
@@ -772,16 +774,16 @@ public struct SceneTools {
         case .failure(let refused): return (refused.message, true, nil)
         }
         guard let text = try? String(contentsOf: url, encoding: .utf8) else {
-            return ("Not drawn: there is no prop `\(url.deletingPathExtension().lastPathComponent)` beside the scene; write it with write_member first.", true, nil)
+            return ("Not drawn: there is no cast member `\(url.deletingPathExtension().lastPathComponent)` beside the scene; write it with write_member first.", true, nil)
         }
-        return drawProp(input, url: url, text: text, called: "The prop `\(url.deletingPathExtension().lastPathComponent)`")
+        return drawProp(input, url: url, text: text, called: "The cast member `\(url.deletingPathExtension().lastPathComponent)`")
     }
 
     /// The file a member named by a tool's `name` is beside the scene, `props/<name>.toml`, or why there is none: a
     /// scene not yet saved, or a name with a dot or a slash, which would reach outside that folder.
     func memberFile(_ name: Any?, tool: String) -> Result<URL, PropSaving.Refusal> {
         guard let scene = file.url else { return .failure(PropSaving.Refusal(message: "The scene has not been saved to a file, so there is no `props/` beside it.")) }
-        guard let typed = name as? String else { return .failure(PropSaving.Refusal(message: "\(tool) takes `name`, the prop's name.")) }
+        guard let typed = name as? String else { return .failure(PropSaving.Refusal(message: "\(tool) takes `name`, the cast member's name.")) }
         do {
             let name = try PropSaving.name(typed)
             return .success(Library.propsFolder(of: scene).appendingPathComponent(name).appendingPathExtension("toml"))
@@ -800,7 +802,7 @@ public struct SceneTools {
         case .success(let found): url = found
         case .failure(let refused): return (refused.message, true, nil)
         }
-        guard let text = input["text"] as? String else { return ("write_member takes `text`, the whole prop file.", true, nil) }
+        guard let text = input["text"] as? String else { return ("write_member takes `text`, the cast member's whole file.", true, nil) }
         let summary: [String]
         do {
             let drawing = try loadDrawing(prop: url, text: text, style: day, styles: options.styles, moves: options.moves, fonts: options.fonts,
@@ -832,7 +834,7 @@ public struct SceneTools {
             if name != "full" {
                 guard let found = props.forms.first(where: { $0.name == name }) else {
                     let names = (["full"] + props.forms.map(\.name)).map { "`\($0)`" }.joined(separator: ", ")
-                    return ("The prop has no form `\(name)`; its forms are \(names).", true, nil)
+                    return ("The cast member has no form `\(name)`; its forms are \(names).", true, nil)
                 }
                 size = found.shown
                 said = "in its `\(name)` form, \(PromptContext.seconds(found.shown)) px tall"
@@ -853,11 +855,11 @@ public struct SceneTools {
             drawing = try loadDrawing(prop: url, text: text, style: style, styles: options.styles, moves: options.moves, fonts: options.fonts,
                                       behaviors: options.behaviors, bingo: options.bingo, size: size)
         } catch {
-            return ("Not drawn: the engine refuses the prop: \(error)", true, nil)
+            return ("Not drawn: the engine refuses the cast member: \(error)", true, nil)
         }
         let guides = input["guides"] as? Bool ?? false
         guard let image = try? (guides ? drawing.image(at: 0, scale: 1, ground: true, guides: true) : drawing.image(at: 0, panels: [])), let png = PromptFrame.png(image) else {
-            return ("Not drawn: the prop could not be drawn.", true, nil)
+            return ("Not drawn: the cast member could not be drawn.", true, nil)
         }
         return ("\(called) \(twoGrounds ? "on the \(groundName) ground" : "on its manner's one ground"), \(said):", false, png)
     }

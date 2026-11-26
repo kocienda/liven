@@ -44,11 +44,11 @@ public enum Dropping {
         if file.pathExtension.lowercased() == SceneFiles.own {
             return .refused("\(name) is a scene, and a scene is not added to another: File ▸ New from Template… starts one from a template.")
         }
-        guard file.pathExtension == "toml" else { return .refused("\(name) is not a prop or a style: each is a `.toml` file.") }
+        guard file.pathExtension == "toml" else { return .refused("\(name) is not a cast member or a style: each is a `.toml` file.") }
         if let library, file.standardizedFileURL.deletingLastPathComponent().path == library.folder(.templates).standardizedFileURL.path {
             return .refused("A template starts a new scene and is not added to one: File ▸ New from Template….")
         }
-        guard let values = (try? SceneFile(contentsOf: file))?.values else { return .refused("\(name) does not read as a prop or a style.") }
+        guard let values = (try? SceneFile(contentsOf: file))?.values else { return .refused("\(name) does not read as a cast member or a style.") }
         func prop() -> Dropped {
             do {
                 _ = try PropFile(contentsOf: file)
@@ -64,7 +64,7 @@ public enum Dropping {
         if FolderExport.notAScene(file) == nil {
             return .refused("\(name) is a scene, and a scene is not added to another. A template starts a new one: File ▸ New from Template….")
         }
-        return .refused("\(name) is not a prop or a style.")
+        return .refused("\(name) is not a cast member or a style.")
     }
 
     /// How long the prop at `prop` moves, drawn alone in `scene`: nil where nothing in it moves, and otherwise
@@ -85,7 +85,7 @@ public enum Dropping {
         let keys: [(String, Any)] = [("prop", name), ("at", [Int(point.x.rounded()), Int(point.y.rounded())])]
         let end = still ? Inserting.end(until: max(4, motion ?? 0), frames: 2) : Inserting.end(until: until, frames: frames)
         let stays = still && motion == nil
-        let edit = Edit("Insert Prop") { file in
+        let edit = Edit("Insert Cast Member") { file in
             if !stays, file.value(at: "end") == nil { try file.set(end, at: "end") }
             try file.append(keys, to: "shape")
         }
@@ -180,7 +180,7 @@ public enum Dropping {
                 .filter { $0.pathExtension == "toml" }.map { $0.deletingPathExtension().lastPathComponent })
             let name = name(forDrawing: drawing, taken: have)
             return .prop(text: imported.text, file: folder.appendingPathComponent("\(name).toml"),
-                         report: report(of: imported, from: drawing, as: "the prop `\(name)` in \(part)"))
+                         report: report(of: imported, from: drawing, as: "the cast member `\(name)` in the \(part)"))
         } catch {
             return .nothing("\(error)")
         }
@@ -238,11 +238,11 @@ public enum Dropping {
     /// The file at `file` dropped on the part whose `pictures/` is `folder`, which `part` names as the panel heads it.
     public static func onPanel(_ file: URL, into folder: URL, part: String) -> PanelDrop {
         guard Cast.isImage(file) else {
-            return .nothing("\(file.lastPathComponent) is not a picture. An image file dropped here joins the cast; a prop is saved with Save Selection as Prop….")
+            return .nothing("\(file.lastPathComponent) is not a picture. An image file dropped here joins the cast; a cast member is saved with Save Selection as Cast Member….")
         }
         do {
             let copy = try PictureCopy(of: file, into: folder)
-            return copy.isCurrent ? .nothing("`\(copy.name)` is in \(part) already.") : .copy(copy)
+            return copy.isCurrent ? .nothing("`\(copy.name)` is in the \(part) already.") : .copy(copy)
         } catch {
             return .nothing("\(error)")
         }
@@ -255,7 +255,7 @@ public enum Dropping {
     public static func onPanel(font: URL, into folder: URL, part: String) -> PanelDrop {
         do {
             let copy = try PictureCopy(font: font, into: folder)
-            return copy.isCurrent ? .nothing("`\(copy.name)` is in \(part) already. " + Cast.fontUse(copy.destination)) : .copy(copy)
+            return copy.isCurrent ? .nothing("`\(copy.name)` is in the \(part) already. " + Cast.fontUse(copy.destination)) : .copy(copy)
         } catch {
             return .nothing("\(error)")
         }
@@ -270,6 +270,6 @@ public enum Dropping {
 
     /// The line the bar shows once a font file has joined a part: that it did, and the names its faces go by.
     public static func added(font copy: PictureCopy, to part: String) -> String {
-        "Added the font `\(copy.name)` to \(part). " + Cast.fontUse(copy.destination)
+        "Added the font `\(copy.name)` to the \(part). " + Cast.fontUse(copy.destination)
     }
 }

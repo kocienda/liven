@@ -54,7 +54,7 @@ final class PropMenu: NSObject, NSMenuDelegate {
     }
 
     /// The items for a scene: its own props, the library's it has none of by name and the built-ins it has none
-    /// of, a separator between each run; or "No Props".
+    /// of, a separator between each run; or "No Cast Members".
     static func items(for scene: URL?) -> [NSMenuItem] {
         let menu = NSMenu()
         for (i, props) in Inserting.props(scene: scene, library: Settings().library, styles: Settings().stylesFolder).enumerated() {
@@ -62,12 +62,12 @@ final class PropMenu: NSObject, NSMenuDelegate {
             for prop in props {
                 let item = NSMenuItem(title: prop.name, action: #selector(DocumentWindowController.insertProp(_:)), keyEquivalent: "")
                 item.representedObject = prop.file
-                item.toolTip = Cast.builtInName(of: prop.file) == nil ? prop.file.path : "Built In"
+                item.toolTip = Cast.builtInName(of: prop.file) == nil ? prop.file.path : Cast.builtInPart
                 menu.addItem(item)
             }
         }
         if menu.items.isEmpty {
-            let none = NSMenuItem(title: "No Props", action: nil, keyEquivalent: "")
+            let none = NSMenuItem(title: "No Cast Members", action: nil, keyEquivalent: "")
             none.isEnabled = false
             menu.addItem(none)
         }
@@ -147,7 +147,7 @@ extension AppDelegate {
     @objc func newProp(_ sender: Any?) {
         let scene = Self.frontScene
         guard let props = NewProp.folder(scene: scene, library: Settings().library) else { return }
-        newProp(in: props, scene: scene, part: scene == nil ? "Shared" : "This Scene")
+        newProp(in: props, scene: scene, part: scene == nil ? Cast.externalPart : Cast.internalPart)
     }
 
     /// The saved scene in front: a scene document's file, or the scene a prop in front was opened from.
@@ -166,9 +166,9 @@ extension AppDelegate {
             return
         }
         var start = ""
-        var detail = "A starter in the \(manner!.name) manner is written into \(part)'s `props` folder and opened, to draw over by hand or with its assistant."
+        var detail = "A starter in the \(manner!.name) manner is written into the \(part)'s `props` folder and opened, to draw over by hand or with its assistant."
         while true {
-            guard let typed = Asking.name("New Prop in \(part)", detail: detail, start: start, button: "Create")?.name else { return }
+            guard let typed = Asking.name("New Cast Member in the \(part)", detail: detail, start: start, button: "Create")?.name else { return }
             do {
                 let file = try NewProp.write(named: typed, in: props, starter: starter)
                 openProp(file, in: PropDocument.Setting(scene: scene))

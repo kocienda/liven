@@ -22,6 +22,9 @@ import UniformTypeIdentifiers
 public struct CastMember: Equatable {
     public enum Kind: String, Equatable, Sendable {
         case prop, picture, font
+
+        /// The kind as the app and the assistant say it: a prop is a cast member.
+        public var word: String { self == .prop ? "cast member" : rawValue }
     }
 
     public let name: String
@@ -50,6 +53,14 @@ public struct CastMember: Equatable {
 }
 
 public enum Cast {
+    // MARK: Its parts' names
+
+    /// The three parts as the app names them, after Director's casts: what stands beside the scene, the library's
+    /// linked cast every scene sees, and the cast Liven carries.
+    public static let internalPart = "Internal Cast"
+    public static let externalPart = "External Cast"
+    public static let builtInPart = "Built-In Cast"
+
     // MARK: Who is in it
 
     /// Whether a file is an image, by its extension: what ImageIO reads, and so what a `picture` shape draws.
@@ -533,19 +544,19 @@ public extension Cast {
         }
         let shared = library?.members.first { $0.name == name }
         if let own = members(of: scene).first(where: { $0.name == name }) {
-            var answer = "This Scene already has `\(name)`, a \(own.kind.rawValue) at `\(shown(own.file))`, which is the one used; nothing was copied."
+            var answer = "The Internal Cast already has `\(name)`, a \(own.kind.word) at `\(shown(own.file))`, which is the one used; nothing was copied."
             if let shared, shared.kind == own.kind, !FileManager.default.contentsEqual(atPath: shared.file.path, andPath: own.file.path) {
-                answer += " Shared's `\(name)` differs from it and was left in the library."
+                answer += " The External Cast's `\(name)` differs from it and was left in the library."
             } else if let shared, shared.kind != own.kind {
-                answer += " Shared's `\(name)` is a \(shared.kind.rawValue), and was left in the library."
+                answer += " The External Cast's `\(name)` is a \(shared.kind.word), and was left in the library."
             }
             return answer + " " + use(own)
         }
         if shared == nil, let file = styleCast(of: scene, styles: styles ?? library?.folder(.styles)).file(named: name) {
-            return "`\(name)` is a built-in prop, which Liven carries: there is nothing to take, and nothing was copied. " + use(CastMember(name: name, kind: .prop, file: file))
+            return "`\(name)` is a built-in cast member, which Liven carries: there is nothing to take, and nothing was copied. " + use(CastMember(name: name, kind: .prop, file: file))
         }
         guard let shared else {
-            throw LivenError(library == nil ? "there is no library, so Shared has no `\(name)`" : "Shared has no member named `\(name)`")
+            throw LivenError(library == nil ? "there is no library, so the External Cast has no `\(name)`" : "The External Cast has no member named `\(name)`")
         }
         let files: [PropCopy.File], differing: [URL], left: [String], member: CastMember
         switch shared.kind {
@@ -564,10 +575,10 @@ public extension Cast {
         }
         guard differing.isEmpty else {
             let names = differing.map { "`\(shown($0))`" }.joined(separator: ", ")
-            throw LivenError("`\(name)` was not taken: it would replace \(names) beside the scene, which \(differing.count == 1 ? "differs" : "differ") from Shared's; nothing was written")
+            throw LivenError("`\(name)` was not taken: it would replace \(names) beside the scene, which \(differing.count == 1 ? "differs" : "differ") from the External Cast's; nothing was written")
         }
         try PropCopy.write(files)
-        var answer = "Took the \(shared.kind.rawValue) `\(name)` from Shared: " + files.map { "`\(shown($0.to))`" }.joined(separator: ", ") + " beside the scene."
+        var answer = "Took the \(shared.kind.word) `\(name)` from the External Cast: " + files.map { "`\(shown($0.to))`" }.joined(separator: ", ") + " beside the scene."
         if !left.isEmpty { answer += " Not carried: " + left.joined(separator: "; ") + "." }
         return answer + " " + use(member)
     }

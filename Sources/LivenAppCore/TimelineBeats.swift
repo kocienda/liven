@@ -26,12 +26,12 @@ public enum TimelineBeats {
     /// Why `name` cannot name a beat, or nil: it is empty, holds something other than letters, digits and `_`, or
     /// is taken by another beat.
     public static func refusal(of name: String, in file: SceneFile, renaming old: String? = nil) -> Placing.Refusal? {
-        if name.isEmpty { return Placing.Refusal(message: "A beat needs a name") }
+        if name.isEmpty { return Placing.Refusal(message: "A marker needs a name") }
         if !name.allSatisfy({ $0.isLetter || $0.isNumber || $0 == "_" }) {
-            return Placing.Refusal(message: "A beat's name is letters, digits and `_`: a `+` or `-` would be read as an offset")
+            return Placing.Refusal(message: "A marker's name is letters, digits and `_`: a `+` or `-` would be read as an offset")
         }
         if name != old, file.value(at: address(name)) != nil {
-            return Placing.Refusal(message: "There is a beat named `\(name)` already")
+            return Placing.Refusal(message: "There is a marker named `\(name)` already")
         }
         return nil
     }
@@ -40,7 +40,7 @@ public enum TimelineBeats {
     /// a plain value in the place of, or as a cue, whose time is its word's. Nil for a beat of seconds.
     static func held(_ name: String, in file: SceneFile) -> Placing.Refusal? {
         if file.value(at: address(name)) is [String: Any] {
-            return Placing.Refusal(message: "`beats.\(name)` lands on a word of the narration: drag it onto another word")
+            return Placing.Refusal(message: "`beats.\(name)` lands on a word of the Sound channel: drag it onto another word")
         }
         guard let formula = FieldValue.expression(file.value(at: address(name))) else { return nil }
         return Placing.Refusal(message: "`beats.\(name)` is the formula `\(formula)`: change it in the text")
@@ -49,7 +49,7 @@ public enum TimelineBeats {
     /// Move Beat: the beat's seconds, to two places, not below 0. Refused for a beat written as a formula.
     public static func move(_ name: String, to time: Double, in file: SceneFile) -> Result<Edit, Placing.Refusal> {
         if let refusal = held(name, in: file) { return .failure(refusal) }
-        return .success(Edit("Move Beat", needs: [address(name)]) { file in
+        return .success(Edit("Move Marker", needs: [address(name)]) { file in
             try file.set(Placing.hundredths(max(time, 0)), at: address(name))
         })
     }
@@ -64,7 +64,7 @@ public enum TimelineBeats {
 
     /// Add Beat: a beat at `time` (to two places, not below 0) under `name`.
     public static func add(_ name: String, at time: Double) -> Edit {
-        Edit("Add Beat") { file in
+        Edit("Add Marker") { file in
             if let refusal = refusal(of: name, in: file) { throw refusal }
             try file.set(Placing.hundredths(max(time, 0)), at: address(name))
         }
@@ -72,9 +72,9 @@ public enum TimelineBeats {
 
     /// Rename Beat: the key renamed in place, and every time in the scene file that names it renamed with it.
     public static func rename(_ old: String, to name: String, in file: SceneFile) -> Result<Edit, Placing.Refusal> {
-        if file.value(at: address(old)) == nil { return .failure(Placing.Refusal(message: "The file has no beat `\(old)`")) }
+        if file.value(at: address(old)) == nil { return .failure(Placing.Refusal(message: "The file has no marker `\(old)`")) }
         if let refusal = refusal(of: name, in: file, renaming: old) { return .failure(refusal) }
-        return .success(Edit("Rename Beat", needs: [address(old)]) { file in
+        return .success(Edit("Rename Marker", needs: [address(old)]) { file in
             if name == old { return }
             for at in times(in: file) {
                 guard case .beat(let beat, let offset)? = TimelineTime(file.value(at: at)), beat == old else { continue }
@@ -137,7 +137,7 @@ public enum TimelineBeats {
     /// A drag of the end marker by `delta` seconds, in the terms `end` is written in, the end kept after 0.
     public static func moveEnd(by delta: Double, from until: Double, in file: SceneFile) -> Result<Edit, Placing.Refusal> {
         guard let time = TimelineTime(file.value(at: "end")) else {
-            return .failure(Placing.Refusal(message: "The scene's length is its shapes': write End in the inspector to drag it"))
+            return .failure(Placing.Refusal(message: "The scene's length is its sprites': write End in the Property Inspector to drag it"))
         }
         let d = max(delta, 0.01 - until)
         return .success(Edit("End") { file in try file.set(time.moved(by: d).written, at: "end") })

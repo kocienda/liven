@@ -109,6 +109,6 @@ final class StyleFolderLibraryTests: XCTestCase {
         XCTAssertNotNil(tooleds)
         XCTAssertEqual(Cast.builtIns(besides: tooled, styles: styles).first { $0.name == "document" }?.file, tooleds)
         // Taking the name answers that it is used by name.
-        XCTAssertTrue(try Cast.take("document", into: try self.scene("ink"), library: library).hasPrefix("`document` is a built-in prop"))
+        XCTAssertTrue(try Cast.take("document", into: try self.scene("ink"), library: library).hasPrefix("`document` is a built-in cast member"))
     }
 }

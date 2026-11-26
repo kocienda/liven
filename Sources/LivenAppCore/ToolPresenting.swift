@@ -112,11 +112,11 @@ public enum ToolPresenting {
                 // A still of a prop is the prop drawn, not a frame at a moment: the prop a document is about, or in
                 // a scene's conversation a member beside it, which is named.
                 let member = file.flatMap { !same($0, place.scene) && $0.deletingLastPathComponent().lastPathComponent == "props" ? $0.deletingPathExtension().lastPathComponent : nil }
-                let title = place.prop || member != nil ? "Draw prop" : at.map { "Draw frame at \($0)" } ?? "Draw frame"
+                let title = place.prop || member != nil ? "Draw cast member" : at.map { "Draw frame at \($0)" } ?? "Draw frame"
                 guard !call.failed, let out else { return ToolPresentation(title: title, target: member ?? "", body: .text(output)) }
                 return ToolPresentation(title: title, target: member ?? "", result: "", body: .image(path: out))
             case .take(let name):
-                return ToolPresentation(title: "Take from Shared", target: name ?? "", body: .text(output))
+                return ToolPresentation(title: "Take from External Cast", target: name ?? "", body: .text(output))
             case .eval(let formula):
                 return ToolPresentation(title: "Work out", target: formula, body: .text(output))
             case .trace(let thing):
@@ -143,9 +143,9 @@ public enum ToolPresenting {
             // The picture is the API connection's, kept by the call's id; the presenter puts it in.
             // A scene's call names the member it draws beside the scene; a prop's draws the prop itself.
             let member = (input["name"] as? String).map { "\($0), " } ?? ""
-            return ToolPresentation(title: "Draw prop", target: "\(member)\(ground == "night" ? "night" : "day")\(form)\(size)", body: .text(call.result ?? ""))
+            return ToolPresentation(title: "Draw cast member", target: "\(member)\(ground == "night" ? "night" : "day")\(form)\(size)", body: .text(call.result ?? ""))
         case "take_member":
-            return ToolPresentation(title: "Take from Shared", target: input["name"] as? String ?? "", body: .text(call.result ?? ""))
+            return ToolPresentation(title: "Take from External Cast", target: input["name"] as? String ?? "", body: .text(call.result ?? ""))
         case "list_fonts":
             return ToolPresentation(title: "List fonts", target: input["matching"] as? String ?? "", body: .text(call.result ?? ""))
         case "evaluate_formula":
@@ -202,10 +202,10 @@ public enum ToolPresenting {
         return shown
     }
 
-    /// A call that changes a file, named for it: "Edit scene" for the scene itself, "Edit prop" for a prop opened as
+    /// A call that changes a file, named for it: "Edit scene" for the scene itself, "Edit cast member" for a prop opened as
     /// a document, else the tool and the file's name.
     static func named(_ verb: String, _ file: URL, place: Place) -> ToolPresentation {
-        same(file, place.scene) ? ToolPresentation(title: "\(verb) \(place.prop ? "prop" : "scene")", target: "") : ToolPresentation(title: verb, target: file.lastPathComponent)
+        same(file, place.scene) ? ToolPresentation(title: "\(verb) \(place.prop ? "cast member" : "scene")", target: "") : ToolPresentation(title: verb, target: file.lastPathComponent)
     }
 
     static func same(_ a: URL, _ b: URL) -> Bool {

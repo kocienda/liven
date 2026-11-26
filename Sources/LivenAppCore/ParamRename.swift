@@ -69,8 +69,8 @@ public struct ParamRename: Equatable {
         let uses = [count(scenes, "scene"), count(templates, "template")].compactMap { $0 }.joined(separator: " and ")
         let message = "Rename `\(old)` to `\(new)` in \(prop.lastPathComponent)" + (uses.isEmpty ? "?" : " and \(uses) that set it?")
         let listed = changes.dropFirst().map { "  " + $0.file.lastPathComponent }
-        var detail = listed.isEmpty ? "No scene of this prop's folder sets `\(old)`." : (["Each use's `with` is renamed in:"] + listed).joined(separator: "\n")
-        detail += "\n\nScenes in other folders hold their own copy of the prop and are not changed."
+        var detail = listed.isEmpty ? "No scene of this cast member's folder sets `\(old)`." : (["Each sprite's `with` is renamed in:"] + listed).joined(separator: "\n")
+        detail += "\n\nScenes in other folders hold their own copy of the cast member and are not changed."
         return (message, detail)
     }
 }
@@ -83,9 +83,9 @@ public extension PropDocument {
         guard let new = paramName(typed) else { throw Placing.Refusal(message: "A param's name is a letter or `_`, then letters, digits and `_`.") }
         var file = try SceneFile(contentsOf: prop)
         let declared = names(in: file)
-        guard declared.contains(old) else { throw Placing.Refusal(message: "The prop has no param `\(old)`.") }
+        guard declared.contains(old) else { throw Placing.Refusal(message: "The cast member has no param `\(old)`.") }
         if new == old { throw Placing.Refusal(message: "The param is called `\(old)` already.") }
-        if declared.contains(new) { throw Placing.Refusal(message: "The prop already has a param `\(new)`.") }
+        if declared.contains(new) { throw Placing.Refusal(message: "The cast member already has a param `\(new)`.") }
         let before = file.text
         let now = declared.filter { $0 != old } + [new]
 

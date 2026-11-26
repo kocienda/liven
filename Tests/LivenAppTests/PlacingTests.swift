@@ -172,7 +172,7 @@ final class PlacingTests: XCTestCase {
         let l = try layout(Self.lined, at: 0)
         let o = try XCTUnwrap(l.items[try XCTUnwrap(l.index(of: "shape[0]"))].outline)
         let file = try SceneFile(text: Self.lined)
-        let want = "`shape[0]` is a line placed by `from` and `to`: change them in the inspector"
+        let want = "`shape[0]` is a line placed by `from` and `to`: change them in the Property Inspector"
         for g in [Gesture.size(Handle.right.resize(o, to: o.x + o.w, o.y, keepAspect: false)), .turn(by: 15)] {
             switch Placing.edit(g, of: ["shape[0]"], in: l, file: file) {
             case .success: XCTFail("\(g) was not refused")
@@ -290,7 +290,7 @@ final class PlacingTests: XCTestCase {
         guard case .failure(let r) = Placing.edit(.move(dx: 20, dy: 0), of: ["shape[1]"], in: try layout(reads, at: 1), file: file) else {
             return XCTFail("not refused")
         }
-        XCTAssertEqual(r.message, "`shape[1]`'s place is the formula `frame.at = at('other')`, which does not read `pose`: change it in the inspector")
+        XCTAssertEqual(r.message, "`shape[1]`'s place is the formula `frame.at = at('other')`, which does not read `pose`: change it in the Property Inspector")
 
         let posed = head + "frame = { at = \"= pose + [10, 0]\" }\n"
         let moved = try after(.move(dx: 20, dy: 0), ["shape[1]"], on: posed, at: 1)

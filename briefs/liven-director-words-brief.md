@@ -62,6 +62,7 @@ The user wrote on 2026-11-26:
 | Arrange's menu items | under a **Modify** menu |
 
 The Window menu lists the windows by these names: Stage, Score, Cast, Property Inspector, Library Palette and Control Panel. Behaviors, Insert and Onion Skin keep their names, since Director already used them. The reason for the rule: these are the same ideas under Director's names ([F03]), and the user asked for all in, not a few touches.
+ Liven holds all six in one window, so each Window menu item shows its part there and brings the window forward: Stage (⌘1) puts the keyboard on the Stage, Control Panel (⌘2) shows the toolbar, Cast (⌘3) the sidebar's Cast tab, Score (⌘4) expands the timeline, Property Inspector shows the inspector, and Library Palette shows the inspector's Format pane, where a sprite's behaviors are listed and the library's added. The toolbar's Play became the Control Panel, one group of Back One Frame, Play, Forward One Frame and Loop, keeping Play's toolbar identifier so a saved arrangement shows it. The Timeline menu became the Score menu, with Add Marker at Playhead.
 
 **[B02] Every thing with a Score channel is a sprite, and a shape's sprite has no member.** In Director every sprite came from a cast member. In Liven a `rect` or a `text` is written straight into the scene, so it has no member. Calling all of them sprites gives the user one word for "a thing on the Stage", and "sprite" becomes a little looser than Director's meaning. The user agreed to this on 2026-11-26.
 
@@ -78,6 +79,8 @@ The Window menu lists the windows by these names: Stage, Score, Cast, Property I
 
 The assistant says "cast member" and "sprite" to the user and understands either word when the user types it. The docs and the instructions have to change together because of [F04]: if the docs keep the old words, the assistant keeps them too.
 
+A scene's instructions name every older word beside the new one (`ClaudeCode.olderWords`). A cast member's window is told only the three it can be spoken of in, prop, canvas and inspector (`ClaudeCode.olderMemberWords`), because its instructions are held to saying nothing of a scene's narration, markers or library cast. The cast list, `liven take`'s answers and the `@` completion say "cast member" for a prop's kind (`CastMember.Kind.word`) and the new part names; the kind's raw value `prop` stays, as [B08] keeps code names.
+
 **[B07] The file format does not change.** `[[shape]]`, `use`, `[beats]`, `props/` and every other key keep their names, so old scenes keep loading and `vids` keeps working ([F05]). The docs give each new word once beside its key ("a sprite of a cast member, written as a `use`") and use only the new word after that.
 
 **[B08] Code names do not change in this work.** `TimelineView`, `Cast`, `Inspector…` and the rest keep their names. Renaming types costs churn the user never sees, and it can be its own arc if wanted. Command output that the user reads, such as `liven check`'s lines and its `rig:` line, follows [B06] where it names one of the table's ideas.
@@ -87,6 +90,7 @@ The assistant says "cast member" and "sprite" to the user and understands either
 ## Open Questions {#open-questions}
 
 - **Which Director words in `liven`'s command help and output are worth changing?** [B08] keeps the command's verbs (`take`, `import`). The help text and summary lines that say "prop" are open. Settle this by reading `liven --help` and `liven check`'s output when the work starts. The rule from [B06] is to change only the words that name one of the table's ideas.
+  - **Settled.** `liven check`'s summary says `markers:` for the line of `[beats]`, `(sprite of phone)` for a group a cast member made (was `(prop phone)`), "sprites drawn in a smaller form" in its rig note and "the cued markers" in its narration note. The `rig:` line and its part and slot notes name no idea of the table and stay. The command's own help and errors say `<member.toml>` and `<built-in member>` for a cast member's file, and "a cast member" where they said "a prop". The flags (`--props`, `--size`, `--with`, `--state`), the verbs and the JSON report line stay, as [B08] keeps names a script or `vid scene` reads. The engine's refusals, which open "prop `x`:" and quote the file's keys (`[beats]`, `prop`, `props/`), also stay: they address a file and its keys, which [B07] keeps, and the assistant reads them beside that file. The source comments at the head of `Sources/liven/main.swift` are code and stay with [B08].
 
 ---
 

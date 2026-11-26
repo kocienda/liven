@@ -58,30 +58,30 @@ final class CopiesTests: XCTestCase {
         let text = ring
         let layout = try scene(text).layout(at: 3)
         let file = try SceneFile(text: text)
-        let message = "`shape[1]` is drawn 16 times by its `each`: a drag would move one copy, so change its values in the inspector, where an edit changes every copy"
+        let message = "`shape[1]` is drawn 16 times by its `each`: a drag would move one copy, so change its values in the Property Inspector, where an edit changes every copy"
         XCTAssertEqual(refusal(Placing.edit(.move(dx: 10, dy: 0), of: ["shape[1]"], in: layout, file: file)), message)
         XCTAssertNil(Placing.refusal("shape[0]", in: layout))
 
         // Inside a repeated group, the group's `each` is named.
         let grouped = head + "[group.ring]\nat = \"= [200 + 400 * i, 400]\"\neach = 3\n\n[[shape]]\nkind = \"disc\"\nin = \"ring\"\ncolor = \"blue\"\nsize = 20\nat = [0, 0]\n"
         XCTAssertEqual(Placing.refusal("shape[0]", in: try scene(grouped).layout(at: 1))?.message,
-                       "`shape[0]` is in `group.ring`, which its `each` draws 3 times: a drag would move one copy, so change its values in the inspector, where an edit changes every copy")
+                       "`shape[0]` is in `group.ring`, which its `each` draws 3 times: a drag would move one copy, so change its values in the Property Inspector, where an edit changes every copy")
 
         // A copied path has no points to edit, for the same reason.
         let paths = head + "[[shape]]\nkind = \"path\"\nd = \"M 0 0 L 40 0 L 40 40 Z\"\ncolor = \"blue\"\nsize = [40, 40]\neach = 2\nat = \"= [200 + 200 * i, 400]\"\n"
         let s = try scene(paths)
         XCTAssertEqual(PointEditing.refusal("shape[0]", in: s, layout: s.layout(at: 1), file: try SceneFile(text: paths), at: 1)?.message,
-                       "`shape[0]` is drawn 2 times by its `each`: a drag would move one copy, so change its values in the inspector, where an edit changes every copy")
+                       "`shape[0]` is drawn 2 times by its `each`: a drag would move one copy, so change its values in the Property Inspector, where an edit changes every copy")
     }
 
     func testAKeyWrittenAsAFormulaIsNotOverwritten() throws {
         let whole = head + "[[shape]]\nkind = \"disc\"\ncolor = \"blue\"\nsize = 20\nat = \"= polar(100, 45) + [400, 400]\"\n"
         XCTAssertThrowsError(try Placing.free("shape[0].at", try SceneFile(text: whole))) { error in
-            XCTAssertEqual("\(error)", "`shape[0].at` is the formula `= polar(100, 45) + [400, 400]`: change it in the inspector, where it is edited as text")
+            XCTAssertEqual("\(error)", "`shape[0].at` is the formula `= polar(100, 45) + [400, 400]`: change it in the Property Inspector, where it is edited as text")
         }
         let element = head + "[[shape]]\nkind = \"disc\"\ncolor = \"blue\"\nsize = 20\nat = [\"= 10 * 40\", 400]\n"
         XCTAssertThrowsError(try Placing.free("shape[0].at", try SceneFile(text: element))) { error in
-            XCTAssertEqual("\(error)", "`shape[0].at` is the formula `= 10 * 40`: change it in the inspector, where it is edited as text")
+            XCTAssertEqual("\(error)", "`shape[0].at` is the formula `= 10 * 40`: change it in the Property Inspector, where it is edited as text")
         }
         let file = try SceneFile(text: whole)
         XCTAssertTrue(refusal(Placing.edit(.move(dx: 5, dy: 0), of: ["shape[0]"], in: try scene(whole).layout(at: 1), file: file)).contains("is the formula"))
@@ -91,7 +91,7 @@ final class CopiesTests: XCTestCase {
         let timed = head + "[[shape]]\nkind = \"disc\"\ncolor = \"blue\"\nsize = 20\nat = [400, 400]\nappear = { at = \"= 0.5 + 0.5\", dur = 0.2 }\n"
         let bar = try XCTUnwrap(TimelineRows.make(try scene(timed).schedule, file: try SceneFile(text: timed))[0].bars.first)
         XCTAssertEqual(refusal(TimelineDragging.move(.act(thing: "shape[0]", act: "appear", entry: nil), bar: bar, by: 0.5, in: try SceneFile(text: timed))),
-                       "`shape[0].appear.at` is the formula `= 0.5 + 0.5`: change it in the inspector, where it is edited as text")
+                       "`shape[0].appear.at` is the formula `= 0.5 + 0.5`: change it in the Property Inspector, where it is edited as text")
     }
 
     func testABeatWrittenAsAFormulaDoesNotMoveOnTheRuler() throws {

@@ -92,7 +92,7 @@ final class InspectorView: NSView {
         head.target = self
         head.action = #selector(choseSegment)
         head.segmentDistribution = .fillEqually
-        head.setAccessibilityLabel("Inspector")
+        head.setAccessibilityLabel("Property Inspector")
         showHead()
 
         panes.orientation = .vertical
@@ -263,7 +263,7 @@ final class InspectorView: NSView {
             // A locked thing shows what it holds, grayed, and says why.
             show()
             for v in panes.arrangedSubviews { dim(v) }
-            panes.insertArrangedSubview(PaneStack(nil, [paneNote("Locked: unlock it with its lock on the timeline to change it.")]), at: 0)
+            panes.insertArrangedSubview(PaneStack(nil, [paneNote("Locked: unlock it with its lock in the Score to change it.")]), at: 0)
         }
     }
 
@@ -303,7 +303,7 @@ final class InspectorView: NSView {
             case .prop(_, let prop)?:
                 // One prop's use: the prop's name, its own name, Edit Prop where the prop is a file (a built-in
                 // has none to edit), its params, where it stands, and its note.
-                let open = LiveButton("Edit Prop", small: false, enabled: { true }) {
+                let open = LiveButton("Edit Cast Member", small: false, enabled: { true }) {
                     NSApp.sendAction(#selector(DocumentWindowController.editProp(_:)), to: nil, from: nil)
                 }
                 let builtIn = context.document?.fileURL.map { Cast.builtInName(of: Params.source(of: prop, sceneAt: $0, props: context.env?.props, styles: Settings().stylesFolder)) != nil } ?? false

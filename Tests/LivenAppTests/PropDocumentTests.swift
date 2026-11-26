@@ -106,7 +106,7 @@ final class PropDocumentTests: XCTestCase {
     func testATimeThatNamesABeatNothingSuppliesIsSaid() throws {
         let text = try String(contentsOf: phone, encoding: .utf8).replacingOccurrences(of: "\"$lit+0.3\"", with: "\"glow+0.3\"")
         let prop = try write(text, to: "props/phone.toml")
-        XCTAssertEqual(PropDocument.missingBeats(try scene(prop)), "No beat named `glow` here: a time that names it reads as 0.")
+        XCTAssertEqual(PropDocument.missingBeats(try scene(prop)), "No marker named `glow` here: a time that names it reads as 0.")
     }
 
     // MARK: Places are the prop's own
@@ -137,7 +137,7 @@ final class PropDocumentTests: XCTestCase {
         XCTAssertEqual(file.value(at: "params.label") as? String, "Home")
         file = try perform(PropDocument.addParam("count", default: ""), on: phone)
         XCTAssertEqual(file.value(at: "params.count") as? Int, 0)
-        XCTAssertEqual(try refusal(PropDocument.addParam("lit", default: "1"), on: phone), "The prop already has a param `lit`.")
+        XCTAssertEqual(try refusal(PropDocument.addParam("lit", default: "1"), on: phone), "The cast member already has a param `lit`.")
         XCTAssertEqual(try refusal(PropDocument.addParam("2nd", default: "1"), on: phone), "A param's name is a letter or `_`, then letters, digits and `_`.")
 
         file = try perform(PropDocument.setDefault("lit", to: "1.5"), on: phone)
@@ -170,7 +170,7 @@ final class PropDocumentTests: XCTestCase {
 
         file = try perform(PropDocument.bind("color", named: "Color", to: "fish", of: "shape[0]"), on: phone)
         XCTAssertEqual(file.value(at: "shape[0].color") as? String, "$fish")
-        XCTAssertEqual(try refusal(PropDocument.bind("color", named: "Color", to: "sky", of: "shape[0]"), on: phone), "The prop has no param `sky`. Add it first.")
+        XCTAssertEqual(try refusal(PropDocument.bind("color", named: "Color", to: "sky", of: "shape[0]"), on: phone), "The cast member has no param `sky`. Add it first.")
 
         // Released, a value is the param's default with its type; among other text it is written out.
         file = try perform(PropDocument.release("color", named: "Color", of: "shape[5]"), on: phone)
@@ -325,10 +325,10 @@ final class PropDocumentTests: XCTestCase {
         try write("size = [100, 100]\n", to: "plain.toml")
         try write("[ground]\ncolor = \"#000000\"\n", to: "look.toml")
         XCTAssertEqual(PropDocument.scenes(using: phone), [chirp])
-        XCTAssertEqual(PropDocument.subtitle(for: phone), "Prop · used by 1 scene of its folder")
+        XCTAssertEqual(PropDocument.subtitle(for: phone), "Cast Member · placed in 1 scene of its folder")
         try write("size = [600, 900]\nend = 2\n\n[[shape]]\nprop = \"phone\"\nat = [300, 450]\n", to: "second.toml")
-        XCTAssertEqual(PropDocument.subtitle(for: phone), "Prop · used by 2 scenes of its folder")
+        XCTAssertEqual(PropDocument.subtitle(for: phone), "Cast Member · placed in 2 scenes of its folder")
         let other = try write(slider, to: "props/slider.toml")
-        XCTAssertEqual(PropDocument.subtitle(for: other), "Prop · no scene of its folder uses it")
+        XCTAssertEqual(PropDocument.subtitle(for: other), "Cast Member · no scene of its folder places it")
     }
 }

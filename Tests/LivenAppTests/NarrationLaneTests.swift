@@ -124,7 +124,7 @@ final class NarrationLaneTests: XCTestCase {
 
     func testAPlainBeatCarriedOntoAWordIsCuedOnItAndTheSceneTimesItThere() throws {
         let edit = try lane().drop("plain", at: 1.2, onLane: true, in: try file).get()
-        XCTAssertEqual(edit.name, "Cue Beat on Word")
+        XCTAssertEqual(edit.name, "Cue Marker on Word")
         let (text, drawing) = try made(edit)
         XCTAssertTrue(text.contains("plain = { cue = \"starts\" }\n"), text)
         XCTAssertEqual(try beat("plain", in: drawing), 1.0)
@@ -132,7 +132,7 @@ final class NarrationLaneTests: XCTestCase {
 
     func testACuedBeatCarriedOntoAnotherWordIsCuedAgainKeepingItsEdge() throws {
         let edit = try lane().drop("tail", at: 3.1, onLane: true, in: try file).get()
-        XCTAssertEqual(edit.name, "Cue Beat")
+        XCTAssertEqual(edit.name, "Cue Marker")
         let (text, drawing) = try made(edit)
         XCTAssertTrue(text.contains("tail = { cue = \"ends\", edge = \"end\" }\n"), text)
         XCTAssertEqual(try beat("tail", in: drawing), 3.3, "on the word's end, as its edge says")
@@ -144,12 +144,12 @@ final class NarrationLaneTests: XCTestCase {
         XCTAssertThrowsError(try lane.drop("title", at: 1.45, onLane: true, in: try file).get(), "between words")
         XCTAssertThrowsError(try lane.drop("title", at: 2.4, onLane: false, in: try file).get(), "on the ruler")
         let moved = try lane.drop("plain", at: 1.45, onLane: true, in: try file).get()
-        XCTAssertEqual(moved.name, "Move Beat")
+        XCTAssertEqual(moved.name, "Move Marker")
         XCTAssertTrue(try made(moved).text.contains("plain = 1.45\n"))
     }
 
     func testACuedBeatIsHeldAgainstTheArrowsToo() throws {
         guard case .failure(let refusal) = TimelineBeats.move("title", to: 2, in: try file) else { return XCTFail("a cued beat moved") }
-        XCTAssertEqual(refusal.message, "`beats.title` lands on a word of the narration: drag it onto another word")
+        XCTAssertEqual(refusal.message, "`beats.title` lands on a word of the Sound channel: drag it onto another word")
     }
 }

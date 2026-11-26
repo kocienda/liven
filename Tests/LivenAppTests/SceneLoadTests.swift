@@ -41,7 +41,7 @@ final class SceneLoadTests: XCTestCase {
         XCTAssertEqual(drawn.drawing.env.height, 816)
         // A prop has no states to draw a picture of.
         guard case .failure(let stateless) = SceneLoad.draw(try SceneFile(contentsOf: phone), with: OpenOptions(), picture: "rest") else { return XCTFail("a prop drew a state") }
-        XCTAssertEqual(stateless.description, "a prop has no states")
+        XCTAssertEqual(stateless.description, "a cast member has no states")
         // A prop with a key it does not hold fails in the engine's words.
         var broken = try SceneFile(contentsOf: phone)
         try broken.set(3, at: "wobble")

@@ -146,7 +146,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// until something is saved there. Choosing it opens every scene again with its styles.
     @objc func chooseLibraryFolder(_ sender: Any?) {
         let panel = NSOpenPanel()
-        panel.message = "Choose the library folder: its `styles`, `props` and `templates` are what every scene can use."
+        panel.message = "Choose the library folder: its `styles`, its `props` (the External Cast) and its `templates` are what every scene can use."
         panel.prompt = "Choose"
         panel.canChooseFiles = false
         panel.canChooseDirectories = true
@@ -217,7 +217,7 @@ extension UTType {
     }
 }
 
-/// The menu bar: the application menu, File, Edit, Insert, View, Format, Arrange, Playback, Window and Help. Every
+/// The menu bar: the application menu, File, Edit, Insert, View, Format, Modify, Playback, Score, Window and Help. Every
 /// item acts through the responder chain, so the front document answers File's and the front window's controller
 /// answers Playback's.
 enum MainMenu {
@@ -229,9 +229,9 @@ enum MainMenu {
         bar.addItem(submenu(insertMenu()))
         bar.addItem(submenu(viewMenu()))
         bar.addItem(submenu(formatMenu()))
-        bar.addItem(submenu(arrangeMenu()))
+        bar.addItem(submenu(modifyMenu()))
         bar.addItem(submenu(playbackMenu()))
-        bar.addItem(submenu(timelineMenu()))
+        bar.addItem(submenu(scoreMenu()))
         let window = windowMenu()
         bar.addItem(submenu(window))
         NSApp.windowsMenu = window
@@ -275,7 +275,7 @@ enum MainMenu {
         let m = NSMenu(title: "File")
         m.addItem(item("New", #selector(AppDelegate.newScene(_:)), "n"))
         m.addItem(item("New from Template…", #selector(AppDelegate.newFromTemplate(_:)), "n", [.command, .shift]))
-        m.addItem(item("New Prop…", #selector(AppDelegate.newProp(_:))))
+        m.addItem(item("New Cast Member…", #selector(AppDelegate.newProp(_:))))
         m.addItem(item(CastForScript.title, #selector(DocumentWindowController.makeCastForScript(_:))))
         m.addItem(item("Open…", #selector(NSDocumentController.openDocument(_:)), "o"))
         m.addItem(item("Save…", #selector(NSDocument.save(_:)), "s"))
@@ -317,7 +317,7 @@ enum MainMenu {
         m.addItem(item(Outlining.name, #selector(DocumentWindowController.convertToPaths(_:))))
         m.addItem(item(Outlining.penName, #selector(DocumentWindowController.convertToPenPath(_:))))
         m.addItem(.separator())
-        m.addItem(item("Edit Prop", #selector(DocumentWindowController.editProp(_:))))
+        m.addItem(item("Edit Cast Member", #selector(DocumentWindowController.editProp(_:))))
         return m
     }
 
@@ -332,7 +332,7 @@ enum MainMenu {
     }
 
     /// One item per kind of `ShapeKinds.all`, with the kind's summary as its tooltip, so a kind added to the engine
-    /// is offered without another edit here; and after them Prop, whose submenu lists the props to use.
+    /// is offered without another edit here; and after them Cast Member, whose submenu lists the cast members to place.
     static func insertItems() -> [NSMenuItem] {
         let kinds = ShapeKinds.all.map { kind in
             let i = item(Inserting.title(kind.name) + (kind.name == "picture" ? "…" : ""), #selector(DocumentWindowController.insertShape(_:)))
@@ -340,7 +340,7 @@ enum MainMenu {
             i.toolTip = kind.summary
             return i
         }
-        let props = NSMenu(title: "Prop")
+        let props = NSMenu(title: "Cast Member")
         props.delegate = PropMenu.shared
         // The front window answers for the item, and hides it in a prop's window: a prop file holds no other.
         let prop = submenu(props)
@@ -348,8 +348,8 @@ enum MainMenu {
         return kinds + [.separator(), prop]
     }
 
-    /// The sidebar and its two tabs, and the inspector, each shown or hidden in every window, the inspector on Keynote's key,
-    /// the timeline expanded or collapsed in this window, and what its ruler counts in; then the window's toolbar, shown or hidden and
+    /// The sidebar and its two tabs, and the Property Inspector, each shown or hidden in every window, the inspector on Keynote's key,
+    /// the Score expanded or collapsed in this window, and what its ruler counts in; then the window's toolbar, shown or hidden and
     /// customized, which the window itself answers. AppKit adds Enter Full Screen after them.
     private static func viewMenu() -> NSMenu {
         let m = NSMenu(title: "View")
@@ -363,8 +363,8 @@ enum MainMenu {
         m.addItem(item("AI Settings…", #selector(DocumentWindowController.showAISettings(_:)), "i", [.command, .control]))
         m.addItem(item("Clear Transcript…", #selector(DocumentWindowController.clearTranscript(_:))))
         m.addItem(.separator())
-        m.addItem(item("Hide Inspector", #selector(DocumentWindowController.toggleInspector(_:)), "i", [.command, .option]))
-        m.addItem(item("Expand Timeline", #selector(DocumentWindowController.toggleTimeline(_:)), "t", [.command, .option]))
+        m.addItem(item("Hide Property Inspector", #selector(DocumentWindowController.toggleInspector(_:)), "i", [.command, .option]))
+        m.addItem(item("Expand Score", #selector(DocumentWindowController.toggleTimeline(_:)), "t", [.command, .option]))
         m.addItem(item("Switch to Night", #selector(DocumentWindowController.switchDayNight(_:)), "n", [.command, .option]))
         let units = NSMenu(title: "Ruler Units")
         for u in RulerUnits.allCases {
@@ -380,16 +380,17 @@ enum MainMenu {
         return m
     }
 
-    /// The canvas: its size, from the same table as File ▸ New. The front document answers it.
+    /// The Stage: its size, from the same table as File ▸ New. The front document answers it.
     private static func formatMenu() -> NSMenu {
         let m = NSMenu(title: "Format")
-        m.addItem(item("Canvas Size…", #selector(Document.chooseCanvasSize(_:))))
+        m.addItem(item("Stage Size…", #selector(Document.chooseCanvasSize(_:))))
         return m
     }
 
-    /// The draw order, which is the order of the `[[shape]]` entries in the file, on Keynote's keys.
-    private static func arrangeMenu() -> NSMenu {
-        let m = NSMenu(title: "Arrange")
+    /// Modify, Director's menu for changing the sprites chosen: the draw order, which is the order of the `[[shape]]`
+    /// entries in the file, on Keynote's keys, the rest pose, and the selection saved as a cast member.
+    private static func modifyMenu() -> NSMenu {
+        let m = NSMenu(title: "Modify")
         m.addItem(item("Bring to Front", #selector(DocumentWindowController.bringToFront(_:)), "f", [.command, .shift]))
         m.addItem(item("Bring Forward", #selector(DocumentWindowController.bringForward(_:)), "f", [.command, .shift, .option]))
         m.addItem(item("Send Backward", #selector(DocumentWindowController.sendBackward(_:)), "b", [.command, .shift, .option]))
@@ -397,7 +398,7 @@ enum MainMenu {
         m.addItem(.separator())
         m.addItem(item("Reset to Rest", #selector(DocumentWindowController.resetToRest(_:))))
         m.addItem(.separator())
-        m.addItem(item("Save Selection as Prop…", #selector(DocumentWindowController.saveSelectionAsProp(_:))))
+        m.addItem(item("Save Selection as Cast Member…", #selector(DocumentWindowController.saveSelectionAsProp(_:))))
         return m
     }
 
@@ -417,11 +418,11 @@ enum MainMenu {
         return m
     }
 
-    /// The beats and the stills, which the ruler shows: one added where the playhead stands, its name opened for
-    /// typing.
-    private static func timelineMenu() -> NSMenu {
-        let m = NSMenu(title: "Timeline")
-        m.addItem(item("Add Beat at Playhead", #selector(DocumentWindowController.addBeatAtPlayhead(_:))))
+    /// The Score's markers and stills, which its ruler shows: one added where the playhead stands, its name opened
+    /// for typing. A marker is written as a beat of `[beats]`.
+    private static func scoreMenu() -> NSMenu {
+        let m = NSMenu(title: "Score")
+        m.addItem(item("Add Marker at Playhead", #selector(DocumentWindowController.addBeatAtPlayhead(_:))))
         m.addItem(item("Add Still at Playhead", #selector(DocumentWindowController.addStillAtPlayhead(_:))))
         return m
     }
@@ -434,6 +435,15 @@ enum MainMenu {
         let m = NSMenu(title: "Window")
         m.addItem(item("Minimize", #selector(NSWindow.performMiniaturize(_:)), "m"))
         m.addItem(item("Zoom", #selector(NSWindow.performZoom(_:))))
+        m.addItem(.separator())
+        // The parts of a scene's window under Director's names, each shown and brought forward in the front window,
+        // on Director's keys where it had one: the Stage, the Control Panel (the toolbar), the Cast, the Score, the
+        // Property Inspector and the Library Palette, the inspector's pane that holds the behaviors.
+        for part in WindowPart.allCases {
+            let i = item(part.title, #selector(DocumentWindowController.showWindowPart(_:)), part.key)
+            i.representedObject = part.rawValue
+            m.addItem(i)
+        }
         m.addItem(.separator())
         m.addItem(item("Bring All to Front", #selector(NSApplication.arrangeInFront(_:))))
         return m

@@ -24,7 +24,7 @@ public final class CastCompletion: UnderlingCompletionProvider {
     }
 
     public var trigger: Character { "@" }
-    public var sections: [String] { [CastList.Entry.Part.scene.rawValue, CastList.Entry.Part.shared.rawValue, CastList.Entry.Part.builtIn.rawValue] }
+    public var sections: [String] { [CastList.Entry.Part.scene.title, CastList.Entry.Part.shared.title, CastList.Entry.Part.builtIn.title] }
 
     /// The cast as it stands now, each name once: This Scene's member where both parts have one.
     func entries() -> [CastList.Entry] {
@@ -34,11 +34,11 @@ public final class CastCompletion: UnderlingCompletionProvider {
 
     /// One item a member, under its part, with its kind and its note.
     public func items() -> [UnderlingCompletionItem] {
-        entries().map { UnderlingCompletionItem(name: $0.name, detail: Self.detail($0), section: $0.part.rawValue) }
+        entries().map { UnderlingCompletionItem(name: $0.name, detail: Self.detail($0), section: $0.part.title) }
     }
 
     static func detail(_ entry: CastList.Entry) -> String {
-        entry.note.map { "\(entry.kind.rawValue) · \($0)" } ?? entry.kind.rawValue
+        entry.note.map { "\(entry.kind.word) · \($0)" } ?? entry.kind.word
     }
 
     public func knows(_ name: String) -> Bool { entries().contains { $0.name == name } }

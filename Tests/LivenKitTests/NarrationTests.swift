@@ -94,7 +94,7 @@ final class NarrationTests: XCTestCase {
         XCTAssertEqual(schedule.beats.first { $0.name == "picture" }?.time ?? -1, 4.5, accuracy: 1e-9)
         XCTAssertEqual(schedule.items[0].acts.first?.start ?? -1, 4.4, accuracy: 1e-9)
         XCTAssertEqual(s.beats["fixed"], 7)
-        XCTAssertTrue(s.summary.contains("beats: picture 4.50 (cued), fixed 7.00"), "\(s.summary)")
+        XCTAssertTrue(s.summary.contains("markers: picture 4.50 (cued), fixed 7.00"), "\(s.summary)")
     }
 
     func testABingoSceneTakesACuedBeatAsANumberedOne() throws {

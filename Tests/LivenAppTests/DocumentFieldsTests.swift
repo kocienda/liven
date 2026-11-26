@@ -16,8 +16,8 @@ final class DocumentFieldsTests: XCTestCase {
     }
 
     func testEachFieldIsNamedForUndo() {
-        XCTAssertEqual(DocumentFields.canvas(width: 1, height: 1).name, "Canvas Size")
-        XCTAssertEqual(DocumentFields.frameRate(FrameRates.standard[4]).name, "Frame Rate")
+        XCTAssertEqual(DocumentFields.canvas(width: 1, height: 1).name, "Stage Size")
+        XCTAssertEqual(DocumentFields.frameRate(FrameRates.standard[4]).name, "Tempo")
         XCTAssertEqual(DocumentFields.end("4").name, "End")
     }
 

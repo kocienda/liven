@@ -17,9 +17,10 @@ public enum Clocking {
         case formula(String)
     }
 
-    /// The modes the Mode pop-up offers, in its order, as the file writes them and as the pop-up says them.
+    /// The modes the Mode pop-up offers, in its order, as the file writes them and as the pop-up says them. A group
+    /// or a sprite clocked on `loop` is Director's film loop, and the pop-up says so.
     public static let modes = ["once", "loop", "ping-pong", "hold"]
-    public static let modeTitles = ["Once", "Loop", "Ping-Pong", "Hold"]
+    public static let modeTitles = ["Once", "Film Loop", "Ping-Pong", "Hold"]
 
     /// Whether the section shows for `thing`: a group, or a shape that is a prop's use.
     public static func applies(_ thing: SceneFile.Address, in file: SceneFile) -> Bool {
@@ -98,7 +99,7 @@ public enum Clocking {
     /// The edit the Start field makes of what was typed, refused where it is no time.
     public static func setStart(typed: String, of thing: SceneFile.Address) -> Edit {
         guard let time = start(typed: typed) else {
-            return Edit("Clock Start") { _ in throw Placing.Refusal(message: "`\(typed)` is not a time: write seconds, or a beat and an offset") }
+            return Edit("Clock Start") { _ in throw Placing.Refusal(message: "`\(typed)` is not a time: write seconds, or a marker and an offset") }
         }
         return set("start", time.written, of: thing)
     }

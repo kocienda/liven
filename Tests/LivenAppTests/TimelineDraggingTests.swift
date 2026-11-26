@@ -57,7 +57,7 @@ final class TimelineDraggingTests: XCTestCase {
         guard case .failure(let dot) = TimelineDragging.drag(pop, bar: bar("appear", 0, 0.54), dot: TimelineDot(.change(1), at: 0.2), to: 0.3, in: file) else {
             return XCTFail("a named bar's keyframe dragged")
         }
-        XCTAssertEqual(dot.message, "This act is the move `pop`: drag its bar, or change it in the inspector")
+        XCTAssertEqual(dot.message, "This act is the move `pop`: drag its bar, or change it in the Property Inspector")
         // A named accent in a list is its entry; a raw one beside it is still its own.
         let shake = try apply(TimelineDragging.move(.act(thing: "shape[0]", act: "accent", entry: 1), bar: bar("accent", 2.5, 2.9), by: 0.1, in: file), to: popped)
         XCTAssertEqual(shake.changed.last, "accent = [{ at = 2, tilt = 5 }, { move = \"shake\", at = 2.6 }]")

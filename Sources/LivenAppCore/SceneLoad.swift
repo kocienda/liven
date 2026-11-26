@@ -52,7 +52,7 @@ public enum SceneLoad {
         guard let url = file.url else { return .failure(LoadFailure("the scene has no file to be drawn from")) }
         do {
             if PropFile.isProp(url) {
-                if picture != nil { return .failure(LoadFailure("a prop has no states")) }
+                if picture != nil { return .failure(LoadFailure("a cast member has no states")) }
                 let drawing = try loadDrawing(prop: url, text: file.text, styles: options.styles, moves: options.moves, fonts: options.fonts, behaviors: options.behaviors, bingo: options.bingo, bake: bake)
                 return .success(LoadedScene(file: file, drawing: drawing))
             }

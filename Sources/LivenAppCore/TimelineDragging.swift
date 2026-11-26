@@ -82,7 +82,7 @@ public enum TimelineDragging {
             return .failure(Placing.Refusal(message: "The `\(row.act)` is from template `\(template)`: change it there, in the text"))
         }
         if Hiding.locked(thing, in: file) {
-            return .failure(Placing.Refusal(message: "`\(thing)` is locked: unlock it on the timeline to change it"))
+            return .failure(Placing.Refusal(message: "`\(thing)` is locked: unlock it in the Score to change it"))
         }
         return .success((row, thing))
     }
@@ -149,7 +149,7 @@ public enum TimelineDragging {
             return .failure(Placing.Refusal(message: "`\(thing)`'s `physics` is not written as a table: change it in the text"))
         }
         if Hiding.locked(thing, in: file) {
-            return .failure(Placing.Refusal(message: "`\(thing)` is locked: unlock it on the timeline to change it"))
+            return .failure(Placing.Refusal(message: "`\(thing)` is locked: unlock it in the Score to change it"))
         }
         do { try Placing.free(at, file) } catch let r as Placing.Refusal { return .failure(r) } catch { return .failure(Placing.Refusal(message: "\(error)")) }
         let said = file.value(at: at) ?? 0
@@ -182,7 +182,7 @@ public enum TimelineDragging {
             return .failure(Placing.Refusal(message: "A simulation runs to its thing's end"))
         }
         if Hiding.locked(thing, in: file) {
-            return .failure(Placing.Refusal(message: "`\(thing)` is locked: unlock it on the timeline to change it"))
+            return .failure(Placing.Refusal(message: "`\(thing)` is locked: unlock it in the Score to change it"))
         }
         do { try Placing.free(at, file) } catch let r as Placing.Refusal { return .failure(r) } catch { return .failure(Placing.Refusal(message: "\(error)")) }
         guard let until = TimelineTime(said) else {
@@ -209,7 +209,7 @@ public enum TimelineDragging {
             return .failure(Placing.Refusal(message: "`\(thing)`'s `clock` is not a table: change it in the text"))
         }
         if Hiding.locked(thing, in: file) {
-            return .failure(Placing.Refusal(message: "`\(thing)` is locked: unlock it on the timeline to change it"))
+            return .failure(Placing.Refusal(message: "`\(thing)` is locked: unlock it in the Score to change it"))
         }
         do { try Placing.free(at, file) } catch let r as Placing.Refusal { return .failure(r) } catch { return .failure(Placing.Refusal(message: "\(error)")) }
         guard let time = TimelineTime(file.value(at: at) ?? 0) else {
@@ -292,7 +292,7 @@ public enum TimelineDragging {
                 return Placing.hundredths(cps * was / wanted)
             }))
         default:
-            return .failure(Placing.Refusal(message: "A blink's length is its On, Off and Count, in the inspector"))
+            return .failure(Placing.Refusal(message: "A blink's length is its On, Off and Count, in the Property Inspector"))
         }
     }
 
@@ -313,7 +313,7 @@ public enum TimelineDragging {
             return moveSimulation(of: thing, by: to - sceneBar.start, in: file, rate: rate, body: false)
         }
         if let map, map.rate < 0 {
-            return .failure(Placing.Refusal(message: "This act runs backward on its clock: drag its bar, or change its times in the inspector"))
+            return .failure(Placing.Refusal(message: "This act runs backward on its clock: drag its bar, or change its times in the Property Inspector"))
         }
         let bar = map.map { local(sceneBar, $0) } ?? sceneBar
         let time = map.map { $0.local(sceneTime) } ?? sceneTime
@@ -326,7 +326,7 @@ public enum TimelineDragging {
                 switch dot.pose {
                 case .start, .end: break
                 case .change:
-                    return .failure(Placing.Refusal(message: "This act is the move `\(move)`: drag its bar, or change it in the inspector"))
+                    return .failure(Placing.Refusal(message: "This act is the move `\(move)`: drag its bar, or change it in the Property Inspector"))
                 }
             }
             if row.act == "blink" {

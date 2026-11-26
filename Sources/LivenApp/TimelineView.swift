@@ -686,7 +686,7 @@ final class TimelineView: NSView {
     /// The disclosure button as the rows stand: right while they are folded away, down while they show, as a
     /// disclosure triangle's.
     private func showDisclosure() {
-        let tip = folded ? "Expand Timeline" : "Collapse Timeline"
+        let tip = folded ? "Expand Score" : "Collapse Score"
         disclosure.image = NSImage(systemSymbolName: folded ? "chevron.right" : "chevron.down", accessibilityDescription: tip)
         disclosure.toolTip = tip
     }

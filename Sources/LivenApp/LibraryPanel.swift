@@ -34,9 +34,9 @@ final class LibraryPanel: NSView {
 
         var title: String {
             switch self {
-            case .scene: return "This Scene"
-            case .shared: return "Shared"
-            case .builtIn: return "Built In"
+            case .scene: return Cast.internalPart
+            case .shared: return Cast.externalPart
+            case .builtIn: return Cast.builtInPart
             }
         }
     }
@@ -206,7 +206,7 @@ final class LibraryPanel: NSView {
             let groups = CastListing.groups(members, arrangement: arrangement, search: typed)
             if groups.isEmpty, !typed.isEmpty { continue }
             let none = part == .scene ? "Nothing beside this scene yet. Drop an image here to add a picture, or a font file to add a font."
-                : "Nothing shared yet. Drop an image or a font file here, or add a member of This Scene from its menu."
+                : "Nothing in the External Cast yet. Drop an image or a font file here, or add a cast member of the Internal Cast from its menu."
             var views: [NSView] = [part == .builtIn ? head(part.title) : withNewProp(part)]
             if groups.isEmpty { views.append(note(none, width: Self.width)) }
             for group in groups {
@@ -218,8 +218,8 @@ final class LibraryPanel: NSView {
         if library == nil, typed.isEmpty {
             let choose = NSButton(title: "Choose…", target: nil, action: #selector(AppDelegate.chooseLibraryFolder(_:)))
             let shared = self.part(.shared, [head(Part.shared.title),
-                                             note("No library folder is chosen. A library holds the props, pictures and fonts every scene can use.", width: Self.width), choose])
-            // Shared stands under This Scene, above Built In.
+                                             note("No library folder is chosen. A library holds the External Cast: the cast members, pictures and fonts every scene can use.", width: Self.width), choose])
+            // The External Cast stands under the Internal Cast, above the Built-In Cast.
             let at = sections.arrangedSubviews.count - (read.contains { $0.part == .builtIn } ? 1 : 0)
             sections.insertArrangedSubview(shared, at: max(0, at))
             sections.setCustomSpacing(10, after: shared)
@@ -288,9 +288,9 @@ final class LibraryPanel: NSView {
     /// A part's head with a New Prop… button at its end, which writes into that part's `props/`.
     /// This Scene's carries Make Cast for Script… beside it, which the scene's window answers.
     private func withNewProp(_ part: Part) -> NSView {
-        let button = NSButton(image: NSImage(systemSymbolName: "plus", accessibilityDescription: "New Prop…") ?? NSImage(), target: self, action: #selector(newProp(_:)))
+        let button = NSButton(image: NSImage(systemSymbolName: "plus", accessibilityDescription: "New Cast Member…") ?? NSImage(), target: self, action: #selector(newProp(_:)))
         button.isBordered = false
-        button.toolTip = "New Prop…"
+        button.toolTip = "New Cast Member…"
         button.tag = part == .scene ? 0 : 1
         var views = [head(part.title), button]
         if part == .scene {
@@ -486,10 +486,10 @@ final class LibraryPanel: NSView {
             onNotice(why)
             return false
         case .copy(let copy):
-            guard Asking.replace("Replace `\(copy.name)` in \(part.title)?", copy.differing) else { return false }
+            guard Asking.replace("Replace `\(copy.name)` in the \(part.title)?", copy.differing) else { return false }
             do {
                 try copy.perform()
-                onNotice(font ? Dropping.added(font: copy, to: part.title) : "Added `\(copy.name)` to \(part.title).")
+                onNotice(font ? Dropping.added(font: copy, to: part.title) : "Added `\(copy.name)` to the \(part.title).")
                 filesChanged()
                 return true
             } catch {
@@ -516,16 +516,16 @@ final class LibraryPanel: NSView {
         // A built-in is Liven's own: there is no file to edit, rename, note or trash.
         guard item.part != .builtIn else { return menu }
         switch member.kind {
-        case .prop: add("Edit Prop", #selector(editProp(_:)))
+        case .prop: add("Edit Cast Member", #selector(editProp(_:)))
         case .picture: add("Rename…", #selector(rename(_:)))
         case .font: break
         }
         add("Edit Note…", #selector(editNote(_:)))
         if item.part == .scene {
             menu.addItem(.separator())
-            add("Add to Shared", #selector(addToShared(_:)), enabled: library != nil)
+            add("Add to External Cast", #selector(addToShared(_:)), enabled: library != nil)
             // Offered only where Shared has a member of the name and a file of it differs from the scene's.
-            add("Update from Shared", #selector(updateFromShared(_:)), enabled: update(member) != nil)
+            add("Update from External Cast", #selector(updateFromShared(_:)), enabled: update(member) != nil)
         }
         if member.kind != .prop {
             menu.addItem(.separator())
@@ -603,7 +603,7 @@ final class LibraryPanel: NSView {
         let what = item.member.kind == .font ? "Its font file" : "Its image"
         alert.informativeText = removal.uses == 0
             ? what + (removal.files.count > 1 ? " and its note go" : " goes") + " to the Trash."
-                + (item.member.kind == .font && item.part == .scene ? " A text shape that names one of its faces finds it in Shared or on this Mac, or is refused." : "")
+                + (item.member.kind == .font && item.part == .scene ? " A text shape that names one of its faces finds it in the External Cast or on this Mac, or is refused." : "")
             : "This scene names it in \(removal.uses == 1 ? "one place" : "\(removal.uses) places"), which will draw nothing until they name another picture."
         alert.addButton(withTitle: "Move to Trash")
         alert.addButton(withTitle: "Cancel")
@@ -653,7 +653,7 @@ final class LibraryPanel: NSView {
     /// with its note, asking first where a file there differs.
     @objc private func addToShared(_ sender: NSMenuItem) {
         guard let member = member(of: sender)?.member, let library else { return }
-        copy(named: member.name, current: "Shared's `%@` is already the same.", question: "Replace `%@` in Shared?", done: "Added `%@` to Shared") {
+        copy(named: member.name, current: "The External Cast's `%@` is already the same.", question: "Replace `%@` in the External Cast?", done: "Added `%@` to the External Cast") {
             switch member.kind {
             case .prop: return Copying(try library.add(member.file))
             case .picture: return Copying(try library.add(picture: member.file))
@@ -665,8 +665,8 @@ final class LibraryPanel: NSView {
     /// Update from Shared: Shared's member of the name copied over the scene's, asked first, since the scene's differs.
     @objc private func updateFromShared(_ sender: NSMenuItem) {
         guard let member = member(of: sender)?.member else { return }
-        copy(named: member.name, current: "The scene's `%@` is already Shared's.", question: "Replace this scene's `%@` with Shared's?",
-             done: "Updated `%@` from Shared") { self.update(member) }
+        copy(named: member.name, current: "The Internal Cast's `%@` is already the External Cast's.", question: "Replace the Internal Cast's `%@` with the External Cast's?",
+             done: "Updated `%@` from the External Cast") { self.update(member) }
     }
 
     private func copy(named name: String, current: String, question: String, done: String, _ make: () throws -> Copying?) {
@@ -716,7 +716,7 @@ final class LibraryItemView: NSView, NSDraggingSource {
         about.alignment = .center
         about.lineBreakMode = .byTruncatingTail
         about.isHidden = note == nil
-        toolTip = [member.name, note, member.builtIn ? "Built in to Liven" : member.file.path].compactMap { $0 }.joined(separator: "\n")
+        toolTip = [member.name, note, member.builtIn ? "In Liven's Built-In Cast" : member.file.path].compactMap { $0 }.joined(separator: "\n")
         let lines = NSStackView(views: [label, about])
         lines.orientation = .vertical
         lines.spacing = 1

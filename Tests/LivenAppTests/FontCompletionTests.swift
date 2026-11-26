@@ -34,7 +34,7 @@ final class FontCompletionTests: XCTestCase {
 
     func testTheSectionsAreThisSceneSharedBuiltInAndOnThisMac() {
         XCTAssertEqual(FontCompletion(scene: nil, library: nil).trigger, "&")
-        XCTAssertEqual(FontCompletion(scene: nil, library: nil).sections, ["This Scene", "Shared", "Built In", "On This Mac"])
+        XCTAssertEqual(FontCompletion(scene: nil, library: nil).sections, ["Internal Cast", "External Cast", "Built-In Cast", "On This Mac"])
     }
 
     func testAFaceIsOfferedByItsPostScriptNameUnderWhereItWasFound() throws {
@@ -43,16 +43,16 @@ final class FontCompletionTests: XCTestCase {
         let fonts = FontCompletion(scene: scene, library: library)
         let items = fonts.items()
         let bold = try XCTUnwrap(items.first { $0.name == "SFMono-Bold" })
-        XCTAssertEqual(bold.section, "This Scene")
+        XCTAssertEqual(bold.section, "Internal Cast")
         XCTAssertEqual(bold.title, "SF Mono Bold")
         XCTAssertEqual(bold.detail, "SF Mono")
-        XCTAssertEqual(items.first { $0.name == "SFMono-Regular" }?.section, "Shared")
+        XCTAssertEqual(items.first { $0.name == "SFMono-Regular" }?.section, "External Cast")
         let helvetica = try XCTUnwrap(items.first { $0.name == "Helvetica-Bold" })
         XCTAssertEqual(helvetica.section, "On This Mac")
         XCTAssertEqual(helvetica.title, "Helvetica Bold")
         // Plex is built in, and offered there rather than under the Mac that may also have it.
-        XCTAssertEqual(items.first { $0.name == "IBMPlexSans-Bold" }?.section, "Built In")
-        XCTAssertEqual(items.first { $0.name == "IBMPlexMono" }?.section, "Built In")
+        XCTAssertEqual(items.first { $0.name == "IBMPlexSans-Bold" }?.section, "Built-In Cast")
+        XCTAssertEqual(items.first { $0.name == "IBMPlexMono" }?.section, "Built-In Cast")
         // Sections in order, each name once, and none that could not be typed after `&`.
         let order = items.map { fonts.sections.firstIndex(of: $0.section)! }
         XCTAssertEqual(order, order.sorted())
@@ -63,9 +63,9 @@ final class FontCompletionTests: XCTestCase {
 
     func testAFontFileAddedMeanwhileIsOffered() throws {
         let fonts = FontCompletion(scene: scene, library: library)
-        XCTAssertNil(fonts.items().first { $0.section == "This Scene" })
+        XCTAssertNil(fonts.items().first { $0.section == "Internal Cast" })
         try font("SF-Mono-Bold.otf", into: Cast.fontsFolder(of: scene))
-        XCTAssertEqual(fonts.items().first { $0.section == "This Scene" }?.name, "SFMono-Bold")
+        XCTAssertEqual(fonts.items().first { $0.section == "Internal Cast" }?.name, "SFMono-Bold")
     }
 
     func testOnlyAKnownNameIsAChipAndItsTitleIsTheNameAPersonReads() throws {
@@ -99,7 +99,7 @@ final class FontCompletionTests: XCTestCase {
         XCTAssertEqual(image.height, 80)
         let bytes = try XCTUnwrap(image.dataProvider?.data as Data?)
         XCTAssertTrue(stride(from: 3, to: bytes.count, by: 4).contains { bytes[$0] > 0 }, "the name is drawn")
-        XCTAssertEqual(fonts.previewFrames(for: UnderlingCompletionItem(name: "Sons", detail: "", section: "Shared"), side: 40, scale: 2).count, 0)
+        XCTAssertEqual(fonts.previewFrames(for: UnderlingCompletionItem(name: "Sons", detail: "", section: "External Cast"), side: 40, scale: 2).count, 0)
     }
 
     func testASentPromptCarriesALineForEachFaceItNames() throws {

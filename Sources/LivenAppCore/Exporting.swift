@@ -118,7 +118,7 @@ public enum Exporting {
     /// each and stops the work by answering false, when what this call wrote is taken away again.
     public static func writeStills(_ drawing: Drawing, scene: String, options: Options, to folder: URL, progress: WriteProgress? = nil) throws {
         let stills = stills(of: drawing)
-        guard !stills.isEmpty else { throw Placing.Refusal(message: "The scene has no stills: Timeline ▸ Add Still at Playhead makes one") }
+        guard !stills.isEmpty else { throw Placing.Refusal(message: "The scene has no stills: Score ▸ Add Still at Playhead makes one") }
         let fm = FileManager.default
         let madeFolder = !fm.fileExists(atPath: folder.path)
         try fm.createDirectory(at: folder, withIntermediateDirectories: true)

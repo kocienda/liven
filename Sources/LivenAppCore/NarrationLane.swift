@@ -98,7 +98,7 @@ public struct NarrationLane: Equatable {
     public func cue(_ name: String, onto i: Int, in file: SceneFile) -> Result<Edit, Placing.Refusal> {
         guard words.indices.contains(i) else { return .failure(Placing.Refusal(message: "There is no word there")) }
         guard let quote = quote(of: i) else {
-            return .failure(Placing.Refusal(message: "“\(words[i].text)” has no letters or digits for a beat to quote"))
+            return .failure(Placing.Refusal(message: "“\(words[i].text)” has no letters or digits for a marker to quote"))
         }
         let edge = (file.value(at: TimelineBeats.address(name)) as? [String: Any])?["edge"] as? String
         var pairs: [(String, Any)] = [("cue", quote.cue)]
@@ -106,7 +106,7 @@ public struct NarrationLane: Equatable {
         if let edge { pairs.append(("edge", edge)) }
         if let nth = quote.nth { pairs.append(("nth", nth)) }
         let address = TimelineBeats.address(name)
-        let named = Self.isCued(name, in: file) ? "Cue Beat" : "Cue Beat on Word"
+        let named = Self.isCued(name, in: file) ? "Cue Marker" : "Cue Marker on Word"
         return .success(Edit(named, needs: [address]) { file in try file.set(pairs, at: address) })
     }
 

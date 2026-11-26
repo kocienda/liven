@@ -56,7 +56,7 @@ final class TimelineNarrationView: NSView {
         NSColor.separatorColor.setFill()
         NSRect(x: 0, y: bounds.height - 1, width: bounds.width, height: 1).fill()
         let caption: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: NSFont.smallSystemFontSize), .foregroundColor: NSColor.secondaryLabelColor]
-        let title = NSAttributedString(string: "Narration", attributes: caption)
+        let title = NSAttributedString(string: "Sound", attributes: caption)
         title.draw(at: NSPoint(x: 8, y: (bounds.height - title.size().height) / 2))
         guard let lane, scale != nil else { return }
         NSGraphicsContext.saveGraphicsState()

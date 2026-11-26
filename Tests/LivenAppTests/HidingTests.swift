@@ -114,7 +114,7 @@ final class HidingTests: XCTestCase {
         for result in [TimelineDragging.move(act, bar: bar, by: 0.1, in: f),
                        TimelineDragging.drag(act, bar: bar, dot: bar.dots[0], to: bar.start + 0.1, in: f),
                        TimelineParts.nudge(act, by: 0.1, rows: rows, in: f)] {
-            XCTAssertThrowsError(try result.get()) { error in XCTAssertEqual("\(error)", "`\(row.address)` is locked: unlock it on the timeline to change it") }
+            XCTAssertThrowsError(try result.get()) { error in XCTAssertEqual("\(error)", "`\(row.address)` is locked: unlock it in the Score to change it") }
         }
         // Unlocked, the same row is picked.
         let open = TimelineRows.make(try scene(try chirp()).schedule, file: try chirp()).first { $0.address == row.address }!
@@ -136,13 +136,13 @@ final class HidingTests: XCTestCase {
         XCTAssertTrue(s.addresses.contains("shape[13]"))
         // Selected before it was locked, it is neither dragged nor nudged, and has no handles.
         XCTAssertThrowsError(try Placing.edit(.move(dx: 10, dy: 0), of: ["shape[6]"], in: layout, file: f).get()) { error in
-            XCTAssertEqual("\(error)", "`shape[6]` is locked: unlock it on the timeline to change it")
+            XCTAssertEqual("\(error)", "`shape[6]` is locked: unlock it in the Score to change it")
         }
         XCTAssertNotNil(Placing.refusal("shape[6]", in: layout))
         XCTAssertNil(Placing.refusal("shape[13]", in: layout))
         // Nor deleted or moved in the draw order, a thing in a locked group with it.
-        XCTAssertEqual(Hiding.refusal(changing: ["shape[13]", "shape[6]"], in: f)?.message, "`shape[6]` is locked: unlock it on the timeline to change it")
-        XCTAssertEqual(Hiding.refusal(changing: ["shape[3]"], in: f)?.message, "`shape[3]` is locked: unlock it on the timeline to change it")
+        XCTAssertEqual(Hiding.refusal(changing: ["shape[13]", "shape[6]"], in: f)?.message, "`shape[6]` is locked: unlock it in the Score to change it")
+        XCTAssertEqual(Hiding.refusal(changing: ["shape[3]"], in: f)?.message, "`shape[3]` is locked: unlock it in the Score to change it")
         XCTAssertNil(Hiding.refusal(changing: ["shape[13]"], in: f))
     }
 

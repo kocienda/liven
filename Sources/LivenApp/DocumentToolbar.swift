@@ -1,7 +1,8 @@
-// The document window's toolbar, on Keynote's pattern: from the left the Sidebar toggle, Play, and Insert's items
-// (Shape, a pull-down of the kinds with their symbols; Path, which starts the pen; Text, Symbol and Picture; Prop, a
-// pull-down of the props to use), then flexible space, and at the right Day and Night, which switches the style to its
-// twin, and the Inspector toggle. Every item sends the menu bar's own action through the responder chain and is
+// The document window's toolbar, on Keynote's pattern: from the left the Sidebar toggle, the Control Panel (Director's
+// transport: Back One Frame, Play, Forward One Frame and Loop), and Insert's items (Shape, a pull-down of the kinds with
+// their symbols; Path, which starts the pen; Text, Symbol and Picture; Cast Member, a pull-down of the cast members to
+// place), then flexible space, and at the right Day and Night, which switches the style to its twin, and the Property
+// Inspector toggle. Every item sends the menu bar's own action through the responder chain and is
 // validated by the menu bar's own rule (`validate`, which is the window's `validateMenuItem`), so the toolbar and the
 // menus never disagree. It holds no tab selector: the sidebar's tabs and the inspector's segments stand at the head of
 // their own rails. It is customizable and its arrangement kept.
@@ -32,44 +33,45 @@ import LivenKit
     }
 
     private enum Item: String, CaseIterable {
-        case sidebar, play, shape, path, text, symbol, picture, prop, dayNight, inspector
+        // The Control Panel keeps the identifier Play had, so an arrangement saved with Play shows the Control Panel.
+        case sidebar, controlPanel = "play", shape, path, text, symbol, picture, prop, dayNight, inspector
 
         var id: NSToolbarItem.Identifier { NSToolbarItem.Identifier("liven." + rawValue) }
 
         var label: String {
             switch self {
             case .sidebar: return "Sidebar"
-            case .play: return "Play"
+            case .controlPanel: return "Control Panel"
             case .shape: return "Shape"
             case .path: return "Path"
             case .text: return "Text"
             case .symbol: return "Symbol"
             case .picture: return "Picture"
-            case .prop: return "Prop"
+            case .prop: return "Cast Member"
             case .dayNight: return "Day and Night"
-            case .inspector: return "Inspector"
+            case .inspector: return "Property Inspector"
             }
         }
 
         var help: String {
             switch self {
             case .sidebar: return "Show or hide the sidebar"
-            case .play: return "Play or pause"
+            case .controlPanel: return "Step, play and loop the scene"
             case .shape: return "Insert a shape"
             case .path: return "Draw a path: click for corners, drag for curves"
             case .text: return "Insert text"
             case .symbol: return "Insert an SF Symbol"
             case .picture: return "Insert a picture"
-            case .prop: return "Insert a use of a prop"
+            case .prop: return "Insert a sprite of a cast member"
             case .dayNight: return "Switch the style to its twin, day to night or night to day"
-            case .inspector: return "Show or hide the inspector"
+            case .inspector: return "Show or hide the Property Inspector"
             }
         }
 
         var symbol: String {
             switch self {
             case .sidebar: return "sidebar.left"
-            case .play: return "play.fill"
+            case .controlPanel: return "play.fill"
             case .shape: return "square.on.circle"
             case .path, .text, .symbol, .picture: return Inserting.symbol(rawValue)
             case .prop: return "shippingbox"
@@ -81,7 +83,7 @@ import LivenKit
 
     func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
         // Three groups, as Keynote's: the window's own at the left, Insert's in the middle, the inspector's at the right.
-        [Item.sidebar.id, Item.play.id, .flexibleSpace, Item.shape.id, Item.path.id, Item.text.id, Item.symbol.id, Item.picture.id, Item.prop.id,
+        [Item.sidebar.id, Item.controlPanel.id, .flexibleSpace, Item.shape.id, Item.path.id, Item.text.id, Item.symbol.id, Item.picture.id, Item.prop.id,
          .flexibleSpace, Item.dayNight.id, Item.inspector.id]
     }
 
@@ -94,8 +96,8 @@ import LivenKit
         let made: NSToolbarItem
         switch item {
         case .sidebar: made = Button(id, action: #selector(DocumentWindowController.toggleSidebar(_:)), validate: validate)
-        case .play:
-            made = Button(id, action: #selector(DocumentWindowController.togglePlayback(_:)), validate: validate) { $0 == "Pause" ? "pause.fill" : "play.fill" }
+        case .controlPanel:
+            made = ControlPanel(id, validate: validate)
         case .dayNight:
             // The sun while it would switch to day, the moon while it would switch to night.
             made = Button(id, action: #selector(DocumentWindowController.switchDayNight(_:)), validate: validate) { $0 == "Switch to Day" ? "sun.max" : "moon" }
@@ -123,7 +125,7 @@ import LivenKit
         made.label = item.label
         made.paletteLabel = item.label
         made.toolTip = item.help
-        if made.view == nil { made.image = NSImage(systemSymbolName: item.symbol, accessibilityDescription: item.label) }
+        if made.view == nil, !(made is ControlPanel) { made.image = NSImage(systemSymbolName: item.symbol, accessibilityDescription: item.label) }
         return made
     }
 
@@ -163,6 +165,43 @@ import LivenKit
             shown = probe.title
             if action == #selector(DocumentWindowController.togglePlayback(_:)) { label = probe.title } else { toolTip = probe.title }
             image = NSImage(systemSymbolName: symbol(probe.title), accessibilityDescription: probe.title)
+        }
+    }
+
+    /// The Control Panel, Director's transport as one group: Back One Frame, Play (Pause while the scene plays),
+    /// Forward One Frame and Loop, each the Playback menu's own action, validated as its menu item is.
+    final class ControlPanel: NSToolbarItemGroup {
+        private let loop: Button
+        private let check: (NSMenuItem) -> Bool
+
+        init(_ id: NSToolbarItem.Identifier, validate: @escaping (NSMenuItem) -> Bool) {
+            check = validate
+            func part(_ name: String, _ action: Selector, _ symbol: String, _ help: String, retitled: ((String) -> String)? = nil) -> Button {
+                let b = Button(NSToolbarItem.Identifier(id.rawValue + "." + name), action: action, validate: validate, symbol: retitled)
+                b.label = help
+                b.toolTip = help
+                b.image = NSImage(systemSymbolName: symbol, accessibilityDescription: help)
+                return b
+            }
+            loop = part("loop", #selector(DocumentWindowController.toggleLoop(_:)), "repeat", "Loop")
+            super.init(itemIdentifier: id)
+            subitems = [
+                part("back", #selector(DocumentWindowController.stepBackward(_:)), "backward.frame.fill", "Back One Frame"),
+                part("play", #selector(DocumentWindowController.togglePlayback(_:)), "play.fill", "Play") { $0 == "Pause" ? "pause.fill" : "play.fill" },
+                part("forward", #selector(DocumentWindowController.stepForward(_:)), "forward.frame.fill", "Forward One Frame"),
+                loop,
+            ]
+            controlRepresentation = .expanded
+            autovalidates = true
+        }
+
+        override func validate() {
+            subitems.forEach { $0.validate() }
+            // Loop shows whether the scene loops, as the Playback menu's check mark does.
+            let probe = DocumentToolbar.probe(loop.action, nil)
+            _ = check(probe)
+            loop.image = NSImage(systemSymbolName: probe.state == .on ? "repeat.circle.fill" : "repeat", accessibilityDescription: "Loop")
+            isEnabled = subitems.contains(where: \.isEnabled)
         }
     }
 

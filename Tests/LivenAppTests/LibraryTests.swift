@@ -333,7 +333,7 @@ final class LibraryTests: XCTestCase {
         """, to: prop)
         let copy = try PropCopy(of: prop, into: Library.propsFolder(of: scene))
         XCTAssertEqual(copy.files.count, 1)
-        XCTAssertEqual(copy.left, ["/tmp/whole.png is named whole, and is the same file from anywhere", "../outside.png is outside the prop's folder", "missing.png is not there"])
+        XCTAssertEqual(copy.left, ["/tmp/whole.png is named whole, and is the same file from anywhere", "../outside.png is outside the cast member's folder", "missing.png is not there"])
     }
 
     func testAPropTakenFromTheLibraryDrawsInTheSceneWithNoPropsFolderGiven() throws {

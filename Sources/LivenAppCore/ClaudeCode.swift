@@ -218,7 +218,7 @@ public enum ClaudeCode {
             lines.append(commands(checker: checker, scene: scene, lookup: lookup, fonts: fonts))
             lines.append("Before you finish, run `\(checker.path) check \(scene.path)\(lookup)\(fonts)` and fix whatever it reports.")
             if let library {
-                lines.append("To take a member of Shared, run `\(take(checker: checker, library: library, scene: scene)) <name>`. It copies the member beside the scene with the files it carries, or says the scene already has one of that name, and either way answers with how to use it.")
+                lines.append("To take a member of the External Cast, run `\(take(checker: checker, library: library, scene: scene)) <name>`. It copies the member beside the scene with the files it carries, or says the scene already has one of that name, and either way answers with how to use it.")
             }
         }
         if let checker, let pictures {
@@ -227,9 +227,9 @@ public enum ClaudeCode {
             let props = scene.deletingLastPathComponent().appendingPathComponent("props").path
             let (day, night) = grounds(manner)
             if twoGrounds(manner) {
-                lines.append("To draw a member you are making standing alone, run `\(checker.path) still \(props)/<name>.toml --style \(day) --size <px> --out \(pictures.path)/<name>-day.png\(lookup)\(fonts)` for the day ground and the same with `--style \(night)` and `<name>-night.png` for the night, `--size` the prop's own `height`, and read both PNGs. Check it with `\(checker.path) check \(props)/<name>.toml --style \(day) --size <px>\(lookup)\(fonts)`.")
+                lines.append("To draw a member you are making standing alone, run `\(checker.path) still \(props)/<name>.toml --style \(day) --size <px> --out \(pictures.path)/<name>-day.png\(lookup)\(fonts)` for the day ground and the same with `--style \(night)` and `<name>-night.png` for the night, `--size` the cast member's own `height`, and read both PNGs. Check it with `\(checker.path) check \(props)/<name>.toml --style \(day) --size <px>\(lookup)\(fonts)`.")
             } else {
-                lines.append("To draw a member you are making standing alone, run `\(checker.path) still \(props)/<name>.toml --style \(day) --size <px> --out \(pictures.path)/<name>.png\(lookup)\(fonts)`, on its manner's one ground, `--size` the prop's own `height`, and read the PNG. Check it with `\(checker.path) check \(props)/<name>.toml --style \(day) --size <px>\(lookup)\(fonts)`.")
+                lines.append("To draw a member you are making standing alone, run `\(checker.path) still \(props)/<name>.toml --style \(day) --size <px> --out \(pictures.path)/<name>.png\(lookup)\(fonts)`, on its manner's one ground, `--size` the cast member's own `height`, and read the PNG. Check it with `\(checker.path) check \(props)/<name>.toml --style \(day) --size <px>\(lookup)\(fonts)`.")
             }
         }
         if let checker {
@@ -247,7 +247,7 @@ public enum ClaudeCode {
             lines.append(ClaudeCode.bingo)
             lines.append("# The curves\n\nThe curves an act's `ease` can name, as `liven curves` prints them:\n\n" + MotionCatalog.text().joined(separator: "\n"))
             lines.append("# The named moves\n\nThe moves a shape or group can `enter`, `leave` or `accent` with, as `liven moves` prints them for this scene as this turn began; run it again only after a move file changes:\n\n" + MotionCatalog.text(moves: catalog.moves).joined(separator: "\n"))
-            lines.append("# The behaviors\n\nThe behaviors a shape, prop use or group can `behave` by, as `liven behaviors` prints them for this scene as this turn began; run it again only after a behavior file changes:\n\n" + BehaviorCatalog.text(behaviors: behaviorCatalog.entries).joined(separator: "\n"))
+            lines.append("# The behaviors\n\nThe behaviors a shape, sprite or group can `behave` by, as `liven behaviors` prints them for this scene as this turn began; run it again only after a behavior file changes:\n\n" + BehaviorCatalog.text(behaviors: behaviorCatalog.entries).joined(separator: "\n"))
         }
         return lines.joined(separator: "\n\n")
     }
@@ -268,31 +268,32 @@ public enum ClaudeCode {
         let (day, night) = grounds(manner)
         var lines = [
             "You are working inside Liven, a macOS app that draws full-frame graphics from files written in TOML.",
-            "The user is looking at the prop `\(prop.path)` in the app: a member of the cast, drawn standing alone, which the app redraws each time the file changes. Your job is to draw this member and nothing else. Change that file to do what the user asks. \(overStarter), keep it a prop the engine reads, and do not edit other files unless the user asks.",
+            "The user is looking at the cast member `\(prop.path)` in the app: a member of the cast, drawn standing alone, which the app redraws each time the file changes. Your job is to draw this member and nothing else. Change that file to do what the user asks. \(overStarter), keep it a cast member the engine reads, and do not edit other files unless the user asks.",
             stillness,
+            olderMemberWords,
             propNaming,
             propDrawing(manner),
             stillLettering,
             stillScripting,
         ]
-        if checker != nil { lines.append(editing("the prop")) }
+        if checker != nil { lines.append(editing("the cast member")) }
         if let withheld = withholding(withheld) { lines.append(withheld) }
         if !former.isEmpty {
             let names = former.map { "`\($0.path)`" }.joined(separator: ", ")
-            lines.append("The user has saved the prop under a new name since this conversation began. The prop is now `\(prop.path)`, and only that file. \(former.count == 1 ? "The file" : "The files") \(names), which earlier messages and tool calls name, \(former.count == 1 ? "is" : "are") no longer the prop: never read, change, check or draw \(former.count == 1 ? "it" : "them") again, and do earlier work that names \(former.count == 1 ? "that path" : "those paths") on `\(prop.path)` instead, reading it first.")
+            lines.append("The user has saved the cast member under a new name since this conversation began. The cast member is now `\(prop.path)`, and only that file. \(former.count == 1 ? "The file" : "The files") \(names), which earlier messages and tool calls name, \(former.count == 1 ? "is" : "are") no longer the cast member: never read, change, check or draw \(former.count == 1 ? "it" : "them") again, and do earlier work that names \(former.count == 1 ? "that path" : "those paths") on `\(prop.path)` instead, reading it first.")
         }
         if text != nil {
             let app = reference.map { " The file `\($0.path)` holds the whole reference and goes on to say how the app itself is used, under \"The app\"; read that part, and only that part, when the user asks about the app." } ?? ""
-            lines.append("You already hold everything a prop can say: the part of the reference a prop is drawn from is given at the end of these instructions, and after it \(manner.map { "\($0.name)'s rules, " } ?? "")the kinds of shape and three of the built-in members whole. Draw from them at once. Never read the reference from a file, and never run a command to learn what is given here.\(app)")
+            lines.append("You already hold everything a cast member can say: the part of the reference a cast member is drawn from is given at the end of these instructions, and after it \(manner.map { "\($0.name)'s rules, " } ?? "")the kinds of shape and three of the built-in members whole. Draw from them at once. Never read the reference from a file, and never run a command to learn what is given here.\(app)")
         } else if let reference {
-            lines.append("The reference for Liven's files is `\(reference.path)`. Read its parts on props and on the shapes before you change the prop.")
+            lines.append("The reference for Liven's files is `\(reference.path)`. Read its parts on cast members and on the shapes before you change the cast member.")
         }
         if let checker {
             let looks = twoGrounds(manner)
                 ? "`\(checker.path) style \(day)\(lookup)` prints \(manner.map { "\($0.name)'s" } ?? "the") day look, its palette's colors among them, and `\(checker.path) style \(night)\(lookup)` its night look."
                 : "`\(checker.path) style \(day)\(lookup)` prints \(manner.map { "\($0.name)'s" } ?? "the") look, its palette's colors among them."
-            lines.append("Run `\(checker.path)` by its full path, one command per call: never after `cd`, never piped into another command and never chained with `;`, `&&` or `|`, because a chained command is refused even when each part of it is allowed. `\(checker.path) shapes` lists the kinds of shape and the keys each takes. \(looks) `\(checker.path) fonts \(prop.path)\(fonts)` lists the fonts a `text` shape's `font` can name; it is long, so run it only when you need a face the user has not named. Read the reference and these commands' output for what a prop can say, never the engine's source.")
-            lines.append("Before you finish, run `\(checker.path) check \(prop.path) --style \(day) --size <px>\(lookup)\(fonts)`, `--size` the prop's own `height`, and fix whatever it reports.")
+            lines.append("Run `\(checker.path)` by its full path, one command per call: never after `cd`, never piped into another command and never chained with `;`, `&&` or `|`, because a chained command is refused even when each part of it is allowed. `\(checker.path) shapes` lists the kinds of shape and the keys each takes. \(looks) `\(checker.path) fonts \(prop.path)\(fonts)` lists the fonts a `text` shape's `font` can name; it is long, so run it only when you need a face the user has not named. Read the reference and these commands' output for what a cast member can say, never the engine's source.")
+            lines.append("Before you finish, run `\(checker.path) check \(prop.path) --style \(day) --size <px>\(lookup)\(fonts)`, `--size` the cast member's own `height`, and fix whatever it reports.")
         }
         if let checker, let pictures {
             let still = "\(checker.path) still \(prop.path)"
@@ -301,12 +302,12 @@ public enum ClaudeCode {
                                      night: two ? "`\(still) --style \(night) --size <px> --out \(pictures.path)/<name>-night.png\(lookup)\(fonts)`" : nil,
                                      form: "with `--size` that form's own `height`, which is under the height its `under` names, so the use takes that form",
                                      manner: manner))
-            lines.append("`--size` is the height in pixels the prop is drawn at: its own `height` for the full form. Read each PNG you draw. Draw stills only into `\(pictures.path)`, never beside the prop.")
+            lines.append("`--size` is the height in pixels the cast member is drawn at: its own `height` for the full form. Read each PNG you draw. Draw stills only into `\(pictures.path)`, never beside the cast member.")
             lines.append(propGuiding("add `--guides` to the still"))
         }
         lines.append("Finish with one or two sentences saying what you drew or changed.")
         if let text {
-            lines.append("# The reference for a prop\n\n" + Reference.prop(text))
+            lines.append("# The reference for a cast member\n\n" + Reference.prop(text))
             if let manner { lines.append("# \(manner.name), the drawing manner\n\n" + Reference.manner(manner.text)) }
             lines.append("# The kinds of shape\n\nWhat `liven shapes` prints:\n\n" + ShapeKinds.listing)
             lines.append(members(manner))
@@ -316,21 +317,21 @@ public enum ClaudeCode {
 
     /// What a prop's assistant does with a starter New Prop… wrote: draws over it, and says in the comments that
     /// described the starter what the member is, so no member is left calling itself a tag on a cord.
-    public static let overStarter = "The prop may be a starter, a tag on a cord written to be drawn over, and then you draw the member over it and rewrite the comments that describe the starter, the opening one and those beside its shapes, to say what the member is. Keep every other comment"
+    public static let overStarter = "The cast member may be a starter, a tag on a cord written to be drawn over, and then you draw the member over it and rewrite the comments that describe the starter, the opening one and those beside its shapes, to say what the member is. Keep every other comment"
 
     /// That a prop's assistant draws and never animates, and how it answers a request to.
-    public static let stillness = "Draw the member and nothing else. A prop is a member of the cast at rest; it is given motion only in a scene that uses it. Write nothing in the prop that moves it: no act, no `frame` formula, no `physics` and no `clock`. When the user asks for the member to move, say that a scene is where a member moves, and draw it as it stands at rest."
+    public static let stillness = "Draw the member and nothing else. A cast member is drawn at rest; it is given motion only in a scene that uses it. Write nothing in the cast member that moves it: no act, no `frame` formula, no `physics` and no `clock`. When the user asks for the member to move, say that a scene is where a member moves, and draw it as it stands at rest."
 
     /// How a prop's assistant is told to name the prop's parts, which a scene reaches by them.
-    public static let propNaming = "Give every shape you make in the prop an `id` that says what the part is, such as `beak`, `left-wing` or `tail-feathers`: lowercase words joined by hyphens, never a letter or a number alone. A scene that uses the prop knows each part as `<use>/<id>`, so a part's name is how a scene reaches it. A part you find unnamed or badly named may be left as it is unless the user asks."
+    public static let propNaming = "Give every shape you make in the cast member an `id` that says what the part is, such as `beak`, `left-wing` or `tail-feathers`: lowercase words joined by hyphens, never a letter or a number alone. A scene that uses the cast member knows each part as `<use>/<id>`, so a part's name is how a scene reaches it. A part you find unnamed or badly named may be left as it is unless the user asks."
 
     /// How a prop's assistant is told to draw: in the manner, from a member near it, in the members' shape, the full
     /// form first and the small forms only when they are wanted. With no manner, in the scene's manner, unnamed.
     public static func propDrawing(_ manner: Manner?) -> String {
-        let start = "Where a built-in or cast member is the thing or near it, start from its shape rather than anew. Write the prop as the built-in members are, three of which are given whole at the end of these instructions"
+        let start = "Where a built-in or cast member is the thing or near it, start from its shape rather than anew. Write the cast member as the built-in members are, three of which are given whole at the end of these instructions"
         let settle = "Draw and settle the full form first, at its own `height`; draw a `[form.small]` or a `[form.mark]` only when the user asks for one or says the member is meant to be used small."
-        guard let manner else { return "Draw the prop in the scene's manner. " + start + ". " + settle }
-        return "Draw the prop in \(manner.name), Liven's drawing manner, whose rules are given after the reference: follow them, " + manner.rules + ". " + start + ": " + manner.shape + ". " + settle
+        guard let manner else { return "Draw the cast member in the scene's manner. " + start + ". " + settle }
+        return "Draw the cast member in \(manner.name), Liven's drawing manner, whose rules are given after the reference: follow them, " + manner.rules + ". " + start + ": " + manner.shape + ". " + settle
     }
 
     /// The day and night looks a member is drawn on alone: the manner's, or `tug` for both with none.
@@ -345,9 +346,9 @@ public enum ClaudeCode {
     /// and `form` says how a small form is drawn at its own size. Each drawing is checked against `manner`'s rules.
     public static func drawingLoop(day: String, night: String?, form: String, manner: Manner?) -> String {
         let against = manner.map { "Check each drawing against \($0.name)'s rules and its list of what \($0.name) does not do, and check every face" } ?? "Check every face"
-        let drawing = night.map { "draw the prop standing alone on the day ground, \(day), and on the night ground, \($0), and look at both before you report; fix what fails, and draw both again." }
-            ?? "draw the prop standing alone on its ground, \(day), and look at it before you report; fix what fails, and draw it again."
-        return "Work by a loop of write, draw alone, look and fix. After every change, \(drawing) \(against) by eye at the size it is used. Where the prop has a small or a mark form, draw each form at its own size as well, \(form), and look at it as you look at the full form. Report only when every drawing passes."
+        let drawing = night.map { "draw the cast member standing alone on the day ground, \(day), and on the night ground, \($0), and look at both before you report; fix what fails, and draw both again." }
+            ?? "draw the cast member standing alone on its ground, \(day), and look at it before you report; fix what fails, and draw it again."
+        return "Work by a loop of write, draw alone, look and fix. After every change, \(drawing) \(against) by eye at the size it is used. Where the cast member has a small or a mark form, draw each form at its own size as well, \(form), and look at it as you look at the full form. Report only when every drawing passes."
     }
 
     /// How a prop's assistant is told to look at a path it wrote: `guiding` without what moves.
@@ -368,16 +369,16 @@ public enum ClaudeCode {
         let rest = names.map { "`\($0)`" }.joined(separator: ", ")
         // A style with a manner of its own may carry no cast yet: then there is no member to write a prop from.
         guard !cast.names.isEmpty else {
-            return "# The built-in members\n\n" + (manner.map { "The \($0.name) style carries no members yet: write a prop from the reference and \($0.name)'s rules alone." }
-                ?? "No built-in members are carried: write a prop from the reference alone.")
+            return "# The built-in members\n\n" + (manner.map { "The \($0.name) style carries no members yet: write a cast member from the reference and \($0.name)'s rules alone." }
+                ?? "No built-in members are carried: write a cast member from the reference alone.")
         }
         let lead: String
         if held == examples {
-            lead = "Three of the built-in members, whole: an object, `folder`; a person, `boy`; and an animal, `cat`. Write a prop as they are written." + (names.isEmpty ? "" : " The rest are drawn the same way: \(rest).")
+            lead = "Three of the built-in members, whole: an object, `folder`; a person, `boy`; and an animal, `cat`. Write a cast member as they are written." + (names.isEmpty ? "" : " The rest are drawn the same way: \(rest).")
         } else if held.isEmpty {
-            lead = "The built-in members, each written as a prop is written: \(rest)."
+            lead = "The built-in members, each written as a cast member is written: \(rest)."
         } else {
-            lead = "Of the built-in members, whole: " + held.map { "`\($0)`" }.joined(separator: ", ") + ". Write a prop as they are written." + (names.isEmpty ? "" : " The rest are drawn the same way: \(rest).")
+            lead = "Of the built-in members, whole: " + held.map { "`\($0)`" }.joined(separator: ", ") + ". Write a cast member as they are written." + (names.isEmpty ? "" : " The rest are drawn the same way: \(rest).")
         }
         var text = "# The built-in members\n\n\(lead)"
         for name in held {
@@ -396,7 +397,7 @@ public enum ClaudeCode {
     /// How the AI is told to read a value as a number rather than judge it from a picture, the same through either
     /// connection but for how it asks: `formula` works one formula out, `trace` prints a thing's values over time.
     public static func reading(formula: String, trace: String) -> String {
-        "A value worked out by a formula or a simulation is read as a number, not judged from a picture. To work one formula out, \(formula): it prints the value at that time, with the scene's names and things in scope, and with a thing named, as one of that thing's own formulas with `pose` its acts' value. To see a thing's values over the scene, \(trace): one line a moment, its formulas' keys and a simulated thing's `place`, `velocity` and states, then each thing it hit and when. Whenever a change is about where or when something lands, stops or touches, such as a ball meeting the floor at a beat, check it by reading the number before you finish."
+        "A value worked out by a formula or a simulation is read as a number, not judged from a picture. To work one formula out, \(formula): it prints the value at that time, with the scene's names and things in scope, and with a thing named, as one of that thing's own formulas with `pose` its acts' value. To see a thing's values over the scene, \(trace): one line a moment, its formulas' keys and a simulated thing's `place`, `velocity` and states, then each thing it hit and when. Whenever a change is about where or when something lands, stops or touches, such as a ball meeting the floor at a marker, check it by reading the number before you finish."
     }
 
     /// How the AI is told to time a scene to its narration, the same through either connection but for how it asks:
@@ -406,11 +407,11 @@ public enum ClaudeCode {
     /// one pass, then a check by number, and a reply that says which beat stands on which word.
     public static func pacing(words: String, find: String, check: String, trace: String) -> String {
         """
-        A scene with a narration is timed to its words, which each request lists with the time each line starts; to read them again, \(words). A phrase the user quotes means those words of the narration, and words selected in it come with the request as the canvas's selection does. To put something on a word, give the scene a beat in `[beats]` that quotes the narration, such as `picture = { cue = "comes back as a picture", on = "picture" }`, and time the act to that beat by name, with an offset where it should come a little after: `at = "picture"` or `at = "picture+0.2"`. Never write a word's time as digits: a new take moves the words, and a beat that quotes them moves with them, while a typed number is left behind. Where a phrase is spoken more than once, \(find), and say which place you took. A cue the scene refuses is mended by quoting more of its line, or by `nth` where the quote is spoken more than once. The words file is the user's, corrected by them in the app: never write or change it, and never change a cue to match a word you think was misheard; say so instead.
+        A scene with a narration is timed to its words, which each request lists with the time each line starts; to read them again, \(words). A phrase the user quotes means those words of the narration, and words selected in it come with the request as the Stage's selection does. To put something on a word, give the scene a marker in `[beats]` that quotes the narration, such as `picture = { cue = "comes back as a picture", on = "picture" }`, and time the act to that marker by name, with an offset where it should come a little after: `at = "picture"` or `at = "picture+0.2"`. Never write a word's time as digits: a new take moves the words, and a marker that quotes them moves with them, while a typed number is left behind. Where a phrase is spoken more than once, \(find), and say which place you took. A cue the scene refuses is mended by quoting more of its line, or by `nth` where the quote is spoken more than once. The words file is the user's, corrected by them in the app: never write or change it, and never change a cue to match a word you think was misheard; say so instead.
 
-        Unless the user asks otherwise, pace to the voice by these defaults. The first act starts at 0 s, whatever the first word's time. One thing arrives at a time, never several together. A thing lands on its word or just after it, never before. A thing that must be read stays on screen at least as long as its line takes to speak. The scene's `end` is a beat cued to the last word's end, plus 0.5 s: `end = "last+0.5"`, with `last = { cue = "<the last words>", on = "<the last word>", edge = "end" }`.
+        Unless the user asks otherwise, pace to the voice by these defaults. The first act starts at 0 s, whatever the first word's time. One thing arrives at a time, never several together. A thing lands on its word or just after it, never before. A thing that must be read stays on screen at least as long as its line takes to speak. The scene's `end` is a marker cued to the last word's end, plus 0.5 s: `end = "last+0.5"`, with `last = { cue = "<the last words>", on = "<the last word>", edge = "end" }`.
 
-        Asked to pace a scene to its narration, work in one pass, then check. Read the lines; give each idea a beat cued to its key word; time the things already in the scene to those beats; then \(check), and read each landing back as a number, never by eye: where each beat's word is spoken, \(find), and when each thing arrives, \(trace). Finish by saying which beat stands on which word, such as "`picture` on 'picture', 7.90 s", so the user can answer by selecting either.
+        Asked to pace a scene to its narration, work in one pass, then check. Read the lines; give each idea a marker cued to its key word; time the things already in the scene to those markers; then \(check), and read each landing back as a number, never by eye: where each marker's word is spoken, \(find), and when each thing arrives, \(trace). Finish by saying which marker stands on which word, such as "`picture` on 'picture', 7.90 s", so the user can answer by selecting either.
         """
     }
 
@@ -420,7 +421,7 @@ public enum ClaudeCode {
 
     /// The part of `scripting` that holds for a thing at rest, which a prop's assistant is told: no program, and what
     /// repeats or is worked out written in the file.
-    public static let stillScripting = "Never produce a scene or a prop with a script or a program of any kind. What repeats is written once with `each`, and what is worked out is written as an `=` formula in the file, so the file keeps the rule and not its answer."
+    public static let stillScripting = "Never produce a scene or a cast member with a script or a program of any kind. What repeats is written once with `each`, and what is worked out is written as an `=` formula in the file, so the file keeps the rule and not its answer."
 
     /// The part of `scripting` on what repeats in time and what is drawn from data.
     static let scriptingInTime = "What repeats in time is a group on a `loop` clock, never the same acts written out again. Things that differ only by their data are one thing with `each` over that data, and the numbers are never typed into shapes."
@@ -446,14 +447,21 @@ public enum ClaudeCode {
 
     /// What both connections are told of the State control: the user can choose a state and arrange it on the canvas,
     /// and a prompt sent while one is chosen names it.
-    public static let arrangingStates = "The user can choose one of the scene's `[state.*]` states in the app's State control and arrange it on the canvas: a move, a resize, a turn, a skew or a paint made there is written into `[state.<name>]`, and Rest is the scene as written. When a message says the canvas shows a state, its image is that state's picture and \"this\" means the things as the state has them; a change the user means for that state goes in its table, and a thing a state names is named by its `id`."
+    public static let arrangingStates = "The user can choose one of the scene's `[state.*]` states in the app's State control and arrange it on the Stage: a move, a resize, a turn, a skew or a paint made there is written into `[state.<name>]`, and Rest is the scene as written. When a message says the Stage shows a state, its image is that state's picture and \"this\" means the things as the state has them; a change the user means for that state goes in its table, and a thing a state names is named by its `id`."
 
     /// How the AI is told to use the cast the prompt lists, the same through either connection: a member that fits is
     /// used, and one that no part of the cast has is made first as a prop beside the scene, by the loop a prop's own
     /// assistant works by, and only then used and animated, the two kept apart.
     public static func casting(_ manner: Manner?) -> String {
-        "Each message lists the cast: the props, pictures and fonts the scene can use by name. Where a member fits what the user asks for, use it rather than drawing the thing anew. A prop is used with a `[[shape]]` entry naming it in `prop`, with `at` and any params in `with`; a picture with a `picture` shape whose `path` names its file; a font with a `text` shape whose `font` is one of the faces its line names. A member of Shared stands in the library, not beside the scene: take it before you use it, and use it as the answer says; a font of Shared's draws from the library as it is, and is taken for the scene to carry it. A member of Built In is a prop Liven carries: never take it or write a file for it, but use it by name in `prop` as it is, in any style, since it brings the colors it needs; give its use `label = true` to draw its name under it, which shows at 96 px and up. A prop beside the scene of the same name is used in its place. " + makingMembers(manner)
+        "Each message lists the cast: the cast members, pictures and fonts the scene can use by name. Where a member fits what the user asks for, use it rather than drawing the thing anew. A cast member is put on the Stage as a sprite, a `[[shape]]` entry naming it in `prop`, with `at` and any params in `with`; a picture with a `picture` shape whose `path` names its file; a font with a `text` shape whose `font` is one of the faces its line names. A member of the External Cast stands in the library, not beside the scene: take it before you use it, and use it as the answer says; a font of the External Cast's draws from the library as it is, and is taken for the scene to carry it. A member of the Built-In Cast is a cast member Liven carries: never take it or write a file for it, but use it by name in `prop` as it is, in any style, since it brings the colors it needs; give its sprite `label = true` to draw its name under it, which shows at 96 px and up. A cast member beside the scene of the same name is used in its place. " + olderWords + " " + makingMembers(manner)
     }
+
+    /// The words the app used before it spoke Director's, which a user may still type: each named beside the word
+    /// the app says now, so the assistant reads either and answers in the new.
+    public static let olderWords = "The user may still say the app's older words: a prop for a cast member, a use of a prop for a sprite, the canvas for the Stage, the timeline for the Score and a timeline row for a channel, a beat for a marker, the narration lane for the Sound channel, the inspector for the Property Inspector, and This Scene, Shared and Built In for the Internal, External and Built-In Cast. Each means the same thing; read either, and answer in the words the app says now."
+
+    /// The older words a cast member's window can be spoken of in: its own, with nothing of a scene's.
+    public static let olderMemberWords = "The user may still say the app's older words: a prop for a cast member, the canvas for the Stage and the inspector for the Property Inspector. Each means the same thing; read either, and answer in the words the app says now."
 
     /// How a scene's assistant makes a member no part of the cast has: as a prop first, drawn alone, then used.
     static func makingMembers(_ manner: Manner?) -> String {
@@ -461,7 +469,7 @@ public enum ClaudeCode {
             ? "draw it standing alone on the day and the night ground, look at both, and fix what fails until both pass"
             : "draw it standing alone on its manner's ground, look at it, and fix what fails until it passes"
         let named = manner.map { "the \($0.name) manner" } ?? "the scene's manner"
-        return "When what the user asks for needs a member that This Scene, Shared and Built In do not have, make it first, as `props/<name>.toml` beside the scene, and never as shapes drawn in the scene: write it in \(named) as the built-in members are written, a `[[shape]]` list with an `about`, a `label`, a `height` and `lines = \"scale\"` and no acts, then \(drawn). Only then use it in the scene by name and animate it there. Keep the two apart: the prop file holds the member at rest, and the scene holds where it stands and how it moves."
+        return "When what the user asks for needs a member that the Internal, External and Built-In Cast do not have, make it first, as `props/<name>.toml` beside the scene, and never as shapes drawn in the scene: write it in \(named) as the built-in members are written, a `[[shape]]` list with an `about`, a `label`, a `height` and `lines = \"scale\"` and no acts, then \(drawn). Only then use it in the scene by name and animate it there. Keep the two apart: the member's file holds the member at rest, and the scene holds where it stands and how it moves."
     }
 
     /// How the AI is told to set type, the same through either connection: what `font`, `case` and a draw's `pen`

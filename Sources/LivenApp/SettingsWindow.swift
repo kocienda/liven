@@ -21,7 +21,7 @@ final class SettingsWindowController: NSWindowController, NSToolbarDelegate {
         var title: String {
             switch self {
             case .general: return "General"
-            case .timeline: return "Timeline"
+            case .timeline: return "Score"
             case .export: return "Export"
             case .assistant: return "Assistant"
             case .ai: return "AI"
@@ -247,7 +247,7 @@ final class GeneralPane: SettingsPane, NSPathControlDelegate {
         library.widthAnchor.constraint(lessThanOrEqualToConstant: Self.controls).isActive = true
         row("Library", library)
         olderRow = row(nil, older)
-        help("The library holds the styles, props and templates every scene can use. A scene that names a style Liven does not build in is drawn with the library’s style of that name.")
+        help("The library holds the styles, the External Cast and the templates every scene can use. A scene that names a style Liven does not build in is drawn with the library’s style of that name.")
         gap()
         size = Self.popUp(CanvasSizes.all.map(\.label), target: self, action: #selector(sizeChosen))
         rate = Self.popUp(FrameRates.standard.map(\.title), target: self, action: #selector(rateChosen))
@@ -255,7 +255,7 @@ final class GeneralPane: SettingsPane, NSPathControlDelegate {
         row(nil, rate)
         look = Self.popUp([], target: self, action: #selector(lookChosen))
         row(nil, look)
-        help("File ▸ New starts on this size and writes this frame rate and look.")
+        help("File ▸ New starts on this Stage size and writes this tempo and look.")
         gap()
         presetList.orientation = .vertical
         presetList.alignment = .leading
@@ -456,11 +456,11 @@ final class TimelinePane: SettingsPane {
     private var sound: NSButton!
 
     override func build() {
-        expanded = Self.checkbox("Expand the timeline in new windows", target: self, action: #selector(expandedChosen))
+        expanded = Self.checkbox("Expand the Score in new windows", target: self, action: #selector(expandedChosen))
         row("New windows", expanded)
-        help("Collapsed, the timeline shows its transport and ruler; its disclosure button or View ▸ Expand Timeline shows the rows.")
+        help("Collapsed, the Score shows its transport and ruler; its disclosure button or View ▸ Expand Score shows the channels.")
         gap()
-        sound = Self.checkbox("Play the narration’s take with the scene", target: self, action: #selector(soundChosen))
+        sound = Self.checkbox("Play the Sound channel’s take with the scene", target: self, action: #selector(soundChosen))
         row("Sound", sound)
         help("The take leads: the scene follows its time, and a frame not drawn in time is skipped.")
         gap()
@@ -473,7 +473,7 @@ final class TimelinePane: SettingsPane {
         row(nil, step)
         help("View ▸ Onion Skin shows these ghosts around the playhead while the scene is paused.")
         gap()
-        beats = Self.checkbox("Beats", target: self, action: #selector(snapChosen))
+        beats = Self.checkbox("Markers", target: self, action: #selector(snapChosen))
         acts = Self.checkbox("Acts’ starts and ends", target: self, action: #selector(snapChosen))
         playhead = Self.checkbox("Playhead", target: self, action: #selector(snapChosen))
         row("Snap to", beats)

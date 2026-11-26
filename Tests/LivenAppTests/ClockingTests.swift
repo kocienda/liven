@@ -119,7 +119,7 @@ final class ClockingTests: XCTestCase {
                        "`group.g`'s clock is given by a formula: change it in the text")
         let locked = head + "lock = true\nclock = { start = 0.5 }\n"
         XCTAssertEqual(refusal(TimelineDragging.moveClock(of: "group.g", by: 0.3, in: try SceneFile(text: locked))),
-                       "`group.g` is locked: unlock it on the timeline to change it")
+                       "`group.g` is locked: unlock it in the Score to change it")
         let held = head + "clock = { start = \"$wait\" }\n"
         XCTAssertEqual(refusal(TimelineDragging.moveClock(of: "group.g", by: 0.3, in: try SceneFile(text: held))),
                        "`group.g.clock.start` is held by the param `$wait`: change the param, or release the field to a plain value.")

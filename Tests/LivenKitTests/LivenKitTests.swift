@@ -716,7 +716,7 @@ final class LivenKitTests: XCTestCase {
         XCTAssertEqual([post.x, post.y, post.w, post.h], [300, 190, 20, 80])
         XCTAssertEqual([bulb.x, bulb.y], [300, 130])
         XCTAssertEqual(d.actors[0].shadow, false, "the prop's own template reached its shape")
-        XCTAssertTrue(d.summary.contains { $0.hasPrefix("  group lamp#1 (prop lamp): ") })
+        XCTAssertTrue(d.summary.contains { $0.hasPrefix("  group lamp#1 (sprite of lamp): ") })
     }
 
     func testAPropsParamsAreItsDefaultsOrWhatTheUseGives() throws {
@@ -784,9 +784,9 @@ final class LivenKitTests: XCTestCase {
         size = [4, 4]
         """, props: ["lamp": lamp])
         XCTAssertEqual(d.groups.map(\.name), ["desk", "lamp#1", "lamp#2"])
-        XCTAssertTrue(d.summary.contains { $0.hasPrefix("  group lamp#1 (prop lamp)") })
-        XCTAssertTrue(d.summary.contains { $0.hasPrefix("  group lamp#2 (prop lamp)") })
-        XCTAssertTrue(d.summary.contains { $0.hasPrefix("  group desk (prop lamp)") })
+        XCTAssertTrue(d.summary.contains { $0.hasPrefix("  group lamp#1 (sprite of lamp)") })
+        XCTAssertTrue(d.summary.contains { $0.hasPrefix("  group lamp#2 (sprite of lamp)") })
+        XCTAssertTrue(d.summary.contains { $0.hasPrefix("  group desk (sprite of lamp)") })
         let first = try XCTUnwrap(d.framePose(d.actors[0], 4)?.0), named = try XCTUnwrap(d.framePose(d.actors[3], 4)?.0)
         let third = try XCTUnwrap(d.framePose(d.actors[6], 4)?.0), guest = try XCTUnwrap(d.framePose(d.actors[9], 4)?.0)
         XCTAssertEqual([first.x, first.y, first.w], [100, 140, 20])

@@ -138,7 +138,7 @@ final class StyleFolderTests: XCTestCase {
         // `ClaudeCode.tooledRules` and `ClaudeCode.builtInShape` as they read today, copied here since these tests
         // do not import LivenAppCore.
         XCTAssertEqual(manner["rules"] as? String, "with every line a cut in `line`, the outer outline carrying `edge = true`, parts bare `hide` or one flat paint, texture as marks struck in rows, outlines true at rest, and no put-on cheer")
-        XCTAssertEqual(manner["shape"] as? String, "a prop with `height` and `lines = \"scale\"`, its shapes from `path`, `rect`, `disc` and the figures with `stroke_width = \"line\"` or `\"detail\"`, its marks shed by `shed_below`, and a `[form.small]` and `[form.mark]` where it is used small")
+        XCTAssertEqual(manner["shape"] as? String, "a cast member with `height` and `lines = \"scale\"`, its shapes from `path`, `rect`, `disc` and the figures with `stroke_width = \"line\"` or `\"detail\"`, its marks shed by `shed_below`, and a `[form.small]` and `[form.mark]` where it is used small")
     }
 
     func testStarterLoadsAsAProp() throws {
@@ -158,7 +158,7 @@ final class StyleFolderTests: XCTestCase {
         XCTAssertEqual(Set(manner.keys), ["name", "rules", "shape"])
         XCTAssertEqual(manner["name"] as? String, "Default")
         XCTAssertEqual(manner["rules"] as? String, "with every thing built of a few flat pieces on a 60 px grid, an even 6 px gap of ground between pieces at 240 px and never under 2 px on screen, no line, no light edge and no shadow, mostly `paper`, `steel` and `graphite` with one signal color to a thing, pieces true moving and at rest, and each moving part a piece of its own")
-        XCTAssertEqual(manner["shape"] as? String, "a prop with `height = 240` and `lines = \"scale\"`, its pieces from `rect` with a `radius`, `disc`, `path` and the figures, each with `shadow = false` and no stroke, and a `[form.small]` under 80 and a `[form.mark]` under 32 where it is used small, each drawn in the full form's 240 units with its gaps widened")
+        XCTAssertEqual(manner["shape"] as? String, "a cast member with `height = 240` and `lines = \"scale\"`, its pieces from `rect` with a `radius`, `disc`, `path` and the figures, each with `shadow = false` and no stroke, and a `[form.small]` under 80 and a `[form.mark]` under 32 where it is used small, each drawn in the full form's 240 units with its gaps widened")
         let carried = try XCTUnwrap(StyleFolder.carried.first { $0.name == "default" })
         XCTAssertNotNil(Manner(folder: carried))
         XCTAssertTrue(text.contains("\n## Known gaps in the engine\n"), "the assistant's copy is cut at this heading")

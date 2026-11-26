@@ -209,7 +209,7 @@ final class Document: NSDocument {
 
     /// Why an edit is refused while a prop's smaller form is shown, whose shapes are its own and read-only here.
     var formReadOnly: String? {
-        look.editable ? nil : "The \(look.form) form is shown to look at: choose Full in the inspector's Form to edit the prop."
+        look.editable ? nil : "The \(look.form) form is shown to look at: choose Full in the Property Inspector's Form to edit the cast member."
     }
 
     /// Edit Prop on a file that is already open: it is drawn in the scene it is now opened from.
@@ -1074,14 +1074,14 @@ final class Document: NSDocument {
         }
     }
 
-    /// Format ▸ Canvas Size: a size from the table, or a custom one, set as the scene's `size`. The shapes stay
+    /// Format ▸ Stage Size: a size from the table, or a custom one, set as the scene's `size`. The sprites stay
     /// where they are written: their places are frame pixels.
     @objc func chooseCanvasSize(_ sender: Any?) {
         guard let drawing = scene?.drawing, let window = windowControllers.first?.window else { return }
         let picker = SizePicker(width: Int(drawing.env.width), height: Int(drawing.env.height))
         let alert = NSAlert()
-        alert.messageText = "Canvas Size"
-        alert.informativeText = "The frame changes; the shapes stay where the scene places them."
+        alert.messageText = "Stage Size"
+        alert.informativeText = "The Stage changes; the sprites stay where the scene places them."
         alert.addButton(withTitle: "Set Size")
         alert.addButton(withTitle: "Cancel")
         alert.accessoryView = picker
@@ -1098,7 +1098,7 @@ final class Document: NSDocument {
     }
 
     private func setCanvasSize(width: Int, height: Int) {
-        perform(Edit("Canvas Size") { try SceneText.setSize(&$0, width: width, height: height) })
+        perform(Edit("Stage Size") { try SceneText.setSize(&$0, width: width, height: height) })
     }
 
     override func validateMenuItem(_ item: NSMenuItem) -> Bool {

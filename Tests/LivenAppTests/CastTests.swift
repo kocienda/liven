@@ -313,7 +313,7 @@ final class CastTests: XCTestCase {
         try write(lampProp, to: library.folder(.props).appendingPathComponent("lamp.toml"))
         try image(library.folder(.props).appendingPathComponent("art/lamp.png"))
         let answer = try Cast.take("lamp", into: scene, library: library)
-        XCTAssertEqual(answer, "Took the prop `lamp` from Shared: `props/lamp.toml`, `props/art/lamp.png` beside the scene. Use it with a `[[shape]]` entry whose `prop` is `lamp`.")
+        XCTAssertEqual(answer, "Took the cast member `lamp` from the External Cast: `props/lamp.toml`, `props/art/lamp.png` beside the scene. Use it with a `[[shape]]` entry whose `prop` is `lamp`.")
         XCTAssertEqual(try read(project.appendingPathComponent("props/lamp.toml")), lampProp)
         XCTAssertTrue(exists(project.appendingPathComponent("props/art/lamp.png")))
         XCTAssertEqual(Cast.props(of: scene).map(\.name), ["lamp"])
@@ -323,7 +323,7 @@ final class CastTests: XCTestCase {
         try image(library.folder(.pictures).appendingPathComponent("logo.png"))
         try write("about = \"the round logo\"\n", to: library.folder(.pictures).appendingPathComponent("logo.toml"))
         let answer = try Cast.take(" logo ", into: scene, library: library)
-        XCTAssertEqual(answer, "Took the picture `logo` from Shared: `pictures/logo.png`, `pictures/logo.toml` beside the scene. Use it with a `picture` shape whose `path` is `pictures/logo.png`.")
+        XCTAssertEqual(answer, "Took the picture `logo` from the External Cast: `pictures/logo.png`, `pictures/logo.toml` beside the scene. Use it with a `picture` shape whose `path` is `pictures/logo.png`.")
         XCTAssertEqual(Cast.pictures(of: scene).first?.note, "the round logo")
     }
 
@@ -332,23 +332,23 @@ final class CastTests: XCTestCase {
         let own = try image(project.appendingPathComponent("pictures/logo.png"), gray: 0.8)
         let before = try Data(contentsOf: own)
         let answer = try Cast.take("logo", into: scene, library: library)
-        XCTAssertEqual(answer, "This Scene already has `logo`, a picture at `pictures/logo.png`, which is the one used; nothing was copied. Shared's `logo` differs from it and was left in the library. Use it with a `picture` shape whose `path` is `pictures/logo.png`.")
+        XCTAssertEqual(answer, "The Internal Cast already has `logo`, a picture at `pictures/logo.png`, which is the one used; nothing was copied. The External Cast's `logo` differs from it and was left in the library. Use it with a `picture` shape whose `path` is `pictures/logo.png`.")
         XCTAssertEqual(try Data(contentsOf: own), before)
         // The same bytes say nothing about Shared's; a prop of the scene's under the name is used without a library.
         try FileManager.default.removeItem(at: own)
         try FileManager.default.copyItem(at: shared, to: own)
         XCTAssertFalse(try Cast.take("logo", into: scene, library: library).contains("Shared's"))
         try write(prop, to: project.appendingPathComponent("props/lamp.toml"))
-        XCTAssertEqual(try Cast.take("lamp", into: scene, library: nil), "This Scene already has `lamp`, a prop at `props/lamp.toml`, which is the one used; nothing was copied. Use it with a `[[shape]]` entry whose `prop` is `lamp`.")
+        XCTAssertEqual(try Cast.take("lamp", into: scene, library: nil), "The Internal Cast already has `lamp`, a cast member at `props/lamp.toml`, which is the one used; nothing was copied. Use it with a `[[shape]]` entry whose `prop` is `lamp`.")
     }
 
     func testANameNotInSharedIsRefused() throws {
         try write(prop, to: library.folder(.props).appendingPathComponent("lamp.toml"))
         XCTAssertThrowsError(try Cast.take("ghost", into: scene, library: library)) { error in
-            XCTAssertEqual("\(error)", "Shared has no member named `ghost`")
+            XCTAssertEqual("\(error)", "The External Cast has no member named `ghost`")
         }
         XCTAssertThrowsError(try Cast.take("lamp", into: scene, library: nil)) { error in
-            XCTAssertEqual("\(error)", "there is no library, so Shared has no `lamp`")
+            XCTAssertEqual("\(error)", "there is no library, so the External Cast has no `lamp`")
         }
         XCTAssertThrowsError(try Cast.take("../lamp", into: scene, library: library))
         XCTAssertFalse(exists(project.appendingPathComponent("props")))
@@ -359,7 +359,7 @@ final class CastTests: XCTestCase {
         try image(library.folder(.props).appendingPathComponent("art/lamp.png"), gray: 0.2)
         try image(project.appendingPathComponent("props/art/lamp.png"), gray: 0.9)
         XCTAssertThrowsError(try Cast.take("lamp", into: scene, library: library)) { error in
-            XCTAssertEqual("\(error)", "`lamp` was not taken: it would replace `props/art/lamp.png` beside the scene, which differs from Shared's; nothing was written")
+            XCTAssertEqual("\(error)", "`lamp` was not taken: it would replace `props/art/lamp.png` beside the scene, which differs from the External Cast's; nothing was written")
         }
         XCTAssertFalse(exists(project.appendingPathComponent("props/lamp.toml")))
     }

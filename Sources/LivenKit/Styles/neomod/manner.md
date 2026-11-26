@@ -2,7 +2,7 @@
 
 Neomod is a riff on the hardware of the 1950s and 1960s: the control panel of a console, enameled and screwed down, in the shapes of a roadside sign, with one part of each thing lit. It is optimistic, solid and a little showy. Beside the other two manners it is plainly a third: Tooled is a line on the ground, Default is flat pieces parted by gaps, and Neomod is solid parts with weight and a light. It is a mood, never a copy: it takes the period's register and no sign's lettering, no designer's or studio's drawings, characters or marks, and nothing that reads as a film's or a studio's own.
 
-Neomod is in the product as the style folder `neomod/` the engine carries (`docs/liven.md`, "Style folders"): its one look `neomod`, this text as its `manner.md`, its `manner.toml`, its `starter.toml`, the plate New Prop… writes in a scene in it, and in its `props/` a cast of its own of thirty-five members, each with its full, small and mark forms: all thirty-two of the built-in cast's names, the things `document`, `folder`, `clock`, `lock`, `robot`, `arrow`, `check`, `cross`, `heart`, `face`, `chip`, `code` and `laptop`, the people in five pairs of a man and a woman, `boy` and `girl`, `dude` and `gal`, `gent` and `lady`, `grandpa` and `grandma`, `neighbor-man` and `neighbor-woman`, and five drawn as neither, `kid`, `adult`, `relative`, `elder` and `neighbor`, and the animals `dog`, `cat`, `rooster` and `flamingo`, rigged as the built-in cast is (`docs/liven.md`, "The built-in cast's rigs"), and three of its own, `chat`, `gear` and `rocket`. A scene in `neomod` draws these for those names, so nothing of the built-in cast is drawn from the fallback chain's members, which are Default's and Tooled's; a new member is drawn in this manner from the rules here, and the assistant is sent this text for a scene in `neomod`. The drawings the manner was settled on are kept as reference in `spikes/drawing-manner/neomod/`: `sheet.liven` (the nine things at 240 px), `sizes.liven` (each in its three forms), `motion.liven` (six things moving by their own parts), `tries.liven`, `beside.liven` and their props. Nothing in Liven reads from the spike; the rules are all here.
+Neomod is in the product as the style folder `neomod/` the engine carries (`docs/liven.md`, "Style folders"): its one look `neomod`, this text as its `manner.md`, its `manner.toml`, its `starter.toml`, the plate New Cast Member… writes in a scene in it, and in its `props/` a cast of its own of thirty-five members, each with its full, small and mark forms: all thirty-two of the built-in cast's names, the things `document`, `folder`, `clock`, `lock`, `robot`, `arrow`, `check`, `cross`, `heart`, `face`, `chip`, `code` and `laptop`, the people in five pairs of a man and a woman, `boy` and `girl`, `dude` and `gal`, `gent` and `lady`, `grandpa` and `grandma`, `neighbor-man` and `neighbor-woman`, and five drawn as neither, `kid`, `adult`, `relative`, `elder` and `neighbor`, and the animals `dog`, `cat`, `rooster` and `flamingo`, rigged as the built-in cast is (`docs/liven.md`, "The built-in cast's rigs"), and three of its own, `chat`, `gear` and `rocket`. A scene in `neomod` draws these for those names, so nothing of the built-in cast is drawn from the fallback chain's members, which are Default's and Tooled's; a new member is drawn in this manner from the rules here, and the assistant is sent this text for a scene in `neomod`. The drawings the manner was settled on are kept as reference in `spikes/drawing-manner/neomod/`: `sheet.liven` (the nine things at 240 px), `sizes.liven` (each in its three forms), `motion.liven` (six things moving by their own parts), `tries.liven`, `beside.liven` and their cast members. Nothing in Liven reads from the spike; the rules are all here.
 
 ## The rules
 
@@ -42,7 +42,7 @@ A few enamels for bodies, and color in small parts.
 | `letter` | `#f4efe2` | names and titles, engraved white |
 | `skin-gray` | `#9ca5b1` | a person's skin in gray, Default's `steel`: plainly a face, never a flesh color |
 | `skin-yellow` | `#ffcc4d` | a person's skin in yellow, an emoji's face with no skin tone as one flat value |
-| `skin` | `#9ca5b1` | a person's skin when a use chooses no tone: the gray |
+| `skin` | `#9ca5b1` | a person's skin when a sprite chooses no tone: the gray |
 | `white` | `#f7ecd7` | the shared role, mapped onto `cream` |
 | `gray` | `#8d8e88` | the shared role, mapped onto `steel` |
 | `ink` | `#1d1b18` | the shared role, mapped onto `black` |
@@ -79,7 +79,7 @@ Light is the manner's one effect, and every kind is made from a stroke's `core`,
 
 **A person is the console operator's build.** Enamel clothing cut with a silhouette, the body's garment cut on a slight tilt as every Neomod body is: a jacket wide at the shoulder, a sweater with a yoke, a dress fitted at the waist, a vest over a shirt, a tee. A neck, hair as one piece, hands as discs, shoes as small slabs. Every solid part casts the one hard shadow straight down; a face's features cast none.
 
-**Skin is one of two tones, gray or yellow, and never a flesh color.** Every person takes its skin through a `skin` param, painted `$skin` wherever skin shows (the face, the neck, the lids, the hands), whose default is the palette's `skin`, the gray; a use chooses the yellow with `with = { skin = "skin-yellow" }`, or the gray by name with `skin-gray`. One person's skin is one tone throughout.
+**Skin is one of two tones, gray or yellow, and never a flesh color.** Every person takes its skin through a `skin` param, painted `$skin` wherever skin shows (the face, the neck, the lids, the hands), whose default is the palette's `skin`, the gray; a sprite chooses the yellow with `with = { skin = "skin-yellow" }`, or the gray by name with `skin-gray`. One person's skin is one tone throughout.
 
 **A person has a drawn face**, the same on every person, `dude` included: two black eyes under lids of skin, a brow raised, a mouth turned up at one end, Tooled's deadpan in enamel. Brows, lids and mouth are each one path, so a pose morphs them; the eyes are a part of their own, so `blink` closes them.
 
@@ -117,11 +117,11 @@ Neomod was settled at 240 px, and that is its first register. A member has up to
 | Lit part | as drawn | as drawn | larger | as large as it goes, at least 4 px |
 | Name | 19 px | 10 px | none | none |
 
-A prop file says it as Default's and Tooled's do (`docs/liven.md`, "A prop's sizes"): its own `[[shape]]` is the full form, with `height = 240` and `lines = "scale"`, and `[form.small]` with `under = 80` and `[form.mark]` with `under = 32` each give their own shapes, drawn in the same 240 units. A use asks for its height with `size`, and the engine picks the form. `lines = "scale"` is needed though the manner has no line, because a corner's radius follows the use's size only with it. A small form and a mark say `shadow = false` on every shape, since the shadow does not shrink with the thing (see "Known gaps in the engine").
+A cast member's file says it as Default's and Tooled's do (`docs/liven.md`, "A cast member's sizes"): its own `[[shape]]` is the full form, with `height = 240` and `lines = "scale"`, and `[form.small]` with `under = 80` and `[form.mark]` with `under = 32` each give their own shapes, drawn in the same 240 units. A sprite asks for its height with `size`, and the engine picks the form. `lines = "scale"` is needed though the manner has no line, because a corner's radius follows the sprite's size only with it. A small form and a mark say `shadow = false` on every shape, since the shadow does not shrink with the thing (see "Known gaps in the engine").
 
 ## The label
 
-A thing carries its name under it at 96 px and up, as `label = true` on a use draws it: the prop's `label` word in capitals, tracked 240, in `letter`, as the look's `[label]` says (`case = "upper"`, `tracking = 240`, `color = "letter"`). Below 96 px there is no name.
+A thing carries its name under it at 96 px and up, as `label = true` on a sprite draws it: the cast member's `label` word in capitals, tracked 240, in `letter`, as the look's `[label]` says (`case = "upper"`, `tracking = 240`, `color = "letter"`). Below 96 px there is no name.
 
 ## Wobble
 
@@ -138,7 +138,7 @@ Each moving part is a separate shape with its pivot where it turns: a clock's ne
 
 The hard shadow follows each moving part, since a part is its own shape.
 
-A member that moves is rigged in its prop file: its parts, `[group.<name>]` each with the `joint` it turns about, its poses, its gestures and its slots (`docs/liven.md`, "Rigging a member"). A rigged member is drawn to these rules:
+A member that moves is rigged in its file: its parts, `[group.<name>]` each with the `joint` it turns about, its poses, its gestures and its slots (`docs/liven.md`, "Rigging a member"). A rigged member is drawn to these rules:
 
 1. Each part that moves is its own shape or group, never one path with another.
 2. A limb is a part with round ends, or a part that overlaps its neighbor at a round joint, so a turn opens no gap; the overlap is a rule of draw order as much as of shape.
@@ -173,8 +173,8 @@ Each is something the manner wants and the engine does not give. Each is listed 
 - **A shadow falls straight down.** `[shadow]` has `dy`, `blur` and `alpha` and no `dx`, so the raking shadow of hardware lit from one side is drawn falling straight down. It is also one black for every part and ground.
 - **A halo is a color written out.** A clear color is `#rrggbbaa` and cannot be a palette role, so every halo and every lamp's gradient names its color again as hex, and would not follow a change to the palette.
 - **The cast shadow does not follow a thing's size.** `[shadow] dy` is one offset in frame pixels, so a member drawn at 96 px casts the 6 px shadow of a 240 px thing, two and a half times too deep, and a small form and a mark turn their shadows off shape by shape with `shadow = false`. The `[drawing]` table, which gives a line its width by size, has no row for a shadow.
-- **A prop's name casts the style's shadow.** `label = true` draws the name as a shape that takes the style's shadow, so in a look with a hard shadow every name is doubled. A `[label]` has no `shadow` key.
-- **A prop's name is set in the style's one face.** `[label]` sets case, tracking and color, not a face, so a prop's own name is set in Plex Sans Condensed Bold, not the engraved Plex Sans Medium, without making Medium the face of every title too.
+- **A cast member's name casts the style's shadow.** `label = true` draws the name as a shape that takes the style's shadow, so in a look with a hard shadow every name is doubled. A `[label]` has no `shadow` key.
+- **A cast member's name is set in the style's one face.** `[label]` sets case, tracking and color, not a face, so a cast member's own name is set in Plex Sans Condensed Bold, not the engraved Plex Sans Medium, without making Medium the face of every title too.
 - **A row of bulbs dashed from one line keeps no count.** One bulb of the row cannot be lit alone; the row comes on only in order along the line, by `draw`. And the dashes do not hold their place as a member shrinks: an arrow's five bulbs drawn as one dashed line showed as three at 96 px and fell off the strip they stood on at 48. A row that has to keep its count is drawn as one lamp disc a bulb.
 - **A member in this manner loads only in a look that has its roles.** `hood`, `plate`, `black`, `brass`, `maroon` and the rest are this palette's own and are not laid under other styles, so Neomod's cast is drawn only by a scene in `neomod`, and a member checks only with `--style neomod`.
-- **A rect's or a path's radius scales only under `lines = "scale"`.** A prop with no line still has to say it for its rounded corners to shrink with it.
+- **A rect's or a path's radius scales only under `lines = "scale"`.** A cast member with no line still has to say it for its rounded corners to shrink with it.

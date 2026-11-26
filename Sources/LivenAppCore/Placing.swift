@@ -170,10 +170,10 @@ public enum Placing {
     /// is, can be selected and not dragged: what holds its place is changing.
     public static func refusal(_ address: SceneFile.Address, in layout: SceneLayout) -> Refusal? {
         guard let i = layout.index(of: address) else { return Refusal(message: "`\(address)` is not in the scene") }
-        if layout.items[i].locked { return Refusal(message: "`\(address)` is locked: unlock it on the timeline to change it") }
+        if layout.items[i].locked { return Refusal(message: "`\(address)` is locked: unlock it in the Score to change it") }
         let item = layout.items[i]
         if item.copied {
-            let ending = "a drag would move one copy, so change its values in the inspector, where an edit changes every copy"
+            let ending = "a drag would move one copy, so change its values in the Property Inspector, where an edit changes every copy"
             if let copy = item.copy { return Refusal(message: "`\(address)` is drawn \(copy.count) times by its `each`: \(ending)") }
             // The nearest group above it that is a copy.
             var up = item.parent
@@ -213,7 +213,7 @@ public enum Placing {
 
     static func writes(_ gesture: Gesture, _ i: Int, _ layout: SceneLayout, _ file: SceneFile) throws -> [(SceneFile.Address, Any)] {
         let item = layout.items[i]
-        guard let address = item.address else { throw Refusal(message: "a prop's own shapes are written in the prop's file") }
+        guard let address = item.address else { throw Refusal(message: "a cast member's own shapes are written in its file") }
         if let r = refusal(address, in: layout) { throw r }
         if let r = framedRefusal(gesture, item, address, file) { throw r }
         if current(address + "op", file) != nil {
@@ -250,7 +250,7 @@ public enum Placing {
                     return [pair(address + "from", from, d.x, d.y), pair(address + "to", to, d.x, d.y)]
                 }
             case .size, .turn, .skew:
-                throw Refusal(message: "`\(address)` is a line placed by `from` and `to`: change them in the inspector")
+                throw Refusal(message: "`\(address)` is a line placed by `from` and `to`: change them in the Property Inspector")
             }
         }
         // What a frame pixel of the box's size is in its own space: an uneven group's outline is already its own.
@@ -407,7 +407,7 @@ public enum Placing {
         guard item.framed[key] == false else { return nil }
         let text = (current(address + "frame", file) as? [String: Any])?[key] as? String ?? "= …"
         let formula = text.hasPrefix("=") ? "frame.\(key) \(text)" : "frame.\(key) = \(text)"
-        return Refusal(message: "`\(address)`'s \(what) is the formula `\(formula)`, which does not read `pose`: change it in the inspector")
+        return Refusal(message: "`\(address)`'s \(what) is the formula `\(formula)`, which does not read `pose`: change it in the Property Inspector")
     }
 
     /// The refusal for a place, size or angle a state holds: a `go` made the move, and the state is written in the
@@ -421,7 +421,7 @@ public enum Placing {
     /// the template's.
     static func own(_ move: SceneFile.Address?, of address: SceneFile.Address, _ file: SceneFile) throws -> SceneFile.Address {
         guard let move, file.value(at: move) != nil else {
-            throw Refusal(message: "`\(address)` stands at the end of a move its template gives: the canvas writes the shape, not the template")
+            throw Refusal(message: "`\(address)` stands at the end of a move its template gives: the Stage writes the shape, not the template")
         }
         return move
     }
@@ -455,7 +455,7 @@ public enum Placing {
     /// a drag or a typed number would put a plain one in its place.
     static func free(_ address: SceneFile.Address, _ file: SceneFile) throws {
         if let formula = FieldValue.expression(current(address, file)) {
-            throw Refusal(message: "`\(address)` is the formula `\(formula)`: change it in the inspector, where it is edited as text")
+            throw Refusal(message: "`\(address)` is the formula `\(formula)`: change it in the Property Inspector, where it is edited as text")
         }
         guard let name = param(in: current(address, file)) else { return }
         throw Refusal(message: "`\(address)` is held by the param `$\(name)`: change the param, or release the field to a plain value.")

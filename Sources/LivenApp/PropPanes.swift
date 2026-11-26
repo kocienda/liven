@@ -31,7 +31,7 @@ import LivenKit
             }, set: { [weak ctx] in ctx?.edit(PropDocument.setDefault(name, to: $0)) })
             entry.setAccessibilityLabel("\(name)'s default")
             let rename = LiveButton("…", small: true, enabled: { writable }) { [weak ctx] in ctx?.document?.renameParam(name) }
-            rename.toolTip = "Rename the param `\(name)` in the prop and in every scene of its folder that sets it"
+            rename.toolTip = "Rename the param `\(name)` in the cast member and in every scene of its folder that sets it"
             rename.setAccessibilityLabel("Rename \(name)")
             let remove = LiveButton("−", small: true, enabled: { writable }) { [weak ctx] in ctx?.edit(PropDocument.removeParam(name)) }
             remove.toolTip = "Remove the param `\(name)`, once no value uses it"
@@ -66,9 +66,9 @@ import LivenKit
             f.action = #selector(NSButton.performClick(_:))
         }
         let adding = Beside([newName, newDefault, add], gap: 6, height: Pane.control)
-        let none = rows.isEmpty ? [paneNote("This prop has no params. A param is a value a use hands in: a shape's field takes it once it is bound to it.")] : []
+        let none = rows.isEmpty ? [paneNote("This cast member has no params. A param is a value a sprite of it hands in: a shape's field takes it once it is bound to it.")] : []
         var panes: [NSView] = [PaneStack("Params", rows + none + [adding]),
-                               PaneStack(nil, [paneNote("Rename… changes a param here and in every scene of this prop's folder that hands it in. Scenes elsewhere have their own copy of the prop.")])]
+                               PaneStack(nil, [paneNote("Rename… changes a param here and in every scene of this cast member's folder that hands it in. Scenes elsewhere have their own copy of the cast member.")])]
         if let why { panes.insert(PaneStack(nil, [paneNote(why)]), at: 0) }
         if !writable { panes.forEach(dim) }
         if let view = view(ctx) { panes.insert(view, at: 0) }
@@ -90,7 +90,7 @@ import LivenKit
             })
             light.controlSize = .small
             light.setAccessibilityLabel("Day and Night")
-            light.toolTip = "Draw the prop on the day or the night ground (⌥⌘N); the prop file is not changed"
+            light.toolTip = "Draw the cast member on the day or the night ground (⌥⌘N); its file is not changed"
             rows.append(LabelRow("Light", sized(light, 140, nil)))
         }
         let has = ctx.file.map(PropDocument.forms(in:)) ?? [PropDocument.full]
@@ -104,7 +104,7 @@ import LivenKit
         for (i, choice) in choices.enumerated() { form.setEnabled(has.contains(choice), forSegment: i) }
         form.controlSize = .small
         form.setAccessibilityLabel("Form")
-        form.toolTip = "Show the prop in each of its forms, at the size a use draws it; the prop file is not changed"
+        form.toolTip = "Show the cast member in each of its forms, at the size a sprite draws it; its file is not changed"
         rows.append(LabelRow("Form", sized(form, 140, nil)))
         if let readOnly = document.formReadOnly { rows.append(paneNote(readOnly)) }
         return PaneStack("View", rows)

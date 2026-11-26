@@ -28,9 +28,9 @@ public enum FontFields {
     /// The heading a place's families are listed under.
     public static func heading(_ place: FontCatalog.Place) -> String {
         switch place {
-        case .scene: return "This Scene"
-        case .library: return "Shared"
-        case .builtIn: return "Built In"
+        case .scene: return Cast.internalPart
+        case .library: return Cast.externalPart
+        case .builtIn: return Cast.builtInPart
         case .mac: return "On This Mac"
         }
     }

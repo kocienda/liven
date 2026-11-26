@@ -130,8 +130,8 @@ final class ClaudeCodeTests: XCTestCase {
         // Clocks, and the rule that what repeats in time loops, reach both connections.
         XCTAssertTrue(part.contains("### Clocks"))
         XCTAssertTrue(part.contains("never the same acts\nwritten out again"))
-        // The narration's part, its quoted beats and a cued `end`, reaches both connections.
-        XCTAssertTrue(part.contains("### Narration: beats on the words"))
+        // The narration's part, its quoted markers and a cued `end`, reaches both connections.
+        XCTAssertTrue(part.contains("### Narration: markers on the words"))
         XCTAssertTrue(part.contains("`end = \"last+0.5\"`"))
         XCTAssertTrue(ClaudeCode.scripting.contains("`loop` clock"))
         // A scene drawn from data, and the rule that things differing only by their data are one thing over it, reach
@@ -141,8 +141,8 @@ final class ClaudeCodeTests: XCTestCase {
         XCTAssertTrue(ClaudeCode.scripting.contains("one thing with `each` over that data"))
         XCTAssertTrue(ClaudeCode.bingo.contains("each = \"team\" names a list"))
         XCTAssertTrue(ClaudeCode.bingo.contains("count(list)"))
-        // A beat that quotes the narration, its keys and the commands that make its words reach both connections.
-        XCTAssertTrue(part.contains("### Narration: beats on the words"))
+        // A marker that quotes the narration, its keys and the commands that make its words reach both connections.
+        XCTAssertTrue(part.contains("### Narration: markers on the words"))
         XCTAssertTrue(part.contains("`liven transcribe <scene>`"))
         // What a move may change beside its place reaches both connections.
         XCTAssertTrue(part.contains("#### Paint and opacity on a move"))
@@ -168,7 +168,7 @@ final class ClaudeCodeTests: XCTestCase {
         let prompt = ClaudeCode.systemPrompt(scene: URL(fileURLWithPath: "/tmp/s/hello.toml"), reference: nil,
                                              checker: URL(fileURLWithPath: "/R/liven"), text: "## The three layers\n\nx\n\n## The app\n")
         XCTAssertTrue(prompt.contains(ClaudeCode.scripting))
-        XCTAssertTrue(ClaudeCode.scripting.hasPrefix("Never produce a scene or a prop with a script or a program of any kind."))
+        XCTAssertTrue(ClaudeCode.scripting.hasPrefix("Never produce a scene or a cast member with a script or a program of any kind."))
         XCTAssertTrue(prompt.contains(try XCTUnwrap(Bingo.listing.first)))
         XCTAssertTrue(prompt.contains("`/R/liven bingo`"))
     }
@@ -216,7 +216,7 @@ final class ClaudeCodeTests: XCTestCase {
         let said = ClaudeCode.pacing(words: "WORDS", find: "FIND", check: "CHECK", trace: "TRACE")
         for rule in [
             "to read them again, WORDS.",
-            "give the scene a beat in `[beats]` that quotes the narration",
+            "give the scene a marker in `[beats]` that quotes the narration",
             "`at = \"picture\"` or `at = \"picture+0.2\"`",
             "Never write a word's time as digits",
             "Where a phrase is spoken more than once, FIND, and say which place you took.",
@@ -227,8 +227,8 @@ final class ClaudeCodeTests: XCTestCase {
             "lands on its word or just after it, never before",
             "at least as long as its line takes to speak",
             "`end = \"last+0.5\"`",
-            "then CHECK, and read each landing back as a number, never by eye: where each beat's word is spoken, FIND, and when each thing arrives, TRACE.",
-            "Finish by saying which beat stands on which word",
+            "then CHECK, and read each landing back as a number, never by eye: where each marker's word is spoken, FIND, and when each thing arrives, TRACE.",
+            "Finish by saying which marker stands on which word",
         ] {
             XCTAssertTrue(said.contains(rule), rule)
         }
@@ -496,7 +496,7 @@ final class ClaudeCodeTests: XCTestCase {
         XCTAssertFalse(ClaudeCode.arguments(session: UUID(), resuming: true, systemPrompt: "S", checker: nil, take: (library, scene)).joined().contains(" take "))
         XCTAssertFalse(run.joined().contains("Read(/\(library.path)"))
         let told = ClaudeCode.systemPrompt(scene: scene, reference: nil, checker: liven, library: library)
-        XCTAssertTrue(told.contains("To take a member of Shared, run `\(liven.path) take --library /Users/someone/Library Folder /work/card.liven <name>`."))
+        XCTAssertTrue(told.contains("To take a member of the External Cast, run `\(liven.path) take --library /Users/someone/Library Folder /work/card.liven <name>`."))
         XCTAssertTrue(told.contains("take it before you use it"))
         XCTAssertFalse(ClaudeCode.systemPrompt(scene: scene, reference: nil, checker: liven).contains("To take a member"))
     }
@@ -510,9 +510,9 @@ final class ClaudeCodeTests: XCTestCase {
         let liven = URL(fileURLWithPath: "/R/liven")
         let told = ClaudeCode.propPrompt(prop: prop, reference: nil, checker: liven, pictures: URL(fileURLWithPath: "/p"),
                                          styles: URL(fileURLWithPath: "/L/styles"), library: URL(fileURLWithPath: "/L"), manner: tooledManner)
-        XCTAssertTrue(told.contains("The user is looking at the prop `/tmp/c/props/robin.toml` in the app: a member of the cast"))
+        XCTAssertTrue(told.contains("The user is looking at the cast member `/tmp/c/props/robin.toml` in the app: a member of the cast"))
         XCTAssertFalse(told.contains("the scene `/tmp/c/props/robin.toml`"))
-        for part in [ClaudeCode.overStarter, ClaudeCode.stillness, ClaudeCode.propNaming, ClaudeCode.propDrawing(tooledManner), ClaudeCode.stillLettering, ClaudeCode.stillScripting, ClaudeCode.editing("the prop")] {
+        for part in [ClaudeCode.overStarter, ClaudeCode.stillness, ClaudeCode.propNaming, ClaudeCode.propDrawing(tooledManner), ClaudeCode.stillLettering, ClaudeCode.stillScripting, ClaudeCode.editing("the cast member")] {
             XCTAssertTrue(told.contains(part), part)
         }
         XCTAssertTrue(ClaudeCode.propNaming.contains("`<use>/<id>`"))
@@ -525,7 +525,7 @@ final class ClaudeCodeTests: XCTestCase {
         XCTAssertTrue(ClaudeCode.propDrawing(tooledManner).contains("only when the user asks for one or says the member is meant to be used small"))
         // The loop, with the commands as `liven` runs them on a prop file: its style and its height.
         XCTAssertTrue(told.contains("Work by a loop of write, draw alone, look and fix."))
-        XCTAssertTrue(told.contains("draw the prop standing alone on its ground, `/R/liven still /tmp/c/props/robin.toml --style tooled --size <px> --out /p/<name>.png --styles /L/styles --fonts /L/fonts`, and look at it before you report"))
+        XCTAssertTrue(told.contains("draw the cast member standing alone on its ground, `/R/liven still /tmp/c/props/robin.toml --style tooled --size <px> --out /p/<name>.png --styles /L/styles --fonts /L/fonts`, and look at it before you report"))
         XCTAssertFalse(told.contains("night"), "Tooled has one look")
         XCTAssertTrue(told.contains("`/R/liven style tooled --styles /L/styles` prints Tooled's look, its palette's colors among them."))
         XCTAssertTrue(told.contains("`/R/liven check /tmp/c/props/robin.toml --style tooled --size <px> --styles /L/styles --fonts /L/fonts`"))
@@ -535,7 +535,7 @@ final class ClaudeCodeTests: XCTestCase {
         XCTAssertTrue(told.contains(ClaudeCode.propGuiding("add `--guides` to the still")))
         // Nothing of motion, the cast or taking: no acts, beats, narration, moves, behaviors, curves or pacing.
         for word in ["narration", "[beats]", "beat ", "behave", "behavior", "named move", "`enter", "`ease`", "curve", "Bingo", "`loop`", "pacing",
-                     "Each message lists the cast", "`take`", "Shared", "write-on", "handwrite", "acts written out"] {
+                     "Each message lists the cast", "`take`", "Shared", "External Cast", "marker", "Score", "write-on", "handwrite", "acts written out"] {
             XCTAssertFalse(told.contains(word), word)
         }
         // With the reference, the part a prop is drawn from, Tooled, the kinds of shape and three members whole.
@@ -543,7 +543,7 @@ final class ClaudeCodeTests: XCTestCase {
         let whole = try String(contentsOf: root.appendingPathComponent("docs/liven.md"), encoding: .utf8)
         let manner = try String(contentsOf: root.appendingPathComponent("docs/tooled.md"), encoding: .utf8)
         let full = ClaudeCode.propPrompt(prop: prop, reference: URL(fileURLWithPath: "/R/liven.md"), checker: liven, pictures: URL(fileURLWithPath: "/p"), text: whole, manner: try tooled(manner))
-        XCTAssertTrue(full.contains("# The reference for a prop\n\n" + Reference.prop(whole)))
+        XCTAssertTrue(full.contains("# The reference for a cast member\n\n" + Reference.prop(whole)))
         XCTAssertTrue(full.contains("# Tooled, the drawing manner\n\n" + Reference.manner(manner)))
         XCTAssertTrue(full.contains(ShapeKinds.listing))
         XCTAssertTrue(full.contains(ClaudeCode.members(tooledManner)))
@@ -578,7 +578,7 @@ final class ClaudeCodeTests: XCTestCase {
         let whole = try String(contentsOf: docs, encoding: .utf8)
         let part = Reference.prop(whole)
         XCTAssertTrue(part.hasPrefix(Reference.propBegins))
-        for heading in ["### Props", "#### A prop's sizes", "### The shapes", "#### A path", "#### Paint", "#### Lines, arcs, polygons and stars", "#### Text and fonts"] {
+        for heading in ["### Cast members", "#### A cast member's sizes", "### The shapes", "#### A path", "#### Paint", "#### Lines, arcs, polygons and stars", "#### Text and fonts"] {
             XCTAssertTrue(part.contains("\n" + heading + "\n") || part.hasPrefix(heading), heading)
         }
         XCTAssertTrue(part.contains("shed_below") && part.contains("lines = \"scale\""))

@@ -49,7 +49,7 @@ public struct PromptContext: Equatable, Sendable {
 
         /// Its line: which member `@name` is, and how its picture reaches the model, where one does.
         func line(_ picture: MemberPicture?) -> String {
-            var line = "`@\(entry.name)` in the request names the member `\(entry.name)`, a \(entry.kind.rawValue) of \(entry.part.rawValue)"
+            var line = "`@\(entry.name)` in the request names the member `\(entry.name)`, a \(entry.kind.word) of the \(entry.part.rawValue)"
             if let path = entry.path { line += ", at `\(path)`" }
             line += "."
             switch picture {
@@ -98,32 +98,32 @@ public struct PromptContext: Equatable, Sendable {
         let prop = cast.imitated
         if let time, !prop || time != 0, state == nil { lines.append("The playhead is at \(Self.seconds(time)) s.") }
         if let state, !prop {
-            lines.append("The canvas shows the state `\(state)`, chosen in the State control: each thing as `[state.\(state)]` sets it over the scene as written. "
-                + "A change to where a thing is or how it is painted that the request means for what the canvas shows goes in `[state.\(state)]`; one meant for the scene as written goes on the thing.")
+            lines.append("The Stage shows the state `\(state)`, chosen in the State control: each thing as `[state.\(state)]` sets it over the scene as written. "
+                + "A change to where a thing is or how it is painted that the request means for what the Stage shows goes in `[state.\(state)]`; one meant for the scene as written goes on the thing.")
         }
         if selection.isEmpty {
-            lines.append("Nothing is selected on the canvas.")
+            lines.append("Nothing is selected on the Stage.")
         } else {
             let names = selection.map { "`\($0)`" }.joined(separator: ", ")
-            lines.append("Selected on the canvas: \(names). \"This\" or \"these\" in the request means \(selection.count == 1 ? "it" : "them").")
+            lines.append("Selected on the Stage: \(names). \"This\" or \"these\" in the request means \(selection.count == 1 ? "it" : "them").")
         }
         if let range = wordsSelected, let phrase = narration?.phrase(range) {
             var line = "Selected in the narration: \"\(phrase.text)\", spoken from \(NarrationWords.time(phrase.start)) to \(NarrationWords.time(phrase.end)). "
                 + "\"This\", \"here\" or \"these words\" in the request may mean them."
             if !selection.isEmpty {
-                line += " With both selected, \"make this land on this\" means what is selected on the canvas and these words."
+                line += " With both selected, \"make this land on this\" means what is selected on the Stage and these words."
             }
             lines.append(line)
         }
         switch picture {
         case .attached:
-            lines.append(prop ? "The image is the prop as its canvas shows it now, standing alone."
-                              : state.map { "The image is the canvas showing the state `\($0)`, drawn as the scene stands now." }
-                              ?? "The image is the canvas at the playhead, drawn as the scene stands now.")
+            lines.append(prop ? "The image is the cast member as its Stage shows it now, standing alone."
+                              : state.map { "The image is the Stage showing the state `\($0)`, drawn as the scene stands now." }
+                              ?? "The image is the Stage at the playhead, drawn as the scene stands now.")
         case .file(let url):
-            lines.append(prop ? "A picture of the prop as its canvas shows it now, standing alone, is `\(url.path)`. Read it to see what the prop draws."
-                              : state.map { "A picture of the canvas showing the state `\($0)`, drawn as the scene stands now, is `\(url.path)`. Read it to see what the state draws." }
-                              ?? "A picture of the canvas at the playhead, drawn as the scene stands now, is `\(url.path)`. Read it to see what the scene draws.")
+            lines.append(prop ? "A picture of the cast member as its Stage shows it now, standing alone, is `\(url.path)`. Read it to see what the cast member draws."
+                              : state.map { "A picture of the Stage showing the state `\($0)`, drawn as the scene stands now, is `\(url.path)`. Read it to see what the state draws." }
+                              ?? "A picture of the Stage at the playhead, drawn as the scene stands now, is `\(url.path)`. Read it to see what the scene draws.")
         case nil:
             break
         }
@@ -158,9 +158,18 @@ public struct CastList: Equatable, Sendable {
     /// One member as the list says it.
     public struct Entry: Equatable, Sendable {
         public enum Part: String, Equatable, Sendable {
-            case scene = "This Scene"
-            case shared = "Shared"
-            case builtIn = "Built In"
+            case scene = "Internal Cast"
+            case shared = "External Cast"
+            case builtIn = "Built-In Cast"
+
+            /// The part's name as the app shows it, in the Cast panel and the prompt's completion.
+            public var title: String {
+                switch self {
+                case .scene: return Cast.internalPart
+                case .shared: return Cast.externalPart
+                case .builtIn: return Cast.builtInPart
+                }
+            }
         }
 
         public let name: String
@@ -190,7 +199,7 @@ public struct CastList: Equatable, Sendable {
 
         /// Its full line.
         var line: String {
-            var line = "- `\(name)`: \(kind.rawValue), \(part.rawValue)"
+            var line = "- `\(name)`: \(kind.word), \(part.rawValue)"
             if !params.isEmpty { line += "; params " + params.joined(separator: ", ") }
             if let path { line += "; path `\(path)`" }
             if !faces.isEmpty { line += "; a text shape's `font` names " + faces.map { "`\($0)`" }.joined(separator: ", ") }
@@ -199,7 +208,7 @@ public struct CastList: Equatable, Sendable {
         }
 
         /// Its line with its name and kind alone.
-        var short: String { "- `\(name)`: \(kind.rawValue), \(part.rawValue)" }
+        var short: String { "- `\(name)`: \(kind.word), \(part.rawValue)" }
     }
 
     /// How many members of Shared get their full line.
@@ -282,11 +291,11 @@ public struct CastList: Equatable, Sendable {
         let shared = entries.filter { $0.part == .shared }
         let brief = shared.count > Self.limit
         var lines = [imitated
-            ? "The cast, the members already drawn: Shared's are the library's, and Built In's are the props Liven carries. Where one is the thing you are drawing or near it, imitate its shape; never place it in this prop:"
-            : "The cast, the props, pictures and fonts this scene can use by name. This Scene's stand beside the scene file; Shared's are the library's, which every scene sees; Built In's are the props Liven carries, which a scene uses by name with nothing to take:"]
+            ? "The cast, the members already drawn: the External Cast's are the library's, and the Built-In Cast's are the cast members Liven carries. Where one is the thing you are drawing or near it, imitate its shape; never place it in this cast member:"
+            : "The cast, the cast members, pictures and fonts this scene can use by name. The Internal Cast's stand beside the scene file; the External Cast's are the library's, which every scene sees; the Built-In Cast's are the cast members Liven carries, which a scene uses by name with nothing to take:"]
         lines += entries.filter { $0.part == .scene }.map(\.line)
         if brief {
-            lines.append("Shared has \(shared.count) members, more than \(Self.limit), so each is given by its name and kind alone:")
+            lines.append("The External Cast has \(shared.count) members, more than \(Self.limit), so each is given by its name and kind alone:")
             lines += shared.map(\.short)
         } else {
             lines += shared.map(\.line)

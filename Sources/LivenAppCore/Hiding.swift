@@ -67,7 +67,7 @@ public enum Hiding {
     /// in the draw order, as a row's drag does not move it.
     public static func refusal(changing addresses: [SceneFile.Address], in file: SceneFile) -> Placing.Refusal? {
         guard let a = addresses.first(where: { locked($0, in: file) }) else { return nil }
-        return Placing.Refusal(message: "`\(a)` is locked: unlock it on the timeline to change it")
+        return Placing.Refusal(message: "`\(a)` is locked: unlock it in the Score to change it")
     }
 
     /// The nearest group the thing is in that says the key; a shape's `in` may be its template's.

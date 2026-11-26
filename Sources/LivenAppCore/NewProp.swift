@@ -24,7 +24,7 @@ public enum NewProp {
         let name = try PropSaving.name(typed)
         let file = props.appendingPathComponent(name).appendingPathExtension("toml")
         if FileManager.default.fileExists(atPath: file.path) {
-            throw Refusal(message: "There is a prop named `\(name)` there already. Choose another name, or open that one with Edit Prop.")
+            throw Refusal(message: "There is a cast member named `\(name)` there already. Choose another name, or open that one with Edit Cast Member.")
         }
         return file
     }

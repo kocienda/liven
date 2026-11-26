@@ -179,7 +179,7 @@ final class PropSavingTests: XCTestCase {
         """)
         // One edit: undo puts the scene back, and the prop file stays.
         XCTAssertEqual(done.step.before, cards)
-        XCTAssertEqual(done.step.name, "Save Selection as Prop")
+        XCTAssertEqual(done.step.name, "Save Selection as Cast Member")
         XCTAssertFalse(done.saving.replaces)
         try Data("other".utf8).write(to: done.saving.file)
         XCTAssertTrue(done.saving.replaces)
@@ -243,7 +243,7 @@ final class PropSavingTests: XCTestCase {
         try makeChirp(loose)
         let count = try XCTUnwrap(try SceneFile(contentsOf: scene).value(at: "shape") as? [Any]).count
         let saving = try saving("pair", ["shape[\(count - 2)]", "shape[\(count - 4)]"])
-        XCTAssertEqual(saving.notice, "Shapes that are not in the prop stood between its shapes, so the draw order changed: the prop draws where its last shape did.")
+        XCTAssertEqual(saving.notice, "Shapes that are not in the cast member stood between its shapes, so the draw order changed: its sprite draws where its last shape did.")
         XCTAssertEqual(saving.use, address("shape[\(count - 3)]"))
         try saving.write()
         guard case .saved(let saved, _) = Editing.perform(saving.edit, on: try SceneFile(contentsOf: scene)) else { return XCTFail("not saved") }
@@ -257,18 +257,18 @@ final class PropSavingTests: XCTestCase {
     func testWhatAPropFileCannotHoldIsRefusedWithItsReason() throws {
         try makeChirp(loose + "\n[group.inner]\nin = \"terminal\"\nat = [0, 0]\n\n[[shape]]\nkind = \"text\"\ntext = \"costs $price\"\ncolor = \"white\"\nat = [100, 100]\nsize = [200, 40]\n")
         let count = try XCTUnwrap(try SceneFile(contentsOf: scene).value(at: "shape") as? [Any]).count
-        XCTAssertEqual(refusal("a.b", ["shape[6]"]), "A prop's name is its file's name without `.toml`: some letters, with no dot and no slash.")
-        XCTAssertEqual(refusal("x", []), "Nothing is selected to save as a prop.")
+        XCTAssertEqual(refusal("a.b", ["shape[6]"]), "A cast member's name is its file's name without `.toml`: some letters, with no dot and no slash.")
+        XCTAssertEqual(refusal("x", []), "Nothing is selected to save as a cast member.")
         // The MacBook is what the dot and the terminal are placed on.
-        XCTAssertEqual(refusal("x", ["shape[6]"]), "`shape[15]` is placed on `mac`, which is not selected with it, and a prop's shape has no `id` to be placed on.")
-        XCTAssertEqual(refusal("x", ["shape[13]"]), "`shape[13]` is a prop's use, and a prop file holds no prop.")
+        XCTAssertEqual(refusal("x", ["shape[6]"]), "`shape[15]` is placed on `mac`, which is not selected with it, and a cast member's shape has no `id` to be placed on.")
+        XCTAssertEqual(refusal("x", ["shape[13]"]), "`shape[13]` is a sprite of a cast member, and a cast member's file holds no other.")
         XCTAssertEqual(refusal("x", ["shape[0]"]), "`shape[0]` is in the group `cable`. Select the group to save it whole.")
-        XCTAssertEqual(refusal("x", ["group.cable", "shape[\(count - 2)]"]), "A prop is saved from shapes that are in no group, or from one group by itself.")
-        XCTAssertEqual(refusal("x", ["group.cable", "group.terminal"]), "A prop is saved from shapes that are in no group, or from one group by itself.")
-        XCTAssertEqual(refusal("x", ["group.terminal"]), "The group `terminal` has a group inside it, and a prop file holds no group.")
-        XCTAssertEqual(refusal("x", ["shape[\(count - 1)]"]), "`shape[\(count - 1)]` says \"costs $price\", and in a prop a `$` before a letter names a param.")
+        XCTAssertEqual(refusal("x", ["group.cable", "shape[\(count - 2)]"]), "A cast member is saved from shapes that are in no group, or from one group by itself.")
+        XCTAssertEqual(refusal("x", ["group.cable", "group.terminal"]), "A cast member is saved from shapes that are in no group, or from one group by itself.")
+        XCTAssertEqual(refusal("x", ["group.terminal"]), "The group `terminal` has a group inside it, and a cast member's file holds no group.")
+        XCTAssertEqual(refusal("x", ["shape[\(count - 1)]"]), "`shape[\(count - 1)]` says \"costs $price\", and in a cast member a `$` before a letter names a param.")
         // The MacBook saved with the dot placed on it still leaves the terminal outside.
-        XCTAssertEqual(refusal("x", ["shape[6]", "shape[15]"]), "The group `terminal` is placed on `mac`, and a prop's shape has no `id` to be placed on.")
+        XCTAssertEqual(refusal("x", ["shape[6]", "shape[15]"]), "The group `terminal` is placed on `mac`, and a cast member's shape has no `id` to be placed on.")
     }
 
     func testAShapeWithATuckIsRefused() throws {
@@ -276,7 +276,7 @@ final class PropSavingTests: XCTestCase {
         let file = try SceneFile(contentsOf: scene)
         let drawn = try XCTUnwrap(try loadDrawing(text: file.text, at: scene, lenient: true) as? Scene)
         XCTAssertThrowsError(try PropSaving(named: "x", of: ["shape[0]"], in: file, drawn: drawn)) {
-            XCTAssertEqual("\($0)", "`shape[0]` has a `tuck`, which goes to a cell of the scene's picture and cannot be in a prop.")
+            XCTAssertEqual("\($0)", "`shape[0]` has a `tuck`, which goes to a cell of the scene's picture and cannot be in a cast member.")
         }
     }
 

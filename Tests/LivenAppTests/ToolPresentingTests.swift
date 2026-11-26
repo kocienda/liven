@@ -48,11 +48,11 @@ final class ToolPresentingTests: XCTestCase {
             ToolPresenting.present(ToolPresenting.Call(name: name, input: input, result: nil, failed: false, before: "a\n", after: "b\n"),
                                    place: place)
         }
-        XCTAssertEqual(present("Read", ["file_path": prop.path])?.title, "Read prop")
-        XCTAssertEqual(present("Edit", ["file_path": prop.path])?.title, "Edit prop")
-        XCTAssertEqual(present("Write", ["file_path": prop.path, "content": "b\n"])?.title, "Write prop")
+        XCTAssertEqual(present("Read", ["file_path": prop.path])?.title, "Read cast member")
+        XCTAssertEqual(present("Edit", ["file_path": prop.path])?.title, "Edit cast member")
+        XCTAssertEqual(present("Write", ["file_path": prop.path, "content": "b\n"])?.title, "Write cast member")
         let still = present("Bash", ["command": "\(checker.path) still \(prop.path) --style tooled --size 240 --out /tmp/p/lamp.png"])
-        XCTAssertEqual(still?.title, "Draw prop")
+        XCTAssertEqual(still?.title, "Draw cast member")
         XCTAssertEqual(still?.body, .image(path: "/tmp/p/lamp.png"))
         // In a scene's conversation a still of a member beside it is the prop drawn too, and names the member; a
         // still of the scene is a frame as it was.
@@ -61,7 +61,7 @@ final class ToolPresentingTests: XCTestCase {
             ToolPresenting.present(ToolPresenting.Call(name: "Bash", input: ["command": command], result: nil, failed: false), place: beside)
         }
         let member = drawn("\(checker.path) still \(prop.path) --style tooled --size 240 --out /tmp/p/lamp-day.png")
-        XCTAssertEqual(member?.title, "Draw prop")
+        XCTAssertEqual(member?.title, "Draw cast member")
         XCTAssertEqual(member?.target, "lamp")
         XCTAssertEqual(member?.body, .image(path: "/tmp/p/lamp-day.png"))
         XCTAssertEqual(drawn("\(checker.path) still /work/Scenes/card.liven --at 1 --out /tmp/p/a.png")?.title, "Draw frame at 1 s")
@@ -106,11 +106,11 @@ final class ToolPresentingTests: XCTestCase {
     func testATakeIsNamedForTheMemberThroughEitherConnection() {
         let command = "\(checker.path) take --library /lib \(scene.path) logo"
         let ran = present("Bash", ["command": command], result: "Took the picture `logo` from Shared")
-        XCTAssertEqual(ran?.title, "Take from Shared")
+        XCTAssertEqual(ran?.title, "Take from External Cast")
         XCTAssertEqual(ran?.target, "logo")
         XCTAssertEqual(ran?.body, .text("Took the picture `logo` from Shared"))
         let called = present("take_member", ["name": "lamp"], result: "Took the prop `lamp` from Shared")
-        XCTAssertEqual(called?.title, "Take from Shared")
+        XCTAssertEqual(called?.title, "Take from External Cast")
         XCTAssertEqual(called?.target, "lamp")
     }
 

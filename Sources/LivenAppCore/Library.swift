@@ -26,7 +26,7 @@ public struct Library: Equatable {
         /// The section's name as the panel heads it.
         public var title: String {
             switch self {
-            case .props: return "Props"
+            case .props: return "Cast Members"
             case .pictures: return "Pictures"
             case .styles: return "Styles"
             case .templates: return "Templates"
@@ -156,7 +156,7 @@ public struct PropCopy: Equatable {
     /// The copy of the prop at `prop` into `folder`. It throws where `prop` does not read as one.
     public init(of prop: URL, into folder: URL) throws {
         let read = try PropFile(contentsOf: prop)
-        let carried = PropCopy.carry(read.pictures, from: prop.deletingLastPathComponent(), to: folder, whose: "the prop's")
+        let carried = PropCopy.carry(read.pictures, from: prop.deletingLastPathComponent(), to: folder, whose: "the cast member's")
         let files = [File(from: prop, to: folder.appendingPathComponent(prop.lastPathComponent))] + carried.files
         self.name = read.name
         self.files = files

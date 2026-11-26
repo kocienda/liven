@@ -2,7 +2,7 @@
 
 Default is the manner of the look a new scene is drawn in. It is neutral and technical: clean geometry and flat color, the opposite of Tooled's warm hand. Nothing in it is struck, stitched, cut or wobbled. A thing is a few flat pieces parted by an even gap of ground, and the gap is the only line it draws. It asks for nothing the engine does not have, and because every part that moves is already a piece of its own, its things are drawn to be rigged.
 
-Default is in the product as the style folder `default/` the engine carries (`docs/liven.md`, "Style folders"): its one look `default`, this text as its `manner.md`, its `manner.toml`, and its `starter.toml`, the tag New Prop… writes in a scene in it. In its `props/` it carries the built-in cast, the same 32 members as Tooled's (`docs/tooled.md`), each drawn in this manner and rigged the same as Tooled's, with the same parts, slots, poses, gestures and params (`docs/liven.md`, "Rigging a member"). It is first in the fallback chain, so a scene in any style that lacks a member draws Default's, and a new member is drawn in this manner from the rules here. The assistant is sent this text for a scene in `default`. The drawings the manner was settled on are kept as reference in `spikes/drawing-manner/default/`: `sheet.liven` (eight things at 240 px), `sizes.liven` (each in its three forms), `motion.liven` (six things moving by their own parts) and their props. Nothing in Liven reads from the spike; the rules are all here.
+Default is in the product as the style folder `default/` the engine carries (`docs/liven.md`, "Style folders"): its one look `default`, this text as its `manner.md`, its `manner.toml`, and its `starter.toml`, the tag New Cast Member… writes in a scene in it. In its `props/` it carries the built-in cast, the same 32 members as Tooled's (`docs/tooled.md`), each drawn in this manner and rigged the same as Tooled's, with the same parts, slots, poses, gestures and params (`docs/liven.md`, "Rigging a member"). It is first in the fallback chain, so a scene in any style that lacks a member draws Default's, and a new member is drawn in this manner from the rules here. The assistant is sent this text for a scene in `default`. The drawings the manner was settled on are kept as reference in `spikes/drawing-manner/default/`: `sheet.liven` (eight things at 240 px), `sizes.liven` (each in its three forms), `motion.liven` (six things moving by their own parts) and their cast members. Nothing in Liven reads from the spike; the rules are all here.
 
 ## The rules
 
@@ -39,7 +39,7 @@ Default is in the product as the style folder `default/` the engine carries (`do
 | `ink` | `#363d48` | the shared role, mapped onto `graphite` |
 | `skin-gray` | `#9ca5b1` | a person's skin in gray, the same as `steel` |
 | `skin-yellow` | `#f7c23e` | a person's skin in yellow, an emoji's with no skin tone |
-| `skin` | `#9ca5b1` | the skin a person takes unless a use says otherwise: the gray |
+| `skin` | `#9ca5b1` | the skin a person takes unless a sprite says otherwise: the gray |
 
 One signal color to a thing, from the signal colors; the shared roles every scene names are mapped onto the neutrals, so a scene written for another look still draws in this one. The three skin roles are a person's, never a thing's: no person has a flesh color, and a person is gray or yellow (see "People and animals").
 
@@ -67,11 +67,11 @@ Default was settled at 240 px, and that is its first register. A member has up t
 | Pieces | every piece | every piece | the fussiest shed or merged | one or two, and the signal |
 | Name | 19 px | 10 px | none | none |
 
-A prop file says it as Tooled's do (`docs/liven.md`, "A prop's sizes"): its own `[[shape]]` is the full form, with `height = 240` and `lines = "scale"`, and `[form.small]` with `under = 80` and `[form.mark]` with `under = 32` each give their own shapes, drawn in the same 240 units. A use asks for its height with `size`, and the engine picks the form. `lines = "scale"` is needed though the manner has no line, because a tile's radius follows the use's size only with it (see "Known gaps in the engine").
+A cast member's file says it as Tooled's do (`docs/liven.md`, "A cast member's sizes"): its own `[[shape]]` is the full form, with `height = 240` and `lines = "scale"`, and `[form.small]` with `under = 80` and `[form.mark]` with `under = 32` each give their own shapes, drawn in the same 240 units. A sprite asks for its height with `size`, and the engine picks the form. `lines = "scale"` is needed though the manner has no line, because a tile's radius follows the sprite's size only with it (see "Known gaps in the engine").
 
 ## The label
 
-A thing carries its name under it at 96 px and up, as `label = true` on a use draws it: the prop's `label` word in capitals, tracked 160, in `letter`, 19 px tall at 240 px and 10 px at 96, read linearly between, and set in the style's face, IBM Plex Sans Bold. Below 96 px there is no name.
+A thing carries its name under it at 96 px and up, as `label = true` on a sprite draws it: the cast member's `label` word in capitals, tracked 160, in `letter`, 19 px tall at 240 px and 10 px at 96, read linearly between, and set in the style's face, IBM Plex Sans Bold. Below 96 px there is no name.
 
 ## Faces
 
@@ -81,7 +81,7 @@ Titles are set in IBM Plex Sans Bold, the style's face. A scene may set a techni
 
 Each moving part is a separate shape or group with its pivot where it turns: a clock's hands at its center, a lock's shackle at its foot, a person's arm at the shoulder, a rocket's flame where it leaves the body, a folder's front at its hinge. Each carries an `id` that names it, so a scene's acts and formulas can reach it as `<use>/<id>`. The pieces-and-gaps manner makes this natural: a part that moves is already a piece of its own, parted from the rest by ground.
 
-A member that moves is rigged in its prop file: its parts, `[group.<name>]` each with the `joint` it turns about, its poses, its gestures and its slots (`docs/liven.md`, "Rigging a member"). A rigged member is drawn to these rules:
+A member that moves is rigged in its file: its parts, `[group.<name>]` each with the `joint` it turns about, its poses, its gestures and its slots (`docs/liven.md`, "Rigging a member"). A rigged member is drawn to these rules:
 
 1. Each part that moves is its own piece, never one path with another.
 2. A limb is a piece with round ends, or a piece that overlaps its neighbor at a round joint, so a turn opens no gap; the overlap is a rule of draw order as much as of shape.
@@ -96,7 +96,7 @@ A member that moves is rigged in its prop file: its parts, `[group.<name>]` each
 
 **A figure is cut shapes of what it wears and what it is, never pills.** A person is clothing with a silhouette (a sweater, a dress, a vest over a shirt, a jacket with its shirt's V and tie, a tee and shorts), a neck, hair as one piece, bare hands and feet or shoes. Each piece is flat, parted from its neighbors by the even gap of ground, as every other thing in Default is. A limb is a straight piece with rounded ends where the arm or leg shows; a sleeve is a piece of the garment that covers the arm's top.
 
-**Skin is gray or yellow, and a use chooses.** No person has a flesh color. Every person takes its skin through its `skin` param, `skin = "skin"` in `[params]`, and paints its face, ears, neck, hands and any bare limb `$skin`. The palette's `skin` is the gray, `skin-gray`, which is `steel`: lighter than `graphite`, so the head is no longer a dark round, and darker than the ground, so the face never melts into it. A use asks for the other tone with `with = { skin = "skin-yellow" }`, and a scene changes all its people at once by setting `skin` in its `[style]` overrides. The three roles are laid under every style, so a person loads in any look.
+**Skin is gray or yellow, and a sprite chooses.** No person has a flesh color. Every person takes its skin through its `skin` param, `skin = "skin"` in `[params]`, and paints its face, ears, neck, hands and any bare limb `$skin`. The palette's `skin` is the gray, `skin-gray`, which is `steel`: lighter than `graphite`, so the head is no longer a dark round, and darker than the ground, so the face never melts into it. A sprite asks for the other tone with `with = { skin = "skin-yellow" }`, and a scene changes all its people at once by setting `skin` in its `[style]` overrides. The three roles are laid under every style, so a person loads in any look.
 
 **Every person shares one head and one face.** Hair as one piece over a face of skin, parted by the gap; two `graphite` eyes under heavy lids of skin; one brow raised; a mouth turned up at one end. It is Tooled's deadpan said in flat pieces: emotionless, never missing. Brows, lids and mouth are each one path, so a pose morphs them, and the eyes are a part of their own, so `blink` closes them.
 
@@ -123,9 +123,9 @@ A member that moves is rigged in its prop file: its parts, `[group.<name>]` each
 
 Each is something the manner wants and the engine does not give. Each is listed here, not worked round.
 
-- **A rect's radius scales only under `lines = "scale"`.** A prop with no line still has to say `lines = "scale"` for its rounded tiles to shrink with it; without it a small form's radius stays in frame pixels and its pieces come out as round blobs. The radius rides on the line, a key named for something this manner does not have.
+- **A rect's radius scales only under `lines = "scale"`.** A cast member with no line still has to say `lines = "scale"` for its rounded tiles to shrink with it; without it a small form's radius stays in frame pixels and its pieces come out as round blobs. The radius rides on the line, a key named for something this manner does not have.
 - **The `[drawing]` table describes only a line.** Its line, detail, edge, offset and tone mean nothing to a manner with no line, so `default` writes only its `height` and its `wobble` there. A manner whose one stroke is the gap has no row in the table to describe it.
-- **A prop's label is set in the style's one face.** `label = true` draws the name in `[type] font`; a style's `[label]` sets its case, tracking, color and sizes, but not its face. So a prop's own name cannot be set in Plex Mono, as the sheets set names, without making Mono the face of every title too.
+- **A cast member's label is set in the style's one face.** `label = true` draws the name in `[type] font`; a style's `[label]` sets its case, tracking, color and sizes, but not its face. So a cast member's own name cannot be set in Plex Mono, as the sheets set names, without making Mono the face of every title too.
 - **The ground's grid has no origin.** Its lines fall at 30 past every multiple of 60 in a 1920 by 1080 frame, and a ground cannot say where its grid starts, so placing a thing with its gaps on the grid is the scene's job, and differs by frame size.
-- **Default's roles have no dark-ground pair.** They are laid under every style at their one light-ground value, so on a dark ground a member's `graphite` sinks into the ground. A member in this manner reads best on a light ground. A prop opened in the app by itself, from no scene, is shown on Default's own light ground, where it reads.
+- **Default's roles have no dark-ground pair.** They are laid under every style at their one light-ground value, so on a dark ground a member's `graphite` sinks into the ground. A member in this manner reads best on a light ground. A cast member opened in the app by itself, from no scene, is shown on Default's own light ground, where it reads.
 - **A role wins over a gradient of the same name.** A style's gradient named `paper`, `steel`, `graphite` or `signal` now paints that role's flat color, since the role is laid under every style and a color is looked up before a gradient.

@@ -58,7 +58,7 @@ public enum PropDocument {
     /// opened from no longer has the use it was opened by, it is drawn with that scene's first use of it; where
     /// the scene no longer reads, with nothing round it. `look` chooses the ground and the form, and writes nothing.
     public static func draw(_ file: SceneFile, in setting: Setting, look: Look = Look(), bake: BakeExtent = .whole) -> Result<LoadedScene, LoadFailure> {
-        guard let url = file.url else { return .failure(LoadFailure("the prop has no file to be drawn from")) }
+        guard let url = file.url else { return .failure(LoadFailure("the cast member has no file to be drawn from")) }
         let size = size(of: look.form, in: file)
         func drawn(scene: URL?, use: SceneFile.Address?) throws -> LoadedScene {
             let style = style(look, in: Setting(scene: scene, use: use, styles: setting.styles))
@@ -81,7 +81,7 @@ public enum PropDocument {
         let missing = (drawing as? Scene)?.env.missingBeats.sorted() ?? []
         if missing.isEmpty { return nil }
         let names = missing.map { "`\($0)`" }.joined(separator: ", ")
-        return missing.count == 1 ? "No beat named \(names) here: a time that names it reads as 0." : "No beats named \(names) here: a time that names one reads as 0."
+        return missing.count == 1 ? "No marker named \(names) here: a time that names it reads as 0." : "No markers named \(names) here: a time that names one reads as 0."
     }
 
     // MARK: How the canvas looks at it
@@ -242,7 +242,7 @@ public enum PropDocument {
     public static func addParam(_ typed: String, default value: String) -> Edit {
         Edit("Add Param") { file in
             guard let name = paramName(typed) else { throw Placing.Refusal(message: "A param's name is a letter or `_`, then letters, digits and `_`.") }
-            if names(in: file).contains(name) { throw Placing.Refusal(message: "The prop already has a param `\(name)`.") }
+            if names(in: file).contains(name) { throw Placing.Refusal(message: "The cast member already has a param `\(name)`.") }
             try file.set(Params.value(value) ?? 0, at: SceneFile.Address([.key("params"), .key(name)]))
         }
     }
@@ -281,7 +281,7 @@ public enum PropDocument {
     /// declare.
     public static func bind(_ key: String, named label: String, to name: String, of thing: SceneFile.Address) -> Edit {
         Edit(label, needs: [thing]) { file in
-            guard names(in: file).contains(name) else { throw Placing.Refusal(message: "The prop has no param `\(name)`. Add it first.") }
+            guard names(in: file).contains(name) else { throw Placing.Refusal(message: "The cast member has no param `\(name)`. Add it first.") }
             try file.set("$" + name, at: thing + key)
         }
     }
@@ -369,9 +369,9 @@ public enum PropDocument {
     public static func subtitle(for prop: URL) -> String {
         let count = scenes(using: prop).count
         switch count {
-        case 0: return "Prop · no scene of its folder uses it"
-        case 1: return "Prop · used by 1 scene of its folder"
-        default: return "Prop · used by \(count) scenes of its folder"
+        case 0: return "Cast Member · no scene of its folder places it"
+        case 1: return "Cast Member · placed in 1 scene of its folder"
+        default: return "Cast Member · placed in \(count) scenes of its folder"
         }
     }
 }

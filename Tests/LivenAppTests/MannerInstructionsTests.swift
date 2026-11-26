@@ -31,6 +31,65 @@ final class MannerInstructionsTests: XCTestCase {
 
     /// The sentences that were rewritten on purpose, each as it reads now and as the goldens hold it.
     let rewritten = [
+        // The app took Director's words: a prop is a cast member and its use a sprite, the canvas the Stage, a beat a
+        // marker, Shared the External Cast, and the assistant is told the older words it may still be given.
+        (" " + ClaudeCode.olderWords, ""),
+        (": a cast member with `height` ", ": a prop with `height` "),
+        ("\n\n" + ClaudeCode.olderMemberWords, ""),
+        ("that a cast member is drawn ", "that a prop is drawn "),
+        ("Write a cast member as they ", "Write a prop as they "),
+        ("at a cast member in the ", "at a prop in the "),
+        ("gives the member's file's path", "gives the prop file's path"),
+        ("Change the cast member to do ", "Change the prop to do "),
+        ("it. The cast member may be ", "it. The prop may be "),
+        ("it a cast member the engine ", "it a prop the engine "),
+        ("else. A cast member is drawn at rest;", "else. A prop is a member of the cast at rest;"),
+        ("in the cast member that moves ", "in the prop that moves "),
+        ("in the cast member an `id` ", "in the prop an `id` "),
+        ("uses the cast member knows each ", "uses the prop knows each "),
+        ("Draw the cast member in Tooled, ", "Draw the prop in Tooled, "),
+        ("Write the cast member as the ", "Write the prop as the "),
+        ("or a cast member with a ", "or a prop with a "),
+        ("reads the cast member with the ", "reads the prop with the "),
+        ("draw the cast member standing alone ", "draw the prop standing alone "),
+        ("Where the cast member has a ", "Where the prop has a "),
+        ("cast: the cast members, pictures and ", "cast: the props, pictures and "),
+        ("anew. A cast member is put on the Stage as a sprite, a `[[shape]]` entry ", "anew. A prop is used with a `[[shape]]` entry "),
+        ("member of the External Cast stands in ", "member of Shared stands in "),
+        ("font of the External Cast's draws from ", "font of Shared's draws from "),
+        ("member of the Built-In Cast is a cast member Liven carries: ", "member of Built In is a prop Liven carries: "),
+        ("give its sprite `label =", "give its use `label ="),
+        ("up. A cast member beside the ", "up. A prop beside the "),
+        ("member that the Internal, External and Built-In Cast do not", "member that This Scene, Shared and Built In do not"),
+        ("apart: the member's file holds", "apart: the prop file holds"),
+        ("on the Stage: a move,", "on the canvas: a move,"),
+        ("says the Stage shows a", "says the canvas shows a"),
+        ("at a marker, check it", "at a beat, check it"),
+        ("as the Stage's selection does.", "as the canvas's selection does."),
+        ("scene a marker in `[beats]`", "scene a beat in `[beats]`"),
+        ("to that marker by name,", "to that beat by name,"),
+        ("and a marker that quotes", "and a beat that quotes"),
+        ("is a marker cued to", "is a beat cued to"),
+        ("idea a marker cued to", "idea a beat cued to"),
+        ("to those markers; then run", "to those beats; then run"),
+        ("where each marker's word is", "where each beat's word is"),
+        ("saying which marker stands on", "saying which beat stands on"),
+        ("a shape, sprite or group", "a shape, prop use or group"),
+        ("member of the External Cast, call take_member ", "member of Shared, call take_member "),
+        ("and the cast member's whole file, which ", "and the whole prop file, which "),
+        ("or a marker's name, and", "or a beat's name, and"),
+        ("to those markers; then read", "to those beats; then read"),
+        ("with, its markers among it,", "with, its beats among it,"),
+        ("at the cast member `/fixed/project/props/lamp.toml` in ", "at the prop `/fixed/project/props/lamp.toml` in "),
+        ("asks. The cast member may be ", "asks. The prop may be "),
+        ("Change the cast member, and any ", "Change the prop, and any "),
+        ("everything a cast member can say: ", "everything a prop can say: "),
+        ("reference a cast member is drawn ", "reference a prop is drawn "),
+        ("what a cast member can say, ", "what a prop can say, "),
+        ("`--size` the cast member's own `height`, ", "`--size` the prop's own `height`, "),
+        ("pixels the cast member is drawn ", "pixels the prop is drawn "),
+        ("beside the cast member.\n\nWhenever ", "beside the prop.\n\nWhenever "),
+        ("for a cast member\n\n### ", "for a prop\n\n### "),
         // The cast became five men and five women: the kid became the boy, the person shown whole, the uncle the
         // grandpa and the neighbor the neighbor man, and the girl, the gal, the gent, the grandma and the neighbor
         // woman joined, then the five drawn as neither a man nor a woman: a kid, an adult, a relative, an elder and a
@@ -144,7 +203,7 @@ final class MannerInstructionsTests: XCTestCase {
         XCTAssertTrue(api.contains("Ink, the drawing manner of the scene's style:"))
         XCTAssertFalse(api.contains("Tooled"))
         // Ink carries no cast, so a prop drawn in it is told there are no members to write from, not an empty list.
-        XCTAssertEqual(ClaudeCode.members(resolved.manner), "# The built-in members\n\nThe Ink style carries no members yet: write a prop from the reference and Ink's rules alone.")
+        XCTAssertEqual(ClaudeCode.members(resolved.manner), "# The built-in members\n\nThe Ink style carries no members yet: write a cast member from the reference and Ink's rules alone.")
         let api2 = blocks(AnthropicAPI.propSystem(reference: reference, manner: resolved.manner))
         XCTAssertFalse(api2.contains("whole: ."))
         XCTAssertFalse(api2.contains("the same way: ."))

@@ -2,4 +2,4 @@
 # its rules as one clause, and the shape a member drawn anew in it is written in.
 name = "Default"
 rules = "with every thing built of a few flat pieces on a 60 px grid, an even 6 px gap of ground between pieces at 240 px and never under 2 px on screen, no line, no light edge and no shadow, mostly `paper`, `steel` and `graphite` with one signal color to a thing, pieces true moving and at rest, and each moving part a piece of its own"
-shape = "a prop with `height = 240` and `lines = \"scale\"`, its pieces from `rect` with a `radius`, `disc`, `path` and the figures, each with `shadow = false` and no stroke, and a `[form.small]` under 80 and a `[form.mark]` under 32 where it is used small, each drawn in the full form's 240 units with its gaps widened"
+shape = "a cast member with `height = 240` and `lines = \"scale\"`, its pieces from `rect` with a `radius`, `disc`, `path` and the figures, each with `shadow = false` and no stroke, and a `[form.small]` under 80 and a `[form.mark]` under 32 where it is used small, each drawn in the full form's 240 units with its gaps widened"

@@ -87,8 +87,8 @@ final class BuiltInCastTests: XCTestCase {
 
     func testTheCastListsLinesNameBuiltInAndItsNote() throws {
         let text = try XCTUnwrap(CastList.read(scene: scene, library: nil).text)
-        XCTAssertTrue(text.contains("Built In's are the props Liven carries, which a scene uses by name with nothing to take"), text)
-        XCTAssertTrue(text.contains("\n- `flamingo`: prop, Built In; a flamingo in the Default manner"), text)
+        XCTAssertTrue(text.contains("the Built-In Cast's are the cast members Liven carries, which a scene uses by name with nothing to take"), text)
+        XCTAssertTrue(text.contains("\n- `flamingo`: cast member, Built-In Cast; a flamingo in the Default manner"), text)
         // `@flamingo` names it, as a built-in with no path.
         let named = CastList.read(scene: scene, library: nil).named(in: "put @flamingo on the left")
         XCTAssertEqual(named.map(\.part), [.builtIn])
@@ -98,11 +98,11 @@ final class BuiltInCastTests: XCTestCase {
     func testTheCompletionOffersBuiltInAsItsThirdSectionWithAPicture() throws {
         try write(prop, to: project.appendingPathComponent("props/lamp.toml"))
         let completion = CastCompletion(scene: scene, library: nil)
-        XCTAssertEqual(completion.sections, ["This Scene", "Shared", "Built In"])
+        XCTAssertEqual(completion.sections, ["Internal Cast", "External Cast", "Built-In Cast"])
         let items = completion.items()
-        XCTAssertEqual(items.map(\.section), ["This Scene"] + BuiltInProps.names.map { _ in "Built In" })
+        XCTAssertEqual(items.map(\.section), ["Internal Cast"] + BuiltInProps.names.map { _ in "Built-In Cast" })
         let flamingo = try XCTUnwrap(items.first { $0.name == "flamingo" })
-        XCTAssertTrue(flamingo.detail.hasPrefix("prop · a flamingo"), flamingo.detail)
+        XCTAssertTrue(flamingo.detail.hasPrefix("cast member · a flamingo"), flamingo.detail)
         XCTAssertTrue(completion.knows("flamingo"))
         XCTAssertEqual(completion.previewFrames(for: flamingo, side: 32, scale: 2).count, 1, "the built-in is drawn from its text")
     }
@@ -136,7 +136,7 @@ final class BuiltInCastTests: XCTestCase {
 
     func testTakingABuiltInsNameSaysItIsUsedByNameAndCopiesNothing() throws {
         let answer = try Cast.take("flamingo", into: scene, library: library)
-        XCTAssertTrue(answer.hasPrefix("`flamingo` is a built-in prop, which Liven carries"), answer)
+        XCTAssertTrue(answer.hasPrefix("`flamingo` is a built-in cast member, which Liven carries"), answer)
         XCTAssertTrue(answer.contains("whose `prop` is `flamingo`"), answer)
         XCTAssertFalse(FileManager.default.fileExists(atPath: project.appendingPathComponent("props").path))
     }
@@ -172,11 +172,11 @@ final class BuiltInCastTests: XCTestCase {
         let copy = try TemplateCopy.saveAs(scene, to: to, styles: nil)
         XCTAssertTrue(copy.files.isEmpty)
         XCTAssertEqual(copy.left.count, 1, "\(copy.left)")
-        XCTAssertTrue(copy.left[0].hasPrefix("the prop `gone` is not there"), copy.left[0])
+        XCTAssertTrue(copy.left[0].hasPrefix("the cast member `gone` is not there"), copy.left[0])
     }
 
     func testBothConnectionsAreToldABuiltInIsUsedByName() {
-        XCTAssertTrue(ClaudeCode.casting(Manner.fallback).contains("A member of Built In is a prop Liven carries"))
+        XCTAssertTrue(ClaudeCode.casting(Manner.fallback).contains("A member of the Built-In Cast is a cast member Liven carries"))
         XCTAssertTrue(ClaudeCode.casting(Manner.fallback).contains("`label = true`"))
     }
 }

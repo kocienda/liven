@@ -56,8 +56,8 @@ import LivenKit
 
         // A pile's length is its `until` and fade, which the timeline's markers drag; it writes no `end`.
         let isPile = drawing()?.pileSchedule != nil
-        let canvasLabel = paneLabel("Canvas")
-        var rows: [NSView] = [canvasLabel, canvas, dimensions, LabelRow("Frame Rate", rate)] + (isPile ? [] : [endRow]) + [length, LabelRow("Style", style)]
+        let canvasLabel = paneLabel("Stage")
+        var rows: [NSView] = [canvasLabel, canvas, dimensions, LabelRow("Tempo", rate)] + (isPile ? [] : [endRow]) + [length, LabelRow("Style", style)]
         if let why {
             rows.forEach(dim)
             rows.insert(paneNote(why), at: 0)

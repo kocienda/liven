@@ -38,13 +38,13 @@ public enum TimeText {
 public enum DocumentFields {
     /// Canvas: `size` set to these pixels, added where the file relied on the default. The shapes are not moved.
     public static func canvas(width: Int, height: Int) -> Edit {
-        Edit("Canvas Size") { try SceneText.setSize(&$0, width: width, height: height) }
+        Edit("Stage Size") { try SceneText.setSize(&$0, width: width, height: height) }
     }
 
     /// Frame Rate: `fps` set to a rate of the pop-up, as `FrameRate.written` writes it. The file's own rate is
     /// already what the file says, so choosing it writes nothing.
     public static func frameRate(_ rate: FrameRate) -> Edit {
-        Edit("Frame Rate") { file in
+        Edit("Tempo") { file in
             guard !rate.isFiles else { return }
             try file.set(rate.written, at: "fps")
         }

@@ -488,7 +488,7 @@ final class PropRigTests: XCTestCase {
         """, props: ["folder": folder])
         XCTAssertEqual(s.rigNotes, ["`go[0]`: `folder-a` is drawn in its `small` form, so its go to `open` moves nothing"])
         XCTAssertTrue(s.goes.isEmpty)
-        XCTAssertTrue(s.summary.contains("note: poses and gestures asked of uses drawn in a smaller form, which rests (the scene draws as it is):"), s.summary.joined(separator: "\n"))
+        XCTAssertTrue(s.summary.contains("note: poses and gestures asked of sprites drawn in a smaller form, which rests (the scene draws as it is):"), s.summary.joined(separator: "\n"))
     }
 
     func testAPropDrawnAloneStandsInAPose() throws {

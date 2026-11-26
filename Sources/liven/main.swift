@@ -126,7 +126,7 @@ usage: liven render <scene> (--frames <dir> | --movie <file> [--codec prores|h26
        liven still <scene> --out <png> --panel <t>,<scale>,<from>,<to>… [--style …] [--bind …] [--data …] [--words …]
        liven still <scene> --out <png> --strip <from>,<to>[,<count>] [--guides] [--style …] [--bind …] [--data …] [--words …]
        liven check <scene> [--style <s>] [--styles <dir>] [--props <dir>] [--moves <dir>] [--fonts <dir>] [--behaviors <dir>] [--bingo <dir>] [--bind <json>] [--data <name>=<file>] [--words <file>]
-       liven check|still|render <prop.toml>|<built-in prop> [the options above but --still, --bind, --data, --words and --props] [--size <px>] [--with <name>=<value>]… [--state <pose>]
+       liven check|still|render <member.toml>|<built-in member> [the options above but --still, --bind, --data, --words and --props] [--size <px>] [--with <name>=<value>]… [--state <pose>]
        liven export <folder> --out <dir> (--movie [--codec prores|h264|hevc] | --frames | --stills [--scale <n> | --width <px> | --height <px>] [--no-ground]) [--style <s>] [--styles <dir>] [--props <dir>] [--moves <dir>] [--fonts <dir>] [--behaviors <dir>] [--bingo <dir>] [--bind <json>] [--data <name>=<file>]
        liven shapes
        liven curves
@@ -141,7 +141,7 @@ usage: liven render <scene> (--frames <dir> | --movie <file> [--codec prores|h26
        liven transcribe <scene> [--words <file>]
        liven words <scene> [--find "<phrase>"] [--words <file>]
        liven take <scene> <name> --library <dir>
-       liven import <drawing.svg> --out <prop.toml>
+       liven import <drawing.svg> --out <member.toml>
        --library <dir> stands for --styles <dir>/styles, --moves <dir>/moves, --fonts <dir>/fonts, --behaviors <dir>/behaviors and --bingo <dir>/bingo wherever they are taken
 """
 
@@ -495,17 +495,17 @@ let builtInProp = FileManager.default.fileExists(atPath: sceneURL.path) || posit
 let isProp = builtInProp != nil || PropFile.isProp(sceneURL)
 if isProp {
     for flag in ["--bind", "--data", "--words", "--props"] where options[flag] != nil {
-        fail("`\(flag)` is for a scene: a prop takes its values by `--with`, and its props folder is its own", code: 2)
+        fail("`\(flag)` is for a scene: a cast member takes its values by `--with`, and its members' folder is its own", code: 2)
     }
     // A prop's `--state` is one of its poses, which it is drawn standing in; it keeps no stills.
-    if options["--still"] != nil { fail("a prop has no stills: draw it at a time with --at, or in one of its poses with --state", code: 2) }
+    if options["--still"] != nil { fail("a cast member has no stills: draw it at a time with --at, or in one of its poses with --state", code: 2) }
 } else if options["--size"] != nil || options["--with"] != nil {
-    fail("--size and --with are for a prop file", code: 2)
+    fail("--size and --with are for a cast member's file", code: 2)
 }
 /// The use's height `--size` gives.
 func propSize() -> Double? {
     guard let text = options["--size"]?.last else { return nil }
-    guard let px = Double(text), px > 0, px.isFinite else { fail("--size is the height in pixels the prop is drawn at, a number above 0, not `\(text)`", code: 2) }
+    guard let px = Double(text), px > 0, px.isFinite else { fail("--size is the height in pixels the cast member is drawn at, a number above 0, not `\(text)`", code: 2) }
     return px
 }
 /// The params `--with` gives, each `name=value`: a number where it reads as one, `true` or `false` as a flag, and

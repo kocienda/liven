@@ -2425,7 +2425,7 @@ public final class Scene: Drawing {
         var out = ["style \(env.style.name), \(Int(env.width)) × \(Int(env.height)) at \(Int(env.fps)) fps, \(frames) frames, to \(s(until)) s"]
         if !beats.isEmpty {
             let cued = Set(env.cuedBeats)
-            out.append("beats: " + beats.sorted { $0.value < $1.value }.map { "\($0.key) \(s($0.value))\(cued.contains($0.key) ? " (cued)" : "")" }.joined(separator: ", "))
+            out.append("markers: " + beats.sorted { $0.value < $1.value }.map { "\($0.key) \(s($0.value))\(cued.contains($0.key) ? " (cued)" : "")" }.joined(separator: ", "))
         }
         for e in env.data.entries { out.append("data \(e.name): \(e.list.described), \(e.source.described)") }
         func acts(_ a: Actor) -> String {
@@ -2447,7 +2447,7 @@ public final class Scene: Drawing {
             return acts.joined(separator: ", ")
         }
         for g in groups {
-            let notes = [g.prop.map { "prop \($0)" }, g.rig.map { "\($0.isSlot ? "slot" : "part") \($0.name) of \($0.prop)" }, g.parent.map { "in \(groups[$0].name)" }, g.clock?.summary, g.copy.map { "copy \($0.index + 1) of \($0.count)" }, g.hide ? "hide" : nil, g.lock ? "lock" : nil].compactMap { $0 }
+            let notes = [g.prop.map { "sprite of \($0)" }, g.rig.map { "\($0.isSlot ? "slot" : "part") \($0.name) of \($0.prop)" }, g.parent.map { "in \(groups[$0].name)" }, g.clock?.summary, g.copy.map { "copy \($0.index + 1) of \($0.count)" }, g.hide ? "hide" : nil, g.lock ? "lock" : nil].compactMap { $0 }
             out.append("  group \(g.name)\(notes.isEmpty ? "" : " (\(notes.joined(separator: ", ")))"): \(acts(g))")
         }
         for a in actors {
@@ -2464,7 +2464,7 @@ public final class Scene: Drawing {
             out += goNotes.map { "  " + $0 }
         }
         if !rigNotes.isEmpty {
-            out.append("note: poses and gestures asked of uses drawn in a smaller form, which rests (the scene draws as it is):")
+            out.append("note: poses and gestures asked of sprites drawn in a smaller form, which rests (the scene draws as it is):")
             out += rigNotes.map { "  " + $0 }
         }
         if !namingNotes.isEmpty {
@@ -2473,7 +2473,7 @@ public final class Scene: Drawing {
         }
         if let fontNote { out.append(fontNote) }
         if let narration = env.narration, narration.estimated {
-            out.append("note: the narration's times are estimated from a speaking rate, not heard in a take; the cued beats move when a take is transcribed (the scene draws as it is)")
+            out.append("note: the narration's times are estimated from a speaking rate, not heard in a take; the cued markers move when a take is transcribed (the scene draws as it is)")
         }
         return out
     }

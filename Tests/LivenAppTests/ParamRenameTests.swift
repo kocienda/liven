@@ -69,7 +69,7 @@ final class ParamRenameTests: XCTestCase {
         XCTAssertEqual(rename.scenes, 2)
         XCTAssertEqual(rename.templates, 0)
         XCTAssertEqual(rename.question.message, "Rename `color` to `tint` in card.toml and 2 scenes that set it?")
-        XCTAssertTrue(rename.question.detail.contains("Scenes in other folders hold their own copy of the prop and are not changed."))
+        XCTAssertTrue(rename.question.detail.contains("Scenes in other folders hold their own copy of the cast member and are not changed."))
         XCTAssertEqual(try read(prop), card, "making the rename wrote something")
 
         try FileChange.apply(rename.changes)

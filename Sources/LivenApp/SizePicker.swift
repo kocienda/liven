@@ -42,7 +42,7 @@ final class SizePicker: NSView, NSTextFieldDelegate {
         widthField.stringValue = String(width)
         heightField.stringValue = String(height)
 
-        let label = NSTextField(labelWithString: "Canvas:")
+        let label = NSTextField(labelWithString: "Stage:")
         let by = NSTextField(labelWithString: "×")
         let px = NSTextField(labelWithString: "pixels")
         let row = NSStackView(views: [widthField, by, heightField, px])

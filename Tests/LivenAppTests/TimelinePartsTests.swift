@@ -63,7 +63,7 @@ final class TimelinePartsTests: XCTestCase {
         var withSpare = file
         try TimelineBeats.add("spare", at: 5).make(&withSpare)
         let edit = try TimelineParts.remove(.beat("spare"), in: withSpare).get()
-        XCTAssertEqual(edit.name, "Remove Beat")
+        XCTAssertEqual(edit.name, "Remove Marker")
         var f = withSpare
         try edit.make(&f)
         XCTAssertEqual(f.text, file.text)
@@ -87,7 +87,7 @@ final class TimelinePartsTests: XCTestCase {
         XCTAssertEqual(f.value(at: "group.cable.fly.land") as? String, "plug-0.1")
         f = file
         let beat = try TimelineParts.nudge(.beat("plug"), by: 0.1, rows: rows, in: file).get()
-        XCTAssertEqual(beat.name, "Move Beat")
+        XCTAssertEqual(beat.name, "Move Marker")
         try beat.make(&f)
         XCTAssertEqual(f.value(at: "beats.plug") as? Double, 1.3)
     }

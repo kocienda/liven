@@ -135,7 +135,7 @@ final class DroppingTests: XCTestCase {
 
         let held = try SceneFile(contentsOf: scene)
         let (edit, address) = Dropping.use(of: "dot", at: (x: 120.4, y: 310.6), in: held, until: 0, frames: 1, still: true, motion: nil)
-        XCTAssertEqual(edit.name, "Insert Prop")
+        XCTAssertEqual(edit.name, "Insert Cast Member")
         XCTAssertEqual(address, "shape[1]")
         let saved = try perform(edit)
         XCTAssertEqual(saved.file.text, held.text + "\n[[shape]]\nprop = \"dot\"\nat = [120, 311]\n")
@@ -209,7 +209,7 @@ final class DroppingTests: XCTestCase {
         XCTAssertEqual(Dropping.read(picture, library: library), .picture(picture))
         let notes = scratch.appendingPathComponent("notes.txt")
         try write("notes", to: notes)
-        XCTAssertEqual(Dropping.read(notes, library: library), .refused("notes.txt is not a prop or a style: each is a `.toml` file."))
+        XCTAssertEqual(Dropping.read(notes, library: library), .refused("notes.txt is not a cast member or a style: each is a `.toml` file."))
         let empty = scratch.appendingPathComponent("empty.toml")
         try write("", to: empty)
         XCTAssertEqual(Dropping.read(empty, library: library), .prop(empty))
@@ -312,7 +312,7 @@ final class DroppingTests: XCTestCase {
         let copy = try library.newScene(from: template, at: scene)
         XCTAssertEqual(copy.differing, [scene, own])
         XCTAssertEqual(copy.left.count, 1)
-        XCTAssertTrue(copy.left[0].hasPrefix("the prop `phone` is not there"), copy.left[0])
+        XCTAssertTrue(copy.left[0].hasPrefix("the cast member `phone` is not there"), copy.left[0])
 
         // What is no scene is refused.
         XCTAssertThrowsError(try library.newScene(from: library.folder(.styles).appendingPathComponent("paper.toml"), at: scene)) {
@@ -512,19 +512,19 @@ final class DroppingTests: XCTestCase {
     func testAnImageDroppedOnAPartOfThePanelJoinsItsPictures() throws {
         let outside = try image(scratch.appendingPathComponent("downloads/logo.png"))
         let shared = library.folder(.pictures)
-        guard case .copy(let copy) = Dropping.onPanel(outside, into: shared, part: "Shared") else { return XCTFail("an image is copied in") }
+        guard case .copy(let copy) = Dropping.onPanel(outside, into: shared, part: Cast.externalPart) else { return XCTFail("an image is copied in") }
         XCTAssertEqual(copy.destination, shared.appendingPathComponent("logo.png"))
         try copy.perform()
         XCTAssertEqual(library.members.map(\.name), ["logo"])
         // Dropped again, or dropped from the part itself, there is nothing to do.
-        XCTAssertEqual(Dropping.onPanel(outside, into: shared, part: "Shared"), .nothing("`logo` is in Shared already."))
-        XCTAssertEqual(Dropping.onPanel(copy.destination, into: shared, part: "Shared"), .nothing("`logo` is in Shared already."))
+        XCTAssertEqual(Dropping.onPanel(outside, into: shared, part: Cast.externalPart), .nothing("`logo` is in the External Cast already."))
+        XCTAssertEqual(Dropping.onPanel(copy.destination, into: shared, part: Cast.externalPart), .nothing("`logo` is in the External Cast already."))
         // A different image of the name says which file it would replace.
         try image(outside, gray: 0.9)
-        guard case .copy(let replacing) = Dropping.onPanel(outside, into: shared, part: "Shared") else { return XCTFail("it is copied over") }
+        guard case .copy(let replacing) = Dropping.onPanel(outside, into: shared, part: Cast.externalPart) else { return XCTFail("it is copied over") }
         XCTAssertEqual(replacing.differing, [copy.destination])
         // A file that is not an image is not taken.
-        guard case .nothing(let why) = Dropping.onPanel(phone, into: shared, part: "Shared") else { return XCTFail("a prop is not a picture") }
+        guard case .nothing(let why) = Dropping.onPanel(phone, into: shared, part: Cast.externalPart) else { return XCTFail("a prop is not a picture") }
         XCTAssertTrue(why.contains("is not a picture"), why)
     }
 
@@ -599,17 +599,17 @@ final class DroppingTests: XCTestCase {
         try write(badge, to: svg)
         let props = library.folder(.props)
         try write(dot, to: props.appendingPathComponent("badge.toml"))
-        guard case .prop(let text, let file, let report) = Dropping.onPanel(drawing: svg, intoProps: props, part: "Shared") else {
+        guard case .prop(let text, let file, let report) = Dropping.onPanel(drawing: svg, intoProps: props, part: Cast.externalPart) else {
             return XCTFail("the drawing was not taken")
         }
         XCTAssertEqual(file, props.appendingPathComponent("badge-2.toml"), "the part's own prop of that name is not replaced")
-        XCTAssertEqual(report, "Imported badge.svg as the prop `badge-2` in Shared: 3 shapes in a box of 100 × 100; not carried: text ×1.")
+        XCTAssertEqual(report, "Imported badge.svg as the cast member `badge-2` in the External Cast: 3 shapes in a box of 100 × 100; not carried: text ×1.")
         try write(text, to: file)
         XCTAssertEqual(try PropFile(contentsOf: file).about, "Imported from badge.svg")
         XCTAssertNoThrow(try loadDrawing(prop: file))
         let broken = scratch.appendingPathComponent("broken.svg")
         try write("not xml", to: broken)
-        guard case .nothing(let why) = Dropping.onPanel(drawing: broken, intoProps: props, part: "Shared") else { return XCTFail("a broken drawing was taken") }
+        guard case .nothing(let why) = Dropping.onPanel(drawing: broken, intoProps: props, part: Cast.externalPart) else { return XCTFail("a broken drawing was taken") }
         XCTAssertTrue(why.contains("is not an SVG drawing that can be read"), why)
     }
 }

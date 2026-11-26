@@ -43,7 +43,7 @@ public enum StateFields {
             case .duplicate: return "duplicate a thing"
             case .order: return "change the draw order"
             case .convert: return "convert a thing"
-            case .saveAsProp: return "save a prop from the selection"
+            case .saveAsProp: return "save a cast member from the selection"
             }
         }
     }
@@ -51,7 +51,7 @@ public enum StateFields {
     /// Why `command` is refused in `state`, or nil at Rest.
     public static func refusal(_ command: Command, in state: String?) -> String? {
         guard let state else { return nil }
-        return "A state does not add, remove or reorder things: choose Rest to \(command.verb) (the canvas shows \u{201C}\(state)\u{201D})."
+        return "A state does not add, remove or reorder things: choose Rest to \(command.verb) (the Stage shows \u{201C}\(state)\u{201D})."
     }
 
     /// Whether `command` can be given in `state`.

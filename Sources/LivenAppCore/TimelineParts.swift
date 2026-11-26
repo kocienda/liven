@@ -1,5 +1,5 @@
 // What Delete and the arrows do while the timeline has an act, a beat or a still selected beside the things: Delete
-// removes that act ("Remove Move", as the inspector's Acts pane does), that beat ("Remove Beat") or that still
+// removes that act ("Remove Move", as the inspector's Acts pane does), that marker ("Remove Marker") or that still
 // ("Remove Still"), never the shape; ← and → move it by 0.01 s, 0.1 s with Shift, as a drag would, saved at once. A
 // template's act is refused in the inspector's words, and a beat something still names is refused by the engine, in
 // its words, when the change is drawn. With no part selected, both keys are the canvas's.
@@ -23,8 +23,8 @@ public enum TimelineParts {
         switch part {
         case .beat(let name):
             let at = TimelineBeats.address(name)
-            guard file.value(at: at) != nil else { return .failure(Placing.Refusal(message: "The file has no beat `\(name)`")) }
-            return .success(Edit("Remove Beat", needs: [at]) { try $0.remove(at: at) })
+            guard file.value(at: at) != nil else { return .failure(Placing.Refusal(message: "The file has no marker `\(name)`")) }
+            return .success(Edit("Remove Marker", needs: [at]) { try $0.remove(at: at) })
         case .still(let name):
             return Stills.remove(name, in: file)
         case .go(let k):
@@ -35,7 +35,7 @@ public enum TimelineParts {
             let at = thing + "clock"
             guard file.value(at: at) != nil else { return .failure(Placing.Refusal(message: "`\(thing)` has no `clock`")) }
             if Hiding.locked(thing, in: file) {
-                return .failure(Placing.Refusal(message: "`\(thing)` is locked: unlock it on the timeline to change it"))
+                return .failure(Placing.Refusal(message: "`\(thing)` is locked: unlock it in the Score to change it"))
             }
             return .success(Edit("Remove Clock", needs: [thing]) { try $0.remove(at: at) })
         case .act(let thing, _, _):
@@ -53,7 +53,7 @@ public enum TimelineParts {
         case .beat(let name):
             if let refusal = TimelineBeats.held(name, in: file) { return .failure(refusal) }
             guard let time = TimelineBeats.beats(in: file)[name] else {
-                return .failure(Placing.Refusal(message: "The file has no beat `\(name)`"))
+                return .failure(Placing.Refusal(message: "The file has no marker `\(name)`"))
             }
             return TimelineBeats.move(name, to: time + delta, in: file)
         case .still(let name):
@@ -66,7 +66,7 @@ public enum TimelineParts {
                     return TimelineDragging.move(part, bar: bar, by: delta, in: file, rate: row.rate, map: row.timeMap)
                 }
             }
-            return .failure(Placing.Refusal(message: "This simulation is not on the timeline"))
+            return .failure(Placing.Refusal(message: "This simulation is not in the Score"))
         case .clock(let thing):
             let rate = rows.first { $0.address == thing }.map(\.rate) ?? 1
             return TimelineDragging.moveClock(of: thing, by: delta, in: file, rate: rate)
@@ -76,7 +76,7 @@ public enum TimelineParts {
                     return TimelineDragging.move(part, bar: bar, by: delta, in: file, rate: row.rate, map: row.timeMap)
                 }
             }
-            return .failure(Placing.Refusal(message: "This act is not on the timeline"))
+            return .failure(Placing.Refusal(message: "This act is not in the Score"))
         }
     }
 }

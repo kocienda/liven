@@ -198,7 +198,7 @@ final class PointEditingTests: XCTestCase {
             + "\n[[shape]]\nkind = \"path\"\nop = \"union\"\nof = [\"a\", \"b\"]\n"
         XCTAssertEqual(try refusal(made, "shape[2]"), "`shape[2]` is built by `op` from the shapes in its `of`: its outline is theirs, so edit them")
         // Locked, and at the end of a morph.
-        XCTAssertEqual(try refusal(scene(extra: "lock = true\n")), "`shape[0]` is locked: unlock it on the timeline to change it")
+        XCTAssertEqual(try refusal(scene(extra: "lock = true\n")), "`shape[0]` is locked: unlock it in the Score to change it")
         let morph = scene(extra: "move = { at = 0, dur = 0.01, d = \"M 0 50 C 25 100 75 0 100 50\" }\n")
         let (s, l, f) = try loaded(morph)
         XCTAssertEqual(PointEditing.refusal(wave, in: s, layout: s.layout(at: 1), file: f, at: 1)?.message,

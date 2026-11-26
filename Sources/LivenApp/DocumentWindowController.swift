@@ -1541,7 +1541,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     private func startRenaming(_ address: SceneFile.Address) {
         guard let file = doc.scene?.file else { return }
         if pile != nil { return tell("A pile's windows are its own and take no names") }
-        if doc.isProp { return tell("A prop's shapes take no names: name the prop's use in the scene that uses it") }
+        if doc.isProp { return tell("A cast member's shapes take no names: name its sprite in the scene that places it") }
         timelineView.editName(ofRow: address, as: Renaming.name(of: address, in: file) ?? "")
     }
 
@@ -1864,7 +1864,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
     /// A prop's window says in its subtitle that it is one, and how many scenes of its folder use it.
     private func showSubtitle() {
         guard let window else { return }
-        let subtitle = doc.isProp ? (doc.fileURL.map { PropDocument.subtitle(for: $0) } ?? "Prop") : ""
+        let subtitle = doc.isProp ? (doc.fileURL.map { PropDocument.subtitle(for: $0) } ?? "Cast Member") : ""
         guard subtitle != window.subtitle else { return }
         // A subtitle makes the title bar taller and the window with it; what it adds is measured, so the size kept
         // for the next window is the one a window without it would have, and prop windows do not grow one by one.
@@ -2026,7 +2026,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         guard let library = Settings().library else {
             return Asking.say("No library folder is chosen.", "A template is saved into a library's `templates` folder. File ▸ Choose Library Folder… chooses the library.")
         }
-        guard let typed = Asking.name("Save as Template", detail: "The scene is copied into the library's templates, its props into the library's props, and its style into the library's styles.",
+        guard let typed = Asking.name("Save as Template", detail: "The scene is copied into the library's templates, its cast members into the External Cast, and its style into the library's styles.",
                                       start: scene.deletingPathExtension().lastPathComponent, button: "Save") else { return }
         do {
             let copy = try library.saveTemplate(of: scene, named: typed.name, styles: Settings().stylesFolder)
@@ -2047,10 +2047,10 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             // A selection that cannot be a prop is refused before a name is asked for.
             _ = try PropSaving(named: "prop", of: selection.addresses, in: file, drawn: scene)
             let library = Settings().library
-            guard let typed = Asking.name("Save Selection as Prop", detail: "The selection becomes a prop in `props` beside the scene, and one use of it takes its place.",
-                                          start: "", button: "Save", option: ("Add to Shared", library != nil)) else { return }
+            guard let typed = Asking.name("Save Selection as Cast Member", detail: "The selection becomes a cast member in `props` beside the scene, and one sprite of it takes its place.",
+                                          start: "", button: "Save", option: ("Add to External Cast", library != nil)) else { return }
             let saving = try PropSaving(named: typed.name, of: selection.addresses, in: file, drawn: scene)
-            if saving.replaces, !Asking.replace("Replace the prop `\(saving.name)`?", [saving.file]) { return }
+            if saving.replaces, !Asking.replace("Replace the cast member `\(saving.name)`?", [saving.file]) { return }
             try saving.write()
             guard performSelecting(saving.edit, saving.use) else { return }
             var notes = [saving.notice].compactMap { $0 }
@@ -2181,13 +2181,20 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             return true
         }
         if item.action == #selector(toggleInspector(_:)) {
-            item.title = inspector.isHidden ? "Show Inspector" : "Hide Inspector"
+            item.title = inspector.isHidden ? "Show Property Inspector" : "Hide Property Inspector"
             return true
         }
         if item.action == #selector(toggleTimeline(_:)) {
-            item.title = timelineView.folded ? "Expand Timeline" : "Collapse Timeline"
-            // A still's window has no timeline to expand.
+            item.title = timelineView.folded ? "Expand Score" : "Collapse Score"
+            // A still's window has no Score to expand.
             return !isStill
+        }
+        if item.action == #selector(showWindowPart(_:)) {
+            // A still's window has no Score and no transport; Format holds the behaviors only while a sprite is chosen.
+            switch (item.representedObject as? Int).flatMap(WindowPart.init(rawValue:)) {
+            case .score, .controlPanel: return !isStill
+            default: return true
+            }
         }
         if item.action == #selector(toggleOnionSkin(_:)) {
             item.state = onionSkin ? .on : .off
@@ -2612,7 +2619,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         if let moved = (drawn.drawing as? Scene)?.layout(at: t) { show(selection, in: moved) }
     }
 
-    /// View ▸ Hide Inspector and Show Inspector: for every window, and kept for the next launch. The other windows
+    /// View ▸ Hide Property Inspector and Show Property Inspector: for every window, and kept for the next launch. The other windows
     /// hear of it from the defaults.
     @objc func toggleInspector(_ sender: Any?) {
         let shown = inspector.isHidden
@@ -2659,6 +2666,23 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             self.showPrompt()
         }
         if let window { alert.beginSheetModal(for: window, completionHandler: clear) } else { clear(alert.runModal()) }
+    }
+
+    /// Window ▸ Stage, Control Panel, Cast, Score, Property Inspector and Library Palette: the part shown in this
+    /// window, which comes forward. Each only ever shows its part; hiding one again is View's.
+    @objc func showWindowPart(_ sender: Any?) {
+        guard let raw = (sender as? NSMenuItem)?.representedObject as? Int, let part = WindowPart(rawValue: raw) else { return }
+        window?.makeKeyAndOrderFront(nil)
+        switch part {
+        case .stage: window?.makeFirstResponder(canvas)
+        case .controlPanel: window?.toolbar?.isVisible = true
+        case .cast: choose(.cast)
+        case .score: if timelineView.folded { toggleTimeline(nil) }
+        case .propertyInspector: if inspector.isHidden { toggleInspector(nil) }
+        case .libraryPalette:
+            if inspector.isHidden { toggleInspector(nil) }
+            inspector.choose(.format)
+        }
     }
 
     private func choose(_ tab: SidebarTab) {
@@ -2708,7 +2732,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         CGFloat(timelineView.folded ? TimelineHeights.folded : settings.timelineHeight)
     }
 
-    /// View ▸ Expand Timeline and Collapse Timeline, and the strip's disclosure button: this window's alone, its
+    /// View ▸ Expand Score and Collapse Score, and the strip's disclosure button: this window's alone, its
     /// rows shown or folded away. The window keeps its size, so the canvas takes or gives the height.
     @objc func toggleTimeline(_ sender: Any?) {
         guard !isStill else { return }

@@ -79,7 +79,7 @@ public struct TemplateCopy {
                 // A member of the style's cast, or of the fallback's, is used by name wherever the copy goes: there
                 // is nothing to carry.
                 if cast.file(named: name) != nil || StyleCast.fallback.file(named: name) != nil { continue }
-                left.append("the prop `\(name)` is not there (looked for \(prop.path))")
+                left.append("the cast member `\(name)` is not there (looked for \(prop.path))")
                 continue
             }
             let copy = try PropCopy(of: prop, into: propsTo)

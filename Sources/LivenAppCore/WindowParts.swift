@@ -1,0 +1,42 @@
+// The parts of a scene's window, named as Macromedia Director named its windows, which the Window menu lists and
+// brings forward: the Stage the scene plays on, the Control Panel (the toolbar's transport), the Cast, the Score, the
+// Property Inspector and the Library Palette. Liven holds them all in one window, so choosing one shows it there and
+// sends it nothing else; the keys are Director's where it had one.
+
+/// One part of a scene's window, in the order the Window menu lists them.
+public enum WindowPart: Int, CaseIterable, Sendable {
+    /// Where the scene plays and is edited.
+    case stage
+    /// The toolbar's transport: play, step and loop.
+    case controlPanel
+    /// The sidebar's Cast tab.
+    case cast
+    /// The timeline under the Stage, expanded.
+    case score
+    /// The inspector down the window's right side.
+    case propertyInspector
+    /// The inspector's Format pane, which holds the selected sprite's behaviors and adds the library's.
+    case libraryPalette
+
+    public var title: String {
+        switch self {
+        case .stage: return "Stage"
+        case .controlPanel: return "Control Panel"
+        case .cast: return "Cast"
+        case .score: return "Score"
+        case .propertyInspector: return "Property Inspector"
+        case .libraryPalette: return "Library Palette"
+        }
+    }
+
+    /// The key it is chosen by with Command, Director's own for the four it numbered; none for the rest.
+    public var key: String {
+        switch self {
+        case .stage: return "1"
+        case .controlPanel: return "2"
+        case .cast: return "3"
+        case .score: return "4"
+        case .propertyInspector, .libraryPalette: return ""
+        }
+    }
+}

@@ -25,7 +25,7 @@ final class TimelineBeatsTests: XCTestCase {
         let file = try SceneFile(text: chirp)
         let moved = try changed(TimelineBeats.move("telnet", to: 2.4567, in: file).get(), on: chirp)
         XCTAssertEqual(moved.lines, ["telnet = 2.1", "telnet = 2.46"])
-        XCTAssertEqual(try TimelineBeats.move("telnet", to: 2.4567, in: file).get().name, "Move Beat")
+        XCTAssertEqual(try TimelineBeats.move("telnet", to: 2.4567, in: file).get().name, "Move Marker")
         XCTAssertEqual(try changed(TimelineBeats.move("plug", to: -1, in: file).get(), on: chirp).lines.last, "plug = 0")
         // The engine reads the file again: the first line types 0.36 s later.
         let url = package.appendingPathComponent("Examples/chirp.toml")
@@ -39,7 +39,7 @@ final class TimelineBeatsTests: XCTestCase {
         var f = try SceneFile(text: chirp)
         XCTAssertEqual(TimelineBeats.freshName(in: f), "beat")
         let add = TimelineBeats.add("beat", at: 3.3333)
-        XCTAssertEqual(add.name, "Add Beat")
+        XCTAssertEqual(add.name, "Add Marker")
         try add.make(&f)
         XCTAssertTrue(f.text.contains("telnet = 2.1\nbeat = 3.33\n"))
         XCTAssertEqual(TimelineBeats.freshName(in: f), "beat2")
@@ -58,22 +58,22 @@ final class TimelineBeatsTests: XCTestCase {
         let file = try SceneFile(text: try text("Examples/chirp.toml"))
         XCTAssertNil(TimelineBeats.refusal(of: "drop_2", in: file))
         XCTAssertEqual(TimelineBeats.refusal(of: "drop+1", in: file)?.message,
-                       "A beat's name is letters, digits and `_`: a `+` or `-` would be read as an offset")
+                       "A marker's name is letters, digits and `_`: a `+` or `-` would be read as an offset")
         XCTAssertNotNil(TimelineBeats.refusal(of: "two words", in: file))
-        XCTAssertEqual(TimelineBeats.refusal(of: "", in: file)?.message, "A beat needs a name")
-        XCTAssertEqual(TimelineBeats.refusal(of: "chirp", in: file)?.message, "There is a beat named `chirp` already")
+        XCTAssertEqual(TimelineBeats.refusal(of: "", in: file)?.message, "A marker needs a name")
+        XCTAssertEqual(TimelineBeats.refusal(of: "chirp", in: file)?.message, "There is a marker named `chirp` already")
         XCTAssertNil(TimelineBeats.refusal(of: "chirp", in: file, renaming: "chirp"))
         var f = file
         XCTAssertThrowsError(try TimelineBeats.add("plug", at: 1).make(&f))
         XCTAssertEqual(f.text, file.text)
         guard case .failure(let refusal) = TimelineBeats.rename("plug", to: "plug-in", in: file) else { return XCTFail("renamed") }
-        XCTAssertTrue(refusal.message.hasPrefix("A beat's name"))
+        XCTAssertTrue(refusal.message.hasPrefix("A marker's name"))
     }
 
     func testARenamedBeatTakesEveryTimeThatNamesItWithIt() throws {
         let chirp = try text("Examples/chirp.toml")
         let edit = try TimelineBeats.rename("telnet", to: "zq9", in: try SceneFile(text: chirp)).get()
-        XCTAssertEqual(edit.name, "Rename Beat")
+        XCTAssertEqual(edit.name, "Rename Marker")
         let (f, lines) = try changed(edit, on: chirp)
         // The key in place, and each time, its offset kept; nothing else.
         XCTAssertTrue(lines.contains("zq9 = 2.1"))

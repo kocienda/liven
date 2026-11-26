@@ -62,7 +62,7 @@ final class CastForScriptTests: XCTestCase {
         let told = CastForScript.prompt(CastForScript.Script(text: "  A baker carries a crate.\n", source: .narration("talk.md")))
         XCTAssertTrue(told.hasSuffix("The script:\n\nA baker carries a crate."))
         XCTAssertTrue(told.contains("the scene's script, `talk.md`"))
-        for part in ["This Scene", "Shared", "Built In"] { XCTAssertTrue(told.contains(part), part) }
+        for part in ["Internal Cast", "External Cast", "Built-In Cast"] { XCTAssertTrue(told.contains(part), part) }
         XCTAssertTrue(told.contains("Draw nothing yet"))
         XCTAssertTrue(told.contains("When I confirm the list"))
         XCTAssertTrue(told.contains("one at a time"))
