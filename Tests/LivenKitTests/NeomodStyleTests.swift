@@ -111,7 +111,7 @@ final class NeomodStyleTests: XCTestCase {
         }
     }
 
-    static let cast = ["chat", "clock", "document", "folder", "gear", "lock", "person", "robot", "rocket"]
+    static let cast = ["arrow", "chat", "check", "chip", "clock", "code", "cross", "document", "dude", "face", "folder", "gear", "heart", "laptop", "lock", "robot", "rocket"]
 
     /// The scene in `style` using the member `name` at `size` px, with no label.
     private func use(_ name: String, in style: String, size: Double = 240) throws -> Scene {
@@ -120,9 +120,9 @@ final class NeomodStyleTests: XCTestCase {
         return try XCTUnwrap(try loadDrawing(text: text, at: at) as? Scene, "\(name) in \(style)")
     }
 
-    /// The style's cast is the nine members of the spike, each a prop with its label, a note, `height = 240`,
+    /// The style's cast is the members its folder holds, each a prop with its label, a note, `height = 240`,
     /// `lines = "scale"` and its small and mark forms, under 80 and 32.
-    func testTheCastIsTheNineMembers() throws {
+    func testTheCastIsItsFoldersMembers() throws {
         let folder = try folder()
         XCTAssertEqual(folder.members.sorted(), Self.cast)
         for name in Self.cast {
@@ -144,7 +144,15 @@ final class NeomodStyleTests: XCTestCase {
         for name in Self.cast {
             let text = try text(try XCTUnwrap(try folder().member(name)))
             let lines = text.split(separator: "\n", omittingEmptySubsequences: false)
-            func count(_ header: String) -> Int { lines.filter { $0.hasPrefix(header) }.count }
+            // The shapes a form writes: one for each header, or `each` of them where the header's table says so.
+            func count(_ header: String) -> Int {
+                var total = 0, inForm = false
+                for line in lines {
+                    if line.hasPrefix("[") { inForm = line.hasPrefix(header); if inForm { total += 1 } }
+                    if inForm, line.hasPrefix("each = "), let n = Int(line.dropFirst(7)) { total += n - 1 }
+                }
+                return total
+            }
             // A full-form shape's `shed_below`, read from the lines after its header up to the next header.
             var shed: [Double] = []
             var inFull = false
@@ -169,7 +177,7 @@ final class NeomodStyleTests: XCTestCase {
         }
     }
 
-    /// A scene in `neomod` draws the style's own member for each of the nine names and the fallback chain's for any
+    /// A scene in `neomod` draws the style's own member for each of its names and the fallback chain's for any
     /// other, which loads in the look; a scene in `tooled` or `default` still draws Tooled's of the names they share.
     func testAStylesOwnMemberWinsOverTheFallbacks() throws {
         let neomod = StyleCast.of(look: "neomod", styles: nil)
@@ -177,7 +185,7 @@ final class NeomodStyleTests: XCTestCase {
         for name in Self.cast { XCTAssertEqual(StyleFolder.holding(member: try XCTUnwrap(neomod.file(named: name)))?.name, "neomod", name) }
         // A name neomod lacks is the fallback chain's: the first of its folders that holds the member.
         func chainHolder(_ name: String) -> String? { StyleCast.fallback.folders.first { $0.member(name) != nil }?.name }
-        for name in ["cat", "kid", "heart", "laptop"] {
+        for name in ["cat", "kid", "dog", "rooster"] {
             XCTAssertEqual(StyleFolder.holding(member: try XCTUnwrap(neomod.file(named: name)))?.name, chainHolder(name), name)
             XCTAssertFalse(try use(name, in: "neomod").actors.compactMap(\.shape).isEmpty, name)
         }
@@ -194,5 +202,50 @@ final class NeomodStyleTests: XCTestCase {
             }
         }
         XCTAssertFalse(BuiltInProps.names.contains("rocket"), "the fallback cast is unchanged")
+    }
+
+    /// The three of Neomod's members no other style holds, each rigged by its kind: the chat a sign whose bubble is a
+    /// `face` slot with a stand-in, the gear a wheel that turns, the rocket a flame that goes out and is lit again.
+    static let ownRigs: [(name: String, params: [String], parts: [String], slots: [String], poses: [String], gestures: [String])] = [
+        ("chat", ["stand_in"], ["board", "content"], ["face"], [], ["pulse", "shake"]),
+        ("gear", [], ["wheel"], [], [], ["turn"]),
+        ("rocket", [], ["flame"], [], ["off"], ["flicker"]),
+    ]
+
+    /// Each carries its rig's names; each pose draws alone; a scene that takes each use to each pose and back and
+    /// plays each gesture loads with no rig note; and the chat's `stand_in = 0` hides its bulbs at the full form alone.
+    func testTheStylesOwnMembersAreRiggedByTheirKind() throws {
+        var scene = "size = [1920, 1080]\nfps = 30\nend = 6\n[style]\nname = \"neomod\"\n"
+        for (i, rig) in Self.ownRigs.enumerated() {
+            let url = try XCTUnwrap(try folder().member(rig.name))
+            let prop = try PropFile(contentsOf: url)
+            XCTAssertEqual(prop.params.sorted(), rig.params, rig.name)
+            XCTAssertEqual(prop.parts.sorted(), rig.parts, rig.name)
+            XCTAssertEqual(prop.slots.map(\.name).sorted(), rig.slots, rig.name)
+            XCTAssertEqual(prop.poses.sorted(), rig.poses, rig.name)
+            XCTAssertEqual(prop.gestures.sorted(), rig.gestures, rig.name)
+            for pose in ["rest"] + rig.poses {
+                XCTAssertNotNil(try loadDrawing(prop: url, style: "neomod", size: 240, pose: pose).image(at: 0, panels: []), "\(rig.name) at \(pose)")
+            }
+            let plays = rig.gestures.enumerated().map { "{ gesture = \"\($1)\", at = \(3.0 + Double($0) * 0.8) }" }
+            scene += "\n[[shape]]\nprop = \"\(rig.name)\"\nid = \"\(rig.name)-use\"\nat = [\(300 + i * 500), 400]\nsize = 240\nplay = [\(plays.joined(separator: ", "))]\n"
+            for pose in rig.poses {
+                scene += "\n[[go]]\nuse = \"\(rig.name)-use\"\nto = \"\(pose)\"\nat = 0.2\ndur = 0.5\n"
+                scene += "\n[[go]]\nuse = \"\(rig.name)-use\"\nto = \"rest\"\nat = 1.2\ndur = 0.5\n"
+            }
+        }
+        scene += "\n[[shape]]\nkind = \"text\"\nin = \"chat-use/face\"\ntext = \"Hi\"\nat = [0, 0]\nsize = 40\n"
+        let at = FileManager.default.temporaryDirectory.appendingPathComponent("neomod-rigs-\(UUID().uuidString)/scene.liven")
+        let s = try XCTUnwrap(try loadDrawing(text: scene, at: at) as? Scene)
+        XCTAssertEqual(s.rigNotes, [])
+        XCTAssertNotNil(try s.image(at: 3.2, panels: []))
+        // The chat's stand-in hides by its param at the full form, and stays in its smaller forms.
+        let chat = try XCTUnwrap(try folder().member("chat"))
+        func showing(_ s: Scene) throws -> Int { try s.actors.filter { try XCTUnwrap(s.pose($0, 0)).0.opacity > 0 }.count }
+        let full = try showing(loadDrawing(prop: chat, style: "neomod", size: 240))
+        let blank = try showing(loadDrawing(prop: chat, style: "neomod", size: 240, with: ["stand_in": 0]))
+        XCTAssertGreaterThan(blank, 0)
+        XCTAssertLessThan(blank, full)
+        XCTAssertEqual(try showing(loadDrawing(prop: chat, style: "neomod", size: 48, with: ["stand_in": 0])), try showing(loadDrawing(prop: chat, style: "neomod", size: 48)))
     }
 }

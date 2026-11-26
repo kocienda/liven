@@ -21,8 +21,19 @@ kind = "disc"
 shadow = false
 color = { stops = [[0, "#e9ffe9"], [0.6, "#5fd08a"], [1, "#3a8a58"]], radial = true }
 
+# ---- the rig, in the prop's own space, the wheel turning about its center
+
+[group.wheel]              # the toothed wheel; the hub and its lamp stand still
+joint = [0, 0]
+
+[gesture.turn]             # the wheel turns on by one tooth and settles back
+wheel = { at = 0, dur = 1, tilt = 45 }
+
+# ---- the shapes
+
 [[shape]]
-id = "wheel"
+id = "teeth"
+in = "wheel"
 like = "wheel"
 at = [0, 0]
 size = [228, 228]
@@ -49,7 +60,7 @@ height = 240
 under = 80
 
 [[form.small.shape]]
-id = "wheel"
+id = "teeth"
 like = "wheel"
 shadow = false
 at = [0, 0]
@@ -71,7 +82,7 @@ height = 240
 under = 32
 
 [[form.mark.shape]]
-id = "wheel"
+id = "teeth"
 like = "wheel"
 shadow = false
 at = [0, 0]

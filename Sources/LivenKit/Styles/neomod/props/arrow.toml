@@ -1,0 +1,128 @@
+# An arrow in the neomod manner: a roadside sign's arrow, its shaft cut on a taper, with a navy strip down the
+# shaft and a row of bulbs lit along it. `paint` paints the arrow's enamel.
+about = "a roadside arrow in the Neomod manner: a sign's red arrow pointing right, its shaft cut on a taper, with a row of amber bulbs lit along a navy strip; `paint` paints the arrow"
+label = "arrow"
+height = 240
+lines = "scale"
+
+[params]
+paint = "red"              # the arrow's enamel; the bulbs stay amber
+
+[template.body]            # the arrow, in every form
+kind = "path"
+box = [240, 140]
+d = "M 0 42 L 148 34 L 148 0 L 240 70 L 148 140 L 148 106 L 0 98 Z"
+radius = 12
+color = "$paint"
+
+[template.strip]           # the navy strip the bulbs stand on
+kind = "path"
+box = [130, 36]
+d = "M 0 4 L 130 0 L 130 36 L 0 32 Z"
+radius = 8
+color = "hood"
+shadow = false
+
+[template.lamp]            # a bulb, a lamp
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = true }
+
+[template.halo]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#f2b33255"], [1, "#f2b33200"]], radial = true }
+
+# ---- the rig, in the prop's own space, the arrow's box centered on the origin
+
+[group.mark]               # the whole arrow, its body, strip and bulbs
+joint = [0, 0]
+
+[gesture.pulse]            # the arrow swells and comes back
+mark = { at = 0, dur = 0.5, scale = 1.08 }
+
+[gesture.shake]            # a short swing side to side, along the way it points
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+# ---- the shapes
+
+[[shape]]
+id = "body"
+in = "mark"
+like = "body"
+at = [0, 0]
+size = [232, 136]
+
+[[shape]]
+in = "mark"
+like = "strip"
+at = [-42, 0]
+size = [140, 34]
+
+[[shape]]                  # the bulbs, each with its light
+in = "mark"
+like = "halo"
+each = 5
+at = ["= -96 + i * 27", 0]
+size = 26
+
+[[shape]]
+id = "bulbs"
+in = "mark"
+like = "lamp"
+each = 5
+at = ["= -96 + i * 27", 0]
+size = 15
+
+[form.small]               # the arrow, its strip and three larger bulbs
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "body"
+shadow = false
+at = [0, 0]
+size = [232, 136]
+
+[[form.small.shape]]
+like = "strip"
+at = [-42, 0]
+size = [140, 42]
+
+[[form.small.shape]]
+like = "lamp"
+at = [-88, 0]
+size = 30
+[[form.small.shape]]
+like = "lamp"
+at = [-42, 0]
+size = 30
+[[form.small.shape]]
+like = "lamp"
+at = [4, 0]
+size = 30
+
+[form.mark]                # the arrow, its strip and two bulbs, as large as they go
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "body"
+shadow = false
+at = [0, 0]
+size = [240, 150]
+
+[[form.mark.shape]]
+like = "strip"
+at = [-42, 0]
+size = [140, 54]
+
+[[form.mark.shape]]
+like = "lamp"
+at = [-80, 0]
+size = 44
+[[form.mark.shape]]
+like = "lamp"
+at = [-16, 0]
+size = 44

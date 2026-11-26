@@ -36,23 +36,46 @@ kind = "disc"
 shadow = false
 color = { stops = [[0, "#e9ffe9"], [0.6, "#5fd08a"], [1, "#3a8a58"]], radial = true }
 
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
+
+[group.flap]               # the front with its label plate, at its hinge, the bottom edge
+joint = [0, 85]
+
+[slot.inside]              # what a scene puts in the folder: drawn on the back, under the front
+at = [0, -10]
+size = [200, 130]
+after = "back"
+
+[pose.open]                # the front folded down toward us, the back and the inside showing
+flap = { scale = [1, 0.4] }
+
+[gesture.take]             # a bump as it takes something in
+back = { at = 0, dur = 0.4, by = [0, -10] }
+flap = { at = 0, dur = 0.4, by = [0, -10] }
+
+# ---- the shapes
+
 [[shape]]
+id = "back"
 like = "back"
 at = [0, -6]
 size = [234, 164]
 
 [[shape]]
 id = "front"
+in = "flap"
 like = "front"
 at = [0, 85]               # its hinge, the bottom edge
 size = [240, 140]
 
 [[shape]]                  # the label's plate
+in = "flap"
 like = "label"
 at = [-36, 6]
 size = [112, 34]
 
 [[shape]]
+in = "flap"
 kind = "disc"
 shadow = false
 color = { stops = [[0, "#5fd08a66"], [1, "#5fd08a00"]], radial = true }
@@ -60,11 +83,13 @@ at = [-73, 10]
 size = 40
 
 [[shape]]
+in = "flap"
 like = "button"
 at = [-73, 10]
 size = 16
 
 [[shape]]
+in = "flap"
 like = "label"
 radius = 3
 color = "cream"

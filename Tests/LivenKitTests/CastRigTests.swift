@@ -1,9 +1,9 @@
 import XCTest
 @testable import LivenKit
 
-/// The built-in cast's contract: a member of one name in `tooled` and in `default` carries the same label, params,
-/// parts, slots, poses and gestures, the names `docs/liven.md` lists under "The built-in cast's rigs", so one scene
-/// that moves the cast by name loads in either style.
+/// The built-in cast's contract: a member of one name in `tooled`, `default` and `neomod` carries the same label,
+/// params, parts, slots, poses and gestures, the names `docs/liven.md` lists under "The built-in cast's rigs", so one
+/// scene that moves the cast by name loads in any of them.
 final class CastRigTests: XCTestCase {
     struct Row {
         let name: String
@@ -54,8 +54,21 @@ final class CastRigTests: XCTestCase {
         "Animal": (["head", "eyes", "lids", "mouth", "ears", "tail", "wing", "leg-near", "leg-far", "leg-front-near", "leg-front-far", "leg-back-near", "leg-back-far"], []),
     ]
 
-    /// The two styles whose casts carry the contract.
-    static let styles = ["tooled", "default"]
+    /// The styles whose casts carry the contract.
+    static let styles = ["tooled", "default", "neomod"]
+
+    /// The styles whose casts are the whole 21.
+    static let whole = ["tooled", "default"]
+
+    /// The names of the 21 that Neomod's cast holds rigged: every row but the eight people and animals, which
+    /// `briefs/liven-figures-brief.md` draws in Neomod. Its cast is its own, not the 21, so a name not listed is drawn
+    /// from the fallback chain in a scene in `neomod`.
+    static let neomod = ["folder", "lock", "document", "clock", "robot", "arrow", "check", "cross", "heart", "face", "chip", "laptop", "code"]
+
+    /// The rows a style's cast holds: every row for a whole cast, the listed names for Neomod's.
+    static func rows(in style: String) -> [Row] {
+        style == "neomod" ? rows.filter { neomod.contains($0.name) } : rows
+    }
 
     private func folder(_ name: String) throws -> StyleFolder {
         try XCTUnwrap(StyleFolder.carried.first { $0.name == name }, "the carried `\(name)` folder")
@@ -65,19 +78,25 @@ final class CastRigTests: XCTestCase {
         try XCTUnwrap(try folder(style).member(member), "`\(style)` holds `\(member)`")
     }
 
-    /// Both carried casts are Table T01's 21 members, and the built-in cast is the same 21.
+    /// Tooled's and Default's casts are Table T01's 21 members, and the built-in cast is the same 21. Neomod's holds
+    /// each name listed for it, and every name listed is one of the 21.
     func testBothCastsAreTheTwentyOne() throws {
         let names = CastRigTests.rows.map(\.name).sorted()
         XCTAssertEqual(names.count, 21)
-        for style in CastRigTests.styles {
+        for style in CastRigTests.whole {
             XCTAssertEqual(try folder(style).members.sorted(), names, "`\(style)`'s cast is the 21")
         }
         XCTAssertEqual(BuiltInProps.names.sorted(), names)
+        let neomod = try folder("neomod").members
+        for name in Self.neomod {
+            XCTAssertTrue(names.contains(name), "`\(name)` is one of the 21")
+            XCTAssertTrue(neomod.contains(name), "`neomod` holds `\(name)`")
+        }
     }
 
-    func testEachMemberCarriesItsContractInBothStyles() throws {
-        for row in Self.rows {
-            for style in Self.styles {
+    func testEachMemberCarriesItsContractInEveryStyle() throws {
+        for style in Self.styles {
+            for row in Self.rows(in: style) {
                 let prop = try PropFile(contentsOf: try file(row.name, in: style))
                 let here = "\(row.name) in \(style)"
                 XCTAssertEqual(prop.label, row.name, here)
@@ -102,8 +121,8 @@ final class CastRigTests: XCTestCase {
     }
 
     func testEveryPoseDrawsAlone() throws {
-        for row in Self.rows {
-            for style in Self.styles {
+        for style in Self.styles {
+            for row in Self.rows(in: style) {
                 let url = try file(row.name, in: style)
                 let height = try XCTUnwrap(try PropFile(contentsOf: url).height)
                 for pose in ["rest"] + row.poses {
@@ -115,11 +134,11 @@ final class CastRigTests: XCTestCase {
         }
     }
 
-    /// One scene: every member used at `size`, each going to each of its poses and back and playing each of its
-    /// gestures, in `style`.
-    private func scene(_ style: String, size: Double) -> String {
+    /// One scene: every member of `rows` used at `size`, each going to each of its poses and back and playing each
+    /// of its gestures, in `style`.
+    private func scene(_ style: String, size: Double, rows: [Row]) -> String {
         var text = "size = [1920, 1080]\nfps = 30\nend = 8\n[style]\nname = \"\(style)\"\n"
-        for (i, row) in Self.rows.enumerated() {
+        for (i, row) in rows.enumerated() {
             let at = [160 + Double(i % 6) * 300, 220 + Double(i / 6) * 300]
             let plays = row.gestures.enumerated().map { "{ gesture = \"\($1)\", at = \(4.0 + Double($0) * 0.8) }" }
             text += "\n[[shape]]\nprop = \"\(row.name)\"\nid = \"\(row.name)-use\"\nat = [\(at[0]), \(at[1])]\nsize = \(size)\n"
@@ -140,15 +159,20 @@ final class CastRigTests: XCTestCase {
 
     func testEveryGesturePlaysAndEveryPoseIsGoneTo() throws {
         for style in Self.styles {
-            let s = try load(scene(style, size: 240))
+            let s = try load(scene(style, size: 240, rows: Self.rows(in: style)))
             XCTAssertEqual(s.rigNotes, [], style)
             XCTAssertNotNil(try s.image(at: 4.2, panels: []), style)
         }
         // The one text, its style name alone changed, loads in the other style.
-        let text = scene("tooled", size: 240)
+        let text = scene("tooled", size: 240, rows: Self.rows)
         let other = text.replacingOccurrences(of: "name = \"tooled\"", with: "name = \"default\"")
         XCTAssertNotEqual(text, other)
         XCTAssertEqual(try load(other).rigNotes, [])
+        // And over the names Neomod holds, in all three.
+        let shared = scene("tooled", size: 240, rows: Self.rows(in: "neomod"))
+        for style in ["default", "neomod"] {
+            XCTAssertEqual(try load(shared.replacingOccurrences(of: "name = \"tooled\"", with: "name = \"\(style)\"")).rigNotes, [], style)
+        }
     }
 
     /// The shapes of a drawing that show at its start: those whose opacity there is above 0.
@@ -159,7 +183,7 @@ final class CastRigTests: XCTestCase {
     /// A member whose slot is mostly what it is for draws a stand-in there, which `stand_in = 0` hides at its full
     /// form; its smaller forms keep the stand-in whatever the param says.
     func testAStandInHidesByItsParam() throws {
-        for (member, style) in ["document", "laptop", "code"].flatMap({ m in Self.styles.map { (m, $0) } }) {
+        for (member, style) in ["document", "laptop", "code"].flatMap({ m in Self.styles.filter { s in Self.rows(in: s).contains { $0.name == m } }.map { (m, $0) } }) {
             let url = try file(member, in: style)
             let height = try XCTUnwrap(try PropFile(contentsOf: url).height)
             let full = try showing(loadDrawing(prop: url, style: style, size: height))
@@ -192,7 +216,7 @@ final class CastRigTests: XCTestCase {
         at = [0, 0]
         size = 24
         """
-        for style in Self.styles {
+        for style in Self.styles where Self.rows(in: style).contains(where: { $0.name == "document" }) {
             let s = try load(text.replacingOccurrences(of: "name = \"tooled\"", with: "name = \"\(style)\""))
             XCTAssertEqual(s.rigNotes, [], style)
             XCTAssertNotNil(try s.image(at: 0.5, panels: []), style)
@@ -202,7 +226,7 @@ final class CastRigTests: XCTestCase {
     /// A person holds a thing at its hand's socket: a disc held at the kid's `hand-right` rises with the hand when
     /// the kid goes to `wave`, in each style, the kid drawn at the Tooled kid's own height in both.
     func testAPersonHoldsAThingAtItsHand() throws {
-        for style in Self.styles {
+        for style in Self.styles where Self.rows(in: style).contains(where: { $0.name == "kid" }) {
             let text = """
             size = [900, 900]
             fps = 30
@@ -240,12 +264,13 @@ final class CastRigTests: XCTestCase {
     }
 
     func testTheSmallFormsRest() throws {
-        let asked = Self.rows.reduce(0) { $0 + $1.gestures.count + $1.poses.count * 2 }
         for style in Self.styles {
+            let rows = Self.rows(in: style)
+            let asked = rows.reduce(0) { $0 + $1.gestures.count + $1.poses.count * 2 }
             for size in [48.0, 24.0] {
-                let s = try load(scene(style, size: size))
+                let s = try load(scene(style, size: size, rows: rows))
                 XCTAssertEqual(s.rigNotes.count, asked, "\(style) at \(size): one note for each go and each play")
-                for row in Self.rows where !row.poses.isEmpty || !row.gestures.isEmpty {
+                for row in rows where !row.poses.isEmpty || !row.gestures.isEmpty {
                     XCTAssertTrue(s.rigNotes.contains { $0.contains("`\(row.name)-use`") }, "\(row.name) in \(style) at \(size)")
                 }
             }

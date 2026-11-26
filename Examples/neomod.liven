@@ -4,7 +4,7 @@
 # the mark, the silhouette and the lit part as large as it goes. And one light comes on: a pilot lamp on its
 # dark pad, its glass dark, then lit with its halo over the first second (docs/neomod.md).
 #
-# The three are chosen from the nine that no prop beside this file shadows: `props/` here holds Default's
+# The three are chosen from Neomod's own cast, from the names no prop beside this file shadows: `props/` here holds Default's
 # rocket and gear, which a use would draw in place of Neomod's.
 
 size = [1920, 1080]

@@ -45,6 +45,19 @@ kind = "disc"
 shadow = false
 color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = true }
 
+# ---- the rig, in the prop's own space, the flame hung from the bell at [0, 62]
+
+[group.flame]              # the flame, its light and its two tubes
+joint = [0, 62]
+
+[pose.off]                 # the engine out: the flame drawn up into the bell; a go back to rest lights it
+flame = { scale = [0.6, 0.1], opacity = 0 }
+
+[gesture.flicker]          # the flame leaps three times as it burns
+flame = { at = 0, dur = 0.6, scale = [1, 1.18], count = 3 }
+
+# ---- the shapes
+
 [[shape]]
 like = "fin-left"
 at = [-69, 24]
@@ -56,6 +69,7 @@ at = [69, 24]
 size = [58, 93]
 
 [[shape]]                  # the flame: its light twice, then two tubes
+in = "flame"
 like = "flame"
 stroke = "#ff5d8622"
 stroke_width = 34
@@ -63,6 +77,7 @@ at = [0, 62]
 size = [42, 56]
 
 [[shape]]
+in = "flame"
 like = "flame"
 stroke = "#ff5d8648"
 stroke_width = 18
@@ -70,7 +85,8 @@ at = [0, 62]
 size = [42, 56]
 
 [[shape]]
-id = "flame"
+id = "flame-tube"
+in = "flame"
 like = "flame"
 stroke = "pink"
 stroke_width = 6
@@ -81,6 +97,7 @@ size = [42, 56]
 
 [[shape]]
 id = "flame-inner"
+in = "flame"
 like = "flame"
 stroke = "amber"
 stroke_width = 4
@@ -140,7 +157,7 @@ at = [69, 24]
 size = [58, 93]
 
 [[form.small.shape]]
-id = "flame"
+id = "flame-tube"
 like = "flame"
 stroke = "pink"
 stroke_width = 13
@@ -189,7 +206,7 @@ at = [72, 26]
 size = [62, 96]
 
 [[form.mark.shape]]
-id = "flame"
+id = "flame-tube"
 kind = "path"
 box = [44, 64]
 d = "M 0 0 H 44 C 44 30 30 48 22 64 C 14 48 0 30 0 0 Z"

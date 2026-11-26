@@ -45,13 +45,13 @@ final class BuiltInCastTests: XCTestCase {
         XCTAssertFalse(CastMember(name: "flamingo", kind: .prop, file: project.appendingPathComponent("props/flamingo.toml")).builtIn)
     }
 
-    /// In a scene drawn in `neomod`, Built In lists Neomod's nine members as its files and the fallback chain's for
+    /// In a scene drawn in `neomod`, Built In lists Neomod's own members as its files and the fallback chain's for
     /// every other name, less a prop the scene has its own of; a scene in another look lists the fallback's alone.
     func testANeomodSceneListsNeomodsMembers() throws {
         try write("size = [960, 540]\n[style]\nname = \"neomod\"\n", to: scene)
         try write(prop, to: project.appendingPathComponent("props/gear.toml"))
         let members = Cast.builtIns(besides: scene)
-        let ours = ["chat", "clock", "document", "folder", "lock", "person", "robot", "rocket"]
+        let ours = ["arrow", "chat", "check", "chip", "clock", "code", "cross", "document", "dude", "face", "folder", "heart", "laptop", "lock", "robot", "rocket"]
         for name in ours {
             let member = try XCTUnwrap(members.first { $0.name == name }, name)
             XCTAssertEqual(StyleFolder.holding(member: member.file)?.name, "neomod", name)

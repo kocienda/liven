@@ -1,0 +1,230 @@
+# A laptop in the neomod manner: seen from the front, a putty lid cut on a tilt round a navy screen with lines lit
+# in turquoise, over a steel base wider toward us with a black keyboard. The lines are the stand-in a scene's own
+# screen replaces; closed, the lid folds down about its hinge until its back lies on the base.
+about = "a laptop in the Neomod manner: seen from the front, a putty lid cut on a tilt round a navy screen with lines lit in turquoise, over a steel base with a black keyboard"
+label = "laptop"
+height = 240
+lines = "scale"
+
+[params]
+stand_in = 1               # the lines on the screen; a scene that fills `screen` sets 0
+
+[template.lid]             # the lid, in every form
+kind = "path"
+box = [200, 140]
+d = "M 4 10 L 200 0 L 196 140 L 4 140 Z"
+radius = 12
+color = "plate"
+
+[template.glass]
+kind = "path"
+box = [170, 106]
+d = "M 2 6 L 170 0 L 168 106 L 2 104 Z"
+radius = 8
+color = "hood"
+shadow = false
+
+[template.base]            # the base, wider toward us
+kind = "path"
+box = [240, 60]
+d = "M 24 0 H 216 L 240 50 Q 240 60 230 60 H 10 Q 0 60 0 50 Z"
+color = "steel"
+
+[template.keys]
+kind = "path"
+box = [180, 28]
+d = "M 10 0 H 170 L 180 28 H 0 Z"
+radius = 4
+color = "black"
+shadow = false
+
+[template.code]            # a line lit on the screen
+kind = "rect"
+radius = 4
+color = "turquoise"
+shadow = false
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin. Seen from the front, a lid
+# shutting is the lid foreshortened about its hinge until its back lies on the base.
+
+[group.keys]
+joint = [0, 54]
+
+[group.lid]                # at the hinge, where the lid meets the base
+joint = [0, 34]
+
+[group.content]            # the stand-in on the screen, hidden by `stand_in = 0`
+joint = [0, -38]
+in = "lid"
+
+[slot.screen]              # what a scene puts on the screen; nothing shows past the glass
+at = [0, -38]
+size = [166, 104]
+in = "lid"
+clip = "glass"
+after = "glass"
+
+[pose.closed]              # the lid folded down until its back lies on the base
+lid = { scale = [1, -0.3] }
+lid-back = { opacity = 1 }
+
+[gesture.type]             # the keys struck, twice
+span = 0.6
+keys = { at = 0, dur = 0.3, by = [0, 1.5], count = 2 }
+
+# ---- the base, its keyboard and trackpad
+
+[[shape]]
+id = "base"
+like = "base"
+at = [0, 64]
+size = [236, 58]
+
+[[shape]]
+id = "keyboard"
+in = "keys"
+like = "keys"
+at = [0, 54]
+size = [172, 22]
+
+[[shape]]                  # the trackpad
+kind = "rect"
+radius = 3
+color = "plate"
+shadow = false
+at = [0, 80]
+size = [46, 9]
+
+# ---- the lid, its screen and the lines on it, and its back, which shows when it is shut
+
+[[shape]]
+id = "lid-front"
+in = "lid"
+like = "lid"
+at = [0, -36]
+size = [196, 136]
+
+[[shape]]
+id = "glass"
+in = "lid"
+like = "glass"
+at = [0, -38]
+size = [166, 104]
+
+[[shape]]
+id = "line-1"
+in = "content"
+like = "code"
+opacity = "$stand_in"
+at = [-22, -64]
+size = [96, 9]
+
+[[shape]]
+id = "line-2"
+in = "content"
+like = "code"
+opacity = "$stand_in"
+at = [-2, -44]
+size = [112, 9]
+
+[[shape]]
+id = "line-3"
+in = "content"
+like = "code"
+opacity = "$stand_in"
+at = [-12, -24]
+size = [92, 9]
+
+[[shape]]
+id = "line-4"
+in = "content"
+like = "code"
+opacity = "$stand_in"
+at = [-38, -4]
+size = [60, 9]
+
+[[shape]]
+id = "lid-back"
+in = "lid"
+like = "lid"
+shadow = false
+opacity = 0
+at = [0, -36]
+size = [196, 136]
+
+[form.small]               # the lid, the screen, three heavier lines and the base
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "base"
+shadow = false
+at = [0, 64]
+size = [236, 58]
+
+[[form.small.shape]]
+like = "keys"
+at = [0, 54]
+size = [172, 22]
+
+[[form.small.shape]]
+like = "lid"
+shadow = false
+at = [0, -36]
+size = [196, 136]
+
+[[form.small.shape]]
+like = "glass"
+at = [0, -38]
+size = [166, 104]
+
+[[form.small.shape]]
+like = "code"
+radius = 8
+at = [-16, -62]
+size = [106, 16]
+
+[[form.small.shape]]
+like = "code"
+radius = 8
+at = [-4, -36]
+size = [122, 16]
+
+[[form.small.shape]]
+like = "code"
+radius = 8
+at = [-30, -10]
+size = [76, 16]
+
+[form.mark]                # the lid, the screen with two lines, and the base, as heavy as they go
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "base"
+shadow = false
+at = [0, 66]
+size = [240, 62]
+
+[[form.mark.shape]]
+like = "lid"
+shadow = false
+at = [0, -36]
+size = [204, 140]
+
+[[form.mark.shape]]
+like = "glass"
+at = [0, -38]
+size = [172, 110]
+
+[[form.mark.shape]]
+like = "code"
+radius = 12
+at = [-10, -54]
+size = [118, 24]
+
+[[form.mark.shape]]
+like = "code"
+radius = 12
+at = [-28, -16]
+size = [82, 24]

@@ -5,6 +5,9 @@ label = "chat"
 height = 240
 lines = "scale"
 
+[params]
+stand_in = 1               # the three bulbs; a scene that fills `face` sets 0
+
 [template.bubble]
 kind = "path"
 box = [236, 196]
@@ -26,50 +29,94 @@ kind = "disc"
 shadow = false
 color = { stops = [[0, "#f2b33255"], [1, "#f2b33200"]], radial = true }
 
+# ---- the rig, in the prop's own space, the bubble's face centered at [0, -20]
+
+[group.board]              # the bubble
+joint = [0, -20]
+
+[group.content]            # the stand-in: the three bulbs in their bezels, hidden by `stand_in = 0`
+joint = [0, -20]
+
+[slot.face]                # what a scene says in the bubble: over the bubble, under the bulbs
+at = [0, -20]
+size = [196, 116]
+after = "bubble"
+
+[gesture.pulse]            # the bubble swells and comes back, about its face
+board = { at = 0, dur = 0.5, scale = 1.08 }
+content = { at = 0, dur = 0.5, scale = 1.08 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+board = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+content = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+# ---- the shapes
+
 [[shape]]
+id = "bubble"
+in = "board"
 like = "bubble"
 at = [0, 2]
 size = [236, 196]
 
 [[shape]]
+in = "content"
 like = "bezel"
+opacity = "$stand_in"
 at = [-58, -10]
 size = 40
 [[shape]]
+in = "content"
 like = "halo"
+opacity = "$stand_in"
 at = [-58, -10]
 size = 56
 [[shape]]
 id = "dot-1"
+in = "content"
 like = "lamp"
+opacity = "$stand_in"
 at = [-58, -10]
 size = 24
 
 [[shape]]
+in = "content"
 like = "bezel"
+opacity = "$stand_in"
 at = [0, -14]
 size = 40
 [[shape]]
+in = "content"
 like = "halo"
+opacity = "$stand_in"
 at = [0, -14]
 size = 56
 [[shape]]
 id = "dot-2"
+in = "content"
 like = "lamp"
+opacity = "$stand_in"
 at = [0, -14]
 size = 24
 
 [[shape]]
+in = "content"
 like = "bezel"
+opacity = "$stand_in"
 at = [58, -18]
 size = 40
 [[shape]]
+in = "content"
 like = "halo"
+opacity = "$stand_in"
 at = [58, -18]
 size = 56
 [[shape]]
 id = "dot-3"
+in = "content"
 like = "lamp"
+opacity = "$stand_in"
 at = [58, -18]
 size = 24
 

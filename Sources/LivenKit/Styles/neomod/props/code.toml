@@ -1,0 +1,186 @@
+# A code console in the neomod manner: a putty case cut on a tilt round a navy screen, its lines of code lit in
+# turquoise as a terminal's are and an amber block for a cursor. The lines are the stand-in a scene's own screen
+# replaces.
+about = "a code console in the Neomod manner: a putty case cut on a tilt round a navy screen, with lines of code lit in turquoise and an amber block cursor"
+label = "code"
+height = 240
+lines = "scale"
+
+[params]
+stand_in = 1               # the lines of code; a scene that fills `screen` sets 0
+
+[template.case]            # the case, in every form
+kind = "path"
+box = [240, 210]
+d = "M 6 14 L 234 0 L 228 210 L 12 202 Z"
+radius = 14
+color = "plate"
+
+[template.glass]           # the screen
+kind = "path"
+box = [200, 150]
+d = "M 4 8 L 200 0 L 196 150 L 0 144 Z"
+radius = 10
+color = "hood"
+shadow = false
+
+[template.code]            # a line of code, lit
+kind = "rect"
+radius = 5
+color = "turquoise"
+shadow = false
+
+[template.cursor]
+kind = "rect"
+radius = 3
+shadow = false
+color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = true }
+
+# ---- the rig, in the prop's own space, the case's center at the origin
+
+[group.case]               # the case and its screen
+joint = [0, 0]
+
+[group.content]            # the stand-in: the lines of code, hidden by `stand_in = 0`
+joint = [0, 0]
+
+[group.cursor]             # the cursor, which blinks
+joint = [8, 40]
+
+[slot.screen]              # what a scene puts on the screen; nothing shows past the glass
+at = [0, -4]
+size = [190, 144]
+clip = "glass"
+after = "glass"
+
+[gesture.type]             # the lines of code bump in turn, top to bottom
+span = 0.9
+line-1 = { at = 0, dur = 0.3, by = [0, -3] }
+line-2 = { at = 0.15, dur = 0.3, by = [0, -3] }
+line-3 = { at = 0.3, dur = 0.3, by = [0, -3] }
+line-4 = { at = 0.45, dur = 0.3, by = [0, -3] }
+
+[gesture.blink]            # the cursor goes out and comes back
+span = 0.6
+cursor = { at = 0, dur = 0.6, fade = 1 }
+
+# ---- the shapes
+
+[[shape]]
+id = "body"
+in = "case"
+like = "case"
+at = [0, 0]
+size = [228, 200]
+
+[[shape]]
+id = "glass"
+in = "case"
+like = "glass"
+at = [0, -4]
+size = [190, 144]
+
+[[shape]]                  # the lines of code, indented as code is
+id = "line-1"
+in = "content"
+like = "code"
+opacity = "$stand_in"
+at = [-30, -44]
+size = [110, 10]
+
+[[shape]]
+id = "line-2"
+in = "content"
+like = "code"
+opacity = "$stand_in"
+at = [-4, -20]
+size = [126, 10]
+
+[[shape]]
+id = "line-3"
+in = "content"
+like = "code"
+opacity = "$stand_in"
+at = [-14, 4]
+size = [106, 10]
+
+[[shape]]
+id = "line-4"
+in = "content"
+like = "code"
+opacity = "$stand_in"
+at = [-50, 28]
+size = [70, 10]
+
+[[shape]]
+id = "cursor-block"
+in = "cursor"
+like = "cursor"
+at = [-4, 28]
+size = [14, 18]
+
+[form.small]               # the case, the screen, three heavier lines and the cursor
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "case"
+shadow = false
+at = [0, 0]
+size = [228, 200]
+
+[[form.small.shape]]
+like = "glass"
+at = [0, -4]
+size = [190, 144]
+
+[[form.small.shape]]
+like = "code"
+radius = 9
+at = [-24, -36]
+size = [120, 18]
+
+[[form.small.shape]]
+like = "code"
+radius = 9
+at = [-8, -4]
+size = [136, 18]
+
+[[form.small.shape]]
+like = "code"
+radius = 9
+at = [-40, 28]
+size = [88, 18]
+
+[[form.small.shape]]
+like = "cursor"
+radius = 4
+at = [20, 28]
+size = [20, 26]
+
+[form.mark]                # the case, the screen and two lines, as heavy as they go
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "case"
+shadow = false
+at = [0, 0]
+size = [236, 208]
+
+[[form.mark.shape]]
+like = "glass"
+at = [0, -4]
+size = [196, 150]
+
+[[form.mark.shape]]
+like = "code"
+radius = 14
+at = [-16, -24]
+size = [132, 28]
+
+[[form.mark.shape]]
+like = "code"
+radius = 14
+at = [-38, 22]
+size = [88, 28]

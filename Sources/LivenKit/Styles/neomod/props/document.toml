@@ -6,6 +6,9 @@ label = "document"
 height = 240
 lines = "scale"
 
+[params]
+stand_in = 1               # the lines engraved on the sheet; a scene that fills `face` sets 0
+
 [template.flat]
 kind = "rect"
 shadow = false
@@ -48,52 +51,93 @@ radius = 5
 color = "hood"
 tilt = -4
 
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
+
+[group.content]            # the stand-in: the four lines, hidden by `stand_in = 0`
+joint = [0, 0]
+
+[group.mark]               # the clip with its lamp, at its center
+joint = [0, -106]
+
+[slot.face]                # what a scene writes on the sheet: over the sheet, under the clip
+at = [0, 16]
+size = [140, 170]
+after = "sheet"
+
+[gesture.pulse]            # the whole document swells and comes back, each piece about the box's center
+board = { at = 0, dur = 0.5, scale = 1.08 }
+sheet = { at = 0, dur = 0.5, scale = 1.08, by = [0, 0.96] }
+content = { at = 0, dur = 0.5, scale = 1.08 }
+mark = { at = 0, dur = 0.5, scale = 1.08, by = [0, -8.48] }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+board = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+sheet = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+content = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+# ---- the shapes
+
 [[shape]]
+id = "board"
 like = "board"
 at = [0, 0]
 size = [192, 236]
 
 [[shape]]
+id = "sheet"
 like = "sheet"
 at = [0, 12]
 size = [160, 196]
 
 [[shape]]
 id = "line-1"
+in = "content"
 like = "line"
+opacity = "$stand_in"
 at = [0, -38]
 size = [124, 10]
 
 [[shape]]
 id = "line-2"
+in = "content"
 like = "line"
+opacity = "$stand_in"
 at = [0, -10]
 size = [124, 10]
 
 [[shape]]
 id = "line-3"
+in = "content"
 like = "line"
+opacity = "$stand_in"
 at = [0, 18]
 size = [124, 10]
 
 [[shape]]
 id = "line-4"
+in = "content"
 like = "line"
+opacity = "$stand_in"
 color = "orange"
 at = [-20, 48]
 size = [82, 10]
 
 [[shape]]                  # the clip
+in = "mark"
 like = "clip"
 at = [0, -106]
 size = [108, 34]
 
 [[shape]]
+in = "mark"
 like = "halo"
 at = [0, -106]
 size = 40
 
 [[shape]]
+in = "mark"
 like = "lamp"
 at = [0, -106]
 size = 16

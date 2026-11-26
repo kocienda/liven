@@ -36,21 +36,82 @@ kind = "disc"
 shadow = false
 color = { stops = [[0, "#f2b33277"], [1, "#f2b33200"]], radial = true }
 
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
+
+[group.arm-left]           # the shoulders, at each arm's top
+joint = [-72, 10]
+
+[group.hand-left]          # a socket at the palm, at the arm's foot
+joint = [-90, 96]
+in = "arm-left"
+
+[group.arm-right]
+joint = [72, 10]
+
+[group.hand-right]
+joint = [90, 96]
+in = "arm-right"
+
+[group.leg-left]           # each boot swings at the hip, under the coverall
+joint = [-36, 60]
+
+[group.leg-right]
+joint = [36, 60]
+
+[group.head]               # the helmet, at the neck
+joint = [0, -16]
+
+[group.eyes]               # the two lamps in the visor
+joint = [0, -58]
+in = "head"
+
+[group.antenna]            # its foot, on the helmet's top
+joint = [0, -96]
+in = "head"
+
+# ---- poses
+
+[pose.wave]
+arm-right = { tilt = -150 }
+head = { tilt = -5 }
+antenna = { tilt = 12 }
+
+# ---- gestures
+
+[gesture.blink]            # the lamps go out and come back
+eyes = { at = 0, dur = 0.16, fade = 1 }
+
+[gesture.nod]
+head = { at = 0, dur = 0.7, by = [0, 5], count = 2 }
+
+[gesture.wave]             # the raised arm's swing, on `wave`
+arm-right = { at = 0, dur = 1.4, tilt = 18, wave = "swing", count = 3 }
+
+[gesture.walk]             # one step, a boot at a time
+span = 0.8
+leg-left = { at = 0, dur = 0.8, tilt = 10, wave = "swing" }
+leg-right = { at = 0, dur = 0.8, tilt = -10, wave = "swing" }
+
+# ---- the shapes
+
 [[shape]]
-id = "arm-left"
+id = "arm-left-bar"
+in = "arm-left"
 like = "arm"
 tilt = 12
 at = [-72, 10]             # the shoulder
 size = [22, 90]
 
 [[shape]]
-id = "arm-right"
+id = "arm-right-bar"
+in = "arm-right"
 like = "arm"
 tilt = -12
 at = [72, 10]
 size = [22, 90]
 
 [[shape]]                  # the hands
+in = "hand-left"
 kind = "disc"
 color = "black"
 shed_below = 160
@@ -58,6 +119,7 @@ at = [-90, 96]
 size = 28
 
 [[shape]]
+in = "hand-right"
 kind = "disc"
 color = "black"
 shed_below = 160
@@ -65,6 +127,7 @@ at = [90, 96]
 size = 28
 
 [[shape]]                  # the antenna and its cap
+in = "antenna"
 kind = "line"
 from = [0, -96]
 to = [0, -110]
@@ -73,6 +136,7 @@ stroke_width = 4
 shadow = false
 
 [[shape]]
+in = "antenna"
 like = "dot"
 color = "red"
 at = [0, -112]
@@ -83,6 +147,24 @@ like = "flat"
 color = "steel"
 at = [0, -12]
 size = [28, 16]
+
+[[shape]]                  # the boots, black as the hands, behind the coverall's hem
+id = "boot-left"
+in = "leg-left"
+kind = "rect"
+radius = 9
+color = "black"
+at = [-36, 112]
+size = [40, 20]
+
+[[shape]]
+id = "boot-right"
+in = "leg-right"
+kind = "rect"
+radius = 9
+color = "black"
+at = [36, 112]
+size = [40, 20]
 
 [[shape]]
 like = "coverall"
@@ -105,6 +187,7 @@ at = [0, 50]
 size = [26, 5]
 
 [[shape]]                  # the helmet
+in = "head"
 kind = "rect"
 radius = 24
 color = "cream"
@@ -112,6 +195,7 @@ at = [0, -56]
 size = [100, 82]
 
 [[shape]]                  # the visor
+in = "head"
 like = "flat"
 radius = 14
 color = "hood"
@@ -119,19 +203,23 @@ at = [0, -58]
 size = [80, 32]
 
 [[shape]]
+in = "eyes"
 like = "halo"
 at = [-19, -58]
 size = 48
 [[shape]]
+in = "eyes"
 like = "lamp"
 at = [-19, -58]
 size = 18
 
 [[shape]]
+in = "eyes"
 like = "halo"
 at = [19, -58]
 size = 48
 [[shape]]
+in = "eyes"
 like = "lamp"
 at = [19, -58]
 size = 18
@@ -141,7 +229,7 @@ height = 240
 under = 80
 
 [[form.small.shape]]
-id = "arm-left"
+id = "arm-left-bar"
 like = "arm"
 shadow = false
 radius = 13
@@ -150,7 +238,7 @@ at = [-76, 26]
 size = [26, 84]
 
 [[form.small.shape]]
-id = "arm-right"
+id = "arm-right-bar"
 like = "arm"
 shadow = false
 radius = 13
