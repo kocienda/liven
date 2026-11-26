@@ -10,7 +10,11 @@ lines = "scale"
 #
 # Every number is in the prop's own 240 × 240 box centered on the origin, the joints the neighbor's: the
 # shoulders at (±40, -20), the elbows 48 below, the hands' sockets 42 below that, the hips at (±15, 40), the neck
-# at (0, -36). The legs swing from the hips under the skirt, which stands still; only their feet show.
+# at (0, -36). The legs swing from the hips under the skirt, which stands still; only their shins and feet show.
+# A leg is a thigh, a shin and a foot, the knees at (±15, 72), under the skirt, and the ankles at (±15, 106): the
+# thigh and the shin end in the same round at the knee, so a bend opens no gap, and the shoe turns at the ankle.
+# `walk` steps toward the right: a leg swings back planted, its foot kept level, and comes forward with its knee
+# bent; the hand on the hip stays there and the other arm swings.
 
 [params]
 dress = "green"
@@ -35,9 +39,25 @@ size = 22
 joint = [-15, 40]
 tilt = 2
 
+[group.shin-left]          # the knee
+joint = [-15, 72]
+in = "leg-left"
+
+[group.foot-left]          # the ankle
+joint = [-15, 106]
+in = "shin-left"
+
 [group.leg-right]
 joint = [15, 40]
 tilt = -2
+
+[group.shin-right]
+joint = [15, 72]
+in = "leg-right"
+
+[group.foot-right]
+joint = [15, 106]
+in = "shin-right"
 
 [group.arm-left]
 joint = [-40, -20]
@@ -100,39 +120,62 @@ head = { at = 0, dur = 0.7, by = [0, 5], count = 2 }
 [gesture.wave]
 forearm-right = { at = 0, dur = 1.4, tilt = 22, wave = "swing", count = 3 }
 
-[gesture.walk]
-span = 0.8
-leg-left = { at = 0, dur = 0.8, tilt = 10, wave = "swing" }
-leg-right = { at = 0, dur = 0.8, tilt = -10, wave = "swing" }
+[gesture.walk]             # one stride toward the right, two steps: each leg goes back planted, its foot kept
+span = 1.0                 # level, and comes forward with the knee bent; the right leg runs half a stride behind
+leg-left = { at = 0, dur = 1.0, tilt = 13, wave = "swing" }
+foot-left = { at = 0, dur = 1.0, tilt = -13, wave = "swing" }
+shin-left = { at = 0.25, dur = 0.5, tilt = 30 }
+leg-right = { at = 0.5, dur = 1.0, tilt = 13, wave = "swing" }
+foot-right = { at = 0.5, dur = 1.0, tilt = -13, wave = "swing" }
+shin-right = { at = 0.75, dur = 0.5, tilt = 30 }
+arm-right = { at = 0, dur = 1.0, tilt = 10, wave = "swing" }
+forearm-right = { at = 0.5, dur = 0.5, tilt = -14 }
 
-# ---- the legs: stockings and shoes, under the skirt
+# ---- the legs: stockings and shoes, under the skirt. A thigh ends in a round at the knee, under the skirt; the
+# shin starts in the same round, and the thigh is drawn over it.
+
+[[shape]]
+id = "shin-left-piece"
+in = "shin-left"
+like = "cut"
+d = "M 96.5 192 A 8.5 8.5 0 0 1 113.5 192 L 113 225 H 97 Z"
+radius = 6
+color = "graphite"
 
 [[shape]]
 id = "stocking-left"
 in = "leg-left"
 like = "cut"
-d = "M 96 160 H 114 L 113 225 H 97 Z"
+d = "M 96 160 H 114 L 113.5 192 A 8.5 8.5 0 0 1 96.5 192 Z"
 radius = 6
 color = "graphite"
 
 [[shape]]
 id = "shoe-left"
-in = "leg-left"
+in = "foot-left"
 like = "cut"
 d = "M 88 238 C 88 231 93 228 100 228 H 112 C 114 228 116 230 116 232 V 238 Z"
+color = "graphite"
+
+[[shape]]
+id = "shin-right-piece"
+in = "shin-right"
+like = "cut"
+d = "M 126.5 192 A 8.5 8.5 0 0 1 143.5 192 L 143 225 H 127 Z"
+radius = 6
 color = "graphite"
 
 [[shape]]
 id = "stocking-right"
 in = "leg-right"
 like = "cut"
-d = "M 126 160 H 144 L 143 225 H 127 Z"
+d = "M 126 160 H 144 L 143.5 192 A 8.5 8.5 0 0 1 126.5 192 Z"
 radius = 6
 color = "graphite"
 
 [[shape]]
 id = "shoe-right"
-in = "leg-right"
+in = "foot-right"
 like = "cut"
 d = "M 152 238 C 152 231 147 228 140 228 H 128 C 126 228 124 230 124 232 V 238 Z"
 color = "graphite"

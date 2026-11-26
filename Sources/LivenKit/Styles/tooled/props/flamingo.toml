@@ -29,13 +29,25 @@ cap = "round"
 at = [0, 0]
 size = [400, 400]
 
-# ---- the rig: each leg turns at the hip, the head at the neck's top, the wing at its root
+# ---- the rig: each leg turns at the hip, the head at the neck's top, the wing at its root. Each leg is a thigh
+# from its hip and a shin from the joint mid-leg, the standing leg's at (-8, 92) and the folded leg's, where it is
+# folded, at (40, 84); the standing leg's shin holds the foot and the folded leg's its hanging toe. `walk` steps
+# toward the right, the way it faces: the standing leg swings back planted and comes forward with its joint bent,
+# while the folded leg unfolds, sets its toe down mid-stride and folds again
 
 [group.leg-near]           # the standing leg
 joint = [-8, 30]
 
+[group.shin-near]          # its joint, mid-leg
+joint = [-8, 92]
+in = "leg-near"
+
 [group.leg-far]            # the folded one
 joint = [14, 30]
+
+[group.shin-far]           # its joint, at the fold
+joint = [40, 84]
+in = "leg-far"
 
 [group.head]               # the top of the neck, under the head's cut
 joint = [56, -130]
@@ -60,25 +72,79 @@ head = { at = 0, dur = 0.7, tilt = 8, wave = "swing", count = 2 }
 [gesture.flap]
 wing = { at = 0, dur = 1.2, tilt = -18, wave = "swing", count = 3 }
 
-# ---- legs: one down, one folded
+[gesture.walk]             # one stride toward the right: the standing leg goes back planted and comes forward
+span = 1.2                 # with its joint bent; the folded leg swings the other way, and unfolds, straight and
+leg-near = { at = 0, dur = 1.2, tilt = 12, wave = "swing" }        # a little longer, to set its toe down mid-stride
+shin-near = { at = 0.3, dur = 0.6, tilt = 34 }
+leg-far = [
+  { at = 0, dur = 1.2, tilt = 26 },
+  { at = 0, dur = 1.2, tilt = -12, wave = "swing" },
+  { at = 0, dur = 1.2, scale = 1.1 },
+]
+shin-far = { at = 0, dur = 1.2, tilt = -92 }
+
+# ---- legs: one down, one folded. Each is a thigh and a shin, round where they meet, the two cut lines under the
+# two paints so the leg is one tube however it bends
+
+[[shape]]
+like = "tube"
+in = "shin-near"
+stroke = "line"
+stroke_width = 13
+d = "M 192 292 V 350 H 220"
 
 [[shape]]
 like = "tube"
 in = "leg-near"
 stroke = "line"
 stroke_width = 13
-core = "peony"
-core_width = 5
-d = "M 192 230 V 350 H 220"
+d = "M 192 230 V 292"
+
+[[shape]]
+like = "tube"
+id = "thigh-near"
+in = "leg-near"
+stroke = "peony"
+stroke_width = 5
+d = "M 192 230 V 292"
+
+[[shape]]
+like = "tube"
+id = "shank-near"
+in = "shin-near"
+stroke = "peony"
+stroke_width = 5
+d = "M 192 292 V 350 H 220"
+
+[[shape]]
+like = "tube"
+in = "shin-far"
+stroke = "line"
+stroke_width = 13
+d = "M 240 284 L 204 300 L 210 314"
 
 [[shape]]
 like = "tube"
 in = "leg-far"
 stroke = "line"
 stroke_width = 13
-core = "peony"
-core_width = 5
-d = "M 214 230 L 240 284 L 204 300"
+d = "M 214 230 L 240 284"
+
+[[shape]]
+like = "tube"
+id = "thigh-far"
+in = "leg-far"
+stroke = "peony"
+stroke_width = 5
+d = "M 214 230 L 240 284"
+
+[[shape]]
+like = "tube"
+id = "shank-far"
+in = "shin-far"
+stroke = "peony"
+stroke_width = 5
+d = "M 240 284 L 204 300 L 210 314"
 
 # ---- neck, body, head
 

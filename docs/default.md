@@ -89,6 +89,8 @@ A member that moves is rigged in its prop file: its parts, `[group.<name>]` each
 4. A part seen hinged from the front is drawn foreshortened, with few lines running across the fold, or its outline morphed by `d`.
 5. Default has no light edge: a part is told from what lies behind it as every piece is, by the gap of ground around it.
 6. The full form is rigged; the small and mark forms rest.
+7. A limb bends wherever a real one does. A person's arm is an upper arm at the shoulder, a forearm at the elbow and a hand at the wrist; its leg is a thigh at the hip, a shin at the knee and a foot at the ankle, the shoe the foot's. An animal's leg is a thigh at the hip and a shin at the joint mid-leg, which holds the paw or the toes. A member is never given a limb in one stiff piece.
+8. `walk` is one stride: a leg goes back planted with its foot level, and comes forward with its knee bent, the other leg half a stride behind. A person steps toward the right and an animal the way it faces; an arm that rests on a hip or holds a thing does not swing.
 
 ## People and animals
 
@@ -104,7 +106,7 @@ A member that moves is rigged in its prop file: its parts, `[group.<name>]` each
 
 **A near limb grows from its body.** No ground shows between a near leg and the body it belongs to: the leg runs up behind the body and overlaps it at its joint, so the animal reads as one, standing or mid-stride. The gap parts an animal's head, its accent and its far limbs from its body where the drawing wants them told apart, and never a near limb from the body it grows from.
 
-**Every figure is drawn ready to rig.** Each part of the contract is its own group with its joint where it turns: the head at the neck, the eyes inside the head, each arm at the shoulder, each forearm at the elbow inside it, each hand at the wrist, each leg at the hip. Limbs overlap at a round joint so a turn opens no gap, and a sleeve or a body is drawn over the forearm's round end so a bent arm tucks behind it, as a hand set on a hip does. Parts behind the body are drawn first.
+**Every figure is drawn ready to rig.** Each part of the contract is its own group with its joint where it turns: the head at the neck, the eyes inside the head, each arm at the shoulder, each forearm at the elbow inside it, each hand at the wrist, each leg at the hip, each shin at the knee inside it, each foot at the ankle. Limbs overlap at a round joint so a turn opens no gap, and a sleeve or a body is drawn over the forearm's round end so a bent arm tucks behind it, as a hand set on a hip does. Parts behind the body are drawn first.
 
 **The smaller forms keep the read and drop the detail.** At 48 px a person is the head, the body in its signal color and the legs, parted by the gap; an animal its body, its head and its one accent. At 24 px a person is the head over the body; an animal its body and head.
 

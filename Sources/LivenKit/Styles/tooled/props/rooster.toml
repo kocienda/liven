@@ -27,7 +27,22 @@ radius = 2
 color = "line"
 shed_below = 120
 
-# ---- the rig: the tail and the wing turn at their roots, each leg at its top under the body, the head at the neck
+[template.shank-cut]       # a leg's half, a tube in two shapes so the joint shows no line at rest: the cut line of
+kind = "line"              # the thigh and of the shin first, round at both ends,
+stroke = "line"
+stroke_width = 17
+cap = "round"
+
+[template.shank]           # then the paint down the middle of each, over both cut lines
+kind = "line"
+stroke = "sun"
+stroke_width = 7
+cap = "round"
+
+# ---- the rig: the tail and the wing turn at their roots, each leg at its top under the body, the head at the
+# neck. Each leg is a thigh from its hip, at (-18, 90) and (22, 88), and a shin with the foot from the joint
+# mid-leg, at (-18, 118) and (22, 118), which bends backward as a bird's does: the foot comes forward and up.
+# `walk` steps toward the right, the way it faces: a leg swings back planted and comes forward with the joint bent
 
 [group.tail]
 joint = [-70, 25]
@@ -35,8 +50,16 @@ joint = [-70, 25]
 [group.leg-far]
 joint = [-18, 90]
 
+[group.shin-far]           # the joint mid-leg; the shin holds the foot
+joint = [-18, 118]
+in = "leg-far"
+
 [group.leg-near]
 joint = [22, 88]
+
+[group.shin-near]
+joint = [22, 118]
+in = "leg-near"
 
 [group.wing]
 joint = [50, 30]
@@ -61,10 +84,12 @@ head = { at = 0, dur = 0.7, tilt = 8, wave = "swing", count = 2 }
 [gesture.flap]
 wing = { at = 0, dur = 1.2, tilt = -20, wave = "swing", count = 3 }
 
-[gesture.walk]             # one step
-span = 0.8
-leg-far = { at = 0, dur = 0.8, tilt = 14, wave = "swing" }
-leg-near = { at = 0, dur = 0.8, tilt = -14, wave = "swing" }
+[gesture.walk]             # one stride toward the right, two steps: each leg goes back planted and comes forward
+span = 0.8                 # with its joint bent, the foot forward and up; the far leg runs half a stride behind
+leg-near = { at = 0, dur = 0.8, tilt = 16, wave = "swing" }
+shin-near = { at = 0.2, dur = 0.4, tilt = -34 }
+leg-far = { at = 0.4, dur = 0.8, tilt = 16, wave = "swing" }
+shin-far = { at = 0.6, dur = 0.4, tilt = -34 }
 
 # ---- tail: three feathers, painted, each with its light edge and a rib in cream
 
@@ -95,32 +120,74 @@ in = "tail"
 stroke = "cream"
 d = "M 84 96 C 80 140 96 174 128 204 M 44 132 C 50 170 74 198 112 214 M 22 204 C 44 228 76 236 110 232"
 
-# ---- legs and feet, their tops under the body
+# ---- legs and feet, their tops under the body: each thigh starts at its hip, so a swing opens no gap; each shin's
+# round end overlaps its thigh's at the joint, the two cut lines under the two paints so the leg is one tube however
+# it bends, and the foot covers the shin's round end
+
+[[shape]]
+like = "shank-cut"
+in = "shin-far"
+from = [-18, 118]
+to = [-18, 140]
+
+[[shape]]
+like = "shank-cut"
+in = "leg-far"
+from = [-18, 90]
+to = [-18, 118]
+
+[[shape]]
+like = "shank"
+id = "thigh-far"
+in = "leg-far"
+from = [-18, 90]
+to = [-18, 118]
+
+[[shape]]
+like = "shank"
+id = "shank-far"
+in = "shin-far"
+from = [-18, 118]
+to = [-18, 140]
 
 [[shape]]
 like = "cut"
-in = "leg-far"
-d = "M 176 286 H 188 V 346 H 176 Z"
-color = "sun"
-stroke_width = 5
-
-[[shape]]
-like = "cut"
-in = "leg-far"
+id = "foot-far"
+in = "shin-far"
 d = "M 182 342 L 212 362 H 158 Z"
 color = "sun"
 stroke_width = 5
 
 [[shape]]
-like = "cut"
+like = "shank-cut"
+in = "shin-near"
+from = [22, 118]
+to = [22, 140]
+
+[[shape]]
+like = "shank-cut"
 in = "leg-near"
-d = "M 216 282 H 228 V 346 H 216 Z"
-color = "sun"
-stroke_width = 5
+from = [22, 88]
+to = [22, 118]
+
+[[shape]]
+like = "shank"
+id = "thigh-near"
+in = "leg-near"
+from = [22, 88]
+to = [22, 118]
+
+[[shape]]
+like = "shank"
+id = "shank-near"
+in = "shin-near"
+from = [22, 118]
+to = [22, 140]
 
 [[shape]]
 like = "cut"
-in = "leg-near"
+id = "foot-near"
+in = "shin-near"
 d = "M 222 342 L 252 362 H 198 Z"
 color = "sun"
 stroke_width = 5

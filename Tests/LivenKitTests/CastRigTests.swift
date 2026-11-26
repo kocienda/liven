@@ -35,24 +35,26 @@ final class CastRigTests: XCTestCase {
         Row(name: "lady", kind: "Person", parts: CastRigTests.person, slots: [], poses: ["wave", "hips"], gestures: ["blink", "nod", "wave", "walk"], params: ["dress", "skin"], ownWords: []),
         Row(name: "uncle", kind: "Person", parts: CastRigTests.person, slots: [], poses: ["wave", "hips"], gestures: ["blink", "nod", "wave", "walk"], params: ["vest", "skin"], ownWords: []),
         Row(name: "dude", kind: "Person", parts: CastRigTests.person, slots: [], poses: ["wave", "hips"], gestures: ["blink", "nod", "wave", "walk"], params: ["jacket", "skin"], ownWords: []),
-        Row(name: "robot", kind: "Person", parts: ["head", "eyes", "arm-left", "arm-right", "leg-left", "leg-right", "hand-left", "hand-right", "antenna"], slots: [], poses: ["wave"], gestures: ["blink", "nod", "wave", "walk"], params: [], ownWords: ["antenna"]),
+        Row(name: "robot", kind: "Person", parts: CastRigTests.person + ["antenna"], slots: [], poses: ["wave"], gestures: ["blink", "nod", "wave", "walk"], params: [], ownWords: ["antenna"]),
         Row(name: "face", kind: "Person", parts: ["head", "eyes"], slots: [], poses: [], gestures: ["blink", "nod"], params: ["paint"], ownWords: []),
-        Row(name: "flamingo", kind: "Animal", parts: ["head", "eyes", "wing", "leg-near", "leg-far"], slots: [], poses: ["alert"], gestures: ["blink", "nod", "flap"], params: [], ownWords: []),
-        Row(name: "rooster", kind: "Animal", parts: ["head", "eyes", "wing", "tail", "leg-near", "leg-far"], slots: [], poses: ["alert"], gestures: ["blink", "nod", "flap", "walk"], params: [], ownWords: []),
-        Row(name: "dog", kind: "Animal", parts: ["head", "eyes", "ears", "tail", "leg-front-near", "leg-front-far", "leg-back-near", "leg-back-far"], slots: [], poses: ["alert"], gestures: ["blink", "nod", "wag", "walk"], params: [], ownWords: []),
+        Row(name: "flamingo", kind: "Animal", parts: ["head", "eyes", "wing", "leg-near", "shin-near", "leg-far", "shin-far"], slots: [], poses: ["alert"], gestures: ["blink", "nod", "flap", "walk"], params: [], ownWords: []),
+        Row(name: "rooster", kind: "Animal", parts: ["head", "eyes", "wing", "tail", "leg-near", "shin-near", "leg-far", "shin-far"], slots: [], poses: ["alert"], gestures: ["blink", "nod", "flap", "walk"], params: [], ownWords: []),
+        Row(name: "dog", kind: "Animal", parts: ["head", "eyes", "ears", "tail", "leg-front-near", "shin-front-near", "leg-front-far", "shin-front-far", "leg-back-near", "shin-back-near", "leg-back-far", "shin-back-far"], slots: [], poses: ["alert"], gestures: ["blink", "nod", "wag", "walk"], params: [], ownWords: []),
         Row(name: "cat", kind: "Animal", parts: ["head", "eyes", "tail"], slots: [], poses: ["alert"], gestures: ["blink", "nod", "wag"], params: [], ownWords: []),
     ]
 
-    /// The parts of a person with arms and forearms: the kid, the neighbor, the lady, the uncle and the dude.
-    static let person = ["head", "eyes", "arm-left", "forearm-left", "arm-right", "forearm-right", "leg-left", "leg-right", "hand-left", "hand-right"]
+    /// The parts of a person, the kid, the neighbor, the lady, the uncle, the dude and the robot: each arm bends at
+    /// the shoulder, the elbow and the wrist, each leg at the hip, the knee and the ankle.
+    static let person = ["head", "eyes", "arm-left", "forearm-left", "hand-left", "arm-right", "forearm-right", "hand-right",
+                         "leg-left", "shin-left", "foot-left", "leg-right", "shin-right", "foot-right"]
 
     /// The standard names by kind: parts (sockets among them) and slots.
     static let kinds: [String: (parts: [String], slots: [String])] = [
-        "Person": (["head", "eyes", "brows", "lids", "mouth", "arm-left", "forearm-left", "arm-right", "forearm-right", "leg-left", "leg-right", "hand-left", "hand-right"], []),
+        "Person": (["head", "eyes", "brows", "lids", "mouth", "arm-left", "forearm-left", "arm-right", "forearm-right", "leg-left", "shin-left", "foot-left", "leg-right", "shin-right", "foot-right", "hand-left", "hand-right"], []),
         "Device": (["base", "keys", "lid", "case", "back"], ["screen"]),
         "Container": (["back", "tab", "flap"], ["inside"]),
         "Sign": (["board", "mark", "stand"], ["face"]),
-        "Animal": (["head", "eyes", "lids", "mouth", "ears", "tail", "wing", "leg-near", "leg-far", "leg-front-near", "leg-front-far", "leg-back-near", "leg-back-far"], []),
+        "Animal": (["head", "eyes", "lids", "mouth", "ears", "tail", "wing", "leg-near", "leg-far", "shin-near", "shin-far", "leg-front-near", "leg-front-far", "leg-back-near", "leg-back-far", "shin-front-near", "shin-front-far", "shin-back-near", "shin-back-far"], []),
     ]
 
     /// The styles whose casts carry the contract.

@@ -11,7 +11,10 @@ lines = "scale"
 # Every number is in the prop's own 240 × 240 box centered on the origin. A part stands at its joint: the tail at
 # its root under the back, the legs at the hips, the wing at the shoulder, the head at the neck's foot in the body,
 # the eyes on the head. The tail, the legs and the neck are drawn behind the body, so the legs grow from it with no
-# ground between.
+# ground between. A leg bends mid-shank, at (±12, 72), the way a bird's does, the toes swinging forward: the leg
+# above the joint and the shank below it end in the same round there, so a bend opens no gap, and the toes stay on
+# the shank. `walk` steps toward the right, the way it faces: a leg swings back planted and comes forward with the
+# joint bent, the far leg half a stride behind.
 
 [template.cut]
 kind = "path"
@@ -28,8 +31,16 @@ joint = [-50, -2]
 [group.leg-far]
 joint = [-12, 48]
 
+[group.shin-far]           # the joint mid-leg, which bends the toes forward
+joint = [-12, 72]
+in = "leg-far"
+
 [group.leg-near]
 joint = [12, 48]
+
+[group.shin-near]
+joint = [12, 72]
+in = "leg-near"
 
 [group.wing]
 joint = [30, -4]
@@ -56,10 +67,12 @@ head = { at = 0, dur = 0.7, tilt = 8, wave = "swing", count = 2 }
 [gesture.flap]
 wing = { at = 0, dur = 1.2, tilt = -20, wave = "swing", count = 3 }
 
-[gesture.walk]
-span = 0.8
-leg-far = { at = 0, dur = 0.8, tilt = 14, wave = "swing" }
-leg-near = { at = 0, dur = 0.8, tilt = -14, wave = "swing" }
+[gesture.walk]             # one stride toward the right, two steps: each leg goes back planted and comes forward
+span = 0.8                 # with its joint bent, the toes ahead; the far leg runs half a stride behind
+leg-near = { at = 0, dur = 0.8, tilt = 16, wave = "swing" }
+shin-near = { at = 0.2, dur = 0.4, tilt = -34 }
+leg-far = { at = 0.4, dur = 0.8, tilt = 16, wave = "swing" }
+shin-far = { at = 0.6, dur = 0.4, tilt = -34 }
 
 # ---- the tail: three sickle feathers fanned up and back, parted by the gap
 
@@ -70,13 +83,30 @@ like = "cut"
 d = "M 80 110 C 64 90 58 62 70 34 C 75 58 82 82 96 100 Z M 72 116 C 50 104 36 80 36 50 C 46 74 60 94 84 106 Z M 70 124 C 44 122 24 104 18 78 C 32 98 50 110 78 114 Z"
 color = "graphite"
 
-# ---- the legs, behind the body: a shank and three toes
+# ---- the legs, behind the body: the leg down to its joint, and the shank below it with three toes, the two
+# ending in the same round at the joint
+
+[[shape]]
+id = "shin-far-piece"
+in = "shin-far"
+like = "cut"
+d = "M 104 192 A 4 4 0 0 1 112 192 V 222 H 124 V 228 H 92 V 222 H 104 Z"
+radius = 2
+color = "steel"
 
 [[shape]]
 id = "leg-far-piece"
 in = "leg-far"
 like = "cut"
-d = "M 104 160 H 112 V 222 H 124 V 228 H 92 V 222 H 104 Z"
+d = "M 104 160 H 112 V 192 A 4 4 0 0 1 104 192 Z"
+radius = 2
+color = "steel"
+
+[[shape]]
+id = "shin-near-piece"
+in = "shin-near"
+like = "cut"
+d = "M 128 192 A 4 4 0 0 1 136 192 V 222 H 148 V 228 H 116 V 222 H 128 Z"
 radius = 2
 color = "steel"
 
@@ -84,7 +114,7 @@ color = "steel"
 id = "leg-near-piece"
 in = "leg-near"
 like = "cut"
-d = "M 128 160 H 136 V 222 H 148 V 228 H 116 V 222 H 128 Z"
+d = "M 128 160 H 136 V 192 A 4 4 0 0 1 128 192 Z"
 radius = 2
 color = "steel"
 

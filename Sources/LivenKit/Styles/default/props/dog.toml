@@ -11,7 +11,10 @@ lines = "scale"
 # Every number is in the prop's own 240 × 240 box centered on the origin. A part stands at its joint: each leg at
 # its top inside the body, the tail at the rump, the head at the neck's foot inside the chest, the ear and the
 # eyes on the head. The legs, the tail and the neck are drawn behind the body, so a turn opens no gap and no ground
-# shows between a near leg and the body it grows from.
+# shows between a near leg and the body it grows from. A leg bends mid-leg, 50 below its top: the leg above the
+# joint and the shin below it end in the same round there, so a bend opens no gap, and the paw stays on the shin.
+# `walk` steps toward the right, the way it faces: a leg swings back planted and comes forward with its shin bent
+# back, the diagonal pairs together and half a stride apart.
 
 [template.cut]
 kind = "path"
@@ -25,14 +28,30 @@ size = [240, 240]
 [group.leg-front-far]
 joint = [26, 16]
 
+[group.shin-front-far]     # the joint mid-leg, which lifts the paw back
+joint = [26, 66]
+in = "leg-front-far"
+
 [group.leg-back-far]
 joint = [-24, 16]
+
+[group.shin-back-far]
+joint = [-24, 66]
+in = "leg-back-far"
 
 [group.leg-front-near]
 joint = [40, 16]
 
+[group.shin-front-near]
+joint = [40, 66]
+in = "leg-front-near"
+
 [group.leg-back-near]
 joint = [-38, 16]
+
+[group.shin-back-near]
+joint = [-38, 66]
+in = "leg-back-near"
 
 [group.tail]
 joint = [-54, -14]
@@ -63,20 +82,41 @@ head = { at = 0, dur = 0.7, tilt = 7, wave = "swing", count = 2 }
 [gesture.wag]
 tail = { at = 0, dur = 1.2, tilt = 16, wave = "swing", count = 4 }
 
-[gesture.walk]
-span = 0.8
-leg-front-near = { at = 0, dur = 0.8, tilt = 12, wave = "swing" }
-leg-back-far = { at = 0, dur = 0.8, tilt = 12, wave = "swing" }
-leg-front-far = { at = 0, dur = 0.8, tilt = -12, wave = "swing" }
-leg-back-near = { at = 0, dur = 0.8, tilt = -12, wave = "swing" }
+[gesture.walk]             # one stride toward the right: each leg goes back planted and comes forward with its
+span = 0.8                 # shin bent back; a front leg steps with the back leg across from it, the pairs half a stride apart
+leg-front-near = { at = 0, dur = 0.8, tilt = 14, wave = "swing" }
+shin-front-near = { at = 0.2, dur = 0.4, tilt = 32 }
+leg-back-far = { at = 0, dur = 0.8, tilt = 14, wave = "swing" }
+shin-back-far = { at = 0.2, dur = 0.4, tilt = 32 }
+leg-front-far = { at = 0.4, dur = 0.8, tilt = 14, wave = "swing" }
+shin-front-far = { at = 0.6, dur = 0.4, tilt = 32 }
+leg-back-near = { at = 0.4, dur = 0.8, tilt = 14, wave = "swing" }
+shin-back-near = { at = 0.6, dur = 0.4, tilt = 32 }
 
-# ---- the far legs, the tail and the near legs, behind the body; a paw is the leg's foot turned forward
+# ---- the far legs, the tail and the near legs, behind the body; a paw is the leg's foot turned forward. Each
+# leg is the leg down to its joint and the shin below it with the paw, the two ending in the same round there.
+
+[[shape]]
+id = "shin-front-far-piece"
+in = "shin-front-far"
+like = "cut"
+d = "M 138 186 A 8 8 0 0 1 154 186 V 220 H 158 C 163 220 166 224 166 230 H 138 Z"
+radius = 4
+color = "graphite"
 
 [[shape]]
 id = "leg-front-far-piece"
 in = "leg-front-far"
 like = "cut"
-d = "M 138 130 H 154 V 220 H 158 C 163 220 166 224 166 230 H 138 Z"
+d = "M 138 130 H 154 V 186 A 8 8 0 0 1 138 186 Z"
+radius = 4
+color = "graphite"
+
+[[shape]]
+id = "shin-back-far-piece"
+in = "shin-back-far"
+like = "cut"
+d = "M 88 186 A 8 8 0 0 1 104 186 V 220 H 108 C 113 220 116 224 116 230 H 88 Z"
 radius = 4
 color = "graphite"
 
@@ -84,7 +124,7 @@ color = "graphite"
 id = "leg-back-far-piece"
 in = "leg-back-far"
 like = "cut"
-d = "M 88 130 H 104 V 220 H 108 C 113 220 116 224 116 230 H 88 Z"
+d = "M 88 130 H 104 V 186 A 8 8 0 0 1 88 186 Z"
 radius = 4
 color = "graphite"
 
@@ -97,10 +137,26 @@ radius = 2
 color = "steel"
 
 [[shape]]
+id = "shin-front-near-piece"
+in = "shin-front-near"
+like = "cut"
+d = "M 152 186 A 8 8 0 0 1 168 186 V 220 H 172 C 177 220 180 224 180 230 H 152 Z"
+radius = 4
+color = "steel"
+
+[[shape]]
 id = "leg-front-near-piece"
 in = "leg-front-near"
 like = "cut"
-d = "M 152 130 H 168 V 220 H 172 C 177 220 180 224 180 230 H 152 Z"
+d = "M 152 130 H 168 V 186 A 8 8 0 0 1 152 186 Z"
+radius = 4
+color = "steel"
+
+[[shape]]
+id = "shin-back-near-piece"
+in = "shin-back-near"
+like = "cut"
+d = "M 74 186 A 8 8 0 0 1 90 186 V 220 H 94 C 99 220 102 224 102 230 H 74 Z"
 radius = 4
 color = "steel"
 
@@ -108,7 +164,7 @@ color = "steel"
 id = "leg-back-near-piece"
 in = "leg-back-near"
 like = "cut"
-d = "M 74 130 H 90 V 220 H 94 C 99 220 102 224 102 230 H 74 Z"
+d = "M 74 130 H 90 V 186 A 8 8 0 0 1 74 186 Z"
 radius = 4
 color = "steel"
 

@@ -12,7 +12,12 @@ lines = "scale"
 # Every number is in the prop's own 240 × 240 box centered on the origin. A part stands at its joint: the legs at
 # the hips under the belly, the wing at the shoulder, the head at the neck's foot in the body, so the whole neck
 # lifts the head, and the eyes on the head. The legs and the neck are drawn behind the body, so the legs grow from
-# the belly with no ground between.
+# the belly with no ground between. A leg bends at its knee, mid-leg, the way a bird's does, the foot swinging
+# forward: the leg above the knee and the shank below it end in the same round there, so a bend opens no gap, and
+# the foot stays on the shank. Both legs are written standing straight; the far leg's rest `tilt`s fold it, the leg
+# forward and the shank up under the belly. `walk` steps toward the right, the way it faces: the near leg swings
+# back planted and comes forward with its knee bent, and half a stride behind it the far leg unfolds, sets its
+# foot down under the body and folds again.
 
 [template.cut]
 kind = "path"
@@ -26,9 +31,18 @@ size = [240, 240]
 [group.leg-near]
 joint = [0, 24]
 
+[group.shin-near]          # the knee, which bends the foot forward
+joint = [0, 64]
+in = "leg-near"
+
 [group.leg-far]
 joint = [8, 24]
 tilt = -30
+
+[group.shin-far]           # folded up at rest
+joint = [8, 62]
+in = "leg-far"
+tilt = -118
 
 [group.head]
 joint = [30, -10]
@@ -55,13 +69,40 @@ head = { at = 0, dur = 0.7, tilt = 6, wave = "swing", count = 2 }
 [gesture.flap]
 wing = { at = 0, dur = 1.2, tilt = -18, wave = "swing", count = 3 }
 
-# ---- the legs, behind the body: the standing leg with its foot, and the far leg folded back at the knee
+[gesture.walk]             # one stride toward the right: the near leg goes back planted and comes forward with
+span = 1.0                 # its knee bent; the far leg unfolds, sets its foot down mid-stride and folds again
+leg-near = { at = 0, dur = 1.0, tilt = 14, wave = "swing" }
+shin-near = { at = 0.25, dur = 0.5, tilt = -34 }
+leg-far = [
+  { at = 0, dur = 1.0, tilt = 30 },
+  { at = 0, dur = 1.0, tilt = -14, wave = "swing" },
+]
+shin-far = { at = 0, dur = 1.0, tilt = 118 }
+
+# ---- the legs, behind the body: the standing leg with its foot, and the far leg folded at the knee by its rest
+# tilts; each is the leg down to its knee and the shank below it with the foot
+
+[[shape]]
+id = "shin-far-piece"
+in = "shin-far"
+like = "cut"
+d = "M 125 182 A 3 3 0 0 1 131 182 V 224 H 144 V 230 H 118 V 224 H 125 Z"
+radius = 2
+color = "pink"
 
 [[shape]]
 id = "leg-far-piece"
 in = "leg-far"
 like = "cut"
-d = "M 125 140 H 131 V 178 L 152 166 L 155 171 L 128 186 L 125 182 Z"
+d = "M 125 140 H 131 V 182 A 3 3 0 0 1 125 182 Z"
+radius = 2
+color = "pink"
+
+[[shape]]
+id = "shin-near-piece"
+in = "shin-near"
+like = "cut"
+d = "M 117 184 A 3 3 0 0 1 123 184 V 224 H 136 V 230 H 110 V 224 H 117 Z"
 radius = 2
 color = "pink"
 
@@ -69,7 +110,7 @@ color = "pink"
 id = "leg-near-piece"
 in = "leg-near"
 like = "cut"
-d = "M 117 140 H 123 V 224 H 136 V 230 H 110 V 224 H 117 Z"
+d = "M 117 140 H 123 V 184 A 3 3 0 0 1 117 184 Z"
 radius = 2
 color = "pink"
 

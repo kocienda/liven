@@ -10,7 +10,11 @@ lines = "scale"
 #
 # Every number is in the prop's own 240 × 240 box centered on the origin. The head's shapes are the shared
 # head's numbers drawn 40 lower (`head-cut` stands at [0, 40]); the parts stand at their joints: the shoulders at
-# (±32, 20), the elbows 30 below, the hands' sockets 26 below that, the hips at (±12, 66), the neck at (0, 4).
+# (±32, 20), the elbows 30 below, the hands' sockets 26 below that, the hips at (±12, 66), the knees at (±12, 86),
+# just under the shorts' hem, the ankles at (±12, 105), the neck at (0, 4). A leg is a thigh, a shin and a foot:
+# the thigh and the shin end in the same round at the knee, so a bend opens no gap, and the sneaker turns at the
+# ankle. `walk` steps toward the right, a little quicker than a grown-up's: a leg swings back planted, its foot
+# kept level, and comes forward with its knee bent.
 
 [params]
 shirt = "red"
@@ -42,9 +46,25 @@ size = 19
 joint = [-12, 66]
 tilt = 2
 
+[group.shin-left]          # the knee
+joint = [-12, 86]
+in = "leg-left"
+
+[group.foot-left]          # the ankle
+joint = [-12, 105]
+in = "shin-left"
+
 [group.leg-right]
 joint = [12, 66]
 tilt = -2
+
+[group.shin-right]
+joint = [12, 86]
+in = "leg-right"
+
+[group.foot-right]
+joint = [12, 105]
+in = "shin-right"
 
 [group.arm-left]
 joint = [-32, 20]
@@ -106,39 +126,64 @@ head = { at = 0, dur = 0.7, by = [0, 5], count = 2 }
 [gesture.wave]
 forearm-right = { at = 0, dur = 1.4, tilt = 22, wave = "swing", count = 3 }
 
-[gesture.walk]
-span = 0.6
-leg-left = { at = 0, dur = 0.6, tilt = 8, wave = "swing" }
-leg-right = { at = 0, dur = 0.6, tilt = -8, wave = "swing" }
+[gesture.walk]             # one stride toward the right, two quick steps: each leg goes back planted, its foot
+span = 0.8                 # kept level, and comes forward with the knee bent; the right leg runs half a stride behind
+leg-left = { at = 0, dur = 0.8, tilt = 18, wave = "swing" }
+foot-left = { at = 0, dur = 0.8, tilt = -18, wave = "swing" }
+shin-left = { at = 0.2, dur = 0.4, tilt = 38 }
+leg-right = { at = 0.4, dur = 0.8, tilt = 18, wave = "swing" }
+foot-right = { at = 0.4, dur = 0.8, tilt = -18, wave = "swing" }
+shin-right = { at = 0.6, dur = 0.4, tilt = 38 }
+arm-left = { at = 0, dur = 0.8, tilt = -10, wave = "swing" }
+forearm-left = { at = 0, dur = 0.4, tilt = -14 }
+arm-right = { at = 0, dur = 0.8, tilt = 10, wave = "swing" }
+forearm-right = { at = 0.4, dur = 0.4, tilt = -14 }
 
-# ---- the legs, bare, and the sneakers parted from them by the gap
+# ---- the legs, bare, and the sneakers parted from them by the gap. A thigh ends in a round at the knee, just
+# under the shorts' hem; the shin starts in the same round, and the thigh is drawn over it.
+
+[[shape]]
+id = "shin-left-piece"
+in = "shin-left"
+like = "cut"
+d = "M 100.5 206 A 7.5 7.5 0 0 1 115.5 206 L 115 224 H 101 Z"
+radius = 6
+color = "$skin"
 
 [[shape]]
 id = "leg-left-piece"
 in = "leg-left"
 like = "cut"
-d = "M 100 184 H 116 L 115 224 H 101 Z"
+d = "M 100 184 H 116 L 115.5 206 A 7.5 7.5 0 0 1 100.5 206 Z"
 radius = 6
 color = "$skin"
 
 [[shape]]
 id = "shoe-left"
-in = "leg-left"
+in = "foot-left"
 like = "cut"
 d = "M 92 238 C 92 231 97 227 104 227 H 115 C 117 227 118 229 118 231 V 238 Z"
 color = "paper"
 
 [[shape]]
+id = "shin-right-piece"
+in = "shin-right"
+like = "cut"
+d = "M 124.5 206 A 7.5 7.5 0 0 1 139.5 206 L 139 224 H 125 Z"
+radius = 6
+color = "$skin"
+
+[[shape]]
 id = "leg-right-piece"
 in = "leg-right"
 like = "cut"
-d = "M 124 184 H 140 L 139 224 H 125 Z"
+d = "M 124 184 H 140 L 139.5 206 A 7.5 7.5 0 0 1 124.5 206 Z"
 radius = 6
 color = "$skin"
 
 [[shape]]
 id = "shoe-right"
-in = "leg-right"
+in = "foot-right"
 like = "cut"
 d = "M 148 238 C 148 231 143 227 136 227 H 125 C 123 227 122 229 122 231 V 238 Z"
 color = "paper"

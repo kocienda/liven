@@ -12,7 +12,11 @@ lines = "scale"
 # shoulders at (±40, -20), the elbows 48 below, the hands' sockets 42 below that, the hips at (±15, 40), the neck
 # at (0, -36). An arm is written hanging straight down and its rest `tilt`s set it. A sleeve grows out of the
 # sweater's shoulder, the same color, so the two read as one garment and the arm swings from inside it; a
-# forearm is drawn behind the body, so a hand set on the hip tucks under its edge.
+# forearm is drawn behind the body, so a hand set on the hip tucks under its edge. A leg is a thigh, a shin and a
+# foot, the knees at (±15, 72) and the ankles at (±15, 106): the thigh runs up under the sweater's hem, the thigh
+# and the shin end in the same round at the knee, so a bend opens no gap, and the shoe turns at the ankle. `walk`
+# steps toward the right: a leg swings back planted, its foot kept level, and comes forward with its knee bent;
+# the hands stay on the hips.
 
 [params]
 sweater = "blue"
@@ -37,9 +41,25 @@ size = 22
 joint = [-15, 40]
 tilt = 4
 
+[group.shin-left]          # the knee
+joint = [-15, 72]
+in = "leg-left"
+
+[group.foot-left]          # the ankle
+joint = [-15, 106]
+in = "shin-left"
+
 [group.leg-right]
 joint = [15, 40]
 tilt = -4
+
+[group.shin-right]
+joint = [15, 72]
+in = "leg-right"
+
+[group.foot-right]
+joint = [15, 106]
+in = "shin-right"
 
 [group.arm-left]
 joint = [-40, -20]
@@ -101,39 +121,61 @@ head = { at = 0, dur = 0.7, by = [0, 5], count = 2 }
 [gesture.wave]
 forearm-right = { at = 0, dur = 1.4, tilt = 22, wave = "swing", count = 3 }
 
-[gesture.walk]
-span = 0.8
-leg-left = { at = 0, dur = 0.8, tilt = 14, wave = "swing" }
-leg-right = { at = 0, dur = 0.8, tilt = -14, wave = "swing" }
+[gesture.walk]             # one stride toward the right, two steps: each leg goes back planted, its foot kept
+span = 1.0                 # level, and comes forward with the knee bent; the right leg runs half a stride behind
+leg-left = { at = 0, dur = 1.0, tilt = 18, wave = "swing" }
+foot-left = { at = 0, dur = 1.0, tilt = -18, wave = "swing" }
+shin-left = { at = 0.25, dur = 0.5, tilt = 38 }
+leg-right = { at = 0.5, dur = 1.0, tilt = 18, wave = "swing" }
+foot-right = { at = 0.5, dur = 1.0, tilt = -18, wave = "swing" }
+shin-right = { at = 0.75, dur = 0.5, tilt = 38 }
 
-# ---- the legs: trousers narrowing to the ankle, and shoes turned out, parted from them by the gap
+# ---- the legs: trousers narrowing to the ankle, and shoes turned out, parted from them by the gap. A thigh runs
+# up under the sweater's hem and ends in a round at the knee; the shin starts in the same round, and the thigh is
+# drawn over it.
+
+[[shape]]
+id = "shin-left-piece"
+in = "shin-left"
+like = "cut"
+d = "M 93 192 A 12 12 0 0 1 117 192 L 116 225 H 94 Z"
+radius = 6
+color = "graphite"
 
 [[shape]]
 id = "trouser-left"
 in = "leg-left"
 like = "cut"
-d = "M 92 160 H 118 L 116 225 H 94 Z"
+d = "M 92 148 H 118 L 117 192 A 12 12 0 0 1 93 192 Z"
 radius = 6
 color = "graphite"
 
 [[shape]]
 id = "shoe-left"
-in = "leg-left"
+in = "foot-left"
 like = "cut"
 d = "M 84 238 C 84 231 90 228 98 228 H 114 C 116 228 118 230 118 232 V 238 Z"
+color = "graphite"
+
+[[shape]]
+id = "shin-right-piece"
+in = "shin-right"
+like = "cut"
+d = "M 123 192 A 12 12 0 0 1 147 192 L 146 225 H 124 Z"
+radius = 6
 color = "graphite"
 
 [[shape]]
 id = "trouser-right"
 in = "leg-right"
 like = "cut"
-d = "M 122 160 H 148 L 146 225 H 124 Z"
+d = "M 122 148 H 148 L 147 192 A 12 12 0 0 1 123 192 Z"
 radius = 6
 color = "graphite"
 
 [[shape]]
 id = "shoe-right"
-in = "leg-right"
+in = "foot-right"
 like = "cut"
 d = "M 156 238 C 156 231 150 228 142 228 H 126 C 124 228 122 230 122 232 V 238 Z"
 color = "graphite"

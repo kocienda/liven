@@ -40,14 +40,30 @@ color = { stops = [[0, "#f2b33266"], [1, "#f2b33200"]], radial = true }
 [group.leg-front-far]
 joint = [26, 16]
 
+[group.shin-front-far]     # the knees, mid-leg; each shin holds its paw
+joint = [26, 64]
+in = "leg-front-far"
+
 [group.leg-back-far]
 joint = [-24, 16]
+
+[group.shin-back-far]
+joint = [-24, 64]
+in = "leg-back-far"
 
 [group.leg-front-near]
 joint = [40, 16]
 
+[group.shin-front-near]
+joint = [40, 64]
+in = "leg-front-near"
+
 [group.leg-back-near]
 joint = [-38, 16]
+
+[group.shin-back-near]
+joint = [-38, 64]
+in = "leg-back-near"
 
 [group.tail]
 joint = [-54, -14]
@@ -78,12 +94,16 @@ head = { at = 0, dur = 0.7, tilt = 7, wave = "swing", count = 2 }
 [gesture.wag]
 tail = { at = 0, dur = 1.2, tilt = 16, wave = "swing", count = 4 }
 
-[gesture.walk]
-span = 0.8
-leg-front-near = { at = 0, dur = 0.8, tilt = 12, wave = "swing" }
-leg-back-far = { at = 0, dur = 0.8, tilt = 12, wave = "swing" }
-leg-front-far = { at = 0, dur = 0.8, tilt = -12, wave = "swing" }
-leg-back-near = { at = 0, dur = 0.8, tilt = -12, wave = "swing" }
+[gesture.walk]             # one stride the way it faces, a trot: each leg goes back planted and comes forward
+span = 0.8                 # with its knee bent, the diagonal pairs half a stride apart
+leg-front-near = { at = 0, dur = 0.8, tilt = 14, wave = "swing" }
+shin-front-near = { at = 0.2, dur = 0.4, tilt = 40 }
+leg-back-far = { at = 0, dur = 0.8, tilt = 14, wave = "swing" }
+shin-back-far = { at = 0.2, dur = 0.4, tilt = 32 }
+leg-front-far = { at = 0.4, dur = 0.8, tilt = 14, wave = "swing" }
+shin-front-far = { at = 0.6, dur = 0.4, tilt = 40 }
+leg-back-near = { at = 0.4, dur = 0.8, tilt = 14, wave = "swing" }
+shin-back-near = { at = 0.6, dur = 0.4, tilt = 32 }
 
 # ---- the far legs, the tail and the near legs, behind the body
 
@@ -91,7 +111,15 @@ leg-back-near = { at = 0, dur = 0.8, tilt = -12, wave = "swing" }
 id = "leg-front-far-piece"
 in = "leg-front-far"
 like = "part"
-d = "M 138 130 H 154 V 220 H 158 C 163 220 166 224 166 230 H 138 Z"
+d = "M 138 130 H 154 V 184 C 154 194.7 138 194.7 138 184 Z"
+radius = 4
+color = "steel"
+
+[[shape]]
+id = "shin-front-far-piece"
+in = "shin-front-far"
+like = "part"
+d = "M 138 184 C 138 173.3 154 173.3 154 184 V 220 H 158 C 163 220 166 224 166 230 H 138 Z"
 radius = 4
 color = "steel"
 
@@ -99,7 +127,15 @@ color = "steel"
 id = "leg-back-far-piece"
 in = "leg-back-far"
 like = "part"
-d = "M 88 130 H 104 V 220 H 108 C 113 220 116 224 116 230 H 88 Z"
+d = "M 88 130 H 104 V 184 C 104 194.7 88 194.7 88 184 Z"
+radius = 4
+color = "steel"
+
+[[shape]]
+id = "shin-back-far-piece"
+in = "shin-back-far"
+like = "part"
+d = "M 88 184 C 88 173.3 104 173.3 104 184 V 220 H 108 C 113 220 116 224 116 230 H 88 Z"
 radius = 4
 color = "steel"
 
@@ -115,7 +151,15 @@ color = "plate"
 id = "leg-front-near-piece"
 in = "leg-front-near"
 like = "part"
-d = "M 152 130 H 168 V 220 H 172 C 177 220 180 224 180 230 H 152 Z"
+d = "M 152 130 H 168 V 184 C 168 194.7 152 194.7 152 184 Z"
+radius = 4
+color = "plate"
+
+[[shape]]
+id = "shin-front-near-piece"
+in = "shin-front-near"
+like = "part"
+d = "M 152 184 C 152 173.3 168 173.3 168 184 V 220 H 172 C 177 220 180 224 180 230 H 152 Z"
 radius = 4
 color = "plate"
 
@@ -123,7 +167,15 @@ color = "plate"
 id = "leg-back-near-piece"
 in = "leg-back-near"
 like = "part"
-d = "M 74 130 H 90 V 220 H 94 C 99 220 102 224 102 230 H 74 Z"
+d = "M 74 130 H 90 V 184 C 90 194.7 74 194.7 74 184 Z"
+radius = 4
+color = "plate"
+
+[[shape]]
+id = "shin-back-near-piece"
+in = "shin-back-near"
+like = "part"
+d = "M 74 184 C 74 173.3 90 173.3 90 184 V 220 H 94 C 99 220 102 224 102 230 H 74 Z"
 radius = 4
 color = "plate"
 

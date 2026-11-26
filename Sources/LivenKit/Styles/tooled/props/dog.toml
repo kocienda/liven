@@ -27,19 +27,46 @@ radius = 2
 color = "line"
 shed_below = 120
 
-# ---- the rig: each leg turns at its top under the body, the head at the neck, the tail at its root
+[template.bare]            # a leg's half with no line of its own, laid over the cut outlines of both halves
+kind = "path"
+box = [400, 400]
+color = "hide"
+at = [0, 0]
+size = [400, 400]
+
+# ---- the rig: each leg turns at its top under the body, the head at the neck, the tail at its root. Each leg is
+# a thigh from its hip and a shin with the paw from the joint mid-leg, the far legs' at (44, 86) and (-36, 86), the
+# near legs' at (70, 90) and (-68.5, 90). A front leg's joint bends as a wrist does, the paw lifting back; a back
+# leg's as a hock does, the paw lifting forward. `walk` steps toward the right, the way it faces, a trot: a leg
+# swings back planted and comes forward with its joint bent, the diagonal pairs half a stride apart
 
 [group.leg-front-far]
 joint = [44, 46]
 
+[group.shin-front-far]
+joint = [44, 86]
+in = "leg-front-far"
+
 [group.leg-back-far]
 joint = [-34, 50]
+
+[group.shin-back-far]
+joint = [-36, 86]
+in = "leg-back-far"
 
 [group.leg-front-near]
 joint = [70, 40]
 
+[group.shin-front-near]
+joint = [70, 90]
+in = "leg-front-near"
+
 [group.leg-back-near]
 joint = [-68, 40]
+
+[group.shin-back-near]
+joint = [-68.5, 90]
+in = "leg-back-near"
 
 [group.tail]
 joint = [-90, -22]
@@ -68,12 +95,16 @@ head = { at = 0, dur = 0.7, tilt = 7, wave = "swing", count = 2 }
 [gesture.wag]
 tail = { at = 0, dur = 1.2, tilt = 16, wave = "swing", count = 4 }
 
-[gesture.walk]             # one step, the legs in diagonal pairs
-span = 0.8
-leg-front-near = { at = 0, dur = 0.8, tilt = 12, wave = "swing" }
-leg-back-far = { at = 0, dur = 0.8, tilt = 12, wave = "swing" }
-leg-front-far = { at = 0, dur = 0.8, tilt = -12, wave = "swing" }
-leg-back-near = { at = 0, dur = 0.8, tilt = -12, wave = "swing" }
+[gesture.walk]             # one stride toward the right, a trot: each leg goes back planted and comes forward with
+span = 0.8                 # its joint bent, the diagonal pairs half a stride apart
+leg-front-near = { at = 0, dur = 0.8, tilt = 14, wave = "swing" }
+shin-front-near = { at = 0.2, dur = 0.4, tilt = 34 }
+leg-back-far = { at = 0, dur = 0.8, tilt = 14, wave = "swing" }
+shin-back-far = { at = 0.2, dur = 0.4, tilt = -26 }
+leg-front-far = { at = 0.4, dur = 0.8, tilt = 14, wave = "swing" }
+shin-front-far = { at = 0.6, dur = 0.4, tilt = 34 }
+leg-back-near = { at = 0.4, dur = 0.8, tilt = 14, wave = "swing" }
+shin-back-near = { at = 0.6, dur = 0.4, tilt = -26 }
 
 # ---- tail and far legs, their tops under the body
 
@@ -84,46 +115,125 @@ d = "M 100 186 C 70 170 60 130 76 104 C 84 130 96 156 118 172 Z"
 color = "hide"
 edge = true
 
+# Each leg is cut in two at its joint, each half round there: the shin's cut outline and the thigh's first, then
+# the bare of each over both, set in by half the line, so the leg is one piece at rest and however it bends
+
+[[shape]]
+like = "cut"
+in = "shin-front-far"
+d = "M 230 286 A 14 14 0 0 1 258 286 V 322 H 230 Z"
+color = "hide"
+stroke_width = 5
+
 [[shape]]
 like = "cut"
 in = "leg-front-far"
-d = "M 230 236 H 258 V 322 H 230 Z"
+d = "M 230 236 H 258 V 286 A 14 14 0 0 1 230 286 Z"
+color = "hide"
+stroke_width = 5
+
+[[shape]]
+like = "bare"
+id = "thigh-front-far"
+in = "leg-front-far"
+d = "M 232.5 238.5 H 255.5 V 286 A 11.5 11.5 0 0 1 232.5 286 Z"
+
+[[shape]]
+like = "bare"
+id = "paw-front-far"
+in = "shin-front-far"
+d = "M 232.5 286 A 11.5 11.5 0 0 1 255.5 286 V 319.5 H 232.5 Z"
+
+[[shape]]
+like = "cut"
+in = "shin-back-far"
+d = "M 150 286 A 14 14 0 0 1 178 286 L 176 322 H 148 Z"
 color = "hide"
 stroke_width = 5
 
 [[shape]]
 like = "cut"
 in = "leg-back-far"
-d = "M 152 240 H 180 L 176 322 H 148 Z"
+d = "M 152 240 H 180 L 178 286 A 14 14 0 0 1 150 286 Z"
 color = "hide"
 stroke_width = 5
 
-# ---- near legs, their tops under the body too, each with its toes
+[[shape]]
+like = "bare"
+id = "thigh-back-far"
+in = "leg-back-far"
+d = "M 154.6 242.5 H 177.4 L 175.5 286 A 11.5 11.5 0 0 1 152.5 286 Z"
+
+[[shape]]
+like = "bare"
+id = "paw-back-far"
+in = "shin-back-far"
+d = "M 152.5 286 A 11.5 11.5 0 0 1 175.5 286 L 173.6 319.5 H 150.6 Z"
+
+# ---- near legs, their tops under the body too, each with its toes, cut in two the same way
 
 [[shape]]
 like = "cut"
-in = "leg-front-near"
-d = "M 256 222 H 284 V 330 H 256 Z"
+in = "shin-front-near"
+d = "M 256 290 A 14 14 0 0 1 284 290 V 330 H 256 Z"
 color = "hide"
 edge = true
 
 [[shape]]
-like = "mark"
+like = "cut"
 in = "leg-front-near"
+d = "M 256 222 H 276 L 284 240 V 290 A 14 14 0 0 1 256 290 Z"    # its top cut back, so it stays under the chest
+color = "hide"
+edge = true
+
+[[shape]]
+like = "bare"
+id = "thigh-front-near"
+in = "leg-front-near"
+d = "M 259 225 H 274 L 281 241 V 290 A 11 11 0 0 1 259 290 Z"
+
+[[shape]]
+like = "bare"
+id = "paw-front-near"
+in = "shin-front-near"
+d = "M 259 290 A 11 11 0 0 1 281 290 V 327 H 259 Z"
+
+[[shape]]
+like = "mark"
+in = "shin-front-near"
 each = 2
 at = ["= 66 + i * 10", 124]
 size = [3, 9]
 
 [[shape]]
 like = "cut"
-in = "leg-back-near"
-d = "M 115 222 H 148 L 146 330 H 116 Z"
+in = "shin-back-near"
+d = "M 116 290 A 15.5 15.5 0 0 1 147 290 L 146 330 H 116 Z"
 color = "hide"
 edge = true
 
 [[shape]]
-like = "mark"
+like = "cut"
 in = "leg-back-near"
+d = "M 115 222 H 148 L 147 290 A 15.5 15.5 0 0 1 116 290 Z"
+color = "hide"
+edge = true
+
+[[shape]]
+like = "bare"
+id = "thigh-back-near"
+in = "leg-back-near"
+d = "M 118 225 H 145 L 144 290 A 12.5 12.5 0 0 1 119 290 Z"
+
+[[shape]]
+like = "bare"
+id = "paw-back-near"
+in = "shin-back-near"
+d = "M 119 290 A 12.5 12.5 0 0 1 144 290 L 143 327 H 119 Z"
+
+[[shape]]
+like = "mark"
+in = "shin-back-near"
 each = 2
 at = ["= -74 + i * 10", 124]
 size = [3, 9]

@@ -1,5 +1,10 @@
 # A robot in the neomod manner: a cream helmet with two lamps for eyes on a navy visor, a blue
-# coverall with a number plate, steel arms that swing at the shoulder.
+# coverall with a number plate, steel arms and legs, black hands and boots.
+#
+# Rigged as every person in the cast is: each arm an upper arm, a forearm and a hand, each leg a thigh, a shin and
+# a foot. An arm is written hanging straight down from its shoulder at (±72, 10), its elbow at (±72, 55) and its
+# hand's socket at (±72, 96), and its rest `tilt` hangs it twelve degrees out; the hips at (±30, 66), the knees at
+# (±30, 90), the ankles at (±30, 108). `walk` steps toward the right.
 about = "a robot in the Neomod manner: a cream helmet with two lit lamps for eyes in a navy visor, a blue coverall with a number plate and steel arms"
 label = "robot"
 height = 240
@@ -40,23 +45,49 @@ color = { stops = [[0, "#f2b33277"], [1, "#f2b33200"]], radial = true }
 
 [group.arm-left]           # the shoulders, at each arm's top
 joint = [-72, 10]
+tilt = 12
+
+[group.forearm-left]       # the elbows
+joint = [-72, 55]
+in = "arm-left"
 
 [group.hand-left]          # a socket at the palm, at the arm's foot
-joint = [-90, 96]
-in = "arm-left"
+joint = [-72, 96]
+in = "forearm-left"
 
 [group.arm-right]
 joint = [72, 10]
+tilt = -12
 
-[group.hand-right]
-joint = [90, 96]
+[group.forearm-right]
+joint = [72, 55]
 in = "arm-right"
 
-[group.leg-left]           # each boot swings at the hip, under the coverall
-joint = [-36, 60]
+[group.hand-right]
+joint = [72, 96]
+in = "forearm-right"
+
+[group.leg-left]           # the hips, under the coverall
+joint = [-30, 66]
+
+[group.shin-left]          # the knees
+joint = [-30, 90]
+in = "leg-left"
+
+[group.foot-left]          # the ankles; each holds its boot
+joint = [-30, 108]
+in = "shin-left"
 
 [group.leg-right]
-joint = [36, 60]
+joint = [30, 66]
+
+[group.shin-right]
+joint = [30, 90]
+in = "leg-right"
+
+[group.foot-right]
+joint = [30, 108]
+in = "shin-right"
 
 [group.head]               # the helmet, at the neck
 joint = [0, -16]
@@ -73,6 +104,7 @@ in = "head"
 
 [pose.wave]
 arm-right = { tilt = -150 }
+forearm-right = { tilt = -30 }
 head = { tilt = -5 }
 antenna = { tilt = 12 }
 
@@ -84,38 +116,58 @@ eyes = { at = 0, dur = 0.16, fade = 1 }
 [gesture.nod]
 head = { at = 0, dur = 0.7, by = [0, 5], count = 2 }
 
-[gesture.wave]             # the raised arm's swing, on `wave`
-arm-right = { at = 0, dur = 1.4, tilt = 18, wave = "swing", count = 3 }
+[gesture.wave]             # the forearm's swing, on the raised arm of `wave`
+forearm-right = { at = 0, dur = 1.4, tilt = 22, wave = "swing", count = 3 }
 
-[gesture.walk]             # one step, a boot at a time
-span = 0.8
-leg-left = { at = 0, dur = 0.8, tilt = 10, wave = "swing" }
-leg-right = { at = 0, dur = 0.8, tilt = -10, wave = "swing" }
+[gesture.walk]             # one stride toward the right, two steps: each leg goes back planted, its boot kept
+span = 1.0                 # level, and comes forward with the knee bent; the right leg runs half a stride behind
+leg-left = { at = 0, dur = 1.0, tilt = 16, wave = "swing" }
+foot-left = { at = 0, dur = 1.0, tilt = -16, wave = "swing" }
+shin-left = { at = 0.25, dur = 0.5, tilt = 36 }
+leg-right = { at = 0.5, dur = 1.0, tilt = 16, wave = "swing" }
+foot-right = { at = 0.5, dur = 1.0, tilt = -16, wave = "swing" }
+shin-right = { at = 0.75, dur = 0.5, tilt = 36 }
+arm-left = { at = 0, dur = 1.0, tilt = -10, wave = "swing" }
+forearm-left = { at = 0, dur = 0.5, tilt = -14 }
+arm-right = { at = 0, dur = 1.0, tilt = 10, wave = "swing" }
+forearm-right = { at = 0.5, dur = 0.5, tilt = -14 }
 
 # ---- the shapes
+
+[[shape]]                  # each arm two bars, the forearm's round end under the upper arm's at the elbow
+id = "forearm-left-bar"
+in = "forearm-left"
+like = "arm"
+at = [-72, 44]
+size = [22, 56]
 
 [[shape]]
 id = "arm-left-bar"
 in = "arm-left"
 like = "arm"
-tilt = 12
 at = [-72, 10]             # the shoulder
-size = [22, 90]
+size = [22, 56]
+
+[[shape]]
+id = "forearm-right-bar"
+in = "forearm-right"
+like = "arm"
+at = [72, 44]
+size = [22, 56]
 
 [[shape]]
 id = "arm-right-bar"
 in = "arm-right"
 like = "arm"
-tilt = -12
 at = [72, 10]
-size = [22, 90]
+size = [22, 56]
 
 [[shape]]                  # the hands
 in = "hand-left"
 kind = "disc"
 color = "black"
 shed_below = 160
-at = [-90, 96]
+at = [-72, 96]
 size = 28
 
 [[shape]]
@@ -123,7 +175,7 @@ in = "hand-right"
 kind = "disc"
 color = "black"
 shed_below = 160
-at = [90, 96]
+at = [72, 96]
 size = 28
 
 [[shape]]                  # the antenna and its cap
@@ -148,34 +200,70 @@ color = "steel"
 at = [0, -12]
 size = [28, 16]
 
-[[shape]]                  # the boots, black as the hands, behind the coverall's hem
-id = "boot-left"
+[[shape]]                  # the legs, steel as the arms, a shin's round end under its thigh's at the knee, and
+id = "shin-left-bar"       # the boots, black as the hands
+in = "shin-left"
+like = "flat"
+radius = 11
+color = "steel"
+at = [-30, 96]
+size = [22, 34]
+
+[[shape]]
+id = "thigh-left-bar"
 in = "leg-left"
+like = "flat"
+radius = 11
+color = "steel"
+at = [-30, 78.5]
+size = [22, 45]
+
+[[shape]]
+id = "boot-left"
+in = "foot-left"
 kind = "rect"
 radius = 9
 color = "black"
-at = [-36, 112]
+at = [-32, 112]
 size = [40, 20]
+
+[[shape]]
+id = "shin-right-bar"
+in = "shin-right"
+like = "flat"
+radius = 11
+color = "steel"
+at = [30, 96]
+size = [22, 34]
+
+[[shape]]
+id = "thigh-right-bar"
+in = "leg-right"
+like = "flat"
+radius = 11
+color = "steel"
+at = [30, 78.5]
+size = [22, 45]
 
 [[shape]]
 id = "boot-right"
-in = "leg-right"
+in = "foot-right"
 kind = "rect"
 radius = 9
 color = "black"
-at = [36, 112]
+at = [32, 112]
 size = [40, 20]
 
-[[shape]]
+[[shape]]                  # the coverall, its hem above the knees
 like = "coverall"
-at = [0, 54]
-size = [150, 120]
+at = [0, 37]
+size = [150, 86]
 
 [[shape]]                  # the number plate
 like = "flat"
 radius = 4
 color = "plate"
-at = [0, 50]
+at = [0, 36]
 size = [46, 28]
 
 [[shape]]
@@ -183,7 +271,7 @@ like = "flat"
 radius = 2
 color = "black"
 shed_below = 160
-at = [0, 50]
+at = [0, 36]
 size = [26, 5]
 
 [[shape]]                  # the helmet

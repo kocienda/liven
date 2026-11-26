@@ -43,8 +43,16 @@ joint = [-50, -2]
 [group.leg-far]
 joint = [-12, 48]
 
+[group.shin-far]           # the knee, mid-leg
+joint = [-12, 76]
+in = "leg-far"
+
 [group.leg-near]
 joint = [12, 48]
+
+[group.shin-near]
+joint = [12, 76]
+in = "leg-near"
 
 [group.wing]
 joint = [30, -4]
@@ -71,10 +79,12 @@ head = { at = 0, dur = 0.7, tilt = 8, wave = "swing", count = 2 }
 [gesture.flap]
 wing = { at = 0, dur = 1.2, tilt = -20, wave = "swing", count = 3 }
 
-[gesture.walk]
-span = 0.8
-leg-far = { at = 0, dur = 0.8, tilt = 14, wave = "swing" }
-leg-near = { at = 0, dur = 0.8, tilt = -14, wave = "swing" }
+[gesture.walk]             # one stride the way it faces: each leg goes back planted and comes forward with its
+span = 0.8                 # knee bent, the far leg half a stride behind
+leg-near = { at = 0, dur = 0.8, tilt = 14, wave = "swing" }
+shin-near = { at = 0.2, dur = 0.4, tilt = 40 }
+leg-far = { at = 0.4, dur = 0.8, tilt = 14, wave = "swing" }
+shin-far = { at = 0.6, dur = 0.4, tilt = 40 }
 
 # ---- the tail: three sickle feathers fanned up and back
 
@@ -91,7 +101,15 @@ color = "black"
 id = "leg-far-piece"
 in = "leg-far"
 like = "part"
-d = "M 104 160 H 112 V 222 H 124 V 228 H 92 V 222 H 104 Z"
+d = "M 104 160 H 112 V 196 C 112 201.3 104 201.3 104 196 Z"
+radius = 2
+color = "steel"
+
+[[shape]]
+id = "shin-far-piece"
+in = "shin-far"
+like = "part"
+d = "M 104 196 C 104 190.7 112 190.7 112 196 V 222 H 124 V 228 H 92 V 222 H 104 Z"
 radius = 2
 color = "steel"
 
@@ -99,7 +117,15 @@ color = "steel"
 id = "leg-near-piece"
 in = "leg-near"
 like = "part"
-d = "M 128 160 H 136 V 222 H 148 V 228 H 116 V 222 H 128 Z"
+d = "M 128 160 H 136 V 196 C 136 201.3 128 201.3 128 196 Z"
+radius = 2
+color = "steel"
+
+[[shape]]
+id = "shin-near-piece"
+in = "shin-near"
+like = "part"
+d = "M 128 196 C 128 190.7 136 190.7 136 196 V 222 H 148 V 228 H 116 V 222 H 128 Z"
 radius = 2
 color = "steel"
 

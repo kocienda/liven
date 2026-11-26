@@ -6,12 +6,13 @@
 # the hands, is the `skin` param, one of the palette's two tones (`skin-gray`, `skin-yellow`) or the style's
 # `skin`, never a flesh color; the jacket is the `jacket` param.
 #
-# Rigged as every person in the cast is: each arm an upper arm, a forearm and a hand, each leg a slack and a shoe,
-# the head on its neck. A limb is a bar with round ends, and a forearm's round end lies under its upper arm's, so a
-# bend opens no gap. Every number is in the prop's own 240 × 240 box centered on the origin, the joints every
-# Neomod adult shares: the shoulders at (±54, -36), the elbows at (±54, 0), the hands' sockets at (±54, 42), the
-# hips at (±21, 62), the neck at (0, -46). An arm is written hanging straight down and its rest `tilt`s hang it ten
-# degrees out; the arms stand behind the jacket.
+# Rigged as every person in the cast is: each arm an upper arm, a forearm and a hand, each leg a thigh, a shin and
+# a foot, the head on its neck. A limb is a bar with round ends, and a forearm's or a shin's round end lies under
+# its upper arm's or its thigh's, so a bend opens no gap. Every number is in the prop's own 240 × 240 box centered
+# on the origin, the joints every Neomod adult shares: the shoulders at (±54, -36), the elbows at (±54, 0), the
+# hands' sockets at (±54, 42), the hips at (±15, 62), the knees at (±15, 88), the ankles at (±15, 110), the neck at
+# (0, -46). An arm is written hanging straight down and its rest `tilt`s hang it ten degrees out; the arms stand
+# behind the jacket. `walk` steps toward the right: a leg swings back planted and comes forward with its knee bent.
 about = "a standing person in the Neomod manner: a console operator in a maroon jacket, cream shirt and black tie, the shared deadpan face, a lit badge"
 label = "dude"
 height = 240
@@ -49,10 +50,26 @@ color = { stops = [[0, "#f2b33266"], [1, "#f2b33200"]], radial = true }
 # ---- the parts
 
 [group.leg-left]
-joint = [-21, 62]
+joint = [-15, 62]
+
+[group.shin-left]          # the knee
+joint = [-15, 88]
+in = "leg-left"
+
+[group.foot-left]          # the ankle
+joint = [-15, 110]
+in = "shin-left"
 
 [group.leg-right]
-joint = [21, 62]
+joint = [15, 62]
+
+[group.shin-right]
+joint = [15, 88]
+in = "leg-right"
+
+[group.foot-right]
+joint = [15, 110]
+in = "shin-right"
 
 [group.arm-left]
 joint = [-54, -36]
@@ -114,10 +131,18 @@ head = { at = 0, dur = 0.7, by = [0, 5], count = 2 }
 [gesture.wave]
 forearm-right = { at = 0, dur = 1.4, tilt = 22, wave = "swing", count = 3 }
 
-[gesture.walk]
-span = 0.8
-leg-left = { at = 0, dur = 0.8, tilt = 14, wave = "swing" }
-leg-right = { at = 0, dur = 0.8, tilt = -14, wave = "swing" }
+[gesture.walk]             # one stride toward the right, two steps: each leg goes back planted, its foot kept
+span = 1.0                 # level, and comes forward with the knee bent; the right leg runs half a stride behind
+leg-left = { at = 0, dur = 1.0, tilt = 18, wave = "swing" }
+foot-left = { at = 0, dur = 1.0, tilt = -18, wave = "swing" }
+shin-left = { at = 0.25, dur = 0.5, tilt = 38 }
+leg-right = { at = 0.5, dur = 1.0, tilt = 18, wave = "swing" }
+foot-right = { at = 0.5, dur = 1.0, tilt = -18, wave = "swing" }
+shin-right = { at = 0.75, dur = 0.5, tilt = 38 }
+arm-left = { at = 0, dur = 1.0, tilt = -10, wave = "swing" }
+forearm-left = { at = 0, dur = 0.5, tilt = -14 }
+arm-right = { at = 0, dur = 1.0, tilt = 10, wave = "swing" }
+forearm-right = { at = 0.5, dur = 0.5, tilt = -14 }
 
 # ---- the legs: navy slacks and black shoes
 
@@ -125,14 +150,23 @@ leg-right = { at = 0, dur = 0.8, tilt = -14, wave = "swing" }
 id = "slacks-left"
 in = "leg-left"
 like = "flat"
-radius = 6
+radius = 12
 color = "hood"
-at = [-15, 88]
-size = [24, 52]
+at = [-15, 76]
+size = [24, 48]
+
+[[shape]]
+id = "shin-left-piece"
+in = "shin-left"
+like = "flat"
+radius = 12
+color = "hood"
+at = [-15, 95]
+size = [24, 38]
 
 [[shape]]
 id = "shoe-left"
-in = "leg-left"
+in = "foot-left"
 like = "flat"
 radius = 6
 color = "black"
@@ -143,14 +177,23 @@ size = [32, 12]
 id = "slacks-right"
 in = "leg-right"
 like = "flat"
-radius = 6
+radius = 12
 color = "hood"
-at = [15, 88]
-size = [24, 52]
+at = [15, 76]
+size = [24, 48]
+
+[[shape]]
+id = "shin-right-piece"
+in = "shin-right"
+like = "flat"
+radius = 12
+color = "hood"
+at = [15, 95]
+size = [24, 38]
 
 [[shape]]
 id = "shoe-right"
-in = "leg-right"
+in = "foot-right"
 like = "flat"
 radius = 6
 color = "black"

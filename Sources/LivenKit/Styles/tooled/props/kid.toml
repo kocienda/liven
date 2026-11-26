@@ -5,6 +5,13 @@ lines = "scale"            # its lines follow the use's size
 
 # Every number is written in the prop's own space, its 300 × 480 box centered on the origin, whatever part a shape
 # is in: a part stands at its joint, and the engine moves its shapes into it.
+#
+# Rigged as every person in the cast is: each arm an upper arm, a forearm and a hand, each leg a thigh, a shin and
+# a foot, the head on its neck. A leg is a tube as an arm is, the shin's round end over the thigh's at the knee so
+# a bend opens no gap, and the thigh's round top about the hip itself, under the shorts, so a swing never shows it.
+# The hips are at (±32, 60), the knees at (±32, 128), the ankles at (±32, 178), the shoulders at (±56, -62), the
+# elbows at (±56, -12), the hands' sockets at (±56, 38), the neck at (0, -88). `walk` steps toward the right: a leg
+# swings back planted and comes forward with its knee bent.
 
 [params]
 shirt = "barn"
@@ -36,13 +43,41 @@ stroke_width = 26
 core_width = 14
 cap = "round"
 
+[template.leg-cut]             # a bare leg, a tube in two shapes so the knee shows no line at rest: the cut line
+kind = "line"                  # of a thigh and of its shin first, round at both ends,
+stroke = "line"
+stroke_width = 33
+cap = "round"
+
+[template.leg]                 # then the skin down the middle of each, over both cut lines
+kind = "line"
+stroke = "$skin"
+stroke_width = 23
+cap = "round"
+
 # ---- the parts
 
-[group.leg-left]               # the hips
+[group.leg-left]               # the hips: each holds its thigh
 joint = [-32, 60]
+
+[group.shin-left]              # the knees, 68 down the thigh
+joint = [-32, 128]
+in = "leg-left"
+
+[group.foot-left]              # the ankles: each holds its shoe
+joint = [-32, 178]
+in = "shin-left"
 
 [group.leg-right]
 joint = [32, 60]
+
+[group.shin-right]
+joint = [32, 128]
+in = "leg-right"
+
+[group.foot-right]
+joint = [32, 178]
+in = "shin-right"
 
 [group.arm-left]               # the shoulders, hanging a little out
 joint = [-56, -62]
@@ -108,56 +143,107 @@ head = { at = 0, dur = 0.7, by = [0, 7], count = 2 }
 [gesture.wave]                 # the forearm's swing, on the raised arm of `wave`
 forearm-right = { at = 0, dur = 1.4, tilt = 22, wave = "swing", count = 3 }
 
-[gesture.walk]                 # one step
-span = 0.8
-leg-left = { at = 0, dur = 0.8, tilt = 14, wave = "swing" }
-leg-right = { at = 0, dur = 0.8, tilt = -14, wave = "swing" }
+[gesture.walk]                 # one stride toward the right, two quick steps: each leg goes back planted, its
+span = 0.8                     # foot kept level, and comes forward with the knee bent; the right leg runs half
+leg-left = { at = 0, dur = 0.8, tilt = 18, wave = "swing" }        # a stride behind
+foot-left = { at = 0, dur = 0.8, tilt = -18, wave = "swing" }
+shin-left = { at = 0.2, dur = 0.4, tilt = 38 }
+leg-right = { at = 0.4, dur = 0.8, tilt = 18, wave = "swing" }
+foot-right = { at = 0.4, dur = 0.8, tilt = -18, wave = "swing" }
+shin-right = { at = 0.6, dur = 0.4, tilt = 38 }
+arm-left = { at = 0, dur = 0.8, tilt = -12, wave = "swing" }
+forearm-left = { at = 0, dur = 0.4, tilt = -14 }
+arm-right = { at = 0, dur = 0.8, tilt = 12, wave = "swing" }
+forearm-right = { at = 0.4, dur = 0.4, tilt = -14 }
 
-# ---- legs, behind the shorts: each starts high, under the shorts, so a swing opens no gap at the hip
+# ---- legs, behind the shorts: each thigh starts at its hip, under the shorts, so a swing opens no gap; each
+# shin's round end overlaps its thigh's at the knee, the two cut lines under the two skins so the leg is one tube
+# however it bends (the shin's cut line first, so no light edge falls on the thigh), and the sock and the shoe
+# cover the shin's foot
 
 [[shape]]
-like = "cut"
-id = "leg-left-skin"
-in = "leg-left"
-d = "M 104 296 H 132 V 422 H 104 Z"
-color = "$skin"
-stroke_width = 5
+like = "leg-cut"
+in = "shin-left"
+from = [-32, 128]
+to = [-32, 164]
 edge = true
 
 [[shape]]
-like = "cut"
+like = "leg-cut"
 in = "leg-left"
-d = "M 104 392 H 132 V 422 H 104 Z"
+from = [-32, 60]
+to = [-32, 128]
+edge = true
+
+[[shape]]
+like = "leg"
+id = "leg-left-skin"
+in = "leg-left"
+from = [-32, 60]
+to = [-32, 128]
+
+[[shape]]
+like = "leg"
+id = "shin-left-skin"
+in = "shin-left"
+from = [-32, 128]
+to = [-32, 164]
+
+[[shape]]                      # the sock
+like = "cut"
+in = "shin-left"
+d = "M 104 392 H 132 V 420 H 104 Z"
 color = "cream"
 stroke_width = 5
 
 [[shape]]
 like = "cut"
-in = "leg-left"
+id = "shoe-left"
+in = "foot-left"
 d = "M 92 420 H 138 V 440 H 84 Q 84 424 92 420 Z"
 color = "coal"
 stroke_width = 5
 edge = true
 
 [[shape]]
-like = "cut"
-id = "leg-right-skin"
-in = "leg-right"
-d = "M 168 296 H 196 V 422 H 168 Z"
-color = "$skin"
-stroke_width = 5
+like = "leg-cut"
+in = "shin-right"
+from = [32, 128]
+to = [32, 164]
 edge = true
 
 [[shape]]
-like = "cut"
+like = "leg-cut"
 in = "leg-right"
-d = "M 168 392 H 196 V 422 H 168 Z"
+from = [32, 60]
+to = [32, 128]
+edge = true
+
+[[shape]]
+like = "leg"
+id = "leg-right-skin"
+in = "leg-right"
+from = [32, 60]
+to = [32, 128]
+
+[[shape]]
+like = "leg"
+id = "shin-right-skin"
+in = "shin-right"
+from = [32, 128]
+to = [32, 164]
+
+[[shape]]
+like = "cut"
+in = "shin-right"
+d = "M 168 392 H 196 V 420 H 168 Z"
 color = "cream"
 stroke_width = 5
 
 [[shape]]
 like = "cut"
-in = "leg-right"
+id = "shoe-right"
+in = "foot-right"
 d = "M 208 420 H 162 V 440 H 216 Q 216 424 208 420 Z"
 color = "coal"
 stroke_width = 5

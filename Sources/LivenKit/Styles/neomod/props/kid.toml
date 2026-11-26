@@ -4,7 +4,7 @@
 # Hands on the hips.
 #
 # Every number is in the prop's own 240 × 240 box centered on the origin. The shoulders at (±36, 8), the elbows at
-# (±36, 38), the hands' sockets at (±36, 66), the hips at (±13, 62), the neck at (0, -6); the head's shapes are
+# (±36, 38), the hands' sockets at (±36, 66), the hips at (±13, 62), the knees at (±13, 94), the ankles at (±13, 110), the neck at (0, -6); the head's shapes are
 # the shared head's moved down 40.
 #
 # Its skin, wherever it shows, is the `skin` param: the style's `skin`, or `skin-gray` or `skin-yellow` by a use's
@@ -48,8 +48,24 @@ color = { stops = [[0, "#5fd08a66"], [1, "#5fd08a00"]], radial = true }
 [group.leg-left]
 joint = [-13, 62]
 
+[group.shin-left]          # the knee
+joint = [-13, 94]
+in = "leg-left"
+
+[group.foot-left]          # the ankle
+joint = [-13, 110]
+in = "shin-left"
+
 [group.leg-right]
 joint = [13, 62]
+
+[group.shin-right]
+joint = [13, 94]
+in = "leg-right"
+
+[group.foot-right]
+joint = [13, 110]
+in = "shin-right"
 
 [group.arm-left]
 joint = [-36, 8]
@@ -113,10 +129,15 @@ head = { at = 0, dur = 0.7, by = [0, 5], count = 2 }
 [gesture.wave]
 forearm-right = { at = 0, dur = 1.4, tilt = 22, wave = "swing", count = 3 }
 
-[gesture.walk]
-span = 0.8
-leg-left = { at = 0, dur = 0.8, tilt = 8, wave = "swing" }
-leg-right = { at = 0, dur = 0.8, tilt = -8, wave = "swing" }
+[gesture.walk]             # one quick stride toward the right, two steps: each leg goes back planted, its foot
+span = 0.8                 # kept level, and comes forward with the knee bent; the right leg runs half a stride
+                           # behind. The hands stay on the hips
+leg-left = { at = 0, dur = 0.8, tilt = 16, wave = "swing" }
+foot-left = { at = 0, dur = 0.8, tilt = -16, wave = "swing" }
+shin-left = { at = 0.2, dur = 0.4, tilt = 40 }
+leg-right = { at = 0.4, dur = 0.8, tilt = 16, wave = "swing" }
+foot-right = { at = 0.4, dur = 0.8, tilt = -16, wave = "swing" }
+shin-right = { at = 0.6, dur = 0.4, tilt = 40 }
 
 # ---- the legs: shorts, bare legs, sneakers
 
@@ -124,10 +145,19 @@ leg-right = { at = 0, dur = 0.8, tilt = -8, wave = "swing" }
 id = "leg-left-piece"
 in = "leg-left"
 like = "flat"
-radius = 7
+radius = 7.5
 color = "$skin"
-at = [-13, 92]
-size = [15, 40]
+at = [-13, 81.75]
+size = [15, 39.5]
+
+[[shape]]
+id = "shin-left-piece"
+in = "shin-left"
+like = "flat"
+radius = 7.5
+color = "$skin"
+at = [-13, 99.25]
+size = [15, 25.5]
 
 [[shape]]
 id = "shorts-left"
@@ -140,7 +170,7 @@ size = [28, 26]
 
 [[shape]]
 id = "shoe-left"
-in = "leg-left"
+in = "foot-left"
 like = "flat"
 radius = 6
 color = "cream"
@@ -151,10 +181,19 @@ size = [32, 12]
 id = "leg-right-piece"
 in = "leg-right"
 like = "flat"
-radius = 7
+radius = 7.5
 color = "$skin"
-at = [13, 92]
-size = [15, 40]
+at = [13, 81.75]
+size = [15, 39.5]
+
+[[shape]]
+id = "shin-right-piece"
+in = "shin-right"
+like = "flat"
+radius = 7.5
+color = "$skin"
+at = [13, 99.25]
+size = [15, 25.5]
 
 [[shape]]
 id = "shorts-right"
@@ -167,7 +206,7 @@ size = [28, 26]
 
 [[shape]]
 id = "shoe-right"
-in = "leg-right"
+in = "foot-right"
 like = "flat"
 radius = 6
 color = "cream"

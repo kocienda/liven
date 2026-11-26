@@ -13,27 +13,56 @@ shadow = false
 kind = "disc"
 shadow = false
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin. It is a person's: each arm an
+# upper arm, a forearm and a hand's socket, each leg a thigh, a shin and a foot. An arm is two pills that end in
+# the same round at the elbow, so a bend opens no gap and at rest they read as one pill. A leg's thigh and shin are
+# short stems behind the body, the hip at (±30, 40) and the knee at (±30, 62), and only the foot shows, parted from
+# the body by the gap as it always was: the stems carry it, so it swings from the hip, lifts as the knee bends and
+# is kept level at the ankle, its own center. `walk` steps toward the right.
 
-[group.leg-left]           # each foot turns under the body
-joint = [-30, 78]
+[group.leg-left]           # the hip, behind the body
+joint = [-30, 40]
+
+[group.shin-left]          # the knee, behind the body
+joint = [-30, 62]
+in = "leg-left"
+
+[group.foot-left]          # the ankle, at the foot's center
+joint = [-30, 99]
+in = "shin-left"
 
 [group.leg-right]
-joint = [30, 78]
+joint = [30, 40]
+
+[group.shin-right]
+joint = [30, 62]
+in = "leg-right"
+
+[group.foot-right]
+joint = [30, 99]
+in = "shin-right"
 
 [group.arm-left]           # the shoulders, at each arm's top round
 joint = [-78, -3]
 
+[group.forearm-left]       # the elbow, halfway down the pill
+joint = [-78, 24]
+in = "arm-left"
+
 [group.hand-left]          # a socket at the arm's foot
 joint = [-78, 60]
-in = "arm-left"
+in = "forearm-left"
 
 [group.arm-right]
 joint = [78, -3]
 
+[group.forearm-right]
+joint = [78, 24]
+in = "arm-right"
+
 [group.hand-right]
 joint = [78, 60]
-in = "arm-right"
+in = "forearm-right"
 
 [group.head]               # the neck, at the head's foot
 joint = [0, -24]
@@ -50,6 +79,7 @@ in = "head"
 
 [pose.wave]
 arm-right = { tilt = -150 }
+forearm-right = { tilt = -30 }
 head = { tilt = -5 }
 antenna = { tilt = 12 }
 
@@ -61,13 +91,21 @@ eyes = { at = 0, dur = 0.16, fade = 1 }
 [gesture.nod]
 head = { at = 0, dur = 0.7, by = [0, 5], count = 2 }
 
-[gesture.wave]             # the raised arm's swing, on `wave`
-arm-right = { at = 0, dur = 1.4, tilt = 18, wave = "swing", count = 3 }
+[gesture.wave]             # the raised forearm's swing, on `wave`
+forearm-right = { at = 0, dur = 1.4, tilt = 22, wave = "swing", count = 3 }
 
-[gesture.walk]             # one step, a foot at a time
-span = 0.8
-leg-left = { at = 0, dur = 0.8, tilt = 10, wave = "swing" }
-leg-right = { at = 0, dur = 0.8, tilt = -10, wave = "swing" }
+[gesture.walk]             # one stride toward the right, two steps: each foot goes back planted and level, and
+span = 1.0                 # comes forward lifted by its knee; the right leg runs half a stride behind
+leg-left = { at = 0, dur = 1.0, tilt = 12, wave = "swing" }
+foot-left = { at = 0, dur = 1.0, tilt = -12, wave = "swing" }
+shin-left = { at = 0.25, dur = 0.5, tilt = 26 }
+leg-right = { at = 0.5, dur = 1.0, tilt = 12, wave = "swing" }
+foot-right = { at = 0.5, dur = 1.0, tilt = -12, wave = "swing" }
+shin-right = { at = 0.75, dur = 0.5, tilt = 26 }
+arm-left = { at = 0, dur = 1.0, tilt = -8, wave = "swing" }
+forearm-left = { at = 0, dur = 0.5, tilt = -14 }
+arm-right = { at = 0, dur = 1.0, tilt = 8, wave = "swing" }
+forearm-right = { at = 0.5, dur = 0.5, tilt = -14 }
 
 # ---- the antenna: a graphite stalk and the blue tip, the robot's one signal color
 
@@ -88,7 +126,17 @@ color = "blue"
 at = [0, -110]
 size = 20
 
-# ---- arms and feet, behind the body
+# ---- arms and feet, behind the body: each arm a forearm and the upper arm over its round end, each leg its two
+# stems, which the body hides, and the foot
+
+[[shape]]
+id = "forearm-left-pill"
+in = "forearm-left"
+like = "tile"
+radius = 15
+color = "graphite"
+at = [-78, 34.5]
+size = [30, 51]
 
 [[shape]]
 id = "arm-left-pill"
@@ -96,8 +144,17 @@ in = "arm-left"
 like = "tile"
 radius = 15
 color = "graphite"
-at = [-78, 21]
-size = [30, 78]
+at = [-78, 10.5]
+size = [30, 57]
+
+[[shape]]
+id = "forearm-right-pill"
+in = "forearm-right"
+like = "tile"
+radius = 15
+color = "graphite"
+at = [78, 34.5]
+size = [30, 51]
 
 [[shape]]
 id = "arm-right-pill"
@@ -105,12 +162,30 @@ in = "arm-right"
 like = "tile"
 radius = 15
 color = "graphite"
-at = [78, 21]
-size = [30, 78]
+at = [78, 10.5]
+size = [30, 57]
 
 [[shape]]
-id = "foot-left"
+id = "shin-left-stem"
+in = "shin-left"
+like = "tile"
+radius = 7
+color = "graphite"
+at = [-30, 62]
+size = [14, 14]
+
+[[shape]]
+id = "thigh-left-stem"
 in = "leg-left"
+like = "tile"
+radius = 7
+color = "graphite"
+at = [-30, 51]
+size = [14, 36]
+
+[[shape]]
+id = "foot-left-piece"
+in = "foot-left"
 like = "tile"
 radius = 21
 color = "graphite"
@@ -118,8 +193,26 @@ at = [-30, 99]
 size = [48, 42]
 
 [[shape]]
-id = "foot-right"
+id = "shin-right-stem"
+in = "shin-right"
+like = "tile"
+radius = 7
+color = "graphite"
+at = [30, 62]
+size = [14, 14]
+
+[[shape]]
+id = "thigh-right-stem"
 in = "leg-right"
+like = "tile"
+radius = 7
+color = "graphite"
+at = [30, 51]
+size = [14, 36]
+
+[[shape]]
+id = "foot-right-piece"
+in = "foot-right"
 like = "tile"
 radius = 21
 color = "graphite"

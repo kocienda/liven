@@ -1,7 +1,7 @@
 # The flamingo in Neomod: a flamingo cut in enamel, in profile facing right, all in pink,
 # which a flamingo is. The wing over the back, the belly under it, told apart by the wing's hard shadow rather than
 # by a gap; an S of neck; a round head with a cream beak bent down and tipped in black; one leg standing and the
-# other folded at the knee. Its lit part is its eye: an amber lamp in a black ring, under a short black brow.
+# other folded at the knee, each leg a thigh and a shin, so `walk` plants the folded leg and folds it again. Its lit part is its eye: an amber lamp in a black ring, under a short black brow.
 #
 # Every number is in the prop's own 240 × 240 box centered on the origin, the same joints as the Default
 # flamingo's. The legs and the neck are drawn behind the body; the eye's ring and lamp are the eyes part, which
@@ -39,9 +39,18 @@ color = { stops = [[0, "#f2b33266"], [1, "#f2b33200"]], radial = true }
 [group.leg-near]
 joint = [0, 24]
 
+[group.shin-near]          # the knee, mid-leg
+joint = [0, 66]
+in = "leg-near"
+
 [group.leg-far]
 joint = [8, 24]
 tilt = -30
+
+[group.shin-far]           # written hanging straight; its rest `tilt` folds it up and forward
+joint = [8, 60]
+in = "leg-far"
+tilt = -118
 
 [group.head]
 joint = [30, -10]
@@ -68,13 +77,28 @@ head = { at = 0, dur = 0.7, tilt = 6, wave = "swing", count = 2 }
 [gesture.flap]
 wing = { at = 0, dur = 1.2, tilt = -18, wave = "swing", count = 3 }
 
+[gesture.walk]             # one stride the way it faces: the standing leg goes back planted and comes forward
+span = 1.2                 # with its knee bent, while the folded leg unfolds, plants and folds again
+leg-near = { at = 0, dur = 1.2, tilt = 12, wave = "swing" }
+shin-near = { at = 0.3, dur = 0.6, tilt = 40 }
+leg-far = { at = 0, dur = 1.2, tilt = -12, wave = "swing" }
+shin-far = { at = 0.3, dur = 0.6, tilt = 100 }
+
 # ---- the legs, behind the body
 
 [[shape]]
 id = "leg-far-piece"
 in = "leg-far"
 like = "part"
-d = "M 125 140 H 131 V 178 L 152 166 L 155 171 L 128 186 L 125 182 Z"
+d = "M 125 140 H 131 V 180 C 131 184 125 184 125 180 Z"
+radius = 2
+color = "pink"
+
+[[shape]]
+id = "shin-far-piece"
+in = "shin-far"
+like = "part"
+d = "M 125 180 C 125 176 131 176 131 180 V 205 H 139 V 210 H 119 V 205 H 125 Z"
 radius = 2
 color = "pink"
 
@@ -82,7 +106,15 @@ color = "pink"
 id = "leg-near-piece"
 in = "leg-near"
 like = "part"
-d = "M 117 140 H 123 V 224 H 136 V 230 H 110 V 224 H 117 Z"
+d = "M 117 140 H 123 V 186 C 123 190 117 190 117 186 Z"
+radius = 2
+color = "pink"
+
+[[shape]]
+id = "shin-near-piece"
+in = "shin-near"
+like = "part"
+d = "M 117 186 C 117 182 123 182 123 186 V 224 H 136 V 230 H 110 V 224 H 117 Z"
 radius = 2
 color = "pink"
 

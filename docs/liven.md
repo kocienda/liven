@@ -1405,9 +1405,13 @@ span = 0.6
 hand = { at = 0, dur = 0.6, tilt = 20, wave = "swing" }
 
 [gesture.walk]
-span = 0.8
-leg-left = { at = 0, dur = 0.8, tilt = 25, wave = "swing" }
-leg-right = { at = 0.4, dur = 0.8, tilt = 25, wave = "swing" }
+span = 0.8                    # one stride, two steps
+leg-left = { at = 0, dur = 0.8, tilt = 16, wave = "swing" }     # back planted, then forward
+foot-left = { at = 0, dur = 0.8, tilt = -16, wave = "swing" }   # the foot kept level
+shin-left = { at = 0.2, dur = 0.4, tilt = 40 }                  # the knee bends as the leg comes forward
+leg-right = { at = 0.4, dur = 0.8, tilt = 16, wave = "swing" }  # half a stride behind
+foot-right = { at = 0.4, dur = 0.8, tilt = -16, wave = "swing" }
+shin-right = { at = 0.6, dur = 0.4, tilt = 40 }
 
 # the scene
 [[shape]]
@@ -1691,11 +1695,20 @@ the same member drawn in another manner:
 
 | Kind | Parts | Slots and sockets | Poses | Gestures |
 |---|---|---|---|---|
-| Person | `head`, `eyes`, `brows`, `lids`, `mouth`, `arm-left`, `forearm-left`, `arm-right`, `forearm-right`, `leg-left`, `leg-right` | sockets `hand-left`, `hand-right` | `rest`, `wave`, `hips` | `blink`, `nod`, `wave`, `walk` |
+| Person | `head`, `eyes`, `brows`, `lids`, `mouth`, `arm-left`, `forearm-left`, `arm-right`, `forearm-right`, `leg-left`, `shin-left`, `foot-left`, `leg-right`, `shin-right`, `foot-right` | sockets `hand-left`, `hand-right` | `rest`, `wave`, `hips` | `blink`, `nod`, `wave`, `walk` |
 | Device | `base`, `keys`, `lid`, `case`, `back` | slot `screen` | `rest` (open), `closed` | `type` |
 | Container | `back`, `tab`, `flap` | slot `inside`, between the back and the flap | `rest` (shut), `open` | `take` |
 | Sign | `board`, `mark`, `stand` | slot `face`, on the board | `rest`, `lit` | `pulse`, `shake` |
-| Animal | `head`, `eyes`, `lids`, `mouth`, `ears`, `tail`, `wing`, `leg-near`, `leg-far` (two legs in profile), `leg-front-near`, `leg-front-far`, `leg-back-near`, `leg-back-far` (four) | — | `rest`, `alert` (head up, tail up) | `blink`, `nod`, `wag` (the tail), `flap` (the wing), `walk` |
+| Animal | `head`, `eyes`, `lids`, `mouth`, `ears`, `tail`, `wing`, `leg-near`, `leg-far` (two legs in profile), `leg-front-near`, `leg-front-far`, `leg-back-near`, `leg-back-far` (four), and a `shin-` for each leg (`shin-near`, `shin-front-near`) | — | `rest`, `alert` (head up, tail up) | `blink`, `nod`, `wag` (the tail), `flap` (the wing), `walk` |
+
+A limb bends wherever a real one does, each part inside the one above it. A
+person's arm is `arm-left` at the shoulder, `forearm-left` at the elbow and
+`hand-left` at the wrist; its leg is `leg-left` at the hip, `shin-left` at the
+knee and `foot-left` at the ankle, which holds the shoe. An animal's leg is
+its `leg-` at the hip and its `shin-` at the joint mid-leg, which holds the
+paw or the toes. `walk` is one stride: each leg goes back planted, its foot
+kept level, and comes forward with its knee bent, the other leg half a stride
+behind. A person steps toward the right and an animal the way it faces.
 
 `rest` is every member's picture as written. A member need not have every
 part of its kind's list, but a part it has takes its name from the list; a
@@ -1747,16 +1760,16 @@ names beside `rest`. Every member's `label` is its file's name.
 | `chip` | Sign | `board`, `mark` | — | `lit` | `pulse`, `shake` | — |
 | `laptop` | Device | `keys`, `lid`, *`content`* | `screen` | `closed` | `type` | `stand_in` |
 | `code` | Device | `case`, *`content`*, *`cursor`* | `screen` | — | `type`, `blink` | `stand_in` |
-| `kid` | Person | `head`, `eyes`, `arm-left`, `forearm-left`, `arm-right`, `forearm-right`, `leg-left`, `leg-right`, `hand-left`, `hand-right` | — | `wave`, `hips` | `blink`, `nod`, `wave`, `walk` | `shirt`, `skin` |
+| `kid` | Person | `head`, `eyes`, `arm-left`, `forearm-left`, `hand-left`, `arm-right`, `forearm-right`, `hand-right`, `leg-left`, `shin-left`, `foot-left`, `leg-right`, `shin-right`, `foot-right` | — | `wave`, `hips` | `blink`, `nod`, `wave`, `walk` | `shirt`, `skin` |
 | `neighbor` | Person | as `kid` | — | `wave`, `hips` | `blink`, `nod`, `wave`, `walk` | `sweater`, `skin` |
 | `lady` | Person | as `kid` | — | `wave`, `hips` | `blink`, `nod`, `wave`, `walk` | `dress`, `skin` |
 | `uncle` | Person | as `kid`, the cane in `hand-left` | — | `wave`, `hips` | `blink`, `nod`, `wave`, `walk` | `vest`, `skin` |
 | `dude` | Person | as `kid` | — | `wave`, `hips` | `blink`, `nod`, `wave`, `walk` | `jacket`, `skin` |
-| `robot` | Person | `head`, `eyes`, `arm-left`, `arm-right`, `leg-left`, `leg-right`, `hand-left`, `hand-right`, *`antenna`* | — | `wave` | `blink`, `nod`, `wave`, `walk` | — |
+| `robot` | Person | as `kid`, *`antenna`* | — | `wave` | `blink`, `nod`, `wave`, `walk` | — |
 | `face` | Person | `head`, `eyes` | — | — | `blink`, `nod` | `paint` |
-| `flamingo` | Animal | `head`, `eyes`, `wing`, `leg-near`, `leg-far` | — | `alert` | `blink`, `nod`, `flap` | — |
-| `rooster` | Animal | `head`, `eyes`, `wing`, `tail`, `leg-near`, `leg-far` | — | `alert` | `blink`, `nod`, `flap`, `walk` | — |
-| `dog` | Animal | `head`, `eyes`, `ears`, `tail`, `leg-front-near`, `leg-front-far`, `leg-back-near`, `leg-back-far` | — | `alert` | `blink`, `nod`, `wag`, `walk` | — |
+| `flamingo` | Animal | `head`, `eyes`, `wing`, `leg-near`, `shin-near`, `leg-far`, `shin-far` | — | `alert` | `blink`, `nod`, `flap`, `walk` | — |
+| `rooster` | Animal | `head`, `eyes`, `wing`, `tail`, `leg-near`, `shin-near`, `leg-far`, `shin-far` | — | `alert` | `blink`, `nod`, `flap`, `walk` | — |
+| `dog` | Animal | `head`, `eyes`, `ears`, `tail`, `leg-front-near`, `shin-front-near`, `leg-front-far`, `shin-front-far`, `leg-back-near`, `shin-back-near`, `leg-back-far`, `shin-back-far` | — | `alert` | `blink`, `nod`, `wag`, `walk` | — |
 | `cat` | Animal | `head`, `eyes`, `tail` | — | `alert` | `blink`, `nod`, `wag` | — |
 
 The rigs hold in `neomod` too, for all 22 names, so a scene that rigs a

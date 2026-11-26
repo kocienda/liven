@@ -147,6 +147,8 @@ A member that moves is rigged in its prop file: its parts, `[group.<name>]` each
 4. **A part seen hinged from the front is drawn foreshortened.** A lid or a flap that folds toward us is drawn with few lines running across the fold, so a two-number `scale` squashes it cleanly, or its outline is morphed by `d`.
 5. **The light edge is drawn per part**, before the part's first shape, so each part that carries one is drawn on what lies behind it, never flush with it: a raised forearm's edge lands on the shirt, which parts the two.
 6. **The full form is rigged; the small and mark forms rest.** A use drawn small keeps its parts' names, so a scene's gos and plays still name them, and moves nothing.
+7. **A limb bends wherever a real one does.** A person's arm is an upper arm at the shoulder, a forearm at the elbow and a hand at the wrist; its leg is a thigh at the hip, a shin at the knee and a foot at the ankle, the shoe the foot's. An animal's leg is a thigh at the hip and a shin at the joint mid-leg, which holds the paw or the toes. A member is never given a limb in one stiff piece.
+8. **`walk` is one stride.** A leg goes back planted with its foot level, and comes forward with its knee bent, the other leg half a stride behind. A person steps toward the right and an animal the way it faces; an arm that rests on a hip or holds a thing does not swing.
 
 ## What Tooled does not do
 
