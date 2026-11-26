@@ -96,6 +96,20 @@ final class SelectionTests: XCTestCase {
         XCTAssertEqual(s.scope, "group.cable")
     }
 
+    func testSelectAllTakesEverythingAtItsLevel() throws {
+        let layout = try chirp()
+        var s = Selection()
+        s.selectAll(in: layout)
+        XCTAssertEqual(Set(s.addresses), ["group.cable", "group.terminal", "shape[6]", "shape[13]"])
+        XCTAssertNil(s.scope)
+        // Inside a group, its children only.
+        s.doubleClick(x: alongTheDesk.x, y: alongTheDesk.y, in: layout)
+        s.selectAll(in: layout)
+        XCTAssertEqual(s.scope, "group.cable")
+        XCTAssertTrue(Set(s.addresses).isSuperset(of: ["shape[2]", "shape[3]"]))
+        XCTAssertFalse(s.addresses.contains("shape[6]"))
+    }
+
     func testOnlyWhatIsDrawnIsHit() throws {
         // At 0.2 s nothing of the terminal is drawn yet, so the MacBook's screen is what a click there takes.
         let url = package.appendingPathComponent("Examples/chirp.toml")

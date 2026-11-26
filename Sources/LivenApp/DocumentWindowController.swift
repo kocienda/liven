@@ -1177,6 +1177,24 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         }
     }
 
+    /// Edit ▸ Select All (⌘A) with the canvas or the timeline holding the keys: in point editing, every point of the
+    /// path; otherwise every thing drawn and unlocked at the level the selection is at, the group gone into or the
+    /// top. A text field holding the keys answers it first, selecting its own text.
+    override func selectAll(_ sender: Any?) {
+        if pen != nil { return }
+        if let target = editing {
+            chosen = Set(target.framed.enumerated().flatMap { s, sub in sub.indices.map { PointEditing.Ref(s, $0) } })
+            return showSelection()
+        }
+        guard let layout else { return }
+        pause()
+        tell(nil)
+        part = nil
+        selection.selectAll(in: layout)
+        showSelection()
+        window?.makeFirstResponder(canvas)
+    }
+
     private func escape() {
         // Escape ends the pen's path open.
         if pen != nil { return finishPen() }

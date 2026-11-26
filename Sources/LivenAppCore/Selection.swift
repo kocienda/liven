@@ -91,6 +91,18 @@ public struct Selection: Equatable {
         }
     }
 
+    /// Select All: every thing at this level that is drawn now and not locked, as a rectangle over the whole frame
+    /// would take, in draw order and each written thing once however many copies its `each` makes.
+    public mutating func selectAll(in layout: SceneLayout) {
+        var all: [SceneFile.Address] = []
+        for i in Self.candidates(scope: scope, in: layout) {
+            let item = layout.items[i]
+            guard item.drawn, !item.locked, let a = item.address, !all.contains(a) else { continue }
+            all.append(a)
+        }
+        addresses = all
+    }
+
     /// The selection against a new layout: what is no longer there is dropped, and a group gone into that is gone
     /// leaves the selection at the top level.
     public mutating func resolve(in layout: SceneLayout) {
