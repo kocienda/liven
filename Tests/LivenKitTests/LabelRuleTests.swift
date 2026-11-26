@@ -37,14 +37,14 @@ final class LabelRuleTests: XCTestCase {
         try "[label]\ncase = \"none\"\ncolor = \"#ff0000\"\n\n[[label.size]]\nheight = 96\ntype = 30\n"
             .write(to: styles.appendingPathComponent("plain.toml"), atomically: true, encoding: .utf8)
         let style = try Style.load(name: "plain", dir: styles, overrides: [:])
-        let label = Props.label("kid", drawn: 240, scale: 1, below: [], style: style, group: "g")
-        XCTAssertEqual(label["text"] as? String, "kid")
+        let label = Props.label("boy", drawn: 240, scale: 1, below: [], style: style, group: "g")
+        XCTAssertEqual(label["text"] as? String, "boy")
         XCTAssertEqual(label["color"] as? String, "#ff0000")
         XCTAssertEqual((label["size"] as? [Double])?.last, 30)
 
-        let text = "size = [400, 400]\nend = 1\n[style]\nname = \"plain\"\n[[shape]]\nprop = \"kid\"\nat = [200, 200]\nlabel = true\n"
+        let text = "size = [400, 400]\nend = 1\n[style]\nname = \"plain\"\n[[shape]]\nprop = \"boy\"\nat = [200, 200]\nlabel = true\n"
         let scene = try XCTUnwrap(try loadDrawing(text: text, at: scratch.appendingPathComponent("scene.liven"), styles: styles) as? Scene)
-        XCTAssertEqual(scene.actors.compactMap { ($0.shape as? Word)?.text }, ["kid"])
+        XCTAssertEqual(scene.actors.compactMap { ($0.shape as? Word)?.text }, ["boy"])
     }
 
     func testRefusals() {

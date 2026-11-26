@@ -51,7 +51,7 @@ final class BuiltInCastTests: XCTestCase {
         try write("size = [960, 540]\n[style]\nname = \"neomod\"\n", to: scene)
         try write(prop, to: project.appendingPathComponent("props/gear.toml"))
         let members = Cast.builtIns(besides: scene)
-        let ours = ["arrow", "cat", "chat", "check", "chip", "clock", "code", "cross", "document", "dog", "dude", "face", "flamingo", "folder", "heart", "kid", "lady", "laptop", "lock", "neighbor", "robot", "rocket", "rooster", "uncle"]
+        let ours = ["arrow", "boy", "cat", "chat", "check", "chip", "clock", "code", "cross", "document", "dog", "dude", "face", "flamingo", "folder", "gal", "gent", "girl", "grandma", "grandpa", "heart", "lady", "laptop", "lock", "neighbor-man", "neighbor-woman", "robot", "rocket", "rooster"]
         for name in ours {
             let member = try XCTUnwrap(members.first { $0.name == name }, name)
             XCTAssertEqual(StyleFolder.holding(member: member.file)?.name, "neomod", name)

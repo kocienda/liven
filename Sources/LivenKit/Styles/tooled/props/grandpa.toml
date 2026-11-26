@@ -1,5 +1,5 @@
 about = "a standing older man in the Tooled manner: bald with hair at the sides, spectacles and a moustache, a vest and bow tie, a cane in his left hand; rigged to wave, set his hands on his hips, nod, blink and walk, with sockets at his hands"
-label = "uncle"
+label = "grandpa"
 height = 450               # its own px that stand for the 240 px box every cast shares
 drawn = 240                # the height a use is drawn at when it gives no size
 lines = "scale"            # its lines follow the size it is drawn at

@@ -1,0 +1,522 @@
+about = "a standing woman in the Tooled manner: a round set of sun curls, a deadpan face with a smirk, a blouse with a round collar tucked into a skirt, bare legs, hands on hips; rigged to wave, nod, blink and walk, with sockets at her hands"
+label = "neighbor-woman"
+height = 450               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
+
+# The neighbor-man's pair, standing as he stands, both hands on her hips. A blouse in the member's paint with a round
+# cream collar and cream buttons, tucked into a cobalt skirt cut to the knee; bare legs and coal shoes; a round
+# hairdo of sun curls that stands out past the face. The head and its face are the one every Tooled person shares.
+#
+# Every number is written in the prop's own space, its 300 × 480 box centered on the origin, whatever part a shape
+# is in: a part stands at its joint, and the engine moves its shapes into it. An arm is written hanging straight
+# down; its rest `tilt`s set the hands on the hips.
+#
+# Rigged as every person in the cast is: each arm an upper arm, a forearm and a hand, each leg a thigh, a shin and
+# a foot, the head on its neck. A leg is a tube with round ends, the shin's round end over the thigh's at the knee
+# so a bend opens no gap; the thigh is all under the skirt, the knee just above its hem, and the skirt stands still
+# while the legs swing under it. The hips are at (±21, 84), the knees at (±21, 134), the ankles at (±21, 182), the
+# shoulders at (±56, -62), the elbows at (±56, 8), the hands' sockets at (±56, 74), the neck at (0, -88). `walk`
+# steps toward the right: a leg swings back planted and comes forward with its knee bent; the hands stay on the
+# hips.
+
+[params]
+blouse = "barn"
+skin = "skin"                # the face, neck, hands and bare legs: `skin`, `skin-gray` or `skin-yellow`; a
+                             # person's skin stands for its bare part
+
+[template.cut]             # an outline or a part: `color` paints it, "hide" leaves it bare
+kind = "path"
+box = [300, 480]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [300, 480]
+
+[template.fine]            # detail inside an outline, and the face's lines
+kind = "path"
+box = [300, 480]
+stroke = "line"
+stroke_width = "detail"
+fill = false
+cap = "round"
+at = [0, 0]
+size = [300, 480]
+
+[template.mark]            # one struck mark, repeated with `each` and set a little off with `rand`
+kind = "rect"
+radius = 2
+color = "line"
+shed_below = 120
+
+[template.sleeve]          # an arm in its sleeve: a wide cut line with the blouse down its middle, round at both ends
+kind = "line"
+stroke = "line"
+stroke_width = 32
+core_width = 20
+core = "$blouse"
+cap = "round"
+
+[template.leg-cut]         # a bare leg, a tube in two shapes so the knee shows no line at rest: the cut line of a
+kind = "line"              # thigh and of its shin first, round at both ends,
+stroke = "line"
+stroke_width = 27
+cap = "round"
+
+[template.leg]             # then the skin down the middle of each, over both cut lines
+kind = "line"
+stroke = "$skin"
+stroke_width = 17
+cap = "round"
+
+# ---- the parts
+
+[group.leg-left]           # the hips, under the skirt: each holds its thigh
+joint = [-21, 84]
+tilt = 4
+
+[group.shin-left]          # the knees, 50 down the thigh, just above the hem
+joint = [-21, 134]
+in = "leg-left"
+
+[group.foot-left]          # the ankles: each holds its shoe, turned back level
+joint = [-21, 182]
+in = "shin-left"
+tilt = -4
+
+[group.leg-right]
+joint = [21, 84]
+tilt = -4
+
+[group.shin-right]
+joint = [21, 134]
+in = "leg-right"
+
+[group.foot-right]
+joint = [21, 182]
+in = "shin-right"
+tilt = 4
+
+[group.arm-left]           # the shoulders
+joint = [-56, -62]
+tilt = 40
+
+[group.forearm-left]       # the elbows, 70 down the upper arm; the forearm turns back so the hand sits on the hip
+joint = [-56, 8]
+in = "arm-left"
+tilt = -68
+
+[group.hand-left]          # a socket: what the neighbor-woman holds stands here
+joint = [-56, 74]
+in = "forearm-left"
+
+[group.arm-right]
+joint = [56, -62]
+tilt = -40
+
+[group.forearm-right]
+joint = [56, 8]
+in = "arm-right"
+tilt = 68
+
+[group.hand-right]
+joint = [56, 74]
+in = "forearm-right"
+
+[group.head]               # the neck
+joint = [0, -88]
+
+[group.eyes]
+joint = [0, -88]
+in = "head"
+
+# ---- poses
+
+[pose.wave]
+arm-right = { tilt = -135 }
+forearm-right = { tilt = -45 }
+head = { tilt = -4 }
+mouth = { d = "M 134 130 Q 152 146 169 128" }
+
+[pose.hips]                # rest, restated, so a go to it from `wave` lands where the neighbor-woman stood
+arm-left = { tilt = 40 }
+forearm-left = { tilt = -68 }
+arm-right = { tilt = -40 }
+forearm-right = { tilt = 68 }
+head = { tilt = 0 }
+mouth = { d = "M 134 135 H 156 Q 165 135 169 126" }
+
+# ---- gestures
+
+[gesture.blink]
+eyes = { at = 0, dur = 0.16, fade = 1 }
+
+[gesture.nod]
+head = { at = 0, dur = 0.7, by = [0, 7], count = 2 }
+
+[gesture.wave]             # the forearm's swing, on the raised arm of `wave`
+forearm-right = { at = 0, dur = 1.4, tilt = 22, wave = "swing", count = 3 }
+
+[gesture.walk]             # one stride toward the right, two steps: each leg goes back planted, its foot kept
+span = 1.0                 # level, and comes forward with the knee bent; the right leg runs half a stride behind.
+leg-left = { at = 0, dur = 1.0, tilt = 14, wave = "swing" }        # The hands stay on the hips
+foot-left = { at = 0, dur = 1.0, tilt = -14, wave = "swing" }
+shin-left = { at = 0.25, dur = 0.5, tilt = 30 }
+leg-right = { at = 0.5, dur = 1.0, tilt = 14, wave = "swing" }
+foot-right = { at = 0.5, dur = 1.0, tilt = -14, wave = "swing" }
+shin-right = { at = 0.75, dur = 0.5, tilt = 30 }
+
+# ---- the curls, behind the head: a round hairdo that stands out past the face
+
+[[shape]]
+like = "cut"
+id = "curls"
+in = "head"
+d = "M 98 118 C 74 116 70 90 84 80 C 72 58 86 32 108 34 C 114 12 140 4 152 18 C 166 4 194 14 194 36 C 214 34 228 58 216 80 C 230 90 226 116 202 118 Z"
+color = "sun"
+edge = true
+
+[[shape]]                  # the curls' marks, struck in a ring about the head
+like = "mark"
+each = 8
+in = "head"
+at = ["= 62 * cos(150 + i * 34)", "= -172 + 56 * sin(150 + i * 34)"]
+tilt = "= 150 + i * 34 + (rand(i, 13) - 0.5) * 30"
+size = [3, 11]
+
+# ---- legs and shoes, behind the skirt: each thigh starts at its hip, high under the skirt, so a swing opens no
+# gap; each shin's round end overlaps its thigh's at the knee, the two cut lines under the two skins so the leg is
+# one tube however it bends, and the shoe covers the shin's round end
+
+[[shape]]
+like = "leg-cut"
+in = "shin-left"
+from = [-21, 134]
+to = [-21, 176]
+
+[[shape]]
+like = "leg-cut"
+in = "leg-left"
+from = [-21, 84]
+to = [-21, 134]
+
+[[shape]]
+like = "leg"
+id = "leg-left-skin"
+in = "leg-left"
+from = [-21, 84]
+to = [-21, 134]
+
+[[shape]]
+like = "leg"
+id = "shin-left-skin"
+in = "shin-left"
+from = [-21, 134]
+to = [-21, 176]
+
+[[shape]]
+like = "cut"
+id = "shoe-left"
+in = "foot-left"
+d = "M 110 422 H 144 V 440 H 102 Q 102 426 110 422 Z"
+color = "coal"
+stroke_width = 5
+edge = true
+
+[[shape]]
+like = "leg-cut"
+in = "shin-right"
+from = [21, 134]
+to = [21, 176]
+
+[[shape]]
+like = "leg-cut"
+in = "leg-right"
+from = [21, 84]
+to = [21, 134]
+
+[[shape]]
+like = "leg"
+id = "leg-right-skin"
+in = "leg-right"
+from = [21, 84]
+to = [21, 134]
+
+[[shape]]
+like = "leg"
+id = "shin-right-skin"
+in = "shin-right"
+from = [21, 134]
+to = [21, 176]
+
+[[shape]]
+like = "cut"
+id = "shoe-right"
+in = "foot-right"
+d = "M 190 422 H 156 V 440 H 198 Q 198 426 190 422 Z"
+color = "coal"
+stroke_width = 5
+edge = true
+
+# ---- the upper arms, behind the blouse, so the shoulder's turn is hidden under it
+
+[[shape]]
+like = "sleeve"
+id = "sleeve-left"
+in = "arm-left"
+from = [-56, -62]
+to = [-56, 8]
+edge = true
+
+[[shape]]
+like = "sleeve"
+id = "sleeve-right"
+in = "arm-right"
+from = [56, -62]
+to = [56, 8]
+edge = true
+
+# ---- neck, the blouse, its collar and buttons, the skirt it is tucked into
+
+[[shape]]
+like = "cut"
+id = "neck"
+d = "M 136 140 H 164 V 176 H 136 Z"
+color = "$skin"
+stroke_width = 5
+
+[[shape]]
+like = "cut"
+id = "blouse"
+d = "M 108 164 H 192 C 208 164 216 174 216 188 L 206 290 H 94 L 84 188 C 84 174 92 164 108 164 Z"
+color = "$blouse"
+edge = true
+
+[[shape]]                  # the round collar, two flaps
+like = "cut"
+id = "collar"
+d = "M 122 162 C 118 184 140 192 150 176 C 160 192 182 184 178 162 Z"
+color = "cream"
+stroke_width = "detail"
+
+[[shape]]                  # the buttons
+kind = "disc"
+each = 3
+color = "cream"
+stroke = "line"
+stroke_width = 3
+at = [0, "= -36 + i * 24"]
+size = 10
+
+[[shape]]
+like = "cut"
+id = "skirt"
+d = "M 96 276 H 204 L 226 380 H 74 Z"
+color = "cobalt"
+edge = true
+
+[[shape]]                  # its waistband and its pleats
+like = "fine"
+d = "M 97 290 H 203 M 124 304 L 116 374 M 150 304 V 374 M 176 304 L 184 374"
+stroke = "cream"
+shed_below = 120
+
+# ---- the forearms in their sleeves and the hands, in front of the blouse; each forearm's round end overlaps its
+# upper arm's at the elbow
+
+[[shape]]
+like = "sleeve"
+id = "forearm-left-sleeve"
+in = "forearm-left"
+from = [-56, 8]
+to = [-56, 60]
+edge = true
+
+[[shape]]
+kind = "disc"
+id = "palm-left"
+in = "hand-left"
+at = [-56, 74]
+size = 28
+color = "$skin"
+stroke = "line"
+stroke_width = 5
+
+[[shape]]
+like = "sleeve"
+id = "forearm-right-sleeve"
+in = "forearm-right"
+from = [56, 8]
+to = [56, 60]
+edge = true
+
+[[shape]]
+kind = "disc"
+id = "palm-right"
+in = "hand-right"
+at = [56, 74]
+size = 28
+color = "$skin"
+stroke = "line"
+stroke_width = 5
+
+# ---- head, and the curls over the brow
+
+[[shape]]
+like = "cut"
+id = "face"
+in = "head"
+d = "M 102 60 C 102 20 198 20 198 60 V 104 C 198 134 172 152 150 152 C 128 152 102 134 102 104 Z"
+color = "$skin"
+
+[[shape]]
+like = "cut"
+id = "fringe"
+in = "head"
+d = "M 100 82 C 92 52 110 28 130 34 C 138 22 162 22 170 34 C 190 28 208 52 200 82 C 194 72 184 68 176 72 C 170 62 160 60 150 66 C 140 60 130 62 124 72 C 116 68 106 72 100 82 Z"
+color = "sun"
+
+[[shape]]                  # the eyes, which `blink` closes
+kind = "disc"
+each = 2
+in = "eyes"
+color = "line"
+at = ["= -19 + i * 40", -139]
+size = 7
+
+# ---- the face's lines, one path each so a pose morphs them: lidded eyes, one brow up, a mouth turned at one end
+
+[[shape]]
+like = "fine"
+id = "lids"
+in = "head"
+d = "M 120 96 H 141 M 161 96 H 182"
+
+[[shape]]
+like = "fine"
+id = "brows"
+in = "head"
+d = "M 118 86 L 140 86 M 160 82 L 184 79"
+
+[[shape]]
+like = "fine"
+id = "nose"
+in = "head"
+d = "M 150 98 L 145 118 H 155"
+
+[[shape]]
+like = "fine"
+id = "mouth"
+in = "head"
+d = "M 134 135 H 156 Q 165 135 169 126"
+
+[template.small-cut]       # the small form's outline or part, in its 48 px box
+kind = "path"
+box = [48, 48]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [48, 48]
+
+[template.mark-cut]        # the mark form's, in its 24 px box
+kind = "path"
+box = [24, 24]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [24, 24]
+
+[form.small]               # for a use under 80 px: a large head in its curls, the blouse with its elbows over the skirt, dot eyes and a flat mouth
+height = 51.9
+under = 80
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 19 40 H 22.5 V 46 H 19 Z M 25.5 40 H 29 V 46 H 25.5 Z"
+color = "$skin"
+stroke_width = "detail"
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 17.5 44 H 23 V 46.5 H 17.5 Z M 25 44 H 30.5 V 46.5 H 25 Z"
+color = "coal"
+stroke_width = "detail"
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 18 22 H 30 L 34 24 L 39.5 30 L 34 36 L 31 34 H 17 L 14 36 L 8.5 30 L 14 24 Z"
+color = "$blouse"
+edge = true
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 17.5 32 H 30.5 L 34 42 H 14 Z"
+color = "cobalt"
+edge = true
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 14.5 15.5 C 10.5 14 10.5 9.5 13 8 C 12.5 3.5 16.5 1 19.5 2 C 21.5 0.5 26.5 0.5 28.5 2 C 31.5 1 35.5 3.5 35 8 C 37.5 9.5 37.5 14 33.5 15.5 Z"
+color = "sun"
+edge = true
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 16 8 C 16 2 32 2 32 8 V 13 C 32 18 28 21 24 21 C 20 21 16 18 16 13 Z"
+color = "$skin"
+edge = true
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 15.5 10 C 15 5 18 2.5 21 3.5 C 22.5 2 25.5 2 27 3.5 C 30 2.5 33 5 32.5 10 C 31 8.5 29.5 8 28 8.5 C 26.5 7 21.5 7 20 8.5 C 18.5 8 17 8.5 15.5 10 Z"
+color = "sun"
+stroke_width = "detail"
+
+[[form.small.shape]]
+kind = "disc"
+each = 2
+color = "line"
+at = ["= -3.2 + i * 6.4", -11]
+size = 2.6
+
+[[form.small.shape]]
+like = "small-cut"
+fill = false
+stroke_width = 1
+cap = "round"
+d = "M 21.5 17 H 26.5"
+
+[form.mark]                # for a use under 32 px: a bust, which keeps the curls and the eyes
+height = 25.9
+under = 32
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 6 14 C 3 13 3 9.5 4.5 8.5 C 4 4.5 7 2 9.5 2.5 C 10.5 1 13.5 1 14.5 2.5 C 17 2 20 4.5 19.5 8.5 C 21 9.5 21 13 18 14 Z"
+color = "sun"
+edge = true
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 3 23 V 20 C 3 17 6 15.5 9 15.5 H 15 C 18 15.5 21 17 21 20 V 23 Z"
+color = "$blouse"
+edge = true
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 7 6 C 7 1.5 17 1.5 17 6 V 10 C 17 13.5 14.5 16 12 16 C 9.5 16 7 13.5 7 10 Z"
+color = "$skin"
+edge = true
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 6.5 6.5 C 6.5 3 8.5 1.5 10.5 2.5 C 11.5 1.5 12.5 1.5 13.5 2.5 C 15.5 1.5 17.5 3 17.5 6.5 C 16 5.5 14 5 12 5.5 C 10 5 8 5.5 6.5 6.5 Z"
+color = "sun"
+stroke_width = "detail"
+
+[[form.mark.shape]]
+kind = "disc"
+each = 2
+color = "line"
+at = ["= -2.2 + i * 4.4", -2]
+size = 2

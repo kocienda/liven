@@ -59,6 +59,24 @@ final class SharingTests: XCTestCase {
         XCTAssertFalse(shown["box"]?.contains("point") ?? true)
     }
 
+    /// A color param is chosen from a pop-up: a skin from the three skins, any other color from the style's roles less
+    /// the skins and the dark tones. A param whose default is no color is typed.
+    func testAColorParamIsChosenFromTheStylesColorsAndASkinFromTheSkins() throws {
+        for name in ["default", "tooled", "neomod"] {
+            let style = try Style.load(name: name, dir: nil, overrides: [:])
+            let param = { (n: String, d: String) in Params.Param(name: n, fallback: d) }
+            XCTAssertEqual(Params.colors(for: param("skin", "skin"), in: style), ["skin", "skin-yellow", "skin-gray"], name)
+            XCTAssertEqual(Params.colors(for: param("face", "skin-gray"), in: style), Params.skins, name)
+            let jacket = try XCTUnwrap(Params.colors(for: param("jacket", "red"), in: style), name)
+            XCTAssertTrue(jacket.contains("red") && jacket.contains("yellow"), name)
+            XCTAssertFalse(jacket.contains { Params.skins.contains($0) || $0.hasSuffix("-dark") }, name)
+            XCTAssertNotNil(Params.colors(for: param("paint", "#ff8800"), in: style), name)
+            XCTAssertNil(Params.colors(for: param("title", "Hello"), in: style), name)
+            XCTAssertNil(Params.colors(for: param("count", "3"), in: style), name)
+        }
+        XCTAssertNil(Params.colors(for: Params.Param(name: "skin", fallback: "skin"), in: nil))
+    }
+
     func testAParamIsWrittenAsANumberWhenItReadsAsOne() throws {
         XCTAssertEqual(Params.value("12") as? Int, 12)
         XCTAssertEqual(Params.value(" 2.5 ") as? Double, 2.5)

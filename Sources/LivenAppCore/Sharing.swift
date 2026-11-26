@@ -15,6 +15,11 @@ public enum Params {
     public struct Param: Equatable {
         public let name: String
         public let fallback: String
+
+        public init(name: String, fallback: String) {
+            self.name = name
+            self.fallback = fallback
+        }
     }
 
     /// The prop a use is of; nil for a thing that is no prop's use.
@@ -43,6 +48,22 @@ public enum Params {
     public static func declared(in prop: SceneFile) -> [Param] {
         let params = (prop.value(at: "params") as? [String: Any]) ?? [:]
         return params.keys.sorted().map { Param(name: $0, fallback: text(params[$0])) }
+    }
+
+    /// The roles a person's skin is chosen from, in the order a pop-up lists them; every style lays them under its own.
+    public static let skins = ["skin", "skin-yellow", "skin-gray"]
+
+    /// The colors a param is chosen from in a pop-up, or nil for a param that is not a color and is typed. A param is
+    /// a color when its default is a role of `style`'s palette or a hex color. A skin param, named `skin` or with a
+    /// skin role for its default, is chosen from the skins alone; any other color from the palette's roles less the
+    /// skins and the `-dark` tones. Either pop-up also has Custom…, which writes any color as hex.
+    public static func colors(for param: Param, in style: Style?) -> [String]? {
+        guard let style else { return nil }
+        let roles = ColorText.roles(in: style)
+        let fallback = param.fallback
+        guard ColorText.isHex(fallback) || roles.contains(fallback) else { return nil }
+        if param.name == "skin" || skins.contains(fallback) { return skins.filter(roles.contains) }
+        return roles.filter { !skins.contains($0) }
     }
 
     static func text(_ value: Any?) -> String {

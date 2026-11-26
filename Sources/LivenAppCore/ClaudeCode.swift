@@ -357,7 +357,7 @@ public enum ClaudeCode {
 
     /// The members a prop is written from: three whole, an object, a person and an animal, then the names of the
     /// rest.
-    public static let examples = ["folder", "kid", "cat"]
+    public static let examples = ["folder", "boy", "cat"]
 
     /// `examples` as a prop's assistant is given them, each member's text whole, from the cast of `manner`'s folder
     /// (the fallback cast with none), skipping one the cast lacks, then the rest of that cast by name.
@@ -373,7 +373,7 @@ public enum ClaudeCode {
         }
         let lead: String
         if held == examples {
-            lead = "Three of the built-in members, whole: an object, `folder`; a person, `kid`; and an animal, `cat`. Write a prop as they are written." + (names.isEmpty ? "" : " The rest are drawn the same way: \(rest).")
+            lead = "Three of the built-in members, whole: an object, `folder`; a person, `boy`; and an animal, `cat`. Write a prop as they are written." + (names.isEmpty ? "" : " The rest are drawn the same way: \(rest).")
         } else if held.isEmpty {
             lead = "The built-in members, each written as a prop is written: \(rest)."
         } else {

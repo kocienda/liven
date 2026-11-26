@@ -31,6 +31,13 @@ final class MannerInstructionsTests: XCTestCase {
 
     /// The sentences that were rewritten on purpose, each as it reads now and as the goldens hold it.
     let rewritten = [
+        // The cast became five men and five women: the kid became the boy, the person shown whole, the uncle the
+        // grandpa and the neighbor the neighbor man, and the girl, the gal, the gent, the grandma and the neighbor
+        // woman joined.
+        ("a person, `boy`; and an animal", "a person, `kid`; and an animal"),
+        ("\n\n## `boy`\n\n", "\n\n## `kid`\n\n"),
+        ("The rest are drawn the same way: `arrow`, `check`, `chip`, `clock`, `code`, `cross`, `document`, `dog`, `dude`, `face`, `flamingo`, `gal`, `gent`, `girl`, `grandma`, `grandpa`, `heart`, `lady`, `laptop`, `lock`, `neighbor-man`, `neighbor-woman`, `robot`, `rooster`.",
+         "The rest are drawn the same way: `arrow`, `check`, `chip`, `clock`, `code`, `cross`, `document`, `dog`, `dude`, `face`, `flamingo`, `heart`, `lady`, `laptop`, `lock`, `neighbor`, `robot`, `rooster`, `uncle`."),
         ("Draw in the scene's manner, the look its style gives everything on screen. This scene is in Tooled, whose rules are given after the reference: follow them, ",
          "Draw in the scene's manner, the look its style gives everything on screen. A scene in `tooled` or `tooled-night` is in Tooled, Liven's drawing manner, whose rules are given after the reference: follow them, "),
         ("each style sets its type in the face its `[type]` names, which `liven style <name>` prints",
@@ -179,9 +186,9 @@ final class MannerInstructionsTests: XCTestCase {
         XCTAssertTrue(told.contains("# Default, the drawing manner\n\n" + Reference.manner(resolved.manner.text)))
         XCTAssertTrue(told.contains("--style default --size <px>"))
         let members = ClaudeCode.members(resolved.manner)
-        XCTAssertTrue(members.contains("Three of the built-in members, whole: an object, `folder`; a person, `kid`; and an animal, `cat`."))
+        XCTAssertTrue(members.contains("Three of the built-in members, whole: an object, `folder`; a person, `boy`; and an animal, `cat`."))
         XCTAssertTrue(members.contains("## `folder`\n\n```toml\nabout = \"a folder in the Default manner: "))
-        XCTAssertTrue(members.contains("## `kid`\n\n```toml\nabout = \"a standing child in the Default manner: "))
+        XCTAssertTrue(members.contains("## `boy`\n\n```toml\nabout = \"a standing boy in the Default manner: "))
         XCTAssertTrue(members.contains("## `cat`\n\n```toml\nabout = \"a cat in the Default manner: "))
     }
 
@@ -197,11 +204,11 @@ final class MannerInstructionsTests: XCTestCase {
         XCTAssertTrue(told.contains("# Neomod, the drawing manner\n\n" + Reference.manner(resolved.manner.text)))
         XCTAssertTrue(told.contains("--style neomod --size <px>"))
         XCTAssertFalse(Reference.manner(resolved.manner.text).contains("## Known gaps in the engine"))
-        // Its prop is written from its own members: the folder, the kid and the cat whole, as Neomod draws them, the rest by name.
+        // Its prop is written from its own members: the folder, the boy and the cat whole, as Neomod draws them, the rest by name.
         let members = ClaudeCode.members(resolved.manner)
-        XCTAssertTrue(members.contains("Three of the built-in members, whole: an object, `folder`; a person, `kid`; and an animal, `cat`."))
+        XCTAssertTrue(members.contains("Three of the built-in members, whole: an object, `folder`; a person, `boy`; and an animal, `cat`."))
         XCTAssertTrue(members.contains("## `folder`\n\n```toml\n# A folder in the neomod manner"))
-        XCTAssertTrue(members.contains("## `kid`\n\n```toml\n# The kid in Neomod"))
+        XCTAssertTrue(members.contains("## `boy`\n\n```toml\n# The boy in Neomod"))
         XCTAssertTrue(members.contains("## `cat`\n\n```toml\n# The cat in Neomod"))
         XCTAssertTrue(members.contains("`robot`"))
         XCTAssertTrue(members.contains("`dude`"))

@@ -409,12 +409,12 @@ over a carried one.
 **Its cast.** A use's prop is looked for in `props/` beside the scene,
 then in the `props/` of the folder the scene's style comes from, then in
 the cast the engine falls back to: `default`'s, then `tooled`'s, the first
-that has the name. Both carry the same 22 built-in members, so a scene in a
+that has the name. Both carry the same 27 built-in members, so a scene in a
 style with no cast of its own draws Default's, and a scene in `tooled`
 draws Tooled's from its own folder; a style folder's own member
 of a name is drawn in its place, and switching the scene's style switches
-the cast it draws from. `neomod/` has a cast of its own, twenty-five members:
-all 22 names, rigged as the 22 are, and three of its own (`chat`, `gear`,
+the cast it draws from. `neomod/` has a cast of its own, thirty members:
+all 27 names, rigged as the 27 are, and three of its own (`chat`, `gear`,
 `rocket`), which a scene in `neomod` draws in place of the chain's of those
 names; it is not in the chain, so no other style draws them, and a scene in
 `neomod` draws none of the built-in names from the chain. Shared is not read by the engine: a member of
@@ -1474,8 +1474,11 @@ cast is, `default`'s first in the fallback chain, drawn in the Default
 manner (`docs/default.md`) and the Tooled manner (`docs/tooled.md`) with
 the same names ("The built-in cast's contract", below):
 everyday things (`document`, `folder`, `clock`, `lock`), people
-(`neighbor`, `lady`, `uncle`, `kid`, `dude`, each taking its skin through a
-`skin` param), animals (`rooster`, `dog`, `cat`,
+in five pairs of a man and a woman (the kids `boy` and `girl`, the young
+`dude` and `gal`, the adults `gent` and `lady`, the elders `grandpa` and
+`grandma`, and the neighbors `neighbor-man` and `neighbor-woman`, each wearing
+one color through its clothes' param and taking its skin through a `skin`
+param), animals (`rooster`, `dog`, `cat`,
 `flamingo`), tech (`laptop`, `code`, `robot`, `chip`) and glyphs (`arrow`,
 `check`, `cross`, `heart`, `face`, each taking its paint through a `paint`
 param). A scene uses one as it uses any prop, `prop = "clock"`, with no
@@ -1785,19 +1788,24 @@ names beside `rest`. Every member's `label` is its file's name.
 | `chip` | Sign | `board`, `mark` | — | `lit` | `pulse`, `shake` | — |
 | `laptop` | Device | `keys`, `lid`, *`content`* | `screen` | `closed` | `type` | `stand_in` |
 | `code` | Device | `case`, *`content`*, *`cursor`* | `screen` | — | `type`, `blink` | `stand_in` |
-| `kid` | Person | `head`, `eyes`, `arm-left`, `forearm-left`, `hand-left`, `arm-right`, `forearm-right`, `hand-right`, `leg-left`, `shin-left`, `foot-left`, `leg-right`, `shin-right`, `foot-right` | — | `wave`, `hips` | `blink`, `nod`, `wave`, `walk` | `shirt`, `skin` |
-| `neighbor` | Person | as `kid` | — | `wave`, `hips` | `blink`, `nod`, `wave`, `walk` | `sweater`, `skin` |
-| `lady` | Person | as `kid` | — | `wave`, `hips` | `blink`, `nod`, `wave`, `walk` | `dress`, `skin` |
-| `uncle` | Person | as `kid`, the cane in `hand-left` | — | `wave`, `hips` | `blink`, `nod`, `wave`, `walk` | `vest`, `skin` |
-| `dude` | Person | as `kid` | — | `wave`, `hips` | `blink`, `nod`, `wave`, `walk` | `jacket`, `skin` |
-| `robot` | Person | as `kid`, *`antenna`* | — | `wave` | `blink`, `nod`, `wave`, `walk` | — |
+| `boy` | Person | `head`, `eyes`, `arm-left`, `forearm-left`, `hand-left`, `arm-right`, `forearm-right`, `hand-right`, `leg-left`, `shin-left`, `foot-left`, `leg-right`, `shin-right`, `foot-right` | — | `wave`, `hips` | `blink`, `nod`, `wave`, `walk` | `shirt`, `skin` |
+| `girl` | Person | as `boy` | — | `wave`, `hips` | `blink`, `nod`, `wave`, `walk` | `dress`, `skin` |
+| `dude` | Person | as `boy` | — | `wave`, `hips` | `blink`, `nod`, `wave`, `walk` | `jacket`, `skin` |
+| `gal` | Person | as `boy` | — | `wave`, `hips` | `blink`, `nod`, `wave`, `walk` | `top`, `skin` |
+| `gent` | Person | as `boy` | — | `wave`, `hips` | `blink`, `nod`, `wave`, `walk` | `shirt`, `skin` |
+| `lady` | Person | as `boy` | — | `wave`, `hips` | `blink`, `nod`, `wave`, `walk` | `dress`, `skin` |
+| `grandpa` | Person | as `boy`, the cane in `hand-left` | — | `wave`, `hips` | `blink`, `nod`, `wave`, `walk` | `vest`, `skin` |
+| `grandma` | Person | as `boy` | — | `wave`, `hips` | `blink`, `nod`, `wave`, `walk` | `cardigan`, `skin` |
+| `neighbor-man` | Person | as `boy` | — | `wave`, `hips` | `blink`, `nod`, `wave`, `walk` | `sweater`, `skin` |
+| `neighbor-woman` | Person | as `boy` | — | `wave`, `hips` | `blink`, `nod`, `wave`, `walk` | `blouse`, `skin` |
+| `robot` | Person | as `boy`, *`antenna`* | — | `wave` | `blink`, `nod`, `wave`, `walk` | — |
 | `face` | Person | `head`, `eyes` | — | — | `blink`, `nod` | `paint` |
 | `flamingo` | Animal | `head`, `eyes`, `wing`, `leg-near`, `shin-near`, `leg-far`, `shin-far` | — | `alert` | `blink`, `nod`, `flap`, `walk` | — |
 | `rooster` | Animal | `head`, `eyes`, `wing`, `tail`, `leg-near`, `shin-near`, `leg-far`, `shin-far` | — | `alert` | `blink`, `nod`, `flap`, `walk` | — |
 | `dog` | Animal | `head`, `eyes`, `ears`, `tail`, `leg-front-near`, `shin-front-near`, `leg-front-far`, `shin-front-far`, `leg-back-near`, `shin-back-near`, `leg-back-far`, `shin-back-far` | — | `alert` | `blink`, `nod`, `wag`, `walk` | — |
 | `cat` | Animal | `head`, `eyes`, `tail` | — | `alert` | `blink`, `nod`, `wag` | — |
 
-The rigs hold in `neomod` too, for all 22 names, so a scene that rigs a
+The rigs hold in `neomod` too, for all 27 names, so a scene that rigs a
 member plays the same in all three styles.
 
 A person's `skin` param names the role its face, ears, neck, hands and any bare
@@ -3604,17 +3612,21 @@ or as stills.
 open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json scene from the Finder
 ```
 
-- **A new scene.** File, "New…" (⌘N) asks for a size and a place to
-  save: the standard video sizes (4K UHD, HD, 720p, their vertical forms and
-  square), each with its half width beside it, so two half-width scenes stand
-  side by side in the full one, or a custom width and height. It writes a `.liven` file
-  holding `size` and `fps` and opens it on an empty canvas; the size it starts
-  on and the rate it writes are Settings' New scenes, Vertical HD at 30 fps
-  until they are changed. It writes `[style] name` too, the look Settings'
+- **A new scene.** File, "New" (⌘N) opens an untitled scene at once, asking
+  nothing: a `.liven` file holding `size` and `fps` on an empty canvas, the
+  size and rate Settings' New scenes give, Vertical HD at 30 fps until they
+  are changed. Until it is saved it is kept in
+  `~/Library/Application Support/Liven/Drafts/`, every edit written there as
+  usual; File, "Save…" (⌘S), or the question closing it or quitting asks,
+  copies it where the panel says with what is beside it and goes on there,
+  and closing it unsaved removes it. It writes `[style] name` too, the look Settings'
   New scenes names, `default` until that is changed; a template that names no
   style is copied with `tug` written, so it keeps the look it was made in.
-  Format, "Canvas Size…" sets `size` on an open scene;
-  the shapes stay where they are written.
+  Format, "Canvas Size…" sets `size` on an open scene, from the standard
+  video sizes (4K UHD, HD, 720p, their vertical forms and square), each with
+  its half width beside it, so two half-width scenes stand side by side in
+  the full one, or a custom width and height; the shapes stay where they are
+  written.
 - **The toolbar.** Along the window's title bar, as Keynote's: at the left
   the sidebar toggle and Play (Pause while playing); in the middle Insert's
   items, Shape (a pull-down of the kinds with their symbols), Path (the
@@ -3909,8 +3921,15 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     `fit`), and its note; its acts are under Acts.
   - *A prop's use:* the prop's name and a field for each param its file
     declares, the prop's default grayed in it; what is typed is written in
-    `with` as a number when it reads as one and as a string otherwise. Then
-    Position and note, as for a group.
+    `with` as a number when it reads as one and as a string otherwise. A
+    param whose default is a color, a role of the style's palette or a hex,
+    is a pop-up in place of a field, each color with its swatch: a skin
+    param (named `skin`, or a skin role its default) offers the three skins,
+    `skin`, `skin-yellow` and `skin-gray`, and any other color the palette's
+    roles less the skins and the `-dark` tones. Custom… opens the color panel
+    and writes any color as hex, and Default, shown while the use gives its
+    own, takes it out of `with`. A prop's window chooses a color param's
+    default from the same pop-up. Then Position and note, as for a group.
   - *Several things:* how many, the fields they all have, and the Position,
     Size and Rotate numbers they all hold; Acts asks for one thing. A field whose values differ says
     "Multiple", and a value set is set on every one, as one edit. While any
@@ -4339,8 +4358,8 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   pop-up makes, and leaves the scene's own `[style]` overrides. A style in
   the styles folder is named by its bare name, any other by its path.
 - **Templates.** A template is an ordinary scene in the library's
-  `templates/`. File, "New from Template…" (⇧⌘N), asks which template and
-  where to save, copies it there with
+  `templates/`. File, "New from Template…" (⇧⌘N), asks which template,
+  copies it into an untitled scene, saved as New's is, with
   the props it uses and their pictures in `props/` beside it and the
   pictures the template itself names, and opens it. File, "Save as
   Template…" copies the open scene into `templates/` under a name, its
@@ -4676,7 +4695,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
     that look whatever the Mac is set to); the library folder, as a pop-up
     showing the folder with
     Choose…, Reveal in Finder and No Library; and New scenes, the canvas
-    size, frame rate and look File, "New…" starts on; and Presets, the
+    size, frame rate and look File, "New" starts on; and Presets, the
     preset folders added, each with Install or Remove (and Forget), and
     Add Preset….
   - *Timeline:* the ruler's units, the onion skin's frames each side and the

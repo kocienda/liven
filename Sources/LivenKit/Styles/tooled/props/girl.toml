@@ -1,21 +1,25 @@
-about = "a standing child in the Tooled manner: a sun cowlick, freckles, a deadpan face with a smirk, a striped shirt and shorts, arms at its sides; rigged to wave, set its hands on its hips, nod, blink and walk, with sockets at its hands"
-label = "kid"
+about = "a standing girl in the Tooled manner: walnut pigtails from a center part, a deadpan face with a smirk, a short-sleeved dress to the knee, bare legs, socks and shoes, arms at her sides; rigged to wave, set her hands on her hips, nod, blink and walk, with sockets at her hands"
+label = "girl"
 height = 524               # its own px that stand for the 240 px box every cast shares
 drawn = 240                # the height a use is drawn at when it gives no size
 lines = "scale"            # its lines follow the size it is drawn at
 
+# The boy's pair: his size and build, his joints and his rig. Walnut pigtails tied in `barn` from a part down the
+# middle; a dress in the member's paint, fitted at the bodice and flared to a hem just above the knee; bare legs,
+# cream socks and barn shoes. The head and its face are the one every Tooled person shares.
+#
 # Every number is written in the prop's own space, its 300 × 480 box centered on the origin, whatever part a shape
 # is in: a part stands at its joint, and the engine moves its shapes into it.
 #
 # Rigged as every person in the cast is: each arm an upper arm, a forearm and a hand, each leg a thigh, a shin and
 # a foot, the head on its neck. A leg is a tube as an arm is, the shin's round end over the thigh's at the knee so
-# a bend opens no gap, and the thigh's round top about the hip itself, under the shorts, so a swing never shows it.
+# a bend opens no gap, and the thigh all under the dress. The dress stands still while the legs swing under it.
 # The hips are at (±32, 60), the knees at (±32, 128), the ankles at (±32, 178), the shoulders at (±56, -62), the
 # elbows at (±56, -12), the hands' sockets at (±56, 38), the neck at (0, -88). `walk` steps toward the right: a leg
 # swings back planted and comes forward with its knee bent.
 
 [params]
-shirt = "barn"
+dress = "peony"
 skin = "skin"                # the face, ears, neck, hands, forearms' cores and bare legs: `skin`, `skin-gray` or
                              # `skin-yellow`; a person's skin stands for its bare part
 
@@ -37,6 +41,12 @@ cap = "round"
 at = [0, 0]
 size = [300, 480]
 
+[template.mark]                # one struck mark, repeated with `each` and set a little off with `rand`
+kind = "rect"
+radius = 2
+color = "line"
+shed_below = 120
+
 [template.tube]                # a limb: a wide cut line with paint down its middle, round at both ends
 kind = "line"
 stroke = "line"
@@ -47,21 +57,21 @@ cap = "round"
 [template.leg-cut]             # a bare leg, a tube in two shapes so the knee shows no line at rest: the cut line
 kind = "line"                  # of a thigh and of its shin first, round at both ends,
 stroke = "line"
-stroke_width = 33
+stroke_width = 31
 cap = "round"
 
 [template.leg]                 # then the skin down the middle of each, over both cut lines
 kind = "line"
 stroke = "$skin"
-stroke_width = 23
+stroke_width = 21
 cap = "round"
 
 # ---- the parts
 
-[group.leg-left]               # the hips: each holds its thigh
+[group.leg-left]               # the hips, under the dress: each holds its thigh
 joint = [-32, 60]
 
-[group.shin-left]              # the knees, 68 down the thigh
+[group.shin-left]              # the knees, 68 down the thigh, just under the hem
 joint = [-32, 128]
 in = "leg-left"
 
@@ -89,7 +99,7 @@ joint = [-56, -12]
 in = "arm-left"
 tilt = -6
 
-[group.hand-left]              # a socket: what the kid holds stands here
+[group.hand-left]              # a socket: what the girl holds stands here
 joint = [-56, 38]
 in = "forearm-left"
 
@@ -157,10 +167,29 @@ forearm-left = { at = 0, dur = 0.4, tilt = -14 }
 arm-right = { at = 0, dur = 0.8, tilt = 12, wave = "swing" }
 forearm-right = { at = 0.4, dur = 0.4, tilt = -14 }
 
-# ---- legs, behind the shorts: each thigh starts at its hip, under the shorts, so a swing opens no gap; each
-# shin's round end overlaps its thigh's at the knee, the two cut lines under the two skins so the leg is one tube
-# however it bends (the shin's cut line first, so no light edge falls on the thigh), and the sock and the shoe
-# cover the shin's foot
+# ---- pigtails, behind the head, each tied above an ear and hanging out and down
+
+[[shape]]
+like = "cut"
+id = "pigtails"
+in = "head"
+d = "M 104 54 C 72 46 50 78 54 118 C 56 132 62 142 70 148 C 72 122 82 100 104 84 Z M 196 54 C 228 46 250 78 246 118 C 244 132 238 142 230 148 C 228 122 218 100 196 84 Z"
+color = "walnut"
+edge = true
+
+[[shape]]                      # the pigtails' marks
+like = "mark"
+each = 6
+in = "head"
+color = "cream"
+at = ["= (74 + mod(i, 3) * 4) * (floor(i / 3) * 2 - 1)", "= -150 + mod(i, 3) * 14"]
+tilt = "= (16 + mod(i, 3) * 6) * (1 - floor(i / 3) * 2) + (rand(i, 6) - 0.5) * 10"
+size = [3, 16]
+
+# ---- legs, behind the dress: each thigh starts at its hip, under the dress, so a swing opens no gap; each shin's
+# round end overlaps its thigh's at the knee, the two cut lines under the two skins so the leg is one tube however
+# it bends (the shin's cut line first, so no light edge falls on the thigh), and the sock and the shoe cover the
+# shin's foot
 
 [[shape]]
 like = "leg-cut"
@@ -193,7 +222,7 @@ to = [-32, 164]
 [[shape]]                      # the sock
 like = "cut"
 in = "shin-left"
-d = "M 104 392 H 132 V 420 H 104 Z"
+d = "M 105 398 H 131 V 420 H 105 Z"
 color = "cream"
 stroke_width = 5
 
@@ -201,8 +230,8 @@ stroke_width = 5
 like = "cut"
 id = "shoe-left"
 in = "foot-left"
-d = "M 92 420 H 138 V 440 H 84 Q 84 424 92 420 Z"
-color = "coal"
+d = "M 96 420 H 136 V 440 H 88 Q 88 424 96 420 Z"
+color = "barn"
 stroke_width = 5
 edge = true
 
@@ -237,7 +266,7 @@ to = [32, 164]
 [[shape]]
 like = "cut"
 in = "shin-right"
-d = "M 168 392 H 196 V 420 H 168 Z"
+d = "M 169 398 H 195 V 420 H 169 Z"
 color = "cream"
 stroke_width = 5
 
@@ -245,12 +274,12 @@ stroke_width = 5
 like = "cut"
 id = "shoe-right"
 in = "foot-right"
-d = "M 208 420 H 162 V 440 H 216 Q 216 424 208 420 Z"
-color = "coal"
+d = "M 204 420 H 164 V 440 H 212 Q 212 424 204 420 Z"
+color = "barn"
 stroke_width = 5
 edge = true
 
-# ---- the upper arms, sleeves behind the shirt, so the shoulder's turn is hidden under it
+# ---- the upper arms in their short sleeves, behind the dress, so the shoulder's turn is hidden under it
 
 [[shape]]
 like = "tube"
@@ -258,7 +287,7 @@ id = "sleeve-left"
 in = "arm-left"
 from = [-56, -62]
 to = [-56, -12]
-core = "$shirt"
+core = "$dress"
 edge = true
 
 [[shape]]
@@ -267,17 +296,10 @@ id = "sleeve-right"
 in = "arm-right"
 from = [56, -62]
 to = [56, -12]
-core = "$shirt"
+core = "$dress"
 edge = true
 
-# ---- shorts, neck, shirt
-
-[[shape]]
-like = "cut"
-id = "shorts"
-d = "M 96 262 H 204 L 208 330 H 158 L 150 300 L 142 330 H 92 Z"
-color = "cobalt"
-edge = true
+# ---- neck, the dress fitted at the bodice and flared to the knee
 
 [[shape]]
 like = "cut"
@@ -288,18 +310,25 @@ stroke_width = 5
 
 [[shape]]
 like = "cut"
-id = "shirt"
-d = "M 108 164 H 192 C 208 164 214 174 212 188 L 204 266 H 96 L 88 188 C 86 174 92 164 108 164 Z"
-color = "$shirt"
+id = "dress"
+d = "M 108 164 H 192 C 208 164 214 174 212 188 L 204 250 L 228 362 H 72 L 96 250 L 88 188 C 86 174 92 164 108 164 Z"
+color = "$dress"
 edge = true
 
-[[shape]]                      # stripes, and the collar
+[[shape]]                      # the collar, the waist's seam and a band struck above the hem
 like = "fine"
-id = "stripes"
-d = "M 90 196 H 210 M 92 220 H 208 M 94 244 H 206 M 128 165 Q 150 186 172 165"
-stroke = "cream"
+id = "seams"
+d = "M 128 165 Q 150 186 172 165 M 97 250 H 203 M 78 344 H 222"
 
-# ---- the forearms and hands, in front of the shirt; each forearm's round end overlaps its sleeve's at the elbow
+[[shape]]                      # a row of dots across the skirt
+kind = "disc"
+each = 5
+shed_below = 120
+color = "line"
+at = ["= -48 + i * 24 + (rand(i, 7) - 0.5) * 4", "= 54 + mod(i, 2) * 16"]
+size = 7
+
+# ---- the forearms and hands, in front of the dress; each forearm's round end overlaps its sleeve's at the elbow
 
 [[shape]]
 like = "tube"
@@ -339,7 +368,7 @@ color = "$skin"
 stroke = "line"
 stroke_width = 5
 
-# ---- head: ears, a face, the hair and its marks, freckles
+# ---- head: ears, a face, the hair parted down the middle, the pigtails' ties
 
 [[shape]]
 kind = "disc"
@@ -348,8 +377,8 @@ in = "head"
 color = "$skin"
 stroke = "line"
 stroke_width = 5
-at = ["= -51 + i * 102", -142]
-size = 24
+at = ["= -51 + i * 102", -138]
+size = 22
 
 [[shape]]
 like = "cut"
@@ -362,29 +391,28 @@ color = "$skin"
 like = "cut"
 id = "hair"
 in = "head"
-d = "M 100 78 C 90 10 210 10 200 78 C 190 60 170 62 160 70 C 150 56 120 56 100 78 Z M 146 24 C 142 4 162 -4 174 8 C 162 10 158 18 160 28 Z"
-color = "sun"
+d = "M 100 82 C 90 12 210 12 200 82 C 196 58 172 46 150 40 C 128 46 104 58 100 82 Z"
+color = "walnut"
 edge = true
 
-[[shape]]                      # the hair's marks
-kind = "rect"
+[[shape]]                      # the hair's marks, combed out from the part
+like = "mark"
 each = 4
 in = "head"
-shed_below = 120
-radius = 2
-color = "line"
-at = ["= -26 + i * 14", "= -204 + (i - 2) * (i - 2) * 2"]
-tilt = "= -40 + i * 14 + (rand(i, 5) - 0.5) * 12"
+color = "cream"
+at = ["= if i < 2 then -38 + i * 13 else -1 + i * 13", "= -194 + abs(i - 1.5) * 4"]
+tilt = "= (if i < 2 then 50 else -50) + (rand(i, 5) - 0.5) * 12"
 size = [3, 13]
 
-[[shape]]                      # freckles
+[[shape]]                      # the ties
 kind = "disc"
-each = 6
+each = 2
 in = "head"
-shed_below = 120
-color = "line"
-at = ["= -36 + mod(i, 3) * 8 + floor(i / 3) * 56", "= -122 + mod(i, 2) * 6"]
-size = 4
+color = "barn"
+stroke = "line"
+stroke_width = "detail"
+at = ["= -50 + i * 100", -180]
+size = 16
 
 [[shape]]                      # the eyes, which `blink` closes
 kind = "disc"
@@ -406,7 +434,7 @@ d = "M 120 96 H 141 M 161 96 H 182"
 like = "fine"
 id = "brows"
 in = "head"
-d = "M 118 86 L 140 84 M 160 80 L 184 76"
+d = "M 118 84 L 140 82 M 160 80 L 184 77"
 
 [[shape]]
 like = "fine"
@@ -436,40 +464,33 @@ stroke_width = "line"
 at = [0, 0]
 size = [24, 24]
 
-[form.small]               # for a use under 80 px: a large head with the cowlick, the shirt with two stripes, shorts, dot eyes and a flat mouth
+[form.small]               # for a use under 80 px: a large head with the pigtails, the dress one flared silhouette, bare legs, dot eyes and a flat mouth
 height = 57.6
 under = 80
 
 [[form.small.shape]]
 like = "small-cut"
-d = "M 18 36 H 22.5 V 44 H 18 Z M 25.5 36 H 30 V 44 H 25.5 Z"
+d = "M 18.5 36 H 22.5 V 44 H 18.5 Z M 25.5 36 H 29.5 V 44 H 25.5 Z"
 color = "$skin"
 stroke_width = "detail"
 
 [[form.small.shape]]
 like = "small-cut"
 d = "M 17 43 H 23 V 46 H 17 Z M 25 43 H 31 V 46 H 25 Z"
-color = "coal"
+color = "barn"
 stroke_width = "detail"
 
 [[form.small.shape]]
 like = "small-cut"
-d = "M 16 32 H 32 L 33 38 H 25.5 L 24 35 L 22.5 38 H 15 Z"
-color = "cobalt"
+d = "M 17 20 H 31 C 34 20 36 22 36 25 V 31 H 33 L 35.5 39 H 12.5 L 15 31 H 12 V 25 C 12 22 14 20 17 20 Z"
+color = "$dress"
 edge = true
 
 [[form.small.shape]]
 like = "small-cut"
-d = "M 17 20 H 31 C 34 20 36 22 36 25 V 33 H 32 V 32 H 16 V 33 H 12 V 25 C 12 22 14 20 17 20 Z"
-color = "$shirt"
-edge = true
-
-[[form.small.shape]]
-like = "small-cut"
-fill = false
-stroke = "cream"
-stroke_width = 1
-d = "M 15 25 H 33 M 15 29 H 33"
+d = "M 16.5 6 C 11 5 8.5 11 9.5 18 C 11.5 15.5 14 12.5 16.5 11 Z M 31.5 6 C 37 5 39.5 11 38.5 18 C 36.5 15.5 34 12.5 31.5 11 Z"
+color = "walnut"
+stroke_width = "detail"
 
 [[form.small.shape]]
 like = "small-cut"
@@ -479,8 +500,8 @@ edge = true
 
 [[form.small.shape]]
 like = "small-cut"
-d = "M 15.5 10 C 14.5 1 33.5 1 32.5 10 C 29 6.5 26 7 24 8 C 21 6.5 18 7 15.5 10 Z M 23 4 C 22.5 1.5 26 0.5 28 2 C 26 2.5 25 4 25 5.5 Z"
-color = "sun"
+d = "M 15.5 10 C 14.5 1 33.5 1 32.5 10 C 30 7 26.5 5.5 24 4.5 C 21.5 5.5 18 7 15.5 10 Z"
+color = "walnut"
 stroke_width = "detail"
 
 [[form.small.shape]]
@@ -497,15 +518,21 @@ stroke_width = 1
 cap = "round"
 d = "M 21.5 18 H 26.5"
 
-[form.mark]                # for a use under 32 px: a bust, which keeps the cowlick and the eyes
+[form.mark]                # for a use under 32 px: a bust, which keeps the pigtails and the eyes
 height = 28.8
 under = 32
 
 [[form.mark.shape]]
 like = "mark-cut"
 d = "M 3 23 V 20 C 3 17 6 15.5 9 15.5 H 15 C 18 15.5 21 17 21 20 V 23 Z"
-color = "$shirt"
+color = "$dress"
 edge = true
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 7.5 5 C 4 4.5 2.5 8.5 3 13 C 4.5 11.5 6 10 7.5 9 Z M 16.5 5 C 20 4.5 21.5 8.5 21 13 C 19.5 11.5 18 10 16.5 9 Z"
+color = "walnut"
+stroke_width = "detail"
 
 [[form.mark.shape]]
 like = "mark-cut"
@@ -515,8 +542,8 @@ edge = true
 
 [[form.mark.shape]]
 like = "mark-cut"
-d = "M 6.5 7.5 C 6 1.5 18 1.5 17.5 7.5 C 15 5.5 9 5.5 6.5 7.5 Z M 11.5 3.5 C 11 1.5 13.5 0.5 15 2 C 13.5 2.5 13 3.5 13 4.5 Z"
-color = "sun"
+d = "M 6.5 7.5 C 6 1.5 18 1.5 17.5 7.5 C 15.5 5.5 13.5 4 12 3.5 C 10.5 4 8.5 5.5 6.5 7.5 Z"
+color = "walnut"
 stroke_width = "detail"
 
 [[form.mark.shape]]

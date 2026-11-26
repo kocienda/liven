@@ -491,9 +491,13 @@ final class PaneButton: NSButton {
 
 /// A color, chosen by role: a pop-up of the style's palette roles, each with a swatch of its color in the style the
 /// scene is drawn in, in name order; and under a rule, Custom…, which opens the color panel and writes `#rrggbb`. A
-/// value that is already hex shows as Custom with its swatch. There is no alpha: the engine reads none.
+/// value that is already hex shows as Custom with its swatch. There is no alpha: the engine reads none. `roles`, where
+/// given, lists the roles offered in place of the whole palette, as a prop's param offers its own (`Params.colors`);
+/// `reset`, where given, adds Default under a rule while the value is the file's own, which takes it out.
 final class ColorChoice: NSPopUpButton, Refreshing {
     private let style: () -> Style?
+    private let roles: (() -> [String])?
+    private let reset: (() -> Void)?
     private let get: () -> String
     private let set: (String) -> Void
     /// Whether the color shown is one the file does not say, the engine's default: it is shown faded.
@@ -504,9 +508,14 @@ final class ColorChoice: NSPopUpButton, Refreshing {
     private var built: [String] = []
     /// The pop-up the color panel writes through now.
     private static weak var picking: ColorChoice?
+    /// The item Default stands for, which no role is named.
+    private static let resetting = "\u{0}default"
 
-    init(width: CGFloat, style: @escaping () -> Style?, get: @escaping () -> String, set: @escaping (String) -> Void) {
+    init(width: CGFloat, style: @escaping () -> Style?, roles: (() -> [String])? = nil, reset: (() -> Void)? = nil,
+         get: @escaping () -> String, set: @escaping (String) -> Void) {
         self.style = style
+        self.roles = roles
+        self.reset = reset
         self.get = get
         self.set = set
         super.init(frame: .zero, pullsDown: false)
@@ -523,8 +532,9 @@ final class ColorChoice: NSPopUpButton, Refreshing {
     func refresh() {
         let now = get()
         let palette = style()?.palette ?? [:]
-        let roles = style().map(ColorText.roles) ?? []
-        let key = roles.map { "\($0)=\(palette[$0] ?? "")" } + (roles.contains(now) ? [] : [now])
+        let roles = self.roles?() ?? style().map(ColorText.roles) ?? []
+        let resettable = reset != nil && !isDefault()
+        let key = roles.map { "\($0)=\(palette[$0] ?? "")" } + (roles.contains(now) ? [] : [now]) + (resettable ? ["reset"] : [])
         if key != built {
             built = key
             removeAllItems()
@@ -540,6 +550,10 @@ final class ColorChoice: NSPopUpButton, Refreshing {
             }
             menu?.addItem(.separator())
             add("Custom…", value: nil, hex: nil)
+            if resettable {
+                menu?.addItem(.separator())
+                add("Default", value: Self.resetting, hex: nil)
+            }
         }
         if let i = itemArray.firstIndex(where: { ($0.representedObject as? String) == now }) { selectItem(at: i) }
         alphaValue = isDefault() ? 0.55 : 1
@@ -567,6 +581,10 @@ final class ColorChoice: NSPopUpButton, Refreshing {
 
     @objc private func chose(_ sender: Any?) {
         let now = get()
+        if selectedItem?.representedObject as? String == Self.resetting {
+            reset?()
+            return
+        }
         guard let role = selectedItem?.representedObject as? String else {
             // Custom…: the pop-up goes back to what the file says, and the color panel writes from here on.
             refresh()

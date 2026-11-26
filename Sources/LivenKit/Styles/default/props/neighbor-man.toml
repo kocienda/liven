@@ -1,9 +1,9 @@
-about = "a standing person in the Default manner: hair parted and swept tall, a lidded deadpan face, a sweater, hands on hips, feet apart"
-label = "neighbor"
+about = "a standing man, a neighbor, in the Default manner: hair parted and swept tall, a lidded deadpan face, a sweater, hands on hips, feet apart"
+label = "neighbor-man"
 height = 240
 lines = "scale"
 
-# The neighbor in Default: the head every Default person shares with its hair in two pieces,
+# The neighbor man in Default: the head every Default person shares with its hair in two pieces,
 # a part parted by the gap and a tall sweep, a sweater in the member's one signal color cut wide at the shoulder,
 # graphite trousers and shoes turned out, standing with both hands on the hips and the feet apart. Flat
 # pieces parted by the gap; the face, neck and hands take the `skin` param.

@@ -19,7 +19,14 @@ import LivenKit
         let writable = why == nil
         let rows = (ctx.file.map { Params.declared(in: $0) } ?? []).map { param -> NSView in
             let name = param.name
-            let entry = TextEntry(width: 80, get: { [weak ctx] in
+            let fallback = { [weak ctx] in ctx?.file.flatMap { file in Params.declared(in: file).first { $0.name == name }?.fallback } ?? "" }
+            let entry: NSView = Params.colors(for: param, in: ctx.env?.style).map { roles in
+                // A color default is chosen as a use's color is, from the same pop-up.
+                let pop = ColorChoice(width: 80, style: { [weak ctx] in ctx?.env?.style }, roles: { roles }, get: fallback,
+                                      set: { [weak ctx] in ctx?.edit(PropDocument.setDefault(name, to: $0)) })
+                pop.setAccessibilityLabel("\(name)'s default")
+                return pop
+            } ?? TextEntry(width: 80, get: { [weak ctx] in
                 ctx?.file.flatMap { file in Params.declared(in: file).first { $0.name == name }?.fallback } ?? ""
             }, set: { [weak ctx] in ctx?.edit(PropDocument.setDefault(name, to: $0)) })
             entry.setAccessibilityLabel("\(name)'s default")

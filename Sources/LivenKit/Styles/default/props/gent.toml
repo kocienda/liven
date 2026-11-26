@@ -1,25 +1,25 @@
-about = "a standing older man in the Default manner: a flat cap, white hair and moustache, a vest and bow tie, a cane in his left hand, the other on his hip"
-label = "uncle"
+about = "a standing man in the Default manner: short hair and a short beard, the shared deadpan face, a collared shirt with its sleeves rolled, trousers, arms hung easy"
+label = "gent"
 height = 240
 lines = "scale"
 
-# The uncle in Default: the head every Default person shares under a graphite flat cap whose
-# brim juts to the right, white hair at the temples and a white moustache in paper, a paper shirt and a vest in
-# the member's one signal color with a V cut out of it, a graphite bow tie, graphite trousers and shoes, a steel
-# cane in his left hand and the right on his hip, the head a little bowed. His face, neck and hands take the
+# The gent in Default, the lady's pair: the head every Default person shares with short hair cut close and a
+# short beard along the jaw, a collared shirt in the member's one signal color, open at the neck, its collar's two
+# points parted from it by the gap and its sleeves rolled to the elbow, bare forearms, graphite trousers and
+# shoes, standing square with the feet apart and the arms hung easy. His face, neck, forearms and hands take the
 # `skin` param.
 #
-# Every number is in the prop's own 240 × 240 box centered on the origin, the joints the neighbor's: the
-# shoulders at (±40, -20), the elbows 48 below, the hands' sockets 42 below that, the hips at (±15, 40), the neck
-# at (0, -36). The cane is held in `hand-left`, so it goes where the hand goes. A leg is a thigh, a shin and a
-# foot, the knees at (±15, 72) and the ankles at (±15, 106): the thigh runs up under the vest's hem, the thigh and
-# the shin end in the same round at the knee, so a bend opens no gap, and the shoe turns at the ankle. `walk`
-# steps toward the right, a shorter step than the others': a leg swings back planted, its foot kept level, and
-# comes forward with its knee bent; the cane's arm and the arm on the hip stay as they are.
+# Every number is in the prop's own 240 × 240 box centered on the origin, the joints the neighbor-man's: the
+# shoulders at (±40, -20), the elbows 48 below, the hands' sockets 42 below that, the hips at (±15, 40), the knees
+# at (±15, 72), the ankles at (±15, 106), the neck at (0, -36). An arm is written hanging straight down and its rest
+# `tilt`s set it; the rolled cuff rides with the upper arm, over the forearm's round end. A leg is a thigh, a shin
+# and a foot: the thigh runs up under the shirt's hem, the thigh and the shin end in the same round at the knee,
+# so a bend opens no gap, and the shoe turns at the ankle. `walk` steps toward the right: a leg swings back
+# planted, its foot kept level, and comes forward with its knee bent.
 
 [params]
-vest = "amber"
-skin = "skin"             # the face, neck and hands: `skin`, `skin-gray` or `skin-yellow`
+shirt = "blue-dark"
+skin = "skin"             # the face, neck, forearms and hands: `skin`, `skin-gray` or `skin-yellow`
 
 [template.cut]
 kind = "path"
@@ -38,7 +38,7 @@ size = 22
 
 [group.leg-left]
 joint = [-15, 40]
-tilt = 3
+tilt = 4
 
 [group.shin-left]          # the knee
 joint = [-15, 72]
@@ -50,7 +50,7 @@ in = "shin-left"
 
 [group.leg-right]
 joint = [15, 40]
-tilt = -3
+tilt = -4
 
 [group.shin-right]
 joint = [15, 72]
@@ -62,12 +62,12 @@ in = "shin-right"
 
 [group.arm-left]
 joint = [-40, -20]
-tilt = 12
+tilt = 8
 
 [group.forearm-left]
 joint = [-40, 28]
 in = "arm-left"
-tilt = -14
+tilt = -12
 
 [group.hand-left]
 joint = [-40, 70]
@@ -75,12 +75,12 @@ in = "forearm-left"
 
 [group.arm-right]
 joint = [40, -20]
-tilt = -45
+tilt = -8
 
 [group.forearm-right]
 joint = [40, 28]
 in = "arm-right"
-tilt = 112
+tilt = 12
 
 [group.hand-right]
 joint = [40, 70]
@@ -88,7 +88,7 @@ in = "forearm-right"
 
 [group.head]
 joint = [0, -36]
-tilt = 5
+tilt = -3
 
 [group.eyes]
 joint = [0, -71]
@@ -121,16 +121,20 @@ head = { at = 0, dur = 0.7, by = [0, 5], count = 2 }
 [gesture.wave]
 forearm-right = { at = 0, dur = 1.4, tilt = 22, wave = "swing", count = 3 }
 
-[gesture.walk]             # one stride toward the right, two short steps: each leg goes back planted, its foot
-span = 1.0                 # kept level, and comes forward with the knee bent; the right leg runs half a stride behind
-leg-left = { at = 0, dur = 1.0, tilt = 13, wave = "swing" }
-foot-left = { at = 0, dur = 1.0, tilt = -13, wave = "swing" }
-shin-left = { at = 0.25, dur = 0.5, tilt = 28 }
-leg-right = { at = 0.5, dur = 1.0, tilt = 13, wave = "swing" }
-foot-right = { at = 0.5, dur = 1.0, tilt = -13, wave = "swing" }
-shin-right = { at = 0.75, dur = 0.5, tilt = 28 }
+[gesture.walk]             # one stride toward the right, two steps: each leg goes back planted, its foot kept
+span = 1.0                 # level, and comes forward with the knee bent; the right leg runs half a stride behind
+leg-left = { at = 0, dur = 1.0, tilt = 18, wave = "swing" }
+foot-left = { at = 0, dur = 1.0, tilt = -18, wave = "swing" }
+shin-left = { at = 0.25, dur = 0.5, tilt = 38 }
+leg-right = { at = 0.5, dur = 1.0, tilt = 18, wave = "swing" }
+foot-right = { at = 0.5, dur = 1.0, tilt = -18, wave = "swing" }
+shin-right = { at = 0.75, dur = 0.5, tilt = 38 }
+arm-left = { at = 0, dur = 1.0, tilt = -10, wave = "swing" }
+forearm-left = { at = 0, dur = 0.5, tilt = -14 }
+arm-right = { at = 0, dur = 1.0, tilt = 10, wave = "swing" }
+forearm-right = { at = 0.5, dur = 0.5, tilt = -14 }
 
-# ---- the legs: trousers, and shoes turned out, parted from them by the gap. A thigh runs up under the vest's
+# ---- the legs: trousers, and shoes turned out, parted from them by the gap. A thigh runs up under the shirt's
 # hem and ends in a round at the knee; the shin starts in the same round, and the thigh is drawn over it.
 
 [[shape]]
@@ -179,23 +183,15 @@ like = "cut"
 d = "M 156 238 C 156 231 150 228 142 228 H 126 C 124 228 122 230 122 232 V 238 Z"
 color = "graphite"
 
-# ---- the cane, held in the left hand, and the forearms and hands behind the body
-
-[[shape]]
-id = "cane"
-in = "hand-left"
-like = "cut"
-d = "M 77 194 H 83 V 239 H 77 Z"
-radius = 3
-color = "steel"
+# ---- the forearms and hands, bare, behind the body
 
 [[shape]]
 id = "forearm-left-piece"
 in = "forearm-left"
 like = "cut"
-d = "M 70 142 H 90 L 88 192 H 72 Z"
-radius = 6
-color = "paper"
+d = "M 71 140 H 89 L 88 192 H 72 Z"
+radius = 7
+color = "$skin"
 
 [[shape]]
 id = "hand-left-piece"
@@ -207,9 +203,9 @@ at = [-40, 77]
 id = "forearm-right-piece"
 in = "forearm-right"
 like = "cut"
-d = "M 150 142 H 170 L 168 192 H 152 Z"
-radius = 6
-color = "paper"
+d = "M 151 140 H 169 L 168 192 H 152 Z"
+radius = 7
+color = "$skin"
 
 [[shape]]
 id = "hand-right-piece"
@@ -217,46 +213,63 @@ in = "hand-right"
 like = "hand"
 at = [40, 77]
 
-# ---- the shirt, the vest on it with its V, and the bow tie
+# ---- the shirt, open at the neck, its collar's points, and the sleeves rolled to the elbow, the roll a cuff
+# parted from the sleeve by the gap
 
 [[shape]]
 id = "body"
 like = "cut"
-d = "M 74 104 C 74 94 82 88 94 87 L 106 86 C 110 93 130 93 134 86 L 146 87 C 158 88 166 94 166 104 L 154 158 H 86 Z"
+d = "M 74 104 C 74 94 82 88 92 87 L 101 107 L 120 110 L 139 107 L 148 87 C 158 88 166 94 166 104 L 158 156 H 82 Z"
 radius = 4
-color = "paper"
+color = "$shirt"
 
-[[shape]]
-id = "vest"
+[[shape]]                  # the chest, bare in the open neck
+id = "chest"
 like = "cut"
-d = "M 86 104 C 86 97 90 93 96 92 L 104 91 L 120 128 L 136 91 L 144 92 C 150 93 154 97 154 104 L 150 162 H 90 Z"
-radius = 4
-color = "$vest"
-
-[[shape]]
-id = "bow"
-like = "cut"
-d = "M 109 89 L 120 94 L 131 89 V 101 L 120 96 L 109 101 Z"
+d = "M 113 86 H 127 L 121 97 H 119 Z"
 radius = 2
-color = "graphite"
+color = "$skin"
+
+[[shape]]                  # the collar's two points, lying open over the shirt, parted from it by the gap
+id = "collar"
+like = "cut"
+d = "M 107 80 L 118 100 L 106 102 L 98 84 Z M 133 80 L 122 100 L 134 102 L 142 84 Z"
+radius = 2
+color = "$shirt"
 
 [[shape]]
 id = "sleeve-left"
 in = "arm-left"
 like = "cut"
-d = "M 66 102 C 66 94 72 88 80 88 C 88 88 94 94 94 102 L 91 152 H 69 Z"
+d = "M 66 102 C 66 94 72 88 80 88 C 88 88 94 94 94 102 L 93 128 H 67 Z"
 radius = 4
-color = "paper"
+color = "$shirt"
+
+[[shape]]
+id = "cuff-left"
+in = "arm-left"
+like = "cut"
+d = "M 67 134 H 93 V 146 H 67 Z"
+radius = 4
+color = "$shirt"
 
 [[shape]]
 id = "sleeve-right"
 in = "arm-right"
 like = "cut"
-d = "M 174 102 C 174 94 168 88 160 88 C 152 88 146 94 146 102 L 149 152 H 171 Z"
+d = "M 174 102 C 174 94 168 88 160 88 C 152 88 146 94 146 102 L 147 128 H 173 Z"
 radius = 4
-color = "paper"
+color = "$shirt"
 
-# ---- the head: the shared head and face, under a flat cap, with white hair and a moustache
+[[shape]]
+id = "cuff-right"
+in = "arm-right"
+like = "cut"
+d = "M 147 134 H 173 V 146 H 147 Z"
+radius = 4
+color = "$shirt"
+
+# ---- the head: the shared head and face, with short hair and a short beard
 
 [[shape]]
 id = "neck"
@@ -273,26 +286,20 @@ in = "head"
 d = "M 92 39 C 96 33 102 29 110 26 C 124 21 140 25 148 37 L 148 54 C 148 66 140 74 128 74 H 112 C 100 74 92 66 92 54 Z"
 color = "$skin"
 
-[[shape]]                  # the white hair at the temples, below the cap
+[[shape]]                  # the hair, cut close, with short sideburns
 id = "hair"
 like = "cut"
 in = "head"
-d = "M 85 38 H 89 V 58 H 85 Z M 151 38 H 155 V 58 H 151 Z"
+d = "M 87 46 C 85 20 98 6 120 6 C 142 6 155 20 153 46 L 149 46 L 152 32 C 140 19 124 15 110 20 C 100 23 93 27 88 33 L 91 46 Z"
 radius = 2
-color = "paper"
-
-[[shape]]                  # the cap's crown, low and flat
-id = "cap"
-like = "cut"
-in = "head"
-d = "M 87 33 C 85 18 98 6 120 6 C 142 6 156 16 153 31 L 153 33 C 140 19 124 15 110 20 C 100 23 93 27 87 33 Z"
 color = "graphite"
 
-[[shape]]                  # the brim, jutting to the right
-id = "brim"
+[[shape]]                  # the beard, short, along the jaw and under the mouth
+id = "beard"
 like = "cut"
 in = "head"
-d = "M 116 17 C 132 11 152 15 166 29 L 163 33 C 150 23 132 19 116 22 Z"
+d = "M 92 52 H 97 C 97 62 102 70 112 71 H 128 C 138 70 143 62 143 52 H 148 V 56 C 148 70 139 80 126 80 H 114 C 101 80 92 70 92 56 Z"
+radius = 2
 color = "graphite"
 
 [[shape]]
@@ -317,14 +324,7 @@ id = "brows"
 like = "cut"
 in = "head"
 d = "M 102 42 L 115 41 L 115 38 L 102 39 Z M 125 38 L 138 35 L 138 32 L 125 35 Z"
-color = "paper"
-
-[[shape]]
-id = "moustache"
-like = "cut"
-in = "head"
-d = "M 107 61 C 109 54 118 53 120 57 C 122 53 131 54 133 61 Z"
-color = "paper"
+color = "graphite"
 
 [[shape]]
 id = "mouth"
@@ -333,7 +333,7 @@ in = "head"
 d = "M 110 63 H 126 Q 130 63 132 59 L 134 60 Q 132 66 126 66 H 110 Z"
 color = "graphite"
 
-# ---- the smaller forms: the head, the vest in its color and the legs, parted by 12; the mark the head over the vest
+# ---- the smaller forms: the head, the shirt in its color and the legs, parted by 12; the mark the head over the shirt
 
 [form.small]
 height = 240
@@ -351,7 +351,7 @@ size = [76, 40]
 kind = "rect"
 shadow = false
 radius = 24
-color = "$vest"
+color = "$shirt"
 at = [0, 22]
 size = [116, 92]
 
@@ -370,7 +370,7 @@ under = 32
 kind = "rect"
 shadow = false
 radius = 40
-color = "$vest"
+color = "$shirt"
 at = [0, 60]
 size = [150, 108]
 

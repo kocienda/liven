@@ -565,7 +565,7 @@ final class ClaudeCodeTests: XCTestCase {
         for name in StyleCast(folders: [tooled]).names where !ClaudeCode.examples.contains(name) {
             XCTAssertTrue(members.contains("`\(name)`"), name)
         }
-        XCTAssertTrue(members.contains("an object, `folder`; a person, `kid`; and an animal, `cat`"))
+        XCTAssertTrue(members.contains("an object, `folder`; a person, `boy`; and an animal, `cat`"))
     }
 
     /// The part of the reference a prop is drawn from: names and props with their sizes and forms, then the shapes and

@@ -1,7 +1,8 @@
 // The inspector's panes for a prop's use and for several things selected at once.
 //
 // A prop's use shows the params its prop declares (`Params`): a text field for each name in the prop file's
-// `[params]`, the prop's default as its placeholder, the use's `with` value in it.
+// `[params]`, the prop's default as its placeholder, the use's `with` value in it; a color param is a pop-up of the
+// colors it is chosen from (`Params.colors`), the skins for a skin, with Custom… and a Default that takes the use's own out.
 //
 // Several things show the fields they share (`Sharing`): a field every one of them has, and the numbers of Arrange
 // they all hold in the same kind of key. Where their values differ a field is empty over "Multiple"; a value set is
@@ -21,6 +22,24 @@ import LivenKit
             return PaneStack("Params", [paneNote("`\(at.lastPathComponent)` does not read, so its params are not shown.")])
         }
         let rows = Params.declared(in: file).map { param -> NSView in
+            // A color param is a pop-up of the colors it is chosen from, with Custom… for any other and Default back.
+            if let roles = Params.colors(for: param, in: ctx.env?.style) {
+                let written = { [weak ctx] () -> String in
+                    guard let ctx, let one = ctx.one, let file = ctx.file else { return "" }
+                    return Params.text(param.name, of: one, in: file)
+                }
+                let pop = ColorChoice(width: ShapePane.control, style: { [weak ctx] in ctx?.env?.style }, roles: { roles }, reset: { [weak ctx] in
+                    guard let ctx, let one = ctx.one else { return }
+                    ctx.edit(Params.set(param.name, to: "", of: one))
+                }, get: { written().isEmpty ? param.fallback : written() }, set: { [weak ctx] role in
+                    guard let ctx, let one = ctx.one else { return }
+                    ctx.edit(Params.set(param.name, to: role, of: one))
+                })
+                pop.isDefault = { written().isEmpty }
+                pop.refresh()
+                pop.setAccessibilityLabel(param.name)
+                return LabelRow(param.name, pop)
+            }
             let entry = TextEntry(width: ShapePane.control, get: { [weak ctx] in
                 guard let ctx, let one = ctx.one, let file = ctx.file else { return "" }
                 return Params.text(param.name, of: one, in: file)

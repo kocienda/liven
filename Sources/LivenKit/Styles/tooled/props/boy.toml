@@ -1,0 +1,527 @@
+about = "a standing boy in the Tooled manner: a sun cowlick, freckles, a deadpan face with a smirk, a striped shirt and shorts, arms at its sides; rigged to wave, set its hands on its hips, nod, blink and walk, with sockets at its hands"
+label = "boy"
+height = 524               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
+
+# Every number is written in the prop's own space, its 300 × 480 box centered on the origin, whatever part a shape
+# is in: a part stands at its joint, and the engine moves its shapes into it.
+#
+# Rigged as every person in the cast is: each arm an upper arm, a forearm and a hand, each leg a thigh, a shin and
+# a foot, the head on its neck. A leg is a tube as an arm is, the shin's round end over the thigh's at the knee so
+# a bend opens no gap, and the thigh's round top about the hip itself, under the shorts, so a swing never shows it.
+# The hips are at (±32, 60), the knees at (±32, 128), the ankles at (±32, 178), the shoulders at (±56, -62), the
+# elbows at (±56, -12), the hands' sockets at (±56, 38), the neck at (0, -88). `walk` steps toward the right: a leg
+# swings back planted and comes forward with its knee bent.
+
+[params]
+shirt = "barn"
+skin = "skin"                # the face, ears, neck, hands, forearms' cores and bare legs: `skin`, `skin-gray` or
+                             # `skin-yellow`; a person's skin stands for its bare part
+
+[template.cut]                 # an outline in the prop's box
+kind = "path"
+box = [300, 480]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [300, 480]
+
+[template.fine]                # detail inside an outline, and the face's lines
+kind = "path"
+box = [300, 480]
+stroke = "line"
+stroke_width = "detail"
+fill = false
+cap = "round"
+at = [0, 0]
+size = [300, 480]
+
+[template.tube]                # a limb: a wide cut line with paint down its middle, round at both ends
+kind = "line"
+stroke = "line"
+stroke_width = 26
+core_width = 14
+cap = "round"
+
+[template.leg-cut]             # a bare leg, a tube in two shapes so the knee shows no line at rest: the cut line
+kind = "line"                  # of a thigh and of its shin first, round at both ends,
+stroke = "line"
+stroke_width = 33
+cap = "round"
+
+[template.leg]                 # then the skin down the middle of each, over both cut lines
+kind = "line"
+stroke = "$skin"
+stroke_width = 23
+cap = "round"
+
+# ---- the parts
+
+[group.leg-left]               # the hips: each holds its thigh
+joint = [-32, 60]
+
+[group.shin-left]              # the knees, 68 down the thigh
+joint = [-32, 128]
+in = "leg-left"
+
+[group.foot-left]              # the ankles: each holds its shoe
+joint = [-32, 178]
+in = "shin-left"
+
+[group.leg-right]
+joint = [32, 60]
+
+[group.shin-right]
+joint = [32, 128]
+in = "leg-right"
+
+[group.foot-right]
+joint = [32, 178]
+in = "shin-right"
+
+[group.arm-left]               # the shoulders, hanging a little out
+joint = [-56, -62]
+tilt = 12
+
+[group.forearm-left]           # the elbows, 50 down the upper arm
+joint = [-56, -12]
+in = "arm-left"
+tilt = -6
+
+[group.hand-left]              # a socket: what the boy holds stands here
+joint = [-56, 38]
+in = "forearm-left"
+
+[group.arm-right]
+joint = [56, -62]
+tilt = -12
+
+[group.forearm-right]
+joint = [56, -12]
+in = "arm-right"
+tilt = 6
+
+[group.hand-right]
+joint = [56, 38]
+in = "forearm-right"
+
+[group.head]                   # the neck
+joint = [0, -88]
+
+[group.eyes]
+joint = [0, -88]
+in = "head"
+
+# ---- poses
+
+[pose.wave]
+arm-right = { tilt = -135 }
+forearm-right = { tilt = -45 }
+head = { tilt = -4 }
+brows = { d = "M 118 80 L 140 77 M 160 76 L 184 73" }
+lids = { d = "M 120 98 H 141 M 161 98 H 182" }
+mouth = { d = "M 130 128 Q 150 146 170 128" }
+
+[pose.hips]
+arm-left = { tilt = 55 }
+forearm-left = { tilt = -95 }
+arm-right = { tilt = -55 }
+forearm-right = { tilt = 95 }
+head = { tilt = 8 }
+brows = { d = "M 118 88 L 140 88 M 160 70 L 184 64" }
+lids = { d = "M 120 92 H 141 M 161 92 H 182" }
+mouth = { d = "M 136 136 H 150 Q 158 136 166 136" }
+
+# ---- gestures
+
+[gesture.blink]
+eyes = { at = 0, dur = 0.16, fade = 1 }
+
+[gesture.nod]
+head = { at = 0, dur = 0.7, by = [0, 7], count = 2 }
+
+[gesture.wave]                 # the forearm's swing, on the raised arm of `wave`
+forearm-right = { at = 0, dur = 1.4, tilt = 22, wave = "swing", count = 3 }
+
+[gesture.walk]                 # one stride toward the right, two quick steps: each leg goes back planted, its
+span = 0.8                     # foot kept level, and comes forward with the knee bent; the right leg runs half
+leg-left = { at = 0, dur = 0.8, tilt = 18, wave = "swing" }        # a stride behind
+foot-left = { at = 0, dur = 0.8, tilt = -18, wave = "swing" }
+shin-left = { at = 0.2, dur = 0.4, tilt = 38 }
+leg-right = { at = 0.4, dur = 0.8, tilt = 18, wave = "swing" }
+foot-right = { at = 0.4, dur = 0.8, tilt = -18, wave = "swing" }
+shin-right = { at = 0.6, dur = 0.4, tilt = 38 }
+arm-left = { at = 0, dur = 0.8, tilt = -12, wave = "swing" }
+forearm-left = { at = 0, dur = 0.4, tilt = -14 }
+arm-right = { at = 0, dur = 0.8, tilt = 12, wave = "swing" }
+forearm-right = { at = 0.4, dur = 0.4, tilt = -14 }
+
+# ---- legs, behind the shorts: each thigh starts at its hip, under the shorts, so a swing opens no gap; each
+# shin's round end overlaps its thigh's at the knee, the two cut lines under the two skins so the leg is one tube
+# however it bends (the shin's cut line first, so no light edge falls on the thigh), and the sock and the shoe
+# cover the shin's foot
+
+[[shape]]
+like = "leg-cut"
+in = "shin-left"
+from = [-32, 128]
+to = [-32, 164]
+edge = true
+
+[[shape]]
+like = "leg-cut"
+in = "leg-left"
+from = [-32, 60]
+to = [-32, 128]
+edge = true
+
+[[shape]]
+like = "leg"
+id = "leg-left-skin"
+in = "leg-left"
+from = [-32, 60]
+to = [-32, 128]
+
+[[shape]]
+like = "leg"
+id = "shin-left-skin"
+in = "shin-left"
+from = [-32, 128]
+to = [-32, 164]
+
+[[shape]]                      # the sock
+like = "cut"
+in = "shin-left"
+d = "M 104 392 H 132 V 420 H 104 Z"
+color = "cream"
+stroke_width = 5
+
+[[shape]]
+like = "cut"
+id = "shoe-left"
+in = "foot-left"
+d = "M 92 420 H 138 V 440 H 84 Q 84 424 92 420 Z"
+color = "coal"
+stroke_width = 5
+edge = true
+
+[[shape]]
+like = "leg-cut"
+in = "shin-right"
+from = [32, 128]
+to = [32, 164]
+edge = true
+
+[[shape]]
+like = "leg-cut"
+in = "leg-right"
+from = [32, 60]
+to = [32, 128]
+edge = true
+
+[[shape]]
+like = "leg"
+id = "leg-right-skin"
+in = "leg-right"
+from = [32, 60]
+to = [32, 128]
+
+[[shape]]
+like = "leg"
+id = "shin-right-skin"
+in = "shin-right"
+from = [32, 128]
+to = [32, 164]
+
+[[shape]]
+like = "cut"
+in = "shin-right"
+d = "M 168 392 H 196 V 420 H 168 Z"
+color = "cream"
+stroke_width = 5
+
+[[shape]]
+like = "cut"
+id = "shoe-right"
+in = "foot-right"
+d = "M 208 420 H 162 V 440 H 216 Q 216 424 208 420 Z"
+color = "coal"
+stroke_width = 5
+edge = true
+
+# ---- the upper arms, sleeves behind the shirt, so the shoulder's turn is hidden under it
+
+[[shape]]
+like = "tube"
+id = "sleeve-left"
+in = "arm-left"
+from = [-56, -62]
+to = [-56, -12]
+core = "$shirt"
+edge = true
+
+[[shape]]
+like = "tube"
+id = "sleeve-right"
+in = "arm-right"
+from = [56, -62]
+to = [56, -12]
+core = "$shirt"
+edge = true
+
+# ---- shorts, neck, shirt
+
+[[shape]]
+like = "cut"
+id = "shorts"
+d = "M 96 262 H 204 L 208 330 H 158 L 150 300 L 142 330 H 92 Z"
+color = "cobalt"
+edge = true
+
+[[shape]]
+like = "cut"
+id = "neck"
+d = "M 136 140 H 164 V 176 H 136 Z"
+color = "$skin"
+stroke_width = 5
+
+[[shape]]
+like = "cut"
+id = "shirt"
+d = "M 108 164 H 192 C 208 164 214 174 212 188 L 204 266 H 96 L 88 188 C 86 174 92 164 108 164 Z"
+color = "$shirt"
+edge = true
+
+[[shape]]                      # stripes, and the collar
+like = "fine"
+id = "stripes"
+d = "M 90 196 H 210 M 92 220 H 208 M 94 244 H 206 M 128 165 Q 150 186 172 165"
+stroke = "cream"
+
+# ---- the forearms and hands, in front of the shirt; each forearm's round end overlaps its sleeve's at the elbow
+
+[[shape]]
+like = "tube"
+id = "forearm-left-skin"
+in = "forearm-left"
+from = [-56, -12]
+to = [-56, 28]
+core = "$skin"
+edge = true
+
+[[shape]]
+kind = "disc"
+id = "palm-left"
+in = "hand-left"
+at = [-56, 38]
+size = 26
+color = "$skin"
+stroke = "line"
+stroke_width = 5
+
+[[shape]]
+like = "tube"
+id = "forearm-right-skin"
+in = "forearm-right"
+from = [56, -12]
+to = [56, 28]
+core = "$skin"
+edge = true
+
+[[shape]]
+kind = "disc"
+id = "palm-right"
+in = "hand-right"
+at = [56, 38]
+size = 26
+color = "$skin"
+stroke = "line"
+stroke_width = 5
+
+# ---- head: ears, a face, the hair and its marks, freckles
+
+[[shape]]
+kind = "disc"
+each = 2
+in = "head"
+color = "$skin"
+stroke = "line"
+stroke_width = 5
+at = ["= -51 + i * 102", -142]
+size = 24
+
+[[shape]]
+like = "cut"
+id = "face"
+in = "head"
+d = "M 102 60 C 102 20 198 20 198 60 V 104 C 198 134 172 152 150 152 C 128 152 102 134 102 104 Z"
+color = "$skin"
+
+[[shape]]
+like = "cut"
+id = "hair"
+in = "head"
+d = "M 100 78 C 90 10 210 10 200 78 C 190 60 170 62 160 70 C 150 56 120 56 100 78 Z M 146 24 C 142 4 162 -4 174 8 C 162 10 158 18 160 28 Z"
+color = "sun"
+edge = true
+
+[[shape]]                      # the hair's marks
+kind = "rect"
+each = 4
+in = "head"
+shed_below = 120
+radius = 2
+color = "line"
+at = ["= -26 + i * 14", "= -204 + (i - 2) * (i - 2) * 2"]
+tilt = "= -40 + i * 14 + (rand(i, 5) - 0.5) * 12"
+size = [3, 13]
+
+[[shape]]                      # freckles
+kind = "disc"
+each = 6
+in = "head"
+shed_below = 120
+color = "line"
+at = ["= -36 + mod(i, 3) * 8 + floor(i / 3) * 56", "= -122 + mod(i, 2) * 6"]
+size = 4
+
+[[shape]]                      # the eyes, which `blink` closes
+kind = "disc"
+each = 2
+in = "eyes"
+color = "line"
+at = ["= -19 + i * 40", -139]
+size = 7
+
+# ---- the face's lines, one path each so a pose morphs them
+
+[[shape]]
+like = "fine"
+id = "lids"
+in = "head"
+d = "M 120 96 H 141 M 161 96 H 182"
+
+[[shape]]
+like = "fine"
+id = "brows"
+in = "head"
+d = "M 118 86 L 140 84 M 160 80 L 184 76"
+
+[[shape]]
+like = "fine"
+id = "nose"
+in = "head"
+d = "M 150 100 L 146 116 H 154"
+
+[[shape]]
+like = "fine"
+id = "mouth"
+in = "head"
+d = "M 134 135 H 156 Q 165 135 169 126"
+
+[template.small-cut]       # the small form's outline or part, in its 48 px box
+kind = "path"
+box = [48, 48]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [48, 48]
+
+[template.mark-cut]        # the mark form's, in its 24 px box
+kind = "path"
+box = [24, 24]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [24, 24]
+
+[form.small]               # for a use under 80 px: a large head with the cowlick, the shirt with two stripes, shorts, dot eyes and a flat mouth
+height = 57.6
+under = 80
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 18 36 H 22.5 V 44 H 18 Z M 25.5 36 H 30 V 44 H 25.5 Z"
+color = "$skin"
+stroke_width = "detail"
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 17 43 H 23 V 46 H 17 Z M 25 43 H 31 V 46 H 25 Z"
+color = "coal"
+stroke_width = "detail"
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 16 32 H 32 L 33 38 H 25.5 L 24 35 L 22.5 38 H 15 Z"
+color = "cobalt"
+edge = true
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 17 20 H 31 C 34 20 36 22 36 25 V 33 H 32 V 32 H 16 V 33 H 12 V 25 C 12 22 14 20 17 20 Z"
+color = "$shirt"
+edge = true
+
+[[form.small.shape]]
+like = "small-cut"
+fill = false
+stroke = "cream"
+stroke_width = 1
+d = "M 15 25 H 33 M 15 29 H 33"
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 16 9 C 16 3 32 3 32 9 V 14 C 32 19 28 22 24 22 C 20 22 16 19 16 14 Z"
+color = "$skin"
+edge = true
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 15.5 10 C 14.5 1 33.5 1 32.5 10 C 29 6.5 26 7 24 8 C 21 6.5 18 7 15.5 10 Z M 23 4 C 22.5 1.5 26 0.5 28 2 C 26 2.5 25 4 25 5.5 Z"
+color = "sun"
+stroke_width = "detail"
+
+[[form.small.shape]]
+kind = "disc"
+each = 2
+color = "line"
+at = ["= -3.2 + i * 6.4", -10]
+size = 2.6
+
+[[form.small.shape]]
+like = "small-cut"
+fill = false
+stroke_width = 1
+cap = "round"
+d = "M 21.5 18 H 26.5"
+
+[form.mark]                # for a use under 32 px: a bust, which keeps the cowlick and the eyes
+height = 28.8
+under = 32
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 3 23 V 20 C 3 17 6 15.5 9 15.5 H 15 C 18 15.5 21 17 21 20 V 23 Z"
+color = "$shirt"
+edge = true
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 7 7 C 7 2.5 17 2.5 17 7 V 11 C 17 14.5 14.5 17 12 17 C 9.5 17 7 14.5 7 11 Z"
+color = "$skin"
+edge = true
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 6.5 7.5 C 6 1.5 18 1.5 17.5 7.5 C 15 5.5 9 5.5 6.5 7.5 Z M 11.5 3.5 C 11 1.5 13.5 0.5 15 2 C 13.5 2.5 13 3.5 13 4.5 Z"
+color = "sun"
+stroke_width = "detail"
+
+[[form.mark.shape]]
+kind = "disc"
+each = 2
+color = "line"
+at = ["= -2.2 + i * 4.4", -1]
+size = 2
