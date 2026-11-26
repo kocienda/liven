@@ -16,6 +16,9 @@ public struct PropFile {
     public let label: String?
     /// The height its full form is drawn at, its top-level `height`. Nil where it states none.
     public let height: Double?
+    /// The height a use that gives no `size` is drawn at, its top-level `drawn`. Nil where it states none, and
+    /// such a use is drawn at `height`.
+    public let drawn: Double?
     /// Its smaller forms, `[form.<name>]`, by name in order.
     public let forms: [Form]
     /// Its rig: its parts, `[group.<name>]`, its poses, its gestures and its slots, each by name in order.
@@ -29,7 +32,7 @@ public struct PropFile {
         public let size: [Double]
     }
     /// The keys a prop file holds at its top level.
-    static let keys = ["about", "bingo", "form", "gesture", "group", "height", "label", "lines", "params", "pose", "shape", "slot", "template"]
+    static let keys = ["about", "bingo", "drawn", "form", "gesture", "group", "height", "label", "lines", "params", "pose", "shape", "slot", "template"]
 
     /// Whether the file at `url` is a prop rather than a scene: a `.toml` in a folder named `props`, or one whose
     /// text has a top-level `params`. A file that does not parse is no prop.
@@ -82,6 +85,7 @@ public struct PropFile {
         self.about = values["about"] as? String
         self.label = values["label"] as? String
         self.height = Table.double(values["height"])
+        self.drawn = Table.double(values["drawn"])
         self.forms = forms
         func names(_ key: String) -> [String] { (values[key] as? [String: Any])?.keys.sorted() ?? [] }
         self.parts = names("group")
@@ -121,6 +125,14 @@ public struct PropFile {
         }
         if let height = values["height"], !((Table.double(height) ?? 0) > 0) {
             throw LivenError("prop `\(name)`: `height` is the height in pixels it is drawn at, a number above 0")
+        }
+        if let drawn = values["drawn"] {
+            guard (Table.double(drawn) ?? 0) > 0 else {
+                throw LivenError("prop `\(name)`: `drawn` is the height in pixels a use with no `size` is drawn at, a number above 0")
+            }
+            guard values["height"] != nil else {
+                throw LivenError("prop `\(name)`: a prop with `drawn` states its own `height`, the height its numbers are written for")
+            }
         }
         if let lines = values["lines"], !["scale", "frame"].contains(lines as? String ?? "") {
             throw LivenError("prop `\(name)`: `lines` is `scale`, its lines following the scale it is used at, or `frame`, their width in the frame's pixels")
@@ -444,8 +456,8 @@ enum Props {
             // times a use's one-number `scale`, times the scale of every group it is in as each stands at rest. It
             // chooses the form, among those whose `under` is above it the one with the smallest; none, the full form.
             let propHeight = Table.double(files[name]!["height"])
-            let size = try use.number("size")
-            if let size {
+            let asked = try use.number("size")
+            if let size = asked {
                 guard size > 0 else { throw LivenError("\(use.here("size")) is the height in pixels the use is drawn at, a number above 0") }
                 if use.has("scale") || use.has("fit") {
                     throw LivenError("\(use.here("size")): a use's size is its height, and it sets the scale, so it cannot stand beside `\(use.has("scale") ? "scale" : "fit")`")
@@ -454,7 +466,11 @@ enum Props {
                     throw LivenError("\(use.here("size")): the prop `\(name)` states no `height`, so a size cannot set the scale it is drawn at")
                 }
             }
-            let written = Table.double(use.values["scale"])
+            // A prop that states `drawn` is drawn at that height by a use that gives no `size`: the use's own
+            // `scale`, or 1, times that height over the prop's own. A `fit` sets the scale itself.
+            let standing = asked == nil && !use.has("fit") ? Table.double(files[name]!["drawn"]).flatMap { s in propHeight.map { s / $0 } } ?? 1 : 1
+            let size = asked ?? (standing != 1 && !use.has("scale") ? Table.double(files[name]!["drawn"]) : nil)
+            let written = Table.double(use.values["scale"]).map { $0 * standing }
             let outer = Props.outerScale(of: use.values, in: groups)
             let own = size ?? propHeight.flatMap { h in (written ?? (outer == 1 ? nil : 1)).map { abs(h * $0) } }
             let drawnHeight = own.map { $0 * outer }
@@ -466,6 +482,12 @@ enum Props {
                 groupValues["scale"] = size / designHeight
             } else if let form, let propHeight {
                 groupValues["scale"] = (written ?? 1) * propHeight / form.height
+            } else if standing != 1 {
+                if let written {
+                    groupValues["scale"] = written
+                } else if let two = use.values["scale"] as? [Any] {
+                    groupValues["scale"] = two.map { Table.double($0).map { $0 * standing } ?? $0 }
+                }
             }
             out.groups[group] = Table(groupValues, path: use.path, written: use.written)
             out.props[group] = name

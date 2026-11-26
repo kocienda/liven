@@ -38,6 +38,18 @@ final class NeomodStyleTests: XCTestCase {
         for (role, hex) in palette { XCTAssertEqual(try style.hex(role), hex, role) }
         XCTAssertNil(style.twin)
         XCTAssertFalse(style.toml.contains("twin = "))
+        // It carries a second ground, which a scene takes with `use`: the same look, the ground alone changed.
+        XCTAssertEqual(style.ground.second, "#2f4f5a")
+        XCTAssertEqual(style.ground.use, "first")
+        let second = try Style.load(name: "neomod", dir: nil, overrides: ["ground": ["use": "second"]])
+        XCTAssertEqual(second.ground.color, "#2f4f5a")
+        XCTAssertEqual(second.ground.first, "#5f7b86")
+        XCTAssertEqual(try second.hex("hood"), try style.hex("hood"))
+        XCTAssertEqual(try Style.load(name: "tooled", dir: nil, overrides: ["ground": ["use": "second"]]).ground.color, "#2f3d33")
+        // A style with one ground is drawn on it whichever is asked for.
+        let one = try Style.load(name: "default", dir: nil, overrides: ["ground": ["use": "second"]])
+        XCTAssertEqual(one.ground.color, try Style.load(name: "default", dir: nil, overrides: [:]).ground.color)
+        XCTAssertThrowsError(try Style.load(name: "neomod", dir: nil, overrides: ["ground": ["use": "third"]]))
         XCTAssertEqual(style.shadow.dy, -6)
         XCTAssertEqual(style.shadow.blur, 0)
         XCTAssertEqual(style.shadow.alpha, 0.28)

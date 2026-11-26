@@ -1,7 +1,8 @@
 about = "a check in the Tooled manner, the sign for yes: a tube of leaf paint in a bare ring; `paint` paints the tube"
 label = "check"
-height = 190               # its drawn height, the ring's, in its 200 box
-lines = "scale"            # its lines follow the use's size
+height = 232               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
 
 [params]
 paint = "leaf"             # the tube's paint
@@ -53,7 +54,7 @@ core_width = 12
 d = "M 55 102 L 88 135 L 148 65"
 
 [form.small]               # for a use under 80 px: the ring and the tube
-height = 48
+height = 58.6
 under = 80
 
 [[form.small.shape]]
@@ -75,7 +76,7 @@ core_width = 2.5
 d = "M 13 24.5 L 21 32.5 L 35 16"
 
 [form.mark]                # for a use under 32 px
-height = 24
+height = 29.3
 under = 32
 
 [[form.mark.shape]]

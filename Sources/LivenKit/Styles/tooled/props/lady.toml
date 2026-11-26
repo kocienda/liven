@@ -1,7 +1,8 @@
 about = "a standing woman in the Tooled manner: bobbed hair, a deadpan face with a smirk, a dress, one hand on her hip; rigged to wave, set both hands on her hips, nod, blink and walk, with sockets at her hands"
 label = "lady"
-height = 416               # its drawn height, the hair's top to the shoes, in its own px
-lines = "scale"            # its lines follow the use's size
+height = 450               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
 
 # Every number is written in the prop's own space, its 300 × 480 box centered on the origin, whatever part a shape
 # is in: a part stands at its joint, and the engine moves its shapes into it. An arm is written hanging straight
@@ -404,7 +405,7 @@ at = [0, 0]
 size = [24, 24]
 
 [form.small]               # for a use under 80 px: a large head with the bob, the dress one silhouette, dot eyes and a flat mouth
-height = 48
+height = 51.9
 under = 80
 
 [[form.small.shape]]
@@ -458,7 +459,7 @@ cap = "round"
 d = "M 21.5 17 H 26.5"
 
 [form.mark]                # for a use under 32 px: a bust, which keeps the bob and the eyes
-height = 24
+height = 25.9
 under = 32
 
 [[form.mark.shape]]

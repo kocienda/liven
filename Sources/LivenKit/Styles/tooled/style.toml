@@ -1,10 +1,11 @@
 # tooled — Tooled's one look: every thing a bold, bright piece of hide on one plain dark hide ground,
-# hsb(34, 45, 35), names in cream, no shadow, and IBM Plex Serif Bold. It has no twin. The manner it draws in is
+# hsb(34, 45, 35), names in cream, no shadow, and IBM Plex Serif Bold. It has no twin, and a second ground, a bottle green, a scene may take. The manner it draws in is
 # `manner.md` beside it.
 
 [ground]
 color = "#594831"
 pattern = "plain"
+second = "#2f3d33"         # its other ground, a bottle green, which a scene takes with `use = "second"` in `[style.ground]`
 
 # Tooled's palette (`manner.md`, "The palette"), bold and bright against the dark ground: the bare hide, the
 # cut, dark enough to read against the ground as well as against the paints, its light edge, dimmed, `letter`,

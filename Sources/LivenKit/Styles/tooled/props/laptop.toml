@@ -1,7 +1,8 @@
 about = "a laptop in the Tooled manner: seen from the front, a bare lid with a thin even bezel round a cobalt screen with the compass star on it, over a bare base drawn in perspective with a coal keyboard of struck keys, a walnut trackpad and a walnut lip"
 label = "laptop"
-height = 172               # its drawn height, the lid's top to the lip's foot, in its 260 box
-lines = "scale"            # its lines follow the use's size
+height = 290               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
 
 [params]
 stand_in = 1               # the star drawn on the screen; a scene that fills `screen` sets 0
@@ -159,7 +160,7 @@ at = [0, 0]
 size = [24, 24]
 
 [form.small]               # for a use under 80 px: the lid, the screen with its star, the base with its keyboard
-height = 48
+height = 80.9
 under = 80
 
 [[form.small.shape]]
@@ -192,7 +193,7 @@ at = [0, -5]
 size = [11, 11]
 
 [form.mark]                # for a use under 32 px: a painted screen on a bare base, a dot for the star
-height = 24
+height = 40.4
 under = 32
 
 [[form.mark.shape]]

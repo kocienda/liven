@@ -1,7 +1,8 @@
 about = "a clock in the Tooled manner: a cobalt rim struck with a ring of cream and barn marks round a bare face, two cut hands and a sun star at their pivot"
 label = "clock"
-height = 224               # its drawn height, the rim's, in its own px
-lines = "scale"            # its lines follow the use's size
+height = 268               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
 
 [params]
 
@@ -115,7 +116,7 @@ cap = "round"
 at = [0, 0]
 
 [form.small]               # for a use under 80 px: the rim, the face, the hands and the star
-height = 48
+height = 57.4
 under = 80
 
 [[form.small.shape]]
@@ -152,7 +153,7 @@ at = [0, 0]
 size = [12, 12]
 
 [form.mark]                # for a use under 32 px: the rim, the face and the hands
-height = 24
+height = 28.7
 under = 32
 
 [[form.mark.shape]]

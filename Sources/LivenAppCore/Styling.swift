@@ -76,6 +76,7 @@ public enum Styling {
     /// Every key of a style but the palette's roles, in the order the Style tab shows them. The ranges keep a value
     /// the engine can draw with: a pitch of 0 would never finish a grid, and a duration of 0 divides by it.
     public static let fields: [StyleField] = [
+        StyleField(section: .ground, key: "use", label: "Ground", control: .choice(["first", "second"])),
         StyleField(section: .ground, key: "color", label: "Color", control: .color),
         StyleField(section: .ground, key: "to", label: "Gradient To", control: .optionalColor),
         StyleField(section: .ground, key: "pattern", label: "Pattern", control: .choice(["grid", "dots", "plain", "none"])),
@@ -105,6 +106,7 @@ public enum Styling {
     public static func value(_ field: StyleField, in style: Style) -> Any? {
         switch (field.section, field.key) {
         case (.ground, "color"): return style.ground.color
+        case (.ground, "use"): return style.ground.use
         case (.ground, "to"): return style.ground.to
         case (.ground, "pattern"): return style.ground.pattern
         case (.ground, "pitch"): return style.ground.pitch

@@ -247,8 +247,10 @@ final class PropDocumentTests: XCTestCase {
         XCTAssertEqual(PropDocument.forms(in: file), ["full", "small", "mark"])
         XCTAssertEqual(PropDocument.forms(in: try SceneFile(contentsOf: phone)), ["full"])
         XCTAssertNil(PropDocument.size(of: "full", in: file))
-        XCTAssertEqual(PropDocument.size(of: "small", in: file), 48)
-        XCTAssertEqual(PropDocument.size(of: "mark", in: file), 24)
+        // Tooled's folder is written for the box every cast shares, so each smaller form is shown just under the
+        // size that chooses it.
+        XCTAssertEqual(PropDocument.size(of: "small", in: file), 72)
+        XCTAssertEqual(PropDocument.size(of: "mark", in: file), 28.8)
 
         let alone = PropDocument.Setting()
         let full = try height(PropDocument.open(folder, in: alone))

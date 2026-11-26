@@ -223,7 +223,7 @@ final class AnthropicAPITests: XCTestCase {
         let day = tools.run("draw_prop", ["name": "crate"])
         XCTAssertEqual(day.answer, "The prop `crate` on its manner's one ground, at its own height:")
         let night = tools.run("draw_prop", ["name": "crate", "ground": "night", "form": "small"])
-        XCTAssertEqual(night.answer, "The prop `crate` on its manner's one ground, in its `small` form, 48 px tall:")
+        XCTAssertEqual(night.answer, "The prop `crate` on its manner's one ground, in its `small` form, 72 px tall:")
         XCTAssertNotNil(day.picture)
         XCTAssertNotEqual(day.picture, night.picture)
 

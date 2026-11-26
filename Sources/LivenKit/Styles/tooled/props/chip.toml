@@ -1,7 +1,8 @@
 about = "a chip in the Tooled manner: a coal package with five bare pins a side, a stitch in sun just inside its edge, the compass star at its middle and a cream dot at its first pin"
 label = "chip"
-height = 186               # its drawn height, pin tip to pin tip, in its 260 box
-lines = "scale"            # its lines follow the use's size
+height = 220               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
 
 [params]
 
@@ -105,7 +106,7 @@ at = [0, 0]
 size = [24, 24]
 
 [form.small]               # for a use under 80 px: three pins a side, the package, the star and the dot
-height = 48
+height = 56.7
 under = 80
 
 [[form.small.shape]]
@@ -137,7 +138,7 @@ at = [-9, -9]
 size = 2.5
 
 [form.mark]                # for a use under 32 px: two pins a side, the package and the star
-height = 24
+height = 28.3
 under = 32
 
 [[form.mark.shape]]

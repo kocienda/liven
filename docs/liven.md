@@ -238,7 +238,7 @@ key and draws nothing by it.
 
 ```toml
 twin       the name of the style's other half, which the app switches to (optional)
-[ground]   color, line, pattern (grid | dots | plain | none), pitch, line_alpha, line_width, to (a second color: a gradient)
+[ground]   color, line, pattern (grid | dots | plain | none), pitch, line_alpha, line_width, to (a second color: a gradient), second, second_line, use
 [palette]  <role> = "#rrggbb"; "<role>-dark" is the tone a page's folded corner takes; Tooled's palette stands under every palette, its three skin roles among it (on a light ground, `letter` from its `line` and `edge` from its `cream`), then `default`'s `paper`, `steel`, `graphite` and `signal`
 [shadow]   dy, blur, alpha
 [motion]   flight, tuck, clear, move (seconds), spin (the take-off tilt, in resting tilts)
@@ -249,6 +249,22 @@ twin       the name of the style's other half, which the app switches to (option
 ```
 
 `pattern = "none"` leaves the frames transparent wherever no shape is.
+
+A style may carry two grounds. `second` is its other ground's color, and
+`second_line` the color its pattern is ruled in there, where that differs. A
+scene is drawn on the first unless it says otherwise, and takes the second
+with one override, `use`:
+
+```toml
+[style]
+name = "neomod"
+ground = { use = "second" }   # Neomod's deep teal, in place of its slate
+```
+
+Everything else of the look is the same on either ground. `neomod` and
+`tooled` each carry a second (a deep teal, a bottle green); a style with one
+ground is drawn on it whichever a scene asks for. In the app it is the
+Ground control at the head of the Style pane's Ground section.
 
 `[drawing]` says how wide lines are drawn, by the height a thing is drawn
 at. A shape names a width as `stroke_width = "line"` (an outline) or
@@ -1544,8 +1560,16 @@ swift run liven check props/lock.toml --size 96 --style styles/tooled.toml   # a
 
 A prop drawn small should not be its large drawing shrunk: its lines go
 hairline-thin and its details turn to noise. A prop says how it is drawn by
-size with three keys of its own. `height` is the height in its own pixels
-its full drawing is made at. `lines = "scale"` makes its lines follow the
+size with four keys of its own. `height` is the height in its own pixels
+its full drawing is made at: the pixels of its own space that a use's
+`size` stands for. `drawn` is the height a use that gives no `size` is drawn
+at, where that is not `height` itself: a prop written 450 px tall with
+`drawn = 240` stands 240 tall wherever a use does not say, a use's `scale`
+multiplying that. Every member of the built-in cast, in every style, is
+written for one box, 240 px tall and drawn at 240, so a member is the same
+size in a scene whatever style draws it, and stands in the same proportion
+to the others: a kid shorter than an adult, a dog smaller still.
+`lines = "scale"` makes its lines follow the
 use's scale (the default, `"frame"`, keeps every line the width it is
 written, whatever the scale). And each `[form.<name>]` is a smaller drawing
 of the same thing, its own `height` and the height a use is `under` when it
@@ -1634,7 +1658,8 @@ at = [700, 200]
 size = 48                 # the small form, at its own height
 ```
 
-The use's height is its `size`; with none, a prop that states `height` and
+The use's height is its `size`; with none, a prop that states `drawn` is
+that tall, times a use's `scale`, and a prop that states `height` alone and
 a use with a one-number `scale` is `height × scale` tall. A use inside a
 group is drawn at that height times the group's `scale` as the file writes
 it, and so on up through every group it is in (a two-number scale counts as

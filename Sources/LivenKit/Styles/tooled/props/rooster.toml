@@ -1,7 +1,8 @@
 about = "a rooster in the Tooled manner, standing in profile, facing right: bare hide, a barn comb and wattle, a sun beak, a walnut wing, a tail of cobalt and barn feathers, and a deadpan face; rigged to stand tall, blink, nod, flap and walk"
 label = "rooster"
-height = 296               # its drawn height, the comb's top to the feet, in its 400 box
-lines = "scale"            # its lines follow the use's size
+height = 412               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
 
 [params]
 
@@ -308,7 +309,7 @@ at = [0, 0]
 size = [24, 24]
 
 [form.small]               # for a use under 80 px: two tail feathers, the body, the comb, the beak and wattle, the legs, a dot eye
-height = 48
+height = 66.8
 under = 80
 
 [[form.small.shape]]
@@ -356,7 +357,7 @@ at = [9.5, -11.5]
 size = 2
 
 [form.mark]                # for a use under 32 px: one tail feather, the body, the comb and the legs
-height = 24
+height = 33.4
 under = 32
 
 [[form.mark.shape]]

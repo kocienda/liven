@@ -1,7 +1,8 @@
 about = "a folder in the Tooled manner: bare hide with a tab, a cream paper showing over its stitched front pocket and a cobalt plate"
 label = "folder"
-height = 190               # its drawn height, in its own px
-lines = "scale"            # its lines follow the use's size
+height = 322               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
 
 [params]
 
@@ -88,7 +89,7 @@ at = [0, 0]
 size = [24, 24]
 
 [form.small]               # for a use under 80 px: the back and tab, the paper, the pocket and the plate
-height = 48
+height = 81.3
 under = 80
 
 [[form.small.shape]]
@@ -115,7 +116,7 @@ color = "cobalt"
 stroke_width = "detail"
 
 [form.mark]                # for a use under 32 px: the back and tab, the pocket and the plate
-height = 24
+height = 40.6
 under = 32
 
 [[form.mark.shape]]

@@ -1,7 +1,8 @@
 about = "a standing child in the Tooled manner: a sun cowlick, freckles, a deadpan face with a smirk, a striped shirt and shorts, arms at its sides; rigged to wave, set its hands on its hips, nod, blink and walk, with sockets at its hands"
 label = "kid"
-height = 436               # its drawn height, the cowlick's top to the shoes, in its own px
-lines = "scale"            # its lines follow the use's size
+height = 524               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
 
 # Every number is written in the prop's own space, its 300 × 480 box centered on the origin, whatever part a shape
 # is in: a part stands at its joint, and the engine moves its shapes into it.
@@ -436,7 +437,7 @@ at = [0, 0]
 size = [24, 24]
 
 [form.small]               # for a use under 80 px: a large head with the cowlick, the shirt with two stripes, shorts, dot eyes and a flat mouth
-height = 48
+height = 57.6
 under = 80
 
 [[form.small.shape]]
@@ -497,7 +498,7 @@ cap = "round"
 d = "M 21.5 18 H 26.5"
 
 [form.mark]                # for a use under 32 px: a bust, which keeps the cowlick and the eyes
-height = 24
+height = 28.8
 under = 32
 
 [[form.mark.shape]]

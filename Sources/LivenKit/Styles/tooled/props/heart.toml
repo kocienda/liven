@@ -1,7 +1,8 @@
 about = "a heart in the Tooled manner, an emoji: a barn heart with a bare highlight and marks struck down one lobe; `paint` paints it"
 label = "heart"
-height = 160               # its drawn height, in its 200 box
-lines = "scale"            # its lines follow the use's size
+height = 262               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
 
 [params]
 paint = "barn"             # the heart's paint
@@ -75,7 +76,7 @@ tilt = "= 34 + (rand(i, 2) - 0.5) * 16"
 size = [4, 16]
 
 [form.small]               # for a use under 80 px: the heart and its highlight
-height = 48
+height = 78.6
 under = 80
 
 [[form.small.shape]]
@@ -93,7 +94,7 @@ at = [-9, -10]
 size = 5
 
 [form.mark]                # for a use under 32 px
-height = 24
+height = 39.3
 under = 32
 
 [[form.mark.shape]]

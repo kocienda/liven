@@ -1,7 +1,8 @@
 about = "a cat in the Tooled manner, sitting side-on with its head turned to us: coal, with a bare bib, a barn collar with a sun bell, and a deadpan face"
 label = "cat"
-height = 264               # its drawn height, the ears' tips to the tail's underside, in its 400 box
-lines = "scale"            # its lines follow the use's size
+height = 420               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
 
 [params]
 
@@ -190,7 +191,7 @@ at = [0, 0]
 size = [24, 24]
 
 [form.small]               # for a use under 80 px: the tail, the body with its bib, the turned head with two eyes, a nose and a flat mouth
-height = 48
+height = 76.3
 under = 80
 
 [[form.small.shape]]
@@ -241,7 +242,7 @@ cap = "round"
 d = "M 29.5 20 H 34.5"
 
 [form.mark]                # for a use under 32 px: the silhouette with its ears, the bib and two eyes
-height = 24
+height = 38.1
 under = 32
 
 [[form.mark.shape]]

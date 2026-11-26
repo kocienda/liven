@@ -1,7 +1,8 @@
 about = "a robot in the Tooled manner: plates and bolts, a bare head with the deadpan face and a grille, a cobalt body with a cream plate and a sun dial, an antenna with a barn tip; rigged to wave an arm, nod, blink and walk, with sockets at its hands"
 label = "robot"
-height = 237               # its drawn height, the antenna's tip to the feet, in its 260 box
-lines = "scale"            # its lines follow the use's size
+height = 268               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
 
 # Every number is written in the prop's own space, its 260 × 260 box centered on the origin, whatever part a shape
 # is in: a part stands at its joint, and the engine moves its shapes into it.
@@ -406,7 +407,7 @@ at = [0, 0]
 size = [24, 24]
 
 [form.small]               # for a use under 80 px: the head with its eyes and grille, the body with its plate, the arms, the feet and the antenna
-height = 48
+height = 54.2
 under = 80
 
 [[form.small.shape]]
@@ -489,7 +490,7 @@ at = [7, 11]
 size = 6
 
 [form.mark]                # for a use under 32 px: the head with dot eyes, the body, the arms and the antenna
-height = 24
+height = 27.1
 under = 32
 
 [[form.mark.shape]]

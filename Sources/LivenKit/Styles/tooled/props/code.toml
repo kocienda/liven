@@ -1,7 +1,8 @@
 about = "a code window in the Tooled manner: a bare frame with three barn buttons, a coal screen of struck bars for lines of code, a sun keyword leading each, and a leaf prompt with its cursor"
 label = "code"
-height = 200               # its drawn height, the frame's, in its 260 box
-lines = "scale"            # its lines follow the use's size
+height = 244               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
 
 [params]
 stand_in = 1               # the code drawn on the screen; a scene that fills `screen` sets 0
@@ -137,7 +138,7 @@ at = [0, 0]
 size = [24, 24]
 
 [form.small]               # for a use under 80 px: the frame, the screen and three lines of code, each a keyword and its rest
-height = 48
+height = 58.5
 under = 80
 
 [[form.small.shape]]
@@ -169,7 +170,7 @@ at = ["= -2 + mod(i, 2) * 3 + rand(i, 1) * 3", "= -3 + i * 6"]
 size = ["= 10 + rand(i, 1) * 6", 2]
 
 [form.mark]                # for a use under 32 px: the frame, the screen and two bars
-height = 24
+height = 29.2
 under = 32
 
 [[form.mark.shape]]

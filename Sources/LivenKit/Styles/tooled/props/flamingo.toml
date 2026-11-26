@@ -1,7 +1,8 @@
 about = "a flamingo in the Tooled manner, standing on one leg in profile, facing right: peony, with a bare beak and a deadpan face; rigged to raise its head, blink, nod and flap its wing"
 label = "flamingo"
-height = 320               # its drawn height, from the head's top to the foot, in its 400 box
-lines = "scale"            # its lines follow the use's size
+height = 388               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
 
 [params]
 
@@ -269,7 +270,7 @@ at = [0, 0]
 size = [24, 24]
 
 [form.small]               # for a use under 80 px: one leg, the body, the neck, the head and the bare beak, a dot eye
-height = 48
+height = 58.2
 under = 80
 
 [[form.small.shape]]
@@ -319,7 +320,7 @@ at = [9, -18]
 size = 1.8
 
 [form.mark]                # for a use under 32 px: the body, the neck, the head, the bare beak and one leg
-height = 24
+height = 29.1
 under = 32
 
 [[form.mark.shape]]

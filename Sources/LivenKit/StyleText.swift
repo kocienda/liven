@@ -41,13 +41,16 @@ public extension Style {
         var lines = ["name = \(Self.quoted(name))"]
         if let twin { lines.append("twin = \(Self.quoted(twin))") }
         lines += ["", "[ground]"]
-        lines.append("color = \(Self.quoted(ground.color))")
+        lines.append("color = \(Self.quoted(ground.first))")
         lines.append("line = \(Self.quoted(ground.line))")
         lines.append("pattern = \(Self.quoted(ground.pattern))")
         lines.append("pitch = \(ground.pitch)")
         lines.append("line_alpha = \(ground.lineAlpha)")
         lines.append("line_width = \(ground.lineWidth)")
         if let to = ground.to { lines.append("to = \(Self.quoted(to))") }
+        if let second = ground.second { lines.append("second = \(Self.quoted(second))") }
+        if let line = ground.secondLine { lines.append("second_line = \(Self.quoted(line))") }
+        if ground.use != "first" { lines.append("use = \(Self.quoted(ground.use))") }
         lines += ["", "[palette]"]
         for role in palette.keys.sorted() { lines.append("\(Self.key(role)) = \(Self.quoted(palette[role]!))") }
         lines += ["", "[shadow]", "dy = \(shadow.dy)", "blur = \(shadow.blur)", "alpha = \(shadow.alpha)"]

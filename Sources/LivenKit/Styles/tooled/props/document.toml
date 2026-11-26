@@ -1,7 +1,8 @@
 about = "a document in the Tooled manner: a cream page with a bare folded corner, three lines of writing cut into it and a barn-red seal"
 label = "document"
-height = 240               # its drawn height, the page's, in its own px
-lines = "scale"            # its lines follow the use's size
+height = 286               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
 
 [params]
 stand_in = 1              # the lines drawn on the page; a scene that fills `face` sets 0
@@ -115,7 +116,7 @@ at = [0, 0]
 size = [24, 24]
 
 [form.small]               # for a use under 80 px: the page, its fold, two lines and the seal
-height = 48
+height = 57.2
 under = 80
 
 [[form.small.shape]]
@@ -146,7 +147,7 @@ at = [6, 12]
 size = 9
 
 [form.mark]                # for a use under 32 px: the page, its fold and one line
-height = 24
+height = 28.6
 under = 32
 
 [[form.mark.shape]]

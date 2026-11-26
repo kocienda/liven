@@ -1,11 +1,12 @@
 # neomod — Neomod's one look: the slate blue enamel of a 1950s console panel for its one flat ground, with every
 # thing standing on it as hardware does, cream and putty plates, black bezels and bright caps, each part casting
 # one hard shadow straight down, no line, and one part of each thing lit. Titles in IBM Plex Sans Condensed Bold.
-# It has no twin. The manner it draws in is `manner.md` beside it.
+# It has no twin, and a second ground, a deep teal, a scene may take. The manner it draws in is `manner.md` beside it.
 
 [ground]
 color = "#5f7b86"
 pattern = "plain"
+second = "#2f4f5a"         # its other ground, a deep teal, which a scene takes with `use = "second"` in `[style.ground]`
 
 # Neomod's palette (`manner.md`, "The palette"): a few enamels for bodies, caps in small parts, the lights, the
 # boards of a sign, `letter` for the engraved names and a person's skin in one of two tones, gray or an emoji's yellow,

@@ -391,6 +391,7 @@ final class StylingTests: XCTestCase {
         # mine — saved in Liven from chirp.toml.
 
         [ground]
+        use = "first"
         color = "#16181c"
         pattern = "grid"
         pitch = 48

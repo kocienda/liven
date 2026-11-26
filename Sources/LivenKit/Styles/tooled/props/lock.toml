@@ -1,7 +1,8 @@
 about = "a padlock in the Tooled manner: a bare shackle over a leaf-green body, a sun plate with a keyhole, and a row of rivets"
 label = "lock"
-height = 232               # its drawn height, the shackle's top to the body's foot, in its own px
-lines = "scale"            # its lines follow the use's size
+height = 272               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
 
 [params]
 
@@ -97,7 +98,7 @@ at = [0, 0]
 size = [24, 24]
 
 [form.small]               # for a use under 80 px: the shackle, the body and the plate
-height = 48
+height = 56.2
 under = 80
 
 [[form.small.shape]]
@@ -121,7 +122,7 @@ at = [0, 9]
 size = 11
 
 [form.mark]                # for a use under 32 px: the shackle a bare tube, the body and a dot
-height = 24
+height = 28.1
 under = 32
 
 [[form.mark.shape]]

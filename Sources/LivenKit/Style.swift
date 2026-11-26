@@ -15,6 +15,14 @@ public struct Style {
         public var lineWidth = 1.0
         /// A second color: the ground runs from `color` at the top to this at the bottom.
         public var to: String?
+        /// The style's other ground, `second`, and the line its pattern is ruled in on it, `second_line`: a
+        /// scene takes it with `use = "second"` in its `[style.ground]`. `first` is the ground's color as written,
+        /// whichever of the two `color` now is.
+        public var second: String?
+        public var secondLine: String?
+        public var first = "#16181c"
+        /// Which ground is drawn, `first` or `second`.
+        public var use = "first"
     }
     public struct Shadow {
         public var dy = -10.0
@@ -344,7 +352,7 @@ public struct Style {
             throw LivenError("`twin` is \"\(twin)\", the style itself: a style's twin is its other half, another style")
         }
         if let g = try t.table("ground") {
-            try g.only(["color", "line", "pattern", "pitch", "line_alpha", "line_width", "to"])
+            try g.only(["color", "line", "pattern", "pitch", "line_alpha", "line_width", "to", "second", "second_line", "use"])
             ground.color = try g.string("color") ?? ground.color
             ground.line = try g.string("line") ?? ground.line
             ground.pattern = try g.string("pattern") ?? ground.pattern
@@ -355,6 +363,18 @@ public struct Style {
             ground.lineAlpha = try g.number("line_alpha", or: ground.lineAlpha)
             ground.lineWidth = try g.number("line_width", or: ground.lineWidth)
             ground.to = try g.string("to")
+            ground.second = try g.string("second")
+            ground.secondLine = try g.string("second_line")
+            ground.use = try g.string("use") ?? ground.use
+            guard ["first", "second"].contains(ground.use) else {
+                throw LivenError("`ground.use` is `first` or `second`, the ground of the style's two a scene is drawn on")
+            }
+        }
+        ground.first = ground.color
+        // A style with one ground is drawn on it whichever a scene asks for.
+        if ground.use == "second", let second = ground.second {
+            ground.color = second
+            ground.line = ground.secondLine ?? ground.line
         }
         if let p = try t.table("palette") {
             for k in p.values.keys { palette[k] = try p.require(k, try p.string(k)) }

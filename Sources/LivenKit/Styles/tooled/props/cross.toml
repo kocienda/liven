@@ -1,7 +1,8 @@
 about = "a cross in the Tooled manner, the sign for no: a tube of barn paint in a bare ring; `paint` paints the tube"
 label = "cross"
-height = 190               # its drawn height, the ring's, in its 200 box
-lines = "scale"            # its lines follow the use's size
+height = 232               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
 
 [params]
 paint = "barn"             # the tube's paint
@@ -53,7 +54,7 @@ core_width = 12
 d = "M 65 65 L 135 135 M 135 65 L 65 135"
 
 [form.small]               # for a use under 80 px: the ring and the tubes
-height = 48
+height = 58.6
 under = 80
 
 [[form.small.shape]]
@@ -75,7 +76,7 @@ core_width = 2.5
 d = "M 15 15 L 33 33 M 33 15 L 15 33"
 
 [form.mark]                # for a use under 32 px
-height = 24
+height = 29.3
 under = 32
 
 [[form.mark.shape]]

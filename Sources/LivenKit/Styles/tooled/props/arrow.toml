@@ -1,7 +1,8 @@
 about = "an arrow in the Tooled manner, pointing right: its bare silhouette with marks struck along the shaft; a use tilts it to point elsewhere, and `paint` paints it"
 label = "arrow"
-height = 120               # its drawn height, the head's, in its 200 box
-lines = "scale"            # its lines follow the use's size
+height = 194               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
 
 [params]
 paint = "hide"             # the arrow's paint; "hide" leaves it bare
@@ -66,7 +67,7 @@ tilt = "= (rand(i, 2) - 0.5) * 16"
 size = [4, 22]
 
 [form.small]               # for a use under 80 px: the silhouette alone
-height = 48
+height = 77.6
 under = 80
 
 [[form.small.shape]]
@@ -76,7 +77,7 @@ color = "$paint"
 edge = true
 
 [form.mark]                # for a use under 32 px
-height = 24
+height = 38.8
 under = 32
 
 [[form.mark.shape]]
