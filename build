@@ -1,12 +1,18 @@
 #!/bin/sh
 # build — build Liven.app and the liven command, and reopen the app if it was running.
 #
-#   ./build              release build; if Liven is running from this bundle, quit it and open the new one
+#   ./build              optimized incremental build; if Liven is running from this bundle, quit it and open the new one
+#   ./build --full       full release build, whole-module optimized, as check-frames and Xcode's Release build it
 #   ./build --debug      debug build (faster to compile)
 #   ./build --no-launch  build and bundle only, leaving a running Liven alone
 #   ./build --out PATH   write the bundle to PATH (e.g. /tmp/Liven.app) instead of ./Liven.app
 #
-# One `swift build` builds both products. The bundle carries the app, the icon and Info.plist from App/ (the same ones
+# One `swift build` builds both products. By default it is optimized (-O) but compiled file by file rather than whole
+# module, so a change recompiles the files it touches instead of every file of LivenKit. Swift Build (SwiftPM's build
+# system) compiles a release whole-module and refuses -no-whole-module-optimization, so the incremental build is the
+# debug configuration with -O over its -Onone, in its own scratch folder, .build/incremental, where its flags never
+# invalidate .build/debug or the whole-module build in .build/release, which --full, check-frames and Xcode share.
+# The bundle carries the app, the icon and Info.plist from App/ (the same ones
 # Liven.xcodeproj uses), and in Contents/Resources what the AI reads and runs: docs/liven.md and the liven command,
 # with the engine's resource bundle, liven_LivenKit.bundle, the built-in IBM Plex faces and their license, which the
 # app and the bundled liven both find there, and THIRD-PARTY-NOTICES.md, which names them. It carries no preset; Presets/
@@ -20,14 +26,15 @@
 # another checkout or worktree (same bundle id) is left alone.
 set -e
 cd "$(dirname "$0")"
-CONFIG=release
+CONFIG=incremental
 OUT="$PWD/Liven.app"
 LAUNCH=1
-usage() { sed -n '4,7s/^# //p' "$0" >&2; exit 2; }
+usage() { sed -n '4,8s/^# //p' "$0" >&2; exit 2; }
 while [ $# -gt 0 ]; do
   case "$1" in
     --debug) CONFIG=debug ;;
-    --release) CONFIG=release ;;
+    --release|--full) CONFIG=full ;;
+    --incremental) CONFIG=incremental ;;
     --no-launch) LAUNCH=0 ;;
     --out) [ -n "$2" ] || usage; OUT="$2"; shift ;;
     -h|--help) usage ;;
@@ -38,9 +45,14 @@ done
 
 if [ -t 1 ]; then step() { printf '\033[1m==> %s\033[0m\n' "$*"; }; else step() { echo "==> $*"; }; fi
 
-step "swift build ($CONFIG)"
-swift build -c "$CONFIG"
-BIN=".build/$CONFIG"
+case "$CONFIG" in
+  incremental) LABEL="optimized, incremental"; set -- -c debug --scratch-path .build/incremental -Xswiftc -O ;;
+  full) LABEL="release, whole module"; set -- -c release ;;
+  debug) LABEL="debug"; set -- -c debug ;;
+esac
+step "swift build ($LABEL)"
+swift build "$@"
+BIN="$(swift build "$@" --show-bin-path)"
 [ -x "$BIN/LivenApp" ] && [ -x "$BIN/liven" ] && [ -d "$BIN/liven_LivenKit.bundle" ] || { echo "build: products missing from $BIN" >&2; exit 1; }
 
 # The pid of the Liven running from $OUT, if any. ps prints the executable's path; compare its folder with -ef, since
