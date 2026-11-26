@@ -8,8 +8,9 @@ color = "#5f7b86"
 pattern = "plain"
 
 # Neomod's palette (`manner.md`, "The palette"): a few enamels for bodies, caps in small parts, the lights, the
-# boards of a sign, `letter` for the engraved names and one warm skin. The shared roles every scene names are
-# mapped onto the enamels. A lamp's gradient and a halo are written in hex where they are drawn, not as roles.
+# boards of a sign, `letter` for the engraved names and a person's skin in one of two tones, gray or an emoji's yellow,
+# never a flesh color. The shared roles every scene names are mapped onto the enamels. A lamp's gradient and a
+# halo are written in hex where they are drawn, not as roles.
 [palette]
 panel = "#5f7b86"          # the slate blue enamel, the ground's own color; never painted with by name
 hood = "#283846"           # dark navy: a board, a nameplate, fins, whatever a lamp sits on
@@ -29,7 +30,9 @@ pink = "#ff5d86"           # light: a tube
 turquoise = "#3fd0c2"      # light: a tube
 blue = "#1f5f9c"           # a second board color
 letter = "#f4efe2"         # names and titles, engraved white
-skin = "#d99a6c"           # a person's skin, one warm tone
+skin-gray = "#9ca5b1"      # a person's skin in gray: Default's steel, plainly a face and apart from the slate ground
+skin-yellow = "#ffcc4d"    # a person's skin in yellow: an emoji's face with no skin tone, as one flat value
+skin = "#9ca5b1"           # a person's skin as drawn when a use chooses no tone: the gray
 white = "#f7ecd7"          # the shared roles, mapped onto cream, steel and black
 gray = "#8d8e88"
 ink = "#1d1b18"

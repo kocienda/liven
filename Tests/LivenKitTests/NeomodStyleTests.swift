@@ -31,7 +31,8 @@ final class NeomodStyleTests: XCTestCase {
             "panel": "#5f7b86", "hood": "#283846", "plate": "#d9d2bd", "cream": "#f7ecd7", "steel": "#8d8e88",
             "black": "#1d1b18", "brass": "#c9a24a", "orange": "#f89a2b", "red": "#e2262c", "amber": "#f2b332",
             "yellow": "#e9c531", "green": "#3a8a58", "navy": "#2b3f63", "maroon": "#4b1a38", "pink": "#ff5d86",
-            "turquoise": "#3fd0c2", "blue": "#1f5f9c", "letter": "#f4efe2", "skin": "#d99a6c",
+            "turquoise": "#3fd0c2", "blue": "#1f5f9c", "letter": "#f4efe2", "skin": "#9ca5b1",
+            "skin-gray": "#9ca5b1", "skin-yellow": "#ffcc4d",
             "white": "#f7ecd7", "gray": "#8d8e88", "ink": "#1d1b18",
         ]
         for (role, hex) in palette { XCTAssertEqual(try style.hex(role), hex, role) }
@@ -90,7 +91,7 @@ final class NeomodStyleTests: XCTestCase {
         XCTAssertGreaterThan(counts[1], counts[2])
     }
 
-    /// The example that shows the manner, three of the cast at three sizes with one light coming on, draws in
+    /// The example that shows the manner, five of the cast at three sizes with one light coming on, draws in
     /// `neomod`: the pilot lamp is out at the start and lit by the end.
     func testTheExampleDrawsInNeomod() throws {
         let drawing = try loadDrawing(scene: root.appendingPathComponent("Examples/neomod.liven"))
@@ -104,14 +105,14 @@ final class NeomodStyleTests: XCTestCase {
         // Each member it uses is Neomod's own: a prop of the name beside the example would be drawn in its place.
         let scene = try text(root.appendingPathComponent("Examples/neomod.liven"))
         let used = Set(scene.split(separator: "\n").filter { $0.hasPrefix("prop = \"") }.map { String($0.dropFirst(8).dropLast()) })
-        XCTAssertEqual(used, ["lock", "clock", "robot"])
+        XCTAssertEqual(used, ["lock", "clock", "robot", "baker", "dog"])
         for name in used {
             XCTAssertFalse(FileManager.default.fileExists(atPath: root.appendingPathComponent("Examples/props/\(name).toml").path), "\(name) is shadowed beside the example")
             XCTAssertEqual(StyleFolder.holding(member: try XCTUnwrap(StyleCast.of(look: "neomod", styles: nil).file(named: name)))?.name, "neomod", name)
         }
     }
 
-    static let cast = ["arrow", "chat", "check", "chip", "clock", "code", "cross", "document", "dude", "face", "folder", "gear", "heart", "laptop", "lock", "robot", "rocket"]
+    static let cast = ["arrow", "baker", "cat", "chat", "check", "chip", "clock", "code", "cross", "document", "dog", "dude", "face", "flamingo", "folder", "gear", "heart", "kid", "laptop", "lock", "neighbor", "robot", "rocket", "rooster", "uncle"]
 
     /// The scene in `style` using the member `name` at `size` px, with no label.
     private func use(_ name: String, in style: String, size: Double = 240) throws -> Scene {
@@ -177,16 +178,17 @@ final class NeomodStyleTests: XCTestCase {
         }
     }
 
-    /// A scene in `neomod` draws the style's own member for each of its names and the fallback chain's for any
-    /// other, which loads in the look; a scene in `tooled` or `default` still draws Tooled's of the names they share.
+    /// A scene in `neomod` draws the style's own member for each of its names, which cover every built-in name; a
+    /// scene in `tooled` or `default` draws its own folder's, or the fallback chain's, and never Neomod's.
     func testAStylesOwnMemberWinsOverTheFallbacks() throws {
         let neomod = StyleCast.of(look: "neomod", styles: nil)
         XCTAssertEqual(neomod.folders.map(\.name), ["neomod", "default", "tooled"], "its own, then the fallback chain's folders that hold a cast")
         for name in Self.cast { XCTAssertEqual(StyleFolder.holding(member: try XCTUnwrap(neomod.file(named: name)))?.name, "neomod", name) }
-        // A name neomod lacks is the fallback chain's: the first of its folders that holds the member.
         func chainHolder(_ name: String) -> String? { StyleCast.fallback.folders.first { $0.member(name) != nil }?.name }
-        for name in ["cat", "kid", "dog", "rooster"] {
-            XCTAssertEqual(StyleFolder.holding(member: try XCTUnwrap(neomod.file(named: name)))?.name, chainHolder(name), name)
+        // Neomod holds every name of the fallback cast, so a Neomod scene draws none of the built-in names from the
+        // chain: each is Neomod's own and draws.
+        for name in BuiltInProps.names {
+            XCTAssertEqual(StyleFolder.holding(member: try XCTUnwrap(neomod.file(named: name)))?.name, "neomod", name)
             XCTAssertFalse(try use(name, in: "neomod").actors.compactMap(\.shape).isEmpty, name)
         }
         // Neomod's members do not leak into other looks: a look draws its own folder's member where it has one, else

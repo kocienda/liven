@@ -1,0 +1,303 @@
+# The dog in Neomod: a dog cut in enamel, in profile facing right. A putty body cut as a
+# loaf, a head of skull and muzzle on a neck, a steel ear dropped over the skull, steel far legs behind the putty
+# near ones, a tail up, and a black collar whose tag is an amber lamp, the one lit part, on the dark of the collar.
+# Every part casts the one hard shadow; the face is plain but present: a black eye under a short brow, a nose and
+# a mouth, painted on and casting none.
+#
+# Every number is in the prop's own 240 × 240 box centered on the origin, the same joints as Default's dog:
+# each leg at its top inside the body, the tail at the rump, the head at the neck's foot inside the chest, the ear
+# and the eyes on the head. The legs, the tail and the neck are drawn behind the body, so a turn opens no gap.
+about = "a dog in the Neomod manner: in profile, a putty body, a dropped steel ear, a black collar with a lit amber tag, tail up, a plain face"
+label = "dog"
+height = 240
+lines = "scale"
+
+[template.part]            # a solid part, which casts the shadow
+kind = "path"
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[template.face]            # a part of the face, painted on
+kind = "path"
+shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[template.lamp]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = true }
+
+[template.halo]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#f2b33266"], [1, "#f2b33200"]], radial = true }
+
+# ---- the parts
+
+[group.leg-front-far]
+joint = [26, 16]
+
+[group.leg-back-far]
+joint = [-24, 16]
+
+[group.leg-front-near]
+joint = [40, 16]
+
+[group.leg-back-near]
+joint = [-38, 16]
+
+[group.tail]
+joint = [-54, -14]
+
+[group.head]
+joint = [56, -20]
+
+[group.ears]
+joint = [56, -64]
+in = "head"
+
+[group.eyes]
+joint = [76, -62]
+in = "head"
+
+# ---- poses and gestures
+
+[pose.alert]
+head = { tilt = -8 }
+tail = { tilt = 14 }
+
+[gesture.blink]
+eyes = { at = 0, dur = 0.16, fade = 1 }
+
+[gesture.nod]
+head = { at = 0, dur = 0.7, tilt = 7, wave = "swing", count = 2 }
+
+[gesture.wag]
+tail = { at = 0, dur = 1.2, tilt = 16, wave = "swing", count = 4 }
+
+[gesture.walk]
+span = 0.8
+leg-front-near = { at = 0, dur = 0.8, tilt = 12, wave = "swing" }
+leg-back-far = { at = 0, dur = 0.8, tilt = 12, wave = "swing" }
+leg-front-far = { at = 0, dur = 0.8, tilt = -12, wave = "swing" }
+leg-back-near = { at = 0, dur = 0.8, tilt = -12, wave = "swing" }
+
+# ---- the far legs, the tail and the near legs, behind the body
+
+[[shape]]
+id = "leg-front-far-piece"
+in = "leg-front-far"
+like = "part"
+d = "M 138 130 H 154 V 220 H 158 C 163 220 166 224 166 230 H 138 Z"
+radius = 4
+color = "steel"
+
+[[shape]]
+id = "leg-back-far-piece"
+in = "leg-back-far"
+like = "part"
+d = "M 88 130 H 104 V 220 H 108 C 113 220 116 224 116 230 H 88 Z"
+radius = 4
+color = "steel"
+
+[[shape]]
+id = "tail-piece"
+in = "tail"
+like = "part"
+d = "M 72 112 C 58 102 50 84 52 62 C 53 58 58 58 59 62 C 60 80 66 94 78 104 Z"
+radius = 2
+color = "plate"
+
+[[shape]]
+id = "leg-front-near-piece"
+in = "leg-front-near"
+like = "part"
+d = "M 152 130 H 168 V 220 H 172 C 177 220 180 224 180 230 H 152 Z"
+radius = 4
+color = "plate"
+
+[[shape]]
+id = "leg-back-near-piece"
+in = "leg-back-near"
+like = "part"
+d = "M 74 130 H 90 V 220 H 94 C 99 220 102 224 102 230 H 74 Z"
+radius = 4
+color = "plate"
+
+# ---- the neck and head, the collar and its lit tag, the ear over the skull
+
+[[shape]]
+id = "neck"
+in = "head"
+like = "part"
+d = "M 158 108 L 168 78 L 192 82 L 178 108 Z"
+color = "plate"
+
+[[shape]]
+id = "collar"
+in = "head"
+like = "part"
+d = "M 165 90 L 191 95 L 189 104 L 163 99 Z"
+radius = 2
+color = "black"
+
+[[shape]]
+id = "tag"
+in = "head"
+kind = "disc"
+color = "black"
+at = [58, -24]
+size = 15
+
+[[shape]]
+id = "tag-halo"
+in = "head"
+like = "halo"
+at = [58, -24]
+size = 24
+
+[[shape]]
+id = "tag-lamp"
+in = "head"
+like = "lamp"
+at = [58, -24]
+size = 9
+
+[[shape]]
+id = "skull"
+in = "head"
+like = "part"
+d = "M 166 66 C 166 50 178 40 194 40 C 206 40 212 46 215 54 L 230 60 C 237 62 238 74 231 77 L 207 84 C 199 90 182 90 174 84 C 168 80 166 74 166 66 Z"
+color = "plate"
+
+[[shape]]
+id = "ear"
+in = "ears"
+like = "part"
+d = "M 178 48 C 169 48 164 56 165 68 C 166 80 172 88 179 87 C 186 86 188 76 186 62 C 185 54 183 48 178 48 Z"
+color = "steel"
+
+[[shape]]
+id = "eye"
+in = "eyes"
+kind = "disc"
+shadow = false
+color = "black"
+at = [78, -63]
+size = 8
+
+[[shape]]
+id = "brows"
+in = "head"
+like = "face"
+d = "M 191 50 L 205 48 L 205 51 L 191 53 Z"
+color = "black"
+
+[[shape]]
+id = "nose"
+in = "head"
+kind = "disc"
+shadow = false
+color = "black"
+at = [111, -52]
+size = 11
+
+[[shape]]
+id = "mouth"
+in = "head"
+like = "face"
+d = "M 208 79 L 224 75 L 225 78 L 209 82 Z"
+color = "black"
+
+# ---- the body, over the legs' tops, the tail's root and the neck's foot
+
+[[shape]]
+id = "body"
+like = "part"
+d = "M 62 122 C 62 106 74 99 92 99 L 160 95 C 174 95 182 104 182 118 C 182 140 170 150 152 150 H 84 C 70 150 62 141 62 130 Z"
+radius = 4
+color = "plate"
+
+# ---- the smaller forms: two legs, the body, the black collar with its lamp larger, and the head; the mark a body,
+# a head and the lamp on its collar as large as it goes. No shadow and no halo.
+
+[form.small]
+height = 240
+under = 80
+
+[[form.small.shape]]
+kind = "rect"
+shadow = false
+radius = 18
+color = "plate"
+at = [-66, 54]
+size = [36, 90]
+
+[[form.small.shape]]
+kind = "rect"
+shadow = false
+radius = 18
+color = "plate"
+at = [48, 54]
+size = [36, 90]
+
+[[form.small.shape]]
+kind = "rect"
+shadow = false
+radius = 33
+color = "plate"
+at = [-12, -6]
+size = [162, 66]
+
+[[form.small.shape]]
+kind = "disc"
+shadow = false
+color = "plate"
+at = [84, -66]
+size = 72
+
+[[form.small.shape]]
+kind = "disc"
+shadow = false
+color = "black"
+at = [58, -28]
+size = 40
+
+[[form.small.shape]]
+like = "lamp"
+at = [58, -28]
+size = 26
+
+[form.mark]
+height = 240
+under = 32
+
+[[form.mark.shape]]
+kind = "rect"
+shadow = false
+radius = 57
+color = "plate"
+at = [-24, 30]
+size = [174, 114]
+
+[[form.mark.shape]]
+kind = "disc"
+shadow = false
+color = "plate"
+at = [72, -54]
+size = 84
+
+[[form.mark.shape]]
+kind = "disc"
+shadow = false
+color = "black"
+at = [40, 0]
+size = 58
+
+[[form.mark.shape]]
+like = "lamp"
+at = [40, 0]
+size = 40

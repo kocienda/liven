@@ -1,0 +1,95 @@
+# Neomod's two skin tones, for choosing their values: the five people at 240 px on the slate ground, one row a
+# tone, with the kid and the dude in their small form at 48 and as their mark at 24 at the row's end. The first
+# row is the gray, `steel` as Default has it (#9ca5b1), which the user chose; the rows under it are three flat
+# yellows beside an emoji's face with no skin tone, which is a gradient and has no one value. Each person takes
+# its tone through its `skin` param, and the candidates are roles of this sheet's own palette.
+
+size = [1920, 1300]
+
+[style]
+name = "styles/neomod.toml"
+
+[style.palette]
+try-gray = "#9ca5b1"       # Default's steel, the gray the user chose
+try-yellow-a = "#ffcc4d"   # the emoji's middle yellow
+try-yellow-b = "#ffd23c"   # Tooled's sun, brighter and warmer
+try-yellow-c = "#f2c14e"   # a yellow a little down toward the enamel's
+
+[data]
+people = ["neighbor", "baker", "uncle", "kid", "dude"]
+small = ["kid", "dude"]
+
+[[data.tones]]
+role = "try-gray"
+name = "gray #9ca5b1"
+
+[[data.tones]]
+role = "try-yellow-a"
+name = "yellow #ffcc4d"
+
+[[data.tones]]
+role = "try-yellow-b"
+name = "yellow #ffd23c"
+
+[[data.tones]]
+role = "try-yellow-c"
+name = "yellow #f2c14e"
+
+[[shape]]
+kind = "text"
+text = "Neomod: skin"
+align = "left"
+color = "letter"
+shadow = false
+at = [150, 70]
+size = [900, 60]
+
+[[shape]]
+kind = "text"
+text = "the five people in each tone, full at 240, the kid and the dude small at 48 and as a mark at 24"
+font = "IBMPlexSans"
+align = "left"
+color = "letter"
+opacity = 0.75
+shadow = false
+at = [150, 124]
+size = [1600, 28]
+
+[group.row]
+each = "tones"
+at = [0, "= 330 + i * 270"]
+
+[[shape]]
+in = "row"
+kind = "text"
+text = "$name"
+font = "IBMPlexSans"
+align = "left"
+color = "letter"
+shadow = false
+at = [150, 0]
+size = [220, 28]
+
+[[shape]]
+in = "row"
+each = "people"
+prop = "$item"
+with = { skin = "$role" }
+at = ["= 470 + i * 220", 0]
+size = 240
+
+[[shape]]
+in = "row"
+each = "small"
+prop = "$item"
+with = { skin = "$role" }
+at = ["= 1580 + i * 80", 40]
+size = 48
+
+[[shape]]
+in = "row"
+each = "small"
+prop = "$item"
+with = { skin = "$role" }
+at = ["= 1760 + i * 50", 52]
+size = 24

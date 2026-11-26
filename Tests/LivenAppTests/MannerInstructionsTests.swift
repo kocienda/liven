@@ -194,12 +194,14 @@ final class MannerInstructionsTests: XCTestCase {
         XCTAssertTrue(told.contains("# Neomod, the drawing manner\n\n" + Reference.manner(resolved.manner.text)))
         XCTAssertTrue(told.contains("--style neomod --size <px>"))
         XCTAssertFalse(Reference.manner(resolved.manner.text).contains("## Known gaps in the engine"))
-        // Its prop is written from its own members: the folder whole, the rest by name.
+        // Its prop is written from its own members: the folder, the kid and the cat whole, as Neomod draws them, the rest by name.
         let members = ClaudeCode.members(resolved.manner)
-        XCTAssertTrue(members.contains("Of the built-in members, whole: `folder`."))
+        XCTAssertTrue(members.contains("Three of the built-in members, whole: an object, `folder`; a person, `kid`; and an animal, `cat`."))
         XCTAssertTrue(members.contains("## `folder`\n\n```toml\n# A folder in the neomod manner"))
+        XCTAssertTrue(members.contains("## `kid`\n\n```toml\n# The kid in Neomod"))
+        XCTAssertTrue(members.contains("## `cat`\n\n```toml\n# The cat in Neomod"))
         XCTAssertTrue(members.contains("`robot`"))
-        XCTAssertFalse(members.contains("`kid`"))
+        XCTAssertTrue(members.contains("`dude`"))
     }
 
     /// A style with no manner of its own is told the fallback's, Default's, whose folder holds the fallback cast.

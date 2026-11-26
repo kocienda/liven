@@ -1,0 +1,253 @@
+# The flamingo in Neomod: a flamingo cut in enamel, in profile facing right, all in pink,
+# which a flamingo is. The wing over the back, the belly under it, told apart by the wing's hard shadow rather than
+# by a gap; an S of neck; a round head with a cream beak bent down and tipped in black; one leg standing and the
+# other folded at the knee. Its lit part is its eye: an amber lamp in a black ring, under a short black brow.
+#
+# Every number is in the prop's own 240 × 240 box centered on the origin, the same joints as the Default
+# flamingo's. The legs and the neck are drawn behind the body; the eye's ring and lamp are the eyes part, which
+# `blink` closes.
+about = "a flamingo in the Neomod manner: in profile, all pink, the wing over the belly, an S neck, a bent cream beak, one leg folded, a lit amber eye"
+label = "flamingo"
+height = 240
+lines = "scale"
+
+[template.part]
+kind = "path"
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[template.face]
+kind = "path"
+shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[template.lamp]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = true }
+
+[template.halo]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#f2b33266"], [1, "#f2b33200"]], radial = true }
+
+# ---- the parts
+
+[group.leg-near]
+joint = [0, 24]
+
+[group.leg-far]
+joint = [8, 24]
+tilt = -30
+
+[group.head]
+joint = [30, -10]
+
+[group.eyes]
+joint = [46, -101]
+in = "head"
+
+[group.wing]
+joint = [40, -12]
+
+# ---- poses and gestures
+
+[pose.alert]
+head = { tilt = -8 }
+wing = { tilt = -4 }
+
+[gesture.blink]
+eyes = { at = 0, dur = 0.16, fade = 1 }
+
+[gesture.nod]
+head = { at = 0, dur = 0.7, tilt = 6, wave = "swing", count = 2 }
+
+[gesture.flap]
+wing = { at = 0, dur = 1.2, tilt = -18, wave = "swing", count = 3 }
+
+# ---- the legs, behind the body
+
+[[shape]]
+id = "leg-far-piece"
+in = "leg-far"
+like = "part"
+d = "M 125 140 H 131 V 178 L 152 166 L 155 171 L 128 186 L 125 182 Z"
+radius = 2
+color = "pink"
+
+[[shape]]
+id = "leg-near-piece"
+in = "leg-near"
+like = "part"
+d = "M 117 140 H 123 V 224 H 136 V 230 H 110 V 224 H 117 Z"
+radius = 2
+color = "pink"
+
+# ---- the neck and the head, with the beak
+
+[[shape]]
+id = "neck"
+in = "head"
+like = "part"
+d = "M 144 106 C 160 88 160 72 146 60 C 134 50 136 28 152 20 L 160 28 C 148 34 148 46 156 53 C 174 68 174 90 156 110 Z"
+color = "pink"
+
+[[shape]]
+id = "skull"
+in = "head"
+like = "part"
+d = "M 152 22 C 152 14 158 9 166 9 C 174 9 179 14 179 21 C 179 28 174 33 166 33 C 158 33 152 28 152 22 Z"
+color = "pink"
+
+[[shape]]
+id = "beak"
+in = "head"
+like = "part"
+d = "M 174 14 L 194 19 C 198 24 197 31 193 35 L 186 38 L 176 30 Z"
+radius = 1
+color = "cream"
+
+[[shape]]
+id = "beak-tip"
+in = "head"
+like = "part"
+d = "M 193 35 C 197 31 199 27 199 23 L 202 25 C 203 33 199 40 192 44 L 186 38 Z"
+color = "black"
+
+[[shape]]
+id = "eye-ring"
+in = "eyes"
+kind = "disc"
+shadow = false
+color = "black"
+at = [47, -101]
+size = 10
+
+[[shape]]
+id = "eye-halo"
+in = "eyes"
+like = "halo"
+at = [47, -101]
+size = 16
+
+[[shape]]
+id = "eye"
+in = "eyes"
+like = "lamp"
+at = [47, -101]
+size = 6
+
+[[shape]]
+id = "brows"
+in = "head"
+like = "face"
+d = "M 160 12 L 172 11 L 172 13.5 L 160 14.5 Z"
+color = "black"
+
+# ---- the belly, and the wing over it, told apart by the wing's shadow
+
+[[shape]]
+id = "belly"
+like = "part"
+d = "M 72 124 C 104 130 150 128 170 118 C 168 136 148 148 122 148 C 98 148 80 140 72 124 Z"
+color = "pink"
+
+[[shape]]
+id = "wing-piece"
+in = "wing"
+like = "part"
+d = "M 48 108 C 62 92 96 88 128 90 C 152 92 168 100 168 111 C 150 120 104 123 76 117 Z"
+color = "pink"
+
+# ---- the smaller forms: the leg, the body, the neck, the head with its beak and the lit eye larger in its ring;
+# the mark the body, the neck and head, and the eye as large as it goes. No shadow and no halo.
+
+[form.small]
+height = 240
+under = 80
+
+[[form.small.shape]]
+kind = "rect"
+shadow = false
+radius = 7
+color = "pink"
+at = [-14, 82]
+size = [14, 64]
+
+[[form.small.shape]]
+kind = "rect"
+shadow = false
+radius = 32
+color = "pink"
+at = [-20, 10]
+size = [140, 64]
+
+[[form.small.shape]]
+kind = "rect"
+shadow = false
+radius = 11
+color = "pink"
+at = [44, -62]
+size = [22, 60]
+
+[[form.small.shape]]
+kind = "disc"
+shadow = false
+color = "pink"
+at = [54, -100]
+size = 36
+
+[[form.small.shape]]
+kind = "rect"
+shadow = false
+radius = 6
+color = "cream"
+at = [84, -98]
+size = [26, 12]
+
+[[form.small.shape]]
+kind = "disc"
+shadow = false
+color = "black"
+at = [54, -102]
+size = 20
+
+[[form.small.shape]]
+like = "lamp"
+at = [54, -102]
+size = 13
+
+[form.mark]
+height = 240
+under = 32
+
+[[form.mark.shape]]
+kind = "rect"
+shadow = false
+radius = 42
+color = "pink"
+at = [-20, 30]
+size = [170, 84]
+
+[[form.mark.shape]]
+kind = "rect"
+shadow = false
+radius = 20
+color = "pink"
+at = [50, -60]
+size = [40, 100]
+
+[[form.mark.shape]]
+kind = "disc"
+shadow = false
+color = "black"
+at = [50, -86]
+size = 30
+
+[[form.mark.shape]]
+like = "lamp"
+at = [50, -86]
+size = 20

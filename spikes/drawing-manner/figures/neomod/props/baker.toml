@@ -12,6 +12,7 @@ lines = "scale"
 
 [params]
 dress = "navy"
+skin = "skin"
 
 [template.flat]
 kind = "rect"
@@ -159,7 +160,7 @@ id = "forearm-left-piece"
 in = "forearm-left"
 like = "limb"
 radius = 10
-color = "skin"
+color = "$skin"
 at = [-54, 16]
 size = [20, 54]
 
@@ -167,7 +168,7 @@ size = [20, 54]
 id = "hand-left-piece"
 in = "hand-left"
 kind = "disc"
-color = "skin"
+color = "$skin"
 at = [-54, 50]
 size = 24
 
@@ -176,7 +177,7 @@ id = "upper-arm-left"
 in = "arm-left"
 like = "limb"
 radius = 11
-color = "skin"
+color = "$skin"
 at = [-54, -14]
 size = [22, 52]
 
@@ -193,7 +194,7 @@ id = "forearm-right-piece"
 in = "forearm-right"
 like = "limb"
 radius = 10
-color = "skin"
+color = "$skin"
 at = [54, 16]
 size = [20, 54]
 
@@ -201,7 +202,7 @@ size = [20, 54]
 id = "hand-right-piece"
 in = "hand-right"
 kind = "disc"
-color = "skin"
+color = "$skin"
 at = [54, 50]
 size = 24
 
@@ -210,7 +211,7 @@ id = "upper-arm-right"
 in = "arm-right"
 like = "limb"
 radius = 11
-color = "skin"
+color = "$skin"
 at = [54, -14]
 size = [22, 52]
 
@@ -279,7 +280,7 @@ size = [72, 66]
 id = "neck"
 in = "head"
 like = "flat"
-color = "skin"
+color = "$skin"
 at = [0, -48]
 size = [20, 10]
 
@@ -288,7 +289,7 @@ id = "face"
 in = "head"
 kind = "rect"
 radius = 28
-color = "skin"
+color = "$skin"
 at = [0, -82]
 size = [56, 64]
 
@@ -317,7 +318,7 @@ id = "lids"
 like = "cut"
 in = "head"
 d = "M 102.5 44 H 113.5 V 39 H 102.5 Z M 126.5 44 H 137.5 V 39 H 126.5 Z"
-color = "skin"
+color = "$skin"
 
 [[shape]]
 id = "brows"
@@ -372,7 +373,7 @@ size = 26
 kind = "rect"
 shadow = false
 radius = 32
-color = "skin"
+color = "$skin"
 at = [0, -78]
 size = [66, 72]
 
@@ -412,7 +413,7 @@ size = 46
 kind = "rect"
 shadow = false
 radius = 40
-color = "skin"
+color = "$skin"
 at = [0, -56]
 size = [86, 92]
 

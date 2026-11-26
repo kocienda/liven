@@ -11,6 +11,7 @@ lines = "scale"
 
 [params]
 sweater = "plate"
+skin = "skin"
 
 [template.flat]
 kind = "rect"
@@ -165,7 +166,7 @@ size = [22, 54]
 id = "hand-left-piece"
 in = "hand-left"
 kind = "disc"
-color = "skin"
+color = "$skin"
 at = [-54, 50]
 size = 24
 
@@ -190,7 +191,7 @@ size = [22, 54]
 id = "hand-right-piece"
 in = "hand-right"
 kind = "disc"
-color = "skin"
+color = "$skin"
 at = [54, 50]
 size = 24
 
@@ -229,7 +230,7 @@ size = [240, 240]
 id = "collar"
 like = "cut"
 d = "M 108 76 H 132 Q 132 86 120 86 Q 108 86 108 76 Z"
-color = "skin"
+color = "$skin"
 
 [[shape]]
 id = "yoke-halo"
@@ -249,7 +250,7 @@ size = 12
 id = "neck"
 in = "head"
 like = "flat"
-color = "skin"
+color = "$skin"
 at = [0, -48]
 size = [20, 10]
 
@@ -258,7 +259,7 @@ id = "face"
 in = "head"
 kind = "rect"
 radius = 28
-color = "skin"
+color = "$skin"
 at = [0, -82]
 size = [56, 64]
 
@@ -287,7 +288,7 @@ id = "lids"
 like = "cut"
 in = "head"
 d = "M 102.5 44 H 113.5 V 39 H 102.5 Z M 126.5 44 H 137.5 V 39 H 126.5 Z"
-color = "skin"
+color = "$skin"
 
 [[shape]]
 id = "brows"
@@ -342,7 +343,7 @@ size = 26
 kind = "rect"
 shadow = false
 radius = 32
-color = "skin"
+color = "$skin"
 at = [0, -78]
 size = [66, 72]
 
@@ -382,7 +383,7 @@ size = 46
 kind = "rect"
 shadow = false
 radius = 40
-color = "skin"
+color = "$skin"
 at = [0, -56]
 size = [86, 92]
 

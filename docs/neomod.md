@@ -2,7 +2,7 @@
 
 Neomod is a riff on the hardware of the 1950s and 1960s: the control panel of a console, enameled and screwed down, in the shapes of a roadside sign, with one part of each thing lit. It is optimistic, solid and a little showy. Beside the other two manners it is plainly a third: Tooled is a line on the ground, Default is flat pieces parted by gaps, and Neomod is solid parts with weight and a light. It is a mood, never a copy: it takes the period's register and no sign's lettering, no designer's or studio's drawings, characters or marks, and nothing that reads as a film's or a studio's own.
 
-Neomod is in the product as the style folder `neomod/` the engine carries (`docs/liven.md`, "Style folders"): its one look `neomod`, this text as its `manner.md`, its `manner.toml`, its `starter.toml`, the plate New Prop… writes in a scene in it, and in its `props/` a cast of its own of seventeen members, each with its full, small and mark forms: thirteen of the built-in cast's names, `document`, `folder`, `clock`, `lock`, `robot`, `arrow`, `check`, `cross`, `heart`, `face`, `chip`, `code` and `laptop`, rigged as the built-in cast is (`docs/liven.md`, "The built-in cast's rigs"), and four of its own, `chat`, `gear`, `dude` and `rocket`. A scene in `neomod` draws these for those names and the fallback chain's members, which are Default's and Tooled's, for every other, which today is the eight people and animals of the built-in cast (`neighbor`, `baker`, `uncle`, `kid`, `rooster`, `dog`, `cat` and `flamingo`); a new member is drawn in this manner from the rules here, and the assistant is sent this text for a scene in `neomod`. The drawings the manner was settled on are kept as reference in `spikes/drawing-manner/neomod/`: `sheet.liven` (the nine things at 240 px), `sizes.liven` (each in its three forms), `motion.liven` (six things moving by their own parts), `tries.liven`, `beside.liven` and their props. Nothing in Liven reads from the spike; the rules are all here.
+Neomod is in the product as the style folder `neomod/` the engine carries (`docs/liven.md`, "Style folders"): its one look `neomod`, this text as its `manner.md`, its `manner.toml`, its `starter.toml`, the plate New Prop… writes in a scene in it, and in its `props/` a cast of its own of twenty-five members, each with its full, small and mark forms: all twenty-two of the built-in cast's names, the things `document`, `folder`, `clock`, `lock`, `robot`, `arrow`, `check`, `cross`, `heart`, `face`, `chip`, `code` and `laptop`, the people `neighbor`, `baker`, `uncle`, `kid` and `dude`, and the animals `dog`, `cat`, `rooster` and `flamingo`, rigged as the built-in cast is (`docs/liven.md`, "The built-in cast's rigs"), and three of its own, `chat`, `gear` and `rocket`. A scene in `neomod` draws these for those names, so nothing of the built-in cast is drawn from the fallback chain's members, which are Default's and Tooled's; a new member is drawn in this manner from the rules here, and the assistant is sent this text for a scene in `neomod`. The drawings the manner was settled on are kept as reference in `spikes/drawing-manner/neomod/`: `sheet.liven` (the nine things at 240 px), `sizes.liven` (each in its three forms), `motion.liven` (six things moving by their own parts), `tries.liven`, `beside.liven` and their props. Nothing in Liven reads from the spike; the rules are all here.
 
 ## The rules
 
@@ -40,7 +40,9 @@ A few enamels for bodies, and color in small parts.
 | `pink` | `#ff5d86` | light: a tube |
 | `turquoise` | `#3fd0c2` | light: a tube |
 | `letter` | `#f4efe2` | names and titles, engraved white |
-| `skin` | `#d99a6c` | a person's skin, one warm tone |
+| `skin-gray` | `#9ca5b1` | a person's skin in gray, Default's `steel`: plainly a face, never a flesh color |
+| `skin-yellow` | `#ffcc4d` | a person's skin in yellow, an emoji's face with no skin tone as one flat value |
+| `skin` | `#9ca5b1` | a person's skin when a use chooses no tone: the gray |
 | `white` | `#f7ecd7` | the shared role, mapped onto `cream` |
 | `gray` | `#8d8e88` | the shared role, mapped onto `steel` |
 | `ink` | `#1d1b18` | the shared role, mapped onto `black` |
@@ -69,9 +71,29 @@ Light is the manner's one effect, and every kind is made from a stroke's `core`,
 
 - **A body is a `path` cut on a tilt**, its corners rounded by `radius`, standing on a board or plate of the same cut where the thing has one: a document is a cream sheet clipped to a putty board, a folder's front is cut on a bold tilt over its back, a chat is a tilted bubble.
 - **A dial has its bezel**, a black ring round a cream face; hands are black, a needle may be a cap color.
-- **Two figures.** A person, `dude`, is a console operator of the period: a maroon jacket cut wide at the shoulder, a cream shirt's V and a black tie, navy slacks, hair in one swept piece, skin in one warm tone, no drawn face, and a lit badge. A robot is a cream helmet with two lamps for eyes in a navy visor, a coverall with a number plate, steel arms, black boots under its hem, and no skin. A robot's face is hardware; a person's face is left plain.
-- **Signs are lit legends.** A check, a cross and a heart are a tube of light bent into the sign, on a navy board cut on a tilt or on a navy heart; an arrow is a roadside sign's, its enamel in its paint, with a row of amber bulbs on a navy strip down the shaft. Each takes its paint through `paint`, which paints the tube or the enamel. The emoji `face` is a round in its paint with two lamps for eyes in black bezels over their dark glass, and a black smile: a sign, not a person, and the one face drawn.
+- **Two figures.** A person, `dude`, is a console operator of the period: a maroon jacket cut wide at the shoulder, a cream shirt's V and a black tie, navy slacks, hair in one swept piece, the face every Neomod person wears, and a lit badge. A robot is a cream helmet with two lamps for eyes in a navy visor, a coverall with a number plate, steel arms, black boots under its hem, and no skin. A robot's face is hardware; a person's face is drawn ("People and animals").
+- **Signs are lit legends.** A check, a cross and a heart are a tube of light bent into the sign, on a navy board cut on a tilt or on a navy heart; an arrow is a roadside sign's, its enamel in its paint, with a row of amber bulbs on a navy strip down the shaft. Each takes its paint through `paint`, which paints the tube or the enamel. The emoji `face` is a round in its paint with two lamps for eyes in black bezels over their dark glass, and a black smile: a sign, not a person.
 - **Tech is a panel.** A chip is a navy package with brass pins and a green lamp in a bezel; a code console and a laptop are a putty case round a navy screen whose lines are lit in turquoise, the console's with an amber block for a cursor. A row of bulbs that has to keep its count at every size is drawn as one lamp disc a bulb, not as a dashed line (see "Known gaps in the engine").
+
+## People and animals
+
+**A person is the console operator's build.** Enamel clothing cut with a silhouette, the body's garment cut on a slight tilt as every Neomod body is: a jacket wide at the shoulder, a sweater with a yoke, a dress with an apron, a vest over a shirt, a tee. A neck, hair as one piece, hands as discs, shoes as small slabs. Every solid part casts the one hard shadow straight down; a face's features cast none.
+
+**Skin is one of two tones, gray or yellow, and never a flesh color.** Every person takes its skin through a `skin` param, painted `$skin` wherever skin shows (the face, the neck, the lids, the hands), whose default is the palette's `skin`, the gray; a use chooses the yellow with `with = { skin = "skin-yellow" }`, or the gray by name with `skin-gray`. One person's skin is one tone throughout.
+
+**A person has a drawn face**, the same on every person, `dude` included: two black eyes under lids of skin, a brow raised, a mouth turned up at one end, Tooled's deadpan in enamel. Brows, lids and mouth are each one path, so a pose morphs them; the eyes are a part of their own, so `blink` closes them.
+
+**Every figure has one lit part, on something dark of its own.** A badge on a hood-colored plate at a jacket's breast, a green lamp on a sweater's navy yoke, an amber lamp on a plate on an apron's bib, a pocket watch, a toy badge on a tee. On an animal the lit part may be its eyes: the cat's two green lamps with black slits, the rooster's and the flamingo's amber eye in a black ring, the dog's amber tag on its black collar. A lamp is a radial gradient with a small halo behind it.
+
+**People differ by clothes, hair and stance, not by face**, each in one main enamel color with caps of others: the dude's `maroon` jacket, the neighbor's `plate` sweater, the baker's `navy` dress, the uncle's `brass` vest, the kid's `blue` tee. Each takes its main color through a param of its own (`jacket`, `sweater`, `dress`, `vest`, `shirt`).
+
+**An animal is a silhouette in profile**, cut enamel parts in one body color with caps of color, its parts told apart by their shadows: the wing over the belly, the near legs over the far legs in a darker tone. The cat sits with its head turned to us. Its face is plain but present.
+
+**A near limb joins the body it grows from.** A near leg overlaps the body at its joint, so no ground shows between them and the animal reads as one. A gap of ground may part a head, an accent or a far limb from the body, never a near limb.
+
+**Every figure is drawn ready to rig**, with the parts and joints of the built-in cast's people and animals.
+
+**The smaller forms drop the shadow and the halo and enlarge the lamp**, so the lit part still reads at 48 and 24 px: a person's small form is legs, body, the lit plate, the face and the hair; its mark the body with its lamp and the head.
 
 ## Faces
 
@@ -125,7 +147,7 @@ A member that moves is rigged in its prop file: its parts, `[group.<name>]` each
 5. Neomod has no light edge: a part is told from what lies behind it by its enamel's color, and by the hard shadow it casts as it moves.
 6. The full form is rigged; the small and mark forms rest.
 
-The thirteen members that share a name with the built-in cast carry its rigs, the same parts, slots, poses, gestures and params under the same names, so a scene written for `folder` or `laptop` in another style plays the same in `neomod` (`docs/liven.md`, "The built-in cast's rigs"; `Tests/LivenKitTests/CastRigTests.swift` holds them in all three styles). Where Neomod's drawing has no shape a part needs, the least is drawn that gives it one: the robot's boots, which its legs swing. Its own four are rigged by their kind: `chat` is a sign whose bubble is the `board`, its bulbs the stand-in `content` hidden by `stand_in = 0`, with a slot `face` over the bubble and `pulse` and `shake`; `gear` has a part `wheel` that `turn` moves on by one tooth and back, and that a scene keeps turning by reaching it as `<use>/wheel`; `rocket` has a part `flame`, hung at the bell, which pose `off` puts out and a go back to `rest` lights again, and which `flicker` makes leap; `dude` is not rigged yet.
+The twenty-two members that share a name with the built-in cast carry its rigs, the same parts, slots, poses, gestures and params under the same names, so a scene written for `folder` or `laptop` in another style plays the same in `neomod` (`docs/liven.md`, "The built-in cast's rigs"; `Tests/LivenKitTests/CastRigTests.swift` holds them in all three styles). Where Neomod's drawing has no shape a part needs, the least is drawn that gives it one: the robot's boots, which its legs swing. Its own three are rigged by their kind: `chat` is a sign whose bubble is the `board`, its bulbs the stand-in `content` hidden by `stand_in = 0`, with a slot `face` over the bubble and `pulse` and `shake`; `gear` has a part `wheel` that `turn` moves on by one tooth and back, and that a scene keeps turning by reaching it as `<use>/wheel`; `rocket` has a part `flame`, hung at the bell, which pose `off` puts out and a go back to `rest` lights again, and which `flicker` makes leap.
 
 **A lit part is not a pose.** Each member's lit part is its signal, and it is on at rest in every form. A light coming on or going out is a scene's own act on the lamp and its halo, as `Examples/neomod.liven`'s pilot lamp is, and only `chip` carries `lit`, as its kind's contract says: its lamp, on at rest, at full with its light out round the bezel. The emoji `face`'s `blink` puts its eyes out over their dark glass, and the rocket's `off` puts out its flame.
 
@@ -136,7 +158,6 @@ The thirteen members that share a name with the built-in cast carry its rigs, th
 - No gradient ground. A ground is one flat color; gradients are for a lamp and its halo only.
 - No print effects: no grain, no overprint, no color off its register.
 - No lettering from a sign: no script, no letters on discs. Names are engraved capitals.
-- No drawn face. A robot's face is lamps in a visor; a person's face is left plain. The emoji `face` alone, a sign, has eyes and a smile.
 - No light on a light part. A lamp or a tube sits on something dark, or it is not lit.
 - No more than one lit part to a thing but a flame, and no more than one starburst to a sheet.
 - No rectangle where a tilt will do, and no tile under every thing: a thing has its own silhouette.

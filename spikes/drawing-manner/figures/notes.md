@@ -26,6 +26,7 @@ cd spikes/drawing-manner/figures/default
 | `neomod/animals.liven` | `neomod/out/animals.png` | The dog, the cat twice, the rooster and the flamingo at 240 px. |
 | `neomod/sizes.liven` | `neomod/out/sizes.png` | As Default's. |
 | `neomod/motion.liven` | `neomod/out/motion-strip.png`, `motion-wave.png`, `motion-hips.png`, `motion-walk.png` | As Default's. |
+| `neomod/skin.liven` | `neomod/out/skin.png` | Drawn after the brief was revised: the five people in each skin tone tried for Neomod, the gray and three yellows, at 240 px with the kid and the dude at 48 and 24. Each person takes its tone through a `skin` param, which the study's five people gained for this sheet, its default the style's `skin`. Neomod's `skin` is now the gray, so the other Neomod sheets draw their people in the gray where they were first drawn in the warm tone, and stand otherwise as drawn. |
 
 The props behind them, in each `props/`: `head.toml`, the head every person in that style shares; the eight figures and `dude.toml`; and the tries' helpers, Default's `bust.toml` and Neomod's `body.toml` and `person.toml` (the shipped person, copied unchanged for comparison; Neomod's cast has since renamed it `dude`, its drawing unchanged, so this copy keeps the old name to stand apart from the study's `dude`).
 
@@ -82,6 +83,16 @@ A draft of the section [B11] adds to `docs/neomod.md` and its `manner.md`. It re
 **Whether the gray for skin is a role of its own.** `default/gray.liven` draws seven grays. The two darkest read as a dark head again; the two lightest go to the ground and lose the face's edge. `steel`, `#9ca5b1`, sits in the middle: plainly a head, plainly not a flesh color, and apart from the ground (`#dde1e6`) and from `paper` shirts and aprons. **An existing role holds it: `steel`**, which Default already lays under every style (`Style.borrowed`), so no new role is needed and a Default person loads in any look.
 
 **Whether an animal's head turns to us.** Both styles draw the cat twice. In profile, Default's cat has room for one eye, a brow and a nose, and Neomod's for one lit eye with its slit, a brow, a nose and a mouth; both read as a cat. Turned to us, the cat gets two eyes, which in Neomod are its lit part, two green lamps, and reads more as the cast's other faces do. The drawings suggest the head turns to us for a cat, as Tooled's does, and stays in profile for the dog, rooster and flamingo, whose profile leaves room for an eye, a brow and a beak or muzzle. Both cats stay on the sheets to be chosen between.
+
+## Neomod's skin tones, as chosen
+
+The revised brief gives every person a skin of gray or an emoji's yellow and never a flesh color, each style's own value of the two, and leaves how far Neomod's may move from the user's gray to be settled by eye. `neomod/skin.liven` settles it.
+
+**The gray is `#9ca5b1`, Default's `steel` unchanged.** On the slate ground (`#5f7b86`) it sits lighter than the ground and darker than the putty and cream clothes, so the face holds its edge against both, and the black eyes, brows and mouth read on it as well as they did on the warm tone. It reads plainly as a head and never as a flesh color. No nearby gray was tried because this one did not fail. Neomod's own `steel` role is a different gray, `#8d8e88`, bare metal, so `skin-gray` is written as the hex and not as the role.
+
+**The yellow is `#ffcc4d`.** Three flat yellows were tried beside an emoji's face, which is a gradient and has no one value: `#ffcc4d`, the emoji's middle; `#ffd23c`, Tooled's `sun`, brighter and warmer; and `#f2c14e`, a little down toward the enamels. `#ffcc4d` reads most as the emoji and stays apart from the kid's brass hair and the uncle's brass vest. `#ffd23c` glares beside the cream shirts and aprons, and `#f2c14e` muddies toward the brass, so the kid's hair and face begin to run together.
+
+Both hold at the small forms: at 48 and 24 px the head is still a lighter piece over the body in either tone. Neomod's palette now carries `skin-gray`, `skin-yellow` and `skin`, the last equal to the gray.
 
 ## The calls the brief made unseen
 

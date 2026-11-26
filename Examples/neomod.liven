@@ -1,10 +1,11 @@
-# The neomod manner from three of its cast: the lock, the clock and the robot at 240, 48 and 24 px, on the
-# slate ground. At 240 each is its full form, solid enamel parts with one hard shadow straight down and its
+# The neomod manner from five of its cast: the lock, the clock, the robot, the baker and the dog at 240, 48 and
+# 24 px, on the slate ground, the baker in the yellow of the two skin tones by its `skin` param. At 240 each is
+# its full form, solid enamel parts with one hard shadow straight down and its
 # name under it; at 48 the small form, the body, a part or two and a larger lamp, with no cast shadow; at 24
 # the mark, the silhouette and the lit part as large as it goes. And one light comes on: a pilot lamp on its
 # dark pad, its glass dark, then lit with its halo over the first second (docs/neomod.md).
 #
-# The three are chosen from Neomod's own cast, from the names no prop beside this file shadows: `props/` here holds Default's
+# The five are chosen from Neomod's own cast, from the names no prop beside this file shadows: `props/` here holds Default's
 # rocket and gear, which a use would draw in place of Neomod's.
 
 size = [1920, 1080]
@@ -16,50 +17,85 @@ name = "neomod"
 
 [[shape]]
 prop = "lock"
-at = [360, 500]
+at = [220, 480]
 size = 240
 label = true
 
 [[shape]]
 prop = "clock"
-at = [720, 500]
+at = [490, 480]
 size = 240
 label = true
 
 [[shape]]
 prop = "robot"
-at = [1080, 500]
+at = [760, 480]
+size = 240
+label = true
+
+[[shape]]
+prop = "baker"
+with = { skin = "skin-yellow" }
+at = [1030, 480]
+size = 240
+label = true
+
+[[shape]]
+prop = "dog"
+at = [1320, 480]
 size = 240
 label = true
 
 [[shape]]
 prop = "lock"
-at = [1440, 380]
+at = [1600, 240]
 size = 48
 
 [[shape]]
 prop = "lock"
-at = [1580, 380]
+at = [1740, 240]
 size = 24
 
 [[shape]]
 prop = "clock"
-at = [1440, 500]
+at = [1600, 360]
 size = 48
 
 [[shape]]
 prop = "clock"
-at = [1580, 500]
+at = [1740, 360]
 size = 24
 
 [[shape]]
 prop = "robot"
-at = [1440, 620]
+at = [1600, 480]
 size = 48
 
 [[shape]]
 prop = "robot"
-at = [1580, 620]
+at = [1740, 480]
+size = 24
+
+[[shape]]
+prop = "baker"
+with = { skin = "skin-yellow" }
+at = [1600, 600]
+size = 48
+
+[[shape]]
+prop = "baker"
+with = { skin = "skin-yellow" }
+at = [1740, 600]
+size = 24
+
+[[shape]]
+prop = "dog"
+at = [1600, 720]
+size = 48
+
+[[shape]]
+prop = "dog"
+at = [1740, 720]
 size = 24
 
 # The pilot lamp: a pad darker than the light, the glass dark while it is out, and the lamp and its halo

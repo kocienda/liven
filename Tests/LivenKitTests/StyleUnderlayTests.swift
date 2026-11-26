@@ -44,10 +44,13 @@ final class StyleUnderlayTests: XCTestCase {
             }
             XCTAssertEqual(try Style.load(name: "default", dir: nil, overrides: [:]).hex(role), defaults[role], role)
         }
-        // Neomod's own `skin` wins over the one laid under it; its two tones are borrowed until it has its own.
+        // Neomod's own three skin roles, tuned to its slate ground, win over the ones laid under it.
         let neomod = try Style.load(name: "neomod", dir: nil, overrides: [:])
-        XCTAssertEqual(try neomod.hex("skin"), neomod.palette["skin"])
-        XCTAssertEqual(try neomod.hex("skin-yellow"), tooled["skin-yellow"])
+        for role in ["skin", "skin-gray", "skin-yellow"] {
+            XCTAssertNotNil(neomod.palette[role], "neomod has its own `\(role)`")
+            XCTAssertEqual(try neomod.hex(role), neomod.palette[role], role)
+        }
+        XCTAssertEqual(neomod.palette["skin"], neomod.palette["skin-gray"], "Neomod's person is gray unless a use says otherwise")
     }
 
     func testTheUnderlayDoesNotReadTheFallbackCast() throws {

@@ -397,13 +397,11 @@ that has the name. Both carry the same 22 built-in members, so a scene in a
 style with no cast of its own draws Default's, and a scene in `tooled`
 draws Tooled's from its own folder; a style folder's own member
 of a name is drawn in its place, and switching the scene's style switches
-the cast it draws from. `neomod/` has a cast of its own, seventeen members:
-thirteen of the 22 (`document`, `folder`, `clock`, `lock`, `robot`, `arrow`,
-`check`, `cross`, `heart`, `face`, `chip`, `code`, `laptop`), rigged as the
-22 are, and four of its own (`chat`, `gear`, `dude`, `rocket`), which a scene
-in `neomod` draws in place of the chain's of those names; it is not in the
-chain, so no other style draws them, and a scene in `neomod` draws Default's
-members for every other name, the eight people and animals. Shared is not read by the engine: a member of
+the cast it draws from. `neomod/` has a cast of its own, twenty-five members:
+all 22 names, rigged as the 22 are, and three of its own (`chat`, `gear`,
+`rocket`), which a scene in `neomod` draws in place of the chain's of those
+names; it is not in the chain, so no other style draws them, and a scene in
+`neomod` draws none of the built-in names from the chain. Shared is not read by the engine: a member of
 Shared is taken beside the scene first (`liven take`, "Insert in Scene"),
 as before. A style that shares the built-in cast's names is drop-in for it,
 so its members should take the same params.
@@ -1761,20 +1759,18 @@ names beside `rest`. Every member's `label` is its file's name.
 | `dog` | Animal | `head`, `eyes`, `ears`, `tail`, `leg-front-near`, `leg-front-far`, `leg-back-near`, `leg-back-far` | — | `alert` | `blink`, `nod`, `wag`, `walk` | — |
 | `cat` | Animal | `head`, `eyes`, `tail` | — | `alert` | `blink`, `nod`, `wag` | — |
 
-The rigs hold in `neomod` too, for the thirteen of the names its cast has (all
-but the eight people and animals, which a scene in `neomod` draws from the
-fallback chain, and `dude`, whose drawing there is Neomod's own), so a scene
-that rigs a member plays the same in all three styles.
+The rigs hold in `neomod` too, for all 22 names, so a scene that rigs a
+member plays the same in all three styles.
 
 A person's `skin` param names the role its face, ears, neck, hands and any bare
 limb are painted, `skin` by default. Every style offers two tones and no other,
 `skin-gray` and `skin-yellow`, its own values or Tooled's beneath it, and `skin` is the
-one a person takes unless a use says otherwise: the gray in `default`, the
-yellow in `tooled`. A use asks for the other with
+one a person takes unless a use says otherwise: the gray in `default` and
+`neomod`, the yellow in `tooled`. A use asks for the other with
 `with = { skin = "skin-yellow" }`, and a scene changes all its people at once by
 setting `skin` in its `[style]` overrides. No person has a flesh color.
 
-Neomod's four members of its own are rigged by their kind, under the
+Neomod's three members of its own are rigged by their kind, under the
 same words:
 
 | Member | Kind | Parts | Slots | Poses | Gestures | Params |
@@ -1782,9 +1778,8 @@ same words:
 | `chat` | Sign | `board` (the bubble), *`content`* (the bulbs) | `face` | — | `pulse`, `shake` | `stand_in` |
 | `gear` | — | *`wheel`* | — | — | *`turn`* (one tooth on and back) | — |
 | `rocket` | — | *`flame`* | — | *`off`* | *`flicker`* | — |
-| `dude` | Person | — | — | — | — | — |
 
-`dude` is not rigged yet. A gesture moves a part and brings it back, so a gear
+A gesture moves a part and brings it back, so a gear
 that keeps turning is turned by the scene, which reaches its part as
 `<use>/wheel`.
 
