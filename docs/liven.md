@@ -409,12 +409,12 @@ over a carried one.
 **Its cast.** A use's prop is looked for in `props/` beside the scene,
 then in the `props/` of the folder the scene's style comes from, then in
 the cast the engine falls back to: `default`'s, then `tooled`'s, the first
-that has the name. Both carry the same 27 built-in members, so a scene in a
+that has the name. Both carry the same 32 built-in members, so a scene in a
 style with no cast of its own draws Default's, and a scene in `tooled`
 draws Tooled's from its own folder; a style folder's own member
 of a name is drawn in its place, and switching the scene's style switches
-the cast it draws from. `neomod/` has a cast of its own, thirty members:
-all 27 names, rigged as the 27 are, and three of its own (`chat`, `gear`,
+the cast it draws from. `neomod/` has a cast of its own, thirty-five members:
+all 32 names, rigged as the 32 are, and three of its own (`chat`, `gear`,
 `rocket`), which a scene in `neomod` draws in place of the chain's of those
 names; it is not in the chain, so no other style draws them, and a scene in
 `neomod` draws none of the built-in names from the chain. Shared is not read by the engine: a member of
@@ -1476,9 +1476,11 @@ the same names ("The built-in cast's contract", below):
 everyday things (`document`, `folder`, `clock`, `lock`), people
 in five pairs of a man and a woman (the kids `boy` and `girl`, the young
 `dude` and `gal`, the adults `gent` and `lady`, the elders `grandpa` and
-`grandma`, and the neighbors `neighbor-man` and `neighbor-woman`, each wearing
+`grandma`, and the neighbors `neighbor-man` and `neighbor-woman`) and five
+drawn as neither, one at each age (`kid`, `adult`, `relative`, the aunt's
+and uncle's age, `elder` and `neighbor`), each wearing
 one color through its clothes' param and taking its skin through a `skin`
-param), animals (`rooster`, `dog`, `cat`,
+param, animals (`rooster`, `dog`, `cat`,
 `flamingo`), tech (`laptop`, `code`, `robot`, `chip`) and glyphs (`arrow`,
 `check`, `cross`, `heart`, `face`, each taking its paint through a `paint`
 param). A scene uses one as it uses any prop, `prop = "clock"`, with no
@@ -1798,6 +1800,11 @@ names beside `rest`. Every member's `label` is its file's name.
 | `grandma` | Person | as `boy` | — | `wave`, `hips` | `blink`, `nod`, `wave`, `walk` | `cardigan`, `skin` |
 | `neighbor-man` | Person | as `boy` | — | `wave`, `hips` | `blink`, `nod`, `wave`, `walk` | `sweater`, `skin` |
 | `neighbor-woman` | Person | as `boy` | — | `wave`, `hips` | `blink`, `nod`, `wave`, `walk` | `blouse`, `skin` |
+| `kid` | Person | as `boy` | — | `wave`, `hips` | `blink`, `nod`, `wave`, `walk` | `hoodie`, `skin` |
+| `adult` | Person | as `boy` | — | `wave`, `hips` | `blink`, `nod`, `wave`, `walk` | `pullover`, `skin` |
+| `relative` | Person | as `boy` | — | `wave`, `hips` | `blink`, `nod`, `wave`, `walk` | `coat`, `skin` |
+| `elder` | Person | as `boy`, the stick in `hand-left` | — | `wave`, `hips` | `blink`, `nod`, `wave`, `walk` | `sweater`, `skin` |
+| `neighbor` | Person | as `boy` | — | `wave`, `hips` | `blink`, `nod`, `wave`, `walk` | `overalls`, `skin` |
 | `robot` | Person | as `boy`, *`antenna`* | — | `wave` | `blink`, `nod`, `wave`, `walk` | — |
 | `face` | Person | `head`, `eyes` | — | — | `blink`, `nod` | `paint` |
 | `flamingo` | Animal | `head`, `eyes`, `wing`, `leg-near`, `shin-near`, `leg-far`, `shin-far` | — | `alert` | `blink`, `nod`, `flap`, `walk` | — |
@@ -1805,7 +1812,7 @@ names beside `rest`. Every member's `label` is its file's name.
 | `dog` | Animal | `head`, `eyes`, `ears`, `tail`, `leg-front-near`, `shin-front-near`, `leg-front-far`, `shin-front-far`, `leg-back-near`, `shin-back-near`, `leg-back-far`, `shin-back-far` | — | `alert` | `blink`, `nod`, `wag`, `walk` | — |
 | `cat` | Animal | `head`, `eyes`, `tail` | — | `alert` | `blink`, `nod`, `wag` | — |
 
-The rigs hold in `neomod` too, for all 27 names, so a scene that rigs a
+The rigs hold in `neomod` too, for all 32 names, so a scene that rigs a
 member plays the same in all three styles.
 
 A person's `skin` param names the role its face, ears, neck, hands and any bare

@@ -33,10 +33,11 @@ final class MannerInstructionsTests: XCTestCase {
     let rewritten = [
         // The cast became five men and five women: the kid became the boy, the person shown whole, the uncle the
         // grandpa and the neighbor the neighbor man, and the girl, the gal, the gent, the grandma and the neighbor
-        // woman joined.
+        // woman joined, then the five drawn as neither a man nor a woman: a kid, an adult, a relative, an elder and a
+        // neighbor.
         ("a person, `boy`; and an animal", "a person, `kid`; and an animal"),
         ("\n\n## `boy`\n\n", "\n\n## `kid`\n\n"),
-        ("The rest are drawn the same way: `arrow`, `check`, `chip`, `clock`, `code`, `cross`, `document`, `dog`, `dude`, `face`, `flamingo`, `gal`, `gent`, `girl`, `grandma`, `grandpa`, `heart`, `lady`, `laptop`, `lock`, `neighbor-man`, `neighbor-woman`, `robot`, `rooster`.",
+        ("The rest are drawn the same way: `adult`, `arrow`, `check`, `chip`, `clock`, `code`, `cross`, `document`, `dog`, `dude`, `elder`, `face`, `flamingo`, `gal`, `gent`, `girl`, `grandma`, `grandpa`, `heart`, `kid`, `lady`, `laptop`, `lock`, `neighbor`, `neighbor-man`, `neighbor-woman`, `relative`, `robot`, `rooster`.",
          "The rest are drawn the same way: `arrow`, `check`, `chip`, `clock`, `code`, `cross`, `document`, `dog`, `dude`, `face`, `flamingo`, `heart`, `lady`, `laptop`, `lock`, `neighbor`, `robot`, `rooster`, `uncle`."),
         ("Draw in the scene's manner, the look its style gives everything on screen. This scene is in Tooled, whose rules are given after the reference: follow them, ",
          "Draw in the scene's manner, the look its style gives everything on screen. A scene in `tooled` or `tooled-night` is in Tooled, Liven's drawing manner, whose rules are given after the reference: follow them, "),

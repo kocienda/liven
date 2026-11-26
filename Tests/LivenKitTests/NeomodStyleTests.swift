@@ -124,7 +124,7 @@ final class NeomodStyleTests: XCTestCase {
         }
     }
 
-    static let cast = ["arrow", "boy", "cat", "chat", "check", "chip", "clock", "code", "cross", "document", "dog", "dude", "face", "flamingo", "folder", "gal", "gear", "gent", "girl", "grandma", "grandpa", "heart", "lady", "laptop", "lock", "neighbor-man", "neighbor-woman", "robot", "rocket", "rooster"]
+    static let cast = ["adult", "arrow", "boy", "cat", "chat", "check", "chip", "clock", "code", "cross", "document", "dog", "dude", "elder", "face", "flamingo", "folder", "gal", "gear", "gent", "girl", "grandma", "grandpa", "heart", "kid", "lady", "laptop", "lock", "neighbor", "neighbor-man", "neighbor-woman", "relative", "robot", "rocket", "rooster"]
 
     /// The scene in `style` using the member `name` at `size` px, with no label.
     private func use(_ name: String, in style: String, size: Double = 240) throws -> Scene {

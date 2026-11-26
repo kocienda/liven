@@ -35,6 +35,8 @@ final class CastRigTests: XCTestCase {
         CastRigTests.human("gent", "shirt"), CastRigTests.human("lady", "dress"),
         CastRigTests.human("grandpa", "vest"), CastRigTests.human("grandma", "cardigan"),
         CastRigTests.human("neighbor-man", "sweater"), CastRigTests.human("neighbor-woman", "blouse"),
+        CastRigTests.human("kid", "hoodie"), CastRigTests.human("adult", "pullover"), CastRigTests.human("relative", "coat"),
+        CastRigTests.human("elder", "sweater"), CastRigTests.human("neighbor", "overalls"),
         Row(name: "robot", kind: "Person", parts: CastRigTests.person + ["antenna"], slots: [], poses: ["wave"], gestures: ["blink", "nod", "wave", "walk"], params: [], ownWords: ["antenna"]),
         Row(name: "face", kind: "Person", parts: ["head", "eyes"], slots: [], poses: [], gestures: ["blink", "nod"], params: ["paint"], ownWords: []),
         Row(name: "flamingo", kind: "Animal", parts: ["head", "eyes", "wing", "leg-near", "shin-near", "leg-far", "shin-far"], slots: [], poses: ["alert"], gestures: ["blink", "nod", "flap", "walk"], params: [], ownWords: []),
@@ -44,13 +46,14 @@ final class CastRigTests: XCTestCase {
     ]
 
     /// A person of the five pairs, a man and a woman of each age: the boy and the girl, the dude and the gal, the gent
-    /// and the lady, the grandpa and the grandma, and the neighbors. Each wears one color, its clothes' param, and
+    /// and the lady, the grandpa and the grandma, and the neighbors, or of the five drawn as neither, one at each age:
+    /// the kid, the adult, the relative, the elder and the neighbor. Each wears one color, its clothes' param, and
     /// takes its skin by `skin`.
     static func human(_ name: String, _ clothes: String) -> Row {
         Row(name: name, kind: "Person", parts: person, slots: [], poses: ["wave", "hips"], gestures: ["blink", "nod", "wave", "walk"], params: [clothes, "skin"], ownWords: [])
     }
 
-    /// The parts of a person, each of the ten people and the robot: each arm bends at the shoulder, the elbow and the
+    /// The parts of a person, each of the fifteen people and the robot: each arm bends at the shoulder, the elbow and the
     /// wrist, each leg at the hip, the knee and the ankle.
     static let person = ["head", "eyes", "arm-left", "forearm-left", "hand-left", "arm-right", "forearm-right", "hand-right",
                          "leg-left", "shin-left", "foot-left", "leg-right", "shin-right", "foot-right"]
@@ -67,7 +70,7 @@ final class CastRigTests: XCTestCase {
     /// The styles whose casts carry the contract.
     static let styles = ["tooled", "default", "neomod"]
 
-    /// The styles whose casts are the whole 27.
+    /// The styles whose casts are the whole 32.
     static let whole = ["tooled", "default"]
 
     /// The people whose skin is the `skin` param.
@@ -82,23 +85,23 @@ final class CastRigTests: XCTestCase {
     }
 
     /// Tooled's and Default's casts are Table T01's 21 members, the `dude` and the four people that make the cast's
-    /// five men five women, and the built-in cast is the same 27. Neomod's holds all 27 and members of its own
-    /// besides, so a scene in `neomod` draws none of the 27 from the fallback chain.
-    func testBothCastsAreTheTwentySeven() throws {
+    /// five men five women and the five drawn as neither, and the built-in cast is the same 32. Neomod's holds all 32
+    /// and members of its own besides, so a scene in `neomod` draws none of the 32 from the fallback chain.
+    func testBothCastsAreTheThirtyTwo() throws {
         let names = CastRigTests.rows.map(\.name).sorted()
-        XCTAssertEqual(names.count, 27)
+        XCTAssertEqual(names.count, 32)
         for style in CastRigTests.whole {
-            XCTAssertEqual(try folder(style).members.sorted(), names, "`\(style)`'s cast is the 27")
+            XCTAssertEqual(try folder(style).members.sorted(), names, "`\(style)`'s cast is the 32")
         }
         XCTAssertEqual(BuiltInProps.names.sorted(), names)
         let neomod = try folder("neomod").members
         for name in names { XCTAssertTrue(neomod.contains(name), "`neomod` holds `\(name)`") }
     }
 
-    /// Each of Neomod's ten people paints its skin with `$skin` alone, never a skin role or a color written in, so
+    /// Each of Neomod's fifteen people paints its skin with `$skin` alone, never a skin role or a color written in, so
     /// a use's `with` or a scene's `skin` role changes all of it.
     func testNeomodsPeopleTakeTheirSkinByParam() throws {
-        XCTAssertEqual(Self.skinned.sorted(), ["boy", "dude", "gal", "gent", "girl", "grandma", "grandpa", "lady", "neighbor-man", "neighbor-woman"])
+        XCTAssertEqual(Self.skinned.sorted(), ["adult", "boy", "dude", "elder", "gal", "gent", "girl", "grandma", "grandpa", "kid", "lady", "neighbor", "neighbor-man", "neighbor-woman", "relative"])
         for name in Self.skinned {
             let url = try file(name, in: "neomod")
             let lines = try String(contentsOf: url, encoding: .utf8).split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
@@ -185,7 +188,7 @@ final class CastRigTests: XCTestCase {
         let other = text.replacingOccurrences(of: "name = \"tooled\"", with: "name = \"default\"")
         XCTAssertNotEqual(text, other)
         XCTAssertEqual(try load(other).rigNotes, [])
-        // And in Neomod, whose cast holds all 27.
+        // And in Neomod, whose cast holds all 32.
         XCTAssertEqual(try load(text.replacingOccurrences(of: "name = \"tooled\"", with: "name = \"neomod\"")).rigNotes, [])
     }
 
