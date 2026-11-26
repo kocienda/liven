@@ -24,6 +24,8 @@ On the study's sheets:
 - "The cat's legs need to be attached to the body."
 - "Use the full face for the dude in neomod", of face B, eyes, lids, brows and mouth.
 
+And then, of skin: "Maybe we offer an option in all the style for `skin tone` and offer the yellow or gray in all three styles."
+
 ---
 
 ## Evidence {#evidence}
@@ -64,11 +66,11 @@ On the study's sheets:
 
 **[B02] Tooled's eight keep their drawings; its four people change their skin's paint and nothing else.** They are the standard the other two are held to ([F08]). The one change is [B05], the user's on seeing the study.
 
-**[B03] Skin is `steel` on every person in Default and in Neomod.** One gray, `#9ca5b1`, for the face, the neck, the hands and any bare limb ([F10]). No person in either style has a flesh color. The user chose it from `default/gray.liven` and gave it to both styles: "Neomod's people are white. They need to be gray."
+**[B03] Every style offers two skin tones, gray and yellow, and no other.** The gray is `steel`, `#9ca5b1`, which the user chose from `default/gray.liven` ([F10]); the yellow is that of an emoji with no skin tone. No person in any style has a flesh color. The user first gave gray to Default and Neomod and yellow to Tooled, then proposed: "Maybe we offer an option in all the style for `skin tone` and offer the yellow or gray in all three styles."
 
-**[B04] Neomod's `skin` role goes.** Its people name `steel`, the shipped `dude` among them, and `skin = "#d99a6c"` leaves `Sources/LivenKit/Styles/neomod/style.toml` and `docs/neomod.md`'s palette, so no later drawing can reach for the warm tone.
+**[B04] Each style's palette carries three skin roles.** `skin-gray` and `skin-yellow` are the two tones, each style's own value of them, tuned to its ground; `skin` is the style's default, equal to one of the two. Default's and Neomod's `skin` is the gray, Tooled's the yellow, as the user first set them. Neomod's present `skin = "#d99a6c"` is replaced, so no drawing can reach the warm tone. The three roles join those laid under every style (`Style.borrowed`), so a person loads in any look.
 
-**[B05] Tooled's people have skin in the yellow of an emoji with no skin tone.** A new role in Tooled's palette, `skin`, one flat yellow matched by eye to Apple's default emoji face, paints the face, hands and bare limbs of `kid`, `neighbor`, `baker`, `uncle` and `dude` in place of `hide` ([F13]). It is a role of its own and not `sun`, so the kid's cowlick still reads against its face ([F14]). `docs/tooled.md` and its `manner.md` say so.
+**[B05] Every person takes its skin through a `skin` param.** `kid`, `neighbor`, `baker`, `uncle` and `dude` in all three styles carry `skin = "skin"` in `[params]` and paint the face, the neck, the hands and any bare limb `$skin`, as a member takes its `paint` today. A use chooses with `with = { skin = "skin-yellow" }` or `"skin-gray"`; a scene changes all its people at once by setting the `skin` role in its `[style]` overrides. The param is part of the name contract, the same in each style. In Tooled this replaces `hide` on skin ([F13]), and the yellow is a role of its own and not `sun`, so the kid's cowlick still reads against its face ([F14]).
 
 **[B06] Every Neomod person wears the full face.** Face B of `neomod/face.liven`: two eyes under lids, brows with one raised, and a mouth turned up at one end, the same on every person, `dude` included. The rule of [F06] is reversed in the open: `docs/neomod.md` and its `manner.md` lose "no drawn face" in both places, and any test that holds the plain face is changed with that said.
 
@@ -96,9 +98,12 @@ On the study's sheets:
 
 - The cat's head is turned to us in both styles, as the study's notes suggest and as Tooled's is; the profile cat is dropped. Say so to ship the profile.
 - The rule of joined legs is carried to every animal, not the cat alone ([B07]).
-- Tooled's skin is a new `skin` role and not `sun` ([B05]); to use `sun` itself, say so, and the kid's cowlick changes color.
-- Tooled's skin covers hands and bare legs as well as the face, since a yellow face over hide hands reads as a mask ([B05]).
-- Neomod's `skin` role is removed, not kept unused ([B04]).
+- The option is a `skin` param on each person plus a `skin` role a scene may override ([B04], [B05]); the alternative is a scene-wide setting alone, with no choice per person.
+- Each style keeps the default you first gave it: gray in Default and Neomod, yellow in Tooled ([B04]). Say so to give all three one default.
+- The app gets no new control: the param shows in the inspector as any prop's param does. A Skin Tone pop-up is not in this work.
+- Tooled's yellow is its own role and not `sun` ([B05]); to use `sun` itself, say so, and the kid's cowlick changes color.
+- Skin covers hands and bare legs as well as the face, since a painted face over hide hands reads as a mask ([B05]).
+- Bare `hide` is no longer a skin a Tooled person can have; say so if it should stay as a third tone in Tooled alone.
 - The study's sheets are left as drawn, with Neomod's warm skin and the cat's parted leg; the shipped members are what is corrected.
 - Tooled's `dude` and the Tooled skin change are made in the Default arc, each shown to you alone before it lands.
 
@@ -106,8 +111,8 @@ On the study's sheets:
 
 ## Open Questions {#open-questions}
 
-- **Whether `steel` holds as a face on Neomod's slate ground** ([F11]). It is the user's choice and it stands; what is open is what the arc does if a `steel` face is too close to the ground: the hard shadow and the dark hair may carry it, or the head may want a darker ground of its own behind it. The arc draws the five people and shows them before the animals.
-- **The yellow's value** ([B05], [F14]). The emoji's face is a gradient, so one flat value has to be chosen beside it and beside Tooled's darker hide ground. The arc tries two or three on the kid and the user picks.
+- **Whether the gray holds as a face on Neomod's slate ground and on Tooled's hide** ([F11]). `steel` was chosen on Default's light ground. Each style's `skin-gray` may be its own value ([B04]); what is open is how far from `#9ca5b1` it may move before it stops being the gray the user picked. Each arc draws its five people in both tones and shows them before the animals.
+- **The yellow's value in each style** ([B04], [F14]). The emoji's face is a gradient, so one flat value has to be chosen beside it, and it must hold on a light ground, a slate one and a dark hide one. Each arc tries two or three on the kid and the user picks.
 - **Whether a Tooled person is still partly bare.** With skin painted, a person may be all paint, against rule 3 ([F13]). Either a garment stays bare `hide`, as some already are, or the rule gains an exception for skin. Reading the four people settles which each needs.
 
 ---
@@ -116,7 +121,8 @@ On the study's sheets:
 
 - **Redrawing Tooled's people and animals.** Only the skin's paint changes ([B02]).
 - **Default's `robot` and `face`, and every object member** ([B01]).
-- **A flesh color in any style.** Gray in two, emoji yellow in the third ([B03], [B05]).
+- **A flesh color in any style.** Gray and emoji yellow are the two tones, in all three ([B03]).
+- **A skin-tone control in the app.** The param is edited as any prop's is ([B05]).
 - **Two eyes alone as Neomod's face.** Tried as face A and rejected ([B06]).
 - **New poses or gestures.** The figures are redrawn under the contract there is.
 
@@ -126,7 +132,7 @@ On the study's sheets:
 
 **Two arcs, in turn**, since both edit `CastRigTests`, `docs/liven.md` and `CLAUDE.md`:
 
-- **Default, with Tooled's part:** the eight redrawn and `dude` drawn in `Sources/LivenKit/Styles/default/props/` from the study's props ([B14]), skin in `steel`, the cat's legs joined, each rigged to its contract and drawn alone at its three forms; `docs/default.md` and `manner.md` rewritten per [B10] and [B13]; Tooled's `skin` role, its four people repainted and its `dude` drawn ([B05], [B08]), with `docs/tooled.md` and its `manner.md`; the contract's count raised to 22 ([B09]).
-- **Neomod:** the eight drawn in `Sources/LivenKit/Styles/neomod/props/` from the study's props, rigged, in `steel`; `dude` given face B, its rig as a person and `steel` skin; the `skin` role removed ([B04]); `docs/neomod.md` and `manner.md` with the face rule reversed and the section added ([B06], [B13]).
+- **Default, with Tooled's part:** the eight redrawn and `dude` drawn in `Sources/LivenKit/Styles/default/props/` from the study's props ([B14]), skin through the `skin` param with the three skin roles in Default's palette ([B04], [B05]), the cat's legs joined, each rigged to its contract and drawn alone at its three forms; `docs/default.md` and `manner.md` rewritten per [B10] and [B13]; Tooled's three skin roles, its four people taking the `skin` param and its `dude` drawn ([B04], [B05], [B08]), with `docs/tooled.md` and its `manner.md`; the contract's count raised to 22 ([B09]).
+- **Neomod:** the eight drawn in `Sources/LivenKit/Styles/neomod/props/` from the study's props, rigged, with skin through the `skin` param; `dude` given face B, its rig as a person and the param; Neomod's three skin roles in place of its warm `skin` ([B04]); `docs/neomod.md` and `manner.md` with the face rule reversed and the section added ([B06], [B13]).
 
 Each ends with `./check-frames` printing `1149 frames, 0 differ`.
