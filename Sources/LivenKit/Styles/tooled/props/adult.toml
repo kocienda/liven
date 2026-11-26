@@ -1,0 +1,511 @@
+about = "a standing person in the Tooled manner: hair cut to the jaw and parted at one side, a deadpan face with a smirk, a crew-neck pullover and trousers, arms hung easy; rigged to wave, set its hands on its hips, nod, blink and walk, with sockets at its hands"
+label = "adult"
+height = 450               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
+
+# Every number is written in the prop's own space, its 300 × 480 box centered on the origin, whatever part a shape
+# is in: a part stands at its joint, and the engine moves its shapes into it. An arm is written hanging straight
+# down; its rest `tilt`s hang it a little out from the body.
+#
+# Rigged as every person in the cast is: each arm an upper arm, a forearm and a hand, each leg a thigh, a shin and
+# a foot, the head on its neck. A leg is written hanging straight down from its hip as an arm is from its shoulder,
+# a tube with round ends, the shin's round end over the thigh's at the knee so a bend opens no gap, and the thigh's
+# round top about the hip itself, under the pullover, so a swing never shows it. The hips are at (±26, 56), the
+# knees at (±26, 118), the ankles at (±26, 176), the shoulders at (±56, -62), the elbows at (±56, 8), the hands'
+# sockets at (±56, 74), the neck at (0, -88). `walk` steps toward the right: a leg swings back planted and comes
+# forward with its knee bent.
+
+[params]
+pullover = "cobalt"
+skin = "skin"                # the face, neck and hands: `skin`, `skin-gray` or `skin-yellow`; a person's skin
+                             # stands for its bare part
+
+[template.cut]             # an outline or a part: `color` paints it
+kind = "path"
+box = [300, 480]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [300, 480]
+
+[template.fine]            # detail inside an outline, and the face's lines
+kind = "path"
+box = [300, 480]
+stroke = "line"
+stroke_width = "detail"
+fill = false
+cap = "round"
+at = [0, 0]
+size = [300, 480]
+
+[template.mark]            # one struck mark, repeated with `each` and set a little off with `rand`
+kind = "rect"
+radius = 2
+color = "line"
+shed_below = 120
+
+[template.sleeve]          # an arm in its sleeve: a wide cut line with the pullover down its middle, round at both ends
+kind = "line"
+stroke = "line"
+stroke_width = 32
+core_width = 20
+core = "$pullover"
+cap = "round"
+
+[template.trouser-cut]     # a leg in its trousers, a tube in two shapes so the knee shows no line at rest: the
+kind = "line"              # cut line of a thigh and of its shin first, round at both ends,
+stroke = "line"
+stroke_width = 52
+cap = "round"
+
+[template.trouser]         # then the paint down the middle of each, over both cut lines
+kind = "line"
+stroke = "cream"
+stroke_width = 40
+cap = "round"
+
+# ---- the parts
+
+[group.leg-left]           # the hips: each holds its thigh
+joint = [-26, 56]
+tilt = 5
+
+[group.shin-left]          # the knees, 62 down the thigh
+joint = [-26, 118]
+in = "leg-left"
+
+[group.foot-left]          # the ankles: each holds its shoe, turned back level
+joint = [-26, 176]
+in = "shin-left"
+tilt = -5
+
+[group.leg-right]
+joint = [26, 56]
+tilt = -5
+
+[group.shin-right]
+joint = [26, 118]
+in = "leg-right"
+
+[group.foot-right]
+joint = [26, 176]
+in = "shin-right"
+tilt = 5
+
+[group.arm-left]           # the shoulders
+joint = [-56, -62]
+tilt = 11
+
+[group.forearm-left]       # the elbows, 70 down the upper arm
+joint = [-56, 8]
+in = "arm-left"
+tilt = -8
+
+[group.hand-left]          # a socket: what the adult holds stands here
+joint = [-56, 74]
+in = "forearm-left"
+
+[group.arm-right]
+joint = [56, -62]
+tilt = -11
+
+[group.forearm-right]
+joint = [56, 8]
+in = "arm-right"
+tilt = 8
+
+[group.hand-right]
+joint = [56, 74]
+in = "forearm-right"
+
+[group.head]               # the neck
+joint = [0, -88]
+
+[group.eyes]
+joint = [0, -88]
+in = "head"
+
+# ---- poses
+
+[pose.wave]
+arm-right = { tilt = -135 }
+forearm-right = { tilt = -45 }
+head = { tilt = -4 }
+mouth = { d = "M 134 130 Q 152 146 169 128" }
+
+[pose.hips]                # both hands on the hips, elbows out
+arm-left = { tilt = 40 }
+forearm-left = { tilt = -68 }
+arm-right = { tilt = -40 }
+forearm-right = { tilt = 68 }
+head = { tilt = 0 }
+mouth = { d = "M 134 135 H 156 Q 165 135 169 126" }
+
+# ---- gestures
+
+[gesture.blink]
+eyes = { at = 0, dur = 0.16, fade = 1 }
+
+[gesture.nod]
+head = { at = 0, dur = 0.7, by = [0, 7], count = 2 }
+
+[gesture.wave]             # the forearm's swing, on the raised arm of `wave`
+forearm-right = { at = 0, dur = 1.4, tilt = 22, wave = "swing", count = 3 }
+
+[gesture.walk]             # one stride toward the right, two steps: each leg goes back planted, its foot kept
+span = 1.0                 # level, and comes forward with the knee bent; the right leg runs half a stride behind
+leg-left = { at = 0, dur = 1.0, tilt = 18, wave = "swing" }
+foot-left = { at = 0, dur = 1.0, tilt = -18, wave = "swing" }
+shin-left = { at = 0.25, dur = 0.5, tilt = 38 }
+leg-right = { at = 0.5, dur = 1.0, tilt = 18, wave = "swing" }
+foot-right = { at = 0.5, dur = 1.0, tilt = -18, wave = "swing" }
+shin-right = { at = 0.75, dur = 0.5, tilt = 38 }
+arm-left = { at = 0, dur = 1.0, tilt = -10, wave = "swing" }
+forearm-left = { at = 0, dur = 0.5, tilt = -14 }
+arm-right = { at = 0, dur = 1.0, tilt = 10, wave = "swing" }
+forearm-right = { at = 0.5, dur = 0.5, tilt = -14 }
+
+# ---- trousers and shoes, behind the pullover: each thigh starts at its hip, under the pullover's hem, so a swing
+# opens no gap; each shin's round end overlaps its thigh's at the knee, the two cut lines under the two paints so
+# the leg is one tube however it bends (the shin's cut line first, so no light edge falls on the thigh), and the
+# shoe covers the shin's round end at the hem
+
+[[shape]]
+like = "trouser-cut"
+in = "shin-left"
+from = [-26, 118]
+to = [-26, 172]
+edge = true
+
+[[shape]]
+like = "trouser-cut"
+in = "leg-left"
+from = [-26, 56]
+to = [-26, 118]
+edge = true
+
+[[shape]]
+like = "trouser"
+id = "trouser-left"
+in = "leg-left"
+from = [-26, 56]
+to = [-26, 118]
+
+[[shape]]
+like = "trouser"
+id = "shin-left-trouser"
+in = "shin-left"
+from = [-26, 118]
+to = [-26, 172]
+
+[[shape]]                  # a turn-up struck across each hem
+like = "fine"
+in = "shin-left"
+d = "M 106 402 H 142"
+shed_below = 120
+
+[[shape]]
+like = "cut"
+id = "shoe-left"
+in = "foot-left"
+d = "M 93 420 H 153 V 440 H 85 Q 85 424 93 420 Z"
+color = "coal"
+stroke_width = 5
+edge = true
+
+[[shape]]
+like = "trouser-cut"
+in = "shin-right"
+from = [26, 118]
+to = [26, 172]
+edge = true
+
+[[shape]]
+like = "trouser-cut"
+in = "leg-right"
+from = [26, 56]
+to = [26, 118]
+edge = true
+
+[[shape]]
+like = "trouser"
+id = "trouser-right"
+in = "leg-right"
+from = [26, 56]
+to = [26, 118]
+
+[[shape]]
+like = "trouser"
+id = "shin-right-trouser"
+in = "shin-right"
+from = [26, 118]
+to = [26, 172]
+
+[[shape]]
+like = "fine"
+in = "shin-right"
+d = "M 158 402 H 194"
+shed_below = 120
+
+[[shape]]
+like = "cut"
+id = "shoe-right"
+in = "foot-right"
+d = "M 207 420 H 147 V 440 H 215 Q 215 424 207 420 Z"
+color = "coal"
+stroke_width = 5
+edge = true
+
+# ---- the upper arms, behind the pullover, so the shoulder's turn is hidden under it
+
+[[shape]]
+like = "sleeve"
+id = "sleeve-left"
+in = "arm-left"
+from = [-56, -62]
+to = [-56, 8]
+edge = true
+
+[[shape]]
+like = "sleeve"
+id = "sleeve-right"
+in = "arm-right"
+from = [56, -62]
+to = [56, 8]
+edge = true
+
+# ---- neck and pullover, wide at the shoulder and loose to the hips
+
+[[shape]]
+like = "cut"
+id = "neck"
+d = "M 136 140 H 164 V 176 H 136 Z"
+color = "$skin"
+stroke_width = 5
+
+[[shape]]
+like = "cut"
+id = "body"
+d = "M 104 164 H 196 C 214 164 222 176 220 190 L 208 308 H 92 L 80 190 C 78 176 86 164 104 164 Z"
+color = "$pullover"
+edge = true
+
+[[shape]]                  # the crew neck's band
+like = "cut"
+id = "collar"
+d = "M 124 164 H 176 C 172 196 128 196 124 164 Z M 136 164 H 164 C 162 180 138 180 136 164 Z"
+color = "cream"
+stroke_width = "detail"
+
+[[shape]]                  # the hem's band
+like = "fine"
+id = "hem"
+d = "M 91 292 H 209"
+
+[[shape]]                  # the hem's rib, struck
+like = "mark"
+each = 10
+at = ["= -45 + i * 10", "= 60 + (rand(i, 1) - 0.5) * 2"]
+tilt = "= (rand(i, 2) - 0.5) * 16"
+size = [3, 9]
+
+[[shape]]                  # one stripe struck across the chest
+like = "mark"
+each = 9
+color = "cream"
+at = ["= -52 + i * 13", "= -18 + (rand(i, 3) - 0.5) * 3"]
+tilt = "= 90 + (rand(i, 4) - 0.5) * 14"
+size = [4, 10]
+
+# ---- the forearms in their sleeves and the hands, in front of the pullover; each forearm's round end overlaps
+# its upper arm's at the elbow
+
+[[shape]]
+like = "sleeve"
+id = "forearm-left-sleeve"
+in = "forearm-left"
+from = [-56, 8]
+to = [-56, 60]
+edge = true
+
+[[shape]]
+kind = "disc"
+id = "palm-left"
+in = "hand-left"
+at = [-56, 74]
+size = 28
+color = "$skin"
+stroke = "line"
+stroke_width = 5
+
+[[shape]]
+like = "sleeve"
+id = "forearm-right-sleeve"
+in = "forearm-right"
+from = [56, 8]
+to = [56, 60]
+edge = true
+
+[[shape]]
+kind = "disc"
+id = "palm-right"
+in = "hand-right"
+at = [56, 74]
+size = 28
+color = "$skin"
+stroke = "line"
+stroke_width = 5
+
+# ---- head: a jaw, and hair cut to the jaw over the ears, parted at one side
+
+[[shape]]
+like = "cut"
+id = "face"
+in = "head"
+d = "M 102 60 C 102 20 198 20 198 60 V 104 C 198 134 172 152 150 152 C 128 152 102 134 102 104 Z"
+color = "$skin"
+
+[[shape]]
+like = "cut"
+id = "hair"
+in = "head"
+d = "M 92 120 C 74 0 226 0 208 120 L 190 114 V 80 C 184 60 160 54 138 66 C 126 58 114 64 110 80 V 114 Z"
+color = "walnut"
+edge = true
+
+[[shape]]                  # the hair's marks, swept from the part
+like = "mark"
+each = 4
+in = "head"
+color = "cream"
+at = ["= -20 + i * 13", "= -202 + (i - 1) * (i - 1) * 2"]
+tilt = "= 56 + i * 8 + (rand(i, 5) - 0.5) * 12"
+size = [3, 15]
+
+[[shape]]                  # the eyes, which `blink` closes
+kind = "disc"
+each = 2
+in = "eyes"
+color = "line"
+at = ["= -19 + i * 40", -139]
+size = 7
+
+# ---- the face's lines, one path each so a pose morphs them: lidded eyes, one brow up, a mouth turned at one end
+
+[[shape]]
+like = "fine"
+id = "lids"
+in = "head"
+d = "M 120 96 H 141 M 161 96 H 182"
+
+[[shape]]
+like = "fine"
+id = "brows"
+in = "head"
+d = "M 118 86 L 140 84 M 160 80 L 184 76"
+
+[[shape]]
+like = "fine"
+id = "nose"
+in = "head"
+d = "M 150 98 L 144 120 H 155"
+
+[[shape]]
+like = "fine"
+id = "mouth"
+in = "head"
+d = "M 134 135 H 156 Q 165 135 169 126"
+
+[template.small-cut]       # the small form's outline or part, in its 48 px box
+kind = "path"
+box = [48, 48]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [48, 48]
+
+[template.mark-cut]        # the mark form's, in its 24 px box
+kind = "path"
+box = [24, 24]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [24, 24]
+
+[form.small]               # for a use under 80 px: a large head in its hair cut to the jaw, the pullover with its neck band, dot eyes and a flat mouth
+height = 51.9
+under = 80
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 17 35 H 31 L 32 44 H 25.5 L 24 38 L 22.5 44 H 16 Z"
+color = "cream"
+edge = true
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 14 43.5 H 22.5 V 46 H 14 Z M 34 43.5 H 25.5 V 46 H 34 Z"
+color = "coal"
+stroke_width = "detail"
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 17 22 H 31 C 34 22 36 24 36 27 V 36 H 32 V 34 L 31.5 37 H 16.5 L 16 34 V 36 H 12 V 27 C 12 24 14 22 17 22 Z"
+color = "$pullover"
+edge = true
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 16 8 C 16 2 32 2 32 8 V 13 C 32 18 28 21 24 21 C 20 21 16 18 16 13 Z"
+color = "$skin"
+edge = true
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 14.5 17 C 11.5 -0.5 36.5 -0.5 33.5 17 L 31 16 V 10.5 C 30 7 26 6 22 8 C 20 7 17.5 8 17 10.5 V 16 Z"
+color = "walnut"
+stroke_width = "detail"
+
+[[form.small.shape]]
+kind = "disc"
+each = 2
+color = "line"
+at = ["= -3.2 + i * 6.4", -11]
+size = 2.6
+
+[[form.small.shape]]
+like = "small-cut"
+fill = false
+stroke_width = 1
+cap = "round"
+d = "M 21.5 17 H 26.5"
+
+[form.mark]                # for a use under 32 px: a bust in the pullover, which keeps the hair and the eyes
+height = 25.9
+under = 32
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 3 23 V 20 C 3 17 6 15.5 9 15.5 H 15 C 18 15.5 21 17 21 20 V 23 Z"
+color = "$pullover"
+edge = true
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 7 6 C 7 1.5 17 1.5 17 6 V 10 C 17 13.5 14.5 16 12 16 C 9.5 16 7 13.5 7 10 Z"
+color = "$skin"
+edge = true
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 5.5 12 C 4 -0.5 20 -0.5 18.5 12 L 17 11.5 V 7.5 C 16 5 13.5 4.5 11 5.5 C 9.5 5 7.5 5.5 7 7.5 V 11.5 Z"
+color = "walnut"
+stroke_width = "detail"
+
+[[form.mark.shape]]
+kind = "disc"
+each = 2
+color = "line"
+at = ["= -2.2 + i * 4.4", -2]
+size = 2

@@ -1,10 +1,10 @@
-about = "a standing child in the Default manner: a bowl of hair, the shared deadpan face, a hoodie with a pocket, trousers and sneakers, arms hung out a little"
+about = "a standing child in the Default manner: a mop of hair, the shared deadpan face, a hoodie with a pocket, trousers and sneakers, arms hung out a little"
 label = "kid"
 height = 240
 lines = "scale"
 
 # The kid in Default: the head every Default person shares at its full size on a body two thirds as tall, so it
-# reads as a child, under a smooth bowl of hair that comes down beside the face to the ears, a hoodie in the
+# reads as a child, under a mop of hair with a choppy fringe that comes down beside the face to the ears, a hoodie in the
 # member's one signal color with its hood lying up beside the neck, two paper drawstrings and a pocket cut into
 # its front by the gap, graphite trousers, paper sneakers, standing square with the arms hung out a little. Its
 # face, neck and hands take the `skin` param.

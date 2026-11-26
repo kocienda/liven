@@ -1,0 +1,380 @@
+about = "a standing older person in the Default manner: short white hair, spectacles, the shared deadpan face, a knit V-neck sweater over a shirt, trousers, a walking stick in the left hand"
+label = "elder"
+height = 240
+lines = "scale"
+
+# The elder in Default: the head every Default person shares, a little bowed, under short white hair in paper,
+# white brows, square spectacles, a knit sweater in the member's one signal color with a V cut out of it and its
+# ribbed hem a band of its own, a paper shirt in the V parted from the sweater by the gap, graphite trousers and
+# shoes, a steel walking stick in the left hand and the right arm hung easy. Its face, neck and hands take the
+# `skin` param.
+#
+# Every number is in the prop's own 240 × 240 box centered on the origin, the joints the neighbors': the
+# shoulders at (±40, -20), the elbows 48 below, the hands' sockets 42 below that, the hips at (±15, 40), the neck
+# at (0, -36). The stick is held in `hand-left`, so it goes where the hand goes. A leg is a thigh, a shin and a
+# foot, the knees at (±15, 72) and the ankles at (±15, 106): the thigh runs up under the sweater's hem, the thigh
+# and the shin end in the same round at the knee, so a bend opens no gap, and the shoe turns at the ankle. `walk`
+# steps toward the right, a shorter step than the others': a leg swings back planted, its foot kept level, and
+# comes forward with its knee bent; the stick's arm stays as it is and the other swings a little.
+
+[params]
+sweater = "teal"
+skin = "skin"             # the face, neck and hands: `skin`, `skin-gray` or `skin-yellow`
+
+[template.cut]
+kind = "path"
+shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[template.hand]
+kind = "disc"
+shadow = false
+color = "$skin"
+size = 22
+
+# ---- the parts
+
+[group.leg-left]
+joint = [-15, 40]
+tilt = 3
+
+[group.shin-left]          # the knee
+joint = [-15, 72]
+in = "leg-left"
+
+[group.foot-left]          # the ankle
+joint = [-15, 106]
+in = "shin-left"
+
+[group.leg-right]
+joint = [15, 40]
+tilt = -3
+
+[group.shin-right]
+joint = [15, 72]
+in = "leg-right"
+
+[group.foot-right]
+joint = [15, 106]
+in = "shin-right"
+
+[group.arm-left]
+joint = [-40, -20]
+tilt = 12
+
+[group.forearm-left]
+joint = [-40, 28]
+in = "arm-left"
+tilt = -14
+
+[group.hand-left]
+joint = [-40, 70]
+in = "forearm-left"
+
+[group.arm-right]
+joint = [40, -20]
+tilt = -8
+
+[group.forearm-right]
+joint = [40, 28]
+in = "arm-right"
+tilt = 5
+
+[group.hand-right]
+joint = [40, 70]
+in = "forearm-right"
+
+[group.head]
+joint = [0, -36]
+tilt = 5
+
+[group.eyes]
+joint = [0, -71]
+in = "head"
+
+# ---- poses
+
+[pose.wave]
+arm-right = { tilt = -150 }
+forearm-right = { tilt = -30 }
+head = { tilt = -6 }
+mouth = { d = "M 110 61 Q 120 68 132 59 L 134 60 Q 122 72 110 64 Z" }
+
+[pose.hips]
+arm-left = { tilt = 45 }
+forearm-left = { tilt = -112 }
+arm-right = { tilt = -45 }
+forearm-right = { tilt = 112 }
+head = { tilt = 0 }
+mouth = { d = "M 110 63 H 126 Q 130 63 132 59 L 134 60 Q 132 66 126 66 H 110 Z" }
+
+# ---- gestures
+
+[gesture.blink]
+eyes = { at = 0, dur = 0.16, fade = 1 }
+
+[gesture.nod]
+head = { at = 0, dur = 0.7, by = [0, 5], count = 2 }
+
+[gesture.wave]
+forearm-right = { at = 0, dur = 1.4, tilt = 22, wave = "swing", count = 3 }
+
+[gesture.walk]             # one stride toward the right, two short steps: each leg goes back planted, its foot
+span = 1.0                 # kept level, and comes forward with the knee bent; the right leg runs half a stride behind
+leg-left = { at = 0, dur = 1.0, tilt = 13, wave = "swing" }
+foot-left = { at = 0, dur = 1.0, tilt = -13, wave = "swing" }
+shin-left = { at = 0.25, dur = 0.5, tilt = 28 }
+leg-right = { at = 0.5, dur = 1.0, tilt = 13, wave = "swing" }
+foot-right = { at = 0.5, dur = 1.0, tilt = -13, wave = "swing" }
+shin-right = { at = 0.75, dur = 0.5, tilt = 28 }
+arm-right = { at = 0, dur = 1.0, tilt = 7, wave = "swing" }
+forearm-right = { at = 0.5, dur = 0.5, tilt = -10 }
+
+# ---- the legs: trousers, and shoes turned out, parted from them by the gap. A thigh runs up under the sweater's
+# hem band and ends in a round at the knee; the shin starts in the same round, and the thigh is drawn over it.
+
+[[shape]]
+id = "shin-left-piece"
+in = "shin-left"
+like = "cut"
+d = "M 93 192 A 12 12 0 0 1 117 192 L 116 225 H 94 Z"
+radius = 6
+color = "graphite"
+
+[[shape]]
+id = "trouser-left"
+in = "leg-left"
+like = "cut"
+d = "M 92 157 H 118 L 117 192 A 12 12 0 0 1 93 192 Z"
+radius = 6
+color = "graphite"
+
+[[shape]]
+id = "shoe-left"
+in = "foot-left"
+like = "cut"
+d = "M 84 238 C 84 231 90 228 98 228 H 114 C 116 228 118 230 118 232 V 238 Z"
+color = "graphite"
+
+[[shape]]
+id = "shin-right-piece"
+in = "shin-right"
+like = "cut"
+d = "M 123 192 A 12 12 0 0 1 147 192 L 146 225 H 124 Z"
+radius = 6
+color = "graphite"
+
+[[shape]]
+id = "trouser-right"
+in = "leg-right"
+like = "cut"
+d = "M 122 157 H 148 L 147 192 A 12 12 0 0 1 123 192 Z"
+radius = 6
+color = "graphite"
+
+[[shape]]
+id = "shoe-right"
+in = "foot-right"
+like = "cut"
+d = "M 156 238 C 156 231 150 228 142 228 H 126 C 124 228 122 230 122 232 V 238 Z"
+color = "graphite"
+
+# ---- the walking stick, held in the left hand, and the forearms and hands behind the body
+
+[[shape]]
+id = "stick"
+in = "hand-left"
+like = "cut"
+d = "M 77 194 H 83 V 239 H 77 Z"
+radius = 3
+color = "steel"
+
+[[shape]]
+id = "forearm-left-piece"
+in = "forearm-left"
+like = "cut"
+d = "M 70 142 H 90 L 88 192 H 72 Z"
+radius = 6
+color = "$sweater"
+
+[[shape]]
+id = "hand-left-piece"
+in = "hand-left"
+like = "hand"
+at = [-40, 77]
+
+[[shape]]
+id = "forearm-right-piece"
+in = "forearm-right"
+like = "cut"
+d = "M 150 142 H 170 L 168 192 H 152 Z"
+radius = 6
+color = "$sweater"
+
+[[shape]]
+id = "hand-right-piece"
+in = "hand-right"
+like = "hand"
+at = [40, 77]
+
+# ---- the sweater with its V, its ribbed hem a band parted from it by the gap, the shirt in the V, and the
+# sleeves growing out of the sweater
+
+[[shape]]
+id = "body"
+like = "cut"
+d = "M 74 104 C 74 94 82 88 94 87 L 107 86 L 120 114 L 133 86 L 146 87 C 158 88 166 94 166 104 L 156 146 H 84 Z"
+radius = 4
+color = "$sweater"
+
+[[shape]]
+id = "hem"
+like = "cut"
+d = "M 84 151 H 156 L 155 163 H 85 Z"
+radius = 4
+color = "$sweater"
+
+[[shape]]
+id = "shirt"
+like = "cut"
+d = "M 112 87 H 128 L 120 104 Z"
+color = "paper"
+
+[[shape]]
+id = "sleeve-left"
+in = "arm-left"
+like = "cut"
+d = "M 66 102 C 66 94 72 88 80 88 C 88 88 94 94 94 102 L 91 152 H 69 Z"
+radius = 4
+color = "$sweater"
+
+[[shape]]
+id = "sleeve-right"
+in = "arm-right"
+like = "cut"
+d = "M 174 102 C 174 94 168 88 160 88 C 152 88 146 94 146 102 L 149 152 H 171 Z"
+radius = 4
+color = "$sweater"
+
+# ---- the head: the shared head and face, with short white hair and spectacles
+
+[[shape]]
+id = "neck"
+in = "head"
+like = "cut"
+d = "M 109 76 H 131 V 88 H 109 Z"
+radius = 4
+color = "$skin"
+
+[[shape]]
+id = "face"
+like = "cut"
+in = "head"
+d = "M 92 39 C 96 33 102 29 110 26 C 124 21 140 25 148 37 L 148 54 C 148 66 140 74 128 74 H 112 C 100 74 92 66 92 54 Z"
+color = "$skin"
+
+[[shape]]                  # the hair, white, cut short, down to the ears
+id = "hair"
+like = "cut"
+in = "head"
+d = "M 87 46 C 84 18 98 3 120 3 C 142 3 156 18 153 46 L 149 46 L 152 32 C 140 19 124 15 110 20 C 100 23 93 27 88 33 L 91 46 Z"
+radius = 2
+color = "paper"
+
+[[shape]]
+id = "eye"
+in = "eyes"
+kind = "disc"
+shadow = false
+each = 2
+color = "graphite"
+at = ["= -11 + i * 22", -71]
+size = 9
+
+[[shape]]
+id = "lids"
+like = "cut"
+in = "head"
+d = "M 103.5 49 H 114.5 V 44 H 103.5 Z M 125.5 49 H 136.5 V 44 H 125.5 Z"
+color = "$skin"
+
+[[shape]]
+id = "brows"
+like = "cut"
+in = "head"
+d = "M 102 42 L 115 41 L 115 38 L 102 39 Z M 125 38 L 138 35 L 138 32 L 125 35 Z"
+color = "paper"
+
+[[shape]]                  # the spectacles, two square rims
+id = "spectacles"
+like = "cut"
+in = "head"
+rule = "evenodd"
+d = "M 99.5 43.5 H 118 V 58.5 H 99.5 Z M 102 46 H 115.5 V 56 H 102 Z M 122 43.5 H 140.5 V 58.5 H 122 Z M 124.5 46 H 138 V 56 H 124.5 Z"
+radius = 3
+color = "graphite"
+
+[[shape]]                  # the spectacles' bridge
+id = "bridge"
+like = "cut"
+in = "head"
+d = "M 117 48.5 H 123 V 51 H 117 Z"
+color = "graphite"
+
+[[shape]]
+id = "mouth"
+like = "cut"
+in = "head"
+d = "M 110 63 H 126 Q 130 63 132 59 L 134 60 Q 132 66 126 66 H 110 Z"
+color = "graphite"
+
+# ---- the smaller forms: the head, the sweater in its color and the legs, parted by 12; the mark the head over
+# the sweater
+
+[form.small]
+height = 240
+under = 80
+
+[[form.small.shape]]
+kind = "rect"
+shadow = false
+radius = 14
+color = "graphite"
+at = [0, 100]
+size = [76, 40]
+
+[[form.small.shape]]
+kind = "rect"
+shadow = false
+radius = 24
+color = "$sweater"
+at = [0, 22]
+size = [116, 92]
+
+[[form.small.shape]]
+kind = "disc"
+shadow = false
+color = "$skin"
+at = [0, -74]
+size = 76
+
+[form.mark]
+height = 240
+under = 32
+
+[[form.mark.shape]]
+kind = "rect"
+shadow = false
+radius = 40
+color = "$sweater"
+at = [0, 60]
+size = [150, 108]
+
+[[form.mark.shape]]
+kind = "disc"
+shadow = false
+color = "$skin"
+at = [0, -60]
+size = 96

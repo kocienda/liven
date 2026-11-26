@@ -1,0 +1,352 @@
+about = "a standing person in the Default manner: hair parted off center and cut to the cheek on one side, the shared deadpan face, a crew-neck pullover and trousers, arms hung easy"
+label = "adult"
+height = 240
+lines = "scale"
+
+# The adult in Default: the head every Default person shares, a little tilted, under hair parted off center by
+# the gap, cut to the cheek on the left and short on the right, a crew-neck pullover in the member's one signal
+# color with its ribbed hem a band of its own, parted from the body by the gap, graphite trousers and shoes,
+# standing relaxed with the arms hung a little out from the body and the feet apart. Its face, neck and hands
+# take the `skin` param.
+#
+# Every number is in the prop's own 240 × 240 box centered on the origin, the same joints as the neighbors': the
+# shoulders at (±40, -20), the elbows 48 below, the hands' sockets 42 below that, the hips at (±15, 40), the knees
+# at (±15, 72), the ankles at (±15, 106), the neck at (0, -36). An arm is written hanging straight down and its rest
+# `tilt`s set it. A leg is a thigh, a shin and a foot: the thigh runs up under the pullover's hem, the thigh and
+# the shin end in the same round at the knee, so a bend opens no gap, and the shoe turns at the ankle. `walk` steps
+# toward the right: a leg swings back planted, its foot kept level, and comes forward with its knee bent.
+
+[params]
+pullover = "violet"
+skin = "skin"             # the face, neck and hands: `skin`, `skin-gray` or `skin-yellow`
+
+[template.cut]
+kind = "path"
+shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[template.hand]
+kind = "disc"
+shadow = false
+color = "$skin"
+size = 22
+
+# ---- the parts
+
+[group.leg-left]
+joint = [-15, 40]
+tilt = 3
+
+[group.shin-left]          # the knee
+joint = [-15, 72]
+in = "leg-left"
+
+[group.foot-left]          # the ankle
+joint = [-15, 106]
+in = "shin-left"
+
+[group.leg-right]
+joint = [15, 40]
+tilt = -3
+
+[group.shin-right]
+joint = [15, 72]
+in = "leg-right"
+
+[group.foot-right]
+joint = [15, 106]
+in = "shin-right"
+
+[group.arm-left]
+joint = [-40, -20]
+tilt = 8
+
+[group.forearm-left]
+joint = [-40, 28]
+in = "arm-left"
+tilt = -5
+
+[group.hand-left]
+joint = [-40, 70]
+in = "forearm-left"
+
+[group.arm-right]
+joint = [40, -20]
+tilt = -8
+
+[group.forearm-right]
+joint = [40, 28]
+in = "arm-right"
+tilt = 5
+
+[group.hand-right]
+joint = [40, 70]
+in = "forearm-right"
+
+[group.head]
+joint = [0, -36]
+tilt = -4
+
+[group.eyes]
+joint = [0, -71]
+in = "head"
+
+# ---- poses
+
+[pose.wave]
+arm-right = { tilt = -150 }
+forearm-right = { tilt = -30 }
+head = { tilt = -6 }
+mouth = { d = "M 110 61 Q 120 68 132 59 L 134 60 Q 122 72 110 64 Z" }
+
+[pose.hips]
+arm-left = { tilt = 45 }
+forearm-left = { tilt = -112 }
+arm-right = { tilt = -45 }
+forearm-right = { tilt = 112 }
+head = { tilt = 0 }
+mouth = { d = "M 110 63 H 126 Q 130 63 132 59 L 134 60 Q 132 66 126 66 H 110 Z" }
+
+# ---- gestures
+
+[gesture.blink]
+eyes = { at = 0, dur = 0.16, fade = 1 }
+
+[gesture.nod]
+head = { at = 0, dur = 0.7, by = [0, 5], count = 2 }
+
+[gesture.wave]
+forearm-right = { at = 0, dur = 1.4, tilt = 22, wave = "swing", count = 3 }
+
+[gesture.walk]             # one stride toward the right, two steps: each leg goes back planted, its foot kept
+span = 1.0                 # level, and comes forward with the knee bent; the right leg runs half a stride behind
+leg-left = { at = 0, dur = 1.0, tilt = 18, wave = "swing" }
+foot-left = { at = 0, dur = 1.0, tilt = -18, wave = "swing" }
+shin-left = { at = 0.25, dur = 0.5, tilt = 38 }
+leg-right = { at = 0.5, dur = 1.0, tilt = 18, wave = "swing" }
+foot-right = { at = 0.5, dur = 1.0, tilt = -18, wave = "swing" }
+shin-right = { at = 0.75, dur = 0.5, tilt = 38 }
+arm-left = { at = 0, dur = 1.0, tilt = -10, wave = "swing" }
+forearm-left = { at = 0, dur = 0.5, tilt = -14 }
+arm-right = { at = 0, dur = 1.0, tilt = 10, wave = "swing" }
+forearm-right = { at = 0.5, dur = 0.5, tilt = -14 }
+
+# ---- the legs: trousers, and shoes turned out, parted from them by the gap. A thigh runs up under the
+# pullover's hem band and ends in a round at the knee; the shin starts in the same round, and the thigh is drawn
+# over it.
+
+[[shape]]
+id = "shin-left-piece"
+in = "shin-left"
+like = "cut"
+d = "M 93 192 A 12 12 0 0 1 117 192 L 116 225 H 94 Z"
+radius = 6
+color = "graphite"
+
+[[shape]]
+id = "trouser-left"
+in = "leg-left"
+like = "cut"
+d = "M 92 157 H 118 L 117 192 A 12 12 0 0 1 93 192 Z"
+radius = 6
+color = "graphite"
+
+[[shape]]
+id = "shoe-left"
+in = "foot-left"
+like = "cut"
+d = "M 84 238 C 84 231 90 228 98 228 H 114 C 116 228 118 230 118 232 V 238 Z"
+color = "graphite"
+
+[[shape]]
+id = "shin-right-piece"
+in = "shin-right"
+like = "cut"
+d = "M 123 192 A 12 12 0 0 1 147 192 L 146 225 H 124 Z"
+radius = 6
+color = "graphite"
+
+[[shape]]
+id = "trouser-right"
+in = "leg-right"
+like = "cut"
+d = "M 122 157 H 148 L 147 192 A 12 12 0 0 1 123 192 Z"
+radius = 6
+color = "graphite"
+
+[[shape]]
+id = "shoe-right"
+in = "foot-right"
+like = "cut"
+d = "M 156 238 C 156 231 150 228 142 228 H 126 C 124 228 122 230 122 232 V 238 Z"
+color = "graphite"
+
+# ---- the forearms and hands, behind the body
+
+[[shape]]
+id = "forearm-left-piece"
+in = "forearm-left"
+like = "cut"
+d = "M 70 142 H 90 L 88 192 H 72 Z"
+radius = 6
+color = "$pullover"
+
+[[shape]]
+id = "hand-left-piece"
+in = "hand-left"
+like = "hand"
+at = [-40, 77]
+
+[[shape]]
+id = "forearm-right-piece"
+in = "forearm-right"
+like = "cut"
+d = "M 150 142 H 170 L 168 192 H 152 Z"
+radius = 6
+color = "$pullover"
+
+[[shape]]
+id = "hand-right-piece"
+in = "hand-right"
+like = "hand"
+at = [40, 77]
+
+# ---- the pullover, cut wide at the shoulder with a crew neck, its ribbed hem a band parted from it by the gap,
+# and the sleeves growing out of it
+
+[[shape]]
+id = "body"
+like = "cut"
+d = "M 74 104 C 74 94 82 88 94 87 L 106 86 C 110 93 130 93 134 86 L 146 87 C 158 88 166 94 166 104 L 156 146 H 84 Z"
+radius = 4
+color = "$pullover"
+
+[[shape]]
+id = "hem"
+like = "cut"
+d = "M 84 151 H 156 L 155 163 H 85 Z"
+radius = 4
+color = "$pullover"
+
+[[shape]]
+id = "sleeve-left"
+in = "arm-left"
+like = "cut"
+d = "M 66 102 C 66 94 72 88 80 88 C 88 88 94 94 94 102 L 91 152 H 69 Z"
+radius = 4
+color = "$pullover"
+
+[[shape]]
+id = "sleeve-right"
+in = "arm-right"
+like = "cut"
+d = "M 174 102 C 174 94 168 88 160 88 C 152 88 146 94 146 102 L 149 152 H 171 Z"
+radius = 4
+color = "$pullover"
+
+# ---- the head: the shared head and face, with this person's hair
+
+[[shape]]
+id = "neck"
+in = "head"
+like = "cut"
+d = "M 109 76 H 131 V 88 H 109 Z"
+radius = 4
+color = "$skin"
+
+[[shape]]
+id = "face"
+like = "cut"
+in = "head"
+d = "M 92 39 C 96 33 102 29 110 26 C 124 21 140 25 148 37 L 148 54 C 148 66 140 74 128 74 H 112 C 100 74 92 66 92 54 Z"
+color = "$skin"
+
+[[shape]]                  # the hair, parted right of the middle by the gap, to the cheek on the left and short on the right
+id = "hair"
+like = "cut"
+in = "head"
+d = "M 84 57 C 77 22 96 -5 127 -5 L 129 13 L 132 -4 C 148 -1 158 12 153 31 L 152 32 C 140 19 124 15 110 20 C 100 23 93 27 88 33 L 89 50 Z"
+radius = 2
+color = "graphite"
+
+[[shape]]
+id = "eye"
+in = "eyes"
+kind = "disc"
+shadow = false
+each = 2
+color = "graphite"
+at = ["= -11 + i * 22", -71]
+size = 9
+
+[[shape]]
+id = "lids"
+like = "cut"
+in = "head"
+d = "M 103.5 49 H 114.5 V 44 H 103.5 Z M 125.5 49 H 136.5 V 44 H 125.5 Z"
+color = "$skin"
+
+[[shape]]
+id = "brows"
+like = "cut"
+in = "head"
+d = "M 102 42 L 115 41 L 115 38 L 102 39 Z M 125 38 L 138 35 L 138 32 L 125 35 Z"
+color = "graphite"
+
+[[shape]]
+id = "mouth"
+like = "cut"
+in = "head"
+d = "M 110 63 H 126 Q 130 63 132 59 L 134 60 Q 132 66 126 66 H 110 Z"
+color = "graphite"
+
+# ---- the smaller forms: the head, the pullover in its color and the legs, parted by 12; the mark the head over
+# the pullover
+
+[form.small]
+height = 240
+under = 80
+
+[[form.small.shape]]
+kind = "rect"
+shadow = false
+radius = 14
+color = "graphite"
+at = [0, 100]
+size = [76, 40]
+
+[[form.small.shape]]
+kind = "rect"
+shadow = false
+radius = 24
+color = "$pullover"
+at = [0, 22]
+size = [116, 92]
+
+[[form.small.shape]]
+kind = "disc"
+shadow = false
+color = "$skin"
+at = [0, -74]
+size = 76
+
+[form.mark]
+height = 240
+under = 32
+
+[[form.mark.shape]]
+kind = "rect"
+shadow = false
+radius = 40
+color = "$pullover"
+at = [0, 60]
+size = [150, 108]
+
+[[form.mark.shape]]
+kind = "disc"
+shadow = false
+color = "$skin"
+at = [0, -60]
+size = 96
