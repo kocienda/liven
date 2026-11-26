@@ -5,7 +5,8 @@
 // which a use names with nothing copied, and whose menu offers Insert in Scene alone.
 // Each member is a picture, drawn by `LibraryPictures`, over its name and its note. The panel
 // holds no state of its own: what it shows is what the folders hold, read again whenever one of them changes, so a
-// file a person or a model adds appears. With no library folder chosen, Shared says so beside a Choose… button.
+// file a person or a model adds appears. A part with no member is its head alone, and with no library folder chosen
+// the External Cast is left out: File ▸ Choose Library Folder… and Settings choose one.
 //
 // At its head are a search box and the arrangement's control (`CastListing`): each part's members by name in one
 // run, or under a head for each category, and in either less those the search leaves out as it is typed.
@@ -205,24 +206,12 @@ final class LibraryPanel: NSView {
         for (part, members) in read {
             let groups = CastListing.groups(members, arrangement: arrangement, search: typed)
             if groups.isEmpty, !typed.isEmpty { continue }
-            let none = part == .scene ? "Nothing beside this scene yet. Drop an image here to add a picture, or a font file to add a font."
-                : "Nothing in the External Cast yet. Drop an image or a font file here, or add a cast member of the Internal Cast from its menu."
             var views: [NSView] = [part == .builtIn ? head(part.title) : withNewProp(part)]
-            if groups.isEmpty { views.append(note(none, width: Self.width)) }
             for group in groups {
                 if let title = group.title { views.append(subhead(title)) }
-                views.append(grid(group.members.map { item($0, part) }, none: none))
+                views.append(grid(group.members.map { item($0, part) }))
             }
             add(self.part(part, views), above: 10)
-        }
-        if library == nil, typed.isEmpty {
-            let choose = NSButton(title: "Choose…", target: nil, action: #selector(AppDelegate.chooseLibraryFolder(_:)))
-            let shared = self.part(.shared, [head(Part.shared.title),
-                                             note("No library folder is chosen. A library holds the External Cast: the cast members, pictures and fonts every scene can use.", width: Self.width), choose])
-            // The External Cast stands under the Internal Cast, above the Built-In Cast.
-            let at = sections.arrangedSubviews.count - (read.contains { $0.part == .builtIn } ? 1 : 0)
-            sections.insertArrangedSubview(shared, at: max(0, at))
-            sections.setCustomSpacing(10, after: shared)
         }
         if sections.arrangedSubviews.isEmpty { add(note("No member of the cast matches “\(typed)”.", width: Self.width)) }
     }
@@ -321,9 +310,8 @@ final class LibraryPanel: NSView {
         return l
     }
 
-    /// The items two to a row; a line saying there are none where there are none.
-    private func grid(_ items: [LibraryItemView], none: String) -> NSView {
-        guard !items.isEmpty else { return note(none, width: Self.width) }
+    /// The items two to a row.
+    private func grid(_ items: [LibraryItemView]) -> NSView {
         let rows = NSStackView()
         rows.orientation = .vertical
         rows.alignment = .leading

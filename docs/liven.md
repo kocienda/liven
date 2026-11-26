@@ -4299,8 +4299,9 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   does not draw in that one), a picture as its image, a font as its name
   set in its own face. The panel keeps
   nothing of its own: it shows what the folders hold and reads them again
-  when a file is added, removed or changed. With no library chosen, the External Cast
-  says so beside a "Choose…" button. Styles and templates are not cast:
+  when a file is added, removed or changed. A part with no member shows its
+  head alone, and with no library chosen the External Cast is left out (File ▸
+  Choose Library Folder… chooses one). Styles and templates are not cast:
   the Style pop-up and File's template items are where they are used.
 - **Finding a member.** At the panel's head are a search box and a
   control of two segments. The control arranges each part's members "By
