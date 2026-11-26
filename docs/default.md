@@ -2,7 +2,7 @@
 
 Default is the manner of the look a new scene is drawn in. It is neutral and technical: clean geometry and flat color, the opposite of Tooled's warm hand. Nothing in it is struck, stitched, cut or wobbled. A thing is a few flat pieces parted by an even gap of ground, and the gap is the only line it draws. It asks for nothing the engine does not have, and because every part that moves is already a piece of its own, its things are drawn to be rigged.
 
-Default is in the product as the style folder `default/` the engine carries (`docs/liven.md`, "Style folders"): its one look `default`, this text as its `manner.md`, its `manner.toml`, and its `starter.toml`, the tag New Prop… writes in a scene in it. In its `props/` it carries the built-in cast, the same 21 members as Tooled's (`docs/tooled.md`), each drawn in this manner and rigged the same as Tooled's, with the same parts, slots, poses, gestures and params (`docs/liven.md`, "Rigging a member"). It is first in the fallback chain, so a scene in any style that lacks a member draws Default's, and a new member is drawn in this manner from the rules here. The assistant is sent this text for a scene in `default`. The drawings the manner was settled on are kept as reference in `spikes/drawing-manner/default/`: `sheet.liven` (eight things at 240 px), `sizes.liven` (each in its three forms), `motion.liven` (six things moving by their own parts) and their props. Nothing in Liven reads from the spike; the rules are all here.
+Default is in the product as the style folder `default/` the engine carries (`docs/liven.md`, "Style folders"): its one look `default`, this text as its `manner.md`, its `manner.toml`, and its `starter.toml`, the tag New Prop… writes in a scene in it. In its `props/` it carries the built-in cast, the same 22 members as Tooled's (`docs/tooled.md`), each drawn in this manner and rigged the same as Tooled's, with the same parts, slots, poses, gestures and params (`docs/liven.md`, "Rigging a member"). It is first in the fallback chain, so a scene in any style that lacks a member draws Default's, and a new member is drawn in this manner from the rules here. The assistant is sent this text for a scene in `default`. The drawings the manner was settled on are kept as reference in `spikes/drawing-manner/default/`: `sheet.liven` (eight things at 240 px), `sizes.liven` (each in its three forms), `motion.liven` (six things moving by their own parts) and their props. Nothing in Liven reads from the spike; the rules are all here.
 
 ## The rules
 
@@ -37,8 +37,11 @@ Default is in the product as the style folder `default/` the engine carries (`do
 | `white` | `#fbfcfd` | the shared role, mapped onto `paper` |
 | `gray` | `#9ca5b1` | the shared role, mapped onto `steel` |
 | `ink` | `#363d48` | the shared role, mapped onto `graphite` |
+| `skin-gray` | `#9ca5b1` | a person's skin in gray, the same as `steel` |
+| `skin-yellow` | `#f7c23e` | a person's skin in yellow, an emoji's with no skin tone |
+| `skin` | `#9ca5b1` | the skin a person takes unless a use says otherwise: the gray |
 
-One signal color to a thing, from the signal colors; the shared roles every scene names are mapped onto the neutrals, so a scene written for another look still draws in this one.
+One signal color to a thing, from the signal colors; the shared roles every scene names are mapped onto the neutrals, so a scene written for another look still draws in this one. The three skin roles are a person's, never a thing's: no person has a flesh color, and a person is gray or yellow (see "People and animals").
 
 ## One ground
 
@@ -87,7 +90,23 @@ A member that moves is rigged in its prop file: its parts, `[group.<name>]` each
 5. Default has no light edge: a part is told from what lies behind it as every piece is, by the gap of ground around it.
 6. The full form is rigged; the small and mark forms rest.
 
-A person or an animal has eyes, a part of their own so they can blink: two small rounds in `paper` on a `graphite` head, or in `graphite` on a light one. Its limbs are pills, each overlapping its neighbor at a round end, and a sleeve or a body is drawn over the forearm's round end so a bent arm tucks behind it, as a hand set on a hip does. A face's brows and mouth are short pills in `graphite`. A person carries one signal color, its clothes', the color its param names; the rest is the three neutrals.
+## People and animals
+
+**A figure is cut shapes of what it wears and what it is, never pills.** A person is clothing with a silhouette (a sweater, a dress with an apron, a vest over a shirt, a jacket with its shirt's V and tie, a tee and shorts), a neck, hair as one piece, bare hands and feet or shoes. Each piece is flat, parted from its neighbors by the even gap of ground, as every other thing in Default is. A limb is a straight piece with rounded ends where the arm or leg shows; a sleeve is a piece of the garment that covers the arm's top.
+
+**Skin is gray or yellow, and a use chooses.** No person has a flesh color. Every person takes its skin through its `skin` param, `skin = "skin"` in `[params]`, and paints its face, ears, neck, hands and any bare limb `$skin`. The palette's `skin` is the gray, `skin-gray`, which is `steel`: lighter than `graphite`, so the head is no longer a dark round, and darker than the ground, so the face never melts into it. A use asks for the other tone with `with = { skin = "skin-yellow" }`, and a scene changes all its people at once by setting `skin` in its `[style]` overrides. The three roles are laid under every style, so a person loads in any look.
+
+**Every person shares one head and one face.** Hair as one piece over a face of skin, parted by the gap; two `graphite` eyes under heavy lids of skin; one brow raised; a mouth turned up at one end. It is Tooled's deadpan said in flat pieces: emotionless, never missing. Brows, lids and mouth are each one path, so a pose morphs them, and the eyes are a part of their own, so `blink` closes them.
+
+**People differ by clothes, hair and stance, not by face.** A person carries one signal color, its clothes', the color its param names, and the rest is the neutrals: `graphite` trousers and shoes, `paper` shirts, aprons and sneakers. A person stands with some attitude: hands on the hips, one hand on the hip and one on a cane, the head tilted, the feet apart. A child is the same head at full size on a body two thirds as tall. The cast's people are `neighbor`, `baker`, `uncle`, `kid` and `dude`, the last a man in a red jacket, a shirt's V, a tie and slacks.
+
+**An animal is a true silhouette in profile**, one body color and one small accent: a red collar on a `steel` dog, a `red` comb on a `paper` rooster, `amber` eyes on a `graphite` cat, a `pink` flamingo with a `paper` beak. Its face is plain but present: an eye, a brow, a nose or a beak. Where the profile leaves no room for a face, the head turns to us, as the cat's does.
+
+**A near limb grows from its body.** No ground shows between a near leg and the body it belongs to: the leg runs up behind the body and overlaps it at its joint, so the animal reads as one, standing or mid-stride. The gap parts an animal's head, its accent and its far limbs from its body where the drawing wants them told apart, and never a near limb from the body it grows from.
+
+**Every figure is drawn ready to rig.** Each part of the contract is its own group with its joint where it turns: the head at the neck, the eyes inside the head, each arm at the shoulder, each forearm at the elbow inside it, each hand at the wrist, each leg at the hip. Limbs overlap at a round joint so a turn opens no gap, and a sleeve or a body is drawn over the forearm's round end so a bent arm tucks behind it, as a hand set on a hip does. Parts behind the body are drawn first.
+
+**The smaller forms keep the read and drop the detail.** At 48 px a person is the head, the body in its signal color and the legs, parted by the gap; an animal its body, its head and its one accent. At 24 px a person is the head over the body; an animal its body and head.
 
 ## What Default does not do
 

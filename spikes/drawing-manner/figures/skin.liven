@@ -1,0 +1,93 @@
+# The skin's tones: the study's Default kid and Tooled's kid, each in `steel` and in three candidate yellows beside
+# the face of an emoji with no skin tone, on Default's light ground at the left and on Tooled's dark hide ground at
+# the right. The gray is to stay the gray chosen on Default's ground; the yellow is one flat value, its own and
+# never Tooled's `sun`, so the Tooled kid's sun cowlick still reads against its face.
+
+size = [1920, 1080]
+
+[style]
+name = "default"
+
+[data]
+tones = [
+  { hex = "#9ca5b1", name = "steel 9ca5b1" },
+  { hex = "#ffcc4d", name = "yellow ffcc4d" },
+  { hex = "#f7c23e", name = "yellow f7c23e" },
+  { hex = "#f0b43a", name = "yellow f0b43a" },
+]
+
+[template.caption]
+kind = "text"
+font = "IBMPlexMono-Medm"
+case = "upper"
+tracking = 160
+shadow = false
+size = [230, 16]
+
+# Tooled's ground, the right half.
+[[shape]]
+kind = "rect"
+shadow = false
+color = "#594831"
+at = [1440, 540]
+size = [960, 1080]
+
+[[shape]]
+kind = "text"
+text = "The skin's tones, on Default's ground"
+align = "left"
+color = "letter"
+shadow = false
+at = [60, 70]
+size = [840, 44]
+
+[[shape]]
+kind = "text"
+text = "on Tooled's ground"
+align = "left"
+color = "#f6efe0"
+shadow = false
+at = [1020, 70]
+size = [840, 44]
+
+[[shape]]
+each = "tones"
+like = "caption"
+text = "$name"
+color = "letter"
+at = ["= 150 + i * 220", 150]
+
+[[shape]]
+each = "tones"
+like = "caption"
+text = "$name"
+color = "#f6efe0"
+at = ["= 1110 + i * 220", 150]
+
+[[shape]]
+each = "tones"
+prop = "kid-default"
+at = ["= 150 + i * 220", 360]
+size = 300
+with = { skin = "$hex" }
+
+[[shape]]
+each = "tones"
+prop = "kid-default"
+at = ["= 1110 + i * 220", 360]
+size = 300
+with = { skin = "$hex" }
+
+[[shape]]
+each = "tones"
+prop = "kid-tooled"
+at = ["= 150 + i * 220", 800]
+size = 400
+with = { skin = "$hex" }
+
+[[shape]]
+each = "tones"
+prop = "kid-tooled"
+at = ["= 1110 + i * 220", 800]
+size = 400
+with = { skin = "$hex" }

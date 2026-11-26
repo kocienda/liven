@@ -15,6 +15,9 @@ line_width = 1.0
 # Default's palette (`manner.md`, "The palette"): three neutrals, the names in `letter`, the house accent and the
 # signal colors, one to a thing. The shared roles every scene names are mapped onto the neutrals. `paper`,
 # `steel`, `graphite` and `signal` are laid under every style's own, so a member drawn in them loads in any look.
+# A person's skin is one of two tones, never a flesh color: `skin-gray`, `steel` itself, and `skin-yellow`, the
+# face of an emoji with no skin tone, one flat value that holds on this light ground; `skin`, the tone a person
+# takes unless its use or the scene says otherwise, is the gray (`spikes/drawing-manner/figures/skin.liven`).
 [palette]
 paper = "#fbfcfd"
 steel = "#9ca5b1"
@@ -35,6 +38,9 @@ violet = "#7457d8"
 white = "#fbfcfd"
 gray = "#9ca5b1"
 ink = "#363d48"
+skin-gray = "#9ca5b1"
+skin-yellow = "#f7c23e"
+skin = "#9ca5b1"
 
 [shadow]
 alpha = 0.0

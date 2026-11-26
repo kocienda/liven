@@ -1,59 +1,82 @@
-about = "a standing child in the Default manner: a graphite head with paper eyes, a red shirt, arms at its sides, graphite legs"
+about = "a standing child in the Default manner: swept hair with a cowlick, the shared deadpan face, a short-sleeved shirt and shorts, arms hung out a little"
 label = "kid"
 height = 240
-lines = "scale"            # no line to follow, but a rect's radius follows the scale only with this
+lines = "scale"
+
+# The kid in Default: the head every Default person shares at its full size on a body two
+# thirds as tall, so it reads as a child, with the swept hair and a cowlick standing up from it, a short-sleeved
+# shirt in the member's one signal color, graphite shorts, bare legs and arms, paper sneakers, standing square
+# with the arms hung out a little. Its face, neck, arms and legs take the `skin` param.
+#
+# Every number is in the prop's own 240 × 240 box centered on the origin. The head's shapes are the shared
+# head's numbers drawn 40 lower (`head-cut` stands at [0, 40]); the parts stand at their joints: the shoulders at
+# (±32, 20), the elbows 30 below, the hands' sockets 26 below that, the hips at (±12, 66), the neck at (0, 4).
 
 [params]
 shirt = "red"
+skin = "skin"             # the face, neck and bare limbs: `skin`, `skin-gray` or `skin-yellow`
 
-[template.tile]
-kind = "rect"
+[template.cut]
+kind = "path"
 shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
 
-[template.round]
+[template.head-cut]        # the shared head's numbers, stood 40 lower
+kind = "path"
+shadow = false
+box = [240, 240]
+at = [0, 40]
+size = [240, 240]
+
+[template.hand]
 kind = "disc"
 shadow = false
+color = "$skin"
+size = 19
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin. A limb is a pill whose round end
-# overlaps its neighbor's at the joint; an arm is written hanging straight down, its rest `tilt`s setting it.
+# ---- the parts
 
-[group.leg-left]           # the hips, at the top of each leg's round
-joint = [-27, 63]
+[group.leg-left]
+joint = [-12, 66]
+tilt = 2
 
 [group.leg-right]
-joint = [27, 63]
+joint = [12, 66]
+tilt = -2
 
-[group.arm-left]           # the shoulders, at the sleeve's top round
-joint = [-78, -15]
-tilt = 0
+[group.arm-left]
+joint = [-32, 20]
+tilt = 12
 
-[group.forearm-left]       # the elbows, under the sleeve's foot
-joint = [-78, 30]
+[group.forearm-left]
+joint = [-32, 50]
 in = "arm-left"
-tilt = 0
+tilt = -4
 
-[group.hand-left]          # a socket at the forearm's round end
-joint = [-78, 66]
+[group.hand-left]
+joint = [-32, 76]
 in = "forearm-left"
 
 [group.arm-right]
-joint = [78, -15]
-tilt = 0
+joint = [32, 20]
+tilt = -12
 
 [group.forearm-right]
-joint = [78, 30]
+joint = [32, 50]
 in = "arm-right"
-tilt = 0
+tilt = 4
 
 [group.hand-right]
-joint = [78, 66]
+joint = [32, 76]
 in = "forearm-right"
 
-[group.head]               # the neck, at the head's foot
-joint = [0, -36]
+[group.head]
+joint = [0, 4]
 
 [group.eyes]
-joint = [0, -80]
+joint = [0, -31]
 in = "head"
 
 # ---- poses
@@ -62,13 +85,15 @@ in = "head"
 arm-right = { tilt = -150 }
 forearm-right = { tilt = -30 }
 head = { tilt = -6 }
+mouth = { d = "M 110 61 Q 120 68 132 59 L 134 60 Q 122 72 110 64 Z" }
 
-[pose.hips]                # both hands on the hips, elbows out
-arm-left = { tilt = 40 }
-forearm-left = { tilt = -107 }
-arm-right = { tilt = -40 }
-forearm-right = { tilt = 107 }
+[pose.hips]
+arm-left = { tilt = 55 }
+forearm-left = { tilt = -120 }
+arm-right = { tilt = -55 }
+forearm-right = { tilt = 120 }
 head = { tilt = 8 }
+mouth = { d = "M 110 63 H 126 Q 130 63 132 59 L 134 60 Q 132 66 126 66 H 110 Z" }
 
 # ---- gestures
 
@@ -78,146 +103,225 @@ eyes = { at = 0, dur = 0.16, fade = 1 }
 [gesture.nod]
 head = { at = 0, dur = 0.7, by = [0, 5], count = 2 }
 
-[gesture.wave]             # the forearm's swing, on the raised arm of `wave`
+[gesture.wave]
 forearm-right = { at = 0, dur = 1.4, tilt = 22, wave = "swing", count = 3 }
 
-[gesture.walk]             # one step
-span = 0.8
-leg-left = { at = 0, dur = 0.8, tilt = 12, wave = "swing" }
-leg-right = { at = 0, dur = 0.8, tilt = -12, wave = "swing" }
+[gesture.walk]
+span = 0.6
+leg-left = { at = 0, dur = 0.6, tilt = 8, wave = "swing" }
+leg-right = { at = 0, dur = 0.6, tilt = -8, wave = "swing" }
 
-# ---- the legs
+# ---- the legs, bare, and the sneakers parted from them by the gap
 
 [[shape]]
-id = "leg-left-pill"
+id = "leg-left-piece"
 in = "leg-left"
-like = "tile"
-radius = 21
-color = "graphite"
-at = [-27, 91.5]
-size = [42, 57]
+like = "cut"
+d = "M 100 184 H 116 L 115 224 H 101 Z"
+radius = 6
+color = "$skin"
 
 [[shape]]
-id = "leg-right-pill"
+id = "shoe-left"
+in = "leg-left"
+like = "cut"
+d = "M 92 238 C 92 231 97 227 104 227 H 115 C 117 227 118 229 118 231 V 238 Z"
+color = "paper"
+
+[[shape]]
+id = "leg-right-piece"
 in = "leg-right"
-like = "tile"
-radius = 21
-color = "graphite"
-at = [27, 91.5]
-size = [42, 57]
-
-# ---- the forearms, behind the sleeves and the body, so a hand set on the hip tucks behind it
+like = "cut"
+d = "M 124 184 H 140 L 139 224 H 125 Z"
+radius = 6
+color = "$skin"
 
 [[shape]]
-id = "forearm-left-pill"
+id = "shoe-right"
+in = "leg-right"
+like = "cut"
+d = "M 148 238 C 148 231 143 227 136 227 H 125 C 123 227 122 229 122 231 V 238 Z"
+color = "paper"
+
+# ---- the forearms and hands, bare, behind the body
+
+[[shape]]
+id = "forearm-left-piece"
 in = "forearm-left"
-like = "tile"
-radius = 15
-color = "graphite"
-at = [-78, 48]
-size = [30, 66]
+like = "cut"
+d = "M 81 165 H 95 L 94 196 H 82 Z"
+radius = 6
+color = "$skin"
 
 [[shape]]
-id = "forearm-right-pill"
-in = "forearm-right"
-like = "tile"
-radius = 15
-color = "graphite"
-at = [78, 48]
-size = [30, 66]
+id = "hand-left-piece"
+in = "hand-left"
+like = "hand"
+at = [-32, 81]
 
-# ---- the body and the sleeves over the forearms' round ends, in the member's one signal color
+[[shape]]
+id = "forearm-right-piece"
+in = "forearm-right"
+like = "cut"
+d = "M 145 165 H 159 L 158 196 H 146 Z"
+radius = 6
+color = "$skin"
+
+[[shape]]
+id = "hand-right-piece"
+in = "hand-right"
+like = "hand"
+at = [32, 81]
+
+# ---- the upper arms, bare, under the short sleeves
+
+[[shape]]
+id = "upper-arm-left"
+in = "arm-left"
+like = "cut"
+d = "M 81 150 H 95 V 176 H 81 Z"
+radius = 6
+color = "$skin"
+
+[[shape]]
+id = "upper-arm-right"
+in = "arm-right"
+like = "cut"
+d = "M 145 150 H 159 V 176 H 145 Z"
+radius = 6
+color = "$skin"
+
+# ---- the shorts and the shirt, and the sleeves growing out of it
+
+[[shape]]
+id = "shorts"
+like = "cut"
+d = "M 92 182 H 148 L 151 204 H 125 L 120 196 L 115 204 H 89 Z"
+radius = 4
+color = "graphite"
 
 [[shape]]
 id = "body"
-like = "tile"
-radius = 24
+like = "cut"
+d = "M 86 140 C 86 133 91 129 100 128 L 108 127 C 112 133 128 133 132 127 L 140 128 C 149 129 154 133 154 140 L 150 179 H 90 Z"
+radius = 4
 color = "$shirt"
-at = [0, 12]
-size = [114, 84]
 
 [[shape]]
 id = "sleeve-left"
 in = "arm-left"
-like = "tile"
-radius = 15
+like = "cut"
+d = "M 76 140 C 76 133 81 128 88 128 C 95 128 100 133 100 140 L 99 160 H 77 Z"
+radius = 4
 color = "$shirt"
-at = [-78, 7.5]
-size = [30, 75]
 
 [[shape]]
 id = "sleeve-right"
 in = "arm-right"
-like = "tile"
-radius = 15
+like = "cut"
+d = "M 164 140 C 164 133 159 128 152 128 C 145 128 140 133 140 140 L 141 160 H 163 Z"
+radius = 4
 color = "$shirt"
-at = [78, 7.5]
-size = [30, 75]
 
-# ---- the head and its eyes
+# ---- the head: the shared head and face, 40 lower, with the swept hair and a cowlick
+
+[[shape]]
+id = "neck"
+in = "head"
+like = "head-cut"
+d = "M 110 76 H 130 V 87 H 110 Z"
+radius = 4
+color = "$skin"
 
 [[shape]]
 id = "face"
+like = "head-cut"
 in = "head"
-like = "round"
+d = "M 92 39 C 96 33 102 29 110 26 C 124 21 140 25 148 37 L 148 54 C 148 66 140 74 128 74 H 112 C 100 74 92 66 92 54 Z"
+color = "$skin"
+
+[[shape]]
+id = "hair"
+like = "head-cut"
+in = "head"
+d = "M 88 33 C 86 10 102 -4 120 -4 C 140 -4 155 8 152 29 L 152 32 C 140 19 124 15 110 20 C 100 23 93 27 88 33 Z M 126 -2 C 126 -12 134 -18 142 -16 C 136 -12 133 -7 133 -1 Z"
 color = "graphite"
-at = [0, -78]
-size = 84
 
-[[shape]]                  # the eyes, which `blink` closes
+[[shape]]
+id = "eye"
 in = "eyes"
-like = "round"
+kind = "disc"
+shadow = false
 each = 2
-color = "paper"
-at = ["= -16 + i * 32", -80]
-size = 12
+color = "graphite"
+at = ["= -11 + i * 22", -31]
+size = 9
 
-[form.small]               # the head, the body and two arms, parted by 12
+[[shape]]
+id = "lids"
+like = "head-cut"
+in = "head"
+d = "M 103.5 49 H 114.5 V 44 H 103.5 Z M 125.5 49 H 136.5 V 44 H 125.5 Z"
+color = "$skin"
+
+[[shape]]
+id = "brows"
+like = "head-cut"
+in = "head"
+d = "M 102 42 L 115 41 L 115 38 L 102 39 Z M 125 38 L 138 35 L 138 32 L 125 35 Z"
+color = "graphite"
+
+[[shape]]
+id = "mouth"
+like = "head-cut"
+in = "head"
+d = "M 110 63 H 126 Q 130 63 132 59 L 134 60 Q 132 66 126 66 H 110 Z"
+color = "graphite"
+
+# ---- the smaller forms: the head, the shirt in its color and the legs, parted by 12; the mark the head over the shirt
+
+[form.small]
 height = 240
 under = 80
 
 [[form.small.shape]]
-like = "round"
+kind = "rect"
+shadow = false
+radius = 14
 color = "graphite"
-at = [0, -63]
-size = 108
+at = [0, 100]
+size = [64, 40]
 
 [[form.small.shape]]
-like = "tile"
-radius = 30
-color = "$shirt"
-at = [0, 63]
-size = [114, 108]
-
-[[form.small.shape]]
-like = "tile"
+kind = "rect"
+shadow = false
 radius = 24
 color = "$shirt"
-at = [-93, 63]
-size = [48, 108]
+at = [0, 30]
+size = [100, 76]
 
 [[form.small.shape]]
-like = "tile"
-radius = 24
-color = "$shirt"
-at = [93, 63]
-size = [48, 108]
+kind = "disc"
+shadow = false
+color = "$skin"
+at = [0, -60]
+size = 92
 
-[form.mark]                # a head over a half round
+[form.mark]
 height = 240
 under = 32
 
 [[form.mark.shape]]
-like = "round"
-color = "graphite"
-at = [0, -67]
-size = 100
+kind = "rect"
+shadow = false
+radius = 40
+color = "$shirt"
+at = [0, 66]
+size = [140, 96]
 
 [[form.mark.shape]]
-kind = "path"
+kind = "disc"
 shadow = false
-box = [234, 110]
-d = "M 0 110 A 117 110 0 0 1 234 110 Z"
-color = "$shirt"
-at = [0, 62]
-size = [234, 110]
+color = "$skin"
+at = [0, -50]
+size = 112

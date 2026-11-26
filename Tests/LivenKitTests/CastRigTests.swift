@@ -30,10 +30,11 @@ final class CastRigTests: XCTestCase {
         Row(name: "chip", kind: "Sign", parts: ["board", "mark"], slots: [], poses: ["lit"], gestures: ["pulse", "shake"], params: [], ownWords: []),
         Row(name: "laptop", kind: "Device", parts: ["keys", "lid", "content"], slots: ["screen"], poses: ["closed"], gestures: ["type"], params: ["stand_in"], ownWords: ["content"]),
         Row(name: "code", kind: "Device", parts: ["case", "content", "cursor"], slots: ["screen"], poses: [], gestures: ["type", "blink"], params: ["stand_in"], ownWords: ["content", "cursor"]),
-        Row(name: "kid", kind: "Person", parts: CastRigTests.person, slots: [], poses: ["wave", "hips"], gestures: ["blink", "nod", "wave", "walk"], params: ["shirt"], ownWords: []),
-        Row(name: "neighbor", kind: "Person", parts: CastRigTests.person, slots: [], poses: ["wave", "hips"], gestures: ["blink", "nod", "wave", "walk"], params: ["sweater"], ownWords: []),
-        Row(name: "baker", kind: "Person", parts: CastRigTests.person, slots: [], poses: ["wave", "hips"], gestures: ["blink", "nod", "wave", "walk"], params: ["dress"], ownWords: []),
-        Row(name: "uncle", kind: "Person", parts: CastRigTests.person, slots: [], poses: ["wave", "hips"], gestures: ["blink", "nod", "wave", "walk"], params: ["vest"], ownWords: []),
+        Row(name: "kid", kind: "Person", parts: CastRigTests.person, slots: [], poses: ["wave", "hips"], gestures: ["blink", "nod", "wave", "walk"], params: ["shirt", "skin"], ownWords: []),
+        Row(name: "neighbor", kind: "Person", parts: CastRigTests.person, slots: [], poses: ["wave", "hips"], gestures: ["blink", "nod", "wave", "walk"], params: ["sweater", "skin"], ownWords: []),
+        Row(name: "baker", kind: "Person", parts: CastRigTests.person, slots: [], poses: ["wave", "hips"], gestures: ["blink", "nod", "wave", "walk"], params: ["dress", "skin"], ownWords: []),
+        Row(name: "uncle", kind: "Person", parts: CastRigTests.person, slots: [], poses: ["wave", "hips"], gestures: ["blink", "nod", "wave", "walk"], params: ["vest", "skin"], ownWords: []),
+        Row(name: "dude", kind: "Person", parts: CastRigTests.person, slots: [], poses: ["wave", "hips"], gestures: ["blink", "nod", "wave", "walk"], params: ["jacket", "skin"], ownWords: []),
         Row(name: "robot", kind: "Person", parts: ["head", "eyes", "arm-left", "arm-right", "leg-left", "leg-right", "hand-left", "hand-right", "antenna"], slots: [], poses: ["wave"], gestures: ["blink", "nod", "wave", "walk"], params: [], ownWords: ["antenna"]),
         Row(name: "face", kind: "Person", parts: ["head", "eyes"], slots: [], poses: [], gestures: ["blink", "nod"], params: ["paint"], ownWords: []),
         Row(name: "flamingo", kind: "Animal", parts: ["head", "eyes", "wing", "leg-near", "leg-far"], slots: [], poses: ["alert"], gestures: ["blink", "nod", "flap"], params: [], ownWords: []),
@@ -42,7 +43,7 @@ final class CastRigTests: XCTestCase {
         Row(name: "cat", kind: "Animal", parts: ["head", "eyes", "tail"], slots: [], poses: ["alert"], gestures: ["blink", "nod", "wag"], params: [], ownWords: []),
     ]
 
-    /// The parts of a person with arms and forearms: the kid, the neighbor, the baker and the uncle.
+    /// The parts of a person with arms and forearms: the kid, the neighbor, the baker, the uncle and the dude.
     static let person = ["head", "eyes", "arm-left", "forearm-left", "arm-right", "forearm-right", "leg-left", "leg-right", "hand-left", "hand-right"]
 
     /// The standard names by kind: parts (sockets among them) and slots.
@@ -57,12 +58,12 @@ final class CastRigTests: XCTestCase {
     /// The styles whose casts carry the contract.
     static let styles = ["tooled", "default", "neomod"]
 
-    /// The styles whose casts are the whole 21.
+    /// The styles whose casts are the whole 22.
     static let whole = ["tooled", "default"]
 
-    /// The names of the 21 that Neomod's cast holds rigged: every row but the eight people and animals, which
-    /// `briefs/liven-figures-brief.md` draws in Neomod. Its cast is its own, not the 21, so a name not listed is drawn
-    /// from the fallback chain in a scene in `neomod`.
+    /// The names of the 22 that Neomod's cast holds rigged: every row but the five people and four animals, which
+    /// `briefs/liven-figures-brief.md` draws and rigs in Neomod (its `dude` is its own, not yet rigged as a person).
+    /// Its cast is its own, not the 22, so a name not listed is drawn from the fallback chain in a scene in `neomod`.
     static let neomod = ["folder", "lock", "document", "clock", "robot", "arrow", "check", "cross", "heart", "face", "chip", "laptop", "code"]
 
     /// The rows a style's cast holds: every row for a whole cast, the listed names for Neomod's.
@@ -78,18 +79,18 @@ final class CastRigTests: XCTestCase {
         try XCTUnwrap(try folder(style).member(member), "`\(style)` holds `\(member)`")
     }
 
-    /// Tooled's and Default's casts are Table T01's 21 members, and the built-in cast is the same 21. Neomod's holds
-    /// each name listed for it, and every name listed is one of the 21.
-    func testBothCastsAreTheTwentyOne() throws {
+    /// Tooled's and Default's casts are Table T01's 21 members and the `dude`, and the built-in cast is the same 22.
+    /// Neomod's holds each name listed for it, and every name listed is one of the 22.
+    func testBothCastsAreTheTwentyTwo() throws {
         let names = CastRigTests.rows.map(\.name).sorted()
-        XCTAssertEqual(names.count, 21)
+        XCTAssertEqual(names.count, 22)
         for style in CastRigTests.whole {
-            XCTAssertEqual(try folder(style).members.sorted(), names, "`\(style)`'s cast is the 21")
+            XCTAssertEqual(try folder(style).members.sorted(), names, "`\(style)`'s cast is the 22")
         }
         XCTAssertEqual(BuiltInProps.names.sorted(), names)
         let neomod = try folder("neomod").members
         for name in Self.neomod {
-            XCTAssertTrue(names.contains(name), "`\(name)` is one of the 21")
+            XCTAssertTrue(names.contains(name), "`\(name)` is one of the 22")
             XCTAssertTrue(neomod.contains(name), "`neomod` holds `\(name)`")
         }
     }

@@ -1,0 +1,39 @@
+# Default's four animals as the cast carries them, each drawn from the cast by name: full at 240, small at 48 and
+# its mark at 24. Every near limb grows from its body with no ground between. `animals-motion-default.liven` moves
+# them.
+
+size = [1920, 1080]
+
+[style]
+name = "default"
+
+[data]
+animals = ["dog", "cat", "rooster", "flamingo"]
+
+[[shape]]
+kind = "text"
+text = "Default's animals"
+align = "left"
+color = "letter"
+shadow = false
+at = [60, 70]
+size = [900, 44]
+
+[[shape]]
+each = "animals"
+prop = "$item"
+at = ["= 270 + i * 450", 480]
+size = 240
+label = true
+
+[[shape]]
+each = "animals"
+prop = "$item"
+at = ["= 220 + i * 450", 780]
+size = 48
+
+[[shape]]
+each = "animals"
+prop = "$item"
+at = ["= 320 + i * 450", 780]
+size = 24

@@ -1,0 +1,85 @@
+# Tooled's five people as the cast carries them, each drawn from the cast by name: full at 240, small at 48 and
+# its mark at 24, in the gray (`skin-gray`) above and the yellow (`skin-yellow`) below, the tone a use chooses with
+# its `skin` param. `people-default.liven` is the same sheet in Default; `people-motion-tooled.liven` moves them.
+
+size = [1920, 1080]
+
+[style]
+name = "tooled"
+
+[data]
+people = ["neighbor", "baker", "uncle", "kid", "dude"]
+
+[template.caption]
+kind = "text"
+font = "IBMPlexMono-Medm"
+case = "upper"
+tracking = 160
+color = "letter"
+shadow = false
+size = [400, 16]
+
+[[shape]]
+kind = "text"
+text = "Tooled's people, gray and yellow"
+align = "left"
+color = "letter"
+shadow = false
+at = [60, 70]
+size = [900, 44]
+
+[[shape]]
+like = "caption"
+text = "skin-gray"
+align = "left"
+at = [60, 170]
+
+[[shape]]
+like = "caption"
+text = "skin-yellow"
+align = "left"
+at = [60, 600]
+
+[[shape]]
+each = "people"
+prop = "$item"
+at = ["= 190 + i * 370", 390]
+size = 240
+label = true
+with = { skin = "skin-gray" }
+
+[[shape]]
+each = "people"
+prop = "$item"
+at = ["= 330 + i * 370", 390]
+size = 48
+with = { skin = "skin-gray" }
+
+[[shape]]
+each = "people"
+prop = "$item"
+at = ["= 380 + i * 370", 390]
+size = 24
+with = { skin = "skin-gray" }
+
+[[shape]]
+each = "people"
+prop = "$item"
+at = ["= 190 + i * 370", 820]
+size = 240
+label = true
+with = { skin = "skin-yellow" }
+
+[[shape]]
+each = "people"
+prop = "$item"
+at = ["= 330 + i * 370", 820]
+size = 48
+with = { skin = "skin-yellow" }
+
+[[shape]]
+each = "people"
+prop = "$item"
+at = ["= 380 + i * 370", 820]
+size = 24
+with = { skin = "skin-yellow" }

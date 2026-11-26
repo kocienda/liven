@@ -11,6 +11,11 @@ pattern = "plain"
 # the names, and the eight paints, coal sitting below the ground rather than in it. The roles every shape and
 # file names that have a paint of Tooled's are that paint, each dark tone the paint at 70%, so a scene written
 # for another look draws in Tooled's colors; the rest keep `tug`'s. This palette is laid under every style's own.
+# A person's skin is one of two tones, never a flesh color and no longer the bare hide: `skin-gray`, Default's
+# `steel`, which holds on this dark ground unmoved, and `skin-yellow`, the face of an emoji with no skin tone, a
+# deeper yellow than `sun` so a sun cowlick still reads against a face; `skin`, the tone a person takes unless its
+# use or the scene says otherwise, is the yellow (`spikes/drawing-manner/figures/skin.liven`). Being Tooled's,
+# the three are laid under every style that has none of them.
 [palette]
 hide = "#d39a55"
 line = "#2a1708"
@@ -34,6 +39,9 @@ green = "#3cbf6e"
 pink = "#f5a8c8"
 white = "#fbf4e6"
 ink = "#1e1914"
+skin-gray = "#9ca5b1"
+skin-yellow = "#f0b43a"
+skin = "#f0b43a"
 
 [shadow]
 alpha = 0.0

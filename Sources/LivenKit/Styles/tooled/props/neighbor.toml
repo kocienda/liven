@@ -9,6 +9,8 @@ lines = "scale"            # its lines follow the use's size
 
 [params]
 sweater = "cobalt"
+skin = "skin"                # the face, ears, neck and hands: `skin`, `skin-gray` or `skin-yellow`; a person's
+                             # skin stands for its bare part
 
 [template.cut]             # an outline or a part: `color` paints it, "hide" leaves it bare
 kind = "path"
@@ -173,7 +175,7 @@ edge = true
 like = "cut"
 id = "neck"
 d = "M 136 140 H 164 V 176 H 136 Z"
-color = "hide"
+color = "$skin"
 stroke_width = 5
 
 [[shape]]
@@ -236,7 +238,7 @@ id = "palm-left"
 in = "hand-left"
 at = [-56, 74]
 size = 28
-color = "hide"
+color = "$skin"
 stroke = "line"
 stroke_width = 5
 
@@ -254,7 +256,7 @@ id = "palm-right"
 in = "hand-right"
 at = [56, 74]
 size = 28
-color = "hide"
+color = "$skin"
 stroke = "line"
 stroke_width = 5
 
@@ -264,7 +266,7 @@ stroke_width = 5
 kind = "disc"
 each = 2
 in = "head"
-color = "hide"
+color = "$skin"
 stroke = "line"
 stroke_width = 5
 at = ["= -51 + i * 102", -142]
@@ -275,7 +277,7 @@ like = "cut"
 id = "face"
 in = "head"
 d = "M 102 60 C 102 20 198 20 198 60 V 104 C 198 134 172 152 150 152 C 128 152 102 134 102 104 Z"
-color = "hide"
+color = "$skin"
 
 [[shape]]
 like = "cut"
@@ -369,7 +371,7 @@ edge = true
 [[form.small.shape]]
 like = "small-cut"
 d = "M 16 8 C 16 2 32 2 32 8 V 13 C 32 18 28 21 24 21 C 20 21 16 18 16 13 Z"
-color = "hide"
+color = "$skin"
 edge = true
 
 [[form.small.shape]]
@@ -405,7 +407,7 @@ edge = true
 [[form.mark.shape]]
 like = "mark-cut"
 d = "M 7 6 C 7 1.5 17 1.5 17 6 V 10 C 17 13.5 14.5 16 12 16 C 9.5 16 7 13.5 7 10 Z"
-color = "hide"
+color = "$skin"
 edge = true
 
 [[form.mark.shape]]

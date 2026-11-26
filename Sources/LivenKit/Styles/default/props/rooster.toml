@@ -1,41 +1,49 @@
-about = "a rooster in the Default manner: standing in profile, facing right, a steel body and head, a red comb and wattle, a paper wing, a graphite tail, beak and legs"
+about = "a rooster in the Default manner: in profile, a paper body, a steel wing, graphite sickle feathers, a red comb and wattle"
 label = "rooster"
 height = 240
-lines = "scale"            # no line to follow, but a rect's radius follows the scale only with this
+lines = "scale"
 
-[params]
+# The rooster in Default: a true silhouette in profile, facing right. A paper body cut as an egg tipped forward, a
+# head on a neck rising from it, a steel wing on the body, three graphite sickle feathers fanned up behind, steel
+# legs with toes, a steel beak, and a red comb and wattle, the one signal color. The face is plain but present: an
+# eye under a short brow.
+#
+# Every number is in the prop's own 240 × 240 box centered on the origin. A part stands at its joint: the tail at
+# its root under the back, the legs at the hips, the wing at the shoulder, the head at the neck's foot in the body,
+# the eyes on the head. The tail, the legs and the neck are drawn behind the body, so the legs grow from it with no
+# ground between.
 
-[template.tile]
-kind = "rect"
+[template.cut]
+kind = "path"
 shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
 
-[template.round]
-kind = "disc"
-shadow = false
+# ---- the parts
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin. The tail's feathers and the
-# legs start under the body, so a swing opens no gap.
-
-[group.tail]               # its root, under the body's back
-joint = [-60, 0]
+[group.tail]
+joint = [-50, -2]
 
 [group.leg-far]
-joint = [-18, 60]
+joint = [-12, 48]
 
 [group.leg-near]
-joint = [18, 60]
+joint = [12, 48]
 
-[group.wing]               # its root, at the shoulder
-joint = [30, 18]
+[group.wing]
+joint = [30, -4]
 
-[group.head]               # the neck, in the body
-joint = [36, -18]
+[group.head]
+joint = [38, -16]
 
 [group.eyes]
-joint = [54, -66]
+joint = [56, -60]
 in = "head"
 
-[pose.alert]               # head up, tail up
+# ---- poses and gestures
+
+[pose.alert]
 head = { tilt = -10 }
 tail = { tilt = 10 }
 
@@ -48,187 +56,167 @@ head = { at = 0, dur = 0.7, tilt = 8, wave = "swing", count = 2 }
 [gesture.flap]
 wing = { at = 0, dur = 1.2, tilt = -20, wave = "swing", count = 3 }
 
-[gesture.walk]             # one step
+[gesture.walk]
 span = 0.8
 leg-far = { at = 0, dur = 0.8, tilt = 14, wave = "swing" }
 leg-near = { at = 0, dur = 0.8, tilt = -14, wave = "swing" }
 
-# ---- the tail, three graphite feathers fanned behind the body
+# ---- the tail: three sickle feathers fanned up and back, parted by the gap
 
 [[shape]]
+id = "tail-piece"
 in = "tail"
-like = "tile"
-radius = 15
+like = "cut"
+d = "M 80 110 C 64 90 58 62 70 34 C 75 58 82 82 96 100 Z M 72 116 C 50 104 36 80 36 50 C 46 74 60 94 84 106 Z M 70 124 C 44 122 24 104 18 78 C 32 98 50 110 78 114 Z"
 color = "graphite"
-at = [-72, -36]
-size = [30, 96]
-tilt = -18
+
+# ---- the legs, behind the body: a shank and three toes
 
 [[shape]]
-in = "tail"
-like = "tile"
-radius = 15
-color = "graphite"
-at = [-90, -18]
-size = [30, 90]
-tilt = -42
-
-[[shape]]
-in = "tail"
-like = "tile"
-radius = 15
-color = "graphite"
-at = [-96, 12]
-size = [30, 78]
-tilt = -70
-
-# ---- the legs and feet, behind the body
-
-[[shape]]
+id = "leg-far-piece"
 in = "leg-far"
-like = "tile"
-radius = 6
-color = "graphite"
-at = [-18, 87]
-size = [12, 60]
+like = "cut"
+d = "M 104 160 H 112 V 222 H 124 V 228 H 92 V 222 H 104 Z"
+radius = 2
+color = "steel"
 
 [[shape]]
-in = "leg-far"
-like = "tile"
-radius = 6
-color = "graphite"
-at = [-9, 114]
-size = [30, 12]
-
-[[shape]]
+id = "leg-near-piece"
 in = "leg-near"
-like = "tile"
-radius = 6
-color = "graphite"
-at = [18, 87]
-size = [12, 60]
+like = "cut"
+d = "M 128 160 H 136 V 222 H 148 V 228 H 116 V 222 H 128 Z"
+radius = 2
+color = "steel"
 
-[[shape]]
-in = "leg-near"
-like = "tile"
-radius = 6
-color = "graphite"
-at = [27, 114]
-size = [30, 12]
-
-# ---- the comb and beak behind the head, then the body, the head and the wattle
+# ---- the neck and head, with the comb, the wattle and the beak
 
 [[shape]]
 id = "comb"
 in = "head"
-like = "round"
-each = 3
+like = "cut"
+d = "M 160 54 C 156 42 162 34 168 40 C 170 30 180 30 181 40 C 188 34 194 40 189 52 Z"
 color = "red"
-at = ["= 30 + i * 18", "= -96 - mod(i, 2) * 6"]
-size = 24
+
+[[shape]]
+id = "neck"
+in = "head"
+like = "cut"
+d = "M 146 116 C 144 92 148 70 158 58 C 166 49 182 48 189 57 C 194 65 192 74 186 81 C 178 92 172 104 166 116 Z"
+color = "paper"
 
 [[shape]]
 id = "beak"
 in = "head"
-like = "tile"
-radius = 6
-color = "graphite"
-at = [84, -60]
-size = [30, 18]
-
-[[shape]]
-id = "body"
-like = "tile"
-radius = 54
+like = "cut"
+d = "M 191 61 L 206 67 L 190 72 Z"
+radius = 1
 color = "steel"
-at = [-6, 18]
-size = [144, 108]
-
-[[shape]]
-id = "face"
-in = "head"
-like = "round"
-color = "steel"
-at = [48, -60]
-size = 66
 
 [[shape]]
 id = "wattle"
 in = "head"
-like = "tile"
-radius = 9
+like = "cut"
+d = "M 186 76 C 192 78 193 89 187 94 C 180 89 181 80 186 76 Z"
 color = "red"
-at = [72, -30]
-size = [18, 30]
 
 [[shape]]
+id = "eye"
 in = "eyes"
-like = "round"
+kind = "disc"
+shadow = false
 color = "graphite"
-at = [54, -66]
-size = 10
+at = [57, -60]
+size = 8
 
-# ---- the wing, a paper piece of its own on the body
+[[shape]]
+id = "brows"
+in = "head"
+like = "cut"
+d = "M 170 52 L 183 50 L 183 53 L 170 55 Z"
+color = "graphite"
+
+# ---- the body, and the wing on it
+
+[[shape]]
+id = "body"
+like = "cut"
+d = "M 70 120 C 70 98 94 86 122 89 C 148 92 164 100 172 116 C 180 140 166 164 134 168 C 102 172 70 150 70 120 Z"
+color = "paper"
 
 [[shape]]
 id = "wing-piece"
 in = "wing"
-like = "tile"
-radius = 24
-color = "paper"
-at = [-12, 24]
-size = [84, 48]
+like = "cut"
+d = "M 104 114 C 120 104 148 106 158 118 C 150 138 122 144 104 134 C 97 128 97 120 104 114 Z"
+color = "steel"
 
-[form.small]               # the tail, the body, the head and its comb, parted by 12
+# ---- the smaller forms: the tail, the body, the legs, the head and the red comb, parted by 12; the mark the body, the head and the comb
+
+[form.small]
 height = 240
 under = 80
 
 [[form.small.shape]]
-like = "tile"
-radius = 24
-color = "graphite"
-at = [-84, -30]
-size = [48, 102]
+kind = "rect"
+shadow = false
+radius = 18
 tilt = -30
+color = "graphite"
+at = [-86, -30]
+size = [36, 96]
 
 [[form.small.shape]]
-like = "tile"
-radius = 54
+kind = "rect"
+shadow = false
+radius = 6
 color = "steel"
-at = [0, 36]
-size = [144, 108]
+at = [0, 110]
+size = [18, 20]
 
 [[form.small.shape]]
-like = "round"
+kind = "disc"
+shadow = false
+color = "paper"
+at = [-6, 30]
+size = 130
+
+[[form.small.shape]]
+kind = "disc"
+shadow = false
+color = "paper"
+at = [58, -64]
+size = 56
+
+[[form.small.shape]]
+kind = "rect"
+shadow = false
+radius = 8
 color = "red"
-at = [48, -102]
-size = 36
+at = [58, -106]
+size = [36, 18]
 
-[[form.small.shape]]
-like = "round"
-color = "steel"
-at = [48, -48]
-size = 72
-
-[form.mark]                # a body, a head and a comb
+[form.mark]
 height = 240
 under = 32
 
 [[form.mark.shape]]
-like = "tile"
-radius = 57
-color = "steel"
-at = [-12, 48]
-size = [174, 114]
+kind = "disc"
+shadow = false
+color = "paper"
+at = [-14, 36]
+size = 150
 
 [[form.mark.shape]]
-like = "round"
+kind = "disc"
+shadow = false
+color = "paper"
+at = [62, -66]
+size = 64
+
+[[form.mark.shape]]
+kind = "rect"
+shadow = false
+radius = 9
 color = "red"
-at = [48, -96]
-size = 48
-
-[[form.mark.shape]]
-like = "round"
-color = "steel"
-at = [48, -36]
-size = 84
+at = [62, -110]
+size = [42, 18]

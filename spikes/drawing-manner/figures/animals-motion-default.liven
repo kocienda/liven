@@ -1,0 +1,104 @@
+# Default's four animals moving, as the cast carries them: each blinks and nods, goes to its alert pose, plays its
+# own gesture (the dog's and the cat's wag, the rooster's and the flamingo's flap), comes back to rest and walks
+# where it can, to show no limb tears from its body or leaves its joint. Read it as a strip:
+# `liven still animals-motion-default.liven --strip 0,9,10`.
+
+size = [1920, 1080]
+end = 9
+
+[style]
+name = "default"
+
+[[shape]]
+prop = "dog"
+id = "dog"
+at = [270, 480]
+size = 300
+play = [
+  { gesture = "blink", at = 0.4 },
+  { gesture = "nod", at = 1.0 },
+  { gesture = "wag", at = 3.0 },
+  { gesture = "walk", at = 7.0, count = 2 },
+]
+
+[[shape]]
+prop = "cat"
+id = "cat"
+at = [720, 480]
+size = 300
+play = [
+  { gesture = "blink", at = 0.4 },
+  { gesture = "nod", at = 1.0 },
+  { gesture = "wag", at = 3.0 },
+]
+
+[[shape]]
+prop = "rooster"
+id = "rooster"
+at = [1170, 480]
+size = 300
+play = [
+  { gesture = "blink", at = 0.4 },
+  { gesture = "nod", at = 1.0 },
+  { gesture = "flap", at = 3.0 },
+  { gesture = "walk", at = 7.0, count = 2 },
+]
+
+[[shape]]
+prop = "flamingo"
+id = "flamingo"
+at = [1620, 480]
+size = 300
+play = [
+  { gesture = "blink", at = 0.4 },
+  { gesture = "nod", at = 1.0 },
+  { gesture = "flap", at = 3.0 },
+]
+
+[[go]]
+use = "dog"
+to = "alert"
+at = 2.2
+dur = 0.5
+
+[[go]]
+use = "cat"
+to = "alert"
+at = 2.2
+dur = 0.5
+
+[[go]]
+use = "rooster"
+to = "alert"
+at = 2.2
+dur = 0.5
+
+[[go]]
+use = "flamingo"
+to = "alert"
+at = 2.2
+dur = 0.5
+
+[[go]]
+use = "dog"
+to = "rest"
+at = 6.0
+dur = 0.5
+
+[[go]]
+use = "cat"
+to = "rest"
+at = 6.0
+dur = 0.5
+
+[[go]]
+use = "rooster"
+to = "rest"
+at = 6.0
+dur = 0.5
+
+[[go]]
+use = "flamingo"
+to = "rest"
+at = 6.0
+dur = 0.5

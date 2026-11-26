@@ -1,0 +1,221 @@
+# Tooled's five people moving, as the cast carries them: each blinks, nods, goes to its wave pose and waves, goes
+# to its hips pose, comes back to rest and walks, the gray above and the yellow below, to show no part tears or
+# leaves its joint whatever its skin. Read it as a strip: `liven still people-motion-tooled.liven --strip 0,9,10`.
+# `people-motion-default.liven` is the same in Default.
+
+size = [1920, 1080]
+end = 9
+
+[style]
+name = "tooled"
+
+[data]
+people = ["neighbor", "baker", "uncle", "kid", "dude"]
+
+[[shape]]
+each = "people"
+prop = "$item"
+id = "$item-gray"
+at = ["= 220 + i * 370", 300]
+size = 220
+with = { skin = "skin-gray" }
+play = [
+  { gesture = "blink", at = 0.4 },
+  { gesture = "nod", at = 1.0 },
+  { gesture = "wave", at = 2.8 },
+  { gesture = "walk", at = 7.0, count = 2 },
+]
+
+[[shape]]
+each = "people"
+prop = "$item"
+id = "$item-yellow"
+at = ["= 220 + i * 370", 780]
+size = 220
+with = { skin = "skin-yellow" }
+play = [
+  { gesture = "blink", at = 0.4 },
+  { gesture = "nod", at = 1.0 },
+  { gesture = "wave", at = 2.8 },
+  { gesture = "walk", at = 7.0, count = 2 },
+]
+
+[[go]]
+use = "neighbor-gray-1"
+to = "wave"
+at = 2.2
+dur = 0.5
+
+[[go]]
+use = "baker-gray-2"
+to = "wave"
+at = 2.2
+dur = 0.5
+
+[[go]]
+use = "uncle-gray-3"
+to = "wave"
+at = 2.2
+dur = 0.5
+
+[[go]]
+use = "kid-gray-4"
+to = "wave"
+at = 2.2
+dur = 0.5
+
+[[go]]
+use = "neighbor-yellow-1"
+to = "wave"
+at = 2.2
+dur = 0.5
+
+[[go]]
+use = "baker-yellow-2"
+to = "wave"
+at = 2.2
+dur = 0.5
+
+[[go]]
+use = "uncle-yellow-3"
+to = "wave"
+at = 2.2
+dur = 0.5
+
+[[go]]
+use = "kid-yellow-4"
+to = "wave"
+at = 2.2
+dur = 0.5
+
+[[go]]
+use = "neighbor-gray-1"
+to = "hips"
+at = 4.6
+dur = 0.5
+
+[[go]]
+use = "baker-gray-2"
+to = "hips"
+at = 4.6
+dur = 0.5
+
+[[go]]
+use = "uncle-gray-3"
+to = "hips"
+at = 4.6
+dur = 0.5
+
+[[go]]
+use = "kid-gray-4"
+to = "hips"
+at = 4.6
+dur = 0.5
+
+[[go]]
+use = "neighbor-yellow-1"
+to = "hips"
+at = 4.6
+dur = 0.5
+
+[[go]]
+use = "baker-yellow-2"
+to = "hips"
+at = 4.6
+dur = 0.5
+
+[[go]]
+use = "uncle-yellow-3"
+to = "hips"
+at = 4.6
+dur = 0.5
+
+[[go]]
+use = "kid-yellow-4"
+to = "hips"
+at = 4.6
+dur = 0.5
+
+[[go]]
+use = "neighbor-gray-1"
+to = "rest"
+at = 6.0
+dur = 0.5
+
+[[go]]
+use = "baker-gray-2"
+to = "rest"
+at = 6.0
+dur = 0.5
+
+[[go]]
+use = "uncle-gray-3"
+to = "rest"
+at = 6.0
+dur = 0.5
+
+[[go]]
+use = "kid-gray-4"
+to = "rest"
+at = 6.0
+dur = 0.5
+
+[[go]]
+use = "neighbor-yellow-1"
+to = "rest"
+at = 6.0
+dur = 0.5
+
+[[go]]
+use = "baker-yellow-2"
+to = "rest"
+at = 6.0
+dur = 0.5
+
+[[go]]
+use = "uncle-yellow-3"
+to = "rest"
+at = 6.0
+dur = 0.5
+
+[[go]]
+use = "kid-yellow-4"
+to = "rest"
+at = 6.0
+dur = 0.5
+
+[[go]]
+use = "dude-gray-5"
+to = "wave"
+at = 2.2
+dur = 0.5
+
+[[go]]
+use = "dude-yellow-5"
+to = "wave"
+at = 2.2
+dur = 0.5
+
+[[go]]
+use = "dude-gray-5"
+to = "hips"
+at = 4.6
+dur = 0.5
+
+[[go]]
+use = "dude-yellow-5"
+to = "hips"
+at = 4.6
+dur = 0.5
+
+[[go]]
+use = "dude-gray-5"
+to = "rest"
+at = 6.0
+dur = 0.5
+
+[[go]]
+use = "dude-yellow-5"
+to = "rest"
+at = 6.0
+dur = 0.5

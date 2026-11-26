@@ -1,40 +1,49 @@
-about = "a flamingo in the Default manner: standing on one leg in profile, facing right, a pink body, neck and head, a paper wing, a graphite beak and steel legs"
+about = "a flamingo in the Default manner: in profile, all pink, the wing parted from the belly by the gap, an S neck, a bent paper beak, one leg folded"
 label = "flamingo"
 height = 240
-lines = "scale"            # no line to follow, but a rect's radius follows the scale only with this
+lines = "scale"
 
-[params]
+# The flamingo in Default: a true silhouette in profile, facing right, all in pink, the one signal color, which a
+# flamingo is. A body cut in two by the gap, the wing over the back with its feathers' tips trailing past the tail,
+# and the belly under it following the wing's curve; an S of neck as one cut piece; a round head with a paper beak
+# bent down and tipped in graphite; one leg standing and the other folded at the knee. The face is plain but
+# present: an eye under a short brow.
+#
+# Every number is in the prop's own 240 × 240 box centered on the origin. A part stands at its joint: the legs at
+# the hips under the belly, the wing at the shoulder, the head at the neck's foot in the body, so the whole neck
+# lifts the head, and the eyes on the head. The legs and the neck are drawn behind the body, so the legs grow from
+# the belly with no ground between.
 
-[template.tile]
-kind = "rect"
+[template.cut]
+kind = "path"
 shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
 
-[template.round]
-kind = "disc"
-shadow = false
+# ---- the parts
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin. A leg is a pill whose top
-# round is under the body; the folded leg is written hanging and turned by its rest `tilt`.
+[group.leg-near]
+joint = [0, 24]
 
-[group.leg-near]           # the standing leg, at its hip
-joint = [-12, 24]
+[group.leg-far]
+joint = [8, 24]
+tilt = -30
 
-[group.leg-far]            # the folded one
-joint = [6, 24]
-tilt = -40
-
-[group.head]               # the neck's foot, in the body, so the whole neck lifts the head
-joint = [28, -12]
+[group.head]
+joint = [30, -10]
 
 [group.eyes]
-joint = [44, -104]
+joint = [46, -101]
 in = "head"
 
-[group.wing]               # its root, at the shoulder
-joint = [12, -6]
+[group.wing]
+joint = [40, -12]
 
-[pose.alert]               # head up and back, the wing drawn in
-head = { tilt = -10 }
+# ---- poses and gestures
+
+[pose.alert]
+head = { tilt = -8 }
 wing = { tilt = -4 }
 
 [gesture.blink]
@@ -46,159 +55,147 @@ head = { at = 0, dur = 0.7, tilt = 6, wave = "swing", count = 2 }
 [gesture.flap]
 wing = { at = 0, dur = 1.2, tilt = -18, wave = "swing", count = 3 }
 
-# ---- the legs, behind the body
+# ---- the legs, behind the body: the standing leg with its foot, and the far leg folded back at the knee
 
 [[shape]]
-in = "leg-near"
-like = "tile"
-radius = 6
-color = "steel"
-at = [-12, 69]
-size = [12, 102]
-
-[[shape]]                  # the foot
-in = "leg-near"
-like = "tile"
-radius = 6
-color = "steel"
-at = [0, 114]
-size = [36, 12]
-
-[[shape]]                  # the thigh, turned forward by the rest tilt
+id = "leg-far-piece"
 in = "leg-far"
-like = "tile"
-radius = 6
-color = "steel"
-at = [6, 48]
-size = [12, 54]
+like = "cut"
+d = "M 125 140 H 131 V 178 L 152 166 L 155 171 L 128 186 L 125 182 Z"
+radius = 2
+color = "pink"
 
-[[shape]]                  # the shin, folded back at the knee
-in = "leg-far"
-like = "tile"
-radius = 6
-color = "steel"
-at = [-15, 69]
-size = [12, 54]
-tilt = 70
+[[shape]]
+id = "leg-near-piece"
+in = "leg-near"
+like = "cut"
+d = "M 117 140 H 123 V 224 H 136 V 230 H 110 V 224 H 117 Z"
+radius = 2
+color = "pink"
 
-# ---- the neck behind the body and the head, all one pink
+# ---- the neck and the head, with the beak
 
 [[shape]]
 id = "neck"
 in = "head"
-like = "tile"
-radius = 9
+like = "cut"
+d = "M 144 106 C 160 88 160 72 146 60 C 134 50 136 28 152 20 L 160 28 C 148 34 148 46 156 53 C 174 68 174 90 156 110 Z"
 color = "pink"
-at = [30, -48]
-size = [18, 84]
-tilt = 8
 
 [[shape]]
-id = "body"
-like = "tile"
-radius = 36
+id = "skull"
+in = "head"
+like = "cut"
+d = "M 152 22 C 152 14 158 9 166 9 C 174 9 179 14 179 21 C 179 28 174 33 166 33 C 158 33 152 28 152 22 Z"
 color = "pink"
-at = [-27, 0]
-size = [126, 72]
-
-# ---- the wing, a paper piece of its own over the body
-
-[[shape]]
-id = "wing-piece"
-in = "wing"
-like = "tile"
-radius = 21
-color = "paper"
-at = [-30, -3]
-size = [78, 42]
-
-# ---- the head, its beak and its eye
 
 [[shape]]
 id = "beak"
 in = "head"
-like = "tile"
-radius = 6
-color = "graphite"
-at = [66, -90]
-size = [30, 14]
-tilt = 35
+like = "cut"
+d = "M 174 14 L 194 19 C 198 24 197 31 193 35 L 186 38 L 176 30 Z"
+radius = 1
+color = "paper"
 
 [[shape]]
-id = "face"
+id = "beak-tip"
 in = "head"
-like = "round"
-color = "pink"
-at = [42, -102]
-size = 36
+like = "cut"
+d = "M 193 35 C 197 31 199 27 199 23 L 202 25 C 203 33 199 40 192 44 L 186 38 Z"
+color = "graphite"
 
 [[shape]]
+id = "eye"
 in = "eyes"
-like = "round"
+kind = "disc"
+shadow = false
 color = "graphite"
-at = [46, -106]
-size = 8
+at = [47, -101]
+size = 6
 
-[form.small]               # the body, the neck and head, the beak and one leg, parted by 12
+[[shape]]
+id = "brows"
+in = "head"
+like = "cut"
+d = "M 161 13 L 172 12 L 172 14.5 L 161 15.5 Z"
+color = "graphite"
+
+# ---- the belly, and the wing over it, parted by the gap
+
+[[shape]]
+id = "belly"
+like = "cut"
+d = "M 72 124 C 104 130 150 128 170 118 C 168 136 148 148 122 148 C 98 148 80 140 72 124 Z"
+color = "pink"
+
+[[shape]]
+id = "wing-piece"
+in = "wing"
+like = "cut"
+d = "M 48 108 C 62 92 96 88 128 90 C 152 92 168 100 168 111 C 150 120 104 123 76 117 Z"
+color = "pink"
+
+# ---- the smaller forms: the body, the neck, the head with its beak and the leg; the mark the body and the neck
+
+[form.small]
 height = 240
 under = 80
 
 [[form.small.shape]]
-like = "tile"
-radius = 9
-color = "steel"
-at = [-12, 72]
-size = [18, 96]
-
-[[form.small.shape]]
-like = "tile"
-radius = 15
+kind = "rect"
+shadow = false
+radius = 7
 color = "pink"
-at = [27, -54]
-size = [30, 84]
-tilt = 8
+at = [-14, 82]
+size = [14, 64]
 
 [[form.small.shape]]
-like = "tile"
-radius = 39
+kind = "rect"
+shadow = false
+radius = 32
 color = "pink"
-at = [-27, 0]
-size = [132, 78]
+at = [-20, 10]
+size = [140, 64]
 
 [[form.small.shape]]
-like = "tile"
-radius = 9
-color = "graphite"
-at = [72, -90]
-size = [36, 18]
-tilt = 35
-
-[[form.small.shape]]
-like = "round"
+kind = "rect"
+shadow = false
+radius = 11
 color = "pink"
-at = [42, -96]
-size = 48
+at = [44, -62]
+size = [22, 60]
 
-[form.mark]                # a body, a neck and a head
+[[form.small.shape]]
+kind = "disc"
+shadow = false
+color = "pink"
+at = [54, -102]
+size = 32
+
+[[form.small.shape]]
+kind = "rect"
+shadow = false
+radius = 6
+color = "paper"
+at = [82, -100]
+size = [24, 12]
+
+[form.mark]
 height = 240
 under = 32
 
 [[form.mark.shape]]
-like = "tile"
-radius = 24
+kind = "rect"
+shadow = false
+radius = 42
 color = "pink"
-at = [24, -54]
-size = [48, 108]
+at = [-20, 30]
+size = [170, 84]
 
 [[form.mark.shape]]
-like = "tile"
-radius = 54
+kind = "rect"
+shadow = false
+radius = 16
 color = "pink"
-at = [-24, 30]
-size = [174, 108]
-
-[[form.mark.shape]]
-like = "round"
-color = "pink"
-at = [42, -84]
-size = 72
+at = [50, -60]
+size = [32, 96]

@@ -2,13 +2,13 @@
 
 Tooled is how Liven draws its own things. It is a riff on tooled leather from the 1970s: a mood, never a copy. It is meant to be simple for simple things, iconic when it needs to be, and able to carry detail, such as a portrait, without changing its rules.
 
-Tooled is in the product as the style folder `tooled/` the engine carries (`docs/liven.md`, "Style folders"): its one look `tooled`, this text as its `manner.md`, and in its `props/` the manner's first cast, the built-in props (`docs/liven.md`, "Props"): `document`, `folder`, `clock`, `lock`, `neighbor`, `baker`, `uncle`, `kid`, `rooster`, `dog`, `cat`, `flamingo`, `laptop`, `code`, `robot`, `chip`, `arrow`, `check`, `cross`, `heart` and `face`, each with its full, small and mark forms, and each rigged to the cast's table in `docs/liven.md` ("Rigging a member"), the same names as Default's drawing of it. A new drawing is written as they are, and the assistant is sent this text for a scene in Tooled; a scene whose style has no manner of its own is sent Default's. The drawings the manner was settled on are kept as reference in `spikes/drawing-manner/carved/`: `sheet.liven` (eight everyday things), `portraits.liven` (three likenesses), `wobble.liven` (a bubble the style's wobble redraws in motion, beside one kept true), the sheets under `tries/` (animals, people, things at work, a morning scene) and `tries/small.liven`, the size study. Nothing in Liven reads from the spike; the rules are all here, and the spike may go.
+Tooled is in the product as the style folder `tooled/` the engine carries (`docs/liven.md`, "Style folders"): its one look `tooled`, this text as its `manner.md`, and in its `props/` the manner's first cast, the built-in props (`docs/liven.md`, "Props"): `document`, `folder`, `clock`, `lock`, `neighbor`, `baker`, `uncle`, `kid`, `dude`, `rooster`, `dog`, `cat`, `flamingo`, `laptop`, `code`, `robot`, `chip`, `arrow`, `check`, `cross`, `heart` and `face`, each with its full, small and mark forms, and each rigged to the cast's table in `docs/liven.md` ("Rigging a member"), the same names as Default's drawing of it. A new drawing is written as they are, and the assistant is sent this text for a scene in Tooled; a scene whose style has no manner of its own is sent Default's. The drawings the manner was settled on are kept as reference in `spikes/drawing-manner/carved/`: `sheet.liven` (eight everyday things), `portraits.liven` (three likenesses), `wobble.liven` (a bubble the style's wobble redraws in motion, beside one kept true), the sheets under `tries/` (animals, people, things at work, a morning scene) and `tries/small.liven`, the size study. Nothing in Liven reads from the spike; the rules are all here, and the spike may go.
 
 ## The rules
 
 1. **Every line is a cut.** One dark line (`line`), 6 px on an outline and 4 to 5 px on detail inside it. No second line color, no hairlines, no gradients, no shadows.
 2. **An outline has a light edge.** The same outline is drawn first in `edge`, 4 px wide, offset by `[3, 3.5]`, so the cut seems to stand up from the hide. `edge = true` on the outer outline's shape draws it, behind every part of its group, at the width and offset the style's `[drawing]` gives for the size it is drawn. Only the outer outline of a thing gets it, never inner detail.
-3. **A part is bare hide or plain paint.** Paint is flat, one color a part. A thing is never all paint: at least one part of it stays bare (`hide`), a tan piece that reads lighter than the dark ground it lies on. Two or three paints on one thing is the most.
+3. **A part is bare hide or plain paint.** Paint is flat, one color a part. A thing is never all paint: at least one part of it stays bare (`hide`), a tan piece that reads lighter than the dark ground it lies on. Two or three paints on one thing is the most. A person's skin, in either of its two tones, stands for its bare part: a person paints its face, hands and bare limbs with its skin and may wear paint everywhere else (see "People, animals and plants").
 4. **Texture is tool marks struck in rows.** A mark is a small round-ended bar in `line` (or `cream` on a dark paint), repeated with `each` in a row, a ring or a fan. Each mark is struck a little off the last: a few degrees of tilt and a pixel or two of length or place, from `rand`. Marks say hair, fringe, pleats, teeth, flame, ticks and shading. They are never used to bend an outline.
 5. **Outlines are true at rest.** Straight sides are straight, corners are even, circles are round, and nothing is tilted for charm. The quirk is in the marks, the proportions and the choice of parts.
 6. **Wobble belongs to motion.** While a thing moves, even in a small wiggle, its outline may be redrawn a few times a second, a hand redrawing it, and it is true again when it comes to rest. `wobble` is a value of the style, zero at rest. See "Wobble" below.
@@ -32,6 +32,9 @@ Tooled is in the product as the style folder `tooled/` the engine carries (`docs
 | `cream` | `#fbf4e6` | paint; paper, cloth, marks and scratches on dark paint |
 | `walnut` | `#a65a2c` | paint; hair, wood |
 | `coal` | `#1e1914` | paint; the darkest cloth, below the ground. Lines on it are scratched in `cream` |
+| `skin-gray` | `#9ca5b1` | a person's skin in gray, Default's `steel` |
+| `skin-yellow` | `#f0b43a` | a person's skin in yellow, an emoji's with no skin tone, deeper than `sun` so a sun cowlick reads on a face |
+| `skin` | `#f0b43a` | the skin a person takes unless a use says otherwise: the yellow |
 
 ## One ground
 
@@ -77,7 +80,7 @@ In the engine as the style's `[drawing] wobble` (`docs/liven.md`, "A style"), 3 
 
 A portrait of a public figure follows the same rules and adds three.
 
-- **The face is deadpan, with a smirk.** Bare hide, drawn with the 4 px line: a lid line over each dot eye, a brow stroke each with one set higher, a short hooked nose, and a mouth that runs flat and turns up at one end. No smile and no rosy cheeks. The head has a jaw and ears; it is not an oval.
+- **The face is deadpan, with a smirk.** Skin, drawn with the 4 px line: a lid line over each dot eye, a brow stroke each with one set higher, a short hooked nose, and a mouth that runs flat and turns up at one end. No smile and no rosy cheeks. The head has a jaw and ears; it is not an oval.
 - **Likeness is carried by what the person wore and grew**: hat, hair, beard, collar, coat. Lincoln is a stovepipe hat, a jaw beard without a moustache, and a bow tie. Napoleon is a bicorne with a cockade, a forelock and epaulettes. Shakespeare is a high brow, a ruff, a goatee and an earring.
 - **The bust sits in a stitched oval**, coat clipped to it, with the name and the dates (italic) beneath. One thing may pass the frame, as Shakespeare's quill does.
 
@@ -86,12 +89,12 @@ A portrait of a public figure follows the same rules and adds three.
 A face is botched by placement more often than by drawing. These hold for every head, generic or famous.
 
 - **The features stack in one order, top to bottom, and none overlaps the next:** hair or hat, brows, lids, eyes, nose, mouth, chin. Each has its own band of the face.
-- **The eyes sit at the middle of the head's height**, not in its upper third. A bald head or a high brow is empty hide above them.
-- **A brow is a short, nearly straight stroke** lying close above its lid, about one line's width of hide between them. Never an arch: an arch over a lid reads as a closed eye or a pair of spectacles.
+- **The eyes sit at the middle of the head's height**, not in its upper third. A bald head or a high brow is empty skin above them.
+- **A brow is a short, nearly straight stroke** lying close above its lid, about one line's width of skin between them. Never an arch: an arch over a lid reads as a closed eye or a pair of spectacles.
 - **The nose starts at the level of the eyes and ends well below them**, at about two thirds of the way from the eyes to the chin. A nose that ends between the eyes joins the brows into one shape.
-- **The mouth sits below the nose with clear hide between**, and a moustache sits where the gap would be, never over the nose's tip.
+- **The mouth sits below the nose with clear skin between**, and a moustache sits where the gap would be, never over the nose's tip.
 - **Nothing else is cut into the forehead or the cheeks** unless the likeness needs it, as Lincoln's creases do. A stray arc on a forehead reads as a second mouth and turns the face upside down.
-- **A hat is worn, not hung above.** Its brim crosses the forehead and hides the top of the head; hair or a forelock may show below the brim. No hide shows between hat and head.
+- **A hat is worn, not hung above.** Its brim crosses the forehead and hides the top of the head; hair or a forelock may show below the brim. No skin shows between hat and head.
 - **Check a face at the size it is used.** Draw the still and look at it before calling it done: does it read as a face in one glance, right way up?
 
 ## People, animals and plants
@@ -104,7 +107,8 @@ From the second set of references (a chief, Lincoln in profile, Paul Bunyan, a b
 - **A plant is built from one part repeated.** A sunflower is one ribbed petal in two rings, corn is a grid of kernels between husk blades, a pine is rows of strokes off a painted trunk. A center is painted and then tooled: rings of struck marks round a bare boss, never scattered dots. Where petals are in two rings, the back ring is bare and the front one painted.
 - **A leaf has a rib and barbs.** Grass is a tuft of three blades fanned from a point, never a lone tick.
 - **A thin part is a tube.** A leg, a neck or a stem too thin for an outline is one wide cut line with a narrower line of paint down its middle, as the flamingo's neck and legs are: one shape, its `stroke` the `line` and its `core` the paint, `core_width` wide. A bare cut line would vanish on the dark ground.
-- **People differ by hair, clothes and stance, not by face.** The neighbor, the baker, the uncle and the kid share one head and one deadpan face; a moustache, spectacles, freckles or a cowlick is added on top.
+- **People differ by hair, clothes and stance, not by face.** The neighbor, the baker, the uncle, the kid and the dude share one head and one deadpan face; a moustache, spectacles, freckles or a cowlick is added on top. The dude is a man in a `barn` jacket cut long, a `cream` shirt's V, a `coal` tie and slacks.
+- **Skin is yellow or gray, and a use chooses.** No person has a flesh color, and no person's skin is bare `hide`. Every person takes its skin through its `skin` param, `skin = "skin"` in `[params]`, and paints its face, ears, neck, hands, bare legs and the core of a bare arm's tube `$skin`. The palette's `skin` is the yellow, `skin-yellow`; a use asks for the gray with `with = { skin = "skin-gray" }`, and a scene changes all its people at once by setting `skin` in its `[style]` overrides. The three roles are laid under every style, so a person loads in any look.
 - **A profile is a likeness too.** Lincoln is drawn side-on, by his brow, nose, chin beard and hat.
 - **A name may run beside its thing**, down the side or along a curve, as well as under it.
 

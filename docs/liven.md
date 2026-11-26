@@ -239,7 +239,7 @@ key and draws nothing by it.
 ```toml
 twin       the name of the style's other half, which the app switches to (optional)
 [ground]   color, line, pattern (grid | dots | plain | none), pitch, line_alpha, line_width, to (a second color: a gradient)
-[palette]  <role> = "#rrggbb"; "<role>-dark" is the tone a page's folded corner takes; Tooled's palette stands under every palette (on a light ground, `letter` from its `line` and `edge` from its `cream`), then `default`'s `paper`, `steel`, `graphite` and `signal`
+[palette]  <role> = "#rrggbb"; "<role>-dark" is the tone a page's folded corner takes; Tooled's palette stands under every palette, its three skin roles among it (on a light ground, `letter` from its `line` and `edge` from its `cream`), then `default`'s `paper`, `steel`, `graphite` and `signal`
 [shadow]   dy, blur, alpha
 [motion]   flight, tuck, clear, move (seconds), spin (the take-off tilt, in resting tilts)
 [type]     font (a face's PostScript name; IBM Plex Sans Bold by default, `system` for Apple's system bold)
@@ -393,14 +393,14 @@ over a carried one.
 **Its cast.** A use's prop is looked for in `props/` beside the scene,
 then in the `props/` of the folder the scene's style comes from, then in
 the cast the engine falls back to: `default`'s, then `tooled`'s, the first
-that has the name. Both carry the same 21 built-in members, so a scene in a
+that has the name. Both carry the same 22 built-in members, so a scene in a
 style with no cast of its own draws Default's, and a scene in `tooled`
 draws Tooled's from its own folder; a style folder's own member
 of a name is drawn in its place, and switching the scene's style switches
 the cast it draws from. `neomod/` has a cast of its own, seventeen members:
-thirteen of the 21 (`document`, `folder`, `clock`, `lock`, `robot`, `arrow`,
+thirteen of the 22 (`document`, `folder`, `clock`, `lock`, `robot`, `arrow`,
 `check`, `cross`, `heart`, `face`, `chip`, `code`, `laptop`), rigged as the
-21 are, and four of its own (`chat`, `gear`, `dude`, `rocket`), which a scene
+22 are, and four of its own (`chat`, `gear`, `dude`, `rocket`), which a scene
 in `neomod` draws in place of the chain's of those names; it is not in the
 chain, so no other style draws them, and a scene in `neomod` draws Default's
 members for every other name, the eight people and animals. Shared is not read by the engine: a member of
@@ -1456,7 +1456,8 @@ cast is, `default`'s first in the fallback chain, drawn in the Default
 manner (`docs/default.md`) and the Tooled manner (`docs/tooled.md`) with
 the same names ("The built-in cast's contract", below):
 everyday things (`document`, `folder`, `clock`, `lock`), people
-(`neighbor`, `baker`, `uncle`, `kid`), animals (`rooster`, `dog`, `cat`,
+(`neighbor`, `baker`, `uncle`, `kid`, `dude`, each taking its skin through a
+`skin` param), animals (`rooster`, `dog`, `cat`,
 `flamingo`), tech (`laptop`, `code`, `robot`, `chip`) and glyphs (`arrow`,
 `check`, `cross`, `heart`, `face`, each taking its paint through a `paint`
 param). A scene uses one as it uses any prop, `prop = "clock"`, with no
@@ -1477,7 +1478,9 @@ light one. After Tooled's come the roles of the chain's other folders that
 `tug`'s palette does not already have, today `default`'s `paper`, `steel`,
 `graphite` and `signal`, so a member drawn in the Default manner loads in
 any look too. They have one value on any ground, their light one, so on a
-dark ground `graphite` sinks into it. A color neither the style nor those
+dark ground `graphite` sinks into it. Tooled's three skin roles, `skin`,
+`skin-gray` and `skin-yellow`, are among those laid under, so a person drawn
+in any manner loads in any look; a style's own, as Default's are, wins. A color neither the style nor those
 palettes have is refused as ever.
 
 **A member's name.** A prop may carry a top-level `label`, the word it is
@@ -1746,10 +1749,11 @@ names beside `rest`. Every member's `label` is its file's name.
 | `chip` | Sign | `board`, `mark` | — | `lit` | `pulse`, `shake` | — |
 | `laptop` | Device | `keys`, `lid`, *`content`* | `screen` | `closed` | `type` | `stand_in` |
 | `code` | Device | `case`, *`content`*, *`cursor`* | `screen` | — | `type`, `blink` | `stand_in` |
-| `kid` | Person | `head`, `eyes`, `arm-left`, `forearm-left`, `arm-right`, `forearm-right`, `leg-left`, `leg-right`, `hand-left`, `hand-right` | — | `wave`, `hips` | `blink`, `nod`, `wave`, `walk` | `shirt` |
-| `neighbor` | Person | as `kid` | — | `wave`, `hips` | `blink`, `nod`, `wave`, `walk` | `sweater` |
-| `baker` | Person | as `kid` | — | `wave`, `hips` | `blink`, `nod`, `wave`, `walk` | `dress` |
-| `uncle` | Person | as `kid`, the cane in `hand-left` | — | `wave`, `hips` | `blink`, `nod`, `wave`, `walk` | `vest` |
+| `kid` | Person | `head`, `eyes`, `arm-left`, `forearm-left`, `arm-right`, `forearm-right`, `leg-left`, `leg-right`, `hand-left`, `hand-right` | — | `wave`, `hips` | `blink`, `nod`, `wave`, `walk` | `shirt`, `skin` |
+| `neighbor` | Person | as `kid` | — | `wave`, `hips` | `blink`, `nod`, `wave`, `walk` | `sweater`, `skin` |
+| `baker` | Person | as `kid` | — | `wave`, `hips` | `blink`, `nod`, `wave`, `walk` | `dress`, `skin` |
+| `uncle` | Person | as `kid`, the cane in `hand-left` | — | `wave`, `hips` | `blink`, `nod`, `wave`, `walk` | `vest`, `skin` |
+| `dude` | Person | as `kid` | — | `wave`, `hips` | `blink`, `nod`, `wave`, `walk` | `jacket`, `skin` |
 | `robot` | Person | `head`, `eyes`, `arm-left`, `arm-right`, `leg-left`, `leg-right`, `hand-left`, `hand-right`, *`antenna`* | — | `wave` | `blink`, `nod`, `wave`, `walk` | — |
 | `face` | Person | `head`, `eyes` | — | — | `blink`, `nod` | `paint` |
 | `flamingo` | Animal | `head`, `eyes`, `wing`, `leg-near`, `leg-far` | — | `alert` | `blink`, `nod`, `flap` | — |
@@ -1759,8 +1763,18 @@ names beside `rest`. Every member's `label` is its file's name.
 
 The rigs hold in `neomod` too, for the thirteen of the names its cast has (all
 but the eight people and animals, which a scene in `neomod` draws from the
-fallback chain), so a scene that rigs a member plays the same in all three
-styles. Neomod's four members of its own are rigged by their kind, under the
+fallback chain, and `dude`, whose drawing there is Neomod's own), so a scene
+that rigs a member plays the same in all three styles.
+
+A person's `skin` param names the role its face, ears, neck, hands and any bare
+limb are painted, `skin` by default. Every style offers two tones and no other,
+`skin-gray` and `skin-yellow`, its own values or Tooled's beneath it, and `skin` is the
+one a person takes unless a use says otherwise: the gray in `default`, the
+yellow in `tooled`. A use asks for the other with
+`with = { skin = "skin-yellow" }`, and a scene changes all its people at once by
+setting `skin` in its `[style]` overrides. No person has a flesh color.
+
+Neomod's four members of its own are rigged by their kind, under the
 same words:
 
 | Member | Kind | Parts | Slots | Poses | Gestures | Params |
