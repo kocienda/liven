@@ -6,8 +6,8 @@ final class AssistantTextTests: XCTestCase {
     func testTheAssistantsTextStartsOnItsStandardSizesAndIsKept() throws {
         let defaults = try XCTUnwrap(UserDefaults(suiteName: "assistant-text-\(UUID().uuidString)"))
         let settings = Settings(defaults)
-        // Both at 12 pt, and the prompt in the mono face, until Settings says otherwise.
-        XCTAssertEqual(settings.assistantText, AssistantText(transcriptSize: 12, promptSize: 12, promptFace: .monospaced))
+        // Both at 13 pt, and the prompt in the mono face, until Settings says otherwise.
+        XCTAssertEqual(settings.assistantText, AssistantText(transcriptSize: 13, promptSize: 13, promptFace: .monospaced))
 
         settings.assistantText = AssistantText(transcriptSize: 12, promptSize: 17, promptFace: .proportional)
         XCTAssertEqual(Settings(defaults).assistantText, AssistantText(transcriptSize: 12, promptSize: 17, promptFace: .proportional))

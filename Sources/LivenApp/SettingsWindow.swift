@@ -199,7 +199,7 @@ class SettingsPane: NSViewController {
     static func note(_ text: String) -> NSTextField {
         let field = NSTextField(wrappingLabelWithString: text)
         field.textColor = .secondaryLabelColor
-        field.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+        field.font = .systemFont(ofSize: Pane.captionSize)
         field.preferredMaxLayoutWidth = controls
         field.isSelectable = false
         return field
@@ -262,7 +262,6 @@ final class GeneralPane: SettingsPane, NSPathControlDelegate {
         presetList.spacing = 8
         row("Presets", presetList)
         let add = NSButton(title: SettingsText.addPreset, target: self, action: #selector(addPreset))
-        add.controlSize = .small
         row(nil, add)
         help(SettingsText.presetsHelp)
     }
@@ -309,7 +308,6 @@ final class GeneralPane: SettingsPane, NSPathControlDelegate {
     private func button(_ title: String, _ tag: Int, _ action: Selector) -> NSButton {
         let button = NSButton(title: title, target: self, action: action)
         button.tag = tag
-        button.controlSize = .small
         return button
     }
 

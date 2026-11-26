@@ -160,7 +160,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Liven ▸ About Liven: the standard panel, its credits the work Liven carries that is not its own, each with
     /// its license linked to the full text, and the notices file the app carries.
     @objc func showAbout(_ sender: Any?) {
-        let small = NSFont.systemFont(ofSize: NSFont.smallSystemFontSize)
+        let small = NSFont.systemFont(ofSize: Pane.captionSize)
         let plain: [NSAttributedString.Key: Any] = [.font: small, .foregroundColor: NSColor.labelColor]
         let credits = NSMutableAttributedString()
         for credit in AboutCredits.all {

@@ -414,7 +414,7 @@ import UniformTypeIdentifiers
             let tips = ["Capitals", "Lower case", "Title case"]
             for (i, tip) in tips.enumerated() { segments.setToolTip(tip, forSegment: i) }
             segments.setAccessibilityLabel(letters.label)
-            rows.append(small(segments))
+            rows.append(wide(segments))
         }
         if let tracking = field("tracking") { rows += row(tracking, ctx) }
         if let align = field("align") {
@@ -427,7 +427,7 @@ import UniformTypeIdentifiers
                 segments.setToolTip(tip, forSegment: i)
             }
             segments.setAccessibilityLabel(align.label)
-            rows.append(small(segments))
+            rows.append(wide(segments))
         }
         return rows
     }
@@ -445,10 +445,8 @@ import UniformTypeIdentifiers
         return sized(row, Pane.content, Pane.control)
     }
 
-    /// Segments at the pane's small size, across its full width.
-    private static func small(_ segments: Segments) -> NSView {
-        segments.controlSize = .small
-        segments.font = .systemFont(ofSize: NSFont.systemFontSize(for: .small))
+    /// Segments across the pane's full width.
+    private static func wide(_ segments: Segments) -> NSView {
         return sized(segments, Pane.content, nil)
     }
 
@@ -478,8 +476,7 @@ final class PaneButton: NSButton {
         super.init(frame: .zero)
         self.title = title
         bezelStyle = .rounded
-        controlSize = .small
-        font = .systemFont(ofSize: NSFont.systemFontSize(for: .small))
+        font = Pane.label
         target = self
         action = #selector(press(_:))
     }
@@ -519,8 +516,7 @@ final class ColorChoice: NSPopUpButton, Refreshing {
         self.get = get
         self.set = set
         super.init(frame: .zero, pullsDown: false)
-        controlSize = .small
-        font = .systemFont(ofSize: NSFont.systemFontSize(for: .small))
+        font = Pane.label
         target = self
         action = #selector(chose(_:))
         sized(self, width, nil)
@@ -662,8 +658,7 @@ final class PaintChoice: NSPopUpButton, Refreshing {
         self.get = get
         self.set = set
         super.init(frame: .zero, pullsDown: false)
-        controlSize = .small
-        font = .systemFont(ofSize: NSFont.systemFontSize(for: .small))
+        font = Pane.label
         target = self
         action = #selector(chose(_:))
         sized(self, width, nil)
@@ -786,7 +781,7 @@ final class ComboEntry: NSComboBox, Refreshing {
         self.get = get
         self.set = set
         super.init(frame: .zero)
-        font = .systemFont(ofSize: 12)
+        font = Pane.label
         completes = true
         cell?.sendsActionOnEndEditing = true
         target = self
@@ -844,8 +839,7 @@ final class FamilyChoice: NSPopUpButton, NSMenuDelegate, Refreshing {
         self.shown = shown
         self.set = set
         super.init(frame: .zero, pullsDown: false)
-        controlSize = .small
-        font = .systemFont(ofSize: NSFont.systemFontSize(for: .small))
+        font = Pane.label
         (cell as? NSPopUpButtonCell)?.usesItemFromMenu = false
         target = self
         action = #selector(chose(_:))
@@ -891,7 +885,7 @@ final class FamilyChoice: NSPopUpButton, NSMenuDelegate, Refreshing {
 
     /// The menu opening: each family set in itself, at the size of the menu's other items.
     func menuWillOpen(_ menu: NSMenu) {
-        let size = Double(NSFont.systemFontSize(for: .small)) + 2
+        let size = Double(Pane.body)
         for item in menu.items where families.indices.contains(item.tag) {
             let family = families[item.tag]
             item.attributedTitle = NSAttributedString(string: family.name, attributes: [.font: FontFields.face(of: family).font(size)])
@@ -949,8 +943,7 @@ final class TypefaceChoice: NSPopUpButton, Refreshing {
         self.shown = shown
         self.set = set
         super.init(frame: .zero, pullsDown: false)
-        controlSize = .small
-        font = .systemFont(ofSize: NSFont.systemFontSize(for: .small))
+        font = Pane.label
         target = self
         action = #selector(chose(_:))
         sized(self, width, nil)

@@ -186,7 +186,7 @@ final class TimelineView: NSView {
         showDisclosure()
 
         for label in [readout, endReadout] {
-            label.font = .monospacedDigitSystemFont(ofSize: NSFont.smallSystemFontSize, weight: .regular)
+            label.font = .monospacedDigitSystemFont(ofSize: Pane.body, weight: .regular)
             label.textColor = .secondaryLabelColor
         }
 
@@ -204,13 +204,12 @@ final class TimelineView: NSView {
         zoom.maxValue = 1
         zoom.doubleValue = 0
         zoom.isContinuous = true
-        zoom.controlSize = .small
         zoom.toolTip = "Zoom"
         zoom.target = self
         zoom.action = #selector(zoomed)
         zoom.refusesFirstResponder = true
 
-        noteLabel.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+        noteLabel.font = Pane.caption
         noteLabel.textColor = .secondaryLabelColor
         noteLabel.lineBreakMode = .byTruncatingTail
         noteLabel.isHidden = true
@@ -398,7 +397,6 @@ final class TimelineView: NSView {
         guard marker != .end, let m = ruler.markers().first(where: { $0.marker == marker }) else { return }
         let field = NSTextField(string: m.name)
         field.font = TimelineRulerView.beatFont
-        field.controlSize = .small
         field.frame = NSRect(x: m.tag.minX, y: m.tag.minY - 1, width: max(m.tag.width + 24, 90), height: m.tag.height + 4)
         field.delegate = self
         ruler.addSubview(field)
@@ -432,8 +430,7 @@ final class TimelineView: NSView {
         guard let r = names.nameRect(of: address) else { return }
         let field = NSTextField(string: name)
         field.placeholderString = "Unnamed"
-        field.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
-        field.controlSize = .small
+        field.font = .systemFont(ofSize: Pane.rowName)
         field.frame = NSRect(x: r.minX - 3, y: r.midY - 10, width: max(r.width + 6, 90), height: 20)
         field.delegate = self
         names.addSubview(field)
@@ -585,15 +582,18 @@ final class TimelineView: NSView {
         readout.frame.origin = NSPoint(x: disclosure.frame.maxX + 4, y: (strip - readout.frame.height) / 2)
         // Folded, the track shows the whole scene, so there is nothing to zoom and the loop toggle ends the strip.
         zoom.isHidden = folded
-        zoom.frame = NSRect(x: w - 12 - 120, y: (strip - 18) / 2, width: 120, height: 18)
-        loop.frame = NSRect(x: (folded ? w - 8 : zoom.frame.minX - 12) - 28, y: (strip - 24) / 2, width: 28, height: 24)
-        endReadout.sizeToFit()
-        endReadout.frame.origin = NSPoint(x: loop.frame.minX - 8 - endReadout.frame.width, y: (strip - endReadout.frame.height) / 2)
-        // The five buttons are centered on the strip, as a player's are, and kept clear of the readout at the left.
+        // The five buttons are centered on the strip, as a player's are, and kept clear of the readouts either side.
         let buttons = [toStart, back, play, forward, toEnd]
         let widths: [CGFloat] = buttons.map { $0 === play ? 36 : 30 }
         let total = widths.reduce(0, +)
-        var x = max((w - total) / 2, readout.frame.maxX + 12).rounded()
+        endReadout.sizeToFit()
+        // In a narrow Stage the zoom slider gives up width first, so the end's readout stays clear of the buttons.
+        let taken = readout.frame.maxX + 12 + total + 12 + endReadout.frame.width + 8 + 28 + 12 + 12
+        let zoomWidth = min(120, max(48, w - taken)).rounded(.down)
+        zoom.frame = NSRect(x: w - 12 - zoomWidth, y: (strip - 18) / 2, width: zoomWidth, height: 18)
+        loop.frame = NSRect(x: (folded ? w - 8 : zoom.frame.minX - 12) - 28, y: (strip - 24) / 2, width: 28, height: 24)
+        endReadout.frame.origin = NSPoint(x: loop.frame.minX - 8 - endReadout.frame.width, y: (strip - endReadout.frame.height) / 2)
+        var x = max(min((w - total) / 2, endReadout.frame.minX - 12 - total), readout.frame.maxX + 12).rounded()
         for (button, width) in zip(buttons, widths) {
             button.frame = NSRect(x: x, y: (strip - 28) / 2, width: width, height: 28)
             x += width
@@ -770,7 +770,7 @@ final class TimelineRulerView: NSView {
     /// The markers of a drawing kept while the file does not read: drawn faint, and a press on one scrubs.
     var grayed = false { didSet { if grayed != oldValue { needsDisplay = true } } }
 
-    static let beatFont = NSFont.systemFont(ofSize: NSFont.smallSystemFontSize - 2, weight: .medium)
+    static let beatFont = NSFont.systemFont(ofSize: Pane.captionSize, weight: .medium)
     static let beatTint = NSColor.systemTeal
     static let stillTint = NSColor.systemOrange
     static let goTint = NSColor.systemPurple
@@ -785,7 +785,7 @@ final class TimelineRulerView: NSView {
             var still = false
             if case .still = m { still = true }
             if case .go = m { still = true }
-            return (m, name, x, NSRect(x: x, y: CGFloat(TimelineHeights.beatBandTop) + 2, width: w.rounded(.up) + (still ? 16 : 8), height: 13))
+            return (m, name, x, NSRect(x: x, y: CGFloat(TimelineHeights.beatBandTop) + 2, width: w.rounded(.up) + (still ? 16 : 8), height: 15))
         }
         var placed = beats.map { marker(.beat($0.name), $0.name, $0.time) } + stills.map { marker(.still($0.name), $0.name, $0.time) }
         // A go is often timed to a beat or a still: its tag stands after any tag it would cover, so both can be
@@ -842,7 +842,7 @@ final class TimelineRulerView: NSView {
         let (minor, major) = scale.ticks(in: units, fps: fps)
         let first = max(0, ((offset - 1) / scale.pointsPerSecond / minor).rounded(.down))
         let last = ((offset + Double(bounds.width)) / scale.pointsPerSecond / minor).rounded(.up)
-        let font = NSFont.monospacedDigitSystemFont(ofSize: NSFont.smallSystemFontSize - 1, weight: .regular)
+        let font = NSFont.monospacedDigitSystemFont(ofSize: Pane.captionSize, weight: .regular)
         let attrs: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: NSColor.secondaryLabelColor]
         var i = first
         while i <= last {
@@ -1001,7 +1001,6 @@ final class TimelineNamesView: NSView {
         cell.bezelStyle = .disclosure
         cell.setButtonType(.pushOnPushOff)
         cell.title = ""
-        cell.controlSize = .small
         return cell
     }()
 
@@ -1055,8 +1054,8 @@ final class TimelineNamesView: NSView {
         NSColor.windowBackgroundColor.setFill()
         bounds.fill()
         let h = CGFloat(TimelineHeights.row)
-        let name: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: NSFont.smallSystemFontSize), .foregroundColor: NSColor.labelColor]
-        let caption: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: NSFont.smallSystemFontSize - 2), .foregroundColor: NSColor.tertiaryLabelColor]
+        let name: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: Pane.rowName), .foregroundColor: NSColor.labelColor]
+        let caption: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: Pane.captionSize), .foregroundColor: NSColor.tertiaryLabelColor]
         for (i, row) in rows.enumerated() {
             let y = CGFloat(stack.top(of: i)) - offset
             // A lane's words: its key, and a point's two lines named in their colors.
@@ -1234,8 +1233,8 @@ final class TimelineLanesView: NSView {
     private var dragging = false
 
     /// The main lane's top and height in a row, and the gating strip's under it.
-    static let lane: (top: CGFloat, height: CGFloat) = (2, 14)
-    static let gate: (top: CGFloat, height: CGFloat) = (17, 4)
+    static let lane: (top: CGFloat, height: CGFloat) = (1, 19)
+    static let gate: (top: CGFloat, height: CGFloat) = (21, 4)
     /// The least width a bar is drawn at, however short its act.
     static let leastBar: CGFloat = 6
 
@@ -1268,7 +1267,7 @@ final class TimelineLanesView: NSView {
         let h = CGFloat(TimelineHeights.row)
         let first = stack.row(at: Double(dirtyRect.minY)) ?? (dirtyRect.minY < 0 ? 0 : rows.count)
         let last = min(stack.row(at: Double(dirtyRect.maxY)) ?? rows.count - 1, rows.count - 1)
-        let font = NSFont.systemFont(ofSize: NSFont.smallSystemFontSize - 2, weight: .medium)
+        let font = NSFont.systemFont(ofSize: Pane.captionSize, weight: .medium)
         if first <= last {
             for i in first...last {
                 let row = rows[i], y = CGFloat(stack.top(of: i))
@@ -1374,7 +1373,7 @@ final class TimelineLanesView: NSView {
         lane.fill()
         NSColor.separatorColor.withAlphaComponent(0.4).setFill()
         NSRect(x: dirty.minX, y: top + height - 1, width: dirty.width, height: 1).fill()
-        let font = NSFont.monospacedDigitSystemFont(ofSize: NSFont.smallSystemFontSize - 2, weight: .regular)
+        let font = NSFont.monospacedDigitSystemFont(ofSize: Pane.captionSize, weight: .regular)
         func point(_ k: Int, _ v: Double, _ line: TimelineGraph.Line) -> NSPoint {
             NSPoint(x: CGFloat(scale.x(of: Double(k) / graph.fps)), y: top + CGFloat(TimelineGraphs.y(v, of: line)))
         }

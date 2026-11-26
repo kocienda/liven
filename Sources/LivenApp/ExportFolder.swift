@@ -102,7 +102,7 @@ final class BatchReportWindow: NSWindow {
         let heading = NSTextField(labelWithString: BatchExport.summary(result))
         heading.font = .boldSystemFont(ofSize: NSFont.systemFontSize)
         let into = NSTextField(labelWithString: out.path)
-        into.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+        into.font = .systemFont(ofSize: Pane.captionSize)
         into.textColor = .secondaryLabelColor
         into.lineBreakMode = .byTruncatingMiddle
 

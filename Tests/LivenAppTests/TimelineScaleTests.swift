@@ -143,16 +143,16 @@ final class TimelineScaleTests: XCTestCase {
         XCTAssertGreaterThan(TimelineHeights.beatBandTop, TimelineHeights.timeBandTop)
         XCTAssertEqual(TimelineHeights.beatBandTop + TimelineHeights.beatBand, TimelineHeights.ruler)
         XCTAssertEqual(TimelineHeights.timeBand, 24)
-        XCTAssertEqual(TimelineHeights.beatBand, 16)
+        XCTAssertEqual(TimelineHeights.beatBand, 18)
     }
 
     func testTheHeightsAndADraggedBoundary() {
         // Folded: the strip, the track a little taller than the ruler, and its foot.
         XCTAssertEqual(TimelineHeights.foldedTrack, TimelineHeights.ruler + 3)
-        XCTAssertEqual(TimelineHeights.folded, 36 + 43 + 12)
-        XCTAssertEqual(TimelineHeights.starting, 76 + 6 * 22)
+        XCTAssertEqual(TimelineHeights.folded, 36 + 45 + 12)
+        XCTAssertEqual(TimelineHeights.starting, 78 + 6 * 26)
         // A drag keeps at least the folded height, and leaves the canvas its least.
-        XCTAssertEqual(TimelineHeights.clamp(30, available: 400, leastCanvas: 80), 91)
+        XCTAssertEqual(TimelineHeights.clamp(30, available: 400, leastCanvas: 80), 93)
         XCTAssertEqual(TimelineHeights.clamp(500, available: 400, leastCanvas: 80), 320)
         XCTAssertEqual(TimelineHeights.clamp(200, available: 400, leastCanvas: 80), 200)
     }

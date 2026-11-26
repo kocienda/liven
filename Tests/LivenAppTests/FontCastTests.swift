@@ -103,6 +103,8 @@ final class FontCastTests: XCTestCase {
         // Each is drawn as its name in its own face.
         let picture = try XCTUnwrap(LibraryPictures.font(own))
         XCTAssertEqual([picture.width, picture.height], [LibraryPictures.width, LibraryPictures.height])
+        let large = try XCTUnwrap(LibraryPictures.font(own, size: LibraryPictures.Size(width: 384)))
+        XCTAssertEqual([large.width, large.height], [384, 240])
         XCTAssertNotEqual(picture.dataProvider?.data as Data?, LibraryPictures.font(shared)?.dataProvider?.data as Data?)
         XCTAssertNil(LibraryPictures.font(scene))
     }

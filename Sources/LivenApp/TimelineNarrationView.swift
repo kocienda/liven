@@ -48,14 +48,14 @@ final class TimelineNarrationView: NSView {
         left + CGFloat((scale?.x(of: t) ?? 0) - offset)
     }
 
-    static let wordFont = NSFont.systemFont(ofSize: NSFont.smallSystemFontSize - 1)
+    static let wordFont = NSFont.systemFont(ofSize: Pane.captionSize)
 
     override func draw(_ dirtyRect: NSRect) {
         NSColor.windowBackgroundColor.setFill()
         bounds.fill()
         NSColor.separatorColor.setFill()
         NSRect(x: 0, y: bounds.height - 1, width: bounds.width, height: 1).fill()
-        let caption: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: NSFont.smallSystemFontSize), .foregroundColor: NSColor.secondaryLabelColor]
+        let caption: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: Pane.captionSize), .foregroundColor: NSColor.secondaryLabelColor]
         let title = NSAttributedString(string: "Sound", attributes: caption)
         title.draw(at: NSPoint(x: 8, y: (bounds.height - title.size().height) / 2))
         guard let lane, scale != nil else { return }

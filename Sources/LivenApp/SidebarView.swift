@@ -195,7 +195,7 @@ final class AssistantView: NSView, NSTextViewDelegate {
         queueButton.target = self
         queueButton.action = #selector(queue)
         queueButton.isHidden = true
-        queued.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+        queued.font = .systemFont(ofSize: Pane.captionSize)
         queued.textColor = .secondaryLabelColor
         connection.toolTip = "The model, effort and mode this scene’s conversation runs with. Click to change them."
         connection.onPress = { [weak self] in self?.onConfigure?() }
@@ -203,11 +203,10 @@ final class AssistantView: NSView, NSTextViewDelegate {
         for button in [settingsButton, setUpButton] {
             button.target = self
             button.action = #selector(openSettings)
-            button.controlSize = .small
         }
         settingsButton.isHidden = true
         setUp.textColor = .secondaryLabelColor
-        setUp.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+        setUp.font = .systemFont(ofSize: Pane.captionSize)
         // The transcript's own menu, sent up the responder chain to the window as View's item is.
         let menu = NSMenu(title: "Transcript")
         menu.addItem(withTitle: "Clear Transcript…", action: #selector(DocumentWindowController.clearTranscript(_:)), keyEquivalent: "")
@@ -521,10 +520,10 @@ final class AIChip: NSView {
 
     override init(frame: NSRect) {
         super.init(frame: frame)
-        header.font = .systemFont(ofSize: 9, weight: .semibold)
+        header.font = .systemFont(ofSize: Pane.captionSize, weight: .semibold)
         header.textColor = .tertiaryLabelColor
         header.alignment = .center
-        summary.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+        summary.font = .systemFont(ofSize: Pane.captionSize)
         summary.textColor = .secondaryLabelColor
         summary.alignment = .center
         summary.lineBreakMode = .byTruncatingTail

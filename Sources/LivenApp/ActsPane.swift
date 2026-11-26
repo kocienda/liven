@@ -223,10 +223,9 @@ final class AddAct: NSPopUpButton, Refreshing {
         self.ctx = ctx
         self.list = list
         super.init(frame: .zero, pullsDown: true)
-        controlSize = .small
-        font = .systemFont(ofSize: NSFont.systemFontSize(for: .small))
+        font = Pane.label
         setAccessibilityLabel("Add Act")
-        sized(self, 96, nil)
+        sized(self, 110, nil)
         refresh()
     }
 

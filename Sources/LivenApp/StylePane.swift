@@ -51,7 +51,6 @@ import UniformTypeIdentifiers
                 guard let now = file(), let switched = Styling.switchTo(day: segment == 0, in: now, styles: Settings().stylesFolder) else { return }
                 edit(switched)
             })
-            light.controlSize = .small
             light.isEnabled = writable
             light.setAccessibilityLabel("Day and Night")
             light.toolTip = "Switch between the style and its twin (⌥⌘N)"
@@ -83,7 +82,7 @@ import UniformTypeIdentifiers
         }
 
         func section(_ section: StyleSection, _ rows: [NSView]) -> NSView {
-            let reset = LiveButton("Reset", small: true, enabled: {
+            let reset = LiveButton("Reset", enabled: {
                 writable && (file().map { !Styling.overrides(section, in: $0).isEmpty } ?? false)
             }) { edit(Styling.reset(section)) }
             reset.toolTip = "Put \(section.title) back to what the style says"
@@ -129,11 +128,11 @@ import UniformTypeIdentifiers
         }
         let newRole = NSTextField()
         newRole.bezelStyle = .roundedBezel
-        newRole.font = .systemFont(ofSize: 12)
+        newRole.font = Pane.label
         newRole.placeholderString = "new role"
         newRole.setAccessibilityLabel("New role's name")
         sized(newRole, 130, Pane.control)
-        let add = LiveButton("Add Role", small: true, enabled: { writable }) { [weak newRole] in
+        let add = LiveButton("Add Role", enabled: { writable }) { [weak newRole] in
             guard let field = newRole, let role = Styling.roleName(field.stringValue), style()?.palette[role] == nil else {
                 NSSound.beep()
                 return
@@ -150,15 +149,15 @@ import UniformTypeIdentifiers
         let missing = LiveNote { style().flatMap { Styling.missingFont($0.font) } ?? "" }
         panes.append(section(.type, rows(.type) + [missing]))
 
-        let revert = LiveButton("Revert to Style", small: false, enabled: {
+        let revert = LiveButton("Revert to Style", enabled: {
             writable && (file().map { Styling.hasOverrides(in: $0) } ?? false)
         }) { edit(Styling.revert()) }
         // Every key of the look as drawn written into the scene, and the style's name taken out, so the scene
         // draws the same with no styles folder.
-        let embed = LiveButton("Embed Style", small: false, enabled: { writable && style() != nil }) {
+        let embed = LiveButton("Embed Style", enabled: { writable && style() != nil }) {
             if let look = style() { edit(Styling.embed(look)) }
         }
-        let save = LiveButton("Save as New Style…", small: false, enabled: { writable }) {}
+        let save = LiveButton("Save as New Style…", enabled: { writable }) {}
         save.act = { [weak doc, weak save] in
             guard let doc, let window = save?.window else { return }
             saveAsNewStyle(doc, in: window, edit: edit)
@@ -230,17 +229,13 @@ final class LiveButton: NSButton, Refreshing {
     private let can: () -> Bool
     var act: () -> Void
 
-    init(_ title: String, small: Bool, enabled: @escaping () -> Bool, _ act: @escaping () -> Void) {
+    init(_ title: String, enabled: @escaping () -> Bool, _ act: @escaping () -> Void) {
         self.can = enabled
         self.act = act
         super.init(frame: .zero)
         self.title = title
         bezelStyle = .push
         setButtonType(.momentaryPushIn)
-        if small {
-            controlSize = .small
-            font = .systemFont(ofSize: NSFont.systemFontSize(for: .small))
-        }
         target = self
         action = #selector(pressed(_:))
         translatesAutoresizingMaskIntoConstraints = false
@@ -357,7 +352,7 @@ final class ColorEntry: NSView, Refreshing {
          set: @escaping (String) -> Void, track: @escaping (String) -> Void) {
         super.init(frame: .zero)
         let field = TextEntry(width: 70, get: { get() ?? "" }, placeholder: { placeholder }, set: set)
-        field.font = .monospacedSystemFont(ofSize: 11, weight: .regular)
+        field.font = .monospacedSystemFont(ofSize: Pane.captionSize, weight: .regular)
         field.setAccessibilityLabel("Hex")
         let well = ColorWell(width: wellWidth, style: wellStyle, get: { StylePane.color(get()) }, set: { track(StylePane.hex($0)) })
         for v in [field, well] as [NSView] {
@@ -390,7 +385,7 @@ final class RoleRow: NSView, Refreshing, Enabling {
     init(role: String, dark: String?, hex: @escaping (String) -> String?, overridden: @escaping (String) -> Bool,
          set: @escaping (String, String) -> Void, track: @escaping (String, String) -> Void,
          reset: @escaping (String) -> Void, remove: (() -> Void)?) {
-        name = paneLabel(role, font: .systemFont(ofSize: 12))
+        name = paneLabel(role, font: Pane.label)
         self.role = role
         self.dark = dark
         self.overridden = overridden
@@ -403,7 +398,7 @@ final class RoleRow: NSView, Refreshing, Enabling {
         var trailing = trailingAnchor
         var inset: CGFloat = 0
         if let remove {
-            let button = LiveButton("", small: true, enabled: { true }, remove)
+            let button = LiveButton("", enabled: { true }, remove)
             button.image = NSImage(systemSymbolName: "minus.circle", accessibilityDescription: "Remove Role")
             button.imagePosition = .imageOnly
             button.isBordered = false
@@ -482,8 +477,7 @@ final class FontPicker: NSView, Refreshing {
         self.set = set
         super.init(frame: .zero)
         for (pop, label) in [(family, "Font family"), (face, "Typeface")] {
-            pop.controlSize = .small
-            pop.font = .systemFont(ofSize: NSFont.systemFontSize(for: .small))
+            pop.font = Pane.label
             pop.target = self
             pop.setAccessibilityLabel(label)
             pop.translatesAutoresizingMaskIntoConstraints = false

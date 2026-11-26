@@ -57,13 +57,17 @@ import LivenKit
         // A pile's length is its `until` and fade, which the timeline's markers drag; it writes no `end`.
         let isPile = drawing()?.pileSchedule != nil
         let canvasLabel = paneLabel("Stage")
-        var rows: [NSView] = [canvasLabel, canvas, dimensions, LabelRow("Tempo", rate)] + (isPile ? [] : [endRow]) + [length, LabelRow("Style", style)]
+        // A long pop-up takes the pane's width on a row of its own under its label, as Keynote's Color Fill does.
+        let styleLabel = paneLabel("Style")
+        style.setAccessibilityLabel("Style")
+        var rows: [NSView] = [canvasLabel, canvas, dimensions, LabelRow("Tempo", rate)] + (isPile ? [] : [endRow]) + [length, styleLabel, style]
         if let why {
             rows.forEach(dim)
             rows.insert(paneNote(why), at: 0)
         }
         let pane = PaneStack("Document", rows)
         pane.setCustomSpacing(4, after: canvasLabel)
+        pane.setCustomSpacing(4, after: styleLabel)
         if !isPile { pane.setCustomSpacing(4, after: endRow) }
         return pane
     }
@@ -77,7 +81,7 @@ import LivenKit
         let cells = PileTimeline.cells(in: doc.scene?.file, bindings: bindings)
         let rows: [NSView] = cells.map { cell in
             let name = NSTextField(labelWithString: cell.name)
-            name.font = .monospacedSystemFont(ofSize: NSFont.smallSystemFontSize, weight: .regular)
+            name.font = .monospacedSystemFont(ofSize: Pane.captionSize, weight: .regular)
             let given = NSTextField(labelWithString: cell.given.text)
             given.font = Pane.caption
             given.textColor = cell.given == .none ? .systemRed : .secondaryLabelColor
@@ -94,7 +98,7 @@ import LivenKit
         guard !listed.isEmpty else { return nil }
         let rows: [NSView] = listed.map { row in
             let name = NSTextField(labelWithString: row.name)
-            name.font = .monospacedSystemFont(ofSize: NSFont.smallSystemFontSize, weight: .regular)
+            name.font = .monospacedSystemFont(ofSize: Pane.captionSize, weight: .regular)
             let detail = NSTextField(labelWithString: row.detail)
             detail.font = Pane.caption
             detail.textColor = .secondaryLabelColor
@@ -121,7 +125,7 @@ import LivenKit
                 let seconds = TimeText.seconds(now) + " s"
                 return written.isEmpty || written == TimeText.seconds(now) ? seconds : "\(written) · \(seconds)"
             }
-            let button = LiveButton(name, small: true, enabled: { true }) { [weak doc] in
+            let button = LiveButton(name, enabled: { true }) { [weak doc] in
                 goTo(doc.map { DocumentPane.stills($0).first { $0.name == name }?.time ?? still.time } ?? still.time)
             }
             button.isBordered = false
@@ -148,8 +152,7 @@ final class FrameRatePopUp: NSPopUpButton, Refreshing {
         self.fps = fps
         self.set = set
         super.init(frame: .zero, pullsDown: false)
-        controlSize = .small
-        font = .systemFont(ofSize: NSFont.systemFontSize(for: .small))
+        font = Pane.label
         target = self
         action = #selector(chose(_:))
         sized(self, 150, nil)
@@ -188,12 +191,11 @@ final class StylePopUp: NSPopUpButton, Refreshing, NSMenuDelegate {
         self.current = current
         self.set = set
         super.init(frame: .zero, pullsDown: false)
-        controlSize = .small
-        font = .systemFont(ofSize: NSFont.systemFontSize(for: .small))
+        font = Pane.label
         target = self
         action = #selector(chose(_:))
         menu?.delegate = self
-        sized(self, 170, nil)
+        sized(self, Pane.content, nil)
         fill()
     }
 

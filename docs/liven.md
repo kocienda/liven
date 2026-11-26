@@ -4318,7 +4318,12 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   its name and its note: a cast member drawn by the engine with its params'
   defaults in the style the scene names (the built-in look where the cast member
   does not draw in that one), a picture as its image, a font as its name
-  set in its own face. The panel keeps
+  set in its own face. The members stand in a grid that fills the panel's
+  width: a row holds as many as fit at the thumbnail size, and they stretch
+  so the row ends at the right margin, laid out again as the sidebar is
+  dragged. The slider at the panel's foot sets the thumbnail size, from 64
+  to 192 points wide, and the choice is kept for every window; under 88
+  points a member shows its name alone, without its note. The panel keeps
   nothing of its own: it shows what the folders hold and reads them again
   when a file is added, removed or changed. A part with no member shows its
   head alone, and with no library chosen the External Cast is left out (File ▸
@@ -4676,7 +4681,7 @@ open -a ./Liven.app Examples/chirp.toml      # or open a .liven, .toml or .json 
   as "Take from External Cast". The assistant reaches the library no other way.
   Through Claude Code a new cast member it is asked for is written to
   `props/` beside the scene, and through the API, whose tools change the
-  scene file alone, it is drawn in the scene. The transcript is drawn as Tug's, at 12 points unless
+  scene file alone, it is drawn in the scene. The transcript is drawn as Tug's, at 13 points unless
   Settings says otherwise, its names, times and the line a turn ends on
   sized from that:
   each prompt is a row, an orange outlined person beside "You" and its

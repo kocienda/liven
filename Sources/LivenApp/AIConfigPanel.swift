@@ -75,7 +75,7 @@ final class AIConfigPanel: NSView, NSTableViewDataSource, NSTableViewDelegate {
 
     private static func header(_ text: String) -> NSTextField {
         let field = NSTextField(labelWithString: text)
-        field.font = .systemFont(ofSize: NSFont.smallSystemFontSize, weight: .semibold)
+        field.font = .systemFont(ofSize: Pane.captionSize, weight: .semibold)
         field.textColor = .secondaryLabelColor
         return field
     }
@@ -83,7 +83,7 @@ final class AIConfigPanel: NSView, NSTableViewDataSource, NSTableViewDelegate {
     private static func note(_ text: String) -> NSTextField {
         let field = NSTextField(wrappingLabelWithString: text)
         field.textColor = .secondaryLabelColor
-        field.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+        field.font = .systemFont(ofSize: Pane.captionSize)
         field.preferredMaxLayoutWidth = width
         field.isSelectable = false
         return field
@@ -110,7 +110,6 @@ final class AIConfigPanel: NSView, NSTableViewDataSource, NSTableViewDelegate {
         scroll.autohidesScrollers = true
 
         older.bezelStyle = .inline
-        older.controlSize = .small
         older.target = self
         older.action = #selector(toggleOlder)
 
@@ -214,7 +213,7 @@ final class AIConfigPanel: NSView, NSTableViewDataSource, NSTableViewDelegate {
         for view in ticks.arrangedSubviews { view.removeFromSuperview() }
         for (i, l) in levels.enumerated() {
             let label = NSTextField(labelWithString: l.title)
-            label.font = .systemFont(ofSize: NSFont.smallSystemFontSize - 1, weight: l == level ? .semibold : .regular)
+            label.font = .systemFont(ofSize: Pane.captionSize, weight: l == level ? .semibold : .regular)
             label.textColor = l == level ? .labelColor : .secondaryLabelColor
             label.alignment = i == 0 ? .left : (i == levels.count - 1 ? .right : .center)
             ticks.addArrangedSubview(label)
@@ -289,7 +288,7 @@ private final class ModelCell: NSTableCellView {
         identifier = Self.identifier
         name.font = .systemFont(ofSize: NSFont.systemFontSize)
         name.lineBreakMode = .byTruncatingTail
-        detail.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+        detail.font = .systemFont(ofSize: Pane.captionSize)
         detail.textColor = .secondaryLabelColor
         detail.lineBreakMode = .byTruncatingTail
         check.image = NSImage(systemSymbolName: "checkmark", accessibilityDescription: "Chosen")

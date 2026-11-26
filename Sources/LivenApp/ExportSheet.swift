@@ -37,9 +37,9 @@ final class ExportSheet: NSWindow {
         heading.font = .boldSystemFont(ofSize: NSFont.systemFontSize)
         heading.lineBreakMode = .byTruncatingMiddle
         detail.textColor = .secondaryLabelColor
-        detail.font = .monospacedDigitSystemFont(ofSize: NSFont.smallSystemFontSize, weight: .regular)
+        detail.font = .monospacedDigitSystemFont(ofSize: Pane.captionSize, weight: .regular)
         noteLabel.textColor = .secondaryLabelColor
-        noteLabel.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+        noteLabel.font = .systemFont(ofSize: Pane.captionSize)
         bar.style = .bar
         bar.isIndeterminate = false
         bar.minValue = 0
@@ -120,7 +120,7 @@ final class ExportOptionsView: NSView, NSTextFieldDelegate, NSOpenSavePanelDeleg
         pixels.alignment = .right
         pixels.delegate = self
         pixels.widthAnchor.constraint(equalToConstant: 64).isActive = true
-        result.font = .monospacedDigitSystemFont(ofSize: NSFont.smallSystemFontSize, weight: .regular)
+        result.font = .monospacedDigitSystemFont(ofSize: Pane.captionSize, weight: .regular)
         result.lineBreakMode = .byTruncatingTail
         ground.state = options.ground ? .on : .off
         ground.isEnabled = hasGround

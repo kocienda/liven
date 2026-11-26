@@ -30,10 +30,10 @@ import LivenKit
                 ctx?.file.flatMap { file in Params.declared(in: file).first { $0.name == name }?.fallback } ?? ""
             }, set: { [weak ctx] in ctx?.edit(PropDocument.setDefault(name, to: $0)) })
             entry.setAccessibilityLabel("\(name)'s default")
-            let rename = LiveButton("…", small: true, enabled: { writable }) { [weak ctx] in ctx?.document?.renameParam(name) }
+            let rename = LiveButton("…", enabled: { writable }) { [weak ctx] in ctx?.document?.renameParam(name) }
             rename.toolTip = "Rename the param `\(name)` in the cast member and in every scene of its folder that sets it"
             rename.setAccessibilityLabel("Rename \(name)")
-            let remove = LiveButton("−", small: true, enabled: { writable }) { [weak ctx] in ctx?.edit(PropDocument.removeParam(name)) }
+            let remove = LiveButton("−", enabled: { writable }) { [weak ctx] in ctx?.edit(PropDocument.removeParam(name)) }
             remove.toolTip = "Remove the param `\(name)`, once no value uses it"
             remove.setAccessibilityLabel("Remove \(name)")
             let pair = NSStackView(views: [entry, sized(rename, 24, nil), sized(remove, 28, nil)])
@@ -44,13 +44,13 @@ import LivenKit
         func field(_ placeholder: String, _ width: CGFloat) -> NSTextField {
             let f = NSTextField()
             f.bezelStyle = .roundedBezel
-            f.font = .systemFont(ofSize: 12)
+            f.font = Pane.label
             f.placeholderString = placeholder
             f.setAccessibilityLabel("New param's \(placeholder)")
             return sized(f, width, Pane.control)
         }
         let newName = field("name", 84), newDefault = field("default", 84)
-        let add = LiveButton("Add", small: true, enabled: { writable }) { [weak ctx, weak newName, weak newDefault] in
+        let add = LiveButton("Add", enabled: { writable }) { [weak ctx, weak newName, weak newDefault] in
             guard let ctx, let newName, let newDefault else { return }
             guard PropDocument.paramName(newName.stringValue) != nil else {
                 NSSound.beep()
@@ -88,7 +88,6 @@ import LivenKit
                 guard let document, let setting = document.prop, PropDocument.isNight(document.look, in: setting) != (segment == 1) else { return }
                 document.show(PropDocument.switched(document.look, in: setting))
             })
-            light.controlSize = .small
             light.setAccessibilityLabel("Day and Night")
             light.toolTip = "Draw the cast member on the day or the night ground (⌥⌘N); its file is not changed"
             rows.append(LabelRow("Light", sized(light, 140, nil)))
@@ -102,7 +101,6 @@ import LivenKit
             document.show(PropDocument.showing(choices[segment], document.look, in: file))
         })
         for (i, choice) in choices.enumerated() { form.setEnabled(has.contains(choice), forSegment: i) }
-        form.controlSize = .small
         form.setAccessibilityLabel("Form")
         form.toolTip = "Show the cast member in each of its forms, at the size a sprite draws it; its file is not changed"
         rows.append(LabelRow("Form", sized(form, 140, nil)))
@@ -169,8 +167,7 @@ final class ParamPull: NSPopUpButton, Refreshing, NSMenuDelegate {
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
     private func make() {
-        controlSize = .small
-        font = .systemFont(ofSize: NSFont.systemFontSize(for: .small))
+        font = Pane.label
         menu?.delegate = self
         menu?.autoenablesItems = false
         sized(self, ShapePane.control, nil)

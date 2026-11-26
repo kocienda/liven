@@ -21,9 +21,15 @@ enum Pane {
     static let stepperGap: CGFloat = 3     // field to its stepper
     static let well = CGSize(width: 66, height: 23)
     static let slider: CGFloat = 151       // a slider beside a field and stepper
-    static let label = NSFont.systemFont(ofSize: 13)
-    static let title = NSFont.systemFont(ofSize: 13, weight: .semibold)
-    static let caption = NSFont.systemFont(ofSize: 11)
+    /// The app's one scale of type: body and control text, and the one size under it, a secondary line's. Nothing
+    /// is set smaller, and no control is drawn at the small or mini size.
+    static let body: CGFloat = 13
+    static let captionSize: CGFloat = 11
+    /// A Score row's name, between the two: a row is a line of a list, read at a glance beside its bars.
+    static let rowName: CGFloat = 12
+    static let label = NSFont.systemFont(ofSize: body)
+    static let title = NSFont.systemFont(ofSize: body, weight: .semibold)
+    static let caption = NSFont.systemFont(ofSize: captionSize)
     /// The sidebar's gray, under white fields and wells.
     static let background = NSColor(name: nil) { a in
         a.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? NSColor(white: 0.17, alpha: 1) : NSColor(white: 0.925, alpha: 1)
@@ -182,7 +188,6 @@ final class SliderRow: NSView, Refreshing, Enabling {
         self.get = get
         self.set = set
         super.init(frame: .zero)
-        slider.controlSize = .small
         slider.minValue = Double(range.lowerBound)
         slider.maxValue = Double(range.upperBound)
         slider.isContinuous = true
@@ -302,7 +307,7 @@ final class ValueField: NSView, NSTextFieldDelegate, Refreshing, Enabling {
         super.init(frame: .zero)
 
         field.bezelStyle = .roundedBezel
-        field.font = .systemFont(ofSize: 12)
+        field.font = Pane.label
         field.alignment = .right
         field.formatter = formatter
         field.delegate = self
@@ -510,7 +515,7 @@ final class Segments: NSSegmentedControl, Refreshing {
     func refresh() { selectedSegment = get() }
 }
 
-/// A pop-up of choices at the pane's width, in small type so a long name fits. A nil title is a rule between choices,
+/// A pop-up of choices at the pane's width. A nil title is a rule between choices,
 /// and a choice is counted without the rules.
 final class Choices: NSPopUpButton, Refreshing {
     private let get: () -> Int
@@ -522,8 +527,7 @@ final class Choices: NSPopUpButton, Refreshing {
         self.get = get
         self.set = set
         super.init(frame: .zero, pullsDown: false)
-        controlSize = .small
-        font = .systemFont(ofSize: NSFont.systemFontSize(for: .small))
+        font = Pane.label
         var n = 0
         for title in titles {
             guard let title else {
@@ -570,7 +574,7 @@ final class TextEntry: NSTextField, Refreshing {
         self.set = set
         super.init(frame: .zero)
         bezelStyle = .roundedBezel
-        font = .systemFont(ofSize: 12)
+        font = Pane.label
         lineBreakMode = .byTruncatingTail
         cell?.usesSingleLineMode = true
         cell?.isScrollable = true

@@ -417,8 +417,7 @@ final class NamesChoice: NSPopUpButton, Refreshing {
         self.get = get
         self.set = set
         super.init(frame: .zero, pullsDown: false)
-        controlSize = .small
-        font = .systemFont(ofSize: NSFont.systemFontSize(for: .small))
+        font = Pane.label
         target = self
         action = #selector(chose(_:))
         sized(self, width, nil)

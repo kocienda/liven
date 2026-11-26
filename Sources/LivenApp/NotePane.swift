@@ -48,7 +48,7 @@ final class NoteField: NSView, NSTextViewDelegate, Refreshing, Enabling {
     /// The thing whose note is being typed.
     private var typingFor: SceneFile.Address?
 
-    private static let font = NSFont.systemFont(ofSize: 12)
+    private static let font = Pane.label
     private static let inset: CGFloat = 4
     private static var line: CGFloat { ceil(NSLayoutManager().defaultLineHeight(for: font)) }
 

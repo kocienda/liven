@@ -63,8 +63,8 @@ public enum PromptFace: String, CaseIterable, Sendable {
 public struct AssistantText: Equatable, Sendable {
     /// The sizes offered, in points, and the two the app starts on.
     public static let sizes = 10...20
-    public static let standardTranscript = 12
-    public static let standardPrompt = 12
+    public static let standardTranscript = 13
+    public static let standardPrompt = 13
 
     public var transcriptSize: Int
     public var promptSize: Int

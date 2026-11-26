@@ -58,7 +58,6 @@ final class AIPane: SettingsPane, NSPathControlDelegate {
             button.target = self
             button.action = action
         }
-        for button in [signIn, retry, get, removeKey] { button.controlSize = .small }
         dot.image = NSImage(systemSymbolName: "circle.fill", accessibilityDescription: nil)
         dot.symbolConfiguration = .init(pointSize: 9, weight: .regular)
         let status = NSStackView(views: [dot, state, signIn, retry, get, removeKey])
@@ -84,12 +83,13 @@ final class AIPane: SettingsPane, NSPathControlDelegate {
         apiRows.append(row("Defaults", apiPanel))
 
         spinner.style = .spinning
+        // The one small thing kept: a spinner is no control, and at the regular size it is 32 pt beside a line of text.
         spinner.controlSize = .small
         spinner.isDisplayedWhenStopped = false
         outcome.symbolConfiguration = .init(pointSize: 12, weight: .regular)
         answer.textColor = .secondaryLabelColor
         answer.lineBreakMode = .byTruncatingTail
-        answer.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+        answer.font = .systemFont(ofSize: Pane.captionSize)
         answer.widthAnchor.constraint(lessThanOrEqualToConstant: 190).isActive = true
         let testing = NSStackView(views: [test, spinner, outcome, answer])
         testing.spacing = 6

@@ -51,6 +51,39 @@ final class LibraryPicturesTests: XCTestCase {
         XCTAssertEqual(pixel(bytes, LibraryPictures.width / 2, LibraryPictures.height / 2)[3], 255)
     }
 
+    func testAPictureIsDrawnAtTheSizeAskedFor() throws {
+        // A cell 150 pt wide on a 2x screen is drawn 300 px wide, 8 to 5.
+        let size = LibraryPictures.Size(points: 150, scale: 2)
+        XCTAssertEqual([size.width, size.height], [300, 188])
+        XCTAssertEqual(LibraryPictures.Size(points: 96, scale: 2), .standard)
+        XCTAssertEqual(LibraryPictures.Size(points: 64, scale: 1), LibraryPictures.Size(width: 64))
+
+        // A prop at that size is fitted whole as at the standard one: a phone leaves the frame's sides clear.
+        let phone = package.appendingPathComponent("Examples/props/phone.toml")
+        let picture = try XCTUnwrap(LibraryPictures.prop(phone, size: size))
+        XCTAssertEqual([picture.width, picture.height], [300, 188])
+        let bytes = pixels(picture)
+        func alpha(_ x: Int, _ y: Int) -> UInt8 { bytes[(y * 300 + x) * 4 + 3] }
+        XCTAssertEqual(alpha(3, 94), 0)
+        XCTAssertEqual(alpha(150, 94), 255)
+
+        // A picture member at a small size fills the frame's width and leaves its top clear.
+        let file = scratch.appendingPathComponent("pictures/wide.png")
+        try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let context = try XCTUnwrap(CGContext(data: nil, width: 40, height: 20, bitsPerComponent: 8, bytesPerRow: 0,
+                                              space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        context.setFillColor(red: 1, green: 0, blue: 0, alpha: 1)
+        context.fill(CGRect(x: 0, y: 0, width: 40, height: 20))
+        let out = try XCTUnwrap(CGImageDestinationCreateWithURL(file as CFURL, UTType.png.identifier as CFString, 1, nil))
+        CGImageDestinationAddImage(out, try XCTUnwrap(context.makeImage()), nil)
+        XCTAssertTrue(CGImageDestinationFinalize(out))
+        let small = try XCTUnwrap(LibraryPictures.picture(file, size: LibraryPictures.Size(width: 64)))
+        XCTAssertEqual([small.width, small.height], [64, 40])
+        let smallBytes = pixels(small)
+        XCTAssertEqual(smallBytes[(20 * 64 + 32) * 4 + 3], 255)
+        XCTAssertEqual(smallBytes[(1 * 64 + 32) * 4 + 3], 0)
+    }
+
     func testAPropIsDrawnInTheStyleNamedAndInTheBuiltInLookWhereThatDoesNotRead() throws {
         let styles = library.folder(.styles)
         try write("[ground]\ncolor = \"#ffffff\"\npattern = \"none\"\n\n[palette]\nblue = \"#ff0000\"\n", to: styles.appendingPathComponent("plain.toml"))

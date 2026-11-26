@@ -151,10 +151,9 @@ final class AddBehavior: NSPopUpButton, Refreshing {
         self.ctx = ctx
         self.list = list
         super.init(frame: .zero, pullsDown: true)
-        controlSize = .small
-        font = .systemFont(ofSize: NSFont.systemFontSize(for: .small))
+        font = Pane.label
         setAccessibilityLabel("Add Behavior")
-        sized(self, 120, nil)
+        sized(self, 136, nil)
         refresh()
     }
 

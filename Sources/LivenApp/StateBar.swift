@@ -28,7 +28,7 @@ final class StateBar: NSView {
         var needsState: Bool { self != .new }
     }
 
-    static let height: CGFloat = 28
+    static let height: CGFloat = 32
 
     private let choice = NSPopUpButton(frame: .zero, pullsDown: false)
     private let commands = NSPopUpButton(frame: .zero, pullsDown: true)
@@ -39,12 +39,10 @@ final class StateBar: NSView {
 
     override init(frame: NSRect) {
         super.init(frame: frame)
-        choice.controlSize = .small
-        choice.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+        choice.font = Pane.label
         choice.target = self
         choice.action = #selector(picked)
-        commands.controlSize = .small
-        commands.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+        commands.font = Pane.label
         commands.isBordered = false
         commands.autoenablesItems = false
         commands.addItem(withTitle: "")
@@ -57,9 +55,9 @@ final class StateBar: NSView {
             item.tag = c.rawValue
             commands.menu?.addItem(item)
         }
-        label.font = .systemFont(ofSize: NSFont.smallSystemFontSize, weight: .medium)
+        label.font = .systemFont(ofSize: Pane.body, weight: .medium)
         label.textColor = .secondaryLabelColor
-        band.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+        band.font = Pane.caption
         band.lineBreakMode = .byTruncatingTail
         band.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         for v in [label, choice, commands, band] as [NSView] {

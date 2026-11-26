@@ -160,13 +160,13 @@ public enum TimelineHeights {
     /// The ruler's top band, for the time.
     public static let timeBand = 24.0
     /// The ruler's band for the markers' names, under the time.
-    public static let beatBand = 16.0
+    public static let beatBand = 18.0
     /// Where the time band stands, in points from the ruler's top.
     public static let timeBandTop = 0.0
     /// Where the markers' band stands, in points from the ruler's top: straight under the time.
     public static let beatBandTop = timeBandTop + timeBand
     /// One shape or group.
-    public static let row = 22.0
+    public static let row = 26.0
     /// The rows a timeline starts with.
     public static let startingRows = 6
     /// The transport's height the timeline took the place of: a new window is taller by the difference.

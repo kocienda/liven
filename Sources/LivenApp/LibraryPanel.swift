@@ -11,6 +11,12 @@
 // At its head are a search box and the arrangement's control (`CastListing`): each part's members by name in one
 // run, or under a head for each category, and in either less those the search leaves out as it is typed.
 //
+// The members stand in a grid, a collection view whose sections are the parts and, by category, each part's groups:
+// as many cells to a row as fit the panel at the thumbnail size, stretched so a row ends at the right margin
+// (`CastGrid`), laid out again as the sidebar is dragged. A slider in the bar at the panel's foot sets that size,
+// kept for every window; while it is dragged the pictures already drawn are scaled, and they are drawn again at the
+// size shown once when the drag ends. At the small sizes a cell shows its name alone.
+//
 // An image dropped on a part joins it, copied into that part's `pictures/`, and a font file into its `fonts/`. A
 // font's picture is its name in its own face. A member's menu inserts it in the scene,
 // edits its note, and for one of This Scene copies it to Shared or updates it from there, asking before replacing a
@@ -23,11 +29,16 @@ import LivenAppCore
 import LivenKit
 
 final class LibraryPanel: NSView {
-    /// The least it is laid out for: two pictures to a row and the margins.
-    static let width: CGFloat = 228
+
     static let margin: CGFloat = 12
-    /// A picture's size in points: half the pixels the engine draws it at.
-    static let picture = NSSize(width: LibraryPictures.width / 2, height: LibraryPictures.height / 2)
+    /// Between two cells of a row, and between two rows.
+    static let gap: CGFloat = 8
+    /// The bar at the panel's foot, which holds the thumbnail slider.
+    static let footer: CGFloat = 30
+    private static let cellID = NSUserInterfaceItemIdentifier("cast-cell")
+    private static let headID = NSUserInterfaceItemIdentifier("cast-head")
+    /// The height of a line of a cell's name or note.
+    private static let line = ceil(NSLayoutManager().defaultLineHeight(for: .systemFont(ofSize: Pane.captionSize)))
 
     /// The panel's three parts.
     enum Part {
@@ -58,46 +69,81 @@ final class LibraryPanel: NSView {
     /// A picture's rename, to be made as one undo step of the window's document.
     var onRename: (PictureRename) -> Void = { _ in }
 
+
     private let scroll = NSScrollView()
-    private let column = FlippedView()
-    private let sections = NSStackView()
+    private let flow = CastFlowLayout()
+    private let collection = NSCollectionView()
     /// The search box and the arrangement's control, at the panel's head above what scrolls.
     private let search = NSSearchField()
     private let arrange = NSSegmentedControl()
+    /// The thumbnail size's slider, in the bar at the panel's foot.
+    private let slider = NSSlider()
+    /// The line shown in the grid's place where a search leaves no member.
+    private let empty = NSTextField(wrappingLabelWithString: "")
     /// The parts as last read from their folders, which a search and the arrangement lay out again without reading.
     private var read: [(part: Part, members: [CastListing.Listed])] = []
+
+    /// One section of the grid: a part's one run by name, or one of its groups by category. The first of a part
+    /// opens it, and its head carries the part's title and buttons; a part with no member is its head alone.
+    private struct Section {
+        let part: Part
+        let opensPart: Bool
+        let title: String?
+        let members: [CastListing.Listed]
+    }
+
+    /// The sections as laid out, which the collection view reads.
+    private var sections: [Section] = []
+    /// The width a cell is asked for, the slider's value.
+    private var thumbnail = CastGrid.thumbnail
     private var scene: URL?
     private var style: String?
     /// The library as last listed, to tell when the setting has moved.
     private var library: Library?
     private var listed = false
     private var watcher: PathWatcher?
-    /// Each part as laid out, to tell which one a drop falls on.
-    private var parts: [(part: Part, view: NSView)] = []
-    /// The pictures drawn, by what each is of; emptied when a watched file changes.
-    private var pictures: [String: NSImage] = [:]
-    private var wells: [String: [LibraryItemView]] = [:]
+
+    /// A picture as drawn: its image and the size it was drawn at, nil once its file may have changed, so it is
+    /// shown until it is drawn again.
+    private struct Drawn {
+        var size: LibraryPictures.Size?
+        let image: NSImage
+    }
+
+    /// The pictures drawn, by what each is of.
+    private var pictures: [String: Drawn] = [:]
+    /// The pictures being drawn, by what each is of and its size.
     private var drawing: Set<String> = []
-    /// Bumped when the pictures are emptied, so one still being drawn from the older files lands nowhere.
+    /// The size the pictures are drawn at: the cell's as it last came to rest, in the screen's pixels. A cell of
+    /// another width shows the picture scaled until the width rests.
+    private var settled: LibraryPictures.Size?
+    /// The grid's width as last laid out.
+    private var laidWidth: CGFloat = 0
+    /// Bumped when the pictures go stale, so one still being drawn from the older files lands nowhere.
     private var generation = 0
     private let drawQueue = DispatchQueue(label: "com.kocienda.liven.cast", qos: .utility)
 
     override init(frame: NSRect) {
         super.init(frame: frame)
-        sections.orientation = .vertical
-        sections.alignment = .leading
-        sections.spacing = 8
-        sections.edgeInsets = NSEdgeInsets(top: Self.margin, left: Self.margin, bottom: Self.margin, right: Self.margin)
-        column.addSubview(sections)
-        scroll.documentView = column
+        flow.scrollDirection = .vertical
+        flow.minimumInteritemSpacing = Self.gap
+        flow.minimumLineSpacing = Self.gap
+        collection.collectionViewLayout = flow
+        collection.dataSource = self
+        collection.delegate = self
+        collection.isSelectable = false
+        collection.backgroundColors = [.clear]
+        collection.register(CastCell.self, forItemWithIdentifier: Self.cellID)
+        collection.register(CastHeadView.self, forSupplementaryViewOfKind: NSCollectionView.elementKindSectionHeader, withIdentifier: Self.headID)
+        scroll.documentView = collection
         scroll.drawsBackground = false
         scroll.hasVerticalScroller = true
         scroll.autohidesScrollers = true
-        for v in [scroll, column, sections] as [NSView] { v.translatesAutoresizingMaskIntoConstraints = false }
+        scroll.translatesAutoresizingMaskIntoConstraints = false
         addSubview(scroll)
+
         search.placeholderString = "Search"
-        search.controlSize = .small
-        search.font = .systemFont(ofSize: NSFont.systemFontSize(for: .small))
+        search.font = Pane.label
         search.sendsSearchStringImmediately = true
         search.sendsWholeSearchString = false
         search.target = self
@@ -105,7 +151,6 @@ final class LibraryPanel: NSView {
         search.setAccessibilityLabel("Search Cast")
         arrange.segmentCount = CastListing.Arrangement.allCases.count
         arrange.trackingMode = .selectOne
-        arrange.controlSize = .small
         arrange.segmentStyle = .rounded
         for (i, arrangement) in CastListing.Arrangement.allCases.enumerated() {
             arrange.setImage(NSImage(systemSymbolName: arrangement == .name ? "textformat.abc" : "square.grid.2x2", accessibilityDescription: arrangement.title), forSegment: i)
@@ -120,6 +165,38 @@ final class LibraryPanel: NSView {
         head.spacing = 6
         head.translatesAutoresizingMaskIntoConstraints = false
         addSubview(head)
+
+        empty.font = Pane.caption
+        empty.textColor = .secondaryLabelColor
+        empty.isHidden = true
+        empty.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(empty)
+
+        // The foot: a rule, and under it the slider between a small picture and a large one, as Finder's icon view has.
+        slider.minValue = CastGrid.range.lowerBound
+        slider.maxValue = CastGrid.range.upperBound
+        slider.doubleValue = thumbnail
+        slider.isContinuous = true
+        slider.target = self
+        slider.action = #selector(resized(_:))
+        slider.setAccessibilityLabel("Thumbnail Size")
+        slider.toolTip = "The size of the Cast's pictures"
+        func glyph(_ points: CGFloat) -> NSImageView {
+            let image = NSImage(systemSymbolName: "photo", accessibilityDescription: nil)?.withSymbolConfiguration(.init(pointSize: points, weight: .regular))
+            let view = NSImageView(image: image ?? NSImage())
+            view.contentTintColor = .secondaryLabelColor
+            view.setContentHuggingPriority(.required, for: .horizontal)
+            return view
+        }
+        let foot = NSStackView(views: [glyph(10), slider, glyph(15)])
+        foot.spacing = 6
+        foot.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(foot)
+        let rule = NSBox()
+        rule.boxType = .separator
+        rule.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(rule)
+
         NSLayoutConstraint.activate([
             head.topAnchor.constraint(equalTo: topAnchor, constant: 8),
             head.leadingAnchor.constraint(equalTo: leadingAnchor, constant: Self.margin),
@@ -127,14 +204,18 @@ final class LibraryPanel: NSView {
             scroll.topAnchor.constraint(equalTo: head.bottomAnchor, constant: 6),
             scroll.leadingAnchor.constraint(equalTo: leadingAnchor),
             scroll.trailingAnchor.constraint(equalTo: trailingAnchor),
-            scroll.bottomAnchor.constraint(equalTo: bottomAnchor),
-            column.topAnchor.constraint(equalTo: scroll.contentView.topAnchor),
-            column.leadingAnchor.constraint(equalTo: scroll.contentView.leadingAnchor),
-            column.trailingAnchor.constraint(equalTo: scroll.contentView.trailingAnchor),
-            sections.topAnchor.constraint(equalTo: column.topAnchor),
-            sections.leadingAnchor.constraint(equalTo: column.leadingAnchor),
-            sections.trailingAnchor.constraint(equalTo: column.trailingAnchor),
-            sections.bottomAnchor.constraint(equalTo: column.bottomAnchor),
+            scroll.bottomAnchor.constraint(equalTo: rule.topAnchor),
+            empty.topAnchor.constraint(equalTo: scroll.topAnchor, constant: Self.margin),
+            empty.leadingAnchor.constraint(equalTo: leadingAnchor, constant: Self.margin),
+            empty.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -Self.margin),
+            rule.leadingAnchor.constraint(equalTo: leadingAnchor),
+            rule.trailingAnchor.constraint(equalTo: trailingAnchor),
+            rule.heightAnchor.constraint(equalToConstant: 1),
+            rule.bottomAnchor.constraint(equalTo: foot.topAnchor),
+            foot.leadingAnchor.constraint(equalTo: leadingAnchor, constant: Self.margin),
+            foot.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -Self.margin),
+            foot.heightAnchor.constraint(equalToConstant: Self.footer),
+            foot.bottomAnchor.constraint(equalTo: bottomAnchor),
         ])
         registerForDraggedTypes([.fileURL])
     }
@@ -173,6 +254,9 @@ final class LibraryPanel: NSView {
         library = Settings().library
         listed = true
         read = []
+        // The size another window's slider may have left.
+        thumbnail = CastGrid.thumbnail
+        slider.doubleValue = thumbnail
         var files: [URL] = []
 
         if let scene {
@@ -194,36 +278,38 @@ final class LibraryPanel: NSView {
         if let watcher { watcher.watch(watched) } else { watcher = PathWatcher(watched) { [weak self] in self?.filesChanged() } }
     }
 
-    /// Builds the parts from what was last read: each part's members in the arrangement chosen, less those the
+
+    /// Lays the grid out from what was last read: each part's members in the arrangement chosen, less those the
     /// search leaves out. While a search is typed, a part with no member left is not shown, and one line says so
-    /// where none of them has any.
+    /// where none of them has any. The cells on screen are used again for what is now shown; none is rebuilt.
     private func layOut() {
-        wells = [:]
-        parts = []
-        sections.arrangedSubviews.forEach { $0.removeFromSuperview() }
         let typed = search.stringValue.trimmingCharacters(in: .whitespaces)
         let arrangement = CastListing.arrangement
+        var laid: [Section] = []
         for (part, members) in read {
             let groups = CastListing.groups(members, arrangement: arrangement, search: typed)
-            if groups.isEmpty, !typed.isEmpty { continue }
-            var views: [NSView] = [part == .builtIn ? head(part.title) : withNewProp(part)]
-            for group in groups {
-                if let title = group.title { views.append(subhead(title)) }
-                views.append(grid(group.members.map { item($0, part) }))
+            if groups.isEmpty {
+                if typed.isEmpty { laid.append(Section(part: part, opensPart: true, title: nil, members: [])) }
+                continue
             }
-            add(self.part(part, views), above: 10)
+            for (i, group) in groups.enumerated() {
+                laid.append(Section(part: part, opensPart: i == 0, title: group.title, members: group.members))
+            }
         }
-        if sections.arrangedSubviews.isEmpty { add(note("No member of the cast matches “\(typed)”.", width: Self.width)) }
+        sections = laid
+        empty.stringValue = "No member of the cast matches “\(typed)”."
+        empty.isHidden = !laid.isEmpty
+        collection.reloadData()
     }
 
-    /// What is typed in the search box: the parts laid out again, from the top.
+    /// What is typed in the search box: the grid laid out again, from the top.
     @objc private func searched(_ sender: NSSearchField) {
         layOut()
         scroll.contentView.scroll(to: .zero)
         scroll.reflectScrolledClipView(scroll.contentView)
     }
 
-    /// The arrangement chosen: kept, and the parts laid out again.
+    /// The arrangement chosen: kept, and the grid laid out again.
     @objc private func arranged(_ sender: NSSegmentedControl) {
         let all = CastListing.Arrangement.allCases
         guard all.indices.contains(sender.selectedSegment) else { return }
@@ -237,151 +323,123 @@ final class LibraryPanel: NSView {
         return note == member.file || !FileManager.default.fileExists(atPath: note.path) ? [member.file] : [member.file, note]
     }
 
-    /// A folder gained or lost a file, or a file listed changed: every picture is drawn again from what is there.
+
+    /// A folder gained or lost a file, or a file listed changed: every picture is drawn again from what is there,
+    /// the one already drawn shown until it is.
     private func filesChanged() {
-        pictures = [:]
+        pictures = pictures.mapValues { Drawn(size: nil, image: $0.image) }
         drawing = []
         generation += 1
         list()
     }
 
-    private func add(_ view: NSView, above: CGFloat? = nil) {
-        if let above, let last = sections.arrangedSubviews.last { sections.setCustomSpacing(above, after: last) }
-        sections.addArrangedSubview(view)
-    }
-
-    /// A part: its views one under another, kept to tell which part a drop falls on.
-    private func part(_ part: Part, _ views: [NSView]) -> NSView {
-        let stack = NSStackView(views: views)
-        stack.orientation = .vertical
-        stack.alignment = .leading
-        stack.spacing = 8
-        parts.append((part, stack))
-        return stack
-    }
-
-    private func head(_ title: String) -> NSTextField {
-        let l = NSTextField(labelWithString: title)
-        l.font = .systemFont(ofSize: NSFont.systemFontSize(for: .small), weight: .semibold)
-        return l
-    }
-
-    /// A group's head within a part: its category's title.
-    private func subhead(_ title: String) -> NSTextField {
-        let l = NSTextField(labelWithString: title)
-        l.font = .systemFont(ofSize: NSFont.systemFontSize(for: .mini), weight: .medium)
-        l.textColor = .secondaryLabelColor
-        return l
-    }
-
-    /// A part's head with a New Prop… button at its end, which writes into that part's `props/`.
-    /// This Scene's carries Make Cast for Script… beside it, which the scene's window answers.
-    private func withNewProp(_ part: Part) -> NSView {
-        let button = NSButton(image: NSImage(systemSymbolName: "plus", accessibilityDescription: "New Cast Member…") ?? NSImage(), target: self, action: #selector(newProp(_:)))
-        button.isBordered = false
-        button.toolTip = "New Cast Member…"
-        button.tag = part == .scene ? 0 : 1
-        var views = [head(part.title), button]
-        if part == .scene {
-            let script = NSButton(image: NSImage(systemSymbolName: "text.document", accessibilityDescription: CastForScript.title) ?? NSImage(),
-                                  target: nil, action: #selector(DocumentWindowController.makeCastForScript(_:)))
-            script.isBordered = false
-            script.toolTip = CastForScript.title
-            views.append(script)
-        }
-        let row = NSStackView(views: views)
-        row.spacing = 4
-        return row
-    }
-
-    /// New Prop… from a part's head: the starter written into its `props/` and opened, as the scene's own where the
-    /// part is This Scene.
-    @objc private func newProp(_ sender: NSButton) {
-        let part: Part = sender.tag == 0 ? .scene : .shared
+    /// New Cast Member… from a part's head: the starter written into its `props/` and opened, as the scene's own
+    /// where the part is the Internal Cast.
+    private func newProp(in part: Part) {
         guard let props = propsFolder(of: part) else { return }
         (NSApp.delegate as? AppDelegate)?.newProp(in: props, scene: part == .scene ? scene : nil, part: part.title)
     }
 
-    private func note(_ text: String, width: CGFloat) -> NSTextField {
-        let l = NSTextField(wrappingLabelWithString: text)
-        l.font = .systemFont(ofSize: NSFont.systemFontSize(for: .small))
-        l.textColor = .secondaryLabelColor
-        l.preferredMaxLayoutWidth = width - 2 * Self.margin
-        return l
+    /// A double-click on a member: the scene's own prop is opened, and any other is put in the scene.
+    private func open(_ entry: CastEntry) {
+        switch (entry.member.kind, entry.part) {
+        case (.prop, .scene): onEdit(entry.member.file, true)
+        case (.prop, .shared), (.prop, .builtIn): onInsert(entry.member.file)
+        case (.picture, _): onInsertPicture(entry.member.file)
+        case (.font, _): onInsertFont(entry.member.file)
+        }
     }
 
-    /// The items two to a row.
-    private func grid(_ items: [LibraryItemView]) -> NSView {
-        let rows = NSStackView()
-        rows.orientation = .vertical
-        rows.alignment = .leading
-        rows.spacing = 8
-        for start in stride(from: 0, to: items.count, by: 2) {
-            let row = NSStackView(views: Array(items[start ..< min(start + 2, items.count)]))
-            row.spacing = Self.margin
-            row.alignment = .top
-            rows.addArrangedSubview(row)
-        }
-        return rows
+    // MARK: the grid
+
+    /// The row the grid holds at its width and the thumbnail size.
+    private var row: CastGrid.Row {
+        CastGrid.row(width: Double(scroll.contentSize.width), thumbnail: thumbnail, margin: Double(Self.margin), gap: Double(Self.gap))
     }
 
-    private func item(_ listed: CastListing.Listed, _ part: Part) -> LibraryItemView {
-        let view = LibraryItemView(member: listed.member, note: listed.note, part: part)
-        view.onMenu = { [weak self] item in self?.menu(for: item) }
-        view.onOpen = { [weak self] item in
-            switch (item.member.kind, item.part) {
-            case (.prop, .scene): self?.onEdit(item.member.file, true)
-            case (.prop, .shared), (.prop, .builtIn): self?.onInsert(item.member.file)
-            case (.picture, _): self?.onInsertPicture(item.member.file)
-            case (.font, _): self?.onInsertFont(item.member.file)
-            }
-        }
-        picture(for: view)
-        return view
+    /// Whether the cells show a note under the name, at the thumbnail size.
+    private var showsNotes: Bool { CastGrid.showsNote(thumbnail: thumbnail) }
+
+    /// The member views on screen.
+    private var visible: [LibraryItemView] { collection.visibleItems().compactMap { $0.view as? LibraryItemView } }
+
+    /// The panel's width moved: the grid is laid out for it by its layout, and the pictures are drawn again at the
+    /// new cell's size once the width rests.
+    override func layout() {
+        super.layout()
+        let width = scroll.contentSize.width
+        guard width != laidWidth else { return }
+        laidWidth = width
+        NSObject.cancelPreviousPerformRequests(withTarget: self, selector: #selector(settle), object: nil)
+        if settled == nil { settle() } else { perform(#selector(settle), with: nil, afterDelay: 0.2) }
+    }
+
+    /// The slider moved: the cells take the size at once, scaling the pictures they have, and the pictures are drawn
+    /// again once, when the drag ends.
+    @objc private func resized(_ sender: NSSlider) {
+        thumbnail = CastGrid.held(sender.doubleValue)
+        CastGrid.thumbnail = thumbnail
+        let notes = showsNotes
+        visible.forEach { $0.shows(note: notes) }
+        flow.invalidateLayout()
+        let dragging = NSApp.currentEvent.map { $0.type == .leftMouseDragged || $0.type == .leftMouseDown } ?? false
+        if !dragging { settle() }
+    }
+
+    /// The cell's width has come to rest: the pictures on screen are drawn at it, where they were drawn at another.
+    @objc private func settle() {
+        guard scroll.contentSize.width > 1 else { return }
+        let size = LibraryPictures.Size(points: row.cell, scale: Double(window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2))
+        guard size != settled else { return }
+        settled = size
+        visible.forEach(picture(for:))
     }
 
     // MARK: pictures
 
-    /// Shows the item's picture: the one already drawn, or one drawn now off the main thread.
+    /// Shows the view's picture: the one already drawn, scaled where it was drawn at another size, and one drawn
+    /// now off the main thread at the size the cells have come to rest at.
     private func picture(for view: LibraryItemView) {
-        let settings = Settings(), styles = settings.stylesFolder, style = self.style, file = view.member.file
+        guard let member = view.entry?.member else { return }
+        let settings = Settings(), styles = settings.stylesFolder, style = self.style, file = member.file
         let behaviors = settings.library?.folder(.behaviors), bingo = settings.library?.folder(.bingo)
         let key: String
-        let draw: () -> CGImage?
-        switch view.member.kind {
+        let draw: (LibraryPictures.Size) -> CGImage?
+        switch member.kind {
         case .prop:
             key = "prop \(file.path) \(style ?? "")"
-            draw = { LibraryPictures.prop(file, style: style, styles: styles, behaviors: behaviors, bingo: bingo) }
+            draw = { LibraryPictures.prop(file, style: style, styles: styles, behaviors: behaviors, bingo: bingo, size: $0) }
         case .picture:
             key = "picture \(file.path)"
-            draw = { LibraryPictures.picture(file) }
+            draw = { LibraryPictures.picture(file, size: $0) }
         case .font:
             // Its name in the label's color, which the appearance decides: the well is clear behind it.
             let dark = effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
             let ink = CGColor(gray: dark ? 0.92 : 0.12, alpha: 1)
             key = "font \(file.path) \(dark)"
-            draw = { LibraryPictures.font(file, ink: ink) }
+            draw = { LibraryPictures.font(file, ink: ink, size: $0) }
         }
-        if let drawn = pictures[key] {
-            view.image = drawn
-            return
-        }
-        wells[key, default: []].append(view)
-        guard drawing.insert(key).inserted else { return }
+        view.pictureKey = key
+        let had = pictures[key]
+        view.image = had?.image
+        guard let size = settled, had?.size != size else { return }
+        let job = "\(key) \(size.width)"
+        guard drawing.insert(job).inserted else { return }
         let gen = generation
         drawQueue.async { [weak self] in
-            let image = autoreleasepool(invoking: draw)
-            DispatchQueue.main.async { [weak self] in self?.drew(image, key, generation: gen) }
+            let image = autoreleasepool { draw(size) }
+            DispatchQueue.main.async { [weak self] in self?.drew(image, key, job, size, generation: gen) }
         }
     }
 
-    private func drew(_ image: CGImage?, _ key: String, generation gen: Int) {
+    private func drew(_ image: CGImage?, _ key: String, _ job: String, _ size: LibraryPictures.Size, generation gen: Int) {
         guard gen == generation else { return }
-        drawing.remove(key)
-        guard let image else { return }
-        let picture = NSImage(cgImage: image, size: Self.picture)
-        pictures[key] = picture
-        wells[key]?.forEach { $0.image = picture }
+        drawing.remove(job)
+        // One drawn at a size the cells have since left is kept only where there is none to show in its place.
+        guard let image, size == settled || pictures[key]?.size == nil else { return }
+        let picture = NSImage(cgImage: image, size: NSSize(width: size.width / 2, height: size.height / 2))
+        pictures[key] = Drawn(size: size, image: picture)
+        for view in visible where view.pictureKey == key { view.image = picture }
     }
 
     /// A font's name is drawn in the appearance's ink, so it is drawn again when the appearance changes.
@@ -392,13 +450,20 @@ final class LibraryPanel: NSView {
 
     // MARK: a drop
 
-    /// The part a point of the window falls in: the one under it, and otherwise This Scene above Shared's top and
-    /// Shared below it.
+
+    /// The part a point of the window falls in: the one whose head is the last above it, the first part above them
+    /// all, and below the last member the External Cast where it is shown.
     private func part(at point: NSPoint) -> Part? {
-        for (part, view) in parts where view.bounds.contains(view.convert(point, from: nil)) { return part }
-        guard let shared = parts.first(where: { $0.part == .shared }) else { return parts.first?.part }
-        let top = shared.view.convert(shared.view.bounds, to: nil).maxY
-        return point.y <= top || !parts.contains { $0.part == .scene } ? .shared : .scene
+        guard let first = sections.first?.part else { return nil }
+        let y = collection.convert(point, from: nil).y
+        if y > flow.collectionViewContentSize.height, sections.contains(where: { $0.part == .shared }) { return .shared }
+        var found = first
+        for (i, section) in sections.enumerated() {
+            guard let head = collection.layoutAttributesForSupplementaryElement(ofKind: NSCollectionView.elementKindSectionHeader, at: IndexPath(item: 0, section: i)) else { continue }
+            guard head.frame.minY <= y else { break }
+            found = section.part
+        }
+        return found
     }
 
     /// The `pictures/` of a part, where it has one: Shared's only once a library is chosen.
@@ -489,7 +554,7 @@ final class LibraryPanel: NSView {
 
     // MARK: a member's menu
 
-    private func menu(for item: LibraryItemView) -> NSMenu? {
+    private func menu(for item: CastEntry) -> NSMenu? {
         let member = item.member
         let menu = NSMenu()
         menu.autoenablesItems = false
@@ -522,7 +587,7 @@ final class LibraryPanel: NSView {
         return menu
     }
 
-    private func member(of sender: NSMenuItem) -> LibraryItemView? { sender.representedObject as? LibraryItemView }
+    private func member(of sender: NSMenuItem) -> CastEntry? { sender.representedObject as? CastEntry }
 
     @objc private func insertInScene(_ sender: NSMenuItem) {
         guard let member = member(of: sender)?.member else { return }
@@ -673,14 +738,167 @@ final class LibraryPanel: NSView {
     }
 }
 
-/// One member of the panel: its picture in a well, its name under it, and its note under that where it has one. It
-/// is dragged out as its file, as the Finder would drag it, so the window takes either the same way.
-final class LibraryItemView: NSView, NSDraggingSource {
+
+extension LibraryPanel: NSCollectionViewDataSource, NSCollectionViewDelegateFlowLayout {
+    func numberOfSections(in collectionView: NSCollectionView) -> Int { sections.count }
+
+    func collectionView(_ collectionView: NSCollectionView, numberOfItemsInSection section: Int) -> Int { sections[section].members.count }
+
+    func collectionView(_ collectionView: NSCollectionView, itemForRepresentedObjectAt indexPath: IndexPath) -> NSCollectionViewItem {
+        let cell = collectionView.makeItem(withIdentifier: Self.cellID, for: indexPath)
+        guard let view = cell.view as? LibraryItemView else { return cell }
+        let section = sections[indexPath.section]
+        view.show(section.members[indexPath.item], part: section.part, note: showsNotes)
+        view.onMenu = { [weak self] entry in self?.menu(for: entry) }
+        view.onOpen = { [weak self] entry in self?.open(entry) }
+        picture(for: view)
+        return cell
+    }
+
+    func collectionView(_ collectionView: NSCollectionView, viewForSupplementaryElementOfKind kind: NSCollectionView.SupplementaryElementKind, at indexPath: IndexPath) -> NSView {
+        let view = collectionView.makeSupplementaryView(ofKind: kind, withIdentifier: Self.headID, for: indexPath)
+        guard let head = view as? CastHeadView else { return view }
+        let section = sections[indexPath.section], part = section.part
+        // The Built-In Cast is Liven's own: nothing is made in it. Make Cast for Script… is the Internal Cast's.
+        head.show(part: section.opensPart ? part.title : nil, new: section.opensPart && part != .builtIn,
+                  script: section.opensPart && part == .scene, group: section.title)
+        head.onNew = { [weak self] in self?.newProp(in: part) }
+        return view
+    }
+
+    func collectionView(_ collectionView: NSCollectionView, layout collectionViewLayout: NSCollectionViewLayout, sizeForItemAt indexPath: IndexPath) -> NSSize {
+        let cell = row.cell
+        return NSSize(width: cell, height: CastGrid.pictureHeight(cell: cell) + 3 + Self.line + (showsNotes ? 1 + Self.line : 0))
+    }
+
+    func collectionView(_ collectionView: NSCollectionView, layout collectionViewLayout: NSCollectionViewLayout, referenceSizeForHeaderInSection section: Int) -> NSSize {
+        let s = sections[section]
+        return NSSize(width: scroll.contentSize.width, height: CastHeadView.height(part: s.opensPart, group: s.title != nil, first: section == 0))
+    }
+
+    func collectionView(_ collectionView: NSCollectionView, layout collectionViewLayout: NSCollectionViewLayout, insetForSectionAt section: Int) -> NSEdgeInsets {
+        NSEdgeInsets(top: 0, left: Self.margin, bottom: section == sections.count - 1 ? Self.margin : 0, right: Self.margin)
+    }
+}
+
+/// The grid's layout: a flow that lays out again, asking for the cells' size, whenever its width changes.
+final class CastFlowLayout: NSCollectionViewFlowLayout {
+    private var width: CGFloat = 0
+
+    override func prepare() {
+        super.prepare()
+        width = collectionView?.bounds.width ?? 0
+    }
+
+    override func shouldInvalidateLayout(forBoundsChange newBounds: NSRect) -> Bool { newBounds.width != width }
+
+    override func invalidationContext(forBoundsChange newBounds: NSRect) -> NSCollectionViewLayoutInvalidationContext {
+        let context = super.invalidationContext(forBoundsChange: newBounds)
+        (context as? NSCollectionViewFlowLayoutInvalidationContext)?.invalidateFlowLayoutDelegateMetrics = true
+        return context
+    }
+}
+
+/// A member as a cell shows it and its menu acts on it: which member, of which part.
+final class CastEntry: NSObject {
     let member: CastMember
     let part: LibraryPanel.Part
-    var onMenu: ((LibraryItemView) -> NSMenu?)?
+
+    init(member: CastMember, part: LibraryPanel.Part) {
+        self.member = member
+        self.part = part
+    }
+}
+
+/// A cell of the grid, whose view is a member's.
+final class CastCell: NSCollectionViewItem {
+    override func loadView() { view = LibraryItemView() }
+}
+
+/// A section's head: where the section opens a part, the part's title with its New Cast Member… button and, for
+/// the Internal Cast, Make Cast for Script…, which the scene's window answers; and under it the group's title where
+/// the part is arranged by category.
+final class CastHeadView: NSView, NSCollectionViewElement {
+    /// New Cast Member… pressed.
+    var onNew: (() -> Void)?
+
+    private let title = NSTextField(labelWithString: "")
+    private let group = NSTextField(labelWithString: "")
+    private let new = NSButton()
+    private let script = NSButton()
+    private let partRow = NSStackView()
+
+    private static let partHeight: CGFloat = 20, groupHeight: CGFloat = 16, between: CGFloat = 4, under: CGFloat = 6
+
+    /// The height of a head: the part's row under the space that parts it from what is above, the group's title,
+    /// and the space over the first row of cells.
+    static func height(part: Bool, group: Bool, first: Bool) -> CGFloat {
+        var height = under
+        if part { height += (first ? LibraryPanel.margin : 14) + partHeight }
+        if group { height += (part ? between : 12) + groupHeight }
+        return height
+    }
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        title.font = Pane.title
+        group.font = .systemFont(ofSize: Pane.captionSize, weight: .medium)
+        group.textColor = .secondaryLabelColor
+        new.image = NSImage(systemSymbolName: "plus", accessibilityDescription: "New Cast Member…")
+        new.toolTip = "New Cast Member…"
+        new.target = self
+        new.action = #selector(pressedNew(_:))
+        script.image = NSImage(systemSymbolName: "text.document", accessibilityDescription: CastForScript.title)
+        script.toolTip = CastForScript.title
+        script.target = nil
+        script.action = #selector(DocumentWindowController.makeCastForScript(_:))
+        for button in [new, script] {
+            button.isBordered = false
+            button.imagePosition = .imageOnly
+        }
+        partRow.setViews([title, new, script], in: .leading)
+        partRow.spacing = 4
+        let stack = NSStackView(views: [partRow, group])
+        stack.orientation = .vertical
+        stack.alignment = .leading
+        stack.spacing = Self.between
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(stack)
+        NSLayoutConstraint.activate([
+            partRow.heightAnchor.constraint(equalToConstant: Self.partHeight),
+            group.heightAnchor.constraint(equalToConstant: Self.groupHeight),
+            stack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: LibraryPanel.margin),
+            stack.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor, constant: -LibraryPanel.margin),
+            stack.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -Self.under),
+        ])
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    /// Shows a part's title, nil where the section does not open one, its buttons, and a group's title or none.
+    func show(part: String?, new showsNew: Bool, script showsScript: Bool, group name: String?) {
+        title.stringValue = part ?? ""
+        partRow.isHidden = part == nil
+        new.isHidden = !showsNew
+        script.isHidden = !showsScript
+        group.stringValue = name ?? ""
+        group.isHidden = name == nil
+    }
+
+    @objc private func pressedNew(_ sender: Any?) { onNew?() }
+}
+
+/// One member of the grid: its picture in a well, its name under it, and its note under that where it has one and
+/// the cells are large enough to show it. It is dragged out as its file, as the Finder would drag it, so the window
+/// takes either the same way. A view is used again for another member as the grid scrolls and is searched.
+final class LibraryItemView: NSView, NSDraggingSource {
+    /// The member shown.
+    private(set) var entry: CastEntry?
+    /// What its picture is of, by which a picture drawn finds the views that show it.
+    var pictureKey: String?
+    var onMenu: ((CastEntry) -> NSMenu?)?
     /// A double-click.
-    var onOpen: ((LibraryItemView) -> Void)?
+    var onOpen: ((CastEntry) -> Void)?
     /// The press a drag may start from.
     private var pressed: NSEvent?
     var image: NSImage? {
@@ -689,61 +907,68 @@ final class LibraryItemView: NSView, NSDraggingSource {
     }
 
     private let well = PictureWell()
+    private let label = NSTextField(labelWithString: "")
+    private let about = NSTextField(labelWithString: "")
+    private var hasNote = false
 
-    init(member: CastMember, note: String?, part: LibraryPanel.Part) {
-        self.member = member
-        self.part = part
-        super.init(frame: .zero)
-        let label = NSTextField(labelWithString: member.name)
-        label.font = .systemFont(ofSize: NSFont.systemFontSize(for: .mini))
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        label.font = Pane.caption
         label.alignment = .center
         label.lineBreakMode = .byTruncatingMiddle
-        let about = NSTextField(labelWithString: note ?? "")
-        about.font = .systemFont(ofSize: NSFont.systemFontSize(for: .mini))
+        about.font = Pane.caption
         about.textColor = .secondaryLabelColor
         about.alignment = .center
         about.lineBreakMode = .byTruncatingTail
-        about.isHidden = note == nil
-        toolTip = [member.name, note, member.builtIn ? "In Liven's Built-In Cast" : member.file.path].compactMap { $0 }.joined(separator: "\n")
-        let lines = NSStackView(views: [label, about])
-        lines.orientation = .vertical
-        lines.spacing = 1
-        for v in [well, lines] as [NSView] {
+        for v in [well, label, about] as [NSView] {
             v.translatesAutoresizingMaskIntoConstraints = false
             addSubview(v)
+            v.leadingAnchor.constraint(equalTo: leadingAnchor).isActive = true
+            v.trailingAnchor.constraint(equalTo: trailingAnchor).isActive = true
         }
+        for text in [label, about] { text.setContentCompressionResistancePriority(.defaultLow, for: .horizontal) }
         NSLayoutConstraint.activate([
-            widthAnchor.constraint(equalToConstant: LibraryPanel.picture.width),
             well.topAnchor.constraint(equalTo: topAnchor),
-            well.leadingAnchor.constraint(equalTo: leadingAnchor),
-            well.trailingAnchor.constraint(equalTo: trailingAnchor),
-            well.heightAnchor.constraint(equalToConstant: LibraryPanel.picture.height),
-            lines.topAnchor.constraint(equalTo: well.bottomAnchor, constant: 3),
-            lines.leadingAnchor.constraint(equalTo: leadingAnchor),
-            lines.trailingAnchor.constraint(equalTo: trailingAnchor),
-            lines.bottomAnchor.constraint(equalTo: bottomAnchor),
-            label.widthAnchor.constraint(equalTo: lines.widthAnchor),
-            about.widthAnchor.constraint(equalTo: lines.widthAnchor),
+            // A picture is 8 to 5 at every size.
+            well.heightAnchor.constraint(equalTo: widthAnchor, multiplier: 5.0 / 8.0),
+            label.topAnchor.constraint(equalTo: well.bottomAnchor, constant: 3),
+            about.topAnchor.constraint(equalTo: label.bottomAnchor, constant: 1),
         ])
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
-    override func menu(for event: NSEvent) -> NSMenu? { onMenu?(self) }
+    /// Shows a member of a part, with its note where `shows` and it has one. The tooltip carries the note always.
+    func show(_ listed: CastListing.Listed, part: LibraryPanel.Part, note shows: Bool) {
+        let member = listed.member
+        entry = CastEntry(member: member, part: part)
+        pictureKey = nil
+        image = nil
+        label.stringValue = member.name
+        about.stringValue = listed.note ?? ""
+        hasNote = listed.note != nil
+        toolTip = [member.name, listed.note, member.builtIn ? "In Liven's Built-In Cast" : member.file.path].compactMap { $0 }.joined(separator: "\n")
+        self.shows(note: shows)
+    }
+
+    /// Whether the note is shown under the name, where there is one.
+    func shows(note shows: Bool) { about.isHidden = !(shows && hasNote) }
+
+    override func menu(for event: NSEvent) -> NSMenu? { entry.flatMap { onMenu?($0) } }
 
     override func mouseDown(with event: NSEvent) {
         if event.clickCount == 2 {
             pressed = nil
-            onOpen?(self)
+            if let entry { onOpen?(entry) }
         } else {
             pressed = event
         }
     }
 
     override func mouseDragged(with event: NSEvent) {
-        guard let down = pressed, hypot(event.locationInWindow.x - down.locationInWindow.x, event.locationInWindow.y - down.locationInWindow.y) > 3 else { return }
+        guard let entry, let down = pressed, hypot(event.locationInWindow.x - down.locationInWindow.x, event.locationInWindow.y - down.locationInWindow.y) > 3 else { return }
         pressed = nil
-        let dragged = NSDraggingItem(pasteboardWriter: member.file as NSURL)
+        let dragged = NSDraggingItem(pasteboardWriter: entry.member.file as NSURL)
         dragged.setDraggingFrame(well.frame, contents: image)
         beginDraggingSession(with: [dragged], event: down, source: self)
     }
