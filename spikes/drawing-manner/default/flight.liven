@@ -1,0 +1,35 @@
+size = [600, 420]
+fps = 30
+end = 5.4
+
+[style]
+name = "default"
+
+# The built-in crow in Default, on which the birds' flight rig was proved: it perches, crouches and takes off as
+# a go to `flight` starts, beats three times, brakes and lands as a go back to `rest` starts, and sings. Draw it
+# as strips: `liven still flight.liven --out <png> --strip 0.3,1.2,10` (take-off), `1.0,1.6,8` (one beat),
+# `2.8,3.6,9` (landing) and `4.0,5.1,8` (the song).
+
+[[shape]]
+prop = "crow"
+id = "crow"
+at = [300, 230]
+size = 240
+play = [
+  { gesture = "take-off", at = 0.3 },
+  { gesture = "fly", at = 1.0, count = 3 },
+  { gesture = "land", at = 2.9 },
+  { gesture = "sing", at = 4.0 },
+]
+
+[[go]]
+use = "crow"
+to = "flight"
+at = 0.4
+dur = 0.6
+
+[[go]]
+use = "crow"
+to = "rest"
+at = 2.9
+dur = 0.6

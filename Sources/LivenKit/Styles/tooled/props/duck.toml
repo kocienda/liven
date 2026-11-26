@@ -1,0 +1,397 @@
+about = "a duck in the Tooled manner, standing in profile, facing right: a cream body and head, a sun bill and webbed feet, a walnut wing struck with cream feathers; rigged to walk, swim, take off, fly, land, quack, blink, nod and flap"
+category = "animals"
+label = "duck"
+height = 412               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
+
+[params]
+
+# The duck in Tooled: drawn on the Default duck's lines at the crow's scale. A cream body cut as a long boat, a
+# cream tail turned up behind, a cream head on a neck rising from the breast, a flat sun bill and sun legs with
+# webbed feet. The near wing is walnut, folded along the side, with a row of cream feathers struck on it; the far
+# wing is coal, behind the body, so in the air it is told from the near wing. The face is deadpan: a coal dot eye.
+#
+# The paths are written in the Default duck's 240 box, which `cut` draws at 400, so the two read on one set of
+# lines; the joints, the discs and every `by` are in the 400 box. `body` holds every other part, so a gesture lifts
+# or rocks the whole bird. The bill is two halves: the upper in `head`, the lower the part `mouth`, hinged at the
+# gape. A wing is one piece that turns at the shoulder, folded along the side in `rest` and spread long and pointed
+# in `flight`, its outline morphing between the two along one line. `perch` is the duck standing as written; `walk`
+# a waddle, the body rocking over the legs; `swim` a cycle afloat, the legs paddling under the body, which bobs,
+# the waterline the scene's to draw; `flight` the body level and lifted, the neck stretched, the wings spread back
+# and the feet trailed; `fly` one fast, stiff beat; `take-off` a crouch and a spring on two beats; `land` the wings
+# thrown up and the feet reaching forward; `sing` a quack, the bill opened wide twice.
+
+[template.cut]             # an outline or a part, written in the 240 box: `color` paints it, "hide" leaves it bare
+kind = "path"
+box = [240, 240]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [400, 400]
+
+[template.mark]            # a struck feather, left out when it is drawn small
+kind = "rect"
+radius = 2
+color = "cream"
+shed_below = 120
+
+[template.shank-cut]       # a leg's half, a tube in two shapes so the joint shows no line at rest: the cut line of
+kind = "line"              # the thigh and of the shin first, round at both ends,
+stroke = "line"
+stroke_width = 15
+cap = "round"
+
+[template.shank]           # then the sun down the middle of each, over both cut lines
+kind = "line"
+stroke = "sun"
+stroke_width = 6
+cap = "round"
+
+# ---- the parts
+
+[group.body]
+joint = [-6.7, 30]
+
+[group.wing-far]
+joint = [6.7, -10]
+in = "body"
+
+[group.tail]
+joint = [-90, 16.7]
+in = "body"
+
+[group.leg-far]
+joint = [-20, 73.3]
+in = "body"
+
+[group.shin-far]           # the joint above the foot, which folds the foot forward
+joint = [-20, 110]
+in = "leg-far"
+
+[group.leg-near]
+joint = [3.3, 73.3]
+in = "body"
+
+[group.shin-near]
+joint = [3.3, 110]
+in = "leg-near"
+
+[group.head]
+joint = [53.3, -13.3]
+in = "body"
+
+[group.eyes]
+joint = [90, -90]
+in = "head"
+
+[group.mouth]              # the lower half of the bill, hinged at the gape
+joint = [110, -66.7]
+in = "head"
+
+[group.wing]
+joint = [13.3, -3.3]
+in = "body"
+
+# ---- poses
+
+[pose.alert]
+head = { tilt = -10 }
+tail = { tilt = 10 }
+
+[pose.perch]               # the perch, standing, is the duck as written
+body = { tilt = 0 }
+
+[pose.flight]              # body level and lifted, the neck stretched forward, wings spread back and up, feet trailed
+order = ["body", "wing", "wing-far", "wing-piece", "wing-far-piece"]
+body = { at = [-6.7, -3.3], tilt = -4 }
+head = { tilt = 26 }
+tail = { tilt = -6 }
+wing = { tilt = 46 }
+wing-far = { tilt = 50 }
+leg-near = { tilt = 72 }
+shin-near = { tilt = 40 }
+leg-far = { tilt = 76 }
+shin-far = { tilt = 40 }
+wing-piece = { d = "M 133 105 C 112 106 88 108 66 113 C 40 120 18 130 6 138 C 20 144 36 146 52 146 C 76 144 102 140 121 137 C 138 134 144 110 133 105 Z" }
+wing-far-piece = { d = "M 129 101 C 108 102 84 104 62 109 C 36 116 14 126 2 134 C 16 140 32 142 48 142 C 72 140 98 136 117 133 C 134 130 140 106 129 101 Z" }
+
+# ---- gestures
+
+[gesture.blink]
+eyes = { at = 0, dur = 0.16, fade = 1 }
+
+[gesture.nod]
+head = { at = 0, dur = 0.7, tilt = 10, wave = "swing", count = 2 }
+
+[gesture.sing]             # a quack: the head lifts and the bill opens wide twice
+span = 0.8
+head = { at = 0, dur = 0.8, tilt = -8 }
+mouth = [{ at = 0.1, dur = 0.22, tilt = 22 }, { at = 0.45, dur = 0.22, tilt = 24 }]
+
+[gesture.flap]
+wing = { at = 0, dur = 0.9, tilt = -20, wave = "swing", count = 3 }
+
+[gesture.walk]             # one stride toward the right, a waddle: each leg goes back planted and comes forward with
+span = 0.8                 # its foot lifted, the far leg half a stride behind, the body rocking over them
+leg-near = { at = 0, dur = 0.8, tilt = 18, wave = "swing" }
+shin-near = { at = 0.2, dur = 0.4, tilt = -30 }
+leg-far = { at = 0.4, dur = 0.8, tilt = 18, wave = "swing" }
+shin-far = { at = 0.6, dur = 0.4, tilt = -30 }
+body = { at = 0, dur = 0.8, tilt = 4, wave = "swing" }
+tail = { at = 0, dur = 0.4, tilt = 6, wave = "swing", count = 2 }
+
+[gesture.swim]             # one cycle afloat: each foot pushes back and folds forward under the body, the far one half
+span = 1.0                 # a stroke behind; the body bobs twice and the tail works
+leg-near = { at = 0, dur = 1.0, tilt = 28, wave = "swing" }
+shin-near = { at = 0.5, dur = 0.4, tilt = -36 }
+leg-far = { at = 0.5, dur = 1.0, tilt = 28, wave = "swing" }
+shin-far = { at = 0, dur = 0.4, tilt = -36 }
+body = [{ at = 0, dur = 0.5, by = [0, 5] }, { at = 0.5, dur = 0.5, by = [0, 5] }]
+tail = { at = 0, dur = 1.0, tilt = 8, wave = "swing" }
+
+[gesture.fly]              # one fast, stiff beat in `flight`: the wings swing up and down through a short arc, the far
+span = 0.3                 # wing a frame behind; the body rises a little on the downstroke
+wing = { at = 0, dur = 0.3, tilt = 50, wave = "swing" }
+wing-far = { at = 0.02, dur = 0.3, tilt = 46, wave = "swing" }
+body = { at = 0.08, dur = 0.15, by = [0, -6.7] }
+
+[gesture.take-off]         # a crouch and a hard spring, with two fast beats
+span = 0.6
+body = [{ at = 0, dur = 0.2, by = [0, 13.3] }, { at = 0.15, dur = 0.45, by = [0, -30] }]
+shin-near = { at = 0, dur = 0.25, tilt = -24 }
+shin-far = { at = 0, dur = 0.25, tilt = -24 }
+wing = { at = 0.1, dur = 0.25, tilt = 50, wave = "swing", count = 2 }
+wing-far = { at = 0.12, dur = 0.25, tilt = 46, wave = "swing", count = 2 }
+
+[gesture.land]             # the wings thrown up, the feet reaching forward, a settle on touching down
+span = 0.6
+wing = { at = 0, dur = 0.5, tilt = 36 }
+wing-far = { at = 0.03, dur = 0.5, tilt = 32 }
+leg-near = { at = 0, dur = 0.45, tilt = -50 }
+leg-far = { at = 0.03, dur = 0.45, tilt = -46 }
+body = { at = 0.4, dur = 0.2, by = [0, 10] }
+
+# ---- the far wing, behind everything
+
+[[shape]]
+id = "wing-far-piece"
+like = "cut"
+in = "wing-far"
+d = "M 128 103 C 112 104 96 106 82 109 C 68 113 58 120 51 127 C 60 132 68 135 77 136 C 92 136 108 134 119 131 C 132 128 138 106 128 103 Z"
+color = "coal"
+edge = true
+
+# ---- the tail: turned up behind the rump
+
+[[shape]]
+id = "tail-piece"
+like = "cut"
+in = "tail"
+d = "M 70 124 L 44 108 C 40 106 37 111 39 116 L 66 146 Z"
+color = "cream"
+edge = true
+
+# ---- the legs, behind the body: each a tube in two halves, the thigh and the shin, their round ends overlapping
+# at the joint, and the webbed foot covering the shin's foot
+
+[[shape]]
+like = "shank-cut"
+in = "shin-far"
+from = [-20, 110]
+to = [-20, 123.3]
+
+[[shape]]
+like = "shank-cut"
+in = "leg-far"
+from = [-20, 63.3]
+to = [-20, 110]
+
+[[shape]]
+like = "shank"
+id = "thigh-far"
+in = "leg-far"
+from = [-20, 63.3]
+to = [-20, 110]
+
+[[shape]]
+like = "shank"
+id = "shank-far"
+in = "shin-far"
+from = [-20, 110]
+to = [-20, 123.3]
+
+[[shape]]
+like = "cut"
+id = "foot-far"
+in = "shin-far"
+d = "M 104 194 L 128 198 V 203 H 98 V 198 Z"
+color = "sun"
+stroke_width = 5
+
+[[shape]]
+like = "shank-cut"
+in = "shin-near"
+from = [3.3, 110]
+to = [3.3, 123.3]
+
+[[shape]]
+like = "shank-cut"
+in = "leg-near"
+from = [3.3, 63.3]
+to = [3.3, 110]
+
+[[shape]]
+like = "shank"
+id = "thigh-near"
+in = "leg-near"
+from = [3.3, 63.3]
+to = [3.3, 110]
+
+[[shape]]
+like = "shank"
+id = "shank-near"
+in = "shin-near"
+from = [3.3, 110]
+to = [3.3, 123.3]
+
+[[shape]]
+like = "cut"
+id = "foot-near"
+in = "shin-near"
+d = "M 118 194 L 142 198 V 203 H 112 V 198 Z"
+color = "sun"
+stroke_width = 5
+
+# ---- the neck and head, with the bill and the eye
+
+[[shape]]
+id = "neck"
+like = "cut"
+in = "head"
+d = "M 144 130 C 142 110 146 92 150 80 C 154 62 166 52 180 56 C 192 60 194 76 188 86 C 182 96 174 100 170 110 C 168 120 168 128 166 134 Z"
+color = "cream"
+edge = true
+
+[[shape]]
+id = "beak"
+like = "cut"
+in = "head"
+d = "M 184 70 C 200 70 214 72 222 78 C 222 80 220 81 216 81 L 186 80 Z"
+color = "sun"
+stroke_width = 5
+edge = true
+
+[[shape]]
+id = "beak-lower"
+like = "cut"
+in = "mouth"
+d = "M 186 80 L 216 81 C 210 85 198 86 186 85 Z"
+color = "sun"
+stroke_width = 5
+
+[[shape]]
+id = "eye"
+kind = "disc"
+in = "eyes"
+color = "coal"
+at = [90, -90]
+size = 14
+
+# ---- the body, and the near wing on it with its feathers
+
+[[shape]]
+id = "body-piece"
+like = "cut"
+in = "body"
+d = "M 60 140 C 60 116 84 104 116 104 C 148 104 168 116 172 134 C 176 154 154 170 118 170 C 86 170 60 162 60 140 Z"
+color = "cream"
+edge = true
+
+[[shape]]
+id = "wing-piece"
+like = "cut"
+in = "wing"
+d = "M 132 107 C 116 108 100 110 86 113 C 72 117 62 124 55 131 C 64 136 72 139 81 140 C 96 140 112 138 123 135 C 136 132 142 110 132 107 Z"
+color = "walnut"
+edge = true
+
+[[shape]]                  # the wing's feathers, in cream on the walnut, laid along it from the shoulder
+like = "mark"
+in = "wing"
+each = 4
+at = ["= 8 - 0.985 * (30 + i * 26)", "= 4 + 0.174 * (30 + i * 26) + (rand(i, 5) - 0.5) * 4"]
+tilt = "= 80 + (rand(i, 6) - 0.5) * 16"
+size = [4, 14]
+
+# ---- the smaller forms: the body, the wing, the head and the bill; the mark the body, the head and the bill
+
+[form.small]               # for a use under 80 px
+height = 66.8
+under = 80
+
+[[form.small.shape]]
+kind = "rect"
+color = "cream"
+stroke = "line"
+stroke_width = "line"
+edge = true
+radius = 7
+at = [-1.2, 6]
+size = [26, 14]
+
+[[form.small.shape]]
+kind = "rect"
+color = "walnut"
+radius = 2.8
+tilt = 8
+at = [-2.8, 4.8]
+size = [16, 5.6]
+
+[[form.small.shape]]
+kind = "disc"
+color = "cream"
+stroke = "line"
+stroke_width = "line"
+edge = true
+at = [10, -9.2]
+size = 11.2
+
+[[form.small.shape]]
+kind = "rect"
+color = "sun"
+stroke = "line"
+stroke_width = "detail"
+radius = 1.4
+at = [22, -8]
+size = [8, 3.2]
+
+[form.mark]                # for a use under 32 px
+height = 33.4
+under = 32
+
+[[form.mark.shape]]
+kind = "rect"
+color = "cream"
+stroke = "line"
+stroke_width = "line"
+edge = true
+radius = 4
+at = [-0.6, 3.6]
+size = [15, 8]
+
+[[form.mark.shape]]
+kind = "disc"
+color = "cream"
+stroke = "line"
+stroke_width = "line"
+edge = true
+at = [5.8, -6]
+size = 7
+
+[[form.mark.shape]]
+kind = "rect"
+color = "sun"
+radius = 0.9
+at = [12.4, -5.6]
+size = [4.4, 2]

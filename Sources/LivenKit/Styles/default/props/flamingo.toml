@@ -1,4 +1,4 @@
-about = "a flamingo in the Default manner: in profile, all pink, the wing parted from the belly by the gap, an S neck, a bent paper beak, one leg folded"
+about = "a flamingo in the Default manner: in profile, all pink, the wing parted from the belly by the gap, an S neck, a bent paper beak, one leg folded; it walks, takes off, flies stretched out, lands and honks"
 category = "animals"
 label = "flamingo"
 height = 240
@@ -10,15 +10,25 @@ lines = "scale"
 # bent down and tipped in graphite; one leg standing and the other folded at the knee. The face is plain but
 # present: an eye under a short brow.
 #
-# Every number is in the prop's own 240 × 240 box centered on the origin. A part stands at its joint: the legs at
-# the hips under the belly, the wing at the shoulder, the head at the neck's foot in the body, so the whole neck
-# lifts the head, and the eyes on the head. The legs and the neck are drawn behind the body, so the legs grow from
+# Every number is in the prop's own 240 × 240 box centered on the origin. `body` holds every other part, so a
+# gesture can lift the whole bird. A part stands at its joint: the legs at the hips under the belly, both wings at
+# the shoulder, the head at the neck's foot in the body, so the whole neck lifts the head, the eyes on the head, and
+# the lower half of the beak (`mouth`), with its graphite tip, at the gape, so it opens and the upper half stays. The
+# far wing, the legs and the neck are drawn behind the body, so the legs grow from
 # the belly with no ground between. A leg bends at its knee, mid-leg, the way a bird's does, the foot swinging
 # forward: the leg above the knee and the shank below it end in the same round there, so a bend opens no gap, and
 # the foot stays on the shank. Both legs are written standing straight; the far leg's rest `tilt`s fold it, the leg
 # forward and the shank up under the belly. `walk` steps toward the right, the way it faces: the near leg swings
 # back planted and comes forward with its knee bent, and half a stride behind it the far leg unfolds, sets its
 # foot down under the body and folds again.
+#
+# A flamingo flies stretched out, neck and legs in one line. A wing is one piece that turns at the shoulder: laid
+# over the back in `rest`, spread long in `flight`, its outline morphing between the two along the one line it is
+# written on; the far wing is graphite, the black of a flamingo's flight feathers, hidden behind the body at rest.
+# `flight` lifts the body, swings the neck forward until it runs level from the breast, trails both legs straight
+# out behind and spreads the wings up, and `fly` is one slow, deep beat in it. `take-off` is a crouch and a spring
+# with two beats, played as a go to `flight` starts; `land` is the wings thrown up and the legs swung down to reach,
+# played as a go back to `rest` starts. `sing` is a honk: the head lifted and the beak opened twice, short.
 
 [template.cut]
 kind = "path"
@@ -29,8 +39,16 @@ size = [240, 240]
 
 # ---- the parts
 
+[group.body]
+joint = [0, 4]
+
+[group.wing-far]
+joint = [36, -16]
+in = "body"
+
 [group.leg-near]
 joint = [0, 24]
+in = "body"
 
 [group.shin-near]          # the knee, which bends the foot forward
 joint = [0, 64]
@@ -38,6 +56,7 @@ in = "leg-near"
 
 [group.leg-far]
 joint = [8, 24]
+in = "body"
 tilt = -30
 
 [group.shin-far]           # folded up at rest
@@ -47,19 +66,48 @@ tilt = -118
 
 [group.head]
 joint = [30, -10]
+in = "body"
 
 [group.eyes]
 joint = [46, -101]
 in = "head"
 
+[group.mouth]              # the lower half of the beak with its tip, hinged at the gape
+joint = [56, -96]
+in = "head"
+
 [group.wing]
 joint = [40, -12]
+in = "body"
 
-# ---- poses and gestures
+# ---- poses
 
 [pose.alert]
 head = { tilt = -8 }
 wing = { tilt = -4 }
+
+[pose.perch]               # the perch, standing on one leg, is the flamingo as written
+body = { tilt = 0 }
+
+[pose.flight]              # stretched out: the neck swung forward level from the breast, both legs trailed straight
+order = ["body", "wing", "wing-far", "wing-piece", "wing-far-piece"]   # behind, the wings spread up; the
+body = { at = [-30, -12], tilt = 0 }   # neck's S drawn out straight, the head carried to its end
+eyes = { at = [110, -21] }
+mouth = { at = [120, -16] }
+neck = { d = "M 144 106 C 168 98 194 96 218 94 L 222 106 C 198 108 174 112 156 112 Z" }
+skull = { d = "M 216 102 C 216 94 222 89 230 89 C 238 89 243 94 243 101 C 243 108 238 113 230 113 C 222 113 216 108 216 102 Z" }
+beak = { d = "M 238 94 L 258 99 C 262 104 261 111 257 115 L 240 104 Z" }
+brows = { d = "M 225 93 L 236 92 L 236 94.5 L 225 95.5 Z" }
+wing = { tilt = 34 }
+wing-far = { tilt = 40 }
+leg-near = { tilt = 88 }
+shin-near = { tilt = 0 }
+leg-far = { tilt = 84 }
+shin-far = { tilt = 0 }
+wing-piece = { d = "M 4 104 C 30 86 90 84 128 88 C 152 90 168 100 168 111 C 150 120 92 124 36 118 Z" }
+wing-far-piece = { d = "M 0 100 C 26 82 86 80 124 84 C 148 86 164 96 164 107 C 146 116 88 120 32 114 Z" }
+
+# ---- gestures
 
 [gesture.blink]
 eyes = { at = 0, dur = 0.16, fade = 1 }
@@ -70,6 +118,11 @@ head = { at = 0, dur = 0.7, tilt = 6, wave = "swing", count = 2 }
 [gesture.flap]
 wing = { at = 0, dur = 1.2, tilt = -18, wave = "swing", count = 3 }
 
+[gesture.sing]             # a honk: the head lifted and the beak opened twice, short
+span = 0.9
+head = { at = 0, dur = 0.9, tilt = -10 }
+mouth = [{ at = 0.1, dur = 0.25, tilt = 20 }, { at = 0.5, dur = 0.25, tilt = 22 }]
+
 [gesture.walk]             # one stride toward the right: the near leg goes back planted and comes forward with
 span = 1.0                 # its knee bent; the far leg unfolds, sets its foot down mid-stride and folds again
 leg-near = { at = 0, dur = 1.0, tilt = 14, wave = "swing" }
@@ -79,6 +132,36 @@ leg-far = [
   { at = 0, dur = 1.0, tilt = -14, wave = "swing" },
 ]
 shin-far = { at = 0, dur = 1.0, tilt = 118 }
+
+[gesture.fly]              # one slow, deep beat in `flight`: the wings swing up and down, the far wing a frame
+span = 0.7                 # behind; the body rises a little on the downstroke
+wing = { at = 0, dur = 0.7, tilt = 56, wave = "swing" }
+wing-far = { at = 0.04, dur = 0.7, tilt = 52, wave = "swing" }
+body = { at = 0.2, dur = 0.35, by = [0, -4] }
+
+[gesture.take-off]         # a crouch and a spring, with two beats
+span = 0.9
+body = [{ at = 0, dur = 0.3, by = [0, 8] }, { at = 0.25, dur = 0.65, by = [0, -20] }]
+shin-near = { at = 0, dur = 0.35, tilt = -24 }
+wing = { at = 0.15, dur = 0.4, tilt = 56, wave = "swing", count = 2 }
+wing-far = { at = 0.18, dur = 0.4, tilt = 52, wave = "swing", count = 2 }
+
+[gesture.land]             # the wings thrown up, the legs swung down to reach, a settle on touching down
+span = 0.7
+wing = { at = 0, dur = 0.55, tilt = 36 }
+wing-far = { at = 0.03, dur = 0.55, tilt = 32 }
+leg-near = { at = 0, dur = 0.5, tilt = -50 }
+leg-far = { at = 0.03, dur = 0.5, tilt = -46 }
+body = { at = 0.5, dur = 0.2, by = [0, 6] }
+
+# ---- the far wing, behind everything
+
+[[shape]]
+id = "wing-far-piece"
+in = "wing-far"
+like = "cut"
+d = "M 60 108 C 72 97 100 93 126 95 C 146 97 160 102 162 110 C 146 117 104 120 80 115 Z"
+color = "graphite"
 
 # ---- the legs, behind the body: the standing leg with its foot, and the far leg folded at the knee by its rest
 # tilts; each is the leg down to its knee and the shank below it with the foot
@@ -135,13 +218,21 @@ color = "pink"
 id = "beak"
 in = "head"
 like = "cut"
-d = "M 174 14 L 194 19 C 198 24 197 31 193 35 L 186 38 L 176 30 Z"
+d = "M 174 14 L 194 19 C 198 24 197 31 193 35 L 176 24 Z"
+radius = 1
+color = "paper"
+
+[[shape]]
+id = "beak-lower"
+in = "mouth"
+like = "cut"
+d = "M 176 24 L 193 35 L 186 38 L 176 30 Z"
 radius = 1
 color = "paper"
 
 [[shape]]
 id = "beak-tip"
-in = "head"
+in = "mouth"
 like = "cut"
 d = "M 193 35 C 197 31 199 27 199 23 L 202 25 C 203 33 199 40 192 44 L 186 38 Z"
 color = "graphite"
@@ -166,6 +257,7 @@ color = "graphite"
 
 [[shape]]
 id = "belly"
+in = "body"
 like = "cut"
 d = "M 72 124 C 104 130 150 128 170 118 C 168 136 148 148 122 148 C 98 148 80 140 72 124 Z"
 color = "pink"

@@ -1,4 +1,4 @@
-about = "a rooster in the Default manner: in profile, a paper body, a steel wing, graphite sickle feathers, a red comb and wattle"
+about = "a rooster in the Default manner: in profile, a paper body, a steel wing, graphite sickle feathers, a red comb and wattle; it walks, takes off, flies, lands and crows"
 category = "animals"
 label = "rooster"
 height = 240
@@ -9,13 +9,23 @@ lines = "scale"
 # legs with toes, a steel beak, and a red comb and wattle, the one signal color. The face is plain but present: an
 # eye under a short brow.
 #
-# Every number is in the prop's own 240 × 240 box centered on the origin. A part stands at its joint: the tail at
-# its root under the back, the legs at the hips, the wing at the shoulder, the head at the neck's foot in the body,
-# the eyes on the head. The tail, the legs and the neck are drawn behind the body, so the legs grow from it with no
+# Every number is in the prop's own 240 × 240 box centered on the origin. `body` holds every other part, so a
+# gesture can lift or rock the whole bird. A part stands at its joint: the tail at
+# its root under the back, the legs at the hips, both wings at the shoulder, the head at the neck's foot in the
+# body, the eyes on the head, the lower half of the beak (`mouth`) at the gape, so it opens and the upper half
+# stays. The far wing, the tail, the legs and the neck are drawn behind the body, so the legs grow from it with no
 # ground between. A leg bends mid-shank, at (±12, 72), the way a bird's does, the toes swinging forward: the leg
 # above the joint and the shank below it end in the same round there, so a bend opens no gap, and the toes stay on
 # the shank. `walk` steps toward the right, the way it faces: a leg swings back planted and comes forward with the
 # joint bent, the far leg half a stride behind.
+#
+# A wing is one piece that turns at the shoulder: folded on the side in `rest`, spread broad and short in `flight`,
+# its outline morphing between the two along the one line it is written on; the far wing is graphite, hidden behind
+# the body at rest. A rooster is a heavy bird and flies only a little way: `flight` lifts the body a little and tips
+# it forward, stretches the neck, fans both wings up and back and trails the legs, and `fly` is one hard, fast beat
+# in it. `take-off` is a crouch and a jump with two beats, played as a go to `flight` starts; `land` is the wings
+# thrown up and the feet reaching forward, played as a go back to `rest` starts. `sing` is a crow: the head thrown
+# back and up, the beak opened wide and held, then shut.
 
 [template.cut]
 kind = "path"
@@ -26,11 +36,20 @@ size = [240, 240]
 
 # ---- the parts
 
+[group.body]
+joint = [0, 8]
+
+[group.wing-far]
+joint = [26, -8]
+in = "body"
+
 [group.tail]
 joint = [-50, -2]
+in = "body"
 
 [group.leg-far]
 joint = [-12, 48]
+in = "body"
 
 [group.shin-far]           # the joint mid-leg, which bends the toes forward
 joint = [-12, 72]
@@ -38,6 +57,7 @@ in = "leg-far"
 
 [group.leg-near]
 joint = [12, 48]
+in = "body"
 
 [group.shin-near]
 joint = [12, 72]
@@ -45,19 +65,44 @@ in = "leg-near"
 
 [group.wing]
 joint = [30, -4]
+in = "body"
 
 [group.head]
 joint = [38, -16]
+in = "body"
 
 [group.eyes]
 joint = [56, -60]
 in = "head"
 
-# ---- poses and gestures
+[group.mouth]              # the lower half of the beak, hinged at the gape
+joint = [70, -53]
+in = "head"
+
+# ---- poses
 
 [pose.alert]
 head = { tilt = -10 }
 tail = { tilt = 10 }
+
+[pose.perch]               # the perch, standing, is the rooster as written
+body = { tilt = 0 }
+
+[pose.flight]              # the body lifted and tipped forward, the neck stretched, the wings fanned up and back, the
+order = ["body", "wing", "wing-far", "wing-piece", "wing-far-piece"]   # legs trailed
+body = { at = [0, -6], tilt = -8 }
+head = { tilt = 18 }
+tail = { tilt = -8 }
+wing = { tilt = 44 }
+wing-far = { tilt = 50 }
+leg-near = { tilt = 56 }
+shin-near = { tilt = 40 }
+leg-far = { tilt = 60 }
+shin-far = { tilt = 40 }
+wing-piece = { d = "M 56 104 C 90 94 140 102 158 118 C 150 136 112 146 66 132 C 44 126 38 110 56 104 Z" }
+wing-far-piece = { d = "M 52 100 C 86 90 136 98 154 114 C 146 132 108 142 62 128 C 40 122 34 106 52 100 Z" }
+
+# ---- gestures
 
 [gesture.blink]
 eyes = { at = 0, dur = 0.16, fade = 1 }
@@ -68,12 +113,48 @@ head = { at = 0, dur = 0.7, tilt = 8, wave = "swing", count = 2 }
 [gesture.flap]
 wing = { at = 0, dur = 1.2, tilt = -20, wave = "swing", count = 3 }
 
+[gesture.sing]             # a crow: the head thrown back and up, the beak opened wide and held, then shut
+span = 1.6
+head = { at = 0, dur = 1.6, tilt = -22 }
+mouth = { at = 0.25, dur = 1.1, tilt = 26 }
+
 [gesture.walk]             # one stride toward the right, two steps: each leg goes back planted and comes forward
 span = 0.8                 # with its joint bent, the toes ahead; the far leg runs half a stride behind
 leg-near = { at = 0, dur = 0.8, tilt = 16, wave = "swing" }
 shin-near = { at = 0.2, dur = 0.4, tilt = -34 }
 leg-far = { at = 0.4, dur = 0.8, tilt = 16, wave = "swing" }
 shin-far = { at = 0.6, dur = 0.4, tilt = -34 }
+
+[gesture.fly]              # one hard, fast beat in `flight`: the wings swing up and down, the far wing a frame
+span = 0.36                # behind; the body rises a little on the downstroke
+wing = { at = 0, dur = 0.36, tilt = 52, wave = "swing" }
+wing-far = { at = 0.03, dur = 0.36, tilt = 48, wave = "swing" }
+body = { at = 0.1, dur = 0.18, by = [0, -5] }
+
+[gesture.take-off]         # a crouch and a jump, with two hard beats
+span = 0.7
+body = [{ at = 0, dur = 0.25, by = [0, 8] }, { at = 0.2, dur = 0.5, by = [0, -22] }]
+shin-near = { at = 0, dur = 0.3, tilt = -26 }
+shin-far = { at = 0, dur = 0.3, tilt = -26 }
+wing = { at = 0.12, dur = 0.3, tilt = 52, wave = "swing", count = 2 }
+wing-far = { at = 0.15, dur = 0.3, tilt = 48, wave = "swing", count = 2 }
+
+[gesture.land]             # the wings thrown up, the feet reaching forward, a settle on touching down
+span = 0.6
+wing = { at = 0, dur = 0.5, tilt = 36 }
+wing-far = { at = 0.03, dur = 0.5, tilt = 32 }
+leg-near = { at = 0, dur = 0.45, tilt = -40 }
+leg-far = { at = 0.03, dur = 0.45, tilt = -36 }
+body = { at = 0.4, dur = 0.2, by = [0, 6] }
+
+# ---- the far wing, behind everything
+
+[[shape]]
+id = "wing-far-piece"
+in = "wing-far"
+like = "cut"
+d = "M 100 110 C 116 100 144 102 154 114 C 146 134 118 140 100 130 C 93 124 93 116 100 110 Z"
+color = "graphite"
 
 # ---- the tail: three sickle feathers fanned up and back, parted by the gap
 
@@ -139,7 +220,15 @@ color = "paper"
 id = "beak"
 in = "head"
 like = "cut"
-d = "M 191 61 L 206 67 L 190 72 Z"
+d = "M 191 61 L 206 67 L 190 67 Z"
+radius = 1
+color = "steel"
+
+[[shape]]
+id = "beak-lower"
+in = "mouth"
+like = "cut"
+d = "M 190 67 L 206 67 L 190 72 Z"
 radius = 1
 color = "steel"
 
@@ -169,7 +258,8 @@ color = "graphite"
 # ---- the body, and the wing on it
 
 [[shape]]
-id = "body"
+id = "body-piece"
+in = "body"
 like = "cut"
 d = "M 70 120 C 70 98 94 86 122 89 C 148 92 164 100 172 116 C 180 140 166 164 134 168 C 102 172 70 150 70 120 Z"
 color = "paper"

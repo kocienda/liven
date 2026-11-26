@@ -86,7 +86,7 @@ final class WobbleSceneTests: XCTestCase {
             checked += 1
         }
         XCTAssertGreaterThan(checked, 3)
-        XCTAssertEqual(Set(s.actors.indices.compactMap { s.wobbleThing[$0] }).count, 9, "the use, and each of the rooster's eight parts")
+        XCTAssertEqual(Set(s.actors.indices.compactMap { s.wobbleThing[$0] }).count, 11, "each of the rooster's eleven parts, every shape of the use in one")
     }
 
     func testATurnAndAGrowthAreMotion() throws {

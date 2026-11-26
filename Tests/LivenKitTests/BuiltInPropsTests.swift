@@ -64,7 +64,7 @@ final class BuiltInPropsTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: scratch.appendingPathComponent("props").path))
         // Tooled's flamingo, whose feathers are shed below 160 px; `liven`'s members are the fallback chain's, Default's first.
         let s = try scene(style: "tooled")
-        XCTAssertEqual(s.actors.filter { $0.shape != nil }.count, 20, "Tooled's flamingo's twenty shapes, its feathers among them at 320 px")
+        XCTAssertEqual(s.actors.filter { $0.shape != nil }.count, 21, "Tooled's flamingo's twenty-one shapes, its feathers among them at 320 px")
         // Every built-in reads as a prop file and loads in each built-in look.
         for name in BuiltInProps.names {
             let prop = try PropFile(name: name, text: try XCTUnwrap(BuiltInProps.text(name)))
@@ -92,7 +92,7 @@ final class BuiltInPropsTests: XCTestCase {
         XCTAssertTrue(said.contains("no prop `unicorn`"), said)
         XCTAssertTrue(said.contains(scratch.appendingPathComponent("props/unicorn.toml").path), said)
         XCTAssertTrue(said.contains("and in the cast of style `tug` and its fallbacks: " + BuiltInProps.names.joined(separator: ", ")), said)
-        XCTAssertTrue(said.contains("flamingo, folder, gal, gent, girl, grandma, grandpa, heart, kid, lady, laptop, lock"), said)
+        XCTAssertTrue(said.contains("flamingo, folder, gal, gent, girl, grandma, grandpa, heart, hummingbird, kid, lady, laptop, lock"), said)
     }
 
     /// In a look without Tooled's colors, a built-in takes them from under the style; a style's own color wins.
@@ -156,8 +156,8 @@ final class BuiltInPropsTests: XCTestCase {
             return try XCTUnwrap(try loadDrawing(text: text, at: scratch.appendingPathComponent("scene.liven")) as? Scene).actors.filter { $0.shape != nil }.count
         }
         let small = try scene(style: "tooled", size: 48).actors.filter { $0.shape != nil }.count
-        XCTAssertEqual(try shapes(""), 20, "the full form in an unscaled group")
-        XCTAssertNotEqual(small, 20)
+        XCTAssertEqual(try shapes(""), 21, "the full form in an unscaled group")
+        XCTAssertNotEqual(small, 21)
         XCTAssertEqual(try shapes("scale = 0.15"), small, "320 px in a group at 0.15 is 48 px in the frame: the small form")
     }
 

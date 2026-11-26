@@ -1,4 +1,4 @@
-about = "a flamingo in the Tooled manner, standing on one leg in profile, facing right: peony, with a bare beak and a deadpan face; rigged to raise its head, blink, nod and flap its wing"
+about = "a flamingo in the Tooled manner, standing on one leg in profile, facing right: peony, with a bare beak and a deadpan face; rigged to raise its head, blink, nod, flap its wing, walk, take off, fly stretched out, land and honk"
 category = "animals"
 label = "flamingo"
 height = 388               # its own px that stand for the 240 px box every cast shares
@@ -35,10 +35,29 @@ size = [400, 400]
 # from its hip and a shin from the joint mid-leg, the standing leg's at (-8, 92) and the folded leg's, where it is
 # folded, at (40, 84); the standing leg's shin holds the foot and the folded leg's its hanging toe. `walk` steps
 # toward the right, the way it faces: the standing leg swings back planted and comes forward with its joint bent,
-# while the folded leg unfolds, sets its toe down mid-stride and folds again
+# while the folded leg unfolds, sets its toe down mid-stride and folds again.
+#
+# `body` holds every other part, the neck among them, so a gesture lifts the whole bird. The beak is two halves:
+# the upper in `head`, the lower with its dark tip the part `mouth`, hinged at the gape, so `sing` opens it. A
+# flamingo flies stretched out, neck and legs in one line. A wing is one piece that turns at the shoulder: laid over
+# the body in `rest`, spread long in `flight`, its outline morphing between the two along the one line it is written
+# on; the far wing is coal, a flamingo's black flight feathers, behind the body and hidden by it at rest. `flight`
+# draws the neck out straight and level from the breast with the head carried to its end, trails both legs straight
+# out behind, the folded one unfolded, and spreads the wings up; `fly` is one slow, deep beat in it. `take-off` is a
+# crouch and a spring with two beats, played as a go to `flight` starts; `land` is the wings thrown up and the legs
+# swung down to reach, played as a go back to `rest` starts. `sing` is a honk: the head lifted and the beak opened
+# twice, short.
+
+[group.body]
+joint = [-20, 0]
+
+[group.wing-far]
+joint = [42, -20]
+in = "body"
 
 [group.leg-near]           # the standing leg
 joint = [-8, 30]
+in = "body"
 
 [group.shin-near]          # its joint, mid-leg
 joint = [-8, 92]
@@ -46,6 +65,7 @@ in = "leg-near"
 
 [group.leg-far]            # the folded one
 joint = [14, 30]
+in = "body"
 
 [group.shin-far]           # its joint, at the fold
 joint = [40, 84]
@@ -53,17 +73,41 @@ in = "leg-far"
 
 [group.head]               # the top of the neck, under the head's cut
 joint = [56, -130]
+in = "body"
 
 [group.eyes]
 joint = [84, -148]
 in = "head"
 
+[group.mouth]              # the lower half of the beak with its dark tip, hinged at the gape
+joint = [100, -134]
+in = "head"
+
 [group.wing]               # its root, at the shoulder
 joint = [46, -16]
+in = "body"
 
 [pose.alert]               # head up and back, the wing drawn in
 head = { tilt = -16 }
 wing = { tilt = -4 }
+
+[pose.perch]               # the perch, standing on one leg, is the flamingo as written
+body = { tilt = 0 }
+
+[pose.flight]              # stretched out: the neck drawn out straight and level from the breast, the head at its end,
+order = ["body", "wing", "wing-far", "wing-piece", "wing-far-piece"]   # both legs trailed straight behind, the
+body = { at = [-70, -20], tilt = 0 }   # wings spread up
+head = { at = [130, -24] }
+neck = { d = "M 246 186 C 270 180 296 172 318 166 C 326 164 334 162 340 160" }
+neck-join = { d = "M 240 190 C 270 182 300 172 330 164" }
+wing = { tilt = 34 }
+wing-far = { tilt = 40 }
+leg-near = { tilt = 90 }
+shin-near = { tilt = 0 }
+leg-far = { tilt = 116 }
+shin-far = { tilt = -92 }
+wing-piece = { d = "M 30 200 C 80 160 200 168 248 184 C 248 204 220 226 150 230 C 100 232 60 222 30 200 Z" }
+wing-far-piece = { d = "M 26 196 C 76 156 196 164 244 180 C 244 200 216 222 146 226 C 96 228 56 218 26 196 Z" }
 
 [gesture.blink]
 eyes = { at = 0, dur = 0.16, fade = 1 }
@@ -73,6 +117,11 @@ head = { at = 0, dur = 0.7, tilt = 8, wave = "swing", count = 2 }
 
 [gesture.flap]
 wing = { at = 0, dur = 1.2, tilt = -18, wave = "swing", count = 3 }
+
+[gesture.sing]             # a honk: the head lifted and the beak opened twice, short
+span = 0.9
+head = { at = 0, dur = 0.9, tilt = -10 }
+mouth = [{ at = 0.1, dur = 0.25, tilt = 20 }, { at = 0.5, dur = 0.25, tilt = 22 }]
 
 [gesture.walk]             # one stride toward the right: the standing leg goes back planted and comes forward
 span = 1.2                 # with its joint bent; the folded leg swings the other way, and unfolds, straight and
@@ -84,6 +133,36 @@ leg-far = [
   { at = 0, dur = 1.2, scale = 1.1 },
 ]
 shin-far = { at = 0, dur = 1.2, tilt = -92 }
+
+[gesture.fly]              # one slow, deep beat in `flight`: the wings swing up and down, the far wing a frame
+span = 0.7                 # behind; the body rises a little on the downstroke
+wing = { at = 0, dur = 0.7, tilt = 56, wave = "swing" }
+wing-far = { at = 0.04, dur = 0.7, tilt = 52, wave = "swing" }
+body = { at = 0.2, dur = 0.35, by = [0, -7] }
+
+[gesture.take-off]         # a crouch and a spring, with two beats
+span = 0.9
+body = [{ at = 0, dur = 0.3, by = [0, 14] }, { at = 0.25, dur = 0.65, by = [0, -34] }]
+shin-near = { at = 0, dur = 0.35, tilt = 24 }
+wing = { at = 0.15, dur = 0.4, tilt = 56, wave = "swing", count = 2 }
+wing-far = { at = 0.18, dur = 0.4, tilt = 52, wave = "swing", count = 2 }
+
+[gesture.land]             # the wings thrown up, the legs swung down to reach, a settle on touching down
+span = 0.7
+wing = { at = 0, dur = 0.55, tilt = 36 }
+wing-far = { at = 0.03, dur = 0.55, tilt = 32 }
+leg-near = { at = 0, dur = 0.5, tilt = -50 }
+leg-far = { at = 0.03, dur = 0.5, tilt = -46 }
+body = { at = 0.5, dur = 0.2, by = [0, 10] }
+
+# ---- the far wing, coal, behind everything
+
+[[shape]]
+id = "wing-far-piece"
+like = "cut"
+in = "wing-far"
+d = "M 132 208 C 156 186 206 178 244 186 C 242 202 222 216 192 220 C 164 222 144 218 132 208 Z"
+color = "coal"
 
 # ---- legs: one down, one folded. Each is a thigh and a shin, round where they meet, the two cut lines under the
 # two paints so the leg is one tube however it bends
@@ -152,6 +231,8 @@ d = "M 240 284 L 204 300 L 210 314"
 
 [[shape]]
 like = "tube"
+id = "neck"
+in = "body"
 stroke = "line"
 stroke_width = 26
 core = "peony"
@@ -162,26 +243,40 @@ d = "M 246 186 C 304 170 304 118 264 104 C 232 92 236 58 266 54"
 [[shape]]                  # the beak, bare, with its dark tip
 like = "cut"
 in = "head"
-d = "M 290 44 L 324 62 C 328 80 318 92 308 96 L 298 70 Z"
+d = "M 290 44 L 324 62 C 327 70 325 77 320 84 L 302 62 Z"
 color = "hide"
 stroke_width = 5
 edge = true
 
 [[shape]]
 like = "cut"
-in = "head"
+id = "beak-lower"
+in = "mouth"
+d = "M 302 62 L 320 84 C 316 90 312 94 308 96 L 298 70 Z"
+color = "hide"
+stroke_width = 5
+edge = true
+
+[[shape]]
+like = "cut"
+id = "beak-tip"
+in = "mouth"
 d = "M 322 70 C 328 80 318 92 308 96 L 304 82 Z"
 color = "coal"
 stroke_width = "detail"
 
 [[shape]]
 like = "cut"
+id = "body-piece"
+in = "body"
 d = "M 104 216 C 130 160 210 140 258 172 C 268 200 240 232 200 234 C 160 234 130 226 104 216 Z"
 color = "peony"
 edge = true
 
 [[shape]]                  # the neck's join: its paint over the body's cut, so the two read as one
 like = "tube"
+id = "neck-join"
+in = "body"
 stroke = "peony"
 stroke_width = 14
 d = "M 240 190 C 304 170 304 118 264 104"
@@ -193,7 +288,7 @@ d = "M 256 70 C 246 56 256 36 276 34 C 298 32 308 50 302 68 C 296 82 270 84 256 
 color = "peony"
 edge = true
 
-[[shape]]                  # the face: a dot eye under its lid, a nostril, the beak's line
+[[shape]]                  # the face: a dot eye under its lid and a nostril; the beak's line is the cut between halves
 kind = "disc"
 in = "eyes"
 color = "line"
@@ -213,12 +308,6 @@ in = "head"
 color = "line"
 at = [111, -140]
 size = 4
-
-[[shape]]
-id = "mouth"
-like = "fine"
-in = "head"
-d = "M 302 62 L 318 82"
 
 # ---- the wing: a piece of its own over the body, three feathers cut the way they lie, shed when it is drawn small
 

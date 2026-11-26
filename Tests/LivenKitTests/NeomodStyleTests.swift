@@ -124,7 +124,7 @@ final class NeomodStyleTests: XCTestCase {
         }
     }
 
-    static let cast = ["adult", "arrow", "boy", "cat", "chat", "check", "chip", "clock", "code", "cross", "document", "dog", "dude", "elder", "face", "flamingo", "folder", "gal", "gear", "gent", "girl", "grandma", "grandpa", "heart", "kid", "lady", "laptop", "lock", "neighbor", "neighbor-man", "neighbor-woman", "relative", "robot", "rocket", "rooster"]
+    static let cast = ["adult", "arrow", "boy", "cat", "chat", "check", "chip", "clock", "code", "cross", "crow", "document", "dog", "duck", "dude", "elder", "face", "flamingo", "folder", "gal", "gear", "gent", "girl", "grandma", "grandpa", "heart", "hummingbird", "kid", "lady", "laptop", "lock", "neighbor", "neighbor-man", "neighbor-woman", "owl", "relative", "robot", "rocket", "rooster"]
 
     /// The scene in `style` using the member `name` at `size` px, with no label.
     private func use(_ name: String, in style: String, size: Double = 240) throws -> Scene {
@@ -142,7 +142,8 @@ final class NeomodStyleTests: XCTestCase {
             let file = try XCTUnwrap(folder.member(name))
             let prop = try PropFile(name: name, text: try text(file))
             XCTAssertEqual(prop.label, name)
-            XCTAssertTrue(try XCTUnwrap(prop.about, name).hasPrefix("a "), name)
+            let about = try XCTUnwrap(prop.about, name)
+            XCTAssertTrue(about.hasPrefix("a ") || about.hasPrefix("an "), name)
             XCTAssertTrue(try XCTUnwrap(prop.about, name).contains(" in the Neomod manner: "), name)
             XCTAssertEqual(Dictionary(uniqueKeysWithValues: prop.forms.map { ($0.name, $0.under) }), ["small": 80, "mark": 32], name)
             XCTAssertEqual(prop.forms.map(\.height), [240, 240], name)

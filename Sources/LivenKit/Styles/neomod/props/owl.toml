@@ -1,0 +1,361 @@
+about = "an owl in the Neomod manner: upright, its face turned to us, a putty body, a navy face, two lit amber eyes, a navy near wing, a brass beak; it perches, takes off, flies, lands and hoots"
+category = "animals"
+label = "owl"
+height = 240
+lines = "scale"
+
+# The owl in Neomod: an owl cut in enamel on the Default owl's lines. An upright putty body facing right, and a
+# round putty head with two ear tufts turned full face to us, as an owl's is, a dark navy facial disc on it, and a
+# small brass beak pointing down between the eyes. The near wing is navy, folded down the body's side; the far wing
+# is steel, drawn behind the body. A short putty tail, and short steel legs with black talons. Its lit part is its
+# eyes: two amber lamps on the navy face, which is the dark the light needs. Every part casts the one hard shadow
+# straight down, in the air as on the ground: the shadow is the enamel standing off the panel.
+#
+# Every number is in the prop's own 240 × 240 box centered on the origin, the same joints as the Default owl's.
+# `body` holds every other part, so a gesture can lift the whole bird. A part stands at its joint: the tail at its
+# root under the rump, the legs at the hips, both wings at the shoulder, the head at the neck, the eyes between
+# them, the lower half of the beak (`mouth`) at the gape, so it drops and the upper half stays. The far wing, the
+# tail and the legs are drawn behind the body, the head over it. A wing is one piece that turns at the shoulder:
+# folded down the side in `rest`, spread broad and fingered in `flight`, its outline morphing between the two,
+# written along the same line so the blend only lengthens and widens it as the shoulder turns.
+#
+# `rest` is the perch. `flight` leans the body forward and lifts it, spreads both broad wings back, trails the legs
+# and keeps the face turned to us and upright. `fly` is one slow, deep wingbeat, played in `flight`; `take-off` is a
+# crouch and a push, played as a go to `flight` starts; `land` is the wings thrown up to brake and the talons
+# reaching forward, played as a go back to `rest` starts. `sing` is an owl's hoot: the head dips and the beak opens
+# slowly, once long and twice short, hoo, hoo-hoo.
+
+[template.cut]
+kind = "path"
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[template.lamp]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = true }
+
+[template.halo]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#f2b33266"], [1, "#f2b33200"]], radial = true }
+
+# ---- the parts
+
+[group.body]
+joint = [-2, 20]
+
+[group.wing-far]
+joint = [2, -12]
+in = "body"
+
+[group.tail]
+joint = [-36, 56]
+in = "body"
+
+[group.leg-far]
+joint = [-14, 62]
+in = "body"
+
+[group.shin-far]           # the joint above the talons
+joint = [-14, 80]
+in = "leg-far"
+
+[group.leg-near]
+joint = [2, 62]
+in = "body"
+
+[group.shin-near]
+joint = [2, 80]
+in = "leg-near"
+
+[group.wing]
+joint = [6, -8]
+in = "body"
+
+[group.head]
+joint = [-2, -20]
+in = "body"
+
+[group.eyes]
+joint = [-2, -56]
+in = "head"
+
+[group.mouth]              # the lower half of the beak, hinged at the gape; it drops to open
+joint = [-2, -44]
+in = "head"
+
+# ---- poses
+
+[pose.alert]
+head = { tilt = -12 }
+tail = { tilt = 6 }
+
+[pose.perch]               # the perch is the owl as written
+body = { tilt = 0 }
+
+[pose.flight]              # the body leaned forward and lifted, both wings spread back, the legs trailed, the face
+order = ["body", "wing", "wing-far", "wing-piece", "wing-far-piece"]   # kept upright and turned to us
+body = { at = [-2, 0], tilt = 45 }
+head = { tilt = -45 }
+tail = { tilt = -8 }
+wing = { tilt = 38 }
+wing-far = { tilt = 44 }
+leg-near = { tilt = 36 }
+shin-near = { tilt = 30 }
+leg-far = { tilt = 40 }
+shin-far = { tilt = 30 }
+wing-piece = { d = "M 120 102 C 104 124 90 142 82 155 L 56 219 L 68 222 L 77 213 L 83 224 L 94 214 L 103 222 L 112 210 C 126 196 136 186 138 177 C 142 160 144 142 141 130 C 138 114 130 100 120 102 Z" }
+wing-far-piece = { d = "M 116 98 C 100 120 86 138 78 151 L 52 215 L 64 218 L 73 209 L 79 220 L 90 210 L 99 218 L 108 206 C 122 192 132 182 134 173 C 138 156 140 138 137 126 C 134 110 126 96 116 98 Z" }
+
+# ---- gestures
+
+[gesture.blink]
+eyes = { at = 0, dur = 0.2, fade = 1 }
+
+[gesture.nod]
+head = { at = 0, dur = 0.8, tilt = 8, wave = "swing", count = 2 }
+
+[gesture.sing]             # a hoot: the head dips and the beak drops slowly, once long and twice short
+span = 1.6
+head = { at = 0, dur = 1.6, tilt = 6 }
+mouth = [{ at = 0.15, dur = 0.55, by = [0, 5] }, { at = 0.85, dur = 0.25, by = [0, 4] }, { at = 1.15, dur = 0.4, by = [0, 5] }]
+
+[gesture.flap]
+wing = { at = 0, dur = 1.5, tilt = 16, wave = "swing", count = 3 }
+
+[gesture.walk]             # one stride toward the right, two steps: each leg goes back planted and comes forward
+span = 0.9                 # with its talons lifted; the far leg runs half a stride behind
+leg-near = { at = 0, dur = 0.9, tilt = 14, wave = "swing" }
+shin-near = { at = 0.22, dur = 0.45, tilt = -24 }
+leg-far = { at = 0.45, dur = 0.9, tilt = 14, wave = "swing" }
+shin-far = { at = 0.67, dur = 0.45, tilt = -24 }
+
+[gesture.fly]              # one slow, deep beat in `flight`: up first, then rowing back and down; the far wing a
+span = 0.9                 # little behind; the body rises on the downstroke
+wing = { at = 0, dur = 0.9, tilt = 56, wave = "swing" }
+wing-far = { at = 0.05, dur = 0.9, tilt = 52, wave = "swing" }
+body = { at = 0.25, dur = 0.45, by = [0, -6] }
+
+[gesture.take-off]         # a crouch, then a push off the legs with a first broad downstroke
+span = 0.7
+body = [{ at = 0, dur = 0.3, by = [0, 8] }, { at = 0.25, dur = 0.45, by = [0, -16] }]
+shin-near = { at = 0, dur = 0.3, tilt = -18 }
+shin-far = { at = 0, dur = 0.3, tilt = -18 }
+wing = { at = 0.1, dur = 0.6, tilt = 50, wave = "swing" }
+wing-far = { at = 0.13, dur = 0.57, tilt = 46, wave = "swing" }
+
+[gesture.land]             # the wings thrown up to brake, the talons reaching forward, a settle on touching down
+span = 0.7
+wing = { at = 0, dur = 0.55, tilt = 36 }
+wing-far = { at = 0.04, dur = 0.55, tilt = 32 }
+leg-near = { at = 0, dur = 0.5, tilt = -40 }
+leg-far = { at = 0.04, dur = 0.5, tilt = -36 }
+body = { at = 0.48, dur = 0.22, by = [0, 6] }
+
+# ---- the far wing, behind everything
+
+[[shape]]
+id = "wing-far-piece"
+in = "wing-far"
+like = "cut"
+d = "M 116 98 C 102 112 92 124 88 134 C 82 150 76 168 75 183 C 84 182 92 180 98 175 C 110 166 120 156 126 145 C 132 134 136 126 134 120 C 132 108 124 96 116 98 Z"
+color = "steel"
+
+# ---- the tail: a short wedge down and back from under the rump
+
+[[shape]]
+id = "tail-piece"
+in = "tail"
+like = "cut"
+d = "M 94 166 L 64 200 C 61 206 68 211 74 207 L 108 180 Z"
+radius = 3
+color = "plate"
+
+# ---- the legs, behind the body: the feathered leg down to its joint, and the talons below it, the two ending in
+# the same round at the joint
+
+[[shape]]
+id = "shin-far-piece"
+in = "shin-far"
+like = "cut"
+d = "M 100 200 A 6 6 0 0 1 112 200 V 206 H 124 V 213 H 94 V 206 H 100 Z"
+radius = 2
+color = "black"
+
+[[shape]]
+id = "leg-far-piece"
+in = "leg-far"
+like = "cut"
+d = "M 100 176 H 112 V 200 A 6 6 0 0 1 100 200 Z"
+radius = 2
+color = "steel"
+
+[[shape]]
+id = "shin-near-piece"
+in = "shin-near"
+like = "cut"
+d = "M 116 200 A 6 6 0 0 1 128 200 V 206 H 140 V 213 H 110 V 206 H 116 Z"
+radius = 2
+color = "black"
+
+[[shape]]
+id = "leg-near-piece"
+in = "leg-near"
+like = "cut"
+d = "M 116 176 H 128 V 200 A 6 6 0 0 1 116 200 Z"
+radius = 2
+color = "steel"
+
+# ---- the body, and the near wing on it
+
+[[shape]]
+id = "body-piece"
+in = "body"
+like = "cut"
+d = "M 118 92 C 148 92 164 118 162 146 C 160 174 140 190 114 190 C 88 190 72 172 74 146 C 76 116 90 92 118 92 Z"
+color = "plate"
+
+[[shape]]
+id = "wing-piece"
+in = "wing"
+like = "cut"
+d = "M 120 102 C 106 116 96 128 92 138 C 86 154 80 172 79 187 C 88 186 96 184 102 179 C 114 170 124 160 130 149 C 136 138 140 130 138 124 C 136 112 128 100 120 102 Z"
+color = "navy"
+
+# ---- the head, turned to us: the tufts, the facial disc, the beak and the lit eyes
+
+[[shape]]
+id = "head-piece"
+in = "head"
+like = "cut"
+d = "M 78 62 C 78 46 82 36 88 24 L 103 37 C 112 35 124 35 133 37 L 148 24 C 154 36 158 46 158 62 C 158 86 140 102 118 102 C 96 102 78 86 78 62 Z"
+radius = 2
+color = "plate"
+
+[[shape]]
+id = "face"
+in = "head"
+like = "cut"
+d = "M 118 52 C 110 44 88 42 87 62 C 86 80 104 94 118 94 C 132 94 150 80 149 62 C 148 42 126 44 118 52 Z"
+color = "hood"
+
+[[shape]]
+id = "beak-lower"
+in = "mouth"
+like = "cut"
+d = "M 113 76 L 123 76 L 118 88 Z"
+radius = 1
+color = "brass"
+
+[[shape]]
+id = "beak"
+in = "head"
+like = "cut"
+d = "M 111 70 L 125 70 L 118 84 Z"
+radius = 1
+color = "brass"
+
+[[shape]]
+id = "eye-far-halo"
+in = "eyes"
+like = "halo"
+at = [-15, -58]
+size = 34
+
+[[shape]]
+id = "eye-far"
+in = "eyes"
+like = "lamp"
+at = [-15, -58]
+size = 18
+
+[[shape]]
+id = "eye-near-halo"
+in = "eyes"
+like = "halo"
+at = [11, -58]
+size = 34
+
+[[shape]]
+id = "eye-near"
+in = "eyes"
+like = "lamp"
+at = [11, -58]
+size = 18
+
+# ---- the smaller forms: the body, the wing, the head, the face and the lamps; the mark the body, the head, the
+# face and the lamps, larger
+
+[form.small]
+height = 240
+under = 80
+
+[[form.small.shape]]
+kind = "disc"
+shadow = false
+color = "plate"
+at = [-2, 40]
+size = 120
+
+[[form.small.shape]]
+kind = "rect"
+shadow = false
+radius = 18
+tilt = -60
+color = "navy"
+at = [-14, 52]
+size = [90, 36]
+
+[[form.small.shape]]
+kind = "disc"
+shadow = false
+color = "plate"
+at = [-2, -72]
+size = 84
+
+[[form.small.shape]]
+kind = "disc"
+shadow = false
+color = "hood"
+at = [-2, -72]
+size = 66
+
+[[form.small.shape]]
+like = "lamp"
+at = [-17, -72]
+size = 26
+
+[[form.small.shape]]
+like = "lamp"
+at = [13, -72]
+size = 26
+
+[form.mark]
+height = 240
+under = 32
+
+[[form.mark.shape]]
+kind = "disc"
+shadow = false
+color = "plate"
+at = [-2, 52]
+size = 120
+
+[[form.mark.shape]]
+kind = "disc"
+shadow = false
+color = "hood"
+at = [-2, -74]
+size = 96
+
+[[form.mark.shape]]
+like = "lamp"
+at = [-21, -74]
+size = 34
+
+[[form.mark.shape]]
+like = "lamp"
+at = [17, -74]
+size = 34

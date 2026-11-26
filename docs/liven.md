@@ -409,12 +409,12 @@ over a carried one.
 **Its cast.** A sprite's cast member is looked for in `props/` beside the scene,
 then in the `props/` of the folder the scene's style comes from, then in
 the cast the engine falls back to: `default`'s, then `tooled`'s, the first
-that has the name. Both carry the same 32 built-in members, so a scene in a
+that has the name. Both carry the same 36 built-in members, so a scene in a
 style with no cast of its own draws Default's, and a scene in `tooled`
 draws Tooled's from its own folder; a style folder's own member
 of a name is drawn in its place, and switching the scene's style switches
-the cast it draws from. `neomod/` has a cast of its own, thirty-five members:
-all 32 names, rigged as the 32 are, and three of its own (`chat`, `gear`,
+the cast it draws from. `neomod/` has a cast of its own, thirty-nine members:
+all 36 names, rigged as the 36 are, and three of its own (`chat`, `gear`,
 `rocket`), which a scene in `neomod` draws in place of the chain's of those
 names; it is not in the chain, so no other style draws them, and a scene in
 `neomod` draws none of the built-in names from the chain. The External Cast is not read by the engine: a member of
@@ -1485,7 +1485,7 @@ drawn as neither, one at each age (`kid`, `adult`, `relative`, the aunt's
 and uncle's age, `elder` and `neighbor`), each wearing
 one color through its clothes' param and taking its skin through a `skin`
 param, animals (`rooster`, `dog`, `cat`,
-`flamingo`), tech (`laptop`, `code`, `robot`, `chip`) and glyphs (`arrow`,
+`flamingo`, and the birds `crow`, `owl`, `hummingbird` and `duck`), tech (`laptop`, `code`, `robot`, `chip`) and glyphs (`arrow`,
 `check`, `cross`, `heart`, `face`, each taking its paint through a `paint`
 param). A scene uses one as it uses any cast member, `prop = "clock"`, with no
 file beside it; `liven check clock`, `still` and `render` draw one standing
@@ -1733,7 +1733,7 @@ the same member drawn in another manner:
 | Device | `base`, `keys`, `lid`, `case`, `back` | slot `screen` | `rest` (open), `closed` | `type` |
 | Container | `back`, `tab`, `flap` | slot `inside`, between the back and the flap | `rest` (shut), `open` | `take` |
 | Sign | `board`, `mark`, `stand` | slot `face`, on the board | `rest`, `lit` | `pulse`, `shake` |
-| Animal | `head`, `eyes`, `lids`, `mouth`, `ears`, `tail`, `wing`, `leg-near`, `leg-far` (two legs in profile), `leg-front-near`, `leg-front-far`, `leg-back-near`, `leg-back-far` (four), and a `shin-` for each leg (`shin-near`, `shin-front-near`) | — | `rest`, `alert` (head up, tail up) | `blink`, `nod`, `wag` (the tail), `flap` (the wing), `walk` |
+| Animal | `body` (holding every other part), `head`, `eyes`, `lids`, `mouth` (a bird's lower beak), `ears`, `tail`, `wing` (the near wing), `wing-far`, `leg-near`, `leg-far` (two legs in profile), `leg-front-near`, `leg-front-far`, `leg-back-near`, `leg-back-far` (four), and a `shin-` for each leg (`shin-near`, `shin-front-near`) | — | `rest`, `alert` (head up, tail up); a bird's `perch` (its `rest`) and `flight` | `blink`, `nod`, `wag` (the tail), `flap` (the wing), `walk`; a bird's `fly`, `take-off`, `land` and `sing` |
 
 A limb bends wherever a real one does, each part inside the one above it. A
 person's arm is `arm-left` at the shoulder, `forearm-left` at the elbow and
@@ -1743,6 +1743,23 @@ its `leg-` at the hip and its `shin-` at the joint mid-leg, which holds the
 paw or the toes. `walk` is one stride: each leg goes back planted, its foot
 kept level, and comes forward with its knee bent, the other leg half a stride
 behind. A person steps toward the right and an animal the way it faces.
+
+A bird flies, perches and sings. `body` holds every other part, so a gesture
+lifts the whole bird. It has two wings, `wing` the near one and `wing-far`
+behind the body, each one piece that turns at the shoulder, its outline folded
+along the back at `rest` and spread long and fingered in `flight`, the two
+drawn along one line from the shoulder so a go between them only lengthens and
+widens the wing as it turns. `perch` is the bird standing, its `rest` restated;
+`flight` lays the body along its line of travel and lifts it, spreads the
+wings back and up and tucks the legs under the tail. `fly` is one wingbeat,
+played in `flight` with `count`: the wings row from up to back and down, the
+far one a little behind, and the body rises on the downstroke. A bird gets
+from one to the other by a `[[go]]` to `flight` with `take-off` played as it
+starts, a crouch and a push and a first beat, and back by a go to `perch` with
+`land`, the wings thrown up to brake and the legs reaching forward. Its beak
+is two halves, the lower its `mouth`, hinged at the gape, so a pose or a
+gesture opens it to speech, and `sing` lifts the head and opens the beak in the
+bird's own call.
 
 `rest` is every member's picture as written. A member need not have every
 part of its kind's list, but a part it has takes its name from the list; a
@@ -1811,12 +1828,16 @@ names beside `rest`. Every member's `label` is its file's name.
 | `neighbor` | Person | as `boy` | — | `wave`, `hips` | `blink`, `nod`, `wave`, `walk` | `overalls`, `skin` |
 | `robot` | Person | as `boy`, *`antenna`* | — | `wave` | `blink`, `nod`, `wave`, `walk` | — |
 | `face` | Person | `head`, `eyes` | — | — | `blink`, `nod` | `paint` |
-| `flamingo` | Animal | `head`, `eyes`, `wing`, `leg-near`, `shin-near`, `leg-far`, `shin-far` | — | `alert` | `blink`, `nod`, `flap`, `walk` | — |
-| `rooster` | Animal | `head`, `eyes`, `wing`, `tail`, `leg-near`, `shin-near`, `leg-far`, `shin-far` | — | `alert` | `blink`, `nod`, `flap`, `walk` | — |
+| `flamingo` | Animal | `body`, `head`, `eyes`, `mouth`, `wing`, `wing-far`, `leg-near`, `shin-near`, `leg-far`, `shin-far` | — | `alert`, `perch`, `flight` | `blink`, `nod`, `flap`, `walk`, `fly`, `take-off`, `land`, `sing` | — |
+| `rooster` | Animal | `body`, `head`, `eyes`, `mouth`, `tail`, `wing`, `wing-far`, `leg-near`, `shin-near`, `leg-far`, `shin-far` | — | `alert`, `perch`, `flight` | `blink`, `nod`, `flap`, `walk`, `fly`, `take-off`, `land`, `sing` | — |
 | `dog` | Animal | `head`, `eyes`, `ears`, `tail`, `leg-front-near`, `shin-front-near`, `leg-front-far`, `shin-front-far`, `leg-back-near`, `shin-back-near`, `leg-back-far`, `shin-back-far` | — | `alert` | `blink`, `nod`, `wag`, `walk` | — |
 | `cat` | Animal | `head`, `eyes`, `tail` | — | `alert` | `blink`, `nod`, `wag` | — |
+| `crow` | Animal | `body`, `head`, `eyes`, `mouth`, `tail`, `wing`, `wing-far`, `leg-near`, `shin-near`, `leg-far`, `shin-far` | — | `alert`, `perch`, `flight` | `blink`, `nod`, `flap`, `walk`, `fly`, `take-off`, `land`, `sing` | — |
+| `owl` | Animal | `body`, `head`, `eyes`, `mouth`, `tail`, `wing`, `wing-far`, `leg-near`, `shin-near`, `leg-far`, `shin-far` | — | `alert`, `perch`, `flight` | `blink`, `nod`, `flap`, `walk`, `fly`, `take-off`, `land`, `sing` | — |
+| `hummingbird` | Animal | `body`, `head`, `eyes`, `mouth`, `tail`, `wing`, `wing-far`, `leg-near`, `shin-near`, `leg-far`, `shin-far` | — | `alert`, `perch`, `flight` | `blink`, `nod`, `flap`, `walk`, `fly`, `take-off`, `land`, `sing` | — |
+| `duck` | Animal | `body`, `head`, `eyes`, `mouth`, `tail`, `wing`, `wing-far`, `leg-near`, `shin-near`, `leg-far`, `shin-far` | — | `alert`, `perch`, `flight` | `blink`, `nod`, `flap`, `walk`, `swim`, `fly`, `take-off`, `land`, `sing` | — |
 
-The rigs hold in `neomod` too, for all 32 names, so a scene that rigs a
+The rigs hold in `neomod` too, for every built-in name, so a scene that rigs a
 member plays the same in all three styles.
 
 A person's `skin` param names the role its face, ears, neck, hands and any bare

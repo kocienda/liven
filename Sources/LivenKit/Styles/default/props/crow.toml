@@ -1,0 +1,323 @@
+about = "a crow in the Default manner: in profile, a graphite body, a blue-dark near wing, a steel beak and legs; it perches, takes off, flies, lands and sings"
+category = "animals"
+label = "crow"
+height = 240
+lines = "scale"
+
+# The crow in Default: a true silhouette in profile, facing right. A graphite body cut as an egg tipped up toward
+# the head, a graphite head and neck, a long steel beak, a graphite tail fanned down behind, steel legs with toes,
+# and the near wing in blue-dark, the one signal color, the crow's sheen. The far wing is steel, drawn behind the
+# body, so it is told from the body and from the near wing wherever it is. The face is plain but present: a paper
+# eye on the graphite head.
+#
+# Every number is in the prop's own 240 × 240 box centered on the origin. `body` holds every other part, so a
+# gesture can lift the whole bird. A part stands at its joint: the tail at its root under the rump, the legs at
+# the hips, both wings at the shoulder, the head at the neck's foot, the eyes on the head, the lower half of the
+# beak (`mouth`) at the gape, so it opens and the upper half stays. The far wing, the tail,
+# the legs and the neck are drawn behind the body. A wing is one piece that turns at the shoulder: folded along the
+# back in `rest`, spread long and broad in `flight`, its outline morphing between the two, written along the same
+# line so the blend only lengthens and widens it as the shoulder turns.
+#
+# `rest` is the perch. `flight` lays the body level, lifts it, spreads both wings back and up, tucks the legs back
+# under the tail and turns the head to look ahead. `fly` is one wingbeat, played in `flight`: both wings row from
+# straight up to back and down, the far one a little behind, and the body rises on the downstroke. `take-off` is a
+# crouch and a push, played as a go to `flight` starts; `land` is the wings thrown up to brake and the legs reaching
+# forward, played as a go back to `rest` starts. `sing` is a crow's caw: the head lifts and the beak opens three
+# times, wide, short, wide.
+
+[template.cut]
+kind = "path"
+shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+# ---- the parts
+
+[group.body]
+joint = [-2, 6]
+
+[group.wing-far]
+joint = [26, -20]
+in = "body"
+
+[group.tail]
+joint = [-32, 28]
+in = "body"
+
+[group.leg-far]
+joint = [-16, 36]
+in = "body"
+
+[group.shin-far]           # the joint mid-leg, which bends the toes forward
+joint = [-16, 72]
+in = "leg-far"
+
+[group.leg-near]
+joint = [-4, 38]
+in = "body"
+
+[group.shin-near]
+joint = [-4, 72]
+in = "leg-near"
+
+[group.head]
+joint = [30, -16]
+in = "body"
+
+[group.eyes]
+joint = [58, -48]
+in = "head"
+
+[group.mouth]              # the lower half of the beak, hinged at the gape
+joint = [72, -40]
+in = "head"
+
+[group.wing]
+joint = [30, -14]
+in = "body"
+
+# ---- poses
+
+[pose.alert]
+head = { tilt = -10 }
+tail = { tilt = 10 }
+
+[pose.perch]               # the perch is the crow as written
+body = { tilt = 0 }
+
+[pose.flight]              # body level and lifted, wings spread back and up, legs tucked under the tail
+order = ["body", "wing", "wing-far", "wing-piece", "wing-far-piece"]
+body = { at = [-2, -14], tilt = 24 }
+head = { tilt = -18 }
+tail = { tilt = 15 }
+wing = { tilt = 30 }
+wing-far = { tilt = 34 }
+leg-near = { tilt = 58 }
+shin-near = { tilt = 70 }
+leg-far = { tilt = 62 }
+shin-far = { tilt = 70 }
+wing-piece = { d = "M 141 98 C 102 103 52 128 21 155 L 6 173 L 19 175 L 17 187 L 32 186 L 34 196 L 50 189 C 81 178 125 151 150 127 C 162 115 154 97 141 98 Z" }
+wing-far-piece = { d = "M 137 92 C 98 97 48 122 17 149 L 2 167 L 15 169 L 13 181 L 28 180 L 30 190 L 46 183 C 77 172 121 145 146 121 C 158 109 150 91 137 92 Z" }
+
+# ---- gestures
+
+[gesture.blink]
+eyes = { at = 0, dur = 0.16, fade = 1 }
+
+[gesture.nod]
+head = { at = 0, dur = 0.7, tilt = 8, wave = "swing", count = 2 }
+
+[gesture.sing]             # three calls with the head lifted: the beak wide, short, wide
+span = 1.0
+head = { at = 0, dur = 1.0, tilt = -10 }
+mouth = [{ at = 0.1, dur = 0.25, tilt = 24 }, { at = 0.4, dur = 0.18, tilt = 16 }, { at = 0.62, dur = 0.28, tilt = 26 }]
+
+[gesture.flap]
+wing = { at = 0, dur = 1.2, tilt = -20, wave = "swing", count = 3 }
+
+[gesture.walk]             # one stride toward the right, two steps: each leg goes back planted and comes forward
+span = 0.8                 # with its joint bent, the toes ahead; the far leg runs half a stride behind
+leg-near = { at = 0, dur = 0.8, tilt = 16, wave = "swing" }
+shin-near = { at = 0.2, dur = 0.4, tilt = -34 }
+leg-far = { at = 0.4, dur = 0.8, tilt = 16, wave = "swing" }
+shin-far = { at = 0.6, dur = 0.4, tilt = -34 }
+
+[gesture.fly]              # one deep, slow beat in `flight`: up first, then rowing back and down; the far wing a
+span = 0.6                 # little behind; the body rises on the downstroke
+wing = { at = 0, dur = 0.6, tilt = 60, wave = "swing" }
+wing-far = { at = 0.03, dur = 0.6, tilt = 56, wave = "swing" }
+body = { at = 0.15, dur = 0.3, by = [0, -8] }
+
+[gesture.take-off]         # a crouch, then a push off the legs with a first hard downstroke
+span = 0.6
+body = [{ at = 0, dur = 0.25, by = [0, 8] }, { at = 0.2, dur = 0.4, by = [0, -16] }]
+shin-near = { at = 0, dur = 0.3, tilt = -20 }
+shin-far = { at = 0, dur = 0.3, tilt = -20 }
+wing = { at = 0.1, dur = 0.5, tilt = 50, wave = "swing" }
+wing-far = { at = 0.12, dur = 0.48, tilt = 46, wave = "swing" }
+
+[gesture.land]             # the wings thrown up to brake, the legs reaching forward, a settle on touching down
+span = 0.6
+wing = { at = 0, dur = 0.5, tilt = 36 }
+wing-far = { at = 0.03, dur = 0.5, tilt = 32 }
+leg-near = { at = 0, dur = 0.45, tilt = -40 }
+leg-far = { at = 0.03, dur = 0.45, tilt = -36 }
+body = { at = 0.4, dur = 0.2, by = [0, 6] }
+
+# ---- the far wing, behind everything
+
+[[shape]]
+id = "wing-far-piece"
+in = "wing-far"
+like = "cut"
+d = "M 139 95 C 108 106 72 131 51 152 C 51 155 52 157 56 156 C 91 145 124 134 146 121 C 160 113 154 93 139 95 Z"
+color = "steel"
+
+# ---- the tail: a long wedge fanned down and back from under the rump
+
+[[shape]]
+id = "tail-piece"
+in = "tail"
+like = "cut"
+d = "M 80 136 L 24 188 C 20 196 28 206 38 202 L 104 158 Z"
+radius = 3
+color = "graphite"
+
+# ---- the legs, behind the body: the leg down to its joint, and the shank below it with its toes, the two
+# ending in the same round at the joint
+
+[[shape]]
+id = "shin-far-piece"
+in = "shin-far"
+like = "cut"
+d = "M 100 192 A 4 4 0 0 1 108 192 V 222 H 120 V 228 H 88 V 222 H 100 Z"
+radius = 2
+color = "graphite"
+
+[[shape]]
+id = "leg-far-piece"
+in = "leg-far"
+like = "cut"
+d = "M 100 150 H 108 V 192 A 4 4 0 0 1 100 192 Z"
+radius = 2
+color = "graphite"
+
+[[shape]]
+id = "shin-near-piece"
+in = "shin-near"
+like = "cut"
+d = "M 112 192 A 4 4 0 0 1 120 192 V 222 H 132 V 228 H 100 V 222 H 112 Z"
+radius = 2
+color = "steel"
+
+[[shape]]
+id = "leg-near-piece"
+in = "leg-near"
+like = "cut"
+d = "M 112 150 H 120 V 192 A 4 4 0 0 1 112 192 Z"
+radius = 2
+color = "steel"
+
+# ---- the neck and head, with the beak and the eye
+
+[[shape]]
+id = "neck"
+in = "head"
+like = "cut"
+d = "M 146 110 C 142 86 150 60 172 56 C 190 53 198 66 197 80 C 196 94 186 104 176 114 Z"
+color = "graphite"
+
+[[shape]]
+id = "beak"
+in = "head"
+like = "cut"
+d = "M 192 68 C 204 68 216 73 228 81 L 192 80 Z"
+radius = 1
+color = "steel"
+
+[[shape]]
+id = "beak-lower"
+in = "mouth"
+like = "cut"
+d = "M 192 80 L 226 81 C 214 86 204 88 192 88 Z"
+radius = 1
+color = "steel"
+
+[[shape]]
+id = "eye"
+in = "eyes"
+kind = "disc"
+shadow = false
+color = "paper"
+at = [58, -48]
+size = 10
+
+# ---- the body, and the near wing on it
+
+[[shape]]
+id = "body-piece"
+in = "body"
+like = "cut"
+d = "M 66 152 C 62 128 92 98 132 90 C 160 84 178 98 176 118 C 174 140 150 158 118 164 C 92 169 70 168 66 152 Z"
+color = "graphite"
+
+[[shape]]
+id = "wing-piece"
+in = "wing"
+like = "cut"
+d = "M 143 101 C 112 112 76 137 55 158 C 55 161 56 163 60 162 C 95 151 128 140 150 127 C 164 119 158 99 143 101 Z"
+color = "blue-dark"
+
+# ---- the smaller forms: the tail, the body, the head, the beak and the blue-dark wing, parted by 12; the mark the
+# body, the head and the beak
+
+[form.small]
+height = 240
+under = 80
+
+[[form.small.shape]]
+kind = "rect"
+shadow = false
+radius = 16
+tilt = 40
+color = "graphite"
+at = [-78, 54]
+size = [32, 90]
+
+[[form.small.shape]]
+kind = "disc"
+shadow = false
+color = "graphite"
+at = [-4, 20]
+size = 124
+
+[[form.small.shape]]
+kind = "rect"
+shadow = false
+radius = 14
+tilt = 30
+color = "blue-dark"
+at = [-14, 26]
+size = [100, 40]
+
+[[form.small.shape]]
+kind = "disc"
+shadow = false
+color = "graphite"
+at = [62, -62]
+size = 56
+
+[[form.small.shape]]
+kind = "rect"
+shadow = false
+radius = 6
+color = "steel"
+at = [102, -60]
+size = [40, 18]
+
+[form.mark]
+height = 240
+under = 32
+
+[[form.mark.shape]]
+kind = "disc"
+shadow = false
+color = "graphite"
+at = [-12, 30]
+size = 150
+
+[[form.mark.shape]]
+kind = "disc"
+shadow = false
+color = "graphite"
+at = [70, -68]
+size = 64
+
+[[form.mark.shape]]
+kind = "rect"
+shadow = false
+radius = 9
+color = "steel"
+at = [118, -66]
+size = [44, 20]

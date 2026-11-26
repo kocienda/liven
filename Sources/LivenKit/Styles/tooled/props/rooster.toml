@@ -1,4 +1,4 @@
-about = "a rooster in the Tooled manner, standing in profile, facing right: bare hide, a barn comb and wattle, a sun beak, a walnut wing, a tail of cobalt and barn feathers, and a deadpan face; rigged to stand tall, blink, nod, flap and walk"
+about = "a rooster in the Tooled manner, standing in profile, facing right: bare hide, a barn comb and wattle, a sun beak, a walnut wing, a tail of cobalt and barn feathers, and a deadpan face; rigged to stand tall, take off, fly, land, crow, blink, nod, flap and walk"
 category = "animals"
 label = "rooster"
 height = 412               # its own px that stand for the 240 px box every cast shares
@@ -44,13 +44,32 @@ cap = "round"
 # ---- the rig: the tail and the wing turn at their roots, each leg at its top under the body, the head at the
 # neck. Each leg is a thigh from its hip, at (-18, 90) and (22, 88), and a shin with the foot from the joint
 # mid-leg, at (-18, 118) and (22, 118), which bends backward as a bird's does: the foot comes forward and up.
-# `walk` steps toward the right, the way it faces: a leg swings back planted and comes forward with the joint bent
+# `walk` steps toward the right, the way it faces: a leg swings back planted and comes forward with the joint bent,
+# the far leg half a stride behind.
+#
+# `body` holds every other part, so a gesture lifts the whole bird. The beak is two halves: the upper in `head`, the
+# lower the part `mouth`, hinged at the gape, so `sing` opens it. A wing is one piece that turns at the shoulder:
+# folded on the side in `rest`, spread broad and short in `flight`, its outline morphing between the two along the
+# one line it is written on; the far wing is coal, drawn behind the body and hidden by it at rest. A rooster flies
+# only a little way: `flight` lifts the body and tips it forward, stretches the neck, fans both wings up and back
+# and trails the legs, and `fly` is one hard, fast beat in it. `take-off` is a crouch and a jump with two beats,
+# played as a go to `flight` starts; `land` is the wings thrown up and the feet reaching forward, played as a go back
+# to `rest` starts. `sing` is a crow: the head thrown back and up, the beak opened wide and held, then shut.
+
+[group.body]
+joint = [0, 15]
+
+[group.wing-far]
+joint = [44, 24]
+in = "body"
 
 [group.tail]
 joint = [-70, 25]
+in = "body"
 
 [group.leg-far]
 joint = [-18, 90]
+in = "body"
 
 [group.shin-far]           # the joint mid-leg; the shin holds the foot
 joint = [-18, 118]
@@ -58,6 +77,7 @@ in = "leg-far"
 
 [group.leg-near]
 joint = [22, 88]
+in = "body"
 
 [group.shin-near]
 joint = [22, 118]
@@ -65,17 +85,40 @@ in = "leg-near"
 
 [group.wing]
 joint = [50, 30]
+in = "body"
 
 [group.head]               # the neck, under the hackle
 joint = [70, -50]
+in = "body"
 
 [group.eyes]
 joint = [78, -92]
 in = "head"
 
+[group.mouth]              # the lower half of the beak, hinged at the gape
+joint = [98, -82]
+in = "head"
+
 [pose.alert]               # head up, tail up
 head = { tilt = -10 }
 tail = { tilt = 10 }
+
+[pose.perch]               # the perch, standing, is the rooster as written
+body = { tilt = 0 }
+
+[pose.flight]              # the body lifted and tipped forward, the neck stretched, the wings fanned up and back, the
+order = ["body", "wing", "wing-far", "wing-piece", "wing-far-piece"]   # legs trailed
+body = { at = [0, 5], tilt = -8 }
+head = { tilt = 18 }
+tail = { tilt = -8 }
+wing = { at = [20, 4], tilt = 44 }      # the shoulders moved back onto the back, so a raised wing clears the neck
+wing-far = { at = [14, -2], tilt = 50 }
+leg-near = { tilt = 56 }
+shin-near = { tilt = 40 }
+leg-far = { tilt = 60 }
+shin-far = { tilt = 40 }
+wing-piece = { d = "M 78 210 C 130 180 236 200 252 236 C 228 280 144 286 78 210 Z" }
+wing-far-piece = { d = "M 72 204 C 124 174 230 194 246 230 C 222 274 138 280 72 204 Z" }
 
 [gesture.blink]
 eyes = { at = 0, dur = 0.16, fade = 1 }
@@ -86,12 +129,49 @@ head = { at = 0, dur = 0.7, tilt = 8, wave = "swing", count = 2 }
 [gesture.flap]
 wing = { at = 0, dur = 1.2, tilt = -20, wave = "swing", count = 3 }
 
+[gesture.sing]             # a crow: the head thrown back and up, the beak opened wide and held, then shut
+span = 1.6
+head = { at = 0, dur = 1.6, tilt = -22 }
+mouth = { at = 0.25, dur = 1.1, tilt = 26 }
+
 [gesture.walk]             # one stride toward the right, two steps: each leg goes back planted and comes forward
 span = 0.8                 # with its joint bent, the foot forward and up; the far leg runs half a stride behind
 leg-near = { at = 0, dur = 0.8, tilt = 16, wave = "swing" }
 shin-near = { at = 0.2, dur = 0.4, tilt = -34 }
 leg-far = { at = 0.4, dur = 0.8, tilt = 16, wave = "swing" }
 shin-far = { at = 0.6, dur = 0.4, tilt = -34 }
+
+[gesture.fly]              # one hard, fast beat in `flight`: the wings swing up and down, the far wing a frame
+span = 0.36                # behind; the body rises a little on the downstroke
+wing = { at = 0, dur = 0.36, tilt = 52, wave = "swing" }
+wing-far = { at = 0.03, dur = 0.36, tilt = 48, wave = "swing" }
+body = { at = 0.1, dur = 0.18, by = [0, -8] }
+
+[gesture.take-off]         # a crouch and a jump, with two hard beats
+span = 0.7
+body = [{ at = 0, dur = 0.25, by = [0, 14] }, { at = 0.2, dur = 0.5, by = [0, -38] }]
+shin-near = { at = 0, dur = 0.3, tilt = -26 }
+shin-far = { at = 0, dur = 0.3, tilt = -26 }
+wing = { at = 0.12, dur = 0.3, tilt = 52, wave = "swing", count = 2 }
+wing-far = { at = 0.15, dur = 0.3, tilt = 48, wave = "swing", count = 2 }
+
+[gesture.land]             # the wings thrown up, the feet reaching forward, a settle on touching down
+span = 0.6
+wing = { at = 0, dur = 0.5, tilt = 36 }
+wing-far = { at = 0.03, dur = 0.5, tilt = 32 }
+leg-near = { at = 0, dur = 0.45, tilt = -40 }
+leg-far = { at = 0.03, dur = 0.45, tilt = -36 }
+body = { at = 0.4, dur = 0.2, by = [0, 10] }
+
+# ---- the far wing, coal, behind everything
+
+[[shape]]
+id = "wing-far-piece"
+like = "cut"
+in = "wing-far"
+d = "M 140 220 C 170 192 234 198 246 230 C 226 266 172 272 140 220 Z"
+color = "coal"
+stroke_width = 5
 
 # ---- tail: three feathers, painted, each with its light edge and a rib in cream
 
@@ -206,7 +286,16 @@ edge = true
 [[shape]]
 like = "cut"
 in = "head"
-d = "M 298 102 L 340 118 L 298 134 Z"
+id = "beak"
+d = "M 298 102 L 340 118 L 298 118 Z"
+color = "sun"
+edge = true
+
+[[shape]]
+like = "cut"
+id = "beak-lower"
+in = "mouth"
+d = "M 298 118 L 340 118 L 298 134 Z"
 color = "sun"
 edge = true
 
@@ -214,6 +303,8 @@ edge = true
 
 [[shape]]
 like = "cut"
+id = "body-piece"
+in = "body"
 d = "M 242 140 C 250 128 296 128 303 138 C 303 160 300 170 304 190 C 312 250 270 300 200 300 C 140 300 100 260 96 210 C 130 215 190 200 215 170 C 230 154 238 148 242 140 Z"
 color = "hide"
 edge = true
@@ -234,6 +325,7 @@ stroke_width = 5
 
 [[shape]]
 like = "cut"
+id = "wing-piece"
 in = "wing"
 d = "M 146 226 C 176 198 240 204 252 236 C 232 272 178 278 146 226 Z"
 color = "walnut"
@@ -248,7 +340,7 @@ at = ["= -24 + i * 15", "= 38 + (rand(i, 5) - 0.5) * 4"]
 tilt = "= 24 + (rand(i, 6) - 0.5) * 16"
 size = [4, 16]
 
-# ---- the face: a dot eye under its lid, a nostril, the beak's line
+# ---- the face: a dot eye under its lid and a nostril; the beak's line is the cut between its halves
 
 [[shape]]
 kind = "disc"
@@ -271,16 +363,11 @@ color = "line"
 at = [112, -89]
 size = 4
 
-[[shape]]
-id = "mouth"
-like = "fine"
-in = "head"
-d = "M 303 117 L 336 118"
-
 # ---- hackle: two rows struck down the neck
 
 [[shape]]
 like = "mark"
+in = "body"
 each = 6
 at = ["= 44 + i * 9", "= -36 + i * 2 + (rand(i, 1) - 0.5) * 5"]
 tilt = "= 14 + (rand(i, 2) - 0.5) * 18"
@@ -288,6 +375,7 @@ size = [4, 18]
 
 [[shape]]
 like = "mark"
+in = "body"
 each = 5
 at = ["= 36 + i * 11", "= -6 + i * 2 + (rand(i, 3) - 0.5) * 5"]
 tilt = "= 18 + (rand(i, 4) - 0.5) * 18"

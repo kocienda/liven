@@ -1,0 +1,418 @@
+about = "a crow in the Tooled manner, perched in profile, facing right: a coal body, a cobalt near wing struck with cream feathers, a bare beak and legs, and a deadpan face; rigged to perch, take off, fly, land, sing, blink, nod, flap and walk"
+category = "animals"
+label = "crow"
+height = 412               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
+
+[params]
+
+# The crow in Tooled: a silhouette in profile, facing right, drawn on the Default crow's lines at the rooster's
+# scale. A coal body tipped up toward the head, a coal head and neck, a coal tail fanned down behind, a coal far wing
+# behind the body, and the near wing in cobalt, the crow's sheen, with a row of cream feathers struck on it. Its
+# bare part is its beak and legs, in hide. The face is deadpan: a cream dot eye under its cream lid, scratched as a
+# line on coal is, and a nostril at the beak's base.
+#
+# `body` holds every other part, so a gesture lifts the whole bird. The beak is two halves: the upper in `head`,
+# the lower the part `mouth`, hinged at the gape, so `sing` opens it. A wing is one piece that turns at the
+# shoulder, folded along the back in `rest` and spread long and fingered in `flight`, its outline morphing between
+# the two along one line, so the blend only lengthens and widens it as the shoulder turns. `perch` is the crow as
+# written; `flight` lays the body level and lifts it, spreads both wings back and up, tucks the legs back under the
+# tail and turns the head to look ahead. `fly` is one deep, slow beat played in `flight`; `take-off` a crouch, a
+# push and a first beat up and then down; `land` the wings thrown up to brake and the legs reaching forward.
+
+[template.cut]             # an outline or a part: `color` paints it, "hide" leaves it bare
+kind = "path"
+box = [400, 400]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [400, 400]
+
+[template.fine]            # detail inside an outline, and the face's lines
+kind = "path"
+box = [400, 400]
+stroke = "line"
+stroke_width = "detail"
+at = [0, 0]
+size = [400, 400]
+
+[template.mark]            # a struck feather, left out when it is drawn small
+kind = "rect"
+radius = 2
+color = "cream"
+shed_below = 120
+
+[template.shank-cut]       # a leg's half, a tube in two shapes so the joint shows no line at rest: the cut line of
+kind = "line"              # the thigh and of the shin first, round at both ends,
+stroke = "line"
+stroke_width = 15
+cap = "round"
+
+[template.shank]           # then the bare hide down the middle of each, over both cut lines
+kind = "line"
+stroke = "hide"
+stroke_width = 6
+cap = "round"
+
+# ---- the rig
+
+[group.body]
+joint = [-3.3, 10]
+
+[group.wing-far]
+joint = [43.3, -33.3]
+in = "body"
+
+[group.tail]
+joint = [-53.3, 46.7]
+in = "body"
+
+[group.leg-far]
+joint = [-26.7, 60]
+in = "body"
+
+[group.shin-far]           # the joint mid-leg; the shin holds the toes
+joint = [-26.7, 120]
+in = "leg-far"
+
+[group.leg-near]
+joint = [-6.7, 63.3]
+in = "body"
+
+[group.shin-near]
+joint = [-6.7, 120]
+in = "leg-near"
+
+[group.head]
+joint = [50, -26.7]
+in = "body"
+
+[group.eyes]
+joint = [96.7, -80]
+in = "head"
+
+[group.mouth]              # the lower half of the beak, hinged at the gape
+joint = [120, -66.7]
+in = "head"
+
+[group.wing]
+joint = [50, -23.3]
+in = "body"
+
+[pose.alert]               # head up, tail up
+head = { tilt = -10 }
+tail = { tilt = 10 }
+
+[pose.perch]               # the perch is the crow as written
+body = { tilt = 0 }
+
+[pose.flight]              # body level and lifted, wings spread back and up, legs tucked under the tail
+order = ["body", "wing", "wing-far", "wing-piece", "wing-far-piece"]
+body = { at = [-3.3, -23.3], tilt = 24 }
+head = { tilt = -18 }
+tail = { tilt = 15 }
+wing = { tilt = 30 }
+wing-far = { tilt = 34 }
+leg-near = { tilt = 58 }
+shin-near = { tilt = 70 }
+leg-far = { tilt = 62 }
+shin-far = { tilt = 70 }
+wing-piece = { d = "M 235 163.3 C 170 171.7 86.7 213.3 35 258.3 L 10 288.3 L 31.7 291.7 L 28.3 311.7 L 53.3 310 L 56.7 326.7 L 83.3 315 C 135 296.7 208.3 251.7 250 211.7 C 270 191.7 256.7 161.7 235 163.3 Z" }
+wing-far-piece = { d = "M 228.3 153.3 C 163.3 161.7 80 203.3 28.3 248.3 L 3.3 278.3 L 25 281.7 L 21.7 301.7 L 46.7 300 L 50 316.7 L 76.7 305 C 128.3 286.7 201.7 241.7 243.3 201.7 C 263.3 181.7 250 151.7 228.3 153.3 Z" }
+
+[gesture.blink]
+eyes = { at = 0, dur = 0.16, fade = 1 }
+
+[gesture.nod]
+head = { at = 0, dur = 0.7, tilt = 8, wave = "swing", count = 2 }
+
+[gesture.sing]             # a caw, three calls with the head lifted: the beak wide, short, wide
+span = 1.0
+head = { at = 0, dur = 1.0, tilt = -10 }
+mouth = [{ at = 0.1, dur = 0.25, tilt = 24 }, { at = 0.4, dur = 0.18, tilt = 16 }, { at = 0.62, dur = 0.28, tilt = 26 }]
+
+[gesture.flap]
+wing = { at = 0, dur = 1.2, tilt = -20, wave = "swing", count = 3 }
+
+[gesture.walk]             # one stride toward the right, two steps: each leg goes back planted and comes forward
+span = 0.8                 # with its joint bent, the toes ahead; the far leg runs half a stride behind
+leg-near = { at = 0, dur = 0.8, tilt = 16, wave = "swing" }
+shin-near = { at = 0.2, dur = 0.4, tilt = -34 }
+leg-far = { at = 0.4, dur = 0.8, tilt = 16, wave = "swing" }
+shin-far = { at = 0.6, dur = 0.4, tilt = -34 }
+
+[gesture.fly]              # one deep, slow beat in `flight`: up first, then rowing back and down; the far wing a
+span = 0.6                 # little behind; the body rises on the downstroke
+wing = { at = 0, dur = 0.6, tilt = 60, wave = "swing" }
+wing-far = { at = 0.03, dur = 0.6, tilt = 56, wave = "swing" }
+body = { at = 0.15, dur = 0.3, by = [0, -13] }
+
+[gesture.take-off]         # a crouch, then a push off the legs with a first beat up and then down
+span = 0.6
+body = [{ at = 0, dur = 0.25, by = [0, 13] }, { at = 0.2, dur = 0.4, by = [0, -27] }]
+shin-near = { at = 0, dur = 0.3, tilt = -20 }
+shin-far = { at = 0, dur = 0.3, tilt = -20 }
+wing = { at = 0.1, dur = 0.5, tilt = 50, wave = "swing" }
+wing-far = { at = 0.12, dur = 0.48, tilt = 46, wave = "swing" }
+
+[gesture.land]             # the wings thrown up to brake, the legs reaching forward, a settle on touching down
+span = 0.6
+wing = { at = 0, dur = 0.5, tilt = 36 }
+wing-far = { at = 0.03, dur = 0.5, tilt = 32 }
+leg-near = { at = 0, dur = 0.45, tilt = -40 }
+leg-far = { at = 0.03, dur = 0.45, tilt = -36 }
+body = { at = 0.4, dur = 0.2, by = [0, 10] }
+
+# ---- the far wing, behind everything
+
+[[shape]]
+id = "wing-far-piece"
+like = "cut"
+in = "wing-far"
+d = "M 231.7 158.3 C 180 176.7 120 218.3 85 253.3 C 85 258.3 86.7 261.7 93.3 260 C 151.7 241.7 206.7 223.3 243.3 201.7 C 266.7 188.3 256.7 155 231.7 158.3 Z"
+color = "coal"
+edge = true
+
+# ---- the tail, a long wedge fanned down and back from under the rump
+
+[[shape]]
+id = "tail-piece"
+like = "cut"
+in = "tail"
+d = "M 133.3 226.7 L 40 313.3 C 33.3 326.7 46.7 343.3 63.3 336.7 L 173.3 263.3 Z"
+color = "coal"
+edge = true
+
+# ---- legs and toes, their tops under the body: each thigh starts at its hip, so a swing opens no gap; each shin's
+# round end overlaps its thigh's at the joint, the two cut lines under the two paints so the leg is one tube however
+# it bends, and the toes cover the shin's round end
+
+[[shape]]
+like = "shank-cut"
+in = "shin-far"
+from = [-26.7, 120]
+to = [-26.7, 166]
+
+[[shape]]
+like = "shank-cut"
+in = "leg-far"
+from = [-26.7, 50]
+to = [-26.7, 120]
+
+[[shape]]
+like = "shank"
+id = "thigh-far"
+in = "leg-far"
+from = [-26.7, 50]
+to = [-26.7, 120]
+
+[[shape]]
+like = "shank"
+id = "shank-far"
+in = "shin-far"
+from = [-26.7, 120]
+to = [-26.7, 166]
+
+[[shape]]
+like = "cut"
+id = "toes-far"
+in = "shin-far"
+d = "M 158 364 H 202 L 206 376 H 146 Z"
+color = "hide"
+stroke_width = 5
+
+[[shape]]
+like = "shank-cut"
+in = "shin-near"
+from = [-6.7, 120]
+to = [-6.7, 166]
+
+[[shape]]
+like = "shank-cut"
+in = "leg-near"
+from = [-6.7, 52]
+to = [-6.7, 120]
+
+[[shape]]
+like = "shank"
+id = "thigh-near"
+in = "leg-near"
+from = [-6.7, 52]
+to = [-6.7, 120]
+
+[[shape]]
+like = "shank"
+id = "shank-near"
+in = "shin-near"
+from = [-6.7, 120]
+to = [-6.7, 166]
+
+[[shape]]
+like = "cut"
+id = "toes-near"
+in = "shin-near"
+d = "M 178 364 H 222 L 226 376 H 166 Z"
+color = "hide"
+stroke_width = 5
+
+# ---- the neck and head, the beak's two halves, bare
+
+[[shape]]
+id = "neck"
+like = "cut"
+in = "head"
+d = "M 243.3 183.3 C 236.7 143.3 250 100 286.7 93.3 C 316.7 88.3 330 110 328.3 133.3 C 326.7 156.7 310 173.3 293.3 190 Z"
+color = "coal"
+edge = true
+
+[[shape]]
+id = "beak"
+like = "cut"
+in = "head"
+d = "M 320 113.3 C 340 113.3 360 121.7 380 135 L 320 133.3 Z"
+color = "hide"
+stroke_width = 5
+edge = true
+
+[[shape]]
+id = "beak-lower"
+like = "cut"
+in = "mouth"
+d = "M 320 133.3 L 376.7 135 C 356.7 143.3 340 146.7 320 146.7 Z"
+color = "hide"
+stroke_width = 5
+
+# ---- the body, then the face on the head and the near wing on the body
+
+[[shape]]
+id = "body-piece"
+like = "cut"
+in = "body"
+d = "M 110 253.3 C 103.3 213.3 153.3 163.3 220 150 C 266.7 140 296.7 163.3 293.3 196.7 C 290 233.3 250 263.3 196.7 273.3 C 153.3 281.7 116.7 280 110 253.3 Z"
+color = "coal"
+edge = true
+
+[[shape]]
+kind = "disc"
+in = "eyes"
+color = "cream"
+at = [96.7, -80]
+size = 12
+
+[[shape]]
+id = "lids"
+like = "fine"
+in = "head"
+stroke = "cream"
+stroke_width = 3
+d = "M 287 110 H 306"
+
+[[shape]]
+kind = "disc"
+in = "head"
+color = "line"
+at = [128, -75]
+size = 4
+
+[[shape]]
+id = "wing-piece"
+like = "cut"
+in = "wing"
+d = "M 238.3 168.3 C 186.7 186.7 126.7 228.3 91.7 263.3 C 91.7 268.3 93.3 271.7 100 270 C 158.3 251.7 213.3 233.3 250 211.7 C 273.3 198.3 263.3 165 238.3 168.3 Z"
+color = "cobalt"
+edge = true
+
+[[shape]]                  # the wing's feathers, in cream on the cobalt, laid along it from the shoulder
+like = "mark"
+in = "wing"
+each = 4
+at = ["= 46 - 0.866 * (28 + i * 16)", "= -16.4 + 0.5 * (28 + i * 16) + (rand(i, 5) - 0.5) * 4"]
+tilt = "= 60 + (rand(i, 6) - 0.5) * 16"
+size = [4, 16]
+
+[template.small-cut]       # the small form's outline or part, in its 48 px box
+kind = "path"
+box = [48, 48]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [48, 48]
+
+[template.mark-cut]        # the mark form's, in its 24 px box
+kind = "path"
+box = [24, 24]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [24, 24]
+
+[form.small]               # for a use under 80 px: the tail, the body, the head, the beak, the wing, a dot eye
+height = 66.8
+under = 80
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 16 27.2 L 4.8 37.6 C 4 39.2 5.6 41.2 7.6 40.4 L 20.8 31.6 Z"
+color = "coal"
+edge = true
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 29.2 22 C 28.4 17.2 30 12 34.4 11.2 C 38 10.6 39.6 13.2 39.4 16 C 39.2 18.8 37.2 20.8 35.2 22.8 Z"
+color = "coal"
+edge = true
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 38.4 13.6 C 40.8 13.6 43.2 14.6 45.6 16.4 C 43.2 17.2 40.8 17.6 38.4 17.6 Z"
+color = "hide"
+stroke_width = "detail"
+edge = true
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 13.2 30.4 C 12.4 25.6 18.4 19.6 26.4 18 C 32 16.8 35.6 19.6 35.2 23.6 C 34.8 28 30 31.6 23.6 32.8 C 18.4 33.8 14 33.6 13.2 30.4 Z"
+color = "coal"
+edge = true
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 28.6 20.2 C 22.4 22.4 15.2 27.4 11 31.6 C 11 32.2 11.2 32.6 12 32.4 C 19 30.2 25.6 28 30 25.4 C 32.8 23.8 31.6 19.8 28.6 20.2 Z"
+color = "cobalt"
+stroke_width = "detail"
+
+[[form.small.shape]]
+kind = "disc"
+color = "cream"
+at = [11.6, -9.6]
+size = 2
+
+[form.mark]                # for a use under 32 px: the tail, the body, the head and the beak
+height = 33.4
+under = 32
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 8 13.6 L 2.4 18.8 C 2 19.6 2.8 20.6 3.8 20.2 L 10.4 15.8 Z"
+color = "coal"
+edge = true
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 14.6 11 C 14.2 8.6 15 6 17.2 5.6 C 19 5.3 19.8 6.6 19.7 8 C 19.6 9.4 18.6 10.4 17.6 11.4 Z"
+color = "coal"
+edge = true
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 19.2 6.8 C 20.4 6.8 21.6 7.3 22.8 8.2 C 21.6 8.6 20.4 8.8 19.2 8.8 Z"
+color = "hide"
+stroke_width = 0.75
+edge = true
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 6.6 15.2 C 6.2 12.8 9.2 9.8 13.2 9 C 16 8.4 17.8 9.8 17.6 11.8 C 17.4 14 15 15.8 11.8 16.4 C 9.2 16.9 7 16.8 6.6 15.2 Z"
+color = "coal"
+edge = true

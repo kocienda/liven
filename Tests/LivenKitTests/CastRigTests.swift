@@ -39,10 +39,14 @@ final class CastRigTests: XCTestCase {
         CastRigTests.human("elder", "sweater"), CastRigTests.human("neighbor", "overalls"),
         Row(name: "robot", kind: "Person", parts: CastRigTests.person + ["antenna"], slots: [], poses: ["wave"], gestures: ["blink", "nod", "wave", "walk"], params: [], ownWords: ["antenna"]),
         Row(name: "face", kind: "Person", parts: ["head", "eyes"], slots: [], poses: [], gestures: ["blink", "nod"], params: ["paint"], ownWords: []),
-        Row(name: "flamingo", kind: "Animal", parts: ["head", "eyes", "wing", "leg-near", "shin-near", "leg-far", "shin-far"], slots: [], poses: ["alert"], gestures: ["blink", "nod", "flap", "walk"], params: [], ownWords: []),
-        Row(name: "rooster", kind: "Animal", parts: ["head", "eyes", "wing", "tail", "leg-near", "shin-near", "leg-far", "shin-far"], slots: [], poses: ["alert"], gestures: ["blink", "nod", "flap", "walk"], params: [], ownWords: []),
+        Row(name: "flamingo", kind: "Animal", parts: CastRigTests.bird.filter { $0 != "tail" }, slots: [], poses: ["alert"] + CastRigTests.flight, gestures: ["blink", "nod", "flap", "walk", "sing"] + CastRigTests.flying, params: [], ownWords: []),
+        Row(name: "rooster", kind: "Animal", parts: CastRigTests.bird, slots: [], poses: ["alert"] + CastRigTests.flight, gestures: ["blink", "nod", "flap", "walk", "sing"] + CastRigTests.flying, params: [], ownWords: []),
         Row(name: "dog", kind: "Animal", parts: ["head", "eyes", "ears", "tail", "leg-front-near", "shin-front-near", "leg-front-far", "shin-front-far", "leg-back-near", "shin-back-near", "leg-back-far", "shin-back-far"], slots: [], poses: ["alert"], gestures: ["blink", "nod", "wag", "walk"], params: [], ownWords: []),
         Row(name: "cat", kind: "Animal", parts: ["head", "eyes", "tail"], slots: [], poses: ["alert"], gestures: ["blink", "nod", "wag"], params: [], ownWords: []),
+        Row(name: "crow", kind: "Animal", parts: CastRigTests.bird, slots: [], poses: ["alert"] + CastRigTests.flight, gestures: ["blink", "nod", "flap", "walk", "sing"] + CastRigTests.flying, params: [], ownWords: []),
+        Row(name: "owl", kind: "Animal", parts: CastRigTests.bird, slots: [], poses: ["alert"] + CastRigTests.flight, gestures: ["blink", "nod", "flap", "walk", "sing"] + CastRigTests.flying, params: [], ownWords: []),
+        Row(name: "hummingbird", kind: "Animal", parts: CastRigTests.bird, slots: [], poses: ["alert"] + CastRigTests.flight, gestures: ["blink", "nod", "flap", "walk", "sing"] + CastRigTests.flying, params: [], ownWords: []),
+        Row(name: "duck", kind: "Animal", parts: CastRigTests.bird, slots: [], poses: ["alert"] + CastRigTests.flight, gestures: ["blink", "nod", "flap", "walk", "swim", "sing"] + CastRigTests.flying, params: [], ownWords: []),
     ]
 
     /// A person of the five pairs, a man and a woman of each age: the boy and the girl, the dude and the gal, the gent
@@ -58,19 +62,32 @@ final class CastRigTests: XCTestCase {
     static let person = ["head", "eyes", "arm-left", "forearm-left", "hand-left", "arm-right", "forearm-right", "hand-right",
                          "leg-left", "shin-left", "foot-left", "leg-right", "shin-right", "foot-right"]
 
+    /// The parts of a bird that flies and sings: `body` holding every other part, so a gesture lifts the whole bird;
+    /// two wings, `wing` the near one and `wing-far` behind the body; the beak's lower half, `mouth`, hinged at the
+    /// gape; and two legs, each bending at its joint mid-leg.
+    static let bird = ["body", "head", "eyes", "mouth", "tail", "wing", "wing-far", "leg-near", "shin-near", "leg-far", "shin-far"]
+
+    /// A bird's poses beyond `alert`: `perch`, standing with its wings folded, which is its `rest`, and `flight`,
+    /// wings spread, legs tucked and the body laid along its line of travel.
+    static let flight = ["perch", "flight"]
+
+    /// A bird's gestures of flight: `fly`, one wingbeat played in `flight`; `take-off`, a crouch and a push at the turn
+    /// to `flight`; and `land`, the wings braking and the legs reaching at the turn back.
+    static let flying = ["fly", "take-off", "land"]
+
     /// The standard names by kind: parts (sockets among them) and slots.
     static let kinds: [String: (parts: [String], slots: [String])] = [
         "Person": (["head", "eyes", "brows", "lids", "mouth", "arm-left", "forearm-left", "arm-right", "forearm-right", "leg-left", "shin-left", "foot-left", "leg-right", "shin-right", "foot-right", "hand-left", "hand-right"], []),
         "Device": (["base", "keys", "lid", "case", "back"], ["screen"]),
         "Container": (["back", "tab", "flap"], ["inside"]),
         "Sign": (["board", "mark", "stand"], ["face"]),
-        "Animal": (["head", "eyes", "lids", "mouth", "ears", "tail", "wing", "leg-near", "leg-far", "shin-near", "shin-far", "leg-front-near", "leg-front-far", "leg-back-near", "leg-back-far", "shin-front-near", "shin-front-far", "shin-back-near", "shin-back-far"], []),
+        "Animal": (["body", "head", "eyes", "lids", "mouth", "ears", "tail", "wing", "wing-far", "leg-near", "leg-far", "shin-near", "shin-far", "leg-front-near", "leg-front-far", "leg-back-near", "leg-back-far", "shin-front-near", "shin-front-far", "shin-back-near", "shin-back-far"], []),
     ]
 
     /// The styles whose casts carry the contract.
     static let styles = ["tooled", "default", "neomod"]
 
-    /// The styles whose casts are the whole 32.
+    /// The styles whose casts are the whole built-in cast.
     static let whole = ["tooled", "default"]
 
     /// The people whose skin is the `skin` param.
@@ -84,14 +101,14 @@ final class CastRigTests: XCTestCase {
         try XCTUnwrap(try folder(style).member(member), "`\(style)` holds `\(member)`")
     }
 
-    /// Tooled's and Default's casts are Table T01's 21 members, the `dude` and the four people that make the cast's
-    /// five men five women and the five drawn as neither, and the built-in cast is the same 32. Neomod's holds all 32
-    /// and members of its own besides, so a scene in `neomod` draws none of the 32 from the fallback chain.
-    func testBothCastsAreTheThirtyTwo() throws {
+    /// Tooled's and Default's casts are every member of `rows`, and the built-in cast is the same. Neomod's holds them
+    /// all and members of its own besides, so a scene in `neomod` draws none of the built-in names from the fallback
+    /// chain.
+    func testBothCastsAreTheWholeCast() throws {
         let names = CastRigTests.rows.map(\.name).sorted()
-        XCTAssertEqual(names.count, 32)
+        XCTAssertEqual(names.count, 36)
         for style in CastRigTests.whole {
-            XCTAssertEqual(try folder(style).members.sorted(), names, "`\(style)`'s cast is the 32")
+            XCTAssertEqual(try folder(style).members.sorted(), names, "`\(style)`'s cast is the whole cast")
         }
         XCTAssertEqual(BuiltInProps.names.sorted(), names)
         let neomod = try folder("neomod").members
@@ -188,7 +205,7 @@ final class CastRigTests: XCTestCase {
         let other = text.replacingOccurrences(of: "name = \"tooled\"", with: "name = \"default\"")
         XCTAssertNotEqual(text, other)
         XCTAssertEqual(try load(other).rigNotes, [])
-        // And in Neomod, whose cast holds all 32.
+        // And in Neomod, whose cast holds every built-in name.
         XCTAssertEqual(try load(text.replacingOccurrences(of: "name = \"tooled\"", with: "name = \"neomod\"")).rigNotes, [])
     }
 

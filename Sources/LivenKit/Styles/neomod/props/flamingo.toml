@@ -1,12 +1,19 @@
 # The flamingo in Neomod: a flamingo cut in enamel, in profile facing right, all in pink,
 # which a flamingo is. The wing over the back, the belly under it, told apart by the wing's hard shadow rather than
 # by a gap; an S of neck; a round head with a cream beak bent down and tipped in black; one leg standing and the
-# other folded at the knee, each leg a thigh and a shin, so `walk` plants the folded leg and folds it again. Its lit part is its eye: an amber lamp in a black ring, under a short black brow.
+# other folded at the knee, each leg a thigh and a shin, so `walk` plants the folded leg and folds it again. Its
+# lit part is its eye: an amber lamp in a black ring, under a short black brow.
 #
 # Every number is in the prop's own 240 × 240 box centered on the origin, the same joints as the Default
-# flamingo's. The legs and the neck are drawn behind the body; the eye's ring and lamp are the eyes part, which
-# `blink` closes.
-about = "a flamingo in the Neomod manner: in profile, all pink, the wing over the belly, an S neck, a bent cream beak, one leg folded, a lit amber eye"
+# flamingo's, and the same rig: `body` holds every other part; the beak is two halves, the lower with its black
+# tip the part `mouth`, hinged at the gape, which `sing` opens in a honk; and a wing is one piece that turns at the
+# shoulder, laid over the back in `rest` and spread long in `flight`, its outline morphing between the two. The far
+# wing is black, a flamingo's flight feathers, drawn behind the body and hidden by it at rest. The far wing, the
+# legs and the neck are drawn behind the body; the eye's ring and lamp are the eyes part, which `blink` closes. A
+# flamingo flies stretched out, neck and legs in one line: `flight` draws the neck's S out straight and level from
+# the breast and carries the head to its end, and trails both legs straight behind. In the air each part keeps its
+# own hard shadow straight down. `fly`, `take-off` and `land` are the Default flamingo's.
+about = "a flamingo in the Neomod manner: in profile, all pink, the wing over the belly, an S neck, a bent cream beak, one leg folded, a lit amber eye; it walks, takes off, flies stretched out, lands and honks"
 category = "animals"
 label = "flamingo"
 height = 240
@@ -37,8 +44,16 @@ color = { stops = [[0, "#f2b33266"], [1, "#f2b33200"]], radial = true }
 
 # ---- the parts
 
+[group.body]
+joint = [0, 4]
+
+[group.wing-far]
+joint = [36, -16]
+in = "body"
+
 [group.leg-near]
 joint = [0, 24]
+in = "body"
 
 [group.shin-near]          # the knee, mid-leg
 joint = [0, 66]
@@ -46,6 +61,7 @@ in = "leg-near"
 
 [group.leg-far]
 joint = [8, 24]
+in = "body"
 tilt = -30
 
 [group.shin-far]           # written hanging straight; its rest `tilt` folds it up and forward
@@ -55,19 +71,48 @@ tilt = -118
 
 [group.head]
 joint = [30, -10]
+in = "body"
 
 [group.eyes]
 joint = [46, -101]
 in = "head"
 
+[group.mouth]              # the lower half of the beak with its tip, hinged at the gape
+joint = [56, -96]
+in = "head"
+
 [group.wing]
 joint = [40, -12]
+in = "body"
 
-# ---- poses and gestures
+# ---- poses
 
 [pose.alert]
 head = { tilt = -8 }
 wing = { tilt = -4 }
+
+[pose.perch]               # the perch, standing on one leg, is the flamingo as written
+body = { tilt = 0 }
+
+[pose.flight]              # stretched out: the neck drawn out level from the breast, both legs trailed straight
+order = ["body", "wing", "wing-far", "wing-piece", "wing-far-piece"]   # behind, the wings spread up; the
+body = { at = [-30, -12], tilt = 0 }   # neck's S drawn out straight, the head carried to its end
+eyes = { at = [110, -21] }
+mouth = { at = [120, -16] }
+neck = { d = "M 144 106 C 168 98 194 96 218 94 L 222 106 C 198 108 174 112 156 112 Z" }
+skull = { d = "M 216 102 C 216 94 222 89 230 89 C 238 89 243 94 243 101 C 243 108 238 113 230 113 C 222 113 216 108 216 102 Z" }
+beak = { d = "M 238 94 L 258 99 C 262 104 261 111 257 115 L 240 104 Z" }
+brows = { d = "M 224 92 L 236 91 L 236 93.5 L 224 94.5 Z" }
+wing = { tilt = 34 }
+wing-far = { tilt = 40 }
+leg-near = { tilt = 88 }
+shin-near = { tilt = 0 }
+leg-far = { tilt = 84 }
+shin-far = { tilt = 0 }
+wing-piece = { d = "M 4 104 C 30 86 90 84 128 88 C 152 90 168 100 168 111 C 150 120 92 124 36 118 Z" }
+wing-far-piece = { d = "M 0 100 C 26 82 86 80 124 84 C 148 86 164 96 164 107 C 146 116 88 120 32 114 Z" }
+
+# ---- gestures
 
 [gesture.blink]
 eyes = { at = 0, dur = 0.16, fade = 1 }
@@ -78,12 +123,47 @@ head = { at = 0, dur = 0.7, tilt = 6, wave = "swing", count = 2 }
 [gesture.flap]
 wing = { at = 0, dur = 1.2, tilt = -18, wave = "swing", count = 3 }
 
+[gesture.sing]             # a honk: the head lifted and the beak opened twice, short
+span = 0.9
+head = { at = 0, dur = 0.9, tilt = -10 }
+mouth = [{ at = 0.1, dur = 0.25, tilt = 20 }, { at = 0.5, dur = 0.25, tilt = 22 }]
+
 [gesture.walk]             # one stride the way it faces: the standing leg goes back planted and comes forward
 span = 1.2                 # with its knee bent, while the folded leg unfolds, plants and folds again
 leg-near = { at = 0, dur = 1.2, tilt = 12, wave = "swing" }
 shin-near = { at = 0.3, dur = 0.6, tilt = 40 }
 leg-far = { at = 0, dur = 1.2, tilt = -12, wave = "swing" }
 shin-far = { at = 0.3, dur = 0.6, tilt = 100 }
+
+[gesture.fly]              # one slow, deep beat in `flight`: the wings swing up and down, the far wing a frame
+span = 0.7                 # behind; the body rises a little on the downstroke
+wing = { at = 0, dur = 0.7, tilt = 56, wave = "swing" }
+wing-far = { at = 0.04, dur = 0.7, tilt = 52, wave = "swing" }
+body = { at = 0.2, dur = 0.35, by = [0, -4] }
+
+[gesture.take-off]         # a crouch and a spring, with two beats
+span = 0.9
+body = [{ at = 0, dur = 0.3, by = [0, 8] }, { at = 0.25, dur = 0.65, by = [0, -20] }]
+shin-near = { at = 0, dur = 0.35, tilt = 24 }
+wing = { at = 0.15, dur = 0.4, tilt = 56, wave = "swing", count = 2 }
+wing-far = { at = 0.18, dur = 0.4, tilt = 52, wave = "swing", count = 2 }
+
+[gesture.land]             # the wings thrown up, the legs swung down to reach, a settle on touching down
+span = 0.7
+wing = { at = 0, dur = 0.55, tilt = 36 }
+wing-far = { at = 0.03, dur = 0.55, tilt = 32 }
+leg-near = { at = 0, dur = 0.5, tilt = -50 }
+leg-far = { at = 0.03, dur = 0.5, tilt = -46 }
+body = { at = 0.5, dur = 0.2, by = [0, 6] }
+
+# ---- the far wing, behind everything
+
+[[shape]]
+id = "wing-far-piece"
+in = "wing-far"
+like = "part"
+d = "M 60 108 C 72 97 100 93 126 95 C 146 97 160 102 162 110 C 146 117 104 120 80 115 Z"
+color = "black"
 
 # ---- the legs, behind the body
 
@@ -139,13 +219,21 @@ color = "pink"
 id = "beak"
 in = "head"
 like = "part"
-d = "M 174 14 L 194 19 C 198 24 197 31 193 35 L 186 38 L 176 30 Z"
+d = "M 174 14 L 194 19 C 198 24 197 31 193 35 L 176 24 Z"
+radius = 1
+color = "cream"
+
+[[shape]]
+id = "beak-lower"
+in = "mouth"
+like = "part"
+d = "M 176 24 L 193 35 L 186 38 L 176 30 Z"
 radius = 1
 color = "cream"
 
 [[shape]]
 id = "beak-tip"
-in = "head"
+in = "mouth"
 like = "part"
 d = "M 193 35 C 197 31 199 27 199 23 L 202 25 C 203 33 199 40 192 44 L 186 38 Z"
 color = "black"
@@ -184,6 +272,7 @@ color = "black"
 
 [[shape]]
 id = "belly"
+in = "body"
 like = "part"
 d = "M 72 124 C 104 130 150 128 170 118 C 168 136 148 148 122 148 C 98 148 80 140 72 124 Z"
 color = "pink"

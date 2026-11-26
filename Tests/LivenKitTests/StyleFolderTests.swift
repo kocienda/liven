@@ -15,11 +15,11 @@ final class StyleFolderTests: XCTestCase {
 
     func text(_ url: URL) throws -> String { try String(contentsOf: url, encoding: .utf8) }
 
-    /// The carried cast is the 32 members, each a file of `tooled`'s `props/`.
-    func testTheCarriedCastIsThirtyTwoFiles() throws {
+    /// The carried cast is the built-in members, each a file of `tooled`'s `props/`.
+    func testTheCarriedCastIsItsFiles() throws {
         let props = try styles().appendingPathComponent("tooled/props", isDirectory: true)
         let files = try FileManager.default.contentsOfDirectory(atPath: props.path).sorted()
-        let names = ["adult", "arrow", "boy", "cat", "check", "chip", "clock", "code", "cross", "document", "dog", "dude", "elder", "face", "flamingo", "folder", "gal", "gent", "girl", "grandma", "grandpa", "heart", "kid", "lady", "laptop", "lock", "neighbor", "neighbor-man", "neighbor-woman", "relative", "robot", "rooster"]
+        let names = ["adult", "arrow", "boy", "cat", "check", "chip", "clock", "code", "cross", "crow", "document", "dog", "duck", "dude", "elder", "face", "flamingo", "folder", "gal", "gent", "girl", "grandma", "grandpa", "heart", "hummingbird", "kid", "lady", "laptop", "lock", "neighbor", "neighbor-man", "neighbor-woman", "owl", "relative", "robot", "rooster"]
         XCTAssertEqual(files, names.map { "\($0).toml" }.sorted())
         XCTAssertEqual(BuiltInProps.names, names)
     }

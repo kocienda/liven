@@ -1,0 +1,326 @@
+about = "a duck in the Default manner: in profile, a paper body and head, an amber bill and feet, a steel wing; it walks, swims, takes off, flies, lands and quacks"
+category = "animals"
+label = "duck"
+height = 240
+lines = "scale"
+
+# The duck in Default: a true silhouette in profile, facing right. A paper body cut as a long boat, a paper tail
+# turned up behind, a paper head on a neck rising from the breast, a flat amber bill and amber legs with webbed
+# feet, the one signal color. The near wing is steel, folded along the side; the far wing is graphite, drawn behind
+# the body, so it is told from the near wing in the air. The face is plain but present: a graphite eye.
+#
+# Every number is in the prop's own 240 × 240 box centered on the origin. `body` holds every other part, so a
+# gesture can lift or rock the whole bird. A part stands at its joint: the tail at its root at the rump, the legs at
+# the hips, both wings at the shoulder, the head at the neck's foot, the eyes on the head, the lower half of the
+# bill (`mouth`) at the gape, so it opens and the upper half stays. The far wing, the tail and the legs are drawn
+# behind the body. A wing is one piece that turns at the shoulder: folded along the side in `rest`, spread long and
+# pointed in `flight`, its outline morphing between the two along the one line it is written on.
+#
+# A duck gets about three ways. `walk` is a waddle: each leg swings back planted and comes forward with its foot
+# lifted, the body rocking from side to side over them. `swim` is a cycle afloat, the duck as it rides the water,
+# the waterline the scene's to draw at the body's lower edge: the legs paddle under it, each foot pushing back and
+# folding forward, the body bobbing twice and the tail working. `fly` is one fast, stiff beat in `flight`, which
+# lays the body level and lifts it, stretches the neck forward, spreads both wings back and up and trails the feet.
+# `take-off` is a crouch and a hard spring with two beats, played as a go to `flight` starts; `land` is the wings
+# thrown up and the feet reaching forward, played as a go back to `rest` starts. `sing` is a quack: the head lifts
+# and the bill opens wide twice.
+
+[template.cut]
+kind = "path"
+shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+# ---- the parts
+
+[group.body]
+joint = [-4, 18]
+
+[group.wing-far]
+joint = [4, -6]
+in = "body"
+
+[group.tail]
+joint = [-54, 10]
+in = "body"
+
+[group.leg-far]
+joint = [-12, 44]
+in = "body"
+
+[group.shin-far]           # the joint above the foot, which folds the foot forward
+joint = [-12, 66]
+in = "leg-far"
+
+[group.leg-near]
+joint = [2, 44]
+in = "body"
+
+[group.shin-near]
+joint = [2, 66]
+in = "leg-near"
+
+[group.head]
+joint = [32, -8]
+in = "body"
+
+[group.eyes]
+joint = [54, -54]
+in = "head"
+
+[group.mouth]              # the lower half of the bill, hinged at the gape
+joint = [66, -40]
+in = "head"
+
+[group.wing]
+joint = [8, -2]
+in = "body"
+
+# ---- poses
+
+[pose.alert]
+head = { tilt = -10 }
+tail = { tilt = 10 }
+
+[pose.perch]               # the perch, standing, is the duck as written
+body = { tilt = 0 }
+
+[pose.flight]              # body level and lifted, the neck stretched forward, wings spread back and up, feet trailed
+order = ["body", "wing", "wing-far", "wing-piece", "wing-far-piece"]
+body = { at = [-4, -2], tilt = -4 }
+head = { tilt = 26 }
+tail = { tilt = -6 }
+wing = { tilt = 46 }
+wing-far = { tilt = 50 }
+leg-near = { tilt = 72 }
+shin-near = { tilt = 40 }
+leg-far = { tilt = 76 }
+shin-far = { tilt = 40 }
+wing-piece = { d = "M 133 105 C 112 106 88 108 66 113 C 40 120 18 130 6 138 C 20 144 36 146 52 146 C 76 144 102 140 121 137 C 138 134 144 110 133 105 Z" }
+wing-far-piece = { d = "M 129 101 C 108 102 84 104 62 109 C 36 116 14 126 2 134 C 16 140 32 142 48 142 C 72 140 98 136 117 133 C 134 130 140 106 129 101 Z" }
+
+# ---- gestures
+
+[gesture.blink]
+eyes = { at = 0, dur = 0.16, fade = 1 }
+
+[gesture.nod]
+head = { at = 0, dur = 0.7, tilt = 10, wave = "swing", count = 2 }
+
+[gesture.sing]             # a quack: the head lifts and the bill opens wide twice
+span = 0.8
+head = { at = 0, dur = 0.8, tilt = -8 }
+mouth = [{ at = 0.1, dur = 0.22, tilt = 22 }, { at = 0.45, dur = 0.22, tilt = 24 }]
+
+[gesture.flap]
+wing = { at = 0, dur = 0.9, tilt = -20, wave = "swing", count = 3 }
+
+[gesture.walk]             # one stride toward the right, a waddle: each leg goes back planted and comes forward with
+span = 0.8                 # its foot lifted, the far leg half a stride behind, the body rocking over them
+leg-near = { at = 0, dur = 0.8, tilt = 18, wave = "swing" }
+shin-near = { at = 0.2, dur = 0.4, tilt = -30 }
+leg-far = { at = 0.4, dur = 0.8, tilt = 18, wave = "swing" }
+shin-far = { at = 0.6, dur = 0.4, tilt = -30 }
+body = { at = 0, dur = 0.8, tilt = 4, wave = "swing" }
+tail = { at = 0, dur = 0.4, tilt = 6, wave = "swing", count = 2 }
+
+[gesture.swim]             # one cycle afloat: each foot pushes back and folds forward under the body, the far one half
+span = 1.0                 # a stroke behind; the body bobs twice and the tail works
+leg-near = { at = 0, dur = 1.0, tilt = 28, wave = "swing" }
+shin-near = { at = 0.5, dur = 0.4, tilt = -36 }
+leg-far = { at = 0.5, dur = 1.0, tilt = 28, wave = "swing" }
+shin-far = { at = 0, dur = 0.4, tilt = -36 }
+body = [{ at = 0, dur = 0.5, by = [0, 3] }, { at = 0.5, dur = 0.5, by = [0, 3] }]
+tail = { at = 0, dur = 1.0, tilt = 8, wave = "swing" }
+
+[gesture.fly]              # one fast, stiff beat in `flight`: the wings swing up and down through a short arc, the far
+span = 0.3                 # wing a frame behind; the body rises a little on the downstroke
+wing = { at = 0, dur = 0.3, tilt = 50, wave = "swing" }
+wing-far = { at = 0.02, dur = 0.3, tilt = 46, wave = "swing" }
+body = { at = 0.08, dur = 0.15, by = [0, -4] }
+
+[gesture.take-off]         # a crouch and a hard spring, with two fast beats
+span = 0.6
+body = [{ at = 0, dur = 0.2, by = [0, 8] }, { at = 0.15, dur = 0.45, by = [0, -18] }]
+shin-near = { at = 0, dur = 0.25, tilt = -24 }
+shin-far = { at = 0, dur = 0.25, tilt = -24 }
+wing = { at = 0.1, dur = 0.25, tilt = 50, wave = "swing", count = 2 }
+wing-far = { at = 0.12, dur = 0.25, tilt = 46, wave = "swing", count = 2 }
+
+[gesture.land]             # the wings thrown up, the feet reaching forward, a settle on touching down
+span = 0.6
+wing = { at = 0, dur = 0.5, tilt = 36 }
+wing-far = { at = 0.03, dur = 0.5, tilt = 32 }
+leg-near = { at = 0, dur = 0.45, tilt = -50 }
+leg-far = { at = 0.03, dur = 0.45, tilt = -46 }
+body = { at = 0.4, dur = 0.2, by = [0, 6] }
+
+# ---- the far wing, behind everything
+
+[[shape]]
+id = "wing-far-piece"
+in = "wing-far"
+like = "cut"
+d = "M 128 103 C 112 104 96 106 82 109 C 68 113 58 120 51 127 C 60 132 68 135 77 136 C 92 136 108 134 119 131 C 132 128 138 106 128 103 Z"
+color = "graphite"
+
+# ---- the tail: turned up behind the rump
+
+[[shape]]
+id = "tail-piece"
+in = "tail"
+like = "cut"
+d = "M 70 124 L 44 108 C 40 106 37 111 39 116 L 66 146 Z"
+radius = 3
+color = "paper"
+
+# ---- the legs, behind the body: the leg down to its joint, and the shank below it with its webbed foot
+
+[[shape]]
+id = "shin-far-piece"
+in = "shin-far"
+like = "cut"
+d = "M 105 186 A 3 3 0 0 1 111 186 V 194 L 128 198 V 203 H 98 V 198 L 105 194 Z"
+radius = 1
+color = "amber"
+
+[[shape]]
+id = "leg-far-piece"
+in = "leg-far"
+like = "cut"
+d = "M 105 158 H 111 V 186 A 3 3 0 0 1 105 186 Z"
+radius = 1
+color = "amber"
+
+[[shape]]
+id = "shin-near-piece"
+in = "shin-near"
+like = "cut"
+d = "M 119 186 A 3 3 0 0 1 125 186 V 194 L 142 198 V 203 H 112 V 198 L 119 194 Z"
+radius = 1
+color = "amber"
+
+[[shape]]
+id = "leg-near-piece"
+in = "leg-near"
+like = "cut"
+d = "M 119 158 H 125 V 186 A 3 3 0 0 1 119 186 Z"
+radius = 1
+color = "amber"
+
+# ---- the neck and head, with the bill and the eye
+
+[[shape]]
+id = "neck"
+in = "head"
+like = "cut"
+d = "M 144 130 C 142 110 146 92 150 80 C 154 62 166 52 180 56 C 192 60 194 76 188 86 C 182 96 174 100 170 110 C 168 120 168 128 166 134 Z"
+color = "paper"
+
+[[shape]]
+id = "beak"
+in = "head"
+like = "cut"
+d = "M 184 70 C 200 70 214 72 222 78 C 222 80 220 81 216 81 L 186 80 Z"
+radius = 1
+color = "amber"
+
+[[shape]]
+id = "beak-lower"
+in = "mouth"
+like = "cut"
+d = "M 186 80 L 216 81 C 210 85 198 86 186 85 Z"
+radius = 1
+color = "amber"
+
+[[shape]]
+id = "eye"
+in = "eyes"
+kind = "disc"
+shadow = false
+color = "graphite"
+at = [54, -54]
+size = 9
+
+# ---- the body, and the near wing on it
+
+[[shape]]
+id = "body-piece"
+in = "body"
+like = "cut"
+d = "M 60 140 C 60 116 84 104 116 104 C 148 104 168 116 172 134 C 176 154 154 170 118 170 C 86 170 60 162 60 140 Z"
+color = "paper"
+
+[[shape]]
+id = "wing-piece"
+in = "wing"
+like = "cut"
+d = "M 132 107 C 116 108 100 110 86 113 C 72 117 62 124 55 131 C 64 136 72 139 81 140 C 96 140 112 138 123 135 C 136 132 142 110 132 107 Z"
+color = "steel"
+
+# ---- the smaller forms: the body, the steel wing, the head and the amber bill, parted by 12; the mark the body,
+# the head and the bill
+
+[form.small]
+height = 240
+under = 80
+
+[[form.small.shape]]
+kind = "rect"
+shadow = false
+radius = 35
+color = "paper"
+at = [-6, 30]
+size = [130, 70]
+
+[[form.small.shape]]
+kind = "rect"
+shadow = false
+radius = 14
+tilt = 8
+color = "steel"
+at = [-14, 24]
+size = [80, 28]
+
+[[form.small.shape]]
+kind = "disc"
+shadow = false
+color = "paper"
+at = [50, -46]
+size = 56
+
+[[form.small.shape]]
+kind = "rect"
+shadow = false
+radius = 7
+color = "amber"
+at = [110, -40]
+size = [40, 16]
+
+[form.mark]
+height = 240
+under = 32
+
+[[form.mark.shape]]
+kind = "rect"
+shadow = false
+radius = 40
+color = "paper"
+at = [-6, 36]
+size = [150, 80]
+
+[[form.mark.shape]]
+kind = "disc"
+shadow = false
+color = "paper"
+at = [58, -60]
+size = 70
+
+[[form.mark.shape]]
+kind = "rect"
+shadow = false
+radius = 9
+color = "amber"
+at = [124, -56]
+size = [44, 20]
