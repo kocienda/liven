@@ -1,0 +1,129 @@
+# Neomod's present person below the neck, as it ships: the face try stands the study's head on it, in the same
+# 240 × 240 space, so the two faces are tried on the figure the user called nice and nothing else changes.
+about = "Neomod's person below the neck, as it ships, to stand the study's head on"
+label = "body"
+height = 240
+lines = "scale"
+
+[template.flat]
+kind = "rect"
+shadow = false
+
+[template.arm]
+kind = "rect"
+radius = 11
+color = "maroon"
+pivot = "top"
+
+[template.jacket]
+kind = "path"
+box = [124, 108]
+d = "M 0 4 L 124 0 L 106 108 H 16 Z"
+radius = 12
+color = "maroon"
+
+[template.lamp]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = true }
+
+[template.halo]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#f2b33266"], [1, "#f2b33200"]], radial = true }
+
+[[shape]]                  # the legs
+like = "flat"
+radius = 6
+color = "hood"
+at = [-21, 88]
+size = [30, 52]
+
+[[shape]]
+like = "flat"
+radius = 6
+color = "hood"
+at = [21, 88]
+size = [30, 52]
+
+[[shape]]                  # the shoes
+like = "flat"
+radius = 6
+color = "black"
+at = [-25, 114]
+size = [40, 12]
+
+[[shape]]
+like = "flat"
+radius = 6
+color = "black"
+at = [25, 114]
+size = [40, 12]
+
+[[shape]]
+id = "arm-left"
+like = "arm"
+tilt = 10
+at = [-54, -38]            # the shoulder
+size = [24, 90]
+
+[[shape]]
+id = "arm-right"
+like = "arm"
+tilt = -10
+at = [54, -38]
+size = [24, 90]
+
+[[shape]]                  # the hands
+kind = "disc"
+color = "skin"
+at = [-70, 54]
+size = 24
+
+[[shape]]
+kind = "disc"
+color = "skin"
+at = [70, 54]
+size = 24
+
+[[shape]]
+like = "jacket"
+at = [0, 8]
+size = [124, 108]
+
+[[shape]]                  # the shirt's V
+kind = "path"
+shadow = false
+box = [38, 44]
+d = "M 0 0 H 38 L 19 44 Z"
+color = "cream"
+at = [0, -24]
+size = [38, 44]
+
+[[shape]]                  # the tie
+kind = "path"
+shadow = false
+box = [14, 50]
+d = "M 2 0 H 12 L 14 40 L 7 50 L 0 40 Z"
+color = "black"
+shed_below = 80
+at = [0, -20]
+size = [12, 44]
+
+[[shape]]                  # the badge, lit
+like = "flat"
+radius = 4
+color = "hood"
+at = [-34, -10]
+size = [26, 20]
+
+[[shape]]
+like = "halo"
+at = [-34, -10]
+size = 34
+
+[[shape]]
+like = "lamp"
+at = [-34, -10]
+size = 12
+

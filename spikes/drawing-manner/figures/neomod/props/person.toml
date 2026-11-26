@@ -1,0 +1,256 @@
+# A person in the neomod manner: a console operator of the period, a maroon jacket cut wide at the shoulder
+# as a sign's board is, a cream shirt and a black tie, navy slacks, hair in one swept piece and no drawn
+# face. The one lit part is a badge: an amber lamp on a navy plate at the breast pocket. The arms are one
+# shape each, swinging at the shoulder.
+about = "a person in the Neomod manner: a console operator in a maroon jacket, cream shirt and black tie, no drawn face, a lit badge at the breast pocket"
+label = "person"
+height = 240
+lines = "scale"
+
+[template.flat]
+kind = "rect"
+shadow = false
+
+[template.arm]
+kind = "rect"
+radius = 11
+color = "maroon"
+pivot = "top"
+
+[template.jacket]
+kind = "path"
+box = [124, 108]
+d = "M 0 4 L 124 0 L 106 108 H 16 Z"
+radius = 12
+color = "maroon"
+
+[template.hair]
+kind = "path"
+box = [66, 30]
+d = "M 0 30 Q 0 2 30 0 Q 60 -2 66 20 L 66 30 Q 48 14 26 18 Q 8 21 0 30 Z"
+color = "black"
+
+[template.lamp]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = true }
+
+[template.halo]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#f2b33266"], [1, "#f2b33200"]], radial = true }
+
+[[shape]]                  # the legs
+like = "flat"
+radius = 6
+color = "hood"
+at = [-21, 88]
+size = [30, 52]
+
+[[shape]]
+like = "flat"
+radius = 6
+color = "hood"
+at = [21, 88]
+size = [30, 52]
+
+[[shape]]                  # the shoes
+like = "flat"
+radius = 6
+color = "black"
+at = [-25, 114]
+size = [40, 12]
+
+[[shape]]
+like = "flat"
+radius = 6
+color = "black"
+at = [25, 114]
+size = [40, 12]
+
+[[shape]]
+id = "arm-left"
+like = "arm"
+tilt = 10
+at = [-54, -38]            # the shoulder
+size = [24, 90]
+
+[[shape]]
+id = "arm-right"
+like = "arm"
+tilt = -10
+at = [54, -38]
+size = [24, 90]
+
+[[shape]]                  # the hands
+kind = "disc"
+color = "skin"
+at = [-70, 54]
+size = 24
+
+[[shape]]
+kind = "disc"
+color = "skin"
+at = [70, 54]
+size = 24
+
+[[shape]]                  # the neck
+like = "flat"
+color = "skin"
+at = [0, -44]
+size = [20, 16]
+
+[[shape]]
+like = "jacket"
+at = [0, 8]
+size = [124, 108]
+
+[[shape]]                  # the shirt's V
+kind = "path"
+shadow = false
+box = [38, 44]
+d = "M 0 0 H 38 L 19 44 Z"
+color = "cream"
+at = [0, -24]
+size = [38, 44]
+
+[[shape]]                  # the tie
+kind = "path"
+shadow = false
+box = [14, 50]
+d = "M 2 0 H 12 L 14 40 L 7 50 L 0 40 Z"
+color = "black"
+shed_below = 80
+at = [0, -20]
+size = [12, 44]
+
+[[shape]]                  # the badge, lit
+like = "flat"
+radius = 4
+color = "hood"
+at = [-34, -10]
+size = [26, 20]
+
+[[shape]]
+like = "halo"
+at = [-34, -10]
+size = 34
+
+[[shape]]
+like = "lamp"
+at = [-34, -10]
+size = 12
+
+[[shape]]                  # the head, no face drawn
+kind = "rect"
+radius = 28
+color = "skin"
+at = [0, -82]
+size = [56, 64]
+
+[[shape]]
+like = "hair"
+at = [0, -104]
+size = [62, 30]
+
+[form.small]               # the head and hair, the jacket, the legs, a larger badge; no tie, no hands
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "flat"
+radius = 8
+color = "hood"
+at = [-22, 90]
+size = [36, 56]
+
+[[form.small.shape]]
+like = "flat"
+radius = 8
+color = "hood"
+at = [22, 90]
+size = [36, 56]
+
+[[form.small.shape]]
+like = "arm"
+shadow = false
+tilt = 8
+at = [-56, -36]
+size = [30, 92]
+
+[[form.small.shape]]
+like = "arm"
+shadow = false
+tilt = -8
+at = [56, -36]
+size = [30, 92]
+
+[[form.small.shape]]
+like = "jacket"
+shadow = false
+at = [0, 10]
+size = [132, 112]
+
+[[form.small.shape]]
+kind = "path"
+shadow = false
+box = [38, 44]
+d = "M 0 0 H 38 L 19 44 Z"
+color = "cream"
+at = [0, -24]
+size = [44, 48]
+
+[[form.small.shape]]
+like = "flat"
+radius = 6
+color = "hood"
+at = [-34, 6]
+size = [40, 34]
+
+[[form.small.shape]]
+like = "lamp"
+at = [-34, 6]
+size = 24
+
+[[form.small.shape]]
+kind = "rect"
+shadow = false
+radius = 32
+color = "skin"
+at = [0, -78]
+size = [66, 72]
+
+[[form.small.shape]]
+like = "hair"
+shadow = false
+at = [0, -104]
+size = [72, 34]
+
+[form.mark]                # the head and hair over the jacket, the badge as large as it goes
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "jacket"
+shadow = false
+at = [0, 52]
+size = [180, 130]
+
+[[form.mark.shape]]
+like = "lamp"
+at = [-40, 50]
+size = 46
+
+[[form.mark.shape]]
+kind = "rect"
+shadow = false
+radius = 40
+color = "skin"
+at = [0, -56]
+size = [86, 92]
+
+[[form.mark.shape]]
+like = "hair"
+shadow = false
+at = [0, -92]
+size = [94, 42]

@@ -1,0 +1,40 @@
+# Neomod's animals, for the study: the dog, the cat, the rooster and the flamingo at 240 px, each the prop of its
+# name in props/, standing at rest with its label. An animal is cut enamel parts in profile, one body color and
+# caps of color, every part casting the one hard shadow, one part lit on something dark of its own, its face
+# plain but present. The cat is drawn twice, its head turned to us and in profile (props/cat-profile.toml), for
+# the question of whether an animal's head turns to us in this manner.
+
+size = [1920, 1080]
+
+[style]
+name = "styles/neomod.toml"
+
+[data]
+animals = ["dog", "cat", "cat-profile", "rooster", "flamingo"]
+
+[[shape]]
+kind = "text"
+text = "Neomod: animals"
+align = "left"
+color = "letter"
+shadow = false
+at = [150, 112]
+size = [900, 60]
+
+[[shape]]
+kind = "text"
+text = "enamel parts in profile, each casting the hard shadow, one part lit on a dark of its own, a plain face; the cat turned and in profile"
+font = "IBMPlexSans"
+align = "left"
+color = "letter"
+opacity = 0.75
+shadow = false
+at = [150, 176]
+size = [1600, 28]
+
+[[shape]]
+each = "animals"
+prop = "$item"
+at = ["= 390 + i * 300", 570]
+size = 240
+label = true

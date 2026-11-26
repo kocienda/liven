@@ -1,0 +1,112 @@
+# Neomod's people: a try of the face, on the present person. Left, the person as it ships, with no face; then
+# the study's head on the same body two ways: two eyes alone, and eyes with lids, brows and a mouth, as Tooled's
+# deadpan has. Each is drawn at 440 px so the face can be judged, and once more at 240, the size the sheets use.
+
+size = [1920, 1080]
+
+[style]
+name = "styles/neomod.toml"
+
+[template.name]            # a caption, engraved: small white capitals in a plain sans
+kind = "text"
+font = "IBMPlexSans-Medm"
+case = "upper"
+tracking = 240
+color = "letter"
+shadow = false
+size = [400, 15]
+
+[[shape]]
+kind = "text"
+text = "Neomod: the face, two ways"
+align = "left"
+color = "letter"
+shadow = false
+at = [110, 96]
+size = [900, 60]
+
+[[shape]]
+kind = "text"
+text = "the person as it ships, then the shared head with two eyes alone, and with lids, brows and a mouth"
+font = "IBMPlexSans"
+align = "left"
+color = "letter"
+opacity = 0.75
+shadow = false
+at = [110, 150]
+size = [1500, 24]
+
+# ---- as it ships
+
+[[shape]]
+prop = "person"
+at = [330, 500]
+size = 440
+
+[[shape]]
+prop = "person"
+at = [330, 870]
+size = 240
+
+[[shape]]
+like = "name"
+text = "as it ships: no face"
+at = [330, 1046]
+
+# ---- A: eyes alone
+
+[[shape]]
+prop = "body"
+at = [960, 500]
+size = 440
+
+[[shape]]
+prop = "head"
+at = [960, 500]
+size = 440
+with = { features = 0 }
+
+[[shape]]
+prop = "body"
+at = [960, 870]
+size = 240
+
+[[shape]]
+prop = "head"
+at = [960, 870]
+size = 240
+with = { features = 0 }
+
+[[shape]]
+like = "name"
+text = "A  two eyes alone"
+at = [960, 1046]
+
+# ---- B: eyes, lids, brows and a mouth
+
+[[shape]]
+prop = "body"
+at = [1590, 500]
+size = 440
+
+[[shape]]
+prop = "head"
+at = [1590, 500]
+size = 440
+with = { features = 1 }
+
+[[shape]]
+prop = "body"
+at = [1590, 870]
+size = 240
+
+[[shape]]
+prop = "head"
+at = [1590, 870]
+size = 240
+with = { features = 1 }
+
+[[shape]]
+like = "name"
+text = "B  eyes, lids, brows, mouth"
+at = [1590, 1046]

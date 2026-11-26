@@ -1,0 +1,40 @@
+# Default's people, for the study: the neighbor, the baker, the uncle, the kid and the dude at 240 px, each the
+# prop of its name in props/, standing at rest with its label. They share one head and face (props/head.toml,
+# carried forward from the face and gray tries with skin in `steel`) and differ by clothes, hair and stance. A
+# person is cut pieces of what it wears, flat and parted by the gap, in the neutrals and its one signal color:
+# clothing with a silhouette, a neck, hair as a piece, hands and feet, never pills.
+
+size = [1920, 1080]
+
+[style]
+name = "styles/default.toml"
+
+[data]
+people = ["neighbor", "baker", "uncle", "kid", "dude"]
+
+[[shape]]
+kind = "text"
+text = "Default: people"
+align = "left"
+color = "letter"
+shadow = false
+at = [150, 112]
+size = [900, 60]
+
+[[shape]]
+kind = "text"
+text = "one head and face, skin in steel; cut clothing, hair as a piece, hands and feet; one signal color each"
+font = "IBMPlexSans"
+align = "left"
+color = "letter"
+opacity = 0.75
+shadow = false
+at = [150, 176]
+size = [1600, 28]
+
+[[shape]]
+each = "people"
+prop = "$item"
+at = ["= 390 + i * 300", 570]
+size = 240
+label = true

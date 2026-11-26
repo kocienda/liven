@@ -1,0 +1,248 @@
+# The dog in Default, redrawn for the study: a true silhouette in profile, facing right. A steel body cut as a
+# loaf, a head of skull and muzzle on a neck, a graphite ear dropped over the skull, graphite far legs behind the
+# steel near ones, a tail up, and a red collar the one signal color. The face is plain but present: an eye under
+# a short brow, a nose and a mouth.
+#
+# Every number is in the prop's own 240 × 240 box centered on the origin. A part stands at its joint: each leg at
+# its top inside the body, the tail at the rump, the head at the neck's foot inside the chest, the ear and the
+# eyes on the head. The legs, the tail and the neck are drawn behind the body, so a turn opens no gap.
+about = "a dog in the Default manner, in profile: a steel body, a dropped graphite ear, a red collar, tail up, a plain face"
+label = "dog"
+height = 240
+lines = "scale"
+
+[template.cut]
+kind = "path"
+shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+# ---- the parts
+
+[group.leg-front-far]
+joint = [26, 16]
+
+[group.leg-back-far]
+joint = [-24, 16]
+
+[group.leg-front-near]
+joint = [40, 16]
+
+[group.leg-back-near]
+joint = [-38, 16]
+
+[group.tail]
+joint = [-54, -14]
+
+[group.head]
+joint = [56, -20]
+
+[group.ears]
+joint = [56, -64]
+in = "head"
+
+[group.eyes]
+joint = [76, -62]
+in = "head"
+
+# ---- poses and gestures
+
+[pose.alert]
+head = { tilt = -8 }
+tail = { tilt = 14 }
+
+[gesture.blink]
+eyes = { at = 0, dur = 0.16, fade = 1 }
+
+[gesture.nod]
+head = { at = 0, dur = 0.7, tilt = 7, wave = "swing", count = 2 }
+
+[gesture.wag]
+tail = { at = 0, dur = 1.2, tilt = 16, wave = "swing", count = 4 }
+
+[gesture.walk]
+span = 0.8
+leg-front-near = { at = 0, dur = 0.8, tilt = 12, wave = "swing" }
+leg-back-far = { at = 0, dur = 0.8, tilt = 12, wave = "swing" }
+leg-front-far = { at = 0, dur = 0.8, tilt = -12, wave = "swing" }
+leg-back-near = { at = 0, dur = 0.8, tilt = -12, wave = "swing" }
+
+# ---- the far legs, the tail and the near legs, behind the body; a paw is the leg's foot turned forward
+
+[[shape]]
+id = "leg-front-far-piece"
+in = "leg-front-far"
+like = "cut"
+d = "M 138 130 H 154 V 220 H 158 C 163 220 166 224 166 230 H 138 Z"
+radius = 4
+color = "graphite"
+
+[[shape]]
+id = "leg-back-far-piece"
+in = "leg-back-far"
+like = "cut"
+d = "M 88 130 H 104 V 220 H 108 C 113 220 116 224 116 230 H 88 Z"
+radius = 4
+color = "graphite"
+
+[[shape]]
+id = "tail-piece"
+in = "tail"
+like = "cut"
+d = "M 72 112 C 58 102 50 84 52 62 C 53 58 58 58 59 62 C 60 80 66 94 78 104 Z"
+radius = 2
+color = "steel"
+
+[[shape]]
+id = "leg-front-near-piece"
+in = "leg-front-near"
+like = "cut"
+d = "M 152 130 H 168 V 220 H 172 C 177 220 180 224 180 230 H 152 Z"
+radius = 4
+color = "steel"
+
+[[shape]]
+id = "leg-back-near-piece"
+in = "leg-back-near"
+like = "cut"
+d = "M 74 130 H 90 V 220 H 94 C 99 220 102 224 102 230 H 74 Z"
+radius = 4
+color = "steel"
+
+# ---- the neck and head, the collar on the neck, the ear over the skull
+
+[[shape]]
+id = "neck"
+in = "head"
+like = "cut"
+d = "M 158 108 L 168 78 L 192 82 L 178 108 Z"
+color = "steel"
+
+[[shape]]
+id = "collar"
+in = "head"
+like = "cut"
+d = "M 165 90 L 191 95 L 189 104 L 163 99 Z"
+radius = 2
+color = "red"
+
+[[shape]]
+id = "skull"
+in = "head"
+like = "cut"
+d = "M 166 66 C 166 50 178 40 194 40 C 206 40 212 46 215 54 L 230 60 C 237 62 238 74 231 77 L 207 84 C 199 90 182 90 174 84 C 168 80 166 74 166 66 Z"
+color = "steel"
+
+[[shape]]
+id = "ear"
+in = "ears"
+like = "cut"
+d = "M 178 48 C 169 48 164 56 165 68 C 166 80 172 88 179 87 C 186 86 188 76 186 62 C 185 54 183 48 178 48 Z"
+color = "graphite"
+
+[[shape]]
+id = "eye"
+in = "eyes"
+kind = "disc"
+shadow = false
+color = "graphite"
+at = [78, -63]
+size = 8
+
+[[shape]]
+id = "brows"
+in = "head"
+like = "cut"
+d = "M 191 50 L 205 48 L 205 51 L 191 53 Z"
+color = "graphite"
+
+[[shape]]
+id = "nose"
+in = "head"
+kind = "disc"
+shadow = false
+color = "graphite"
+at = [111, -52]
+size = 11
+
+[[shape]]
+id = "mouth"
+in = "head"
+like = "cut"
+d = "M 208 79 L 224 75 L 225 78 L 209 82 Z"
+color = "graphite"
+
+# ---- the body, over the legs' tops, the tail's root and the neck's foot
+
+[[shape]]
+id = "body"
+like = "cut"
+d = "M 62 122 C 62 106 74 99 92 99 L 160 95 C 174 95 182 104 182 118 C 182 140 170 150 152 150 H 84 C 70 150 62 141 62 130 Z"
+radius = 4
+color = "steel"
+
+# ---- the smaller forms: the body, two legs, the collar and the head, parted by 12; the mark a body and a head
+
+[form.small]
+height = 240
+under = 80
+
+[[form.small.shape]]
+kind = "rect"
+shadow = false
+radius = 18
+color = "steel"
+at = [-66, 54]
+size = [36, 90]
+
+[[form.small.shape]]
+kind = "rect"
+shadow = false
+radius = 18
+color = "steel"
+at = [48, 54]
+size = [36, 90]
+
+[[form.small.shape]]
+kind = "rect"
+shadow = false
+radius = 33
+color = "steel"
+at = [-12, -6]
+size = [162, 66]
+
+[[form.small.shape]]
+kind = "rect"
+shadow = false
+radius = 12
+color = "red"
+tilt = -20
+at = [60, -30]
+size = [24, 60]
+
+[[form.small.shape]]
+kind = "disc"
+shadow = false
+color = "steel"
+at = [84, -66]
+size = 72
+
+[form.mark]
+height = 240
+under = 32
+
+[[form.mark.shape]]
+kind = "rect"
+shadow = false
+radius = 57
+color = "steel"
+at = [-24, 30]
+size = [174, 114]
+
+[[form.mark.shape]]
+kind = "disc"
+shadow = false
+color = "steel"
+at = [72, -54]
+size = 84

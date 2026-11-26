@@ -1,0 +1,93 @@
+# The one head and face every person in Default shares: hair as one piece over a face of skin, parted from it by
+# the gap, two eyes under heavy lids, one brow up and a mouth turned at one end, Tooled's deadpan said in flat
+# pieces. Skin is a gray, the param `skin`, so the tries can set it; the people differ by clothes, hair and stance.
+#
+# Every number is in a person's own space, its 240 × 240 box centered on the origin, so a person's prop takes
+# these shapes as they are: the head stands at the top, its neck's foot at y -36. The head turns at the neck and
+# the eyes are a part of their own, which `blink` closes. Brows, lids and mouth are single paths, so a pose
+# morphs them; none has a stroke, since Default draws no line.
+about = "the head and face Default's people share: swept hair, lidded eyes, one brow up, a mouth turned at one end, skin in a gray"
+label = "head"
+height = 240
+lines = "scale"
+
+[params]
+skin = "steel"
+
+[template.tile]
+kind = "rect"
+shadow = false
+
+[template.cut]
+kind = "path"
+shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[group.head]               # the neck, at the head's foot
+joint = [0, -36]
+
+[group.eyes]
+joint = [0, -71]
+in = "head"
+
+[gesture.blink]
+eyes = { at = 0, dur = 0.16, fade = 1 }
+
+[gesture.nod]
+head = { at = 0, dur = 0.7, by = [0, 5], count = 2 }
+
+[[shape]]                  # the neck, under the chin by the gap
+id = "neck"
+like = "tile"
+in = "head"
+radius = 4
+color = "$skin"
+at = [0, -38]
+size = [22, 12]
+
+[[shape]]                  # the face: its top follows the fringe, the gap below it
+id = "face"
+like = "cut"
+in = "head"
+d = "M 92 39 C 96 33 102 29 110 26 C 124 21 140 25 148 37 L 148 54 C 148 66 140 74 128 74 H 112 C 100 74 92 66 92 54 Z"
+color = "$skin"
+
+[[shape]]                  # the hair, one piece swept from a part on the right, a little wider than the face
+id = "hair"
+like = "cut"
+in = "head"
+d = "M 88 33 C 86 10 102 -4 120 -4 C 140 -4 155 8 152 29 L 152 32 C 140 19 124 15 110 20 C 100 23 93 27 88 33 Z"
+color = "graphite"
+
+[[shape]]                  # the eyes, which `blink` closes
+id = "eye"
+in = "eyes"
+kind = "disc"
+shadow = false
+each = 2
+color = "graphite"
+at = ["= -11 + i * 22", -71]
+size = 9
+
+[[shape]]                  # the lids, in the skin, over the eyes' tops
+id = "lids"
+like = "cut"
+in = "head"
+d = "M 103.5 49 H 114.5 V 44 H 103.5 Z M 125.5 49 H 136.5 V 44 H 125.5 Z"
+color = "$skin"
+
+[[shape]]                  # the brows, short and nearly straight, the right one up
+id = "brows"
+like = "cut"
+in = "head"
+d = "M 102 42 L 115 41 L 115 38 L 102 39 Z M 125 38 L 138 35 L 138 32 L 125 35 Z"
+color = "graphite"
+
+[[shape]]                  # the mouth, flat and turned up at its right end
+id = "mouth"
+like = "cut"
+in = "head"
+d = "M 110 63 H 126 Q 130 63 132 59 L 134 60 Q 132 66 126 66 H 110 Z"
+color = "graphite"

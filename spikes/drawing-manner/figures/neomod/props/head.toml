@@ -1,0 +1,96 @@
+# The one head every person in Neomod shares: the present person's head, a skin tile under one swept piece of
+# black hair, now with a drawn face. Two tries in one file: `features = 0` draws two eyes alone, and
+# `features = 1` adds lids, one brow up and a mouth turned at one end, Tooled's deadpan in enamel. The face's
+# parts cast no shadow: they are painted on the head, not stood on it.
+#
+# Every number is in a person's own space, its 240 × 240 box centered on the origin, so a person takes these
+# shapes as they are. The head turns at the neck and the eyes are a part of their own, which `blink` closes.
+# Brows, lids and mouth are single paths, so a pose morphs them.
+about = "the head Neomod's people share: skin, swept black hair and a drawn face, eyes alone or with lids, brows and a mouth"
+label = "head"
+height = 240
+lines = "scale"
+
+[params]
+features = 1               # 0: two eyes alone; 1: eyes, lids, brows and a mouth
+
+[template.cut]             # a part of the face, in the person's space
+kind = "path"
+shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[group.head]               # the neck, at the head's foot
+joint = [0, -46]
+
+[group.eyes]
+joint = [0, -76]
+in = "head"
+
+[gesture.blink]
+eyes = { at = 0, dur = 0.16, fade = 1 }
+
+[gesture.nod]
+head = { at = 0, dur = 0.7, by = [0, 5], count = 2 }
+
+[[shape]]                  # the neck
+id = "neck"
+kind = "rect"
+shadow = false
+color = "skin"
+at = [0, -48]
+size = [20, 10]
+
+[[shape]]                  # the head
+id = "face"
+in = "head"
+kind = "rect"
+radius = 28
+color = "skin"
+at = [0, -82]
+size = [56, 64]
+
+[[shape]]                  # the hair, one swept piece
+id = "hair"
+in = "head"
+kind = "path"
+box = [66, 30]
+d = "M 0 30 Q 0 2 30 0 Q 60 -2 66 20 L 66 30 Q 48 14 26 18 Q 8 21 0 30 Z"
+color = "black"
+at = [0, -104]
+size = [62, 30]
+
+[[shape]]                  # the eyes, which `blink` closes
+id = "eye"
+in = "eyes"
+kind = "disc"
+shadow = false
+each = 2
+color = "black"
+at = ["= -12 + i * 24", -76]
+size = 9
+
+[[shape]]                  # the lids, in the skin, over the eyes' tops
+id = "lids"
+like = "cut"
+in = "head"
+d = "M 102.5 44 H 113.5 V 39 H 102.5 Z M 126.5 44 H 137.5 V 39 H 126.5 Z"
+color = "skin"
+opacity = "$features"
+
+[[shape]]                  # the brows, short and nearly straight, the right one up
+id = "brows"
+like = "cut"
+in = "head"
+d = "M 101 37 L 115 36 L 115 33 L 101 34 Z M 125 33 L 139 30 L 139 27 L 125 30 Z"
+color = "black"
+opacity = "$features"
+
+[[shape]]                  # the mouth, flat and turned up at its right end
+id = "mouth"
+like = "cut"
+in = "head"
+d = "M 110 59 H 126 Q 130 59 132 55 L 134 56 Q 132 62 126 62 H 110 Z"
+color = "black"
+opacity = "$features"

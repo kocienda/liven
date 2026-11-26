@@ -1,0 +1,69 @@
+# Default's people: a try of the skin's gray. The one head every person shares, on a bust in a blue jacket, at
+# seven grays between `graphite` and `paper`, `steel` the fourth, side by side on Default's ground. The gray is
+# to read as skin and never as a color of flesh, to be lighter than `graphite` so the head stops being a dark
+# round, and to stay apart from the ground, which is itself a light gray.
+
+size = [1920, 1080]
+
+[style]
+name = "styles/default.toml"
+
+[data]
+grays = [
+  { hex = "#4f5763", name = "4f5763" },
+  { hex = "#6a737f", name = "6a737f" },
+  { hex = "#848c98", name = "848c98" },
+  { hex = "#9ca5b1", name = "steel" },
+  { hex = "#b4bbc4", name = "b4bbc4" },
+  { hex = "#cbd0d7", name = "cbd0d7" },
+  { hex = "#e3e6ea", name = "e3e6ea" },
+]
+
+[template.caption]         # a technical caption, as Default's sheets set their names
+kind = "text"
+font = "IBMPlexMono-Medm"
+case = "upper"
+tracking = 160
+color = "letter"
+shadow = false
+size = [300, 16]
+
+[[shape]]
+kind = "text"
+text = "Default: the skin's gray"
+align = "left"
+color = "letter"
+shadow = false
+at = [150, 112]
+size = [900, 60]
+
+[[shape]]
+kind = "text"
+text = "one head on a bust, at seven grays from graphite to paper; steel is the fourth"
+font = "IBMPlexSans"
+align = "left"
+color = "letter"
+opacity = 0.75
+shadow = false
+at = [150, 176]
+size = [1500, 28]
+
+[[shape]]
+each = "grays"
+prop = "bust"
+at = ["= 240 + i * 240", 570]
+size = 400
+with = { skin = "$hex" }
+
+[[shape]]
+each = "grays"
+prop = "head"
+at = ["= 240 + i * 240", 570]
+size = 400
+with = { skin = "$hex" }
+
+[[shape]]
+each = "grays"
+like = "caption"
+text = "$name"
+at = ["= 240 + i * 240", 720]

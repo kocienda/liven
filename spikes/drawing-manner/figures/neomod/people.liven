@@ -1,0 +1,40 @@
+# Neomod's people, for the study: the neighbor, the baker, the uncle, the kid and the dude at 240 px, each the prop
+# of its name in props/, standing at rest with its label, and at the left the person as it ships, to judge them
+# beside. They share one head and face (props/head.toml with its lids, brows and mouth) and differ by clothes,
+# hair and stance. A person is solid enamel parts with no line, each casting the one hard shadow, skin in the
+# palette's `skin`, and one part of each lit, on something dark of its own.
+
+size = [1920, 1080]
+
+[style]
+name = "styles/neomod.toml"
+
+[data]
+people = ["person", "neighbor", "baker", "uncle", "kid", "dude"]
+
+[[shape]]
+kind = "text"
+text = "Neomod: people"
+align = "left"
+color = "letter"
+shadow = false
+at = [150, 112]
+size = [900, 60]
+
+[[shape]]
+kind = "text"
+text = "the person as it ships, then the five: one head and face, enamel clothes, hair as a piece, one lit part each"
+font = "IBMPlexSans"
+align = "left"
+color = "letter"
+opacity = 0.75
+shadow = false
+at = [150, 176]
+size = [1600, 28]
+
+[[shape]]
+each = "people"
+prop = "$item"
+at = ["= 300 + i * 264", 570]
+size = 240
+label = true

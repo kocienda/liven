@@ -1,0 +1,178 @@
+# The cat in Neomod with its head in profile, the twin of props/cat.toml: the same seated black body, front legs
+# and curled tail, the head turned to face right as the body does, a pointed ear, one lit green eye with its slit,
+# a cream brow, a short muzzle with a cream nose and mouth. Set beside the cat with its head turned to us, it
+# shows whether Neomod's parts leave a face room in profile.
+about = "a seated cat in the Neomod manner, all in profile: a black body, one lit green eye, a cream brow, a curled tail"
+label = "cat"
+height = 240
+lines = "scale"
+
+[template.part]
+kind = "path"
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[template.face]
+kind = "path"
+shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[template.lamp]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#e9ffe9"], [0.6, "#5fd08a"], [1, "#3a8a58"]], radial = true }
+
+[template.halo]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#5fd08a66"], [1, "#5fd08a00"]], radial = true }
+
+[group.tail]
+joint = [-50, 82]
+
+[group.head]
+joint = [30, 2]
+
+[group.eyes]
+joint = [52, -33]
+in = "head"
+
+[pose.alert]
+head = { tilt = -6 }
+tail = { tilt = 14 }
+
+[gesture.blink]
+eyes = { at = 0, dur = 0.16, fade = 1 }
+
+[gesture.nod]
+head = { at = 0, dur = 0.7, by = [0, 6], count = 2 }
+
+[gesture.wag]
+tail = { at = 0, dur = 1.4, tilt = 14, wave = "swing", count = 3 }
+
+[[shape]]
+id = "tail-piece"
+in = "tail"
+like = "part"
+d = "M 76 214 C 52 214 34 208 28 192 C 25 183 32 176 39 180 C 43 194 56 202 78 204 Z"
+radius = 2
+color = "black"
+
+[[shape]]
+id = "body"
+like = "part"
+d = "M 70 214 C 60 184 72 150 100 134 C 112 124 122 112 134 108 L 150 112 L 146 140 C 140 150 138 170 138 214 Z"
+radius = 4
+color = "black"
+
+[[shape]]
+id = "front-legs"
+like = "part"
+d = "M 144 146 C 150 142 158 142 162 146 V 214 H 144 Z"
+radius = 4
+color = "black"
+
+[[shape]]                  # the head in profile: a round skull, a pointed ear at the back, a short muzzle
+id = "face"
+in = "head"
+like = "part"
+d = "M 124 98 C 122 82 128 70 140 64 L 140 44 L 156 60 C 172 60 184 70 186 84 L 194 92 C 196 100 192 106 186 108 C 176 120 160 124 146 122 C 132 120 125 110 124 98 Z"
+color = "black"
+
+[[shape]]
+id = "eye-halo"
+in = "eyes"
+like = "halo"
+at = [53, -33]
+size = 24
+
+[[shape]]
+id = "eye"
+in = "eyes"
+like = "lamp"
+at = [53, -33]
+size = 14
+
+[[shape]]
+id = "pupils"
+in = "eyes"
+like = "face"
+d = "M 173 81 H 175 V 93 H 173 Z"
+radius = 1
+color = "black"
+
+[[shape]]
+id = "brows"
+in = "head"
+like = "face"
+d = "M 165 75 L 181 73 L 181 76 L 165 78 Z"
+color = "cream"
+
+[[shape]]
+id = "nose"
+in = "head"
+like = "face"
+d = "M 189 94 L 195 95 L 192 101 Z"
+radius = 1
+color = "cream"
+
+[[shape]]
+id = "mouth"
+in = "head"
+like = "face"
+d = "M 176 108 H 190 V 111 H 176 Z"
+radius = 1
+color = "cream"
+
+# ---- the smaller forms: the body, the head and the one lit eye, larger; the mark the same, fuller
+
+[form.small]
+height = 240
+under = 80
+
+[[form.small.shape]]
+kind = "rect"
+shadow = false
+radius = 40
+color = "black"
+at = [-10, 72]
+size = [112, 96]
+
+[[form.small.shape]]
+kind = "disc"
+shadow = false
+color = "black"
+at = [34, -40]
+size = 96
+
+[[form.small.shape]]
+like = "lamp"
+at = [54, -44]
+size = 28
+
+[form.mark]
+height = 240
+under = 32
+
+[[form.mark.shape]]
+kind = "rect"
+shadow = false
+radius = 50
+color = "black"
+at = [-10, 64]
+size = [130, 112]
+
+[[form.mark.shape]]
+kind = "disc"
+shadow = false
+color = "black"
+at = [34, -50]
+size = 104
+
+[[form.mark.shape]]
+like = "lamp"
+at = [58, -54]
+size = 36

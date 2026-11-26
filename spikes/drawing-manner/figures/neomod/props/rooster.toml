@@ -1,0 +1,276 @@
+# The rooster in Neomod: the study's Default rooster cut again in enamel, in profile facing right. A cream body cut
+# as an egg tipped forward, a cream head on a neck rising from it, a maroon wing on the body, three black sickle
+# feathers fanned up behind, steel legs with toes, a brass beak, and a red comb and wattle, its caps of color. Its
+# lit part is its eye: an amber lamp in a black ring, the ring the dark the light needs on a cream head, under a
+# short black brow.
+#
+# Every number is in the prop's own 240 × 240 box centered on the origin, the same joints as the Default
+# rooster's. The tail, the legs and the neck are drawn behind the body; the eye's ring and lamp are the eyes part,
+# which `blink` closes.
+about = "a rooster in the Neomod manner, in profile: a cream body, a maroon wing, black sickle feathers, a red comb, a lit amber eye in a black ring"
+label = "rooster"
+height = 240
+lines = "scale"
+
+[template.part]
+kind = "path"
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[template.face]
+kind = "path"
+shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[template.lamp]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = true }
+
+[template.halo]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#f2b33266"], [1, "#f2b33200"]], radial = true }
+
+# ---- the parts
+
+[group.tail]
+joint = [-50, -2]
+
+[group.leg-far]
+joint = [-12, 48]
+
+[group.leg-near]
+joint = [12, 48]
+
+[group.wing]
+joint = [30, -4]
+
+[group.head]
+joint = [38, -16]
+
+[group.eyes]
+joint = [56, -60]
+in = "head"
+
+# ---- poses and gestures
+
+[pose.alert]
+head = { tilt = -10 }
+tail = { tilt = 10 }
+
+[gesture.blink]
+eyes = { at = 0, dur = 0.16, fade = 1 }
+
+[gesture.nod]
+head = { at = 0, dur = 0.7, tilt = 8, wave = "swing", count = 2 }
+
+[gesture.flap]
+wing = { at = 0, dur = 1.2, tilt = -20, wave = "swing", count = 3 }
+
+[gesture.walk]
+span = 0.8
+leg-far = { at = 0, dur = 0.8, tilt = 14, wave = "swing" }
+leg-near = { at = 0, dur = 0.8, tilt = -14, wave = "swing" }
+
+# ---- the tail: three sickle feathers fanned up and back
+
+[[shape]]
+id = "tail-piece"
+in = "tail"
+like = "part"
+d = "M 80 110 C 64 90 58 62 70 34 C 75 58 82 82 96 100 Z M 72 116 C 50 104 36 80 36 50 C 46 74 60 94 84 106 Z M 70 124 C 44 122 24 104 18 78 C 32 98 50 110 78 114 Z"
+color = "black"
+
+# ---- the legs, behind the body: a shank and three toes
+
+[[shape]]
+id = "leg-far-piece"
+in = "leg-far"
+like = "part"
+d = "M 104 160 H 112 V 222 H 124 V 228 H 92 V 222 H 104 Z"
+radius = 2
+color = "steel"
+
+[[shape]]
+id = "leg-near-piece"
+in = "leg-near"
+like = "part"
+d = "M 128 160 H 136 V 222 H 148 V 228 H 116 V 222 H 128 Z"
+radius = 2
+color = "steel"
+
+# ---- the neck and head, with the comb, the wattle and the beak
+
+[[shape]]
+id = "comb"
+in = "head"
+like = "part"
+d = "M 160 54 C 156 42 162 34 168 40 C 170 30 180 30 181 40 C 188 34 194 40 189 52 Z"
+color = "red"
+
+[[shape]]
+id = "neck"
+in = "head"
+like = "part"
+d = "M 146 116 C 144 92 148 70 158 58 C 166 49 182 48 189 57 C 194 65 192 74 186 81 C 178 92 172 104 166 116 Z"
+color = "cream"
+
+[[shape]]
+id = "beak"
+in = "head"
+like = "part"
+d = "M 191 61 L 206 67 L 190 72 Z"
+radius = 1
+color = "brass"
+
+[[shape]]
+id = "wattle"
+in = "head"
+like = "part"
+d = "M 186 76 C 192 78 193 89 187 94 C 180 89 181 80 186 76 Z"
+color = "red"
+
+[[shape]]
+id = "eye-ring"
+in = "eyes"
+kind = "disc"
+shadow = false
+color = "black"
+at = [57, -60]
+size = 12
+
+[[shape]]
+id = "eye-halo"
+in = "eyes"
+like = "halo"
+at = [57, -60]
+size = 18
+
+[[shape]]
+id = "eye"
+in = "eyes"
+like = "lamp"
+at = [57, -60]
+size = 7
+
+[[shape]]
+id = "brows"
+in = "head"
+like = "face"
+d = "M 170 51 L 183 49 L 183 52 L 170 54 Z"
+color = "black"
+
+# ---- the body, and the wing on it
+
+[[shape]]
+id = "body"
+like = "part"
+d = "M 70 120 C 70 98 94 86 122 89 C 148 92 164 100 172 116 C 180 140 166 164 134 168 C 102 172 70 150 70 120 Z"
+color = "cream"
+
+[[shape]]
+id = "wing-piece"
+in = "wing"
+like = "part"
+d = "M 104 114 C 120 104 148 106 158 118 C 150 138 122 144 104 134 C 97 128 97 120 104 114 Z"
+color = "maroon"
+
+# ---- the smaller forms: the tail, the legs, the body, the head, the comb and the lit eye larger in its ring; the
+# mark the body, the head, the comb and the eye as large as it goes. No shadow and no halo.
+
+[form.small]
+height = 240
+under = 80
+
+[[form.small.shape]]
+kind = "rect"
+shadow = false
+radius = 18
+tilt = -30
+color = "black"
+at = [-86, -30]
+size = [36, 96]
+
+[[form.small.shape]]
+kind = "rect"
+shadow = false
+radius = 6
+color = "steel"
+at = [0, 110]
+size = [18, 20]
+
+[[form.small.shape]]
+kind = "disc"
+shadow = false
+color = "cream"
+at = [-6, 30]
+size = 130
+
+[[form.small.shape]]
+kind = "disc"
+shadow = false
+color = "cream"
+at = [58, -64]
+size = 56
+
+[[form.small.shape]]
+kind = "rect"
+shadow = false
+radius = 8
+color = "red"
+at = [58, -106]
+size = [36, 18]
+
+[[form.small.shape]]
+kind = "disc"
+shadow = false
+color = "black"
+at = [64, -66]
+size = 28
+
+[[form.small.shape]]
+like = "lamp"
+at = [64, -66]
+size = 18
+
+[form.mark]
+height = 240
+under = 32
+
+[[form.mark.shape]]
+kind = "disc"
+shadow = false
+color = "cream"
+at = [-14, 36]
+size = 150
+
+[[form.mark.shape]]
+kind = "disc"
+shadow = false
+color = "cream"
+at = [62, -66]
+size = 64
+
+[[form.mark.shape]]
+kind = "rect"
+shadow = false
+radius = 9
+color = "red"
+at = [62, -110]
+size = [42, 18]
+
+[[form.mark.shape]]
+kind = "disc"
+shadow = false
+color = "black"
+at = [68, -66]
+size = 36
+
+[[form.mark.shape]]
+like = "lamp"
+at = [68, -66]
+size = 24

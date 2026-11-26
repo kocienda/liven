@@ -1,0 +1,72 @@
+# Default's figures at their three sizes, for the study: each person and animal at 240 px in its full form, then
+# at 48 in its small form and at 24 as its mark, the heights the shipped cast is drawn at (Examples/default.liven).
+# The full form is every piece; the small form keeps the head, the body in its one color and the legs, parted by 12
+# of its own units; the mark is the head over the body, an animal's body and head, with the signal color where it
+# is the thing's sign.
+
+size = [1920, 1080]
+
+[style]
+name = "styles/default.toml"
+
+[data]
+people = ["neighbor", "baker", "uncle", "kid", "dude"]
+animals = ["dog", "cat", "cat-profile", "rooster", "flamingo"]
+
+[[shape]]
+kind = "text"
+text = "Default: three sizes"
+align = "left"
+color = "letter"
+shadow = false
+at = [150, 96]
+size = [900, 60]
+
+[[shape]]
+kind = "text"
+text = "each figure full at 240, small at 48 and its mark at 24"
+font = "IBMPlexSans"
+align = "left"
+color = "letter"
+opacity = 0.75
+shadow = false
+at = [150, 156]
+size = [1600, 28]
+
+[[shape]]
+each = "people"
+prop = "$item"
+at = ["= 230 + i * 360", 400]
+size = 240
+label = true
+
+[[shape]]
+each = "people"
+prop = "$item"
+at = ["= 380 + i * 360", 400]
+size = 48
+
+[[shape]]
+each = "people"
+prop = "$item"
+at = ["= 440 + i * 360", 400]
+size = 24
+
+[[shape]]
+each = "animals"
+prop = "$item"
+at = ["= 230 + i * 360", 800]
+size = 240
+label = true
+
+[[shape]]
+each = "animals"
+prop = "$item"
+at = ["= 380 + i * 360", 800]
+size = 48
+
+[[shape]]
+each = "animals"
+prop = "$item"
+at = ["= 440 + i * 360", 800]
+size = 24

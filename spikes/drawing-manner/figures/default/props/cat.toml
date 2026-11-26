@@ -1,0 +1,178 @@
+# The cat in Default, redrawn for the study, with its head turned to us: seated in profile facing right, its
+# graphite body a haunch and a back, its front legs a piece of their own parted from it by the gap, its tail
+# curled along the ground, and its head turned full face, as Tooled turns its cat's, since a cat's face in
+# profile is all muzzle and one eye. Amber eyes are the one signal color; brows, nose and mouth are paper on the
+# graphite head. A twin, props/cat-profile.toml, keeps the head in profile, so the sheet shows both.
+#
+# Every number is in the prop's own 240 × 240 box centered on the origin. The head turns at its neck on the
+# shoulders, the eyes are a part of their own, and the tail turns at its root under the haunch.
+about = "a seated cat in the Default manner, its head turned to us: a graphite body, amber eyes, paper brows, a curled tail"
+label = "cat"
+height = 240
+lines = "scale"
+
+[template.cut]
+kind = "path"
+shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+# ---- the parts
+
+[group.tail]
+joint = [-50, 82]
+
+[group.head]
+joint = [30, 2]
+
+[group.eyes]
+joint = [31, -32]
+in = "head"
+
+# ---- poses and gestures
+
+[pose.alert]
+head = { tilt = -6 }
+tail = { tilt = 14 }
+
+[gesture.blink]
+eyes = { at = 0, dur = 0.16, fade = 1 }
+
+[gesture.nod]
+head = { at = 0, dur = 0.7, by = [0, 6], count = 2 }
+
+[gesture.wag]
+tail = { at = 0, dur = 1.4, tilt = 14, wave = "swing", count = 3 }
+
+# ---- the tail, curled along the ground behind the body
+
+[[shape]]
+id = "tail-piece"
+in = "tail"
+like = "cut"
+d = "M 76 214 C 52 214 34 208 28 192 C 25 183 32 176 39 180 C 43 194 56 202 78 204 Z"
+radius = 2
+color = "graphite"
+
+# ---- the body and the front legs, parted by the gap
+
+[[shape]]
+id = "body"
+like = "cut"
+d = "M 70 214 C 60 184 72 150 100 134 C 112 124 122 112 134 108 L 150 112 L 146 140 C 140 150 138 170 138 214 Z"
+radius = 4
+color = "graphite"
+
+[[shape]]
+id = "front-legs"
+like = "cut"
+d = "M 144 146 C 150 142 158 142 162 146 V 214 H 144 Z"
+radius = 4
+color = "graphite"
+
+# ---- the head, full face: ears, brows, eyes, nose and mouth
+
+[[shape]]
+id = "face"
+in = "head"
+like = "cut"
+d = "M 121 100 C 119 84 122 72 128 63 L 126 44 L 143 57 C 148 55 154 55 159 57 L 176 44 L 174 63 C 180 72 183 84 181 100 C 179 115 166 123 151 123 C 136 123 123 115 121 100 Z"
+color = "graphite"
+
+[[shape]]
+id = "eye"
+in = "eyes"
+kind = "disc"
+shadow = false
+each = 2
+color = "amber"
+at = ["= 18 + i * 26", -32]
+size = 15
+
+[[shape]]
+id = "pupils"
+in = "eyes"
+like = "cut"
+d = "M 137 82 H 139 V 94 H 137 Z M 163 82 H 165 V 94 H 163 Z"
+radius = 1
+color = "graphite"
+
+[[shape]]
+id = "brows"
+in = "head"
+like = "cut"
+d = "M 129 75 L 146 76 L 146 79 L 129 78 Z M 156 76 L 173 75 L 173 78 L 156 79 Z"
+color = "paper"
+
+[[shape]]
+id = "nose"
+in = "head"
+like = "cut"
+d = "M 146 100 H 156 L 151 106 Z"
+radius = 1
+color = "paper"
+
+[[shape]]
+id = "mouth"
+in = "head"
+like = "cut"
+d = "M 141 111 H 161 V 114 H 141 Z"
+radius = 1
+color = "paper"
+
+# ---- the smaller forms: the body, the head and the amber eyes, larger; the mark the same, fuller
+
+[form.small]
+height = 240
+under = 80
+
+[[form.small.shape]]
+kind = "rect"
+shadow = false
+radius = 40
+color = "graphite"
+at = [-10, 72]
+size = [112, 96]
+
+[[form.small.shape]]
+kind = "disc"
+shadow = false
+color = "graphite"
+at = [30, -40]
+size = 96
+
+[[form.small.shape]]
+kind = "disc"
+shadow = false
+each = 2
+color = "amber"
+at = ["= 12 + i * 36", -42]
+size = 24
+
+[form.mark]
+height = 240
+under = 32
+
+[[form.mark.shape]]
+kind = "rect"
+shadow = false
+radius = 50
+color = "graphite"
+at = [-10, 64]
+size = [130, 112]
+
+[[form.mark.shape]]
+kind = "disc"
+shadow = false
+color = "graphite"
+at = [30, -50]
+size = 104
+
+[[form.mark.shape]]
+kind = "disc"
+shadow = false
+each = 2
+color = "amber"
+at = ["= 10 + i * 40", -52]
+size = 30

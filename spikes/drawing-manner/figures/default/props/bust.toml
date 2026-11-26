@@ -1,0 +1,40 @@
+# A bust to try the skin's gray on: a jacket's shoulders in the one signal color and a paper shirt's V, cut as
+# Neomod's person is, in a person's 240 × 240 space so the head stands on it where a person's would. Two hands in
+# the skin stand at its sides, the other place the gray shows.
+about = "a jacket's shoulders and two hands, to try the head's skin on"
+label = "bust"
+height = 240
+lines = "scale"
+
+[params]
+skin = "steel"
+jacket = "blue"
+
+[template.cut]
+kind = "path"
+shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[[shape]]                  # the jacket, cut wide at the shoulder and in at the waist
+id = "jacket"
+like = "cut"
+d = "M 62 116 C 62 98 72 90 88 88 L 110 85 H 130 L 152 88 C 168 90 178 98 178 116 L 172 160 H 68 Z"
+radius = 10
+color = "$jacket"
+
+[[shape]]                  # the shirt's V, parted from the jacket by the gap
+id = "shirt"
+like = "cut"
+d = "M 108 85 H 132 L 120 118 Z"
+color = "paper"
+
+[[shape]]                  # the hands, under the jacket's corners by the gap
+id = "hands"
+kind = "disc"
+shadow = false
+each = 2
+color = "$skin"
+at = ["= -44 + i * 88", 56]
+size = 24

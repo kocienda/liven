@@ -1,0 +1,72 @@
+# Neomod's figures at their three sizes, for the study: each person and animal at 240 px in its full form, then
+# at 48 in its small form and at 24 as its mark, the heights the shipped cast is drawn at (Examples/neomod.liven).
+# The full form is every part, each casting the hard shadow; the small form keeps the head, the body and the legs
+# with the lit part larger and no shadow or halo; the mark is the head over the body, an animal's body and head,
+# and the lit part as large as it goes.
+
+size = [1920, 1080]
+
+[style]
+name = "styles/neomod.toml"
+
+[data]
+people = ["neighbor", "baker", "uncle", "kid", "dude"]
+animals = ["dog", "cat", "cat-profile", "rooster", "flamingo"]
+
+[[shape]]
+kind = "text"
+text = "Neomod: three sizes"
+align = "left"
+color = "letter"
+shadow = false
+at = [150, 96]
+size = [900, 60]
+
+[[shape]]
+kind = "text"
+text = "each figure full at 240, small at 48 and its mark at 24"
+font = "IBMPlexSans"
+align = "left"
+color = "letter"
+opacity = 0.75
+shadow = false
+at = [150, 156]
+size = [1600, 28]
+
+[[shape]]
+each = "people"
+prop = "$item"
+at = ["= 230 + i * 360", 400]
+size = 240
+label = true
+
+[[shape]]
+each = "people"
+prop = "$item"
+at = ["= 380 + i * 360", 400]
+size = 48
+
+[[shape]]
+each = "people"
+prop = "$item"
+at = ["= 440 + i * 360", 400]
+size = 24
+
+[[shape]]
+each = "animals"
+prop = "$item"
+at = ["= 230 + i * 360", 800]
+size = 240
+label = true
+
+[[shape]]
+each = "animals"
+prop = "$item"
+at = ["= 380 + i * 360", 800]
+size = 48
+
+[[shape]]
+each = "animals"
+prop = "$item"
+at = ["= 440 + i * 360", 800]
+size = 24

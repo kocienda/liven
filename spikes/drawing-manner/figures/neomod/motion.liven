@@ -1,0 +1,293 @@
+# Neomod's figures moving, for the study: the proof that each one moves by its parts at their joints through what
+# the contract asks of it before it is approved. Each person blinks, nods, goes to its wave pose and waves, goes to
+# its hips pose, comes back to rest and walks; each animal blinks, nods, goes alert and back, and plays its own
+# gestures, a wag, a flap or a walk. Read it as a strip: `liven still motion.liven --strip 0,9,10`.
+
+size = [1920, 1080]
+end = 9
+
+[style]
+name = "styles/neomod.toml"
+
+
+[[shape]]
+kind = "text"
+text = "Neomod: every figure moves"
+align = "left"
+color = "letter"
+shadow = false
+at = [150, 96]
+size = [900, 60]
+
+# ---- the people
+
+[[shape]]
+size = 200
+play = [
+  { gesture = "blink", at = 0.4 },
+  { gesture = "nod", at = 1.0 },
+  { gesture = "wave", at = 2.8 },
+  { gesture = "walk", at = 7.0, count = 2 },
+]
+prop = "neighbor"
+id = "neighbor"
+at = [300, 380]
+
+[[shape]]
+size = 200
+play = [
+  { gesture = "blink", at = 0.4 },
+  { gesture = "nod", at = 1.0 },
+  { gesture = "wave", at = 2.8 },
+  { gesture = "walk", at = 7.0, count = 2 },
+]
+prop = "baker"
+id = "baker"
+at = [630, 380]
+
+[[shape]]
+size = 200
+play = [
+  { gesture = "blink", at = 0.4 },
+  { gesture = "nod", at = 1.0 },
+  { gesture = "wave", at = 2.8 },
+  { gesture = "walk", at = 7.0, count = 2 },
+]
+prop = "uncle"
+id = "uncle"
+at = [960, 380]
+
+[[shape]]
+size = 200
+play = [
+  { gesture = "blink", at = 0.4 },
+  { gesture = "nod", at = 1.0 },
+  { gesture = "wave", at = 2.8 },
+  { gesture = "walk", at = 7.0, count = 2 },
+]
+prop = "kid"
+id = "kid"
+at = [1290, 380]
+
+[[shape]]
+size = 200
+play = [
+  { gesture = "blink", at = 0.4 },
+  { gesture = "nod", at = 1.0 },
+  { gesture = "wave", at = 2.8 },
+  { gesture = "walk", at = 7.0, count = 2 },
+]
+prop = "dude"
+id = "dude"
+at = [1620, 380]
+
+# ---- the animals
+
+[[shape]]
+prop = "dog"
+id = "dog"
+at = [300, 800]
+size = 200
+play = [
+  { gesture = "blink", at = 0.4 },
+  { gesture = "nod", at = 1.0 },
+  { gesture = "wag", at = 2.4 },
+  { gesture = "walk", at = 7.0, count = 2 },
+]
+
+[[shape]]
+prop = "cat"
+id = "cat"
+at = [630, 800]
+size = 200
+play = [
+  { gesture = "blink", at = 0.4 },
+  { gesture = "nod", at = 1.0 },
+  { gesture = "wag", at = 2.4 },
+]
+
+[[shape]]
+prop = "cat-profile"
+id = "cat-profile"
+at = [960, 800]
+size = 200
+play = [
+  { gesture = "blink", at = 0.4 },
+  { gesture = "nod", at = 1.0 },
+  { gesture = "wag", at = 2.4 },
+]
+
+[[shape]]
+prop = "rooster"
+id = "rooster"
+at = [1290, 800]
+size = 200
+play = [
+  { gesture = "blink", at = 0.4 },
+  { gesture = "nod", at = 1.0 },
+  { gesture = "flap", at = 2.4 },
+  { gesture = "walk", at = 7.0, count = 2 },
+]
+
+[[shape]]
+prop = "flamingo"
+id = "flamingo"
+at = [1620, 800]
+size = 200
+play = [
+  { gesture = "blink", at = 0.4 },
+  { gesture = "nod", at = 1.0 },
+  { gesture = "flap", at = 2.4 },
+]
+
+# ---- the poses: each person waves, then stands with its hands on its hips, then rests; each animal goes alert
+
+[[go]]
+use = "neighbor"
+to = "wave"
+at = 2.2
+dur = 0.5
+
+[[go]]
+use = "baker"
+to = "wave"
+at = 2.2
+dur = 0.5
+
+[[go]]
+use = "uncle"
+to = "wave"
+at = 2.2
+dur = 0.5
+
+[[go]]
+use = "kid"
+to = "wave"
+at = 2.2
+dur = 0.5
+
+[[go]]
+use = "dude"
+to = "wave"
+at = 2.2
+dur = 0.5
+
+[[go]]
+use = "neighbor"
+to = "hips"
+at = 4.6
+dur = 0.5
+
+[[go]]
+use = "baker"
+to = "hips"
+at = 4.6
+dur = 0.5
+
+[[go]]
+use = "uncle"
+to = "hips"
+at = 4.6
+dur = 0.5
+
+[[go]]
+use = "kid"
+to = "hips"
+at = 4.6
+dur = 0.5
+
+[[go]]
+use = "dude"
+to = "hips"
+at = 4.6
+dur = 0.5
+
+[[go]]
+use = "neighbor"
+to = "rest"
+at = 6.0
+dur = 0.5
+
+[[go]]
+use = "baker"
+to = "rest"
+at = 6.0
+dur = 0.5
+
+[[go]]
+use = "uncle"
+to = "rest"
+at = 6.0
+dur = 0.5
+
+[[go]]
+use = "kid"
+to = "rest"
+at = 6.0
+dur = 0.5
+
+[[go]]
+use = "dude"
+to = "rest"
+at = 6.0
+dur = 0.5
+
+[[go]]
+use = "dog"
+to = "alert"
+at = 4.6
+dur = 0.4
+
+[[go]]
+use = "cat"
+to = "alert"
+at = 4.6
+dur = 0.4
+
+[[go]]
+use = "cat-profile"
+to = "alert"
+at = 4.6
+dur = 0.4
+
+[[go]]
+use = "rooster"
+to = "alert"
+at = 4.6
+dur = 0.4
+
+[[go]]
+use = "flamingo"
+to = "alert"
+at = 4.6
+dur = 0.4
+
+[[go]]
+use = "dog"
+to = "rest"
+at = 6.0
+dur = 0.4
+
+[[go]]
+use = "cat"
+to = "rest"
+at = 6.0
+dur = 0.4
+
+[[go]]
+use = "cat-profile"
+to = "rest"
+at = 6.0
+dur = 0.4
+
+[[go]]
+use = "rooster"
+to = "rest"
+at = 6.0
+dur = 0.4
+
+[[go]]
+use = "flamingo"
+to = "rest"
+at = 6.0
+dur = 0.4
