@@ -55,6 +55,9 @@ final class MannerInstructionsTests: XCTestCase {
          "`/fixed/liven style tooled` prints Tooled's day look, its palette's colors among them, and `/fixed/liven style tooled-night` its night look."),
         ("to draw it standing alone, call draw_prop with its name, which draws it on its manner's one ground, and look at it.",
          "to draw it standing alone, call draw_prop with its name and `ground` `day`, then `night`, and look at both."),
+        // The baker was renamed the lady, so the members named after the three shown whole name her in her place.
+        ("The rest are drawn the same way: `arrow`, `check`, `chip`, `clock`, `code`, `cross`, `document`, `dog`, `dude`, `face`, `flamingo`, `heart`, `lady`, `laptop`,",
+         "The rest are drawn the same way: `arrow`, `baker`, `check`, `chip`, `clock`, `code`, `cross`, `document`, `dog`, `dude`, `face`, `flamingo`, `heart`, `laptop`,"),
         // The cast gained the `dude`, so the members named after the three shown whole name it too.
         ("The rest are drawn the same way: `arrow`, `baker`, `check`, `chip`, `clock`, `code`, `cross`, `document`, `dog`, `dude`, `face`,",
          "The rest are drawn the same way: `arrow`, `baker`, `check`, `chip`, `clock`, `code`, `cross`, `document`, `dog`, `face`,"),

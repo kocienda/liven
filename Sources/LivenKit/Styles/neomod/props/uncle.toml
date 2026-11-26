@@ -128,8 +128,8 @@ in = "leg-left"
 like = "flat"
 radius = 6
 color = "steel"
-at = [-21, 88]
-size = [30, 52]
+at = [-15, 88]
+size = [24, 52]
 
 [[shape]]
 id = "shoe-left"
@@ -137,8 +137,8 @@ in = "leg-left"
 like = "flat"
 radius = 6
 color = "black"
-at = [-25, 114]
-size = [40, 12]
+at = [-18, 114]
+size = [32, 12]
 
 [[shape]]
 id = "trousers-right"
@@ -146,8 +146,8 @@ in = "leg-right"
 like = "flat"
 radius = 6
 color = "steel"
-at = [21, 88]
-size = [30, 52]
+at = [15, 88]
+size = [24, 52]
 
 [[shape]]
 id = "shoe-right"
@@ -155,8 +155,8 @@ in = "leg-right"
 like = "flat"
 radius = 6
 color = "black"
-at = [25, 114]
-size = [40, 12]
+at = [18, 114]
+size = [32, 12]
 
 # ---- the arms in shirt sleeves, behind the body; the cane in the left hand
 

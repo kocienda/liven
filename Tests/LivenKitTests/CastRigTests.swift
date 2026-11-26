@@ -32,7 +32,7 @@ final class CastRigTests: XCTestCase {
         Row(name: "code", kind: "Device", parts: ["case", "content", "cursor"], slots: ["screen"], poses: [], gestures: ["type", "blink"], params: ["stand_in"], ownWords: ["content", "cursor"]),
         Row(name: "kid", kind: "Person", parts: CastRigTests.person, slots: [], poses: ["wave", "hips"], gestures: ["blink", "nod", "wave", "walk"], params: ["shirt", "skin"], ownWords: []),
         Row(name: "neighbor", kind: "Person", parts: CastRigTests.person, slots: [], poses: ["wave", "hips"], gestures: ["blink", "nod", "wave", "walk"], params: ["sweater", "skin"], ownWords: []),
-        Row(name: "baker", kind: "Person", parts: CastRigTests.person, slots: [], poses: ["wave", "hips"], gestures: ["blink", "nod", "wave", "walk"], params: ["dress", "skin"], ownWords: []),
+        Row(name: "lady", kind: "Person", parts: CastRigTests.person, slots: [], poses: ["wave", "hips"], gestures: ["blink", "nod", "wave", "walk"], params: ["dress", "skin"], ownWords: []),
         Row(name: "uncle", kind: "Person", parts: CastRigTests.person, slots: [], poses: ["wave", "hips"], gestures: ["blink", "nod", "wave", "walk"], params: ["vest", "skin"], ownWords: []),
         Row(name: "dude", kind: "Person", parts: CastRigTests.person, slots: [], poses: ["wave", "hips"], gestures: ["blink", "nod", "wave", "walk"], params: ["jacket", "skin"], ownWords: []),
         Row(name: "robot", kind: "Person", parts: ["head", "eyes", "arm-left", "arm-right", "leg-left", "leg-right", "hand-left", "hand-right", "antenna"], slots: [], poses: ["wave"], gestures: ["blink", "nod", "wave", "walk"], params: [], ownWords: ["antenna"]),
@@ -43,7 +43,7 @@ final class CastRigTests: XCTestCase {
         Row(name: "cat", kind: "Animal", parts: ["head", "eyes", "tail"], slots: [], poses: ["alert"], gestures: ["blink", "nod", "wag"], params: [], ownWords: []),
     ]
 
-    /// The parts of a person with arms and forearms: the kid, the neighbor, the baker, the uncle and the dude.
+    /// The parts of a person with arms and forearms: the kid, the neighbor, the lady, the uncle and the dude.
     static let person = ["head", "eyes", "arm-left", "forearm-left", "arm-right", "forearm-right", "leg-left", "leg-right", "hand-left", "hand-right"]
 
     /// The standard names by kind: parts (sockets among them) and slots.
@@ -89,7 +89,7 @@ final class CastRigTests: XCTestCase {
     /// Each of Neomod's five people paints its skin with `$skin` alone, never a skin role or a color written in, so
     /// a use's `with` or a scene's `skin` role changes all of it.
     func testNeomodsPeopleTakeTheirSkinByParam() throws {
-        XCTAssertEqual(Self.skinned.sorted(), ["baker", "dude", "kid", "neighbor", "uncle"])
+        XCTAssertEqual(Self.skinned.sorted(), ["dude", "kid", "lady", "neighbor", "uncle"])
         for name in Self.skinned {
             let url = try file(name, in: "neomod")
             let lines = try String(contentsOf: url, encoding: .utf8).split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }

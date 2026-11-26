@@ -105,14 +105,14 @@ final class NeomodStyleTests: XCTestCase {
         // Each member it uses is Neomod's own: a prop of the name beside the example would be drawn in its place.
         let scene = try text(root.appendingPathComponent("Examples/neomod.liven"))
         let used = Set(scene.split(separator: "\n").filter { $0.hasPrefix("prop = \"") }.map { String($0.dropFirst(8).dropLast()) })
-        XCTAssertEqual(used, ["lock", "clock", "robot", "baker", "dog"])
+        XCTAssertEqual(used, ["lock", "clock", "robot", "lady", "dog"])
         for name in used {
             XCTAssertFalse(FileManager.default.fileExists(atPath: root.appendingPathComponent("Examples/props/\(name).toml").path), "\(name) is shadowed beside the example")
             XCTAssertEqual(StyleFolder.holding(member: try XCTUnwrap(StyleCast.of(look: "neomod", styles: nil).file(named: name)))?.name, "neomod", name)
         }
     }
 
-    static let cast = ["arrow", "baker", "cat", "chat", "check", "chip", "clock", "code", "cross", "document", "dog", "dude", "face", "flamingo", "folder", "gear", "heart", "kid", "laptop", "lock", "neighbor", "robot", "rocket", "rooster", "uncle"]
+    static let cast = ["arrow", "cat", "chat", "check", "chip", "clock", "code", "cross", "document", "dog", "dude", "face", "flamingo", "folder", "gear", "heart", "kid", "lady", "laptop", "lock", "neighbor", "robot", "rocket", "rooster", "uncle"]
 
     /// The scene in `style` using the member `name` at `size` px, with no label.
     private func use(_ name: String, in style: String, size: Double = 240) throws -> Scene {

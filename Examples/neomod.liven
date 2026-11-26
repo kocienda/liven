@@ -1,5 +1,5 @@
-# The neomod manner from five of its cast: the lock, the clock, the robot, the baker and the dog at 240, 48 and
-# 24 px, on the slate ground, the baker in the yellow of the two skin tones by its `skin` param. At 240 each is
+# The neomod manner from five of its cast: the lock, the clock, the robot, the lady and the dog at 240, 48 and
+# 24 px, on the slate ground, the lady in the yellow of the two skin tones by its `skin` param. At 240 each is
 # its full form, solid enamel parts with one hard shadow straight down and its
 # name under it; at 48 the small form, the body, a part or two and a larger lamp, with no cast shadow; at 24
 # the mark, the silhouette and the lit part as large as it goes. And one light comes on: a pilot lamp on its
@@ -34,7 +34,7 @@ size = 240
 label = true
 
 [[shape]]
-prop = "baker"
+prop = "lady"
 with = { skin = "skin-yellow" }
 at = [1030, 480]
 size = 240
@@ -77,13 +77,13 @@ at = [1740, 480]
 size = 24
 
 [[shape]]
-prop = "baker"
+prop = "lady"
 with = { skin = "skin-yellow" }
 at = [1600, 600]
 size = 48
 
 [[shape]]
-prop = "baker"
+prop = "lady"
 with = { skin = "skin-yellow" }
 at = [1740, 600]
 size = 24

@@ -1454,7 +1454,7 @@ cast is, `default`'s first in the fallback chain, drawn in the Default
 manner (`docs/default.md`) and the Tooled manner (`docs/tooled.md`) with
 the same names ("The built-in cast's contract", below):
 everyday things (`document`, `folder`, `clock`, `lock`), people
-(`neighbor`, `baker`, `uncle`, `kid`, `dude`, each taking its skin through a
+(`neighbor`, `lady`, `uncle`, `kid`, `dude`, each taking its skin through a
 `skin` param), animals (`rooster`, `dog`, `cat`,
 `flamingo`), tech (`laptop`, `code`, `robot`, `chip`) and glyphs (`arrow`,
 `check`, `cross`, `heart`, `face`, each taking its paint through a `paint`
@@ -1749,7 +1749,7 @@ names beside `rest`. Every member's `label` is its file's name.
 | `code` | Device | `case`, *`content`*, *`cursor`* | `screen` | — | `type`, `blink` | `stand_in` |
 | `kid` | Person | `head`, `eyes`, `arm-left`, `forearm-left`, `arm-right`, `forearm-right`, `leg-left`, `leg-right`, `hand-left`, `hand-right` | — | `wave`, `hips` | `blink`, `nod`, `wave`, `walk` | `shirt`, `skin` |
 | `neighbor` | Person | as `kid` | — | `wave`, `hips` | `blink`, `nod`, `wave`, `walk` | `sweater`, `skin` |
-| `baker` | Person | as `kid` | — | `wave`, `hips` | `blink`, `nod`, `wave`, `walk` | `dress`, `skin` |
+| `lady` | Person | as `kid` | — | `wave`, `hips` | `blink`, `nod`, `wave`, `walk` | `dress`, `skin` |
 | `uncle` | Person | as `kid`, the cane in `hand-left` | — | `wave`, `hips` | `blink`, `nod`, `wave`, `walk` | `vest`, `skin` |
 | `dude` | Person | as `kid` | — | `wave`, `hips` | `blink`, `nod`, `wave`, `walk` | `jacket`, `skin` |
 | `robot` | Person | `head`, `eyes`, `arm-left`, `arm-right`, `leg-left`, `leg-right`, `hand-left`, `hand-right`, *`antenna`* | — | `wave` | `blink`, `nod`, `wave`, `walk` | — |

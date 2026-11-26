@@ -1,11 +1,11 @@
-about = "a standing woman in the Default manner: a bob, the shared deadpan face, a dress with a paper apron, short sleeves, one hand on her hip"
-label = "baker"
+about = "a standing woman in the Default manner: a bob, the shared deadpan face, a dress, short sleeves, one hand on her hip"
+label = "lady"
 height = 240
 lines = "scale"
 
-# The baker in Default: the head every Default person shares with a bob that falls past the
+# The lady in Default: the head every Default person shares with a bob that falls past the
 # face's sides, parted from it by the gap, a dress in the member's one signal color cut as one piece from the
-# shoulder to an A-line hem, a paper apron on it, short sleeves over bare arms, graphite stockings and shoes,
+# shoulder to an A-line hem, short sleeves over bare arms, graphite stockings and shoes,
 # standing with one hand on her hip. Her face, neck, arms and hands take the `skin` param.
 #
 # Every number is in the prop's own 240 × 240 box centered on the origin, the joints the neighbor's: the
@@ -185,7 +185,7 @@ d = "M 152 112 H 168 L 168 152 H 152 Z"
 radius = 6
 color = "$skin"
 
-# ---- the dress, one piece from the shoulder to an A-line hem, and the apron on it
+# ---- the dress, one piece from the shoulder to an A-line hem
 
 [[shape]]
 id = "body"
@@ -193,13 +193,6 @@ like = "cut"
 d = "M 78 104 C 78 94 86 88 96 87 L 106 86 C 110 93 130 93 134 86 L 144 87 C 154 88 162 94 162 104 L 156 140 L 170 206 H 70 L 84 140 Z"
 radius = 6
 color = "$dress"
-
-[[shape]]
-id = "apron"
-like = "cut"
-d = "M 101 116 H 139 L 146 198 H 94 Z"
-radius = 6
-color = "paper"
 
 [[shape]]
 id = "sleeve-left"

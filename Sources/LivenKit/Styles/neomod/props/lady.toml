@@ -1,15 +1,15 @@
-# The baker in Neomod: a navy dress cut wide at the hem, short sleeves over bare arms, a cream apron with a bib,
-# and on the bib a small navy plate with an amber lamp, the one lit part, since the apron is light; black
-# stockings and maroon shoes, a bob in maroon behind the shared face with a fringe across its brow. She stands
-# with the left hand on the hip and the head tipped.
+# The lady in Neomod: a navy dress fitted at the waist and cut wide at the hem, a small cream collar, short
+# sleeves over bare arms, and at her breast a dark plate with an amber lamp, the one lit part; bare legs and
+# maroon shoes, a bob in maroon behind the shared face with a fringe across its brow. She stands with the left
+# hand on the hip and the head tipped.
 #
 # The same joints as the dude: the shoulders at (±54, -36), the elbows at (±54, 0), the hands' sockets at
 # (±54, 42), the hips at (±21, 62), the neck at (0, -46).
 #
 # Its skin, wherever it shows, is the `skin` param: the style's `skin`, or `skin-gray` or `skin-yellow` by a use's
 # `with`, never a flesh color.
-about = "a standing person in the Neomod manner: a navy dress and a cream apron with a lit plate on its bib, bare arms, a maroon bob, a hand on the hip"
-label = "baker"
+about = "a standing person in the Neomod manner: a navy dress with a cream collar and a lit plate at the breast, bare arms, a maroon bob, a hand on the hip"
+label = "lady"
 height = 240
 lines = "scale"
 
@@ -118,16 +118,16 @@ span = 0.8
 leg-left = { at = 0, dur = 0.8, tilt = 14, wave = "swing" }
 leg-right = { at = 0, dur = 0.8, tilt = -14, wave = "swing" }
 
-# ---- the legs: black stockings under the hem, maroon shoes
+# ---- the legs: bare under the hem, maroon shoes
 
 [[shape]]
-id = "stocking-left"
+id = "leg-left-piece"
 in = "leg-left"
 like = "flat"
 radius = 7
-color = "black"
-at = [-17, 92]
-size = [15, 44]
+color = "$skin"
+at = [-14, 92]
+size = [13, 44]
 
 [[shape]]
 id = "shoe-left"
@@ -135,17 +135,17 @@ in = "leg-left"
 like = "flat"
 radius = 6
 color = "maroon"
-at = [-21, 114]
-size = [30, 12]
+at = [-17, 114]
+size = [26, 12]
 
 [[shape]]
-id = "stocking-right"
+id = "leg-right-piece"
 in = "leg-right"
 like = "flat"
 radius = 7
-color = "black"
-at = [17, 92]
-size = [15, 44]
+color = "$skin"
+at = [14, 92]
+size = [13, 44]
 
 [[shape]]
 id = "shoe-right"
@@ -153,8 +153,8 @@ in = "leg-right"
 like = "flat"
 radius = 6
 color = "maroon"
-at = [21, 114]
-size = [30, 12]
+at = [17, 114]
+size = [26, 12]
 
 # ---- the arms, behind the dress: bare forearms and upper arms, a short sleeve over the shoulder
 
@@ -226,27 +226,23 @@ color = "$dress"
 at = [54, -28]
 size = [28, 34]
 
-# ---- the dress, the apron and its lit plate
+# ---- the dress, its collar and its lit plate
 
 [[shape]]
 id = "body"
 kind = "path"
 box = [240, 240]
-d = "M 62 78 L 178 74 L 192 196 H 48 Z"
+d = "M 62 78 L 178 74 L 166 132 L 192 196 H 48 L 74 132 Z"
 radius = 12
 color = "$dress"
 at = [0, 0]
 size = [240, 240]
 
 [[shape]]
-id = "apron"
-kind = "path"
-box = [240, 240]
-d = "M 100 84 H 140 V 120 L 158 122 L 166 190 H 74 L 82 122 L 100 120 Z"
-radius = 6
+id = "collar"
+like = "cut"
+d = "M 100 77 H 140 Q 140 94 126 93 L 120 87 L 114 93 Q 100 94 100 77 Z"
 color = "cream"
-at = [0, 0]
-size = [240, 240]
 
 [[shape]]
 id = "plate"

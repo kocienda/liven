@@ -1,5 +1,5 @@
-about = "a standing woman in the Tooled manner: bobbed hair, a deadpan face with a smirk, a dress and a struck apron, one hand on her hip; rigged to wave, set both hands on her hips, nod, blink and walk, with sockets at her hands"
-label = "baker"
+about = "a standing woman in the Tooled manner: bobbed hair, a deadpan face with a smirk, a dress, one hand on her hip; rigged to wave, set both hands on her hips, nod, blink and walk, with sockets at her hands"
+label = "lady"
 height = 416               # its drawn height, the hair's top to the shoes, in its own px
 lines = "scale"            # its lines follow the use's size
 
@@ -61,7 +61,7 @@ joint = [-56, 8]
 in = "arm-left"
 tilt = -68
 
-[group.hand-left]          # a socket: what the baker holds stands here
+[group.hand-left]          # a socket: what the lady holds stands here
 joint = [-56, 74]
 in = "forearm-left"
 
@@ -178,7 +178,7 @@ from = [56, -62]
 to = [56, 8]
 edge = true
 
-# ---- neck, dress, apron
+# ---- neck, dress
 
 [[shape]]
 like = "cut"
@@ -198,20 +198,6 @@ edge = true
 like = "fine"
 d = "M 128 165 Q 150 188 172 165"
 stroke = "cream"
-
-[[shape]]
-like = "cut"
-id = "apron"
-d = "M 104 262 H 196 L 212 356 H 88 Z"
-color = "cream"
-stroke_width = 5
-
-[[shape]]                  # the apron's hem, struck
-like = "mark"
-each = 8
-at = ["= -49 + i * 14", "= 100 + (rand(i, 1) - 0.5) * 4"]
-tilt = "= (rand(i, 2) - 0.5) * 24"
-size = [4, 14]
 
 [[shape]]                  # a row across the bodice
 like = "mark"
@@ -336,7 +322,7 @@ stroke_width = "line"
 at = [0, 0]
 size = [24, 24]
 
-[form.small]               # for a use under 80 px: a large head with the bob, the dress one silhouette with its apron, dot eyes and a flat mouth
+[form.small]               # for a use under 80 px: a large head with the bob, the dress one silhouette, dot eyes and a flat mouth
 height = 48
 under = 80
 
@@ -363,12 +349,6 @@ like = "small-cut"
 d = "M 18 22 H 30 L 34 24 L 38 31 L 33 34 L 32 30 L 36 42 H 12 L 16 30 L 15 34 L 10 31 L 14 24 Z"
 color = "$dress"
 edge = true
-
-[[form.small.shape]]
-like = "small-cut"
-d = "M 18 32 H 30 L 32 42 H 16 Z"
-color = "cream"
-stroke_width = "detail"
 
 [[form.small.shape]]
 like = "small-cut"
