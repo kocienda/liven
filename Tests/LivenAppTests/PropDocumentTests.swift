@@ -280,7 +280,7 @@ final class PropDocumentTests: XCTestCase {
         XCTAssertEqual(PropDocument.style(PropDocument.Look(night: true), in: alone), "default", "a night asked for is the one ground")
         let scene = try XCTUnwrap(try PropDocument.open(folder, in: alone, look: look).get().drawing as? Scene)
         XCTAssertEqual(scene.env.style.name, "default")
-        XCTAssertEqual(scene.env.style.ground.color, "#dde1e6")
+        XCTAssertEqual(scene.env.style.ground.color, "#cfd6dd")
     }
 
     /// Opened from a scene, the prop is drawn in the scene's style and switched to that style's twin, here a style

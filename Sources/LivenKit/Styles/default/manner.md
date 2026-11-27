@@ -8,7 +8,7 @@ Default is in the product as the style folder `default/` the engine carries (`do
 
 1. **A thing is a few flat pieces.** Each piece is a square or rounded tile, a round, a half or quarter round, a pill, or a tile with a corner cut on the diagonal. At 240 px a piece measures 54, 114, 174 or 234 px across: whole cells of the 60 px grid less the gap. A tile's corner radius is 12, a dot or a pill is fully round, and a speech bubble is rounder (56).
 2. **The gap is the only line.** Between any two pieces there is an even 6 px of ground at 240 px. The gap draws the parts, so there is no outline. On screen a gap is never less than 2 px: a small form widens its gaps in its own units to keep them (see "Sizes").
-3. **One grid.** The ground is ruled faintly at 60 px, and a thing stands with its gaps on the ground's lines, so the ground and the drawing share one grid. In a 1920 by 1080 frame that puts a 240 px thing's center at 30 past a multiple of 60.
+3. **One grid.** A thing is laid out on a 60 px grid, and the ground is plain: one flat color with no rule drawn on it, so the grid is the drawing's alone. In a 1920 by 1080 frame that puts a 240 px thing's center at 30 past a multiple of 60.
 4. **Mostly neutral, one signal color.** A thing is drawn in `paper`, `steel` and `graphite` and carries one signal color, the part that says what it is for: the hour gone by on a clock, the keyhole of a lock, the hub of a gear, the last line of a document. A flame is the one second color allowed, since a flame is its own signal.
 5. **No line, no light edge, no shadow.** No piece has a stroke. Nothing has `edge = true`. Every piece says `shadow = false`, so it stays flat in a style that casts one.
 6. **True moving and at rest.** The style's wobble is 0. Pieces stay flat and true while they move: the even gap is what keeps a moving part legible against the parts that stand still, and a bent outline would blur it.
@@ -45,7 +45,7 @@ One signal color to a thing, from the signal colors; the shared roles every scen
 
 ## One ground
 
-Default has one look, the built-in style `default`: a cool light gray ground, `#dde1e6`, ruled at 60 px in `#cdd2d9`. Nothing casts a shadow, and type is set in IBM Plex Sans Bold. It has no twin, so there is nothing to switch to.
+Default has one look, the built-in style `default`: a plain cool gray ground, `#cfd6dd`, one flat color with no rule. Nothing casts a shadow, and type is set in IBM Plex Sans Bold. It has no twin, so there is nothing to switch to.
 
 The look `default` held before it was redrawn, a dark ground of dots in the system's colors, is the carried look `liven`. A scene that names `liven` draws in it as it did; it is loaded by that name and never offered, and New writes `default`.
 
@@ -128,6 +128,5 @@ Each is something the manner wants and the engine does not give. Each is listed 
 - **A rect's radius scales only under `lines = "scale"`.** A cast member with no line still has to say `lines = "scale"` for its rounded tiles to shrink with it; without it a small form's radius stays in frame pixels and its pieces come out as round blobs. The radius rides on the line, a key named for something this manner does not have.
 - **The `[drawing]` table describes only a line.** Its line, detail, edge, offset and tone mean nothing to a manner with no line, so `default` writes only its `height` and its `wobble` there. A manner whose one stroke is the gap has no row in the table to describe it.
 - **A cast member's label is set in the style's one face.** `label = true` draws the name in `[type] font`; a style's `[label]` sets its case, tracking, color and sizes, but not its face. So a cast member's own name cannot be set in Plex Mono, as the sheets set names, without making Mono the face of every title too.
-- **The ground's grid has no origin.** Its lines fall at 30 past every multiple of 60 in a 1920 by 1080 frame, and a ground cannot say where its grid starts, so placing a thing with its gaps on the grid is the scene's job, and differs by frame size.
 - **Default's roles have no dark-ground pair.** They are laid under every style at their one light-ground value, so on a dark ground a member's `graphite` sinks into the ground. A member in this manner reads best on a light ground. A cast member opened in the app by itself, from no scene, is shown on Default's own light ground, where it reads.
 - **A role wins over a gradient of the same name.** A style's gradient named `paper`, `steel`, `graphite` or `signal` now paints that role's flat color, since the role is laid under every style and a color is looked up before a gradient.
