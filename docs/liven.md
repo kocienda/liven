@@ -244,7 +244,7 @@ twin       the name of the style's other half, which the app switches to (option
 [motion]   flight, tuck, clear, move (seconds), spin (the take-off tilt, in resting tilts)
 [type]     font (a face's PostScript name; IBM Plex Sans Bold by default, `system` for Apple's system bold)
 [gradient.<name>]  from, to | stops; angle | radial: a blend a path, rect or disc names as its color or stroke
-[drawing]  height, line, detail, edge, edge_offset, edge_tone, wobble, [[drawing.size]]: the widths a line, a detail line and the light edge are drawn at, and the edge's opacity, by the size a thing is drawn, and how far a moving outline strays
+[drawing]  height, line, detail, fine, edge, edge_offset, edge_tone, wobble, [[drawing.size]]: the widths a line, a detail line, a fine line and the light edge are drawn at, and the edge's opacity, by the size a thing is drawn, and how far a moving outline strays
 [label]    case, tracking, color, least, [[label.size]]: how a member's name is drawn under a sprite that asks for it ("Style folders")
 ```
 
@@ -268,8 +268,9 @@ ground is drawn on it whichever a scene asks for. In the app it is the
 Ground control at the head of the Style pane's Ground section.
 
 `[drawing]` says how wide lines are drawn, by the height a thing is drawn
-at. A shape names a width as `stroke_width = "line"` (an outline) or
-`"detail"` (a line inside an outline), and the light edge (`edge = true`,
+at. A shape names a width as `stroke_width = "line"` (an outline),
+`"detail"` (a line inside an outline) or `"fine"` (the outline of a thing
+whose parts are too narrow for the line), and the light edge (`edge = true`,
 under "Paint") takes its width and offset from here. The top-level values
 are the large register, at `height`; each `[[drawing.size]]` row is the
 values at a smaller height, and between two rows a value is drawn in
@@ -280,6 +281,7 @@ proportion to the height. The built-in values are these:
 height = 240              # the height in px the values below are drawn at: the large register
 line = 6                  # an outline's line
 detail = 4                # a line inside an outline
+fine = 3                  # the outline of a thing whose parts the line would fill in
 edge = 4                  # the light edge's width
 edge_offset = [3, 3.5]    # the light edge's offset, right and down, in px
 edge_tone = 1             # the light edge's opacity, 0 to 1
@@ -307,7 +309,7 @@ edge_offset = [0.5, 0.75]
 edge_tone = 0.6
 ```
 
-A row may leave out `detail`, `edge` and `edge_offset`: each is then the
+A row may leave out `detail`, `fine`, `edge` and `edge_offset`: each is then the
 row's `line` times the top-level value over the top-level `line`; one that
 leaves out `edge_tone` has the top-level tone. A style's
 `[drawing]` overrides the built-in values key by key, and its `size` rows,
@@ -1912,10 +1914,10 @@ names beside `rest`. Every member's `label` is its file's name.
 | `braces` | Sign | `mark`, *`left`*, *`right`* (each brace about its middle point) | — | — | `pulse`, `shake`, *`spread`* (the braces apart and back) | — |
 | `branch` | Sign | `mark` (the trunk and its two nodes), *`fork`* (jointed where it leaves the trunk) | — | — | `pulse`, `shake`, *`grow`* (the fork in to the trunk and out) | — |
 | `bug` | Sign | `mark`, *`feelers`* | — | — | `pulse`, `shake`, *`twitch`* | — |
-| `wrench` | Sign | `mark` (on a slant, jointed at the jaw's center) | — | — | `pulse`, `shake`, `turn` (a quarter turn, as on a nut, and back) | — |
+| `wrench` | Sign | `mark` (a combination wrench on a slant, jointed at the open end's center) | — | — | `pulse`, `shake`, `turn` (a short turn, as on a nut, and back) | — |
 | `hammer` | Sign | `mark` (on a slant, jointed at the handle's end) | — | — | `pulse`, `shake`, *`strike`* | — |
 | `gear` | Sign | `mark`, *`wheel`* (the teeth, about the center; the hub stands still) | — | — | `pulse`, `shake`, `turn` (one tooth on and back) | — |
-| `crate` | Container | `back`, `flap` (the lid) | `inside` | `open` | `shake`, `take` | — |
+| `crate` | Container | `back` (the box, seen from an angle), `flap` (the lid) | `inside` | `open` | `shake`, `take` | — |
 | `key` | Sign | `mark` (resting on a slant) | — | — | `pulse`, `shake`, `turn` (a twist about the shaft and back) | — |
 | `puzzle` | Sign | `mark` (leaning a little) | — | — | `pulse`, `shake`, *`fit`* (a short slide and back) | — |
 | `boy` | Person | `head`, `eyes`, `arm-left`, `forearm-left`, `hand-left`, `arm-right`, `forearm-right`, `hand-right`, `leg-left`, `shin-left`, `foot-left`, `leg-right`, `shin-right`, `foot-right` | — | `wave`, `hips` | `blink`, `nod`, `wave`, `walk` | `shirt`, `skin` |
@@ -3268,10 +3270,11 @@ Three more keys draw the Tooled manner's lines (`docs/tooled.md`):
 |---|---|---|
 | `edge` | `true` draws the light edge: the outline again in the palette's `edge` color, offset right and down by the style's `edge_offset`, behind every shape of the group or sprite it is in | `false` |
 | `core` | a second, narrower line run down the stroke, in its own paint, with the stroke's cap, join and dash: a tube drawn as one shape | none |
-| `core_width` | the core's width, a number or `line` or `detail` | half the stroke's |
+| `core_width` | the core's width, a number or `line`, `detail` or `fine` | half the stroke's |
 
 `stroke_width` and `core_width` may name a width of the style's `[drawing]`,
-`"line"` for an outline or `"detail"` for a line inside one, in place of a
+`"line"` for an outline, `"detail"` for a line inside one or `"fine"` for the
+outline of a thing whose parts the line would fill in, in place of a
 number ("A style"). The light edge is stroked at the style's `edge` width,
 or at the shape's own stroke width where it has no fill (an open line), with
 the shape's cap and join, clipped as the shape is, faded with it and cut to

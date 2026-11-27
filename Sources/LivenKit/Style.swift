@@ -36,31 +36,36 @@ public struct Style {
         public var move = 0.3       // a move between two poses
         public var spin = 3.0       // a shape takes off at this many times its resting tilt
     }
-    /// The hand a look draws in: the line an outline is drawn with, the detail inside it, the light edge behind it
+    /// The hand a look draws in: the line an outline is drawn with, the detail inside it, the fine line a small thing's
+    /// outline takes where the line would fill its parts in, the light edge behind it
     /// and the edge's offset, at `height` (the large register), and the same at smaller heights in `sizes`. Between
     /// two heights a value is read linearly, and past the ends it holds. A style's `[drawing]` table writes over
     /// these values key by key, and its `[[drawing.size]]` rows replace the rows here whole.
     public struct Drawing: Equatable {
-        /// The values at a height below `Drawing.height`. A row that leaves out `detail`, `edge` or `edgeOffset` has
+        /// The values at a height below `Drawing.height`. A row that leaves out `detail`, `fine`, `edge` or `edgeOffset` has
         /// its line times the top-level value over the top-level line; one that leaves out `edgeTone` has the
         /// top-level tone.
         public struct Row: Equatable {
             public var height: Double
             public var line: Double
             public var detail: Double?
+            public var fine: Double?
             public var edge: Double?
             public var edgeOffset: [Double]?
             public var edgeTone: Double?
-            public init(height: Double, line: Double, detail: Double? = nil, edge: Double? = nil, edgeOffset: [Double]? = nil, edgeTone: Double? = nil) {
-                self.height = height; self.line = line; self.detail = detail; self.edge = edge; self.edgeOffset = edgeOffset; self.edgeTone = edgeTone
+            public init(height: Double, line: Double, detail: Double? = nil, fine: Double? = nil, edge: Double? = nil, edgeOffset: [Double]? = nil, edgeTone: Double? = nil) {
+                self.height = height; self.line = line; self.detail = detail; self.fine = fine; self.edge = edge; self.edgeOffset = edgeOffset; self.edgeTone = edgeTone
             }
         }
         /// What a width is read for.
-        public enum Column { case line, detail, edge, edgeTone }
+        public enum Column { case line, detail, fine, edge, edgeTone }
 
         public var height = 240.0
         public var line = 6.0
         public var detail = 4.0
+        /// The line a small thing's outline takes, lighter than `detail`: a ring's wall or a jaw narrower than about
+        /// twice the line would be filled in by it.
+        public var fine = 3.0
         public var edge = 4.0
         public var edgeOffset = [3.0, 3.5]
         /// The light edge's opacity, 0 to 1: dimmer as a thing shrinks, since a thin bright edge reads hot.
@@ -82,6 +87,7 @@ public struct Style {
                 switch column {
                 case .line: return row?.line ?? top.line
                 case .detail: return row.map { $0.detail ?? $0.line * top.detail / top.line } ?? top.detail
+                case .fine: return row.map { $0.fine ?? $0.line * top.fine / top.line } ?? top.fine
                 case .edge: return row.map { $0.edge ?? $0.line * top.edge / top.line } ?? top.edge
                 case .edgeTone: return row.map { $0.edgeTone ?? top.edgeTone } ?? top.edgeTone
                 }
@@ -90,6 +96,7 @@ public struct Style {
 
         public func line(at h: Double) -> Double { value(.line, at: h) }
         public func detail(at h: Double) -> Double { value(.detail, at: h) }
+        public func fine(at h: Double) -> Double { value(.fine, at: h) }
         public func edge(at h: Double) -> Double { value(.edge, at: h) }
         public func edgeTone(at h: Double) -> Double { value(.edgeTone, at: h) }
 
@@ -115,20 +122,21 @@ public struct Style {
         /// This drawing with `t`, a `[drawing]` table, written over it.
         init(_ t: Table, over base: Drawing) throws {
             self = base
-            try t.only(["height", "line", "detail", "edge", "edge_offset", "edge_tone", "wobble", "size"])
+            try t.only(["height", "line", "detail", "fine", "edge", "edge_offset", "edge_tone", "wobble", "size"])
             height = try Drawing.positive(t, "height") ?? height
             line = try Drawing.positive(t, "line") ?? line
             detail = try Drawing.positive(t, "detail") ?? detail
+            fine = try Drawing.positive(t, "fine") ?? fine
             edge = try Drawing.positive(t, "edge") ?? edge
             edgeOffset = try Drawing.offset(t) ?? edgeOffset
             edgeTone = try Drawing.tone(t) ?? edgeTone
             wobble = try Drawing.nonNegative(t, "wobble") ?? wobble
             if t.has("size") {
                 sizes = try t.tables("size").map { r in
-                    try r.only(["height", "line", "detail", "edge", "edge_offset", "edge_tone"])
+                    try r.only(["height", "line", "detail", "fine", "edge", "edge_offset", "edge_tone"])
                     return Row(height: try r.require("height", try Drawing.positive(r, "height")),
                                line: try r.require("line", try Drawing.positive(r, "line")),
-                               detail: try Drawing.positive(r, "detail"), edge: try Drawing.positive(r, "edge"), edgeOffset: try Drawing.offset(r),
+                               detail: try Drawing.positive(r, "detail"), fine: try Drawing.positive(r, "fine"), edge: try Drawing.positive(r, "edge"), edgeOffset: try Drawing.offset(r),
                                edgeTone: try Drawing.tone(r))
                 }
             }
@@ -173,11 +181,12 @@ public struct Style {
         public func lines(_ number: (Double) -> String) -> [String] {
             func pair(_ p: [Double]) -> String { "[" + p.map(number).joined(separator: ", ") + "]" }
             var out = ["[drawing]", "height = \(number(height))", "line = \(number(line))", "detail = \(number(detail))",
-                       "edge = \(number(edge))", "edge_offset = \(pair(edgeOffset))", "edge_tone = \(number(edgeTone))"]
+                       "fine = \(number(fine))", "edge = \(number(edge))", "edge_offset = \(pair(edgeOffset))", "edge_tone = \(number(edgeTone))"]
             if wobble != 0 { out.append("wobble = \(number(wobble))") }
             for row in sizes {
                 out += ["", "[[drawing.size]]", "height = \(number(row.height))", "line = \(number(row.line))"]
                 if let d = row.detail { out.append("detail = \(number(d))") }
+                if let f = row.fine { out.append("fine = \(number(f))") }
                 if let e = row.edge { out.append("edge = \(number(e))") }
                 if let o = row.edgeOffset { out.append("edge_offset = \(pair(o))") }
                 if let tone = row.edgeTone { out.append("edge_tone = \(number(tone))") }

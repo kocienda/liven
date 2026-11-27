@@ -1,223 +1,242 @@
-about = "a crate in the Default manner: three amber slats with the graphite inside showing between them, held by darker corner boards, under an amber lid with dark ends that lifts to show the inside"
+about = "a crate seen from an angle in the Default manner: two faces of three amber slats each with the graphite inside showing between them, the narrow face in shade, darker corner boards down the three near edges, under a lid of three slats seen from above that lifts to show the inside"
 category = "tech"
 label = "crate"
 height = 240
-lines = "scale"            # no line to follow, but a rect's radius follows the scale only with this
+lines = "scale"            # no line to follow, but a path's radius follows the scale only with this
 
-[template.tile]
-kind = "rect"
+# The crate is seen from an angle, from above its near corner: a narrow face running back to the left, a wide face
+# running back to the right, and the lid's top over both. Every piece is a path written in the 240 box.
+# One body, every part touching, told apart by tone; the narrow face is the same pieces under a shade.
+
+[template.piece]
+kind = "path"
+box = [240, 240]
 shadow = false
+at = [0, 0]
+size = [240, 240]
+
+[template.shade]           # the shade over the narrow face
+kind = "path"
+box = [240, 240]
+shadow = false
+color = "graphite"
+opacity = 0.22
+at = [0, 0]
+size = [240, 240]
 
 # ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
 
-[group.back]               # the box: its inside, its slats and its corner boards
-joint = [0, 51]
+[group.back]               # the box: its inside, its two slatted faces and its corner boards
+joint = [0, 14]
 
 [group.flap]               # the lid, at its middle
-joint = [0, -20]
+joint = [0, -42]
 
-[slot.inside]              # what a scene puts in the crate: over the inside, under the slats
-at = [0, -20]
-size = [160, 50]
+[slot.inside]              # what a scene puts in the crate: over the open top, behind the two faces
+at = [0, -28]
+size = [110, 50]
 after = "inner"
 
-[pose.open]                # the lid lifted clear, the inside showing between it and the box
-flap = { at = [0, -88] }
+[pose.open]                # the lid lifted clear and tipped a little, the inside showing under it
+flap = { at = [0, -80], tilt = -5 }
 
 [gesture.take]             # a bump as it takes something in
-back = { at = 0, dur = 0.4, by = [0, -10] }
-flap = { at = 0, dur = 0.4, by = [0, -10] }
+back = { at = 0, dur = 0.4, by = [0, -8] }
+flap = { at = 0, dur = 0.4, by = [0, -8] }
 
 [gesture.shake]            # a short shake from side to side, the whole crate together
 span = 0.6
-back = { at = 0, dur = 0.6, by = [7, 0], wave = "swing", count = 2 }
-flap = { at = 0, dur = 0.6, by = [7, 0], wave = "swing", count = 2 }
+back = { at = 0, dur = 0.6, by = [6, 0], wave = "swing", count = 2 }
+flap = { at = 0, dur = 0.6, by = [6, 0], wave = "swing", count = 2 }
 
-# ---- the shapes: one body, every part touching, told apart by tone
+# ---- the shapes, back to front
 
-[[shape]]                  # the inside, its top seen over the box when the lid is up, and between the slats
+[[shape]]
 id = "inner"
 in = "back"
-like = "tile"
-radius = 6
+like = "piece"
 color = "graphite"
-at = [0, 40]
-size = [196, 136]
-
-[[shape]]                  # the three slats, the gap between each showing the inside
-id = "slat-top"
-in = "back"
-like = "tile"
-radius = 4
-color = "amber"
-at = [0, 10]
-size = [216, 32]
+d = "M 12.0 180.0 L 90.0 210.0 L 228.0 172.0 L 228.0 88.0 L 150.0 58.0 L 12.0 96.0 Z"
 
 [[shape]]
-id = "slat-middle"
+id = "slats-left"
 in = "back"
-like = "tile"
-radius = 4
+like = "piece"
 color = "amber"
-at = [0, 51]
-size = [216, 32]
+d = "M 90.0 126.0 L 12.0 96.0 L 12.0 120.0 L 90.0 150.0 Z M 90.0 156.0 L 12.0 126.0 L 12.0 150.0 L 90.0 180.0 Z M 90.0 186.0 L 12.0 156.0 L 12.0 180.0 L 90.0 210.0 Z"
 
 [[shape]]
-id = "slat-bottom"
+id = "slats-right"
 in = "back"
-like = "tile"
-radius = 4
+like = "piece"
 color = "amber"
-at = [0, 92]
-size = [216, 32]
+d = "M 90.0 126.0 L 228.0 88.0 L 228.0 112.0 L 90.0 150.0 Z M 90.0 156.0 L 228.0 118.0 L 228.0 142.0 L 90.0 180.0 Z M 90.0 186.0 L 228.0 148.0 L 228.0 172.0 L 90.0 210.0 Z"
 
-[[shape]]                  # the corner boards, down each end, over the slats
-id = "corner-left"
+[[shape]]
+id = "boards-left"
 in = "back"
-like = "tile"
-radius = 5
+like = "piece"
 color = "amber-dark"
-at = [-94, 51]
-size = [28, 114]
+d = "M 27.0 101.8 L 12.0 96.0 L 12.0 180.0 L 27.0 185.8 Z M 90.0 126.0 L 75.0 120.2 L 75.0 204.2 L 90.0 210.0 Z"
 
 [[shape]]
-id = "corner-right"
+id = "boards-right"
 in = "back"
-like = "tile"
-radius = 5
+like = "piece"
 color = "amber-dark"
-at = [94, 51]
-size = [28, 114]
+d = "M 90.0 126.0 L 108.0 121.0 L 108.0 205.0 L 90.0 210.0 Z M 210.0 93.0 L 228.0 88.0 L 228.0 172.0 L 210.0 177.0 Z"
 
-[[shape]]                  # the lid, over the box's top
-id = "lid"
+[[shape]]
+id = "shade"
+in = "back"
+like = "shade"
+d = "M 90.0 126.0 L 12.0 96.0 L 12.0 180.0 L 90.0 210.0 Z"
+
+[[shape]]
+id = "lid-top"
 in = "flap"
-like = "tile"
-radius = 6
-color = "amber"
-at = [0, -20]
-size = [228, 32]
+like = "piece"
+color = "amber-dark"
+d = "M 90.0 112.0 L 12.0 82.0 L 150.0 44.0 L 228.0 74.0 Z"
 
-[[shape]]                  # the lid's ends, over the corner boards
+[[shape]]
+id = "lid-slats"
+in = "flap"
+like = "piece"
+color = "amber"
+d = "M 90.0 112.0 L 66.6 103.0 L 204.6 65.0 L 228.0 74.0 Z M 62.7 101.5 L 39.3 92.5 L 177.3 54.5 L 200.7 63.5 Z M 35.4 91.0 L 12.0 82.0 L 150.0 44.0 L 173.4 53.0 Z"
+
+[[shape]]
 id = "lid-left"
 in = "flap"
-like = "tile"
-radius = 5
+like = "piece"
 color = "amber-dark"
-at = [-100, -20]
-size = [28, 32]
+d = "M 90.0 112.0 L 12.0 82.0 L 12.0 96.0 L 90.0 126.0 Z"
 
 [[shape]]
 id = "lid-right"
 in = "flap"
-like = "tile"
-radius = 5
+like = "piece"
 color = "amber-dark"
-at = [100, -20]
-size = [28, 32]
+d = "M 90.0 112.0 L 228.0 74.0 L 228.0 88.0 L 90.0 126.0 Z"
 
-[form.small]               # two slats, the corner boards and the lid, heavier
+[[shape]]
+id = "lid-shade"
+in = "flap"
+like = "shade"
+d = "M 90.0 112.0 L 12.0 82.0 L 12.0 96.0 L 90.0 126.0 Z"
+
+[form.small]               # two slats a face, heavier corner boards and a lid of two slats
 height = 240
 under = 80
 
 [[form.small.shape]]
-like = "tile"
-radius = 8
+like = "piece"
 color = "graphite"
-at = [0, 40]
-size = [196, 136]
+d = "M 12.0 180.0 L 90.0 210.0 L 228.0 172.0 L 228.0 88.0 L 150.0 58.0 L 12.0 96.0 Z"
 
 [[form.small.shape]]
-like = "tile"
-radius = 6
+like = "piece"
 color = "amber"
-at = [0, 20]
-size = [220, 50]
+d = "M 90.0 126.0 L 12.0 96.0 L 12.0 132.0 L 90.0 162.0 Z M 90.0 174.0 L 12.0 144.0 L 12.0 180.0 L 90.0 210.0 Z"
 
 [[form.small.shape]]
-like = "tile"
-radius = 6
+like = "piece"
 color = "amber"
-at = [0, 83]
-size = [220, 50]
+d = "M 90.0 126.0 L 228.0 88.0 L 228.0 124.0 L 90.0 162.0 Z M 90.0 174.0 L 228.0 136.0 L 228.0 172.0 L 90.0 210.0 Z"
 
 [[form.small.shape]]
-like = "tile"
-radius = 8
+like = "piece"
 color = "amber-dark"
-at = [-92, 51]
-size = [36, 114]
+d = "M 32.0 103.7 L 12.0 96.0 L 12.0 180.0 L 32.0 187.7 Z M 90.0 126.0 L 70.0 118.3 L 70.0 202.3 L 90.0 210.0 Z"
 
 [[form.small.shape]]
-like = "tile"
-radius = 8
+like = "piece"
 color = "amber-dark"
-at = [92, 51]
-size = [36, 114]
+d = "M 90.0 126.0 L 114.0 119.4 L 114.0 203.4 L 90.0 210.0 Z M 204.0 94.6 L 228.0 88.0 L 228.0 172.0 L 204.0 178.6 Z"
 
 [[form.small.shape]]
-like = "tile"
-radius = 8
+like = "shade"
+d = "M 90.0 126.0 L 12.0 96.0 L 12.0 180.0 L 90.0 210.0 Z"
+
+[[form.small.shape]]
+like = "piece"
+color = "amber-dark"
+d = "M 90.0 108.0 L 12.0 78.0 L 150.0 40.0 L 228.0 70.0 Z"
+
+[[form.small.shape]]
+like = "piece"
 color = "amber"
-at = [0, -24]
-size = [232, 40]
+d = "M 90.0 108.0 L 54.1 94.2 L 192.1 56.2 L 228.0 70.0 Z M 47.9 91.8 L 12.0 78.0 L 150.0 40.0 L 185.9 53.8 Z"
 
 [[form.small.shape]]
-like = "tile"
-radius = 8
+like = "piece"
 color = "amber-dark"
-at = [-98, -24]
-size = [36, 40]
+d = "M 90.0 108.0 L 12.0 78.0 L 12.0 96.0 L 90.0 126.0 Z"
 
 [[form.small.shape]]
-like = "tile"
-radius = 8
+like = "piece"
 color = "amber-dark"
-at = [98, -24]
-size = [36, 40]
+d = "M 90.0 108.0 L 228.0 70.0 L 228.0 88.0 L 90.0 126.0 Z"
 
-[form.mark]                # two slats a wide gap apart, the corner boards and the lid
+[[form.small.shape]]
+like = "shade"
+d = "M 90.0 108.0 L 12.0 78.0 L 12.0 96.0 L 90.0 126.0 Z"
+
+[form.mark]                # two slats a face a wide gap apart, the corner boards and a plain lid
 height = 240
 under = 32
 
 [[form.mark.shape]]
-like = "tile"
-radius = 10
+like = "piece"
 color = "graphite"
-at = [0, 40]
-size = [196, 136]
+d = "M 12.0 180.0 L 90.0 210.0 L 228.0 172.0 L 228.0 88.0 L 150.0 58.0 L 12.0 96.0 Z"
 
 [[form.mark.shape]]
-like = "tile"
-radius = 8
+like = "piece"
 color = "amber"
-at = [0, 18]
-size = [224, 48]
+d = "M 90.0 126.0 L 12.0 96.0 L 12.0 130.0 L 90.0 160.0 Z M 90.0 176.0 L 12.0 146.0 L 12.0 180.0 L 90.0 210.0 Z"
 
 [[form.mark.shape]]
-like = "tile"
-radius = 8
+like = "piece"
 color = "amber"
-at = [0, 86]
-size = [224, 48]
+d = "M 90.0 126.0 L 228.0 88.0 L 228.0 122.0 L 90.0 160.0 Z M 90.0 176.0 L 228.0 138.0 L 228.0 172.0 L 90.0 210.0 Z"
 
 [[form.mark.shape]]
-like = "tile"
-radius = 10
+like = "piece"
 color = "amber-dark"
-at = [-90, 52]
-size = [44, 116]
+d = "M 36.0 105.2 L 12.0 96.0 L 12.0 180.0 L 36.0 189.2 Z M 90.0 126.0 L 66.0 116.8 L 66.0 200.8 L 90.0 210.0 Z"
 
 [[form.mark.shape]]
-like = "tile"
-radius = 10
+like = "piece"
 color = "amber-dark"
-at = [90, 52]
-size = [44, 116]
+d = "M 90.0 126.0 L 120.0 117.7 L 120.0 201.7 L 90.0 210.0 Z M 198.0 96.3 L 228.0 88.0 L 228.0 172.0 L 198.0 180.3 Z"
 
 [[form.mark.shape]]
-like = "tile"
-radius = 10
+like = "shade"
+d = "M 90.0 126.0 L 12.0 96.0 L 12.0 180.0 L 90.0 210.0 Z"
+
+[[form.mark.shape]]
+like = "piece"
+color = "amber-dark"
+d = "M 90.0 104.0 L 12.0 74.0 L 150.0 36.0 L 228.0 66.0 Z"
+
+[[form.mark.shape]]
+like = "piece"
 color = "amber"
-at = [0, -28]
-size = [236, 48]
+d = "M 90.0 104.0 L 12.0 74.0 L 150.0 36.0 L 228.0 66.0 Z"
+
+[[form.mark.shape]]
+like = "piece"
+color = "amber-dark"
+d = "M 90.0 104.0 L 12.0 74.0 L 12.0 96.0 L 90.0 126.0 Z"
+
+[[form.mark.shape]]
+like = "piece"
+color = "amber-dark"
+d = "M 90.0 104.0 L 228.0 66.0 L 228.0 88.0 L 90.0 126.0 Z"
+
+[[form.mark.shape]]
+like = "shade"
+d = "M 90.0 104.0 L 12.0 74.0 L 12.0 96.0 L 90.0 126.0 Z"
+

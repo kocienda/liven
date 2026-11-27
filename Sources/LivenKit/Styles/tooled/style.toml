@@ -56,6 +56,7 @@ font = "IBMPlexSerif-Bold"
 height = 240.0
 line = 6.0
 detail = 4.0
+fine = 3.0
 edge = 4.0
 edge_offset = [3.0, 3.5]
 edge_tone = 0.85

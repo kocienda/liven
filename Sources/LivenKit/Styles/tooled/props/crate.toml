@@ -1,170 +1,232 @@
-about = "a crate in the Tooled manner: a box of three bare hide slats, the coal inside showing between them, held by walnut corner boards, under a lid of two slats with walnut ends that lifts to show the inside"
+about = "a crate seen from an angle in the Tooled manner: two faces of three bare hide slats each, the coal inside showing between them, walnut corner boards down the three near edges, under a lid of three slats seen from above with a walnut rim that lifts to show the inside"
 category = "tech"
 label = "crate"
 height = 240               # its own px that stand for the 240 px box every cast shares
 drawn = 240                # the height a use is drawn at when it gives no size
 lines = "scale"            # its lines follow the size it is drawn at
 
+# The crate is seen from an angle, from above its near corner: a narrow face running back to the left, a wide face
+# running back to the right, and the lid's top over both. Every piece is a path written in the 240 box.
+
 [template.cut]             # a part, written in the 240 box
 kind = "path"
 box = [240, 240]
 stroke = "line"
 stroke_width = "line"
+join = "round"
 at = [0, 0]
 size = [240, 240]
 
 # ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
 
-[group.back]               # the box: its inside, its slats and its corner boards
-joint = [0, 51]
+[group.back]               # the box: its inside, its two slatted faces and its corner boards
+joint = [0, 14]
 
 [group.flap]               # the lid, at its middle
-joint = [0, -21]
+joint = [0, -42]
 
-[slot.inside]              # what a scene puts in the crate: over the inside, under the slats
-at = [0, -20]
-size = [170, 50]
+[slot.inside]              # what a scene puts in the crate: over the open top, behind the two faces
+at = [0, -28]
+size = [110, 50]
 after = "inner"
 
-[pose.open]                # the lid lifted clear, the inside showing between it and the box
-flap = { at = [0, -93] }
+[pose.open]                # the lid lifted clear and tipped a little, the inside showing under it
+flap = { at = [0, -80], tilt = -5 }
 
 [gesture.take]             # a bump as it takes something in
-back = { at = 0, dur = 0.4, by = [0, -10] }
-flap = { at = 0, dur = 0.4, by = [0, -10] }
+back = { at = 0, dur = 0.4, by = [0, -8] }
+flap = { at = 0, dur = 0.4, by = [0, -8] }
 
 [gesture.shake]            # a short shake from side to side, the whole crate together
 span = 0.6
-back = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
-flap = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+back = { at = 0, dur = 0.6, by = [6, 0], wave = "swing", count = 2 }
+flap = { at = 0, dur = 0.6, by = [6, 0], wave = "swing", count = 2 }
 
 # ---- the shapes, back to front
 
-[[shape]]                  # the inside, its top seen over the box when the lid is up, and between the slats
+[[shape]]
 id = "inner"
 in = "back"
 like = "cut"
-d = "M 20 92 H 220 V 228 H 20 Z"
 color = "coal"
 stroke_width = "detail"
-
-[[shape]]                  # the three slats, the gap between each showing the inside
-id = "slats"
-in = "back"
-like = "cut"
-d = "M 12 114 H 228 V 146 H 12 Z M 12 155 H 228 V 187 H 12 Z M 12 196 H 228 V 228 H 12 Z"
-color = "hide"
-
-[[shape]]                  # the corner boards, down each end, over the slats, with the light edge
-id = "corners"
-in = "back"
-like = "cut"
-d = "M 12 114 H 40 V 228 H 12 Z M 200 114 H 228 V 228 H 200 Z"
-color = "walnut"
-edge = true
-
-[[shape]]                  # the lid, two slats a seam apart
-id = "lid"
-in = "flap"
-like = "cut"
-d = "M 6 82 H 234 V 116 H 6 Z"
-color = "hide"
-edge = true
+d = "M 12.0 180.0 L 90.0 210.0 L 228.0 172.0 L 228.0 88.0 L 150.0 58.0 L 12.0 96.0 Z"
 
 [[shape]]
-id = "seam"
+id = "slats-left"
+in = "back"
+like = "cut"
+color = "hide"
+d = "M 90.0 126.0 L 12.0 96.0 L 12.0 120.0 L 90.0 150.0 Z M 90.0 156.0 L 12.0 126.0 L 12.0 150.0 L 90.0 180.0 Z M 90.0 186.0 L 12.0 156.0 L 12.0 180.0 L 90.0 210.0 Z"
+
+[[shape]]
+id = "slats-right"
+in = "back"
+like = "cut"
+color = "hide"
+d = "M 90.0 126.0 L 228.0 88.0 L 228.0 112.0 L 90.0 150.0 Z M 90.0 156.0 L 228.0 118.0 L 228.0 142.0 L 90.0 180.0 Z M 90.0 186.0 L 228.0 148.0 L 228.0 172.0 L 90.0 210.0 Z"
+
+[[shape]]
+id = "boards-left"
+in = "back"
+like = "cut"
+color = "walnut"
+d = "M 27.0 101.8 L 12.0 96.0 L 12.0 180.0 L 27.0 185.8 Z M 90.0 126.0 L 75.0 120.2 L 75.0 204.2 L 90.0 210.0 Z"
+
+[[shape]]
+id = "boards-right"
+in = "back"
+like = "cut"
+color = "walnut"
+edge = true
+d = "M 90.0 126.0 L 108.0 121.0 L 108.0 205.0 L 90.0 210.0 Z M 210.0 93.0 L 228.0 88.0 L 228.0 172.0 L 210.0 177.0 Z"
+
+[[shape]]
+id = "lid-top"
 in = "flap"
 like = "cut"
-d = "M 34 99 H 206"
+color = "hide"
+edge = true
+d = "M 90.0 112.0 L 12.0 82.0 L 150.0 44.0 L 228.0 74.0 Z"
+
+[[shape]]
+id = "lid-seams"
+in = "flap"
+like = "cut"
 fill = false
 cap = "round"
 stroke_width = "detail"
+d = "M 72.3 99.7 L 193.7 66.3 M 46.3 89.7 L 167.7 56.3"
 
-[[shape]]                  # the lid's ends, walnut, over the corner boards
-id = "lid-ends"
+[[shape]]
+id = "lid-left"
 in = "flap"
 like = "cut"
-d = "M 6 82 H 34 V 116 H 6 Z M 206 82 H 234 V 116 H 206 Z"
 color = "walnut"
+d = "M 90.0 112.0 L 12.0 82.0 L 12.0 96.0 L 90.0 126.0 Z"
 
-# ---- the small and mark forms
+[[shape]]
+id = "lid-right"
+in = "flap"
+like = "cut"
+color = "walnut"
+d = "M 90.0 112.0 L 228.0 74.0 L 228.0 88.0 L 90.0 126.0 Z"
 
-[template.small-cut]
-kind = "path"
-box = [240, 240]
-stroke = "line"
-stroke_width = "line"
-at = [0, 0]
-size = [48, 48]
-
-[template.mark-cut]
-kind = "path"
-box = [240, 240]
-stroke = "line"
-stroke_width = "line"
-at = [0, 0]
-size = [24, 24]
-
-[form.small]               # for a use under 80 px: two slats, the corner boards and the lid
+[form.small]               # for a use under 80 px: two slats a face, heavier corner boards and a lid of two slats
 height = 48
 under = 80
 
 [[form.small.shape]]
-like = "small-cut"
-d = "M 20 92 H 220 V 228 H 20 Z"
+like = "cut"
+size = [48, 48]
 color = "coal"
 stroke_width = "detail"
+d = "M 12.0 180.0 L 90.0 210.0 L 228.0 172.0 L 228.0 88.0 L 150.0 58.0 L 12.0 96.0 Z"
 
 [[form.small.shape]]
-like = "small-cut"
-d = "M 12 114 H 228 V 164 H 12 Z M 12 178 H 228 V 228 H 12 Z"
+like = "cut"
+size = [48, 48]
+color = "hide"
+d = "M 90.0 126.0 L 12.0 96.0 L 12.0 132.0 L 90.0 162.0 Z M 90.0 174.0 L 12.0 144.0 L 12.0 180.0 L 90.0 210.0 Z"
+
+[[form.small.shape]]
+like = "cut"
+size = [48, 48]
+color = "hide"
+d = "M 90.0 126.0 L 228.0 88.0 L 228.0 124.0 L 90.0 162.0 Z M 90.0 174.0 L 228.0 136.0 L 228.0 172.0 L 90.0 210.0 Z"
+
+[[form.small.shape]]
+like = "cut"
+size = [48, 48]
+color = "walnut"
+d = "M 32.0 103.7 L 12.0 96.0 L 12.0 180.0 L 32.0 187.7 Z M 90.0 126.0 L 70.0 118.3 L 70.0 202.3 L 90.0 210.0 Z"
+
+[[form.small.shape]]
+like = "cut"
+size = [48, 48]
+color = "walnut"
+edge = true
+d = "M 90.0 126.0 L 114.0 119.4 L 114.0 203.4 L 90.0 210.0 Z M 204.0 94.6 L 228.0 88.0 L 228.0 172.0 L 204.0 178.6 Z"
+
+[[form.small.shape]]
+like = "cut"
+size = [48, 48]
 color = "hide"
 edge = true
+d = "M 90.0 108.0 L 12.0 78.0 L 150.0 40.0 L 228.0 70.0 Z"
 
 [[form.small.shape]]
-like = "small-cut"
-d = "M 12 114 H 44 V 228 H 12 Z M 196 114 H 228 V 228 H 196 Z"
+like = "cut"
+size = [48, 48]
+fill = false
+cap = "round"
+stroke_width = "detail"
+d = "M 59.3 90.7 L 180.7 57.3"
+
+[[form.small.shape]]
+like = "cut"
+size = [48, 48]
 color = "walnut"
+d = "M 90.0 108.0 L 12.0 78.0 L 12.0 96.0 L 90.0 126.0 Z"
 
 [[form.small.shape]]
-like = "small-cut"
-d = "M 6 78 H 234 V 116 H 6 Z"
-color = "hide"
-edge = true
-
-[[form.small.shape]]
-like = "small-cut"
-d = "M 6 78 H 38 V 116 H 6 Z M 202 78 H 234 V 116 H 202 Z"
+like = "cut"
+size = [48, 48]
 color = "walnut"
+d = "M 90.0 108.0 L 228.0 70.0 L 228.0 88.0 L 90.0 126.0 Z"
 
-[form.mark]                # for a use under 32 px: two slats a wide gap apart, the corner boards and the lid
+[form.mark]                # for a use under 32 px: two slats a face a wide gap apart, the corner boards and a plain lid
 height = 24
 under = 32
 
 [[form.mark.shape]]
-like = "mark-cut"
-d = "M 20 92 H 220 V 228 H 20 Z"
+like = "cut"
+size = [24, 24]
 color = "coal"
 stroke_width = "detail"
+d = "M 12.0 180.0 L 90.0 210.0 L 228.0 172.0 L 228.0 88.0 L 150.0 58.0 L 12.0 96.0 Z"
 
 [[form.mark.shape]]
-like = "mark-cut"
-d = "M 12 114 H 228 V 160 H 12 Z M 12 182 H 228 V 228 H 12 Z"
+like = "cut"
+size = [24, 24]
+color = "hide"
+d = "M 90.0 126.0 L 12.0 96.0 L 12.0 130.0 L 90.0 160.0 Z M 90.0 176.0 L 12.0 146.0 L 12.0 180.0 L 90.0 210.0 Z"
+
+[[form.mark.shape]]
+like = "cut"
+size = [24, 24]
+color = "hide"
+d = "M 90.0 126.0 L 228.0 88.0 L 228.0 122.0 L 90.0 160.0 Z M 90.0 176.0 L 228.0 138.0 L 228.0 172.0 L 90.0 210.0 Z"
+
+[[form.mark.shape]]
+like = "cut"
+size = [24, 24]
+color = "walnut"
+d = "M 36.0 105.2 L 12.0 96.0 L 12.0 180.0 L 36.0 189.2 Z M 90.0 126.0 L 66.0 116.8 L 66.0 200.8 L 90.0 210.0 Z"
+
+[[form.mark.shape]]
+like = "cut"
+size = [24, 24]
+color = "walnut"
+edge = true
+d = "M 90.0 126.0 L 120.0 117.7 L 120.0 201.7 L 90.0 210.0 Z M 198.0 96.3 L 228.0 88.0 L 228.0 172.0 L 198.0 180.3 Z"
+
+[[form.mark.shape]]
+like = "cut"
+size = [24, 24]
 color = "hide"
 edge = true
+d = "M 90.0 104.0 L 12.0 74.0 L 150.0 36.0 L 228.0 66.0 Z"
 
 [[form.mark.shape]]
-like = "mark-cut"
-d = "M 12 114 H 50 V 228 H 12 Z M 190 114 H 228 V 228 H 190 Z"
+like = "cut"
+size = [24, 24]
 color = "walnut"
+d = "M 90.0 104.0 L 12.0 74.0 L 12.0 96.0 L 90.0 126.0 Z"
 
 [[form.mark.shape]]
-like = "mark-cut"
-d = "M 6 74 H 234 V 116 H 6 Z"
-color = "hide"
-edge = true
-
-[[form.mark.shape]]
-like = "mark-cut"
-d = "M 6 74 H 44 V 116 H 6 Z M 196 74 H 234 V 116 H 196 Z"
+like = "cut"
+size = [24, 24]
 color = "walnut"
+d = "M 90.0 104.0 L 228.0 66.0 L 228.0 88.0 L 90.0 126.0 Z"
+

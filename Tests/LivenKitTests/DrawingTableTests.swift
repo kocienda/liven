@@ -25,6 +25,9 @@ final class DrawingTableTests: XCTestCase {
         }
         XCTAssertEqual(d.detail(at: 240), 4)
         XCTAssertEqual(d.detail(at: 96), 16.0 / 6, accuracy: 1e-12)
+        // The fine line is half the line at the large register, and keeps that proportion in a row that leaves it out.
+        XCTAssertEqual(d.fine(at: 240), 3)
+        XCTAssertEqual(d.fine(at: 96), 2, accuracy: 1e-12)
     }
 
     func testInterpolatesBetweenRowsAndHoldsAtTheEnds() {
@@ -58,7 +61,7 @@ final class DrawingTableTests: XCTestCase {
 
     func testRefusals() {
         XCTAssertEqual(message { _ = try style("[drawing]\nweight = 3\n") },
-                       "`style.drawing.weight` is not a key here (known: detail, edge, edge_offset, edge_tone, height, line, size, wobble)")
+                       "`style.drawing.weight` is not a key here (known: detail, edge, edge_offset, edge_tone, fine, height, line, size, wobble)")
         XCTAssertEqual(message { _ = try style("[drawing]\n[[drawing.size]]\nheight = 240\nline = 5\n") },
                        "`style.drawing.size[0].height` is 240, not below `style.drawing.height` (240): a row is a smaller size")
         XCTAssertEqual(message { _ = try style("[drawing]\n[[drawing.size]]\nheight = 90\nline = 5\n[[drawing.size]]\nheight = 90\nline = 4\n") },
@@ -80,7 +83,7 @@ final class DrawingTableTests: XCTestCase {
         XCTAssertEqual(message { _ = try style("[drawing]\nwobble = -1\n") },
                        "`style.drawing.wobble` is how far a moving outline strays, in pixels, not below 0")
         XCTAssertEqual(message { _ = try style("[drawing]\n[[drawing.size]]\nheight = 90\nline = 5\nwobble = 2\n") },
-                       "`style.drawing.size[0].wobble` is not a key here (known: detail, edge, edge_offset, edge_tone, height, line)")
+                       "`style.drawing.size[0].wobble` is not a key here (known: detail, edge, edge_offset, edge_tone, fine, height, line)")
     }
 
     private func bytes(_ stroke: String, style: String = "") throws -> Data {
@@ -93,9 +96,11 @@ final class DrawingTableTests: XCTestCase {
         XCTAssertEqual(try bytes("\"line\""), try bytes("6"))
         XCTAssertEqual(try bytes("\"detail\""), try bytes("4"))
         XCTAssertNotEqual(try bytes("\"line\""), try bytes("\"detail\""))
+        XCTAssertEqual(try bytes("\"fine\""), try bytes("3"))
+        XCTAssertEqual(try bytes("\"fine\"", style: "[style.drawing]\nfine = 2\n"), try bytes("2"))
         // The style's own line is the one drawn.
         XCTAssertEqual(try bytes("\"line\"", style: "[style.drawing]\nline = 9\n"), try bytes("9"))
-        XCTAssertEqual(message { _ = try self.bytes("\"thick\"") }, "`shape[0].stroke_width` is a width in pixels, or `line` or `detail`")
+        XCTAssertEqual(message { _ = try self.bytes("\"thick\"") }, "`shape[0].stroke_width` is a width in pixels, or `line`, `detail` or `fine`")
         XCTAssertEqual(message { _ = try self.bytes("0") }, "`shape[0].stroke_width` is more than 0: the stroke's width in pixels")
     }
 }

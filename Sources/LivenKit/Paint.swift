@@ -17,7 +17,7 @@ extension Outlined {
 
 /// How a shape with an outline is painted: its fill and its stroke, read from the keys `path`, `rect` and `disc`
 /// share. A fill is `color` unless `fill = false`; a stroke is `stroke`, drawn `stroke_width` wide in the shape's own
-/// pixels with `cap`, `join` and `dash`, a width a number or the style's `line` or `detail` by name. Each of the two
+/// pixels with `cap`, `join` and `dash`, a width a number or the style's `line`, `detail` or `fine` by name. Each of the two
 /// is a color or a gradient (`Fill`), and a gradient spans
 /// the shape's box. Where neither would draw anything, because there is no fill, the outline is stroked in the
 /// style's `ink`: an open path is usually a line, and `fill = false` asks for the outline alone. Every key left out
@@ -96,14 +96,15 @@ struct Paint {
         strokeInk = try stroke.map { try Ink($0, env.style) }
     }
 
-    /// A width `key` gives in pixels: a number above 0, or `line` or `detail`, the style's line and detail at the
+    /// A width `key` gives in pixels: a number above 0, or `line`, `detail` or `fine`, the style's widths at the
     /// height its `[drawing]` values are drawn at.
     static func width(_ t: Table, _ key: String, _ style: Style) throws -> Double? {
         guard let v = t.values[key] else { return nil }
         switch v as? String {
         case "line": return style.drawing.line
         case "detail": return style.drawing.detail
-        case .some: throw LivenError("\(t.here(key)) is a width in pixels, or `line` or `detail`" + t.note(key))
+        case "fine": return style.drawing.fine
+        case .some: throw LivenError("\(t.here(key)) is a width in pixels, or `line`, `detail` or `fine`" + t.note(key))
         case nil:
             let w = try t.require(key, try t.number(key))
             guard w > 0 else { throw LivenError("\(t.here(key)) is more than 0: the stroke's width in pixels" + t.note(key)) }

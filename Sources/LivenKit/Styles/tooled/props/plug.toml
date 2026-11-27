@@ -1,4 +1,4 @@
-about = "a power plug in the Tooled manner: a barn-red plug head standing upright with a coal collar at its foot, two flat bare prongs up from its top each with its hole, and its cord, a tube with a walnut core, leaving the collar and turning away along the floor"
+about = "a power plug in the Tooled manner: a barn-red plug head, taller than it is wide, narrowing to a coal collar at its foot, two broad flat bare prongs up from its top each with its hole, and its cord, a thick tube with a walnut core, leaving the collar and turning away along the floor"
 category = "tech"
 label = "plug"
 height = 240               # its own px that stand for the 240 px box every cast shares
@@ -35,7 +35,7 @@ shed_below = 120
 joint = [0, -10]
 
 [group.cord]               # the cord, out of the collar
-joint = [0, 40]
+joint = [0, 54]
 in = "mark"
 
 [gesture.pulse]            # the plug swells and comes back
@@ -52,8 +52,8 @@ id = "prongs"
 in = "mark"
 like = "prong"
 each = 2
-at = ["= -20 + i * 40", -86]
-size = [14, 46]
+at = ["= -21 + i * 42", -89]
+size = [18, 46]
 
 [[shape]]
 id = "holes"
@@ -61,8 +61,8 @@ in = "mark"
 kind = "disc"
 color = "coal"
 each = 2
-at = ["= -20 + i * 40", -94]
-size = 6
+at = ["= -21 + i * 42", -99]
+size = 7
 
 # ---- the cord, out of the collar and away along the floor
 
@@ -76,10 +76,10 @@ size = [240, 240]
 fill = false
 cap = "round"
 stroke = "line"
-stroke_width = 11
+stroke_width = 20
 core = "walnut"
-core_width = 4
-d = "M 120 152 V 194 A 26 26 0 0 1 94 220 H 38"
+core_width = 10
+d = "M 120 160 V 188 A 26 26 0 0 1 94 214 H 36"
 
 # ---- the head, barn, with the light edge, its collar and grip grooves
 
@@ -91,14 +91,14 @@ radius = 4
 color = "coal"
 stroke = "line"
 stroke_width = "line"
-at = [0, 30]
-size = [48, 24]
+at = [0, 36]
+size = [36, 26]
 
 [[shape]]
 id = "head"
 in = "mark"
 like = "cut"
-d = "M 66 60 Q 66 46 80 46 H 160 Q 174 46 174 60 V 112 Q 174 130 156 136 L 146 140 Q 120 146 94 140 L 84 136 Q 66 130 66 112 Z"
+d = "M 76 64 Q 76 50 90 50 H 150 Q 164 50 164 64 V 112 Q 164 132 146 142 L 140 146 H 100 L 94 142 Q 76 132 76 112 Z"
 color = "barn"
 edge = true
 
@@ -108,7 +108,7 @@ in = "mark"
 like = "groove"
 each = 3
 at = [0, "= -34 + i * 14"]
-size = [70, 4]
+size = [58, 4]
 
 [form.small]               # for a use under 80 px: the prongs, the head and its collar, and the cord
 height = 48
@@ -118,8 +118,8 @@ under = 80
 like = "prong"
 radius = 0.8
 each = 2
-at = ["= -4.4 + i * 8.8", -17.6]
-size = [3.6, 10]
+at = ["= -4.8 + i * 9.6", -17.6]
+size = [4.4, 10]
 
 [[form.small.shape]]
 kind = "path"
@@ -129,10 +129,10 @@ size = [48, 48]
 fill = false
 cap = "round"
 stroke = "line"
-stroke_width = 3
+stroke_width = 5
 core = "walnut"
-core_width = 1.2
-d = "M 120 152 V 194 A 26 26 0 0 1 94 220 H 30"
+core_width = 2.4
+d = "M 120 164 V 190 A 24 24 0 0 1 96 214 H 32"
 
 [[form.small.shape]]
 kind = "rect"
@@ -140,13 +140,13 @@ radius = 1
 color = "coal"
 stroke = "line"
 stroke_width = "line"
-at = [0, 6]
-size = [11, 5.6]
+at = [0, 7.8]
+size = [8.8, 5.6]
 
 [[form.small.shape]]
 like = "cut"
 size = [48, 48]
-d = "M 60 60 Q 60 44 76 44 H 164 Q 180 44 180 60 V 112 Q 180 132 160 138 L 148 142 Q 120 148 92 142 L 80 138 Q 60 132 60 112 Z"
+d = "M 68 62 Q 68 44 86 44 H 154 Q 172 44 172 62 V 114 Q 172 136 152 146 L 146 150 H 94 L 88 146 Q 68 136 68 114 Z"
 color = "barn"
 edge = true
 
@@ -158,12 +158,12 @@ under = 32
 like = "prong"
 radius = 0.5
 each = 2
-at = ["= -3 + i * 6", -7.5]
-size = [2.6, 7]
+at = ["= -2.7 + i * 5.4", -8]
+size = [2.6, 6.2]
 
 [[form.mark.shape]]
 like = "cut"
 size = [24, 24]
-d = "M 50 84 Q 50 66 68 66 H 172 Q 190 66 190 84 V 160 Q 190 186 166 194 L 150 200 Q 120 208 90 200 L 74 194 Q 50 186 50 160 Z"
+d = "M 62 84 Q 62 64 82 64 H 158 Q 178 64 178 84 V 168 Q 178 196 154 210 L 146 216 H 94 L 86 210 Q 62 196 62 168 Z"
 color = "barn"
 edge = true

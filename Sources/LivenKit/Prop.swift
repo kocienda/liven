@@ -777,6 +777,7 @@ enum Props {
                         switch shape[key] as? String {
                         case "line": shape[key] = env.style.drawing.line(at: h)
                         case "detail": shape[key] = env.style.drawing.detail(at: h)
+                        case "fine": shape[key] = env.style.drawing.fine(at: h)
                         default: break
                         }
                     }

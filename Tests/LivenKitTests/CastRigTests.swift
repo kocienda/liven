@@ -178,8 +178,9 @@ final class CastRigTests: XCTestCase {
         // The bug is a beetle seen from above, its round shell split down its back, a head, six thin legs, all in the
         // `mark`, and two `feelers` jointed where they leave the head; `twitch` flicks the feelers side to side.
         Row(name: "bug", kind: "Sign", parts: ["mark", "feelers"], slots: [], poses: [], gestures: ["pulse", "shake", "twitch"], params: [], ownWords: ["feelers"]),
-        // The wrench is one open jaw at the end of a flat handle with a plain end, on a slant, the `mark`, jointed at
-        // the jaw's center; `turn` turns it a quarter turn about the jaw, as on a nut, and back.
+        // The wrench is a combination wrench, an open end of two jaws and a box end's ring on a long handle, on a
+        // slant, the `mark`, jointed at the open end's center; `turn` turns it a short way about that end, as on a
+        // nut, and back.
         Row(name: "wrench", kind: "Sign", parts: ["mark"], slots: [], poses: [], gestures: ["pulse", "shake", "turn"], params: [], ownWords: []),
         // The hammer is a head with a flat face and a split claw across the top of a handle, on a slant, the `mark`,
         // jointed at the handle's end; `strike` swings it about that end, the face coming down, and back.
@@ -187,8 +188,8 @@ final class CastRigTests: XCTestCase {
         // The gear is a `wheel` of eight square teeth round a hub with a hole, in the `mark`, the wheel jointed at its
         // center; `turn` turns the wheel on by one tooth and lets it settle, the hub standing still.
         Row(name: "gear", kind: "Sign", parts: ["mark", "wheel"], slots: [], poses: [], gestures: ["pulse", "shake", "turn"], params: [], ownWords: ["wheel"]),
-        // The crate is rigged as the archive is: its box of slats and corner boards the `back`, its lid the `flap`,
-        // lifted at `open` to show the `inside`.
+        // The crate is seen from an angle and rigged as the archive is: its box of two slatted faces and corner
+        // boards the `back`, its lid the `flap`, lifted at `open` to show the `inside`.
         Row(name: "crate", kind: "Container", parts: ["back", "flap"], slots: ["inside"], poses: ["open"], gestures: ["shake", "take"], params: [], ownWords: []),
         // The key rests on a slant and `turn` twists it about its shaft's line and back, as in a lock.
         Row(name: "key", kind: "Sign", parts: ["mark"], slots: [], poses: [], gestures: ["pulse", "shake", "turn"], params: [], ownWords: []),

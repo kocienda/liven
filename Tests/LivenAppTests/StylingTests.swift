@@ -434,6 +434,7 @@ final class StylingTests: XCTestCase {
         height = 240
         line = 6
         detail = 4
+        fine = 3
         edge = 4
         edge_offset = [3, 3.5]
         edge_tone = 1

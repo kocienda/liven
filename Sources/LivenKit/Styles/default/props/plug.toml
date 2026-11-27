@@ -1,4 +1,4 @@
-about = "a power plug in the Default manner: a blue plug head standing upright on its blue-dark collar, two flat steel prongs up from its top, and a graphite cord, parted from the collar by the gap, turning away along the floor"
+about = "a power plug in the Default manner: a blue plug head, taller than it is wide, narrowing to its blue-dark collar, two broad flat steel prongs up from its top, and a thick graphite cord, parted from the collar by the gap, turning away along the floor"
 category = "tech"
 label = "plug"
 height = 240
@@ -25,7 +25,7 @@ shadow = false
 joint = [0, -10]
 
 [group.cord]               # the cord, below the collar
-joint = [0, 48]
+joint = [0, 54]
 in = "mark"
 
 [gesture.pulse]            # the plug swells and comes back
@@ -44,8 +44,8 @@ like = "tile"
 radius = 3
 color = "steel"
 each = 2
-at = ["= -20 + i * 40", -86]
-size = [14, 46]
+at = ["= -21 + i * 42", -89]
+size = [18, 46]
 
 [[shape]]
 id = "collar"
@@ -53,14 +53,14 @@ in = "mark"
 like = "tile"
 radius = 6
 color = "blue-dark"
-at = [0, 32]
-size = [48, 20]
+at = [0, 36]
+size = [36, 24]
 
 [[shape]]
 id = "head"
 in = "mark"
 like = "piece"
-d = "M 66 60 Q 66 46 80 46 H 160 Q 174 46 174 60 V 112 Q 174 130 156 136 L 146 140 Q 120 146 94 140 L 84 136 Q 66 130 66 112 Z"
+d = "M 76 64 Q 76 50 90 50 H 150 Q 164 50 164 64 V 112 Q 164 132 146 142 L 140 146 H 100 L 94 142 Q 76 132 76 112 Z"
 color = "blue"
 
 # ---- the cord, a band with round ends, parted from the collar by the gap
@@ -70,7 +70,7 @@ id = "lead"
 in = "cord"
 like = "piece"
 color = "graphite"
-d = "M 125 173 V 196 A 29 29 0 0 1 96 225 H 40 A 5 5 0 0 1 40 215 H 96 A 19 19 0 0 0 115 196 V 173 A 5 5 0 0 1 125 173 Z"
+d = "M 130 184 V 188 A 36 36 0 0 1 94 224 H 36 A 10 10 0 0 1 36 204 H 94 A 16 16 0 0 0 110 188 V 184 A 10 10 0 0 1 130 184 Z"
 
 [form.small]               # the prongs, the head and collar, and the cord, heavier, the gap 12
 height = 240
@@ -82,24 +82,24 @@ radius = 5
 color = "steel"
 each = 2
 at = ["= -24 + i * 48", -88]
-size = [20, 50]
+size = [22, 50]
 
 [[form.small.shape]]
 like = "tile"
 radius = 8
 color = "blue-dark"
-at = [0, 34]
-size = [60, 24]
+at = [0, 39]
+size = [44, 26]
 
 [[form.small.shape]]
 like = "piece"
-d = "M 56 60 Q 56 42 74 42 H 166 Q 184 42 184 60 V 114 Q 184 134 164 140 L 150 144 Q 120 150 90 144 L 76 140 Q 56 134 56 114 Z"
+d = "M 68 62 Q 68 44 86 44 H 154 Q 172 44 172 62 V 114 Q 172 136 152 146 L 146 150 H 94 L 88 146 Q 68 136 68 114 Z"
 color = "blue"
 
 [[form.small.shape]]
 like = "piece"
 color = "graphite"
-d = "M 128 186 V 196 A 32 32 0 0 1 96 228 H 36 A 8 8 0 0 1 36 212 H 96 A 16 16 0 0 0 112 196 V 186 A 8 8 0 0 1 128 186 Z"
+d = "M 133 193 A 32 32 0 0 1 101 225 H 34 A 13 13 0 0 1 34 199 H 101 A 6 6 0 0 0 107 193 A 13 13 0 0 1 133 193 Z"
 
 [form.mark]                # the prongs and the head, as large as they go
 height = 240
@@ -110,10 +110,10 @@ like = "tile"
 radius = 6
 color = "steel"
 each = 2
-at = ["= -30 + i * 60", -78]
-size = [28, 64]
+at = ["= -27 + i * 54", -80]
+size = [26, 62]
 
 [[form.mark.shape]]
 like = "piece"
-d = "M 40 84 Q 40 60 64 60 H 176 Q 200 60 200 84 V 170 Q 200 198 172 206 L 152 212 Q 120 220 88 212 L 68 206 Q 40 198 40 170 Z"
+d = "M 62 84 Q 62 64 82 64 H 158 Q 178 64 178 84 V 168 Q 178 196 154 210 L 146 216 H 94 L 86 210 Q 62 196 62 168 Z"
 color = "blue"

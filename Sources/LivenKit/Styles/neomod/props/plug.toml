@@ -1,7 +1,7 @@
-# A power plug in the neomod manner: a cream enamel plug head standing upright, cut on a slight tilt, on a black collar,
-# two flat steel prongs up from its top, a black cord out of the collar turning away along the floor, and a green lamp
+# A power plug in the neomod manner: a cream enamel plug head, taller than wide, cut on a slight tilt, on a black collar,
+# two broad flat steel prongs up from its top, a thick black cord out of the collar turning away along the floor, and a green lamp
 # lit on a navy round in the head's face, its one lit part, that says the power is on.
-about = "a power plug in the Neomod manner: a cream plug head on a black collar with two flat steel prongs up from its top, a black cord turning away along the floor, and a green lamp lit on a navy round in its face"
+about = "a power plug in the Neomod manner: a cream plug head, taller than it is wide, narrowing to a black collar, with two broad flat steel prongs up from its top, a thick black cord turning away along the floor, and a green lamp lit on a navy round in its face"
 category = "tech"
 label = "plug"
 height = 240
@@ -12,7 +12,7 @@ lines = "scale"
 [template.head]            # the head, in the prop's 240 × 240 space, in every form
 kind = "path"
 box = [240, 240]
-d = "M 66 60 Q 66 46 80 46 L 162 43 Q 176 43 176 57 L 174 112 Q 174 130 156 136 L 146 140 Q 120 146 94 140 L 84 136 Q 66 130 66 112 Z"
+d = "M 76 64 Q 76 50 90 50 L 152 47 Q 166 47 166 61 L 164 112 Q 164 132 146 142 L 140 146 H 100 L 94 142 Q 76 132 76 112 Z"
 color = "cream"
 at = [0, 0]
 size = [240, 240]
@@ -51,7 +51,7 @@ color = { stops = [[0, "#5fd08a55"], [1, "#5fd08a00"]], radial = true }
 joint = [0, -10]
 
 [group.cord]               # the cord, out of the collar
-joint = [0, 40]
+joint = [0, 54]
 in = "mark"
 
 [gesture.pulse]            # the plug swells and comes back
@@ -68,8 +68,8 @@ id = "prongs"
 in = "mark"
 like = "prong"
 each = 2
-at = ["= -20 + i * 40", -86]
-size = [14, 46]
+at = ["= -21 + i * 42", -89]
+size = [18, 46]
 
 # ---- the cord, out of the collar and away along the floor
 
@@ -77,8 +77,8 @@ size = [14, 46]
 id = "lead"
 in = "cord"
 like = "cord"
-stroke_width = 9
-d = "M 120 152 V 194 A 26 26 0 0 1 94 220 H 38"
+stroke_width = 19
+d = "M 120 160 V 188 A 26 26 0 0 1 94 214 H 36"
 
 # ---- the collar, the head and its lamp
 
@@ -89,8 +89,8 @@ kind = "rect"
 radius = 5
 color = "black"
 shadow = false
-at = [0, 30]
-size = [48, 24]
+at = [0, 36]
+size = [36, 26]
 
 [[shape]]
 id = "head"
@@ -128,21 +128,21 @@ under = 80
 like = "prong"
 radius = 5
 each = 2
-at = ["= -24 + i * 48", -88]
-size = [20, 50]
+at = ["= -24 + i * 48", -90]
+size = [22, 50]
 
 [[form.small.shape]]
 like = "cord"
-stroke_width = 14
-d = "M 120 156 V 194 A 28 28 0 0 1 92 222 H 34"
+stroke_width = 25
+d = "M 120 164 V 190 A 22 22 0 0 1 98 212 H 34"
 
 [[form.small.shape]]
 kind = "rect"
 radius = 6
 color = "black"
 shadow = false
-at = [0, 32]
-size = [60, 26]
+at = [0, 38]
+size = [44, 26]
 
 [[form.small.shape]]
 like = "head"
@@ -169,8 +169,8 @@ under = 32
 like = "prong"
 radius = 6
 each = 2
-at = ["= -30 + i * 60", -78]
-size = [28, 64]
+at = ["= -27 + i * 54", -80]
+size = [26, 62]
 
 [[form.mark.shape]]
 like = "head"

@@ -50,7 +50,7 @@ final class StyleTextTests: XCTestCase {
         XCTAssertTrue(tug.hasPrefix("name = \"tug\"\n\n[ground]\ncolor = \"#16181c\"\n"))
         XCTAssertTrue(tug.contains("\nblue = \"#3b82f6\"\nblue-dark = \"#1d4fb8\"\n"))
         XCTAssertTrue(tug.contains("\n[shadow]\ndy = -10.0\nblur = 30.0\nalpha = 0.55\n"))
-        XCTAssertTrue(tug.contains("\n[type]\nfont = \"IBMPlexSans-Bold\"\n\n[drawing]\nheight = 240.0\nline = 6.0\ndetail = 4.0\nedge = 4.0\nedge_offset = [3.0, 3.5]\nedge_tone = 1.0\n"))
+        XCTAssertTrue(tug.contains("\n[type]\nfont = \"IBMPlexSans-Bold\"\n\n[drawing]\nheight = 240.0\nline = 6.0\ndetail = 4.0\nfine = 3.0\nedge = 4.0\nedge_offset = [3.0, 3.5]\nedge_tone = 1.0\n"))
         XCTAssertTrue(tug.contains("\n[[drawing.size]]\nheight = 24.0\nline = 1.0\nedge = 0.75\nedge_offset = [0.5, 0.75]\nedge_tone = 0.6\n\n[label]\n"))
         // The label's table follows the drawing's rows, every key written.
         XCTAssertTrue(tug.hasSuffix("\n[label]\ncase = \"upper\"\ntracking = 180.0\ncolor = \"letter\"\nleast = 96.0\n\n[[label.size]]\nheight = 240.0\ntype = 19.0\n\n[[label.size]]\nheight = 96.0\ntype = 10.0\n"))

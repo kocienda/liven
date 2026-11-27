@@ -1,17 +1,37 @@
-# A crate in the neomod manner: three bakelite slats cut on a tilt, the black inside showing between them, held by
-# putty corner boards, under a bakelite lid with putty ends and an amber lamp lit in its right end, the one lit part.
-about = "a crate in the Neomod manner: three bakelite slats cut on a tilt with the black inside between them, held by putty corner boards, under a bakelite lid with an amber lamp lit in its end"
+# A crate in the neomod manner, seen from an angle: two faces of three bakelite slats each, the black inside showing
+# between them, putty corner boards down the three near edges, under a lid of three slats seen from above with a putty
+# rim, and an amber lamp lit on a dark round on the near corner board, the one lit part.
+about = "a crate seen from an angle in the Neomod manner: two faces of three bakelite slats each with the black inside between them, putty corner boards down the three near edges, under a slatted lid with a putty rim, an amber lamp lit on its near corner board"
 category = "tech"
 label = "crate"
 height = 240
 lines = "scale"
 
-[template.piece]           # a piece of enamel, which casts the shadow, written in the 240 box
+# The crate is seen from an angle, from above its near corner: a narrow face running back to the left, a wide face
+# running back to the right, and the lid's top over both. Every piece is a path written in the 240 box.
+# The narrow face is the same enamel under a shade.
+
+[template.piece]           # a piece of enamel, which casts the shadow
 kind = "path"
 box = [240, 240]
 at = [0, 0]
 size = [240, 240]
-radius = 4
+
+[template.flat]            # a piece that casts none
+kind = "path"
+box = [240, 240]
+shadow = false
+at = [0, 0]
+size = [240, 240]
+
+[template.shade]           # the shade over the narrow face
+kind = "path"
+box = [240, 240]
+shadow = false
+color = "black"
+opacity = 0.25
+at = [0, 0]
+size = [240, 240]
 
 [template.lamp]
 kind = "disc"
@@ -20,163 +40,266 @@ color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = 
 
 # ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
 
-[group.back]               # the box: its inside, its slats and its corner boards
-joint = [0, 51]
+[group.back]               # the box: its inside, its two slatted faces and its corner boards
+joint = [0, 14]
 
 [group.flap]               # the lid, at its middle
-joint = [0, -21]
+joint = [0, -42]
 
-[slot.inside]              # what a scene puts in the crate: over the inside, under the slats
-at = [0, -20]
-size = [170, 50]
+[slot.inside]              # what a scene puts in the crate: over the open top, behind the two faces
+at = [0, -28]
+size = [110, 50]
 after = "inner"
 
-[pose.open]                # the lid lifted clear, the inside showing between it and the box
-flap = { at = [0, -93] }
+[pose.open]                # the lid lifted clear and tipped a little, the inside showing under it
+flap = { at = [0, -80], tilt = -5 }
 
 [gesture.take]             # a bump as it takes something in
-back = { at = 0, dur = 0.4, by = [0, -10] }
-flap = { at = 0, dur = 0.4, by = [0, -10] }
+back = { at = 0, dur = 0.4, by = [0, -8] }
+flap = { at = 0, dur = 0.4, by = [0, -8] }
 
 [gesture.shake]            # a short shake from side to side, the whole crate together
 span = 0.6
-back = { at = 0, dur = 0.6, by = [7, 0], wave = "swing", count = 2 }
-flap = { at = 0, dur = 0.6, by = [7, 0], wave = "swing", count = 2 }
+back = { at = 0, dur = 0.6, by = [6, 0], wave = "swing", count = 2 }
+flap = { at = 0, dur = 0.6, by = [6, 0], wave = "swing", count = 2 }
 
 # ---- the shapes, back to front
 
-[[shape]]                  # the inside, its top seen over the box when the lid is up, and between the slats
+[[shape]]
 id = "inner"
 in = "back"
-kind = "rect"
-radius = 6
+like = "flat"
 color = "black"
+d = "M 12.0 180.0 L 90.0 210.0 L 228.0 172.0 L 228.0 88.0 L 150.0 58.0 L 12.0 96.0 Z"
+
+[[shape]]
+id = "slats-left"
+in = "back"
+like = "flat"
+color = "bakelite"
+d = "M 90.0 126.0 L 12.0 96.0 L 12.0 120.0 L 90.0 150.0 Z M 90.0 156.0 L 12.0 126.0 L 12.0 150.0 L 90.0 180.0 Z M 90.0 186.0 L 12.0 156.0 L 12.0 180.0 L 90.0 210.0 Z"
+
+[[shape]]
+id = "slats-right"
+in = "back"
+like = "flat"
+color = "bakelite"
+d = "M 90.0 126.0 L 228.0 88.0 L 228.0 112.0 L 90.0 150.0 Z M 90.0 156.0 L 228.0 118.0 L 228.0 142.0 L 90.0 180.0 Z M 90.0 186.0 L 228.0 148.0 L 228.0 172.0 L 90.0 210.0 Z"
+
+[[shape]]
+id = "boards-left"
+in = "back"
+like = "piece"
+color = "plate"
+d = "M 27.0 101.8 L 12.0 96.0 L 12.0 180.0 L 27.0 185.8 Z M 90.0 126.0 L 75.0 120.2 L 75.0 204.2 L 90.0 210.0 Z"
+
+[[shape]]
+id = "boards-right"
+in = "back"
+like = "piece"
+color = "plate"
+d = "M 90.0 126.0 L 108.0 121.0 L 108.0 205.0 L 90.0 210.0 Z M 210.0 93.0 L 228.0 88.0 L 228.0 172.0 L 210.0 177.0 Z"
+
+[[shape]]
+id = "shade"
+in = "back"
+like = "shade"
+d = "M 90.0 126.0 L 12.0 96.0 L 12.0 180.0 L 90.0 210.0 Z"
+
+[[shape]]                  # the lamp's dark round, on the near corner board
+id = "round"
+in = "back"
+kind = "disc"
+color = "hood"
 shadow = false
-at = [0, 40]
-size = [200, 136]
-
-[[shape]]                  # the three slats, each cut on a tilt, the gap between them showing the inside
-id = "slats"
-in = "back"
-like = "piece"
-color = "bakelite"
-d = "M 12 115 L 228 112 L 228 146 L 12 147 Z M 12 156 L 228 153 L 228 187 L 12 188 Z M 12 197 L 228 194 L 228 228 L 12 229 Z"
-
-[[shape]]                  # the corner boards, down each end, over the slats
-id = "corners"
-in = "back"
-like = "piece"
-color = "plate"
-d = "M 12 112 L 40 111 L 40 229 L 12 229 Z M 200 110 L 228 109 L 228 228 L 200 228 Z"
-
-[[shape]]                  # the lid, cut on a tilt, over the box's top
-id = "lid"
-in = "flap"
-like = "piece"
-color = "bakelite"
-d = "M 6 85 L 234 80 L 234 116 L 6 117 Z"
-
-[[shape]]                  # the lid's ends, putty, over the corner boards
-id = "lid-ends"
-in = "flap"
-like = "piece"
-color = "plate"
-d = "M 6 85 L 34 84 L 34 117 L 6 117 Z M 206 81 L 234 80 L 234 116 L 206 116 Z"
+at = [-21, 24]
+size = 15
 
 [[shape]]
 id = "halo"
-in = "flap"
+in = "back"
 kind = "disc"
 shadow = false
 color = { stops = [[0, "#f2b33266"], [1, "#f2b33200"]], radial = true }
-at = [100, -22]
-size = 34
+at = [-21, 24]
+size = 30
 
 [[shape]]
 id = "lamp"
-in = "flap"
+in = "back"
 like = "lamp"
-at = [100, -22]
-size = 14
+at = [-21, 24]
+size = 9
 
-[form.small]               # two slats, the corner boards, the lid and a larger lamp, with no shadow
+[[shape]]
+id = "lid-top"
+in = "flap"
+like = "flat"
+color = "black"
+d = "M 90.0 112.0 L 12.0 82.0 L 150.0 44.0 L 228.0 74.0 Z"
+
+[[shape]]
+id = "lid-slats"
+in = "flap"
+like = "flat"
+color = "bakelite"
+d = "M 90.0 112.0 L 66.6 103.0 L 204.6 65.0 L 228.0 74.0 Z M 62.7 101.5 L 39.3 92.5 L 177.3 54.5 L 200.7 63.5 Z M 35.4 91.0 L 12.0 82.0 L 150.0 44.0 L 173.4 53.0 Z"
+
+[[shape]]
+id = "lid-left"
+in = "flap"
+like = "piece"
+color = "plate"
+d = "M 90.0 112.0 L 12.0 82.0 L 12.0 96.0 L 90.0 126.0 Z"
+
+[[shape]]
+id = "lid-right"
+in = "flap"
+like = "piece"
+color = "plate"
+d = "M 90.0 112.0 L 228.0 74.0 L 228.0 88.0 L 90.0 126.0 Z"
+
+[[shape]]
+id = "lid-shade"
+in = "flap"
+like = "shade"
+d = "M 90.0 112.0 L 12.0 82.0 L 12.0 96.0 L 90.0 126.0 Z"
+
+[form.small]               # two slats a face, heavier corner boards, a lid of two slats and a larger lamp, with no shadow
 height = 240
 under = 80
 
 [[form.small.shape]]
-kind = "rect"
-radius = 8
+like = "flat"
 color = "black"
-shadow = false
-at = [0, 40]
-size = [200, 136]
+d = "M 12.0 180.0 L 90.0 210.0 L 228.0 172.0 L 228.0 88.0 L 150.0 58.0 L 12.0 96.0 Z"
 
 [[form.small.shape]]
-like = "piece"
-shadow = false
+like = "flat"
 color = "bakelite"
-d = "M 12 115 L 228 112 L 228 164 L 12 165 Z M 12 179 L 228 176 L 228 228 L 12 229 Z"
+d = "M 90.0 126.0 L 12.0 96.0 L 12.0 132.0 L 90.0 162.0 Z M 90.0 174.0 L 12.0 144.0 L 12.0 180.0 L 90.0 210.0 Z"
 
 [[form.small.shape]]
-like = "piece"
-shadow = false
-color = "plate"
-d = "M 12 112 L 44 111 L 44 229 L 12 229 Z M 196 110 L 228 109 L 228 228 L 196 228 Z"
-
-[[form.small.shape]]
-like = "piece"
-shadow = false
+like = "flat"
 color = "bakelite"
-d = "M 6 81 L 234 76 L 234 116 L 6 117 Z"
+d = "M 90.0 126.0 L 228.0 88.0 L 228.0 124.0 L 90.0 162.0 Z M 90.0 174.0 L 228.0 136.0 L 228.0 172.0 L 90.0 210.0 Z"
 
 [[form.small.shape]]
-like = "piece"
-shadow = false
+like = "flat"
 color = "plate"
-d = "M 6 81 L 38 80 L 38 117 L 6 117 Z M 196 77 L 234 76 L 234 116 L 196 116 Z"
+d = "M 32.0 103.7 L 12.0 96.0 L 12.0 180.0 L 32.0 187.7 Z M 90.0 126.0 L 70.0 118.3 L 70.0 202.3 L 90.0 210.0 Z"
+
+[[form.small.shape]]
+like = "flat"
+color = "plate"
+d = "M 90.0 126.0 L 114.0 119.4 L 114.0 203.4 L 90.0 210.0 Z M 204.0 94.6 L 228.0 88.0 L 228.0 172.0 L 204.0 178.6 Z"
+
+[[form.small.shape]]
+like = "shade"
+d = "M 90.0 126.0 L 12.0 96.0 L 12.0 180.0 L 90.0 210.0 Z"
+
+[[form.small.shape]]
+like = "flat"
+color = "black"
+d = "M 90.0 108.0 L 12.0 78.0 L 150.0 40.0 L 228.0 70.0 Z"
+
+[[form.small.shape]]
+like = "flat"
+color = "bakelite"
+d = "M 90.0 108.0 L 54.1 94.2 L 192.1 56.2 L 228.0 70.0 Z M 47.9 91.8 L 12.0 78.0 L 150.0 40.0 L 185.9 53.8 Z"
+
+[[form.small.shape]]
+like = "flat"
+color = "plate"
+d = "M 90.0 108.0 L 12.0 78.0 L 12.0 96.0 L 90.0 126.0 Z"
+
+[[form.small.shape]]
+like = "flat"
+color = "plate"
+d = "M 90.0 108.0 L 228.0 70.0 L 228.0 88.0 L 90.0 126.0 Z"
+
+[[form.small.shape]]
+like = "shade"
+d = "M 90.0 108.0 L 12.0 78.0 L 12.0 96.0 L 90.0 126.0 Z"
+
+[[form.small.shape]]
+kind = "disc"
+color = "hood"
+shadow = false
+at = [-18, 26]
+size = 21
 
 [[form.small.shape]]
 like = "lamp"
-at = [95, -24]
-size = 24
+at = [-18, 26]
+size = 15
 
-[form.mark]                # two slats a wide gap apart, the corner boards, the lid and the lamp as large as it goes
+[form.mark]                # two slats a face a wide gap apart, the corner boards, a plain lid and the lamp as large as it goes
 height = 240
 under = 32
 
 [[form.mark.shape]]
-kind = "rect"
-radius = 10
+like = "flat"
 color = "black"
-shadow = false
-at = [0, 40]
-size = [200, 136]
+d = "M 12.0 180.0 L 90.0 210.0 L 228.0 172.0 L 228.0 88.0 L 150.0 58.0 L 12.0 96.0 Z"
 
 [[form.mark.shape]]
-like = "piece"
-shadow = false
+like = "flat"
 color = "bakelite"
-d = "M 12 115 L 228 112 L 228 160 L 12 161 Z M 12 183 L 228 180 L 228 228 L 12 229 Z"
+d = "M 90.0 126.0 L 12.0 96.0 L 12.0 130.0 L 90.0 160.0 Z M 90.0 176.0 L 12.0 146.0 L 12.0 180.0 L 90.0 210.0 Z"
 
 [[form.mark.shape]]
-like = "piece"
-shadow = false
-color = "plate"
-d = "M 12 112 L 50 111 L 50 229 L 12 229 Z M 190 110 L 228 109 L 228 228 L 190 228 Z"
-
-[[form.mark.shape]]
-like = "piece"
-shadow = false
+like = "flat"
 color = "bakelite"
-d = "M 6 77 L 234 72 L 234 116 L 6 117 Z"
+d = "M 90.0 126.0 L 228.0 88.0 L 228.0 122.0 L 90.0 160.0 Z M 90.0 176.0 L 228.0 138.0 L 228.0 172.0 L 90.0 210.0 Z"
 
 [[form.mark.shape]]
-like = "piece"
-shadow = false
+like = "flat"
 color = "plate"
-d = "M 6 77 L 52 76 L 52 117 L 6 117 Z M 188 73 L 234 72 L 234 116 L 188 116 Z"
+d = "M 36.0 105.2 L 12.0 96.0 L 12.0 180.0 L 36.0 189.2 Z M 90.0 126.0 L 66.0 116.8 L 66.0 200.8 L 90.0 210.0 Z"
+
+[[form.mark.shape]]
+like = "flat"
+color = "plate"
+d = "M 90.0 126.0 L 120.0 117.7 L 120.0 201.7 L 90.0 210.0 Z M 198.0 96.3 L 228.0 88.0 L 228.0 172.0 L 198.0 180.3 Z"
+
+[[form.mark.shape]]
+like = "shade"
+d = "M 90.0 126.0 L 12.0 96.0 L 12.0 180.0 L 90.0 210.0 Z"
+
+[[form.mark.shape]]
+like = "flat"
+color = "black"
+d = "M 90.0 104.0 L 12.0 74.0 L 150.0 36.0 L 228.0 66.0 Z"
+
+[[form.mark.shape]]
+like = "flat"
+color = "bakelite"
+d = "M 90.0 104.0 L 12.0 74.0 L 150.0 36.0 L 228.0 66.0 Z"
+
+[[form.mark.shape]]
+like = "flat"
+color = "plate"
+d = "M 90.0 104.0 L 12.0 74.0 L 12.0 96.0 L 90.0 126.0 Z"
+
+[[form.mark.shape]]
+like = "flat"
+color = "plate"
+d = "M 90.0 104.0 L 228.0 66.0 L 228.0 88.0 L 90.0 126.0 Z"
+
+[[form.mark.shape]]
+like = "shade"
+d = "M 90.0 104.0 L 12.0 74.0 L 12.0 96.0 L 90.0 126.0 Z"
+
+[[form.mark.shape]]
+kind = "disc"
+color = "hood"
+shadow = false
+at = [-18, 26]
+size = 26
 
 [[form.mark.shape]]
 like = "lamp"
-at = [91, -26]
-size = 34
+at = [-18, 26]
+size = 20
+
