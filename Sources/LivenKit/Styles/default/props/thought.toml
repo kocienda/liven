@@ -1,0 +1,120 @@
+about = "a thought bubble in the Default manner: a paper cloud, a trail of two paper puffs down to the left parted from it by the gap, and three blue dots"
+category = "tech"
+label = "thought"
+height = 240
+lines = "scale"            # no line to follow, but a path's radius follows the scale only with this
+
+[params]
+stand_in = 1               # the three dots; a scene that fills `face` sets 0
+
+[template.cloud]           # the cloud, one piece of round bumps
+kind = "path"
+box = [240, 240]
+d = "M 60 60 A 31 31 0 0 1 110 34 A 33 33 0 0 1 170 34 A 31 31 0 0 1 214 70 A 30 30 0 0 1 214 124 A 32 32 0 0 1 164 154 A 35 35 0 0 1 100 156 A 31 31 0 0 1 48 136 A 30 30 0 0 1 36 84 A 19 19 0 0 1 60 60 Z"
+color = "paper"
+shadow = false
+at = [0, 0]
+size = [240, 240]
+
+[template.small-cloud]     # the smaller forms' cloud, of fewer, fuller bumps
+kind = "path"
+box = [240, 240]
+d = "M 56 70 A 39 39 0 0 1 120 40 A 41 41 0 0 1 190 62 A 34 34 0 0 1 206 120 A 42 42 0 0 1 140 158 A 42 42 0 0 1 64 150 A 45 45 0 0 1 56 70 Z"
+color = "paper"
+shadow = false
+at = [0, 0]
+size = [240, 240]
+
+[template.puff]
+kind = "disc"
+color = "paper"
+shadow = false
+
+[template.dot]
+kind = "disc"
+color = "blue"
+shadow = false
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin, the cloud's middle at [8, -25]
+
+[group.board]              # the cloud
+joint = [8, -25]
+
+[group.trail]              # the two puffs leading down to the left
+joint = [-74, 82]
+
+[group.content]            # the stand-in: the three dots, hidden by `stand_in = 0`
+joint = [8, -25]
+
+[slot.face]                # what a scene thinks in the cloud: over the cloud, under the dots
+at = [8, -25]
+size = [160, 100]
+after = "cloud"
+
+[gesture.pulse]            # the cloud and its trail swell and come back
+board = { at = 0, dur = 0.5, scale = 1.08 }
+content = { at = 0, dur = 0.5, scale = 1.08 }
+trail = { at = 0, dur = 0.5, scale = 1.08 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+board = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+content = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+trail = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+# ---- the trail, the cloud and the dots
+
+[[shape]]
+in = "trail"
+like = "puff"
+at = [-66, 74]
+size = 26
+
+[[shape]]
+in = "trail"
+like = "puff"
+at = [-90, 102]
+size = 16
+
+[[shape]]
+id = "cloud"
+in = "board"
+like = "cloud"
+
+[[shape]]
+in = "content"
+like = "dot"
+each = 3
+opacity = "$stand_in"
+at = ["= -38 + i * 46", -25]
+size = 26
+
+[form.small]               # the fuller cloud, one larger puff a gap of 12 off it, and three larger dots
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "puff"
+at = [-76, 86]
+size = 36
+
+[[form.small.shape]]
+like = "small-cloud"
+
+[[form.small.shape]]
+like = "dot"
+each = 3
+at = ["= -50 + i * 52", -21]
+size = 36
+
+[form.mark]                # the cloud and its puff; the dots go
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "puff"
+at = [-80, 92]
+size = 44
+
+[[form.mark.shape]]
+like = "small-cloud"

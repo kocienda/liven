@@ -1,0 +1,112 @@
+about = "a bell in the Default manner: an amber bell with its darker lip a gap below it, hung from a steel crown, and a graphite clapper under the lip"
+category = "tech"
+label = "bell"
+height = 240
+lines = "scale"            # no line to follow, but a rect's radius follows the scale only with this
+
+[params]
+
+[template.tile]
+kind = "rect"
+shadow = false
+
+[template.cut]
+kind = "path"
+shadow = false
+
+[template.body]            # the bell
+kind = "path"
+shadow = false
+box = [200, 145]
+d = "M 100 0 C 142 0 156 32 158 70 C 160 104 166 122 190 134 Q 200 140 196 145 H 4 Q 0 140 10 134 C 34 122 40 104 42 70 C 44 32 58 0 100 0 Z"
+color = "amber"
+at = [0, -11.5]
+size = [200, 145]
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
+
+[group.mark]               # the bell, hung from the top of its crown
+joint = [0, -112]
+
+[group.clapper]            # the clapper, hung inside the dome, swinging with the bell and against it
+joint = [0, -40]
+in = "mark"
+
+[gesture.pulse]            # the bell swells and comes back
+mark = { at = 0, dur = 0.5, scale = 1.08 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.ring]             # the bell swings on its crown, the clapper lagging behind and striking the lip
+span = 1.2
+mark = { at = 0, dur = 1.2, tilt = 12, wave = "swing", count = 3 }
+clapper = { at = 0.1, dur = 1.2, tilt = -14, wave = "swing", count = 3 }
+
+# ---- the clapper's ball, a gap under the lip; then the crown, the bell and its lip
+
+[[shape]]
+id = "ball"
+in = "clapper"
+kind = "disc"
+shadow = false
+color = "graphite"
+at = [0, 105]
+size = 28
+
+[[shape]]                  # the crown, a gap above the dome
+in = "mark"
+like = "tile"
+radius = 8
+color = "steel"
+at = [0, -101]
+size = [34, 22]
+
+[[shape]]
+id = "body"
+in = "mark"
+like = "body"
+
+[[shape]]                  # the lip, a gap below the bell
+in = "mark"
+like = "tile"
+radius = 9
+color = "amber-dark"
+at = [0, 76]
+size = [212, 18]
+
+[form.small]               # the crown, the bell and its lip, the gap 12
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "tile"
+radius = 10
+color = "steel"
+at = [0, -108]
+size = [40, 24]
+
+[[form.small.shape]]
+like = "body"
+
+[[form.small.shape]]
+like = "tile"
+radius = 11
+color = "amber-dark"
+at = [0, 84]
+size = [216, 22]
+
+[form.mark]                # the bell and its lip, the gap 20
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "body"
+
+[[form.mark.shape]]
+like = "tile"
+radius = 11
+color = "amber-dark"
+at = [0, 92]
+size = [216, 22]

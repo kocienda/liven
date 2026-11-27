@@ -1,0 +1,156 @@
+about = "a chat bubble in the Tooled manner: a bare bubble with its tail, stitched just inside its edge, and three cobalt dots cut into it"
+category = "tech"
+label = "chat"
+height = 240               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
+
+[params]
+stand_in = 1               # the three dots; a scene that fills `face` sets 0
+
+[template.cut]             # an outline or a part: `color` paints it, "hide" leaves it bare
+kind = "path"
+box = [240, 240]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [240, 240]
+
+[template.dot]             # a dot, painted and cut
+kind = "disc"
+color = "cobalt"
+stroke = "line"
+stroke_width = "detail"
+size = 34
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin, the bubble's middle at [0, -30]
+
+[group.board]              # the bubble, its tail and its stitch
+joint = [0, -30]
+
+[group.content]            # the stand-in: the three dots, hidden by `stand_in = 0`
+joint = [0, -30]
+
+[group.dot-1]              # each dot about its own center, so `type` lifts it alone
+joint = [-56, -30]
+in = "content"
+
+[group.dot-2]
+joint = [0, -30]
+in = "content"
+
+[group.dot-3]
+joint = [56, -30]
+in = "content"
+
+[slot.face]                # what a scene says in the bubble: over the bubble, inside its stitch, under the dots
+at = [0, -30]
+size = [184, 104]
+after = "bubble"
+
+[gesture.pulse]            # the bubble swells and comes back, about its middle
+board = { at = 0, dur = 0.5, scale = 1.08 }
+content = { at = 0, dur = 0.5, scale = 1.08 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+board = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+content = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.type]             # someone typing: the three dots lift in turn, left to right, and settle
+span = 0.9
+dot-1 = { at = 0, dur = 0.4, by = [0, -16] }
+dot-2 = { at = 0.2, dur = 0.4, by = [0, -16] }
+dot-3 = { at = 0.4, dur = 0.4, by = [0, -16] }
+
+# ---- the bubble, bare, with the light edge, and its stitch
+
+[[shape]]
+id = "bubble"
+in = "board"
+like = "cut"
+d = "M 50 15 H 190 Q 234 15 234 59 V 121 Q 234 165 190 165 H 104 L 56 222 L 72 165 H 50 Q 6 165 6 121 V 59 Q 6 15 50 15 Z"
+color = "hide"
+edge = true
+
+[[shape]]                  # the stitch, just inside the bubble's edge, left out when it is drawn small
+id = "stitch"
+in = "board"
+like = "cut"
+fill = false
+stroke_width = 3
+dash = [9, 8]
+cap = "round"
+shed_below = 120
+d = "M 52 31 H 188 Q 218 31 218 61 V 119 Q 218 149 188 149 H 52 Q 22 149 22 119 V 61 Q 22 31 52 31 Z"
+
+# ---- the dots
+
+[[shape]]
+in = "dot-1"
+like = "dot"
+opacity = "$stand_in"
+at = [-56, -30]
+
+[[shape]]
+in = "dot-2"
+like = "dot"
+opacity = "$stand_in"
+at = [0, -30]
+
+[[shape]]
+in = "dot-3"
+like = "dot"
+opacity = "$stand_in"
+at = [56, -30]
+
+[template.small-cut]       # the small form's outline or part, in its 48 px box
+kind = "path"
+box = [48, 48]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [48, 48]
+
+[template.mark-cut]        # the mark form's, in its 24 px box
+kind = "path"
+box = [24, 24]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [24, 24]
+
+[form.small]               # for a use under 80 px: the bubble and three larger dots, no stitch
+height = 48
+under = 80
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 10 3 H 38 Q 46 3 46 11 V 25 Q 46 33 38 33 H 22 L 11 44 L 14 33 H 10 Q 2 33 2 25 V 11 Q 2 3 10 3 Z"
+color = "hide"
+edge = true
+
+[[form.small.shape]]
+kind = "disc"
+each = 3
+color = "cobalt"
+stroke = "line"
+stroke_width = "detail"
+at = ["= -12 + i * 12", -6]
+size = 8
+
+[form.mark]                # for a use under 32 px: the bubble and its tail, with one cobalt dot
+height = 24
+under = 32
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 5 2 H 19 Q 23 2 23 6 V 12 Q 23 16 19 16 H 11 L 5 22 L 7 16 H 5 Q 1 16 1 12 V 6 Q 1 2 5 2 Z"
+color = "hide"
+edge = true
+
+[[form.mark.shape]]
+kind = "disc"
+color = "cobalt"
+at = [0, -3]
+size = 6

@@ -1,0 +1,147 @@
+about = "a microphone in the Default manner: a graphite head with steel grille bars, a steel band and a graphite body a gap under it with a steel lamp that takes the signal color on air, on a steel post and a graphite base"
+category = "tech"
+label = "microphone"
+height = 240
+lines = "scale"            # no line to follow, but a rect's radius follows the scale only with this
+
+[params]
+
+[template.tile]
+kind = "rect"
+shadow = false
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
+
+[group.stand]              # the post and the base, about the foot of the post
+joint = [0, 90]
+
+[group.mark]               # the head, its band and its body, about the middle of the head
+joint = [0, -60]
+
+[pose.lit]                 # on air: the lamp in the signal color, the one in the microphone
+lamp = { color = "signal" }
+
+[gesture.pulse]            # the head and body swell and come back
+mark = { at = 0, dur = 0.5, scale = 1.08 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+# ---- the stand; then the head and its grille, the band, and the body and its lamp, each a gap from the next
+
+[[shape]]                  # the post
+in = "stand"
+like = "tile"
+radius = 4
+color = "steel"
+at = [0, 66]
+size = [16, 48]
+
+[[shape]]                  # the base
+in = "stand"
+like = "tile"
+radius = 9
+color = "graphite"
+at = [0, 105]
+size = [140, 18]
+
+[[shape]]                  # the head
+id = "head"
+in = "mark"
+like = "tile"
+radius = 44
+color = "graphite"
+at = [0, -62]
+size = [88, 96]
+
+[[shape]]                  # its grille, three bars
+in = "mark"
+like = "tile"
+radius = 4
+color = "steel"
+each = 3
+at = [0, "= -86 + i * 22"]
+size = [60, 8]
+
+[[shape]]                  # the band
+in = "mark"
+like = "tile"
+radius = 7
+color = "steel"
+at = [0, -1]
+size = [68, 14]
+
+[[shape]]                  # the body
+in = "mark"
+like = "tile"
+radius = 10
+color = "graphite"
+at = [0, 24]
+size = [52, 24]
+
+[[shape]]                  # the lamp on it, steel until it is on air
+id = "lamp"
+in = "mark"
+kind = "disc"
+shadow = false
+color = "steel"
+at = [0, 24]
+size = 14
+
+[form.small]               # the head, the body and the stand, the gap 12, and no lamp
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "tile"
+radius = 46
+color = "graphite"
+at = [0, -60]
+size = [92, 104]
+
+[[form.small.shape]]
+like = "tile"
+radius = 12
+color = "steel"
+at = [0, 18]
+size = [60, 28]
+
+[[form.small.shape]]
+like = "tile"
+radius = 5
+color = "steel"
+at = [0, 62]
+size = [20, 36]
+
+[[form.small.shape]]
+like = "tile"
+radius = 12
+color = "graphite"
+at = [0, 102]
+size = [148, 24]
+
+[form.mark]                # the head, the post and the base, the gap 20
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "tile"
+radius = 50
+color = "graphite"
+at = [0, -52]
+size = [100, 124]
+
+[[form.mark.shape]]
+like = "tile"
+radius = 14
+color = "steel"
+at = [0, 54]
+size = [28, 48]
+
+[[form.mark.shape]]
+like = "tile"
+radius = 10
+color = "graphite"
+at = [0, 108]
+size = [150, 20]

@@ -1,0 +1,73 @@
+about = "a telephone handset in the Tooled manner: a barn-red receiver laid on a slant, its handle and its two cups one piece with the light edge, a line cut along the handle"
+category = "tech"
+label = "handset"
+height = 240               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
+
+[params]
+
+[template.cut]             # an outline or a part: `color` paints it, "hide" leaves it bare
+kind = "path"
+box = [240, 240]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [240, 240]
+tilt = -28
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
+
+[group.mark]               # the whole handset, about its middle
+joint = [0, 0]
+
+[gesture.pulse]            # the handset swells and comes back
+mark = { at = 0, dur = 0.5, scale = 1.08 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.ring]             # it rattles about its middle as it rings, jumping a little off its rest
+span = 0.9
+mark = [{ at = 0, dur = 0.9, tilt = 7, wave = "swing", count = 6 }, { at = 0, dur = 0.9, by = [0, -8] }]
+
+# ---- the shapes
+
+[[shape]]                  # the receiver, with the light edge
+id = "receiver"
+in = "mark"
+like = "cut"
+d = "M 30 118 Q 30 96 52 92 Q 120 78 188 92 Q 210 96 210 118 L 216 150 Q 218 164 204 164 H 162 Q 150 164 150 152 L 152 128 Q 120 122 88 128 L 90 152 Q 90 164 78 164 H 36 Q 22 164 24 150 Z"
+color = "barn"
+edge = true
+
+[[shape]]                  # a line cut along the handle
+in = "mark"
+like = "cut"
+fill = false
+cap = "round"
+stroke_width = "detail"
+d = "M 62 106 Q 120 94 178 106"
+
+[form.small]               # for a use under 80 px: the receiver alone
+height = 48
+under = 80
+
+[[form.small.shape]]
+like = "cut"
+d = "M 30 118 Q 30 96 52 92 Q 120 78 188 92 Q 210 96 210 118 L 216 150 Q 218 164 204 164 H 162 Q 150 164 150 152 L 152 128 Q 120 122 88 128 L 90 152 Q 90 164 78 164 H 36 Q 22 164 24 150 Z"
+color = "barn"
+edge = true
+size = [48, 48]
+
+[form.mark]                # for a use under 32 px: the receiver alone
+height = 24
+under = 32
+
+[[form.mark.shape]]
+like = "cut"
+d = "M 30 118 Q 30 96 52 92 Q 120 78 188 92 Q 210 96 210 118 L 216 150 Q 218 164 204 164 H 162 Q 150 164 150 152 L 152 128 Q 120 122 88 128 L 90 152 Q 90 164 78 164 H 36 Q 22 164 24 150 Z"
+color = "barn"
+edge = true
+size = [24, 24]

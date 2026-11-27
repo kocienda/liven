@@ -1,0 +1,121 @@
+about = "an envelope in the Default manner: a steel front with its notch, a blue flap folded down over it, and the graphite inside that shows when the flap lifts"
+category = "tech"
+label = "envelope"
+height = 240
+lines = "scale"            # no line to follow, but a rect's radius follows the scale only with this
+
+[params]
+
+[template.cut]
+kind = "path"
+shadow = false
+radius = 10
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
+
+[group.back]               # the envelope: its inside, the flap's lining and its front, about its middle
+joint = [0, 30]
+
+[group.flap]               # the flap, hinged along the top edge
+joint = [0, -40]
+
+[slot.inside]              # what a scene puts in the envelope: over the inside and the lining, under the front
+at = [0, -10]
+size = [160, 80]
+after = "lining"
+
+[pose.open]                # the flap lifted over the top edge, its lining showing behind what rises out
+flap = { scale = [1, -1], opacity = 0 }
+lining = { opacity = 1 }
+
+[gesture.take]             # a bump as it takes something in
+back = { at = 0, dur = 0.4, by = [0, -10] }
+flap = { at = 0, dur = 0.4, by = [0, -10] }
+
+[gesture.shake]            # a short shake from side to side, the whole envelope together
+span = 0.6
+back = { at = 0, dur = 0.6, by = [7, 0], wave = "swing", count = 2 }
+flap = { at = 0, dur = 0.6, by = [7, 0], wave = "swing", count = 2 }
+
+# ---- the shapes
+
+[[shape]]                  # the inside, seen through the notch when the flap is up
+id = "inner"
+in = "back"
+like = "cut"
+box = [206, 69]
+d = "M 0 0 H 206 L 103 69 Z"
+color = "graphite"
+at = [0, -5.5]
+size = [206, 69]
+
+[[shape]]                  # the open flap's lining, a gap above the top edge, hidden at rest
+id = "lining"
+in = "back"
+like = "cut"
+box = [206, 69]
+d = "M 103 0 L 206 69 H 0 Z"
+color = "blue-dark"
+opacity = 0
+at = [0, -80.5]
+size = [206, 69]
+
+[[shape]]                  # the front, notched where the flap folds down over it
+id = "front"
+in = "back"
+like = "cut"
+box = [228, 140]
+d = "M 0 0 L 114 76 L 228 0 V 140 H 0 Z"
+color = "steel"
+at = [0, 30]
+size = [228, 140]
+
+[[shape]]                  # the flap, folded down into the notch a gap inside it: the envelope's one signal color
+id = "cover"
+in = "flap"
+like = "cut"
+box = [206, 69]
+d = "M 0 0 H 206 L 103 69 Z"
+color = "blue"
+at = [0, -5.5]
+size = [206, 69]
+
+[form.small]               # the front and the flap, the gap 12
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "cut"
+box = [228, 140]
+d = "M 0 0 L 114 76 L 228 0 V 140 H 0 Z"
+color = "steel"
+at = [0, 30]
+size = [228, 140]
+
+[[form.small.shape]]
+like = "cut"
+box = [185, 62]
+d = "M 0 0 H 185 L 92.5 62 Z"
+color = "blue"
+at = [0, -9]
+size = [185, 62]
+
+[form.mark]                # the front and the flap, the gap 20
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "cut"
+box = [228, 140]
+d = "M 0 0 L 114 76 L 228 0 V 140 H 0 Z"
+color = "steel"
+at = [0, 30]
+size = [228, 140]
+
+[[form.mark.shape]]
+like = "cut"
+box = [156, 52]
+d = "M 0 0 H 156 L 78 52 Z"
+color = "blue"
+at = [0, -14]
+size = [156, 52]

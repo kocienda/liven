@@ -1,0 +1,75 @@
+about = "a paper plane in the Default manner: nose up and to the right, a blue wing and a steel keel a gap under it"
+category = "tech"
+label = "paper-plane"
+height = 240
+lines = "scale"            # no line to follow, but a path's radius follows the scale only with this
+
+[params]
+
+[template.cut]             # a piece in the 240 × 240 box
+kind = "path"
+shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
+
+[group.mark]               # the whole plane, about its middle
+joint = [0, 0]
+
+[gesture.pulse]            # the plane swells and comes back
+mark = { at = 0, dur = 0.5, scale = 1.08 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+# ---- the pieces, a gap along the fold between them
+
+[[shape]]                  # the keel, folded down under the wing
+in = "mark"
+like = "cut"
+radius = 6
+d = "M 213 54 L 108 141 L 124 196 Z"
+color = "steel"
+
+[[shape]]                  # the wing: the plane's one signal color
+id = "wing"
+in = "mark"
+like = "cut"
+radius = 6
+d = "M 216 44 L 24 120 L 104 136 Z"
+color = "blue"
+
+[form.small]               # the keel and the wing, the gap 12
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "cut"
+radius = 8
+d = "M 214 62 L 112 145 L 126 200 Z"
+color = "steel"
+
+[[form.small.shape]]
+like = "cut"
+radius = 8
+d = "M 216 44 L 20 120 L 104 136 Z"
+color = "blue"
+
+[form.mark]                # the keel and the wing, the gap 20
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "cut"
+radius = 10
+d = "M 215 70 L 117 151 L 128 204 Z"
+color = "steel"
+
+[[form.mark.shape]]
+like = "cut"
+radius = 10
+d = "M 218 40 L 16 120 L 104 136 Z"
+color = "blue"

@@ -1,0 +1,160 @@
+# An envelope in the neomod manner: a cream front cut on a tilt with its notch, a blue flap folded down over it,
+# the navy inside and lining that show when the flap lifts, and one amber lamp lit in its bezel on the front.
+about = "an envelope in the Neomod manner: a cream front cut on a tilt, a blue flap folded over it, a navy inside that shows when it lifts, and an amber lamp lit on the front"
+category = "tech"
+label = "envelope"
+height = 240
+lines = "scale"
+
+[params]
+
+[template.body]            # the envelope's outline, cut on a tilt
+kind = "path"
+box = [232, 144]
+d = "M 0 8 L 232 0 L 226 144 L 6 140 Z"
+radius = 12
+at = [0, 30]
+size = [232, 144]
+
+[template.front]           # the same outline, notched where the flap folds over it
+kind = "path"
+box = [232, 144]
+d = "M 0 8 L 116 80 L 232 0 L 226 144 L 6 140 Z"
+radius = 12
+color = "cream"
+at = [0, 30]
+size = [232, 144]
+
+[template.cover]           # the flap, folded down along the top edge
+kind = "path"
+box = [236, 80]
+d = "M 0 8 L 236 0 L 118 80 Z"
+radius = 12
+color = "blue"
+at = [0, -2]
+size = [236, 80]
+
+[template.bezel]
+kind = "disc"
+color = "black"
+
+[template.lamp]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = true }
+
+[template.halo]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#f2b33255"], [1, "#f2b33200"]], radial = true }
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
+
+[group.back]               # the envelope: its inside, the flap's lining, its front and its lamp, about its middle
+joint = [0, 30]
+
+[group.flap]               # the flap, hinged along the top edge
+joint = [0, -38]
+
+[slot.inside]              # what a scene puts in the envelope: over the inside and the lining, under the front
+at = [0, -10]
+size = [170, 80]
+after = "lining"
+
+[pose.open]                # the flap lifted over the top edge, its lining showing behind what rises out
+flap = { scale = [1, -1], opacity = 0 }
+lining = { opacity = 1 }
+
+[gesture.take]             # a bump as it takes something in
+back = { at = 0, dur = 0.4, by = [0, -10] }
+flap = { at = 0, dur = 0.4, by = [0, -10] }
+
+[gesture.shake]            # a short shake from side to side, the whole envelope together
+span = 0.6
+back = { at = 0, dur = 0.6, by = [7, 0], wave = "swing", count = 2 }
+flap = { at = 0, dur = 0.6, by = [7, 0], wave = "swing", count = 2 }
+
+# ---- the shapes
+
+[[shape]]                  # the inside, seen through the notch when the flap is up
+id = "inner"
+in = "back"
+like = "body"
+color = "hood"
+
+[[shape]]                  # the open flap's lining, over the top edge, hidden at rest
+id = "lining"
+in = "back"
+kind = "path"
+box = [236, 80]
+d = "M 0 72 L 236 80 L 118 0 Z"
+radius = 12
+color = "navy"
+opacity = 0
+at = [0, -74]
+size = [236, 80]
+
+[[shape]]
+id = "front"
+in = "back"
+like = "front"
+
+[[shape]]
+in = "back"
+like = "bezel"
+at = [76, 74]
+size = 30
+[[shape]]
+in = "back"
+like = "halo"
+at = [76, 74]
+size = 44
+[[shape]]
+in = "back"
+like = "lamp"
+at = [76, 74]
+size = 18
+
+[[shape]]
+id = "cover"
+in = "flap"
+like = "cover"
+
+[form.small]               # the front, the flap and a larger lamp in its bezel
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "front"
+shadow = false
+
+[[form.small.shape]]
+like = "cover"
+shadow = false
+
+[[form.small.shape]]
+like = "bezel"
+shadow = false
+at = [70, 70]
+size = 48
+[[form.small.shape]]
+like = "lamp"
+at = [70, 70]
+size = 32
+
+[form.mark]                # the front, the flap and the lamp, as large as it goes
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "front"
+shadow = false
+
+[[form.mark.shape]]
+like = "cover"
+shadow = false
+
+[[form.mark.shape]]
+like = "lamp"
+at = [66, 68]
+size = 48

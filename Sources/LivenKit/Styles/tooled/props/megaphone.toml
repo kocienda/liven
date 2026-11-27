@@ -1,0 +1,156 @@
+about = "a megaphone in the Tooled manner: facing right, a barn-red horn with the light edge, a bare rim at its mouth, a walnut grip under it, and three waves off its mouth"
+category = "tech"
+label = "megaphone"
+height = 240               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
+
+[params]
+
+[template.cut]             # an outline or a part: `color` paints it, "hide" leaves it bare
+kind = "path"
+box = [240, 240]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [240, 240]
+
+[template.wave]            # a wave off the mouth, a line and no fill
+kind = "path"
+box = [240, 240]
+stroke = "line"
+stroke_width = "line"
+fill = false
+cap = "round"
+at = [0, 0]
+size = [240, 240]
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
+
+[group.mark]               # the horn, its rim, its grip and its mouthpiece, about the middle of the horn
+joint = [-30, -5]
+
+[group.waves]              # the waves, about the middle of the mouth
+joint = [46, -5]
+
+[gesture.pulse]            # the megaphone and its waves swell and come back
+mark = { at = 0, dur = 0.5, scale = 1.08 }
+waves = { at = 0, dur = 0.5, scale = 1.08 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+waves = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.call]             # it calls twice: each time the horn kicks back and the waves go out and come back
+span = 1.0
+mark = { at = 0, dur = 1.0, by = [-6, 0], count = 2 }
+waves = { at = 0, dur = 1.0, by = [18, 0], scale = 1.14, count = 2 }
+
+# ---- the grip, behind; then the mouthpiece, the horn and its rim
+
+[[shape]]
+in = "mark"
+like = "cut"
+d = "M 64 132 H 92 L 86 200 Q 85 206 79 206 H 64 Q 58 206 59 200 Z"
+color = "walnut"
+
+[[shape]]
+in = "mark"
+like = "cut"
+d = "M 6 106 H 22 V 124 H 6 Q 2 124 2 120 V 110 Q 2 106 6 106 Z"
+color = "coal"
+
+[[shape]]                  # the horn, with the light edge
+id = "horn"
+in = "mark"
+like = "cut"
+d = "M 20 104 L 146 54 Q 150 52 150 58 V 172 Q 150 178 146 176 L 20 126 Z"
+color = "barn"
+edge = true
+
+[[shape]]                  # a band cut round it near the small end
+in = "mark"
+like = "cut"
+fill = false
+cap = "round"
+stroke_width = "detail"
+d = "M 46 98 V 132"
+
+[[shape]]                  # the rim at its mouth, bare
+in = "mark"
+like = "cut"
+d = "M 140 50 Q 140 42 148 42 H 158 Q 166 42 166 50 V 180 Q 166 188 158 188 H 148 Q 140 188 140 180 Z"
+color = "hide"
+
+# ---- the waves
+
+[[shape]]
+in = "waves"
+like = "wave"
+d = "M 189 96 A 30 30 0 0 1 189 134"
+
+[[shape]]
+in = "waves"
+like = "wave"
+d = "M 204.3 82.86 A 50 50 0 0 1 204.3 147.14"
+
+[[shape]]
+in = "waves"
+like = "wave"
+d = "M 218.09 71.29 A 68 68 0 0 1 218.09 158.71"
+
+[form.small]               # for a use under 80 px: the grip, the horn, its rim and two waves
+height = 48
+under = 80
+
+[[form.small.shape]]
+like = "cut"
+d = "M 64 132 H 92 L 86 200 Q 85 206 79 206 H 64 Q 58 206 59 200 Z"
+color = "walnut"
+size = [48, 48]
+
+[[form.small.shape]]
+like = "cut"
+d = "M 20 104 L 146 54 Q 150 52 150 58 V 172 Q 150 178 146 176 L 20 126 Z"
+color = "barn"
+edge = true
+size = [48, 48]
+
+[[form.small.shape]]
+like = "cut"
+d = "M 140 50 Q 140 42 148 42 H 158 Q 166 42 166 50 V 180 Q 166 188 158 188 H 148 Q 140 188 140 180 Z"
+color = "hide"
+size = [48, 48]
+
+[[form.small.shape]]
+like = "wave"
+d = "M 192 92 A 34 34 0 0 1 192 138"
+size = [48, 48]
+
+[[form.small.shape]]
+like = "wave"
+d = "M 212.7 75.36 A 62 62 0 0 1 212.7 154.64"
+size = [48, 48]
+
+[form.mark]                # for a use under 32 px: the horn and its rim, and one wave
+height = 24
+under = 32
+
+[[form.mark.shape]]
+like = "cut"
+d = "M 20 104 L 146 54 Q 150 52 150 58 V 172 Q 150 178 146 176 L 20 126 Z"
+color = "barn"
+edge = true
+size = [24, 24]
+
+[[form.mark.shape]]
+like = "cut"
+d = "M 140 50 Q 140 42 148 42 H 158 Q 166 42 166 50 V 180 Q 166 188 158 188 H 148 Q 140 188 140 180 Z"
+color = "hide"
+size = [24, 24]
+
+[[form.mark.shape]]
+like = "wave"
+d = "M 204.3 82.86 A 50 50 0 0 1 204.3 147.14"
+size = [24, 24]

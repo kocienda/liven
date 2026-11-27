@@ -1,0 +1,114 @@
+about = "a bell in the Tooled manner: a sun-gold bell with the light edge, hung from a walnut crown, its coal clapper showing under the lip"
+category = "tech"
+label = "bell"
+height = 240               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
+
+[params]
+
+[template.cut]             # an outline or a part: `color` paints it, "hide" leaves it bare
+kind = "path"
+box = [240, 240]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [240, 240]
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
+
+[group.mark]               # the bell, hung from the top of its crown
+joint = [0, -108]
+
+[group.clapper]            # the clapper, hung inside the dome, swinging with the bell and against it
+joint = [0, -40]
+in = "mark"
+
+[gesture.pulse]            # the bell swells and comes back
+mark = { at = 0, dur = 0.5, scale = 1.08 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.ring]             # the bell swings on its crown, the clapper lagging behind and striking the lip
+span = 1.2
+mark = { at = 0, dur = 1.2, tilt = 12, wave = "swing", count = 3 }
+clapper = { at = 0.1, dur = 1.2, tilt = -14, wave = "swing", count = 3 }
+
+# ---- the clapper, behind the bell; then the crown and the bell
+
+[[shape]]                  # its rod, hidden in the bell
+in = "clapper"
+like = "cut"
+fill = false
+d = "M 120 150 V 192"
+
+[[shape]]                  # its ball, under the lip
+id = "ball"
+in = "clapper"
+like = "cut"
+d = "M 104 206 A 16 16 0 1 0 136 206 A 16 16 0 1 0 104 206 Z"
+color = "coal"
+
+[[shape]]                  # the crown it hangs from
+in = "mark"
+like = "cut"
+d = "M 106 24 Q 106 12 120 12 Q 134 12 134 24 V 38 H 106 Z"
+color = "walnut"
+
+[[shape]]                  # the bell, with the light edge
+id = "body"
+in = "mark"
+like = "cut"
+d = "M 120 34 C 162 34 176 66 178 104 C 180 140 188 162 214 176 Q 224 182 220 192 H 20 Q 16 182 26 176 C 52 162 60 140 62 104 C 64 66 78 34 120 34 Z"
+color = "sun"
+edge = true
+
+[[shape]]                  # its shoulder and its lip, cut in
+in = "mark"
+like = "cut"
+fill = false
+cap = "round"
+stroke_width = "detail"
+d = "M 74 96 Q 120 84 166 96 M 36 174 H 204"
+
+[form.small]               # for a use under 80 px: the crown, the bell and the clapper's ball
+height = 48
+under = 80
+
+[[form.small.shape]]
+like = "cut"
+d = "M 104 206 A 16 16 0 1 0 136 206 A 16 16 0 1 0 104 206 Z"
+color = "coal"
+size = [48, 48]
+
+[[form.small.shape]]
+like = "cut"
+d = "M 106 24 Q 106 12 120 12 Q 134 12 134 24 V 38 H 106 Z"
+color = "walnut"
+size = [48, 48]
+
+[[form.small.shape]]
+like = "cut"
+d = "M 120 34 C 162 34 176 66 178 104 C 180 140 188 162 214 176 Q 224 182 220 192 H 20 Q 16 182 26 176 C 52 162 60 140 62 104 C 64 66 78 34 120 34 Z"
+color = "sun"
+edge = true
+size = [48, 48]
+
+[form.mark]                # for a use under 32 px: the bell and its ball
+height = 24
+under = 32
+
+[[form.mark.shape]]
+like = "cut"
+d = "M 104 206 A 16 16 0 1 0 136 206 A 16 16 0 1 0 104 206 Z"
+color = "coal"
+size = [24, 24]
+
+[[form.mark.shape]]
+like = "cut"
+d = "M 120 34 C 162 34 176 66 178 104 C 180 140 188 162 214 176 Q 224 182 220 192 H 20 Q 16 182 26 176 C 52 162 60 140 62 104 C 64 66 78 34 120 34 Z"
+color = "sun"
+edge = true
+size = [24, 24]

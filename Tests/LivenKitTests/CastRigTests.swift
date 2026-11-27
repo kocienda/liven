@@ -32,6 +32,24 @@ final class CastRigTests: XCTestCase {
         Row(name: "chip", kind: "Sign", parts: ["board", "mark"], slots: [], poses: ["lit"], gestures: ["pulse", "shake"], params: [], ownWords: []),
         Row(name: "laptop", kind: "Device", parts: ["keys", "lid", "content"], slots: ["screen"], poses: ["closed"], gestures: ["type"], params: ["stand_in"], ownWords: ["content"]),
         Row(name: "code", kind: "Device", parts: ["case", "content", "cursor"], slots: ["screen"], poses: [], gestures: ["type", "blink"], params: ["stand_in"], ownWords: ["content", "cursor"]),
+        // The chat's stand-in is three dots, each a part inside `content`, which `type` lifts in turn.
+        Row(name: "chat", kind: "Sign", parts: ["board", "content", "dot-1", "dot-2", "dot-3"], slots: ["face"], poses: [], gestures: ["pulse", "shake", "type"], params: ["stand_in"], ownWords: ["content", "dot-1", "dot-2", "dot-3"]),
+        // The thought's `trail` is the puffs leading down to its cloud.
+        Row(name: "thought", kind: "Sign", parts: ["board", "content", "trail"], slots: ["face"], poses: [], gestures: ["pulse", "shake"], params: ["stand_in"], ownWords: ["content", "trail"]),
+        // The thread's second bubble is the part `reply`, which the gesture of the same name pops in.
+        Row(name: "thread", kind: "Sign", parts: ["board", "reply"], slots: [], poses: [], gestures: ["pulse", "shake", "reply"], params: [], ownWords: ["reply"]),
+        // The envelope's flap is hinged along its top edge; at `open` it lifts away and its lining shows behind the inside.
+        Row(name: "envelope", kind: "Container", parts: ["back", "flap"], slots: ["inside"], poses: ["open"], gestures: ["shake", "take"], params: [], ownWords: []),
+        // The bell hangs from its top; its `clapper` swings inside it, and `ring` swings the two against each other.
+        Row(name: "bell", kind: "Sign", parts: ["mark", "clapper"], slots: [], poses: [], gestures: ["pulse", "shake", "ring"], params: [], ownWords: ["clapper"]),
+        // The megaphone faces right; its `waves` are the arcs off its mouth, drawn at rest, which `call` sends out and back.
+        Row(name: "megaphone", kind: "Sign", parts: ["mark", "waves"], slots: [], poses: [], gestures: ["pulse", "shake", "call"], params: [], ownWords: ["waves"]),
+        // The microphone stands on its `stand`; `lit` is on air, its one lamp lit.
+        Row(name: "microphone", kind: "Sign", parts: ["mark", "stand"], slots: [], poses: ["lit"], gestures: ["pulse", "shake"], params: [], ownWords: []),
+        // The handset is a telephone receiver, the whole of it the `mark`, which `ring` rattles about its middle.
+        Row(name: "handset", kind: "Sign", parts: ["mark"], slots: [], poses: [], gestures: ["pulse", "shake", "ring"], params: [], ownWords: []),
+        // The paper plane is folded paper, nose up and to the right, the whole of it the `mark`; a scene flies it by its own moves.
+        Row(name: "paper-plane", kind: "Sign", parts: ["mark"], slots: [], poses: [], gestures: ["pulse", "shake"], params: [], ownWords: []),
         CastRigTests.human("boy", "shirt"), CastRigTests.human("girl", "dress"),
         CastRigTests.human("dude", "jacket"), CastRigTests.human("gal", "top"),
         CastRigTests.human("gent", "shirt"), CastRigTests.human("lady", "dress"),
@@ -127,7 +145,7 @@ final class CastRigTests: XCTestCase {
     /// chain.
     func testBothCastsAreTheWholeCast() throws {
         let names = CastRigTests.rows.map(\.name).sorted()
-        XCTAssertEqual(names.count, 44)
+        XCTAssertEqual(names.count, 53)
         for style in CastRigTests.whole {
             XCTAssertEqual(try folder(style).members.sorted(), names, "`\(style)`'s cast is the whole cast")
         }
@@ -193,8 +211,8 @@ final class CastRigTests: XCTestCase {
         }
     }
 
-    /// One scene: every member of `rows` used at `size`, each going to each of its poses and back and playing each
-    /// of its gestures, in `style`.
+    /// One scene: every member of `rows` used at `size`, each slot filled with a word, each going to each of its
+    /// poses and back and playing each of its gestures, in `style`.
     private func scene(_ style: String, size: Double, rows: [Row]) -> String {
         var text = "size = [1920, 1080]\nfps = 30\nend = 8\n[style]\nname = \"\(style)\"\n"
         for (i, row) in rows.enumerated() {
@@ -202,6 +220,10 @@ final class CastRigTests: XCTestCase {
             let plays = row.gestures.enumerated().map { "{ gesture = \"\($1)\", at = \(4.0 + Double($0) * 0.8) }" }
             text += "\n[[shape]]\nprop = \"\(row.name)\"\nid = \"\(row.name)-use\"\nat = [\(at[0]), \(at[1])]\nsize = \(size)\n"
             if !plays.isEmpty { text += "play = [\(plays.joined(separator: ", "))]\n" }
+            // Each slot is filled, as a scene fills a bubble's face or an envelope's inside.
+            for slot in row.slots {
+                text += "\n[[shape]]\nkind = \"text\"\nin = \"\(row.name)-use/\(slot)\"\ntext = \"Hi\"\nat = [0, 0]\nsize = 40\n"
+            }
             for (j, pose) in row.poses.enumerated() {
                 let t = 0.2 + Double(j) * 1.6
                 text += "\n[[go]]\nuse = \"\(row.name)-use\"\nto = \"\(pose)\"\nat = \(t)\ndur = 0.5\n"
@@ -239,7 +261,7 @@ final class CastRigTests: XCTestCase {
     /// A member whose slot is mostly what it is for draws a stand-in there, which `stand_in = 0` hides at its full
     /// form; its smaller forms keep the stand-in whatever the param says.
     func testAStandInHidesByItsParam() throws {
-        for (member, style) in ["document", "laptop", "code"].flatMap({ m in Self.styles.map { (m, $0) } }) {
+        for (member, style) in ["document", "laptop", "code", "chat", "thought"].flatMap({ m in Self.styles.map { (m, $0) } }) {
             let url = try file(member, in: style)
             let height = try XCTUnwrap(try PropFile(contentsOf: url).height)
             let full = try showing(loadDrawing(prop: url, style: style, size: height))

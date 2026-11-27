@@ -1,0 +1,132 @@
+about = "a microphone in the Tooled manner: a cobalt head with its grille cut in and the light edge, a walnut body with a bare lamp that goes barn red on air, on a walnut stand"
+category = "tech"
+label = "microphone"
+height = 240               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
+
+[params]
+
+[template.cut]             # an outline or a part: `color` paints it, "hide" leaves it bare
+kind = "path"
+box = [240, 240]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [240, 240]
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
+
+[group.stand]              # the post and the base, about the foot of the post
+joint = [0, 86]
+
+[group.mark]               # the head and the body, about the middle of the head
+joint = [0, -60]
+
+[pose.lit]                 # on air: the bare lamp on the body goes barn red
+lamp = { color = "barn" }
+
+[gesture.pulse]            # the head and body swell and come back
+mark = { at = 0, dur = 0.5, scale = 1.08 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+# ---- the stand, behind; then the head, its grille, the body and its lamp
+
+[[shape]]                  # the post
+in = "stand"
+like = "cut"
+d = "M 112 150 H 128 V 208 H 112 Z"
+color = "walnut"
+
+[[shape]]                  # the base, with the light edge
+in = "stand"
+like = "cut"
+d = "M 64 217 Q 64 207 74 207 H 166 Q 176 207 176 217 Q 176 227 166 227 H 74 Q 64 227 64 217 Z"
+color = "walnut"
+edge = true
+
+[[shape]]                  # the head, with the light edge
+id = "head"
+in = "mark"
+like = "cut"
+d = "M 76 54 Q 76 10 120 10 Q 164 10 164 54 V 100 Q 164 110 154 110 H 86 Q 76 110 76 100 Z"
+color = "cobalt"
+edge = true
+
+[[shape]]                  # its grille, cut in
+in = "mark"
+like = "cut"
+fill = false
+cap = "round"
+stroke_width = "detail"
+d = "M 84 40 H 156 M 80 62 H 160 M 80 84 H 160"
+
+[[shape]]                  # the body
+in = "mark"
+like = "cut"
+d = "M 94 110 H 146 V 140 Q 146 152 134 152 H 106 Q 94 152 94 140 Z"
+color = "walnut"
+
+[[shape]]                  # the lamp, bare until it is on air
+id = "lamp"
+in = "mark"
+like = "cut"
+stroke_width = "detail"
+d = "M 111 130 A 9 9 0 1 0 129 130 A 9 9 0 1 0 111 130 Z"
+color = "hide"
+
+[form.small]               # for a use under 80 px: the stand, the head and the body, without the grille or the lamp
+height = 48
+under = 80
+
+[[form.small.shape]]
+like = "cut"
+d = "M 110 150 H 130 V 208 H 110 Z"
+color = "walnut"
+size = [48, 48]
+
+[[form.small.shape]]
+like = "cut"
+d = "M 60 217 Q 60 205 72 205 H 168 Q 180 205 180 217 Q 180 229 168 229 H 72 Q 60 229 60 217 Z"
+color = "walnut"
+edge = true
+size = [48, 48]
+
+[[form.small.shape]]
+like = "cut"
+d = "M 76 54 Q 76 10 120 10 Q 164 10 164 54 V 100 Q 164 110 154 110 H 86 Q 76 110 76 100 Z"
+color = "cobalt"
+edge = true
+size = [48, 48]
+
+[[form.small.shape]]
+like = "cut"
+d = "M 94 110 H 146 V 140 Q 146 152 134 152 H 106 Q 94 152 94 140 Z"
+color = "walnut"
+size = [48, 48]
+
+[form.mark]                # for a use under 32 px: the head, the body and the base
+height = 24
+under = 32
+
+[[form.mark.shape]]
+like = "cut"
+d = "M 60 217 Q 60 205 72 205 H 168 Q 180 205 180 217 Q 180 229 168 229 H 72 Q 60 229 60 217 Z"
+color = "walnut"
+size = [24, 24]
+
+[[form.mark.shape]]
+like = "cut"
+d = "M 76 54 Q 76 10 120 10 Q 164 10 164 54 V 100 Q 164 110 154 110 H 86 Q 76 110 76 100 Z"
+color = "cobalt"
+edge = true
+size = [24, 24]
+
+[[form.mark.shape]]
+like = "cut"
+d = "M 94 110 H 146 V 208 H 94 Z"
+color = "walnut"
+size = [24, 24]

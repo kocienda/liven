@@ -1,0 +1,107 @@
+about = "a thread in the Tooled manner: a bare bubble with its tail down to the left and a cobalt reply under it with its tail down to the right, each with two lines cut into it"
+category = "tech"
+label = "thread"
+height = 240               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
+
+[params]
+
+[template.cut]             # an outline or a part: `color` paints it, "hide" leaves it bare
+kind = "path"
+box = [240, 240]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [240, 240]
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
+
+[group.board]              # the first bubble, about its middle
+joint = [-32, -62]
+
+[group.reply]              # the reply, about the tip of its tail, so it grows out of the corner
+joint = [104, 118]
+
+[gesture.pulse]            # both bubbles swell and come back
+board = { at = 0, dur = 0.5, scale = 1.08 }
+reply = { at = 0, dur = 0.5, scale = 1.08 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+board = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+reply = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.reply]            # the reply goes and pops in again from nothing, a little past its size, and settles
+span = 0.8
+reply = [{ at = 0, dur = 0.6, scale = 0.02, fade = 1 }, { at = 0.45, dur = 0.3, scale = 1.12 }]
+
+# ---- the first bubble, bare, with the light edge, and its writing
+
+[[shape]]
+in = "board"
+like = "cut"
+d = "M 34 8 H 142 Q 172 8 172 38 V 78 Q 172 108 142 108 H 64 L 26 134 L 40 108 H 34 Q 4 108 4 78 V 38 Q 4 8 34 8 Z"
+color = "hide"
+edge = true
+
+[[shape]]
+in = "board"
+like = "cut"
+fill = false
+cap = "round"
+stroke_width = "detail"
+d = "M 32 46 H 144 M 32 72 H 110"
+
+# ---- the reply, in cobalt, with the light edge, and its writing
+
+[[shape]]
+in = "reply"
+like = "cut"
+d = "M 108 126 H 208 Q 236 126 236 154 V 188 Q 236 216 208 216 H 204 L 224 238 L 180 216 H 108 Q 80 216 80 188 V 154 Q 80 126 108 126 Z"
+color = "cobalt"
+edge = true
+
+[[shape]]
+in = "reply"
+like = "cut"
+fill = false
+cap = "round"
+stroke_width = "detail"
+d = "M 106 160 H 210 M 106 184 H 170"
+
+[form.small]               # for a use under 80 px: the two bubbles, without their writing
+height = 48
+under = 80
+
+[[form.small.shape]]
+like = "cut"
+d = "M 34 8 H 142 Q 172 8 172 38 V 78 Q 172 108 142 108 H 64 L 26 134 L 40 108 H 34 Q 4 108 4 78 V 38 Q 4 8 34 8 Z"
+color = "hide"
+edge = true
+size = [48, 48]
+
+[[form.small.shape]]
+like = "cut"
+d = "M 108 126 H 208 Q 236 126 236 154 V 188 Q 236 216 208 216 H 204 L 224 238 L 180 216 H 108 Q 80 216 80 188 V 154 Q 80 126 108 126 Z"
+color = "cobalt"
+edge = true
+size = [48, 48]
+
+[form.mark]                # for a use under 32 px: the same two bubbles
+height = 24
+under = 32
+
+[[form.mark.shape]]
+like = "cut"
+d = "M 34 8 H 142 Q 172 8 172 38 V 78 Q 172 108 142 108 H 64 L 26 134 L 40 108 H 34 Q 4 108 4 78 V 38 Q 4 8 34 8 Z"
+color = "hide"
+edge = true
+size = [24, 24]
+
+[[form.mark.shape]]
+like = "cut"
+d = "M 108 126 H 208 Q 236 126 236 154 V 188 Q 236 216 208 216 H 204 L 224 238 L 180 216 H 108 Q 80 216 80 188 V 154 Q 80 126 108 126 Z"
+color = "cobalt"
+edge = true
+size = [24, 24]

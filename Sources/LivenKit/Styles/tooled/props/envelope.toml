@@ -1,0 +1,124 @@
+about = "an envelope in the Tooled manner: bare hide with a stitched front pocket and a cobalt flap folded down over it, its cream lining showing when the flap lifts"
+category = "tech"
+label = "envelope"
+height = 240               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
+
+[params]
+
+[template.cut]             # an outline or a part: `color` paints it, "hide" leaves it bare
+kind = "path"
+box = [240, 240]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [240, 240]
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
+
+[group.back]               # the envelope: its body, the flap's lining and its front, about its middle
+joint = [0, 30]
+
+[group.flap]               # the flap, hinged along the top edge
+joint = [0, -40]
+
+[slot.inside]              # what a scene puts in the envelope: over the body and the lining, under the front
+at = [0, -10]
+size = [170, 80]
+after = "lining"
+
+[pose.open]                # the flap lifted over the top edge, its lining showing behind what rises out
+flap = { scale = [1, -1], opacity = 0 }
+lining = { opacity = 1 }
+
+[gesture.take]             # a bump as it takes something in
+back = { at = 0, dur = 0.4, by = [0, -10] }
+flap = { at = 0, dur = 0.4, by = [0, -10] }
+
+[gesture.shake]            # a short shake from side to side, the whole envelope together
+span = 0.6
+back = { at = 0, dur = 0.6, by = [7, 0], wave = "swing", count = 2 }
+flap = { at = 0, dur = 0.6, by = [7, 0], wave = "swing", count = 2 }
+
+# ---- the shapes
+
+[[shape]]                  # the body, bare, with the light edge
+id = "body"
+in = "back"
+like = "cut"
+d = "M 24 80 H 216 Q 230 80 230 94 V 206 Q 230 220 216 220 H 24 Q 10 220 10 206 V 94 Q 10 80 24 80 Z"
+color = "hide"
+edge = true
+
+[[shape]]                  # the open flap's lining, above the top edge, hidden at rest
+id = "lining"
+in = "back"
+like = "cut"
+d = "M 14 80 H 226 L 128 12 Q 120 6 112 12 Z"
+color = "cream"
+opacity = 0
+
+[[shape]]                  # the front pocket, bare, notched where the flap folds over it
+id = "front"
+in = "back"
+like = "cut"
+d = "M 10 96 L 120 164 L 230 96 V 206 Q 230 220 216 220 H 24 Q 10 220 10 206 Z"
+color = "hide"
+
+[[shape]]                  # its stitch, just inside
+in = "back"
+like = "cut"
+fill = false
+stroke_width = 3
+dash = [9, 8]
+cap = "round"
+shed_below = 120
+d = "M 26 125 L 120 182 L 214 125 M 26 204 H 214"
+
+[[shape]]                  # the flap, in cobalt, folded down over the notch
+id = "cover"
+in = "flap"
+like = "cut"
+d = "M 14 80 H 226 L 128 148 Q 120 154 112 148 Z"
+color = "cobalt"
+
+[form.small]               # for a use under 80 px: the body, the front and the flap, without the stitch
+height = 48
+under = 80
+
+[[form.small.shape]]
+like = "cut"
+d = "M 24 80 H 216 Q 230 80 230 94 V 206 Q 230 220 216 220 H 24 Q 10 220 10 206 V 94 Q 10 80 24 80 Z"
+color = "hide"
+edge = true
+size = [48, 48]
+
+[[form.small.shape]]
+like = "cut"
+d = "M 10 96 L 120 164 L 230 96 V 206 Q 230 220 216 220 H 24 Q 10 220 10 206 Z"
+color = "hide"
+size = [48, 48]
+
+[[form.small.shape]]
+like = "cut"
+d = "M 14 80 H 226 L 128 148 Q 120 154 112 148 Z"
+color = "cobalt"
+size = [48, 48]
+
+[form.mark]                # for a use under 32 px: the body and the flap
+height = 24
+under = 32
+
+[[form.mark.shape]]
+like = "cut"
+d = "M 24 80 H 216 Q 230 80 230 94 V 206 Q 230 220 216 220 H 24 Q 10 220 10 206 V 94 Q 10 80 24 80 Z"
+color = "hide"
+edge = true
+size = [24, 24]
+
+[[form.mark.shape]]
+like = "cut"
+d = "M 14 80 H 226 L 128 148 Q 120 154 112 148 Z"
+color = "cobalt"
+size = [24, 24]

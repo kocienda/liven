@@ -124,7 +124,7 @@ final class NeomodStyleTests: XCTestCase {
         }
     }
 
-    static let cast = ["adult", "arrow", "boy", "butterfly", "cat", "chat", "check", "chip", "clock", "clownfish", "code", "cross", "crow", "document", "dog", "duck", "dude", "elder", "face", "flamingo", "folder", "frog", "gal", "gear", "gent", "girl", "grandma", "grandpa", "heart", "horse", "hummingbird", "kid", "lady", "laptop", "lock", "neighbor", "neighbor-man", "neighbor-woman", "owl", "rabbit", "relative", "robot", "rocket", "rooster", "snake", "turtle", "wallaby"]
+    static let cast = ["adult", "arrow", "bell", "boy", "butterfly", "cat", "chat", "check", "chip", "clock", "clownfish", "code", "cross", "crow", "document", "dog", "duck", "dude", "elder", "envelope", "face", "flamingo", "folder", "frog", "gal", "gear", "gent", "girl", "grandma", "grandpa", "handset", "heart", "horse", "hummingbird", "kid", "lady", "laptop", "lock", "megaphone", "microphone", "neighbor", "neighbor-man", "neighbor-woman", "owl", "paper-plane", "rabbit", "relative", "robot", "rocket", "rooster", "snake", "thought", "thread", "turtle", "wallaby"]
 
     /// The scene in `style` using the member `name` at `size` px, with no label.
     private func use(_ name: String, in style: String, size: Double = 240) throws -> Scene {
@@ -219,16 +219,15 @@ final class NeomodStyleTests: XCTestCase {
         XCTAssertFalse(BuiltInProps.names.contains("rocket"), "the fallback cast is unchanged")
     }
 
-    /// The three of Neomod's members no other style holds, each rigged by its kind: the chat a sign whose bubble is a
-    /// `face` slot with a stand-in, the gear a wheel that turns, the rocket a flame that goes out and is lit again.
+    /// The two of Neomod's members no other style holds, each rigged by its kind: the gear a wheel that turns, the
+    /// rocket a flame that goes out and is lit again.
     static let ownRigs: [(name: String, params: [String], parts: [String], slots: [String], poses: [String], gestures: [String])] = [
-        ("chat", ["stand_in"], ["board", "content"], ["face"], [], ["pulse", "shake"]),
         ("gear", [], ["wheel"], [], [], ["turn"]),
         ("rocket", [], ["flame"], [], ["off"], ["flicker"]),
     ]
 
     /// Each carries its rig's names; each pose draws alone; a scene that takes each use to each pose and back and
-    /// plays each gesture loads with no rig note; and the chat's `stand_in = 0` hides its bulbs at the full form alone.
+    /// plays each gesture loads with no rig note.
     func testTheStylesOwnMembersAreRiggedByTheirKind() throws {
         var scene = "size = [1920, 1080]\nfps = 30\nend = 6\n[style]\nname = \"neomod\"\n"
         for (i, rig) in Self.ownRigs.enumerated() {
@@ -249,18 +248,9 @@ final class NeomodStyleTests: XCTestCase {
                 scene += "\n[[go]]\nuse = \"\(rig.name)-use\"\nto = \"rest\"\nat = 1.2\ndur = 0.5\n"
             }
         }
-        scene += "\n[[shape]]\nkind = \"text\"\nin = \"chat-use/face\"\ntext = \"Hi\"\nat = [0, 0]\nsize = 40\n"
         let at = FileManager.default.temporaryDirectory.appendingPathComponent("neomod-rigs-\(UUID().uuidString)/scene.liven")
         let s = try XCTUnwrap(try loadDrawing(text: scene, at: at) as? Scene)
         XCTAssertEqual(s.rigNotes, [])
         XCTAssertNotNil(try s.image(at: 3.2, panels: []))
-        // The chat's stand-in hides by its param at the full form, and stays in its smaller forms.
-        let chat = try XCTUnwrap(try folder().member("chat"))
-        func showing(_ s: Scene) throws -> Int { try s.actors.filter { try XCTUnwrap(s.pose($0, 0)).0.opacity > 0 }.count }
-        let full = try showing(loadDrawing(prop: chat, style: "neomod", size: 240))
-        let blank = try showing(loadDrawing(prop: chat, style: "neomod", size: 240, with: ["stand_in": 0]))
-        XCTAssertGreaterThan(blank, 0)
-        XCTAssertLessThan(blank, full)
-        XCTAssertEqual(try showing(loadDrawing(prop: chat, style: "neomod", size: 48, with: ["stand_in": 0])), try showing(loadDrawing(prop: chat, style: "neomod", size: 48)))
     }
 }

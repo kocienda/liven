@@ -1,0 +1,195 @@
+# A microphone in the neomod manner: a navy head cut on a tilt with three putty grille bars, a maroon body, and on
+# it a red lamp lit in a black bezel, its one lit part, which pose `lit`, on air, turns full up with its light round it.
+about = "a microphone in the Neomod manner: a navy head on a tilt with putty grille bars, a maroon body with a red lamp lit in its bezel, on a steel post and a navy base"
+category = "tech"
+label = "microphone"
+height = 240
+lines = "scale"
+
+[params]
+
+[template.head]
+kind = "path"
+box = [92, 100]
+d = "M 0 46 Q 0 0 46 0 Q 92 0 92 46 V 96 L 0 100 Z"
+color = "hood"
+at = [0, -62]
+size = [92, 100]
+tilt = -4
+
+[template.bar]             # a grille bar, in putty enamel
+kind = "rect"
+radius = 4
+color = "plate"
+tilt = -4
+
+[template.body]
+kind = "rect"
+radius = 8
+color = "maroon"
+at = [0, 8]
+size = [60, 40]
+tilt = -4
+
+[template.post]
+kind = "rect"
+radius = 4
+color = "steel"
+at = [0, 60]
+size = [14, 56]
+
+[template.base]
+kind = "rect"
+radius = 10
+color = "hood"
+at = [0, 98]
+size = [150, 20]
+tilt = -2
+
+[template.bezel]
+kind = "disc"
+color = "black"
+
+[template.lamp]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#ffe3d6"], [0.55, "#f0533a"], [1, "#b81e24"]], radial = true }
+
+[template.halo]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#f0533a66"], [1, "#f0533a00"]], radial = true }
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
+
+[group.stand]              # the post and the base, about the foot of the post
+joint = [0, 88]
+
+[group.mark]               # the head and the body, about the middle of the head
+joint = [0, -60]
+
+[pose.lit]                 # on air: the lamp at full, its light out round the bezel
+halo = { opacity = 1 }
+lamp = { size = [24, 24] }
+
+[gesture.pulse]            # the head and body swell and come back
+mark = { at = 0, dur = 0.5, scale = 1.08 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+# ---- the stand, behind; then the head, its grille, the body and its lamp
+
+[[shape]]
+in = "stand"
+like = "post"
+
+[[shape]]
+in = "stand"
+like = "base"
+
+[[shape]]
+id = "head"
+in = "mark"
+like = "head"
+
+[[shape]]
+in = "mark"
+like = "bar"
+at = [0, -82]
+size = [56, 8]
+[[shape]]
+in = "mark"
+like = "bar"
+at = [0, -64]
+size = [70, 8]
+[[shape]]
+in = "mark"
+like = "bar"
+at = [0, -46]
+size = [70, 8]
+
+[[shape]]
+in = "mark"
+like = "body"
+
+[[shape]]
+in = "mark"
+like = "bezel"
+at = [0, 8]
+size = 28
+[[shape]]
+id = "halo"
+in = "mark"
+like = "halo"
+opacity = 0
+at = [0, 8]
+size = 52
+[[shape]]
+id = "lamp"
+in = "mark"
+like = "lamp"
+at = [0, 8]
+size = 16
+
+[form.small]               # the stand, the head, the body and a larger lamp in its bezel
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "post"
+shadow = false
+size = [20, 56]
+
+[[form.small.shape]]
+like = "base"
+shadow = false
+size = [160, 26]
+
+[[form.small.shape]]
+like = "head"
+shadow = false
+
+[[form.small.shape]]
+like = "body"
+shadow = false
+size = [72, 48]
+
+[[form.small.shape]]
+like = "bezel"
+shadow = false
+at = [0, 8]
+size = 40
+[[form.small.shape]]
+like = "lamp"
+at = [0, 8]
+size = 26
+
+[form.mark]                # the head, the body, the base and the lamp, as large as it goes
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "post"
+shadow = false
+size = [24, 56]
+
+[[form.mark.shape]]
+like = "base"
+shadow = false
+size = [170, 30]
+
+[[form.mark.shape]]
+like = "head"
+shadow = false
+
+[[form.mark.shape]]
+like = "body"
+shadow = false
+size = [80, 52]
+
+[[form.mark.shape]]
+like = "lamp"
+at = [0, 8]
+size = 40

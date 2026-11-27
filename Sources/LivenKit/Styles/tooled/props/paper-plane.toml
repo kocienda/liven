@@ -1,0 +1,87 @@
+about = "a paper plane in the Tooled manner: nose up and to the right, a cream wing over a cobalt keel with the light edge, a crease cut along the wing"
+category = "tech"
+label = "paper-plane"
+height = 240               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
+
+[params]
+
+[template.cut]             # an outline or a part: `color` paints it, "hide" leaves it bare
+kind = "path"
+box = [240, 240]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [240, 240]
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
+
+[group.mark]               # the whole plane, about its middle
+joint = [0, 0]
+
+[gesture.pulse]            # the plane swells and comes back
+mark = { at = 0, dur = 0.5, scale = 1.08 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+# ---- the keel, under; then the wing over it, and its crease
+
+[[shape]]                  # the keel, folded down under the wing, with the light edge
+in = "mark"
+like = "cut"
+d = "M 216 44 L 104 136 L 124 196 Z"
+color = "cobalt"
+edge = true
+
+[[shape]]                  # the wing
+id = "wing"
+in = "mark"
+like = "cut"
+d = "M 216 44 L 24 120 L 104 136 Z"
+color = "cream"
+
+[[shape]]                  # a crease cut along the wing
+in = "mark"
+like = "cut"
+fill = false
+cap = "round"
+stroke_width = "detail"
+shed_below = 120
+d = "M 196 56 L 70 120"
+
+[form.small]               # for a use under 80 px: the keel and the wing
+height = 48
+under = 80
+
+[[form.small.shape]]
+like = "cut"
+d = "M 216 44 L 104 136 L 124 196 Z"
+color = "cobalt"
+edge = true
+size = [48, 48]
+
+[[form.small.shape]]
+like = "cut"
+d = "M 216 44 L 24 120 L 104 136 Z"
+color = "cream"
+size = [48, 48]
+
+[form.mark]                # for a use under 32 px: the keel and the wing
+height = 24
+under = 32
+
+[[form.mark.shape]]
+like = "cut"
+d = "M 216 44 L 104 136 L 124 196 Z"
+color = "cobalt"
+edge = true
+size = [24, 24]
+
+[[form.mark.shape]]
+like = "cut"
+d = "M 216 44 L 24 120 L 104 136 Z"
+color = "cream"
+size = [24, 24]

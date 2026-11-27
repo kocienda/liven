@@ -1,0 +1,56 @@
+about = "a telephone handset in the Default manner: a blue receiver laid on a slant, its handle and its two cups one piece"
+category = "tech"
+label = "handset"
+height = 240
+lines = "scale"            # no line to follow, but a rect's radius follows the scale only with this
+
+[params]
+
+[template.cut]
+kind = "path"
+shadow = false
+box = [240, 240]
+d = "M 30 118 Q 30 96 52 92 Q 120 78 188 92 Q 210 96 210 118 L 216 150 Q 218 164 204 164 H 162 Q 150 164 150 152 L 152 128 Q 120 122 88 128 L 90 152 Q 90 164 78 164 H 36 Q 22 164 24 150 Z"
+color = "blue"
+at = [0, 0]
+size = [240, 240]
+tilt = -28
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
+
+[group.mark]               # the whole handset, about its middle
+joint = [0, 0]
+
+[gesture.pulse]            # the handset swells and comes back
+mark = { at = 0, dur = 0.5, scale = 1.08 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.ring]             # it rattles about its middle as it rings, jumping a little off its rest
+span = 0.9
+mark = [{ at = 0, dur = 0.9, tilt = 7, wave = "swing", count = 6 }, { at = 0, dur = 0.9, by = [0, -8] }]
+
+# ---- the receiver: the handset's one signal color
+
+[[shape]]
+id = "receiver"
+in = "mark"
+like = "cut"
+
+[form.small]               # the receiver, a little larger
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "cut"
+size = [256, 256]
+
+[form.mark]                # the receiver, as large as it goes
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "cut"
+size = [268, 268]

@@ -1,0 +1,184 @@
+# A megaphone in the neomod manner: facing right, a blue enamel horn cut on a tilt, a cream rim at its mouth, a
+# black grip and mouthpiece, and its waves the one lit part, three turquoise tubes glowing off its mouth.
+about = "a megaphone in the Neomod manner: facing right, a blue horn cut on a tilt with a cream rim and a black grip, its waves three turquoise tubes lit off its mouth"
+category = "tech"
+label = "megaphone"
+height = 240
+lines = "scale"
+
+[params]
+
+[template.cut]             # a part in the 240 × 240 box
+kind = "path"
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[template.tube]            # a wave: a turquoise tube, lit
+kind = "path"
+box = [240, 240]
+fill = false
+stroke = "turquoise"
+stroke_width = 10
+cap = "round"
+shadow = false
+at = [0, 0]
+size = [240, 240]
+
+[template.glow]            # the tube's glow behind it
+kind = "path"
+box = [240, 240]
+fill = false
+stroke = "#3fd0c255"
+stroke_width = 26
+cap = "round"
+shadow = false
+at = [0, 0]
+size = [240, 240]
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
+
+[group.mark]               # the horn, its rim, its grip and its mouthpiece, about the middle of the horn
+joint = [-30, -5]
+
+[group.waves]              # the waves, about the middle of the mouth
+joint = [46, -5]
+
+[gesture.pulse]            # the megaphone and its waves swell and come back
+mark = { at = 0, dur = 0.5, scale = 1.08 }
+waves = { at = 0, dur = 0.5, scale = 1.08 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+waves = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.call]             # it calls twice: each time the horn kicks back and the waves go out and come back
+span = 1.0
+mark = { at = 0, dur = 1.0, by = [-6, 0], count = 2 }
+waves = { at = 0, dur = 1.0, by = [18, 0], scale = 1.14, count = 2 }
+
+# ---- the grip and the mouthpiece, behind; then the horn and its rim
+
+[[shape]]
+in = "mark"
+like = "cut"
+radius = 6
+d = "M 66 150 H 94 L 86 206 H 58 Z"
+color = "black"
+
+[[shape]]
+in = "mark"
+kind = "rect"
+radius = 5
+color = "black"
+at = [-110, -4]
+size = [20, 26]
+
+[[shape]]                  # the horn, cut on a tilt
+id = "horn"
+in = "mark"
+like = "cut"
+radius = 10
+d = "M 18 106 L 150 48 V 174 L 18 130 Z"
+color = "blue"
+
+[[shape]]                  # the rim at its mouth
+in = "mark"
+kind = "rect"
+radius = 11
+color = "cream"
+tilt = -3
+at = [46, -6]
+size = [24, 146]
+
+# ---- the waves, each a tube over its glow
+
+[[shape]]
+in = "waves"
+like = "glow"
+d = "M 189 96 A 30 30 0 0 1 189 134"
+[[shape]]
+in = "waves"
+like = "tube"
+d = "M 189 96 A 30 30 0 0 1 189 134"
+
+[[shape]]
+in = "waves"
+like = "glow"
+d = "M 204.3 82.86 A 50 50 0 0 1 204.3 147.14"
+[[shape]]
+in = "waves"
+like = "tube"
+d = "M 204.3 82.86 A 50 50 0 0 1 204.3 147.14"
+
+[[shape]]
+in = "waves"
+like = "glow"
+d = "M 218.09 71.29 A 68 68 0 0 1 218.09 158.71"
+[[shape]]
+in = "waves"
+like = "tube"
+d = "M 218.09 71.29 A 68 68 0 0 1 218.09 158.71"
+
+[form.small]               # the grip, the horn, its rim and two thicker tubes
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "cut"
+radius = 6
+shadow = false
+d = "M 66 150 H 96 L 88 212 H 58 Z"
+color = "black"
+
+[[form.small.shape]]
+like = "cut"
+radius = 12
+shadow = false
+d = "M 14 104 L 146 46 V 176 L 14 132 Z"
+color = "blue"
+
+[[form.small.shape]]
+kind = "rect"
+radius = 13
+shadow = false
+color = "cream"
+tilt = -3
+at = [46, -6]
+size = [28, 150]
+
+[[form.small.shape]]
+like = "tube"
+stroke_width = 18
+d = "M 192 92 A 34 34 0 0 1 192 138"
+
+[[form.small.shape]]
+like = "tube"
+stroke_width = 18
+d = "M 212.7 75.36 A 62 62 0 0 1 212.7 154.64"
+
+[form.mark]                # the horn, its rim and one tube, as heavy as it goes
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "cut"
+radius = 12
+shadow = false
+d = "M 10 102 L 142 44 V 178 L 10 134 Z"
+color = "blue"
+
+[[form.mark.shape]]
+kind = "rect"
+radius = 15
+shadow = false
+color = "cream"
+tilt = -3
+at = [48, -6]
+size = [30, 154]
+
+[[form.mark.shape]]
+like = "tube"
+stroke_width = 26
+d = "M 206 82 A 52 52 0 0 1 206 148"

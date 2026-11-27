@@ -1,0 +1,121 @@
+# A paper plane in the neomod manner: a cream enamel wing over a navy keel, nose up and to the right, and on the keel
+# an amber lamp lit in a black bezel, its one lit part.
+about = "a paper plane in the Neomod manner: nose up and to the right, a cream wing over a navy keel, with an amber lamp lit in a black bezel on the keel"
+category = "tech"
+label = "paper-plane"
+height = 240
+lines = "scale"
+
+[params]
+
+[template.wing]
+kind = "path"
+box = [240, 240]
+d = "M 216 44 L 24 120 L 104 136 Z"
+color = "cream"
+radius = 4
+at = [0, 0]
+size = [240, 240]
+
+[template.keel]
+kind = "path"
+box = [240, 240]
+d = "M 216 44 L 104 136 L 124 196 Z"
+color = "hood"
+radius = 4
+at = [0, 0]
+size = [240, 240]
+
+[template.bezel]
+kind = "disc"
+color = "black"
+
+[template.lamp]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = true }
+
+[template.halo]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#f2b33255"], [1, "#f2b33200"]], radial = true }
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
+
+[group.mark]               # the whole plane, about its middle
+joint = [0, 0]
+
+[gesture.pulse]            # the plane swells and comes back
+mark = { at = 0, dur = 0.5, scale = 1.08 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+# ---- the keel, under; the wing over it; the lamp on the keel
+
+[[shape]]
+in = "mark"
+like = "keel"
+
+[[shape]]
+id = "wing"
+in = "mark"
+like = "wing"
+
+[[shape]]
+in = "mark"
+like = "bezel"
+at = [24, 14]
+size = 28
+[[shape]]
+in = "mark"
+like = "halo"
+at = [24, 14]
+size = 44
+[[shape]]
+in = "mark"
+like = "lamp"
+at = [24, 14]
+size = 16
+
+[form.small]               # the keel, the wing and a larger lamp in its bezel
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "keel"
+shadow = false
+
+[[form.small.shape]]
+like = "wing"
+shadow = false
+
+[[form.small.shape]]
+like = "bezel"
+shadow = false
+at = [24, 16]
+size = 40
+[[form.small.shape]]
+like = "lamp"
+at = [24, 16]
+size = 26
+
+[form.mark]                # the keel, the wing and the lamp, as large as it goes
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "keel"
+shadow = false
+size = [256, 256]
+
+[[form.mark.shape]]
+like = "wing"
+shadow = false
+size = [256, 256]
+
+[[form.mark.shape]]
+like = "lamp"
+at = [26, 16]
+size = 38

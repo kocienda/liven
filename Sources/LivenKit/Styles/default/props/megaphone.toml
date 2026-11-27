@@ -1,0 +1,150 @@
+about = "a megaphone in the Default manner: facing right, a red horn, a steel rim a gap off its mouth, a steel grip under it, and three graphite waves"
+category = "tech"
+label = "megaphone"
+height = 240
+lines = "scale"            # no line to follow, but a rect's radius follows the scale only with this
+
+[params]
+
+[template.tile]
+kind = "rect"
+shadow = false
+
+[template.cut]             # a piece in the 240 × 240 box
+kind = "path"
+shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[template.wave]            # a wave off the mouth: a band bent about the mouth, its ends round
+kind = "path"
+shadow = false
+box = [240, 240]
+color = "graphite"
+at = [0, 0]
+size = [240, 240]
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
+
+[group.mark]               # the horn, its rim, its grip and its mouthpiece, about the middle of the horn
+joint = [-30, -5]
+
+[group.waves]              # the waves, about the middle of the mouth
+joint = [46, -5]
+
+[gesture.pulse]            # the megaphone and its waves swell and come back
+mark = { at = 0, dur = 0.5, scale = 1.08 }
+waves = { at = 0, dur = 0.5, scale = 1.08 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+waves = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.call]             # it calls twice: each time the horn kicks back and the waves go out and come back
+span = 1.0
+mark = { at = 0, dur = 1.0, by = [-6, 0], count = 2 }
+waves = { at = 0, dur = 1.0, by = [18, 0], scale = 1.14, count = 2 }
+
+# ---- the pieces, each a gap from the next
+
+[[shape]]                  # the mouthpiece
+in = "mark"
+like = "tile"
+radius = 5
+color = "graphite"
+at = [-113, -5]
+size = [14, 22]
+
+[[shape]]                  # the grip
+in = "mark"
+like = "cut"
+radius = 6
+d = "M 66 151 H 90 L 84 206 H 60 Z"
+color = "steel"
+
+[[shape]]                  # the horn: the megaphone's one signal color
+id = "horn"
+in = "mark"
+like = "cut"
+radius = 8
+d = "M 20 104 L 150 54 V 176 L 20 126 Z"
+color = "red"
+
+[[shape]]                  # the rim at its mouth
+in = "mark"
+like = "tile"
+radius = 10
+color = "steel"
+at = [46, -5]
+size = [20, 134]
+
+# ---- the waves
+
+[[shape]]
+in = "waves"
+like = "wave"
+d = "M 193.58 91.86 A 36 36 0 0 1 193.58 138.14 A 6 6 0 0 1 184.38 130.43 A 24 24 0 0 0 184.38 99.57 A 6 6 0 0 1 193.58 91.86 Z"
+
+[[shape]]
+in = "waves"
+like = "wave"
+d = "M 208.9 79 A 56 56 0 0 1 208.9 151 A 6 6 0 0 1 199.7 143.28 A 44 44 0 0 0 199.7 86.72 A 6 6 0 0 1 208.9 79 Z"
+
+[[shape]]
+in = "waves"
+like = "wave"
+d = "M 221.15 68.72 A 72 72 0 0 1 221.15 161.28 A 6 6 0 0 1 211.96 153.57 A 60 60 0 0 0 211.96 76.43 A 6 6 0 0 1 221.15 68.72 Z"
+
+[form.small]               # the grip, the horn, its rim and two waves, the gap 12
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "cut"
+radius = 6
+d = "M 64 157 H 92 L 86 216 H 58 Z"
+color = "steel"
+
+[[form.small.shape]]
+like = "cut"
+radius = 10
+d = "M 14 102 L 144 50 V 180 L 14 128 Z"
+color = "red"
+
+[[form.small.shape]]
+like = "tile"
+radius = 12
+color = "steel"
+at = [46, -5]
+size = [24, 140]
+
+[[form.small.shape]]
+like = "wave"
+d = "M 198.17 88 A 42 42 0 0 1 198.17 142 A 9 9 0 0 1 184.38 130.43 A 24 24 0 0 0 184.38 99.57 A 9 9 0 0 1 198.17 88 Z"
+
+[[form.small.shape]]
+like = "wave"
+d = "M 223.62 66.79 A 75 75 0 0 1 223.62 163.21 A 9 9 0 0 1 209.83 151.64 A 57 57 0 0 0 209.83 78.36 A 9 9 0 0 1 223.62 66.79 Z"
+
+[form.mark]                # the horn, its rim and one wave, the gap 20
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "cut"
+radius = 12
+d = "M 10 100 L 140 46 V 184 L 10 130 Z"
+color = "red"
+
+[[form.mark.shape]]
+like = "tile"
+radius = 14
+color = "steel"
+at = [50, -5]
+size = [28, 146]
+
+[[form.mark.shape]]
+like = "wave"
+d = "M 215.79 74.66 A 64 64 0 0 1 215.79 155.34 A 12 12 0 0 1 197.4 139.91 A 40 40 0 0 0 197.4 90.09 A 12 12 0 0 1 215.79 74.66 Z"
