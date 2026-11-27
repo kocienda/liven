@@ -1,4 +1,4 @@
-about = "a megaphone in the Default manner: facing right, a red horn, a steel rim a gap off its mouth, a steel grip under it, and three graphite waves"
+about = "a megaphone in the Default manner: facing right, a red horn with its graphite mouthpiece, its steel rim set on its mouth and its steel grip under it, all one thing touching, and three graphite waves"
 category = "tech"
 label = "megaphone"
 height = 240
@@ -47,21 +47,21 @@ span = 1.0
 mark = { at = 0, dur = 1.0, by = [-6, 0], count = 2 }
 waves = { at = 0, dur = 1.0, by = [18, 0], scale = 1.14, count = 2 }
 
-# ---- the pieces, each a gap from the next
+# ---- the pieces, one thing: the mouthpiece, the grip and the rim touch the horn with no ground between
 
 [[shape]]                  # the mouthpiece
 in = "mark"
 like = "tile"
 radius = 5
 color = "graphite"
-at = [-113, -5]
+at = [-105, -5]
 size = [14, 22]
 
 [[shape]]                  # the grip
 in = "mark"
 like = "cut"
 radius = 6
-d = "M 66 151 H 90 L 84 206 H 60 Z"
+d = "M 66 142 H 90 L 84 206 H 60 Z"
 color = "steel"
 
 [[shape]]                  # the horn: the megaphone's one signal color
@@ -77,7 +77,7 @@ in = "mark"
 like = "tile"
 radius = 10
 color = "steel"
-at = [46, -5]
+at = [38, -5]
 size = [20, 134]
 
 # ---- the waves
@@ -104,7 +104,7 @@ under = 80
 [[form.small.shape]]
 like = "cut"
 radius = 6
-d = "M 64 157 H 92 L 86 216 H 58 Z"
+d = "M 64 148 H 92 L 86 216 H 58 Z"
 color = "steel"
 
 [[form.small.shape]]
@@ -117,7 +117,7 @@ color = "red"
 like = "tile"
 radius = 12
 color = "steel"
-at = [46, -5]
+at = [34, -5]
 size = [24, 140]
 
 [[form.small.shape]]
@@ -142,7 +142,7 @@ color = "red"
 like = "tile"
 radius = 14
 color = "steel"
-at = [50, -5]
+at = [30, -5]
 size = [28, 146]
 
 [[form.mark.shape]]

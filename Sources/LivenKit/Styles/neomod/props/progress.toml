@@ -1,6 +1,6 @@
-# A progress bar in the neomod manner: a navy track laid on a slight tilt, and a fill lit in turquoise two fifths
-# along it, which climbs the tilt as it grows.
-about = "a progress bar in the Neomod manner: a navy track on a slight tilt and a turquoise fill lit two fifths along it"
+# A progress bar in the neomod manner: a thick navy track laid on a slight tilt, and a fill lit in turquoise three
+# fifths along it, a barber pole of broad cream stripes on the diagonal, which climbs the tilt as it grows.
+about = "a progress bar in the Neomod manner: a thick navy track on a slight tilt and a turquoise fill lit three fifths along it, a barber pole of broad cream stripes on the diagonal"
 category = "tech"
 label = "progress"
 height = 240
@@ -8,21 +8,29 @@ lines = "scale"
 
 # ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin, the track across its middle
 
+[template.stripes]         # the barber pole's stripes, the length of the track, shown only inside the fill
+kind = "path"
+box = [216, 52]
+d = "M -60 52 L -40 52 L 12 0 L -8 0 Z M -20 52 L 0 52 L 52 0 L 32 0 Z M 20 52 L 40 52 L 92 0 L 72 0 Z M 60 52 L 80 52 L 132 0 L 112 0 Z M 100 52 L 120 52 L 172 0 L 152 0 Z M 140 52 L 160 52 L 212 0 L 192 0 Z M 180 52 L 200 52 L 252 0 L 232 0 Z"
+color = "cream"
+opacity = 0.8
+shadow = false
+
 [group.board]              # the track, and the fill in it
 joint = [0, 0]
 
 [group.fill]               # the fill, jointed at the track's inner left end
-joint = [-96, 3.35]
+joint = [-94, 3.28]
 in = "board"
 
 # A pose sets the fill's own size along the track, never a scale, so its rounded end stays round as it grows; its
 # middle climbs the tilt with it.
 [pose.empty]               # the fill shrunk to nothing at the left end
 fill = { opacity = 0 }
-fill-bar = { at = [-96, 3.35], size = [0, 28] }
+fill-bar = { at = [-94, 3.28], size = [0, 48] }
 
 [pose.full]                # the fill the whole length of the track
-fill-bar = { at = [0, 0], size = [192, 28] }
+fill-bar = { at = [0, 0], size = [188, 48] }
 
 [gesture.pulse]            # the bar swells and comes back, about its middle
 board = { at = 0, dur = 0.5, scale = 1.06 }
@@ -37,63 +45,82 @@ board = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
 id = "track"
 in = "board"
 kind = "rect"
-radius = 24
+radius = 36
 tilt = -2
 color = "hood"
 at = [0, 0]
-size = [212, 48]
+size = [212, 72]
 
-[[shape]]                  # two fifths along, at rest, lit
+[[shape]]                  # three fifths along, at rest, lit
 id = "fill-bar"
 in = "fill"
 kind = "rect"
-radius = 14
+radius = 24
 tilt = -2
 color = "turquoise"
 shadow = false
-at = [-56, 1.96]
-size = [80, 28]
+at = [-37.5, 1.31]
+size = [113, 48]
 
-[form.small]               # the track and its fill, two fifths along, heavier
+[[shape]]                  # the stripes, kept to the fill as it grows and shrinks
+id = "fill-stripes"
+in = "fill"
+like = "stripes"
+tilt = -2
+at = [0, 0]
+size = [216, 52]
+clip = "fill-bar"
+
+[form.small]               # the track and its fill, three fifths along, heavier
 height = 240
 under = 80
 
 [[form.small.shape]]
 kind = "rect"
-radius = 36
+radius = 48
 tilt = -2
 color = "hood"
 shadow = false
 at = [0, 0]
-size = [232, 72]
+size = [232, 96]
 
 [[form.small.shape]]
+id = "small-fill"
 kind = "rect"
-radius = 26
+radius = 34
 tilt = -2
 color = "turquoise"
 shadow = false
-at = [-62, 2.2]
-size = [88, 52]
+at = [-41, 1.43]
+size = [122, 68]
 
-[form.mark]                # the track and its fill, two fifths along, as heavy as they go
+[[form.small.shape]]       # the stripes, fewer and wider, kept to the fill
+like = "stripes"
+d = "M -80 72 L -52 72 L 20 0 L -8 0 Z M -24 72 L 4 72 L 76 0 L 48 0 Z M 32 72 L 60 72 L 132 0 L 104 0 Z M 88 72 L 116 72 L 188 0 L 160 0 Z M 144 72 L 172 72 L 244 0 L 216 0 Z M 200 72 L 228 72 L 300 0 L 272 0 Z"
+box = [240, 72]
+tilt = -2
+at = [0, 0]
+size = [240, 72]
+clip = "small-fill"
+
+[form.mark]                # the track and its fill, three fifths along, as heavy as they go
 height = 240
 under = 32
 
 [[form.mark.shape]]
 kind = "rect"
-radius = 44
+radius = 56
 tilt = -2
 color = "hood"
 shadow = false
 at = [0, 0]
-size = [236, 88]
+size = [236, 112]
 
 [[form.mark.shape]]
 kind = "rect"
-radius = 30
+radius = 40
 tilt = -2
 color = "turquoise"
 shadow = false
-at = [-60, 2.1]
-size = [88, 60]
+at = [-41, 1.4]
+size = [126, 80]

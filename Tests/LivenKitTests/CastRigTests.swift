@@ -65,7 +65,8 @@ final class CastRigTests: XCTestCase {
         // The watch is face on, a round case with its `band` running up and down behind it, its stand-in a dial at 10:10;
         // `buzz` is a short quick shiver.
         Row(name: "watch", kind: "Device", parts: ["band", "case", "content"], slots: ["screen"], poses: [], gestures: ["buzz"], params: ["stand_in"], ownWords: ["band", "content"]),
-        // The earbuds stand in their `case` with its `lid` lifted behind; `closed` sinks them and shuts the lid.
+        // The earbuds are the two buds alone, their `case` and its `lid` unseen at rest; `closed` hides the buds and
+        // shows the shut case.
         Row(name: "earbuds", kind: "Device", parts: ["bud-left", "bud-right", "case", "lid"], slots: [], poses: ["closed"], gestures: ["pulse"], params: [], ownWords: ["bud-left", "bud-right"]),
         // The headphones, seen from the front: the `band` over two cups, which `beat` swells twice in time.
         Row(name: "headphones", kind: "Device", parts: ["band", "cup-left", "cup-right"], slots: [], poses: [], gestures: ["beat"], params: [], ownWords: ["band", "cup-left", "cup-right"]),

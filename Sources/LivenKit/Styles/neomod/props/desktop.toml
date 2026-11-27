@@ -1,7 +1,7 @@
-# A desktop computer in the neomod manner: a putty case cut on a tilt round a navy glass with lines lit in turquoise,
+# A desktop computer in the neomod manner: a putty case cut on a tilt round a navy glass with a glint lit in turquoise at its upper left,
 # its one lit part, on a steel neck and a black foot, and a putty keyboard of black keys lying in front of it. The
-# lines are the stand-in a scene's own screen replaces.
-about = "a desktop computer in the Neomod manner: a putty case cut on a tilt round a navy glass with lines lit in turquoise, on a steel neck and a black foot, and a putty keyboard of black keys in front of it"
+# glint is the stand-in a scene's own screen replaces.
+about = "a desktop computer in the Neomod manner: a putty case cut on a tilt round a navy glass with a glint lit in turquoise at its upper left, on a steel neck and a black foot, and a putty keyboard of black keys in front of it"
 category = "tech"
 label = "desktop"
 height = 240
@@ -25,9 +25,10 @@ radius = 7
 color = "hood"
 shadow = false
 
-[template.code]            # a line lit on the glass
+[template.code]            # a band of the glint, lit on the glass, on the diagonal
 kind = "rect"
 radius = 3.5
+tilt = -45
 color = "turquoise"
 shadow = false
 
@@ -103,7 +104,7 @@ like = "board"
 at = [0, 72]
 size = [174, 72]
 
-# ---- the case, its glass and the lines on it
+# ---- the case, its glass and the glint on it
 
 [[shape]]
 id = "frame"
@@ -120,36 +121,20 @@ at = [0, -57]
 size = [162, 94]
 
 [[shape]]
-id = "line-1"
+id = "glint-1"
 in = "content"
 like = "code"
 opacity = "$stand_in"
-at = [-22, -84]
-size = [88, 8]
+at = [-50, -76]
+size = [42, 8]
 
 [[shape]]
-id = "line-2"
+id = "glint-2"
 in = "content"
 like = "code"
 opacity = "$stand_in"
-at = [-3, -67]
-size = [126, 8]
-
-[[shape]]
-id = "line-3"
-in = "content"
-like = "code"
-opacity = "$stand_in"
-at = [-16, -49]
-size = [101, 8]
-
-[[shape]]
-id = "line-4"
-in = "content"
-like = "code"
-opacity = "$stand_in"
-at = [-38, -31]
-size = [56, 8]
+at = [-44, -60]
+size = [24, 8]
 
 # ---- the keys: three rows of eleven, and a bottom row of four keys round the space bar
 
@@ -185,7 +170,7 @@ like = "key"
 at = [0, 91.125]
 size = [82.5, 8.25]
 
-[form.small]               # the case, the glass with three heavier lines, the neck and foot, and the keyboard with two rows of keys as bars
+[form.small]               # the case, the glass with a heavier glint, the neck and foot, and the keyboard with two rows of keys as bars
 height = 240
 under = 80
 
@@ -223,20 +208,14 @@ size = [178, 96]
 [[form.small.shape]]
 like = "code"
 radius = 8
-at = [-14, -86]
-size = [116, 16]
+at = [-48, -76]
+size = [58, 16]
 
 [[form.small.shape]]
 like = "code"
 radius = 8
-at = [0, -61]
-size = [146, 16]
-
-[[form.small.shape]]
-like = "code"
-radius = 8
-at = [-30, -36]
-size = [84, 16]
+at = [-36, -48]
+size = [32, 16]
 
 [[form.small.shape]]
 like = "board"
@@ -253,7 +232,7 @@ each = 2
 at = [0, "= 64 + i * 24"]
 size = ["= 132 + i * 20", 16]
 
-[form.mark]                # the case, the glass with two lines, and the keyboard with a bar of keys, as heavy as they go
+[form.mark]                # the case, the glass with its glint, and the keyboard with a bar of keys, as heavy as they go
 height = 240
 under = 32
 
@@ -271,14 +250,14 @@ size = [188, 104]
 [[form.mark.shape]]
 like = "code"
 radius = 12
-at = [-12, -76]
-size = [132, 24]
+at = [-44, -70]
+size = [66, 24]
 
 [[form.mark.shape]]
 like = "code"
 radius = 12
-at = [-32, -40]
-size = [92, 24]
+at = [-28, -36]
+size = [36, 24]
 
 [[form.mark.shape]]
 like = "board"

@@ -105,6 +105,28 @@ opacity = "$stand_in"
 at = [0, -28]
 size = [174, 108]
 
+[[shape]]                  # the glint on the glass: two short parallel bands at its upper left, the second shorter
+in = "content"
+kind = "rect"
+radius = 4.5
+tilt = -45
+color = "#8aacee"
+shadow = false
+opacity = "$stand_in"
+at = [-61, -56]
+size = [44, 9]
+
+[[shape]]
+in = "content"
+kind = "rect"
+radius = 4.5
+tilt = -45
+color = "#8aacee"
+shadow = false
+opacity = "$stand_in"
+at = [-50, -44]
+size = [24, 9]
+
 [[shape]]                  # the lid's back: folded to 0.317 about the hinge, it is the base's outline
 id = "lid-back"
 in = "lid"
@@ -129,6 +151,24 @@ radius = 6
 color = "blue"
 at = [0, -28]
 size = [162, 96]
+
+[[form.small.shape]]       # the glint, heavier
+kind = "rect"
+radius = 7
+tilt = -45
+color = "#8aacee"
+shadow = false
+at = [-53, -50]
+size = [50, 14]
+
+[[form.small.shape]]
+kind = "rect"
+radius = 7
+tilt = -45
+color = "#8aacee"
+shadow = false
+at = [-39, -34]
+size = [26, 14]
 
 [[form.small.shape]]
 like = "piece"

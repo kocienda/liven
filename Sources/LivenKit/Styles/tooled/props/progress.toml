@@ -1,4 +1,4 @@
-about = "a progress bar in the Tooled manner: a bare track with the light edge and a cobalt fill two fifths along it"
+about = "a progress bar in the Tooled manner: a tall bare track with the light edge and a barber-pole fill three fifths along it, cobalt with broad cream stripes on the slant"
 category = "tech"
 label = "progress"
 height = 240               # its own px that stand for the 240 px box every cast shares
@@ -17,10 +17,12 @@ in = "board"
 # A pose sets the fill's own size along the track, never a scale, so its rounded end stays round as it grows.
 [pose.empty]               # the fill shrunk to nothing at the left end
 fill = { opacity = 0 }
-fill-bar = { at = [-96, 0], size = [0, 28] }
+fill-bar = { at = [-96, 0], size = [0, 46] }
+fill-rim = { at = [-96, 0], size = [0, 46] }
 
 [pose.full]                # the fill the whole length of the track
-fill-bar = { at = [0, 0], size = [192, 28] }
+fill-bar = { at = [0, 0], size = [192, 46] }
+fill-rim = { at = [0, 0], size = [192, 46] }
 
 [gesture.pulse]            # the bar swells and comes back, about its middle
 board = { at = 0, dur = 0.5, scale = 1.06 }
@@ -35,65 +37,95 @@ board = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
 id = "track"
 in = "board"
 kind = "rect"
-radius = 24
+radius = 35
 color = "hide"
 stroke = "line"
 stroke_width = "line"
 edge = true
 at = [0, 0]
-size = [212, 48]
+size = [216, 70]
 
-[[shape]]                  # two fifths along, at rest
+[[shape]]                  # three fifths along, at rest
 id = "fill-bar"
 in = "fill"
 kind = "rect"
-radius = 14
+radius = 23
 color = "cobalt"
 stroke = "line"
 stroke_width = "detail"
-at = [-56, 0]
-size = [80, 28]
+at = [-38, 0]
+size = [116, 46]
 
-[form.small]               # for a use under 80 px: the track and its fill, two fifths along
+[[shape]]                  # the barber pole's stripes, cream on the slant, cut to the fill as it grows
+id = "stripes"
+in = "fill"
+kind = "path"
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+clip = "fill-bar"
+color = "cream"
+d = "M 30 96 L 46 96 L -2 144 L -18 144 Z M 62 96 L 78 96 L 30 144 L 14 144 Z M 94 96 L 110 96 L 62 144 L 46 144 Z M 126 96 L 142 96 L 94 144 L 78 144 Z M 158 96 L 174 96 L 126 144 L 110 144 Z M 190 96 L 206 96 L 158 144 L 142 144 Z M 222 96 L 238 96 L 190 144 L 174 144 Z M 254 96 L 270 96 L 222 144 L 206 144 Z M 286 96 L 302 96 L 254 144 L 238 144 Z"
+
+[[shape]]                  # the fill's cut line again, over its stripes
+id = "fill-rim"
+in = "fill"
+kind = "rect"
+radius = 23
+fill = false
+stroke = "line"
+stroke_width = "detail"
+at = [-38, 0]
+size = [116, 46]
+
+[form.small]               # for a use under 80 px: the track and its fill, three fifths along
 height = 48
 under = 80
 
 [[form.small.shape]]
 kind = "rect"
-radius = 7
+radius = 9
 color = "hide"
 stroke = "line"
 stroke_width = "line"
 edge = true
 at = [0, 0]
-size = [42, 14]
+size = [44, 18]
 
 [[form.small.shape]]
 kind = "rect"
-radius = 4
+radius = 5.5
 color = "cobalt"
 stroke = "line"
 stroke_width = "detail"
-at = [-10, 0]
-size = [16, 8]
+at = [-7, 0]
+size = [24, 11]
 
-[form.mark]                # for a use under 32 px: the track and its fill, two fifths along
+[[form.small.shape]]       # three broad cream stripes on the slant
+kind = "path"
+box = [48, 48]
+at = [0, 0]
+size = [48, 48]
+color = "cream"
+d = "M 11 19.5 L 14 19.5 L 9.5 28.5 L 6.5 28.5 Z M 17.5 19.5 L 20.5 19.5 L 16 28.5 L 13 28.5 Z M 24 19.5 L 27 19.5 L 22.5 28.5 L 19.5 28.5 Z"
+
+[form.mark]                # for a use under 32 px: the track and its fill, three fifths along
 height = 24
 under = 32
 
 [[form.mark.shape]]
 kind = "rect"
-radius = 4
+radius = 5
 color = "hide"
 stroke = "line"
 stroke_width = "line"
 edge = true
 at = [0, 0]
-size = [21, 8]
+size = [22, 10]
 
 [[form.mark.shape]]
 kind = "rect"
-radius = 2
+radius = 2.5
 color = "cobalt"
-at = [-4.5, 0]
-size = [8, 4]
+at = [-3.5, 0]
+size = [12, 5]

@@ -1,4 +1,4 @@
-about = "a thought bubble in the Tooled manner: a bare cloud stitched just inside its edge, a trail of two bare puffs down to the left, and the compass star in sun on it"
+about = "a thought bubble in the Tooled manner: a bare cloud stitched just inside its edge, a trail of two bare puffs down to the left, and three cobalt dots on it, as a chat's bubble has"
 category = "tech"
 label = "thought"
 height = 240               # its own px that stand for the 240 px box every cast shares
@@ -6,7 +6,7 @@ drawn = 240                # the height a use is drawn at when it gives no size
 lines = "scale"            # its lines follow the size it is drawn at
 
 [params]
-stand_in = 1               # the star; a scene that fills `face` sets 0
+stand_in = 1               # the three dots; a scene that fills `face` sets 0
 
 [template.cut]             # an outline or a part: `color` paints it, "hide" leaves it bare
 kind = "path"
@@ -23,11 +23,9 @@ stroke = "line"
 stroke_width = "line"
 edge = true
 
-[template.star]            # the compass star, the manner's one ornament
-kind = "path"
-box = [60, 60]
-d = "M 30 0 L 37 23 L 60 30 L 37 37 L 30 60 L 23 37 L 0 30 L 23 23 Z"
-color = "sun"
+[template.dot]             # a dot of the thought still forming
+kind = "disc"
+color = "cobalt"
 stroke = "line"
 stroke_width = "detail"
 
@@ -39,10 +37,10 @@ joint = [8, -25]
 [group.trail]              # the two puffs leading down to the left
 joint = [-74, 82]
 
-[group.content]            # the stand-in: the star, hidden by `stand_in = 0`
+[group.content]            # the stand-in: the three dots, hidden by `stand_in = 0`
 joint = [8, -25]
 
-[slot.face]                # what a scene thinks in the cloud: over the cloud, inside its stitch, under the star
+[slot.face]                # what a scene thinks in the cloud: over the cloud, inside its stitch, under the dots
 at = [8, -25]
 size = [150, 92]
 after = "cloud"
@@ -95,16 +93,17 @@ d = "M 60 60 A 31 31 0 0 1 110 34 A 33 33 0 0 1 170 34 A 31 31 0 0 1 214 70 A 30
 at = [1.3, -4]
 size = [201.6, 201.6]
 
-# ---- the star
+# ---- the dots
 
 [[shape]]
 in = "content"
-like = "star"
+like = "dot"
 opacity = "$stand_in"
-at = [8, -25]
-size = [64, 64]
+each = 3
+at = ["= -34 + i * 42", -25]
+size = 26
 
-[form.small]               # for a use under 80 px: a cloud of fewer, fuller bumps, one puff and the star
+[form.small]               # for a use under 80 px: a cloud of fewer, fuller bumps, one puff and the three dots
 height = 48
 under = 80
 
@@ -129,11 +128,12 @@ at = [0, 0]
 size = [48, 48]
 
 [[form.small.shape]]
-like = "star"
-at = [2, -4]
-size = [14, 14]
+like = "dot"
+each = 3
+at = ["= -7 + i * 9", -4]
+size = 6
 
-[form.mark]                # for a use under 32 px: the cloud, one puff and a small star
+[form.mark]                # for a use under 32 px: the cloud, one puff and one dot
 height = 24
 under = 32
 
@@ -158,9 +158,7 @@ at = [0, 0]
 size = [24, 24]
 
 [[form.mark.shape]]
-kind = "path"
-box = [60, 60]
-d = "M 30 0 L 37 23 L 60 30 L 37 37 L 30 60 L 23 37 L 0 30 L 23 23 Z"
-color = "sun"
+kind = "disc"
+color = "cobalt"
 at = [1, -2]
-size = [9, 9]
+size = 5

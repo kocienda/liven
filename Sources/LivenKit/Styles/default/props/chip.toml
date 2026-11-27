@@ -1,4 +1,4 @@
-about = "a chip in the Default manner: a graphite package with three steel pins a side and a paper round at its middle, which lights in the signal color"
+about = "a chip in the Default manner: a graphite package with four steel pins a side running into it, four short steel traces on it, one in from each side with a square bend to a small pad, and a paper round at its middle, which lights in the signal color"
 category = "tech"
 label = "chip"
 height = 240
@@ -33,14 +33,14 @@ mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
 
 # ---- the shapes
 
-[[shape]]                  # the pins, three a side, a gap off the package
+[[shape]]                  # the pins, four a side, their ends under the package
 in = "board"
 like = "tile"
-radius = 6
-each = 12
+radius = 5
+each = 16
 color = "steel"
-at = "= polar(105, floor(i / 3) * 90) + polar((mod(i, 3) - 1) * 54, floor(i / 3) * 90 + 90)"
-size = [24, 24]
+at = "= polar(97, floor(i / 4) * 90) + polar((mod(i, 4) - 1.5) * 40, floor(i / 4) * 90 + 90)"
+size = [22, 22]
 
 [[shape]]                  # the package
 in = "board"
@@ -48,6 +48,35 @@ like = "tile"
 color = "graphite"
 at = [0, 0]
 size = [174, 174]
+
+[[shape]]                  # the traces, one in from a pin on each side: its run in, a filled band
+in = "board"
+like = "tile"
+radius = 3
+each = 4
+color = "steel"
+tilt = "= i * 90"
+at = "= polar(70, i * 90) + polar(20, i * 90 + 90)"
+size = [34, 6]
+
+[[shape]]                  # its square bend, along the side
+in = "board"
+like = "tile"
+radius = 3
+each = 4
+color = "steel"
+tilt = "= i * 90 + 90"
+at = "= polar(56, i * 90) + polar(34, i * 90 + 90)"
+size = [34, 6]
+
+[[shape]]                  # and the pad it ends in
+in = "board"
+kind = "disc"
+each = 4
+color = "steel"
+shadow = false
+at = "= polar(56, i * 90) + polar(51, i * 90 + 90)"
+size = 14
 
 [[shape]]                  # the round at its middle, which lights
 id = "core"
@@ -58,17 +87,17 @@ shadow = false
 at = [0, 0]
 size = 54
 
-[form.small]               # two pins a side, the package and the round, the gap 12
+[form.small]               # three pins a side into the package, and the round, no traces
 height = 240
 under = 80
 
 [[form.small.shape]]
 like = "tile"
-radius = 8
-each = 8
+radius = 7
+each = 12
 color = "steel"
-at = "= polar(102, floor(i / 2) * 90) + polar((mod(i, 2) - 0.5) * 80, floor(i / 2) * 90 + 90)"
-size = [30, 30]
+at = "= polar(88, floor(i / 3) * 90) + polar((mod(i, 3) - 1) * 50, floor(i / 3) * 90 + 90)"
+size = [28, 28]
 
 [[form.small.shape]]
 like = "tile"

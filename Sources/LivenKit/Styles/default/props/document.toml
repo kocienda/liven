@@ -1,4 +1,4 @@
-about = "a document in the Default manner: a paper sheet with a steel corner folded, three graphite lines and a blue seal"
+about = "a document in the Default manner: a paper sheet, one piece with its steel corner folded down, three graphite lines and a blue seal"
 category = "things"
 label = "document"
 height = 240
@@ -30,15 +30,13 @@ size = [150, 150]
 after = "sheet"
 
 [gesture.pulse]            # the whole sheet swells and comes back, each piece about the box's center
-top = { at = 0, dur = 0.5, scale = 1.08, by = [-2.4, -7.2] }
 corner = { at = 0, dur = 0.5, scale = 1.08, by = [4.8, -7.2] }
-sheet = { at = 0, dur = 0.5, scale = 1.08, by = [0, 2.4] }
+sheet = { at = 0, dur = 0.5, scale = 1.08 }
 content = { at = 0, dur = 0.5, scale = 1.08 }
 mark = { at = 0, dur = 0.5, scale = 1.08, by = [4.32, 6.56] }
 
 [gesture.shake]            # a short swing side to side
 span = 0.6
-top = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
 corner = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
 sheet = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
 content = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
@@ -46,28 +44,23 @@ mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
 
 # ---- the shapes
 
-[[shape]]                  # the top of the sheet, beside its corner
-id = "top"
-like = "tile"
+[[shape]]                  # the sheet, one piece, its top right corner cut where the corner folds
+id = "sheet"
+like = "cut"
+box = [174, 234]
+d = "M 12 0 H 114 L 174 60 V 222 Q 174 234 162 234 H 12 Q 0 234 0 222 V 12 Q 0 0 12 0 Z"
 color = "paper"
-at = [-30, -90]
-size = [114, 54]
+at = [0, 0]
+size = [174, 234]
 
-[[shape]]                  # the corner, folded
+[[shape]]                  # the corner, folded down over the sheet
 id = "corner"
 like = "cut"
-box = [54, 54]
-d = "M 0 0 L 54 54 H 12 Q 0 54 0 42 Z"
+box = [60, 60]
+d = "M 0 0 L 60 60 H 12 Q 0 60 0 48 Z"
 color = "steel"
-at = [60, -90]
-size = [54, 54]
-
-[[shape]]                  # the sheet
-id = "sheet"
-like = "tile"
-color = "paper"
-at = [0, 30]
-size = [174, 174]
+at = [57, -87]
+size = [60, 60]
 
 [[shape]]                  # the lines
 in = "content"

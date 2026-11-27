@@ -27,7 +27,7 @@ shadow = false
 joint = [-32, -62]
 
 [group.reply]              # the reply and its tail, about the tip of its tail, so it grows out of the corner
-joint = [104, 120]
+joint = [104, 110]
 
 [gesture.pulse]            # both bubbles swell and come back
 board = { at = 0, dur = 0.5, scale = 1.08 }
@@ -42,7 +42,7 @@ reply = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
 span = 0.8
 reply = [{ at = 0, dur = 0.6, scale = 0.02, fade = 1 }, { at = 0.45, dur = 0.3, scale = 1.12 }]
 
-# ---- the first bubble, its tail a gap below it, and its lines
+# ---- the first bubble, its tail joined to it, and its lines
 
 [[shape]]
 in = "board"
@@ -57,7 +57,7 @@ like = "cut"
 box = [30, 30]
 d = "M 0 0 H 30 L 0 30 Z"
 color = "steel"
-at = [-89, 9]
+at = [-89, -1]
 size = [30, 30]
 
 [[shape]]
@@ -72,7 +72,7 @@ like = "bar"
 at = [-58, -50]
 size = [68, 14]
 
-# ---- the reply, its tail a gap below it, and its lines
+# ---- the reply, its tail joined to it, and its lines
 
 [[shape]]
 in = "reply"
@@ -87,7 +87,7 @@ like = "cut"
 box = [30, 30]
 d = "M 0 0 H 30 L 30 30 Z"
 color = "blue"
-at = [89, 105]
+at = [89, 95]
 size = [30, 30]
 
 [[shape]]
@@ -102,7 +102,7 @@ like = "bar"
 at = [20, 52]
 size = [68, 14]
 
-[form.small]               # the two bubbles and their tails, a gap of 12; the lines go
+[form.small]               # the two bubbles, each with its tail joined to it; the lines go
 height = 240
 under = 80
 
@@ -117,7 +117,7 @@ like = "cut"
 box = [34, 34]
 d = "M 0 0 H 34 L 0 34 Z"
 color = "steel"
-at = [-87, 13]
+at = [-87, -3]
 size = [34, 34]
 
 [[form.small.shape]]
@@ -131,7 +131,7 @@ like = "cut"
 box = [30, 30]
 d = "M 0 0 H 30 L 30 30 Z"
 color = "blue"
-at = [91, 105]
+at = [91, 91]
 size = [30, 30]
 
 [form.mark]                # the two bubbles, a gap of 20

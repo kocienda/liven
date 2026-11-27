@@ -1,4 +1,4 @@
-about = "a studio microphone in the Default manner: a graphite capsule, its top a grille of steel holes, a steel band round its middle and a steel lamp on its lower half that takes the signal color on air, cradled by a steel yoke on a short stem and a graphite base, each a gap from the next"
+about = "a studio microphone in the Default manner: a graphite capsule, its top a grille of steel holes, a steel band round its middle and a steel lamp on its lower half that takes the signal color on air, cradled by a steel yoke hugging it on a short stem down to a graphite base, every part touching the next as one stand"
 category = "tech"
 label = "microphone"
 height = 240
@@ -37,20 +37,20 @@ mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
 
 # ---- the stand: the yoke round the capsule's lower half, the stem and the base
 
-[[shape]]                  # the yoke, a U a gap round the capsule
+[[shape]]                  # the yoke, a U hugging the capsule's lower half, no ground between
 id = "yoke"
 in = "stand"
 like = "piece"
-d = "M 58 106 V 112 A 62 62 0 0 0 182 112 V 106 A 7 7 0 0 0 168 106 V 112 A 48 48 0 0 1 72 112 V 106 A 7 7 0 0 0 58 106 Z"
+d = "M 64 100 V 112 A 56 56 0 0 0 176 112 V 100 A 7 7 0 0 0 162 100 V 112 A 42 42 0 0 1 78 112 V 100 A 7 7 0 0 0 64 100 Z"
 color = "steel"
 
-[[shape]]                  # the stem
+[[shape]]                  # the stem, from the yoke's foot into the base
 in = "stand"
 like = "tile"
 radius = 4
 color = "steel"
-at = [0, 75]
-size = [16, 30]
+at = [0, 74]
+size = [16, 56]
 
 [[shape]]                  # the base, a heavy round foot
 in = "stand"
@@ -64,7 +64,7 @@ color = "graphite"
 id = "head"
 in = "mark"
 like = "piece"
-d = "M 78 74 V 44 A 42 42 0 0 1 162 44 V 74 Z"
+d = "M 78 84 V 44 A 42 42 0 0 1 162 44 V 84 Z"
 color = "graphite"
 
 [[shape]]                  # the grille's holes
@@ -98,7 +98,7 @@ size = [96, 12]
 id = "body"
 in = "mark"
 like = "piece"
-d = "M 78 98 H 162 V 112 A 42 42 0 0 1 78 112 Z"
+d = "M 78 88 H 162 V 112 A 42 42 0 0 1 78 112 Z"
 color = "graphite"
 
 [[shape]]                  # the lamp on it, steel until it is on air
@@ -110,21 +110,21 @@ color = "steel"
 at = [0, 4]
 size = 16
 
-[form.small]               # the capsule and its band, the yoke, the stem and the base, the gap 12, and no holes or lamp
+[form.small]               # the capsule and its band, the yoke, the stem and the base, all touching, and no holes or lamp
 height = 240
 under = 80
 
 [[form.small.shape]]
 like = "piece"
-d = "M 50 102 V 112 A 70 70 0 0 0 190 112 V 102 A 9 9 0 0 0 172 102 V 112 A 52 52 0 0 1 68 112 V 102 A 9 9 0 0 0 50 102 Z"
+d = "M 62 102 V 112 A 58 58 0 0 0 178 112 V 102 A 9 9 0 0 0 160 102 V 112 A 40 40 0 0 1 80 112 V 102 A 9 9 0 0 0 62 102 Z"
 color = "steel"
 
 [[form.small.shape]]
 like = "tile"
 radius = 6
 color = "steel"
-at = [0, 87]
-size = [22, 26]
+at = [0, 72]
+size = [22, 52]
 
 [[form.small.shape]]
 like = "piece"
@@ -133,7 +133,7 @@ color = "graphite"
 
 [[form.small.shape]]
 like = "piece"
-d = "M 80 66 V 42 A 40 40 0 0 1 160 42 V 66 Z"
+d = "M 80 76 V 42 A 40 40 0 0 1 160 42 V 76 Z"
 color = "graphite"
 
 [[form.small.shape]]
@@ -145,17 +145,24 @@ size = [96, 18]
 
 [[form.small.shape]]
 like = "piece"
-d = "M 80 90 H 160 V 112 A 40 40 0 0 1 80 112 Z"
+d = "M 80 82 H 160 V 112 A 40 40 0 0 1 80 112 Z"
 color = "graphite"
 
-[form.mark]                # the capsule, the yoke and the base, the gap 20
+[form.mark]                # the capsule, the yoke, the stem and the base, all touching
 height = 240
 under = 32
 
 [[form.mark.shape]]
 like = "piece"
-d = "M 40 100 V 112 A 80 80 0 0 0 200 112 V 100 A 12 12 0 0 0 176 100 V 112 A 56 56 0 0 1 64 112 V 100 A 12 12 0 0 0 40 100 Z"
+d = "M 60 100 V 112 A 60 60 0 0 0 180 112 V 100 A 12 12 0 0 0 156 100 V 112 A 36 36 0 0 1 84 112 V 100 A 12 12 0 0 0 60 100 Z"
 color = "steel"
+
+[[form.mark.shape]]
+like = "tile"
+radius = 6
+color = "steel"
+at = [0, 70]
+size = [28, 52]
 
 [[form.mark.shape]]
 like = "piece"

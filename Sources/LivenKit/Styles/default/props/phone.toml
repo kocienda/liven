@@ -61,6 +61,28 @@ opacity = "$stand_in"
 at = [0, 4]
 size = [100, 184]
 
+[[shape]]                  # the glint on the glass: two short parallel bands at its upper left, the second shorter
+in = "content"
+kind = "rect"
+radius = 4.5
+tilt = -45
+color = "#8aacee"
+shadow = false
+opacity = "$stand_in"
+at = [-25, -61]
+size = [40, 9]
+
+[[shape]]
+in = "content"
+kind = "rect"
+radius = 4.5
+tilt = -45
+color = "#8aacee"
+shadow = false
+opacity = "$stand_in"
+at = [-15, -49]
+size = [22, 9]
+
 [[shape]]                  # the speaker, a slit in the case over the glass
 id = "speaker"
 in = "case"
@@ -87,6 +109,24 @@ radius = 16
 color = "blue"
 at = [0, 6]
 size = [100, 188]
+
+[[form.small.shape]]       # the glint, heavier
+kind = "rect"
+radius = 8
+tilt = -45
+color = "#8aacee"
+shadow = false
+at = [-22, -56]
+size = [52, 16]
+
+[[form.small.shape]]
+kind = "rect"
+radius = 8
+tilt = -45
+color = "#8aacee"
+shadow = false
+at = [-6, -37]
+size = [28, 16]
 
 [form.mark]                # the blue glass in its case, as heavy as they go
 height = 240

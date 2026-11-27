@@ -1,4 +1,4 @@
-about = "an arrow in the Default manner: pointing right, a shaft tile and a head, parted by the gap; a use tilts it to point elsewhere, and `paint` paints it"
+about = "an arrow in the Default manner: pointing right, a shaft tile running into its head, one piece; a use tilts it to point elsewhere, and `paint` paints it"
 category = "signs"
 label = "arrow"
 height = 240
@@ -34,10 +34,10 @@ mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
 in = "mark"
 like = "tile"
 color = "$paint"
-at = [-57, 0]
-size = [114, 54]
+at = [-51, 0]
+size = [118, 54]
 
-[[shape]]                  # the head, a gap past the shaft
+[[shape]]                  # the head, over the shaft's end
 in = "mark"
 like = "cut"
 box = [114, 174]
@@ -46,7 +46,7 @@ color = "$paint"
 at = [63, 0]
 size = [114, 174]
 
-[form.small]               # the shaft and the head, the gap 12
+[form.small]               # the shaft and the head, one piece
 height = 240
 under = 80
 
@@ -54,8 +54,8 @@ under = 80
 like = "tile"
 radius = 16
 color = "$paint"
-at = [-63, 0]
-size = [108, 60]
+at = [-56, 0]
+size = [120, 60]
 
 [[form.small.shape]]
 like = "cut"
@@ -65,7 +65,7 @@ color = "$paint"
 at = [57, 0]
 size = [108, 174]
 
-[form.mark]                # the shaft and the head, the gap 20
+[form.mark]                # the shaft and the head, one piece
 height = 240
 under = 32
 
@@ -73,8 +73,8 @@ under = 32
 like = "tile"
 radius = 20
 color = "$paint"
-at = [-75, 0]
-size = [84, 70]
+at = [-63, 0]
+size = [108, 70]
 
 [[form.mark.shape]]
 like = "cut"

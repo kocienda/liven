@@ -1,4 +1,4 @@
-about = "a bell in the Default manner: an amber bell with its darker lip a gap below it, hung from a steel crown, and a graphite clapper under the lip"
+about = "a bell in the Default manner: an amber bell with its darker lip set on its mouth, hung from a steel crown on its dome, and a graphite clapper showing under the lip, all touching as one bell"
 category = "tech"
 label = "bell"
 height = 240
@@ -44,7 +44,7 @@ span = 1.2
 mark = { at = 0, dur = 1.2, tilt = 12, wave = "swing", count = 3 }
 clapper = { at = 0.1, dur = 1.2, tilt = -14, wave = "swing", count = 3 }
 
-# ---- the clapper's ball, a gap under the lip; then the crown, the bell and its lip
+# ---- the clapper's ball, just under the lip; then the crown, the bell and its lip, each touching the next
 
 [[shape]]
 id = "ball"
@@ -52,15 +52,15 @@ in = "clapper"
 kind = "disc"
 shadow = false
 color = "graphite"
-at = [0, 105]
+at = [0, 88]
 size = 28
 
-[[shape]]                  # the crown, a gap above the dome
+[[shape]]                  # the crown, on the dome
 in = "mark"
 like = "tile"
 radius = 8
 color = "steel"
-at = [0, -101]
+at = [0, -93]
 size = [34, 22]
 
 [[shape]]
@@ -68,15 +68,15 @@ id = "body"
 in = "mark"
 like = "body"
 
-[[shape]]                  # the lip, a gap below the bell
+[[shape]]                  # the lip, on the bell's mouth
 in = "mark"
 like = "tile"
 radius = 9
 color = "amber-dark"
-at = [0, 76]
+at = [0, 68]
 size = [212, 18]
 
-[form.small]               # the crown, the bell and its lip, the gap 12
+[form.small]               # the crown, the bell and its lip, touching
 height = 240
 under = 80
 
@@ -84,7 +84,7 @@ under = 80
 like = "tile"
 radius = 10
 color = "steel"
-at = [0, -108]
+at = [0, -92]
 size = [40, 24]
 
 [[form.small.shape]]
@@ -94,10 +94,10 @@ like = "body"
 like = "tile"
 radius = 11
 color = "amber-dark"
-at = [0, 84]
+at = [0, 68]
 size = [216, 22]
 
-[form.mark]                # the bell and its lip, the gap 20
+[form.mark]                # the bell and its lip, touching
 height = 240
 under = 32
 
@@ -108,5 +108,5 @@ like = "body"
 like = "tile"
 radius = 11
 color = "amber-dark"
-at = [0, 92]
+at = [0, 68]
 size = [216, 22]

@@ -1,4 +1,4 @@
-about = "a chip in the Tooled manner: a coal package with five bare pins a side, a stitch in sun just inside its edge, the compass star at its middle and a cream dot at its first pin"
+about = "a chip in the Tooled manner: a coal package with five bare pins a side, a stitch in sun just inside its edge, a sun die at its middle with a square struck in it, four short cream traces struck out from the die, each with one square bend to a pad, and a cream dot at its first pin"
 category = "tech"
 label = "chip"
 height = 220               # its own px that stand for the 240 px box every cast shares
@@ -15,23 +15,22 @@ stroke_width = "line"
 at = [0, 0]
 size = [260, 260]
 
-[template.star]            # the compass star, the manner's one ornament
-kind = "path"
-box = [60, 60]
-d = "M 30 0 L 37 23 L 60 30 L 37 37 L 30 60 L 23 37 L 0 30 L 23 23 Z"
+[template.die]             # the die at the chip's middle: a sun square
+kind = "rect"
+radius = 5
 color = "sun"
 stroke = "line"
 stroke_width = "detail"
 
 # ---- the rig, in the prop's own space, the package's center at the origin
 
-[group.board]              # the pins, the package, its stitch and its dot
+[group.board]              # the pins, the package, its stitch, its traces and its dot
 joint = [0, 0]
 
-[group.mark]               # the star
+[group.mark]               # the die
 joint = [0, 0]
 
-[pose.lit]                 # the chip at work: its star, already sun, swells and turns an eighth
+[pose.lit]                 # the chip at work: its die, already sun, swells and turns an eighth
 mark = { scale = 1.4, tilt = 45 }
 
 [gesture.pulse]            # the whole chip swells and comes back
@@ -57,7 +56,7 @@ at = "= polar(78, floor(i / 5) * 90) + polar((mod(i, 5) - 2) * 22, floor(i / 5) 
 tilt = "= floor(i / 5) * 90 + 90"
 size = [11, 30]
 
-# ---- the package, painted, with the light edge, its stitch and its star
+# ---- the package, painted, with the light edge, its stitch, its traces and its die
 
 [[shape]]
 in = "board"
@@ -77,11 +76,42 @@ cap = "round"
 shed_below = 120
 d = "M 80 80 H 180 V 180 H 80 Z"
 
+[[shape]]                  # four traces struck out from the die, one a side, each with one bend, left out when small
+in = "board"
+like = "cut"
+fill = false
+stroke = "cream"
+stroke_width = "detail"
+cap = "round"
+join = "round"
+shed_below = 120
+d = "M 106 138 H 90 V 154 M 122 106 V 90 H 106 M 154 122 H 170 V 106 M 138 154 V 170 H 154"
+
+[[shape]]                  # a pad at each trace's end
+in = "board"
+kind = "path"
+box = [260, 260]
+at = [0, 0]
+size = [260, 260]
+color = "cream"
+shed_below = 120
+d = "M 90 150 A 4 4 0 1 0 90 158 A 4 4 0 1 0 90 150 Z M 106 86 A 4 4 0 1 0 106 94 A 4 4 0 1 0 106 86 Z M 170 102 A 4 4 0 1 0 170 110 A 4 4 0 1 0 170 102 Z M 154 166 A 4 4 0 1 0 154 174 A 4 4 0 1 0 154 166 Z"
+
 [[shape]]
 in = "mark"
-like = "star"
+like = "die"
 at = [0, 0]
-size = [58, 58]
+size = [48, 48]
+
+[[shape]]                  # the square struck in the die
+in = "mark"
+kind = "rect"
+radius = 2
+fill = false
+stroke = "line"
+stroke_width = "detail"
+at = [0, 0]
+size = [24, 24]
 
 [[shape]]
 in = "board"
@@ -106,7 +136,7 @@ stroke_width = "line"
 at = [0, 0]
 size = [24, 24]
 
-[form.small]               # for a use under 80 px: three pins a side, the package, the star and the dot
+[form.small]               # for a use under 80 px: three pins a side, the package, the die and the dot
 height = 56.7
 under = 80
 
@@ -128,9 +158,10 @@ color = "coal"
 edge = true
 
 [[form.small.shape]]
-like = "star"
+like = "die"
+radius = 1.5
 at = [0, 0]
-size = [14, 14]
+size = [12, 12]
 
 [[form.small.shape]]
 kind = "disc"
@@ -138,7 +169,7 @@ color = "cream"
 at = [-9, -9]
 size = 2.5
 
-[form.mark]                # for a use under 32 px: two pins a side, the package and the star
+[form.mark]                # for a use under 32 px: two pins a side, the package and the die
 height = 28.3
 under = 32
 
@@ -160,9 +191,8 @@ color = "coal"
 edge = true
 
 [[form.mark.shape]]
-kind = "path"
-box = [60, 60]
-d = "M 30 0 L 37 23 L 60 30 L 37 37 L 30 60 L 23 37 L 0 30 L 23 23 Z"
+kind = "rect"
+radius = 1
 color = "sun"
 at = [0, 0]
-size = [8, 8]
+size = [6, 6]

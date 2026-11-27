@@ -1,13 +1,13 @@
 # A phone in the neomod manner: upright and seen from the front, a putty case cut on a tilt round a navy glass with
-# lines lit in turquoise, and a black slit for its speaker. The lines are the stand-in a scene's own screen replaces.
-about = "a phone in the Neomod manner: upright, a putty case cut on a tilt round a navy glass with lines lit in turquoise, and a black slit for its speaker"
+# a glint lit in turquoise at its upper left, and a black slit for its speaker. The glint is the stand-in a scene's own screen replaces.
+about = "a phone in the Neomod manner: upright, a putty case cut on a tilt round a navy glass with a glint lit in turquoise at its upper left, and a black slit for its speaker"
 category = "tech"
 label = "phone"
 height = 240
 lines = "scale"
 
 [params]
-stand_in = 1               # the lines on the glass; a scene that fills `screen` sets 0
+stand_in = 1               # the glint on the glass; a scene that fills `screen` sets 0
 
 [template.body]            # the case, in every form
 kind = "path"
@@ -24,9 +24,10 @@ radius = 10
 color = "hood"
 shadow = false
 
-[template.code]            # a line lit on the glass
+[template.code]            # a band of the glint, lit on the glass, on the diagonal
 kind = "rect"
 radius = 4
+tilt = -45
 color = "turquoise"
 shadow = false
 
@@ -50,7 +51,7 @@ after = "glass"
 span = 0.9
 case = [{ at = 0, dur = 0.9, tilt = 6, wave = "swing", count = 6 }, { at = 0, dur = 0.9, by = [0, -8] }]
 
-# ---- the case, its glass and the lines on it, and the speaker
+# ---- the case, its glass and the glint on it, and the speaker
 
 [[shape]]
 id = "body"
@@ -78,38 +79,22 @@ at = [0, -97]
 size = [28, 6]
 
 [[shape]]
-id = "line-1"
+id = "glint-1"
 in = "content"
 like = "code"
 opacity = "$stand_in"
-at = [-8, -50]
-size = [62, 9]
+at = [-20, -50]
+size = [46, 9]
 
 [[shape]]
-id = "line-2"
+id = "glint-2"
 in = "content"
 like = "code"
 opacity = "$stand_in"
-at = [0, -30]
-size = [78, 9]
+at = [-14, -30]
+size = [26, 9]
 
-[[shape]]
-id = "line-3"
-in = "content"
-like = "code"
-opacity = "$stand_in"
-at = [-12, -10]
-size = [54, 9]
-
-[[shape]]
-id = "line-4"
-in = "content"
-like = "code"
-opacity = "$stand_in"
-at = [-22, 10]
-size = [34, 9]
-
-[form.small]               # the case, the glass and three heavier lines
+[form.small]               # the case, the glass and a heavier glint
 height = 240
 under = 80
 
@@ -127,22 +112,16 @@ size = [102, 184]
 [[form.small.shape]]
 like = "code"
 radius = 8
-at = [-6, -40]
-size = [70, 16]
+at = [-16, -44]
+size = [60, 16]
 
 [[form.small.shape]]
 like = "code"
 radius = 8
-at = [0, -12]
-size = [82, 16]
+at = [-6, -12]
+size = [34, 16]
 
-[[form.small.shape]]
-like = "code"
-radius = 8
-at = [-16, 16]
-size = [50, 16]
-
-[form.mark]                # the case, the glass with two lines, as heavy as they go
+[form.mark]                # the case, the glass with its glint, as heavy as they go
 height = 240
 under = 32
 
@@ -160,11 +139,11 @@ size = [110, 186]
 [[form.mark.shape]]
 like = "code"
 radius = 12
-at = [-4, -24]
-size = [76, 24]
+at = [-12, -36]
+size = [70, 24]
 
 [[form.mark.shape]]
 like = "code"
 radius = 12
-at = [-14, 16]
-size = [56, 24]
+at = [2, 6]
+size = [38, 24]

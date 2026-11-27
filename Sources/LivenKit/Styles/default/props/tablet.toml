@@ -1,11 +1,11 @@
-about = "a tablet in the Default manner: lying wide and seen from the front, a paper case round a graphite glass lit blue, and a graphite dot for its camera in the side of the case"
+about = "a tablet in the Default manner: lying wide and seen from the front, a paper case round a graphite glass showing its home screen, a grid of four by three small app tiles, steel and paper with three in blue, and a graphite dot for its camera in the side of the case"
 category = "tech"
 label = "tablet"
 height = 240
 lines = "scale"            # no line to follow, but a rect's radius follows the scale only with this
 
 [params]
-stand_in = 1               # the blue drawn on the glass; a scene that fills `screen` sets 0
+stand_in = 1               # the home screen's tiles on the glass; a scene that fills `screen` sets 0
 
 [template.tile]
 kind = "rect"
@@ -51,14 +51,35 @@ color = "graphite"
 at = [4, 0]
 size = [188, 128]
 
-[[shape]]                  # the stand-in: the glass lit blue, the tablet's one signal color
+[[shape]]                  # the stand-in: a home screen, four by three app tiles in steel
 in = "content"
 like = "tile"
-radius = 12
+radius = 7
+color = "steel"
+opacity = "$stand_in"
+each = 12
+at = ["= 4 + (mod(i, 4) - 1.5) * 42", "= (floor(i / 4) - 1) * 38"]
+size = [28, 28]
+
+[[shape]]                  # three of them in blue, the tablet's one signal color
+in = "content"
+like = "tile"
+radius = 7
 color = "blue"
 opacity = "$stand_in"
-at = [4, 0]
-size = [188, 128]
+each = 3
+at = ["= if i == 0 then -59 else if i == 1 then 25 else 67", "= (i - 1) * 38"]
+size = [28, 28]
+
+[[shape]]                  # and three in paper
+in = "content"
+like = "tile"
+radius = 7
+color = "paper"
+opacity = "$stand_in"
+each = 3
+at = ["= if i == 0 then 67 else if i == 1 then -17 else -59", "= (i - 1) * 38"]
+size = [28, 28]
 
 [[shape]]                  # the camera, a dot in the side of the case
 id = "camera"
@@ -83,9 +104,25 @@ size = [232, 160]
 [[form.small.shape]]
 like = "tile"
 radius = 16
-color = "blue"
+color = "graphite"
 at = [4, 0]
 size = [188, 128]
+
+[[form.small.shape]]       # the home screen, three by two heavier tiles
+like = "tile"
+radius = 10
+color = "steel"
+each = 6
+at = ["= 4 + (mod(i, 3) - 1) * 56", "= (floor(i / 3) - 0.5) * 54"]
+size = [38, 38]
+
+[[form.small.shape]]
+like = "tile"
+radius = 10
+color = "blue"
+each = 2
+at = ["= 4 + (i * 2 - 1) * 56", "= (0.5 - i) * 54"]
+size = [38, 38]
 
 [form.mark]                # the blue glass in its case, as heavy as they go
 height = 240

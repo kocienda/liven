@@ -1,4 +1,4 @@
-about = "a notification in the Tooled manner: a wide cream banner with the light edge, a cobalt tile at its left and two lines of writing cut into it"
+about = "a notification in the Tooled manner: a wide cream banner with the light edge, come from an app: a cobalt tile at its left with a cream bell on it and a barn badge with its count on the tile's corner, a heavy title line over a lighter body line, and a short stub for the time at its top right"
 category = "tech"
 label = "notification"
 height = 240               # its own px that stand for the 240 px box every cast shares
@@ -6,7 +6,7 @@ drawn = 240                # the height a use is drawn at when it gives no size
 lines = "scale"            # its lines follow the size it is drawn at
 
 [params]
-stand_in = 1               # the two lines of writing; a scene that fills `face` sets 0
+stand_in = 1               # the two lines, the time stub and the badge; a scene that fills `face` sets 0
 
 [template.cut]             # an outline or a part: `color` paints it, "hide" leaves it bare
 kind = "path"
@@ -22,7 +22,7 @@ size = [240, 240]
 joint = [0, 0]
 
 [group.mark]               # the tile at its left, about the tile's center
-joint = [-70, 0]
+joint = [-66, 0]
 in = "board"
 
 [group.content]            # the stand-in: the two lines of writing, hidden by `stand_in = 0`
@@ -56,9 +56,27 @@ edge = true
 id = "tile"
 in = "mark"
 like = "cut"
-d = "M 34 92 H 66 Q 78 92 78 104 V 136 Q 78 148 66 148 H 34 Q 22 148 22 136 V 104 Q 22 92 34 92 Z"
+d = "M 36 88 H 72 Q 86 88 86 102 V 138 Q 86 152 72 152 H 36 Q 22 152 22 138 V 102 Q 22 88 36 88 Z"
 color = "cobalt"
 stroke_width = "detail"
+
+[[shape]]                  # the bell on the tile: what kind of notice this is
+id = "bell"
+in = "mark"
+like = "cut"
+d = "M 54 102 C 64 102 67 112 67 122 L 72 132 H 36 L 41 122 C 41 112 44 102 54 102 Z"
+color = "cream"
+stroke_width = "detail"
+
+[[shape]]
+id = "clapper"
+in = "mark"
+kind = "disc"
+color = "cream"
+stroke = "line"
+stroke_width = "detail"
+at = [-66, 17]
+size = 9
 
 # ---- the writing: a title cut at the line's width and a line under it at the detail's, never a letter
 
@@ -69,7 +87,7 @@ like = "cut"
 opacity = "$stand_in"
 fill = false
 cap = "round"
-d = "M 100 104 H 190"
+d = "M 106 106 H 170"
 
 [[shape]]
 id = "body"
@@ -79,7 +97,39 @@ opacity = "$stand_in"
 fill = false
 cap = "round"
 stroke_width = "detail"
-d = "M 100 136 H 210"
+d = "M 106 136 H 208"
+
+[[shape]]                  # the time it came, a short stub at the top right
+id = "time"
+in = "content"
+like = "cut"
+opacity = "$stand_in"
+fill = false
+cap = "round"
+stroke = "walnut"
+stroke_width = "detail"
+d = "M 192 92 H 212"
+
+[[shape]]                  # the badge on the tile's corner, and its count
+id = "badge"
+in = "content"
+kind = "disc"
+opacity = "$stand_in"
+color = "barn"
+stroke = "line"
+stroke_width = "detail"
+at = [-36, -34]
+size = 30
+
+[[shape]]
+in = "content"
+kind = "text"
+opacity = "$stand_in"
+text = "1"
+font = "IBMPlexSerif-Bold"
+color = "cream"
+at = [-36, -34]
+size = 22
 
 [template.small-cut]       # the small form's outline or part, in its 48 px box
 kind = "path"
@@ -97,7 +147,7 @@ stroke_width = "line"
 at = [0, 0]
 size = [24, 24]
 
-[form.small]               # for a use under 80 px: the banner, the tile and the two lines
+[form.small]               # for a use under 80 px: the banner, the tile, its badge and the two lines
 height = 48
 under = 80
 
@@ -118,7 +168,15 @@ like = "small-cut"
 fill = false
 cap = "round"
 stroke_width = "detail"
-d = "M 21 20.5 H 37 M 21 27.5 H 41"
+d = "M 21 21 H 34 M 21 27.5 H 41"
+
+[[form.small.shape]]
+kind = "disc"
+color = "barn"
+stroke = "line"
+stroke_width = "detail"
+at = [-8, -7]
+size = 7
 
 [form.mark]                # for a use under 32 px: the banner, the tile and one line
 height = 24

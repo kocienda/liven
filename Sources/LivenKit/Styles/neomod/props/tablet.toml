@@ -1,13 +1,14 @@
 # A tablet in the neomod manner: lying wide and seen from the front, a putty case cut on a tilt round a navy glass with
-# lines lit in turquoise, and a black dot for its camera. The lines are the stand-in a scene's own screen replaces.
-about = "a tablet in the Neomod manner: lying wide, a putty case cut on a tilt round a navy glass with lines lit in turquoise, and a black dot for its camera"
+# a home screen of small app tiles, steel with three lit in turquoise, and a black dot for its camera. The tiles are
+# the stand-in a scene's own screen replaces.
+about = "a tablet in the Neomod manner: lying wide, a putty case cut on a tilt round a navy glass with a home screen of small app tiles, three of them lit in turquoise, and a black dot for its camera"
 category = "tech"
 label = "tablet"
 height = 240
 lines = "scale"
 
 [params]
-stand_in = 1               # the lines on the glass; a scene that fills `screen` sets 0
+stand_in = 1               # the app tiles on the glass; a scene that fills `screen` sets 0
 
 [template.body]            # the case, in every form
 kind = "path"
@@ -24,10 +25,11 @@ radius = 10
 color = "hood"
 shadow = false
 
-[template.code]            # a line lit on the glass
+[template.code]            # an app's tile on the glass, set to the glass's tilt
 kind = "rect"
-radius = 4
-color = "turquoise"
+radius = 7
+tilt = -3
+color = "steel"
 shadow = false
 
 # ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
@@ -49,7 +51,7 @@ after = "glass"
 [gesture.pulse]            # the tablet swells and comes back
 case = { at = 0, dur = 0.5, scale = 1.06 }
 
-# ---- the case, its glass and the lines on it, and the camera
+# ---- the case, its glass and the app tiles on it, and the camera
 
 [[shape]]
 id = "body"
@@ -74,39 +76,61 @@ shadow = false
 at = [-100, 1]
 size = 7
 
-[[shape]]
-id = "line-1"
+[[shape]]                  # the home screen: three rows of four tiles, each row a step up to the right with the glass
+id = "tiles-1"
 in = "content"
 like = "code"
 opacity = "$stand_in"
-at = [-18, -32]
-size = [116, 10]
+each = 4
+at = ["= -57 + i * 42", "= -31 - i * 2.2"]
+size = [28, 28]
 
 [[shape]]
-id = "line-2"
+id = "tiles-2"
 in = "content"
 like = "code"
 opacity = "$stand_in"
-at = [2, -10]
-size = [140, 10]
+each = 4
+at = ["= -57 + i * 42", "= 5 - i * 2.2"]
+size = [28, 28]
 
 [[shape]]
-id = "line-3"
+id = "tiles-3"
 in = "content"
 like = "code"
 opacity = "$stand_in"
-at = [-12, 12]
-size = [112, 10]
+each = 4
+at = ["= -57 + i * 42", "= 41 - i * 2.2"]
+size = [28, 28]
 
-[[shape]]
-id = "line-4"
+[[shape]]                  # the three lit
+id = "lit-1"
 in = "content"
 like = "code"
+color = "turquoise"
 opacity = "$stand_in"
-at = [-38, 34]
-size = [60, 10]
+at = [-57, -31]
+size = [28, 28]
 
-[form.small]               # the case, the glass and three heavier lines
+[[shape]]
+id = "lit-2"
+in = "content"
+like = "code"
+color = "turquoise"
+opacity = "$stand_in"
+at = [27, 0.6]
+size = [28, 28]
+
+[[shape]]
+id = "lit-3"
+in = "content"
+like = "code"
+color = "turquoise"
+opacity = "$stand_in"
+at = [-15, 38.8]
+size = [28, 28]
+
+[form.small]               # the case, the glass and six heavier tiles, two lit
 height = 240
 under = 80
 
@@ -123,23 +147,33 @@ size = [190, 128]
 
 [[form.small.shape]]
 like = "code"
-radius = 9
-at = [-10, -26]
-size = [130, 18]
+radius = 10
+each = 3
+at = ["= -46 + i * 52", "= -22 - i * 2.7"]
+size = [40, 40]
 
 [[form.small.shape]]
 like = "code"
-radius = 9
-at = [4, 2]
-size = [150, 18]
+radius = 10
+each = 3
+at = ["= -46 + i * 52", "= 30 - i * 2.7"]
+size = [40, 40]
 
 [[form.small.shape]]
 like = "code"
-radius = 9
-at = [-26, 30]
-size = [94, 18]
+radius = 10
+color = "turquoise"
+at = [-46, -22]
+size = [40, 40]
 
-[form.mark]                # the case, the glass with two lines, as heavy as they go
+[[form.small.shape]]
+like = "code"
+radius = 10
+color = "turquoise"
+at = [6, 27.3]
+size = [40, 40]
+
+[form.mark]                # the case, the glass with four tiles, one lit, as heavy as they go
 height = 240
 under = 32
 
@@ -156,12 +190,21 @@ size = [196, 134]
 
 [[form.mark.shape]]
 like = "code"
-radius = 13
-at = [-4, -20]
-size = [140, 26]
+radius = 12
+each = 2
+at = ["= -34 + i * 80", "= -26 - i * 4"]
+size = [56, 46]
 
 [[form.mark.shape]]
 like = "code"
-radius = 13
-at = [-24, 24]
-size = [100, 26]
+radius = 12
+each = 2
+at = ["= -34 + i * 80", "= 34 - i * 4"]
+size = [56, 46]
+
+[[form.mark.shape]]
+like = "code"
+radius = 12
+color = "turquoise"
+at = [-34, -26]
+size = [56, 46]

@@ -1,4 +1,4 @@
-about = "a switch in the Tooled manner: a bare track with the light edge and a cream knob at its left, off; on, the knob at its right and the track painted leaf"
+about = "a switch in the Tooled manner: a bare housing with the light edge round a coal channel, and a big cream knob standing on its walnut side at the channel's left, off, the ring of its off mark showing at the right; on, the knob at the right, the channel painted leaf and the bar of its on mark showing at the left"
 category = "tech"
 label = "switch"
 height = 240               # its own px that stand for the 240 px box every cast shares
@@ -7,14 +7,14 @@ lines = "scale"            # its lines follow the size it is drawn at
 
 # ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin, the track across its middle
 
-[group.board]              # the track, and the knob on it
+[group.board]              # the housing and its channel, and the knob on it
 joint = [0, 0]
 
-[group.knob]               # the knob, about its own center, resting at the track's left: off
+[group.knob]               # the knob, about its own center, resting at the channel's left: off
 joint = [-48, 0]
 in = "board"
 
-[pose.on]                  # the knob at the track's right and the track lit: the side tells it, not the color alone
+[pose.on]                  # the knob at the right, over the ring, the bar showing at the left, and the channel lit
 knob = { at = [48, 0] }
 track = { color = "leaf" }
 
@@ -25,19 +25,59 @@ board = { at = 0, dur = 0.5, scale = 1.06 }
 span = 0.6
 board = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
 
-# ---- the track, bare, with the light edge, and the knob
+# ---- the housing, bare, with the light edge; the channel the knob runs in; its two marks; and the knob
 
 [[shape]]
-id = "track"
+id = "housing"
 in = "board"
 kind = "rect"
-radius = 52
+radius = 58
 color = "hide"
 stroke = "line"
 stroke_width = "line"
 edge = true
 at = [0, 0]
-size = [204, 104]
+size = [224, 116]
+
+[[shape]]                  # the channel: coal when off, leaf when on
+id = "track"
+in = "board"
+kind = "rect"
+radius = 38
+color = "coal"
+stroke = "line"
+stroke_width = "detail"
+at = [0, 0]
+size = [184, 76]
+
+[[shape]]                  # the on mark, a bar, at the left: under the knob when off
+id = "on-mark"
+in = "board"
+kind = "rect"
+radius = 4
+color = "cream"
+at = [-48, 0]
+size = [8, 32]
+
+[[shape]]                  # the off mark, a ring, at the right: under the knob when on
+id = "off-mark"
+in = "board"
+kind = "disc"
+fill = false
+stroke = "cream"
+stroke_width = "detail"
+at = [48, 0]
+size = 28
+
+[[shape]]                  # the knob's side, which it stands on
+id = "knob-side"
+in = "knob"
+kind = "disc"
+color = "walnut"
+stroke = "line"
+stroke_width = "line"
+at = [-48, 8]
+size = [88, 88]
 
 [[shape]]
 id = "knob-disc"
@@ -46,44 +86,59 @@ kind = "disc"
 color = "cream"
 stroke = "line"
 stroke_width = "line"
-at = [-48, 0]
-size = 78
+at = [-48, -2]
+size = 88
 
-[form.small]               # for a use under 80 px: the track and the knob, off
+[form.small]               # for a use under 80 px: the housing, the channel, the ring and the knob, off
 height = 48
 under = 80
 
 [[form.small.shape]]
 kind = "rect"
-radius = 11
+radius = 12
 color = "hide"
 stroke = "line"
 stroke_width = "line"
 edge = true
 at = [0, 0]
-size = [40, 22]
+size = [44, 24]
+
+[[form.small.shape]]
+kind = "rect"
+radius = 7.5
+color = "coal"
+at = [0, 0]
+size = [36, 15]
+
+[[form.small.shape]]
+kind = "disc"
+fill = false
+stroke = "cream"
+stroke_width = "detail"
+at = [9.5, 0]
+size = 6
 
 [[form.small.shape]]
 kind = "disc"
 color = "cream"
 stroke = "line"
 stroke_width = "line"
-at = [-9, 0]
-size = 15
+at = [-9.5, 0]
+size = 17
 
-[form.mark]                # for a use under 32 px: the track and the knob, off
+[form.mark]                # for a use under 32 px: the housing, the channel and the knob, off
 height = 24
 under = 32
 
 [[form.mark.shape]]
 kind = "rect"
-radius = 6
-color = "hide"
+radius = 6.5
+color = "coal"
 stroke = "line"
 stroke_width = "line"
 edge = true
 at = [0, 0]
-size = [21, 12]
+size = [22, 13]
 
 [[form.mark.shape]]
 kind = "disc"
@@ -91,4 +146,4 @@ color = "cream"
 stroke = "line"
 stroke_width = "line"
 at = [-4.5, 0]
-size = 8
+size = 9

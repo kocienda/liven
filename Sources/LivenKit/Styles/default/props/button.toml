@@ -1,4 +1,4 @@
-about = "a push button in the Default manner: a blue cap with the word OK on it in paper, standing on a darker blue lip under it, parted from it by the gap"
+about = "a push button in the Default manner: a blue cap with the word OK on it in paper, standing on its own blue-dark side, the cap's shape set 12 lower behind it and touching it, so it reads as a key that can be pressed"
 category = "tech"
 label = "button"
 height = 240
@@ -21,7 +21,7 @@ shadow = false
 
 # ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin, the button across its middle
 
-[group.board]              # the button: its lip, its cap and its word
+[group.board]              # the cap and its word, which `press` sinks onto the side
 joint = [0, 0]
 
 [group.content]            # the stand-in: the word, hidden by `stand_in = 0`
@@ -41,20 +41,19 @@ board = { at = 0, dur = 0.5, scale = 1.06 }
 span = 0.6
 board = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
 
-[gesture.press]            # the button sinks under a finger, smaller, and comes back
+[gesture.press]            # the cap sinks onto its side under a finger, and comes back
 span = 0.4
-board = { at = 0, dur = 0.4, by = [0, 3], scale = 0.93 }
+board = { at = 0, dur = 0.4, by = [0, 10] }
 
-# ---- the lip under the cap, the cap, and its word
+# ---- the side under the cap, the cap, and its word. The side is the cap's own shape set lower, touching it with no
+# ground between, at the prop's root so `press` sinks the cap onto it: the button's depth, since Default has no shadow.
 
-[[shape]]                  # the lip: the button's depth, since Default has no shadow
+[[shape]]
 id = "lip"
-in = "board"
 like = "tile"
-radius = 12
 color = "blue-dark"
-at = [0, 52]
-size = [204, 24]
+at = [0, 4]
+size = [204, 84]
 
 [[shape]]
 id = "cap"
@@ -73,16 +72,16 @@ opacity = "$stand_in"
 at = [0, -8]
 size = 42
 
-[form.small]               # the lip, the cap and its word, heavier
+[form.small]               # the side, the cap and its word, heavier
 height = 240
 under = 80
 
 [[form.small.shape]]
 like = "tile"
-radius = 18
+radius = 32
 color = "blue-dark"
-at = [0, 68]
-size = [232, 36]
+at = [0, 4]
+size = [232, 104]
 
 [[form.small.shape]]
 like = "tile"
@@ -97,16 +96,16 @@ text = "OK"
 at = [0, -14]
 size = 64
 
-[form.mark]                # the lip, the cap and its word, as heavy as they go
+[form.mark]                # the side, the cap and its word, as heavy as they go
 height = 240
 under = 32
 
 [[form.mark.shape]]
 like = "tile"
-radius = 22
+radius = 40
 color = "blue-dark"
-at = [0, 86]
-size = [238, 44]
+at = [0, 6]
+size = [238, 124]
 
 [[form.mark.shape]]
 like = "tile"

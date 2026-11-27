@@ -1,14 +1,14 @@
-# A laptop in the neomod manner: seen from the front, a putty lid cut on a tilt round a navy screen with lines lit
-# in turquoise, over a steel base wider toward us with a black keyboard. The lines are the stand-in a scene's own
+# A laptop in the neomod manner: seen from the front, a putty lid cut on a tilt round a navy screen with a glint lit
+# in turquoise at its upper left, over a steel base wider toward us with a black keyboard. The glint is the stand-in a scene's own
 # screen replaces; closed, the lid folds down about its hinge until its back lies on the base.
-about = "a laptop in the Neomod manner: seen from the front, a putty lid cut on a tilt round a navy screen with lines lit in turquoise, over a steel base with a black keyboard"
+about = "a laptop in the Neomod manner: seen from the front, a putty lid cut on a tilt round a navy screen with a glint lit in turquoise at its upper left, over a steel base with a black keyboard"
 category = "tech"
 label = "laptop"
 height = 240
 lines = "scale"
 
 [params]
-stand_in = 1               # the lines on the screen; a scene that fills `screen` sets 0
+stand_in = 1               # the glint on the screen; a scene that fills `screen` sets 0
 
 [template.lid]             # the lid, in every form
 kind = "path"
@@ -39,9 +39,10 @@ radius = 4
 color = "black"
 shadow = false
 
-[template.code]            # a line lit on the screen
+[template.code]            # a band of the glint, lit on the screen, on the diagonal
 kind = "rect"
 radius = 4
+tilt = -45
 color = "turquoise"
 shadow = false
 
@@ -113,36 +114,20 @@ at = [0, -38]
 size = [166, 104]
 
 [[shape]]
-id = "line-1"
+id = "glint-1"
 in = "content"
 like = "code"
 opacity = "$stand_in"
-at = [-22, -64]
-size = [96, 9]
+at = [-50, -58]
+size = [46, 9]
 
 [[shape]]
-id = "line-2"
+id = "glint-2"
 in = "content"
 like = "code"
 opacity = "$stand_in"
-at = [-2, -44]
-size = [112, 9]
-
-[[shape]]
-id = "line-3"
-in = "content"
-like = "code"
-opacity = "$stand_in"
-at = [-12, -24]
-size = [92, 9]
-
-[[shape]]
-id = "line-4"
-in = "content"
-like = "code"
-opacity = "$stand_in"
-at = [-38, -4]
-size = [60, 9]
+at = [-44, -40]
+size = [26, 9]
 
 [[shape]]
 id = "lid-back"
@@ -153,7 +138,7 @@ opacity = 0
 at = [0, -36]
 size = [196, 136]
 
-[form.small]               # the lid, the screen, three heavier lines and the base
+[form.small]               # the lid, the screen, a heavier glint and the base
 height = 240
 under = 80
 
@@ -182,22 +167,16 @@ size = [166, 104]
 [[form.small.shape]]
 like = "code"
 radius = 8
-at = [-16, -62]
-size = [106, 16]
+at = [-44, -54]
+size = [60, 16]
 
 [[form.small.shape]]
 like = "code"
 radius = 8
-at = [-4, -36]
-size = [122, 16]
+at = [-32, -24]
+size = [34, 16]
 
-[[form.small.shape]]
-like = "code"
-radius = 8
-at = [-30, -10]
-size = [76, 16]
-
-[form.mark]                # the lid, the screen with two lines, and the base, as heavy as they go
+[form.mark]                # the lid, the screen with its glint, and the base, as heavy as they go
 height = 240
 under = 32
 
@@ -221,11 +200,11 @@ size = [172, 110]
 [[form.mark.shape]]
 like = "code"
 radius = 12
-at = [-10, -54]
-size = [118, 24]
+at = [-40, -50]
+size = [70, 24]
 
 [[form.mark.shape]]
 like = "code"
 radius = 12
-at = [-28, -16]
-size = [82, 24]
+at = [-24, -12]
+size = [38, 24]

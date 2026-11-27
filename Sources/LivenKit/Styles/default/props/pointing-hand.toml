@@ -1,4 +1,4 @@
-about = "a pointing hand in the Default manner: a hand seen from the back with its first finger up and its thumb out, one piece in its skin, no cuff"
+about = "a pointing hand in the Default manner: a hand seen from the back with its first finger up and its thumb out, one piece in its skin, its three curled fingers shown as knuckles along the fist's top parted by two short seams, no cuff"
 category = "tech"
 label = "pointing-hand"
 height = 240
@@ -37,8 +37,20 @@ mark = { at = 0, dur = 0.3, by = [0, 5], scale = 0.92 }
 id = "hand"
 in = "mark"
 like = "piece"
-d = "M 103 43 Q 103 26 120 26 Q 137 26 137 43 V 104 H 167 Q 183 104 183 120 V 182 Q 183 210 155 210 H 113 Q 83 210 81 186 L 65 158 Q 57 142 71 136 Q 81 132 89 144 L 103 156 Z"
+d = "M 103 43 Q 103 26 120 26 Q 137 26 137 43 V 106 Q 137 96 145 96 Q 152 96 152 104 Q 152 96 160 96 Q 168 96 168 104 Q 168 96 175 96 Q 183 96 183 108 V 182 Q 183 210 155 210 H 113 Q 83 210 81 186 L 65 158 Q 57 142 71 136 Q 81 132 89 144 L 103 156 Z"
 color = "$skin"
+
+[[shape]]                  # the seams between the curled fingers: a darker tone of whatever skin, filled bands
+id = "seams"
+in = "mark"
+kind = "rect"
+radius = 2
+color = "graphite"
+opacity = 0.3
+shadow = false
+each = 2
+at = ["= 32 + i * 16", -6]
+size = [4, 22]
 
 [template.heavy]           # the hand of the smaller forms, its finger and palm broader
 kind = "path"

@@ -1,4 +1,4 @@
-about = "a padlock in the Default manner: a steel shackle over a graphite body, and a green keyhole"
+about = "a padlock in the Default manner: a steel shackle running down into a graphite body, and a green keyhole"
 category = "things"
 label = "lock"
 height = 240
@@ -21,10 +21,10 @@ shadow = false
 # ---- the rig, in the prop's own space: the shackle's top at -117, the body's foot at 120
 
 [group.shackle]            # the shackle, at the foot of its right leg, which it swings about
-joint = [43, -17]
+joint = [43, -10]
 
 [pose.open]                # the shackle raised on its right leg and its left leg swung clear
-shackle = { at = [43, -29], tilt = 20 }
+shackle = { at = [43, -22], tilt = 20 }
 
 [gesture.shake]            # a short shake from side to side, the whole lock together
 span = 0.6
@@ -39,7 +39,7 @@ slot = { at = 0, dur = 0.6, by = [7, 0], wave = "swing", count = 2 }
 id = "shackle-bar"
 in = "shackle"
 like = "shackle"
-at = [0, -67]
+at = [0, -60]
 size = [120, 100]
 
 [[shape]]
@@ -65,13 +65,13 @@ color = "green"
 at = [0, 68]
 size = [16, 44]
 
-[form.small]               # the keyhole one round, the gap 12
+[form.small]               # the keyhole one round, the shackle into the body
 height = 240
 under = 80
 
 [[form.small.shape]]
 like = "shackle"
-at = [0, -67]
+at = [0, -49]
 size = [120, 100]
 
 [[form.small.shape]]
@@ -95,7 +95,7 @@ under = 32
 [[form.mark.shape]]
 like = "shackle"
 d = "M 0 100 V 60 A 60 60 0 0 1 120 60 V 100 H 92 V 60 A 32 32 0 0 0 28 60 V 100 Z"
-at = [0, -72]
+at = [0, -48]
 size = [120, 100]
 
 [[form.mark.shape]]

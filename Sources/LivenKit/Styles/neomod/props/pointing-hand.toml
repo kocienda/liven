@@ -1,6 +1,7 @@
-# A pointing hand in the neomod manner: a hand seen from the back with its first finger up and its thumb out, in its
-# skin on its one hard shadow, over a navy cuff with a turquoise lamp lit on it.
-about = "a pointing hand in the Neomod manner: a hand from the back with its first finger up, in its skin on its hard shadow, over a navy cuff with a turquoise lamp lit"
+# A pointing hand in the neomod manner: a hand seen from the back with its first finger up, its thumb out across the
+# palm's side and its three other fingers curled, each a piece of its own parted from the palm by its hard shadow and
+# from its neighbor by a thin dark seam, in its skin, over a navy cuff with a turquoise lamp lit on it.
+about = "a pointing hand in the Neomod manner: a hand from the back with its first finger up, its thumb out and its three other fingers curled, each parted by its hard shadow and a thin seam, in its skin, over a navy cuff with a turquoise lamp lit"
 category = "tech"
 label = "pointing-hand"
 height = 240
@@ -50,6 +51,61 @@ in = "mark"
 like = "piece"
 d = "M 103 43 Q 103 26 120 26 Q 137 26 137 43 V 104 H 167 Q 183 104 183 120 V 182 Q 183 210 155 210 H 113 Q 83 210 81 186 L 65 158 Q 57 142 71 136 Q 81 132 89 144 L 103 156 Z"
 color = "$skin"
+
+[template.curl]            # a curled finger, its knuckle up, lying on the palm with its own hard shadow
+kind = "rect"
+radius = 7
+color = "$skin"
+
+[template.seam]            # the thin dark seam between two fingers, whatever the skin
+kind = "rect"
+radius = 1.5
+color = "black"
+opacity = 0.28
+shadow = false
+
+[[shape]]                  # the three curled fingers, a step down from the first to the last
+in = "mark"
+like = "curl"
+at = [26.5, 1]
+size = [16, 46]
+
+[[shape]]
+in = "mark"
+like = "curl"
+at = [41.5, 3]
+size = [16, 44]
+
+[[shape]]
+in = "mark"
+like = "curl"
+at = [56, 5]
+size = [15, 40]
+
+[[shape]]                  # the seams: the first finger from the curled ones, and each curled one from the next
+in = "mark"
+like = "seam"
+at = [18, 4]
+size = [3, 40]
+
+[[shape]]
+in = "mark"
+like = "seam"
+at = [34, 4]
+size = [3, 36]
+
+[[shape]]
+in = "mark"
+like = "seam"
+at = [49, 6]
+size = [3, 32]
+
+[[shape]]                  # the thumb's crease, where it folds from the palm
+in = "mark"
+like = "seam"
+tilt = 42
+at = [-26, 44]
+size = [3, 30]
 
 [[shape]]                  # the lamp on the cuff, lit
 id = "lamp"

@@ -1,4 +1,4 @@
-about = "a folder in the Default manner: a steel tab and back, and an amber front that folds down at its foot"
+about = "a folder in the Default manner: a steel tab and back as one piece, and an amber front that folds down at its foot"
 category = "things"
 label = "folder"
 height = 240
@@ -40,8 +40,8 @@ flap = { at = 0, dur = 0.4, by = [0, -10] }
 id = "tab"
 like = "tile"
 color = "steel"
-at = [-60, -60]
-size = [114, 54]
+at = [-57, -55]
+size = [120, 60]
 
 [[shape]]                  # its corner, cut on the diagonal
 id = "tab-cut"
@@ -49,8 +49,8 @@ like = "cut"
 box = [54, 54]
 d = "M 0 0 L 54 54 H 0 Z"
 color = "steel"
-at = [30, -60]
-size = [54, 54]
+at = [24, -55]
+size = [54, 60]
 
 [[shape]]                  # the back, hidden behind the front at rest
 id = "back"
@@ -67,7 +67,7 @@ color = "amber"
 at = [0, 30]
 size = [234, 114]
 
-[form.small]               # the tab one piece, the gap 12
+[form.small]               # the tab one piece with the back
 height = 240
 under = 80
 
@@ -75,8 +75,8 @@ under = 80
 like = "tile"
 radius = 16
 color = "steel"
-at = [-63, -63]
-size = [108, 48]
+at = [-63, -55]
+size = [108, 64]
 
 [[form.small.shape]]
 like = "tile"
@@ -85,7 +85,7 @@ color = "amber"
 at = [0, 45]
 size = [234, 144]
 
-[form.mark]                # the tab and the front, the gap 20
+[form.mark]                # the tab and the front, touching
 height = 240
 under = 32
 
@@ -93,8 +93,8 @@ under = 32
 like = "tile"
 radius = 20
 color = "steel"
-at = [-67, -90]
-size = [100, 40]
+at = [-67, -78]
+size = [100, 64]
 
 [[form.mark.shape]]
 like = "tile"

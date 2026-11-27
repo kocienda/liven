@@ -1,4 +1,4 @@
-about = "a tablet in the Tooled manner: lying wide and seen from the front, a bare case round a cobalt glass with a cream glint struck across its corner, and a coal dot for its camera in the side of the case"
+about = "a tablet in the Tooled manner: lying wide and seen from the front, a bare case round a cobalt glass showing its home screen, three rows of four small app tiles, most cream and three painted sun, barn and leaf, and a coal dot for its camera in the side of the case"
 category = "tech"
 label = "tablet"
 height = 240               # its own px that stand for the 240 px box every cast shares
@@ -6,7 +6,7 @@ drawn = 240                # the height a use is drawn at when it gives no size
 lines = "scale"            # its lines follow the size it is drawn at
 
 [params]
-stand_in = 1               # the glint struck on the glass; a scene that fills `screen` sets 0
+stand_in = 1               # the home screen's tiles on the glass; a scene that fills `screen` sets 0
 
 [template.cut]             # an outline or a part: `color` paints it, "hide" leaves it bare
 kind = "path"
@@ -16,14 +16,12 @@ stroke_width = "line"
 at = [0, 0]
 size = [240, 240]
 
-[template.glint]           # the glass's glint: two struck cream lines on the slant, the second shorter
-kind = "path"
-box = [60, 60]
-d = "M 0 40 L 40 0 M 12 52 L 34 30"
-fill = false
-cap = "round"
-stroke = "cream"
-stroke_width = "line"
+[template.app]             # an app's tile on the home screen
+kind = "rect"
+radius = 7
+color = "cream"
+stroke = "line"
+stroke_width = "detail"
 
 # ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
 
@@ -70,12 +68,55 @@ color = "coal"
 at = [-100, 0]
 size = 5
 
-[[shape]]                  # the stand-in: the glint at the glass's upper left
+# ---- the stand-in: the home screen, three rows of four tiles, three of them painted
+
+[[shape]]
 in = "content"
-like = "glint"
+like = "app"
 opacity = "$stand_in"
-at = [-62, -32]
-size = [40, 40]
+each = 4
+at = ["= -63 + i * 42", -38]
+size = [28, 28]
+
+[[shape]]
+in = "content"
+like = "app"
+opacity = "$stand_in"
+each = 4
+at = ["= -63 + i * 42", 0]
+size = [28, 28]
+
+[[shape]]
+in = "content"
+like = "app"
+opacity = "$stand_in"
+each = 4
+at = ["= -63 + i * 42", 38]
+size = [28, 28]
+
+[[shape]]
+in = "content"
+like = "app"
+opacity = "$stand_in"
+color = "sun"
+at = [-21, -38]
+size = [28, 28]
+
+[[shape]]
+in = "content"
+like = "app"
+opacity = "$stand_in"
+color = "barn"
+at = [63, 0]
+size = [28, 28]
+
+[[shape]]
+in = "content"
+like = "app"
+opacity = "$stand_in"
+color = "leaf"
+at = [-63, 38]
+size = [28, 28]
 
 [template.small-cut]       # the small form's outline or part, in its 48 px box
 kind = "path"
@@ -93,7 +134,7 @@ stroke_width = "line"
 at = [0, 0]
 size = [24, 24]
 
-[form.small]               # for a use under 80 px: the case, its glass and the glint
+[form.small]               # for a use under 80 px: the case, its glass and two rows of three tiles
 height = 48
 under = 80
 
@@ -110,11 +151,29 @@ color = "cobalt"
 stroke_width = "detail"
 
 [[form.small.shape]]
-like = "glint"
-at = [-11, -5]
-size = [9, 9]
+kind = "rect"
+radius = 1.5
+color = "cream"
+each = 3
+at = ["= -10 + i * 10", -4.5]
+size = [6, 6]
 
-[form.mark]                # for a use under 32 px: a wide painted glass in its case, a stroke for the glint
+[[form.small.shape]]
+kind = "rect"
+radius = 1.5
+color = "cream"
+each = 3
+at = ["= -10 + i * 10", 4.5]
+size = [6, 6]
+
+[[form.small.shape]]
+kind = "rect"
+radius = 1.5
+color = "sun"
+at = [0, -4.5]
+size = [6, 6]
+
+[form.mark]                # for a use under 32 px: a wide painted glass in its case and three tiles as dots
 height = 24
 under = 32
 
@@ -125,12 +184,9 @@ color = "cobalt"
 edge = true
 
 [[form.mark.shape]]
-kind = "path"
-box = [10, 10]
-d = "M 0 10 L 10 0"
-fill = false
-cap = "round"
-stroke = "cream"
-stroke_width = 1
-at = [-6.5, -3]
-size = [4, 4]
+kind = "rect"
+radius = 1
+color = "cream"
+each = 3
+at = ["= -5.5 + i * 5.5", 0]
+size = [3.5, 3.5]

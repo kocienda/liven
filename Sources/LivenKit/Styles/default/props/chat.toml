@@ -1,4 +1,4 @@
-about = "a chat bubble in the Default manner: a blue bubble with its tail cut on the grid in the darker blue, and three paper dots"
+about = "a chat bubble in the Default manner: a blue bubble with its tail cut on the grid, one blue piece with it, and three paper dots"
 category = "tech"
 label = "chat"
 height = 240
@@ -61,7 +61,7 @@ dot-1 = { at = 0, dur = 0.4, by = [0, -18] }
 dot-2 = { at = 0.2, dur = 0.4, by = [0, -18] }
 dot-3 = { at = 0.4, dur = 0.4, by = [0, -18] }
 
-# ---- the bubble, its tail a gap below it
+# ---- the bubble and its tail, one piece: the tail runs up under the bubble with no ground between
 
 [[shape]]
 id = "bubble"
@@ -77,8 +77,8 @@ in = "board"
 like = "cut"
 box = [54, 54]
 d = "M 0 0 H 54 L 0 54 Z"
-color = "blue-dark"
-at = [-30, 90]
+color = "blue"
+at = [-30, 80]
 size = [54, 54]
 
 # ---- the dots
@@ -104,7 +104,7 @@ opacity = "$stand_in"
 at = [60, -30]
 size = 30
 
-[form.small]               # bigger dots, the tail a gap of 12 below
+[form.small]               # bigger dots, the tail joined to the bubble
 height = 240
 under = 80
 
@@ -119,8 +119,8 @@ size = [234, 174]
 like = "cut"
 box = [54, 54]
 d = "M 0 0 H 54 L 0 54 Z"
-color = "blue-dark"
-at = [-30, 96]
+color = "blue"
+at = [-30, 80]
 size = [54, 54]
 
 [[form.small.shape]]
@@ -145,5 +145,5 @@ like = "cut"
 box = [64, 64]
 d = "M 0 0 H 64 L 0 64 Z"
 color = "blue"
-at = [-30, 109]
+at = [-30, 84]
 size = [64, 64]

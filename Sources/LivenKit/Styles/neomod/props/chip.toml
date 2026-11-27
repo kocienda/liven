@@ -1,6 +1,8 @@
-# A chip in the neomod manner: a navy package cut on a tilt with three brass pins a side, and at its middle a green
-# lamp in a black bezel, lit, that says it is running. Pose `lit` is the chip at work, its lamp at full with its light.
-about = "a chip in the Neomod manner: a navy package cut on a tilt with three brass pins a side and a green lamp lit in a black bezel at its middle"
+# A chip in the neomod manner: a navy package cut on a tilt with four brass pins on each of its four sides, four brass
+# traces, one in from each side with one square bend to a small pad, and at its middle a
+# green lamp in a black bezel, lit, that says it is running. Pose `lit` is the chip at work, its lamp at full with its
+# light.
+about = "a chip in the Neomod manner: a navy package cut on a tilt with four brass pins on each side, four brass traces, one in from each side with a square bend to a small pad, and a green lamp lit in a black bezel at its middle"
 category = "tech"
 label = "chip"
 height = 240
@@ -20,6 +22,28 @@ color = "brass"
 
 [template.round]
 kind = "disc"
+
+[template.traces]          # the traces on the package, in the prop's own space: in from the pins, square bends, to pads
+kind = "path"
+box = [240, 240]
+fill = false
+stroke = "brass"
+stroke_width = 3
+cap = "round"
+join = "round"
+shadow = false
+at = [0, 0]
+size = [240, 240]
+d = "M 50 108 H 76 V 88 M 132 50 V 76 H 152 M 190 132 H 164 V 152 M 108 190 V 164 H 88"
+
+[template.pads]            # a pad at each trace's inner end
+kind = "path"
+box = [240, 240]
+color = "brass"
+shadow = false
+at = [0, 0]
+size = [240, 240]
+d = "M 76 84 A 4 4 0 1 0 76 92 A 4 4 0 1 0 76 84 Z M 152 72 A 4 4 0 1 0 152 80 A 4 4 0 1 0 152 72 Z M 164 148 A 4 4 0 1 0 164 156 A 4 4 0 1 0 164 148 Z M 88 160 A 4 4 0 1 0 88 168 A 4 4 0 1 0 88 160 Z"
 
 [template.lamp]
 kind = "disc"
@@ -49,19 +73,37 @@ mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
 
 # ---- the shapes
 
-[[shape]]                  # the pins, three a side, under the package's edge
+[[shape]]                  # the pins, four a side on all four sides, under the package's edge
 in = "board"
 like = "pin"
-each = 3
-at = [-84, "= -46 + i * 46"]
-size = [44, 20]
+each = 4
+radius = 3
+at = [-86, "= -36 + i * 24"]
+size = [40, 13]
 
 [[shape]]
 in = "board"
 like = "pin"
-each = 3
-at = [84, "= -46 + i * 46"]
-size = [44, 20]
+each = 4
+radius = 3
+at = [86, "= -36 + i * 24"]
+size = [40, 13]
+
+[[shape]]
+in = "board"
+like = "pin"
+each = 4
+radius = 3
+at = ["= -36 + i * 24", -86]
+size = [13, 40]
+
+[[shape]]
+in = "board"
+like = "pin"
+each = 4
+radius = 3
+at = ["= -36 + i * 24", 86]
+size = [13, 40]
 
 [[shape]]
 id = "package"
@@ -69,6 +111,14 @@ in = "board"
 like = "package"
 at = [0, 0]
 size = [150, 150]
+
+[[shape]]                  # the traces and their pads
+in = "board"
+like = "traces"
+
+[[shape]]
+in = "board"
+like = "pads"
 
 [[shape]]                  # the bezel, its light, the lamp
 in = "mark"
@@ -94,23 +144,37 @@ like = "lamp"
 at = [0, 2]
 size = 44
 
-[form.small]               # the package, two heavier pins a side and a larger lamp
+[form.small]               # the package, three heavier pins on each of its four sides and a larger lamp, no traces
 height = 240
 under = 80
 
 [[form.small.shape]]
 like = "pin"
-each = 2
+each = 3
 shadow = false
-at = [-84, "= -30 + i * 60"]
-size = [44, 30]
+at = [-86, "= -44 + i * 44"]
+size = [44, 24]
 
 [[form.small.shape]]
 like = "pin"
-each = 2
+each = 3
 shadow = false
-at = [84, "= -30 + i * 60"]
-size = [44, 30]
+at = [86, "= -44 + i * 44"]
+size = [44, 24]
+
+[[form.small.shape]]
+like = "pin"
+each = 3
+shadow = false
+at = ["= -44 + i * 44", -86]
+size = [24, 44]
+
+[[form.small.shape]]
+like = "pin"
+each = 3
+shadow = false
+at = ["= -44 + i * 44", 86]
+size = [24, 44]
 
 [[form.small.shape]]
 like = "package"
@@ -130,7 +194,7 @@ like = "lamp"
 at = [0, 2]
 size = 70
 
-[form.mark]                # the package and its lamp, as large as it goes, one pin a side
+[form.mark]                # the package and its lamp, as large as it goes, one pin on each of its four sides
 height = 240
 under = 32
 
@@ -145,6 +209,18 @@ like = "pin"
 shadow = false
 at = [88, 0]
 size = [52, 44]
+
+[[form.mark.shape]]
+like = "pin"
+shadow = false
+at = [0, -88]
+size = [44, 52]
+
+[[form.mark.shape]]
+like = "pin"
+shadow = false
+at = [0, 88]
+size = [44, 52]
 
 [[form.mark.shape]]
 like = "package"

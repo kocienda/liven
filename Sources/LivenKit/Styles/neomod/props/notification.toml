@@ -1,13 +1,14 @@
-# A notification in the neomod manner: a putty banner cut on a tilt, a lamp tile at its left lit in turquoise in a
-# black bezel, and two lines of text beside it, a navy title over a steel line, set to the banner's tilt.
-about = "a notification in the Neomod manner: a putty banner cut on a tilt with a turquoise tile lit in a black bezel at its left, a navy title and a steel line beside it"
+# A notification in the neomod manner: a putty banner cut on a tilt, from an app: at its left the app's navy tile with
+# its glyph of three solids, the round lit in turquoise, and a red badge with its count on the tile's corner; beside
+# it a bold navy title over a steel line, set to the banner's tilt, and a short steel stub for the time at its top right.
+about = "a notification in the Neomod manner: a putty banner cut on a tilt with an app's navy tile at its left, three solids on it with the round lit turquoise and a red badge with its count on its corner, a bold navy title over a steel line and a short stub for the time at its top right"
 category = "tech"
 label = "notification"
 height = 240
 lines = "scale"
 
 [params]
-stand_in = 1               # the two lines of text; a scene that fills `face` sets 0
+stand_in = 1               # the two lines of text and the time; a scene that fills `face` sets 0
 
 [template.banner]
 kind = "path"
@@ -16,15 +17,15 @@ d = "M 6 10 L 236 0 L 230 110 L 0 116 Z"
 radius = 16
 color = "plate"
 
-[template.bezel]
+[template.tile]            # the app's tile
 kind = "rect"
-radius = 16
-color = "black"
+radius = 18
+tilt = -2.5
+color = "hood"
 shadow = false
 
-[template.lamp]            # the lit part
-kind = "rect"
-radius = 11
+[template.lamp]            # the lit part: the round of the glyph
+kind = "disc"
 color = "turquoise"
 shadow = false
 
@@ -69,28 +70,79 @@ like = "banner"
 at = [0, 0]
 size = [236, 116]
 
-[[shape]]
-id = "bezel"
-in = "mark"
-like = "bezel"
-at = [-72, 2]
-size = [66, 66]
+# ---- the app's tile, its glyph of three solids and its badge
 
 [[shape]]
 id = "tile"
 in = "mark"
-like = "lamp"
+like = "tile"
 at = [-72, 2]
-size = [48, 48]
+size = [72, 72]
+
+[[shape]]
+in = "mark"
+kind = "polygon"
+sides = 3
+radius = 3
+color = "yellow"
+shadow = false
+at = [-72, -10]
+size = [27, 23]
+
+[[shape]]                  # the round's glow
+in = "mark"
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#3fd0c255"], [1, "#3fd0c200"]], radial = true }
+at = [-83, 14]
+size = 32
+
+[[shape]]
+id = "round"
+in = "mark"
+like = "lamp"
+at = [-83, 14]
+size = 20
+
+[[shape]]
+in = "mark"
+kind = "rect"
+radius = 3
+tilt = -2.5
+color = "cream"
+shadow = false
+at = [-60, 14]
+size = [18, 18]
+
+[[shape]]
+id = "badge"
+in = "mark"
+kind = "disc"
+color = "red"
+at = [-39, -31]
+size = 30
+
+[[shape]]
+id = "badge-count"
+in = "mark"
+kind = "text"
+text = "1"
+color = "cream"
+shadow = false
+at = [-39, -30.5]
+size = 20
+
+# ---- the stand-in: a bold title over a lighter line, and the time
 
 [[shape]]
 id = "title"
 in = "content"
 like = "line"
+radius = 8
 opacity = "$stand_in"
 color = "hood"
-at = [18, -16]
-size = [96, 14]
+at = [14, -13]
+size = [84, 16]
 
 [[shape]]
 id = "body"
@@ -99,9 +151,19 @@ like = "line"
 opacity = "$stand_in"
 color = "steel"
 at = [36, 14]
-size = [132, 12]
+size = [128, 11]
 
-[form.small]               # the banner, the tile in its bezel and the two lines, heavier
+[[shape]]
+id = "time"
+in = "content"
+like = "line"
+radius = 4
+opacity = "$stand_in"
+color = "steel"
+at = [90, -36]
+size = [26, 8]
+
+[form.small]               # the banner, the tile with its lit round and badge, and the two lines, heavier
 height = 240
 under = 80
 
@@ -112,32 +174,38 @@ at = [0, 0]
 size = [236, 124]
 
 [[form.small.shape]]
-like = "bezel"
+like = "tile"
 radius = 20
-at = [-70, 2]
+at = [-68, 4]
 size = [80, 80]
 
 [[form.small.shape]]
 like = "lamp"
-radius = 14
-at = [-70, 2]
-size = [60, 60]
+at = [-68, 4]
+size = 40
+
+[[form.small.shape]]
+kind = "disc"
+color = "red"
+shadow = false
+at = [-32, -34]
+size = 40
 
 [[form.small.shape]]
 like = "line"
 radius = 11
 color = "hood"
-at = [30, -18]
-size = [104, 22]
+at = [36, -16]
+size = [92, 22]
 
 [[form.small.shape]]
 like = "line"
 radius = 11
 color = "steel"
-at = [40, 18]
-size = [124, 22]
+at = [44, 20]
+size = [116, 22]
 
-[form.mark]                # the banner, the lit tile and one line, as heavy as they go
+[form.mark]                # the banner, the tile with its lit round and one line, as heavy as they go
 height = 240
 under = 32
 
@@ -148,14 +216,19 @@ at = [0, 0]
 size = [240, 132]
 
 [[form.mark.shape]]
-like = "lamp"
-radius = 20
+like = "tile"
+radius = 22
 at = [-62, 2]
-size = [84, 84]
+size = [88, 88]
+
+[[form.mark.shape]]
+like = "lamp"
+at = [-62, 2]
+size = 46
 
 [[form.mark.shape]]
 like = "line"
 radius = 17
 color = "hood"
-at = [50, 0]
-size = [100, 34]
+at = [52, 0]
+size = [96, 34]

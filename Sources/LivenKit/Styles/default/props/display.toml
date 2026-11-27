@@ -80,6 +80,28 @@ opacity = "$stand_in"
 at = [0, -24]
 size = [208, 120]
 
+[[shape]]                  # the glint on the glass: two short parallel bands at its upper left, the second shorter
+in = "content"
+kind = "rect"
+radius = 5
+tilt = -45
+color = "#8aacee"
+shadow = false
+opacity = "$stand_in"
+at = [-76, -54]
+size = [48, 10]
+
+[[shape]]
+in = "content"
+kind = "rect"
+radius = 5
+tilt = -45
+color = "#8aacee"
+shadow = false
+opacity = "$stand_in"
+at = [-64, -41]
+size = [26, 10]
+
 [form.small]               # the case and its blue glass over the stand, the gap 12
 height = 240
 under = 80
@@ -97,6 +119,24 @@ radius = 12
 color = "blue"
 at = [0, -26]
 size = [204, 120]
+
+[[form.small.shape]]       # the glint, heavier
+kind = "rect"
+radius = 8
+tilt = -45
+color = "#8aacee"
+shadow = false
+at = [-70, -52]
+size = [56, 16]
+
+[[form.small.shape]]
+kind = "rect"
+radius = 8
+tilt = -45
+color = "#8aacee"
+shadow = false
+at = [-54, -34]
+size = [30, 16]
 
 [[form.small.shape]]
 like = "piece"

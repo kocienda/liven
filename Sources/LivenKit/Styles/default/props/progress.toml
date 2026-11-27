@@ -1,4 +1,4 @@
-about = "a progress bar in the Default manner: a steel track and a signal fill two fifths along it, a gap of track round the fill"
+about = "a progress bar in the Default manner: a thick steel track and a signal fill three fifths along it, a rim of track round the fill, the fill a barber pole of wide pale stripes at 45 degrees"
 category = "tech"
 label = "progress"
 height = 240
@@ -10,16 +10,16 @@ lines = "scale"            # no line to follow, but a rect's radius follows the 
 joint = [0, 0]
 
 [group.fill]               # the fill, jointed at the track's inner left end
-joint = [-98, 0]
+joint = [-96, 0]
 in = "board"
 
 # A pose sets the fill's own size along the track, never a scale, so its rounded end stays round as it grows.
 [pose.empty]               # the fill shrunk to nothing at the left end
 fill = { opacity = 0 }
-fill-bar = { at = [-98, 0], size = [0, 32] }
+fill-bar = { at = [-96, 0], size = [0, 50] }
 
 [pose.full]                # the fill the whole length of the track
-fill-bar = { at = [0, 0], size = [196, 32] }
+fill-bar = { at = [0, 0], size = [192, 50] }
 
 [gesture.pulse]            # the bar swells and comes back, about its middle
 board = { at = 0, dur = 0.5, scale = 1.06 }
@@ -34,58 +34,83 @@ board = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
 id = "track"
 in = "board"
 kind = "rect"
-radius = 22
+radius = 33
 color = "steel"
 shadow = false
 at = [0, 0]
-size = [208, 44]
+size = [208, 66]
 
-[[shape]]                  # two fifths along, at rest
+[[shape]]                  # three fifths along, at rest
 id = "fill-bar"
 in = "fill"
 kind = "rect"
-radius = 16
+radius = 25
 color = "signal"
 shadow = false
-at = [-58, 0]
-size = [80, 32]
+at = [-38.5, 0]
+size = [115, 50]
 
-[form.small]               # the track and its fill, two fifths along, heavier
+[[shape]]                  # the barber pole's stripes, wide and pale at 45°, ending where the fill ends
+id = "fill-stripes"
+in = "fill"
+kind = "path"
+shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+clip = "fill-bar"
+color = "paper"
+opacity = 0.6
+d = "M -44 146 L -28 146 L 24 94 L 8 94 Z M -12 146 L 4 146 L 56 94 L 40 94 Z M 20 146 L 36 146 L 88 94 L 72 94 Z M 52 146 L 68 146 L 120 94 L 104 94 Z M 84 146 L 100 146 L 152 94 L 136 94 Z M 116 146 L 132 146 L 184 94 L 168 94 Z M 148 146 L 164 146 L 216 94 L 200 94 Z M 180 146 L 196 146 L 248 94 L 232 94 Z"
+
+[form.small]               # the track and its fill, three fifths along, heavier
 height = 240
 under = 80
 
 [[form.small.shape]]
 kind = "rect"
-radius = 36
+radius = 50
 color = "steel"
 shadow = false
 at = [0, 0]
-size = [232, 72]
+size = [236, 100]
 
 [[form.small.shape]]
+id = "small-fill"
 kind = "rect"
-radius = 26
+radius = 38
 color = "signal"
 shadow = false
-at = [-62, 0]
-size = [88, 52]
+at = [-42.5, 0]
+size = [127, 76]
 
-[form.mark]                # the track and its fill, two fifths along, as heavy as they go
+[[form.small.shape]]       # the stripes, wider, ending where the fill ends
+kind = "path"
+shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+clip = "small-fill"
+color = "paper"
+opacity = 0.6
+d = "M -60 160 L -36 160 L 44 80 L 20 80 Z M -12 160 L 12 160 L 92 80 L 68 80 Z M 36 160 L 60 160 L 140 80 L 116 80 Z M 84 160 L 108 160 L 188 80 L 164 80 Z M 132 160 L 156 160 L 236 80 L 212 80 Z"
+
+[form.mark]                # the track and its fill, three fifths along, as heavy as they go
 height = 240
 under = 32
 
 [[form.mark.shape]]
 kind = "rect"
-radius = 44
+radius = 56
 color = "steel"
 shadow = false
 at = [0, 0]
-size = [236, 88]
+size = [236, 112]
 
 [[form.mark.shape]]
 kind = "rect"
-radius = 30
+radius = 44
 color = "signal"
 shadow = false
-at = [-60, 0]
-size = [88, 60]
+at = [-42, 0]
+size = [128, 88]

@@ -100,6 +100,28 @@ opacity = "$stand_in"
 at = [0, -56]
 size = [166, 96]
 
+[[shape]]                  # the glint on the glass: two short parallel bands at its upper left, the second shorter
+in = "content"
+kind = "rect"
+radius = 4
+tilt = -45
+color = "#8aacee"
+shadow = false
+opacity = "$stand_in"
+at = [-58, -80]
+size = [40, 8]
+
+[[shape]]
+in = "content"
+kind = "rect"
+radius = 4
+tilt = -45
+color = "#8aacee"
+shadow = false
+opacity = "$stand_in"
+at = [-48, -69]
+size = [22, 8]
+
 # ---- the keys: three rows of eleven, and a bottom row of four keys round the space bar
 
 [[shape]]                  # the keys at rest; the four struck keys leave their places to `struck`
@@ -151,6 +173,24 @@ radius = 10
 color = "blue"
 at = [0, -62]
 size = [174, 86]
+
+[[form.small.shape]]       # the glint, heavier
+kind = "rect"
+radius = 7
+tilt = -45
+color = "#8aacee"
+shadow = false
+at = [-60, -80]
+size = [46, 14]
+
+[[form.small.shape]]
+kind = "rect"
+radius = 7
+tilt = -45
+color = "#8aacee"
+shadow = false
+at = [-46, -64]
+size = [24, 14]
 
 [[form.small.shape]]
 like = "piece"

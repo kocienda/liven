@@ -1,4 +1,4 @@
-about = "a telephone handset in the Default manner: a blue receiver laid on a slant, its arched handle flaring into two cups as one piece, each cup's steel face with its graphite holes a gap under it, and a graphite coiled cord hanging from the mouth end"
+about = "a telephone handset in the Default manner: a blue receiver laid on a slant, its arched handle flaring into two plain cups as one piece, each cup's face a blue-dark lip under it, and a graphite cord curving away from the mouth end in one easy S"
 category = "tech"
 label = "handset"
 height = 240
@@ -15,23 +15,13 @@ at = [0, 0]
 size = [240, 240]
 tilt = -20
 
-[template.cord]            # the cord in a smaller form: a filled band with round ends
+[template.cord]            # the cord: a filled band with round ends, laid on the slant with the rest
 kind = "path"
 shadow = false
 box = [240, 240]
 color = "graphite"
 at = [0, 0]
 size = [240, 240]
-tilt = -20
-
-[template.coil]            # one turn of the coiled cord: a filled ring, laid on the slant with the rest
-kind = "path"
-shadow = false
-box = [24, 14]
-rule = "evenodd"
-d = "M 0 7 A 12 7 0 1 1 24 7 A 12 7 0 1 1 0 7 Z M 3.5 7 A 8.5 3.5 0 1 0 20.5 7 A 8.5 3.5 0 1 0 3.5 7 Z"
-color = "graphite"
-size = [24, 14]
 tilt = -20
 
 # ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
@@ -50,14 +40,27 @@ mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
 span = 0.9
 mark = [{ at = 0, dur = 0.9, tilt = 7, wave = "swing", count = 6 }, { at = 0, dur = 0.9, by = [0, -8] }]
 
-# ---- the cord, the receiver, the handset's one signal color, and the faces of its cups
+# ---- the cord, the cups' faces and the receiver, the handset's one signal color: one thing, its parts touching
 
-[[shape]]
+[[shape]]                  # the cord, out of the mouth cup's face and away in one easy S
 id = "cord"
 in = "mark"
-like = "coil"
-each = 6
-at = "= polar(76 - 5 * i, -20) + polar(74 + 9 * i, 70)"
+like = "cord"
+d = "M 184 158 C 186 184 150 190 152 214 C 154 232 184 236 198 238 A 5 5 0 0 0 199 228 C 186 226 163 224 162 213 C 161 198 197 190 194 158 Z"
+
+[[shape]]                  # the ear cup's face, a darker lip the cup stands on
+id = "face-ear"
+in = "mark"
+like = "cut"
+color = "blue-dark"
+d = "M 22 146 H 80 V 158 Q 80 162 76 162 H 26 Q 22 162 22 158 Z"
+
+[[shape]]                  # the mouth cup's face
+id = "face-mouth"
+in = "mark"
+like = "cut"
+color = "blue-dark"
+d = "M 160 146 H 218 V 158 Q 218 162 214 162 H 164 Q 160 162 160 158 Z"
 
 [[shape]]
 id = "receiver"
@@ -66,54 +69,19 @@ like = "cut"
 color = "blue"
 d = "M 20 146 L 32 112 C 36 100 44 94 56 92 Q 120 80 184 92 C 196 94 204 100 208 112 L 220 146 Q 222 154 214 154 H 166 Q 158 154 159 146 L 164 124 Q 120 114 76 124 L 81 146 Q 82 154 74 154 H 26 Q 18 154 20 146 Z"
 
-[[shape]]                  # the ear cup's face, a gap under it
-id = "face-ear"
-in = "mark"
-like = "cut"
-color = "steel"
-radius = 0
-d = "M 32 160 H 70 A 10 10 0 0 1 70 180 H 32 A 10 10 0 0 1 32 160 Z"
-
-[[shape]]                  # the mouth cup's face
-id = "face-mouth"
-in = "mark"
-like = "cut"
-color = "steel"
-radius = 0
-d = "M 170 160 H 208 A 10 10 0 0 1 208 180 H 170 A 10 10 0 0 1 170 160 Z"
-
-[[shape]]                  # the holes in each face
-in = "mark"
-like = "cut"
-color = "graphite"
-radius = 0
-d = "M 35.5 170 A 3.5 3.5 0 1 0 42.5 170 A 3.5 3.5 0 1 0 35.5 170 Z M 47.5 170 A 3.5 3.5 0 1 0 54.5 170 A 3.5 3.5 0 1 0 47.5 170 Z M 59.5 170 A 3.5 3.5 0 1 0 66.5 170 A 3.5 3.5 0 1 0 59.5 170 Z M 173.5 170 A 3.5 3.5 0 1 0 180.5 170 A 3.5 3.5 0 1 0 173.5 170 Z M 185.5 170 A 3.5 3.5 0 1 0 192.5 170 A 3.5 3.5 0 1 0 185.5 170 Z M 197.5 170 A 3.5 3.5 0 1 0 204.5 170 A 3.5 3.5 0 1 0 197.5 170 Z"
-
-[form.small]               # the receiver, its two faces and the cord as one band, the gap 12; the holes and the coils shed
+[form.small]               # the receiver and the cord as one band, heavier; the lips shed
 height = 240
 under = 80
 
 [[form.small.shape]]
 like = "cord"
-d = "M 182 195 C 187 212 172 222 163 231 A 8 8 0 0 0 177 240 C 186 230 205 216 198 193 A 8 8 0 0 0 182 195 Z"
+d = "M 180 150 C 184 184 146 190 148 214 C 150 236 184 240 200 240 A 7 7 0 0 0 201 226 C 188 225 163 224 162 213 C 161 198 198 188 194 150 Z"
 
 [[form.small.shape]]
 like = "cut"
 color = "blue"
 radius = 10
 d = "M 14 144 L 28 104 C 32 92 42 86 56 84 Q 120 72 184 84 C 198 86 208 92 212 104 L 226 144 Q 228 154 218 154 H 164 Q 154 154 155 144 L 160 126 Q 120 116 80 126 L 85 144 Q 86 154 76 154 H 22 Q 12 154 14 144 Z"
-
-[[form.small.shape]]
-like = "cut"
-color = "steel"
-radius = 0
-d = "M 30 166 H 70 A 12 12 0 0 1 70 190 H 30 A 12 12 0 0 1 30 166 Z"
-
-[[form.small.shape]]
-like = "cut"
-color = "steel"
-radius = 0
-d = "M 170 166 H 210 A 12 12 0 0 1 210 190 H 170 A 12 12 0 0 1 170 166 Z"
 
 [form.mark]                # the receiver alone, as large as it goes
 height = 240
