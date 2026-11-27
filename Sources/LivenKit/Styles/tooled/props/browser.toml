@@ -1,0 +1,213 @@
+about = "a browser in the Tooled manner: a bare frame with three barn buttons and a cream address field in its bar, over a cream page of a heading, a cobalt picture and bare bars"
+category = "tech"
+label = "browser"
+height = 240               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
+
+[params]
+stand_in = 1               # the page drawn on the pane; a scene that fills `screen` sets 0
+
+[template.cut]             # an outline or a part: `color` paints it, "hide" leaves it bare
+kind = "path"
+box = [240, 240]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [240, 240]
+
+[template.block]           # a block on the page: a heading, a picture or a bar, never a letter
+kind = "rect"
+radius = 3
+stroke = "line"
+stroke_width = "detail"
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
+
+[group.case]               # the frame, its bar, buttons and address field, and the pane
+joint = [0, 0]
+
+[group.bar]                # the loading line under the address field, bare and unseen at rest
+joint = [-44, -54]
+in = "case"
+
+[group.content]            # the stand-in: the page, hidden by `stand_in = 0`
+joint = [0, 0]
+in = "case"
+
+[slot.screen]              # what a scene puts in the pane; nothing shows past it
+at = [0, 17]
+size = [200, 130]
+in = "case"
+clip = "glass"
+after = "glass"
+
+[gesture.load]             # the loading line lights across, left to right, and fades
+span = 0.9
+load-line = { at = 0, dur = 0.6, color = "cobalt", stagger = 0.04 }
+
+# ---- the frame, bare, with the light edge, its buttons and the address field
+
+[[shape]]
+id = "body"
+in = "case"
+like = "cut"
+d = "M 20 28 H 220 Q 232 28 232 40 V 200 Q 232 212 220 212 H 20 Q 8 212 8 200 V 40 Q 8 28 20 28 Z"
+color = "hide"
+edge = true
+
+[[shape]]
+id = "buttons"
+in = "case"
+kind = "disc"
+each = 3
+color = "barn"
+stroke = "line"
+stroke_width = 3
+at = ["= -94 + i * 18", -70]
+size = 12
+
+[[shape]]
+id = "field"
+in = "case"
+like = "block"
+radius = 8
+color = "cream"
+at = [28, -70]
+size = [144, 20]
+
+[[shape]]                  # the loading line: eight bare pieces, each lit in turn by `load`
+id = "load-line"
+in = "bar"
+kind = "rect"
+radius = 0
+each = 8
+color = "hide"
+wobble = false
+at = ["= -35 + i * 18", -54]
+size = [19, 5]
+
+# ---- the pane, painted, and the page on it
+
+[[shape]]
+id = "glass"
+in = "case"
+like = "cut"
+radius = 3
+d = "M 20 72 H 220 V 202 H 20 Z"
+color = "cream"
+stroke_width = "detail"
+
+[[shape]]                  # a heading
+in = "content"
+like = "block"
+opacity = "$stand_in"
+color = "hide"
+at = [-36, -28]
+size = [100, 14]
+
+[[shape]]                  # a picture
+in = "content"
+like = "block"
+opacity = "$stand_in"
+color = "cobalt"
+at = [0, 15]
+size = [172, 50]
+
+[[shape]]                  # and the text under it
+in = "content"
+like = "block"
+opacity = "$stand_in"
+color = "hide"
+at = [-20, 54]
+size = [132, 8]
+
+[[shape]]
+in = "content"
+like = "block"
+opacity = "$stand_in"
+color = "hide"
+at = [-40, 69]
+size = [92, 8]
+
+[template.small-cut]       # the small form's outline or part, in its 48 px box
+kind = "path"
+box = [48, 48]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [48, 48]
+
+[template.mark-cut]        # the mark form's, in its 24 px box
+kind = "path"
+box = [24, 24]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [24, 24]
+
+[form.small]               # for a use under 80 px: the frame, the address field, the pane, a heading and the picture
+height = 48
+under = 80
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 5 5 H 43 Q 46 5 46 8 V 39 Q 46 42 43 42 H 5 Q 2 42 2 39 V 8 Q 2 5 5 5 Z"
+color = "hide"
+edge = true
+
+[[form.small.shape]]
+like = "block"
+radius = 2
+color = "cream"
+at = [2, -13.5]
+size = [32, 5]
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 5 15 H 43 V 39.5 H 5 Z"
+color = "cream"
+stroke_width = "detail"
+
+[[form.small.shape]]
+like = "block"
+radius = 1
+color = "hide"
+at = [-8, -4.5]
+size = [20, 3]
+
+[[form.small.shape]]
+like = "block"
+radius = 1
+color = "cobalt"
+at = [0, 5]
+size = [32, 10]
+
+[form.mark]                # for a use under 32 px: the frame, the address field and the pane with a picture
+height = 24
+under = 32
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 3 3 H 21 Q 23 3 23 5 V 19 Q 23 21 21 21 H 3 Q 1 21 1 19 V 5 Q 1 3 3 3 Z"
+color = "hide"
+edge = true
+
+[[form.mark.shape]]
+kind = "rect"
+radius = 1.5
+color = "cream"
+at = [1.5, -6]
+size = [15, 3]
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 3 9 H 21 V 19 H 3 Z"
+color = "cream"
+stroke_width = "detail"
+
+[[form.mark.shape]]
+kind = "rect"
+color = "cobalt"
+at = [0, 2]
+size = [12, 4]

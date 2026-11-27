@@ -1,0 +1,192 @@
+# A browser in the neomod manner: a putty case cut on a tilt, its top a bar of three black buttons and a cream address
+# field, over a navy pane whose page, a heading, a picture and its text, is lit in turquoise. The page is the stand-in a
+# scene's own pane replaces.
+about = "a browser in the Neomod manner: a putty case cut on a tilt with three black buttons and a cream address field in its bar, over a navy pane whose page is lit in turquoise"
+category = "tech"
+label = "browser"
+height = 240
+lines = "scale"
+
+[params]
+stand_in = 1               # the page on the pane; a scene that fills `screen` sets 0
+
+[template.case]            # the case, in every form
+kind = "path"
+box = [240, 220]
+d = "M 6 14 L 234 0 L 228 220 L 12 212 Z"
+radius = 14
+color = "plate"
+
+[template.glass]           # the pane
+kind = "path"
+box = [200, 150]
+d = "M 4 8 L 200 0 L 196 150 L 0 144 Z"
+radius = 10
+color = "hood"
+shadow = false
+
+[template.field]           # the address field
+kind = "rect"
+radius = 9
+color = "cream"
+shadow = false
+
+[template.block]           # a block of the page, lit
+kind = "rect"
+radius = 5
+color = "turquoise"
+shadow = false
+
+# ---- the rig, in the prop's own space, the case's center at the origin
+
+[group.case]               # the case, its buttons and address field, and its pane
+joint = [0, 0]
+
+[group.bar]                # the loading line under the address field, putty and unseen at rest
+joint = [-28, -58]
+in = "case"
+
+[group.content]            # the stand-in: the page on the pane, hidden by `stand_in = 0`
+joint = [0, 0]
+in = "case"
+
+[slot.screen]              # what a scene puts in the pane; nothing shows past the glass
+at = [0, 26]
+size = [194, 140]
+in = "case"
+clip = "glass"
+after = "glass"
+
+[gesture.load]             # the loading line lights across, left to right, and fades
+span = 0.9
+load-line = { at = 0, dur = 0.6, color = "turquoise", stagger = 0.04 }
+
+# ---- the shapes
+
+[[shape]]
+id = "body"
+in = "case"
+like = "case"
+at = [0, 0]
+size = [228, 210]
+
+[[shape]]                  # the buttons in its bar
+id = "buttons"
+in = "case"
+kind = "disc"
+each = 3
+color = "black"
+shadow = false
+at = ["= -86 + i * 20", "= -76 - i * 1.3"]
+size = 13
+
+[[shape]]
+id = "field"
+in = "case"
+like = "field"
+at = [34, -78]
+size = [124, 20]
+
+[[shape]]                  # the loading line: eight putty pieces, each lit in turn by `load`
+id = "load-line"
+in = "bar"
+kind = "rect"
+radius = 0
+each = 8
+color = "plate"
+shadow = false
+at = ["= -20.25 + i * 15.5", -58]
+size = [16.5, 5]
+
+[[shape]]
+id = "glass"
+in = "case"
+like = "glass"
+at = [0, 26]
+size = [194, 140]
+
+[[shape]]                  # a heading
+id = "heading"
+in = "content"
+like = "block"
+opacity = "$stand_in"
+at = [-36, -20]
+size = [100, 12]
+
+[[shape]]                  # a picture
+id = "picture"
+in = "content"
+like = "block"
+opacity = "$stand_in"
+at = [0, 18]
+size = [160, 44]
+
+[[shape]]                  # and the text under it
+id = "text-1"
+in = "content"
+like = "block"
+opacity = "$stand_in"
+at = [-20, 54]
+size = [120, 8]
+
+[[shape]]
+id = "text-2"
+in = "content"
+like = "block"
+opacity = "$stand_in"
+at = [-38, 68]
+size = [84, 8]
+
+[form.small]               # the case, its address field, the pane and a larger picture
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "case"
+shadow = false
+at = [0, 0]
+size = [228, 210]
+
+[[form.small.shape]]
+like = "field"
+radius = 12
+at = [30, -76]
+size = [124, 24]
+
+[[form.small.shape]]
+like = "glass"
+at = [0, 26]
+size = [194, 140]
+
+[[form.small.shape]]
+like = "block"
+radius = 9
+at = [0, 30]
+size = [150, 70]
+
+[form.mark]                # the case, its address field, the pane and the picture, as heavy as they go
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "case"
+shadow = false
+at = [0, 0]
+size = [236, 216]
+
+[[form.mark.shape]]
+like = "field"
+radius = 15
+at = [24, -74]
+size = [150, 30]
+
+[[form.mark.shape]]
+like = "glass"
+at = [0, 30]
+size = [196, 136]
+
+[[form.mark.shape]]
+like = "block"
+radius = 14
+at = [0, 34]
+size = [120, 72]

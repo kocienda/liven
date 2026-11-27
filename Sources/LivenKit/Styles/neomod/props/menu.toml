@@ -1,0 +1,173 @@
+# A menu in the neomod manner: a putty panel cut on a slight tilt, five rows of navy writing on it and the pick lit in
+# turquoise on the second, the whole panel's tilt carried by every row and by the pick's step down.
+about = "a menu in the Neomod manner: a putty panel on a slight tilt with five rows of navy writing and the pick lit turquoise on the second"
+category = "tech"
+label = "menu"
+height = 240
+lines = "scale"
+
+[template.bar]             # a line of writing: a pill on the panel's tilt, never a letter
+kind = "rect"
+radius = 7
+tilt = -2
+color = "hood"
+shadow = false
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin, the panel standing in it
+
+[group.board]              # the panel, its rows and the pick
+joint = [0, 0]
+
+[group.pick]               # the pick, about its own middle, on the second row; it carries that row's writing
+joint = [-1.4, -40]
+in = "board"
+
+[gesture.pulse]            # the menu swells and comes back, about its middle
+board = { at = 0, dur = 0.5, scale = 1.06 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+board = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.choose]           # the pick steps down a row along the tilt and back, and flashes as it lands
+span = 1.0
+pick = { at = 0, dur = 1.0, by = [1.4, 40] }
+pick-bar = { at = 0.35, dur = 0.3, color = "cream" }
+
+# ---- the panel
+
+[[shape]]
+id = "panel"
+in = "board"
+kind = "rect"
+radius = 24
+tilt = -2
+color = "plate"
+at = [0, 0]
+size = [168, 216]
+
+# ---- the rows, each turned about the panel's middle with it
+
+[[shape]]
+in = "board"
+like = "bar"
+at = [-20.8, -79.3]
+size = [84, 14]
+
+[[shape]]
+in = "board"
+like = "bar"
+at = [-11.4, -39.6]
+size = [100, 14]
+
+[[shape]]
+in = "board"
+like = "bar"
+at = [-10, 0.35]
+size = [100, 14]
+
+[[shape]]
+in = "board"
+like = "bar"
+at = [-26.6, 40.9]
+size = [64, 14]
+
+[[shape]]
+in = "board"
+like = "bar"
+at = [-11.2, 80.4]
+size = [92, 14]
+
+# ---- the pick, lit, its writing navy on it
+
+[[shape]]
+id = "pick-bar"
+in = "pick"
+kind = "rect"
+radius = 12
+tilt = -2
+color = "turquoise"
+shadow = false
+at = [-1.4, -40]
+size = [148, 34]
+
+[[shape]]
+id = "pick-text"
+in = "pick"
+like = "bar"
+at = [-11.4, -39.6]
+size = [100, 14]
+
+[form.small]               # the panel, three rows and the pick on the middle one, heavier
+height = 240
+under = 80
+
+[[form.small.shape]]
+kind = "rect"
+radius = 30
+tilt = -2
+color = "plate"
+shadow = false
+at = [0, 0]
+size = [184, 232]
+
+[[form.small.shape]]
+like = "bar"
+radius = 12
+at = [-18.5, -71.4]
+size = [104, 24]
+
+[[form.small.shape]]
+like = "bar"
+radius = 12
+at = [-23.5, 72.9]
+size = [84, 24]
+
+[[form.small.shape]]
+kind = "rect"
+radius = 18
+tilt = -2
+color = "turquoise"
+shadow = false
+at = [0, 0]
+size = [160, 56]
+
+[[form.small.shape]]
+like = "bar"
+radius = 12
+at = [-8, 0.28]
+size = [120, 24]
+
+[form.mark]                # the panel, a row either side and the pick between, as heavy as they go
+height = 240
+under = 32
+
+[[form.mark.shape]]
+kind = "rect"
+radius = 34
+tilt = -2
+color = "plate"
+shadow = false
+at = [0, 0]
+size = [188, 236]
+
+[[form.mark.shape]]
+like = "bar"
+radius = 16
+at = [-16.7, -77.5]
+size = [116, 32]
+
+[[form.mark.shape]]
+like = "bar"
+radius = 16
+at = [-21.3, 78.8]
+size = [96, 32]
+
+[[form.mark.shape]]
+kind = "rect"
+radius = 22
+tilt = -2
+color = "turquoise"
+shadow = false
+at = [0, 0]
+size = [164, 68]

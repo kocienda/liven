@@ -1,0 +1,112 @@
+about = "a push button in the Tooled manner: a bare button with the light edge and its label cut into it as a struck line"
+category = "tech"
+label = "button"
+height = 240               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
+
+[params]
+stand_in = 1               # the label's line; a scene that fills `face` sets 0
+
+[template.cut]             # an outline or a part: `color` paints it, "hide" leaves it bare
+kind = "path"
+box = [240, 240]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [240, 240]
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin, the button across its middle
+
+[group.board]              # the button and its label
+joint = [0, 0]
+
+[group.content]            # the stand-in: the label's line, hidden by `stand_in = 0`
+joint = [0, 0]
+in = "board"
+
+[slot.face]                # the button's label, which a scene writes: over the button
+at = [0, 0]
+size = [176, 64]
+in = "board"
+after = "cap"
+
+[gesture.pulse]            # the button swells and comes back, about its middle
+board = { at = 0, dur = 0.5, scale = 1.06 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+board = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.press]            # the button sinks under a finger, onto its light edge, and comes back
+span = 0.4
+board = { at = 0, dur = 0.4, by = [3, 4], scale = 0.97 }
+
+# ---- the button, bare, with the light edge
+
+[[shape]]
+id = "cap"
+in = "board"
+like = "cut"
+d = "M 42 78 H 198 Q 220 78 220 100 V 140 Q 220 162 198 162 H 42 Q 20 162 20 140 V 100 Q 20 78 42 78 Z"
+color = "hide"
+edge = true
+
+[[shape]]                  # its label, struck at the line's width, never a letter
+id = "label"
+in = "content"
+like = "cut"
+opacity = "$stand_in"
+fill = false
+cap = "round"
+d = "M 80 120 H 160"
+
+[template.small-cut]       # the small form's outline or part, in its 48 px box
+kind = "path"
+box = [48, 48]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [48, 48]
+
+[template.mark-cut]        # the mark form's, in its 24 px box
+kind = "path"
+box = [24, 24]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [24, 24]
+
+[form.small]               # for a use under 80 px: the button and its label
+height = 48
+under = 80
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 9 14 H 39 Q 44 14 44 19 V 29 Q 44 34 39 34 H 9 Q 4 34 4 29 V 19 Q 4 14 9 14 Z"
+color = "hide"
+edge = true
+
+[[form.small.shape]]
+like = "small-cut"
+fill = false
+cap = "round"
+stroke_width = "detail"
+d = "M 16 24 H 32"
+
+[form.mark]                # for a use under 32 px: the button and its label
+height = 24
+under = 32
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 5 7 H 19 Q 22 7 22 10 V 14 Q 22 17 19 17 H 5 Q 2 17 2 14 V 10 Q 2 7 5 7 Z"
+color = "hide"
+edge = true
+
+[[form.mark.shape]]
+like = "mark-cut"
+fill = false
+cap = "round"
+stroke_width = "detail"
+d = "M 8 12 H 16"

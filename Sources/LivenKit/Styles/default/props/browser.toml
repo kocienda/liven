@@ -1,0 +1,193 @@
+about = "a browser in the Default manner: a steel title bar with three paper buttons and a paper address field, over a paper page of a heading, a blue picture and steel bars"
+category = "tech"
+label = "browser"
+height = 240
+lines = "scale"            # no line to follow, but a rect's radius follows the scale only with this
+
+[params]
+stand_in = 1               # the page drawn on the pane; a scene that fills `screen` sets 0
+
+[template.tile]
+kind = "rect"
+radius = 12
+shadow = false
+
+[template.block]           # a block on the page: a heading, a picture or a bar, never a letter
+kind = "rect"
+radius = 7
+shadow = false
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
+
+[group.case]               # the title bar, its buttons and address field, and the pane
+joint = [0, 0]
+
+[group.bar]                # the loading line under the address field, steel and unseen at rest
+joint = [-42, -75]
+in = "case"
+
+[group.content]            # the stand-in: the page, hidden by `stand_in = 0`
+joint = [0, 0]
+in = "case"
+
+[slot.screen]              # what a scene puts in the pane; nothing shows past it
+at = [0, 27]
+size = [228, 174]
+in = "case"
+clip = "glass"
+after = "glass"
+
+[gesture.load]             # the loading line lights across, left to right, and fades
+span = 0.9
+load-line = { at = 0, dur = 0.6, color = "signal", stagger = 0.04 }
+
+# ---- the window
+
+[[shape]]                  # the title bar
+id = "title"
+in = "case"
+like = "tile"
+color = "steel"
+at = [0, -90]
+size = [228, 48]
+
+[[shape]]                  # its buttons
+id = "buttons"
+in = "case"
+kind = "disc"
+each = 3
+color = "paper"
+shadow = false
+at = ["= -94 + i * 20", -94]
+size = 12
+
+[[shape]]                  # the address field
+id = "field"
+in = "case"
+like = "tile"
+color = "paper"
+at = [30, -94]
+size = [144, 22]
+
+[[shape]]                  # the loading line: eight steel pieces, each lit in turn by `load`
+id = "load-line"
+in = "bar"
+kind = "rect"
+radius = 0
+each = 8
+color = "steel"
+shadow = false
+at = ["= -33 + i * 18", -75]
+size = [19, 6]
+
+[[shape]]                  # the pane
+id = "glass"
+in = "case"
+like = "tile"
+color = "paper"
+at = [0, 27]
+size = [228, 174]
+
+# ---- the page on it: a heading, a picture and the text under it
+
+[[shape]]
+in = "content"
+like = "block"
+opacity = "$stand_in"
+color = "steel"
+at = [-30, -36]
+size = [120, 16]
+
+[[shape]]
+in = "content"
+like = "block"
+opacity = "$stand_in"
+color = "signal"
+at = [0, 12]
+size = [180, 56]
+
+[[shape]]
+in = "content"
+like = "block"
+opacity = "$stand_in"
+color = "steel"
+at = [-24, 62]
+size = [132, 12]
+
+[[shape]]
+in = "content"
+like = "block"
+opacity = "$stand_in"
+color = "steel"
+at = [-44, 82]
+size = [92, 12]
+
+[form.small]               # the title bar and its address field, the pane, a heading and the picture, the gap 12
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "tile"
+radius = 16
+color = "steel"
+at = [0, -93]
+size = [234, 48]
+
+[[form.small.shape]]
+like = "tile"
+color = "paper"
+at = [24, -93]
+size = [150, 24]
+
+[[form.small.shape]]
+like = "tile"
+radius = 16
+color = "paper"
+at = [0, 33]
+size = [234, 180]
+
+[[form.small.shape]]
+like = "block"
+radius = 12
+color = "steel"
+at = [-40, -30]
+size = [110, 24]
+
+[[form.small.shape]]
+like = "block"
+radius = 12
+color = "signal"
+at = [0, 30]
+size = [190, 84]
+
+[form.mark]                # the title bar and its address field, the pane and the picture, the gap 20
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "tile"
+radius = 20
+color = "steel"
+at = [0, -90]
+size = [234, 54]
+
+[[form.mark.shape]]
+like = "tile"
+radius = 13
+color = "paper"
+at = [20, -90]
+size = [150, 26]
+
+[[form.mark.shape]]
+like = "tile"
+radius = 24
+color = "paper"
+at = [0, 37]
+size = [234, 160]
+
+[[form.mark.shape]]
+like = "block"
+radius = 18
+color = "signal"
+at = [0, 37]
+size = [150, 90]

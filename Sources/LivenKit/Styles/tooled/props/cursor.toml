@@ -1,0 +1,78 @@
+about = "a pointer in the Tooled manner: the arrow cursor in cream with the light edge, its tip up at the left and its tail running down to the right"
+category = "tech"
+label = "cursor"
+height = 240               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
+
+[template.cut]             # an outline or a part: `color` paints it, "hide" leaves it bare
+kind = "path"
+box = [240, 240]
+stroke = "line"
+stroke_width = "line"
+radius = 5
+at = [0, 0]
+size = [240, 240]
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin, the pointer standing in it
+
+[group.mark]               # the whole pointer, about its tip, the point that clicks
+joint = [-60, -101]
+
+[gesture.pulse]            # the pointer swells and comes back, about its tip
+mark = { at = 0, dur = 0.5, scale = 1.1 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.click]            # a short dip toward the screen and back, about its tip
+span = 0.3
+mark = { at = 0, dur = 0.3, by = [0, 5], scale = 0.9 }
+
+# ---- the pointer, painted, with the light edge: its tilt and its tail are in its outline, never a use's tilt
+
+[[shape]]
+id = "pointer"
+in = "mark"
+like = "cut"
+d = "M 60 19 V 195 L 100 158 L 126 221 L 155 209 L 128 147 H 181 Z"
+color = "cream"
+edge = true
+
+[template.small-cut]       # the small form's outline, in its 48 px box
+kind = "path"
+box = [48, 48]
+stroke = "line"
+stroke_width = "line"
+radius = 1
+at = [0, 0]
+size = [48, 48]
+
+[template.mark-cut]        # the mark form's, in its 24 px box
+kind = "path"
+box = [24, 24]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [24, 24]
+
+[form.small]               # for a use under 80 px: the pointer
+height = 48
+under = 80
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 12 3.8 V 39 L 20 31.6 L 25.2 44.2 L 31 41.8 L 25.6 29.4 H 36.2 Z"
+color = "cream"
+edge = true
+
+[form.mark]                # for a use under 32 px: the pointer
+height = 24
+under = 32
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 6 1.9 V 19.5 L 10 15.8 L 12.6 22.1 L 15.5 20.9 L 12.8 14.7 H 18.1 Z"
+color = "cream"
+edge = true

@@ -1,0 +1,173 @@
+about = "a menu in the Default manner: a dropped paper panel of five rows of text, graphite pills, and a blue pick on the second with its pill in paper"
+category = "tech"
+label = "menu"
+height = 240
+lines = "scale"            # no line to follow, but a rect's radius follows the scale only with this
+
+[template.tile]
+kind = "rect"
+radius = 24
+shadow = false
+
+[template.bar]             # a line of text: a pill, never a letter
+kind = "rect"
+radius = 7
+shadow = false
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin, the panel standing in it
+
+[group.board]              # the panel, its rows and the pick
+joint = [0, 0]
+
+[group.pick]               # the pick, about its own middle, on the second row; it carries that row's text
+joint = [0, -40]
+in = "board"
+
+[gesture.pulse]            # the menu swells and comes back, about its middle
+board = { at = 0, dur = 0.5, scale = 1.06 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+board = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.choose]           # the pick steps down a row and back, and flashes as it lands
+span = 1.0
+pick = { at = 0, dur = 1.0, by = [0, 40] }
+pick-bar = { at = 0.35, dur = 0.3, color = "paper" }
+
+# ---- the panel
+
+[[shape]]
+id = "panel"
+in = "board"
+like = "tile"
+color = "paper"
+at = [0, 0]
+size = [168, 216]
+
+# ---- the rows: a graphite pill each, never letters
+
+[[shape]]
+in = "board"
+like = "bar"
+color = "graphite"
+at = [-18, -80]
+size = [84, 14]
+
+[[shape]]
+in = "board"
+like = "bar"
+color = "graphite"
+at = [-10, -40]
+size = [100, 14]
+
+[[shape]]
+in = "board"
+like = "bar"
+color = "graphite"
+at = [-10, 0]
+size = [100, 14]
+
+[[shape]]
+in = "board"
+like = "bar"
+color = "graphite"
+at = [-28, 40]
+size = [64, 14]
+
+[[shape]]
+in = "board"
+like = "bar"
+color = "graphite"
+at = [-14, 80]
+size = [92, 14]
+
+# ---- the pick, a blue bar over its row, its text a paper pill on it
+
+[[shape]]
+id = "pick-bar"
+in = "pick"
+like = "tile"
+radius = 12
+color = "signal"
+at = [0, -40]
+size = [148, 34]
+
+[[shape]]
+id = "pick-text"
+in = "pick"
+like = "bar"
+color = "paper"
+at = [-10, -40]
+size = [100, 14]
+
+[form.small]               # the panel, three rows and the pick on the middle one, heavier
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "tile"
+radius = 30
+color = "paper"
+at = [0, 0]
+size = [184, 232]
+
+[[form.small.shape]]
+like = "bar"
+radius = 12
+color = "graphite"
+at = [-16, -72]
+size = [104, 24]
+
+[[form.small.shape]]
+like = "bar"
+radius = 12
+color = "graphite"
+at = [-26, 72]
+size = [84, 24]
+
+[[form.small.shape]]
+like = "tile"
+radius = 18
+color = "signal"
+at = [0, 0]
+size = [160, 56]
+
+[[form.small.shape]]
+like = "bar"
+radius = 12
+color = "paper"
+at = [-8, 0]
+size = [120, 24]
+
+[form.mark]                # the panel, a row either side and the pick between, as heavy as they go
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "tile"
+radius = 34
+color = "paper"
+at = [0, 0]
+size = [188, 236]
+
+[[form.mark.shape]]
+like = "bar"
+radius = 16
+color = "graphite"
+at = [-14, -78]
+size = [116, 32]
+
+[[form.mark.shape]]
+like = "bar"
+radius = 16
+color = "graphite"
+at = [-24, 78]
+size = [96, 32]
+
+[[form.mark.shape]]
+like = "tile"
+radius = 22
+color = "signal"
+at = [0, 0]
+size = [164, 68]

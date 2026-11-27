@@ -1,0 +1,108 @@
+# A pointing hand in the neomod manner: a hand seen from the back with its first finger up and its thumb out, in its
+# skin on its one hard shadow, over a navy cuff with a turquoise lamp lit on it.
+about = "a pointing hand in the Neomod manner: a hand from the back with its first finger up, in its skin on its hard shadow, over a navy cuff with a turquoise lamp lit"
+category = "tech"
+label = "pointing-hand"
+height = 240
+lines = "scale"
+
+[params]
+skin = "skin"              # the hand: `skin`, `skin-gray` or `skin-yellow`, as the people's hands take it
+
+[template.piece]
+kind = "path"
+box = [240, 240]
+radius = 4
+at = [0, 0]
+size = [240, 240]
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin, the hand standing in it
+
+[group.mark]               # the whole hand, about its fingertip, the point that clicks
+joint = [0, -94]
+
+[gesture.pulse]            # the hand swells and comes back, about its fingertip
+mark = { at = 0, dur = 0.5, scale = 1.1 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.click]            # the finger dips to the screen and comes back, about its tip
+span = 0.3
+mark = { at = 0, dur = 0.3, by = [0, 5], scale = 0.92 }
+
+# ---- the cuff on a slight tilt, then the hand over it, then the lamp on the cuff
+
+[[shape]]
+id = "cuff"
+in = "mark"
+kind = "rect"
+radius = 8
+tilt = -2
+color = "hood"
+at = [12, 104]
+size = [96, 28]
+
+[[shape]]
+id = "hand"
+in = "mark"
+like = "piece"
+d = "M 103 43 Q 103 26 120 26 Q 137 26 137 43 V 104 H 167 Q 183 104 183 120 V 182 Q 183 210 155 210 H 113 Q 83 210 81 186 L 65 158 Q 57 142 71 136 Q 81 132 89 144 L 103 156 Z"
+color = "$skin"
+
+[[shape]]                  # the lamp on the cuff, lit
+id = "lamp"
+in = "mark"
+kind = "disc"
+color = "turquoise"
+shadow = false
+at = [40, 108]
+size = 12
+
+[template.heavy]           # the hand of the smaller forms, its finger and palm broader
+kind = "path"
+box = [240, 240]
+radius = 6
+shadow = false
+at = [0, 0]
+size = [240, 240]
+d = "M 92 36 Q 92 8 120 8 Q 148 8 148 36 V 98 H 174 Q 198 98 198 122 V 176 Q 198 222 152 222 H 108 Q 66 222 62 188 L 42 158 Q 32 136 52 128 Q 68 122 78 140 L 92 154 Z"
+color = "$skin"
+
+[form.small]               # the hand over its cuff and lamp, heavier
+height = 240
+under = 80
+
+[[form.small.shape]]
+kind = "rect"
+radius = 8
+tilt = -2
+color = "hood"
+shadow = false
+at = [10, 108]
+size = [110, 24]
+
+[[form.small.shape]]
+like = "heavy"
+
+[[form.small.shape]]
+kind = "disc"
+color = "turquoise"
+shadow = false
+at = [50, 112]
+size = 16
+
+[form.mark]                # the hand, as heavy as it goes, its lamp at the cuff
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "heavy"
+
+[[form.mark.shape]]
+kind = "disc"
+color = "turquoise"
+shadow = false
+at = [12, 108]
+size = 28

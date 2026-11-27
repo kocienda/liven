@@ -1,0 +1,84 @@
+about = "a switch in the Default manner: a steel track with a paper knob at its left, off; on, the knob at its right and the track in the signal color"
+category = "tech"
+label = "switch"
+height = 240
+lines = "scale"            # no line to follow, but a rect's radius follows the scale only with this
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin, the track across its middle
+
+[group.board]              # the track, and the knob on it
+joint = [0, 0]
+
+[group.knob]               # the knob, about its own center, resting at the track's left: off
+joint = [-50, 0]
+in = "board"
+
+[pose.on]                  # the knob at the track's right and the track lit: the side tells it, not the color alone
+knob = { at = [50, 0] }
+track = { color = "signal" }
+
+[gesture.pulse]            # the switch swells and comes back, about its middle
+board = { at = 0, dur = 0.5, scale = 1.06 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+board = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+# ---- the track and the knob, a gap of track round it
+
+[[shape]]
+id = "track"
+in = "board"
+kind = "rect"
+radius = 52
+color = "steel"
+shadow = false
+at = [0, 0]
+size = [204, 104]
+
+[[shape]]
+id = "knob-disc"
+in = "knob"
+kind = "disc"
+color = "paper"
+shadow = false
+at = [-50, 0]
+size = 80
+
+[form.small]               # the track and the knob, off, the gap 10
+height = 240
+under = 80
+
+[[form.small.shape]]
+kind = "rect"
+radius = 60
+color = "steel"
+shadow = false
+at = [0, 0]
+size = [228, 120]
+
+[[form.small.shape]]
+kind = "disc"
+color = "paper"
+shadow = false
+at = [-54, 0]
+size = 100
+
+[form.mark]                # the track and the knob, off, as heavy as they go
+height = 240
+under = 32
+
+[[form.mark.shape]]
+kind = "rect"
+radius = 66
+color = "steel"
+shadow = false
+at = [0, 0]
+size = [236, 132]
+
+[[form.mark.shape]]
+kind = "disc"
+color = "paper"
+shadow = false
+at = [-52, 0]
+size = 104

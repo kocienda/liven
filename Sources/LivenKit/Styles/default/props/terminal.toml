@@ -1,0 +1,194 @@
+about = "a terminal in the Default manner: a steel title bar with three paper buttons over a graphite pane, a blue prompt and a paper command, two steel lines of output, and a prompt with its paper cursor"
+category = "tech"
+label = "terminal"
+height = 240
+lines = "scale"            # no line to follow, but a rect's radius follows the scale only with this
+
+[params]
+stand_in = 1               # the session drawn on the pane; a scene that fills `screen` sets 0
+
+[template.tile]
+kind = "rect"
+radius = 12
+shadow = false
+
+[template.bar]             # a command or a line of output: a pill, never a letter
+kind = "rect"
+radius = 6
+shadow = false
+
+[template.prompt]          # the prompt: a solid chevron, never a letter
+kind = "path"
+box = [16, 22]
+d = "M 0 0 L 16 11 L 0 22 L 0 15 L 6 11 L 0 7 Z"
+radius = 2
+color = "signal"
+shadow = false
+size = [16, 22]
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
+
+[group.case]               # the title bar, its buttons and the pane
+joint = [0, 0]
+
+[group.content]            # the stand-in: the prompts, the command and its output, hidden by `stand_in = 0`
+joint = [0, 0]
+in = "case"
+
+[group.cursor]             # the cursor after the last prompt, which blinks
+joint = [-62, 46]
+in = "case"
+
+[slot.screen]              # what a scene puts in the pane; nothing shows past it
+at = [0, 27]
+size = [228, 174]
+in = "case"
+clip = "glass"
+after = "glass"
+
+[gesture.type]             # the command and then its output bump in turn, top to bottom
+span = 0.9
+command = { at = 0, dur = 0.3, by = [0, -3] }
+output = { at = 0.15, dur = 0.3, by = [0, -3], stagger = 0.15 }
+
+[gesture.blink]            # the cursor goes out and comes back
+span = 0.6
+cursor = { at = 0, dur = 0.6, fade = 1 }
+
+# ---- the window
+
+[[shape]]                  # the title bar
+id = "title"
+in = "case"
+like = "tile"
+color = "steel"
+at = [0, -90]
+size = [228, 48]
+
+[[shape]]                  # its buttons
+id = "buttons"
+in = "case"
+kind = "disc"
+each = 3
+color = "paper"
+shadow = false
+at = ["= -90 + i * 22", -90]
+size = 14
+
+[[shape]]                  # the pane
+id = "glass"
+in = "case"
+like = "tile"
+color = "graphite"
+at = [0, 27]
+size = [228, 174]
+
+# ---- the session on it: a prompt and its command, two lines of output, and a prompt waiting
+
+[[shape]]
+in = "content"
+like = "prompt"
+opacity = "$stand_in"
+at = [-84, -32]
+
+[[shape]]
+id = "command"
+in = "content"
+like = "bar"
+opacity = "$stand_in"
+color = "paper"
+at = [-30, -32]
+size = [72, 12]
+
+[[shape]]
+id = "output"
+in = "content"
+like = "bar"
+opacity = "$stand_in"
+each = 2
+color = "steel"
+at = ["= -92 + (150 - i * 50) / 2", "= -6 + i * 24"]
+size = ["= 150 - i * 50", 12]
+
+[[shape]]
+in = "content"
+like = "prompt"
+opacity = "$stand_in"
+at = [-84, 46]
+
+[[shape]]                  # the cursor
+in = "cursor"
+like = "bar"
+radius = 4
+color = "paper"
+at = [-62, 46]
+size = [14, 24]
+
+[form.small]               # the title bar, the pane, a prompt and its command, and the cursor, the gap 12
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "tile"
+radius = 16
+color = "steel"
+at = [0, -93]
+size = [234, 48]
+
+[[form.small.shape]]
+like = "tile"
+radius = 16
+color = "graphite"
+at = [0, 33]
+size = [234, 180]
+
+[[form.small.shape]]
+like = "prompt"
+radius = 3
+at = [-72, 0]
+size = [32, 44]
+
+[[form.small.shape]]
+like = "bar"
+radius = 12
+color = "paper"
+at = [12, 0]
+size = [100, 24]
+
+[[form.small.shape]]
+like = "bar"
+radius = 6
+color = "paper"
+at = [-72, 64]
+size = [24, 36]
+
+[form.mark]                # the title bar, the pane, a prompt and its cursor, the gap 20
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "tile"
+radius = 20
+color = "steel"
+at = [0, -97]
+size = [234, 40]
+
+[[form.mark.shape]]
+like = "tile"
+radius = 24
+color = "graphite"
+at = [0, 30]
+size = [234, 174]
+
+[[form.mark.shape]]
+like = "prompt"
+radius = 4
+at = [-30, 30]
+size = [52, 72]
+
+[[form.mark.shape]]
+like = "bar"
+radius = 8
+color = "paper"
+at = [36, 46]
+size = [36, 40]

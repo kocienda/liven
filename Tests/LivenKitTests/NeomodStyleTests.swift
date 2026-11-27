@@ -124,7 +124,7 @@ final class NeomodStyleTests: XCTestCase {
         }
     }
 
-    static let cast = ["adult", "arrow", "bell", "boy", "butterfly", "cat", "chat", "check", "chip", "clock", "clownfish", "code", "cross", "crow", "desktop", "display", "document", "dog", "duck", "dude", "earbuds", "elder", "envelope", "face", "flamingo", "folder", "frog", "gal", "gear", "gent", "girl", "grandma", "grandpa", "handset", "headphones", "heart", "horse", "hummingbird", "keyboard", "kid", "lady", "laptop", "lock", "megaphone", "microphone", "mouse", "neighbor", "neighbor-man", "neighbor-woman", "owl", "paper-plane", "phone", "rabbit", "relative", "robot", "rocket", "rooster", "server", "snake", "speaker", "tablet", "thought", "thread", "turtle", "wallaby", "watch"]
+    static let cast = ["adult", "app-tile", "arrow", "bell", "boy", "browser", "butterfly", "button", "cat", "chat", "check", "chip", "clock", "clownfish", "code", "cross", "crow", "cursor", "desktop", "display", "document", "dog", "duck", "dude", "earbuds", "elder", "envelope", "face", "flamingo", "folder", "frog", "gal", "gear", "gent", "girl", "grandma", "grandpa", "handset", "headphones", "heart", "horse", "hummingbird", "keyboard", "kid", "lady", "laptop", "lock", "megaphone", "menu", "microphone", "mouse", "neighbor", "neighbor-man", "neighbor-woman", "notification", "owl", "paper-plane", "phone", "pointing-hand", "progress", "rabbit", "relative", "robot", "rocket", "rooster", "server", "snake", "speaker", "switch", "tablet", "terminal", "text-field", "thought", "thread", "turtle", "wallaby", "watch", "window"]
 
     /// The scene in `style` using the member `name` at `size` px, with no label.
     private func use(_ name: String, in style: String, size: Double = 240) throws -> Scene {

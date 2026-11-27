@@ -1,0 +1,161 @@
+# A notification in the neomod manner: a putty banner cut on a tilt, a lamp tile at its left lit in turquoise in a
+# black bezel, and two lines of text beside it, a navy title over a steel line, set to the banner's tilt.
+about = "a notification in the Neomod manner: a putty banner cut on a tilt with a turquoise tile lit in a black bezel at its left, a navy title and a steel line beside it"
+category = "tech"
+label = "notification"
+height = 240
+lines = "scale"
+
+[params]
+stand_in = 1               # the two lines of text; a scene that fills `face` sets 0
+
+[template.banner]
+kind = "path"
+box = [236, 116]
+d = "M 6 10 L 236 0 L 230 110 L 0 116 Z"
+radius = 16
+color = "plate"
+
+[template.bezel]
+kind = "rect"
+radius = 16
+color = "black"
+shadow = false
+
+[template.lamp]            # the lit part
+kind = "rect"
+radius = 11
+color = "turquoise"
+shadow = false
+
+[template.line]            # a line of text: a bar set to the banner's tilt, never a letter
+kind = "rect"
+radius = 6
+tilt = -2.5
+shadow = false
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin, the banner across its middle
+
+[group.board]              # the banner, and all it carries
+joint = [0, 0]
+
+[group.mark]               # the tile at its left, about the tile's center
+joint = [-72, 2]
+in = "board"
+
+[group.content]            # the stand-in: the two lines of text, hidden by `stand_in = 0`
+joint = [36, 0]
+in = "board"
+
+[slot.face]                # what a scene writes on the banner: right of the tile, over the banner
+at = [38, 0]
+size = [136, 90]
+in = "board"
+after = "banner"
+
+[gesture.pulse]            # the banner swells and comes back, about its middle
+board = { at = 0, dur = 0.5, scale = 1.06 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+board = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+# ---- the shapes
+
+[[shape]]
+id = "banner"
+in = "board"
+like = "banner"
+at = [0, 0]
+size = [236, 116]
+
+[[shape]]
+id = "bezel"
+in = "mark"
+like = "bezel"
+at = [-72, 2]
+size = [66, 66]
+
+[[shape]]
+id = "tile"
+in = "mark"
+like = "lamp"
+at = [-72, 2]
+size = [48, 48]
+
+[[shape]]
+id = "title"
+in = "content"
+like = "line"
+opacity = "$stand_in"
+color = "hood"
+at = [18, -16]
+size = [96, 14]
+
+[[shape]]
+id = "body"
+in = "content"
+like = "line"
+opacity = "$stand_in"
+color = "steel"
+at = [36, 14]
+size = [132, 12]
+
+[form.small]               # the banner, the tile in its bezel and the two lines, heavier
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "banner"
+shadow = false
+at = [0, 0]
+size = [236, 124]
+
+[[form.small.shape]]
+like = "bezel"
+radius = 20
+at = [-70, 2]
+size = [80, 80]
+
+[[form.small.shape]]
+like = "lamp"
+radius = 14
+at = [-70, 2]
+size = [60, 60]
+
+[[form.small.shape]]
+like = "line"
+radius = 11
+color = "hood"
+at = [30, -18]
+size = [104, 22]
+
+[[form.small.shape]]
+like = "line"
+radius = 11
+color = "steel"
+at = [40, 18]
+size = [124, 22]
+
+[form.mark]                # the banner, the lit tile and one line, as heavy as they go
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "banner"
+shadow = false
+at = [0, 0]
+size = [240, 132]
+
+[[form.mark.shape]]
+like = "lamp"
+radius = 20
+at = [-62, 2]
+size = [84, 84]
+
+[[form.mark.shape]]
+like = "line"
+radius = 17
+color = "hood"
+at = [50, 0]
+size = [100, 34]

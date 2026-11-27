@@ -1,0 +1,118 @@
+# A push button in the neomod manner: a cap cut on a tilt and lit in turquoise, standing on its own darker side,
+# which `press` sinks it onto; its label is a navy bar set to the cap's tilt.
+about = "a push button in the Neomod manner: a turquoise cap cut on a tilt and lit, standing on its darker side, with a navy label bar"
+category = "tech"
+label = "button"
+height = 240
+lines = "scale"
+
+[params]
+stand_in = 1               # the label's bar; a scene that fills `face` sets 0
+
+[template.cap]
+kind = "path"
+box = [204, 84]
+d = "M 4 6 L 204 0 L 200 78 L 0 84 Z"
+radius = 18
+color = "turquoise"
+
+[template.line]            # the label: a bar set to the cap's tilt, never a letter
+kind = "rect"
+radius = 7
+tilt = -1.7
+shadow = false
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin, the button across its middle
+
+[group.board]              # the cap and its label, which `press` sinks onto the side
+joint = [0, -4]
+
+[group.content]            # the stand-in: the label's bar, hidden by `stand_in = 0`
+joint = [0, -4]
+in = "board"
+
+[slot.face]                # the button's label, which a scene writes: over the cap
+at = [0, -4]
+size = [176, 66]
+in = "board"
+after = "cap"
+
+[gesture.pulse]            # the button swells and comes back, about its middle
+board = { at = 0, dur = 0.5, scale = 1.06 }
+side = { at = 0, dur = 0.5, scale = 1.06, by = [0, 0.6] }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+board = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+side = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.press]            # the cap sinks onto its side, down past its shadow, and comes back
+span = 0.4
+board = { at = 0, dur = 0.4, by = [0, 9] }
+
+# ---- the shapes
+
+[[shape]]                  # the cap's side, darker, which carries the one shadow
+id = "side"
+like = "cap"
+color = "#26a195"
+at = [0, 6]
+size = [204, 84]
+
+[[shape]]                  # the cap, lit
+id = "cap"
+in = "board"
+like = "cap"
+shadow = false
+at = [0, -4]
+size = [204, 84]
+
+[[shape]]
+id = "label"
+in = "content"
+like = "line"
+opacity = "$stand_in"
+color = "hood"
+at = [0, -4]
+size = [88, 14]
+
+[form.small]               # the side, the cap and its label, heavier
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "cap"
+shadow = false
+color = "#26a195"
+at = [0, 8]
+size = [232, 100]
+
+[[form.small.shape]]
+like = "cap"
+shadow = false
+at = [0, -6]
+size = [232, 100]
+
+[[form.small.shape]]
+like = "line"
+radius = 12
+color = "hood"
+at = [0, -6]
+size = [112, 24]
+
+[form.mark]                # the cap and its label, as heavy as they go
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "cap"
+shadow = false
+at = [0, 0]
+size = [240, 116]
+
+[[form.mark.shape]]
+like = "line"
+radius = 18
+color = "hood"
+at = [0, 0]
+size = [116, 36]

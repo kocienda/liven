@@ -1,0 +1,153 @@
+about = "a menu in the Tooled manner: a dropped cream panel with the light edge, five rows of writing cut into it and a cobalt pick on the second"
+category = "tech"
+label = "menu"
+height = 240               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
+
+[template.cut]             # an outline or a part: `color` paints it, "hide" leaves it bare
+kind = "path"
+box = [240, 240]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [240, 240]
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin, the panel standing in it
+
+[group.board]              # the panel, its rows and the pick
+joint = [0, 0]
+
+[group.pick]               # the pick, about its own middle, on the second row; it carries that row's writing
+joint = [0, -40]
+in = "board"
+
+[gesture.pulse]            # the menu swells and comes back, about its middle
+board = { at = 0, dur = 0.5, scale = 1.06 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+board = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.choose]           # the pick steps down a row and back, and flashes as it lands
+span = 1.0
+pick = { at = 0, dur = 1.0, by = [0, 40] }
+pick-bar = { at = 0.35, dur = 0.3, color = "cream" }
+
+# ---- the panel, painted, with the light edge
+
+[[shape]]
+id = "panel"
+in = "board"
+like = "cut"
+d = "M 54 12 H 186 Q 202 12 202 28 V 212 Q 202 228 186 228 H 54 Q 38 228 38 212 V 28 Q 38 12 54 12 Z"
+color = "cream"
+edge = true
+
+# ---- the rows: a line of writing each, at the detail's width, never a letter
+
+[[shape]]
+id = "rows"
+in = "board"
+like = "cut"
+fill = false
+cap = "round"
+stroke_width = "detail"
+d = "M 62 40 H 146 M 62 80 H 162 M 62 120 H 162 M 62 160 H 126 M 62 200 H 154"
+
+# ---- the pick, a cobalt bar over its row, its writing drawn in cream on it
+
+[[shape]]
+id = "pick-bar"
+in = "pick"
+kind = "rect"
+radius = 8
+color = "cobalt"
+stroke = "line"
+stroke_width = "detail"
+at = [0, -40]
+size = [148, 32]
+
+[[shape]]
+id = "pick-line"
+in = "pick"
+like = "cut"
+fill = false
+cap = "round"
+stroke = "cream"
+stroke_width = "detail"
+d = "M 62 80 H 162"
+
+[template.small-cut]       # the small form's outline or part, in its 48 px box
+kind = "path"
+box = [48, 48]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [48, 48]
+
+[template.mark-cut]        # the mark form's, in its 24 px box
+kind = "path"
+box = [24, 24]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [24, 24]
+
+[form.small]               # for a use under 80 px: the panel, three rows and the pick on the middle one
+height = 48
+under = 80
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 13 3 H 35 Q 39 3 39 7 V 41 Q 39 45 35 45 H 13 Q 9 45 9 41 V 7 Q 9 3 13 3 Z"
+color = "cream"
+edge = true
+
+[[form.small.shape]]
+like = "small-cut"
+fill = false
+cap = "round"
+stroke_width = "detail"
+d = "M 15 12 H 29 M 15 36 H 27"
+
+[[form.small.shape]]
+kind = "rect"
+radius = 2
+color = "cobalt"
+stroke = "line"
+stroke_width = "detail"
+at = [0, 0]
+size = [26, 10]
+
+[[form.small.shape]]
+like = "small-cut"
+fill = false
+cap = "round"
+stroke = "cream"
+stroke_width = "detail"
+d = "M 15 24 H 31"
+
+[form.mark]                # for a use under 32 px: the panel, a row either side and the pick between
+height = 24
+under = 32
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 7 2 H 17 Q 19 2 19 4 V 20 Q 19 22 17 22 H 7 Q 5 22 5 20 V 4 Q 5 2 7 2 Z"
+color = "cream"
+edge = true
+
+[[form.mark.shape]]
+like = "mark-cut"
+fill = false
+cap = "round"
+stroke_width = "detail"
+d = "M 8 6.5 H 14 M 8 17.5 H 13"
+
+[[form.mark.shape]]
+kind = "rect"
+radius = 1
+color = "cobalt"
+at = [0, 0]
+size = [12, 5]

@@ -1,0 +1,158 @@
+# A text field in the neomod manner: a putty plate cut on a tilt round a navy well, on which a line of text lies
+# in cream and the cursor after it is lit in turquoise.
+about = "a text field in the Neomod manner: a putty plate cut on a tilt round a navy well, a cream line of text in it and a turquoise cursor lit after it"
+category = "tech"
+label = "text-field"
+height = 240
+lines = "scale"
+
+[params]
+stand_in = 1               # the line of text; a scene that fills `face` sets 0
+
+[template.plate]
+kind = "path"
+box = [236, 84]
+d = "M 4 8 L 236 0 L 232 78 L 0 84 Z"
+radius = 14
+color = "plate"
+
+[template.well]
+kind = "path"
+box = [204, 56]
+d = "M 2 5 L 204 0 L 202 52 L 0 56 Z"
+radius = 8
+color = "hood"
+shadow = false
+
+[template.line]            # a line of text: a bar set to the plate's tilt, never a letter
+kind = "rect"
+radius = 6
+tilt = -2
+shadow = false
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin, the field across its middle
+
+[group.board]              # the plate and its well, and all they carry
+joint = [0, 0]
+
+[group.content]            # the stand-in: the line of text, about its left end, hidden by `stand_in = 0`
+joint = [-90, 4]
+in = "board"
+
+[group.cursor]             # the cursor after the line, lit, which blinks
+joint = [22, 1]
+in = "board"
+
+[slot.face]                # what a scene types in the field: over the well
+at = [0, 2]
+size = [196, 50]
+in = "board"
+after = "well"
+
+[gesture.pulse]            # the field swells and comes back, about its middle
+board = { at = 0, dur = 0.5, scale = 1.06 }
+
+[gesture.shake]            # a short swing side to side, as a field refuses what was typed
+span = 0.6
+board = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.type]             # the line lengthens in three steps from its left end and settles, the cursor riding its end
+span = 1.0
+content = [{ at = 0, dur = 0.5, scale = [1.12, 1] }, { at = 0.2, dur = 0.5, scale = [1.12, 1] }, { at = 0.4, dur = 0.5, scale = [1.12, 1] }]
+cursor = [{ at = 0, dur = 0.5, by = [12, 0] }, { at = 0.2, dur = 0.5, by = [12, 0] }, { at = 0.4, dur = 0.5, by = [12, 0] }]
+
+[gesture.blink]            # the cursor goes out and comes back
+span = 0.6
+cursor = { at = 0, dur = 0.6, fade = 1 }
+
+# ---- the shapes
+
+[[shape]]
+id = "body"
+in = "board"
+like = "plate"
+at = [0, 0]
+size = [236, 84]
+
+[[shape]]
+id = "well"
+in = "board"
+like = "well"
+at = [0, 2]
+size = [204, 56]
+
+[[shape]]
+id = "line"
+in = "content"
+like = "line"
+opacity = "$stand_in"
+color = "cream"
+at = [-40, 3]
+size = [100, 12]
+
+[[shape]]                  # the lit part
+id = "caret"
+in = "cursor"
+like = "line"
+radius = 3
+color = "turquoise"
+at = [22, 1]
+size = [8, 34]
+
+[form.small]               # the plate, the well, the line and the cursor, heavier
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "plate"
+shadow = false
+at = [0, 0]
+size = [236, 100]
+
+[[form.small.shape]]
+like = "well"
+at = [0, 2]
+size = [208, 70]
+
+[[form.small.shape]]
+like = "line"
+radius = 11
+color = "cream"
+at = [-34, 3]
+size = [110, 22]
+
+[[form.small.shape]]
+like = "line"
+radius = 5
+color = "turquoise"
+at = [40, 1]
+size = [12, 48]
+
+[form.mark]                # the plate, the well, the line and the cursor, as heavy as they go
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "plate"
+shadow = false
+at = [0, 0]
+size = [240, 108]
+
+[[form.mark.shape]]
+like = "well"
+at = [0, 2]
+size = [214, 80]
+
+[[form.mark.shape]]
+like = "line"
+radius = 17
+color = "cream"
+at = [-38, 3]
+size = [90, 34]
+
+[[form.mark.shape]]
+like = "line"
+radius = 8
+color = "turquoise"
+at = [42, 1]
+size = [18, 60]

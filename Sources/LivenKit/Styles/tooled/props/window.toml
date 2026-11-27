@@ -1,0 +1,174 @@
+about = "a window in the Tooled manner: a bare frame with three barn buttons in its bar over a cream pane of plain blocks, a cobalt picture and bare bars"
+category = "tech"
+label = "window"
+height = 240               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
+
+[params]
+stand_in = 1               # the blocks drawn on the pane; a scene that fills `screen` sets 0
+
+[template.cut]             # an outline or a part: `color` paints it, "hide" leaves it bare
+kind = "path"
+box = [240, 240]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [240, 240]
+
+[template.block]           # a block on the pane: a picture or a bar, never a letter
+kind = "rect"
+radius = 3
+stroke = "line"
+stroke_width = "detail"
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
+
+[group.case]               # the frame, its bar and buttons and the pane
+joint = [0, 0]
+
+[group.content]            # the stand-in: the blocks on the pane, hidden by `stand_in = 0`
+joint = [0, 0]
+in = "case"
+
+[slot.screen]              # what a scene puts in the pane; nothing shows past it
+at = [0, 13]
+size = [200, 138]
+in = "case"
+clip = "glass"
+after = "glass"
+
+[gesture.pulse]            # the window swells and comes back
+case = { at = 0, dur = 0.5, scale = 1.05 }
+
+# ---- the frame, bare, with the light edge, and the buttons in its bar
+
+[[shape]]
+id = "body"
+in = "case"
+like = "cut"
+d = "M 20 28 H 220 Q 232 28 232 40 V 200 Q 232 212 220 212 H 20 Q 8 212 8 200 V 40 Q 8 28 20 28 Z"
+color = "hide"
+edge = true
+
+[[shape]]
+id = "buttons"
+in = "case"
+kind = "disc"
+each = 3
+color = "barn"
+stroke = "line"
+stroke_width = 3
+at = ["= -92 + i * 20", -76]
+size = 12
+
+# ---- the pane, painted, and the plain blocks on it
+
+[[shape]]
+id = "glass"
+in = "case"
+like = "cut"
+radius = 3
+d = "M 20 64 H 220 V 202 H 20 Z"
+color = "cream"
+stroke_width = "detail"
+
+[[shape]]                  # a picture
+in = "content"
+like = "block"
+opacity = "$stand_in"
+color = "cobalt"
+at = [-46, -11]
+size = [80, 62]
+
+[[shape]]                  # two bars beside it
+in = "content"
+like = "block"
+opacity = "$stand_in"
+color = "hide"
+at = [47, -30]
+size = [78, 12]
+
+[[shape]]
+in = "content"
+like = "block"
+opacity = "$stand_in"
+color = "hide"
+at = [36, -8]
+size = [56, 12]
+
+[[shape]]                  # and a wide block under them
+in = "content"
+like = "block"
+opacity = "$stand_in"
+color = "hide"
+at = [0, 52]
+size = [172, 32]
+
+[template.small-cut]       # the small form's outline or part, in its 48 px box
+kind = "path"
+box = [48, 48]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [48, 48]
+
+[template.mark-cut]        # the mark form's, in its 24 px box
+kind = "path"
+box = [24, 24]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [24, 24]
+
+[form.small]               # for a use under 80 px: the frame and its bar, the pane, the picture and a bar
+height = 48
+under = 80
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 5 6 H 43 Q 46 6 46 9 V 39 Q 46 42 43 42 H 5 Q 2 42 2 39 V 9 Q 2 6 5 6 Z"
+color = "hide"
+edge = true
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 5 14 H 43 V 39.5 H 5 Z"
+color = "cream"
+stroke_width = "detail"
+
+[[form.small.shape]]
+like = "block"
+radius = 1
+color = "cobalt"
+at = [-9, 2.5]
+size = [14, 12]
+
+[[form.small.shape]]
+like = "block"
+radius = 1
+color = "hide"
+at = [9, -1]
+size = [14, 4]
+
+[form.mark]                # for a use under 32 px: the frame, the pane and the picture
+height = 24
+under = 32
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 3 3 H 21 Q 23 3 23 5 V 19 Q 23 21 21 21 H 3 Q 1 21 1 19 V 5 Q 1 3 3 3 Z"
+color = "hide"
+edge = true
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 3 8 H 21 V 19 H 3 Z"
+color = "cream"
+stroke_width = "detail"
+
+[[form.mark.shape]]
+kind = "rect"
+color = "cobalt"
+at = [-3, 1.5]
+size = [7, 5]

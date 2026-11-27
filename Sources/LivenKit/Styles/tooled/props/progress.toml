@@ -1,0 +1,99 @@
+about = "a progress bar in the Tooled manner: a bare track with the light edge and a cobalt fill two fifths along it"
+category = "tech"
+label = "progress"
+height = 240               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin, the track across its middle
+
+[group.board]              # the track, and the fill in it
+joint = [0, 0]
+
+[group.fill]               # the fill, jointed at the track's inner left end
+joint = [-96, 0]
+in = "board"
+
+# A pose sets the fill's own size along the track, never a scale, so its rounded end stays round as it grows.
+[pose.empty]               # the fill shrunk to nothing at the left end
+fill = { opacity = 0 }
+fill-bar = { at = [-96, 0], size = [0, 28] }
+
+[pose.full]                # the fill the whole length of the track
+fill-bar = { at = [0, 0], size = [192, 28] }
+
+[gesture.pulse]            # the bar swells and comes back, about its middle
+board = { at = 0, dur = 0.5, scale = 1.06 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+board = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+# ---- the track, bare, with the light edge, and the fill
+
+[[shape]]
+id = "track"
+in = "board"
+kind = "rect"
+radius = 24
+color = "hide"
+stroke = "line"
+stroke_width = "line"
+edge = true
+at = [0, 0]
+size = [212, 48]
+
+[[shape]]                  # two fifths along, at rest
+id = "fill-bar"
+in = "fill"
+kind = "rect"
+radius = 14
+color = "cobalt"
+stroke = "line"
+stroke_width = "detail"
+at = [-56, 0]
+size = [80, 28]
+
+[form.small]               # for a use under 80 px: the track and its fill, two fifths along
+height = 48
+under = 80
+
+[[form.small.shape]]
+kind = "rect"
+radius = 7
+color = "hide"
+stroke = "line"
+stroke_width = "line"
+edge = true
+at = [0, 0]
+size = [42, 14]
+
+[[form.small.shape]]
+kind = "rect"
+radius = 4
+color = "cobalt"
+stroke = "line"
+stroke_width = "detail"
+at = [-10, 0]
+size = [16, 8]
+
+[form.mark]                # for a use under 32 px: the track and its fill, two fifths along
+height = 24
+under = 32
+
+[[form.mark.shape]]
+kind = "rect"
+radius = 4
+color = "hide"
+stroke = "line"
+stroke_width = "line"
+edge = true
+at = [0, 0]
+size = [21, 8]
+
+[[form.mark.shape]]
+kind = "rect"
+radius = 2
+color = "cobalt"
+at = [-4.5, 0]
+size = [8, 4]

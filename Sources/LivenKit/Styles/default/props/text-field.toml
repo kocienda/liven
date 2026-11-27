@@ -1,0 +1,131 @@
+about = "a text field in the Default manner: a wide paper field with a graphite line of text and a blue cursor after it"
+category = "tech"
+label = "text-field"
+height = 240
+lines = "scale"            # no line to follow, but a rect's radius follows the scale only with this
+
+[params]
+stand_in = 1               # the line of text; a scene that fills `face` sets 0
+
+[template.tile]
+kind = "rect"
+radius = 20
+shadow = false
+
+[template.bar]             # a line of text: a pill, never a letter
+kind = "rect"
+radius = 7
+shadow = false
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin, the field across its middle
+
+[group.board]              # the field, and all it carries
+joint = [0, 0]
+
+[group.content]            # the stand-in: the line of text, about its left end, hidden by `stand_in = 0`
+joint = [-90, 0]
+in = "board"
+
+[group.cursor]             # the cursor after the line, which blinks
+joint = [22, 0]
+in = "board"
+
+[slot.face]                # what a scene types in the field: over the field
+at = [0, 0]
+size = [208, 64]
+in = "board"
+after = "field"
+
+[gesture.pulse]            # the field swells and comes back, about its middle
+board = { at = 0, dur = 0.5, scale = 1.06 }
+
+[gesture.shake]            # a short swing side to side, as a field refuses what was typed
+span = 0.6
+board = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.type]             # the line lengthens in three steps from its left end and settles, the cursor riding its end
+span = 1.0
+content = [{ at = 0, dur = 0.5, scale = [1.12, 1] }, { at = 0.2, dur = 0.5, scale = [1.12, 1] }, { at = 0.4, dur = 0.5, scale = [1.12, 1] }]
+cursor = [{ at = 0, dur = 0.5, by = [12, 0] }, { at = 0.2, dur = 0.5, by = [12, 0] }, { at = 0.4, dur = 0.5, by = [12, 0] }]
+
+[gesture.blink]            # the cursor goes out and comes back
+span = 0.6
+cursor = { at = 0, dur = 0.6, fade = 1 }
+
+# ---- the field, the line on it and the cursor
+
+[[shape]]
+id = "field"
+in = "board"
+like = "tile"
+color = "paper"
+at = [0, 0]
+size = [228, 76]
+
+[[shape]]
+id = "line"
+in = "content"
+like = "bar"
+opacity = "$stand_in"
+color = "graphite"
+at = [-40, 0]
+size = [100, 14]
+
+[[shape]]
+id = "caret"
+in = "cursor"
+like = "bar"
+radius = 3
+color = "signal"
+at = [22, 0]
+size = [6, 40]
+
+[form.small]               # the field, the line and the cursor, heavier
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "tile"
+radius = 28
+color = "paper"
+at = [0, 0]
+size = [236, 100]
+
+[[form.small.shape]]
+like = "bar"
+radius = 14
+color = "graphite"
+at = [-36, 0]
+size = [112, 28]
+
+[[form.small.shape]]
+like = "bar"
+radius = 6
+color = "signal"
+at = [42, 0]
+size = [12, 60]
+
+[form.mark]                # the field, the line and the cursor, as heavy as they go
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "tile"
+radius = 36
+color = "paper"
+at = [0, 0]
+size = [238, 112]
+
+[[form.mark.shape]]
+like = "bar"
+radius = 20
+color = "graphite"
+at = [-38, 0]
+size = [100, 40]
+
+[[form.mark.shape]]
+like = "bar"
+radius = 8
+color = "signal"
+at = [46, 0]
+size = [16, 72]

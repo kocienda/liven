@@ -1,0 +1,99 @@
+# A progress bar in the neomod manner: a navy track laid on a slight tilt, and a fill lit in turquoise two fifths
+# along it, which climbs the tilt as it grows.
+about = "a progress bar in the Neomod manner: a navy track on a slight tilt and a turquoise fill lit two fifths along it"
+category = "tech"
+label = "progress"
+height = 240
+lines = "scale"
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin, the track across its middle
+
+[group.board]              # the track, and the fill in it
+joint = [0, 0]
+
+[group.fill]               # the fill, jointed at the track's inner left end
+joint = [-96, 3.35]
+in = "board"
+
+# A pose sets the fill's own size along the track, never a scale, so its rounded end stays round as it grows; its
+# middle climbs the tilt with it.
+[pose.empty]               # the fill shrunk to nothing at the left end
+fill = { opacity = 0 }
+fill-bar = { at = [-96, 3.35], size = [0, 28] }
+
+[pose.full]                # the fill the whole length of the track
+fill-bar = { at = [0, 0], size = [192, 28] }
+
+[gesture.pulse]            # the bar swells and comes back, about its middle
+board = { at = 0, dur = 0.5, scale = 1.06 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+board = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+# ---- the shapes
+
+[[shape]]
+id = "track"
+in = "board"
+kind = "rect"
+radius = 24
+tilt = -2
+color = "hood"
+at = [0, 0]
+size = [212, 48]
+
+[[shape]]                  # two fifths along, at rest, lit
+id = "fill-bar"
+in = "fill"
+kind = "rect"
+radius = 14
+tilt = -2
+color = "turquoise"
+shadow = false
+at = [-56, 1.96]
+size = [80, 28]
+
+[form.small]               # the track and its fill, two fifths along, heavier
+height = 240
+under = 80
+
+[[form.small.shape]]
+kind = "rect"
+radius = 36
+tilt = -2
+color = "hood"
+shadow = false
+at = [0, 0]
+size = [232, 72]
+
+[[form.small.shape]]
+kind = "rect"
+radius = 26
+tilt = -2
+color = "turquoise"
+shadow = false
+at = [-62, 2.2]
+size = [88, 52]
+
+[form.mark]                # the track and its fill, two fifths along, as heavy as they go
+height = 240
+under = 32
+
+[[form.mark.shape]]
+kind = "rect"
+radius = 44
+tilt = -2
+color = "hood"
+shadow = false
+at = [0, 0]
+size = [236, 88]
+
+[[form.mark.shape]]
+kind = "rect"
+radius = 30
+tilt = -2
+color = "turquoise"
+shadow = false
+at = [-60, 2.1]
+size = [88, 60]

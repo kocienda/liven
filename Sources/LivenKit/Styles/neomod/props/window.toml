@@ -1,0 +1,157 @@
+# A window in the neomod manner: a putty case cut on a tilt, its top a bar of three black buttons over a navy pane
+# whose plain blocks, a picture and its bars, are lit in turquoise. The blocks are the stand-in a scene's own pane
+# replaces.
+about = "a window in the Neomod manner: a putty case cut on a tilt with three black buttons in its bar over a navy pane of plain blocks lit in turquoise"
+category = "tech"
+label = "window"
+height = 240
+lines = "scale"
+
+[params]
+stand_in = 1               # the blocks on the pane; a scene that fills `screen` sets 0
+
+[template.case]            # the case, in every form
+kind = "path"
+box = [240, 220]
+d = "M 6 14 L 234 0 L 228 220 L 12 212 Z"
+radius = 14
+color = "plate"
+
+[template.glass]           # the pane
+kind = "path"
+box = [200, 150]
+d = "M 4 8 L 200 0 L 196 150 L 0 144 Z"
+radius = 10
+color = "hood"
+shadow = false
+
+[template.block]           # a block on the pane, lit
+kind = "rect"
+radius = 5
+color = "turquoise"
+shadow = false
+
+# ---- the rig, in the prop's own space, the case's center at the origin
+
+[group.case]               # the case, its buttons and its pane
+joint = [0, 0]
+
+[group.content]            # the stand-in: the blocks on the pane, hidden by `stand_in = 0`
+joint = [0, 0]
+in = "case"
+
+[slot.screen]              # what a scene puts in the pane; nothing shows past the glass
+at = [0, 20]
+size = [194, 148]
+in = "case"
+clip = "glass"
+after = "glass"
+
+[gesture.pulse]            # the window swells and comes back
+case = { at = 0, dur = 0.5, scale = 1.05 }
+
+# ---- the shapes
+
+[[shape]]
+id = "body"
+in = "case"
+like = "case"
+at = [0, 0]
+size = [228, 210]
+
+[[shape]]                  # the buttons in its bar
+id = "buttons"
+in = "case"
+kind = "disc"
+each = 3
+color = "black"
+shadow = false
+at = ["= -84 + i * 22", "= -74 - i * 1.4"]
+size = 14
+
+[[shape]]
+id = "glass"
+in = "case"
+like = "glass"
+at = [0, 20]
+size = [194, 148]
+
+[[shape]]                  # a picture
+id = "picture"
+in = "content"
+like = "block"
+opacity = "$stand_in"
+at = [-44, 4]
+size = [72, 56]
+
+[[shape]]                  # two bars beside it
+id = "bar-1"
+in = "content"
+like = "block"
+opacity = "$stand_in"
+at = [40, -14]
+size = [68, 10]
+
+[[shape]]
+id = "bar-2"
+in = "content"
+like = "block"
+opacity = "$stand_in"
+at = [30, 6]
+size = [48, 10]
+
+[[shape]]                  # and a wide block under them
+id = "wide"
+in = "content"
+like = "block"
+opacity = "$stand_in"
+at = [-2, 58]
+size = [152, 22]
+
+[form.small]               # the case, its bar, the pane and a larger picture and bar
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "case"
+shadow = false
+at = [0, 0]
+size = [228, 210]
+
+[[form.small.shape]]
+like = "glass"
+at = [0, 20]
+size = [194, 148]
+
+[[form.small.shape]]
+like = "block"
+radius = 9
+at = [-36, 20]
+size = [92, 80]
+
+[[form.small.shape]]
+like = "block"
+radius = 9
+at = [50, 0]
+size = [56, 18]
+
+[form.mark]                # the case, its bar, the pane and the picture, as heavy as it goes
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "case"
+shadow = false
+at = [0, 0]
+size = [236, 216]
+
+[[form.mark.shape]]
+like = "glass"
+at = [0, 22]
+size = [196, 150]
+
+[[form.mark.shape]]
+like = "block"
+radius = 14
+at = [0, 22]
+size = [120, 96]

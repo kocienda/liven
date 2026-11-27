@@ -73,6 +73,41 @@ final class CastRigTests: XCTestCase {
         Row(name: "speaker", kind: "Device", parts: ["case", "cone", "waves"], slots: [], poses: [], gestures: ["beat"], params: [], ownWords: ["cone", "waves"]),
         // The server, a rack unit of three bays in its `case`, a lamp on each; `blink` dims and lights them in turn.
         Row(name: "server", kind: "Device", parts: ["case", "lamp-1", "lamp-2", "lamp-3"], slots: [], poses: [], gestures: ["blink"], params: [], ownWords: ["lamp-1", "lamp-2", "lamp-3"]),
+        // The window, flat from the front: its frame and bar are the `case`, its pane the slot `screen`, and `pulse`
+        // swells the whole of it.
+        Row(name: "window", kind: "Device", parts: ["case", "content"], slots: ["screen"], poses: [], gestures: ["pulse"], params: ["stand_in"], ownWords: ["content"]),
+        // The browser is the window with an address field in its bar; its `bar` is the loading line under the field,
+        // unseen at rest, which `load` lights across and lets fade.
+        Row(name: "browser", kind: "Device", parts: ["case", "content", "bar"], slots: ["screen"], poses: [], gestures: ["load"], params: ["stand_in"], ownWords: ["content", "bar"]),
+        // The terminal is the window with a dark pane: a prompt and its command, plain output with no keyword color,
+        // and a prompt waiting with its `cursor`; `type` and `blink` are `code`'s.
+        Row(name: "terminal", kind: "Device", parts: ["case", "content", "cursor"], slots: ["screen"], poses: [], gestures: ["type", "blink"], params: ["stand_in"], ownWords: ["content", "cursor"]),
+        // The notification is a wide banner, its `board`, with a tile at its left, the `mark`, and two lines of text,
+        // the `content`, over the slot `face`.
+        Row(name: "notification", kind: "Sign", parts: ["board", "mark", "content"], slots: ["face"], poses: [], gestures: ["pulse", "shake"], params: ["stand_in"], ownWords: ["content"]),
+        // The text field is a wide field, its `board`, a line of text, the `content`, and a `cursor` after it, over the
+        // slot `face`; `type` lengthens the line in steps from its left end and `blink` puts the cursor out and back.
+        Row(name: "text-field", kind: "Sign", parts: ["board", "content", "cursor"], slots: ["face"], poses: [], gestures: ["pulse", "shake", "type", "blink"], params: ["stand_in"], ownWords: ["content", "cursor"]),
+        // The button is a push button, its `board`, in the manner's strong color, its label the slot `face` with a
+        // stand-in bar, the `content`; `press` sinks it and lets it back.
+        Row(name: "button", kind: "Sign", parts: ["board", "content"], slots: ["face"], poses: [], gestures: ["pulse", "shake", "press"], params: ["stand_in"], ownWords: ["content"]),
+        // The switch is a toggle, its track the `board` and its `knob` at the left, resting off; `on` carries the knob
+        // to the right and lights the track, so the knob's side tells off from on without color alone.
+        Row(name: "switch", kind: "Sign", parts: ["board", "knob"], slots: [], poses: ["on"], gestures: ["pulse", "shake"], params: [], ownWords: ["knob"]),
+        // The progress bar is a track, its `board`, and its `fill`, jointed at the track's left end and resting two
+        // fifths full; `empty` shrinks the fill to nothing along the track and `full` grows it to the whole.
+        Row(name: "progress", kind: "Sign", parts: ["board", "fill"], slots: [], poses: ["empty", "full"], gestures: ["pulse", "shake"], params: [], ownWords: ["fill"]),
+        // The menu is a dropped panel, its `board`, of rows of writing with one picked out by the `pick`, which
+        // `choose` steps down a row and back with a flash.
+        Row(name: "menu", kind: "Sign", parts: ["board", "pick"], slots: [], poses: [], gestures: ["pulse", "shake", "choose"], params: [], ownWords: ["pick"]),
+        // The app tile is a rounded square, its `board`, whose glyph is the slot `face`, with a plain stand-in glyph,
+        // `content`, that names no app; `launch` hops it twice as a tile hops in a dock.
+        Row(name: "app-tile", kind: "Sign", parts: ["board", "content"], slots: ["face"], poses: [], gestures: ["pulse", "shake", "launch"], params: ["stand_in"], ownWords: ["content"]),
+        // The cursor is the arrow pointer, its `mark`, jointed at its tip; `click` dips it there and lets it back.
+        Row(name: "cursor", kind: "Sign", parts: ["mark"], slots: [], poses: [], gestures: ["pulse", "shake", "click"], params: [], ownWords: []),
+        // The pointing hand is a hand from the back with its first finger up, its `mark`, jointed at the fingertip and
+        // painted in the skin the people take; `click` dips it there and lets it back.
+        Row(name: "pointing-hand", kind: "Sign", parts: ["mark"], slots: [], poses: [], gestures: ["pulse", "shake", "click"], params: ["skin"], ownWords: []),
         CastRigTests.human("boy", "shirt"), CastRigTests.human("girl", "dress"),
         CastRigTests.human("dude", "jacket"), CastRigTests.human("gal", "top"),
         CastRigTests.human("gent", "shirt"), CastRigTests.human("lady", "dress"),
@@ -168,7 +203,7 @@ final class CastRigTests: XCTestCase {
     /// chain.
     func testBothCastsAreTheWholeCast() throws {
         let names = CastRigTests.rows.map(\.name).sorted()
-        XCTAssertEqual(names.count, 64)
+        XCTAssertEqual(names.count, 76)
         for style in CastRigTests.whole {
             XCTAssertEqual(try folder(style).members.sorted(), names, "`\(style)`'s cast is the whole cast")
         }
@@ -177,10 +212,10 @@ final class CastRigTests: XCTestCase {
         for name in names { XCTAssertTrue(neomod.contains(name), "`neomod` holds `\(name)`") }
     }
 
-    /// Each of Neomod's fifteen people paints its skin with `$skin` alone, never a skin role or a color written in, so
-    /// a use's `with` or a scene's `skin` role changes all of it.
+    /// Each of Neomod's members that takes a skin, the fifteen people and the pointing hand, paints its skin with `$skin`
+    /// alone, never a skin role or a color written in, so a use's `with` or a scene's `skin` role changes all of it.
     func testNeomodsPeopleTakeTheirSkinByParam() throws {
-        XCTAssertEqual(Self.skinned.sorted(), ["adult", "boy", "dude", "elder", "gal", "gent", "girl", "grandma", "grandpa", "kid", "lady", "neighbor", "neighbor-man", "neighbor-woman", "relative"])
+        XCTAssertEqual(Self.skinned.sorted(), ["adult", "boy", "dude", "elder", "gal", "gent", "girl", "grandma", "grandpa", "kid", "lady", "neighbor", "neighbor-man", "neighbor-woman", "pointing-hand", "relative"])
         for name in Self.skinned {
             let url = try file(name, in: "neomod")
             let lines = try String(contentsOf: url, encoding: .utf8).split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
@@ -284,7 +319,7 @@ final class CastRigTests: XCTestCase {
     /// A member whose slot is mostly what it is for draws a stand-in there, which `stand_in = 0` hides at its full
     /// form; its smaller forms keep the stand-in whatever the param says.
     func testAStandInHidesByItsParam() throws {
-        for (member, style) in ["document", "laptop", "code", "chat", "thought", "phone", "tablet", "display", "desktop", "watch"].flatMap({ m in Self.styles.map { (m, $0) } }) {
+        for (member, style) in ["document", "laptop", "code", "chat", "thought", "phone", "tablet", "display", "desktop", "watch", "window", "browser", "terminal", "notification", "text-field", "button", "app-tile"].flatMap({ m in Self.styles.map { (m, $0) } }) {
             let url = try file(member, in: style)
             let height = try XCTUnwrap(try PropFile(contentsOf: url).height)
             let full = try showing(loadDrawing(prop: url, style: style, size: height))

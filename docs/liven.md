@@ -409,12 +409,12 @@ over a carried one.
 **Its cast.** A sprite's cast member is looked for in `props/` beside the scene,
 then in the `props/` of the folder the scene's style comes from, then in
 the cast the engine falls back to: `default`'s, then `tooled`'s, the first
-that has the name. Both carry the same 64 built-in members, so a scene in a
+that has the name. Both carry the same 76 built-in members, so a scene in a
 style with no cast of its own draws Default's, and a scene in `tooled`
 draws Tooled's from its own folder; a style folder's own member
 of a name is drawn in its place, and switching the scene's style switches
-the cast it draws from. `neomod/` has a cast of its own, sixty-six members:
-all 64 names, rigged as the 64 are, and two of its own (`gear` and
+the cast it draws from. `neomod/` has a cast of its own, seventy-eight members:
+all 76 names, rigged as the 76 are, and two of its own (`gear` and
 `rocket`), which a scene in `neomod` draws in place of the chain's of those
 names; it is not in the chain, so no other style draws them, and a scene in
 `neomod` draws none of the built-in names from the chain. The External Cast is not read by the engine: a member of
@@ -1502,7 +1502,7 @@ drawn as neither, one at each age (`kid`, `adult`, `relative`, the aunt's
 and uncle's age, `elder` and `neighbor`), each wearing
 one color through its clothes' param and taking its skin through a `skin`
 param, animals (`rooster`, `dog`, `cat`,
-`flamingo`, the birds `crow`, `owl`, `hummingbird` and `duck`, the fish `clownfish`, the `wallaby`, the `rabbit`, the `horse`, the `frog`, the `turtle`, the `snake` and the `butterfly`), tech (`laptop`, `code`, `robot`, `chip`), the devices (`phone`, `tablet`, `desktop`, `display`, `keyboard`, `mouse`, `watch`, `earbuds`, `headphones`, `speaker`, `server`), the things of a conversation (`chat`, `thought`, `thread`, `envelope`, `bell`, `megaphone`, `microphone`, `handset`, `paper-plane`) and glyphs (`arrow`,
+`flamingo`, the birds `crow`, `owl`, `hummingbird` and `duck`, the fish `clownfish`, the `wallaby`, the `rabbit`, the `horse`, the `frog`, the `turtle`, the `snake` and the `butterfly`), tech (`laptop`, `code`, `robot`, `chip`), the devices (`phone`, `tablet`, `desktop`, `display`, `keyboard`, `mouse`, `watch`, `earbuds`, `headphones`, `speaker`, `server`), the interface (`window`, `browser`, `terminal`, `notification`, `text-field`, `button`, `switch`, `progress`, `menu`, `app-tile`, `cursor` and `pointing-hand`, the hand taking its skin through a `skin` param as the people do), the things of a conversation (`chat`, `thought`, `thread`, `envelope`, `bell`, `megaphone`, `microphone`, `handset`, `paper-plane`) and glyphs (`arrow`,
 `check`, `cross`, `heart`, `face`, each taking its paint through a `paint`
 param). A scene uses one as it uses any cast member, `prop = "clock"`, with no
 file beside it; `liven check clock`, `still` and `render` draw one standing
@@ -1865,6 +1865,9 @@ names beside `rest`. Every member's `label` is its file's name.
 | `headphones` | Device | *`band`*, *`cup-left`*, *`cup-right`* | — | — | `beat` | — |
 | `speaker` | Device | `case`, *`cone`*, *`waves`* | — | — | `beat` | — |
 | `server` | Device | `case`, *`lamp-1`*, *`lamp-2`*, *`lamp-3`* | — | — | `blink` | — |
+| `window` | Device | `case`, *`content`* | `screen` | — | `pulse` | `stand_in` |
+| `browser` | Device | `case`, *`content`*, *`bar`* (the loading line) | `screen` | — | `load` | `stand_in` |
+| `terminal` | Device | `case`, *`content`*, *`cursor`* | `screen` | — | `type`, `blink` | `stand_in` |
 | `chat` | Sign | `board` (the bubble), *`content`* (the stand-in), *`dot-1`*, *`dot-2`*, *`dot-3`* | `face` | — | `pulse`, `shake`, `type` (the dots lifted in turn) | `stand_in` |
 | `thought` | Sign | `board` (the cloud), *`content`*, *`trail`* (the puffs) | `face` | — | `pulse`, `shake` | `stand_in` |
 | `thread` | Sign | `board`, *`reply`* (the second bubble) | — | — | `pulse`, `shake`, *`reply`* (pops it in) | — |
@@ -1874,6 +1877,15 @@ names beside `rest`. Every member's `label` is its file's name.
 | `microphone` | Sign | `mark`, `stand` | — | `lit` (on air) | `pulse`, `shake` | — |
 | `handset` | Sign | `mark` | — | — | `pulse`, `shake`, `ring` | — |
 | `paper-plane` | Sign | `mark` (nose up and to the right) | — | — | `pulse`, `shake` | — |
+| `notification` | Sign | `board` (the banner), `mark` (the sender's tile), *`content`* | `face` | — | `pulse`, `shake` | `stand_in` |
+| `text-field` | Sign | `board`, *`content`*, *`cursor`* | `face` | — | `pulse`, `shake`, `type`, `blink` | `stand_in` |
+| `button` | Sign | `board`, *`content`* | `face` | — | `pulse`, `shake`, `press` | `stand_in` |
+| `switch` | Sign | `board` (the track), *`knob`* | — | `on` | `pulse`, `shake` | — |
+| `progress` | Sign | `board` (the track), *`fill`* | — | `empty`, `full` | `pulse`, `shake` | — |
+| `menu` | Sign | `board` (the panel), *`pick`* | — | — | `pulse`, `shake`, `choose` | — |
+| `app-tile` | Sign | `board`, *`content`* (a plain glyph) | `face` | — | `pulse`, `shake`, `launch` | `stand_in` |
+| `cursor` | Sign | `mark` (the pointer, jointed at its tip) | — | — | `pulse`, `shake`, `click` | — |
+| `pointing-hand` | Sign | `mark` (jointed at the fingertip) | — | — | `pulse`, `shake`, `click` | `skin` |
 | `boy` | Person | `head`, `eyes`, `arm-left`, `forearm-left`, `hand-left`, `arm-right`, `forearm-right`, `hand-right`, `leg-left`, `shin-left`, `foot-left`, `leg-right`, `shin-right`, `foot-right` | — | `wave`, `hips` | `blink`, `nod`, `wave`, `walk` | `shirt`, `skin` |
 | `girl` | Person | as `boy` | — | `wave`, `hips` | `blink`, `nod`, `wave`, `walk` | `dress`, `skin` |
 | `dude` | Person | as `boy` | — | `wave`, `hips` | `blink`, `nod`, `wave`, `walk` | `jacket`, `skin` |

@@ -1,0 +1,99 @@
+about = "a push button in the Default manner: a blue button with a paper label as a pill"
+category = "tech"
+label = "button"
+height = 240
+lines = "scale"            # no line to follow, but a rect's radius follows the scale only with this
+
+[params]
+stand_in = 1               # the label's pill; a scene that fills `face` sets 0
+
+[template.tile]
+kind = "rect"
+radius = 24
+shadow = false
+
+[template.bar]             # the label: a pill, never a letter
+kind = "rect"
+radius = 8
+shadow = false
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin, the button across its middle
+
+[group.board]              # the button and its label
+joint = [0, 0]
+
+[group.content]            # the stand-in: the label's pill, hidden by `stand_in = 0`
+joint = [0, 0]
+in = "board"
+
+[slot.face]                # the button's label, which a scene writes: over the button
+at = [0, 0]
+size = [180, 68]
+in = "board"
+after = "cap"
+
+[gesture.pulse]            # the button swells and comes back, about its middle
+board = { at = 0, dur = 0.5, scale = 1.06 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+board = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.press]            # the button sinks under a finger, smaller, and comes back
+span = 0.4
+board = { at = 0, dur = 0.4, by = [0, 3], scale = 0.93 }
+
+# ---- the button and its label
+
+[[shape]]
+id = "cap"
+in = "board"
+like = "tile"
+color = "signal"
+at = [0, 0]
+size = [204, 84]
+
+[[shape]]
+id = "label"
+in = "content"
+like = "bar"
+opacity = "$stand_in"
+color = "paper"
+at = [0, 0]
+size = [88, 16]
+
+[form.small]               # the button and its label, heavier
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "tile"
+radius = 32
+color = "signal"
+at = [0, 0]
+size = [232, 108]
+
+[[form.small.shape]]
+like = "bar"
+radius = 14
+color = "paper"
+at = [0, 0]
+size = [112, 28]
+
+[form.mark]                # the button and its label, as heavy as they go
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "tile"
+radius = 40
+color = "signal"
+at = [0, 0]
+size = [238, 124]
+
+[[form.mark.shape]]
+like = "bar"
+radius = 20
+color = "paper"
+at = [0, 0]
+size = [116, 40]
