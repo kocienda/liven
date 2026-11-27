@@ -28,31 +28,65 @@ liven *ARGS:
     [ -x "$bin" ] || { echo "liven: not built at $bin; run 'just build' first" >&2; exit 1; }
     exec "$bin" "$@"
 
-# Build, then open Liven.app, whether or not it was running.
+# Two bundles, so a debug and a release Liven can stand side by side: the release in ./Liven.app, where `./build`
+# writes by default and the bundled `liven` above runs from, and the debug in the build folder, out of the way.
+# Each app recipe builds without launching and then launches through its launch recipe, which quits the Liven
+# running from that bundle first, so a recipe never leaves two of the same build open.
+DEBUG_APP := ".build/Debug/Liven.app"
+RELEASE_APP := "Liven.app"
+
+# Build ./Liven.app optimized but incrementally, the everyday build, and open it.
 [group('app')]
 app:
-    ./build
-    open Liven.app
+    ./build --no-launch
+    @just _relaunch {{RELEASE_APP}}
 
-# Open Liven.app without building.
+# Build a debug Liven.app (unoptimized, quickest to compile) in the build folder and open it.
 [group('app')]
-launch:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    [ -d Liven.app ] || { echo "launch: Liven.app not built; run 'just build' first" >&2; exit 1; }
-    open Liven.app
+app-debug:
+    ./build --debug --no-launch --out {{DEBUG_APP}}
+    @just _relaunch {{DEBUG_APP}}
 
-# The Liven running from this checkout's bundle is found by its executable's folder, as `./build` finds it, never by
-# bundle id: a Liven from another checkout or worktree has the same one and is left alone. Idempotent.
-# Quit the Liven running from this checkout.
+# Build a release ./Liven.app (whole-module optimized, as Xcode's Release builds it) and open it.
+[group('app')]
+app-release:
+    ./build --full --no-launch
+    @just _relaunch {{RELEASE_APP}}
+
+# Open the debug Liven.app without building, quitting the one running from it first.
+[group('app')]
+launch-debug:
+    @just _relaunch {{DEBUG_APP}}
+
+# Open ./Liven.app without building, quitting the one running from it first.
+[group('app')]
+launch-release:
+    @just _relaunch {{RELEASE_APP}}
+
+# Quit the debug and the release Liven of this checkout.
 [group('app')]
 stop:
+    @just _quit {{DEBUG_APP}}
+    @just _quit {{RELEASE_APP}}
+
+[private]
+_relaunch APP:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    [ -d "{{APP}}" ] || { echo "launch: {{APP}} is not built; run the app recipe for it first" >&2; exit 1; }
+    just _quit "{{APP}}"
+    open -n "{{APP}}"
+
+# The Liven running from a bundle is found by its executable's folder, as `./build` finds it, never by bundle id:
+# both bundles here, and a Liven from another checkout or worktree, share one, and each is left alone. Idempotent.
+[private]
+_quit APP:
     #!/usr/bin/env bash
     set -uo pipefail
     for pid in $(pgrep -x Liven 2>/dev/null); do
         exe="$(ps -o comm= -p "$pid" 2>/dev/null)"
-        [ -n "$exe" ] && [ "$(dirname "$exe")" -ef Liven.app/Contents/MacOS ] || continue
-        echo "stop: quitting Liven (pid $pid)"
+        [ -n "$exe" ] && [ "$(dirname "$exe")" -ef "{{APP}}/Contents/MacOS" ] || continue
+        echo "stop: quitting Liven (pid $pid) from {{APP}}"
         kill -TERM "$pid" 2>/dev/null || true
         i=0
         while kill -0 "$pid" 2>/dev/null; do
@@ -132,3 +166,10 @@ icon:
 clean:
     swift package clean
     rm -rf .build/incremental
+
+# Everything a build leaves: quits this checkout's Livens, then removes .build (the debug bundle in it), ./Liven.app
+# and Xcode's DerivedData/ here. The next build starts from nothing.
+# Quit this checkout's Livens and remove every build, both bundles and DerivedData.
+[group('clean')]
+clean-all: stop
+    rm -rf .build {{RELEASE_APP}} DerivedData
