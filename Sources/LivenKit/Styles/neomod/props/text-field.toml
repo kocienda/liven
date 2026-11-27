@@ -1,7 +1,7 @@
-# A text field in the neomod manner, focused: its caption engraved above it, a putty plate cut on a tilt round a navy
+# A text field in the neomod manner, focused: a putty plate cut on a tilt round a navy
 # well, ringed by a turquoise tube that says it has the focus, the word "Hello" typed in cream in the well and the
 # caret lit in turquoise after it.
-about = "a focused text field in the Neomod manner: an engraved caption over a putty plate cut on a tilt round a navy well, ringed by a lit turquoise tube, with \"Hello\" typed in cream and a turquoise caret lit after it"
+about = "a focused text field in the Neomod manner: a putty plate cut on a tilt round a navy well, ringed by a lit turquoise tube, with \"Hello\" typed in cream and a turquoise caret lit after it"
 category = "tech"
 label = "text-field"
 height = 240
@@ -48,19 +48,19 @@ shadow = false
 
 # ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin, the field across its middle
 
-[group.board]              # the caption, the plate, its well and its ring, and all they carry
-joint = [0, 16]
+[group.board]              # the plate, its well and its ring, and all they carry
+joint = [0, 0]
 
 [group.content]            # the stand-in: the typed word, about its left end, hidden by `stand_in = 0`
-joint = [-84, 18]
+joint = [-84, 2]
 in = "board"
 
 [group.cursor]             # the caret after the word, lit, which blinks
-joint = [-4, 17]
+joint = [-4, 1]
 in = "board"
 
 [slot.face]                # what a scene types in the field: over the well
-at = [0, 18]
+at = [0, 2]
 size = [196, 50]
 in = "board"
 after = "well"
@@ -81,19 +81,6 @@ cursor = [{ at = 0, dur = 0.5, by = [10, 0] }, { at = 0.2, dur = 0.5, by = [10, 
 span = 0.6
 cursor = { at = 0, dur = 0.6, fade = 1 }
 
-# ---- the caption, engraved on the panel above the field
-
-[[shape]]
-id = "caption"
-in = "board"
-kind = "text"
-text = "Name"
-align = "left"
-tilt = -1.5
-color = "letter"
-shadow = false
-at = [-110, -50]
-size = 24
 
 # ---- the field: the ring's glow, the plate, the ring, the well
 
@@ -102,14 +89,14 @@ in = "board"
 like = "ring"
 stroke = "#3fd0c244"
 stroke_width = 22
-at = [0, 16]
+at = [0, 0]
 size = [252, 100]
 
 [[shape]]
 id = "body"
 in = "board"
 like = "plate"
-at = [0, 16]
+at = [0, 0]
 size = [236, 84]
 
 [[shape]]
@@ -120,14 +107,14 @@ stroke = "turquoise"
 stroke_width = 6
 core = "#e9fffb"
 core_width = 2
-at = [0, 16]
+at = [0, 0]
 size = [252, 100]
 
 [[shape]]
 id = "well"
 in = "board"
 like = "well"
-at = [0, 18]
+at = [0, 2]
 size = [204, 56]
 
 [[shape]]
@@ -136,7 +123,7 @@ in = "content"
 like = "word"
 opacity = "$stand_in"
 text = "Hello"
-at = [-84, 19]
+at = [-84, 3]
 size = 32
 
 [[shape]]                  # the lit part
@@ -145,10 +132,10 @@ in = "cursor"
 like = "line"
 radius = 3
 color = "turquoise"
-at = [-4, 17]
+at = [-4, 1]
 size = [7, 36]
 
-[form.small]               # the ring, the plate, the well, the word and the caret, heavier; no caption
+[form.small]               # the ring, the plate, the well, the word and the caret, heavier
 height = 240
 under = 80
 

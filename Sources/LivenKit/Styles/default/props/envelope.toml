@@ -1,4 +1,4 @@
-about = "an envelope in the Default manner: a steel front with its notch, a blue flap folded down over it, and the graphite inside that shows when the flap lifts"
+about = "an envelope in the Default manner: one paper envelope whole, its blue flap folded down from its top edge to a point at its middle and touching it, two steel fold seams running to its lower corners, and the graphite inside that shows when the flap lifts"
 category = "tech"
 label = "envelope"
 height = 240
@@ -13,7 +13,7 @@ radius = 10
 
 # ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
 
-[group.back]               # the envelope: its inside, the flap's lining and its front, about its middle
+[group.back]               # the envelope: its body, its inside, the flap's lining and its front, about its middle
 joint = [0, 30]
 
 [group.flap]               # the flap, hinged along the top edge
@@ -37,28 +37,38 @@ span = 0.6
 back = { at = 0, dur = 0.6, by = [7, 0], wave = "swing", count = 2 }
 flap = { at = 0, dur = 0.6, by = [7, 0], wave = "swing", count = 2 }
 
-# ---- the shapes
+# ---- the shapes: one body, and every part of it touching, told apart by tone
 
-[[shape]]                  # the inside, seen through the notch when the flap is up
+[[shape]]                  # the body, the whole envelope's outline, so no ground shows anywhere inside it
+id = "body"
+in = "back"
+kind = "rect"
+radius = 10
+shadow = false
+color = "paper"
+at = [0, 30]
+size = [228, 140]
+
+[[shape]]                  # the inside, seen in the notch when the flap is up
 id = "inner"
 in = "back"
 like = "cut"
-box = [206, 69]
-d = "M 0 0 H 206 L 103 69 Z"
+box = [220, 74]
+d = "M 0 0 H 220 L 110 74 Z"
 color = "graphite"
-at = [0, -5.5]
-size = [206, 69]
+at = [0, -3]
+size = [220, 74]
 
-[[shape]]                  # the open flap's lining, a gap above the top edge, hidden at rest
+[[shape]]                  # the open flap's lining, standing on the top edge, hidden at rest
 id = "lining"
 in = "back"
 like = "cut"
-box = [206, 69]
-d = "M 103 0 L 206 69 H 0 Z"
+box = [228, 80]
+d = "M 114 0 L 228 80 H 0 Z"
 color = "blue-dark"
 opacity = 0
-at = [0, -80.5]
-size = [206, 69]
+at = [0, -80]
+size = [228, 80]
 
 [[shape]]                  # the front, notched where the flap folds down over it
 id = "front"
@@ -66,56 +76,69 @@ in = "back"
 like = "cut"
 box = [228, 140]
 d = "M 0 0 L 114 76 L 228 0 V 140 H 0 Z"
+color = "paper"
+at = [0, 30]
+size = [228, 140]
+
+[[shape]]                  # the fold seams, from under the flap's point to the lower corners
+id = "seams"
+in = "back"
+kind = "path"
+shadow = false
+box = [228, 140]
+d = "M 6 134 L 110 64 L 114 67 L 118 64 L 222 134 L 218 139 L 114 73 L 10 139 Z"
 color = "steel"
 at = [0, 30]
 size = [228, 140]
 
-[[shape]]                  # the flap, folded down into the notch a gap inside it: the envelope's one signal color
+[[shape]]                  # the flap, its top edge the envelope's own, folded down to a point: the one signal color
 id = "cover"
 in = "flap"
 like = "cut"
-box = [206, 69]
-d = "M 0 0 H 206 L 103 69 Z"
+box = [228, 82]
+d = "M 10 0 H 218 Q 228 0 228 10 L 114 82 L 0 10 Q 0 0 10 0 Z"
 color = "blue"
-at = [0, -5.5]
-size = [206, 69]
+at = [0, 1]
+size = [228, 82]
 
-[form.small]               # the front and the flap, the gap 12
+[form.small]               # the body and the flap, touching
 height = 240
 under = 80
 
 [[form.small.shape]]
-like = "cut"
-box = [228, 140]
-d = "M 0 0 L 114 76 L 228 0 V 140 H 0 Z"
-color = "steel"
+kind = "rect"
+radius = 14
+shadow = false
+color = "paper"
 at = [0, 30]
 size = [228, 140]
 
 [[form.small.shape]]
 like = "cut"
-box = [185, 62]
-d = "M 0 0 H 185 L 92.5 62 Z"
+radius = 14
+box = [228, 88]
+d = "M 14 0 H 214 Q 228 0 228 14 L 114 88 L 0 14 Q 0 0 14 0 Z"
 color = "blue"
-at = [0, -9]
-size = [185, 62]
+at = [0, 4]
+size = [228, 88]
 
-[form.mark]                # the front and the flap, the gap 20
+[form.mark]                # the body and the flap, as heavy as they go
 height = 240
 under = 32
 
 [[form.mark.shape]]
-like = "cut"
-box = [228, 140]
-d = "M 0 0 L 114 76 L 228 0 V 140 H 0 Z"
-color = "steel"
+kind = "rect"
+radius = 20
+shadow = false
+color = "paper"
 at = [0, 30]
 size = [228, 140]
 
 [[form.mark.shape]]
 like = "cut"
-box = [156, 52]
-d = "M 0 0 H 156 L 78 52 Z"
+radius = 16
+box = [228, 96]
+d = "M 20 0 H 208 Q 228 0 228 20 L 114 96 L 0 20 Q 0 0 20 0 Z"
 color = "blue"
-at = [0, -14]
-size = [156, 52]
+at = [0, 8]
+size = [228, 96]

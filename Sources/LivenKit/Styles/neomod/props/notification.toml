@@ -19,7 +19,7 @@ color = "plate"
 
 [template.tile]            # the app's tile
 kind = "rect"
-radius = 18
+radius = 15
 tilt = -2.5
 color = "hood"
 shadow = false
@@ -77,7 +77,7 @@ id = "tile"
 in = "mark"
 like = "tile"
 at = [-72, 2]
-size = [72, 72]
+size = [58, 58]
 
 [[shape]]
 in = "mark"
@@ -86,23 +86,23 @@ sides = 3
 radius = 3
 color = "yellow"
 shadow = false
-at = [-72, -10]
-size = [27, 23]
+at = [-72, -7.6]
+size = [22, 18]
 
 [[shape]]                  # the round's glow
 in = "mark"
 kind = "disc"
 shadow = false
 color = { stops = [[0, "#3fd0c255"], [1, "#3fd0c200"]], radial = true }
-at = [-83, 14]
-size = 32
+at = [-80.8, 11.6]
+size = 26
 
 [[shape]]
 id = "round"
 in = "mark"
 like = "lamp"
-at = [-83, 14]
-size = 20
+at = [-80.8, 11.6]
+size = 16
 
 [[shape]]
 in = "mark"
@@ -111,16 +111,16 @@ radius = 3
 tilt = -2.5
 color = "cream"
 shadow = false
-at = [-60, 14]
-size = [18, 18]
+at = [-62.4, 11.6]
+size = [14.5, 14.5]
 
 [[shape]]
 id = "badge"
 in = "mark"
 kind = "disc"
 color = "red"
-at = [-39, -31]
-size = 30
+at = [-46, -24]
+size = 26
 
 [[shape]]
 id = "badge-count"
@@ -129,8 +129,8 @@ kind = "text"
 text = "1"
 color = "cream"
 shadow = false
-at = [-39, -30.5]
-size = 20
+at = [-46, -23.5]
+size = 17
 
 # ---- the stand-in: a bold title over a lighter line, and the time
 
@@ -141,8 +141,8 @@ like = "line"
 radius = 8
 opacity = "$stand_in"
 color = "hood"
-at = [14, -13]
-size = [84, 16]
+at = [10.5, -13]
+size = [91, 16]
 
 [[shape]]
 id = "body"
@@ -150,8 +150,8 @@ in = "content"
 like = "line"
 opacity = "$stand_in"
 color = "steel"
-at = [36, 14]
-size = [128, 11]
+at = [32.5, 14]
+size = [135, 11]
 
 [[shape]]
 id = "time"
@@ -175,35 +175,35 @@ size = [236, 124]
 
 [[form.small.shape]]
 like = "tile"
-radius = 20
-at = [-68, 4]
-size = [80, 80]
+radius = 17
+at = [-70, 4]
+size = [64, 64]
 
 [[form.small.shape]]
 like = "lamp"
-at = [-68, 4]
-size = 40
+at = [-70, 4]
+size = 32
 
 [[form.small.shape]]
 kind = "disc"
 color = "red"
 shadow = false
-at = [-32, -34]
-size = 40
+at = [-38, -28]
+size = 34
 
 [[form.small.shape]]
 like = "line"
 radius = 11
 color = "hood"
-at = [36, -16]
-size = [92, 22]
+at = [32, -16]
+size = [100, 22]
 
 [[form.small.shape]]
 like = "line"
 radius = 11
 color = "steel"
-at = [44, 20]
-size = [116, 22]
+at = [40, 20]
+size = [124, 22]
 
 [form.mark]                # the banner, the tile with its lit round and one line, as heavy as they go
 height = 240
@@ -217,18 +217,18 @@ size = [240, 132]
 
 [[form.mark.shape]]
 like = "tile"
-radius = 22
-at = [-62, 2]
-size = [88, 88]
+radius = 18
+at = [-66, 2]
+size = [70, 70]
 
 [[form.mark.shape]]
 like = "lamp"
-at = [-62, 2]
-size = 46
+at = [-66, 2]
+size = 37
 
 [[form.mark.shape]]
 like = "line"
 radius = 17
 color = "hood"
-at = [52, 0]
-size = [96, 34]
+at = [47, 0]
+size = [106, 34]

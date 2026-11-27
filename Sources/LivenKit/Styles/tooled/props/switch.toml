@@ -1,4 +1,4 @@
-about = "a switch in the Tooled manner: a bare housing with the light edge round a coal channel, and a big cream knob standing on its walnut side at the channel's left, off, the ring of its off mark showing at the right; on, the knob at the right, the channel painted leaf and the bar of its on mark showing at the left"
+about = "a switch in the Tooled manner: a bare housing with the light edge round a coal channel, and a cream knob, smaller than the channel so the coal shows all round it, standing on its walnut side at the channel's left, off, the ring of its off mark showing at the right; on, the knob at the right, the channel painted leaf and the bar of its on mark showing at the left"
 category = "tech"
 label = "switch"
 height = 240               # its own px that stand for the 240 px box every cast shares
@@ -11,11 +11,11 @@ lines = "scale"            # its lines follow the size it is drawn at
 joint = [0, 0]
 
 [group.knob]               # the knob, about its own center, resting at the channel's left: off
-joint = [-48, 0]
+joint = [-52, 0]
 in = "board"
 
 [pose.on]                  # the knob at the right, over the ring, the bar showing at the left, and the channel lit
-knob = { at = [48, 0] }
+knob = { at = [52, 0] }
 track = { color = "leaf" }
 
 [gesture.pulse]            # the switch swells and comes back, about its middle
@@ -56,8 +56,8 @@ in = "board"
 kind = "rect"
 radius = 4
 color = "cream"
-at = [-48, 0]
-size = [8, 32]
+at = [-50, 0]
+size = [8, 30]
 
 [[shape]]                  # the off mark, a ring, at the right: under the knob when on
 id = "off-mark"
@@ -66,8 +66,8 @@ kind = "disc"
 fill = false
 stroke = "cream"
 stroke_width = "detail"
-at = [48, 0]
-size = 28
+at = [50, 0]
+size = 26
 
 [[shape]]                  # the knob's side, which it stands on
 id = "knob-side"
@@ -76,8 +76,8 @@ kind = "disc"
 color = "walnut"
 stroke = "line"
 stroke_width = "line"
-at = [-48, 8]
-size = [88, 88]
+at = [-52, 5]
+size = [62, 62]
 
 [[shape]]
 id = "knob-disc"
@@ -86,8 +86,8 @@ kind = "disc"
 color = "cream"
 stroke = "line"
 stroke_width = "line"
-at = [-48, -2]
-size = 88
+at = [-52, -4]
+size = 62
 
 [form.small]               # for a use under 80 px: the housing, the channel, the ring and the knob, off
 height = 48
@@ -123,8 +123,8 @@ kind = "disc"
 color = "cream"
 stroke = "line"
 stroke_width = "line"
-at = [-9.5, 0]
-size = 17
+at = [-10.5, 0]
+size = 12
 
 [form.mark]                # for a use under 32 px: the housing, the channel and the knob, off
 height = 24
@@ -146,4 +146,4 @@ color = "cream"
 stroke = "line"
 stroke_width = "line"
 at = [-4.5, 0]
-size = 9
+size = 8

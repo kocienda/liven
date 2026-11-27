@@ -1,4 +1,4 @@
-about = "a text field in the Default manner: a steel caption over a paper field in a blue focus ring, parted from it by the gap, with the word Hello typed in graphite and a blue cursor after it"
+about = "a text field in the Default manner: a paper field in a blue focus ring, parted from it by the gap, with the word Hello typed in graphite and a blue cursor after it"
 category = "tech"
 label = "text-field"
 height = 240
@@ -12,7 +12,7 @@ kind = "rect"
 radius = 16
 shadow = false
 
-[template.bar]             # the caption over the field: a pill
+[template.bar]             # the cursor's bar: a pill
 kind = "rect"
 radius = 7
 shadow = false
@@ -33,21 +33,21 @@ font = "IBMPlexSans-Bold"
 align = "left"
 shadow = false
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin, the field below its middle
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin, the field at its middle
 
-[group.board]              # the caption, the ring and the field, and all it carries
-joint = [0, 20]
+[group.board]              # the ring and the field, and all it carries
+joint = [0, 0]
 
 [group.content]            # the stand-in: the typed word, about its left end, hidden by `stand_in = 0`
-joint = [-88, 20]
+joint = [-88, 0]
 in = "board"
 
 [group.cursor]             # the cursor after the word, which blinks
-joint = [8, 20]
+joint = [8, 0]
 in = "board"
 
 [slot.face]                # what a scene types in the field: over the field
-at = [0, 20]
+at = [0, 0]
 size = [196, 60]
 in = "board"
 after = "field"
@@ -68,28 +68,21 @@ cursor = [{ at = 0, dur = 0.5, by = [12, 0] }, { at = 0.2, dur = 0.5, by = [12, 
 span = 0.6
 cursor = { at = 0, dur = 0.6, fade = 1 }
 
-# ---- the caption, the ring, the field, the word on it and the cursor
+# ---- the ring, the field, the word on it and the cursor
 
-[[shape]]                  # the caption over the field, naming what it asks for
-id = "caption"
-in = "board"
-like = "bar"
-color = "steel"
-at = [-70, -50]
-size = [72, 14]
 
 [[shape]]                  # the focus ring, the field's one signal with its cursor
 id = "ring"
 in = "board"
 like = "ring"
-d = "M 30 94 H 210 A 28 28 0 0 1 238 122 V 158 A 28 28 0 0 1 210 186 H 30 A 28 28 0 0 1 2 158 V 122 A 28 28 0 0 1 30 94 Z M 30 100 A 22 22 0 0 0 8 122 V 158 A 22 22 0 0 0 30 180 H 210 A 22 22 0 0 0 232 158 V 122 A 22 22 0 0 0 210 100 Z"
+d = "M 30 74 H 210 A 28 28 0 0 1 238 102 V 138 A 28 28 0 0 1 210 166 H 30 A 28 28 0 0 1 2 138 V 102 A 28 28 0 0 1 30 74 Z M 30 80 A 22 22 0 0 0 8 102 V 138 A 22 22 0 0 0 30 160 H 210 A 22 22 0 0 0 232 138 V 102 A 22 22 0 0 0 210 80 Z"
 
 [[shape]]
 id = "field"
 in = "board"
 like = "tile"
 color = "paper"
-at = [0, 20]
+at = [0, 0]
 size = [212, 68]
 
 [[shape]]
@@ -98,7 +91,7 @@ in = "content"
 like = "word"
 text = "Hello"
 opacity = "$stand_in"
-at = [-88, 20]
+at = [-88, 0]
 size = 34
 
 [[shape]]
@@ -107,10 +100,10 @@ in = "cursor"
 like = "bar"
 radius = 3
 color = "signal"
-at = [8, 20]
+at = [8, 0]
 size = [6, 42]
 
-[form.small]               # the ring, the field, the word and the cursor, the gap 12; the caption is shed
+[form.small]               # the ring, the field, the word and the cursor, the gap 12
 height = 240
 under = 80
 

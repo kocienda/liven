@@ -1,4 +1,4 @@
-about = "a notification in the Tooled manner: a wide cream banner with the light edge, come from an app: a cobalt tile at its left with a cream bell on it and a barn badge with its count on the tile's corner, a heavy title line over a lighter body line, and a short stub for the time at its top right"
+about = "a notification in the Tooled manner: a wide cream banner with the light edge, come from an app: a small cobalt tile at its left with a cream bell on it and a barn badge with its count on the tile's corner, a heavy title line over a lighter body line, and a short stub for the time at its top right"
 category = "tech"
 label = "notification"
 height = 240               # its own px that stand for the 240 px box every cast shares
@@ -22,7 +22,7 @@ size = [240, 240]
 joint = [0, 0]
 
 [group.mark]               # the tile at its left, about the tile's center
-joint = [-66, 0]
+joint = [-64, 0]
 in = "board"
 
 [group.content]            # the stand-in: the two lines of writing, hidden by `stand_in = 0`
@@ -56,7 +56,7 @@ edge = true
 id = "tile"
 in = "mark"
 like = "cut"
-d = "M 36 88 H 72 Q 86 88 86 102 V 138 Q 86 152 72 152 H 36 Q 22 152 22 138 V 102 Q 22 88 36 88 Z"
+d = "M 42 94 H 70 Q 82 94 82 106 V 134 Q 82 146 70 146 H 42 Q 30 146 30 134 V 106 Q 30 94 42 94 Z"
 color = "cobalt"
 stroke_width = "detail"
 
@@ -64,7 +64,7 @@ stroke_width = "detail"
 id = "bell"
 in = "mark"
 like = "cut"
-d = "M 54 102 C 64 102 67 112 67 122 L 72 132 H 36 L 41 122 C 41 112 44 102 54 102 Z"
+d = "M 56 107 C 64 107 66.4 115 66.4 123 L 70.4 131 H 41.6 L 45.6 123 C 45.6 115 48 107 56 107 Z"
 color = "cream"
 stroke_width = "detail"
 
@@ -75,8 +75,8 @@ kind = "disc"
 color = "cream"
 stroke = "line"
 stroke_width = "detail"
-at = [-66, 17]
-size = 9
+at = [-64, 15]
+size = 7
 
 # ---- the writing: a title cut at the line's width and a line under it at the detail's, never a letter
 
@@ -87,7 +87,7 @@ like = "cut"
 opacity = "$stand_in"
 fill = false
 cap = "round"
-d = "M 106 106 H 170"
+d = "M 102 106 H 170"
 
 [[shape]]
 id = "body"
@@ -97,7 +97,7 @@ opacity = "$stand_in"
 fill = false
 cap = "round"
 stroke_width = "detail"
-d = "M 106 136 H 208"
+d = "M 102 136 H 208"
 
 [[shape]]                  # the time it came, a short stub at the top right
 id = "time"
@@ -118,8 +118,8 @@ opacity = "$stand_in"
 color = "barn"
 stroke = "line"
 stroke_width = "detail"
-at = [-36, -34]
-size = 30
+at = [-39, -27]
+size = 26
 
 [[shape]]
 in = "content"
@@ -128,8 +128,8 @@ opacity = "$stand_in"
 text = "1"
 font = "IBMPlexSerif-Bold"
 color = "cream"
-at = [-36, -34]
-size = 22
+at = [-39, -27]
+size = 19
 
 [template.small-cut]       # the small form's outline or part, in its 48 px box
 kind = "path"
@@ -159,7 +159,7 @@ edge = true
 
 [[form.small.shape]]
 like = "small-cut"
-d = "M 8 18 H 14 Q 16 18 16 20 V 28 Q 16 30 14 30 H 8 Q 6 30 6 28 V 20 Q 6 18 8 18 Z"
+d = "M 9 20 H 13 Q 15 20 15 22 V 26 Q 15 28 13 28 H 9 Q 7 28 7 26 V 22 Q 7 20 9 20 Z"
 color = "cobalt"
 stroke_width = "detail"
 
@@ -168,15 +168,15 @@ like = "small-cut"
 fill = false
 cap = "round"
 stroke_width = "detail"
-d = "M 21 21 H 34 M 21 27.5 H 41"
+d = "M 20 21 H 34 M 20 27.5 H 41"
 
 [[form.small.shape]]
 kind = "disc"
 color = "barn"
 stroke = "line"
 stroke_width = "detail"
-at = [-8, -7]
-size = 7
+at = [-9, -5]
+size = 6
 
 [form.mark]                # for a use under 32 px: the banner, the tile and one line
 height = 24
@@ -193,7 +193,7 @@ kind = "rect"
 radius = 1
 color = "cobalt"
 at = [-6, 0]
-size = [6, 6]
+size = [5, 5]
 
 [[form.mark.shape]]
 like = "mark-cut"

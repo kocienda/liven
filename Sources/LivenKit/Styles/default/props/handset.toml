@@ -1,4 +1,4 @@
-about = "a telephone handset in the Default manner: a blue receiver laid on a slant, its arched handle flaring into two plain cups as one piece, each cup's face a blue-dark lip under it, and a graphite cord curving away from the mouth end in one easy S"
+about = "a telephone handset in the Default manner: a blue receiver laid on a slant, its arched handle flaring into two plain cups as one piece, each cup's face a blue-dark lip under it, and a graphite cord leaving the handle's very end below the mouth cup, on the handle's own line, and curving away in one easy S"
 category = "tech"
 label = "handset"
 height = 240
@@ -42,11 +42,11 @@ mark = [{ at = 0, dur = 0.9, tilt = 7, wave = "swing", count = 6 }, { at = 0, du
 
 # ---- the cord, the cups' faces and the receiver, the handset's one signal color: one thing, its parts touching
 
-[[shape]]                  # the cord, out of the mouth cup's face and away in one easy S
+[[shape]]                  # the cord, out of the handle's end below the mouth cup and away in one easy S
 id = "cord"
 in = "mark"
 like = "cord"
-d = "M 184 158 C 186 184 150 190 152 214 C 154 232 184 236 198 238 A 5 5 0 0 0 199 228 C 186 226 163 224 162 213 C 161 198 197 190 194 158 Z"
+d = "M 209.4 147.9 L 212.0 153.9 L 214.8 159.4 L 217.5 164.5 L 219.8 169.0 L 221.6 173.0 L 222.6 176.6 L 223.0 179.6 L 222.5 182.3 L 221.2 185.2 L 218.5 188.5 L 214.5 192.2 L 210.6 195.5 L 206.9 198.5 L 203.3 201.4 L 200.2 204.4 L 197.4 207.7 L 195.4 211.6 L 194.7 216.2 L 195.5 220.9 L 197.7 225.6 L 200.0 228.6 L 202.5 231.0 L 205.4 233.0 L 208.5 234.5 L 211.7 235.7 L 215.0 236.5 L 218.4 237.0 L 221.8 237.2 L 225.2 237.2 L 228.5 237.0 A 5.0 5.0 0 0 0 227.5 227.0 L 224.8 227.2 L 222.1 227.2 L 219.5 227.0 L 216.9 226.7 L 214.5 226.1 L 212.4 225.3 L 210.5 224.3 L 208.8 223.2 L 207.4 221.9 L 206.3 220.4 L 205.0 217.8 L 204.7 216.1 L 204.9 214.9 L 205.7 213.3 L 207.3 211.4 L 209.9 209.0 L 213.1 206.3 L 216.9 203.2 L 221.1 199.7 L 225.5 195.5 L 229.6 190.5 L 232.1 185.2 L 233.0 179.8 L 232.4 174.5 L 230.9 169.5 L 228.8 164.6 L 226.3 159.8 L 223.7 154.8 L 221.1 149.6 L 218.6 144.1 Z"
 
 [[shape]]                  # the ear cup's face, a darker lip the cup stands on
 id = "face-ear"
@@ -75,7 +75,7 @@ under = 80
 
 [[form.small.shape]]
 like = "cord"
-d = "M 180 150 C 184 184 146 190 148 214 C 150 236 184 240 200 240 A 7 7 0 0 0 201 226 C 188 225 163 224 162 213 C 161 198 198 188 194 150 Z"
+d = "M 208.9 144.4 L 211.5 151.6 L 214.1 158.0 L 216.6 163.7 L 218.6 168.6 L 220.0 172.8 L 220.8 176.3 L 220.9 179.0 L 220.4 181.3 L 219.2 183.7 L 216.7 186.7 L 212.4 190.7 L 208.1 194.2 L 203.9 197.3 L 199.9 200.2 L 196.2 203.2 L 192.9 206.7 L 190.3 211.4 L 189.4 217.3 L 190.9 223.1 L 193.9 228.4 L 196.9 231.7 L 200.3 234.2 L 203.8 236.1 L 207.5 237.4 L 211.2 238.3 L 214.9 238.7 L 218.5 238.9 L 222.1 238.9 L 225.5 238.7 L 228.7 238.5 A 7.5 7.5 0 0 0 227.3 223.5 L 224.4 223.8 L 221.6 223.9 L 218.8 223.9 L 216.2 223.8 L 213.8 223.5 L 211.6 223.0 L 209.8 222.3 L 208.2 221.5 L 207.0 220.6 L 206.1 219.6 L 204.7 217.2 L 204.4 216.4 L 204.4 216.5 L 204.7 215.9 L 206.3 214.3 L 209.0 212.1 L 212.7 209.4 L 217.2 206.1 L 222.1 202.1 L 227.3 197.3 L 231.7 192.0 L 234.6 186.2 L 235.9 180.1 L 235.7 174.2 L 234.5 168.7 L 232.6 163.2 L 230.4 157.8 L 227.9 152.1 L 225.5 146.1 L 223.1 139.6 Z"
 
 [[form.small.shape]]
 like = "cut"

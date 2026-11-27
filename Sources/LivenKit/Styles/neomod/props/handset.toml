@@ -1,7 +1,7 @@
 # A telephone handset in the neomod manner: a cream enamel receiver laid on a slant, its handle and its two flared cups
-# one piece, each cup's face a plain navy oval, a black cord falling from the mouth cup in one easy loop, and on
+# one piece, each cup's face a plain navy oval, a black cord leaving the end of the handle below the mouth cup in one easy loop, and on
 # the handle an amber lamp lit in a black bezel, its one lit part, that says it is ringing.
-about = "a telephone handset in the Neomod manner: a cream receiver laid on a slant with two flared cups, their faces plain navy, a black cord falling from the mouth cup in one easy loop, and an amber lamp lit in a black bezel on its handle"
+about = "a telephone handset in the Neomod manner: a cream receiver laid on a slant with two flared cups, their faces plain navy, a black cord leaving the end of the handle below the mouth cup in one easy loop, and an amber lamp lit in a black bezel on its handle"
 category = "tech"
 label = "handset"
 height = 240
@@ -76,7 +76,7 @@ id = "cord"
 in = "mark"
 like = "cord"
 stroke_width = 5
-d = "M 86 168 C 82 198 114 206 118 188 C 121 174 100 176 104 194 C 108 212 152 216 198 204"
+d = "M 58 162 C 36 174 28 200 50 206 C 68 210 72 190 57 189 C 43 189 46 212 82 217 C 122 222 162 216 198 204"
 
 [[shape]]
 id = "receiver"
@@ -112,7 +112,7 @@ under = 80
 like = "cord"
 shadow = false
 stroke_width = 8
-d = "M 86 170 C 84 200 122 206 122 186 C 122 170 98 178 106 198 C 114 216 156 218 200 206"
+d = "M 58 162 C 34 174 26 202 50 208 C 70 212 74 190 57 189 C 42 189 46 214 84 219 C 124 224 164 218 200 206"
 
 [[form.small.shape]]
 like = "receiver"

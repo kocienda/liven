@@ -1,4 +1,4 @@
-about = "a telephone handset in the Tooled manner: a barn-red receiver laid on a slant, its handle arched between two flared cups with plain bare faces, and its cord, a tube with a walnut core, falling from the mouthpiece in two loose loops"
+about = "a telephone handset in the Tooled manner: a barn-red receiver laid on a slant, its handle arched between two flared cups with plain bare faces, and its cord, a tube with a walnut core, leaving the end of the handle below the mouthpiece and falling in two loose loops"
 category = "tech"
 label = "handset"
 height = 240               # its own px that stand for the 240 px box every cast shares
@@ -32,7 +32,7 @@ mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
 span = 0.9
 mark = [{ at = 0, dur = 0.9, tilt = 7, wave = "swing", count = 6 }, { at = 0, dur = 0.9, by = [0, -8] }]
 
-# ---- the cord, behind: a tube in two loose loops from the mouthpiece down to the right
+# ---- the cord, behind: a tube out of the handle's end below the mouthpiece, then two loose loops to the right
 
 [[shape]]
 id = "cord"
@@ -47,7 +47,7 @@ stroke = "line"
 stroke_width = 11
 core = "walnut"
 core_width = 4
-d = "M 62 140 C 56 170 80 192 102 184 C 120 177 112 156 96 166 C 82 176 98 206 126 204 C 150 202 148 180 134 186 C 120 194 140 222 170 220 C 186 219 198 214 210 218"
+d = "M 30 108 C 14 108 4 116 6 132 C 8 150 26 162 44 168 C 64 175 84 190 102 184 C 120 177 112 156 96 166 C 82 176 98 206 126 204 C 150 202 148 180 134 186 C 120 194 140 222 170 220 C 186 219 198 214 210 218"
 
 # ---- the receiver, barn, with the light edge, and the bare faces of its cups
 
@@ -81,7 +81,7 @@ stroke = "line"
 stroke_width = 3
 core = "walnut"
 core_width = 1.2
-d = "M 62 140 C 56 172 84 196 110 186 C 130 178 118 156 102 170 C 88 184 112 216 150 214 C 180 212 196 214 210 218"
+d = "M 30 108 C 10 108 -12 112 -12 132 C -12 152 20 160 44 168 C 66 176 88 194 110 186 C 130 178 118 156 102 170 C 88 184 112 216 150 214 C 180 212 196 214 210 218"
 
 [[form.small.shape]]
 like = "cut"
