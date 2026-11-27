@@ -175,6 +175,47 @@ final class BuiltInCastTests: XCTestCase {
         XCTAssertTrue(copy.left[0].hasPrefix("the cast member `gone` is not there"), copy.left[0])
     }
 
+    /// A use copied by `each` names its prop from the list's items: Save As… reads each name the copies fill in,
+    /// carries the scene's own, uses a built-in by name, and never looks for a prop called `$item`.
+    func testACopyOfASceneFillsAUsesPropNameFromItsEach() throws {
+        try write(prop, to: project.appendingPathComponent("props/lamp.toml"))
+        let text = """
+        size = [960, 540]
+
+        [data]
+        things = ["cat", "lamp"]
+
+        [[data.heroes]]
+        name = "dog"
+        gesture = "wave"
+
+        [[data.heroes]]
+        name = "gone"
+        gesture = "wave"
+
+        [group.belt]
+        at = [0, 0]
+        each = "things"
+
+        [[shape]]
+        prop = "$item"
+        in = "belt"
+        at = [0, 0]
+
+        [[shape]]
+        prop = "$name"
+        each = "heroes"
+        at = [480, 270]
+
+        """
+        try text.write(to: scene, atomically: true, encoding: .utf8)
+        let to = scratch.appendingPathComponent("elsewhere/card.liven")
+        let copy = try TemplateCopy.saveAs(scene, to: to, styles: nil)
+        XCTAssertEqual(copy.files.map(\.to.lastPathComponent), ["lamp.toml"])
+        XCTAssertEqual(copy.left.count, 1, "\(copy.left)")
+        XCTAssertTrue(copy.left[0].hasPrefix("the cast member `gone` is not there"), copy.left[0])
+    }
+
     func testBothConnectionsAreToldABuiltInIsUsedByName() {
         XCTAssertTrue(ClaudeCode.casting(Manner.fallback).contains("A member of the Built-In Cast is a cast member Liven carries"))
         XCTAssertTrue(ClaudeCode.casting(Manner.fallback).contains("`label = true`"))

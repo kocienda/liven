@@ -67,10 +67,13 @@ public struct TemplateCopy {
         var files: [PropCopy.File] = [], left: [String] = []
         let shapes = values["shape"] as? [[String: Any]] ?? []
 
-        // The props it uses, each once, with the pictures they name.
+        // The props it uses, each once, with the pictures they name. A use copied by `each` names its prop from the
+        // list's items, `prop = "$item"`, so it uses every name its copies fill in.
         var props: [String] = []
+        let filled = TemplateCopy.filledNames(values, source: source)
         for shape in shapes {
-            if let name = shape["prop"] as? String, !props.contains(name) { props.append(name) }
+            guard let name = shape["prop"] as? String else { continue }
+            for one in filled(name, shape) where !props.contains(one) { props.append(one) }
         }
         let cast = StyleCast.of(scene: source, styles: styles)
         for name in props {
@@ -169,6 +172,58 @@ public struct TemplateCopy {
         self.files = files
         self.differing = differing
         self.left = left
+    }
+}
+
+extension TemplateCopy {
+    /// What a use's `prop` names as its copies fill it in: the name itself where it holds no `$`, and otherwise
+    /// one name for each item of the lists the `each` of the use and of the groups it is in run over, filled from
+    /// that item's fields. A name a list cannot fill (an `each` that is a count or a formula, data the scene cannot
+    /// read, a field none of the lists has) names nothing a copy can carry, and the scene says so when it is drawn.
+    static func filledNames(_ values: [String: Any], source: URL) -> (_ name: String, _ shape: [String: Any]) -> [String] {
+        var lists: [String: DataList]?
+        func data() -> [String: DataList] {
+            if let lists { return lists }
+            var sources: [URL] = []
+            let read = (try? SceneData.read(values["data"], folder: source.deletingLastPathComponent(),
+                                            beside: FolderExport.dataFile(for: source), sources: &sources))?.lists ?? [:]
+            lists = read
+            return read
+        }
+        let groups = values["group"] as? [String: Any] ?? [:]
+        return { name, shape in
+            guard name.contains("$") else { return [name] }
+            // The lists over the use and every group it is in, innermost first.
+            var each: [DataList] = []
+            var at: [String: Any]? = shape, seen: Set<String> = []
+            while let table = at {
+                if let list = (table["each"] as? String).flatMap({ data()[$0] }) { each.append(list) }
+                guard let parent = table["in"] as? String, seen.insert(parent).inserted else { break }
+                at = groups[parent] as? [String: Any]
+            }
+            // Every combination of one item from each list, each a set of fields, the innermost winning a name.
+            var combos: [[String: Any]] = [[:]]
+            for list in each.reversed() {
+                var next: [[String: Any]] = []
+                for combo in combos {
+                    for k in 0..<list.count {
+                        next.append(combo.merging(list.fields(at: k)) { _, inner in inner })
+                        if next.count > 10_000 { return [] }
+                    }
+                }
+                combos = next
+            }
+            var names: [String] = []
+            for fields in combos {
+                var out = name
+                for key in fields.keys.sorted(by: { $0.count > $1.count }) {
+                    guard let value = fields[key] as? String else { continue }
+                    out = out.replacingOccurrences(of: "$\(key)", with: value)
+                }
+                if !out.contains("$"), !names.contains(out) { names.append(out) }
+            }
+            return names
+        }
     }
 }
 
