@@ -30,10 +30,10 @@ final class DefaultStyleTests: XCTestCase {
     func testDefaultIsTheApprovedLook() throws {
         let style = try Style.load(name: "default", dir: nil, overrides: [:])
         XCTAssertEqual(style.name, "default")
-        XCTAssertEqual(style.ground.color, "#cfd6dd")
+        XCTAssertEqual(style.ground.color, "#6f6963")
         XCTAssertEqual(style.ground.pattern, "plain", "Default's ground is one flat color, unruled")
-        XCTAssertEqual(style.ground.second, "#526279", "and a darker second ground a scene may take")
-        XCTAssertEqual(try Style.load(name: "default", dir: nil, overrides: ["ground": ["use": "second"]]).ground.color, "#526279")
+        XCTAssertEqual(style.ground.second, "#cfd6dd", "and a light second ground a scene may take")
+        XCTAssertEqual(try Style.load(name: "default", dir: nil, overrides: ["ground": ["use": "second"]]).ground.color, "#cfd6dd")
         let palette = [
             "paper": "#fbfcfd", "steel": "#9ca5b1", "graphite": "#363d48", "letter": "#363d48", "signal": "#2f6bd8",
             "blue": "#2f6bd8", "blue-dark": "#2252a8", "teal": "#1a9e9a", "green": "#2a9a5c", "amber": "#f0a531",
@@ -53,7 +53,9 @@ final class DefaultStyleTests: XCTestCase {
         XCTAssertEqual(style.label.least, 96)
         XCTAssertEqual(style.label.type(at: 240), 19)
         XCTAssertEqual(style.label.type(at: 96), 10)
-        XCTAssertGreaterThanOrEqual(Style.lightness(style.ground.color), 0.5)
+        // Its ground is the darker warm taupe the user chose on 2026-11-27, in place of the light gray, which is its second.
+        XCTAssertLessThan(Style.lightness(style.ground.color), 0.5)
+        XCTAssertGreaterThanOrEqual(Style.lightness(try XCTUnwrap(style.ground.second)), 0.5)
         XCTAssertFalse(style.toml.contains("twin = "))
     }
 
