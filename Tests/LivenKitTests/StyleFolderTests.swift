@@ -19,7 +19,7 @@ final class StyleFolderTests: XCTestCase {
     func testTheCarriedCastIsItsFiles() throws {
         let props = try styles().appendingPathComponent("tooled/props", isDirectory: true)
         let files = try FileManager.default.contentsOfDirectory(atPath: props.path).sorted()
-        let names = ["adult", "arrow", "bell", "boy", "butterfly", "cat", "chat", "check", "chip", "clock", "clownfish", "code", "cross", "crow", "document", "dog", "duck", "dude", "elder", "envelope", "face", "flamingo", "folder", "frog", "gal", "gent", "girl", "grandma", "grandpa", "handset", "heart", "horse", "hummingbird", "kid", "lady", "laptop", "lock", "megaphone", "microphone", "neighbor", "neighbor-man", "neighbor-woman", "owl", "paper-plane", "rabbit", "relative", "robot", "rooster", "snake", "thought", "thread", "turtle", "wallaby"]
+        let names = ["adult", "arrow", "bell", "boy", "butterfly", "cat", "chat", "check", "chip", "clock", "clownfish", "code", "cross", "crow", "desktop", "display", "document", "dog", "duck", "dude", "earbuds", "elder", "envelope", "face", "flamingo", "folder", "frog", "gal", "gent", "girl", "grandma", "grandpa", "handset", "headphones", "heart", "horse", "hummingbird", "keyboard", "kid", "lady", "laptop", "lock", "megaphone", "microphone", "mouse", "neighbor", "neighbor-man", "neighbor-woman", "owl", "paper-plane", "phone", "rabbit", "relative", "robot", "rooster", "server", "snake", "speaker", "tablet", "thought", "thread", "turtle", "wallaby", "watch"]
         XCTAssertEqual(files, names.map { "\($0).toml" }.sorted())
         XCTAssertEqual(BuiltInProps.names, names)
     }

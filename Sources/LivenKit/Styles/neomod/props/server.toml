@@ -1,0 +1,171 @@
+# A server in the neomod manner: a rack unit face on, a putty frame cut on a tilt holding three black bays, each with a
+# steel drive slot and a green lamp lit, the lamps its one lit part.
+about = "a server in the Neomod manner: a rack unit face on, a putty frame cut on a tilt holding three black bays, each with a steel drive slot and a green lamp lit"
+category = "tech"
+label = "server"
+height = 240
+lines = "scale"
+
+[params]
+
+[template.body]            # the frame, in every form
+kind = "path"
+box = [212, 196]
+d = "M 4 6 L 212 0 L 208 196 L 0 190 Z"
+radius = 26
+color = "plate"
+
+[template.bay]
+kind = "rect"
+radius = 10
+color = "black"
+shadow = false
+
+[template.slot]
+kind = "rect"
+radius = 6
+color = "steel"
+shadow = false
+
+[template.lamp]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#e9ffe9"], [0.6, "#5fd08a"], [1, "#3a8a58"]], radial = true }
+
+[template.halo]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#5fd08a55"], [1, "#5fd08a00"]], radial = true }
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin. Each lamp is a part of its own,
+# which `blink` dims and lights in turn.
+
+[group.case]               # the frame and its bays, about its middle
+joint = [0, 0]
+
+[group.lamp-1]
+joint = [-64, -62]
+
+[group.lamp-2]
+joint = [-64, 0]
+
+[group.lamp-3]
+joint = [-64, 62]
+
+[gesture.blink]            # the lamps dim and light again, top to bottom
+span = 1.2
+lamp-1 = { at = 0, dur = 0.4, fade = 0.85 }
+lamp-2 = { at = 0.4, dur = 0.4, fade = 0.85 }
+lamp-3 = { at = 0.8, dur = 0.4, fade = 0.85 }
+
+# ---- the frame and its three bays, each with its drive slot
+
+[[shape]]
+id = "frame"
+in = "case"
+like = "body"
+at = [0, 0]
+size = [212, 196]
+
+[[shape]]
+id = "bays"
+in = "case"
+like = "bay"
+each = 3
+at = [0, "= (i - 1) * 62"]
+size = [184, 50]
+
+[[shape]]
+id = "slots"
+in = "case"
+like = "slot"
+each = 3
+at = [34, "= (i - 1) * 62"]
+size = [84, 12]
+
+# ---- the lamps, lit
+
+[[shape]]
+in = "lamp-1"
+like = "halo"
+at = [-64, -62]
+size = 40
+
+[[shape]]
+id = "light-1"
+in = "lamp-1"
+like = "lamp"
+at = [-64, -62]
+size = 17
+
+[[shape]]
+in = "lamp-2"
+like = "halo"
+at = [-64, 0]
+size = 40
+
+[[shape]]
+id = "light-2"
+in = "lamp-2"
+like = "lamp"
+at = [-64, 0]
+size = 17
+
+[[shape]]
+in = "lamp-3"
+like = "halo"
+at = [-64, 62]
+size = 40
+
+[[shape]]
+id = "light-3"
+in = "lamp-3"
+like = "lamp"
+at = [-64, 62]
+size = 17
+
+[form.small]               # the frame, the three bays and their lit lamps, heavier
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "body"
+shadow = false
+at = [0, 0]
+size = [228, 216]
+
+[[form.small.shape]]
+like = "bay"
+radius = 12
+each = 3
+at = [0, "= (i - 1) * 68"]
+size = [196, 56]
+
+[[form.small.shape]]
+like = "lamp"
+each = 3
+at = [-60, "= (i - 1) * 68"]
+size = 26
+
+[form.mark]                # the frame and three bays, a lamp on each, as heavy as they go
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "body"
+shadow = false
+at = [0, 0]
+size = [232, 228]
+
+[[form.mark.shape]]
+like = "bay"
+radius = 14
+each = 3
+at = [0, "= (i - 1) * 72"]
+size = [196, 60]
+
+[[form.mark.shape]]
+like = "lamp"
+each = 3
+at = [-56, "= (i - 1) * 72"]
+size = 32

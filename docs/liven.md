@@ -409,12 +409,12 @@ over a carried one.
 **Its cast.** A sprite's cast member is looked for in `props/` beside the scene,
 then in the `props/` of the folder the scene's style comes from, then in
 the cast the engine falls back to: `default`'s, then `tooled`'s, the first
-that has the name. Both carry the same 53 built-in members, so a scene in a
+that has the name. Both carry the same 64 built-in members, so a scene in a
 style with no cast of its own draws Default's, and a scene in `tooled`
 draws Tooled's from its own folder; a style folder's own member
 of a name is drawn in its place, and switching the scene's style switches
-the cast it draws from. `neomod/` has a cast of its own, fifty-five members:
-all 53 names, rigged as the 53 are, and two of its own (`gear` and
+the cast it draws from. `neomod/` has a cast of its own, sixty-six members:
+all 64 names, rigged as the 64 are, and two of its own (`gear` and
 `rocket`), which a scene in `neomod` draws in place of the chain's of those
 names; it is not in the chain, so no other style draws them, and a scene in
 `neomod` draws none of the built-in names from the chain. The External Cast is not read by the engine: a member of
@@ -1413,7 +1413,9 @@ accent takes (`dur`, `tilt`, `by`, `scale`, `fade`, `color`, `wave`, `count`,
 name; `at`, the time it starts, in seconds or a marker as an act's time is; and
 `count`, how many times, from 1 to 100 (1 when not given), each `span` seconds
 after the last. A gesture's `span` is its own where it says one, else the
-latest end among its accents.
+latest end among its accents. An entry keyed by the `id` of a shape copied by
+`each` moves every copy, and its `stagger` delays each copy by its place among
+them, so the copies go in turn: a keyboard's struck keys, a code window's lines.
 
 A gait states its stride. A gesture that carries the member along, a walk, a
 hop, a swim, says `stride` beside `span`: the distance in px that one play
@@ -1500,7 +1502,7 @@ drawn as neither, one at each age (`kid`, `adult`, `relative`, the aunt's
 and uncle's age, `elder` and `neighbor`), each wearing
 one color through its clothes' param and taking its skin through a `skin`
 param, animals (`rooster`, `dog`, `cat`,
-`flamingo`, the birds `crow`, `owl`, `hummingbird` and `duck`, the fish `clownfish`, the `wallaby`, the `rabbit`, the `horse`, the `frog`, the `turtle`, the `snake` and the `butterfly`), tech (`laptop`, `code`, `robot`, `chip`), the things of a conversation (`chat`, `thought`, `thread`, `envelope`, `bell`, `megaphone`, `microphone`, `handset`, `paper-plane`) and glyphs (`arrow`,
+`flamingo`, the birds `crow`, `owl`, `hummingbird` and `duck`, the fish `clownfish`, the `wallaby`, the `rabbit`, the `horse`, the `frog`, the `turtle`, the `snake` and the `butterfly`), tech (`laptop`, `code`, `robot`, `chip`), the devices (`phone`, `tablet`, `desktop`, `display`, `keyboard`, `mouse`, `watch`, `earbuds`, `headphones`, `speaker`, `server`), the things of a conversation (`chat`, `thought`, `thread`, `envelope`, `bell`, `megaphone`, `microphone`, `handset`, `paper-plane`) and glyphs (`arrow`,
 `check`, `cross`, `heart`, `face`, each taking its paint through a `paint`
 param). A scene uses one as it uses any cast member, `prop = "clock"`, with no
 file beside it; `liven check clock`, `still` and `render` draw one standing
@@ -1852,6 +1854,17 @@ names beside `rest`. Every member's `label` is its file's name.
 | `chip` | Sign | `board`, `mark` | — | `lit` | `pulse`, `shake` | — |
 | `laptop` | Device | `keys`, `lid`, *`content`* | `screen` | `closed` | `type` | `stand_in` |
 | `code` | Device | `case`, *`content`*, *`cursor`* | `screen` | — | `type`, `blink` | `stand_in` |
+| `phone` | Device | `case`, *`content`* | `screen` | — | `ring` | `stand_in` |
+| `tablet` | Device | `case`, *`content`* | `screen` | — | `pulse` | `stand_in` |
+| `desktop` | Device | `base`, `case`, *`content`*, `keys` | `screen` | — | `type` | `stand_in` |
+| `display` | Device | `base`, `case`, *`content`* | `screen` | — | `pulse` | `stand_in` |
+| `keyboard` | Device | `base`, `keys` | — | — | `type` | — |
+| `mouse` | Device | `case`, *`button`* | — | — | `click` | — |
+| `watch` | Device | *`band`*, `case`, *`content`* | `screen` | — | `buzz` | `stand_in` |
+| `earbuds` | Device | `case`, `lid`, *`bud-left`*, *`bud-right`* | — | `closed` | `pulse` | — |
+| `headphones` | Device | *`band`*, *`cup-left`*, *`cup-right`* | — | — | `beat` | — |
+| `speaker` | Device | `case`, *`cone`*, *`waves`* | — | — | `beat` | — |
+| `server` | Device | `case`, *`lamp-1`*, *`lamp-2`*, *`lamp-3`* | — | — | `blink` | — |
 | `chat` | Sign | `board` (the bubble), *`content`* (the stand-in), *`dot-1`*, *`dot-2`*, *`dot-3`* | `face` | — | `pulse`, `shake`, `type` (the dots lifted in turn) | `stand_in` |
 | `thought` | Sign | `board` (the cloud), *`content`*, *`trail`* (the puffs) | `face` | — | `pulse`, `shake` | `stand_in` |
 | `thread` | Sign | `board`, *`reply`* (the second bubble) | — | — | `pulse`, `shake`, *`reply`* (pops it in) | — |

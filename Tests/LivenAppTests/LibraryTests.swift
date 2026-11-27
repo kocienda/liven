@@ -339,10 +339,11 @@ final class LibraryTests: XCTestCase {
     func testAPropTakenFromTheLibraryDrawsInTheSceneWithNoPropsFolderGiven() throws {
         let props = library.folder(.props)
         try FileManager.default.createDirectory(at: props, withIntermediateDirectories: true)
-        try FileManager.default.copyItem(at: phone, to: props.appendingPathComponent("phone.toml"))
-        try write("size = [600, 900]\nend = 2\n\n[[shape]]\nprop = \"phone\"\nat = [300, 450]\n", to: scene)
+        // A name no member of the built-in cast has, so nothing draws it until it is taken.
+        try FileManager.default.copyItem(at: phone, to: props.appendingPathComponent("pager.toml"))
+        try write("size = [600, 900]\nend = 2\n\n[[shape]]\nprop = \"pager\"\nat = [300, 450]\n", to: scene)
         guard case .failure = SceneLoad.open(scene, with: OpenOptions()) else { return XCTFail("drew with no prop beside it") }
-        guard case .copy(let copy) = try Library.take(props.appendingPathComponent("phone.toml"), into: scene) else { return XCTFail("not a copy") }
+        guard case .copy(let copy) = try Library.take(props.appendingPathComponent("pager.toml"), into: scene) else { return XCTFail("not a copy") }
         try copy.perform()
         XCTAssertNoThrow(try SceneLoad.open(scene, with: OpenOptions()).get())
 

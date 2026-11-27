@@ -1,0 +1,171 @@
+# A keyboard in the neomod manner: seen from in front and a little above, a putty base cut on a tilt and wider toward
+# us, set with rows of black keys and a long space bar, and a green lamp lit in a black bezel at its far corner, its
+# one lit part, that says it is on.
+about = "a keyboard in the Neomod manner: a putty base cut on a tilt, set with rows of black keys and a space bar, and a green lamp lit in a black bezel at its corner"
+category = "tech"
+label = "keyboard"
+height = 240
+lines = "scale"
+
+[params]
+
+[template.body]            # the base, in every form
+kind = "path"
+box = [232, 96]
+d = "M 24 4 L 210 0 L 232 96 H 0 Z"
+radius = 12
+color = "plate"
+
+[template.key]             # one key, wider toward us row by row
+kind = "rect"
+radius = 3
+color = "black"
+shadow = false
+
+[template.bezel]
+kind = "disc"
+color = "black"
+shadow = false
+
+[template.lamp]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#e9ffe9"], [0.6, "#5fd08a"], [1, "#3a8a58"]], radial = true }
+
+[template.halo]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#5fd08a55"], [1, "#5fd08a00"]], radial = true }
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin. A key's row `r` stands at
+# y = -24 + r × 16.5 and its column `c` at x = (c − 5) × (14.05 + r × 0.72), the base wider toward us.
+
+[group.base]               # the putty base and its lamp
+joint = [0, 50]
+
+[group.keys]               # the keys
+joint = [0, 0]
+
+[gesture.type]             # four keys struck in turn, each dipping and coming back
+span = 0.9
+struck = { at = 0, dur = 0.25, by = [0, 3], stagger = 0.15 }
+
+# ---- the base and its lamp
+
+[[shape]]
+id = "body"
+in = "base"
+like = "body"
+at = [0, 4]
+size = [232, 96]
+
+[[shape]]
+in = "base"
+like = "halo"
+at = [86, -34]
+size = 20
+
+[[shape]]
+in = "base"
+like = "bezel"
+at = [86, -34]
+size = 12
+
+[[shape]]
+id = "lamp"
+in = "base"
+like = "lamp"
+at = [86, -34]
+size = 7
+
+# ---- the keys: three rows of eleven, and a bottom row of four keys round the space bar
+
+[[shape]]                  # the keys at rest; the four struck keys leave their places to `struck`
+id = "rows"
+in = "keys"
+like = "key"
+each = 33
+opacity = "= if i == 7 then 0 else if i == 13 then 0 else if i == 20 then 0 else if i == 27 then 0 else 1"
+at = ["= (mod(i, 11) - 5) * (14.05 + floor(i / 11) * 0.72)", "= -20 + floor(i / 11) * 16.5"]
+size = ["= 10.5 + floor(i / 11) * 0.72", 11]
+
+[[shape]]                  # the four keys `type` strikes, in turn
+id = "struck"
+in = "keys"
+like = "key"
+each = 4
+at = ["= ((if i == 0 then 2 else if i == 1 then 7 else if i == 2 then 5 else 9) - 5) * (14.05 + (if i == 0 then 1 else if i == 1 then 0 else if i == 2 then 2 else 1) * 0.72)", "= -20 + (if i == 0 then 1 else if i == 1 then 0 else if i == 2 then 2 else 1) * 16.5"]
+size = ["= 10.5 + (if i == 0 then 1 else if i == 1 then 0 else if i == 2 then 2 else 1) * 0.72", 11]
+
+[[shape]]                  # the bottom row's keys, two each side of the space bar
+id = "bottom"
+in = "keys"
+like = "key"
+each = 4
+at = ["= ((if i < 2 then i else i + 7) - 5) * 16.21", 29.5]
+size = [12.7, 11]
+
+[[shape]]
+id = "space"
+in = "keys"
+like = "key"
+at = [0, 29.5]
+size = [110, 11]
+
+[form.small]               # the base, three rows of keys as heavy bars, and the lamp
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "body"
+shadow = false
+at = [0, 4]
+size = [236, 104]
+
+[[form.small.shape]]
+kind = "rect"
+radius = 8
+color = "black"
+shadow = false
+each = 3
+at = [-8, "= -16 + i * 24"]
+size = ["= 140 + i * 18", 16]
+
+[[form.small.shape]]
+like = "bezel"
+at = [90, -30]
+size = 18
+
+[[form.small.shape]]
+like = "lamp"
+at = [90, -30]
+size = 12
+
+[form.mark]                # the base, two rows of keys as bars, and the lamp, as heavy as they go
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "body"
+shadow = false
+at = [0, 4]
+size = [240, 116]
+
+[[form.mark.shape]]
+kind = "rect"
+radius = 12
+color = "black"
+shadow = false
+each = 2
+at = [-12, "= -8 + i * 38"]
+size = ["= 130 + i * 24", 24]
+
+[[form.mark.shape]]
+like = "bezel"
+at = [88, -30]
+size = 26
+
+[[form.mark.shape]]
+like = "lamp"
+at = [88, -30]
+size = 18

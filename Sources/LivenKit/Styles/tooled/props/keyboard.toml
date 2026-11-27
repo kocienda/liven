@@ -1,0 +1,164 @@
+about = "a keyboard in the Tooled manner: seen from in front and a little above, a bare base drawn in perspective on a walnut lip, its coal deck set with rows of cream keys and a long space bar"
+category = "tech"
+label = "keyboard"
+height = 240               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
+
+[params]
+
+[template.cut]             # an outline or a part: `color` paints it, "hide" leaves it bare
+kind = "path"
+box = [240, 240]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [240, 240]
+
+[template.key]             # one key, wider toward us row by row
+kind = "rect"
+radius = 2
+color = "cream"
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin. A key's row `r` stands at
+# y = -28 + r × 16.5 and its column `c` at x = (c − 5) × (14.05 + r × 0.72), the deck wider toward us.
+
+[group.base]               # the bare base and its lip
+joint = [0, 48]
+
+[group.keys]               # the deck and its keys
+joint = [0, 0]
+
+[gesture.type]             # four keys struck in turn, each dipping and coming back
+span = 0.9
+struck = { at = 0, dur = 0.25, by = [0, 3], stagger = 0.15 }
+
+# ---- the lip and the base, bare and wider toward us
+
+[[shape]]
+id = "lip"
+in = "base"
+like = "cut"
+d = "M 6 160 H 234 V 172 Q 234 178 228 178 H 12 Q 6 178 6 172 Z"
+color = "walnut"
+stroke_width = 5
+edge = true
+
+[[shape]]
+id = "body"
+in = "base"
+like = "cut"
+radius = 3
+d = "M 30 74 H 210 L 234 166 H 6 Z"
+color = "hide"
+
+# ---- the deck and its keys: three rows of eleven, and a bottom row of four keys round the space bar
+
+[[shape]]
+id = "deck"
+in = "keys"
+like = "cut"
+radius = 2
+d = "M 38 82 H 202 L 222 158 H 18 Z"
+color = "coal"
+stroke_width = "detail"
+
+[[shape]]                  # the keys at rest; the four struck keys leave their places to `struck`
+id = "rows"
+in = "keys"
+like = "key"
+each = 33
+opacity = "= if i == 7 then 0 else if i == 13 then 0 else if i == 20 then 0 else if i == 27 then 0 else 1"
+at = ["= (mod(i, 11) - 5) * (14.05 + floor(i / 11) * 0.72)", "= -28 + floor(i / 11) * 16.5"]
+size = ["= 10.5 + floor(i / 11) * 0.72", 11]
+
+[[shape]]                  # the four keys `type` strikes, in turn
+id = "struck"
+in = "keys"
+like = "key"
+each = 4
+at = ["= ((if i == 0 then 2 else if i == 1 then 7 else if i == 2 then 5 else 9) - 5) * (14.05 + (if i == 0 then 1 else if i == 1 then 0 else if i == 2 then 2 else 1) * 0.72)", "= -28 + (if i == 0 then 1 else if i == 1 then 0 else if i == 2 then 2 else 1) * 16.5"]
+size = ["= 10.5 + (if i == 0 then 1 else if i == 1 then 0 else if i == 2 then 2 else 1) * 0.72", 11]
+
+[[shape]]                  # the bottom row's keys, two each side of the space bar
+id = "bottom"
+in = "keys"
+like = "key"
+each = 4
+at = ["= ((if i < 2 then i else i + 7) - 5) * 16.21", 21.5]
+size = [12.7, 11]
+
+[[shape]]
+id = "space"
+in = "keys"
+like = "key"
+at = [0, 21.5]
+size = [110, 11]
+
+[template.small-cut]       # the small form's outline or part, in its 48 px box
+kind = "path"
+box = [48, 48]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [48, 48]
+
+[template.mark-cut]        # the mark form's, in its 24 px box
+kind = "path"
+box = [24, 24]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [24, 24]
+
+[form.small]               # for a use under 80 px: the base on its lip, the deck and three rows of keys as bars
+height = 48
+under = 80
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 2 31 H 46 V 35 H 2 Z"
+color = "walnut"
+edge = true
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 8 14 H 40 L 46 33 H 2 Z"
+color = "hide"
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 10 16.5 H 38 L 42 30.5 H 6 Z"
+color = "coal"
+stroke_width = "detail"
+
+[[form.small.shape]]
+kind = "rect"
+radius = 1
+color = "cream"
+each = 3
+at = [0, "= -4.5 + i * 3.5"]
+size = ["= 25 + i * 3", 2]
+
+[form.mark]                # for a use under 32 px: the bare base, its coal deck and a cream bar for the keys
+height = 24
+under = 32
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 5 7 H 19 L 23 17 H 1 Z"
+color = "hide"
+edge = true
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 6.5 9 H 17.5 L 19.5 15 H 4.5 Z"
+color = "coal"
+stroke_width = "detail"
+
+[[form.mark.shape]]
+kind = "rect"
+radius = 0.8
+color = "cream"
+at = [0, 0]
+size = [10, 1.8]

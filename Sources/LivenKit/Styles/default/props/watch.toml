@@ -1,0 +1,143 @@
+about = "a watch in the Default manner: face on, a rounded paper case round a graphite glass lit blue, on a steel strap running up and down, parted from it by the gap"
+category = "tech"
+label = "watch"
+height = 240
+lines = "scale"            # no line to follow, but a rect's radius follows the scale only with this
+
+[params]
+stand_in = 1               # the blue drawn on the glass; a scene that fills `screen` sets 0
+
+[template.tile]
+kind = "rect"
+radius = 12
+shadow = false
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
+
+[group.band]               # the strap, above and below the case
+joint = [0, 0]
+
+[group.case]               # the case and its glass, about its middle
+joint = [0, 0]
+
+[group.content]            # the stand-in on the glass, hidden by `stand_in = 0`
+joint = [0, 0]
+in = "case"
+
+[slot.screen]              # what a scene puts on the screen; nothing shows past the glass
+at = [0, 0]
+size = [108, 96]
+in = "case"
+clip = "glass"
+after = "glass"
+
+[gesture.buzz]             # a short quick shiver from side to side
+span = 0.4
+case = { at = 0, dur = 0.4, by = [3, 0], wave = "swing", count = 5 }
+band = { at = 0, dur = 0.4, by = [3, 0], wave = "swing", count = 5 }
+
+# ---- the strap, two steel pieces, the gap between each and the case
+
+[[shape]]
+id = "strap-top"
+in = "band"
+like = "tile"
+radius = 10
+color = "steel"
+at = [0, -91]
+size = [64, 58]
+
+[[shape]]
+id = "strap-bottom"
+in = "band"
+like = "tile"
+radius = 10
+color = "steel"
+at = [0, 91]
+size = [64, 58]
+
+# ---- the case, the glass and the blue on it
+
+[[shape]]
+id = "body"
+in = "case"
+like = "tile"
+radius = 30
+color = "paper"
+at = [0, 0]
+size = [128, 116]
+
+[[shape]]                  # the glass, and the screen's outline
+id = "glass"
+in = "case"
+like = "tile"
+radius = 20
+color = "graphite"
+at = [0, 0]
+size = [108, 96]
+
+[[shape]]                  # the stand-in: the glass lit blue, the watch's one signal color
+in = "content"
+like = "tile"
+radius = 20
+color = "blue"
+opacity = "$stand_in"
+at = [0, 0]
+size = [108, 96]
+
+[form.small]               # the strap, and the case with its blue glass, the gap 12
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "tile"
+radius = 12
+color = "steel"
+at = [0, -96]
+size = [60, 48]
+
+[[form.small.shape]]
+like = "tile"
+radius = 12
+color = "steel"
+at = [0, 96]
+size = [60, 48]
+
+[[form.small.shape]]
+like = "tile"
+radius = 34
+color = "paper"
+at = [0, 0]
+size = [136, 120]
+
+[[form.small.shape]]
+like = "tile"
+radius = 24
+color = "blue"
+at = [0, 0]
+size = [112, 96]
+
+[form.mark]                # the strap and the blue face, the gap 20
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "tile"
+radius = 14
+color = "steel"
+at = [0, -104]
+size = [64, 32]
+
+[[form.mark.shape]]
+like = "tile"
+radius = 14
+color = "steel"
+at = [0, 104]
+size = [64, 32]
+
+[[form.mark.shape]]
+like = "tile"
+radius = 40
+color = "blue"
+at = [0, 0]
+size = [160, 136]

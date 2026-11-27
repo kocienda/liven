@@ -1,0 +1,295 @@
+# A desktop computer in the neomod manner: a putty case cut on a tilt round a navy glass with lines lit in turquoise,
+# its one lit part, on a steel neck and a black foot, and a putty keyboard of black keys lying in front of it. The
+# lines are the stand-in a scene's own screen replaces.
+about = "a desktop computer in the Neomod manner: a putty case cut on a tilt round a navy glass with lines lit in turquoise, on a steel neck and a black foot, and a putty keyboard of black keys in front of it"
+category = "tech"
+label = "desktop"
+height = 240
+lines = "scale"
+
+[params]
+stand_in = 1               # the lines on the glass; a scene that fills `screen` sets 0
+
+[template.body]            # the screen's case, in every form
+kind = "path"
+box = [184, 114]
+d = "M 3 10 L 184 0 L 181 114 L 0 112 Z"
+radius = 12
+color = "plate"
+
+[template.glass]
+kind = "path"
+box = [162, 94]
+d = "M 2 8 L 162 0 L 160 94 L 0 92 Z"
+radius = 7
+color = "hood"
+shadow = false
+
+[template.code]            # a line lit on the glass
+kind = "rect"
+radius = 3.5
+color = "turquoise"
+shadow = false
+
+[template.board]           # the keyboard's base, in every form
+kind = "path"
+box = [232, 96]
+d = "M 24 4 L 210 0 L 232 96 H 0 Z"
+radius = 10
+color = "plate"
+
+[template.key]             # one key, wider toward us row by row
+kind = "rect"
+radius = 2.25
+color = "black"
+shadow = false
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin. The keyboard is the display's
+# keyboard drawn at three quarters: a key's row `r` stands at y = 54 + r × 12.375 and its column `c` at
+# x = (c − 5) × (10.5375 + r × 0.54).
+
+[group.base]               # the neck, the foot and the keyboard's base, standing on the ground
+joint = [0, 108]
+
+[group.case]               # the screen's case, about its middle
+joint = [0, -56]
+
+[group.content]            # the stand-in on the glass, hidden by `stand_in = 0`
+joint = [0, -57]
+in = "case"
+
+[group.keys]               # the keys
+joint = [0, 72]
+
+[slot.screen]              # what a scene puts on the screen; nothing shows past the glass
+at = [0, -57]
+size = [162, 94]
+in = "case"
+clip = "glass"
+after = "glass"
+
+[gesture.type]             # four keys struck in turn, each dipping and coming back
+span = 0.9
+struck = { at = 0, dur = 0.25, by = [0, 3], stagger = 0.15 }
+
+# ---- the neck, the foot and the keyboard's base
+
+[[shape]]
+id = "neck"
+in = "base"
+kind = "path"
+box = [26, 30]
+d = "M 2 0 H 24 L 26 30 H 0 Z"
+radius = 4
+color = "steel"
+at = [0, 14]
+size = [26, 30]
+
+[[shape]]
+id = "foot"
+in = "base"
+kind = "path"
+box = [104, 14]
+d = "M 6 2 L 98 0 L 104 14 H 0 Z"
+radius = 6
+color = "black"
+at = [0, 30]
+size = [104, 14]
+
+[[shape]]
+id = "body"
+in = "base"
+like = "board"
+at = [0, 72]
+size = [174, 72]
+
+# ---- the case, its glass and the lines on it
+
+[[shape]]
+id = "frame"
+in = "case"
+like = "body"
+at = [0, -56]
+size = [184, 114]
+
+[[shape]]
+id = "glass"
+in = "case"
+like = "glass"
+at = [0, -57]
+size = [162, 94]
+
+[[shape]]
+id = "line-1"
+in = "content"
+like = "code"
+opacity = "$stand_in"
+at = [-22, -84]
+size = [88, 8]
+
+[[shape]]
+id = "line-2"
+in = "content"
+like = "code"
+opacity = "$stand_in"
+at = [-3, -67]
+size = [126, 8]
+
+[[shape]]
+id = "line-3"
+in = "content"
+like = "code"
+opacity = "$stand_in"
+at = [-16, -49]
+size = [101, 8]
+
+[[shape]]
+id = "line-4"
+in = "content"
+like = "code"
+opacity = "$stand_in"
+at = [-38, -31]
+size = [56, 8]
+
+# ---- the keys: three rows of eleven, and a bottom row of four keys round the space bar
+
+[[shape]]                  # the keys at rest; the four struck keys leave their places to `struck`
+id = "rows"
+in = "keys"
+like = "key"
+each = 33
+opacity = "= if i == 7 then 0 else if i == 13 then 0 else if i == 20 then 0 else if i == 27 then 0 else 1"
+at = ["= (mod(i, 11) - 5) * (10.5375 + floor(i / 11) * 0.54)", "= 54 + floor(i / 11) * 12.375"]
+size = ["= 7.875 + floor(i / 11) * 0.54", 8.25]
+
+[[shape]]                  # the four keys `type` strikes, in turn
+id = "struck"
+in = "keys"
+like = "key"
+each = 4
+at = ["= ((if i == 0 then 2 else if i == 1 then 7 else if i == 2 then 5 else 9) - 5) * (10.5375 + (if i == 0 then 1 else if i == 1 then 0 else if i == 2 then 2 else 1) * 0.54)", "= 54 + (if i == 0 then 1 else if i == 1 then 0 else if i == 2 then 2 else 1) * 12.375"]
+size = ["= 7.875 + (if i == 0 then 1 else if i == 1 then 0 else if i == 2 then 2 else 1) * 0.54", 8.25]
+
+[[shape]]                  # the bottom row's keys, two each side of the space bar
+id = "bottom"
+in = "keys"
+like = "key"
+each = 4
+at = ["= ((if i < 2 then i else i + 7) - 5) * 12.1575", 91.125]
+size = [9.525, 8.25]
+
+[[shape]]
+id = "space"
+in = "keys"
+like = "key"
+at = [0, 91.125]
+size = [82.5, 8.25]
+
+[form.small]               # the case, the glass with three heavier lines, the neck and foot, and the keyboard with two rows of keys as bars
+height = 240
+under = 80
+
+[[form.small.shape]]
+kind = "path"
+box = [30, 30]
+d = "M 2 0 H 28 L 30 30 H 0 Z"
+radius = 4
+color = "steel"
+shadow = false
+at = [0, 10]
+size = [30, 30]
+
+[[form.small.shape]]
+kind = "path"
+box = [112, 18]
+d = "M 6 2 L 106 0 L 112 18 H 0 Z"
+radius = 8
+color = "black"
+shadow = false
+at = [0, 28]
+size = [112, 18]
+
+[[form.small.shape]]
+like = "body"
+shadow = false
+at = [0, -60]
+size = [204, 118]
+
+[[form.small.shape]]
+like = "glass"
+at = [0, -61]
+size = [178, 96]
+
+[[form.small.shape]]
+like = "code"
+radius = 8
+at = [-14, -86]
+size = [116, 16]
+
+[[form.small.shape]]
+like = "code"
+radius = 8
+at = [0, -61]
+size = [146, 16]
+
+[[form.small.shape]]
+like = "code"
+radius = 8
+at = [-30, -36]
+size = [84, 16]
+
+[[form.small.shape]]
+like = "board"
+shadow = false
+at = [0, 76]
+size = [204, 80]
+
+[[form.small.shape]]
+kind = "rect"
+radius = 8
+color = "black"
+shadow = false
+each = 2
+at = [0, "= 64 + i * 24"]
+size = ["= 132 + i * 20", 16]
+
+[form.mark]                # the case, the glass with two lines, and the keyboard with a bar of keys, as heavy as they go
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "body"
+shadow = false
+at = [0, -56]
+size = [216, 128]
+
+[[form.mark.shape]]
+like = "glass"
+at = [0, -58]
+size = [188, 104]
+
+[[form.mark.shape]]
+like = "code"
+radius = 12
+at = [-12, -76]
+size = [132, 24]
+
+[[form.mark.shape]]
+like = "code"
+radius = 12
+at = [-32, -40]
+size = [92, 24]
+
+[[form.mark.shape]]
+like = "board"
+shadow = false
+at = [0, 72]
+size = [222, 86]
+
+[[form.mark.shape]]
+kind = "rect"
+radius = 12
+color = "black"
+shadow = false
+at = [0, 74]
+size = [148, 26]

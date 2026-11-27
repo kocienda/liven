@@ -1,0 +1,190 @@
+# A speaker in the neomod manner: a tall putty box cut on a tilt, a black tweeter above a black cone with a steel face
+# and a black cap, and three waves off its side as turquoise tubes, its one lit part.
+about = "a speaker in the Neomod manner: a tall putty box cut on a tilt, a black tweeter above a black cone with a steel face, and three waves off its side lit as turquoise tubes"
+category = "tech"
+label = "speaker"
+height = 240
+lines = "scale"
+
+[params]
+
+[template.body]            # the box, in every form
+kind = "path"
+box = [128, 192]
+d = "M 4 6 L 128 0 L 124 192 L 0 186 Z"
+radius = 26
+color = "plate"
+
+[template.round]
+kind = "disc"
+shadow = false
+
+[template.tube]            # a wave: a turquoise tube, lit
+kind = "path"
+box = [240, 240]
+fill = false
+stroke = "turquoise"
+stroke_width = 10
+cap = "round"
+shadow = false
+at = [0, 0]
+size = [240, 240]
+
+[template.glow]            # the tube's glow behind it
+kind = "path"
+box = [240, 240]
+fill = false
+stroke = "#3fd0c255"
+stroke_width = 26
+cap = "round"
+shadow = false
+at = [0, 0]
+size = [240, 240]
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
+
+[group.case]               # the box and its tweeter, about its middle
+joint = [-30, 0]
+
+[group.cone]               # the cone, about its cap
+joint = [-30, 30]
+
+[group.waves]              # the waves, about the middle of their arcs
+joint = [18, 0]
+
+[gesture.beat]             # it beats twice: each time the cone thumps out and the waves go out and come back
+span = 1.0
+cone = { at = 0, dur = 1.0, scale = 1.1, count = 2 }
+waves = { at = 0, dur = 1.0, by = [14, 0], scale = 1.12, count = 2 }
+
+# ---- the box and its tweeter
+
+[[shape]]
+id = "box"
+in = "case"
+like = "body"
+at = [-30, 0]
+size = [128, 192]
+
+[[shape]]
+id = "tweeter"
+in = "case"
+like = "round"
+color = "black"
+at = [-30, -56]
+size = 32
+
+# ---- the cone: its black surround, its steel face and the cap
+
+[[shape]]
+id = "surround"
+in = "cone"
+like = "round"
+color = "black"
+at = [-30, 30]
+size = 96
+
+[[shape]]
+id = "face"
+in = "cone"
+like = "round"
+color = "steel"
+at = [-30, 30]
+size = 70
+
+[[shape]]
+id = "cap"
+in = "cone"
+like = "round"
+color = "black"
+at = [-30, 30]
+size = 24
+
+# ---- the waves, lit
+
+[[shape]]
+in = "waves"
+like = "glow"
+d = "M 166.28 91.72 A 40 40 0 0 1 166.28 148.28"
+[[shape]]
+in = "waves"
+like = "tube"
+d = "M 166.28 91.72 A 40 40 0 0 1 166.28 148.28"
+
+[[shape]]
+in = "waves"
+like = "glow"
+d = "M 179.01 78.99 A 58 58 0 0 1 179.01 161.01"
+[[shape]]
+in = "waves"
+like = "tube"
+d = "M 179.01 78.99 A 58 58 0 0 1 179.01 161.01"
+
+[[shape]]
+in = "waves"
+like = "glow"
+d = "M 191.74 66.26 A 76 76 0 0 1 191.74 173.74"
+[[shape]]
+in = "waves"
+like = "tube"
+d = "M 191.74 66.26 A 76 76 0 0 1 191.74 173.74"
+
+[form.small]               # the box, the tweeter, the cone and two thicker tubes
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "body"
+shadow = false
+at = [-36, 0]
+size = [144, 212]
+
+[[form.small.shape]]
+like = "round"
+color = "black"
+at = [-36, -64]
+size = 40
+
+[[form.small.shape]]
+like = "round"
+color = "black"
+at = [-36, 34]
+size = 112
+
+[[form.small.shape]]
+like = "round"
+color = "steel"
+at = [-36, 34]
+size = 72
+
+[[form.small.shape]]
+like = "tube"
+stroke_width = 18
+d = "M 175.7 91.7 A 40 40 0 0 1 175.7 148.3"
+
+[[form.small.shape]]
+like = "tube"
+stroke_width = 18
+d = "M 194.08 73.92 A 66 66 0 0 1 194.08 166.08"
+
+[form.mark]                # the box and its cone, as heavy as they go
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "body"
+shadow = false
+at = [0, 0]
+size = [168, 228]
+
+[[form.mark.shape]]
+like = "round"
+color = "black"
+at = [0, 36]
+size = 120
+
+[[form.mark.shape]]
+like = "round"
+color = "black"
+at = [0, -70]
+size = 44

@@ -1,0 +1,155 @@
+about = "a display in the Tooled manner: a wide bare case round a cobalt glass with the compass star on it, standing on a bare neck and a walnut foot"
+category = "tech"
+label = "display"
+height = 240               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
+
+[params]
+stand_in = 1               # the star drawn on the glass; a scene that fills `screen` sets 0
+
+[template.cut]             # an outline or a part: `color` paints it, "hide" leaves it bare
+kind = "path"
+box = [240, 240]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [240, 240]
+
+[template.star]            # the compass star, the manner's one ornament
+kind = "path"
+box = [60, 60]
+d = "M 30 0 L 37 23 L 60 30 L 37 37 L 30 60 L 23 37 L 0 30 L 23 23 Z"
+color = "sun"
+stroke = "line"
+stroke_width = "detail"
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
+
+[group.base]               # the neck and the foot, standing on the ground
+joint = [0, 92]
+
+[group.case]               # the screen's case, about its middle
+joint = [0, -23]
+
+[group.content]            # the stand-in on the glass, hidden by `stand_in = 0`
+joint = [0, -23]
+in = "case"
+
+[slot.screen]              # what a scene puts on the screen; nothing shows past the glass
+at = [0, -23]
+size = [204, 118]
+in = "case"
+clip = "glass"
+after = "glass"
+
+[gesture.pulse]            # the screen swells and comes back
+case = { at = 0, dur = 0.5, scale = 1.05 }
+
+# ---- the foot and the neck, behind the case
+
+[[shape]]
+id = "foot"
+in = "base"
+like = "cut"
+d = "M 66 196 H 174 Q 182 196 182 204 V 206 Q 182 212 176 212 H 64 Q 58 212 58 206 V 204 Q 58 196 66 196 Z"
+color = "walnut"
+edge = true
+
+[[shape]]
+id = "neck"
+in = "base"
+like = "cut"
+d = "M 106 160 H 134 L 138 198 H 102 Z"
+color = "hide"
+
+# ---- the case, bare, with the light edge, and its glass painted
+
+[[shape]]
+id = "body"
+in = "case"
+like = "cut"
+d = "M 22 28 H 218 Q 232 28 232 42 V 152 Q 232 166 218 166 H 22 Q 8 166 8 152 V 42 Q 8 28 22 28 Z"
+color = "hide"
+edge = true
+
+[[shape]]                  # the glass: painted, and the screen's outline
+id = "glass"
+in = "case"
+like = "cut"
+radius = 3
+d = "M 18 38 H 222 V 156 H 18 Z"
+color = "cobalt"
+stroke_width = "detail"
+
+[[shape]]                  # the stand-in: the compass star on the glass
+in = "content"
+like = "star"
+opacity = "$stand_in"
+at = [0, -23]
+size = [56, 56]
+
+[template.small-cut]       # the small form's outline or part, in its 48 px box
+kind = "path"
+box = [48, 48]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [48, 48]
+
+[template.mark-cut]        # the mark form's, in its 24 px box
+kind = "path"
+box = [24, 24]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [24, 24]
+
+[form.small]               # for a use under 80 px: the case, its glass and star, the neck and foot
+height = 48
+under = 80
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 19 30 H 29 L 30 40 H 36 V 43 H 12 V 40 H 18 Z"
+color = "walnut"
+edge = true
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 5 6 H 43 Q 46 6 46 9 V 30 Q 46 33 43 33 H 5 Q 2 33 2 30 V 9 Q 2 6 5 6 Z"
+color = "hide"
+edge = true
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 5.5 9.5 H 42.5 V 29.5 H 5.5 Z"
+color = "cobalt"
+stroke_width = "detail"
+
+[[form.small.shape]]
+like = "star"
+at = [0, -4.5]
+size = [12, 12]
+
+[form.mark]                # for a use under 32 px: a wide painted glass on a bare foot, a dot for the star
+height = 24
+under = 32
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 10.5 16 H 13.5 V 19 H 17.5 V 21.5 H 6.5 V 19 H 10.5 Z"
+color = "hide"
+edge = true
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 2.5 3 H 21.5 Q 23 3 23 4.5 V 15.5 Q 23 17 21.5 17 H 2.5 Q 1 17 1 15.5 V 4.5 Q 1 3 2.5 3 Z"
+color = "cobalt"
+edge = true
+
+[[form.mark.shape]]
+kind = "disc"
+color = "sun"
+at = [0, -2]
+size = 3.5

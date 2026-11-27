@@ -1,0 +1,167 @@
+# A tablet in the neomod manner: lying wide and seen from the front, a putty case cut on a tilt round a navy glass with
+# lines lit in turquoise, and a black dot for its camera. The lines are the stand-in a scene's own screen replaces.
+about = "a tablet in the Neomod manner: lying wide, a putty case cut on a tilt round a navy glass with lines lit in turquoise, and a black dot for its camera"
+category = "tech"
+label = "tablet"
+height = 240
+lines = "scale"
+
+[params]
+stand_in = 1               # the lines on the glass; a scene that fills `screen` sets 0
+
+[template.body]            # the case, in every form
+kind = "path"
+box = [228, 156]
+d = "M 2 12 L 228 0 L 226 156 L 0 154 Z"
+radius = 16
+color = "plate"
+
+[template.glass]
+kind = "path"
+box = [188, 124]
+d = "M 2 10 L 188 0 L 187 124 L 1 122 Z"
+radius = 10
+color = "hood"
+shadow = false
+
+[template.code]            # a line lit on the glass
+kind = "rect"
+radius = 4
+color = "turquoise"
+shadow = false
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
+
+[group.case]               # the whole tablet, about its middle
+joint = [0, 0]
+
+[group.content]            # the stand-in on the glass, hidden by `stand_in = 0`
+joint = [6, 2]
+in = "case"
+
+[slot.screen]              # what a scene puts on the screen; nothing shows past the glass
+at = [6, 2]
+size = [188, 124]
+in = "case"
+clip = "glass"
+after = "glass"
+
+[gesture.pulse]            # the tablet swells and comes back
+case = { at = 0, dur = 0.5, scale = 1.06 }
+
+# ---- the case, its glass and the lines on it, and the camera
+
+[[shape]]
+id = "body"
+in = "case"
+like = "body"
+at = [0, 0]
+size = [228, 156]
+
+[[shape]]
+id = "glass"
+in = "case"
+like = "glass"
+at = [6, 2]
+size = [188, 124]
+
+[[shape]]                  # the camera, a dot in the side of the case
+id = "camera"
+in = "case"
+kind = "disc"
+color = "black"
+shadow = false
+at = [-100, 1]
+size = 7
+
+[[shape]]
+id = "line-1"
+in = "content"
+like = "code"
+opacity = "$stand_in"
+at = [-18, -32]
+size = [116, 10]
+
+[[shape]]
+id = "line-2"
+in = "content"
+like = "code"
+opacity = "$stand_in"
+at = [2, -10]
+size = [140, 10]
+
+[[shape]]
+id = "line-3"
+in = "content"
+like = "code"
+opacity = "$stand_in"
+at = [-12, 12]
+size = [112, 10]
+
+[[shape]]
+id = "line-4"
+in = "content"
+like = "code"
+opacity = "$stand_in"
+at = [-38, 34]
+size = [60, 10]
+
+[form.small]               # the case, the glass and three heavier lines
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "body"
+shadow = false
+at = [0, 0]
+size = [232, 160]
+
+[[form.small.shape]]
+like = "glass"
+at = [6, 2]
+size = [190, 128]
+
+[[form.small.shape]]
+like = "code"
+radius = 9
+at = [-10, -26]
+size = [130, 18]
+
+[[form.small.shape]]
+like = "code"
+radius = 9
+at = [4, 2]
+size = [150, 18]
+
+[[form.small.shape]]
+like = "code"
+radius = 9
+at = [-26, 30]
+size = [94, 18]
+
+[form.mark]                # the case, the glass with two lines, as heavy as they go
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "body"
+shadow = false
+at = [0, 0]
+size = [236, 168]
+
+[[form.mark.shape]]
+like = "glass"
+at = [6, 2]
+size = [196, 134]
+
+[[form.mark.shape]]
+like = "code"
+radius = 13
+at = [-4, -20]
+size = [140, 26]
+
+[[form.mark.shape]]
+like = "code"
+radius = 13
+at = [-24, 24]
+size = [100, 26]

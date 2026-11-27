@@ -50,6 +50,29 @@ final class CastRigTests: XCTestCase {
         Row(name: "handset", kind: "Sign", parts: ["mark"], slots: [], poses: [], gestures: ["pulse", "shake", "ring"], params: [], ownWords: []),
         // The paper plane is folded paper, nose up and to the right, the whole of it the `mark`; a scene flies it by its own moves.
         Row(name: "paper-plane", kind: "Sign", parts: ["mark"], slots: [], poses: [], gestures: ["pulse", "shake"], params: [], ownWords: []),
+        // The phone stands upright; its glass is the slot `screen`, and `ring` rattles the whole `case` about its middle.
+        Row(name: "phone", kind: "Device", parts: ["case", "content"], slots: ["screen"], poses: [], gestures: ["ring"], params: ["stand_in"], ownWords: ["content"]),
+        // The tablet lies wide; its glass is the slot `screen`, and `pulse` swells the whole `case`.
+        Row(name: "tablet", kind: "Device", parts: ["case", "content"], slots: ["screen"], poses: [], gestures: ["pulse"], params: ["stand_in"], ownWords: ["content"]),
+        // The display is a wide screen, its `case`, on a neck and foot, its `base`; `pulse` swells the screen.
+        Row(name: "display", kind: "Device", parts: ["base", "case", "content"], slots: ["screen"], poses: [], gestures: ["pulse"], params: ["stand_in"], ownWords: ["content"]),
+        // The keyboard lies in front, a little below the eye; `type` dips four of its `keys` in turn.
+        Row(name: "keyboard", kind: "Device", parts: ["base", "keys"], slots: [], poses: [], gestures: ["type"], params: [], ownWords: []),
+        // The desktop is the display on its foot with the keyboard in front; `type` dips four of its `keys` in turn.
+        Row(name: "desktop", kind: "Device", parts: ["base", "case", "content", "keys"], slots: ["screen"], poses: [], gestures: ["type"], params: ["stand_in"], ownWords: ["content"]),
+        // The mouse is seen from above, its shell the `case` and its front the `button`, which `click` presses.
+        Row(name: "mouse", kind: "Device", parts: ["button", "case"], slots: [], poses: [], gestures: ["click"], params: [], ownWords: ["button"]),
+        // The watch is face on, its `band` running up and down behind its `case`; `buzz` is a short quick shiver.
+        Row(name: "watch", kind: "Device", parts: ["band", "case", "content"], slots: ["screen"], poses: [], gestures: ["buzz"], params: ["stand_in"], ownWords: ["band", "content"]),
+        // The earbuds stand in their `case` with its `lid` lifted behind; `closed` sinks them and shuts the lid.
+        Row(name: "earbuds", kind: "Device", parts: ["bud-left", "bud-right", "case", "lid"], slots: [], poses: ["closed"], gestures: ["pulse"], params: [], ownWords: ["bud-left", "bud-right"]),
+        // The headphones, seen from the front: the `band` over two cups, which `beat` swells twice in time.
+        Row(name: "headphones", kind: "Device", parts: ["band", "cup-left", "cup-right"], slots: [], poses: [], gestures: ["beat"], params: [], ownWords: ["band", "cup-left", "cup-right"]),
+        // The speaker, its `case` face on with a `cone` on its front and `waves` off its side; `beat` thumps the cone
+        // and sends the waves out and back.
+        Row(name: "speaker", kind: "Device", parts: ["case", "cone", "waves"], slots: [], poses: [], gestures: ["beat"], params: [], ownWords: ["cone", "waves"]),
+        // The server, a rack unit of three bays in its `case`, a lamp on each; `blink` dims and lights them in turn.
+        Row(name: "server", kind: "Device", parts: ["case", "lamp-1", "lamp-2", "lamp-3"], slots: [], poses: [], gestures: ["blink"], params: [], ownWords: ["lamp-1", "lamp-2", "lamp-3"]),
         CastRigTests.human("boy", "shirt"), CastRigTests.human("girl", "dress"),
         CastRigTests.human("dude", "jacket"), CastRigTests.human("gal", "top"),
         CastRigTests.human("gent", "shirt"), CastRigTests.human("lady", "dress"),
@@ -145,7 +168,7 @@ final class CastRigTests: XCTestCase {
     /// chain.
     func testBothCastsAreTheWholeCast() throws {
         let names = CastRigTests.rows.map(\.name).sorted()
-        XCTAssertEqual(names.count, 53)
+        XCTAssertEqual(names.count, 64)
         for style in CastRigTests.whole {
             XCTAssertEqual(try folder(style).members.sorted(), names, "`\(style)`'s cast is the whole cast")
         }
@@ -261,7 +284,7 @@ final class CastRigTests: XCTestCase {
     /// A member whose slot is mostly what it is for draws a stand-in there, which `stand_in = 0` hides at its full
     /// form; its smaller forms keep the stand-in whatever the param says.
     func testAStandInHidesByItsParam() throws {
-        for (member, style) in ["document", "laptop", "code", "chat", "thought"].flatMap({ m in Self.styles.map { (m, $0) } }) {
+        for (member, style) in ["document", "laptop", "code", "chat", "thought", "phone", "tablet", "display", "desktop", "watch"].flatMap({ m in Self.styles.map { (m, $0) } }) {
             let url = try file(member, in: style)
             let height = try XCTUnwrap(try PropFile(contentsOf: url).height)
             let full = try showing(loadDrawing(prop: url, style: style, size: height))

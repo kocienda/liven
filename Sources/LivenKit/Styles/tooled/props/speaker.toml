@@ -1,0 +1,195 @@
+about = "a speaker in the Tooled manner: a tall bare box face on, a cobalt tweeter above a walnut cone with a cream face and a sun cap, and three waves off its side"
+category = "tech"
+label = "speaker"
+height = 240               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
+
+[params]
+
+[template.cut]             # an outline or a part: `color` paints it, "hide" leaves it bare
+kind = "path"
+box = [240, 240]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [240, 240]
+
+[template.round]           # a painted round part
+kind = "disc"
+stroke = "line"
+stroke_width = "line"
+
+[template.wave]            # a wave off the side, a line and no fill
+kind = "path"
+box = [240, 240]
+stroke = "line"
+stroke_width = "line"
+fill = false
+cap = "round"
+at = [0, 0]
+size = [240, 240]
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
+
+[group.case]               # the box and its tweeter, about its middle
+joint = [-30, 0]
+
+[group.cone]               # the cone, about its cap
+joint = [-30, 30]
+
+[group.waves]              # the waves, about the middle of their arcs
+joint = [18, 0]
+
+[gesture.beat]             # it beats twice: each time the cone thumps out and the waves go out and come back
+span = 1.0
+cone = { at = 0, dur = 1.0, scale = 1.1, count = 2 }
+waves = { at = 0, dur = 1.0, by = [14, 0], scale = 1.12, count = 2 }
+
+# ---- the box, bare, with the light edge, and its tweeter
+
+[[shape]]
+id = "box"
+in = "case"
+like = "cut"
+d = "M 50 24 H 130 Q 154 24 154 48 V 192 Q 154 216 130 216 H 50 Q 26 216 26 192 V 48 Q 26 24 50 24 Z"
+color = "hide"
+edge = true
+
+[[shape]]
+id = "tweeter"
+in = "case"
+like = "round"
+color = "cobalt"
+at = [-30, -56]
+size = 32
+
+# ---- the cone: its walnut surround, its cream face and the sun cap
+
+[[shape]]
+id = "surround"
+in = "cone"
+like = "round"
+color = "walnut"
+at = [-30, 30]
+size = 96
+
+[[shape]]
+id = "face"
+in = "cone"
+like = "round"
+color = "cream"
+stroke_width = "detail"
+at = [-30, 30]
+size = 64
+
+[[shape]]
+id = "cap"
+in = "cone"
+like = "round"
+color = "sun"
+stroke_width = "detail"
+at = [-30, 30]
+size = 24
+
+# ---- the waves, off the side
+
+[[shape]]
+in = "waves"
+like = "wave"
+d = "M 166.28 91.72 A 40 40 0 0 1 166.28 148.28"
+
+[[shape]]
+in = "waves"
+like = "wave"
+d = "M 179.01 78.99 A 58 58 0 0 1 179.01 161.01"
+
+[[shape]]
+in = "waves"
+like = "wave"
+d = "M 191.74 66.26 A 76 76 0 0 1 191.74 173.74"
+
+[template.small-cut]       # the small form's outline or part, in its 48 px box
+kind = "path"
+box = [48, 48]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [48, 48]
+
+[template.small-wave]
+kind = "path"
+box = [48, 48]
+stroke = "line"
+stroke_width = "line"
+fill = false
+cap = "round"
+at = [0, 0]
+size = [48, 48]
+
+[template.mark-cut]        # the mark form's, in its 24 px box
+kind = "path"
+box = [24, 24]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [24, 24]
+
+[form.small]               # for a use under 80 px: the box, its tweeter, the cone and two waves
+height = 48
+under = 80
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 7 3 H 26 Q 31 3 31 8 V 40 Q 31 45 26 45 H 7 Q 2 45 2 40 V 8 Q 2 3 7 3 Z"
+color = "hide"
+edge = true
+
+[[form.small.shape]]
+like = "round"
+color = "cobalt"
+at = [-7.5, -12]
+size = 7
+
+[[form.small.shape]]
+like = "round"
+color = "walnut"
+at = [-7.5, 7]
+size = 20
+
+[[form.small.shape]]
+like = "round"
+color = "sun"
+stroke_width = "detail"
+at = [-7.5, 7]
+size = 7
+
+[[form.small.shape]]
+like = "small-wave"
+d = "M 35.66 18.34 A 8 8 0 0 1 35.66 29.66"
+
+[[form.small.shape]]
+like = "small-wave"
+d = "M 39.9 14.1 A 14 14 0 0 1 39.9 33.9"
+
+[form.mark]                # for a use under 32 px: the box and its cone
+height = 24
+under = 32
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 8 1 H 16 Q 19 1 19 4 V 20 Q 19 23 16 23 H 8 Q 5 23 5 20 V 4 Q 5 1 8 1 Z"
+color = "hide"
+edge = true
+
+[[form.mark.shape]]
+like = "round"
+color = "walnut"
+at = [0, 4]
+size = 10
+
+[[form.mark.shape]]
+kind = "disc"
+color = "cobalt"
+at = [0, -6]
+size = 4

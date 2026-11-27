@@ -1,0 +1,179 @@
+about = "a watch in the Tooled manner: face on, a bare rounded case round a cobalt glass with the compass star on it, on a walnut strap running up and down"
+category = "tech"
+label = "watch"
+height = 240               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
+
+[params]
+stand_in = 1               # the star drawn on the glass; a scene that fills `screen` sets 0
+
+[template.cut]             # an outline or a part: `color` paints it, "hide" leaves it bare
+kind = "path"
+box = [240, 240]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [240, 240]
+
+[template.star]            # the compass star, the manner's one ornament
+kind = "path"
+box = [60, 60]
+d = "M 30 0 L 37 23 L 60 30 L 37 37 L 30 60 L 23 37 L 0 30 L 23 23 Z"
+color = "sun"
+stroke = "line"
+stroke_width = "detail"
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
+
+[group.band]               # the strap, above and below the case
+joint = [0, 0]
+
+[group.case]               # the case and its glass, about its middle
+joint = [0, 0]
+
+[group.content]            # the stand-in on the glass, hidden by `stand_in = 0`
+joint = [0, 0]
+in = "case"
+
+[slot.screen]              # what a scene puts on the screen; nothing shows past the glass
+at = [0, 0]
+size = [104, 120]
+in = "case"
+clip = "glass"
+after = "glass"
+
+[gesture.buzz]             # a short quick shiver from side to side
+span = 0.4
+case = { at = 0, dur = 0.4, by = [3, 0], wave = "swing", count = 5 }
+band = { at = 0, dur = 0.4, by = [3, 0], wave = "swing", count = 5 }
+
+# ---- the strap, walnut, with the light edge, and the holes in its lower half
+
+[[shape]]
+id = "strap-top"
+in = "band"
+like = "cut"
+d = "M 90 2 H 150 Q 154 2 154 6 L 150 60 H 90 L 86 6 Q 86 2 90 2 Z"
+color = "walnut"
+edge = true
+
+[[shape]]
+id = "strap-bottom"
+in = "band"
+like = "cut"
+d = "M 90 180 H 150 L 154 234 Q 154 238 150 238 H 90 Q 86 238 86 234 Z"
+color = "walnut"
+
+[[shape]]
+id = "holes"
+in = "band"
+kind = "disc"
+color = "coal"
+stroke = "line"
+stroke_width = "detail"
+each = 3
+at = [0, "= 80 + i * 13"]
+size = 7
+
+# ---- the case, bare, with the light edge, and its glass painted
+
+[[shape]]
+id = "body"
+in = "case"
+like = "cut"
+d = "M 84 48 H 156 Q 184 48 184 76 V 164 Q 184 192 156 192 H 84 Q 56 192 56 164 V 76 Q 56 48 84 48 Z"
+color = "hide"
+edge = true
+
+[[shape]]                  # the glass: painted, and the screen's outline
+id = "glass"
+in = "case"
+like = "cut"
+radius = 16
+d = "M 68 60 H 172 V 180 H 68 Z"
+color = "cobalt"
+stroke_width = "detail"
+
+[[shape]]                  # the stand-in: the compass star on the glass
+in = "content"
+like = "star"
+opacity = "$stand_in"
+at = [0, 0]
+size = [44, 44]
+
+[template.small-cut]       # the small form's outline or part, in its 48 px box
+kind = "path"
+box = [48, 48]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [48, 48]
+
+[template.mark-cut]        # the mark form's, in its 24 px box
+kind = "path"
+box = [24, 24]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [24, 24]
+
+[form.small]               # for a use under 80 px: the strap, the case, its glass and star
+height = 48
+under = 80
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 18 1 H 30 V 11 H 18 Z"
+color = "walnut"
+edge = true
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 18 37 H 30 V 47 H 18 Z"
+color = "walnut"
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 17 9 H 31 Q 37 9 37 15 V 33 Q 37 39 31 39 H 17 Q 11 39 11 33 V 15 Q 11 9 17 9 Z"
+color = "hide"
+edge = true
+
+[[form.small.shape]]
+like = "small-cut"
+radius = 3
+d = "M 14 12 H 34 V 36 H 14 Z"
+color = "cobalt"
+stroke_width = "detail"
+
+[[form.small.shape]]
+like = "star"
+at = [0, 0]
+size = [10, 10]
+
+[form.mark]                # for a use under 32 px: the strap and a painted glass with a dot for the star
+height = 24
+under = 32
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 8.5 0.5 H 15.5 V 5 H 8.5 Z"
+color = "walnut"
+edge = true
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 8.5 19 H 15.5 V 23.5 H 8.5 Z"
+color = "walnut"
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 8 4 H 16 Q 20 4 20 8 V 16 Q 20 20 16 20 H 8 Q 4 20 4 16 V 8 Q 4 4 8 4 Z"
+color = "cobalt"
+edge = true
+
+[[form.mark.shape]]
+kind = "disc"
+color = "sun"
+at = [0, 0]
+size = 3.5

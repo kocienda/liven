@@ -1,0 +1,111 @@
+about = "a mouse in the Default manner: seen from above with no cord, two paper buttons over a paper shell parted from it by the gap, and a blue wheel between the buttons"
+category = "tech"
+label = "mouse"
+height = 240
+lines = "scale"            # no line to follow, but a rect's radius follows the scale only with this
+
+[params]
+
+[template.piece]           # a piece written as a path in the prop's own 240 × 240 space
+kind = "path"
+box = [240, 240]
+shadow = false
+at = [0, 0]
+size = [240, 240]
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
+
+[group.case]               # the shell, the back of the mouse under the hand
+joint = [0, 95]
+
+[group.button]             # the front: the two buttons and the wheel between them, about their middle
+joint = [0, -52]
+
+[gesture.click]            # the front pressed down and let back
+button = { at = 0, dur = 0.25, scale = 0.9 }
+
+# ---- the shell
+
+[[shape]]
+id = "shell"
+in = "case"
+like = "piece"
+radius = 6
+d = "M 56 114 H 184 V 160 C 184 194 156 215 120 215 C 84 215 56 194 56 160 Z"
+color = "paper"
+
+# ---- the front: two buttons and the wheel, the gap between them
+
+[[shape]]
+id = "left"
+in = "button"
+like = "piece"
+radius = 6
+d = "M 56 110 C 56 62 76 30 110 25.6 V 110 Z"
+color = "paper"
+
+[[shape]]
+id = "right"
+in = "button"
+like = "piece"
+radius = 6
+d = "M 130 25.6 C 164 30 184 62 184 110 H 130 Z"
+color = "paper"
+
+[[shape]]                  # the wheel, the mouse's one signal color
+id = "wheel"
+in = "button"
+kind = "rect"
+radius = 6
+shadow = false
+color = "blue"
+at = [0, -56]
+size = [12, 40]
+
+[form.small]               # the front as one piece with the wheel on it, over the shell, the gap 12
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "piece"
+radius = 10
+d = "M 52 102 C 52 54 76 18 120 18 C 164 18 188 54 188 102 Z"
+color = "paper"
+
+[[form.small.shape]]
+like = "piece"
+radius = 10
+d = "M 52 114 H 188 V 162 C 188 198 158 222 120 222 C 82 222 52 198 52 162 Z"
+color = "paper"
+
+[[form.small.shape]]
+kind = "rect"
+radius = 10
+shadow = false
+color = "blue"
+at = [0, -62]
+size = [20, 44]
+
+[form.mark]                # the front with the wheel on it, over the shell, the gap 20
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "piece"
+radius = 14
+d = "M 48 98 C 48 46 74 8 120 8 C 166 8 192 46 192 98 Z"
+color = "paper"
+
+[[form.mark.shape]]
+like = "piece"
+radius = 14
+d = "M 48 118 H 192 V 164 C 192 204 160 232 120 232 C 80 232 48 204 48 164 Z"
+color = "paper"
+
+[[form.mark.shape]]
+kind = "rect"
+radius = 14
+shadow = false
+color = "blue"
+at = [0, -66]
+size = [28, 56]

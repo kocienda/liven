@@ -93,9 +93,9 @@ final class PromptContextTests: XCTestCase {
             - `lake`: picture, External Cast
 
             """), text)
-        // Then the built-ins, each a prop of Built In with its note.
+        // Then the built-ins, each a prop of Built In with its note, less the `phone` the scene has its own of.
         let builtIn = text.components(separatedBy: "\n").dropFirst(5)
-        XCTAssertEqual(builtIn.map { $0.components(separatedBy: ";")[0] }, BuiltInProps.names.map { "- `\($0)`: cast member, Built-In Cast" })
+        XCTAssertEqual(builtIn.map { $0.components(separatedBy: ";")[0] }, BuiltInProps.names.filter { $0 != "phone" }.map { "- `\($0)`: cast member, Built-In Cast" })
         // It goes last before the prompt, after the playhead and the selection; both connections send these lines.
         let context = PromptContext(time: 1, cast: cast)
         XCTAssertEqual(context.lines().last, cast.text)

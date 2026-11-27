@@ -1,0 +1,141 @@
+about = "a server in the Default manner: a rack unit face on, a graphite frame holding three paper bays, each with a steel drive slot and a blue lamp"
+category = "tech"
+label = "server"
+height = 240
+lines = "scale"            # no line to follow, but a rect's radius follows the scale only with this
+
+[params]
+
+[template.tile]
+kind = "rect"
+radius = 10
+shadow = false
+
+[template.lamp]            # a bay's lamp, the server's one signal color
+kind = "disc"
+color = "blue"
+shadow = false
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin. Each lamp is a part of its own,
+# which `blink` dims and lights in turn.
+
+[group.case]               # the frame and its bays, about its middle
+joint = [0, 0]
+
+[group.lamp-1]
+joint = [-64, -62]
+
+[group.lamp-2]
+joint = [-64, 0]
+
+[group.lamp-3]
+joint = [-64, 62]
+
+[gesture.blink]            # the lamps dim and light again, top to bottom
+span = 1.2
+lamp-1 = { at = 0, dur = 0.4, fade = 0.85 }
+lamp-2 = { at = 0.4, dur = 0.4, fade = 0.85 }
+lamp-3 = { at = 0.8, dur = 0.4, fade = 0.85 }
+
+# ---- the frame and its three bays, each with its drive slot
+
+[[shape]]
+id = "frame"
+in = "case"
+like = "tile"
+radius = 18
+color = "graphite"
+at = [0, 0]
+size = [212, 196]
+
+[[shape]]
+id = "bays"
+in = "case"
+like = "tile"
+color = "paper"
+each = 3
+at = [0, "= (i - 1) * 62"]
+size = [188, 52]
+
+[[shape]]
+id = "slots"
+in = "case"
+like = "tile"
+radius = 6
+color = "steel"
+each = 3
+at = [34, "= (i - 1) * 62"]
+size = [84, 12]
+
+# ---- the lamps
+
+[[shape]]
+id = "light-1"
+in = "lamp-1"
+like = "lamp"
+at = [-64, -62]
+size = 16
+
+[[shape]]
+id = "light-2"
+in = "lamp-2"
+like = "lamp"
+at = [-64, 0]
+size = 16
+
+[[shape]]
+id = "light-3"
+in = "lamp-3"
+like = "lamp"
+at = [-64, 62]
+size = 16
+
+[form.small]               # the frame, the three bays and their lamps, heavier
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "tile"
+radius = 22
+color = "graphite"
+at = [0, 0]
+size = [228, 216]
+
+[[form.small.shape]]
+like = "tile"
+radius = 12
+color = "paper"
+each = 3
+at = [0, "= (i - 1) * 68"]
+size = [200, 56]
+
+[[form.small.shape]]
+like = "lamp"
+each = 3
+at = [-60, "= (i - 1) * 68"]
+size = 24
+
+[form.mark]                # the frame and three bays, a lamp on each, as heavy as they go
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "tile"
+radius = 26
+color = "graphite"
+at = [0, 0]
+size = [232, 228]
+
+[[form.mark.shape]]
+like = "tile"
+radius = 14
+color = "paper"
+each = 3
+at = [0, "= (i - 1) * 72"]
+size = [200, 60]
+
+[[form.mark.shape]]
+like = "lamp"
+each = 3
+at = [-56, "= (i - 1) * 72"]
+size = 30

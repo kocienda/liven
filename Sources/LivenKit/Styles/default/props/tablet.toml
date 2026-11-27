@@ -1,0 +1,106 @@
+about = "a tablet in the Default manner: lying wide and seen from the front, a paper case round a graphite glass lit blue, and a graphite dot for its camera in the side of the case"
+category = "tech"
+label = "tablet"
+height = 240
+lines = "scale"            # no line to follow, but a rect's radius follows the scale only with this
+
+[params]
+stand_in = 1               # the blue drawn on the glass; a scene that fills `screen` sets 0
+
+[template.tile]
+kind = "rect"
+radius = 12
+shadow = false
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
+
+[group.case]               # the whole tablet, about its middle
+joint = [0, 0]
+
+[group.content]            # the stand-in on the glass, hidden by `stand_in = 0`
+joint = [4, 0]
+in = "case"
+
+[slot.screen]              # what a scene puts on the screen; nothing shows past the glass
+at = [4, 0]
+size = [188, 128]
+in = "case"
+clip = "glass"
+after = "glass"
+
+[gesture.pulse]            # the tablet swells and comes back
+case = { at = 0, dur = 0.5, scale = 1.06 }
+
+# ---- the case, the glass and the blue on it, and the camera
+
+[[shape]]
+id = "body"
+in = "case"
+like = "tile"
+radius = 22
+color = "paper"
+at = [0, 0]
+size = [228, 152]
+
+[[shape]]                  # the glass, and the screen's outline
+id = "glass"
+in = "case"
+like = "tile"
+radius = 12
+color = "graphite"
+at = [4, 0]
+size = [188, 128]
+
+[[shape]]                  # the stand-in: the glass lit blue, the tablet's one signal color
+in = "content"
+like = "tile"
+radius = 12
+color = "blue"
+opacity = "$stand_in"
+at = [4, 0]
+size = [188, 128]
+
+[[shape]]                  # the camera, a dot in the side of the case
+id = "camera"
+in = "case"
+kind = "disc"
+color = "graphite"
+shadow = false
+at = [-101, 0]
+size = 6
+
+[form.small]               # the case and its blue glass, the gap 12
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "tile"
+radius = 26
+color = "paper"
+at = [0, 0]
+size = [232, 160]
+
+[[form.small.shape]]
+like = "tile"
+radius = 16
+color = "blue"
+at = [4, 0]
+size = [188, 128]
+
+[form.mark]                # the blue glass in its case, as heavy as they go
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "tile"
+radius = 34
+color = "paper"
+at = [0, 0]
+size = [236, 168]
+
+[[form.mark.shape]]
+like = "tile"
+radius = 20
+color = "blue"
+at = [6, 0]
+size = [184, 124]

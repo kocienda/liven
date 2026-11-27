@@ -782,7 +782,19 @@ enum Props {
                     }
                 }
                 Props.scoping(&shape, ids: names, group: group)
-                if let id = m.values["id"] as? String, let more = played[id] { shape["accent"] = Props.appended(shape["accent"], more) }
+                if let id = m.values["id"] as? String {
+                    if let more = played[id] {
+                        shape["accent"] = Props.appended(shape["accent"], more)
+                    } else if let c = m.copy, id.hasSuffix("-\(c.index + 1)"), let more = played[String(id.dropLast("-\(c.index + 1)".count))] {
+                        // A gesture names an `each` shape by the `id` it is written with, and every copy takes the
+                        // accent; its `stagger` is each copy's delay by its place among the copies, so they go in turn.
+                        shape["accent"] = Props.appended(shape["accent"], more.map { a in
+                            var a = a
+                            if let s = Table.double(a.removeValue(forKey: "stagger")) { a["at"] = (Table.double(a["at"]) ?? 0) + s * Double(c.index) }
+                            return a
+                        })
+                    }
+                }
                 block.items.append(.entry(out.shapes.count))
                 out.shapes.append(Table(shape, path: m.place, written: m.written))
                 out.indices.append(m.index)

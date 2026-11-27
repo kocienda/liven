@@ -1,0 +1,259 @@
+about = "a desktop computer in the Tooled manner: a bare case round a cobalt glass with the compass star on it, on a bare neck and a walnut foot, and a bare keyboard on a walnut lip, its coal deck set with cream keys, lying in front of it"
+category = "tech"
+label = "desktop"
+height = 240               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
+
+[params]
+stand_in = 1               # the star drawn on the glass; a scene that fills `screen` sets 0
+
+[template.cut]             # an outline or a part: `color` paints it, "hide" leaves it bare
+kind = "path"
+box = [240, 240]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [240, 240]
+
+[template.star]            # the compass star, the manner's one ornament
+kind = "path"
+box = [60, 60]
+d = "M 30 0 L 37 23 L 60 30 L 37 37 L 30 60 L 23 37 L 0 30 L 23 23 Z"
+color = "sun"
+stroke = "line"
+stroke_width = "detail"
+
+[template.key]             # one key, wider toward us row by row
+kind = "rect"
+radius = 1.5
+color = "cream"
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin. The keyboard is the display's
+# keyboard drawn at three quarters: a key's row `r` stands at y = 48 + r × 12.375 and its column `c` at
+# x = (c − 5) × (10.5375 + r × 0.54).
+
+[group.base]               # the neck, the foot and the keyboard's base and lip, standing on the ground
+joint = [0, 106]
+
+[group.case]               # the screen's case, about its middle
+joint = [0, -56]
+
+[group.content]            # the stand-in on the glass, hidden by `stand_in = 0`
+joint = [0, -56]
+in = "case"
+
+[group.keys]               # the deck and its keys
+joint = [0, 66]
+
+[slot.screen]              # what a scene puts on the screen; nothing shows past the glass
+at = [0, -56]
+size = [166, 94]
+in = "case"
+clip = "glass"
+after = "glass"
+
+[gesture.type]             # four keys struck in turn, each dipping and coming back
+span = 0.9
+struck = { at = 0, dur = 0.25, by = [0, 3], stagger = 0.15 }
+
+# ---- the foot and the neck, behind the case, and the keyboard's lip and base
+
+[[shape]]
+id = "foot"
+in = "base"
+like = "cut"
+d = "M 82 140 H 158 Q 164 140 164 145 Q 164 150 159 150 H 81 Q 76 150 76 145 Q 76 140 82 140 Z"
+color = "walnut"
+edge = true
+
+[[shape]]
+id = "neck"
+in = "base"
+like = "cut"
+d = "M 109 116 H 131 L 134 142 H 106 Z"
+color = "hide"
+
+[[shape]]
+id = "lip"
+in = "base"
+like = "cut"
+d = "M 34.5 219 H 205.5 V 228 Q 205.5 232.5 201 232.5 H 39 Q 34.5 232.5 34.5 228 Z"
+color = "walnut"
+stroke_width = 5
+edge = true
+
+[[shape]]
+id = "body"
+in = "base"
+like = "cut"
+radius = 3
+d = "M 52.5 154.5 H 187.5 L 205.5 223.5 H 34.5 Z"
+color = "hide"
+
+# ---- the case, bare, with the light edge, and its glass painted
+
+[[shape]]
+id = "frame"
+in = "case"
+like = "cut"
+d = "M 40 8 H 200 Q 212 8 212 20 V 108 Q 212 120 200 120 H 40 Q 28 120 28 108 V 20 Q 28 8 40 8 Z"
+color = "hide"
+edge = true
+
+[[shape]]                  # the glass: painted, and the screen's outline
+id = "glass"
+in = "case"
+like = "cut"
+radius = 3
+d = "M 37 17 H 203 V 111 H 37 Z"
+color = "cobalt"
+stroke_width = "detail"
+
+[[shape]]                  # the stand-in: the compass star on the glass
+in = "content"
+like = "star"
+opacity = "$stand_in"
+at = [0, -56]
+size = [46, 46]
+
+# ---- the deck and its keys: three rows of eleven, and a bottom row of four keys round the space bar
+
+[[shape]]
+id = "deck"
+in = "keys"
+like = "cut"
+radius = 2
+d = "M 58.5 160.5 H 181.5 L 196.5 217.5 H 43.5 Z"
+color = "coal"
+stroke_width = "detail"
+
+[[shape]]                  # the keys at rest; the four struck keys leave their places to `struck`
+id = "rows"
+in = "keys"
+like = "key"
+each = 33
+opacity = "= if i == 7 then 0 else if i == 13 then 0 else if i == 20 then 0 else if i == 27 then 0 else 1"
+at = ["= (mod(i, 11) - 5) * (10.5375 + floor(i / 11) * 0.54)", "= 48 + floor(i / 11) * 12.375"]
+size = ["= 7.875 + floor(i / 11) * 0.54", 8.25]
+
+[[shape]]                  # the four keys `type` strikes, in turn
+id = "struck"
+in = "keys"
+like = "key"
+each = 4
+at = ["= ((if i == 0 then 2 else if i == 1 then 7 else if i == 2 then 5 else 9) - 5) * (10.5375 + (if i == 0 then 1 else if i == 1 then 0 else if i == 2 then 2 else 1) * 0.54)", "= 48 + (if i == 0 then 1 else if i == 1 then 0 else if i == 2 then 2 else 1) * 12.375"]
+size = ["= 7.875 + (if i == 0 then 1 else if i == 1 then 0 else if i == 2 then 2 else 1) * 0.54", 8.25]
+
+[[shape]]                  # the bottom row's keys, two each side of the space bar
+id = "bottom"
+in = "keys"
+like = "key"
+each = 4
+at = ["= ((if i < 2 then i else i + 7) - 5) * 12.1575", 85.125]
+size = [9.525, 8.25]
+
+[[shape]]
+id = "space"
+in = "keys"
+like = "key"
+at = [0, 85.125]
+size = [82.5, 8.25]
+
+[template.small-cut]       # the small form's outline or part, in its 48 px box
+kind = "path"
+box = [48, 48]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [48, 48]
+
+[template.mark-cut]        # the mark form's, in its 24 px box
+kind = "path"
+box = [24, 24]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [24, 24]
+
+[form.small]               # for a use under 80 px: the case, its glass and star, the stand, and the keyboard with two rows of keys as bars
+height = 48
+under = 80
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 22 24 H 26 L 26.5 28 H 31 V 30.5 H 17 V 28 H 21.5 Z"
+color = "walnut"
+edge = true
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 6 2 H 42 Q 44 2 44 4 V 22 Q 44 24 42 24 H 6 Q 4 24 4 22 V 4 Q 4 2 6 2 Z"
+color = "hide"
+edge = true
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 7 4.5 H 41 V 21.5 H 7 Z"
+color = "cobalt"
+stroke_width = "detail"
+
+[[form.small.shape]]
+like = "star"
+at = [0, -11]
+size = [9, 9]
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 10 32 H 38 L 44 45 H 4 Z"
+color = "hide"
+edge = true
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 12 34.5 H 36 L 40 43 H 8 Z"
+color = "coal"
+stroke_width = "detail"
+
+[[form.small.shape]]
+kind = "rect"
+radius = 1
+color = "cream"
+each = 2
+at = [0, "= 12.5 + i * 4"]
+size = ["= 20 + i * 4", 2]
+
+[form.mark]                # for a use under 32 px: a painted glass, and the bare keyboard, its coal deck and a cream bar for the keys
+height = 24
+under = 32
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 3 1.5 H 21 Q 22 1.5 22 2.5 V 11.5 Q 22 12.5 21 12.5 H 3 Q 2 12.5 2 11.5 V 2.5 Q 2 1.5 3 1.5 Z"
+color = "cobalt"
+edge = true
+
+[[form.mark.shape]]
+kind = "disc"
+color = "sun"
+at = [0, -5]
+size = 3
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 5 15 H 19 L 23 22.5 H 1 Z"
+color = "hide"
+edge = true
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 6.5 16.8 H 17.5 L 19.5 21 H 4.5 Z"
+color = "coal"
+stroke_width = "detail"
+
+[[form.mark.shape]]
+kind = "rect"
+radius = 0.8
+color = "cream"
+at = [0, 6.9]
+size = [10, 1.6]

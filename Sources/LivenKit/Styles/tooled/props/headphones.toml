@@ -1,0 +1,163 @@
+about = "a pair of headphones in the Tooled manner: seen from the front, a walnut band arched over two bare cups, each with a cream pad turned in toward the other and a sun stud on its side"
+category = "tech"
+label = "headphones"
+height = 240               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
+
+[params]
+
+[template.cut]             # an outline or a part: `color` paints it, "hide" leaves it bare
+kind = "path"
+box = [240, 240]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [240, 240]
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin. Each cup is a part about its
+# middle, so `beat` swells it where it stands.
+
+[group.band]               # the band over the top
+joint = [0, -56]
+
+[group.cup-left]
+joint = [-80, 52]
+
+[group.cup-right]
+joint = [80, 52]
+
+[gesture.beat]             # the cups swell twice in time, as the music beats
+span = 1.0
+cup-left = { at = 0, dur = 1.0, scale = 1.06, count = 2 }
+cup-right = { at = 0, dur = 1.0, scale = 1.06, count = 2 }
+
+# ---- the band, walnut, with the light edge, its legs running down into the cups
+
+[[shape]]
+id = "arch"
+in = "band"
+like = "cut"
+d = "M 16 130 V 116 A 104 104 0 0 1 224 116 V 130 H 204 V 116 A 84 84 0 0 0 36 116 V 130 Z"
+color = "walnut"
+edge = true
+
+# ---- the cups: a cream pad, the bare housing over its edge, and a sun stud
+
+[[shape]]
+id = "left-pad"
+in = "cup-left"
+like = "cut"
+d = "M 44 130 H 58 Q 66 130 66 138 V 206 Q 66 214 58 214 H 44 Z"
+color = "cream"
+edge = true
+
+[[shape]]
+id = "left-housing"
+in = "cup-left"
+like = "cut"
+d = "M 28 120 Q 48 120 48 140 V 204 Q 48 224 28 224 Q 8 224 8 204 V 140 Q 8 120 28 120 Z"
+color = "hide"
+edge = true
+
+[[shape]]
+id = "left-stud"
+in = "cup-left"
+kind = "disc"
+color = "sun"
+stroke = "line"
+stroke_width = "detail"
+at = [-92, 52]
+size = 14
+
+[[shape]]
+id = "right-pad"
+in = "cup-right"
+like = "cut"
+d = "M 196 130 H 182 Q 174 130 174 138 V 206 Q 174 214 182 214 H 196 Z"
+color = "cream"
+edge = true
+
+[[shape]]
+id = "right-housing"
+in = "cup-right"
+like = "cut"
+d = "M 212 120 Q 232 120 232 140 V 204 Q 232 224 212 224 Q 192 224 192 204 V 140 Q 192 120 212 120 Z"
+color = "hide"
+edge = true
+
+[[shape]]
+id = "right-stud"
+in = "cup-right"
+kind = "disc"
+color = "sun"
+stroke = "line"
+stroke_width = "detail"
+at = [92, 52]
+size = 14
+
+[template.small-cut]       # the small form's outline or part, in its 48 px box
+kind = "path"
+box = [48, 48]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [48, 48]
+
+[template.mark-cut]        # the mark form's, in its 24 px box
+kind = "path"
+box = [24, 24]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [24, 24]
+
+[form.small]               # for a use under 80 px: the band and the two cups with their pads
+height = 48
+under = 80
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 3 26 V 23 A 21 21 0 0 1 45 23 V 26 H 39 V 23 A 15 15 0 0 0 9 23 V 26 Z"
+color = "walnut"
+edge = true
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 9 26 H 13 Q 16 26 16 29 V 38 Q 16 41 13 41 H 9 Z"
+color = "cream"
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 39 26 H 35 Q 32 26 32 29 V 38 Q 32 41 35 41 H 39 Z"
+color = "cream"
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 6.5 22 Q 12 22 12 27.5 V 39 Q 12 44.5 6.5 44.5 Q 1 44.5 1 39 V 27.5 Q 1 22 6.5 22 Z"
+color = "hide"
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 41.5 22 Q 47 22 47 27.5 V 39 Q 47 44.5 41.5 44.5 Q 36 44.5 36 39 V 27.5 Q 36 22 41.5 22 Z"
+color = "hide"
+
+[form.mark]                # for a use under 32 px: the band and two cobalt cups
+height = 24
+under = 32
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 1.5 13 V 12 A 10.5 10.5 0 0 1 22.5 12 V 13 H 18.5 V 12 A 6.5 6.5 0 0 0 5.5 12 V 13 Z"
+color = "walnut"
+edge = true
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 4 11 Q 7.5 11 7.5 14.5 V 19.5 Q 7.5 23 4 23 Q 0.5 23 0.5 19.5 V 14.5 Q 0.5 11 4 11 Z"
+color = "cobalt"
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 20 11 Q 23.5 11 23.5 14.5 V 19.5 Q 23.5 23 20 23 Q 16.5 23 16.5 19.5 V 14.5 Q 16.5 11 20 11 Z"
+color = "cobalt"

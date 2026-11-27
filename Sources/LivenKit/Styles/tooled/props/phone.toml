@@ -1,0 +1,132 @@
+about = "a phone in the Tooled manner: upright and seen from the front, a bare case round a cobalt glass with the compass star on it, and a coal slit for its speaker"
+category = "tech"
+label = "phone"
+height = 240               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
+
+[params]
+stand_in = 1               # the star drawn on the glass; a scene that fills `screen` sets 0
+
+[template.cut]             # an outline or a part: `color` paints it, "hide" leaves it bare
+kind = "path"
+box = [240, 240]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [240, 240]
+
+[template.star]            # the compass star, the manner's one ornament
+kind = "path"
+box = [60, 60]
+d = "M 30 0 L 37 23 L 60 30 L 37 37 L 30 60 L 23 37 L 0 30 L 23 23 Z"
+color = "sun"
+stroke = "line"
+stroke_width = "detail"
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
+
+[group.case]               # the whole phone, about its middle
+joint = [0, 0]
+
+[group.content]            # the stand-in on the glass, hidden by `stand_in = 0`
+joint = [0, -2]
+in = "case"
+
+[slot.screen]              # what a scene puts on the screen; nothing shows past the glass
+at = [0, -2]
+size = [96, 176]
+in = "case"
+clip = "glass"
+after = "glass"
+
+[gesture.ring]             # it rattles about its middle as it rings, jumping a little off its rest
+span = 0.9
+case = [{ at = 0, dur = 0.9, tilt = 6, wave = "swing", count = 6 }, { at = 0, dur = 0.9, by = [0, -8] }]
+
+# ---- the case, bare, with the light edge, its glass painted and its speaker slit
+
+[[shape]]
+id = "body"
+in = "case"
+like = "cut"
+d = "M 82 12 H 158 Q 176 12 176 30 V 210 Q 176 228 158 228 H 82 Q 64 228 64 210 V 30 Q 64 12 82 12 Z"
+color = "hide"
+edge = true
+
+[[shape]]                  # the glass: painted, and the screen's outline
+id = "glass"
+in = "case"
+like = "cut"
+d = "M 80 30 H 160 Q 168 30 168 38 V 198 Q 168 206 160 206 H 80 Q 72 206 72 198 V 38 Q 72 30 80 30 Z"
+color = "cobalt"
+stroke_width = "detail"
+
+[[shape]]                  # the speaker, a slit in the case over the glass
+id = "speaker"
+in = "case"
+like = "cut"
+radius = 2
+d = "M 106 19 H 134 V 24 H 106 Z"
+color = "coal"
+stroke_width = "detail"
+
+[[shape]]                  # the stand-in: the compass star on the glass
+in = "content"
+like = "star"
+opacity = "$stand_in"
+at = [0, -2]
+size = [52, 52]
+
+[template.small-cut]       # the small form's outline or part, in its 48 px box
+kind = "path"
+box = [48, 48]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [48, 48]
+
+[template.mark-cut]        # the mark form's, in its 24 px box
+kind = "path"
+box = [24, 24]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [24, 24]
+
+[form.small]               # for a use under 80 px: the case, its glass and the star
+height = 48
+under = 80
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 16.5 2 H 31.5 Q 36 2 36 6.5 V 41.5 Q 36 46 31.5 46 H 16.5 Q 12 46 12 41.5 V 6.5 Q 12 2 16.5 2 Z"
+color = "hide"
+edge = true
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 16 6 H 32 V 41 H 16 Z"
+color = "cobalt"
+stroke_width = "detail"
+
+[[form.small.shape]]
+like = "star"
+at = [0, -0.5]
+size = [12, 12]
+
+[form.mark]                # for a use under 32 px: a painted glass in its case, a dot for the star
+height = 24
+under = 32
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 8.5 1 H 15.5 Q 18 1 18 3.5 V 20.5 Q 18 23 15.5 23 H 8.5 Q 6 23 6 20.5 V 3.5 Q 6 1 8.5 1 Z"
+color = "cobalt"
+edge = true
+
+[[form.mark.shape]]
+kind = "disc"
+color = "sun"
+at = [0, 0]
+size = 3.5

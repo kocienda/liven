@@ -1,0 +1,156 @@
+about = "a mouse in the Tooled manner: seen from above, a bare shell with a cream front and a coal wheel, its cord running off the top as a tube"
+category = "tech"
+label = "mouse"
+height = 240               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
+
+[params]
+
+[template.cut]             # an outline or a part: `color` paints it, "hide" leaves it bare
+kind = "path"
+box = [240, 240]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [240, 240]
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
+
+[group.case]               # the shell and its cord
+joint = [0, 80]
+
+[group.button]             # the front: the cream buttons and the wheel, about their middle
+joint = [0, -21]
+
+[gesture.click]            # the front pressed down and let back
+button = { at = 0, dur = 0.25, scale = 0.9 }
+
+# ---- the cord and the shell, bare, with the light edge
+
+[[shape]]                  # the cord: a tube, one stroke with a narrower line of paint down its core
+id = "cord"
+in = "case"
+like = "cut"
+fill = false
+cap = "round"
+stroke_width = 12
+core = "walnut"
+core_width = 5
+d = "M 120 64 C 120 34 96 36 92 20 C 89 8 100 4 114 6"
+
+[[shape]]
+id = "shell"
+in = "case"
+like = "cut"
+d = "M 120 62 C 158 62 176 92 176 136 V 180 C 176 214 152 236 120 236 C 88 236 64 214 64 180 V 136 C 64 92 82 62 120 62 Z"
+color = "hide"
+edge = true
+
+# ---- the front: painted cream, its seam and the wheel
+
+[[shape]]
+id = "front"
+in = "button"
+like = "cut"
+d = "M 120 62 C 158 62 176 92 176 136 H 64 C 64 92 82 62 120 62 Z"
+color = "cream"
+
+[[shape]]
+id = "seam"
+in = "button"
+like = "cut"
+fill = false
+stroke_width = "detail"
+d = "M 120 64 V 136"
+
+[[shape]]
+id = "wheel"
+in = "button"
+kind = "rect"
+radius = 4
+color = "coal"
+stroke = "line"
+stroke_width = "detail"
+at = [0, -26]
+size = [12, 28]
+
+[template.small-cut]       # the small form's outline or part, in its 48 px box
+kind = "path"
+box = [48, 48]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [48, 48]
+
+[template.mark-cut]        # the mark form's, in its 24 px box
+kind = "path"
+box = [24, 24]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [24, 24]
+
+[form.small]               # for a use under 80 px: the shell, its cream front and wheel, and the cord
+height = 48
+under = 80
+
+[[form.small.shape]]
+like = "small-cut"
+fill = false
+cap = "round"
+stroke_width = 4
+core = "walnut"
+core_width = 1.6
+d = "M 24 13 C 24 7 19.2 7.2 18.4 4 C 17.8 1.6 20 0.8 22.8 1.2"
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 24 12.4 C 31.6 12.4 35.2 18.4 35.2 27.2 V 36 C 35.2 42.8 30.4 47.2 24 47.2 C 17.6 47.2 12.8 42.8 12.8 36 V 27.2 C 12.8 18.4 16.4 12.4 24 12.4 Z"
+color = "hide"
+edge = true
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 24 12.4 C 31.6 12.4 35.2 18.4 35.2 27.2 H 12.8 C 12.8 18.4 16.4 12.4 24 12.4 Z"
+color = "cream"
+stroke_width = "detail"
+
+[[form.small.shape]]
+kind = "rect"
+radius = 1
+color = "coal"
+at = [0, -5]
+size = [3, 6]
+
+[form.mark]                # for a use under 32 px: the shell, its cream front and wheel, and a stub of cord
+height = 24
+under = 32
+
+[[form.mark.shape]]
+like = "mark-cut"
+fill = false
+cap = "round"
+stroke_width = 2.5
+core = "walnut"
+core_width = 1
+d = "M 12 4.5 V 1"
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 12 4 C 16.5 4 18.5 7.5 18.5 12 V 17 C 18.5 20.5 15.8 23 12 23 C 8.2 23 5.5 20.5 5.5 17 V 12 C 5.5 7.5 7.5 4 12 4 Z"
+color = "hide"
+edge = true
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 12 4 C 16.5 4 18.5 7.5 18.5 12 H 5.5 C 5.5 7.5 7.5 4 12 4 Z"
+color = "cream"
+stroke_width = "detail"
+
+[[form.mark.shape]]
+kind = "rect"
+radius = 0.6
+color = "coal"
+at = [0, -4]
+size = [2, 4]

@@ -273,14 +273,15 @@ final class DroppingTests: XCTestCase {
 
     // MARK: Templates
 
-    /// A library with the `paper` style, the `phone` prop, a prop with a picture, and a template that uses them all.
+    /// A library with the `paper` style, the example phone as the prop `pager` (a name no built-in member has, so a
+    /// template without it misses it), a prop with a picture, and a template that uses them all.
     func makeTemplate() throws -> URL {
         try write(paper, to: library.folder(.styles).appendingPathComponent("paper.toml"))
         try FileManager.default.createDirectory(at: library.folder(.props), withIntermediateDirectories: true)
-        try FileManager.default.copyItem(at: phone, to: library.folder(.props).appendingPathComponent("phone.toml"))
+        try FileManager.default.copyItem(at: phone, to: library.folder(.props).appendingPathComponent("pager.toml"))
         try write(dot, to: library.folder(.props).appendingPathComponent("dot.toml"))
         let template = library.folder(.templates).appendingPathComponent("card.toml")
-        try write(styled + "\n[[shape]]\nprop = \"phone\"\nat = [200, 150]\n\n[[shape]]\nprop = \"dot\"\nat = [40, 40]\n\n[[shape]]\nprop = \"dot\"\nat = [360, 40]\n", to: template)
+        try write(styled + "\n[[shape]]\nprop = \"pager\"\nat = [200, 150]\n\n[[shape]]\nprop = \"dot\"\nat = [40, 40]\n\n[[shape]]\nprop = \"dot\"\nat = [360, 40]\n", to: template)
         return template
     }
 
@@ -290,14 +291,14 @@ final class DroppingTests: XCTestCase {
         let copy = try library.newScene(from: template, at: scene)
         XCTAssertEqual(copy.scene, scene)
         XCTAssertNil(copy.text)
-        XCTAssertEqual(copy.files.map(\.to.lastPathComponent), ["phone.toml", "dot.toml"])
+        XCTAssertEqual(copy.files.map(\.to.lastPathComponent), ["pager.toml", "dot.toml"])
         XCTAssertEqual(copy.differing, [])
         XCTAssertEqual(copy.left, [])
         XCTAssertFalse(exists(scene), "making the copy wrote something")
         try copy.perform()
 
         XCTAssertEqual(try read(scene), try read(template))
-        XCTAssertTrue(exists(Library.propsFolder(of: scene).appendingPathComponent("phone.toml")))
+        XCTAssertTrue(exists(Library.propsFolder(of: scene).appendingPathComponent("pager.toml")))
         // The template draws from the library alone; the scene from its own folder and the style it names.
         let drawn = try loadDrawing(scene: template, styles: styles, props: library.folder(.props), lenient: false)
         try assertSameFrames(drawn, try loadDrawing(scene: scene, styles: styles, lenient: false))
@@ -305,14 +306,14 @@ final class DroppingTests: XCTestCase {
 
     func testNewFromTemplateSaysWhatItWouldReplaceAndWhatIsNotThere() throws {
         let template = try makeTemplate()
-        try FileManager.default.removeItem(at: library.folder(.props).appendingPathComponent("phone.toml"))
+        try FileManager.default.removeItem(at: library.folder(.props).appendingPathComponent("pager.toml"))
         let own = Library.propsFolder(of: scene).appendingPathComponent("dot.toml")
         try write(flier, to: own)
         try write("size = [10, 10]\n", to: scene)
         let copy = try library.newScene(from: template, at: scene)
         XCTAssertEqual(copy.differing, [scene, own])
         XCTAssertEqual(copy.left.count, 1)
-        XCTAssertTrue(copy.left[0].hasPrefix("the cast member `phone` is not there"), copy.left[0])
+        XCTAssertTrue(copy.left[0].hasPrefix("the cast member `pager` is not there"), copy.left[0])
 
         // What is no scene is refused.
         XCTAssertThrowsError(try library.newScene(from: library.folder(.styles).appendingPathComponent("paper.toml"), at: scene)) {

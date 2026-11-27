@@ -1,0 +1,160 @@
+about = "a server in the Tooled manner: a rack unit face on, a walnut frame holding three cobalt bays, each with a cream drive slot and a bare lamp"
+category = "tech"
+label = "server"
+height = 240               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
+
+[params]
+
+[template.cut]             # an outline or a part: `color` paints it, "hide" leaves it bare
+kind = "path"
+box = [240, 240]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [240, 240]
+
+[template.bay]             # a painted bar or bay
+kind = "rect"
+radius = 10
+stroke = "line"
+stroke_width = "line"
+
+[template.lamp]            # a bay's lamp, left bare
+kind = "disc"
+color = "hide"
+stroke = "line"
+stroke_width = "detail"
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin. Each lamp is a part of its own,
+# which `blink` dims and lights in turn.
+
+[group.case]               # the frame and its bays, about its middle
+joint = [0, 0]
+
+[group.lamp-1]
+joint = [-64, -62]
+
+[group.lamp-2]
+joint = [-64, 0]
+
+[group.lamp-3]
+joint = [-64, 62]
+
+[gesture.blink]            # the lamps dim and light again, top to bottom
+span = 1.2
+lamp-1 = { at = 0, dur = 0.4, fade = 0.85 }
+lamp-2 = { at = 0.4, dur = 0.4, fade = 0.85 }
+lamp-3 = { at = 0.8, dur = 0.4, fade = 0.85 }
+
+# ---- the frame, walnut, with the light edge, and its three bays, each with its drive slot
+
+[[shape]]
+id = "frame"
+in = "case"
+like = "cut"
+d = "M 32 22 H 208 Q 226 22 226 40 V 200 Q 226 218 208 218 H 32 Q 14 218 14 200 V 40 Q 14 22 32 22 Z"
+color = "walnut"
+edge = true
+
+[[shape]]
+id = "bays"
+in = "case"
+like = "bay"
+color = "cobalt"
+each = 3
+at = [0, "= (i - 1) * 62"]
+size = [184, 50]
+
+[[shape]]
+id = "slots"
+in = "case"
+like = "bay"
+radius = 6
+color = "cream"
+stroke_width = "detail"
+each = 3
+at = [34, "= (i - 1) * 62"]
+size = [84, 12]
+
+# ---- the lamps
+
+[[shape]]
+id = "light-1"
+in = "lamp-1"
+like = "lamp"
+at = [-64, -62]
+size = 18
+
+[[shape]]
+id = "light-2"
+in = "lamp-2"
+like = "lamp"
+at = [-64, 0]
+size = 18
+
+[[shape]]
+id = "light-3"
+in = "lamp-3"
+like = "lamp"
+at = [-64, 62]
+size = 18
+
+[template.small-cut]       # the small form's outline or part, in its 48 px box
+kind = "path"
+box = [48, 48]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [48, 48]
+
+[template.mark-cut]        # the mark form's, in its 24 px box
+kind = "path"
+box = [24, 24]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [24, 24]
+
+[form.small]               # for a use under 80 px: the frame, its three bays and their lamps
+height = 48
+under = 80
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 6 3 H 42 Q 46 3 46 7 V 41 Q 46 45 42 45 H 6 Q 2 45 2 41 V 7 Q 2 3 6 3 Z"
+color = "walnut"
+edge = true
+
+[[form.small.shape]]
+like = "bay"
+radius = 2.5
+color = "cobalt"
+each = 3
+at = [0, "= (i - 1) * 13"]
+size = [36, 10]
+
+[[form.small.shape]]
+like = "lamp"
+each = 3
+at = [-10, "= (i - 1) * 13"]
+size = 5
+
+[form.mark]                # for a use under 32 px: the frame and its three bays
+height = 24
+under = 32
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 3.5 1.5 H 20.5 Q 22.5 1.5 22.5 3.5 V 20.5 Q 22.5 22.5 20.5 22.5 H 3.5 Q 1.5 22.5 1.5 20.5 V 3.5 Q 1.5 1.5 3.5 1.5 Z"
+color = "walnut"
+edge = true
+
+[[form.mark.shape]]
+like = "bay"
+radius = 1
+color = "cobalt"
+each = 3
+at = [0, "= (i - 1) * 6"]
+size = [15, 4]

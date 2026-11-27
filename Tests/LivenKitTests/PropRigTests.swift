@@ -796,6 +796,30 @@ final class PropRigTests: XCTestCase {
         XCTAssertEqual(arm.accents.map(\.at), [2.0, 2.6, 3.2])
     }
 
+    /// A gesture may name a shape copied by `each` by the `id` it is written with: every copy takes the accent, and its
+    /// `stagger` delays each copy by its place among them, so the copies go in turn.
+    func testAGestureOnAnEachShapeReachesEveryCopyInTurn() throws {
+        let pad = """
+        height = 240
+
+        [gesture.tap]
+        dot = { at = 0, dur = 0.2, by = [0, 4], stagger = 0.1 }
+
+        [[shape]]
+        id = "dot"
+        kind = "disc"
+        each = 3
+        size = 10
+        at = ["= -20 + i * 20", 0]
+        """
+        let s = try scene("[[shape]]\nprop = \"pad\"\nid = \"pad-a\"\nat = [200, 150]\nplay = { gesture = \"tap\", at = 1 }\n", props: ["pad": pad])
+        let dots = s.actors.filter { $0.shape != nil }
+        XCTAssertEqual(dots.count, 3)
+        for (k, dot) in dots.enumerated() {
+            XCTAssertEqual(dot.accents.map(\.at), [1 + 0.1 * Double(k)], "copy \(k + 1)")
+        }
+    }
+
     func testAPlayOnAPosedPartSwingsAboutThePose() throws {
         let head = "size = [400, 300]\nfps = 30\nend = 3\n"
         let play = kidUse("{ gesture = \"swing\", at = 1.5 }")

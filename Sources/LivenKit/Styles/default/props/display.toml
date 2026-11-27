@@ -1,0 +1,122 @@
+about = "a display in the Default manner: a wide paper case round a graphite glass lit blue, over a steel neck and foot parted from it by the gap"
+category = "tech"
+label = "display"
+height = 240
+lines = "scale"            # no line to follow, but a rect's radius follows the scale only with this
+
+[params]
+stand_in = 1               # the blue drawn on the glass; a scene that fills `screen` sets 0
+
+[template.tile]
+kind = "rect"
+radius = 12
+shadow = false
+
+[template.piece]           # a piece written as a path in the prop's own 240 × 240 space
+kind = "path"
+box = [240, 240]
+shadow = false
+at = [0, 0]
+size = [240, 240]
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
+
+[group.base]               # the neck and the foot, standing on the ground
+joint = [0, 90]
+
+[group.case]               # the screen's case, about its middle
+joint = [0, -24]
+
+[group.content]            # the stand-in on the glass, hidden by `stand_in = 0`
+joint = [0, -24]
+in = "case"
+
+[slot.screen]              # what a scene puts on the screen; nothing shows past the glass
+at = [0, -24]
+size = [208, 120]
+in = "case"
+clip = "glass"
+after = "glass"
+
+[gesture.pulse]            # the screen swells and comes back
+case = { at = 0, dur = 0.5, scale = 1.05 }
+
+# ---- the neck and foot, one steel piece, the gap over it
+
+[[shape]]
+id = "stand"
+in = "base"
+like = "piece"
+radius = 6
+d = "M 104 170 H 136 V 194 H 180 Q 186 194 186 200 V 206 Q 186 212 180 212 H 60 Q 54 212 54 206 V 200 Q 54 194 60 194 H 104 Z"
+color = "steel"
+
+# ---- the case, the glass and the blue on it
+
+[[shape]]
+id = "body"
+in = "case"
+like = "tile"
+radius = 18
+color = "paper"
+at = [0, -24]
+size = [228, 140]
+
+[[shape]]                  # the glass, and the screen's outline
+id = "glass"
+in = "case"
+like = "tile"
+radius = 8
+color = "graphite"
+at = [0, -24]
+size = [208, 120]
+
+[[shape]]                  # the stand-in: the glass lit blue, the display's one signal color
+in = "content"
+like = "tile"
+radius = 8
+color = "blue"
+opacity = "$stand_in"
+at = [0, -24]
+size = [208, 120]
+
+[form.small]               # the case and its blue glass over the stand, the gap 12
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "tile"
+radius = 22
+color = "paper"
+at = [0, -26]
+size = [232, 148]
+
+[[form.small.shape]]
+like = "tile"
+radius = 12
+color = "blue"
+at = [0, -26]
+size = [204, 120]
+
+[[form.small.shape]]
+like = "piece"
+radius = 8
+d = "M 102 172 H 138 V 192 H 184 Q 192 192 192 200 V 206 Q 192 214 184 214 H 56 Q 48 214 48 206 V 200 Q 48 192 56 192 H 102 Z"
+color = "steel"
+
+[form.mark]                # the blue glass and the stand, the gap 20
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "tile"
+radius = 20
+color = "blue"
+at = [0, -30]
+size = [236, 150]
+
+[[form.mark.shape]]
+like = "piece"
+radius = 10
+d = "M 98 178 H 142 V 190 H 190 Q 200 190 200 200 V 208 Q 200 218 190 218 H 50 Q 40 218 40 208 V 200 Q 40 190 50 190 H 98 Z"
+color = "steel"
