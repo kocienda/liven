@@ -1,0 +1,209 @@
+# A printer in the neomod manner: a wide putty body cut on a tilt with a black slot along its foot, a cream sheet
+# standing in its navy tray behind, and a cream sheet half out of the slot with two navy lines and an orange last line;
+# its green lamp on a navy round is its one lit part.
+about = "a printer in the Neomod manner: a wide putty body with a black slot along its foot and a green lamp lit on a navy round, a cream sheet in its navy tray behind, and a cream sheet half out of the slot with its lines"
+category = "tech"
+label = "printer"
+height = 240
+lines = "scale"
+
+[params]
+
+[template.body]            # the body, in every form
+kind = "path"
+box = [210, 86]
+d = "M 4 4 L 210 0 L 206 86 L 0 82 Z"
+radius = 14
+color = "plate"
+
+[template.sheet]           # a sheet, light enamel
+kind = "path"
+box = [116, 92]
+d = "M 0 0 H 116 L 114 92 L 2 90 Z"
+radius = 6
+color = "cream"
+shadow = false
+
+[template.bar]             # a line on a sheet
+kind = "rect"
+radius = 3
+color = "hood"
+shadow = false
+
+[template.lamp]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#e9ffe9"], [0.6, "#5fd08a"], [1, "#3a8a58"]], radial = true }
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin. The sheet out of the slot is drawn
+# behind the body, so the body hides its top however far `print` feeds it.
+
+[group.case]               # the body, its tray and the sheet in it, about the body's middle
+joint = [0, 0]
+
+[group.paper]              # the sheet coming out, at the slot it leaves
+joint = [0, 40]
+
+[gesture.print]            # the sheet feeds out a little farther and goes back
+span = 1.0
+paper = { at = 0, dur = 1.0, by = [0, 14] }
+
+# ---- the sheet in the tray, and the tray
+
+[[shape]]
+id = "stack"
+in = "case"
+like = "sheet"
+at = [0, -62]
+size = [100, 56]
+
+[[shape]]
+id = "tray"
+in = "case"
+kind = "path"
+box = [144, 24]
+d = "M 6 0 H 138 L 144 24 H 0 Z"
+radius = 6
+color = "hood"
+shadow = false
+at = [0, -46]
+size = [144, 24]
+
+# ---- the sheet out of the slot, behind the body, and its lines
+
+[[shape]]
+id = "sheet"
+in = "paper"
+like = "sheet"
+at = [0, 46]
+size = [116, 92]
+
+[[shape]]
+in = "paper"
+like = "bar"
+at = [-10, 54]
+size = [80, 6]
+
+[[shape]]
+in = "paper"
+like = "bar"
+at = [-10, 66]
+size = [80, 6]
+
+[[shape]]
+in = "paper"
+like = "bar"
+color = "orange"
+at = [-22, 78]
+size = [56, 6]
+
+# ---- the body, its slot along its foot, and its lamp lit on a navy round
+
+[[shape]]
+id = "body"
+in = "case"
+like = "body"
+at = [0, 0]
+size = [210, 86]
+
+[[shape]]
+id = "slot"
+in = "case"
+kind = "rect"
+radius = 5
+color = "black"
+shadow = false
+at = [0, 30]
+size = [156, 12]
+
+[[shape]]
+id = "round"
+in = "case"
+kind = "disc"
+color = "hood"
+shadow = false
+at = [78, -14]
+size = 28
+
+[[shape]]
+id = "lamp"
+in = "case"
+like = "lamp"
+at = [78, -14]
+size = 15
+
+[form.small]               # the tray and its sheet, the sheet out, the body, its slot and the lit lamp, heavier
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "sheet"
+at = [0, -66]
+size = [120, 60]
+
+[[form.small.shape]]
+kind = "rect"
+radius = 6
+color = "hood"
+shadow = false
+at = [0, -48]
+size = [168, 28]
+
+[[form.small.shape]]
+like = "sheet"
+at = [0, 52]
+size = [140, 100]
+
+[[form.small.shape]]
+like = "body"
+shadow = false
+at = [0, 0]
+size = [228, 96]
+
+[[form.small.shape]]
+kind = "rect"
+radius = 6
+color = "black"
+shadow = false
+at = [0, 34]
+size = [180, 16]
+
+[[form.small.shape]]
+kind = "disc"
+color = "hood"
+shadow = false
+at = [84, -16]
+size = 38
+
+[[form.small.shape]]
+like = "lamp"
+at = [84, -16]
+size = 24
+
+[form.mark]                # the body and the sheet out of it with its orange line, and the lit lamp, as heavy as they go
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "sheet"
+at = [0, 56]
+size = [150, 120]
+
+[[form.mark.shape]]
+kind = "rect"
+radius = 8
+color = "orange"
+shadow = false
+at = [0, 74]
+size = [96, 20]
+
+[[form.mark.shape]]
+like = "body"
+shadow = false
+at = [0, -24]
+size = [236, 104]
+
+[[form.mark.shape]]
+like = "lamp"
+at = [72, -30]
+size = 40

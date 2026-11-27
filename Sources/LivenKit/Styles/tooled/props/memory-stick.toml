@@ -1,0 +1,185 @@
+about = "a memory stick in the Tooled manner: a long slim cobalt body lying on its side with a cream label struck with lines and a sun lamp, its bare metal connector showing at its right end with two coal holes, and its cobalt cap lying beside it below until it is capped"
+category = "tech"
+label = "memory-stick"
+height = 240               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
+
+[params]
+
+[template.struck]          # a struck line on the label, left out when it is drawn small
+kind = "rect"
+radius = 2
+color = "line"
+shed_below = 120
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin. The cap lies beside the stick at
+# rest; `capped` puts it on the connector.
+
+[group.case]               # the body and its connector, about the body's middle
+joint = [-26, -28]
+
+[group.lamp]               # the lamp on the body, by the connector
+joint = [28, -28]
+in = "case"
+
+[group.cap]                # the cap, about its middle, lying below the stick
+joint = [40, 40]
+
+[pose.capped]              # the cap on the connector, its open end against the body
+cap = { at = [77, -28] }
+
+[gesture.blink]            # the lamp dims and lights again, twice
+span = 0.8
+lamp = { at = 0, dur = 0.8, fade = 0.85, count = 2 }
+
+# ---- the connector, bare metal, out of the body's end, and its holes
+
+[[shape]]
+id = "connector"
+in = "case"
+kind = "rect"
+radius = 3
+color = "hide"
+stroke = "line"
+stroke_width = "line"
+at = [70, -28]
+size = [48, 30]
+
+[[shape]]
+id = "holes"
+in = "case"
+kind = "rect"
+radius = 1
+color = "coal"
+each = 2
+at = ["= 64 + i * 14", -34]
+size = [7, 7]
+
+# ---- the body, cobalt, with the light edge, its label and its lamp
+
+[[shape]]
+id = "body"
+in = "case"
+kind = "rect"
+radius = 14
+color = "cobalt"
+stroke = "line"
+stroke_width = "line"
+edge = true
+at = [-26, -28]
+size = [152, 54]
+
+[[shape]]
+id = "label"
+in = "case"
+kind = "rect"
+radius = 4
+color = "cream"
+stroke = "line"
+stroke_width = "detail"
+at = [-46, -28]
+size = [72, 32]
+
+[[shape]]
+id = "print"
+in = "case"
+like = "struck"
+each = 2
+at = [-46, "= -34 + i * 12"]
+size = ["= 52 - i * 18", 4]
+
+[[shape]]
+id = "light"
+in = "lamp"
+kind = "disc"
+color = "sun"
+stroke = "line"
+stroke_width = "detail"
+at = [28, -28]
+size = 14
+
+# ---- the cap, cobalt, with the light edge, lying below until it is capped
+
+[[shape]]
+id = "cap-shell"
+in = "cap"
+kind = "rect"
+radius = 12
+color = "cobalt"
+stroke = "line"
+stroke_width = "line"
+edge = true
+at = [40, 40]
+size = [60, 42]
+
+[[shape]]
+id = "cap-rim"
+in = "cap"
+kind = "rect"
+radius = 2
+color = "line"
+at = [16, 40]
+size = [4, 30]
+
+[form.small]               # for a use under 80 px: the connector, the body and its lamp, and the cap beside it
+height = 48
+under = 80
+
+[[form.small.shape]]
+kind = "rect"
+radius = 0.8
+color = "hide"
+stroke = "line"
+stroke_width = "line"
+at = [14, -5.6]
+size = [10, 6.4]
+
+[[form.small.shape]]
+kind = "rect"
+radius = 3
+color = "cobalt"
+stroke = "line"
+stroke_width = "line"
+edge = true
+at = [-5.2, -5.6]
+size = [31, 11.6]
+
+[[form.small.shape]]
+kind = "disc"
+color = "sun"
+at = [5.6, -5.6]
+size = 3.4
+
+[[form.small.shape]]
+kind = "rect"
+radius = 2.5
+color = "cobalt"
+stroke = "line"
+stroke_width = "line"
+edge = true
+at = [8, 8]
+size = [13, 9]
+
+[form.mark]                # for a use under 32 px: the body and its connector
+height = 24
+under = 32
+
+[[form.mark.shape]]
+kind = "rect"
+radius = 0.5
+color = "hide"
+stroke = "line"
+stroke_width = "line"
+at = [7.6, 0]
+size = [6, 5]
+
+[[form.mark.shape]]
+kind = "rect"
+radius = 2
+color = "cobalt"
+stroke = "line"
+stroke_width = "line"
+edge = true
+at = [-2.4, 0]
+size = [16, 8]

@@ -1,0 +1,154 @@
+about = "a pair of goggles in the Tooled manner: a headset seen from the front, one wide bare visor with the light edge round a coal glass with a cream glint struck across it, notched for the nose, on a walnut strap that runs round behind; at lit the glass glows cobalt"
+category = "tech"
+label = "goggles"
+height = 240               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
+
+[params]
+
+[template.cut]             # an outline or a part: `color` paints it, "hide" leaves it bare
+kind = "path"
+box = [240, 240]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [240, 240]
+
+[template.visor]           # the visor's shell, one wide piece notched for the nose
+kind = "path"
+box = [240, 240]
+d = "M 60 76 H 180 Q 210 76 210 106 V 140 Q 210 164 186 164 H 142 Q 130 164 126 152 Q 120 138 114 152 Q 110 164 98 164 H 54 Q 30 164 30 140 V 106 Q 30 76 60 76 Z"
+at = [0, 0]
+size = [240, 240]
+
+[template.glass]           # the glass inside it, one pane across both eyes
+kind = "path"
+box = [240, 240]
+d = "M 64 88 H 176 Q 198 88 198 110 V 132 Q 198 150 180 150 H 146 Q 136 150 130 140 Q 120 126 110 140 Q 104 150 94 150 H 60 Q 42 150 42 132 V 110 Q 42 88 64 88 Z"
+at = [0, 0]
+size = [240, 240]
+
+[template.glint]           # the glass's glint: two struck cream lines on the slant, the second shorter
+kind = "path"
+box = [60, 60]
+d = "M 0 40 L 40 0 M 12 52 L 34 30"
+fill = false
+cap = "round"
+stroke = "cream"
+stroke_width = "line"
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin. One visor across both eyes, never
+# two round lenses, so the goggles are never a pair that reads as a face.
+
+[group.case]               # the visor and its glass, about its middle
+joint = [0, 0]
+
+[group.strap]              # the strap's two ends, running out from the visor's sides and round behind
+joint = [0, 0]
+in = "case"
+
+[pose.lit]                 # on: the glass glows cobalt
+glass = { color = "cobalt" }
+
+[gesture.pulse]            # the headset swells and comes back
+case = { at = 0, dur = 0.5, scale = 1.08 }
+
+# ---- the strap, walnut, behind the visor, its ends drawn narrower as they turn back round the head
+
+[[shape]]
+id = "strap-left"
+in = "strap"
+like = "cut"
+d = "M 40 102 L 10 106 Q 2 107 2 115 V 125 Q 2 133 10 134 L 40 138 Z"
+color = "walnut"
+
+[[shape]]
+id = "strap-right"
+in = "strap"
+like = "cut"
+d = "M 200 102 L 230 106 Q 238 107 238 115 V 125 Q 238 133 230 134 L 200 138 Z"
+color = "walnut"
+
+# ---- the visor, bare, with the light edge, and its coal glass with the glint
+
+[[shape]]
+id = "visor"
+in = "case"
+like = "visor"
+color = "hide"
+stroke = "line"
+stroke_width = "line"
+edge = true
+
+[[shape]]
+id = "glass"
+in = "case"
+like = "glass"
+color = "coal"
+stroke = "line"
+stroke_width = "detail"
+
+[[shape]]
+id = "glint"
+in = "case"
+like = "glint"
+at = [-48, -10]
+size = [34, 34]
+
+[form.small]               # for a use under 80 px: the strap's ends, the visor and its glass, the glint one line
+height = 48
+under = 80
+
+[[form.small.shape]]
+like = "cut"
+size = [48, 48]
+d = "M 40 104 L 4 108 V 132 L 40 136 Z M 200 104 L 236 108 V 132 L 200 136 Z"
+color = "walnut"
+
+[[form.small.shape]]
+like = "visor"
+size = [48, 48]
+color = "hide"
+stroke = "line"
+stroke_width = "line"
+edge = true
+
+[[form.small.shape]]
+like = "glass"
+size = [48, 48]
+color = "coal"
+
+[[form.small.shape]]
+kind = "path"
+box = [10, 10]
+d = "M 0 10 L 10 0"
+fill = false
+cap = "round"
+stroke = "cream"
+stroke_width = "detail"
+at = [-9, -3]
+size = [6, 6]
+
+[form.mark]                # for a use under 32 px: the strap's ends, the visor and its glass
+height = 24
+under = 32
+
+[[form.mark.shape]]
+like = "cut"
+size = [24, 24]
+d = "M 40 102 L 0 106 V 134 L 40 138 Z M 200 102 L 240 106 V 134 L 200 138 Z"
+color = "walnut"
+
+[[form.mark.shape]]
+like = "visor"
+size = [24, 24]
+color = "hide"
+stroke = "line"
+stroke_width = "line"
+edge = true
+
+[[form.mark.shape]]
+like = "glass"
+size = [24, 24]
+color = "coal"

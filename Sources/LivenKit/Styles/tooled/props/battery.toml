@@ -1,0 +1,173 @@
+about = "a battery in the Tooled manner: a walnut cell lying on its side with the light edge and a terminal nub at its right end, a coal well inside it, and a leaf-green fill parted into quarters, three of them full"
+category = "tech"
+label = "battery"
+height = 240               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
+
+[params]
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin, the cell across its middle. The
+# fill's level is its length from the well's left end, so the charge reads without its color.
+
+[group.board]              # the cell, its nub and its well, and the fill in it
+joint = [0, 0]
+
+[group.fill]               # the fill, jointed at the well's inner left end
+joint = [-84, 0]
+in = "board"
+
+# A pose sets the fill's own size along the well, never a scale, so its rounded end stays round.
+[pose.low]                 # a sliver at the left end
+fill-bar = { at = [-74, 0], size = [20, 68] }
+fill-rim = { at = [-74, 0], size = [20, 68] }
+
+[pose.full]                # the fill the whole length of the well
+fill-bar = { at = [-6, 0], size = [156, 68] }
+fill-rim = { at = [-6, 0], size = [156, 68] }
+
+[gesture.pulse]            # the cell swells and comes back, about its middle
+board = { at = 0, dur = 0.5, scale = 1.06 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+board = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.charge]           # the fill runs up to the full length and back
+span = 1.2
+fill = { at = 0, dur = 1.2, scale = [1.33, 1] }
+
+# ---- the nub, behind the cell's end, and the cell, walnut, with the light edge, and its well
+
+[[shape]]
+id = "nub"
+in = "board"
+kind = "rect"
+radius = 5
+color = "walnut"
+stroke = "line"
+stroke_width = "line"
+at = [98, 0]
+size = [24, 46]
+
+[[shape]]
+id = "cell"
+in = "board"
+kind = "rect"
+radius = 18
+color = "walnut"
+stroke = "line"
+stroke_width = "line"
+edge = true
+at = [-6, 0]
+size = [188, 104]
+
+[[shape]]
+id = "well"
+in = "board"
+kind = "rect"
+radius = 10
+color = "coal"
+stroke = "line"
+stroke_width = "detail"
+at = [-6, 0]
+size = [168, 80]
+
+# ---- the fill, three quarters along at rest, parted into quarters by coal bars cut to it
+
+[[shape]]
+id = "fill-bar"
+in = "fill"
+kind = "rect"
+radius = 6
+color = "leaf"
+at = [-25.5, 0]
+size = [117, 68]
+
+[[shape]]
+id = "quarters"
+in = "fill"
+kind = "rect"
+color = "coal"
+clip = "fill-bar"
+each = 3
+at = ["= -45 + i * 39", 0]
+size = [5, 68]
+
+[[shape]]                  # the fill's cut line again, over its quarters
+id = "fill-rim"
+in = "fill"
+kind = "rect"
+radius = 6
+fill = false
+stroke = "line"
+stroke_width = "detail"
+at = [-25.5, 0]
+size = [117, 68]
+
+[form.small]               # for a use under 80 px: the nub, the cell, its well and the fill three quarters along
+height = 48
+under = 80
+
+[[form.small.shape]]
+kind = "rect"
+radius = 1
+color = "walnut"
+stroke = "line"
+stroke_width = "line"
+at = [20, 0]
+size = [5, 10]
+
+[[form.small.shape]]
+kind = "rect"
+radius = 3.6
+color = "walnut"
+stroke = "line"
+stroke_width = "line"
+edge = true
+at = [-1.2, 0]
+size = [38, 22]
+
+[[form.small.shape]]
+kind = "rect"
+radius = 1.5
+color = "coal"
+at = [-1.2, 0]
+size = [32, 15]
+
+[[form.small.shape]]
+kind = "rect"
+radius = 1
+color = "leaf"
+at = [-5, 0]
+size = [22, 11.5]
+
+[form.mark]                # for a use under 32 px: the nub, the cell and the fill
+height = 24
+under = 32
+
+[[form.mark.shape]]
+kind = "rect"
+radius = 0.5
+color = "walnut"
+stroke = "line"
+stroke_width = "line"
+at = [10.4, 0]
+size = [3, 6]
+
+[[form.mark.shape]]
+kind = "rect"
+radius = 1.8
+color = "walnut"
+stroke = "line"
+stroke_width = "line"
+edge = true
+at = [-0.8, 0]
+size = [20, 13]
+
+[[form.mark.shape]]
+kind = "rect"
+radius = 0.6
+color = "leaf"
+at = [-3, 0]
+size = [11, 7]

@@ -75,6 +75,33 @@ final class CastRigTests: XCTestCase {
         Row(name: "speaker", kind: "Device", parts: ["case", "cone", "waves"], slots: [], poses: [], gestures: ["beat"], params: [], ownWords: ["cone", "waves"]),
         // The server, a rack unit of three bays in its `case`, a lamp on each; `blink` dims and lights them in turn.
         Row(name: "server", kind: "Device", parts: ["case", "lamp-1", "lamp-2", "lamp-3"], slots: [], poses: [], gestures: ["blink"], params: [], ownWords: ["lamp-1", "lamp-2", "lamp-3"]),
+        // The camera, its body under a viewfinder hump the `case`, a big round `lens` on its front and the `shutter`
+        // button on its top; `snap` presses the shutter and the lens's glass flashes once.
+        Row(name: "camera", kind: "Device", parts: ["case", "lens", "shutter"], slots: [], poses: [], gestures: ["snap"], params: [], ownWords: ["lens", "shutter"]),
+        // The webcam, one round `lens` in a small housing, its `case`, with a `lamp` beside it, on a neck and foot;
+        // `lit` is the lamp on, and `pulse` swells the housing.
+        Row(name: "webcam", kind: "Device", parts: ["case", "lens", "lamp"], slots: [], poses: ["lit"], gestures: ["pulse"], params: [], ownWords: ["lens", "lamp"]),
+        // The printer, its body and its tray behind the `case`, and the sheet half out of its slot the `paper`, drawn
+        // behind the body, which `print` feeds out a little farther and back.
+        Row(name: "printer", kind: "Device", parts: ["case", "paper"], slots: [], poses: [], gestures: ["print"], params: [], ownWords: ["paper"]),
+        // The router, a low wide box with two antennas up from its back, the `case`, and its three lamps along its
+        // front numbered from the left, which `blink` dims and lights in turn as the server's do.
+        Row(name: "router", kind: "Device", parts: ["case", "lamp-1", "lamp-2", "lamp-3"], slots: [], poses: [], gestures: ["blink"], params: [], ownWords: ["lamp-1", "lamp-2", "lamp-3"]),
+        // The plug, a sign: its head and two flat prongs the `mark`, and its `cord` out of the collar inside it, so
+        // `pulse` and `shake` carry the cord with the head.
+        Row(name: "plug", kind: "Sign", parts: ["mark", "cord"], slots: [], poses: [], gestures: ["pulse", "shake"], params: [], ownWords: ["cord"]),
+        // The memory stick, its body and connector the `case`, its `lamp` on the body, and its `cap` lying beside it,
+        // which `capped` puts on the connector; `blink` dims and lights the lamp.
+        Row(name: "memory-stick", kind: "Device", parts: ["case", "cap", "lamp"], slots: [], poses: ["capped"], gestures: ["blink"], params: [], ownWords: ["cap", "lamp"]),
+        // The battery, a sign: the cell lying down with its nub the `board`, and its `fill` jointed at the well's left
+        // end, three quarters full at rest, a sliver at `low` and whole at `full`; `charge` runs it up and back.
+        Row(name: "battery", kind: "Sign", parts: ["board", "fill"], slots: [], poses: ["low", "full"], gestures: ["pulse", "shake", "charge"], params: [], ownWords: ["fill"]),
+        // The controller, its body and grips the `case`, the d-pad on its left the `pad` and the four face buttons in a
+        // diamond on its right the `buttons`; `press` presses the d-pad and then each button in turn.
+        Row(name: "controller", kind: "Device", parts: ["case", "pad", "buttons"], slots: [], poses: [], gestures: ["press"], params: [], ownWords: ["pad", "buttons"]),
+        // The goggles, a headset from the front: one wide visor and its glass the `case`, never two lenses, and the
+        // ends of the strap that runs round behind the `strap`; at `lit` the glass glows.
+        Row(name: "goggles", kind: "Device", parts: ["case", "strap"], slots: [], poses: ["lit"], gestures: ["pulse"], params: [], ownWords: ["strap"]),
         // The window, flat from the front: its frame and bar are the `case`, its pane the slot `screen`, and `pulse`
         // swells the whole of it.
         Row(name: "window", kind: "Device", parts: ["case", "content"], slots: ["screen"], poses: [], gestures: ["pulse"], params: ["stand_in"], ownWords: ["content"]),
@@ -238,7 +265,7 @@ final class CastRigTests: XCTestCase {
     /// chain.
     func testBothCastsAreTheWholeCast() throws {
         let names = CastRigTests.rows.map(\.name).sorted()
-        XCTAssertEqual(names.count, 87)
+        XCTAssertEqual(names.count, 96)
         for style in CastRigTests.whole {
             XCTAssertEqual(try folder(style).members.sorted(), names, "`\(style)`'s cast is the whole cast")
         }

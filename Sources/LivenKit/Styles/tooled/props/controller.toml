@@ -1,0 +1,154 @@
+about = "a game controller in the Tooled manner: a walnut body with the light edge and two grips hanging down, a coal d-pad on the left, four face buttons in a diamond on the right, barn, sun, leaf and cobalt, and two coal pills between them"
+category = "tech"
+label = "controller"
+height = 240               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
+
+[params]
+
+[template.cut]             # an outline in the prop's 240 × 240 space: `color` paints it
+kind = "path"
+box = [240, 240]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [240, 240]
+
+[template.face]            # a face button
+kind = "disc"
+stroke = "line"
+stroke_width = "detail"
+size = 20
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin. The d-pad on the left and the
+# diamond of buttons on the right are different things, so the controller is never a mirrored pair.
+
+[group.case]               # the body, its grips and the pills, about its middle
+joint = [0, 0]
+
+[group.pad]                # the d-pad, about its middle
+joint = [-58, -14]
+in = "case"
+
+[group.buttons]            # the four face buttons, about the diamond's middle
+joint = [58, -14]
+in = "case"
+
+[gesture.press]            # the d-pad pressed, then each face button in turn round the diamond
+span = 1.0
+pad = { at = 0, dur = 0.2, scale = 0.86 }
+button-top = { at = 0.2, dur = 0.2, scale = 0.75 }
+button-right = { at = 0.4, dur = 0.2, scale = 0.75 }
+button-bottom = { at = 0.6, dur = 0.2, scale = 0.75 }
+button-left = { at = 0.8, dur = 0.2, scale = 0.75 }
+
+# ---- the body, walnut, with the light edge, and the pills
+
+[[shape]]
+id = "body"
+in = "case"
+like = "cut"
+d = "M 64 52 H 176 C 206 52 224 70 230 102 L 238 154 C 242 178 222 190 204 176 L 178 152 H 62 L 36 176 C 18 190 -2 178 2 154 L 10 102 C 16 70 34 52 64 52 Z"
+color = "walnut"
+edge = true
+
+[[shape]]
+id = "pills"
+in = "case"
+kind = "rect"
+radius = 4
+color = "coal"
+each = 2
+at = ["= -12 + i * 24", 10]
+size = [18, 8]
+
+# ---- the d-pad, a coal cross
+
+[[shape]]
+id = "pad-cross"
+in = "pad"
+like = "cut"
+d = "M 54 82 H 70 V 98 H 86 V 114 H 70 V 130 H 54 V 114 H 38 V 98 H 54 Z"
+color = "coal"
+stroke_width = "detail"
+
+# ---- the four face buttons in a diamond
+
+[[shape]]
+id = "button-top"
+in = "buttons"
+like = "face"
+color = "barn"
+at = [58, -38]
+
+[[shape]]
+id = "button-right"
+in = "buttons"
+like = "face"
+color = "sun"
+at = [82, -14]
+
+[[shape]]
+id = "button-bottom"
+in = "buttons"
+like = "face"
+color = "leaf"
+at = [58, 10]
+
+[[shape]]
+id = "button-left"
+in = "buttons"
+like = "face"
+color = "cobalt"
+at = [34, -14]
+
+[form.small]               # for a use under 80 px: the body, the d-pad and the four buttons
+height = 48
+under = 80
+
+[[form.small.shape]]
+like = "cut"
+size = [48, 48]
+d = "M 64 52 H 176 C 206 52 224 70 230 102 L 238 154 C 242 178 222 190 204 176 L 178 152 H 62 L 36 176 C 18 190 -2 178 2 154 L 10 102 C 16 70 34 52 64 52 Z"
+color = "walnut"
+edge = true
+
+[[form.small.shape]]
+kind = "path"
+box = [240, 240]
+at = [0, 0]
+size = [48, 48]
+d = "M 52 78 H 72 V 96 H 90 V 116 H 72 V 134 H 52 V 116 H 34 V 96 H 52 Z"
+color = "coal"
+
+[[form.small.shape]]
+kind = "disc"
+color = "cream"
+each = 4
+at = ["= 11.6 + (i == 1) * 5 - (i == 3) * 5", "= -2.8 + (i == 2) * 5 - (i == 0) * 5"]
+size = 4.4
+
+[form.mark]                # for a use under 32 px: the body, the d-pad and one face button
+height = 24
+under = 32
+
+[[form.mark.shape]]
+like = "cut"
+size = [24, 24]
+d = "M 64 52 H 176 C 206 52 224 70 230 102 L 238 154 C 242 178 222 190 204 176 L 178 152 H 62 L 36 176 C 18 190 -2 178 2 154 L 10 102 C 16 70 34 52 64 52 Z"
+color = "walnut"
+edge = true
+
+[[form.mark.shape]]
+kind = "rect"
+color = "coal"
+each = 2
+at = [-6, -1.4]
+size = ["= 6 - i * 4", "= 2 + i * 4"]
+
+[[form.mark.shape]]
+kind = "disc"
+color = "barn"
+at = [6, -1.4]
+size = 4

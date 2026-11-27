@@ -1,0 +1,189 @@
+# A memory stick in the neomod manner: a long slim putty body cut on a tilt, lying on its side with a navy grip panel,
+# its steel connector at its right end with two black holes, a green lamp lit on a navy round by the connector, and its
+# navy cap lying beside it below until it is capped; the lamp is its one lit part.
+about = "a memory stick in the Neomod manner: a long slim putty body with a navy grip panel and a green lamp lit on a navy round, its steel connector at its right end, and its navy cap lying beside it until it is capped"
+category = "tech"
+label = "memory-stick"
+height = 240
+lines = "scale"
+
+[params]
+
+[template.body]            # the body, in every form
+kind = "path"
+box = [152, 54]
+d = "M 3 3 L 152 0 L 149 54 L 0 51 Z"
+radius = 14
+color = "plate"
+
+[template.lamp]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#e9ffe9"], [0.6, "#5fd08a"], [1, "#3a8a58"]], radial = true }
+
+[template.halo]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#5fd08a55"], [1, "#5fd08a00"]], radial = true }
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin. The cap lies beside the stick at
+# rest; `capped` puts it on the connector.
+
+[group.case]               # the body and its connector, about the body's middle
+joint = [-26, -28]
+
+[group.lamp]               # the lamp on its round by the connector
+joint = [28, -28]
+in = "case"
+
+[group.cap]                # the cap, about its middle, lying below the stick
+joint = [40, 40]
+
+[pose.capped]              # the cap on the connector, its open end against the body
+cap = { at = [77, -28] }
+
+[gesture.blink]            # the lamp dims and lights again, twice
+span = 0.8
+lamp = { at = 0, dur = 0.8, fade = 0.85, count = 2 }
+
+# ---- the connector and its holes
+
+[[shape]]
+id = "connector"
+in = "case"
+kind = "rect"
+radius = 3
+color = "steel"
+shadow = false
+at = [70, -28]
+size = [48, 30]
+
+[[shape]]
+id = "holes"
+in = "case"
+kind = "rect"
+radius = 1.5
+color = "black"
+shadow = false
+each = 2
+at = ["= 64 + i * 14", -34]
+size = [7, 7]
+
+# ---- the body, its grip panel and its lamp
+
+[[shape]]
+id = "body"
+in = "case"
+like = "body"
+at = [-26, -28]
+size = [152, 54]
+
+[[shape]]
+id = "grip"
+in = "case"
+kind = "rect"
+radius = 6
+color = "hood"
+shadow = false
+at = [-56, -28]
+size = [64, 30]
+
+[[shape]]
+id = "round"
+in = "lamp"
+kind = "disc"
+color = "hood"
+shadow = false
+at = [28, -28]
+size = 26
+
+[[shape]]
+id = "halo"
+in = "lamp"
+like = "halo"
+at = [28, -28]
+size = 40
+
+[[shape]]
+id = "light"
+in = "lamp"
+like = "lamp"
+at = [28, -28]
+size = 14
+
+# ---- the cap, navy enamel, below until it is capped
+
+[[shape]]
+id = "cap-shell"
+in = "cap"
+kind = "path"
+box = [60, 42]
+d = "M 0 2 L 60 0 L 60 42 L 0 40 Z"
+radius = 12
+color = "hood"
+at = [40, 40]
+size = [60, 42]
+
+[[shape]]
+id = "cap-rim"
+in = "cap"
+kind = "rect"
+radius = 2
+color = "black"
+shadow = false
+at = [14, 40]
+size = [6, 34]
+
+[form.small]               # the connector, the body and its lit lamp, and the cap below, heavier
+height = 240
+under = 80
+
+[[form.small.shape]]
+kind = "rect"
+radius = 6
+color = "steel"
+shadow = false
+at = [74, -30]
+size = [52, 38]
+
+[[form.small.shape]]
+like = "body"
+shadow = false
+at = [-26, -30]
+size = [152, 66]
+
+[[form.small.shape]]
+like = "lamp"
+at = [26, -30]
+size = 26
+
+[[form.small.shape]]
+kind = "rect"
+radius = 16
+color = "hood"
+shadow = false
+at = [40, 46]
+size = [72, 50]
+
+[form.mark]                # the connector, the body and its lit lamp, as heavy as they go
+height = 240
+under = 32
+
+[[form.mark.shape]]
+kind = "rect"
+radius = 8
+color = "steel"
+shadow = false
+at = [88, 0]
+size = [56, 56]
+
+[[form.mark.shape]]
+like = "body"
+shadow = false
+at = [-30, 0]
+size = [180, 92]
+
+[[form.mark.shape]]
+like = "lamp"
+at = [26, 0]
+size = 38

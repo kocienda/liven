@@ -1,0 +1,182 @@
+about = "a router in the Tooled manner: a low wide cobalt box on two bare feet with two coal antennas standing up from its back, three bare lamps along its front from the left and a cream strip of coal ports at its right"
+category = "tech"
+label = "router"
+height = 240               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
+
+[params]
+
+[template.antenna]         # an antenna, a coal rod with a round tip
+kind = "rect"
+radius = 6
+color = "coal"
+stroke = "line"
+stroke_width = "line"
+
+[template.lamp]            # a lamp on the front, left bare
+kind = "disc"
+color = "hide"
+stroke = "line"
+stroke_width = "detail"
+
+[template.port]            # a port in the strip, left out when it is drawn small
+kind = "rect"
+radius = 2
+color = "coal"
+shed_below = 120
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin. The lamps are numbered from the
+# left, each a part of its own, which `blink` dims and lights in turn.
+
+[group.case]               # the box, its feet and antennas, about the box's middle
+joint = [0, 30]
+
+[group.lamp-1]
+joint = [-62, 30]
+
+[group.lamp-2]
+joint = [-30, 30]
+
+[group.lamp-3]
+joint = [2, 30]
+
+[gesture.blink]            # the lamps dim and light again, left to right
+span = 1.2
+lamp-1 = { at = 0, dur = 0.4, fade = 0.85 }
+lamp-2 = { at = 0.4, dur = 0.4, fade = 0.85 }
+lamp-3 = { at = 0.8, dur = 0.4, fade = 0.85 }
+
+# ---- the antennas, behind the box, and the feet
+
+[[shape]]
+id = "antennas"
+in = "case"
+like = "antenna"
+each = 2
+at = ["= -74 + i * 148", -36]
+size = [12, 112]
+
+[[shape]]
+id = "feet"
+in = "case"
+kind = "rect"
+radius = 3
+color = "hide"
+stroke = "line"
+stroke_width = "detail"
+each = 2
+at = ["= -76 + i * 152", 70]
+size = [28, 12]
+
+# ---- the box, cobalt, with the light edge, and its strip of ports
+
+[[shape]]
+id = "box"
+in = "case"
+kind = "rect"
+radius = 16
+color = "cobalt"
+stroke = "line"
+stroke_width = "line"
+edge = true
+at = [0, 30]
+size = [216, 70]
+
+[[shape]]
+id = "strip"
+in = "case"
+kind = "rect"
+radius = 5
+color = "cream"
+stroke = "line"
+stroke_width = "detail"
+at = [62, 30]
+size = [64, 26]
+
+[[shape]]
+id = "ports"
+in = "case"
+like = "port"
+each = 3
+at = ["= 46 + i * 16", 30]
+size = [10, 10]
+
+# ---- the lamps
+
+[[shape]]
+id = "light-1"
+in = "lamp-1"
+like = "lamp"
+at = [-62, 30]
+size = 18
+
+[[shape]]
+id = "light-2"
+in = "lamp-2"
+like = "lamp"
+at = [-30, 30]
+size = 18
+
+[[shape]]
+id = "light-3"
+in = "lamp-3"
+like = "lamp"
+at = [2, 30]
+size = 18
+
+[form.small]               # for a use under 80 px: the antennas, the box on its feet and its three lamps
+height = 48
+under = 80
+
+[[form.small.shape]]
+like = "antenna"
+radius = 1.5
+each = 2
+at = ["= -15 + i * 30", -7]
+size = [3.4, 22]
+
+[[form.small.shape]]
+kind = "rect"
+radius = 1.5
+color = "cobalt"
+stroke = "line"
+stroke_width = "line"
+edge = true
+at = [0, 6]
+size = [44, 15]
+
+[[form.small.shape]]
+like = "lamp"
+stroke_width = 0.75
+each = 3
+at = ["= -12 + i * 8", 6]
+size = 4.6
+
+[form.mark]                # for a use under 32 px: the antennas and the box
+height = 24
+under = 32
+
+[[form.mark.shape]]
+like = "antenna"
+radius = 0.8
+each = 2
+at = ["= -7.5 + i * 15", -3.5]
+size = [2.2, 12]
+
+[[form.mark.shape]]
+kind = "rect"
+radius = 1.5
+color = "cobalt"
+stroke = "line"
+stroke_width = "line"
+edge = true
+at = [0, 4]
+size = [22, 9]
+
+[[form.mark.shape]]
+kind = "disc"
+color = "hide"
+each = 3
+at = ["= -6 + i * 4", 4]
+size = 2.4

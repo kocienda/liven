@@ -1,0 +1,217 @@
+about = "a webcam in the Tooled manner: a small cobalt housing, round at its ends, with one bare lens round a coal glass and its cream glint, and a bare lamp beside it that goes barn red when it is on, clipped on a walnut neck and foot"
+category = "tech"
+label = "webcam"
+height = 240               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
+
+[params]
+
+[template.glint]           # the glass's glint: two struck cream lines on the slant, the second shorter
+kind = "path"
+box = [60, 60]
+d = "M 0 40 L 40 0 M 12 52 L 34 30"
+fill = false
+cap = "round"
+stroke = "cream"
+stroke_width = "line"
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin. The neck and foot stand at the
+# root; `pulse` swells the housing alone.
+
+[group.case]               # the housing, about its middle
+joint = [0, -24]
+
+[group.lens]               # the lens, about its glass's middle
+joint = [-14, -24]
+in = "case"
+
+[group.lamp]               # the lamp beside the lens
+joint = [50, -24]
+in = "case"
+
+[pose.lit]                 # on: the bare lamp goes barn red
+light = { color = "barn" }
+
+[gesture.pulse]            # the housing swells and comes back
+case = { at = 0, dur = 0.5, scale = 1.06 }
+
+# ---- the clip: the foot, the neck and its knuckle, walnut and bare
+
+[[shape]]
+id = "foot"
+kind = "rect"
+radius = 6
+color = "walnut"
+stroke = "line"
+stroke_width = "line"
+at = [0, 68]
+size = [124, 18]
+
+[[shape]]
+id = "neck"
+kind = "rect"
+radius = 4
+color = "walnut"
+stroke = "line"
+stroke_width = "line"
+at = [0, 34]
+size = [24, 44]
+
+[[shape]]
+id = "knuckle"
+kind = "disc"
+color = "hide"
+stroke = "line"
+stroke_width = "line"
+at = [0, 54]
+size = 26
+
+# ---- the housing, cobalt, with the light edge
+
+[[shape]]
+id = "housing"
+in = "case"
+kind = "rect"
+radius = 42
+color = "cobalt"
+stroke = "line"
+stroke_width = "line"
+edge = true
+at = [0, -24]
+size = [168, 84]
+
+# ---- the lens: its bare barrel, the coal glass and its glint
+
+[[shape]]
+id = "barrel"
+in = "lens"
+kind = "disc"
+color = "hide"
+stroke = "line"
+stroke_width = "line"
+at = [-14, -24]
+size = 70
+
+[[shape]]
+id = "glass"
+in = "lens"
+kind = "disc"
+color = "coal"
+stroke = "line"
+stroke_width = "line"
+at = [-14, -24]
+size = 46
+
+[[shape]]
+id = "glint"
+in = "lens"
+like = "glint"
+at = [-21, -31]
+size = [16, 16]
+
+# ---- the lamp, bare until it is on
+
+[[shape]]
+id = "light"
+in = "lamp"
+kind = "disc"
+color = "hide"
+stroke = "line"
+stroke_width = "detail"
+at = [50, -24]
+size = 16
+
+[form.small]               # for a use under 80 px: the housing, its lens and lamp, the neck and foot
+height = 48
+under = 80
+
+[[form.small.shape]]
+kind = "rect"
+radius = 1.5
+color = "walnut"
+stroke = "line"
+stroke_width = "line"
+at = [0, 13.6]
+size = [25, 4]
+
+[[form.small.shape]]
+kind = "rect"
+radius = 1
+color = "walnut"
+stroke = "line"
+stroke_width = "line"
+at = [0, 7.6]
+size = [5, 9]
+
+[[form.small.shape]]
+kind = "rect"
+radius = 8.5
+color = "cobalt"
+stroke = "line"
+stroke_width = "line"
+edge = true
+at = [0, -4.8]
+size = [35, 17]
+
+[[form.small.shape]]
+kind = "disc"
+color = "hide"
+stroke = "line"
+stroke_width = "line"
+at = [-3, -4.8]
+size = 15
+
+[[form.small.shape]]
+kind = "disc"
+color = "coal"
+at = [-3, -4.8]
+size = 8
+
+[[form.small.shape]]
+kind = "disc"
+color = "hide"
+stroke = "line"
+stroke_width = 0.75
+at = [10.4, -4.8]
+size = 4
+
+[form.mark]                # for a use under 32 px: the housing, its lens, the neck and foot
+height = 24
+under = 32
+
+[[form.mark.shape]]
+kind = "rect"
+radius = 1
+color = "walnut"
+stroke = "line"
+stroke_width = "line"
+at = [0, 7]
+size = [14, 2.6]
+
+[[form.mark.shape]]
+kind = "rect"
+color = "walnut"
+at = [0, 3.8]
+size = [3, 5]
+
+[[form.mark.shape]]
+kind = "rect"
+radius = 4.5
+color = "cobalt"
+stroke = "line"
+stroke_width = "line"
+at = [0, -2.4]
+size = [18, 9]
+
+[[form.mark.shape]]
+kind = "disc"
+color = "hide"
+at = [-1.5, -2.4]
+size = 7.5
+
+[[form.mark.shape]]
+kind = "disc"
+color = "coal"
+at = [-1.5, -2.4]
+size = 4

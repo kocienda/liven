@@ -1,0 +1,139 @@
+about = "a game controller in the Default manner: a paper body with two grips hanging down, a graphite d-pad on the left, four blue face buttons in a diamond on the right, and two steel pills between them"
+category = "tech"
+label = "controller"
+height = 240
+lines = "scale"            # no line to follow, but a rect's radius follows the scale only with this
+
+[params]
+
+[template.piece]           # a piece written as a path in the prop's own 240 × 240 space
+kind = "path"
+box = [240, 240]
+shadow = false
+at = [0, 0]
+size = [240, 240]
+
+[template.face]            # a face button, the controller's one signal said four times
+kind = "disc"
+color = "blue"
+shadow = false
+size = 22
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin. The d-pad on the left and the
+# diamond of buttons on the right are different things, so the controller is never a mirrored pair.
+
+[group.case]               # the body, its grips and the pills, about its middle
+joint = [0, 0]
+
+[group.pad]                # the d-pad, about its middle
+joint = [-58, -14]
+in = "case"
+
+[group.buttons]            # the four face buttons, about the diamond's middle
+joint = [58, -14]
+in = "case"
+
+[gesture.press]            # the d-pad pressed, then each face button in turn round the diamond
+span = 1.0
+pad = { at = 0, dur = 0.2, scale = 0.86 }
+button-top = { at = 0.2, dur = 0.2, scale = 0.75 }
+button-right = { at = 0.4, dur = 0.2, scale = 0.75 }
+button-bottom = { at = 0.6, dur = 0.2, scale = 0.75 }
+button-left = { at = 0.8, dur = 0.2, scale = 0.75 }
+
+# ---- the body and the pills on it, one thing told apart by tone
+
+[[shape]]
+id = "body"
+in = "case"
+like = "piece"
+d = "M 64 52 H 176 C 206 52 224 70 230 102 L 238 154 C 242 178 222 190 204 176 L 178 152 H 62 L 36 176 C 18 190 -2 178 2 154 L 10 102 C 16 70 34 52 64 52 Z"
+color = "paper"
+
+[[shape]]
+id = "pills"
+in = "case"
+kind = "rect"
+radius = 4
+color = "steel"
+shadow = false
+each = 2
+at = ["= -12 + i * 24", 10]
+size = [18, 8]
+
+# ---- the d-pad, a graphite cross
+
+[[shape]]
+id = "pad-cross"
+in = "pad"
+like = "piece"
+radius = 3
+d = "M 53 80 H 71 V 97 H 88 V 115 H 71 V 132 H 53 V 115 H 36 V 97 H 53 Z"
+color = "graphite"
+
+# ---- the four face buttons in a diamond
+
+[[shape]]
+id = "button-top"
+in = "buttons"
+like = "face"
+at = [58, -38]
+
+[[shape]]
+id = "button-right"
+in = "buttons"
+like = "face"
+at = [82, -14]
+
+[[shape]]
+id = "button-bottom"
+in = "buttons"
+like = "face"
+at = [58, 10]
+
+[[shape]]
+id = "button-left"
+in = "buttons"
+like = "face"
+at = [34, -14]
+
+[form.small]               # the body, the d-pad and the four buttons, larger
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "piece"
+d = "M 60 44 H 180 C 212 44 228 64 234 98 L 240 152 C 244 182 220 196 200 180 L 176 156 H 64 L 40 180 C 20 196 -4 182 0 152 L 6 98 C 12 64 28 44 60 44 Z"
+color = "paper"
+
+[[form.small.shape]]
+like = "piece"
+radius = 4
+d = "M 50 72 H 74 V 94 H 96 V 118 H 74 V 140 H 50 V 118 H 28 V 94 H 50 Z"
+color = "graphite"
+
+[[form.small.shape]]
+like = "face"
+each = 4
+at = ["= 60 + (i == 1) * 28 - (i == 3) * 28", "= -14 + (i == 2) * 28 - (i == 0) * 28"]
+size = 30
+
+[form.mark]                # the body, the d-pad and one face button, as large as they go
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "piece"
+d = "M 58 36 H 182 C 216 36 232 58 236 96 L 240 156 C 244 190 216 204 196 186 L 174 164 H 66 L 44 186 C 24 204 -4 190 0 156 L 4 96 C 8 58 24 36 58 36 Z"
+color = "paper"
+
+[[form.mark.shape]]
+like = "piece"
+radius = 6
+d = "M 46 68 H 78 V 92 H 102 V 124 H 78 V 148 H 46 V 124 H 22 V 92 H 46 Z"
+color = "graphite"
+
+[[form.mark.shape]]
+like = "face"
+at = [62, -12]
+size = 56

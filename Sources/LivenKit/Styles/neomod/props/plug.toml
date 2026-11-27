@@ -1,0 +1,184 @@
+# A power plug in the neomod manner: a cream enamel plug head standing upright, cut on a slight tilt, on a black collar,
+# two flat steel prongs up from its top, a black cord out of the collar turning away along the floor, and a green lamp
+# lit on a navy round in the head's face, its one lit part, that says the power is on.
+about = "a power plug in the Neomod manner: a cream plug head on a black collar with two flat steel prongs up from its top, a black cord turning away along the floor, and a green lamp lit on a navy round in its face"
+category = "tech"
+label = "plug"
+height = 240
+lines = "scale"
+
+[params]
+
+[template.head]            # the head, in the prop's 240 × 240 space, in every form
+kind = "path"
+box = [240, 240]
+d = "M 66 60 Q 66 46 80 46 L 162 43 Q 176 43 176 57 L 174 112 Q 174 130 156 136 L 146 140 Q 120 146 94 140 L 84 136 Q 66 130 66 112 Z"
+color = "cream"
+at = [0, 0]
+size = [240, 240]
+
+[template.prong]
+kind = "rect"
+radius = 3
+color = "steel"
+shadow = false
+
+[template.cord]            # the cord, in the prop's own space
+kind = "path"
+box = [240, 240]
+fill = false
+stroke = "black"
+cap = "round"
+join = "round"
+shadow = false
+at = [0, 0]
+size = [240, 240]
+
+[template.lamp]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#e9ffe9"], [0.6, "#5fd08a"], [1, "#3a8a58"]], radial = true }
+
+[template.halo]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#5fd08a55"], [1, "#5fd08a00"]], radial = true }
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin. The cord is part of the plug, so
+# `pulse` and `shake` carry it with the head.
+
+[group.mark]               # the head, its collar, prongs and lamp, about the head's middle
+joint = [0, -10]
+
+[group.cord]               # the cord, out of the collar
+joint = [0, 40]
+in = "mark"
+
+[gesture.pulse]            # the plug swells and comes back
+mark = { at = 0, dur = 0.5, scale = 1.08 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+# ---- the prongs, behind the head's top
+
+[[shape]]
+id = "prongs"
+in = "mark"
+like = "prong"
+each = 2
+at = ["= -20 + i * 40", -86]
+size = [14, 46]
+
+# ---- the cord, out of the collar and away along the floor
+
+[[shape]]
+id = "lead"
+in = "cord"
+like = "cord"
+stroke_width = 9
+d = "M 120 152 V 194 A 26 26 0 0 1 94 220 H 38"
+
+# ---- the collar, the head and its lamp
+
+[[shape]]
+id = "collar"
+in = "mark"
+kind = "rect"
+radius = 5
+color = "black"
+shadow = false
+at = [0, 30]
+size = [48, 24]
+
+[[shape]]
+id = "head"
+in = "mark"
+like = "head"
+
+[[shape]]
+id = "round"
+in = "mark"
+kind = "disc"
+color = "hood"
+shadow = false
+at = [0, -24]
+size = 30
+
+[[shape]]
+id = "halo"
+in = "mark"
+like = "halo"
+at = [0, -24]
+size = 46
+
+[[shape]]
+id = "light"
+in = "mark"
+like = "lamp"
+at = [0, -24]
+size = 16
+
+[form.small]               # the prongs, the cord, the collar, the head and its lit lamp, heavier
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "prong"
+radius = 5
+each = 2
+at = ["= -24 + i * 48", -88]
+size = [20, 50]
+
+[[form.small.shape]]
+like = "cord"
+stroke_width = 14
+d = "M 120 156 V 194 A 28 28 0 0 1 92 222 H 34"
+
+[[form.small.shape]]
+kind = "rect"
+radius = 6
+color = "black"
+shadow = false
+at = [0, 32]
+size = [60, 26]
+
+[[form.small.shape]]
+like = "head"
+shadow = false
+size = [264, 264]
+
+[[form.small.shape]]
+kind = "disc"
+color = "hood"
+shadow = false
+at = [0, -26]
+size = 44
+
+[[form.small.shape]]
+like = "lamp"
+at = [0, -26]
+size = 28
+
+[form.mark]                # the prongs, the head and its lit lamp, as heavy as they go
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "prong"
+radius = 6
+each = 2
+at = ["= -30 + i * 60", -78]
+size = [28, 64]
+
+[[form.mark.shape]]
+like = "head"
+shadow = false
+at = [0, 30]
+size = [320, 320]
+
+[[form.mark.shape]]
+like = "lamp"
+at = [0, 6]
+size = 48

@@ -1,0 +1,169 @@
+about = "a power plug in the Tooled manner: a barn-red plug head standing upright with a coal collar at its foot, two flat bare prongs up from its top each with its hole, and its cord, a tube with a walnut core, leaving the collar and turning away along the floor"
+category = "tech"
+label = "plug"
+height = 240               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
+
+[params]
+
+[template.cut]             # an outline or a part in the prop's 240 × 240 space: `color` paints it
+kind = "path"
+box = [240, 240]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [240, 240]
+
+[template.prong]           # a flat prong, bare
+kind = "rect"
+radius = 3
+color = "hide"
+stroke = "line"
+stroke_width = "line"
+
+[template.groove]          # a struck grip groove across the head, left out when it is drawn small
+kind = "rect"
+radius = 2
+color = "line"
+shed_below = 120
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin. The cord is part of the plug, so
+# `pulse` and `shake` carry it with the head.
+
+[group.mark]               # the head and its prongs, about the head's middle
+joint = [0, -10]
+
+[group.cord]               # the cord, out of the collar
+joint = [0, 40]
+in = "mark"
+
+[gesture.pulse]            # the plug swells and comes back
+mark = { at = 0, dur = 0.5, scale = 1.08 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+# ---- the prongs, behind the head's top, each with its hole
+
+[[shape]]
+id = "prongs"
+in = "mark"
+like = "prong"
+each = 2
+at = ["= -20 + i * 40", -86]
+size = [14, 46]
+
+[[shape]]
+id = "holes"
+in = "mark"
+kind = "disc"
+color = "coal"
+each = 2
+at = ["= -20 + i * 40", -94]
+size = 6
+
+# ---- the cord, out of the collar and away along the floor
+
+[[shape]]
+id = "lead"
+in = "cord"
+kind = "path"
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+fill = false
+cap = "round"
+stroke = "line"
+stroke_width = 11
+core = "walnut"
+core_width = 4
+d = "M 120 152 V 194 A 26 26 0 0 1 94 220 H 38"
+
+# ---- the head, barn, with the light edge, its collar and grip grooves
+
+[[shape]]
+id = "collar"
+in = "mark"
+kind = "rect"
+radius = 4
+color = "coal"
+stroke = "line"
+stroke_width = "line"
+at = [0, 30]
+size = [48, 24]
+
+[[shape]]
+id = "head"
+in = "mark"
+like = "cut"
+d = "M 66 60 Q 66 46 80 46 H 160 Q 174 46 174 60 V 112 Q 174 130 156 136 L 146 140 Q 120 146 94 140 L 84 136 Q 66 130 66 112 Z"
+color = "barn"
+edge = true
+
+[[shape]]
+id = "grooves"
+in = "mark"
+like = "groove"
+each = 3
+at = [0, "= -34 + i * 14"]
+size = [70, 4]
+
+[form.small]               # for a use under 80 px: the prongs, the head and its collar, and the cord
+height = 48
+under = 80
+
+[[form.small.shape]]
+like = "prong"
+radius = 0.8
+each = 2
+at = ["= -4.4 + i * 8.8", -17.6]
+size = [3.6, 10]
+
+[[form.small.shape]]
+kind = "path"
+box = [240, 240]
+at = [0, 0]
+size = [48, 48]
+fill = false
+cap = "round"
+stroke = "line"
+stroke_width = 3
+core = "walnut"
+core_width = 1.2
+d = "M 120 152 V 194 A 26 26 0 0 1 94 220 H 30"
+
+[[form.small.shape]]
+kind = "rect"
+radius = 1
+color = "coal"
+stroke = "line"
+stroke_width = "line"
+at = [0, 6]
+size = [11, 5.6]
+
+[[form.small.shape]]
+like = "cut"
+size = [48, 48]
+d = "M 60 60 Q 60 44 76 44 H 164 Q 180 44 180 60 V 112 Q 180 132 160 138 L 148 142 Q 120 148 92 142 L 80 138 Q 60 132 60 112 Z"
+color = "barn"
+edge = true
+
+[form.mark]                # for a use under 32 px: the prongs and the head
+height = 24
+under = 32
+
+[[form.mark.shape]]
+like = "prong"
+radius = 0.5
+each = 2
+at = ["= -3 + i * 6", -7.5]
+size = [2.6, 7]
+
+[[form.mark.shape]]
+like = "cut"
+size = [24, 24]
+d = "M 50 84 Q 50 66 68 66 H 172 Q 190 66 190 84 V 160 Q 190 186 166 194 L 150 200 Q 120 208 90 200 L 74 194 Q 50 186 50 160 Z"
+color = "barn"
+edge = true

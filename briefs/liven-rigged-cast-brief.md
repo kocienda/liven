@@ -1,6 +1,6 @@
 # The cast: 100 more members, rigged, in all three styles
 
-**Purpose:** Liven needs a fuller inventory of cast members, tech above all: 100 more subjects, each rigged from the start and drawn in `tooled`, `default` and `neomod` under one name. Thirty-two of the 100 have landed, in batches 1 to 3; 68 are left, in batches 4 to 12, and the built-in cast stands at 76.
+**Purpose:** Liven needs a fuller inventory of cast members, tech above all: 100 more subjects, each rigged from the start and drawn in `tooled`, `default` and `neomod` under one name. Fifty-two of the 100 have landed, in batches 1 to 5 and `rocket` ahead of batch 7; 48 are left, in batches 6 to 12, and the built-in cast stands at 96 (Neomod's at 97, `gear` its own).
 
 This brief was first written on 2026-11-25 for two styles, and its first part has landed: the arc `liven-rigged-cast` (`09ebd99`) rigged the 21 and drew them a second time in Default. This is the brief rewritten for what is left, the 100, after the styles changed under it. It stands on `briefs/liven-prop-rig-brief.md`, `briefs/liven-neomod-cast-brief.md` and `briefs/liven-figures-brief.md`, all landed, and was brought up to date on 2026-11-26 with what landed after them: the people grown to fifteen (`404bc4f`, `aab6722`), knees, ankles and elbows in the rig (`31ddfbd`), a second ground a style and one 240 px box (`e8be8f0`), the Cast panel's categories and search (`9eacdb0`) and Director's words in the app (`36f0bb8`). Animals are `briefs/liven-cast-animals-brief.md`, the thirteenth, landed in full (`864b7e9`, `b2d0414`). It was brought up to date again on 2026-11-27, after batches 1 to 3 landed (`1f8ffa5`, `a70135c`, `5c82781`) and three review rounds redrew what they made: the tech rounds (`71d48c7`, `7b94661`, `395caf0`, `e74855f`) and the people and animals round (`524c261`). What those rounds taught is [B18], and every batch from 4 on starts from it.
 
@@ -71,8 +71,8 @@ And on 2026-11-25, with the 21 done: "When do all the 100 cast members get done?
 | 1. Conversation (9), landed | `liven-cast-conversation` | `chat`, `thought`, `thread`, `envelope`, `bell`, `megaphone`, `microphone`, `handset`, `paper-plane` |
 | 2. Devices (11), landed | `liven-cast-devices` | `phone`, `tablet`, `desktop`, `display`, `keyboard`, `mouse`, `watch`, `earbuds`, `headphones`, `speaker`, `server` |
 | 3. Interface (12), landed | `liven-cast-interface` | `window`, `browser`, `terminal`, `app-tile`, `menu`, `cursor`, `pointing-hand`, `text-field`, `button`, `switch`, `progress`, `notification` |
-| 4. Files and data (10) | `liven-cast-files` | `file-stack`, `archive`, `trash`, `clipboard`, `notebook`, `book`, `photo`, `table`, `database`, `cloud` |
-| 5. Hardware (9) | `liven-cast-hardware` | `camera`, `webcam`, `printer`, `router`, `plug`, `memory-stick`, `battery`, `controller`, `goggles` |
+| 4. Files and data (10), landed | `liven-cast-files` | `file-stack`, `archive`, `trash`, `clipboard`, `notebook`, `book`, `photo`, `table`, `database`, `cloud` |
+| 5. Hardware (9), landed | `liven-cast-hardware` | `camera`, `webcam`, `printer`, `router`, `plug`, `memory-stick`, `battery`, `controller`, `goggles` |
 | 6. Making software (9) | `liven-cast-making` | `braces`, `branch`, `bug`, `wrench`, `hammer`, `gear`, `crate`, `key`, `puzzle` |
 | 7. Ideas and AI (8) | `liven-cast-ideas` | `bulb`, `sparkle`, `brain`, `wand`, `eye`, `target`, `magnifier`, `rocket` (landed ahead of its batch, 2026-11-27) |
 | 8. Signs (8) | `liven-cast-signs` | `plus`, `question`, `warning`, `star`, `flag`, `pin`, `link`, `shield` |

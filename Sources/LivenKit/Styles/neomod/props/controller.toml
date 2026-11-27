@@ -1,0 +1,177 @@
+# A game controller in the neomod manner: a putty body cut on a slight tilt with two grips hanging down, a black d-pad
+# on the left, four navy face buttons in a diamond on the right, two black pills between them, and a green player lamp
+# lit on a navy round at the top of the body, its one lit part.
+about = "a game controller in the Neomod manner: a putty body with two grips, a black d-pad on the left, four navy face buttons in a diamond on the right, and a green player lamp lit at its top"
+category = "tech"
+label = "controller"
+height = 240
+lines = "scale"
+
+[params]
+
+[template.body]            # the body, in every form
+kind = "path"
+box = [240, 240]
+d = "M 64 54 L 176 50 C 206 50 224 68 230 100 L 238 152 C 242 176 222 188 204 174 L 178 150 H 62 L 36 176 C 18 190 -2 178 2 154 L 10 104 C 16 72 34 54 64 54 Z"
+color = "plate"
+at = [0, 0]
+size = [240, 240]
+
+[template.cross]           # the d-pad, in the prop's own 240 × 240 space
+kind = "path"
+box = [240, 240]
+radius = 3
+color = "black"
+shadow = false
+at = [0, 0]
+size = [240, 240]
+
+[template.face]            # a face button, navy enamel
+kind = "disc"
+color = "hood"
+shadow = false
+size = 22
+
+[template.lamp]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#e9ffe9"], [0.6, "#5fd08a"], [1, "#3a8a58"]], radial = true }
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin. The d-pad on the left and the
+# diamond of buttons on the right are different things, so the controller is never a mirrored pair.
+
+[group.case]               # the body, its grips, the pills and the lamp, about its middle
+joint = [0, 0]
+
+[group.pad]                # the d-pad, about its middle
+joint = [-58, -14]
+in = "case"
+
+[group.buttons]            # the four face buttons, about the diamond's middle
+joint = [58, -14]
+in = "case"
+
+[gesture.press]            # the d-pad pressed, then each face button in turn round the diamond
+span = 1.0
+pad = { at = 0, dur = 0.2, scale = 0.86 }
+button-top = { at = 0.2, dur = 0.2, scale = 0.75 }
+button-right = { at = 0.4, dur = 0.2, scale = 0.75 }
+button-bottom = { at = 0.6, dur = 0.2, scale = 0.75 }
+button-left = { at = 0.8, dur = 0.2, scale = 0.75 }
+
+# ---- the body, the pills and the lamp
+
+[[shape]]
+id = "body"
+in = "case"
+like = "body"
+
+[[shape]]
+id = "pills"
+in = "case"
+kind = "rect"
+radius = 4
+color = "black"
+shadow = false
+each = 2
+at = ["= -12 + i * 24", 10]
+size = [18, 8]
+
+[[shape]]
+id = "round"
+in = "case"
+kind = "disc"
+color = "hood"
+shadow = false
+at = [0, -42]
+size = 22
+
+[[shape]]
+id = "light"
+in = "case"
+like = "lamp"
+at = [0, -42]
+size = 12
+
+# ---- the d-pad, a black cross
+
+[[shape]]
+id = "pad-cross"
+in = "pad"
+like = "cross"
+d = "M 53 80 H 71 V 97 H 88 V 115 H 71 V 132 H 53 V 115 H 36 V 97 H 53 Z"
+
+# ---- the four face buttons in a diamond
+
+[[shape]]
+id = "button-top"
+in = "buttons"
+like = "face"
+at = [58, -38]
+
+[[shape]]
+id = "button-right"
+in = "buttons"
+like = "face"
+at = [82, -14]
+
+[[shape]]
+id = "button-bottom"
+in = "buttons"
+like = "face"
+at = [58, 10]
+
+[[shape]]
+id = "button-left"
+in = "buttons"
+like = "face"
+at = [34, -14]
+
+[form.small]               # the body, the d-pad, the four buttons and the lit lamp, heavier
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "body"
+shadow = false
+size = [256, 256]
+
+[[form.small.shape]]
+like = "cross"
+radius = 4
+d = "M 50 72 H 74 V 94 H 96 V 118 H 74 V 140 H 50 V 118 H 28 V 94 H 50 Z"
+
+[[form.small.shape]]
+like = "face"
+each = 4
+at = ["= 60 + (i == 1) * 28 - (i == 3) * 28", "= -14 + (i == 2) * 28 - (i == 0) * 28"]
+size = 30
+
+[[form.small.shape]]
+like = "lamp"
+at = [0, -46]
+size = 22
+
+[form.mark]                # the body, the d-pad and the lit lamp, as heavy as they go
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "body"
+shadow = false
+size = [272, 272]
+
+[[form.mark.shape]]
+like = "cross"
+radius = 6
+d = "M 46 68 H 78 V 92 H 102 V 124 H 78 V 148 H 46 V 124 H 22 V 92 H 46 Z"
+
+[[form.mark.shape]]
+like = "face"
+at = [62, -12]
+size = 56
+
+[[form.mark.shape]]
+like = "lamp"
+at = [0, -46]
+size = 30

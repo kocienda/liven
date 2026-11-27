@@ -1,0 +1,229 @@
+about = "a camera in the Tooled manner: a walnut body under a viewfinder hump, a big bare lens barrel on its front round a coal glass with a cream glint struck across it, and a barn-red shutter button on its top"
+category = "tech"
+label = "camera"
+height = 240               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
+
+[params]
+
+[template.cut]             # an outline or a part: `color` paints it, "hide" leaves it bare
+kind = "path"
+box = [240, 240]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [240, 240]
+
+[template.glint]           # the glass's glint: two struck cream lines on the slant, the second shorter
+kind = "path"
+box = [60, 60]
+d = "M 0 40 L 40 0 M 12 52 L 34 30"
+fill = false
+cap = "round"
+stroke = "cream"
+stroke_width = "line"
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin. `snap` presses the shutter and
+# the glass flashes once.
+
+[group.case]               # the body and its hump, about the body's middle
+joint = [0, 13]
+
+[group.shutter]            # the button on the top, at its foot
+joint = [66, -50]
+
+[group.lens]               # the barrel and its glass, about the glass's middle
+joint = [10, 14]
+in = "case"
+
+[gesture.snap]             # the shutter sinks and comes back, and the glass flashes as it does
+span = 0.5
+shutter = { at = 0, dur = 0.3, by = [0, 5] }
+glass = { at = 0.12, dur = 0.3, color = "cream" }
+
+# ---- the shutter, behind the body's top edge
+
+[[shape]]
+id = "button"
+in = "shutter"
+kind = "rect"
+radius = 3
+color = "barn"
+stroke = "line"
+stroke_width = "line"
+at = [66, -54]
+size = [32, 16]
+
+# ---- the hump, the body, walnut, with the light edge
+
+[[shape]]
+id = "hump"
+in = "case"
+like = "cut"
+d = "M 92 76 L 100 50 Q 102 46 106 46 H 154 Q 158 46 160 50 L 168 76 Z"
+color = "walnut"
+edge = true
+
+[[shape]]
+id = "body"
+in = "case"
+like = "cut"
+d = "M 34 70 H 206 Q 220 70 220 84 V 182 Q 220 196 206 196 H 34 Q 20 196 20 182 V 84 Q 20 70 34 70 Z"
+color = "walnut"
+edge = true
+
+[[shape]]                  # the viewfinder's window in the hump
+id = "finder"
+in = "case"
+kind = "rect"
+radius = 2
+color = "coal"
+stroke = "line"
+stroke_width = "detail"
+at = [10, -60]
+size = [26, 10]
+
+[[shape]]                  # the grip band, struck down the body's left
+id = "grip"
+in = "case"
+kind = "rect"
+radius = 4
+color = "hide"
+stroke = "line"
+stroke_width = "detail"
+at = [-82, 13]
+size = [20, 104]
+
+# ---- the lens: its bare barrel, a ring and the coal glass with its glint
+
+[[shape]]
+id = "barrel"
+in = "lens"
+kind = "disc"
+color = "hide"
+stroke = "line"
+stroke_width = "line"
+at = [10, 14]
+size = 108
+
+[[shape]]
+id = "ring"
+in = "lens"
+kind = "disc"
+color = "hide"
+stroke = "line"
+stroke_width = "detail"
+at = [10, 14]
+size = 86
+
+[[shape]]
+id = "glass"
+in = "lens"
+kind = "disc"
+color = "coal"
+stroke = "line"
+stroke_width = "line"
+at = [10, 14]
+size = 68
+
+[[shape]]
+id = "glint"
+in = "lens"
+like = "glint"
+at = [-2, 2]
+size = [26, 26]
+
+[template.small-cut]       # the small form's outline or part, in its 48 px box
+kind = "path"
+box = [48, 48]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [48, 48]
+
+[template.mark-cut]        # the mark form's, in its 24 px box
+kind = "path"
+box = [24, 24]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [24, 24]
+
+[form.small]               # for a use under 80 px: the body under its hump, the shutter, the barrel and its glass
+height = 48
+under = 80
+
+[[form.small.shape]]
+kind = "rect"
+radius = 1
+color = "barn"
+stroke = "line"
+stroke_width = "line"
+at = [13.2, -10.8]
+size = [7, 4]
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 18.4 15.2 L 20 10 Q 20.4 9.2 21.2 9.2 H 30.8 Q 31.6 9.2 32 10 L 33.6 15.2 Z"
+color = "walnut"
+edge = true
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 6.8 14 H 41.2 Q 44 14 44 16.8 V 36.4 Q 44 39.2 41.2 39.2 H 6.8 Q 4 39.2 4 36.4 V 16.8 Q 4 14 6.8 14 Z"
+color = "walnut"
+
+[[form.small.shape]]
+kind = "disc"
+color = "hide"
+stroke = "line"
+stroke_width = "line"
+at = [2, 2.8]
+size = 22
+
+[[form.small.shape]]
+kind = "disc"
+color = "coal"
+stroke = "line"
+stroke_width = "line"
+at = [2, 2.8]
+size = 13
+
+[form.mark]                # for a use under 32 px: the body under its hump, the shutter, the barrel and its glass
+height = 24
+under = 32
+
+[[form.mark.shape]]
+kind = "rect"
+radius = 0.5
+color = "barn"
+stroke = "line"
+stroke_width = "line"
+at = [6.6, -5.6]
+size = [4, 2.4]
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 9 7.8 L 10 4.6 H 15.6 L 16.6 7.8 Z"
+color = "walnut"
+edge = true
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 3.4 7 H 20.6 Q 22 7 22 8.4 V 18.2 Q 22 19.6 20.6 19.6 H 3.4 Q 2 19.6 2 18.2 V 8.4 Q 2 7 3.4 7 Z"
+color = "walnut"
+
+[[form.mark.shape]]
+kind = "disc"
+color = "hide"
+stroke = "line"
+stroke_width = "line"
+at = [1, 1.4]
+size = 11
+
+[[form.mark.shape]]
+kind = "disc"
+color = "coal"
+at = [1, 1.4]
+size = 6

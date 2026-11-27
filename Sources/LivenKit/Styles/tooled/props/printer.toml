@@ -1,0 +1,176 @@
+about = "a printer in the Tooled manner: a wide walnut body with a coal slot along its front and a barn-red button, a cream sheet standing in its bare tray behind, and a cream sheet half out of the slot with struck lines on it"
+category = "tech"
+label = "printer"
+height = 240               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
+
+[params]
+
+[template.page]            # a sheet of paper, cream, outlined
+kind = "rect"
+radius = 4
+color = "cream"
+stroke = "line"
+stroke_width = "line"
+
+[template.struck]          # a struck line of print on a sheet, left out when it is drawn small
+kind = "rect"
+radius = 2
+color = "line"
+shed_below = 96
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin. The sheet out of the slot is drawn
+# behind the body, so the body hides its top however far `print` feeds it.
+
+[group.case]               # the body, its tray and the sheet in it, about the body's middle
+joint = [0, 0]
+
+[group.paper]              # the sheet coming out, at the slot it leaves
+joint = [0, 40]
+
+[gesture.print]            # the sheet feeds out a little farther and goes back
+span = 1.0
+paper = { at = 0, dur = 1.0, by = [0, 14] }
+
+# ---- the tray behind, and the sheet standing in it
+
+[[shape]]
+id = "stack"
+in = "case"
+like = "page"
+at = [0, -60]
+size = [100, 56]
+
+[[shape]]
+id = "tray"
+in = "case"
+kind = "rect"
+radius = 6
+color = "hide"
+stroke = "line"
+stroke_width = "line"
+at = [0, -44]
+size = [140, 22]
+
+# ---- the sheet out of the slot, behind the body
+
+[[shape]]
+id = "sheet"
+in = "paper"
+like = "page"
+at = [0, 46]
+size = [116, 92]
+
+[[shape]]
+id = "print"
+in = "paper"
+like = "struck"
+each = 3
+at = ["= -10 + (i == 2) * -12", "= 54 + i * 10"]
+size = ["= 80 - (i == 2) * 24", 4]
+
+# ---- the body, walnut, with the light edge, its slot and its button
+
+[[shape]]
+id = "body"
+in = "case"
+kind = "rect"
+radius = 14
+color = "walnut"
+stroke = "line"
+stroke_width = "line"
+edge = true
+at = [0, 0]
+size = [206, 84]
+
+[[shape]]
+id = "slot"
+in = "case"
+kind = "rect"
+radius = 5
+color = "coal"
+stroke = "line"
+stroke_width = "detail"
+at = [0, 26]
+size = [152, 10]
+
+[[shape]]
+id = "button"
+in = "case"
+kind = "disc"
+color = "barn"
+stroke = "line"
+stroke_width = "detail"
+at = [76, -14]
+size = 16
+
+[form.small]               # for a use under 80 px: the tray's sheet, the tray, the sheet out, the body and its slot
+height = 48
+under = 80
+
+[[form.small.shape]]
+kind = "rect"
+radius = 1
+color = "cream"
+stroke = "line"
+stroke_width = "line"
+at = [0, -12]
+size = [20, 11]
+
+[[form.small.shape]]
+kind = "rect"
+radius = 1.5
+color = "hide"
+stroke = "line"
+stroke_width = "line"
+at = [0, -9]
+size = [28, 5]
+
+[[form.small.shape]]
+kind = "rect"
+radius = 1
+color = "cream"
+stroke = "line"
+stroke_width = "line"
+at = [0, 9.6]
+size = [24, 19]
+
+[[form.small.shape]]
+kind = "rect"
+radius = 3
+color = "walnut"
+stroke = "line"
+stroke_width = "line"
+edge = true
+at = [0, 0]
+size = [42, 17]
+
+[[form.small.shape]]
+kind = "rect"
+radius = 1
+color = "coal"
+at = [0, 5.2]
+size = [30, 2.4]
+
+[form.mark]                # for a use under 32 px: the body and the sheet out of it
+height = 24
+under = 32
+
+[[form.mark.shape]]
+kind = "rect"
+radius = 0.5
+color = "cream"
+stroke = "line"
+stroke_width = "line"
+at = [0, 5.4]
+size = [12, 11]
+
+[[form.mark.shape]]
+kind = "rect"
+radius = 1.5
+color = "walnut"
+stroke = "line"
+stroke_width = "line"
+at = [0, -1.5]
+size = [21, 9]

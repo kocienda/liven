@@ -1,0 +1,148 @@
+about = "a battery in the Default manner: a paper cell lying on its side with a steel terminal nub touching its right end, a graphite well inside it, and a blue fill parted into quarters by graphite, three of them full"
+category = "tech"
+label = "battery"
+height = 240
+lines = "scale"            # no line to follow, but a rect's radius follows the scale only with this
+
+[params]
+
+[template.tile]
+kind = "rect"
+radius = 12
+shadow = false
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin, the cell across its middle. The
+# fill's level is its length from the well's left end, so the charge reads without its color.
+
+[group.board]              # the cell, its nub and its well, and the fill in it
+joint = [0, 0]
+
+[group.fill]               # the fill, jointed at the well's inner left end
+joint = [-84, 0]
+in = "board"
+
+# A pose sets the fill's own size along the well, never a scale, so its rounded end stays round.
+[pose.low]                 # a sliver at the left end
+fill-bar = { at = [-74, 0], size = [20, 68] }
+
+[pose.full]                # the fill the whole length of the well
+fill-bar = { at = [-6, 0], size = [156, 68] }
+
+[gesture.pulse]            # the cell swells and comes back, about its middle
+board = { at = 0, dur = 0.5, scale = 1.06 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+board = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.charge]           # the fill runs up to the full length and back
+span = 1.2
+fill = { at = 0, dur = 1.2, scale = [1.33, 1] }
+
+# ---- the nub, touching the cell's end, the cell and its well: one thing, told apart by tone
+
+[[shape]]
+id = "nub"
+in = "board"
+like = "tile"
+radius = 6
+color = "steel"
+at = [96, 0]
+size = [24, 46]
+
+[[shape]]
+id = "cell"
+in = "board"
+like = "tile"
+radius = 20
+color = "paper"
+at = [-6, 0]
+size = [188, 104]
+
+[[shape]]
+id = "well"
+in = "board"
+like = "tile"
+radius = 10
+color = "graphite"
+at = [-6, 0]
+size = [168, 80]
+
+# ---- the fill, the battery's one signal, three quarters along at rest, parted into quarters by graphite cut to it
+
+[[shape]]
+id = "fill-bar"
+in = "fill"
+like = "tile"
+radius = 6
+color = "blue"
+at = [-25.5, 0]
+size = [117, 68]
+
+[[shape]]
+id = "quarters"
+in = "fill"
+like = "tile"
+radius = 0
+color = "graphite"
+clip = "fill-bar"
+each = 3
+at = ["= -45 + i * 39", 0]
+size = [6, 68]
+
+[form.small]               # the nub, the cell, its well and the fill three quarters along, larger
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "tile"
+radius = 8
+color = "steel"
+at = [104, 0]
+size = [28, 56]
+
+[[form.small.shape]]
+like = "tile"
+radius = 22
+color = "paper"
+at = [-8, 0]
+size = [200, 120]
+
+[[form.small.shape]]
+like = "tile"
+radius = 12
+color = "graphite"
+at = [-8, 0]
+size = [172, 92]
+
+[[form.small.shape]]
+like = "tile"
+radius = 8
+color = "blue"
+at = [-28, 0]
+size = [120, 72]
+
+[form.mark]                # the nub, the cell and the fill, as large as they go
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "tile"
+radius = 10
+color = "steel"
+at = [106, 0]
+size = [28, 70]
+
+[[form.mark.shape]]
+like = "tile"
+radius = 26
+color = "paper"
+at = [-10, 0]
+size = [204, 140]
+
+[[form.mark.shape]]
+like = "tile"
+radius = 12
+color = "blue"
+at = [-28, 0]
+size = [128, 96]

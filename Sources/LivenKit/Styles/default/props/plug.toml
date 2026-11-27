@@ -1,0 +1,119 @@
+about = "a power plug in the Default manner: a blue plug head standing upright on its blue-dark collar, two flat steel prongs up from its top, and a graphite cord, parted from the collar by the gap, turning away along the floor"
+category = "tech"
+label = "plug"
+height = 240
+lines = "scale"            # no line to follow, but a rect's radius follows the scale only with this
+
+[params]
+
+[template.piece]           # a piece written as a path in the prop's own 240 × 240 space
+kind = "path"
+box = [240, 240]
+shadow = false
+at = [0, 0]
+size = [240, 240]
+
+[template.tile]
+kind = "rect"
+radius = 4
+shadow = false
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin. The cord is part of the plug, so
+# `pulse` and `shake` carry it with the head.
+
+[group.mark]               # the head, its collar and prongs, about the head's middle
+joint = [0, -10]
+
+[group.cord]               # the cord, below the collar
+joint = [0, 48]
+in = "mark"
+
+[gesture.pulse]            # the plug swells and comes back
+mark = { at = 0, dur = 0.5, scale = 1.08 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+# ---- the prongs, touching the head's top, the head and its collar: one thing, the signal
+
+[[shape]]
+id = "prongs"
+in = "mark"
+like = "tile"
+radius = 3
+color = "steel"
+each = 2
+at = ["= -20 + i * 40", -86]
+size = [14, 46]
+
+[[shape]]
+id = "collar"
+in = "mark"
+like = "tile"
+radius = 6
+color = "blue-dark"
+at = [0, 32]
+size = [48, 20]
+
+[[shape]]
+id = "head"
+in = "mark"
+like = "piece"
+d = "M 66 60 Q 66 46 80 46 H 160 Q 174 46 174 60 V 112 Q 174 130 156 136 L 146 140 Q 120 146 94 140 L 84 136 Q 66 130 66 112 Z"
+color = "blue"
+
+# ---- the cord, a band with round ends, parted from the collar by the gap
+
+[[shape]]
+id = "lead"
+in = "cord"
+like = "piece"
+color = "graphite"
+d = "M 125 173 V 196 A 29 29 0 0 1 96 225 H 40 A 5 5 0 0 1 40 215 H 96 A 19 19 0 0 0 115 196 V 173 A 5 5 0 0 1 125 173 Z"
+
+[form.small]               # the prongs, the head and collar, and the cord, heavier, the gap 12
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "tile"
+radius = 5
+color = "steel"
+each = 2
+at = ["= -24 + i * 48", -88]
+size = [20, 50]
+
+[[form.small.shape]]
+like = "tile"
+radius = 8
+color = "blue-dark"
+at = [0, 34]
+size = [60, 24]
+
+[[form.small.shape]]
+like = "piece"
+d = "M 56 60 Q 56 42 74 42 H 166 Q 184 42 184 60 V 114 Q 184 134 164 140 L 150 144 Q 120 150 90 144 L 76 140 Q 56 134 56 114 Z"
+color = "blue"
+
+[[form.small.shape]]
+like = "piece"
+color = "graphite"
+d = "M 128 186 V 196 A 32 32 0 0 1 96 228 H 36 A 8 8 0 0 1 36 212 H 96 A 16 16 0 0 0 112 196 V 186 A 8 8 0 0 1 128 186 Z"
+
+[form.mark]                # the prongs and the head, as large as they go
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "tile"
+radius = 6
+color = "steel"
+each = 2
+at = ["= -30 + i * 60", -78]
+size = [28, 64]
+
+[[form.mark.shape]]
+like = "piece"
+d = "M 40 84 Q 40 60 64 60 H 176 Q 200 60 200 84 V 170 Q 200 198 172 206 L 152 212 Q 120 220 88 212 L 68 206 Q 40 198 40 170 Z"
+color = "blue"
