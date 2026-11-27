@@ -1,4 +1,4 @@
-about = "a battery in the Default manner: a paper cell lying on its side with a steel terminal nub touching its right end, a graphite well inside it, and a blue fill parted into quarters by graphite, three of them full"
+about = "a battery in the Default manner: a paper cell lying on its side with a steel terminal nub touching its right end, a graphite well inside it, and a green fill parted into quarters by graphite, three of them full"
 category = "tech"
 label = "battery"
 height = 240
@@ -75,7 +75,7 @@ id = "fill-bar"
 in = "fill"
 like = "tile"
 radius = 6
-color = "blue"
+color = "green"
 at = [-25.5, 0]
 size = [117, 68]
 
@@ -118,7 +118,7 @@ size = [172, 92]
 [[form.small.shape]]
 like = "tile"
 radius = 8
-color = "blue"
+color = "green"
 at = [-28, 0]
 size = [120, 72]
 
@@ -143,6 +143,6 @@ size = [204, 140]
 [[form.mark.shape]]
 like = "tile"
 radius = 12
-color = "blue"
+color = "green"
 at = [-28, 0]
 size = [128, 96]
