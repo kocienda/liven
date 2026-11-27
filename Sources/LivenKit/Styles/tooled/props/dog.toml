@@ -36,14 +36,26 @@ color = "hide"
 at = [0, 0]
 size = [400, 400]
 
-# ---- the rig: each leg turns at its top under the body, the head at the neck, the tail at its root. Each leg is
-# a thigh from its hip and a shin with the paw from the joint mid-leg, the far legs' at (44, 86) and (-36, 86), the
-# near legs' at (70, 90) and (-68.5, 90). A front leg's joint bends as a wrist does, the paw lifting back; a back
-# leg's as a hock does, the paw lifting forward. `walk` steps toward the right, the way it faces, a trot: a leg
-# swings back planted and comes forward with its joint bent, the diagonal pairs half a stride apart
+# ---- the rig: `body` holds every other part, so a gesture can lift the whole dog. Each leg turns at its top under
+# the body, the head at the neck, the tail at its root. Each leg is a thigh from its hip and a shin with the paw
+# from the joint mid-leg, the far legs' at (44, 86) and (-36, 86), the near legs' at (70, 90) and (-68.5, 90). A
+# front leg's joint bends as a wrist does, the paw lifting back; a back leg's as a hock does, the paw lifting
+# forward.
+#
+# `walk` is a trot toward the right, the way it faces, the diagonal pairs half a stride apart. A leg sweeps back
+# at an even pace while its paw is planted and comes forward with its joint bent: a swing with a third of its own
+# at a ninth the size against it, so the sweep runs nearly straight and the paw does not slide. The shin turns
+# back against the thigh, so a planted paw stays flat, and the body sinks 1.5 when the legs are spread, so the paw
+# stays on the ground. A near thigh is 50 long and sweeps 14° each way; the far thighs are shorter, 40 and 36, and
+# sweep 17.6° and 19.6° so every planted paw goes back the same 24 under its hip in half a stride. A stride
+# carries the dog 48 of its own px forward, 34 at the 240 it is drawn at.
+
+[group.body]
+joint = [-10, -10]
 
 [group.leg-front-far]
 joint = [44, 46]
+in = "body"
 
 [group.shin-front-far]
 joint = [44, 86]
@@ -51,6 +63,7 @@ in = "leg-front-far"
 
 [group.leg-back-far]
 joint = [-34, 50]
+in = "body"
 
 [group.shin-back-far]
 joint = [-36, 86]
@@ -58,6 +71,7 @@ in = "leg-back-far"
 
 [group.leg-front-near]
 joint = [70, 40]
+in = "body"
 
 [group.shin-front-near]
 joint = [70, 90]
@@ -65,6 +79,7 @@ in = "leg-front-near"
 
 [group.leg-back-near]
 joint = [-68, 40]
+in = "body"
 
 [group.shin-back-near]
 joint = [-68.5, 90]
@@ -72,9 +87,11 @@ in = "leg-back-near"
 
 [group.tail]
 joint = [-90, -22]
+in = "body"
 
 [group.head]               # the neck, under the collar
 joint = [70, -50]
+in = "body"
 
 [group.ears]
 joint = [70, -94]
@@ -97,16 +114,18 @@ head = { at = 0, dur = 0.7, tilt = 7, wave = "swing", count = 2 }
 [gesture.wag]
 tail = { at = 0, dur = 1.2, tilt = 16, wave = "swing", count = 4 }
 
-[gesture.walk]             # one stride toward the right, a trot: each leg goes back planted and comes forward with
-span = 0.8                 # its joint bent, the diagonal pairs half a stride apart
-leg-front-near = { at = 0, dur = 0.8, tilt = 14, wave = "swing" }
-shin-front-near = { at = 0.2, dur = 0.4, tilt = 34 }
-leg-back-far = { at = 0, dur = 0.8, tilt = 14, wave = "swing" }
-shin-back-far = { at = 0.2, dur = 0.4, tilt = -26 }
-leg-front-far = { at = 0.4, dur = 0.8, tilt = 14, wave = "swing" }
-shin-front-far = { at = 0.6, dur = 0.4, tilt = 34 }
-leg-back-near = { at = 0.4, dur = 0.8, tilt = 14, wave = "swing" }
-shin-back-near = { at = 0.6, dur = 0.4, tilt = -26 }
+[gesture.walk]             # one stride toward the right, a trot: each leg sweeps back planted and comes forward with
+span = 0.8                 # its joint bent, the diagonal pairs half a stride apart, and the body sinks as the legs spread
+stride = 34
+body = { at = 0, dur = 0.8, by = [0, 1.5], count = 2 }
+leg-front-near = [{ at = 0, dur = 0.8, tilt = 12.6, wave = "swing" }, { at = 0, dur = 0.8, tilt = -1.4, wave = "swing", count = 3 }]
+shin-front-near = [{ at = 0, dur = 0.8, tilt = -12.6, wave = "swing" }, { at = 0, dur = 0.8, tilt = 1.4, wave = "swing", count = 3 }, { at = 0.2, dur = 0.4, tilt = 34 }]
+leg-back-far = [{ at = 0, dur = 0.8, tilt = 17.64, wave = "swing" }, { at = 0, dur = 0.8, tilt = -1.96, wave = "swing", count = 3 }]
+shin-back-far = [{ at = 0, dur = 0.8, tilt = -17.64, wave = "swing" }, { at = 0, dur = 0.8, tilt = 1.96, wave = "swing", count = 3 }, { at = 0.2, dur = 0.4, tilt = -26 }]
+leg-front-far = [{ at = 0.4, dur = 0.8, tilt = 15.84, wave = "swing" }, { at = 0.4, dur = 0.8, tilt = -1.76, wave = "swing", count = 3 }]
+shin-front-far = [{ at = 0.4, dur = 0.8, tilt = -15.84, wave = "swing" }, { at = 0.4, dur = 0.8, tilt = 1.76, wave = "swing", count = 3 }, { at = 0.6, dur = 0.4, tilt = 34 }]
+leg-back-near = [{ at = 0.4, dur = 0.8, tilt = 12.6, wave = "swing" }, { at = 0.4, dur = 0.8, tilt = -1.4, wave = "swing", count = 3 }]
+shin-back-near = [{ at = 0.4, dur = 0.8, tilt = -12.6, wave = "swing" }, { at = 0.4, dur = 0.8, tilt = 1.4, wave = "swing", count = 3 }, { at = 0.6, dur = 0.4, tilt = -26 }]
 
 # ---- tail and far legs, their tops under the body
 
@@ -243,18 +262,20 @@ size = [3, 9]
 # ---- body, with the saddle and the collar cut to it
 
 [[shape]]
+in = "body"
 like = "cut"
-id = "body"
+id = "body-piece"
 d = "M 100 178 C 150 168 210 170 240 164 L 254 124 C 266 116 284 120 290 134 C 290 170 286 190 284 214 L 284 258 C 240 244 180 242 148 258 L 114 262 C 96 240 90 210 100 178 Z"
 color = "hide"
 edge = true
 
 [[shape]]
+in = "body"
 like = "cut"
 d = "M 124 160 C 160 160 200 160 226 160 C 222 204 150 214 124 160 Z"
 color = "walnut"
 stroke_width = 5
-clip = "body"
+clip = "body-piece"
 
 [[shape]]                  # the head, cut over the neck's top
 like = "cut"
@@ -264,13 +285,15 @@ color = "hide"
 edge = true
 
 [[shape]]
+in = "body"
 like = "cut"
 d = "M 240 138 L 300 162 L 294 180 L 234 156 Z"
 color = "barn"
 stroke_width = 5
-clip = "body"
+clip = "body-piece"
 
 [[shape]]                  # the tag
+in = "body"
 kind = "disc"
 color = "sun"
 stroke = "line"
@@ -320,6 +343,7 @@ d = "M 350 140 V 148 M 352 148 H 322"
 # ---- coat: ticks along the chest and the rump
 
 [[shape]]
+in = "body"
 like = "mark"
 each = 4
 at = ["= 70 + i * 2", "= 6 + i * 12 + (rand(i, 1) - 0.5) * 4"]
@@ -327,6 +351,7 @@ tilt = "= 72 + (rand(i, 2) - 0.5) * 18"
 size = [3, 12]
 
 [[shape]]
+in = "body"
 like = "mark"
 each = 4
 at = ["= -86 + i * 3", "= 2 + i * 12 + (rand(i, 3) - 0.5) * 4"]

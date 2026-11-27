@@ -1,0 +1,451 @@
+about = "a horse in the Default manner: standing in profile on four long legs, a graphite body, a steel mane and tail, a paper blaze; it walks and gallops"
+category = "animals"
+label = "horse"
+height = 240
+lines = "scale"
+
+# The horse in Default: a true silhouette in profile, facing right, standing square on four long legs. A graphite
+# barrel of a body, its neck rising from the withers to a long head carried forward and down, two small ears at the
+# poll; a steel mane along the top of the neck and a steel tail hanging from the rump. The far legs and the far ear
+# are steel behind the graphite near ones, so the two pairs tell apart as they cross. A paper blaze down the face is
+# the one accent; the eye is paper too, a small dot on the graphite head.
+#
+# Every number is in the prop's own 240 × 240 box centered on the origin. `body` holds every other part. Each leg
+# turns at its top inside the body and bends at the knee, 48 below it, the hoof on the shin; the legs are drawn
+# behind the body. `head` is the neck and the head together, turning at the withers, so a nod moves the whole neck;
+# the ears turn on the head, the tail at the rump.
+#
+# Both gaits move each planted hoof back at the scene's even carry: a leg's tilt is a triangle, rising evenly while
+# its hoof is down and falling back quicker while it swings forward, written as its first six harmonics, and the
+# shin turns against the leg so the hoof stays upright, folding back as the leg comes through. `walk` is the
+# four-beat walk, each hoof down six tenths of the stride, the hind and the fore of one side a quarter apart and the
+# other side half a stride after, the head nodding twice. `gallop` is the gallop's four beats, the hind legs and
+# then the fore legs striking in turn, each hoof down three tenths of the stride, and then a moment with all four in
+# the air, the legs gathered under the body as it rises and the head swinging down and up once with each stride. A
+# stride carries the horse 48 forward at a walk and 110 at a gallop.
+
+[template.cut]
+kind = "path"
+shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+# ---- the parts
+
+[group.body]
+joint = [0, 0]
+
+[group.leg-front-far]
+joint = [18, 6]
+in = "body"
+
+[group.shin-front-far]     # the knee
+joint = [18, 54]
+in = "leg-front-far"
+
+[group.leg-back-far]
+joint = [-24, 6]
+in = "body"
+
+[group.shin-back-far]
+joint = [-24, 54]
+in = "leg-back-far"
+
+[group.leg-front-near]
+joint = [32, 6]
+in = "body"
+
+[group.shin-front-near]
+joint = [32, 54]
+in = "leg-front-near"
+
+[group.leg-back-near]
+joint = [-38, 6]
+in = "body"
+
+[group.shin-back-near]
+joint = [-38, 54]
+in = "leg-back-near"
+
+[group.tail]
+joint = [-58, -12]
+in = "body"
+
+[group.head]               # the neck and the head, at the withers
+joint = [26, -16]
+in = "body"
+
+[group.ears]
+joint = [70, -66]
+in = "head"
+
+[group.eyes]
+joint = [84, -54]
+in = "head"
+
+# ---- poses and gestures
+
+[pose.alert]               # the head up, the ears pricked, the tail lifted
+head = { tilt = -10 }
+ears = { tilt = -6 }
+tail = { tilt = 12 }
+
+[gesture.blink]
+eyes = { at = 0, dur = 0.16, fade = 1 }
+
+[gesture.nod]
+head = { at = 0, dur = 0.8, tilt = 8, wave = "swing", count = 2 }
+
+[gesture.walk]             # the four-beat walk: each hoof down six tenths of the stride, sweeping back evenly, the
+span = 1                   # near hind, the near fore, the far hind and the far fore a quarter apart; the head nods twice
+stride = 48
+head = { at = 0, dur = 1, tilt = 4, wave = "swing", count = 2 }
+tail = { at = 0, dur = 1, tilt = 4, wave = "swing" }
+leg-back-near = [
+  { at = 0, dur = 1, tilt = 14.02, wave = "swing" },
+  { at = 0, dur = 1, tilt = -2.17, wave = "swing", count = 2 },
+  { at = 0, dur = 1, tilt = -0.96, wave = "swing", count = 3 },
+  { at = 0, dur = 1, tilt = 0.88, wave = "swing", count = 4 },
+  { at = 0, dur = 1, tilt = -0.39, wave = "swing", count = 6 },
+]
+shin-back-near = [
+  { at = 0, dur = 1, tilt = -14.02, wave = "swing" },
+  { at = 0, dur = 1, tilt = 2.17, wave = "swing", count = 2 },
+  { at = 0, dur = 1, tilt = 0.96, wave = "swing", count = 3 },
+  { at = 0, dur = 1, tilt = -0.88, wave = "swing", count = 4 },
+  { at = 0, dur = 1, tilt = 0.39, wave = "swing", count = 6 },
+  { at = 0.3, dur = 0.4, tilt = 34 },
+]
+leg-front-near = [
+  { at = 0.25, dur = 1, tilt = 14.02, wave = "swing" },
+  { at = 0.25, dur = 1, tilt = -2.17, wave = "swing", count = 2 },
+  { at = 0.25, dur = 1, tilt = -0.96, wave = "swing", count = 3 },
+  { at = 0.25, dur = 1, tilt = 0.88, wave = "swing", count = 4 },
+  { at = 0.25, dur = 1, tilt = -0.39, wave = "swing", count = 6 },
+]
+shin-front-near = [
+  { at = 0.25, dur = 1, tilt = -14.02, wave = "swing" },
+  { at = 0.25, dur = 1, tilt = 2.17, wave = "swing", count = 2 },
+  { at = 0.25, dur = 1, tilt = 0.96, wave = "swing", count = 3 },
+  { at = 0.25, dur = 1, tilt = -0.88, wave = "swing", count = 4 },
+  { at = 0.25, dur = 1, tilt = 0.39, wave = "swing", count = 6 },
+  { at = 0.55, dur = 0.4, tilt = 40 },
+]
+leg-back-far = [
+  { at = 0.5, dur = 1, tilt = 14.02, wave = "swing" },
+  { at = 0.5, dur = 1, tilt = -2.17, wave = "swing", count = 2 },
+  { at = 0.5, dur = 1, tilt = -0.96, wave = "swing", count = 3 },
+  { at = 0.5, dur = 1, tilt = 0.88, wave = "swing", count = 4 },
+  { at = 0.5, dur = 1, tilt = -0.39, wave = "swing", count = 6 },
+]
+shin-back-far = [
+  { at = 0.5, dur = 1, tilt = -14.02, wave = "swing" },
+  { at = 0.5, dur = 1, tilt = 2.17, wave = "swing", count = 2 },
+  { at = 0.5, dur = 1, tilt = 0.96, wave = "swing", count = 3 },
+  { at = 0.5, dur = 1, tilt = -0.88, wave = "swing", count = 4 },
+  { at = 0.5, dur = 1, tilt = 0.39, wave = "swing", count = 6 },
+  { at = 0.8, dur = 0.4, tilt = 34 },
+]
+leg-front-far = [
+  { at = 0.75, dur = 1, tilt = 14.02, wave = "swing" },
+  { at = 0.75, dur = 1, tilt = -2.17, wave = "swing", count = 2 },
+  { at = 0.75, dur = 1, tilt = -0.96, wave = "swing", count = 3 },
+  { at = 0.75, dur = 1, tilt = 0.88, wave = "swing", count = 4 },
+  { at = 0.75, dur = 1, tilt = -0.39, wave = "swing", count = 6 },
+]
+shin-front-far = [
+  { at = 0.75, dur = 1, tilt = -14.02, wave = "swing" },
+  { at = 0.75, dur = 1, tilt = 2.17, wave = "swing", count = 2 },
+  { at = 0.75, dur = 1, tilt = 0.96, wave = "swing", count = 3 },
+  { at = 0.75, dur = 1, tilt = -0.88, wave = "swing", count = 4 },
+  { at = 0.75, dur = 1, tilt = 0.39, wave = "swing", count = 6 },
+  { at = 1.05, dur = 0.4, tilt = 40 },
+]
+
+[gesture.gallop]           # the gallop: far hind, near hind, far fore and near fore strike in turn, each down three
+span = 0.6                 # tenths of the stride, then all four hooves are in the air, gathered under the rising body;
+stride = 110               # the head swings down and up once with the stride
+body = { at = 0.41, dur = 0.15, by = [0, -12] }
+head = { at = 0, dur = 0.6, tilt = -6, wave = "swing" }
+tail = { at = 0, dur = 0.6, tilt = 10, wave = "swing" }
+ears = { at = 0.4, dur = 0.2, tilt = 10 }
+leg-back-far = [
+  { at = 0.06, dur = 0.6, tilt = 15.70, wave = "swing" },
+  { at = 0.06, dur = 0.6, tilt = 4.61, wave = "swing", count = 2 },
+  { at = 0.06, dur = 0.6, tilt = 0.67, wave = "swing", count = 3 },
+  { at = 0.06, dur = 0.6, tilt = -0.71, wave = "swing", count = 4 },
+  { at = 0.06, dur = 0.6, tilt = -0.78, wave = "swing", count = 5 },
+  { at = 0.06, dur = 0.6, tilt = -0.32, wave = "swing", count = 6 },
+  { at = 0.39, dur = 0.18, tilt = -16 },
+]
+shin-back-far = [
+  { at = 0.06, dur = 0.6, tilt = -15.70, wave = "swing" },
+  { at = 0.06, dur = 0.6, tilt = -4.61, wave = "swing", count = 2 },
+  { at = 0.06, dur = 0.6, tilt = -0.67, wave = "swing", count = 3 },
+  { at = 0.06, dur = 0.6, tilt = 0.71, wave = "swing", count = 4 },
+  { at = 0.06, dur = 0.6, tilt = 0.78, wave = "swing", count = 5 },
+  { at = 0.06, dur = 0.6, tilt = 0.32, wave = "swing", count = 6 },
+  { at = 0.15, dur = 0.42, tilt = 60 },
+]
+leg-back-near = [
+  { at = 0.132, dur = 0.6, tilt = 15.70, wave = "swing" },
+  { at = 0.132, dur = 0.6, tilt = 4.61, wave = "swing", count = 2 },
+  { at = 0.132, dur = 0.6, tilt = 0.67, wave = "swing", count = 3 },
+  { at = 0.132, dur = 0.6, tilt = -0.71, wave = "swing", count = 4 },
+  { at = 0.132, dur = 0.6, tilt = -0.78, wave = "swing", count = 5 },
+  { at = 0.132, dur = 0.6, tilt = -0.32, wave = "swing", count = 6 },
+  { at = 0.462, dur = 0.18, tilt = -16 },
+]
+shin-back-near = [
+  { at = 0.132, dur = 0.6, tilt = -15.70, wave = "swing" },
+  { at = 0.132, dur = 0.6, tilt = -4.61, wave = "swing", count = 2 },
+  { at = 0.132, dur = 0.6, tilt = -0.67, wave = "swing", count = 3 },
+  { at = 0.132, dur = 0.6, tilt = 0.71, wave = "swing", count = 4 },
+  { at = 0.132, dur = 0.6, tilt = 0.78, wave = "swing", count = 5 },
+  { at = 0.132, dur = 0.6, tilt = 0.32, wave = "swing", count = 6 },
+  { at = 0.222, dur = 0.42, tilt = 60 },
+]
+leg-front-far = [
+  { at = 0.24, dur = 0.6, tilt = 15.70, wave = "swing" },
+  { at = 0.24, dur = 0.6, tilt = 4.61, wave = "swing", count = 2 },
+  { at = 0.24, dur = 0.6, tilt = 0.67, wave = "swing", count = 3 },
+  { at = 0.24, dur = 0.6, tilt = -0.71, wave = "swing", count = 4 },
+  { at = 0.24, dur = 0.6, tilt = -0.78, wave = "swing", count = 5 },
+  { at = 0.24, dur = 0.6, tilt = -0.32, wave = "swing", count = 6 },
+  { at = 0.57, dur = 0.18, tilt = -16 },
+]
+shin-front-far = [
+  { at = 0.24, dur = 0.6, tilt = -15.70, wave = "swing" },
+  { at = 0.24, dur = 0.6, tilt = -4.61, wave = "swing", count = 2 },
+  { at = 0.24, dur = 0.6, tilt = -0.67, wave = "swing", count = 3 },
+  { at = 0.24, dur = 0.6, tilt = 0.71, wave = "swing", count = 4 },
+  { at = 0.24, dur = 0.6, tilt = 0.78, wave = "swing", count = 5 },
+  { at = 0.24, dur = 0.6, tilt = 0.32, wave = "swing", count = 6 },
+  { at = 0.33, dur = 0.42, tilt = 80 },
+]
+leg-front-near = [
+  { at = 0.312, dur = 0.6, tilt = 15.70, wave = "swing" },
+  { at = 0.312, dur = 0.6, tilt = 4.61, wave = "swing", count = 2 },
+  { at = 0.312, dur = 0.6, tilt = 0.67, wave = "swing", count = 3 },
+  { at = 0.312, dur = 0.6, tilt = -0.71, wave = "swing", count = 4 },
+  { at = 0.312, dur = 0.6, tilt = -0.78, wave = "swing", count = 5 },
+  { at = 0.312, dur = 0.6, tilt = -0.32, wave = "swing", count = 6 },
+  { at = 0.642, dur = 0.18, tilt = -16 },
+]
+shin-front-near = [
+  { at = 0.312, dur = 0.6, tilt = -15.70, wave = "swing" },
+  { at = 0.312, dur = 0.6, tilt = -4.61, wave = "swing", count = 2 },
+  { at = 0.312, dur = 0.6, tilt = -0.67, wave = "swing", count = 3 },
+  { at = 0.312, dur = 0.6, tilt = 0.71, wave = "swing", count = 4 },
+  { at = 0.312, dur = 0.6, tilt = 0.78, wave = "swing", count = 5 },
+  { at = 0.312, dur = 0.6, tilt = 0.32, wave = "swing", count = 6 },
+  { at = 0.402, dur = 0.42, tilt = 80 },
+]
+
+# ---- the far legs, then the tail and the near legs, behind the body; a hoof flares at the foot of its shin
+
+[[shape]]
+id = "shin-front-far-piece"
+in = "shin-front-far"
+like = "cut"
+d = "M 132 174 A 6 6 0 0 1 144 174 V 204 L 146 214 H 130 L 132 204 Z"
+radius = 2
+color = "steel"
+
+[[shape]]
+id = "leg-front-far-piece"
+in = "leg-front-far"
+like = "cut"
+d = "M 131 120 H 145 L 144 174 A 6 6 0 0 1 132 174 Z"
+radius = 2
+color = "steel"
+
+[[shape]]
+id = "shin-back-far-piece"
+in = "shin-back-far"
+like = "cut"
+d = "M 90 174 A 6 6 0 0 1 102 174 V 204 L 104 214 H 88 L 90 204 Z"
+radius = 2
+color = "steel"
+
+[[shape]]
+id = "leg-back-far-piece"
+in = "leg-back-far"
+like = "cut"
+d = "M 85 116 C 85 108 107 108 107 116 L 102 174 A 6 6 0 0 1 90 174 Z"
+radius = 2
+color = "steel"
+
+[[shape]]
+id = "tail-piece"
+in = "tail"
+like = "cut"
+d = "M 64 104 C 50 110 42 128 40 150 C 39 164 44 172 50 170 C 54 150 58 132 68 116 Z"
+radius = 2
+color = "steel"
+
+[[shape]]
+id = "shin-front-near-piece"
+in = "shin-front-near"
+like = "cut"
+d = "M 146 174 A 6 6 0 0 1 158 174 V 204 L 160 214 H 144 L 146 204 Z"
+radius = 2
+color = "graphite"
+
+[[shape]]
+id = "leg-front-near-piece"
+in = "leg-front-near"
+like = "cut"
+d = "M 145 120 H 159 L 158 174 A 6 6 0 0 1 146 174 Z"
+radius = 2
+color = "graphite"
+
+[[shape]]
+id = "shin-back-near-piece"
+in = "shin-back-near"
+like = "cut"
+d = "M 76 174 A 6 6 0 0 1 88 174 V 204 L 90 214 H 74 L 76 204 Z"
+radius = 2
+color = "graphite"
+
+[[shape]]
+id = "leg-back-near-piece"
+in = "leg-back-near"
+like = "cut"
+d = "M 71 116 C 71 108 93 108 93 116 L 88 174 A 6 6 0 0 1 76 174 Z"
+radius = 2
+color = "graphite"
+
+# ---- the body, over the legs' tops
+
+[[shape]]
+id = "body-piece"
+in = "body"
+like = "cut"
+d = "M 58 122 C 58 104 72 96 94 96 H 142 C 160 96 174 106 176 122 C 177 140 166 150 148 150 H 84 C 66 150 58 140 58 122 Z"
+radius = 4
+color = "graphite"
+
+# ---- the neck and head, the ears, the mane, the blaze and the eye
+
+[[shape]]
+id = "ear-far"
+in = "ears"
+like = "cut"
+d = "M 192 56 L 198 38 L 204 54 Z"
+radius = 1
+color = "steel"
+
+[[shape]]
+id = "neck"
+in = "head"
+like = "cut"
+d = "M 138 108 C 156 86 172 66 188 54 C 195 49 204 51 208 58 L 224 86 C 227 93 222 99 214 98 L 202 95 C 192 106 184 120 178 136 L 150 132 Z"
+radius = 3
+color = "graphite"
+
+[[shape]]
+id = "ear-near"
+in = "ears"
+like = "cut"
+d = "M 186 58 L 190 38 L 198 54 Z"
+radius = 1
+color = "graphite"
+
+[[shape]]
+id = "mane"
+in = "head"
+like = "cut"
+d = "M 136 104 C 154 84 170 64 186 52 L 191 58 C 176 70 162 88 150 106 Z"
+radius = 2
+color = "steel"
+
+[[shape]]
+id = "blaze"
+in = "head"
+like = "cut"
+d = "M 205 60 L 220 86 L 216 89 L 202 64 Z"
+radius = 1
+color = "paper"
+clip = "neck"
+
+[[shape]]
+id = "eye"
+in = "eyes"
+kind = "disc"
+shadow = false
+color = "paper"
+at = [84, -54]
+size = 7
+
+# ---- the smaller forms: the body on four legs, the neck and the head; the mark the same, fuller
+
+[form.small]
+height = 240
+under = 80
+
+[[form.small.shape]]
+kind = "rect"
+shadow = false
+radius = 28
+color = "graphite"
+at = [-4, 4]
+size = [130, 64]
+
+[[form.small.shape]]
+kind = "rect"
+shadow = false
+radius = 6
+each = 2
+color = "graphite"
+at = ["= -40 + i * 70", 60]
+size = [20, 72]
+
+[[form.small.shape]]
+kind = "rect"
+shadow = false
+radius = 14
+tilt = 40
+color = "graphite"
+at = [56, -28]
+size = [30, 82]
+
+[[form.small.shape]]
+kind = "rect"
+shadow = false
+radius = 12
+tilt = -28
+color = "graphite"
+at = [84, -46]
+size = [26, 58]
+
+[form.mark]
+height = 240
+under = 32
+
+[[form.mark.shape]]
+kind = "rect"
+shadow = false
+radius = 34
+color = "graphite"
+at = [-4, 6]
+size = [150, 76]
+
+[[form.mark.shape]]
+kind = "rect"
+shadow = false
+radius = 9
+each = 2
+color = "graphite"
+at = ["= -44 + i * 78", 64]
+size = [28, 72]
+
+[[form.mark.shape]]
+kind = "rect"
+shadow = false
+radius = 18
+tilt = 36
+color = "graphite"
+at = [62, -34]
+size = [40, 96]

@@ -15,6 +15,8 @@ final class CastRigTests: XCTestCase {
         let params: [String]
         /// The parts no kind's list names, the member's own words.
         let ownWords: [String]
+        /// The gaits that carry the member along the ground, each stating its `stride` in every style.
+        var strides: [String] = []
     }
 
     /// The members rigged so far, in the reference's order.
@@ -39,14 +41,33 @@ final class CastRigTests: XCTestCase {
         CastRigTests.human("elder", "sweater"), CastRigTests.human("neighbor", "overalls"),
         Row(name: "robot", kind: "Person", parts: CastRigTests.person + ["antenna"], slots: [], poses: ["wave"], gestures: ["blink", "nod", "wave", "walk"], params: [], ownWords: ["antenna"]),
         Row(name: "face", kind: "Person", parts: ["head", "eyes"], slots: [], poses: [], gestures: ["blink", "nod"], params: ["paint"], ownWords: []),
-        Row(name: "flamingo", kind: "Animal", parts: CastRigTests.bird.filter { $0 != "tail" }, slots: [], poses: ["alert"] + CastRigTests.flight, gestures: ["blink", "nod", "flap", "walk", "sing"] + CastRigTests.flying, params: [], ownWords: []),
-        Row(name: "rooster", kind: "Animal", parts: CastRigTests.bird, slots: [], poses: ["alert"] + CastRigTests.flight, gestures: ["blink", "nod", "flap", "walk", "sing"] + CastRigTests.flying, params: [], ownWords: []),
-        Row(name: "dog", kind: "Animal", parts: ["head", "eyes", "ears", "tail", "leg-front-near", "shin-front-near", "leg-front-far", "shin-front-far", "leg-back-near", "shin-back-near", "leg-back-far", "shin-back-far"], slots: [], poses: ["alert"], gestures: ["blink", "nod", "wag", "walk"], params: [], ownWords: []),
-        Row(name: "cat", kind: "Animal", parts: ["head", "eyes", "tail"], slots: [], poses: ["alert"], gestures: ["blink", "nod", "wag"], params: [], ownWords: []),
-        Row(name: "crow", kind: "Animal", parts: CastRigTests.bird, slots: [], poses: ["alert"] + CastRigTests.flight, gestures: ["blink", "nod", "flap", "walk", "sing"] + CastRigTests.flying, params: [], ownWords: []),
-        Row(name: "owl", kind: "Animal", parts: CastRigTests.bird, slots: [], poses: ["alert"] + CastRigTests.flight, gestures: ["blink", "nod", "flap", "walk", "sing"] + CastRigTests.flying, params: [], ownWords: []),
-        Row(name: "hummingbird", kind: "Animal", parts: CastRigTests.bird, slots: [], poses: ["alert"] + CastRigTests.flight, gestures: ["blink", "nod", "flap", "walk", "sing"] + CastRigTests.flying, params: [], ownWords: []),
-        Row(name: "duck", kind: "Animal", parts: CastRigTests.bird, slots: [], poses: ["alert"] + CastRigTests.flight, gestures: ["blink", "nod", "flap", "walk", "swim", "sing"] + CastRigTests.flying, params: [], ownWords: []),
+        Row(name: "flamingo", kind: "Animal", parts: CastRigTests.bird.filter { $0 != "tail" }, slots: [], poses: ["alert"] + CastRigTests.flight, gestures: ["blink", "nod", "flap", "walk", "sing"] + CastRigTests.flying, params: [], ownWords: [], strides: ["walk"]),
+        Row(name: "rooster", kind: "Animal", parts: CastRigTests.bird, slots: [], poses: ["alert"] + CastRigTests.flight, gestures: ["blink", "nod", "flap", "walk", "sing"] + CastRigTests.flying, params: [], ownWords: [], strides: ["walk"]),
+        // The dog's `body` holds every other part, so its walk lifts and lowers the whole dog with the stride.
+        Row(name: "dog", kind: "Animal", parts: ["body", "head", "eyes", "ears", "tail", "leg-front-near", "shin-front-near", "leg-front-far", "shin-front-far", "leg-back-near", "shin-back-near", "leg-back-far", "shin-back-far"], slots: [], poses: ["alert"], gestures: ["blink", "nod", "wag", "walk"], params: [], ownWords: [], strides: ["walk"]),
+        // The cat stands on four legs to walk, where it sat; its `body` holds every other part, as the dog's does.
+        Row(name: "cat", kind: "Animal", parts: ["body", "head", "eyes", "tail", "leg-front-near", "shin-front-near", "leg-front-far", "shin-front-far", "leg-back-near", "shin-back-near", "leg-back-far", "shin-back-far"], slots: [], poses: ["alert"], gestures: ["blink", "nod", "wag", "walk"], params: [], ownWords: [], strides: ["walk"]),
+        // The clownfish rests afloat with no ground; `fin` is its pectoral fin, which rows as it swims.
+        Row(name: "clownfish", kind: "Animal", parts: ["body", "eyes", "tail", "fin"], slots: [], poses: ["alert"], gestures: ["blink", "nod", "swim"], params: [], ownWords: [], strides: ["swim"]),
+        // The wallaby stands upright on its hind legs, its tail a prop; `hop` moves both hind legs together.
+        Row(name: "wallaby", kind: "Animal", parts: ["body", "head", "eyes", "ears", "tail", "leg-near", "shin-near", "leg-far", "shin-far"], slots: [], poses: ["alert"], gestures: ["blink", "nod", "hop"], params: [], ownWords: [], strides: ["hop"]),
+        // The rabbit crouches on all four feet; `hop` pushes with the hind legs and lands on the front feet first.
+        Row(name: "rabbit", kind: "Animal", parts: ["body", "head", "eyes", "ears", "tail", "leg-near", "shin-near", "leg-far", "shin-far", "leg-front-near", "leg-front-far"], slots: [], poses: ["alert"], gestures: ["blink", "nod", "hop"], params: [], ownWords: [], strides: ["hop"]),
+        // The horse stands on four legs; `walk` is its four-beat walk and `gallop` holds all four hooves off the ground once a stride.
+        Row(name: "horse", kind: "Animal", parts: ["body", "head", "eyes", "ears", "tail", "leg-front-near", "shin-front-near", "leg-front-far", "shin-front-far", "leg-back-near", "shin-back-near", "leg-back-far", "shin-back-far"], slots: [], poses: ["alert"], gestures: ["blink", "nod", "walk", "gallop"], params: [], ownWords: [], strides: ["walk", "gallop"]),
+        // The frog crouches with its hind legs folded; `leap` pushes them out straight and lands back in the crouch.
+        Row(name: "frog", kind: "Animal", parts: ["body", "eyes", "leg-near", "shin-near", "leg-far", "shin-far", "leg-front-near", "leg-front-far"], slots: [], poses: ["alert"], gestures: ["blink", "nod", "leap"], params: [], ownWords: [], strides: ["leap"]),
+        // The turtle stands on four short legs under its shell; `walk` is a slow crawl in diagonal pairs.
+        Row(name: "turtle", kind: "Animal", parts: ["body", "head", "eyes", "tail", "leg-front-near", "leg-front-far", "leg-back-near", "leg-back-far"], slots: [], poses: ["alert"], gestures: ["blink", "nod", "walk"], params: [], ownWords: [], strides: ["walk"]),
+        // The snake has no limbs: twenty rounds head to tail, down which `slither` runs its humps.
+        Row(name: "snake", kind: "Animal", parts: ["body", "head", "eyes"] + (1...20).map { "segment-\($0)" }, slots: [], poses: ["alert"], gestures: ["blink", "nod", "slither"], params: [], ownWords: (1...20).map { "segment-\($0)" }, strides: ["slither"]),
+        // The butterfly is not a bird: it beats its wings in `fly` and folds them over its back in `closed`, and it
+        // has no `take-off` and no `land`.
+        Row(name: "butterfly", kind: "Animal", parts: ["body", "head", "eyes", "wing", "wing-far"], slots: [], poses: ["closed"], gestures: ["blink", "nod", "fly"], params: [], ownWords: []),
+        Row(name: "crow", kind: "Animal", parts: CastRigTests.bird, slots: [], poses: ["alert"] + CastRigTests.flight, gestures: ["blink", "nod", "flap", "walk", "sing"] + CastRigTests.flying, params: [], ownWords: [], strides: ["walk"]),
+        Row(name: "owl", kind: "Animal", parts: CastRigTests.bird, slots: [], poses: ["alert"] + CastRigTests.flight, gestures: ["blink", "nod", "flap", "walk", "sing"] + CastRigTests.flying, params: [], ownWords: [], strides: ["walk"]),
+        Row(name: "hummingbird", kind: "Animal", parts: CastRigTests.bird, slots: [], poses: ["alert"] + CastRigTests.flight, gestures: ["blink", "nod", "flap", "walk", "sing"] + CastRigTests.flying, params: [], ownWords: [], strides: ["walk"]),
+        Row(name: "duck", kind: "Animal", parts: CastRigTests.bird, slots: [], poses: ["alert"] + CastRigTests.flight, gestures: ["blink", "nod", "flap", "walk", "swim", "sing"] + CastRigTests.flying, params: [], ownWords: [], strides: ["walk", "swim"]),
     ]
 
     /// A person of the five pairs, a man and a woman of each age: the boy and the girl, the dude and the gal, the gent
@@ -81,7 +102,7 @@ final class CastRigTests: XCTestCase {
         "Device": (["base", "keys", "lid", "case", "back"], ["screen"]),
         "Container": (["back", "tab", "flap"], ["inside"]),
         "Sign": (["board", "mark", "stand"], ["face"]),
-        "Animal": (["body", "head", "eyes", "lids", "mouth", "ears", "tail", "wing", "wing-far", "leg-near", "leg-far", "shin-near", "shin-far", "leg-front-near", "leg-front-far", "leg-back-near", "leg-back-far", "shin-front-near", "shin-front-far", "shin-back-near", "shin-back-far"], []),
+        "Animal": (["body", "head", "eyes", "lids", "mouth", "ears", "tail", "wing", "wing-far", "fin", "leg-near", "leg-far", "shin-near", "shin-far", "leg-front-near", "leg-front-far", "leg-back-near", "leg-back-far", "shin-front-near", "shin-front-far", "shin-back-near", "shin-back-far"], []),
     ]
 
     /// The styles whose casts carry the contract.
@@ -106,7 +127,7 @@ final class CastRigTests: XCTestCase {
     /// chain.
     func testBothCastsAreTheWholeCast() throws {
         let names = CastRigTests.rows.map(\.name).sorted()
-        XCTAssertEqual(names.count, 36)
+        XCTAssertEqual(names.count, 44)
         for style in CastRigTests.whole {
             XCTAssertEqual(try folder(style).members.sorted(), names, "`\(style)`'s cast is the whole cast")
         }
@@ -142,6 +163,7 @@ final class CastRigTests: XCTestCase {
                 XCTAssertEqual(prop.slots.map(\.name).sorted(), row.slots.sorted(), here)
                 XCTAssertEqual(prop.poses.sorted(), row.poses.sorted(), here)
                 XCTAssertEqual(prop.gestures.sorted(), row.gestures.sorted(), here)
+                XCTAssertEqual(prop.strides.keys.sorted(), row.strides.sorted(), "\(here): the gaits that state a stride")
             }
         }
     }

@@ -17,7 +17,7 @@ lines = "scale"            # its lines follow the size it is drawn at
 # or rocks the whole bird. The bill is two halves: the upper in `head`, the lower the part `mouth`, hinged at the
 # gape. A wing is one piece that turns at the shoulder, folded along the side in `rest` and spread long and pointed
 # in `flight`, its outline morphing between the two along one line. `perch` is the duck standing as written; `walk`
-# a waddle, the body rocking over the legs; `swim` a cycle afloat, the legs paddling under the body, which bobs,
+# a waddle, the tail wagging with each step; `swim` a cycle afloat, the legs paddling under the body, which bobs,
 # the waterline the scene's to draw; `flight` the body level and lifted, the neck stretched, the wings spread back
 # and the feet trailed; `fly` one fast, stiff beat; `take-off` a crouch and a spring on two beats; `land` the wings
 # thrown up and the feet reaching forward; `sing` a quack, the bill opened wide twice.
@@ -132,17 +132,19 @@ mouth = [{ at = 0.1, dur = 0.22, tilt = 22 }, { at = 0.45, dur = 0.22, tilt = 24
 [gesture.flap]
 wing = { at = 0, dur = 0.9, tilt = -20, wave = "swing", count = 3 }
 
-[gesture.walk]             # one stride toward the right, a waddle: each leg goes back planted and comes forward with
-span = 0.8                 # its foot lifted, the far leg half a stride behind, the body rocking over them
-leg-near = { at = 0, dur = 0.8, tilt = 18, wave = "swing" }
-shin-near = { at = 0.2, dur = 0.4, tilt = -30 }
-leg-far = { at = 0.4, dur = 0.8, tilt = 18, wave = "swing" }
-shin-far = { at = 0.6, dur = 0.4, tilt = -30 }
-body = { at = 0, dur = 0.8, tilt = 4, wave = "swing" }
+[gesture.walk]             # one stride toward the right, a waddle: each leg sweeps back planted, 18° each way at an even
+span = 0.8                 # pace, the shank turned back against it so the foot stays flat, and comes forward with its
+stride = 26.4              # foot lifted, the far leg half a stride behind; the body sinks as the legs spread and the
+body = { at = 0, dur = 0.8, by = [0, 1.8], count = 2 }   # tail wags with each step
+leg-near = [{ at = 0, dur = 0.8, tilt = 16.2, wave = "swing" }, { at = 0, dur = 0.8, tilt = -1.8, wave = "swing", count = 3 }]
+shin-near = [{ at = 0, dur = 0.8, tilt = -16.2, wave = "swing" }, { at = 0, dur = 0.8, tilt = 1.8, wave = "swing", count = 3 }, { at = 0.2, dur = 0.4, tilt = -30 }]
+leg-far = [{ at = 0.4, dur = 0.8, tilt = 16.2, wave = "swing" }, { at = 0.4, dur = 0.8, tilt = -1.8, wave = "swing", count = 3 }]
+shin-far = [{ at = 0.4, dur = 0.8, tilt = -16.2, wave = "swing" }, { at = 0.4, dur = 0.8, tilt = 1.8, wave = "swing", count = 3 }, { at = 0.6, dur = 0.4, tilt = -30 }]
 tail = { at = 0, dur = 0.4, tilt = 6, wave = "swing", count = 2 }
 
 [gesture.swim]             # one cycle afloat: each foot pushes back and folds forward under the body, the far one half
-span = 1.0                 # a stroke behind; the body bobs twice and the tail works
+span = 1.0                 # a stroke behind; the body bobs twice and the tail works. A stroke drives the duck as far as
+stride = 40.1              # its foot pushes back, so the pushing foot holds the water
 leg-near = { at = 0, dur = 1.0, tilt = 28, wave = "swing" }
 shin-near = { at = 0.5, dur = 0.4, tilt = -36 }
 leg-far = { at = 0.5, dur = 1.0, tilt = 28, wave = "swing" }

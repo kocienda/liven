@@ -1,0 +1,337 @@
+about = "a wallaby in the Tooled manner, upright in profile on its long hind feet, facing right: a hide body, a cream chest, walnut far leg and ear, a long tail behind it; rigged to hop, blink and nod"
+category = "animals"
+label = "wallaby"
+height = 412               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
+
+[params]
+
+# The wallaby in Tooled: drawn on the Default wallaby's lines at the duck's scale, upright on its hind legs with its
+# long tail behind it on the ground as a prop. A hide body cut as a pear leaning forward, heavy at the haunch and
+# struck with a few cream ticks, a small head on top with two tall ears, a short forearm held at the chest, and a
+# cream chest cut to the body. The near hind leg is hide, its thigh a round haunch over the body and its shin
+# running down and back to the heel, the long foot flat forward along the ground; the far leg and the far ear are
+# walnut, behind the body. The face is deadpan: a coal dot eye and a coal nose.
+#
+# The paths are written in the Default wallaby's 240 box, which `cut` draws at 400, so the two read on one set of
+# lines; the joints, the discs and every `by` are in the 400 box. `body` holds every other part and stands on the
+# ground under the haunch, so a crouch squashes the wallaby onto its feet without lifting them. `hop` is one hop,
+# both hind legs together: it gathers, pushes off as the legs straighten back, flies leaning forward with the legs
+# trailing and the tail swung up as a counterweight, and lands with the feet reaching forward. The body is held back
+# while the feet are down and thrown forward through the flight, so a scene carrying the wallaby `stride` every
+# `span` at an even pace sees its feet stand still; a hop carries it 58 forward at 240 px.
+
+[template.cut]             # an outline or a part, written in the 240 box: `color` paints it
+kind = "path"
+box = [240, 240]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [400, 400]
+
+[template.mark]            # a tick of the coat, left out when it is drawn small
+kind = "rect"
+radius = 2
+color = "cream"
+shed_below = 120
+
+# ---- the parts
+
+[group.body]               # stands on the ground under the haunch
+joint = [0, 156.7]
+
+[group.leg-far]
+joint = [-26.7, 70]
+in = "body"
+
+[group.shin-far]
+joint = [3.3, 110]
+in = "leg-far"
+
+[group.tail]
+joint = [-36.7, 80]
+in = "body"
+
+[group.head]
+joint = [60, -50]
+in = "body"
+
+[group.ears]
+joint = [60, -96.7]
+in = "head"
+
+[group.eyes]
+joint = [93.3, -83.3]
+in = "head"
+
+[group.leg-near]
+joint = [-13.3, 73.3]
+in = "body"
+
+[group.shin-near]
+joint = [16.7, 113.3]
+in = "leg-near"
+
+# ---- poses and gestures
+
+[pose.alert]               # upright and listening: the body straightened, the head and ears up
+body = { tilt = -6 }
+head = { tilt = -8 }
+ears = { tilt = -6 }
+
+[gesture.blink]
+eyes = { at = 0, dur = 0.16, fade = 1 }
+
+[gesture.nod]
+head = { at = 0, dur = 0.7, tilt = 8, wave = "swing", count = 2 }
+
+[gesture.hop]              # one hop, both hind legs together: gather, push, fly leaning forward with the tail up, land
+span = 0.8                 # with the feet reaching forward; the body is held back while the feet are down and thrown
+stride = 58                # forward in the air, so the feet stand still under an even carry
+body = [
+  { at = 0.06, dur = 0.2, scale = [1, 0.93] },
+  { at = 0.22, dur = 0.34, by = [0, -70] },
+  { at = 0.22, dur = 0.34, tilt = 12 },
+  { at = 0.54, dur = 0.2, scale = [1, 0.93] },
+  { at = 0, dur = 0.8, by = [-29.77, 0], wave = "swing" },
+  { at = 0, dur = 0.8, by = [12.05, 0], wave = "swing", count = 2 },
+  { at = 0, dur = 0.8, by = [-5.37, 0], wave = "swing", count = 3 },
+  { at = 0, dur = 0.8, by = [1.87, 0], wave = "swing", count = 4 },
+]
+leg-near = [{ at = 0.2, dur = 0.34, tilt = 48 }, { at = 0.36, dur = 0.2, tilt = -14 }]
+shin-near = [{ at = 0.2, dur = 0.34, tilt = 16 }, { at = 0.36, dur = 0.2, tilt = 14 }]
+leg-far = [{ at = 0.2, dur = 0.34, tilt = 48 }, { at = 0.36, dur = 0.2, tilt = -14 }]
+shin-far = [{ at = 0.2, dur = 0.34, tilt = 16 }, { at = 0.36, dur = 0.2, tilt = 14 }]
+tail = [{ at = 0.06, dur = 0.2, tilt = -5 }, { at = 0.2, dur = 0.42, tilt = 24 }]
+ears = { at = 0.22, dur = 0.34, tilt = 12 }
+
+# ---- behind the body: the far leg, the tail and the far ear
+
+[[shape]]
+id = "shin-far-piece"
+in = "shin-far"
+like = "cut"
+d = "M 116 180 C 124 180 130 186 128 192 L 110 202 L 152 202 C 158 202 162 206 162 210 C 162 212 160 213 158 213 H 98 C 92 213 90 206 94 202 Z"
+color = "walnut"
+stroke_width = 5
+
+[[shape]]
+id = "leg-far-piece"
+in = "leg-far"
+like = "cut"
+d = "M 84 164 C 84 142 104 132 120 140 C 134 148 136 170 128 184 C 124 192 114 194 108 188 C 94 184 84 176 84 164 Z"
+color = "walnut"
+stroke_width = 5
+
+[[shape]]
+id = "tail-piece"
+in = "tail"
+like = "cut"
+d = "M 96 160 C 70 178 44 196 18 208 C 12 211 12 215 18 215 L 30 214 C 56 204 82 192 104 178 Z"
+color = "hide"
+edge = true
+
+[[shape]]
+id = "ear-far"
+in = "ears"
+like = "cut"
+d = "M 160 66 C 156 50 158 30 166 24 C 172 22 174 40 170 64 Z"
+color = "walnut"
+stroke_width = 5
+
+# ---- the body, its cream chest, and the forearm
+
+[[shape]]
+id = "body-piece"
+in = "body"
+like = "cut"
+d = "M 84 170 C 78 140 96 108 124 92 C 138 84 156 84 162 96 C 168 110 160 128 150 146 C 142 162 136 178 126 190 C 112 204 90 198 84 170 Z"
+color = "hide"
+edge = true
+
+[[shape]]
+id = "chest"
+in = "body"
+like = "cut"
+d = "M 150 100 C 162 114 158 136 148 152 C 140 166 132 178 124 186 C 128 160 136 130 150 100 Z"
+color = "cream"
+stroke_width = 5
+clip = "body-piece"
+
+[[shape]]
+id = "forearm"
+in = "body"
+like = "cut"
+d = "M 148 118 C 156 128 164 140 166 150 C 168 156 162 158 158 152 C 152 142 146 132 142 124 Z"
+color = "hide"
+edge = true
+
+# ---- the head, its near ear, the eye and the nose
+
+[[shape]]
+id = "ear-near"
+in = "ears"
+like = "cut"
+d = "M 150 66 C 142 50 140 30 146 22 C 152 18 160 34 162 62 Z"
+color = "hide"
+edge = true
+
+[[shape]]
+id = "skull"
+in = "head"
+like = "cut"
+d = "M 146 86 C 144 70 154 58 170 56 C 182 56 196 64 204 72 C 208 76 206 82 200 84 C 190 88 176 92 162 94 C 154 95 148 92 146 86 Z"
+color = "hide"
+edge = true
+
+[[shape]]
+id = "eye"
+in = "eyes"
+kind = "disc"
+color = "coal"
+at = [93.3, -83.3]
+size = 13
+
+[[shape]]
+id = "nose"
+in = "head"
+kind = "disc"
+color = "coal"
+at = [140, -75]
+size = 11
+
+# ---- the near leg, over the body: the haunch with its ticks, then the shin with its long foot
+
+[[shape]]
+id = "leg-near-piece"
+in = "leg-near"
+like = "cut"
+d = "M 92 166 C 92 144 112 134 128 142 C 142 150 144 172 136 186 C 132 194 122 196 116 190 C 102 186 92 178 92 166 Z"
+color = "hide"
+edge = true
+
+[[shape]]
+like = "mark"
+in = "leg-near"
+each = 3
+at = ["= -34 + i * 13", "= 60 - i * 8 + (rand(i, 1) - 0.5) * 4"]
+tilt = "= 50 + (rand(i, 2) - 0.5) * 16"
+size = [3, 12]
+
+[[shape]]
+id = "shin-near-piece"
+in = "shin-near"
+like = "cut"
+d = "M 124 182 C 132 182 138 188 136 194 L 118 204 L 160 204 C 166 204 170 208 170 212 C 170 214 168 215 166 215 H 106 C 100 215 98 208 102 204 Z"
+color = "hide"
+edge = true
+
+# ---- the smaller forms: the tail, the body, the foot, the head with an ear and the eye; the mark the same, fuller
+
+[form.small]               # for a use under 80 px
+height = 66.8
+under = 80
+
+[[form.small.shape]]
+kind = "path"
+box = [240, 240]
+at = [0, 0]
+size = [66.8, 66.8]
+d = "M 100 160 L 14 214 H 40 L 110 186 Z"
+radius = 2
+color = "hide"
+stroke = "line"
+stroke_width = "line"
+edge = true
+
+[[form.small.shape]]
+kind = "rect"
+color = "hide"
+stroke = "line"
+stroke_width = "line"
+edge = true
+radius = 11.1
+tilt = 24
+at = [1.1, 6.7]
+size = [23.4, 41.7]
+
+[[form.small.shape]]
+kind = "rect"
+color = "hide"
+stroke = "line"
+stroke_width = "line"
+radius = 2.2
+at = [5.6, 24.5]
+size = [25.6, 5]
+
+[[form.small.shape]]
+kind = "rect"
+color = "hide"
+stroke = "line"
+stroke_width = "line"
+radius = 2.5
+tilt = -10
+at = [11.7, -30]
+size = [5, 15.6]
+
+[[form.small.shape]]
+kind = "disc"
+color = "hide"
+stroke = "line"
+stroke_width = "line"
+edge = true
+at = [14.5, -19.5]
+size = 16.7
+
+[[form.small.shape]]
+kind = "disc"
+color = "coal"
+at = [17.3, -20.6]
+size = 3.3
+
+[form.mark]                # for a use under 32 px
+height = 33.4
+under = 32
+
+[[form.mark.shape]]
+kind = "path"
+box = [240, 240]
+at = [0, 0]
+size = [33.4, 33.4]
+d = "M 100 158 L 10 214 H 44 L 112 184 Z"
+radius = 1
+color = "hide"
+stroke = "line"
+stroke_width = "line"
+edge = true
+
+[[form.mark.shape]]
+kind = "rect"
+color = "hide"
+stroke = "line"
+stroke_width = "line"
+edge = true
+radius = 6.7
+tilt = 24
+at = [0.6, 3.3]
+size = [13.9, 22.3]
+
+[[form.mark.shape]]
+kind = "rect"
+color = "hide"
+stroke = "line"
+stroke_width = "line"
+radius = 1.7
+tilt = -10
+at = [6.1, -15.8]
+size = [3.3, 8.3]
+
+[[form.mark.shape]]
+kind = "disc"
+color = "hide"
+stroke = "line"
+stroke_width = "line"
+edge = true
+at = [7.5, -10.3]
+size = 10.6

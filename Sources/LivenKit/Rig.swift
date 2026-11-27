@@ -35,8 +35,27 @@ extension Props {
     /// part's joint does, and `each`, since a part is one thing of its member.
     static let partKeys = ["joint"] + Scene.groupKeys.filter { !["at", "on", "fit", "each"].contains($0) }
 
-    /// Names a prop keeps for itself among its rig's: a pose's `order` and a gesture's `span`.
-    static let rigReserved: Set<String> = ["order", "span"]
+    /// Names a prop keeps for itself among its rig's: a pose's `order` and a gesture's `span` and `stride`.
+    static let rigReserved: Set<String> = ["order", "span", "stride"]
+
+    /// A gesture's keys that are its own rather than an entry naming a thing it moves.
+    static let gestureOwnKeys: Set<String> = ["span", "stride"]
+
+    /// What a refused `stride` is told.
+    static func strideRefusal(_ t: Table) -> LivenError {
+        LivenError("\(t.here("stride")) is the px one play of the gesture carries the member the way it faces, drawn 240 px tall, a number above 0")
+    }
+
+    /// Refuses a gesture's `stride` that is not a number above 0. It is the distance, in px at the 240 px a member is
+    /// drawn at, whatever its own `height`, that one play carries the member the way it faces: said for a scene's
+    /// writer to carry the sprite by, in the same px in every manner though each manner's drawing states its own,
+    /// and applied to nothing. Where `filled` is false, a `stride` still to be filled from a param or worked out is left
+    /// to be checked once it has been.
+    static func checkStride(_ t: Table, filled: Bool) throws {
+        guard t.has("stride") else { return }
+        if let s = t.values["stride"] as? String, !filled, s.hasPrefix("$") || s.hasPrefix("=") { return }
+        guard let stride = Table.double(t.values["stride"]), stride > 0 else { throw strideRefusal(t) }
+    }
 
     /// A name of a prop's rig: lowercase letters, digits and hyphens, starting with a letter.
     static func isRigName(_ s: String) -> Bool {
@@ -259,7 +278,7 @@ extension Props {
     static let gestureAccentKeys = ["at", "stagger", "dur", "scale", "by", "tilt", "fade", "color", "wave", "count", "decay"]
 
     /// A prop file's `[gesture.<name>]` tables, in name order, each entry naming one of its parts or its full form's
-    /// shape ids and holding one accent table or a list of them, beside an optional `span`. Their numbers are checked
+    /// shape ids and holding one accent table or a list of them, beside an optional `span` and `stride`. Their numbers are checked
     /// once each use has filled and worked them out (`gestureAccents`).
     static func gestures(of file: Table, name: String, parts: [String], ids: Set<String>) throws -> [(name: String, table: Table)] {
         guard let table = try file.table("gesture") else { return [] }
@@ -270,7 +289,8 @@ extension Props {
             guard isRigName(gesture) else {
                 throw LivenError("`\(t.path)`: a gesture's name is lowercase letters, digits and hyphens, starting with a letter")
             }
-            for key in t.values.keys.sorted() where key != "span" {
+            try checkStride(t, filled: false)
+            for key in t.values.keys.sorted() where !gestureOwnKeys.contains(key) {
                 guard parts.contains(key) || ids.contains(key) else {
                     throw LivenError("\(t.here(key)) names `\(key)`, which is no part and no shape's `id` of the prop `\(name)`" + (there.isEmpty ? "" : " (there are: \(there.joined(separator: ", ")))"))
                 }
@@ -302,7 +322,8 @@ extension Props {
         let t = Table(values, path: path)
         var accents: [String: [[String: Any]]] = [:]
         var end = 0.0
-        for key in values.keys.sorted() where key != "span" {
+        try checkStride(t, filled: true)
+        for key in values.keys.sorted() where !gestureOwnKeys.contains(key) {
             let list: [Any] = values[key] as? [Any] ?? [values[key]!]
             for (i, a) in list.enumerated() {
                 let d = a as? [String: Any] ?? [:]

@@ -1,0 +1,285 @@
+about = "a turtle in the Tooled manner, in profile on four short legs, facing right: a leaf shell with a sun rim, a hide head and legs, walnut far legs; rigged to crawl, blink and nod"
+category = "animals"
+label = "turtle"
+height = 412               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
+
+[params]
+
+# The turtle in Tooled: drawn on the Default turtle's lines at the duck's scale, standing on four short legs under
+# a high shell. The shell is a leaf dome, its body color, with the plates' seams cut into it in fine line, and under
+# it a sun rim, its one accent. The head comes out from under the front of the shell on a long neck, the legs are
+# short hide columns with a foot turned forward, and a little pointed tail shows at the back; the far legs are
+# walnut, behind the near ones. The face is deadpan: a coal dot eye.
+#
+# The paths are written in the Default turtle's 240 box, which `cut` draws at 400, so the two read on one set of
+# lines; the joints, the discs and every `by` are in the 400 box. `body` holds every other part and stands on the
+# ground under the middle of the turtle. Each leg turns at its top, under the rim; the head turns at the root of the
+# neck, under the front of the shell. The legs, the head and the tail are drawn behind the shell and the rim, so a
+# leg drawn up into the shell goes in under it.
+#
+# `walk` is a slow crawl in diagonal pairs: the near hind and the far fore together, then the near fore and the far
+# hind half a stride after. Each foot is down three quarters of the stride, its leg tilting evenly back while it is
+# down and swinging forward quicker while it is up, drawn up a little into the shell, so each foot stands still on
+# the ground under an even carry; the head reaches forward as each pair steps. A stride carries the turtle 17
+# forward at 240 px and takes two seconds.
+
+[template.cut]             # an outline or a part, written in the 240 box: `color` paints it
+kind = "path"
+box = [240, 240]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [400, 400]
+
+[template.fine]            # the seams of the shell's plates
+kind = "path"
+box = [240, 240]
+stroke = "line"
+stroke_width = "detail"
+at = [0, 0]
+size = [400, 400]
+
+# ---- the parts
+
+[group.body]               # stands on the ground under the middle of the turtle
+joint = [0, 156.7]
+
+[group.leg-back-far]
+joint = [-33.3, 103.3]
+in = "body"
+
+[group.leg-front-far]
+joint = [36.7, 103.3]
+in = "body"
+
+[group.tail]
+joint = [-100, 100]
+in = "body"
+
+[group.head]               # the root of the neck, under the front of the shell
+joint = [83.3, 93.3]
+in = "body"
+
+[group.eyes]
+joint = [156.7, 66.7]
+in = "head"
+
+[group.leg-back-near]
+joint = [-63.3, 103.3]
+in = "body"
+
+[group.leg-front-near]
+joint = [63.3, 103.3]
+in = "body"
+
+# ---- poses and gestures
+
+[pose.alert]               # the head raised on its neck, the tail lifted
+head = { tilt = -16 }
+tail = { tilt = 10 }
+
+[gesture.blink]
+eyes = { at = 0, dur = 0.16, fade = 1 }
+
+[gesture.nod]
+head = { at = 0, dur = 0.8, tilt = 8, wave = "swing", count = 2 }
+
+[gesture.walk]             # a slow crawl in diagonal pairs: each foot down three quarters of the stride, its leg tilting
+span = 2                   # back evenly while it is down and swinging forward drawn up a little, the near hind with the
+stride = 17                # far fore and the near fore with the far hind; the head reaches forward as each pair steps
+head = [
+  { at = 0.75, dur = 0.5, by = [8.3, 0] },
+  { at = 1.75, dur = 0.5, by = [8.3, 0] },
+]
+tail = { at = 0, dur = 2, tilt = 4, wave = "swing", count = 2 }
+leg-back-near = [
+  { at = 0, dur = 2, tilt = 9.31, wave = "swing" },
+  { at = 0, dur = 2, tilt = -3.29, wave = "swing", count = 2 },
+  { at = 0, dur = 2, tilt = 1.03, wave = "swing", count = 3 },
+  { at = 0, dur = 2, tilt = -0.37, wave = "swing", count = 5 },
+  { at = 0, dur = 2, tilt = 0.37, wave = "swing", count = 6 },
+  { at = 0.75, dur = 0.5, by = [0, -8.3] },
+]
+leg-front-far = [
+  { at = 0, dur = 2, tilt = 9.31, wave = "swing" },
+  { at = 0, dur = 2, tilt = -3.29, wave = "swing", count = 2 },
+  { at = 0, dur = 2, tilt = 1.03, wave = "swing", count = 3 },
+  { at = 0, dur = 2, tilt = -0.37, wave = "swing", count = 5 },
+  { at = 0, dur = 2, tilt = 0.37, wave = "swing", count = 6 },
+  { at = 0.75, dur = 0.5, by = [0, -8.3] },
+]
+leg-front-near = [
+  { at = 1, dur = 2, tilt = 9.31, wave = "swing" },
+  { at = 1, dur = 2, tilt = -3.29, wave = "swing", count = 2 },
+  { at = 1, dur = 2, tilt = 1.03, wave = "swing", count = 3 },
+  { at = 1, dur = 2, tilt = -0.37, wave = "swing", count = 5 },
+  { at = 1, dur = 2, tilt = 0.37, wave = "swing", count = 6 },
+  { at = 1.75, dur = 0.5, by = [0, -8.3] },
+]
+leg-back-far = [
+  { at = 1, dur = 2, tilt = 9.31, wave = "swing" },
+  { at = 1, dur = 2, tilt = -3.29, wave = "swing", count = 2 },
+  { at = 1, dur = 2, tilt = 1.03, wave = "swing", count = 3 },
+  { at = 1, dur = 2, tilt = -0.37, wave = "swing", count = 5 },
+  { at = 1, dur = 2, tilt = 0.37, wave = "swing", count = 6 },
+  { at = 1.75, dur = 0.5, by = [0, -8.3] },
+]
+
+# ---- behind the shell: the far legs, then the tail, the head and the near legs
+
+[[shape]]
+id = "leg-back-far-piece"
+in = "leg-back-far"
+like = "cut"
+d = "M 92 180 H 108 L 110 206 C 116 206 120 210 120 214 H 94 C 92 214 90 212 90 210 Z"
+color = "walnut"
+stroke_width = 5
+
+[[shape]]
+id = "leg-front-far-piece"
+in = "leg-front-far"
+like = "cut"
+d = "M 134 180 H 150 L 152 206 C 158 206 162 210 162 214 H 136 C 134 214 132 212 132 210 Z"
+color = "walnut"
+stroke_width = 5
+
+[[shape]]
+id = "tail-piece"
+in = "tail"
+like = "cut"
+d = "M 64 176 L 40 186 C 37 188 39 191 43 190 L 66 184 Z"
+color = "hide"
+edge = true
+
+[[shape]]
+id = "head-piece"
+in = "head"
+like = "cut"
+d = "M 166 166 C 176 160 190 154 202 150 C 214 146 228 152 228 164 C 228 176 218 182 204 182 C 192 182 178 184 166 184 Z"
+color = "hide"
+edge = true
+
+[[shape]]
+id = "eye"
+in = "eyes"
+kind = "disc"
+color = "coal"
+at = [156.7, 66.7]
+size = 12
+
+[[shape]]
+id = "leg-back-near-piece"
+in = "leg-back-near"
+like = "cut"
+d = "M 74 180 H 90 L 92 206 C 98 206 102 210 102 214 H 76 C 74 214 72 212 72 210 Z"
+color = "hide"
+edge = true
+
+[[shape]]
+id = "leg-front-near-piece"
+in = "leg-front-near"
+like = "cut"
+d = "M 150 180 H 166 L 168 206 C 174 206 178 210 178 214 H 152 C 150 214 148 212 148 210 Z"
+color = "hide"
+edge = true
+
+# ---- the shell: the leaf dome with its seams, and under it the sun rim
+
+[[shape]]
+id = "shell"
+in = "body"
+like = "cut"
+d = "M 56 172 C 58 144 82 122 118 122 C 154 122 178 144 180 172 Z"
+color = "leaf"
+edge = true
+
+[[shape]]
+id = "seams"
+in = "body"
+like = "fine"
+d = "M 91 172 C 89 154 95 138 106 124 M 145 172 C 147 154 141 138 130 124 M 66 150 C 74 154 84 156 92 156 M 144 156 C 154 156 164 154 172 150"
+
+[[shape]]
+id = "rim"
+in = "body"
+like = "cut"
+d = "M 54 175 H 182 C 186 175 188 178 187 182 C 186 187 182 189 177 189 H 59 C 54 189 50 187 49 182 C 48 178 50 175 54 175 Z"
+color = "sun"
+edge = true
+
+# ---- the smaller forms: the legs, the head, the shell and the rim; the mark the head and the shell
+
+[form.small]               # for a use under 80 px
+height = 66.8
+under = 80
+
+[[form.small.shape]]
+kind = "rect"
+color = "hide"
+stroke = "line"
+stroke_width = "line"
+radius = 3.3
+at = [-9.5, 21.2]
+size = [7.2, 11.1]
+
+[[form.small.shape]]
+kind = "rect"
+color = "hide"
+stroke = "line"
+stroke_width = "line"
+radius = 3.3
+at = [10, 21.2]
+size = [7.2, 11.1]
+
+[[form.small.shape]]
+kind = "disc"
+color = "hide"
+stroke = "line"
+stroke_width = "line"
+edge = true
+at = [23.9, 12.2]
+size = 11.1
+
+[[form.small.shape]]
+kind = "rect"
+color = "leaf"
+stroke = "line"
+stroke_width = "line"
+edge = true
+radius = 16.7
+at = [-0.6, 7.2]
+size = [36.7, 26.7]
+
+[[form.small.shape]]
+kind = "rect"
+color = "sun"
+stroke = "line"
+stroke_width = "line"
+radius = 2.8
+at = [-0.6, 17.8]
+size = [41.2, 5.6]
+
+[form.mark]                # for a use under 32 px
+height = 33.4
+under = 32
+
+[[form.mark.shape]]
+kind = "disc"
+color = "hide"
+stroke = "line"
+stroke_width = "line"
+edge = true
+at = [11.7, 6.4]
+size = 7.2
+
+[[form.mark.shape]]
+kind = "rect"
+color = "leaf"
+stroke = "line"
+stroke_width = "line"
+edge = true
+radius = 9.7
+at = [-0.6, 4.2]
+size = [22.2, 16.7]

@@ -96,7 +96,7 @@ final class MannerInstructionsTests: XCTestCase {
         // neighbor.
         ("a person, `boy`; and an animal", "a person, `kid`; and an animal"),
         ("\n\n## `boy`\n\n", "\n\n## `kid`\n\n"),
-        ("The rest are drawn the same way: `adult`, `arrow`, `check`, `chip`, `clock`, `code`, `cross`, `crow`, `document`, `dog`, `duck`, `dude`, `elder`, `face`, `flamingo`, `gal`, `gent`, `girl`, `grandma`, `grandpa`, `heart`, `hummingbird`, `kid`, `lady`, `laptop`, `lock`, `neighbor`, `neighbor-man`, `neighbor-woman`, `owl`, `relative`, `robot`, `rooster`.",
+        ("The rest are drawn the same way: `adult`, `arrow`, `butterfly`, `check`, `chip`, `clock`, `clownfish`, `code`, `cross`, `crow`, `document`, `dog`, `duck`, `dude`, `elder`, `face`, `flamingo`, `frog`, `gal`, `gent`, `girl`, `grandma`, `grandpa`, `heart`, `horse`, `hummingbird`, `kid`, `lady`, `laptop`, `lock`, `neighbor`, `neighbor-man`, `neighbor-woman`, `owl`, `rabbit`, `relative`, `robot`, `rooster`, `snake`, `turtle`, `wallaby`.",
          "The rest are drawn the same way: `arrow`, `check`, `chip`, `clock`, `code`, `cross`, `document`, `dog`, `dude`, `face`, `flamingo`, `heart`, `lady`, `laptop`, `lock`, `neighbor`, `robot`, `rooster`, `uncle`."),
         ("Draw in the scene's manner, the look its style gives everything on screen. This scene is in Tooled, whose rules are given after the reference: follow them, ",
          "Draw in the scene's manner, the look its style gives everything on screen. A scene in `tooled` or `tooled-night` is in Tooled, Liven's drawing manner, whose rules are given after the reference: follow them, "),

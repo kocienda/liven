@@ -19,7 +19,7 @@ final class StyleFolderTests: XCTestCase {
     func testTheCarriedCastIsItsFiles() throws {
         let props = try styles().appendingPathComponent("tooled/props", isDirectory: true)
         let files = try FileManager.default.contentsOfDirectory(atPath: props.path).sorted()
-        let names = ["adult", "arrow", "boy", "cat", "check", "chip", "clock", "code", "cross", "crow", "document", "dog", "duck", "dude", "elder", "face", "flamingo", "folder", "gal", "gent", "girl", "grandma", "grandpa", "heart", "hummingbird", "kid", "lady", "laptop", "lock", "neighbor", "neighbor-man", "neighbor-woman", "owl", "relative", "robot", "rooster"]
+        let names = ["adult", "arrow", "boy", "butterfly", "cat", "check", "chip", "clock", "clownfish", "code", "cross", "crow", "document", "dog", "duck", "dude", "elder", "face", "flamingo", "folder", "frog", "gal", "gent", "girl", "grandma", "grandpa", "heart", "horse", "hummingbird", "kid", "lady", "laptop", "lock", "neighbor", "neighbor-man", "neighbor-woman", "owl", "rabbit", "relative", "robot", "rooster", "snake", "turtle", "wallaby"]
         XCTAssertEqual(files, names.map { "\($0).toml" }.sorted())
         XCTAssertEqual(BuiltInProps.names, names)
     }

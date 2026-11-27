@@ -18,9 +18,15 @@ lines = "scale"
 # the belly with no ground between. A leg bends at its knee, mid-leg, the way a bird's does, the foot swinging
 # forward: the leg above the knee and the shank below it end in the same round there, so a bend opens no gap, and
 # the foot stays on the shank. Both legs are written standing straight; the far leg's rest `tilt`s fold it, the leg
-# forward and the shank up under the belly. `walk` steps toward the right, the way it faces: the near leg swings
-# back planted and comes forward with its knee bent, and half a stride behind it the far leg unfolds, sets its
-# foot down under the body and folds again.
+# forward and the shank up under the belly.
+#
+# `walk` steps toward the right, the way it faces, each foot planted half the stride. The near leg sweeps back
+# 14° each way at an even pace while its foot is planted, the shank turned back against it so the foot stays flat,
+# and comes forward with its knee bent: a swing with a third of its own at a ninth the size against it, so the
+# sweep runs nearly straight and the foot does not slide. Half a stride behind, the far leg unfolds straight and
+# holds there through its stance, four bumps summed to a flat top, sweeps back as one straight leg, 86 long, by
+# 6.5° each way, so its foot goes back the same 19 as the near one, and folds up again as it comes forward. The body
+# sinks 1.2 when the legs are spread. A stride carries the flamingo 38.7 forward, 4 × 40 × sin 14°.
 #
 # A flamingo flies stretched out, neck and legs in one line. A wing is one piece that turns at the shoulder: laid
 # over the back in `rest`, spread long in `flight`, its outline morphing between the two along the one line it is
@@ -123,15 +129,26 @@ span = 0.9
 head = { at = 0, dur = 0.9, tilt = -10 }
 mouth = [{ at = 0.1, dur = 0.25, tilt = 20 }, { at = 0.5, dur = 0.25, tilt = 22 }]
 
-[gesture.walk]             # one stride toward the right: the near leg goes back planted and comes forward with
-span = 1.0                 # its knee bent; the far leg unfolds, sets its foot down mid-stride and folds again
-leg-near = { at = 0, dur = 1.0, tilt = 14, wave = "swing" }
-shin-near = { at = 0.25, dur = 0.5, tilt = -34 }
+[gesture.walk]             # one stride toward the right: the near leg sweeps back planted and comes forward with its
+span = 1.0                 # knee bent; the far leg unfolds straight, sweeps back planted and folds again
+stride = 38.7
+body = { at = 0, dur = 1.0, by = [0, 1.2], count = 2 }
+leg-near = [{ at = 0, dur = 1.0, tilt = 12.6, wave = "swing" }, { at = 0, dur = 1.0, tilt = -1.4, wave = "swing", count = 3 }]
+shin-near = [{ at = 0, dur = 1.0, tilt = -12.6, wave = "swing" }, { at = 0, dur = 1.0, tilt = 1.4, wave = "swing", count = 3 }, { at = 0.25, dur = 0.5, tilt = -34 }]
 leg-far = [
-  { at = 0, dur = 1.0, tilt = 30 },
-  { at = 0, dur = 1.0, tilt = -14, wave = "swing" },
+  { at = 0, dur = 1.0, tilt = 35.46 },          # its rest tilt undone, held flat from a quarter to three quarters
+  { at = 0, dur = 0.3333, tilt = 6.08 },
+  { at = 0.3333, dur = 0.3333, tilt = -6.08 },
+  { at = 0.6667, dur = 0.3333, tilt = 6.08 },
+  { at = 0, dur = 1.0, tilt = -5.81, wave = "swing" },   # the sweep, forward first
+  { at = 0, dur = 1.0, tilt = 0.65, wave = "swing", count = 3 },
 ]
-shin-far = { at = 0, dur = 1.0, tilt = 118 }
+shin-far = [
+  { at = 0, dur = 1.0, tilt = 139.48 },
+  { at = 0, dur = 0.3333, tilt = 23.93 },
+  { at = 0.3333, dur = 0.3333, tilt = -23.93 },
+  { at = 0.6667, dur = 0.3333, tilt = 23.93 },
+]
 
 [gesture.fly]              # one slow, deep beat in `flight`: the wings swing up and down, the far wing a frame
 span = 0.7                 # behind; the body rises a little on the downstroke

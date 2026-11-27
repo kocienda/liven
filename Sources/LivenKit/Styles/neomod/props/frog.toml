@@ -1,0 +1,267 @@
+about = "a frog in the Neomod manner: crouched in profile, a green body, a cream belly, its hind legs folded under it, a lit amber eye; it leaps"
+category = "animals"
+label = "frog"
+height = 240
+lines = "scale"
+
+# The frog in Neomod: cut in enamel on the Default frog's lines, in profile facing right, crouched low with its
+# front up. A green body cut as a wedge rising from the rump to a broad flat head, an eye bulging on top and a black
+# line of a mouth; a cream belly is painted under it. The near hind leg is green, folded in three along the body:
+# the thigh forward from the hip, the shin back from the knee and the long foot flat forward along the ground; the
+# near front leg is a short prop under the chest. The far legs are black, behind the body. Its lit part is its eye:
+# an amber lamp in a black bezel on the bulge. Every part casts the one hard shadow straight down.
+#
+# Every number is in the prop's own 240 × 240 box centered on the origin. `body` holds every other part and stands
+# on the ground under the middle of the frog, so a crouch squashes it onto its feet without lifting them. Each hind
+# leg turns at the hip and its shin at the knee, the foot on the shin, as the wallaby's do; each front leg turns at
+# the shoulder. The eyes are a part of their own.
+#
+# `leap` is one leap: the frog gathers lower, squashed onto its feet, then pushes its hind legs out straight behind
+# it as the body rises nose up and flies stretched, the front legs reaching forward, and folds the hind legs back
+# under it to land in the crouch, squashing again. The body carries the leap itself: held back while the feet are
+# down and thrown forward through the flight, so that a scene carrying the frog `stride` every `span` at an even pace
+# sees its feet stand still on the ground. A leap carries it 70 forward.
+
+[template.part]
+kind = "path"
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[template.lamp]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = true }
+
+[template.halo]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#f2b33266"], [1, "#f2b33200"]], radial = true }
+
+# ---- the parts
+
+[group.body]               # stands on the ground under the middle of the frog
+joint = [0, 94]
+
+[group.leg-far]            # the far hind leg, at the hip
+joint = [-32, 66]
+in = "body"
+
+[group.shin-far]           # its knee, the foot on the shin
+joint = [8, 72]
+in = "leg-far"
+
+[group.leg-front-far]
+joint = [34, 58]
+in = "body"
+
+[group.eyes]
+joint = [48, 4]
+in = "body"
+
+[group.leg-front-near]
+joint = [44, 58]
+in = "body"
+
+[group.leg-near]           # the near hind leg, at the hip
+joint = [-42, 66]
+in = "body"
+
+[group.shin-near]
+joint = [-2, 72]
+in = "leg-near"
+
+# ---- poses and gestures
+
+[pose.alert]               # sat up: the front of the body raised on straight front legs
+body = { tilt = -10 }
+leg-front-near = { tilt = 10 }
+leg-front-far = { tilt = 10 }
+
+[gesture.blink]
+eyes = { at = 0, dur = 0.16, fade = 1 }
+
+[gesture.nod]
+body = { at = 0, dur = 0.7, tilt = -4, wave = "swing", count = 2 }
+
+[gesture.leap]             # one leap: gather lower, push the hind legs out straight, fly stretched with the front legs
+span = 0.9                 # reaching, fold the hind legs back and land in the crouch; the body is held back while the
+stride = 70                # feet are down and thrown forward in the air, so the feet stand still under an even carry
+body = [
+  { at = 0, dur = 0.22, scale = [1, 0.88] },
+  { at = 0.18, dur = 0.46, by = [0, -46] },
+  { at = 0.18, dur = 0.46, tilt = -12, wave = "swing" },
+  { at = 0.6, dur = 0.2, scale = [1, 0.9] },
+  { at = 0, dur = 0.9, by = [-20.83, 0], wave = "swing" },
+  { at = 0, dur = 0.9, by = [8.44, 0], wave = "swing", count = 2 },
+  { at = 0, dur = 0.9, by = [-3.75, 0], wave = "swing", count = 3 },
+  { at = 0, dur = 0.9, by = [1.30, 0], wave = "swing", count = 4 },
+]
+leg-near = { at = 0.2, dur = 0.42, tilt = 150 }
+shin-near = { at = 0.2, dur = 0.42, tilt = -160 }
+leg-far = { at = 0.2, dur = 0.42, tilt = 150 }
+shin-far = { at = 0.2, dur = 0.42, tilt = -160 }
+leg-front-near = { at = 0.24, dur = 0.38, tilt = -50 }
+leg-front-far = { at = 0.24, dur = 0.38, tilt = -50 }
+
+# ---- behind the body: the far hind leg and the far front leg
+
+[[shape]]
+id = "shin-far-piece"
+in = "shin-far"
+like = "part"
+d = "M 124 188 C 132 190 134 198 128 202 L 102 206 H 134 C 140 206 144 210 142 214 H 88 C 82 214 82 204 90 202 Z"
+radius = 2
+color = "black"
+
+[[shape]]
+id = "leg-far-piece"
+in = "leg-far"
+like = "part"
+d = "M 80 182 C 86 172 110 174 128 184 C 136 188 136 198 128 200 C 110 202 88 198 80 192 Z"
+color = "black"
+
+[[shape]]
+id = "leg-front-far-piece"
+in = "leg-front-far"
+like = "part"
+d = "M 148 174 C 154 170 162 174 162 180 L 166 206 H 172 C 176 206 178 210 178 214 H 156 L 152 182 Z"
+radius = 2
+color = "black"
+
+# ---- the body, its cream belly, the mouth and the lit eye
+
+[[shape]]
+id = "body-piece"
+in = "body"
+like = "part"
+d = "M 76 176 C 74 160 88 152 108 146 C 130 140 146 128 168 116 C 180 110 188 120 186 130 C 194 136 200 150 196 164 C 192 180 176 192 156 196 C 134 200 112 194 96 188 C 84 184 76 182 76 176 Z"
+color = "green"
+
+[[shape]]
+id = "belly"
+shadow = false
+in = "body"
+like = "part"
+d = "M 112 202 C 140 196 172 188 196 166 L 204 206 H 104 Z"
+color = "cream"
+clip = "body-piece"
+
+[[shape]]
+id = "mouth"
+shadow = false
+in = "body"
+like = "part"
+d = "M 166 162 C 178 160 188 156 195 150 L 197 154 C 189 161 179 165 166 166 Z"
+radius = 1
+color = "black"
+
+[[shape]]
+id = "eye"
+in = "eyes"
+kind = "disc"
+shadow = false
+color = "black"
+at = [48, 4]
+size = 13
+
+[[shape]]
+id = "eye-halo"
+in = "eyes"
+like = "halo"
+at = [48, 4]
+size = 16
+
+[[shape]]
+id = "eye-lamp"
+in = "eyes"
+like = "lamp"
+at = [48, 4]
+size = 7
+
+# ---- the near legs, over the body: the front leg, the thigh, then the shin with its long foot
+
+[[shape]]
+id = "leg-front-near-piece"
+in = "leg-front-near"
+like = "part"
+d = "M 158 174 C 164 170 172 174 172 180 L 176 206 H 182 C 186 206 188 210 188 214 H 166 L 162 182 Z"
+radius = 2
+color = "green"
+
+[[shape]]
+id = "leg-near-piece"
+in = "leg-near"
+like = "part"
+d = "M 70 182 C 76 172 100 174 118 184 C 126 188 126 198 118 200 C 100 202 78 198 70 192 Z"
+color = "green"
+
+[[shape]]
+id = "shin-near-piece"
+in = "shin-near"
+like = "part"
+d = "M 114 188 C 122 190 124 198 118 202 L 92 206 H 124 C 130 206 134 210 132 214 H 78 C 72 214 72 204 80 202 Z"
+radius = 2
+color = "green"
+
+# ---- the smaller forms: the body with its eye bulge and the folded leg, and the eye; the mark the same, fuller
+
+[form.small]
+height = 240
+under = 80
+
+[[form.small.shape]]
+kind = "rect"
+shadow = false
+radius = 40
+tilt = -14
+color = "green"
+at = [10, 56]
+size = [150, 76]
+
+[[form.small.shape]]
+kind = "disc"
+shadow = false
+color = "green"
+at = [48, 4]
+size = 44
+
+[[form.small.shape]]
+kind = "rect"
+shadow = false
+radius = 10
+color = "green"
+at = [-20, 88]
+size = [96, 20]
+
+[[form.small.shape]]
+kind = "disc"
+shadow = false
+color = "black"
+at = [52, 2]
+size = 16
+
+[[form.small.shape]]
+like = "lamp"
+at = [52, 2]
+size = 9
+
+[form.mark]
+height = 240
+under = 32
+
+[[form.mark.shape]]
+kind = "rect"
+shadow = false
+radius = 48
+tilt = -14
+color = "green"
+at = [10, 52]
+size = [170, 92]
+
+[[form.mark.shape]]
+kind = "disc"
+shadow = false
+color = "green"
+at = [48, 4]
+size = 56

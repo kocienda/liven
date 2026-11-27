@@ -5,8 +5,15 @@
 # a mouth, painted on and casting none.
 #
 # Every number is in the prop's own 240 × 240 box centered on the origin, the same joints as Default's dog:
-# each leg at its top inside the body, the tail at the rump, the head at the neck's foot inside the chest, the ear
-# and the eyes on the head. The legs, the tail and the neck are drawn behind the body, so a turn opens no gap.
+# `body` holding every other part, so a gesture can lift the whole dog, each leg at its top inside the body, the
+# tail at the rump, the head at the neck's foot inside the chest, the ear and the eyes on the head. The legs, the
+# tail and the neck are drawn behind the body, so a turn opens no gap.
+#
+# `walk` is a trot toward the right, the way it faces, the diagonal pairs half a stride apart. A leg sweeps back
+# 14° each way at an even pace while its paw is planted and comes forward with its knee bent: a swing with a
+# third of its own at a ninth the size against it, so the paw does not slide. The shin turns back against the leg,
+# so a planted paw stays flat, and the body sinks 1.4 when the legs are spread, so the paw stays on the ground. A
+# stride carries the dog 46 forward: the paw goes back 23 under the hip in half a stride, 2 × 48 × sin 14°.
 about = "a dog in the Neomod manner: in profile, a putty body, a dropped steel ear, a black collar with a lit amber tag, tail up, a plain face"
 category = "animals"
 label = "dog"
@@ -38,8 +45,12 @@ color = { stops = [[0, "#f2b33266"], [1, "#f2b33200"]], radial = true }
 
 # ---- the parts
 
+[group.body]
+joint = [0, 4]
+
 [group.leg-front-far]
 joint = [26, 16]
+in = "body"
 
 [group.shin-front-far]     # the knees, mid-leg; each shin holds its paw
 joint = [26, 64]
@@ -47,6 +58,7 @@ in = "leg-front-far"
 
 [group.leg-back-far]
 joint = [-24, 16]
+in = "body"
 
 [group.shin-back-far]
 joint = [-24, 64]
@@ -54,6 +66,7 @@ in = "leg-back-far"
 
 [group.leg-front-near]
 joint = [40, 16]
+in = "body"
 
 [group.shin-front-near]
 joint = [40, 64]
@@ -61,6 +74,7 @@ in = "leg-front-near"
 
 [group.leg-back-near]
 joint = [-38, 16]
+in = "body"
 
 [group.shin-back-near]
 joint = [-38, 64]
@@ -68,9 +82,11 @@ in = "leg-back-near"
 
 [group.tail]
 joint = [-54, -14]
+in = "body"
 
 [group.head]
 joint = [56, -20]
+in = "body"
 
 [group.ears]
 joint = [56, -64]
@@ -95,16 +111,18 @@ head = { at = 0, dur = 0.7, tilt = 7, wave = "swing", count = 2 }
 [gesture.wag]
 tail = { at = 0, dur = 1.2, tilt = 16, wave = "swing", count = 4 }
 
-[gesture.walk]             # one stride the way it faces, a trot: each leg goes back planted and comes forward
-span = 0.8                 # with its knee bent, the diagonal pairs half a stride apart
-leg-front-near = { at = 0, dur = 0.8, tilt = 14, wave = "swing" }
-shin-front-near = { at = 0.2, dur = 0.4, tilt = 40 }
-leg-back-far = { at = 0, dur = 0.8, tilt = 14, wave = "swing" }
-shin-back-far = { at = 0.2, dur = 0.4, tilt = 32 }
-leg-front-far = { at = 0.4, dur = 0.8, tilt = 14, wave = "swing" }
-shin-front-far = { at = 0.6, dur = 0.4, tilt = 40 }
-leg-back-near = { at = 0.4, dur = 0.8, tilt = 14, wave = "swing" }
-shin-back-near = { at = 0.6, dur = 0.4, tilt = 32 }
+[gesture.walk]             # one stride the way it faces, a trot: each leg sweeps back planted and comes forward
+span = 0.8                 # with its knee bent, the diagonal pairs half a stride apart, and the body sinks as the legs spread
+stride = 46
+body = { at = 0, dur = 0.8, by = [0, 1.4], count = 2 }
+leg-front-near = [{ at = 0, dur = 0.8, tilt = 12.6, wave = "swing" }, { at = 0, dur = 0.8, tilt = -1.4, wave = "swing", count = 3 }]
+shin-front-near = [{ at = 0, dur = 0.8, tilt = -12.6, wave = "swing" }, { at = 0, dur = 0.8, tilt = 1.4, wave = "swing", count = 3 }, { at = 0.2, dur = 0.4, tilt = 40 }]
+leg-back-far = [{ at = 0, dur = 0.8, tilt = 12.6, wave = "swing" }, { at = 0, dur = 0.8, tilt = -1.4, wave = "swing", count = 3 }]
+shin-back-far = [{ at = 0, dur = 0.8, tilt = -12.6, wave = "swing" }, { at = 0, dur = 0.8, tilt = 1.4, wave = "swing", count = 3 }, { at = 0.2, dur = 0.4, tilt = 32 }]
+leg-front-far = [{ at = 0.4, dur = 0.8, tilt = 12.6, wave = "swing" }, { at = 0.4, dur = 0.8, tilt = -1.4, wave = "swing", count = 3 }]
+shin-front-far = [{ at = 0.4, dur = 0.8, tilt = -12.6, wave = "swing" }, { at = 0.4, dur = 0.8, tilt = 1.4, wave = "swing", count = 3 }, { at = 0.6, dur = 0.4, tilt = 40 }]
+leg-back-near = [{ at = 0.4, dur = 0.8, tilt = 12.6, wave = "swing" }, { at = 0.4, dur = 0.8, tilt = -1.4, wave = "swing", count = 3 }]
+shin-back-near = [{ at = 0.4, dur = 0.8, tilt = -12.6, wave = "swing" }, { at = 0.4, dur = 0.8, tilt = 1.4, wave = "swing", count = 3 }, { at = 0.6, dur = 0.4, tilt = 32 }]
 
 # ---- the far legs, the tail and the near legs, behind the body
 
@@ -268,7 +286,8 @@ color = "black"
 # ---- the body, over the legs' tops, the tail's root and the neck's foot
 
 [[shape]]
-id = "body"
+id = "body-piece"
+in = "body"
 like = "part"
 d = "M 62 122 C 62 106 74 99 92 99 L 160 95 C 174 95 182 104 182 118 C 182 140 170 150 152 150 H 84 C 70 150 62 141 62 130 Z"
 radius = 4

@@ -28,6 +28,9 @@ public struct PropFile {
     public let parts: [String]
     public let poses: [String]
     public let gestures: [String]
+    /// The strides its gestures state, by gesture: the px one play carries the member the way it faces, drawn 240 px
+    /// tall. A gesture with no `stride`, or one still to be filled from a param, has none here.
+    public let strides: [String: Double]
     public let slots: [Slot]
     /// One of a prop's slots: its name and the box, `[w, h]`, a scene's content is drawn for.
     public struct Slot: Equatable {
@@ -95,20 +98,26 @@ public struct PropFile {
         self.parts = names("group")
         self.poses = names("pose")
         self.gestures = names("gesture")
+        self.strides = ((values["gesture"] as? [String: Any]) ?? [:]).reduce(into: [:]) { out, g in
+            if let stride = Table.double((g.value as? [String: Any])?["stride"]) { out[g.key] = stride }
+        }
         self.slots = names("slot").map { name in
             let size = ((values["slot"] as? [String: Any])?[name] as? [String: Any])?["size"] as? [Any] ?? []
             return Slot(name: name, size: size.compactMap { Table.double($0) })
         }
     }
 
-    /// The line `liven check` prints of a prop's rig, each kind it has named in turn: `rig: parts head, arm-left;
-    /// poses wave; gestures nod; slots screen (164 × 98)`. Nil for a prop with no rig.
+    /// The line `liven check` prints of a prop's rig, each kind it has named in turn, a gesture with its stride where
+    /// it states one: `rig: parts head, arm-left; poses wave; gestures nod, walk (stride 60); slots screen (164 × 98)`.
+    /// Nil for a prop with no rig.
     public var rigLine: String? {
         func n(_ x: Double) -> String { x == x.rounded() ? String(Int(x)) : String(x) }
         var kinds: [String] = []
         if !parts.isEmpty { kinds.append("parts " + parts.joined(separator: ", ")) }
         if !poses.isEmpty { kinds.append("poses " + poses.joined(separator: ", ")) }
-        if !gestures.isEmpty { kinds.append("gestures " + gestures.joined(separator: ", ")) }
+        if !gestures.isEmpty {
+            kinds.append("gestures " + gestures.map { g in strides[g].map { "\(g) (stride \(n($0)))" } ?? g }.joined(separator: ", "))
+        }
         if !slots.isEmpty {
             kinds.append("slots " + slots.map { s in s.size.count == 2 ? "\(s.name) (\(n(s.size[0])) × \(n(s.size[1])))" : s.name }.joined(separator: ", "))
         }

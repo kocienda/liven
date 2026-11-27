@@ -1,0 +1,426 @@
+about = "a snake in the Default manner: in profile along the ground, a green body banded in graphite, its head low at the front; it slithers"
+category = "animals"
+label = "snake"
+height = 240
+lines = "scale"
+
+# The snake in Default: a true silhouette in profile, facing right, lying along the ground with its head low at the
+# front. The body is a row of green rounds, the widest behind the head and smaller to the tip of the tail, laid so
+# closely that they read as one tube; every fifth is graphite, so the body is banded, the one thing besides its
+# green. The head is a green wedge, rounder at the back, with a graphite eye and a graphite forked tongue.
+#
+# Every number is in the prop's own 240 × 240 box centered on the origin. `body` holds every other part and lies on
+# the ground. Each round is a part of its own, `segment-1` behind the head to `segment-20` at the tip of the tail,
+# so a wave can run down them one after another; the head turns at the back of the jaw, so `alert` raises it.
+#
+# `slither` runs humps down the body from head to tail: each round rises off the ground and settles again as a hump
+# passes it, the next round a little later than the one in front, so the body is nearly two humps long and a new
+# one begins behind the head every `span`. The head stays on the ground and the first rounds rise less,
+# so the wave starts at the neck. A hump travels back along the body as fast as a scene carrying the snake `stride`
+# every `span` moves it forward, so each hump stands still on the ground and the body slides through it. A slither
+# carries the snake 72 forward.
+
+[template.cut]
+kind = "path"
+shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+# ---- the parts: the body, its rounds from the tail forward, then the head
+
+[group.body]               # lies on the ground under the middle of the snake
+joint = [0, 94]
+
+[group.segment-20]
+joint = [-78, 94]
+in = "body"
+
+[group.segment-19]
+joint = [-72, 94]
+in = "body"
+
+[group.segment-18]
+joint = [-66, 94]
+in = "body"
+
+[group.segment-17]
+joint = [-60, 94]
+in = "body"
+
+[group.segment-16]
+joint = [-54, 94]
+in = "body"
+
+[group.segment-15]
+joint = [-48, 94]
+in = "body"
+
+[group.segment-14]
+joint = [-42, 94]
+in = "body"
+
+[group.segment-13]
+joint = [-36, 94]
+in = "body"
+
+[group.segment-12]
+joint = [-30, 94]
+in = "body"
+
+[group.segment-11]
+joint = [-24, 94]
+in = "body"
+
+[group.segment-10]
+joint = [-18, 94]
+in = "body"
+
+[group.segment-9]
+joint = [-12, 94]
+in = "body"
+
+[group.segment-8]
+joint = [-6, 94]
+in = "body"
+
+[group.segment-7]
+joint = [0, 94]
+in = "body"
+
+[group.segment-6]
+joint = [6, 94]
+in = "body"
+
+[group.segment-5]
+joint = [12, 94]
+in = "body"
+
+[group.segment-4]
+joint = [18, 94]
+in = "body"
+
+[group.segment-3]
+joint = [24, 94]
+in = "body"
+
+[group.segment-2]
+joint = [30, 94]
+in = "body"
+
+[group.segment-1]
+joint = [36, 94]
+in = "body"
+
+[group.head]               # the back of the jaw
+joint = [34, 90]
+in = "body"
+
+[group.eyes]
+joint = [60, 81]
+in = "head"
+
+# ---- poses and gestures
+
+[pose.alert]               # the head raised off the ground
+head = { tilt = -36 }
+
+[gesture.blink]
+eyes = { at = 0, dur = 0.16, fade = 1 }
+
+[gesture.nod]
+head = { at = 0, dur = 0.7, tilt = -6, wave = "swing", count = 2 }
+
+[gesture.slither]          # humps run down the body from head to tail, each round rising as one passes it and settling
+span = 1.2                 # again; the head stays down, and each hump stands still on the ground as the body slides
+stride = 72                # through it under an even carry
+segment-1 = { at = 0.1, dur = 1.2, by = [0, -3.333] }
+segment-2 = { at = 0.2, dur = 1.2, by = [0, -6.667] }
+segment-3 = { at = 0.3, dur = 1.2, by = [0, -10] }
+segment-4 = { at = 0.4, dur = 1.2, by = [0, -10] }
+segment-5 = { at = 0.5, dur = 1.2, by = [0, -10] }
+segment-6 = { at = 0.6, dur = 1.2, by = [0, -10] }
+segment-7 = { at = 0.7, dur = 1.2, by = [0, -10] }
+segment-8 = { at = 0.8, dur = 1.2, by = [0, -10] }
+segment-9 = { at = 0.9, dur = 1.2, by = [0, -10] }
+segment-10 = { at = 1, dur = 1.2, by = [0, -10] }
+segment-11 = { at = 1.1, dur = 1.2, by = [0, -10] }
+segment-12 = { at = 2.22e-16, dur = 1.2, by = [0, -10] }
+segment-13 = { at = 0.1, dur = 1.2, by = [0, -10] }
+segment-14 = { at = 0.2, dur = 1.2, by = [0, -10] }
+segment-15 = { at = 0.3, dur = 1.2, by = [0, -10] }
+segment-16 = { at = 0.4, dur = 1.2, by = [0, -10] }
+segment-17 = { at = 0.5, dur = 1.2, by = [0, -10] }
+segment-18 = { at = 0.6, dur = 1.2, by = [0, -10] }
+segment-19 = { at = 0.7, dur = 1.2, by = [0, -10] }
+segment-20 = { at = 0.8, dur = 1.2, by = [0, -10] }
+
+# ---- the body: its rounds from the tail forward, each over the one behind it
+
+[[shape]]
+id = "segment-20-piece"
+in = "segment-20"
+kind = "disc"
+shadow = false
+color = "graphite"
+at = [-78, 89.98]
+size = 8.04
+
+[[shape]]
+id = "segment-19-piece"
+in = "segment-19"
+kind = "disc"
+shadow = false
+color = "green"
+at = [-72, 89.56]
+size = 8.88
+
+[[shape]]
+id = "segment-18-piece"
+in = "segment-18"
+kind = "disc"
+shadow = false
+color = "green"
+at = [-66, 89.14]
+size = 9.72
+
+[[shape]]
+id = "segment-17-piece"
+in = "segment-17"
+kind = "disc"
+shadow = false
+color = "green"
+at = [-60, 88.72]
+size = 10.56
+
+[[shape]]
+id = "segment-16-piece"
+in = "segment-16"
+kind = "disc"
+shadow = false
+color = "green"
+at = [-54, 88.3]
+size = 11.4
+
+[[shape]]
+id = "segment-15-piece"
+in = "segment-15"
+kind = "disc"
+shadow = false
+color = "graphite"
+at = [-48, 87.88]
+size = 12.24
+
+[[shape]]
+id = "segment-14-piece"
+in = "segment-14"
+kind = "disc"
+shadow = false
+color = "green"
+at = [-42, 87.46]
+size = 13.08
+
+[[shape]]
+id = "segment-13-piece"
+in = "segment-13"
+kind = "disc"
+shadow = false
+color = "green"
+at = [-36, 87.04]
+size = 13.92
+
+[[shape]]
+id = "segment-12-piece"
+in = "segment-12"
+kind = "disc"
+shadow = false
+color = "green"
+at = [-30, 86.62]
+size = 14.76
+
+[[shape]]
+id = "segment-11-piece"
+in = "segment-11"
+kind = "disc"
+shadow = false
+color = "green"
+at = [-24, 86.2]
+size = 15.6
+
+[[shape]]
+id = "segment-10-piece"
+in = "segment-10"
+kind = "disc"
+shadow = false
+color = "graphite"
+at = [-18, 85.78]
+size = 16.44
+
+[[shape]]
+id = "segment-9-piece"
+in = "segment-9"
+kind = "disc"
+shadow = false
+color = "green"
+at = [-12, 85.36]
+size = 17.28
+
+[[shape]]
+id = "segment-8-piece"
+in = "segment-8"
+kind = "disc"
+shadow = false
+color = "green"
+at = [-6, 84.94]
+size = 18.12
+
+[[shape]]
+id = "segment-7-piece"
+in = "segment-7"
+kind = "disc"
+shadow = false
+color = "green"
+at = [0, 84.52]
+size = 18.96
+
+[[shape]]
+id = "segment-6-piece"
+in = "segment-6"
+kind = "disc"
+shadow = false
+color = "green"
+at = [6, 84.1]
+size = 19.8
+
+[[shape]]
+id = "segment-5-piece"
+in = "segment-5"
+kind = "disc"
+shadow = false
+color = "graphite"
+at = [12, 83.68]
+size = 20.64
+
+[[shape]]
+id = "segment-4-piece"
+in = "segment-4"
+kind = "disc"
+shadow = false
+color = "green"
+at = [18, 83.26]
+size = 21.48
+
+[[shape]]
+id = "segment-3-piece"
+in = "segment-3"
+kind = "disc"
+shadow = false
+color = "green"
+at = [24, 82.84]
+size = 22.32
+
+[[shape]]
+id = "segment-2-piece"
+in = "segment-2"
+kind = "disc"
+shadow = false
+color = "green"
+at = [30, 82.42]
+size = 23.16
+
+[[shape]]
+id = "segment-1-piece"
+in = "segment-1"
+kind = "disc"
+shadow = false
+color = "green"
+at = [36, 82]
+size = 24
+
+# ---- the head: the wedge, the eye and the forked tongue
+
+[[shape]]
+id = "tongue"
+in = "head"
+like = "cut"
+d = "M 191 208 H 203 L 209 204 L 206 208.5 L 209 213 L 203 210 H 191 Z"
+color = "graphite"
+
+[[shape]]
+id = "head-piece"
+in = "head"
+like = "cut"
+d = "M 150 214 C 148 203 156 195 168 193 C 180 191 190 196 193 203 C 195 209 191 214 185 214 Z"
+color = "green"
+
+[[shape]]
+id = "eye"
+in = "eyes"
+kind = "disc"
+shadow = false
+color = "graphite"
+at = [60, 81]
+size = 6
+
+# ---- the smaller forms: the body in a few rounds, two humps, and the head; the mark the same, fuller
+
+[form.small]
+height = 240
+under = 80
+
+[[form.small.shape]]
+kind = "rect"
+shadow = false
+radius = 12
+color = "green"
+at = [-30, 82]
+size = [130, 24]
+
+[[form.small.shape]]
+kind = "disc"
+shadow = false
+color = "green"
+at = [-50, 74]
+size = 40
+
+[[form.small.shape]]
+kind = "disc"
+shadow = false
+color = "green"
+at = [0, 74]
+size = 40
+
+[[form.small.shape]]
+kind = "rect"
+shadow = false
+radius = 14
+tilt = -10
+color = "green"
+at = [56, 78]
+size = [52, 30]
+
+[[form.small.shape]]
+kind = "disc"
+shadow = false
+color = "graphite"
+at = [64, 74]
+size = 10
+
+[form.mark]
+height = 240
+under = 32
+
+[[form.mark.shape]]
+kind = "rect"
+shadow = false
+radius = 22
+color = "green"
+at = [-14, 72]
+size = [170, 44]
+
+[[form.mark.shape]]
+kind = "disc"
+shadow = false
+color = "green"
+at = [-34, 60]
+size = 64

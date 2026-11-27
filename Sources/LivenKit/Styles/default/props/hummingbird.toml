@@ -115,12 +115,14 @@ mouth = [{ at = 0.05, dur = 0.1, tilt = 14 }, { at = 0.2, dur = 0.1, tilt = 14 }
 [gesture.flap]
 wing = { at = 0, dur = 0.6, tilt = -16, wave = "swing", count = 3 }
 
-[gesture.walk]             # a shuffle toward the right: each tiny leg goes back and comes forward, the far one half
-span = 0.5                 # a step behind
-leg-near = { at = 0, dur = 0.5, tilt = 14, wave = "swing" }
-shin-near = { at = 0.12, dur = 0.25, tilt = -24 }
-leg-far = { at = 0.25, dur = 0.5, tilt = 14, wave = "swing" }
-shin-far = { at = 0.37, dur = 0.25, tilt = -24 }
+[gesture.walk]             # a shuffle toward the right: each tiny leg sweeps back planted, 14° each way at an even pace,
+span = 0.5                 # the shin turned back against it so the toes stay flat, and comes forward bent, the far one
+stride = 15.5              # half a step behind, its sweep matched to the near toes', and the body sinks as the legs
+body = { at = 0, dur = 0.5, by = [0, 0.5], count = 2 }   # spread. The toes go back 2 × 16 × sin 14° a step
+leg-near = [{ at = 0, dur = 0.5, tilt = 12.6, wave = "swing" }, { at = 0, dur = 0.5, tilt = -1.4, wave = "swing", count = 3 }]
+shin-near = [{ at = 0, dur = 0.5, tilt = -12.6, wave = "swing" }, { at = 0, dur = 0.5, tilt = 1.4, wave = "swing", count = 3 }, { at = 0.12, dur = 0.25, tilt = -24 }]
+leg-far = [{ at = 0.25, dur = 0.5, tilt = 14.45, wave = "swing" }, { at = 0.25, dur = 0.5, tilt = -1.61, wave = "swing", count = 3 }]
+shin-far = [{ at = 0.25, dur = 0.5, tilt = -14.45, wave = "swing" }, { at = 0.25, dur = 0.5, tilt = 1.61, wave = "swing", count = 3 }, { at = 0.37, dur = 0.25, tilt = -24 }]
 
 [gesture.fly]              # one short, fast beat in `flight`, the wings swung forward and back over the shoulder in
 span = 0.16                # a few frames, the far wing a frame behind; the body stays still. Played with a count.

@@ -1,0 +1,69 @@
+size = [1280, 720]
+fps = 30
+end = 8
+
+[style]
+name = "default"
+
+# The built-in animals in motion. A crow perched on a post takes off, flies across and lands on another: a go to
+# `flight` with `take-off` played as it starts, `fly` played by count across, and a go back to `perch` with `land`
+# played as it comes down. Under it a horse walks in from the left, carried by a linear move at its walk's `stride`
+# every `span`, 48 px a second at 240 px drawn and so 60 at 300, which keeps each planted hoof still on the ground.
+
+# ---- the ground and the two posts
+
+[[shape]]
+kind = "rect"
+color = "steel"
+at = [640, 650]
+size = [1280, 140]
+
+[[shape]]
+kind = "rect"
+color = "graphite"
+at = [200, 450]
+size = [24, 260]
+
+[[shape]]
+kind = "rect"
+color = "graphite"
+at = [1080, 450]
+size = [24, 260]
+
+# ---- the crow: perched, then off, across and down
+
+[[shape]]
+prop = "crow"
+id = "crow"
+at = [200, 254]
+size = 160
+move = { at = 1.3, dur = 3.6, to = [1080, 254], arc = 140, ease = "linear" }
+play = [
+  { gesture = "blink", at = 0.4 },
+  { gesture = "take-off", at = 0.8 },
+  { gesture = "fly", at = 1.3, count = 6 },
+  { gesture = "land", at = 4.7 },
+  { gesture = "sing", at = 6.2 },
+]
+
+[[go]]
+use = "crow"
+to = "flight"
+at = 0.9
+dur = 0.4
+
+[[go]]
+use = "crow"
+to = "perch"
+at = 4.7
+dur = 0.5
+
+# ---- the horse: walking in under it, carried at its stride
+
+[[shape]]
+prop = "horse"
+id = "horse"
+at = [-160, 470]
+size = 300
+move = { at = 0, dur = 8, to = [320, 470], ease = "linear" }
+play = { gesture = "walk", at = 0, count = 8 }

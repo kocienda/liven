@@ -134,12 +134,18 @@ span = 1.6
 head = { at = 0, dur = 1.6, tilt = -22 }
 mouth = { at = 0.25, dur = 1.1, tilt = 26 }
 
-[gesture.walk]             # one stride toward the right, two steps: each leg goes back planted and comes forward
-span = 0.8                 # with its joint bent, the foot forward and up; the far leg runs half a stride behind
-leg-near = { at = 0, dur = 0.8, tilt = 16, wave = "swing" }
-shin-near = { at = 0.2, dur = 0.4, tilt = -34 }
-leg-far = { at = 0.4, dur = 0.8, tilt = 16, wave = "swing" }
-shin-far = { at = 0.6, dur = 0.4, tilt = -34 }
+# One stride toward the right, two steps: each leg sweeps back planted at an even pace, the shin turned back
+# against it so the foot stays flat, and comes forward with its joint bent, the foot forward and up; the far leg
+# runs half a stride behind, and the body sinks as the legs spread. The near thigh is 30 and sweeps 16° each way,
+# the far 28 and 17.2°, so both feet go back 16.5 a step: 33 of its own px a stride, 19.3 drawn at 240.
+[gesture.walk]
+span = 0.8
+stride = 19.3
+body = { at = 0, dur = 0.8, by = [0, 1.2], count = 2 }
+leg-near = [{ at = 0, dur = 0.8, tilt = 14.4, wave = "swing" }, { at = 0, dur = 0.8, tilt = -1.6, wave = "swing", count = 3 }]
+shin-near = [{ at = 0, dur = 0.8, tilt = -14.4, wave = "swing" }, { at = 0, dur = 0.8, tilt = 1.6, wave = "swing", count = 3 }, { at = 0.2, dur = 0.4, tilt = -34 }]
+leg-far = [{ at = 0.4, dur = 0.8, tilt = 15.48, wave = "swing" }, { at = 0.4, dur = 0.8, tilt = -1.72, wave = "swing", count = 3 }]
+shin-far = [{ at = 0.4, dur = 0.8, tilt = -15.48, wave = "swing" }, { at = 0.4, dur = 0.8, tilt = 1.72, wave = "swing", count = 3 }, { at = 0.6, dur = 0.4, tilt = -34 }]
 
 [gesture.fly]              # one hard, fast beat in `flight`: the wings swing up and down, the far wing a frame
 span = 0.36                # behind; the body rises a little on the downstroke

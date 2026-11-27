@@ -32,10 +32,18 @@ at = [0, 0]
 size = [400, 400]
 
 # ---- the rig: each leg turns at the hip, the head at the neck's top, the wing at its root. Each leg is a thigh
-# from its hip and a shin from the joint mid-leg, the standing leg's at (-8, 92) and the folded leg's, where it is
-# folded, at (40, 84); the standing leg's shin holds the foot and the folded leg's its hanging toe. `walk` steps
-# toward the right, the way it faces: the standing leg swings back planted and comes forward with its joint bent,
-# while the folded leg unfolds, sets its toe down mid-stride and folds again.
+# from its hip and a shin with the foot from the joint mid-leg, the standing leg's at (-8, 92) and the folded
+# leg's at (14, 92). Both are written hanging straight, the same length, and the folded leg's rest tilts fold it,
+# the thigh forward and the shin back across the standing leg.
+#
+# `walk` steps toward the right, the way it faces, each foot planted half the stride. The standing leg sweeps back
+# 12° each way at an even pace while its foot is planted, the shin turned back against it so the foot stays flat,
+# and comes forward with its joint bent: a swing with a third of its own at a ninth the size against it, so the
+# sweep runs nearly straight and the foot does not slide. Half a stride behind, the folded leg unfolds straight and
+# holds there through its stance, four bumps summed to a flat top, sweeps back as one straight leg, 120 long, by
+# 6.2° each way, so its foot goes back the same 26 as the standing one, and folds up again as it comes forward.
+# The body sinks 1.4 when the legs are spread. A stride carries the flamingo 51.6 of its own px forward, 4 × 62 ×
+# sin 12°, 32 at the 240 it is drawn at.
 #
 # `body` holds every other part, the neck among them, so a gesture lifts the whole bird. The beak is two halves:
 # the upper in `head`, the lower with its dark tip the part `mouth`, hinged at the gape, so `sing` opens it. A
@@ -63,13 +71,15 @@ in = "body"
 joint = [-8, 92]
 in = "leg-near"
 
-[group.leg-far]            # the folded one
+[group.leg-far]            # the folded one: written hanging straight, as the standing leg is, and folded by its tilt
 joint = [14, 30]
 in = "body"
+tilt = -25.7
 
-[group.shin-far]           # its joint, at the fold
-joint = [40, 84]
+[group.shin-far]           # its joint, at the fold, folded back by its tilt
+joint = [14, 92]
 in = "leg-far"
+tilt = 136
 
 [group.head]               # the top of the neck, under the head's cut
 joint = [56, -130]
@@ -104,8 +114,8 @@ wing = { tilt = 34 }
 wing-far = { tilt = 40 }
 leg-near = { tilt = 90 }
 shin-near = { tilt = 0 }
-leg-far = { tilt = 116 }
-shin-far = { tilt = -92 }
+leg-far = { tilt = 90 }
+shin-far = { tilt = 0 }
 wing-piece = { d = "M 30 200 C 80 160 200 168 248 184 C 248 204 220 226 150 230 C 100 232 60 222 30 200 Z" }
 wing-far-piece = { d = "M 26 196 C 76 156 196 164 244 180 C 244 200 216 222 146 226 C 96 228 56 218 26 196 Z" }
 
@@ -123,16 +133,26 @@ span = 0.9
 head = { at = 0, dur = 0.9, tilt = -10 }
 mouth = [{ at = 0.1, dur = 0.25, tilt = 20 }, { at = 0.5, dur = 0.25, tilt = 22 }]
 
-[gesture.walk]             # one stride toward the right: the standing leg goes back planted and comes forward
-span = 1.2                 # with its joint bent; the folded leg swings the other way, and unfolds, straight and
-leg-near = { at = 0, dur = 1.2, tilt = 12, wave = "swing" }        # a little longer, to set its toe down mid-stride
-shin-near = { at = 0.3, dur = 0.6, tilt = 34 }
+[gesture.walk]             # one stride toward the right: the standing leg sweeps back planted and comes forward with
+span = 1.2                 # its joint bent; the folded leg unfolds straight, sweeps back planted and folds again
+stride = 32
+body = { at = 0, dur = 1.2, by = [0, 1.4], count = 2 }
+leg-near = [{ at = 0, dur = 1.2, tilt = 10.8, wave = "swing" }, { at = 0, dur = 1.2, tilt = -1.2, wave = "swing", count = 3 }]
+shin-near = [{ at = 0, dur = 1.2, tilt = -10.8, wave = "swing" }, { at = 0, dur = 1.2, tilt = 1.2, wave = "swing", count = 3 }, { at = 0.3, dur = 0.6, tilt = 34 }]
 leg-far = [
-  { at = 0, dur = 1.2, tilt = 26 },
-  { at = 0, dur = 1.2, tilt = -12, wave = "swing" },
-  { at = 0, dur = 1.2, scale = 1.1 },
+  { at = 0, dur = 1.2, tilt = 30.38 },          # its rest tilt undone, held flat from a quarter to three quarters
+  { at = 0, dur = 0.4, tilt = 5.21 },
+  { at = 0.4, dur = 0.4, tilt = -5.21 },
+  { at = 0.8, dur = 0.4, tilt = 5.21 },
+  { at = 0, dur = 1.2, tilt = -5.55, wave = "swing" },   # the sweep, forward first
+  { at = 0, dur = 1.2, tilt = 0.62, wave = "swing", count = 3 },
 ]
-shin-far = { at = 0, dur = 1.2, tilt = -92 }
+shin-far = [
+  { at = 0, dur = 1.2, tilt = -160.75 },
+  { at = 0, dur = 0.4, tilt = -27.58 },
+  { at = 0.4, dur = 0.4, tilt = 27.58 },
+  { at = 0.8, dur = 0.4, tilt = -27.58 },
+]
 
 [gesture.fly]              # one slow, deep beat in `flight`: the wings swing up and down, the far wing a frame
 span = 0.7                 # behind; the body rises a little on the downstroke
@@ -202,14 +222,14 @@ like = "tube"
 in = "shin-far"
 stroke = "line"
 stroke_width = 13
-d = "M 240 284 L 204 300 L 210 314"
+d = "M 214 292 V 350 H 242"
 
 [[shape]]
 like = "tube"
 in = "leg-far"
 stroke = "line"
 stroke_width = 13
-d = "M 214 230 L 240 284"
+d = "M 214 230 V 292"
 
 [[shape]]
 like = "tube"
@@ -217,7 +237,7 @@ id = "thigh-far"
 in = "leg-far"
 stroke = "peony"
 stroke_width = 5
-d = "M 214 230 L 240 284"
+d = "M 214 230 V 292"
 
 [[shape]]
 like = "tube"
@@ -225,7 +245,7 @@ id = "shank-far"
 in = "shin-far"
 stroke = "peony"
 stroke_width = 5
-d = "M 240 284 L 204 300 L 210 314"
+d = "M 214 292 V 350 H 242"
 
 # ---- neck, body, head
 

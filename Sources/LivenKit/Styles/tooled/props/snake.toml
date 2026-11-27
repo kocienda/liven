@@ -1,0 +1,584 @@
+about = "a snake in the Tooled manner, in profile along the ground, facing right: a sun body banded in walnut, its head low at the front; rigged to slither, blink and nod"
+category = "animals"
+label = "snake"
+height = 412               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
+
+[params]
+
+# The snake in Tooled: drawn on the Default snake's lines at the duck's scale, lying along the ground with its head
+# low at the front. The body is a row of sun rounds, each cut in line, the widest behind the head and smaller to the
+# tip of the tail, laid so closely that their edges read as the scales of one tube; every fifth is walnut, so the
+# body is banded, its one accent. The head is a sun wedge, rounder at the back. The face is deadpan: a coal dot eye
+# and a coal forked tongue.
+#
+# The paths are written in the Default snake's 240 box, which `cut` draws at 400, so the two read on one set of
+# lines; the joints, the discs and every `by` are in the 400 box. `body` holds every other part and lies on the
+# ground. Each round is a part of its own, `segment-1` behind the head to `segment-20` at the tip of the tail, so a
+# wave can run down them one after another; the head turns at the back of the jaw, so `alert` raises it.
+#
+# `slither` runs humps down the body from head to tail: each round rises off the ground and settles again as a hump
+# passes it, the next round a little later than the one in front, so the body is nearly two humps long and a new
+# one begins behind the head every `span`. The head stays on the ground and the first rounds rise less, so the wave
+# starts at the neck. A hump travels back along the body as fast as a scene carrying the snake `stride` every `span`
+# moves it forward, so each hump stands still on the ground and the body slides through it. A slither carries the
+# snake 70 forward at 240 px.
+
+[template.cut]             # an outline or a part, written in the 240 box: `color` paints it
+kind = "path"
+box = [240, 240]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [400, 400]
+
+# ---- the parts: the body, its rounds from the tail forward, then the head
+
+[group.body]               # lies on the ground under the middle of the snake
+joint = [0, 156.7]
+
+[group.segment-20]
+joint = [-130, 156.7]
+in = "body"
+
+[group.segment-19]
+joint = [-120, 156.7]
+in = "body"
+
+[group.segment-18]
+joint = [-110, 156.7]
+in = "body"
+
+[group.segment-17]
+joint = [-100, 156.7]
+in = "body"
+
+[group.segment-16]
+joint = [-90, 156.7]
+in = "body"
+
+[group.segment-15]
+joint = [-80, 156.7]
+in = "body"
+
+[group.segment-14]
+joint = [-70, 156.7]
+in = "body"
+
+[group.segment-13]
+joint = [-60, 156.7]
+in = "body"
+
+[group.segment-12]
+joint = [-50, 156.7]
+in = "body"
+
+[group.segment-11]
+joint = [-40, 156.7]
+in = "body"
+
+[group.segment-10]
+joint = [-30, 156.7]
+in = "body"
+
+[group.segment-9]
+joint = [-20, 156.7]
+in = "body"
+
+[group.segment-8]
+joint = [-10, 156.7]
+in = "body"
+
+[group.segment-7]
+joint = [0, 156.7]
+in = "body"
+
+[group.segment-6]
+joint = [10, 156.7]
+in = "body"
+
+[group.segment-5]
+joint = [20, 156.7]
+in = "body"
+
+[group.segment-4]
+joint = [30, 156.7]
+in = "body"
+
+[group.segment-3]
+joint = [40, 156.7]
+in = "body"
+
+[group.segment-2]
+joint = [50, 156.7]
+in = "body"
+
+[group.segment-1]
+joint = [60, 156.7]
+in = "body"
+
+[group.head]               # the back of the jaw
+joint = [56.7, 150]
+in = "body"
+
+[group.eyes]
+joint = [100, 135]
+in = "head"
+
+# ---- poses and gestures
+
+[pose.alert]               # the head raised off the ground
+head = { tilt = -36 }
+
+[gesture.blink]
+eyes = { at = 0, dur = 0.16, fade = 1 }
+
+[gesture.nod]
+head = { at = 0, dur = 0.7, tilt = -6, wave = "swing", count = 2 }
+
+[gesture.slither]          # humps run down the body from head to tail, each round rising as one passes it and settling
+span = 1.2                 # again; the head stays down, and each hump stands still on the ground as the body slides
+stride = 70                # through it under an even carry
+segment-1 = { at = 0.1, dur = 1.2, by = [0, -5.556] }
+segment-2 = { at = 0.2, dur = 1.2, by = [0, -11.11] }
+segment-3 = { at = 0.3, dur = 1.2, by = [0, -16.67] }
+segment-4 = { at = 0.4, dur = 1.2, by = [0, -16.67] }
+segment-5 = { at = 0.5, dur = 1.2, by = [0, -16.67] }
+segment-6 = { at = 0.6, dur = 1.2, by = [0, -16.67] }
+segment-7 = { at = 0.7, dur = 1.2, by = [0, -16.67] }
+segment-8 = { at = 0.8, dur = 1.2, by = [0, -16.67] }
+segment-9 = { at = 0.9, dur = 1.2, by = [0, -16.67] }
+segment-10 = { at = 1, dur = 1.2, by = [0, -16.67] }
+segment-11 = { at = 1.1, dur = 1.2, by = [0, -16.67] }
+segment-12 = { at = 2.22e-16, dur = 1.2, by = [0, -16.67] }
+segment-13 = { at = 0.1, dur = 1.2, by = [0, -16.67] }
+segment-14 = { at = 0.2, dur = 1.2, by = [0, -16.67] }
+segment-15 = { at = 0.3, dur = 1.2, by = [0, -16.67] }
+segment-16 = { at = 0.4, dur = 1.2, by = [0, -16.67] }
+segment-17 = { at = 0.5, dur = 1.2, by = [0, -16.67] }
+segment-18 = { at = 0.6, dur = 1.2, by = [0, -16.67] }
+segment-19 = { at = 0.7, dur = 1.2, by = [0, -16.67] }
+segment-20 = { at = 0.8, dur = 1.2, by = [0, -16.67] }
+
+# ---- the body: its rounds from the tail forward, each cut in line, and then each painted again over them all, so
+# the line shows only round the whole tube
+
+[[shape]]
+id = "segment-20-under"
+in = "segment-20"
+kind = "disc"
+color = "line"
+at = [-130, 150]
+size = 25.4
+
+[[shape]]
+id = "segment-19-under"
+in = "segment-19"
+kind = "disc"
+color = "line"
+at = [-120, 149.3]
+size = 26.8
+
+[[shape]]
+id = "segment-18-under"
+in = "segment-18"
+kind = "disc"
+color = "line"
+at = [-110, 148.6]
+size = 28.2
+
+[[shape]]
+id = "segment-17-under"
+in = "segment-17"
+kind = "disc"
+color = "line"
+at = [-100, 147.9]
+size = 29.6
+
+[[shape]]
+id = "segment-16-under"
+in = "segment-16"
+kind = "disc"
+color = "line"
+at = [-90, 147.2]
+size = 31
+
+[[shape]]
+id = "segment-15-under"
+in = "segment-15"
+kind = "disc"
+color = "line"
+at = [-80, 146.5]
+size = 32.4
+
+[[shape]]
+id = "segment-14-under"
+in = "segment-14"
+kind = "disc"
+color = "line"
+at = [-70, 145.8]
+size = 33.8
+
+[[shape]]
+id = "segment-13-under"
+in = "segment-13"
+kind = "disc"
+color = "line"
+at = [-60, 145.1]
+size = 35.2
+
+[[shape]]
+id = "segment-12-under"
+in = "segment-12"
+kind = "disc"
+color = "line"
+at = [-50, 144.4]
+size = 36.6
+
+[[shape]]
+id = "segment-11-under"
+in = "segment-11"
+kind = "disc"
+color = "line"
+at = [-40, 143.7]
+size = 38
+
+[[shape]]
+id = "segment-10-under"
+in = "segment-10"
+kind = "disc"
+color = "line"
+at = [-30, 143]
+size = 39.4
+
+[[shape]]
+id = "segment-9-under"
+in = "segment-9"
+kind = "disc"
+color = "line"
+at = [-20, 142.3]
+size = 40.8
+
+[[shape]]
+id = "segment-8-under"
+in = "segment-8"
+kind = "disc"
+color = "line"
+at = [-10, 141.6]
+size = 42.2
+
+[[shape]]
+id = "segment-7-under"
+in = "segment-7"
+kind = "disc"
+color = "line"
+at = [0, 140.9]
+size = 43.6
+
+[[shape]]
+id = "segment-6-under"
+in = "segment-6"
+kind = "disc"
+color = "line"
+at = [10, 140.2]
+size = 45
+
+[[shape]]
+id = "segment-5-under"
+in = "segment-5"
+kind = "disc"
+color = "line"
+at = [20, 139.5]
+size = 46.4
+
+[[shape]]
+id = "segment-4-under"
+in = "segment-4"
+kind = "disc"
+color = "line"
+at = [30, 138.8]
+size = 47.8
+
+[[shape]]
+id = "segment-3-under"
+in = "segment-3"
+kind = "disc"
+color = "line"
+at = [40, 138.1]
+size = 49.2
+
+[[shape]]
+id = "segment-2-under"
+in = "segment-2"
+kind = "disc"
+color = "line"
+at = [50, 137.4]
+size = 50.6
+
+[[shape]]
+id = "segment-1-under"
+in = "segment-1"
+kind = "disc"
+color = "line"
+at = [60, 136.7]
+size = 52
+
+[[shape]]
+id = "segment-20-piece"
+in = "segment-20"
+kind = "disc"
+color = "walnut"
+at = [-130, 150]
+size = 13.4
+
+[[shape]]
+id = "segment-19-piece"
+in = "segment-19"
+kind = "disc"
+color = "sun"
+at = [-120, 149.3]
+size = 14.8
+
+[[shape]]
+id = "segment-18-piece"
+in = "segment-18"
+kind = "disc"
+color = "sun"
+at = [-110, 148.6]
+size = 16.2
+
+[[shape]]
+id = "segment-17-piece"
+in = "segment-17"
+kind = "disc"
+color = "sun"
+at = [-100, 147.9]
+size = 17.6
+
+[[shape]]
+id = "segment-16-piece"
+in = "segment-16"
+kind = "disc"
+color = "sun"
+at = [-90, 147.2]
+size = 19
+
+[[shape]]
+id = "segment-15-piece"
+in = "segment-15"
+kind = "disc"
+color = "walnut"
+at = [-80, 146.5]
+size = 20.4
+
+[[shape]]
+id = "segment-14-piece"
+in = "segment-14"
+kind = "disc"
+color = "sun"
+at = [-70, 145.8]
+size = 21.8
+
+[[shape]]
+id = "segment-13-piece"
+in = "segment-13"
+kind = "disc"
+color = "sun"
+at = [-60, 145.1]
+size = 23.2
+
+[[shape]]
+id = "segment-12-piece"
+in = "segment-12"
+kind = "disc"
+color = "sun"
+at = [-50, 144.4]
+size = 24.6
+
+[[shape]]
+id = "segment-11-piece"
+in = "segment-11"
+kind = "disc"
+color = "sun"
+at = [-40, 143.7]
+size = 26
+
+[[shape]]
+id = "segment-10-piece"
+in = "segment-10"
+kind = "disc"
+color = "walnut"
+at = [-30, 143]
+size = 27.4
+
+[[shape]]
+id = "segment-9-piece"
+in = "segment-9"
+kind = "disc"
+color = "sun"
+at = [-20, 142.3]
+size = 28.8
+
+[[shape]]
+id = "segment-8-piece"
+in = "segment-8"
+kind = "disc"
+color = "sun"
+at = [-10, 141.6]
+size = 30.2
+
+[[shape]]
+id = "segment-7-piece"
+in = "segment-7"
+kind = "disc"
+color = "sun"
+at = [0, 140.9]
+size = 31.6
+
+[[shape]]
+id = "segment-6-piece"
+in = "segment-6"
+kind = "disc"
+color = "sun"
+at = [10, 140.2]
+size = 33
+
+[[shape]]
+id = "segment-5-piece"
+in = "segment-5"
+kind = "disc"
+color = "walnut"
+at = [20, 139.5]
+size = 34.4
+
+[[shape]]
+id = "segment-4-piece"
+in = "segment-4"
+kind = "disc"
+color = "sun"
+at = [30, 138.8]
+size = 35.8
+
+[[shape]]
+id = "segment-3-piece"
+in = "segment-3"
+kind = "disc"
+color = "sun"
+at = [40, 138.1]
+size = 37.2
+
+[[shape]]
+id = "segment-2-piece"
+in = "segment-2"
+kind = "disc"
+color = "sun"
+at = [50, 137.4]
+size = 38.6
+
+[[shape]]
+id = "segment-1-piece"
+in = "segment-1"
+kind = "disc"
+color = "sun"
+at = [60, 136.7]
+size = 40
+
+# ---- the head: the tongue, the wedge and the eye
+
+[[shape]]
+id = "tongue"
+in = "head"
+like = "cut"
+d = "M 191 208 H 203 L 209 204 L 206 208.5 L 209 213 L 203 210 H 191 Z"
+color = "coal"
+stroke_width = 3
+
+[[shape]]
+id = "head-piece"
+in = "head"
+like = "cut"
+d = "M 150 214 C 148 203 156 195 168 193 C 180 191 190 196 193 203 C 195 209 191 214 185 214 Z"
+color = "sun"
+edge = true
+
+[[shape]]
+id = "eye"
+in = "eyes"
+kind = "disc"
+color = "coal"
+at = [100, 135]
+size = 11
+
+# ---- the smaller forms: the body in a few rounds, a hump, and the head; the mark the same, fuller
+
+[form.small]               # for a use under 80 px
+height = 66.8
+under = 80
+
+[[form.small.shape]]
+kind = "disc"
+color = "sun"
+stroke = "line"
+stroke_width = "line"
+edge = true
+at = [-13.9, 20.6]
+size = 11.1
+
+[[form.small.shape]]
+kind = "disc"
+color = "sun"
+stroke = "line"
+stroke_width = "line"
+at = [0, 20.6]
+size = 11.1
+
+[[form.small.shape]]
+kind = "rect"
+color = "sun"
+stroke = "line"
+stroke_width = "line"
+edge = true
+radius = 3.34
+at = [-8.35, 22.8]
+size = [36.2, 6.68]
+
+[[form.small.shape]]
+kind = "rect"
+color = "sun"
+stroke = "line"
+stroke_width = "line"
+edge = true
+radius = 3.9
+tilt = -10
+at = [15.6, 21.7]
+size = [14.5, 8.35]
+
+[[form.small.shape]]
+kind = "disc"
+color = "coal"
+at = [17.8, 20.6]
+size = 2.78
+
+[form.mark]                # for a use under 32 px
+height = 33.4
+under = 32
+
+[[form.mark.shape]]
+kind = "rect"
+color = "sun"
+stroke = "line"
+stroke_width = "line"
+edge = true
+radius = 3.06
+at = [-1.95, 10]
+size = [23.6, 6.12]
+
+[[form.mark.shape]]
+kind = "disc"
+color = "sun"
+stroke = "line"
+stroke_width = "line"
+edge = true
+at = [-4.73, 8.34]
+size = 8.9

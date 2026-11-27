@@ -843,6 +843,35 @@ final class PropRigTests: XCTestCase {
         XCTAssertTrue(said.contains("makes more than 10,000 accents"), said)
     }
 
+    func testAGestureStatesItsStrideAndMovesNothingByIt() throws {
+        let strode = kid.replacingOccurrences(of: "[gesture.swing]\nspan = 0.6\n", with: "[gesture.swing]\nspan = 0.6\nstride = 48\n")
+        XCTAssertNotEqual(strode, kid)
+        XCTAssertEqual(try PropFile(name: "kid", text: strode).rigLine, "rig: parts arm, head; poses wave; gestures nod, swing (stride 48)")
+        XCTAssertEqual(try PropFile(name: "kid", text: kid).rigLine, "rig: parts arm, head; poses wave; gestures nod, swing")
+        let play = kidUse("{ gesture = \"swing\", at = 1, count = 2 }")
+        let a = try scene(play, props: ["kid": strode]), b = try scene(play, props: ["kid": kid])
+        XCTAssertEqual(try bytes(a, at: 1.3), try bytes(b, at: 1.3), "a stride is said, never applied")
+        let arm = try XCTUnwrap(a.groups.first { $0.name == "kid-a/arm" })
+        XCTAssertEqual(arm.accents.map(\.at), [1.0, 1.6])
+        // A stride from a param is checked once filled.
+        let param = kid.replacingOccurrences(of: "[gesture.swing]\nspan = 0.6\n", with: "[gesture.swing]\nspan = 0.6\nstride = \"$step\"\n") + "\n\n[params]\nstep = 30\n"
+        XCTAssertNoThrow(try scene(play, props: ["kid": param]))
+    }
+
+    func testStrideRefusals() {
+        let unplayed = kidUse("{ gesture = \"nod\", at = 1 }")
+        for bad in ["0", "-12", "\"far\"", "[1, 2]"] {
+            let prop = kid.replacingOccurrences(of: "[gesture.swing]\nspan = 0.6\n", with: "[gesture.swing]\nspan = 0.6\nstride = \(bad)\n")
+            let said = refusal(["kid": prop], use: unplayed)
+            XCTAssertTrue(said.contains("`prop kid:.gesture.swing.stride` is the px one play of the gesture carries the member the way it faces, drawn 240 px tall, a number above 0"), "\(bad): \(said)")
+        }
+        let param = kid.replacingOccurrences(of: "[gesture.swing]\nspan = 0.6\n", with: "[gesture.swing]\nspan = 0.6\nstride = \"$step\"\n") + "\n\n[params]\nstep = 0\n"
+        let said = refusal(["kid": param], use: kidUse("{ gesture = \"swing\", at = 1 }"))
+        XCTAssertTrue(said.contains("stride` is the px one play of the gesture carries the member"), said)
+        let part = kid + "\n[group.stride]\njoint = [0, 0]\n"
+        XCTAssertTrue(refusal(["kid": part], use: unplayed).contains("`stride` is already a name in the prop `kid`"))
+    }
+
     func testAPlayAskedOfASmallerFormIsNoted() throws {
         let s = try scene(kidUse("{ gesture = \"nod\", at = 1 }", size: "size = 48\n"), props: ["kid": kid])
         XCTAssertEqual(s.rigNotes, ["`shape[0].play`: `kid-a` is drawn in its `small` form, so its play of `nod` moves nothing"])
@@ -996,5 +1025,33 @@ extension PropRigTests {
         XCTAssertTrue(lines.contains { $0.hasPrefix("  group kid-b/leg-left") && $0.contains("accents 4.00, accents 4.80, accents 5.60, accents 6.40") })
         XCTAssertTrue(lines.contains { $0.hasPrefix("  group folder/inside (slot inside of rig-folder") })
         XCTAssertTrue(s.rigNotes.isEmpty)
+    }
+
+    /// `Examples/animals.liven`: a crow that takes off from its post, flies across and lands, and a horse that walks
+    /// in under it, carried at its walk's stride so its planted hooves do not slide.
+    func testTheAnimalsExample() throws {
+        let url = package.appendingPathComponent("Examples/animals.liven")
+        let s = try XCTUnwrap(try loadDrawing(scene: url) as? Scene)
+        let lines = s.summary
+        XCTAssertTrue(lines.contains { $0.hasPrefix("  group crow/body (part body of crow, in crow)") && $0.contains("goes to flight 0.90") && $0.contains("goes to perch 4.70") }, lines.joined(separator: "\n"))
+        XCTAssertTrue(lines.contains { $0.hasPrefix("  group crow/wing (part wing of crow") && $0.contains("accents 1.30, accents 1.90") })
+        XCTAssertTrue(s.rigNotes.isEmpty)
+
+        // The horse's move carries it the walk's stride, scaled to its drawn height, every span.
+        let horse = try PropFile(contentsOf: BuiltInProps.file(named: "horse"))
+        let stride = try XCTUnwrap(horse.strides["walk"])
+        let walk = try XCTUnwrap((try SceneFile(contentsOf: BuiltInProps.file(named: "horse")).values["gesture"] as? [String: Any])?["walk"] as? [String: Any])
+        let span = try XCTUnwrap((walk["span"] as? NSNumber)?.doubleValue)
+        let scene = try SceneFile(contentsOf: url)
+        let use = try XCTUnwrap((scene.values["shape"] as? [[String: Any]])?.first { ($0["id"] as? String) == "horse" })
+        let size = try XCTUnwrap((use["size"] as? NSNumber)?.doubleValue)
+        let from = try XCTUnwrap(use["at"] as? [Any]).compactMap { ($0 as? NSNumber)?.doubleValue }
+        let move = try XCTUnwrap(use["move"] as? [String: Any])
+        let to = try XCTUnwrap(move["to"] as? [Any]).compactMap { ($0 as? NSNumber)?.doubleValue }
+        let dur = try XCTUnwrap((move["dur"] as? NSNumber)?.doubleValue)
+        XCTAssertEqual(move["ease"] as? String, "linear")
+        XCTAssertEqual((to[0] - from[0]) / dur * span, stride * size / 240, accuracy: 1e-9, "carried at the walk's stride every span")
+        let play = try XCTUnwrap(use["play"] as? [String: Any])
+        XCTAssertEqual((play["count"] as? NSNumber)?.doubleValue ?? 1, dur / span, accuracy: 1e-9, "the walk plays the whole way across")
     }
 }

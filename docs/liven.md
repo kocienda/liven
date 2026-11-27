@@ -409,12 +409,12 @@ over a carried one.
 **Its cast.** A sprite's cast member is looked for in `props/` beside the scene,
 then in the `props/` of the folder the scene's style comes from, then in
 the cast the engine falls back to: `default`'s, then `tooled`'s, the first
-that has the name. Both carry the same 36 built-in members, so a scene in a
+that has the name. Both carry the same 44 built-in members, so a scene in a
 style with no cast of its own draws Default's, and a scene in `tooled`
 draws Tooled's from its own folder; a style folder's own member
 of a name is drawn in its place, and switching the scene's style switches
-the cast it draws from. `neomod/` has a cast of its own, thirty-nine members:
-all 36 names, rigged as the 36 are, and three of its own (`chat`, `gear`,
+the cast it draws from. `neomod/` has a cast of its own, forty-seven members:
+all 44 names, rigged as the 44 are, and three of its own (`chat`, `gear`,
 `rocket`), which a scene in `neomod` draws in place of the chain's of those
 names; it is not in the chain, so no other style draws them, and a scene in
 `neomod` draws none of the built-in names from the chain. The External Cast is not read by the engine: a member of
@@ -1415,6 +1415,20 @@ name; `at`, the time it starts, in seconds or a marker as an act's time is; and
 after the last. A gesture's `span` is its own where it says one, else the
 latest end among its accents.
 
+A gait states its stride. A gesture that carries the member along, a walk, a
+hop, a swim, says `stride` beside `span`: the distance in px that one play
+carries it the way it faces, drawn 240 px tall, whatever the cast member's own
+`height`, so every manner's drawing of a name states its stride in the same
+px. Each drawing works its stride out from its own legs, so the numbers differ
+from manner to manner (the dog's walk is 48 in `default`, 34 in `tooled` and
+46 in `neomod`), and a scene that changes its style carries the sprite by the
+new one's.
+Nothing moves by it; it is said so the scene's writer carries the sprite
+`stride` × its drawn height ÷ 240 every `span` seconds, and a planted foot
+stays where it was put rather than sliding. A gesture played in place with no
+travel, a nod or a hover, states none. A `stride` that is not a number above 0
+is refused, and one given by a param is checked once it is filled.
+
 ```toml
 # props/kid.toml
 [gesture.nod]
@@ -1426,6 +1440,7 @@ hand = { at = 0, dur = 0.6, tilt = 20, wave = "swing" }
 
 [gesture.walk]
 span = 0.8                    # one stride, two steps
+stride = 64                   # one play carries the kid 64 px forward
 leg-left = { at = 0, dur = 0.8, tilt = 16, wave = "swing" }     # back planted, then forward
 foot-left = { at = 0, dur = 0.8, tilt = -16, wave = "swing" }   # the foot kept level
 shin-left = { at = 0.2, dur = 0.4, tilt = 40 }                  # the knee bends as the leg comes forward
@@ -1485,7 +1500,7 @@ drawn as neither, one at each age (`kid`, `adult`, `relative`, the aunt's
 and uncle's age, `elder` and `neighbor`), each wearing
 one color through its clothes' param and taking its skin through a `skin`
 param, animals (`rooster`, `dog`, `cat`,
-`flamingo`, and the birds `crow`, `owl`, `hummingbird` and `duck`), tech (`laptop`, `code`, `robot`, `chip`) and glyphs (`arrow`,
+`flamingo`, the birds `crow`, `owl`, `hummingbird` and `duck`, the fish `clownfish`, the `wallaby`, the `rabbit`, the `horse`, the `frog`, the `turtle`, the `snake` and the `butterfly`), tech (`laptop`, `code`, `robot`, `chip`) and glyphs (`arrow`,
 `check`, `cross`, `heart`, `face`, each taking its paint through a `paint`
 param). A scene uses one as it uses any cast member, `prop = "clock"`, with no
 file beside it; `liven check clock`, `still` and `render` draw one standing
@@ -1721,7 +1736,7 @@ when it has `[params]` or stands in a folder named `props`.
 **Rigging a member.** A member is rigged in its file once, and every sprite
 of it is moved by name: its parts (`[group.<name>]`, each at its `joint`), its
 poses, its gestures and its slots, the four sections above. `liven check` on a
-cast member's file prints its rig on one line after its summary, as `rig: parts flap;
+cast member's file prints its rig on one line after its summary, a gait with its stride, as `rig: parts flap;
 poses open; gestures take; slots inside (200 × 140)`, so a scene's writer reads
 what a member offers without opening it. The names are standard by the kind of
 thing a member is, so a scene written for one person works for another, and for
@@ -1733,7 +1748,7 @@ the same member drawn in another manner:
 | Device | `base`, `keys`, `lid`, `case`, `back` | slot `screen` | `rest` (open), `closed` | `type` |
 | Container | `back`, `tab`, `flap` | slot `inside`, between the back and the flap | `rest` (shut), `open` | `take` |
 | Sign | `board`, `mark`, `stand` | slot `face`, on the board | `rest`, `lit` | `pulse`, `shake` |
-| Animal | `body` (holding every other part), `head`, `eyes`, `lids`, `mouth` (a bird's lower beak), `ears`, `tail`, `wing` (the near wing), `wing-far`, `leg-near`, `leg-far` (two legs in profile), `leg-front-near`, `leg-front-far`, `leg-back-near`, `leg-back-far` (four), and a `shin-` for each leg (`shin-near`, `shin-front-near`) | — | `rest`, `alert` (head up, tail up); a bird's `perch` (its `rest`) and `flight` | `blink`, `nod`, `wag` (the tail), `flap` (the wing), `walk`; a bird's `fly`, `take-off`, `land` and `sing` |
+| Animal | `body` (holding every other part), `head`, `eyes`, `lids`, `mouth` (a bird's lower beak), `ears`, `tail`, `wing` (the near wing), `wing-far`, `leg-near`, `leg-far` (two legs in profile), `leg-front-near`, `leg-front-far`, `leg-back-near`, `leg-back-far` (four), and a `shin-` for each leg (`shin-near`, `shin-front-near`) | — | `rest`, `alert` (head up, tail up); a bird's `perch` (its `rest`) and `flight`; a butterfly's `closed` | `blink`, `nod`, `wag` (the tail), `flap` (the wing), and its gait: `walk`, `gallop`, `hop`, `leap`, `swim` or `slither`; a bird's `fly`, `take-off`, `land` and `sing` |
 
 A limb bends wherever a real one does, each part inside the one above it. A
 person's arm is `arm-left` at the shoulder, `forearm-left` at the elbow and
@@ -1742,7 +1757,33 @@ knee and `foot-left` at the ankle, which holds the shoe. An animal's leg is
 its `leg-` at the hip and its `shin-` at the joint mid-leg, which holds the
 paw or the toes. `walk` is one stride: each leg goes back planted, its foot
 kept level, and comes forward with its knee bent, the other leg half a stride
-behind. A person steps toward the right and an animal the way it faces.
+behind. A person steps toward the right and an animal the way it faces. An
+animal's walk sweeps a planted leg back at an even pace, its shin turned back
+against it so the foot stays flat, lowers its `body` a little as the legs
+spread so the foot stays on the ground, and states its `stride`.
+
+An animal moves by its own gait, and each one that carries it states its
+`stride`, worked out from the limb that makes it, so a scene that carries the
+sprite `stride` every `span` keeps its planted feet still. Four legs step in
+their real order: the dog's, the cat's and the turtle's in diagonal pairs, the
+horse's walk four beats a quarter apart. A foot that is down for more or less
+than half the stride, as in the horse's `gallop`, takes a leg tilt that is a
+triangle, rising evenly while the foot is down and falling back quicker while
+it swings, written as `swing` accents with counts 1 to 6 whose sizes are its
+harmonics; its `stride` is twice the leg's reach over the share of the stride
+its foot is down. A gait uneven by nature, the wallaby's and the rabbit's
+`hop` and the frog's `leap`, gathers, pushes and lands, and gives `body` a
+horizontal `by` against the even carry, so the feet stand still while they
+are down and are thrown forward in the air. A `swim` runs a wave down the body
+to the tail with the fins working, or paddles its feet under it, a stroke
+carrying the body as far as a foot pushes back. The snake's `slither` runs
+humps down its rounds, each a part of its own, `segment-1` behind the head to
+`segment-20` at the tail, its `stride` the speed the humps travel back so each
+stands still on the ground. The butterfly is no bird: `fly` beats its wings,
+`wing` and `wing-far`, through edge-on by a two-number `scale`, the body rising
+with each downstroke, and `closed` presses them together over its back; it has
+no `take-off` or `land`. A play of a gait is one cycle, so a scene plays it
+with `count` while a move carries the sprite, as `Examples/animals.liven` does.
 
 A bird flies, perches and sings. `body` holds every other part, so a gesture
 lifts the whole bird. It has two wings, `wing` the near one and `wing-far`
@@ -1830,8 +1871,16 @@ names beside `rest`. Every member's `label` is its file's name.
 | `face` | Person | `head`, `eyes` | — | — | `blink`, `nod` | `paint` |
 | `flamingo` | Animal | `body`, `head`, `eyes`, `mouth`, `wing`, `wing-far`, `leg-near`, `shin-near`, `leg-far`, `shin-far` | — | `alert`, `perch`, `flight` | `blink`, `nod`, `flap`, `walk`, `fly`, `take-off`, `land`, `sing` | — |
 | `rooster` | Animal | `body`, `head`, `eyes`, `mouth`, `tail`, `wing`, `wing-far`, `leg-near`, `shin-near`, `leg-far`, `shin-far` | — | `alert`, `perch`, `flight` | `blink`, `nod`, `flap`, `walk`, `fly`, `take-off`, `land`, `sing` | — |
-| `dog` | Animal | `head`, `eyes`, `ears`, `tail`, `leg-front-near`, `shin-front-near`, `leg-front-far`, `shin-front-far`, `leg-back-near`, `shin-back-near`, `leg-back-far`, `shin-back-far` | — | `alert` | `blink`, `nod`, `wag`, `walk` | — |
-| `cat` | Animal | `head`, `eyes`, `tail` | — | `alert` | `blink`, `nod`, `wag` | — |
+| `dog` | Animal | `body`, `head`, `eyes`, `ears`, `tail`, `leg-front-near`, `shin-front-near`, `leg-front-far`, `shin-front-far`, `leg-back-near`, `shin-back-near`, `leg-back-far`, `shin-back-far` | — | `alert` | `blink`, `nod`, `wag`, `walk` | — |
+| `cat` | Animal | `body`, `head`, `eyes`, `tail`, `leg-front-near`, `shin-front-near`, `leg-front-far`, `shin-front-far`, `leg-back-near`, `shin-back-near`, `leg-back-far`, `shin-back-far` | — | `alert` | `blink`, `nod`, `wag`, `walk` | — |
+| `clownfish` | Animal | `body`, `eyes`, `tail`, `fin` | — | `alert` | `blink`, `nod`, `swim` | — |
+| `wallaby` | Animal | `body`, `head`, `eyes`, `ears`, `tail`, `leg-near`, `shin-near`, `leg-far`, `shin-far` | — | `alert` | `blink`, `nod`, `hop` | — |
+| `rabbit` | Animal | `body`, `head`, `eyes`, `ears`, `tail`, `leg-near`, `shin-near`, `leg-far`, `shin-far`, `leg-front-near`, `leg-front-far` | — | `alert` | `blink`, `nod`, `hop` | — |
+| `horse` | Animal | `body`, `head`, `eyes`, `ears`, `tail`, `leg-front-near`, `shin-front-near`, `leg-front-far`, `shin-front-far`, `leg-back-near`, `shin-back-near`, `leg-back-far`, `shin-back-far` | — | `alert` | `blink`, `nod`, `walk`, `gallop` | — |
+| `frog` | Animal | `body`, `eyes`, `leg-near`, `shin-near`, `leg-far`, `shin-far`, `leg-front-near`, `leg-front-far` | — | `alert` | `blink`, `nod`, `leap` | — |
+| `turtle` | Animal | `body`, `head`, `eyes`, `tail`, `leg-front-near`, `leg-front-far`, `leg-back-near`, `leg-back-far` | — | `alert` | `blink`, `nod`, `walk` | — |
+| `snake` | Animal | `body`, `head`, `eyes`, *`segment-1`* to *`segment-20`*, head to tail | — | `alert` | `blink`, `nod`, `slither` | — |
+| `butterfly` | Animal | `body`, `head`, `eyes`, `wing`, `wing-far` | — | `closed` (the wings pressed together over its back) | `blink`, `nod`, `fly` | — |
 | `crow` | Animal | `body`, `head`, `eyes`, `mouth`, `tail`, `wing`, `wing-far`, `leg-near`, `shin-near`, `leg-far`, `shin-far` | — | `alert`, `perch`, `flight` | `blink`, `nod`, `flap`, `walk`, `fly`, `take-off`, `land`, `sing` | — |
 | `owl` | Animal | `body`, `head`, `eyes`, `mouth`, `tail`, `wing`, `wing-far`, `leg-near`, `shin-near`, `leg-far`, `shin-far` | — | `alert`, `perch`, `flight` | `blink`, `nod`, `flap`, `walk`, `fly`, `take-off`, `land`, `sing` | — |
 | `hummingbird` | Animal | `body`, `head`, `eyes`, `mouth`, `tail`, `wing`, `wing-far`, `leg-near`, `shin-near`, `leg-far`, `shin-far` | — | `alert`, `perch`, `flight` | `blink`, `nod`, `flap`, `walk`, `fly`, `take-off`, `land`, `sing` | — |

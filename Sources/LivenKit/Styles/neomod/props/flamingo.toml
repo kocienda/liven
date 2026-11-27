@@ -1,8 +1,9 @@
 # The flamingo in Neomod: a flamingo cut in enamel, in profile facing right, all in pink,
 # which a flamingo is. The wing over the back, the belly under it, told apart by the wing's hard shadow rather than
 # by a gap; an S of neck; a round head with a cream beak bent down and tipped in black; one leg standing and the
-# other folded at the knee, each leg a thigh and a shin, so `walk` plants the folded leg and folds it again. Its
-# lit part is its eye: an amber lamp in a black ring, under a short black brow.
+# other folded at the knee, each leg a thigh and a shin written hanging straight, the same length, so `walk`
+# plants the folded leg straight and folds it again. Its lit part is its eye: an amber lamp in a black ring, under
+# a short black brow.
 #
 # Every number is in the prop's own 240 × 240 box centered on the origin, the same joints as the Default
 # flamingo's, and the same rig: `body` holds every other part; the beak is two halves, the lower with its black
@@ -128,12 +129,32 @@ span = 0.9
 head = { at = 0, dur = 0.9, tilt = -10 }
 mouth = [{ at = 0.1, dur = 0.25, tilt = 20 }, { at = 0.5, dur = 0.25, tilt = 22 }]
 
-[gesture.walk]             # one stride the way it faces: the standing leg goes back planted and comes forward
-span = 1.2                 # with its knee bent, while the folded leg unfolds, plants and folds again
-leg-near = { at = 0, dur = 1.2, tilt = 12, wave = "swing" }
-shin-near = { at = 0.3, dur = 0.6, tilt = 40 }
-leg-far = { at = 0, dur = 1.2, tilt = -12, wave = "swing" }
-shin-far = { at = 0.3, dur = 0.6, tilt = 100 }
+# One stride the way it faces, each foot planted half of it. The standing leg sweeps back 12° each way at an even
+# pace while its foot is planted, the shank turned back against it so the foot stays flat, and comes forward with
+# its knee bent. Half a stride behind, the folded leg unfolds straight and holds there through its stance, four
+# bumps summed to a flat top, sweeps back as one straight leg, 86 long, by 5.8° each way, so its foot goes back
+# the same 17.5 as the standing one, and folds up again as it comes forward. The body sinks 0.9 when the legs are
+# spread. A stride carries the flamingo 35 forward, 4 × 42 × sin 12°.
+[gesture.walk]
+span = 1.2
+stride = 35
+body = { at = 0, dur = 1.2, by = [0, 0.9], count = 2 }
+leg-near = [{ at = 0, dur = 1.2, tilt = 10.8, wave = "swing" }, { at = 0, dur = 1.2, tilt = -1.2, wave = "swing", count = 3 }]
+shin-near = [{ at = 0, dur = 1.2, tilt = -10.8, wave = "swing" }, { at = 0, dur = 1.2, tilt = 1.2, wave = "swing", count = 3 }, { at = 0.3, dur = 0.6, tilt = 40 }]
+leg-far = [
+  { at = 0, dur = 1.2, tilt = 35.46 },          # its rest tilt undone, held flat from a quarter to three quarters
+  { at = 0, dur = 0.4, tilt = 6.08 },
+  { at = 0.4, dur = 0.4, tilt = -6.08 },
+  { at = 0.8, dur = 0.4, tilt = 6.08 },
+  { at = 0, dur = 1.2, tilt = -5.25, wave = "swing" },   # the sweep, forward first
+  { at = 0, dur = 1.2, tilt = 0.58, wave = "swing", count = 3 },
+]
+shin-far = [
+  { at = 0, dur = 1.2, tilt = 139.48 },
+  { at = 0, dur = 0.4, tilt = 23.93 },
+  { at = 0.4, dur = 0.4, tilt = -23.93 },
+  { at = 0.8, dur = 0.4, tilt = 23.93 },
+]
 
 [gesture.fly]              # one slow, deep beat in `flight`: the wings swing up and down, the far wing a frame
 span = 0.7                 # behind; the body rises a little on the downstroke
@@ -179,7 +200,7 @@ color = "pink"
 id = "shin-far-piece"
 in = "shin-far"
 like = "part"
-d = "M 125 180 C 125 176 131 176 131 180 V 205 H 139 V 210 H 119 V 205 H 125 Z"
+d = "M 125 180 C 125 176 131 176 131 180 V 224 H 144 V 230 H 118 V 224 H 125 Z"
 radius = 2
 color = "pink"
 
