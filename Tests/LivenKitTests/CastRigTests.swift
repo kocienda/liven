@@ -169,6 +169,32 @@ final class CastRigTests: XCTestCase {
         // The trash is a tall tapered ribbed can, the `back`, under a lid with a handle, the `flap`, hinged at one end
         // of the rim, which tips up at `open` to show the slot `inside`.
         Row(name: "trash", kind: "Container", parts: ["back", "flap"], slots: ["inside"], poses: ["open"], gestures: ["shake", "take"], params: [], ownWords: []),
+        // The braces are an opening and a closing curly brace facing each other across open space, `left` and
+        // `right`, both in the `mark`, each jointed at its middle point; `spread` moves them apart and back.
+        Row(name: "braces", kind: "Sign", parts: ["mark", "left", "right"], slots: [], poses: [], gestures: ["pulse", "shake", "spread"], params: [], ownWords: ["left", "right"]),
+        // The branch is a straight trunk with a node at each end, the `mark`, and one line that leaves it low down and
+        // rises to a third node, the `fork`, jointed where it leaves; `grow` draws the fork in to the trunk and out.
+        Row(name: "branch", kind: "Sign", parts: ["mark", "fork"], slots: [], poses: [], gestures: ["pulse", "shake", "grow"], params: [], ownWords: ["fork"]),
+        // The bug is a beetle seen from above, its round shell split down its back, a head, six thin legs, all in the
+        // `mark`, and two `feelers` jointed where they leave the head; `twitch` flicks the feelers side to side.
+        Row(name: "bug", kind: "Sign", parts: ["mark", "feelers"], slots: [], poses: [], gestures: ["pulse", "shake", "twitch"], params: [], ownWords: ["feelers"]),
+        // The wrench is one open jaw at the end of a flat handle with a plain end, on a slant, the `mark`, jointed at
+        // the jaw's center; `turn` turns it a quarter turn about the jaw, as on a nut, and back.
+        Row(name: "wrench", kind: "Sign", parts: ["mark"], slots: [], poses: [], gestures: ["pulse", "shake", "turn"], params: [], ownWords: []),
+        // The hammer is a head with a flat face and a split claw across the top of a handle, on a slant, the `mark`,
+        // jointed at the handle's end; `strike` swings it about that end, the face coming down, and back.
+        Row(name: "hammer", kind: "Sign", parts: ["mark"], slots: [], poses: [], gestures: ["pulse", "shake", "strike"], params: [], ownWords: []),
+        // The gear is a `wheel` of eight square teeth round a hub with a hole, in the `mark`, the wheel jointed at its
+        // center; `turn` turns the wheel on by one tooth and lets it settle, the hub standing still.
+        Row(name: "gear", kind: "Sign", parts: ["mark", "wheel"], slots: [], poses: [], gestures: ["pulse", "shake", "turn"], params: [], ownWords: ["wheel"]),
+        // The crate is rigged as the archive is: its box of slats and corner boards the `back`, its lid the `flap`,
+        // lifted at `open` to show the `inside`.
+        Row(name: "crate", kind: "Container", parts: ["back", "flap"], slots: ["inside"], poses: ["open"], gestures: ["shake", "take"], params: [], ownWords: []),
+        // The key rests on a slant and `turn` twists it about its shaft's line and back, as in a lock.
+        Row(name: "key", kind: "Sign", parts: ["mark"], slots: [], poses: [], gestures: ["pulse", "shake", "turn"], params: [], ownWords: []),
+        // The puzzle piece is one whole body, a square with two knobs out and two sockets in; `fit` slides it a short
+        // way, as into its place, and back.
+        Row(name: "puzzle", kind: "Sign", parts: ["mark"], slots: [], poses: [], gestures: ["fit", "pulse", "shake"], params: [], ownWords: []),
         CastRigTests.human("boy", "shirt"), CastRigTests.human("girl", "dress"),
         CastRigTests.human("dude", "jacket"), CastRigTests.human("gal", "top"),
         CastRigTests.human("gent", "shirt"), CastRigTests.human("lady", "dress"),
@@ -261,11 +287,11 @@ final class CastRigTests: XCTestCase {
     }
 
     /// Tooled's and Default's casts are every member of `rows`, and the built-in cast is the same. Neomod's holds them
-    /// all and members of its own besides, so a scene in `neomod` draws none of the built-in names from the fallback
+    /// all and none of its own besides, so a scene in `neomod` draws none of the built-in names from the fallback
     /// chain.
     func testBothCastsAreTheWholeCast() throws {
         let names = CastRigTests.rows.map(\.name).sorted()
-        XCTAssertEqual(names.count, 96)
+        XCTAssertEqual(names.count, 105)
         for style in CastRigTests.whole {
             XCTAssertEqual(try folder(style).members.sorted(), names, "`\(style)`'s cast is the whole cast")
         }

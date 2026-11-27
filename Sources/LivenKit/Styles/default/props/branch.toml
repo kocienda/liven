@@ -1,0 +1,151 @@
+about = "a branch in the Default manner: a straight graphite trunk with a node at each end, and one band curving off it, the fork, to a third node in blue"
+category = "tech"
+label = "branch"
+height = 240
+lines = "scale"            # no line to follow, but a rect's radius follows the scale only with this
+
+[template.piece]           # a piece written as a path in the prop's own 240 × 240 space
+kind = "path"
+shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[template.round]           # a node
+kind = "disc"
+shadow = false
+
+[template.band]            # the trunk, a band with round ends
+kind = "rect"
+shadow = false
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin. The trunk, the fork and the nodes
+# are one body, so they touch and are told apart by tone: the fork's node is the signal.
+
+[group.mark]               # the trunk and its two nodes
+joint = [0, 0]
+
+[group.fork]               # the band that leaves the trunk and its node, about where it leaves
+in = "mark"
+joint = [-32, 48]
+
+[gesture.pulse]            # the branch swells and comes back
+mark = { at = 0, dur = 0.5, scale = 1.1 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.grow]             # the fork draws in to the trunk and out again
+span = 0.8
+fork = { at = 0, dur = 0.8, scale = 0.25 }
+
+# ---- the fork, then the trunk and its nodes
+
+[[shape]]
+id = "fork-band"
+in = "fork"
+like = "piece"
+color = "graphite"
+d = "M 148 76 V 120 A 36 36 0 0 1 112 156 H 88 V 180 H 112 A 60 60 0 0 0 172 120 V 76 Z"
+
+[[shape]]
+id = "trunk"
+in = "mark"
+like = "band"
+color = "graphite"
+radius = 12
+at = [-32, 0]
+size = [24, 136]
+
+[[shape]]
+id = "top-node"
+in = "mark"
+like = "round"
+color = "graphite"
+at = [-32, -68]
+size = 48
+
+[[shape]]
+id = "foot-node"
+in = "mark"
+like = "round"
+color = "graphite"
+at = [-32, 68]
+size = 48
+
+[[shape]]
+id = "fork-node"
+in = "fork"
+like = "round"
+color = "blue"
+at = [40, -44]
+size = 48
+
+[form.small]               # the branch, heavier
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "piece"
+color = "graphite"
+d = "M 144 76 V 120 A 32 32 0 0 1 112 152 H 88 V 184 H 112 A 64 64 0 0 0 176 120 V 76 Z"
+
+[[form.small.shape]]
+like = "band"
+color = "graphite"
+radius = 16
+at = [-32, 0]
+size = [32, 136]
+
+[[form.small.shape]]
+like = "round"
+color = "graphite"
+at = [-32, -68]
+size = 60
+
+[[form.small.shape]]
+like = "round"
+color = "graphite"
+at = [-32, 68]
+size = 60
+
+[[form.small.shape]]
+like = "round"
+color = "blue"
+at = [40, -44]
+size = 60
+
+[form.mark]                # the branch, its nodes held apart by the gap
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "piece"
+color = "graphite"
+d = "M 144 76 V 120 A 32 32 0 0 1 112 152 H 88 V 184 H 112 A 64 64 0 0 0 176 120 V 76 Z"
+
+[[form.mark.shape]]
+like = "band"
+color = "graphite"
+radius = 16
+at = [-32, 0]
+size = [32, 136]
+
+[[form.mark.shape]]
+like = "round"
+color = "graphite"
+at = [-32, -68]
+size = 56
+
+[[form.mark.shape]]
+like = "round"
+color = "graphite"
+at = [-32, 68]
+size = 56
+
+[[form.mark.shape]]
+like = "round"
+color = "blue"
+at = [40, -44]
+size = 56

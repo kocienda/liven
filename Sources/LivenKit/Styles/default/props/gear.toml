@@ -1,0 +1,74 @@
+about = "a gear in the Default manner: a graphite wheel of eight square teeth round a blue hub with a hole through it, parted from the wheel by the gap"
+category = "tech"
+label = "gear"
+height = 240
+lines = "scale"            # no line to follow, but a path's radius follows the scale only with this
+
+[template.wheel]           # the toothed wheel, its own hole cut through its middle
+kind = "path"
+box = [220, 220]
+rule = "evenodd"
+d = "M 191.5 89.7 L 218.6 92.8 L 218.6 127.2 L 191.5 130.3 A 84 84 0 0 1 182.0 153.3 L 199.0 174.7 L 174.7 199.0 L 153.3 182.0 A 84 84 0 0 1 130.3 191.5 L 127.2 218.6 L 92.8 218.6 L 89.7 191.5 A 84 84 0 0 1 66.7 182.0 L 45.3 199.0 L 21.0 174.7 L 38.0 153.3 A 84 84 0 0 1 28.5 130.3 L 1.4 127.2 L 1.4 92.8 L 28.5 89.7 A 84 84 0 0 1 38.0 66.7 L 21.0 45.3 L 45.3 21.0 L 66.7 38.0 A 84 84 0 0 1 89.7 28.5 L 92.8 1.4 L 127.2 1.4 L 130.3 28.5 A 84 84 0 0 1 153.3 38.0 L 174.7 21.0 L 199.0 45.3 L 182.0 66.7 A 84 84 0 0 1 191.5 89.7 Z M 150 110 A 40 40 0 1 0 70 110 A 40 40 0 1 0 150 110 Z"
+color = "graphite"
+shadow = false
+at = [0, 0]
+size = [228, 228]
+
+[template.hub]             # the hub, a ring with a hole through it, written in the 240 box
+kind = "path"
+box = [240, 240]
+rule = "evenodd"
+color = "blue"
+shadow = false
+at = [0, 0]
+size = [240, 240]
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
+
+[group.mark]               # the whole gear
+joint = [0, 0]
+
+[group.wheel]              # the toothed wheel, turning about its center; the hub stands still
+in = "mark"
+joint = [0, 0]
+
+[gesture.pulse]            # the gear swells and comes back
+mark = { at = 0, dur = 0.5, scale = 1.1 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.turn]             # the wheel turns on by one tooth and settles back
+wheel = { at = 0, dur = 1, tilt = 45 }
+
+# ---- the wheel, then the hub in its hole, the gap of ground between them
+
+[[shape]]
+id = "teeth"
+in = "wheel"
+like = "wheel"
+
+[[shape]]
+id = "hub"
+in = "mark"
+like = "hub"
+d = "M 154 120 A 34 34 0 1 0 86 120 A 34 34 0 1 0 154 120 Z M 133 120 A 13 13 0 1 0 107 120 A 13 13 0 1 0 133 120 Z"
+
+[form.small]               # the wheel and a smaller hub, so the gap holds
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "wheel"
+
+[[form.small.shape]]
+like = "hub"
+d = "M 151 120 A 31 31 0 1 0 89 120 A 31 31 0 1 0 151 120 Z M 134 120 A 14 14 0 1 0 106 120 A 14 14 0 1 0 134 120 Z"
+
+[form.mark]                # the wheel and its hole
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "wheel"

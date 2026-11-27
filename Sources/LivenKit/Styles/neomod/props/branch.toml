@@ -1,0 +1,185 @@
+# A branch in the neomod manner: a straight trunk of cream enamel with a cream node at each end, and one band curving
+# off it, the fork, to a third node, a turquoise lamp lit in a black bezel, which is its one lit part.
+about = "a branch in the Neomod manner: a straight cream enamel trunk with a node at each end, and one band curving off it, the fork, to a turquoise lamp lit in a black bezel"
+category = "tech"
+label = "branch"
+height = 240
+lines = "scale"
+
+[template.band]            # a line of enamel, which casts the shadow
+kind = "path"
+fill = false
+cap = "round"
+join = "round"
+stroke = "cream"
+stroke_width = 26
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[template.round]
+kind = "disc"
+
+[template.lamp]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#e9fffd"], [0.6, "#3fd0c2"], [1, "#1f8f86"]], radial = true }
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
+
+[group.mark]               # the trunk and its two nodes
+joint = [0, 0]
+
+[group.fork]               # the band that leaves the trunk and its lamp, about where it leaves
+in = "mark"
+joint = [-32, 48]
+
+[gesture.pulse]            # the branch swells and comes back
+mark = { at = 0, dur = 0.5, scale = 1.1 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.grow]             # the fork draws in to the trunk and out again
+span = 0.8
+fork = { at = 0, dur = 0.8, scale = 0.25 }
+
+# ---- the fork, then the trunk and its nodes, then the lamp at the fork's end
+
+[[shape]]
+id = "fork-band"
+in = "fork"
+like = "band"
+d = "M 160 76 V 120 A 48 48 0 0 1 112 168 H 88"
+
+[[shape]]
+id = "trunk"
+in = "mark"
+like = "band"
+d = "M 88 52 V 188"
+
+[[shape]]
+id = "top-node"
+in = "mark"
+like = "round"
+color = "cream"
+at = [-32, -68]
+size = 50
+
+[[shape]]
+id = "foot-node"
+in = "mark"
+like = "round"
+color = "cream"
+at = [-32, 68]
+size = 50
+
+[[shape]]                  # the bezel, its light, the lamp
+id = "bezel"
+in = "fork"
+like = "round"
+color = "black"
+at = [40, -44]
+size = 56
+
+[[shape]]
+id = "halo"
+in = "fork"
+like = "round"
+shadow = false
+color = { stops = [[0, "#3fd0c299"], [1, "#3fd0c200"]], radial = true }
+opacity = 0.35
+at = [40, -44]
+size = 88
+
+[[shape]]
+id = "lamp"
+in = "fork"
+like = "lamp"
+at = [40, -44]
+size = 38
+
+[form.small]               # the trunk, the fork and the nodes, heavier, with a larger lamp and no light or shadow
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "band"
+shadow = false
+stroke_width = 34
+d = "M 160 76 V 120 A 48 48 0 0 1 112 168 H 88"
+
+[[form.small.shape]]
+like = "band"
+shadow = false
+stroke_width = 34
+d = "M 88 52 V 188"
+
+[[form.small.shape]]
+like = "round"
+shadow = false
+color = "cream"
+at = [-32, -68]
+size = 60
+
+[[form.small.shape]]
+like = "round"
+shadow = false
+color = "cream"
+at = [-32, 68]
+size = 60
+
+[[form.small.shape]]
+like = "round"
+shadow = false
+color = "black"
+at = [40, -44]
+size = 64
+
+[[form.small.shape]]
+like = "lamp"
+at = [40, -44]
+size = 46
+
+[form.mark]                # the trunk, the fork and the nodes, as heavy as they go, and the lamp as large
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "band"
+shadow = false
+stroke_width = 36
+d = "M 160 76 V 120 A 48 48 0 0 1 112 168 H 88"
+
+[[form.mark.shape]]
+like = "band"
+shadow = false
+stroke_width = 36
+d = "M 88 52 V 188"
+
+[[form.mark.shape]]
+like = "round"
+shadow = false
+color = "cream"
+at = [-32, -68]
+size = 56
+
+[[form.mark.shape]]
+like = "round"
+shadow = false
+color = "cream"
+at = [-32, 68]
+size = 56
+
+[[form.mark.shape]]
+like = "round"
+shadow = false
+color = "black"
+at = [40, -44]
+size = 66
+
+[[form.mark.shape]]
+like = "lamp"
+at = [40, -44]
+size = 52

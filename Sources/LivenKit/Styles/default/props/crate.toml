@@ -1,0 +1,223 @@
+about = "a crate in the Default manner: three amber slats with the graphite inside showing between them, held by darker corner boards, under an amber lid with dark ends that lifts to show the inside"
+category = "tech"
+label = "crate"
+height = 240
+lines = "scale"            # no line to follow, but a rect's radius follows the scale only with this
+
+[template.tile]
+kind = "rect"
+shadow = false
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
+
+[group.back]               # the box: its inside, its slats and its corner boards
+joint = [0, 51]
+
+[group.flap]               # the lid, at its middle
+joint = [0, -20]
+
+[slot.inside]              # what a scene puts in the crate: over the inside, under the slats
+at = [0, -20]
+size = [160, 50]
+after = "inner"
+
+[pose.open]                # the lid lifted clear, the inside showing between it and the box
+flap = { at = [0, -88] }
+
+[gesture.take]             # a bump as it takes something in
+back = { at = 0, dur = 0.4, by = [0, -10] }
+flap = { at = 0, dur = 0.4, by = [0, -10] }
+
+[gesture.shake]            # a short shake from side to side, the whole crate together
+span = 0.6
+back = { at = 0, dur = 0.6, by = [7, 0], wave = "swing", count = 2 }
+flap = { at = 0, dur = 0.6, by = [7, 0], wave = "swing", count = 2 }
+
+# ---- the shapes: one body, every part touching, told apart by tone
+
+[[shape]]                  # the inside, its top seen over the box when the lid is up, and between the slats
+id = "inner"
+in = "back"
+like = "tile"
+radius = 6
+color = "graphite"
+at = [0, 40]
+size = [196, 136]
+
+[[shape]]                  # the three slats, the gap between each showing the inside
+id = "slat-top"
+in = "back"
+like = "tile"
+radius = 4
+color = "amber"
+at = [0, 10]
+size = [216, 32]
+
+[[shape]]
+id = "slat-middle"
+in = "back"
+like = "tile"
+radius = 4
+color = "amber"
+at = [0, 51]
+size = [216, 32]
+
+[[shape]]
+id = "slat-bottom"
+in = "back"
+like = "tile"
+radius = 4
+color = "amber"
+at = [0, 92]
+size = [216, 32]
+
+[[shape]]                  # the corner boards, down each end, over the slats
+id = "corner-left"
+in = "back"
+like = "tile"
+radius = 5
+color = "amber-dark"
+at = [-94, 51]
+size = [28, 114]
+
+[[shape]]
+id = "corner-right"
+in = "back"
+like = "tile"
+radius = 5
+color = "amber-dark"
+at = [94, 51]
+size = [28, 114]
+
+[[shape]]                  # the lid, over the box's top
+id = "lid"
+in = "flap"
+like = "tile"
+radius = 6
+color = "amber"
+at = [0, -20]
+size = [228, 32]
+
+[[shape]]                  # the lid's ends, over the corner boards
+id = "lid-left"
+in = "flap"
+like = "tile"
+radius = 5
+color = "amber-dark"
+at = [-100, -20]
+size = [28, 32]
+
+[[shape]]
+id = "lid-right"
+in = "flap"
+like = "tile"
+radius = 5
+color = "amber-dark"
+at = [100, -20]
+size = [28, 32]
+
+[form.small]               # two slats, the corner boards and the lid, heavier
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "tile"
+radius = 8
+color = "graphite"
+at = [0, 40]
+size = [196, 136]
+
+[[form.small.shape]]
+like = "tile"
+radius = 6
+color = "amber"
+at = [0, 20]
+size = [220, 50]
+
+[[form.small.shape]]
+like = "tile"
+radius = 6
+color = "amber"
+at = [0, 83]
+size = [220, 50]
+
+[[form.small.shape]]
+like = "tile"
+radius = 8
+color = "amber-dark"
+at = [-92, 51]
+size = [36, 114]
+
+[[form.small.shape]]
+like = "tile"
+radius = 8
+color = "amber-dark"
+at = [92, 51]
+size = [36, 114]
+
+[[form.small.shape]]
+like = "tile"
+radius = 8
+color = "amber"
+at = [0, -24]
+size = [232, 40]
+
+[[form.small.shape]]
+like = "tile"
+radius = 8
+color = "amber-dark"
+at = [-98, -24]
+size = [36, 40]
+
+[[form.small.shape]]
+like = "tile"
+radius = 8
+color = "amber-dark"
+at = [98, -24]
+size = [36, 40]
+
+[form.mark]                # two slats a wide gap apart, the corner boards and the lid
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "tile"
+radius = 10
+color = "graphite"
+at = [0, 40]
+size = [196, 136]
+
+[[form.mark.shape]]
+like = "tile"
+radius = 8
+color = "amber"
+at = [0, 18]
+size = [224, 48]
+
+[[form.mark.shape]]
+like = "tile"
+radius = 8
+color = "amber"
+at = [0, 86]
+size = [224, 48]
+
+[[form.mark.shape]]
+like = "tile"
+radius = 10
+color = "amber-dark"
+at = [-90, 52]
+size = [44, 116]
+
+[[form.mark.shape]]
+like = "tile"
+radius = 10
+color = "amber-dark"
+at = [90, 52]
+size = [44, 116]
+
+[[form.mark.shape]]
+like = "tile"
+radius = 10
+color = "amber"
+at = [0, -28]
+size = [236, 48]

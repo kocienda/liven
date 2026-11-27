@@ -24,8 +24,19 @@ color = { stops = [[0, "#e9ffe9"], [0.6, "#5fd08a"], [1, "#3a8a58"]], radial = t
 
 # ---- the rig, in the prop's own space, the wheel turning about its center
 
-[group.wheel]              # the toothed wheel; the hub and its lamp stand still
+[group.mark]               # the whole gear
 joint = [0, 0]
+
+[group.wheel]              # the toothed wheel; the hub and its lamp stand still
+in = "mark"
+joint = [0, 0]
+
+[gesture.pulse]            # the gear swells and comes back
+mark = { at = 0, dur = 0.5, scale = 1.1 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
 
 [gesture.turn]             # the wheel turns on by one tooth and settles back
 wheel = { at = 0, dur = 1, tilt = 45 }
@@ -40,18 +51,21 @@ at = [0, 0]
 size = [228, 228]
 
 [[shape]]
+in = "mark"
 kind = "disc"
 color = "hood"
 at = [0, 0]
 size = 100
 
 [[shape]]                  # its light, within the hub
+in = "mark"
 like = "dot"
 color = { stops = [[0, "#5fd08a88"], [1, "#5fd08a00"]], radial = true }
 at = [0, 0]
 size = 84
 
 [[shape]]
+in = "mark"
 like = "lamp"
 at = [0, 0]
 size = 40

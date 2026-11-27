@@ -1,0 +1,80 @@
+about = "a gear in the Tooled manner: a sun wheel of eight square teeth, cut, round a cobalt hub with a hole through it"
+category = "tech"
+label = "gear"
+height = 240               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
+
+[template.wheel]           # the toothed wheel, its own hole cut through its middle
+kind = "path"
+box = [220, 220]
+rule = "evenodd"
+d = "M 191.5 89.7 L 218.6 92.8 L 218.6 127.2 L 191.5 130.3 A 84 84 0 0 1 182.0 153.3 L 199.0 174.7 L 174.7 199.0 L 153.3 182.0 A 84 84 0 0 1 130.3 191.5 L 127.2 218.6 L 92.8 218.6 L 89.7 191.5 A 84 84 0 0 1 66.7 182.0 L 45.3 199.0 L 21.0 174.7 L 38.0 153.3 A 84 84 0 0 1 28.5 130.3 L 1.4 127.2 L 1.4 92.8 L 28.5 89.7 A 84 84 0 0 1 38.0 66.7 L 21.0 45.3 L 45.3 21.0 L 66.7 38.0 A 84 84 0 0 1 89.7 28.5 L 92.8 1.4 L 127.2 1.4 L 130.3 28.5 A 84 84 0 0 1 153.3 38.0 L 174.7 21.0 L 199.0 45.3 L 182.0 66.7 A 84 84 0 0 1 191.5 89.7 Z M 150 110 A 40 40 0 1 0 70 110 A 40 40 0 1 0 150 110 Z"
+color = "sun"
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+
+[template.hub]             # the hub, a ring with a hole through it, written in the 240 box
+kind = "path"
+box = [240, 240]
+rule = "evenodd"
+d = "M 166 120 A 46 46 0 1 0 74 120 A 46 46 0 1 0 166 120 Z M 136 120 A 16 16 0 1 0 104 120 A 16 16 0 1 0 136 120 Z"
+color = "cobalt"
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
+
+[group.mark]               # the whole gear
+joint = [0, 0]
+
+[group.wheel]              # the toothed wheel, turning about its center; the hub stands still
+in = "mark"
+joint = [0, 0]
+
+[gesture.pulse]            # the gear swells and comes back
+mark = { at = 0, dur = 0.5, scale = 1.1 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.turn]             # the wheel turns on by one tooth and settles back
+wheel = { at = 0, dur = 1, tilt = 45 }
+
+# ---- the wheel, then the hub over its hole
+
+[[shape]]
+id = "teeth"
+in = "wheel"
+like = "wheel"
+edge = true
+size = [228, 228]
+
+[[shape]]
+id = "hub"
+in = "mark"
+like = "hub"
+size = [240, 240]
+
+[form.small]               # for a use under 80 px: the wheel and the hub
+height = 48
+under = 80
+
+[[form.small.shape]]
+like = "wheel"
+size = [45.6, 45.6]
+
+[[form.small.shape]]
+like = "hub"
+size = [48, 48]
+
+[form.mark]                # for a use under 32 px: the wheel and its hole
+height = 24
+under = 32
+
+[[form.mark.shape]]
+like = "wheel"
+size = [22.8, 22.8]

@@ -1,0 +1,122 @@
+# A wrench in the neomod manner: one open jaw at the end of a flat handle of cream enamel, set on a slant, with a
+# black grip on the handle and a turquoise lamp lit in it, its one lit part.
+about = "a wrench in the Neomod manner: one open jaw at the end of a flat cream enamel handle with a plain end, set on a slant, a black grip on the handle with a turquoise lamp lit in it"
+category = "tech"
+label = "wrench"
+height = 240
+lines = "scale"
+
+# The wrench is written level, its jaw opening to the right and its handle running left from it, and every piece is
+# tilted 45° back about the box's center so the handle runs down to the left; the grip and the lamp stand where the
+# tilt carries the handle's middle, [-48.1, 48.1]. The jaw's center stands at [10, -10], which is the mark's joint:
+# `turn` turns the wrench a quarter turn about it, as on a nut, and back, and it stays inside the box all the way.
+
+[template.piece]           # a piece of enamel, which casts the shadow, written level, then tilted
+kind = "path"
+color = "cream"
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+tilt = -45
+
+[template.grip]            # the black grip on the handle
+kind = "rect"
+color = "black"
+tilt = -45
+
+[template.lamp]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#e9fffd"], [0.6, "#3fd0c2"], [1, "#1f8f86"]], radial = true }
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
+
+[group.mark]               # the whole wrench, about the jaw's center
+joint = [10, -10]
+
+[gesture.pulse]            # the wrench swells and comes back
+mark = { at = 0, dur = 0.5, scale = 1.1 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.turn]             # a quarter turn about the jaw, as on a nut, and back
+span = 1
+mark = { at = 0, dur = 1, tilt = 90 }
+
+# ---- the wrench, then the grip on its handle and the lamp in the grip
+
+[[shape]]
+id = "wrench"
+in = "mark"
+like = "piece"
+d = "M 29 107 L 98.3 107 A 38 38 0 0 1 168.9 105 L 122 105 A 15 15 0 0 0 122 135 L 168.9 135 A 38 38 0 0 1 98.3 133 L 29 133 A 13 13 0 0 1 29 107 Z"
+
+[[shape]]
+id = "grip"
+in = "mark"
+like = "grip"
+shadow = false
+radius = 8
+at = [-48.1, 48.1]
+size = [46, 16]
+
+[[shape]]
+id = "halo"
+in = "mark"
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#3fd0c299"], [1, "#3fd0c200"]], radial = true }
+opacity = 0.35
+at = [-48.1, 48.1]
+size = 40
+
+[[shape]]
+id = "lamp"
+in = "mark"
+like = "lamp"
+at = [-48.1, 48.1]
+size = 12
+
+[form.small]               # the wrench, heavier, with a larger lamp and no light or shadow
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "piece"
+shadow = false
+d = "M 34 102 L 93.9 102 A 44 44 0 0 1 175 104 L 124 104 A 16 16 0 0 0 124 136 L 175 136 A 44 44 0 0 1 93.9 138 L 34 138 A 18 18 0 0 1 34 102 Z"
+
+[[form.small.shape]]
+like = "grip"
+shadow = false
+radius = 11
+at = [-48.1, 48.1]
+size = [52, 22]
+
+[[form.small.shape]]
+like = "lamp"
+at = [-48.1, 48.1]
+size = 18
+
+[form.mark]                # the wrench as heavy as it goes, and the lamp as large
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "piece"
+shadow = false
+d = "M 36 98 L 91.3 98 A 48 48 0 0 1 178.5 102 L 126 102 A 18 18 0 0 0 126 138 L 178.5 138 A 48 48 0 0 1 91.3 142 L 36 142 A 22 22 0 0 1 36 98 Z"
+
+[[form.mark.shape]]
+like = "grip"
+shadow = false
+radius = 13
+at = [-48.1, 48.1]
+size = [54, 26]
+
+[[form.mark.shape]]
+like = "lamp"
+at = [-48.1, 48.1]
+size = 22

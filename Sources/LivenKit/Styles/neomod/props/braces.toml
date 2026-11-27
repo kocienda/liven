@@ -1,0 +1,158 @@
+# A pair of curly braces in the neomod manner: an opening and a closing brace facing each other across open space,
+# each a turquoise tube of light bent into its brace and set in a black channel of its own, as a console's lit legend
+# is. The two tubes are the one lit part.
+about = "a pair of curly braces in the Neomod manner: two turquoise tubes of light bent into an opening and a closing brace, each in a black channel of its own, facing each other across open space"
+category = "tech"
+label = "braces"
+height = 240
+lines = "scale"
+
+[template.channel]         # the black channel a tube sits in, which casts the shadow
+kind = "path"
+fill = false
+cap = "round"
+join = "round"
+stroke = "black"
+stroke_width = 36
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[template.tube]            # the tube of light
+kind = "path"
+fill = false
+cap = "round"
+join = "round"
+stroke = "turquoise"
+stroke_width = 14
+shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
+
+[group.mark]               # the two braces together
+joint = [0, 0]
+
+[group.left]               # the opening brace, about its middle point
+in = "mark"
+joint = [-66, 0]
+
+[group.right]              # the closing brace, about its middle point
+in = "mark"
+joint = [66, 0]
+
+[gesture.pulse]            # the pair swells and comes back
+mark = { at = 0, dur = 0.5, scale = 1.1 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.spread]           # the braces move apart and back, as if something were typed between them
+span = 0.6
+left = { at = 0, dur = 0.6, by = [-14, 0] }
+right = { at = 0, dur = 0.6, by = [14, 0] }
+
+# ---- the opening brace: its channel, the tube's light, then the tube
+
+[[shape]]
+id = "opening-channel"
+in = "left"
+like = "channel"
+d = "M 104 38 C 84 38 80 46 80 64 V 96 C 80 110 72 120 54 120 C 72 120 80 130 80 144 V 176 C 80 194 84 202 104 202"
+
+[[shape]]
+in = "left"
+like = "tube"
+stroke_width = 28
+opacity = 0.3
+d = "M 104 38 C 84 38 80 46 80 64 V 96 C 80 110 72 120 54 120 C 72 120 80 130 80 144 V 176 C 80 194 84 202 104 202"
+
+[[shape]]
+id = "opening"
+in = "left"
+like = "tube"
+core = "#e9fffd"
+core_width = 5
+d = "M 104 38 C 84 38 80 46 80 64 V 96 C 80 110 72 120 54 120 C 72 120 80 130 80 144 V 176 C 80 194 84 202 104 202"
+
+# ---- the closing brace
+
+[[shape]]
+id = "closing-channel"
+in = "right"
+like = "channel"
+d = "M 136 38 C 156 38 160 46 160 64 V 96 C 160 110 168 120 186 120 C 168 120 160 130 160 144 V 176 C 160 194 156 202 136 202"
+
+[[shape]]
+in = "right"
+like = "tube"
+stroke_width = 28
+opacity = 0.3
+d = "M 136 38 C 156 38 160 46 160 64 V 96 C 160 110 168 120 186 120 C 168 120 160 130 160 144 V 176 C 160 194 156 202 136 202"
+
+[[shape]]
+id = "closing"
+in = "right"
+like = "tube"
+core = "#e9fffd"
+core_width = 5
+d = "M 136 38 C 156 38 160 46 160 64 V 96 C 160 110 168 120 186 120 C 168 120 160 130 160 144 V 176 C 160 194 156 202 136 202"
+
+[form.small]               # the channels and the tubes, heavier, with no light around them and no shadow
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "channel"
+shadow = false
+stroke_width = 46
+d = "M 88 34 C 66 34 62 46 62 62 V 94 C 62 110 54 120 34 120 C 54 120 62 130 62 146 V 178 C 62 194 66 206 88 206"
+
+[[form.small.shape]]
+like = "tube"
+stroke_width = 22
+core = "#e9fffd"
+core_width = 8
+d = "M 88 34 C 66 34 62 46 62 62 V 94 C 62 110 54 120 34 120 C 54 120 62 130 62 146 V 178 C 62 194 66 206 88 206"
+
+[[form.small.shape]]
+like = "channel"
+shadow = false
+stroke_width = 46
+d = "M 152 34 C 174 34 178 46 178 62 V 94 C 178 110 186 120 206 120 C 186 120 178 130 178 146 V 178 C 178 194 174 206 152 206"
+
+[[form.small.shape]]
+like = "tube"
+stroke_width = 22
+core = "#e9fffd"
+core_width = 8
+d = "M 152 34 C 174 34 178 46 178 62 V 94 C 178 110 186 120 206 120 C 186 120 178 130 178 146 V 178 C 178 194 174 206 152 206"
+
+[form.mark]                # the channels and the tubes, as heavy as they go
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "channel"
+shadow = false
+stroke_width = 52
+d = "M 86 30 C 62 30 56 44 56 60 V 92 C 56 110 50 120 30 120 C 50 120 56 130 56 148 V 180 C 56 196 62 210 86 210"
+
+[[form.mark.shape]]
+like = "tube"
+stroke_width = 28
+d = "M 86 30 C 62 30 56 44 56 60 V 92 C 56 110 50 120 30 120 C 50 120 56 130 56 148 V 180 C 56 196 62 210 86 210"
+
+[[form.mark.shape]]
+like = "channel"
+shadow = false
+stroke_width = 52
+d = "M 154 30 C 178 30 184 44 184 60 V 92 C 184 110 190 120 210 120 C 190 120 184 130 184 148 V 180 C 184 196 178 210 154 210"
+
+[[form.mark.shape]]
+like = "tube"
+stroke_width = 28
+d = "M 154 30 C 178 30 184 44 184 60 V 92 C 184 110 190 120 210 120 C 190 120 184 130 184 148 V 180 C 184 196 178 210 154 210"

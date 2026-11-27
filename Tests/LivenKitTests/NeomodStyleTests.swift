@@ -126,7 +126,7 @@ final class NeomodStyleTests: XCTestCase {
         }
     }
 
-    static let cast = ["adult", "app-tile", "archive", "arrow", "battery", "bell", "book", "boy", "browser", "butterfly", "button", "camera", "cat", "chat", "check", "chip", "clipboard", "clock", "cloud", "clownfish", "code", "controller", "cross", "crow", "cursor", "database", "desktop", "display", "document", "dog", "duck", "dude", "earbuds", "elder", "envelope", "face", "file-stack", "flamingo", "folder", "frog", "gal", "gear", "gent", "girl", "goggles", "grandma", "grandpa", "handset", "headphones", "heart", "horse", "hummingbird", "keyboard", "kid", "lady", "laptop", "lock", "megaphone", "memory-stick", "menu", "microphone", "mouse", "neighbor", "neighbor-man", "neighbor-woman", "notebook", "notification", "owl", "paper-plane", "phone", "photo", "plug", "pointing-hand", "printer", "progress", "rabbit", "relative", "robot", "rocket", "rooster", "router", "server", "snake", "speaker", "switch", "table", "tablet", "terminal", "text-field", "thought", "thread", "trash", "turtle", "wallaby", "watch", "webcam", "window"]
+    static let cast = ["adult", "app-tile", "archive", "arrow", "battery", "bell", "book", "boy", "braces", "branch", "browser", "bug", "butterfly", "button", "camera", "cat", "chat", "check", "chip", "clipboard", "clock", "cloud", "clownfish", "code", "controller", "crate", "cross", "crow", "cursor", "database", "desktop", "display", "document", "dog", "duck", "dude", "earbuds", "elder", "envelope", "face", "file-stack", "flamingo", "folder", "frog", "gal", "gear", "gent", "girl", "goggles", "grandma", "grandpa", "hammer", "handset", "headphones", "heart", "horse", "hummingbird", "key", "keyboard", "kid", "lady", "laptop", "lock", "megaphone", "memory-stick", "menu", "microphone", "mouse", "neighbor", "neighbor-man", "neighbor-woman", "notebook", "notification", "owl", "paper-plane", "phone", "photo", "plug", "pointing-hand", "printer", "progress", "puzzle", "rabbit", "relative", "robot", "rocket", "rooster", "router", "server", "snake", "speaker", "switch", "table", "tablet", "terminal", "text-field", "thought", "thread", "trash", "turtle", "wallaby", "watch", "webcam", "window", "wrench"]
 
     /// The scene in `style` using the member `name` at `size` px, with no label.
     private func use(_ name: String, in style: String, size: Double = 240) throws -> Scene {
@@ -218,40 +218,8 @@ final class NeomodStyleTests: XCTestCase {
                 XCTAssertEqual(try use(name, in: look).actors.compactMap(\.shape).count, try use(name, in: holder).actors.compactMap(\.shape).count, "\(name) in \(look)")
             }
         }
-        XCTAssertFalse(BuiltInProps.names.contains("gear"), "the fallback cast is unchanged")
-    }
-
-    /// The one of Neomod's members no other style holds, rigged by its kind: the gear a wheel that turns. The rocket,
-    /// once its own too, is the built-in cast's, and `CastRigTests` holds its rig.
-    static let ownRigs: [(name: String, params: [String], parts: [String], slots: [String], poses: [String], gestures: [String])] = [
-        ("gear", [], ["wheel"], [], [], ["turn"]),
-    ]
-
-    /// Each carries its rig's names; each pose draws alone; a scene that takes each use to each pose and back and
-    /// plays each gesture loads with no rig note.
-    func testTheStylesOwnMembersAreRiggedByTheirKind() throws {
-        var scene = "size = [1920, 1080]\nfps = 30\nend = 6\n[style]\nname = \"neomod\"\n"
-        for (i, rig) in Self.ownRigs.enumerated() {
-            let url = try XCTUnwrap(try folder().member(rig.name))
-            let prop = try PropFile(contentsOf: url)
-            XCTAssertEqual(prop.params.sorted(), rig.params, rig.name)
-            XCTAssertEqual(prop.parts.sorted(), rig.parts, rig.name)
-            XCTAssertEqual(prop.slots.map(\.name).sorted(), rig.slots, rig.name)
-            XCTAssertEqual(prop.poses.sorted(), rig.poses, rig.name)
-            XCTAssertEqual(prop.gestures.sorted(), rig.gestures, rig.name)
-            for pose in ["rest"] + rig.poses {
-                XCTAssertNotNil(try loadDrawing(prop: url, style: "neomod", size: 240, pose: pose).image(at: 0, panels: []), "\(rig.name) at \(pose)")
-            }
-            let plays = rig.gestures.enumerated().map { "{ gesture = \"\($1)\", at = \(3.0 + Double($0) * 0.8) }" }
-            scene += "\n[[shape]]\nprop = \"\(rig.name)\"\nid = \"\(rig.name)-use\"\nat = [\(300 + i * 500), 400]\nsize = 240\nplay = [\(plays.joined(separator: ", "))]\n"
-            for pose in rig.poses {
-                scene += "\n[[go]]\nuse = \"\(rig.name)-use\"\nto = \"\(pose)\"\nat = 0.2\ndur = 0.5\n"
-                scene += "\n[[go]]\nuse = \"\(rig.name)-use\"\nto = \"rest\"\nat = 1.2\ndur = 0.5\n"
-            }
-        }
-        let at = FileManager.default.temporaryDirectory.appendingPathComponent("neomod-rigs-\(UUID().uuidString)/scene.liven")
-        let s = try XCTUnwrap(try loadDrawing(text: scene, at: at) as? Scene)
-        XCTAssertEqual(s.rigNotes, [])
-        XCTAssertNotNil(try s.image(at: 3.2, panels: []))
+        // Neomod holds no member of its own: its cast is the built-in cast's names, each rigged to the contract
+        // `CastRigTests` holds in every style.
+        XCTAssertEqual(Self.cast, BuiltInProps.names.sorted(), "Neomod's cast is the built-in cast")
     }
 }

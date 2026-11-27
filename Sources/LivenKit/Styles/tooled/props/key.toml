@@ -1,0 +1,87 @@
+about = "a key in the Tooled manner: a round sun bow with a hole through it, a long thin shaft and its teeth on one side at the end, cut and set on a slant, the bow up and to the left"
+category = "tech"
+label = "key"
+height = 240               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
+
+# The key is written level, its bow at the left and its teeth hanging under the shaft's end, its shaft on the box's
+# middle line, and the `mark` rests turned 45° about the box's center so the shaft runs down to the right. `turn` is a
+# twist about the shaft's line, as in a lock: the mark is pressed flat across the shaft and opened out the other way,
+# the teeth coming over to the shaft's far side at the middle, and back.
+
+[template.cut]             # the key, a painted outline with the cut line, written level in the 240 box
+kind = "path"
+color = "sun"
+stroke = "line"
+stroke_width = "line"
+rule = "evenodd"
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
+
+[group.mark]               # the whole key, about the middle of its shaft's line, resting on the slant
+joint = [0, 0]
+tilt = 45
+
+[gesture.pulse]            # the key swells and comes back
+mark = { at = 0, dur = 0.5, scale = 1.1 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.turn]             # a twist about the shaft's line, the teeth over to its far side, and back
+span = 0.8
+mark = { at = 0, dur = 0.8, scale = [1, -1] }
+
+# ---- the key: the bow with its hole, the shaft out of it and the teeth under its end, one outline
+
+[[shape]]
+id = "key"
+in = "mark"
+like = "cut"
+edge = true
+d = "M 77.15 112 L 230 112 L 230 150 L 220 150 L 220 140 L 210 140 L 210 152 L 198 152 L 198 138 L 188 138 L 188 146 L 172 146 L 172 128 L 77.15 128 A 38 38 0 1 1 77.15 112 Z M 53 120 A 13 13 0 1 0 27 120 A 13 13 0 1 0 53 120 Z"
+
+[template.small-cut]       # the small form's key, heavier, drawn in its 48 px box and set on the slant
+kind = "path"
+color = "sun"
+stroke = "line"
+stroke_width = "line"
+rule = "evenodd"
+box = [240, 240]
+at = [0, 0]
+size = [48, 48]
+tilt = 45
+
+[template.mark-cut]        # the mark form's, in its 24 px box
+kind = "path"
+color = "sun"
+stroke = "line"
+stroke_width = "line"
+rule = "evenodd"
+box = [240, 240]
+at = [0, 0]
+size = [24, 24]
+tilt = 45
+
+[form.small]               # for a use under 80 px: the key, its shaft thicker and three teeth
+height = 48
+under = 80
+
+[[form.small.shape]]
+like = "small-cut"
+edge = true
+d = "M 80.46 109 L 230 109 L 230 156 L 216 156 L 216 144 L 202 144 L 202 158 L 186 158 L 186 131 L 80.46 131 A 40 40 0 1 1 80.46 109 Z M 56 120 A 14 14 0 1 0 28 120 A 14 14 0 1 0 56 120 Z"
+
+[form.mark]                # for a use under 32 px: the key as heavy as it goes, the bow's hole and two teeth
+height = 24
+under = 32
+
+[[form.mark.shape]]
+like = "mark-cut"
+edge = true
+d = "M 87.7 106 L 230 106 L 230 162 L 212 162 L 212 148 L 196 148 L 196 162 L 180 162 L 180 134 L 87.7 134 A 44 44 0 1 1 87.7 106 Z M 61 120 A 15 15 0 1 0 31 120 A 15 15 0 1 0 61 120 Z"

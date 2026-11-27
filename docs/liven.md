@@ -410,15 +410,15 @@ over a carried one.
 **Its cast.** A sprite's cast member is looked for in `props/` beside the scene,
 then in the `props/` of the folder the scene's style comes from, then in
 the cast the engine falls back to: `default`'s, then `tooled`'s, the first
-that has the name. Both carry the same 96 built-in members, so a scene in a
+that has the name. Both carry the same 105 built-in members, so a scene in a
 style with no cast of its own draws Default's, and a scene in `tooled`
 draws Tooled's from its own folder; a style folder's own member
 of a name is drawn in its place, and switching the scene's style switches
-the cast it draws from. `neomod/` has a cast of its own, ninety-seven members:
-all 96 names, rigged as the 96 are, and one of its own (`gear`), which a
-scene in `neomod` draws in place of the chain's of that
-name; it is not in the chain, so no other style draws it, and a scene in
-`neomod` draws none of the built-in names from the chain. The External Cast is not read by the engine: a member of
+the cast it draws from. `neomod/` has a cast of its own, the same 105 names,
+rigged as the chain's are and none of its own besides, which a scene in
+`neomod` draws in place of the chain's of those names; it is not in the chain,
+so no other style draws it, and a scene in `neomod` draws none of the built-in
+names from the chain. The External Cast is not read by the engine: a member of
 the External Cast is taken beside the scene first (`liven take`, "Insert in Scene"),
 as before. A style that shares the built-in cast's names is drop-in for it,
 so its members should take the same params.
@@ -1909,6 +1909,15 @@ names beside `rest`. Every member's `label` is its file's name.
 | `app-tile` | Sign | `board`, *`content`* (a plain glyph) | `face` | — | `pulse`, `shake`, `launch` | `stand_in` |
 | `cursor` | Sign | `mark` (the pointer, jointed at its tip) | — | — | `pulse`, `shake`, `click` | — |
 | `pointing-hand` | Sign | `mark` (jointed at the fingertip) | — | — | `pulse`, `shake`, `click` | `skin` |
+| `braces` | Sign | `mark`, *`left`*, *`right`* (each brace about its middle point) | — | — | `pulse`, `shake`, *`spread`* (the braces apart and back) | — |
+| `branch` | Sign | `mark` (the trunk and its two nodes), *`fork`* (jointed where it leaves the trunk) | — | — | `pulse`, `shake`, *`grow`* (the fork in to the trunk and out) | — |
+| `bug` | Sign | `mark`, *`feelers`* | — | — | `pulse`, `shake`, *`twitch`* | — |
+| `wrench` | Sign | `mark` (on a slant, jointed at the jaw's center) | — | — | `pulse`, `shake`, `turn` (a quarter turn, as on a nut, and back) | — |
+| `hammer` | Sign | `mark` (on a slant, jointed at the handle's end) | — | — | `pulse`, `shake`, *`strike`* | — |
+| `gear` | Sign | `mark`, *`wheel`* (the teeth, about the center; the hub stands still) | — | — | `pulse`, `shake`, `turn` (one tooth on and back) | — |
+| `crate` | Container | `back`, `flap` (the lid) | `inside` | `open` | `shake`, `take` | — |
+| `key` | Sign | `mark` (resting on a slant) | — | — | `pulse`, `shake`, `turn` (a twist about the shaft and back) | — |
+| `puzzle` | Sign | `mark` (leaning a little) | — | — | `pulse`, `shake`, *`fit`* (a short slide and back) | — |
 | `boy` | Person | `head`, `eyes`, `arm-left`, `forearm-left`, `hand-left`, `arm-right`, `forearm-right`, `hand-right`, `leg-left`, `shin-left`, `foot-left`, `leg-right`, `shin-right`, `foot-right` | — | `wave`, `hips` | `blink`, `nod`, `wave`, `walk` | `shirt`, `skin` |
 | `girl` | Person | as `boy` | — | `wave`, `hips` | `blink`, `nod`, `wave`, `walk` | `dress`, `skin` |
 | `dude` | Person | as `boy` | — | `wave`, `hips` | `blink`, `nod`, `wave`, `walk` | `jacket`, `skin` |
@@ -1953,13 +1962,6 @@ one a person takes unless a sprite says otherwise: the gray in `default` and
 `neomod`, the yellow in `tooled`. A sprite asks for the other with
 `with = { skin = "skin-yellow" }`, and a scene changes all its people at once by
 setting `skin` in its `[style]` overrides. No person has a flesh color.
-
-Neomod's one member of its own is rigged by its kind, under the
-same words:
-
-| Member | Kind | Parts | Slots | Poses | Gestures | Params |
-|---|---|---|---|---|---|---|
-| `gear` | — | *`wheel`* | — | — | *`turn`* (one tooth on and back) | — |
 
 A gesture moves a part and brings it back, so a gear
 that keeps turning is turned by the scene, which reaches its part as

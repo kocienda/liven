@@ -1,0 +1,121 @@
+# A puzzle piece in the neomod manner: one blue enamel piece, a square with a knob on a pinched neck out of its top and
+# its right side and a socket of the same shape into the other two, a scrap of its picture on it, a green hill under an
+# amber sun lit as a lamp, its one lit part, leaning a little.
+about = "a puzzle piece in the Neomod manner: one blue enamel piece with a knob out of two sides and a socket into the other two, a scrap of its picture on it, a green hill under an amber sun lit as a lamp"
+category = "tech"
+label = "puzzle"
+height = 240
+lines = "scale"
+
+# The piece is written upright, its square's sides level, and the `mark` rests turned 8° back about the box's center,
+# so it leans as a piece picked up from the table does. Each knob is a round head on a pinched neck, and each socket
+# is the same shape cut in. The hill is cut to the piece's outline; the sun is the lamp. The forms are drawn on the
+# lean, the sun's center turned with them.
+
+[template.piece]           # the piece, enamel, which casts the shadow, written upright in the 240 box
+kind = "path"
+radius = 12
+box = [240, 240]
+at = [-4, 4]
+size = [240, 240]
+
+[template.lamp]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = true }
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
+
+[group.mark]               # the whole piece, leaning
+joint = [0, 0]
+tilt = -8
+
+[gesture.pulse]            # the piece swells and comes back
+mark = { at = 0, dur = 0.5, scale = 1.1 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [7, 0], wave = "swing", count = 2 }
+
+[gesture.fit]              # a short slide to the left, as into its place beside another piece, and back
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [-16, 0] }
+
+# ---- the piece, its sky, the hill cut to it, and the sun lit over the hill
+
+[[shape]]
+id = "piece"
+in = "mark"
+like = "piece"
+color = "blue"
+d = "M 38 74 L 80 74 C 90 74, 92 68, 89 61 C 80 50, 72 32, 102 30 C 132 32, 124 50, 115 61 C 112 68, 114 74, 124 74 L 166 74 L 166 116 C 166 126, 172 128, 179 125 C 190 116, 208 108, 210 138 C 208 168, 190 160, 179 151 C 172 148, 166 150, 166 160 L 166 202 L 124 202 C 114 202, 112 196, 115 189 C 124 178, 132 160, 102 158 C 72 160, 80 178, 89 189 C 92 196, 90 202, 80 202 L 38 202 L 38 160 C 38 150, 44 148, 51 151 C 62 160, 80 168, 82 138 C 80 108, 62 116, 51 125 C 44 128, 38 126, 38 116 Z"
+
+[[shape]]                  # the hill, rising to the right, cut to the piece
+id = "hill"
+in = "mark"
+like = "piece"
+color = "green"
+shadow = false
+radius = 0
+clip = "piece"
+d = "M 10 168 C 60 140, 120 128, 230 146 L 230 236 L 10 236 Z"
+
+[[shape]]
+id = "halo"
+in = "mark"
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#f2b33299"], [1, "#f2b33200"]], radial = true }
+opacity = 0.4
+clip = "piece"
+at = [-32, -20]
+size = 60
+
+[[shape]]                  # the sun, lit
+id = "sun"
+in = "mark"
+like = "lamp"
+at = [-32, -20]
+size = 32
+
+[form.small]               # the piece, its hill and a larger sun, with no shadow
+height = 240
+under = 80
+
+[[form.small.shape]]
+id = "small-piece"
+like = "piece"
+shadow = false
+tilt = -8
+color = "blue"
+d = "M 38 74 L 80 74 C 90 74, 92 68, 89 61 C 80 50, 72 32, 102 30 C 132 32, 124 50, 115 61 C 112 68, 114 74, 124 74 L 166 74 L 166 116 C 166 126, 172 128, 179 125 C 190 116, 208 108, 210 138 C 208 168, 190 160, 179 151 C 172 148, 166 150, 166 160 L 166 202 L 124 202 C 114 202, 112 196, 115 189 C 124 178, 132 160, 102 158 C 72 160, 80 178, 89 189 C 92 196, 90 202, 80 202 L 38 202 L 38 160 C 38 150, 44 148, 51 151 C 62 160, 80 168, 82 138 C 80 108, 62 116, 51 125 C 44 128, 38 126, 38 116 Z"
+
+[[form.small.shape]]
+like = "piece"
+shadow = false
+tilt = -8
+color = "green"
+radius = 0
+clip = "small-piece"
+d = "M 10 164 C 60 136, 120 124, 230 142 L 230 236 L 10 236 Z"
+
+[[form.small.shape]]
+like = "lamp"
+at = [-34.5, -15.4]
+size = 40
+
+[form.mark]                # the piece and the sun as large as it goes
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "piece"
+shadow = false
+tilt = -8
+color = "blue"
+d = "M 38 74 L 80 74 C 90 74, 92 68, 89 61 C 80 50, 72 32, 102 30 C 132 32, 124 50, 115 61 C 112 68, 114 74, 124 74 L 166 74 L 166 116 C 166 126, 172 128, 179 125 C 190 116, 208 108, 210 138 C 208 168, 190 160, 179 151 C 172 148, 166 150, 166 160 L 166 202 L 124 202 C 114 202, 112 196, 115 189 C 124 178, 132 160, 102 158 C 72 160, 80 178, 89 189 C 92 196, 90 202, 80 202 L 38 202 L 38 160 C 38 150, 44 148, 51 151 C 62 160, 80 168, 82 138 C 80 108, 62 116, 51 125 C 44 128, 38 126, 38 116 Z"
+
+[[form.mark.shape]]
+like = "lamp"
+at = [-20, 0]
+size = 60

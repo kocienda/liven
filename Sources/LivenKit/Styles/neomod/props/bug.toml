@@ -1,0 +1,194 @@
+# A bug in the neomod manner: a beetle seen from above, two halves of cream enamel shell parted down its back over a
+# black underbody, six thin black legs and two feelers, and a black head with a turquoise lamp lit in it, its one lit
+# part.
+about = "a bug in the Neomod manner: a beetle seen from above, two halves of cream enamel shell parted down its back over a black body, six thin black legs, two feelers, and a black head with a turquoise lamp lit in it"
+category = "tech"
+label = "bug"
+height = 240
+lines = "scale"
+
+[template.piece]           # a piece of enamel, which casts the shadow
+kind = "path"
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[template.leg]             # a leg or a feeler, a thin black line
+kind = "path"
+fill = false
+cap = "round"
+join = "round"
+stroke = "black"
+stroke_width = 9
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[template.round]
+kind = "disc"
+
+[template.lamp]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#e9fffd"], [0.6, "#3fd0c2"], [1, "#1f8f86"]], radial = true }
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
+
+[group.mark]               # the whole bug
+joint = [0, 0]
+
+[group.feelers]            # the two feelers, about where they leave the head
+in = "mark"
+joint = [0, -58]
+
+[gesture.pulse]            # the bug swells and comes back
+mark = { at = 0, dur = 0.5, scale = 1.1 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.twitch]           # the feelers flick side to side and settle
+span = 0.5
+feelers = { at = 0, dur = 0.5, tilt = 10, wave = "swing", count = 2 }
+
+# ---- the feelers and the legs, then the body and the two halves of the shell, then the head and its lamp
+
+[[shape]]
+id = "feeler-lines"
+in = "feelers"
+like = "leg"
+stroke_width = 7
+d = "M 112 62 L 92 30 M 128 62 L 148 30"
+
+[[shape]]
+id = "legs"
+in = "mark"
+like = "leg"
+d = "M 86 112 L 48 86 M 80 140 L 38 140 M 86 168 L 48 194 M 154 112 L 192 86 M 160 140 L 202 140 M 154 168 L 192 194"
+
+[[shape]]
+id = "body"
+in = "mark"
+like = "piece"
+color = "black"
+d = "M 120 84 C 90 84 72 106 72 140 C 72 174 92 198 120 198 C 148 198 168 174 168 140 C 168 106 150 84 120 84 Z"
+
+[[shape]]
+id = "shell-left"
+in = "mark"
+like = "piece"
+color = "cream"
+d = "M 116 90 C 94 92 78 110 78 140 C 78 170 94 190 116 192 Z"
+
+[[shape]]
+id = "shell-right"
+in = "mark"
+like = "piece"
+color = "cream"
+d = "M 124 90 C 146 92 162 110 162 140 C 162 170 146 190 124 192 Z"
+
+[[shape]]                  # the head, its light, the lamp
+id = "head"
+in = "mark"
+like = "round"
+color = "black"
+at = [0, -46]
+size = 44
+
+[[shape]]
+id = "halo"
+in = "mark"
+like = "round"
+shadow = false
+color = { stops = [[0, "#3fd0c299"], [1, "#3fd0c200"]], radial = true }
+opacity = 0.35
+at = [0, -46]
+size = 72
+
+[[shape]]
+id = "lamp"
+in = "mark"
+like = "lamp"
+at = [0, -46]
+size = 26
+
+[form.small]               # the bug, its legs heavier, the split wider, with a larger lamp and no light or shadow
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "leg"
+shadow = false
+stroke_width = 13
+d = "M 112 62 L 92 30 M 128 62 L 148 30 M 86 112 L 48 86 M 80 140 L 38 140 M 86 168 L 48 194 M 154 112 L 192 86 M 160 140 L 202 140 M 154 168 L 192 194"
+
+[[form.small.shape]]
+like = "piece"
+shadow = false
+color = "black"
+d = "M 120 82 C 88 82 70 106 70 140 C 70 176 90 200 120 200 C 150 200 170 176 170 140 C 170 106 152 82 120 82 Z"
+
+[[form.small.shape]]
+like = "piece"
+shadow = false
+color = "cream"
+d = "M 114 92 C 94 94 80 112 80 140 C 80 168 94 188 114 190 Z"
+
+[[form.small.shape]]
+like = "piece"
+shadow = false
+color = "cream"
+d = "M 126 92 C 146 94 160 112 160 140 C 160 168 146 188 126 190 Z"
+
+[[form.small.shape]]
+like = "round"
+shadow = false
+color = "black"
+at = [0, -46]
+size = 50
+
+[[form.small.shape]]
+like = "lamp"
+at = [0, -46]
+size = 32
+
+[form.mark]                # the bug as heavy as it goes, and the lamp as large
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "leg"
+shadow = false
+stroke_width = 16
+d = "M 112 62 L 96 34 M 128 62 L 144 34 M 86 112 L 52 90 M 80 140 L 42 140 M 86 168 L 52 190 M 154 112 L 188 90 M 160 140 L 198 140 M 154 168 L 188 190"
+
+[[form.mark.shape]]
+like = "piece"
+shadow = false
+color = "black"
+d = "M 120 82 C 88 82 70 106 70 140 C 70 176 90 200 120 200 C 150 200 170 176 170 140 C 170 106 152 82 120 82 Z"
+
+[[form.mark.shape]]
+like = "piece"
+shadow = false
+color = "cream"
+d = "M 112 94 C 94 96 82 114 82 140 C 82 166 94 186 112 188 Z"
+
+[[form.mark.shape]]
+like = "piece"
+shadow = false
+color = "cream"
+d = "M 128 94 C 146 96 158 114 158 140 C 158 166 146 186 128 188 Z"
+
+[[form.mark.shape]]
+like = "round"
+shadow = false
+color = "black"
+at = [0, -46]
+size = 54
+
+[[form.mark.shape]]
+like = "lamp"
+at = [0, -46]
+size = 38

@@ -1,0 +1,99 @@
+about = "a hammer in the Tooled manner: a cream head with a flat face and a split claw across the top of a walnut handle, cut and set on a slant, its head up and to the right"
+category = "tech"
+label = "hammer"
+height = 240               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
+
+# The hammer is written upright, its face to the left and its claw curling down to the right, and every piece is
+# tilted 20° about the box's center so the head leans up and to the right. The handle's end stands at [7.5, 80.5],
+# the mark's joint: `strike` swings the hammer about it, the face coming down to the left and back, and it stays
+# inside the box all the way.
+
+[template.cut]             # a part: a painted outline with the cut line, written upright in the 240 box, then tilted
+kind = "path"
+stroke = "line"
+stroke_width = "line"
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+tilt = 20
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
+
+[group.mark]               # the whole hammer, about the handle's end
+joint = [7.5, 80.5]
+
+[gesture.pulse]            # the hammer swells and comes back
+mark = { at = 0, dur = 0.5, scale = 1.1 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.strike]           # a swing about the handle's end, the face coming down, and back
+span = 0.8
+mark = { at = 0, dur = 0.8, tilt = -40 }
+
+# ---- the handle, then the head across its top: the flat face on the left, the claw split at its tip on the right
+
+[[shape]]
+id = "handle"
+in = "mark"
+like = "cut"
+color = "walnut"
+edge = true
+d = "M 143.6 67.1 L 143.6 193.1 A 11 11 0 0 0 165.6 193.1 L 165.6 67.1 Z"
+
+[[shape]]
+id = "head"
+in = "mark"
+like = "cut"
+color = "cream"
+d = "M 90.6 31.1 L 100.6 31.1 L 100.6 35.1 L 158.6 35.1 C 180.6 35.1 196.6 45.1 204.6 69.1 L 192.6 65.1 L 196.6 77.1 C 186.6 65.1 172.6 67.1 158.6 67.1 L 100.6 67.1 L 100.6 71.1 L 90.6 71.1 Z"
+
+[template.small-cut]       # the small form's part, the same outline drawn in its 48 px box
+kind = "path"
+stroke = "line"
+stroke_width = "line"
+box = [240, 240]
+at = [0, 0]
+size = [48, 48]
+tilt = 20
+
+[template.mark-cut]        # the mark form's, in its 24 px box
+kind = "path"
+stroke = "line"
+stroke_width = "line"
+box = [240, 240]
+at = [0, 0]
+size = [24, 24]
+tilt = 20
+
+[form.small]               # for a use under 80 px: the hammer, heavier, the claw still split
+height = 48
+under = 80
+
+[[form.small.shape]]
+like = "small-cut"
+color = "walnut"
+d = "M 139.6 73.1 L 139.6 193.1 A 15 15 0 0 0 169.6 193.1 L 169.6 73.1 Z"
+
+[[form.small.shape]]
+like = "small-cut"
+color = "cream"
+d = "M 88.6 25.1 L 98.6 25.1 L 98.6 29.1 L 158.6 29.1 C 182.6 29.1 198.6 41.1 206.6 67.1 L 192.6 65.1 L 196.6 81.1 C 186.6 71.1 172.6 73.1 158.6 73.1 L 98.6 73.1 L 98.6 77.1 L 88.6 77.1 Z"
+
+[form.mark]                # for a use under 32 px: the hammer as heavy as it goes, the claw one curl
+height = 24
+under = 32
+
+[[form.mark.shape]]
+like = "mark-cut"
+color = "walnut"
+d = "M 136.6 79.1 L 136.6 193.1 A 18 18 0 0 0 172.6 193.1 L 172.6 79.1 Z"
+
+[[form.mark.shape]]
+like = "mark-cut"
+color = "cream"
+d = "M 86.6 21.1 L 98.6 21.1 L 98.6 23.1 L 158.6 23.1 C 184.6 23.1 202.6 37.1 208.6 77.1 C 190.6 73.1 174.6 79.1 158.6 79.1 L 98.6 79.1 L 98.6 81.1 L 86.6 81.1 Z"

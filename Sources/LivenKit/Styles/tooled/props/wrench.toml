@@ -1,0 +1,82 @@
+about = "a wrench in the Tooled manner: one open jaw at the end of a flat handle with a plain end, cut in cream and set on a slant, the jaw up and to the right"
+category = "tech"
+label = "wrench"
+height = 240               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
+
+# The wrench is written level, its jaw opening to the right and its handle running left from it, and every piece is
+# tilted 45° back about the box's center so the handle runs down to the left. The jaw's center stands at [10, -10],
+# which is the mark's joint: `turn` turns the wrench a quarter turn about it, as on a nut, and back, the handle
+# rising to the upper left, and it stays inside the box all the way.
+
+[template.cut]             # a part: a painted outline with the cut line, written level in the 240 box, then tilted
+kind = "path"
+color = "cream"
+stroke = "line"
+stroke_width = "line"
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+tilt = -45
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
+
+[group.mark]               # the whole wrench, about the jaw's center
+joint = [10, -10]
+
+[gesture.pulse]            # the wrench swells and comes back
+mark = { at = 0, dur = 0.5, scale = 1.1 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.turn]             # a quarter turn about the jaw, as on a nut, and back
+span = 1
+mark = { at = 0, dur = 1, tilt = 90 }
+
+# ---- the wrench: the handle with its plain round end, running into the head, and the open jaw in the head
+
+[[shape]]
+id = "wrench"
+in = "mark"
+like = "cut"
+edge = true
+d = "M 29 107 L 98.3 107 A 38 38 0 0 1 168.9 105 L 122 105 A 15 15 0 0 0 122 135 L 168.9 135 A 38 38 0 0 1 98.3 133 L 29 133 A 13 13 0 0 1 29 107 Z"
+
+[template.small-cut]       # the small form's part, the same outline drawn in its 48 px box
+kind = "path"
+color = "cream"
+stroke = "line"
+stroke_width = "line"
+box = [240, 240]
+at = [0, 0]
+size = [48, 48]
+tilt = -45
+
+[template.mark-cut]        # the mark form's, in its 24 px box
+kind = "path"
+color = "cream"
+stroke = "line"
+stroke_width = "line"
+box = [240, 240]
+at = [0, 0]
+size = [24, 24]
+tilt = -45
+
+[form.small]               # for a use under 80 px: the wrench, heavier, its jaw as wide as it was
+height = 48
+under = 80
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 34 102 L 93.9 102 A 44 44 0 0 1 175 104 L 124 104 A 16 16 0 0 0 124 136 L 175 136 A 44 44 0 0 1 93.9 138 L 34 138 A 18 18 0 0 1 34 102 Z"
+
+[form.mark]                # for a use under 32 px: the wrench as heavy as it goes
+height = 24
+under = 32
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 36 98 L 91.3 98 A 48 48 0 0 1 178.5 102 L 126 102 A 18 18 0 0 0 126 138 L 178.5 138 A 48 48 0 0 1 91.3 142 L 36 142 A 22 22 0 0 1 36 98 Z"

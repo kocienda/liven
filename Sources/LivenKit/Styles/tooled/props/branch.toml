@@ -1,0 +1,166 @@
+about = "a branch in the Tooled manner: a straight trunk of cobalt tube with a cream node at each end, and one line curving off it, the fork, to a third node painted sun"
+category = "tech"
+label = "branch"
+height = 240               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
+
+[template.tube]            # a line: a wide cut line with paint down its middle
+kind = "path"
+fill = false
+cap = "round"
+join = "round"
+stroke = "line"
+stroke_width = 26
+core = "cobalt"
+core_width = 12
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[template.node]            # a node: a painted round with the cut line
+kind = "disc"
+stroke = "line"
+stroke_width = "line"
+size = 46
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
+
+[group.mark]               # the trunk and its two nodes
+joint = [0, 0]
+
+[group.fork]               # the line that leaves the trunk and its node, about where it leaves
+in = "mark"
+joint = [-32, 48]
+
+[gesture.pulse]            # the branch swells and comes back
+mark = { at = 0, dur = 0.5, scale = 1.1 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.grow]             # the fork draws in to the trunk and out again
+span = 0.8
+fork = { at = 0, dur = 0.8, scale = 0.25 }
+
+# ---- the fork, behind the trunk where it meets it, then the trunk and its nodes
+
+[[shape]]
+id = "fork-line"
+in = "fork"
+like = "tube"
+d = "M 160 76 V 120 A 48 48 0 0 1 112 168 H 88"
+
+[[shape]]
+id = "trunk"
+in = "mark"
+like = "tube"
+d = "M 88 52 V 188"
+
+[[shape]]
+id = "top-node"
+in = "mark"
+like = "node"
+color = "cream"
+at = [-32, -68]
+
+[[shape]]
+id = "foot-node"
+in = "mark"
+like = "node"
+color = "cream"
+at = [-32, 68]
+
+[[shape]]
+id = "fork-node"
+in = "fork"
+like = "node"
+color = "sun"
+at = [40, -44]
+
+[template.small-tube]      # the small form's line, in its 48 px box
+kind = "path"
+fill = false
+cap = "round"
+join = "round"
+stroke = "line"
+stroke_width = 6
+core = "cobalt"
+core_width = 3
+box = [48, 48]
+at = [0, 0]
+size = [48, 48]
+
+[template.mark-tube]       # the mark form's, in its 24 px box
+kind = "path"
+fill = false
+cap = "round"
+join = "round"
+stroke = "line"
+stroke_width = 3.4
+core = "cobalt"
+core_width = 1.6
+box = [24, 24]
+at = [0, 0]
+size = [24, 24]
+
+[form.small]               # for a use under 80 px: the trunk, the fork and the three nodes
+height = 48
+under = 80
+
+[[form.small.shape]]
+like = "small-tube"
+d = "M 32 15.2 V 24 A 9.6 9.6 0 0 1 22.4 33.6 H 17.6"
+
+[[form.small.shape]]
+like = "small-tube"
+d = "M 17.6 10.4 V 37.6"
+
+[[form.small.shape]]
+like = "node"
+color = "cream"
+at = [-6.4, -13.6]
+size = 11
+
+[[form.small.shape]]
+like = "node"
+color = "cream"
+at = [-6.4, 13.6]
+size = 11
+
+[[form.small.shape]]
+like = "node"
+color = "sun"
+at = [8, -8.8]
+size = 11
+
+[form.mark]                # for a use under 32 px: the trunk, the fork and the three nodes
+height = 24
+under = 32
+
+[[form.mark.shape]]
+like = "mark-tube"
+d = "M 16 7.6 V 12 A 4.8 4.8 0 0 1 11.2 16.8 H 8.8"
+
+[[form.mark.shape]]
+like = "mark-tube"
+d = "M 8.8 5.2 V 18.8"
+
+[[form.mark.shape]]
+like = "node"
+color = "cream"
+at = [-3.2, -6.8]
+size = 6
+
+[[form.mark.shape]]
+like = "node"
+color = "cream"
+at = [-3.2, 6.8]
+size = 6
+
+[[form.mark.shape]]
+like = "node"
+color = "sun"
+at = [4, -4.4]
+size = 6

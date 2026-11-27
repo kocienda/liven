@@ -62,10 +62,12 @@ final class BuiltInCastTests: XCTestCase {
         }
         XCTAssertFalse(members.contains { $0.name == "gear" }, "the scene's own gear is the one it draws")
         XCTAssertFalse(members.contains { StyleFolder.holding(member: $0.file)?.name != "neomod" }, "neomod holds every built-in name, so none is the fallback chain's")
-        XCTAssertEqual(Set(members.map(\.name)), Set(BuiltInProps.names + ours))
+        // The gear is a built-in name too, so the scene's own gear keeps it out of the listing in every look.
+        let theirs = BuiltInProps.names.filter { $0 != "gear" }
+        XCTAssertEqual(Set(members.map(\.name)), Set(theirs + ours))
 
         try write("size = [960, 540]\n[style]\nname = \"tooled\"\n", to: scene)
-        XCTAssertEqual(Cast.builtIns(besides: scene).map(\.name), BuiltInProps.names)
+        XCTAssertEqual(Cast.builtIns(besides: scene).map(\.name), theirs)
         XCTAssertEqual(StyleFolder.holding(member: Cast.builtInFile(named: "clock", scene: scene))?.name, "tooled")
     }
 

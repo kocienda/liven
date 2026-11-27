@@ -1,0 +1,115 @@
+# A hammer in the neomod manner: a black head with a flat face and a split claw across the top of a cream enamel
+# handle, set on a slant, with a turquoise lamp lit in the head, its one lit part.
+about = "a hammer in the Neomod manner: a black head with a flat face and a split claw across the top of a cream enamel handle, set on a slant, a turquoise lamp lit in the head"
+category = "tech"
+label = "hammer"
+height = 240
+lines = "scale"
+
+# The hammer is written upright, its face to the left and its claw curling down to the right, and every piece is
+# tilted 20° about the box's center so the head leans up and to the right; the lamp stands where the tilt carries
+# the head's middle, [37.3, -59.8]. The handle's end stands at [7.5, 80.5], the mark's joint: `strike` swings the
+# hammer about it, the face coming down to the left and back, and it stays inside the box all the way.
+
+[template.piece]           # a piece of enamel, which casts the shadow, written upright, then tilted
+kind = "path"
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+tilt = 20
+
+[template.lamp]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#e9fffd"], [0.6, "#3fd0c2"], [1, "#1f8f86"]], radial = true }
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
+
+[group.mark]               # the whole hammer, about the handle's end
+joint = [7.5, 80.5]
+
+[gesture.pulse]            # the hammer swells and comes back
+mark = { at = 0, dur = 0.5, scale = 1.1 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.strike]           # a swing about the handle's end, the face coming down, and back
+span = 0.8
+mark = { at = 0, dur = 0.8, tilt = -40 }
+
+# ---- the handle, then the head across its top, then the lamp in the head
+
+[[shape]]
+id = "handle"
+in = "mark"
+like = "piece"
+color = "cream"
+d = "M 143.6 67.1 L 143.6 193.1 A 11 11 0 0 0 165.6 193.1 L 165.6 67.1 Z"
+
+[[shape]]
+id = "head"
+in = "mark"
+like = "piece"
+color = "black"
+d = "M 90.6 31.1 L 100.6 31.1 L 100.6 35.1 L 158.6 35.1 C 180.6 35.1 196.6 45.1 204.6 69.1 L 192.6 65.1 L 196.6 77.1 C 186.6 65.1 172.6 67.1 158.6 67.1 L 100.6 67.1 L 100.6 71.1 L 90.6 71.1 Z"
+
+[[shape]]
+id = "halo"
+in = "mark"
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#3fd0c299"], [1, "#3fd0c200"]], radial = true }
+opacity = 0.35
+at = [37.3, -59.8]
+size = 44
+
+[[shape]]
+id = "lamp"
+in = "mark"
+like = "lamp"
+at = [37.3, -59.8]
+size = 18
+
+[form.small]               # the hammer, heavier, with a larger lamp and no light or shadow
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "piece"
+shadow = false
+color = "cream"
+d = "M 139.6 73.1 L 139.6 193.1 A 15 15 0 0 0 169.6 193.1 L 169.6 73.1 Z"
+
+[[form.small.shape]]
+like = "piece"
+shadow = false
+color = "black"
+d = "M 88.6 25.1 L 98.6 25.1 L 98.6 29.1 L 158.6 29.1 C 182.6 29.1 198.6 41.1 206.6 67.1 L 192.6 65.1 L 196.6 81.1 C 186.6 71.1 172.6 73.1 158.6 73.1 L 98.6 73.1 L 98.6 77.1 L 88.6 77.1 Z"
+
+[[form.small.shape]]
+like = "lamp"
+at = [37.3, -59.8]
+size = 24
+
+[form.mark]                # the hammer as heavy as it goes, the claw one curl, and the lamp as large
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "piece"
+shadow = false
+color = "cream"
+d = "M 136.6 79.1 L 136.6 193.1 A 18 18 0 0 0 172.6 193.1 L 172.6 79.1 Z"
+
+[[form.mark.shape]]
+like = "piece"
+shadow = false
+color = "black"
+d = "M 86.6 21.1 L 98.6 21.1 L 98.6 23.1 L 158.6 23.1 C 184.6 23.1 202.6 37.1 208.6 77.1 C 190.6 73.1 174.6 79.1 158.6 79.1 L 98.6 79.1 L 98.6 81.1 L 86.6 81.1 Z"
+
+[[form.mark.shape]]
+like = "lamp"
+at = [37.3, -59.8]
+size = 30
