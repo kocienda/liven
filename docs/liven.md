@@ -183,7 +183,7 @@ the package, which is the `tug` look.
 
 Five looks are built in. `tug` is the Shorts' look and the one a scene that
 names no style gets, so their frames stay as posted. `default` is the app's
-own and the look New writes: a plain warm taupe ground, `#6f6963`, one
+own and the look New writes: a plain warm taupe ground, `#857d75`, one
 flat color with no rule, a palette of three neutrals (`paper`,
 `steel`, `graphite`) and the signal colors, with the common role names
 mapped onto the neutrals, no shadow, IBM Plex Sans Bold (`font =
