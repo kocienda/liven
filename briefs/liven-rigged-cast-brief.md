@@ -1,8 +1,8 @@
 # The cast: 100 more members, rigged, in all three styles
 
-**Purpose:** The built-in cast is 32 members. Liven needs a fuller inventory, tech above all: 100 more subjects, each rigged from the start and drawn in `tooled`, `default` and `neomod` under one name.
+**Purpose:** Liven needs a fuller inventory of cast members, tech above all: 100 more subjects, each rigged from the start and drawn in `tooled`, `default` and `neomod` under one name. Thirty-two of the 100 have landed, in batches 1 to 3; 68 are left, in batches 4 to 12, and the built-in cast stands at 76.
 
-This brief was first written on 2026-11-25 for two styles, and its first part has landed: the arc `liven-rigged-cast` (`09ebd99`) rigged the 21 and drew them a second time in Default. This is the brief rewritten for what is left, the 100, after the styles changed under it. It stands on `briefs/liven-prop-rig-brief.md`, `briefs/liven-neomod-cast-brief.md` and `briefs/liven-figures-brief.md`, all landed, and was brought up to date on 2026-11-26 with what landed after them: the people grown to fifteen (`404bc4f`, `aab6722`), knees, ankles and elbows in the rig (`31ddfbd`), a second ground a style and one 240 px box (`e8be8f0`), the Cast panel's categories and search (`9eacdb0`) and Director's words in the app (`36f0bb8`). Animals are `briefs/liven-cast-animals-brief.md`, the thirteenth.
+This brief was first written on 2026-11-25 for two styles, and its first part has landed: the arc `liven-rigged-cast` (`09ebd99`) rigged the 21 and drew them a second time in Default. This is the brief rewritten for what is left, the 100, after the styles changed under it. It stands on `briefs/liven-prop-rig-brief.md`, `briefs/liven-neomod-cast-brief.md` and `briefs/liven-figures-brief.md`, all landed, and was brought up to date on 2026-11-26 with what landed after them: the people grown to fifteen (`404bc4f`, `aab6722`), knees, ankles and elbows in the rig (`31ddfbd`), a second ground a style and one 240 px box (`e8be8f0`), the Cast panel's categories and search (`9eacdb0`) and Director's words in the app (`36f0bb8`). Animals are `briefs/liven-cast-animals-brief.md`, the thirteenth, landed in full (`864b7e9`, `b2d0414`). It was brought up to date again on 2026-11-27, after batches 1 to 3 landed (`1f8ffa5`, `a70135c`, `5c82781`) and three review rounds redrew what they made: the tech rounds (`71d48c7`, `7b94661`, `395caf0`, `e74855f`) and the people and animals round (`524c261`). What those rounds taught is [B18], and every batch from 4 on starts from it.
 
 ---
 
@@ -18,9 +18,9 @@ And on 2026-11-25, with the 21 done: "When do all the 100 cast members get done?
 
 ## Evidence {#evidence}
 
-**[F01] None of the 100 is drawn in Tooled or Default.** Each has the 32 names and no other in its `props/` under `Sources/LivenKit/Styles/`. **(verified by listing)**
+**[F01] None of the 68 left is drawn in Tooled or Default.** Each has the same 76 names and no other in its `props/` under `Sources/LivenKit/Styles/`: 15 people, 16 animals, 36 in `tech`, 5 signs and 4 things. **(verified by listing, 2026-11-27)**
 
-**[F02] Three of the 100 already exist in Neomod.** Its `props/` holds `chat`, `gear` and `rocket` beside the 32; they were rigged by their kind in `7a09812` and bind no other style. **(verified by listing; the rigging read from `briefs/liven-neomod-cast-brief.md`, [B04])**
+**[F02] Two of the 68 already exist in Neomod.** Its `props/` holds `gear` and `rocket` beside the 76; they were rigged by their kind in `7a09812` and bind no other style. `chat`, the third it had, landed in all three styles with batch 1. **(verified by listing; the rigging read from `briefs/liven-neomod-cast-brief.md`, [B04])**
 
 **[F03] There are three carried styles, each with one look.** `tooled`, `default` and `neomod`, none with a night twin (`CLAUDE.md`; the user's standing rule is one look to a style). A style may carry a second ground, its `second` color (`docs/liven.md`, "A style"), and a cast member opened alone may be shown on either. **(verified)**
 
@@ -30,7 +30,7 @@ And on 2026-11-25, with the 21 done: "When do all the 100 cast members get done?
 
 **[F06] A member that is mostly a slot ships with a stand-in.** `document`, `laptop` and `code` each have a `content` part and a `stand_in` param that hides it, so the slot draws something alone and is emptied when a scene fills it (`testAStandInHidesByItsParam`). **(verified)**
 
-**[F07] The tech in the cast is still four members.** `laptop`, `code`, `robot` and `chip`, with `document` and `folder`. There is no phone, no window, no cursor and no server in any style. **(verified)**
+**[F07] The tech in the cast was four members when the 100 were listed**, `laptop`, `code`, `robot` and `chip`. Batches 1 to 3 made it 36: the things of a conversation, the devices and the interface, all with `category = "tech"`. `document`, `folder`, `lock` and `clock` are `things`. **(verified)**
 
 **[F08] The 100 are subjects, not sources.** The list was drawn up from what SF Symbols and Lucide cover most heavily, from memory of the two sets; neither was opened and counted.
 
@@ -68,9 +68,9 @@ And on 2026-11-25, with the 21 done: "When do all the 100 cast members get done?
 
 | Batch | Arc | Members |
 |---|---|---|
-| 1. Conversation (9) | `liven-cast-conversation` | `chat`, `thought`, `thread`, `envelope`, `bell`, `megaphone`, `microphone`, `handset`, `paper-plane` |
-| 2. Devices (11) | `liven-cast-devices` | `phone`, `tablet`, `desktop`, `display`, `keyboard`, `mouse`, `watch`, `earbuds`, `headphones`, `speaker`, `server` |
-| 3. Interface (12) | `liven-cast-interface` | `window`, `browser`, `terminal`, `app-tile`, `menu`, `cursor`, `pointing-hand`, `text-field`, `button`, `switch`, `progress`, `notification` |
+| 1. Conversation (9), landed | `liven-cast-conversation` | `chat`, `thought`, `thread`, `envelope`, `bell`, `megaphone`, `microphone`, `handset`, `paper-plane` |
+| 2. Devices (11), landed | `liven-cast-devices` | `phone`, `tablet`, `desktop`, `display`, `keyboard`, `mouse`, `watch`, `earbuds`, `headphones`, `speaker`, `server` |
+| 3. Interface (12), landed | `liven-cast-interface` | `window`, `browser`, `terminal`, `app-tile`, `menu`, `cursor`, `pointing-hand`, `text-field`, `button`, `switch`, `progress`, `notification` |
 | 4. Files and data (10) | `liven-cast-files` | `file-stack`, `archive`, `trash`, `clipboard`, `notebook`, `book`, `photo`, `table`, `database`, `cloud` |
 | 5. Hardware (9) | `liven-cast-hardware` | `camera`, `webcam`, `printer`, `router`, `plug`, `memory-stick`, `battery`, `controller`, `goggles` |
 | 6. Making software (9) | `liven-cast-making` | `braces`, `branch`, `bug`, `wrench`, `hammer`, `gear`, `crate`, `key`, `puzzle` |
@@ -83,15 +83,15 @@ And on 2026-11-25, with the 21 done: "When do all the 100 cast members get done?
 
 **[B10] Tech comes first, and one batch is one arc.** The order of the table is the order of work: conversation, devices, interface and files first, since tech is what the user asked for most ([F07]). One arc a batch is within what an arc has carried ([F10]) and keeps one brief governing all twelve, so a rule changed for one batch is changed for the rest.
 
-**[B11] Neomod's `chat`, `gear` and `rocket` are kept.** Their batches draw the Tooled and Default members to the contract Neomod's already hold ([F02]), and change Neomod's only where the three must agree on a part, a pose or a param.
+**[B11] Neomod's `gear` and `rocket` are kept, as its `chat` was.** Their batches draw the Tooled and Default members to the contract Neomod's already hold ([F02]), and change Neomod's only where the three must agree on a part, a pose or a param.
 
 **[B12] The full form is approved first, in each style in turn.** Within a batch the members are drawn full in one style, shown, then the next style, then the small and mark forms of all three. The full form is rigged; the small and mark forms rest (`briefs/liven-prop-rig-brief.md`, [B06]).
 
-**[B13] Hands and people follow the people there are.** `pointing-hand`, `waving-hand`, `thumbs-up`, `bust`, `crowd` and `desk-worker` take the `skin` param and paint `$skin`. `bust`, `crowd` and `desk-worker` are built from the five people drawn as neither, with their style's shared head, face and build, and a `desk-worker`'s arms bend at the elbow as theirs do ([F09]).
+**[B13] Hands and people follow the people there are.** `pointing-hand`, `waving-hand`, `thumbs-up`, `bust`, `crowd` and `desk-worker` take the `skin` param and paint `$skin`. `bust`, `crowd` and `desk-worker` are built from the five people drawn as neither, with their style's shared head, face and build, and a `desk-worker`'s arms bend at the elbow as theirs do ([F09]). Where one of them is a person of the identity table in [B18], it is that person, with the table's hair, garment and colors. The two new hands are drawn from the `pointing-hand` as it now stands, its fingers as slim as that one's.
 
 **[B14] The batches run one at a time.** Each adds rows to the one contract table and the one reference table ([F04]), so two at once would meet there.
 
-**[B16] Every member is drawn in the 240 px box and names its category.** The box of [F12]. A batch's members take an existing category where one fits, `tech` for devices and hardware, `signs` for signs, `people` for hands and people, `things` for files, and a batch that fits none brings one new category word, said in its record, so the Cast panel's heads stay few ([F11]).
+**[B16] Every member is drawn in the 240 px box and names its category.** The box of [F12]. A batch's members take an existing category where one fits, `tech` for devices and hardware, `signs` for signs, `people` for hands and people, `things` for files, as `document` and `folder` are, and a batch that fits none brings one new category word, said in its record, so the Cast panel's heads stay few ([F11]).
 
 **[B17] A member is looked at on both of its style's grounds.** It is drawn and approved on the first, and checked once on the second, since a scene may be on either ([F03]).
 
@@ -113,6 +113,8 @@ And on 2026-11-25, with the 21 done: "When do all the 100 cast members get done?
 - **A small form is a simplified outline, never a pile of discs.** A person at 72 and 28 px is a bust, the hair's shape over the face over the garment's color, with the hat or the bun where the person has one; an animal is its own silhouette cut down, keeping the one feature that names it.
 - **An animal rests in the pose that names it.** The butterfly rests with its wings spread, seen from above; the snake lies in a broad S, seen from above; the hummingbird rests in its hover, small in its box, and its `perch` is the pose it turns to.
 - **Two animals never share a body.** A dog, a horse and a rooster drawn on one quadruped or one bird body read as one animal recolored. Each has its own: a dog's chest and tucked belly on short legs, a horse's long neck and long legs with a full mane and tail, a rooster's sickle tail, comb and wattle on a bird's legs, a hummingbird that shares nothing with the crow.
+- **A member fits its box in every pose.** The user (2026-11-27): "some cast members are not contained in the bounds of their chip in the cast list. all must fit." A member drawn alone is framed by its shapes carried through its rig's parts (`PropDrawing.swift`, `e74855f`), so the Cast panel shows what the file holds. Each member is drawn alone at rest and in each pose, and nothing is cut or left small in a corner of its chip: a cord, a wave or a shadow drawn in a full-size box makes the thing itself small.
+- **Thin where the thing is thin.** The pointing hand's finger was drawn too thick twice. A finger, a stem, a hand of a dial, a cord or an antenna is drawn at its real proportion to its body.
 - **For the batches still to come**: a `controller` has its **d-pad** on the left and its four face buttons on the right, on a body with two grips; a `stopwatch`, a `clock` or any dial reads **10:10**; a `camera` has its lens and its shutter button, a `printer` its paper coming out, a `router` its antennas and lamps, a `plug` its prongs and cord, a `battery` its terminal nub and its charge, a `calendar` its rings and a day's number, a `coin` its rim and mark, a `card` its chip and stripe. A batch that finds a member weak by this test fixes it before showing it.
 
 The people's identity, written here once, which each manner points at. The colors are Tooled's; the map below says each style's role for each.
@@ -170,13 +172,13 @@ Default departs from the map four times, spending its wider palette where Tooled
 ## Open Questions {#open-questions}
 
 - **Which poses each member has.** Settled a member at a time in its batch from [B04] and [B05]; the user sees the contract's new rows with each batch.
-- **Whether the assistant's cast list grows too long.** A prompt carries one line a member (`CastList`), and Shared is cut to names past 100. The built-in list reaching 132 lines may want the same cut; read when batch 4 lands.
+- **Whether the assistant's cast list grows too long.** A prompt carries one line a member (`CastList`), and Shared is cut to names past 100. The built-in list is 76 lines today and reaches 144 with the 68; read when batch 4 lands.
 
 ---
 
 ## Non-goals {#non-goals}
 
-- **Redrawing the 32.** They are done.
+- **Redrawing the 76.** They are done, and reviewed.
 - **Animals.** `briefs/liven-cast-animals-brief.md`.
 - **Logos, trademarks and named products** ([B07]).
 - **Likenesses of public figures.**
@@ -187,4 +189,4 @@ Default departs from the map four times, spending its wider palette where Tooled
 
 ## Exit {#exit}
 
-**Twelve arcs, one a batch, in the order of [B09]**, each opened on this brief under its batch's arc name. A batch's first steps: read the three manners' texts and the nearest existing members of each kind; settle the batch's contract rows, names, kinds, parts, poses, gestures and params, and show them; draw the full forms in Tooled, then Default, then Neomod, each shown alone on its style's ground before the next; then the small and mark forms; check each on its style's second ground; add the rows to `CastRigTests` and `docs/liven.md`, the names to `BuiltInProps`, each member's `category`, and any new rule to its manner's text and carried copy. Each ends with every member passing `liven check` alone in its three forms in all three styles, the cast's tests green, and `./check-frames` printing `1149 frames, 0 differ`.
+**Twelve arcs, one a batch, in the order of [B09]**, each opened on this brief under its batch's arc name. The first three have landed; the next is `liven-cast-files`. A batch's first steps: read the three manners' texts, their sections on devices, the interface, and people and animals among them, and the nearest existing members of each kind as they stand after the review rounds; write down, for each member, the feature that names it ([B18]); settle the batch's contract rows, names, kinds, parts, poses, gestures and params, and show them; draw the full forms in Tooled, then Default, then Neomod, each shown alone on its style's ground before the next, and then the batch three across, a member a row, to hold one idea a member ([B18]); then the small and mark forms; check each on its style's second ground; add the rows to `CastRigTests` and `docs/liven.md`, the names to `BuiltInProps`, each member's `category`, and any new rule to its manner's text and carried copy. Each ends with every member passing `liven check` alone in its three forms in all three styles, the cast's tests green, and `./check-frames` printing `1149 frames, 0 differ`.
