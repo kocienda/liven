@@ -141,13 +141,21 @@ public func loadDrawing(prop url: URL, text: String? = nil, scene: URL? = nil, u
     if let size { return try build(size: size, at: [size[0] / 2, size[1] / 2], end: end, bake: bake) }
 
     // The frame fitted to the shapes at rest, in the prop's space at the scale the use is drawn at, with the use
-    // placed so that box is centered.
+    // placed so that box is centered. A shape in a part of the rig is written from its part's joint, so each corner
+    // is carried out through every group the shape is in, by that group's rest place, scale and turn.
     var lo = (x: Double.infinity, y: Double.infinity), hi = (x: -Double.infinity, y: -Double.infinity)
     for a in probe.actors {
-        let s = probe.restScale(a)
         for c in SceneLayout.Outline(x: a.x, y: a.y, w: a.w, h: a.h, tilt: a.tilt).corners {
-            lo = (min(lo.x, c.x * s), min(lo.y, c.y * s))
-            hi = (max(hi.x, c.x * s), max(hi.y, c.y * s))
+            var p = c
+            var up = a.parent
+            while let i = up {
+                let g = probe.groups[i]
+                let s = abs(g.w), turn = g.tilt * .pi / 180
+                p = (g.x + s * (p.x * cos(turn) - p.y * sin(turn)), g.y + s * (p.x * sin(turn) + p.y * cos(turn)))
+                up = g.parent
+            }
+            lo = (min(lo.x, p.x), min(lo.y, p.y))
+            hi = (max(hi.x, p.x), max(hi.y, p.y))
         }
     }
     if probe.actors.isEmpty { lo = (-200, -200); hi = (200, 200) }
