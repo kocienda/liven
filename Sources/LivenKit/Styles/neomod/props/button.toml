@@ -1,13 +1,13 @@
 # A push button in the neomod manner: a cap cut on a tilt and lit in turquoise, standing on its own darker side,
-# which `press` sinks it onto; its label is a navy bar set to the cap's tilt.
-about = "a push button in the Neomod manner: a turquoise cap cut on a tilt and lit, standing on its darker side, with a navy label bar"
+# which `press` sinks it onto; its label is the word "OK" in navy, set to the cap's tilt.
+about = "a push button in the Neomod manner: a turquoise cap cut on a tilt and lit, standing on its darker side, labeled OK in navy"
 category = "tech"
 label = "button"
 height = 240
 lines = "scale"
 
 [params]
-stand_in = 1               # the label's bar; a scene that fills `face` sets 0
+stand_in = 1               # the label, "OK"; a scene that fills `face` sets 0
 
 [template.cap]
 kind = "path"
@@ -16,9 +16,10 @@ d = "M 4 6 L 204 0 L 200 78 L 0 84 Z"
 radius = 18
 color = "turquoise"
 
-[template.line]            # the label: a bar set to the cap's tilt, never a letter
-kind = "rect"
-radius = 7
+[template.word]            # the label: the word, set to the cap's tilt
+kind = "text"
+text = "OK"
+tracking = 60
 tilt = -1.7
 shadow = false
 
@@ -27,7 +28,7 @@ shadow = false
 [group.board]              # the cap and its label, which `press` sinks onto the side
 joint = [0, -4]
 
-[group.content]            # the stand-in: the label's bar, hidden by `stand_in = 0`
+[group.content]            # the stand-in: the label, hidden by `stand_in = 0`
 joint = [0, -4]
 in = "board"
 
@@ -70,13 +71,13 @@ size = [204, 84]
 [[shape]]
 id = "label"
 in = "content"
-like = "line"
+like = "word"
 opacity = "$stand_in"
 color = "hood"
 at = [0, -4]
-size = [88, 14]
+size = 44
 
-[form.small]               # the side, the cap and its label, heavier
+[form.small]               # the side, the cap and its word, heavier
 height = 240
 under = 80
 
@@ -94,13 +95,12 @@ at = [0, -6]
 size = [232, 100]
 
 [[form.small.shape]]
-like = "line"
-radius = 12
+like = "word"
 color = "hood"
 at = [0, -6]
-size = [112, 24]
+size = 60
 
-[form.mark]                # the cap and its label, as heavy as they go
+[form.mark]                # the cap and its word, as heavy as they go
 height = 240
 under = 32
 
@@ -111,8 +111,7 @@ at = [0, 0]
 size = [240, 116]
 
 [[form.mark.shape]]
-like = "line"
-radius = 18
+like = "word"
 color = "hood"
 at = [0, 0]
-size = [116, 36]
+size = 74

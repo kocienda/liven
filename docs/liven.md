@@ -183,7 +183,7 @@ the package, which is the `tug` look.
 
 Five looks are built in. `tug` is the Shorts' look and the one a scene that
 names no style gets, so their frames stay as posted. `default` is the app's
-own and the look New writes: a plain cool gray ground, `#cfd6dd`, one
+own and the look New writes: a plain warm taupe ground, `#6f6963`, one
 flat color with no rule, a palette of three neutrals (`paper`,
 `steel`, `graphite`) and the signal colors, with the common role names
 mapped onto the neutrals, no shadow, IBM Plex Sans Bold (`font =
@@ -262,7 +262,7 @@ ground = { use = "second" }   # Neomod's deep teal, in place of its slate
 ```
 
 Everything else of the look is the same on either ground. `default`,
-`neomod` and `tooled` each carry a second (a darker blue slate, a deep teal,
+`neomod` and `tooled` each carry a second (a light cool gray, a deep teal,
 a bottle green); a style with one
 ground is drawn on it whichever a scene asks for. In the app it is the
 Ground control at the head of the Style pane's Ground section.

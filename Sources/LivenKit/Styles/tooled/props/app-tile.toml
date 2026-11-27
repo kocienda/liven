@@ -1,4 +1,4 @@
-about = "an app's tile in the Tooled manner: a cobalt rounded square with the light edge and a plain cream disc for its glyph, naming no app"
+about = "an app's tile in the Tooled manner: a cobalt rounded square with the light edge, a cream glyph of a circle, a triangle and a square that names no app, and a barn badge with a cream 1 over its top right corner"
 category = "tech"
 label = "app-tile"
 height = 240               # its own px that stand for the 240 px box every cast shares
@@ -6,7 +6,7 @@ drawn = 240                # the height a use is drawn at when it gives no size
 lines = "scale"            # its lines follow the size it is drawn at
 
 [params]
-stand_in = 1               # the plain glyph; a scene that fills `face` sets 0
+stand_in = 1               # the glyph and the badge; a scene that fills `face` sets 0
 
 [template.cut]             # an outline or a part: `color` paints it, "hide" leaves it bare
 kind = "path"
@@ -16,12 +16,18 @@ stroke_width = "line"
 at = [0, 0]
 size = [240, 240]
 
+[template.piece]           # a piece of the glyph, cream, cut round
+color = "cream"
+stroke = "line"
+stroke_width = "line"
+opacity = "$stand_in"
+
 # ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin, the tile in its middle
 
 [group.board]              # the tile and its glyph
 joint = [0, 0]
 
-[group.content]            # the stand-in: the plain glyph, hidden by `stand_in = 0`
+[group.content]            # the stand-in: the glyph and the badge, hidden by `stand_in = 0`
 joint = [0, 0]
 in = "board"
 
@@ -52,16 +58,58 @@ d = "M 74 28 H 166 Q 212 28 212 74 V 166 Q 212 212 166 212 H 74 Q 28 212 28 166 
 color = "cobalt"
 edge = true
 
-[[shape]]                  # the plain glyph, a disc that names no app
-id = "glyph"
+# ---- the glyph: three plain pieces that name no app
+
+[[shape]]
+id = "glyph-circle"
+in = "content"
+like = "piece"
+kind = "disc"
+at = [-26, -24]
+size = 50
+
+[[shape]]
+id = "glyph-triangle"
+in = "content"
+like = "piece"
+kind = "path"
+box = [60, 60]
+d = "M 30 4 L 57 54 H 3 Z"
+at = [30, -26]
+size = [54, 54]
+
+[[shape]]
+id = "glyph-square"
+in = "content"
+like = "piece"
+kind = "rect"
+radius = 6
+at = [0, 34]
+size = [46, 46]
+
+# ---- the badge over the tile's corner: a barn disc and its count
+
+[[shape]]
+id = "badge"
 in = "content"
 kind = "disc"
 opacity = "$stand_in"
-color = "cream"
+color = "barn"
 stroke = "line"
 stroke_width = "line"
-at = [0, 0]
-size = 84
+at = [80, -80]
+size = 56
+
+[[shape]]
+id = "count"
+in = "content"
+kind = "text"
+opacity = "$stand_in"
+text = "1"
+font = "IBMPlexSerif-Bold"
+color = "cream"
+at = [80, -80]
+size = 36
 
 [template.small-cut]       # the small form's outline or part, in its 48 px box
 kind = "path"
@@ -79,36 +127,63 @@ stroke_width = "line"
 at = [0, 0]
 size = [24, 24]
 
-[form.small]               # for a use under 80 px: the tile and its glyph
+[form.small]               # for a use under 80 px: the tile, its three-piece glyph and the badge, with no count
 height = 48
 under = 80
 
 [[form.small.shape]]
 like = "small-cut"
-d = "M 14 5 H 34 Q 43 5 43 14 V 34 Q 43 43 34 43 H 14 Q 5 43 5 34 V 14 Q 5 5 14 5 Z"
+d = "M 14 6 H 34 Q 42 6 42 14 V 34 Q 42 42 34 42 H 14 Q 6 42 6 34 V 14 Q 6 6 14 6 Z"
 color = "cobalt"
 edge = true
 
 [[form.small.shape]]
 kind = "disc"
 color = "cream"
+at = [-5, -5]
+size = 10
+
+[[form.small.shape]]
+kind = "path"
+box = [60, 60]
+d = "M 30 4 L 57 54 H 3 Z"
+color = "cream"
+at = [6, -5]
+size = [11, 11]
+
+[[form.small.shape]]
+kind = "rect"
+radius = 1
+color = "cream"
+at = [0, 7]
+size = [9, 9]
+
+[[form.small.shape]]
+kind = "disc"
+color = "barn"
 stroke = "line"
 stroke_width = "detail"
-at = [0, 0]
-size = 18
+at = [17, -17]
+size = 11
 
-[form.mark]                # for a use under 32 px: the tile and its glyph
+[form.mark]                # for a use under 32 px: the tile, a cream piece and the badge
 height = 24
 under = 32
 
 [[form.mark.shape]]
 like = "mark-cut"
-d = "M 7 2.5 H 17 Q 21.5 2.5 21.5 7 V 17 Q 21.5 21.5 17 21.5 H 7 Q 2.5 21.5 2.5 17 V 7 Q 2.5 2.5 7 2.5 Z"
+d = "M 7 3 H 17 Q 21 3 21 7 V 17 Q 21 21 17 21 H 7 Q 3 21 3 17 V 7 Q 3 3 7 3 Z"
 color = "cobalt"
 edge = true
 
 [[form.mark.shape]]
 kind = "disc"
 color = "cream"
-at = [0, 0]
-size = 8
+at = [-1, 1]
+size = 7
+
+[[form.mark.shape]]
+kind = "disc"
+color = "barn"
+at = [8.5, -8.5]
+size = 6

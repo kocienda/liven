@@ -1,4 +1,4 @@
-about = "a display in the Tooled manner: a wide bare case round a cobalt glass with the compass star on it, standing on a bare neck and a walnut foot"
+about = "a display in the Tooled manner: a wide bare case round a cobalt glass with a cream glint struck across its corner, standing on a bare neck and a walnut foot"
 category = "tech"
 label = "display"
 height = 240               # its own px that stand for the 240 px box every cast shares
@@ -6,7 +6,7 @@ drawn = 240                # the height a use is drawn at when it gives no size
 lines = "scale"            # its lines follow the size it is drawn at
 
 [params]
-stand_in = 1               # the star drawn on the glass; a scene that fills `screen` sets 0
+stand_in = 1               # the glint struck on the glass; a scene that fills `screen` sets 0
 
 [template.cut]             # an outline or a part: `color` paints it, "hide" leaves it bare
 kind = "path"
@@ -16,13 +16,14 @@ stroke_width = "line"
 at = [0, 0]
 size = [240, 240]
 
-[template.star]            # the compass star, the manner's one ornament
+[template.glint]           # the glass's glint: two struck cream lines on the slant, the second shorter
 kind = "path"
 box = [60, 60]
-d = "M 30 0 L 37 23 L 60 30 L 37 37 L 30 60 L 23 37 L 0 30 L 23 23 Z"
-color = "sun"
-stroke = "line"
-stroke_width = "detail"
+d = "M 0 40 L 40 0 M 12 52 L 34 30"
+fill = false
+cap = "round"
+stroke = "cream"
+stroke_width = "line"
 
 # ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
 
@@ -82,12 +83,12 @@ d = "M 18 38 H 222 V 156 H 18 Z"
 color = "cobalt"
 stroke_width = "detail"
 
-[[shape]]                  # the stand-in: the compass star on the glass
+[[shape]]                  # the stand-in: the glint at the glass's upper left
 in = "content"
-like = "star"
+like = "glint"
 opacity = "$stand_in"
-at = [0, -23]
-size = [56, 56]
+at = [-72, -52]
+size = [40, 40]
 
 [template.small-cut]       # the small form's outline or part, in its 48 px box
 kind = "path"
@@ -105,7 +106,7 @@ stroke_width = "line"
 at = [0, 0]
 size = [24, 24]
 
-[form.small]               # for a use under 80 px: the case, its glass and star, the neck and foot
+[form.small]               # for a use under 80 px: the case, its glass and glint, the neck and foot
 height = 48
 under = 80
 
@@ -128,11 +129,11 @@ color = "cobalt"
 stroke_width = "detail"
 
 [[form.small.shape]]
-like = "star"
-at = [0, -4.5]
-size = [12, 12]
+like = "glint"
+at = [-12, -9]
+size = [9, 9]
 
-[form.mark]                # for a use under 32 px: a wide painted glass on a bare foot, a dot for the star
+[form.mark]                # for a use under 32 px: a wide painted glass on a bare foot, a stroke for the glint
 height = 24
 under = 32
 
@@ -149,7 +150,12 @@ color = "cobalt"
 edge = true
 
 [[form.mark.shape]]
-kind = "disc"
-color = "sun"
-at = [0, -2]
-size = 3.5
+kind = "path"
+box = [10, 10]
+d = "M 0 10 L 10 0"
+fill = false
+cap = "round"
+stroke = "cream"
+stroke_width = 1
+at = [-6.5, -5]
+size = [4, 4]

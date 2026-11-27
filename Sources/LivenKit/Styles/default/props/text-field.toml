@@ -1,38 +1,54 @@
-about = "a text field in the Default manner: a wide paper field with a graphite line of text and a blue cursor after it"
+about = "a text field in the Default manner: a steel caption over a paper field in a blue focus ring, parted from it by the gap, with the word Hello typed in graphite and a blue cursor after it"
 category = "tech"
 label = "text-field"
 height = 240
 lines = "scale"            # no line to follow, but a rect's radius follows the scale only with this
 
 [params]
-stand_in = 1               # the line of text; a scene that fills `face` sets 0
+stand_in = 1               # the typed word; a scene that fills `face` sets 0
 
 [template.tile]
 kind = "rect"
-radius = 20
+radius = 16
 shadow = false
 
-[template.bar]             # a line of text: a pill, never a letter
+[template.bar]             # the caption over the field: a pill
 kind = "rect"
 radius = 7
 shadow = false
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin, the field across its middle
+[template.ring]            # the focus ring: a band round the field, a gap off it
+kind = "path"
+box = [240, 240]
+rule = "evenodd"
+shadow = false
+color = "signal"
+at = [0, 0]
+size = [240, 240]
 
-[group.board]              # the field, and all it carries
-joint = [0, 0]
+[template.word]            # what was typed: the field's own word, so a real one
+kind = "text"
+color = "graphite"
+font = "IBMPlexSans-Bold"
+align = "left"
+shadow = false
 
-[group.content]            # the stand-in: the line of text, about its left end, hidden by `stand_in = 0`
-joint = [-90, 0]
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin, the field below its middle
+
+[group.board]              # the caption, the ring and the field, and all it carries
+joint = [0, 20]
+
+[group.content]            # the stand-in: the typed word, about its left end, hidden by `stand_in = 0`
+joint = [-88, 20]
 in = "board"
 
-[group.cursor]             # the cursor after the line, which blinks
-joint = [22, 0]
+[group.cursor]             # the cursor after the word, which blinks
+joint = [8, 20]
 in = "board"
 
 [slot.face]                # what a scene types in the field: over the field
-at = [0, 0]
-size = [208, 64]
+at = [0, 20]
+size = [196, 60]
 in = "board"
 after = "field"
 
@@ -43,7 +59,7 @@ board = { at = 0, dur = 0.5, scale = 1.06 }
 span = 0.6
 board = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
 
-[gesture.type]             # the line lengthens in three steps from its left end and settles, the cursor riding its end
+[gesture.type]             # the word lengthens in three steps from its left end and settles, the cursor riding its end
 span = 1.0
 content = [{ at = 0, dur = 0.5, scale = [1.12, 1] }, { at = 0.2, dur = 0.5, scale = [1.12, 1] }, { at = 0.4, dur = 0.5, scale = [1.12, 1] }]
 cursor = [{ at = 0, dur = 0.5, by = [12, 0] }, { at = 0.2, dur = 0.5, by = [12, 0] }, { at = 0.4, dur = 0.5, by = [12, 0] }]
@@ -52,24 +68,38 @@ cursor = [{ at = 0, dur = 0.5, by = [12, 0] }, { at = 0.2, dur = 0.5, by = [12, 
 span = 0.6
 cursor = { at = 0, dur = 0.6, fade = 1 }
 
-# ---- the field, the line on it and the cursor
+# ---- the caption, the ring, the field, the word on it and the cursor
+
+[[shape]]                  # the caption over the field, naming what it asks for
+id = "caption"
+in = "board"
+like = "bar"
+color = "steel"
+at = [-70, -50]
+size = [72, 14]
+
+[[shape]]                  # the focus ring, the field's one signal with its cursor
+id = "ring"
+in = "board"
+like = "ring"
+d = "M 30 94 H 210 A 28 28 0 0 1 238 122 V 158 A 28 28 0 0 1 210 186 H 30 A 28 28 0 0 1 2 158 V 122 A 28 28 0 0 1 30 94 Z M 30 100 A 22 22 0 0 0 8 122 V 158 A 22 22 0 0 0 30 180 H 210 A 22 22 0 0 0 232 158 V 122 A 22 22 0 0 0 210 100 Z"
 
 [[shape]]
 id = "field"
 in = "board"
 like = "tile"
 color = "paper"
-at = [0, 0]
-size = [228, 76]
+at = [0, 20]
+size = [212, 68]
 
 [[shape]]
 id = "line"
 in = "content"
-like = "bar"
+like = "word"
+text = "Hello"
 opacity = "$stand_in"
-color = "graphite"
-at = [-40, 0]
-size = [100, 14]
+at = [-88, 20]
+size = 34
 
 [[shape]]
 id = "caret"
@@ -77,35 +107,38 @@ in = "cursor"
 like = "bar"
 radius = 3
 color = "signal"
-at = [22, 0]
-size = [6, 40]
+at = [8, 20]
+size = [6, 42]
 
-[form.small]               # the field, the line and the cursor, heavier
+[form.small]               # the ring, the field, the word and the cursor, the gap 12; the caption is shed
 height = 240
 under = 80
 
 [[form.small.shape]]
-like = "tile"
-radius = 28
-color = "paper"
-at = [0, 0]
-size = [236, 100]
+like = "ring"
+d = "M 34 60 H 206 A 32 32 0 0 1 238 92 V 148 A 32 32 0 0 1 206 180 H 34 A 32 32 0 0 1 2 148 V 92 A 32 32 0 0 1 34 60 Z M 34 72 A 20 20 0 0 0 14 92 V 148 A 20 20 0 0 0 34 168 H 206 A 20 20 0 0 0 226 148 V 92 A 20 20 0 0 0 206 72 Z"
 
 [[form.small.shape]]
-like = "bar"
+like = "tile"
 radius = 14
-color = "graphite"
-at = [-36, 0]
-size = [112, 28]
+color = "paper"
+at = [0, 0]
+size = [188, 72]
+
+[[form.small.shape]]
+like = "word"
+text = "Hello"
+at = [-80, 0]
+size = 40
 
 [[form.small.shape]]
 like = "bar"
 radius = 6
 color = "signal"
-at = [42, 0]
-size = [12, 60]
+at = [36, 0]
+size = [12, 52]
 
-[form.mark]                # the field, the line and the cursor, as heavy as they go
+[form.mark]                # the field, a line of what was typed and the cursor, as heavy as they go
 height = 240
 under = 32
 

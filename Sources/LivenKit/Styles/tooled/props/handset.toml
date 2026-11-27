@@ -1,4 +1,4 @@
-about = "a telephone handset in the Tooled manner: a barn-red receiver laid on a slant, its handle and its two cups one piece with the light edge, a line cut along the handle"
+about = "a telephone handset in the Tooled manner: a barn-red receiver laid on a slant, its handle arched between two flared cups whose bare faces are pierced with rings of holes, and a coiled cord, a tube with a walnut core, curling down from its mouthpiece"
 category = "tech"
 label = "handset"
 height = 240               # its own px that stand for the 240 px box every cast shares
@@ -7,18 +7,18 @@ lines = "scale"            # its lines follow the size it is drawn at
 
 [params]
 
-[template.cut]             # an outline or a part: `color` paints it, "hide" leaves it bare
+[template.cut]             # an outline or a part, laid on the receiver's slant: `color` paints it, "hide" leaves it bare
 kind = "path"
 box = [240, 240]
 stroke = "line"
 stroke_width = "line"
 at = [0, 0]
 size = [240, 240]
-tilt = -28
+tilt = -24
 
 # ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
 
-[group.mark]               # the whole handset, about its middle
+[group.mark]               # the whole handset and its cord, about its middle
 joint = [0, 0]
 
 [gesture.pulse]            # the handset swells and comes back
@@ -32,13 +32,30 @@ mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
 span = 0.9
 mark = [{ at = 0, dur = 0.9, tilt = 7, wave = "swing", count = 6 }, { at = 0, dur = 0.9, by = [0, -8] }]
 
-# ---- the shapes
+# ---- the cord, behind: a tube coiled in loops from the mouthpiece down to the right
 
-[[shape]]                  # the receiver, with the light edge
+[[shape]]
+id = "cord"
+in = "mark"
+kind = "path"
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+fill = false
+cap = "round"
+stroke = "line"
+stroke_width = 11
+core = "walnut"
+core_width = 4
+d = "M 66 150 C 60 166 70 180 84 176 C 98 172 92 156 80 162 C 68 168 76 190 92 190 C 108 190 104 172 92 176 C 80 180 88 202 104 202 C 120 202 116 184 104 188 C 92 192 100 214 118 214 C 134 214 130 196 118 200 C 106 204 116 226 136 224 C 158 222 176 214 196 222"
+
+# ---- the receiver, barn, with the light edge, and the bare faces of its cups
+
+[[shape]]
 id = "receiver"
 in = "mark"
 like = "cut"
-d = "M 30 118 Q 30 96 52 92 Q 120 78 188 92 Q 210 96 210 118 L 216 150 Q 218 164 204 164 H 162 Q 150 164 150 152 L 152 128 Q 120 122 88 128 L 90 152 Q 90 164 78 164 H 36 Q 22 164 24 150 Z"
+d = "M 22 116 L 34 76 Q 40 54 62 52 Q 120 42 178 52 Q 200 54 206 76 L 218 116 Q 220 124 210 124 H 152 Q 142 124 144 116 L 148 92 Q 120 86 92 92 L 96 116 Q 98 124 88 124 H 30 Q 20 124 22 116 Z"
 color = "barn"
 edge = true
 
@@ -48,26 +65,61 @@ like = "cut"
 fill = false
 cap = "round"
 stroke_width = "detail"
-d = "M 62 106 Q 120 94 178 106"
+d = "M 64 66 Q 120 56 176 66"
 
-[form.small]               # for a use under 80 px: the receiver alone
+[[shape]]                  # the cups' faces, bare
+in = "mark"
+like = "cut"
+stroke_width = "detail"
+d = "M 26 126 A 33 9 0 1 1 92 126 A 33 9 0 1 1 26 126 Z M 148 126 A 33 9 0 1 1 214 126 A 33 9 0 1 1 148 126 Z"
+color = "hide"
+
+[[shape]]                  # the holes in each face, in a ring round a middle one
+in = "mark"
+like = "cut"
+stroke_width = 1
+d = "M 56 126 A 3 3 0 1 1 62 126 A 3 3 0 1 1 56 126 Z M 42 126 A 3 3 0 1 1 48 126 A 3 3 0 1 1 42 126 Z M 70 126 A 3 3 0 1 1 76 126 A 3 3 0 1 1 70 126 Z M 50 121 A 2.5 2.5 0 1 1 55 121 A 2.5 2.5 0 1 1 50 121 Z M 63 121 A 2.5 2.5 0 1 1 68 121 A 2.5 2.5 0 1 1 63 121 Z M 50 131 A 2.5 2.5 0 1 1 55 131 A 2.5 2.5 0 1 1 50 131 Z M 63 131 A 2.5 2.5 0 1 1 68 131 A 2.5 2.5 0 1 1 63 131 Z M 178 126 A 3 3 0 1 1 184 126 A 3 3 0 1 1 178 126 Z M 164 126 A 3 3 0 1 1 170 126 A 3 3 0 1 1 164 126 Z M 192 126 A 3 3 0 1 1 198 126 A 3 3 0 1 1 192 126 Z M 172 121 A 2.5 2.5 0 1 1 177 121 A 2.5 2.5 0 1 1 172 121 Z M 185 121 A 2.5 2.5 0 1 1 190 121 A 2.5 2.5 0 1 1 185 121 Z M 172 131 A 2.5 2.5 0 1 1 177 131 A 2.5 2.5 0 1 1 172 131 Z M 185 131 A 2.5 2.5 0 1 1 190 131 A 2.5 2.5 0 1 1 185 131 Z"
+color = "line"
+shed_below = 120
+
+[form.small]               # for a use under 80 px: the receiver, its bare faces and a few loops of cord
 height = 48
 under = 80
 
 [[form.small.shape]]
+kind = "path"
+box = [240, 240]
+at = [0, 0]
+size = [48, 48]
+fill = false
+cap = "round"
+stroke = "line"
+stroke_width = 3
+core = "walnut"
+core_width = 1.2
+d = "M 66 150 C 60 170 76 186 92 178 C 108 170 96 152 84 166 C 72 180 88 206 112 202 C 136 198 128 176 114 188 C 100 200 120 226 150 222 C 170 220 180 214 196 222"
+
+[[form.small.shape]]
 like = "cut"
-d = "M 30 118 Q 30 96 52 92 Q 120 78 188 92 Q 210 96 210 118 L 216 150 Q 218 164 204 164 H 162 Q 150 164 150 152 L 152 128 Q 120 122 88 128 L 90 152 Q 90 164 78 164 H 36 Q 22 164 24 150 Z"
+d = "M 22 116 L 34 76 Q 40 54 62 52 Q 120 42 178 52 Q 200 54 206 76 L 218 116 Q 220 124 210 124 H 152 Q 142 124 144 116 L 148 92 Q 120 86 92 92 L 96 116 Q 98 124 88 124 H 30 Q 20 124 22 116 Z"
 color = "barn"
 edge = true
 size = [48, 48]
 
-[form.mark]                # for a use under 32 px: the receiver alone
+[[form.small.shape]]
+like = "cut"
+stroke_width = "detail"
+d = "M 26 126 A 33 9 0 1 1 92 126 A 33 9 0 1 1 26 126 Z M 148 126 A 33 9 0 1 1 214 126 A 33 9 0 1 1 148 126 Z"
+color = "hide"
+size = [48, 48]
+
+[form.mark]                # for a use under 32 px: the receiver and its bare faces
 height = 24
 under = 32
 
 [[form.mark.shape]]
 like = "cut"
-d = "M 30 118 Q 30 96 52 92 Q 120 78 188 92 Q 210 96 210 118 L 216 150 Q 218 164 204 164 H 162 Q 150 164 150 152 L 152 128 Q 120 122 88 128 L 90 152 Q 90 164 78 164 H 36 Q 22 164 24 150 Z"
+d = "M 22 116 L 34 76 Q 40 54 62 52 Q 120 42 178 52 Q 200 54 206 76 L 218 116 Q 220 124 210 124 H 152 Q 142 124 144 116 L 148 92 Q 120 86 92 92 L 96 116 Q 98 124 88 124 H 30 Q 20 124 22 116 Z"
 color = "barn"
 edge = true
 size = [24, 24]

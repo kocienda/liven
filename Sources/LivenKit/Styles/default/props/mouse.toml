@@ -1,4 +1,4 @@
-about = "a mouse in the Default manner: seen from above with no cord, two paper buttons over a paper shell parted from it by the gap, and a blue wheel between the buttons"
+about = "a mouse in the Default manner: seen from above, an egg of paper narrower at its front, two paper buttons split by a blue wheel over the shell, parted from it by the gap, and a graphite cord leaving the front and curling away"
 category = "tech"
 label = "mouse"
 height = 240
@@ -13,25 +13,39 @@ shadow = false
 at = [0, 0]
 size = [240, 240]
 
+[template.cord]            # the cord: a filled band with round ends, a gap off the front
+kind = "path"
+box = [240, 240]
+shadow = false
+at = [0, 0]
+size = [240, 240]
+color = "graphite"
+
 # ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
 
-[group.case]               # the shell, the back of the mouse under the hand
+[group.case]               # the shell, the back of the mouse under the hand, and its cord
 joint = [0, 95]
 
 [group.button]             # the front: the two buttons and the wheel between them, about their middle
-joint = [0, -52]
+joint = [0, -29]
 
 [gesture.click]            # the front pressed down and let back
 button = { at = 0, dur = 0.25, scale = 0.9 }
 
-# ---- the shell
+# ---- the cord and the shell
+
+[[shape]]
+id = "cord"
+in = "case"
+like = "cord"
+d = "M 115 50 C 115 20 144 24 161 15 C 178 6 190 3 206 3 A 5 5 0 0 1 206 13 C 192 13 182 16 167 25 C 148 36 125 30 125 50 A 5 5 0 0 1 115 50 Z"
 
 [[shape]]
 id = "shell"
 in = "case"
 like = "piece"
 radius = 6
-d = "M 56 114 H 184 V 160 C 184 194 156 215 120 215 C 84 215 56 194 56 160 Z"
+d = "M 60 128 H 180 C 182 136 182 140 182 148 C 182 194 156 222 120 222 C 84 222 58 194 58 148 C 58 140 58 136 60 128 Z"
 color = "paper"
 
 # ---- the front: two buttons and the wheel, the gap between them
@@ -41,7 +55,7 @@ id = "left"
 in = "button"
 like = "piece"
 radius = 6
-d = "M 56 110 C 56 62 76 30 110 25.6 V 110 Z"
+d = "M 107 59 C 84 63 64 88 60 122 H 107 Z"
 color = "paper"
 
 [[shape]]
@@ -49,33 +63,37 @@ id = "right"
 in = "button"
 like = "piece"
 radius = 6
-d = "M 130 25.6 C 164 30 184 62 184 110 H 130 Z"
+d = "M 133 59 C 156 63 176 88 180 122 H 133 Z"
 color = "paper"
 
 [[shape]]                  # the wheel, the mouse's one signal color
 id = "wheel"
 in = "button"
 kind = "rect"
-radius = 6
+radius = 7
 shadow = false
 color = "blue"
-at = [0, -56]
-size = [12, 40]
+at = [0, -34]
+size = [14, 38]
 
-[form.small]               # the front as one piece with the wheel on it, over the shell, the gap 12
+[form.small]               # the front as two buttons, the wheel, the shell and the cord, the gap 12
 height = 240
 under = 80
 
 [[form.small.shape]]
+like = "cord"
+d = "M 112 40 C 112 10 146 14 164 7 C 180 0 192 0 208 0 A 8 8 0 0 1 208 16 C 194 16 184 15 172 21 C 154 31 128 28 128 40 A 8 8 0 0 1 112 40 Z"
+
+[[form.small.shape]]
 like = "piece"
 radius = 10
-d = "M 52 102 C 52 54 76 18 120 18 C 164 18 188 54 188 102 Z"
+d = "M 101 52 C 76 56 56 84 52 120 H 101 Z"
 color = "paper"
 
 [[form.small.shape]]
 like = "piece"
 radius = 10
-d = "M 52 114 H 188 V 162 C 188 198 158 222 120 222 C 82 222 52 198 52 162 Z"
+d = "M 139 52 C 164 56 184 84 188 120 H 139 Z"
 color = "paper"
 
 [[form.small.shape]]
@@ -83,23 +101,33 @@ kind = "rect"
 radius = 10
 shadow = false
 color = "blue"
-at = [0, -62]
-size = [20, 44]
+at = [0, -36]
+size = [16, 44]
 
-[form.mark]                # the front with the wheel on it, over the shell, the gap 20
+[[form.small.shape]]
+like = "piece"
+radius = 10
+d = "M 52 132 H 188 C 190 140 190 144 190 150 C 190 198 160 228 120 228 C 80 228 50 198 50 150 C 50 144 50 140 52 132 Z"
+color = "paper"
+
+[form.mark]                # the front with the wheel on it, over the shell, and the cord, the gap 20
 height = 240
 under = 32
 
 [[form.mark.shape]]
+like = "cord"
+d = "M 109 30 C 109 4 158 12 194 1 A 11 11 0 0 1 198 23 C 162 30 131 22 131 30 A 11 11 0 0 1 109 30 Z"
+
+[[form.mark.shape]]
 like = "piece"
 radius = 14
-d = "M 48 98 C 48 46 74 8 120 8 C 166 8 192 46 192 98 Z"
+d = "M 48 112 C 52 74 80 50 120 50 C 160 50 188 74 192 112 Z"
 color = "paper"
 
 [[form.mark.shape]]
 like = "piece"
 radius = 14
-d = "M 48 118 H 192 V 164 C 192 204 160 232 120 232 C 80 232 48 204 48 164 Z"
+d = "M 48 132 H 192 V 164 C 192 204 160 234 120 234 C 80 234 48 204 48 164 Z"
 color = "paper"
 
 [[form.mark.shape]]
@@ -107,5 +135,5 @@ kind = "rect"
 radius = 14
 shadow = false
 color = "blue"
-at = [0, -66]
-size = [28, 56]
+at = [0, -44]
+size = [24, 40]

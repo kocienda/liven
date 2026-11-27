@@ -1,4 +1,4 @@
-about = "a mouse in the Tooled manner: seen from above, a bare shell with a cream front and a coal wheel, its cord running off the top as a tube"
+about = "a mouse in the Tooled manner: seen from above, a bare egg-shaped shell narrower at its front, two cream buttons parted by a seam with a coal scroll wheel ridged in cream between them, and its cord, a tube with a walnut core, leaving the front and curling away in an S"
 category = "tech"
 label = "mouse"
 height = 240               # its own px that stand for the 240 px box every cast shares
@@ -37,13 +37,13 @@ cap = "round"
 stroke_width = 12
 core = "walnut"
 core_width = 5
-d = "M 120 64 C 120 34 96 36 92 20 C 89 8 100 4 114 6"
+d = "M 120 62 C 120 38 94 42 90 26 C 86 10 108 4 126 10 C 142 15 156 10 162 4"
 
 [[shape]]
 id = "shell"
 in = "case"
 like = "cut"
-d = "M 120 62 C 158 62 176 92 176 136 V 180 C 176 214 152 236 120 236 C 88 236 64 214 64 180 V 136 C 64 92 82 62 120 62 Z"
+d = "M 120 60 C 150 60 166 86 170 122 L 175 172 C 179 212 156 236 120 236 C 84 236 61 212 65 172 L 70 122 C 74 86 90 60 120 60 Z"
 color = "hide"
 edge = true
 
@@ -53,7 +53,7 @@ edge = true
 id = "front"
 in = "button"
 like = "cut"
-d = "M 120 62 C 158 62 176 92 176 136 H 64 C 64 92 82 62 120 62 Z"
+d = "M 120 60 C 150 60 166 86 170 122 L 171.4 136 H 68.6 L 70 122 C 74 86 90 60 120 60 Z"
 color = "cream"
 
 [[shape]]
@@ -62,18 +62,28 @@ in = "button"
 like = "cut"
 fill = false
 stroke_width = "detail"
-d = "M 120 64 V 136"
+d = "M 120 62 V 136"
 
 [[shape]]
 id = "wheel"
 in = "button"
 kind = "rect"
-radius = 4
+radius = 6
 color = "coal"
 stroke = "line"
 stroke_width = "detail"
-at = [0, -26]
-size = [12, 28]
+at = [0, -30]
+size = [16, 34]
+
+[[shape]]                  # the wheel's ridges, scratched in cream
+in = "button"
+kind = "rect"
+radius = 1
+color = "cream"
+each = 3
+at = [0, "= -38 + i * 8"]
+size = [8, 2.5]
+shed_below = 96
 
 [template.small-cut]       # the small form's outline or part, in its 48 px box
 kind = "path"

@@ -1,6 +1,7 @@
-# A telephone handset in the neomod manner: a cream enamel receiver laid on a slant, its handle and its two cups one
-# piece, and on the handle an amber lamp lit in a black bezel, its one lit part, that says it is ringing.
-about = "a telephone handset in the Neomod manner: a cream receiver laid on a slant, with an amber lamp lit in a black bezel on its handle"
+# A telephone handset in the neomod manner: a cream enamel receiver laid on a slant, its handle and its two flared cups
+# one piece, each cup's face a navy oval with its holes, a black coiled cord curling down from the mouth cup, and on
+# the handle an amber lamp lit in a black bezel, its one lit part, that says it is ringing.
+about = "a telephone handset in the Neomod manner: a cream receiver laid on a slant with two flared cups, their navy faces holed, a black coiled cord curling from the mouth cup, and an amber lamp lit in a black bezel on its handle"
 category = "tech"
 label = "handset"
 height = 240
@@ -8,14 +9,44 @@ lines = "scale"
 
 [params]
 
-[template.receiver]
+[template.receiver]        # the receiver, upright in its box, laid on its slant by `tilt`
 kind = "path"
 box = [240, 240]
-d = "M 30 118 Q 30 96 52 92 Q 120 78 188 92 Q 210 96 210 118 L 216 150 Q 218 164 204 164 H 162 Q 150 164 150 152 L 152 128 Q 120 122 88 128 L 90 152 Q 90 164 78 164 H 36 Q 22 164 24 150 Z"
+d = "M 40 112 Q 120 50 200 112 L 222 150 Q 228 168 210 170 H 162 Q 150 170 152 156 L 160 130 Q 120 102 80 130 L 88 156 Q 90 170 78 170 H 30 Q 12 168 18 150 Z"
 color = "cream"
+at = [10, -30]
+size = [240, 240]
+tilt = -18
+
+[template.faces]           # the two cups' faces, in the receiver's box
+kind = "path"
+box = [240, 240]
+d = "M 24 169 A 30 7 0 1 0 84 169 A 30 7 0 1 0 24 169 Z M 156 169 A 30 7 0 1 0 216 169 A 30 7 0 1 0 156 169 Z"
+color = "hood"
+shadow = false
+at = [10, -30]
+size = [240, 240]
+tilt = -18
+
+[template.holes]           # the holes in each face, in the receiver's box
+kind = "path"
+box = [240, 240]
+d = "M 38 169 A 3 3 0 1 0 44 169 A 3 3 0 1 0 38 169 Z M 51 169 A 3 3 0 1 0 57 169 A 3 3 0 1 0 51 169 Z M 64 169 A 3 3 0 1 0 70 169 A 3 3 0 1 0 64 169 Z M 170 169 A 3 3 0 1 0 176 169 A 3 3 0 1 0 170 169 Z M 183 169 A 3 3 0 1 0 189 169 A 3 3 0 1 0 183 169 Z M 196 169 A 3 3 0 1 0 202 169 A 3 3 0 1 0 196 169 Z"
+color = "steel"
+shadow = false
+at = [10, -30]
+size = [240, 240]
+tilt = -18
+
+[template.cord]            # the coiled cord, in the prop's own space
+kind = "path"
+box = [240, 240]
+fill = false
+stroke = "black"
+cap = "round"
+join = "round"
 at = [0, 0]
 size = [240, 240]
-tilt = -28
 
 [template.bezel]
 kind = "disc"
@@ -47,7 +78,14 @@ mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
 span = 0.9
 mark = [{ at = 0, dur = 0.9, tilt = 7, wave = "swing", count = 6 }, { at = 0, dur = 0.9, by = [0, -8] }]
 
-# ---- the receiver and its lamp
+# ---- the cord, the receiver, the cups' faces and the lamp
+
+[[shape]]
+id = "cord"
+in = "mark"
+like = "cord"
+stroke_width = 4
+d = "M 80 158 c 22 0 22 16 2 16 c -12 0 -10 -7 2 -7 c 22 0 22 16 2 16 c -12 0 -10 -7 2 -7 c 22 0 22 16 2 16 c -12 0 -10 -7 2 -7 c 22 0 22 16 2 16 c -12 0 -10 -7 2 -7 c 22 0 22 16 2 16 c 4 12 30 14 56 8 s 40 -6 60 -2"
 
 [[shape]]
 id = "receiver"
@@ -55,24 +93,40 @@ in = "mark"
 like = "receiver"
 
 [[shape]]
+id = "faces"
+in = "mark"
+like = "faces"
+
+[[shape]]
+id = "holes"
+in = "mark"
+like = "holes"
+
+[[shape]]
 in = "mark"
 like = "bezel"
-at = [-10, -23]
+at = [3, -53]
 size = 30
 [[shape]]
 in = "mark"
 like = "halo"
-at = [-10, -23]
+at = [3, -53]
 size = 46
 [[shape]]
 in = "mark"
 like = "lamp"
-at = [-10, -23]
+at = [3, -53]
 size = 18
 
-[form.small]               # the receiver and a larger lamp in its bezel
+[form.small]               # the receiver, its faces, a heavier cord and a larger lamp in its bezel
 height = 240
 under = 80
+
+[[form.small.shape]]
+like = "cord"
+shadow = false
+stroke_width = 8
+d = "M 78 158 c 30 0 30 22 2 22 c -14 0 -12 -9 4 -9 c 30 0 30 22 2 22 c 6 14 44 14 90 4"
 
 [[form.small.shape]]
 like = "receiver"
@@ -80,13 +134,17 @@ shadow = false
 size = [256, 256]
 
 [[form.small.shape]]
+like = "faces"
+size = [256, 256]
+
+[[form.small.shape]]
 like = "bezel"
 shadow = false
-at = [-10, -25]
+at = [3, -55]
 size = 46
 [[form.small.shape]]
 like = "lamp"
-at = [-10, -25]
+at = [3, -55]
 size = 30
 
 [form.mark]                # the receiver and the lamp, as large as it goes
@@ -96,9 +154,10 @@ under = 32
 [[form.mark.shape]]
 like = "receiver"
 shadow = false
-size = [268, 268]
+at = [6, -6]
+size = [280, 280]
 
 [[form.mark.shape]]
 like = "lamp"
-at = [-10, -26]
+at = [-3, -28]
 size = 44

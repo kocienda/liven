@@ -1,4 +1,4 @@
-about = "a browser in the Default manner: a steel title bar with three paper buttons and a paper address field, over a paper page of a heading, a blue picture and steel bars"
+about = "a browser in the Default manner: a strip of tabs, three paper buttons and a steel tab beside the open one, which runs down into the steel toolbar with its paper back and forward arrows and a paper address field holding a graphite lock, over a paper page of a nav strip, a blue picture and steel bars"
 category = "tech"
 label = "browser"
 height = 240
@@ -12,18 +12,26 @@ kind = "rect"
 radius = 12
 shadow = false
 
-[template.block]           # a block on the page: a heading, a picture or a bar, never a letter
+[template.block]           # a block on the page: a bar, a picture or a nav item, a pill or a tile
 kind = "rect"
 radius = 7
 shadow = false
 
+[template.piece]           # a piece written as a path in the prop's own 240 × 240 space
+kind = "path"
+box = [240, 240]
+shadow = false
+at = [0, 0]
+size = [240, 240]
+
+
 # ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
 
-[group.case]               # the title bar, its buttons and address field, and the pane
+[group.case]               # the tabs, the toolbar with its arrows and address field, and the pane
 joint = [0, 0]
 
 [group.bar]                # the loading line under the address field, steel and unseen at rest
-joint = [-42, -75]
+joint = [-46, -61]
 in = "case"
 
 [group.content]            # the stand-in: the page, hidden by `stand_in = 0`
@@ -31,8 +39,8 @@ joint = [0, 0]
 in = "case"
 
 [slot.screen]              # what a scene puts in the pane; nothing shows past it
-at = [0, 27]
-size = [228, 174]
+at = [0, 32]
+size = [228, 164]
 in = "case"
 clip = "glass"
 after = "glass"
@@ -41,33 +49,79 @@ after = "glass"
 span = 0.9
 load-line = { at = 0, dur = 0.6, color = "signal", stagger = 0.04 }
 
-# ---- the window
+# ---- the tabs and the toolbar
 
-[[shape]]                  # the title bar
-id = "title"
-in = "case"
-like = "tile"
-color = "steel"
-at = [0, -90]
-size = [228, 48]
-
-[[shape]]                  # its buttons
+[[shape]]                  # its buttons, at the strip's left
 id = "buttons"
 in = "case"
 kind = "disc"
 each = 3
 color = "paper"
 shadow = false
-at = ["= -94 + i * 20", -94]
-size = 12
+at = ["= -102 + i * 15", -106]
+size = 10
+
+[[shape]]                  # a tab behind, a gap off the toolbar
+id = "tab-behind"
+in = "case"
+like = "tile"
+radius = 7
+color = "steel"
+at = [67, -106]
+size = [62, 16]
+
+[[shape]]                  # the open tab and the toolbar it runs down into: one piece
+id = "title"
+in = "case"
+like = "piece"
+d = "M 6 40 A 12 12 0 0 1 18 28 H 64 V 16 A 10 10 0 0 1 74 6 H 136 A 10 10 0 0 1 146 16 V 28 H 222 A 12 12 0 0 1 234 40 V 52 A 12 12 0 0 1 222 64 H 18 A 12 12 0 0 1 6 52 Z"
+color = "steel"
+
+[[shape]]                  # the open tab's title
+in = "case"
+like = "block"
+radius = 4
+color = "paper"
+at = [-15, -106]
+size = [40, 8]
+
+[[shape]]                  # the back and forward arrows
+in = "case"
+like = "piece"
+d = "M 28.5 41.5 L 24 46 L 28.5 50.5 L 25 54 L 17 46 L 25 38 Z M 37.5 41.5 L 42 46 L 37.5 50.5 L 41 54 L 49 46 L 41 38 Z"
+radius = 1
+color = "paper"
 
 [[shape]]                  # the address field
 id = "field"
 in = "case"
 like = "tile"
+radius = 10
 color = "paper"
-at = [30, -94]
-size = [144, 22]
+at = [26, -77]
+size = [168, 20]
+
+[[shape]]                  # the lock in it: its body and its shackle
+in = "case"
+like = "tile"
+radius = 2
+color = "graphite"
+at = [-46, -75]
+size = [10, 8]
+
+[[shape]]
+in = "case"
+like = "piece"
+d = "M 69.75 45 V 42 A 4.25 4.25 0 0 1 78.25 42 V 45 H 75.75 V 42 A 1.75 1.75 0 0 0 72.25 42 V 45 Z"
+color = "graphite"
+
+[[shape]]                  # the address in it
+in = "case"
+like = "block"
+radius = 3
+color = "steel"
+at = [8, -77]
+size = [80, 6]
 
 [[shape]]                  # the loading line: eight steel pieces, each lit in turn by `load`
 id = "load-line"
@@ -77,117 +131,119 @@ radius = 0
 each = 8
 color = "steel"
 shadow = false
-at = ["= -33 + i * 18", -75]
-size = [19, 6]
+at = ["= -46 + i * 20", -61]
+size = [21, 5]
 
 [[shape]]                  # the pane
 id = "glass"
 in = "case"
 like = "tile"
 color = "paper"
-at = [0, 27]
-size = [228, 174]
+at = [0, 32]
+size = [228, 164]
 
-# ---- the page on it: a heading, a picture and the text under it
+# ---- the page on it: a nav strip, a picture and the text under it
+
+[[shape]]                  # the nav strip: a mark and three items
+in = "content"
+like = "block"
+radius = 5
+opacity = "$stand_in"
+color = "graphite"
+at = [-88, -34]
+size = [28, 12]
 
 [[shape]]
 in = "content"
 like = "block"
+radius = 4
 opacity = "$stand_in"
 color = "steel"
-at = [-30, -36]
-size = [120, 16]
+each = 3
+at = ["= 30 + i * 30", -34]
+size = [22, 8]
 
-[[shape]]
+[[shape]]                  # the picture, the browser's one signal
 in = "content"
 like = "block"
 opacity = "$stand_in"
 color = "signal"
 at = [0, 12]
-size = [180, 56]
+size = [204, 62]
 
 [[shape]]
 in = "content"
 like = "block"
 opacity = "$stand_in"
 color = "steel"
-at = [-24, 62]
-size = [132, 12]
+at = [-30, 60]
+size = [144, 12]
 
 [[shape]]
 in = "content"
 like = "block"
 opacity = "$stand_in"
 color = "steel"
-at = [-44, 82]
-size = [92, 12]
+at = [-10, 80]
+size = [184, 12]
 
-[form.small]               # the title bar and its address field, the pane, a heading and the picture, the gap 12
+[[shape]]
+in = "content"
+like = "block"
+opacity = "$stand_in"
+color = "steel"
+at = [-50, 100]
+size = [104, 12]
+
+[form.small]               # the open tab and the toolbar, its address field, the pane and its picture, the gap 12
 height = 240
 under = 80
 
 [[form.small.shape]]
-like = "tile"
-radius = 16
+like = "piece"
+d = "M 3 48 A 16 16 0 0 1 19 32 H 60 V 20 A 14 14 0 0 1 74 6 H 140 A 14 14 0 0 1 154 20 V 32 H 221 A 16 16 0 0 1 237 48 V 64 A 16 16 0 0 1 221 80 H 19 A 16 16 0 0 1 3 64 Z"
 color = "steel"
-at = [0, -93]
-size = [234, 48]
 
 [[form.small.shape]]
 like = "tile"
-color = "paper"
-at = [24, -93]
-size = [150, 24]
-
-[[form.small.shape]]
-like = "tile"
-radius = 16
-color = "paper"
-at = [0, 33]
-size = [234, 180]
-
-[[form.small.shape]]
-like = "block"
 radius = 12
-color = "steel"
-at = [-40, -30]
-size = [110, 24]
+color = "paper"
+at = [24, -64]
+size = [168, 24]
+
+[[form.small.shape]]
+like = "tile"
+radius = 16
+color = "paper"
+at = [0, 56]
+size = [234, 128]
 
 [[form.small.shape]]
 like = "block"
 radius = 12
 color = "signal"
-at = [0, 30]
-size = [190, 84]
+at = [0, 40]
+size = [190, 72]
 
-[form.mark]                # the title bar and its address field, the pane and the picture, the gap 20
+[form.mark]                # the open tab and the toolbar, the pane and its picture, the gap 20
 height = 240
 under = 32
 
 [[form.mark.shape]]
-like = "tile"
-radius = 20
+like = "piece"
+d = "M 3 56 A 20 20 0 0 1 23 36 H 50 V 24 A 18 18 0 0 1 68 6 H 146 A 18 18 0 0 1 164 24 V 36 H 217 A 20 20 0 0 1 237 56 V 70 A 20 20 0 0 1 217 90 H 23 A 20 20 0 0 1 3 70 Z"
 color = "steel"
-at = [0, -90]
-size = [234, 54]
 
 [[form.mark.shape]]
 like = "tile"
-radius = 13
+radius = 22
 color = "paper"
-at = [20, -90]
-size = [150, 26]
-
-[[form.mark.shape]]
-like = "tile"
-radius = 24
-color = "paper"
-at = [0, 37]
-size = [234, 160]
+at = [0, 62]
+size = [234, 116]
 
 [[form.mark.shape]]
 like = "block"
-radius = 18
+radius = 16
 color = "signal"
-at = [0, 37]
-size = [150, 90]
+at = [0, 62]
+size = [170, 70]

@@ -1,33 +1,35 @@
-about = "a push button in the Default manner: a blue button with a paper label as a pill"
+about = "a push button in the Default manner: a blue cap with the word OK on it in paper, standing on a darker blue lip under it, parted from it by the gap"
 category = "tech"
 label = "button"
 height = 240
 lines = "scale"            # no line to follow, but a rect's radius follows the scale only with this
 
 [params]
-stand_in = 1               # the label's pill; a scene that fills `face` sets 0
+stand_in = 1               # the word on the cap; a scene that fills `face` sets 0
 
 [template.tile]
 kind = "rect"
 radius = 24
 shadow = false
 
-[template.bar]             # the label: a pill, never a letter
-kind = "rect"
-radius = 8
+[template.word]            # the button's word: the widget's own word, so a real one
+kind = "text"
+color = "paper"
+font = "IBMPlexSans-Bold"
+tracking = 40
 shadow = false
 
 # ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin, the button across its middle
 
-[group.board]              # the button and its label
+[group.board]              # the button: its lip, its cap and its word
 joint = [0, 0]
 
-[group.content]            # the stand-in: the label's pill, hidden by `stand_in = 0`
-joint = [0, 0]
+[group.content]            # the stand-in: the word, hidden by `stand_in = 0`
+joint = [0, -8]
 in = "board"
 
-[slot.face]                # the button's label, which a scene writes: over the button
-at = [0, 0]
+[slot.face]                # the button's label, which a scene writes: over the cap
+at = [0, -8]
 size = [180, 68]
 in = "board"
 after = "cap"
@@ -43,57 +45,78 @@ board = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
 span = 0.4
 board = { at = 0, dur = 0.4, by = [0, 3], scale = 0.93 }
 
-# ---- the button and its label
+# ---- the lip under the cap, the cap, and its word
+
+[[shape]]                  # the lip: the button's depth, since Default has no shadow
+id = "lip"
+in = "board"
+like = "tile"
+radius = 12
+color = "blue-dark"
+at = [0, 52]
+size = [204, 24]
 
 [[shape]]
 id = "cap"
 in = "board"
 like = "tile"
 color = "signal"
-at = [0, 0]
+at = [0, -8]
 size = [204, 84]
 
 [[shape]]
 id = "label"
 in = "content"
-like = "bar"
+like = "word"
+text = "OK"
 opacity = "$stand_in"
-color = "paper"
-at = [0, 0]
-size = [88, 16]
+at = [0, -8]
+size = 42
 
-[form.small]               # the button and its label, heavier
+[form.small]               # the lip, the cap and its word, heavier
 height = 240
 under = 80
 
 [[form.small.shape]]
 like = "tile"
-radius = 32
-color = "signal"
-at = [0, 0]
-size = [232, 108]
+radius = 18
+color = "blue-dark"
+at = [0, 68]
+size = [232, 36]
 
 [[form.small.shape]]
-like = "bar"
-radius = 14
-color = "paper"
-at = [0, 0]
-size = [112, 28]
+like = "tile"
+radius = 32
+color = "signal"
+at = [0, -14]
+size = [232, 104]
 
-[form.mark]                # the button and its label, as heavy as they go
+[[form.small.shape]]
+like = "word"
+text = "OK"
+at = [0, -14]
+size = 64
+
+[form.mark]                # the lip, the cap and its word, as heavy as they go
 height = 240
 under = 32
 
 [[form.mark.shape]]
 like = "tile"
+radius = 22
+color = "blue-dark"
+at = [0, 86]
+size = [238, 44]
+
+[[form.mark.shape]]
+like = "tile"
 radius = 40
 color = "signal"
-at = [0, 0]
+at = [0, -18]
 size = [238, 124]
 
 [[form.mark.shape]]
-like = "bar"
-radius = 20
-color = "paper"
-at = [0, 0]
-size = [116, 40]
+like = "word"
+text = "OK"
+at = [0, -18]
+size = 84

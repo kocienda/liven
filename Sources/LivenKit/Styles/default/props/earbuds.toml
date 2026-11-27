@@ -1,4 +1,4 @@
-about = "a pair of earbuds in the Default manner: two graphite buds with steel tips standing in a paper charging case, its lid lifted behind them and parted from it by the gap, a blue lamp on its front"
+about = "a pair of earbuds in the Default manner: two large graphite buds, each a round head with a steel tip turned outward and a long stem, standing in an open paper case with a blue lamp on its front, its steel lid lifted open behind them and parted from it by the gap"
 category = "tech"
 label = "earbuds"
 height = 240
@@ -23,9 +23,16 @@ shadow = false
 
 [template.stem]            # a bud's stem, down into the case
 kind = "rect"
-radius = 8
+radius = 9
 color = "graphite"
 shadow = false
+
+[template.piece]           # a piece written as a path in the prop's own 240 × 240 space
+kind = "path"
+box = [240, 240]
+shadow = false
+at = [0, 0]
+size = [240, 240]
 
 # ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin. The whole stands in `case`, so
 # `pulse` swells it all; the lid and the buds are parts of it, drawn behind the case's front.
@@ -34,36 +41,36 @@ shadow = false
 joint = [0, 30]
 
 [group.lid]                # the lid, hinged at its foot behind the case, its underside toward us while it is open
-joint = [0, -10]
+joint = [0, 12]
 in = "case"
 
-[group.bud-left]
-joint = [-36, -50]
+[group.bud-left]           # leaning a little out, about the foot of its stem
+joint = [-36, 8]
+tilt = -9
 in = "case"
 
 [group.bud-right]
-joint = [36, -50]
+joint = [36, 8]
+tilt = 9
 in = "case"
 
-[pose.closed]              # the buds sunk into the case and the lid shut down on it, its top toward us
-lid = { scale = [1, 0.45] }
+[pose.closed]              # the buds sunk out of sight into the case and the lid shut down on it, its top toward us
+lid = { scale = [1, 0.4] }
 lid-shell = { color = "paper" }
-bud-left = { at = [-36, 22] }
-bud-right = { at = [36, 22] }
+bud-left = { at = [-36, 90], tilt = 0, opacity = 0 }
+bud-right = { at = [36, 90], tilt = 0, opacity = 0 }
 
 [gesture.pulse]            # the whole swells and comes back
 case = { at = 0, dur = 0.5, scale = 1.06 }
 
-# ---- the lid, behind
+# ---- the lid, open behind
 
 [[shape]]
 id = "lid-shell"
 in = "lid"
-like = "tile"
-radius = 18
+like = "piece"
+d = "M 44 132 V 96 A 76 66 0 0 1 196 96 V 132 Z"
 color = "steel"
-at = [0, -30]
-size = [156, 40]
 
 # ---- the buds, standing in the case
 
@@ -71,43 +78,43 @@ size = [156, 40]
 id = "left-stem"
 in = "bud-left"
 like = "stem"
-at = [-36, -9]
-size = [16, 54]
+at = [-36, -24]
+size = [18, 64]
 
 [[shape]]
 id = "left-head"
 in = "bud-left"
 like = "bud"
-at = [-36, -54]
-size = 42
+at = [-36, -60]
+size = 58
 
 [[shape]]
 id = "left-tip"
 in = "bud-left"
 like = "tip"
-at = [-52, -66]
-size = 18
+at = [-62, -78]
+size = 26
 
 [[shape]]
 id = "right-stem"
 in = "bud-right"
 like = "stem"
-at = [36, -9]
-size = [16, 54]
+at = [36, -24]
+size = [18, 64]
 
 [[shape]]
 id = "right-head"
 in = "bud-right"
 like = "bud"
-at = [36, -54]
-size = 42
+at = [36, -60]
+size = 58
 
 [[shape]]
 id = "right-tip"
 in = "bud-right"
 like = "tip"
-at = [52, -66]
-size = 18
+at = [62, -78]
+size = 26
 
 # ---- the case, in front, and its lamp
 
@@ -115,10 +122,10 @@ size = 18
 id = "shell"
 in = "case"
 like = "tile"
-radius = 32
+radius = 34
 color = "paper"
-at = [0, 44]
-size = [168, 100]
+at = [0, 64]
+size = [172, 92]
 
 [[shape]]                  # the lamp, the earbuds' one signal color
 id = "lamp"
@@ -126,71 +133,64 @@ in = "case"
 kind = "disc"
 color = "blue"
 shadow = false
-at = [0, 58]
-size = 12
+at = [0, 78]
+size = 14
 
-[form.small]               # the two buds in the case, the lid left off
+[form.small]               # the lid, the two buds and the case, the gap 12; the tips merged into the heads
 height = 240
 under = 80
 
 [[form.small.shape]]
-like = "stem"
-radius = 12
-at = [-40, -10]
-size = [24, 60]
-
-[[form.small.shape]]
-like = "bud"
-at = [-40, -52]
-size = 64
+like = "piece"
+d = "M 36 126 V 98 A 84 70 0 0 1 204 98 V 126 Z"
+color = "steel"
 
 [[form.small.shape]]
 like = "stem"
 radius = 12
-at = [40, -10]
+at = [-40, -20]
 size = [24, 60]
 
 [[form.small.shape]]
 like = "bud"
-at = [40, -52]
-size = 64
+at = [-40, -60]
+size = 70
+
+[[form.small.shape]]
+like = "stem"
+radius = 12
+at = [40, -20]
+size = [24, 60]
+
+[[form.small.shape]]
+like = "bud"
+at = [40, -60]
+size = 70
 
 [[form.small.shape]]
 like = "tile"
 radius = 40
 color = "paper"
-at = [0, 56]
-size = [200, 104]
+at = [0, 70]
+size = [192, 100]
 
-[[form.small.shape]]
-kind = "disc"
-color = "blue"
-shadow = false
-at = [0, 68]
-size = 18
-
-[form.mark]                # the two buds alone, as heavy as they go
+[form.mark]                # the two buds' heads over the case, the gap 20
 height = 240
 under = 32
 
 [[form.mark.shape]]
-like = "stem"
-radius = 18
-at = [-50, 50]
-size = [36, 90]
+like = "bud"
+at = [-44, -50]
+size = 84
 
 [[form.mark.shape]]
 like = "bud"
-at = [-50, -24]
-size = 100
+at = [44, -50]
+size = 84
 
 [[form.mark.shape]]
-like = "stem"
-radius = 18
-at = [50, 50]
-size = [36, 90]
-
-[[form.mark.shape]]
-like = "bud"
-at = [50, -24]
-size = 100
+like = "tile"
+radius = 48
+color = "paper"
+at = [0, 66]
+size = [220, 104]

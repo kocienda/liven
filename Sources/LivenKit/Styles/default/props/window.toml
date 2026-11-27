@@ -1,18 +1,18 @@
-about = "a window in the Default manner: a steel title bar with three paper buttons over a paper pane of plain blocks, a blue picture and steel bars"
+about = "a window in the Default manner: a steel title bar with three paper buttons and a paper title at its middle, over a paper pane holding a steel sidebar of paper rows, one picked in blue, beside a grid of six graphite icons, each with a steel name under it"
 category = "tech"
 label = "window"
 height = 240
 lines = "scale"            # no line to follow, but a rect's radius follows the scale only with this
 
 [params]
-stand_in = 1               # the blocks drawn on the pane; a scene that fills `screen` sets 0
+stand_in = 1               # the sidebar and the icons drawn on the pane; a scene that fills `screen` sets 0
 
 [template.tile]
 kind = "rect"
 radius = 12
 shadow = false
 
-[template.block]           # a block on the pane: a picture or a bar, never a letter
+[template.block]           # a block on the pane: an icon, a row or a name, a pill or a tile
 kind = "rect"
 radius = 7
 shadow = false
@@ -56,6 +56,14 @@ shadow = false
 at = ["= -90 + i * 22", -90]
 size = 14
 
+[[shape]]                  # the window's title, a paper pill at the middle of the bar
+in = "case"
+like = "block"
+radius = 5
+color = "paper"
+at = [14, -90]
+size = [64, 10]
+
 [[shape]]                  # the pane
 id = "glass"
 in = "case"
@@ -64,41 +72,66 @@ color = "paper"
 at = [0, 27]
 size = [228, 174]
 
-# ---- the plain blocks on it: a picture, two bars beside it and a wide block under them
+# ---- the stand-in on it: a sidebar of rows, one picked, beside a grid of icons with their names
 
-[[shape]]
+[[shape]]                  # the sidebar
 in = "content"
 like = "block"
+radius = 8
+opacity = "$stand_in"
+color = "steel"
+at = [-77, 27]
+size = [62, 162]
+
+[[shape]]                  # its rows
+in = "content"
+like = "block"
+radius = 4
+opacity = "$stand_in"
+color = "paper"
+each = 4
+at = ["= -100 + (36 - mod(i, 2) * 8) / 2", "= -36 + i * 20 + floor(i / 2) * 20"]
+size = ["= 36 - mod(i, 2) * 8", 8]
+
+[[shape]]                  # the picked row, the window's one signal
+in = "content"
+like = "block"
+radius = 6
 opacity = "$stand_in"
 color = "signal"
-at = [-46, -8]
-size = [84, 64]
+at = [-77, 4]
+size = [54, 20]
 
 [[shape]]
 in = "content"
 like = "block"
+radius = 4
 opacity = "$stand_in"
-color = "steel"
-at = [48, -26]
-size = [80, 14]
+color = "paper"
+at = [-82, 4]
+size = [36, 8]
 
-[[shape]]
+[[shape]]                  # the icons
 in = "content"
 like = "block"
+radius = 8
 opacity = "$stand_in"
-color = "steel"
-at = [36, -2]
-size = [56, 14]
+color = "graphite"
+each = 6
+at = ["= -14 + mod(i, 3) * 48", "= -22 + floor(i / 3) * 70"]
+size = [36, 36]
 
-[[shape]]
+[[shape]]                  # their names
 in = "content"
 like = "block"
+radius = 3
 opacity = "$stand_in"
 color = "steel"
-at = [0, 64]
-size = [176, 36]
+each = 6
+at = ["= -14 + mod(i, 3) * 48", "= 8 + floor(i / 3) * 70"]
+size = [32, 6]
 
-[form.small]               # the title bar, the pane, the picture and a bar, the gap 12
+[form.small]               # the title bar, the pane, the sidebar and four icons, the gap 12
 height = 240
 under = 80
 
@@ -119,18 +152,26 @@ size = [234, 180]
 [[form.small.shape]]
 like = "block"
 radius = 12
-color = "signal"
-at = [-46, 10]
-size = [96, 88]
+color = "steel"
+at = [-75, 33]
+size = [60, 156]
 
 [[form.small.shape]]
 like = "block"
-radius = 12
-color = "steel"
-at = [60, -10]
-size = [68, 24]
+radius = 8
+color = "signal"
+at = [-75, 10]
+size = [44, 26]
 
-[form.mark]                # the title bar, the pane and the picture, the gap 20
+[[form.small.shape]]
+like = "block"
+radius = 10
+color = "graphite"
+each = 4
+at = ["= 2 + mod(i, 2) * 70", "= -6 + floor(i / 2) * 74"]
+size = [50, 50]
+
+[form.mark]                # the title bar, the pane, the sidebar and two icons, the gap 20
 height = 240
 under = 32
 
@@ -150,7 +191,15 @@ size = [234, 174]
 
 [[form.mark.shape]]
 like = "block"
-radius = 18
-color = "signal"
-at = [0, 30]
-size = [130, 110]
+radius = 16
+color = "steel"
+at = [-70, 30]
+size = [64, 134]
+
+[[form.mark.shape]]
+like = "block"
+radius = 16
+color = "graphite"
+each = 2
+at = ["= 6 + i * 70", 30]
+size = [50, 50]

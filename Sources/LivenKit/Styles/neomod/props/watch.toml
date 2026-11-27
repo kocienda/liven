@@ -1,39 +1,62 @@
-# A watch in the neomod manner: face on, a putty case cut on a tilt round a navy glass with lines lit in turquoise,
-# its one lit part, on a black strap running up and down. The lines are the stand-in a scene's own screen replaces.
-about = "a watch in the Neomod manner: face on, a putty case cut on a tilt round a navy glass with lines lit in turquoise, on a black strap running up and down"
+# A watch in the neomod manner: face on, a round putty case with lugs and a crown, on a black strap running up and
+# down, its navy glass holding a cream dial with its hours and two black hands at ten past ten, and an amber lamp
+# lit in a black bezel at the hub, its one lit part. The dial is the stand-in a scene's own screen replaces.
+about = "a watch in the Neomod manner: face on, a round putty case with lugs and a crown on a black strap, a cream dial in its navy glass with its hours and two black hands at ten past ten, and an amber lamp lit at the hub"
 category = "tech"
 label = "watch"
 height = 240
 lines = "scale"
 
 [params]
-stand_in = 1               # the lines on the glass; a scene that fills `screen` sets 0
-
-[template.body]            # the case, in every form
-kind = "path"
-box = [128, 140]
-d = "M 4 6 L 128 0 L 124 140 L 0 136 Z"
-radius = 26
-color = "plate"
-
-[template.glass]
-kind = "path"
-box = [104, 114]
-d = "M 2 5 L 104 0 L 102 114 L 0 110 Z"
-radius = 16
-color = "hood"
-shadow = false
-
-[template.code]            # a line lit on the glass
-kind = "rect"
-radius = 4
-color = "turquoise"
-shadow = false
+stand_in = 1               # the dial on the glass; a scene that fills `screen` sets 0
 
 [template.strap]
 kind = "rect"
 radius = 8
 color = "black"
+
+[template.lug]             # a lug, joining the case to the strap
+kind = "path"
+box = [80, 40]
+d = "M 0 0 H 80 L 70 40 H 10 Z"
+radius = 6
+color = "plate"
+shadow = false
+
+[template.ticks]           # the eight lesser hours, in a 200 × 200 box about the dial's middle
+kind = "path"
+box = [200, 200]
+d = "M 147 18.59 L 141 28.99 M 181.41 53 L 171.01 59 M 181.41 147 L 171.01 141 M 147 181.41 L 141 171.01 M 53 181.41 L 59 171.01 M 18.59 147 L 28.99 141 M 18.59 53 L 28.99 59 M 53 18.59 L 59 28.99"
+fill = false
+stroke = "black"
+cap = "butt"
+shadow = false
+
+[template.quarters]        # twelve, three, six and nine, heavier
+kind = "path"
+box = [200, 200]
+d = "M 100 6 L 100 28 M 194 100 L 172 100 M 100 194 L 100 172 M 6 100 L 28 100"
+fill = false
+stroke = "black"
+cap = "butt"
+shadow = false
+
+[template.hand]            # a hand, tapering from the hub, turned about its foot
+kind = "path"
+box = [12, 56]
+d = "M 6 0 L 12 56 H 0 Z"
+color = "black"
+pivot = "bottom"
+
+[template.lamp]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = true }
+
+[template.halo]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#f2b33266"], [1, "#f2b33200"]], radial = true }
 
 # ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
 
@@ -43,13 +66,13 @@ joint = [0, 0]
 [group.case]               # the case and its glass, about its middle
 joint = [0, 0]
 
-[group.content]            # the stand-in on the glass, hidden by `stand_in = 0`
+[group.content]            # the stand-in on the glass, the dial, hidden by `stand_in = 0`
 joint = [0, 0]
 in = "case"
 
 [slot.screen]              # what a scene puts on the screen; nothing shows past the glass
 at = [0, 0]
-size = [104, 114]
+size = [128, 128]
 in = "case"
 clip = "glass"
 after = "glass"
@@ -65,57 +88,129 @@ band = { at = 0, dur = 0.4, by = [3, 0], wave = "swing", count = 5 }
 id = "strap-top"
 in = "band"
 like = "strap"
-at = [0, -88]
-size = [60, 64]
+at = [0, -90]
+size = [60, 60]
 
 [[shape]]
 id = "strap-bottom"
 in = "band"
 like = "strap"
-at = [0, 88]
-size = [60, 64]
+at = [0, 90]
+size = [60, 60]
 
-# ---- the case, its glass and the lines on it
+# ---- the case: its lugs, the crown, the round body and its glass
+
+[[shape]]
+id = "lug-top"
+in = "case"
+like = "lug"
+at = [0, -70]
+size = [76, 30]
+
+[[shape]]
+id = "lug-bottom"
+in = "case"
+like = "lug"
+tilt = 180
+at = [0, 70]
+size = [76, 30]
+
+[[shape]]
+id = "crown"
+in = "case"
+kind = "rect"
+radius = 4
+color = "steel"
+at = [82, 0]
+size = [16, 26]
 
 [[shape]]
 id = "body"
 in = "case"
-like = "body"
+kind = "disc"
+color = "plate"
 at = [0, 0]
-size = [128, 140]
+size = 152
 
-[[shape]]
+[[shape]]                  # the glass: the screen's outline
 id = "glass"
 in = "case"
-like = "glass"
+kind = "disc"
+color = "hood"
+shadow = false
 at = [0, 0]
-size = [104, 114]
+size = 128
+
+# ---- the dial: a cream face, its hours, the hands at ten past ten and the lit hub
 
 [[shape]]
-id = "line-1"
+id = "dial"
 in = "content"
-like = "code"
+kind = "disc"
 opacity = "$stand_in"
-at = [-8, -24]
-size = [62, 9]
+color = "cream"
+shadow = false
+at = [0, 0]
+size = 116
 
 [[shape]]
-id = "line-2"
 in = "content"
-like = "code"
+like = "ticks"
 opacity = "$stand_in"
-at = [4, -4]
-size = [76, 9]
+stroke_width = 3
+at = [0, 0]
+size = [104, 104]
 
 [[shape]]
-id = "line-3"
 in = "content"
-like = "code"
+like = "quarters"
 opacity = "$stand_in"
-at = [-14, 16]
-size = [50, 9]
+stroke_width = 6
+at = [0, 0]
+size = [104, 104]
 
-[form.small]               # the strap, the case, the glass with three heavier lines
+[[shape]]
+id = "hour-hand"
+in = "content"
+like = "hand"
+opacity = "$stand_in"
+tilt = -55
+at = [0, 0]
+size = [13, 32]
+
+[[shape]]
+id = "minute-hand"
+in = "content"
+like = "hand"
+opacity = "$stand_in"
+tilt = 60
+at = [0, 0]
+size = [10, 46]
+
+[[shape]]                  # the hub's bezel
+in = "content"
+kind = "disc"
+opacity = "$stand_in"
+color = "black"
+at = [0, 0]
+size = 18
+
+[[shape]]
+in = "content"
+like = "halo"
+opacity = "$stand_in"
+at = [0, 0]
+size = 26
+
+[[shape]]
+id = "hub"
+in = "content"
+like = "lamp"
+opacity = "$stand_in"
+at = [0, 0]
+size = 11
+
+[form.small]               # the strap, the round case, the dial, two heavier hands and a larger lamp; no hours
 height = 240
 under = 80
 
@@ -123,46 +218,72 @@ under = 80
 like = "strap"
 shadow = false
 radius = 10
-at = [0, -94]
-size = [64, 52]
+at = [0, -96]
+size = [70, 48]
 
 [[form.small.shape]]
 like = "strap"
 shadow = false
 radius = 10
-at = [0, 94]
-size = [64, 52]
+at = [0, 96]
+size = [70, 48]
 
 [[form.small.shape]]
-like = "body"
+kind = "rect"
+radius = 6
+color = "steel"
+shadow = false
+at = [96, 0]
+size = [22, 34]
+
+[[form.small.shape]]
+kind = "disc"
+color = "plate"
 shadow = false
 at = [0, 0]
-size = [140, 150]
+size = 184
 
 [[form.small.shape]]
-like = "glass"
+kind = "disc"
+color = "hood"
+shadow = false
 at = [0, 0]
-size = [114, 124]
+size = 158
 
 [[form.small.shape]]
-like = "code"
-radius = 8
-at = [-8, -26]
-size = [70, 15]
-
-[[form.small.shape]]
-like = "code"
-radius = 8
+kind = "disc"
+color = "cream"
+shadow = false
 at = [0, 0]
-size = [88, 15]
+size = 144
 
 [[form.small.shape]]
-like = "code"
-radius = 8
-at = [-14, 26]
-size = [56, 15]
+like = "hand"
+shadow = false
+tilt = -55
+at = [0, 0]
+size = [22, 44]
 
-[form.mark]                # the strap, the case, the glass with two lines, as heavy as they go
+[[form.small.shape]]
+like = "hand"
+shadow = false
+tilt = 60
+at = [0, 0]
+size = [18, 62]
+
+[[form.small.shape]]
+kind = "disc"
+color = "black"
+shadow = false
+at = [0, 0]
+size = 30
+
+[[form.small.shape]]
+like = "lamp"
+at = [0, 0]
+size = 20
+
+[form.mark]                # the strap, the case, the dial and its two hands, as heavy as they go
 height = 240
 under = 32
 
@@ -170,35 +291,45 @@ under = 32
 like = "strap"
 shadow = false
 radius = 12
-at = [0, -102]
-size = [72, 36]
+at = [0, -104]
+size = [80, 32]
 
 [[form.mark.shape]]
 like = "strap"
 shadow = false
 radius = 12
-at = [0, 102]
-size = [72, 36]
+at = [0, 104]
+size = [80, 32]
 
 [[form.mark.shape]]
-like = "body"
+kind = "disc"
+color = "plate"
 shadow = false
 at = [0, 0]
-size = [172, 168]
+size = 206
 
 [[form.mark.shape]]
-like = "glass"
+kind = "disc"
+color = "cream"
+shadow = false
 at = [0, 0]
-size = [142, 138]
+size = 168
 
 [[form.mark.shape]]
-like = "code"
-radius = 12
-at = [-6, -22]
-size = [96, 24]
+like = "hand"
+shadow = false
+tilt = -55
+at = [0, 0]
+size = [34, 54]
 
 [[form.mark.shape]]
-like = "code"
-radius = 12
-at = [-18, 20]
-size = [72, 24]
+like = "hand"
+shadow = false
+tilt = 60
+at = [0, 0]
+size = [28, 76]
+
+[[form.mark.shape]]
+like = "lamp"
+at = [0, 0]
+size = 40

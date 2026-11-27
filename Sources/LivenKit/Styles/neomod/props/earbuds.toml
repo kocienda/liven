@@ -1,6 +1,8 @@
-# A pair of earbuds in the neomod manner: two black buds with steel tips standing in a putty charging case cut on a tilt, its
-# lid lifted behind them with its navy lining toward us, and a green lamp lit on the case's front, its one lit part.
-about = "a pair of earbuds in the Neomod manner: two black buds standing in a putty charging case cut on a tilt, its lid lifted behind them, and a green lamp lit on its front"
+# A pair of earbuds in the neomod manner: two large cream buds, each a round head with a steel tip turned out and a long
+# stem, leaning a little apart as they stand in a putty charging case cut on a tilt; the case's domed lid lifted open
+# behind them on a black hinge, its navy lining toward us; and on the case's front a green lamp lit on a navy plate,
+# its one lit part.
+about = "a pair of earbuds in the Neomod manner: two large cream buds with steel tips turned out, leaning apart in a putty case cut on a tilt, its domed lid open behind them on a black hinge with its navy lining toward us, and a green lamp lit on its front"
 category = "tech"
 label = "earbuds"
 height = 240
@@ -15,20 +17,28 @@ d = "M 4 6 L 168 0 L 164 100 L 0 96 Z"
 radius = 30
 color = "plate"
 
-[template.bud]             # a bud's head
-kind = "disc"
-color = "black"
-shadow = false
+[template.dome]            # the lid, a dome
+kind = "path"
+box = [168, 72]
+d = "M 0 72 V 36 Q 0 0 36 0 H 132 Q 168 0 168 36 V 72 Z"
+color = "plate"
 
-[template.tip]             # the soft tip that goes in the ear
-kind = "disc"
-color = "steel"
-shadow = false
+[template.bud-l]           # the left bud: its head, the tip side out, and its stem down
+kind = "path"
+box = [64, 120]
+d = "M 44 0 C 58 0 64 14 64 30 V 112 Q 64 120 56 120 H 50 Q 44 120 44 112 V 56 C 34 62 14 60 6 48 C -2 36 2 18 14 9 C 22 3 32 0 44 0 Z"
+color = "cream"
 
-[template.stem]            # a bud's stem, down into the case
+[template.bud-r]           # the right bud, the left's mirror
+kind = "path"
+box = [64, 120]
+d = "M 20 0 C 6 0 0 14 0 30 V 112 Q 0 120 8 120 H 14 Q 20 120 20 112 V 56 C 30 62 50 60 58 48 C 66 36 62 18 50 9 C 42 3 32 0 20 0 Z"
+color = "cream"
+
+[template.tip]             # the soft tip that goes in the ear, turned out
 kind = "rect"
-radius = 8
-color = "black"
+radius = 10
+color = "steel"
 shadow = false
 
 [template.lamp]
@@ -48,165 +58,186 @@ color = { stops = [[0, "#5fd08a55"], [1, "#5fd08a00"]], radial = true }
 joint = [0, 30]
 
 [group.lid]                # the lid, hinged at its foot behind the case, its navy lining toward us while it is open
-joint = [0, -10]
+joint = [0, -4]
 in = "case"
 
 [group.bud-left]
-joint = [-36, -50]
+joint = [-32, -50]
 in = "case"
 
 [group.bud-right]
-joint = [36, -50]
+joint = [32, -50]
 in = "case"
 
 [pose.closed]              # the buds sunk into the case and the lid shut down on it, its putty top toward us
-lid = { scale = [1, 0.45] }
+lid = { scale = [1, 0.4] }
 lid-shell = { color = "plate" }
-bud-left = { at = [-36, 22] }
-bud-right = { at = [36, 22] }
+bud-left = { at = [-32, 10], opacity = 0 }
+bud-right = { at = [32, 10], opacity = 0 }
 
 [gesture.pulse]            # the whole swells and comes back
 case = { at = 0, dur = 0.5, scale = 1.06 }
 
-# ---- the lid, behind
+# ---- the lid, behind: its rim and its lining
+
+[[shape]]
+id = "lid-rim"
+in = "lid"
+like = "dome"
+at = [0, -56]
+size = [176, 104]
 
 [[shape]]
 id = "lid-shell"
 in = "lid"
-kind = "path"
-box = [156, 40]
-d = "M 2 4 L 156 0 L 154 40 L 0 38 Z"
-radius = 16
+like = "dome"
 color = "hood"
 shadow = false
-at = [0, -30]
-size = [156, 40]
+at = [0, -48]
+size = [154, 84]
 
-# ---- the buds, standing in the case
-
-[[shape]]
-id = "left-stem"
-in = "bud-left"
-like = "stem"
-at = [-36, -9]
-size = [16, 54]
+# ---- the buds, standing in the case and leaning apart
 
 [[shape]]
-id = "left-head"
+id = "left-bud"
 in = "bud-left"
-like = "bud"
-at = [-36, -54]
-size = 42
+like = "bud-l"
+at = [-40, -36]
+size = [64, 120]
 
 [[shape]]
 id = "left-tip"
 in = "bud-left"
 like = "tip"
-at = [-52, -66]
-size = 18
+tilt = -30
+at = [-64, -52]
+size = [22, 18]
 
 [[shape]]
-id = "right-stem"
+id = "right-bud"
 in = "bud-right"
-like = "stem"
-at = [36, -9]
-size = [16, 54]
-
-[[shape]]
-id = "right-head"
-in = "bud-right"
-like = "bud"
-at = [36, -54]
-size = 42
+like = "bud-r"
+at = [40, -36]
+size = [64, 120]
 
 [[shape]]
 id = "right-tip"
 in = "bud-right"
 like = "tip"
-at = [52, -66]
-size = 18
+tilt = 30
+at = [64, -52]
+size = [22, 18]
 
-# ---- the case, in front, and its lamp
+# ---- the hinge, the case in front, and its lamp on a navy plate
+
+[[shape]]
+id = "hinge"
+in = "case"
+kind = "rect"
+radius = 2
+color = "steel"
+shadow = false
+at = [0, -3]
+size = [150, 5]
 
 [[shape]]
 id = "shell"
 in = "case"
 like = "shell"
-at = [0, 44]
-size = [168, 100]
+at = [0, 50]
+size = [176, 104]
+
+[[shape]]
+id = "lamp-plate"
+in = "case"
+kind = "rect"
+radius = 8
+tilt = -1.5
+color = "hood"
+shadow = false
+at = [52, 66]
+size = [36, 26]
 
 [[shape]]
 in = "case"
 like = "halo"
-at = [0, 58]
-size = 40
+at = [52, 66]
+size = 36
 
 [[shape]]
 id = "lamp"
 in = "case"
 like = "lamp"
-at = [0, 58]
-size = 17
+at = [52, 66]
+size = 15
 
-[form.small]               # the two buds in the case and its lit lamp, the lid left off
+[form.small]               # the open lid, the two buds in the case and its lit lamp
 height = 240
 under = 80
 
 [[form.small.shape]]
-like = "stem"
-radius = 12
-at = [-40, -10]
-size = [24, 60]
+like = "dome"
+shadow = false
+at = [0, -56]
+size = [190, 108]
 
 [[form.small.shape]]
-like = "bud"
-at = [-40, -52]
-size = 64
+like = "dome"
+color = "hood"
+shadow = false
+at = [0, -48]
+size = [164, 88]
 
 [[form.small.shape]]
-like = "stem"
-radius = 12
-at = [40, -10]
-size = [24, 60]
+like = "bud-l"
+shadow = false
+at = [-44, -36]
+size = [74, 132]
 
 [[form.small.shape]]
-like = "bud"
-at = [40, -52]
-size = 64
+like = "bud-r"
+shadow = false
+at = [44, -36]
+size = [74, 132]
+
 
 [[form.small.shape]]
 like = "shell"
 shadow = false
-at = [0, 56]
-size = [200, 104]
+at = [0, 54]
+size = [200, 108]
+
+[[form.small.shape]]
+kind = "rect"
+radius = 10
+color = "hood"
+shadow = false
+at = [56, 70]
+size = [46, 34]
 
 [[form.small.shape]]
 like = "lamp"
-at = [0, 68]
-size = 22
+at = [56, 70]
+size = 24
 
-[form.mark]                # the two buds alone, as heavy as they go
+[form.mark]                # the two buds over the case, as heavy as they go
 height = 240
 under = 32
 
 [[form.mark.shape]]
-like = "stem"
-radius = 18
-at = [-50, 50]
-size = [36, 90]
+like = "bud-l"
+shadow = false
+at = [-52, -30]
+size = [96, 170]
 
 [[form.mark.shape]]
-like = "bud"
-at = [-50, -24]
-size = 100
+like = "bud-r"
+shadow = false
+at = [52, -30]
+size = [96, 170]
 
 [[form.mark.shape]]
-like = "stem"
-radius = 18
-at = [50, 50]
-size = [36, 90]
-
-[[form.mark.shape]]
-like = "bud"
-at = [50, -24]
-size = 100
+like = "shell"
+shadow = false
+at = [0, 70]
+size = [220, 100]

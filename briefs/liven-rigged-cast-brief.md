@@ -95,6 +95,15 @@ And on 2026-11-25, with the 21 done: "When do all the 100 cast members get done?
 
 **[B17] A member is looked at on both of its style's grounds.** It is drawn and approved on the first, and checked once on the second, since a scene may be on either ([F03]).
 
+**[B18] A member is drawn from the feature that names it.** The user's review of the tech members (2026-11-27) found the weak ones weak for one reason: each was drawn as its outline with a generic filling, a bar for its text, a disc for its glyph, a star for its screen, so it could be any of several things. The ones the user called good, `keyboard`, `display`, `laptop`, `phone`, `headphones`, `chip` and `robot`, each show the one feature a person names the thing by. So, before a member is drawn, its batch writes down that feature, and the drawing is judged by one test: **shown alone at 240 px with no label, a person names it at once, and cannot mistake it for its neighbors in the cast.** What the review settled:
+
+- **Show the feature, not the outline.** A mouse has its cord and its wheel; a handset its two cups, their holes and a coiled cord; a server its rack ears, screws and vents; a microphone its grille and the yoke that holds it; earbuds are two large buds with a lid plainly lifted, not small discs on a bar.
+- **Siblings differ by what sets them apart.** Members of one family are told apart by their own features and their silhouette, never by a different filling in the same frame: a window has a sidebar and icons, a browser its tabs, arrows and address field with its lock, a terminal is dark throughout with its `$` prompt.
+- **A widget is its structure.** A menu is a title in its bar dropping a panel, with shortcuts, a separator, a check and a submenu's chevron; a list of rows is not a menu.
+- **The word is the widget where the word is what it is.** A button's label (`OK`) and a field's typed text (`Hello`) are real `text` in the style's face. Prose, lists and output stay bars or struck lines, as each manner says.
+- **A stand-in shows what the thing shows.** A watch shows the time, analog, at **10:10**, the canonical time, on a round dial with ticks and two hands. Tooled's compass star is an ornament, never a stand-in for a screen: a screen at rest shows its glass by a glint.
+- **For the batches still to come**: a `controller` has its **d-pad** on the left and its four face buttons on the right, on a body with two grips; a `stopwatch`, a `clock` or any dial reads **10:10**; a `camera` has its lens and its shutter button, a `printer` its paper coming out, a `router` its antennas and lamps, a `plug` its prongs and cord, a `battery` its terminal nub and its charge, a `calendar` its rings and a day's number, a `coin` its rim and mark, a `card` its chip and stripe. A batch that finds a member weak by this test fixes it before showing it.
+
 **[B15] No posted Short's frame moves.** `./check-frames` prints `1149 frames, 0 differ` at the end of each batch.
 
 ---

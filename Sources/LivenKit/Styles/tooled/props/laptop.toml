@@ -1,4 +1,4 @@
-about = "a laptop in the Tooled manner: seen from the front, a bare lid with a thin even bezel round a cobalt screen with the compass star on it, over a bare base drawn in perspective with a coal keyboard of struck keys, a walnut trackpad and a walnut lip"
+about = "a laptop in the Tooled manner: seen from the front, a bare lid with a thin even bezel round a cobalt screen with a cream glint struck across its corner, over a bare base drawn in perspective with a coal keyboard of struck keys, a walnut trackpad and a walnut lip"
 category = "tech"
 label = "laptop"
 height = 290               # its own px that stand for the 240 px box every cast shares
@@ -6,7 +6,7 @@ drawn = 240                # the height a use is drawn at when it gives no size
 lines = "scale"            # its lines follow the size it is drawn at
 
 [params]
-stand_in = 1               # the star drawn on the screen; a scene that fills `screen` sets 0
+stand_in = 1               # the glint struck on the screen; a scene that fills `screen` sets 0
 
 [template.cut]             # an outline or a part: `color` paints it, "hide" leaves it bare
 kind = "path"
@@ -29,6 +29,15 @@ d = "M 30 0 L 37 23 L 60 30 L 37 37 L 30 60 L 23 37 L 0 30 L 23 23 Z"
 color = "sun"
 stroke = "line"
 stroke_width = "detail"
+
+[template.glint]           # the glass's glint: two struck cream lines on the slant, the second shorter
+kind = "path"
+box = [60, 60]
+d = "M 0 40 L 40 0 M 12 52 L 34 30"
+fill = false
+cap = "round"
+stroke = "cream"
+stroke_width = "line"
 
 # ---- the rig, in the prop's own space, its 260 × 260 box centered on the origin. Seen from the front, a lid
 # shutting is the lid foreshortened about its hinge, through edge-on, until its back lies on the base.
@@ -120,12 +129,12 @@ d = "M 42 52 H 218 V 160 H 42 Z"
 color = "cobalt"
 stroke_width = "detail"
 
-[[shape]]                  # the stand-in: the compass star on the screen
+[[shape]]                  # the stand-in: the glint at the screen's upper left
 in = "content"
-like = "star"
+like = "glint"
 opacity = "$stand_in"
-at = [0, -24]
-size = [60, 60]
+at = [-60, -50]
+size = [40, 40]
 
 [[shape]]                  # the lid's back: folded to 0.3065 about the hinge, it is the base's outline
 id = "lid-back"
@@ -160,7 +169,7 @@ stroke_width = "line"
 at = [0, 0]
 size = [24, 24]
 
-[form.small]               # for a use under 80 px: the lid, the screen with its star, the base with its keyboard
+[form.small]               # for a use under 80 px: the lid, the screen with its glint, the base with its keyboard
 height = 80.9
 under = 80
 
@@ -189,11 +198,11 @@ color = "cobalt"
 stroke_width = "detail"
 
 [[form.small.shape]]
-like = "star"
-at = [0, -5]
-size = [11, 11]
+like = "glint"
+at = [-6.5, -10]
+size = [8, 8]
 
-[form.mark]                # for a use under 32 px: a painted screen on a bare base, a dot for the star
+[form.mark]                # for a use under 32 px: a painted screen on a bare base, a stroke for the glint
 height = 40.4
 under = 32
 
@@ -210,7 +219,12 @@ color = "hide"
 edge = true
 
 [[form.mark.shape]]
-kind = "disc"
-color = "sun"
-at = [0, -2.75]
-size = 3.5
+kind = "path"
+box = [10, 10]
+d = "M 0 10 L 10 0"
+fill = false
+cap = "round"
+stroke = "cream"
+stroke_width = 1
+at = [-3.5, -5.5]
+size = [4, 4]

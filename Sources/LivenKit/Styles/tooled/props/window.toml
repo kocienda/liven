@@ -1,4 +1,4 @@
-about = "a window in the Tooled manner: a bare frame with three barn buttons in its bar over a cream pane of plain blocks, a cobalt picture and bare bars"
+about = "an app window in the Tooled manner: a bare frame with three barn buttons and its title struck in the middle of its bar, over a cream pane split into a walnut sidebar of struck rows, one picked out in cobalt, and a grid of six cobalt icon tiles, each with its name struck under it"
 category = "tech"
 label = "window"
 height = 240               # its own px that stand for the 240 px box every cast shares
@@ -6,7 +6,7 @@ drawn = 240                # the height a use is drawn at when it gives no size
 lines = "scale"            # its lines follow the size it is drawn at
 
 [params]
-stand_in = 1               # the blocks drawn on the pane; a scene that fills `screen` sets 0
+stand_in = 1               # the sidebar and the tiles drawn on the pane; a scene that fills `screen` sets 0
 
 [template.cut]             # an outline or a part: `color` paints it, "hide" leaves it bare
 kind = "path"
@@ -16,18 +16,28 @@ stroke_width = "line"
 at = [0, 0]
 size = [240, 240]
 
-[template.block]           # a block on the pane: a picture or a bar, never a letter
+[template.block]           # a block on the pane: a tile or a bar, never a letter
 kind = "rect"
 radius = 3
 stroke = "line"
 stroke_width = "detail"
 
+[template.writing]         # a line of writing, struck at the detail's width, never a letter
+kind = "path"
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+fill = false
+cap = "round"
+stroke = "line"
+stroke_width = "detail"
+
 # ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
 
-[group.case]               # the frame, its bar and buttons and the pane
+[group.case]               # the frame, its bar, buttons and title, and the pane
 joint = [0, 0]
 
-[group.content]            # the stand-in: the blocks on the pane, hidden by `stand_in = 0`
+[group.content]            # the stand-in: the sidebar and the tiles on the pane, hidden by `stand_in = 0`
 joint = [0, 0]
 in = "case"
 
@@ -41,7 +51,7 @@ after = "glass"
 [gesture.pulse]            # the window swells and comes back
 case = { at = 0, dur = 0.5, scale = 1.05 }
 
-# ---- the frame, bare, with the light edge, and the buttons in its bar
+# ---- the frame, bare, with the light edge, the buttons in its bar and its title in the middle
 
 [[shape]]
 id = "body"
@@ -59,10 +69,17 @@ each = 3
 color = "barn"
 stroke = "line"
 stroke_width = 3
-at = ["= -92 + i * 20", -76]
+at = ["= -92 + i * 20", -74]
 size = 12
 
-# ---- the pane, painted, and the plain blocks on it
+[[shape]]                  # the window's title, struck in the middle of the bar
+id = "title"
+in = "case"
+like = "writing"
+stroke_width = "line"
+d = "M 98 46 H 142"
+
+# ---- the pane, painted
 
 [[shape]]
 id = "glass"
@@ -73,37 +90,60 @@ d = "M 20 64 H 220 V 202 H 20 Z"
 color = "cream"
 stroke_width = "detail"
 
-[[shape]]                  # a picture
+# ---- the stand-in: a walnut sidebar of rows with one picked, and a grid of tiles
+
+[[shape]]
+id = "sidebar"
+in = "content"
+like = "cut"
+opacity = "$stand_in"
+stroke_width = "detail"
+d = "M 20 64 H 76 V 202 H 20 Z"
+color = "walnut"
+
+[[shape]]                  # the picked row
 in = "content"
 like = "block"
 opacity = "$stand_in"
 color = "cobalt"
-at = [-46, -11]
-size = [80, 62]
+at = [-72, -26]
+size = [48, 16]
 
-[[shape]]                  # two bars beside it
+[[shape]]                  # the sidebar's rows, scratched in cream
+in = "content"
+like = "writing"
+opacity = "$stand_in"
+stroke = "cream"
+d = "M 32 76 H 60 M 32 116 H 56 M 32 136 H 62 M 32 156 H 52"
+
+[[shape]]                  # the picked row's writing
+in = "content"
+like = "writing"
+opacity = "$stand_in"
+stroke = "cream"
+d = "M 32 94 H 58"
+
+[[shape]]                  # six tiles, three by two
+id = "tiles"
 in = "content"
 like = "block"
 opacity = "$stand_in"
-color = "hide"
-at = [47, -30]
-size = [78, 12]
+radius = 7
+color = "cobalt"
+stroke_width = "line"
+each = 6
+at = ["= -14 + mod(i, 3) * 44", "= -26 + floor(i / 3) * 58"]
+size = [30, 30]
 
-[[shape]]
+[[shape]]                  # their names, struck under them
 in = "content"
-like = "block"
+kind = "rect"
 opacity = "$stand_in"
-color = "hide"
-at = [36, -8]
-size = [56, 12]
-
-[[shape]]                  # and a wide block under them
-in = "content"
-like = "block"
-opacity = "$stand_in"
-color = "hide"
-at = [0, 52]
-size = [172, 32]
+radius = 1.5
+color = "line"
+each = 6
+at = ["= -14 + mod(i, 3) * 44", "= -1 + floor(i / 3) * 58"]
+size = [24, 4]
 
 [template.small-cut]       # the small form's outline or part, in its 48 px box
 kind = "path"
@@ -121,7 +161,7 @@ stroke_width = "line"
 at = [0, 0]
 size = [24, 24]
 
-[form.small]               # for a use under 80 px: the frame and its bar, the pane, the picture and a bar
+[form.small]               # for a use under 80 px: the frame and its bar, the pane, the sidebar and four tiles
 height = 48
 under = 80
 
@@ -138,20 +178,20 @@ color = "cream"
 stroke_width = "detail"
 
 [[form.small.shape]]
-like = "block"
-radius = 1
-color = "cobalt"
-at = [-9, 2.5]
-size = [14, 12]
+like = "small-cut"
+d = "M 5 14 H 15 V 39.5 H 5 Z"
+color = "walnut"
+stroke_width = "detail"
 
 [[form.small.shape]]
-like = "block"
+kind = "rect"
 radius = 1
-color = "hide"
-at = [9, -1]
-size = [14, 4]
+color = "cobalt"
+each = 4
+at = ["= 1 + mod(i, 2) * 12", "= 0.5 + floor(i / 2) * 11"]
+size = [7, 7]
 
-[form.mark]                # for a use under 32 px: the frame, the pane and the picture
+[form.mark]                # for a use under 32 px: the frame, the pane, the sidebar and a tile
 height = 24
 under = 32
 
@@ -168,7 +208,13 @@ color = "cream"
 stroke_width = "detail"
 
 [[form.mark.shape]]
+like = "mark-cut"
+d = "M 3 8 H 8 V 19 H 3 Z"
+color = "walnut"
+stroke_width = "detail"
+
+[[form.mark.shape]]
 kind = "rect"
 color = "cobalt"
-at = [-3, 1.5]
-size = [7, 5]
+at = [3, 1.5]
+size = [6, 5]

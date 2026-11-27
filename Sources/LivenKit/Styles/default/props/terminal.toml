@@ -1,4 +1,4 @@
-about = "a terminal in the Default manner: a steel title bar with three paper buttons over a graphite pane, a blue prompt and a paper command, two steel lines of output, and a prompt with its paper cursor"
+about = "a terminal in the Default manner: dark all through, a graphite title bar with three steel buttons and a steel title over a graphite pane, a green $ prompt and a paper command, three steel lines of output, and a second prompt with its green block cursor"
 category = "tech"
 label = "terminal"
 height = 240
@@ -12,19 +12,18 @@ kind = "rect"
 radius = 12
 shadow = false
 
-[template.bar]             # a command or a line of output: a pill, never a letter
+[template.bar]             # a command or a line of output: a pill
 kind = "rect"
-radius = 6
+radius = 5
 shadow = false
 
-[template.prompt]          # the prompt: a solid chevron, never a letter
-kind = "path"
-box = [16, 22]
-d = "M 0 0 L 16 11 L 0 22 L 0 15 L 6 11 L 0 7 Z"
-radius = 2
-color = "signal"
+[template.prompt]          # the prompt: the shell's own sign, so a real one, in the mono face
+kind = "text"
+text = "$"
+font = "IBMPlexMono-Bold"
+align = "left"
+color = "green"
 shadow = false
-size = [16, 22]
 
 # ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
 
@@ -36,7 +35,7 @@ joint = [0, 0]
 in = "case"
 
 [group.cursor]             # the cursor after the last prompt, which blinks
-joint = [-62, 46]
+joint = [-70, 66]
 in = "case"
 
 [slot.screen]              # what a scene puts in the pane; nothing shows past it
@@ -55,13 +54,13 @@ output = { at = 0.15, dur = 0.3, by = [0, -3], stagger = 0.15 }
 span = 0.6
 cursor = { at = 0, dur = 0.6, fade = 1 }
 
-# ---- the window
+# ---- the window, dark all through
 
 [[shape]]                  # the title bar
-id = "title"
+id = "bar"
 in = "case"
 like = "tile"
-color = "steel"
+color = "graphite"
 at = [0, -90]
 size = [228, 48]
 
@@ -70,10 +69,17 @@ id = "buttons"
 in = "case"
 kind = "disc"
 each = 3
-color = "paper"
+color = "steel"
 shadow = false
 at = ["= -90 + i * 22", -90]
 size = 14
+
+[[shape]]                  # its title
+in = "case"
+like = "bar"
+color = "steel"
+at = [14, -90]
+size = [64, 10]
 
 [[shape]]                  # the pane
 id = "glass"
@@ -83,13 +89,14 @@ color = "graphite"
 at = [0, 27]
 size = [228, 174]
 
-# ---- the session on it: a prompt and its command, two lines of output, and a prompt waiting
+# ---- the session on it: a prompt and its command, three lines of output, and a prompt waiting
 
 [[shape]]
 in = "content"
 like = "prompt"
 opacity = "$stand_in"
-at = [-84, -32]
+at = [-98, -34]
+size = 26
 
 [[shape]]
 id = "command"
@@ -97,41 +104,43 @@ in = "content"
 like = "bar"
 opacity = "$stand_in"
 color = "paper"
-at = [-30, -32]
-size = [72, 12]
+at = [-20, -34]
+size = [112, 11]
 
 [[shape]]
 id = "output"
 in = "content"
 like = "bar"
 opacity = "$stand_in"
-each = 2
 color = "steel"
-at = ["= -92 + (150 - i * 50) / 2", "= -6 + i * 24"]
-size = ["= 150 - i * 50", 12]
+each = 3
+at = ["= -98 + (170 - mod(i * 37, 60)) / 2", "= -6 + i * 22"]
+size = ["= 170 - mod(i * 37, 60)", 9]
 
 [[shape]]
 in = "content"
 like = "prompt"
 opacity = "$stand_in"
-at = [-84, 46]
+at = [-98, 66]
+size = 26
 
-[[shape]]                  # the cursor
+[[shape]]                  # the cursor: a green block, the terminal's one signal
+id = "caret"
 in = "cursor"
-like = "bar"
-radius = 4
-color = "paper"
-at = [-62, 46]
-size = [14, 24]
+like = "tile"
+radius = 2
+color = "green"
+at = [-70, 66]
+size = [13, 24]
 
-[form.small]               # the title bar, the pane, a prompt and its command, and the cursor, the gap 12
+[form.small]               # the title bar, the pane, a big prompt and the cursor, the gap 12
 height = 240
 under = 80
 
 [[form.small.shape]]
 like = "tile"
 radius = 16
-color = "steel"
+color = "graphite"
 at = [0, -93]
 size = [234, 48]
 
@@ -144,32 +153,31 @@ size = [234, 180]
 
 [[form.small.shape]]
 like = "prompt"
-radius = 3
-at = [-72, 0]
-size = [32, 44]
+at = [-92, 0]
+size = 60
 
 [[form.small.shape]]
 like = "bar"
-radius = 12
+radius = 10
 color = "paper"
-at = [12, 0]
-size = [100, 24]
+at = [16, 0]
+size = [96, 20]
 
 [[form.small.shape]]
-like = "bar"
-radius = 6
-color = "paper"
-at = [-72, 64]
-size = [24, 36]
+like = "tile"
+radius = 4
+color = "green"
+at = [-50, 70]
+size = [24, 44]
 
-[form.mark]                # the title bar, the pane, a prompt and its cursor, the gap 20
+[form.mark]                # the title bar, the pane and the cursor, the gap 20
 height = 240
 under = 32
 
 [[form.mark.shape]]
 like = "tile"
 radius = 20
-color = "steel"
+color = "graphite"
 at = [0, -97]
 size = [234, 40]
 
@@ -181,14 +189,8 @@ at = [0, 30]
 size = [234, 174]
 
 [[form.mark.shape]]
-like = "prompt"
-radius = 4
+like = "tile"
+radius = 6
+color = "green"
 at = [-30, 30]
-size = [52, 72]
-
-[[form.mark.shape]]
-like = "bar"
-radius = 8
-color = "paper"
-at = [36, 46]
-size = [36, 40]
+size = [40, 72]

@@ -1,4 +1,4 @@
-about = "a microphone in the Default manner: a graphite head with steel grille bars, a steel band and a graphite body a gap under it with a steel lamp that takes the signal color on air, on a steel post and a graphite base"
+about = "a studio microphone in the Default manner: a graphite capsule, its top a grille of steel holes, a steel band round its middle and a steel lamp on its lower half that takes the signal color on air, cradled by a steel yoke on a short stem and a graphite base, each a gap from the next"
 category = "tech"
 label = "microphone"
 height = 240
@@ -10,75 +10,96 @@ lines = "scale"            # no line to follow, but a rect's radius follows the 
 kind = "rect"
 shadow = false
 
+[template.piece]           # a piece written as a path in the prop's own 240 × 240 space
+kind = "path"
+box = [240, 240]
+shadow = false
+at = [0, 0]
+size = [240, 240]
+
 # ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
 
-[group.stand]              # the post and the base, about the foot of the post
+[group.stand]              # the yoke, the stem and the base, about the foot of the stem
 joint = [0, 90]
 
-[group.mark]               # the head, its band and its body, about the middle of the head
-joint = [0, -60]
+[group.mark]               # the capsule: its grille, its band and its lower half with the lamp, about its middle
+joint = [0, -40]
 
 [pose.lit]                 # on air: the lamp in the signal color, the one in the microphone
 lamp = { color = "signal" }
 
-[gesture.pulse]            # the head and body swell and come back
+[gesture.pulse]            # the capsule swells and comes back
 mark = { at = 0, dur = 0.5, scale = 1.08 }
 
 [gesture.shake]            # a short swing side to side
 span = 0.6
 mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
 
-# ---- the stand; then the head and its grille, the band, and the body and its lamp, each a gap from the next
+# ---- the stand: the yoke round the capsule's lower half, the stem and the base
 
-[[shape]]                  # the post
+[[shape]]                  # the yoke, a U a gap round the capsule
+id = "yoke"
+in = "stand"
+like = "piece"
+d = "M 58 106 V 112 A 62 62 0 0 0 182 112 V 106 A 7 7 0 0 0 168 106 V 112 A 48 48 0 0 1 72 112 V 106 A 7 7 0 0 0 58 106 Z"
+color = "steel"
+
+[[shape]]                  # the stem
 in = "stand"
 like = "tile"
 radius = 4
 color = "steel"
-at = [0, 66]
-size = [16, 48]
+at = [0, 75]
+size = [16, 30]
 
-[[shape]]                  # the base
+[[shape]]                  # the base, a heavy round foot
 in = "stand"
-like = "tile"
-radius = 9
+like = "piece"
+d = "M 60 238 A 60 22 0 0 1 180 238 Z"
 color = "graphite"
-at = [0, 105]
-size = [140, 18]
 
-[[shape]]                  # the head
+# ---- the capsule: its grille top, the band, and its lower half with the lamp
+
+[[shape]]                  # the top of the capsule, the grille
 id = "head"
 in = "mark"
-like = "tile"
-radius = 44
+like = "piece"
+d = "M 78 74 V 44 A 42 42 0 0 1 162 44 V 74 Z"
 color = "graphite"
-at = [0, -62]
-size = [88, 96]
 
-[[shape]]                  # its grille, three bars
+[[shape]]                  # the grille's holes
 in = "mark"
-like = "tile"
-radius = 4
+kind = "disc"
+shadow = false
 color = "steel"
-each = 3
-at = [0, "= -86 + i * 22"]
-size = [60, 8]
+each = 6
+at = "= [(mod(i, 3) - 1) * 16, -102 + floor(i / 3) * 32]"
+size = 8
 
-[[shape]]                  # the band
+[[shape]]                  # and the row between
 in = "mark"
-like = "tile"
-radius = 7
+kind = "disc"
+shadow = false
 color = "steel"
-at = [0, -1]
-size = [68, 14]
+each = 4
+at = "= [(i - 1.5) * 16, -86]"
+size = 8
 
-[[shape]]                  # the body
+[[shape]]                  # the band round the capsule's middle
+id = "band"
 in = "mark"
 like = "tile"
-radius = 10
+radius = 6
+color = "steel"
+at = [0, -34]
+size = [96, 12]
+
+[[shape]]                  # the lower half of the capsule
+id = "body"
+in = "mark"
+like = "piece"
+d = "M 78 98 H 162 V 112 A 42 42 0 0 1 78 112 Z"
 color = "graphite"
-at = [0, 24]
-size = [52, 24]
 
 [[shape]]                  # the lamp on it, steel until it is on air
 id = "lamp"
@@ -86,62 +107,64 @@ in = "mark"
 kind = "disc"
 shadow = false
 color = "steel"
-at = [0, 24]
-size = 14
+at = [0, 4]
+size = 16
 
-[form.small]               # the head, the body and the stand, the gap 12, and no lamp
+[form.small]               # the capsule and its band, the yoke, the stem and the base, the gap 12, and no holes or lamp
 height = 240
 under = 80
 
 [[form.small.shape]]
-like = "tile"
-radius = 46
-color = "graphite"
-at = [0, -60]
-size = [92, 104]
-
-[[form.small.shape]]
-like = "tile"
-radius = 12
+like = "piece"
+d = "M 50 102 V 112 A 70 70 0 0 0 190 112 V 102 A 9 9 0 0 0 172 102 V 112 A 52 52 0 0 1 68 112 V 102 A 9 9 0 0 0 50 102 Z"
 color = "steel"
-at = [0, 18]
-size = [60, 28]
 
 [[form.small.shape]]
 like = "tile"
-radius = 5
+radius = 6
 color = "steel"
-at = [0, 62]
-size = [20, 36]
+at = [0, 87]
+size = [22, 26]
+
+[[form.small.shape]]
+like = "piece"
+d = "M 54 238 A 66 24 0 0 1 186 238 Z"
+color = "graphite"
+
+[[form.small.shape]]
+like = "piece"
+d = "M 80 66 V 42 A 40 40 0 0 1 160 42 V 66 Z"
+color = "graphite"
 
 [[form.small.shape]]
 like = "tile"
-radius = 12
-color = "graphite"
-at = [0, 102]
-size = [148, 24]
+radius = 9
+color = "steel"
+at = [0, -42]
+size = [96, 18]
 
-[form.mark]                # the head, the post and the base, the gap 20
+[[form.small.shape]]
+like = "piece"
+d = "M 80 90 H 160 V 112 A 40 40 0 0 1 80 112 Z"
+color = "graphite"
+
+[form.mark]                # the capsule, the yoke and the base, the gap 20
 height = 240
 under = 32
 
 [[form.mark.shape]]
-like = "tile"
-radius = 50
-color = "graphite"
-at = [0, -52]
-size = [100, 124]
-
-[[form.mark.shape]]
-like = "tile"
-radius = 14
+like = "piece"
+d = "M 40 100 V 112 A 80 80 0 0 0 200 112 V 100 A 12 12 0 0 0 176 100 V 112 A 56 56 0 0 1 64 112 V 100 A 12 12 0 0 0 40 100 Z"
 color = "steel"
-at = [0, 54]
-size = [28, 48]
+
+[[form.mark.shape]]
+like = "piece"
+d = "M 50 238 A 70 30 0 0 1 190 238 Z"
+color = "graphite"
 
 [[form.mark.shape]]
 like = "tile"
-radius = 10
+radius = 36
 color = "graphite"
-at = [0, 108]
-size = [150, 20]
+at = [0, -36]
+size = [72, 160]

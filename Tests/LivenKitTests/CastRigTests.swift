@@ -60,9 +60,10 @@ final class CastRigTests: XCTestCase {
         Row(name: "keyboard", kind: "Device", parts: ["base", "keys"], slots: [], poses: [], gestures: ["type"], params: [], ownWords: []),
         // The desktop is the display on its foot with the keyboard in front; `type` dips four of its `keys` in turn.
         Row(name: "desktop", kind: "Device", parts: ["base", "case", "content", "keys"], slots: ["screen"], poses: [], gestures: ["type"], params: ["stand_in"], ownWords: ["content"]),
-        // The mouse is seen from above, its shell the `case` and its front the `button`, which `click` presses.
+        // The mouse is seen from above, its shell and its cord the `case` and its front the `button`, which `click` presses.
         Row(name: "mouse", kind: "Device", parts: ["button", "case"], slots: [], poses: [], gestures: ["click"], params: [], ownWords: ["button"]),
-        // The watch is face on, its `band` running up and down behind its `case`; `buzz` is a short quick shiver.
+        // The watch is face on, a round case with its `band` running up and down behind it, its stand-in a dial at 10:10;
+        // `buzz` is a short quick shiver.
         Row(name: "watch", kind: "Device", parts: ["band", "case", "content"], slots: ["screen"], poses: [], gestures: ["buzz"], params: ["stand_in"], ownWords: ["band", "content"]),
         // The earbuds stand in their `case` with its `lid` lifted behind; `closed` sinks them and shuts the lid.
         Row(name: "earbuds", kind: "Device", parts: ["bud-left", "bud-right", "case", "lid"], slots: [], poses: ["closed"], gestures: ["pulse"], params: [], ownWords: ["bud-left", "bud-right"]),

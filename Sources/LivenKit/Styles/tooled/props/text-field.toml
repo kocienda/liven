@@ -1,4 +1,4 @@
-about = "a text field in the Tooled manner: a wide cream field with the light edge, a line of writing cut into it and a struck cursor after it"
+about = "a text field in the Tooled manner: a cream field with the light edge, wrapped in a cobalt focus ring, its caption Name set in cream above it, the word Hello typed in it and a struck caret after the word"
 category = "tech"
 label = "text-field"
 height = 240               # its own px that stand for the 240 px box every cast shares
@@ -6,7 +6,7 @@ drawn = 240                # the height a use is drawn at when it gives no size
 lines = "scale"            # its lines follow the size it is drawn at
 
 [params]
-stand_in = 1               # the line of writing; a scene that fills `face` sets 0
+stand_in = 1               # the typed word; a scene that fills `face` sets 0
 
 [template.cut]             # an outline or a part: `color` paints it, "hide" leaves it bare
 kind = "path"
@@ -18,20 +18,20 @@ size = [240, 240]
 
 # ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin, the field across its middle
 
-[group.board]              # the field, and all it carries
-joint = [0, 0]
+[group.board]              # the field, its ring and caption, and all it carries
+joint = [0, 10]
 
-[group.content]            # the stand-in: the line of writing, about its left end, hidden by `stand_in = 0`
-joint = [-90, 0]
+[group.content]            # the stand-in: the typed word, about its left end, hidden by `stand_in = 0`
+joint = [-92, 10]
 in = "board"
 
-[group.cursor]             # the cursor after the line, which blinks
-joint = [22, 0]
+[group.cursor]             # the caret after the word, which blinks
+joint = [28, 10]
 in = "board"
 
 [slot.face]                # what a scene types in the field: over the field
-at = [0, 0]
-size = [204, 60]
+at = [0, 10]
+size = [196, 56]
 in = "board"
 after = "field"
 
@@ -42,42 +42,70 @@ board = { at = 0, dur = 0.5, scale = 1.06 }
 span = 0.6
 board = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
 
-[gesture.type]             # the line lengthens in three steps from its left end and settles, the cursor riding its end
+[gesture.type]             # the word lengthens in three steps from its left end and settles, the caret riding its end
 span = 1.0
 content = [{ at = 0, dur = 0.5, scale = [1.12, 1] }, { at = 0.2, dur = 0.5, scale = [1.12, 1] }, { at = 0.4, dur = 0.5, scale = [1.12, 1] }]
-cursor = [{ at = 0, dur = 0.5, by = [12, 0] }, { at = 0.2, dur = 0.5, by = [12, 0] }, { at = 0.4, dur = 0.5, by = [12, 0] }]
+cursor = [{ at = 0, dur = 0.5, by = [14, 0] }, { at = 0.2, dur = 0.5, by = [14, 0] }, { at = 0.4, dur = 0.5, by = [14, 0] }]
 
-[gesture.blink]            # the cursor goes out and comes back
+[gesture.blink]            # the caret goes out and comes back
 span = 0.6
 cursor = { at = 0, dur = 0.6, fade = 1 }
 
-# ---- the field, painted, with the light edge
+# ---- the caption over the field, set in cream on the ground
+
+[[shape]]
+id = "caption"
+in = "board"
+kind = "text"
+text = "Name"
+font = "IBMPlexSerif-Bold"
+align = "left"
+color = "letter"
+at = [-108, -58]
+size = 26
+
+# ---- the focus ring, a tube in cobalt round the field, and the field, painted, with the light edge
+
+[[shape]]
+id = "ring"
+in = "board"
+like = "cut"
+fill = false
+stroke_width = 13
+core = "cobalt"
+core_width = 6
+d = "M 28 86 H 212 Q 236 86 236 110 V 150 Q 236 174 212 174 H 28 Q 4 174 4 150 V 110 Q 4 86 28 86 Z"
 
 [[shape]]
 id = "field"
 in = "board"
 like = "cut"
-d = "M 24 82 H 216 Q 234 82 234 100 V 140 Q 234 158 216 158 H 24 Q 6 158 6 140 V 100 Q 6 82 24 82 Z"
+d = "M 30 98 H 210 Q 224 98 224 112 V 148 Q 224 162 210 162 H 30 Q 16 162 16 148 V 112 Q 16 98 30 98 Z"
 color = "cream"
 edge = true
 
-[[shape]]                  # the line of writing, struck at the line's width, never a letter
-id = "line"
-in = "content"
-like = "cut"
-opacity = "$stand_in"
-fill = false
-cap = "round"
-d = "M 30 120 H 130"
+# ---- the typed word and the caret
 
-[[shape]]                  # the cursor, a struck bar
+[[shape]]
+id = "word"
+in = "content"
+kind = "text"
+opacity = "$stand_in"
+text = "Hello"
+font = "IBMPlexSerif-Bold"
+align = "left"
+color = "line"
+at = [-92, 10]
+size = 40
+
+[[shape]]                  # the caret, a struck bar
 id = "caret"
 in = "cursor"
 kind = "rect"
 radius = 2
 color = "line"
-at = [22, 0]
-size = [6, 40]
+at = [28, 10]
+size = [6, 44]
 
 [template.small-cut]       # the small form's outline or part, in its 48 px box
 kind = "path"
@@ -95,13 +123,21 @@ stroke_width = "line"
 at = [0, 0]
 size = [24, 24]
 
-[form.small]               # for a use under 80 px: the field, the line and the cursor
+[form.small]               # for a use under 80 px: the ring, the field, a struck line for the word and the caret
 height = 48
 under = 80
 
 [[form.small.shape]]
 like = "small-cut"
-d = "M 6 14 H 42 Q 46 14 46 18 V 30 Q 46 34 42 34 H 6 Q 2 34 2 30 V 18 Q 2 14 6 14 Z"
+fill = false
+stroke_width = 3
+core = "cobalt"
+core_width = 1.4
+d = "M 6 13 H 42 Q 47 13 47 18 V 30 Q 47 35 42 35 H 6 Q 1 35 1 30 V 18 Q 1 13 6 13 Z"
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 7 16 H 41 Q 44 16 44 19 V 29 Q 44 32 41 32 H 7 Q 4 32 4 29 V 19 Q 4 16 7 16 Z"
 color = "cream"
 edge = true
 
@@ -110,34 +146,35 @@ like = "small-cut"
 fill = false
 cap = "round"
 stroke_width = "detail"
-d = "M 8 24 H 28"
+d = "M 9 24 H 25"
 
 [[form.small.shape]]
 kind = "rect"
 radius = 0.5
 color = "line"
-at = [8, 0]
-size = [2, 10]
+at = [5, 0]
+size = [2, 11]
 
-[form.mark]                # for a use under 32 px: the field, the line and the cursor
+[form.mark]                # for a use under 32 px: the ring, the field and the caret
 height = 24
 under = 32
 
 [[form.mark.shape]]
 like = "mark-cut"
-d = "M 3 7 H 21 Q 23 7 23 9 V 15 Q 23 17 21 17 H 3 Q 1 17 1 15 V 9 Q 1 7 3 7 Z"
+fill = false
+stroke_width = 2
+core = "cobalt"
+core_width = 0.9
+d = "M 3 6 H 21 Q 23.5 6 23.5 8.5 V 15.5 Q 23.5 18 21 18 H 3 Q 0.5 18 0.5 15.5 V 8.5 Q 0.5 6 3 6 Z"
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 3.5 8 H 20.5 Q 22 8 22 9.5 V 14.5 Q 22 16 20.5 16 H 3.5 Q 2 16 2 14.5 V 9.5 Q 2 8 3.5 8 Z"
 color = "cream"
 edge = true
 
 [[form.mark.shape]]
-like = "mark-cut"
-fill = false
-cap = "round"
-stroke_width = "detail"
-d = "M 5 12 H 13"
-
-[[form.mark.shape]]
 kind = "rect"
 color = "line"
-at = [4, 0]
+at = [-3, 0]
 size = [1.5, 6]

@@ -1,6 +1,7 @@
-# A mouse in the neomod manner: seen from above with no cord, a putty shell with two black buttons cut on a tilt
-# across its front, and a wheel lit green between them, its one lit part.
-about = "a mouse in the Neomod manner: seen from above, a putty shell with two black buttons cut on a tilt across its front and a wheel lit green between them"
+# A mouse in the neomod manner: seen from above, an egg of putty narrower at its front, two cream buttons parted by a
+# navy seam, a wheel lit green in a black slot between them, its one lit part, and a black cord leaving the front and
+# curling away.
+about = "a mouse in the Neomod manner: seen from above, a putty shell narrower at its front, two cream buttons parted by a seam, a wheel lit green in a black slot between them, and a black cord curling off its front"
 category = "tech"
 label = "mouse"
 height = 240
@@ -11,6 +12,15 @@ lines = "scale"
 [template.piece]           # a part written as a path in the prop's own 240 × 240 space
 kind = "path"
 box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[template.cord]            # the cord, a black line in the prop's own space
+kind = "path"
+box = [240, 240]
+fill = false
+stroke = "black"
+cap = "round"
 at = [0, 0]
 size = [240, 240]
 
@@ -26,48 +36,63 @@ color = { stops = [[0, "#5fd08a55"], [1, "#5fd08a00"]], radial = true }
 
 # ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
 
-[group.case]               # the shell, the back of the mouse under the hand
-joint = [0, 95]
+[group.case]               # the shell and the cord, the back of the mouse under the hand
+joint = [0, 100]
 
 [group.button]             # the front: the two buttons and the lit wheel between them, about their middle
-joint = [0, -50]
+joint = [0, -10]
 
 [gesture.click]            # the front pressed down and let back
-button = { at = 0, dur = 0.25, scale = 0.9 }
+button = { at = 0, dur = 0.25, scale = 0.92 }
 
-# ---- the shell
+# ---- the cord, leaving the front and curling away, and the shell
+
+[[shape]]
+id = "cord"
+in = "case"
+like = "cord"
+stroke_width = 9
+d = "M 120 76 C 120 50 96 48 96 30 C 96 12 128 8 150 8"
 
 [[shape]]
 id = "shell"
 in = "case"
 like = "piece"
-d = "M 120 25 C 162 25 184 56 184 108 V 160 C 184 194 156 215 120 215 C 84 215 56 194 56 160 V 108 C 56 56 78 25 120 25 Z"
+d = "M 120 68 C 160 68 182 100 184 148 V 180 C 184 212 158 234 120 234 C 82 234 56 212 56 180 V 148 C 58 100 80 68 120 68 Z"
 color = "plate"
 
-# ---- the front: two black buttons, their lower edge cut on a tilt, and the wheel lit between them
+# ---- the front: two cream buttons, their lower edge cut on a tilt, and the wheel lit in its slot between them
 
 [[shape]]
 id = "left"
 in = "button"
 like = "piece"
 radius = 6
-shadow = false
-d = "M 66 113 C 66 68 84 40 104 36 Q 112 35 112 43 V 109.2 Z"
-color = "black"
+d = "M 66 152 C 66 108 84 82 106 78 Q 113 77 113 85 V 148 Z"
+color = "cream"
 
 [[shape]]
 id = "right"
 in = "button"
 like = "piece"
 radius = 6
+d = "M 127 85 Q 127 77 134 78 C 156 82 174 108 174 145 L 127 148 Z"
+color = "cream"
+
+[[shape]]
+id = "slot"
+in = "button"
+kind = "rect"
+radius = 8
 shadow = false
-d = "M 128 43 Q 128 35 136 36 C 156 40 174 68 174 104 L 128 107.8 Z"
 color = "black"
+at = [0, -10]
+size = [16, 44]
 
 [[shape]]
 in = "button"
 like = "halo"
-at = [0, -52]
+at = [0, -10]
 size = 34
 
 [[shape]]
@@ -75,51 +100,71 @@ id = "wheel"
 in = "button"
 like = "lamp"
 radius = 5
-at = [0, -52]
+at = [0, -10]
 size = [10, 32]
 
-[form.small]               # the shell, one black front cut on a tilt, and the lit wheel on it
+[form.small]               # the cord, the shell, one cream front and the lit wheel on it
 height = 240
 under = 80
 
 [[form.small.shape]]
+like = "cord"
+shadow = false
+stroke_width = 16
+d = "M 120 70 C 120 44 96 40 96 24 C 96 10 124 6 150 6"
+
+[[form.small.shape]]
 like = "piece"
 shadow = false
-d = "M 120 16 C 168 16 192 50 192 106 V 160 C 192 200 160 224 120 224 C 80 224 48 200 48 160 V 106 C 48 50 72 16 120 16 Z"
+d = "M 120 56 C 166 56 192 92 192 146 V 178 C 192 214 162 236 120 236 C 78 236 48 214 48 178 V 146 C 48 92 74 56 120 56 Z"
 color = "plate"
 
 [[form.small.shape]]
 like = "piece"
 radius = 8
 shadow = false
-d = "M 62 114 C 62 60 84 30 120 30 C 156 30 178 60 178 102 Z"
+d = "M 62 148 C 62 98 86 70 120 70 C 154 70 178 98 178 142 Z"
+color = "cream"
+
+[[form.small.shape]]
+kind = "rect"
+radius = 13
+shadow = false
 color = "black"
+at = [0, -14]
+size = [26, 56]
 
 [[form.small.shape]]
 like = "lamp"
 radius = 9
-at = [0, -52]
-size = [18, 46]
+at = [0, -14]
+size = [16, 44]
 
-[form.mark]                # the shell, the black front and the lit wheel, as heavy as they go
+[form.mark]                # the cord, the shell, the cream front and the lit wheel, as heavy as they go
 height = 240
 under = 32
 
 [[form.mark.shape]]
+like = "cord"
+shadow = false
+stroke_width = 24
+d = "M 120 64 C 120 36 104 26 104 14"
+
+[[form.mark.shape]]
 like = "piece"
 shadow = false
-d = "M 120 6 C 172 6 198 44 198 104 V 160 C 198 206 164 234 120 234 C 76 234 42 206 42 160 V 104 C 42 44 68 6 120 6 Z"
+d = "M 120 44 C 172 44 200 84 200 142 V 176 C 200 216 166 238 120 238 C 74 238 40 216 40 176 V 142 C 40 84 68 44 120 44 Z"
 color = "plate"
 
 [[form.mark.shape]]
 like = "piece"
 radius = 10
 shadow = false
-d = "M 56 116 C 56 56 82 22 120 22 C 158 22 184 56 184 102 Z"
-color = "black"
+d = "M 54 146 C 54 90 82 58 120 58 C 158 58 186 90 186 140 Z"
+color = "cream"
 
 [[form.mark.shape]]
 like = "lamp"
 radius = 14
-at = [0, -50]
-size = [28, 60]
+at = [0, -16]
+size = [28, 62]

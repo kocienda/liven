@@ -1,23 +1,43 @@
-about = "an app's tile in the Default manner: a blue rounded square with a plain paper disc for its glyph, naming no app"
+about = "an app's tile in the Default manner: a blue rounded square with a paper glyph of a triangle over a round and a square, naming no app, and a red badge with a 1 over its top right corner"
 category = "tech"
 label = "app-tile"
 height = 240
 lines = "scale"            # no line to follow, but a rect's radius follows the scale only with this
 
 [params]
-stand_in = 1               # the plain glyph; a scene that fills `face` sets 0
+stand_in = 1               # the glyph and the badge; a scene that fills `face` sets 0
 
-# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin, the tile in its middle
+[template.tile]
+kind = "rect"
+shadow = false
+
+[template.round]
+kind = "disc"
+shadow = false
+
+[template.tri]
+kind = "polygon"
+sides = 3
+radius = 4
+shadow = false
+
+[template.count]           # the badge's count: a real numeral, as every badge carries
+kind = "text"
+color = "paper"
+font = "IBMPlexSans-Bold"
+shadow = false
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin, the tile a little low and left
 
 [group.board]              # the tile and its glyph
-joint = [0, 0]
+joint = [-8, 8]
 
-[group.content]            # the stand-in: the plain glyph, hidden by `stand_in = 0`
-joint = [0, 0]
+[group.content]            # the stand-in: the glyph and the badge, hidden by `stand_in = 0`
+joint = [-8, 8]
 in = "board"
 
 [slot.face]                # the tile's glyph, which a scene draws: over the tile, inside its corners
-at = [0, 0]
+at = [-8, 8]
 size = [132, 132]
 in = "board"
 after = "tile"
@@ -33,62 +53,119 @@ board = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
 span = 1.0
 board = { at = 0, dur = 1.0, by = [0, -40], count = 2 }
 
-# ---- the tile and its glyph
+# ---- the tile, its glyph and its badge
 
 [[shape]]
 id = "tile"
 in = "board"
-kind = "rect"
+like = "tile"
 radius = 48
 color = "signal"
-shadow = false
-at = [0, 0]
+at = [-8, 8]
 size = [192, 192]
 
-[[shape]]                  # the plain glyph, a disc that names no app
+[[shape]]                  # the glyph: a triangle over a round and a square, three plain shapes that name no app
 id = "glyph"
 in = "content"
-kind = "disc"
+like = "tri"
 opacity = "$stand_in"
 color = "paper"
-shadow = false
-at = [0, 0]
-size = 84
+at = [-8, -26]
+size = [76, 70]
 
-[form.small]               # the tile and its glyph, heavier
+[[shape]]
+id = "glyph-round"
+in = "content"
+like = "round"
+opacity = "$stand_in"
+color = "paper"
+at = [-38, 36]
+size = 48
+
+[[shape]]
+id = "glyph-square"
+in = "content"
+like = "tile"
+radius = 6
+opacity = "$stand_in"
+color = "paper"
+at = [22, 36]
+size = [44, 44]
+
+[[shape]]                  # the badge, half off the tile's top right corner: something is waiting
+id = "badge"
+in = "content"
+like = "round"
+opacity = "$stand_in"
+color = "red"
+at = [82, -82]
+size = 64
+
+[[shape]]
+id = "badge-count"
+in = "content"
+like = "count"
+text = "1"
+opacity = "$stand_in"
+at = [82, -82]
+size = 38
+
+[form.small]               # the tile, its glyph and its badge, heavier
 height = 240
 under = 80
 
 [[form.small.shape]]
-kind = "rect"
+like = "tile"
 radius = 54
 color = "signal"
-shadow = false
-at = [0, 0]
-size = [216, 216]
+at = [-10, 10]
+size = [208, 208]
 
 [[form.small.shape]]
-kind = "disc"
+like = "tri"
+radius = 6
 color = "paper"
-shadow = false
-at = [0, 0]
-size = 100
+at = [-10, -30]
+size = [84, 76]
 
-[form.mark]                # the tile and its glyph, as heavy as they go
+[[form.small.shape]]
+like = "round"
+color = "paper"
+at = [-46, 44]
+size = 56
+
+[[form.small.shape]]
+like = "tile"
+radius = 8
+color = "paper"
+at = [26, 44]
+size = [52, 52]
+
+[[form.small.shape]]
+like = "round"
+color = "red"
+at = [84, -84]
+size = 72
+
+[form.mark]                # the tile, a round glyph and the badge, as heavy as they go
 height = 240
 under = 32
 
 [[form.mark.shape]]
-kind = "rect"
+like = "tile"
 radius = 56
 color = "signal"
-shadow = false
-at = [0, 0]
-size = [228, 228]
+at = [-10, 10]
+size = [216, 216]
 
 [[form.mark.shape]]
-kind = "disc"
+like = "round"
 color = "paper"
-shadow = false
-at = [0, 0]
-size = 112
+at = [-10, 10]
+size = 100
+
+[[form.mark.shape]]
+like = "round"
+color = "red"
+at = [84, -84]
+size = 80

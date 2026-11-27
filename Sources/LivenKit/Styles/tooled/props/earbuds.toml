@@ -1,4 +1,4 @@
-about = "a pair of earbuds in the Tooled manner: two cream buds standing in a bare charging case, its walnut-lined lid lifted behind them, a sun lamp on its front"
+about = "a pair of earbuds in the Tooled manner: two big cream buds, each a round head with a walnut tip turned in toward the other and a long stem, standing in a bare charging case whose walnut-lined lid is lifted open behind them on its hinge, a leaf lamp on the case's front"
 category = "tech"
 label = "earbuds"
 height = 240               # its own px that stand for the 240 px box every cast shares
@@ -21,15 +21,16 @@ color = "cream"
 stroke = "line"
 stroke_width = "line"
 
-[template.tip]             # the soft tip that goes in the ear
-kind = "disc"
-color = "cream"
+[template.tip]             # the soft tip that goes in the ear, turned in
+kind = "rect"
+radius = 9
+color = "walnut"
 stroke = "line"
 stroke_width = "detail"
 
 [template.stem]            # a bud's stem, down into the case
 kind = "rect"
-radius = 7
+radius = 11
 color = "cream"
 stroke = "line"
 stroke_width = "line"
@@ -38,101 +39,124 @@ stroke_width = "line"
 # `pulse` swells it all; the lid and the buds are parts of it, drawn behind the case's front.
 
 [group.case]               # the case and all it holds, about its middle
-joint = [0, 30]
+joint = [0, 50]
 
-[group.lid]                # the lid, hinged at its foot behind the case, its walnut lining toward us while it is open
-joint = [0, -10]
+[group.lid]                # the lid, hinged at the case's top behind it, its walnut lining toward us while it is open
+joint = [0, 20]
 in = "case"
 
-[group.bud-left]
-joint = [-36, -50]
+[group.bud-left]           # about its head
+joint = [-42, -54]
 in = "case"
 
 [group.bud-right]
-joint = [36, -50]
+joint = [42, -54]
 in = "case"
 
-[pose.closed]              # the buds sunk into the case and the lid shut down on it, its bare top toward us
-lid = { scale = [1, 0.45] }
+[pose.closed]              # the buds sunk out of sight into the case and the lid shut down on it, its bare top toward us
+lid = { scale = [1, 0.6] }
 lid-shell = { color = "hide" }
-bud-left = { at = [-36, 22] }
-bud-right = { at = [36, 22] }
+hinge = { opacity = 0 }
+bud-left = { at = [-42, 0], opacity = 0 }
+bud-right = { at = [42, 0], opacity = 0 }
 
 [gesture.pulse]            # the whole swells and comes back
 case = { at = 0, dur = 0.5, scale = 1.06 }
 
-# ---- the lid, behind
+# ---- the lid, lifted open behind, its lining toward us, and its hinge at its foot
 
 [[shape]]
 id = "lid-shell"
 in = "lid"
 like = "cut"
-d = "M 60 70 H 180 Q 198 70 198 88 V 92 Q 198 110 180 110 H 60 Q 42 110 42 92 V 88 Q 42 70 60 70 Z"
+d = "M 50 140 Q 50 100 88 100 H 152 Q 190 100 190 140 Z"
 color = "walnut"
 edge = true
 
-# ---- the buds, standing in the case
+[[shape]]                  # the hinge, a bare bar where the lid meets the case
+id = "hinge"
+in = "lid"
+kind = "rect"
+radius = 4
+color = "hide"
+stroke = "line"
+stroke_width = "detail"
+at = [0, 17]
+size = [56, 10]
+
+# ---- the buds, standing in the case, each with its tip turned outward
 
 [[shape]]
 id = "left-stem"
 in = "bud-left"
 like = "stem"
-at = [-36, -9]
-size = [16, 54]
+at = [-33.3, -5]
+tilt = -10
+size = [22, 100]
 
 [[shape]]
 id = "left-head"
 in = "bud-left"
 like = "bud"
-at = [-36, -54]
-size = 42
+at = [-42, -54]
+size = 50
 
 [[shape]]
 id = "left-tip"
 in = "bud-left"
 like = "tip"
-at = [-52, -66]
-size = 18
+at = [-22, -42]
+tilt = -35
+size = [17, 24]
 
 [[shape]]
 id = "right-stem"
 in = "bud-right"
 like = "stem"
-at = [36, -9]
-size = [16, 54]
+at = [33.3, -5]
+tilt = 10
+size = [22, 100]
 
 [[shape]]
 id = "right-head"
 in = "bud-right"
 like = "bud"
-at = [36, -54]
-size = 42
+at = [42, -54]
+size = 50
 
 [[shape]]
 id = "right-tip"
 in = "bud-right"
 like = "tip"
-at = [52, -66]
-size = 18
+at = [22, -42]
+tilt = 35
+size = [17, 24]
 
-# ---- the case, bare, with the light edge, and its lamp
+# ---- the case, bare, with the light edge, its seam and its lamp
 
 [[shape]]
 id = "shell"
 in = "case"
 like = "cut"
-d = "M 66 114 H 174 Q 204 114 204 144 V 184 Q 204 214 174 214 H 66 Q 36 214 36 184 V 144 Q 36 114 66 114 Z"
+d = "M 78 140 H 162 Q 192 140 192 170 V 194 Q 192 224 162 224 H 78 Q 48 224 48 194 V 170 Q 48 140 78 140 Z"
 color = "hide"
 edge = true
+
+[[shape]]                  # the seam where a shut lid would meet the case
+in = "case"
+like = "cut"
+fill = false
+stroke_width = "detail"
+d = "M 49 160 H 191"
 
 [[shape]]
 id = "lamp"
 in = "case"
 kind = "disc"
-color = "sun"
+color = "leaf"
 stroke = "line"
 stroke_width = "detail"
-at = [0, 58]
+at = [0, 74]
 size = 14
 
 [template.small-cut]       # the small form's outline or part, in its 48 px box
@@ -143,47 +167,61 @@ stroke_width = "line"
 at = [0, 0]
 size = [48, 48]
 
-[form.small]               # for a use under 80 px: the two buds in the case, the lid left off
+[template.mark-cut]        # the mark form's, in its 24 px box
+kind = "path"
+box = [24, 24]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [24, 24]
+
+[form.small]               # for a use under 80 px: the open lid, the two buds with their tips, and the case
 height = 48
 under = 80
 
 [[form.small.shape]]
-like = "stem"
-radius = 2
-at = [-9, -8]
-size = [5, 12]
-
-[[form.small.shape]]
-like = "bud"
-at = [-9, -15]
-size = 13
+like = "small-cut"
+d = "M 10 28 Q 10 20 18 20 H 30 Q 38 20 38 28 Z"
+color = "walnut"
+edge = true
 
 [[form.small.shape]]
 like = "stem"
 radius = 2
-at = [9, -8]
-size = [5, 12]
+at = [-8, -1]
+size = [5, 20]
 
 [[form.small.shape]]
 like = "bud"
-at = [9, -15]
-size = 13
+at = [-9, -11]
+size = 12
+
+[[form.small.shape]]
+like = "stem"
+radius = 2
+at = [8, -1]
+size = [5, 20]
+
+[[form.small.shape]]
+like = "bud"
+at = [9, -11]
+size = 12
 
 [[form.small.shape]]
 like = "small-cut"
-d = "M 11 18 H 37 Q 44 18 44 25 V 35 Q 44 42 37 42 H 11 Q 4 42 4 35 V 25 Q 4 18 11 18 Z"
+d = "M 15 28 H 33 Q 40 28 40 35 V 39 Q 40 46 33 46 H 15 Q 8 46 8 39 V 35 Q 8 28 15 28 Z"
 color = "hide"
 edge = true
 
-[form.mark]                # for a use under 32 px: the two buds alone
+[form.mark]                # for a use under 32 px: the two buds alone, heads and stems
 height = 24
 under = 32
 
 [[form.mark.shape]]
 like = "stem"
 radius = 1.5
-at = [-5, 4]
-size = [4, 12]
+at = [-5, 5]
+size = [4, 13]
 
 [[form.mark.shape]]
 like = "bud"
@@ -193,8 +231,8 @@ size = 10
 [[form.mark.shape]]
 like = "stem"
 radius = 1.5
-at = [5, 4]
-size = [4, 12]
+at = [5, 5]
+size = [4, 13]
 
 [[form.mark.shape]]
 like = "bud"

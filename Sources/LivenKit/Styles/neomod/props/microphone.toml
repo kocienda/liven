@@ -1,6 +1,8 @@
-# A microphone in the neomod manner: a navy head cut on a tilt with three putty grille bars, a maroon body, and on
-# it a red lamp lit in a black bezel, its one lit part, which pose `lit`, on air, turns full up with its light round it.
-about = "a microphone in the Neomod manner: a navy head on a tilt with putty grille bars, a maroon body with a red lamp lit in its bezel, on a steel post and a navy base"
+# A studio microphone in the neomod manner: a navy capsule rounded top and bottom, its grille rows of steel holes, a
+# putty band round its middle carrying a red lamp lit in a black bezel, its one lit part, which pose `lit`, on air,
+# turns full up with its light round it; the capsule held in a steel yoke that cradles its lower half, on a short stem
+# down to a heavy navy base.
+about = "a studio microphone in the Neomod manner: a navy capsule with a grille of steel holes and a putty band carrying a red lamp lit in its bezel, held in a steel yoke on a short stem and a heavy navy base"
 category = "tech"
 label = "microphone"
 height = 240
@@ -8,43 +10,54 @@ lines = "scale"
 
 [params]
 
-[template.head]
-kind = "path"
-box = [92, 100]
-d = "M 0 46 Q 0 0 46 0 Q 92 0 92 46 V 96 L 0 100 Z"
+[template.capsule]
+kind = "rect"
+radius = 42
 color = "hood"
-at = [0, -62]
-size = [92, 100]
-tilt = -4
+at = [0, -50]
+size = [84, 136]
 
-[template.bar]             # a grille bar, in putty enamel
+[template.grille]          # a row of holes in the grille
+kind = "line"
+stroke = "steel"
+stroke_width = 6
+dash = [0.1, 10]
+cap = "round"
+shadow = false
+
+[template.band]
 kind = "rect"
-radius = 4
+radius = 6
 color = "plate"
-tilt = -4
+at = [0, -36]
+size = [94, 24]
 
-[template.body]
-kind = "rect"
-radius = 8
-color = "maroon"
-at = [0, 8]
-size = [60, 40]
-tilt = -4
+[template.yoke]            # the U that cradles the capsule's lower half
+kind = "path"
+box = [104, 84]
+d = "M 0 0 H 14 V 46 Q 14 66 52 66 Q 90 66 90 46 V 0 H 104 V 48 Q 104 84 52 84 Q 0 84 0 48 Z"
+color = "steel"
+at = [0, 2]
+size = [104, 84]
 
-[template.post]
+[template.knob]            # where the yoke holds the capsule
+kind = "disc"
+color = "black"
+
+[template.stem]
 kind = "rect"
 radius = 4
 color = "steel"
-at = [0, 60]
-size = [14, 56]
+at = [0, 66]
+size = [16, 44]
 
-[template.base]
-kind = "rect"
-radius = 10
+[template.base]            # a heavy round base, a low dome
+kind = "path"
+box = [140, 36]
+d = "M 0 36 Q 0 4 70 2 Q 140 4 140 36 Z"
 color = "hood"
-at = [0, 98]
-size = [150, 20]
-tilt = -2
+at = [0, 102]
+size = [140, 36]
 
 [template.bezel]
 kind = "disc"
@@ -62,134 +75,188 @@ color = { stops = [[0, "#f0533a66"], [1, "#f0533a00"]], radial = true }
 
 # ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
 
-[group.stand]              # the post and the base, about the foot of the post
+[group.stand]              # the yoke, the stem and the base, about the foot of the stem
 joint = [0, 88]
 
-[group.mark]               # the head and the body, about the middle of the head
-joint = [0, -60]
+[group.mark]               # the capsule, its grille, its band and its lamp, about the middle of the capsule
+joint = [0, -50]
 
 [pose.lit]                 # on air: the lamp at full, its light out round the bezel
 halo = { opacity = 1 }
 lamp = { size = [24, 24] }
 
-[gesture.pulse]            # the head and body swell and come back
+[gesture.pulse]            # the capsule swells and comes back
 mark = { at = 0, dur = 0.5, scale = 1.08 }
 
 [gesture.shake]            # a short swing side to side
 span = 0.6
 mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
 
-# ---- the stand, behind; then the head, its grille, the body and its lamp
+# ---- the stand, behind: the base, the stem and the yoke
 
 [[shape]]
-in = "stand"
-like = "post"
-
-[[shape]]
+id = "base"
 in = "stand"
 like = "base"
 
 [[shape]]
-id = "head"
+id = "stem"
+in = "stand"
+like = "stem"
+
+[[shape]]
+id = "yoke"
+in = "stand"
+like = "yoke"
+
+# ---- the capsule, its grille, its band and the lamp
+
+[[shape]]
+id = "capsule"
 in = "mark"
-like = "head"
+like = "capsule"
 
 [[shape]]
 in = "mark"
-like = "bar"
-at = [0, -82]
-size = [56, 8]
-[[shape]]
-in = "mark"
-like = "bar"
-at = [0, -64]
-size = [70, 8]
-[[shape]]
-in = "mark"
-like = "bar"
-at = [0, -46]
-size = [70, 8]
+like = "grille"
+from = [-20, -104]
+to = [20, -104]
 
 [[shape]]
 in = "mark"
-like = "body"
+like = "grille"
+from = [-30, -90]
+to = [30, -90]
+
+[[shape]]
+in = "mark"
+like = "grille"
+from = [-30, -76]
+to = [30, -76]
+
+[[shape]]
+in = "mark"
+like = "grille"
+from = [-30, -62]
+to = [30, -62]
+
+[[shape]]
+in = "mark"
+like = "grille"
+from = [-30, -10]
+to = [30, -10]
+
+[[shape]]
+in = "mark"
+like = "grille"
+from = [-20, 4]
+to = [20, 4]
+
+[[shape]]
+id = "band"
+in = "mark"
+like = "band"
+
+[[shape]]                  # the knobs where the yoke holds it
+id = "knobs"
+in = "stand"
+like = "knob"
+each = 2
+at = ["= -45 + i * 90", -10]
+size = 16
 
 [[shape]]
 in = "mark"
 like = "bezel"
-at = [0, 8]
+at = [0, -36]
 size = 28
 [[shape]]
 id = "halo"
 in = "mark"
 like = "halo"
 opacity = 0
-at = [0, 8]
+at = [0, -36]
 size = 52
 [[shape]]
 id = "lamp"
 in = "mark"
 like = "lamp"
-at = [0, 8]
+at = [0, -36]
 size = 16
 
-[form.small]               # the stand, the head, the body and a larger lamp in its bezel
+[form.small]               # the base, the stem, the yoke, the capsule with its band and a larger lamp
 height = 240
 under = 80
 
 [[form.small.shape]]
-like = "post"
-shadow = false
-size = [20, 56]
-
-[[form.small.shape]]
 like = "base"
 shadow = false
-size = [160, 26]
+size = [160, 40]
 
 [[form.small.shape]]
-like = "head"
+like = "stem"
 shadow = false
+size = [22, 44]
 
 [[form.small.shape]]
-like = "body"
+like = "yoke"
 shadow = false
-size = [72, 48]
+size = [116, 88]
+
+[[form.small.shape]]
+like = "capsule"
+shadow = false
+radius = 48
+size = [96, 140]
+
+[[form.small.shape]]
+like = "grille"
+stroke_width = 10
+dash = [0.1, 18]
+from = [-18, -90]
+to = [18, -90]
+
+[[form.small.shape]]
+like = "band"
+shadow = false
+size = [108, 30]
 
 [[form.small.shape]]
 like = "bezel"
 shadow = false
-at = [0, 8]
+at = [0, -36]
 size = 40
 [[form.small.shape]]
 like = "lamp"
-at = [0, 8]
+at = [0, -36]
 size = 26
 
-[form.mark]                # the head, the body, the base and the lamp, as large as it goes
+[form.mark]                # the base, the yoke, the capsule and the lamp, as large as it goes
 height = 240
 under = 32
 
 [[form.mark.shape]]
-like = "post"
-shadow = false
-size = [24, 56]
-
-[[form.mark.shape]]
 like = "base"
 shadow = false
-size = [170, 30]
+size = [170, 44]
 
 [[form.mark.shape]]
-like = "head"
+like = "stem"
 shadow = false
+size = [26, 44]
 
 [[form.mark.shape]]
-like = "body"
+like = "yoke"
 shadow = false
-size = [80, 52]
+size = [128, 92]
+
+[[form.mark.shape]]
+like = "capsule"
+shadow = false
+radius = 52
+size = [104, 146]
 
 [[form.mark.shape]]
 like = "lamp"
-at = [0, 8]
-size = 40
+at = [0, -36]
+size = 44

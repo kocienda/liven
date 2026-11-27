@@ -1,7 +1,8 @@
-# A terminal in the neomod manner: a putty case cut on a tilt, its top a bar of three black buttons over a navy pane, on
-# which a prompt and its command are lit in turquoise, two lines of output lie unlit in steel, and a last prompt waits
-# with an amber block for a cursor. The session is the stand-in a scene's own pane replaces.
-about = "a terminal in the Neomod manner: a putty case cut on a tilt with three black buttons in its bar over a navy pane, a turquoise prompt and command, steel output and an amber block cursor"
+# A terminal in the neomod manner: dark all through, a black case cut on a tilt with three steel buttons and a steel
+# title in its bar over a navy pane, on which a "$" prompt and its command are lit in turquoise, three lines of output
+# lie unlit in steel, and a last prompt waits with an amber block for a cursor. The session is the stand-in a scene's
+# own pane replaces.
+about = "a terminal in the Neomod manner: dark all through, a black case cut on a tilt with steel buttons in its bar over a navy pane, a turquoise $ prompt and command, steel output and an amber block cursor"
 category = "tech"
 label = "terminal"
 height = 240
@@ -15,7 +16,7 @@ kind = "path"
 box = [240, 220]
 d = "M 6 14 L 234 0 L 228 220 L 12 212 Z"
 radius = 14
-color = "plate"
+color = "black"
 
 [template.glass]           # the pane
 kind = "path"
@@ -25,18 +26,17 @@ radius = 10
 color = "hood"
 shadow = false
 
-[template.prompt]          # the prompt: a solid chevron, lit, never a letter
-kind = "path"
-box = [14, 20]
-d = "M 0 0 L 14 10 L 0 20 L 0 14 L 6 10 L 0 6 Z"
-radius = 2
+[template.prompt]          # the prompt, a dollar sign in the mono face, lit
+kind = "text"
+text = "$"
+font = "IBMPlexMono-Bold"
+align = "left"
 color = "turquoise"
 shadow = false
-size = [14, 20]
 
 [template.line]            # a command or a line of output
 kind = "rect"
-radius = 5
+radius = 4
 shadow = false
 
 [template.cursor]
@@ -55,7 +55,7 @@ joint = [0, 0]
 in = "case"
 
 [group.cursor]             # the cursor after the last prompt, which blinks
-joint = [-50, 58]
+joint = [-54, 62]
 in = "case"
 
 [slot.screen]              # what a scene puts in the pane; nothing shows past the glass
@@ -75,7 +75,7 @@ output-2 = { at = 0.3, dur = 0.3, by = [0, -3] }
 span = 0.6
 cursor = { at = 0, dur = 0.6, fade = 1 }
 
-# ---- the shapes
+# ---- the case, its bar and its pane
 
 [[shape]]
 id = "body"
@@ -89,10 +89,19 @@ id = "buttons"
 in = "case"
 kind = "disc"
 each = 3
-color = "black"
+color = "steel"
 shadow = false
 at = ["= -84 + i * 22", "= -74 - i * 1.4"]
 size = 14
+
+[[shape]]                  # the title
+id = "title"
+in = "case"
+like = "line"
+tilt = -3.5
+color = "steel"
+at = [26, -80]
+size = [48, 9]
 
 [[shape]]
 id = "glass"
@@ -101,12 +110,15 @@ like = "glass"
 at = [0, 20]
 size = [194, 148]
 
+# ---- the session
+
 [[shape]]                  # the first prompt
 id = "prompt-1"
 in = "content"
 like = "prompt"
 opacity = "$stand_in"
-at = [-72, -26]
+at = [-80, -30]
+size = 26
 
 [[shape]]                  # its command, lit
 id = "command"
@@ -114,17 +126,17 @@ in = "content"
 like = "line"
 opacity = "$stand_in"
 color = "turquoise"
-at = [-24, -26]
-size = [70, 10]
+at = [-20, -30]
+size = [80, 9]
 
-[[shape]]                  # two lines of output, unlit
+[[shape]]                  # three lines of output, unlit
 id = "output-1"
 in = "content"
 like = "line"
 opacity = "$stand_in"
 color = "steel"
-at = [-6, 0]
-size = [142, 10]
+at = [-8, -4]
+size = [140, 9]
 
 [[shape]]
 id = "output-2"
@@ -132,24 +144,34 @@ in = "content"
 like = "line"
 opacity = "$stand_in"
 color = "steel"
-at = [-28, 24]
-size = [98, 10]
+at = [-30, 16]
+size = [96, 9]
+
+[[shape]]
+id = "output-3"
+in = "content"
+like = "line"
+opacity = "$stand_in"
+color = "steel"
+at = [-18, 36]
+size = [120, 9]
 
 [[shape]]                  # the last prompt, waiting
 id = "prompt-2"
 in = "content"
 like = "prompt"
 opacity = "$stand_in"
-at = [-72, 58]
+at = [-80, 62]
+size = 26
 
 [[shape]]
 id = "cursor-block"
 in = "cursor"
 like = "cursor"
-at = [-50, 58]
-size = [14, 18]
+at = [-54, 62]
+size = [14, 20]
 
-[form.small]               # the case, its bar, the pane, a prompt and its command, and the cursor
+[form.small]               # the black case, the pane, a prompt and its command, and the cursor
 height = 240
 under = 80
 
@@ -166,24 +188,28 @@ size = [194, 148]
 
 [[form.small.shape]]
 like = "prompt"
-radius = 3
-at = [-60, -8]
-size = [28, 40]
+at = [-82, -10]
+size = 48
 
 [[form.small.shape]]
 like = "line"
-radius = 9
+radius = 8
 color = "turquoise"
-at = [16, -8]
-size = [96, 18]
+at = [14, -10]
+size = [100, 16]
+
+[[form.small.shape]]
+like = "prompt"
+at = [-82, 52]
+size = 48
 
 [[form.small.shape]]
 like = "cursor"
 radius = 4
-at = [-60, 52]
-size = [22, 30]
+at = [-34, 52]
+size = [22, 34]
 
-[form.mark]                # the case, its bar, the pane, a prompt and its cursor, as heavy as they go
+[form.mark]                # the black case, the pane, a prompt and its cursor, as heavy as they go
 height = 240
 under = 32
 
@@ -200,12 +226,11 @@ size = [196, 150]
 
 [[form.mark.shape]]
 like = "prompt"
-radius = 4
-at = [-28, 22]
-size = [50, 72]
+at = [-72, 22]
+size = 96
 
 [[form.mark.shape]]
 like = "cursor"
 radius = 6
-at = [36, 38]
-size = [34, 40]
+at = [40, 38]
+size = [36, 50]
