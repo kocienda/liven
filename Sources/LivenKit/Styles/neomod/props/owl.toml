@@ -287,77 +287,202 @@ like = "lamp"
 at = [11, -58]
 size = 18
 
-# ---- the smaller forms: the body, the wing, the head, the face and the lamps; the mark the body, the head, the
-# face and the lamps, larger
+# ---- the smaller forms: its own silhouette cut down, the pieces the full form draws less the fussiest; the mark
+# fewer again, keeping the feature that names it and its lit part. No shadow and no halo.
 
 [form.small]
 height = 240
 under = 80
 
-[[form.small.shape]]
-kind = "disc"
+[[form.small.shape]]                  # wing-far-piece
+id = "wing-far-piece"
+like = "cut"
+d = "M 116 98 C 102 112 92 124 88 134 C 82 150 76 168 75 183 C 84 182 92 180 98 175 C 110 166 120 156 126 145 C 132 134 136 126 134 120 C 132 108 124 96 116 98 Z"
+color = "steel"
 shadow = false
-color = "plate"
-at = [-2, 40]
-size = 120
 
-[[form.small.shape]]
-kind = "rect"
+[[form.small.shape]]                  # tail-piece
+id = "tail-piece"
+like = "cut"
+d = "M 94 166 L 64 200 C 61 206 68 211 74 207 L 108 180 Z"
+radius = 3
+color = "plate"
 shadow = false
-radius = 18
-tilt = -60
+
+[[form.small.shape]]                  # shin-far-piece
+id = "shin-far-piece"
+like = "cut"
+d = "M 100 200 A 6 6 0 0 1 112 200 V 206 H 124 V 213 H 94 V 206 H 100 Z"
+radius = 2
+color = "black"
+shadow = false
+
+[[form.small.shape]]                  # leg-far-piece
+id = "leg-far-piece"
+like = "cut"
+d = "M 100 176 H 112 V 200 A 6 6 0 0 1 100 200 Z"
+radius = 2
+color = "steel"
+shadow = false
+
+[[form.small.shape]]                  # shin-near-piece
+id = "shin-near-piece"
+like = "cut"
+d = "M 116 200 A 6 6 0 0 1 128 200 V 206 H 140 V 213 H 110 V 206 H 116 Z"
+radius = 2
+color = "black"
+shadow = false
+
+[[form.small.shape]]                  # leg-near-piece
+id = "leg-near-piece"
+like = "cut"
+d = "M 116 176 H 128 V 200 A 6 6 0 0 1 116 200 Z"
+radius = 2
+color = "steel"
+shadow = false
+
+[[form.small.shape]]                  # body-piece
+id = "body-piece"
+like = "cut"
+d = "M 118 92 C 148 92 164 118 162 146 C 160 174 140 190 114 190 C 88 190 72 172 74 146 C 76 116 90 92 118 92 Z"
+color = "plate"
+shadow = false
+
+[[form.small.shape]]                  # wing-piece
+id = "wing-piece"
+like = "cut"
+d = "M 120 102 C 106 116 96 128 92 138 C 86 154 80 172 79 187 C 88 186 96 184 102 179 C 114 170 124 160 130 149 C 136 138 140 130 138 124 C 136 112 128 100 120 102 Z"
 color = "navy"
-at = [-14, 52]
-size = [90, 36]
-
-[[form.small.shape]]
-kind = "disc"
 shadow = false
+
+[[form.small.shape]]                  # head-piece
+id = "head-piece"
+like = "cut"
+d = "M 78 62 C 78 46 82 36 88 24 L 103 37 C 112 35 124 35 133 37 L 148 24 C 154 36 158 46 158 62 C 158 86 140 102 118 102 C 96 102 78 86 78 62 Z"
+radius = 2
 color = "plate"
-at = [-2, -72]
-size = 84
-
-[[form.small.shape]]
-kind = "disc"
 shadow = false
+
+[[form.small.shape]]                  # face
+id = "face"
+like = "cut"
+d = "M 118 52 C 110 44 88 42 87 62 C 86 80 104 94 118 94 C 132 94 150 80 149 62 C 148 42 126 44 118 52 Z"
 color = "hood"
-at = [-2, -72]
-size = 66
+shadow = false
 
-[[form.small.shape]]
-like = "lamp"
-at = [-17, -72]
-size = 26
+[[form.small.shape]]                  # beak-lower
+id = "beak-lower"
+like = "cut"
+d = "M 113 76 L 123 76 L 118 88 Z"
+radius = 1
+color = "brass"
+shadow = false
 
-[[form.small.shape]]
+[[form.small.shape]]                  # beak
+id = "beak"
+like = "cut"
+d = "M 111 70 L 125 70 L 118 84 Z"
+radius = 1
+color = "brass"
+shadow = false
+
+[[form.small.shape]]                  # eye-far
+id = "eye-far"
 like = "lamp"
-at = [13, -72]
-size = 26
+at = [-15, -58]
+size = 18
+shadow = false
+
+[[form.small.shape]]                  # eye-near
+id = "eye-near"
+like = "lamp"
+at = [11, -58]
+size = 18
+shadow = false
 
 [form.mark]
 height = 240
 under = 32
 
-[[form.mark.shape]]
-kind = "disc"
-shadow = false
+[[form.mark.shape]]                  # tail-piece
+id = "tail-piece"
+like = "cut"
+d = "M 94 166 L 64 200 C 61 206 68 211 74 207 L 108 180 Z"
+radius = 3
 color = "plate"
-at = [-2, 52]
-size = 120
-
-[[form.mark.shape]]
-kind = "disc"
 shadow = false
+
+[[form.mark.shape]]                  # shin-near-piece
+id = "shin-near-piece"
+like = "cut"
+d = "M 116 200 A 6 6 0 0 1 128 200 V 206 H 140 V 213 H 110 V 206 H 116 Z"
+radius = 2
+color = "black"
+shadow = false
+
+[[form.mark.shape]]                  # leg-near-piece
+id = "leg-near-piece"
+like = "cut"
+d = "M 116 176 H 128 V 200 A 6 6 0 0 1 116 200 Z"
+radius = 2
+color = "steel"
+shadow = false
+
+[[form.mark.shape]]                  # body-piece
+id = "body-piece"
+like = "cut"
+d = "M 118 92 C 148 92 164 118 162 146 C 160 174 140 190 114 190 C 88 190 72 172 74 146 C 76 116 90 92 118 92 Z"
+color = "plate"
+shadow = false
+
+[[form.mark.shape]]                  # wing-piece
+id = "wing-piece"
+like = "cut"
+d = "M 120 102 C 106 116 96 128 92 138 C 86 154 80 172 79 187 C 88 186 96 184 102 179 C 114 170 124 160 130 149 C 136 138 140 130 138 124 C 136 112 128 100 120 102 Z"
+color = "navy"
+shadow = false
+
+[[form.mark.shape]]                  # head-piece
+id = "head-piece"
+like = "cut"
+d = "M 78 62 C 78 46 82 36 88 24 L 103 37 C 112 35 124 35 133 37 L 148 24 C 154 36 158 46 158 62 C 158 86 140 102 118 102 C 96 102 78 86 78 62 Z"
+radius = 2
+color = "plate"
+shadow = false
+
+[[form.mark.shape]]                  # face
+id = "face"
+like = "cut"
+d = "M 118 52 C 110 44 88 42 87 62 C 86 80 104 94 118 94 C 132 94 150 80 149 62 C 148 42 126 44 118 52 Z"
 color = "hood"
-at = [-2, -74]
-size = 96
+shadow = false
 
-[[form.mark.shape]]
-like = "lamp"
-at = [-21, -74]
-size = 34
+[[form.mark.shape]]                  # beak-lower
+id = "beak-lower"
+like = "cut"
+d = "M 113 76 L 123 76 L 118 88 Z"
+radius = 1
+color = "brass"
+shadow = false
 
-[[form.mark.shape]]
+[[form.mark.shape]]                  # beak
+id = "beak"
+like = "cut"
+d = "M 111 70 L 125 70 L 118 84 Z"
+radius = 1
+color = "brass"
+shadow = false
+
+[[form.mark.shape]]                  # eye-far
+id = "eye-far"
 like = "lamp"
-at = [17, -74]
-size = 34
+at = [-15, -58]
+size = 18
+shadow = false
+
+[[form.mark.shape]]                  # eye-near
+id = "eye-near"
+like = "lamp"
+at = [11, -58]
+size = 18
+shadow = false

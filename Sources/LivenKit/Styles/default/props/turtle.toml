@@ -212,66 +212,175 @@ like = "cut"
 d = "M 54 177 H 182 C 186 177 188 180 187 183 C 186 187 182 189 177 189 H 59 C 54 189 50 187 49 183 C 48 180 50 177 54 177 Z"
 color = "paper"
 
-# ---- the smaller forms: the shell, the rim, the head and two legs; the mark the shell and the head
+# ---- the smaller forms: its own silhouette cut down, the pieces the full form draws less the fussiest; the mark
+# fewer again, keeping the feature that names it
 
 [form.small]
 height = 240
 under = 80
 
-[[form.small.shape]]
-kind = "rect"
+[[form.small.shape]]                  # leg-back-far-piece
+id = "leg-back-far-piece"
+like = "cut"
+d = "M 92 180 H 108 L 110 206 C 116 206 120 210 120 214 H 94 C 92 214 90 212 90 210 Z"
+radius = 2
+color = "graphite"
 shadow = false
-radius = 12
-color = "steel"
-at = [-34, 76]
-size = [26, 40]
 
-[[form.small.shape]]
-kind = "rect"
+[[form.small.shape]]                  # leg-front-far-piece
+id = "leg-front-far-piece"
+like = "cut"
+d = "M 134 180 H 150 L 152 206 C 158 206 162 210 162 214 H 136 C 134 214 132 212 132 210 Z"
+radius = 2
+color = "graphite"
 shadow = false
-radius = 12
-color = "steel"
-at = [36, 76]
-size = [26, 40]
 
-[[form.small.shape]]
+[[form.small.shape]]                  # tail-piece
+id = "tail-piece"
+like = "cut"
+d = "M 64 176 L 40 186 C 37 188 39 191 43 190 L 66 184 Z"
+color = "steel"
+shadow = false
+
+[[form.small.shape]]                  # head-piece
+id = "head-piece"
+like = "cut"
+d = "M 166 166 C 176 160 190 154 202 150 C 214 146 228 152 228 164 C 228 176 218 182 204 182 C 192 182 178 184 166 184 Z"
+color = "steel"
+shadow = false
+
+[[form.small.shape]]                  # eye
+id = "eye"
 kind = "disc"
+color = "graphite"
+at = [94, 40]
+size = 7
 shadow = false
+
+[[form.small.shape]]                  # leg-back-near-piece
+id = "leg-back-near-piece"
+like = "cut"
+d = "M 74 180 H 90 L 92 206 C 98 206 102 210 102 214 H 76 C 74 214 72 212 72 210 Z"
+radius = 2
 color = "steel"
-at = [86, 44]
-size = 40
-
-[[form.small.shape]]
-kind = "rect"
 shadow = false
-radius = 60
+
+[[form.small.shape]]                  # leg-front-near-piece
+id = "leg-front-near-piece"
+like = "cut"
+d = "M 150 180 H 166 L 168 206 C 174 206 178 210 178 214 H 152 C 150 214 148 212 148 210 Z"
+radius = 2
+color = "steel"
+shadow = false
+
+[[form.small.shape]]                  # shell
+id = "shell"
+like = "cut"
+d = "M 56 172 C 58 144 82 122 118 122 C 154 122 178 144 180 172 Z"
 color = "teal"
-at = [-2, 26]
-size = [132, 96]
-
-[[form.small.shape]]
-kind = "rect"
+opacity = 0
 shadow = false
-radius = 10
+
+[[form.small.shape]]                  # plate-back
+id = "plate-back"
+like = "cut"
+d = "M 30 100 H 108 C 92 132 86 154 88 180 H 30 Z"
+color = "teal"
+clip = "shell"
+shadow = false
+
+[[form.small.shape]]                  # plate-middle
+id = "plate-middle"
+like = "cut"
+d = "M 94 180 C 92 154 98 132 114 100 H 122 C 138 132 144 154 142 180 Z"
+color = "teal"
+clip = "shell"
+shadow = false
+
+[[form.small.shape]]                  # plate-front
+id = "plate-front"
+like = "cut"
+d = "M 128 100 H 206 V 180 H 148 C 150 154 144 132 128 100 Z"
+color = "teal"
+clip = "shell"
+shadow = false
+
+[[form.small.shape]]                  # rim
+id = "rim"
+like = "cut"
+d = "M 54 177 H 182 C 186 177 188 180 187 183 C 186 187 182 189 177 189 H 59 C 54 189 50 187 49 183 C 48 180 50 177 54 177 Z"
 color = "paper"
-at = [-2, 64]
-size = [148, 20]
+shadow = false
 
 [form.mark]
 height = 240
 under = 32
 
-[[form.mark.shape]]
-kind = "disc"
-shadow = false
+[[form.mark.shape]]                  # tail-piece
+id = "tail-piece"
+like = "cut"
+d = "M 64 176 L 40 186 C 37 188 39 191 43 190 L 66 184 Z"
 color = "steel"
-at = [84, 46]
-size = 52
-
-[[form.mark.shape]]
-kind = "rect"
 shadow = false
-radius = 70
+
+[[form.mark.shape]]                  # head-piece
+id = "head-piece"
+like = "cut"
+d = "M 166 166 C 176 160 190 154 202 150 C 214 146 228 152 228 164 C 228 176 218 182 204 182 C 192 182 178 184 166 184 Z"
+color = "steel"
+shadow = false
+
+[[form.mark.shape]]                  # leg-back-near-piece
+id = "leg-back-near-piece"
+like = "cut"
+d = "M 74 180 H 90 L 92 206 C 98 206 102 210 102 214 H 76 C 74 214 72 212 72 210 Z"
+radius = 2
+color = "steel"
+shadow = false
+
+[[form.mark.shape]]                  # leg-front-near-piece
+id = "leg-front-near-piece"
+like = "cut"
+d = "M 150 180 H 166 L 168 206 C 174 206 178 210 178 214 H 152 C 150 214 148 212 148 210 Z"
+radius = 2
+color = "steel"
+shadow = false
+
+[[form.mark.shape]]                  # shell
+id = "shell"
+like = "cut"
+d = "M 56 172 C 58 144 82 122 118 122 C 154 122 178 144 180 172 Z"
 color = "teal"
-at = [-4, 30]
-size = [160, 120]
+opacity = 0
+shadow = false
+
+[[form.mark.shape]]                  # plate-back
+id = "plate-back"
+like = "cut"
+d = "M 30 100 H 108 C 92 132 86 154 88 180 H 30 Z"
+color = "teal"
+clip = "shell"
+shadow = false
+
+[[form.mark.shape]]                  # plate-middle
+id = "plate-middle"
+like = "cut"
+d = "M 94 180 C 92 154 98 132 114 100 H 122 C 138 132 144 154 142 180 Z"
+color = "teal"
+clip = "shell"
+shadow = false
+
+[[form.mark.shape]]                  # plate-front
+id = "plate-front"
+like = "cut"
+d = "M 128 100 H 206 V 180 H 148 C 150 154 144 132 128 100 Z"
+color = "teal"
+clip = "shell"
+shadow = false
+
+[[form.mark.shape]]                  # rim
+id = "rim"
+like = "cut"
+d = "M 54 177 H 182 C 186 177 188 180 187 183 C 186 187 182 189 177 189 H 59 C 54 189 50 187 49 183 C 48 180 50 177 54 177 Z"
+color = "paper"
+shadow = false

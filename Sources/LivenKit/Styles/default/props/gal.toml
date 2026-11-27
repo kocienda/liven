@@ -1,12 +1,12 @@
-about = "a standing young woman in the Default manner: a ponytail, the shared deadpan face, a short-sleeved tee, slim trousers and sneakers, standing easy"
+about = "a standing young woman in the Default manner: a dark high ponytail tied in red, the shared deadpan face, a yellow short-sleeved sweater with a ribbed hem, blue jeans and paper sneakers, standing easy"
 category = "people"
 label = "gal"
 height = 240
 lines = "scale"
 
 # The gal in Default, the dude's pair: the head every Default person shares with a cap of hair swept to one side
-# and a ponytail swinging out behind it on the right, a tee in the member's one signal color with short sleeves
-# over bare arms, slim graphite trousers and paper sneakers, standing easy with her weight on her left leg, her
+# and a ponytail tied in red swinging out behind it on the right, a sweater in the member's yellow with short sleeves and a ribbed hem a tone darker,
+# over bare arms, slim blue jeans and paper sneakers touching them, standing easy with her weight on her left leg, her
 # head tipped and her arms hung loose. Her face, neck, arms and hands take the `skin` param.
 #
 # Every number is in the prop's own 240 × 240 box centered on the origin, the joints the dude's: the shoulders at
@@ -17,7 +17,7 @@ lines = "scale"
 # right: a leg swings back planted, its foot kept level, and comes forward with its knee bent.
 
 [params]
-top = "teal"
+top = "yellow"
 skin = "skin"             # the face, neck and bare arms: `skin`, `skin-gray` or `skin-yellow`
 
 [template.cut]
@@ -135,16 +135,16 @@ forearm-left = { at = 0, dur = 0.5, tilt = -14 }
 arm-right = { at = 0, dur = 1.0, tilt = 10, wave = "swing" }
 forearm-right = { at = 0.5, dur = 0.5, tilt = -14 }
 
-# ---- the legs: slim trousers, and sneakers parted from them by the gap. A thigh runs up under the tee's hem and
+# ---- the legs: slim blue jeans, and sneakers touching them. A thigh runs up under the sweater's hem and
 # ends in a round at the knee; the shin starts in the same round, and the thigh is drawn over it.
 
 [[shape]]
 id = "shin-left-piece"
 in = "shin-left"
 like = "cut"
-d = "M 94.5 192 A 10.5 10.5 0 0 1 115.5 192 L 114 225 H 96 Z"
+d = "M 94.5 192 A 10.5 10.5 0 0 1 115.5 192 L 114 229 H 96 Z"
 radius = 6
-color = "graphite"
+color = "blue"
 
 [[shape]]
 id = "trouser-left"
@@ -152,7 +152,7 @@ in = "leg-left"
 like = "cut"
 d = "M 94 148 H 116 L 115.5 192 A 10.5 10.5 0 0 1 94.5 192 Z"
 radius = 6
-color = "graphite"
+color = "blue"
 
 [[shape]]
 id = "shoe-left"
@@ -165,9 +165,9 @@ color = "paper"
 id = "shin-right-piece"
 in = "shin-right"
 like = "cut"
-d = "M 124.5 192 A 10.5 10.5 0 0 1 145.5 192 L 144 225 H 126 Z"
+d = "M 124.5 192 A 10.5 10.5 0 0 1 145.5 192 L 144 229 H 126 Z"
 radius = 6
-color = "graphite"
+color = "blue"
 
 [[shape]]
 id = "trouser-right"
@@ -175,7 +175,7 @@ in = "leg-right"
 like = "cut"
 d = "M 124 148 H 146 L 145.5 192 A 10.5 10.5 0 0 1 124.5 192 Z"
 radius = 6
-color = "graphite"
+color = "blue"
 
 [[shape]]
 id = "shoe-right"
@@ -232,7 +232,7 @@ d = "M 152 112 H 168 L 168 152 H 152 Z"
 radius = 6
 color = "$skin"
 
-# ---- the tee, a crew neck and a straight hem at the hip, and the short sleeves growing out of it
+# ---- the sweater, a crew neck and a ribbed hem at the hip a tone darker, and the short sleeves growing out of it
 
 [[shape]]
 id = "body"
@@ -240,6 +240,13 @@ like = "cut"
 d = "M 78 104 C 78 94 86 88 96 87 L 106 86 C 110 93 130 93 134 86 L 144 87 C 154 88 162 94 162 104 L 156 132 L 158 156 H 82 L 84 132 Z"
 radius = 5
 color = "$top"
+
+[[shape]]                  # the ribbed hem, a tone darker, touching the sweater
+id = "hem"
+like = "cut"
+d = "M 82.6 148 H 157.4 L 158 156 H 82 Z"
+radius = 2
+color = "amber"
 
 [[shape]]
 id = "sleeve-left"
@@ -274,6 +281,13 @@ in = "head"
 d = "M 144 2 C 162 2 174 16 174 36 C 174 54 168 68 160 78 C 158 64 160 48 156 36 C 154 24 150 14 140 8 Z"
 radius = 2
 color = "graphite"
+
+[[shape]]                  # the hair tie, red, where the ponytail leaves the head
+id = "tie"
+like = "cut"
+in = "head"
+d = "M 141 6 a 5.5 5.5 0 1 0 11 0 a 5.5 5.5 0 1 0 -11 0 Z"
+color = "red"
 
 [[shape]]
 id = "face"
@@ -320,50 +334,129 @@ in = "head"
 d = "M 110 63 H 126 Q 130 63 132 59 L 134 60 Q 132 66 126 66 H 110 Z"
 color = "graphite"
 
-# ---- the smaller forms: the head, the tee in its color and the legs, parted by 12; the mark the head over the tee
+# ---- the smaller forms: a bust, the hair over the face over the top in its color, parted from it by the gap,
+# 12 under the chin in the small form and 20 in the mark, which keeps the hair and the face and sheds the features
 
 [form.small]
 height = 240
 under = 80
 
-[[form.small.shape]]
-kind = "rect"
+[[form.small.shape]]                  # the top
+kind = "path"
 shadow = false
-radius = 14
-color = "graphite"
-at = [0, 100]
-size = [68, 40]
-
-[[form.small.shape]]
-kind = "rect"
-shadow = false
-radius = 24
+box = [240, 240]
+d = "M 20 240 V 180 C 20 148 44 130 76 130 H 164 C 196 130 220 148 220 180 V 240 Z"
 color = "$top"
-at = [0, 22]
-size = [108, 92]
+at = [0, 0]
+size = [240, 240]
 
-[[form.small.shape]]
-kind = "disc"
+[[form.small.shape]]                  # ponytail
+like = "cut"
+d = "M 144 2 C 162 2 174 16 174 36 C 174 54 168 68 160 78 C 158 64 160 48 156 36 C 154 24 150 14 140 8 Z"
+radius = 2.9
+color = "graphite"
+at = [0, 65.13]
+size = [348, 348]
 shadow = false
+
+[[form.small.shape]]                  # tie
+like = "cut"
+d = "M 141 6 a 5.5 5.5 0 1 0 11 0 a 5.5 5.5 0 1 0 -11 0 Z"
+color = "red"
+at = [0, 65.13]
+size = [348, 348]
+shadow = false
+
+[[form.small.shape]]                  # face
+like = "cut"
+d = "M 92 39 C 96 33 102 29 110 26 C 124 21 140 25 148 37 L 148 54 C 148 66 140 74 128 74 H 112 C 100 74 92 66 92 54 Z"
 color = "$skin"
-at = [0, -74]
-size = 76
+at = [0, 65.13]
+size = [348, 348]
+shadow = false
+
+[[form.small.shape]]                  # hair
+like = "cut"
+d = "M 85 44 C 80 14 98 -4 122 -4 C 142 -4 156 10 152 29 L 152 32 C 140 19 124 15 110 20 C 100 23 92 30 87 44 Z"
+color = "graphite"
+at = [0, 65.13]
+size = [348, 348]
+shadow = false
+
+[[form.small.shape]]                  # eye
+kind = "disc"
+each = 2
+color = "graphite"
+at = ["= 0 + 1.45 * (-11 + i * 22)", -37.83]
+size = 13.05
+shadow = false
+
+[[form.small.shape]]                  # lids
+like = "cut"
+d = "M 103.5 49 H 114.5 V 44 H 103.5 Z M 125.5 49 H 136.5 V 44 H 125.5 Z"
+color = "$skin"
+at = [0, 65.13]
+size = [348, 348]
+shadow = false
+
+[[form.small.shape]]                  # brows
+like = "cut"
+d = "M 102 42 L 115 41 L 115 38 L 102 39 Z M 125 38 L 138 35 L 138 32 L 125 35 Z"
+color = "graphite"
+at = [0, 65.13]
+size = [348, 348]
+shadow = false
+
+[[form.small.shape]]                  # mouth
+like = "cut"
+d = "M 110 63 H 126 Q 130 63 132 59 L 134 60 Q 132 66 126 66 H 110 Z"
+color = "graphite"
+at = [0, 65.13]
+size = [348, 348]
+shadow = false
 
 [form.mark]
 height = 240
 under = 32
 
-[[form.mark.shape]]
-kind = "rect"
+[[form.mark.shape]]                  # the top
+kind = "path"
 shadow = false
-radius = 40
+box = [240, 240]
+d = "M 20 240 V 188 C 20 156 44 138 76 138 H 164 C 196 138 220 156 220 188 V 240 Z"
 color = "$top"
-at = [0, 60]
-size = [150, 108]
+at = [0, 0]
+size = [240, 240]
 
-[[form.mark.shape]]
-kind = "disc"
+[[form.mark.shape]]                  # ponytail
+like = "cut"
+d = "M 144 2 C 162 2 174 16 174 36 C 174 54 168 68 160 78 C 158 64 160 48 156 36 C 154 24 150 14 140 8 Z"
+radius = 2.9
+color = "graphite"
+at = [0, 65.13]
+size = [348, 348]
 shadow = false
+
+[[form.mark.shape]]                  # tie
+like = "cut"
+d = "M 141 6 a 5.5 5.5 0 1 0 11 0 a 5.5 5.5 0 1 0 -11 0 Z"
+color = "red"
+at = [0, 65.13]
+size = [348, 348]
+shadow = false
+
+[[form.mark.shape]]                  # face
+like = "cut"
+d = "M 92 39 C 96 33 102 29 110 26 C 124 21 140 25 148 37 L 148 54 C 148 66 140 74 128 74 H 112 C 100 74 92 66 92 54 Z"
 color = "$skin"
-at = [0, -60]
-size = 96
+at = [0, 65.13]
+size = [348, 348]
+shadow = false
+
+[[form.mark.shape]]                  # hair
+like = "cut"
+d = "M 85 44 C 80 14 98 -4 122 -4 C 142 -4 156 10 152 29 L 152 32 C 140 19 124 15 110 20 C 100 23 92 30 87 44 Z"
+color = "graphite"
+at = [0, 65.13]
+size = [348, 348]
+shadow = false

@@ -250,7 +250,7 @@ like = "cut"
 id = "cane"
 in = "hand-left"
 d = "M 87 304 H 101 V 442 H 87 Z"
-color = "sun"
+color = "walnut"
 stroke_width = 5
 
 # ---- the upper arms, behind the shirt, so the shoulder's turn is hidden under it

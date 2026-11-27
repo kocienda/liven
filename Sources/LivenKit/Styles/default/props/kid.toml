@@ -1,4 +1,4 @@
-about = "a standing child in the Default manner: a mop of hair, the shared deadpan face, a hoodie with a pocket, trousers and sneakers, arms hung out a little"
+about = "a standing child in the Default manner: a mop of hair, the shared deadpan face, a green hoodie with a pocket and hood cords, brown shorts, bare legs and sneakers, arms hung out a little"
 category = "people"
 label = "kid"
 height = 240
@@ -6,20 +6,20 @@ lines = "scale"
 
 # The kid in Default: the head every Default person shares at its full size on a body two thirds as tall, so it
 # reads as a child, under a mop of hair with a choppy fringe that comes down beside the face to the ears, a hoodie in the
-# member's one signal color with its hood lying up beside the neck, two paper drawstrings and a pocket cut into
-# its front by the gap, graphite trousers, paper sneakers, standing square with the arms hung out a little. Its
-# face, neck and hands take the `skin` param.
+# member's green with its hood lying up beside the neck, two paper drawstrings and a pocket cut into its front
+# by the gap, brown shorts parted from the hem by the gap, bare legs, paper sneakers touching the legs, standing
+# square with the arms hung out a little. Its face, neck, hands and legs take the `skin` param.
 #
 # Every number is in the prop's own 240 × 240 box centered on the origin, the joints the boy's. The head's shapes
 # are the shared head's numbers drawn 40 lower (`head-cut` stands at [0, 40]); the parts stand at their joints:
 # the shoulders at (±32, 20), the elbows 30 below, the hands' sockets 26 below that, the hips at (±12, 66), the
 # knees at (±12, 86), the ankles at (±12, 105), the neck at (0, 4). A leg is a thigh, a shin and a foot: the thigh
-# runs up under the hoodie's hem, the thigh and the shin end in the same round at the knee, so a bend opens no
+# runs up under the shorts, the thigh and the shin end in the same round at the knee, so a bend opens no
 # gap, and the sneaker turns at the ankle. `walk` steps toward the right, a little quicker than a grown-up's: a
 # leg swings back planted, its foot kept level, and comes forward with its knee bent.
 
 [params]
-hoodie = "yellow"
+hoodie = "green"
 skin = "skin"             # the face, neck and hands: `skin`, `skin-gray` or `skin-yellow`
 
 [template.cut]
@@ -141,24 +141,24 @@ forearm-left = { at = 0, dur = 0.4, tilt = -14 }
 arm-right = { at = 0, dur = 0.8, tilt = 10, wave = "swing" }
 forearm-right = { at = 0.4, dur = 0.4, tilt = -14 }
 
-# ---- the legs: trousers, and the sneakers parted from them by the gap. A thigh runs up under the hoodie's hem
-# and ends in a round at the knee; the shin starts in the same round, and the thigh is drawn over it.
+# ---- the legs, bare, and the sneakers touching them. A thigh runs up under the shorts and ends in a round at
+# the knee; the shin starts in the same round and runs down under the sneaker, and the thigh is drawn over it.
 
 [[shape]]
 id = "shin-left-piece"
 in = "shin-left"
 like = "cut"
-d = "M 99 206 A 9 9 0 0 1 117 206 L 116 224 H 100 Z"
+d = "M 100.5 206 A 7.5 7.5 0 0 1 115.5 206 L 115 229 H 101 Z"
 radius = 6
-color = "graphite"
+color = "$skin"
 
 [[shape]]
-id = "trouser-left"
+id = "leg-left-piece"
 in = "leg-left"
 like = "cut"
-d = "M 99 184 H 117 V 206 A 9 9 0 0 1 99 206 Z"
+d = "M 100 184 H 116 L 115.5 206 A 7.5 7.5 0 0 1 100.5 206 Z"
 radius = 6
-color = "graphite"
+color = "$skin"
 
 [[shape]]
 id = "shoe-left"
@@ -171,17 +171,17 @@ color = "paper"
 id = "shin-right-piece"
 in = "shin-right"
 like = "cut"
-d = "M 123 206 A 9 9 0 0 1 141 206 L 140 224 H 124 Z"
+d = "M 124.5 206 A 7.5 7.5 0 0 1 139.5 206 L 139 229 H 125 Z"
 radius = 6
-color = "graphite"
+color = "$skin"
 
 [[shape]]
-id = "trouser-right"
+id = "leg-right-piece"
 in = "leg-right"
 like = "cut"
-d = "M 123 184 H 141 V 206 A 9 9 0 0 1 123 206 Z"
+d = "M 124 184 H 140 L 139.5 206 A 7.5 7.5 0 0 1 124.5 206 Z"
 radius = 6
-color = "graphite"
+color = "$skin"
 
 [[shape]]
 id = "shoe-right"
@@ -219,6 +219,15 @@ id = "hand-right-piece"
 in = "hand-right"
 like = "hand"
 at = [32, 81]
+
+# ---- the shorts, brown, parted from the hoodie's hem by the gap
+
+[[shape]]
+id = "shorts"
+like = "cut"
+d = "M 91 193 H 149 L 152 212 H 125 L 120 204 L 115 212 H 88 Z"
+radius = 4
+color = "amber-dark"
 
 # ---- the hoodie: boxy and long, its hood lying up beside the neck, a pocket cut into its front by the gap, two
 # drawstrings, and the sleeves growing out of it
@@ -310,50 +319,97 @@ in = "head"
 d = "M 110 63 H 126 Q 130 63 132 59 L 134 60 Q 132 66 126 66 H 110 Z"
 color = "graphite"
 
-# ---- the smaller forms: the head, the hoodie in its color and the legs, parted by 12; the mark the head over the hoodie
+# ---- the smaller forms: a bust, the hair over the face over the hoodie in its color, parted from it by the gap,
+# 12 under the chin in the small form and 20 in the mark, which keeps the hair and the face and sheds the features
 
 [form.small]
 height = 240
 under = 80
 
-[[form.small.shape]]
-kind = "rect"
+[[form.small.shape]]                  # the hoodie
+kind = "path"
 shadow = false
-radius = 14
-color = "graphite"
-at = [0, 100]
-size = [64, 40]
-
-[[form.small.shape]]
-kind = "rect"
-shadow = false
-radius = 24
+box = [240, 240]
+d = "M 20 240 V 180 C 20 148 44 130 76 130 H 164 C 196 130 220 148 220 180 V 240 Z"
 color = "$hoodie"
-at = [0, 30]
-size = [100, 76]
+at = [0, 0]
+size = [240, 240]
 
-[[form.small.shape]]
-kind = "disc"
-shadow = false
+[[form.small.shape]]                  # face
+like = "head-cut"
+d = "M 92 39 C 96 33 102 29 110 26 C 124 21 140 25 148 37 L 148 54 C 148 66 140 74 128 74 H 112 C 100 74 92 66 92 54 Z"
 color = "$skin"
-at = [0, -60]
-size = 92
+at = [0, 65.13]
+size = [348, 348]
+shadow = false
+
+[[form.small.shape]]                  # hair
+like = "head-cut"
+d = "M 83 54 C 76 16 96 -7 120 -7 C 144 -7 164 16 157 54 L 151 47 L 152 32 L 145 22 L 142 27 L 133 17 L 130 23 L 120 15 L 117 22 L 108 19 L 105 26 L 97 24 L 95 31 L 88 33 L 89 47 Z"
+radius = 2.17
+color = "graphite"
+at = [0, 65.13]
+size = [348, 348]
+shadow = false
+
+[[form.small.shape]]                  # eye
+kind = "disc"
+each = 2
+color = "graphite"
+at = ["= 0 + 1.45 * (-11 + i * 22)", -37.83]
+size = 13.05
+shadow = false
+
+[[form.small.shape]]                  # lids
+like = "head-cut"
+d = "M 103.5 49 H 114.5 V 44 H 103.5 Z M 125.5 49 H 136.5 V 44 H 125.5 Z"
+color = "$skin"
+at = [0, 65.13]
+size = [348, 348]
+shadow = false
+
+[[form.small.shape]]                  # brows
+like = "head-cut"
+d = "M 102 42 L 115 41 L 115 38 L 102 39 Z M 125 38 L 138 35 L 138 32 L 125 35 Z"
+color = "graphite"
+at = [0, 65.13]
+size = [348, 348]
+shadow = false
+
+[[form.small.shape]]                  # mouth
+like = "head-cut"
+d = "M 110 63 H 126 Q 130 63 132 59 L 134 60 Q 132 66 126 66 H 110 Z"
+color = "graphite"
+at = [0, 65.13]
+size = [348, 348]
+shadow = false
 
 [form.mark]
 height = 240
 under = 32
 
-[[form.mark.shape]]
-kind = "rect"
+[[form.mark.shape]]                  # the hoodie
+kind = "path"
 shadow = false
-radius = 40
+box = [240, 240]
+d = "M 20 240 V 188 C 20 156 44 138 76 138 H 164 C 196 138 220 156 220 188 V 240 Z"
 color = "$hoodie"
-at = [0, 66]
-size = [140, 96]
+at = [0, 0]
+size = [240, 240]
 
-[[form.mark.shape]]
-kind = "disc"
-shadow = false
+[[form.mark.shape]]                  # face
+like = "head-cut"
+d = "M 92 39 C 96 33 102 29 110 26 C 124 21 140 25 148 37 L 148 54 C 148 66 140 74 128 74 H 112 C 100 74 92 66 92 54 Z"
 color = "$skin"
-at = [0, -50]
-size = 112
+at = [0, 65.13]
+size = [348, 348]
+shadow = false
+
+[[form.mark.shape]]                  # hair
+like = "head-cut"
+d = "M 83 54 C 76 16 96 -7 120 -7 C 144 -7 164 16 157 54 L 151 47 L 152 32 L 145 22 L 142 27 L 133 17 L 130 23 L 120 15 L 117 22 L 108 19 L 105 26 L 97 24 L 95 31 L 88 33 L 89 47 Z"
+radius = 2.17
+color = "graphite"
+at = [0, 65.13]
+size = [348, 348]
+shadow = false

@@ -1,6 +1,7 @@
 # A person in the Neomod manner: a console operator of the period, a maroon jacket cut wide at the shoulder as a
-# sign's board is, a cream shirt's V and a black tie, navy slacks and black shoes. The one lit part is a badge: an
-# amber lamp on a navy plate at the breast pocket. The head is the one every Neomod person shares, with its face:
+# sign's board is but no wider than a head and a half, a cream shirt's V and a navy tie, two buttons, navy slacks
+# and black shoes. The one lit part is the top button, a small amber lamp. The head is the one every Neomod
+# person shares, with its face:
 # two black eyes under lids of skin, one brow raised, a mouth turned up at one end, each brow, lid and mouth one
 # path so a pose morphs it, the eyes a part of their own so `blink` closes them. Its skin, the face, the neck and
 # the hands, is the `skin` param, one of the palette's two tones (`skin-gray`, `skin-yellow`) or the style's
@@ -9,11 +10,11 @@
 # Rigged as every person in the cast is: each arm an upper arm, a forearm and a hand, each leg a thigh, a shin and
 # a foot, the head on its neck. A limb is a bar with round ends, and a forearm's or a shin's round end lies under
 # its upper arm's or its thigh's, so a bend opens no gap. Every number is in the prop's own 240 × 240 box centered
-# on the origin, the joints every Neomod adult shares: the shoulders at (±54, -36), the elbows at (±54, 0), the
-# hands' sockets at (±54, 42), the hips at (±15, 62), the knees at (±15, 88), the ankles at (±15, 110), the neck at
+# on the origin, the joints every Neomod adult shares: the shoulders at (±44, -36), the elbows at (±44, 0), the
+# hands' sockets at (±44, 42), the hips at (±15, 62), the knees at (±15, 88), the ankles at (±15, 110), the neck at
 # (0, -46). An arm is written hanging straight down and its rest `tilt`s hang it ten degrees out; the arms stand
 # behind the jacket. `walk` steps toward the right: a leg swings back planted and comes forward with its knee bent.
-about = "a standing person in the Neomod manner: a console operator in a maroon jacket, cream shirt and black tie, the shared deadpan face, a lit badge"
+about = "a standing person in the Neomod manner: a console operator in a maroon jacket with a lit top button, cream shirt and navy tie, the shared deadpan face"
 category = "people"
 label = "dude"
 height = 240
@@ -73,29 +74,29 @@ joint = [15, 110]
 in = "shin-right"
 
 [group.arm-left]
-joint = [-54, -36]
+joint = [-44, -36]
 tilt = 10
 
 [group.forearm-left]
-joint = [-54, 0]
+joint = [-44, 0]
 in = "arm-left"
 tilt = -4
 
 [group.hand-left]
-joint = [-54, 42]
+joint = [-44, 42]
 in = "forearm-left"
 
 [group.arm-right]
-joint = [54, -36]
+joint = [44, -36]
 tilt = -10
 
 [group.forearm-right]
-joint = [54, 0]
+joint = [44, 0]
 in = "arm-right"
 tilt = 4
 
 [group.hand-right]
-joint = [54, 42]
+joint = [44, 42]
 in = "forearm-right"
 
 [group.head]
@@ -209,7 +210,7 @@ in = "forearm-left"
 like = "limb"
 radius = 11
 color = "$jacket"
-at = [-54, 16]
+at = [-44, 16]
 size = [22, 54]
 
 [[shape]]
@@ -217,7 +218,7 @@ id = "hand-left-piece"
 in = "hand-left"
 kind = "disc"
 color = "$skin"
-at = [-54, 50]
+at = [-44, 50]
 size = 24
 
 [[shape]]
@@ -225,7 +226,7 @@ id = "sleeve-left"
 in = "arm-left"
 like = "limb"
 color = "$jacket"
-at = [-54, -18]
+at = [-44, -18]
 size = [24, 60]
 
 [[shape]]
@@ -234,7 +235,7 @@ in = "forearm-right"
 like = "limb"
 radius = 11
 color = "$jacket"
-at = [54, 16]
+at = [44, 16]
 size = [22, 54]
 
 [[shape]]
@@ -242,7 +243,7 @@ id = "hand-right-piece"
 in = "hand-right"
 kind = "disc"
 color = "$skin"
-at = [54, 50]
+at = [44, 50]
 size = 24
 
 [[shape]]
@@ -250,7 +251,7 @@ id = "sleeve-right"
 in = "arm-right"
 like = "limb"
 color = "$jacket"
-at = [54, -18]
+at = [44, -18]
 size = [24, 60]
 
 # ---- the jacket, the shirt's V and the tie, and the lit badge
@@ -263,7 +264,7 @@ d = "M 0 4 L 124 0 L 106 108 H 16 Z"
 radius = 12
 color = "$jacket"
 at = [0, 8]
-size = [124, 108]
+size = [100, 108]
 
 [[shape]]
 id = "shirt"
@@ -281,29 +282,31 @@ kind = "path"
 shadow = false
 box = [14, 50]
 d = "M 2 0 H 12 L 14 40 L 7 50 L 0 40 Z"
-color = "black"
+color = "hood"
 at = [0, -20]
 size = [12, 44]
 
-[[shape]]
-id = "badge"
-like = "flat"
-radius = 4
-color = "hood"
-at = [-34, -10]
-size = [26, 20]
+[[shape]]                  # the jacket's lower button
+id = "button"
+kind = "disc"
+shadow = false
+color = "black"
+at = [0, 34]
+size = 8
 
-[[shape]]
+[[shape]]                  # the lit part: the jacket's top button, a small brass-bright thing that shines
 id = "badge-halo"
 like = "halo"
-at = [-34, -10]
-size = 34
+shed_below = 160
+at = [0, 16]
+size = 18
 
 [[shape]]
 id = "badge-lamp"
 like = "lamp"
-at = [-34, -10]
-size = 12
+shed_below = 160
+at = [0, 16]
+size = 8
 
 # ---- the head: the shared head and face, with its one swept piece of hair
 
@@ -365,93 +368,123 @@ in = "head"
 d = "M 110 59 H 126 Q 130 59 132 55 L 134 56 Q 132 62 126 62 H 110 Z"
 color = "black"
 
-# ---- the smaller forms: the legs, the body, the head and its hair, and the lit part larger on a navy round; the
-# mark the head over the body and the lamp as large as it goes. No shadow and no halo.
+# ---- the smaller forms: a bust, the hair over the face over the jacket cut on its tilt, and the lit part no larger
+# than an eye; the mark keeps the hair, the face and the lamp and sheds the features. No shadow and no halo.
 
 [form.small]
 height = 240
 under = 80
 
-[[form.small.shape]]
-kind = "rect"
+[[form.small.shape]]                  # the jacket
+kind = "path"
 shadow = false
-radius = 10
-color = "hood"
-at = [0, 96]
-size = [80, 44]
-
-[[form.small.shape]]
-kind = "rect"
-shadow = false
-radius = 22
+box = [200, 112]
+d = "M 0 8 L 200 0 L 196 112 H 4 Z"
+radius = 16
 color = "$jacket"
-at = [0, 16]
-size = [130, 104]
+at = [0, 66]
+size = [200, 112]
 
-[[form.small.shape]]
+[[form.small.shape]]                  # the lit part's plate
 kind = "disc"
 shadow = false
 color = "hood"
-at = [-30, 14]
-size = 40
+at = [0, 70]
+size = 20
 
-[[form.small.shape]]
+[[form.small.shape]]                  # the lit part
 like = "lamp"
-at = [-30, 14]
-size = 26
+at = [0, 70]
+size = 12
 
-[[form.small.shape]]
+[[form.small.shape]]                  # face
 kind = "rect"
-shadow = false
-radius = 32
+radius = 40.6
 color = "$skin"
-at = [0, -78]
-size = [66, 72]
-
-[[form.small.shape]]
-kind = "rect"
+at = [0, -40]
+size = [81.2, 92.8]
 shadow = false
-radius = 14
+
+[[form.small.shape]]                  # hair
+kind = "path"
+box = [66, 30]
+d = "M 0 30 Q 0 2 30 0 Q 60 -2 66 20 L 66 30 Q 48 14 26 18 Q 8 21 0 30 Z"
 color = "black"
-at = [0, -108]
-size = [74, 26]
+at = [0, -71.9]
+size = [89.9, 43.5]
+shadow = false
+
+[[form.small.shape]]                  # eye
+kind = "disc"
+each = 2
+color = "black"
+at = ["= 0 + 1.45 * (-12 + i * 24)", -31.3]
+size = 13.05
+shadow = false
+
+[[form.small.shape]]                  # lids
+like = "cut"
+d = "M 102.5 44 H 113.5 V 39 H 102.5 Z M 126.5 44 H 137.5 V 39 H 126.5 Z"
+color = "$skin"
+at = [0, 78.9]
+size = [348, 348]
+shadow = false
+
+[[form.small.shape]]                  # brows
+like = "cut"
+d = "M 101 37 L 115 36 L 115 33 L 101 34 Z M 125 33 L 139 30 L 139 27 L 125 30 Z"
+color = "black"
+at = [0, 78.9]
+size = [348, 348]
+shadow = false
+
+[[form.small.shape]]                  # mouth
+like = "cut"
+d = "M 110 59 H 126 Q 130 59 132 55 L 134 56 Q 132 62 126 62 H 110 Z"
+color = "black"
+at = [0, 78.9]
+size = [348, 348]
+shadow = false
 
 [form.mark]
 height = 240
 under = 32
 
-[[form.mark.shape]]
-kind = "rect"
+[[form.mark.shape]]                  # the jacket
+kind = "path"
 shadow = false
-radius = 40
+box = [200, 112]
+d = "M 0 8 L 200 0 L 196 112 H 4 Z"
+radius = 16
 color = "$jacket"
-at = [0, 52]
-size = [180, 130]
+at = [0, 66]
+size = [200, 112]
 
-[[form.mark.shape]]
+[[form.mark.shape]]                  # the lit part's plate
 kind = "disc"
 shadow = false
 color = "hood"
-at = [-40, 52]
-size = 64
+at = [0, 70]
+size = 20
 
-[[form.mark.shape]]
+[[form.mark.shape]]                  # the lit part
 like = "lamp"
-at = [-40, 52]
-size = 46
+at = [0, 70]
+size = 12
 
-[[form.mark.shape]]
+[[form.mark.shape]]                  # face
 kind = "rect"
-shadow = false
-radius = 40
+radius = 40.6
 color = "$skin"
-at = [0, -56]
-size = [86, 92]
-
-[[form.mark.shape]]
-kind = "rect"
+at = [0, -40]
+size = [81.2, 92.8]
 shadow = false
-radius = 16
+
+[[form.mark.shape]]                  # hair
+kind = "path"
+box = [66, 30]
+d = "M 0 30 Q 0 2 30 0 Q 60 -2 66 20 L 66 30 Q 48 14 26 18 Q 8 21 0 30 Z"
 color = "black"
-at = [0, -96]
-size = [96, 30]
+at = [0, -71.9]
+size = [89.9, 43.5]
+shadow = false

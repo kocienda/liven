@@ -1,4 +1,4 @@
-about = "a standing person in the Default manner: a console operator in a jacket, shirt and tie and slacks, the shared deadpan face, arms hung easy"
+about = "a standing person in the Default manner: a console operator in a red jacket with two buttons, shirt and tie and slacks, the shared deadpan face, arms hung easy"
 category = "people"
 label = "dude"
 height = 240
@@ -133,14 +133,14 @@ forearm-left = { at = 0, dur = 0.5, tilt = -14 }
 arm-right = { at = 0, dur = 1.0, tilt = 10, wave = "swing" }
 forearm-right = { at = 0.5, dur = 0.5, tilt = -14 }
 
-# ---- the legs: slacks, and shoes turned out, parted from them by the gap. A thigh runs up under the jacket's
+# ---- the legs: slacks, and shoes turned out, touching them. A thigh runs up under the jacket's
 # hem and ends in a round at the knee; the shin starts in the same round, and the thigh is drawn over it.
 
 [[shape]]
 id = "shin-left-piece"
 in = "shin-left"
 like = "cut"
-d = "M 93 192 A 12 12 0 0 1 117 192 L 116 225 H 94 Z"
+d = "M 93 192 A 12 12 0 0 1 117 192 L 116 229 H 94 Z"
 radius = 6
 color = "graphite"
 
@@ -163,7 +163,7 @@ color = "graphite"
 id = "shin-right-piece"
 in = "shin-right"
 like = "cut"
-d = "M 123 192 A 12 12 0 0 1 147 192 L 146 225 H 124 Z"
+d = "M 123 192 A 12 12 0 0 1 147 192 L 146 229 H 124 Z"
 radius = 6
 color = "graphite"
 
@@ -231,6 +231,12 @@ color = "paper"
 id = "tie"
 like = "cut"
 d = "M 117 89 H 123 L 124 104 L 120 110 L 116 104 Z"
+color = "graphite"
+
+[[shape]]                  # the jacket's two buttons, under the V
+id = "buttons"
+like = "cut"
+d = "M 116.5 134 a 3.5 3.5 0 1 0 7 0 a 3.5 3.5 0 1 0 -7 0 Z M 116.5 148 a 3.5 3.5 0 1 0 7 0 a 3.5 3.5 0 1 0 -7 0 Z"
 color = "graphite"
 
 [[shape]]
@@ -304,50 +310,95 @@ in = "head"
 d = "M 110 63 H 126 Q 130 63 132 59 L 134 60 Q 132 66 126 66 H 110 Z"
 color = "graphite"
 
-# ---- the smaller forms: the head, the body in its color and the legs, parted by 12; the mark the head over the body
+# ---- the smaller forms: a bust, the hair over the face over the jacket in its color, parted from it by the gap,
+# 12 under the chin in the small form and 20 in the mark, which keeps the hair and the face and sheds the features
 
 [form.small]
 height = 240
 under = 80
 
-[[form.small.shape]]
-kind = "rect"
+[[form.small.shape]]                  # the jacket
+kind = "path"
 shadow = false
-radius = 14
-color = "graphite"
-at = [0, 100]
-size = [76, 40]
-
-[[form.small.shape]]
-kind = "rect"
-shadow = false
-radius = 24
+box = [240, 240]
+d = "M 20 240 V 180 C 20 148 44 130 76 130 H 164 C 196 130 220 148 220 180 V 240 Z"
 color = "$jacket"
-at = [0, 22]
-size = [116, 92]
+at = [0, 0]
+size = [240, 240]
 
-[[form.small.shape]]
-kind = "disc"
-shadow = false
+[[form.small.shape]]                  # face
+like = "cut"
+d = "M 92 39 C 96 33 102 29 110 26 C 124 21 140 25 148 37 L 148 54 C 148 66 140 74 128 74 H 112 C 100 74 92 66 92 54 Z"
 color = "$skin"
-at = [0, -74]
-size = 76
+at = [0, 65.13]
+size = [348, 348]
+shadow = false
+
+[[form.small.shape]]                  # hair
+like = "cut"
+d = "M 88 33 C 86 10 102 -4 120 -4 C 140 -4 155 8 152 29 L 152 32 C 140 19 124 15 110 20 C 100 23 93 27 88 33 Z"
+color = "graphite"
+at = [0, 65.13]
+size = [348, 348]
+shadow = false
+
+[[form.small.shape]]                  # eye
+kind = "disc"
+each = 2
+color = "graphite"
+at = ["= 0 + 1.45 * (-11 + i * 22)", -37.83]
+size = 13.05
+shadow = false
+
+[[form.small.shape]]                  # lids
+like = "cut"
+d = "M 103.5 49 H 114.5 V 44 H 103.5 Z M 125.5 49 H 136.5 V 44 H 125.5 Z"
+color = "$skin"
+at = [0, 65.13]
+size = [348, 348]
+shadow = false
+
+[[form.small.shape]]                  # brows
+like = "cut"
+d = "M 102 42 L 115 41 L 115 38 L 102 39 Z M 125 38 L 138 35 L 138 32 L 125 35 Z"
+color = "graphite"
+at = [0, 65.13]
+size = [348, 348]
+shadow = false
+
+[[form.small.shape]]                  # mouth
+like = "cut"
+d = "M 110 63 H 126 Q 130 63 132 59 L 134 60 Q 132 66 126 66 H 110 Z"
+color = "graphite"
+at = [0, 65.13]
+size = [348, 348]
+shadow = false
 
 [form.mark]
 height = 240
 under = 32
 
-[[form.mark.shape]]
-kind = "rect"
+[[form.mark.shape]]                  # the jacket
+kind = "path"
 shadow = false
-radius = 40
+box = [240, 240]
+d = "M 20 240 V 188 C 20 156 44 138 76 138 H 164 C 196 138 220 156 220 188 V 240 Z"
 color = "$jacket"
-at = [0, 60]
-size = [150, 108]
+at = [0, 0]
+size = [240, 240]
 
-[[form.mark.shape]]
-kind = "disc"
-shadow = false
+[[form.mark.shape]]                  # face
+like = "cut"
+d = "M 92 39 C 96 33 102 29 110 26 C 124 21 140 25 148 37 L 148 54 C 148 66 140 74 128 74 H 112 C 100 74 92 66 92 54 Z"
 color = "$skin"
-at = [0, -60]
-size = 96
+at = [0, 65.13]
+size = [348, 348]
+shadow = false
+
+[[form.mark.shape]]                  # hair
+like = "cut"
+d = "M 88 33 C 86 10 102 -4 120 -4 C 140 -4 155 8 152 29 L 152 32 C 140 19 124 15 110 20 C 100 23 93 27 88 33 Z"
+color = "graphite"
+at = [0, 65.13]
+size = [348, 348]
+shadow = false

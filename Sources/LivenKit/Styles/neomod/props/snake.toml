@@ -1,25 +1,25 @@
-about = "a snake in the Neomod manner: in profile along the ground, a maroon body banded in cream, its head low at the front, a lit amber eye; it slithers"
+about = "a snake in the Neomod manner: seen from above, a maroon body banded in cream lying in a broad S, its head lifted at the right and turned to face right, a red forked tongue and a lit amber eye; it slithers"
 category = "animals"
 label = "snake"
 height = 240
 lines = "scale"
 
-# The snake in Neomod: cut in enamel on the Default snake's lines, in profile facing right, lying along the ground
-# with its head low at the front. The body is a row of maroon rounds, the widest behind the head and smaller to the
-# tip of the tail, laid so closely that they read as one tube; every fifth is cream, so the body is banded, its one
-# accent. The head is a maroon wedge, rounder at the back, with a red forked tongue. Its lit part is its eye: an
+# The snake in Neomod, seen from above: cut in enamel on the Default snake's lines, a maroon body lying in a broad S
+# that fills its box, the tail at the left, the neck rising at the right into a head lifted off the ground and
+# turned to face right. The body is twenty maroon lengths laid along the S, the widest behind the head and narrower
+# to the tip of the tail, overlapping so they read as one tube; every fifth carries a cream band, so the body is
+# banded, its one accent. The head is a maroon wedge, rounder at the back, with a red forked tongue. Its lit part is its eye: an
 # amber lamp in a black bezel. The whole tube casts the one hard shadow straight down.
 #
-# Every number is in the prop's own 240 × 240 box centered on the origin. `body` holds every other part and lies on
-# the ground. Each round is a part of its own, `segment-1` behind the head to `segment-20` at the tip of the tail,
-# so a wave can run down them one after another; the head turns at the back of the jaw, so `alert` raises it.
+# Every number is in the prop's own 240 × 240 box centered on the origin. `body` holds every other part. Each length
+# is a part of its own, `segment-1` behind the head to `segment-20` at the tip of the tail, each standing at its own
+# place on the S, so a wave can run down them one after another; the head turns at the base of the neck, so `alert`
+# raises it, nearer the eye and so larger.
 #
-# `slither` runs humps down the body from head to tail: each round rises off the ground and settles again as a hump
-# passes it, the next round a little later than the one in front, so the body is nearly two humps long and a new
-# one begins behind the head every `span`. The head stays on the ground and the first rounds rise less, so the wave
-# starts at the neck. A hump travels back along the body as fast as a scene carrying the snake `stride` every `span`
-# moves it forward, so each hump stands still on the ground and the body slides through it. A slither carries the
-# snake 72 forward.
+# `slither` runs the bends down the body side to side: each length sways across the body and back once a `span`,
+# the next a little later than the one in front, so the sway travels from the head to the tail, one S's length
+# every `span`. That is as fast as a scene carrying the snake `stride` every `span` moves it forward, so the sway
+# stands still on the ground and the body slides through it. A slither carries the snake 164 forward, one S.
 
 [template.part]
 kind = "path"
@@ -37,103 +37,103 @@ kind = "disc"
 shadow = false
 color = { stops = [[0, "#f2b33266"], [1, "#f2b33200"]], radial = true }
 
-# ---- the parts: the body, its rounds from the tail forward, then the head
+# ---- the parts: the body, its lengths from the tail forward, then the head
 
-[group.body]               # lies on the ground under the middle of the snake
-joint = [0, 94]
+[group.body]               # the middle of the S
+joint = [0, 12]
 
 [group.segment-20]
-joint = [-78, 94]
+joint = [-106, 12]
 in = "body"
 
 [group.segment-19]
-joint = [-72, 94]
+joint = [-99.7, -2.9]
 in = "body"
 
 [group.segment-18]
-joint = [-66, 94]
+joint = [-93, -17.6]
 in = "body"
 
 [group.segment-17]
-joint = [-60, 94]
+joint = [-85.4, -32]
 in = "body"
 
 [group.segment-16]
-joint = [-54, 94]
+joint = [-75.7, -44.9]
 in = "body"
 
 [group.segment-15]
-joint = [-48, 94]
+joint = [-61.1, -49.3]
 in = "body"
 
 [group.segment-14]
-joint = [-42, 94]
+joint = [-49.1, -38.8]
 in = "body"
 
 [group.segment-13]
-joint = [-36, 94]
+joint = [-40.6, -24.9]
 in = "body"
 
 [group.segment-12]
-joint = [-30, 94]
+joint = [-33.6, -10.4]
 in = "body"
 
 [group.segment-11]
-joint = [-24, 94]
+joint = [-27.2, 4.5]
 in = "body"
 
 [group.segment-10]
-joint = [-18, 94]
+joint = [-20.9, 19.4]
 in = "body"
 
 [group.segment-9]
-joint = [-12, 94]
+joint = [-14.4, 34.3]
 in = "body"
 
 [group.segment-8]
-joint = [-6, 94]
+joint = [-7.4, 48.8]
 in = "body"
 
 [group.segment-7]
-joint = [0, 94]
+joint = [1, 62.7]
 in = "body"
 
 [group.segment-6]
-joint = [6, 94]
+joint = [13, 73.3]
 in = "body"
 
 [group.segment-5]
-joint = [12, 94]
+joint = [27.7, 68.9]
 in = "body"
 
 [group.segment-4]
-joint = [18, 94]
+joint = [37.4, 56]
 in = "body"
 
 [group.segment-3]
-joint = [24, 94]
+joint = [45, 41.7]
 in = "body"
 
 [group.segment-2]
-joint = [30, 94]
+joint = [51.6, 26.9]
 in = "body"
 
 [group.segment-1]
-joint = [36, 94]
+joint = [58, 12]
 in = "body"
 
-[group.head]               # the back of the jaw
-joint = [34, 90]
+[group.head]               # the base of the neck
+joint = [58, 12]
 in = "body"
 
 [group.eyes]
-joint = [60, 81]
+joint = [90, -28]
 in = "head"
 
 # ---- poses and gestures
 
-[pose.alert]               # the head raised off the ground
-head = { tilt = -36 }
+[pose.alert]               # the head raised off the ground, nearer the eye
+head = { tilt = -10, scale = [1.16, 1.16] }
 
 [gesture.blink]
 eyes = { at = 0, dur = 0.16, fade = 1 }
@@ -141,387 +141,520 @@ eyes = { at = 0, dur = 0.16, fade = 1 }
 [gesture.nod]
 head = { at = 0, dur = 0.7, tilt = -6, wave = "swing", count = 2 }
 
-[gesture.slither]          # humps run down the body from head to tail, each round rising as one passes it and settling
-span = 1.2                 # again; the head stays down, and each hump stands still on the ground as the body slides
-stride = 72                # through it under an even carry
-segment-1 = { at = 0.1, dur = 1.2, by = [0, -3.333] }
-segment-2 = { at = 0.2, dur = 1.2, by = [0, -6.667] }
-segment-3 = { at = 0.3, dur = 1.2, by = [0, -10] }
-segment-4 = { at = 0.4, dur = 1.2, by = [0, -10] }
-segment-5 = { at = 0.5, dur = 1.2, by = [0, -10] }
-segment-6 = { at = 0.6, dur = 1.2, by = [0, -10] }
-segment-7 = { at = 0.7, dur = 1.2, by = [0, -10] }
-segment-8 = { at = 0.8, dur = 1.2, by = [0, -10] }
-segment-9 = { at = 0.9, dur = 1.2, by = [0, -10] }
-segment-10 = { at = 1, dur = 1.2, by = [0, -10] }
-segment-11 = { at = 1.1, dur = 1.2, by = [0, -10] }
-segment-12 = { at = 2.22e-16, dur = 1.2, by = [0, -10] }
-segment-13 = { at = 0.1, dur = 1.2, by = [0, -10] }
-segment-14 = { at = 0.2, dur = 1.2, by = [0, -10] }
-segment-15 = { at = 0.3, dur = 1.2, by = [0, -10] }
-segment-16 = { at = 0.4, dur = 1.2, by = [0, -10] }
-segment-17 = { at = 0.5, dur = 1.2, by = [0, -10] }
-segment-18 = { at = 0.6, dur = 1.2, by = [0, -10] }
-segment-19 = { at = 0.7, dur = 1.2, by = [0, -10] }
-segment-20 = { at = 0.8, dur = 1.2, by = [0, -10] }
+[gesture.slither]          # the bends run down the body side to side: each length sways across and back, the next a
+span = 2.0                 # little later, so the sway travels to the tail as fast as the even carry moves the snake
+stride = 164               # forward, and stands still on the ground
+segment-1 = { at = 0, dur = 2.00, by = [-4.1, -1.7], wave = "swing" }
+segment-2 = { at = 0.08, dur = 2.00, by = [-7.6, -3.3], wave = "swing" }
+segment-3 = { at = 0.16, dur = 2.00, by = [-9.9, -4.8], wave = "swing" }
+segment-4 = { at = 0.25, dur = 2.00, by = [-9.4, -5.6], wave = "swing" }
+segment-5 = { at = 0.37, dur = 2.00, by = [-7.5, -8], wave = "swing" }
+segment-6 = { at = 0.55, dur = 2.00, by = [3.7, -10.3], wave = "swing" }
+segment-7 = { at = 0.69, dur = 2.00, by = [8.9, -6.5], wave = "swing" }
+segment-8 = { at = 0.80, dur = 2.00, by = [9.7, -5.1], wave = "swing" }
+segment-9 = { at = 0.88, dur = 2.00, by = [10, -4.5], wave = "swing" }
+segment-10 = { at = 0.96, dur = 2.00, by = [10.1, -4.3], wave = "swing" }
+segment-11 = { at = 1.04, dur = 2.00, by = [10.1, -4.3], wave = "swing" }
+segment-12 = { at = 1.12, dur = 2.00, by = [10, -4.5], wave = "swing" }
+segment-13 = { at = 1.20, dur = 2.00, by = [9.7, -5.1], wave = "swing" }
+segment-14 = { at = 1.31, dur = 2.00, by = [8.9, -6.5], wave = "swing" }
+segment-15 = { at = 1.45, dur = 2.00, by = [3.7, -10.4], wave = "swing" }
+segment-16 = { at = 1.63, dur = 2.00, by = [-7.6, -8], wave = "swing" }
+segment-17 = { at = 1.75, dur = 2.00, by = [-9.4, -5.6], wave = "swing" }
+segment-18 = { at = 1.84, dur = 2.00, by = [-9.9, -4.8], wave = "swing" }
+segment-19 = { at = 1.92, dur = 2.00, by = [-10.1, -4.4], wave = "swing" }
+segment-20 = { at = 0.00, dur = 2.00, by = [-10.1, -4.3], wave = "swing" }
 
-# ---- the body: its rounds from the tail forward, each casting its shadow, and then each painted again over them
-# all, so the tube casts one shadow and no round shades the one behind it
+# ---- the body: its lengths from the tail forward, each casting its shadow, then each painted again over them all, so the tube casts one shadow and no length shades the one behind it, then the bands
 
 [[shape]]
-id = "segment-20-under"
+id = "segment-20-shade"
 in = "segment-20"
-kind = "disc"
+kind = "rect"
+radius = 6
 color = "maroon"
-at = [-78, 89.98]
-size = 8.04
+at = [-106, 12]
+size = [27, 12]
+tilt = 112.8
 
 [[shape]]
-id = "segment-19-under"
+id = "segment-19-shade"
 in = "segment-19"
-kind = "disc"
+kind = "rect"
+radius = 6.5
 color = "maroon"
-at = [-72, 89.56]
-size = 8.88
+at = [-99.7, -2.9]
+size = [27.9, 12.9]
+tilt = 113.4
 
 [[shape]]
-id = "segment-18-under"
+id = "segment-18-shade"
 in = "segment-18"
-kind = "disc"
+kind = "rect"
+radius = 6.9
 color = "maroon"
-at = [-66, 89.14]
-size = 9.72
+at = [-93, -17.6]
+size = [28.7, 13.9]
+tilt = 115.6
 
 [[shape]]
-id = "segment-17-under"
+id = "segment-17-shade"
 in = "segment-17"
-kind = "disc"
+kind = "rect"
+radius = 7.4
 color = "maroon"
-at = [-60, 88.72]
-size = 10.56
+at = [-85.4, -32]
+size = [29.6, 14.8]
+tilt = 120.8
 
 [[shape]]
-id = "segment-16-under"
+id = "segment-16-shade"
 in = "segment-16"
-kind = "disc"
+kind = "rect"
+radius = 7.9
 color = "maroon"
-at = [-54, 88.3]
-size = 11.4
+at = [-75.7, -44.9]
+size = [30.4, 15.8]
+tilt = 136.6
 
 [[shape]]
-id = "segment-15-under"
+id = "segment-15-shade"
 in = "segment-15"
-kind = "disc"
+kind = "rect"
+radius = 8.4
 color = "maroon"
-at = [-48, 87.88]
-size = 12.24
+at = [-61.1, -49.3]
+size = [31.3, 16.7]
+tilt = -160.4
 
 [[shape]]
-id = "segment-14-under"
+id = "segment-14-shade"
 in = "segment-14"
-kind = "disc"
+kind = "rect"
+radius = 8.8
 color = "maroon"
-at = [-42, 87.46]
-size = 13.08
+at = [-49.1, -38.8]
+size = [32.1, 17.7]
+tilt = -126.3
 
 [[shape]]
-id = "segment-13-under"
+id = "segment-13-shade"
 in = "segment-13"
-kind = "disc"
+kind = "rect"
+radius = 9.3
 color = "maroon"
-at = [-36, 87.04]
-size = 13.92
+at = [-40.6, -24.9]
+size = [33, 18.6]
+tilt = -117.7
 
 [[shape]]
-id = "segment-12-under"
+id = "segment-12-shade"
 in = "segment-12"
-kind = "disc"
+kind = "rect"
+radius = 9.8
 color = "maroon"
-at = [-30, 86.62]
-size = 14.76
+at = [-33.6, -10.4]
+size = [33.8, 19.6]
+tilt = -114.3
 
 [[shape]]
-id = "segment-11-under"
+id = "segment-11-shade"
 in = "segment-11"
-kind = "disc"
+kind = "rect"
+radius = 10.3
 color = "maroon"
-at = [-24, 86.2]
-size = 15.6
+at = [-27.2, 4.5]
+size = [34.7, 20.5]
+tilt = -113
 
 [[shape]]
-id = "segment-10-under"
+id = "segment-10-shade"
 in = "segment-10"
-kind = "disc"
+kind = "rect"
+radius = 10.7
 color = "maroon"
-at = [-18, 85.78]
-size = 16.44
+at = [-20.9, 19.4]
+size = [35.5, 21.5]
+tilt = -113
 
 [[shape]]
-id = "segment-9-under"
+id = "segment-9-shade"
 in = "segment-9"
-kind = "disc"
+kind = "rect"
+radius = 11.2
 color = "maroon"
-at = [-12, 85.36]
-size = 17.28
+at = [-14.4, 34.3]
+size = [36.4, 22.4]
+tilt = -114.3
 
 [[shape]]
-id = "segment-8-under"
+id = "segment-8-shade"
 in = "segment-8"
-kind = "disc"
+kind = "rect"
+radius = 11.7
 color = "maroon"
-at = [-6, 84.94]
-size = 18.12
+at = [-7.4, 48.8]
+size = [37.2, 23.4]
+tilt = -117.6
 
 [[shape]]
-id = "segment-7-under"
+id = "segment-7-shade"
 in = "segment-7"
-kind = "disc"
+kind = "rect"
+radius = 12.2
 color = "maroon"
-at = [0, 84.52]
-size = 18.96
+at = [1, 62.7]
+size = [38.1, 24.3]
+tilt = -126.2
 
 [[shape]]
-id = "segment-6-under"
+id = "segment-6-shade"
 in = "segment-6"
-kind = "disc"
+kind = "rect"
+radius = 12.6
 color = "maroon"
-at = [6, 84.1]
-size = 19.8
+at = [13, 73.3]
+size = [38.9, 25.3]
+tilt = -160.2
 
 [[shape]]
-id = "segment-5-under"
+id = "segment-5-shade"
 in = "segment-5"
-kind = "disc"
+kind = "rect"
+radius = 13.1
 color = "maroon"
-at = [12, 83.68]
-size = 20.64
+at = [27.7, 68.9]
+size = [39.8, 26.2]
+tilt = 136.7
 
 [[shape]]
-id = "segment-4-under"
+id = "segment-4-shade"
 in = "segment-4"
-kind = "disc"
+kind = "rect"
+radius = 13.6
 color = "maroon"
-at = [18, 83.26]
-size = 21.48
+at = [37.4, 56]
+size = [40.6, 27.2]
+tilt = 120.9
 
 [[shape]]
-id = "segment-3-under"
+id = "segment-3-shade"
 in = "segment-3"
-kind = "disc"
+kind = "rect"
+radius = 14.1
 color = "maroon"
-at = [24, 82.84]
-size = 22.32
+at = [45, 41.7]
+size = [41.5, 28.1]
+tilt = 115.6
 
 [[shape]]
-id = "segment-2-under"
+id = "segment-2-shade"
 in = "segment-2"
-kind = "disc"
+kind = "rect"
+radius = 14.5
 color = "maroon"
-at = [30, 82.42]
-size = 23.16
+at = [51.6, 26.9]
+size = [42.3, 29.1]
+tilt = 113.5
 
 [[shape]]
-id = "segment-1-under"
+id = "segment-1-shade"
 in = "segment-1"
-kind = "disc"
+kind = "rect"
+radius = 15
 color = "maroon"
-at = [36, 82]
-size = 24
+at = [58, 12]
+size = [43.2, 30]
+tilt = 112.8
 
 [[shape]]
 id = "segment-20-piece"
 in = "segment-20"
-kind = "disc"
+kind = "rect"
 shadow = false
-color = "cream"
-at = [-78, 89.98]
-size = 8.04
+radius = 6
+color = "maroon"
+at = [-106, 12]
+size = [27, 12]
+tilt = 112.8
 
 [[shape]]
 id = "segment-19-piece"
 in = "segment-19"
-kind = "disc"
+kind = "rect"
 shadow = false
+radius = 6.5
 color = "maroon"
-at = [-72, 89.56]
-size = 8.88
+at = [-99.7, -2.9]
+size = [27.9, 12.9]
+tilt = 113.4
 
 [[shape]]
 id = "segment-18-piece"
 in = "segment-18"
-kind = "disc"
+kind = "rect"
 shadow = false
+radius = 6.9
 color = "maroon"
-at = [-66, 89.14]
-size = 9.72
+at = [-93, -17.6]
+size = [28.7, 13.9]
+tilt = 115.6
 
 [[shape]]
 id = "segment-17-piece"
 in = "segment-17"
-kind = "disc"
+kind = "rect"
 shadow = false
+radius = 7.4
 color = "maroon"
-at = [-60, 88.72]
-size = 10.56
+at = [-85.4, -32]
+size = [29.6, 14.8]
+tilt = 120.8
 
 [[shape]]
 id = "segment-16-piece"
 in = "segment-16"
-kind = "disc"
+kind = "rect"
 shadow = false
+radius = 7.9
 color = "maroon"
-at = [-54, 88.3]
-size = 11.4
+at = [-75.7, -44.9]
+size = [30.4, 15.8]
+tilt = 136.6
 
 [[shape]]
 id = "segment-15-piece"
 in = "segment-15"
-kind = "disc"
+kind = "rect"
 shadow = false
-color = "cream"
-at = [-48, 87.88]
-size = 12.24
+radius = 8.4
+color = "maroon"
+at = [-61.1, -49.3]
+size = [31.3, 16.7]
+tilt = -160.4
 
 [[shape]]
 id = "segment-14-piece"
 in = "segment-14"
-kind = "disc"
+kind = "rect"
 shadow = false
+radius = 8.8
 color = "maroon"
-at = [-42, 87.46]
-size = 13.08
+at = [-49.1, -38.8]
+size = [32.1, 17.7]
+tilt = -126.3
 
 [[shape]]
 id = "segment-13-piece"
 in = "segment-13"
-kind = "disc"
+kind = "rect"
 shadow = false
+radius = 9.3
 color = "maroon"
-at = [-36, 87.04]
-size = 13.92
+at = [-40.6, -24.9]
+size = [33, 18.6]
+tilt = -117.7
 
 [[shape]]
 id = "segment-12-piece"
 in = "segment-12"
-kind = "disc"
+kind = "rect"
 shadow = false
+radius = 9.8
 color = "maroon"
-at = [-30, 86.62]
-size = 14.76
+at = [-33.6, -10.4]
+size = [33.8, 19.6]
+tilt = -114.3
 
 [[shape]]
 id = "segment-11-piece"
 in = "segment-11"
-kind = "disc"
+kind = "rect"
 shadow = false
+radius = 10.3
 color = "maroon"
-at = [-24, 86.2]
-size = 15.6
+at = [-27.2, 4.5]
+size = [34.7, 20.5]
+tilt = -113
 
 [[shape]]
 id = "segment-10-piece"
 in = "segment-10"
-kind = "disc"
+kind = "rect"
 shadow = false
-color = "cream"
-at = [-18, 85.78]
-size = 16.44
+radius = 10.7
+color = "maroon"
+at = [-20.9, 19.4]
+size = [35.5, 21.5]
+tilt = -113
 
 [[shape]]
 id = "segment-9-piece"
 in = "segment-9"
-kind = "disc"
+kind = "rect"
 shadow = false
+radius = 11.2
 color = "maroon"
-at = [-12, 85.36]
-size = 17.28
+at = [-14.4, 34.3]
+size = [36.4, 22.4]
+tilt = -114.3
 
 [[shape]]
 id = "segment-8-piece"
 in = "segment-8"
-kind = "disc"
+kind = "rect"
 shadow = false
+radius = 11.7
 color = "maroon"
-at = [-6, 84.94]
-size = 18.12
+at = [-7.4, 48.8]
+size = [37.2, 23.4]
+tilt = -117.6
 
 [[shape]]
 id = "segment-7-piece"
 in = "segment-7"
-kind = "disc"
+kind = "rect"
 shadow = false
+radius = 12.2
 color = "maroon"
-at = [0, 84.52]
-size = 18.96
+at = [1, 62.7]
+size = [38.1, 24.3]
+tilt = -126.2
 
 [[shape]]
 id = "segment-6-piece"
 in = "segment-6"
-kind = "disc"
+kind = "rect"
 shadow = false
+radius = 12.6
 color = "maroon"
-at = [6, 84.1]
-size = 19.8
+at = [13, 73.3]
+size = [38.9, 25.3]
+tilt = -160.2
 
 [[shape]]
 id = "segment-5-piece"
 in = "segment-5"
-kind = "disc"
+kind = "rect"
 shadow = false
-color = "cream"
-at = [12, 83.68]
-size = 20.64
+radius = 13.1
+color = "maroon"
+at = [27.7, 68.9]
+size = [39.8, 26.2]
+tilt = 136.7
 
 [[shape]]
 id = "segment-4-piece"
 in = "segment-4"
-kind = "disc"
+kind = "rect"
 shadow = false
+radius = 13.6
 color = "maroon"
-at = [18, 83.26]
-size = 21.48
+at = [37.4, 56]
+size = [40.6, 27.2]
+tilt = 120.9
 
 [[shape]]
 id = "segment-3-piece"
 in = "segment-3"
-kind = "disc"
+kind = "rect"
 shadow = false
+radius = 14.1
 color = "maroon"
-at = [24, 82.84]
-size = 22.32
+at = [45, 41.7]
+size = [41.5, 28.1]
+tilt = 115.6
 
 [[shape]]
 id = "segment-2-piece"
 in = "segment-2"
-kind = "disc"
+kind = "rect"
 shadow = false
+radius = 14.5
 color = "maroon"
-at = [30, 82.42]
-size = 23.16
+at = [51.6, 26.9]
+size = [42.3, 29.1]
+tilt = 113.5
 
 [[shape]]
 id = "segment-1-piece"
 in = "segment-1"
-kind = "disc"
+kind = "rect"
 shadow = false
+radius = 15
 color = "maroon"
-at = [36, 82]
-size = 24
+at = [58, 12]
+size = [43.2, 30]
+tilt = 112.8
 
-# ---- the head: the tongue, the wedge and the eye
+[[shape]]
+id = "segment-20-band"
+in = "segment-20"
+kind = "rect"
+shadow = false
+radius = 2.4
+color = "cream"
+at = [-106, 12]
+size = [6.6, 12]
+tilt = 112.8
+
+[[shape]]
+id = "segment-15-band"
+in = "segment-15"
+kind = "rect"
+shadow = false
+radius = 3.3
+color = "cream"
+at = [-61.1, -49.3]
+size = [9.2, 16.7]
+tilt = -160.4
+
+[[shape]]
+id = "segment-10-band"
+in = "segment-10"
+kind = "rect"
+shadow = false
+radius = 4.3
+color = "cream"
+at = [-20.9, 19.4]
+size = [11.8, 21.5]
+tilt = -113
+
+[[shape]]
+id = "segment-5-band"
+in = "segment-5"
+kind = "rect"
+shadow = false
+radius = 5.2
+color = "cream"
+at = [27.7, 68.9]
+size = [14.4, 26.2]
+tilt = 136.7
+
+# ---- the head: the tongue, the neck rising from the body, the wedge turned to face right, and the lamp of an eye
 
 [[shape]]
 id = "tongue"
 in = "head"
 like = "part"
-d = "M 191 208 H 203 L 209 204 L 206 208.5 L 209 213 L 203 210 H 191 Z"
+d = "M 226 94 H 232 L 238 89 L 235 94.5 L 238 100 L 232 96 H 226 Z"
 color = "red"
+
+[[shape]]
+id = "neck"
+in = "head"
+kind = "rect"
+radius = 11
+color = "maroon"
+at = [66, 0]
+size = [50, 22]
+tilt = -61
 
 [[shape]]
 id = "head-piece"
 in = "head"
 like = "part"
-d = "M 150 214 C 148 203 156 195 168 193 C 180 191 190 196 193 203 C 195 209 191 214 185 214 Z"
+d = "M 188 110 C 184 98 190 86 204 83 C 216 81 226 88 228 96 C 229 103 222 108 212 110 C 204 112 194 116 188 110 Z"
 color = "maroon"
 
 [[shape]]
@@ -530,87 +663,948 @@ in = "eyes"
 kind = "disc"
 shadow = false
 color = "black"
-at = [60, 81]
+at = [90, -28]
 size = 9
 
 [[shape]]
 id = "eye-halo"
 in = "eyes"
 like = "halo"
-at = [60, 81]
+at = [90, -28]
 size = 12
 
 [[shape]]
 id = "eye-lamp"
 in = "eyes"
 like = "lamp"
-at = [60, 81]
+at = [90, -28]
 size = 5
 
-# ---- the smaller forms: the body in a few rounds, a hump, and the head with its lamp; the mark the same, fuller
+# ---- the smaller forms: its own silhouette cut down, the pieces the full form draws less the fussiest; the mark
+# fewer again, keeping the feature that names it and its lit part. No shadow and no halo.
 
 [form.small]
 height = 240
 under = 80
 
-[[form.small.shape]]
+[[form.small.shape]]                  # segment-20-shade
+id = "segment-20-shade"
 kind = "rect"
-shadow = false
-radius = 12
+radius = 6
 color = "maroon"
-at = [-30, 82]
-size = [130, 24]
-
-[[form.small.shape]]
-kind = "disc"
+at = [-106, 12]
+size = [27, 12]
+tilt = 112.8
 shadow = false
-color = "maroon"
-at = [-50, 74]
-size = 40
 
-[[form.small.shape]]
-kind = "disc"
-shadow = false
-color = "maroon"
-at = [0, 74]
-size = 40
-
-[[form.small.shape]]
+[[form.small.shape]]                  # segment-19-shade
+id = "segment-19-shade"
 kind = "rect"
-shadow = false
-radius = 14
-tilt = -10
+radius = 6.5
 color = "maroon"
-at = [56, 78]
-size = [52, 30]
-
-[[form.small.shape]]
-kind = "disc"
+at = [-99.7, -2.9]
+size = [27.9, 12.9]
+tilt = 113.4
 shadow = false
+
+[[form.small.shape]]                  # segment-18-shade
+id = "segment-18-shade"
+kind = "rect"
+radius = 6.9
+color = "maroon"
+at = [-93, -17.6]
+size = [28.7, 13.9]
+tilt = 115.6
+shadow = false
+
+[[form.small.shape]]                  # segment-17-shade
+id = "segment-17-shade"
+kind = "rect"
+radius = 7.4
+color = "maroon"
+at = [-85.4, -32]
+size = [29.6, 14.8]
+tilt = 120.8
+shadow = false
+
+[[form.small.shape]]                  # segment-16-shade
+id = "segment-16-shade"
+kind = "rect"
+radius = 7.9
+color = "maroon"
+at = [-75.7, -44.9]
+size = [30.4, 15.8]
+tilt = 136.6
+shadow = false
+
+[[form.small.shape]]                  # segment-15-shade
+id = "segment-15-shade"
+kind = "rect"
+radius = 8.4
+color = "maroon"
+at = [-61.1, -49.3]
+size = [31.3, 16.7]
+tilt = -160.4
+shadow = false
+
+[[form.small.shape]]                  # segment-14-shade
+id = "segment-14-shade"
+kind = "rect"
+radius = 8.8
+color = "maroon"
+at = [-49.1, -38.8]
+size = [32.1, 17.7]
+tilt = -126.3
+shadow = false
+
+[[form.small.shape]]                  # segment-13-shade
+id = "segment-13-shade"
+kind = "rect"
+radius = 9.3
+color = "maroon"
+at = [-40.6, -24.9]
+size = [33, 18.6]
+tilt = -117.7
+shadow = false
+
+[[form.small.shape]]                  # segment-12-shade
+id = "segment-12-shade"
+kind = "rect"
+radius = 9.8
+color = "maroon"
+at = [-33.6, -10.4]
+size = [33.8, 19.6]
+tilt = -114.3
+shadow = false
+
+[[form.small.shape]]                  # segment-11-shade
+id = "segment-11-shade"
+kind = "rect"
+radius = 10.3
+color = "maroon"
+at = [-27.2, 4.5]
+size = [34.7, 20.5]
+tilt = -113
+shadow = false
+
+[[form.small.shape]]                  # segment-10-shade
+id = "segment-10-shade"
+kind = "rect"
+radius = 10.7
+color = "maroon"
+at = [-20.9, 19.4]
+size = [35.5, 21.5]
+tilt = -113
+shadow = false
+
+[[form.small.shape]]                  # segment-9-shade
+id = "segment-9-shade"
+kind = "rect"
+radius = 11.2
+color = "maroon"
+at = [-14.4, 34.3]
+size = [36.4, 22.4]
+tilt = -114.3
+shadow = false
+
+[[form.small.shape]]                  # segment-8-shade
+id = "segment-8-shade"
+kind = "rect"
+radius = 11.7
+color = "maroon"
+at = [-7.4, 48.8]
+size = [37.2, 23.4]
+tilt = -117.6
+shadow = false
+
+[[form.small.shape]]                  # segment-7-shade
+id = "segment-7-shade"
+kind = "rect"
+radius = 12.2
+color = "maroon"
+at = [1, 62.7]
+size = [38.1, 24.3]
+tilt = -126.2
+shadow = false
+
+[[form.small.shape]]                  # segment-6-shade
+id = "segment-6-shade"
+kind = "rect"
+radius = 12.6
+color = "maroon"
+at = [13, 73.3]
+size = [38.9, 25.3]
+tilt = -160.2
+shadow = false
+
+[[form.small.shape]]                  # segment-5-shade
+id = "segment-5-shade"
+kind = "rect"
+radius = 13.1
+color = "maroon"
+at = [27.7, 68.9]
+size = [39.8, 26.2]
+tilt = 136.7
+shadow = false
+
+[[form.small.shape]]                  # segment-4-shade
+id = "segment-4-shade"
+kind = "rect"
+radius = 13.6
+color = "maroon"
+at = [37.4, 56]
+size = [40.6, 27.2]
+tilt = 120.9
+shadow = false
+
+[[form.small.shape]]                  # segment-3-shade
+id = "segment-3-shade"
+kind = "rect"
+radius = 14.1
+color = "maroon"
+at = [45, 41.7]
+size = [41.5, 28.1]
+tilt = 115.6
+shadow = false
+
+[[form.small.shape]]                  # segment-2-shade
+id = "segment-2-shade"
+kind = "rect"
+radius = 14.5
+color = "maroon"
+at = [51.6, 26.9]
+size = [42.3, 29.1]
+tilt = 113.5
+shadow = false
+
+[[form.small.shape]]                  # segment-1-shade
+id = "segment-1-shade"
+kind = "rect"
+radius = 15
+color = "maroon"
+at = [58, 12]
+size = [43.2, 30]
+tilt = 112.8
+shadow = false
+
+[[form.small.shape]]                  # segment-20-piece
+id = "segment-20-piece"
+kind = "rect"
+radius = 6
+color = "maroon"
+at = [-106, 12]
+size = [27, 12]
+tilt = 112.8
+shadow = false
+
+[[form.small.shape]]                  # segment-19-piece
+id = "segment-19-piece"
+kind = "rect"
+radius = 6.5
+color = "maroon"
+at = [-99.7, -2.9]
+size = [27.9, 12.9]
+tilt = 113.4
+shadow = false
+
+[[form.small.shape]]                  # segment-18-piece
+id = "segment-18-piece"
+kind = "rect"
+radius = 6.9
+color = "maroon"
+at = [-93, -17.6]
+size = [28.7, 13.9]
+tilt = 115.6
+shadow = false
+
+[[form.small.shape]]                  # segment-17-piece
+id = "segment-17-piece"
+kind = "rect"
+radius = 7.4
+color = "maroon"
+at = [-85.4, -32]
+size = [29.6, 14.8]
+tilt = 120.8
+shadow = false
+
+[[form.small.shape]]                  # segment-16-piece
+id = "segment-16-piece"
+kind = "rect"
+radius = 7.9
+color = "maroon"
+at = [-75.7, -44.9]
+size = [30.4, 15.8]
+tilt = 136.6
+shadow = false
+
+[[form.small.shape]]                  # segment-15-piece
+id = "segment-15-piece"
+kind = "rect"
+radius = 8.4
+color = "maroon"
+at = [-61.1, -49.3]
+size = [31.3, 16.7]
+tilt = -160.4
+shadow = false
+
+[[form.small.shape]]                  # segment-14-piece
+id = "segment-14-piece"
+kind = "rect"
+radius = 8.8
+color = "maroon"
+at = [-49.1, -38.8]
+size = [32.1, 17.7]
+tilt = -126.3
+shadow = false
+
+[[form.small.shape]]                  # segment-13-piece
+id = "segment-13-piece"
+kind = "rect"
+radius = 9.3
+color = "maroon"
+at = [-40.6, -24.9]
+size = [33, 18.6]
+tilt = -117.7
+shadow = false
+
+[[form.small.shape]]                  # segment-12-piece
+id = "segment-12-piece"
+kind = "rect"
+radius = 9.8
+color = "maroon"
+at = [-33.6, -10.4]
+size = [33.8, 19.6]
+tilt = -114.3
+shadow = false
+
+[[form.small.shape]]                  # segment-11-piece
+id = "segment-11-piece"
+kind = "rect"
+radius = 10.3
+color = "maroon"
+at = [-27.2, 4.5]
+size = [34.7, 20.5]
+tilt = -113
+shadow = false
+
+[[form.small.shape]]                  # segment-10-piece
+id = "segment-10-piece"
+kind = "rect"
+radius = 10.7
+color = "maroon"
+at = [-20.9, 19.4]
+size = [35.5, 21.5]
+tilt = -113
+shadow = false
+
+[[form.small.shape]]                  # segment-9-piece
+id = "segment-9-piece"
+kind = "rect"
+radius = 11.2
+color = "maroon"
+at = [-14.4, 34.3]
+size = [36.4, 22.4]
+tilt = -114.3
+shadow = false
+
+[[form.small.shape]]                  # segment-8-piece
+id = "segment-8-piece"
+kind = "rect"
+radius = 11.7
+color = "maroon"
+at = [-7.4, 48.8]
+size = [37.2, 23.4]
+tilt = -117.6
+shadow = false
+
+[[form.small.shape]]                  # segment-7-piece
+id = "segment-7-piece"
+kind = "rect"
+radius = 12.2
+color = "maroon"
+at = [1, 62.7]
+size = [38.1, 24.3]
+tilt = -126.2
+shadow = false
+
+[[form.small.shape]]                  # segment-6-piece
+id = "segment-6-piece"
+kind = "rect"
+radius = 12.6
+color = "maroon"
+at = [13, 73.3]
+size = [38.9, 25.3]
+tilt = -160.2
+shadow = false
+
+[[form.small.shape]]                  # segment-5-piece
+id = "segment-5-piece"
+kind = "rect"
+radius = 13.1
+color = "maroon"
+at = [27.7, 68.9]
+size = [39.8, 26.2]
+tilt = 136.7
+shadow = false
+
+[[form.small.shape]]                  # segment-4-piece
+id = "segment-4-piece"
+kind = "rect"
+radius = 13.6
+color = "maroon"
+at = [37.4, 56]
+size = [40.6, 27.2]
+tilt = 120.9
+shadow = false
+
+[[form.small.shape]]                  # segment-3-piece
+id = "segment-3-piece"
+kind = "rect"
+radius = 14.1
+color = "maroon"
+at = [45, 41.7]
+size = [41.5, 28.1]
+tilt = 115.6
+shadow = false
+
+[[form.small.shape]]                  # segment-2-piece
+id = "segment-2-piece"
+kind = "rect"
+radius = 14.5
+color = "maroon"
+at = [51.6, 26.9]
+size = [42.3, 29.1]
+tilt = 113.5
+shadow = false
+
+[[form.small.shape]]                  # segment-1-piece
+id = "segment-1-piece"
+kind = "rect"
+radius = 15
+color = "maroon"
+at = [58, 12]
+size = [43.2, 30]
+tilt = 112.8
+shadow = false
+
+[[form.small.shape]]                  # segment-20-band
+id = "segment-20-band"
+kind = "rect"
+radius = 2.4
+color = "cream"
+at = [-106, 12]
+size = [6.6, 12]
+tilt = 112.8
+shadow = false
+
+[[form.small.shape]]                  # segment-15-band
+id = "segment-15-band"
+kind = "rect"
+radius = 3.3
+color = "cream"
+at = [-61.1, -49.3]
+size = [9.2, 16.7]
+tilt = -160.4
+shadow = false
+
+[[form.small.shape]]                  # segment-10-band
+id = "segment-10-band"
+kind = "rect"
+radius = 4.3
+color = "cream"
+at = [-20.9, 19.4]
+size = [11.8, 21.5]
+tilt = -113
+shadow = false
+
+[[form.small.shape]]                  # segment-5-band
+id = "segment-5-band"
+kind = "rect"
+radius = 5.2
+color = "cream"
+at = [27.7, 68.9]
+size = [14.4, 26.2]
+tilt = 136.7
+shadow = false
+
+[[form.small.shape]]                  # tongue
+id = "tongue"
+like = "part"
+d = "M 226 94 H 232 L 238 89 L 235 94.5 L 238 100 L 232 96 H 226 Z"
+color = "red"
+shadow = false
+
+[[form.small.shape]]                  # neck
+id = "neck"
+kind = "rect"
+radius = 11
+color = "maroon"
+at = [66, 0]
+size = [50, 22]
+tilt = -61
+shadow = false
+
+[[form.small.shape]]                  # head-piece
+id = "head-piece"
+like = "part"
+d = "M 188 110 C 184 98 190 86 204 83 C 216 81 226 88 228 96 C 229 103 222 108 212 110 C 204 112 194 116 188 110 Z"
+color = "maroon"
+shadow = false
+
+[[form.small.shape]]                  # eye
+id = "eye"
+kind = "disc"
 color = "black"
-at = [64, 74]
-size = 10
+at = [90, -28]
+size = 9
+shadow = false
 
-[[form.small.shape]]
+[[form.small.shape]]                  # eye-lamp
+id = "eye-lamp"
 like = "lamp"
-at = [64, 74]
-size = 6
+at = [90, -28]
+size = 5
+shadow = false
 
 [form.mark]
 height = 240
 under = 32
 
-[[form.mark.shape]]
+[[form.mark.shape]]                  # segment-20-shade
+id = "segment-20-shade"
 kind = "rect"
-shadow = false
-radius = 22
+radius = 6
 color = "maroon"
-at = [-14, 72]
-size = [170, 44]
+at = [-106, 12]
+size = [27, 12]
+tilt = 112.8
+shadow = false
 
-[[form.mark.shape]]
-kind = "disc"
-shadow = false
+[[form.mark.shape]]                  # segment-19-shade
+id = "segment-19-shade"
+kind = "rect"
+radius = 6.5
 color = "maroon"
-at = [-34, 60]
-size = 64
+at = [-99.7, -2.9]
+size = [27.9, 12.9]
+tilt = 113.4
+shadow = false
+
+[[form.mark.shape]]                  # segment-18-shade
+id = "segment-18-shade"
+kind = "rect"
+radius = 6.9
+color = "maroon"
+at = [-93, -17.6]
+size = [28.7, 13.9]
+tilt = 115.6
+shadow = false
+
+[[form.mark.shape]]                  # segment-17-shade
+id = "segment-17-shade"
+kind = "rect"
+radius = 7.4
+color = "maroon"
+at = [-85.4, -32]
+size = [29.6, 14.8]
+tilt = 120.8
+shadow = false
+
+[[form.mark.shape]]                  # segment-16-shade
+id = "segment-16-shade"
+kind = "rect"
+radius = 7.9
+color = "maroon"
+at = [-75.7, -44.9]
+size = [30.4, 15.8]
+tilt = 136.6
+shadow = false
+
+[[form.mark.shape]]                  # segment-15-shade
+id = "segment-15-shade"
+kind = "rect"
+radius = 8.4
+color = "maroon"
+at = [-61.1, -49.3]
+size = [31.3, 16.7]
+tilt = -160.4
+shadow = false
+
+[[form.mark.shape]]                  # segment-14-shade
+id = "segment-14-shade"
+kind = "rect"
+radius = 8.8
+color = "maroon"
+at = [-49.1, -38.8]
+size = [32.1, 17.7]
+tilt = -126.3
+shadow = false
+
+[[form.mark.shape]]                  # segment-13-shade
+id = "segment-13-shade"
+kind = "rect"
+radius = 9.3
+color = "maroon"
+at = [-40.6, -24.9]
+size = [33, 18.6]
+tilt = -117.7
+shadow = false
+
+[[form.mark.shape]]                  # segment-12-shade
+id = "segment-12-shade"
+kind = "rect"
+radius = 9.8
+color = "maroon"
+at = [-33.6, -10.4]
+size = [33.8, 19.6]
+tilt = -114.3
+shadow = false
+
+[[form.mark.shape]]                  # segment-11-shade
+id = "segment-11-shade"
+kind = "rect"
+radius = 10.3
+color = "maroon"
+at = [-27.2, 4.5]
+size = [34.7, 20.5]
+tilt = -113
+shadow = false
+
+[[form.mark.shape]]                  # segment-10-shade
+id = "segment-10-shade"
+kind = "rect"
+radius = 10.7
+color = "maroon"
+at = [-20.9, 19.4]
+size = [35.5, 21.5]
+tilt = -113
+shadow = false
+
+[[form.mark.shape]]                  # segment-9-shade
+id = "segment-9-shade"
+kind = "rect"
+radius = 11.2
+color = "maroon"
+at = [-14.4, 34.3]
+size = [36.4, 22.4]
+tilt = -114.3
+shadow = false
+
+[[form.mark.shape]]                  # segment-8-shade
+id = "segment-8-shade"
+kind = "rect"
+radius = 11.7
+color = "maroon"
+at = [-7.4, 48.8]
+size = [37.2, 23.4]
+tilt = -117.6
+shadow = false
+
+[[form.mark.shape]]                  # segment-7-shade
+id = "segment-7-shade"
+kind = "rect"
+radius = 12.2
+color = "maroon"
+at = [1, 62.7]
+size = [38.1, 24.3]
+tilt = -126.2
+shadow = false
+
+[[form.mark.shape]]                  # segment-6-shade
+id = "segment-6-shade"
+kind = "rect"
+radius = 12.6
+color = "maroon"
+at = [13, 73.3]
+size = [38.9, 25.3]
+tilt = -160.2
+shadow = false
+
+[[form.mark.shape]]                  # segment-5-shade
+id = "segment-5-shade"
+kind = "rect"
+radius = 13.1
+color = "maroon"
+at = [27.7, 68.9]
+size = [39.8, 26.2]
+tilt = 136.7
+shadow = false
+
+[[form.mark.shape]]                  # segment-4-shade
+id = "segment-4-shade"
+kind = "rect"
+radius = 13.6
+color = "maroon"
+at = [37.4, 56]
+size = [40.6, 27.2]
+tilt = 120.9
+shadow = false
+
+[[form.mark.shape]]                  # segment-3-shade
+id = "segment-3-shade"
+kind = "rect"
+radius = 14.1
+color = "maroon"
+at = [45, 41.7]
+size = [41.5, 28.1]
+tilt = 115.6
+shadow = false
+
+[[form.mark.shape]]                  # segment-2-shade
+id = "segment-2-shade"
+kind = "rect"
+radius = 14.5
+color = "maroon"
+at = [51.6, 26.9]
+size = [42.3, 29.1]
+tilt = 113.5
+shadow = false
+
+[[form.mark.shape]]                  # segment-1-shade
+id = "segment-1-shade"
+kind = "rect"
+radius = 15
+color = "maroon"
+at = [58, 12]
+size = [43.2, 30]
+tilt = 112.8
+shadow = false
+
+[[form.mark.shape]]                  # segment-20-piece
+id = "segment-20-piece"
+kind = "rect"
+radius = 6
+color = "maroon"
+at = [-106, 12]
+size = [27, 12]
+tilt = 112.8
+shadow = false
+
+[[form.mark.shape]]                  # segment-19-piece
+id = "segment-19-piece"
+kind = "rect"
+radius = 6.5
+color = "maroon"
+at = [-99.7, -2.9]
+size = [27.9, 12.9]
+tilt = 113.4
+shadow = false
+
+[[form.mark.shape]]                  # segment-18-piece
+id = "segment-18-piece"
+kind = "rect"
+radius = 6.9
+color = "maroon"
+at = [-93, -17.6]
+size = [28.7, 13.9]
+tilt = 115.6
+shadow = false
+
+[[form.mark.shape]]                  # segment-17-piece
+id = "segment-17-piece"
+kind = "rect"
+radius = 7.4
+color = "maroon"
+at = [-85.4, -32]
+size = [29.6, 14.8]
+tilt = 120.8
+shadow = false
+
+[[form.mark.shape]]                  # segment-16-piece
+id = "segment-16-piece"
+kind = "rect"
+radius = 7.9
+color = "maroon"
+at = [-75.7, -44.9]
+size = [30.4, 15.8]
+tilt = 136.6
+shadow = false
+
+[[form.mark.shape]]                  # segment-15-piece
+id = "segment-15-piece"
+kind = "rect"
+radius = 8.4
+color = "maroon"
+at = [-61.1, -49.3]
+size = [31.3, 16.7]
+tilt = -160.4
+shadow = false
+
+[[form.mark.shape]]                  # segment-14-piece
+id = "segment-14-piece"
+kind = "rect"
+radius = 8.8
+color = "maroon"
+at = [-49.1, -38.8]
+size = [32.1, 17.7]
+tilt = -126.3
+shadow = false
+
+[[form.mark.shape]]                  # segment-13-piece
+id = "segment-13-piece"
+kind = "rect"
+radius = 9.3
+color = "maroon"
+at = [-40.6, -24.9]
+size = [33, 18.6]
+tilt = -117.7
+shadow = false
+
+[[form.mark.shape]]                  # segment-12-piece
+id = "segment-12-piece"
+kind = "rect"
+radius = 9.8
+color = "maroon"
+at = [-33.6, -10.4]
+size = [33.8, 19.6]
+tilt = -114.3
+shadow = false
+
+[[form.mark.shape]]                  # segment-11-piece
+id = "segment-11-piece"
+kind = "rect"
+radius = 10.3
+color = "maroon"
+at = [-27.2, 4.5]
+size = [34.7, 20.5]
+tilt = -113
+shadow = false
+
+[[form.mark.shape]]                  # segment-10-piece
+id = "segment-10-piece"
+kind = "rect"
+radius = 10.7
+color = "maroon"
+at = [-20.9, 19.4]
+size = [35.5, 21.5]
+tilt = -113
+shadow = false
+
+[[form.mark.shape]]                  # segment-9-piece
+id = "segment-9-piece"
+kind = "rect"
+radius = 11.2
+color = "maroon"
+at = [-14.4, 34.3]
+size = [36.4, 22.4]
+tilt = -114.3
+shadow = false
+
+[[form.mark.shape]]                  # segment-8-piece
+id = "segment-8-piece"
+kind = "rect"
+radius = 11.7
+color = "maroon"
+at = [-7.4, 48.8]
+size = [37.2, 23.4]
+tilt = -117.6
+shadow = false
+
+[[form.mark.shape]]                  # segment-7-piece
+id = "segment-7-piece"
+kind = "rect"
+radius = 12.2
+color = "maroon"
+at = [1, 62.7]
+size = [38.1, 24.3]
+tilt = -126.2
+shadow = false
+
+[[form.mark.shape]]                  # segment-6-piece
+id = "segment-6-piece"
+kind = "rect"
+radius = 12.6
+color = "maroon"
+at = [13, 73.3]
+size = [38.9, 25.3]
+tilt = -160.2
+shadow = false
+
+[[form.mark.shape]]                  # segment-5-piece
+id = "segment-5-piece"
+kind = "rect"
+radius = 13.1
+color = "maroon"
+at = [27.7, 68.9]
+size = [39.8, 26.2]
+tilt = 136.7
+shadow = false
+
+[[form.mark.shape]]                  # segment-4-piece
+id = "segment-4-piece"
+kind = "rect"
+radius = 13.6
+color = "maroon"
+at = [37.4, 56]
+size = [40.6, 27.2]
+tilt = 120.9
+shadow = false
+
+[[form.mark.shape]]                  # segment-3-piece
+id = "segment-3-piece"
+kind = "rect"
+radius = 14.1
+color = "maroon"
+at = [45, 41.7]
+size = [41.5, 28.1]
+tilt = 115.6
+shadow = false
+
+[[form.mark.shape]]                  # segment-2-piece
+id = "segment-2-piece"
+kind = "rect"
+radius = 14.5
+color = "maroon"
+at = [51.6, 26.9]
+size = [42.3, 29.1]
+tilt = 113.5
+shadow = false
+
+[[form.mark.shape]]                  # segment-1-piece
+id = "segment-1-piece"
+kind = "rect"
+radius = 15
+color = "maroon"
+at = [58, 12]
+size = [43.2, 30]
+tilt = 112.8
+shadow = false
+
+[[form.mark.shape]]                  # tongue
+id = "tongue"
+like = "part"
+d = "M 226 94 H 232 L 238 89 L 235 94.5 L 238 100 L 232 96 H 226 Z"
+color = "red"
+shadow = false
+
+[[form.mark.shape]]                  # neck
+id = "neck"
+kind = "rect"
+radius = 11
+color = "maroon"
+at = [66, 0]
+size = [50, 22]
+tilt = -61
+shadow = false
+
+[[form.mark.shape]]                  # head-piece
+id = "head-piece"
+like = "part"
+d = "M 188 110 C 184 98 190 86 204 83 C 216 81 226 88 228 96 C 229 103 222 108 212 110 C 204 112 194 116 188 110 Z"
+color = "maroon"
+shadow = false
+
+[[form.mark.shape]]                  # eye
+id = "eye"
+kind = "disc"
+color = "black"
+at = [90, -28]
+size = 9
+shadow = false
+
+[[form.mark.shape]]                  # eye-lamp
+id = "eye-lamp"
+like = "lamp"
+at = [90, -28]
+size = 5
+shadow = false

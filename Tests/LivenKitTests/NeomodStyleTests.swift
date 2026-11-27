@@ -31,6 +31,7 @@ final class NeomodStyleTests: XCTestCase {
             "panel": "#5f7b86", "hood": "#283846", "plate": "#d9d2bd", "cream": "#f7ecd7", "steel": "#8d8e88",
             "black": "#1d1b18", "brass": "#c9a24a", "orange": "#f89a2b", "red": "#e2262c", "amber": "#f2b332",
             "yellow": "#e9c531", "green": "#3a8a58", "navy": "#2b3f63", "maroon": "#4b1a38", "pink": "#ff5d86",
+            "bakelite": "#7a4a2c", "rose": "#e9a0ae",
             "turquoise": "#3fd0c2", "blue": "#1f5f9c", "letter": "#f4efe2", "skin": "#9ca5b1",
             "skin-gray": "#9ca5b1", "skin-yellow": "#ffcc4d",
             "white": "#f7ecd7", "gray": "#8d8e88", "ink": "#1d1b18",

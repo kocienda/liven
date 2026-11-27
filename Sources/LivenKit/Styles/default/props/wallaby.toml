@@ -1,12 +1,12 @@
-about = "a wallaby in the Default manner: upright in profile on its long hind feet, a steel body, a paper chest, a long tail behind it; it hops"
+about = "a wallaby in the Default manner: upright in profile on its long hind feet, an amber-dark body, a paper chest, a long tail behind it; it hops"
 category = "animals"
 label = "wallaby"
 height = 240
 lines = "scale"
 
 # The wallaby in Default: a true silhouette in profile, facing right, upright on its hind legs with its long tail
-# behind it on the ground as a prop. A steel body cut as a pear leaning forward, heavy at the haunch, a small head
-# on top with two tall ears, a short forearm held at the chest. The near hind leg is steel, its thigh a round haunch
+# behind it on the ground as a prop. An amber-dark body cut as a pear leaning forward, heavy at the haunch, a small head
+# on top with two tall ears, a short forearm held at the chest. The near hind leg is amber-dark, its thigh a round haunch
 # over the body and its shin running down and back to the heel, the long foot flat forward along the ground; the
 # far leg and the far ear are graphite, behind the body. A paper chest is the one accent. The face is plain but
 # present: a graphite eye and nose.
@@ -122,7 +122,7 @@ in = "tail"
 like = "cut"
 d = "M 96 160 C 70 178 44 196 18 208 C 12 211 12 215 18 215 L 30 214 C 56 204 82 192 104 178 Z"
 radius = 2
-color = "steel"
+color = "amber-dark"
 
 [[shape]]
 id = "ear-far"
@@ -139,7 +139,7 @@ id = "body-piece"
 in = "body"
 like = "cut"
 d = "M 84 170 C 78 140 96 108 124 92 C 138 84 156 84 162 96 C 168 110 160 128 150 146 C 142 162 136 178 126 190 C 112 204 90 198 84 170 Z"
-color = "steel"
+color = "amber-dark"
 
 [[shape]]
 id = "chest"
@@ -155,7 +155,7 @@ in = "body"
 like = "cut"
 d = "M 148 118 C 156 128 164 140 166 150 C 168 156 162 158 158 152 C 152 142 146 132 142 124 Z"
 radius = 2
-color = "steel"
+color = "amber-dark"
 
 # ---- the head, its near ear, the eye and the nose
 
@@ -165,14 +165,14 @@ in = "ears"
 like = "cut"
 d = "M 150 66 C 142 50 140 30 146 22 C 152 18 160 34 162 62 Z"
 radius = 2
-color = "steel"
+color = "amber-dark"
 
 [[shape]]
 id = "skull"
 in = "head"
 like = "cut"
 d = "M 146 86 C 144 70 154 58 170 56 C 182 56 196 64 204 72 C 208 76 206 82 200 84 C 190 88 176 92 162 94 C 154 95 148 92 146 86 Z"
-color = "steel"
+color = "amber-dark"
 
 [[shape]]
 id = "eye"
@@ -199,7 +199,7 @@ id = "leg-near-piece"
 in = "leg-near"
 like = "cut"
 d = "M 92 166 C 92 144 112 134 128 142 C 142 150 144 172 136 186 C 132 194 122 196 116 190 C 102 186 92 178 92 166 Z"
-color = "steel"
+color = "amber-dark"
 
 [[shape]]
 id = "shin-near-piece"
@@ -207,99 +207,152 @@ in = "shin-near"
 like = "cut"
 d = "M 124 182 C 132 182 138 188 136 194 L 118 204 L 160 204 C 166 204 170 208 170 212 C 170 214 168 215 166 215 H 106 C 100 215 98 208 102 204 Z"
 radius = 2
-color = "steel"
+color = "amber-dark"
 
-# ---- the smaller forms: the tail, the body, the head with its ears and the foot; the mark the same, fuller
+# ---- the smaller forms: its own silhouette cut down, the pieces the full form draws less the fussiest; the mark
+# fewer again, keeping the feature that names it
 
 [form.small]
 height = 240
 under = 80
 
-[[form.small.shape]]
-kind = "path"
-shadow = false
-box = [240, 240]
-at = [0, 0]
-size = [240, 240]
-d = "M 100 160 L 14 214 H 40 L 110 186 Z"
-radius = 6
-color = "steel"
-
-[[form.small.shape]]
-kind = "rect"
-shadow = false
-radius = 40
-tilt = 24
-color = "steel"
-at = [4, 24]
-size = [84, 150]
-
-[[form.small.shape]]
-kind = "rect"
-shadow = false
-radius = 8
-color = "steel"
-at = [20, 88]
-size = [92, 18]
-
-[[form.small.shape]]
-kind = "disc"
-shadow = false
-color = "steel"
-at = [52, -70]
-size = 60
-
-[[form.small.shape]]
-kind = "rect"
-shadow = false
-radius = 9
-tilt = -10
-color = "steel"
-at = [42, -108]
-size = [18, 56]
-
-[[form.small.shape]]
-kind = "disc"
-shadow = false
+[[form.small.shape]]                  # shin-far-piece
+id = "shin-far-piece"
+like = "cut"
+d = "M 116 180 C 124 180 130 186 128 192 L 110 202 L 152 202 C 158 202 162 206 162 210 C 162 212 160 213 158 213 H 98 C 92 213 90 206 94 202 Z"
+radius = 2
 color = "graphite"
-at = [62, -74]
-size = 12
+shadow = false
+
+[[form.small.shape]]                  # leg-far-piece
+id = "leg-far-piece"
+like = "cut"
+d = "M 84 164 C 84 142 104 132 120 140 C 134 148 136 170 128 184 C 124 192 114 194 108 188 C 94 184 84 176 84 164 Z"
+color = "graphite"
+shadow = false
+
+[[form.small.shape]]                  # tail-piece
+id = "tail-piece"
+like = "cut"
+d = "M 96 160 C 70 178 44 196 18 208 C 12 211 12 215 18 215 L 30 214 C 56 204 82 192 104 178 Z"
+radius = 2
+color = "amber-dark"
+shadow = false
+
+[[form.small.shape]]                  # ear-far
+id = "ear-far"
+like = "cut"
+d = "M 160 66 C 156 50 158 30 166 24 C 172 22 174 40 170 64 Z"
+radius = 2
+color = "graphite"
+shadow = false
+
+[[form.small.shape]]                  # body-piece
+id = "body-piece"
+like = "cut"
+d = "M 84 170 C 78 140 96 108 124 92 C 138 84 156 84 162 96 C 168 110 160 128 150 146 C 142 162 136 178 126 190 C 112 204 90 198 84 170 Z"
+color = "amber-dark"
+shadow = false
+
+[[form.small.shape]]                  # chest
+id = "chest"
+like = "cut"
+d = "M 150 100 C 162 114 158 136 148 152 C 140 166 132 178 124 186 C 128 160 136 130 150 100 Z"
+color = "paper"
+clip = "body-piece"
+shadow = false
+
+[[form.small.shape]]                  # forearm
+id = "forearm"
+like = "cut"
+d = "M 148 118 C 156 128 164 140 166 150 C 168 156 162 158 158 152 C 152 142 146 132 142 124 Z"
+radius = 2
+color = "amber-dark"
+shadow = false
+
+[[form.small.shape]]                  # ear-near
+id = "ear-near"
+like = "cut"
+d = "M 150 66 C 142 50 140 30 146 22 C 152 18 160 34 162 62 Z"
+radius = 2
+color = "amber-dark"
+shadow = false
+
+[[form.small.shape]]                  # skull
+id = "skull"
+like = "cut"
+d = "M 146 86 C 144 70 154 58 170 56 C 182 56 196 64 204 72 C 208 76 206 82 200 84 C 190 88 176 92 162 94 C 154 95 148 92 146 86 Z"
+color = "amber-dark"
+shadow = false
+
+[[form.small.shape]]                  # eye
+id = "eye"
+kind = "disc"
+color = "graphite"
+at = [56, -50]
+size = 9
+shadow = false
+
+[[form.small.shape]]                  # leg-near-piece
+id = "leg-near-piece"
+like = "cut"
+d = "M 92 166 C 92 144 112 134 128 142 C 142 150 144 172 136 186 C 132 194 122 196 116 190 C 102 186 92 178 92 166 Z"
+color = "amber-dark"
+shadow = false
+
+[[form.small.shape]]                  # shin-near-piece
+id = "shin-near-piece"
+like = "cut"
+d = "M 124 182 C 132 182 138 188 136 194 L 118 204 L 160 204 C 166 204 170 208 170 212 C 170 214 168 215 166 215 H 106 C 100 215 98 208 102 204 Z"
+radius = 2
+color = "amber-dark"
+shadow = false
 
 [form.mark]
 height = 240
 under = 32
 
-[[form.mark.shape]]
-kind = "path"
+[[form.mark.shape]]                  # tail-piece
+id = "tail-piece"
+like = "cut"
+d = "M 96 160 C 70 178 44 196 18 208 C 12 211 12 215 18 215 L 30 214 C 56 204 82 192 104 178 Z"
+radius = 2
+color = "amber-dark"
 shadow = false
-box = [240, 240]
-at = [0, 0]
-size = [240, 240]
-d = "M 100 158 L 10 214 H 44 L 112 184 Z"
-radius = 8
-color = "steel"
 
-[[form.mark.shape]]
-kind = "rect"
+[[form.mark.shape]]                  # body-piece
+id = "body-piece"
+like = "cut"
+d = "M 84 170 C 78 140 96 108 124 92 C 138 84 156 84 162 96 C 168 110 160 128 150 146 C 142 162 136 178 126 190 C 112 204 90 198 84 170 Z"
+color = "amber-dark"
 shadow = false
-radius = 48
-tilt = 24
-color = "steel"
-at = [4, 24]
-size = [100, 160]
 
-[[form.mark.shape]]
-kind = "disc"
+[[form.mark.shape]]                  # ear-near
+id = "ear-near"
+like = "cut"
+d = "M 150 66 C 142 50 140 30 146 22 C 152 18 160 34 162 62 Z"
+radius = 2
+color = "amber-dark"
 shadow = false
-color = "steel"
-at = [54, -74]
-size = 76
 
-[[form.mark.shape]]
-kind = "rect"
+[[form.mark.shape]]                  # skull
+id = "skull"
+like = "cut"
+d = "M 146 86 C 144 70 154 58 170 56 C 182 56 196 64 204 72 C 208 76 206 82 200 84 C 190 88 176 92 162 94 C 154 95 148 92 146 86 Z"
+color = "amber-dark"
 shadow = false
-radius = 12
-tilt = -10
-color = "steel"
-at = [44, -114]
-size = [24, 52]
+
+[[form.mark.shape]]                  # leg-near-piece
+id = "leg-near-piece"
+like = "cut"
+d = "M 92 166 C 92 144 112 134 128 142 C 142 150 144 172 136 186 C 132 194 122 196 116 190 C 102 186 92 178 92 166 Z"
+color = "amber-dark"
+shadow = false
+
+[[form.mark.shape]]                  # shin-near-piece
+id = "shin-near-piece"
+like = "cut"
+d = "M 124 182 C 132 182 138 188 136 194 L 118 204 L 160 204 C 166 204 170 208 170 212 C 170 214 168 215 166 215 H 106 C 100 215 98 208 102 204 Z"
+radius = 2
+color = "amber-dark"
+shadow = false

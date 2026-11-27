@@ -1,8 +1,8 @@
 # The kid in Neomod: a child who reads as neither a boy nor a girl, the boy's and the girl's size and build. The
 # shared head and face at the adults' size, stood 40 lower on a smaller body, so the head is large for it, as a
-# child's is. A turquoise hoodie with its hood down behind the neck, two cream drawstrings and a pocket across the
-# front, long navy trousers and cream sneakers, maroon hair cut in a bowl. Its lit part is a toy badge: an amber
-# lamp on a navy round at the chest. The arms hang a little out from the sides.
+# child's is. A green hoodie with its hood down behind the neck, two cream drawstrings and a pocket across the
+# front, bakelite shorts over bare legs and cream sneakers, black hair cut in a bowl. Its lit part is the tip of
+# the right drawstring, a small amber aglet that shines. The arms hang a little out from the sides.
 #
 # Every number is in the prop's own 240 × 240 box centered on the origin. The boy's joints: the shoulders at
 # (±36, 8), the elbows at (±36, 38), the hands' sockets at (±36, 66), the hips at (±13, 62), the knees at
@@ -10,14 +10,14 @@
 #
 # Its skin, wherever it shows, is the `skin` param: the style's `skin`, or `skin-gray` or `skin-yellow` by a use's
 # `with`, never a flesh color.
-about = "a standing child in the Neomod manner: the shared head on a small body, a turquoise hoodie with a pocket and a lit toy badge, navy trousers, a bowl of maroon hair"
+about = "a standing child in the Neomod manner: the shared head on a small body, a green hoodie with a pocket and a lit cord tip, brown shorts, bare legs, a bowl of black hair"
 category = "people"
 label = "kid"
 height = 240
 lines = "scale"
 
 [params]
-hoodie = "turquoise"
+hoodie = "green"
 skin = "skin"
 
 [template.flat]
@@ -145,25 +145,25 @@ forearm-left = { at = 0, dur = 0.4, tilt = -14 }
 arm-right = { at = 0, dur = 0.8, tilt = 10, wave = "swing" }
 forearm-right = { at = 0.4, dur = 0.4, tilt = -14 }
 
-# ---- the legs: long navy trousers and cream sneakers
+# ---- the legs: bare under the shorts, and cream sneakers
 
 [[shape]]
 id = "trousers-left"
 in = "leg-left"
 like = "flat"
 radius = 10
-color = "hood"
+color = "$skin"
 at = [-13, 79]
-size = [22, 46]
+size = [18, 46]
 
 [[shape]]
 id = "shin-left-piece"
 in = "shin-left"
 like = "flat"
 radius = 10
-color = "hood"
+color = "$skin"
 at = [-13, 99]
-size = [22, 30]
+size = [18, 30]
 
 [[shape]]
 id = "shoe-left"
@@ -179,18 +179,18 @@ id = "trousers-right"
 in = "leg-right"
 like = "flat"
 radius = 10
-color = "hood"
+color = "$skin"
 at = [13, 79]
-size = [22, 46]
+size = [18, 46]
 
 [[shape]]
 id = "shin-right-piece"
 in = "shin-right"
 like = "flat"
 radius = 10
-color = "hood"
+color = "$skin"
 at = [13, 99]
-size = [22, 30]
+size = [18, 30]
 
 [[shape]]
 id = "shoe-right"
@@ -253,6 +253,16 @@ color = "$hoodie"
 at = [36, 22]
 size = [24, 42]
 
+# ---- the shorts, brown, under the hoodie's hem
+
+[[shape]]
+id = "shorts"
+kind = "rect"
+radius = 6
+color = "bakelite"
+at = [0, 76]
+size = [56, 20]
+
 # ---- the hoodie: its hood down behind the neck, the body, the pocket, the drawstrings and the lit toy badge
 
 [[shape]]
@@ -291,26 +301,21 @@ d = "M 111 126 H 115 V 142 H 111 Z M 125 126 H 129 V 146 H 125 Z"
 radius = 2
 color = "cream"
 
-[[shape]]
-id = "badge"
-kind = "disc"
-color = "hood"
-at = [-18, 26]
-size = 20
-
-[[shape]]
+[[shape]]                  # the lit part: the tip of the right hood cord, a small aglet that shines
 id = "badge-halo"
 like = "halo"
-at = [-18, 26]
-size = 28
+shed_below = 160
+at = [7, 27]
+size = 18
 
 [[shape]]
 id = "badge-lamp"
 like = "lamp"
-at = [-18, 26]
-size = 10
+shed_below = 160
+at = [7, 27]
+size = 7
 
-# ---- the head: the shared head and face moved down 40, maroon hair cut in a bowl
+# ---- the head: the shared head and face moved down 40, black hair cut in a bowl
 
 [[shape]]
 id = "neck"
@@ -336,7 +341,7 @@ like = "cut"
 shadow = true
 d = "M 86 86 Q 82 38 120 38 Q 158 38 154 86 Q 149 89 144 86 L 144 63 L 96 67 L 96 86 Q 91 89 86 86 Z"
 radius = 3
-color = "maroon"
+color = "black"
 
 [[shape]]
 id = "eye"
@@ -369,93 +374,123 @@ in = "head"
 d = "M 110 99 H 126 Q 130 99 132 95 L 134 96 Q 132 102 126 102 H 110 Z"
 color = "black"
 
-# ---- the smaller forms: the legs, the body, the head and its hair, and the lit part larger on a navy round; the
-# mark the head over the body and the lamp as large as it goes. No shadow and no halo.
+# ---- the smaller forms: a bust, the hair over the face over the hoodie cut on its tilt, and the lit part no larger
+# than an eye; the mark keeps the hair, the face and the lamp and sheds the features. No shadow and no halo.
 
 [form.small]
 height = 240
 under = 80
 
-[[form.small.shape]]
-kind = "rect"
+[[form.small.shape]]                  # the hoodie
+kind = "path"
 shadow = false
-radius = 10
-color = "hood"
-at = [0, 96]
-size = [80, 44]
-
-[[form.small.shape]]
-kind = "rect"
-shadow = false
-radius = 22
+box = [200, 112]
+d = "M 0 8 L 200 0 L 196 112 H 4 Z"
+radius = 16
 color = "$hoodie"
-at = [0, 16]
-size = [130, 104]
+at = [0, 66]
+size = [200, 112]
 
-[[form.small.shape]]
+[[form.small.shape]]                  # the lit part's plate
 kind = "disc"
 shadow = false
 color = "hood"
-at = [-30, 14]
-size = 40
+at = [14, 52]
+size = 20
 
-[[form.small.shape]]
+[[form.small.shape]]                  # the lit part
 like = "lamp"
-at = [-30, 14]
-size = 26
+at = [14, 52]
+size = 12
 
-[[form.small.shape]]
+[[form.small.shape]]                  # face
 kind = "rect"
-shadow = false
-radius = 32
+radius = 40.6
 color = "$skin"
-at = [0, -78]
-size = [66, 72]
-
-[[form.small.shape]]
-kind = "rect"
+at = [0, -40]
+size = [81.2, 92.8]
 shadow = false
-radius = 16
-color = "maroon"
-at = [0, -104]
-size = [80, 34]
+
+[[form.small.shape]]                  # hair
+like = "cut"
+d = "M 86 86 Q 82 38 120 38 Q 158 38 154 86 Q 149 89 144 86 L 144 63 L 96 67 L 96 86 Q 91 89 86 86 Z"
+radius = 4.35
+color = "black"
+at = [0, 20.9]
+size = [348, 348]
+shadow = false
+
+[[form.small.shape]]                  # eye
+kind = "disc"
+each = 2
+color = "black"
+at = ["= 0 + 1.45 * (-12 + i * 24)", -31.3]
+size = 13.05
+shadow = false
+
+[[form.small.shape]]                  # lids
+like = "cut"
+d = "M 102.5 84 H 113.5 V 79 H 102.5 Z M 126.5 84 H 137.5 V 79 H 126.5 Z"
+color = "$skin"
+at = [0, 20.9]
+size = [348, 348]
+shadow = false
+
+[[form.small.shape]]                  # brows
+like = "cut"
+d = "M 101 77 L 115 76 L 115 73 L 101 74 Z M 125 73 L 139 70 L 139 67 L 125 70 Z"
+color = "black"
+at = [0, 20.9]
+size = [348, 348]
+shadow = false
+
+[[form.small.shape]]                  # mouth
+like = "cut"
+d = "M 110 99 H 126 Q 130 99 132 95 L 134 96 Q 132 102 126 102 H 110 Z"
+color = "black"
+at = [0, 20.9]
+size = [348, 348]
+shadow = false
 
 [form.mark]
 height = 240
 under = 32
 
-[[form.mark.shape]]
-kind = "rect"
+[[form.mark.shape]]                  # the hoodie
+kind = "path"
 shadow = false
-radius = 40
+box = [200, 112]
+d = "M 0 8 L 200 0 L 196 112 H 4 Z"
+radius = 16
 color = "$hoodie"
-at = [0, 52]
-size = [180, 130]
+at = [0, 66]
+size = [200, 112]
 
-[[form.mark.shape]]
+[[form.mark.shape]]                  # the lit part's plate
 kind = "disc"
 shadow = false
 color = "hood"
-at = [-40, 52]
-size = 64
+at = [14, 52]
+size = 20
 
-[[form.mark.shape]]
+[[form.mark.shape]]                  # the lit part
 like = "lamp"
-at = [-40, 52]
-size = 46
+at = [14, 52]
+size = 12
 
-[[form.mark.shape]]
+[[form.mark.shape]]                  # face
 kind = "rect"
-shadow = false
-radius = 40
+radius = 40.6
 color = "$skin"
-at = [0, -56]
-size = [86, 92]
-
-[[form.mark.shape]]
-kind = "rect"
+at = [0, -40]
+size = [81.2, 92.8]
 shadow = false
-radius = 18
-color = "maroon"
-at = [0, -92]
-size = [102, 38]
+
+[[form.mark.shape]]                  # hair
+like = "cut"
+d = "M 86 86 Q 82 38 120 38 Q 158 38 154 86 Q 149 89 144 86 L 144 63 L 96 67 L 96 86 Q 91 89 86 86 Z"
+radius = 4.35
+color = "black"
+at = [0, 20.9]
+size = [348, 348]
+shadow = false

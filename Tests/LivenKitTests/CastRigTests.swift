@@ -167,7 +167,8 @@ final class CastRigTests: XCTestCase {
     static let bird = ["body", "head", "eyes", "mouth", "tail", "wing", "wing-far", "leg-near", "shin-near", "leg-far", "shin-far"]
 
     /// A bird's poses beyond `alert`: `perch`, standing with its wings folded, which is its `rest`, and `flight`,
-    /// wings spread, legs tucked and the body laid along its line of travel.
+    /// wings spread, legs tucked and the body laid along its line of travel. The hummingbird is the one bird the other
+    /// way round: it rests in `flight`, the hover it is drawn in, and `perch` folds its wings and sets it on its feet.
     static let flight = ["perch", "flight"]
 
     /// A bird's gestures of flight: `fly`, one wingbeat played in `flight`; `take-off`, a crouch and a push at the turn

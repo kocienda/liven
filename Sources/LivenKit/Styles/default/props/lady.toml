@@ -1,12 +1,12 @@
-about = "a standing woman in the Default manner: a bob, the shared deadpan face, a dress, short sleeves, one hand on her hip"
+about = "a standing woman in the Default manner: a dark bob, the shared deadpan face, a teal dress with a V neckline, a waist and a necklace, short sleeves, one hand on her hip"
 category = "people"
 label = "lady"
 height = 240
 lines = "scale"
 
 # The lady in Default: the head every Default person shares with a bob that falls past the
-# face's sides, parted from it by the gap, a dress in the member's one signal color cut as one piece from the
-# shoulder to an A-line hem, short sleeves over bare arms, graphite stockings and shoes,
+# face's sides, parted from it by the gap, a dress in the member's teal with a V neckline and a paper necklace in it, its bodice parted from the
+# skirt at the waist by a cut of the gap, an A-line hem, short sleeves over bare arms, graphite stockings and shoes touching them,
 # standing with one hand on her hip. Her face, neck, arms and hands take the `skin` param.
 #
 # Every number is in the prop's own 240 × 240 box centered on the origin, the joints the neighbor's: the
@@ -18,7 +18,7 @@ lines = "scale"
 # bent; the hand on the hip stays there and the other arm swings.
 
 [params]
-dress = "green"
+dress = "teal"
 skin = "skin"             # the face, neck and bare arms: `skin`, `skin-gray` or `skin-yellow`
 
 [template.cut]
@@ -139,7 +139,7 @@ forearm-right = { at = 0.5, dur = 0.5, tilt = -14 }
 id = "shin-left-piece"
 in = "shin-left"
 like = "cut"
-d = "M 96.5 192 A 8.5 8.5 0 0 1 113.5 192 L 113 225 H 97 Z"
+d = "M 96.5 192 A 8.5 8.5 0 0 1 113.5 192 L 113 229 H 97 Z"
 radius = 6
 color = "graphite"
 
@@ -162,7 +162,7 @@ color = "graphite"
 id = "shin-right-piece"
 in = "shin-right"
 like = "cut"
-d = "M 126.5 192 A 8.5 8.5 0 0 1 143.5 192 L 143 225 H 127 Z"
+d = "M 126.5 192 A 8.5 8.5 0 0 1 143.5 192 L 143 229 H 127 Z"
 radius = 6
 color = "graphite"
 
@@ -229,14 +229,26 @@ d = "M 152 112 H 168 L 168 152 H 152 Z"
 radius = 6
 color = "$skin"
 
-# ---- the dress, one piece from the shoulder to an A-line hem
+# ---- the chest in the V; the dress, its V neckline, its waist a cut of the gap, an A-line hem; the necklace
+
+[[shape]]                  # the chest, bare, in the dress's V
+id = "chest"
+like = "cut"
+d = "M 108 84 H 132 L 121 104 H 119 Z"
+color = "$skin"
 
 [[shape]]
 id = "body"
 like = "cut"
-d = "M 78 104 C 78 94 86 88 96 87 L 106 86 C 110 93 130 93 134 86 L 144 87 C 154 88 162 94 162 104 L 156 140 L 170 206 H 70 L 84 140 Z"
+d = "M 78 104 C 78 94 86 88 96 87 L 107 86 L 120 108 L 133 86 L 144 87 C 154 88 162 94 162 104 L 156.7 136 H 83.3 Z M 84 140.5 H 156 L 170 206 H 70 Z"
 radius = 6
 color = "$dress"
+
+[[shape]]                  # the necklace, paper, a fine loop in the V with a round pendant
+id = "necklace"
+like = "cut"
+d = "M 111 87 Q 120 101 129 87 L 131 87 Q 120 104 109 87 Z M 116.5 100 a 3.5 3.5 0 1 0 7 0 a 3.5 3.5 0 1 0 -7 0 Z"
+color = "paper"
 
 [[shape]]
 id = "sleeve-left"
@@ -310,50 +322,97 @@ in = "head"
 d = "M 110 63 H 126 Q 130 63 132 59 L 134 60 Q 132 66 126 66 H 110 Z"
 color = "graphite"
 
-# ---- the smaller forms: the head, the dress in its color and the legs, parted by 12; the mark the head over the dress
+# ---- the smaller forms: a bust, the hair over the face over the dress in its color, parted from it by the gap,
+# 12 under the chin in the small form and 20 in the mark, which keeps the hair and the face and sheds the features
 
 [form.small]
 height = 240
 under = 80
 
-[[form.small.shape]]
-kind = "rect"
+[[form.small.shape]]                  # the dress
+kind = "path"
 shadow = false
-radius = 14
-color = "graphite"
-at = [0, 100]
-size = [60, 40]
-
-[[form.small.shape]]
-kind = "rect"
-shadow = false
-radius = 24
+box = [240, 240]
+d = "M 20 240 V 180 C 20 148 44 130 76 130 H 164 C 196 130 220 148 220 180 V 240 Z"
 color = "$dress"
-at = [0, 22]
-size = [124, 92]
+at = [0, 0]
+size = [240, 240]
 
-[[form.small.shape]]
-kind = "disc"
-shadow = false
+[[form.small.shape]]                  # face
+like = "cut"
+d = "M 92 39 C 96 33 102 29 110 26 C 124 21 140 25 148 37 L 148 54 C 148 66 140 74 128 74 H 112 C 100 74 92 66 92 54 Z"
 color = "$skin"
-at = [0, -74]
-size = 76
+at = [0, 65.13]
+size = [348, 348]
+shadow = false
+
+[[form.small.shape]]                  # hair
+like = "cut"
+d = "M 83 62 C 79 22 92 -5 120 -5 C 148 -5 161 22 157 62 L 151 62 L 152 32 C 140 19 124 15 110 20 C 100 23 93 27 89 33 L 89 62 Z"
+radius = 4.35
+color = "graphite"
+at = [0, 65.13]
+size = [348, 348]
+shadow = false
+
+[[form.small.shape]]                  # eye
+kind = "disc"
+each = 2
+color = "graphite"
+at = ["= 0 + 1.45 * (-11 + i * 22)", -37.83]
+size = 13.05
+shadow = false
+
+[[form.small.shape]]                  # lids
+like = "cut"
+d = "M 103.5 49 H 114.5 V 44 H 103.5 Z M 125.5 49 H 136.5 V 44 H 125.5 Z"
+color = "$skin"
+at = [0, 65.13]
+size = [348, 348]
+shadow = false
+
+[[form.small.shape]]                  # brows
+like = "cut"
+d = "M 102 42 L 115 41 L 115 38 L 102 39 Z M 125 38 L 138 35 L 138 32 L 125 35 Z"
+color = "graphite"
+at = [0, 65.13]
+size = [348, 348]
+shadow = false
+
+[[form.small.shape]]                  # mouth
+like = "cut"
+d = "M 110 63 H 126 Q 130 63 132 59 L 134 60 Q 132 66 126 66 H 110 Z"
+color = "graphite"
+at = [0, 65.13]
+size = [348, 348]
+shadow = false
 
 [form.mark]
 height = 240
 under = 32
 
-[[form.mark.shape]]
-kind = "rect"
+[[form.mark.shape]]                  # the dress
+kind = "path"
 shadow = false
-radius = 40
+box = [240, 240]
+d = "M 20 240 V 188 C 20 156 44 138 76 138 H 164 C 196 138 220 156 220 188 V 240 Z"
 color = "$dress"
-at = [0, 60]
-size = [150, 108]
+at = [0, 0]
+size = [240, 240]
 
-[[form.mark.shape]]
-kind = "disc"
-shadow = false
+[[form.mark.shape]]                  # face
+like = "cut"
+d = "M 92 39 C 96 33 102 29 110 26 C 124 21 140 25 148 37 L 148 54 C 148 66 140 74 128 74 H 112 C 100 74 92 66 92 54 Z"
 color = "$skin"
-at = [0, -60]
-size = 96
+at = [0, 65.13]
+size = [348, 348]
+shadow = false
+
+[[form.mark.shape]]                  # hair
+like = "cut"
+d = "M 83 62 C 79 22 92 -5 120 -5 C 148 -5 161 22 157 62 L 151 62 L 152 32 C 140 19 124 15 110 20 C 100 23 93 27 89 33 L 89 62 Z"
+radius = 4.35
+color = "graphite"
+at = [0, 65.13]
+size = [348, 348]
+shadow = false

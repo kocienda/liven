@@ -229,78 +229,163 @@ like = "part"
 d = "M 54 172 H 182 C 186 172 188 175 187 179 C 186 184 182 186 177 186 H 59 C 54 186 50 184 49 179 C 48 175 50 172 54 172 Z"
 color = "brass"
 
-# ---- the smaller forms: the legs, the head with its lamp, the shell and the rim; the mark the head and the shell
+# ---- the smaller forms: its own silhouette cut down, the pieces the full form draws less the fussiest; the mark
+# fewer again, keeping the feature that names it and its lit part. No shadow and no halo.
 
 [form.small]
 height = 240
 under = 80
 
-[[form.small.shape]]
-kind = "rect"
-shadow = false
-radius = 12
-color = "plate"
-at = [-34, 76]
-size = [26, 40]
-
-[[form.small.shape]]
-kind = "rect"
-shadow = false
-radius = 12
-color = "plate"
-at = [36, 76]
-size = [26, 40]
-
-[[form.small.shape]]
-kind = "disc"
-shadow = false
-color = "plate"
-at = [86, 44]
-size = 40
-
-[[form.small.shape]]
-kind = "rect"
-shadow = false
-radius = 60
-color = "blue"
-at = [-2, 26]
-size = [132, 96]
-
-[[form.small.shape]]
-kind = "rect"
-shadow = false
-radius = 10
-color = "brass"
-at = [-2, 64]
-size = [148, 20]
-
-[[form.small.shape]]
-kind = "disc"
-shadow = false
+[[form.small.shape]]                  # leg-back-far-piece
+id = "leg-back-far-piece"
+like = "part"
+d = "M 92 180 H 108 L 110 206 C 116 206 120 210 120 214 H 94 C 92 214 90 212 90 210 Z"
+radius = 2
 color = "black"
-at = [92, 40]
-size = 16
+shadow = false
 
-[[form.small.shape]]
+[[form.small.shape]]                  # leg-front-far-piece
+id = "leg-front-far-piece"
+like = "part"
+d = "M 134 180 H 150 L 152 206 C 158 206 162 210 162 214 H 136 C 134 214 132 212 132 210 Z"
+radius = 2
+color = "black"
+shadow = false
+
+[[form.small.shape]]                  # tail-piece
+id = "tail-piece"
+like = "part"
+d = "M 64 176 L 40 186 C 37 188 39 191 43 190 L 66 184 Z"
+color = "plate"
+shadow = false
+
+[[form.small.shape]]                  # head-piece
+id = "head-piece"
+like = "part"
+d = "M 166 166 C 176 160 190 154 202 150 C 214 146 228 152 228 164 C 228 176 218 182 204 182 C 192 182 178 184 166 184 Z"
+color = "plate"
+shadow = false
+
+[[form.small.shape]]                  # eye
+id = "eye"
+kind = "disc"
+color = "black"
+at = [94, 40]
+size = 11
+shadow = false
+
+[[form.small.shape]]                  # eye-lamp
+id = "eye-lamp"
 like = "lamp"
-at = [92, 40]
-size = 9
+at = [94, 40]
+size = 6
+shadow = false
+
+[[form.small.shape]]                  # leg-back-near-piece
+id = "leg-back-near-piece"
+like = "part"
+d = "M 74 180 H 90 L 92 206 C 98 206 102 210 102 214 H 76 C 74 214 72 212 72 210 Z"
+radius = 2
+color = "plate"
+shadow = false
+
+[[form.small.shape]]                  # leg-front-near-piece
+id = "leg-front-near-piece"
+like = "part"
+d = "M 150 180 H 166 L 168 206 C 174 206 178 210 178 214 H 152 C 150 214 148 212 148 210 Z"
+radius = 2
+color = "plate"
+shadow = false
+
+[[form.small.shape]]                  # shell
+id = "shell"
+like = "part"
+d = "M 56 172 C 58 144 82 122 118 122 C 154 122 178 144 180 172 Z"
+color = "blue"
+shadow = false
+
+[[form.small.shape]]                  # seam-back
+id = "seam-back"
+like = "part"
+d = "M 88 176 C 86 154 92 136 104 118 L 109 118 C 97 136 91 154 93 176 Z"
+color = "navy"
+clip = "shell"
+shadow = false
+
+[[form.small.shape]]                  # seam-front
+id = "seam-front"
+like = "part"
+d = "M 143 176 C 145 154 139 136 127 118 L 132 118 C 144 136 150 154 148 176 Z"
+color = "navy"
+clip = "shell"
+shadow = false
+
+[[form.small.shape]]                  # rim
+id = "rim"
+like = "part"
+d = "M 54 172 H 182 C 186 172 188 175 187 179 C 186 184 182 186 177 186 H 59 C 54 186 50 184 49 179 C 48 175 50 172 54 172 Z"
+color = "brass"
+shadow = false
 
 [form.mark]
 height = 240
 under = 32
 
-[[form.mark.shape]]
-kind = "disc"
-shadow = false
+[[form.mark.shape]]                  # tail-piece
+id = "tail-piece"
+like = "part"
+d = "M 64 176 L 40 186 C 37 188 39 191 43 190 L 66 184 Z"
 color = "plate"
-at = [84, 46]
-size = 52
-
-[[form.mark.shape]]
-kind = "rect"
 shadow = false
-radius = 70
+
+[[form.mark.shape]]                  # head-piece
+id = "head-piece"
+like = "part"
+d = "M 166 166 C 176 160 190 154 202 150 C 214 146 228 152 228 164 C 228 176 218 182 204 182 C 192 182 178 184 166 184 Z"
+color = "plate"
+shadow = false
+
+[[form.mark.shape]]                  # eye
+id = "eye"
+kind = "disc"
+color = "black"
+at = [94, 40]
+size = 11
+shadow = false
+
+[[form.mark.shape]]                  # eye-lamp
+id = "eye-lamp"
+like = "lamp"
+at = [94, 40]
+size = 6
+shadow = false
+
+[[form.mark.shape]]                  # leg-back-near-piece
+id = "leg-back-near-piece"
+like = "part"
+d = "M 74 180 H 90 L 92 206 C 98 206 102 210 102 214 H 76 C 74 214 72 212 72 210 Z"
+radius = 2
+color = "plate"
+shadow = false
+
+[[form.mark.shape]]                  # leg-front-near-piece
+id = "leg-front-near-piece"
+like = "part"
+d = "M 150 180 H 166 L 168 206 C 174 206 178 210 178 214 H 152 C 150 214 148 212 148 210 Z"
+radius = 2
+color = "plate"
+shadow = false
+
+[[form.mark.shape]]                  # shell
+id = "shell"
+like = "part"
+d = "M 56 172 C 58 144 82 122 118 122 C 154 122 178 144 180 172 Z"
 color = "blue"
-at = [-4, 30]
-size = [160, 120]
+shadow = false
+
+[[form.mark.shape]]                  # rim
+id = "rim"
+like = "part"
+d = "M 54 172 H 182 C 186 172 188 175 187 179 C 186 184 182 186 177 186 H 59 C 54 186 50 184 49 179 C 48 175 50 172 54 172 Z"
+color = "brass"
+shadow = false

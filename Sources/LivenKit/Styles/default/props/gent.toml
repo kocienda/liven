@@ -1,12 +1,12 @@
-about = "a standing man in the Default manner: short hair and a short beard, the shared deadpan face, a collared shirt with its sleeves rolled, trousers, arms hung easy"
+about = "a standing man in the Default manner: short hair and a short beard, the shared deadpan face, a cream collared shirt with a pocket and its sleeves rolled, a belt and buckle, brown trousers, arms hung easy"
 category = "people"
 label = "gent"
 height = 240
 lines = "scale"
 
 # The gent in Default, the lady's pair: the head every Default person shares with short hair cut close and a
-# short beard along the jaw, a collared shirt in the member's one signal color, open at the neck, its collar's two
-# points parted from it by the gap and its sleeves rolled to the elbow, bare forearms, graphite trousers and
+# short beard along the jaw, a collared shirt in the member's paper, open at the neck, its collar's two
+# points touching it over the open neck, a pocket cut on its chest by the gap, its sleeves rolled to the elbow, the roll a cuff standing proud of the sleeve, bare forearms, a graphite belt and paper buckle, brown trousers and graphite
 # shoes, standing square with the feet apart and the arms hung easy. His face, neck, forearms and hands take the
 # `skin` param.
 #
@@ -20,7 +20,7 @@ lines = "scale"
 # planted, its foot kept level, and comes forward with its knee bent.
 
 [params]
-shirt = "blue-dark"
+shirt = "paper"
 skin = "skin"             # the face, neck, forearms and hands: `skin`, `skin-gray` or `skin-yellow`
 
 [template.cut]
@@ -136,16 +136,16 @@ forearm-left = { at = 0, dur = 0.5, tilt = -14 }
 arm-right = { at = 0, dur = 1.0, tilt = 10, wave = "swing" }
 forearm-right = { at = 0.5, dur = 0.5, tilt = -14 }
 
-# ---- the legs: trousers, and shoes turned out, parted from them by the gap. A thigh runs up under the shirt's
+# ---- the legs: trousers, and shoes turned out, touching them. A thigh runs up under the shirt's
 # hem and ends in a round at the knee; the shin starts in the same round, and the thigh is drawn over it.
 
 [[shape]]
 id = "shin-left-piece"
 in = "shin-left"
 like = "cut"
-d = "M 93 192 A 12 12 0 0 1 117 192 L 116 225 H 94 Z"
+d = "M 93 192 A 12 12 0 0 1 117 192 L 116 229 H 94 Z"
 radius = 6
-color = "graphite"
+color = "amber-dark"
 
 [[shape]]
 id = "trouser-left"
@@ -153,7 +153,7 @@ in = "leg-left"
 like = "cut"
 d = "M 92 150 H 118 L 117 192 A 12 12 0 0 1 93 192 Z"
 radius = 6
-color = "graphite"
+color = "amber-dark"
 
 [[shape]]
 id = "shoe-left"
@@ -166,9 +166,9 @@ color = "graphite"
 id = "shin-right-piece"
 in = "shin-right"
 like = "cut"
-d = "M 123 192 A 12 12 0 0 1 147 192 L 146 225 H 124 Z"
+d = "M 123 192 A 12 12 0 0 1 147 192 L 146 229 H 124 Z"
 radius = 6
-color = "graphite"
+color = "amber-dark"
 
 [[shape]]
 id = "trouser-right"
@@ -176,7 +176,7 @@ in = "leg-right"
 like = "cut"
 d = "M 122 150 H 148 L 147 192 A 12 12 0 0 1 123 192 Z"
 radius = 6
-color = "graphite"
+color = "amber-dark"
 
 [[shape]]
 id = "shoe-right"
@@ -215,13 +215,30 @@ in = "hand-right"
 like = "hand"
 at = [40, 77]
 
-# ---- the shirt, open at the neck, its collar's points, and the sleeves rolled to the elbow, the roll a cuff
-# parted from the sleeve by the gap
+# ---- the belt, graphite, parted from the shirt by the gap, and its buckle; the shirt, open at the neck, a pocket
+# cut on its chest, its collar's points touching it, and the sleeves rolled to the elbow, the roll a cuff wider
+# than the sleeve and touching it
+
+[[shape]]
+id = "belt"
+like = "cut"
+d = "M 84 151 H 156 L 155.5 161 H 84.5 Z"
+radius = 2
+color = "graphite"
+
+[[shape]]
+id = "buckle"
+like = "cut"
+d = "M 113 150 H 127 V 162 H 113 Z M 116.5 153.5 H 123.5 V 158.5 H 116.5 Z"
+rule = "evenodd"
+radius = 2
+color = "paper"
 
 [[shape]]
 id = "body"
 like = "cut"
-d = "M 74 104 C 74 94 82 88 92 87 L 101 107 L 120 110 L 139 107 L 148 87 C 158 88 166 94 166 104 L 158 156 H 82 Z"
+d = "M 74 104 C 74 94 82 88 92 87 L 101 107 L 120 110 L 139 107 L 148 87 C 158 88 166 94 166 104 L 159.2 147 H 80.8 Z M 124 117 H 126.5 V 131.5 H 145.5 V 117 H 148 V 134 H 124 Z"
+rule = "evenodd"
 radius = 4
 color = "$shirt"
 
@@ -232,10 +249,10 @@ d = "M 113 86 H 127 L 121 97 H 119 Z"
 radius = 2
 color = "$skin"
 
-[[shape]]                  # the collar's two points, lying open over the shirt, parted from it by the gap
+[[shape]]                  # the collar's two points, lying open over the shirt and touching it
 id = "collar"
 like = "cut"
-d = "M 107 80 L 118 100 L 106 102 L 98 84 Z M 133 80 L 122 100 L 134 102 L 142 84 Z"
+d = "M 107 80 L 118 100 L 103 107 L 93 85 Z M 133 80 L 122 100 L 137 107 L 147 85 Z"
 radius = 2
 color = "$shirt"
 
@@ -251,7 +268,7 @@ color = "$shirt"
 id = "cuff-left"
 in = "arm-left"
 like = "cut"
-d = "M 69 134 H 91 V 141 H 69 Z"
+d = "M 67 128 H 93 V 139 H 67 Z"
 radius = 3
 color = "$shirt"
 
@@ -267,7 +284,7 @@ color = "$shirt"
 id = "cuff-right"
 in = "arm-right"
 like = "cut"
-d = "M 149 134 H 171 V 141 H 149 Z"
+d = "M 147 128 H 173 V 139 H 147 Z"
 radius = 3
 color = "$shirt"
 
@@ -335,50 +352,115 @@ in = "head"
 d = "M 110 63 H 126 Q 130 63 132 59 L 134 60 Q 132 66 126 66 H 110 Z"
 color = "graphite"
 
-# ---- the smaller forms: the head, the shirt in its color and the legs, parted by 12; the mark the head over the shirt
+# ---- the smaller forms: a bust, the hair over the face over the shirt in its color, parted from it by the gap,
+# 12 under the chin in the small form and 20 in the mark, which keeps the hair and the face and sheds the features
 
 [form.small]
 height = 240
 under = 80
 
-[[form.small.shape]]
-kind = "rect"
+[[form.small.shape]]                  # the shirt
+kind = "path"
 shadow = false
-radius = 14
-color = "graphite"
-at = [0, 100]
-size = [76, 40]
-
-[[form.small.shape]]
-kind = "rect"
-shadow = false
-radius = 24
+box = [240, 240]
+d = "M 20 240 V 180 C 20 148 44 130 76 130 H 164 C 196 130 220 148 220 180 V 240 Z"
 color = "$shirt"
-at = [0, 22]
-size = [116, 92]
+at = [0, 0]
+size = [240, 240]
 
-[[form.small.shape]]
-kind = "disc"
-shadow = false
+[[form.small.shape]]                  # face
+like = "cut"
+d = "M 92 39 C 96 33 102 29 110 26 C 124 21 140 25 148 37 L 148 54 C 148 66 140 74 128 74 H 112 C 100 74 92 66 92 54 Z"
 color = "$skin"
-at = [0, -74]
-size = 76
+at = [0, 65.13]
+size = [348, 348]
+shadow = false
+
+[[form.small.shape]]                  # hair
+like = "cut"
+d = "M 87 46 C 85 20 98 6 120 6 C 142 6 155 20 153 46 L 149 46 L 152 32 C 140 19 124 15 110 20 C 100 23 93 27 88 33 L 91 46 Z"
+radius = 2.9
+color = "graphite"
+at = [0, 65.13]
+size = [348, 348]
+shadow = false
+
+[[form.small.shape]]                  # beard
+like = "cut"
+d = "M 92 52 H 97 C 97 62 102 70 112 71 H 128 C 138 70 143 62 143 52 H 148 V 56 C 148 70 139 80 126 80 H 114 C 101 80 92 70 92 56 Z"
+radius = 2.9
+color = "graphite"
+at = [0, 65.13]
+size = [348, 348]
+shadow = false
+
+[[form.small.shape]]                  # eye
+kind = "disc"
+each = 2
+color = "graphite"
+at = ["= 0 + 1.45 * (-11 + i * 22)", -37.83]
+size = 13.05
+shadow = false
+
+[[form.small.shape]]                  # lids
+like = "cut"
+d = "M 103.5 49 H 114.5 V 44 H 103.5 Z M 125.5 49 H 136.5 V 44 H 125.5 Z"
+color = "$skin"
+at = [0, 65.13]
+size = [348, 348]
+shadow = false
+
+[[form.small.shape]]                  # brows
+like = "cut"
+d = "M 102 42 L 115 41 L 115 38 L 102 39 Z M 125 38 L 138 35 L 138 32 L 125 35 Z"
+color = "graphite"
+at = [0, 65.13]
+size = [348, 348]
+shadow = false
+
+[[form.small.shape]]                  # mouth
+like = "cut"
+d = "M 110 63 H 126 Q 130 63 132 59 L 134 60 Q 132 66 126 66 H 110 Z"
+color = "graphite"
+at = [0, 65.13]
+size = [348, 348]
+shadow = false
 
 [form.mark]
 height = 240
 under = 32
 
-[[form.mark.shape]]
-kind = "rect"
+[[form.mark.shape]]                  # the shirt
+kind = "path"
 shadow = false
-radius = 40
+box = [240, 240]
+d = "M 20 240 V 188 C 20 156 44 138 76 138 H 164 C 196 138 220 156 220 188 V 240 Z"
 color = "$shirt"
-at = [0, 60]
-size = [150, 108]
+at = [0, 0]
+size = [240, 240]
 
-[[form.mark.shape]]
-kind = "disc"
-shadow = false
+[[form.mark.shape]]                  # face
+like = "cut"
+d = "M 92 39 C 96 33 102 29 110 26 C 124 21 140 25 148 37 L 148 54 C 148 66 140 74 128 74 H 112 C 100 74 92 66 92 54 Z"
 color = "$skin"
-at = [0, -60]
-size = 96
+at = [0, 65.13]
+size = [348, 348]
+shadow = false
+
+[[form.mark.shape]]                  # hair
+like = "cut"
+d = "M 87 46 C 85 20 98 6 120 6 C 142 6 155 20 153 46 L 149 46 L 152 32 C 140 19 124 15 110 20 C 100 23 93 27 88 33 L 91 46 Z"
+radius = 2.9
+color = "graphite"
+at = [0, 65.13]
+size = [348, 348]
+shadow = false
+
+[[form.mark.shape]]                  # beard
+like = "cut"
+d = "M 92 52 H 97 C 97 62 102 70 112 71 H 128 C 138 70 143 62 143 52 H 148 V 56 C 148 70 139 80 126 80 H 114 C 101 80 92 70 92 56 Z"
+radius = 2.9
+color = "graphite"
+at = [0, 65.13]
+size = [348, 348]
+shadow = false

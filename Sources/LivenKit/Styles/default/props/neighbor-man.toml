@@ -1,12 +1,12 @@
-about = "a standing man, a neighbor, in the Default manner: hair parted and swept tall, a lidded deadpan face, a sweater, hands on hips, feet apart"
+about = "a standing man, a neighbor, in the Default manner: brown hair parted and swept tall, a lidded deadpan face, a blue V-neck sweater over a shirt collar, brown trousers, hands on hips, feet apart"
 category = "people"
 label = "neighbor-man"
 height = 240
 lines = "scale"
 
 # The neighbor man in Default: the head every Default person shares with its hair in two pieces,
-# a part parted by the gap and a tall sweep, a sweater in the member's one signal color cut wide at the shoulder,
-# graphite trousers and shoes turned out, standing with both hands on the hips and the feet apart. Flat
+# brown, a part parted by the gap and a tall sweep, a sweater in the member's blue cut wide at the shoulder with a V neck and a paper shirt collar in it,
+# brown trousers and graphite shoes turned out, standing with both hands on the hips and the feet apart. Flat
 # pieces parted by the gap; the face, neck and hands take the `skin` param.
 #
 # Every number is in the prop's own 240 × 240 box centered on the origin. A part stands at its joint: the
@@ -131,7 +131,7 @@ leg-right = { at = 0.5, dur = 1.0, tilt = 18, wave = "swing" }
 foot-right = { at = 0.5, dur = 1.0, tilt = -18, wave = "swing" }
 shin-right = { at = 0.75, dur = 0.5, tilt = 38 }
 
-# ---- the legs: trousers narrowing to the ankle, and shoes turned out, parted from them by the gap. A thigh runs
+# ---- the legs: trousers narrowing to the ankle, and shoes turned out, touching them. A thigh runs
 # up under the sweater's hem and ends in a round at the knee; the shin starts in the same round, and the thigh is
 # drawn over it.
 
@@ -139,9 +139,9 @@ shin-right = { at = 0.75, dur = 0.5, tilt = 38 }
 id = "shin-left-piece"
 in = "shin-left"
 like = "cut"
-d = "M 93 192 A 12 12 0 0 1 117 192 L 116 225 H 94 Z"
+d = "M 93 192 A 12 12 0 0 1 117 192 L 116 229 H 94 Z"
 radius = 6
-color = "graphite"
+color = "amber-dark"
 
 [[shape]]
 id = "trouser-left"
@@ -149,7 +149,7 @@ in = "leg-left"
 like = "cut"
 d = "M 92 148 H 118 L 117 192 A 12 12 0 0 1 93 192 Z"
 radius = 6
-color = "graphite"
+color = "amber-dark"
 
 [[shape]]
 id = "shoe-left"
@@ -162,9 +162,9 @@ color = "graphite"
 id = "shin-right-piece"
 in = "shin-right"
 like = "cut"
-d = "M 123 192 A 12 12 0 0 1 147 192 L 146 225 H 124 Z"
+d = "M 123 192 A 12 12 0 0 1 147 192 L 146 229 H 124 Z"
 radius = 6
-color = "graphite"
+color = "amber-dark"
 
 [[shape]]
 id = "trouser-right"
@@ -172,7 +172,7 @@ in = "leg-right"
 like = "cut"
 d = "M 122 148 H 148 L 147 192 A 12 12 0 0 1 123 192 Z"
 radius = 6
-color = "graphite"
+color = "amber-dark"
 
 [[shape]]
 id = "shoe-right"
@@ -211,14 +211,21 @@ in = "hand-right"
 like = "hand"
 at = [40, 76]
 
-# ---- the sweater, cut wide at the shoulder with a crew neck, and the sleeves growing out of it
+# ---- the sweater, cut wide at the shoulder with a V neck, the shirt's collar in the V, and the sleeves growing out of it
 
 [[shape]]
 id = "body"
 like = "cut"
-d = "M 74 104 C 74 94 82 88 94 87 L 106 86 C 110 93 130 93 134 86 L 146 87 C 158 88 166 94 166 104 L 154 156 H 86 Z"
+d = "M 74 104 C 74 94 82 88 94 87 L 106 86 L 120 110 L 134 86 L 146 87 C 158 88 166 94 166 104 L 154 156 H 86 Z"
 radius = 4
 color = "$sweater"
+
+[[shape]]                  # the shirt's collar, paper, in the V, two points parted from the sweater by the gap
+id = "collar"
+like = "cut"
+d = "M 110 86 H 130 L 121 103 H 119 Z"
+radius = 1.5
+color = "paper"
 
 [[shape]]
 id = "sleeve-left"
@@ -258,14 +265,14 @@ id = "hair"
 like = "cut"
 in = "head"
 d = "M 88 33 C 86 16 94 4 106 0 L 107 21 C 99 24 93 28 88 33 Z"
-color = "graphite"
+color = "amber-dark"
 
 [[shape]]                  # the sweep, right of the part, rising high
 id = "hair-sweep"
 like = "cut"
 in = "head"
 d = "M 111 -2 C 134 -12 158 0 152 29 L 152 32 C 140 19 124 15 111 20 Z"
-color = "graphite"
+color = "amber-dark"
 
 [[shape]]
 id = "eye"
@@ -298,50 +305,111 @@ in = "head"
 d = "M 110 63 H 126 Q 130 63 132 59 L 134 60 Q 132 66 126 66 H 110 Z"
 color = "graphite"
 
-# ---- the smaller forms: the head, the body in its color and the legs, parted by 12; the mark the head over the body
+# ---- the smaller forms: a bust, the hair over the face over the sweater in its color, parted from it by the gap,
+# 12 under the chin in the small form and 20 in the mark, which keeps the hair and the face and sheds the features
 
 [form.small]
 height = 240
 under = 80
 
-[[form.small.shape]]
-kind = "rect"
+[[form.small.shape]]                  # the sweater
+kind = "path"
 shadow = false
-radius = 14
-color = "graphite"
-at = [0, 100]
-size = [76, 40]
-
-[[form.small.shape]]
-kind = "rect"
-shadow = false
-radius = 24
+box = [240, 240]
+d = "M 20 240 V 180 C 20 148 44 130 76 130 H 164 C 196 130 220 148 220 180 V 240 Z"
 color = "$sweater"
-at = [0, 22]
-size = [116, 92]
+at = [0, 0]
+size = [240, 240]
 
-[[form.small.shape]]
-kind = "disc"
-shadow = false
+[[form.small.shape]]                  # face
+like = "cut"
+d = "M 92 39 C 96 33 102 29 110 26 C 124 21 140 25 148 37 L 148 54 C 148 66 140 74 128 74 H 112 C 100 74 92 66 92 54 Z"
 color = "$skin"
-at = [0, -74]
-size = 76
+at = [0, 65.13]
+size = [348, 348]
+shadow = false
+
+[[form.small.shape]]                  # hair
+like = "cut"
+d = "M 88 33 C 86 16 94 4 106 0 L 107 21 C 99 24 93 28 88 33 Z"
+color = "amber-dark"
+at = [0, 65.13]
+size = [348, 348]
+shadow = false
+
+[[form.small.shape]]                  # hair-sweep
+like = "cut"
+d = "M 111 -2 C 134 -12 158 0 152 29 L 152 32 C 140 19 124 15 111 20 Z"
+color = "amber-dark"
+at = [0, 65.13]
+size = [348, 348]
+shadow = false
+
+[[form.small.shape]]                  # eye
+kind = "disc"
+each = 2
+color = "graphite"
+at = ["= 0 + 1.45 * (-11 + i * 22)", -37.83]
+size = 13.05
+shadow = false
+
+[[form.small.shape]]                  # lids
+like = "cut"
+d = "M 103.5 49 H 114.5 V 44 H 103.5 Z M 125.5 49 H 136.5 V 44 H 125.5 Z"
+color = "$skin"
+at = [0, 65.13]
+size = [348, 348]
+shadow = false
+
+[[form.small.shape]]                  # brows
+like = "cut"
+d = "M 102 42 L 115 41 L 115 38 L 102 39 Z M 125 38 L 138 35 L 138 32 L 125 35 Z"
+color = "graphite"
+at = [0, 65.13]
+size = [348, 348]
+shadow = false
+
+[[form.small.shape]]                  # mouth
+like = "cut"
+d = "M 110 63 H 126 Q 130 63 132 59 L 134 60 Q 132 66 126 66 H 110 Z"
+color = "graphite"
+at = [0, 65.13]
+size = [348, 348]
+shadow = false
 
 [form.mark]
 height = 240
 under = 32
 
-[[form.mark.shape]]
-kind = "rect"
+[[form.mark.shape]]                  # the sweater
+kind = "path"
 shadow = false
-radius = 40
+box = [240, 240]
+d = "M 20 240 V 188 C 20 156 44 138 76 138 H 164 C 196 138 220 156 220 188 V 240 Z"
 color = "$sweater"
-at = [0, 60]
-size = [150, 108]
+at = [0, 0]
+size = [240, 240]
 
-[[form.mark.shape]]
-kind = "disc"
-shadow = false
+[[form.mark.shape]]                  # face
+like = "cut"
+d = "M 92 39 C 96 33 102 29 110 26 C 124 21 140 25 148 37 L 148 54 C 148 66 140 74 128 74 H 112 C 100 74 92 66 92 54 Z"
 color = "$skin"
-at = [0, -60]
-size = 96
+at = [0, 65.13]
+size = [348, 348]
+shadow = false
+
+[[form.mark.shape]]                  # hair
+like = "cut"
+d = "M 88 33 C 86 16 94 4 106 0 L 107 21 C 99 24 93 28 88 33 Z"
+color = "amber-dark"
+at = [0, 65.13]
+size = [348, 348]
+shadow = false
+
+[[form.mark.shape]]                  # hair-sweep
+like = "cut"
+d = "M 111 -2 C 134 -12 158 0 152 29 L 152 32 C 140 19 124 15 111 20 Z"
+color = "amber-dark"
+at = [0, 65.13]
+size = [348, 348]
+shadow = false

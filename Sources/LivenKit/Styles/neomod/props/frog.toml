@@ -204,64 +204,150 @@ d = "M 114 188 C 122 190 124 198 118 202 L 92 206 H 124 C 130 206 134 210 132 21
 radius = 2
 color = "green"
 
-# ---- the smaller forms: the body with its eye bulge and the folded leg, and the eye; the mark the same, fuller
+# ---- the smaller forms: its own silhouette cut down, the pieces the full form draws less the fussiest; the mark
+# fewer again, keeping the feature that names it and its lit part. No shadow and no halo.
 
 [form.small]
 height = 240
 under = 80
 
-[[form.small.shape]]
-kind = "rect"
-shadow = false
-radius = 40
-tilt = -14
-color = "green"
-at = [10, 56]
-size = [150, 76]
-
-[[form.small.shape]]
-kind = "disc"
-shadow = false
-color = "green"
-at = [48, 4]
-size = 44
-
-[[form.small.shape]]
-kind = "rect"
-shadow = false
-radius = 10
-color = "green"
-at = [-20, 88]
-size = [96, 20]
-
-[[form.small.shape]]
-kind = "disc"
-shadow = false
+[[form.small.shape]]                  # shin-far-piece
+id = "shin-far-piece"
+like = "part"
+d = "M 124 188 C 132 190 134 198 128 202 L 102 206 H 134 C 140 206 144 210 142 214 H 88 C 82 214 82 204 90 202 Z"
+radius = 2
 color = "black"
-at = [52, 2]
-size = 16
+shadow = false
 
-[[form.small.shape]]
+[[form.small.shape]]                  # leg-far-piece
+id = "leg-far-piece"
+like = "part"
+d = "M 80 182 C 86 172 110 174 128 184 C 136 188 136 198 128 200 C 110 202 88 198 80 192 Z"
+color = "black"
+shadow = false
+
+[[form.small.shape]]                  # leg-front-far-piece
+id = "leg-front-far-piece"
+like = "part"
+d = "M 148 174 C 154 170 162 174 162 180 L 166 206 H 172 C 176 206 178 210 178 214 H 156 L 152 182 Z"
+radius = 2
+color = "black"
+shadow = false
+
+[[form.small.shape]]                  # body-piece
+id = "body-piece"
+like = "part"
+d = "M 76 176 C 74 160 88 152 108 146 C 130 140 146 128 168 116 C 180 110 188 120 186 130 C 194 136 200 150 196 164 C 192 180 176 192 156 196 C 134 200 112 194 96 188 C 84 184 76 182 76 176 Z"
+color = "green"
+shadow = false
+
+[[form.small.shape]]                  # belly
+id = "belly"
+like = "part"
+d = "M 112 202 C 140 196 172 188 196 166 L 204 206 H 104 Z"
+color = "cream"
+clip = "body-piece"
+shadow = false
+
+[[form.small.shape]]                  # mouth
+id = "mouth"
+like = "part"
+d = "M 166 162 C 178 160 188 156 195 150 L 197 154 C 189 161 179 165 166 166 Z"
+radius = 1
+color = "black"
+shadow = false
+
+[[form.small.shape]]                  # eye
+id = "eye"
+kind = "disc"
+color = "black"
+at = [48, 4]
+size = 13
+shadow = false
+
+[[form.small.shape]]                  # eye-lamp
+id = "eye-lamp"
 like = "lamp"
-at = [52, 2]
-size = 9
+at = [48, 4]
+size = 7
+shadow = false
+
+[[form.small.shape]]                  # leg-front-near-piece
+id = "leg-front-near-piece"
+like = "part"
+d = "M 158 174 C 164 170 172 174 172 180 L 176 206 H 182 C 186 206 188 210 188 214 H 166 L 162 182 Z"
+radius = 2
+color = "green"
+shadow = false
+
+[[form.small.shape]]                  # leg-near-piece
+id = "leg-near-piece"
+like = "part"
+d = "M 70 182 C 76 172 100 174 118 184 C 126 188 126 198 118 200 C 100 202 78 198 70 192 Z"
+color = "green"
+shadow = false
+
+[[form.small.shape]]                  # shin-near-piece
+id = "shin-near-piece"
+like = "part"
+d = "M 114 188 C 122 190 124 198 118 202 L 92 206 H 124 C 130 206 134 210 132 214 H 78 C 72 214 72 204 80 202 Z"
+radius = 2
+color = "green"
+shadow = false
 
 [form.mark]
 height = 240
 under = 32
 
-[[form.mark.shape]]
-kind = "rect"
-shadow = false
-radius = 48
-tilt = -14
+[[form.mark.shape]]                  # body-piece
+id = "body-piece"
+like = "part"
+d = "M 76 176 C 74 160 88 152 108 146 C 130 140 146 128 168 116 C 180 110 188 120 186 130 C 194 136 200 150 196 164 C 192 180 176 192 156 196 C 134 200 112 194 96 188 C 84 184 76 182 76 176 Z"
 color = "green"
-at = [10, 52]
-size = [170, 92]
+shadow = false
 
-[[form.mark.shape]]
-kind = "disc"
+[[form.mark.shape]]                  # belly
+id = "belly"
+like = "part"
+d = "M 112 202 C 140 196 172 188 196 166 L 204 206 H 104 Z"
+color = "cream"
+clip = "body-piece"
 shadow = false
-color = "green"
+
+[[form.mark.shape]]                  # eye
+id = "eye"
+kind = "disc"
+color = "black"
 at = [48, 4]
-size = 56
+size = 13
+shadow = false
+
+[[form.mark.shape]]                  # eye-lamp
+id = "eye-lamp"
+like = "lamp"
+at = [48, 4]
+size = 7
+shadow = false
+
+[[form.mark.shape]]                  # leg-front-near-piece
+id = "leg-front-near-piece"
+like = "part"
+d = "M 158 174 C 164 170 172 174 172 180 L 176 206 H 182 C 186 206 188 210 188 214 H 166 L 162 182 Z"
+radius = 2
+color = "green"
+shadow = false
+
+[[form.mark.shape]]                  # leg-near-piece
+id = "leg-near-piece"
+like = "part"
+d = "M 70 182 C 76 172 100 174 118 184 C 126 188 126 198 118 200 C 100 202 78 198 70 192 Z"
+color = "green"
+shadow = false
+
+[[form.mark.shape]]                  # shin-near-piece
+id = "shin-near-piece"
+like = "part"
+d = "M 114 188 C 122 190 124 198 118 202 L 92 206 H 124 C 130 206 134 210 132 214 H 78 C 72 214 72 204 80 202 Z"
+radius = 2
+color = "green"
+shadow = false

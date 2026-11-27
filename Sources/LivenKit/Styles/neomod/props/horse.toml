@@ -1,17 +1,18 @@
-about = "a horse in the Neomod manner: standing in profile on four long legs, a maroon body, a black mane and tail, a cream blaze, a lit amber eye; it walks and gallops"
+about = "a horse in the Neomod manner: standing in profile on four long legs under a long neck, a bakelite body, a full black mane and tail, black hooves, a cream blaze, a lit amber eye; it walks and gallops"
 category = "animals"
 label = "horse"
 height = 240
 lines = "scale"
 
 # The horse in Neomod: cut in enamel on the Default horse's lines, in profile facing right, standing square on four
-# long legs. A maroon barrel of a body, its neck rising from the withers to a long head carried forward and down, two
-# small ears at the poll; a black mane along the top of the neck and a black tail hanging from the rump. The far legs
-# and the far ear are black, behind the maroon near ones. A cream blaze is painted down the face. Its lit part is its
-# eye: an amber lamp in a black bezel. Every part casts the one hard shadow straight down.
+# long legs, longer than the dog's. A bakelite barrel of a body, its long neck rising steeply from the withers to a
+# long head carried forward and down, two small ears at the poll; a full black mane along the top of the neck and a
+# full black tail hanging from the rump to the hocks. The far legs and the far ear are black, behind the bakelite
+# near ones, and the near hooves are black. A cream blaze is painted down the face. Its lit part is its eye: an
+# amber lamp in a black bezel. Every part casts the one hard shadow straight down.
 #
 # Every number is in the prop's own 240 × 240 box centered on the origin. `body` holds every other part. Each leg
-# turns at its top inside the body and bends at the knee, 48 below it, the hoof on the shin; the legs are drawn
+# turns at its top inside the body and bends at the knee, 56 below it, the hoof on the shin; the legs are drawn
 # behind the body. `head` is the neck and the head together, turning at the withers, so a nod moves the whole neck;
 # the ears turn on the head, the tail at the rump.
 #
@@ -20,7 +21,7 @@ lines = "scale"
 # shin turns against the leg so the hoof stays upright, folding back as the leg comes through. `walk` is the
 # four-beat walk, each hoof down six tenths of the stride; `gallop` strikes the hind legs and then the fore legs in
 # turn, each hoof down three tenths of the stride, then holds all four in the air, gathered under the rising body.
-# A stride carries the horse 48 forward at a walk and 110 at a gallop.
+# A stride carries the horse 56 forward at a walk and 128.3 at a gallop.
 
 [template.part]
 kind = "path"
@@ -44,51 +45,51 @@ color = { stops = [[0, "#f2b33266"], [1, "#f2b33200"]], radial = true }
 joint = [0, 0]
 
 [group.leg-front-far]
-joint = [18, 6]
+joint = [18, -8]
 in = "body"
 
 [group.shin-front-far]     # the knee
-joint = [18, 54]
+joint = [18, 48]
 in = "leg-front-far"
 
 [group.leg-back-far]
-joint = [-24, 6]
+joint = [-24, -8]
 in = "body"
 
 [group.shin-back-far]
-joint = [-24, 54]
+joint = [-24, 48]
 in = "leg-back-far"
 
 [group.leg-front-near]
-joint = [32, 6]
+joint = [32, -8]
 in = "body"
 
 [group.shin-front-near]
-joint = [32, 54]
+joint = [32, 48]
 in = "leg-front-near"
 
 [group.leg-back-near]
-joint = [-38, 6]
+joint = [-38, -8]
 in = "body"
 
 [group.shin-back-near]
-joint = [-38, 54]
+joint = [-38, 48]
 in = "leg-back-near"
 
 [group.tail]
-joint = [-58, -12]
+joint = [-58, -20]
 in = "body"
 
 [group.head]               # the neck and the head, at the withers
-joint = [26, -16]
+joint = [26, -24]
 in = "body"
 
 [group.ears]
-joint = [70, -66]
+joint = [76, -88]
 in = "head"
 
 [group.eyes]
-joint = [84, -54]
+joint = [90, -76]
 in = "head"
 
 # ---- poses and gestures
@@ -106,7 +107,7 @@ head = { at = 0, dur = 0.8, tilt = 8, wave = "swing", count = 2 }
 
 [gesture.walk]             # the four-beat walk: each hoof down six tenths of the stride, sweeping back evenly, the
 span = 1                   # near hind, the near fore, the far hind and the far fore a quarter apart; the head nods twice
-stride = 48
+stride = 56
 head = { at = 0, dur = 1, tilt = 4, wave = "swing", count = 2 }
 tail = { at = 0, dur = 1, tilt = 4, wave = "swing" }
 leg-back-near = [
@@ -172,7 +173,7 @@ shin-front-far = [
 
 [gesture.gallop]           # the gallop: far hind, near hind, far fore and near fore strike in turn, each down three
 span = 0.6                 # tenths of the stride, then all four hooves are in the air, gathered under the rising body;
-stride = 110               # the head swings down and up once with the stride
+stride = 128.3             # the head swings down and up once with the stride
 body = { at = 0.41, dur = 0.15, by = [0, -12] }
 head = { at = 0, dur = 0.6, tilt = -6, wave = "swing" }
 tail = { at = 0, dur = 0.6, tilt = 10, wave = "swing" }
@@ -256,7 +257,7 @@ shin-front-near = [
 id = "shin-front-far-piece"
 in = "shin-front-far"
 like = "part"
-d = "M 132 174 A 6 6 0 0 1 144 174 V 204 L 146 214 H 130 L 132 204 Z"
+d = "M 132 168 A 6 6 0 0 1 144 168 V 220 L 146 230 H 130 L 132 220 Z"
 radius = 2
 color = "black"
 
@@ -264,7 +265,7 @@ color = "black"
 id = "leg-front-far-piece"
 in = "leg-front-far"
 like = "part"
-d = "M 131 120 H 145 L 144 174 A 6 6 0 0 1 132 174 Z"
+d = "M 131 112 H 145 L 144 168 A 6 6 0 0 1 132 168 Z"
 radius = 2
 color = "black"
 
@@ -272,7 +273,7 @@ color = "black"
 id = "shin-back-far-piece"
 in = "shin-back-far"
 like = "part"
-d = "M 90 174 A 6 6 0 0 1 102 174 V 204 L 104 214 H 88 L 90 204 Z"
+d = "M 90 168 A 6 6 0 0 1 102 168 V 220 L 104 230 H 88 L 90 220 Z"
 radius = 2
 color = "black"
 
@@ -280,7 +281,7 @@ color = "black"
 id = "leg-back-far-piece"
 in = "leg-back-far"
 like = "part"
-d = "M 85 116 C 85 108 107 108 107 116 L 102 174 A 6 6 0 0 1 90 174 Z"
+d = "M 85 108 C 85 100 107 100 107 108 L 102 168 A 6 6 0 0 1 90 168 Z"
 radius = 2
 color = "black"
 
@@ -288,7 +289,7 @@ color = "black"
 id = "tail-piece"
 in = "tail"
 like = "part"
-d = "M 64 104 C 50 110 42 128 40 150 C 39 164 44 172 50 170 C 54 150 58 132 68 116 Z"
+d = "M 64 96 C 46 102 34 124 32 152 C 30 172 36 188 46 190 C 50 168 54 150 58 136 C 60 120 64 112 70 106 Z"
 radius = 2
 color = "black"
 
@@ -296,33 +297,49 @@ color = "black"
 id = "shin-front-near-piece"
 in = "shin-front-near"
 like = "part"
-d = "M 146 174 A 6 6 0 0 1 158 174 V 204 L 160 214 H 144 L 146 204 Z"
+d = "M 146 168 A 6 6 0 0 1 158 168 V 220 L 160 230 H 144 L 146 220 Z"
 radius = 2
-color = "maroon"
+color = "bakelite"
 
 [[shape]]
 id = "leg-front-near-piece"
 in = "leg-front-near"
 like = "part"
-d = "M 145 120 H 159 L 158 174 A 6 6 0 0 1 146 174 Z"
+d = "M 145 112 H 159 L 158 168 A 6 6 0 0 1 146 168 Z"
 radius = 2
-color = "maroon"
+color = "bakelite"
 
 [[shape]]
 id = "shin-back-near-piece"
 in = "shin-back-near"
 like = "part"
-d = "M 76 174 A 6 6 0 0 1 88 174 V 204 L 90 214 H 74 L 76 204 Z"
+d = "M 76 168 A 6 6 0 0 1 88 168 V 220 L 90 230 H 74 L 76 220 Z"
 radius = 2
-color = "maroon"
+color = "bakelite"
 
 [[shape]]
 id = "leg-back-near-piece"
 in = "leg-back-near"
 like = "part"
-d = "M 71 116 C 71 108 93 108 93 116 L 88 174 A 6 6 0 0 1 76 174 Z"
+d = "M 71 108 C 71 100 93 100 93 108 L 88 168 A 6 6 0 0 1 76 168 Z"
 radius = 2
-color = "maroon"
+color = "bakelite"
+
+[[shape]]                  # the hooves, on the near shins
+id = "hoof-front-near"
+in = "shin-front-near"
+like = "part"
+d = "M 145.6 222 H 158.4 L 160 230 H 144 Z"
+radius = 1
+color = "black"
+
+[[shape]]
+id = "hoof-back-near"
+in = "shin-back-near"
+like = "part"
+d = "M 75.6 222 H 88.4 L 90 230 H 74 Z"
+radius = 1
+color = "black"
 
 # ---- the body, over the legs' tops
 
@@ -330,9 +347,9 @@ color = "maroon"
 id = "body-piece"
 in = "body"
 like = "part"
-d = "M 58 122 C 58 104 72 96 94 96 H 142 C 160 96 174 106 176 122 C 177 140 166 150 148 150 H 84 C 66 150 58 140 58 122 Z"
+d = "M 58 114 C 58 96 72 88 94 88 H 142 C 160 88 174 98 176 114 C 177 132 166 142 148 142 H 84 C 66 142 58 132 58 114 Z"
 radius = 4
-color = "maroon"
+color = "bakelite"
 
 # ---- the neck and head, the ears, the mane, the blaze and the eye
 
@@ -340,7 +357,7 @@ color = "maroon"
 id = "ear-far"
 in = "ears"
 like = "part"
-d = "M 192 56 L 198 38 L 204 54 Z"
+d = "M 198 34 L 204 16 L 210 32 Z"
 radius = 1
 color = "black"
 
@@ -348,23 +365,23 @@ color = "black"
 id = "neck"
 in = "head"
 like = "part"
-d = "M 138 108 C 156 86 172 66 188 54 C 195 49 204 51 208 58 L 224 86 C 227 93 222 99 214 98 L 202 95 C 192 106 184 120 178 136 L 150 132 Z"
+d = "M 138 100 C 158 72 176 46 194 32 C 201 27 210 29 214 36 L 230 64 C 233 71 228 77 220 76 L 208 73 C 196 86 184 104 170 126 L 150 124 Z"
 radius = 3
-color = "maroon"
+color = "bakelite"
 
 [[shape]]
 id = "ear-near"
 in = "ears"
 like = "part"
-d = "M 186 58 L 190 38 L 198 54 Z"
+d = "M 192 36 L 196 16 L 204 32 Z"
 radius = 1
-color = "maroon"
+color = "bakelite"
 
 [[shape]]
 id = "mane"
 in = "head"
 like = "part"
-d = "M 136 104 C 154 84 170 64 186 52 L 191 58 C 176 70 162 88 150 106 Z"
+d = "M 128 102 C 144 76 166 46 188 24 L 200 34 C 184 54 168 80 156 104 Z"
 radius = 2
 color = "black"
 
@@ -373,7 +390,7 @@ id = "blaze"
 shadow = false
 in = "head"
 like = "part"
-d = "M 205 60 L 220 86 L 216 89 L 202 64 Z"
+d = "M 211 38 L 226 64 L 222 67 L 208 42 Z"
 radius = 1
 color = "cream"
 clip = "neck"
@@ -384,102 +401,268 @@ in = "eyes"
 kind = "disc"
 shadow = false
 color = "black"
-at = [84, -54]
+at = [90, -76]
 size = 11
 
 [[shape]]
 id = "eye-halo"
 in = "eyes"
 like = "halo"
-at = [84, -54]
+at = [90, -76]
 size = 14
 
 [[shape]]
 id = "eye-lamp"
 in = "eyes"
 like = "lamp"
-at = [84, -54]
+at = [90, -76]
 size = 6
 
-# ---- the smaller forms: the body on four legs, the neck and the head; the mark the same, fuller
+# ---- the smaller forms: its own silhouette cut down, the pieces the full form draws less the fussiest; the mark
+# fewer again, keeping the feature that names it and its lit part. No shadow and no halo.
 
 [form.small]
 height = 240
 under = 80
 
-[[form.small.shape]]
-kind = "rect"
-shadow = false
-radius = 28
-color = "maroon"
-at = [-4, 4]
-size = [130, 64]
-
-[[form.small.shape]]
-kind = "rect"
-shadow = false
-radius = 6
-each = 2
-color = "maroon"
-at = ["= -40 + i * 70", 60]
-size = [20, 72]
-
-[[form.small.shape]]
-kind = "rect"
-shadow = false
-radius = 14
-tilt = 40
-color = "maroon"
-at = [56, -28]
-size = [30, 82]
-
-[[form.small.shape]]
-kind = "rect"
-shadow = false
-radius = 12
-tilt = -28
-color = "maroon"
-at = [84, -46]
-size = [26, 58]
-
-[[form.small.shape]]
-kind = "disc"
-shadow = false
+[[form.small.shape]]                  # shin-front-far-piece
+id = "shin-front-far-piece"
+like = "part"
+d = "M 132 168 A 6 6 0 0 1 144 168 V 220 L 146 230 H 130 L 132 220 Z"
+radius = 2
 color = "black"
-at = [88, -60]
-size = 16
+shadow = false
 
-[[form.small.shape]]
+[[form.small.shape]]                  # leg-front-far-piece
+id = "leg-front-far-piece"
+like = "part"
+d = "M 131 112 H 145 L 144 168 A 6 6 0 0 1 132 168 Z"
+radius = 2
+color = "black"
+shadow = false
+
+[[form.small.shape]]                  # shin-back-far-piece
+id = "shin-back-far-piece"
+like = "part"
+d = "M 90 168 A 6 6 0 0 1 102 168 V 220 L 104 230 H 88 L 90 220 Z"
+radius = 2
+color = "black"
+shadow = false
+
+[[form.small.shape]]                  # leg-back-far-piece
+id = "leg-back-far-piece"
+like = "part"
+d = "M 85 108 C 85 100 107 100 107 108 L 102 168 A 6 6 0 0 1 90 168 Z"
+radius = 2
+color = "black"
+shadow = false
+
+[[form.small.shape]]                  # tail-piece
+id = "tail-piece"
+like = "part"
+d = "M 64 96 C 46 102 34 124 32 152 C 30 172 36 188 46 190 C 50 168 54 150 58 136 C 60 120 64 112 70 106 Z"
+radius = 2
+color = "black"
+shadow = false
+
+[[form.small.shape]]                  # shin-front-near-piece
+id = "shin-front-near-piece"
+like = "part"
+d = "M 146 168 A 6 6 0 0 1 158 168 V 220 L 160 230 H 144 L 146 220 Z"
+radius = 2
+color = "bakelite"
+shadow = false
+
+[[form.small.shape]]                  # leg-front-near-piece
+id = "leg-front-near-piece"
+like = "part"
+d = "M 145 112 H 159 L 158 168 A 6 6 0 0 1 146 168 Z"
+radius = 2
+color = "bakelite"
+shadow = false
+
+[[form.small.shape]]                  # shin-back-near-piece
+id = "shin-back-near-piece"
+like = "part"
+d = "M 76 168 A 6 6 0 0 1 88 168 V 220 L 90 230 H 74 L 76 220 Z"
+radius = 2
+color = "bakelite"
+shadow = false
+
+[[form.small.shape]]                  # leg-back-near-piece
+id = "leg-back-near-piece"
+like = "part"
+d = "M 71 108 C 71 100 93 100 93 108 L 88 168 A 6 6 0 0 1 76 168 Z"
+radius = 2
+color = "bakelite"
+shadow = false
+
+[[form.small.shape]]                  # hoof-front-near
+id = "hoof-front-near"
+like = "part"
+d = "M 145.6 222 H 158.4 L 160 230 H 144 Z"
+radius = 1
+color = "black"
+shadow = false
+
+[[form.small.shape]]                  # hoof-back-near
+id = "hoof-back-near"
+like = "part"
+d = "M 75.6 222 H 88.4 L 90 230 H 74 Z"
+radius = 1
+color = "black"
+shadow = false
+
+[[form.small.shape]]                  # body-piece
+id = "body-piece"
+like = "part"
+d = "M 58 114 C 58 96 72 88 94 88 H 142 C 160 88 174 98 176 114 C 177 132 166 142 148 142 H 84 C 66 142 58 132 58 114 Z"
+radius = 4
+color = "bakelite"
+shadow = false
+
+[[form.small.shape]]                  # neck
+id = "neck"
+like = "part"
+d = "M 138 100 C 158 72 176 46 194 32 C 201 27 210 29 214 36 L 230 64 C 233 71 228 77 220 76 L 208 73 C 196 86 184 104 170 126 L 150 124 Z"
+radius = 3
+color = "bakelite"
+shadow = false
+
+[[form.small.shape]]                  # ear-near
+id = "ear-near"
+like = "part"
+d = "M 192 36 L 196 16 L 204 32 Z"
+radius = 1
+color = "bakelite"
+shadow = false
+
+[[form.small.shape]]                  # mane
+id = "mane"
+like = "part"
+d = "M 128 102 C 144 76 166 46 188 24 L 200 34 C 184 54 168 80 156 104 Z"
+radius = 2
+color = "black"
+shadow = false
+
+[[form.small.shape]]                  # eye
+id = "eye"
+kind = "disc"
+color = "black"
+at = [90, -76]
+size = 11
+shadow = false
+
+[[form.small.shape]]                  # eye-lamp
+id = "eye-lamp"
 like = "lamp"
-at = [88, -60]
-size = 9
+at = [90, -76]
+size = 6
+shadow = false
 
 [form.mark]
 height = 240
 under = 32
 
-[[form.mark.shape]]
-kind = "rect"
+[[form.mark.shape]]                  # tail-piece
+id = "tail-piece"
+like = "part"
+d = "M 64 96 C 46 102 34 124 32 152 C 30 172 36 188 46 190 C 50 168 54 150 58 136 C 60 120 64 112 70 106 Z"
+radius = 2
+color = "black"
 shadow = false
-radius = 34
-color = "maroon"
-at = [-4, 6]
-size = [150, 76]
 
-[[form.mark.shape]]
-kind = "rect"
+[[form.mark.shape]]                  # shin-front-near-piece
+id = "shin-front-near-piece"
+like = "part"
+d = "M 146 168 A 6 6 0 0 1 158 168 V 220 L 160 230 H 144 L 146 220 Z"
+radius = 2
+color = "bakelite"
 shadow = false
-radius = 9
-each = 2
-color = "maroon"
-at = ["= -44 + i * 78", 64]
-size = [28, 72]
 
-[[form.mark.shape]]
-kind = "rect"
+[[form.mark.shape]]                  # leg-front-near-piece
+id = "leg-front-near-piece"
+like = "part"
+d = "M 145 112 H 159 L 158 168 A 6 6 0 0 1 146 168 Z"
+radius = 2
+color = "bakelite"
 shadow = false
-radius = 18
-tilt = 36
-color = "maroon"
-at = [62, -34]
-size = [40, 96]
+
+[[form.mark.shape]]                  # shin-back-near-piece
+id = "shin-back-near-piece"
+like = "part"
+d = "M 76 168 A 6 6 0 0 1 88 168 V 220 L 90 230 H 74 L 76 220 Z"
+radius = 2
+color = "bakelite"
+shadow = false
+
+[[form.mark.shape]]                  # leg-back-near-piece
+id = "leg-back-near-piece"
+like = "part"
+d = "M 71 108 C 71 100 93 100 93 108 L 88 168 A 6 6 0 0 1 76 168 Z"
+radius = 2
+color = "bakelite"
+shadow = false
+
+[[form.mark.shape]]                  # hoof-front-near
+id = "hoof-front-near"
+like = "part"
+d = "M 145.6 222 H 158.4 L 160 230 H 144 Z"
+radius = 1
+color = "black"
+shadow = false
+
+[[form.mark.shape]]                  # hoof-back-near
+id = "hoof-back-near"
+like = "part"
+d = "M 75.6 222 H 88.4 L 90 230 H 74 Z"
+radius = 1
+color = "black"
+shadow = false
+
+[[form.mark.shape]]                  # body-piece
+id = "body-piece"
+like = "part"
+d = "M 58 114 C 58 96 72 88 94 88 H 142 C 160 88 174 98 176 114 C 177 132 166 142 148 142 H 84 C 66 142 58 132 58 114 Z"
+radius = 4
+color = "bakelite"
+shadow = false
+
+[[form.mark.shape]]                  # neck
+id = "neck"
+like = "part"
+d = "M 138 100 C 158 72 176 46 194 32 C 201 27 210 29 214 36 L 230 64 C 233 71 228 77 220 76 L 208 73 C 196 86 184 104 170 126 L 150 124 Z"
+radius = 3
+color = "bakelite"
+shadow = false
+
+[[form.mark.shape]]                  # ear-near
+id = "ear-near"
+like = "part"
+d = "M 192 36 L 196 16 L 204 32 Z"
+radius = 1
+color = "bakelite"
+shadow = false
+
+[[form.mark.shape]]                  # mane
+id = "mane"
+like = "part"
+d = "M 128 102 C 144 76 166 46 188 24 L 200 34 C 184 54 168 80 156 104 Z"
+radius = 2
+color = "black"
+shadow = false
+
+[[form.mark.shape]]                  # eye
+id = "eye"
+kind = "disc"
+color = "black"
+at = [90, -76]
+size = 11
+shadow = false
+
+[[form.mark.shape]]                  # eye-lamp
+id = "eye-lamp"
+like = "lamp"
+at = [90, -76]
+size = 6
+shadow = false

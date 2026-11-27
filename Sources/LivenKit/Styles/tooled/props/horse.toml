@@ -1,4 +1,4 @@
-about = "a horse in the Tooled manner, standing in profile, facing right, on four long legs: a hide body, a walnut mane and tail and far legs, a cream blaze; rigged to walk, gallop, blink and nod"
+about = "a horse in the Tooled manner, standing in profile, facing right, on four long legs under a long neck: a hide body, a full walnut mane and tail and far legs, coal hooves, a cream blaze; rigged to walk, gallop, blink and nod"
 category = "animals"
 label = "horse"
 height = 412               # its own px that stand for the 240 px box every cast shares
@@ -7,11 +7,12 @@ lines = "scale"            # its lines follow the size it is drawn at
 
 [params]
 
-# The horse in Tooled: drawn on the Default horse's lines at the duck's scale, standing square on four long legs. A
-# hide barrel of a body, its neck rising from the withers to a long head carried forward and down, two small ears at
-# the poll; a walnut mane along the top of the neck and a walnut tail hanging from the rump. The far legs and the far
-# ear are walnut, behind the hide near ones. A cream blaze down the face is its one accent, cut to the head. The face
-# is deadpan: a coal dot eye.
+# The horse in Tooled: drawn on the Default horse's lines at the duck's scale, standing square on four long legs,
+# longer than the dog's. A hide barrel of a body, its long neck rising steeply from the withers to a long head
+# carried forward and down, two small ears at the poll; a full walnut mane along the top of the neck and a full
+# walnut tail hanging from the rump to the hocks. The far legs and the far ear are walnut, behind the hide near ones,
+# and the near hooves are coal. A cream blaze down the face is its one accent, cut to the head. The face is deadpan:
+# a coal dot eye.
 #
 # The paths are written in the Default horse's 240 box, which `cut` draws at 400, so the two read on one set of
 # lines; the joints, the discs and every `by` are in the 400 box. Each leg turns at its top inside the body and bends
@@ -19,7 +20,7 @@ lines = "scale"            # its lines follow the size it is drawn at
 # each planted hoof back at the scene's even carry, a leg's tilt a triangle written as its first six harmonics and
 # the shin turned against it: `walk` is the four-beat walk, each hoof down six tenths of the stride; `gallop` strikes
 # the hind legs and then the fore legs in turn, each hoof down three tenths of the stride, then holds all four in the
-# air, gathered under the rising body. A stride carries the horse 47 forward at a walk and 107 at a gallop at 240 px.
+# air, gathered under the rising body. A stride carries the horse 54.4 forward at a walk and 124.6 at a gallop at 240 px.
 
 [template.cut]             # an outline or a part, written in the 240 box: `color` paints it
 kind = "path"
@@ -35,51 +36,51 @@ size = [400, 400]
 joint = [0, 0]
 
 [group.leg-front-far]
-joint = [30, 10]
+joint = [30, -13.3]
 in = "body"
 
 [group.shin-front-far]     # the knee
-joint = [30, 90]
+joint = [30, 80]
 in = "leg-front-far"
 
 [group.leg-back-far]
-joint = [-40, 10]
+joint = [-40, -13.3]
 in = "body"
 
 [group.shin-back-far]
-joint = [-40, 90]
+joint = [-40, 80]
 in = "leg-back-far"
 
 [group.leg-front-near]
-joint = [53.3, 10]
+joint = [53.3, -13.3]
 in = "body"
 
 [group.shin-front-near]
-joint = [53.3, 90]
+joint = [53.3, 80]
 in = "leg-front-near"
 
 [group.leg-back-near]
-joint = [-63.3, 10]
+joint = [-63.3, -13.3]
 in = "body"
 
 [group.shin-back-near]
-joint = [-63.3, 90]
+joint = [-63.3, 80]
 in = "leg-back-near"
 
 [group.tail]
-joint = [-96.7, -20]
+joint = [-96.7, -33.3]
 in = "body"
 
 [group.head]               # the neck and the head, at the withers
-joint = [43.3, -26.7]
+joint = [43.3, -40]
 in = "body"
 
 [group.ears]
-joint = [116.7, -110]
+joint = [126.7, -146.7]
 in = "head"
 
 [group.eyes]
-joint = [140, -90]
+joint = [150, -126.7]
 in = "head"
 
 # ---- poses and gestures
@@ -97,7 +98,7 @@ head = { at = 0, dur = 0.8, tilt = 8, wave = "swing", count = 2 }
 
 [gesture.walk]             # the four-beat walk: each hoof down six tenths of the stride, sweeping back evenly, the
 span = 1                   # near hind, the near fore, the far hind and the far fore a quarter apart; the head nods twice
-stride = 47
+stride = 54.4
 head = { at = 0, dur = 1, tilt = 4, wave = "swing", count = 2 }
 tail = { at = 0, dur = 1, tilt = 4, wave = "swing" }
 leg-back-near = [
@@ -163,7 +164,7 @@ shin-front-far = [
 
 [gesture.gallop]           # the gallop: far hind, near hind, far fore and near fore strike in turn, each down three
 span = 0.6                 # tenths of the stride, then all four hooves are in the air, gathered under the rising body;
-stride = 107               # the head swings down and up once with the stride
+stride = 124.6             # the head swings down and up once with the stride
 body = { at = 0.41, dur = 0.15, by = [0, -20] }
 head = { at = 0, dur = 0.6, tilt = -6, wave = "swing" }
 tail = { at = 0, dur = 0.6, tilt = 10, wave = "swing" }
@@ -247,7 +248,7 @@ shin-front-near = [
 id = "shin-front-far-piece"
 in = "shin-front-far"
 like = "cut"
-d = "M 132 174 A 6 6 0 0 1 144 174 V 204 L 146 214 H 130 L 132 204 Z"
+d = "M 132 168 A 6 6 0 0 1 144 168 V 220 L 146 230 H 130 L 132 220 Z"
 color = "walnut"
 stroke_width = 5
 
@@ -255,7 +256,7 @@ stroke_width = 5
 id = "leg-front-far-piece"
 in = "leg-front-far"
 like = "cut"
-d = "M 131 120 H 145 L 144 174 A 6 6 0 0 1 132 174 Z"
+d = "M 131 112 H 145 L 144 168 A 6 6 0 0 1 132 168 Z"
 color = "walnut"
 stroke_width = 5
 
@@ -263,7 +264,7 @@ stroke_width = 5
 id = "shin-back-far-piece"
 in = "shin-back-far"
 like = "cut"
-d = "M 90 174 A 6 6 0 0 1 102 174 V 204 L 104 214 H 88 L 90 204 Z"
+d = "M 90 168 A 6 6 0 0 1 102 168 V 220 L 104 230 H 88 L 90 220 Z"
 color = "walnut"
 stroke_width = 5
 
@@ -271,7 +272,7 @@ stroke_width = 5
 id = "leg-back-far-piece"
 in = "leg-back-far"
 like = "cut"
-d = "M 85 116 C 85 108 107 108 107 116 L 102 174 A 6 6 0 0 1 90 174 Z"
+d = "M 85 108 C 85 100 107 100 107 108 L 102 168 A 6 6 0 0 1 90 168 Z"
 color = "walnut"
 stroke_width = 5
 
@@ -279,7 +280,7 @@ stroke_width = 5
 id = "tail-piece"
 in = "tail"
 like = "cut"
-d = "M 64 104 C 50 110 42 128 40 150 C 39 164 44 172 50 170 C 54 150 58 132 68 116 Z"
+d = "M 64 96 C 46 102 34 124 32 152 C 30 172 36 188 46 190 C 50 168 54 150 58 136 C 60 120 64 112 70 106 Z"
 color = "walnut"
 stroke_width = 5
 
@@ -287,7 +288,7 @@ stroke_width = 5
 id = "shin-front-near-piece"
 in = "shin-front-near"
 like = "cut"
-d = "M 146 174 A 6 6 0 0 1 158 174 V 204 L 160 214 H 144 L 146 204 Z"
+d = "M 146 168 A 6 6 0 0 1 158 168 V 220 L 160 230 H 144 L 146 220 Z"
 color = "hide"
 edge = true
 
@@ -295,7 +296,7 @@ edge = true
 id = "leg-front-near-piece"
 in = "leg-front-near"
 like = "cut"
-d = "M 145 120 H 159 L 158 174 A 6 6 0 0 1 146 174 Z"
+d = "M 145 112 H 159 L 158 168 A 6 6 0 0 1 146 168 Z"
 color = "hide"
 edge = true
 
@@ -303,7 +304,7 @@ edge = true
 id = "shin-back-near-piece"
 in = "shin-back-near"
 like = "cut"
-d = "M 76 174 A 6 6 0 0 1 88 174 V 204 L 90 214 H 74 L 76 204 Z"
+d = "M 76 168 A 6 6 0 0 1 88 168 V 220 L 90 230 H 74 L 76 220 Z"
 color = "hide"
 edge = true
 
@@ -311,9 +312,23 @@ edge = true
 id = "leg-back-near-piece"
 in = "leg-back-near"
 like = "cut"
-d = "M 71 116 C 71 108 93 108 93 116 L 88 174 A 6 6 0 0 1 76 174 Z"
+d = "M 71 108 C 71 100 93 100 93 108 L 88 168 A 6 6 0 0 1 76 168 Z"
 color = "hide"
 edge = true
+
+[[shape]]                  # the hooves, on the near shins
+id = "hoof-front-near"
+in = "shin-front-near"
+like = "cut"
+d = "M 145.6 222 H 158.4 L 160 230 H 144 Z"
+color = "coal"
+
+[[shape]]
+id = "hoof-back-near"
+in = "shin-back-near"
+like = "cut"
+d = "M 75.6 222 H 88.4 L 90 230 H 74 Z"
+color = "coal"
 
 # ---- the body, over the legs' tops
 
@@ -321,7 +336,7 @@ edge = true
 id = "body-piece"
 in = "body"
 like = "cut"
-d = "M 58 122 C 58 104 72 96 94 96 H 142 C 160 96 174 106 176 122 C 177 140 166 150 148 150 H 84 C 66 150 58 140 58 122 Z"
+d = "M 58 114 C 58 96 72 88 94 88 H 142 C 160 88 174 98 176 114 C 177 132 166 142 148 142 H 84 C 66 142 58 132 58 114 Z"
 color = "hide"
 edge = true
 
@@ -331,7 +346,7 @@ edge = true
 id = "ear-far"
 in = "ears"
 like = "cut"
-d = "M 192 56 L 198 38 L 204 54 Z"
+d = "M 198 34 L 204 16 L 210 32 Z"
 color = "walnut"
 stroke_width = 5
 
@@ -339,7 +354,7 @@ stroke_width = 5
 id = "neck"
 in = "head"
 like = "cut"
-d = "M 138 108 C 156 86 172 66 188 54 C 195 49 204 51 208 58 L 224 86 C 227 93 222 99 214 98 L 202 95 C 192 106 184 120 178 136 L 150 132 Z"
+d = "M 138 100 C 158 72 176 46 194 32 C 201 27 210 29 214 36 L 230 64 C 233 71 228 77 220 76 L 208 73 C 196 86 184 104 170 126 L 150 124 Z"
 color = "hide"
 edge = true
 
@@ -347,7 +362,7 @@ edge = true
 id = "ear-near"
 in = "ears"
 like = "cut"
-d = "M 186 58 L 190 38 L 198 54 Z"
+d = "M 192 36 L 196 16 L 204 32 Z"
 color = "hide"
 edge = true
 
@@ -355,7 +370,7 @@ edge = true
 id = "mane"
 in = "head"
 like = "cut"
-d = "M 136 104 C 154 84 170 64 186 52 L 191 58 C 176 70 162 88 150 106 Z"
+d = "M 128 102 C 144 76 166 46 188 24 L 200 34 C 184 54 168 80 156 104 Z"
 color = "walnut"
 stroke_width = 5
 
@@ -363,7 +378,7 @@ stroke_width = 5
 id = "blaze"
 in = "head"
 like = "cut"
-d = "M 205 60 L 220 86 L 216 89 L 202 64 Z"
+d = "M 211 38 L 226 64 L 222 67 L 208 42 Z"
 color = "cream"
 stroke_width = 5
 clip = "neck"
@@ -373,7 +388,7 @@ id = "eye"
 in = "eyes"
 kind = "disc"
 color = "coal"
-at = [140, -90]
+at = [150, -126.7]
 size = 11
 
 # ---- the smaller forms: the body on two legs, the neck, the head and the eye; the mark the body, legs and neck

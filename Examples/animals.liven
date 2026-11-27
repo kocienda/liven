@@ -8,7 +8,7 @@ name = "default"
 # The built-in animals in motion. A crow perched on a post takes off, flies across and lands on another: a go to
 # `flight` with `take-off` played as it starts, `fly` played by count across, and a go back to `perch` with `land`
 # played as it comes down. Under it a horse walks in from the left, carried by a linear move at its walk's `stride`
-# every `span`, 48 px a second at 240 px drawn and so 60 at 300, which keeps each planted hoof still on the ground.
+# every `span`, 56 px a second at 240 px drawn and so 70 at 300, which keeps each planted hoof still on the ground.
 
 # ---- the ground and the two posts
 
@@ -63,7 +63,7 @@ dur = 0.5
 [[shape]]
 prop = "horse"
 id = "horse"
-at = [-160, 470]
+at = [-160, 450]
 size = 300
-move = { at = 0, dur = 8, to = [320, 470], ease = "linear" }
+move = { at = 0, dur = 8, to = [400, 450], ease = "linear" }
 play = { gesture = "walk", at = 0, count = 8 }

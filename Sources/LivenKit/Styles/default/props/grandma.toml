@@ -1,4 +1,4 @@
-about = "a standing older woman in the Default manner: white hair in a bun, spectacles, a cardigan over a long skirt, a handbag in her left hand, the other on her hip"
+about = "a standing older woman in the Default manner: white hair in a bun, spectacles, a green buttoned cardigan over a blouse and a long brown skirt, a red handbag in her left hand, the other arm hung easy"
 category = "people"
 label = "grandma"
 height = 240
@@ -6,8 +6,8 @@ lines = "scale"
 
 # The grandma in Default, the grandpa's pair: the head every Default person shares under white hair in paper,
 # drawn back to a bun on top, round graphite spectacles over the eyes, a paper blouse and a cardigan in the
-# member's one signal color open down its front, a long steel skirt to the shin, graphite stockings and shoes, a
-# graphite handbag hung from her left hand and the right on her hip, the head a little bowed. Her face, neck and
+# member's green open down its front with three paper buttons, a long brown skirt to the shin, graphite stockings and shoes touching them, a
+# red handbag on a graphite handle hung from her left hand and the right arm hung easy, the head a little bowed. Her face, neck and
 # hands take the `skin` param.
 #
 # Every number is in the prop's own 240 × 240 box centered on the origin, the joints the grandpa's: the shoulders
@@ -17,10 +17,10 @@ lines = "scale"
 # at (±15, 72) and the ankles at (±15, 106): the thigh and the shin end in the same round at the knee, so a bend
 # opens no gap, and the shoe turns at the ankle. `walk` steps toward the right, a shorter step than the others': a
 # leg swings back planted, its foot kept level, and comes forward with its knee bent; the bag's arm and the arm
-# on the hip stay as they are.
+# hung easy stay as they are.
 
 [params]
-cardigan = "violet"
+cardigan = "green"
 skin = "skin"             # the face, neck and hands: `skin`, `skin-gray` or `skin-yellow`
 
 [template.cut]
@@ -77,12 +77,12 @@ in = "forearm-left"
 
 [group.arm-right]
 joint = [40, -20]
-tilt = -45
+tilt = -21
 
 [group.forearm-right]
 joint = [40, 28]
 in = "arm-right"
-tilt = 112
+tilt = 16
 
 [group.hand-right]
 joint = [40, 70]
@@ -139,7 +139,7 @@ shin-right = { at = 0.75, dur = 0.5, tilt = 24 }
 id = "shin-left-piece"
 in = "shin-left"
 like = "cut"
-d = "M 96.5 192 A 8.5 8.5 0 0 1 113.5 192 L 113 225 H 97 Z"
+d = "M 96.5 192 A 8.5 8.5 0 0 1 113.5 192 L 113 229 H 97 Z"
 radius = 6
 color = "graphite"
 
@@ -162,7 +162,7 @@ color = "graphite"
 id = "shin-right-piece"
 in = "shin-right"
 like = "cut"
-d = "M 126.5 192 A 8.5 8.5 0 0 1 143.5 192 L 143 225 H 127 Z"
+d = "M 126.5 192 A 8.5 8.5 0 0 1 143.5 192 L 143 229 H 127 Z"
 radius = 6
 color = "graphite"
 
@@ -204,7 +204,7 @@ in = "hand-left"
 like = "cut"
 d = "M 62 210 H 98 L 96 234 H 64 Z"
 radius = 5
-color = "graphite"
+color = "red"
 
 [[shape]]
 id = "hand-left-piece"
@@ -226,14 +226,14 @@ in = "hand-right"
 like = "hand"
 at = [40, 77]
 
-# ---- the long skirt, the blouse, and the cardigan over it, open down its front, its sleeves growing out of it
+# ---- the long skirt, the blouse, and the cardigan over it, open down its front with three buttons, its sleeves growing out of it
 
 [[shape]]
 id = "skirt"
 like = "cut"
 d = "M 88 152 H 152 L 164 218 H 76 Z"
 radius = 5
-color = "steel"
+color = "amber-dark"
 
 [[shape]]
 id = "blouse"
@@ -248,6 +248,12 @@ like = "cut"
 d = "M 74 104 C 74 94 82 88 94 87 L 102 86 L 110 160 H 84 Z M 166 104 C 166 94 158 88 146 87 L 138 86 L 130 160 H 156 Z"
 radius = 4
 color = "$cardigan"
+
+[[shape]]                  # the cardigan's three buttons, paper, down its left front
+id = "buttons"
+like = "cut"
+d = "M 97 110 a 2.6 2.6 0 1 0 5.2 0 a 2.6 2.6 0 1 0 -5.2 0 Z M 99 128 a 2.6 2.6 0 1 0 5.2 0 a 2.6 2.6 0 1 0 -5.2 0 Z M 101 146 a 2.6 2.6 0 1 0 5.2 0 a 2.6 2.6 0 1 0 -5.2 0 Z"
+color = "paper"
 
 [[shape]]
 id = "sleeve-left"
@@ -343,51 +349,147 @@ in = "head"
 d = "M 110 63 H 126 Q 130 63 132 59 L 134 60 Q 132 66 126 66 H 110 Z"
 color = "graphite"
 
-# ---- the smaller forms: the head, the cardigan in its color and the skirt, parted by 12; the mark the head over
-# the cardigan
+# ---- the smaller forms: a bust, the hair over the face over the cardigan in its color, parted from it by the gap,
+# 12 under the chin in the small form and 20 in the mark, which keeps the hair and the face and sheds the features
 
 [form.small]
 height = 240
 under = 80
 
-[[form.small.shape]]
-kind = "rect"
+[[form.small.shape]]                  # the cardigan
+kind = "path"
 shadow = false
-radius = 14
-color = "steel"
-at = [0, 100]
-size = [92, 40]
-
-[[form.small.shape]]
-kind = "rect"
-shadow = false
-radius = 24
+box = [240, 240]
+d = "M 20 240 V 180 C 20 148 44 130 76 130 H 164 C 196 130 220 148 220 180 V 240 Z"
 color = "$cardigan"
-at = [0, 22]
-size = [116, 92]
+at = [0, 0]
+size = [240, 240]
 
-[[form.small.shape]]
-kind = "disc"
-shadow = false
+[[form.small.shape]]                  # face
+like = "cut"
+d = "M 92 39 C 96 33 102 29 110 26 C 124 21 140 25 148 37 L 148 54 C 148 66 140 74 128 74 H 112 C 100 74 92 66 92 54 Z"
 color = "$skin"
-at = [0, -74]
-size = 76
+at = [0, 65.13]
+size = [348, 348]
+shadow = false
+
+[[form.small.shape]]                  # hair
+like = "cut"
+d = "M 86 54 C 80 22 96 2 120 2 C 144 2 160 22 154 54 L 150 54 L 152 32 C 140 19 124 15 110 20 C 100 23 93 27 88 33 L 90 54 Z"
+radius = 2.9
+color = "paper"
+at = [0, 65.13]
+size = [348, 348]
+shadow = false
+
+[[form.small.shape]]                  # bun
+like = "cut"
+d = "M 104 -6 C 104 -18 111 -24 120 -24 C 129 -24 136 -18 136 -6 C 136 -3 135 -2 132 -3 C 125 -5 115 -5 108 -3 C 105 -2 104 -3 104 -6 Z"
+color = "paper"
+at = [0, 65.13]
+size = [348, 348]
+shadow = false
+
+[[form.small.shape]]                  # eye
+kind = "disc"
+each = 2
+color = "graphite"
+at = ["= 0 + 1.45 * (-11 + i * 22)", -37.83]
+size = 13.05
+shadow = false
+
+[[form.small.shape]]                  # lids
+like = "cut"
+d = "M 103.5 49 H 114.5 V 44 H 103.5 Z M 125.5 49 H 136.5 V 44 H 125.5 Z"
+color = "$skin"
+at = [0, 65.13]
+size = [348, 348]
+shadow = false
+
+[[form.small.shape]]                  # brows
+like = "cut"
+d = "M 102 42 L 115 41 L 115 38 L 102 39 Z M 125 38 L 138 35 L 138 32 L 125 35 Z"
+color = "paper"
+at = [0, 65.13]
+size = [348, 348]
+shadow = false
+
+[[form.small.shape]]                  # spectacles
+like = "cut"
+rule = "evenodd"
+d = "M 100.5 51 A 8.5 8.5 0 0 1 117.5 51 A 8.5 8.5 0 0 1 100.5 51 Z M 103 51 A 6 6 0 0 1 115 51 A 6 6 0 0 1 103 51 Z M 122.5 51 A 8.5 8.5 0 0 1 139.5 51 A 8.5 8.5 0 0 1 122.5 51 Z M 125 51 A 6 6 0 0 1 137 51 A 6 6 0 0 1 125 51 Z"
+color = "graphite"
+at = [0, 65.13]
+size = [348, 348]
+shadow = false
+
+[[form.small.shape]]                  # bridge
+like = "cut"
+d = "M 117 48.5 H 123 V 51 H 117 Z"
+color = "graphite"
+at = [0, 65.13]
+size = [348, 348]
+shadow = false
+
+[[form.small.shape]]                  # mouth
+like = "cut"
+d = "M 110 63 H 126 Q 130 63 132 59 L 134 60 Q 132 66 126 66 H 110 Z"
+color = "graphite"
+at = [0, 65.13]
+size = [348, 348]
+shadow = false
 
 [form.mark]
 height = 240
 under = 32
 
-[[form.mark.shape]]
-kind = "rect"
+[[form.mark.shape]]                  # the cardigan
+kind = "path"
 shadow = false
-radius = 40
+box = [240, 240]
+d = "M 20 240 V 188 C 20 156 44 138 76 138 H 164 C 196 138 220 156 220 188 V 240 Z"
 color = "$cardigan"
-at = [0, 60]
-size = [150, 108]
+at = [0, 0]
+size = [240, 240]
 
-[[form.mark.shape]]
-kind = "disc"
-shadow = false
+[[form.mark.shape]]                  # face
+like = "cut"
+d = "M 92 39 C 96 33 102 29 110 26 C 124 21 140 25 148 37 L 148 54 C 148 66 140 74 128 74 H 112 C 100 74 92 66 92 54 Z"
 color = "$skin"
-at = [0, -60]
-size = 96
+at = [0, 65.13]
+size = [348, 348]
+shadow = false
+
+[[form.mark.shape]]                  # hair
+like = "cut"
+d = "M 86 54 C 80 22 96 2 120 2 C 144 2 160 22 154 54 L 150 54 L 152 32 C 140 19 124 15 110 20 C 100 23 93 27 88 33 L 90 54 Z"
+radius = 2.9
+color = "paper"
+at = [0, 65.13]
+size = [348, 348]
+shadow = false
+
+[[form.mark.shape]]                  # bun
+like = "cut"
+d = "M 104 -6 C 104 -18 111 -24 120 -24 C 129 -24 136 -18 136 -6 C 136 -3 135 -2 132 -3 C 125 -5 115 -5 108 -3 C 105 -2 104 -3 104 -6 Z"
+color = "paper"
+at = [0, 65.13]
+size = [348, 348]
+shadow = false
+
+[[form.mark.shape]]                  # spectacles
+like = "cut"
+rule = "evenodd"
+d = "M 100.5 51 A 8.5 8.5 0 0 1 117.5 51 A 8.5 8.5 0 0 1 100.5 51 Z M 103 51 A 6 6 0 0 1 115 51 A 6 6 0 0 1 103 51 Z M 122.5 51 A 8.5 8.5 0 0 1 139.5 51 A 8.5 8.5 0 0 1 122.5 51 Z M 125 51 A 6 6 0 0 1 137 51 A 6 6 0 0 1 125 51 Z"
+color = "graphite"
+at = [0, 65.13]
+size = [348, 348]
+shadow = false
+
+[[form.mark.shape]]                  # bridge
+like = "cut"
+d = "M 117 48.5 H 123 V 51 H 117 Z"
+color = "graphite"
+at = [0, 65.13]
+size = [348, 348]
+shadow = false

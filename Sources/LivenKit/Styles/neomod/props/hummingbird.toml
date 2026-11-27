@@ -1,90 +1,90 @@
-about = "a hummingbird in the Neomod manner: in profile, a navy body, a pink throat, a long black beak, a steel wing and a lit amber eye; it perches, takes off, hovers, lands and chips"
+about = "a hummingbird in the Neomod manner: small, hovering upright in profile, a navy back, a lit pink throat, a cream belly, a needle black bill longer than its head, a short tail, both wings raised and its legs tucked; it hovers, perches, takes off, lands and chips"
 category = "animals"
 label = "hummingbird"
 height = 240
 lines = "scale"
 
-# The hummingbird in Neomod: a hummingbird cut in enamel, in profile facing right, on the Default hummingbird's
-# lines. A navy body cut as a slim egg tipped up toward the head, a round navy head, a pink throat, a long, fine
-# black beak, a forked black tail and tiny black legs. The near wing is steel, long and narrow, folded along the
-# back to the tail's tip; the far wing is putty, drawn behind the body, so it is told from the body and from the
-# near wing in the air. Its lit part is its eye: an amber lamp on the navy head, which is the dark the light needs.
-# Every part casts the one hard shadow straight down, in the air as on the ground: the shadow is the enamel
-# standing off the panel, not a shadow on the ground beneath.
+# The hummingbird in Neomod: cut in enamel on the Default hummingbird's lines, in profile facing right, hovering,
+# and small: the bird stands about half the box's height, since its size is part of what names it. A navy body cut
+# as a short egg held upright and a little tipped back, a cream belly low at its front, a round navy head, a needle
+# black bill longer than the head and held level, and a short navy tail hanging from the rump. Both wings are raised
+# over the back in a V, the near one black and the far one steel behind it. The legs are tucked up under the belly,
+# tiny and black. Its lit part is its throat: a pink gorget under the chin that glows as a light, on the navy that is
+# the dark it needs. Every part casts the one hard shadow straight down.
 #
-# Every number is in the prop's own 240 × 240 box centered on the origin. `body` holds every other part, so a
-# gesture can lift the whole bird. A part stands at its joint: the tail at its root under the rump, the legs at the
-# hips, both wings at the shoulder, the head at the neck, the eyes on the head, the lower half of the beak (`mouth`)
-# at the gape, so it opens and the upper half stays. The far wing, the tail and the legs are drawn behind the body.
-# A wing is one piece that turns at the shoulder: folded along the back in `rest`, raised over the back in `flight`,
-# its outline lengthening between the two along the one line it is written on.
+# Every path is written in a 240 box that `cut` draws at 180, so the bird stands small in the prop's own 240 × 240
+# box centered on the origin; the joints and the eye are in the prop's box. `body` holds every other part, so a
+# gesture can lift the whole bird. A part stands at its joint: the wings at the shoulder, the tail at the rump, the
+# legs at the hips, the head at the neck, the eyes on the head, the lower half of the bill (`mouth`) at the gape, so
+# it opens and the upper half stays.
 #
-# `rest` is the perch. `flight` is a hover: the body stands upright, the tail hangs, the legs tuck, the head keeps
-# the beak level, and both wings are raised over the back. `fly` is a blur of short, fast beats with the body
-# still, played in `flight` with a count: each beat swings the wings forward and back over the shoulder in a few
-# frames. `take-off` is a lift straight up on the first beats, played as a go to `flight` starts; `land` is the legs
-# reaching down and a settle, the wings still beating, played as a go back to `rest` starts. `sing` is a run of
-# quick chips: the beak opens and shuts four times, fast.
+# The hummingbird is the one bird that rests in `flight`: the hover is the figure as written, and `flight` restates
+# it. `perch` folds both wings down along the back, lowers the body a little and sets it on its feet, the legs let
+# down and the toes forward. `fly` is a blur of short, fast beats played in `flight` with a count: each swings both
+# wings forward and back over the shoulder in a few frames. `take-off` is a lift straight up on fast beats, played
+# as a go to `flight` starts; `land` is the legs reaching down and a settle, the wings still beating, played as a go
+# to `perch` starts. `walk` is a shuffle on the perch on the tiny legs. `sing` is a run of quick chips: the bill
+# opens and shuts four times, fast.
 
 [template.cut]
 kind = "path"
 box = [240, 240]
 at = [0, 0]
-size = [240, 240]
+size = [180, 180]
 
-[template.lamp]
+[template.lamp]            # the throat's light, at the size a smaller form draws it
 kind = "disc"
 shadow = false
-color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = true }
+color = { stops = [[0, "#ffd6e2"], [0.55, "#ff5d86"], [1, "#d93a66"]], radial = true }
 
 [template.halo]
 kind = "disc"
 shadow = false
-color = { stops = [[0, "#f2b33266"], [1, "#f2b33200"]], radial = true }
+color = { stops = [[0, "#ff5d8666"], [1, "#ff5d8600"]], radial = true }
 
 # ---- the parts
 
 [group.body]
-joint = [-2, 6]
+joint = [0, 7.5]
 
-[group.wing-far]
-joint = [16, -16]
+[group.wing-far]           # the shoulder
+joint = [0, -12]
 in = "body"
 
-[group.tail]
-joint = [-36, 28]
+[group.tail]               # the rump
+joint = [-13.5, 31.5]
 in = "body"
 
 [group.leg-far]
-joint = [-14, 38]
+joint = [-7.5, 28.5]
 in = "body"
 
-[group.shin-far]           # the joint mid-leg, which bends the toes forward
-joint = [-14, 52]
+[group.shin-far]           # the joint mid-leg, which turns the toes
+joint = [-13.5, 36.8]
 in = "leg-far"
 
 [group.leg-near]
-joint = [-2, 36]
+joint = [-3, 28.5]
 in = "body"
 
 [group.shin-near]
-joint = [-2, 52]
+joint = [-9, 36.8]
 in = "leg-near"
 
-[group.head]
-joint = [30, -16]
+[group.head]               # the neck
+joint = [6, -13.5]
 in = "body"
 
 [group.eyes]
-joint = [50, -40]
+joint = [13.5, -25.5]
 in = "head"
 
-[group.mouth]              # the lower half of the beak, hinged at the gape
-joint = [66, -34]
+[group.mouth]              # the lower half of the bill, hinged at the gape
+joint = [20.3, -21.8]
 in = "head"
 
 [group.wing]
-joint = [20, -12]
+joint = [-1.5, -9]
 in = "body"
 
 # ---- poses
@@ -93,22 +93,23 @@ in = "body"
 head = { tilt = -10 }
 tail = { tilt = 10 }
 
-[pose.perch]               # the perch is the hummingbird as written
-body = { tilt = 0 }
+[pose.flight]              # the hover, as written: the body upright, both wings raised, the legs tucked
+body = { at = [0, 7.5], tilt = 0 }
+wing = { tilt = 0 }
+wing-far = { tilt = 0 }
+leg-near = { tilt = 0 }
+shin-near = { tilt = 0 }
+leg-far = { tilt = 0 }
+shin-far = { tilt = 0 }
 
-[pose.flight]              # a hover: the body upright, the tail hanging, the legs tucked, the beak level, both wings
-order = ["body", "wing", "wing-far", "wing-piece", "wing-far-piece"]   # raised over the back
-body = { at = [-2, -10], tilt = -40 }
-head = { tilt = 36 }
-tail = { tilt = 10 }
-wing = { tilt = 120 }
-wing-far = { tilt = 112 }
-leg-near = { tilt = 40 }
-shin-near = { tilt = 30 }
-leg-far = { tilt = 44 }
-shin-far = { tilt = 30 }
-wing-piece = { d = "M 145 96 C 126 100 106 106 88 112 C 62 124 40 140 26 151 C 42 152 58 152 71 151 C 92 144 112 136 127 130 C 146 122 154 102 145 96 Z" }
-wing-far-piece = { d = "M 141 92 C 122 96 102 102 84 108 C 58 120 36 136 22 147 C 38 148 54 148 67 147 C 88 140 108 132 123 126 C 142 118 150 98 141 92 Z" }
+[pose.perch]               # wings folded down along the back, the body lowered, the legs let down, the toes forward
+body = { at = [0, 14], tilt = -6 }
+wing = { tilt = -128 }
+wing-far = { tilt = -134 }
+leg-near = { tilt = -40 }
+shin-near = { tilt = -96 }
+leg-far = { tilt = -40 }
+shin-far = { tilt = -96 }
 
 # ---- gestures
 
@@ -118,7 +119,7 @@ eyes = { at = 0, dur = 0.12, fade = 1 }
 [gesture.nod]
 head = { at = 0, dur = 0.5, tilt = 8, wave = "swing", count = 2 }
 
-[gesture.sing]             # quick chips: the beak opens and shuts four times, fast, the head a little lifted
+[gesture.sing]             # quick chips: the bill opens and shuts four times, fast, the head a little lifted
 span = 0.7
 head = { at = 0, dur = 0.7, tilt = -6 }
 mouth = [{ at = 0.05, dur = 0.1, tilt = 14 }, { at = 0.2, dur = 0.1, tilt = 14 }, { at = 0.35, dur = 0.1, tilt = 12 }, { at = 0.5, dur = 0.12, tilt = 16 }]
@@ -126,35 +127,34 @@ mouth = [{ at = 0.05, dur = 0.1, tilt = 14 }, { at = 0.2, dur = 0.1, tilt = 14 }
 [gesture.flap]
 wing = { at = 0, dur = 0.6, tilt = -16, wave = "swing", count = 3 }
 
-[gesture.walk]             # a shuffle toward the right: each tiny leg sweeps back planted, 14° each way at an even pace,
-span = 0.5                 # the shin turned back against it so the toes stay flat, and comes forward bent, the far one
-stride = 15.5              # half a step behind, its sweep matched to the near toes', and the body sinks as the legs
-body = { at = 0, dur = 0.5, by = [0, 0.5], count = 2 }   # spread. The toes go back 2 × 16 × sin 14° a step
-leg-near = [{ at = 0, dur = 0.5, tilt = 12.6, wave = "swing" }, { at = 0, dur = 0.5, tilt = -1.4, wave = "swing", count = 3 }]
-shin-near = [{ at = 0, dur = 0.5, tilt = -12.6, wave = "swing" }, { at = 0, dur = 0.5, tilt = 1.4, wave = "swing", count = 3 }, { at = 0.12, dur = 0.25, tilt = -24 }]
-leg-far = [{ at = 0.25, dur = 0.5, tilt = 14.45, wave = "swing" }, { at = 0.25, dur = 0.5, tilt = -1.61, wave = "swing", count = 3 }]
-shin-far = [{ at = 0.25, dur = 0.5, tilt = -14.45, wave = "swing" }, { at = 0.25, dur = 0.5, tilt = 1.61, wave = "swing", count = 3 }, { at = 0.37, dur = 0.25, tilt = -24 }]
+[gesture.walk]             # a shuffle toward the right on the perch: each tiny leg sweeps back planted, 14° each way,
+span = 0.5                 # the shin turned against it so the toes stay flat, and comes forward lifted, the far one
+stride = 11.6              # half a step behind. The toes, 12 below the hip, go back 2 × 12 × sin 14° a step, two a span
+leg-near = { at = 0, dur = 0.5, tilt = 14, wave = "swing" }
+shin-near = [{ at = 0, dur = 0.5, tilt = -14, wave = "swing" }, { at = 0.12, dur = 0.25, tilt = -20 }]
+leg-far = { at = 0.25, dur = 0.5, tilt = 14, wave = "swing" }
+shin-far = [{ at = 0.25, dur = 0.5, tilt = -14, wave = "swing" }, { at = 0.37, dur = 0.25, tilt = -20 }]
 
-[gesture.fly]              # one short, fast beat in `flight`, the wings swung forward and back over the shoulder in
-span = 0.16                # a few frames, the far wing a frame behind; the body stays still. Played with a count.
-wing = { at = 0, dur = 0.16, tilt = 44, wave = "swing" }
-wing-far = { at = 0.02, dur = 0.16, tilt = 40, wave = "swing" }
+[gesture.fly]              # one short, fast beat in the hover, both wings swung forward and back over the shoulder in a
+span = 0.16                # few frames, the far wing a frame behind; the body stays still. Played with a count.
+wing = { at = 0, dur = 0.16, tilt = 34, wave = "swing" }
+wing-far = { at = 0.02, dur = 0.16, tilt = 30, wave = "swing" }
 
-[gesture.take-off]         # a lift straight up on the first fast beats
+[gesture.take-off]         # a lift straight up off the perch on fast beats
 span = 0.5
-body = { at = 0.05, dur = 0.45, by = [0, -14] }
-shin-near = { at = 0, dur = 0.2, tilt = -16 }
-shin-far = { at = 0, dur = 0.2, tilt = -16 }
-wing = { at = 0, dur = 0.16, tilt = 44, wave = "swing", count = 3 }
-wing-far = { at = 0.02, dur = 0.16, tilt = 40, wave = "swing", count = 3 }
+body = { at = 0.05, dur = 0.45, by = [0, -10] }
+shin-near = { at = 0, dur = 0.2, tilt = -12 }
+shin-far = { at = 0, dur = 0.2, tilt = -12 }
+wing = { at = 0, dur = 0.16, tilt = 34, wave = "swing", count = 3 }
+wing-far = { at = 0.02, dur = 0.16, tilt = 30, wave = "swing", count = 3 }
 
-[gesture.land]             # the legs reaching down and a settle, the wings still beating
+[gesture.land]             # the legs reaching down and a settle onto the perch, the wings still beating
 span = 0.5
-leg-near = { at = 0, dur = 0.35, tilt = -30 }
-leg-far = { at = 0.03, dur = 0.35, tilt = -26 }
-wing = { at = 0, dur = 0.16, tilt = 44, wave = "swing", count = 2 }
-wing-far = { at = 0.02, dur = 0.16, tilt = 40, wave = "swing", count = 2 }
-body = { at = 0.35, dur = 0.15, by = [0, 4] }
+leg-near = { at = 0, dur = 0.35, tilt = -20 }
+leg-far = { at = 0.03, dur = 0.35, tilt = -20 }
+wing = { at = 0, dur = 0.16, tilt = 34, wave = "swing", count = 2 }
+wing-far = { at = 0.02, dur = 0.16, tilt = 30, wave = "swing", count = 2 }
+body = { at = 0.35, dur = 0.15, by = [0, 3] }
 
 # ---- the far wing, behind everything
 
@@ -162,198 +162,266 @@ body = { at = 0.35, dur = 0.15, by = [0, 4] }
 id = "wing-far-piece"
 in = "wing-far"
 like = "cut"
-d = "M 140 94 C 126 98 110 102 94 108 C 70 118 48 134 34 145 C 52 142 70 138 84 136 C 102 130 120 124 131 119 C 142 114 148 100 140 94 Z"
-color = "plate"
+d = "M 121 106 C 120 78 116 50 107 24 C 105 18 98 19 98 25 C 101 54 106 82 113 108 Z"
+color = "steel"
 
-# ---- the tail: a long fork down and back from under the rump
+# ---- the tail, hanging short from the rump
 
 [[shape]]
 id = "tail-piece"
 in = "tail"
 like = "cut"
-d = "M 86 144 L 30 178 L 38 186 L 50 182 L 46 194 L 98 158 Z"
-radius = 2
-color = "black"
+d = "M 98 158 L 86 190 L 94 188 L 98 195 L 108 162 Z"
+radius = 1
+color = "navy"
 
-# ---- the legs, behind the body: the leg down to its joint, and the shank below it with its toes
+# ---- the legs, tucked up under the belly: the leg to its joint, and the toes below it
 
 [[shape]]
 id = "shin-far-piece"
 in = "shin-far"
 like = "cut"
-d = "M 103 172 A 3 3 0 0 1 109 172 V 180 H 116 V 184 H 98 V 180 H 103 Z"
-radius = 1
+d = "M 100 166.5 L 104 169.5 L 96 176 L 92.5 173 Z"
 color = "black"
 
 [[shape]]
 id = "leg-far-piece"
 in = "leg-far"
 like = "cut"
-d = "M 103 152 H 109 V 172 A 3 3 0 0 1 103 172 Z"
-radius = 1
+d = "M 108.5 156 L 112 158.5 L 104 170 L 100.5 167.5 Z"
 color = "black"
 
 [[shape]]
 id = "shin-near-piece"
 in = "shin-near"
 like = "cut"
-d = "M 115 172 A 3 3 0 0 1 121 172 V 180 H 128 V 184 H 110 V 180 H 115 Z"
-radius = 1
+d = "M 106 166.5 L 110 169.5 L 102 176 L 98.5 173 Z"
 color = "black"
 
 [[shape]]
 id = "leg-near-piece"
 in = "leg-near"
 like = "cut"
-d = "M 115 152 H 121 V 172 A 3 3 0 0 1 115 172 Z"
-radius = 1
+d = "M 114.5 156 L 118 158.5 L 110 170 L 106.5 167.5 Z"
 color = "black"
 
-# ---- the body, and the near wing on it
+# ---- the body with its belly, and the near wing raised over it
 
 [[shape]]
 id = "body-piece"
 in = "body"
 like = "cut"
-d = "M 74 150 C 70 128 96 104 128 98 C 150 94 164 106 162 122 C 160 140 140 154 112 160 C 92 164 78 162 74 150 Z"
+d = "M 118 94 C 134 92 142 110 138 130 C 134 152 120 168 104 169 C 92 169 90 154 94 138 C 98 118 104 96 118 94 Z"
 color = "navy"
+
+[[shape]]
+id = "belly"
+in = "body"
+like = "cut"
+d = "M 138 128 C 134 150 122 166 106 168 C 108 152 120 138 138 128 Z"
+color = "cream"
 
 [[shape]]
 id = "wing-piece"
 in = "wing"
 like = "cut"
-d = "M 144 98 C 130 102 114 106 98 112 C 74 122 52 138 38 149 C 56 146 74 142 88 140 C 106 134 124 128 135 123 C 146 118 152 104 144 98 Z"
-color = "steel"
+d = "M 120 110 C 112 80 98 52 76 30 C 71 25 63 30 68 37 C 80 60 94 90 108 114 Z"
+color = "black"
 
-# ---- the head, with the pink throat, the beak and the lit eye
+# ---- the head, with the lit throat, the bill and the eye
 
 [[shape]]
 id = "head-piece"
 in = "head"
 like = "cut"
-d = "M 142 92 C 140 74 152 62 166 62 C 180 62 190 72 188 86 C 186 100 174 108 162 108 C 152 108 144 102 142 92 Z"
+d = "M 118 90 C 118 80 126 74 134 74 C 144 74 150 82 148 92 C 146 100 140 104 132 104 C 124 104 118 98 118 90 Z"
 color = "navy"
 
-[[shape]]
+[[shape]]                  # the gorget's glow
+id = "throat-halo"
+in = "head"
+like = "halo"
+at = [10, -10]
+size = 24
+
+[[shape]]                  # the lit part: the pink gorget under the chin, a light
 id = "throat"
 in = "head"
 like = "cut"
-d = "M 150 98 C 160 106 174 106 184 96 C 182 110 170 118 158 116 C 152 114 148 106 150 98 Z"
-color = "pink"
+shadow = false
+d = "M 124 99 C 132 106 142 103 147 95 C 148 105 143 113 134 114 C 126 114 122 107 124 99 Z"
+color = { stops = [[0, "#ffd6e2"], [0.55, "#ff5d86"], [1, "#d93a66"]], radial = true }
 
 [[shape]]
 id = "beak-lower"
 in = "mouth"
 like = "cut"
-d = "M 186 85 L 230 86 L 186 90 Z"
-radius = 1
+d = "M 146 91 L 194 92 L 146 94 Z"
+radius = 0.5
 color = "black"
 
 [[shape]]
 id = "beak"
 in = "head"
 like = "cut"
-d = "M 185 79 L 234 84 L 186 86 Z"
-radius = 1
+d = "M 146 86 L 199 90 L 146 92 Z"
+radius = 0.5
 color = "black"
-
-[[shape]]
-id = "eye-halo"
-in = "eyes"
-like = "halo"
-at = [50, -40]
-size = 22
 
 [[shape]]
 id = "eye"
 in = "eyes"
-like = "lamp"
-at = [50, -40]
-size = 11
+kind = "disc"
+shadow = false
+color = "black"
+at = [13.5, -25.5]
+size = 5
 
-# ---- the smaller forms: the body, the head, its pink throat, the beak and the lamp, enlarged; the mark the same
+# ---- the smaller forms: its own silhouette cut down, the pieces the full form draws less the fussiest; the mark
+# fewer again, keeping the feature that names it and its lit part. No shadow and no halo.
 
 [form.small]
 height = 240
 under = 80
 
-[[form.small.shape]]
-kind = "disc"
-shadow = false
-color = "navy"
-at = [-6, 24]
-size = 110
-
-[[form.small.shape]]
-kind = "rect"
-shadow = false
-radius = 14
-tilt = 20
+[[form.small.shape]]                  # wing-far-piece
+id = "wing-far-piece"
+like = "cut"
+d = "M 121 106 C 120 78 116 50 107 24 C 105 18 98 19 98 25 C 101 54 106 82 113 108 Z"
 color = "steel"
-at = [-30, 30]
-size = [100, 30]
-
-[[form.small.shape]]
-kind = "disc"
 shadow = false
+
+[[form.small.shape]]                  # tail-piece
+id = "tail-piece"
+like = "cut"
+d = "M 98 158 L 86 190 L 94 188 L 98 195 L 108 162 Z"
+radius = 1
 color = "navy"
-at = [50, -56]
-size = 56
-
-[[form.small.shape]]
-kind = "disc"
 shadow = false
-color = "pink"
-at = [54, -42]
-size = 24
 
-[[form.small.shape]]
-kind = "rect"
-shadow = false
-radius = 5
+[[form.small.shape]]                  # shin-far-piece
+id = "shin-far-piece"
+like = "cut"
+d = "M 100 166.5 L 104 169.5 L 96 176 L 92.5 173 Z"
 color = "black"
-at = [110, -56]
-size = [56, 10]
+shadow = false
 
-[[form.small.shape]]
-like = "lamp"
-at = [56, -62]
-size = 18
+[[form.small.shape]]                  # leg-far-piece
+id = "leg-far-piece"
+like = "cut"
+d = "M 108.5 156 L 112 158.5 L 104 170 L 100.5 167.5 Z"
+color = "black"
+shadow = false
+
+[[form.small.shape]]                  # shin-near-piece
+id = "shin-near-piece"
+like = "cut"
+d = "M 106 166.5 L 110 169.5 L 102 176 L 98.5 173 Z"
+color = "black"
+shadow = false
+
+[[form.small.shape]]                  # leg-near-piece
+id = "leg-near-piece"
+like = "cut"
+d = "M 114.5 156 L 118 158.5 L 110 170 L 106.5 167.5 Z"
+color = "black"
+shadow = false
+
+[[form.small.shape]]                  # body-piece
+id = "body-piece"
+like = "cut"
+d = "M 118 94 C 134 92 142 110 138 130 C 134 152 120 168 104 169 C 92 169 90 154 94 138 C 98 118 104 96 118 94 Z"
+color = "navy"
+shadow = false
+
+[[form.small.shape]]                  # belly
+id = "belly"
+like = "cut"
+d = "M 138 128 C 134 150 122 166 106 168 C 108 152 120 138 138 128 Z"
+color = "cream"
+shadow = false
+
+[[form.small.shape]]                  # wing-piece
+id = "wing-piece"
+like = "cut"
+d = "M 120 110 C 112 80 98 52 76 30 C 71 25 63 30 68 37 C 80 60 94 90 108 114 Z"
+color = "black"
+shadow = false
+
+[[form.small.shape]]                  # head-piece
+id = "head-piece"
+like = "cut"
+d = "M 118 90 C 118 80 126 74 134 74 C 144 74 150 82 148 92 C 146 100 140 104 132 104 C 124 104 118 98 118 90 Z"
+color = "navy"
+shadow = false
+
+[[form.small.shape]]                  # throat
+id = "throat"
+like = "cut"
+d = "M 124 99 C 132 106 142 103 147 95 C 148 105 143 113 134 114 C 126 114 122 107 124 99 Z"
+color = { stops = [[0, "#ffd6e2"], [0.55, "#ff5d86"], [1, "#d93a66"]], radial = true }
+shadow = false
+
+[[form.small.shape]]                  # beak
+id = "beak"
+like = "cut"
+d = "M 146 86 L 199 90 L 146 92 Z"
+radius = 0.5
+color = "black"
+shadow = false
+
+[[form.small.shape]]                  # eye
+id = "eye"
+kind = "disc"
+color = "black"
+at = [13.5, -25.5]
+size = 5
+shadow = false
 
 [form.mark]
 height = 240
 under = 32
 
-[[form.mark.shape]]
-kind = "disc"
-shadow = false
+[[form.mark.shape]]                  # tail-piece
+id = "tail-piece"
+like = "cut"
+d = "M 98 158 L 86 190 L 94 188 L 98 195 L 108 162 Z"
+radius = 1
 color = "navy"
-at = [-8, 30]
-size = 140
-
-[[form.mark.shape]]
-kind = "disc"
 shadow = false
+
+[[form.mark.shape]]                  # body-piece
+id = "body-piece"
+like = "cut"
+d = "M 118 94 C 134 92 142 110 138 130 C 134 152 120 168 104 169 C 92 169 90 154 94 138 C 98 118 104 96 118 94 Z"
 color = "navy"
-at = [66, -70]
-size = 60
-
-[[form.mark.shape]]
-kind = "disc"
 shadow = false
-color = "pink"
-at = [70, -56]
-size = 26
 
-[[form.mark.shape]]
-kind = "rect"
-shadow = false
-radius = 7
+[[form.mark.shape]]                  # wing-piece
+id = "wing-piece"
+like = "cut"
+d = "M 120 110 C 112 80 98 52 76 30 C 71 25 63 30 68 37 C 80 60 94 90 108 114 Z"
 color = "black"
-at = [122, -70]
-size = [48, 14]
+shadow = false
 
-[[form.mark.shape]]
-like = "lamp"
-at = [72, -78]
-size = 22
+[[form.mark.shape]]                  # head-piece
+id = "head-piece"
+like = "cut"
+d = "M 118 90 C 118 80 126 74 134 74 C 144 74 150 82 148 92 C 146 100 140 104 132 104 C 124 104 118 98 118 90 Z"
+color = "navy"
+shadow = false
+
+[[form.mark.shape]]                  # throat
+id = "throat"
+like = "cut"
+d = "M 124 99 C 132 106 142 103 147 95 C 148 105 143 113 134 114 C 126 114 122 107 124 99 Z"
+color = { stops = [[0, "#ffd6e2"], [0.55, "#ff5d86"], [1, "#d93a66"]], radial = true }
+shadow = false
+
+[[form.mark.shape]]                  # beak
+id = "beak"
+like = "cut"
+d = "M 146 86 L 199 90 L 146 92 Z"
+radius = 0.5
+color = "black"
+shadow = false

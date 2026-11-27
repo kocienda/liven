@@ -1,13 +1,13 @@
-about = "a standing older man in the Default manner: a flat cap, white hair and moustache, a vest and bow tie, a cane in his left hand, the other on his hip"
+about = "a standing older man in the Default manner: bald, white hair at the sides and a white moustache, spectacles, a brown vest and red bow tie, a cane in his left hand, the other arm hung easy"
 category = "people"
 label = "grandpa"
 height = 240
 lines = "scale"
 
-# The grandpa in Default: the head every Default person shares under a graphite flat cap whose
-# brim juts to the right, white hair at the temples and a white moustache in paper, a paper shirt and a vest in
-# the member's one signal color with a V cut out of it, a graphite bow tie, graphite trousers and shoes, a steel
-# cane in his left hand and the right on his hip, the head a little bowed. His face, neck and hands take the
+# The grandpa in Default: the head every Default person shares, bald, its crown one piece with the face,
+# white hair lying against the sides and a white moustache in paper, square spectacles, a paper shirt and a vest in
+# the member's brown with a V cut out of it, a red bow tie, graphite trousers and shoes touching them, a brown
+# cane in his left hand and the right arm hung easy, the head a little bowed. His face, neck and hands take the
 # `skin` param.
 #
 # Every number is in the prop's own 240 × 240 box centered on the origin, the joints the neighbor's: the
@@ -16,10 +16,10 @@ lines = "scale"
 # foot, the knees at (±15, 72) and the ankles at (±15, 106): the thigh runs up under the vest's hem, the thigh and
 # the shin end in the same round at the knee, so a bend opens no gap, and the shoe turns at the ankle. `walk`
 # steps toward the right, a shorter step than the others': a leg swings back planted, its foot kept level, and
-# comes forward with its knee bent; the cane's arm and the arm on the hip stay as they are.
+# comes forward with its knee bent; the cane's arm and the arm hung easy stay as they are.
 
 [params]
-vest = "amber"
+vest = "amber-dark"
 skin = "skin"             # the face, neck and hands: `skin`, `skin-gray` or `skin-yellow`
 
 [template.cut]
@@ -76,12 +76,12 @@ in = "forearm-left"
 
 [group.arm-right]
 joint = [40, -20]
-tilt = -45
+tilt = -12
 
 [group.forearm-right]
 joint = [40, 28]
 in = "arm-right"
-tilt = 112
+tilt = 14
 
 [group.hand-right]
 joint = [40, 70]
@@ -131,14 +131,14 @@ leg-right = { at = 0.5, dur = 1.0, tilt = 13, wave = "swing" }
 foot-right = { at = 0.5, dur = 1.0, tilt = -13, wave = "swing" }
 shin-right = { at = 0.75, dur = 0.5, tilt = 28 }
 
-# ---- the legs: trousers, and shoes turned out, parted from them by the gap. A thigh runs up under the vest's
+# ---- the legs: trousers, and shoes turned out, touching them. A thigh runs up under the vest's
 # hem and ends in a round at the knee; the shin starts in the same round, and the thigh is drawn over it.
 
 [[shape]]
 id = "shin-left-piece"
 in = "shin-left"
 like = "cut"
-d = "M 93 192 A 12 12 0 0 1 117 192 L 116 225 H 94 Z"
+d = "M 93 192 A 12 12 0 0 1 117 192 L 116 229 H 94 Z"
 radius = 6
 color = "graphite"
 
@@ -161,7 +161,7 @@ color = "graphite"
 id = "shin-right-piece"
 in = "shin-right"
 like = "cut"
-d = "M 123 192 A 12 12 0 0 1 147 192 L 146 225 H 124 Z"
+d = "M 123 192 A 12 12 0 0 1 147 192 L 146 229 H 124 Z"
 radius = 6
 color = "graphite"
 
@@ -188,7 +188,7 @@ in = "hand-left"
 like = "cut"
 d = "M 77 194 H 83 V 239 H 77 Z"
 radius = 3
-color = "steel"
+color = "amber-dark"
 
 [[shape]]
 id = "forearm-left-piece"
@@ -239,7 +239,7 @@ id = "bow"
 like = "cut"
 d = "M 109 89 L 120 94 L 131 89 V 101 L 120 96 L 109 101 Z"
 radius = 2
-color = "graphite"
+color = "red"
 
 [[shape]]
 id = "sleeve-left"
@@ -257,7 +257,7 @@ d = "M 174 102 C 174 94 168 88 160 88 C 152 88 146 94 146 102 L 150 148 A 10 10 
 radius = 4
 color = "paper"
 
-# ---- the head: the shared head and face, under a flat cap, with white hair and a moustache
+# ---- the head: the shared head and face, bald, with white hair at the sides, a moustache and spectacles
 
 [[shape]]
 id = "neck"
@@ -274,27 +274,20 @@ in = "head"
 d = "M 92 39 C 96 33 102 29 110 26 C 124 21 140 25 148 37 L 148 54 C 148 66 140 74 128 74 H 112 C 100 74 92 66 92 54 Z"
 color = "$skin"
 
-[[shape]]                  # the white hair at the temples, below the cap
+[[shape]]                  # the bald crown, skin, rising from the face as one piece with it
+id = "crown"
+like = "cut"
+in = "head"
+d = "M 92 40 C 90 19 103 7 120 7 C 137 7 150 19 148 40 Z"
+color = "$skin"
+
+[[shape]]                  # the white hair at the sides, lying against the head and touching it
 id = "hair"
 like = "cut"
 in = "head"
-d = "M 85 38 H 89 V 58 H 85 Z M 151 38 H 155 V 58 H 151 Z"
+d = "M 98 29 C 92 32 88 42 89 57 C 92 59 96 58 97 54 L 98 40 Z M 142 29 C 148 32 152 42 151 57 C 148 59 144 58 143 54 L 142 40 Z"
 radius = 2
 color = "paper"
-
-[[shape]]                  # the cap's crown, low and flat
-id = "cap"
-like = "cut"
-in = "head"
-d = "M 87 33 C 85 18 98 6 120 6 C 142 6 156 16 153 31 L 153 33 C 140 19 124 15 110 20 C 100 23 93 27 87 33 Z"
-color = "graphite"
-
-[[shape]]                  # the brim, jutting to the right
-id = "brim"
-like = "cut"
-in = "head"
-d = "M 116 17 C 132 11 152 15 166 29 L 163 33 C 150 23 132 19 116 22 Z"
-color = "graphite"
 
 [[shape]]
 id = "eye"
@@ -327,6 +320,22 @@ in = "head"
 d = "M 107 61 C 109 54 118 53 120 57 C 122 53 131 54 133 61 Z"
 color = "paper"
 
+[[shape]]                  # the spectacles, square, the elder's
+id = "spectacles"
+like = "cut"
+in = "head"
+rule = "evenodd"
+d = "M 99.5 43.5 H 118 V 58.5 H 99.5 Z M 102 46 H 115.5 V 56 H 102 Z M 122 43.5 H 140.5 V 58.5 H 122 Z M 124.5 46 H 138 V 56 H 124.5 Z"
+radius = 3
+color = "graphite"
+
+[[shape]]                  # the spectacles' bridge
+id = "bridge"
+like = "cut"
+in = "head"
+d = "M 117 48.5 H 123 V 51 H 117 Z"
+color = "graphite"
+
 [[shape]]
 id = "mouth"
 like = "cut"
@@ -334,50 +343,165 @@ in = "head"
 d = "M 110 63 H 126 Q 130 63 132 59 L 134 60 Q 132 66 126 66 H 110 Z"
 color = "graphite"
 
-# ---- the smaller forms: the head, the vest in its color and the legs, parted by 12; the mark the head over the vest
+# ---- the smaller forms: a bust, the hair over the face over the vest in its color, parted from it by the gap,
+# 12 under the chin in the small form and 20 in the mark, which keeps the hair and the face and sheds the features
 
 [form.small]
 height = 240
 under = 80
 
-[[form.small.shape]]
-kind = "rect"
+[[form.small.shape]]                  # the vest
+kind = "path"
 shadow = false
-radius = 14
-color = "graphite"
-at = [0, 100]
-size = [76, 40]
-
-[[form.small.shape]]
-kind = "rect"
-shadow = false
-radius = 24
+box = [240, 240]
+d = "M 20 240 V 180 C 20 148 44 130 76 130 H 164 C 196 130 220 148 220 180 V 240 Z"
 color = "$vest"
-at = [0, 22]
-size = [116, 92]
+at = [0, 0]
+size = [240, 240]
 
-[[form.small.shape]]
-kind = "disc"
-shadow = false
+[[form.small.shape]]                  # face
+like = "cut"
+d = "M 92 39 C 96 33 102 29 110 26 C 124 21 140 25 148 37 L 148 54 C 148 66 140 74 128 74 H 112 C 100 74 92 66 92 54 Z"
 color = "$skin"
-at = [0, -74]
-size = 76
+at = [0, 65.13]
+size = [348, 348]
+shadow = false
+
+[[form.small.shape]]                  # crown
+like = "cut"
+d = "M 92 40 C 90 19 103 7 120 7 C 137 7 150 19 148 40 Z"
+color = "$skin"
+at = [0, 65.13]
+size = [348, 348]
+shadow = false
+
+[[form.small.shape]]                  # hair
+like = "cut"
+d = "M 98 29 C 92 32 88 42 89 57 C 92 59 96 58 97 54 L 98 40 Z M 142 29 C 148 32 152 42 151 57 C 148 59 144 58 143 54 L 142 40 Z"
+radius = 2.9
+color = "paper"
+at = [0, 65.13]
+size = [348, 348]
+shadow = false
+
+[[form.small.shape]]                  # eye
+kind = "disc"
+each = 2
+color = "graphite"
+at = ["= 0 + 1.45 * (-11 + i * 22)", -37.83]
+size = 13.05
+shadow = false
+
+[[form.small.shape]]                  # lids
+like = "cut"
+d = "M 103.5 49 H 114.5 V 44 H 103.5 Z M 125.5 49 H 136.5 V 44 H 125.5 Z"
+color = "$skin"
+at = [0, 65.13]
+size = [348, 348]
+shadow = false
+
+[[form.small.shape]]                  # brows
+like = "cut"
+d = "M 102 42 L 115 41 L 115 38 L 102 39 Z M 125 38 L 138 35 L 138 32 L 125 35 Z"
+color = "paper"
+at = [0, 65.13]
+size = [348, 348]
+shadow = false
+
+[[form.small.shape]]                  # moustache
+like = "cut"
+d = "M 107 61 C 109 54 118 53 120 57 C 122 53 131 54 133 61 Z"
+color = "paper"
+at = [0, 65.13]
+size = [348, 348]
+shadow = false
+
+[[form.small.shape]]                  # spectacles
+like = "cut"
+rule = "evenodd"
+d = "M 99.5 43.5 H 118 V 58.5 H 99.5 Z M 102 46 H 115.5 V 56 H 102 Z M 122 43.5 H 140.5 V 58.5 H 122 Z M 124.5 46 H 138 V 56 H 124.5 Z"
+radius = 4.35
+color = "graphite"
+at = [0, 65.13]
+size = [348, 348]
+shadow = false
+
+[[form.small.shape]]                  # bridge
+like = "cut"
+d = "M 117 48.5 H 123 V 51 H 117 Z"
+color = "graphite"
+at = [0, 65.13]
+size = [348, 348]
+shadow = false
+
+[[form.small.shape]]                  # mouth
+like = "cut"
+d = "M 110 63 H 126 Q 130 63 132 59 L 134 60 Q 132 66 126 66 H 110 Z"
+color = "graphite"
+at = [0, 65.13]
+size = [348, 348]
+shadow = false
 
 [form.mark]
 height = 240
 under = 32
 
-[[form.mark.shape]]
-kind = "rect"
+[[form.mark.shape]]                  # the vest
+kind = "path"
 shadow = false
-radius = 40
+box = [240, 240]
+d = "M 20 240 V 188 C 20 156 44 138 76 138 H 164 C 196 138 220 156 220 188 V 240 Z"
 color = "$vest"
-at = [0, 60]
-size = [150, 108]
+at = [0, 0]
+size = [240, 240]
 
-[[form.mark.shape]]
-kind = "disc"
-shadow = false
+[[form.mark.shape]]                  # face
+like = "cut"
+d = "M 92 39 C 96 33 102 29 110 26 C 124 21 140 25 148 37 L 148 54 C 148 66 140 74 128 74 H 112 C 100 74 92 66 92 54 Z"
 color = "$skin"
-at = [0, -60]
-size = 96
+at = [0, 65.13]
+size = [348, 348]
+shadow = false
+
+[[form.mark.shape]]                  # crown
+like = "cut"
+d = "M 92 40 C 90 19 103 7 120 7 C 137 7 150 19 148 40 Z"
+color = "$skin"
+at = [0, 65.13]
+size = [348, 348]
+shadow = false
+
+[[form.mark.shape]]                  # hair
+like = "cut"
+d = "M 98 29 C 92 32 88 42 89 57 C 92 59 96 58 97 54 L 98 40 Z M 142 29 C 148 32 152 42 151 57 C 148 59 144 58 143 54 L 142 40 Z"
+radius = 2.9
+color = "paper"
+at = [0, 65.13]
+size = [348, 348]
+shadow = false
+
+[[form.mark.shape]]                  # moustache
+like = "cut"
+d = "M 107 61 C 109 54 118 53 120 57 C 122 53 131 54 133 61 Z"
+color = "paper"
+at = [0, 65.13]
+size = [348, 348]
+shadow = false
+
+[[form.mark.shape]]                  # spectacles
+like = "cut"
+rule = "evenodd"
+d = "M 99.5 43.5 H 118 V 58.5 H 99.5 Z M 102 46 H 115.5 V 56 H 102 Z M 122 43.5 H 140.5 V 58.5 H 122 Z M 124.5 46 H 138 V 56 H 124.5 Z"
+radius = 4.35
+color = "graphite"
+at = [0, 65.13]
+size = [348, 348]
+shadow = false
+
+[[form.mark.shape]]                  # bridge
+like = "cut"
+d = "M 117 48.5 H 123 V 51 H 117 Z"
+color = "graphite"
+at = [0, 65.13]
+size = [348, 348]
+shadow = false

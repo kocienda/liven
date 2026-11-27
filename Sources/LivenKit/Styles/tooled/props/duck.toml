@@ -1,4 +1,4 @@
-about = "a duck in the Tooled manner, standing in profile, facing right: a cream body and head, a sun bill and webbed feet, a walnut wing struck with cream feathers; rigged to walk, swim, take off, fly, land, quack, blink, nod and flap"
+about = "a duck in the Tooled manner, a mallard standing in profile, facing right: a leaf head over a cream collar, a walnut breast, a cream body, a flat sun bill with a round end, hide webbed feet, a coal tail turned up, a coal wing struck with cream feathers; rigged to walk, swim, take off, fly, land, quack, blink, nod and flap"
 category = "animals"
 label = "duck"
 height = 412               # its own px that stand for the 240 px box every cast shares
@@ -7,10 +7,12 @@ lines = "scale"            # its lines follow the size it is drawn at
 
 [params]
 
-# The duck in Tooled: drawn on the Default duck's lines at the crow's scale. A cream body cut as a long boat, a
-# cream tail turned up behind, a cream head on a neck rising from the breast, a flat sun bill and sun legs with
-# webbed feet. The near wing is walnut, folded along the side, with a row of cream feathers struck on it; the far
-# wing is coal, behind the body, so in the air it is told from the near wing. The face is deadpan: a coal dot eye.
+# The duck in Tooled: a mallard drake drawn on the Default duck's lines at the crow's scale. A cream body cut as a
+# long boat with its breast walnut at the front, a coal tail turned up behind, a leaf head on a neck rising from the
+# breast, ringed low by a cream collar with the breast's walnut below it, a flat sun bill with a rounded end and hide
+# legs with webbed feet. The near wing is coal, folded along the side, crossed by a cobalt patch, with a row of
+# cream feathers struck on it; the far wing is walnut, behind the body, so in the air it is told from the near wing.
+# The face is deadpan: a coal dot eye.
 #
 # The paths are written in the Default duck's 240 box, which `cut` draws at 400, so the two read on one set of
 # lines; the joints, the discs and every `by` are in the 400 box. `body` holds every other part, so a gesture lifts
@@ -42,9 +44,9 @@ stroke = "line"
 stroke_width = 15
 cap = "round"
 
-[template.shank]           # then the sun down the middle of each, over both cut lines
+[template.shank]           # then the hide down the middle of each, over both cut lines
 kind = "line"
-stroke = "sun"
+stroke = "hide"
 stroke_width = 6
 cap = "round"
 
@@ -181,7 +183,7 @@ id = "wing-far-piece"
 like = "cut"
 in = "wing-far"
 d = "M 128 103 C 112 104 96 106 82 109 C 68 113 58 120 51 127 C 60 132 68 135 77 136 C 92 136 108 134 119 131 C 132 128 138 106 128 103 Z"
-color = "coal"
+color = "walnut"
 edge = true
 
 # ---- the tail: turned up behind the rump
@@ -191,7 +193,7 @@ id = "tail-piece"
 like = "cut"
 in = "tail"
 d = "M 70 124 L 44 108 C 40 106 37 111 39 116 L 66 146 Z"
-color = "cream"
+color = "coal"
 edge = true
 
 # ---- the legs, behind the body: each a tube in two halves, the thigh and the shin, their round ends overlapping
@@ -228,7 +230,7 @@ like = "cut"
 id = "foot-far"
 in = "shin-far"
 d = "M 104 194 L 128 198 V 203 H 98 V 198 Z"
-color = "sun"
+color = "hide"
 stroke_width = 5
 
 [[shape]]
@@ -262,7 +264,7 @@ like = "cut"
 id = "foot-near"
 in = "shin-near"
 d = "M 118 194 L 142 198 V 203 H 112 V 198 Z"
-color = "sun"
+color = "hide"
 stroke_width = 5
 
 # ---- the neck and head, with the bill and the eye
@@ -272,7 +274,7 @@ id = "neck"
 like = "cut"
 in = "head"
 d = "M 144 130 C 142 110 146 92 150 80 C 154 62 166 52 180 56 C 192 60 194 76 188 86 C 182 96 174 100 170 110 C 168 120 168 128 166 134 Z"
-color = "cream"
+color = "leaf"
 edge = true
 
 [[shape]]
@@ -300,6 +302,22 @@ color = "coal"
 at = [90, -90]
 size = 14
 
+[[shape]]                  # the cream collar ringing the neck
+id = "collar"
+in = "head"
+like = "cut"
+d = "M 136 112 L 184 100 L 184 106 L 136 118 Z"
+color = "cream"
+clip = "neck"
+
+[[shape]]                  # the neck below the collar, the breast's walnut
+id = "neck-low"
+in = "head"
+like = "cut"
+d = "M 136 118 L 184 106 V 140 H 136 Z"
+color = "walnut"
+clip = "neck"
+
 # ---- the body, and the near wing on it with its feathers
 
 [[shape]]
@@ -310,12 +328,20 @@ d = "M 60 140 C 60 116 84 104 116 104 C 148 104 168 116 172 134 C 176 154 154 17
 color = "cream"
 edge = true
 
+[[shape]]                  # the walnut breast, the front of the body
+id = "breast"
+in = "body"
+like = "cut"
+d = "M 146 100 H 182 V 174 H 150 C 156 150 156 122 146 100 Z"
+color = "walnut"
+clip = "body-piece"
+
 [[shape]]
 id = "wing-piece"
 like = "cut"
 in = "wing"
 d = "M 132 107 C 116 108 100 110 86 113 C 72 117 62 124 55 131 C 64 136 72 139 81 140 C 96 140 112 138 123 135 C 136 132 142 110 132 107 Z"
-color = "walnut"
+color = "coal"
 edge = true
 
 [[shape]]                  # the wing's feathers, in cream on the walnut, laid along it from the shoulder
@@ -326,74 +352,176 @@ at = ["= 8 - 0.985 * (30 + i * 26)", "= 4 + 0.174 * (30 + i * 26) + (rand(i, 5) 
 tilt = "= 80 + (rand(i, 6) - 0.5) * 16"
 size = [4, 14]
 
-# ---- the smaller forms: the body, the wing, the head and the bill; the mark the body, the head and the bill
+[[shape]]                  # the cobalt patch across the folded wing
+id = "speculum"
+in = "wing"
+like = "cut"
+d = "M 98 104 L 112 102 L 114 144 L 100 144 Z"
+color = "cobalt"
+clip = "wing-piece"
+
+# ---- the smaller forms: the mallard cut down from its full drawing, its paths drawn again in the 240 box at the
+# form's size: the tail, the legs as tubes and the feet, the cream body with its walnut breast at the front, the
+# coal wing, the leaf head over its cream collar, the sun bill and the eye; the inner parts in the detail line so
+# they are not swallowed; the mark the same, fuller, without the legs and the eye
 
 [form.small]               # for a use under 80 px
 height = 66.8
 under = 80
 
-[[form.small.shape]]
-kind = "rect"
+[[form.small.shape]]       # the tail
+kind = "path"
+box = [240, 240]
+d = "M 70 124 L 44 108 C 40 106 37 111 39 116 L 66 146 Z"
+color = "coal"
+stroke = "line"
+stroke_width = "line"
+edge = true
+at = [0, 0]
+size = [66.8, 66.8]
+
+[[form.small.shape]]       # the legs, two tubes
+kind = "path"
+box = [240, 240]
+fill = false
+cap = "round"
+d = "M 112 166 V 196 M 126 166 V 196"
+stroke = "line"
+stroke_width = 2.4
+core = "hide"
+core_width = 1.1
+at = [0, 0]
+size = [66.8, 66.8]
+
+[[form.small.shape]]       # the feet
+kind = "path"
+box = [240, 240]
+d = "M 100 195 L 122 198 V 202 H 96 Z M 114 195 L 136 198 V 202 H 110 Z"
+color = "hide"
+at = [0, 0]
+size = [66.8, 66.8]
+
+[[form.small.shape]]       # the body
+kind = "path"
+box = [240, 240]
+d = "M 60 140 C 60 116 84 104 116 104 C 148 104 168 116 172 134 C 176 154 154 170 118 170 C 86 170 60 162 60 140 Z"
 color = "cream"
 stroke = "line"
 stroke_width = "line"
 edge = true
-radius = 7
-at = [-1.2, 6]
-size = [26, 14]
+at = [0, 0]
+size = [66.8, 66.8]
 
-[[form.small.shape]]
-kind = "rect"
+[[form.small.shape]]       # the walnut breast, the body's front
+kind = "path"
+box = [240, 240]
+d = "M 144 106 C 160 110 170 120 172 134 C 175 150 162 164 144 168 C 152 148 152 124 144 106 Z"
 color = "walnut"
-radius = 2.8
-tilt = 8
-at = [-2.8, 4.8]
-size = [16, 5.6]
+stroke = "line"
+stroke_width = "detail"
+at = [0, 0]
+size = [66.8, 66.8]
 
-[[form.small.shape]]
-kind = "disc"
-color = "cream"
+[[form.small.shape]]       # the coal wing
+kind = "path"
+box = [240, 240]
+d = "M 132 107 C 116 108 100 110 86 113 C 72 117 62 124 55 131 C 64 136 72 139 81 140 C 96 140 112 138 123 135 C 136 132 142 110 132 107 Z"
+color = "coal"
+at = [0, 0]
+size = [66.8, 66.8]
+
+[[form.small.shape]]       # the leaf neck and head
+kind = "path"
+box = [240, 240]
+d = "M 144 130 C 142 110 146 92 150 80 C 154 62 166 52 180 56 C 192 60 194 76 188 86 C 182 96 174 100 170 110 C 168 120 168 128 166 134 Z"
+color = "leaf"
 stroke = "line"
 stroke_width = "line"
 edge = true
-at = [10, -9.2]
-size = 11.2
+at = [0, 0]
+size = [66.8, 66.8]
 
-[[form.small.shape]]
-kind = "rect"
+[[form.small.shape]]       # the cream collar across the neck
+kind = "path"
+box = [240, 240]
+d = "M 144 116 L 172 108 L 170 116 L 144 123 Z"
+color = "cream"
+at = [0, 0]
+size = [66.8, 66.8]
+
+[[form.small.shape]]       # the flat bill, both halves
+kind = "path"
+box = [240, 240]
+d = "M 184 70 C 200 70 214 72 222 78 C 222 80 220 81 216 81 C 210 85 198 86 186 85 Z"
 color = "sun"
 stroke = "line"
 stroke_width = "detail"
-radius = 1.4
-at = [22, -8]
-size = [8, 3.2]
+at = [0, 0]
+size = [66.8, 66.8]
+
+[[form.small.shape]]
+kind = "disc"
+color = "coal"
+at = [15, -15]
+size = 2.6
 
 [form.mark]                # for a use under 32 px
 height = 33.4
 under = 32
 
 [[form.mark.shape]]
-kind = "rect"
+kind = "path"
+box = [240, 240]
+d = "M 70 124 L 44 108 C 40 106 37 111 39 116 L 66 146 Z"
+color = "coal"
+stroke = "line"
+stroke_width = "line"
+edge = true
+at = [0, 0]
+size = [36.7, 36.7]
+
+[[form.mark.shape]]
+kind = "path"
+box = [240, 240]
+d = "M 60 140 C 60 116 84 104 116 104 C 148 104 168 116 172 134 C 176 154 154 170 118 170 C 86 170 60 162 60 140 Z"
 color = "cream"
 stroke = "line"
 stroke_width = "line"
 edge = true
-radius = 4
-at = [-0.6, 3.6]
-size = [15, 8]
+at = [0, 0]
+size = [36.7, 36.7]
 
 [[form.mark.shape]]
-kind = "disc"
-color = "cream"
+kind = "path"
+box = [240, 240]
+d = "M 144 106 C 160 110 170 120 172 134 C 175 150 162 164 144 168 C 152 148 152 124 144 106 Z"
+color = "walnut"
+at = [0, 0]
+size = [36.7, 36.7]
+
+[[form.mark.shape]]
+kind = "path"
+box = [240, 240]
+d = "M 132 107 C 116 108 100 110 86 113 C 72 117 62 124 55 131 C 64 136 72 139 81 140 C 96 140 112 138 123 135 C 136 132 142 110 132 107 Z"
+color = "coal"
+at = [0, 0]
+size = [36.7, 36.7]
+
+[[form.mark.shape]]
+kind = "path"
+box = [240, 240]
+d = "M 144 130 C 142 110 146 92 150 80 C 154 62 166 52 180 56 C 192 60 194 76 188 86 C 182 96 174 100 170 110 C 168 120 168 128 166 134 Z"
+color = "leaf"
 stroke = "line"
 stroke_width = "line"
 edge = true
-at = [5.8, -6]
-size = 7
+at = [0, 0]
+size = [36.7, 36.7]
 
 [[form.mark.shape]]
-kind = "rect"
+kind = "path"
+box = [240, 240]
+d = "M 184 70 C 200 70 214 72 222 78 C 222 80 220 81 216 81 C 210 85 198 86 186 85 Z"
 color = "sun"
-radius = 0.9
-at = [12.4, -5.6]
-size = [4.4, 2]
+at = [0, 0]
+size = [36.7, 36.7]

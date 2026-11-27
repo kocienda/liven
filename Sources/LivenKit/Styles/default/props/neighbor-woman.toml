@@ -1,12 +1,12 @@
-about = "a standing woman in the Default manner: a round curly hairdo, the shared deadpan face, a blouse tucked into a skirt, hands on hips, feet apart"
+about = "a standing woman in the Default manner: a round yellow curly hairdo, the shared deadpan face, an orange blouse with a round collar and buttons tucked into a blue skirt, hands on hips, feet apart"
 category = "people"
 label = "neighbor-woman"
 height = 240
 lines = "scale"
 
 # The neighbor woman in Default, the neighbor-man's pair: the head every Default person shares under a round hairdo
-# of curls, its edge a run of bumps, a long-sleeved blouse in the member's one signal color with a scoop neck,
-# tucked in at the waist, a graphite skirt to the knee, bare shins and graphite shoes, standing as the neighbor-man
+# of yellow curls, its edge a run of bumps, a long-sleeved blouse in the member's orange with a round paper collar and three buttons,
+# tucked in at the waist, a blue skirt to the knee, bare shins and graphite shoes touching them, standing as the neighbor-man
 # stands, with both hands on the hips and the feet apart. Her face, neck, shins and hands take the `skin` param.
 #
 # Every number is in the prop's own 240 × 240 box centered on the origin, the joints the neighbor-man's: the
@@ -131,14 +131,14 @@ leg-right = { at = 0.5, dur = 1.0, tilt = 14, wave = "swing" }
 foot-right = { at = 0.5, dur = 1.0, tilt = -14, wave = "swing" }
 shin-right = { at = 0.75, dur = 0.5, tilt = 32 }
 
-# ---- the legs, bare, under the skirt, and the shoes parted from them by the gap. A thigh ends in a round at the
+# ---- the legs, bare, under the skirt, and the shoes touching them. A thigh ends in a round at the
 # knee, under the skirt; the shin starts in the same round, and the thigh is drawn over it.
 
 [[shape]]
 id = "shin-left-piece"
 in = "shin-left"
 like = "cut"
-d = "M 97 192 A 8 8 0 0 1 113 192 L 112.5 225 H 97.5 Z"
+d = "M 97 192 A 8 8 0 0 1 113 192 L 112.5 229 H 97.5 Z"
 radius = 6
 color = "$skin"
 
@@ -161,7 +161,7 @@ color = "graphite"
 id = "shin-right-piece"
 in = "shin-right"
 like = "cut"
-d = "M 127 192 A 8 8 0 0 1 143 192 L 142.5 225 H 127.5 Z"
+d = "M 127 192 A 8 8 0 0 1 143 192 L 142.5 229 H 127.5 Z"
 radius = 6
 color = "$skin"
 
@@ -217,7 +217,7 @@ id = "skirt"
 like = "cut"
 d = "M 90 146 H 150 L 162 200 H 78 Z"
 radius = 5
-color = "graphite"
+color = "blue"
 
 [[shape]]
 id = "body"
@@ -225,6 +225,19 @@ like = "cut"
 d = "M 76 104 C 76 94 84 88 95 87 L 102 86 C 106 99 134 99 138 86 L 145 87 C 156 88 164 94 164 104 L 154 128 L 152 150 H 88 L 86 128 Z"
 radius = 5
 color = "$blouse"
+
+[[shape]]                  # the round collar, paper, lying along the scoop and touching the blouse
+id = "collar"
+like = "cut"
+d = "M 100 86 C 105 101 135 101 140 86 L 145 88 C 140 108 100 108 95 88 Z"
+radius = 2
+color = "paper"
+
+[[shape]]                  # the placket's three buttons, paper
+id = "buttons"
+like = "cut"
+d = "M 117.5 114 a 2.5 2.5 0 1 0 5 0 a 2.5 2.5 0 1 0 -5 0 Z M 117.5 126 a 2.5 2.5 0 1 0 5 0 a 2.5 2.5 0 1 0 -5 0 Z M 117.5 138 a 2.5 2.5 0 1 0 5 0 a 2.5 2.5 0 1 0 -5 0 Z"
+color = "paper"
 
 [[shape]]
 id = "sleeve-left"
@@ -264,7 +277,7 @@ id = "hair"
 like = "cut"
 in = "head"
 d = "M 87 56 A 9 9 0 0 1 78 42 A 11 11 0 0 1 80 22 A 12 12 0 0 1 94 6 A 13 13 0 0 1 112 -4 A 12 12 0 0 1 128 -4 A 13 13 0 0 1 146 6 A 12 12 0 0 1 160 22 A 11 11 0 0 1 162 42 A 9 9 0 0 1 153 56 L 153 34 C 140 19 124 15 110 20 C 100 23 93 27 87 34 Z"
-color = "graphite"
+color = "yellow"
 
 [[shape]]
 id = "eye"
@@ -297,51 +310,95 @@ in = "head"
 d = "M 110 63 H 126 Q 130 63 132 59 L 134 60 Q 132 66 126 66 H 110 Z"
 color = "graphite"
 
-# ---- the smaller forms: the head, the blouse in its color and the skirt, parted by 12; the mark the head over
-# the blouse
+# ---- the smaller forms: a bust, the hair over the face over the blouse in its color, parted from it by the gap,
+# 12 under the chin in the small form and 20 in the mark, which keeps the hair and the face and sheds the features
 
 [form.small]
 height = 240
 under = 80
 
-[[form.small.shape]]
-kind = "rect"
+[[form.small.shape]]                  # the blouse
+kind = "path"
 shadow = false
-radius = 14
-color = "graphite"
-at = [0, 100]
-size = [84, 40]
-
-[[form.small.shape]]
-kind = "rect"
-shadow = false
-radius = 24
+box = [240, 240]
+d = "M 20 240 V 180 C 20 148 44 130 76 130 H 164 C 196 130 220 148 220 180 V 240 Z"
 color = "$blouse"
-at = [0, 22]
-size = [116, 92]
+at = [0, 0]
+size = [240, 240]
 
-[[form.small.shape]]
-kind = "disc"
-shadow = false
+[[form.small.shape]]                  # face
+like = "cut"
+d = "M 92 39 C 96 33 102 29 110 26 C 124 21 140 25 148 37 L 148 54 C 148 66 140 74 128 74 H 112 C 100 74 92 66 92 54 Z"
 color = "$skin"
-at = [0, -74]
-size = 76
+at = [0, 65.13]
+size = [348, 348]
+shadow = false
+
+[[form.small.shape]]                  # hair
+like = "cut"
+d = "M 87 56 A 9 9 0 0 1 78 42 A 11 11 0 0 1 80 22 A 12 12 0 0 1 94 6 A 13 13 0 0 1 112 -4 A 12 12 0 0 1 128 -4 A 13 13 0 0 1 146 6 A 12 12 0 0 1 160 22 A 11 11 0 0 1 162 42 A 9 9 0 0 1 153 56 L 153 34 C 140 19 124 15 110 20 C 100 23 93 27 87 34 Z"
+color = "yellow"
+at = [0, 65.13]
+size = [348, 348]
+shadow = false
+
+[[form.small.shape]]                  # eye
+kind = "disc"
+each = 2
+color = "graphite"
+at = ["= 0 + 1.45 * (-11 + i * 22)", -37.83]
+size = 13.05
+shadow = false
+
+[[form.small.shape]]                  # lids
+like = "cut"
+d = "M 103.5 49 H 114.5 V 44 H 103.5 Z M 125.5 49 H 136.5 V 44 H 125.5 Z"
+color = "$skin"
+at = [0, 65.13]
+size = [348, 348]
+shadow = false
+
+[[form.small.shape]]                  # brows
+like = "cut"
+d = "M 102 42 L 115 41 L 115 38 L 102 39 Z M 125 38 L 138 35 L 138 32 L 125 35 Z"
+color = "graphite"
+at = [0, 65.13]
+size = [348, 348]
+shadow = false
+
+[[form.small.shape]]                  # mouth
+like = "cut"
+d = "M 110 63 H 126 Q 130 63 132 59 L 134 60 Q 132 66 126 66 H 110 Z"
+color = "graphite"
+at = [0, 65.13]
+size = [348, 348]
+shadow = false
 
 [form.mark]
 height = 240
 under = 32
 
-[[form.mark.shape]]
-kind = "rect"
+[[form.mark.shape]]                  # the blouse
+kind = "path"
 shadow = false
-radius = 40
+box = [240, 240]
+d = "M 20 240 V 188 C 20 156 44 138 76 138 H 164 C 196 138 220 156 220 188 V 240 Z"
 color = "$blouse"
-at = [0, 60]
-size = [150, 108]
+at = [0, 0]
+size = [240, 240]
 
-[[form.mark.shape]]
-kind = "disc"
-shadow = false
+[[form.mark.shape]]                  # face
+like = "cut"
+d = "M 92 39 C 96 33 102 29 110 26 C 124 21 140 25 148 37 L 148 54 C 148 66 140 74 128 74 H 112 C 100 74 92 66 92 54 Z"
 color = "$skin"
-at = [0, -60]
-size = 96
+at = [0, 65.13]
+size = [348, 348]
+shadow = false
+
+[[form.mark.shape]]                  # hair
+like = "cut"
+d = "M 87 56 A 9 9 0 0 1 78 42 A 11 11 0 0 1 80 22 A 12 12 0 0 1 94 6 A 13 13 0 0 1 112 -4 A 12 12 0 0 1 128 -4 A 13 13 0 0 1 146 6 A 12 12 0 0 1 160 22 A 11 11 0 0 1 162 42 A 9 9 0 0 1 153 56 L 153 34 C 140 19 124 15 110 20 C 100 23 93 27 87 34 Z"
+color = "yellow"
+at = [0, 65.13]
+size = [348, 348]
+shadow = false

@@ -1,22 +1,22 @@
-# The gent in Neomod: the lady's pair, a grown man in a green shirt cut on the tilt, its collar points open at the
-# neck and its sleeves rolled to the elbow over bare forearms, a black belt, navy trousers and black shoes, short
-# maroon hair and a full maroon beard, dark on either skin: sideburns down from the hair, the cheeks and jaw
-# covered, a moustache over a window of skin round the mouth. His lit part is a pocket: an amber lamp on a navy
-# plate at the breast. He stands with his arms hanging easy.
+# The gent in Neomod: the lady's pair, a grown man in a cream shirt cut on the tilt, its collar points open at the
+# neck, a putty breast pocket and its sleeves rolled to the elbow in putty bands over bare forearms, a black belt
+# with a brass buckle, bakelite trousers and black shoes, short black hair and a full black beard, dark on either
+# skin: sideburns down from the hair, the cheeks and jaw covered, a moustache over a window of skin round the
+# mouth. His lit part is the buckle's face, a small amber lamp. He stands with his arms hanging easy.
 #
-# The same joints as the dude: the shoulders at (±54, -36), the elbows at (±54, 0), the hands' sockets at
-# (±54, 42), the hips at (±15, 62), the knees at (±15, 88), the ankles at (±15, 110), the neck at (0, -46).
+# The same joints as the dude: the shoulders at (±44, -36), the elbows at (±44, 0), the hands' sockets at
+# (±44, 42), the hips at (±15, 62), the knees at (±15, 88), the ankles at (±15, 110), the neck at (0, -46).
 #
 # Its skin, wherever it shows, is the `skin` param: the style's `skin`, or `skin-gray` or `skin-yellow` by a use's
 # `with`, never a flesh color.
-about = "a standing man in the Neomod manner: a green shirt with rolled sleeves and a lit pocket, navy trousers, short maroon hair and a full maroon beard"
+about = "a standing man in the Neomod manner: a cream shirt with rolled sleeves and a pocket, a belt with a lit buckle, brown trousers, short black hair and a full black beard"
 category = "people"
 label = "gent"
 height = 240
 lines = "scale"
 
 [params]
-shirt = "green"
+shirt = "cream"
 skin = "skin"
 
 [template.flat]
@@ -69,29 +69,29 @@ joint = [15, 110]
 in = "shin-right"
 
 [group.arm-left]
-joint = [-54, -36]
+joint = [-44, -36]
 tilt = 8
 
 [group.forearm-left]
-joint = [-54, 0]
+joint = [-44, 0]
 in = "arm-left"
 tilt = -2
 
 [group.hand-left]
-joint = [-54, 42]
+joint = [-44, 42]
 in = "forearm-left"
 
 [group.arm-right]
-joint = [54, -36]
+joint = [44, -36]
 tilt = -8
 
 [group.forearm-right]
-joint = [54, 0]
+joint = [44, 0]
 in = "arm-right"
 tilt = 2
 
 [group.hand-right]
-joint = [54, 42]
+joint = [44, 42]
 in = "forearm-right"
 
 [group.head]
@@ -141,14 +141,14 @@ forearm-left = { at = 0, dur = 0.5, tilt = -14 }
 arm-right = { at = 0, dur = 1.0, tilt = 10, wave = "swing" }
 forearm-right = { at = 0.5, dur = 0.5, tilt = -14 }
 
-# ---- the legs: navy trousers and black shoes
+# ---- the legs: bakelite trousers and black shoes
 
 [[shape]]
 id = "trousers-left"
 in = "leg-left"
 like = "flat"
 radius = 11
-color = "navy"
+color = "bakelite"
 at = [-15, 76]
 size = [22, 48]
 
@@ -157,7 +157,7 @@ id = "shin-left-piece"
 in = "shin-left"
 like = "flat"
 radius = 11
-color = "navy"
+color = "bakelite"
 at = [-15, 95]
 size = [22, 38]
 
@@ -175,7 +175,7 @@ id = "trousers-right"
 in = "leg-right"
 like = "flat"
 radius = 11
-color = "navy"
+color = "bakelite"
 at = [15, 76]
 size = [22, 48]
 
@@ -184,7 +184,7 @@ id = "shin-right-piece"
 in = "shin-right"
 like = "flat"
 radius = 11
-color = "navy"
+color = "bakelite"
 at = [15, 95]
 size = [22, 38]
 
@@ -206,7 +206,7 @@ in = "forearm-left"
 like = "limb"
 radius = 10
 color = "$skin"
-at = [-54, 18]
+at = [-44, 18]
 size = [20, 50]
 
 [[shape]]
@@ -214,7 +214,7 @@ id = "hand-left-piece"
 in = "hand-left"
 kind = "disc"
 color = "$skin"
-at = [-54, 50]
+at = [-44, 50]
 size = 24
 
 [[shape]]
@@ -222,7 +222,7 @@ id = "sleeve-left"
 in = "arm-left"
 like = "limb"
 color = "$shirt"
-at = [-54, -20]
+at = [-44, -20]
 size = [24, 50]
 
 [[shape]]
@@ -230,8 +230,8 @@ id = "cuff-left"
 in = "arm-left"
 like = "limb"
 radius = 4
-color = "$shirt"
-at = [-54, 1]
+color = "plate"
+at = [-44, 1]
 size = [26, 8]
 
 [[shape]]
@@ -240,7 +240,7 @@ in = "forearm-right"
 like = "limb"
 radius = 10
 color = "$skin"
-at = [54, 18]
+at = [44, 18]
 size = [20, 50]
 
 [[shape]]
@@ -248,7 +248,7 @@ id = "hand-right-piece"
 in = "hand-right"
 kind = "disc"
 color = "$skin"
-at = [54, 50]
+at = [44, 50]
 size = 24
 
 [[shape]]
@@ -256,7 +256,7 @@ id = "sleeve-right"
 in = "arm-right"
 like = "limb"
 color = "$shirt"
-at = [54, -20]
+at = [44, -20]
 size = [24, 50]
 
 [[shape]]
@@ -264,8 +264,8 @@ id = "cuff-right"
 in = "arm-right"
 like = "limb"
 radius = 4
-color = "$shirt"
-at = [54, 1]
+color = "plate"
+at = [44, 1]
 size = [26, 8]
 
 # ---- the shirt, its open neck and collar points, the belt, and the lit pocket
@@ -278,7 +278,7 @@ d = "M 0 4 L 120 0 L 108 104 H 12 Z"
 radius = 12
 color = "$shirt"
 at = [0, 8]
-size = [120, 104]
+size = [98, 104]
 
 [[shape]]
 id = "open-neck"
@@ -297,28 +297,38 @@ color = "$shirt"
 [[shape]]
 id = "belt"
 like = "cut"
-d = "M 73 168 H 167 L 166 180 H 74 Z"
+d = "M 76 168 H 164 L 163.5 180 H 76.5 Z"
 color = "black"
 
-[[shape]]
+[[shape]]                  # the breast pocket, putty on the cream shirt
 id = "pocket"
 like = "flat"
-radius = 4
-color = "hood"
-at = [-30, -10]
-size = [24, 20]
+radius = 3
+color = "plate"
+at = [-22, -8]
+size = [20, 18]
 
-[[shape]]
+[[shape]]                  # the belt's buckle, brass
+id = "buckle"
+like = "flat"
+radius = 2
+color = "brass"
+at = [0, 54]
+size = [14, 12]
+
+[[shape]]                  # the lit part: the buckle's face, a small thing that shines
 id = "pocket-halo"
 like = "halo"
-at = [-30, -10]
-size = 32
+shed_below = 160
+at = [0, 54]
+size = 18
 
 [[shape]]
 id = "pocket-lamp"
 like = "lamp"
-at = [-30, -10]
-size = 12
+shed_below = 160
+at = [0, 54]
+size = 7
 
 # ---- the head: the shared face, short hair, the beard over the cheeks and jaw with a window for the mouth (its
 # second subpath, wound the other way), the moustache along the window's top
@@ -346,7 +356,7 @@ in = "head"
 kind = "path"
 box = [62, 26]
 d = "M 0 26 Q 0 0 31 0 Q 62 0 62 26 Q 46 14 31 16 Q 14 14 0 26 Z"
-color = "maroon"
+color = "black"
 at = [0, -106]
 size = [62, 26]
 
@@ -355,7 +365,7 @@ id = "beard"
 like = "cut"
 in = "head"
 d = "M 92 26 H 95 L 96 42 Q 100 51 110 51.5 Q 120 50 130 51.5 Q 140 51 144 42 L 145 26 H 148 V 48 Q 148 76 120 76 Q 92 76 92 48 Z M 109 57 Q 109 65.5 116 65.5 H 128 Q 136 65.5 136 58 Q 136 55.5 133 55.5 H 112 Q 109 55.5 109 57 Z"
-color = "maroon"
+color = "black"
 
 [[shape]]
 id = "eye"
@@ -386,7 +396,7 @@ id = "moustache"
 like = "cut"
 in = "head"
 d = "M 106 51 Q 120 48.5 134 51 L 136 56.5 Q 120 53.5 104 56.5 Z"
-color = "maroon"
+color = "black"
 
 [[shape]]
 id = "mouth"
@@ -395,111 +405,155 @@ in = "head"
 d = "M 110 59 H 126 Q 130 59 132 55 L 134 56 Q 132 62 126 62 H 110 Z"
 color = "black"
 
-# ---- the smaller forms: the legs, the body, the head with its hair and beard, and the lit part larger on a navy
-# round; the mark the head and beard over the body and the lamp as large as it goes. No shadow and no halo.
+# ---- the smaller forms: a bust, the hair over the face over the shirt cut on its tilt, and the lit part no larger
+# than an eye; the mark keeps the hair, the face and the lamp and sheds the features. No shadow and no halo.
 
 [form.small]
 height = 240
 under = 80
 
-[[form.small.shape]]
-kind = "rect"
+[[form.small.shape]]                  # the shirt
+kind = "path"
 shadow = false
-radius = 10
-color = "navy"
-at = [0, 96]
-size = [80, 44]
-
-[[form.small.shape]]
-kind = "rect"
-shadow = false
-radius = 22
+box = [200, 112]
+d = "M 0 8 L 200 0 L 196 112 H 4 Z"
+radius = 16
 color = "$shirt"
-at = [0, 16]
-size = [130, 104]
+at = [0, 66]
+size = [200, 112]
 
-[[form.small.shape]]
+[[form.small.shape]]                  # the lit part's plate
 kind = "disc"
 shadow = false
 color = "hood"
-at = [-30, 14]
-size = 40
+at = [0, 100]
+size = 20
 
-[[form.small.shape]]
+[[form.small.shape]]                  # the lit part
 like = "lamp"
-at = [-30, 14]
-size = 26
+at = [0, 100]
+size = 12
 
-[[form.small.shape]]
+[[form.small.shape]]                  # face
 kind = "rect"
-shadow = false
-radius = 32
+radius = 40.6
 color = "$skin"
-at = [0, -78]
-size = [66, 72]
+at = [0, -40]
+size = [81.2, 92.8]
+shadow = false
 
-[[form.small.shape]]
+[[form.small.shape]]                  # hair
 kind = "path"
+box = [62, 26]
+d = "M 0 26 Q 0 0 31 0 Q 62 0 62 26 Q 46 14 31 16 Q 14 14 0 26 Z"
+color = "black"
+at = [0, -74.8]
+size = [89.9, 37.7]
 shadow = false
-box = [66, 30]
-d = "M 0 0 H 12 Q 14 16 33 16 Q 52 16 54 0 H 66 Q 66 30 33 30 Q 0 30 0 0 Z"
-color = "maroon"
-at = [0, -55]
-size = [66, 30]
 
-[[form.small.shape]]
-kind = "rect"
+[[form.small.shape]]                  # beard
+like = "cut"
+d = "M 92 26 H 95 L 96 42 Q 100 51 110 51.5 Q 120 50 130 51.5 Q 140 51 144 42 L 145 26 H 148 V 48 Q 148 76 120 76 Q 92 76 92 48 Z M 109 57 Q 109 65.5 116 65.5 H 128 Q 136 65.5 136 58 Q 136 55.5 133 55.5 H 112 Q 109 55.5 109 57 Z"
+color = "black"
+at = [0, 78.9]
+size = [348, 348]
 shadow = false
-radius = 14
-color = "maroon"
-at = [0, -108]
-size = [74, 26]
+
+[[form.small.shape]]                  # eye
+kind = "disc"
+each = 2
+color = "black"
+at = ["= 0 + 1.45 * (-12 + i * 24)", -31.3]
+size = 13.05
+shadow = false
+
+[[form.small.shape]]                  # lids
+like = "cut"
+d = "M 102.5 44 H 113.5 V 39 H 102.5 Z M 126.5 44 H 137.5 V 39 H 126.5 Z"
+color = "$skin"
+at = [0, 78.9]
+size = [348, 348]
+shadow = false
+
+[[form.small.shape]]                  # brows
+like = "cut"
+d = "M 101 37 L 115 36 L 115 33 L 101 34 Z M 125 33 L 139 30 L 139 27 L 125 30 Z"
+color = "black"
+at = [0, 78.9]
+size = [348, 348]
+shadow = false
+
+[[form.small.shape]]                  # moustache
+like = "cut"
+d = "M 106 51 Q 120 48.5 134 51 L 136 56.5 Q 120 53.5 104 56.5 Z"
+color = "black"
+at = [0, 78.9]
+size = [348, 348]
+shadow = false
+
+[[form.small.shape]]                  # mouth
+like = "cut"
+d = "M 110 59 H 126 Q 130 59 132 55 L 134 56 Q 132 62 126 62 H 110 Z"
+color = "black"
+at = [0, 78.9]
+size = [348, 348]
+shadow = false
 
 [form.mark]
 height = 240
 under = 32
 
-[[form.mark.shape]]
-kind = "rect"
+[[form.mark.shape]]                  # the shirt
+kind = "path"
 shadow = false
-radius = 40
+box = [200, 112]
+d = "M 0 8 L 200 0 L 196 112 H 4 Z"
+radius = 16
 color = "$shirt"
-at = [0, 52]
-size = [180, 130]
+at = [0, 66]
+size = [200, 112]
 
-[[form.mark.shape]]
+[[form.mark.shape]]                  # the lit part's plate
 kind = "disc"
 shadow = false
 color = "hood"
-at = [-40, 52]
-size = 64
+at = [0, 100]
+size = 20
 
-[[form.mark.shape]]
+[[form.mark.shape]]                  # the lit part
 like = "lamp"
-at = [-40, 52]
-size = 46
+at = [0, 100]
+size = 12
 
-[[form.mark.shape]]
+[[form.mark.shape]]                  # face
 kind = "rect"
-shadow = false
-radius = 40
+radius = 40.6
 color = "$skin"
-at = [0, -56]
-size = [86, 92]
+at = [0, -40]
+size = [81.2, 92.8]
+shadow = false
 
-[[form.mark.shape]]
+[[form.mark.shape]]                  # hair
 kind = "path"
+box = [62, 26]
+d = "M 0 26 Q 0 0 31 0 Q 62 0 62 26 Q 46 14 31 16 Q 14 14 0 26 Z"
+color = "black"
+at = [0, -74.8]
+size = [89.9, 37.7]
 shadow = false
-box = [86, 36]
-d = "M 0 0 H 16 Q 18 18 43 18 Q 68 18 70 0 H 86 Q 86 36 43 36 Q 0 36 0 0 Z"
-color = "maroon"
-at = [0, -24]
-size = [86, 36]
 
-[[form.mark.shape]]
-kind = "rect"
+[[form.mark.shape]]                  # beard
+like = "cut"
+d = "M 92 26 H 95 L 96 42 Q 100 51 110 51.5 Q 120 50 130 51.5 Q 140 51 144 42 L 145 26 H 148 V 48 Q 148 76 120 76 Q 92 76 92 48 Z M 109 57 Q 109 65.5 116 65.5 H 128 Q 136 65.5 136 58 Q 136 55.5 133 55.5 H 112 Q 109 55.5 109 57 Z"
+color = "black"
+at = [0, 78.9]
+size = [348, 348]
 shadow = false
-radius = 16
-color = "maroon"
-at = [0, -96]
-size = [96, 30]
+
+[[form.mark.shape]]                  # moustache
+like = "cut"
+d = "M 106 51 Q 120 48.5 134 51 L 136 56.5 Q 120 53.5 104 56.5 Z"
+color = "black"
+at = [0, 78.9]
+size = [348, 348]
+shadow = false

@@ -1,22 +1,23 @@
-about = "a butterfly in the Default manner: in profile, its orange wings up over a graphite body, their edges graphite with paper spots; it flies"
+about = "a butterfly in the Default manner: seen from above, both pairs of orange wings spread either side of a graphite body, their outer edges graphite with paper spots, two feelers; it flies"
 category = "animals"
 label = "butterfly"
 height = 240
 lines = "scale"
 
-# The butterfly in Default: a true silhouette in profile, facing right, in the air. A slender graphite body, a round
-# graphite head with a paper eye and two graphite feelers, each ending in a knob. Its wings stand up over its back:
-# the forewing a tall triangle reaching up and forward, the hindwing a round lobe behind and below, parted from it by
-# the gap. They are orange, the one signal color, and the forewing's outer edge is a graphite band with three paper
-# spots. The far wings are steel, behind the body, leaning back from the near ones so the pair stands a little open.
+# The butterfly in Default, seen from above, its head to the top, both pairs of wings spread at rest either side of
+# it. A slender graphite body down the middle, a round graphite head with two paper eyes and two graphite feelers
+# reaching up and out, each ending in a knob. Either side the forewing reaches up and out to a rounded tip and the
+# hindwing, a round lobe, hangs below it, parted from it and from the body by the gap. They are orange, the one
+# signal color, the forewing's outer edge a graphite band with three paper spots and the hindwing one paper spot.
 #
-# Every number is in the prop's own 240 × 240 box centered on the origin. `body` holds every other part; the wings
-# turn and fold at the hinge on top of the body, `wing` the near pair and `wing-far` the far pair, and the head
-# carries the eye and the feelers.
+# Every number is in the prop's own 240 × 240 box centered on the origin. `body` holds every other part; each pair
+# of wings turns at its hinge beside the body, `wing` the pair on the right and `wing-far` the pair on the left, and
+# the head carries the eyes and the feelers.
 #
-# `fly` is one beat, which a scene plays as many times as it likes: both pairs of wings sweep down through edge-on to
-# below the body and back up, the far pair a moment behind the near, and the body rises with each downstroke. A
-# butterfly does not glide, so its flight is all beat. `closed` presses the wings together over its back.
+# `fly` is one beat, which a scene plays as many times as it likes: both pairs of wings rise over its back until
+# they stand nearly edge-on, narrowed toward the body, and open again, the left pair a moment behind the right, and
+# the body rises with each beat. A butterfly does not glide, so its flight is all beat. `closed` folds them over its
+# back, edge-on from above.
 
 [template.cut]
 kind = "path"
@@ -28,28 +29,29 @@ size = [240, 240]
 # ---- the parts
 
 [group.body]
-joint = [0, 18]
+joint = [0, 0]
 
-[group.wing-far]           # the hinge on top of the body
-joint = [2, 12]
+[group.wing-far]           # the left pair's hinge beside the body
+joint = [-4, -6]
+in = "body"
+
+[group.wing]               # the right pair's hinge beside the body
+joint = [4, -6]
 in = "body"
 
 [group.head]
-joint = [32, 16]
+joint = [0, -32]
 in = "body"
 
 [group.eyes]
-joint = [39, 14]
+joint = [0, -42]
 in = "head"
-
-[group.wing]
-joint = [2, 12]
-in = "body"
 
 # ---- poses and gestures
 
-[pose.closed]              # the wings pressed together over its back
-wing-far = { tilt = 16 }
+[pose.closed]              # the wings folded over its back, edge-on from above
+wing = { scale = [0.14, 1] }
+wing-far = { scale = [0.14, 1] }
 
 [gesture.blink]
 eyes = { at = 0, dur = 0.16, fade = 1 }
@@ -57,111 +59,84 @@ eyes = { at = 0, dur = 0.16, fade = 1 }
 [gesture.nod]
 head = { at = 0, dur = 0.7, tilt = 8, wave = "swing", count = 2 }
 
-[gesture.fly]              # one beat: both pairs of wings sweep down through edge-on to below the body and back up,
-span = 0.4                 # the far pair a moment behind, and the body rises with the downstroke
-wing = { at = 0, dur = 0.4, scale = [1, -0.45] }
-wing-far = { at = 0.03, dur = 0.4, scale = [1, -0.45] }
-body = [
-  { at = 0.04, dur = 0.36, by = [0, -10] },
-  { at = 0, dur = 0.4, tilt = -4, wave = "swing" },
-]
+[gesture.fly]              # one beat: both pairs of wings rise over its back to nearly edge-on and open again, the
+span = 0.4                 # left pair a moment behind, and the body rises with the beat
+wing = { at = 0, dur = 0.4, scale = [0.22, 1] }
+wing-far = { at = 0.03, dur = 0.4, scale = [0.22, 1] }
+body = { at = 0.04, dur = 0.36, by = [0, -10] }
 
-# ---- behind the body: the far wings, drawn leaning 16 degrees back about the hinge
+# ---- the left pair: the hindwing, the forewing, its graphite edge and its spots
 
 [[shape]]
 id = "hindwing-far"
 in = "wing-far"
 like = "cut"
-d = "M 120 139 C 101 132 80 130 65 138 C 52 148 60 169 75 172 C 95 177 116 161 121 143 Z"
-color = "steel"
+d = "M 115 126 C 94 126 66 132 54 148 C 44 162 50 186 66 194 C 84 202 102 188 110 170 C 114 158 115 142 115 126 Z"
+color = "orange"
 
 [[shape]]
 id = "forewing-far"
 in = "wing-far"
 like = "cut"
-d = "M 124 131 C 124 102 128 66 139 38 C 142 28 152 26 156 33 C 133 46 99 74 80 109 C 86 122 106 128 124 131 Z"
-color = "steel"
-
-# ---- the body, the head with its eye and feelers
+d = "M 115 96 C 90 70 50 48 26 46 C 18 46 16 54 20 62 C 28 86 44 110 68 118 C 84 122 102 120 115 116 Z"
+color = "orange"
 
 [[shape]]
-id = "feeler-far"
-in = "head"
+id = "tip-far"
+in = "wing-far"
 like = "cut"
-d = "M 150 131 C 152 116 156 104 164 94 L 167 96 C 160 106 155 118 153 132 Z"
+d = "M 80 30 H 0 V 140 H 44 C 42 110 48 80 72 46 Z"
 color = "graphite"
+clip = "forewing-far"
 
 [[shape]]
-id = "knob-far"
-in = "head"
-kind = "disc"
-shadow = false
-color = "graphite"
-at = [45, -25]
-size = 6
-
-[[shape]]
-id = "body-piece"
-in = "body"
-like = "cut"
-d = "M 84 142 C 84 137 96 134 110 133 H 144 C 151 133 151 145 144 145 H 108 C 96 146 84 146 84 142 Z"
-color = "graphite"
-
-[[shape]]
-id = "feeler"
-in = "head"
-like = "cut"
-d = "M 154 131 C 158 116 164 106 174 98 L 176 101 C 166 108 160 118 157 132 Z"
-color = "graphite"
-
-[[shape]]
-id = "knob"
-in = "head"
-kind = "disc"
-shadow = false
-color = "graphite"
-at = [55, -21]
-size = 6
-
-[[shape]]
-id = "head-piece"
-in = "head"
-kind = "disc"
-shadow = false
-color = "graphite"
-at = [36, 15]
-size = 16
-
-[[shape]]
-id = "eye"
-in = "eyes"
+id = "spot-far"
+in = "wing-far"
 kind = "disc"
 shadow = false
 color = "paper"
-at = [39, 14]
+at = [-88, -58]
 size = 5
 
-# ---- the near wings, over the body: the hindwing, the forewing, its graphite edge and three paper spots
+[[shape]]
+id = "spot-low-far"
+in = "wing-far"
+kind = "disc"
+shadow = false
+color = "paper"
+at = [-86, -39]
+size = 5
+
+[[shape]]
+id = "spot-back-far"
+in = "wing-far"
+kind = "disc"
+shadow = false
+color = "paper"
+at = [-52, 50]
+size = 7
+
+# ---- the right pair, the same turned over
 
 [[shape]]
 id = "hindwing"
 in = "wing"
 like = "cut"
-d = "M 118 138 C 102 126 82 118 66 122 C 50 128 52 150 66 158 C 84 168 108 158 118 142 Z"
+d = "M 125 126 C 146 126 174 132 186 148 C 196 162 190 186 174 194 C 156 202 138 188 130 170 C 126 158 125 142 125 126 Z"
 color = "orange"
 
 [[shape]]
 id = "forewing"
 in = "wing"
 like = "cut"
-d = "M 124 132 C 132 104 146 70 164 46 C 170 38 180 38 182 46 C 156 52 116 70 88 98 C 90 112 108 124 124 132 Z"
+d = "M 125 96 C 150 70 190 48 214 46 C 222 46 224 54 220 62 C 212 86 196 110 172 118 C 156 122 138 120 125 116 Z"
 color = "orange"
 
 [[shape]]
 id = "tip"
 in = "wing"
 like = "cut"
-d = "M 60 120 V 20 H 200 V 40 L 178 57 C 152 62 116 80 94 108 Z"
+d = "M 160 30 H 240 V 140 H 196 C 198 110 192 80 168 46 Z"
 color = "graphite"
 clip = "forewing"
 
@@ -171,7 +146,7 @@ in = "wing"
 kind = "disc"
 shadow = false
 color = "paper"
-at = [52, -72]
+at = [88, -58]
 size = 5
 
 [[shape]]
@@ -180,7 +155,7 @@ in = "wing"
 kind = "disc"
 shadow = false
 color = "paper"
-at = [40, -65]
+at = [86, -39]
 size = 5
 
 [[shape]]
@@ -189,55 +164,247 @@ in = "wing"
 kind = "disc"
 shadow = false
 color = "paper"
-at = [8, -46]
-size = 5
+at = [52, 50]
+size = 7
 
-# ---- the smaller forms: the wings as two rounds over the body; the mark the wings alone
+# ---- the body over the wings, the head with its eyes and feelers
+
+[[shape]]
+id = "body-piece"
+in = "body"
+like = "cut"
+d = "M 116 92 C 116 86 124 86 124 92 L 123 170 C 123 176 117 176 117 170 Z"
+color = "graphite"
+
+[[shape]]
+id = "feeler-far"
+in = "head"
+like = "cut"
+d = "M 119 76 C 113 64 105 50 98 36 L 95 38 C 102 52 110 66 116 78 Z"
+color = "graphite"
+
+[[shape]]
+id = "knob-far"
+in = "head"
+kind = "disc"
+shadow = false
+color = "graphite"
+at = [-24, -84]
+size = 6
+
+[[shape]]
+id = "feeler"
+in = "head"
+like = "cut"
+d = "M 121 76 C 127 64 135 50 142 36 L 145 38 C 138 52 130 66 124 78 Z"
+color = "graphite"
+
+[[shape]]
+id = "knob"
+in = "head"
+kind = "disc"
+shadow = false
+color = "graphite"
+at = [24, -84]
+size = 6
+
+[[shape]]
+id = "head-piece"
+in = "head"
+kind = "disc"
+shadow = false
+color = "graphite"
+at = [0, -40]
+size = 16
+
+[[shape]]
+id = "eye"
+in = "eyes"
+kind = "disc"
+shadow = false
+each = 2
+color = "paper"
+at = ["= -4 + i * 8", -42]
+size = 4
+
+# ---- the smaller forms: its own silhouette cut down, the pieces the full form draws less the fussiest; the mark
+# fewer again, keeping the feature that names it
 
 [form.small]
 height = 240
 under = 80
 
-[[form.small.shape]]
-kind = "rect"
+[[form.small.shape]]                  # hindwing-far
+id = "hindwing-far"
+like = "cut"
+d = "M 115 126 C 94 126 66 132 54 148 C 44 162 50 186 66 194 C 84 202 102 188 110 170 C 114 158 115 142 115 126 Z"
+color = "orange"
 shadow = false
-radius = 8
+
+[[form.small.shape]]                  # forewing-far
+id = "forewing-far"
+like = "cut"
+d = "M 115 96 C 90 70 50 48 26 46 C 18 46 16 54 20 62 C 28 86 44 110 68 118 C 84 122 102 120 115 116 Z"
+color = "orange"
+shadow = false
+
+[[form.small.shape]]                  # tip-far
+id = "tip-far"
+like = "cut"
+d = "M 80 30 H 0 V 140 H 44 C 42 110 48 80 72 46 Z"
 color = "graphite"
-at = [-2, 20]
-size = [96, 16]
-
-[[form.small.shape]]
-kind = "rect"
+clip = "forewing-far"
 shadow = false
-radius = 30
-tilt = 24
-color = "orange"
-at = [18, -32]
-size = [64, 118]
 
-[[form.small.shape]]
+[[form.small.shape]]                  # spot-far
+id = "spot-far"
 kind = "disc"
+color = "paper"
+at = [-88, -58]
+size = 5
 shadow = false
+
+[[form.small.shape]]                  # hindwing
+id = "hindwing"
+like = "cut"
+d = "M 125 126 C 146 126 174 132 186 148 C 196 162 190 186 174 194 C 156 202 138 188 130 170 C 126 158 125 142 125 126 Z"
 color = "orange"
-at = [-28, 10]
-size = 58
+shadow = false
+
+[[form.small.shape]]                  # forewing
+id = "forewing"
+like = "cut"
+d = "M 125 96 C 150 70 190 48 214 46 C 222 46 224 54 220 62 C 212 86 196 110 172 118 C 156 122 138 120 125 116 Z"
+color = "orange"
+shadow = false
+
+[[form.small.shape]]                  # tip
+id = "tip"
+like = "cut"
+d = "M 160 30 H 240 V 140 H 196 C 198 110 192 80 168 46 Z"
+color = "graphite"
+clip = "forewing"
+shadow = false
+
+[[form.small.shape]]                  # spot
+id = "spot"
+kind = "disc"
+color = "paper"
+at = [88, -58]
+size = 5
+shadow = false
+
+[[form.small.shape]]                  # body-piece
+id = "body-piece"
+like = "cut"
+d = "M 116 92 C 116 86 124 86 124 92 L 123 170 C 123 176 117 176 117 170 Z"
+color = "graphite"
+shadow = false
+
+[[form.small.shape]]                  # feeler-far
+id = "feeler-far"
+like = "cut"
+d = "M 119 76 C 113 64 105 50 98 36 L 95 38 C 102 52 110 66 116 78 Z"
+color = "graphite"
+shadow = false
+
+[[form.small.shape]]                  # feeler
+id = "feeler"
+like = "cut"
+d = "M 121 76 C 127 64 135 50 142 36 L 145 38 C 138 52 130 66 124 78 Z"
+color = "graphite"
+shadow = false
+
+[[form.small.shape]]                  # head-piece
+id = "head-piece"
+kind = "disc"
+color = "graphite"
+at = [0, -40]
+size = 16
+shadow = false
+
+[[form.small.shape]]                  # eye
+id = "eye"
+kind = "disc"
+each = 2
+color = "paper"
+at = ["= -4 + i * 8", -42]
+size = 4
+shadow = false
 
 [form.mark]
 height = 240
 under = 32
 
-[[form.mark.shape]]
-kind = "rect"
-shadow = false
-radius = 40
-tilt = 24
+[[form.mark.shape]]                  # hindwing-far
+id = "hindwing-far"
+like = "cut"
+d = "M 115 126 C 94 126 66 132 54 148 C 44 162 50 186 66 194 C 84 202 102 188 110 170 C 114 158 115 142 115 126 Z"
 color = "orange"
-at = [16, -30]
-size = [84, 136]
+shadow = false
 
-[[form.mark.shape]]
-kind = "disc"
-shadow = false
+[[form.mark.shape]]                  # forewing-far
+id = "forewing-far"
+like = "cut"
+d = "M 115 96 C 90 70 50 48 26 46 C 18 46 16 54 20 62 C 28 86 44 110 68 118 C 84 122 102 120 115 116 Z"
 color = "orange"
-at = [-30, 12]
-size = 76
+shadow = false
+
+[[form.mark.shape]]                  # tip-far
+id = "tip-far"
+like = "cut"
+d = "M 80 30 H 0 V 140 H 44 C 42 110 48 80 72 46 Z"
+color = "graphite"
+clip = "forewing-far"
+shadow = false
+
+[[form.mark.shape]]                  # hindwing
+id = "hindwing"
+like = "cut"
+d = "M 125 126 C 146 126 174 132 186 148 C 196 162 190 186 174 194 C 156 202 138 188 130 170 C 126 158 125 142 125 126 Z"
+color = "orange"
+shadow = false
+
+[[form.mark.shape]]                  # forewing
+id = "forewing"
+like = "cut"
+d = "M 125 96 C 150 70 190 48 214 46 C 222 46 224 54 220 62 C 212 86 196 110 172 118 C 156 122 138 120 125 116 Z"
+color = "orange"
+shadow = false
+
+[[form.mark.shape]]                  # tip
+id = "tip"
+like = "cut"
+d = "M 160 30 H 240 V 140 H 196 C 198 110 192 80 168 46 Z"
+color = "graphite"
+clip = "forewing"
+shadow = false
+
+[[form.mark.shape]]                  # body-piece
+id = "body-piece"
+like = "cut"
+d = "M 116 92 C 116 86 124 86 124 92 L 123 170 C 123 176 117 176 117 170 Z"
+color = "graphite"
+shadow = false
+
+[[form.mark.shape]]                  # feeler-far
+id = "feeler-far"
+like = "cut"
+d = "M 119 76 C 113 64 105 50 98 36 L 95 38 C 102 52 110 66 116 78 Z"
+color = "graphite"
+shadow = false
+
+[[form.mark.shape]]                  # feeler
+id = "feeler"
+like = "cut"
+d = "M 121 76 C 127 64 135 50 142 36 L 145 38 C 138 52 130 66 124 78 Z"
+color = "graphite"
+shadow = false
+
+[[form.mark.shape]]                  # head-piece
+id = "head-piece"
+kind = "disc"
+color = "graphite"
+at = [0, -40]
+size = 16
+shadow = false

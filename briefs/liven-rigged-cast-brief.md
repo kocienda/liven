@@ -109,7 +109,48 @@ And on 2026-11-25, with the 21 done: "When do all the 100 cast members get done?
 - **Draw the thing, not its container.** Earbuds failed three times as buds standing in an open case and passed at once as the two buds alone, large; the case is kept for the `closed` pose. A member's rest is the thing itself at its largest, and what it is kept in, charged in or carried in belongs to a pose.
 - **One idea a member across the styles.** The three styles draw one member differently, never as different ideas: a screen at rest is glass with a glint in all three, a chip has four pins a side and four traces in all three, a thought has three dots in all three. A batch looks at its members three across before it shows them.
 - **A state reads without color.** A switch shows a ring on its dark half when off and a bar on its lit half when on, beside the knob's side and the track's color.
+- **A person is one identity held across the styles.** The people round (2026-11-27) found the fifteen people drawn as different people in each style, with a different hair, garment, color and stance. Each person now keeps, in every style, the hair's shape, the garment with its one feature, the accessory and the rest stance of the table below. Shape is identity and color is a family: a person's colors are Tooled's where the style has a body color of that family, and otherwise the one substitute the map gives, the same every time.
+- **A small form is a simplified outline, never a pile of discs.** A person at 72 and 28 px is a bust, the hair's shape over the face over the garment's color, with the hat or the bun where the person has one; an animal is its own silhouette cut down, keeping the one feature that names it.
+- **An animal rests in the pose that names it.** The butterfly rests with its wings spread, seen from above; the snake lies in a broad S, seen from above; the hummingbird rests in its hover, small in its box, and its `perch` is the pose it turns to.
+- **Two animals never share a body.** A dog, a horse and a rooster drawn on one quadruped or one bird body read as one animal recolored. Each has its own: a dog's chest and tucked belly on short legs, a horse's long neck and long legs with a full mane and tail, a rooster's sickle tail, comb and wattle on a bird's legs, a hummingbird that shares nothing with the crow.
 - **For the batches still to come**: a `controller` has its **d-pad** on the left and its four face buttons on the right, on a body with two grips; a `stopwatch`, a `clock` or any dial reads **10:10**; a `camera` has its lens and its shutter button, a `printer` its paper coming out, a `router` its antennas and lamps, a `plug` its prongs and cord, a `battery` its terminal nub and its charge, a `calendar` its rings and a day's number, a `coin` its rim and mark, a `card` its chip and stripe. A batch that finds a member weak by this test fixes it before showing it.
+
+The people's identity, written here once, which each manner points at. The colors are Tooled's; the map below says each style's role for each.
+
+| Person | Hair | Wears | Accessory or mark | Rests |
+|---|---|---|---|---|
+| `kid` | dark bowl cut | green hoodie with a pocket, brown shorts, sneakers | hood cords | arms down |
+| `boy` | yellow cowlick | red striped shirt, blue shorts | freckles | arms down |
+| `girl` | brown pigtails from a center part | pink short-sleeved dress to the knee, socks and red shoes | hair ties | arms down |
+| `dude` | dark, one swept piece | red jacket, shirt and dark tie, dark slacks | jacket buttons | arms down |
+| `gal` | dark high ponytail | yellow sweater, blue jeans, cream sneakers | hair tie | arms down |
+| `adult` | brown, cut to the jaw, side part | blue crew-neck pullover, cream trousers | none | arms down |
+| `gent` | dark, short, with a short beard and moustache | cream collared shirt with rolled sleeves and a pocket, belt, brown trousers | belt buckle | arms down |
+| `lady` | dark bob | green dress | necklace | one hand on a hip |
+| `neighbor` | dark, under a red cap worn forward | green bib overalls over a cream shirt | bib buttons | hands on hips |
+| `neighbor-man` | brown, swept from a part | blue sweater, brown trousers | none | hands on hips |
+| `neighbor-woman` | yellow round curls | red blouse with a round collar, blue skirt | blouse buttons | hands on hips |
+| `elder` | white, short | red knit sweater, dark trousers | spectacles, a walking stick | arms down, stick in hand |
+| `grandpa` | bald, white at the sides, a white moustache | brown vest over a cream shirt, red bow tie, dark trousers | spectacles, a cane | arms down, cane in hand |
+| `grandma` | white, in a bun | green buttoned cardigan over a blouse, brown long skirt | spectacles, a red handbag | arms down, handbag in hand |
+| `relative` | yellow, wavy, swept up | brown open overcoat over a shirt, red scarf, dark trousers | the scarf | one hand on a hip |
+
+| Family | Tooled | Default | Neomod |
+|---|---|---|---|
+| green | `leaf` | `green` | `green` |
+| red | `barn` | `red` | `red` |
+| blue | `cobalt` | `blue` | `blue` |
+| yellow | `sun` | `yellow` | `yellow` |
+| pink | `peony` | `pink` | `rose` |
+| cream | `cream` | `paper` | `cream` |
+| brown | `walnut` | `amber-dark` | `bakelite` |
+| dark cloth | `coal` | `graphite` | `hood` or `navy` |
+| dark hair | `coal` | `graphite` | `black` |
+| brown hair | `walnut` | `amber-dark` | `bakelite` |
+| yellow hair | `sun` | `yellow` | `brass` |
+| white hair | `cream` | `paper` | `cream` |
+
+Default departs from the map four times, spending its wider palette where Tooled repeats a color: the lady's dress `teal`, the neighbor's overalls `blue-dark` as denim, the neighbor-woman's blouse `orange` and the adult's pullover `violet`. Neomod departs once: the dude's jacket stays `maroon`, the color its manner names him by. Skin is outside the table; each style keeps its own `skin`.
 
 **[B15] No posted Short's frame moves.** `./check-frames` prints `1149 frames, 0 differ` at the end of each batch.
 
