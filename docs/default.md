@@ -45,7 +45,7 @@ One signal color to a thing, from the signal colors; the shared roles every scen
 
 ## One ground
 
-Default has one look, the built-in style `default`: a plain cool gray ground, `#cfd6dd`, one flat color with no rule. Nothing casts a shadow, and type is set in IBM Plex Sans Bold. It has no twin, so there is nothing to switch to.
+Default has one look, the built-in style `default`: a plain cool gray ground, `#cfd6dd`, one flat color with no rule, and a second ground a scene may take, a darker blue slate, `#526279`. Nothing casts a shadow, and type is set in IBM Plex Sans Bold. It has no twin, so there is nothing to switch to.
 
 The look `default` held before it was redrawn, a dark ground of dots in the system's colors, is the carried look `liven`. A scene that names `liven` draws in it as it did; it is loaded by that name and never offered, and New writes `default`.
 

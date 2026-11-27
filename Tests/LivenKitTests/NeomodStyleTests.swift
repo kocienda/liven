@@ -47,8 +47,9 @@ final class NeomodStyleTests: XCTestCase {
         XCTAssertEqual(try second.hex("hood"), try style.hex("hood"))
         XCTAssertEqual(try Style.load(name: "tooled", dir: nil, overrides: ["ground": ["use": "second"]]).ground.color, "#2f3d33")
         // A style with one ground is drawn on it whichever is asked for.
-        let one = try Style.load(name: "default", dir: nil, overrides: ["ground": ["use": "second"]])
-        XCTAssertEqual(one.ground.color, try Style.load(name: "default", dir: nil, overrides: [:]).ground.color)
+        let one = try Style.load(name: "tug", dir: nil, overrides: ["ground": ["use": "second"]])
+        XCTAssertNil(one.ground.second)
+        XCTAssertEqual(one.ground.color, try Style.load(name: "tug", dir: nil, overrides: [:]).ground.color)
         XCTAssertThrowsError(try Style.load(name: "neomod", dir: nil, overrides: ["ground": ["use": "third"]]))
         XCTAssertEqual(style.shadow.dy, -6)
         XCTAssertEqual(style.shadow.blur, 0)

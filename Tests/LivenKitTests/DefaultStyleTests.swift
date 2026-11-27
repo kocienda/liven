@@ -32,6 +32,8 @@ final class DefaultStyleTests: XCTestCase {
         XCTAssertEqual(style.name, "default")
         XCTAssertEqual(style.ground.color, "#cfd6dd")
         XCTAssertEqual(style.ground.pattern, "plain", "Default's ground is one flat color, unruled")
+        XCTAssertEqual(style.ground.second, "#526279", "and a darker second ground a scene may take")
+        XCTAssertEqual(try Style.load(name: "default", dir: nil, overrides: ["ground": ["use": "second"]]).ground.color, "#526279")
         let palette = [
             "paper": "#fbfcfd", "steel": "#9ca5b1", "graphite": "#363d48", "letter": "#363d48", "signal": "#2f6bd8",
             "blue": "#2f6bd8", "blue-dark": "#2252a8", "teal": "#1a9e9a", "green": "#2a9a5c", "amber": "#f0a531",

@@ -1,12 +1,13 @@
 # default — Liven's own look, the one New writes: a thing built of a few flat pieces on a 60 px grid, an even gap
 # of ground between every piece, no line, no light edge and no shadow, on a plain cool gray ground, one flat color with no rule
 # drawn on it. A thing is mostly neutral (paper, steel, graphite) and carries one signal color, the part that says
-# what it is for. It is one look and has no twin. The manner it draws in is `manner.md` beside it; the look this
+# what it is for. It is one look and has no twin, and a second ground, a darker blue slate, a scene may take. The manner it draws in is `manner.md` beside it; the look this
 # folder held before, the dark ground of dots, is the carried look `liven`.
 
 [ground]
 color = "#cfd6dd"
 pattern = "plain"
+second = "#526279"         # its other ground, a darker blue slate, which a scene takes with `use = "second"` in `[style.ground]`
 
 # Default's palette (`manner.md`, "The palette"): three neutrals, the names in `letter`, the house accent and the
 # signal colors, one to a thing. The shared roles every scene names are mapped onto the neutrals. `paper`,

@@ -261,8 +261,9 @@ name = "neomod"
 ground = { use = "second" }   # Neomod's deep teal, in place of its slate
 ```
 
-Everything else of the look is the same on either ground. `neomod` and
-`tooled` each carry a second (a deep teal, a bottle green); a style with one
+Everything else of the look is the same on either ground. `default`,
+`neomod` and `tooled` each carry a second (a darker blue slate, a deep teal,
+a bottle green); a style with one
 ground is drawn on it whichever a scene asks for. In the app it is the
 Ground control at the head of the Style pane's Ground section.
 
