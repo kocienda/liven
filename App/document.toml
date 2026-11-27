@@ -1,0 +1,86 @@
+# The icon a Liven scene file wears in the Finder, drawn by Liven itself: `Scripts/make-icon.sh` draws its frame 0
+# with `liven still` and packs it as `App/DocumentIcon.icns`. A page with its corner turned down, as a document icon
+# is, carrying the app icon's mark: the one shape caught in flight with where it has been behind it, in the same five
+# colors. The ground is transparent so only the page shows.
+
+size = [1024, 1024]
+fps = 30
+end = 0
+
+[style]
+name = "tug"
+ground = { pattern = "none" }
+
+[style.palette]
+page = "#fbfaf7"
+rim = "#d4d1ca"
+fold = "#e6e3dc"
+t1 = "#3a2f7a"
+t2 = "#7a3fc0"
+t3 = "#e0409a"
+t4 = "#ff6b2c"
+t5 = "#ffc93c"
+
+# The page, its top right corner cut where the fold lies.
+[[shape]]
+kind = "path"
+color = "page"
+stroke = "rim"
+stroke_width = 6
+radius = 28
+size = [660, 840]
+at = [512, 512]
+d = "M0 0 L480 0 L660 180 L660 840 L0 840 Z"
+
+# The turned-down corner.
+[[shape]]
+kind = "path"
+color = "fold"
+stroke = "rim"
+stroke_width = 6
+shadow = false
+radius = 6
+size = [180, 180]
+at = [752, 182]
+d = "M0 0 L180 180 L0 180 Z"
+
+# The app icon's mark, at 0.74 of its size there.
+[[shape]]
+kind = "rect"
+color = "t1"
+radius = 25
+size = [96, 96]
+at = [325, 695]
+tilt = -44
+
+[[shape]]
+kind = "rect"
+color = "t2"
+radius = 33
+size = [126, 126]
+at = [383, 629]
+tilt = -32
+
+[[shape]]
+kind = "rect"
+color = "t3"
+radius = 41
+size = [163, 163]
+at = [454, 567]
+tilt = -20
+
+[[shape]]
+kind = "rect"
+color = "t4"
+radius = 52
+size = [207, 207]
+at = [536, 513]
+tilt = -8
+
+[[shape]]
+kind = "rect"
+color = "t5"
+radius = 65
+size = [259, 259]
+at = [625, 469]
+tilt = 6

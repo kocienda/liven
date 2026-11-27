@@ -32,6 +32,7 @@
 		B1000001000000000000A032 /* SharedPanes.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F032 /* SharedPanes.swift */; };
 		B1000001000000000000A033 /* StylePane.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F033 /* StylePane.swift */; };
 		B1000001000000000000A010 /* AppIcon.icns in Resources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F010 /* AppIcon.icns */; };
+		B1000001000000000000A060 /* DocumentIcon.icns in Resources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F060 /* DocumentIcon.icns */; };
 		B1000001000000000000A011 /* liven.md in Resources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F013 /* liven.md */; };
 		B1000001000000000000A050 /* THIRD-PARTY-NOTICES.md in Resources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F050 /* THIRD-PARTY-NOTICES.md */; };
 		B1000001000000000000A040 /* LibraryPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000001000000000000F040 /* LibraryPanel.swift */; };
@@ -71,6 +72,7 @@
 		B1000001000000000000F032 /* SharedPanes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedPanes.swift; sourceTree = "<group>"; };
 		B1000001000000000000F033 /* StylePane.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StylePane.swift; sourceTree = "<group>"; };
 		B1000001000000000000F010 /* AppIcon.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = AppIcon.icns; sourceTree = "<group>"; };
+		B1000001000000000000F060 /* DocumentIcon.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = DocumentIcon.icns; sourceTree = "<group>"; };
 		B1000001000000000000F011 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		B1000001000000000000F012 /* icon.toml */ = {isa = PBXFileReference; lastKnownFileType = text; path = icon.toml; sourceTree = "<group>"; };
 		B1000001000000000000F013 /* liven.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; name = liven.md; path = docs/liven.md; sourceTree = SOURCE_ROOT; };
@@ -114,6 +116,7 @@
 			children = (
 				B1000001000000000000F011 /* Info.plist */,
 				B1000001000000000000F010 /* AppIcon.icns */,
+				B1000001000000000000F060 /* DocumentIcon.icns */,
 				B1000001000000000000F012 /* icon.toml */,
 				B1000001000000000000F013 /* liven.md */,
 				B1000001000000000000F050 /* THIRD-PARTY-NOTICES.md */,
@@ -234,6 +237,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				B1000001000000000000A010 /* AppIcon.icns in Resources */,
+				B1000001000000000000A060 /* DocumentIcon.icns in Resources */,
 				B1000001000000000000A011 /* liven.md in Resources */,
 				B1000001000000000000A050 /* THIRD-PARTY-NOTICES.md in Resources */,
 			);

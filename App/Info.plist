@@ -29,6 +29,8 @@
 		<dict>
 			<key>CFBundleTypeName</key>
 			<string>Liven Scene</string>
+			<key>CFBundleTypeIconFile</key>
+			<string>DocumentIcon</string>
 			<key>CFBundleTypeRole</key>
 			<string>Editor</string>
 			<key>NSDocumentClass</key>
@@ -76,6 +78,8 @@
 			<string>com.kocienda.liven-scene</string>
 			<key>UTTypeDescription</key>
 			<string>Liven Scene</string>
+			<key>UTTypeIconFile</key>
+			<string>DocumentIcon</string>
 			<key>UTTypeConformsTo</key>
 			<array>
 				<string>public.plain-text</string>

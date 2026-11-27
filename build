@@ -12,7 +12,7 @@
 # system) compiles a release whole-module and refuses -no-whole-module-optimization, so the incremental build is the
 # debug configuration with -O over its -Onone, in its own scratch folder, .build/incremental, where its flags never
 # invalidate .build/debug or the whole-module build in .build/release, which --full, check-frames and Xcode share.
-# The bundle carries the app, the icon and Info.plist from App/ (the same ones
+# The bundle carries the app, the icons and Info.plist from App/ (the same ones
 # Liven.xcodeproj uses), and in Contents/Resources what the AI reads and runs: docs/liven.md and the liven command,
 # with the engine's resource bundle, liven_LivenKit.bundle, the built-in IBM Plex faces and their license, which the
 # app and the bundled liven both find there, and THIRD-PARTY-NOTICES.md, which names them. It carries no preset; Presets/
@@ -82,7 +82,7 @@ rm -rf "$OUT"
 mkdir -p "$OUT/Contents/MacOS" "$OUT/Contents/Resources"
 cp "$BIN/LivenApp" "$OUT/Contents/MacOS/Liven"
 cp "$BIN/liven" "$OUT/Contents/Resources/liven"
-cp App/AppIcon.icns docs/liven.md THIRD-PARTY-NOTICES.md "$OUT/Contents/Resources/"
+cp App/AppIcon.icns App/DocumentIcon.icns docs/liven.md THIRD-PARTY-NOTICES.md "$OUT/Contents/Resources/"
 cp -R "$BIN/liven_LivenKit.bundle" "$OUT/Contents/Resources/"
 sed -e 's/\$(PRODUCT_BUNDLE_IDENTIFIER)/com.kocienda.liven/' -e 's/\$(EXECUTABLE_NAME)/Liven/' \
     App/Info.plist > "$OUT/Contents/Info.plist"
