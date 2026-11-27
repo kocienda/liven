@@ -3,3 +3,29 @@
 [[tugtool.report.runner]]
 match = "./check-frames"
 unit = "scene"
+
+# The Justfile's runners. The `test*` recipes record their run through `tugtool test run` themselves, and `frames`
+# and `ci` report units, so each row only lets the hook hand the recipe the call's id.
+[[tugtool.report.runner]]
+match = "just test"
+unit = "suite"
+
+[[tugtool.report.runner]]
+match = "just test-kit"
+unit = "suite"
+
+[[tugtool.report.runner]]
+match = "just test-app"
+unit = "suite"
+
+[[tugtool.report.runner]]
+match = "just test-underling"
+unit = "suite"
+
+[[tugtool.report.runner]]
+match = "just frames"
+unit = "scene"
+
+[[tugtool.report.runner]]
+match = "just ci"
+unit = "lane"

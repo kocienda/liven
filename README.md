@@ -81,9 +81,12 @@ props, bindings, stills and the app.
 ## The app
 
 ```bash
-./build                          # builds, signs and opens Liven.app; --debug, --out, --no-launch
+just build                       # builds, signs and reopens Liven.app; --full, --debug, --out, --no-launch
+just app                         # builds and opens it, running or not
 ```
 
+`just` lists every recipe; each names a script (`./build`, `./check-frames`,
+`Scripts/make-icon.sh`) that says in its head what it does.
 `Liven.xcodeproj` builds the same app from the same sources.
 
 ## Layout
@@ -102,10 +105,11 @@ props, bindings, stills and the app.
 ## Testing
 
 ```bash
-swift test
+just test                        # swift test; test-kit, test-app, test-underling for one target
+just ci                          # the tests, then the frame gate
 ```
 
-`./check-frames` is the frame gate for engine changes. It draws a reference set
+`just frames` (`./check-frames`) is the frame gate for engine changes. It draws a reference set
 of scenes with this checkout's `liven` and compares every frame byte for byte
 against a cache. It needs a checkout of the `vids` repo, which holds those
 scenes.

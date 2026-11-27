@@ -1,0 +1,134 @@
+# Liven development commands
+#
+# The front door, not the machinery: `./build`, `./check-frames` and `Scripts/make-icon.sh` stay the scripts that do
+# the work, each saying in its own head what it does, and a recipe here only names one. `just` lists them.
+
+[private]
+default:
+    @just --list
+
+# Build Liven.app and liven, incrementally; relaunch Liven if it runs from this bundle (`--full`, `--debug`, `--no-launch`, `--out`).
+[group('build')]
+build *ARGS:
+    ./build {{ARGS}}
+
+# Build whole-module optimized, as check-frames and Xcode's Release build it.
+[group('build')]
+build-full:
+    ./build --full
+
+# The bundled liven finds the engine's resources beside it, in `Contents/Resources`, so it is the one to run.
+# Run the liven of the last build (`just liven check Examples/hello.toml`).
+[positional-arguments]
+[group('build')]
+liven *ARGS:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    bin="Liven.app/Contents/Resources/liven"
+    [ -x "$bin" ] || { echo "liven: not built at $bin; run 'just build' first" >&2; exit 1; }
+    exec "$bin" "$@"
+
+# Build, then open Liven.app, whether or not it was running.
+[group('app')]
+app:
+    ./build
+    open Liven.app
+
+# Open Liven.app without building.
+[group('app')]
+launch:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    [ -d Liven.app ] || { echo "launch: Liven.app not built; run 'just build' first" >&2; exit 1; }
+    open Liven.app
+
+# The Liven running from this checkout's bundle is found by its executable's folder, as `./build` finds it, never by
+# bundle id: a Liven from another checkout or worktree has the same one and is left alone. Idempotent.
+# Quit the Liven running from this checkout.
+[group('app')]
+stop:
+    #!/usr/bin/env bash
+    set -uo pipefail
+    for pid in $(pgrep -x Liven 2>/dev/null); do
+        exe="$(ps -o comm= -p "$pid" 2>/dev/null)"
+        [ -n "$exe" ] && [ "$(dirname "$exe")" -ef Liven.app/Contents/MacOS ] || continue
+        echo "stop: quitting Liven (pid $pid)"
+        kill -TERM "$pid" 2>/dev/null || true
+        i=0
+        while kill -0 "$pid" 2>/dev/null; do
+            i=$((i + 1))
+            [ "$i" -ge 20 ] && { kill -KILL "$pid" 2>/dev/null || true; break; }
+            sleep 0.25
+        done
+    done
+    exit 0
+
+# Every test target: UnderlingTests, LivenKitTests and LivenAppTests.
+[group('test')]
+test:
+    @just _swift-test test
+
+# The engine and TOML reader's tests.
+[group('test')]
+test-kit:
+    @just _swift-test test-kit --filter LivenKitTests
+
+# The app's logic that needs no window.
+[group('test')]
+test-app:
+    @just _swift-test test-app --filter LivenAppTests
+
+# Underling's tests.
+[group('test')]
+test-underling:
+    @just _swift-test test-underling --filter UnderlingTests
+
+# The run goes through `tugtool test run`, which passes the output through unchanged, keeps the exit status and records
+# the run, so `tugtool test last --failures` names a red run's failures without a second run. With no tugtool that
+# knows `test run` the bare command runs, unrecorded.
+[private]
+_swift-test RECIPE *ARGS:
+    #!/usr/bin/env bash
+    bin="$(command -v tugtool 2>/dev/null || true)"
+    if [ -z "$bin" ] || ! "$bin" test run --help >/dev/null 2>&1; then
+        echo "[test] not recorded: no tugtool that knows test run" >&2
+        exec swift test {{ARGS}}
+    fi
+    exec "$bin" test run --suite {{RECIPE}} --kind swift --label {{RECIPE}} --needle "just {{RECIPE}}" -- swift test {{ARGS}}
+
+# The posted Shorts' frames do not move: draw them with this checkout's liven and compare (needs a vids checkout).
+[group('test')]
+frames:
+    ./check-frames
+
+# Every lane runs even after one goes red, and the reds are named together at the end, so one red lane never hides
+# the verdict of the next. Each lane is a unit on the call's block (declared in .tugtool/config.toml).
+# The tests, then the frame gate.
+[group('test')]
+ci:
+    #!/usr/bin/env bash
+    report() { command -v tugtool >/dev/null 2>&1 && tugtool report unit "$@" >/dev/null 2>&1 || true; }
+    lanes=(test frames)
+    red=()
+    report plan ci --unit lane --of "${lanes[@]}"
+    for lane in "${lanes[@]}"; do
+        report start ci "$lane"
+        if just "$lane"; then report done ci "$lane" pass; else report done ci "$lane" fail; red+=("$lane"); fi
+    done
+    report finish ci
+    if [ "${#red[@]}" -gt 0 ]; then
+        echo "ci: red in ${red[*]} — tugtool test last --failures names a test's" >&2
+        exit 1
+    fi
+    echo "ci: every lane green"
+
+# Draw App/AppIcon.icns from App/icon.toml.
+[group('generate')]
+icon:
+    Scripts/make-icon.sh
+
+# Remove SwiftPM's builds, the incremental one's scratch folder among them.
+[group('clean')]
+clean:
+    swift package clean
+    rm -rf .build/incremental
