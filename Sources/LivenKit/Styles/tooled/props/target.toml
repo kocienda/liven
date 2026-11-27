@@ -1,0 +1,156 @@
+about = "a target in the Tooled manner: a round board of four rings, cream and barn by turns with the light edge, and an arrow standing in its center, a shaft of bare hide with cobalt fletching out toward the upper right"
+category = "tech"
+label = "target"
+height = 240               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
+
+[params]
+
+[template.cut]             # a part in the prop's own space: `color` paints it, "hide" leaves it bare
+kind = "path"
+box = [240, 240]
+stroke = "line"
+stroke_width = "line"
+join = "round"
+at = [0, 0]
+size = [240, 240]
+
+[template.ring]            # a ring of the board, about its center
+kind = "disc"
+stroke = "line"
+stroke_width = "line"
+at = [-14, 14]
+
+[template.fletching]       # the two vanes at the arrow's tail
+like = "cut"
+color = "cobalt"
+d = "M 176 64 L 188 69 L 171.1 85.9 L 156.9 83.1 Z M 176 64 L 171 52 L 154.1 68.9 L 156.9 83.1 Z"
+
+# ---- the rig, in the prop's own space, the box's center at the origin
+
+[group.board]              # the rings, jointed at their center
+joint = [-14, 14]
+
+[group.arrow]              # the arrow, its point in the center
+joint = [-14, 14]
+
+[gesture.pulse]            # the target swells and comes back
+board = { at = 0, dur = 0.5, scale = 1.08 }
+arrow = { at = 0, dur = 0.5, scale = 1.08 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+board = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+arrow = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.strike]           # the arrow drawn back along its own line and landed again, the board giving a little
+span = 0.7
+arrow = { at = 0, dur = 0.5, by = [22, -22] }
+board = { at = 0.35, dur = 0.3, scale = 0.96 }
+
+# ---- the shapes, back to front
+
+[[shape]]                  # the rings, outside in
+in = "board"
+like = "ring"
+color = "cream"
+edge = true
+size = 180
+
+[[shape]]
+in = "board"
+like = "ring"
+color = "barn"
+size = 132
+
+[[shape]]
+in = "board"
+like = "ring"
+color = "cream"
+size = 84
+
+[[shape]]
+in = "board"
+like = "ring"
+color = "barn"
+size = 36
+
+[[shape]]                  # the shaft, a tube of bare hide
+in = "arrow"
+like = "cut"
+fill = false
+cap = "round"
+stroke_width = 12
+core = "hide"
+core_width = 5
+d = "M 106 134 L 176 64"
+
+[[shape]]                  # the fletching
+in = "arrow"
+like = "fletching"
+
+[form.small]               # for a use under 80 px: the four rings and the arrow, heavier
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "ring"
+color = "cream"
+edge = true
+size = 180
+
+[[form.small.shape]]
+like = "ring"
+color = "barn"
+size = 132
+
+[[form.small.shape]]
+like = "ring"
+color = "cream"
+size = 84
+
+[[form.small.shape]]
+like = "ring"
+color = "barn"
+size = 36
+
+[[form.small.shape]]
+like = "cut"
+fill = false
+cap = "round"
+d = "M 106 134 L 176 64"
+
+[[form.small.shape]]
+like = "cut"
+color = "cobalt"
+d = "M 176 64 L 190.8 71.8 L 173.9 88.7 L 156.9 83.1 Z M 176 64 L 168.2 49.2 L 151.3 66.1 L 156.9 83.1 Z"
+
+[form.mark]                # for a use under 32 px: the rings and the center, larger
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "ring"
+color = "cream"
+edge = true
+at = [0, 0]
+size = 224
+
+[[form.mark.shape]]
+like = "ring"
+color = "barn"
+at = [0, 0]
+size = 160
+
+[[form.mark.shape]]
+like = "ring"
+color = "cream"
+at = [0, 0]
+size = 98
+
+[[form.mark.shape]]
+like = "ring"
+color = "barn"
+at = [0, 0]
+size = 40

@@ -1,0 +1,140 @@
+about = "a wand in the Tooled manner: a thin coal stick on a slant with the light edge and a bare hide tip at its upper end, and three little sun sparks off the tip"
+category = "tech"
+label = "wand"
+height = 240               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
+
+[params]
+
+[template.cut]             # a part in the prop's own space: `color` paints it, "hide" leaves it bare
+kind = "path"
+box = [240, 240]
+stroke = "line"
+stroke_width = "line"
+join = "round"
+at = [0, 0]
+size = [240, 240]
+
+[template.spark]           # a little four-pointed spark, its sides curved in, written in a 200 px box
+kind = "path"
+box = [200, 200]
+d = "M 100 0 Q 118 82 200 100 Q 118 118 100 200 Q 82 118 0 100 Q 82 82 100 0 Z"
+stroke = "line"
+stroke_width = "line"
+join = "round"
+
+# ---- the rig, in the prop's own space, the box's center at the origin
+
+[group.mark]               # the whole wand, jointed at the stick's lower end
+joint = [-84, 84]
+
+[group.sparks]             # the three sparks, at the tip
+in = "mark"
+joint = [36, -36]
+
+[gesture.pulse]            # the wand swells and comes back
+mark = { at = 0, dur = 0.5, scale = 1.08 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.flick]            # the wand tips forward about its lower end and back, as its sparks burst and settle
+span = 0.75
+mark = { at = 0, dur = 0.5, tilt = 10 }
+spark-1 = { at = 0.15, dur = 0.5, scale = 1.35 }
+spark-2 = { at = 0.2, dur = 0.5, scale = 1.35 }
+spark-3 = { at = 0.25, dur = 0.5, scale = 1.35 }
+
+# ---- the shapes, back to front
+
+[[shape]]                  # the stick, coal, round at its lower end
+in = "mark"
+like = "cut"
+color = "coal"
+edge = true
+d = "M 29.64 197.64 L 121.34 105.94 L 134.06 118.66 L 42.36 210.36 A 9 9 0 0 1 29.64 197.64 Z"
+
+[[shape]]                  # the tip, bare
+in = "mark"
+like = "cut"
+color = "hide"
+d = "M 121.34 105.94 L 149.64 77.64 A 9 9 0 0 1 162.36 90.36 L 134.06 118.66 Z"
+
+[[shape]]                  # the sparks, sun
+id = "spark-1"
+in = "sparks"
+like = "spark"
+color = "sun"
+edge = true
+at = [62, -62]
+size = [36, 36]
+
+[[shape]]
+id = "spark-2"
+in = "sparks"
+like = "spark"
+color = "sun"
+stroke_width = "detail"
+at = [20, -80]
+size = [24, 24]
+
+[[shape]]
+id = "spark-3"
+in = "sparks"
+like = "spark"
+color = "sun"
+stroke_width = "detail"
+at = [76, -18]
+size = [22, 22]
+
+[form.small]               # for a use under 80 px: the stick and its tip, a little heavier, and two sparks, larger
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "cut"
+color = "coal"
+edge = true
+d = "M 28.22 196.22 L 119.92 104.52 L 135.48 120.08 L 43.78 211.78 A 11 11 0 0 1 28.22 196.22 Z"
+
+[[form.small.shape]]
+like = "cut"
+color = "hide"
+d = "M 119.92 104.52 L 148.22 76.22 A 11 11 0 0 1 163.78 91.78 L 135.48 120.08 Z"
+
+[[form.small.shape]]
+like = "spark"
+color = "sun"
+edge = true
+at = [64, -64]
+size = [46, 46]
+
+[[form.small.shape]]
+like = "spark"
+color = "sun"
+at = [18, -84]
+size = [30, 30]
+
+[form.mark]                # for a use under 32 px: the stick and its tip, heavier, and one spark
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "cut"
+color = "coal"
+edge = true
+d = "M 26.1 194.1 L 117.8 102.4 L 137.6 122.2 L 45.9 213.9 A 14 14 0 0 1 26.1 194.1 Z"
+
+[[form.mark.shape]]
+like = "cut"
+color = "hide"
+d = "M 117.8 102.4 L 146.1 74.1 A 14 14 0 0 1 165.9 93.9 L 137.6 122.2 Z"
+
+[[form.mark.shape]]
+like = "spark"
+color = "sun"
+edge = true
+at = [68, -68]
+size = [56, 56]

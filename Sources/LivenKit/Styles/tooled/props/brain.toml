@@ -1,0 +1,130 @@
+about = "a brain in the Tooled manner: in profile facing left, a lobed peony outline with the light edge and five winding folds struck in it, a bare cerebellum at its back with two folds of its own, and a bare stem under it; lit, its folds run with sun"
+category = "tech"
+label = "brain"
+height = 240               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
+
+[params]
+
+[template.cut]             # an outline or a part, in the prop's own space: `color` paints it, "hide" leaves it bare
+kind = "path"
+box = [240, 240]
+stroke = "line"
+stroke_width = "line"
+join = "round"
+at = [0, 0]
+size = [240, 240]
+
+[template.outline]         # the cerebrum, lobed along its top, the temporal lobe swelling under its front
+like = "cut"
+d = "M 40 150 A 30 30 0 0 1 22 110 A 30 30 0 0 1 38 64 A 30 30 0 0 1 74 36 A 30 30 0 0 1 120 28 A 30 30 0 0 1 166 36 A 30 30 0 0 1 202 62 A 30 30 0 0 1 218 104 A 30 30 0 0 1 208 144 C 190 156 160 160 140 160 C 134 190 64 196 40 150 Z"
+
+[template.folds]           # five winding folds: the long one parting the temporal lobe, one in it, and three across the top
+like = "cut"
+fill = false
+cap = "round"
+d = "M 52 148 C 92 120 112 146 154 108 M 128 30 C 104 60 146 78 122 110 M 44 84 C 72 64 78 104 108 82 M 170 46 C 150 70 194 84 172 110 M 68 166 C 88 152 104 176 128 158"
+
+# ---- the rig, in the prop's own space, the box's center at the origin
+
+[group.mark]               # the whole brain
+joint = [0, 0]
+
+[pose.lit]                 # a mind at work: its folds run with sun
+folds-lit = { opacity = 1 }
+
+[gesture.pulse]            # the brain swells and comes back
+mark = { at = 0, dur = 0.5, scale = 1.08 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+# ---- the shapes, back to front
+
+[[shape]]                  # the stem, bare
+in = "mark"
+like = "cut"
+color = "hide"
+edge = true
+d = "M 150 166 L 170 166 L 172 212 Q 162 218 152 212 Z"
+
+[[shape]]                  # the cerebellum, the small lobe at the back, bare
+in = "mark"
+like = "cut"
+color = "hide"
+d = "M 150 160 A 34 24 0 1 0 218 160 A 34 24 0 1 0 150 160 Z"
+
+[[shape]]                  # its folds
+in = "mark"
+like = "cut"
+fill = false
+cap = "round"
+stroke_width = "detail"
+shed_below = 120
+d = "M 164 170 Q 186 178 208 168 M 172 180 Q 188 186 202 179"
+
+[[shape]]                  # the cerebrum, peony
+in = "mark"
+like = "outline"
+color = "peony"
+
+[[shape]]                  # its folds, struck
+in = "mark"
+like = "folds"
+stroke_width = "detail"
+
+[[shape]]                  # its folds lit: tubes with a sun core, clear until `lit`
+id = "folds-lit"
+in = "mark"
+like = "folds"
+stroke_width = 12
+core = "sun"
+core_width = 5
+opacity = 0
+
+[form.small]               # for a use under 80 px: the outline, the cerebellum and the stem, and the long fold
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "cut"
+color = "hide"
+edge = true
+d = "M 150 166 L 170 166 L 172 212 Q 162 218 152 212 Z"
+
+[[form.small.shape]]
+like = "cut"
+color = "hide"
+d = "M 150 160 A 34 24 0 1 0 218 160 A 34 24 0 1 0 150 160 Z"
+
+[[form.small.shape]]
+like = "outline"
+color = "peony"
+
+[[form.small.shape]]
+like = "cut"
+fill = false
+cap = "round"
+d = "M 52 148 C 92 120 112 146 154 108"
+
+[form.mark]                # for a use under 32 px: the outline over the stem, and the long fold
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "cut"
+color = "hide"
+edge = true
+d = "M 146 160 L 174 160 L 178 226 Q 162 234 146 226 Z"
+
+[[form.mark.shape]]
+like = "outline"
+color = "peony"
+
+[[form.mark.shape]]
+like = "cut"
+fill = false
+cap = "round"
+d = "M 52 148 C 92 120 112 146 154 108"

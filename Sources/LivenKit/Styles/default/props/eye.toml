@@ -1,0 +1,137 @@
+about = "an eye in the Default manner: one paper almond holding a round blue iris, its one signal, a graphite pupil and a paper glint; closed, a steel lid comes down over it with its lash line in graphite"
+category = "tech"
+label = "eye"
+height = 240
+lines = "scale"            # no line to follow, but a rect's radius follows the scale only with this
+
+[params]
+
+[template.piece]           # a piece in the prop's own space
+kind = "path"
+box = [240, 240]
+shadow = false
+at = [0, 0]
+size = [240, 240]
+
+[template.almond]          # the eye's outline, wider than it is tall, pointed at its corners
+like = "piece"
+shadow = false
+d = "M 20 120 C 60 60 180 60 220 120 C 180 180 60 180 20 120 Z"
+
+# ---- the rig, in the prop's own space, the box's center at the origin
+
+[group.mark]               # the almond and its white
+joint = [0, 0]
+
+[group.iris]               # the iris with its pupil and glint, jointed at its center
+in = "mark"
+joint = [0, 0]
+
+[group.eyelid]             # the lid, raised out of sight above the almond and shown only inside it
+in = "mark"
+joint = [0, -100]
+
+[pose.closed]              # the lid down over the eye
+eyelid = { at = [0, 0] }
+
+[gesture.pulse]            # the eye swells and comes back
+mark = { at = 0, dur = 0.5, scale = 1.08 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.blink]            # the lid comes down and goes back up
+span = 0.4
+eyelid = { at = 0, dur = 0.3, by = [0, 100] }
+
+# ---- the shapes, back to front
+
+[[shape]]                  # the white, paper
+id = "white"
+in = "mark"
+like = "almond"
+color = "paper"
+
+[[shape]]                  # the iris, the signal
+in = "iris"
+kind = "disc"
+shadow = false
+color = "blue"
+at = [0, 0]
+size = 80
+
+[[shape]]                  # the pupil
+in = "iris"
+kind = "disc"
+shadow = false
+color = "graphite"
+at = [0, 0]
+size = 36
+
+[[shape]]                  # the glint
+in = "iris"
+kind = "disc"
+shadow = false
+color = "paper"
+at = [-14, -14]
+size = 16
+
+[[shape]]                  # the lid, steel, shown only inside the white
+in = "eyelid"
+like = "piece"
+color = "steel"
+clip = "white"
+d = "M 4 20 C 56 90 184 90 236 20 L 236 -75 L 4 -75 Z"
+
+[[shape]]                  # the lash line the lid shuts on, a band with round ends, so a shut eye reads as an eye
+in = "eyelid"
+like = "piece"
+color = "graphite"
+clip = "white"
+d = "M 36 16 C 76 58 164 58 204 16 A 4 4 0 0 1 204 24 C 164 66 76 66 36 24 A 4 4 0 0 1 36 16 Z"
+
+[form.small]               # the almond and the iris with its pupil
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "almond"
+color = "paper"
+
+[[form.small.shape]]
+kind = "disc"
+shadow = false
+color = "blue"
+at = [0, 0]
+size = 88
+
+[[form.small.shape]]
+kind = "disc"
+shadow = false
+color = "graphite"
+at = [0, 0]
+size = 40
+
+[form.mark]                # the almond and the iris, heavier
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "piece"
+color = "paper"
+d = "M 12 120 C 56 52 184 52 228 120 C 184 188 56 188 12 120 Z"
+
+[[form.mark.shape]]
+kind = "disc"
+shadow = false
+color = "blue"
+at = [0, 0]
+size = 104
+
+[[form.mark.shape]]
+kind = "disc"
+shadow = false
+color = "graphite"
+at = [0, 0]
+size = 44

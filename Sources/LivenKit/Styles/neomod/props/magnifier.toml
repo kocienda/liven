@@ -1,0 +1,118 @@
+# A magnifier in the neomod manner: a large round lens lit turquoise in a black bezel with a cream glint on its glass,
+# and a stout bakelite handle on a brass collar set on a slant to the lower right, throwing the hard shadow. The lit
+# glass is its one lit part, on the dark bezel it needs to read.
+about = "a magnifier in the Neomod manner: a large round lens lit turquoise in a black bezel with a cream glint on its glass, and a stout bakelite handle on a brass collar set on a slant to the lower right"
+category = "tech"
+label = "magnifier"
+height = 240
+lines = "scale"
+
+[params]
+
+[template.piece]           # a part in the prop's own space
+kind = "path"
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[template.handle]          # the grip, round at its end
+like = "piece"
+color = "bakelite"
+d = "M 164.59 143.37 L 209.85 188.63 A 15 15 0 0 1 188.63 209.85 L 143.37 164.59 Z"
+
+[template.glass]           # the glass, lit by the turquoise lamp's gradient
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#d8fff9"], [0.55, "#3fd0c2"], [1, "#1f9a8e"]], radial = true }
+at = [-24, -24]
+
+[template.glint]           # the glint on the glass, a short curved band at its upper left
+like = "piece"
+shadow = false
+color = "cream"
+d = "M 55.59 81.29 A 43 43 0 0 1 81.29 55.59 A 5 5 0 0 1 84.71 64.99 A 33 33 0 0 0 64.99 84.71 A 5 5 0 0 1 55.59 81.29 Z"
+
+# ---- the rig, in the prop's own space, the box's center at the origin
+
+[group.mark]               # the whole magnifier
+joint = [0, 0]
+
+[gesture.pulse]            # the magnifier swells and comes back
+mark = { at = 0, dur = 0.5, scale = 1.08 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.scan]             # it sweeps a short way to the side and back, as a glass looking over a page
+span = 0.8
+mark = { at = 0, dur = 0.8, by = [18, 0] }
+
+# ---- the shapes, back to front
+
+[[shape]]                  # the grip, bakelite
+in = "mark"
+like = "handle"
+
+[[shape]]                  # the collar, brass
+in = "mark"
+like = "piece"
+color = "brass"
+d = "M 149.03 136.31 L 160.34 147.62 L 147.62 160.34 L 136.31 149.03 Z"
+
+[[shape]]                  # the bezel, black
+in = "mark"
+kind = "disc"
+color = "black"
+at = [-24, -24]
+size = 140
+
+[[shape]]                  # the glass, lit
+in = "mark"
+like = "glass"
+size = 108
+
+[[shape]]                  # the glint
+in = "mark"
+like = "glint"
+
+[form.small]               # the bezel, the glass lit and its glint, and the grip, no shadow
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "handle"
+shadow = false
+
+[[form.small.shape]]
+kind = "disc"
+color = "black"
+shadow = false
+at = [-24, -24]
+size = 140
+
+[[form.small.shape]]
+like = "glass"
+size = 108
+
+[[form.small.shape]]
+like = "glint"
+
+[form.mark]                # the bezel and the glass lit, and the grip
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "handle"
+shadow = false
+
+[[form.mark.shape]]
+kind = "disc"
+color = "black"
+shadow = false
+at = [-24, -24]
+size = 148
+
+[[form.mark.shape]]
+like = "glass"
+size = 104

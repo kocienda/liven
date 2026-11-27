@@ -1,0 +1,92 @@
+about = "a sparkle in the Tooled manner: one large four-pointed star with its sides curved inward, painted sun with the light edge, and two little ones of bare hide beside it at its upper right"
+category = "tech"
+label = "sparkle"
+height = 240               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
+
+[params]
+
+[template.star]            # a four-pointed star, its sides curved in, written in a 200 px box
+kind = "path"
+box = [200, 200]
+d = "M 100 0 Q 118 82 200 100 Q 118 118 100 200 Q 82 118 0 100 Q 82 82 100 0 Z"
+stroke = "line"
+stroke_width = "line"
+join = "round"
+edge = true
+
+# ---- the rig, in the prop's own space, the box's center at the origin
+
+[group.mark]               # the large star
+joint = [-22, 18]
+
+[group.small]              # the two little stars
+joint = [0, 0]
+
+[gesture.pulse]            # the sparkle swells and comes back
+mark = { at = 0, dur = 0.5, scale = 1.08 }
+small = { at = 0, dur = 0.5, scale = 1.08 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+small = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.twinkle]          # the large star draws in as the little ones grow, and all come back
+star = { at = 0, dur = 0.6, scale = 0.85 }
+spark-high = { at = 0, dur = 0.6, scale = 1.3 }
+spark-low = { at = 0.1, dur = 0.6, scale = 1.3 }
+
+# ---- the shapes
+
+[[shape]]                  # the little stars, bare
+id = "spark-high"
+in = "small"
+like = "star"
+color = "hide"
+at = [68, -64]
+size = [68, 68]
+
+[[shape]]
+id = "spark-low"
+in = "small"
+like = "star"
+color = "hide"
+stroke_width = "detail"
+at = [88, 50]
+size = [40, 40]
+
+[[shape]]                  # the large star, sun
+id = "star"
+in = "mark"
+like = "star"
+color = "sun"
+at = [-22, 18]
+size = [176, 176]
+
+[form.small]               # for a use under 80 px: the three stars, larger and closer
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "star"
+color = "hide"
+at = [66, -66]
+size = [84, 84]
+
+[[form.small.shape]]
+like = "star"
+color = "sun"
+at = [-20, 20]
+size = [196, 196]
+
+[form.mark]                # for a use under 32 px: the large star alone
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "star"
+color = "sun"
+at = [0, 0]
+size = [228, 228]

@@ -1,0 +1,87 @@
+about = "a sparkle in the Default manner: one large four-pointed star with its sides curved inward in yellow, its one signal, and two little paper ones beside it at its upper right, apart from it by the ground"
+category = "tech"
+label = "sparkle"
+height = 240
+lines = "scale"            # no line to follow, but a rect's radius follows the scale only with this
+
+[params]
+
+[template.star]            # a four-pointed star, its sides curved in, written in a 200 px box
+kind = "path"
+box = [200, 200]
+d = "M 100 0 Q 118 82 200 100 Q 118 118 100 200 Q 82 118 0 100 Q 82 82 100 0 Z"
+shadow = false
+
+# ---- the rig, in the prop's own space, the box's center at the origin
+
+[group.mark]               # the large star
+joint = [-22, 18]
+
+[group.small]              # the two little stars, apart from it by the ground
+joint = [0, 0]
+
+[gesture.pulse]            # the sparkle swells and comes back
+mark = { at = 0, dur = 0.5, scale = 1.08 }
+small = { at = 0, dur = 0.5, scale = 1.08 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+small = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.twinkle]          # the large star draws in as the little ones grow, and all come back
+star = { at = 0, dur = 0.6, scale = 0.85 }
+spark-high = { at = 0, dur = 0.6, scale = 1.3 }
+spark-low = { at = 0.1, dur = 0.6, scale = 1.3 }
+
+# ---- the shapes
+
+[[shape]]                  # the little stars
+id = "spark-high"
+in = "small"
+like = "star"
+color = "paper"
+at = [68, -64]
+size = [68, 68]
+
+[[shape]]
+id = "spark-low"
+in = "small"
+like = "star"
+color = "paper"
+at = [88, 50]
+size = [40, 40]
+
+[[shape]]                  # the large star, the signal
+id = "star"
+in = "mark"
+like = "star"
+color = "yellow"
+at = [-22, 18]
+size = [176, 176]
+
+[form.small]               # the large star and one little one, larger
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "star"
+color = "paper"
+at = [66, -66]
+size = [84, 84]
+
+[[form.small.shape]]
+like = "star"
+color = "yellow"
+at = [-20, 20]
+size = [196, 196]
+
+[form.mark]                # the large star alone
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "star"
+color = "yellow"
+at = [0, 0]
+size = [228, 228]

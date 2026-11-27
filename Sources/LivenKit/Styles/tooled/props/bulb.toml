@@ -1,0 +1,151 @@
+about = "a light bulb in the Tooled manner: a pear of bare glass with the light edge and a cream glint, a filament struck inside on its two stems, over a cream screw base with its threads struck across and a coal tip; lit, the glass is sun and five short sun rays stand round it"
+category = "tech"
+label = "bulb"
+height = 240               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
+
+[params]
+
+[template.cut]             # an outline or a part, in the prop's own space: `color` paints it, "hide" leaves it bare
+kind = "path"
+box = [240, 240]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [240, 240]
+
+# ---- the rig, in the prop's own space, the box's center at the origin
+
+[group.mark]               # the glass, its filament and glint, the base and its tip
+joint = [0, 0]
+
+[group.rays]               # five short rays round the glass, drawn clear until `lit`
+joint = [0, -33]
+opacity = 0
+
+[pose.lit]                 # the bulb on: its glass sun and its rays out round it
+glass = { color = "sun" }
+rays = { opacity = 1 }
+
+[gesture.pulse]            # the bulb swells and comes back
+mark = { at = 0, dur = 0.5, scale = 1.08 }
+rays = { at = 0, dur = 0.5, scale = 1.08 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+rays = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+# ---- the shapes, back to front
+
+[[shape]]                  # the rays, tubes of sun, left, up and right of the glass
+in = "rays"
+like = "cut"
+fill = false
+stroke_width = 14
+core = "sun"
+core_width = 6
+cap = "round"
+d = "M 56 87 L 44 87 M 74.7 41.7 L 66.3 33.3 M 120 23 L 120 11 M 165.3 41.7 L 173.7 33.3 M 184 87 L 196 87"
+
+[[shape]]                  # the glass, a pear, bare
+id = "glass"
+in = "mark"
+like = "cut"
+color = "hide"
+edge = true
+d = "M 94 166 C 94 144 64 122 64 87 A 56 56 0 0 1 176 87 C 176 122 146 144 146 166 Z"
+
+[[shape]]                  # the filament, a coil on two stems up from the neck
+in = "mark"
+like = "cut"
+fill = false
+stroke_width = "detail"
+cap = "round"
+join = "round"
+d = "M 110 166 L 104 104 M 130 166 L 136 104 M 104 104 Q 108 86 114 104 Q 120 86 126 104 Q 132 86 136 104"
+
+[[shape]]                  # the glass's glint, scratched in cream at its upper left
+in = "mark"
+like = "cut"
+fill = false
+stroke = "cream"
+stroke_width = "detail"
+cap = "round"
+shed_below = 120
+d = "M 80.5 72.6 A 42 42 0 0 1 95.9 52.6"
+
+[[shape]]                  # the screw base, its sides ribbed
+in = "mark"
+like = "cut"
+color = "cream"
+edge = true
+d = "M 92 166 H 148 V 176 Q 154 182 148 188 Q 154 194 148 200 Q 154 206 148 212 L 142 218 H 98 L 92 212 Q 86 206 92 200 Q 86 194 92 188 Q 86 182 92 176 Z"
+
+[[shape]]                  # the collar's seam and the threads struck across the base
+in = "mark"
+like = "cut"
+fill = false
+stroke_width = "detail"
+cap = "round"
+d = "M 92 176 H 148 M 92 190 L 148 184 M 92 202 L 148 196"
+
+[[shape]]                  # the tip, coal
+in = "mark"
+like = "cut"
+color = "coal"
+stroke_width = "detail"
+d = "M 106 218 H 134 L 129 226 Q 120 231 111 226 Z"
+
+[template.small-cut]
+kind = "path"
+box = [240, 240]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [240, 240]
+
+[form.small]               # for a use under 80 px: the glass, its filament, the base with two ribs, and the tip
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "small-cut"
+color = "hide"
+edge = true
+d = "M 90 160 C 90 140 56 120 56 84 A 64 64 0 0 1 184 84 C 184 120 150 140 150 160 Z"
+
+[[form.small.shape]]
+like = "small-cut"
+fill = false
+cap = "round"
+join = "round"
+d = "M 108 160 L 104 104 Q 112 84 120 104 Q 128 84 136 104 L 132 160"
+
+[[form.small.shape]]
+like = "small-cut"
+color = "cream"
+edge = true
+d = "M 86 160 H 154 V 174 Q 162 184 154 194 Q 162 204 154 214 L 146 222 H 94 L 86 214 Q 78 204 86 194 Q 78 184 86 174 Z"
+
+[[form.small.shape]]
+like = "small-cut"
+color = "coal"
+d = "M 104 222 H 136 L 130 232 Q 120 238 110 232 Z"
+
+[form.mark]                # for a use under 32 px: the glass over the base
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "small-cut"
+color = "hide"
+edge = true
+d = "M 86 156 C 86 136 48 116 48 80 A 72 72 0 0 1 192 80 C 192 116 154 136 154 156 Z"
+
+[[form.mark.shape]]
+like = "small-cut"
+color = "cream"
+edge = true
+d = "M 82 156 H 158 V 200 Q 158 230 120 234 Q 82 230 82 200 Z"

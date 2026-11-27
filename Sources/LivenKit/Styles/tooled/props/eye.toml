@@ -1,0 +1,146 @@
+about = "an eye in the Tooled manner: one almond of cream with the light edge holding a round cobalt iris, a coal pupil and a cream glint; closed, a lid of bare hide comes down over it"
+category = "tech"
+label = "eye"
+height = 240               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
+
+[params]
+
+[template.cut]             # an outline or a part, in the prop's own space: `color` paints it, "hide" leaves it bare
+kind = "path"
+box = [240, 240]
+stroke = "line"
+stroke_width = "line"
+join = "round"
+at = [0, 0]
+size = [240, 240]
+
+[template.almond]          # the eye's outline, wider than it is tall, pointed at its corners
+like = "cut"
+d = "M 20 120 C 60 60 180 60 220 120 C 180 180 60 180 20 120 Z"
+
+[template.round]           # a part of the iris
+kind = "disc"
+stroke = "line"
+stroke_width = "line"
+
+# ---- the rig, in the prop's own space, the box's center at the origin
+
+[group.mark]               # the almond and its white
+joint = [0, 0]
+
+[group.iris]               # the iris with its pupil and glint, jointed at its center
+in = "mark"
+joint = [0, 0]
+
+[group.eyelid]             # the lid, raised out of sight above the almond and shown only inside it
+in = "mark"
+joint = [0, -100]
+
+[pose.closed]              # the lid down over the eye
+eyelid = { at = [0, 0] }
+
+[gesture.pulse]            # the eye swells and comes back
+mark = { at = 0, dur = 0.5, scale = 1.08 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.blink]            # the lid comes down and goes back up
+span = 0.4
+eyelid = { at = 0, dur = 0.3, by = [0, 100] }
+
+# ---- the shapes, back to front
+
+[[shape]]                  # the white, cream
+id = "white"
+in = "mark"
+like = "almond"
+color = "cream"
+edge = true
+
+[[shape]]                  # the iris, cobalt
+in = "iris"
+like = "round"
+color = "cobalt"
+at = [0, 0]
+size = 80
+
+[[shape]]                  # the pupil
+in = "iris"
+kind = "disc"
+color = "coal"
+at = [0, 0]
+size = 36
+
+[[shape]]                  # the glint
+in = "iris"
+kind = "disc"
+color = "cream"
+at = [-14, -14]
+size = 16
+
+[[shape]]                  # the lid, bare, its lower edge the line it closes along, shown only inside the white
+in = "eyelid"
+like = "cut"
+color = "hide"
+clip = "white"
+d = "M 4 20 C 56 90 184 90 236 20 L 236 -75 L 4 -75 Z"
+
+[[shape]]                  # the lash line the lid shuts on, struck across it, so a shut eye reads as an eye
+in = "eyelid"
+like = "cut"
+fill = false
+cap = "round"
+clip = "white"
+d = "M 36 20 C 76 62 164 62 204 20"
+
+[[shape]]                  # the almond's line again, over the lid
+in = "mark"
+like = "almond"
+fill = false
+
+[form.small]               # for a use under 80 px: the almond and the iris with its pupil
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "almond"
+color = "cream"
+edge = true
+
+[[form.small.shape]]
+like = "round"
+color = "cobalt"
+at = [0, 0]
+size = 88
+
+[[form.small.shape]]
+kind = "disc"
+color = "coal"
+at = [0, 0]
+size = 40
+
+[form.mark]                # for a use under 32 px: the almond and the iris, heavier
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "cut"
+color = "cream"
+edge = true
+d = "M 12 120 C 56 52 184 52 228 120 C 184 188 56 188 12 120 Z"
+
+[[form.mark.shape]]
+like = "round"
+color = "cobalt"
+at = [0, 0]
+size = 104
+
+[[form.mark.shape]]
+kind = "disc"
+color = "coal"
+at = [0, 0]
+size = 44

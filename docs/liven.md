@@ -412,11 +412,11 @@ over a carried one.
 **Its cast.** A sprite's cast member is looked for in `props/` beside the scene,
 then in the `props/` of the folder the scene's style comes from, then in
 the cast the engine falls back to: `default`'s, then `tooled`'s, the first
-that has the name. Both carry the same 105 built-in members, so a scene in a
+that has the name. Both carry the same 112 built-in members, so a scene in a
 style with no cast of its own draws Default's, and a scene in `tooled`
 draws Tooled's from its own folder; a style folder's own member
 of a name is drawn in its place, and switching the scene's style switches
-the cast it draws from. `neomod/` has a cast of its own, the same 105 names,
+the cast it draws from. `neomod/` has a cast of its own, the same 112 names,
 rigged as the chain's are and none of its own besides, which a scene in
 `neomod` draws in place of the chain's of those names; it is not in the chain,
 so no other style draws it, and a scene in `neomod` draws none of the built-in
@@ -1506,7 +1506,7 @@ drawn as neither, one at each age (`kid`, `adult`, `relative`, the aunt's
 and uncle's age, `elder` and `neighbor`), each wearing
 one color through its clothes' param and taking its skin through a `skin`
 param, animals (`rooster`, `dog`, `cat`,
-`flamingo`, the birds `crow`, `owl`, `hummingbird` and `duck`, the fish `clownfish`, the `wallaby`, the `rabbit`, the `horse`, the `frog`, the `turtle`, the `snake` and the `butterfly`), tech (`laptop`, `code`, `robot`, `chip`, `table`, `database`, `cloud`), the devices (`phone`, `tablet`, `desktop`, `display`, `keyboard`, `mouse`, `watch`, `earbuds`, `headphones`, `speaker`, `server`), the hardware (`camera`, `webcam`, `printer`, `router`, `plug`, `memory-stick`, `battery`, `controller`, `goggles`), the interface (`window`, `browser`, `terminal`, `notification`, `text-field`, `button`, `switch`, `progress`, `menu`, `app-tile`, `cursor` and `pointing-hand`, the hand taking its skin through a `skin` param as the people do), the things of a conversation (`chat`, `thought`, `thread`, `envelope`, `bell`, `megaphone`, `microphone`, `handset`, `paper-plane`) and glyphs (`arrow`,
+`flamingo`, the birds `crow`, `owl`, `hummingbird` and `duck`, the fish `clownfish`, the `wallaby`, the `rabbit`, the `horse`, the `frog`, the `turtle`, the `snake` and the `butterfly`), tech (`laptop`, `code`, `robot`, `chip`, `table`, `database`, `cloud`), the devices (`phone`, `tablet`, `desktop`, `display`, `keyboard`, `mouse`, `watch`, `earbuds`, `headphones`, `speaker`, `server`), the hardware (`camera`, `webcam`, `printer`, `router`, `plug`, `memory-stick`, `battery`, `controller`, `goggles`), the interface (`window`, `browser`, `terminal`, `notification`, `text-field`, `button`, `switch`, `progress`, `menu`, `app-tile`, `cursor` and `pointing-hand`, the hand taking its skin through a `skin` param as the people do), the things of a conversation (`chat`, `thought`, `thread`, `envelope`, `bell`, `megaphone`, `microphone`, `handset`, `paper-plane`), the things of making (`braces`, `branch`, `bug`, `wrench`, `hammer`, `gear`, `crate`, `key`, `puzzle`), the signs of ideas (`bulb`, `sparkle`, `brain`, `wand`, `eye`, `target`, `magnifier`) and glyphs (`arrow`,
 `check`, `cross`, `heart`, `face`, each taking its paint through a `paint`
 param). A scene uses one as it uses any cast member, `prop = "clock"`, with no
 file beside it; `liven check clock`, `still` and `render` draw one standing
@@ -1920,6 +1920,13 @@ names beside `rest`. Every member's `label` is its file's name.
 | `crate` | Container | `back` (the box, seen from an angle), `flap` (the lid) | `inside` | `open` | `shake`, `take` | — |
 | `key` | Sign | `mark` (resting on a slant) | — | — | `pulse`, `shake`, `turn` (a twist about the shaft and back) | — |
 | `puzzle` | Sign | `mark` (leaning a little) | — | — | `pulse`, `shake`, *`fit`* (a short slide and back) | — |
+| `bulb` | Sign | `mark` (the glass, filament and base), *`rays`* (clear at rest) | — | `lit` (the glass in the lit color, the rays out) | `pulse`, `shake` | — |
+| `sparkle` | Sign | `mark` (the large star), *`small`* (the two little ones) | — | — | `pulse`, `shake`, *`twinkle`* (the large star in as the little ones grow, and back) | — |
+| `brain` | Sign | `mark` (in profile) | — | `lit` (the folds in the lit color) | `pulse`, `shake` | — |
+| `wand` | Sign | `mark` (on a slant, jointed at the stick's end), *`sparks`* (about the tip) | — | — | `pulse`, `shake`, *`flick`* (a short flick, the sparks swelling one after another) | — |
+| `eye` | Sign | `mark` (the white), *`iris`*, *`eyelid`* (clipped to the white) | — | `closed` | `pulse`, `shake`, `blink` | — |
+| `target` | Sign | `board` (the rings), *`arrow`* (its point in the center) | — | — | `pulse`, `shake`, `strike` (the arrow drawn back and landed, the board giving) | — |
+| `magnifier` | Sign | `mark` (on a slant, the lens to the upper left) | — | — | `pulse`, `shake`, *`scan`* (a short sweep to the side and back) | — |
 | `boy` | Person | `head`, `eyes`, `arm-left`, `forearm-left`, `hand-left`, `arm-right`, `forearm-right`, `hand-right`, `leg-left`, `shin-left`, `foot-left`, `leg-right`, `shin-right`, `foot-right` | — | `wave`, `hips` | `blink`, `nod`, `wave`, `walk` | `shirt`, `skin` |
 | `girl` | Person | as `boy` | — | `wave`, `hips` | `blink`, `nod`, `wave`, `walk` | `dress`, `skin` |
 | `dude` | Person | as `boy` | — | `wave`, `hips` | `blink`, `nod`, `wave`, `walk` | `jacket`, `skin` |

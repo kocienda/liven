@@ -1,0 +1,146 @@
+# A target in the neomod manner: a round enamel board of four rings, red and cream by turns, its center lit amber on the
+# red around it, and a bakelite arrow with orange fletching standing in its center, the board and the arrow each throwing
+# the hard shadow. The lit center is its one lit part.
+about = "a target in the Neomod manner: a round enamel board of four rings, red and cream by turns, its center lit amber, and a bakelite arrow with orange fletching standing in its center, out toward the upper right"
+category = "tech"
+label = "target"
+height = 240
+lines = "scale"
+
+[params]
+
+[template.piece]           # a part in the prop's own space
+kind = "path"
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[template.ring]            # a ring of the board, about its center, set in the board, no shadow of its own
+kind = "disc"
+shadow = false
+at = [-14, 14]
+
+# ---- the rig, in the prop's own space, the box's center at the origin
+
+[group.board]              # the rings, jointed at their center
+joint = [-14, 14]
+
+[group.arrow]              # the arrow, its point in the center
+joint = [-14, 14]
+
+[gesture.pulse]            # the target swells and comes back
+board = { at = 0, dur = 0.5, scale = 1.08 }
+arrow = { at = 0, dur = 0.5, scale = 1.08 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+board = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+arrow = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.strike]           # the arrow drawn back along its own line and landed again, the board giving a little
+span = 0.7
+arrow = { at = 0, dur = 0.5, by = [22, -22] }
+board = { at = 0.35, dur = 0.3, scale = 0.96 }
+
+# ---- the shapes, back to front
+
+[[shape]]                  # the board, red enamel, throwing the shadow
+in = "board"
+kind = "disc"
+color = "red"
+at = [-14, 14]
+size = 180
+
+[[shape]]                  # the rings in it
+in = "board"
+like = "ring"
+color = "cream"
+size = 132
+
+[[shape]]
+in = "board"
+like = "ring"
+color = "red"
+size = 84
+
+[[shape]]                  # the center, lit
+in = "board"
+like = "ring"
+color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = true }
+size = 36
+
+[[shape]]                  # the shaft, bakelite
+in = "arrow"
+like = "piece"
+color = "bakelite"
+d = "M 103.53 131.53 L 173.53 61.53 L 178.47 66.47 L 108.47 136.47 Z"
+
+[[shape]]                  # the fletching, orange caps
+in = "arrow"
+like = "piece"
+color = "orange"
+d = "M 176 64 L 188 69 L 171.1 85.9 L 156.9 83.1 Z M 176 64 L 171 52 L 154.1 68.9 L 156.9 83.1 Z"
+
+[form.small]               # the four rings and the arrow, heavier, no shadow
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "ring"
+color = "red"
+size = 180
+
+[[form.small.shape]]
+like = "ring"
+color = "cream"
+size = 132
+
+[[form.small.shape]]
+like = "ring"
+color = "red"
+size = 84
+
+[[form.small.shape]]
+like = "ring"
+color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = true }
+size = 36
+
+[[form.small.shape]]
+like = "piece"
+color = "bakelite"
+shadow = false
+d = "M 101.76 129.76 L 171.76 59.76 L 180.24 68.24 L 110.24 138.24 Z"
+
+[[form.small.shape]]
+like = "piece"
+color = "orange"
+shadow = false
+d = "M 176 64 L 190.8 71.8 L 173.9 88.7 L 156.9 83.1 Z M 176 64 L 168.2 49.2 L 151.3 66.1 L 156.9 83.1 Z"
+
+[form.mark]                # the rings and the center lit, larger
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "ring"
+color = "red"
+at = [0, 0]
+size = 224
+
+[[form.mark.shape]]
+like = "ring"
+color = "cream"
+at = [0, 0]
+size = 160
+
+[[form.mark.shape]]
+like = "ring"
+color = "red"
+at = [0, 0]
+size = 98
+
+[[form.mark.shape]]
+like = "ring"
+color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = true }
+at = [0, 0]
+size = 40

@@ -1,0 +1,175 @@
+# A light bulb in the neomod manner: a pear of cream glass with a black filament coiled on two stems inside it, over a
+# brass screw base ribbed at its sides with two black grooves and a black tip. Pose `lit` is the bulb on: its glass a
+# lit amber lamp with its halo, and five short amber tubes standing round it.
+about = "a light bulb in the Neomod manner: a pear of cream glass with a black filament coiled inside it, over a brass screw base ribbed at its sides with a black tip; lit, the glass is an amber lamp with its halo and five short amber tubes round it"
+category = "tech"
+label = "bulb"
+height = 240
+lines = "scale"
+
+[params]
+
+[template.piece]           # a part in the prop's own space
+kind = "path"
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[template.glass]           # the pear of glass, in the full form
+like = "piece"
+d = "M 94 166 C 94 144 64 122 64 87 A 56 56 0 0 1 176 87 C 176 122 146 144 146 166 Z"
+
+[template.rays]            # five short rays, left, up and right of the glass
+like = "piece"
+fill = false
+stroke = "amber"
+cap = "round"
+shadow = false
+d = "M 56 87 L 44 87 M 74.7 41.7 L 66.3 33.3 M 120 23 L 120 11 M 165.3 41.7 L 173.7 33.3 M 184 87 L 196 87"
+
+# ---- the rig, in the prop's own space, the box's center at the origin
+
+[group.mark]               # the glass, its filament, the base and its tip
+joint = [0, 0]
+
+[group.rays]               # the halo and the five tubes round the glass, out until `lit`
+joint = [0, -33]
+opacity = 0
+
+[pose.lit]                 # the bulb on: its glass a lit amber lamp, its halo and its tubes out round it
+glass-lit = { opacity = 1 }
+rays = { opacity = 1 }
+
+[gesture.pulse]            # the bulb swells and comes back
+mark = { at = 0, dur = 0.5, scale = 1.08 }
+rays = { at = 0, dur = 0.5, scale = 1.08 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+rays = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+# ---- the shapes, back to front
+
+[[shape]]                  # the halo, close round the glass
+in = "rays"
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#f2b33266"], [1, "#f2b33200"]], radial = true }
+at = [0, -33]
+size = 190
+
+[[shape]]                  # the tubes' light, then the tubes
+in = "rays"
+like = "rays"
+stroke_width = 22
+opacity = 0.3
+
+[[shape]]
+in = "rays"
+like = "rays"
+stroke_width = 12
+core = "#fff3cf"
+core_width = 4
+
+[[shape]]                  # the glass, cream enamel while it is out
+in = "mark"
+like = "glass"
+color = "cream"
+
+[[shape]]                  # the glass lit, an amber lamp over it, clear until `lit`
+id = "glass-lit"
+in = "mark"
+like = "glass"
+shadow = false
+color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = true }
+opacity = 0
+
+[[shape]]                  # the filament, a coil on two stems up from the neck
+in = "mark"
+like = "piece"
+fill = false
+stroke = "black"
+stroke_width = 6
+cap = "round"
+join = "round"
+shadow = false
+d = "M 110 166 L 104 104 M 130 166 L 136 104 M 104 104 Q 108 86 114 104 Q 120 86 126 104 Q 132 86 136 104"
+
+[[shape]]                  # the screw base, ribbed at its sides
+in = "mark"
+like = "piece"
+color = "brass"
+d = "M 92 162 H 148 V 176 Q 154 182 148 188 Q 154 194 148 200 Q 154 206 148 212 L 142 218 H 98 L 92 212 Q 86 206 92 200 Q 86 194 92 188 Q 86 182 92 176 Z"
+
+[[shape]]                  # its two grooves, between the ribs
+in = "mark"
+kind = "rect"
+each = 2
+radius = 2.5
+color = "black"
+shadow = false
+at = [0, "= 68 + i * 12"]
+size = [54, 5]
+
+[[shape]]                  # the tip
+in = "mark"
+like = "piece"
+color = "black"
+d = "M 104 218 H 136 L 130 228 Q 120 234 110 228 Z"
+
+[form.small]               # the glass, the filament heavier, the base with one groove and its tip, no shadow
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "piece"
+color = "cream"
+shadow = false
+d = "M 88 160 C 88 140 54 120 54 84 A 66 66 0 0 1 186 84 C 186 120 152 140 152 160 Z"
+
+[[form.small.shape]]
+like = "piece"
+fill = false
+stroke = "black"
+stroke_width = 12
+cap = "round"
+join = "round"
+shadow = false
+d = "M 108 160 L 104 106 Q 112 86 120 106 Q 128 86 136 106 L 132 160"
+
+[[form.small.shape]]
+like = "piece"
+color = "brass"
+shadow = false
+d = "M 84 160 H 156 V 214 Q 156 226 144 226 H 96 Q 84 226 84 214 Z"
+
+[[form.small.shape]]
+kind = "rect"
+radius = 6
+color = "black"
+shadow = false
+at = [0, 82]
+size = [72, 12]
+
+[[form.small.shape]]
+like = "piece"
+color = "black"
+shadow = false
+d = "M 100 226 H 140 Q 140 240 120 240 Q 100 240 100 226 Z"
+
+[form.mark]                # the glass over the base
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "piece"
+color = "cream"
+shadow = false
+d = "M 84 156 C 84 136 46 116 46 80 A 74 74 0 0 1 194 80 C 194 116 156 136 156 156 Z"
+
+[[form.mark.shape]]
+like = "piece"
+color = "brass"
+shadow = false
+d = "M 80 156 H 160 V 206 Q 160 234 132 234 H 108 Q 80 234 80 206 Z"

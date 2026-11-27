@@ -1,0 +1,121 @@
+about = "a magnifier in the Tooled manner: a large round lens of bare hide in a coal rim with the light edge, a cream glint on its glass, and a stout walnut handle on a coal collar set on a slant to the lower right"
+category = "tech"
+label = "magnifier"
+height = 240               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
+
+[params]
+
+[template.cut]             # a part in the prop's own space: `color` paints it, "hide" leaves it bare
+kind = "path"
+box = [240, 240]
+stroke = "line"
+stroke_width = "line"
+join = "round"
+at = [0, 0]
+size = [240, 240]
+
+[template.round]           # the rim and the glass, about the lens's center
+kind = "disc"
+stroke = "line"
+stroke_width = "line"
+at = [-24, -24]
+
+[template.handle]          # the grip, round at its end
+like = "cut"
+color = "walnut"
+edge = true
+d = "M 164.59 143.37 L 209.85 188.63 A 15 15 0 0 1 188.63 209.85 L 143.37 164.59 Z"
+
+[template.glint]           # the glint on the glass, a short arc at its upper left
+like = "cut"
+fill = false
+cap = "round"
+stroke = "cream"
+stroke_width = 9
+d = "M 60.29 83 A 38 38 0 0 1 83 60.29"
+
+# ---- the rig, in the prop's own space, the box's center at the origin
+
+[group.mark]               # the whole magnifier
+joint = [0, 0]
+
+[gesture.pulse]            # the magnifier swells and comes back
+mark = { at = 0, dur = 0.5, scale = 1.08 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.scan]             # it sweeps a short way to the side and back, as a glass looking over a page
+span = 0.8
+mark = { at = 0, dur = 0.8, by = [18, 0] }
+
+# ---- the shapes, back to front
+
+[[shape]]                  # the grip, walnut
+in = "mark"
+like = "handle"
+
+[[shape]]                  # the collar, coal
+in = "mark"
+like = "cut"
+color = "coal"
+d = "M 149.03 136.31 L 160.34 147.62 L 147.62 160.34 L 136.31 149.03 Z"
+
+[[shape]]                  # the rim, coal
+in = "mark"
+like = "round"
+color = "coal"
+edge = true
+size = 140
+
+[[shape]]                  # the glass, bare
+in = "mark"
+like = "round"
+color = "hide"
+size = 108
+
+[[shape]]                  # the glint
+in = "mark"
+like = "glint"
+
+[form.small]               # for a use under 80 px: the rim, the glass and its glint, and the grip
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "handle"
+
+[[form.small.shape]]
+like = "round"
+color = "coal"
+edge = true
+size = 140
+
+[[form.small.shape]]
+like = "round"
+color = "hide"
+size = 108
+
+[[form.small.shape]]
+like = "glint"
+
+[form.mark]                # for a use under 32 px: the rim and the glass, and the grip
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "handle"
+
+[[form.mark.shape]]
+like = "round"
+color = "coal"
+edge = true
+size = 148
+
+[[form.mark.shape]]
+like = "round"
+color = "hide"
+size = 104

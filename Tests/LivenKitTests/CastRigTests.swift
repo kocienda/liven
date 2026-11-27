@@ -196,6 +196,27 @@ final class CastRigTests: XCTestCase {
         // The puzzle piece is one whole body, a square with two knobs out and two sockets in; `fit` slides it a short
         // way, as into its place, and back.
         Row(name: "puzzle", kind: "Sign", parts: ["mark"], slots: [], poses: [], gestures: ["fit", "pulse", "shake"], params: [], ownWords: []),
+        // The bulb rests unlit, its glass, filament and screw base the `mark`; at `lit` its glass takes the style's
+        // lit color and its five short `rays`, clear at rest, stand round it.
+        Row(name: "bulb", kind: "Sign", parts: ["mark", "rays"], slots: [], poses: ["lit"], gestures: ["pulse", "shake"], params: [], ownWords: ["rays"]),
+        // The sparkle is one large four-pointed star, its sides curved in, the `mark`, with two little ones beside it,
+        // `small`; `twinkle` draws the large one in as the little ones grow, each about its own center, and back.
+        Row(name: "sparkle", kind: "Sign", parts: ["mark", "small"], slots: [], poses: [], gestures: ["pulse", "shake", "twinkle"], params: [], ownWords: ["small"]),
+        // The brain is drawn in profile, its lobed outline, winding folds, cerebellum and stem all the `mark`; at `lit`
+        // its folds take the style's lit color, as a mind at work.
+        Row(name: "brain", kind: "Sign", parts: ["mark"], slots: [], poses: ["lit"], gestures: ["pulse", "shake"], params: [], ownWords: []),
+        // The wand is a thin stick on a slant with a light tip, the `mark`, and its `sparks` at the tip; `flick` tips
+        // it about its lower end and back while the sparks burst and settle.
+        Row(name: "wand", kind: "Sign", parts: ["mark", "sparks"], slots: [], poses: [], gestures: ["pulse", "shake", "flick"], params: [], ownWords: ["sparks"]),
+        // The eye is one almond with its white, the `mark`, a round `iris` jointed at its center, and an `eyelid` shown
+        // only inside the almond, which comes down at `closed` and, at `blink`, down and back.
+        Row(name: "eye", kind: "Sign", parts: ["mark", "iris", "eyelid"], slots: [], poses: ["closed"], gestures: ["pulse", "shake", "blink"], params: [], ownWords: ["iris", "eyelid"]),
+        // The target is a round `board` of four rings with an `arrow` standing in its center; `strike` draws the arrow
+        // back along its own line and lands it again, the board giving a little.
+        Row(name: "target", kind: "Sign", parts: ["board", "arrow"], slots: [], poses: [], gestures: ["pulse", "shake", "strike"], params: [], ownWords: ["arrow"]),
+        // The magnifier is all `mark`: a large lens in a rim with a glint on its glass, on a stout handle set on a
+        // slant; `scan` sweeps it a short way to the side and back.
+        Row(name: "magnifier", kind: "Sign", parts: ["mark"], slots: [], poses: [], gestures: ["pulse", "shake", "scan"], params: [], ownWords: []),
         CastRigTests.human("boy", "shirt"), CastRigTests.human("girl", "dress"),
         CastRigTests.human("dude", "jacket"), CastRigTests.human("gal", "top"),
         CastRigTests.human("gent", "shirt"), CastRigTests.human("lady", "dress"),
@@ -292,7 +313,7 @@ final class CastRigTests: XCTestCase {
     /// chain.
     func testBothCastsAreTheWholeCast() throws {
         let names = CastRigTests.rows.map(\.name).sorted()
-        XCTAssertEqual(names.count, 105)
+        XCTAssertEqual(names.count, 112)
         for style in CastRigTests.whole {
             XCTAssertEqual(try folder(style).members.sorted(), names, "`\(style)`'s cast is the whole cast")
         }
