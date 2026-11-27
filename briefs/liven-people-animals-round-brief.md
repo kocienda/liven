@@ -72,7 +72,7 @@ Every finding below was read off sheets drawn with this checkout's `liven still`
 
 **[B02] The rig contract does not move.** Every row of `CastRigTests` holds as written: parts, slots, poses, gestures, params, strides and the `skin` param. Joints, pose values and gesture values may be retuned to the new drawings, and a gait retuned is checked as a strip of frames, as each manner's rule 10 says. A stride's number may change with a leg's length; the gaits that state one may not.
 
-**[B03] A person is one identity across the three styles, and Tooled's is the table.** The user: "use tooled for the table. let's see how that goes." Each person keeps, in every style, the garment, the garment's color family, the hair's shape and color family, the accessory and the rest stance below. A style says the color in its own palette's nearest role and draws the garment in its own manner. Where a palette has no near role, the batch says which it took and why, and the user reviews the table's fit when the sheets are shown.
+**[B03] A person is one identity across the three styles, and Tooled's is the table.** The user: "use tooled for the table. let's see how that goes." Each person keeps, in every style, the garment, the garment's color family, the hair's shape and color family, the accessory and the rest stance below. The table's colors are Tooled's; [B18] says how strictly a style holds them and [B19] gives each style's map.
 
 | Person | Hair | Wears | Accessory or mark | Rests |
 |---|---|---|---|---|
@@ -116,9 +116,43 @@ Skin is outside the table: each style keeps its own default `skin` role.
 
 **[B14] Default's flamingo is one body**, its wing touching the body and parted from it by tone.
 
-**[B15] Default's animals are not all gray.** The dog and the wallaby take a warm tone, as Tooled's do. If Default's palette has no role for it, one is added to the palette and to `docs/default.md` in the same change.
+**[B15] Default's animals are not all gray.** The dog and the wallaby take a warm tone, as Tooled's do: `amber-dark`, Default's brown ([B19]).
 
 **[B16] The eight animals of [F21] keep their full-size drawings.** Their small forms are still redrawn where [B08] applies.
+
+**[B18] Shape is identity; color is a family.** The user chose this over holding every hue strictly and over leaving color free. A person's hair shape, garment, accessory and rest stance match exactly in every style. Its colors match Tooled's where the style has a body color of that family, and otherwise the style uses the one substitute [B19] writes down, the same every time. Strict hues were refused because Tooled has six paints, so its table repeats, four people in green and four in red, and holding the others to it would cost Default its violet, orange and teal people and make Neomod louder than its manner allows. Free color was refused because it is what [F02] found.
+
+**[B19] Each style's map is written here, and a style with more colors may spend them where Tooled repeats one.** The family column is Tooled's. A cell says the role each style paints it with.
+
+| Family, in the table | Tooled | Default | Neomod |
+|---|---|---|---|
+| green | `leaf` | `green` | `green` |
+| red | `barn` | `red` | `red` |
+| blue | `cobalt` | `blue` | `blue` |
+| yellow | `sun` | `yellow` | `yellow` |
+| pink | `peony` | `pink` | the new soft pink of [B21] |
+| cream | `cream` | `paper` | `cream` |
+| brown | `walnut` | `amber-dark` | the new brown of [B20] |
+| dark cloth | `coal` | `graphite` | `hood` or `navy` |
+| dark hair | `coal` | `graphite` | `black` |
+| brown hair | `walnut` | `amber-dark` | the new brown of [B20] |
+| yellow hair | `sun` | `yellow` | `brass` |
+| white hair | `cream` | `paper` | `cream` |
+
+Where Tooled gives several people one color, Default spreads them over its wider palette, each within reach of the family, and these are its only departures from the map:
+
+| Person | Tooled's color | Default's |
+|---|---|---|
+| `lady`, dress | green | `teal` |
+| `neighbor`, overalls | green | `blue-dark`, as denim |
+| `neighbor-woman`, blouse | red | `orange` |
+| `adult`, pullover | blue | `violet` |
+
+Neomod follows the map with one departure, the dude's jacket ([B21]). The departures are few on purpose: the kid, the grandma, the boy, the dude and the elder take Tooled's color in every style, so most of the cast is the same at a glance. The first sheets of people are still looked at for fit, and a cell changed there is changed here in the same turn.
+
+**[B20] Neomod gains one brown enamel.** The user agreed to add one over substituting `brass` and `maroon`. It is a bakelite or walnut brown, true to a console of the period, named `bakelite`, starting from about `#7a4a2c` and tuned by eye on the slate ground so that it reads as brown beside `maroon` and `brass` and stands off the ground. It paints the grandpa's vest, the relative's overcoat, brown hair, brown trousers and skirts, and the animals that are brown: the horse, the dog's or the wallaby's coat where they take it, the owl and the mallard's breast. It is added to the style's palette and to `docs/neomod.md` and its carried copy in the same change. Maroon hair goes with it.
+
+**[B21] In Neomod a person may wear red or pink as a whole garment, and the dude keeps maroon.** The palette lists `red` as a cap's color and `pink` as a light's; for people, and only for people, `red` is also a body color. The girl's dress takes a new soft pink enamel, named `rose`, starting from about `#e9a0ae`, since the palette's `pink` is a neon tube's and stays a light. The dude's jacket stays `maroon`, the one person outside the map, because Neomod's manner names him by it. `docs/neomod.md` says each of these where it lists the roles.
 
 **[B17] The lessons go into the cast's brief and the three manners.** `briefs/liven-rigged-cast-brief.md` [B18] gains four: a person is an identity held across styles; a small form is a simplified outline; an animal rests in the pose that names it; two animals never share a body. Each manner and its carried `manner.md` say what changed in their people and animals, the identity table once, in the brief, and each manner pointing at it.
 
@@ -126,7 +160,7 @@ Skin is outside the table: each style keeps its own default `skin` role.
 
 ## Open Questions {#open-questions}
 
-- **How well Tooled's table carries into Neomod's palette.** Neomod's enamels have no plain brown and its greens and reds are few. The user asked to see how it goes; the first sheets of people settle it.
+None. How Tooled's table carries into the other two palettes was open when this brief was first written; the user settled it the same day, and [B18] to [B21] record it.
 
 ---
 
