@@ -1,0 +1,88 @@
+about = "a cloud in the Tooled manner: one flat-bottomed cream cloud of three bumps with the light edge, the tallest in the middle"
+category = "tech"
+label = "cloud"
+height = 240               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
+
+[params]
+
+[template.cloud]           # the cloud, one outline: three round bumps on a flat base
+kind = "path"
+box = [240, 240]
+d = "M 28 180 V 148 A 44 44 0 0 1 76 100 A 54 54 0 0 1 168 94 A 44 44 0 0 1 212 148 V 180 Z"
+radius = 12
+stroke = "line"
+stroke_width = "line"
+color = "cream"
+edge = true
+at = [0, 0]
+size = [240, 240]
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin, the cloud's middle at [0, 5]
+
+[group.mark]               # the whole cloud
+joint = [0, 5]
+
+[gesture.pulse]            # the cloud swells and comes back
+mark = { at = 0, dur = 0.5, scale = 1.08 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.drift]            # the cloud drifts a little aside and back
+span = 1.6
+mark = { at = 0, dur = 1.6, by = [18, 0] }
+
+# ---- the shapes
+
+[[shape]]
+id = "cloud"
+in = "mark"
+like = "cloud"
+
+[[shape]]                  # a cut along its flat base, just inside it
+in = "mark"
+kind = "path"
+box = [240, 240]
+d = "M 52 166 H 188"
+fill = false
+cap = "round"
+stroke = "line"
+stroke_width = "detail"
+shed_below = 120
+at = [0, 0]
+size = [240, 240]
+
+[form.small]               # for a use under 80 px: the cloud alone, filling the box
+height = 48
+under = 80
+
+[[form.small.shape]]
+kind = "path"
+box = [48, 48]
+d = "M 3 39 V 31 A 9 9 0 0 1 13 21 A 12 12 0 0 1 34 20 A 9 9 0 0 1 45 31 V 39 Z"
+radius = 2.5
+stroke = "line"
+stroke_width = "line"
+color = "cream"
+edge = true
+at = [0, 0]
+size = [48, 48]
+
+[form.mark]                # for a use under 32 px: the cloud alone, as large as it goes
+height = 24
+under = 32
+
+[[form.mark.shape]]
+kind = "path"
+box = [24, 24]
+d = "M 1.5 20 V 16 A 4.5 4.5 0 0 1 6.5 11 A 6 6 0 0 1 17 10.5 A 4.5 4.5 0 0 1 22.5 16 V 20 Z"
+radius = 1.25
+stroke = "line"
+stroke_width = "line"
+color = "cream"
+edge = true
+at = [0, 0]
+size = [24, 24]

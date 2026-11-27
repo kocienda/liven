@@ -1,0 +1,182 @@
+about = "a trash can in the Default manner: a tall tapered steel can ribbed in graphite under a paper rim, its paper lid with a red handle hinged at the rim's right end, tipping up to show the graphite inside"
+category = "things"
+label = "trash"
+height = 240
+lines = "scale"            # no line to follow, but a rect's radius follows the scale only with this
+
+[params]
+
+[template.tile]
+kind = "rect"
+shadow = false
+
+[template.can]
+kind = "path"
+shadow = false
+box = [140, 168]
+size = [140, 168]
+d = "M 0 0 L 140 0 L 126 168 L 14 168 Z"
+radius = 10
+color = "steel"
+
+[template.rib]             # a rib down the can's left, leaning with its side; the right's outline mirrors it
+kind = "path"
+shadow = false
+box = [14, 140]
+size = [14, 140]
+d = "M 0 0 L 8 0 L 14 140 L 6 140 Z"
+radius = 3
+color = "graphite"
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
+
+[group.back]               # the can: its inside, its body, its ribs and its rim
+joint = [0, 34]
+
+[group.flap]               # the lid and its handle, hinged at the rim's right end
+joint = [80, -60]
+
+[slot.inside]              # what a scene puts in the can: over the inside, under the can's front
+at = [0, -66]
+size = [120, 44]
+after = "inner"
+
+[pose.open]                # the lid tipped up on its hinge, the inside showing over the rim
+flap = { tilt = 15 }
+inner = { opacity = 1 }
+
+[gesture.take]             # a bump as it takes something in
+back = { at = 0, dur = 0.4, by = [0, -10] }
+flap = { at = 0, dur = 0.4, by = [0, -10] }
+
+[gesture.shake]            # a short shake from side to side, the whole can together
+span = 0.6
+back = { at = 0, dur = 0.6, by = [7, 0], wave = "swing", count = 2 }
+flap = { at = 0, dur = 0.6, by = [7, 0], wave = "swing", count = 2 }
+
+# ---- the shapes: one body, every part touching, told apart by tone
+
+[[shape]]                  # the lid, paper, over the rim, drawn first so it tips up behind what is put in
+id = "lid"
+in = "flap"
+like = "tile"
+radius = 8
+color = "paper"
+at = [0, -67]
+size = [160, 20]
+
+[[shape]]                  # its handle, the signal
+in = "flap"
+like = "tile"
+radius = 7
+color = "red"
+at = [0, -83]
+size = [44, 14]
+
+[[shape]]                  # the inside, clear until the lid is up, then seen over the rim
+id = "inner"
+in = "back"
+like = "tile"
+radius = 10
+color = "graphite"
+opacity = 0
+at = [0, -60]
+size = [136, 24]
+
+[[shape]]                  # the can, tall and tapered
+id = "can"
+in = "back"
+like = "can"
+at = [0, 34]
+
+[[shape]]                  # its ribs, leaning with its sides
+in = "back"
+like = "rib"
+at = [-36, 40]
+
+[[shape]]
+in = "back"
+like = "tile"
+radius = 3
+color = "graphite"
+at = [0, 40]
+size = [8, 140]
+
+[[shape]]
+in = "back"
+like = "rib"
+d = "M 6 0 L 14 0 L 8 140 L 0 140 Z"
+at = [36, 40]
+
+[[shape]]                  # the rim, paper, across the can's mouth
+id = "rim"
+in = "back"
+like = "tile"
+radius = 7
+color = "paper"
+at = [0, -50]
+size = [156, 14]
+
+[form.small]               # the can, two ribs, the lid and its handle, heavier
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "can"
+size = [170, 190]
+radius = 16
+at = [0, 30]
+
+[[form.small.shape]]
+like = "tile"
+radius = 7
+color = "graphite"
+tilt = -2.5
+at = [-28, 34]
+size = [14, 150]
+
+[[form.small.shape]]
+like = "tile"
+radius = 7
+color = "graphite"
+tilt = 2.5
+at = [28, 34]
+size = [14, 150]
+
+[[form.small.shape]]
+like = "tile"
+radius = 14
+color = "paper"
+at = [0, -74]
+size = [196, 32]
+
+[[form.small.shape]]
+like = "tile"
+radius = 12
+color = "red"
+at = [0, -100]
+size = [70, 24]
+
+[form.mark]                # the can, the lid and its handle
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "can"
+size = [180, 200]
+radius = 22
+at = [0, 30]
+
+[[form.mark.shape]]
+like = "tile"
+radius = 20
+color = "paper"
+at = [0, -80]
+size = [212, 40]
+
+[[form.mark.shape]]
+like = "tile"
+radius = 14
+color = "red"
+at = [0, -106]
+size = [84, 28]

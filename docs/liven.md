@@ -410,12 +410,12 @@ over a carried one.
 **Its cast.** A sprite's cast member is looked for in `props/` beside the scene,
 then in the `props/` of the folder the scene's style comes from, then in
 the cast the engine falls back to: `default`'s, then `tooled`'s, the first
-that has the name. Both carry the same 76 built-in members, so a scene in a
+that has the name. Both carry the same 86 built-in members, so a scene in a
 style with no cast of its own draws Default's, and a scene in `tooled`
 draws Tooled's from its own folder; a style folder's own member
 of a name is drawn in its place, and switching the scene's style switches
-the cast it draws from. `neomod/` has a cast of its own, seventy-eight members:
-all 76 names, rigged as the 76 are, and two of its own (`gear` and
+the cast it draws from. `neomod/` has a cast of its own, eighty-eight members:
+all 86 names, rigged as the 86 are, and two of its own (`gear` and
 `rocket`), which a scene in `neomod` draws in place of the chain's of those
 names; it is not in the chain, so no other style draws them, and a scene in
 `neomod` draws none of the built-in names from the chain. The External Cast is not read by the engine: a member of
@@ -1495,7 +1495,8 @@ cast members' files in the `props/` of the carried style folders `default/` and
 cast is, `default`'s first in the fallback chain, drawn in the Default
 manner (`docs/default.md`) and the Tooled manner (`docs/tooled.md`) with
 the same names ("The built-in cast's contract", below):
-everyday things (`document`, `folder`, `clock`, `lock`), people
+everyday things (`document`, `folder`, `clock`, `lock`, `file-stack`,
+`clipboard`, `photo`, `notebook`, `book`, `archive`, `trash`), people
 in five pairs of a man and a woman (the kids `boy` and `girl`, the young
 `dude` and `gal`, the adults `gent` and `lady`, the elders `grandpa` and
 `grandma`, and the neighbors `neighbor-man` and `neighbor-woman`) and five
@@ -1503,7 +1504,7 @@ drawn as neither, one at each age (`kid`, `adult`, `relative`, the aunt's
 and uncle's age, `elder` and `neighbor`), each wearing
 one color through its clothes' param and taking its skin through a `skin`
 param, animals (`rooster`, `dog`, `cat`,
-`flamingo`, the birds `crow`, `owl`, `hummingbird` and `duck`, the fish `clownfish`, the `wallaby`, the `rabbit`, the `horse`, the `frog`, the `turtle`, the `snake` and the `butterfly`), tech (`laptop`, `code`, `robot`, `chip`), the devices (`phone`, `tablet`, `desktop`, `display`, `keyboard`, `mouse`, `watch`, `earbuds`, `headphones`, `speaker`, `server`), the interface (`window`, `browser`, `terminal`, `notification`, `text-field`, `button`, `switch`, `progress`, `menu`, `app-tile`, `cursor` and `pointing-hand`, the hand taking its skin through a `skin` param as the people do), the things of a conversation (`chat`, `thought`, `thread`, `envelope`, `bell`, `megaphone`, `microphone`, `handset`, `paper-plane`) and glyphs (`arrow`,
+`flamingo`, the birds `crow`, `owl`, `hummingbird` and `duck`, the fish `clownfish`, the `wallaby`, the `rabbit`, the `horse`, the `frog`, the `turtle`, the `snake` and the `butterfly`), tech (`laptop`, `code`, `robot`, `chip`, `table`, `database`, `cloud`), the devices (`phone`, `tablet`, `desktop`, `display`, `keyboard`, `mouse`, `watch`, `earbuds`, `headphones`, `speaker`, `server`), the interface (`window`, `browser`, `terminal`, `notification`, `text-field`, `button`, `switch`, `progress`, `menu`, `app-tile`, `cursor` and `pointing-hand`, the hand taking its skin through a `skin` param as the people do), the things of a conversation (`chat`, `thought`, `thread`, `envelope`, `bell`, `megaphone`, `microphone`, `handset`, `paper-plane`) and glyphs (`arrow`,
 `check`, `cross`, `heart`, `face`, each taking its paint through a `paint`
 param). A scene uses one as it uses any cast member, `prop = "clock"`, with no
 file beside it; `liven check clock`, `still` and `render` draw one standing
@@ -1560,7 +1561,8 @@ the schedule, and the layout's `origin` saying where the cast member's origin
 stands in the frame. Given a scene that uses the cast member, it is drawn in that
 scene's style, size and markers with that sprite's `with`, at the center of the
 frame, for the scene's `end`. Given none, it is drawn with its params'
-defaults in the built-in look, on a frame fitted to its shapes at rest. A
+defaults in the built-in look, on a frame fitted to its shapes at rest, or in
+the pose it is drawn in, so a lid a pose lifts is drawn whole. A
 sprite's `clock` comes with it, as its `with` does, so beside a scene the cast member
 plays on its sprite's clock; alone, on the frame's. A
 time that names a marker nothing supplies reads as 0 there, where a scene
@@ -1853,6 +1855,16 @@ names beside `rest`. Every member's `label` is its file's name.
 | `cross` | Sign | `board` (the ring), `mark` | — | — | `pulse`, `shake` | `paint` |
 | `heart` | Sign | `mark` | — | — | `pulse`, `shake` | `paint` |
 | `chip` | Sign | `board`, `mark` | — | `lit` | `pulse`, `shake` | — |
+| `file-stack` | Sign | `mark` (the front sheet), *`sheet-2`*, *`sheet-3`* | — | — | `pulse`, `shake`, `fan` | — |
+| `clipboard` | Sign | `board`, `mark` (the clip), *`content`* (the ticked lines) | `face` | — | `pulse`, `shake` | `stand_in` |
+| `photo` | Sign | `board` (the print), *`content`* (the picture) | `face` | — | `pulse`, `shake` | `stand_in` |
+| `notebook` | Sign | `board` (the cover and rings), `mark` (the label) | — | — | `pulse`, `shake` | — |
+| `book` | Container | `back`, `flap` (the front cover, hinged at the spine) | `inside` | `open` | `shake` | — |
+| `archive` | Container | `back`, `flap` (the lid) | `inside` | `open` | `shake`, `take` | — |
+| `trash` | Container | `back`, `flap` (the lid, hinged at the rim's right end) | `inside` | `open` | `shake`, `take` | — |
+| `table` | Sign | `board` (the grid), *`pick`* (one body row) | — | — | `pulse`, `shake`, `scan` | — |
+| `database` | Sign | *`disc-1`*, *`disc-2`*, *`disc-3`*, top to bottom | — | — | `pulse`, `shake`, `stack` | — |
+| `cloud` | Sign | `mark` | — | — | `pulse`, `shake`, `drift` | — |
 | `laptop` | Device | `keys`, `lid`, *`content`* | `screen` | `closed` | `type` | `stand_in` |
 | `code` | Device | `case`, *`content`*, *`cursor`* | `screen` | — | `type`, `blink` | `stand_in` |
 | `phone` | Device | `case`, *`content`* | `screen` | — | `ring` | `stand_in` |

@@ -1,0 +1,227 @@
+# A trash can in the neomod manner: a tall tapered steel can cut on a tilt, ribbed in cream, under a black rim, its
+# steel lid hinged at the rim's right end with a navy handle and a green lamp lit on it, the one lit part. The lid
+# tips up to show the black inside.
+about = "a trash can in the Neomod manner: a tall tapered steel can cut on a tilt and ribbed in cream under a black rim, its steel lid with a navy handle and a lit green lamp, tipping up to show the black inside"
+category = "things"
+label = "trash"
+height = 240
+lines = "scale"
+
+[params]
+
+[template.lamp]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#dff7d6"], [0.55, "#5fc27a"], [1, "#3a8a58"]], radial = true }
+
+[template.halo]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#5fc27a66"], [1, "#5fc27a00"]], radial = true }
+
+[template.can]
+kind = "path"
+box = [140, 170]
+size = [140, 170]
+d = "M 0 4 L 140 0 L 126 170 L 14 167 Z"
+radius = 12
+color = "steel"
+
+[template.lid]
+kind = "path"
+box = [160, 22]
+size = [160, 22]
+d = "M 0 4 L 160 0 L 159 22 L 1 22 Z"
+radius = 8
+color = "steel"
+
+[template.rib]             # a rib down the can's left, leaning with its side; the right's outline mirrors it
+kind = "path"
+shadow = false
+box = [12, 140]
+size = [12, 140]
+d = "M 0 0 L 6 0 L 12 140 L 6 140 Z"
+radius = 3
+color = "cream"
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
+
+[group.back]               # the can: its inside, its body, its ribs and its rim
+joint = [0, 34]
+
+[group.flap]               # the lid, its handle and its lamp, hinged at the rim's right end
+joint = [80, -60]
+
+[slot.inside]              # what a scene puts in the can: over the inside, under the can's front
+at = [0, -66]
+size = [120, 44]
+after = "inner"
+
+[pose.open]                # the lid tipped up on its hinge, the inside showing over the rim
+flap = { tilt = 15 }
+inner = { opacity = 1 }
+
+[gesture.take]             # a bump as it takes something in
+back = { at = 0, dur = 0.4, by = [0, -10] }
+flap = { at = 0, dur = 0.4, by = [0, -10] }
+
+[gesture.shake]            # a short shake from side to side, the whole can together
+span = 0.6
+back = { at = 0, dur = 0.6, by = [7, 0], wave = "swing", count = 2 }
+flap = { at = 0, dur = 0.6, by = [7, 0], wave = "swing", count = 2 }
+
+# ---- the shapes, back to front
+
+[[shape]]                  # the lid, drawn first so it tips up behind what is put in
+id = "lid"
+in = "flap"
+like = "lid"
+at = [0, -67]
+
+[[shape]]                  # its handle, navy, with the lamp lit on it
+in = "flap"
+kind = "rect"
+radius = 8
+color = "hood"
+shadow = false
+at = [0, -84]
+size = [48, 16]
+
+[[shape]]
+in = "flap"
+like = "halo"
+at = [0, -84]
+size = 26
+
+[[shape]]
+in = "flap"
+like = "lamp"
+at = [0, -84]
+size = 10
+
+[[shape]]                  # the inside, clear until the lid is up, then seen over the rim
+id = "inner"
+in = "back"
+kind = "rect"
+radius = 10
+color = "black"
+shadow = false
+opacity = 0
+at = [0, -60]
+size = [136, 24]
+
+[[shape]]                  # the can, tall and tapered
+id = "can"
+in = "back"
+like = "can"
+at = [0, 34]
+
+[[shape]]                  # its ribs, leaning with its sides
+in = "back"
+like = "rib"
+at = [-35, 40]
+
+[[shape]]
+in = "back"
+kind = "rect"
+radius = 3
+color = "cream"
+shadow = false
+at = [0, 40]
+size = [6, 140]
+
+[[shape]]
+in = "back"
+like = "rib"
+d = "M 6 0 L 12 0 L 6 140 L 0 140 Z"
+at = [35, 40]
+
+[[shape]]                  # the rim, black, across the can's mouth
+id = "rim"
+in = "back"
+kind = "rect"
+radius = 7
+color = "black"
+shadow = false
+at = [0, -50]
+size = [154, 14]
+
+[form.small]               # the can, two ribs, the rim, the lid and its handle's lamp, larger
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "can"
+shadow = false
+size = [170, 190]
+radius = 16
+at = [0, 30]
+
+[[form.small.shape]]
+kind = "rect"
+radius = 6
+color = "cream"
+shadow = false
+tilt = -2.5
+at = [-28, 36]
+size = [12, 146]
+
+[[form.small.shape]]
+kind = "rect"
+radius = 6
+color = "cream"
+shadow = false
+tilt = 2.5
+at = [28, 36]
+size = [12, 146]
+
+[[form.small.shape]]
+like = "lid"
+shadow = false
+size = [196, 32]
+radius = 12
+at = [0, -74]
+
+[[form.small.shape]]
+kind = "rect"
+radius = 12
+color = "hood"
+shadow = false
+at = [0, -100]
+size = [76, 26]
+
+[[form.small.shape]]
+like = "lamp"
+at = [0, -100]
+size = 20
+
+[form.mark]                # the can, the lid, and the handle's lamp as large as it goes
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "can"
+shadow = false
+size = [180, 200]
+radius = 22
+at = [0, 30]
+
+[[form.mark.shape]]
+like = "lid"
+shadow = false
+size = [212, 40]
+radius = 16
+at = [0, -80]
+
+[[form.mark.shape]]
+kind = "rect"
+radius = 16
+color = "hood"
+shadow = false
+at = [0, -106]
+size = [92, 32]
+
+[[form.mark.shape]]
+like = "lamp"
+at = [0, -106]
+size = 28

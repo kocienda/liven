@@ -1,0 +1,183 @@
+about = "a notebook in the Tooled manner: a closed barn cover with five bare rings down its left side and a cream label on it, two cut lines"
+category = "things"
+label = "notebook"
+height = 286               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
+
+[template.cut]             # an outline or a part: `color` paints it, "hide" leaves it bare
+kind = "path"
+stroke = "line"
+stroke_width = "line"
+
+[template.ring]            # a ring of the spiral, bare, across the cover's left edge
+kind = "path"
+stroke = "line"
+stroke_width = "detail"
+color = "hide"
+box = [44, 16]
+size = [44, 16]
+d = "M 8 0 H 36 Q 44 0 44 8 Q 44 16 36 16 H 8 Q 0 16 0 8 Q 0 0 8 0 Z"
+
+[template.row]             # a line of writing, struck
+kind = "path"
+fill = false
+cap = "round"
+stroke = "line"
+stroke_width = "detail"
+
+# ---- the rig, in the prop's own space, the 286 px box centered on the origin
+
+[group.board]              # the cover and its rings
+joint = [0, 0]
+
+[group.mark]               # the label, at its center
+joint = [22, -58]
+
+[gesture.pulse]            # the whole notebook swells and comes back, each piece about the box's center
+board = { at = 0, dur = 0.5, scale = 1.08 }
+mark = { at = 0, dur = 0.5, scale = 1.08, by = [1.76, -4.64] }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+board = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+# ---- the shapes, back to front
+
+[[shape]]                  # the cover, barn, with the light edge
+id = "cover"
+in = "board"
+like = "cut"
+box = [204, 256]
+d = "M 14 0 H 190 Q 204 0 204 14 V 242 Q 204 256 190 256 H 14 Q 0 256 0 242 V 14 Q 0 0 14 0 Z"
+color = "barn"
+edge = true
+at = [12, 0]
+size = [204, 256]
+
+[[shape]]                  # a stitch round the cover, just inside it
+in = "board"
+like = "cut"
+box = [176, 228]
+fill = false
+shed_below = 120
+stroke_width = 3
+dash = [6, 7]
+d = "M 10 0 H 166 Q 176 0 176 10 V 218 Q 176 228 166 228 H 10 Q 0 228 0 218 V 10 Q 0 0 10 0 Z"
+at = [16, 0]
+size = [176, 228]
+
+[[shape]]                  # the rings, five, across the cover's left edge
+in = "board"
+like = "ring"
+at = [-90, -96]
+
+[[shape]]
+in = "board"
+like = "ring"
+at = [-90, -48]
+
+[[shape]]
+in = "board"
+like = "ring"
+at = [-90, 0]
+
+[[shape]]
+in = "board"
+like = "ring"
+at = [-90, 48]
+
+[[shape]]
+in = "board"
+like = "ring"
+at = [-90, 96]
+
+[[shape]]                  # the label, cream, and two lines on it
+id = "label"
+in = "mark"
+like = "cut"
+box = [124, 74]
+d = "M 8 0 H 116 Q 124 0 124 8 V 66 Q 124 74 116 74 H 8 Q 0 74 0 66 V 8 Q 0 0 8 0 Z"
+color = "cream"
+stroke_width = "detail"
+at = [22, -58]
+size = [124, 74]
+
+[[shape]]
+in = "mark"
+like = "row"
+box = [84, 4]
+d = "M 0 2 H 84"
+at = [22, -68]
+size = [84, 4]
+
+[[shape]]
+in = "mark"
+like = "row"
+box = [56, 4]
+d = "M 0 2 H 56"
+at = [8, -46]
+size = [56, 4]
+
+# ---- the small and mark forms
+
+[template.small-cut]
+kind = "path"
+box = [48, 48]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [48, 48]
+
+[template.mark-cut]
+kind = "path"
+box = [24, 24]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [24, 24]
+
+[form.small]               # for a use under 80 px: the cover, three rings and the label
+height = 57.2
+under = 80
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 11 3 H 42 Q 45 3 45 6 V 42 Q 45 45 42 45 H 11 Q 8 45 8 42 V 6 Q 8 3 11 3 Z"
+color = "barn"
+edge = true
+
+[[form.small.shape]]
+like = "small-cut"
+stroke_width = "detail"
+color = "hide"
+d = "M 5 9 H 12 Q 14 9 14 11 Q 14 13 12 13 H 5 Q 3 13 3 11 Q 3 9 5 9 Z M 5 22 H 12 Q 14 22 14 24 Q 14 26 12 26 H 5 Q 3 26 3 24 Q 3 22 5 22 Z M 5 35 H 12 Q 14 35 14 37 Q 14 39 12 39 H 5 Q 3 39 3 37 Q 3 35 5 35 Z"
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 19 9 H 38 V 22 H 19 Z"
+color = "cream"
+stroke_width = "detail"
+
+[form.mark]                # for a use under 32 px: the cover, two rings and the label
+height = 28.6
+under = 32
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 6 2 H 21 Q 22.5 2 22.5 3.5 V 20.5 Q 22.5 22 21 22 H 6 Q 4.5 22 4.5 20.5 V 3.5 Q 4.5 2 6 2 Z"
+color = "barn"
+edge = true
+
+[[form.mark.shape]]
+like = "mark-cut"
+stroke_width = "detail"
+color = "hide"
+d = "M 2.5 6 H 7 Q 8 6 8 7 Q 8 8 7 8 H 2.5 Q 1.5 8 1.5 7 Q 1.5 6 2.5 6 Z M 2.5 16 H 7 Q 8 16 8 17 Q 8 18 7 18 H 2.5 Q 1.5 18 1.5 17 Q 1.5 16 2.5 16 Z"
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 10 6 H 19 V 12 H 10 Z"
+color = "cream"
+stroke_width = "detail"

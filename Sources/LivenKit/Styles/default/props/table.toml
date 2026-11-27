@@ -1,0 +1,201 @@
+about = "a table in the Default manner: a paper grid of three columns parted by steel rules, a graphite header row of paper pills over four rows of graphite pills, and a blue pick on the second row with its pills in paper"
+category = "tech"
+label = "table"
+height = 240
+lines = "scale"            # no line to follow, but a rect's radius follows the scale only with this
+
+[params]
+
+[template.tile]
+kind = "rect"
+radius = 12
+shadow = false
+
+[template.bar]             # a cell's content: a pill
+kind = "rect"
+radius = 5
+shadow = false
+size = [40, 10]
+
+[template.rule]
+kind = "rect"
+radius = 1.5
+color = "steel"
+shadow = false
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
+
+[group.board]              # the grid, its header, its rows and the pick
+joint = [0, 0]
+
+[group.pick]               # the pick, about its own middle, on the second body row; it carries that row's cells
+joint = [0, 2]
+in = "board"
+
+[gesture.pulse]            # the table swells and comes back, about its middle
+board = { at = 0, dur = 0.5, scale = 1.06 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+board = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.scan]             # the pick runs down the rows to the last and back up to its own
+span = 1.4
+pick = { at = 0, dur = 1.4, by = [0, 64] }
+
+# ---- the grid and its header row, in the strong tone
+
+[[shape]]
+id = "grid"
+in = "board"
+like = "tile"
+radius = 14
+color = "paper"
+at = [0, 4]
+size = [216, 176]
+
+[[shape]]
+id = "header"
+in = "board"
+like = "tile"
+radius = 12
+color = "graphite"
+at = [0, -66]
+size = [216, 36]
+
+[[shape]]                  # the header's cells
+in = "board"
+like = "bar"
+color = "paper"
+each = 3
+at = "= [-68 + i * 68, -66]"
+
+# ---- the rules between the columns and between the rows
+
+[[shape]]
+in = "board"
+like = "rule"
+each = 2
+at = "= [-34 + i * 68, 18]"
+size = [3, 124]
+
+[[shape]]
+in = "board"
+like = "rule"
+each = 3
+at = "= [0, -14 + i * 32]"
+size = [200, 3]
+
+# ---- the body rows' cells
+
+[[shape]]
+in = "board"
+like = "bar"
+color = "graphite"
+each = 3
+at = "= [-68 + i * 68, -30]"
+
+[[shape]]
+in = "board"
+like = "bar"
+color = "graphite"
+each = 3
+at = "= [-68 + i * 68, 2]"
+
+[[shape]]
+in = "board"
+like = "bar"
+color = "graphite"
+each = 3
+at = "= [-68 + i * 68, 34]"
+
+[[shape]]
+in = "board"
+like = "bar"
+color = "graphite"
+each = 3
+at = "= [-68 + i * 68, 66]"
+
+# ---- the pick, a blue bar over its row, its cells paper pills on it
+
+[[shape]]
+id = "pick-bar"
+in = "pick"
+like = "tile"
+radius = 9
+color = "signal"
+at = [0, 2]
+size = [208, 28]
+
+[[shape]]
+in = "pick"
+like = "bar"
+color = "paper"
+each = 3
+at = "= [-68 + i * 68, 2]"
+
+[form.small]               # the grid, the header, the pick and two rows, heavier
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "tile"
+radius = 18
+color = "paper"
+at = [0, 6]
+size = [228, 196]
+
+[[form.small.shape]]
+like = "tile"
+radius = 16
+color = "graphite"
+at = [0, -70]
+size = [228, 48]
+
+[[form.small.shape]]
+like = "tile"
+radius = 12
+color = "signal"
+at = [0, -14]
+size = [212, 40]
+
+[[form.small.shape]]
+like = "bar"
+radius = 8
+color = "graphite"
+each = 2
+at = "= [-40 + i * 80, 34]"
+size = [64, 16]
+
+[[form.small.shape]]
+like = "bar"
+radius = 8
+color = "graphite"
+each = 2
+at = "= [-40 + i * 80, 74]"
+size = [64, 16]
+
+[form.mark]                # the grid, the header and the pick
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "tile"
+radius = 24
+color = "paper"
+at = [0, 6]
+size = [232, 204]
+
+[[form.mark.shape]]
+like = "tile"
+radius = 22
+color = "graphite"
+at = [0, -70]
+size = [232, 64]
+
+[[form.mark.shape]]
+like = "tile"
+radius = 16
+color = "signal"
+at = [0, 20]
+size = [208, 52]

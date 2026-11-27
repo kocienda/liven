@@ -1,0 +1,112 @@
+# A cloud in the neomod manner: one flat-bottomed cream enamel cloud of three bumps set on a slight tilt, with a
+# turquoise tube lit along its flat base, the one lit part.
+about = "a cloud in the Neomod manner: one flat-bottomed cream cloud of three bumps on a slight tilt, a turquoise tube lit along its base"
+category = "tech"
+label = "cloud"
+height = 240
+lines = "scale"
+
+[params]
+
+[template.cloud]           # the cloud, one piece: three round bumps on a flat base
+kind = "path"
+box = [240, 240]
+d = "M 28 180 V 148 A 44 44 0 0 1 76 100 A 54 54 0 0 1 168 94 A 44 44 0 0 1 212 148 V 180 Z"
+radius = 12
+color = "cream"
+at = [0, 0]
+size = [240, 240]
+tilt = -4
+
+[template.glow]
+kind = "path"
+box = [240, 240]
+d = "M 56 160 H 184"
+fill = false
+cap = "round"
+stroke = "#3fd0c255"
+stroke_width = 22
+shadow = false
+at = [0, 0]
+size = [240, 240]
+tilt = -4
+
+[template.tube]
+kind = "path"
+box = [240, 240]
+d = "M 56 160 H 184"
+fill = false
+cap = "round"
+stroke = "turquoise"
+stroke_width = 9
+core = "#e6fffb"
+core_width = 3
+shadow = false
+at = [0, 0]
+size = [240, 240]
+tilt = -4
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin, the cloud's middle at [0, 5]
+
+[group.mark]               # the whole cloud
+joint = [0, 5]
+
+[gesture.pulse]            # the cloud swells and comes back
+mark = { at = 0, dur = 0.5, scale = 1.08 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.drift]            # the cloud drifts a little aside and back
+span = 1.6
+mark = { at = 0, dur = 1.6, by = [18, 0] }
+
+# ---- the shapes
+
+[[shape]]
+id = "cloud"
+in = "mark"
+like = "cloud"
+
+[[shape]]
+in = "mark"
+like = "glow"
+
+[[shape]]
+in = "mark"
+like = "tube"
+
+[form.small]               # the cloud, filling the box, and its tube heavier
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "cloud"
+shadow = false
+size = [256, 256]
+at = [0, -6]
+
+[[form.small.shape]]
+like = "tube"
+size = [256, 256]
+stroke_width = 14
+core_width = 5
+at = [0, -6]
+
+[form.mark]                # the cloud and its tube, as large as they go
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "cloud"
+shadow = false
+size = [264, 264]
+at = [0, -8]
+
+[[form.mark.shape]]
+like = "tube"
+size = [264, 264]
+stroke_width = 18
+core_width = 6
+at = [0, -8]

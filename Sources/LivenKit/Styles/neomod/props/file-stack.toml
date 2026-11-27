@@ -1,0 +1,202 @@
+# A stack of files in the neomod manner: three sheets cut on a tilt, fanned one over the next, cream, putty and
+# cream, each throwing its shadow on the one behind. The front sheet has its corner folded in steel and two engraved lines,
+# and carries the one lit part, an amber lamp on a navy plate of its own, since the sheet is light.
+about = "a stack of files in the Neomod manner: three sheets cut on a tilt and fanned, the front one with its folded corner, two engraved lines and an amber lamp on a navy plate"
+category = "things"
+label = "file-stack"
+height = 240
+lines = "scale"
+
+[template.sheet]           # a sheet behind, cut on a tilt
+kind = "path"
+box = [150, 186]
+d = "M 0 12 L 150 0 L 145 186 L 6 180 Z"
+radius = 8
+size = [150, 186]
+
+[template.line]
+kind = "rect"
+shadow = false
+radius = 5
+color = "hood"
+tilt = -4.6
+
+[template.lamp]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = true }
+
+[template.halo]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#f2b33266"], [1, "#f2b33200"]], radial = true }
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin. Each sheet behind stands up and
+# to the right of the one before it, leaning a little farther, turned about its foot's left corner.
+
+[group.sheet-3]            # the last sheet, at the back
+joint = [-57, 77]
+tilt = 5
+
+[group.sheet-2]            # the middle sheet
+joint = [-79, 97]
+tilt = 2.5
+
+[group.mark]               # the front sheet, its fold, its lines and its lamp, at the sheet's center
+joint = [-28, 26]
+
+[gesture.pulse]            # the whole stack swells and comes back, each sheet about the box's center
+sheet-3 = { at = 0, dur = 0.5, scale = 1.08, by = [-4.56, 6.16] }
+sheet-2 = { at = 0, dur = 0.5, scale = 1.08, by = [-6.32, 7.76] }
+mark = { at = 0, dur = 0.5, scale = 1.08, by = [-2.24, 2.08] }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+sheet-3 = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+sheet-2 = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.fan]              # the two sheets behind lean a little farther out and come back
+span = 0.8
+sheet-3 = { at = 0, dur = 0.8, tilt = 4 }
+sheet-2 = { at = 0.05, dur = 0.75, tilt = 2 }
+
+# ---- the shapes, back to front
+
+[[shape]]
+id = "back-sheet"
+in = "sheet-3"
+like = "sheet"
+color = "cream"
+at = [18, -16]
+
+[[shape]]
+id = "middle-sheet"
+in = "sheet-2"
+like = "sheet"
+color = "plate"
+at = [-4, 4]
+
+[[shape]]                  # the front sheet, its top right corner cut where it folds
+id = "front-sheet"
+in = "mark"
+like = "sheet"
+d = "M 0 12 L 106 3 L 150 42 L 145 186 L 6 180 Z"
+color = "cream"
+at = [-28, 26]
+
+[[shape]]                  # the fold
+id = "fold"
+in = "mark"
+like = "sheet"
+d = "M 106 3 L 150 42 L 108 44 Z"
+radius = 4
+color = "steel"
+shadow = false
+at = [-28, 26]
+
+[[shape]]                  # two engraved lines
+in = "mark"
+like = "line"
+at = [-44, 8]
+size = [96, 10]
+
+[[shape]]
+in = "mark"
+like = "line"
+at = [-44, 36]
+size = [96, 10]
+
+[[shape]]                  # the lamp's plate, and the lamp on it
+id = "plate"
+in = "mark"
+kind = "rect"
+radius = 8
+color = "hood"
+tilt = -4.6
+at = [-2, 84]
+size = [44, 36]
+
+[[shape]]
+in = "mark"
+like = "halo"
+at = [-2, 84]
+size = 34
+
+[[shape]]
+in = "mark"
+like = "lamp"
+at = [-2, 84]
+size = 18
+
+[form.small]               # three sheets, the front one's plate and a larger lamp
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "sheet"
+shadow = false
+color = "cream"
+at = [26, -24]
+
+[[form.small.shape]]
+like = "sheet"
+shadow = false
+color = "plate"
+at = [-2, 2]
+
+[[form.small.shape]]
+like = "sheet"
+shadow = false
+color = "cream"
+at = [-30, 28]
+
+[[form.small.shape]]
+kind = "rect"
+shadow = false
+radius = 12
+color = "hood"
+tilt = -4.6
+at = [-30, 40]
+size = [76, 64]
+
+[[form.small.shape]]
+like = "lamp"
+at = [-30, 40]
+size = 36
+
+[form.mark]                # three sheets' silhouettes and the lamp as large as it goes
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "sheet"
+shadow = false
+color = "cream"
+at = [32, -30]
+
+[[form.mark.shape]]
+like = "sheet"
+shadow = false
+color = "plate"
+at = [0, 0]
+
+[[form.mark.shape]]
+like = "sheet"
+shadow = false
+color = "cream"
+at = [-32, 32]
+
+[[form.mark.shape]]
+kind = "rect"
+shadow = false
+radius = 16
+color = "hood"
+tilt = -4.6
+at = [-32, 40]
+size = [100, 84]
+
+[[form.mark.shape]]
+like = "lamp"
+at = [-32, 40]
+size = 56

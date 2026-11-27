@@ -1,0 +1,198 @@
+about = "a trash can in the Tooled manner: a tall tapered leaf can with the light edge and cut ribs under a rim of bare hide, its leaf lid with a hide handle hinged at the rim's right end, tipping up to show the coal inside"
+category = "things"
+label = "trash"
+height = 286               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
+
+[params]
+
+[template.cut]             # an outline or a part: `color` paints it, "hide" leaves it bare
+kind = "path"
+stroke = "line"
+stroke_width = "line"
+
+[template.rib]             # a rib cut down the can, leaning with its sides
+kind = "path"
+stroke = "line"
+stroke_width = "detail"
+fill = false
+cap = "round"
+box = [8, 168]
+size = [8, 168]
+
+# ---- the rig, in the prop's own space, the 286 px box centered on the origin
+
+[group.back]               # the can: its inside, its body, its ribs and its rim
+joint = [0, 40]
+
+[group.flap]               # the lid and its handle, hinged at the rim's right end
+joint = [95, -72]
+
+[slot.inside]              # what a scene puts in the can: over the inside, under the can's front
+at = [0, -79]
+size = [144, 52]
+after = "inner"
+
+[pose.open]                # the lid tipped up on its hinge, the inside showing over the rim
+flap = { tilt = 15 }
+inner = { opacity = 1 }
+
+[gesture.take]             # a bump as it takes something in
+back = { at = 0, dur = 0.4, by = [0, -12] }
+flap = { at = 0, dur = 0.4, by = [0, -12] }
+
+[gesture.shake]            # a short shake from side to side, the whole can together
+span = 0.6
+back = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+flap = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+# ---- the shapes, back to front
+
+[[shape]]                  # the lid, leaf, with the light edge, drawn first so it tips up behind what is put in
+id = "lid"
+in = "flap"
+like = "cut"
+box = [190, 24]
+d = "M 10 0 H 180 Q 190 0 190 10 V 14 Q 190 24 180 24 H 10 Q 0 24 0 14 V 10 Q 0 0 10 0 Z"
+color = "leaf"
+edge = true
+at = [0, -80]
+size = [190, 24]
+
+[[shape]]                  # its handle, bare hide
+in = "flap"
+like = "cut"
+box = [52, 16]
+d = "M 8 0 H 44 Q 52 0 52 8 V 16 H 0 V 8 Q 0 0 8 0 Z"
+color = "hide"
+stroke_width = "detail"
+at = [0, -100]
+size = [52, 16]
+
+[[shape]]                  # the inside, clear until the lid is up, then seen over the rim
+id = "inner"
+in = "back"
+like = "cut"
+box = [162, 28]
+d = "M 10 0 H 152 Q 162 0 162 10 V 28 H 0 V 10 Q 0 0 10 0 Z"
+color = "coal"
+stroke_width = "detail"
+opacity = 0
+at = [0, -72]
+size = [162, 28]
+
+[[shape]]                  # the can, tall and tapered, with the light edge
+id = "can"
+in = "back"
+like = "cut"
+box = [168, 200]
+d = "M 0 0 H 168 L 153 190 Q 152 200 142 200 H 26 Q 16 200 15 190 Z"
+color = "leaf"
+edge = true
+at = [0, 40]
+size = [168, 200]
+
+[[shape]]                  # its ribs, cut down it
+in = "back"
+like = "rib"
+d = "M 1 0 L 7 168"
+at = [-40, 46]
+
+[[shape]]
+in = "back"
+like = "rib"
+box = [4, 168]
+size = [4, 168]
+d = "M 2 0 V 168"
+at = [0, 46]
+
+[[shape]]
+in = "back"
+like = "rib"
+d = "M 7 0 L 1 168"
+at = [40, 46]
+
+[[shape]]                  # the rim, bare hide, across the can's mouth
+id = "rim"
+in = "back"
+like = "cut"
+box = [186, 18]
+d = "M 9 0 H 177 Q 186 0 186 9 Q 186 18 177 18 H 9 Q 0 18 0 9 Q 0 0 9 0 Z"
+color = "hide"
+at = [0, -60]
+size = [186, 18]
+
+# ---- the small and mark forms
+
+[template.small-cut]
+kind = "path"
+box = [48, 48]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [48, 48]
+
+[template.mark-cut]
+kind = "path"
+box = [24, 24]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [24, 24]
+
+[form.small]               # for a use under 80 px: the can, two ribs, the rim, the lid and its handle
+height = 57.2
+under = 80
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 10 16 H 38 L 35.5 43 Q 35 45 33 45 H 15 Q 13 45 12.5 43 Z"
+color = "leaf"
+edge = true
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 19 21 L 20 41 M 29 21 L 28 41"
+fill = false
+cap = "round"
+stroke_width = "detail"
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 10 13 H 38 Q 40 13 40 15 Q 40 17 38 17 H 10 Q 8 17 8 15 Q 8 13 10 13 Z"
+color = "hide"
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 8 7 H 40 Q 42 7 42 9 V 11 Q 42 13 40 13 H 8 Q 6 13 6 11 V 9 Q 6 7 8 7 Z"
+color = "leaf"
+edge = true
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 20 3.5 H 28 Q 29 3.5 29 4.5 V 7 H 19 V 4.5 Q 19 3.5 20 3.5 Z"
+color = "hide"
+stroke_width = "detail"
+
+[form.mark]                # for a use under 32 px: the can, the lid and its handle
+height = 28.6
+under = 32
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 5 8.5 H 19 L 17.6 21.5 Q 17.5 22 17 22 H 7 Q 6.5 22 6.4 21.5 Z"
+color = "leaf"
+edge = true
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 4 4.5 H 20 Q 21 4.5 21 5.5 V 7.5 Q 21 8.5 20 8.5 H 4 Q 3 8.5 3 7.5 V 5.5 Q 3 4.5 4 4.5 Z"
+color = "leaf"
+edge = true
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 9.5 2 H 14.5 V 4.5 H 9.5 Z"
+color = "hide"
+stroke_width = "detail"

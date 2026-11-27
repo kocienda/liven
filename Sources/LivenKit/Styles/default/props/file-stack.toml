@@ -1,0 +1,174 @@
+about = "a stack of files in the Default manner: three paper sheets one over the next, each behind standing up and to the right and parted from the one before by the gap, the front one with its steel corner folded down, two graphite lines and a blue one"
+category = "things"
+label = "file-stack"
+height = 240
+lines = "scale"            # no line to follow, but a rect's radius follows the scale only with this
+
+[template.tile]
+kind = "rect"
+radius = 12
+shadow = false
+
+[template.cut]
+kind = "path"
+shadow = false
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin. A sheet behind shows only its
+# top and its right side, an L of paper the gap parts from the sheet before it.
+
+[group.sheet-3]            # the last sheet, at the back, at its foot's left corner
+joint = [-54, 72]
+
+[group.sheet-2]            # the middle sheet
+joint = [-78, 96]
+
+[group.mark]               # the front sheet, its corner and its lines, at the sheet's center
+joint = [-24, 24]
+
+[gesture.pulse]            # the whole stack swells and comes back, each sheet about the box's center
+sheet-3 = { at = 0, dur = 0.5, scale = 1.08, by = [-4.32, 5.76] }
+sheet-2 = { at = 0, dur = 0.5, scale = 1.08, by = [-6.24, 7.68] }
+mark = { at = 0, dur = 0.5, scale = 1.08, by = [-1.92, 1.92] }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+sheet-3 = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+sheet-2 = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.fan]              # the two sheets behind spread a little farther up and out and come back, flat and true
+span = 0.8
+sheet-3 = { at = 0, dur = 0.8, by = [8, -8] }
+sheet-2 = { at = 0.05, dur = 0.75, by = [4, -4] }
+
+# ---- the shapes, back to front
+
+[[shape]]                  # the last sheet: its top and its right side, the rest of it under the middle sheet
+id = "back-sheet"
+in = "sheet-3"
+like = "cut"
+box = [156, 192]
+d = "M 12 0 H 144 Q 156 0 156 12 V 180 Q 156 192 144 192 H 138 V 18 H 0 V 12 Q 0 0 12 0 Z"
+color = "paper"
+at = [24, -24]
+size = [156, 192]
+
+[[shape]]                  # the middle sheet: its top and its right side
+id = "middle-sheet"
+in = "sheet-2"
+like = "cut"
+box = [156, 192]
+d = "M 12 0 H 144 Q 156 0 156 12 V 180 Q 156 192 144 192 H 138 V 18 H 0 V 12 Q 0 0 12 0 Z"
+color = "paper"
+at = [0, 0]
+size = [156, 192]
+
+[[shape]]                  # the front sheet, one piece, its top right corner cut where the corner folds
+id = "front-sheet"
+in = "mark"
+like = "cut"
+box = [156, 192]
+d = "M 12 0 H 108 L 156 48 V 180 Q 156 192 144 192 H 12 Q 0 192 0 180 V 12 Q 0 0 12 0 Z"
+color = "paper"
+at = [-24, 24]
+size = [156, 192]
+
+[[shape]]                  # the corner, folded down over the sheet
+id = "corner"
+in = "mark"
+like = "cut"
+box = [48, 48]
+d = "M 0 0 L 48 48 H 10 Q 0 48 0 38 Z"
+color = "steel"
+at = [30, -48]
+size = [48, 48]
+
+[[shape]]                  # the lines, the last the signal
+in = "mark"
+like = "tile"
+radius = 7
+color = "graphite"
+at = [-27, 24]
+size = [102, 14]
+
+[[shape]]
+in = "mark"
+like = "tile"
+radius = 7
+color = "graphite"
+at = [-27, 58]
+size = [102, 14]
+
+[[shape]]
+in = "mark"
+like = "tile"
+radius = 7
+color = "blue"
+at = [-45, 92]
+size = [66, 14]
+
+[form.small]               # three sheets' edges parted by a wider gap, the front sheet plain with one blue line
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "cut"
+box = [150, 180]
+d = "M 12 0 H 138 Q 150 0 150 12 V 168 Q 150 180 138 180 H 132 V 18 H 0 V 12 Q 0 0 12 0 Z"
+color = "paper"
+at = [30, -30]
+size = [150, 180]
+
+[[form.small.shape]]
+like = "cut"
+box = [150, 180]
+d = "M 12 0 H 138 Q 150 0 150 12 V 168 Q 150 180 138 180 H 132 V 18 H 0 V 12 Q 0 0 12 0 Z"
+color = "paper"
+at = [0, 0]
+size = [150, 180]
+
+[[form.small.shape]]
+like = "tile"
+radius = 20
+color = "paper"
+at = [-30, 30]
+size = [150, 180]
+
+[[form.small.shape]]
+like = "tile"
+color = "blue"
+at = [-36, 60]
+size = [90, 24]
+
+[form.mark]                # three sheets' edges and the front sheet's blue line
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "cut"
+box = [130, 160]
+d = "M 12 0 H 118 Q 130 0 130 12 V 148 Q 130 160 118 160 H 110 V 20 H 0 V 12 Q 0 0 12 0 Z"
+color = "paper"
+at = [40, -40]
+size = [130, 160]
+
+[[form.mark.shape]]
+like = "cut"
+box = [130, 160]
+d = "M 12 0 H 118 Q 130 0 130 12 V 148 Q 130 160 118 160 H 110 V 20 H 0 V 12 Q 0 0 12 0 Z"
+color = "paper"
+at = [0, 0]
+size = [130, 160]
+
+[[form.mark.shape]]
+like = "tile"
+radius = 24
+color = "paper"
+at = [-40, 40]
+size = [130, 160]
+
+[[form.mark.shape]]
+like = "tile"
+color = "blue"
+at = [-40, 70]
+size = [78, 30]

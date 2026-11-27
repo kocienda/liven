@@ -140,19 +140,26 @@ public func loadDrawing(prop url: URL, text: String? = nil, scene: URL? = nil, u
     }
     if let size { return try build(size: size, at: [size[0] / 2, size[1] / 2], end: end, bake: bake) }
 
-    // The frame fitted to the shapes at rest, in the prop's space at the scale the use is drawn at, with the use
-    // placed so that box is centered. A shape in a part of the rig is written from its part's joint, so each corner
-    // is carried out through every group the shape is in, by that group's rest place, scale and turn.
+    // The frame fitted to the shapes as they stand in the pose drawn, at rest for none, in the prop's space at the
+    // scale the use is drawn at, with the use placed so that box is centered: a lid a pose lifts stays in the frame.
+    // A shape in a part of the rig is written from its part's joint, so each corner is carried out through every
+    // group the shape is in, by that group's place, scale and turn in the pose.
+    func stand(_ a: Scene.Actor) -> (x: Double, y: Double, w: Double, h: Double, tilt: Double) {
+        if pose != nil, let (p, _) = probe.pose(a, 0) { return (p.x, p.y, p.w, p.h, p.tilt) }
+        return (a.x, a.y, a.w, a.h, a.tilt)
+    }
     var lo = (x: Double.infinity, y: Double.infinity), hi = (x: -Double.infinity, y: -Double.infinity)
     for a in probe.actors {
-        for c in SceneLayout.Outline(x: a.x, y: a.y, w: a.w, h: a.h, tilt: a.tilt).corners {
+        let at = stand(a)
+        for c in SceneLayout.Outline(x: at.x, y: at.y, w: at.w, h: at.h, tilt: at.tilt).corners {
             var p = c
             var up = a.parent
             while let i = up {
-                let g = probe.groups[i]
-                let s = abs(g.w), turn = g.tilt * .pi / 180
-                p = (g.x + s * (p.x * cos(turn) - p.y * sin(turn)), g.y + s * (p.x * sin(turn) + p.y * cos(turn)))
-                up = g.parent
+                let g = stand(probe.groups[i])
+                let s: Double = abs(g.w), turn: Double = g.tilt * .pi / 180
+                let rx: Double = p.x * cos(turn) - p.y * sin(turn), ry: Double = p.x * sin(turn) + p.y * cos(turn)
+                p = (g.x + s * rx, g.y + s * ry)
+                up = probe.groups[i].parent
             }
             lo = (min(lo.x, p.x), min(lo.y, p.y))
             hi = (max(hi.x, p.x), max(hi.y, p.y))

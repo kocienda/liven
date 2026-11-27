@@ -1,0 +1,166 @@
+about = "a photo in the Default manner: a paper print, a little tilted, with a wide border at its foot, and its picture in it, a paper sun in a blue sky over a steel hill and a graphite one"
+category = "things"
+label = "photo"
+height = 240
+lines = "scale"            # no line to follow, but a rect's radius follows the scale only with this
+
+[params]
+stand_in = 1               # the picture on the print; a scene that fills `face` sets 0
+
+[template.tile]
+kind = "rect"
+shadow = false
+
+[template.hill]
+kind = "path"
+shadow = false
+clip = "window"
+opacity = "$stand_in"
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin. The print and its picture lean
+# together, turned about the box's center.
+
+[group.board]              # the print, its border and the window its picture fills
+joint = [0, 0]
+tilt = -5
+
+[group.content]            # the stand-in: the sky, the sun and the hills, hidden by `stand_in = 0`
+joint = [0, 0]
+tilt = -5
+
+[slot.face]                # what a scene puts in the print: in the window, clipped to it, under the stand-in
+in = "board"
+at = [0, -18]
+size = [164, 148]
+clip = "window"
+after = "window"
+
+[gesture.pulse]            # the whole photo swells and comes back about the box's center
+board = { at = 0, dur = 0.5, scale = 1.08 }
+content = { at = 0, dur = 0.5, scale = 1.08 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+board = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+content = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+# ---- the shapes, back to front
+
+[[shape]]                  # the print, its border wider at its foot
+id = "print"
+in = "board"
+like = "tile"
+radius = 10
+color = "paper"
+at = [0, 0]
+size = [192, 212]
+
+[[shape]]                  # the window the picture fills, steel until something is in it
+id = "window"
+in = "board"
+like = "tile"
+radius = 6
+color = "steel"
+at = [0, -18]
+size = [164, 148]
+
+[[shape]]                  # the sky, the print's one signal
+in = "content"
+like = "tile"
+radius = 6
+color = "blue"
+opacity = "$stand_in"
+at = [0, -18]
+size = [164, 148]
+
+[[shape]]                  # the sun
+in = "content"
+kind = "disc"
+shadow = false
+color = "paper"
+opacity = "$stand_in"
+at = [-40, -54]
+size = 36
+
+[[shape]]                  # the far hill, rising to the right
+in = "content"
+like = "hill"
+box = [164, 76]
+d = "M 0 76 V 54 C 40 40 70 10 110 6 C 140 4 156 16 164 22 V 76 Z"
+color = "steel"
+at = [0, 18]
+size = [164, 76]
+
+[[shape]]                  # the near hill, rising to the left
+in = "content"
+like = "hill"
+box = [164, 50]
+d = "M 0 50 V 8 C 30 0 60 4 90 22 C 115 36 140 40 164 42 V 50 Z"
+color = "graphite"
+at = [0, 31]
+size = [164, 50]
+
+[form.small]               # the print, its sky, the sun and one hill, heavier
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "tile"
+radius = 18
+color = "paper"
+tilt = -5
+at = [0, 0]
+size = [200, 220]
+
+[[form.small.shape]]
+id = "window"
+like = "tile"
+radius = 8
+color = "blue"
+tilt = -5
+at = [-1.92, -21.9]
+size = [168, 144]
+
+[[form.small.shape]]
+kind = "disc"
+shadow = false
+color = "paper"
+at = [-40.4, -48.7]
+size = 48
+
+[[form.small.shape]]
+like = "hill"
+opacity = 1
+box = [168, 60]
+d = "M 0 60 V 14 C 40 0 90 6 120 26 C 140 38 156 40 168 40 V 60 Z"
+color = "graphite"
+tilt = -5
+at = [1.74, 19.9]
+size = [168, 60]
+
+[form.mark]                # the print, its sky and the sun as large as they go
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "tile"
+radius = 24
+color = "paper"
+tilt = -5
+at = [0, 0]
+size = [204, 224]
+
+[[form.mark.shape]]
+like = "tile"
+radius = 12
+color = "blue"
+tilt = -5
+at = [-2.09, -23.9]
+size = [172, 150]
+
+[[form.mark.shape]]
+kind = "disc"
+shadow = false
+color = "paper"
+at = [-33.9, -43.2]
+size = 60

@@ -1,0 +1,172 @@
+about = "a stack of files in the Tooled manner: three sheets fanned one over the next, two bare behind a cream front sheet with its folded corner and three lines of writing cut into it"
+category = "things"
+label = "file-stack"
+height = 286               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
+
+[template.sheet]           # one sheet's outline: `color` paints it, "hide" leaves it bare
+kind = "path"
+box = [160, 214]
+stroke = "line"
+stroke_width = "line"
+size = [160, 214]
+
+# ---- the rig, in the prop's own space, the 286 px box centered on the origin. Each sheet behind the front one
+# stands up and to the right of the one before it, leaning a little farther, turned about its foot's left corner.
+
+[group.sheet-3]            # the last sheet, at the back
+joint = [-66, 89]
+tilt = 8
+
+[group.sheet-2]            # the middle sheet
+joint = [-84, 105]
+tilt = 4
+
+[group.mark]               # the front sheet, its fold and its writing, at the sheet's center
+joint = [-22, 14]
+
+[gesture.pulse]            # the whole stack swells and comes back, each sheet about the box's center
+sheet-3 = { at = 0, dur = 0.5, scale = 1.08, by = [-5.28, 7.12] }
+sheet-2 = { at = 0, dur = 0.5, scale = 1.08, by = [-6.72, 8.4] }
+mark = { at = 0, dur = 0.5, scale = 1.08, by = [-1.76, 1.12] }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+sheet-3 = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+sheet-2 = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.fan]              # the two sheets behind lean a little farther out and come back
+span = 0.8
+sheet-3 = { at = 0, dur = 0.8, tilt = 6 }
+sheet-2 = { at = 0.05, dur = 0.75, tilt = 3 }
+
+# ---- the shapes, back to front
+
+[[shape]]                  # the last sheet, bare, with the light edge
+id = "back-sheet"
+in = "sheet-3"
+like = "sheet"
+at = [14, -18]
+d = "M 14 0 H 146 Q 160 0 160 14 V 200 Q 160 214 146 214 H 14 Q 0 214 0 200 V 14 Q 0 0 14 0 Z"
+color = "hide"
+edge = true
+
+[[shape]]                  # the middle sheet, bare, with the light edge
+id = "middle-sheet"
+in = "sheet-2"
+like = "sheet"
+at = [-4, -2]
+d = "M 14 0 H 146 Q 160 0 160 14 V 200 Q 160 214 146 214 H 14 Q 0 214 0 200 V 14 Q 0 0 14 0 Z"
+color = "hide"
+edge = true
+
+[[shape]]                  # the front sheet, cream, its top right corner cut where it folds
+id = "front-sheet"
+in = "mark"
+like = "sheet"
+at = [-22, 14]
+d = "M 14 0 H 106 L 160 54 V 200 Q 160 214 146 214 H 14 Q 0 214 0 200 V 14 Q 0 0 14 0 Z"
+color = "cream"
+edge = true
+
+[[shape]]                  # the fold, bare
+id = "fold"
+in = "mark"
+like = "sheet"
+at = [-22, 14]
+d = "M 106 0 L 160 54 H 120 Q 106 54 106 40 Z"
+color = "hide"
+stroke_width = "detail"
+
+[[shape]]                  # the writing: three cut lines
+id = "writing"
+in = "mark"
+like = "sheet"
+at = [-22, 14]
+fill = false
+cap = "round"
+stroke_width = "detail"
+d = "M 28 90 H 92 M 28 124 H 132 M 28 158 H 106"
+
+# ---- the small form, in its 48 px box: three sheets' edges, the front one with its fold and two lines
+
+[template.small-cut]
+kind = "path"
+box = [48, 48]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [48, 48]
+
+[template.mark-cut]
+kind = "path"
+box = [24, 24]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [24, 24]
+
+[form.small]               # for a use under 80 px
+height = 57.2
+under = 80
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 18 2 H 42 Q 44 2 44 4 V 34 Q 44 36 42 36 H 18 Q 16 36 16 34 V 4 Q 16 2 18 2 Z"
+color = "hide"
+edge = true
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 13 7 H 37 Q 39 7 39 9 V 39 Q 39 41 37 41 H 13 Q 11 41 11 39 V 9 Q 11 7 13 7 Z"
+color = "hide"
+edge = true
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 8 12 H 26 L 34 20 V 44 Q 34 46 32 46 H 8 Q 6 46 6 44 V 14 Q 6 12 8 12 Z"
+color = "cream"
+edge = true
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 26 12 L 34 20 H 26 Z"
+color = "hide"
+stroke_width = "detail"
+
+[[form.small.shape]]
+like = "small-cut"
+fill = false
+cap = "round"
+stroke_width = "detail"
+d = "M 11 28 H 25 M 11 35 H 22"
+
+[form.mark]                # for a use under 32 px: the three sheets and the front one's fold
+height = 28.6
+under = 32
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 9 1 H 22 V 17 H 9 Z"
+color = "hide"
+edge = true
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 6 4 H 19 V 20 H 6 Z"
+color = "hide"
+edge = true
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 3 7 H 12 L 16 11 V 23 H 3 Z"
+color = "cream"
+edge = true
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 12 7 L 16 11 H 12 Z"
+color = "hide"
+stroke_width = "detail"

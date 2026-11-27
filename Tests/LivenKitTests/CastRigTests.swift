@@ -102,6 +102,15 @@ final class CastRigTests: XCTestCase {
         // The menu is a dropped panel, its `board`, of rows of writing with one picked out by the `pick`, which
         // `choose` steps down a row and back with a flash.
         Row(name: "menu", kind: "Sign", parts: ["board", "pick"], slots: [], poses: [], gestures: ["pulse", "shake", "choose"], params: [], ownWords: ["pick"]),
+        // The table is a grid, its `board`, of a header row in the strong tone over body rows across three columns,
+        // with one body row picked out by the `pick`, which `scan` runs down the rows and back.
+        Row(name: "table", kind: "Sign", parts: ["board", "pick"], slots: [], poses: [], gestures: ["pulse", "shake", "scan"], params: [], ownWords: ["pick"]),
+        // The database is three discs stacked as one cylinder, numbered from the top, each its own part, which `stack`
+        // lifts in turn, carrying the discs over it, and settles.
+        Row(name: "database", kind: "Sign", parts: ["disc-1", "disc-2", "disc-3"], slots: [], poses: [], gestures: ["pulse", "shake", "stack"], params: [], ownWords: ["disc-1", "disc-2", "disc-3"]),
+        // The cloud is a flat-bottomed cloud of three bumps, the whole of it its `mark`, which `drift` carries a little
+        // aside and back; it has no trail, as `thought` has.
+        Row(name: "cloud", kind: "Sign", parts: ["mark"], slots: [], poses: [], gestures: ["pulse", "shake", "drift"], params: [], ownWords: []),
         // The app tile is a rounded square, its `board`, whose glyph is the slot `face`, with a plain stand-in glyph,
         // `content`, that names no app; `launch` hops it twice as a tile hops in a dock.
         Row(name: "app-tile", kind: "Sign", parts: ["board", "content"], slots: ["face"], poses: [], gestures: ["pulse", "shake", "launch"], params: ["stand_in"], ownWords: ["content"]),
@@ -110,6 +119,26 @@ final class CastRigTests: XCTestCase {
         // The pointing hand is a hand from the back with its first finger up, its `mark`, jointed at the fingertip and
         // painted in the skin the people take; `click` dips it there and lets it back.
         Row(name: "pointing-hand", kind: "Sign", parts: ["mark"], slots: [], poses: [], gestures: ["pulse", "shake", "click"], params: ["skin"], ownWords: []),
+        // The file stack is three sheets fanned, the front one the `mark` with its folded corner and `sheet-2` and
+        // `sheet-3` behind it, which `fan` spreads a little farther and lets back.
+        Row(name: "file-stack", kind: "Sign", parts: ["mark", "sheet-2", "sheet-3"], slots: [], poses: [], gestures: ["pulse", "shake", "fan"], params: [], ownWords: ["sheet-2", "sheet-3"]),
+        // The clipboard is a board, the `board`, with a sheet on it, held by its spring clip, the `mark`; the sheet's
+        // ticked rows are the `content` over the slot `face`.
+        Row(name: "clipboard", kind: "Sign", parts: ["board", "mark", "content"], slots: ["face"], poses: [], gestures: ["pulse", "shake"], params: ["stand_in"], ownWords: ["content"]),
+        // The photo is a print, the `board`, a little tilted, and its picture, a sun over two hills, the `content`,
+        // a stand-in over the slot `face` a scene puts its own picture in.
+        Row(name: "photo", kind: "Sign", parts: ["board", "content"], slots: ["face"], poses: [], gestures: ["pulse", "shake"], params: ["stand_in"], ownWords: ["content"]),
+        // The notebook is closed, its cover with the rings down its side the `board` and its label the `mark`.
+        Row(name: "notebook", kind: "Sign", parts: ["board", "mark"], slots: [], poses: [], gestures: ["pulse", "shake"], params: [], ownWords: []),
+        // The book rests closed, its body and page block the `back` and its front cover the `flap`, hinged at the
+        // spine; at `open` it lies open to two pages, the slot `inside`.
+        Row(name: "book", kind: "Container", parts: ["back", "flap"], slots: ["inside"], poses: ["open"], gestures: ["shake"], params: [], ownWords: []),
+        // The archive is a wide low box, the `back`, with a hand hole and a label, under a deep lid, the `flap`,
+        // which lifts at `open` to show the slot `inside`.
+        Row(name: "archive", kind: "Container", parts: ["back", "flap"], slots: ["inside"], poses: ["open"], gestures: ["shake", "take"], params: [], ownWords: []),
+        // The trash is a tall tapered ribbed can, the `back`, under a lid with a handle, the `flap`, hinged at one end
+        // of the rim, which tips up at `open` to show the slot `inside`.
+        Row(name: "trash", kind: "Container", parts: ["back", "flap"], slots: ["inside"], poses: ["open"], gestures: ["shake", "take"], params: [], ownWords: []),
         CastRigTests.human("boy", "shirt"), CastRigTests.human("girl", "dress"),
         CastRigTests.human("dude", "jacket"), CastRigTests.human("gal", "top"),
         CastRigTests.human("gent", "shirt"), CastRigTests.human("lady", "dress"),
@@ -206,7 +235,7 @@ final class CastRigTests: XCTestCase {
     /// chain.
     func testBothCastsAreTheWholeCast() throws {
         let names = CastRigTests.rows.map(\.name).sorted()
-        XCTAssertEqual(names.count, 76)
+        XCTAssertEqual(names.count, 86)
         for style in CastRigTests.whole {
             XCTAssertEqual(try folder(style).members.sorted(), names, "`\(style)`'s cast is the whole cast")
         }
@@ -322,7 +351,7 @@ final class CastRigTests: XCTestCase {
     /// A member whose slot is mostly what it is for draws a stand-in there, which `stand_in = 0` hides at its full
     /// form; its smaller forms keep the stand-in whatever the param says.
     func testAStandInHidesByItsParam() throws {
-        for (member, style) in ["document", "laptop", "code", "chat", "thought", "phone", "tablet", "display", "desktop", "watch", "window", "browser", "terminal", "notification", "text-field", "button", "app-tile"].flatMap({ m in Self.styles.map { (m, $0) } }) {
+        for (member, style) in ["document", "laptop", "code", "chat", "thought", "phone", "tablet", "display", "desktop", "watch", "window", "browser", "terminal", "notification", "text-field", "button", "app-tile", "clipboard", "photo"].flatMap({ m in Self.styles.map { (m, $0) } }) {
             let url = try file(member, in: style)
             let height = try XCTUnwrap(try PropFile(contentsOf: url).height)
             let full = try showing(loadDrawing(prop: url, style: style, size: height))

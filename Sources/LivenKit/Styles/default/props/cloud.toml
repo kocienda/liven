@@ -1,0 +1,58 @@
+about = "a cloud in the Default manner: one flat-bottomed blue cloud of three bumps, the tallest in the middle"
+category = "tech"
+label = "cloud"
+height = 240
+lines = "scale"            # no line to follow, but a path's radius follows the scale only with this
+
+[params]
+
+[template.cloud]           # the cloud, one piece: three round bumps on a flat base
+kind = "path"
+box = [240, 240]
+d = "M 28 180 V 148 A 44 44 0 0 1 76 100 A 54 54 0 0 1 168 94 A 44 44 0 0 1 212 148 V 180 Z"
+radius = 12
+color = "signal"
+shadow = false
+at = [0, 0]
+size = [240, 240]
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin, the cloud's middle at [0, 5]
+
+[group.mark]               # the whole cloud
+joint = [0, 5]
+
+[gesture.pulse]            # the cloud swells and comes back
+mark = { at = 0, dur = 0.5, scale = 1.08 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.drift]            # the cloud drifts a little aside and back
+span = 1.6
+mark = { at = 0, dur = 1.6, by = [18, 0] }
+
+# ---- the shapes
+
+[[shape]]
+id = "cloud"
+in = "mark"
+like = "cloud"
+
+[form.small]               # the same cloud, filling the box
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "cloud"
+size = [256, 256]
+at = [0, -6]
+
+[form.mark]                # the same cloud, as large as it goes
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "cloud"
+size = [264, 264]
+at = [0, -8]

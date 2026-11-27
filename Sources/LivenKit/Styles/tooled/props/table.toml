@@ -1,0 +1,181 @@
+about = "a table in the Tooled manner: a cream grid with the light edge, three columns and four rows parted by cut rules, under a walnut header row with its writing struck in cream, its cells' writing struck in, and a cobalt pick on the second row"
+category = "tech"
+label = "table"
+height = 240               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
+
+[params]
+
+[template.cut]             # an outline or a part: `color` paints it, "hide" leaves it bare
+kind = "path"
+box = [240, 240]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [240, 240]
+
+[template.writing]         # a line of writing, struck at the detail's width, never a letter
+kind = "path"
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+fill = false
+cap = "round"
+join = "round"
+stroke = "line"
+stroke_width = "detail"
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
+
+[group.board]              # the grid, its header, its rows and the pick
+joint = [0, 0]
+
+[group.pick]               # the pick, about its own middle, on the second body row; it carries that row's writing
+joint = [0, 0.5]
+in = "board"
+
+[gesture.pulse]            # the table swells and comes back, about its middle
+board = { at = 0, dur = 0.5, scale = 1.06 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+board = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.scan]             # the pick runs down the rows to the last and back up to its own
+span = 1.4
+pick = { at = 0, dur = 1.4, by = [0, 70] }
+
+# ---- the grid, cream, with the light edge, and its header row walnut, its writing struck in cream
+
+[[shape]]
+id = "grid"
+in = "board"
+like = "cut"
+d = "M 22 32 H 218 Q 228 32 228 42 V 198 Q 228 208 218 208 H 22 Q 12 208 12 198 V 42 Q 12 32 22 32 Z"
+color = "cream"
+edge = true
+
+[[shape]]
+id = "header"
+in = "board"
+like = "cut"
+d = "M 22 32 H 218 Q 228 32 228 42 V 68 H 12 V 42 Q 12 32 22 32 Z"
+color = "walnut"
+
+[[shape]]
+in = "board"
+like = "writing"
+stroke = "cream"
+d = "M 32 50 H 70 M 102 50 H 138 M 170 50 H 208"
+
+# ---- the rules between the columns and between the rows, and the cells' writing
+
+[[shape]]
+id = "rules"
+in = "board"
+like = "writing"
+d = "M 86 68 V 208 M 154 68 V 208 M 12 103 H 228 M 12 138 H 228 M 12 173 H 228"
+
+[[shape]]
+id = "cells"
+in = "board"
+like = "writing"
+d = "M 32 85.5 H 66 M 102 85.5 H 134 M 170 85.5 H 200 M 32 155.5 H 70 M 102 155.5 H 128 M 170 155.5 H 206 M 32 190.5 H 62 M 102 190.5 H 136 M 170 190.5 H 196"
+
+# ---- the pick, a cobalt bar over its row, its writing drawn in cream on it
+
+[[shape]]
+id = "pick-bar"
+in = "pick"
+kind = "rect"
+radius = 7
+color = "cobalt"
+stroke = "line"
+stroke_width = "detail"
+at = [0, 0.5]
+size = [204, 28]
+
+[[shape]]
+id = "pick-line"
+in = "pick"
+like = "writing"
+stroke = "cream"
+d = "M 32 120.5 H 70 M 102 120.5 H 130 M 170 120.5 H 204"
+
+# ---- the small and mark forms
+
+[template.small-cut]       # the small form's outline or part, in its 48 px box
+kind = "path"
+box = [48, 48]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [48, 48]
+
+[template.mark-cut]        # the mark form's, in its 24 px box
+kind = "path"
+box = [24, 24]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [24, 24]
+
+[form.small]               # for a use under 80 px: the grid, its header, its column rules, two rows and the pick
+height = 48
+under = 80
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 6 7 H 42 Q 44 7 44 9 V 42 Q 44 44 42 44 H 6 Q 4 44 4 42 V 9 Q 4 7 6 7 Z"
+color = "cream"
+edge = true
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 6 7 H 42 Q 44 7 44 9 V 15 H 4 V 9 Q 4 7 6 7 Z"
+color = "walnut"
+
+[[form.small.shape]]
+like = "small-cut"
+fill = false
+stroke_width = "detail"
+d = "M 17.3 15 V 44 M 30.6 15 V 44"
+
+[[form.small.shape]]
+kind = "rect"
+radius = 1.5
+color = "cobalt"
+stroke = "line"
+stroke_width = "detail"
+at = [0, -1]
+size = [38, 8]
+
+[[form.small.shape]]
+like = "small-cut"
+fill = false
+cap = "round"
+stroke_width = "detail"
+d = "M 8 31 H 13 M 21.5 31 H 26.5 M 35 31 H 40 M 8 38 H 13 M 21.5 38 H 26.5 M 35 38 H 40"
+
+[form.mark]                # for a use under 32 px: the grid, its header and the pick
+height = 24
+under = 32
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 3 3.5 H 21 V 21 H 3 Z"
+color = "cream"
+edge = true
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 3 3.5 H 21 V 8.5 H 3 Z"
+color = "walnut"
+
+[[form.mark.shape]]
+kind = "rect"
+radius = 1
+color = "cobalt"
+at = [0, 2.5]
+size = [16, 4.5]

@@ -1,0 +1,245 @@
+about = "a clipboard in the Tooled manner: a walnut board with a cream sheet on it, held at its head by a bare spring clip, a lever arched over a bar with a rivet at each end, and three rows on the sheet, each a leaf tick and a cut line"
+category = "things"
+label = "clipboard"
+height = 286               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
+
+[params]
+stand_in = 1               # the ticked rows drawn on the sheet; a scene that fills `face` sets 0
+
+[template.cut]             # an outline or a part: `color` paints it, "hide" leaves it bare
+kind = "path"
+stroke = "line"
+stroke_width = "line"
+
+[template.tick]            # a tick, a tube of leaf paint
+kind = "path"
+box = [36, 28]
+size = [36, 28]
+fill = false
+cap = "round"
+join = "round"
+stroke = "line"
+stroke_width = 13
+core = "leaf"
+core_width = 6
+opacity = "$stand_in"
+d = "M 0 14 L 12 26 L 36 2"
+
+[template.row]             # a line of writing, struck
+kind = "path"
+box = [100, 4]
+fill = false
+cap = "round"
+stroke = "line"
+stroke_width = "detail"
+opacity = "$stand_in"
+
+[template.rivet]
+kind = "disc"
+color = "walnut"
+stroke = "line"
+stroke_width = "detail"
+size = 12
+
+# ---- the rig, in the prop's own space, the 286 px box centered on the origin
+
+[group.board]              # the board and the sheet lying on it
+joint = [0, 0]
+
+[group.content]            # the stand-in: the ticked rows, hidden by `stand_in = 0`
+joint = [0, 0]
+
+[group.mark]               # the clip, at the middle of its bar
+joint = [0, -104]
+
+[slot.face]                # what a scene writes on the sheet: over the sheet, under the clip
+at = [0, 30]
+size = [140, 170]
+after = "sheet"
+
+[gesture.pulse]            # the whole clipboard swells and comes back, each piece about the box's center
+board = { at = 0, dur = 0.5, scale = 1.08 }
+content = { at = 0, dur = 0.5, scale = 1.08 }
+mark = { at = 0, dur = 0.5, scale = 1.08, by = [0, -8.32] }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+board = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+content = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+# ---- the shapes, back to front
+
+[[shape]]                  # the board, walnut, with the light edge
+id = "plate"
+in = "board"
+like = "cut"
+box = [200, 258]
+d = "M 18 0 H 182 Q 200 0 200 18 V 240 Q 200 258 182 258 H 18 Q 0 258 0 240 V 18 Q 0 0 18 0 Z"
+color = "walnut"
+edge = true
+at = [0, 13]
+size = [200, 258]
+
+[[shape]]                  # a stitch round the board, just inside it, under the sheet and the clip
+in = "board"
+like = "cut"
+box = [176, 226]
+fill = false
+shed_below = 120
+stroke_width = 3
+dash = [6, 7]
+d = "M 10 0 H 166 Q 176 0 176 10 V 216 Q 176 226 166 226 H 10 Q 0 226 0 216 V 10 Q 0 0 10 0 Z"
+at = [0, 20]
+size = [176, 226]
+
+[[shape]]                  # the sheet, cream
+id = "sheet"
+in = "board"
+like = "cut"
+box = [160, 206]
+d = "M 8 0 H 152 Q 160 0 160 8 V 198 Q 160 206 152 206 H 8 Q 0 206 0 198 V 8 Q 0 0 8 0 Z"
+color = "cream"
+stroke_width = "detail"
+at = [0, 28]
+size = [160, 206]
+
+[[shape]]                  # the rows: a tick and a line, three times
+in = "content"
+like = "tick"
+at = [-46, -24]
+
+[[shape]]
+in = "content"
+like = "row"
+d = "M 0 2 H 84"
+size = [84, 4]
+at = [26, -22]
+
+[[shape]]
+in = "content"
+like = "tick"
+at = [-46, 26]
+
+[[shape]]
+in = "content"
+like = "row"
+d = "M 0 2 H 84"
+size = [84, 4]
+at = [26, 28]
+
+[[shape]]
+in = "content"
+like = "tick"
+at = [-46, 76]
+
+[[shape]]
+in = "content"
+like = "row"
+d = "M 0 2 H 56"
+size = [56, 4]
+at = [12, 78]
+
+[[shape]]                  # the clip: its lever arched over its bar, bare, with the light edge
+id = "clip"
+in = "mark"
+like = "cut"
+box = [136, 62]
+d = "M 12 28 H 40 C 40 10 52 0 68 0 C 84 0 96 10 96 28 H 124 Q 136 28 136 40 V 50 Q 136 62 124 62 H 12 Q 0 62 0 50 V 40 Q 0 28 12 28 Z"
+color = "hide"
+edge = true
+at = [0, -106]
+size = [136, 62]
+
+[[shape]]                  # the hole through the lever, showing the walnut behind
+in = "mark"
+kind = "disc"
+color = "walnut"
+stroke = "line"
+stroke_width = "detail"
+at = [0, -120]
+size = 18
+
+[[shape]]                  # a rivet at each end of the bar
+in = "mark"
+like = "rivet"
+at = [-50, -91]
+
+[[shape]]
+in = "mark"
+like = "rivet"
+at = [50, -91]
+
+# ---- the small and mark forms
+
+[template.small-cut]
+kind = "path"
+box = [48, 48]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [48, 48]
+
+[template.mark-cut]
+kind = "path"
+box = [24, 24]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [24, 24]
+
+[form.small]               # for a use under 80 px: the board, the sheet, the clip and one tick
+height = 57.2
+under = 80
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 10 6 H 38 Q 41 6 41 9 V 44 Q 41 47 38 47 H 10 Q 7 47 7 44 V 9 Q 7 6 10 6 Z"
+color = "walnut"
+edge = true
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 11 12 H 37 V 43 H 11 Z"
+color = "cream"
+stroke_width = "detail"
+
+[[form.small.shape]]
+like = "small-cut"
+fill = false
+cap = "round"
+join = "round"
+stroke_width = 3.5
+core = "leaf"
+core_width = 1.6
+d = "M 16 28 L 21 33 L 31 22"
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 16 6 H 19 Q 19 1 24 1 Q 29 1 29 6 H 32 Q 34 6 34 8 V 11 Q 34 13 32 13 H 16 Q 14 13 14 11 V 8 Q 14 6 16 6 Z"
+color = "hide"
+edge = true
+
+[form.mark]                # for a use under 32 px: the board, the sheet and the clip
+height = 28.6
+under = 32
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 5 3 H 19 V 23 H 5 Z"
+color = "walnut"
+edge = true
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 7.5 7 H 16.5 V 20.5 H 7.5 Z"
+color = "cream"
+stroke_width = "detail"
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 8 3 H 10 Q 10 0.5 12 0.5 Q 14 0.5 14 3 H 16 V 7 H 8 Z"
+color = "hide"
+edge = true

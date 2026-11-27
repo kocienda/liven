@@ -73,6 +73,35 @@ final class PropDrawingTests: XCTestCase {
         }
     }
 
+    func testAloneInAPoseTheFrameIsFittedToThePose() throws {
+        // A 200 × 20 body under a lid of the same size hinged at its right end, which `up` swings straight up.
+        let url = scratch.appendingPathComponent("props/bin.toml")
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data("""
+        [group.lid]
+        joint = [100, 0]
+
+        [pose.up]
+        lid = { tilt = 90 }
+
+        [[shape]]
+        kind = "rect"
+        size = [200, 20]
+        at = [0, 0]
+
+        [[shape]]
+        kind = "rect"
+        size = [200, 20]
+        at = [0, -10]
+        in = "lid"
+        """.utf8).write(to: url)
+        // At rest the two span 200 × 30; standing up, the lid reaches 200 over the body and 20 past its end.
+        let rest = try loadDrawing(prop: url, pose: "rest")
+        XCTAssertEqual([rest.env.width, rest.env.height], [280, 110])
+        let up = try loadDrawing(prop: url, pose: "up")
+        XCTAssertEqual([up.env.width, up.env.height], [300, 290])
+    }
+
     func testWithAndSizeReachTheProp() throws {
         // The water lit orange: the screen's middle, once it is lit, is the orange of the look.
         let orange = try loadDrawing(prop: phone, with: ["water": "orange"])

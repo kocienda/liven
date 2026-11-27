@@ -1,0 +1,284 @@
+# A clipboard in the neomod manner: a bakelite board cut on a tilt with a cream sheet on it, held at its head by
+# a steel spring clip, a lever arched over a bar. Its rows are a checklist, each a navy box with a green tick lit in
+# it and an engraved line, the ticks its one lit part. It reads apart from `document`, a putty board held by a
+# black clip with an amber lamp, by its steel lever and its lit ticks.
+about = "a clipboard in the Neomod manner: a bakelite board cut on a tilt with a cream sheet, held by a steel lever clip, its rows navy boxes each with a lit green tick"
+category = "things"
+label = "clipboard"
+height = 240
+lines = "scale"
+
+[params]
+stand_in = 1               # the checklist on the sheet; a scene that fills `face` sets 0
+
+[template.board]
+kind = "path"
+box = [186, 224]
+size = [186, 224]
+d = "M 0 16 L 186 0 L 178 224 L 8 218 Z"
+radius = 12
+color = "bakelite"
+
+[template.sheet]
+kind = "path"
+box = [150, 184]
+size = [150, 184]
+d = "M 0 12 L 150 0 L 144 184 L 6 179 Z"
+radius = 6
+color = "cream"
+shadow = false
+
+[template.lever]           # the clip's lever, arched over its bar
+kind = "path"
+box = [64, 30]
+d = "M 0 30 V 18 C 0 6 14 0 32 0 C 50 0 64 6 64 18 V 30 Z"
+radius = 4
+color = "steel"
+
+[template.bar]
+kind = "rect"
+radius = 8
+color = "steel"
+tilt = -4.6
+
+[template.box]             # a checklist's box, navy, for the tick's light to read on
+kind = "rect"
+radius = 5
+color = "hood"
+shadow = false
+tilt = -4.6
+size = [28, 28]
+opacity = "$stand_in"
+
+[template.tick]            # a tick of light: down to the turn, then up
+kind = "path"
+box = [140, 100]
+d = "M 0 54 L 44 98 L 140 0"
+fill = false
+stroke = "green"
+cap = "round"
+join = "round"
+shadow = false
+size = [20, 15]
+stroke_width = 6
+core = "#f2fff4"
+core_width = 2.5
+opacity = "$stand_in"
+
+[template.glow]            # the tick's light round it, nearly clear
+kind = "path"
+box = [140, 100]
+d = "M 0 54 L 44 98 L 140 0"
+fill = false
+stroke = "green"
+cap = "round"
+join = "round"
+shadow = false
+size = [20, 15]
+stroke_width = 12
+opacity = "= 0.3 * $stand_in"
+
+[template.line]
+kind = "rect"
+shadow = false
+radius = 5
+color = "hood"
+tilt = -4.6
+size = [74, 10]
+opacity = "$stand_in"
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
+
+[group.board]              # the board and the sheet lying on it
+joint = [0, 0]
+
+[group.content]            # the stand-in: the checklist, hidden by `stand_in = 0`
+joint = [0, 0]
+
+[group.mark]               # the clip, at the middle of its bar
+joint = [0, -86]
+
+[slot.face]                # what a scene writes on the sheet: over the sheet, under the clip
+at = [0, 26]
+size = [130, 150]
+after = "sheet"
+
+[gesture.pulse]            # the whole clipboard swells and comes back, each piece about the box's center
+board = { at = 0, dur = 0.5, scale = 1.08 }
+content = { at = 0, dur = 0.5, scale = 1.08 }
+mark = { at = 0, dur = 0.5, scale = 1.08, by = [0, -6.88] }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+board = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+content = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+# ---- the shapes, back to front
+
+[[shape]]
+id = "plate"
+in = "board"
+like = "board"
+at = [0, 8]
+
+[[shape]]
+id = "sheet"
+in = "board"
+like = "sheet"
+at = [0, 24]
+
+[[shape]]                  # the checklist: a box with its lit tick and a line, three times
+in = "content"
+like = "box"
+at = [-44, -30]
+
+[[shape]]
+in = "content"
+like = "glow"
+at = [-44, -31]
+
+[[shape]]
+in = "content"
+like = "tick"
+at = [-44, -31]
+
+[[shape]]
+in = "content"
+like = "line"
+at = [20, -35]
+
+[[shape]]
+in = "content"
+like = "box"
+at = [-44, 12]
+
+[[shape]]
+in = "content"
+like = "glow"
+at = [-44, 11]
+
+[[shape]]
+in = "content"
+like = "tick"
+at = [-44, 11]
+
+[[shape]]
+in = "content"
+like = "line"
+at = [20, 7]
+
+[[shape]]
+in = "content"
+like = "box"
+at = [-44, 54]
+
+[[shape]]
+in = "content"
+like = "glow"
+at = [-44, 53]
+
+[[shape]]
+in = "content"
+like = "tick"
+at = [-44, 53]
+
+[[shape]]
+in = "content"
+like = "line"
+size = [50, 10]
+at = [8, 50]
+
+[[shape]]                  # the clip: its bar, its lever and the hole through it
+id = "clip-bar"
+in = "mark"
+like = "bar"
+at = [0, -84]
+size = [128, 24]
+
+[[shape]]
+id = "lever"
+in = "mark"
+like = "lever"
+at = [0, -101]
+size = [64, 30]
+
+[[shape]]
+in = "mark"
+kind = "disc"
+color = "black"
+shadow = false
+at = [0, -104]
+size = 14
+
+[form.small]               # the board, the sheet, the clip and one lit tick, larger
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "board"
+shadow = false
+at = [0, 8]
+
+[[form.small.shape]]
+like = "sheet"
+at = [0, 26]
+
+[[form.small.shape]]
+like = "box"
+opacity = 1
+size = [76, 76]
+radius = 12
+at = [0, 30]
+
+[[form.small.shape]]
+like = "tick"
+opacity = 1
+size = [54, 40]
+stroke_width = 11
+core_width = 4
+at = [0, 28]
+
+[[form.small.shape]]
+like = "bar"
+shadow = false
+at = [0, -84]
+size = [140, 32]
+
+[[form.small.shape]]
+like = "lever"
+shadow = false
+at = [0, -104]
+size = [76, 34]
+
+[form.mark]                # the board, the clip and the lit tick as large as it goes
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "board"
+shadow = false
+color = "cream"
+at = [0, 8]
+
+[[form.mark.shape]]
+like = "box"
+opacity = 1
+size = [110, 104]
+radius = 16
+at = [0, 30]
+
+[[form.mark.shape]]
+like = "tick"
+opacity = 1
+size = [76, 56]
+stroke_width = 18
+core_width = 6
+at = [0, 28]
+
+[[form.mark.shape]]
+like = "bar"
+shadow = false
+color = "bakelite"
+at = [0, -84]
+size = [160, 44]

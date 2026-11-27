@@ -1,0 +1,184 @@
+about = "an archive box in the Tooled manner: a wide low walnut box with a coal hand hole and a cream label with a cut line, under a deep lid of bare hide that lifts to show the coal inside"
+category = "things"
+label = "archive"
+height = 286               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
+
+[params]
+
+[template.cut]             # an outline or a part: `color` paints it, "hide" leaves it bare
+kind = "path"
+stroke = "line"
+stroke_width = "line"
+
+# ---- the rig, in the prop's own space, the 286 px box centered on the origin
+
+[group.back]               # the box: its inside, its front, the hand hole and the label
+joint = [0, 36]
+
+[group.flap]               # the lid, at its middle
+joint = [0, -15]
+
+[slot.inside]              # what a scene puts in the box: over the inside, under the box's front
+at = [0, -17]
+size = [202, 62]
+after = "inner"
+
+[pose.open]                # the lid lifted clear, the inside showing between it and the box
+flap = { at = [0, -105] }
+
+[gesture.take]             # a bump as it takes something in
+back = { at = 0, dur = 0.4, by = [0, -12] }
+flap = { at = 0, dur = 0.4, by = [0, -12] }
+
+[gesture.shake]            # a short shake from side to side, the whole box together
+span = 0.6
+back = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+flap = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+# ---- the shapes, back to front
+
+[[shape]]                  # the inside, seen over the box's rim when the lid is up
+id = "inner"
+in = "back"
+like = "cut"
+box = [248, 34]
+d = "M 8 0 H 240 Q 248 0 248 8 V 34 H 0 V 8 Q 0 0 8 0 Z"
+color = "coal"
+stroke_width = "detail"
+at = [0, -7]
+size = [248, 34]
+
+[[shape]]                  # the box's front, wide and low, with the light edge
+id = "box"
+in = "back"
+like = "cut"
+box = [262, 120]
+d = "M 0 0 H 262 V 106 Q 262 120 248 120 H 14 Q 0 120 0 106 Z"
+color = "walnut"
+edge = true
+at = [0, 60]
+size = [262, 120]
+
+[[shape]]                  # a stitch round the box's front, just inside it
+in = "back"
+like = "cut"
+box = [240, 98]
+fill = false
+shed_below = 120
+stroke_width = 3
+dash = [6, 7]
+d = "M 0 0 H 240 V 88 Q 240 98 230 98 H 10 Q 0 98 0 88 Z"
+at = [0, 62]
+size = [240, 98]
+
+[[shape]]                  # the hand hole
+in = "back"
+like = "cut"
+box = [66, 20]
+d = "M 10 0 H 56 Q 66 0 66 10 Q 66 20 56 20 H 10 Q 0 20 0 10 Q 0 0 10 0 Z"
+color = "coal"
+stroke_width = "detail"
+at = [0, 38]
+size = [66, 20]
+
+[[shape]]                  # the label, cream, with a cut line
+in = "back"
+like = "cut"
+box = [100, 44]
+d = "M 6 0 H 94 Q 100 0 100 6 V 38 Q 100 44 94 44 H 6 Q 0 44 0 38 V 6 Q 0 0 6 0 Z"
+color = "cream"
+stroke_width = "detail"
+at = [0, 86]
+size = [100, 44]
+
+[[shape]]
+in = "back"
+like = "cut"
+box = [64, 4]
+d = "M 0 2 H 64"
+fill = false
+cap = "round"
+stroke_width = "detail"
+at = [0, 86]
+size = [64, 4]
+
+[[shape]]                  # the lid, deep, bare hide, with the light edge
+id = "lid"
+in = "flap"
+like = "cut"
+box = [276, 64]
+d = "M 12 0 H 264 Q 276 0 276 12 V 52 Q 276 64 264 64 H 12 Q 0 64 0 52 V 12 Q 0 0 12 0 Z"
+color = "hide"
+edge = true
+at = [0, -15]
+size = [276, 64]
+
+# ---- the small and mark forms
+
+[template.small-cut]
+kind = "path"
+box = [48, 48]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [48, 48]
+
+[template.mark-cut]
+kind = "path"
+box = [24, 24]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [24, 24]
+
+[form.small]               # for a use under 80 px: the box, its hand hole and label, and the lid
+height = 57.2
+under = 80
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 4 20 H 44 V 41 Q 44 44 41 44 H 7 Q 4 44 4 41 Z"
+color = "walnut"
+edge = true
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 19 24 H 29 Q 31 24 31 26 Q 31 28 29 28 H 19 Q 17 28 17 26 Q 17 24 19 24 Z"
+color = "coal"
+stroke_width = "detail"
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 17 32 H 31 V 39 H 17 Z"
+color = "cream"
+stroke_width = "detail"
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 5 10 H 43 Q 46 10 46 13 V 20 Q 46 23 43 23 H 5 Q 2 23 2 20 V 13 Q 2 10 5 10 Z"
+color = "hide"
+edge = true
+
+[form.mark]                # for a use under 32 px: the box, its hand hole and the lid
+height = 28.6
+under = 32
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 2.5 10 H 21.5 V 20 Q 21.5 21.5 20 21.5 H 4 Q 2.5 21.5 2.5 20 Z"
+color = "walnut"
+edge = true
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 9 13 H 15 V 15.5 H 9 Z"
+color = "coal"
+stroke_width = "detail"
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 2.5 4 H 21.5 Q 23 4 23 5.5 V 10 Q 23 11.5 21.5 11.5 H 2.5 Q 1 11.5 1 10 V 5.5 Q 1 4 2.5 4 Z"
+color = "hide"
+edge = true
