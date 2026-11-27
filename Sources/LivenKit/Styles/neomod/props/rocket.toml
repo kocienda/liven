@@ -1,6 +1,6 @@
-# A rocket in the neomod manner: a cream hull with an orange cap for a nose, a sign's swept fins, its
-# porthole a lit lamp and its flame a tube.
-about = "a rocket in the Neomod manner: a cream hull with an orange nose and a sign's swept fins, its porthole a lit lamp and its flame a tube"
+# A rocket in the neomod manner, flying up and to the right: a cream hull with an orange cap for a nose, a sign's
+# swept fins, its porthole a lit lamp and its flame a tube.
+about = "a rocket in the Neomod manner: flying up and to the right, a cream hull with an orange nose and a sign's swept fins, its porthole a lit lamp and its flame a tube"
 category = "things"
 label = "rocket"
 height = 240
@@ -46,13 +46,27 @@ kind = "disc"
 shadow = false
 color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = true }
 
-# ---- the rig, in the prop's own space, the flame hung from the bell at [0, 62]
+# ---- the rig. The rocket is written standing on its tail and turned 45 degrees about the box's center, so it flies
+# up and to the right; its parts are written as it stands, and the turn carries them. The flame is hung from the
+# bell at [0, 37].
+
+[group.mark]               # the whole rocket, on its heading
+joint = [0, 0]
+tilt = 45
 
 [group.flame]              # the flame, its light and its two tubes
-joint = [0, 62]
+joint = [0, 37]
+in = "mark"
 
 [pose.off]                 # the engine out: the flame drawn up into the bell; a go back to rest lights it
 flame = { scale = [0.6, 0.1], opacity = 0 }
+
+[gesture.pulse]            # the rocket swells and comes back
+mark = { at = 0, dur = 0.5, scale = 1.08 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
 
 [gesture.flicker]          # the flame leaps three times as it burns
 flame = { at = 0, dur = 0.6, scale = [1, 1.18], count = 3 }
@@ -60,13 +74,15 @@ flame = { at = 0, dur = 0.6, scale = [1, 1.18], count = 3 }
 # ---- the shapes
 
 [[shape]]
+in = "mark"
 like = "fin-left"
-at = [-69, 24]
+at = [-69, -1]
 size = [58, 93]
 
 [[shape]]
+in = "mark"
 like = "fin-right"
-at = [69, 24]
+at = [69, -1]
 size = [58, 93]
 
 [[shape]]                  # the flame: its light twice, then two tubes
@@ -74,7 +90,7 @@ in = "flame"
 like = "flame"
 stroke = "#ff5d8622"
 stroke_width = 34
-at = [0, 62]
+at = [0, 37]
 size = [42, 56]
 
 [[shape]]
@@ -82,7 +98,7 @@ in = "flame"
 like = "flame"
 stroke = "#ff5d8648"
 stroke_width = 18
-at = [0, 62]
+at = [0, 37]
 size = [42, 56]
 
 [[shape]]
@@ -93,7 +109,7 @@ stroke = "pink"
 stroke_width = 6
 core = "#fff0f4"
 core_width = 2
-at = [0, 62]
+at = [0, 37]
 size = [42, 56]
 
 [[shape]]
@@ -104,57 +120,65 @@ stroke = "amber"
 stroke_width = 4
 core = "#fff3cf"
 core_width = 1.6
-at = [0, 62]
+at = [0, 37]
 size = [18, 27]
 
 [[shape]]                  # the engine's bell
+in = "mark"
 kind = "rect"
 radius = 2
 color = "steel"
-at = [0, 56]
+at = [0, 31]
 size = [50, 13]
 
 [[shape]]
+in = "mark"
 like = "hull"
-at = [0, -7]
+at = [0, -32]
 size = [80, 112]
 
 [[shape]]
+in = "mark"
 like = "nose"
-at = [0, -92]
+at = [0, -117]
 size = [80, 51]
 
 [[shape]]                  # the porthole: a bezel, a lit lamp and its light
+in = "mark"
 kind = "disc"
 color = "black"
-at = [0, -32]
+at = [0, -57]
 size = 37
 
 [[shape]]
+in = "mark"
 like = "lamp"
-at = [0, -32]
+at = [0, -57]
 size = 26
 
 [[shape]]
+in = "mark"
 like = "dot"
 color = { stops = [[0, "#f2b33200"], [0.34, "#f2b33200"], [0.36, "#f2b33266"], [1, "#f2b33200"]], radial = true }
-at = [0, -32]
+at = [0, -57]
 size = 77
 
-[form.small]               # fins, hull, nose, a larger porthole, the flame one heavier tube
+[form.small]               # fins, hull, nose, a larger porthole, the flame one heavier tube; each turned as the full form is
 height = 240
 under = 80
 
 [[form.small.shape]]
 like = "fin-left"
 shadow = false
-at = [-69, 24]
+tilt = 45
+at = [-48.1, -49.5]
 size = [58, 93]
 
 [[form.small.shape]]
 like = "fin-right"
 shadow = false
-at = [69, 24]
+tilt = 45
+at = [49.5, 48.1]
 size = [58, 93]
 
 [[form.small.shape]]
@@ -164,30 +188,33 @@ stroke = "pink"
 stroke_width = 13
 core = "#fff0f4"
 core_width = 5
-at = [0, 58]
+tilt = 45
+at = [-23.3, 23.3]
 size = [40, 56]
 
 [[form.small.shape]]
 like = "hull"
 shadow = false
-at = [0, -7]
+tilt = 45
+at = [22.6, -22.6]
 size = [80, 112]
 
 [[form.small.shape]]
 like = "nose"
 shadow = false
-at = [0, -92]
+tilt = 45
+at = [82.7, -82.7]
 size = [80, 51]
 
 [[form.small.shape]]
 like = "dot"
 color = "black"
-at = [0, -28]
+at = [37.5, -37.5]
 size = 50
 
 [[form.small.shape]]
 like = "lamp"
-at = [0, -28]
+at = [37.5, -37.5]
 size = 34
 
 [form.mark]                # fins, hull, nose, the porthole a lamp, the flame a lit drop
@@ -197,13 +224,15 @@ under = 32
 [[form.mark.shape]]
 like = "fin-left"
 shadow = false
-at = [-72, 26]
+tilt = 45
+at = [-51.6, -50.2]
 size = [62, 96]
 
 [[form.mark.shape]]
 like = "fin-right"
 shadow = false
-at = [72, 26]
+tilt = 45
+at = [50.2, 51.6]
 size = [62, 96]
 
 [[form.mark.shape]]
@@ -214,28 +243,31 @@ d = "M 0 0 H 44 C 44 30 30 48 22 64 C 14 48 0 30 0 0 Z"
 color = "pink"
 shadow = false
 pivot = "top"
-at = [0, 56]
+tilt = 45
+at = [-21.9, 21.9]
 size = [46, 62]
 
 [[form.mark.shape]]
 like = "hull"
 shadow = false
-at = [0, -7]
+tilt = 45
+at = [22.6, -22.6]
 size = [88, 114]
 
 [[form.mark.shape]]
 like = "nose"
 shadow = false
-at = [0, -92]
+tilt = 45
+at = [82.7, -82.7]
 size = [88, 54]
 
 [[form.mark.shape]]
 like = "dot"
 color = "black"
-at = [0, -24]
+at = [34.6, -34.6]
 size = 62
 
 [[form.mark.shape]]
 like = "lamp"
-at = [0, -24]
+at = [34.6, -34.6]
 size = 44

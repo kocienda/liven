@@ -74,7 +74,7 @@ And on 2026-11-25, with the 21 done: "When do all the 100 cast members get done?
 | 4. Files and data (10) | `liven-cast-files` | `file-stack`, `archive`, `trash`, `clipboard`, `notebook`, `book`, `photo`, `table`, `database`, `cloud` |
 | 5. Hardware (9) | `liven-cast-hardware` | `camera`, `webcam`, `printer`, `router`, `plug`, `memory-stick`, `battery`, `controller`, `goggles` |
 | 6. Making software (9) | `liven-cast-making` | `braces`, `branch`, `bug`, `wrench`, `hammer`, `gear`, `crate`, `key`, `puzzle` |
-| 7. Ideas and AI (8) | `liven-cast-ideas` | `bulb`, `sparkle`, `brain`, `wand`, `eye`, `target`, `magnifier`, `rocket` |
+| 7. Ideas and AI (8) | `liven-cast-ideas` | `bulb`, `sparkle`, `brain`, `wand`, `eye`, `target`, `magnifier`, `rocket` (landed ahead of its batch, 2026-11-27) |
 | 8. Signs (8) | `liven-cast-signs` | `plus`, `question`, `warning`, `star`, `flag`, `pin`, `link`, `shield` |
 | 9. Time, money, numbers (8) | `liven-cast-numbers` | `calendar`, `hourglass`, `stopwatch`, `coin`, `card`, `cart`, `bar-chart`, `line-chart` |
 | 10. Media and everyday (8) | `liven-cast-media` | `play`, `music-note`, `clapperboard`, `sun`, `moon`, `bolt`, `flame`, `coffee` |
@@ -83,7 +83,7 @@ And on 2026-11-25, with the 21 done: "When do all the 100 cast members get done?
 
 **[B10] Tech comes first, and one batch is one arc.** The order of the table is the order of work: conversation, devices, interface and files first, since tech is what the user asked for most ([F07]). One arc a batch is within what an arc has carried ([F10]) and keeps one brief governing all twelve, so a rule changed for one batch is changed for the rest.
 
-**[B11] Neomod's `gear` and `rocket` are kept, as its `chat` was.** Their batches draw the Tooled and Default members to the contract Neomod's already hold ([F02]), and change Neomod's only where the three must agree on a part, a pose or a param.
+**[B11] Neomod's `gear` and `rocket` are kept, as its `chat` was.** Their batches draw the Tooled and Default members to the contract Neomod's already hold ([F02]), and change Neomod's only where the three must agree on a part, a pose or a param. The `rocket` was drawn ahead of its batch, on 2026-11-27, at the user's ask ("Each style needs a rocket that flies up and to the right"): it is a Sign in all three styles, drawn heading up and to the right, with the parts `mark` and `flame`, the pose `off` and the gestures `pulse`, `shake` and `flicker`, and Neomod's was turned onto the same heading and given `mark`, `pulse` and `shake` so the three agree. Batch 7 draws the other seven.
 
 **[B12] The full form is approved first, in each style in turn.** Within a batch the members are drawn full in one style, shown, then the next style, then the small and mark forms of all three. The full form is rigged; the small and mark forms rest (`briefs/liven-prop-rig-brief.md`, [B06]).
 

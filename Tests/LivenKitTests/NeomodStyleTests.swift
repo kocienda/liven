@@ -218,14 +218,13 @@ final class NeomodStyleTests: XCTestCase {
                 XCTAssertEqual(try use(name, in: look).actors.compactMap(\.shape).count, try use(name, in: holder).actors.compactMap(\.shape).count, "\(name) in \(look)")
             }
         }
-        XCTAssertFalse(BuiltInProps.names.contains("rocket"), "the fallback cast is unchanged")
+        XCTAssertFalse(BuiltInProps.names.contains("gear"), "the fallback cast is unchanged")
     }
 
-    /// The two of Neomod's members no other style holds, each rigged by its kind: the gear a wheel that turns, the
-    /// rocket a flame that goes out and is lit again.
+    /// The one of Neomod's members no other style holds, rigged by its kind: the gear a wheel that turns. The rocket,
+    /// once its own too, is the built-in cast's, and `CastRigTests` holds its rig.
     static let ownRigs: [(name: String, params: [String], parts: [String], slots: [String], poses: [String], gestures: [String])] = [
         ("gear", [], ["wheel"], [], [], ["turn"]),
-        ("rocket", [], ["flame"], [], ["off"], ["flicker"]),
     ]
 
     /// Each carries its rig's names; each pose draws alone; a scene that takes each use to each pose and back and

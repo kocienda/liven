@@ -410,14 +410,14 @@ over a carried one.
 **Its cast.** A sprite's cast member is looked for in `props/` beside the scene,
 then in the `props/` of the folder the scene's style comes from, then in
 the cast the engine falls back to: `default`'s, then `tooled`'s, the first
-that has the name. Both carry the same 86 built-in members, so a scene in a
+that has the name. Both carry the same 87 built-in members, so a scene in a
 style with no cast of its own draws Default's, and a scene in `tooled`
 draws Tooled's from its own folder; a style folder's own member
 of a name is drawn in its place, and switching the scene's style switches
 the cast it draws from. `neomod/` has a cast of its own, eighty-eight members:
-all 86 names, rigged as the 86 are, and two of its own (`gear` and
-`rocket`), which a scene in `neomod` draws in place of the chain's of those
-names; it is not in the chain, so no other style draws them, and a scene in
+all 87 names, rigged as the 87 are, and one of its own (`gear`), which a
+scene in `neomod` draws in place of the chain's of that
+name; it is not in the chain, so no other style draws it, and a scene in
 `neomod` draws none of the built-in names from the chain. The External Cast is not read by the engine: a member of
 the External Cast is taken beside the scene first (`liven take`, "Insert in Scene"),
 as before. A style that shares the built-in cast's names is drop-in for it,
@@ -1496,7 +1496,7 @@ cast is, `default`'s first in the fallback chain, drawn in the Default
 manner (`docs/default.md`) and the Tooled manner (`docs/tooled.md`) with
 the same names ("The built-in cast's contract", below):
 everyday things (`document`, `folder`, `clock`, `lock`, `file-stack`,
-`clipboard`, `photo`, `notebook`, `book`, `archive`, `trash`), people
+`clipboard`, `photo`, `notebook`, `book`, `archive`, `trash`, `rocket`), people
 in five pairs of a man and a woman (the kids `boy` and `girl`, the young
 `dude` and `gal`, the adults `gent` and `lady`, the elders `grandpa` and
 `grandma`, and the neighbors `neighbor-man` and `neighbor-woman`) and five
@@ -1865,6 +1865,7 @@ names beside `rest`. Every member's `label` is its file's name.
 | `table` | Sign | `board` (the grid), *`pick`* (one body row) | — | — | `pulse`, `shake`, `scan` | — |
 | `database` | Sign | *`disc-1`*, *`disc-2`*, *`disc-3`*, top to bottom | — | — | `pulse`, `shake`, `stack` | — |
 | `cloud` | Sign | `mark` | — | — | `pulse`, `shake`, `drift` | — |
+| `rocket` | Sign | `mark` (the whole rocket, heading up and to the right), *`flame`* | — | *`off`* (the flame out) | `pulse`, `shake`, *`flicker`* | — |
 | `laptop` | Device | `keys`, `lid`, *`content`* | `screen` | `closed` | `type` | `stand_in` |
 | `code` | Device | `case`, *`content`*, *`cursor`* | `screen` | — | `type`, `blink` | `stand_in` |
 | `phone` | Device | `case`, *`content`* | `screen` | — | `ring` | `stand_in` |
@@ -1944,13 +1945,12 @@ one a person takes unless a sprite says otherwise: the gray in `default` and
 `with = { skin = "skin-yellow" }`, and a scene changes all its people at once by
 setting `skin` in its `[style]` overrides. No person has a flesh color.
 
-Neomod's two members of its own are rigged by their kind, under the
+Neomod's one member of its own is rigged by its kind, under the
 same words:
 
 | Member | Kind | Parts | Slots | Poses | Gestures | Params |
 |---|---|---|---|---|---|---|
 | `gear` | — | *`wheel`* | — | — | *`turn`* (one tooth on and back) | — |
-| `rocket` | — | *`flame`* | — | *`off`* | *`flicker`* | — |
 
 A gesture moves a part and brings it back, so a gear
 that keeps turning is turned by the scene, which reaches its part as

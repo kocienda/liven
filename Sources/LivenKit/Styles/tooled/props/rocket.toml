@@ -1,0 +1,233 @@
+about = "a rocket in the Tooled manner: flying up and to the right, a bare hull with the light edge under a barn nose, barn fins swept back, a cobalt porthole and a sun flame of three tongues with a barn core behind it"
+category = "things"
+label = "rocket"
+height = 240               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
+
+[params]
+
+[template.cut]             # an outline or a part: `color` paints it, "hide" leaves it bare
+kind = "path"
+stroke = "line"
+stroke_width = "line"
+
+[template.flame]           # three tongues, the middle one longest, flaring wider than the nozzle
+like = "cut"
+box = [80, 92]
+d = "M 10 0 H 70 C 80 18 78 34 68 52 C 66 44 62 38 58 34 C 58 56 50 74 40 92 C 30 74 22 56 22 34 C 18 38 14 44 12 52 C 2 34 0 18 10 0 Z"
+color = "sun"
+edge = true
+size = [80, 92]
+
+[template.fin-left]        # a fin swept back from the hull's side
+like = "cut"
+box = [52, 86]
+d = "M 52 0 C 24 14 6 44 0 86 L 52 66 Z"
+color = "barn"
+edge = true
+size = [52, 86]
+
+[template.fin-right]
+like = "cut"
+box = [52, 86]
+d = "M 0 0 C 28 14 46 44 52 86 L 0 66 Z"
+color = "barn"
+edge = true
+size = [52, 86]
+
+[template.nose]            # the nose, painted over the hull's point
+like = "cut"
+box = [96, 70]
+d = "M 48 0 C 74 14 92 40 96 70 H 0 C 4 40 22 14 48 0 Z"
+color = "barn"
+size = [96, 70]
+
+# ---- the rig. The rocket is written standing on its tail and turned 45 degrees about the box's center, so it flies
+# up and to the right; its parts are written as it stands, and the turn carries them.
+
+[group.mark]               # the whole rocket, on its heading
+joint = [0, 0]
+tilt = 45
+
+[group.flame]              # the flame, hung from the nozzle
+joint = [0, 56]
+in = "mark"
+
+[pose.off]                 # the engine out: the flame drawn up into the nozzle; a go back to rest lights it
+flame = { scale = [0.6, 0.1], opacity = 0 }
+
+[gesture.pulse]            # the rocket swells and comes back
+mark = { at = 0, dur = 0.5, scale = 1.08 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.flicker]          # the flame leaps three times as it burns
+flame = { at = 0, dur = 0.6, scale = [1, 1.18], count = 3 }
+
+# ---- the shapes, back to front
+
+[[shape]]                  # the flame
+id = "flame-tongue"
+in = "flame"
+like = "flame"
+at = [0, 102]
+
+[[shape]]                  # the flame's core, painted
+in = "flame"
+like = "cut"
+box = [32, 44]
+d = "M 5 0 H 27 C 32 14 26 30 16 44 C 6 30 0 14 5 0 Z"
+color = "barn"
+stroke_width = "detail"
+at = [0, 78]
+size = [32, 44]
+
+[[shape]]                  # the fins, behind the hull
+in = "mark"
+like = "fin-left"
+at = [-72, 23]
+
+[[shape]]
+in = "mark"
+like = "fin-right"
+at = [72, 23]
+
+[[shape]]                  # the nozzle
+in = "mark"
+like = "cut"
+box = [72, 18]
+d = "M 6 0 H 66 L 72 18 H 0 Z"
+color = "hide"
+edge = true
+at = [0, 47]
+size = [72, 18]
+
+[[shape]]                  # the hull, bare, from its point to its foot
+id = "hull"
+in = "mark"
+like = "cut"
+box = [96, 192]
+d = "M 48 0 C 74 14 92 40 96 70 V 192 H 0 V 70 C 4 40 22 14 48 0 Z"
+color = "hide"
+edge = true
+at = [0, -56]
+size = [96, 192]
+
+[[shape]]
+in = "mark"
+like = "nose"
+at = [0, -117]
+
+[[shape]]                  # a seam cut round the hull's foot
+in = "mark"
+like = "cut"
+box = [96, 10]
+d = "M 0 5 H 96"
+fill = false
+stroke_width = "detail"
+shed_below = 120
+at = [0, 22]
+size = [96, 10]
+
+[[shape]]                  # the porthole
+in = "mark"
+like = "cut"
+box = [48, 48]
+d = "M 0 24 A 24 24 0 1 0 48 24 A 24 24 0 1 0 0 24 Z"
+stroke_width = "detail"
+color = "cobalt"
+at = [0, -36]
+size = [48, 48]
+
+[[shape]]                  # the glass's glint, scratched in cream
+in = "mark"
+like = "cut"
+box = [16, 12]
+d = "M 3 10 A 14 14 0 0 1 14 2"
+fill = false
+cap = "round"
+stroke = "cream"
+stroke_width = "detail"
+shed_below = 120
+at = [-8, -46]
+size = [16, 12]
+
+[form.small]               # for a use under 80 px: flame, fins, hull, nose and porthole, each turned as the full form is
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "flame"
+tilt = 45
+at = [-72.1, 72.1]
+
+[[form.small.shape]]
+like = "fin-left"
+tilt = 45
+at = [-67.2, -34.6]
+
+[[form.small.shape]]
+like = "fin-right"
+tilt = 45
+at = [34.6, 67.2]
+
+[[form.small.shape]]
+like = "cut"
+box = [96, 208]
+d = "M 48 0 C 74 14 92 40 96 70 V 208 H 0 V 70 C 4 40 22 14 48 0 Z"
+color = "hide"
+edge = true
+tilt = 45
+at = [33.9, -33.9]
+size = [96, 208]
+
+[[form.small.shape]]
+like = "nose"
+tilt = 45
+at = [82.7, -82.7]
+
+[[form.small.shape]]
+like = "cut"
+box = [56, 56]
+d = "M 0 28 A 28 28 0 1 0 56 28 A 28 28 0 1 0 0 28 Z"
+color = "cobalt"
+at = [22.6, -22.6]
+size = [56, 56]
+
+[form.mark]                # for a use under 32 px: flame, fins, hull and nose
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "flame"
+tilt = 45
+at = [-73.5, 73.5]
+size = [88, 96]
+
+[[form.mark.shape]]
+like = "fin-left"
+tilt = 45
+at = [-67.2, -34.6]
+
+[[form.mark.shape]]
+like = "fin-right"
+tilt = 45
+at = [34.6, 67.2]
+
+[[form.mark.shape]]
+like = "cut"
+box = [96, 208]
+d = "M 48 0 C 74 14 92 40 96 70 V 208 H 0 V 70 C 4 40 22 14 48 0 Z"
+color = "hide"
+edge = true
+tilt = 45
+at = [33.9, -33.9]
+size = [96, 208]
+
+[[form.mark.shape]]
+like = "nose"
+tilt = 45
+at = [82.7, -82.7]

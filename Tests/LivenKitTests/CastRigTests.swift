@@ -111,6 +111,9 @@ final class CastRigTests: XCTestCase {
         // The cloud is a flat-bottomed cloud of three bumps, the whole of it its `mark`, which `drift` carries a little
         // aside and back; it has no trail, as `thought` has.
         Row(name: "cloud", kind: "Sign", parts: ["mark"], slots: [], poses: [], gestures: ["pulse", "shake", "drift"], params: [], ownWords: []),
+        // The rocket flies up and to the right, the whole of it its `mark` on that heading, and its `flame` hangs
+        // from the nozzle: `off` puts the flame out, a go back to `rest` lights it, and `flicker` makes it leap.
+        Row(name: "rocket", kind: "Sign", parts: ["mark", "flame"], slots: [], poses: ["off"], gestures: ["pulse", "shake", "flicker"], params: [], ownWords: ["flame"]),
         // The app tile is a rounded square, its `board`, whose glyph is the slot `face`, with a plain stand-in glyph,
         // `content`, that names no app; `launch` hops it twice as a tile hops in a dock.
         Row(name: "app-tile", kind: "Sign", parts: ["board", "content"], slots: ["face"], poses: [], gestures: ["pulse", "shake", "launch"], params: ["stand_in"], ownWords: ["content"]),
@@ -235,7 +238,7 @@ final class CastRigTests: XCTestCase {
     /// chain.
     func testBothCastsAreTheWholeCast() throws {
         let names = CastRigTests.rows.map(\.name).sorted()
-        XCTAssertEqual(names.count, 86)
+        XCTAssertEqual(names.count, 87)
         for style in CastRigTests.whole {
             XCTAssertEqual(try folder(style).members.sorted(), names, "`\(style)`'s cast is the whole cast")
         }

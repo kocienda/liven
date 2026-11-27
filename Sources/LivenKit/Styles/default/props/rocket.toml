@@ -1,0 +1,191 @@
+about = "a rocket in the Default manner: flying up and to the right, a red nose on a paper body with a graphite porthole, steel fins swept back, and an amber flame behind it"
+category = "things"
+label = "rocket"
+height = 240
+lines = "scale"            # no line to follow, but a rect's radius follows the scale only with this
+
+[params]
+
+[template.nose]            # the pointed nose, flush on the body's top
+kind = "path"
+box = [100, 66]
+d = "M 0 66 C 6 36 26 10 50 0 C 74 10 94 36 100 66 Z"
+color = "red"
+shadow = false
+size = [100, 66]
+
+[template.body]            # the body: square where the nose sits, rounded at its foot
+kind = "path"
+box = [100, 128]
+d = "M 0 0 H 100 V 116 A 12 12 0 0 1 88 128 H 12 A 12 12 0 0 1 0 116 Z"
+color = "paper"
+shadow = false
+size = [100, 128]
+
+[template.fin-left]        # a fin swept back, touching the body's side
+kind = "path"
+box = [50, 78]
+d = "M 50 0 V 60 L 0 78 C 4 46 22 16 50 0 Z"
+color = "steel"
+shadow = false
+size = [50, 78]
+
+[template.fin-right]
+kind = "path"
+box = [50, 78]
+d = "M 0 0 V 60 L 50 78 C 46 46 28 16 0 0 Z"
+color = "steel"
+shadow = false
+size = [50, 78]
+
+[template.flame]           # the flame, widest where it leaves the nozzle
+kind = "path"
+box = [48, 50]
+d = "M 0 0 H 48 C 48 24 32 38 24 50 C 16 38 0 24 0 0 Z"
+color = "amber"
+shadow = false
+size = [48, 50]
+
+# ---- the rig. The rocket is written standing on its tail and turned 45 degrees about the box's center, so it flies
+# up and to the right; its parts are written as it stands, and the turn carries them.
+
+[group.mark]               # the whole rocket, on its heading
+joint = [0, 0]
+tilt = 45
+
+[group.flame]              # the flame, hung from the nozzle
+joint = [0, 60]
+in = "mark"
+
+[pose.off]                 # the engine out: the flame drawn up into the nozzle; a go back to rest lights it
+flame = { scale = [0.6, 0.1], opacity = 0 }
+
+[gesture.pulse]            # the rocket swells and comes back
+mark = { at = 0, dur = 0.5, scale = 1.08 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.flicker]          # the flame leaps three times as it burns
+flame = { at = 0, dur = 0.6, scale = [1, 1.18], count = 3 }
+
+# ---- the shapes, back to front
+
+[[shape]]                  # the flame, a thing of its own, parted from the nozzle by the gap
+id = "flame-tongue"
+in = "flame"
+like = "flame"
+at = [0, 85]
+
+[[shape]]
+in = "mark"
+like = "fin-left"
+at = [-75, 25]
+
+[[shape]]
+in = "mark"
+like = "fin-right"
+at = [75, 25]
+
+[[shape]]                  # the nozzle, touching the body's foot
+in = "mark"
+kind = "rect"
+radius = 4
+shadow = false
+color = "graphite"
+at = [0, 46]
+size = [56, 16]
+
+[[shape]]
+in = "mark"
+like = "body"
+at = [0, -24]
+
+[[shape]]
+in = "mark"
+like = "nose"
+at = [0, -121]
+
+[[shape]]                  # the porthole
+in = "mark"
+kind = "disc"
+shadow = false
+color = "graphite"
+at = [0, -44]
+size = 46
+
+[form.small]               # every piece kept, the flame parted by 12 and the porthole larger
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "flame"
+tilt = 45
+at = [-64.3, 64.3]
+
+[[form.small.shape]]
+like = "fin-left"
+tilt = 45
+at = [-70.7, -35.4]
+
+[[form.small.shape]]
+like = "fin-right"
+tilt = 45
+at = [35.4, 70.7]
+
+[[form.small.shape]]
+kind = "rect"
+radius = 4
+shadow = false
+color = "graphite"
+tilt = 45
+at = [-32.5, 32.5]
+size = [56, 16]
+
+[[form.small.shape]]
+like = "body"
+tilt = 45
+at = [17, -17]
+
+[[form.small.shape]]
+like = "nose"
+tilt = 45
+at = [85.6, -85.6]
+
+[[form.small.shape]]
+kind = "disc"
+shadow = false
+color = "graphite"
+at = [29.7, -29.7]
+size = 58
+
+[form.mark]                # nose, body, fins and flame; the nozzle and the porthole go
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "flame"
+tilt = 45
+at = [-64.3, 64.3]
+size = [56, 56]
+
+[[form.mark.shape]]
+like = "fin-left"
+tilt = 45
+at = [-70.7, -35.4]
+
+[[form.mark.shape]]
+like = "fin-right"
+tilt = 45
+at = [35.4, 70.7]
+
+[[form.mark.shape]]
+like = "body"
+tilt = 45
+at = [17, -17]
+
+[[form.mark.shape]]
+like = "nose"
+tilt = 45
+at = [85.6, -85.6]
