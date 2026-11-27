@@ -9,4 +9,11 @@ xcuserdata/
 # index stores) beside it.
 *.xcodeproj/*
 !*.xcodeproj/project.pbxproj
+# The shared Liven scheme is source too: it carries the Test action over the package's test targets.
+!*.xcodeproj/xcshareddata/
+*.xcodeproj/xcshareddata/*
+!*.xcodeproj/xcshareddata/xcschemes/
+# The workspace makes the package a root, which is what lets the scheme test its targets; only its contents are source.
+*.xcworkspace/*
+!*.xcworkspace/contents.xcworkspacedata
 DerivedData/
