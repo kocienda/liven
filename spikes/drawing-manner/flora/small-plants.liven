@@ -1,0 +1,85 @@
+# The grass, the fern, the leaf and the sprout four across at 240 px, standing on one ground line, the leaf again in
+# `autumn` at the right, and each one's small and mark forms under them (`briefs/liven-cast-flora-brief.md`, [B20]:
+# the grass's blades plain, the fern's fronds with leaflets, one leaf alone, two seed leaves from soil). Drawn once in
+# each style with
+# `liven still small-plants.liven --style <style> --props ../../../Sources/LivenKit/Styles/<style>/props --at 1 --out small-plants-<style>.png`.
+size = [1300, 420]
+fps = 30
+end = 2
+
+[style]
+name = "tooled"
+
+[[shape]]
+prop = "grass"
+at = [140, 140]
+size = 240
+
+[[shape]]
+prop = "fern"
+at = [400, 140]
+size = 240
+
+[[shape]]
+prop = "leaf"
+at = [660, 140]
+size = 240
+
+[[shape]]
+prop = "sprout"
+at = [920, 140]
+size = 240
+
+[[shape]]
+prop = "leaf"
+id = "leaf-autumn"
+at = [1180, 140]
+size = 240
+
+[[go]]
+use = "leaf-autumn"
+to = "autumn"
+at = 0
+dur = 0.5
+
+# The small and mark forms
+
+[[shape]]
+prop = "grass"
+at = [110, 330]
+size = 48
+
+[[shape]]
+prop = "grass"
+at = [170, 330]
+size = 24
+
+[[shape]]
+prop = "fern"
+at = [370, 330]
+size = 48
+
+[[shape]]
+prop = "fern"
+at = [430, 330]
+size = 24
+
+[[shape]]
+prop = "leaf"
+at = [630, 330]
+size = 48
+
+[[shape]]
+prop = "leaf"
+at = [690, 330]
+size = 24
+
+[[shape]]
+prop = "sprout"
+at = [890, 330]
+size = 48
+
+[[shape]]
+prop = "sprout"
+at = [950, 330]
+size = 24

@@ -1140,4 +1140,33 @@ extension PropRigTests {
         XCTAssertEqual(try ValueText.eval("at('crow') - pose", scene: s, at: 3, thing: "crow"), "[0, 0]", "on its move at 3 s")
         XCTAssertNotEqual(try ValueText.eval("at('tree/perch')", scene: s, at: 5), try ValueText.eval("at('tree/perch')", scene: s, at: 6), "the perch moves with the sway")
     }
+
+    /// `Examples/garden.liven`: the nine flowers and small plants on the ground line `flora.liven`'s trees stand on,
+    /// the flower going from `bud` to open to `wilt`, the leaf turning to `autumn` and the sprout coming up.
+    func testTheGardenExample() throws {
+        let url = package.appendingPathComponent("Examples/garden.liven")
+        let s = try XCTUnwrap(try loadDrawing(scene: url) as? Scene)
+        let lines = s.summary
+        XCTAssertTrue(lines.contains { $0.hasPrefix("  group flower/bloom (part bloom of flower, in flower/stem)") && $0.contains("goes to bud 0.00, goes to rest 2.00, goes to wilt 6.50") }, lines.joined(separator: "\n"))
+        XCTAssertTrue(lines.contains { $0.hasPrefix("  group leaf/leaf (part leaf of leaf, in leaf/stem)") && $0.contains("goes to autumn 5.00") })
+        XCTAssertTrue(lines.contains { $0.hasPrefix("  group sprout (sprite of sprout): appears 1.20") })
+        XCTAssertTrue(s.rigNotes.isEmpty)
+
+        // The nine stand on the trees' ground line: every plant's use at one size and one `at.y`, its foot 76 px
+        // under it, which is where the ground starts and where `flora.liven`'s ground starts.
+        let scene = try SceneFile(contentsOf: url)
+        let shapes = try XCTUnwrap(scene.values["shape"] as? [[String: Any]])
+        let nine = ["flower", "tulip", "rose", "grass", "fern", "leaf", "sprout", "potted-plant", "mushroom"]
+        let plants = shapes.filter { nine.contains($0["prop"] as? String ?? "") }
+        XCTAssertEqual(Set(plants.compactMap { $0["prop"] as? String }), Set(nine))
+        for plant in plants {
+            XCTAssertEqual((plant["size"] as? NSNumber)?.doubleValue, 160, "\(plant["prop"] ?? "")")
+            XCTAssertEqual((plant["at"] as? [Any])?.last.flatMap { ($0 as? NSNumber)?.doubleValue }, 539, "\(plant["prop"] ?? "")")
+        }
+        let ground = try XCTUnwrap(shapes.first { ($0["kind"] as? String) == "rect" })
+        let groundAt = try XCTUnwrap(ground["at"] as? [Any]).compactMap { ($0 as? NSNumber)?.doubleValue }
+        let groundSize = try XCTUnwrap(ground["size"] as? [Any]).compactMap { ($0 as? NSNumber)?.doubleValue }
+        XCTAssertEqual(groundAt[1] - groundSize[1] / 2, 539 + 114 * 160 / 240, accuracy: 1e-9, "the ground starts at the plants' foot")
+        XCTAssertEqual(groundAt[1] - groundSize[1] / 2, 520 + 114 * 200 / 240, accuracy: 1e-9, "the trees' ground line in flora.liven")
+    }
 }

@@ -1,0 +1,175 @@
+about = "a leaf in the Neomod manner: one broad green enamel leaf standing on a short stalk from the ground, pointed at its tip and widest below its middle, throwing the hard shadow, its rib and four pairs of veins seamed in navy and running out and up toward the tip, with a dewdrop lit turquoise on it, its one lit part; rigged to sway in the wind and grow, and in autumn turned orange with its tip folded down"
+category = "plants"
+label = "leaf"
+height = 240
+lines = "scale"
+
+[params]
+
+# The leaf in Neomod: Tooled's drawing on the same lines, at 3/7 of its 560 in the 240 box, the foot of its stalk at
+# y = 114 as every plant's, in solid enamel with no line, throwing the one hard shadow straight down. Its rib and
+# veins are navy seams, and a leaf has no part that is on, so its lit part is a dewdrop on the blade, a lamp lit
+# turquoise in a black bezel. In `autumn` the blade turns orange and its tip folds down to show its bakelite
+# underside. The rig is Tooled's: the stalk the `stem`, jointed at the foot, and the blade the `leaf`, jointed where it
+# meets the stalk.
+
+[template.art]             # a piece written in a 560 box, drawn at 240
+kind = "path"
+box = [560, 560]
+size = [240, 240]
+at = [0, 0]
+
+[template.seam]            # the rib and the veins, thin seams in the navy
+kind = "path"
+box = [560, 560]
+size = [240, 240]
+at = [0, 0]
+shadow = false
+stroke = "hood"
+stroke_width = 1.4
+cap = "round"
+
+[template.lamp]            # the dewdrop, a lamp lit turquoise
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#e8fffb"], [0.55, "#3fd0c2"], [1, "#1f8f86"]], radial = true }
+at = [24, 34.29]
+
+[template.halo]            # the lamp's small glow
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#3fd0c266"], [1, "#3fd0c200"]], radial = true }
+at = [24, 34.29]
+
+# ---- the rig, in the prop's own space, the box's center at the origin
+
+[group.stem]               # the stalk and the whole leaf, at its foot
+joint = [0, 114]
+
+[group.leaf]               # the blade, where it meets the stalk
+joint = [0, 81.43]
+in = "stem"
+
+[pose.autumn]              # the blade turned orange, its tip folded down to show the underside, bowed a little
+blade = { opacity = 0 }
+blade-curled = { opacity = 1 }
+curl = { opacity = 1 }
+leaf = { tilt = 6 }
+
+[gesture.sway]             # the wind: the stalk leans from its foot and the blade a beat behind it and further; every
+span = 2.4                 # swing joins its own start, so a scene repeats it with `count`
+stem = { at = 0, dur = 2.4, tilt = 3, wave = "swing" }
+leaf = { at = 0.3, dur = 2.4, tilt = 6, wave = "swing" }
+
+[gesture.grow]             # the stalk rises from its foot, then the blade opens off it
+span = 2
+stem = { at = 0, dur = 1.6, scale = [0.3, 0.02] }
+leaf = { at = 0.3, dur = 1.6, scale = 0.05 }
+
+# ---- the stalk
+
+[[shape]]
+in = "stem"
+like = "art"
+d = "M 272 546 C 274 520 276 494 275 466 L 285 466 C 284 494 286 520 288 546 Z"
+color = "green"
+
+# ---- the blade, flat at rest and curled in autumn
+
+[[shape]]
+id = "blade"
+in = "leaf"
+like = "art"
+d = "M 280 476 C 196 466 146 404 156 330 C 166 258 226 196 280 136 C 334 196 394 258 404 330 C 414 404 364 466 280 476 Z"
+color = "green"
+
+[[shape]]
+id = "blade-curled"
+in = "leaf"
+like = "art"
+d = "M 280 476 C 196 466 146 404 156 330 C 164 270 204 222 242 182 L 318 182 C 356 222 396 270 404 330 C 414 404 364 466 280 476 Z"
+color = "orange"
+opacity = 0
+
+[[shape]]                  # the rib and four pairs of veins off it, each running out and up toward the tip
+in = "leaf"
+like = "seam"
+d = "M 280 470 C 282 370 282 270 280 192 M 280 430 Q 244 420 206 394 M 280 430 Q 316 420 354 394 M 280 372 Q 236 360 186 322 M 280 372 Q 324 360 374 322 M 280 312 Q 240 296 200 256 M 280 312 Q 320 296 360 256 M 280 252 Q 252 236 232 206 M 280 252 Q 308 236 328 206"
+
+[[shape]]                  # the folded tip, its underside up, over the blade
+id = "curl"
+in = "leaf"
+like = "art"
+shadow = false
+d = "M 242 182 L 318 182 C 310 214 296 236 284 250 C 272 232 254 210 242 182 Z"
+color = "bakelite"
+opacity = 0
+
+# ---- the dewdrop on the blade, the one lit part
+
+[[shape]]
+id = "bezel"
+in = "leaf"
+kind = "disc"
+color = "black"
+at = [24, 34.29]
+size = 14
+
+[[shape]]
+id = "halo"
+in = "leaf"
+like = "halo"
+size = 18
+
+[[shape]]
+id = "lamp"
+in = "leaf"
+like = "lamp"
+size = 10
+
+[form.small]               # for a use under 80 px: the stalk and the blade, the rib alone and the dewdrop; no shadow
+height = 240               # and no halo
+under = 80
+
+[[form.small.shape]]
+like = "art"
+shadow = false
+d = "M 270 546 C 272 520 274 494 273 466 L 287 466 C 286 494 288 520 290 546 Z M 280 476 C 196 466 146 404 156 330 C 166 258 226 196 280 136 C 334 196 394 258 404 330 C 414 404 364 466 280 476 Z"
+color = "green"
+
+[[form.small.shape]]
+like = "seam"
+stroke_width = 2.4
+d = "M 280 470 C 282 370 282 260 280 170"
+
+[[form.small.shape]]
+kind = "disc"
+shadow = false
+color = "black"
+at = [24, 34.29]
+size = 19
+
+[[form.small.shape]]
+like = "lamp"
+size = 14
+
+[form.mark]                # for a use under 32 px: the blade on its stalk and the dewdrop, as heavy as they go
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "art"
+shadow = false
+d = "M 266 546 C 268 520 270 494 270 466 L 290 466 C 290 494 292 520 294 546 Z M 280 480 C 186 470 132 404 144 326 C 156 250 222 186 280 120 C 338 186 404 250 416 326 C 428 404 374 470 280 480 Z"
+color = "green"
+
+[[form.mark.shape]]
+kind = "disc"
+shadow = false
+color = "black"
+at = [24, 34.29]
+size = 26
+
+[[form.mark.shape]]
+like = "lamp"
+size = 19

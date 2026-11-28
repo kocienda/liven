@@ -30,7 +30,7 @@ final class DefaultStyleTests: XCTestCase {
     func testDefaultIsTheApprovedLook() throws {
         let style = try Style.load(name: "default", dir: nil, overrides: [:])
         XCTAssertEqual(style.name, "default")
-        XCTAssertEqual(style.ground.color, "#857d75")
+        XCTAssertEqual(style.ground.color, "#66524E")
         XCTAssertEqual(style.ground.pattern, "plain", "Default's ground is one flat color, unruled")
         XCTAssertEqual(style.ground.second, "#cfd6dd", "and a light second ground a scene may take")
         XCTAssertEqual(try Style.load(name: "default", dir: nil, overrides: ["ground": ["use": "second"]]).ground.color, "#cfd6dd")

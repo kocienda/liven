@@ -121,7 +121,7 @@ final class BuiltInPropsTests: XCTestCase {
         XCTAssertTrue(said.contains("no prop `unicorn`"), said)
         XCTAssertTrue(said.contains(scratch.appendingPathComponent("props/unicorn.toml").path), said)
         XCTAssertTrue(said.contains("and in the cast of style `tug` and its fallbacks: " + BuiltInProps.names.joined(separator: ", ")), said)
-        XCTAssertTrue(said.contains("flamingo, folder, frog, gal, gear, gent, girl, globe, goggles, grandma, grandpa, hammer, handset, headphones, heart, horse, hourglass, house, hummingbird, key, keyboard, kid, lady, laptop, line-chart, link, lock"), said)
+        XCTAssertTrue(said.contains("flamingo, flower, folder, frog, gal, gear, gent, girl, globe, goggles, grandma, grandpa, grass, hammer, handset, headphones, heart, horse, hourglass, house, hummingbird, key, keyboard, kid, lady, laptop, leaf, line-chart, link, lock"), said)
     }
 
     /// In a look without Tooled's colors, a built-in takes them from under the style; a style's own color wins.

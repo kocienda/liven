@@ -1,0 +1,46 @@
+# The potted plant and the mushroom side by side at 240 px, with their small and mark forms at the right
+# (`briefs/liven-cast-flora-brief.md`, [B20]: a plant in a pot standing on the ground, a spotted cap on a stalk), each
+# playing its `sway` twice from 0 and then its `grow` from 5: the potted plant's stalks rise out of the pot's mouth
+# while the pot stands. Drawn once in each style at rest with
+# `liven still potted-mushroom.liven --style <style> --props ../../../Sources/LivenKit/Styles/<style>/props --at 0 --out potted-mushroom-<style>.png`
+# and moving with `--strip 0,7,8`.
+size = [740, 280]
+fps = 30
+end = 7
+
+[style]
+name = "tooled"
+
+[[shape]]
+prop = "potted-plant"
+at = [140, 140]
+size = 240
+play = [{ gesture = "sway", at = 0, count = 2 }, { gesture = "grow", at = 5 }]
+
+[[shape]]
+prop = "mushroom"
+at = [400, 140]
+size = 240
+play = [{ gesture = "sway", at = 0, count = 2 }, { gesture = "grow", at = 5 }]
+
+# The small and mark forms
+
+[[shape]]
+prop = "potted-plant"
+at = [580, 90]
+size = 48
+
+[[shape]]
+prop = "potted-plant"
+at = [650, 90]
+size = 24
+
+[[shape]]
+prop = "mushroom"
+at = [580, 190]
+size = 48
+
+[[shape]]
+prop = "mushroom"
+at = [650, 190]
+size = 24

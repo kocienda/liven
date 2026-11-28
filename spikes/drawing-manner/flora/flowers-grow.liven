@@ -1,0 +1,27 @@
+# The flower, the tulip and the rose growing, side by side, each playing its `grow` once from 0.2 s: the stem sinks
+# into its foot and comes up again, the leaves and then the head opening after it. Drawn once in each style with
+# `liven still flowers-grow.liven --style <style> --props ../../../Sources/LivenKit/Styles/<style>/props --strip 0,2.6,6 --out flowers-grow-<style>.png`.
+size = [800, 280]
+fps = 30
+end = 3
+
+[style]
+name = "tooled"
+
+[[shape]]
+prop = "flower"
+at = [140, 140]
+size = 240
+play = { gesture = "grow", at = 0.2 }
+
+[[shape]]
+prop = "tulip"
+at = [400, 140]
+size = 240
+play = { gesture = "grow", at = 0.2 }
+
+[[shape]]
+prop = "rose"
+at = [660, 140]
+size = 240
+play = { gesture = "grow", at = 0.2 }

@@ -1,0 +1,192 @@
+about = "a mushroom in the Tooled manner: a broad domed barn-red cap, wider than the stalk is tall, spotted with round cream spots, its straight underside hide with the gills cut in it, on a short thick cream stalk with a ring below the cap, every piece cut with the line and given the light edge; rigged to sway in the wind and grow"
+category = "plants"
+label = "mushroom"
+height = 560               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
+
+[params]
+
+# The mushroom, written in a 560 box, its own space plus 280, the foot of its stalk at y = 546 there, the plants' one
+# ground line (114 in the 240 box). A short thick cream stalk, a little wider at its foot, carries a ring just below
+# the cap; the cap is a broad dome, far wider than the stalk is tall, barn red, its signal, with round cream spots,
+# and under it a straight hide underside with the gills cut in it: a cap on a stalk, which tells it from the tree,
+# whose crown is lobed on a forked trunk, and from the bush, a mound with no stalk. The stalk is the `stem`, jointed
+# at the foot, and the cap the `crown`, jointed at the stalk's top, so `sway` nods the cap a beat after the stalk and
+# `grow` raises the stalk and then opens the cap on it.
+
+[template.art]             # a piece written in the 560 box
+kind = "path"
+box = [560, 560]
+size = [560, 560]
+at = [0, 0]
+stroke = "line"
+stroke_width = "detail"
+
+[template.spot]            # a round spot on the cap
+kind = "disc"
+color = "cream"
+stroke = "line"
+stroke_width = "fine"
+
+# ---- the rig, in the prop's own space, the box's center at the origin
+
+[group.stem]               # the stalk and the whole mushroom, at its foot
+joint = [0, 266]
+
+[group.crown]              # the cap, at the stalk's top
+joint = [0, 80]
+in = "stem"
+
+[gesture.sway]             # the wind: the stalk leans a little from its foot and the cap nods a beat behind it; every
+span = 2.4                 # swing joins its own start, so a scene repeats it with `count`
+stem = { at = 0, dur = 2.4, tilt = 2, wave = "swing" }
+crown = { at = 0.3, dur = 2.4, tilt = 4, wave = "swing" }
+
+[gesture.grow]             # the stalk rises from its foot, then the cap opens on it
+span = 2
+stem = { at = 0, dur = 1.4, scale = [0.3, 0.02] }
+crown = { at = 0.4, dur = 1.4, scale = 0.05 }
+
+# ---- the stalk and its ring
+
+[[shape]]
+in = "stem"
+like = "art"
+d = "M 240 546 C 236 480 244 420 246 360 L 314 360 C 316 420 324 480 320 546 Z"
+color = "cream"
+edge = true
+
+[[shape]]
+in = "stem"
+like = "art"
+d = "M 232 392 L 328 392 C 334 408 330 420 322 428 C 300 420 260 420 238 428 C 230 420 226 408 232 392 Z"
+color = "cream"
+
+# ---- the cap, its underside and gills, and its spots
+
+[[shape]]
+id = "cap"
+in = "crown"
+like = "art"
+d = "M 100 360 C 100 250 180 170 280 170 C 380 170 460 250 460 360 Z"
+color = "barn"
+edge = true
+
+[[shape]]
+in = "crown"
+like = "art"
+d = "M 104 358 L 456 358 C 430 382 130 382 104 358 Z"
+color = "hide"
+
+[[shape]]                  # the gills, cut across the underside
+in = "crown"
+like = "art"
+stroke_width = "fine"
+d = "M 140 362 L 150 370 M 176 362 L 182 372 M 212 362 L 216 374 M 248 362 L 250 375 M 312 362 L 310 375 M 348 362 L 344 374 M 384 362 L 378 372 M 420 362 L 410 370"
+
+[[shape]]
+in = "crown"
+like = "spot"
+at = [-80, -20]
+size = 52
+
+[[shape]]
+in = "crown"
+like = "spot"
+at = [20, -66]
+size = 44
+
+[[shape]]
+in = "crown"
+like = "spot"
+at = [84, 0]
+size = 58
+
+[[shape]]
+in = "crown"
+like = "spot"
+at = [-28, 42]
+size = 34
+
+[[shape]]
+in = "crown"
+like = "spot"
+at = [-134, 46]
+size = 28
+
+[[shape]]
+in = "crown"
+like = "spot"
+at = [140, 54]
+size = 26
+
+[form.small]               # for a use under 80 px: the stalk and its ring, the cap and its underside, three spots
+height = 560
+under = 80
+
+[[form.small.shape]]
+like = "art"
+stroke_width = "line"
+edge = true
+d = "M 236 546 C 232 480 240 420 242 360 L 318 360 C 320 420 328 480 324 546 Z"
+color = "cream"
+
+[[form.small.shape]]
+like = "art"
+stroke_width = "line"
+edge = true
+d = "M 96 360 C 96 246 178 164 280 164 C 382 164 464 246 464 360 Z"
+color = "barn"
+
+[[form.small.shape]]
+like = "art"
+stroke_width = "line"
+d = "M 100 358 L 460 358 C 432 386 128 386 100 358 Z"
+color = "hide"
+
+[[form.small.shape]]
+like = "spot"
+stroke_width = "line"
+at = [-80, -20]
+size = 64
+
+[[form.small.shape]]
+like = "spot"
+stroke_width = "line"
+at = [84, 0]
+size = 70
+
+[[form.small.shape]]
+like = "spot"
+stroke_width = "line"
+at = [10, -70]
+size = 50
+
+[form.mark]                # for a use under 32 px: a thick stalk and the cap with two big spots, as heavy as they go
+height = 560
+under = 32
+
+[[form.mark.shape]]
+like = "art"
+stroke_width = "line"
+d = "M 226 546 C 222 480 230 420 234 360 L 326 360 C 330 420 338 480 334 546 Z"
+color = "cream"
+
+[[form.mark.shape]]
+like = "art"
+stroke_width = "line"
+d = "M 88 370 C 88 242 174 156 280 156 C 386 156 472 242 472 370 Z"
+color = "barn"
+
+[[form.mark.shape]]
+like = "spot"
+stroke_width = "line"
+at = [-80, -10]
+size = 84
+
+[[form.mark.shape]]
+like = "spot"
+stroke_width = "line"
+at = [88, 6]
+size = 84

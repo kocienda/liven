@@ -1,0 +1,135 @@
+about = "a sprout in the Tooled manner: a short curved leaf-green stem rising from a small walnut mound of soil on the ground, two round seed leaves opened at its top in a V, each with its rib struck down it, every piece cut with the line and given the light edge, the whole smaller than its box; rigged to sway in the wind and grow, the member for something beginning"
+category = "plants"
+label = "sprout"
+height = 560               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
+
+[params]
+
+# The sprout, written in a 560 box, its own space plus 280, the foot of its mound at y = 546 there, the plants' one
+# ground line (114 in the 240 box). A small walnut mound of soil stands on the line and stays still, in no part, as a
+# thing that never moves on its own; from it rises a short stem with a little curve, and at its top two round seed
+# leaves open in a V, the right one a little higher: two small leaves on a stem from soil, which tells it from the
+# leaf, one leaf alone, and from the grass, blades with no stem. The whole is smaller than its box, as a thing just
+# begun is. The stem is jointed at the foot line, hidden in the mound, and each seed leaf at the stem's top, so
+# `sway` nods it and `grow` brings it up out of the soil, the leaves opening last.
+
+[template.art]             # a piece written in the 560 box
+kind = "path"
+box = [560, 560]
+size = [560, 560]
+at = [0, 0]
+stroke = "line"
+stroke_width = "detail"
+
+[template.rib]             # a seed leaf's rib, the line alone at the fine width
+kind = "path"
+box = [560, 560]
+size = [560, 560]
+at = [0, 0]
+stroke = "line"
+stroke_width = "fine"
+cap = "round"
+
+# ---- the rig, in the prop's own space, the box's center at the origin
+
+[group.stem]               # the stem and its leaves, at the foot line under the soil
+joint = [0, 266]
+
+[group.leaf-1]             # the left seed leaf, at the stem's top
+joint = [9, 124]
+in = "stem"
+
+[group.leaf-2]             # the right seed leaf, at the stem's top
+joint = [9, 124]
+in = "stem"
+
+[gesture.sway]             # the wind: the stem nods from the soil and the seed leaves a beat behind it and further;
+span = 2.4                 # every swing joins its own start, so a scene repeats it with `count`
+stem = { at = 0, dur = 2.4, tilt = 4, wave = "swing" }
+leaf-1 = { at = 0.3, dur = 2.4, tilt = 7, wave = "swing" }
+leaf-2 = { at = 0.3, dur = 2.4, tilt = 7, wave = "swing" }
+
+[gesture.grow]             # the stem comes up out of the soil, then the seed leaves open off its top
+span = 2
+stem = { at = 0, dur = 1.4, scale = [0.3, 0.02] }
+leaf-1 = { at = 0.4, dur = 1.4, scale = 0.05 }
+leaf-2 = { at = 0.4, dur = 1.4, scale = 0.05 }
+
+# ---- the stem, its foot in the soil
+
+[[shape]]
+in = "stem"
+like = "art"
+d = "M 272 532 C 268 486 272 440 282 404 L 296 406 C 288 442 284 486 288 532 Z"
+color = "leaf"
+edge = true
+
+# ---- the seed leaves
+
+[[shape]]
+in = "leaf-1"
+like = "art"
+d = "M 289 404 C 266 372 214 360 190 380 C 184 408 240 422 289 404 Z"
+color = "leaf"
+edge = true
+
+[[shape]]
+in = "leaf-1"
+like = "rib"
+d = "M 282 402 Q 244 388 200 384"
+
+[[shape]]
+in = "leaf-2"
+like = "art"
+d = "M 289 404 C 306 366 358 348 384 364 C 394 394 340 416 289 404 Z"
+color = "leaf"
+edge = true
+
+[[shape]]
+in = "leaf-2"
+like = "rib"
+d = "M 296 400 Q 336 378 376 370"
+
+# ---- the soil, in no part, over the stem's foot
+
+[[shape]]
+like = "art"
+d = "M 196 546 C 204 512 244 498 280 498 C 316 498 356 512 364 546 Z"
+color = "walnut"
+edge = true
+
+[form.small]               # for a use under 80 px: the mound, the stem and the two seed leaves, with no ribs
+height = 560
+under = 80
+
+[[form.small.shape]]
+like = "art"
+stroke_width = "line"
+edge = true
+d = "M 270 532 C 266 486 270 440 280 402 L 298 406 C 290 442 286 486 290 532 Z M 289 404 C 266 368 208 354 184 376 C 176 410 238 426 289 404 Z M 289 404 C 306 362 362 342 390 360 C 402 396 342 420 289 404 Z"
+color = "leaf"
+
+[[form.small.shape]]
+like = "art"
+stroke_width = "line"
+edge = true
+d = "M 192 546 C 200 510 242 494 280 494 C 318 494 360 510 368 546 Z"
+color = "walnut"
+
+[form.mark]                # for a use under 32 px: the mound, a thick stem and two big seed leaves, as heavy as they go
+height = 560
+under = 32
+
+[[form.mark.shape]]
+like = "art"
+stroke_width = "line"
+d = "M 266 532 C 262 486 266 440 276 400 L 302 406 C 294 442 290 486 294 532 Z M 289 404 C 264 362 198 344 170 370 C 160 414 234 432 289 404 Z M 289 404 C 308 356 372 332 404 354 C 418 398 346 426 289 404 Z"
+color = "leaf"
+
+[[form.mark.shape]]
+like = "art"
+stroke_width = "line"
+d = "M 186 546 C 194 506 240 490 280 490 C 320 490 366 506 374 546 Z"
+color = "walnut"

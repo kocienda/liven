@@ -1,0 +1,259 @@
+about = "a rose in the Default manner: a round head seen from a little above, five outer petals a darker tone of the paint about five inner ones and a heart wound with a spiral, on a green stem with thorns and two toothed teal leaves on short stalks, one body of flat pieces that touch, told apart by tone; `paint` paints the head; rigged to sway in the wind and grow, with a closed bud and a wilt"
+category = "plants"
+label = "rose"
+height = 240
+lines = "scale"            # no line to follow, but a path's box follows the scale only with this
+
+[params]
+paint = "red"              # the head's paint
+
+# The rose in Default: Tooled's drawing on the same lines, at 3/7 of its 560 in the 240 box, the foot of its stem at
+# y = 114 as every plant's, the head centered at [0, -34.29], with no line and no light edge. Its pieces touch and are
+# told apart by tone: the stem and thorns green, the leaves teal with a green rib, the head the paint, the signal,
+# its outer ring shaded a tone darker by a veil of graphite and its heart wound with a spiral band of the same veil. The
+# rig is Tooled's: every part in the `stem`, jointed at the foot, each leaf where its stalk leaves the stem and the
+# `bloom` at the neck.
+
+[template.art]             # a piece written in a 560 box, drawn at 240
+kind = "path"
+box = [560, 560]
+size = [240, 240]
+at = [0, 0]
+shadow = false
+
+[template.outer]           # an outer petal, broad and round at its lip, the lip at the top
+kind = "path"
+box = [110, 90]
+d = "M 55 0 C 90 0 110 30 106 60 C 100 84 76 90 55 90 C 34 90 10 84 4 60 C 0 30 20 0 55 0 Z"
+shadow = false
+size = [47.14, 38.57]
+
+# ---- the rig, in the prop's own space, the box's center at the origin
+
+[group.stem]               # the whole plant, at its foot
+joint = [0, 114]
+
+[group.leaf-1]             # the left leaf, where its stalk leaves the stem
+joint = [0, 51.43]
+in = "stem"
+
+[group.leaf-2]             # the right leaf, lower
+joint = [0, 77.14]
+in = "stem"
+
+[group.bloom]              # the head, at its neck
+joint = [0, 2.14]
+in = "stem"
+
+[pose.bud]                 # the open head gone and a closed pointed bud in its place, the leaves held up
+bud = { opacity = 1 }
+bud-sepals = { opacity = 1 }
+outer = { opacity = 0 }
+outer-shade = { opacity = 0 }
+inner = { opacity = 0 }
+heart = { opacity = 0 }
+spiral = { opacity = 0 }
+leaf-1 = { tilt = 8 }
+leaf-2 = { tilt = -8 }
+
+[pose.wilt]                # the head hung from the neck, its outer petals dropped to the ground, the leaves drooped
+bloom = { tilt = 135, scale = [0.6, 0.95] }
+outer = { opacity = 0 }
+outer-shade = { opacity = 0 }
+fallen = { opacity = 1 }
+leaf-1 = { tilt = -24 }
+leaf-2 = { tilt = 24 }
+stem = { tilt = 5 }
+
+[gesture.sway]             # the wind: the stem leans from its foot, each leaf a beat behind it and further, the
+span = 2.4                 # head last; every swing joins its own start, so a scene repeats it with `count`
+stem = { at = 0, dur = 2.4, tilt = 2.5, wave = "swing" }
+leaf-1 = { at = 0.3, dur = 2.4, tilt = 6, wave = "swing" }
+leaf-2 = { at = 0.3, dur = 2.4, tilt = 6, wave = "swing" }
+bloom = { at = 0.6, dur = 2.4, tilt = 5, wave = "swing" }
+
+[gesture.grow]             # the plant sinks into its foot and comes up again: the stem first, then the leaves
+span = 2                   # opening off it, then the head
+stem = { at = 0, dur = 1.6, scale = [0.3, 0.02] }
+leaf-1 = { at = 0.2, dur = 1.6, scale = 0.05 }
+leaf-2 = { at = 0.2, dur = 1.6, scale = 0.05 }
+bloom = { at = 0.4, dur = 1.6, scale = 0.05 }
+
+# ---- the petals the wilted head drops, lying at the foot, clear but at `wilt`; they lie on the ground and do not sway
+
+[[shape]]
+id = "fallen"
+like = "art"
+d = "M 322 546 C 330 528 362 524 378 538 C 372 548 340 550 322 546 Z M 196 545 C 206 532 232 532 240 544 C 230 550 208 550 196 545 Z"
+color = "$paint"
+opacity = 0
+
+# ---- the stem with its thorns, and the leaves on their stalks
+
+[[shape]]
+in = "stem"
+like = "art"
+d = "M 274 285 H 286 V 546 H 274 Z M 274 352 L 254 340 L 274 368 Z M 286 410 L 306 398 L 286 426 Z M 274 486 L 254 474 L 274 502 Z"
+color = "green"
+
+[[shape]]
+in = "leaf-1"
+like = "art"
+d = "M 280 400 L 242 386 L 240 394 L 280 410 Z"
+color = "green"
+
+[[shape]]
+in = "leaf-1"
+like = "art"
+d = "M 242 390 L 228.2 373.3 L 220 366 L 211.3 359.9 L 203 352 L 191.8 350.8 L 182 343 L 170.4 346.5 L 148 348 L 162.2 365.6 L 168 374 L 180 379.6 L 186 388 L 200.1 388.7 L 208 396 L 221.1 392.6 L 242 390 Z"
+color = "teal"
+
+[[shape]]                  # its midrib, a sliver of the stem's green laid on the leaf
+in = "leaf-1"
+like = "art"
+d = "M 154 349 C 186 360 214 374 240 390 C 212 380 182 368 154 349 Z"
+color = "green"
+
+[[shape]]
+in = "leaf-2"
+like = "art"
+d = "M 280 460 L 318 446 L 320 454 L 280 470 Z"
+color = "green"
+
+[[shape]]
+in = "leaf-2"
+like = "art"
+d = "M 318 450 L 331.8 433.3 L 340 426 L 348.7 419.9 L 357 412 L 368.2 410.8 L 378 403 L 389.6 406.5 L 412 408 L 397.8 425.6 L 392 434 L 380 439.6 L 374 448 L 359.9 448.7 L 352 456 L 338.9 452.6 L 318 450 Z"
+color = "teal"
+
+[[shape]]
+in = "leaf-2"
+like = "art"
+d = "M 406 409 C 374 420 346 434 320 450 C 348 440 378 428 406 409 Z"
+color = "green"
+
+# ---- the bud, clear but at `bud`: a painted tip shut in green sepals
+
+[[shape]]
+id = "bud"
+in = "bloom"
+like = "art"
+d = "M 280 285 C 256.2 272.4 259 227.6 280 210.8 C 301 227.6 303.8 272.4 280 285 Z"
+color = "$paint"
+opacity = 0
+
+[[shape]]
+id = "bud-sepals"
+in = "bloom"
+like = "art"
+d = "M 280 285 C 252 278 247.8 247.2 259 229 C 266 245.8 271.6 252.8 277.2 255.6 C 275.8 240.2 278.6 227.6 282.8 219.2 C 287 231.8 288.4 244.4 287 255.6 C 292.6 250 299.6 243 302.4 230.4 C 312.2 248.6 308 276.6 280 285 Z"
+color = "green"
+opacity = 0
+
+# ---- the head: the outer ring a tone darker, the inner ring and the heart in the paint, the spiral wound in the veil
+
+[[shape]]
+id = "outer"
+in = "bloom"
+like = "outer"
+each = 5
+color = "$paint"
+at = "= [0, -34.29] + polar(21.43, i * 72 - 90)"
+tilt = "= i * 72"
+
+[[shape]]
+id = "outer-shade"
+in = "bloom"
+like = "outer"
+each = 5
+color = "graphite"
+opacity = 0.24
+at = "= [0, -34.29] + polar(21.43, i * 72 - 90)"
+tilt = "= i * 72"
+
+[[shape]]
+id = "inner"
+in = "bloom"
+like = "outer"
+each = 5
+color = "$paint"
+size = [34.29, 27.43]
+at = "= [0, -34.29] + polar(12.86, i * 72 - 54)"
+tilt = "= i * 72 + 36"
+
+[[shape]]
+id = "heart"
+in = "bloom"
+kind = "disc"
+color = "$paint"
+shadow = false
+at = [0, -34.29]
+size = 29.14
+
+[[shape]]
+id = "spiral"
+in = "bloom"
+like = "art"
+d = "M 280 200 C 292 196 292 182 280 180 C 262 178 256 200 266 212 C 280 228 306 218 308 196 C 310 170 286 156 264 162 C 288 150 318 170 314 198 C 310 226 278 234 262 216 C 248 198 260 172 280 174 C 296 176 296 198 280 200 Z"
+color = "graphite"
+opacity = 0.3
+
+[form.small]               # for a use under 80 px: the stem, its leaves on their stalks without teeth, the outer ring
+height = 240               # and the heart
+under = 80
+
+[[form.small.shape]]
+like = "art"
+d = "M 272 285 H 288 V 546 H 272 Z M 280 400 L 242 386 L 240 394 L 280 412 Z M 280 460 L 318 446 L 320 454 L 280 472 Z"
+color = "green"
+
+[[form.small.shape]]
+like = "art"
+d = "M 242 390 C 222 360 186 340 148 348 C 168 380 208 400 242 390 Z M 318 450 C 338 420 374 400 412 408 C 392 440 352 460 318 450 Z"
+color = "teal"
+
+[[form.small.shape]]
+like = "outer"
+each = 5
+color = "$paint"
+at = "= [0, -34.29] + polar(21.43, i * 72 - 90)"
+tilt = "= i * 72"
+
+[[form.small.shape]]
+like = "outer"
+each = 5
+color = "graphite"
+opacity = 0.24
+at = "= [0, -34.29] + polar(21.43, i * 72 - 90)"
+tilt = "= i * 72"
+
+[[form.small.shape]]
+kind = "disc"
+color = "$paint"
+shadow = false
+at = [0, -34.29]
+size = 47.14
+
+[form.mark]                # for a use under 32 px: the head alone, a round of five petals about its heart, on a stub
+height = 240               # of stem
+under = 32
+
+[[form.mark.shape]]
+like = "art"
+d = "M 264 285 H 296 V 546 H 264 Z"
+color = "green"
+
+[[form.mark.shape]]
+like = "outer"
+each = 5
+color = "$paint"
+size = [60, 47.14]
+at = "= [0, -34.29] + polar(24, i * 72 - 90)"
+tilt = "= i * 72"
+
+[[form.mark.shape]]
+kind = "disc"
+color = "$paint"
+shadow = false
+at = [0, -34.29]
+size = 42.86

@@ -1,0 +1,113 @@
+size = [1280, 720]
+fps = 30
+end = 10
+
+[style]
+name = "default"
+
+# The built-in flowers and small plants on the ground line the trees of `flora.liven` stand on. Every plant stands at
+# its foot, y = 114 in its 240 px box, so a row of them at one size is set on the ground by one number: at 160 px the
+# foot is 76 below each use's `at`, and the ground starts at y = 615, as it does there. The flower opens from `bud`,
+# stands open, then wilts; the tulip and the rose sway; the sprout comes up out of its soil; the leaf turns to
+# `autumn`; and all of them sway in the wind. A `grow` sinks a
+# plant into its foot and brings it up again, so a plant that comes up from nothing appears at the gesture's low point,
+# half its stem's `dur` in.
+
+# ---- the ground
+
+[[shape]]
+kind = "rect"
+color = "steel"
+at = [640, 668]
+size = [1280, 106]
+
+# ---- the nine, each 160 px tall with its foot on y = 615
+
+[[shape]]
+prop = "flower"
+id = "flower"
+at = [80, 539]
+size = 160
+play = { gesture = "sway", at = 0, count = 4 }
+
+[[shape]]
+prop = "tulip"
+at = [220, 539]
+size = 160
+play = { gesture = "sway", at = 0.3, count = 4 }
+
+[[shape]]
+prop = "rose"
+at = [360, 539]
+size = 160
+play = { gesture = "sway", at = 0.6, count = 4 }
+
+[[shape]]
+prop = "grass"
+at = [500, 539]
+size = 160
+play = { gesture = "sway", at = 0.2, count = 4 }
+
+[[shape]]
+prop = "fern"
+at = [640, 539]
+size = 160
+play = { gesture = "sway", at = 0.5, count = 4 }
+
+[[shape]]
+prop = "leaf"
+id = "leaf"
+at = [780, 539]
+size = 160
+play = { gesture = "sway", at = 0.1, count = 4 }
+
+[[shape]]
+prop = "sprout"
+id = "sprout"
+appear = { at = 1.2, dur = 0.15, scale = 1 }
+at = [920, 539]
+size = 160
+play = [
+  { gesture = "grow", at = 0.5 },
+  { gesture = "sway", at = 3, count = 2 },
+]
+
+[[shape]]
+prop = "potted-plant"
+at = [1060, 539]
+size = 160
+play = { gesture = "sway", at = 0.7, count = 4 }
+
+[[shape]]
+prop = "mushroom"
+at = [1200, 539]
+size = 160
+play = { gesture = "sway", at = 0.4, count = 4 }
+
+# ---- the flower's life: a bud at the start, open by 3, wilted by 8
+
+[[go]]
+use = "flower"
+to = "bud"
+at = 0
+dur = 0.01
+
+[[go]]
+use = "flower"
+to = "rest"
+at = 2
+dur = 1
+
+[[go]]
+use = "flower"
+to = "wilt"
+at = 6.5
+dur = 1.5
+
+# ---- the leaf's autumn
+
+[[go]]
+use = "leaf"
+to = "autumn"
+at = 5
+dur = 1

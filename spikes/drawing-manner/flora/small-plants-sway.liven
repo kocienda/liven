@@ -1,0 +1,33 @@
+# The grass, the fern, the leaf and the sprout in the wind, side by side, each playing its `sway` twice from 0 on its
+# 2.4 s swing. Drawn once in each style with
+# `liven still small-plants-sway.liven --style <style> --props ../../../Sources/LivenKit/Styles/<style>/props --strip 0,4.8,6 --out small-plants-sway-<style>.png`.
+size = [1060, 280]
+fps = 30
+end = 5
+
+[style]
+name = "tooled"
+
+[[shape]]
+prop = "grass"
+at = [140, 140]
+size = 240
+play = { gesture = "sway", at = 0, count = 2 }
+
+[[shape]]
+prop = "fern"
+at = [400, 140]
+size = 240
+play = { gesture = "sway", at = 0, count = 2 }
+
+[[shape]]
+prop = "leaf"
+at = [660, 140]
+size = 240
+play = { gesture = "sway", at = 0, count = 2 }
+
+[[shape]]
+prop = "sprout"
+at = [920, 140]
+size = 240
+play = { gesture = "sway", at = 0, count = 2 }

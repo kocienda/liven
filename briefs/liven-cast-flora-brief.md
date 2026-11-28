@@ -107,6 +107,36 @@ How the tree's crown sways, as one part or two or three, was [B11]'s open questi
 - **How a crown sways without tearing.** As three overlapping masses, each its own part (`crown-1`, `crown-2`, `crown-3`) inside the `crown`, jointed low on it: the trunk leans from its foot, the crown from the fork and each mass a beat later and a little further, the top one last and furthest, and the overlap holds at every lean. A morphing `d` was not needed.
 - **`shed` and the leaves it drops.** An accent only dims what it plays on, so a leaf clear at rest could never be shown by a gesture. The few leaves `shed` drops rest instead behind the crown's lower edge, drawn before it and hidden by it; `shed` carries each down and away with a flutter, fades it out near the ground and brings it home unseen, its fades laid so it is all but clear on the way back. The row in [B17] is amended to say so.
 
+**[B20] What names each of the last nine, written before it is drawn ([B15], [B03]).** Judged by [B16]'s line: shown alone at 240 px with no label, a person names it from the feature, and cannot take it for its neighbor. The three flowers are told apart by their heads' shapes, never by their paint, since a scene may give all three one color.
+
+| Member | The feature that names it | Not to be taken for |
+|---|---|---|
+| `flower` | A daisy: one small flat head facing us, a single ring of eight rounded petals round a round center of another tone, on a thin straight stem with two small leaves; the head no wider than the leaves spread, its petals white unless a scene paints them | a `sunflower`, whose head is the largest thing on it, two rings of long pointed petals round a broad dark center, on a tall thick stem |
+| `tulip` | A cup seen from the side, taller than wide, of three smooth overlapping petals with pointed tips and a closed rounded base, on a straight stem with two long blade leaves that sheathe it from the foot; no center shows | a `rose`, whose head is round and layered with a spiral at its middle |
+| `rose` | A round head seen from a little above, petals wrapped in layers about a spiral at its middle, the outer ones curled back, on a stem with thorns and two toothed leaves off it on short stalks | a `tulip`, a smooth pointed cup with blade leaves from the foot; a `flower`, a flat ring of petals about a center |
+| `grass` | A low tuft wider than it is tall, five narrow pointed blades fanned from one point on the foot line, the middle tallest and the outer ones bowed out, no head and no leaflets | `seaweed`, three tall wavy ribbons with blades off them; a `fern`, whose fronds carry leaflets |
+| `fern` | Five fronds arching out from one foot, the middle tallest, each a curved rib with paired leaflets off both sides that shorten to its tip, the whole a fan wider than it is tall | `grass`, whose blades are plain; a `palm`'s crown, which is fronds at the top of a trunk |
+| `leaf` | One broad leaf standing on a short stalk from the foot, pointed at its tip and widest below its middle, a rib down its length and veins off the rib that follow it toward the tip | a `sprout`, which is two small leaves on a stem from a mound of soil |
+| `sprout` | A short curved stem rising from a small mound of soil on the foot line, two round seed leaves opened at its top in a V, the whole smaller than the box and the soil part of it | a `leaf`, one leaf alone with its rib; `grass`, blades with no stem |
+| `potted-plant` | A tapered pot with a rim, wider at its mouth, standing on the foot line, soil at its mouth, and three broad leaves on stalks rising from the soil and spreading wider than the pot; the pot is part of what it is and nearly half its height | a `bush`, which stands on the ground on its own stems; a `sprout`, whose soil is a mound and not a pot |
+| `mushroom` | A domed cap wider than the stalk is tall, its rim a straight underside with gills, on a short thick pale stalk with a ring below the cap, the cap spotted with round pale spots, the cap its signal or lit part | a `tree`, whose crown is lobed and stands on a trunk that forks; a `bush`, a low mound with no stalk |
+
+**[B21] The contract rows of the last nine, one for every style.** Parts are the Plant kind's ([B04]), numbered as [B17]'s are. `sway` and `grow` are every plant's ([B05], [B06]); each flower has `bud` and `wilt` beside its open `rest` and the `leaf` has `autumn` ([B07]); the `flower`, `tulip` and `rose` take `paint`, the petals' color, as the `heart` does, and no other of the nine takes a param. A thing that never moves on its own is drawn in no part: the `sprout`'s soil and the `potted-plant`'s pot stand still while the plant above them sways, and every foot stands at y = 114 ([B18]). The `potted-plant` stands on the line by its pot, and its `stem` is jointed at the pot's mouth above it, the one plant whose first part is not jointed at the line; the test of the foot line reads it so.
+
+| Member | Parts | Poses | Gestures | Params |
+|---|---|---|---|---|
+| `flower` | `stem`, `leaf-1`, `leaf-2`, `bloom` (the head: petals and center, jointed where it meets the stem) | `bud` (the head closed and bowed), `wilt` (the head hung, the leaves drooped) | `sway`, `grow` | `paint` (white: a daisy) |
+| `tulip` | `stem`, `leaf-1`, `leaf-2` (the blades, jointed at the foot), `bloom` (the cup, jointed at the stem's top) | `bud` (the cup narrow and shut), `wilt` (the cup hung and its petals parted) | `sway`, `grow` | `paint` (pink) |
+| `rose` | `stem`, `leaf-1`, `leaf-2`, `bloom` | `bud` (a closed pointed bud), `wilt` (the head hung, the outer petals dropped) | `sway`, `grow` | `paint` (red) |
+| `grass` | `leaf-1` to `leaf-5` (the blades, each jointed at the one point) | — | `sway`, `grow` | — |
+| `fern` | `leaf-1` to `leaf-5` (the fronds, each jointed at the one foot) | — | `sway`, `grow` | — |
+| `leaf` | `stem` (the stalk), `leaf` (the blade, jointed at the stalk's top) | `autumn` (turned to fall's colors, its tip curled a little) | `sway`, `grow` | — |
+| `sprout` | `stem`, `leaf-1`, `leaf-2` (the seed leaves, jointed at the stem's top) | — | `sway`, `grow` | — |
+| `potted-plant` | `stem` (the plant above the soil, jointed at the pot's mouth), `leaf-1`, `leaf-2`, `leaf-3` | — | `sway`, `grow` (rising from the pot's mouth, the pot standing) | — |
+| `mushroom` | `stem` (the stalk), `crown` (the cap, jointed at the stalk's top) | — | `sway`, `grow` | — |
+
+The grass's blades and the fern's fronds are leaves by the kind's names, as a frond is a fern's leaf. Read against the landed seven, no part name falls outside the kind, and no two members share a silhouette: the three flowers share the `sunflower`'s parts but not its outline, each named by its head, and the `grass` and `fern` share their parts with each other but not their blades.
+
 ---
 
 ## Calls you have not seen {#unseen-calls}

@@ -25,7 +25,7 @@ final class NeomodStyleTests: XCTestCase {
         XCTAssertEqual(style.name, "neomod")
         XCTAssertEqual(style.folder?.name, "neomod")
         XCTAssertNil(style.file, "a carried look has no file, so the app marks it built in")
-        XCTAssertEqual(style.ground.color, "#5f7b86")
+        XCTAssertEqual(style.ground.color, "#2f4f5a")
         XCTAssertEqual(style.ground.pattern, "plain")
         let palette = [
             "panel": "#5f7b86", "hood": "#283846", "plate": "#d9d2bd", "cream": "#f7ecd7", "steel": "#8d8e88",
@@ -39,12 +39,13 @@ final class NeomodStyleTests: XCTestCase {
         for (role, hex) in palette { XCTAssertEqual(try style.hex(role), hex, role) }
         XCTAssertNil(style.twin)
         XCTAssertFalse(style.toml.contains("twin = "))
-        // It carries a second ground, which a scene takes with `use`: the same look, the ground alone changed.
-        XCTAssertEqual(style.ground.second, "#2f4f5a")
+        // It carries a second ground, the slate its enamel `panel` is, which a scene takes with `use`: the same look,
+        // the ground alone changed.
+        XCTAssertEqual(style.ground.second, "#5f7b86")
         XCTAssertEqual(style.ground.use, "first")
         let second = try Style.load(name: "neomod", dir: nil, overrides: ["ground": ["use": "second"]])
-        XCTAssertEqual(second.ground.color, "#2f4f5a")
-        XCTAssertEqual(second.ground.first, "#5f7b86")
+        XCTAssertEqual(second.ground.color, "#5f7b86")
+        XCTAssertEqual(second.ground.first, "#2f4f5a")
         XCTAssertEqual(try second.hex("hood"), try style.hex("hood"))
         XCTAssertEqual(try Style.load(name: "tooled", dir: nil, overrides: ["ground": ["use": "second"]]).ground.color, "#2f3d33")
         // A style with one ground is drawn on it whichever is asked for.
@@ -126,7 +127,7 @@ final class NeomodStyleTests: XCTestCase {
         }
     }
 
-    static let cast = ["adult", "app-tile", "archive", "arrow", "bar-chart", "battery", "bell", "bolt", "book", "boy", "braces", "brain", "branch", "browser", "bug", "building", "bulb", "bush", "bust", "butterfly", "button", "cactus", "calendar", "camera", "card", "cart", "cat", "chat", "check", "chip", "clapperboard", "clipboard", "clock", "cloud", "clownfish", "code", "coffee", "coin", "controller", "crate", "cross", "crow", "crowd", "cursor", "database", "desk-worker", "desktop", "display", "document", "dog", "duck", "dude", "earbuds", "elder", "envelope", "eye", "face", "file-stack", "flag", "flame", "flamingo", "folder", "frog", "gal", "gear", "gent", "girl", "globe", "goggles", "grandma", "grandpa", "hammer", "handset", "headphones", "heart", "horse", "hourglass", "house", "hummingbird", "key", "keyboard", "kid", "lady", "laptop", "line-chart", "link", "lock", "magnifier", "megaphone", "memory-stick", "menu", "microphone", "moon", "mouse", "music-note", "neighbor", "neighbor-man", "neighbor-woman", "notebook", "notification", "owl", "palm", "paper-plane", "phone", "photo", "pin", "pine", "play", "plug", "plus", "pointing-hand", "printer", "progress", "puzzle", "question", "rabbit", "relative", "robot", "rocket", "rooster", "router", "seaweed", "server", "shield", "snake", "sparkle", "speaker", "star", "stopwatch", "sun", "sunflower", "switch", "table", "tablet", "target", "terminal", "text-field", "thought", "thread", "thumbs-up", "trash", "tree", "turtle", "wallaby", "wand", "warning", "watch", "waving-hand", "webcam", "window", "wrench"]
+    static let cast = ["adult", "app-tile", "archive", "arrow", "bar-chart", "battery", "bell", "bolt", "book", "boy", "braces", "brain", "branch", "browser", "bug", "building", "bulb", "bush", "bust", "butterfly", "button", "cactus", "calendar", "camera", "card", "cart", "cat", "chat", "check", "chip", "clapperboard", "clipboard", "clock", "cloud", "clownfish", "code", "coffee", "coin", "controller", "crate", "cross", "crow", "crowd", "cursor", "database", "desk-worker", "desktop", "display", "document", "dog", "duck", "dude", "earbuds", "elder", "envelope", "eye", "face", "fern", "file-stack", "flag", "flame", "flamingo", "flower", "folder", "frog", "gal", "gear", "gent", "girl", "globe", "goggles", "grandma", "grandpa", "grass", "hammer", "handset", "headphones", "heart", "horse", "hourglass", "house", "hummingbird", "key", "keyboard", "kid", "lady", "laptop", "leaf", "line-chart", "link", "lock", "magnifier", "megaphone", "memory-stick", "menu", "microphone", "moon", "mouse", "mushroom", "music-note", "neighbor", "neighbor-man", "neighbor-woman", "notebook", "notification", "owl", "palm", "paper-plane", "phone", "photo", "pin", "pine", "play", "plug", "plus", "pointing-hand", "potted-plant", "printer", "progress", "puzzle", "question", "rabbit", "relative", "robot", "rocket", "rooster", "rose", "router", "seaweed", "server", "shield", "snake", "sparkle", "speaker", "sprout", "star", "stopwatch", "sun", "sunflower", "switch", "table", "tablet", "target", "terminal", "text-field", "thought", "thread", "thumbs-up", "trash", "tree", "tulip", "turtle", "wallaby", "wand", "warning", "watch", "waving-hand", "webcam", "window", "wrench"]
 
     /// The scene in `style` using the member `name` at `size` px, with no label.
     private func use(_ name: String, in style: String, size: Double = 240) throws -> Scene {

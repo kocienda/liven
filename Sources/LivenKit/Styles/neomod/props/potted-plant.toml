@@ -1,0 +1,258 @@
+about = "a potted plant in the Neomod manner: a tapered orange enamel pot under a navy rim band, wider at its mouth, standing on the ground, black soil at its mouth, a pilot lamp lit amber set in the rim band, its one lit part, and three broad green enamel leaves on stalks rising from the soil and spreading wider than the pot, each seamed in navy, every piece throwing the hard shadow; the pot nearly half its height; rigged to sway in the wind and grow from the pot"
+category = "plants"
+label = "potted-plant"
+height = 240
+lines = "scale"
+
+[params]
+
+# The potted plant in Neomod: Tooled's drawing on the same lines, at 3/7 of its 560 in the 240 box, the foot of its
+# pot at y = 114 as every plant's, in solid enamel with no line, every piece throwing the one hard shadow straight
+# down. The pot is orange enamel under a navy rim band, a planter from a console, with black soil at its mouth; a
+# plant has no part that is on, so its lit part is a pilot lamp set in the rim band, lit amber in a black bezel. The
+# pot, the soil and the lamp stand in no part. The stalks and leaves are green, each leaf with a navy seam. The rig is
+# Tooled's: the plant above the soil the `stem`, jointed at the pot's mouth, and each leaf where it meets its stalk.
+
+[template.art]             # a piece written in a 560 box, drawn at 240
+kind = "path"
+box = [560, 560]
+size = [240, 240]
+at = [0, 0]
+
+[template.blade]           # a broad leaf pointing up, its base at the foot of its box
+kind = "path"
+box = [110, 160]
+size = [47.14, 68.57]
+d = "M 55 160 C 18 150 0 118 2 84 C 4 46 28 16 55 0 C 82 16 106 46 108 84 C 110 118 92 150 55 160 Z"
+color = "green"
+
+[template.seam]            # its rib, a thin seam in the navy
+kind = "path"
+box = [110, 160]
+size = [47.14, 68.57]
+d = "M 55 150 C 56 110 56 60 55 20"
+shadow = false
+stroke = "hood"
+stroke_width = 1.4
+cap = "round"
+
+[template.lamp]            # the pilot lamp, lit amber
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = true }
+at = [0, 39.43]
+
+[template.halo]            # the lamp's small glow
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#ffd76a66"], [1, "#ffd76a00"]], radial = true }
+at = [0, 39.43]
+
+# ---- the rig, in the prop's own space, the box's center at the origin
+
+[group.stem]               # the plant above the soil, at the pot's mouth
+joint = [0, 32.57]
+
+[group.leaf-1]             # the left leaf, where it meets its stalk
+joint = [-28.29, -7.71]
+in = "stem"
+
+[group.leaf-2]             # the middle leaf, the highest
+joint = [2.57, -21.43]
+in = "stem"
+
+[group.leaf-3]             # the right leaf
+joint = [30, -1.71]
+in = "stem"
+
+[gesture.sway]             # the wind: the plant leans from the pot's mouth, each leaf a beat behind it and further;
+span = 2.4                 # every swing joins its own start, so a scene repeats it with `count`
+stem = { at = 0, dur = 2.4, tilt = 3, wave = "swing" }
+leaf-1 = { at = 0.3, dur = 2.4, tilt = 6, wave = "swing" }
+leaf-2 = { at = 0.4, dur = 2.4, tilt = 5, wave = "swing" }
+leaf-3 = { at = 0.3, dur = 2.4, tilt = 6, wave = "swing" }
+
+[gesture.grow]             # the stalks rise out of the pot, the pot standing, then the leaves open off them
+span = 2
+stem = { at = 0, dur = 1.6, scale = [0.3, 0.02] }
+leaf-1 = { at = 0.3, dur = 1.6, scale = 0.05 }
+leaf-2 = { at = 0.3, dur = 1.6, scale = 0.05 }
+leaf-3 = { at = 0.3, dur = 1.6, scale = 0.05 }
+
+# ---- the soil at the pot's mouth, in no part, behind the stalks
+
+[[shape]]
+like = "art"
+shadow = false
+d = "M 182 360 C 220 342 340 342 378 360 Z"
+color = "black"
+
+# ---- the stalks and the leaves
+
+[[shape]]
+in = "stem"
+like = "art"
+d = "M 266 362 C 254 318 232 290 208 266 L 220 258 C 242 284 264 314 278 362 Z M 274 362 C 276 310 280 270 282 232 L 292 232 C 290 272 288 312 286 362 Z M 282 362 C 300 320 324 296 344 280 L 354 290 C 334 304 310 328 294 362 Z"
+color = "green"
+
+[[shape]]
+in = "leaf-1"
+like = "blade"
+at = [-50.32, -33.98]
+tilt = -40
+
+[[shape]]
+in = "leaf-1"
+like = "seam"
+at = [-50.32, -33.98]
+tilt = -40
+
+[[shape]]
+in = "leaf-3"
+like = "blade"
+at = [54.66, -25.53]
+tilt = 46
+
+[[shape]]
+in = "leaf-3"
+like = "seam"
+at = [54.66, -25.53]
+tilt = 46
+
+[[shape]]
+in = "leaf-2"
+like = "blade"
+at = [6.15, -55.53]
+tilt = 6
+
+[[shape]]
+in = "leaf-2"
+like = "seam"
+at = [6.15, -55.53]
+tilt = 6
+
+# ---- the pot, in no part, over the stalks' feet, and the pilot lamp in its rim band
+
+[[shape]]
+like = "art"
+d = "M 190 384 L 370 384 L 348 546 L 212 546 Z"
+color = "orange"
+
+[[shape]]
+like = "art"
+d = "M 172 354 L 388 354 L 388 390 L 172 390 Z"
+color = "hood"
+radius = 2.57
+
+[[shape]]
+id = "bezel"
+kind = "disc"
+shadow = false
+color = "black"
+at = [0, 39.43]
+size = 13
+
+[[shape]]
+id = "halo"
+like = "halo"
+size = 17
+
+[[shape]]
+id = "lamp"
+like = "lamp"
+size = 9.5
+
+[form.small]               # for a use under 80 px: the pot and its rim with the lamp, the stalks and the three leaves;
+height = 240               # no shadow and no halo
+under = 80
+
+[[form.small.shape]]
+like = "art"
+shadow = false
+d = "M 262 362 C 250 318 228 290 204 266 L 222 254 C 246 282 266 314 280 362 Z M 272 362 C 274 310 278 270 280 232 L 294 232 C 292 272 290 312 288 362 Z M 280 362 C 298 320 322 294 342 276 L 356 292 C 336 306 312 330 296 362 Z"
+color = "green"
+
+[[form.small.shape]]
+like = "blade"
+shadow = false
+size = [53.14, 72]
+at = [-50.32, -33.98]
+tilt = -40
+
+[[form.small.shape]]
+like = "blade"
+shadow = false
+size = [53.14, 72]
+at = [54.66, -25.53]
+tilt = 46
+
+[[form.small.shape]]
+like = "blade"
+shadow = false
+size = [53.14, 72]
+at = [6.15, -55.53]
+tilt = 6
+
+[[form.small.shape]]
+like = "art"
+shadow = false
+d = "M 190 384 L 370 384 L 348 546 L 212 546 Z"
+color = "orange"
+
+[[form.small.shape]]
+like = "art"
+shadow = false
+d = "M 168 352 L 392 352 L 392 392 L 168 392 Z"
+color = "hood"
+
+[[form.small.shape]]
+kind = "disc"
+shadow = false
+color = "black"
+at = [0, 39.43]
+size = 15
+
+[[form.small.shape]]
+like = "lamp"
+size = 11
+
+[form.mark]                # for a use under 32 px: the pot and three big leaves on it, the lamp in its rim
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "blade"
+shadow = false
+size = [60, 77.14]
+at = [-47.14, -34.29]
+tilt = -40
+
+[[form.mark.shape]]
+like = "blade"
+shadow = false
+size = [60, 77.14]
+at = [51.43, -27.43]
+tilt = 46
+
+[[form.mark.shape]]
+like = "blade"
+shadow = false
+size = [60, 77.14]
+at = [4.29, -51.43]
+tilt = 6
+
+[[form.mark.shape]]
+like = "art"
+shadow = false
+d = "M 184 374 L 376 374 L 352 546 L 208 546 Z"
+color = "orange"
+
+[[form.mark.shape]]
+like = "art"
+shadow = false
+d = "M 164 346 L 396 346 L 396 394 L 164 394 Z"
+color = "hood"
+
+[[form.mark.shape]]
+like = "lamp"
+size = 16

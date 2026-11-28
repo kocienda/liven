@@ -1,0 +1,193 @@
+about = "a tulip in the Default manner: a tall cup of three smooth pointed petals seen from the side, the back one a darker tone of the paint, on a straight green stem with two long teal blade leaves that sheathe it from the foot, one body of flat pieces that touch, told apart by tone; `paint` paints the cup; rigged to sway in the wind and grow, with a shut bud and a wilt"
+category = "plants"
+label = "tulip"
+height = 240
+lines = "scale"            # no line to follow, but a path's box follows the scale only with this
+
+[params]
+paint = "pink"             # the cup's paint
+
+# The tulip in Default: Tooled's drawing on the same lines, at 3/7 of its 560 in the 240 box, the foot of its stem at
+# y = 114 as every plant's, with no line and no light edge. Its pieces touch and are told apart by tone: the stem
+# green, the blades teal with a green rib, the cup the paint, the signal, its back petal shaded a tone darker by a
+# veil of graphite so the two in front stand off it. The rig is Tooled's: every part in the `stem`, jointed at the
+# foot, the blades where they leave it and the `bloom` at the cup's base.
+
+[template.art]             # a piece written in a 560 box, drawn at 240
+kind = "path"
+box = [560, 560]
+size = [240, 240]
+at = [0, 0]
+shadow = false
+
+# ---- the rig, in the prop's own space, the box's center at the origin
+
+[group.stem]               # the whole plant, at its foot
+joint = [0, 114]
+
+[group.leaf-1]             # the left blade, where it leaves the stem at the foot
+joint = [0, 107.14]
+in = "stem"
+
+[group.leaf-2]             # the right blade, beside it
+joint = [0, 107.14]
+in = "stem"
+
+[group.bloom]              # the cup, at its base on the stem
+joint = [0, -7.71]
+in = "stem"
+
+[pose.bud]                 # the cup gone and a narrow shut bud in its place, the blades held up
+bud = { opacity = 1 }
+petal-back = { opacity = 0 }
+petal-back-shade = { opacity = 0 }
+petal-left = { opacity = 0 }
+petal-right = { opacity = 0 }
+leaf-1 = { tilt = 4 }
+leaf-2 = { tilt = -4 }
+
+[pose.wilt]                # the cup hung over from its base and its two front petals parted, the blades drooped
+bloom = { tilt = 110, scale = 0.9 }
+petal-left = { opacity = 0 }
+petal-right = { opacity = 0 }
+parted-left = { opacity = 1 }
+parted-right = { opacity = 1 }
+leaf-1 = { tilt = -14 }
+leaf-2 = { tilt = 14 }
+stem = { tilt = 6 }
+
+[gesture.sway]             # the wind: the stem leans from its foot, each blade a beat behind it and further, the
+span = 2.4                 # cup last; every swing joins its own start, so a scene repeats it with `count`
+stem = { at = 0, dur = 2.4, tilt = 3, wave = "swing" }
+leaf-1 = { at = 0.3, dur = 2.4, tilt = 4, wave = "swing" }
+leaf-2 = { at = 0.3, dur = 2.4, tilt = 4, wave = "swing" }
+bloom = { at = 0.6, dur = 2.4, tilt = 6, wave = "swing" }
+
+[gesture.grow]             # the plant sinks into its foot and comes up again: the stem first, then the blades
+span = 2                   # opening off it, then the cup
+stem = { at = 0, dur = 1.6, scale = [0.3, 0.02] }
+leaf-1 = { at = 0.2, dur = 1.6, scale = 0.05 }
+leaf-2 = { at = 0.2, dur = 1.6, scale = 0.05 }
+bloom = { at = 0.4, dur = 1.6, scale = 0.05 }
+
+# ---- the stem, and the blades that sheathe it from the foot
+
+[[shape]]
+in = "stem"
+like = "art"
+d = "M 274 258 H 286 V 546 H 274 Z"
+color = "green"
+
+[[shape]]
+in = "leaf-1"
+like = "art"
+d = "M 280 546 C 236 510 200 430 198 320 C 236 380 268 440 290 520 Z"
+color = "teal"
+
+[[shape]]                  # its rib, a sliver of the stem's green laid on the blade
+in = "leaf-1"
+like = "art"
+d = "M 204 336 C 224 404 250 466 278 522 C 244 470 218 406 204 336 Z"
+color = "green"
+
+[[shape]]
+in = "leaf-2"
+like = "art"
+d = "M 280 546 C 324 512 360 448 372 360 C 334 404 296 456 270 520 Z"
+color = "teal"
+
+[[shape]]
+in = "leaf-2"
+like = "art"
+d = "M 366 374 C 348 432 318 482 284 524 C 312 476 342 428 366 374 Z"
+color = "green"
+
+# ---- the bud, clear but at `bud`: one narrow petal shut on itself
+
+[[shape]]
+id = "bud"
+in = "bloom"
+like = "art"
+d = "M 280 140 C 304 170 312 220 304 258 C 292 268 268 268 256 258 C 248 220 256 170 280 140 Z"
+color = "$paint"
+opacity = 0
+
+# ---- the cup: the back petal shaded a tone darker, the two in front in the paint
+
+[[shape]]
+id = "petal-back"
+in = "bloom"
+like = "art"
+d = "M 280 120 C 300 150 318 190 316 230 C 300 256 260 256 244 230 C 242 190 260 150 280 120 Z"
+color = "$paint"
+
+[[shape]]
+id = "petal-back-shade"
+in = "bloom"
+like = "art"
+d = "M 280 120 C 300 150 318 190 316 230 C 300 256 260 256 244 230 C 242 190 260 150 280 120 Z"
+color = "graphite"
+opacity = 0.28
+
+[[shape]]
+id = "petal-left"
+in = "bloom"
+like = "art"
+d = "M 222 140 C 250 160 282 200 286 262 C 252 268 222 250 218 210 C 216 184 216 160 222 140 Z"
+color = "$paint"
+
+[[shape]]
+id = "petal-right"
+in = "bloom"
+like = "art"
+d = "M 338 140 C 310 160 278 200 274 262 C 308 268 338 250 342 210 C 344 184 344 160 338 140 Z"
+color = "$paint"
+
+[[shape]]                  # the front petals splayed apart, clear but at `wilt`
+id = "parted-left"
+in = "bloom"
+like = "art"
+d = "M 196 168 C 228 178 270 214 284 262 C 248 272 214 258 204 222 C 198 204 194 186 196 168 Z"
+color = "$paint"
+opacity = 0
+
+[[shape]]
+id = "parted-right"
+in = "bloom"
+like = "art"
+d = "M 364 168 C 332 178 290 214 276 262 C 312 272 346 258 356 222 C 362 204 366 186 364 168 Z"
+color = "$paint"
+opacity = 0
+
+[form.small]               # for a use under 80 px: the stem and blades, and the cup's three petals
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "art"
+d = "M 272 258 H 288 V 546 H 272 Z"
+color = "green"
+
+[[form.small.shape]]
+like = "art"
+d = "M 280 546 C 236 510 200 430 198 320 C 236 380 268 440 290 520 Z M 280 546 C 324 512 360 448 372 360 C 334 404 296 456 270 520 Z"
+color = "teal"
+
+[[form.small.shape]]
+like = "art"
+d = "M 222 140 C 250 160 282 200 286 262 C 252 268 222 250 218 210 C 216 184 216 160 222 140 Z M 338 140 C 310 160 278 200 274 262 C 308 268 338 250 342 210 C 344 184 344 160 338 140 Z M 280 120 C 300 150 318 190 316 230 C 300 256 260 256 244 230 C 242 190 260 150 280 120 Z"
+color = "$paint"
+
+[form.mark]                # for a use under 32 px: the cup alone, wider, with its three tips, on a stub of stem
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "art"
+d = "M 264 240 H 296 V 546 H 264 Z"
+color = "green"
+
+[[form.mark.shape]]
+like = "art"
+d = "M 196 110 L 238 160 L 280 96 L 322 160 L 364 110 C 380 170 372 250 340 280 C 312 300 248 300 220 280 C 188 250 180 170 196 110 Z"
+color = "$paint"

@@ -1,0 +1,226 @@
+about = "a potted plant in the Tooled manner: a tapered walnut pot with a hide rim, wider at its mouth, standing on the ground, coal soil at its mouth, and three broad leaf-green leaves on stalks rising from the soil and spreading wider than the pot, each with its rib struck down it, every piece cut with the line and given the light edge; the pot nearly half its height; rigged to sway in the wind and grow from the pot"
+category = "plants"
+label = "potted-plant"
+height = 560               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
+
+[params]
+
+# The potted plant, written in a 560 box, its own space plus 280, the foot of its pot at y = 546 there, the plants'
+# one ground line (114 in the 240 box). The pot is part of what it is: a walnut body tapered to its foot, wider at its
+# mouth, under a hide rim, with coal soil showing at the mouth, nearly half the plant's height. It stays still, in no
+# part, as a thing that never moves on its own. From the soil rise three stalks, each carrying one broad leaf, the
+# middle one highest and the outer two leaning out past the pot's sides: a plant in a pot, which tells it from the
+# bush, standing on its own stems, and from the sprout, whose soil is a mound. The plant above the soil is the `stem`,
+# jointed at the pot's mouth, so it sways and grows from there with the pot standing; each leaf is jointed where it
+# meets its stalk. A leaf is one template, a blade with its rib, turned to each leaf's lean.
+
+[template.art]             # a piece written in the 560 box
+kind = "path"
+box = [560, 560]
+size = [560, 560]
+at = [0, 0]
+stroke = "line"
+stroke_width = "detail"
+
+[template.blade]           # a broad leaf pointing up, its base at the foot of its box
+kind = "path"
+box = [110, 160]
+size = [110, 160]
+d = "M 55 160 C 18 150 0 118 2 84 C 4 46 28 16 55 0 C 82 16 106 46 108 84 C 110 118 92 150 55 160 Z"
+color = "leaf"
+stroke = "line"
+stroke_width = "detail"
+edge = true
+
+[template.rib]             # its rib, the line alone at the fine width
+kind = "path"
+box = [110, 160]
+size = [110, 160]
+d = "M 55 154 C 56 110 56 60 55 16"
+stroke = "line"
+stroke_width = "fine"
+cap = "round"
+
+# ---- the rig, in the prop's own space, the box's center at the origin
+
+[group.stem]               # the plant above the soil, at the pot's mouth
+joint = [0, 76]
+
+[group.leaf-1]             # the left leaf, where it meets its stalk
+joint = [-66, -18]
+in = "stem"
+
+[group.leaf-2]             # the middle leaf, the highest
+joint = [6, -50]
+in = "stem"
+
+[group.leaf-3]             # the right leaf
+joint = [70, -4]
+in = "stem"
+
+[gesture.sway]             # the wind: the plant leans from the pot's mouth, each leaf a beat behind it and further;
+span = 2.4                 # every swing joins its own start, so a scene repeats it with `count`
+stem = { at = 0, dur = 2.4, tilt = 3, wave = "swing" }
+leaf-1 = { at = 0.3, dur = 2.4, tilt = 6, wave = "swing" }
+leaf-2 = { at = 0.4, dur = 2.4, tilt = 5, wave = "swing" }
+leaf-3 = { at = 0.3, dur = 2.4, tilt = 6, wave = "swing" }
+
+[gesture.grow]             # the stalks rise out of the pot, the pot standing, then the leaves open off them
+span = 2
+stem = { at = 0, dur = 1.6, scale = [0.3, 0.02] }
+leaf-1 = { at = 0.3, dur = 1.6, scale = 0.05 }
+leaf-2 = { at = 0.3, dur = 1.6, scale = 0.05 }
+leaf-3 = { at = 0.3, dur = 1.6, scale = 0.05 }
+
+# ---- the soil at the pot's mouth, in no part, behind the stalks
+
+[[shape]]
+like = "art"
+d = "M 182 360 C 220 342 340 342 378 360 Z"
+color = "coal"
+
+# ---- the stalks and the leaves
+
+[[shape]]
+in = "stem"
+like = "art"
+d = "M 266 362 C 254 318 232 290 208 266 L 220 258 C 242 284 264 314 278 362 Z M 274 362 C 276 310 280 270 282 232 L 292 232 C 290 272 288 312 286 362 Z M 282 362 C 300 320 324 296 344 280 L 354 290 C 334 304 310 328 294 362 Z"
+color = "leaf"
+edge = true
+
+[[shape]]
+in = "leaf-1"
+like = "blade"
+at = [-117.42, -79.28]
+tilt = -40
+
+[[shape]]
+in = "leaf-1"
+like = "rib"
+at = [-117.42, -79.28]
+tilt = -40
+
+[[shape]]
+in = "leaf-3"
+like = "blade"
+at = [127.55, -59.57]
+tilt = 46
+
+[[shape]]
+in = "leaf-3"
+like = "rib"
+at = [127.55, -59.57]
+tilt = 46
+
+[[shape]]
+in = "leaf-2"
+like = "blade"
+at = [14.36, -129.56]
+tilt = 6
+
+[[shape]]
+in = "leaf-2"
+like = "rib"
+at = [14.36, -129.56]
+tilt = 6
+
+# ---- the pot, in no part, over the stalks' feet
+
+[[shape]]
+like = "art"
+d = "M 190 384 L 370 384 L 348 546 L 212 546 Z"
+color = "walnut"
+edge = true
+
+[[shape]]
+like = "art"
+d = "M 172 354 L 388 354 L 388 390 L 172 390 Z"
+color = "hide"
+radius = 6
+
+[form.small]               # for a use under 80 px: the pot and its rim, the stalks and the three leaves with no ribs
+height = 560
+under = 80
+
+[[form.small.shape]]
+like = "art"
+stroke_width = "line"
+edge = true
+d = "M 262 362 C 250 318 228 290 204 266 L 222 254 C 246 282 266 314 280 362 Z M 272 362 C 274 310 278 270 280 232 L 294 232 C 292 272 290 312 288 362 Z M 280 362 C 298 320 322 294 342 276 L 356 292 C 336 306 312 330 296 362 Z"
+color = "leaf"
+
+[[form.small.shape]]
+like = "blade"
+stroke_width = "line"
+size = [124, 168]
+at = [-117.42, -79.28]
+tilt = -40
+
+[[form.small.shape]]
+like = "blade"
+stroke_width = "line"
+size = [124, 168]
+at = [127.55, -59.57]
+tilt = 46
+
+[[form.small.shape]]
+like = "blade"
+stroke_width = "line"
+size = [124, 168]
+at = [14.36, -129.56]
+tilt = 6
+
+[[form.small.shape]]
+like = "art"
+stroke_width = "line"
+edge = true
+d = "M 190 384 L 370 384 L 348 546 L 212 546 Z"
+color = "walnut"
+
+[[form.small.shape]]
+like = "art"
+stroke_width = "line"
+d = "M 168 352 L 392 352 L 392 392 L 168 392 Z"
+color = "hide"
+
+[form.mark]                # for a use under 32 px: the pot and three big leaves on it, as heavy as they go
+height = 560
+under = 32
+
+[[form.mark.shape]]
+like = "blade"
+stroke_width = "line"
+edge = false
+size = [140, 180]
+at = [-110, -80]
+tilt = -40
+
+[[form.mark.shape]]
+like = "blade"
+stroke_width = "line"
+edge = false
+size = [140, 180]
+at = [120, -64]
+tilt = 46
+
+[[form.mark.shape]]
+like = "blade"
+stroke_width = "line"
+edge = false
+size = [140, 180]
+at = [10, -120]
+tilt = 6
+
+[[form.mark.shape]]
+like = "art"
+stroke_width = "line"
+d = "M 184 374 L 376 374 L 352 546 L 208 546 Z"
+color = "walnut"
+
+[[form.mark.shape]]
+like = "art"
+stroke_width = "line"
+d = "M 164 346 L 396 346 L 396 394 L 164 394 Z"
+color = "hide"

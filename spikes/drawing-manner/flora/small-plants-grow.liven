@@ -1,0 +1,34 @@
+# The grass, the fern, the leaf and the sprout growing, side by side, each playing its `grow` once from 0.2 s: the
+# grass's blades and the fern's fronds rising from their one point, the middle first, the leaf's stalk then its blade,
+# and the sprout coming up out of its soil with its seed leaves opening last. Drawn once in each style with
+# `liven still small-plants-grow.liven --style <style> --props ../../../Sources/LivenKit/Styles/<style>/props --strip 0,2.6,6 --out small-plants-grow-<style>.png`.
+size = [1060, 280]
+fps = 30
+end = 3
+
+[style]
+name = "tooled"
+
+[[shape]]
+prop = "grass"
+at = [140, 140]
+size = 240
+play = { gesture = "grow", at = 0.2 }
+
+[[shape]]
+prop = "fern"
+at = [400, 140]
+size = 240
+play = { gesture = "grow", at = 0.2 }
+
+[[shape]]
+prop = "leaf"
+at = [660, 140]
+size = 240
+play = { gesture = "grow", at = 0.2 }
+
+[[shape]]
+prop = "sprout"
+at = [920, 140]
+size = 240
+play = { gesture = "grow", at = 0.2 }

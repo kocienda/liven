@@ -341,6 +341,24 @@ final class CastRigTests: XCTestCase {
         Row(name: "bush", kind: "Plant", parts: ["crown", "fruit"], slots: [], poses: [], gestures: ["sway", "grow"], params: [], ownWords: []),
         Row(name: "cactus", kind: "Plant", parts: ["stem", "branch-1", "branch-2", "bloom"], slots: [], poses: [], gestures: ["sway", "grow"], params: [], ownWords: []),
         Row(name: "seaweed", kind: "Plant", parts: ["root", "stem-1", "stem-2", "stem-3"], slots: [], poses: [], gestures: ["sway", "grow"], params: [], ownWords: []),
+        // The three flowers stand as the sunflower does, every part in the `stem` and the `bloom` at the head's neck or
+        // the cup's base, and take their petals' color by `paint`: the flower a daisy, its head a ring of eight petals;
+        // the tulip a cup whose two blades leave the stem at its foot, `wilt` parting its front petals; the rose a
+        // layered head about a spiral, its leaves on stalks, `wilt` dropping its outer petals to the ground.
+        Row(name: "flower", kind: "Plant", parts: ["stem", "leaf-1", "leaf-2", "bloom"], slots: [], poses: ["bud", "wilt"], gestures: ["sway", "grow"], params: ["paint"], ownWords: []),
+        Row(name: "tulip", kind: "Plant", parts: ["stem", "leaf-1", "leaf-2", "bloom"], slots: [], poses: ["bud", "wilt"], gestures: ["sway", "grow"], params: ["paint"], ownWords: []),
+        Row(name: "rose", kind: "Plant", parts: ["stem", "leaf-1", "leaf-2", "bloom"], slots: [], poses: ["bud", "wilt"], gestures: ["sway", "grow"], params: ["paint"], ownWords: []),
+        // The grass and the fern stand on one point at the foot line, each blade or frond a leaf jointed there, the
+        // grass's plain and the fern's carrying leaflets; the leaf is one blade on its stalk, turned and folded at its tip
+        // in `autumn`; the sprout's seed leaves open off a stem that rises from a mound of soil in no part.
+        Row(name: "grass", kind: "Plant", parts: ["leaf-1", "leaf-2", "leaf-3", "leaf-4", "leaf-5"], slots: [], poses: [], gestures: ["sway", "grow"], params: [], ownWords: []),
+        Row(name: "fern", kind: "Plant", parts: ["leaf-1", "leaf-2", "leaf-3", "leaf-4", "leaf-5"], slots: [], poses: [], gestures: ["sway", "grow"], params: [], ownWords: []),
+        Row(name: "leaf", kind: "Plant", parts: ["stem", "leaf"], slots: [], poses: ["autumn"], gestures: ["sway", "grow"], params: [], ownWords: []),
+        Row(name: "sprout", kind: "Plant", parts: ["stem", "leaf-1", "leaf-2"], slots: [], poses: [], gestures: ["sway", "grow"], params: [], ownWords: []),
+        // The potted plant grows from its pot's mouth, the pot standing on the foot line in no part; the mushroom's
+        // cap is its `crown`, jointed at the stalk's top.
+        Row(name: "potted-plant", kind: "Plant", parts: ["stem", "leaf-1", "leaf-2", "leaf-3"], slots: [], poses: [], gestures: ["sway", "grow"], params: [], ownWords: []),
+        Row(name: "mushroom", kind: "Plant", parts: ["stem", "crown"], slots: [], poses: [], gestures: ["sway", "grow"], params: [], ownWords: []),
     ]
 
     /// A person of the five pairs, a man and a woman of each age: the boy and the girl, the dude and the gal, the gent
@@ -403,7 +421,7 @@ final class CastRigTests: XCTestCase {
     /// chain.
     func testBothCastsAreTheWholeCast() throws {
         let names = CastRigTests.rows.map(\.name).sorted()
-        XCTAssertEqual(names.count, 151)
+        XCTAssertEqual(names.count, 160)
         for style in CastRigTests.whole {
             XCTAssertEqual(try folder(style).members.sorted(), names, "`\(style)`'s cast is the whole cast")
         }
@@ -473,8 +491,13 @@ final class CastRigTests: XCTestCase {
         XCTAssertFalse(Self.isKinds("mark-1", "Sign"))
     }
 
+    /// The plants that stand on the foot line by a pot.
+    static let potted: Set<String> = ["potted-plant"]
+
     /// Every plant stands at its foot on one line in every style: the part that holds the rest, the first of its row,
-    /// is jointed at y = 114 of the 240 px box, so a row of plants at one size is set on the ground by one number.
+    /// is jointed at y = 114 of the 240 px box, so a row of plants at one size is set on the ground by one number. A
+    /// plant in a pot stands on the line by its pot, which never moves and is in no part, and the plant above it is
+    /// jointed at the pot's mouth, so it sways and grows there with the pot standing.
     func testEveryPlantStandsOnTheFootLine() throws {
         for style in Self.styles {
             for row in Self.rows where row.kind == "Plant" {
@@ -484,7 +507,12 @@ final class CastRigTests: XCTestCase {
                 let root = try XCTUnwrap(groups[row.parts[0]] as? [String: Any], "\(row.name) in \(style)")
                 let joint = try XCTUnwrap(root["joint"] as? [Any]).compactMap { ($0 as? NSNumber)?.doubleValue }
                 XCTAssertEqual(joint.count, 2, "\(row.name) in \(style)")
-                XCTAssertEqual(joint[1] * 240 / height, 114, accuracy: 1e-9, "\(row.name) in \(style): its foot")
+                if Self.potted.contains(row.name) {
+                    // A plant in a pot is jointed at the pot's mouth, above the line its pot stands on in no part.
+                    XCTAssertLessThan(joint[1] * 240 / height, 114, "\(row.name) in \(style): its pot's mouth")
+                } else {
+                    XCTAssertEqual(joint[1] * 240 / height, 114, accuracy: 1e-9, "\(row.name) in \(style): its foot")
+                }
             }
         }
     }

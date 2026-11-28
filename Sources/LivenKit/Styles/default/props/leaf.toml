@@ -1,0 +1,114 @@
+about = "a leaf in the Default manner: one broad green leaf standing on a short green stalk from the ground, pointed at its tip and widest below its middle, its rib and four pairs of veins laid on it in teal, the veins running out and up toward the tip, one body of flat pieces told apart by tone; rigged to sway in the wind and grow, and in autumn turned orange with its tip folded down"
+category = "plants"
+label = "leaf"
+height = 240
+lines = "scale"            # no line to follow, but a path's box follows the scale only with this
+
+[params]
+
+# The leaf in Default: Tooled's drawing on the same lines, at 3/7 of its 560 in the 240 box, the foot of its stalk at
+# y = 114 as every plant's, with no line and no light edge. The blade is green, its rib and veins slivers of teal laid
+# on it, each vein running out and up toward the tip. In `autumn` the blade turns orange, its rib and veins amber,
+# and its tip folds down to show its darker underside. The rig is Tooled's: the stalk the `stem`, jointed at the foot,
+# and the blade the `leaf`, jointed where it meets the stalk.
+
+[template.art]             # a piece written in a 560 box, drawn at 240
+kind = "path"
+box = [560, 560]
+size = [240, 240]
+at = [0, 0]
+shadow = false
+
+# ---- the rig, in the prop's own space, the box's center at the origin
+
+[group.stem]               # the stalk and the whole leaf, at its foot
+joint = [0, 114]
+
+[group.leaf]               # the blade, where it meets the stalk
+joint = [0, 81.43]
+in = "stem"
+
+[pose.autumn]              # the blade turned orange, its tip folded down to show the underside, bowed a little
+blade = { opacity = 0 }
+blade-curled = { opacity = 1 }
+curl = { opacity = 1 }
+veins = { color = "amber" }
+leaf = { tilt = 6 }
+
+[gesture.sway]             # the wind: the stalk leans from its foot and the blade a beat behind it and further; every
+span = 2.4                 # swing joins its own start, so a scene repeats it with `count`
+stem = { at = 0, dur = 2.4, tilt = 3, wave = "swing" }
+leaf = { at = 0.3, dur = 2.4, tilt = 6, wave = "swing" }
+
+[gesture.grow]             # the stalk rises from its foot, then the blade opens off it
+span = 2
+stem = { at = 0, dur = 1.6, scale = [0.3, 0.02] }
+leaf = { at = 0.3, dur = 1.6, scale = 0.05 }
+
+# ---- the stalk
+
+[[shape]]
+in = "stem"
+like = "art"
+d = "M 272 546 C 274 520 276 494 275 466 L 285 466 C 284 494 286 520 288 546 Z"
+color = "green"
+
+# ---- the blade, flat at rest and curled in autumn
+
+[[shape]]
+id = "blade"
+in = "leaf"
+like = "art"
+d = "M 280 476 C 196 466 146 404 156 330 C 166 258 226 196 280 136 C 334 196 394 258 404 330 C 414 404 364 466 280 476 Z"
+color = "green"
+
+[[shape]]
+id = "blade-curled"
+in = "leaf"
+like = "art"
+d = "M 280 476 C 196 466 146 404 156 330 C 164 270 204 222 242 182 L 318 182 C 356 222 396 270 404 330 C 414 404 364 466 280 476 Z"
+color = "orange"
+opacity = 0
+
+[[shape]]                  # the rib and the veins, slivers laid on the blade, running out and up toward the tip
+id = "veins"
+in = "leaf"
+like = "art"
+d = "M 274 470 C 276 360 278 270 280 192 C 282 270 284 360 286 470 Z M 280 426 Q 244 418 206 394 Q 244 428 280 438 Z M 280 426 Q 316 418 354 394 Q 316 428 280 438 Z M 280 368 Q 236 358 186 322 Q 236 368 280 380 Z M 280 368 Q 324 358 374 322 Q 324 368 280 380 Z M 280 308 Q 240 294 200 256 Q 240 304 280 320 Z M 280 308 Q 320 294 360 256 Q 320 304 280 320 Z M 280 250 Q 252 236 232 206 Q 254 244 280 260 Z M 280 250 Q 308 236 328 206 Q 306 244 280 260 Z"
+color = "teal"
+
+[[shape]]                  # the folded tip, its underside up, over the blade
+id = "curl"
+in = "leaf"
+like = "art"
+d = "M 242 182 L 318 182 C 310 214 296 236 284 250 C 272 232 254 210 242 182 Z"
+color = "amber-dark"
+opacity = 0
+
+[form.small]               # for a use under 80 px: the stalk and the blade, the rib alone with no veins
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "art"
+d = "M 270 546 C 272 520 274 494 273 466 L 287 466 C 286 494 288 520 290 546 Z M 280 476 C 196 466 146 404 156 330 C 166 258 226 196 280 136 C 334 196 394 258 404 330 C 414 404 364 466 280 476 Z"
+color = "green"
+
+[[form.small.shape]]
+like = "art"
+d = "M 272 470 C 274 360 276 260 280 170 C 284 260 286 360 288 470 Z"
+color = "teal"
+
+[form.mark]                # for a use under 32 px: the blade on its stalk and its rib, as heavy as they go
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "art"
+d = "M 266 546 C 268 520 270 494 270 466 L 290 466 C 290 494 292 520 294 546 Z M 280 480 C 186 470 132 404 144 326 C 156 250 222 186 280 120 C 338 186 404 250 416 326 C 428 404 374 470 280 480 Z"
+color = "green"
+
+[[form.mark.shape]]
+like = "art"
+d = "M 268 470 C 270 360 274 260 280 180 C 286 260 290 360 292 470 Z"
+color = "teal"
