@@ -2,13 +2,13 @@
 
 - hammer needs to be sized to match wrench
 - move deafult background to #959579
+- archive needas the same tratment as crate, an off-angle representaion
 
 
 ## Bugs
 
-When I activate liven, When it wasn't active and there are no open windows, it must offer the OS open file dialogue.
-
-Cast members, especially full size cast members, must be scalable so that they can appeal larger than their drawn size, if that's necessary for any particular usage.
+- When I activate liven, When it wasn't active and there are no open windows, it must offer the OS open file dialog.
+- The selection color must *always be high contrast with respect to the background color. Make this dynamic so it can never be wrong, even if the user changes the background color.
 
 
 ## Changes

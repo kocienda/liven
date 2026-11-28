@@ -1,0 +1,2141 @@
+source name	source category	disposition	cast member	defined in	detail
+a-arrow-down		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `a-arrow-down`
+a-arrow-up		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `a-arrow-up`
+a-large-small		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `a-large-small`
+accessibility		variant	wheelchair-user	m2	as the access sign
+activity		member	activity	m3	
+ad		member	ad	m3	
+air-vent		member	air-vent	m3	
+airplay		member	airplay	m3	
+alarm-clock		same	alarm-clock	m2	
+alarm-clock-check		variant	alarm-clock	m2	check
+alarm-clock-minus		variant	alarm-clock	m2	minus
+alarm-clock-off		variant	alarm-clock	m2	off
+alarm-clock-plus		variant	alarm-clock	m2	plus
+alarm-smoke		member	alarm-smoke	m3	
+align-center-horizontal		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `align`
+align-center-vertical		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `align`
+align-end-horizontal		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `align`
+align-end-vertical		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `align`
+align-horizontal-distribute-center		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `align`
+align-horizontal-distribute-end		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `align`
+align-horizontal-distribute-start		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `align`
+align-horizontal-justify-center		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `align`
+align-horizontal-justify-end		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `align`
+align-horizontal-justify-start		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `align`
+align-horizontal-space-around		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `align`
+align-horizontal-space-between		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `align`
+align-start-horizontal		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `align`
+align-start-vertical		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `align`
+align-vertical-distribute-center		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `align`
+align-vertical-distribute-end		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `align`
+align-vertical-distribute-start		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `align`
+align-vertical-justify-center		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `align`
+align-vertical-justify-end		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `align`
+align-vertical-justify-start		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `align`
+align-vertical-space-around		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `align`
+align-vertical-space-between		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `align`
+ambulance		same	ambulance	m2	
+ampersand		member	ampersand	m3	
+ampersands		variant	ampersand	m3	two
+amphora		same	amphora	m2	
+anchor		same	anchor	m2	
+angle		member	angle	m3	
+antenna		member	antenna	m3	
+anvil		member	anvil	m3	
+aperture		member	aperture	m3	
+app-window		same	window	m1	
+app-window-mac		composition	window	m1	`app-window` with `mac`
+app-window-mac-minus		composition	window	m1	`app-window` with `mac-minus`
+app-window-mac-plus		composition	window	m1	`app-window` with `mac-plus`
+app-window-minus		variant	window	m1	minus
+app-window-plus		variant	window	m1	plus
+apple		same	apple	m2	
+archive		same	archive	m1	
+archive-arrow-down		composition	archive	m1	`archive` with `arrow-down`
+archive-arrow-up		composition	archive	m1	`archive` with `arrow-up`
+archive-x		variant	archive	m1	x
+armchair		member	armchair	m3	
+armenian-dram		variant	currency	m3	sign: armenian-dram
+arrow-big-down		variant	arrow	m1	big-down
+arrow-big-down-dash		composition	arrow	m1	big-down; `arrow-big-down` with `dash`
+arrow-big-left		variant	arrow	m1	big-left
+arrow-big-left-dash		composition	arrow	m1	big-left; `arrow-big-left` with `dash`
+arrow-big-right		variant	arrow	m1	big-right
+arrow-big-right-dash		composition	arrow	m1	big-right; `arrow-big-right` with `dash`
+arrow-big-up		variant	arrow	m1	big-up
+arrow-big-up-dash		composition	arrow	m1	big-up; `arrow-big-up` with `dash`
+arrow-down		variant	arrow	m1	down
+arrow-down-0-1		composition	arrow	m1	down; `arrow-down` with `0-1`
+arrow-down-1-0		composition	arrow	m1	down; `arrow-down` with `1-0`
+arrow-down-a-z		composition	arrow	m1	down; `arrow-down` with `a-z`
+arrow-down-from-line		variant	arrow	m1	down; from-line
+arrow-down-left		variant	arrow	m1	down; left
+arrow-down-narrow-wide		variant	arrow	m1	down; narrow-wide
+arrow-down-right		variant	arrow	m1	down; right
+arrow-down-to-dot		variant	arrow	m1	down; to-dot
+arrow-down-to-line		variant	arrow	m1	down; to-line
+arrow-down-up		variant	arrow	m1	down; up
+arrow-down-wide-narrow		variant	arrow	m1	down; wide-narrow
+arrow-down-z-a		composition	arrow	m1	down; `arrow-down` with `z-a`
+arrow-left		variant	arrow	m1	left
+arrow-left-from-line		variant	arrow	m1	left; from-line
+arrow-left-right		variant	arrow	m1	left; right
+arrow-left-to-line		variant	arrow	m1	left; to-line
+arrow-right		variant	arrow	m1	right
+arrow-right-from-line		variant	arrow	m1	right; from-line
+arrow-right-left		variant	arrow	m1	right; left
+arrow-right-to-line		variant	arrow	m1	right; to-line
+arrow-up		variant	arrow	m1	up
+arrow-up-0-1		composition	arrow	m1	up; `arrow-up` with `0-1`
+arrow-up-1-0		composition	arrow	m1	up; `arrow-up` with `1-0`
+arrow-up-a-z		composition	arrow	m1	up; `arrow-up` with `a-z`
+arrow-up-down		variant	arrow	m1	up; down
+arrow-up-from-dot		variant	arrow	m1	up; from-dot
+arrow-up-from-line		variant	arrow	m1	up; from-line
+arrow-up-left		variant	arrow	m1	up; left
+arrow-up-narrow-wide		variant	arrow	m1	up; narrow-wide
+arrow-up-right		variant	arrow	m1	up; right
+arrow-up-to-line		variant	arrow	m1	up; to-line
+arrow-up-wide-narrow		variant	arrow	m1	up; wide-narrow
+arrow-up-z-a		composition	arrow	m1	up; `arrow-up` with `z-a`
+arrows-from-axis-dashed-horizontal		variant	arrow	m1	from-axis-dashed-horizontal
+arrows-from-axis-dashed-vertical		variant	arrow	m1	from-axis-dashed-vertical
+arrows-from-axis-horizontal		variant	arrow	m1	from-axis-horizontal
+arrows-from-axis-vertical		variant	arrow	m1	from-axis-vertical
+arrows-to-axis-dashed-horizontal		variant	arrow	m1	to-axis-dashed-horizontal
+arrows-to-axis-dashed-vertical		variant	arrow	m1	to-axis-dashed-vertical
+arrows-to-axis-horizontal		variant	arrow	m1	to-axis-horizontal
+arrows-to-axis-vertical		variant	arrow	m1	to-axis-vertical
+arrows-up-from-line		variant	arrow	m1	up-from-line
+asterisk		member	asterisk	m3	
+asterism		member	asterism	m3	
+astroid		member	astroid	m3	
+at-sign		member	at-sign	m3	
+atom		member	atom	m3	
+audio-lines		member	audio-lines	m3	
+audio-lines-off		variant	audio-lines	m3	off
+audio-lines-x		variant	audio-lines	m3	x
+audio-waveform		member	audio-waveform	m3	
+avocado		same	avocado	m2	
+award		member	award	m3	
+axe		same	axe	m2	
+axis-3d		member	axis-3d	m3	
+azerbaijani-manat		variant	currency	m3	sign: azerbaijani-manat
+baby		same	baby	m2	
+backpack		same	backpack	m2	
+bacon		same	bacon	m2	
+badge		member	badge	m3	
+badge-cent		variant	cent	m3	in a badge
+badge-check		variant	check	m1	in a badge
+badge-dollar-sign		variant	dollar	m2	in a badge
+badge-euro		variant	currency	m3	sign: euro; in a badge
+badge-exclamation-point		variant	exclamation-point	m3	in a badge
+badge-indian-rupee		variant	currency	m3	sign: indian-rupee; in a badge
+badge-info		variant	info	m3	in a badge
+badge-japanese-yen		variant	currency	m3	sign: japanese-yen; in a badge
+badge-minus		variant	minus	m2	in a badge
+badge-percent		variant	percent	m3	in a badge
+badge-plus		variant	plus	m1	in a badge
+badge-pound-sterling		variant	currency	m3	sign: pound-sterling; in a badge
+badge-question-mark		variant	question	m1	in a badge
+badge-russian-ruble		variant	currency	m3	sign: russian-ruble; in a badge
+badge-swiss-franc		variant	currency	m3	sign: swiss-franc; in a badge
+badge-turkish-lira		variant	currency	m3	sign: turkish-lira; in a badge
+badge-x		variant	cross	m1	in a badge
+baggage-claim		same	baggage-claim	m2	
+balcony		member	balcony	m3	
+ball-wave		member	ball-wave	m3	
+balloon		same	balloon	m2	
+ban		same	prohibited	m2	
+banana		same	banana	m2	
+bandage		same	adhesive-bandage	m2	
+bangladeshi-taka		variant	currency	m3	sign: bangladeshi-taka
+banknote		same	banknote	m2	
+banknote-arrow-down		composition	banknote	m2	`banknote` with `arrow-down`
+banknote-arrow-up		composition	banknote	m2	`banknote` with `arrow-up`
+banknote-check		variant	banknote	m2	check
+banknote-x		variant	banknote	m2	x
+barcode		member	barcode	m3	
+barrel		same	oil-drum	m2	
+baseline		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `baseline`
+bath		same	bathtub	m2	
+battery		same	battery	m1	
+battery-charging		composition	battery	m1	`battery` with `charging`
+battery-exclamation-point		composition	battery	m1	`battery` with `exclamation-point`
+battery-full		variant	battery	m1	full
+battery-low		variant	battery	m1	low
+battery-medium		variant	battery	m1	medium
+battery-plus		variant	battery	m1	plus
+beaker		member	beaker	m3	
+bean		same	beans	m2	
+bean-off		variant	beans	m2	off
+bed		same	bed	m2	
+bed-double		variant	bed	m2	double
+bed-single		composition	bed	m2	`bed` with `single`
+beef		same	cut-of-meat	m2	
+beef-off		variant	cut-of-meat	m2	off
+beer		same	beer-mug	m2	
+beer-off		variant	beer-mug	m2	off
+belarusian-ruble		variant	currency	m3	sign: belarusian-ruble
+bell		same	bell	m1	
+bell-check		variant	bell	m1	check
+bell-dot		variant	bell	m1	dot
+bell-electric		composition	bell	m1	`bell` with `electric`
+bell-minus		variant	bell	m1	minus
+bell-off		variant	bell	m1	off
+bell-plus		variant	bell	m1	plus
+bell-ring		composition	bell	m1	`bell` with `ring`
+between-horizontal-end		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `between`
+between-horizontal-start		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `between`
+between-vertical-end		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `between`
+between-vertical-start		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `between`
+biceps-flexed		same	flexed-biceps	m2	
+bike		same	bicycle	m2	
+binary		member	binary	m3	
+binoculars		member	binoculars	m3	
+biohazard		same	biohazard	m2	
+bird		same	bird	m2	
+birdhouse		member	birdhouse	m3	
+bitcoin		variant	currency	m3	sign: bitcoin
+blend		member	blend	m3	
+blender		member	blender	m3	
+blinds		member	blinds	m3	
+blocks		member	blocks	m3	
+bluetooth		member	bluetooth	m3	
+bluetooth-connected		composition	bluetooth	m3	`bluetooth` with `connected`
+bluetooth-off		variant	bluetooth	m3	off
+bluetooth-searching		composition	bluetooth	m3	`bluetooth` with `searching`
+bolt		same	bolt	m1	
+bomb		same	bomb	m2	
+bone		same	bone	m2	
+bone-fracture		composition	bone	m2	`bone` with `fracture`
+book		same	book	m1	
+book-a		composition	book	m1	`book` with `a`
+book-audio		composition	book	m1	`book` with `audio`
+book-bookmark		composition	book	m1	`book` with `bookmark`
+book-check		variant	book	m1	check
+book-copy		composition	book	m1	`book` with `copy`
+book-dashed		variant	book	m1	dashed
+book-down		variant	book	m1	down
+book-exclamation-point		composition	book	m1	`book` with `exclamation-point`
+book-headphones		composition	book	m1	`book` with `headphones`
+book-heart		composition	book	m1	`book` with `heart`
+book-image		composition	book	m1	`book` with `image`
+book-key		composition	book	m1	`book` with `key`
+book-lock		composition	book	m1	`book` with `lock`
+book-minus		variant	book	m1	minus
+book-open		variant	book	m1	open
+book-open-check		variant	book	m1	open-check
+book-open-text		composition	book	m1	`book` with `open-text`
+book-plus		variant	book	m1	plus
+book-search		composition	book	m1	`book` with `search`
+book-text		composition	book	m1	`book` with `text`
+book-type		composition	book	m1	`book` with `type`
+book-up		variant	book	m1	up
+book-up-2		variant	book	m1	up-2
+book-user		composition	book	m1	`book` with `user`
+book-x		variant	book	m1	x
+bookmark		same	bookmark	m2	
+bookmark-check		variant	bookmark	m2	check
+bookmark-minus		variant	bookmark	m2	minus
+bookmark-off		variant	bookmark	m2	off
+bookmark-plus		variant	bookmark	m2	plus
+bookmark-x		variant	bookmark	m2	x
+boom-box		member	boom-box	m3	
+bot		same	robot	m1	
+bot-check		variant	robot	m1	check
+bot-message-square		composition	robot	m1	`bot` with `message-square`
+bot-minus		variant	robot	m1	minus
+bot-off		variant	robot	m1	off
+bot-plus		variant	robot	m1	plus
+bot-x		variant	robot	m1	x
+bottle-wine		member	bottle-wine	m3	
+bow-arrow		same	bow-and-arrow	m2	
+bowl-chopsticks		member	bowl-chopsticks	m3	
+box		member	box	m3	
+box-dashed		variant	box	m3	dashed
+boxes		variant	box	m3	several
+boxes-linked		variant	box	m3	several; `boxes` with `linked`
+boxing-glove		same	boxing-glove	m2	
+braces		same	braces	m1	
+braces-sigma		composition	braces	m1	`braces` with `sigma`
+brackets		member	brackets	m3	
+brain		same	brain	m1	
+brain-circuit		composition	brain	m1	`brain` with `circuit`
+brain-cog		composition	brain	m1	`brain` with `cog`
+brain-off		variant	brain	m1	off
+brick-wall		same	brick	m2	
+brick-wall-fire		composition	brick	m2	`brick-wall` with `fire`
+brick-wall-shield		composition	brick	m2	`brick-wall` with `shield`
+bridge		member	bridge	m3	
+briefcase		same	briefcase	m2	
+briefcase-business		composition	briefcase	m2	`briefcase` with `business`
+briefcase-conveyor-belt		composition	briefcase	m2	`briefcase` with `conveyor-belt`
+briefcase-medical		composition	briefcase	m2	`briefcase` with `medical`
+briefcase-plus		variant	briefcase	m2	plus
+bring-to-front		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `bring-to-front`
+broccoli		same	broccoli	m2	
+broom		same	broom	m2	
+broom-sparkles		composition	broom	m2	`broom` with `sparkles`
+brush		member	brush	m3	
+brush-cleaning		composition	brush	m3	`brush` with `cleaning`
+bubbles		same	bubbles	m2	
+bug		same	bug	m1	
+bug-off		variant	bug	m1	off
+bug-play		composition	bug	m1	`bug` with `play`
+building		same	building	m1	
+building-complex		composition	building	m1	`building` with `complex`
+building-complex-plus		composition	building	m1	`building` with `complex-plus`
+bus		same	bus	m2	
+bus-front		composition	bus	m2	`bus` with `front`
+cable		member	cable	m3	
+cable-car		composition	cable	m3	`cable` with `car`
+cake		same	birthday-cake	m2	
+cake-slice		composition	birthday-cake	m2	`cake` with `slice`
+calculator		member	calculator	m3	
+calendar		same	calendar	m1	
+calendar-1		composition	calendar	m1	`calendar` with `1`
+calendar-arrow-down		composition	calendar	m1	`calendar` with `arrow-down`
+calendar-arrow-left		composition	calendar	m1	`calendar` with `arrow-left`
+calendar-arrow-right		composition	calendar	m1	`calendar` with `arrow-right`
+calendar-arrow-up		composition	calendar	m1	`calendar` with `arrow-up`
+calendar-check		variant	calendar	m1	check
+calendar-check-2		variant	calendar	m1	check-2
+calendar-chevrons-left		composition	calendar	m1	`calendar` with `chevrons-left`
+calendar-chevrons-right		composition	calendar	m1	`calendar` with `chevrons-right`
+calendar-clock		composition	calendar	m1	`calendar` with `clock`
+calendar-cog		composition	calendar	m1	`calendar` with `cog`
+calendar-days		composition	calendar	m1	`calendar` with `days`
+calendar-fold		composition	calendar	m1	`calendar` with `fold`
+calendar-heart		composition	calendar	m1	`calendar` with `heart`
+calendar-minus		variant	calendar	m1	minus
+calendar-minus-2		variant	calendar	m1	minus-2
+calendar-off		variant	calendar	m1	off
+calendar-plus		variant	calendar	m1	plus
+calendar-plus-2		variant	calendar	m1	plus-2
+calendar-range		composition	calendar	m1	`calendar` with `range`
+calendar-search		composition	calendar	m1	`calendar` with `search`
+calendar-sync		composition	calendar	m1	`calendar` with `sync`
+calendar-x		variant	calendar	m1	x
+calendar-x-2		variant	calendar	m1	x-2
+calendars		variant	calendar	m1	several
+camera		same	camera	m1	
+camera-off		variant	camera	m1	off
+can		member	can	m3	
+can-soda		composition	can	m3	`can` with `soda`
+candy		same	candy	m2	
+candy-cane		composition	candy	m2	`candy` with `cane`
+candy-off		variant	candy	m2	off
+cannabis		member	cannabis	m3	
+cannabis-off		variant	cannabis	m3	off
+cap		same	billed-cap	m2	
+captions		member	captions	m3	
+captions-off		variant	captions	m3	off
+car		same	car	m2	
+car-battery		composition	car	m2	`car` with `battery`
+car-front		composition	car	m2	`car` with `front`
+car-taxi-front		composition	car	m2	`car` with `taxi-front`
+caravan		member	caravan	m3	
+card-sim		member	card-sim	m3	
+carets-from-axis-dashed-horizontal		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `caret`
+carets-from-axis-dashed-vertical		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `caret`
+carets-from-axis-horizontal		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `caret`
+carets-from-axis-vertical		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `caret`
+carets-to-axis-dashed-horizontal		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `caret`
+carets-to-axis-dashed-vertical		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `caret`
+carets-to-axis-horizontal		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `caret`
+carets-to-axis-vertical		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `caret`
+carrot		same	carrot	m2	
+carton		member	carton	m3	
+carton-off		variant	carton	m3	off
+case-lower		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `case-lower`
+case-sensitive		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `case-sensitive`
+case-upper		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `case-upper`
+cassette-tape		member	cassette-tape	m3	
+cast		member	cast	m3	
+castle		same	castle	m2	
+cat		same	cat	m1	
+cctv		member	cctv	m3	
+cctv-off		variant	cctv	m3	off
+certificate		member	certificate	m3	
+chart-area		member	chart-area	m3	
+chart-bar		same	bar-chart	m1	
+chart-bar-big		variant	bar-chart	m1	big
+chart-bar-decreasing		composition	bar-chart	m1	`chart-bar` with `decreasing`
+chart-bar-increasing		composition	bar-chart	m1	`chart-bar` with `increasing`
+chart-bar-stacked		composition	bar-chart	m1	`chart-bar` with `stacked`
+chart-bell-curve		member	chart-bell-curve	m3	
+chart-candlestick		member	chart-candlestick	m3	
+chart-column		variant	bar-chart	m1	upright bars
+chart-column-big		variant	bar-chart	m1	upright bars; big
+chart-column-decreasing		variant	bar-chart	m1	upright bars; `chart-column` with `decreasing`
+chart-column-increasing		variant	bar-chart	m1	upright bars; `chart-column` with `increasing`
+chart-column-stacked		variant	bar-chart	m1	upright bars; `chart-column` with `stacked`
+chart-gantt		member	chart-gantt	m3	
+chart-line		same	line-chart	m1	
+chart-network		member	chart-network	m3	
+chart-no-axes-column		variant	bar-chart	m1	no axes
+chart-no-axes-column-decreasing		variant	bar-chart	m1	no axes; `chart-no-axes-column` with `decreasing`
+chart-no-axes-column-increasing		variant	bar-chart	m1	no axes; `chart-no-axes-column` with `increasing`
+chart-no-axes-combined		member	chart-no-axes-combined	m3	
+chart-no-axes-gantt		member	chart-no-axes-gantt	m3	
+chart-pie		member	chart-pie	m3	
+chart-quadrant		member	chart-quadrant	m3	
+chart-radar		member	chart-radar	m3	
+chart-scatter		member	chart-scatter	m3	
+chart-spline		member	chart-spline	m3	
+check		same	check	m1	
+check-check		variant	check	m1	check
+check-line		variant	check	m1	line
+cheese		same	cheese	m2	
+chef-hat		member	chef-hat	m3	
+cherry		same	cherries	m2	
+chess-bishop		member	chess-bishop	m3	
+chess-king		member	chess-king	m3	
+chess-knight		member	chess-knight	m3	
+chess-pawn		same	chess-pawn	m2	
+chess-queen		member	chess-queen	m3	
+chess-rook		member	chess-rook	m3	
+chevron-down		variant	chevron	m3	down
+chevron-first		variant	chevron	m3	first
+chevron-last		variant	chevron	m3	last
+chevron-left		variant	chevron	m3	left
+chevron-right		variant	chevron	m3	right
+chevron-up		variant	chevron	m3	up
+chevrons-down		variant	chevron	m3	down
+chevrons-down-up		variant	chevron	m3	down; up
+chevrons-down-up-offset		composition	chevron	m3	down; `chevrons-down` with `up-offset`
+chevrons-from-axis-dashed-horizontal		variant	chevron	m3	from-axis-dashed-horizontal
+chevrons-from-axis-dashed-vertical		variant	chevron	m3	from-axis-dashed-vertical
+chevrons-from-axis-horizontal		variant	chevron	m3	from-axis-horizontal
+chevrons-from-axis-vertical		variant	chevron	m3	from-axis-vertical
+chevrons-left		variant	chevron	m3	left
+chevrons-left-right		variant	chevron	m3	left; right
+chevrons-left-right-ellipsis		composition	chevron	m3	left; `chevrons-left` with `right-ellipsis`
+chevrons-right		variant	chevron	m3	right
+chevrons-right-left		variant	chevron	m3	right; left
+chevrons-right-left-offset		composition	chevron	m3	right; `chevrons-right` with `left-offset`
+chevrons-to-axis-dashed-horizontal		variant	chevron	m3	to-axis-dashed-horizontal
+chevrons-to-axis-dashed-vertical		variant	chevron	m3	to-axis-dashed-vertical
+chevrons-to-axis-horizontal		variant	chevron	m3	to-axis-horizontal
+chevrons-to-axis-vertical		variant	chevron	m3	to-axis-vertical
+chevrons-up		variant	chevron	m3	up
+chevrons-up-down		variant	chevron	m3	up; down
+chocolate-bar		same	chocolate-bar	m2	
+church		same	church	m2	
+cigarette		same	cigarette	m2	
+cigarette-off		variant	cigarette	m2	off
+cinema		same	cinema	m2	
+circle		same	circle	m2	
+circle-arrow-down		variant	arrow	m1	down; in a circle
+circle-arrow-down-left-exit		variant	arrow	m1	down-left-exit; in a circle
+circle-arrow-down-right-exit		variant	arrow	m1	down-right-exit; in a circle
+circle-arrow-left		variant	arrow	m1	left; in a circle
+circle-arrow-right		variant	arrow	m1	right; in a circle
+circle-arrow-up		variant	arrow	m1	up; in a circle
+circle-arrow-up-left-exit		variant	arrow	m1	up-left-exit; in a circle
+circle-arrow-up-right-exit		variant	arrow	m1	up-right-exit; in a circle
+circle-bounce		variant	bounce	m3	in a circle
+circle-check		variant	check	m1	in a circle
+circle-check-big		variant	check	m1	in a circle, big
+circle-chevron-down		variant	chevron	m3	down; in a circle
+circle-chevron-left		variant	chevron	m3	left; in a circle
+circle-chevron-right		variant	chevron	m3	right; in a circle
+circle-chevron-up		variant	chevron	m3	up; in a circle
+circle-chevrons-down		variant	chevron	m3	down; in a circle
+circle-chevrons-left		variant	chevron	m3	left; in a circle
+circle-chevrons-right		variant	chevron	m3	right; in a circle
+circle-chevrons-up		variant	chevron	m3	up; in a circle
+circle-dashed		variant	circle	m2	dashed
+circle-dashed-check		variant	circle	m2	dashed-check
+circle-divide		variant	divide	m2	in a circle
+circle-dollar-sign		variant	dollar	m2	in a circle
+circle-dot		variant	dot	m3	in a circle
+circle-dot-dashed		variant	dot	m3	in a circle, dashed
+circle-ellipsis		variant	ellipsis	m3	in a circle
+circle-equal		variant	equals	m2	in a circle
+circle-euro		variant	currency	m3	sign: euro; in a circle
+circle-exclamation-point		variant	exclamation-point	m3	in a circle
+circle-fading-arrow-up		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `fading-arrow`
+circle-fading-check		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `fading`
+circle-fading-play		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `fading-play`
+circle-fading-plus		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `fading`
+circle-gauge		variant	gauge	m3	in a circle
+circle-letter-a		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `letter`
+circle-letter-b		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `letter`
+circle-letter-c		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `letter`
+circle-letter-d		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `letter`
+circle-letter-e		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `letter`
+circle-letter-f		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `letter`
+circle-letter-g		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `letter`
+circle-letter-h		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `letter`
+circle-letter-i		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `letter`
+circle-letter-j		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `letter`
+circle-letter-k		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `letter`
+circle-letter-l		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `letter`
+circle-letter-m		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `letter`
+circle-letter-n		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `letter`
+circle-letter-o		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `letter`
+circle-letter-p		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `letter`
+circle-letter-p-off		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `letter`
+circle-letter-q		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `letter`
+circle-letter-r		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `letter`
+circle-letter-s		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `letter`
+circle-letter-t		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `letter`
+circle-letter-u		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `letter`
+circle-letter-v		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `letter`
+circle-letter-w		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `letter`
+circle-letter-x		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `letter`
+circle-letter-y		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `letter`
+circle-letter-z		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `letter`
+circle-minus		variant	minus	m2	in a circle
+circle-off		variant	circle	m2	off
+circle-pause		variant	pause	m2	in a circle
+circle-percent		variant	percent	m3	in a circle
+circle-person-arms-spread		variant	person-arms-spread	m3	in a circle
+circle-pile		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `pile`
+circle-play		variant	play	m1	in a circle
+circle-plus		variant	plus	m1	in a circle
+circle-pound-sterling		variant	currency	m3	sign: pound-sterling; in a circle
+circle-power		variant	power	m3	in a circle
+circle-question-mark		variant	question	m1	in a circle
+circle-slash		variant	slash	m3	in a circle
+circle-slash-2		variant	slash	m3	in a circle, 2
+circle-small		variant	circle	m2	small
+circle-speed-lines		variant	speed-lines	m3	in a circle
+circle-star		variant	star	m1	in a circle
+circle-stop		variant	stop	m2	in a circle
+circle-user		variant	bust	m1	in a circle
+circle-user-round		variant	bust	m1	round; in a circle
+circle-x		variant	cross	m1	in a circle
+circuit-board		member	circuit-board	m3	
+citrus		member	citrus	m3	
+clapperboard		same	clapperboard	m1	
+clef-alto		variant	clef	m3	alto
+clef-bass		variant	clef	m3	bass
+clef-treble		variant	clef	m3	treble
+clipboard		same	clipboard	m1	
+clipboard-check		variant	clipboard	m1	check
+clipboard-clock		composition	clipboard	m1	`clipboard` with `clock`
+clipboard-copy		composition	clipboard	m1	`clipboard` with `copy`
+clipboard-list		composition	clipboard	m1	`clipboard` with `list`
+clipboard-minus		variant	clipboard	m1	minus
+clipboard-paste		composition	clipboard	m1	`clipboard` with `paste`
+clipboard-pen		composition	clipboard	m1	`clipboard` with `pen`
+clipboard-pen-line		composition	clipboard	m1	`clipboard` with `pen-line`
+clipboard-plus		variant	clipboard	m1	plus
+clipboard-type		composition	clipboard	m1	`clipboard` with `type`
+clipboard-x		variant	clipboard	m1	x
+clock		same	clock	m1	
+clock-1		composition	clock	m1	`clock` with `1`
+clock-10		composition	clock	m1	`clock` with `10`
+clock-11		composition	clock	m1	`clock` with `11`
+clock-12		composition	clock	m1	`clock` with `12`
+clock-2		variant	clock	m1	2
+clock-3		variant	clock	m1	3
+clock-4		variant	clock	m1	4
+clock-5		variant	clock	m1	5
+clock-6		composition	clock	m1	`clock` with `6`
+clock-7		composition	clock	m1	`clock` with `7`
+clock-8		composition	clock	m1	`clock` with `8`
+clock-9		composition	clock	m1	`clock` with `9`
+clock-arrow-down		composition	clock	m1	`clock` with `arrow-down`
+clock-arrow-left		composition	clock	m1	`clock` with `arrow-left`
+clock-arrow-right		composition	clock	m1	`clock` with `arrow-right`
+clock-arrow-up		composition	clock	m1	`clock` with `arrow-up`
+clock-check		variant	clock	m1	check
+clock-exclamation-point		composition	clock	m1	`clock` with `exclamation-point`
+clock-fading		composition	clock	m1	`clock` with `fading`
+clock-plus		variant	clock	m1	plus
+closed-caption		member	closed-caption	m3	
+cloud		same	cloud	m1	
+cloud-backup		composition	cloud	m1	`cloud` with `backup`
+cloud-check		variant	cloud	m1	check
+cloud-cog		composition	cloud	m1	`cloud` with `cog`
+cloud-download		composition	cloud	m1	`cloud` with `download`
+cloud-drizzle		composition	cloud	m1	`cloud` with `drizzle`
+cloud-exclamation-point		composition	cloud	m1	`cloud` with `exclamation-point`
+cloud-fog		composition	cloud	m1	`cloud` with `fog`
+cloud-hail		composition	cloud	m1	`cloud` with `hail`
+cloud-lightning		composition	cloud	m1	`cloud` with `lightning`
+cloud-moon		composition	cloud	m1	`cloud` with `moon`
+cloud-moon-rain		composition	cloud	m1	`cloud` with `moon-rain`
+cloud-off		variant	cloud	m1	off
+cloud-rain		composition	cloud	m1	`cloud` with `rain`
+cloud-rain-wind		composition	cloud	m1	`cloud` with `rain-wind`
+cloud-snow		composition	cloud	m1	`cloud` with `snow`
+cloud-sun		composition	cloud	m1	`cloud` with `sun`
+cloud-sun-rain		composition	cloud	m1	`cloud` with `sun-rain`
+cloud-sync		composition	cloud	m1	`cloud` with `sync`
+cloud-upload		composition	cloud	m1	`cloud` with `upload`
+cloudy		member	cloudy	m3	
+clover		same	four-leaf-clover	m2	
+club		same	club-suit	m2	
+code		member	angle-brackets	m3	
+code-xml		composition	angle-brackets	m3	`code` with `xml`
+coffee		same	coffee	m1	
+cog		variant	gear	m1	plain cog
+coins		variant	coin	m1	a stack
+columns-2		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `columns`
+columns-2-plus-left		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `columns`
+columns-2-plus-right		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `columns`
+columns-3		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `columns`
+columns-3-cog		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `columns`
+columns-4		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `columns`
+combine		member	combine	m3	
+command		member	command	m3	
+compass		same	compass	m2	
+component		member	component	m3	
+computer		same	desktop	m1	
+concierge-bell		same	bellhop-bell	m2	
+cone		member	cone	m3	
+construction		same	construction	m2	
+contact		member	contact	m3	
+contact-round		variant	contact	m3	round
+container		member	container	m3	
+contrast		member	contrast	m3	
+cookie		same	cookie	m2	
+cooking-pot		same	pot-of-food	m2	
+copy		member	copy	m3	
+copy-check		variant	copy	m3	check
+copy-minus		variant	copy	m3	minus
+copy-plus		variant	copy	m3	plus
+copy-slash		variant	copy	m3	slash
+copy-x		variant	copy	m3	x
+copyleft		member	copyleft	m3	
+corner-down-left		variant	turn-arrow	m2	down-left
+corner-down-right		variant	turn-arrow	m2	down-right
+corner-left-down		variant	turn-arrow	m2	left-down
+corner-left-up		variant	turn-arrow	m2	left-up
+corner-right-down		variant	turn-arrow	m2	right-down
+corner-right-up		variant	turn-arrow	m2	right-up
+corner-up-left		variant	turn-arrow	m2	up-left
+corner-up-right		variant	turn-arrow	m2	up-right
+cpu		same	chip	m1	
+cpu-ai		composition	chip	m1	`cpu` with `ai`
+creative-commons		member	creative-commons	m3	
+credit-card		same	card	m1	
+credit-card-check		variant	card	m1	check
+credit-card-minus		variant	card	m1	minus
+credit-card-plus		variant	card	m1	plus
+credit-card-reader		composition	card	m1	`credit-card` with `reader`
+credit-card-x		variant	card	m1	x
+croissant		same	croissant	m2	
+crop		member	crop	m3	
+cross		same	cross	m1	
+crosshair		member	crosshair	m3	
+crown		same	crown	m2	
+cuboid		member	cuboid	m3	
+cup-soda		same	cup-with-straw	m2	
+cupcake		same	cupcake	m2	
+currency		same	currency	m3	
+cylinder		member	cylinder	m3	
+dam		member	dam	m3	
+database		same	database	m1	
+database-arrow-down		composition	database	m1	`database` with `arrow-down`
+database-arrow-up		composition	database	m1	`database` with `arrow-up`
+database-backup		composition	database	m1	`database` with `backup`
+database-check		variant	database	m1	check
+database-cog		composition	database	m1	`database` with `cog`
+database-minus		variant	database	m1	minus
+database-plus		variant	database	m1	plus
+database-search		composition	database	m1	`database` with `search`
+database-x		variant	database	m1	x
+database-zap		composition	database	m1	`database` with `zap`
+decimals-arrow-left		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `decimals-arrow-left`
+decimals-arrow-right		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `decimals-arrow-right`
+delete		member	delete	m3	
+dessert		same	custard	m2	
+diagram-flow-horizontal		member	diagram-flow-horizontal	m3	
+diagram-flow-vertical		member	diagram-flow-vertical	m3	
+diagram-sankey		member	diagram-sankey	m3	
+diameter		member	diameter	m3	
+diamond		same	diamond	m2	
+diamond-minus		variant	minus	m2	in a diamond
+diamond-percent		variant	percent	m3	in a diamond
+diamond-plus		variant	plus	m1	in a diamond
+dice-1		variant	die	m3	1
+dice-2		variant	die	m3	2
+dice-3		variant	die	m3	3
+dice-4		variant	die	m3	4
+dice-5		variant	die	m3	5
+dice-6		variant	die	m3	6
+dices		variant	die	m3	a pair
+diff		member	diff	m3	
+disc		same	optical-disk	m2	
+disc-2		variant	optical-disk	m2	2
+disc-3		variant	optical-disk	m2	3
+disc-album		composition	optical-disk	m2	`disc` with `album`
+divide		same	divide	m2	
+dna		same	dna	m2	
+dna-off		variant	dna	m2	off
+dock		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `dock`
+dog		same	dog	m1	
+doghouse		member	doghouse	m3	
+dollar-sign		same	dollar	m2	
+dome		member	dome	m3	
+donut		same	doughnut	m2	
+door-closed		same	door	m2	
+door-closed-cog		composition	door	m2	`door-closed` with `cog`
+door-closed-locked		composition	door	m2	`door-closed` with `locked`
+door-closed-package		composition	door	m2	`door-closed` with `package`
+door-open		variant	door	m2	pose: open
+door-stairwell		member	door-stairwell	m3	
+dot		member	dot	m3	
+download		member	download	m3	
+drafting-compass		member	drafting-compass	m3	
+drama		same	performing-arts	m2	
+drill		member	drill	m3	
+drone		member	drone	m3	
+droplet		same	droplet	m2	
+droplet-off		variant	droplet	m2	off
+droplets		same	sweat-droplets	m2	
+drum		same	drum	m2	
+drumstick		same	poultry-leg	m2	
+dumbbell		member	dumbbell	m3	
+ear		same	ear	m2	
+ear-off		variant	ear	m2	off
+earbuds		same	earbuds	m1	
+earbuds-off		variant	earbuds	m1	off
+earth		same	globe	m1	
+earth-lock		composition	globe	m1	`earth` with `lock`
+eclipse		member	eclipse	m3	
+egg		same	egg	m2	
+egg-fried		composition	egg	m2	`egg` with `fried`
+egg-off		variant	egg	m2	off
+eighth-note		same	music-note	m1	
+eighth-notes		variant	music-note	m1	a beamed pair
+eject		same	eject	m2	
+elevator		same	elevator	m2	
+ellipse		member	ellipse	m3	
+ellipsis		member	ellipsis	m3	
+ellipsis-vertical		variant	ellipsis	m3	vertical
+emirati-dirham		variant	currency	m3	sign: emirati-dirham
+engine		member	engine	m3	
+equal		same	equals	m2	
+equal-approximately		composition	equals	m2	`equal` with `approximately`
+equal-approximately-not		composition	equals	m2	`equal` with `approximately-not`
+equal-not		composition	equals	m2	`equal` with `not`
+eraser		same	eraser	m2	
+ethernet-port		member	ethernet-port	m3	
+euro		variant	currency	m3	sign: euro
+ev-charger		member	ev-charger	m3	
+exclamation-mark		same	exclamation	m2	
+expand		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `expand`
+external-link		member	external-link	m3	
+eye		same	eye	m1	
+eye-closed		variant	eye	m1	closed
+eye-dashed		variant	eye	m1	dashed
+eye-off		variant	eye	m1	off
+face-angry		variant	face	m1	expression: angry
+face-expressionless		variant	face	m1	expression: expressionless
+face-grinning		variant	face	m1	expression: grinning
+face-neutral		variant	face	m1	expression: neutral
+face-slightly-frowning		variant	face	m1	expression: slightly frowning
+face-slightly-smiling		variant	face	m1	expression: slightly smiling
+face-slightly-smiling-plus		variant	face	m1	expression: slightly smiling; plus
+factory		same	factory	m2	
+fan		member	fan	m3	
+fast-forward		same	fast-forward	m2	
+faucet		member	faucet	m3	
+feather		same	feather	m2	
+fence		member	fence	m3	
+ferris-wheel		same	ferris-wheel	m2	
+file		same	document	m1	
+file-archive		composition	document	m1	`file` with `archive`
+file-axis-3d		composition	document	m1	`file` with `axis-3d`
+file-badge		composition	document	m1	`file` with `badge`
+file-box		composition	document	m1	`file` with `box`
+file-braces		composition	document	m1	`file` with `braces`
+file-braces-corner		composition	document	m1	`file` with `braces-corner`
+file-chart-column		composition	document	m1	`file` with `chart-column`
+file-chart-column-increasing		composition	document	m1	`file` with `chart-column-increasing`
+file-chart-line		composition	document	m1	`file` with `chart-line`
+file-chart-pie		composition	document	m1	`file` with `chart-pie`
+file-check		variant	document	m1	check
+file-check-corner		composition	document	m1	`file` with `check-corner`
+file-clock		composition	document	m1	`file` with `clock`
+file-code		composition	document	m1	`file` with `code`
+file-code-corner		composition	document	m1	`file` with `code-corner`
+file-cog		composition	document	m1	`file` with `cog`
+file-database		composition	document	m1	`file` with `database`
+file-diff		composition	document	m1	`file` with `diff`
+file-digit		composition	document	m1	`file` with `digit`
+file-down		variant	document	m1	down
+file-exclamation-point		composition	document	m1	`file` with `exclamation-point`
+file-headphone		composition	document	m1	`file` with `headphone`
+file-heart		composition	document	m1	`file` with `heart`
+file-image		composition	document	m1	`file` with `image`
+file-input		composition	document	m1	`file` with `input`
+file-key		composition	document	m1	`file` with `key`
+file-lock		composition	document	m1	`file` with `lock`
+file-minus		variant	document	m1	minus
+file-minus-corner		composition	document	m1	`file` with `minus-corner`
+file-music		composition	document	m1	`file` with `music`
+file-output		composition	document	m1	`file` with `output`
+file-pen		composition	document	m1	`file` with `pen`
+file-pen-line		composition	document	m1	`file` with `pen-line`
+file-play		composition	document	m1	`file` with `play`
+file-plus		variant	document	m1	plus
+file-plus-corner		composition	document	m1	`file` with `plus-corner`
+file-question-mark		variant	document	m1	question-mark
+file-scan		composition	document	m1	`file` with `scan`
+file-search		composition	document	m1	`file` with `search`
+file-search-corner		composition	document	m1	`file` with `search-corner`
+file-signal		composition	document	m1	`file` with `signal`
+file-sliders		composition	document	m1	`file` with `sliders`
+file-spreadsheet		composition	document	m1	`file` with `spreadsheet`
+file-stack		composition	document	m1	`file` with `stack`
+file-symlink		composition	document	m1	`file` with `symlink`
+file-terminal		composition	document	m1	`file` with `terminal`
+file-text		composition	document	m1	`file` with `text`
+file-text-sparkles		composition	document	m1	`file` with `text-sparkles`
+file-type		composition	document	m1	`file` with `type`
+file-type-corner		composition	document	m1	`file` with `type-corner`
+file-up		variant	document	m1	up
+file-user		composition	document	m1	`file` with `user`
+file-video-camera		composition	document	m1	`file` with `video-camera`
+file-volume		composition	document	m1	`file` with `volume`
+file-x		variant	document	m1	x
+file-x-corner		composition	document	m1	`file` with `x-corner`
+files		same	file-stack	m1	
+film		same	film-frames	m2	
+fingerprint-pattern		same	fingerprint	m2	
+fire-extinguisher		same	fire-extinguisher	m2	
+fish		same	fish	m2	
+fish-off		variant	fish	m2	off
+fish-symbol		composition	fish	m2	`fish` with `symbol`
+fishing-hook		member	fishing-hook	m3	
+fishing-rod		same	fishing-pole	m2	
+flag		same	flag	m1	
+flag-off		variant	flag	m1	off
+flag-triangle-left		composition	flag	m1	`flag` with `triangle-left`
+flag-triangle-right		composition	flag	m1	`flag` with `triangle-right`
+flame		same	flame	m1	
+flame-kindling		composition	flame	m1	`flame` with `kindling`
+flashlight		same	flashlight	m2	
+flashlight-off		variant	flashlight	m2	off
+flask-conical		same	alembic	m2	
+flask-conical-off		variant	alembic	m2	off
+flask-round		variant	alembic	m2	round flask
+flower		same	flower	m1	
+flower-2		variant	flower	m1	2
+focus		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `focus`
+folder		same	folder	m1	
+folder-archive		composition	folder	m1	`folder` with `archive`
+folder-bookmark		composition	folder	m1	`folder` with `bookmark`
+folder-check		variant	folder	m1	check
+folder-clock		composition	folder	m1	`folder` with `clock`
+folder-closed		variant	folder	m1	closed
+folder-code		composition	folder	m1	`folder` with `code`
+folder-cog		composition	folder	m1	`folder` with `cog`
+folder-dot		variant	folder	m1	dot
+folder-down		variant	folder	m1	down
+folder-git		composition	folder	m1	`folder` with `git`
+folder-git-2		composition	folder	m1	`folder` with `git-2`
+folder-heart		composition	folder	m1	`folder` with `heart`
+folder-input		composition	folder	m1	`folder` with `input`
+folder-kanban		composition	folder	m1	`folder` with `kanban`
+folder-key		composition	folder	m1	`folder` with `key`
+folder-lock		composition	folder	m1	`folder` with `lock`
+folder-minus		variant	folder	m1	minus
+folder-network		composition	folder	m1	`folder` with `network`
+folder-open		variant	folder	m1	open
+folder-open-dot		variant	folder	m1	open-dot
+folder-output		composition	folder	m1	`folder` with `output`
+folder-pen		composition	folder	m1	`folder` with `pen`
+folder-plus		variant	folder	m1	plus
+folder-plus-corner		composition	folder	m1	`folder` with `plus-corner`
+folder-root		composition	folder	m1	`folder` with `root`
+folder-search		composition	folder	m1	`folder` with `search`
+folder-search-2		composition	folder	m1	`folder` with `search-2`
+folder-symlink		composition	folder	m1	`folder` with `symlink`
+folder-sync		composition	folder	m1	`folder` with `sync`
+folder-tree		composition	folder	m1	`folder` with `tree`
+folder-up		variant	folder	m1	up
+folder-user		composition	folder	m1	`folder` with `user`
+folder-users		composition	folder	m1	`folder` with `users`
+folder-x		variant	folder	m1	x
+folders		variant	folder	m1	several
+footprints		same	footprints	m2	
+forklift		member	forklift	m3	
+form		member	form	m3	
+forward		member	forward	m3	
+frame		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `frame`
+fuel		same	fuel-pump	m2	
+fullscreen		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `fullscreen`
+funnel		member	funnel	m3	
+funnel-plus		variant	funnel	m3	plus
+funnel-x		variant	funnel	m3	x
+galaxy		member	galaxy	m3	
+gallery-horizontal		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `gallery-horizontal`
+gallery-horizontal-end		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `gallery-horizontal`
+gallery-thumbnails		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `gallery-thumbnails`
+gallery-vertical		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `gallery-vertical`
+gallery-vertical-end		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `gallery-vertical`
+gamepad		same	controller	m1	
+gamepad-2		variant	controller	m1	2
+gamepad-directional		composition	controller	m1	`gamepad` with `directional`
+gap-horizontal		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `gap-horizontal`
+gap-vertical		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `gap-vertical`
+gauge		member	gauge	m3	
+gavel		member	gavel	m3	
+gem		same	gem	m2	
+georgian-lari		variant	currency	m3	sign: georgian-lari
+germ		same	microbe	m2	
+germ-off		variant	microbe	m2	off
+ghost		same	ghost	m2	
+gift		same	wrapped-gift	m2	
+git-branch		same	branch	m1	
+git-branch-minus		variant	branch	m1	minus
+git-branch-plus		variant	branch	m1	plus
+git-commit-horizontal		member	git-commit-horizontal	m3	
+git-commit-vertical		member	git-commit-vertical	m3	
+git-compare		member	git-compare	m3	
+git-compare-arrows		composition	git-compare	m3	`git-compare` with `arrows`
+git-fork		member	git-fork	m3	
+git-graph		member	git-graph	m3	
+git-merge		member	git-merge	m3	
+git-merge-conflict		composition	git-merge	m3	`git-merge` with `conflict`
+git-pull-request		member	git-pull-request	m3	
+git-pull-request-arrow		composition	git-pull-request	m3	`git-pull-request` with `arrow`
+git-pull-request-closed		variant	git-pull-request	m3	closed
+git-pull-request-create		composition	git-pull-request	m3	`git-pull-request` with `create`
+git-pull-request-create-arrow		composition	git-pull-request	m3	`git-pull-request` with `create-arrow`
+git-pull-request-draft		composition	git-pull-request	m3	`git-pull-request` with `draft`
+glass-water		member	glass-water	m3	
+glasses		same	glasses	m2	
+globe		same	globe	m1	
+globe-ban		composition	globe	m1	`globe` with `ban`
+globe-check		variant	globe	m1	check
+globe-clock		composition	globe	m1	`globe` with `clock`
+globe-code		composition	globe	m1	`globe` with `code`
+globe-lock		composition	globe	m1	`globe` with `lock`
+globe-off		variant	globe	m1	off
+globe-plus		variant	globe	m1	plus
+globe-x		variant	globe	m1	x
+goal		member	goal	m3	
+gpu		member	gpu	m3	
+graduation-cap		same	graduation-cap	m2	
+grape		same	grapes	m2	
+graph-hub		member	graph-hub	m3	
+graph-path		member	graph-path	m3	
+graph-ring		member	graph-ring	m3	
+graph-star		member	graph-star	m3	
+grid-2x2		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `grid`
+grid-2x2-check		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `grid`
+grid-2x2-plus		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `grid`
+grid-2x2-x		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `grid`
+grid-3x2		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `grid`
+grid-3x3		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `grid`
+grid-3x3-off		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `grid`
+grip		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `grip`
+grip-horizontal		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `grip`
+grip-vertical		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `grip`
+groceries		member	groceries	m3	
+group		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `group`
+guitar		same	guitar	m2	
+guitar-electric		composition	guitar	m2	`guitar` with `electric`
+half-note		variant	music-note	m1	half note
+ham		same	meat-on-bone	m2	
+hamburger		same	hamburger	m2	
+hammer		same	hammer	m1	
+hand		same	raised-hand	m2	
+hand-coins		composition	raised-hand	m2	`hand` with `coins`
+hand-fist		composition	raised-hand	m2	`hand` with `fist`
+hand-grab		composition	raised-hand	m2	`hand` with `grab`
+hand-heart		composition	raised-hand	m2	`hand` with `heart`
+hand-helping		composition	raised-hand	m2	`hand` with `helping`
+hand-metal		composition	raised-hand	m2	`hand` with `metal`
+hand-platter		composition	raised-hand	m2	`hand` with `platter`
+hand-truck		composition	raised-hand	m2	`hand` with `truck`
+handbag		same	handbag	m2	
+handle-bottom-right		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `handle-bottom-right`
+handshake		same	handshake	m2	
+hard-drive		member	hard-drive	m3	
+hard-drive-download		composition	hard-drive	m3	`hard-drive` with `download`
+hard-drive-upload		composition	hard-drive	m3	`hard-drive` with `upload`
+hard-hat		same	rescue-workers-helmet	m2	
+hash		member	number-sign	m3	
+hat-glasses		member	hat-glasses	m3	
+haze		member	haze	m3	
+hd		member	hd	m3	
+hdmi-port		member	hdmi-port	m3	
+heading-1		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `heading`
+heading-2		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `heading`
+heading-3		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `heading`
+heading-4		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `heading`
+heading-5		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `heading`
+heading-6		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `heading`
+headphone-off		variant	headphones	m1	off
+headphones		same	headphones	m1	
+headset		member	headset	m3	
+heart		same	heart	m1	
+heart-crack		composition	heart	m1	`heart` with `crack`
+heart-handshake		composition	heart	m1	`heart` with `handshake`
+heart-minus		variant	heart	m1	minus
+heart-off		variant	heart	m1	off
+heart-plus		variant	heart	m1	plus
+heart-pulse		composition	heart	m1	`heart` with `pulse`
+heart-x		variant	heart	m1	x
+heater		member	heater	m3	
+helicopter		same	helicopter	m2	
+hexagon		member	hexagon	m3	
+highlighter		member	highlighter	m3	
+hiking-stick		member	hiking-stick	m3	
+hockey-stick		member	hockey-stick	m3	
+hole		same	hole	m2	
+hop		member	hop	m3	
+hop-off		variant	hop	m3	off
+hospital		same	hospital	m2	
+hot-air-balloon		member	hot-air-balloon	m3	
+hotel		same	hotel	m2	
+hourglass		same	hourglass	m1	
+hourglass-cog		composition	hourglass	m1	`hourglass` with `cog`
+house		same	house	m1	
+house-arrow-left		composition	house	m1	`house` with `arrow-left`
+house-arrow-right		composition	house	m1	`house` with `arrow-right`
+house-cog		composition	house	m1	`house` with `cog`
+house-heart		composition	house	m1	`house` with `heart`
+house-plug		composition	house	m1	`house` with `plug`
+house-plus		variant	house	m1	plus
+house-wifi		composition	house	m1	`house` with `wifi`
+houses		variant	house	m1	several
+ice-cream-bowl		member	ice-cream-bowl	m3	
+ice-cream-cone		member	ice-cream-cone	m3	
+id-card		same	identification-card	m2	
+id-card-lanyard		composition	identification-card	m2	`id-card` with `lanyard`
+image		same	photo	m1	
+image-down		variant	photo	m1	down
+image-minus		variant	photo	m1	minus
+image-off		variant	photo	m1	off
+image-play		composition	photo	m1	`image` with `play`
+image-plus		variant	photo	m1	plus
+image-sparkles		composition	photo	m1	`image` with `sparkles`
+image-up		variant	photo	m1	up
+image-upscale		composition	photo	m1	`image` with `upscale`
+images		variant	photo	m1	several
+import		member	import	m3	
+inbox		same	inbox-tray	m2	
+indian-rupee		variant	currency	m3	sign: indian-rupee
+infinity		same	infinity	m2	
+info		member	info	m3	
+inspection-panel		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `inspection-panel`
+italic		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `italic`
+iteration-ccw		variant	iteration	m3	ccw
+iteration-cw		variant	iteration	m3	cw
+iv-bag		member	iv-bag	m3	
+jacket		member	jacket	m3	
+japanese-yen		variant	currency	m3	sign: japanese-yen
+joystick		same	joystick	m2	
+kanban		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `kanban`
+kayak		same	canoe	m2	
+kazakh-tenge		variant	currency	m3	sign: kazakh-tenge
+key		same	key	m1	
+key-round		variant	key	m1	round
+key-square		variant	key	m1	square
+keyboard		same	keyboard	m1	
+keyboard-music		composition	keyboard	m1	`keyboard` with `music`
+keyboard-off		variant	keyboard	m1	off
+lambda		member	lambda	m3	
+lamp		member	lamp	m3	
+lamp-ceiling		composition	lamp	m3	`lamp` with `ceiling`
+lamp-desk		composition	lamp	m3	`lamp` with `desk`
+lamp-floor		composition	lamp	m3	`lamp` with `floor`
+lamp-wall-down		composition	lamp	m3	`lamp` with `wall-down`
+lamp-wall-up		composition	lamp	m3	`lamp` with `wall-up`
+land-plot		member	land-plot	m3	
+landmark		same	classical-building	m2	
+languages		member	languages	m3	
+laptop		same	laptop	m1	
+laptop-minimal		composition	laptop	m1	`laptop` with `minimal`
+laptop-minimal-check		composition	laptop	m1	`laptop` with `minimal-check`
+laser		member	laser	m3	
+lasso		member	lasso	m3	
+lasso-select		composition	lasso	m3	`lasso` with `select`
+layer-arrow-down		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `layer-arrow-down`
+layer-arrow-up		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `layer-arrow-up`
+layers		member	layers	m3	
+layers-2		variant	layers	m3	2
+layers-arrow-down		composition	layers	m3	`layers` with `arrow-down`
+layers-arrow-up		composition	layers	m3	`layers` with `arrow-up`
+layers-minus		variant	layers	m3	minus
+layers-plus		variant	layers	m3	plus
+layout-arrow-down		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `layout`
+layout-arrow-right		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `layout`
+layout-dashboard		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `layout`
+layout-freeform		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `layout`
+layout-grid		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `layout`
+layout-grid-circles		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `layout`
+layout-grid-plus		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `layout`
+layout-list		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `layout`
+layout-panel-left		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `layout`
+layout-panel-top		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `layout`
+layout-template		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `layout`
+leaf		same	leaf	m1	
+leafy-green		same	leafy-green	m2	
+lectern		member	lectern	m3	
+lens		member	lens	m3	
+lens-concave		composition	lens	m3	`lens` with `concave`
+lens-convex		composition	lens	m3	`lens` with `convex`
+letter-a		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `letter`
+letter-b		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `letter`
+letter-c		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `letter`
+letter-d		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `letter`
+letter-e		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `letter`
+letter-f		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `letter`
+letter-g		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `letter`
+letter-h		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `letter`
+letter-i		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `letter`
+letter-j		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `letter`
+letter-k		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `letter`
+letter-l		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `letter`
+letter-m		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `letter`
+letter-n		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `letter`
+letter-o		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `letter`
+letter-p		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `letter`
+letter-q		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `letter`
+letter-r		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `letter`
+letter-s		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `letter`
+letter-spacing		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `letter`
+letter-t		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `letter`
+letter-u		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `letter`
+letter-v		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `letter`
+letter-w		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `letter`
+letter-x		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `letter`
+letter-y		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `letter`
+letter-z		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `letter`
+letters		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `letters`
+library		member	library	m3	
+library-big		variant	library	m3	big
+life-buoy		same	ring-buoy	m2	
+ligature		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `ligature`
+lightbulb		same	bulb	m1	
+lightbulb-off		variant	bulb	m1	off
+lighthouse		same	lighthouse	m2	
+line-dot-bottom-vertical		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `line-dot-bottom-vertical`
+line-dot-left-horizontal		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `line-dot-left-horizontal`
+line-dot-right-horizontal		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `line-dot-right-horizontal`
+line-dot-top-vertical		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `line-dot-top-vertical`
+line-height		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `line-height`
+line-squiggle		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `line-squiggle`
+line-style		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `line-style`
+link		same	link	m1	
+link-2		variant	link	m1	2
+link-2-off		variant	link	m1	2-off
+list		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `list`
+list-check		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `list`
+list-checks		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `list`
+list-chevrons-down-up		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `list`
+list-chevrons-up-down		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `list`
+list-clock		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `list`
+list-collapse		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `list`
+list-end		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `list`
+list-filter		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `list`
+list-filter-plus		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `list`
+list-indent-decrease		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `list`
+list-indent-increase		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `list`
+list-minus		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `list`
+list-music		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `list`
+list-ordered		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `list`
+list-plus		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `list`
+list-restart		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `list`
+list-sort-ascending		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `list`
+list-sort-descending		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `list`
+list-start		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `list`
+list-todo		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `list`
+list-tree		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `list`
+list-video		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `list`
+list-x		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `list`
+list-x-corner		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `list`
+loader		member	loader	m3	
+loader-circle		variant	loader	m3	circle
+loader-pinwheel		composition	loader	m3	`loader` with `pinwheel`
+locate		member	locate	m3	
+locate-fixed		composition	locate	m3	`locate` with `fixed`
+locate-off		variant	locate	m3	off
+lock		same	lock	m1	
+lock-keyhole		composition	lock	m1	`lock` with `keyhole`
+lock-keyhole-open		composition	lock	m1	`lock` with `keyhole-open`
+lock-open		variant	lock	m1	open
+log-in		member	log-in	m3	
+log-out		member	log-out	m3	
+logs		member	logs	m3	
+lollipop		same	lollipop	m2	
+luggage		same	luggage	m2	
+magnet		same	magnet	m2	
+mail		same	envelope	m1	
+mail-badge		composition	envelope	m1	`mail` with `badge`
+mail-check		variant	envelope	m1	check
+mail-clock		composition	envelope	m1	`mail` with `clock`
+mail-dot		variant	envelope	m1	dot
+mail-exclamation-point		composition	envelope	m1	`mail` with `exclamation-point`
+mail-minus		variant	envelope	m1	minus
+mail-open		variant	envelope	m1	open
+mail-pen		composition	envelope	m1	`mail` with `pen`
+mail-plus		variant	envelope	m1	plus
+mail-question-mark		variant	envelope	m1	question-mark
+mail-search		composition	envelope	m1	`mail` with `search`
+mail-send		composition	envelope	m1	`mail` with `send`
+mail-x		variant	envelope	m1	x
+mailbox		same	mailbox	m2	
+mails		variant	envelope	m1	several
+mango		same	mango	m2	
+map		same	world-map	m2	
+map-minus		variant	world-map	m2	minus
+map-pin		variant	pin	m1	Lucide map-pin family
+map-pin-check		variant	pin	m1	check
+map-pin-check-inside		variant	pin	m1	check-inside
+map-pin-house		variant	pin	m1	house
+map-pin-minus		variant	pin	m1	minus
+map-pin-minus-inside		variant	pin	m1	minus-inside
+map-pin-off		variant	pin	m1	off
+map-pin-pen		variant	pin	m1	pen
+map-pin-plus		variant	pin	m1	plus
+map-pin-plus-inside		variant	pin	m1	plus-inside
+map-pin-search		variant	pin	m1	search
+map-pin-x		variant	pin	m1	x
+map-pin-x-inside		variant	pin	m1	x-inside
+map-pinned		variant	pin	m1	ned
+map-plus		variant	world-map	m2	plus
+margin		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `margin`
+margin-bottom		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `margin`
+margin-horizontal		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `margin`
+margin-left		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `margin`
+margin-right		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `margin`
+margin-top		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `margin`
+margin-vertical		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `margin`
+mars		same	male-sign	m2	
+mars-stroke		composition	male-sign	m2	`mars` with `stroke`
+martini		same	cocktail-glass	m2	
+maximize		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `maximize`
+maximize-2		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `maximize`
+medal		same	sports-medal	m2	
+megaphone		same	megaphone	m1	
+megaphone-off		variant	megaphone	m1	off
+memory-stick		same	memory-stick	m1	
+menu		member	menu-lines	m3	
+merge		member	merge	m3	
+message-circle		variant	chat	m1	circle
+message-circle-check		variant	chat	m1	circle; check
+message-circle-code		composition	chat	m1	circle; `message-circle` with `code`
+message-circle-dashed		variant	chat	m1	circle; dashed
+message-circle-dashed-check		variant	chat	m1	circle; dashed-check
+message-circle-exclamation-point		composition	chat	m1	circle; `message-circle` with `exclamation-point`
+message-circle-heart		composition	chat	m1	circle; `message-circle` with `heart`
+message-circle-more		composition	chat	m1	circle; `message-circle` with `more`
+message-circle-off		variant	chat	m1	circle; off
+message-circle-plus		variant	chat	m1	circle; plus
+message-circle-question-mark		variant	chat	m1	circle; question-mark
+message-circle-reply		composition	chat	m1	circle; `message-circle` with `reply`
+message-circle-text		composition	chat	m1	circle; `message-circle` with `text`
+message-circle-x		variant	chat	m1	circle; x
+message-square		variant	chat	m1	square
+message-square-check		variant	chat	m1	square; check
+message-square-code		composition	chat	m1	square; `message-square` with `code`
+message-square-dashed		variant	chat	m1	square; dashed
+message-square-diff		composition	chat	m1	square; `message-square` with `diff`
+message-square-dot		variant	chat	m1	square; dot
+message-square-exclamation-point		composition	chat	m1	square; `message-square` with `exclamation-point`
+message-square-heart		composition	chat	m1	square; `message-square` with `heart`
+message-square-lock		composition	chat	m1	square; `message-square` with `lock`
+message-square-more		composition	chat	m1	square; `message-square` with `more`
+message-square-off		variant	chat	m1	square; off
+message-square-plus		variant	chat	m1	square; plus
+message-square-quote		composition	chat	m1	square; `message-square` with `quote`
+message-square-reply		composition	chat	m1	square; `message-square` with `reply`
+message-square-share		composition	chat	m1	square; `message-square` with `share`
+message-square-text		composition	chat	m1	square; `message-square` with `text`
+message-square-x		variant	chat	m1	square; x
+messages-circle		variant	chat	m1	circle
+messages-square		variant	chat	m1	square
+metronome		member	metronome	m3	
+mic		same	microphone	m1	
+mic-audio-lines		composition	microphone	m1	`mic` with `audio-lines`
+mic-off		variant	microphone	m1	off
+mic-signal		composition	microphone	m1	`mic` with `signal`
+mic-vocal		composition	microphone	m1	`mic` with `vocal`
+microchip		variant	chip	m1	small
+microscope		same	microscope	m2	
+microwave		member	microwave	m3	
+midi-port		member	midi-port	m3	
+milestone		member	milestone	m3	
+milk		same	glass-of-milk	m2	
+milk-off		variant	glass-of-milk	m2	off
+minimize		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `minimize`
+minimize-2		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `minimize`
+minus		same	minus	m2	
+mirror-rectangular		member	mirror-rectangular	m3	
+mirror-round		member	mirror-round	m3	
+monitor		same	display	m1	
+monitor-activity		composition	display	m1	`monitor` with `activity`
+monitor-check		variant	display	m1	check
+monitor-cloud		composition	display	m1	`monitor` with `cloud`
+monitor-cog		composition	display	m1	`monitor` with `cog`
+monitor-dot		variant	display	m1	dot
+monitor-down		variant	display	m1	down
+monitor-off		variant	display	m1	off
+monitor-pause		composition	display	m1	`monitor` with `pause`
+monitor-pc		composition	display	m1	`monitor` with `pc`
+monitor-play		composition	display	m1	`monitor` with `play`
+monitor-smartphone		composition	display	m1	`monitor` with `smartphone`
+monitor-speaker		composition	display	m1	`monitor` with `speaker`
+monitor-stop		composition	display	m1	`monitor` with `stop`
+monitor-up		variant	display	m1	up
+monitor-x		variant	display	m1	x
+moon		same	moon	m1	
+moon-star		composition	moon	m1	`moon` with `star`
+mop		member	mop	m3	
+mop-sparkles		composition	mop	m3	`mop` with `sparkles`
+moped		same	motor-scooter	m2	
+mosque		same	mosque	m2	
+motorbike		same	motorcycle	m2	
+mound-shovel		member	mound-shovel	m3	
+mountain		same	mountain	m2	
+mountain-snow		composition	mountain	m2	`mountain` with `snow`
+mouse		same	mouse	m1	
+mouse-left		variant	mouse	m1	left
+mouse-off		variant	mouse	m1	off
+mouse-pointer		composition	mouse	m1	`mouse` with `pointer`
+mouse-pointer-2		composition	mouse	m1	`mouse` with `pointer-2`
+mouse-pointer-2-off		composition	mouse	m1	`mouse` with `pointer-2-off`
+mouse-pointer-ban		composition	mouse	m1	`mouse` with `pointer-ban`
+mouse-pointer-click		composition	mouse	m1	`mouse` with `pointer-click`
+mouse-right		variant	mouse	m1	right
+mouth		same	mouth	m2	
+mouth-off		variant	mouth	m2	off
+move		member	move	m3	
+move-3d		composition	move	m3	`move` with `3d`
+move-diagonal		variant	move	m3	diagonal
+move-diagonal-2		variant	move	m3	diagonal-2
+move-down		variant	move	m3	down
+move-down-left		variant	move	m3	down-left
+move-down-right		variant	move	m3	down-right
+move-horizontal		variant	move	m3	horizontal
+move-left		variant	move	m3	left
+move-right		variant	move	m3	right
+move-up		variant	move	m3	up
+move-up-left		variant	move	m3	up-left
+move-up-right		variant	move	m3	up-right
+move-vertical		variant	move	m3	vertical
+navigation		member	navigation	m3	
+navigation-2		variant	navigation	m3	2
+navigation-2-off		variant	navigation	m3	2-off
+navigation-off		variant	navigation	m3	off
+nepali-rupee		variant	currency	m3	sign: nepali-rupee
+network		member	network	m3	
+newspaper		same	newspaper	m2	
+nfc		member	nfc	m3	
+nigerian-naira		variant	currency	m3	sign: nigerian-naira
+non-binary		member	non-binary	m3	
+notebook		same	notebook	m1	
+notebook-dot		variant	notebook	m1	dot
+notebook-pen		composition	notebook	m1	`notebook` with `pen`
+notebook-tabs		composition	notebook	m1	`notebook` with `tabs`
+notebook-text		composition	notebook	m1	`notebook` with `text`
+notepad-text		member	notepad-text	m3	
+notepad-text-dashed		variant	notepad-text	m3	dashed
+numbers		member	numbers	m3	
+nut		member	nut	m3	
+nut-off		variant	nut	m3	off
+octagon		member	octagon	m3	
+octagon-exclamation-point		variant	exclamation-point	m3	in a octagon
+octagon-minus		variant	minus	m2	in a octagon
+octagon-pause		variant	pause	m2	in a octagon
+octagon-x		variant	cross	m1	in a octagon
+omega		member	omega	m3	
+opacity		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `opacity`
+option		member	option	m3	
+orbit		member	orbit	m3	
+origami		member	origami	m3	
+package		same	crate	m1	
+package-2		variant	crate	m1	2
+package-arrow-bend-up-left		composition	crate	m1	`package` with `arrow-bend-up-left`
+package-check		variant	crate	m1	check
+package-minus		variant	crate	m1	minus
+package-open		variant	crate	m1	open
+package-pen		composition	crate	m1	`package` with `pen`
+package-plus		variant	crate	m1	plus
+package-question-mark		variant	crate	m1	question-mark
+package-search		composition	crate	m1	`package` with `search`
+package-x		variant	crate	m1	x
+paint-bucket		member	paint-bucket	m3	
+paint-gun		member	paint-gun	m3	
+paint-roller		member	paint-roller	m3	
+paintbrush		same	paintbrush	m2	
+paintbrush-vertical		variant	paintbrush	m2	vertical
+palette		same	artist-palette	m2	
+panda		same	panda	m2	
+panel-bottom		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `panel`
+panel-bottom-close		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `panel`
+panel-bottom-dashed		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `panel`
+panel-bottom-open		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `panel`
+panel-left		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `panel`
+panel-left-close		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `panel`
+panel-left-dashed		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `panel`
+panel-left-open		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `panel`
+panel-left-right-dashed		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `panel`
+panel-right		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `panel`
+panel-right-close		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `panel`
+panel-right-dashed		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `panel`
+panel-right-open		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `panel`
+panel-top		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `panel`
+panel-top-bottom-dashed		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `panel`
+panel-top-close		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `panel`
+panel-top-dashed		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `panel`
+panel-top-open		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `panel`
+panels-left-bottom		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `panels-left-bottom`
+panels-right-bottom		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `panels-right-bottom`
+panels-top-left		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `panels-top-left`
+paper-bag		member	paper-bag	m3	
+paperclip		same	paperclip	m2	
+parasol		same	beach-umbrella	m2	
+parentheses		member	parentheses	m3	
+park		member	park	m3	
+parking-meter		member	parking-meter	m3	
+party-popper		same	party-popper	m2	
+pause		same	pause	m2	
+paw-print		same	paw-prints	m2	
+pc-case		member	pc-case	m3	
+pen		same	pen	m2	
+pen-line		variant	pen	m2	line
+pen-off		variant	pen	m2	off
+pen-tool		composition	pen	m2	`pen` with `tool`
+pencil		same	pencil	m2	
+pencil-line		variant	pencil	m2	line
+pencil-off		variant	pencil	m2	off
+pencil-ruler		composition	pencil	m2	`pencil` with `ruler`
+pencil-sparkles		composition	pencil	m2	`pencil` with `sparkles`
+pentagon		member	pentagon	m3	
+percent		member	percent	m3	
+perfume-bottle		member	perfume-bottle	m3	
+person-standing		variant	adult	m1	pose: standing
+phi		member	phi	m3	
+philippine-peso		variant	currency	m3	sign: philippine-peso
+phone		same	handset	m1	
+phone-call		composition	handset	m1	`phone` with `call`
+phone-forwarded		composition	handset	m1	`phone` with `forwarded`
+phone-incoming		composition	handset	m1	`phone` with `incoming`
+phone-log		composition	handset	m1	`phone` with `log`
+phone-missed		composition	handset	m1	`phone` with `missed`
+phone-off		variant	handset	m1	off
+phone-outgoing		composition	handset	m1	`phone` with `outgoing`
+pi		member	pi	m3	
+piano		same	musical-keyboard	m2	
+pickaxe		same	pick	m2	
+picture-in-picture		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `picture-in-picture`
+picture-in-picture-2		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `picture-in-picture`
+piggy-bank		member	piggy-bank	m3	
+pilcrow		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `pilcrow`
+pilcrow-left		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `pilcrow`
+pilcrow-right		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `pilcrow`
+pill		same	pill	m2	
+pill-bottle		composition	pill	m2	`pill` with `bottle`
+pin		same	pushpin	m2	
+pin-off		variant	pushpin	m2	off
+pipette		member	pipette	m3	
+pizza		same	pizza	m2	
+plane		same	airplane	m2	
+plane-landing		composition	airplane	m2	`plane` with `landing`
+plane-off		variant	airplane	m2	off
+plane-takeoff		composition	airplane	m2	`plane` with `takeoff`
+plant-pot		same	potted-plant	m1	
+play		same	play	m1	
+play-off		variant	play	m1	off
+playing-card		member	playing-card	m3	
+playing-cards		variant	playing-card	m3	a fan
+playing-cards-fan		variant	playing-card	m3	a fan; `playing-cards` with `fan`
+plug		same	plug	m1	
+plug-2		variant	plug	m1	2
+plug-zap		composition	plug	m1	`plug` with `zap`
+plus		same	plus	m1	
+pocket-knife		member	pocket-knife	m3	
+podium		member	podium	m3	
+pointer		same	cursor	m1	
+pointer-off		variant	cursor	m1	off
+popcorn		same	popcorn	m2	
+popsicle		member	popsicle	m3	
+pound-sterling		variant	currency	m3	sign: pound-sterling
+power		member	power	m3	
+power-off		variant	power	m3	off
+presentation		member	presentation	m3	
+printer		same	printer	m1	
+printer-3d		composition	printer	m1	`printer` with `3d`
+printer-check		variant	printer	m1	check
+printer-x		variant	printer	m1	x
+projector		same	film-projector	m2	
+proportions		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `proportions`
+puzzle		same	puzzle	m1	
+pyramid		member	pyramid	m3	
+qr-code		member	qr-code	m3	
+question-mark		same	question	m1	
+quote		member	quote	m3	
+rabbit		same	rabbit	m1	
+radar		member	radar	m3	
+radiation		same	radioactive	m2	
+radical		member	radical	m3	
+radio		same	radio	m2	
+radio-off		variant	radio	m2	off
+radio-receiver		composition	radio	m2	`radio` with `receiver`
+radio-tower		composition	radio	m2	`radio` with `tower`
+radius		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `radius`
+rainbow		same	rainbow	m2	
+rat		same	rat	m2	
+ratio		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `ratio`
+receipt		same	receipt	m2	
+receipt-cent		composition	receipt	m2	`receipt` with `cent`
+receipt-euro		composition	receipt	m2	`receipt` with `euro`
+receipt-indian-rupee		composition	receipt	m2	`receipt` with `indian-rupee`
+receipt-japanese-yen		composition	receipt	m2	`receipt` with `japanese-yen`
+receipt-pound-sterling		composition	receipt	m2	`receipt` with `pound-sterling`
+receipt-russian-ruble		composition	receipt	m2	`receipt` with `russian-ruble`
+receipt-swiss-franc		composition	receipt	m2	`receipt` with `swiss-franc`
+receipt-text		composition	receipt	m2	`receipt` with `text`
+receipt-turkish-lira		composition	receipt	m2	`receipt` with `turkish-lira`
+rectangle-circle		variant	circle	m2	in a rectangle
+rectangle-ellipsis		variant	ellipsis	m3	in a rectangle
+rectangle-goggles		variant	goggles	m1	in a rectangle
+rectangle-horizontal		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `rectangle`
+rectangle-horizontal-play		variant	play	m1	horizontal; in a rectangle
+rectangle-horizontal-plus		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `rectangle`
+rectangle-vertical		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `rectangle`
+recycle		same	recycling-symbol	m2	
+redo		member	redo	m3	
+redo-2		variant	redo	m3	2
+redo-dot		variant	redo	m3	dot
+refresh-ccw		variant	refresh	m2	counterclockwise
+refresh-ccw-dot		variant	refresh	m2	counterclockwise; dot
+refresh-cw		same	refresh	m2	
+refresh-cw-off		variant	refresh	m2	off
+refrigerator		member	refrigerator	m3	
+regex		member	regex	m3	
+remove-formatting		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `remove-formatting`
+repeat		same	repeat	m2	
+repeat-1		composition	repeat	m2	`repeat` with `1`
+repeat-2		variant	repeat	m2	2
+repeat-off		variant	repeat	m2	off
+replace		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `replace`
+replace-all		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `replace`
+reply		member	reply	m3	
+reply-all		composition	reply	m3	`reply` with `all`
+rewind		variant	fast-forward	m2	pointing left
+ribbon		same	ribbon	m2	
+road		same	motorway	m2	
+robot-arm		member	robot-arm	m3	
+robot-vacuum		member	robot-vacuum	m3	
+rocket		same	rocket	m1	
+rocking-chair		member	rocking-chair	m3	
+roller-coaster		same	roller-coaster	m2	
+rose		same	rose	m1	
+rotate-3d		variant	rotate	m3	3d
+rotate-ccw		variant	rotate	m3	ccw
+rotate-ccw-clock		composition	rotate	m3	ccw; `rotate-ccw` with `clock`
+rotate-ccw-key		composition	rotate	m3	ccw; `rotate-ccw` with `key`
+rotate-ccw-square		variant	rotate	m3	ccw; square
+rotate-cw		variant	rotate	m3	cw
+rotate-cw-clock		composition	rotate	m3	cw; `rotate-cw` with `clock`
+rotate-cw-fading-clock		composition	rotate	m3	cw; `rotate-cw` with `fading-clock`
+rotate-cw-square		variant	rotate	m3	cw; square
+route		member	route	m3	
+route-arrow-right		composition	route	m3	`route` with `arrow-right`
+route-off		variant	route	m3	off
+router		same	router	m1	
+rows-2		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `rows`
+rows-2-plus-bottom		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `rows`
+rows-2-plus-top		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `rows`
+rows-3		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `rows`
+rows-4		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `rows`
+rss		member	rss	m3	
+rugby-ball		same	rugby-football	m2	
+ruler		same	straight-ruler	m2	
+ruler-dimension-line		composition	straight-ruler	m2	`ruler` with `dimension-line`
+russian-ruble		variant	currency	m3	sign: russian-ruble
+sailboat		same	sailboat	m2	
+salad		same	green-salad	m2	
+sandwich		same	sandwich	m2	
+satellite		same	satellite	m2	
+satellite-dish		composition	satellite	m2	`satellite` with `dish`
+saudi-riyal		variant	currency	m3	sign: saudi-riyal
+save		same	floppy-disk	m2	
+save-all		composition	floppy-disk	m2	`save` with `all`
+save-check		variant	floppy-disk	m2	check
+save-off		variant	floppy-disk	m2	off
+save-pen		composition	floppy-disk	m2	`save` with `pen`
+save-plus		variant	floppy-disk	m2	plus
+scale		same	balance-scale	m2	
+scale-3d		composition	balance-scale	m2	`scale` with `3d`
+scaling		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `scaling`
+scan		member	scan	m3	
+scan-barcode		composition	scan	m3	`scan` with `barcode`
+scan-box		composition	scan	m3	`scan` with `box`
+scan-eye		composition	scan	m3	`scan` with `eye`
+scan-face		composition	scan	m3	`scan` with `face`
+scan-heart		composition	scan	m3	`scan` with `heart`
+scan-line		variant	scan	m3	line
+scan-qr-code		composition	scan	m3	`scan` with `qr-code`
+scan-search		composition	scan	m3	`scan` with `search`
+scan-square		variant	scan	m3	square
+scan-text		composition	scan	m3	`scan` with `text`
+school		same	school	m2	
+scissors		same	scissors	m2	
+scissors-line-dashed		variant	scissors	m2	line-dashed
+scooter		same	kick-scooter	m2	
+scratch-blocks		member	scratch-blocks	m3	
+screen-share		member	screen-share	m3	
+screen-share-off		variant	screen-share	m3	off
+screw		member	screw	m3	
+screwdriver		same	screwdriver	m2	
+scroll		same	scroll	m2	
+scroll-text		composition	scroll	m2	`scroll` with `text`
+search		same	magnifier	m1	
+search-check		variant	magnifier	m1	check
+search-code		composition	magnifier	m1	`search` with `code`
+search-exclamation-point		composition	magnifier	m1	`search` with `exclamation-point`
+search-slash		variant	magnifier	m1	slash
+search-x		variant	magnifier	m1	x
+section		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `section`
+send		same	paper-plane	m1	
+send-horizontal		variant	paper-plane	m1	horizontal
+send-to-back		composition	paper-plane	m1	`send` with `to-back`
+separator-horizontal		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `separator`
+separator-vertical		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `separator`
+server		same	server	m1	
+server-cog		composition	server	m1	`server` with `cog`
+server-crash		composition	server	m1	`server` with `crash`
+server-nas		composition	server	m1	`server` with `nas`
+server-off		variant	server	m1	off
+server-plus		variant	server	m1	plus
+settings		same	gear	m1	
+settings-2		variant	gear	m1	2
+shapes		member	shapes	m3	
+share		member	share	m3	
+share-2		variant	share	m3	2
+sheet		member	sheet	m3	
+shell		same	spiral-shell	m2	
+shelving-unit		member	shelving-unit	m3	
+shield		same	shield	m1	
+shield-ban		composition	shield	m1	`shield` with `ban`
+shield-check		variant	shield	m1	check
+shield-cog		composition	shield	m1	`shield` with `cog`
+shield-cog-corner		composition	shield	m1	`shield` with `cog-corner`
+shield-ellipsis		composition	shield	m1	`shield` with `ellipsis`
+shield-exclamation-point		composition	shield	m1	`shield` with `exclamation-point`
+shield-half		variant	shield	m1	half
+shield-house		composition	shield	m1	`shield` with `house`
+shield-keyhole		composition	shield	m1	`shield` with `keyhole`
+shield-lock		composition	shield	m1	`shield` with `lock`
+shield-minus		variant	shield	m1	minus
+shield-off		variant	shield	m1	off
+shield-plus		variant	shield	m1	plus
+shield-question-mark		variant	shield	m1	question-mark
+shield-user		composition	shield	m1	`shield` with `user`
+shield-x		variant	shield	m1	x
+ship		same	ship	m2	
+ship-cargo		composition	ship	m2	`ship` with `cargo`
+ship-wheel		composition	ship	m2	`ship` with `wheel`
+shirt		same	t-shirt	m2	
+shopping-bag		same	shopping-bags	m2	
+shopping-basket		member	shopping-basket	m3	
+shopping-cart		same	cart	m1	
+shopping-cart-minus		variant	cart	m1	minus
+shopping-cart-plus		variant	cart	m1	plus
+shovel		same	shovel	m2	
+shower-head		member	shower-head	m3	
+shredder		member	shredder	m3	
+shrimp		same	shrimp	m2	
+shrimp-off		variant	shrimp	m2	off
+shrink		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `shrink`
+shrub		same	bush	m1	
+shuffle		same	shuffle	m2	
+sigma		member	sigma	m3	
+signal		same	antenna-bars	m2	
+signal-high		variant	antenna-bars	m2	high
+signal-low		variant	antenna-bars	m2	low
+signal-medium		variant	antenna-bars	m2	medium
+signal-zero		composition	antenna-bars	m2	`signal` with `zero`
+signature		member	signature	m3	
+signpost		member	signpost	m3	
+signpost-big		variant	signpost	m3	big
+siren		same	police-car-light	m2	
+siren-off		variant	police-car-light	m2	off
+sixteenth-notes		variant	music-note	m1	sixteenths
+skip-back		variant	next-track	m2	pointing left
+skip-forward		same	next-track	m2	
+skull		same	skull	m2	
+slash		member	slash	m3	
+slice		member	slice	m3	
+sliders-horizontal		member	sliders-horizontal	m3	
+sliders-vertical		member	sliders-vertical	m3	
+smartphone		same	phone	m1	
+smartphone-charging		composition	phone	m1	`smartphone` with `charging`
+smartphone-nfc		composition	phone	m1	`smartphone` with `nfc`
+smartphone-user-round		composition	phone	m1	`smartphone` with `user-round`
+snail		same	snail	m2	
+snowflake		same	snowflake	m2	
+soap-dispenser-droplet		member	soap-dispenser-droplet	m3	
+sofa		member	couch	m3	
+solar-panel		member	solar-panel	m3	
+soup		member	soup	m3	
+space		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `space`
+spade		same	spade-suit	m2	
+sparkle		variant	sparkle	m1	one spark; one spark; one spark; one spark
+sparkles		same	sparkle	m1	
+speaker		same	speaker	m1	
+speech		member	speech	m3	
+spell-check		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `spell-check`
+spell-check-2		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `spell-check`
+spline		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `spline`
+spline-pointer		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `spline`
+split		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `split`
+spool		same	spool	m2	
+sport-shoe		same	running-shoe	m2	
+spotlight		member	spotlight	m3	
+spray-can		member	spray-can	m3	
+sprout		same	sprout	m1	
+square		same	square	m2	
+square-activity		variant	activity	m3	in a square
+square-arrow-down		variant	arrow	m1	down; in a square
+square-arrow-down-enter		variant	arrow	m1	down-enter; in a square
+square-arrow-down-exit		variant	arrow	m1	down-exit; in a square
+square-arrow-down-left		variant	arrow	m1	down; left; in a square
+square-arrow-down-left-enter		variant	arrow	m1	down-left-enter; in a square
+square-arrow-down-left-exit		variant	arrow	m1	down-left-exit; in a square
+square-arrow-down-right		variant	arrow	m1	down; right; in a square
+square-arrow-down-right-enter		variant	arrow	m1	down-right-enter; in a square
+square-arrow-down-right-exit		variant	arrow	m1	down-right-exit; in a square
+square-arrow-left		variant	arrow	m1	left; in a square
+square-arrow-left-enter		variant	arrow	m1	left-enter; in a square
+square-arrow-left-exit		variant	arrow	m1	left-exit; in a square
+square-arrow-right		variant	arrow	m1	right; in a square
+square-arrow-right-enter		variant	arrow	m1	right-enter; in a square
+square-arrow-right-exit		variant	arrow	m1	right-exit; in a square
+square-arrow-up		variant	arrow	m1	up; in a square
+square-arrow-up-enter		variant	arrow	m1	up-enter; in a square
+square-arrow-up-exit		variant	arrow	m1	up-exit; in a square
+square-arrow-up-left		variant	arrow	m1	up; left; in a square
+square-arrow-up-left-enter		variant	arrow	m1	up-left-enter; in a square
+square-arrow-up-left-exit		variant	arrow	m1	up-left-exit; in a square
+square-arrow-up-right		variant	arrow	m1	up; right; in a square
+square-arrow-up-right-enter		variant	arrow	m1	up-right-enter; in a square
+square-arrow-up-right-exit		variant	arrow	m1	up-right-exit; in a square
+square-asterisk		variant	asterisk	m3	in a square
+square-axis-dashed-horizontal		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `axis`
+square-axis-dashed-vertical		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `axis`
+square-axis-horizontal		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `axis`
+square-axis-vertical		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `axis`
+square-bookmark		variant	bookmark	m2	in a square
+square-bottom-dashed-scissors		variant	scissors	m2	dashed; bottom; in a square
+square-chart-gantt		variant	chart-gantt	m3	in a square
+square-check		variant	check	m1	in a square
+square-check-big		variant	check	m1	in a square, big
+square-chevron-down		variant	chevron	m3	down; in a square
+square-chevron-left		variant	chevron	m3	left; in a square
+square-chevron-right		variant	chevron	m3	right; in a square
+square-chevron-up		variant	chevron	m3	up; in a square
+square-chevrons-down		variant	chevron	m3	down; in a square
+square-chevrons-left		variant	chevron	m3	left; in a square
+square-chevrons-right		variant	chevron	m3	right; in a square
+square-chevrons-up		variant	chevron	m3	up; in a square
+square-code		variant	angle-brackets	m3	in a square
+square-dashed		variant	square	m2	dashed
+square-dashed-bottom		variant	square	m2	dashed-bottom
+square-dashed-bottom-code		variant	angle-brackets	m3	bottom; dashed; in a square
+square-dashed-kanban		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `kanban`
+square-dashed-mouse-pointer		variant	mouse	m1	`mouse` with `pointer`; dashed; in a square
+square-dashed-plus		variant	square	m2	dashed-plus
+square-dashed-search		variant	magnifier	m1	dashed; in a square
+square-dashed-text		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `text`
+square-dashed-top-solid		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `solid`
+square-dashed-x		variant	square	m2	dashed-x
+square-dashed-x-corner		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `corner`
+square-dimensions		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `dimensions`
+square-divide		variant	divide	m2	in a square
+square-dot		variant	dot	m3	in a square
+square-equal		variant	equals	m2	in a square
+square-exclamation-point		variant	exclamation-point	m3	in a square
+square-function		variant	function	m3	in a square
+square-kanban		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `kanban`
+square-kanban-plus		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `kanban`
+square-letter-a		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `letter`
+square-letter-b		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `letter`
+square-letter-c		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `letter`
+square-letter-d		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `letter`
+square-letter-e		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `letter`
+square-letter-f		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `letter`
+square-letter-g		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `letter`
+square-letter-h		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `letter`
+square-letter-i		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `letter`
+square-letter-j		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `letter`
+square-letter-k		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `letter`
+square-letter-l		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `letter`
+square-letter-m		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `letter`
+square-letter-n		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `letter`
+square-letter-o		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `letter`
+square-letter-p		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `letter`
+square-letter-p-off		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `letter`
+square-letter-q		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `letter`
+square-letter-r		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `letter`
+square-letter-s		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `letter`
+square-letter-t		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `letter`
+square-letter-u		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `letter`
+square-letter-v		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `letter`
+square-letter-w		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `letter`
+square-letter-x		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `letter`
+square-letter-y		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `letter`
+square-letter-z		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `letter`
+square-library		variant	library	m3	in a square
+square-menu		variant	menu-lines	m3	in a square
+square-minus		variant	minus	m2	in a square
+square-mouse-pointer		variant	mouse	m1	`mouse` with `pointer`; in a square
+square-off		variant	square	m2	off
+square-padding		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `padding`
+square-padding-bottom		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `padding`
+square-padding-horizontal		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `padding`
+square-padding-left		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `padding`
+square-padding-right		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `padding`
+square-padding-top		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `padding`
+square-padding-vertical		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `padding`
+square-pause		variant	pause	m2	in a square
+square-pen		variant	pen	m2	in a square
+square-percent		variant	percent	m3	in a square
+square-pi		variant	pi	m3	in a square
+square-pilcrow		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `pilcrow`
+square-play		variant	play	m1	in a square
+square-plus		variant	plus	m1	in a square
+square-plus-corner		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `corner`
+square-power		variant	power	m3	in a square
+square-radical		variant	radical	m3	in a square
+square-round-corner		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `corner`
+square-scissors		variant	scissors	m2	in a square
+square-sigma		variant	sigma	m3	in a square
+square-slash		variant	slash	m3	in a square
+square-sparkles		variant	sparkle	m1	in a square
+square-split-horizontal		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `split`
+square-split-vertical		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `split`
+square-square		variant	square	m2	in a square
+square-stack		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `stack`
+square-star		variant	star	m1	in a square
+square-stop		variant	stop	m2	in a square
+square-terminal		variant	terminal	m1	in a square
+square-text		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `text`
+square-text-align-bottom-center		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `text-block`
+square-text-align-bottom-left		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `text-block`
+square-text-align-bottom-right		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `text-block`
+square-text-align-middle-center		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `text-block`
+square-text-align-middle-left		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `text-block`
+square-text-align-middle-right		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `text-block`
+square-text-align-top-center		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `text-block`
+square-text-align-top-left		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `text-block`
+square-text-align-top-right		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `text-block`
+square-user		variant	bust	m1	in a square
+square-user-round		variant	bust	m1	round; in a square
+square-x		variant	cross	m1	in a square
+squares-exclude		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `squares-exclude`
+squares-intersect		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `squares-intersect`
+squares-subtract		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `squares-subtract`
+squares-unite		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `squares-unite`
+squircle		member	squircle	m3	
+squircle-dashed		variant	squircle	m3	dashed
+squirrel		same	chipmunk	m2	
+stairs-arrow-down-left		member	stairs-arrow-down-left	m3	
+stairs-arrow-up-right		member	stairs-arrow-up-right	m3	
+stamp		member	stamp	m3	
+star		same	star	m1	
+star-check		variant	star	m1	check
+star-half		variant	star	m1	half
+star-minus		variant	star	m1	minus
+star-off		variant	star	m1	off
+star-plus		variant	star	m1	plus
+star-x		variant	star	m1	x
+steering-wheel		member	steering-wheel	m3	
+step-back		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `step`
+step-forward		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `step`
+stethoscope		same	stethoscope	m2	
+sticker		member	sticker	m3	
+sticky-note		member	sticky-note	m3	
+sticky-note-check		variant	sticky-note	m3	check
+sticky-note-minus		variant	sticky-note	m3	minus
+sticky-note-off		variant	sticky-note	m3	off
+sticky-note-plus		variant	sticky-note	m3	plus
+sticky-note-x		variant	sticky-note	m3	x
+sticky-notes		variant	sticky-note	m3	several
+stone		same	rock	m2	
+store		same	convenience-store	m2	
+stretch-horizontal		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `stretch-horizontal`
+stretch-vertical		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `stretch-vertical`
+strikethrough		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `strikethrough`
+stroke-line-cap-butt		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `stroke`
+stroke-line-cap-round		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `stroke`
+stroke-line-cap-square		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `stroke`
+stroke-line-join-bevel		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `stroke`
+stroke-line-join-miter		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `stroke`
+stroke-line-join-round		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `stroke`
+stroke-width		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `stroke`
+subscript		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `subscript`
+summary		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `summary`
+sun		same	sun	m1	
+sun-dim		composition	sun	m1	`sun` with `dim`
+sun-medium		variant	sun	m1	medium
+sun-moon		composition	sun	m1	`sun` with `moon`
+sun-snow		composition	sun	m1	`sun` with `snow`
+sunrise		same	sunrise	m2	
+sunset		same	sunset	m2	
+superscript		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `superscript`
+swatch-book		member	swatch-book	m3	
+swiss-franc		variant	currency	m3	sign: swiss-franc
+switch-camera		member	switch-camera	m3	
+sword		member	sword	m3	
+swords		same	crossed-swords	m2	
+syringe		same	syringe	m2	
+table		same	table	m1	
+table-2		variant	table	m1	2
+table-cells-merge		composition	table	m1	`table` with `cells-merge`
+table-cells-split		composition	table	m1	`table` with `cells-split`
+table-columns-split		composition	table	m1	`table` with `columns-split`
+table-of-contents		composition	table	m1	`table` with `of-contents`
+table-properties		composition	table	m1	`table` with `properties`
+table-rows-split		composition	table	m1	`table` with `rows-split`
+tablet		same	tablet	m1	
+tablet-smartphone		composition	tablet	m1	`tablet` with `smartphone`
+tablets		same	pill	m2	
+tag		same	tag	m2	
+tag-plus		variant	tag	m2	plus
+tag-x		variant	tag	m2	x
+tags		variant	tag	m2	several
+tally-1		variant	tally	m3	one
+tally-2		variant	tally	m3	two
+tally-3		variant	tally	m3	three
+tally-4		variant	tally	m3	four
+tally-5		variant	tally	m3	five
+tangent		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `tangent`
+target		same	target	m1	
+telescope		same	telescope	m2	
+tent		same	tent	m2	
+tent-tree		composition	tent	m2	`tent` with `tree`
+terminal		same	terminal	m1	
+test-tube		same	test-tube	m2	
+test-tube-diagonal		variant	test-tube	m2	diagonal
+test-tubes		variant	test-tube	m2	several
+text-align-center		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `text-block`
+text-align-end		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `text-block`
+text-align-justify		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `text-block`
+text-align-justify-center		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `text-block`
+text-align-justify-end		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `text-block`
+text-align-justify-start		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `text-block`
+text-align-start		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `text-block`
+text-cursor		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `text-block`
+text-cursor-input		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `text-block`
+text-initial		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `text-block`
+text-pen		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `text-block`
+text-quote		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `text-block`
+text-search		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `text-block`
+text-wrap		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `text-block`
+theater		member	theater	m3	
+thermometer		same	thermometer	m2	
+thermometer-snowflake		composition	thermometer	m2	`thermometer` with `snowflake`
+thermometer-sun		composition	thermometer	m2	`thermometer` with `sun`
+thumbs-down		variant	thumbs-up	m1	up; up; up; up; up; down
+thumbs-up		variant	thumbs-up	m1	up; up; up; up; up; up
+tic-tac-toe		member	tic-tac-toe	m3	
+ticket		same	ticket	m2	
+ticket-check		variant	ticket	m2	check
+ticket-minus		variant	ticket	m2	minus
+ticket-percent		composition	ticket	m2	`ticket` with `percent`
+ticket-plus		variant	ticket	m2	plus
+ticket-slash		variant	ticket	m2	slash
+ticket-x		variant	ticket	m2	x
+tickets		variant	ticket	m2	several
+tickets-plane		variant	ticket	m2	several; `tickets` with `plane`
+timeline		member	timeline	m3	
+timer		same	timer	m2	
+timer-off		variant	timer	m2	off
+timer-reset		composition	timer	m2	`timer` with `reset`
+toggle-left		same	switch	m1	
+toggle-right		variant	switch	m1	pose: on
+toilet		same	toilet	m2	
+tombstone		same	headstone	m2	
+tool-case		member	tool-case	m3	
+toolbox		same	toolbox	m2	
+toothbrush		same	toothbrush	m2	
+toothbrush-sparkles		composition	toothbrush	m2	`toothbrush` with `sparkles`
+tornado		same	tornado	m2	
+torus		member	torus	m3	
+touchpad		member	touchpad	m3	
+touchpad-off		variant	touchpad	m3	off
+towel-rack		member	towel-rack	m3	
+tower-control		member	tower-control	m3	
+toy-brick		member	toy-brick	m3	
+tractor		same	tractor	m2	
+traffic-cone		member	traffic-cone	m3	
+trailer		member	trailer	m3	
+train-front		same	train	m2	
+train-front-tunnel		composition	train	m2	`train-front` with `tunnel`
+train-high-speed		member	train-high-speed	m3	
+train-track		same	railway-track	m2	
+tram-front		same	tram	m2	
+transgender		same	transgender-symbol	m2	
+trash		same	trash	m1	
+trash-leaf		composition	trash	m1	`trash` with `leaf`
+trash-off		variant	trash	m1	off
+tree-deciduous		same	tree	m1	
+tree-palm		same	palm	m1	
+tree-pine		same	pine	m1	
+trees		variant	tree	m1	several
+trending-down		variant	trend	m3	down
+trending-up		variant	trend	m3	up
+trending-up-down		variant	trend	m3	up; down
+triangle		same	triangle	m2	
+triangle-dashed		variant	triangle	m2	dashed
+triangle-exclamation-point		variant	exclamation-point	m3	in a triangle
+triangle-right		variant	triangle	m2	right
+trophy		same	trophy	m2	
+truck		same	delivery-truck	m2	
+truck-electric		composition	delivery-truck	m2	`truck` with `electric`
+tube-lotion		same	lotion-bottle	m2	
+turkish-lira		variant	currency	m3	sign: turkish-lira
+turntable		member	turntable	m3	
+turtle		same	turtle	m1	
+tv		same	television	m2	
+tv-minimal		composition	television	m2	`tv` with `minimal`
+tv-minimal-play		composition	television	m2	`tv` with `minimal-play`
+type		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `type`
+type-outline		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `type`
+umbrella		same	umbrella	m2	
+umbrella-off		variant	umbrella	m2	off
+underline		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `underline`
+undo		member	undo	m3	
+undo-2		variant	undo	m3	2
+undo-dot		variant	undo	m3	dot
+ungroup		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `ungroup`
+university		variant	classical-building	m2	with a flag
+unlink		variant	link	m1	pose: broken
+unlink-2		variant	link	m1	pose: broken; 2
+unplug		variant	plug	m1	pose: unplugged
+upload		member	upload	m3	
+usb		member	usb	m3	
+usb-c-port		composition	usb	m3	`usb` with `c-port`
+user		same	bust	m1	
+user-check		variant	bust	m1	check
+user-cog		composition	bust	m1	`user` with `cog`
+user-exclamation-point		composition	bust	m1	`user` with `exclamation-point`
+user-group		composition	bust	m1	`user` with `group`
+user-key		composition	bust	m1	`user` with `key`
+user-lock		composition	bust	m1	`user` with `lock`
+user-minus		variant	bust	m1	minus
+user-pen		composition	bust	m1	`user` with `pen`
+user-plus		variant	bust	m1	plus
+user-round		variant	bust	m1	round
+user-round-arrow-left		composition	bust	m1	`user` with `round-arrow-left`
+user-round-check		variant	bust	m1	round-check
+user-round-clock		composition	bust	m1	`user` with `round-clock`
+user-round-cog		composition	bust	m1	`user` with `round-cog`
+user-round-exclamation-point		composition	bust	m1	`user` with `round-exclamation-point`
+user-round-group		composition	bust	m1	`user` with `round-group`
+user-round-key		composition	bust	m1	`user` with `round-key`
+user-round-minus		variant	bust	m1	round-minus
+user-round-pen		composition	bust	m1	`user` with `round-pen`
+user-round-plus		variant	bust	m1	round-plus
+user-round-search		composition	bust	m1	`user` with `round-search`
+user-round-shield		composition	bust	m1	`user` with `round-shield`
+user-round-star		composition	bust	m1	`user` with `round-star`
+user-round-x		variant	bust	m1	round-x
+user-search		composition	bust	m1	`user` with `search`
+user-shield		composition	bust	m1	`user` with `shield`
+user-star		composition	bust	m1	`user` with `star`
+user-x		variant	bust	m1	x
+users		same	crowd	m1	
+users-collaboration		composition	crowd	m1	`users` with `collaboration`
+users-round		variant	crowd	m1	round
+users-round-collaboration		composition	crowd	m1	`users` with `round-collaboration`
+utensils		same	fork-and-knife	m2	
+utensils-crossed		composition	fork-and-knife	m2	`utensils` with `crossed`
+utility-pole		member	utility-pole	m3	
+van		same	minibus	m2	
+variable		member	variable	m3	
+vault		member	vault	m3	
+vector-polygon		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `vector-polygon`
+vector-square		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `vector-square`
+vegan		member	vegan	m3	
+venetian-mask		member	venetian-mask	m3	
+venus		same	female-sign	m2	
+venus-and-mars		composition	female-sign	m2	`venus` with `and-mars`
+vibrate		member	vibrate	m3	
+vibrate-off		variant	vibrate	m3	off
+video		same	video-camera	m2	
+video-off		variant	video-camera	m2	off
+videotape		same	videocassette	m2	
+view		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `view`
+virus		same	microbe	m2	
+virus-off		variant	microbe	m2	off
+voicemail		member	voicemail	m3	
+volleyball		same	volleyball	m2	
+volume		same	speaker	m1	
+volume-1		composition	speaker	m1	`volume` with `1`
+volume-2		variant	speaker	m1	2
+volume-off		variant	speaker	m1	off
+volume-x		variant	speaker	m1	x
+vote		member	vote	m3	
+wallet		member	wallet	m3	
+wallet-cards		composition	wallet	m3	`wallet` with `cards`
+wallet-minimal		composition	wallet	m3	`wallet` with `minimal`
+wallpaper		member	wallpaper	m3	
+wand		same	wand	m1	
+wand-sparkles		composition	wand	m1	`wand` with `sparkles`
+warehouse		member	warehouse	m3	
+warehouse-waves		composition	warehouse	m3	`warehouse` with `waves`
+washing-machine		member	washing-machine	m3	
+watch		same	watch	m1	
+waves-arrow-down		member	waves-arrow-down	m3	
+waves-arrow-up		member	waves-arrow-up	m3	
+waves-horizontal		member	waves-horizontal	m3	
+waves-ladder		member	waves-ladder	m3	
+waves-vertical		member	waves-vertical	m3	
+waypoints		member	waypoints	m3	
+webcam		same	webcam	m1	
+webcam-off		variant	webcam	m1	off
+webhook		member	webhook	m3	
+webhook-off		variant	webhook	m3	off
+weight		member	weight	m3	
+weight-tilde		composition	weight	m3	`weight` with `tilde`
+wheat		same	sheaf-of-rice	m2	
+wheat-off		variant	sheaf-of-rice	m2	off
+whistle		member	whistle	m3	
+whole-word		excluded			cut in 0.2 as interface vocabulary (layout, alignment, text formatting); was `whole-word`
+wifi		same	wireless	m2	
+wifi-cog		composition	wireless	m2	`wifi` with `cog`
+wifi-high		variant	wireless	m2	high
+wifi-lock		composition	wireless	m2	`wifi` with `lock`
+wifi-low		variant	wireless	m2	low
+wifi-off		variant	wireless	m2	off
+wifi-pen		composition	wireless	m2	`wifi` with `pen`
+wifi-sync		composition	wireless	m2	`wifi` with `sync`
+wifi-zero		composition	wireless	m2	`wifi` with `zero`
+wind		member	wind	m3	
+wind-arrow-down		composition	wind	m3	`wind` with `arrow-down`
+wind-arrow-up		composition	wind	m3	`wind` with `arrow-up`
+wine		same	wine-glass	m2	
+wine-off		variant	wine-glass	m2	off
+workflow		member	workflow	m3	
+worm		same	worm	m2	
+wrench		same	wrench	m1	
+wrench-off		variant	wrench	m1	off
+x		same	cross	m1	
+x-line-top		variant	cross	m1	line-top
+zap		same	bolt	m1	
+zap-off		variant	bolt	m1	off
+zodiac-aquarius		same	aquarius	m2	
+zodiac-aries		same	aries	m2	
+zodiac-cancer		same	cancer	m2	
+zodiac-capricorn		same	capricorn	m2	
+zodiac-gemini		same	gemini	m2	
+zodiac-leo		same	leo	m2	
+zodiac-libra		same	libra	m2	
+zodiac-ophiuchus		same	ophiuchus	m2	
+zodiac-pisces		same	pisces	m2	
+zodiac-sagittarius		same	sagittarius	m2	
+zodiac-scorpio		same	scorpio	m2	
+zodiac-taurus		same	taurus	m2	
+zodiac-virgo		same	virgo	m2	
+zoom-in		member	zoom-in	m3	
+zoom-out		member	zoom-out	m3	

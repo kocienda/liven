@@ -1,0 +1,391 @@
+apple.*	x		Apple restricts this symbol, or it names an Apple or Beats product
+beats.*	x		Apple restricts this symbol, or it names an Apple or Beats product
+ipod*	x		Apple restricts this symbol, or it names an Apple or Beats product
+vision.pro*	x		Apple restricts this symbol, or it names an Apple or Beats product
+visionpro*	x		Apple restricts this symbol, or it names an Apple or Beats product
+macpro*	x		Apple restricts this symbol, or it names an Apple or Beats product
+macmini*	x		Apple restricts this symbol, or it names an Apple or Beats product
+macstudio*	x		Apple restricts this symbol, or it names an Apple or Beats product
+airpod*	x		Apple restricts this symbol, or it names an Apple or Beats product
+livephoto*	x		Apple restricts this symbol, or it names an Apple or Beats product
+head.profile*	x		Apple restricts this symbol, or it names an Apple or Beats product
+appletv*	x		Apple restricts this symbol, or it names an Apple or Beats product
+applepencil*	x		Apple restricts this symbol, or it names an Apple or Beats product
+homepod*	x		Apple restricts this symbol, or it names an Apple or Beats product
+magsafe*	x		Apple restricts this symbol, or it names an Apple or Beats product
+airtag*	x		Apple restricts this symbol, or it names an Apple or Beats product
+iphone	=	phone
+ipad	=	tablet
+macbook	=	laptop
+applewatch	=	watch
+airpods	=	earbuds
+airpodspro	=	earbuds
+airpodsmax	=	headphones
+icloud	=	cloud
+message	=	chat
+homepod	=	speaker
+homepodmini	=	speaker
+earpods	=	earbuds
+beats-headphones	=	headphones
+beats-earphones	=	earbuds
+video	=	video-camera
+magnifyingglass	=	magnifier
+gearshape	=	gear
+lightbulb	=	bulb
+desktopcomputer	=	desktop
+laptopcomputer	=	laptop
+computermouse	=	mouse
+gamecontroller	=	controller
+puzzlepiece	=	puzzle
+creditcard	=	card
+shippingbox	=	crate
+archivebox	=	archive
+doc	=	document
+mail	=	envelope
+xmark	=	cross
+checkmark	=	check
+questionmark	=	question
+exclamationmark	=	exclamation
+mic	=	microphone
+note	=	sticky-note
+bubble	=	chat
+mappin	=	pin
+map	=	world-map
+location	=	navigation
+person	=	bust
+pawprint	=	paw-prints
+hare	=	rabbit
+tortoise	=	turtle
+tv	=	television
+film	=	film-frames
+movieclapper	=	clapperboard
+opticaldisc	=	optical-disk
+externaldrive	=	hard-drive
+server-rack	=	server
+cpu	=	chip
+simcard	=	card-sim
+wifi	=	wireless
+cellularbars	=	antenna-bars
+drop	=	droplet
+hurricane	=	cyclone
+bandage	=	adhesive-bandage
+eyeglasses	=	glasses
+shoe	=	running-shoe
+hat-cap	=	billed-cap
+hat-widebrim	=	womans-hat
+suitcase	=	luggage
+bag	=	shopping-bags
+gift	=	wrapped-gift
+paintpalette	=	artist-palette
+pianokeys	=	musical-keyboard
+guitars	=	guitar
+theatermasks	=	performing-arts
+dice	=	die
+suit-club	=	club-suit
+suit-diamond	=	diamond-suit
+suit-spade	=	spade-suit
+fork-knife	=	fork-and-knife
+cup-and-saucer	=	coffee
+pizza-slice	=	pizza
+tennisball	=	tennis
+football	=	american-football
+rugbyball	=	rugby-football
+cricket-ball	=	cricket-game
+hockey-puck	=	ice-hockey
+sofa	=	couch
+bed-double	=	bed
+washer	=	washing-machine
+fanblades	=	fan
+scooter	=	kick-scooter
+moped	=	motor-scooter
+cablecar	=	mountain-cableway
+lifepreserver	=	ring-buoy
+medal	=	sports-medal
+ruler	=	straight-ruler
+scalemass	=	weight
+eyedropper	=	pipette
+flask	=	alembic
+staroflife	=	medical-symbol
+peacesign	=	peace-symbol
+nosign	=	prohibited
+wrongwaysign	=	no-entry
+viewfinder	=	scan
+sparkles	=	sparkle
+waveform	=	audio-waveform
+forward	=	fast-forward
+number	=	number-sign
+at	=	at-sign
+equal	=	equals
+paragraphsign	=	pilcrow
+speedometer	=	gauge
+storefront	=	convenience-store
+mecca	=	kaaba
+tray	=	inbox-tray
+cabinet	=	file-cabinet
+lanyardcard	=	identification-card
+wallet-bifold	=	wallet
+tire	=	wheel
+hearingdevice-ear	=	ear-with-hearing-aid
+ivfluid-bag	=	iv-bag
+medical-thermometer	=	thermometer
+recordingtape	=	voicemail
+deskclock	=	mantel-clock
+watch-analog	=	watch
+cube	=	cuboid
+rhombus	=	diamond
+triangleshape	=	triangle
+squareshape	=	square
+dollarsign	=	dollar
+curlybraces	=	braces
+cursorarrow	=	cursor
+pointer-arrow	=	cursor
+macwindow	=	window
+uiwindow-split-2x1	=	window
+powerplug	=	plug
+powercord	=	plug
+web-camera	=	webcam
+robotic-vacuum	=	robot-vacuum
+paint-bucket-classic	=	paint-bucket
+compass-drawing	=	drafting-compass
+videoprojector	=	film-projector
+music-quarternote	=	music-note
+chart-bar	=	bar-chart
+chart-xyaxis-line	=	line-chart
+chart-line-uptrend-xyaxis	=	line-chart
+chart-dots-scatter	=	chart-scatter
+tablecells	=	table
+hand-thumbsup	=	thumbs-up
+hand-raised	=	raised-hand
+hands-clap	=	clapping-hands
+hand-point	=	pointing-hand
+lightswitch	=	light-switch
+checklist	=	list
+sidebar	=	panel
+menubar	=	menu
+smiley	=	face
+face-smiling	=	face
+internaldrive	v	hard-drive	internal
+memorychip	v	chip	memory
+music-mic	v	microphone	with a note
+music-microphone	v	microphone	with a note
+text-bubble	v	chat	lines of text
+quote-bubble	v	chat	quotation marks
+ellipses-bubble	v	chat	pose: typing
+captions-bubble	v	chat	captions
+snow	v	snowflake	falling snow
+tropicalstorm	v	cyclone	tropical storm
+pills	v	pill	several
+eyes	v	eye	a pair
+die-face	v	die	face shown
+suit-heart	v	heart	as a card suit
+cup-and-heat-waves	v	coffee	steaming
+mug	v	coffee	a mug
+loupe	v	magnifier	a loupe
+wand-and-sparkles	v	wand	with sparks
+wand-and-stars	v	wand	with stars
+wand-and-outline	v	wand	with a traced outline
+backward	v	fast-forward	pointing left
+poweroff	v	power	off
+poweron	v	power	on
+togglepower	v	power	toggle
+powersleep	v	power	sleep
+restart	v	power	restart
+tachometer	v	gauge	rev counter
+barometer	v	gauge	barometer
+hearingaid-ear	v	ear-with-hearing-aid	in the ear
+candybarphone	v	phone	candy bar
+flipphone	v	phone	flip
+smartphone	v	phone	generic
+righttriangle	v	triangle	right angle
+hand-thumbsdown	v	thumbs-up	turned down
+formfitting-gamecontroller	v	controller	form-fitting
+chart-line-downtrend-xyaxis	v	line-chart	falling
+chart-line-flattrend-xyaxis	v	line-chart	flat
+hazardsign	v	warning	hazard triangle
+earbud	v	earbuds	one bud
+personalhotspot	v	link	as a hotspot sign
+escape	v	key-glyph	key: escape
+control	v	key-glyph	key: control
+shift	v	key-glyph	key: shift
+capslock	v	key-glyph	key: capslock
+return	v	key-glyph	key: return
+fn	v	key-glyph	key: fn
+alt	v	key-glyph	key: alt
+clear	v	key-glyph	key: clear
+notequal	v	math-sign	sign: notequal
+lessthan	v	math-sign	sign: lessthan
+greaterthan	v	math-sign	sign: greaterthan
+lessthanorequalto	v	math-sign	sign: lessthanorequalto
+greaterthanorequalto	v	math-sign	sign: greaterthanorequalto
+sum	v	math-sign	sign: sum
+squareroot	v	math-sign	sign: squareroot
+plusminus	v	math-sign	sign: plusminus
+radicand-squareroot	v	math-sign	sign: radicand-squareroot
+swift	x		a brand's or product's own mark; not ours to redraw
+safari	x		a brand's or product's own mark; not ours to redraw
+finder	x		a brand's or product's own mark; not ours to redraw
+siri	x		a brand's or product's own mark; not ours to redraw
+homekit	x		a brand's or product's own mark; not ours to redraw
+bonjour	x		a brand's or product's own mark; not ours to redraw
+shazam-logo	x		a brand's or product's own mark; not ours to redraw
+matter-logo	x		a brand's or product's own mark; not ours to redraw
+playstation-logo	x		a brand's or product's own mark; not ours to redraw
+xbox-logo	x		a brand's or product's own mark; not ours to redraw
+logo-playstation	x		a brand's or product's own mark; not ours to redraw
+logo-xbox	x		a brand's or product's own mark; not ours to redraw
+applescript	x		a brand's or product's own mark; not ours to redraw
+arkit	x		a brand's or product's own mark; not ours to redraw
+appclip	x		a brand's or product's own mark; not ours to redraw
+shareplay	x		a brand's or product's own mark; not ours to redraw
+swiftdata	x		a brand's or product's own mark; not ours to redraw
+airport-express	x		a brand's or product's own mark; not ours to redraw
+airport-extreme	x		a brand's or product's own mark; not ours to redraw
+xserve	x		a brand's or product's own mark; not ours to redraw
+magicmouse	x		a brand's or product's own mark; not ours to redraw
+esim	x		a brand's or product's own mark; not ours to redraw
+tsa	x		a brand's or product's own mark; not ours to redraw
+arrow.clockwise*	=	refresh	
+arrow.counterclockwise*	=	refresh	counterclockwise
+arrow.triangle.2.circlepath*	=	refresh	two arrows
+arrow.trianglehead.2.clockwise*	=	refresh	two arrows
+arrow.trianglehead.2.counterclockwise*	=	refresh	two arrows, counterclockwise
+arrow.trianglehead.clockwise*	=	refresh	
+arrow.trianglehead.counterclockwise*	=	refresh	counterclockwise
+arrow.2.circlepath*	=	refresh	two arrows
+arrow.circlepath*	=	refresh	
+arrow.turn*	=	turn-arrow	
+arrow.uturn*	=	turn-arrow	u-turn
+arrow.triangle.turn*	=	turn-arrow	
+arrow.trianglehead.turn*	=	turn-arrow	
+arrow.triangle.branch*	=	branch	
+arrow.trianglehead.branch*	=	branch	
+arrow.branch*	=	branch	
+arrow.triangle.merge*	=	git-merge	
+arrow.trianglehead.merge*	=	git-merge	
+arrow.merge*	=	git-merge	
+arrow.triangle.pull*	=	git-pull-request	
+arrow.trianglehead.pull*	=	git-pull-request	
+arrowshape*	=	arrow	broad
+arrowtriangle*	=	triangle	as a pointer
+arrow*	=	arrow	
+chevron*	=	chevron	
+figure*	=	adult	activity
+textformat*	=	text-format	
+square.and.arrow.up*	=	share	
+square.and.arrow.down*	=	download	
+square.and.pencil*	=	compose	
+inset.filled*	=	layout	inset
+moonphase*	=	moon	phase
+poweroutlet.type*	=	power-outlet	type
+poweroutlet.strip*	=	power-outlet	strip
+ev.plug*	=	ev-plug	
+point.*	=	route	
+hand.point*	=	pointing-hand	
+door.*	=	door	
+lamp.*	=	lamp	
+light.*	=	light-fixture	
+window.*	=	window-pane	
+vent.*	=	air-vent	
+slider.*	=	sliders-horizontal	
+widget.*	=	widget	
+platter.*	=	layout	platter
+text.*	=	text-block	
+list.*	=	list	
+dot.*	=	dot	
+line.*	=	line	
+battery.*	=	battery	level
+brakesignal*	=	dashboard-light	
+headlight*	=	dashboard-light	
+parkinglight*	=	dashboard-light	
+taillight*	=	dashboard-light	
+windshield*	=	dashboard-light	
+engine.*	=	dashboard-light	
+fluid.*	=	dashboard-light	
+glowplug*	=	dashboard-light	
+tirepressure*	=	dashboard-light	
+transmission*	=	dashboard-light	
+traction.control*	=	dashboard-light	
+retarder*	=	dashboard-light	
+heat.element*	=	dashboard-light	
+autostartstop*	=	dashboard-light	
+warninglight*	=	dashboard-light	
+suspension*	=	dashboard-light	
+auto.*	=	dashboard-light	
+automatic.*	=	dashboard-light	
+hold.brakesignal*	=	dashboard-light	
+mirror.side*	=	dashboard-light	
+road.lane*	=	dashboard-light	
+abs*	=	dashboard-light	
+l1*	=	controller-button	
+l2*	=	controller-button	
+l3*	=	controller-button	
+l4*	=	controller-button	
+r1*	=	controller-button	
+r2*	=	controller-button	
+r3*	=	controller-button	
+r4*	=	controller-button	
+lb.*	=	controller-button	
+rb.*	=	controller-button	
+lt.*	=	controller-button	
+rt.*	=	controller-button	
+lm.*	=	controller-button	
+rm.*	=	controller-button	
+lsb.*	=	controller-button	
+rsb.*	=	controller-button	
+zl.*	=	controller-button	
+zr.*	=	controller-button	
+m1.*	=	controller-button	
+m2.*	=	controller-button	
+m3.*	=	controller-button	
+m4.*	=	controller-button	
+p1.*	=	controller-button	
+p2.*	=	controller-button	
+p3.*	=	controller-button	
+p4.*	=	controller-button	
+pl.*	=	controller-button	
+pr.*	=	controller-button	
+button.*	=	controller-button	
+dpad*	=	controller-button	d-pad
+australiandollarsign	v	currency	sign: australiandollarsign
+australsign	v	currency	sign: australsign
+bahtsign	v	currency	sign: bahtsign
+bitcoinsign	v	currency	sign: bitcoinsign
+brazilianrealsign	v	currency	sign: brazilianrealsign
+cedisign	v	currency	sign: cedisign
+centsign	v	currency	sign: centsign
+chineseyuanrenminbisign	v	currency	sign: chineseyuanrenminbisign
+coloncurrencysign	v	currency	sign: coloncurrencysign
+cruzeirosign	v	currency	sign: cruzeirosign
+danishkronesign	v	currency	sign: danishkronesign
+dongsign	v	currency	sign: dongsign
+eurosign	v	currency	sign: eurosign
+eurozonesign	v	currency	sign: eurozonesign
+florinsign	v	currency	sign: florinsign
+francsign	v	currency	sign: francsign
+guaranisign	v	currency	sign: guaranisign
+hryvniasign	v	currency	sign: hryvniasign
+indianrupeesign	v	currency	sign: indianrupeesign
+kipsign	v	currency	sign: kipsign
+larisign	v	currency	sign: larisign
+lirasign	v	currency	sign: lirasign
+malaysianringgitsign	v	currency	sign: malaysianringgitsign
+manatsign	v	currency	sign: manatsign
+millsign	v	currency	sign: millsign
+nairasign	v	currency	sign: nairasign
+norwegiankronesign	v	currency	sign: norwegiankronesign
+peruviansolessign	v	currency	sign: peruviansolessign
+pesetasign	v	currency	sign: pesetasign
+pesosign	v	currency	sign: pesosign
+polishzlotysign	v	currency	sign: polishzlotysign
+rublesign	v	currency	sign: rublesign
+rupeesign	v	currency	sign: rupeesign
+shekelsign	v	currency	sign: shekelsign
+sheqelsign	v	currency	sign: sheqelsign
+singaporedollarsign	v	currency	sign: singaporedollarsign
+sterlingsign	v	currency	sign: sterlingsign
+swedishkronasign	v	currency	sign: swedishkronasign
+tengesign	v	currency	sign: tengesign
+tugriksign	v	currency	sign: tugriksign
+turkishlirasign	v	currency	sign: turkishlirasign
+wonsign	v	currency	sign: wonsign
+yensign	v	currency	sign: yensign

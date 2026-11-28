@@ -1,0 +1,161 @@
+name	category	status
+adult	people	landed
+app-tile	tech	landed
+archive	things	landed
+arrow	signs	landed
+battery	tech	landed
+bell	tech	landed
+book	things	landed
+boy	people	landed
+braces	tech	landed
+brain	tech	landed
+branch	tech	landed
+browser	tech	landed
+bug	tech	landed
+bulb	tech	landed
+butterfly	animals	landed
+button	tech	landed
+camera	tech	landed
+cat	animals	landed
+chat	tech	landed
+check	signs	landed
+chip	tech	landed
+clipboard	things	landed
+clock	things	landed
+cloud	tech	landed
+clownfish	animals	landed
+code	tech	landed
+controller	tech	landed
+crate	tech	landed
+cross	signs	landed
+crow	animals	landed
+cursor	tech	landed
+database	tech	landed
+desktop	tech	landed
+display	tech	landed
+document	things	landed
+dog	animals	landed
+duck	animals	landed
+dude	people	landed
+earbuds	tech	landed
+elder	people	landed
+envelope	tech	landed
+eye	tech	landed
+face	signs	landed
+file-stack	things	landed
+flag	signs	landed
+flamingo	animals	landed
+folder	things	landed
+frog	animals	landed
+gal	people	landed
+gear	tech	landed
+gent	people	landed
+girl	people	landed
+goggles	tech	landed
+grandma	people	landed
+grandpa	people	landed
+hammer	tech	landed
+handset	tech	landed
+headphones	tech	landed
+heart	signs	landed
+horse	animals	landed
+hummingbird	animals	landed
+key	tech	landed
+keyboard	tech	landed
+kid	people	landed
+lady	people	landed
+laptop	tech	landed
+link	signs	landed
+lock	things	landed
+magnifier	tech	landed
+megaphone	tech	landed
+memory-stick	tech	landed
+menu	tech	landed
+microphone	tech	landed
+mouse	tech	landed
+neighbor-man	people	landed
+neighbor-woman	people	landed
+neighbor	people	landed
+notebook	things	landed
+notification	tech	landed
+owl	animals	landed
+paper-plane	tech	landed
+phone	tech	landed
+photo	things	landed
+pin	signs	landed
+plug	tech	landed
+plus	signs	landed
+pointing-hand	tech	landed
+printer	tech	landed
+progress	tech	landed
+puzzle	tech	landed
+question	signs	landed
+rabbit	animals	landed
+relative	people	landed
+robot	tech	landed
+rocket	things	landed
+rooster	animals	landed
+router	tech	landed
+server	tech	landed
+shield	signs	landed
+snake	animals	landed
+sparkle	tech	landed
+speaker	tech	landed
+star	signs	landed
+switch	tech	landed
+table	tech	landed
+tablet	tech	landed
+target	tech	landed
+terminal	tech	landed
+text-field	tech	landed
+thought	tech	landed
+thread	tech	landed
+trash	things	landed
+turtle	animals	landed
+wallaby	animals	landed
+wand	tech	landed
+warning	signs	landed
+watch	tech	landed
+webcam	tech	landed
+window	tech	landed
+wrench	tech	landed
+calendar	things	pending: liven-cast-numbers
+hourglass	things	pending: liven-cast-numbers
+stopwatch	things	pending: liven-cast-numbers
+coin	things	pending: liven-cast-numbers
+card	things	pending: liven-cast-numbers
+cart	things	pending: liven-cast-numbers
+bar-chart	things	pending: liven-cast-numbers
+line-chart	things	pending: liven-cast-numbers
+play	things	pending: liven-cast-media
+music-note	things	pending: liven-cast-media
+clapperboard	things	pending: liven-cast-media
+sun	things	pending: liven-cast-media
+moon	things	pending: liven-cast-media
+bolt	things	pending: liven-cast-media
+flame	things	pending: liven-cast-media
+coffee	things	pending: liven-cast-media
+globe	things	pending: liven-cast-places
+house	things	pending: liven-cast-places
+building	things	pending: liven-cast-places
+waving-hand	people	pending: liven-cast-people
+thumbs-up	people	pending: liven-cast-people
+bust	people	pending: liven-cast-people
+crowd	people	pending: liven-cast-people
+desk-worker	people	pending: liven-cast-people
+sunflower	plants	pending: liven-cast-trees
+tree	plants	pending: liven-cast-trees
+pine	plants	pending: liven-cast-trees
+palm	plants	pending: liven-cast-trees
+bush	plants	pending: liven-cast-trees
+cactus	plants	pending: liven-cast-trees
+seaweed	plants	pending: liven-cast-trees
+flower	plants	pending: liven-cast-flowers
+tulip	plants	pending: liven-cast-flowers
+rose	plants	pending: liven-cast-flowers
+grass	plants	pending: liven-cast-flowers
+fern	plants	pending: liven-cast-flowers
+leaf	plants	pending: liven-cast-flowers
+sprout	plants	pending: liven-cast-flowers
+potted-plant	plants	pending: liven-cast-flowers
+mushroom	plants	pending: liven-cast-flowers

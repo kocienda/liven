@@ -1,0 +1,217 @@
+lightbulb	=	bulb
+search	=	magnifier
+mail	=	envelope
+settings	=	gear
+zap	=	bolt
+smartphone	=	phone
+phone	=	handset
+monitor	=	display
+computer	=	desktop
+mic	=	microphone
+volume	=	speaker
+tv	=	television
+image	=	photo
+file	=	document
+files	=	file-stack
+send	=	paper-plane
+git-branch	=	branch
+package	=	crate
+shopping-cart	=	cart
+credit-card	=	card
+chart-bar	=	bar-chart
+chart-line	=	line-chart
+user	=	bust
+users	=	crowd
+x	=	cross
+question-mark	=	question
+exclamation-mark	=	exclamation
+plane	=	airplane
+tree-deciduous	=	tree
+tree-pine	=	pine
+tree-palm	=	palm
+plant-pot	=	potted-plant
+shrub	=	bush
+cpu	=	chip
+bot	=	robot
+gamepad	=	controller
+earth	=	globe
+pointer	=	cursor
+hand	=	raised-hand
+sparkles	=	sparkle
+toggle-left	=	switch
+app-window	=	window
+code	=	angle-brackets
+menu	=	menu-lines
+pin	=	pushpin
+gift	=	wrapped-gift
+cake	=	birthday-cake
+cherry	=	cherries
+grape	=	grapes
+beer	=	beer-mug
+wine	=	wine-glass
+martini	=	cocktail-glass
+milk	=	glass-of-milk
+cup-soda	=	cup-with-straw
+donut	=	doughnut
+salad	=	green-salad
+utensils	=	fork-and-knife
+truck	=	delivery-truck
+bike	=	bicycle
+motorbike	=	motorcycle
+train-front	=	train
+tram-front	=	tram
+fuel	=	fuel-pump
+landmark	=	classical-building
+store	=	convenience-store
+droplets	=	sweat-droplets
+bandage	=	adhesive-bandage
+ruler	=	straight-ruler
+palette	=	artist-palette
+shirt	=	t-shirt
+medal	=	sports-medal
+piano	=	musical-keyboard
+film	=	film-frames
+video	=	video-camera
+videotape	=	videocassette
+projector	=	film-projector
+bath	=	bathtub
+door-closed	=	door
+biceps-flexed	=	flexed-biceps
+paw-print	=	paw-prints
+shell	=	spiral-shell
+equal	=	equals
+dollar-sign	=	dollar
+recycle	=	recycling-symbol
+radiation	=	radioactive
+ban	=	prohibited
+siren	=	police-car-light
+transgender	=	transgender-symbol
+venus	=	female-sign
+mars	=	male-sign
+skip-forward	=	next-track
+refresh-cw	=	refresh
+wifi	=	wireless
+signal	=	antenna-bars
+save	=	floppy-disk
+disc	=	optical-disk
+inbox	=	inbox-tray
+life-buoy	=	ring-buoy
+kayak	=	canoe
+map	=	world-map
+germ	=	microbe
+virus	=	microbe
+cooking-pot	=	pot-of-food
+hard-hat	=	rescue-workers-helmet
+cap	=	billed-cap
+rugby-ball	=	rugby-football
+fishing-rod	=	fishing-pole
+swords	=	crossed-swords
+bow-arrow	=	bow-and-arrow
+drama	=	performing-arts
+spade	=	spade-suit
+club	=	club-suit
+clover	=	four-leaf-clover
+wheat	=	sheaf-of-rice
+bean	=	beans
+drumstick	=	poultry-leg
+beef	=	cut-of-meat
+ham	=	meat-on-bone
+dessert	=	custard
+brick-wall	=	brick
+stone	=	rock
+barrel	=	oil-drum
+fingerprint-pattern	=	fingerprint
+id-card	=	identification-card
+eighth-note	=	music-note
+moped	=	motor-scooter
+scooter	=	kick-scooter
+sport-shoe	=	running-shoe
+pickaxe	=	pick
+tombstone	=	headstone
+scale	=	balance-scale
+parasol	=	beach-umbrella
+squirrel	=	chipmunk
+van	=	minibus
+sofa	=	couch
+concierge-bell	=	bellhop-bell
+shopping-bag	=	shopping-bags
+flask-conical	=	alembic
+tablets	=	pill
+road	=	motorway
+train-track	=	railway-track
+tube-lotion	=	lotion-bottle
+hash	=	number-sign
+mails	v	envelope	several
+cog	v	gear	plain cog
+images	v	photo	several
+folders	v	folder	several
+chart-column	v	bar-chart	upright bars
+chart-no-axes-column	v	bar-chart	no axes
+trees	v	tree	several
+microchip	v	chip	small
+sparkle	v	sparkle	one spark
+toggle-right	v	switch	pose: on
+unlink	v	link	pose: broken
+unplug	v	plug	pose: unplugged
+coins	v	coin	a stack
+tags	v	tag	several
+door-open	v	door	pose: open
+rewind	v	fast-forward	pointing left
+skip-back	v	next-track	pointing left
+refresh-ccw	v	refresh	counterclockwise
+dices	v	die	a pair
+eighth-notes	v	music-note	a beamed pair
+half-note	v	music-note	half note
+sixteenth-notes	v	music-note	sixteenths
+clef-alto	v	clef	alto
+clef-bass	v	clef	bass
+clef-treble	v	clef	treble
+face-angry	v	face	expression: angry
+face-expressionless	v	face	expression: expressionless
+face-grinning	v	face	expression: grinning
+face-neutral	v	face	expression: neutral
+face-slightly-frowning	v	face	expression: slightly frowning
+face-slightly-smiling	v	face	expression: slightly smiling
+tally-1	v	tally	one
+tally-2	v	tally	two
+tally-3	v	tally	three
+tally-4	v	tally	four
+tally-5	v	tally	five
+university	v	classical-building	with a flag
+accessibility	v	wheelchair-user	as the access sign
+headphone-off	v	headphones	off
+houses	v	house	several
+tickets	v	ticket	several
+sticky-notes	v	sticky-note	several
+calendars	v	calendar	several
+test-tubes	v	test-tube	several
+playing-cards	v	playing-card	a fan
+ampersands	v	ampersand	two
+boxes	v	box	several
+flask-round	v	alembic	round flask
+person-standing	v	adult	pose: standing
+armenian-dram	v	currency	sign: armenian-dram
+azerbaijani-manat	v	currency	sign: azerbaijani-manat
+bangladeshi-taka	v	currency	sign: bangladeshi-taka
+belarusian-ruble	v	currency	sign: belarusian-ruble
+bitcoin	v	currency	sign: bitcoin
+emirati-dirham	v	currency	sign: emirati-dirham
+euro	v	currency	sign: euro
+georgian-lari	v	currency	sign: georgian-lari
+indian-rupee	v	currency	sign: indian-rupee
+japanese-yen	v	currency	sign: japanese-yen
+kazakh-tenge	v	currency	sign: kazakh-tenge
+nepali-rupee	v	currency	sign: nepali-rupee
+nigerian-naira	v	currency	sign: nigerian-naira
+philippine-peso	v	currency	sign: philippine-peso
+pound-sterling	v	currency	sign: pound-sterling
+russian-ruble	v	currency	sign: russian-ruble
+saudi-riyal	v	currency	sign: saudi-riyal
+swiss-franc	v	currency	sign: swiss-franc
+turkish-lira	v	currency	sign: turkish-lira
+map-pin*	v	pin	Lucide map-pin family
+user-round	=	bust
+message-circle	=	chat
+message-square	=	chat
+mouse-pointer	=	cursor
+info	=	info

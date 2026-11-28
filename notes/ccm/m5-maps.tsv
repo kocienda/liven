@@ -1,0 +1,334 @@
+cast member	group	name	part of	cross-reference
+map-world	world	The world		`globe` (m1)
+map-africa	continent	Africa	world	
+map-antarctica	continent	Antarctica	world	
+map-asia	continent	Asia	world	
+map-europe	continent	Europe	world	
+map-north-america	continent	North America	world	
+map-oceania	continent	Oceania	world	
+map-south-america	continent	South America	world	
+map-afghanistan	country or territory	Afghanistan	world	`flag`, country: Afghanistan (m2)
+map-albania	country or territory	Albania	world	`flag`, country: Albania (m2)
+map-algeria	country or territory	Algeria	world	`flag`, country: Algeria (m2)
+map-american-samoa	country or territory	American Samoa	world	`flag`, country: American Samoa (m2)
+map-andorra	country or territory	Andorra	world	`flag`, country: Andorra (m2)
+map-angola	country or territory	Angola	world	`flag`, country: Angola (m2)
+map-anguilla	country or territory	Anguilla	world	`flag`, country: Anguilla (m2)
+map-antigua-and-barbuda	country or territory	Antigua & Barbuda	world	`flag`, country: Antigua & Barbuda (m2)
+map-argentina	country or territory	Argentina	world	`flag`, country: Argentina (m2)
+map-armenia	country or territory	Armenia	world	`flag`, country: Armenia (m2)
+map-aruba	country or territory	Aruba	world	`flag`, country: Aruba (m2)
+map-australia	country or territory	Australia	world	`flag`, country: Australia (m2)
+map-austria	country or territory	Austria	world	`flag`, country: Austria (m2)
+map-azerbaijan	country or territory	Azerbaijan	world	`flag`, country: Azerbaijan (m2)
+map-bahamas	country or territory	Bahamas	world	`flag`, country: Bahamas (m2)
+map-bahrain	country or territory	Bahrain	world	`flag`, country: Bahrain (m2)
+map-bangladesh	country or territory	Bangladesh	world	`flag`, country: Bangladesh (m2)
+map-barbados	country or territory	Barbados	world	`flag`, country: Barbados (m2)
+map-belarus	country or territory	Belarus	world	`flag`, country: Belarus (m2)
+map-belgium	country or territory	Belgium	world	`flag`, country: Belgium (m2)
+map-belize	country or territory	Belize	world	`flag`, country: Belize (m2)
+map-benin	country or territory	Benin	world	`flag`, country: Benin (m2)
+map-bermuda	country or territory	Bermuda	world	`flag`, country: Bermuda (m2)
+map-bhutan	country or territory	Bhutan	world	`flag`, country: Bhutan (m2)
+map-bolivia	country or territory	Bolivia	world	`flag`, country: Bolivia (m2)
+map-bosnia-and-herzegovina	country or territory	Bosnia & Herzegovina	world	`flag`, country: Bosnia & Herzegovina (m2)
+map-botswana	country or territory	Botswana	world	`flag`, country: Botswana (m2)
+map-bouvet-island	country or territory	Bouvet Island	world	`flag`, country: Bouvet Island (m2)
+map-brazil	country or territory	Brazil	world	`flag`, country: Brazil (m2)
+map-british-indian-ocean-territory	country or territory	British Indian Ocean Territory	world	`flag`, country: British Indian Ocean Territory (m2)
+map-british-virgin-islands	country or territory	British Virgin Islands	world	`flag`, country: British Virgin Islands (m2)
+map-brunei	country or territory	Brunei	world	`flag`, country: Brunei (m2)
+map-bulgaria	country or territory	Bulgaria	world	`flag`, country: Bulgaria (m2)
+map-burkina-faso	country or territory	Burkina Faso	world	`flag`, country: Burkina Faso (m2)
+map-burundi	country or territory	Burundi	world	`flag`, country: Burundi (m2)
+map-cambodia	country or territory	Cambodia	world	`flag`, country: Cambodia (m2)
+map-cameroon	country or territory	Cameroon	world	`flag`, country: Cameroon (m2)
+map-canada	country or territory	Canada	world	`flag`, country: Canada (m2)
+map-cape-verde	country or territory	Cape Verde	world	`flag`, country: Cape Verde (m2)
+map-caribbean-netherlands	country or territory	Caribbean Netherlands	world	`flag`, country: Caribbean Netherlands (m2)
+map-cayman-islands	country or territory	Cayman Islands	world	`flag`, country: Cayman Islands (m2)
+map-central-african-republic	country or territory	Central African Republic	world	`flag`, country: Central African Republic (m2)
+map-chad	country or territory	Chad	world	`flag`, country: Chad (m2)
+map-chile	country or territory	Chile	world	`flag`, country: Chile (m2)
+map-china	country or territory	China	world	`flag`, country: China (m2)
+map-christmas-island	country or territory	Christmas Island	world	`flag`, country: Christmas Island (m2)
+map-cocos-keeling-islands	country or territory	Cocos (Keeling) Islands	world	`flag`, country: Cocos (Keeling) Islands (m2)
+map-colombia	country or territory	Colombia	world	`flag`, country: Colombia (m2)
+map-comoros	country or territory	Comoros	world	`flag`, country: Comoros (m2)
+map-congo-brazzaville	country or territory	Congo - Brazzaville	world	`flag`, country: Congo - Brazzaville (m2)
+map-congo-kinshasa	country or territory	Congo - Kinshasa	world	`flag`, country: Congo - Kinshasa (m2)
+map-cook-islands	country or territory	Cook Islands	world	`flag`, country: Cook Islands (m2)
+map-costa-rica	country or territory	Costa Rica	world	`flag`, country: Costa Rica (m2)
+map-croatia	country or territory	Croatia	world	`flag`, country: Croatia (m2)
+map-cuba	country or territory	Cuba	world	`flag`, country: Cuba (m2)
+map-curacao	country or territory	Curaçao	world	`flag`, country: Curaçao (m2)
+map-cyprus	country or territory	Cyprus	world	`flag`, country: Cyprus (m2)
+map-czechia	country or territory	Czechia	world	`flag`, country: Czechia (m2)
+map-cote-divoire	country or territory	Côte d’Ivoire	world	`flag`, country: Côte d’Ivoire (m2)
+map-denmark	country or territory	Denmark	world	`flag`, country: Denmark (m2)
+map-djibouti	country or territory	Djibouti	world	`flag`, country: Djibouti (m2)
+map-dominica	country or territory	Dominica	world	`flag`, country: Dominica (m2)
+map-dominican-republic	country or territory	Dominican Republic	world	`flag`, country: Dominican Republic (m2)
+map-ecuador	country or territory	Ecuador	world	`flag`, country: Ecuador (m2)
+map-egypt	country or territory	Egypt	world	`flag`, country: Egypt (m2)
+map-el-salvador	country or territory	El Salvador	world	`flag`, country: El Salvador (m2)
+map-equatorial-guinea	country or territory	Equatorial Guinea	world	`flag`, country: Equatorial Guinea (m2)
+map-eritrea	country or territory	Eritrea	world	`flag`, country: Eritrea (m2)
+map-estonia	country or territory	Estonia	world	`flag`, country: Estonia (m2)
+map-eswatini	country or territory	Eswatini	world	`flag`, country: Eswatini (m2)
+map-ethiopia	country or territory	Ethiopia	world	`flag`, country: Ethiopia (m2)
+map-falkland-islands	country or territory	Falkland Islands	world	`flag`, country: Falkland Islands (m2)
+map-faroe-islands	country or territory	Faroe Islands	world	`flag`, country: Faroe Islands (m2)
+map-fiji	country or territory	Fiji	world	`flag`, country: Fiji (m2)
+map-finland	country or territory	Finland	world	`flag`, country: Finland (m2)
+map-france	country or territory	France	world	`flag`, country: France (m2)
+map-french-guiana	country or territory	French Guiana	world	`flag`, country: French Guiana (m2)
+map-french-polynesia	country or territory	French Polynesia	world	`flag`, country: French Polynesia (m2)
+map-french-southern-and-antarctic-lands	country or territory	French Southern and Antarctic Lands	world	`flag`, country: French Southern and Antarctic Lands (m2)
+map-gabon	country or territory	Gabon	world	`flag`, country: Gabon (m2)
+map-gambia	country or territory	Gambia	world	`flag`, country: Gambia (m2)
+map-georgia	country or territory	Georgia	world	`flag`, country: Georgia (m2)
+map-germany	country or territory	Germany	world	`flag`, country: Germany (m2)
+map-ghana	country or territory	Ghana	world	`flag`, country: Ghana (m2)
+map-gibraltar	country or territory	Gibraltar	world	`flag`, country: Gibraltar (m2)
+map-greece	country or territory	Greece	world	`flag`, country: Greece (m2)
+map-greenland	country or territory	Greenland	world	`flag`, country: Greenland (m2)
+map-grenada	country or territory	Grenada	world	`flag`, country: Grenada (m2)
+map-guadeloupe	country or territory	Guadeloupe	world	`flag`, country: Guadeloupe (m2)
+map-guam	country or territory	Guam	world	`flag`, country: Guam (m2)
+map-guatemala	country or territory	Guatemala	world	`flag`, country: Guatemala (m2)
+map-guernsey	country or territory	Guernsey	world	`flag`, country: Guernsey (m2)
+map-guinea	country or territory	Guinea	world	`flag`, country: Guinea (m2)
+map-guinea-bissau	country or territory	Guinea-Bissau	world	`flag`, country: Guinea-Bissau (m2)
+map-guyana	country or territory	Guyana	world	`flag`, country: Guyana (m2)
+map-haiti	country or territory	Haiti	world	`flag`, country: Haiti (m2)
+map-heard-island-and-mcdonald-islands	country or territory	Heard Island & McDonald Islands	world	`flag`, country: Heard Island & McDonald Islands (m2)
+map-honduras	country or territory	Honduras	world	`flag`, country: Honduras (m2)
+map-hong-kong-sar-china	country or territory	Hong Kong SAR China	world	`flag`, country: Hong Kong SAR China (m2)
+map-hungary	country or territory	Hungary	world	`flag`, country: Hungary (m2)
+map-iceland	country or territory	Iceland	world	`flag`, country: Iceland (m2)
+map-india	country or territory	India	world	`flag`, country: India (m2)
+map-indonesia	country or territory	Indonesia	world	`flag`, country: Indonesia (m2)
+map-iran	country or territory	Iran	world	`flag`, country: Iran (m2)
+map-iraq	country or territory	Iraq	world	`flag`, country: Iraq (m2)
+map-ireland	country or territory	Ireland	world	`flag`, country: Ireland (m2)
+map-isle-of-man	country or territory	Isle of Man	world	`flag`, country: Isle of Man (m2)
+map-israel	country or territory	Israel	world	`flag`, country: Israel (m2)
+map-italy	country or territory	Italy	world	`flag`, country: Italy (m2)
+map-jamaica	country or territory	Jamaica	world	`flag`, country: Jamaica (m2)
+map-japan	country or territory	Japan	world	`flag`, country: Japan (m2)
+map-jersey	country or territory	Jersey	world	`flag`, country: Jersey (m2)
+map-jordan	country or territory	Jordan	world	`flag`, country: Jordan (m2)
+map-kazakhstan	country or territory	Kazakhstan	world	`flag`, country: Kazakhstan (m2)
+map-kenya	country or territory	Kenya	world	`flag`, country: Kenya (m2)
+map-kiribati	country or territory	Kiribati	world	`flag`, country: Kiribati (m2)
+map-kosovo	country or territory	Kosovo	world	`flag`, country: Kosovo (m2)
+map-kuwait	country or territory	Kuwait	world	`flag`, country: Kuwait (m2)
+map-kyrgyzstan	country or territory	Kyrgyzstan	world	`flag`, country: Kyrgyzstan (m2)
+map-laos	country or territory	Laos	world	`flag`, country: Laos (m2)
+map-latvia	country or territory	Latvia	world	`flag`, country: Latvia (m2)
+map-lebanon	country or territory	Lebanon	world	`flag`, country: Lebanon (m2)
+map-lesotho	country or territory	Lesotho	world	`flag`, country: Lesotho (m2)
+map-liberia	country or territory	Liberia	world	`flag`, country: Liberia (m2)
+map-libya	country or territory	Libya	world	`flag`, country: Libya (m2)
+map-liechtenstein	country or territory	Liechtenstein	world	`flag`, country: Liechtenstein (m2)
+map-lithuania	country or territory	Lithuania	world	`flag`, country: Lithuania (m2)
+map-luxembourg	country or territory	Luxembourg	world	`flag`, country: Luxembourg (m2)
+map-macao-sar-china	country or territory	Macao SAR China	world	`flag`, country: Macao SAR China (m2)
+map-madagascar	country or territory	Madagascar	world	`flag`, country: Madagascar (m2)
+map-malawi	country or territory	Malawi	world	`flag`, country: Malawi (m2)
+map-malaysia	country or territory	Malaysia	world	`flag`, country: Malaysia (m2)
+map-maldives	country or territory	Maldives	world	`flag`, country: Maldives (m2)
+map-mali	country or territory	Mali	world	`flag`, country: Mali (m2)
+map-malta	country or territory	Malta	world	`flag`, country: Malta (m2)
+map-marshall-islands	country or territory	Marshall Islands	world	`flag`, country: Marshall Islands (m2)
+map-martinique	country or territory	Martinique	world	`flag`, country: Martinique (m2)
+map-mauritania	country or territory	Mauritania	world	`flag`, country: Mauritania (m2)
+map-mauritius	country or territory	Mauritius	world	`flag`, country: Mauritius (m2)
+map-mayotte	country or territory	Mayotte	world	`flag`, country: Mayotte (m2)
+map-mexico	country or territory	Mexico	world	`flag`, country: Mexico (m2)
+map-micronesia	country or territory	Micronesia	world	`flag`, country: Micronesia (m2)
+map-moldova	country or territory	Moldova	world	`flag`, country: Moldova (m2)
+map-monaco	country or territory	Monaco	world	`flag`, country: Monaco (m2)
+map-mongolia	country or territory	Mongolia	world	`flag`, country: Mongolia (m2)
+map-montenegro	country or territory	Montenegro	world	`flag`, country: Montenegro (m2)
+map-montserrat	country or territory	Montserrat	world	`flag`, country: Montserrat (m2)
+map-morocco	country or territory	Morocco	world	`flag`, country: Morocco (m2)
+map-mozambique	country or territory	Mozambique	world	`flag`, country: Mozambique (m2)
+map-myanmar-burma	country or territory	Myanmar (Burma)	world	`flag`, country: Myanmar (Burma) (m2)
+map-namibia	country or territory	Namibia	world	`flag`, country: Namibia (m2)
+map-nauru	country or territory	Nauru	world	`flag`, country: Nauru (m2)
+map-nepal	country or territory	Nepal	world	`flag`, country: Nepal (m2)
+map-netherlands	country or territory	Netherlands	world	`flag`, country: Netherlands (m2)
+map-new-caledonia	country or territory	New Caledonia	world	`flag`, country: New Caledonia (m2)
+map-new-zealand	country or territory	New Zealand	world	`flag`, country: New Zealand (m2)
+map-nicaragua	country or territory	Nicaragua	world	`flag`, country: Nicaragua (m2)
+map-niger	country or territory	Niger	world	`flag`, country: Niger (m2)
+map-nigeria	country or territory	Nigeria	world	`flag`, country: Nigeria (m2)
+map-niue	country or territory	Niue	world	`flag`, country: Niue (m2)
+map-norfolk-island	country or territory	Norfolk Island	world	`flag`, country: Norfolk Island (m2)
+map-north-korea	country or territory	North Korea	world	`flag`, country: North Korea (m2)
+map-north-macedonia	country or territory	North Macedonia	world	`flag`, country: North Macedonia (m2)
+map-northern-mariana-islands	country or territory	Northern Mariana Islands	world	`flag`, country: Northern Mariana Islands (m2)
+map-norway	country or territory	Norway	world	`flag`, country: Norway (m2)
+map-oman	country or territory	Oman	world	`flag`, country: Oman (m2)
+map-pakistan	country or territory	Pakistan	world	`flag`, country: Pakistan (m2)
+map-palau	country or territory	Palau	world	`flag`, country: Palau (m2)
+map-palestinian-territories	country or territory	Palestinian Territories	world	`flag`, country: Palestinian Territories (m2)
+map-panama	country or territory	Panama	world	`flag`, country: Panama (m2)
+map-papua-new-guinea	country or territory	Papua New Guinea	world	`flag`, country: Papua New Guinea (m2)
+map-paraguay	country or territory	Paraguay	world	`flag`, country: Paraguay (m2)
+map-peru	country or territory	Peru	world	`flag`, country: Peru (m2)
+map-philippines	country or territory	Philippines	world	`flag`, country: Philippines (m2)
+map-pitcairn-islands	country or territory	Pitcairn Islands	world	`flag`, country: Pitcairn Islands (m2)
+map-poland	country or territory	Poland	world	`flag`, country: Poland (m2)
+map-portugal	country or territory	Portugal	world	`flag`, country: Portugal (m2)
+map-puerto-rico	country or territory	Puerto Rico	world	`flag`, country: Puerto Rico (m2)
+map-qatar	country or territory	Qatar	world	`flag`, country: Qatar (m2)
+map-romania	country or territory	Romania	world	`flag`, country: Romania (m2)
+map-russia	country or territory	Russia	world	`flag`, country: Russia (m2)
+map-rwanda	country or territory	Rwanda	world	`flag`, country: Rwanda (m2)
+map-reunion	country or territory	Réunion	world	`flag`, country: Réunion (m2)
+map-samoa	country or territory	Samoa	world	`flag`, country: Samoa (m2)
+map-san-marino	country or territory	San Marino	world	`flag`, country: San Marino (m2)
+map-saudi-arabia	country or territory	Saudi Arabia	world	`flag`, country: Saudi Arabia (m2)
+map-senegal	country or territory	Senegal	world	`flag`, country: Senegal (m2)
+map-serbia	country or territory	Serbia	world	`flag`, country: Serbia (m2)
+map-seychelles	country or territory	Seychelles	world	`flag`, country: Seychelles (m2)
+map-sierra-leone	country or territory	Sierra Leone	world	`flag`, country: Sierra Leone (m2)
+map-singapore	country or territory	Singapore	world	`flag`, country: Singapore (m2)
+map-sint-maarten	country or territory	Sint Maarten	world	`flag`, country: Sint Maarten (m2)
+map-slovakia	country or territory	Slovakia	world	`flag`, country: Slovakia (m2)
+map-slovenia	country or territory	Slovenia	world	`flag`, country: Slovenia (m2)
+map-solomon-islands	country or territory	Solomon Islands	world	`flag`, country: Solomon Islands (m2)
+map-somalia	country or territory	Somalia	world	`flag`, country: Somalia (m2)
+map-south-africa	country or territory	South Africa	world	`flag`, country: South Africa (m2)
+map-south-georgia-and-south-sandwich-islands	country or territory	South Georgia & South Sandwich Islands	world	`flag`, country: South Georgia & South Sandwich Islands (m2)
+map-south-korea	country or territory	South Korea	world	`flag`, country: South Korea (m2)
+map-south-sudan	country or territory	South Sudan	world	`flag`, country: South Sudan (m2)
+map-spain	country or territory	Spain	world	`flag`, country: Spain (m2)
+map-sri-lanka	country or territory	Sri Lanka	world	`flag`, country: Sri Lanka (m2)
+map-st-barthelemy	country or territory	St. Barthélemy	world	`flag`, country: St. Barthélemy (m2)
+map-st-helena-ascension-and-tristan-da-cunha	country or territory	St. Helena, Ascension & Tristan da Cunha	world	`flag`, country: St. Helena, Ascension & Tristan da Cunha (m2)
+map-st-kitts-and-nevis	country or territory	St. Kitts & Nevis	world	`flag`, country: St. Kitts & Nevis (m2)
+map-st-lucia	country or territory	St. Lucia	world	`flag`, country: St. Lucia (m2)
+map-st-martin	country or territory	St. Martin	world	`flag`, country: St. Martin (m2)
+map-st-pierre-and-miquelon	country or territory	St. Pierre & Miquelon	world	`flag`, country: St. Pierre & Miquelon (m2)
+map-st-vincent-and-grenadines	country or territory	St. Vincent & Grenadines	world	`flag`, country: St. Vincent & Grenadines (m2)
+map-sudan	country or territory	Sudan	world	`flag`, country: Sudan (m2)
+map-suriname	country or territory	Suriname	world	`flag`, country: Suriname (m2)
+map-svalbard-and-jan-mayen	country or territory	Svalbard & Jan Mayen	world	`flag`, country: Svalbard & Jan Mayen (m2)
+map-sweden	country or territory	Sweden	world	`flag`, country: Sweden (m2)
+map-switzerland	country or territory	Switzerland	world	`flag`, country: Switzerland (m2)
+map-syria	country or territory	Syria	world	`flag`, country: Syria (m2)
+map-sao-tome-and-principe	country or territory	São Tomé & Príncipe	world	`flag`, country: São Tomé & Príncipe (m2)
+map-taiwan	country or territory	Taiwan	world	`flag`, country: Taiwan (m2)
+map-tajikistan	country or territory	Tajikistan	world	`flag`, country: Tajikistan (m2)
+map-tanzania	country or territory	Tanzania	world	`flag`, country: Tanzania (m2)
+map-thailand	country or territory	Thailand	world	`flag`, country: Thailand (m2)
+map-timor-leste	country or territory	Timor-Leste	world	`flag`, country: Timor-Leste (m2)
+map-togo	country or territory	Togo	world	`flag`, country: Togo (m2)
+map-tokelau	country or territory	Tokelau	world	`flag`, country: Tokelau (m2)
+map-tonga	country or territory	Tonga	world	`flag`, country: Tonga (m2)
+map-trinidad-and-tobago	country or territory	Trinidad & Tobago	world	`flag`, country: Trinidad & Tobago (m2)
+map-tunisia	country or territory	Tunisia	world	`flag`, country: Tunisia (m2)
+map-turkmenistan	country or territory	Turkmenistan	world	`flag`, country: Turkmenistan (m2)
+map-turks-and-caicos-islands	country or territory	Turks & Caicos Islands	world	`flag`, country: Turks & Caicos Islands (m2)
+map-tuvalu	country or territory	Tuvalu	world	`flag`, country: Tuvalu (m2)
+map-turkiye	country or territory	Türkiye	world	`flag`, country: Türkiye (m2)
+map-u-s-outlying-islands	country or territory	U.S. Outlying Islands	world	`flag`, country: U.S. Outlying Islands (m2)
+map-u-s-virgin-islands	country or territory	U.S. Virgin Islands	world	`flag`, country: U.S. Virgin Islands (m2)
+map-uganda	country or territory	Uganda	world	`flag`, country: Uganda (m2)
+map-ukraine	country or territory	Ukraine	world	`flag`, country: Ukraine (m2)
+map-united-arab-emirates	country or territory	United Arab Emirates	world	`flag`, country: United Arab Emirates (m2)
+map-united-kingdom	country or territory	United Kingdom	world	`flag`, country: United Kingdom (m2)
+map-united-states	country or territory	United States	world	`flag`, country: United States (m2)
+map-uruguay	country or territory	Uruguay	world	`flag`, country: Uruguay (m2)
+map-uzbekistan	country or territory	Uzbekistan	world	`flag`, country: Uzbekistan (m2)
+map-vanuatu	country or territory	Vanuatu	world	`flag`, country: Vanuatu (m2)
+map-vatican-city	country or territory	Vatican City	world	`flag`, country: Vatican City (m2)
+map-venezuela	country or territory	Venezuela	world	`flag`, country: Venezuela (m2)
+map-vietnam	country or territory	Vietnam	world	`flag`, country: Vietnam (m2)
+map-wallis-and-futuna	country or territory	Wallis & Futuna	world	`flag`, country: Wallis & Futuna (m2)
+map-western-sahara	country or territory	Western Sahara	world	`flag`, country: Western Sahara (m2)
+map-yemen	country or territory	Yemen	world	`flag`, country: Yemen (m2)
+map-zambia	country or territory	Zambia	world	`flag`, country: Zambia (m2)
+map-zimbabwe	country or territory	Zimbabwe	world	`flag`, country: Zimbabwe (m2)
+map-aland-islands	country or territory	Åland Islands	world	`flag`, country: Åland Islands (m2)
+map-us-alabama	US state	Alabama	United States	
+map-us-alaska	US state	Alaska	United States	
+map-us-arizona	US state	Arizona	United States	
+map-us-arkansas	US state	Arkansas	United States	
+map-us-california	US state	California	United States	
+map-us-colorado	US state	Colorado	United States	
+map-us-connecticut	US state	Connecticut	United States	
+map-us-delaware	US state	Delaware	United States	
+map-us-district-of-columbia	US state	District of Columbia	United States	
+map-us-florida	US state	Florida	United States	
+map-us-georgia	US state	Georgia	United States	
+map-us-hawaii	US state	Hawaii	United States	
+map-us-idaho	US state	Idaho	United States	
+map-us-illinois	US state	Illinois	United States	
+map-us-indiana	US state	Indiana	United States	
+map-us-iowa	US state	Iowa	United States	
+map-us-kansas	US state	Kansas	United States	
+map-us-kentucky	US state	Kentucky	United States	
+map-us-louisiana	US state	Louisiana	United States	
+map-us-maine	US state	Maine	United States	
+map-us-maryland	US state	Maryland	United States	
+map-us-massachusetts	US state	Massachusetts	United States	
+map-us-michigan	US state	Michigan	United States	
+map-us-minnesota	US state	Minnesota	United States	
+map-us-mississippi	US state	Mississippi	United States	
+map-us-missouri	US state	Missouri	United States	
+map-us-montana	US state	Montana	United States	
+map-us-nebraska	US state	Nebraska	United States	
+map-us-nevada	US state	Nevada	United States	
+map-us-new-hampshire	US state	New Hampshire	United States	
+map-us-new-jersey	US state	New Jersey	United States	
+map-us-new-mexico	US state	New Mexico	United States	
+map-us-new-york	US state	New York	United States	
+map-us-north-carolina	US state	North Carolina	United States	
+map-us-north-dakota	US state	North Dakota	United States	
+map-us-ohio	US state	Ohio	United States	
+map-us-oklahoma	US state	Oklahoma	United States	
+map-us-oregon	US state	Oregon	United States	
+map-us-pennsylvania	US state	Pennsylvania	United States	
+map-us-rhode-island	US state	Rhode Island	United States	
+map-us-south-carolina	US state	South Carolina	United States	
+map-us-south-dakota	US state	South Dakota	United States	
+map-us-tennessee	US state	Tennessee	United States	
+map-us-texas	US state	Texas	United States	
+map-us-utah	US state	Utah	United States	
+map-us-vermont	US state	Vermont	United States	
+map-us-virginia	US state	Virginia	United States	
+map-us-washington	US state	Washington	United States	
+map-us-west-virginia	US state	West Virginia	United States	
+map-us-wisconsin	US state	Wisconsin	United States	
+map-us-wyoming	US state	Wyoming	United States	
+map-ca-alberta	Canadian province or territory	Alberta	Canada	
+map-ca-british-columbia	Canadian province or territory	British Columbia	Canada	
+map-ca-manitoba	Canadian province or territory	Manitoba	Canada	
+map-ca-new-brunswick	Canadian province or territory	New Brunswick	Canada	
+map-ca-newfoundland-and-labrador	Canadian province or territory	Newfoundland and Labrador	Canada	
+map-ca-northwest-territories	Canadian province or territory	Northwest Territories	Canada	
+map-ca-nova-scotia	Canadian province or territory	Nova Scotia	Canada	
+map-ca-nunavut	Canadian province or territory	Nunavut	Canada	
+map-ca-ontario	Canadian province or territory	Ontario	Canada	
+map-ca-prince-edward-island	Canadian province or territory	Prince Edward Island	Canada	
+map-ca-quebec	Canadian province or territory	Quebec	Canada	
+map-ca-saskatchewan	Canadian province or territory	Saskatchewan	Canada	
+map-ca-yukon	Canadian province or territory	Yukon	Canada	
+map-au-australian-capital-territory	Australian state or territory	Australian Capital Territory	Australia	
+map-au-new-south-wales	Australian state or territory	New South Wales	Australia	
+map-au-northern-territory	Australian state or territory	Northern Territory	Australia	
+map-au-queensland	Australian state or territory	Queensland	Australia	
+map-au-south-australia	Australian state or territory	South Australia	Australia	
+map-au-tasmania	Australian state or territory	Tasmania	Australia	
+map-au-victoria	Australian state or territory	Victoria	Australia	
+map-au-western-australia	Australian state or territory	Western Australia	Australia	
+map-uk-england	UK nation	England	United Kingdom	
+map-uk-northern-ireland	UK nation	Northern Ireland	United Kingdom	
+map-uk-scotland	UK nation	Scotland	United Kingdom	
+map-uk-wales	UK nation	Wales	United Kingdom	

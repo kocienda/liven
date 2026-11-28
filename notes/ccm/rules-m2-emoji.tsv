@@ -1,0 +1,297 @@
+light-bulb	=	bulb
+mobile-phone	=	phone
+mobile-phone-with-arrow	v	phone	receiving a call
+mobile-phone-off	v	phone	off
+no-mobile-phones	c	phone	phone under `prohibited`
+vibration-mode	v	phone	gesture: vibrating
+telephone-receiver	=	handset
+desktop-computer	=	desktop
+computer-mouse	=	mouse
+mouse	=	mouse-animal
+electric-plug	=	plug
+high-voltage	=	bolt
+fire	=	flame
+hot-beverage	=	coffee
+hourglass-done	=	hourglass
+hourglass-not-done	v	hourglass	sand running
+credit-card	=	card
+shopping-cart	=	cart
+chart-increasing	=	line-chart
+chart-decreasing	v	line-chart	falling
+chart-increasing-with-yen	v	line-chart	rising, with a currency sign
+play-button	=	play
+reverse-button	v	play	pointing left
+upwards-button	v	play	pointing up
+downwards-button	v	play	pointing down
+musical-note	=	music-note
+musical-notes	v	music-note	several notes
+clapper-board	=	clapperboard
+office-building	=	building
+speech-balloon	=	chat
+left-speech-bubble	v	chat	tail to the left
+right-anger-bubble	v	chat	angry, spiked
+eye-in-speech-bubble	c	chat	`eye` in the bubble's slot
+thought-balloon	=	thought
+wastebasket	=	trash
+file-folder	=	folder
+open-file-folder	v	folder	pose: open
+page-facing-up	=	document
+page-with-curl	v	document	corner curled
+closed-book	=	book
+open-book	v	book	pose: open
+green-book	v	book	color
+blue-book	v	book	color
+orange-book	v	book	color
+notebook-with-decorative-cover	v	notebook	decorated cover
+locked	=	lock
+unlocked	v	lock	pose: unlocked
+locked-with-key	c	lock	`lock` with `key`
+locked-with-pen	c	lock	`lock` with `pen`
+old-key	v	key	ornate bow
+puzzle-piece	=	puzzle
+bullseye	=	target
+magic-wand	=	wand
+video-game	=	controller
+headphone	=	headphones
+speaker-low-volume	=	speaker
+speaker-medium-volume	v	speaker	one wave
+speaker-high-volume	v	speaker	three waves
+muted-speaker	v	speaker	muted
+bell-with-slash	v	bell	silenced
+e-mail	v	envelope	marked as e-mail
+incoming-envelope	v	envelope	arriving
+envelope-with-arrow	v	envelope	arrow into it
+love-letter	c	envelope	`envelope` sealed with `heart`
+package	=	crate
+round-pushpin	=	pin
+low-battery	v	battery	pose: low
+camera-with-flash	v	camera	gesture: flash
+tear-off-calendar	v	calendar	tear-off pad
+spiral-calendar	v	calendar	spiral bound
+spiral-notepad	v	notebook	spiral bound
+glowing-star	v	star	glowing
+tropical-fish	=	clownfish
+black-bird	=	crow
+sparkles	=	sparkle
+sparkle	=	sparkle-sign
+check-mark	=	check
+check-mark-button	v	check	on a tile
+check-box-with-check	v	check	in a box
+cross-mark	=	cross
+cross-mark-button	v	cross	on a tile
+red-question-mark	=	question
+white-question-mark	v	question	color
+red-exclamation-mark	=	exclamation
+white-exclamation-mark	v	exclamation	color
+double-exclamation-mark	v	exclamation	doubled
+exclamation-question-mark	c	exclamation	`exclamation` beside `question`
+heart-exclamation	c	exclamation	`heart` over a dot
+beating-heart	v	heart	gesture: beat
+growing-heart	v	heart	gesture: grow
+sparkling-heart	c	heart	`heart` with `sparkle`
+two-hearts	v	heart	two
+revolving-hearts	v	heart	two, turning
+heart-decoration	v	heart	on a tile
+heart-suit	v	heart	as a card suit
+thumbs-down	v	thumbs-up	turned down
+leftwards-thumb-sign	v	thumbs-up	turned left
+rightwards-thumb-sign	v	thumbs-up	turned right
+bust-in-silhouette	=	bust
+busts-in-silhouette	v	bust	two
+evergreen-tree	=	pine
+deciduous-tree	=	tree
+leafless-tree	v	tree	pose: bare
+palm-tree	=	palm
+seedling	=	sprout
+brown-mushroom	v	mushroom	color
+fallen-leaf	=	leaf
+leaf-fluttering-in-wind	v	leaf	gesture: flutter
+blossom	=	flower
+wilted-flower	v	flower	pose: wilt
+white-flower	v	flower	color
+crescent-moon	v	moon	phase: crescent
+sun-with-face	v	sun	with a face
+triangular-flag	=	flag
+black-flag	v	flag	color
+white-flag	v	flag	color
+rainbow-flag	v	flag	design: rainbow
+transgender-flag	v	flag	design: transgender pride
+pirate-flag	v	flag	design: skull and crossbones
+crossed-flags	v	flag	two, crossed
+index-pointing-up	=	pointing-hand
+backhand-index-pointing-left	v	pointing-hand	back of hand, left
+backhand-index-pointing-right	v	pointing-hand	back of hand, right
+backhand-index-pointing-up	v	pointing-hand	back of hand, up
+backhand-index-pointing-down	v	pointing-hand	back of hand, down
+index-pointing-at-the-viewer	v	pointing-hand	at the viewer
+left-facing-fist	=	fist
+right-facing-fist	v	fist	facing right
+oncoming-fist	v	fist	at the viewer
+leftwards-hand	=	side-hand
+rightwards-hand	v	side-hand	facing right
+palm-down-hand	=	palm-hand
+palm-up-hand	v	palm-hand	palm up
+leftwards-pushing-hand	=	pushing-hand
+rightwards-pushing-hand	v	pushing-hand	facing right
+baby	=	baby
+child	=	kid
+person	=	adult
+man	=	gent
+woman	=	gal
+older-person	=	elder
+old-man	=	grandpa
+old-woman	=	grandma
+walking	v	adult	pose: walking
+running	v	adult	pose: running
+standing	v	adult	pose: standing
+kneeling	v	adult	pose: kneeling
+dancing	=	dancer
+prince	v	person-with-crown	as a man
+princess	v	person-with-crown	as a woman
+mrs-claus	v	santa-claus	as a woman
+mx-claus	v	santa-claus	as neither
+merman	v	merperson	as a man
+mermaid	v	merperson	as a woman
+pregnant-woman	=	pregnant-person
+pregnant-man	v	pregnant-person	as a man
+pregnant-person	v	pregnant-person	as neither
+breast-feeding	v	feeding-baby	nursing
+deaf-person	v	adult	gesture: sign for deaf
+deaf-man	v	adult	gesture: sign for deaf, as a man
+deaf-woman	v	adult	gesture: sign for deaf, as a woman
+person-and-man-holding-hands	v	holding-hands	a woman and a man
+family	=	family
+people-hugging	=	hug
+magnifying-glass-tilted-left	=	magnifier
+magnifying-glass-tilted-right	v	magnifier	tilted right
+up-arrow	v	arrow	up
+up-right-arrow	v	arrow	up-right
+right-arrow	=	arrow
+down-right-arrow	v	arrow	down-right
+down-arrow	v	arrow	down
+down-left-arrow	v	arrow	down-left
+left-arrow	v	arrow	left
+up-left-arrow	v	arrow	up-left
+up-down-arrow	v	arrow	two heads, up and down
+left-right-arrow	v	arrow	two heads, left and right
+right-arrow-curving-left	=	turn-arrow
+left-arrow-curving-right	v	turn-arrow	mirrored
+right-arrow-curving-up	v	turn-arrow	curving up
+right-arrow-curving-down	v	turn-arrow	curving down
+clockwise-vertical-arrows	=	refresh
+counterclockwise-arrows-button	v	refresh	counterclockwise
+back-arrow	v	arrow	left, with the word BACK
+end-arrow	v	arrow	left, with the word END
+on-arrow	v	arrow	two heads, with the word ON!
+soon-arrow	v	arrow	right, with the word SOON
+top-arrow	v	arrow	up, with the word TOP
+gem-stone	=	gem
+label	=	tag
+television	=	television
+satellite-antenna	=	dish
+zzz	=	zzz
+hundred-points	=	hundred
+kangaroo	=	kangaroo
+bug	=	caterpillar
+beetle	=	bug
+lady-beetle	=	ladybug
+honeybee	=	bee
+thread	=	spool
+window	=	window-pane
+warning	=	warning
+plus	=	plus
+minus	=	minus
+multiply	=	multiply
+divide	=	divide
+heavy-equals-sign	=	equals
+heavy-dollar-sign	=	dollar
+red-apple	=	apple
+green-apple	v	apple	color
+cooking	=	frying-pan
+automobile	=	car
+sport-utility-vehicle	=	suv
+articulated-lorry	=	lorry
+bicycle	=	bicycle
+no-bicycles	c	bicycle	`bicycle` under `prohibited`
+no-smoking	c	cigarette	`cigarette` under `prohibited`
+no-littering	c	prohibited	litter under `prohibited`
+no-pedestrians	c	prohibited	a walker under `prohibited`
+non-potable-water	c	potable-water	`potable-water` under `prohibited`
+manual-wheelchair	=	wheelchair
+motorized-wheelchair	v	wheelchair	motorized
+person-in-manual-wheelchair	=	wheelchair-user
+person-in-motorized-wheelchair	v	wheelchair-user	motorized
+wheelchair-symbol	v	wheelchair-user	as the access sign
+umbrella-with-rain-drops	v	umbrella	in rain
+closed-umbrella	v	umbrella	pose: closed
+umbrella-on-ground	=	beach-umbrella
+sun-behind-cloud	c	cloud	`sun` behind `cloud`
+sun-behind-small-cloud	c	cloud	`sun` behind a small `cloud`
+sun-behind-large-cloud	c	cloud	`sun` behind a large `cloud`
+sun-behind-rain-cloud	c	cloud	`sun` behind `cloud`, raining
+cloud-with-rain	v	cloud	raining
+cloud-with-snow	v	cloud	snowing
+cloud-with-lightning	c	cloud	`cloud` with `bolt`
+cloud-with-lightning-and-rain	c	cloud	`cloud` with `bolt`, raining
+snowman-without-snow	=	snowman
+snowman	v	snowman	in falling snow
+hammer-and-pick	c	hammer	`hammer` crossed with `pick`
+hammer-and-wrench	c	hammer	`hammer` crossed with `wrench`
+studio-microphone	v	microphone	studio, on a shock mount
+alarm-clock	=	alarm-clock
+timer-clock	=	timer
+mantelpiece-clock	=	mantel-clock
+1st-place-medal	=	place-medal
+2nd-place-medal	v	place-medal	second
+3rd-place-medal	v	place-medal	third
+yen-banknote	v	banknote	yen
+dollar-banknote	=	banknote
+euro-banknote	v	banknote	euro
+pound-banknote	v	banknote	pound
+money-with-wings	v	banknote	with wings
+closed-mailbox-with-raised-flag	=	mailbox
+closed-mailbox-with-lowered-flag	v	mailbox	flag down
+open-mailbox-with-raised-flag	v	mailbox	open, flag up
+open-mailbox-with-lowered-flag	v	mailbox	open, flag down
+horizontal-traffic-light	v	traffic-light	on its side
+vertical-traffic-light	=	traffic-light
+two-hump-camel	v	camel	two humps
+front-facing-baby-chick	v	baby-chick	facing us
+high-speed-train	=	bullet-train
+bullet-train	v	bullet-train	rounder nose
+fast-forward-button	=	fast-forward
+fast-reverse-button	v	fast-forward	pointing left
+fast-up-button	v	fast-forward	pointing up
+fast-down-button	v	fast-forward	pointing down
+next-track-button	=	next-track
+last-track-button	v	next-track	pointing left
+play-or-pause-button	c	play	`play` beside `pause`
+pause-button	=	pause
+stop-button	=	stop
+record-button	=	record
+eject-button	=	eject
+shuffle-tracks-button	=	shuffle
+repeat-button	=	repeat
+repeat-single-button	v	repeat	once
+dim-button	=	brightness
+bright-button	v	brightness	bright
+red-triangle-pointed-up	=	triangle
+airplane-departure	v	airplane	taking off
+airplane-arrival	v	airplane	landing
+small-airplane	=	small-airplane
+books	=	books
+eyes	v	eye	a pair
+spouting-whale	v	whale	spouting
+monarch-butterfly	v	butterfly	monarch's markings
+service-dog	v	dog	in a vest
+guide-dog	v	dog	in a harness
+black-cat	v	cat	color
+hollow-red-circle	v	circle	a ring
+radio-button	v	circle	a ring round a dot
+white-square-button	v	square	as a button
+black-square-button	v	square	as a button
+double-curly-loop	v	curly-loop	doubled
+baguette-bread	=	baguette
+cheese-wedge	=	cheese
+ear-of-corn	=	corn
+soccer-ball	=	soccer-ball
