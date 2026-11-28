@@ -1,0 +1,169 @@
+# The jaunt spike's house: the cast's house brought to the standard of the tilted slabs. Its front is cut on a tilt,
+# its top edge rising to the right and its sides leaning, under a roof pitched off center, its peak to the left and
+# its long slope running down to the right past the wall. The window is the lit part: four panes lit amber as one
+# shape in a black bezel, with its glow on the front around it. Every path is written in the 240 box, at the origin.
+about = "the jaunt spike's house: a cream front cut on a tilt under a red roof pitched off center, a bakelite door, and the window lit amber in a black bezel"
+category = "things"
+label = "house"
+height = 240
+lines = "scale"
+
+[params]
+paint = "cream"            # the front's enamel
+
+[template.whole]           # a path drawn in the whole 240 box
+kind = "path"
+box = [240, 240]
+
+[template.lamp]
+kind = "path"
+box = [240, 240]
+shadow = false
+color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = true }
+
+[template.halo]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#f2b33266"], [1, "#f2b33200"]], radial = true }
+
+# ---- the shapes, back to front
+
+[[shape]]                  # the chimney, behind the roof, leaning with it
+id = "chimney"
+like = "whole"
+d = "M 154 26 L 180 22 L 182 82 L 156 86 Z"
+radius = 4
+color = "steel"
+at = [0, 0]
+size = [240, 240]
+
+[[shape]]
+id = "front"
+like = "whole"
+d = "M 32 100 L 210 80 L 202 214 L 38 220 Z"
+radius = 12
+color = "$paint"
+at = [0, 0]
+size = [240, 240]
+
+[[shape]]                  # the roof, its peak off center and its long slope past the wall
+id = "roof"
+like = "whole"
+d = "M 6 116 L 92 14 L 236 82 L 226 98 L 92 40 L 20 126 Z"
+radius = 8
+color = "red"
+at = [0, 0]
+size = [240, 240]
+
+[[shape]]                  # the roof's underside, the dark gable under its slopes
+like = "whole"
+d = "M 26 112 L 92 40 L 214 94 Z"
+radius = 6
+color = "maroon"
+shadow = false
+at = [0, 0]
+size = [240, 240]
+
+[[shape]]
+id = "door"
+like = "whole"
+d = "M 60 148 L 98 144 L 100 218 L 62 220 Z"
+radius = 5
+color = "bakelite"
+at = [0, 0]
+size = [240, 240]
+
+[[shape]]                  # the door's knob
+kind = "disc"
+color = "brass"
+shadow = false
+at = [-28, 64]
+size = 8
+
+[[shape]]                  # the window's glow, on the front around it
+like = "halo"
+at = [42, 26]
+size = 124
+
+[[shape]]                  # the bezel
+id = "window"
+like = "whole"
+d = "M 130 122 L 194 116 L 196 174 L 132 180 Z"
+radius = 8
+color = "black"
+at = [0, 0]
+size = [240, 240]
+
+[[shape]]                  # the four panes lit as one
+id = "light"
+like = "lamp"
+d = "M 137 128 L 188 123 L 189 168 L 139 172 Z"
+radius = 4
+at = [0, 0]
+size = [240, 240]
+
+[[shape]]                  # the cross between the panes
+like = "whole"
+d = "M 162 124 L 164 172 M 137 150 L 190 145"
+stroke = "black"
+stroke_width = 5
+cap = "butt"
+shadow = false
+at = [0, 0]
+size = [240, 240]
+
+[form.small]               # the front, the roof and the window, larger and lit, no glow and no shadow
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "whole"
+d = "M 32 104 L 210 84 L 202 216 L 38 222 Z"
+radius = 14
+color = "$paint"
+shadow = false
+at = [0, 0]
+size = [240, 240]
+
+[[form.small.shape]]
+like = "whole"
+d = "M 4 122 L 92 14 L 238 84 L 226 104 L 92 46 L 22 134 Z"
+radius = 10
+color = "red"
+shadow = false
+at = [0, 0]
+size = [240, 240]
+
+[[form.small.shape]]
+like = "whole"
+d = "M 30 116 L 92 46 L 210 98 Z"
+radius = 6
+color = "maroon"
+shadow = false
+at = [0, 0]
+size = [240, 240]
+
+[[form.small.shape]]
+like = "whole"
+d = "M 52 150 L 96 146 L 98 220 L 54 222 Z"
+radius = 6
+color = "bakelite"
+shadow = false
+at = [0, 0]
+size = [240, 240]
+
+[[form.small.shape]]
+like = "whole"
+d = "M 118 120 L 200 112 L 202 188 L 120 194 Z"
+radius = 10
+color = "black"
+shadow = false
+at = [0, 0]
+size = [240, 240]
+
+[[form.small.shape]]
+like = "lamp"
+d = "M 128 129 L 192 122 L 193 180 L 130 185 Z"
+radius = 6
+at = [0, 0]
+size = [240, 240]

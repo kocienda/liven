@@ -1,0 +1,75 @@
+# The jaunt spike's play: the cast's play button brought to the standard of the check, a lit legend. A navy board cut
+# on a tilt, wider than it is tall as a screen's is, and on it a turquoise tube bent into the play triangle, pointing
+# right and a little right of center. `paint` paints the tube.
+about = "the jaunt spike's play: a lit turquoise tube bent into the play triangle on a navy board cut on a tilt; `paint` paints the tube"
+category = "signs"
+label = "play"
+height = 240
+lines = "scale"
+
+[params]
+paint = "turquoise"        # the tube's paint, the sign's one light
+
+[template.board]
+kind = "path"
+box = [240, 200]
+d = "M 0 14 L 240 0 L 230 200 L 12 188 Z"
+radius = 16
+color = "hood"
+
+[template.mark]            # the triangle, as a closed stroke
+kind = "path"
+box = [100, 116]
+d = "M 0 0 L 100 56 L 4 116 Z"
+stroke = "$paint"
+join = "round"
+shadow = false
+
+# ---- the shapes
+
+[[shape]]
+id = "plate"
+like = "board"
+at = [0, 0]
+size = [228, 190]
+
+[[shape]]                  # the tube's light, twice, then the tube
+like = "mark"
+stroke_width = 42
+opacity = 0.16
+at = [8, -2]
+size = [92, 106]
+
+[[shape]]
+like = "mark"
+stroke_width = 28
+opacity = 0.3
+at = [8, -2]
+size = [92, 106]
+
+[[shape]]
+id = "tube"
+like = "mark"
+stroke_width = 16
+core = "#eafffb"
+core_width = 5
+at = [8, -2]
+size = [92, 106]
+
+[form.small]               # the board and the tube, heavier, with no light around it
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "board"
+shadow = false
+at = [0, 0]
+size = [228, 190]
+
+[[form.small.shape]]
+like = "mark"
+stroke_width = 28
+core = "#eafffb"
+core_width = 9
+at = [8, -2]
+size = [92, 106]

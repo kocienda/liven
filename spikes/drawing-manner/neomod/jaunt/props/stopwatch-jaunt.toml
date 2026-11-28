@@ -1,0 +1,169 @@
+# The jaunt spike's stopwatch: the cast's stopwatch brought to the standard, as the user ruled it. A round thing stays
+# round and stands upright: the crown and its ring straight up at twelve, true. Its dial is dark, a navy face ticked
+# in cream, so a light can stand on it, and its neon is two dots: a turquoise lamp at the center under the needle,
+# and the red start/stop button at its shoulder lit as a lamp. No tube runs round the rim. The case is centered on
+# the origin, a little low.
+about = "the jaunt spike's stopwatch: a brass case in a black bezel round a navy face, upright, its crown straight up, a turquoise neon dot at its center and its red start/stop button lit; no tube"
+category = "things"
+label = "stopwatch"
+height = 240
+lines = "scale"
+
+[template.dot]             # the center's lamp, turquoise
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#eafffb"], [0.5, "#3fd8c7"], [1, "#1a9a8c"]], radial = true }
+
+[template.dot-halo]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#3fd8c766"], [1, "#3fd8c700"]], radial = true }
+
+[template.button]          # the start/stop button, a red lamp
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#ffd6d0"], [0.5, "#f0473a"], [1, "#a8141a"]], radial = true }
+
+[template.button-halo]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#ff6a5a66"], [1, "#ff6a5a00"]], radial = true }
+
+# ---- the shapes, back to front
+
+[[shape]]                  # the crown's ring, straight up
+id = "ring"
+kind = "arc"
+angles = [0, 360]
+stroke = "brass"
+stroke_width = 9
+at = [0, -118]
+size = 36
+
+[[shape]]                  # the crown's stem
+id = "stem"
+kind = "rect"
+radius = 4
+color = "steel"
+at = [0, -92]
+size = [22, 30]
+
+[[shape]]                  # the button's stem at the right shoulder
+id = "pusher"
+kind = "rect"
+radius = 4
+color = "steel"
+tilt = 40
+at = [66, -62]
+size = [16, 24]
+
+[[shape]]
+id = "case"
+kind = "disc"
+color = "brass"
+at = [0, 14]
+size = 204
+
+[[shape]]
+id = "bezel"
+kind = "disc"
+color = "black"
+shadow = false
+at = [0, 14]
+size = 182
+
+[[shape]]
+id = "face"
+kind = "disc"
+color = "hood"
+shadow = false
+at = [0, 14]
+size = 160
+
+[[shape]]                  # the twelve hours, cream ticks round the face
+kind = "arc"
+angles = [0, 360]
+stroke = "cream"
+stroke_width = 12
+dash = [4, 32.6]
+cap = "butt"
+shadow = false
+at = [0, 14]
+size = 138
+
+[[shape]]                  # the needle, an enamel hand
+id = "needle"
+kind = "line"
+from = [0, 14]
+to = [52, 58]
+stroke = "orange"
+stroke_width = 6
+cap = "round"
+shadow = false
+
+[[shape]]                  # the center's neon dot: its light, then the lamp
+like = "dot-halo"
+at = [0, 14]
+size = 56
+
+[[shape]]
+id = "dot"
+like = "dot"
+at = [0, 14]
+size = 22
+
+[[shape]]                  # the start/stop button, lit: its light, then the lamp
+like = "button-halo"
+at = [76, -76]
+size = 54
+
+[[shape]]
+id = "button"
+like = "button"
+at = [76, -76]
+size = 26
+
+[form.small]               # the case, the face, the two dots larger and unhaloed, the upright crown
+height = 240
+under = 80
+
+[[form.small.shape]]
+kind = "rect"
+radius = 6
+color = "brass"
+shadow = false
+at = [0, -96]
+size = [36, 44]
+
+[[form.small.shape]]
+kind = "disc"
+color = "brass"
+shadow = false
+at = [0, 14]
+size = 212
+
+[[form.small.shape]]
+kind = "disc"
+color = "hood"
+shadow = false
+at = [0, 14]
+size = 172
+
+[[form.small.shape]]
+kind = "line"
+from = [0, 14]
+to = [48, 54]
+stroke = "orange"
+stroke_width = 14
+cap = "round"
+shadow = false
+
+[[form.small.shape]]
+like = "dot"
+at = [0, 14]
+size = 40
+
+[[form.small.shape]]
+like = "button"
+at = [78, -78]
+size = 36

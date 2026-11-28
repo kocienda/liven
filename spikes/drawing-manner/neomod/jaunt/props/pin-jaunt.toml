@@ -1,0 +1,112 @@
+# The jaunt spike's pin: the cast's map pin brought to the standard of the heart, a lit legend. A navy pin pointing
+# straight down, true, its head round (a round thing is round, the user's rule), with a pink tube bent round its
+# outline and in its center a dot of the same neon, a lamp in a black bezel. `paint` paints the tube and the dot.
+about = "the jaunt spike's pin: a navy map pin pointing straight down, its head round, a lit pink tube bent round its outline and a pink neon dot in a black bezel at its center; `paint` paints the tube and the dot"
+category = "signs"
+label = "pin"
+height = 240
+lines = "scale"
+
+[params]
+paint = "pink"             # the tube's paint, the sign's one light
+
+[template.plate]
+kind = "path"
+box = [160, 220]
+d = "M 80 218 Q 62 168 17 124.5 A 76 76 0 1 1 143 124.5 Q 98 168 80 218 Z"
+color = "hood"
+
+[template.loop]            # the tube: the same outline, as a stroke
+kind = "path"
+box = [160, 220]
+d = "M 80 218 Q 62 168 17 124.5 A 76 76 0 1 1 143 124.5 Q 98 168 80 218 Z"
+stroke = "$paint"
+join = "round"
+shadow = false
+
+# ---- the shapes
+
+[[shape]]
+id = "plate"
+like = "plate"
+at = [0, 0]
+size = [164, 212]
+
+[[shape]]                  # the tube's light, twice, then the tube
+like = "loop"
+stroke_width = 36
+opacity = 0.16
+at = [0, 0]
+size = [128, 168]
+
+[[shape]]
+like = "loop"
+stroke_width = 24
+opacity = 0.3
+at = [0, 0]
+size = [128, 168]
+
+[[shape]]
+id = "tube"
+like = "loop"
+stroke_width = 13
+core = "#fff0f4"
+core_width = 5
+at = [0, 0]
+size = [128, 168]
+
+[[shape]]                  # the hole, a black bezel, and in it the neon dot, its light then the lamp
+id = "hole"
+kind = "disc"
+color = "black"
+shadow = false
+at = [0, -20]
+size = 42
+
+[[shape]]
+kind = "disc"
+color = "$paint"
+opacity = 0.3
+shadow = false
+at = [0, -20]
+size = 36
+
+[[shape]]
+id = "dot"
+kind = "disc"
+color = { stops = [[0, "#fff0f4"], [0.5, "#ff5d86"], [1, "#c8386a"]], radial = true }
+shadow = false
+at = [0, -20]
+size = 20
+
+[form.small]               # the plate, the tube heavier with no light around it, the hole
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "plate"
+shadow = false
+at = [0, 0]
+size = [168, 216]
+
+[[form.small.shape]]
+like = "loop"
+stroke_width = 24
+core = "#fff0f4"
+core_width = 9
+at = [0, 0]
+size = [128, 168]
+
+[[form.small.shape]]
+kind = "disc"
+color = "black"
+shadow = false
+at = [0, -20]
+size = 50
+
+[[form.small.shape]]
+kind = "disc"
+color = { stops = [[0, "#fff0f4"], [0.5, "#ff5d86"], [1, "#c8386a"]], radial = true }
+shadow = false
+at = [0, -20]
+size = 28

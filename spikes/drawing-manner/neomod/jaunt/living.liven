@@ -1,0 +1,90 @@
+# The jaunt spike's living things (props/ beside this file), each at 200 px and beside it at 64 px, its small form,
+# where its light must still be seen. Drawn on Neomod's teal ground.
+#
+# The top row is the horse: the cast's, topped (its mane a crest with one straight rising top), faceted (cut into
+# straight planes) and with a dash of neon (a saddle blanket with one short tube). Below it, the round living things
+# and the people, each the cast's beside it with a dash of neon. A round thing stays round: it is neither cut nor
+# faceted, so the owl, the tree, the sunflower and the people have the dash alone.
+
+size = [1920, 1260]
+
+[style]
+name = "neomod"
+
+[data]
+heads = ["the cast", "topped", "faceted", "a dash of neon"]
+horse = ["horse", "horse-topped", "horse-faceted", "horse-dash"]
+round = ["owl", "owl-dash", "tree", "tree-dash"]
+more = ["sunflower", "sunflower-dash"]
+people = ["dude", "dude-dash", "gal", "gal-dash"]
+
+[template.caption]
+kind = "text"
+font = "IBMPlexSans-Medm"
+case = "upper"
+tracking = 240
+align = "left"
+color = "letter"
+opacity = 0.75
+shadow = false
+size = [400, 15]
+
+[[shape]]
+each = "heads"
+like = "caption"
+text = "$item"
+at = ["= 80 + i * 460", 40]
+
+[[shape]]
+each = "horse"
+prop = "$item"
+at = ["= 180 + i * 460", 170]
+size = 200
+
+[[shape]]
+each = "horse"
+prop = "$item"
+at = ["= 360 + i * 460", 210]
+size = 64
+
+[[shape]]
+like = "caption"
+text = "round things stay round: the cast, then a dash of neon"
+at = [80, 310]
+size = [900, 15]
+
+[[shape]]
+each = "round"
+prop = "$item"
+at = ["= 180 + i * 460", 450]
+size = 200
+
+[[shape]]
+each = "round"
+prop = "$item"
+at = ["= 360 + i * 460", 490]
+size = 64
+
+[[shape]]
+each = "more"
+prop = "$item"
+at = ["= 180 + i * 460", 690]
+size = 200
+
+[[shape]]
+each = "more"
+prop = "$item"
+at = ["= 360 + i * 460", 730]
+size = 64
+
+[[shape]]
+each = "people"
+prop = "$item"
+at = ["= 180 + i * 460", 1010]
+size = 300
+
+[[shape]]
+each = "people"
+prop = "$item"
+at = ["= 360 + i * 460", 1090]
+size = 64

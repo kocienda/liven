@@ -1,0 +1,27 @@
+# The jaunt spike's horse in the user's choice, `horse-dash` (props/ beside this file), walking: carried right at
+# its walk's `stride` every `span`, 56 px a second at 240 px drawn, so each planted hoof stays still on the ground,
+# with `walk` played four times over four seconds. Drawn as a strip with `liven still --strip 0,1,8`, one stride in
+# eight frames, to read whether the blanket's dash and the gait fight. Drawn on Neomod's teal ground at 240 px, with
+# a ground line under the hooves.
+
+size = [640, 360]
+fps = 24
+end = 4
+
+[style]
+name = "neomod"
+
+[[shape]]                  # the ground line the hooves plant on
+kind = "rect"
+color = "steel"
+shadow = false
+at = [320, 300]
+size = [640, 6]
+
+[[shape]]
+prop = "horse-dash"
+id = "horse"
+at = [120, 180]
+size = 240
+move = { at = 0, dur = 4, to = [344, 180], ease = "linear" }
+play = { gesture = "walk", at = 0, count = 4 }

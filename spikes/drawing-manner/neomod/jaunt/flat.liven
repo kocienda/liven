@@ -1,0 +1,67 @@
+# The jaunt spike's flat things and signs: the house, the stopwatch and the cart cut on a tilt and lit, and the play,
+# the pin and the bolt as lit legends (props/ beside this file, each named for its member and `-jaunt`). The top row
+# is each at full size, 240 px; the middle row is each at 64 px, its small form, where its light must still be seen;
+# the bottom row is the cast's member as it stands, at 120 px, for what each was brought from. Drawn on Neomod's
+# ground as it now is, the deep teal.
+
+size = [1920, 1080]
+
+[style]
+name = "neomod"
+
+[data]
+jaunt = ["house-jaunt", "stopwatch-jaunt", "cart-jaunt", "play-jaunt", "pin-jaunt", "bolt-jaunt"]
+cast = ["house", "stopwatch", "cart", "play", "pin", "bolt"]
+
+[template.caption]
+kind = "text"
+font = "IBMPlexSans-Medm"
+case = "upper"
+tracking = 240
+align = "left"
+color = "letter"
+opacity = 0.75
+shadow = false
+size = [400, 15]
+
+[[shape]]
+kind = "text"
+text = "Neomod, jaunty: flat things and signs"
+align = "left"
+color = "letter"
+shadow = false
+at = [80, 70]
+size = [1200, 48]
+
+[[shape]]
+like = "caption"
+text = "240 px  full"
+at = [80, 150]
+
+[[shape]]
+like = "caption"
+text = "64 px  small"
+at = [80, 640]
+
+[[shape]]
+like = "caption"
+text = "the cast as it stands, 120 px"
+at = [80, 800]
+
+[[shape]]
+each = "jaunt"
+prop = "$item"
+at = ["= 220 + i * 296", 380]
+size = 240
+
+[[shape]]
+each = "jaunt"
+prop = "$item"
+at = ["= 220 + i * 296", 700]
+size = 64
+
+[[shape]]
+each = "cast"
+prop = "$item"
+at = ["= 220 + i * 296", 940]
+size = 120

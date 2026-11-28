@@ -1,0 +1,52 @@
+# The jaunt spike's bolt: a bolt is itself a light, so it is a lit shape, as the clock's starburst is, and stands on no
+# board. Its zigzag is cut hard and leans well over, wider at its head and down to a sharp point, painted with a
+# lamp's radial gradient, hot at its middle, over two halo discs that end clear. The ground under it is the dark teal,
+# so the light reads against it.
+about = "the jaunt spike's bolt: a leaning zigzag lit from within, amber with a hot center, over a halo, on no board"
+category = "signs"
+label = "bolt"
+height = 240
+lines = "scale"
+
+[template.zig]
+kind = "path"
+box = [140, 220]
+d = "M 98 0 L 18 126 L 66 122 L 36 220 L 132 80 L 82 86 L 116 0 Z"
+radius = 4
+
+[template.halo]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#f2b33266"], [1, "#f2b33200"]], radial = true }
+
+# ---- the shapes
+
+[[shape]]                  # the light round it
+like = "halo"
+at = [0, 0]
+size = 230
+
+[[shape]]
+like = "halo"
+at = [0, 0]
+size = 150
+
+[[shape]]
+id = "bolt"
+like = "zig"
+shadow = false
+color = { stops = [[0, "#fff8e0"], [0.45, "#f7cf4a"], [1, "#e58a1c"]], radial = true }
+at = [0, 0]
+size = [150, 228]
+
+[form.small]               # the bolt alone, a little heavier, no halo
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "zig"
+d = "M 96 0 L 12 128 L 62 124 L 30 220 L 136 78 L 84 84 L 118 0 Z"
+shadow = false
+color = { stops = [[0, "#fff8e0"], [0.45, "#f7cf4a"], [1, "#e58a1c"]], radial = true }
+at = [0, 0]
+size = [160, 232]

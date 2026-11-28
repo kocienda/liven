@@ -1,0 +1,181 @@
+# The jaunt spike's cart: the cast's cart brought to the standard. The wire basket was a drawing in line, which the
+# manner has none of; here the basket is a solid red tub cut on a tilt, its open top rising toward the front and its
+# front leaning out, its floor level, with a navy rim band along its top that carries the lit part, a pink tube the length of the rim.
+# Its handle rises back to a steel grip, and it stands level, a steel chassis on two black wheels side by side on one line, with brass hubs.
+# Every path is written in the 240 box, at the origin.
+about = "the jaunt spike's cart: a red tub cut on a tilt, a navy rim along its top lit by a pink tube, its handle rising back, on a steel chassis and two black wheels"
+category = "things"
+label = "cart"
+height = 240
+lines = "scale"
+
+[template.whole]
+kind = "path"
+box = [240, 240]
+
+[template.rim]             # the tube's line along the rim
+kind = "line"
+from = [-52, -42]
+to = [90, -56]
+stroke = "pink"
+cap = "round"
+shadow = false
+
+# ---- the shapes, back to front
+
+[[shape]]                  # the handle, rising back from the tub
+id = "handle"
+like = "whole"
+d = "M 52 88 L 30 44 L 10 42"
+stroke = "steel"
+stroke_width = 11
+cap = "round"
+join = "round"
+at = [0, 0]
+size = [240, 240]
+
+[[shape]]                  # the grip
+id = "grip"
+kind = "rect"
+radius = 6
+color = "black"
+tilt = 6
+at = [-106, -78]
+size = [30, 16]
+
+[[shape]]                  # the chassis under the tub
+id = "chassis"
+like = "whole"
+d = "M 60 168 L 216 168 L 216 182 L 60 182 Z"
+radius = 6
+color = "steel"
+at = [0, 0]
+size = [240, 240]
+
+[[shape]]                  # the tub, its top rising toward the front, its front leaning out
+id = "tub"
+like = "whole"
+d = "M 44 78 L 232 60 L 204 170 L 74 170 Z"
+radius = 14
+color = "red"
+at = [0, 0]
+size = [240, 240]
+
+[[shape]]                  # three ribs pressed into the tub, on its lean
+like = "whole"
+d = "M 106 106 L 110 156 M 146 102 L 148 156 M 186 98 L 182 156"
+stroke = "maroon"
+stroke_width = 9
+cap = "round"
+shadow = false
+at = [0, 0]
+size = [240, 240]
+
+[[shape]]                  # the rim band the light sits on
+id = "rim"
+like = "whole"
+d = "M 42 76 L 234 58 L 228 86 L 48 100 Z"
+radius = 8
+color = "hood"
+at = [0, 0]
+size = [240, 240]
+
+[[shape]]                  # the tube's light, twice, then the tube
+like = "rim"
+stroke_width = 30
+opacity = 0.16
+
+[[shape]]
+like = "rim"
+stroke_width = 20
+opacity = 0.3
+
+[[shape]]
+id = "tube"
+like = "rim"
+stroke_width = 10
+core = "#fff0f4"
+core_width = 4
+
+[[shape]]
+id = "wheel-back"
+kind = "disc"
+color = "black"
+at = [-34, 78]
+size = 36
+
+[[shape]]
+kind = "disc"
+color = "brass"
+shadow = false
+at = [-34, 78]
+size = 12
+
+[[shape]]
+id = "wheel-front"
+kind = "disc"
+color = "black"
+at = [66, 78]
+size = 36
+
+[[shape]]
+kind = "disc"
+color = "brass"
+shadow = false
+at = [66, 78]
+size = 12
+
+[form.small]               # the tub, its rim and the tube heavier and unhaloed, the handle and two wheels
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "whole"
+d = "M 52 92 L 28 42 L 6 40"
+stroke = "steel"
+stroke_width = 14
+cap = "round"
+join = "round"
+shadow = false
+at = [0, 0]
+size = [240, 240]
+
+[[form.small.shape]]
+like = "whole"
+d = "M 40 74 L 236 56 L 206 178 L 70 178 Z"
+radius = 16
+color = "red"
+shadow = false
+at = [0, 0]
+size = [240, 240]
+
+[[form.small.shape]]
+like = "whole"
+d = "M 38 70 L 238 52 L 230 92 L 46 108 Z"
+radius = 10
+color = "hood"
+shadow = false
+at = [0, 0]
+size = [240, 240]
+
+[[form.small.shape]]
+like = "rim"
+from = [-58, -40]
+to = [94, -54]
+stroke_width = 20
+core = "#fff0f4"
+core_width = 7
+
+[[form.small.shape]]
+kind = "disc"
+color = "black"
+shadow = false
+at = [-34, 84]
+size = 48
+
+[[form.small.shape]]
+kind = "disc"
+color = "black"
+shadow = false
+at = [66, 84]
+size = 48
