@@ -111,11 +111,34 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldOpenUntitledFile(_ sender: NSApplication) -> Bool { true }
 
     func applicationOpenUntitledFile(_ sender: NSApplication) -> Bool {
-        NSDocumentController.shared.openDocument(nil)
+        askForScene()
         return true
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool { !hasVisibleWindows }
+
+    /// Made active with no window open, by the Dock, the app switcher or anything else: it asks for a scene to open,
+    /// as a launch with nothing to open does. Asked a turn later, so a window being restored or unhidden is counted.
+    func applicationDidBecomeActive(_ note: Notification) {
+        DispatchQueue.main.async { [weak self] in
+            MainActor.assumeIsolated {
+                guard !NSApp.isHidden, !Self.hasOpenWindow else { return }
+                self?.askForScene()
+            }
+        }
+    }
+
+    /// Whether a window of the app's own is open: shown or in the Dock. Panels (the open panel, Fonts, Colors) are not.
+    private static var hasOpenWindow: Bool {
+        NSApp.windows.contains { !($0 is NSPanel) && ($0.isVisible || $0.isMiniaturized) }
+    }
+
+    /// The open panel, unless it, or any other panel run modally, is already up: activation and a reopen can both
+    /// ask at once.
+    private func askForScene() {
+        guard NSApp.modalWindow == nil, !NSApp.windows.contains(where: { $0 is NSOpenPanel && $0.isVisible }) else { return }
+        NSDocumentController.shared.openDocument(nil)
+    }
 
     /// File ▸ New: an untitled scene at the size and rate Settings gives new scenes, opened at once with no panel.
     /// It holds its size and rate and nothing else; Format ▸ Canvas Size… changes the size, and Save names it.

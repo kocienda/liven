@@ -10,6 +10,8 @@ import LivenKit
 final class CanvasView: NSView {
     /// The frame shown.
     var image: CGImage? { didSet { needsDisplay = true } }
+    /// The ink the selection was last drawn in, and the frame it was chosen against.
+    private var ink: (image: CGImage?, dark: Bool, accent: SelectionInk.RGB, color: CGColor)?
     /// The scene's size in pixels, which sets the aspect the frame is fitted at.
     var sceneSize = CGSize(width: 1920, height: 1080) { didSet { needsDisplay = true } }
     /// What is selected, as it stands in the frame shown.
@@ -111,6 +113,45 @@ final class CanvasView: NSView {
         drawSelection(ctx)
     }
 
+    // MARK: the selection's ink
+
+    /// The selection's ink: the accent, or whatever stands out from the ground the frame shows (`SelectionInk`),
+    /// chosen again whenever the frame, the appearance or the accent changes.
+    private func selectionInk() -> CGColor {
+        let dark = effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+        let accent = Self.rgb(NSColor.controlAccentColor) ?? SelectionInk.RGB(0, 0.48, 1)
+        if let ink, ink.image === image, ink.dark == dark, ink.accent == accent { return ink.color }
+        // The checks' two grays, averaged: what a clear edge shows.
+        let checks = dark ? 0.26 : 0.79
+        let ground = image.map { Self.edgeGround(of: $0, behind: SelectionInk.RGB(checks, checks, checks)) }
+            ?? SelectionInk.RGB(checks, checks, checks)
+        let c = SelectionInk.ink(over: ground, accent: accent)
+        let color = CGColor(srgbRed: c.r, green: c.g, blue: c.b, alpha: 1)
+        ink = (image, dark, accent, color)
+        return color
+    }
+
+    private static func rgb(_ color: NSColor) -> SelectionInk.RGB? {
+        guard let c = color.usingColorSpace(.sRGB) else { return nil }
+        return SelectionInk.RGB(Double(c.redComponent), Double(c.greenComponent), Double(c.blueComponent))
+    }
+
+    /// The frame drawn small, 32 by 32, and its ground read from that picture's edge.
+    private static func edgeGround(of image: CGImage, behind: SelectionInk.RGB) -> SelectionInk.RGB {
+        let side = 32
+        var pixels = [UInt8](repeating: 0, count: side * side * 4)
+        let drawn: Bool = pixels.withUnsafeMutableBytes { buffer in
+            guard let space = CGColorSpace(name: CGColorSpace.sRGB),
+                  let small = CGContext(data: buffer.baseAddress, width: side, height: side, bitsPerComponent: 8,
+                                        bytesPerRow: side * 4, space: space,
+                                        bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return false }
+            small.interpolationQuality = .low
+            small.draw(image, in: CGRect(x: 0, y: 0, width: side, height: side))
+            return true
+        }
+        return drawn ? SelectionInk.ground(edgeOf: pixels, width: side, height: side, behind: behind) : behind
+    }
+
     // MARK: onion skin
 
     /// The ghosts before the frame, tinted red, and after it, tinted blue, the farthest first and faintest, under the
@@ -173,8 +214,9 @@ final class CanvasView: NSView {
             }
             ctx.strokePath()
         }
+        let ink = selectionInk()
         ctx.setLineWidth(1.5)
-        ctx.setStrokeColor(NSColor.controlAccentColor.cgColor)
+        ctx.setStrokeColor(ink)
         for o in outlines {
             let corners = o.corners.map { viewPoint($0.x, $0.y) }
             ctx.addLines(between: corners)
@@ -184,7 +226,7 @@ final class CanvasView: NSView {
         if let m = marquee {
             let a = viewPoint(Double(m.minX), Double(m.minY)), b = viewPoint(Double(m.maxX), Double(m.maxY))
             let box = CGRect(x: min(a.x, b.x), y: min(a.y, b.y), width: abs(b.x - a.x), height: abs(b.y - a.y))
-            ctx.setFillColor(NSColor.controlAccentColor.withAlphaComponent(0.12).cgColor)
+            ctx.setFillColor(ink.copy(alpha: 0.12) ?? ink)
             ctx.fill(box)
             ctx.setLineWidth(1)
             ctx.setLineDash(phase: 0, lengths: [4, 3])
@@ -233,7 +275,7 @@ final class CanvasView: NSView {
         let top = Handle.top.point(on: o, lift: lift), knob = Handle.tilt.point(on: o, lift: lift)
         ctx.setLineDash(phase: 0, lengths: [])
         ctx.setLineWidth(1)
-        ctx.setStrokeColor(NSColor.controlAccentColor.cgColor)
+        ctx.setStrokeColor(selectionInk())
         ctx.move(to: viewPoint(top.x, top.y))
         ctx.addLine(to: viewPoint(knob.x, knob.y))
         let skew = Handle.skew.point(on: o, lift: lift)
