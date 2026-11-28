@@ -1,0 +1,233 @@
+about = "a line chart in the Tooled manner: a cobalt line rising through cream dots over a baseline with a short axis up the left and its ticks cut in, its last point marked barn; `draw` draws the line from its first point to its last"
+category = "tech"
+label = "line-chart"
+height = 240               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
+
+[template.run]             # a run of the line, from its start point, so a scale draws it back to that point
+kind = "rect"
+radius = 5
+color = "cobalt"
+stroke = "line"
+stroke_width = "detail"
+pivot = "left"
+
+[template.dot]             # a point the line passes through
+kind = "disc"
+color = "cream"
+stroke = "line"
+stroke_width = "detail"
+size = 18
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin, the baseline at y 84. The line
+# passes through (-64, 56), (-22, 14), (18, 34), (58, -24) and (92, -60).
+
+[group.board]              # the axes and the baseline
+joint = [0, 0]
+
+[group.line]               # the line and its points
+joint = [0, 0]
+
+[pose.empty]               # the line drawn back to its first point
+run-1 = { size = [0, 10], opacity = 0 }
+run-2 = { size = [0, 10], opacity = 0 }
+run-3 = { size = [0, 10], opacity = 0 }
+run-4 = { size = [0, 10], opacity = 0 }
+dot-1 = { opacity = 0 }
+dot-2 = { opacity = 0 }
+dot-3 = { opacity = 0 }
+last = { opacity = 0 }
+
+[gesture.pulse]            # the chart swells and comes back
+board = { at = 0, dur = 0.5, scale = 1.06 }
+line = { at = 0, dur = 0.5, scale = 1.06 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+board = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+line = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+# Each run is drawn back to its start point and out again, the later runs longer, so the line comes back from its
+# first point to its last, and each point arrives as the line reaches it.
+[gesture.draw]
+span = 1.3
+run-1 = { at = 0, dur = 0.4, scale = [0.02, 1] }
+run-2 = { at = 0, dur = 0.7, scale = [0.02, 1] }
+run-3 = { at = 0, dur = 1, scale = [0.02, 1] }
+run-4 = { at = 0, dur = 1.3, scale = [0.02, 1] }
+dot-1 = { at = 0, dur = 0.4, fade = 1 }
+dot-2 = { at = 0, dur = 0.7, fade = 1 }
+dot-3 = { at = 0, dur = 1, fade = 1 }
+last = { at = 0, dur = 1.3, fade = 1 }
+
+# ---- the shapes: the ticks and the axes, then the line's runs, its points and its last point marked
+
+[[shape]]                  # the ticks up the axis, fine
+id = "ticks"
+in = "board"
+kind = "path"
+box = [240, 240]
+fill = false
+stroke = "line"
+stroke_width = "fine"
+cap = "round"
+d = "M 28 160 H 36 M 28 116 H 36 M 28 72 H 36"
+at = [0, 0]
+size = [240, 240]
+
+[[shape]]                  # the axis up the left and the baseline
+id = "axes"
+in = "board"
+kind = "path"
+box = [240, 240]
+fill = false
+stroke = "line"
+stroke_width = "line"
+cap = "round"
+join = "round"
+d = "M 36 34 V 204 H 224"
+at = [0, 0]
+size = [240, 240]
+
+[[shape]]
+id = "run-1"
+in = "line"
+like = "run"
+tilt = -45
+at = [-64, 56]
+size = [59.4, 10]
+
+[[shape]]
+id = "run-2"
+in = "line"
+like = "run"
+tilt = 26.57
+at = [-22, 14]
+size = [44.7, 10]
+
+[[shape]]
+id = "run-3"
+in = "line"
+like = "run"
+tilt = -55.41
+at = [18, 34]
+size = [70.5, 10]
+
+[[shape]]
+id = "run-4"
+in = "line"
+like = "run"
+tilt = -46.64
+at = [58, -24]
+size = [49.5, 10]
+
+[[shape]]                  # the first point, where the line starts
+id = "dot-0"
+in = "line"
+like = "dot"
+at = [-64, 56]
+
+[[shape]]
+id = "dot-1"
+in = "line"
+like = "dot"
+at = [-22, 14]
+
+[[shape]]
+id = "dot-2"
+in = "line"
+like = "dot"
+at = [18, 34]
+
+[[shape]]
+id = "dot-3"
+in = "line"
+like = "dot"
+at = [58, -24]
+
+[[shape]]                  # the last point, marked
+id = "last"
+in = "line"
+like = "dot"
+color = "barn"
+size = 28
+at = [92, -60]
+
+# ---- the small and mark forms: the axes and the line, fewer points and heavier
+
+[form.small]               # for a use under 80 px: the axes, the line and its last point
+height = 240
+under = 80
+
+[[form.small.shape]]
+kind = "path"
+box = [240, 240]
+fill = false
+stroke = "line"
+stroke_width = "line"
+cap = "round"
+join = "round"
+d = "M 30 30 V 208 H 226"
+at = [0, 0]
+size = [240, 240]
+
+[[form.small.shape]]
+kind = "path"
+box = [240, 240]
+fill = false
+stroke = "line"
+stroke_width = 26
+cap = "round"
+join = "round"
+d = "M 54 176 L 104 128 L 146 150 L 206 70"
+at = [0, 0]
+size = [240, 240]
+
+[[form.small.shape]]       # the line, over its cut line
+kind = "path"
+box = [240, 240]
+fill = false
+stroke = "cobalt"
+stroke_width = 16
+cap = "round"
+join = "round"
+d = "M 54 176 L 104 128 L 146 150 L 206 70"
+at = [0, 0]
+size = [240, 240]
+
+[[form.small.shape]]
+kind = "disc"
+color = "barn"
+stroke = "line"
+stroke_width = "line"
+size = 36
+at = [86, -50]
+
+[form.mark]                # for a use under 32 px: the baseline and the line, as large as they go
+height = 240
+under = 32
+
+[[form.mark.shape]]
+kind = "rect"
+color = "coal"
+at = [0, 98]
+size = [220, 14]
+
+[[form.mark.shape]]
+kind = "path"
+box = [240, 240]
+fill = false
+stroke = "cobalt"
+stroke_width = 28
+cap = "round"
+join = "round"
+d = "M 28 176 L 96 108 L 140 138 L 208 40"
+at = [0, 0]
+size = [240, 240]
+
+[[form.mark.shape]]
+kind = "disc"
+color = "barn"
+size = 56
+at = [88, -80]

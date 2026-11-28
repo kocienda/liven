@@ -412,11 +412,11 @@ over a carried one.
 **Its cast.** A sprite's cast member is looked for in `props/` beside the scene,
 then in the `props/` of the folder the scene's style comes from, then in
 the cast the engine falls back to: `default`'s, then `tooled`'s, the first
-that has the name. Both carry the same 120 built-in members, so a scene in a
+that has the name. Both carry the same 128 built-in members, so a scene in a
 style with no cast of its own draws Default's, and a scene in `tooled`
 draws Tooled's from its own folder; a style folder's own member
 of a name is drawn in its place, and switching the scene's style switches
-the cast it draws from. `neomod/` has a cast of its own, the same 120 names,
+the cast it draws from. `neomod/` has a cast of its own, the same 128 names,
 rigged as the chain's are and none of its own besides, which a scene in
 `neomod` draws in place of the chain's of those names; it is not in the chain,
 so no other style draws it, and a scene in `neomod` draws none of the built-in
@@ -1935,6 +1935,14 @@ names beside `rest`. Every member's `label` is its file's name.
 | `pin` | Sign | `mark` (standing on its point) | — | — | `pulse`, `shake`, *`plant`* (a lift and a drive down onto its point) | `paint` |
 | `link` | Sign | `mark` (on a slant), *`left`*, *`right`* (the two loops, one through the other) | — | `broken` (the loops a short way apart) | `pulse`, `shake` | — |
 | `shield` | Sign | `mark` (halved down the middle) | — | — | `pulse`, `shake`, *`guard`* (raised and braced) | — |
+| `calendar` | Sign | `board` (the sheet), `mark` (the header band and rings), *`page`* (jointed at the rings, the day's number real `text`) | — | — | `pulse`, `shake`, *`flip`* (the page lifted off the rings and a fresh one fallen in its place) | `day` (`"17"`) |
+| `hourglass` | Sign | `mark` (the plates, posts and glass), *`sand`* (both bulbs and the stream) | — | `empty` (all the sand in the bottom bulb, the stream gone) | `pulse`, `shake`, *`turn`* (over end for end about the waist, and back) | — |
+| `stopwatch` | Sign | `board` (the case and dial), *`hand`* (the one sweep hand, at 10:10's minute place), *`crown`* (jointed at its stem) | — | — | `pulse`, `shake`, *`tick`* (the crown pressed once, the hand flicked on three times about the dial's center; a gesture returns to rest, so the hand does not hold a new place) | — |
+| `coin` | Sign | `mark` | — | — | `pulse`, `shake`, *`spin`* (narrowed to its edge on its upright axis and back) | `paint` |
+| `card` | Sign | `board` (the card), `mark` (its stripe, chip, number groups and name) | — | — | `pulse`, `shake`, *`swipe`* (a short way across and back on a slight tilt) | `paint` |
+| `cart` | Container | `back` (the basket, handle and frame), *`wheels`* | `inside` (in the basket, behind its front wires) | — | `shake`, *`roll`* (a short way forward and back, each wheel turning) | — |
+| `bar-chart` | Sign | `board` (the axes and baseline), *`bars`* (four, each standing on its foot) | — | `empty` (every bar sunk to the baseline) | `pulse`, `shake`, *`grow`* (each bar sinks to the baseline and rises again, one after another; from `empty`, a go back to rest raises them) | — |
+| `line-chart` | Sign | `board` (the axes and baseline), *`line`* (four runs through the points, its last point marked) | — | `empty` (the line drawn back to its first point) | `pulse`, `shake`, *`draw`* (each run drawn back to its start and out again, the later runs longer, each point arriving as the line reaches it) | — |
 | `boy` | Person | `head`, `eyes`, `arm-left`, `forearm-left`, `hand-left`, `arm-right`, `forearm-right`, `hand-right`, `leg-left`, `shin-left`, `foot-left`, `leg-right`, `shin-right`, `foot-right` | — | `wave`, `hips` | `blink`, `nod`, `wave`, `walk` | `shirt`, `skin` |
 | `girl` | Person | as `boy` | — | `wave`, `hips` | `blink`, `nod`, `wave`, `walk` | `dress`, `skin` |
 | `dude` | Person | as `boy` | — | `wave`, `hips` | `blink`, `nod`, `wave`, `walk` | `jacket`, `skin` |

@@ -1,0 +1,168 @@
+about = "a bar chart in the Default manner: four upright blue bars of differing height, the tallest red, standing a gap above a graphite baseline with a short axis up the left and its ticks; `grow` raises the bars from the baseline one after another"
+category = "tech"
+label = "bar-chart"
+height = 240
+lines = "scale"            # no line to follow, but a rect's radius follows the scale only with this
+
+[template.piece]           # a piece of the axes
+kind = "rect"
+shadow = false
+radius = 3
+color = "graphite"
+
+[template.bar]             # a bar, standing on its foot, so a size or a scale keeps its foot down
+kind = "rect"
+shadow = false
+radius = 4
+color = "blue"
+pivot = "bottom"
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin, the bars' feet at y 74
+
+[group.board]              # the axes and the baseline
+joint = [0, 0]
+
+[group.bars]               # the four bars
+joint = [0, 0]
+
+[pose.empty]               # every bar sunk to the baseline
+bar-1 = { size = [30, 0], opacity = 0 }
+bar-2 = { size = [30, 0], opacity = 0 }
+bar-3 = { size = [30, 0], opacity = 0 }
+bar-4 = { size = [30, 0], opacity = 0 }
+
+[gesture.pulse]            # the chart swells and comes back
+board = { at = 0, dur = 0.5, scale = 1.06 }
+bars = { at = 0, dur = 0.5, scale = 1.06 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+board = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+bars = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.grow]             # each bar sinks to the baseline and rises again, one after another
+span = 1.1
+bar-1 = { at = 0, dur = 0.5, scale = [1, 0.04] }
+bar-2 = { at = 0.2, dur = 0.5, scale = [1, 0.04] }
+bar-3 = { at = 0.4, dur = 0.5, scale = [1, 0.04] }
+bar-4 = { at = 0.6, dur = 0.5, scale = [1, 0.04] }
+
+# ---- the shapes: the axis, its ticks and the baseline, each its own piece, then the bars
+
+[[shape]]                  # the axis up the left
+id = "axis"
+in = "board"
+like = "piece"
+at = [-84, -8]
+size = [8, 164]
+
+[[shape]]                  # its ticks, parted from it by the gap
+id = "ticks"
+in = "board"
+like = "piece"
+radius = 2
+each = 3
+at = [-98, "= 40 - i * 44"]
+size = [8, 4]
+
+[[shape]]                  # the baseline, under the axis's foot
+id = "baseline"
+in = "board"
+like = "piece"
+at = [8, 84]
+size = [200, 8]
+
+[[shape]]
+id = "bar-1"
+in = "bars"
+like = "bar"
+at = [-44, 74]
+size = [30, 66]
+
+[[shape]]
+id = "bar-2"
+in = "bars"
+like = "bar"
+at = [-2, 74]
+size = [30, 110]
+
+[[shape]]
+id = "bar-3"
+in = "bars"
+like = "bar"
+at = [40, 74]
+size = [30, 88]
+
+[[shape]]                  # the tallest, red
+id = "bar-4"
+in = "bars"
+like = "bar"
+color = "red"
+at = [82, 74]
+size = [30, 146]
+
+# ---- the small and mark forms, heavier
+
+[form.small]               # the axis, the baseline and three bars
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "piece"
+radius = 5
+at = [-92, -12]
+size = [14, 176]
+
+[[form.small.shape]]
+like = "piece"
+radius = 5
+at = [6, 90]
+size = [210, 14]
+
+[[form.small.shape]]
+like = "bar"
+radius = 6
+at = [-44, 74]
+size = [42, 80]
+
+[[form.small.shape]]
+like = "bar"
+radius = 6
+at = [10, 74]
+size = [42, 124]
+
+[[form.small.shape]]
+like = "bar"
+radius = 6
+color = "red"
+at = [64, 74]
+size = [42, 168]
+
+[form.mark]                # the baseline and three bars, as large as they go
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "piece"
+radius = 6
+at = [0, 100]
+size = [220, 16]
+
+[[form.mark.shape]]
+like = "bar"
+radius = 8
+at = [-70, 82]
+size = [58, 90]
+
+[[form.mark.shape]]
+like = "bar"
+radius = 8
+at = [0, 82]
+size = [58, 140]
+
+[[form.mark.shape]]
+like = "bar"
+radius = 8
+color = "red"
+at = [70, 82]
+size = [58, 190]

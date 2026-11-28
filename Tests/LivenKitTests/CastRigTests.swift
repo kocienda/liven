@@ -25,6 +25,10 @@ final class CastRigTests: XCTestCase {
         Row(name: "lock", kind: "Container", parts: ["shackle"], slots: [], poses: ["open"], gestures: ["shake"], params: [], ownWords: ["shackle"]),
         Row(name: "document", kind: "Sign", parts: ["mark", "content"], slots: ["face"], poses: [], gestures: ["pulse", "shake"], params: ["stand_in"], ownWords: ["content"]),
         Row(name: "clock", kind: "Sign", parts: ["board", "hour", "minute"], slots: [], poses: [], gestures: ["pulse", "shake"], params: [], ownWords: ["hour", "minute"]),
+        // The calendar's `page` hangs from the foot of its band, the `mark`, where the rings bind it; `flip` lifts it.
+        Row(name: "calendar", kind: "Sign", parts: ["board", "mark", "page"], slots: [], poses: [], gestures: ["pulse", "shake", "flip"], params: ["day"], ownWords: ["page"]),
+        // The hourglass is all `mark` but its `sand`; `empty` runs the sand into the bottom bulb and `turn` sets it end for end.
+        Row(name: "hourglass", kind: "Sign", parts: ["mark", "sand"], slots: [], poses: ["empty"], gestures: ["pulse", "shake", "turn"], params: [], ownWords: ["sand"]),
         Row(name: "arrow", kind: "Sign", parts: ["mark"], slots: [], poses: [], gestures: ["pulse", "shake"], params: ["paint"], ownWords: []),
         Row(name: "check", kind: "Sign", parts: ["board", "mark"], slots: [], poses: [], gestures: ["pulse", "shake"], params: ["paint"], ownWords: []),
         Row(name: "cross", kind: "Sign", parts: ["board", "mark"], slots: [], poses: [], gestures: ["pulse", "shake"], params: ["paint"], ownWords: []),
@@ -33,6 +37,12 @@ final class CastRigTests: XCTestCase {
         Row(name: "warning", kind: "Sign", parts: ["board", "mark"], slots: [], poses: [], gestures: ["pulse", "shake"], params: [], ownWords: []),
         Row(name: "heart", kind: "Sign", parts: ["mark"], slots: [], poses: [], gestures: ["pulse", "shake"], params: ["paint"], ownWords: []),
         Row(name: "star", kind: "Sign", parts: ["mark"], slots: [], poses: [], gestures: ["pulse", "shake"], params: ["paint"], ownWords: []),
+        // The stopwatch's one long `hand` turns about the dial's center; its `crown` is jointed at its stem, and `tick` presses it and steps the hand on.
+        Row(name: "stopwatch", kind: "Sign", parts: ["board", "crown", "hand"], slots: [], poses: [], gestures: ["pulse", "shake", "tick"], params: [], ownWords: ["hand", "crown"]),
+        // The coin is all `mark`; `spin` narrows it to its edge and back, its thickness carried.
+        Row(name: "coin", kind: "Sign", parts: ["mark"], slots: [], poses: [], gestures: ["pulse", "shake", "spin"], params: ["paint"], ownWords: []),
+        // The card is its `board` and its chip, number and name, the `mark`; `swipe` carries it across and back on a slight tilt.
+        Row(name: "card", kind: "Sign", parts: ["board", "mark"], slots: [], poses: [], gestures: ["pulse", "shake", "swipe"], params: ["paint"], ownWords: []),
         Row(name: "flag", kind: "Sign", parts: ["mark", "cloth"], slots: [], poses: [], gestures: ["pulse", "shake", "flutter"], params: ["paint"], ownWords: ["cloth"]),
         Row(name: "pin", kind: "Sign", parts: ["mark"], slots: [], poses: [], gestures: ["pulse", "shake", "plant"], params: ["paint"], ownWords: []),
         Row(name: "link", kind: "Sign", parts: ["mark", "left", "right"], slots: [], poses: ["broken"], gestures: ["pulse", "shake"], params: [], ownWords: ["left", "right"]),
@@ -134,6 +144,8 @@ final class CastRigTests: XCTestCase {
         // The progress bar is a track, its `board`, and its `fill`, jointed at the track's left end and resting two
         // fifths full; `empty` shrinks the fill to nothing along the track and `full` grows it to the whole.
         Row(name: "progress", kind: "Sign", parts: ["board", "fill"], slots: [], poses: ["empty", "full"], gestures: ["pulse", "shake"], params: [], ownWords: ["fill"]),
+        Row(name: "bar-chart", kind: "Sign", parts: ["bars", "board"], slots: [], poses: ["empty"], gestures: ["grow", "pulse", "shake"], params: [], ownWords: ["bars"]),
+        Row(name: "line-chart", kind: "Sign", parts: ["board", "line"], slots: [], poses: ["empty"], gestures: ["draw", "pulse", "shake"], params: [], ownWords: ["line"]),
         // The menu is a dropped panel, its `board`, of rows of writing with one picked out by the `pick`, which
         // `choose` steps down a row and back with a flash.
         Row(name: "menu", kind: "Sign", parts: ["board", "pick"], slots: [], poses: [], gestures: ["pulse", "shake", "choose"], params: [], ownWords: ["pick"]),
@@ -199,6 +211,9 @@ final class CastRigTests: XCTestCase {
         // The crate is seen from an angle and rigged as the archive is: its box of two slatted faces and corner
         // boards the `back`, its lid the `flap`, lifted at `open` to show the `inside`.
         Row(name: "crate", kind: "Container", parts: ["back", "flap"], slots: ["inside"], poses: ["open"], gestures: ["shake", "take"], params: [], ownWords: []),
+        // The cart is its basket, handle and frame, the `back`, on its two `wheels`, the slot `inside` in the basket;
+        // `roll` carries it forward and back with the wheels turning.
+        Row(name: "cart", kind: "Container", parts: ["back", "wheels"], slots: ["inside"], poses: [], gestures: ["shake", "roll"], params: [], ownWords: ["wheels"]),
         // The key rests on a slant and `turn` twists it about its shaft's line and back, as in a lock.
         Row(name: "key", kind: "Sign", parts: ["mark"], slots: [], poses: [], gestures: ["pulse", "shake", "turn"], params: [], ownWords: []),
         // The puzzle piece is one whole body, a square with two knobs out and two sockets in; `fit` slides it a short
@@ -322,7 +337,7 @@ final class CastRigTests: XCTestCase {
     /// chain.
     func testBothCastsAreTheWholeCast() throws {
         let names = CastRigTests.rows.map(\.name).sorted()
-        XCTAssertEqual(names.count, 120)
+        XCTAssertEqual(names.count, 128)
         for style in CastRigTests.whole {
             XCTAssertEqual(try folder(style).members.sorted(), names, "`\(style)`'s cast is the whole cast")
         }

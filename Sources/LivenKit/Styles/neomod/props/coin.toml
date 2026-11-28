@@ -1,0 +1,170 @@
+# A coin in the neomod manner: a brass disc seen a little from the side over its milled edge, its field inside the
+# raised rim enamelled black and a star struck in it lit amber, its one lit part on its one dark part. `paint` paints
+# the metal. It reads apart from `target`, `gear` and `button` by its thickness and its milled edge.
+about = "a coin in the Neomod manner: a brass disc seen a little from the side over its milled edge, a black field inside the raised rim and a star struck in it lit amber; `paint` paints the metal"
+category = "things"
+label = "coin"
+height = 240
+lines = "scale"
+
+[params]
+paint = "brass"            # the coin's metal
+
+[template.piece]           # a part drawn by its outline, in the 240 box
+kind = "path"
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[template.oval]
+kind = "disc"
+shadow = false
+
+[template.lit]             # the struck star, lit
+kind = "star"
+points = 5
+inner = 0.45
+shadow = false
+color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = true }
+
+[template.halo]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#f2b33266"], [1, "#f2b33200"]], radial = true }
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
+
+[group.mark]               # the whole coin, about its middle
+joint = [0, 0]
+
+[gesture.pulse]            # the coin swells and comes back
+mark = { at = 0, dur = 0.5, scale = 1.08 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.spin]             # turned on its upright axis, narrowed to its edge and back
+span = 0.8
+mark = { at = 0, dur = 0.8, scale = [0.06, 1] }
+
+# ---- the shapes, back to front: the edge with its shade and milling, then the face, its field and its lit star
+
+[[shape]]                  # the edge, the coin's thickness below its face, casting the one shadow
+id = "edge"
+in = "mark"
+like = "piece"
+color = "$paint"
+d = "M 20 110 A 100 85 0 0 0 220 110 L 220 134 A 100 85 0 0 1 20 134 Z"
+
+[[shape]]                  # its shade, so it reads under the face in any paint
+id = "shade"
+in = "mark"
+like = "piece"
+shadow = false
+color = "black"
+opacity = 0.35
+d = "M 20 110 A 100 85 0 0 0 220 110 L 220 134 A 100 85 0 0 1 20 134 Z"
+
+[[shape]]                  # the milling across the edge
+id = "milling"
+in = "mark"
+kind = "rect"
+shadow = false
+color = "black"
+opacity = 0.4
+radius = 1.5
+each = 15
+at = "= [100 * cos(14 + i * 10.86), 2 + 85 * sin(14 + i * 10.86)]"
+size = [4, 16]
+
+[[shape]]                  # the face
+id = "face"
+in = "mark"
+like = "oval"
+color = "$paint"
+at = [0, -10]
+size = [200, 170]
+
+[[shape]]                  # the field inside the raised rim, enamelled black
+id = "field"
+in = "mark"
+like = "oval"
+color = "black"
+at = [0, -10]
+size = [156, 130]
+
+[[shape]]                  # the star's light
+in = "mark"
+like = "halo"
+at = [0, -12]
+size = [110, 96]
+
+[[shape]]                  # the star struck in the middle, lit
+id = "struck"
+in = "mark"
+like = "lit"
+at = [0, -12]
+size = [78, 68]
+
+# ---- the small and mark forms, larger: the edge and the face, the thickness kept
+
+[form.small]               # the edge, the face, its field and its lit star
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "piece"
+color = "$paint"
+d = "M 8 110 A 112 94 0 0 0 232 110 L 232 138 A 112 94 0 0 1 8 138 Z"
+
+[[form.small.shape]]
+like = "piece"
+shadow = false
+color = "black"
+opacity = 0.35
+d = "M 8 110 A 112 94 0 0 0 232 110 L 232 138 A 112 94 0 0 1 8 138 Z"
+
+[[form.small.shape]]
+like = "oval"
+color = "$paint"
+at = [0, -10]
+size = [224, 188]
+
+[[form.small.shape]]
+like = "oval"
+color = "black"
+at = [0, -10]
+size = [168, 140]
+
+[[form.small.shape]]
+like = "lit"
+at = [0, -12]
+size = [104, 90]
+
+[form.mark]                # the edge and the face with its lit star, as large as they go
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "piece"
+color = "$paint"
+d = "M 2 104 A 118 98 0 0 0 238 104 L 238 138 A 118 98 0 0 1 2 138 Z"
+
+[[form.mark.shape]]
+like = "piece"
+shadow = false
+color = "black"
+opacity = 0.35
+d = "M 2 104 A 118 98 0 0 0 238 104 L 238 138 A 118 98 0 0 1 2 138 Z"
+
+[[form.mark.shape]]
+like = "oval"
+color = "$paint"
+at = [0, -16]
+size = [236, 196]
+
+[[form.mark.shape]]
+like = "lit"
+at = [0, -18]
+size = [130, 114]

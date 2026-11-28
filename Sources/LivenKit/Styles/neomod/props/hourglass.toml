@@ -1,0 +1,166 @@
+# An hourglass in the neomod manner: two navy glass bulbs meeting at a narrow waist between bakelite plates cut on a
+# tilt, on two brass posts, the sand lit amber in the dark glass, the one lit part, run from the top bulb into a heap in
+# the bottom one by a thin stream. It reads apart from `database` by its waist and plates.
+about = "an hourglass in the Neomod manner: two navy glass bulbs at a narrow waist between bakelite plates on brass posts, the sand lit amber in the dark glass, part run from the top bulb into a heap by a thin stream"
+category = "things"
+label = "hourglass"
+height = 240
+lines = "scale"
+
+[template.piece]           # a part drawn by its outline, in the 240 box
+kind = "path"
+box = [240, 240]
+size = [240, 240]
+at = [0, 0]
+
+[template.sand]            # the sand, lit
+kind = "path"
+box = [240, 240]
+size = [240, 240]
+at = [0, 0]
+shadow = false
+color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = true }
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin. Both parts turn about the waist,
+# the glass's center, so `turn` sets it end for end and back.
+
+[group.mark]               # the plates, the posts and the glass
+joint = [0, 0]
+
+[group.sand]               # the sand in both bulbs and the stream between them
+joint = [0, 0]
+
+[pose.empty]               # all the sand run into the bottom bulb, the stream gone
+sand-top = { d = "M 119 117 H 121 C 121 117 120 118 120 118 H 120 C 120 118 119 117 119 117 Z", opacity = 0 }
+stream = { opacity = 0 }
+sand-heap = { d = "M 82 202 C 86 176 102 156 120 152 C 138 156 154 176 158 202 Z" }
+
+[gesture.pulse]            # the whole hourglass swells and comes back, about its waist
+mark = { at = 0, dur = 0.5, scale = 1.08 }
+sand = { at = 0, dur = 0.5, scale = 1.08 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+sand = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.turn]             # turned over end for end about its waist, and back
+span = 1
+mark = { at = 0, dur = 1, tilt = 180 }
+sand = { at = 0, dur = 1, tilt = 180 }
+
+# ---- the shapes, back to front: the posts, the glass, the sand lit in it, a glint, then the plates
+
+[[shape]]                  # the two posts, brass
+id = "posts"
+in = "mark"
+like = "piece"
+color = "brass"
+d = "M 56 34 H 68 V 206 H 56 Z M 172 32 H 184 V 204 H 172 Z"
+
+[[shape]]                  # the glass, two navy bulbs at the waist, dark for the sand's light to read on
+id = "glass"
+in = "mark"
+like = "piece"
+color = "hood"
+d = "M 78 38 H 162 C 162 90 128 104 124 120 C 128 136 162 150 162 202 H 78 C 78 150 112 136 116 120 C 112 104 78 90 78 38 Z"
+
+[[shape]]                  # the sand left in the top bulb, its face level
+id = "sand-top"
+in = "sand"
+like = "sand"
+d = "M 90 76 H 150 C 144 96 128 106 122 116 H 118 C 112 106 96 96 90 76 Z"
+
+[[shape]]                  # the thin stream through the waist
+id = "stream"
+in = "sand"
+kind = "rect"
+shadow = false
+color = "amber"
+at = [0, 23]
+size = [4, 54]
+
+[[shape]]                  # the heap in the bottom bulb
+id = "sand-heap"
+in = "sand"
+like = "sand"
+d = "M 80 202 C 92 186 108 172 120 170 C 132 172 148 186 160 202 Z"
+
+[[shape]]                  # a glint down the top bulb's left
+in = "mark"
+kind = "rect"
+radius = 3
+shadow = false
+color = "cream"
+opacity = 0.5
+tilt = 18
+at = [-25, -58]
+size = [6, 24]
+
+[[shape]]                  # the top plate, cut on a tilt
+id = "plate-top"
+in = "mark"
+like = "piece"
+radius = 8
+color = "bakelite"
+d = "M 44 20 L 196 14 L 196 38 L 44 42 Z"
+
+[[shape]]                  # the bottom plate
+id = "plate-foot"
+in = "mark"
+like = "piece"
+radius = 8
+color = "bakelite"
+d = "M 44 200 L 196 196 L 196 220 L 44 226 Z"
+
+# ---- the small and mark forms, larger
+
+[form.small]               # the plates, the glass and the sand lit in both bulbs
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "piece"
+color = "hood"
+d = "M 70 38 H 170 C 170 92 130 104 126 120 C 130 136 170 148 170 202 H 70 C 70 148 110 136 114 120 C 110 104 70 92 70 38 Z"
+
+[[form.small.shape]]
+like = "sand"
+d = "M 84 74 H 156 C 148 96 130 106 122 116 H 118 C 110 106 92 96 84 74 Z M 76 202 C 90 180 106 166 120 164 C 134 166 150 180 164 202 Z"
+
+[[form.small.shape]]
+like = "piece"
+radius = 10
+color = "bakelite"
+d = "M 30 16 L 210 10 L 210 40 L 30 44 Z"
+
+[[form.small.shape]]
+like = "piece"
+radius = 10
+color = "bakelite"
+d = "M 30 198 L 210 194 L 210 224 L 30 230 Z"
+
+[form.mark]                # the plates and the glass with its sand below, as large as they go
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "piece"
+color = "hood"
+d = "M 64 36 H 176 C 176 92 132 106 128 120 C 132 134 176 148 176 204 H 64 C 64 148 108 134 112 120 C 108 106 64 92 64 36 Z"
+
+[[form.mark.shape]]
+like = "sand"
+d = "M 70 204 C 86 168 104 156 120 154 C 136 156 154 168 170 204 Z"
+
+[[form.mark.shape]]
+like = "piece"
+radius = 12
+color = "bakelite"
+d = "M 22 14 L 218 6 L 218 40 L 22 44 Z"
+
+[[form.mark.shape]]
+like = "piece"
+radius = 12
+color = "bakelite"
+d = "M 22 196 L 218 192 L 218 226 L 22 234 Z"

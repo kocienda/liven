@@ -1,0 +1,208 @@
+# A desk calendar in the neomod manner: a cream page cut on a tilt over a putty sheet that shows at its foot, the day's
+# number set on it in black, under a red header band bound by two steel rings, a navy plate on the band carrying an
+# amber lamp, the one lit part. It reads apart from `notebook`, `clipboard` and `document` by its rings at the top and
+# its number.
+about = "a desk calendar in the Neomod manner: a cream page cut on a tilt with the day's number in black, under a red band bound by two steel rings, an amber lamp lit on a navy plate in the band"
+category = "things"
+label = "calendar"
+height = 240
+lines = "scale"
+
+[params]
+day = "17"                 # the day's number on the page
+
+[template.cut]             # a body cut on a tilt, in the 240 box
+kind = "path"
+box = [240, 240]
+size = [240, 240]
+at = [0, 0]
+radius = 12
+
+[template.ring]            # a ring binding the page, rising over the band
+kind = "rect"
+radius = 7
+color = "steel"
+size = [14, 46]
+tilt = -2.4
+
+[template.lamp]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = true }
+
+[template.halo]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#f2b33266"], [1, "#f2b33200"]], radial = true }
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin. The page hangs from the foot of the
+# band, where the rings bind it, so `flip` lifts it up into the band and lets it fall again.
+
+[group.board]              # the sheet beneath, showing at the page's foot
+joint = [0, 0]
+
+[group.page]               # the top page and its number, jointed at the band's foot
+joint = [0, -18]
+
+[group.mark]               # the header band, its rings and its lamp, at the band's center
+joint = [0, -48]
+
+[gesture.pulse]            # the whole calendar swells and comes back, each piece about the box's center
+board = { at = 0, dur = 0.5, scale = 1.08 }
+page = { at = 0, dur = 0.5, scale = 1.08, by = [0, -1.44] }
+mark = { at = 0, dur = 0.5, scale = 1.08, by = [0, -3.84] }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+board = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+page = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.flip]             # the page lifts up off the rings into the band, and a page falls back in its place
+span = 0.6
+page = { at = 0, dur = 0.6, scale = [1, 0.04] }
+
+# ---- the shapes, back to front: the sheet beneath, the page and its day, the band, its rings and its lamp
+
+[[shape]]
+id = "sheet"
+in = "board"
+like = "cut"
+color = "plate"
+d = "M 32 84 L 212 78 L 208 226 L 36 230 Z"
+
+[[shape]]
+id = "top"
+in = "page"
+like = "cut"
+color = "cream"
+d = "M 28 80 L 214 74 L 210 214 L 32 218 Z"
+
+[[shape]]                  # the day's number, set to the page's tilt
+id = "day"
+in = "page"
+kind = "text"
+text = "$day"
+color = "black"
+tilt = -1.8
+shadow = false
+at = [0, 30]
+size = 96
+
+[[shape]]
+id = "band"
+in = "mark"
+like = "cut"
+color = "red"
+d = "M 26 48 L 216 40 L 215 102 L 27 106 Z"
+
+[[shape]]
+in = "mark"
+like = "ring"
+at = [-46, -82]
+
+[[shape]]
+in = "mark"
+like = "ring"
+at = [46, -86]
+
+[[shape]]                  # the navy plate the lamp sits on
+in = "mark"
+kind = "rect"
+radius = 8
+color = "hood"
+tilt = -2.4
+at = [0, -48]
+size = [40, 26]
+
+[[shape]]
+in = "mark"
+like = "halo"
+at = [0, -48]
+size = 34
+
+[[shape]]
+id = "lamp"
+in = "mark"
+like = "lamp"
+at = [0, -48]
+size = 14
+
+# ---- the small and mark forms, larger
+
+[form.small]               # the page and its number, the band, its rings and its lamp
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "cut"
+color = "cream"
+d = "M 16 80 L 224 72 L 220 226 L 20 230 Z"
+
+[[form.small.shape]]
+kind = "text"
+text = "$day"
+color = "black"
+tilt = -1.8
+shadow = false
+at = [0, 36]
+size = 112
+
+[[form.small.shape]]
+like = "cut"
+color = "red"
+d = "M 14 40 L 226 30 L 225 104 L 15 108 Z"
+
+[[form.small.shape]]
+like = "ring"
+radius = 12
+size = [24, 60]
+at = [-54, -92]
+
+[[form.small.shape]]
+like = "ring"
+radius = 12
+size = [24, 60]
+at = [54, -96]
+
+[[form.small.shape]]
+kind = "rect"
+radius = 12
+color = "hood"
+shadow = false
+tilt = -2.4
+at = [0, -50]
+size = [64, 42]
+
+[[form.small.shape]]
+like = "lamp"
+at = [0, -50]
+size = 28
+
+[form.mark]                # the band over a block, and its rings, as large as they go
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "cut"
+color = "cream"
+radius = 20
+d = "M 12 84 L 228 76 L 224 232 L 16 236 Z"
+
+[[form.mark.shape]]
+like = "cut"
+color = "red"
+radius = 20
+d = "M 10 40 L 230 28 L 229 112 L 11 116 Z"
+
+[[form.mark.shape]]
+like = "ring"
+radius = 16
+size = [32, 64]
+at = [-56, -94]
+
+[[form.mark.shape]]
+like = "ring"
+radius = 16
+size = [32, 64]
+at = [56, -98]

@@ -1,0 +1,210 @@
+about = "a shopping cart in profile in the Default manner: an open steel wire basket wider at its top, a few thin wires across it, its handle rising back to a red grip, on a steel frame over two graphite wheels; what it holds rides in the basket"
+category = "things"
+label = "cart"
+height = 240
+lines = "scale"            # no line to follow, but a rect's radius follows the scale only with this
+
+[template.piece]           # a wire drawn by its outline, in the 240 box
+kind = "path"
+shadow = false
+color = "steel"
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[template.bar]             # a straight wire
+kind = "rect"
+shadow = false
+radius = 2
+color = "steel"
+
+[template.wheel]           # a wheel, turned about its own middle
+kind = "disc"
+shadow = false
+color = "graphite"
+size = 30
+
+[template.hub]
+kind = "rect"
+shadow = false
+radius = 2
+color = "steel"
+size = [16, 5]
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin, facing right
+
+[group.back]               # the basket, its handle and the frame under it
+joint = [0, 0]
+
+[group.wheels]             # the two wheels, under the frame
+joint = [0, 84]
+
+[slot.inside]              # what a scene puts in the cart: in the basket, behind its wires
+at = [6, -12]
+size = [120, 60]
+in = "back"
+after = "edge-back"
+
+[gesture.shake]            # a short shake from side to side, the whole cart together
+span = 0.6
+back = { at = 0, dur = 0.6, by = [6, 0], wave = "swing", count = 2 }
+wheels = { at = 0, dur = 0.6, by = [6, 0], wave = "swing", count = 2 }
+
+[gesture.roll]             # rolled a short way forward and back, the wheels turning as it goes
+span = 1
+back = { at = 0, dur = 1, by = [14, 0] }
+wheels = { at = 0, dur = 1, by = [14, 0] }
+wheel-back = { at = 0, dur = 1, tilt = 110 }
+wheel-front = { at = 0, dur = 1, tilt = 110 }
+hub-back = { at = 0, dur = 1, tilt = 110 }
+hub-front = { at = 0, dur = 1, tilt = 110 }
+
+# ---- the shapes, back to front: the basket's back edge, then what fills it, the wires over it, the handle, the frame and the wheels
+
+[[shape]]                  # the basket's back edge
+id = "edge-back"
+in = "back"
+like = "piece"
+d = "M 39 70 H 45 L 75 150 H 69 Z"
+
+[[shape]]                  # its front edge
+id = "edge-front"
+in = "back"
+like = "piece"
+d = "M 207 70 H 213 L 193 150 H 187 Z"
+
+[[shape]]                  # the top rail
+id = "rail"
+in = "back"
+like = "bar"
+radius = 4
+at = [6, -50]
+size = [172, 8]
+
+[[shape]]                  # the bottom rail
+id = "floor"
+in = "back"
+like = "bar"
+at = [11, 30]
+size = [124, 6]
+
+[[shape]]                  # the mesh: a few thin wires down
+id = "mesh-down"
+in = "back"
+like = "bar"
+radius = 1.5
+each = 4
+at = ["= -30 + i * 30", -10]
+size = [4, 80]
+
+[[shape]]                  # and two across
+id = "mesh-across"
+in = "back"
+like = "bar"
+radius = 1.5
+each = 2
+at = ["= 7.5 + i * 2", "= -23 + i * 27"]
+size = ["= 151 - i * 16", 4]
+
+[[shape]]                  # the handle, rising back from the rail
+id = "handle"
+in = "back"
+like = "piece"
+d = "M 39 71 L 45 69 L 29 37 L 23 39 Z"
+
+[[shape]]                  # its grip
+id = "grip"
+in = "back"
+like = "bar"
+radius = 6
+color = "red"
+tilt = 22
+at = [-96, -84]
+size = [32, 13]
+
+[[shape]]                  # the frame under the basket, down to the wheels
+id = "frame"
+in = "back"
+like = "piece"
+d = "M 79 156 H 85 L 87 182 H 81 Z M 177 156 H 183 L 175 182 H 169 Z"
+
+[[shape]]
+id = "frame-base"
+in = "back"
+like = "bar"
+at = [8, 62]
+size = [98, 6]
+
+[[shape]]                  # the back wheel
+id = "wheel-back"
+in = "wheels"
+like = "wheel"
+at = [-36, 84]
+
+[[shape]]
+id = "hub-back"
+in = "wheels"
+like = "hub"
+at = [-36, 84]
+
+[[shape]]                  # the front wheel
+id = "wheel-front"
+in = "wheels"
+like = "wheel"
+at = [52, 84]
+
+[[shape]]
+id = "hub-front"
+in = "wheels"
+like = "hub"
+at = [52, 84]
+
+# ---- the small and mark forms, heavier: the basket as one piece, its handle and grip, and the wheels
+
+[form.small]               # the basket, the handle, the grip and the wheels
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "piece"
+d = "M 36 62 H 214 L 192 152 H 68 Z"
+
+[[form.small.shape]]
+like = "piece"
+d = "M 33 63 L 41 59 L 25 27 L 17 31 Z"
+
+[[form.small.shape]]
+like = "bar"
+radius = 8
+color = "red"
+tilt = 22
+at = [-100, -94]
+size = [36, 16]
+
+[[form.small.shape]]
+like = "wheel"
+size = 40
+at = [-38, 84]
+
+[[form.small.shape]]
+like = "wheel"
+size = 40
+at = [52, 84]
+
+[form.mark]                # the basket and the wheels, as large as they go
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "piece"
+d = "M 26 50 H 224 L 198 158 H 64 Z"
+
+[[form.mark.shape]]
+like = "wheel"
+size = 54
+at = [-40, 82]
+
+[[form.mark.shape]]
+like = "wheel"
+size = 54
+at = [52, 82]

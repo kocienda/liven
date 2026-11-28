@@ -1,0 +1,170 @@
+about = "a bar chart in the Tooled manner: four upright cobalt bars of differing height, the tallest barn, standing on a baseline with a short axis up the left and its ticks cut in; `grow` raises the bars from the baseline one after another"
+category = "tech"
+label = "bar-chart"
+height = 240               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
+
+[template.bar]             # a bar, standing on its foot at the baseline, so a size or a scale keeps its foot down
+kind = "rect"
+radius = 4
+color = "cobalt"
+stroke = "line"
+stroke_width = "detail"
+pivot = "bottom"
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin, the baseline at y 84
+
+[group.board]              # the axes and the baseline
+joint = [0, 0]
+
+[group.bars]               # the four bars
+joint = [0, 0]
+
+[pose.empty]               # every bar sunk to the baseline
+bar-1 = { size = [30, 0], opacity = 0 }
+bar-2 = { size = [30, 0], opacity = 0 }
+bar-3 = { size = [30, 0], opacity = 0 }
+bar-4 = { size = [30, 0], opacity = 0 }
+
+[gesture.pulse]            # the chart swells and comes back
+board = { at = 0, dur = 0.5, scale = 1.06 }
+bars = { at = 0, dur = 0.5, scale = 1.06 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+board = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+bars = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.grow]             # each bar sinks to the baseline and rises again, one after another
+span = 1.1
+bar-1 = { at = 0, dur = 0.5, scale = [1, 0.04] }
+bar-2 = { at = 0.2, dur = 0.5, scale = [1, 0.04] }
+bar-3 = { at = 0.4, dur = 0.5, scale = [1, 0.04] }
+bar-4 = { at = 0.6, dur = 0.5, scale = [1, 0.04] }
+
+# ---- the shapes: the ticks and the axes, then the bars on the baseline
+
+[[shape]]                  # the ticks up the axis, fine
+id = "ticks"
+in = "board"
+kind = "path"
+box = [240, 240]
+fill = false
+stroke = "line"
+stroke_width = "fine"
+cap = "round"
+d = "M 28 160 H 36 M 28 116 H 36 M 28 72 H 36"
+at = [0, 0]
+size = [240, 240]
+
+[[shape]]                  # the axis up the left and the baseline
+id = "axes"
+in = "board"
+kind = "path"
+box = [240, 240]
+fill = false
+stroke = "line"
+stroke_width = "line"
+cap = "round"
+join = "round"
+d = "M 36 34 V 204 H 224"
+at = [0, 0]
+size = [240, 240]
+
+[[shape]]
+id = "bar-1"
+in = "bars"
+like = "bar"
+at = [-44, 84]
+size = [30, 74]
+
+[[shape]]
+id = "bar-2"
+in = "bars"
+like = "bar"
+at = [-2, 84]
+size = [30, 118]
+
+[[shape]]
+id = "bar-3"
+in = "bars"
+like = "bar"
+at = [40, 84]
+size = [30, 96]
+
+[[shape]]                  # the tallest, barn
+id = "bar-4"
+in = "bars"
+like = "bar"
+color = "barn"
+at = [82, 84]
+size = [30, 156]
+
+# ---- the small and mark forms: the axes and the bars, fewer and heavier
+
+[form.small]               # for a use under 80 px: the axes and three bars
+height = 240
+under = 80
+
+[[form.small.shape]]
+kind = "path"
+box = [240, 240]
+fill = false
+stroke = "line"
+stroke_width = "line"
+cap = "round"
+join = "round"
+d = "M 30 30 V 208 H 226"
+at = [0, 0]
+size = [240, 240]
+
+[[form.small.shape]]
+like = "bar"
+stroke_width = "line"
+at = [-36, 88]
+size = [40, 80]
+
+[[form.small.shape]]
+like = "bar"
+stroke_width = "line"
+at = [18, 88]
+size = [40, 124]
+
+[[form.small.shape]]
+like = "bar"
+stroke_width = "line"
+color = "barn"
+at = [72, 88]
+size = [40, 168]
+
+[form.mark]                # for a use under 32 px: the baseline and three bars, as large as they go
+height = 240
+under = 32
+
+[[form.mark.shape]]
+kind = "rect"
+color = "coal"
+at = [0, 98]
+size = [220, 14]
+
+[[form.mark.shape]]
+kind = "rect"
+color = "cobalt"
+pivot = "bottom"
+at = [-70, 91]
+size = [56, 90]
+
+[[form.mark.shape]]
+kind = "rect"
+color = "cobalt"
+pivot = "bottom"
+at = [0, 91]
+size = [56, 140]
+
+[[form.mark.shape]]
+kind = "rect"
+color = "barn"
+pivot = "bottom"
+at = [70, 91]
+size = [56, 190]

@@ -106,7 +106,7 @@ final class BuiltInPropsTests: XCTestCase {
         XCTAssertTrue(said.contains("no prop `unicorn`"), said)
         XCTAssertTrue(said.contains(scratch.appendingPathComponent("props/unicorn.toml").path), said)
         XCTAssertTrue(said.contains("and in the cast of style `tug` and its fallbacks: " + BuiltInProps.names.joined(separator: ", ")), said)
-        XCTAssertTrue(said.contains("flamingo, folder, frog, gal, gear, gent, girl, goggles, grandma, grandpa, hammer, handset, headphones, heart, horse, hummingbird, key, keyboard, kid, lady, laptop, link, lock"), said)
+        XCTAssertTrue(said.contains("flamingo, folder, frog, gal, gear, gent, girl, goggles, grandma, grandpa, hammer, handset, headphones, heart, horse, hourglass, hummingbird, key, keyboard, kid, lady, laptop, line-chart, link, lock"), said)
     }
 
     /// In a look without Tooled's colors, a built-in takes them from under the style; a style's own color wins.
@@ -204,6 +204,21 @@ final class BuiltInPropsTests: XCTestCase {
         try "[params]\n[[shape]]\nkind = \"disc\"\nat = [0, 0]\nsize = 40\n".write(to: props.appendingPathComponent("spot.toml"), atomically: true, encoding: .utf8)
         let text = "size = [400, 400]\nend = 1\n[[shape]]\nprop = \"spot\"\nat = [200, 200]\nlabel = true\n"
         XCTAssertTrue(message { _ = try loadDrawing(text: text, at: self.scratch.appendingPathComponent("scene.liven")) }.contains("carries no `label`"))
+    }
+
+    /// A shape's `at` places its pivot, so the label stands under the foot of a bar stood on its foot, as
+    /// `bar-chart`'s bars are, not half the bar's height below it; and a pivot named through `like` counts too.
+    func testTheNameStandsUnderAPivotedShapesRealFoot() throws {
+        let props = scratch.appendingPathComponent("props")
+        try FileManager.default.createDirectory(at: props, withIntermediateDirectories: true)
+        let bar = "label = \"bar\"\n[params]\n[template.bar]\nkind = \"rect\"\npivot = \"bottom\"\n[[shape]]\nkind = \"rect\"\nat = [0, 0]\nsize = [10, 10]\n[[shape]]\nlike = \"bar\"\nat = [0, 40]\nsize = [20, 160]\n"
+        try bar.write(to: props.appendingPathComponent("bar.toml"), atomically: true, encoding: .utf8)
+        let text = "size = [400, 400]\nend = 1\n[[shape]]\nprop = \"bar\"\nat = [200, 200]\nlabel = true\n"
+        let s = try XCTUnwrap(try loadDrawing(text: text, at: scratch.appendingPathComponent("scene.liven")) as? Scene)
+        let label = try XCTUnwrap(s.actors.first { $0.shape is Word })
+        // In the use's own space: the foot stands 40 px below the prop's origin.
+        XCTAssertGreaterThan(label.y, 40, "under the bar's foot")
+        XCTAssertLessThan(label.y, 100, "not under a foot 80 px lower, where a box centered on `at` would reach")
     }
 
     /// Every member loads at 96, 48 and 24 px in each built-in look, and its size picks the form the manner names:

@@ -1,0 +1,164 @@
+# A payment card in the neomod manner: a navy card on its side cut on a tilt, its contact chip lit amber at the left,
+# the one lit part on the dark card, four groups of cream number bars and a shorter name bar below. `paint` paints
+# the card. It reads apart from `app-tile`, `button` and `chip` by its landscape shape and its chip at the left.
+about = "a payment card in the Neomod manner: a navy card cut on a tilt, its contact chip lit amber at the left, four groups of cream number bars and a name bar below; `paint` paints the card"
+category = "things"
+label = "card"
+height = 240
+lines = "scale"
+
+[params]
+paint = "hood"             # the card's face
+
+[template.bar]             # a group of the number, or the name, as a bar of prose
+kind = "rect"
+shadow = false
+radius = 3
+color = "cream"
+tilt = -1.5
+
+[template.lamp]            # the chip, lit
+kind = "rect"
+shadow = false
+color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = true }
+tilt = -1.5
+
+[template.halo]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#f2b33266"], [1, "#f2b33200"]], radial = true }
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
+
+[group.board]              # the card
+joint = [0, 0]
+
+[group.mark]               # its chip, its number and its name
+joint = [0, 0]
+
+[gesture.pulse]            # the card swells and comes back
+board = { at = 0, dur = 0.5, scale = 1.08 }
+mark = { at = 0, dur = 0.5, scale = 1.08 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+board = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.swipe]            # carried a short way across and back, on a slight tilt
+span = 0.7
+board = { at = 0, dur = 0.7, by = [14, 0], tilt = -5 }
+mark = { at = 0, dur = 0.7, by = [14, 0], tilt = -5 }
+
+# ---- the shapes: the card cut on a tilt, then its lit chip with its pads, its number and its name
+
+[[shape]]
+id = "card"
+in = "board"
+kind = "path"
+box = [240, 240]
+d = "M 20 58 L 222 52 L 220 182 L 18 188 Z"
+radius = 16
+color = "$paint"
+at = [0, 0]
+size = [240, 240]
+
+[[shape]]                  # the stripe across its top, on the card's tilt
+id = "stripe"
+in = "mark"
+kind = "rect"
+shadow = false
+color = "black"
+tilt = -1.5
+at = [1, -46]
+size = [200, 12]
+
+[[shape]]                  # the chip's light
+in = "mark"
+like = "halo"
+at = [-58, -18]
+size = [80, 64]
+
+[[shape]]                  # the contact chip, lit
+id = "chip"
+in = "mark"
+like = "lamp"
+radius = 6
+at = [-58, -18]
+size = [40, 30]
+
+[[shape]]                  # the chip's pads, cut across it
+id = "pads"
+in = "mark"
+kind = "path"
+box = [40, 30]
+fill = false
+stroke = "#b8641c"
+stroke_width = 2
+shadow = false
+tilt = -1.5
+d = "M 0 10 H 14 M 0 20 H 14 M 26 10 H 40 M 26 20 H 40 M 14 0 V 30 M 26 0 V 30"
+at = [-58, -18]
+size = [40, 30]
+
+[[shape]]                  # the number, four groups, drawn as prose is
+id = "number"
+in = "mark"
+like = "bar"
+each = 4
+at = ["= -62 + i * 41.3", "= 21 - i * 1.1"]
+size = [34, 9]
+
+[[shape]]                  # the name, shorter, below
+id = "name"
+in = "mark"
+like = "bar"
+opacity = 0.7
+at = [-46, 44]
+size = [70, 7]
+
+# ---- the small and mark forms, larger
+
+[form.small]               # the card, its lit chip and its number in one bar
+height = 240
+under = 80
+
+[[form.small.shape]]
+kind = "path"
+box = [240, 240]
+d = "M 10 52 L 230 44 L 228 190 L 8 196 Z"
+radius = 20
+color = "$paint"
+at = [0, 0]
+size = [240, 240]
+
+[[form.small.shape]]
+like = "lamp"
+radius = 8
+at = [-56, -22]
+size = [56, 42]
+
+[[form.small.shape]]
+like = "bar"
+radius = 8
+at = [0, 36]
+size = [160, 16]
+
+[form.mark]                # the card and its lit chip, as large as they go
+height = 240
+under = 32
+
+[[form.mark.shape]]
+kind = "path"
+box = [240, 240]
+d = "M 4 48 L 236 40 L 234 194 L 2 200 Z"
+radius = 24
+color = "$paint"
+at = [0, 0]
+size = [240, 240]
+
+[[form.mark.shape]]
+like = "lamp"
+radius = 10
+at = [-52, -18]
+size = [70, 54]

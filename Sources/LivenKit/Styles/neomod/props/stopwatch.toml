@@ -1,0 +1,258 @@
+# A stopwatch in the neomod manner: a round brass case in a black bezel, a cream dial with its seconds ticked round in
+# black and one long red needle at the minute place of ten past ten, and its crown on top, a brass ring over a steel
+# stem and the button lit amber, its one lit part, with a red pusher capping its shoulder. It reads apart
+# from `clock` and `watch` by its crown on top with its ring and its one long hand.
+about = "a stopwatch in the Neomod manner: a round brass case in a black bezel, a cream dial ticked round with one long red needle at the minute place of ten past ten, its crown on top with a brass ring and its button lit amber, and a red pusher at its shoulder"
+category = "things"
+label = "stopwatch"
+height = 240
+lines = "scale"
+
+[template.flat]
+kind = "rect"
+shadow = false
+
+[template.dot]
+kind = "disc"
+shadow = false
+
+[template.tick]            # a mark of the dial
+kind = "rect"
+shadow = false
+color = "black"
+
+[template.needle]          # the needle, tapering from the hub, turned about its foot
+kind = "path"
+box = [12, 88]
+d = "M 4.5 0 H 7.5 L 12 88 H 0 Z"
+color = "red"
+pivot = "bottom"
+shadow = false
+
+[template.lamp]            # the button, lit
+kind = "rect"
+shadow = false
+color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = true }
+
+[template.halo]
+kind = "disc"
+shadow = false
+color = { stops = [[0, "#f2b33266"], [1, "#f2b33200"]], radial = true }
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin, the dial's center at [0, 24].
+# The needle turns about the dial's center; the crown is jointed at the foot of its stem, where `tick` presses it down.
+
+[group.board]              # the pusher, the case, its bezel, the dial and its ticks
+joint = [0, 0]
+
+[group.hand]               # the needle and its hub, at the dial's center
+joint = [0, 24]
+
+[group.crown]              # the ring, the stem and the lit button
+joint = [0, -68]
+
+[gesture.pulse]            # the whole stopwatch swells and comes back, each part about the box's center
+board = { at = 0, dur = 0.5, scale = 1.08 }
+hand = { at = 0, dur = 0.5, scale = 1.08, by = [0, 1.92] }
+crown = { at = 0, dur = 0.5, scale = 1.08, by = [0, -5.44] }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+board = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+hand = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+crown = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.tick]             # the crown pressed down once, and the needle ticked on by small turns, three times
+span = 1
+crown = { at = 0, dur = 0.24, by = [0, 6] }
+hand = [
+  { at = 0.12, dur = 0.24, tilt = 8 },
+  { at = 0.42, dur = 0.24, tilt = 8 },
+  { at = 0.72, dur = 0.24, tilt = 8 },
+]
+
+# ---- the shapes, back to front: the crown, the pusher, the case, its bezel and dial, then the needle
+
+[[shape]]                  # the ring over the crown, brass, set on a tilt
+id = "ring"
+in = "crown"
+kind = "path"
+box = [28, 28]
+d = "M 14 0 A 14 14 0 1 1 13.99 0 Z M 14 6 A 8 8 0 1 0 14.01 6 Z"
+color = "brass"
+tilt = -6
+at = [0, -105]
+size = [28, 28]
+
+[[shape]]                  # the stem
+id = "stem"
+in = "crown"
+kind = "rect"
+radius = 3
+color = "steel"
+at = [0, -74]
+size = [18, 20]
+
+[[shape]]                  # the button's light
+in = "crown"
+like = "halo"
+at = [0, -88]
+size = 70
+
+[[shape]]                  # the button, lit, cut on a tilt
+id = "button"
+in = "crown"
+like = "lamp"
+radius = 7
+tilt = -3
+at = [0, -88]
+size = [50, 16]
+
+[[shape]]                  # the pusher at the shoulder, capped red
+id = "pusher"
+in = "board"
+kind = "rect"
+radius = 4
+color = "red"
+tilt = 46
+at = [66, -50]
+size = [18, 24]
+
+[[shape]]                  # the case, brass
+id = "case"
+in = "board"
+kind = "disc"
+color = "brass"
+at = [0, 24]
+size = 188
+
+[[shape]]                  # the bezel
+id = "bezel"
+in = "board"
+like = "dot"
+color = "black"
+at = [0, 24]
+size = 164
+
+[[shape]]                  # the dial
+id = "dial"
+in = "board"
+like = "dot"
+color = "cream"
+at = [0, 24]
+size = 146
+
+[[shape]]                  # the seconds' ticks
+id = "ticks"
+in = "board"
+like = "tick"
+each = 60
+at = "= polar(62, i * 6) + [0, 24]"
+tilt = "= i * 6 + 90"
+size = [2, 7]
+
+[[shape]]                  # the fives, heavier
+id = "fives"
+in = "board"
+like = "tick"
+each = 12
+at = "= polar(58, i * 30) + [0, 24]"
+tilt = "= i * 30 + 90"
+size = [4.5, 15]
+
+[[shape]]                  # the needle, long, at the minute place of ten past ten
+id = "sweep"
+in = "hand"
+like = "needle"
+tilt = 60
+at = [0, 24]
+size = [10, 68]
+
+[[shape]]                  # its tail, short, through the hub
+id = "tail"
+in = "hand"
+like = "flat"
+radius = 3
+color = "red"
+tilt = 60
+at = [-8.7, 29]
+size = [7, 20]
+
+[[shape]]                  # the hub
+id = "pin"
+in = "hand"
+like = "dot"
+color = "black"
+at = [0, 24]
+size = 16
+
+# ---- the small and mark forms, larger
+
+[form.small]               # the lit button, the case, the dial and the needle
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "halo"
+at = [0, -90]
+size = 90
+
+[[form.small.shape]]
+like = "lamp"
+radius = 10
+tilt = -3
+at = [0, -90]
+size = [64, 24]
+
+[[form.small.shape]]
+kind = "disc"
+color = "brass"
+at = [0, 28]
+size = 196
+
+[[form.small.shape]]
+like = "dot"
+color = "cream"
+at = [0, 28]
+size = 154
+
+[[form.small.shape]]
+like = "needle"
+tilt = 60
+at = [0, 28]
+size = [18, 72]
+
+[[form.small.shape]]
+like = "dot"
+color = "black"
+at = [0, 28]
+size = 24
+
+[form.mark]                # the lit button, the case and the needle, as large as they go
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "lamp"
+radius = 12
+tilt = -3
+at = [0, -92]
+size = [80, 30]
+
+[[form.mark.shape]]
+kind = "disc"
+color = "brass"
+at = [0, 30]
+size = 204
+
+[[form.mark.shape]]
+like = "dot"
+color = "cream"
+at = [0, 30]
+size = 150
+
+[[form.mark.shape]]
+like = "needle"
+tilt = 60
+at = [0, 30]
+size = [26, 74]

@@ -1,0 +1,170 @@
+about = "a desk calendar in the Tooled manner: a cream page with the day's number set on it, under a barn header band bound by two bare rings, a sheet beneath it showing at its foot, which `flip` lifts the page off"
+category = "things"
+label = "calendar"
+height = 240               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
+
+[params]
+day = "17"                 # the day's number on the page
+
+[template.cut]             # an outline or a part: `color` paints it, "hide" leaves it bare
+kind = "path"
+box = [240, 240]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [240, 240]
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin. The page hangs from the foot of the
+# band, where the rings bind it, so `flip` lifts it up into the band and lets it fall again.
+
+[group.board]              # the sheet beneath, showing at the page's foot
+joint = [0, 0]
+
+[group.page]               # the top page and its number, jointed at the band's foot
+joint = [0, -20]
+
+[group.mark]               # the header band and its rings, at the band's center
+joint = [0, -47]
+
+[gesture.pulse]            # the whole calendar swells and comes back, each piece about the box's center
+board = { at = 0, dur = 0.5, scale = 1.08 }
+page = { at = 0, dur = 0.5, scale = 1.08, by = [0, -1.6] }
+mark = { at = 0, dur = 0.5, scale = 1.08, by = [0, -3.76] }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+board = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+page = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.flip]             # the page lifts up off the rings into the band, and a page falls back in its place
+span = 0.6
+page = { at = 0, dur = 0.6, scale = [1, 0.04] }
+
+# ---- the sheet beneath, cream, with the light edge
+
+[[shape]]
+id = "sheet"
+in = "board"
+like = "cut"
+d = "M 30 80 H 210 V 214 Q 210 228 196 228 H 44 Q 30 228 30 214 Z"
+color = "cream"
+edge = true
+
+# ---- the page and its day
+
+[[shape]]
+id = "top"
+in = "page"
+like = "cut"
+d = "M 26 80 H 214 V 204 Q 214 218 200 218 H 40 Q 26 218 26 204 Z"
+color = "cream"
+edge = true
+
+[[shape]]                  # the day's number
+id = "day"
+in = "page"
+kind = "text"
+text = "$day"
+font = "IBMPlexSerif-Bold"
+color = "line"
+at = [0, 38]
+size = 92
+
+# ---- the band, barn, its two holes and the rings through them
+
+[[shape]]
+id = "band"
+in = "mark"
+like = "cut"
+d = "M 40 44 H 200 Q 214 44 214 58 V 100 H 26 V 58 Q 26 44 40 44 Z"
+color = "barn"
+edge = true
+
+[[shape]]                  # the two holes the rings pass through
+in = "mark"
+like = "cut"
+stroke_width = "detail"
+color = "coal"
+d = "M 70 64 A 6 6 0 1 0 82 64 A 6 6 0 1 0 70 64 Z M 158 64 A 6 6 0 1 0 170 64 A 6 6 0 1 0 158 64 Z"
+
+[[shape]]                  # the rings, bare, rising over the band's top
+in = "mark"
+like = "cut"
+stroke_width = "detail"
+color = "hide"
+d = "M 69 29 Q 69 20 76 20 Q 83 20 83 29 V 54 Q 83 62 76 62 Q 69 62 69 54 Z M 157 29 Q 157 20 164 20 Q 171 20 171 29 V 54 Q 171 62 164 62 Q 157 62 157 54 Z"
+
+# ---- the small and mark forms
+
+[template.small-cut]       # the small form's outline or part, in its 48 px box
+kind = "path"
+box = [48, 48]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [48, 48]
+
+[template.mark-cut]        # the mark form's, in its 24 px box
+kind = "path"
+box = [24, 24]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [24, 24]
+
+[form.small]               # for a use under 80 px: the page and its number, the band and its rings
+height = 48
+under = 80
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 5 16 H 43 V 41 Q 43 44 40 44 H 8 Q 5 44 5 41 Z"
+color = "cream"
+edge = true
+
+[[form.small.shape]]
+kind = "text"
+text = "$day"
+font = "IBMPlexSerif-Bold"
+color = "line"
+at = [0, 7]
+size = 18
+
+[[form.small.shape]]
+like = "small-cut"
+d = "M 8 8 H 40 Q 43 8 43 11 V 19 H 5 V 11 Q 5 8 8 8 Z"
+color = "barn"
+edge = true
+
+[[form.small.shape]]
+like = "small-cut"
+stroke_width = "detail"
+color = "hide"
+d = "M 14 6 Q 14 4 15.5 4 Q 17 4 17 6 V 12 Q 17 14 15.5 14 Q 14 14 14 12 Z M 31 6 Q 31 4 32.5 4 Q 34 4 34 6 V 12 Q 34 14 32.5 14 Q 31 14 31 12 Z"
+
+[form.mark]                # for a use under 32 px: the band over a block, and its rings
+height = 24
+under = 32
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 3 8 H 21 V 20 Q 21 22 19 22 H 5 Q 3 22 3 20 Z"
+color = "cream"
+edge = true
+
+[[form.mark.shape]]
+like = "mark-cut"
+d = "M 5 4 H 19 Q 21 4 21 6 V 10 H 3 V 6 Q 3 4 5 4 Z"
+color = "barn"
+edge = true
+
+[[form.mark.shape]]
+like = "mark-cut"
+fill = false
+cap = "round"
+stroke = "line"
+stroke_width = 1.5
+d = "M 8 2 V 6 M 16 2 V 6"

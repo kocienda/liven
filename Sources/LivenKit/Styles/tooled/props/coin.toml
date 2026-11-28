@@ -1,0 +1,176 @@
+about = "a coin in the Tooled manner: a thick sun disc seen a little from the side, its milled edge shaded under the face, a raised rim and a plain star struck in the middle; `paint` paints it"
+category = "things"
+label = "coin"
+height = 240               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
+
+[params]
+paint = "sun"              # the coin's metal
+
+[template.oval]            # the face or the edge, cut and painted
+kind = "disc"
+color = "$paint"
+stroke = "line"
+stroke_width = "line"
+size = [200, 170]
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
+
+[group.mark]               # the whole coin, about its middle
+joint = [0, 0]
+
+[gesture.pulse]            # the coin swells and comes back
+mark = { at = 0, dur = 0.5, scale = 1.08 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.spin]             # turned on its upright axis, narrowed to its edge and back
+span = 0.8
+mark = { at = 0, dur = 0.8, scale = [0.06, 1] }
+
+# ---- the shapes, back to front: the edge under the face, its shade and milling, then the face, its rim and its star
+
+[[shape]]                  # the edge, the coin's thickness below its face
+id = "edge"
+in = "mark"
+like = "oval"
+edge = true
+at = [0, 12]
+
+[[shape]]                  # the band joining the edge to the face
+id = "band"
+in = "mark"
+kind = "rect"
+color = "$paint"
+at = [0, 1]
+size = [196, 22]
+
+[[shape]]                  # the edge's shade, so it reads under the face in any paint
+id = "shade"
+in = "mark"
+kind = "path"
+box = [200, 192]
+d = "M 0 85 A 100 85 0 0 0 200 85 V 107 A 100 85 0 0 1 0 107 Z"
+color = "coal"
+opacity = 0.3
+at = [0, 1]
+size = [200, 192]
+
+[[shape]]                  # the milling across the edge
+id = "milling"
+in = "mark"
+kind = "rect"
+color = "line"
+radius = 1
+each = 15
+shed_below = 120
+at = "= [100 * cos(14 + i * 10.86), 1 + 85 * sin(14 + i * 10.86)]"
+size = [3, 15]
+
+[[shape]]                  # the edge's outline, over the milling
+in = "mark"
+like = "oval"
+fill = false
+at = [0, 12]
+
+[[shape]]                  # the face
+id = "face"
+in = "mark"
+like = "oval"
+at = [0, -10]
+
+[[shape]]                  # the raised rim, round the face
+id = "rim"
+in = "mark"
+kind = "disc"
+fill = false
+stroke = "line"
+stroke_width = "detail"
+at = [0, -10]
+size = [164, 138]
+
+[[shape]]                  # the star struck in the middle
+id = "struck"
+in = "mark"
+kind = "star"
+points = 5
+inner = 0.45
+color = "$paint"
+stroke = "line"
+stroke_width = "detail"
+at = [0, -12]
+size = [74, 64]
+
+# ---- the small and mark forms: the edge, the face and the star, the rim and the thickness kept
+
+[form.small]               # for a use under 80 px
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "oval"
+at = [0, 16]
+size = [216, 180]
+
+[[form.small.shape]]
+kind = "rect"
+color = "$paint"
+at = [0, 3]
+size = [212, 26]
+
+[[form.small.shape]]
+kind = "path"
+box = [216, 206]
+d = "M 0 90 A 108 90 0 0 0 216 90 V 116 A 108 90 0 0 1 0 116 Z"
+color = "coal"
+opacity = 0.3
+at = [0, 3]
+size = [216, 206]
+
+[[form.small.shape]]
+like = "oval"
+fill = false
+at = [0, 16]
+size = [216, 180]
+
+[[form.small.shape]]
+like = "oval"
+at = [0, -10]
+size = [216, 180]
+
+[[form.small.shape]]
+kind = "star"
+points = 5
+inner = 0.45
+color = "$paint"
+stroke = "line"
+stroke_width = "detail"
+at = [0, -12]
+size = [96, 82]
+
+[form.mark]                # for a use under 32 px
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "oval"
+color = "$paint"
+at = [0, 26]
+size = [228, 190]
+
+[[form.mark.shape]]
+kind = "path"
+box = [228, 232]
+d = "M 0 95 A 114 95 0 0 0 228 95 V 137 A 114 95 0 0 1 0 137 Z"
+color = "coal"
+opacity = 0.35
+at = [0, 5]
+size = [228, 232]
+
+[[form.mark.shape]]
+like = "oval"
+at = [0, -16]
+size = [228, 190]

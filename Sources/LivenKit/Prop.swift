@@ -856,11 +856,14 @@ enum Props {
             return max(from.1, to.1) + reach
         }
         guard let (w, h) = pair(s["size"]) ?? Table.double(s["size"]).map({ ($0, $0) }) else { return nil }
-        let center: (Double, Double)
-        if let at = pair(s["at"]) { center = at } else if let c = pair(s["corner"]) { center = (c.0 + w / 2, c.1 + h / 2) } else { return nil }
+        // `at` places the shape's pivot, the box's center where it names none, and its tilt turns the box about it.
+        let pivot = Scene.pivotPoint(s["pivot"], w: w, h: h)
+        let (px, py) = (Double(pivot.x), Double(pivot.y))
+        let origin: (Double, Double)
+        if let at = pair(s["at"]) { origin = at } else if let c = pair(s["corner"]) { origin = (c.0 + w / 2 + px, c.1 + h / 2 + py) } else { return nil }
         let r = (Table.double(s["tilt"]) ?? 0) * .pi / 180
         /// A point of the shape's box, about its center, in the prop's space: how far down it stands.
-        func down(_ x: Double, _ y: Double) -> Double { center.1 + x * sin(r) + y * cos(r) }
+        func down(_ x: Double, _ y: Double) -> Double { origin.1 + (x - px) * sin(r) + (y - py) * cos(r) }
         // A path's own points, mapped from its box to its size: the lowest a control or an end reaches.
         if s["kind"] as? String == "path", let d = s["d"] as? String, let path = try? PathData(parsing: d) {
             let (bw, bh) = pair(s["box"]) ?? (w, h)

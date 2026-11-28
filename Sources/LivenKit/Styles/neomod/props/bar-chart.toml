@@ -1,0 +1,187 @@
+# A bar chart in the neomod manner: a putty panel cut on a tilt, a black axis and baseline on it, three navy bars
+# and the tallest lit turquoise, the one lit part. It reads apart from `table` and `progress` by standing on axes.
+about = "a bar chart in the Neomod manner: a putty panel cut on a tilt, a black axis up the left and a baseline, three navy bars of differing height and the tallest lit turquoise; `grow` raises the bars from the baseline one after another"
+category = "tech"
+label = "bar-chart"
+height = 240
+lines = "scale"
+
+[template.piece]           # a piece of the axes, laid on the panel
+kind = "rect"
+shadow = false
+radius = 3
+color = "black"
+
+[template.bar]             # a bar, standing on its foot, so a size or a scale keeps its foot down
+kind = "rect"
+shadow = false
+radius = 4
+color = "hood"
+pivot = "bottom"
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin, the bars' feet at y 70
+
+[group.board]              # the panel, the axes and the baseline
+joint = [0, 0]
+
+[group.bars]               # the four bars
+joint = [0, 0]
+
+[pose.empty]               # every bar sunk to the baseline
+bar-1 = { size = [28, 0], opacity = 0 }
+bar-2 = { size = [28, 0], opacity = 0 }
+bar-3 = { size = [28, 0], opacity = 0 }
+bar-4 = { size = [28, 0], opacity = 0 }
+
+[gesture.pulse]            # the chart swells and comes back
+board = { at = 0, dur = 0.5, scale = 1.06 }
+bars = { at = 0, dur = 0.5, scale = 1.06 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+board = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+bars = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.grow]             # each bar sinks to the baseline and rises again, one after another
+span = 1.1
+bar-1 = { at = 0, dur = 0.5, scale = [1, 0.04] }
+bar-2 = { at = 0.2, dur = 0.5, scale = [1, 0.04] }
+bar-3 = { at = 0.4, dur = 0.5, scale = [1, 0.04] }
+bar-4 = { at = 0.6, dur = 0.5, scale = [1, 0.04] }
+
+# ---- the shapes: the panel cut on a tilt, the axes on it, then the bars
+
+[[shape]]                  # the panel, casting the one shadow
+id = "panel"
+in = "board"
+kind = "path"
+box = [240, 240]
+d = "M 14 22 L 228 16 L 226 220 L 12 226 Z"
+radius = 16
+color = "plate"
+at = [0, 0]
+size = [240, 240]
+
+[[shape]]                  # the axis up the left
+id = "axis"
+in = "board"
+like = "piece"
+at = [-78, -10]
+size = [8, 156]
+
+[[shape]]                  # its ticks
+id = "ticks"
+in = "board"
+like = "piece"
+radius = 2
+each = 3
+at = [-92, "= 36 - i * 42"]
+size = [8, 4]
+
+[[shape]]                  # the baseline
+id = "baseline"
+in = "board"
+like = "piece"
+at = [12, 80]
+size = [188, 8]
+
+[[shape]]
+id = "bar-1"
+in = "bars"
+like = "bar"
+at = [-40, 70]
+size = [28, 62]
+
+[[shape]]
+id = "bar-2"
+in = "bars"
+like = "bar"
+at = [0, 70]
+size = [28, 104]
+
+[[shape]]
+id = "bar-3"
+in = "bars"
+like = "bar"
+at = [40, 70]
+size = [28, 84]
+
+[[shape]]                  # the tallest, lit
+id = "bar-4"
+in = "bars"
+like = "bar"
+color = "turquoise"
+at = [80, 70]
+size = [28, 138]
+
+# ---- the small and mark forms, larger
+
+[form.small]               # the panel, the baseline and three bars, the tallest lit
+height = 240
+under = 80
+
+[[form.small.shape]]
+kind = "path"
+box = [240, 240]
+d = "M 8 16 L 234 10 L 232 226 L 6 232 Z"
+radius = 20
+color = "plate"
+at = [0, 0]
+size = [240, 240]
+
+[[form.small.shape]]
+like = "piece"
+radius = 5
+at = [4, 84]
+size = [190, 14]
+
+[[form.small.shape]]
+like = "bar"
+radius = 6
+at = [-54, 70]
+size = [44, 70]
+
+[[form.small.shape]]
+like = "bar"
+radius = 6
+at = [4, 70]
+size = [44, 106]
+
+[[form.small.shape]]
+like = "bar"
+radius = 6
+color = "turquoise"
+at = [62, 70]
+size = [44, 142]
+
+[form.mark]                # the panel and three bars, the tallest lit, as large as they go
+height = 240
+under = 32
+
+[[form.mark.shape]]
+kind = "path"
+box = [240, 240]
+d = "M 2 10 L 238 4 L 236 232 L 0 238 Z"
+radius = 24
+color = "plate"
+at = [0, 0]
+size = [240, 240]
+
+[[form.mark.shape]]
+like = "bar"
+radius = 8
+at = [-62, 90]
+size = [56, 90]
+
+[[form.mark.shape]]
+like = "bar"
+radius = 8
+at = [0, 90]
+size = [56, 140]
+
+[[form.mark.shape]]
+like = "bar"
+radius = 8
+color = "turquoise"
+at = [62, 90]
+size = [56, 186]

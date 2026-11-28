@@ -1,0 +1,195 @@
+about = "a shopping cart in profile in the Tooled manner: an open wire basket wider at its top, a few thin wires across it, its handle rising back to a barn grip, on a frame over two coal wheels; what it holds rides in the basket"
+category = "things"
+label = "cart"
+height = 240               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
+
+[template.wire]            # a wire of the cart, in the 240 box
+kind = "path"
+box = [240, 240]
+fill = false
+stroke = "line"
+stroke_width = "detail"
+cap = "round"
+join = "round"
+at = [0, 0]
+size = [240, 240]
+
+[template.wheel]           # a wheel, coal with a bare hub, turned about its own middle
+kind = "disc"
+color = "coal"
+stroke = "line"
+stroke_width = "line"
+size = 30
+
+[template.hub]
+kind = "rect"
+radius = 2
+color = "hide"
+size = [16, 5]
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin, facing right
+
+[group.back]               # the basket, its handle and the frame under it
+joint = [0, 0]
+
+[group.wheels]             # the two wheels, under the frame
+joint = [0, 80]
+
+[slot.inside]              # what a scene puts in the cart: in the basket, behind its front wires
+at = [6, -12]
+size = [120, 60]
+in = "back"
+after = "pane"
+
+[gesture.shake]            # a short shake from side to side, the whole cart together
+span = 0.6
+back = { at = 0, dur = 0.6, by = [6, 0], wave = "swing", count = 2 }
+wheels = { at = 0, dur = 0.6, by = [6, 0], wave = "swing", count = 2 }
+
+[gesture.roll]             # rolled a short way forward and back, the wheels turning as it goes
+span = 1
+back = { at = 0, dur = 1, by = [14, 0] }
+wheels = { at = 0, dur = 1, by = [14, 0] }
+wheel-back = { at = 0, dur = 1, tilt = 110 }
+wheel-front = { at = 0, dur = 1, tilt = 110 }
+hub-back = { at = 0, dur = 1, tilt = 110 }
+hub-front = { at = 0, dur = 1, tilt = 110 }
+
+# ---- the shapes, back to front: the basket's pane, then the frame, the wires and the handle, then the wheels
+
+[[shape]]                  # the basket's inside, a pale pane behind the wires
+id = "pane"
+in = "back"
+kind = "path"
+box = [240, 240]
+color = "cream"
+opacity = 0.25
+d = "M 42 70 H 210 L 190 150 H 72 Z"
+at = [0, 0]
+size = [240, 240]
+
+[[shape]]                  # the frame under the basket, down to the wheels
+id = "frame"
+in = "back"
+like = "wire"
+stroke_width = "line"
+d = "M 82 150 L 84 188 H 172 L 180 150"
+
+[[shape]]                  # the mesh, a few thin wires each way
+id = "mesh"
+in = "back"
+like = "wire"
+stroke_width = "fine"
+d = "M 90 70 V 150 M 120 70 V 150 M 150 70 V 150 M 180 70 V 150 M 52 97 H 203 M 62 124 H 197"
+
+[[shape]]                  # the basket's outline, its top rail heavier
+id = "basket"
+in = "back"
+like = "wire"
+d = "M 42 70 H 210 L 190 150 H 72 Z"
+
+[[shape]]                  # the top rail
+id = "rail"
+in = "back"
+like = "wire"
+stroke_width = "line"
+d = "M 42 70 H 210"
+
+[[shape]]                  # the handle, rising back from the rail
+id = "handle"
+in = "back"
+like = "wire"
+stroke_width = "line"
+d = "M 42 70 L 26 38"
+
+[[shape]]                  # its grip
+id = "grip"
+in = "back"
+kind = "rect"
+radius = 5
+color = "barn"
+stroke = "line"
+stroke_width = "detail"
+edge = true
+tilt = 22
+at = [-96, -84]
+size = [30, 12]
+
+[[shape]]                  # the back wheel
+id = "wheel-back"
+in = "wheels"
+like = "wheel"
+at = [-36, 82]
+
+[[shape]]
+id = "hub-back"
+in = "wheels"
+like = "hub"
+at = [-36, 82]
+
+[[shape]]                  # the front wheel
+id = "wheel-front"
+in = "wheels"
+like = "wheel"
+at = [52, 82]
+
+[[shape]]
+id = "hub-front"
+in = "wheels"
+like = "hub"
+at = [52, 82]
+
+# ---- the small and mark forms: the basket's outline, its rail and handle, two wires, and the wheels, heavier
+
+[form.small]               # for a use under 80 px
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "wire"
+stroke_width = "line"
+d = "M 36 62 H 214 L 192 152 H 68 Z M 36 62 L 18 26 M 110 62 V 152 M 152 62 V 152 M 78 152 L 80 186 H 176 L 184 152"
+
+[[form.small.shape]]
+like = "wheel"
+size = 40
+at = [-38, 82]
+
+[[form.small.shape]]
+like = "wheel"
+size = 40
+at = [52, 82]
+
+[form.mark]                # for a use under 32 px: the basket, the handle and the wheels, as large as they go
+height = 240
+under = 32
+
+[[form.mark.shape]]
+kind = "path"
+box = [240, 240]
+color = "hide"
+stroke = "line"
+stroke_width = "line"
+join = "round"
+d = "M 30 56 H 220 L 196 158 H 66 Z"
+at = [0, 0]
+size = [240, 240]
+
+[[form.mark.shape]]
+like = "wire"
+stroke_width = "line"
+d = "M 30 56 L 10 18"
+
+[[form.mark.shape]]
+kind = "disc"
+color = "coal"
+size = 52
+at = [-40, 80]
+
+[[form.mark.shape]]
+kind = "disc"
+color = "coal"
+size = 52
+at = [52, 80]

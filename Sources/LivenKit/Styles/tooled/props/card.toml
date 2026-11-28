@@ -1,0 +1,150 @@
+about = "a payment card in the Tooled manner: a cobalt card on its side with rounded corners, a sun contact chip cut with its pads at the left, four groups of cream number bars and a shorter name bar below; `paint` paints the card"
+category = "things"
+label = "card"
+height = 240               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
+
+[params]
+paint = "cobalt"           # the card's face
+
+[template.bar]             # a group of the number, or the name, as a bar of prose
+kind = "rect"
+radius = 3
+color = "cream"
+stroke = "line"
+stroke_width = "fine"
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin
+
+[group.board]              # the card
+joint = [0, 0]
+
+[group.mark]               # its chip, its number and its name
+joint = [0, 0]
+
+[gesture.pulse]            # the card swells and comes back
+board = { at = 0, dur = 0.5, scale = 1.08 }
+mark = { at = 0, dur = 0.5, scale = 1.08 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+board = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.swipe]            # carried a short way across and back, on a slight tilt
+span = 0.7
+board = { at = 0, dur = 0.7, by = [14, 0], tilt = -5 }
+mark = { at = 0, dur = 0.7, by = [14, 0], tilt = -5 }
+
+# ---- the shapes: the card, then its chip, its number and its name
+
+[[shape]]                  # the card, with the light edge
+id = "card"
+in = "board"
+kind = "rect"
+radius = 16
+color = "$paint"
+stroke = "line"
+stroke_width = "line"
+edge = true
+at = [0, 0]
+size = [200, 128]
+
+[[shape]]                  # the stripe across its top
+id = "stripe"
+in = "mark"
+kind = "rect"
+color = "coal"
+at = [0, -46]
+size = [196, 12]
+
+[[shape]]                  # the contact chip, at the left
+id = "chip"
+in = "mark"
+kind = "rect"
+radius = 6
+color = "sun"
+stroke = "line"
+stroke_width = "detail"
+at = [-58, -18]
+size = [40, 30]
+
+[[shape]]                  # the chip's pads, cut across it
+id = "pads"
+in = "mark"
+kind = "path"
+box = [40, 30]
+fill = false
+stroke = "line"
+stroke_width = "fine"
+d = "M 0 10 H 14 M 0 20 H 14 M 26 10 H 40 M 26 20 H 40 M 14 0 V 30 M 26 0 V 30"
+at = [-58, -18]
+size = [40, 30]
+
+[[shape]]                  # the number, four groups, drawn as prose is
+id = "number"
+in = "mark"
+like = "bar"
+each = 4
+at = ["= -62 + i * 41.3", 20]
+size = [34, 9]
+
+[[shape]]                  # the name, shorter, below
+id = "name"
+in = "mark"
+like = "bar"
+at = [-46, 42]
+size = [70, 7]
+
+# ---- the small and mark forms: the card and its chip, heavier
+
+[form.small]               # for a use under 80 px: the card, its chip and its number in one bar
+height = 240
+under = 80
+
+[[form.small.shape]]
+kind = "rect"
+radius = 20
+color = "$paint"
+stroke = "line"
+stroke_width = "line"
+edge = true
+at = [0, 0]
+size = [216, 140]
+
+[[form.small.shape]]
+kind = "rect"
+radius = 8
+color = "sun"
+stroke = "line"
+stroke_width = "detail"
+at = [-56, -22]
+size = [56, 42]
+
+[[form.small.shape]]
+like = "bar"
+radius = 6
+stroke_width = "detail"
+at = [0, 34]
+size = [160, 16]
+
+[form.mark]                # for a use under 32 px: the card and its chip, as large as they go
+height = 240
+under = 32
+
+[[form.mark.shape]]
+kind = "rect"
+radius = 24
+color = "$paint"
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [228, 150]
+
+[[form.mark.shape]]
+kind = "rect"
+radius = 10
+color = "sun"
+at = [-52, -18]
+size = [70, 54]

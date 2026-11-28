@@ -1,0 +1,253 @@
+about = "a stopwatch in the Tooled manner: a bare round case with its crown on top, a ring over its button and a pusher at its shoulder, a cream dial ticked round and one long barn sweep hand at the minute place of ten past ten"
+category = "things"
+label = "stopwatch"
+height = 240               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
+
+[template.cut]             # a part, cut and painted
+kind = "rect"
+stroke = "line"
+stroke_width = "line"
+
+[template.tick]            # a mark of the dial
+kind = "rect"
+color = "line"
+radius = 1
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin, the dial's center at [0, 24].
+# The hand turns about the dial's center; the crown is jointed at the foot of its stem, where `tick` presses it down.
+
+[group.board]              # the case, its pusher, the dial and its ticks
+joint = [0, 0]
+
+[group.hand]               # the sweep hand and its pin, at the dial's center
+joint = [0, 24]
+
+[group.crown]              # the stem, the button and the ring over it
+joint = [0, -68]
+
+[gesture.pulse]            # the whole stopwatch swells and comes back, each part about the box's center
+board = { at = 0, dur = 0.5, scale = 1.08 }
+hand = { at = 0, dur = 0.5, scale = 1.08, by = [0, 1.92] }
+crown = { at = 0, dur = 0.5, scale = 1.08, by = [0, -5.44] }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+board = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+hand = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+crown = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.tick]             # the crown pressed down once, and the hand ticked on by small turns, three times
+span = 1
+crown = { at = 0, dur = 0.24, by = [0, 6] }
+hand = [
+  { at = 0.12, dur = 0.24, tilt = 8 },
+  { at = 0.42, dur = 0.24, tilt = 8 },
+  { at = 0.72, dur = 0.24, tilt = 8 },
+]
+
+# ---- the shapes, back to front: the crown, the pusher, the case and its dial, then the hand
+
+[[shape]]                  # the ring over the crown, bare
+id = "ring"
+in = "crown"
+kind = "disc"
+fill = false
+stroke = "line"
+stroke_width = "line"
+at = [0, -105]
+size = 24
+
+[[shape]]                  # the stem
+id = "stem"
+in = "crown"
+like = "cut"
+color = "hide"
+at = [0, -76]
+size = [18, 18]
+
+[[shape]]                  # the button on the stem, the press it is struck by
+id = "button"
+in = "crown"
+like = "cut"
+radius = 5
+color = "walnut"
+edge = true
+at = [0, -90]
+size = [46, 14]
+
+[[shape]]                  # the pusher at the shoulder
+id = "pusher"
+in = "board"
+like = "cut"
+radius = 3
+color = "walnut"
+tilt = 42
+at = [64, -48]
+size = [16, 24]
+
+[[shape]]                  # the case, bare, with the light edge
+id = "case"
+in = "board"
+kind = "disc"
+color = "hide"
+stroke = "line"
+stroke_width = "line"
+edge = true
+at = [0, 24]
+size = 184
+
+[[shape]]                  # the dial
+id = "dial"
+in = "board"
+kind = "disc"
+color = "cream"
+stroke = "line"
+stroke_width = "detail"
+at = [0, 24]
+size = 150
+
+[[shape]]                  # the seconds' ticks
+id = "ticks"
+in = "board"
+like = "tick"
+each = 60
+shed_below = 120
+at = "= polar(64, i * 6) + [0, 24]"
+tilt = "= i * 6 + 90"
+size = [2, 7]
+
+[[shape]]                  # the fives, heavier
+id = "fives"
+in = "board"
+like = "tick"
+radius = 1.5
+each = 12
+at = "= polar(60, i * 30) + [0, 24]"
+tilt = "= i * 30 + 90"
+size = [4, 14]
+
+[[shape]]                  # the sweep hand, long and thin, at the minute place of ten past ten
+id = "sweep"
+in = "hand"
+kind = "path"
+box = [10, 88]
+d = "M 3 0 H 7 L 10 88 H 0 Z"
+color = "barn"
+stroke = "line"
+stroke_width = "detail"
+pivot = "bottom"
+tilt = 60
+at = [0, 24]
+size = [10, 70]
+
+[[shape]]                  # its tail, short, through the pin
+id = "tail"
+in = "hand"
+kind = "rect"
+radius = 2
+color = "barn"
+stroke = "line"
+stroke_width = "detail"
+tilt = 60
+at = [-8.7, 29]
+size = [6, 20]
+
+[[shape]]                  # the pin
+id = "pin"
+in = "hand"
+kind = "disc"
+color = "coal"
+stroke = "line"
+stroke_width = "detail"
+at = [0, 24]
+size = 16
+
+# ---- the small and mark forms
+
+[form.small]               # for a use under 80 px: the crown, the case, the dial and the hand
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "cut"
+radius = 6
+color = "walnut"
+edge = true
+at = [0, -92]
+size = [56, 22]
+
+[[form.small.shape]]
+like = "cut"
+color = "hide"
+at = [0, -74]
+size = [24, 22]
+
+[[form.small.shape]]
+kind = "disc"
+color = "hide"
+stroke = "line"
+stroke_width = "line"
+edge = true
+at = [0, 26]
+size = 196
+
+[[form.small.shape]]
+kind = "disc"
+color = "cream"
+stroke = "line"
+stroke_width = "detail"
+at = [0, 26]
+size = 150
+
+[[form.small.shape]]
+kind = "rect"
+radius = 4
+color = "barn"
+stroke = "line"
+stroke_width = "detail"
+pivot = "bottom"
+tilt = 60
+at = [0, 26]
+size = [12, 66]
+
+[[form.small.shape]]
+kind = "disc"
+color = "coal"
+at = [0, 26]
+size = 22
+
+[form.mark]                # for a use under 32 px: the button, the case and the hand
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "cut"
+radius = 8
+color = "walnut"
+at = [0, -90]
+size = [72, 30]
+
+[[form.mark.shape]]
+kind = "disc"
+color = "hide"
+stroke = "line"
+stroke_width = "line"
+at = [0, 28]
+size = 200
+
+[[form.mark.shape]]
+kind = "disc"
+color = "cream"
+at = [0, 28]
+size = 128
+
+[[form.mark.shape]]
+kind = "rect"
+radius = 6
+color = "barn"
+pivot = "bottom"
+tilt = 60
+at = [0, 28]
+size = [18, 76]

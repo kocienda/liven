@@ -1,0 +1,178 @@
+about = "an hourglass in the Tooled manner: two glass bulbs meeting at a narrow waist between walnut plates on two posts, the bare sand part run from the top bulb into a heap in the bottom one by a thin stream, which `empty` runs out"
+category = "things"
+label = "hourglass"
+height = 240               # its own px that stand for the 240 px box every cast shares
+drawn = 240                # the height a use is drawn at when it gives no size
+lines = "scale"            # its lines follow the size it is drawn at
+
+[template.cut]             # an outline or a part: `color` paints it, "hide" leaves it bare
+kind = "path"
+box = [240, 240]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [240, 240]
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin. Both parts turn about the waist,
+# the glass's center, so `turn` sets it end for end and back.
+
+[group.mark]               # the plates, the posts and the glass
+joint = [0, 0]
+
+[group.sand]               # the sand in both bulbs and the stream between them
+joint = [0, 0]
+
+[pose.empty]               # all the sand run into the bottom bulb, the stream gone
+sand-top = { d = "M 119 117 H 121 C 121 117 120 118 120 118 H 120 C 120 118 119 117 119 117 Z", opacity = 0 }
+stream = { opacity = 0 }
+sand-heap = { d = "M 82 202 C 86 176 102 156 120 152 C 138 156 154 176 158 202 Z" }
+
+[gesture.pulse]            # the whole hourglass swells and comes back, about its waist
+mark = { at = 0, dur = 0.5, scale = 1.08 }
+sand = { at = 0, dur = 0.5, scale = 1.08 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+sand = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.turn]             # turned over end for end about its waist, and back
+span = 1
+mark = { at = 0, dur = 1, tilt = 180 }
+sand = { at = 0, dur = 1, tilt = 180 }
+
+# ---- the shapes, back to front: the glass's pane, the sand, the glass's cut and glint, then the posts and plates
+
+[[shape]]                  # the glass, a pale pane under its cut
+id = "pane"
+in = "mark"
+kind = "path"
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+color = "cream"
+opacity = 0.3
+d = "M 78 38 H 162 C 162 90 128 104 124 120 C 128 136 162 150 162 202 H 78 C 78 150 112 136 116 120 C 112 104 78 90 78 38 Z"
+
+[[shape]]                  # the sand left in the top bulb, its face level
+id = "sand-top"
+in = "sand"
+like = "cut"
+stroke_width = "detail"
+color = "hide"
+d = "M 90 76 H 150 C 144 96 128 106 122 116 H 118 C 112 106 96 96 90 76 Z"
+
+[[shape]]                  # the thin stream through the waist
+id = "stream"
+in = "sand"
+kind = "rect"
+color = "hide"
+at = [0, 23]
+size = [3, 54]
+
+[[shape]]                  # the heap in the bottom bulb
+id = "sand-heap"
+in = "sand"
+like = "cut"
+stroke_width = "detail"
+color = "hide"
+d = "M 80 202 C 92 186 108 172 120 170 C 132 172 148 186 160 202 Z"
+
+[[shape]]                  # the glass's cut, over the sand
+id = "glass"
+in = "mark"
+like = "cut"
+fill = false
+d = "M 78 38 H 162 C 162 90 128 104 124 120 C 128 136 162 150 162 202 H 78 C 78 150 112 136 116 120 C 112 104 78 90 78 38 Z"
+
+[[shape]]                  # a glint down each bulb's left
+in = "mark"
+like = "cut"
+fill = false
+cap = "round"
+stroke = "cream"
+stroke_width = "detail"
+d = "M 90 50 C 90 64 94 74 100 82 M 92 188 C 92 176 94 168 98 162"
+
+[[shape]]                  # the two posts, walnut, with the light edge
+id = "posts"
+in = "mark"
+like = "cut"
+color = "walnut"
+edge = true
+d = "M 58 38 H 68 V 202 H 58 Z M 172 38 H 182 V 202 H 172 Z"
+
+[[shape]]                  # the top plate
+id = "plate-top"
+in = "mark"
+like = "cut"
+color = "walnut"
+edge = true
+d = "M 56 18 H 184 Q 194 18 194 28 Q 194 38 184 38 H 56 Q 46 38 46 28 Q 46 18 56 18 Z"
+
+[[shape]]                  # the bottom plate
+id = "plate-foot"
+in = "mark"
+like = "cut"
+color = "walnut"
+edge = true
+d = "M 56 202 H 184 Q 194 202 194 212 Q 194 222 184 222 H 56 Q 46 222 46 212 Q 46 202 56 202 Z"
+
+# ---- the small and mark forms
+
+[template.small-cut]       # the small form's outline or part, in its 48 px box
+kind = "path"
+box = [48, 48]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [48, 48]
+
+[template.mark-cut]        # the mark form's, in its 24 px box
+kind = "path"
+box = [24, 24]
+stroke = "line"
+stroke_width = "line"
+at = [0, 0]
+size = [24, 24]
+
+[form.small]               # for a use under 80 px: the plates, the glass and the sand in both bulbs
+height = 48
+under = 80
+
+[[form.small.shape]]
+like = "small-cut"
+stroke_width = "detail"
+color = "hide"
+d = "M 18 15 H 30 C 28 19 26 21 24 23 C 22 21 20 19 18 15 Z M 16 41 C 18 36 21 33 24 32 C 27 33 30 36 32 41 Z"
+
+[[form.small.shape]]
+like = "small-cut"
+fill = false
+d = "M 15 7 H 33 C 33 17 26 21 25 24 C 26 27 33 31 33 41 H 15 C 15 31 22 27 23 24 C 22 21 15 17 15 7 Z"
+
+[[form.small.shape]]
+like = "small-cut"
+color = "walnut"
+edge = true
+d = "M 11 3 H 37 Q 39 3 39 5 Q 39 7 37 7 H 11 Q 9 7 9 5 Q 9 3 11 3 Z M 11 41 H 37 Q 39 41 39 43 Q 39 45 37 45 H 11 Q 9 45 9 43 Q 9 41 11 41 Z"
+
+[form.mark]                # for a use under 32 px: the plates and the glass with its sand below
+height = 24
+under = 32
+
+[[form.mark.shape]]
+like = "mark-cut"
+stroke_width = 1
+color = "hide"
+d = "M 8 20.5 C 9 17 11 16 12 16 C 13 16 15 17 16 20.5 Z"
+
+[[form.mark.shape]]
+like = "mark-cut"
+fill = false
+d = "M 7.5 3.5 H 16.5 C 16.5 9 13 10.5 12.5 12 C 13 13.5 16.5 15 16.5 20.5 H 7.5 C 7.5 15 11 13.5 11.5 12 C 11 10.5 7.5 9 7.5 3.5 Z"
+
+[[form.mark.shape]]
+like = "mark-cut"
+color = "walnut"
+d = "M 5 1.5 H 19 Q 20 1.5 20 2.5 Q 20 3.5 19 3.5 H 5 Q 4 3.5 4 2.5 Q 4 1.5 5 1.5 Z M 5 20.5 H 19 Q 20 20.5 20 21.5 Q 20 22.5 19 22.5 H 5 Q 4 22.5 4 21.5 Q 4 20.5 5 20.5 Z"

@@ -1,0 +1,218 @@
+about = "a stopwatch in the Default manner: a round steel case with its crown on top, a graphite ring over a steel button and a pusher at its shoulder, a paper dial ticked round in graphite and one long red sweep hand at the minute place of ten past ten"
+category = "things"
+label = "stopwatch"
+height = 240
+lines = "scale"            # no line to follow, but a rect's radius follows the scale only with this
+
+[template.tile]
+kind = "rect"
+radius = 6
+shadow = false
+
+[template.round]
+kind = "disc"
+shadow = false
+
+[template.tick]            # a mark of the dial
+kind = "rect"
+shadow = false
+color = "graphite"
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin, the dial's center at [0, 24].
+# The hand turns about the dial's center; the crown is jointed at the foot of its stem, where `tick` presses it down.
+
+[group.board]              # the case, its pusher, the dial and its ticks
+joint = [0, 0]
+
+[group.hand]               # the sweep hand and its pin, at the dial's center
+joint = [0, 24]
+
+[group.crown]              # the stem, the button and the ring over it
+joint = [0, -68]
+
+[gesture.pulse]            # the whole stopwatch swells and comes back, each part about the box's center
+board = { at = 0, dur = 0.5, scale = 1.08 }
+hand = { at = 0, dur = 0.5, scale = 1.08, by = [0, 1.92] }
+crown = { at = 0, dur = 0.5, scale = 1.08, by = [0, -5.44] }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+board = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+hand = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+crown = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.tick]             # the crown pressed down once, and the hand ticked on by small turns, three times
+span = 1
+crown = { at = 0, dur = 0.24, by = [0, 6] }
+hand = [
+  { at = 0.12, dur = 0.24, tilt = 8 },
+  { at = 0.42, dur = 0.24, tilt = 8 },
+  { at = 0.72, dur = 0.24, tilt = 8 },
+]
+
+# ---- the shapes, back to front: the crown, the pusher, the case and its dial, then the hand
+
+[[shape]]                  # the ring over the crown
+id = "ring"
+in = "crown"
+kind = "path"
+shadow = false
+box = [28, 28]
+d = "M 14 0 A 14 14 0 1 1 13.99 0 Z M 14 6 A 8 8 0 1 0 14.01 6 Z"
+color = "graphite"
+at = [0, -106]
+size = [26, 26]
+
+[[shape]]                  # the button, a gap over the case and under the ring
+id = "button"
+in = "crown"
+like = "tile"
+color = "steel"
+at = [0, -80]
+size = [48, 16]
+
+[[shape]]                  # the pusher at the shoulder, a gap off the case
+id = "pusher"
+in = "board"
+like = "tile"
+radius = 4
+color = "steel"
+tilt = 42
+at = [68, -52]
+size = [18, 22]
+
+[[shape]]                  # the case
+id = "case"
+in = "board"
+like = "round"
+color = "steel"
+at = [0, 24]
+size = 180
+
+[[shape]]                  # the dial
+id = "dial"
+in = "board"
+like = "round"
+color = "paper"
+at = [0, 24]
+size = 152
+
+[[shape]]                  # the seconds' ticks
+id = "ticks"
+in = "board"
+like = "tick"
+radius = 1
+each = 60
+at = "= polar(62, i * 6) + [0, 24]"
+tilt = "= i * 6 + 90"
+size = [3, 8]
+
+[[shape]]                  # the fives, heavier
+id = "fives"
+in = "board"
+like = "tick"
+radius = 2
+each = 12
+at = "= polar(58, i * 30) + [0, 24]"
+tilt = "= i * 30 + 90"
+size = [6, 16]
+
+[[shape]]                  # the sweep hand, long and thin, at the minute place of ten past ten: the one signal color
+id = "sweep"
+in = "hand"
+like = "tile"
+radius = 4
+color = "red"
+pivot = "bottom"
+tilt = 60
+at = [0, 24]
+size = [8, 68]
+
+[[shape]]                  # its tail, short, through the pin
+id = "tail"
+in = "hand"
+like = "tile"
+radius = 4
+color = "red"
+tilt = 60
+at = [-8.7, 29]
+size = [8, 20]
+
+[[shape]]                  # the pin
+id = "pin"
+in = "hand"
+like = "round"
+color = "graphite"
+at = [0, 24]
+size = 18
+
+# ---- the small and mark forms, heavier
+
+[form.small]               # the button, the case, the dial and the hand
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "tile"
+radius = 8
+color = "steel"
+at = [0, -90]
+size = [60, 24]
+
+[[form.small.shape]]
+like = "round"
+color = "steel"
+at = [0, 28]
+size = 196
+
+[[form.small.shape]]
+like = "round"
+color = "paper"
+at = [0, 28]
+size = 160
+
+[[form.small.shape]]
+like = "tile"
+color = "red"
+pivot = "bottom"
+tilt = 60
+at = [0, 28]
+size = [16, 70]
+
+[[form.small.shape]]
+like = "round"
+color = "graphite"
+at = [0, 28]
+size = 26
+
+[form.mark]                # the button, the case, the dial and the hand, as large as they go
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "tile"
+radius = 10
+color = "steel"
+at = [0, -92]
+size = [76, 30]
+
+[[form.mark.shape]]
+like = "round"
+color = "steel"
+at = [0, 30]
+size = 204
+
+[[form.mark.shape]]
+like = "round"
+color = "paper"
+at = [0, 30]
+size = 156
+
+[[form.mark.shape]]
+like = "tile"
+radius = 10
+color = "red"
+pivot = "bottom"
+tilt = 60
+at = [0, 30]
+size = [22, 72]

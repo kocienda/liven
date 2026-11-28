@@ -1,0 +1,158 @@
+about = "an hourglass in the Default manner: two paper bulbs meeting at a narrow waist between graphite plates on two steel posts, the amber sand part run from the top bulb into a heap in the bottom one by a thin stream, which `empty` runs out"
+category = "things"
+label = "hourglass"
+height = 240
+lines = "scale"            # no line to follow, but a rect's radius follows the scale only with this
+
+[template.piece]           # a piece drawn by its outline, in the 240 box
+kind = "path"
+shadow = false
+box = [240, 240]
+at = [0, 0]
+size = [240, 240]
+
+[template.tile]
+kind = "rect"
+shadow = false
+
+# ---- the rig, in the prop's own space, its 240 × 240 box centered on the origin. Both parts turn about the waist,
+# the glass's center, so `turn` sets it end for end and back.
+
+[group.mark]               # the plates, the posts and the glass
+joint = [0, 0]
+
+[group.sand]               # the sand in both bulbs and the stream between them
+joint = [0, 0]
+
+[pose.empty]               # all the sand run into the bottom bulb, the stream gone
+sand-top = { d = "M 119 117 H 121 C 121 117 120 118 120 118 H 120 C 120 118 119 117 119 117 Z", opacity = 0 }
+stream = { opacity = 0 }
+sand-heap = { d = "M 82 202 C 86 176 102 156 120 152 C 138 156 154 176 158 202 Z" }
+
+[gesture.pulse]            # the whole hourglass swells and comes back, about its waist
+mark = { at = 0, dur = 0.5, scale = 1.08 }
+sand = { at = 0, dur = 0.5, scale = 1.08 }
+
+[gesture.shake]            # a short swing side to side
+span = 0.6
+mark = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+sand = { at = 0, dur = 0.6, by = [8, 0], wave = "swing", count = 2 }
+
+[gesture.turn]             # turned over end for end about its waist, and back
+span = 1
+mark = { at = 0, dur = 1, tilt = 180 }
+sand = { at = 0, dur = 1, tilt = 180 }
+
+# ---- the shapes, back to front: the glass, the sand in it, then the posts and plates, parted from the glass by the gap
+
+[[shape]]                  # the glass, two paper bulbs at the waist
+id = "glass"
+in = "mark"
+like = "piece"
+color = "paper"
+d = "M 78 38 H 162 C 162 90 128 104 124 120 C 128 136 162 150 162 202 H 78 C 78 150 112 136 116 120 C 112 104 78 90 78 38 Z"
+
+[[shape]]                  # the sand left in the top bulb, its face level
+id = "sand-top"
+in = "sand"
+like = "piece"
+color = "amber"
+d = "M 90 76 H 150 C 144 96 128 106 122 116 H 118 C 112 106 96 96 90 76 Z"
+
+[[shape]]                  # the thin stream through the waist
+id = "stream"
+in = "sand"
+like = "tile"
+color = "amber"
+at = [0, 23]
+size = [4, 54]
+
+[[shape]]                  # the heap in the bottom bulb
+id = "sand-heap"
+in = "sand"
+like = "piece"
+color = "amber"
+d = "M 80 202 C 92 186 108 172 120 170 C 132 172 148 186 160 202 Z"
+
+[[shape]]                  # the two posts
+id = "posts"
+in = "mark"
+like = "piece"
+color = "steel"
+d = "M 54 32 H 66 V 208 H 54 Z M 174 32 H 186 V 208 H 174 Z"
+
+[[shape]]                  # the top plate
+id = "plate-top"
+in = "mark"
+like = "tile"
+radius = 10
+color = "graphite"
+at = [0, -92]
+size = [168, 24]
+
+[[shape]]                  # the bottom plate
+id = "plate-foot"
+in = "mark"
+like = "tile"
+radius = 10
+color = "graphite"
+at = [0, 92]
+size = [168, 24]
+
+# ---- the small and mark forms, heavier
+
+[form.small]               # the plates, the glass and the sand in both bulbs
+height = 240
+under = 80
+
+[[form.small.shape]]
+like = "piece"
+color = "paper"
+d = "M 70 38 H 170 C 170 92 130 104 126 120 C 130 136 170 148 170 202 H 70 C 70 148 110 136 114 120 C 110 104 70 92 70 38 Z"
+
+[[form.small.shape]]
+like = "piece"
+color = "amber"
+d = "M 84 74 H 156 C 148 96 130 106 122 116 H 118 C 110 106 92 96 84 74 Z M 76 202 C 90 180 106 166 120 164 C 134 166 150 180 164 202 Z"
+
+[[form.small.shape]]
+like = "tile"
+radius = 14
+color = "graphite"
+at = [0, -94]
+size = [184, 28]
+
+[[form.small.shape]]
+like = "tile"
+radius = 14
+color = "graphite"
+at = [0, 94]
+size = [184, 28]
+
+[form.mark]                # the plates and the glass with its sand below, as large as they go
+height = 240
+under = 32
+
+[[form.mark.shape]]
+like = "piece"
+color = "paper"
+d = "M 64 36 H 176 C 176 92 132 106 128 120 C 132 134 176 148 176 204 H 64 C 64 148 108 134 112 120 C 108 106 64 92 64 36 Z"
+
+[[form.mark.shape]]
+like = "piece"
+color = "amber"
+d = "M 70 204 C 86 168 104 156 120 154 C 136 156 154 168 170 204 Z"
+
+[[form.mark.shape]]
+like = "tile"
+radius = 16
+color = "graphite"
+at = [0, -96]
+size = [200, 32]
+
+[[form.mark.shape]]
+like = "tile"
+radius = 16
+color = "graphite"
+at = [0, 96]
+size = [200, 32]
