@@ -1,9 +1,16 @@
 ## Cast notes
 
 - hammer needs to be sized to match wrench
-- move deafult background to #959579
-- archive needas the same tratment as crate, an off-angle representaion
+- archive needs the same tratment as crate, an off-angle representaion
 - coffee cup saucer could be improved
+
+
+Okay, I have a number of notes about some of the cast members that we've made in this long series of arcs, and I would like to go back to edit them and improve them. Given that now I've seen what all of the cast members look like with respect to each other. There are little tweaks and tunings that I would like to do. However, I would also like to go back and look at this long collection of cast member creation and generation and assess where we are. Are we satisfied with the way that the 3 different styles have expressed themselves? Are we satisfied with the way that cast members are generated, given that in the CCM project now, we're going to be going on pretty soon to be entering into a not yet another long series of projects where we generate large amount numbers of cast members. And so I want to be sure now that we have a process, that is good and can scale up to making many, many, many more cast members. So there's that. 
+
+At the same time, I want to ensure that each of these styles remains, uh, designed and implemented in such a way that we can remove styles, whole hog, and that the app still run and it's all good, and that in the future, we may also decide to add a 4th style or a 5th style, that this can also be done. 
+
+So dig in here. Give me your assessment on where we are, whether the cast member creation process is good. Give a general assessment on the state of cast member generation and your assessment on the quality of the cast members that we have.
+
 
 ## Bugs
 
