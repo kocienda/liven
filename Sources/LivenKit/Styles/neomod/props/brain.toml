@@ -1,7 +1,7 @@
-# A brain in the neomod manner, in profile facing left: a lobed maroon enamel cerebrum with five winding rose folds
-# set in it, a bakelite cerebellum at its back and a steel stem under it, each throwing the hard shadow. Pose `lit` is a
-# mind at work: its folds lit amber, a light on the dark enamel it needs to read.
-about = "a brain in the Neomod manner: in profile facing left, a lobed maroon enamel cerebrum with five winding rose folds, a bakelite cerebellum at its back and a steel stem under it; lit, its folds are lit amber"
+# A brain in the neomod manner, in profile facing left: a rose enamel cerebrum whose bumps part at the notches its maroon
+# folds run in from, a maroon cerebellum tucked under its back and a steel stem under it, each throwing the hard
+# shadow. Pose `lit` is a mind at work: its folds lit amber tubes.
+about = "a brain in the Neomod manner: in profile facing left, a rose enamel cerebrum whose bumps part at the notches its maroon folds run in from, a maroon cerebellum tucked under its back and a steel stem under it; lit, its folds are lit amber"
 category = "tech"
 label = "brain"
 height = 240
@@ -15,27 +15,28 @@ box = [240, 240]
 at = [0, 0]
 size = [240, 240]
 
-[template.outline]         # the cerebrum, lobed along its top, the temporal lobe swelling under its front
+[template.outline]         # the cerebrum: nine bumps from the brow over the crown to the back, then the lobe under its front
 like = "piece"
-d = "M 40 150 A 30 30 0 0 1 22 110 A 30 30 0 0 1 38 64 A 30 30 0 0 1 74 36 A 30 30 0 0 1 120 28 A 30 30 0 0 1 166 36 A 30 30 0 0 1 202 62 A 30 30 0 0 1 218 104 A 30 30 0 0 1 208 144 C 190 156 160 160 140 160 C 134 190 64 196 40 150 Z"
+d = "M 54 148 A 30 30 0 0 1 22 104 A 25 25 0 0 1 34 64 A 25 25 0 0 1 68 38 A 26 26 0 0 1 110 28 A 26 26 0 0 1 152 31 A 26 26 0 0 1 190 48 A 25 25 0 0 1 214 80 A 23 23 0 0 1 220 118 A 21 21 0 0 1 204 148 Q 186 158 166 154 C 162 176 132 188 100 184 C 74 180 56 168 54 148 Z"
 
 [template.stem]
 like = "piece"
-d = "M 150 166 L 170 166 L 172 212 Q 162 218 152 212 Z"
+d = "M 148 172 C 149 178 150 183 152 187 Q 157 190 162 187 C 161 182 161 177 162 172 Z"
 
-[template.cerebellum]
+[template.cerebellum]      # the small lobe, tucked under the back
 like = "piece"
-d = "M 150 160 A 34 24 0 1 0 218 160 A 34 24 0 1 0 150 160 Z"
+d = "M 162 160 A 24 18 0 1 0 210 160 A 24 18 0 1 0 162 160 Z"
 
-[template.folds]           # the five folds, each a winding band with round ends, set in the enamel
+[template.fold]            # a fold, a groove set in the enamel
 like = "piece"
+fill = false
+cap = "round"
+join = "round"
 shadow = false
-d = "M 53.5 151.7 C 93.5 123.7 113.5 149.7 155.5 111.7 A 4 4 0 0 0 152.5 104.3 C 110.5 142.3 90.5 116.3 50.5 144.3 A 4 4 0 0 0 53.5 151.7 Z M 132 30.3 C 108 60.3 150 78.3 126 110.3 A 4 4 0 0 1 118 109.7 C 142 77.7 100 59.7 124 29.7 A 4 4 0 0 1 132 30.3 Z M 44.1 88 C 72.1 68 78.1 108 108.1 86 A 4 4 0 0 0 107.9 78 C 77.9 100 71.9 60 43.9 80 A 4 4 0 0 0 44.1 88 Z M 174 46 C 154 70 198 84 176 110 A 4 4 0 0 1 168 110 C 190 84 146 70 166 46 A 4 4 0 0 1 174 46 Z M 68.5 170 C 88.5 156 104.5 180 128.5 162 A 4 4 0 0 0 127.5 154 C 103.5 172 87.5 148 67.5 162 A 4 4 0 0 0 68.5 170 Z"
 
-[template.long-fold]       # the long fold alone, heavier, for the smaller forms
-like = "piece"
-shadow = false
-d = "M 54.7 155.4 C 94.7 127.4 114.7 153.4 156.7 115.4 A 8 8 0 0 0 150.8 100.6 C 108.8 138.6 88.8 112.6 48.8 140.6 A 8 8 0 0 0 54.7 155.4 Z"
+[template.folds]           # the nine folds: eight run in from the notches, one along the lower lobe
+like = "fold"
+d = "M 54 148 C 80 132 104 150 128 132 C 138 124 146 120 156 112 M 22 104 C 38 100 44 116 60 112 M 34 64 C 52 66 50 88 66 92 C 74 94 78 88 84 90 M 68 38 C 74 52 90 50 92 66 M 110 28 C 98 48 128 58 116 80 C 112 90 118 98 126 100 M 152 31 C 144 50 170 56 160 76 M 190 48 C 178 62 198 74 184 92 C 180 98 172 100 166 98 M 220 118 C 206 118 204 134 190 132 C 182 131 178 124 172 126 M 76 166 C 94 152 112 174 132 160 C 138 156 142 154 148 154"
 
 # ---- the rig, in the prop's own space, the box's center at the origin
 
@@ -62,26 +63,37 @@ color = "steel"
 [[shape]]
 in = "mark"
 like = "cerebellum"
-color = "bakelite"
+color = "maroon"
+
+[[shape]]                  # the cerebellum's two folds
+in = "mark"
+like = "fold"
+stroke = "rose"
+stroke_width = 5
+d = "M 172 166 Q 187 173 202 166 M 180 173 Q 188 176 196 173"
 
 [[shape]]
 in = "mark"
 like = "outline"
-color = "maroon"
-
-[[shape]]                  # the folds, rose enamel
-in = "mark"
-like = "folds"
 color = "rose"
 
-[[shape]]                  # the folds lit, an amber lamp's gradient over them, clear until `lit`
+[[shape]]                  # the folds, maroon grooves
+in = "mark"
+like = "folds"
+stroke = "maroon"
+stroke_width = 7
+
+[[shape]]                  # the folds lit, amber tubes over them, clear until `lit`
 id = "folds-lit"
 in = "mark"
 like = "folds"
-color = { stops = [[0, "#fff3cf"], [0.55, "#f2b332"], [1, "#e58a1c"]], radial = true }
+stroke = "amber"
+stroke_width = 9
+core = "#fff3cf"
+core_width = 3
 opacity = 0
 
-[form.small]               # the outline, the cerebellum and the stem, and the long fold, heavier, no shadow
+[form.small]               # the outline, the cerebellum and the stem, and two folds, heavier, no shadow
 height = 240
 under = 80
 
@@ -92,17 +104,19 @@ shadow = false
 
 [[form.small.shape]]
 like = "cerebellum"
-color = "bakelite"
-shadow = false
-
-[[form.small.shape]]
-like = "outline"
 color = "maroon"
 shadow = false
 
 [[form.small.shape]]
-like = "long-fold"
+like = "outline"
 color = "rose"
+shadow = false
+
+[[form.small.shape]]
+like = "fold"
+stroke = "maroon"
+stroke_width = 14
+d = "M 54 148 C 80 132 104 150 128 132 C 138 124 146 120 156 112 M 110 28 C 98 48 128 58 116 80 C 112 90 118 98 126 100"
 
 [form.mark]                # the outline over the stem, and the long fold
 height = 240
@@ -112,15 +126,15 @@ under = 32
 like = "piece"
 color = "steel"
 shadow = false
-d = "M 146 160 L 174 160 L 178 226 Q 162 234 146 226 Z"
+d = "M 150 172 L 166 172 L 167 194 Q 158 198 150 194 Z"
 
 [[form.mark.shape]]
 like = "outline"
-color = "maroon"
+color = "rose"
 shadow = false
 
 [[form.mark.shape]]
-like = "piece"
-color = "rose"
-shadow = false
-d = "M 55.8 159.2 C 95.8 131.2 115.8 157.2 157.8 119.2 A 12 12 0 0 0 149.1 96.9 C 107.1 134.9 87.1 108.9 47.1 136.9 A 12 12 0 0 0 55.8 159.2 Z"
+like = "fold"
+stroke = "maroon"
+stroke_width = 22
+d = "M 54 148 C 80 132 104 150 128 132 C 138 124 146 120 156 112"

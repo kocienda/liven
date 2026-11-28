@@ -196,13 +196,14 @@ final class CastRigTests: XCTestCase {
         // The puzzle piece is one whole body, a square with two knobs out and two sockets in; `fit` slides it a short
         // way, as into its place, and back.
         Row(name: "puzzle", kind: "Sign", parts: ["mark"], slots: [], poses: [], gestures: ["fit", "pulse", "shake"], params: [], ownWords: []),
-        // The bulb rests unlit, its glass, filament and screw base the `mark`; at `lit` its glass takes the style's
-        // lit color and its five short `rays`, clear at rest, stand round it.
+        // The bulb rests on, its glass in the style's lit color, with its filament and screw base the `mark`; at `lit`
+        // it is at full, its five short `rays`, clear at rest, out round it.
         Row(name: "bulb", kind: "Sign", parts: ["mark", "rays"], slots: [], poses: ["lit"], gestures: ["pulse", "shake"], params: [], ownWords: ["rays"]),
         // The sparkle is one large four-pointed star, its sides curved in, the `mark`, with two little ones beside it,
         // `small`; `twinkle` draws the large one in as the little ones grow, each about its own center, and back.
         Row(name: "sparkle", kind: "Sign", parts: ["mark", "small"], slots: [], poses: [], gestures: ["pulse", "shake", "twinkle"], params: [], ownWords: ["small"]),
-        // The brain is drawn in profile, its lobed outline, winding folds, cerebellum and stem all the `mark`; at `lit`
+        // The brain is drawn in profile, its folds running in from the notches between its bumps, with its cerebellum
+        // and short stem, all the `mark`; at `lit`
         // its folds take the style's lit color, as a mind at work.
         Row(name: "brain", kind: "Sign", parts: ["mark"], slots: [], poses: ["lit"], gestures: ["pulse", "shake"], params: [], ownWords: []),
         // The wand is a thin stick on a slant with a light tip, the `mark`, and its `sparks` at the tip; `flick` tips

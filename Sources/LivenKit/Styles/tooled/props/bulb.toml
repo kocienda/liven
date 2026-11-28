@@ -1,4 +1,4 @@
-about = "a light bulb in the Tooled manner: a pear of bare glass with the light edge and a cream glint, a filament struck inside on its two stems, over a cream screw base with its threads struck across and a coal tip; lit, the glass is sun and five short sun rays stand round it"
+about = "a light bulb in the Tooled manner: switched on, a round glass of sun narrowing to its neck, with the light edge and a cream glint, a filament struck inside on its two stems, over a cream screw base with its threads struck across and a coal tip; lit, five short sun rays stand out round it"
 category = "tech"
 label = "bulb"
 height = 240               # its own px that stand for the 240 px box every cast shares
@@ -21,11 +21,10 @@ size = [240, 240]
 joint = [0, 0]
 
 [group.rays]               # five short rays round the glass, drawn clear until `lit`
-joint = [0, -33]
+joint = [0, -22]
 opacity = 0
 
-[pose.lit]                 # the bulb on: its glass sun and its rays out round it
-glass = { color = "sun" }
+[pose.lit]                 # the bulb at full: its rays out round the glass
 rays = { opacity = 1 }
 
 [gesture.pulse]            # the bulb swells and comes back
@@ -47,15 +46,14 @@ stroke_width = 14
 core = "sun"
 core_width = 6
 cap = "round"
-d = "M 56 87 L 44 87 M 74.7 41.7 L 66.3 33.3 M 120 23 L 120 11 M 165.3 41.7 L 173.7 33.3 M 184 87 L 196 87"
+d = "M 46 98 L 32 98 M 67.7 45.7 L 57.8 35.8 M 120 24 L 120 10 M 172.3 45.7 L 182.2 35.8 M 194 98 L 208 98"
 
-[[shape]]                  # the glass, a pear, bare
-id = "glass"
+[[shape]]                  # the glass, round over its neck, sun: the bulb is on
 in = "mark"
 like = "cut"
-color = "hide"
+color = "sun"
 edge = true
-d = "M 94 166 C 94 144 64 122 64 87 A 56 56 0 0 1 176 87 C 176 122 146 144 146 166 Z"
+d = "M 99 176 V 168 C 99 148 60 136 60 98 A 60 60 0 0 1 180 98 C 180 136 141 148 141 168 V 176 Z"
 
 [[shape]]                  # the filament, a coil on two stems up from the neck
 in = "mark"
@@ -64,7 +62,7 @@ fill = false
 stroke_width = "detail"
 cap = "round"
 join = "round"
-d = "M 110 166 L 104 104 M 130 166 L 136 104 M 104 104 Q 108 86 114 104 Q 120 86 126 104 Q 132 86 136 104"
+d = "M 110 172 L 104 110 M 130 172 L 136 110 M 104 110 Q 108 92 114 110 Q 120 92 126 110 Q 132 92 136 110"
 
 [[shape]]                  # the glass's glint, scratched in cream at its upper left
 in = "mark"
@@ -74,14 +72,14 @@ stroke = "cream"
 stroke_width = "detail"
 cap = "round"
 shed_below = 120
-d = "M 80.5 72.6 A 42 42 0 0 1 95.9 52.6"
+d = "M 76.8 82.3 A 46 46 0 0 1 93.6 60.3"
 
 [[shape]]                  # the screw base, its sides ribbed
 in = "mark"
 like = "cut"
 color = "cream"
 edge = true
-d = "M 92 166 H 148 V 176 Q 154 182 148 188 Q 154 194 148 200 Q 154 206 148 212 L 142 218 H 98 L 92 212 Q 86 206 92 200 Q 86 194 92 188 Q 86 182 92 176 Z"
+d = "M 92 168 H 148 V 182 Q 154 188 148 194 Q 154 200 148 206 Q 154 212 148 218 L 142 224 H 98 L 92 218 Q 86 212 92 206 Q 86 200 92 194 Q 86 188 92 182 Z"
 
 [[shape]]                  # the collar's seam and the threads struck across the base
 in = "mark"
@@ -89,48 +87,40 @@ like = "cut"
 fill = false
 stroke_width = "detail"
 cap = "round"
-d = "M 92 176 H 148 M 92 190 L 148 184 M 92 202 L 148 196"
+d = "M 92 182 H 148 M 92 196 L 148 190 M 92 208 L 148 202"
 
 [[shape]]                  # the tip, coal
 in = "mark"
 like = "cut"
 color = "coal"
 stroke_width = "detail"
-d = "M 106 218 H 134 L 129 226 Q 120 231 111 226 Z"
-
-[template.small-cut]
-kind = "path"
-box = [240, 240]
-stroke = "line"
-stroke_width = "line"
-at = [0, 0]
-size = [240, 240]
+d = "M 106 224 H 134 L 129 232 Q 120 237 111 232 Z"
 
 [form.small]               # for a use under 80 px: the glass, its filament, the base with two ribs, and the tip
 height = 240
 under = 80
 
 [[form.small.shape]]
-like = "small-cut"
-color = "hide"
+like = "cut"
+color = "sun"
 edge = true
 d = "M 90 160 C 90 140 56 120 56 84 A 64 64 0 0 1 184 84 C 184 120 150 140 150 160 Z"
 
 [[form.small.shape]]
-like = "small-cut"
+like = "cut"
 fill = false
 cap = "round"
 join = "round"
 d = "M 108 160 L 104 104 Q 112 84 120 104 Q 128 84 136 104 L 132 160"
 
 [[form.small.shape]]
-like = "small-cut"
+like = "cut"
 color = "cream"
 edge = true
 d = "M 86 160 H 154 V 174 Q 162 184 154 194 Q 162 204 154 214 L 146 222 H 94 L 86 214 Q 78 204 86 194 Q 78 184 86 174 Z"
 
 [[form.small.shape]]
-like = "small-cut"
+like = "cut"
 color = "coal"
 d = "M 104 222 H 136 L 130 232 Q 120 238 110 232 Z"
 
@@ -139,13 +129,13 @@ height = 240
 under = 32
 
 [[form.mark.shape]]
-like = "small-cut"
-color = "hide"
+like = "cut"
+color = "sun"
 edge = true
 d = "M 86 156 C 86 136 48 116 48 80 A 72 72 0 0 1 192 80 C 192 116 154 136 154 156 Z"
 
 [[form.mark.shape]]
-like = "small-cut"
+like = "cut"
 color = "cream"
 edge = true
 d = "M 82 156 H 158 V 200 Q 158 230 120 234 Q 82 230 82 200 Z"

@@ -1920,7 +1920,7 @@ names beside `rest`. Every member's `label` is its file's name.
 | `crate` | Container | `back` (the box, seen from an angle), `flap` (the lid) | `inside` | `open` | `shake`, `take` | — |
 | `key` | Sign | `mark` (resting on a slant) | — | — | `pulse`, `shake`, `turn` (a twist about the shaft and back) | — |
 | `puzzle` | Sign | `mark` (leaning a little) | — | — | `pulse`, `shake`, *`fit`* (a short slide and back) | — |
-| `bulb` | Sign | `mark` (the glass, filament and base), *`rays`* (clear at rest) | — | `lit` (the glass in the lit color, the rays out) | `pulse`, `shake` | — |
+| `bulb` | Sign | `mark` (the glass, on at rest, its filament and base), *`rays`* (clear at rest) | — | `lit` (at full, the rays out round the glass) | `pulse`, `shake` | — |
 | `sparkle` | Sign | `mark` (the large star), *`small`* (the two little ones) | — | — | `pulse`, `shake`, *`twinkle`* (the large star in as the little ones grow, and back) | — |
 | `brain` | Sign | `mark` (in profile) | — | `lit` (the folds in the lit color) | `pulse`, `shake` | — |
 | `wand` | Sign | `mark` (on a slant, jointed at the stick's end), *`sparks`* (about the tip) | — | — | `pulse`, `shake`, *`flick`* (a short flick, the sparks swelling one after another) | — |
